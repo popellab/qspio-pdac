@@ -45,6 +45,7 @@ solver = 'sundials';
 % Model Object
 time = start_time:time_step:end_time;
 model = simbio_init(model_name,time,solver,absolute_tolerance,relative_tolerance,params_out);
+%model = simbio_init(model_name,time,params_out);
 % Maximal simulation time
 config = getconfigset(model);
 set(config, 'MaximumWallClock', 120)
@@ -53,7 +54,7 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false)
 
 %% Add Modules to the Model
 % Cancer Modules
-model = cancer_module(model,'C1',params_out,4.7e6,'Gompertzian'); % 4.7e6
+model = cancer_module(model,'C1',params_out,4.7e6); % 4.7e6
 model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
 model = Treg_module(model,params_out);
@@ -81,41 +82,44 @@ model = checkpoint_module(model,params_out,'T','APC');
 % QSPIO-TNBC Modules
 model = Th_module(model,params_out);
 model = MDSC_module(model,params_out,{'C1','C2'},'inostat',0,'drugName','entinostat');
-model = nabpaclitaxel_module(model,params_out);
+%model = nabpaclitaxel_module(model,params_out);
+model = cabozantinib_module(model,params_out);
 model = macrophage_module(model,params_out,{'C1','C2'},'aCD47',0); % PK module in development for aCD47
 
 %% Setup Dosing
 % dose_schedule = [];
 % dose_schedule = schedule_dosing({'atezolizumab'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
-
+dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
 % dbstop if warning
 
 %% Initialize and Run the Model (should run with realistic baseline parameters)
 % (should be commented out when conducting in silico virtual clinical trial)
-% tic
-% [model,success,simDataInit] = initial_conditions(model);
-% % [model,success] = initial_conditions(model);
-% toc
-%
-% % Generate a list of parameters and species for debug
-% modelComp = listModelComp(model);
-%
+%{
+tic
+[model,success,simDataInit] = initial_conditions(model);
+[model,success] = initial_conditions(model);
+toc
+
+% Generate a list of parameters and species for debug
+modelComp = listModelComp(model);
+
 % % Run Simulation
-% if (success)
-%     tic
-%     simData = sbiosimulate(model,[],[],dose_schedule);
-%     toc
-% else
-%     simData = simDataInit;
-%     disp('Tumour did not reach specified initial tumour diameter with current parameters');
-% end
+if (success)
+     tic
+     simData = sbiosimulate(model,[],[],dose_schedule);
+     toc
+else
+     simData = simDataInit;
+     disp('Tumour did not reach specified initial tumour diameter with current parameters');
+end
 
 
 %% Plots
 % Plot diagnostics
-% if (success)
-%    diagnostic_plot(simData,model);
-%    diagnostic_plot_H(simData);
-%    diagnostic_plot_KPR(simData,model);
-% end
+if (success)
+    diagnostic_plot(simData,model);
+    diagnostic_plot_H(simData);
+    diagnostic_plot_KPR(simData,model);
+end
+%}

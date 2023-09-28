@@ -69,7 +69,7 @@ reaction = addreaction(model,'V_T.C -> V_T.C_x');
     set(reaction,'ReactionRate','k_C_death*V_T.C');
     set(reaction,'Notes','Cancer cell death');
 
-if (first_call) & strcmp(model_type,'Gompertzian')
+if (first_call) %& strcmp(model_type,'Gompertzian')
 
 % Vasculature species
 s = addspecies(model.Compartment(3),'K',params.K0.Value,'InitialAmountUnits',params.K0.Units); % 2.4e8

@@ -47,7 +47,7 @@ params.names = {};
 
 % Cancer cell growth rate
 params.names = [params.names; 'k_C1_growth'];
-params.k_C1_growth.Median = log(0.0072);
+params.k_C1_growth.Median = log(0.014);
 params.k_C1_growth.Sigma = .8;
 params.k_C1_growth.Sampling   = 'lognormal';
 params.k_C1_growth.ScreenName = 'Rate of tumor growth';
@@ -229,6 +229,7 @@ params.K_Mac_C.ScreenName = 'Dependence of phagocytosis on M1/C ratio';
 
 
 %% Nab-paclitaxel
+%{
 % nabPaclitaxel PK Parameters
 params.names = [params.names; 'Vmcl'];
 params.Vmcl.UpperBound = 9836;
@@ -308,5 +309,5 @@ params.Kc_nabp.Median = log(8e7);
 params.Kc_nabp.Sigma = 1;
 params.Kc_nabp.Sampling   = 'lognormal';
 params.Kc_nabp.ScreenName = 'Depth of tumor penetrated by Nab-P ';
-
+%}
 end

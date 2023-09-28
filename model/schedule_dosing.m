@@ -49,6 +49,10 @@ addParameter(in,'entinostat_schedule',[0,7,55]);
 % NabPaclitaxel
 addParameter(in,'nabPaclitaxel_dose',100); % 100 mg/m2 Q3/4W
 addParameter(in,'nabPaclitaxel_schedule',[0,28,15]);
+% Cabozantinib - 40mg for combined therapy; 60mg for mono
+addParameter(in,'cabozantinib_dose',40); % 40 mg daily % [0,1,1] one dose [0,1,10] 10 doses  
+% https://www.accessdata.fda.gov/drugsatfda_docs/label/2012/203756lbl.pdf
+addParameter(in,'cabozantinib_schedule',[0,1,400]); % 70 days Dosing
 % aCD47
 addParameter(in,'aCD47_dose',10); % 10 mg/kg in combo; 15 in mono
 addParameter(in,'aCD47_schedule',[0,7,57]);
@@ -82,6 +86,9 @@ schedule_ENT = in.Results.entinostat_schedule;
 % NabPaclitaxel
 dose_nabp = in.Results.nabPaclitaxel_dose;
 schedule_nabp = in.Results.nabPaclitaxel_schedule;
+% Cabozantinib
+dose_cabo = in.Results.cabozantinib_dose;
+schedule_cabo = in.Results.cabozantinib_schedule;
 % aCD47
 dose_aCD47 = in.Results.aCD47_dose;
 schedule_aCD47 = in.Results.aCD47_schedule;
@@ -157,6 +164,29 @@ doseObj_nabp_3.Interval = schedule_nabp(2);
 doseObj_nabp_3.TimeUnits = 'day';
 doseObj_nabp_3.RepeatCount = schedule_nabp(3);
 
+% Cabozantinib
+MW_cabo = 6.356E5; % milligrams per mole % https://www.accessdata.fda.gov/drugsatfda_docs/label/2012/203756lbl.pdf
+F_cabo = 0.854; % fraction of dose in the absorption site
+
+doseObj_cabo_1 = sbiodose('cabo_1','Amount',F_cabo*dose_cabo/MW_cabo,'AmountUnits','mole','TargetName','V_C.A_site1');
+doseObj_cabo_1.StartTime = schedule_cabo(1);
+doseObj_cabo_1.Interval = schedule_cabo(2);
+doseObj_cabo_1.TimeUnits = 'day';
+doseObj_cabo_1.RepeatCount = schedule_cabo(3);
+doseObj_cabo_1.Active = true;
+doseObj_cabo_1.LagParameterName = 'lagP1_cabozantinib';
+
+% doseObj_cabo_2 = sbiodose('cabo_2','Amount',(1-F_cabo)*dose_cabo/MW_cabo,'AmountUnits','mole','TargetName','V_C.cabozantinib_absorption_site');
+doseObj_cabo_2 = sbiodose('cabo_2','Amount',(1-F_cabo)*dose_cabo/MW_cabo,'AmountUnits','mole','TargetName','V_C.A_site2');
+doseObj_cabo_2.StartTime = schedule_cabo(1);
+doseObj_cabo_2.Interval = schedule_cabo(2);
+doseObj_cabo_2.TimeUnits = 'day';
+doseObj_cabo_2.RepeatCount = schedule_cabo(3);
+doseObj_cabo_2.Active = true;
+doseObj_cabo_2.LagParameterName = 'lagP2_cabozantinib';
+% doseObj_cabo_2.DurationParameterName = 'durP_cabozantinib';
+
+
 % Atezolizumab
 MW_atezo = 1.436E8; % milligrams per mole
 doseObj_atezo = sbiodose('atezo','Amount',patient_weight*dose_atezo/MW_atezo,'AmountUnits','mole','TargetName','V_C.aPDL1');
@@ -222,6 +252,8 @@ for i = 1:N
             dose_schedule(i) = doseObj_treme;
         case 'nabPaclitaxel'
             dose_schedule(i) = doseObj_nabp_1;
+        case 'cabozantinib'
+            dose_schedule(i) = doseObj_cabo_1;
         case 'entinostat'
             dose_schedule(i) = doseObj_ENT_1;
         case 'aCD47'
@@ -238,5 +270,7 @@ for i = 1:N
             dose_schedule(end+1) = doseObj_nabp_3;
         case 'entinostat'
             dose_schedule(end+1) = doseObj_ENT_2;
+        case 'cabozantinib'
+            dose_schedule(end+1) = doseObj_cabo_2;
     end
 end

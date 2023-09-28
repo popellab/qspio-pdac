@@ -71,9 +71,9 @@ params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 
 %% Cancer Parameters
 % Growth Rate
-params.k_C_growth.Value = 0.0072;
+params.k_C_growth.Value = 0.023;
 params.k_C_growth.Units = '1/day';
-params.k_C_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
+params.k_C_growth.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Death Rate
 params.k_C_death.Value = 0.0001;
 params.k_C_death.Units = '1/day';
@@ -1084,9 +1084,9 @@ params.Kc_nabp.Units = 'cell';
 params.Kc_nabp.Notes = '(estimated based on Kyle 2007, PMID: 17473214)';
 
 % Rate of chemo-resistance development to nab-paclitaxel
-params.k_C_resist.Value = 1e-4;
-params.k_C_resist.Units = '1/day';
-params.k_C_resist.Notes = '(estimated)';
+params.k_C_resist_nab.Value = 1e-4;
+params.k_C_resist_nab.Units = '1/day';
+params.k_C_resist_nab.Notes = '(estimated)';
 % Number of folds increase of nab-paclitaxel IC50 in resistant cancer clones
 params.r_resist.Value = 100;
 params.r_resist.Units = 'dimensionless';
@@ -1095,15 +1095,15 @@ params.r_resist.Notes = '(Nemcova-Furstova 2016, PMID: 27664577)';
 % Initial Tumor Capacity
 params.K0.Value = 1.03e4;
 params.K0.Units = 'cell';
-params.K0.Notes = '(Desai 2006, PMID: 16489089)';
+params.K0.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Tumour vasculature growth rate
-params.k_K_g.Value = 4.12;
+params.k_K_g.Value = 8.57;
 params.k_K_g.Units = '1/day';
-params.k_K_g.Notes = '(Desai 2006, PMID: 16489089)';
+params.k_K_g.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Tumour vasculature inhibition rate
-params.k_K_d.Value = 3.4e-3;
+params.k_K_d.Value = 0.000969;
 params.k_K_d.Units = '1/day';
-params.k_K_d.Notes = '(Desai 2006, PMID: 16489089; Hahnfeldt 1999, PMID: 10519381)';
+params.k_K_d.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
 params.k_vas_nabp.Value = 2.8e-4;
 params.k_vas_nabp.Units = 'picogram/cell/day';
@@ -1121,9 +1121,9 @@ params.k_vas_deg.Value = 16.6;
 params.k_vas_deg.Units = '1/day';
 params.k_vas_deg.Notes = '(Finley 2011, PMID: 22104283)';
 % Half-maximal conc. of angiogenic factor on tumor capacity growth
-params.c_vas_50.Value = 1.07e3; 
+params.c_vas_50.Value = 2.41e3; 
 params.c_vas_50.Units = 'picogram/milliliter';
-params.c_vas_50.Notes = '(Desai 2006, PMID: 16489089)';
+params.c_vas_50.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Inhibition rate of maximal tumor capacity by nab-paclitaxel
 params.k_K_nabp.Value = 17.8;
 params.k_K_nabp.Units = '1/hour/molarity';
@@ -1329,4 +1329,109 @@ params.M_SIRPa.Notes = '(Subramanian 2006, PMID: 16291597)';
 params.M_PD1.Value = 1.25e4;
 params.M_PD1.Units = 'molecule';
 params.M_PD1.Notes = 'estimated based on PD-1 expression on T cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483) and adjusted to fit its inhibitory effect on phagocytosis (Gordon 2017, PMID: 28514441)';
-  
+
+%% Cabozantinib module
+% IC50 for Cabozantinib_MET Complex
+params.IC50_MET.Value = 1.3;
+params.IC50_MET.Units = "nanomole/liter";
+params.IC50_MET.Notes = "Reference: doi: 10.1177/1756287217748867";
+% IC50 for Cabozantinib_RET Complex
+params.IC50_RET.Value = 5.2;
+params.IC50_RET.Units = "nanomole/liter";
+params.IC50_RET.Notes = "Reference: doi: 10.1177/1756287217748867";
+% IC50 for Cabozantinib_AXL Complex
+params.IC50_AXL.Value = 7;
+params.IC50_AXL.Units = "nanomole/liter";
+params.IC50_AXL.Notes = "Reference: doi: 10.1177/1756287217748867";
+% IC50 for Cabozantinib_VEGFR2 Complex
+params.IC50_VEGFR2.Value = 0.035;
+params.IC50_VEGFR2.Units = "nanomole/liter";
+params.IC50_VEGFR2.Notes = "Reference: doi: 10.1177/1756287217748867";
+
+% Effect Level for Cancer Cell Growth Inhibition
+params.lambda_C_cabo.Value = 0.1;
+params.lambda_C_cabo.Units = "dimensionless";
+params.lambda_C_cabo.Notes = "estimated";
+% Effect Level for Anti-Angiogenesis
+params.lambda_v_cabo.Value = 0.1;
+params.lambda_v_cabo.Units = "dimensionless";
+params.lambda_v_cabo.Notes = "Hutchinson 2016[doi: 10.1002/psp4.12142]";
+% Effect Level for Enhanced Vascular Transport
+params.lambda_q_cabo.Value = 0.3;
+params.lambda_q_cabo.Units = "dimensionless";
+params.lambda_q_cabo.Notes = "estimated";
+
+% Transmission rate of cabozantinib through gastro-intestinal tract to absorption site 2
+params.k_GI_cabozantinib.Value = 1.0965;
+params.k_GI_cabozantinib.Units = "1/hour";
+params.k_GI_cabozantinib.Notes = "PMID: 29687244";
+% Absorption rate of cabozantinib from site 1 to central compartment
+params.k_a1_cabozantinib.Value = 0.568;
+params.k_a1_cabozantinib.Units = "1/hour";
+params.k_a1_cabozantinib.Notes = "source: https://www.accessdata.fda.gov/drugsatfda_docs/nda/2016/208692Orig1s000ClinPharmR.pdf";
+% Absorption rate of cabozantinib from site 2 to central compartment
+params.k_a2_cabozantinib.Value = 0.102;
+params.k_a2_cabozantinib.Units = "1/hour";
+params.k_a2_cabozantinib.Notes = "source: https://www.accessdata.fda.gov/drugsatfda_docs/nda/2016/208692Orig1s000ClinPharmR.pdf";
+% Non-linear clearance rate of cabozantinib from central compartment
+params.k_cln_cabozantinib.Value = 137.889;
+params.k_cln_cabozantinib.Units = "molarity/hour";
+params.k_cln_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
+% Half-maximal concentration of cabozantinib in central compartment for nonlinear clearance
+params.Kc_cabozantinib.Value = 77.003;
+params.Kc_cabozantinib.Units = "molarity";
+params.Kc_cabozantinib.Notes = "estimated";
+% Lag time of cabozantinib for fast absorption into central compartment
+params.lagP1_cabozantinib.Value = 0.476;
+params.lagP1_cabozantinib.Units = "hour";
+params.lagP1_cabozantinib.Notes = "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2016/208692Orig1s000ClinPharmR.pdf";
+% Lag time of cabozantinib for slow absorption into central compartment
+params.lagP2_cabozantinib.Value = 18.4;
+params.lagP2_cabozantinib.Units = "hour";
+params.lagP2_cabozantinib.Notes = "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2016/208692Orig1s000ClinPharmR.pdf";
+% Bioavailability of cabozantinib
+params.F_cabozantinib.Value = 0.0232;
+params.F_cabozantinib.Units = "dimensionless";
+params.F_cabozantinib.Notes = "Estimated";
+% Rate of diffusive transport of cabozantinib to the peripheral compartment
+params.q_P_cabozantinib.Value = 5.77e-2;
+params.q_P_cabozantinib.Units = "1/second";
+params.q_P_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
+% Rate of diffusive transport of cabozantinib to the tumor compartment
+params.q_T_cabozantinib.Value = 5.321e-1;
+params.q_T_cabozantinib.Units = "1/second";
+params.q_T_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
+% Rate of chemo-resistance development to cabozantinib
+params.k_C_resist_cabo.Value = 2e-4;
+params.k_C_resist_cabo.Units = '1/day';
+params.k_C_resist_cabo.Notes = '(estimated)';
+% Inhibition rate of maximal tumor capacity by cabozantinib
+params.k_K_cabo.Value = 1e-4;
+params.k_K_cabo.Units = '1/hour';
+params.k_K_cabo.Notes = '(Mollard 2017, PMID: 28416742)';
+
+% Rate of diffusive transport of cabozantinib to the Lymph node compartment
+params.q_LN_cabozantinib.Value = 9.91e-2;
+params.q_LN_cabozantinib.Units = "1/second";
+params.q_LN_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
+% Rate of lymphatic drainage of cabozantinib from TDLN to central compartment
+params.q_LD_cabozantinib.Value = 1e-3;
+params.q_LD_cabozantinib.Units = "1/second";
+params.q_LD_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
+% Volume fraction of interstitial space available to cabozantinib in central compartment
+params.gamma_C_cabozantinib.Value = 0.4729;
+params.gamma_C_cabozantinib.Units = "dimensionless";
+params.gamma_C_cabozantinib.Notes = "Estimated";
+% Peripheral volume fraction for cabozantinib
+params.gamma_P_cabozantinib.Value = 6.2037e-5;
+params.gamma_P_cabozantinib.Units = "dimensionless";
+params.gamma_P_cabozantinib.Notes = "Estimated";
+% Tumor volume fraction for cabozantinib
+params.gamma_T_cabozantinib.Value = 0.2448;
+params.gamma_T_cabozantinib.Units = "dimensionless";
+params.gamma_T_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
+% Rate of diffusive transport of cabozantinib to the tumor compartment
+params.gamma_LN_cabozantinib.Value = 0.0024;
+params.gamma_LN_cabozantinib.Units = "dimensionless";
+params.gamma_LN_cabozantinib.Notes = "Estimated";
+

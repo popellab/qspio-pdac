@@ -15,8 +15,9 @@ immune_oncology_model_TNBC
 % dose_schedule = [];
 % dose_schedule = schedule_dosing({'atezolizumab'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
-dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30], 'nabPaclitaxel_schedule',[0,28,15]);
-
+%dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30], 'nabPaclitaxel_schedule',[0,28,15]);
+dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+%dose_schedule = schedule_dosing({'nivolumab'}); 
 % Sequential Therapy
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30]);
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[14,14,30]);
@@ -65,7 +66,7 @@ dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_
 % load('VP.mat')
 
 % Generate New Parameter Sets (New Virtual Patient Cohort)
-n_PSA = 300;
+n_PSA = 10;
 
 % Set distributions of the selected parameters for random sampling
 params_in  = PSA_param_in_TNBC;
@@ -117,24 +118,32 @@ sprint_data(simDataPSA, simDataPSApost, params_in, params_out, 'combo')
 % Principle Component Analysis
 
 %% Plot Results
-% close all
+close all
 % Plot percent change in size and RECIST
-% PSA_plot_RECIST(simDataPSA,simDataPSApost,params_out)
+PSA_plot_RECIST(simDataPSA,simDataPSApost,params_out)
 
 % Tumor Size
-% PSA_plot_TumSize(simDataPSA,simDataPSApost,params_out)
+PSA_plot_TumSize(simDataPSA,simDataPSApost,params_out)
 
 % Kaplan-Meier Progression-free survival (PFS)
-% PSA_plot_KaplanMeier(simDataPSA,simDataPSApost,params_out)
+PSA_plot_KaplanMeier(simDataPSA,simDataPSApost,params_out)
 
 %% Waterfall plots
 % Plot percent change in size using waterfall plots for a parameter.
 % Waterfall plots can be plotted using either end tumor sizes or best overall responses.
-%
-% PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'n_T1_clones')
-% PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_P1_d1')
-% PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_C_resist')
+%{
+PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'n_T1_clones')
+PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_P1_d1')
+PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_C_resist')
 
-% PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .4 .7]) % blue
-% PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .6 .4]) % green
-% PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.8 .6 .2]) % yellow/orange
+PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .4 .7]) % blue
+PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .6 .4]) % green
+PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.8 .6 .2]) % yellow/orange
+%}
+
+for i = 1:size(simDataPSA, 2) 
+    figure;
+    simbio_plot(simDataPSA(i).simData, 'K', 'compartmentName','V_T');
+end
+
+

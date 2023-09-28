@@ -132,13 +132,13 @@ reaction = addreaction(model,'V_T.C1 -> V_T.C_x');
     set(reaction,'Notes','Cancer cell death by nab-paclitaxel ');
 
 %% Resistance
-k_C_resist = addparameter(model,'k_C_resist',params.k_C_resist.Value,'ValueUnits',params.k_C_resist.Units,'ConstantValue',false);
-    set(k_C_resist,'Notes',['Cancer resistance to nab-paclitaxel ' params.k_C_resist.Notes]);
+k_C_resist_nab = addparameter(model,'k_C_resist_nab',params.k_C_resist_nab.Value,'ValueUnits',params.k_C_resist_nab.Units,'ConstantValue',false);
+    set(k_C_resist_nab,'Notes',['Cancer resistance to nab-paclitaxel ' params.k_C_resist.Notes]);
 r_resist = addparameter(model,'r_resist',params.r_resist.Value,'ValueUnits',params.r_resist.Units);
     set(r_resist,'Notes',['Number of folds increase of nab-paclitaxel EC50 in resistant cancer clones ' params.r_resist.Notes]);
 
 reaction = addreaction(model,'V_T.C1 -> V_T.C2');
-    set(reaction,'ReactionRate','k_C_resist*V_T.C1*H_TGFb');
+    set(reaction,'ReactionRate','k_C_resist_nab*V_T.C1*H_TGFb');
     set(reaction,'Notes','Cancer cell resistance to nab-paclitaxel ');
 reaction = addreaction(model,'V_T.C2 -> V_T.C_x');
     set(reaction,'ReactionRate','k_C_nabp*V_T.C2*(V_T.NabP/(V_T.NabP+IC50_nabp*r_resist))*min(C_total,Kc_nabp)/C_total');
@@ -149,9 +149,9 @@ model_rules = get(model,'Rules');
 
 % Update Cancer Killing by Nab-Paclitaxel
 for j = 1:length(model_rules)
-    if ~isempty(strfind(model_rules(j).Rule, 'k_C1_therapy')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
+    if ~isempty(strfind(model_rules(j).Rule, 'k_C1_therapy_nabp')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
         model_rules(j).Rule = [model_rules(j).Rule ' + k_C_nabp*(V_T.NabP/(V_T.NabP+IC50_nabp))*min(C_total,Kc_nabp)/C_total'];
-    elseif ~isempty(strfind(model_rules(j).Rule, 'k_C2_therapy')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
+    elseif ~isempty(strfind(model_rules(j).Rule, 'k_C2_therapy_nabp')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
         model_rules(j).Rule = [model_rules(j).Rule ' + k_C_nabp*(V_T.NabP/(V_T.NabP+IC50_nabp*r_resist))*min(C_total,Kc_nabp)/C_total'];
     end
 end
