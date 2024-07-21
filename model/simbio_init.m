@@ -76,7 +76,7 @@ vol_Tcell = addparameter(model,'vol_Tcell',params.vol_Tcell.Value,'ValueUnits',p
 % rho_cell = addparameter(model,'rho_cell',params.rho_cell.Value,'ValueUnits',params.rho_cell.Units,'ConstantValue',false);
 %     set(rho_cell,'Notes',['Tumor density']);
 Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Units,'ConstantValue',false);
-    set(Ve_T,'Notes',['Void fraction of the tumor ' params.Ve_T.Notes]);
+    set(Ve_T,'Notes',['Intracellular fraction of the tumor ' params.Ve_T.Notes]);
 
 % Set Tumour Volume (Rule 1)
 % addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');

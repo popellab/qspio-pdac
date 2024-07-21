@@ -27,9 +27,9 @@ end
 j = [find(strcmp(simDataPSApost(index(1)).simData.DataNames,'D_T_perc') )];
 for i =1:n_PSA
     D_T_perc = simDataPSApost(index(i)).simData.Data(:,j);
-    % tempOut(i,1) = D_T_perc(end); % end tumor size
+    %tempOut(i,1) = D_T_perc(end); % end tumor size
     % best overall response assuming tumor measurement every 8 weeks
-    tempOut(i,1) = min(D_T_perc(57:56:end));
+    tempOut(i,1) = min(D_T_perc(113:56:end));
 end
 temp = [tempIn, tempOut];
 temp = sortrows(temp, 2 ,'descend');

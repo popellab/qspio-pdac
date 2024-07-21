@@ -27,3 +27,13 @@ for i = 1:length(simData.DataNames)
         j = j+1;
     end
 end
+
+subplot(5,5,j); hold on; box on;
+[~,H_TGFb_Teff,~] = selectbyname(simData, 'H_TGFb_Teff');
+[~,H_PD1_C1,~] = selectbyname(simData, 'H_PD1_C1');
+[~,H_ECM_T_mot,~] = selectbyname(simData, 'H_ECM_T_mot');
+[~,H_MDSC,~] = selectbyname(simData, 'H_MDSC');
+H_Teff_suppression = (1-H_TGFb_Teff).*(1-H_PD1_C1).*(1-H_ECM_T_mot).*(1-H_MDSC);
+plot(simData.time, H_Teff_suppression)
+xlabel('Time (days)'); ylabel(['$','H_Teff_suppression','$']);
+

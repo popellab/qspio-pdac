@@ -80,15 +80,18 @@ if ((Debug)&&(~isempty(Variant)))
 elseif ((Debug)&&(isempty(Variant)))
     simData = sbiosimulate(model);
 elseif ((~Debug)&&(isempty(Variant)))
+    simData = sbiosimulate(model);
+    %{
     try
         simData = sbiosimulate(model);
     catch
-        % disp('There was an error while finding the initial conditions');
+        disp('There was an error while finding the initial conditions');
         model_out = copyobj(model);
         success = false;
         simData = [];
         return
     end
+    %}
 elseif ((~Debug)&&(~isempty(Variant)))
     try
         simData = sbiosimulate(model,Variant);

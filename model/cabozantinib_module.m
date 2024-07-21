@@ -34,13 +34,11 @@ IC50_VEGFR2 = addparameter(model,'IC50_VEGFR2',p.IC50_VEGFR2.Value,'ValueUnits',
 
 lamC = addparameter(model,'lambda_C',p.lambda_C_cabo.Value ,'ValueUnits',p.lambda_C_cabo.Units);
        set(lamC,'Notes','Effect Level for Cancer Cell Growth Inhibition');
-lamv = addparameter(model,'lambda_v',p.lambda_v_cabo.Value ,'ValueUnits',p.lambda_v_cabo.Units);
-       set(lamv,'Notes','Effect Level for Anti-Angiogenesis');
 lamq = addparameter(model,'lambda_q',p.lambda_q_cabo.Value ,'ValueUnits',p.lambda_q_cabo.Units);
        set(lamq,'Notes','Effect Level for Enhanced Vascular Transport');
 
-k_C_resist_cabo = addparameter(model,'k_C_resist_cabo',p.k_C_resist_cabo.Value,'ValueUnits',p.k_C_resist_cabo.Units,'ConstantValue',false);
-    set(k_C_resist_cabo,'Notes', 'Cancer resistance to cabozantinib' );
+k_C_resist = addparameter(model,'k_C_resist',p.k_C_resist.Value,'ValueUnits',p.k_C_resist.Units,'ConstantValue',false);
+    set(k_C_resist,'Notes', 'transition rate to resistance clone (resemble to cancer stem cell' );
 
 k_K_cabo = addparameter(model,'k_K_cabo',p.k_K_cabo.Value,'ValueUnits',p.k_K_cabo.Units,'ConstantValue',false);
     set(k_K_cabo,'Notes','Inhibition rate of maximal tumor capacity by cabozantinib');
@@ -49,14 +47,29 @@ R = addparameter(model,'R',1 ,'ValueUnits','dimensionless','ConstantValue',false
 addrule(model,'R = V_T.a/(V_T.a+IC50_AXL)','repeatedAssignment');
 
 reaction = addreaction(model,'V_T.C1 -> V_T.C2');
-    set(reaction,'ReactionRate','k_C_resist_cabo*V_T.C1*R');
-    set(reaction,'Notes','Cancer cell resistance to nab-paclitaxel ');
+    set(reaction,'ReactionRate','k_C_resist*V_T.C1*R');
+    set(reaction,'Notes','Cancer cell resistance to cabozantinib');
+
+reaction = addreaction(model,'V_T.C1 -> V_T.C2');
+    set(reaction,'ReactionRate','k_C_resist*V_T.C1');
+    set(reaction,'Notes','Cancer cell resistance to cabozantinib');
 
 % 2) Angiogenesis
+% Update vasculature by Nab-Paclitaxel
+p = addparameter(model,'H_therapy_cabo',0,'ValueUnits','dimensionless','ConstantValue',false);
+    set(p,'Notes','cabozantinib theraputic effect of vasculature');
+addrule(model,'H_therapy_cabo = k_K_cabo*V_T.a/(V_T.a+IC50_VEGFR2)','repeatedAssignment');
 
-reaction = addreaction(model,'V_T.K -> null');
-    set(reaction,'ReactionRate','k_K_cabo*V_T.K*(V_T.a/(V_T.a+IC50_VEGFR2))');
-    set(reaction,'Notes','Inhibition of tumor vasculature due to endothelial cell death by cabozantinib');
+%reaction = addreaction(model,'V_T.K -> null');
+    %set(reaction,'ReactionRate','k_K_cabo*V_T.a/(V_T.a+IC50_VEGFR2)*C_total*V_T.c_vas/(V_T.c_vas+c_vas_50)');
+    %set(reaction,'ReactionRate','k_K_cabo*V_T.a/(V_T.a+IC50_VEGFR2)*V_T.K*(nthroot(C_total/cell*2.57e-6,3))^2');
+    %set(reaction,'Notes','Inhibition of tumor vasculature due to endothelial cell death by cabozantinib');
+for i = 1:length(model.reaction)
+    % Update Th-to-Treg transdifferentiation
+    if strcmp(model.reaction(i).reaction, 'null -> V_T.K')
+        model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*(1-H_therapy_cabo)'];
+    end
+end
 
 % note: had to multiply/divide by cell (value:1,units:cell) since the base
 % of non-integer powers need to be dimensionless
@@ -85,7 +98,6 @@ end
 
 %rename(a0  ,'cabo0');
 rename(lamC,'lambda_C_cabo');
-rename(lamv,'lambda_v_cabo');
 rename(lamq,'lambda_q_cabo');
 rename(R   ,'R_cabo');
 

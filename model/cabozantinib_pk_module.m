@@ -18,25 +18,25 @@ V_LN = model.compartment(4); % Lymph node
 % Add Species
 species_name = 'cabozantinib';
 % Central
-A_C = addspecies(V_C,'a',0.0,'InitialAmountUnits','molarity');
+A_C = addspecies(V_C,'a',0.0,'InitialAmountUnits','nanomolarity');
 set(A_C,'Notes',['Concentration of ' species_name ' in central compartment']);
 set(A_C,'Tag',['$[A]_{\rm ' species_name ',C}$']);
 % Peripheral
-A_P = addspecies(V_P,'a',0.0,'InitialAmountUnits','molarity');
+A_P = addspecies(V_P,'a',0.0,'InitialAmountUnits','nanomolarity');
 set(A_P,'Notes',['Concentration of ' species_name ' in peripheral compartment']);
 set(A_P,'Tag',['$[A]_{\rm ' species_name ',P}$']);
 % Tumour
-A_T = addspecies(V_T,'a',0.0,'InitialAmountUnits','molarity');
+A_T = addspecies(V_T,'a',0.0,'InitialAmountUnits','nanomolarity');
 set(A_T,'Notes',['Concentration of ' species_name ' in tumour compartment']);
 set(A_T,'Tag',['$[A]_{\rm ' species_name ',T}$']);
 % Lymph Node
-A_LN = addspecies(V_LN,'a',0.0,'InitialAmountUnits','molarity');
+A_LN = addspecies(V_LN,'a',0.0,'InitialAmountUnits','nanomolarity');
 set(A_LN,'Notes',['Concentration of ' species_name ' in lymph node compartment']);
 set(A_LN,'Tag',['$[A]_{\rm ' species_name ',LN}$']);
 % Absorption site
-A_site1 = addspecies(V_C,'A_site1',0.0,'InitialAmountUnits','molarity');
+A_site1 = addspecies(V_C,'A_site1',0.0,'InitialAmountUnits','nanomolarity');
 set(A_site1,'Notes',['Concentration of ' species_name ' from absorption at site 1']);
-A_site2 = addspecies(V_C,'A_site2',0.0,'InitialAmountUnits','molarity');
+A_site2 = addspecies(V_C,'A_site2',0.0,'InitialAmountUnits','nanomolarity');
 set(A_site2,'Notes',['Concentration of ' species_name ' from absorption at site 2']);
 
 % Add Parameters

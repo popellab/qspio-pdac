@@ -41,16 +41,22 @@
 %             params.k4.Sampling   = 'lognormal';
 %             params.k4.ScreenName = 'k4 binding rate';
 
-function params = PSA_param_in_TNBC
+function params = PSA_param_in_HCC
 
 params.names = {};
 
 % Cancer cell growth rate
 params.names = [params.names; 'k_C1_growth'];
-params.k_C1_growth.Median = log(0.014);
-params.k_C1_growth.Sigma = .8;
+params.k_C1_growth.Median = log(0.0188);
+params.k_C1_growth.Sigma = 0.6;
 params.k_C1_growth.Sampling   = 'lognormal';
 params.k_C1_growth.ScreenName = 'Rate of tumor growth';
+
+params.names = [params.names; 'k_C_resist'];
+params.k_C_resist.UpperBound = 1e-4;
+params.k_C_resist.LowerBound = 1e-6;
+params.k_C_resist.Sampling   = 'loguniform';
+params.k_C_resist.ScreenName = 'Rate of chemo-resistance development to cabozantinib';
 
 % C1 basal death rate
 % params.names = [params.names; 'k_C1_death'];
@@ -74,11 +80,11 @@ params.k_C1_growth.ScreenName = 'Rate of tumor growth';
 % params.k_Treg.ScreenName = 'Rate of Teff inhibition by Treg';
 
 % T cell killing of cancer cell
-params.names = [params.names; 'k_C_T1'];
-params.k_C_T1.Median = log(0.9);
-params.k_C_T1.Sigma = 1;
-params.k_C_T1.Sampling   = 'lognormal';
-params.k_C_T1.ScreenName = 'Rate of cancer cell death by Teffs';
+%params.names = [params.names; 'k_C_T1'];
+%params.k_C_T1.Median = log(1.5);
+%params.k_C_T1.Sigma = 1;
+%params.k_C_T1.Sampling   = 'lognormal';
+%params.k_C_T1.ScreenName = 'Rate of cancer cell death by Teffs';
 
 % Kd of antigen P1
 params.names = [params.names; 'k_P1_d1'];
@@ -89,35 +95,35 @@ params.k_P1_d1.ScreenName = 'Kd of tumor neoantigens';
 
 % Tumor mutational Burden
 params.names = [params.names; 'n_T1_clones'];
-params.n_T1_clones.Median = log(63);
+params.n_T1_clones.Median = log(150);
 params.n_T1_clones.Sigma = 0.7;
 params.n_T1_clones.Sampling   = 'lognormal';
 params.n_T1_clones.ScreenName = 'Tumor-specific T cell clone';
 
 params.names = [params.names; 'n_T0_clones'];
-params.n_T0_clones.Median = log(63);
+params.n_T0_clones.Median = log(120);
 params.n_T0_clones.Sigma = 0.7;
 params.n_T0_clones.Sampling   = 'lognormal';
 params.n_T0_clones.ScreenName = 'Self-antigen-specific T cell clone';
 
 % Number of T Cell Divisions during Activation by IL-2
 params.names = [params.names; 'N_IL2_CD8'];
-params.N_IL2_CD8.LowerBound = 10;
-params.N_IL2_CD8.UpperBound = 12;
+params.N_IL2_CD8.LowerBound = 12;
+params.N_IL2_CD8.UpperBound = 14;
 params.N_IL2_CD8.Sampling   = 'uniform';
-params.N_IL2_CD8.ScreenName = '# of CD8 T cell division by IL-2';
+params.N_IL2_CD8.ScreenName = 'number of CD8 T cell division by IL-2';
 
 params.names = [params.names; 'N_IL2_CD4'];
 params.N_IL2_CD4.LowerBound = 7;
 params.N_IL2_CD4.UpperBound = 10;
 params.N_IL2_CD4.Sampling   = 'uniform';
-params.N_IL2_CD4.ScreenName = '# of CD4 T cell division by IL-2';
+params.N_IL2_CD4.ScreenName = 'number of CD4 T cell division by IL-2';
 
 % Initial tumor diameter
 params.names = [params.names; 'initial_tumour_diameter'];
-params.initial_tumour_diameter.Median = log(2.5);
-params.initial_tumour_diameter.Sigma = 0.3;
-params.initial_tumour_diameter.Sampling   = 'lognormal';
+params.initial_tumour_diameter.LowerBound = 5;
+params.initial_tumour_diameter.UpperBound = 9;
+params.initial_tumour_diameter.Sampling   = 'uniform';
 params.initial_tumour_diameter.ScreenName = 'Initial tumor diameter';
 
 % Checkpoint Module
@@ -165,16 +171,16 @@ params.k_Th_Treg.Sigma = 1;
 params.k_Th_Treg.Sampling   = 'lognormal';
 params.k_Th_Treg.ScreenName = 'Rate of Th to Treg differentiation';
 % Rate of tumor vasculature growth fitted to in vivo MX-1 growth
-params.names = [params.names; 'k_K_g'];
-params.k_K_g.UpperBound = 6.12;
-params.k_K_g.LowerBound = 2.12;
-params.k_K_g.Sampling   = 'uniform';
-params.k_K_g.ScreenName = 'Rate of tumor vasculature growth';
+%params.names = [params.names; 'k_K_g'];
+%params.k_K_g.UpperBound = 10.59;
+%params.k_K_g.LowerBound = 6.59;
+%params.k_K_g.Sampling   = 'uniform';
+%params.k_K_g.ScreenName = 'Rate of tumor vasculature growth';
 
 %% Macrophages/MDSC Module
 % MDSC Recruitment
 params.names = [params.names; 'k_MDSC_rec'];
-params.k_MDSC_rec.Median = log(1.1e4);
+params.k_MDSC_rec.Median = log(1.8e4);
 params.k_MDSC_rec.Sigma = 0.6;
 params.k_MDSC_rec.Sampling   = 'lognormal';
 params.k_MDSC_rec.ScreenName = 'Recruitment rate of MDSC ';
@@ -310,4 +316,48 @@ params.Kc_nabp.Sigma = 1;
 params.Kc_nabp.Sampling   = 'lognormal';
 params.Kc_nabp.ScreenName = 'Depth of tumor penetrated by Nab-P ';
 %}
+%% Cabozantinib
+params.names = [params.names; 'lambda_C_cabo'];
+params.lambda_C_cabo.UpperBound = 0.6;
+params.lambda_C_cabo.LowerBound = 0;
+params.lambda_C_cabo.Sampling   = 'uniform';
+params.lambda_C_cabo.ScreenName = 'Cabo reduction of cancer proliferation';
+
+params.names = [params.names; 'k_K_cabo'];
+params.k_K_cabo.UpperBound = 0.8;
+params.k_K_cabo.LowerBound = 0;
+params.k_K_cabo.Sampling   = 'uniform';
+params.k_K_cabo.ScreenName = 'Cabozantinib Antiangiogenic effect ';
+%% Fibroblast
+params.names = [params.names; 'k_fib_rec'];
+params.k_fib_rec.Median = log(4.8e5);
+params.k_fib_rec.Sigma = 0.6;
+params.k_fib_rec.Sampling   = 'lognormal';
+params.k_fib_rec.ScreenName = 'Recruitment rate of fibroblast ';
+
+% PDGF Secretion
+params.names = [params.names; 'k_PDGF_sec'];
+params.k_PDGF_sec.Median = log(5.87e-12);
+params.k_PDGF_sec.Sigma = 0.6;
+params.k_PDGF_sec.Sampling   = 'lognormal';
+params.k_PDGF_sec.ScreenName = 'Secretion rate of PDGF ';
+
+%params.names = [params.names; 'k_caf_tran'];
+%params.k_caf_tran.UpperBound = 1;
+%params.k_caf_tran.LowerBound = 0.01;
+%params.k_caf_tran.Sampling   = 'loguniform';
+%params.k_caf_tran.ScreenName = 'transition rate of fibroblast to CAFs';
+
+%params.names = [params.names; 'k_ECM_CAF_sec'];
+%params.k_ECM_CAF_sec.UpperBound = 1e-5;
+%params.k_ECM_CAF_sec.LowerBound = 1e-7;
+%params.k_ECM_CAF_sec.Sampling   = 'loguniform';
+%params.k_ECM_CAF_sec.ScreenName = 'ECM secretion rate';
+
+%k_ECM_CAF_sec
+params.names = [params.names; 'k_Tcell_ECM'];
+params.k_Tcell_ECM.UpperBound = 0.05;
+params.k_Tcell_ECM.LowerBound = 0;
+params.k_Tcell_ECM.Sampling   = 'uniform';
+params.k_Tcell_ECM.ScreenName = 'Exhaustion rate of ECM';
 end

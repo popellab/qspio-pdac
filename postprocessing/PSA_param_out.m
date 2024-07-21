@@ -126,10 +126,50 @@ params.CD4FoxP3ratio_T.ScreenName = 'CD4 to Treg Ratio in Tumor';
 % Macrophage density
 params.names = [params.names; 'M_density'];
 params.M_density.UpperBound = 1e8;
-params.M_density.LowerBound = 1e5;
+params.M_density.LowerBound = 1e3;
 params.M_density.Units      = 'cell/milliliter';
 params.M_density.Type       = 'pre';
 params.M_density.ScreenName = 'Macrophage density';
+
+% fibroblast density
+params.names = [params.names; 'Fibroblast_density'];
+params.Fibroblast_density.UpperBound = 1e12;
+params.Fibroblast_density.LowerBound = 8e5;
+params.Fibroblast_density.Units      = 'cell/milliliter';
+params.Fibroblast_density.Type       = 'pre';
+params.Fibroblast_density.ScreenName = 'fibroblast density';
+
+% CAF density
+params.names = [params.names; 'CAF_density'];
+params.CAF_density.UpperBound = 1e12;
+params.CAF_density.LowerBound = 100;
+params.CAF_density.Units      = 'cell/milliliter';
+params.CAF_density.Type       = 'pre';
+params.CAF_density.ScreenName = 'CAF density';
+
+% fibrotic tissue volume fraction
+params.names = [params.names; 'fibrotic_fraction'];
+params.fibrotic_fraction.UpperBound = 0.6;
+params.fibrotic_fraction.LowerBound = 0.05;
+params.fibrotic_fraction.Units      = 'dimensionless';
+params.fibrotic_fraction.Type       = 'pre';
+params.fibrotic_fraction.ScreenName = 'fibrotic tissue volume fraction';
+
+% fibrotic tissue volume fraction
+params.names = [params.names; 'PDGF'];
+params.PDGF.UpperBound = 100;
+params.PDGF.LowerBound = 0;
+params.PDGF.Units      = 'nanomolarity';
+params.PDGF.Type       = 'pre';
+params.PDGF.ScreenName = 'PDGF concentration';
+
+% fibrotic tissue volume fraction
+params.names = [params.names; 'TGFb'];
+params.TGFb.UpperBound = 100;
+params.TGFb.LowerBound = 0;
+params.TGFb.Units      = 'nanomolarity';
+params.TGFb.Type       = 'pre';
+params.TGFb.ScreenName = 'TGFb concentration';
 
 % Number of CD8 T cells in the blood
 % params.names = [params.names; 'T1_C'];

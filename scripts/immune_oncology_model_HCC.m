@@ -1,6 +1,6 @@
 %% Immune Oncology Model
 % Script for setting up and running the immune oncology model in simbiology
-clear
+clear all
 close all
 sbioreset
 
@@ -29,14 +29,14 @@ end
 
 %% Setup Parameters
 % Setup Parameters
-params_in     = parameters_TNBC;
+params_in     = parameters_HCC;
 params_out    = load_parameters(params_in);
 
 %% Create the SimBiology Model
 % Model Settings
 model_name = 'Immune Oncology Model';
 start_time = 0.0; % [days]
-time_step = 1; % [days] 0.01 days ~ 15 mins
+time_step = 0.1; % [days] 0.01 days ~ 15 mins
 end_time = 400; % [days]
 absolute_tolerance = 1e-9;
 relative_tolerance = 1e-6;
@@ -75,27 +75,31 @@ model = pk_module(model,'aPDL1',params_aPDL1,'n');
 model = pk_module(model,'aCTLA4' ,params_aCTLA4);
 % Checkpoint Modules
 model = checkpoint_module(model,params_out,'T','C1');
+%model = checkpoint_module(model,params_out,'T','C2');
 model = checkpoint_module(model,params_out,'T','APC');
 % ADCC Module (use in ipilimumab therapy; in development)
 % model = Treg_ADCC_module(model,params_out);
 
-% QSPIO-TNBC Modules
+% QSPIO-HCC Modules
 model = Th_module(model,params_out);
 model = MDSC_module(model,params_out,{'C1','C2'},'inostat',0,'drugName','entinostat');
-%model = nabpaclitaxel_module(model,params_out);
+% model = nabpaclitaxel_module(model,params_out);
 model = cabozantinib_module(model,params_out);
 model = macrophage_module(model,params_out,{'C1','C2'},'aCD47',0); % PK module in development for aCD47
-
+% Fibroflast Module
+model = fibroblast_module(model,params_out);
 %% Setup Dosing
 % dose_schedule = [];
 % dose_schedule = schedule_dosing({'atezolizumab'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
-dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+% dose_schedule = schedule_dosing({'cabozantinib'});
+dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+% dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
 % dbstop if warning
 
 %% Initialize and Run the Model (should run with realistic baseline parameters)
 % (should be commented out when conducting in silico virtual clinical trial)
-%{
+
 tic
 [model,success,simDataInit] = initial_conditions(model);
 [model,success] = initial_conditions(model);
@@ -119,7 +123,7 @@ end
 % Plot diagnostics
 if (success)
     diagnostic_plot(simData,model);
-    diagnostic_plot_H(simData);
-    diagnostic_plot_KPR(simData,model);
+    % diagnostic_plot_H(simData);
+    %diagnostic_plot_KPR(simData,model);
 end
-%}
+

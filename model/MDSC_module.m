@@ -50,7 +50,7 @@ MDSC = addspecies(model.Compartment(3),'MDSC',0,'InitialAmountUnits','cell');
 NO = addspecies(model.Compartment(3),'NO',0,'InitialAmountUnits','nanomolarity');
     set(NO,'Notes','Concentration of NO in the tumor compartment');
 % add ArgI
-ArgI = addspecies(model.Compartment(3),'ArgI',0,'InitialAmountUnits','mU');
+ArgI = addspecies(model.Compartment(3),'ArgI',0,'InitialAmountUnits','nanomolarity');
     set(ArgI,'Notes','Concentration of Arg I in the tumor compartment');
 
 first_call = true;
@@ -146,7 +146,8 @@ H_MDSC = addparameter(model,'H_MDSC',1,'ValueUnits','dimensionless','ConstantVal
 addrule(model,'H_NO = V_T.NO/(NO_50_Teff+V_T.NO)','repeatedAssignment');
 addrule(model,'H_ArgI_Teff = V_T.ArgI/(ArgI_50_Teff+V_T.ArgI)','repeatedAssignment');
 addrule(model,'H_ArgI_Treg = V_T.ArgI/(ArgI_50_Treg+V_T.ArgI)','repeatedAssignment');
-addrule(model,'H_MDSC = 1-(1-H_NO)*(1-H_ArgI_Teff)','repeatedAssignment');
+% addrule(model,'H_MDSC = (1-(1-H_NO)*(1-H_ArgI_Teff))','repeatedAssignment');
+addrule(model,'H_MDSC = (1-(1-H_ArgI_Teff))','repeatedAssignment');
 
 model_rules = get(model,'Rules');
 
@@ -215,3 +216,4 @@ for i = 1:length(model.reaction)
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_ArgI_Treg'];
     end
 end
+

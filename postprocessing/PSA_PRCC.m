@@ -46,7 +46,7 @@ alpha = 0.05/size(params_in.all(index,:), 2);
 k = find(isnan(rho))';
 rho(k) = 0;
 
-figure
+figure;
 h = imagesc(rho);
 hold on
 

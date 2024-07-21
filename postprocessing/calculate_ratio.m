@@ -84,7 +84,7 @@ for i = 1:n_PSA
     CD8CD4ratio_T = (T0_T_total + Th_T_total + Thexh_total)./(T0_T_total + Th_T_total + Thexh_total);
     Teff_Treg_C = T_C_total./T0_C_total;
     Teff_Treg_T = T_T_total./T0_T_total;
-
+    Teff_Texh_T = T_T_total./T1exh_total;
     % Calculate T cell density
     [~,V_T,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T');
     Teff_density = T_T_total./V_T;
@@ -96,11 +96,21 @@ for i = 1:n_PSA
     % Calculate macrophage density and ratio
     M_density = (M1_total + M2_total)./V_T;
     M_ratio = (M1_total ./ M2_total);
-
+    % Calculate fibroblast density and fibrotic region
+    [~,Fib,~] =  selectbyname(simDataPSA(index(i)).simData, ['V_T.Fib']);
+    [~,CAF,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.CAF']);
+    [~,ECM,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.ECM']);
+    % ECM * 1e-9 M/nanomolarity * MW(3e5 g/mole) * VT / (2g/cm^3) * 1000cm^3/L 
+    fibrotic_fraction = (ECM*1e-9*3e5./1.2+Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
+    %disp(fibrotic_fraction(0));
+    Fibroblast_density = (Fib+CAF)./ V_T;
+    CAF_density = CAF./V_T;
+    %disp(Fibroblast_density(0));
     % Cytokine concentration
     [~,CCL2,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.CCL2');
     [~,IL10,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.IL10');
-    [~,IFNg,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.IFNg');
+    %[~,IFNg,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.IFNg');
+    [~,PDGF,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.PDGF');
     [~,TGFb,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.TGFb');
 
     % Add calculated densities and ratios to postprocess structure
@@ -119,6 +129,8 @@ for i = 1:n_PSA
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Teff_Treg_C];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Teff_Treg_T'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Teff_Treg_T];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Teff_Texh_T'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Teff_Texh_T];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'CD8_density'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , CD8_density];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'CD4_density'}];
@@ -134,13 +146,21 @@ for i = 1:n_PSA
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , M_density];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'M_ratio'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , M_ratio];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'fibrotic_fraction'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , fibrotic_fraction];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Fibroblast_density'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Fibroblast_density];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'CAF_density'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , CAF_density];
     % Add cytokine concentration to postprocess structure
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'CCL2'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , CCL2];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'IL10'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , IL10];
-    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'IFNg'}];
-    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , IFNg];
+    %simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'IFNg'}];
+    %simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , IFNg];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'PDGF'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , PDGF];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'TGFb'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , TGFb];
 

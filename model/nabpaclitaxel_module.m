@@ -160,6 +160,7 @@ end
 addrule(model,'k_C2_growth = k_C1_growth','repeatedAssignment');
 addrule(model,'k_C2_death = k_C1_death','repeatedAssignment');
 
+
 %% Vascularization
 p = addparameter(model,'k_vas_nabp',params.k_vas_nabp.Value,'ValueUnits',params.k_vas_nabp.Units,'ConstantValue',false);
     set(p,'Notes',['Secretion rate of angiogenic factors induced by nab-paclitaxel ' params.k_vas_nabp.Notes]);
@@ -175,3 +176,11 @@ reaction = addreaction(model,'null -> V_T.c_vas');
 reaction = addreaction(model,'V_T.K -> null');
     set(reaction,'ReactionRate','k_K_nabp*V_T.K*V_T.NabP');
     set(reaction,'Notes','Inhibition of tumor vasculature due to endothelial cell death by nab-paclitaxel ');
+
+% Update vasculature by Nab-Paclitaxel
+addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.NabP','repeatedAssignment');
+
+% Update vasculature by Nab-Paclitaxel
+p = addparameter(model,'k_K_therapy_nabp',0,'ValueUnits','cell/day','ConstantValue',false);
+    set(p,'Notes','nab-paxlitaxel theraputic effect of vasculature');
+addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.K*V_T.NabP','repeatedAssignment');

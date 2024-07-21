@@ -2,7 +2,7 @@
 %
 % Output: params -- object containing parameters
 
-function params = parameters_TNBC
+function params = parameters_HCC
 
 % Define Cell Dimension
 params.cell.Value = 1;
@@ -65,15 +65,15 @@ params.k_cell_clear.Value = 0.1;
 params.k_cell_clear.Units = '1/day';
 params.k_cell_clear.Notes = '(estimated)';
 % Tumor Cell Volume Fraction
-params.Ve_T.Value = 0.37;
+params.Ve_T.Value = 1;
 params.Ve_T.Units = 'dimensionless';
 params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 
 %% Cancer Parameters
 % Growth Rate
-params.k_C_growth.Value = 0.023;
+params.k_C_growth.Value = 0.0188;
 params.k_C_growth.Units = '1/day';
-params.k_C_growth.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
+params.k_C_growth.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 % Death Rate
 params.k_C_death.Value = 0.0001;
 params.k_C_death.Units = '1/day';
@@ -83,7 +83,7 @@ params.C_max.Value = 2.7e4;
 params.C_max.Units = 'cell';
 params.C_max.Notes = '(Desai 2006, PMID: 16489089)';
 % Initial Tumour Diameter
-params.initial_tumour_diameter.Value = 2.5; % 1 - 5 cm
+params.initial_tumour_diameter.Value = 5; % 1 - 5 cm
 params.initial_tumour_diameter.Units = 'centimeter';
 params.initial_tumour_diameter.Notes = '(varied)';
 % Cancer Cell Density
@@ -93,11 +93,11 @@ params.rho_cell.Notes = '(Del Monte 2009, PMID: 19176997; Barnes 2016 PMID: 2633
 
 %% T Cell Parameters
 % Tumor-specific T cell clone number (TMB)
-params.n_clones_tum.Value = 63;
+params.n_clones_tum.Value = 120;
 params.n_clones_tum.Units = 'dimensionless';
 params.n_clones_tum.Notes = '(Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597)';
 % Self-antigen-specific T cell clone number
-params.n_clones_slf.Value = 63;
+params.n_clones_slf.Value = 100;
 params.n_clones_slf.Units = 'dimensionless';
 params.n_clones_slf.Notes = '(estimated)';
 % Maximum Rate of CD8+ T Cell Activation by mAPCs
@@ -185,7 +185,7 @@ params.q_CD4_LN_out.Value = 24.0;
 params.q_CD4_LN_out.Units = '1/day';
 params.q_CD4_LN_out.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 % Death Rate Due to T Cells
-params.k_C_Tcell.Value = 0.9;
+params.k_C_Tcell.Value = 1;
 params.k_C_Tcell.Units = '1/day';
 params.k_C_Tcell.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Rate of T Cell Exhaustion by Cancer Cells
@@ -912,9 +912,9 @@ params.Q_LD.Notes = '(Zhu 1996, PMID: 8706023)';
 
 %% MDSC Module Parameters
 % MDSC recruitment rate
-params.k_MDSC_rec.Value = 1.1e4;
+params.k_MDSC_rec.Value = 1.6e4;
 params.k_MDSC_rec.Units = 'cell/(milliliter*day)';
-params.k_MDSC_rec.Notes = '(Diaz-Montero 2009, PMID: 18446337; Huang 2006, PMID: 17257744)';
+params.k_MDSC_rec.Notes = '(Tomiyama, T.2022; https://doi.org/10.3892/ol.2022.13213)';
 % rate of MDSC death
 params.k_MDSC_death.Value = 0.015;
 params.k_MDSC_death.Units = '1/day';
@@ -944,10 +944,10 @@ params.k_CCL2_sec.Notes = '(Huang 2007, PMID: 17257744; Dutta 2018, PMID: 295947
 params.k_NO_sec.Value = 4.8e-7;
 params.k_NO_sec.Units = 'nanomole/cell/day';
 params.k_NO_sec.Notes = '(Serafini 2008, PMID: 18593947)';
-% rate of ArgI secretion
-params.k_ArgI_sec.Value = 1.4e-2;
-params.k_ArgI_sec.Units = '(mU*microliter)/cell/day';
-params.k_ArgI_sec.Notes = '(Serafini 2008, PMID: 18593947)';
+% rate of ArgI secretion (66 ng/5e5 cells /3e5 kDalton/ 4 days)
+params.k_ArgI_sec.Value = 1.1e-10;
+params.k_ArgI_sec.Units = 'nanomole/cell/day';
+params.k_ArgI_sec.Notes = '(Rodriguez PC, PMID: 19201693)';
 % half-maximal entinostat concentration for NO inhibition
 params.IC50_inostat_NO.Value = 0.56; % <1 nM
 params.IC50_inostat_NO.Units = 'nanomolarity';
@@ -963,9 +963,9 @@ params.IC50_inostat_ArgI.Notes = '(Orillian 2017, PMID: 28698201)';
 
 % rate of ArgI/NO-induced T cell death Park 2018, PMID: 29491381
 % half-maximal ArgI concentration for CTL inhibition
-params.ArgI_50_Teff.Value = 61.7;
-params.ArgI_50_Teff.Units = 'mU';
-params.ArgI_50_Teff.Notes = '(Serafini 2008, PMID: 18593947)';
+params.ArgI_50_Teff.Value = 0.42;
+params.ArgI_50_Teff.Units = 'nanomolarity';
+params.ArgI_50_Teff.Notes = '(Juan J. Miret 2019, PMID: 30728077)';
 % half-maximal NO concentration for CTL inhibition
 params.NO_50_Teff.Value = 0.75;
 params.NO_50_Teff.Units = 'nanomolarity';
@@ -975,9 +975,9 @@ params.CCL2_50.Value = 0.23;
 params.CCL2_50.Units = 'nanomolarity';
 params.CCL2_50.Notes = '(Opalek 2007, PMID: 17888174; Ernst 1994, PMID: 8144933)';
 % half-maximal ArgI concentration for Treg expension
-params.ArgI_50_Treg.Value = 22.1;
-params.ArgI_50_Treg.Units = 'mU';
-params.ArgI_50_Treg.Notes = '(estimated based on Serafini 2008, PMID: 18593947)';
+params.ArgI_50_Treg.Value = 0.36;
+params.ArgI_50_Treg.Units = 'nanomolarity';
+params.ArgI_50_Treg.Notes = '(estimated based on Juan J. Miret 2019, PMID: 30728077)';
 
 %% T Helper Cell Module parameters
 % T helper cell activation rate
@@ -996,7 +996,8 @@ params.k_TGFb_Tsec.Notes = '(Liyanage 2002, PMID: 12193750)';
 params.k_TGFb_deg.Value = 14.3;
 params.k_TGFb_deg.Units = '1/day';
 params.k_TGFb_deg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
-% Half-Maximal TGFb level for differentiation of Th to Treg / chemoresistance development / M1-to-M2 polarization
+% Half-Maximal TGFb level for differentiation of Th to Treg /
+% chemoresistance development / M1-to-M2 polarization / fibroblast activation
 params.TGFb_50.Value = 0.07;
 params.TGFb_50.Units = 'nanomolarity';
 params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
@@ -1082,7 +1083,6 @@ params.MW_nabp.Notes = '(calculated)';
 params.Kc_nabp.Value = 8e7;
 params.Kc_nabp.Units = 'cell';
 params.Kc_nabp.Notes = '(estimated based on Kyle 2007, PMID: 17473214)';
-
 % Rate of chemo-resistance development to nab-paclitaxel
 params.k_C_resist_nab.Value = 1e-4;
 params.k_C_resist_nab.Units = '1/day';
@@ -1092,16 +1092,17 @@ params.r_resist.Value = 100;
 params.r_resist.Units = 'dimensionless';
 params.r_resist.Notes = '(Nemcova-Furstova 2016, PMID: 27664577)';
 
+%% vascular module
 % Initial Tumor Capacity
 params.K0.Value = 1.03e4;
 params.K0.Units = 'cell';
 params.K0.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Tumour vasculature growth rate
-params.k_K_g.Value = 8.57;
+params.k_K_g.Value = 4.70;
 params.k_K_g.Units = '1/day';
-params.k_K_g.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
+params.k_K_g.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 % Tumour vasculature inhibition rate
-params.k_K_d.Value = 0.000969;
+params.k_K_d.Value = 7e-5;
 params.k_K_d.Units = '1/day';
 params.k_K_d.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
@@ -1163,9 +1164,9 @@ params.k_CTLA4_ADCC.Notes = 'Anti-CTLA4 ADCC (antibody-dependent cellular cytoto
 
 %% Macrophage Module
 % Macrophage recruitment rate
-params.k_Mac_rec.Value = 1.7e5;
+params.k_Mac_rec.Value = 4.5e5;
 params.k_Mac_rec.Units = 'cell/(milliliter*day)';
-params.k_Mac_rec.Notes = '(Yang 2018, PMID: 30026826)';
+params.k_Mac_rec.Notes = '(Ren 2017, PMID: 28656201)';
 % Death rate
 params.k_Mac_death.Value = 0.02;
 params.k_Mac_death.Units = '1/day';
@@ -1207,7 +1208,7 @@ params.k_IL13_deg.Value = 0.05; % 20mins; 72 day^-1
 params.k_IL13_deg.Units = '1/minute';
 params.k_IL13_deg.Notes = '(Khodoun 2007, PMID: 17982031)';
 % M1 to M2 polarization rate
-params.k_M2_pol.Value = 0.25;
+params.k_M2_pol.Value = 0.1;
 params.k_M2_pol.Units = '1/day';
 params.k_M2_pol.Notes = '(estimated assuming that polarization takes roughly 2-3 days)';
 % M2 to M1 polarization rate
@@ -1333,29 +1334,26 @@ params.M_PD1.Notes = 'estimated based on PD-1 expression on T cell (Cheng 2014, 
 %% Cabozantinib module
 % IC50 for Cabozantinib_MET Complex
 params.IC50_MET.Value = 1.3;
-params.IC50_MET.Units = "nanomole/liter";
+params.IC50_MET.Units = "nanomolarity";
 params.IC50_MET.Notes = "Reference: doi: 10.1177/1756287217748867";
 % IC50 for Cabozantinib_RET Complex
 params.IC50_RET.Value = 5.2;
-params.IC50_RET.Units = "nanomole/liter";
+params.IC50_RET.Units = "nanomolarity";
 params.IC50_RET.Notes = "Reference: doi: 10.1177/1756287217748867";
 % IC50 for Cabozantinib_AXL Complex
 params.IC50_AXL.Value = 7;
-params.IC50_AXL.Units = "nanomole/liter";
+params.IC50_AXL.Units = "nanomolarity";
 params.IC50_AXL.Notes = "Reference: doi: 10.1177/1756287217748867";
 % IC50 for Cabozantinib_VEGFR2 Complex
 params.IC50_VEGFR2.Value = 0.035;
-params.IC50_VEGFR2.Units = "nanomole/liter";
+params.IC50_VEGFR2.Units = "nanomolarity";
 params.IC50_VEGFR2.Notes = "Reference: doi: 10.1177/1756287217748867";
 
 % Effect Level for Cancer Cell Growth Inhibition
-params.lambda_C_cabo.Value = 0.1;
+params.lambda_C_cabo.Value = 0.37;
 params.lambda_C_cabo.Units = "dimensionless";
-params.lambda_C_cabo.Notes = "estimated";
-% Effect Level for Anti-Angiogenesis
-params.lambda_v_cabo.Value = 0.1;
-params.lambda_v_cabo.Units = "dimensionless";
-params.lambda_v_cabo.Notes = "Hutchinson 2016[doi: 10.1002/psp4.12142]";
+params.lambda_C_cabo.Notes = "fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620";
+
 % Effect Level for Enhanced Vascular Transport
 params.lambda_q_cabo.Value = 0.3;
 params.lambda_q_cabo.Units = "dimensionless";
@@ -1402,13 +1400,13 @@ params.q_T_cabozantinib.Value = 5.321e-1;
 params.q_T_cabozantinib.Units = "1/second";
 params.q_T_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
 % Rate of chemo-resistance development to cabozantinib
-params.k_C_resist_cabo.Value = 2e-4;
-params.k_C_resist_cabo.Units = '1/day';
-params.k_C_resist_cabo.Notes = '(estimated)';
+params.k_C_resist.Value = 1e-4;
+params.k_C_resist.Units = '1/day';
+params.k_C_resist.Notes = 'Rate of chemo-resistance development to cabozantinib (estimated)';
 % Inhibition rate of maximal tumor capacity by cabozantinib
-params.k_K_cabo.Value = 1e-4;
-params.k_K_cabo.Units = '1/hour';
-params.k_K_cabo.Notes = '(Mollard 2017, PMID: 28416742)';
+params.k_K_cabo.Value = 0.72;
+params.k_K_cabo.Units = 'dimensionless';
+params.k_K_cabo.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 
 % Rate of diffusive transport of cabozantinib to the Lymph node compartment
 params.q_LN_cabozantinib.Value = 9.91e-2;
@@ -1427,11 +1425,95 @@ params.gamma_P_cabozantinib.Value = 6.2037e-5;
 params.gamma_P_cabozantinib.Units = "dimensionless";
 params.gamma_P_cabozantinib.Notes = "Estimated";
 % Tumor volume fraction for cabozantinib
-params.gamma_T_cabozantinib.Value = 0.2448;
+%params.gamma_T_cabozantinib.Value = 0.2448;
+params.gamma_T_cabozantinib.Value = 0.002448;
 params.gamma_T_cabozantinib.Units = "dimensionless";
 params.gamma_T_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
 % Rate of diffusive transport of cabozantinib to the tumor compartment
 params.gamma_LN_cabozantinib.Value = 0.0024;
 params.gamma_LN_cabozantinib.Units = "dimensionless";
 params.gamma_LN_cabozantinib.Notes = "Estimated";
+%% PDGF module
+% secretion rate of PDGF by cancer cells
+params.k_PDGF_sec.Value = 5.87e-12;
+params.k_PDGF_sec.Units = 'nanomole/cell/day';
+params.k_PDGF_sec.Notes = "PMID: 25333351 DOI: 10.3892/mmr.2014.2689";
+% Degradation rate of PDGF
+params.k_PDGF_deg.Value = 3.84;
+params.k_PDGF_deg.Units = '1/day';
+params.k_PDGF_deg.Notes = 'Hao et al. 10.1073/pnas.1413970111';
+% half maximal concentration of PGDF induced fibroblast activation
+params.PDGF_50.Value = 0.6;
+params.PDGF_50.Units = 'nanomolarity';
+params.PDGF_50.Notes = 'Hao et al. 10.1073/pnas.1413970111 1.5e−8 (g/cm^3) * (1 mole/2.5e4 g) * (1e3 cm^3/L) *1e9 (mole/nmole)';
+%% fibroblast module
+% fibroblast recruitment due to tumor expansion in the tumor compartment
+params.k_fib_rec.Value = 4.8e5;
+params.k_fib_rec.Units = "cell/(milliliter*day)";
+params.k_fib_rec.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
+% transition rate from normal fibroblast to CAFs tumor compartment 
+params.k_caf_tran.Value = 0.2;
+params.k_caf_tran.Units = '1/day';
+params.k_caf_tran.Notes = "Fitted to Ma 2022 single cell data";
+% death rate of normal fibroblast in tumor compartment 
+params.k_fib_death.Value = 0.0165;
+params.k_fib_death.Units = '1/day';
+params.k_fib_death.Notes = '(Hao 2015, PMID: 25225370)';
+% death rate of CAFs in tumor compartment 
+params.k_CAF_death.Value = 0.0165;
+params.k_CAF_death.Units = '1/day';
+params.k_CAF_death.Notes = '(Hao 2015, PMID: 25225370)';
+% Secretion rate of ECM by fibroblast in tumor compartment
+params.k_ECM_fib_sec.Value = 1.15e-6;
+params.k_ECM_fib_sec.Units = 'nanomole/cell/day';
+params.k_ECM_fib_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943)";
+% Secretion rate of ECM by CAF in tumor compartment 
+params.k_ECM_CAF_sec.Value = 2.3e-6;
+params.k_ECM_CAF_sec.Units = 'nanomole/cell/day';
+params.k_ECM_CAF_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943)";
+% Degradation rate of ECM in tumor compartment 1/day
+params.k_ECM_deg.Value = 0.035;
+params.k_ECM_deg.Units = '1/day';
+params.k_ECM_deg.Notes = "Hao et al. 10.1073/pnas.1413970111";
+% Current level of ECM density in the liver 
+params.ECM_level.Value = 2e5;
+params.ECM_level.Units = 'nanomolarity';
+params.ECM_level.Notes = "initially assigned as ECM base level";
+% Base level of ECM density in the liver 
+params.ECM_base.Value = 2e5;
+params.ECM_base.Units = 'nanomolarity';
+params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111 3.26e-3 (g/cm^3) * (1 mole/3e5 g) * (1e3 cm^3/L) *1e9 (mole/nmole)";
+% Maximum level of ECM density in the liver 
+params.ECM_max.Value = 5e6;
+params.ECM_max.Units = 'nanomolarity';
+params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";
+% half maximal concentration of ECM induced T cell exhausion
+params.ECM_50_T_exh.Value = 2e6;
+params.ECM_50_T_exh.Units = 'nanomolarity';
+params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%)';
+% half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
+params.ECM_50_T_mot.Value = 4.5e6;
+params.ECM_50_T_mot.Units = 'nanomolarity';
+params.ECM_50_T_mot.Notes = '(Estimated)';
+% Molecular weight of collagen
+params.ECM_MW.Value = 3e5;
+params.ECM_MW.Units = 'gram/mole';
+params.ECM_MW.Notes = '(Estimated)';
+% Density of collagen (considering water in the space)
+params.ECM_density.Value = 1.2;
+params.ECM_density.Units = 'gram/milliliter';
+params.ECM_density.Notes = '(Estimated)';
+% Exhaustion rate of T cell due to binding with ECM
+params.k_Tcell_ECM.Value = 0.02;
+params.k_Tcell_ECM.Units = '1/day';
+params.k_Tcell_ECM.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell)';
+% vol_Fibcell
+params.vol_Fibcell.Value = 1600;
+params.vol_Fibcell.Units = 'micrometer^3/cell';
+params.vol_Fibcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
+% vol_CAFcell
+params.vol_CAFcell.Value = 2400;
+params.vol_CAFcell.Units = 'micrometer^3/cell';
+params.vol_CAFcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
+
 

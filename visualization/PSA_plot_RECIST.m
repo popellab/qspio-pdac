@@ -15,13 +15,18 @@ n_PSA = length(params_out.iPatientPlaus);
 index = params_out.iPatientPlaus;
 
 figure; hold on; box on;
-
+responders = 0;
 j = [find(strcmp(simDataPSApost(index(1)).simData.DataNames,'D_T_perc') )];
 
 for i =1:n_PSA
     plot(simDataPSA(index(i)).simData.Time/30, ...
          simDataPSApost(index(i)).simData.Data(:,j) ,'DisplayName',num2str(index(i)), 'LineWidth', 2)
+    D_T_perc = simDataPSApost(index(i)).simData.Data(:,j);
+    if(min(D_T_perc(57:56:end)) < -30)
+        responders = responders + 1;
+    end
 end
+fprintf('ORR rate = %f\n',responders/n_PSA);
 time = simDataPSA(index(1)).simData.Time/30;
 plot([0 max(time)*1.25], [+20 +20] , '--k' )
 plot([0 max(time)*1.25], [-30 -30] , '--k' )

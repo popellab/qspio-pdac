@@ -69,6 +69,8 @@ reaction = addreaction(model,'V_T.C -> V_T.C_x');
     set(reaction,'ReactionRate','k_C_death*V_T.C');
     set(reaction,'Notes','Cancer cell death');
 
+% Transition to Resistance clone naturally (which resemble to stem cells)
+
 if (first_call) %& strcmp(model_type,'Gompertzian')
 
 % Vasculature species
