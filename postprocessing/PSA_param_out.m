@@ -53,15 +53,15 @@ params.names = {};
 
 % Tumor Volume
 params.names = [params.names; 'V_T'];
-params.V_T.UpperBound = 1e6;
+params.V_T.UpperBound = 1.5e6;
 params.V_T.LowerBound = 0.00;
-params.V_T.Units      = 'microliter';
+params.V_T.Units      = 'mililiter';
 params.V_T.Type       = 'compartment';
 params.V_T.ScreenName = 'Tumor Volume';
 
 % Tumor Volume (percentage change)
 params.names = [params.names; 'D_T_perc'];
-params.D_T_perc.UpperBound  = 300;
+params.D_T_perc.UpperBound  = 800;
 params.D_T_perc.LowerBound  = -100;
 params.D_T_perc.Units       = 'dimensionless';
 params.D_T_perc.Type        = 'post';
@@ -134,7 +134,8 @@ params.M_density.ScreenName = 'Macrophage density';
 % fibroblast density
 params.names = [params.names; 'Fibroblast_density'];
 params.Fibroblast_density.UpperBound = 1e12;
-params.Fibroblast_density.LowerBound = 8e5;
+params.Fibroblast_density.LowerBound = 100;
+%params.Fibroblast_density.LowerBound = 8e5;
 params.Fibroblast_density.Units      = 'cell/milliliter';
 params.Fibroblast_density.Type       = 'pre';
 params.Fibroblast_density.ScreenName = 'fibroblast density';
@@ -150,7 +151,7 @@ params.CAF_density.ScreenName = 'CAF density';
 % fibrotic tissue volume fraction
 params.names = [params.names; 'fibrotic_fraction'];
 params.fibrotic_fraction.UpperBound = 0.6;
-params.fibrotic_fraction.LowerBound = 0.05;
+params.fibrotic_fraction.LowerBound = 5e-3;
 params.fibrotic_fraction.Units      = 'dimensionless';
 params.fibrotic_fraction.Type       = 'pre';
 params.fibrotic_fraction.ScreenName = 'fibrotic tissue volume fraction';

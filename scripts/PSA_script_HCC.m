@@ -109,7 +109,7 @@ params_out = PSA_prep(simDataPSA,simDataPSApost,params_out);
 % Partial Rank Correlation Coefficients
 PSA_PRCC(params_in,params_out,'plausible')
 %PSA_PRCC_bar(params_in,params_out, 'Tumor Volume','plausible')
-PSA_PRCC_bar(params_in,params_out, 'PDGF concentration','plausible')
+PSA_PRCC_bar(params_in,params_out, 'CAF density','plausible')
 %PSA_PRCC(params_in,params_out)
 
 % t-SNE Analysis

@@ -71,7 +71,7 @@ params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 
 %% Cancer Parameters
 % Growth Rate
-params.k_C_growth.Value = 0.0188;
+params.k_C_growth.Value = 0.012;
 params.k_C_growth.Units = '1/day';
 params.k_C_growth.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 % Death Rate
@@ -83,7 +83,7 @@ params.C_max.Value = 2.7e4;
 params.C_max.Units = 'cell';
 params.C_max.Notes = '(Desai 2006, PMID: 16489089)';
 % Initial Tumour Diameter
-params.initial_tumour_diameter.Value = 5; % 1 - 5 cm
+params.initial_tumour_diameter.Value = 3; % 1 - 5 cm
 params.initial_tumour_diameter.Units = 'centimeter';
 params.initial_tumour_diameter.Notes = '(varied)';
 % Cancer Cell Density
@@ -185,7 +185,7 @@ params.q_CD4_LN_out.Value = 24.0;
 params.q_CD4_LN_out.Units = '1/day';
 params.q_CD4_LN_out.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 % Death Rate Due to T Cells
-params.k_C_Tcell.Value = 1;
+params.k_C_Tcell.Value = 2.2;
 params.k_C_Tcell.Units = '1/day';
 params.k_C_Tcell.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Rate of T Cell Exhaustion by Cancer Cells
@@ -1098,11 +1098,11 @@ params.K0.Value = 1.03e4;
 params.K0.Units = 'cell';
 params.K0.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Tumour vasculature growth rate
-params.k_K_g.Value = 4.70;
+params.k_K_g.Value = 7.37;
 params.k_K_g.Units = '1/day';
 params.k_K_g.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 % Tumour vasculature inhibition rate
-params.k_K_d.Value = 7e-5;
+params.k_K_d.Value = 4e-5;
 params.k_K_d.Units = '1/day';
 params.k_K_d.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
@@ -1404,7 +1404,7 @@ params.k_C_resist.Value = 1e-4;
 params.k_C_resist.Units = '1/day';
 params.k_C_resist.Notes = 'Rate of chemo-resistance development to cabozantinib (estimated)';
 % Inhibition rate of maximal tumor capacity by cabozantinib
-params.k_K_cabo.Value = 0.72;
+params.k_K_cabo.Value = 2.55;
 params.k_K_cabo.Units = 'dimensionless';
 params.k_K_cabo.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 
@@ -1448,9 +1448,13 @@ params.PDGF_50.Units = 'nanomolarity';
 params.PDGF_50.Notes = 'Hao et al. 10.1073/pnas.1413970111 1.5e−8 (g/cm^3) * (1 mole/2.5e4 g) * (1e3 cm^3/L) *1e9 (mole/nmole)';
 %% fibroblast module
 % fibroblast recruitment due to tumor expansion in the tumor compartment
-params.k_fib_rec.Value = 4.8e5;
+params.k_fib_rec.Value = 1e6;
 params.k_fib_rec.Units = "cell/(milliliter*day)";
 params.k_fib_rec.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
+% fibroblast recruitment due to tumor expansion in the tumor compartment
+params.k_fib_const.Value = 2e6;
+params.k_fib_const.Units = "cell/milliliter";
+params.k_fib_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 % transition rate from normal fibroblast to CAFs tumor compartment 
 params.k_caf_tran.Value = 0.2;
 params.k_caf_tran.Units = '1/day';
@@ -1468,7 +1472,7 @@ params.k_ECM_fib_sec.Value = 1.15e-6;
 params.k_ECM_fib_sec.Units = 'nanomole/cell/day';
 params.k_ECM_fib_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943)";
 % Secretion rate of ECM by CAF in tumor compartment 
-params.k_ECM_CAF_sec.Value = 2.3e-6;
+params.k_ECM_CAF_sec.Value = 3.45e-6;
 params.k_ECM_CAF_sec.Units = 'nanomole/cell/day';
 params.k_ECM_CAF_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943)";
 % Degradation rate of ECM in tumor compartment 1/day
@@ -1488,11 +1492,11 @@ params.ECM_max.Value = 5e6;
 params.ECM_max.Units = 'nanomolarity';
 params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";
 % half maximal concentration of ECM induced T cell exhausion
-params.ECM_50_T_exh.Value = 2e6;
+params.ECM_50_T_exh.Value = 1e6;
 params.ECM_50_T_exh.Units = 'nanomolarity';
 params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%)';
 % half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 4.5e6;
+params.ECM_50_T_mot.Value = 3e5;
 params.ECM_50_T_mot.Units = 'nanomolarity';
 params.ECM_50_T_mot.Notes = '(Estimated)';
 % Molecular weight of collagen
@@ -1512,7 +1516,7 @@ params.vol_Fibcell.Value = 1600;
 params.vol_Fibcell.Units = 'micrometer^3/cell';
 params.vol_Fibcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
 % vol_CAFcell
-params.vol_CAFcell.Value = 2400;
+params.vol_CAFcell.Value = 1600;
 params.vol_CAFcell.Units = 'micrometer^3/cell';
 params.vol_CAFcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
 

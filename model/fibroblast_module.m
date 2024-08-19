@@ -24,6 +24,8 @@ PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','nanomolari
 % Add Parameters
 k_fib_rec = addparameter(model,'k_fib_rec',params.k_fib_rec.Value,'ValueUnits',params.k_fib_rec.Units);
     set(k_fib_rec,'Notes',params.k_fib_rec.Notes);
+k_fib_const = addparameter(model,'k_fib_const',params.k_fib_const.Value,'ValueUnits',params.k_fib_const.Units);
+    set(k_fib_const,'Notes',params.k_fib_const.Notes);
 k_caf_tran = addparameter(model,'k_caf_tran',params.k_caf_tran.Value,'ValueUnits',params.k_caf_tran.Units);
     set(k_caf_tran,'Notes',params.k_caf_tran.Notes);
 k_ECM_fib_sec = addparameter(model,'k_ECM_fib_sec',params.k_ECM_fib_sec.Value,'ValueUnits',params.k_ECM_fib_sec.Units);
@@ -120,12 +122,13 @@ reaction = addreaction(model,'V_T.PDGF -> null');
 
 % recruitment of fibroblast due to tumor expansion
 reaction = addreaction(model,'null -> V_T.Fib');
-    set(reaction,'ReactionRate','k_fib_rec*V_T*(V_T.TGFb/(V_T.TGFb+TGFb_50))');
+    % set(reaction,'ReactionRate','k_fib_rec*V_T*(V_T.TGFb/(V_T.TGFb+TGFb_50))');
+    set(reaction,'ReactionRate','k_fib_rec*V_T*((k_fib_const-(V_T.Fib/V_T))/k_fib_const)');
     set(reaction,'Notes','recruitment of fibroblast due to tumor expansion in the tumor');
 % Transformation from normal fibroblast
 reaction = addreaction(model,'V_T.Fib -> V_T.CAF');
     % set(reaction,'ReactionRate','k_caf_tran*V_T.Fib*((V_T.TGFb/(V_T.TGFb+TGFb_50)) + (V_T.PDGF/(V_T.PDGF+PDGF_50)))');
-    set(reaction,'ReactionRate','k_caf_tran*V_T.Fib*(V_T.PDGF/(V_T.PDGF+PDGF_50))');
+    set(reaction,'ReactionRate','k_caf_tran*V_T.Fib*(V_T.TGFb/(V_T.TGFb+TGFb_50))');
     set(reaction,'Notes','Transformation from normal fibroblast to CAFs to tumor');
 % Fibroblast death upon tumor eradication
 reaction = addreaction(model,'V_T.Fib -> null');
@@ -146,11 +149,11 @@ reaction = addreaction(model,'V_T.CAF -> null');
 
 % Secretion of ECM by normal fibroblast in the tumor
 reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_fib_sec*((ECM_max-ECM_level)/ECM_max)*V_T.Fib');
+    set(reaction,'ReactionRate','k_ECM_fib_sec*((ECM_max-ECM_level)/ECM_max)*V_T.Fib*((V_T.PDGF/(V_T.PDGF+PDGF_50))+(V_T.TGFb/(V_T.TGFb+TGFb_50)))');
     set(reaction,'Notes','Secretion of ECM by normal fibroblast in the tumor');
 % Secretion of ECM by CAF in the tumor
 reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_CAF_sec*((ECM_max-ECM_level)/ECM_max)*V_T.CAF*(1+V_T.TGFb/(V_T.TGFb+TGFb_50))');
+    set(reaction,'ReactionRate','k_ECM_CAF_sec*((ECM_max-ECM_level)/ECM_max)*V_T.CAF*((V_T.PDGF/(V_T.PDGF+PDGF_50))+(V_T.TGFb/(V_T.TGFb+TGFb_50)))');
     set(reaction,'Notes','Secretion of ECM by CAF in the tumor');
 % Degradation of ECM in the tumor
 reaction = addreaction(model,'null -> V_T.ECM ');
