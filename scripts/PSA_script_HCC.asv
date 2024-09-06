@@ -17,8 +17,8 @@ immune_oncology_model_HCC
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30], 'nabPaclitaxel_schedule',[0,28,15]);
 % dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-%dose_schedule = schedule_dosing({'cabozantinib'});
+% dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+dose_schedule = schedule_dosing({'cabozantinib'});
 % Sequential Therapy
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30]);
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[14,14,30]);
@@ -108,7 +108,8 @@ params_out = PSA_prep(simDataPSA,simDataPSApost,params_out);
 
 % Partial Rank Correlation Coefficients
 PSA_PRCC(params_in,params_out,'plausible')
-PSA_PRCC_bar(params_in,params_out, 'Tumor Volume','plausible')
+%PSA_PRCC_bar(params_in,params_out, 'Tumor Volume','plausible')
+PSA_PRCC_bar(params_in,params_out, 'CAF density','plausible')
 %PSA_PRCC(params_in,params_out)
 
 % t-SNE Analysis
@@ -144,8 +145,8 @@ PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_P1_d1')
 %PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .6 .4]) % green
 %PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.8 .6 .2]) % yellow/orange
 %%
-PSA_box_plot(simDataPSApost,model,params_in,params_out, 1)
+PSA_box_plot(simDataPSApost,model,params_in,params_out, 0)
 
-
+ 
 
 

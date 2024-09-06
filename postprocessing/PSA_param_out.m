@@ -157,12 +157,12 @@ params.fibrotic_fraction.Type       = 'pre';
 params.fibrotic_fraction.ScreenName = 'fibrotic tissue volume fraction';
 
 % fibrotic tissue volume fraction
-params.names = [params.names; 'PDGF'];
-params.PDGF.UpperBound = 100;
-params.PDGF.LowerBound = 0;
-params.PDGF.Units      = 'nanomolarity';
-params.PDGF.Type       = 'pre';
-params.PDGF.ScreenName = 'PDGF concentration';
+% params.names = [params.names; 'PDGF'];
+% params.PDGF.UpperBound = 100;
+% params.PDGF.LowerBound = 0;
+% params.PDGF.Units      = 'nanomolarity';
+% params.PDGF.Type       = 'pre';
+% params.PDGF.ScreenName = 'PDGF concentration';
 
 % fibrotic tissue volume fraction
 params.names = [params.names; 'TGFb'];

@@ -185,7 +185,7 @@ params.q_CD4_LN_out.Value = 24.0;
 params.q_CD4_LN_out.Units = '1/day';
 params.q_CD4_LN_out.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 % Death Rate Due to T Cells
-params.k_C_Tcell.Value = 2.2;
+params.k_C_Tcell.Value = 2;
 params.k_C_Tcell.Units = '1/day';
 params.k_C_Tcell.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Rate of T Cell Exhaustion by Cancer Cells
@@ -1102,7 +1102,7 @@ params.k_K_g.Value = 7.37;
 params.k_K_g.Units = '1/day';
 params.k_K_g.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 % Tumour vasculature inhibition rate
-params.k_K_d.Value = 4e-5;
+params.k_K_d.Value = 8e-5;
 params.k_K_d.Units = '1/day';
 params.k_K_d.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
@@ -1350,9 +1350,9 @@ params.IC50_VEGFR2.Units = "nanomolarity";
 params.IC50_VEGFR2.Notes = "Reference: doi: 10.1177/1756287217748867";
 
 % Effect Level for Cancer Cell Growth Inhibition
-params.lambda_C_cabo.Value = 0.37;
-params.lambda_C_cabo.Units = "dimensionless";
-params.lambda_C_cabo.Notes = "fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620";
+% params.lambda_C_cabo.Value = 0.37;
+% params.lambda_C_cabo.Units = "dimensionless";
+% params.lambda_C_cabo.Notes = "fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620";
 
 % Effect Level for Enhanced Vascular Transport
 params.lambda_q_cabo.Value = 0.3;
@@ -1404,7 +1404,7 @@ params.k_C_resist.Value = 1e-4;
 params.k_C_resist.Units = '1/day';
 params.k_C_resist.Notes = 'Rate of chemo-resistance development to cabozantinib (estimated)';
 % Inhibition rate of maximal tumor capacity by cabozantinib
-params.k_K_cabo.Value = 2.55;
+params.k_K_cabo.Value = 1;
 params.k_K_cabo.Units = 'dimensionless';
 params.k_K_cabo.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
 
@@ -1435,17 +1435,17 @@ params.gamma_LN_cabozantinib.Units = "dimensionless";
 params.gamma_LN_cabozantinib.Notes = "Estimated";
 %% PDGF module
 % secretion rate of PDGF by cancer cells
-params.k_PDGF_sec.Value = 5.87e-12;
-params.k_PDGF_sec.Units = 'nanomole/cell/day';
-params.k_PDGF_sec.Notes = "PMID: 25333351 DOI: 10.3892/mmr.2014.2689";
+% params.k_PDGF_sec.Value = 5.87e-12;
+% params.k_PDGF_sec.Units = 'nanomole/cell/day';
+% params.k_PDGF_sec.Notes = "PMID: 25333351 DOI: 10.3892/mmr.2014.2689";
 % Degradation rate of PDGF
-params.k_PDGF_deg.Value = 3.84;
-params.k_PDGF_deg.Units = '1/day';
-params.k_PDGF_deg.Notes = 'Hao et al. 10.1073/pnas.1413970111';
+% params.k_PDGF_deg.Value = 3.84;
+% params.k_PDGF_deg.Units = '1/day';
+% params.k_PDGF_deg.Notes = 'Hao et al. 10.1073/pnas.1413970111';
 % half maximal concentration of PGDF induced fibroblast activation
-params.PDGF_50.Value = 0.6;
-params.PDGF_50.Units = 'nanomolarity';
-params.PDGF_50.Notes = 'Hao et al. 10.1073/pnas.1413970111 1.5e−8 (g/cm^3) * (1 mole/2.5e4 g) * (1e3 cm^3/L) *1e9 (mole/nmole)';
+% params.PDGF_50.Value = 0.6;
+% params.PDGF_50.Units = 'nanomolarity';
+% params.PDGF_50.Notes = 'Hao et al. 10.1073/pnas.1413970111 1.5e−8 (g/cm^3) * (1 mole/2.5e4 g) * (1e3 cm^3/L) *1e9 (mole/nmole)';
 %% fibroblast module
 % fibroblast recruitment due to tumor expansion in the tumor compartment
 params.k_fib_rec.Value = 1e6;
@@ -1492,11 +1492,11 @@ params.ECM_max.Value = 5e6;
 params.ECM_max.Units = 'nanomolarity';
 params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";
 % half maximal concentration of ECM induced T cell exhausion
-params.ECM_50_T_exh.Value = 1e6;
+params.ECM_50_T_exh.Value = 2e6;
 params.ECM_50_T_exh.Units = 'nanomolarity';
 params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%)';
 % half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 3e5;
+params.ECM_50_T_mot.Value = 4e5;
 params.ECM_50_T_mot.Units = 'nanomolarity';
 params.ECM_50_T_mot.Notes = '(Estimated)';
 % Molecular weight of collagen

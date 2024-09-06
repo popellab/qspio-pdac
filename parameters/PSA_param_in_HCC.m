@@ -171,11 +171,11 @@ params.k_Th_Treg.Sigma = 1;
 params.k_Th_Treg.Sampling   = 'lognormal';
 params.k_Th_Treg.ScreenName = 'Rate of Th to Treg differentiation';
 % Rate of tumor vasculature growth fitted to in vivo MX-1 growth
-%params.names = [params.names; 'k_K_g'];
-%params.k_K_g.UpperBound = 10.59;
-%params.k_K_g.LowerBound = 6.59;
-%params.k_K_g.Sampling   = 'uniform';
-%params.k_K_g.ScreenName = 'Rate of tumor vasculature growth';
+params.names = [params.names; 'k_K_g'];
+params.k_K_g.UpperBound = 10.37;
+params.k_K_g.LowerBound = 1.37;
+params.k_K_g.Sampling   = 'uniform';
+params.k_K_g.ScreenName = 'Rate of tumor vasculature growth';
 
 %% Macrophages/MDSC Module
 % MDSC Recruitment
@@ -318,15 +318,9 @@ params.Kc_nabp.Sampling   = 'lognormal';
 params.Kc_nabp.ScreenName = 'Depth of tumor penetrated by Nab-P ';
 %}
 %% Cabozantinib
-params.names = [params.names; 'lambda_C_cabo'];
-params.lambda_C_cabo.UpperBound = 0.6;
-params.lambda_C_cabo.LowerBound = 0;
-params.lambda_C_cabo.Sampling   = 'uniform';
-params.lambda_C_cabo.ScreenName = 'Cabo reduction of cancer proliferation';
-
 params.names = [params.names; 'k_K_cabo'];
-params.k_K_cabo.UpperBound = 0.8;
-params.k_K_cabo.LowerBound = 0;
+params.k_K_cabo.UpperBound = 1;
+params.k_K_cabo.LowerBound = 0.37;
 params.k_K_cabo.Sampling   = 'uniform';
 params.k_K_cabo.ScreenName = 'Cabozantinib Antiangiogenic effect ';
 %% Fibroblast
@@ -344,11 +338,11 @@ params.k_fib_const.Sampling   = 'lognormal';
 params.k_fib_const.ScreenName = 'Tissue fibroblast density';
 
 % PDGF Secretion
-params.names = [params.names; 'k_PDGF_sec'];
-params.k_PDGF_sec.Median = log(5.87e-12);
-params.k_PDGF_sec.Sigma = 0.6;
-params.k_PDGF_sec.Sampling   = 'lognormal';
-params.k_PDGF_sec.ScreenName = 'Secretion rate of PDGF ';
+% params.names = [params.names; 'k_PDGF_sec'];
+% params.k_PDGF_sec.Median = log(5.87e-12);
+% params.k_PDGF_sec.Sigma = 0.6;
+% params.k_PDGF_sec.Sampling   = 'lognormal';
+% params.k_PDGF_sec.ScreenName = 'Secretion rate of PDGF ';
 
 params.names = [params.names; 'k_caf_tran'];
 params.k_caf_tran.UpperBound = 1;

@@ -198,9 +198,9 @@ plot(simData.time, (Mac_M1 + Mac_M2) ./ V_T /1e3);
 xlabel('Time (days)'); ylabel('$Macrophage Density (cell/mm^3)$'); legend;
 
 subplot(5,5,22); hold on; box on;
-[~,PDGF,~] = selectbyname(simData, 'V_T.PDGF');
-[~,CCL2,~] = selectbyname(simData, 'V_T.CCL2');
-plot(simData.time, PDGF);
-plot(simData.time, CCL2);
-xlabel('Time (days)'); ylabel('$concentration (nM)$'); legend('PDGF', 'CCL2');
+[~,cabo,~] = selectbyname(simData, 'V_T.cabozantinib');
+%[~,CCL2,~] = selectbyname(simData, 'V_T.CCL2');
+plot(simData.time, cabo);
+%plot(simData.time, CCL2);
+xlabel('Time (days)'); ylabel('$concentration (nM)$'); %legend('PDGF', 'CCL2');
 

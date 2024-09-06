@@ -67,7 +67,7 @@ dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_s
 % load('VP.mat')
 
 % Generate New Parameter Sets (New Virtual Patient Cohort)
-n_PSA = 300;
+n_PSA = 100;
 
 % Set distributions of the selected parameters for random sampling
 params_in  = PSA_param_in_HCC;

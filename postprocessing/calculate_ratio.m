@@ -112,7 +112,7 @@ for i = 1:n_PSA
     [~,CCL2,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.CCL2');
     [~,IL10,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.IL10');
     %[~,IFNg,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.IFNg');
-    [~,PDGF,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.PDGF');
+    %[~,PDGF,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.PDGF');
     [~,TGFb,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T.TGFb');
 
     % Add calculated densities and ratios to postprocess structure
@@ -163,8 +163,8 @@ for i = 1:n_PSA
     %simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , IL10];
     %simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'IFNg'}];
     %simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , IFNg];
-    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'PDGF'}];
-    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , PDGF];
+    %simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'PDGF'}];
+    %simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , PDGF];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'TGFb'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , TGFb];
 
