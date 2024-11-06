@@ -96,13 +96,13 @@ params.k_P1_d1.ScreenName = 'Kd of tumor neoantigens';
 % Tumor mutational Burden
 params.names = [params.names; 'n_T1_clones'];
 params.n_T1_clones.Median = log(150);
-params.n_T1_clones.Sigma = 0.8;
+params.n_T1_clones.Sigma = 1.0;
 params.n_T1_clones.Sampling   = 'lognormal';
 params.n_T1_clones.ScreenName = 'Tumor-specific T cell clone';
 
 params.names = [params.names; 'n_T0_clones'];
 params.n_T0_clones.Median = log(120);
-params.n_T0_clones.Sigma = 0.8;
+params.n_T0_clones.Sigma = 1.0;
 params.n_T0_clones.Sampling   = 'lognormal';
 params.n_T0_clones.ScreenName = 'Self-antigen-specific T cell clone';
 

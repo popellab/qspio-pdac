@@ -1492,11 +1492,11 @@ params.ECM_max.Value = 5e6;
 params.ECM_max.Units = 'nanomolarity';
 params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";
 % half maximal concentration of ECM induced T cell exhausion
-params.ECM_50_T_exh.Value = 2e6;
+params.ECM_50_T_exh.Value = 1e6;
 params.ECM_50_T_exh.Units = 'nanomolarity';
 params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%)';
 % half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 4e5;
+params.ECM_50_T_mot.Value = 5e5;
 params.ECM_50_T_mot.Units = 'nanomolarity';
 params.ECM_50_T_mot.Notes = '(Estimated)';
 % Molecular weight of collagen
@@ -1518,6 +1518,6 @@ params.vol_Fibcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
 % vol_CAFcell
 params.vol_CAFcell.Value = 1600;
 params.vol_CAFcell.Units = 'micrometer^3/cell';
-params.vol_CAFcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
+params.vol_CAFcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
 
 

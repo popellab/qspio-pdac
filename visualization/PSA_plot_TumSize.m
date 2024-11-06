@@ -17,7 +17,7 @@ index = params_out.iPatientPlaus;
 figure; hold on; box on;
 
 time = simDataPSA(index(1)).simData.Time/30;
-j1 = [find(strcmp(simDataPSApost(index(1)).simData.DataNames,'D_T') )];
+j1 = [find(strcmp(simDataPSApost(index(1)).simData.DataNames,'D_T_perc') )];
 
 for i =1:n_PSA
     plot(simDataPSA(index(i)).simData.Time/30, ...

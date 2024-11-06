@@ -17,8 +17,8 @@ immune_oncology_model_HCC
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30], 'nabPaclitaxel_schedule',[0,28,15]);
 % dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-% dose_schedule = schedule_dosing({'cabozantinib'});
+% dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+dose_schedule = schedule_dosing({'cabozantinib'});
 % Sequential Therapy
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30]);
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[14,14,30]);
@@ -67,7 +67,7 @@ dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_s
 % load('VP.mat')
 
 % Generate New Parameter Sets (New Virtual Patient Cohort)
-n_PSA = 100;
+n_PSA = 500;
 
 % Set distributions of the selected parameters for random sampling
 params_in  = PSA_param_in_HCC;
@@ -146,6 +146,10 @@ PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_P1_d1')
 %PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.8 .6 .2]) % yellow/orange
 %%
 PSA_box_plot(simDataPSApost,model,params_in,params_out, 0)
+%%
+%save('QSPIO-HCC/simulation_results/cabo_nivo/test_save.mat', "params_out", "simDataPSApost","simDataPSA", "params_in")
+%save('QSPIO-HCC/simulation_results/cabo/simulation_result.mat', "params_out", "simDataPSApost", "params_in", "simDataPSA")
+
 
  
 
