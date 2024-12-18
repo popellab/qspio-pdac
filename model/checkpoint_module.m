@@ -173,9 +173,9 @@ if first_Ccell_call
 end
 
 % Add Species
-x = addspecies(comp,'PDL1_total',0,'InitialAmountUnits','molecule/micrometer^2');
+x = addparameter(model, [comp.Name,'_PDL1_total'],0,'ValueUnits','molecule/micrometer^2','ConstantValue',false);
     set(x,'Notes','concentration of bound and unbound PDL1 molecules ');
-x = addspecies(comp,'PDL2_total',0,'InitialAmountUnits','molecule/micrometer^2');
+x = addparameter(model, [comp.Name,'_PDL2_total'],0,'ValueUnits','molecule/micrometer^2','ConstantValue',false);
     set(x,'Notes','concentration of bound and unbound PDL2 molecules ');
 
 x = addspecies(comp,'PD1_PDL1',0,'InitialAmountUnits','molecule/micrometer^2');
@@ -250,17 +250,17 @@ addrule(model,[comp.Name,'.TPDL1',' = ',Tname,'_PDL1_total /A_Tcell'] ,'initialA
 if Cname(1)=='C'
     addrule(model,[comp.Name,'.PDL1 = ',Cname,'_PDL1_base /A_cell'] ,'initialAssignment');
     addrule(model,[comp.Name,'.PDL2 = ',Cname,'_PDL1_base*r_PDL2',Cname,' /A_cell'] ,'initialAssignment');
-    addrule(model,[comp.Name,'.PDL1_total = ',comp.Name,'.PDL1+',comp.Name,'.PD1_PDL1+',comp.Name,'.PDL1_aPDL1+2*',comp.Name,'.PDL1_aPDL1_PDL1+',...
+    addrule(model,[comp.Name,'_PDL1_total = ',comp.Name,'.PDL1+',comp.Name,'.PD1_PDL1+',comp.Name,'.PDL1_aPDL1+2*',comp.Name,'.PDL1_aPDL1_PDL1+',...
                                               comp.Name,'.PDL1_CD80+',comp.Name,'.PDL1_CD80_CD28+',comp.Name,'.PDL1_CD80_CTLA4'] ,'repeatedAssignment');
-    addrule(model,[comp.Name,'.PDL2_total = ',comp.Name,'.PD1_PDL2+',comp.Name,'.PDL2'] ,'repeatedAssignment');
+    addrule(model,[comp.Name,'_PDL2_total = ',comp.Name,'.PD1_PDL2+',comp.Name,'.PDL2'] ,'repeatedAssignment');
     addrule(model,[comp.Name,'.CD80 = ',Cname,'_CD80_total /A_cell'] ,'initialAssignment');
     addrule(model,[comp.Name,'.CD86 = ',Cname,'_CD86_total /A_cell'] ,'initialAssignment');
 elseif Cname(1)=='A'
     addrule(model,[comp.Name,'.PDL1 = ',Cname,'_PDL1_base /A_APC'] ,'initialAssignment');
     addrule(model,[comp.Name,'.PDL2 = ',Cname,'_PDL1_base*r_PDL2',Cname,' /A_APC'] ,'initialAssignment');
-    addrule(model,[comp.Name,'.PDL1_total = ',comp.Name,'.PDL1+',comp.Name,'.PD1_PDL1+',comp.Name,'.PDL1_aPDL1+2*',comp.Name,'.PDL1_aPDL1_PDL1+',...
+    addrule(model,[comp.Name,'_PDL1_total = ',comp.Name,'.PDL1+',comp.Name,'.PD1_PDL1+',comp.Name,'.PDL1_aPDL1+2*',comp.Name,'.PDL1_aPDL1_PDL1+',...
                                               comp.Name,'.PDL1_CD80+',comp.Name,'.PDL1_CD80_CD28+',comp.Name,'.PDL1_CD80_CTLA4'] ,'repeatedAssignment');
-    addrule(model,[comp.Name,'.PDL2_total = ',comp.Name,'.PD1_PDL2+',comp.Name,'.PDL2'] ,'repeatedAssignment');
+    addrule(model,[comp.Name,'_PDL2_total = ',comp.Name,'.PD1_PDL2+',comp.Name,'.PDL2'] ,'repeatedAssignment');
     addrule(model,[comp.Name,'.CD80 = ',Cname,'_CD80_total /A_APC'] ,'initialAssignment');
     addrule(model,[comp.Name,'.CD86 = ',Cname,'_CD86_total /A_APC'] ,'initialAssignment');
 end
@@ -268,17 +268,17 @@ end
 % PDL1 Secretion
 R = addreaction(model,['null -> ',comp.Name,'.PDL1']);
     set (R, 'ReactionRate', ['k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
-    comp.Name,'.PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell))']);
+    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell))']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ',comp.Name,'.PDL2']);
     set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
-    comp.Name,'.PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2',Cname,'))']);
+    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2',Cname,'))']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL1']);
-    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell-',comp.Name,'.PDL1_total)']);
+    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell-',comp.Name,'_PDL1_total)']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL2']);
-    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell*r_PDL2',Cname,'-',comp.Name,'.PDL2_total)']);
+    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell*r_PDL2',Cname,'-',comp.Name,'_PDL2_total)']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 
 % Dynamics of PD1/PDL1/PDL2/aPD1/aPDL1

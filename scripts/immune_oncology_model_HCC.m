@@ -89,10 +89,10 @@ model = macrophage_module(model,params_out,{'C1','C2'},'aCD47',0); % PK module i
 % Fibroflast Module
 model = fibroblast_module(model,params_out);
 %% Setup Dosing
-% dose_schedule = [];
+dose_schedule = [];
 % dose_schedule = schedule_dosing({'atezolizumab'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
-dose_schedule = schedule_dosing({'cabozantinib'});
+% dose_schedule = schedule_dosing({'cabozantinib'});
 % dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
 % dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
 % dbstop if warning
