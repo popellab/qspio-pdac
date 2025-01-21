@@ -2,8 +2,9 @@ close all
 clear all
 % Load the data
 load('QSPIO-HCC/simulation_results/cabo_nivo/simulation_result.mat');
+PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out)
+%%
 plaus_index = params_out.iPatientPlaus;
-
 % Get the number of patients and data size
 num_patients = length(plaus_index);
 num_features = size(simDataPSApost(plaus_index(1)).simData.Data, 2);
@@ -105,13 +106,13 @@ for comb_idx = 1:length(feature_combinations)
     classWeights(trainLabels == 'R') = numel(trainLabels) / (numR);
     classWeights(trainLabels == 'NR') = numel(trainLabels) / (numNR);
     
-    % Step 3: Train the ensemble model (e.g., Random Forest)
+    % Train the model
     Model = fitcensemble(trainData, trainLabels, 'Method', 'Bag', 'Weights', classWeights);
     
-    % Step 4: Test the classifier
+    % Test the classifier
     [predictedLabels, scores] = predict(Model, testData);
     
-    % Step 5: Extract the scores for the positive class ('R')
+    % Extract the scores for the positive class ('R')
     positive_class = 'R';
     [~, scoreCol] = ismember(positive_class, Model.ClassNames);  % Find the column index of 'R'
     
