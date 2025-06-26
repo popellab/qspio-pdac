@@ -2,7 +2,7 @@
 %
 % Output: params -- object containing parameters
 
-function params = parameters_HCC
+function params = parameters_PDAC
 
 % Define Cell Dimension
 params.cell.Value = 1;
@@ -27,7 +27,7 @@ params.V_Tmin.Value = 1e-6;
 params.V_Tmin.Units = 'milliliter';
 params.V_Tmin.Notes = '(estimated)';
 % Number of Lymph Nodes
-params.nLNs.Value = 17;
+params.nLNs.Value = 14;
 params.nLNs.Units = 'dimensionless';
 params.nLNs.Notes = '(estimated)';
 % Lymph Node Diameter
@@ -41,7 +41,7 @@ params.V_LN.Notes = ['Volume of lumped tumor-draining lymph nodes calculated bas
 params.V_LN.Factors = ["nLNs", "D_LN"];
 params.V_LN.Equation = 'p(1)*4/3*pi*(p(2)/2)^3';
 % Cancer Cell Diameter
-params.D_cell.Value = 17;
+params.D_cell.Value = 13.5;
 params.D_cell.Units = 'micrometer';
 params.D_cell.Notes = '(Abramczyk 2015, PMID: 25730442)';
 % T Cell Diameter
@@ -65,25 +65,25 @@ params.k_cell_clear.Value = 0.1;
 params.k_cell_clear.Units = '1/day';
 params.k_cell_clear.Notes = '(estimated)';
 % Tumor Cell Volume Fraction
-params.Ve_T.Value = 1;
+params.Ve_T.Value = 0.273;
 params.Ve_T.Units = 'dimensionless';
 params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 
 %% Cancer Parameters
 % Growth Rate
-params.k_C_growth.Value = 0.012;
+params.k_C_growth.Value = 0.0066;
 params.k_C_growth.Units = '1/day';
-params.k_C_growth.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
+params.k_C_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
 % Death Rate
 params.k_C_death.Value = 0.0001;
 params.k_C_death.Units = '1/day';
 params.k_C_death.Notes = '(Palsson 2013, PMID: 24074340)';
 % Maximal Tumor Capacity
-params.C_max.Value = 2.7e4;
+params.C_max.Value = 1e10;
 params.C_max.Units = 'cell';
 params.C_max.Notes = '(Desai 2006, PMID: 16489089)';
 % Initial Tumour Diameter
-params.initial_tumour_diameter.Value = 3; % 1 - 5 cm
+params.initial_tumour_diameter.Value = 2.23; % 1 - 5 cm
 params.initial_tumour_diameter.Units = 'centimeter';
 params.initial_tumour_diameter.Notes = '(varied)';
 % Cancer Cell Density
@@ -93,11 +93,11 @@ params.rho_cell.Notes = '(Del Monte 2009, PMID: 19176997; Barnes 2016 PMID: 2633
 
 %% T Cell Parameters
 % Tumor-specific T cell clone number (TMB)
-params.n_clones_tum.Value = 120;
+params.n_clones_tum.Value = 35;
 params.n_clones_tum.Units = 'dimensionless';
 params.n_clones_tum.Notes = '(Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597)';
 % Self-antigen-specific T cell clone number
-params.n_clones_slf.Value = 100;
+params.n_clones_slf.Value = 63;
 params.n_clones_slf.Units = 'dimensionless';
 params.n_clones_slf.Notes = '(estimated)';
 % Maximum Rate of CD8+ T Cell Activation by mAPCs
@@ -141,7 +141,7 @@ params.gamma_P.Value = 0.014;
 params.gamma_P.Units = 'dimensionless';
 params.gamma_P.Notes = '(Finley 2012, PMID: 22547351)';
 % Tumour Vascular Volume Fractions
-params.gamma_T.Value = 0.02;
+params.gamma_T.Value = 0.045;
 params.gamma_T.Units = 'dimensionless';
 params.gamma_T.Notes = '(Finley 2012, PMID: 22547351; Stamatelos 2014, PMID: 24342178)';
 % Activated CD8+ T Cell Transport C->P
@@ -185,7 +185,7 @@ params.q_CD4_LN_out.Value = 24.0;
 params.q_CD4_LN_out.Units = '1/day';
 params.q_CD4_LN_out.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 % Death Rate Due to T Cells
-params.k_C_Tcell.Value = 2;
+params.k_C_Tcell.Value = 0.9;
 params.k_C_Tcell.Units = '1/day';
 params.k_C_Tcell.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Rate of T Cell Exhaustion by Cancer Cells
@@ -912,9 +912,9 @@ params.Q_LD.Notes = '(Zhu 1996, PMID: 8706023)';
 
 %% MDSC Module Parameters
 % MDSC recruitment rate
-params.k_MDSC_rec.Value = 1.6e4;
+params.k_MDSC_rec.Value = 2.1e4;
 params.k_MDSC_rec.Units = 'cell/(milliliter*day)';
-params.k_MDSC_rec.Notes = '(Tomiyama, T.2022; https://doi.org/10.3892/ol.2022.13213)';
+params.k_MDSC_rec.Notes = '(Diaz-Montero 2009, PMID: 18446337; Huang 2006, PMID: 17257744)';
 % rate of MDSC death
 params.k_MDSC_death.Value = 0.015;
 params.k_MDSC_death.Units = '1/day';
@@ -996,8 +996,7 @@ params.k_TGFb_Tsec.Notes = '(Liyanage 2002, PMID: 12193750)';
 params.k_TGFb_deg.Value = 14.3;
 params.k_TGFb_deg.Units = '1/day';
 params.k_TGFb_deg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
-% Half-Maximal TGFb level for differentiation of Th to Treg /
-% chemoresistance development / M1-to-M2 polarization / fibroblast activation
+% Half-Maximal TGFb level for differentiation of Th to Treg / chemoresistance development / M1-to-M2 polarization
 params.TGFb_50.Value = 0.07;
 params.TGFb_50.Units = 'nanomolarity';
 params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
@@ -1083,6 +1082,7 @@ params.MW_nabp.Notes = '(calculated)';
 params.Kc_nabp.Value = 8e7;
 params.Kc_nabp.Units = 'cell';
 params.Kc_nabp.Notes = '(estimated based on Kyle 2007, PMID: 17473214)';
+
 % Rate of chemo-resistance development to nab-paclitaxel
 params.k_C_resist_nab.Value = 1e-4;
 params.k_C_resist_nab.Units = '1/day';
@@ -1096,7 +1096,7 @@ params.r_resist.Notes = '(Nemcova-Furstova 2016, PMID: 27664577)';
 % Initial Tumor Capacity
 params.K0.Value = 1.03e4;
 params.K0.Units = 'cell';
-params.K0.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
+params.K0.Notes = '(Desai 2006, PMID: 16489089)';
 % Tumour vasculature growth rate
 params.k_K_g.Value = 7.37;
 params.k_K_g.Units = '1/day';
@@ -1164,9 +1164,9 @@ params.k_CTLA4_ADCC.Notes = 'Anti-CTLA4 ADCC (antibody-dependent cellular cytoto
 
 %% Macrophage Module
 % Macrophage recruitment rate
-params.k_Mac_rec.Value = 4.5e5;
+params.k_Mac_rec.Value = 1.75e5;
 params.k_Mac_rec.Units = 'cell/(milliliter*day)';
-params.k_Mac_rec.Notes = '(Ren 2017, PMID: 28656201)';
+params.k_Mac_rec.Notes = '(Yang 2018, PMID: 30026826)';
 % Death rate
 params.k_Mac_death.Value = 0.02;
 params.k_Mac_death.Units = '1/day';
@@ -1212,7 +1212,7 @@ params.k_M2_pol.Value = 0.1;
 params.k_M2_pol.Units = '1/day';
 params.k_M2_pol.Notes = '(estimated assuming that polarization takes roughly 2-3 days)';
 % M2 to M1 polarization rate
-params.k_M1_pol.Value = 0.045;
+params.k_M1_pol.Value = 0.05;
 params.k_M1_pol.Units = '1/day';
 params.k_M1_pol.Notes = '(estimated based on the M1/M2 ratio)';
 % Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related)
@@ -1319,7 +1319,7 @@ params.n_SIRPa.Value = 2;
 params.n_SIRPa.Units = 'dimensionless';
 params.n_SIRPa.Notes = '(estimated)';
 % CD47 expression on cancer cell
-params.C_CD47.Value = 400;
+params.C_CD47.Value = 406;
 params.C_CD47.Units = 'molecule/micrometer^2';
 params.C_CD47.Notes = '(Morrissey 2020, PMID: 32768386)';
 % SIRPa expression on macrophage
@@ -1331,6 +1331,10 @@ params.M_PD1.Value = 1.25e4;
 params.M_PD1.Units = 'molecule';
 params.M_PD1.Notes = 'estimated based on PD-1 expression on T cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483) and adjusted to fit its inhibitory effect on phagocytosis (Gordon 2017, PMID: 28514441)';
 
+% CD47 internalization
+params.kdeg_CD47.Value = 0.125;
+params.kdeg_CD47.Units = '1/day';
+params.kdeg_CD47.Notes = '(fitted)';
 %% Cabozantinib module
 % IC50 for Cabozantinib_MET Complex
 params.IC50_MET.Value = 1.3;
@@ -1519,5 +1523,3 @@ params.vol_Fibcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
 params.vol_CAFcell.Value = 1600;
 params.vol_CAFcell.Units = 'micrometer^3/cell';
 params.vol_CAFcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
-
-

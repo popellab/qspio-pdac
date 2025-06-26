@@ -73,10 +73,10 @@ for i = 1:n_PSA.(name)
     [~,temp25,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_P.T0');
     [~,temp26,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_P.Th');
 
-    [~,temp27,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PDL1_total');
-    [~,temp28,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_APC.PDL1_total');
-    [~,temp29,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PDL2_total');
-    [~,temp30,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_APC.PDL2_total');
+    %[~,temp27,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PDL1_total');
+    %[~,temp28,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_APC.PDL1_total');
+    %[~,temp29,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PDL2_total');
+    %[~,temp30,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_APC.PDL2_total');
 
     [~,temp31,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.Mac_M1');
     [~,temp32,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.Mac_M2');
@@ -125,10 +125,10 @@ for i = 1:n_PSA.(name)
     Thp.(name)(i,:) = temp26;
 
     A_cell = 907.92; A_APC = 900; % micrometer^2
-    PDL1_tum.(name)(i,:) = temp27.*A_cell;
-    PDL1_APC.(name)(i,:) = temp28.*A_APC;
-    PDL2_tum.(name)(i,:) = temp29.*A_cell;
-    PDL2_APC.(name)(i,:) = temp30.*A_APC;
+    %PDL1_tum.(name)(i,:) = temp27.*A_cell;
+    %PDL1_APC.(name)(i,:) = temp28.*A_APC;
+    %PDL2_tum.(name)(i,:) = temp29.*A_cell;
+    %PDL2_APC.(name)(i,:) = temp30.*A_APC;
 
     M1.(name)(i,:) = temp31./temp1;
     M2.(name)(i,:) = temp32./temp1;
@@ -277,8 +277,8 @@ save(filename, 'V_T', 'nT1ln', 'nT0ln', 'aT1ln', 'aT0ln', 'aThln',...
     'nCD8c', 'nCD4c', 'CD8c', 'Tregc', 'Thc', 'Ag0',...
     'Ag1', 'APC', 'mAPC', 'T1exh', 'Thexh', 'Th',...
     'CD4', 'C1', 'n_PSA', 'index', 'CR', 'PR_CR',...
-    'PR', 'SD', 'PD', 'R_status', 'ORR', 'dor', 'PDL1_tum', 'PDL1_APC',...
-    'PDL2_tum', 'PDL2_APC', 'M1', 'M2', 'Mac', 'M_ratio',...
+    'PR', 'SD', 'PD', 'R_status', 'ORR', 'dor',...
+    'M1', 'M2', 'Mac', 'M_ratio',...
     'H_PD1_M','H_Mac_C','Cx','IL2','IL10','IL12','IFN','TGFb','CCL2',...
     'PD1_PDL1', 'PD1_PDL2', 'H_PD1_C', 'params_in_', 'params_out_')
 

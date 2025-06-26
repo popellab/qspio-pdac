@@ -17,8 +17,8 @@ immune_oncology_model_HCC
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30], 'nabPaclitaxel_schedule',[0,28,15]);
 % dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-% dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-dose_schedule = schedule_dosing({'cabozantinib'});
+dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+% dose_schedule = schedule_dosing({'cabozantinib'});
 % Sequential Therapy
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30]);
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[14,14,30]);
@@ -79,7 +79,7 @@ params_in  = PSA_param_obs(params_in);
 params_in  = PSA_setup(model,params_in,n_PSA);
 
 % Save Virtual Patient Cohort
-save('VP.mat', 'params_in', 'params_out')
+% save('VP.mat', 'params_in', 'params_out')
 
 %% Run Batch Simulations
 warning('off','all')
@@ -138,9 +138,9 @@ PSA_plot_KaplanMeier(simDataPSA,simDataPSApost,params_out)
 % Waterfall plots can be plotted using either end tumor sizes or best overall responses.
 
 PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'n_T1_clones')
-PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_P1_d1')
+%PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_P1_d1')
 %PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out,'k_C_resist')
-
+%PSA_plot_Waterfall(simDataPSApost,model,params_in,params_out)
 %PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .4 .7]) % blue
 %PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.2 .6 .4]) % green
 %PSA_plot_Waterfall_color(simDataPSApost,model,params_in,params_out,[.8 .6 .2]) % yellow/orange
