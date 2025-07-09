@@ -30,18 +30,11 @@ This MATLAB/SimBiology model simulates the immune response to checkpoint inhibit
 
 ## Key Features
 
-- **Modular Architecture**: Separate modules for cancer, immune cells, and drug PK/PD
-- **Virtual Clinical Trials**: Parameter sensitivity analysis with Latin Hypercube Sampling
-- **Clinical Endpoints**: RECIST response, progression-free survival, biomarker analysis
-- **Sensitivity Analysis**: Partial Rank Correlation Coefficient (PRCC) analysis
-- **Visualization**: Waterfall plots, Kaplan-Meier curves, box plots
+The model uses a modular architecture with separate modules for cancer growth, immune cell dynamics, and drug pharmacokinetics. Virtual clinical trials and sensitivity analyses are conducted with Latin Hypercube Sampling to generate cohorts of virtual patients. Clinical endpoints include RECIST response evaluation, progression-free survival, and biomarker analysis, with comprehensive visualization through waterfall plots, Kaplan-Meier curves, and sensitivity analysis using Partial Rank Correlation Coefficients.
 
 ## Model Components
 
-- **Compartments**: Central, Peripheral, Tumor, Lymph Node
-- **Cell Types**: CD8+ T cells, CD4+ T cells, Tregs, APCs, Macrophages
-- **Therapies**: Checkpoint inhibitors (PD-1, PD-L1, CTLA-4), GVAX vaccine
-- **Endpoints**: Tumor volume, immune activation, biomarkers
+The model simulates four anatomical compartments (Central, Peripheral, Tumor, Lymph Node) with key immune cell populations including CD8+ T cells, CD4+ T cells, regulatory T cells, antigen-presenting cells, and macrophages. Therapeutic interventions include checkpoint inhibitors targeting PD-1, PD-L1, and CTLA-4 pathways, as well as GVAX vaccine therapy. Primary endpoints focus on tumor volume dynamics, immune activation states, and predictive biomarkers.
 
 ## File Structure
 
@@ -52,7 +45,6 @@ This MATLAB/SimBiology model simulates the immune response to checkpoint inhibit
 ├── scripts/            # Main simulation scripts
 ├── tests/             # Test suite
 ├── visualization/     # Plotting functions
-└── CLAUDE.md          # Detailed developer documentation
 ```
 
 ## Requirements
