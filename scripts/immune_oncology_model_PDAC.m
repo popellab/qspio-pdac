@@ -1,8 +1,5 @@
 %% Immune Oncology Model
 % Script for setting up and running the immune oncology model in simbiology
-clear all
-close all
-sbioreset
 
 %% Add use-defined units into both Simbiology and Symbolic libraries
 % Add 'cell' unit to SimBiology and Symbolic Toolboxes
