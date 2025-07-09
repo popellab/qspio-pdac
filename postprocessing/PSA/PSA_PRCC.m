@@ -1,10 +1,10 @@
 function PSA_PRCC(params_in, output_data, output_names, filtered_results, config)
 %PSA_PRCC Perform Partial Rank Correlation Coefficient analysis
 %
-% This is a simplified, direct implementation without legacy structures.
+% Uses the existing calculate_prcc function for partial correlation analysis.
 %
 % Inputs:
-%   params_in        - Parameter structure from PSA_setup
+%   params_in        - Parameter structure from PSA_generate_parameters
 %   output_data      - Matrix of outputs (patients x outputs)
 %   output_names     - Cell array of output names
 %   filtered_results - Filtered patient indices
@@ -43,23 +43,21 @@ if size(param_matrix, 1) < 10
     fprintf('Warning: Only %d valid patients for correlation analysis\n', size(param_matrix, 1));
 end
 
-% Calculate correlations
-method = config.prcc_method;
-[rho, pval] = corr(param_matrix, output_matrix, 'Type', method, 'rows', 'complete');
+% Calculate PRCC using existing function
+prcc_results = calculate_prcc(param_matrix, output_matrix, config.significance_level);
 
 % Display significant correlations
-significance_threshold = config.significance_level;
-fprintf('\nSignificant correlations (p < %.3f, %s method):\n', significance_threshold, method);
+fprintf('\nSignificant correlations (p < %.3f, partial correlation):\n', config.significance_level);
 
 n_significant = 0;
 for i = 1:n_params
     for j = 1:n_outputs
-        if pval(i, j) < significance_threshold
+        if prcc_results.significant(i, j)
             param_name = params_in.names{i};
             output_name = output_names{j};
             
-            fprintf('  %s -> %s: rho = %.3f, p = %.3f\n', ...
-                param_name, output_name, rho(i, j), pval(i, j));
+            fprintf('  %s -> %s: PRCC = %.3f, p = %.3f\n', ...
+                param_name, output_name, prcc_results.prcc_values(i, j), prcc_results.p_values(i, j));
             n_significant = n_significant + 1;
         end
     end
@@ -71,13 +69,19 @@ end
 
 % Create simple correlation heatmap if requested
 if n_significant > 0
-    create_correlation_heatmap(rho, pval, params_in.names, output_names, significance_threshold);
+    create_correlation_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
+        params_in.names, output_names, config.significance_level);
 end
 
 end
 
 function create_correlation_heatmap(rho, pval, param_names, output_names, significance_threshold)
 %CREATE_CORRELATION_HEATMAP Create a simple correlation heatmap
+
+% Debug: Check what we received
+fprintf('Creating heatmap with %d parameters and %d outputs\n', length(param_names), length(output_names));
+fprintf('Parameter names: %s\n', strjoin(param_names, ', '));
+fprintf('Output names: %s\n', strjoin(output_names, ', '));
 
 % Only show significant correlations
 rho_sig = rho;
@@ -87,16 +91,62 @@ rho_sig(pval >= significance_threshold) = 0;
 figure;
 imagesc(rho_sig);
 colorbar;
-colormap([-1 1]);
+
+% Create a simple red-white-blue colormap
+n_colors = 64;
+red_to_white = [linspace(1, 1, n_colors/2)', linspace(0, 1, n_colors/2)', linspace(0, 1, n_colors/2)'];
+white_to_blue = [linspace(1, 0, n_colors/2)', linspace(1, 0, n_colors/2)', linspace(1, 1, n_colors/2)'];
+cmap = [red_to_white; white_to_blue];
+colormap(cmap);
 caxis([-1 1]);
 
-% Labels
-set(gca, 'XTick', 1:length(output_names), 'XTickLabel', output_names);
-set(gca, 'YTick', 1:length(param_names), 'YTickLabel', param_names);
-xtickangle(45);
+% Set title and axis labels first
+title('Significant Parameter-Output Correlations (PRCC)', 'FontSize', 12);
+xlabel('Outputs', 'FontSize', 11);
+ylabel('Parameters', 'FontSize', 11);
 
-title('Significant Parameter-Output Correlations');
-xlabel('Outputs');
-ylabel('Parameters');
+% Adjust figure size for better visibility
+fig_width = max(600, 80 * length(output_names));
+fig_height = max(400, 30 * length(param_names));
+set(gcf, 'Position', [100, 100, fig_width, fig_height]);
+
+% Set up axes AFTER setting figure size
+ax = gca;
+
+% Make sure the plot is properly formatted first
+axis tight;
+
+% NOW set ticks and labels (after axis tight)
+% Debug: Check data types
+fprintf('Output names class: %s, length: %d\n', class(output_names), length(output_names));
+fprintf('Param names class: %s, length: %d\n', class(param_names), length(param_names));
+
+% Ensure cell arrays of strings
+if ~iscell(output_names)
+    output_names = cellstr(output_names);
+end
+if ~iscell(param_names)
+    param_names = cellstr(param_names);
+end
+
+% Set ticks first
+set(ax, 'XTick', 1:length(output_names));
+set(ax, 'YTick', 1:length(param_names));
+
+% Force tick labels to show and set font size before labels
+set(ax, 'FontSize', 8);
+set(ax, 'TickLabelInterpreter', 'none');
+
+% Set labels
+set(ax, 'XTickLabels', output_names);
+set(ax, 'YTickLabels', param_names);
+
+% Rotate labels for better readability
+set(ax, 'XTickLabelRotation', 45);
+set(ax, 'YTickLabelRotation', 0);
+
+% Enable grid
+grid on;
+set(gca, 'GridAlpha', 0.3);
 
 end

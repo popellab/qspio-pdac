@@ -1,3 +1,5 @@
 *.m~
 *.asv
 startup.m
+CLAUDE.md
+*.mat

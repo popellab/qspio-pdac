@@ -19,9 +19,7 @@ metadata.status = zeros(n_patients, 1);  % 1=success, 0=failed_IC, -1=failed_sim
 fprintf('Running PSA simulations for %d patients...\n', n_patients);
 
 for i = 1:n_patients
-    if mod(i, 50) == 0
-        fprintf('  Patient %d/%d\n', i, n_patients);
-    end
+    fprintf('  Patient %d/%d\n', i, n_patients);
     
     % Clean up previous model copy
     if i > 1, delete(model_copy); end
