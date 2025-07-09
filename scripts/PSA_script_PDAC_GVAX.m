@@ -1,72 +1,49 @@
-%% In silico Virtual Clinical Trial (Parameter Sensitivity Analysis PSA)
-% Script for setting up and running in silico clinical trial
-clear
-close all
-sbioreset
+%% Refactored Parameter Sensitivity Analysis Script
+% Simplified, streamlined PSA workflow
 
-%% Create the model
-immune_oncology_model_PDAC
+clear; close all; sbioreset
 
-%% Define dosing
+%% Configuration
+fprintf('=== PSA Configuration ===\n');
+addpath('postprocessing/PSA');  % Add PSA subfolder to path
+psa_config = PSA_config();
+psa_config.n_patients = 50;  % Adjust as needed
 
-dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+%% Model Setup
+fprintf('\n=== Model Setup ===\n');
+eval(psa_config.model_script);  % Run immune_oncology_model_PDAC
+dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
 
-%% Define and Prepare the Input and Output Parameters
-% Generate New Parameter Sets (New Virtual Patient Cohort)
-n_PSA = 100;
+%% Parameter Setup
+fprintf('\n=== Parameter Setup ===\n');
+params_in = PSA_param_in_PDAC_GVAX;
+params_in = PSA_generate_parameters(model, params_in, psa_config.n_patients);
 
-% Set distributions of the selected parameters for random sampling
-params_in  = PSA_param_in_PDAC_GVAX;
-% Set boundaries for model species - filter out those that are not within
-% bounds. Filtering should not be mixed with the out params
-% (only include those added in the present model)
-params_out = PSA_param_out(model);
-% Add selected model outputs to sensitivity analysis. See PSA_preObs (and functions within) for different possible outputs.
-% I really don't get this part very well. What is going on here? Mostly for
-% biomarker detection. Seeing if there are any pre-treatment outputs that
-% correlate with post-treatment outputs. We don't need that here, I don't think.
-% This should probably also be a separate function.
-% params_in  = PSA_param_obs(params_in);
-% Randomly generate parameter sets using Latin-Hypercube Sampling
-params_in  = PSA_setup(model,params_in,n_PSA);
+%% Run Simulations
+fprintf('\n=== Running Simulations ===\n');
+sbioaccelerate(model, dose_schedule);
+[results, sim_metadata] = PSA_simulate(model, params_in, dose_schedule, psa_config);
 
-% Save Virtual Patient Cohort
-% save('VP.mat', 'params_in', 'params_out')
+%% Postprocess Data
+fprintf('\n=== Postprocessing ===\n');
+postprocessed_data = PSA_postprocess(results, sim_metadata);
 
-%% Run Batch Simulations
-warning('off','all')
-% dbstop if warning
-% dbclear all
+%% Filter Patients
+fprintf('\n=== Filtering Patients ===\n');
+[filtered_results, filter_metadata] = PSA_filter_patients(results, sim_metadata, psa_config, postprocessed_data);
 
-sbioaccelerate(model, dose_schedule)
-tic
-[simDataPSA, params_out] = simbio_PSA(model,params_in,params_out,dose_schedule);
-toc
+%% Extract Outputs
+fprintf('\n=== Extracting Outputs ===\n');
+[output_data, output_names] = PSA_extract_outputs(results, filtered_results, psa_config, postprocessed_data);
 
-%%
-% diagnostic_plot(simDataPSA(1).simData,model);
+%% Sensitivity Analysis
+fprintf('\n=== Sensitivity Analysis ===\n');
+PSA_PRCC(params_in, output_data, output_names, filtered_results, psa_config);
 
+%% Save Results
+fprintf('\n=== Saving Results ===\n');
+save('PSA_results.mat', 'results', 'sim_metadata', 'filtered_results', ...
+     'output_data', 'output_names', 'params_in', 'psa_config');
 
-%% Postprocess
-% Postprocess Data -> Calculate Clonality, Percentages and ...
-simDataPSApost = PSA_post(simDataPSA,params_out);
-
-% Add pre-treatment observables to the params_in
-% params_in = PSA_preObs(simDataPSA,simDataPSApost,params_in,params_out);
-
-% Prepare the data for the rest of the analysis
-params_out = PSA_prep(simDataPSA,simDataPSApost,params_out);
-
-% Save and print data of interest (by assigning a unique code name for the trial)
-% sprint_data(simDataPSA, simDataPSApost, params_in, params_out, 'TMB')
-
-%% Perform and plot different types of analysis
-PSA_PRCC(params_in,params_out,'plausible')
-
-%% Plot params vs outputs
-ix1 = find(params_in.names == "k_T0_death");
-ix2 = find(params_out.names == "Teff_ratio_to_init");
-scatter(params_in.all(:,ix1),params_out.post(:,ix2));
-corr(params_in.all(:,ix1),params_out.post(:,ix2),"Type","Spearman")
-[rho,pval]=partialcorr(params_in.all(:,ix1),params_out.post(:,ix2),params_in.all(:,[1:ix1-1 , ix1+1:end]),"Type","Spearman")
-% partialcorr(params_out.post,params_in.all,"Type","Spearman")
+fprintf('\nPSA Complete! Results saved to PSA_results.mat\n');
+fprintf('Plausible patients: %d/%d\n', filter_metadata.n_plausible, psa_config.n_patients);

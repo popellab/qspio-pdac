@@ -27,7 +27,7 @@ config.filters = filter_config.filters;
 config.prcc_method = 'spearman';        % Method for PRCC calculation
 config.significance_level = 0.05;       % Significance level for correlation
 
-fprintf('PSA configuration loaded: %d patients, %d outputs, %d filters\n', ...
-    config.n_patients, length(fieldnames(config.outputs)), length(fieldnames(config.filters)));
+fprintf('PSA configuration loaded: %d outputs, %d filters\n', ...
+    length(fieldnames(config.outputs)), length(fieldnames(config.filters)));
 
 end
