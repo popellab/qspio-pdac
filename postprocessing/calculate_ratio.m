@@ -89,8 +89,11 @@ for i = 1:n_PSA
     [~,V_T,~] = selectbyname(simDataPSA(index(i)).simData, 'V_T');
     Teff_density = T_T_total./V_T;
     Treg_density = T0_T_total./V_T;
+    Th_density = Th_T_total./V_T;
     CD8_density = (T_T_total + T1exh_total)./V_T;
     CD4_density = (T0_T_total + Th_T_total + Thexh_total)./V_T;
+    Teff_ratio_to_init = Teff_density / Teff_density(1);
+    Th_ratio_to_init = Th_density / Th_density(1);
     % Calculate MDSC density
     MDSC_density = MDSC_total./V_T;
     % Calculate macrophage density and ratio
@@ -137,6 +140,10 @@ for i = 1:n_PSA
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , CD8_density];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'CD4_density'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , CD4_density];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Teff_ratio_to_init'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Teff_ratio_to_init];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Th_ratio_to_init'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Th_ratio_to_init];
     % Add calculated density to postprocess structure
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Teff_density'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Teff_density];

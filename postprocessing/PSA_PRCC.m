@@ -38,7 +38,10 @@ end
 
 % calculate PRCCs
 alpha = 0.05/size(params_in.all(index,:), 2);
-[rho,pval,~] = PRCC(params_in.all(index,:), params_out.post(index,:), 1, namesIn, alpha);
+% [rho,pval,~] = PRCC(params_in.all(index,:), params_out.post(index,:), 1, namesIn, alpha);
+prcc_results = calculate_prcc(params_in.all(index,:), params_out.post(index,:), alpha);
+rho = prcc_results.prcc_values';
+pval = prcc_results.p_values';
 % by Simeone Marino, May 29 2007
 % modified by Marissa Renardy, October 8 2020
 

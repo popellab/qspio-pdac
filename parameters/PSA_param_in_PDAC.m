@@ -46,17 +46,17 @@ function params = PSA_param_in_PDAC
 params.names = {};
 
 % Cancer cell growth rate
-params.names = [params.names; 'k_C1_growth'];
-params.k_C1_growth.Median = log(0.0066);
-params.k_C1_growth.Sigma = 0.7;
-params.k_C1_growth.Sampling   = 'lognormal';
-params.k_C1_growth.ScreenName = 'Rate of tumor growth';
+% params.names = [params.names; 'k_C1_growth'];
+% params.k_C1_growth.Median = log(0.0066);
+% params.k_C1_growth.Sigma = 0.7;
+% params.k_C1_growth.Sampling   = 'lognormal';
+% params.k_C1_growth.ScreenName = 'Rate of tumor growth';
 
-params.names = [params.names; 'k_C_resist'];
-params.k_C_resist.UpperBound = 1e-4;
-params.k_C_resist.LowerBound = 1e-6;
-params.k_C_resist.Sampling   = 'loguniform';
-params.k_C_resist.ScreenName = 'Rate of chemo-resistance development to cabozantinib';
+% params.names = [params.names; 'k_C_resist'];
+% params.k_C_resist.UpperBound = 1e-4;
+% params.k_C_resist.LowerBound = 1e-6;
+% params.k_C_resist.Sampling   = 'loguniform';
+% params.k_C_resist.ScreenName = 'Rate of chemo-resistance development to cabozantinib';
 
 % C1 basal death rate
 % params.names = [params.names; 'k_C1_death'];
@@ -179,60 +179,60 @@ params.k_K_g.ScreenName = 'Rate of tumor vasculature growth';
 
 %% Macrophages/MDSC Module
 % MDSC Recruitment
-params.names = [params.names; 'k_MDSC_rec'];
-params.k_MDSC_rec.Median = log(2.1e4);
-params.k_MDSC_rec.Sigma = 0.6;
-params.k_MDSC_rec.Sampling   = 'lognormal';
-params.k_MDSC_rec.ScreenName = 'Recruitment rate of MDSC ';
-% Macrophage Recruitment
-params.names = [params.names; 'k_Mac_rec'];
-params.k_Mac_rec.Median = log(1.75e5);
-params.k_Mac_rec.Sigma = 0.6;
-params.k_Mac_rec.Sampling   = 'lognormal';
-params.k_Mac_rec.ScreenName = 'Recruitment rate of macrophage ';
-% CCL2 Secretion
-params.names = [params.names; 'k_CCL2_sec'];
-params.k_CCL2_sec.Median = log(1.7e-12);
-params.k_CCL2_sec.Sigma = 0.6;
-params.k_CCL2_sec.Sampling   = 'lognormal';
-params.k_CCL2_sec.ScreenName = 'Secretion rate of CCL2 ';
+% params.names = [params.names; 'k_MDSC_rec'];
+% params.k_MDSC_rec.Median = log(2.1e4);
+% params.k_MDSC_rec.Sigma = 0.6;
+% params.k_MDSC_rec.Sampling   = 'lognormal';
+% params.k_MDSC_rec.ScreenName = 'Recruitment rate of MDSC ';
+% % Macrophage Recruitment
+% params.names = [params.names; 'k_Mac_rec'];
+% params.k_Mac_rec.Median = log(1.75e5);
+% params.k_Mac_rec.Sigma = 0.6;
+% params.k_Mac_rec.Sampling   = 'lognormal';
+% params.k_Mac_rec.ScreenName = 'Recruitment rate of macrophage ';
+% % CCL2 Secretion
+% params.names = [params.names; 'k_CCL2_sec'];
+% params.k_CCL2_sec.Median = log(1.7e-12);
+% params.k_CCL2_sec.Sigma = 0.6;
+% params.k_CCL2_sec.Sampling   = 'lognormal';
+% params.k_CCL2_sec.ScreenName = 'Secretion rate of CCL2 ';
 
-% CD47 Expression
-params.names = [params.names; 'C_CD47'];
-params.C_CD47.UpperBound = 700;
-params.C_CD47.LowerBound = 100;
-params.C_CD47.Sampling = 'uniform';
-params.C_CD47.ScreenName = 'Mean CD47 density on cancer cell ';
-% SIRPa Expression
-params.names = [params.names; 'M_SIRPa'];
-params.M_SIRPa.UpperBound = 180;
-params.M_SIRPa.LowerBound = 20;
-params.M_SIRPa.Sampling   = 'uniform';
-params.M_SIRPa.ScreenName = 'Mean SIRPa density on macrophage ';
-% TAM PD1 Expression
-params.names = [params.names; 'M_PD1_total'];
-params.M_PD1_total.UpperBound = 3.1e3*20;
-params.M_PD1_total.LowerBound = 1.5e3;
-params.M_PD1_total.Sampling   = 'loguniform';
-params.M_PD1_total.ScreenName = 'Mean PD1 density on macrophage ';
-% Maximal rate macrophage-mediated phagocytosis
-params.names = [params.names; 'k_M1_phago'];
-params.k_M1_phago.Median = log(.33);
-params.k_M1_phago.Sigma = 1;
-params.k_M1_phago.Sampling   = 'lognormal';
-params.k_M1_phago.ScreenName = 'Maximal rate of macrophage-mediated phagocytosis ';
-% Half-maximal SIRPa-CD47 for phagocytosis inhibition
-params.names = [params.names; 'SIRPa_50'];
-params.SIRPa_50.Median = log(37);
-params.SIRPa_50.Sigma = .5;
-params.SIRPa_50.Sampling   = 'lognormal';
-params.SIRPa_50.ScreenName = 'Half-maximal SIRPa-CD47 for phagocytosis inhibition';
-% Dependence of phagocytosis on M1/C ratio
-params.names = [params.names; 'K_Mac_C'];
-params.K_Mac_C.Median = log(2);
-params.K_Mac_C.Sigma = 1;
-params.K_Mac_C.Sampling   = 'lognormal';
-params.K_Mac_C.ScreenName = 'Dependence of phagocytosis on M1/C ratio';
+% % CD47 Expression
+% params.names = [params.names; 'C_CD47'];
+% params.C_CD47.UpperBound = 700;
+% params.C_CD47.LowerBound = 100;
+% params.C_CD47.Sampling = 'uniform';
+% params.C_CD47.ScreenName = 'Mean CD47 density on cancer cell ';
+% % SIRPa Expression
+% params.names = [params.names; 'M_SIRPa'];
+% params.M_SIRPa.UpperBound = 180;
+% params.M_SIRPa.LowerBound = 20;
+% params.M_SIRPa.Sampling   = 'uniform';
+% params.M_SIRPa.ScreenName = 'Mean SIRPa density on macrophage ';
+% % TAM PD1 Expression
+% params.names = [params.names; 'M_PD1_total'];
+% params.M_PD1_total.UpperBound = 3.1e3*20;
+% params.M_PD1_total.LowerBound = 1.5e3;
+% params.M_PD1_total.Sampling   = 'loguniform';
+% params.M_PD1_total.ScreenName = 'Mean PD1 density on macrophage ';
+% % Maximal rate macrophage-mediated phagocytosis
+% params.names = [params.names; 'k_M1_phago'];
+% params.k_M1_phago.Median = log(.33);
+% params.k_M1_phago.Sigma = 1;
+% params.k_M1_phago.Sampling   = 'lognormal';
+% params.k_M1_phago.ScreenName = 'Maximal rate of macrophage-mediated phagocytosis ';
+% % Half-maximal SIRPa-CD47 for phagocytosis inhibition
+% params.names = [params.names; 'SIRPa_50'];
+% params.SIRPa_50.Median = log(37);
+% params.SIRPa_50.Sigma = .5;
+% params.SIRPa_50.Sampling   = 'lognormal';
+% params.SIRPa_50.ScreenName = 'Half-maximal SIRPa-CD47 for phagocytosis inhibition';
+% % Dependence of phagocytosis on M1/C ratio
+% params.names = [params.names; 'K_Mac_C'];
+% params.K_Mac_C.Median = log(2);
+% params.K_Mac_C.Sigma = 1;
+% params.K_Mac_C.Sampling   = 'lognormal';
+% params.K_Mac_C.ScreenName = 'Dependence of phagocytosis on M1/C ratio';
 
 
 %% Nab-paclitaxel
@@ -318,11 +318,11 @@ params.Kc_nabp.Sampling   = 'lognormal';
 params.Kc_nabp.ScreenName = 'Depth of tumor penetrated by Nab-P ';
 %}
 %% Cabozantinib
-params.names = [params.names; 'k_K_cabo'];
-params.k_K_cabo.UpperBound = 1;
-params.k_K_cabo.LowerBound = 0.37;
-params.k_K_cabo.Sampling   = 'uniform';
-params.k_K_cabo.ScreenName = 'Cabozantinib Antiangiogenic effect ';
+% params.names = [params.names; 'k_K_cabo'];
+% params.k_K_cabo.UpperBound = 1;
+% params.k_K_cabo.LowerBound = 0.37;
+% params.k_K_cabo.Sampling   = 'uniform';
+% params.k_K_cabo.ScreenName = 'Cabozantinib Antiangiogenic effect ';
 %% Fibroblast
 % params.names = [params.names; 'k_fib_rec'];
 % params.k_fib_rec.Median = log(5.4e5);
@@ -331,11 +331,11 @@ params.k_K_cabo.ScreenName = 'Cabozantinib Antiangiogenic effect ';
 % params.k_fib_rec.ScreenName = 'Recruitment rate of fibroblast ';
 
 % fibroblast density inthe normal tissue
-params.names = [params.names; 'k_fib_const'];
-params.k_fib_const.Median = log(2.5e6);
-params.k_fib_const.Sigma = 0.6;
-params.k_fib_const.Sampling   = 'lognormal';
-params.k_fib_const.ScreenName = 'Tissue fibroblast density';
+% params.names = [params.names; 'k_fib_const'];
+% params.k_fib_const.Median = log(2.5e6);
+% params.k_fib_const.Sigma = 0.6;
+% params.k_fib_const.Sampling   = 'lognormal';
+% params.k_fib_const.ScreenName = 'Tissue fibroblast density';
 
 % PDGF Secretion
 % params.names = [params.names; 'k_PDGF_sec'];
@@ -344,11 +344,11 @@ params.k_fib_const.ScreenName = 'Tissue fibroblast density';
 % params.k_PDGF_sec.Sampling   = 'lognormal';
 % params.k_PDGF_sec.ScreenName = 'Secretion rate of PDGF ';
 
-params.names = [params.names; 'k_caf_tran'];
-params.k_caf_tran.UpperBound = 1;
-params.k_caf_tran.LowerBound = 0.01;
-params.k_caf_tran.Sampling   = 'loguniform';
-params.k_caf_tran.ScreenName = 'transition rate of fibroblast to CAFs';
+% params.names = [params.names; 'k_caf_tran'];
+% params.k_caf_tran.UpperBound = 1;
+% params.k_caf_tran.LowerBound = 0.01;
+% params.k_caf_tran.Sampling   = 'loguniform';
+% params.k_caf_tran.ScreenName = 'transition rate of fibroblast to CAFs';
 
 %params.names = [params.names; 'k_ECM_fib_sec'];
 %params.k_ECM_fib_sec.UpperBound = 1e-5;

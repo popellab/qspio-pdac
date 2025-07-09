@@ -37,7 +37,7 @@ params_out    = load_parameters(params_in);
 model_name = 'Immune Oncology Model';
 start_time = 0.0; % [days]
 time_step = 0.1; % [days] 0.01 days ~ 15 mins
-end_time = 400; % [days]
+end_time = 31; % [days]
 absolute_tolerance = 1e-9;
 relative_tolerance = 1e-6;
 % solver = 'ode15s';
@@ -100,30 +100,30 @@ dose_schedule = [];
 %% Initialize and Run the Model (should run with realistic baseline parameters)
 % (should be commented out when conducting in silico virtual clinical trial)
 
-tic
-[model,success,simDataInit] = initial_conditions(model);
-[model,success] = initial_conditions(model);
-toc
-
-% Generate a list of parameters and species for debug
-modelComp = listModelComp(model);
-
-% % Run Simulation
-if (success)
-     tic
-     simData = sbiosimulate(model,[],[],dose_schedule);
-     toc
-else
-     simData = simDataInit;
-     disp('Tumour did not reach specified initial tumour diameter with current parameters');
-end
-
-
-%% Plots
-% Plot diagnostics
-if (success)
-    diagnostic_plot(simData,model);
-    % diagnostic_plot_H(simData);
-    %diagnostic_plot_KPR(simData,model);
-end
+% tic
+% [model,success,simDataInit] = initial_conditions(model);
+% [model,success] = initial_conditions(model);
+% toc
+% 
+% % Generate a list of parameters and species for debug
+% modelComp = listModelComp(model);
+% 
+% % % Run Simulation
+% if (success)
+%      tic
+%      simData = sbiosimulate(model,[],[],dose_schedule);
+%      toc
+% else
+%      simData = simDataInit;
+%      disp('Tumour did not reach specified initial tumour diameter with current parameters');
+% end
+% 
+% 
+% %% Plots
+% % Plot diagnostics
+% if (success)
+%     diagnostic_plot(simData,model);
+%     % diagnostic_plot_H(simData);
+%     %diagnostic_plot_KPR(simData,model);
+% end
 

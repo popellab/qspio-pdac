@@ -48,6 +48,7 @@ params = params_in;
 
 params.namesObs = {};
 
+% should the type be 'post' here?
 % Number of T1 cells in the tumor
 params.namesObs = [params.namesObs; 'Teff_density'];
 params.Teff_density.Units       = 'cell/milliliter';
@@ -60,6 +61,16 @@ params.Treg_density.Units       = 'cell/milliliter';
 params.Treg_density.Type        = 'post';
 params.Treg_density.ScreenName  = 'Treg density in Tumor';
 
+params.namesObs = [params.namesObs; 'CD8_density'];
+params.CD8_density.Units       = 'cell/milliliter';
+params.CD8_density.Type        = 'post';
+params.CD8_density.ScreenName  = 'CD8 density in Tumor';
+
+% Number of T1 cells in the tumor
+params.namesObs = [params.namesObs; 'CD4_density'];
+params.CD4_density.Units       = 'cell/milliliter';
+params.CD4_density.Type        = 'post';
+params.CD4_density.ScreenName  = 'CD4 density in Tumor';
 % Number of T1 cells in the tumor
 % params.namesObs = [params.namesObs; 'T1_T'];
 % params.T1_T.Units       = 'cell';
