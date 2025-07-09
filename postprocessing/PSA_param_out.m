@@ -52,30 +52,30 @@ function params = PSA_param_out(varargin)
 params.names = {};
 
 % Tumor Volume
-params.names = [params.names; 'V_T'];
-params.V_T.UpperBound = 1.5e6;
-params.V_T.LowerBound = 0.00;
-params.V_T.Units      = 'mililiter';
-params.V_T.Type       = 'compartment';
-params.V_T.ScreenName = 'Tumor Volume';
-
-% Tumor Volume (percentage change)
-params.names = [params.names; 'D_T_perc'];
-params.D_T_perc.UpperBound  = 800;
-params.D_T_perc.LowerBound  = -100;
-params.D_T_perc.Units       = 'dimensionless';
-params.D_T_perc.Type        = 'post';
-params.D_T_perc.ScreenName  = 'Percentage Change of Tumor Size';
-
-% Number of CD8 cells in the tumor
-params.names = [params.names; 'CD8_density'];
-params.CD8_density.UpperBound  = 1e9;
-params.CD8_density.LowerBound  = 1e5;
-params.CD8_density.Units       = 'cell/milliliter';
-params.CD8_density.Type        = 'pre';
-params.CD8_density.ScreenName  = 'CD8 Density in Tumor';
-
-% Number of CD4 cells in the tumor
+% params.names = [params.names; 'V_T'];
+% params.V_T.UpperBound = 1.5e6;
+% params.V_T.LowerBound = 0.00;
+% params.V_T.Units      = 'mililiter';
+% params.V_T.Type       = 'compartment';
+% params.V_T.ScreenName = 'Tumor Volume';
+% 
+% % Tumor Volume (percentage change)
+% params.names = [params.names; 'D_T_perc'];
+% params.D_T_perc.UpperBound  = 800;
+% params.D_T_perc.LowerBound  = -100;
+% params.D_T_perc.Units       = 'dimensionless';
+% params.D_T_perc.Type        = 'post';
+% params.D_T_perc.ScreenName  = 'Percentage Change of Tumor Size';
+% 
+% % Number of CD8 cells in the tumor
+% params.names = [params.names; 'CD8_density'];
+% params.CD8_density.UpperBound  = 1e9;
+% params.CD8_density.LowerBound  = 1e5;
+% params.CD8_density.Units       = 'cell/milliliter';
+% params.CD8_density.Type        = 'pre';
+% params.CD8_density.ScreenName  = 'CD8 Density in Tumor';
+% 
+% % Number of CD4 cells in the tumor
 % params.names = [params.names; 'CD4_density'];
 % params.CD4_density.UpperBound  = 5e9;
 % params.CD4_density.LowerBound  = 1e5;
@@ -83,78 +83,94 @@ params.CD8_density.ScreenName  = 'CD8 Density in Tumor';
 % params.CD4_density.Type        = 'pre';
 % params.CD4_density.ScreenName  = 'CD4 Density in Tumor';
 
-% Number of Treg cells in the tumor
-params.names = [params.names; 'Treg_density'];
-params.Treg_density.UpperBound  = 1e9;
-params.Treg_density.LowerBound  = 1e5;
-params.Treg_density.Units       = 'cell/milliliter';
-params.Treg_density.Type        = 'pre';
-params.Treg_density.ScreenName  = 'Treg Density in Tumor';
+% Ratio of CD8 cells to init
+params.names = [params.names; 'Teff_ratio_to_init'];
+params.Teff_ratio_to_init.UpperBound  = 1e2;
+params.Teff_ratio_to_init.LowerBound  = 0;
+params.Teff_ratio_to_init.Units       = 'dimensionless';
+params.Teff_ratio_to_init.Type        = 'post';
+params.Teff_ratio_to_init.ScreenName  = 'Ratio of Teff cells at end to initial';
 
-% MDSC density
-params.names = [params.names; 'MDSC_density'];
-params.MDSC_density.UpperBound  = 1e7;
-params.MDSC_density.LowerBound  = 1e4;
-params.MDSC_density.Units      = 'cell/milliliter';
-params.MDSC_density.Type       = 'pre';
-params.MDSC_density.ScreenName = 'MDSC Density in Tumor';
-
-% CD8 to Treg ratio
-params.names = [params.names; 'CD8FoxP3ratio_T'];
-params.CD8FoxP3ratio_T.UpperBound  = 1300;
-params.CD8FoxP3ratio_T.LowerBound  = 0.5;
-params.CD8FoxP3ratio_T.Units      = 'dimensionless';
-params.CD8FoxP3ratio_T.Type       = 'pre';
-params.CD8FoxP3ratio_T.ScreenName = 'CD8 to Treg Ratio in Tumor';
+% Ratio of CD4 cells to init
+params.names = [params.names; 'Th_ratio_to_init'];
+params.Th_ratio_to_init.UpperBound  = 1e2;
+params.Th_ratio_to_init.LowerBound  = 0;
+params.Th_ratio_to_init.Units       = 'dimensionless';
+params.Th_ratio_to_init.Type        = 'post';
+params.Th_ratio_to_init.ScreenName  = 'Ratio of Th cells at end to initial';
+% 
+% % Number of Treg cells in the tumor
+% params.names = [params.names; 'Treg_density'];
+% params.Treg_density.UpperBound  = 1e9;
+% params.Treg_density.LowerBound  = 1e5;
+% params.Treg_density.Units       = 'cell/milliliter';
+% params.Treg_density.Type        = 'pre';
+% params.Treg_density.ScreenName  = 'Treg Density in Tumor';
+% 
+% % MDSC density
+% params.names = [params.names; 'MDSC_density'];
+% params.MDSC_density.UpperBound  = 1e7;
+% params.MDSC_density.LowerBound  = 1e4;
+% params.MDSC_density.Units      = 'cell/milliliter';
+% params.MDSC_density.Type       = 'pre';
+% params.MDSC_density.ScreenName = 'MDSC Density in Tumor';
+% 
+% % CD8 to Treg ratio
+% params.names = [params.names; 'CD8FoxP3ratio_T'];
+% params.CD8FoxP3ratio_T.UpperBound  = 1300;
+% params.CD8FoxP3ratio_T.LowerBound  = 0.5;
+% params.CD8FoxP3ratio_T.Units      = 'dimensionless';
+% params.CD8FoxP3ratio_T.Type       = 'pre';
+% params.CD8FoxP3ratio_T.ScreenName = 'CD8 to Treg Ratio in Tumor';
 
 % CD8 to CD4 ratio
-params.names = [params.names; 'CD8CD4ratio_T'];
-params.CD8CD4ratio_T.UpperBound  = 50;
-params.CD8CD4ratio_T.LowerBound  = 0.06;
-params.CD8CD4ratio_T.Units      = 'dimensionless';
-params.CD8CD4ratio_T.Type       = 'pre';
-params.CD8CD4ratio_T.ScreenName = 'CD8 to CD4 Ratio in Tumor';
+% params.names = [params.names; 'CD8CD4ratio_T'];
+% params.CD8CD4ratio_T.UpperBound  = 50;
+% params.CD8CD4ratio_T.LowerBound  = 0.06;
+% params.CD8CD4ratio_T.Units      = 'dimensionless';
+% params.CD8CD4ratio_T.Type       = 'pre';
+% params.CD8CD4ratio_T.ScreenName = 'CD8 to CD4 Ratio in Tumor';
 
-% CD4 to Treg ratio
-params.names = [params.names; 'CD4FoxP3ratio_T'];
-params.CD4FoxP3ratio_T.UpperBound  = 910;
-params.CD4FoxP3ratio_T.LowerBound  = 0.2;
-params.CD4FoxP3ratio_T.Units      = 'dimensionless';
-params.CD4FoxP3ratio_T.Type       = 'pre';
-params.CD4FoxP3ratio_T.ScreenName = 'CD4 to Treg Ratio in Tumor';
+% % CD4 to Treg ratio
+% params.names = [params.names; 'CD4FoxP3ratio_T'];
+% params.CD4FoxP3ratio_T.UpperBound  = 910;
+% params.CD4FoxP3ratio_T.LowerBound  = 0.2;
+% params.CD4FoxP3ratio_T.Units      = 'dimensionless';
+% params.CD4FoxP3ratio_T.Type       = 'pre';
+% params.CD4FoxP3ratio_T.ScreenName = 'CD4 to Treg Ratio in Tumor';
+% 
+% % Macrophage density
+% params.names = [params.names; 'M_density'];
+% params.M_density.UpperBound = 1e8;
+% params.M_density.LowerBound = 1e3;
+% params.M_density.Units      = 'cell/milliliter';
+% params.M_density.Type       = 'pre';
+% params.M_density.ScreenName = 'Macrophage density';
 
-% Macrophage density
-params.names = [params.names; 'M_density'];
-params.M_density.UpperBound = 1e8;
-params.M_density.LowerBound = 1e3;
-params.M_density.Units      = 'cell/milliliter';
-params.M_density.Type       = 'pre';
-params.M_density.ScreenName = 'Macrophage density';
-
-% fibroblast density
-params.names = [params.names; 'Fibroblast_density'];
-params.Fibroblast_density.UpperBound = 1e12;
-params.Fibroblast_density.LowerBound = 100;
-%params.Fibroblast_density.LowerBound = 8e5;
-params.Fibroblast_density.Units      = 'cell/milliliter';
-params.Fibroblast_density.Type       = 'pre';
-params.Fibroblast_density.ScreenName = 'fibroblast density';
-
-% CAF density
-params.names = [params.names; 'CAF_density'];
-params.CAF_density.UpperBound = 1e12;
-params.CAF_density.LowerBound = 100;
-params.CAF_density.Units      = 'cell/milliliter';
-params.CAF_density.Type       = 'pre';
-params.CAF_density.ScreenName = 'CAF density';
-
-% fibrotic tissue volume fraction
-params.names = [params.names; 'fibrotic_fraction'];
-params.fibrotic_fraction.UpperBound = 0.6;
-params.fibrotic_fraction.LowerBound = 5e-3;
-params.fibrotic_fraction.Units      = 'dimensionless';
-params.fibrotic_fraction.Type       = 'pre';
-params.fibrotic_fraction.ScreenName = 'fibrotic tissue volume fraction';
+% % fibroblast density
+% params.names = [params.names; 'Fibroblast_density'];
+% params.Fibroblast_density.UpperBound = 1e12;
+% params.Fibroblast_density.LowerBound = 100;
+% %params.Fibroblast_density.LowerBound = 8e5;
+% params.Fibroblast_density.Units      = 'cell/milliliter';
+% params.Fibroblast_density.Type       = 'pre';
+% params.Fibroblast_density.ScreenName = 'fibroblast density';
+% 
+% % CAF density
+% params.names = [params.names; 'CAF_density'];
+% params.CAF_density.UpperBound = 1e12;
+% params.CAF_density.LowerBound = 100;
+% params.CAF_density.Units      = 'cell/milliliter';
+% params.CAF_density.Type       = 'pre';
+% params.CAF_density.ScreenName = 'CAF density';
+% 
+% % fibrotic tissue volume fraction
+% params.names = [params.names; 'fibrotic_fraction'];
+% params.fibrotic_fraction.UpperBound = 0.6;
+% params.fibrotic_fraction.LowerBound = 5e-3;
+% params.fibrotic_fraction.Units      = 'dimensionless';
+% params.fibrotic_fraction.Type       = 'pre';
+% params.fibrotic_fraction.ScreenName = 'fibrotic tissue volume fraction';
 
 % fibrotic tissue volume fraction
 % params.names = [params.names; 'PDGF'];
@@ -165,12 +181,12 @@ params.fibrotic_fraction.ScreenName = 'fibrotic tissue volume fraction';
 % params.PDGF.ScreenName = 'PDGF concentration';
 
 % fibrotic tissue volume fraction
-params.names = [params.names; 'TGFb'];
-params.TGFb.UpperBound = 100;
-params.TGFb.LowerBound = 0;
-params.TGFb.Units      = 'nanomolarity';
-params.TGFb.Type       = 'pre';
-params.TGFb.ScreenName = 'TGFb concentration';
+% params.names = [params.names; 'TGFb'];
+% params.TGFb.UpperBound = 100;
+% params.TGFb.LowerBound = 0;
+% params.TGFb.Units      = 'nanomolarity';
+% params.TGFb.Type       = 'pre';
+% params.TGFb.ScreenName = 'TGFb concentration';
 
 % Number of CD8 T cells in the blood
 % params.names = [params.names; 'T1_C'];

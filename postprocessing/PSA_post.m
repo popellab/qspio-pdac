@@ -12,7 +12,7 @@
 % Outputs: simDataPSApost  -- Object containing postprocessed outputs
 
 
-function simDataPSApost = PSA_post(simDataPSA,params_in,params_out)
+function simDataPSApost = PSA_post(simDataPSA,params_out)
 
 n_PSA = length(params_out.iPatient);
 index = params_out.iPatient;
