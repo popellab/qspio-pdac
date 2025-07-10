@@ -22,16 +22,15 @@ function model = simbio_init(model_name,time,solver,tol_abs,tol_rel,params)
 
 % Model Object
 model = sbiomodel(model_name);
-config = getconfigset(model);
-options = get(config,'CompileOptions');
-set(options,'UnitConversion',true);
-set(config,'TimeUnits','day');
-set(config,'SolverType',solver);
-set(config.SolverOptions,'OutputTimes',time);
-% set(config.SolverOptions,'MaxStep',0.01);
-set(config,'StopTime',time(end));
-set(config.SolverOptions,'AbsoluteTolerance',tol_abs);
-set(config.SolverOptions,'RelativeTolerance',tol_rel);
+
+% Configure simulation settings using the generalized function
+model = simulation_config(model, ...
+    'solver', solver, ...
+    'time', time, ...
+    'abs_tolerance', tol_abs, ...
+    'rel_tolerance', tol_rel, ...
+    'time_units', 'day', ...
+    'unit_conversion', true);
 
 % Setup Compartments
 comp_C = addcompartment(model,'V_C',params.V_C.Value,'CapacityUnits',params.V_C.Units);

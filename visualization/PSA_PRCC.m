@@ -67,29 +67,26 @@ if n_significant == 0
     fprintf('  No significant correlations found\n');
 end
 
-% Create simple correlation heatmap if requested
-if n_significant > 0
-    create_correlation_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
-        params_in.names, output_names, config.significance_level);
-end
+% Create correlation heatmap (always show, regardless of significance)
+create_correlation_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
+    params_in.names, output_names, config.significance_level);
 
 end
 
 function create_correlation_heatmap(rho, pval, param_names, output_names, significance_threshold)
-%CREATE_CORRELATION_HEATMAP Create a simple correlation heatmap
+%CREATE_CORRELATION_HEATMAP Create a correlation heatmap with significance stars
 
 % Debug: Check what we received
 fprintf('Creating heatmap with %d parameters and %d outputs\n', length(param_names), length(output_names));
 fprintf('Parameter names: %s\n', strjoin(param_names, ', '));
 fprintf('Output names: %s\n', strjoin(output_names, ', '));
 
-% Only show significant correlations
-rho_sig = rho;
-rho_sig(pval >= significance_threshold) = 0;
+% Display ALL correlations (not just significant ones)
+rho_display = rho;
 
 % Create figure
 figure;
-imagesc(rho_sig);
+imagesc(rho_display);
 colorbar;
 
 % Create a simple red-white-blue colormap
@@ -101,7 +98,7 @@ colormap(cmap);
 caxis([-1 1]);
 
 % Set title and axis labels first
-title('Significant Parameter-Output Correlations (PRCC)', 'FontSize', 12);
+title('Significant Parameter-Output Correlations (PRCC)', 'FontSize', 32);
 xlabel('Outputs', 'FontSize', 11);
 ylabel('Parameters', 'FontSize', 11);
 
@@ -134,7 +131,7 @@ set(ax, 'XTick', 1:length(output_names));
 set(ax, 'YTick', 1:length(param_names));
 
 % Force tick labels to show and set font size before labels
-set(ax, 'FontSize', 8);
+set(ax, 'FontSize', 11);
 set(ax, 'TickLabelInterpreter', 'none');
 
 % Set labels
@@ -145,8 +142,32 @@ set(ax, 'YTickLabels', param_names);
 set(ax, 'XTickLabelRotation', 45);
 set(ax, 'YTickLabelRotation', 0);
 
-% Enable grid
-grid on;
-set(gca, 'GridAlpha', 0.3);
+% Remove grid
+grid off;
+
+% Add significance stars to tiles
+for i = 1:length(param_names)
+    for j = 1:length(output_names)
+        p_val = pval(i, j);
+        
+        % Determine significance level and star notation
+        if p_val < 0.001
+            star_text = '***';
+        elseif p_val < 0.01
+            star_text = '**';
+        elseif p_val < 0.05
+            star_text = '*';
+        else
+            star_text = '';
+        end
+        
+        % Add text to tile if significant
+        if ~isempty(star_text)
+            text(j, i, star_text, 'HorizontalAlignment', 'center', ...
+                'VerticalAlignment', 'middle', 'FontSize', 12, ...
+                'FontWeight', 'bold', 'Color', 'black');
+        end
+    end
+end
 
 end

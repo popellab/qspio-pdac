@@ -1,4 +1,4 @@
-function [endpoints, endpoint_metadata] = PSA_calculate_endpoints(results, simulation_metadata, filtered_results, config)
+function [endpoints, endpoint_metadata] = PSA_calculate_endpoints(results, filtered_results)
 %PSA_CALCULATE_ENDPOINTS Calculate clinical endpoints from simulation results
 %
 % This function calculates clinically relevant endpoints such as RECIST
@@ -126,7 +126,9 @@ endpoints.pfs = struct();
 endpoints.pfs.time_to_progression = NaN(n_patients, 1);
 endpoints.pfs.progression_free_at_end = false(n_patients, 1);
 
-simulation_time = get(getconfigset(results(plausible_indices(1)).simData), 'StopTime');
+% Get simulation time from the simulation data time vector
+sim_data_sample = results(plausible_indices(1)).simData;
+simulation_time = sim_data_sample.Time(end);
 
 for i = 1:length(plausible_indices)
     patient_idx = plausible_indices(i);

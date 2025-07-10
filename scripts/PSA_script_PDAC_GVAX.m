@@ -1,5 +1,4 @@
-%% Refactored Parameter Sensitivity Analysis Script
-% Simplified, streamlined PSA workflow
+%% Parameter Sensitivity Analysis Script
 
 clear; close all; sbioreset
 
@@ -7,12 +6,21 @@ clear; close all; sbioreset
 fprintf('=== PSA Configuration ===\n');
 addpath('postprocessing/PSA');  % Add PSA subfolder to path
 psa_config = PSA_config();
-psa_config.n_patients = 50;  % Adjust as needed
+psa_config.n_patients = 25;  % Adjust as needed
 
 %% Model Setup
 fprintf('\n=== Model Setup ===\n');
 eval(psa_config.model_script);  % Run immune_oncology_model_PDAC
 dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
+
+%% Simulation Configuration
+fprintf('\n=== Simulation Configuration ===\n');
+% Configure simulation settings independently for this PSA
+model = simulation_config(model, ...
+    'solver', 'sundials', ...
+    'time', 0:1:365, ...
+    'abs_tolerance', 1e-12, ...
+    'rel_tolerance', 1e-9);
 
 %% Parameter Setup
 fprintf('\n=== Parameter Setup ===\n');
@@ -40,10 +48,15 @@ fprintf('\n=== Extracting Outputs ===\n');
 fprintf('\n=== Sensitivity Analysis ===\n');
 PSA_PRCC(params_in, output_data, output_names, filtered_results, psa_config);
 
+%% Clinical Endpoints
+fprintf('\n=== Clinical Endpoints ===\n');
+[endpoints, endpoint_metadata] = PSA_calculate_endpoints(results, filtered_results);
+
 %% Save Results
 fprintf('\n=== Saving Results ===\n');
 save('PSA_results.mat', 'results', 'sim_metadata', 'filtered_results', ...
-     'output_data', 'output_names', 'params_in', 'psa_config');
+     'output_data', 'output_names', 'params_in', 'psa_config', ...
+     'endpoints', 'endpoint_metadata');
 
 fprintf('\nPSA Complete! Results saved to PSA_results.mat\n');
 fprintf('Plausible patients: %d/%d\n', filter_metadata.n_plausible, psa_config.n_patients);
