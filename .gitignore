@@ -3,3 +3,5 @@
 startup.m
 CLAUDE.md
 *.mat
+.DS_Store
+*.html
