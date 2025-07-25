@@ -1,0 +1,54 @@
+parameter_name: "PARAMETER_NAME"      # e.g., "IL2_50", "Kd_TCR"
+parameter_units: "UNITS"              # e.g., "nanomolar", "per_hour"
+parameter_definition: "DEFINITION"    # One-sentence description
+
+mathematical_role: "ROLE_DESCRIPTION"
+# What this parameter does in the model
+# e.g., "Half-saturation constant for IL-2 binding in Hill equation"
+
+study_overview: "PLAIN_LANGUAGE_DESCRIPTION"
+# What was done specifically in collecting the data relevant to this parameter and why it matters
+# e.g., "Lab experiments measuring immune cell responses to different hormone concentrations in healthy human cells"
+
+measurement_method: "HOW_MEASURED"
+# e.g., "Fluorescent cell tracking to count cell divisions". Again, focusing on the data relevant to this parameter
+
+disease_context: "DISEASE_STATUS"
+# e.g., "Healthy laboratory conditions", "Cancer patients", "Mouse model". Again, focusing on the data relevant to this parameter.
+
+results:
+  value: VALUE_NUMBER                    # Numerical value (e.g., 0.32, 1250, 2.4e-3)
+  value_units: "UNITS"                  # Must match parameter_units field
+  uncertainty: [LOW, HIGH]             # Range or ±value
+  uncertainty_type: "TYPE"             # "standard_error", "95% CI", etc.
+  distribution: "DISTRIBUTION_DESCRIPTION" # Shape of data distribution, fitting method used
+  sample_description: "SAMPLE_DESCRIPTION"    # e.g., "n=8 concentrations, 3 experiments". Focusing on the data relevant to this parameter.
+  notes_on_extraction: "EXTRACTION_NOTES"
+    # Specific notes about how the value was obtained from the source
+    # Examples:
+    # - "EC50 from nonlinear regression fit to dose-response data in Figure 2A"
+    # - "Mean value from Table 3, pooled across all experimental conditions"
+    # - "Calculated from reported rate constants using steady-state assumption"
+
+data_reliability: "HIGH/MEDIUM/LOW"       # Overall data quality
+extraction_confidence: "HIGH/MEDIUM/LOW"        # Confidence in parameter extraction
+key_limitations: ["LIMITATION_1", "LIMITATION_2"]
+# e.g., ["Lab conditions may differ from body", "Mouse data, not human"]
+
+sources:
+  PRIMARY_SOURCE_KEY:  # e.g., "marchingo_2014"
+    file: "FILENAME.pdf"
+    citation: "FULL_CITATION"
+    doi: "DOI_IF_AVAILABLE"
+    figure_or_table: "SPECIFIC_LOCATION"  # e.g., "Figure 2D", "Table S3", "Page 1055"
+    
+  SECONDARY_SOURCE_KEY:  # Additional sources if needed
+    file: "FILENAME"
+    description: "DESCRIPTION_OF_SOURCE_ROLE"
+    doi: "DOI_IF_AVAILABLE"
+
+extracted_by: "NAME"
+extraction_date: "YYYY-MM-DD"
+comments: "NOTES"
+
+

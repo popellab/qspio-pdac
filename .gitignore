@@ -6,3 +6,6 @@ CLAUDE.md
 .DS_Store
 *.html
 .claude
+sources
+*.xlsx
+*.pdf
