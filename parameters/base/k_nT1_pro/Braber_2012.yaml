@@ -11,13 +11,13 @@ measurement_method: "2H2O (deuterated water) labeling with mathematical modeling
 disease_context: "Healthy laboratory conditions in C57Bl/6 mice"
 
 results:
-  value: 0.013
+  value: 39000
   value_units: "cell/day"
-  uncertainty: [0.011, 0.015]
-  uncertainty_type: "95% confidence interval"
-  distribution: "Mathematical model fit to deuterium enrichment data over 22 weeks"
-  sample_description: "n=28 twelve-week-old C57Bl/6 mice given 4% 2H2O for 4 weeks followed by 18 weeks downlabeling"
-  notes_on_extraction: "Average turnover rate (p) for naive CD8+ T cells from Figure 2A and Table 3. Represents net cellular replacement rate (0.013 per day, corresponding to 80-day average lifespan). In mouse context, this primarily reflects thymic output rather than peripheral proliferation. For human QSP model implementation as maximum proliferation rate constant, scaling typically results in values on the order of 10^8 per day, though specific scaling factors require validation."
+  uncertainty: [33000, 45000]
+  uncertainty_type: "95% confidence interval (scaled from fractional rate)"
+  distribution: "Calculated from fractional turnover rate multiplied by typical naive CD8+ T cell population in mouse spleen"
+  sample_description: "n=28 twelve-week-old C57Bl/6 mice; fractional rate 0.013 per day multiplied by ~3×10^6 typical naive CD8+ T cell population"
+  notes_on_extraction: "Fractional turnover rate (0.013 per day) from Figure 2A and Table 3, converted to absolute rate by multiplying by typical naive CD8+ T cell population in mouse spleen (~3×10^6 cells from Figure 3). Calculation: 0.013 per day × 3×10^6 cells = 39,000 cell/day. In mouse context, this primarily reflects thymic output rather than peripheral proliferation."
 
 data_reliability: "HIGH"
 extraction_confidence: "MEDIUM"
@@ -32,4 +32,4 @@ sources:
 
 extracted_by: "Claude Code"
 extraction_date: "2025-01-25"
-comments: "Parameter represents turnover rate (0.013 per day) for naive CD8+ T cells in mouse spleen. In mouse context, this primarily reflects thymic output rather than peripheral proliferation. For QSP model implementation as maximum proliferation rate constant, scaling to human system typically results in values on the order of 10^8 per day, accounting for species differences, compartment scaling, and physiological context."
+comments: "Parameter calculated from fractional turnover rate (0.013 per day) multiplied by typical naive CD8+ T cell population (~3×10^6 cells) = 39,000 cell/day. In mouse context, this primarily reflects thymic output rather than peripheral proliferation. For QSP model implementation as maximum proliferation rate constant, scaling to human system typically results in values on the order of 10^8 per day, accounting for species differences, compartment scaling, and physiological context."
