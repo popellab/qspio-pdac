@@ -2,7 +2,7 @@ Parameter extraction automation workflow. This is not for you to create a script
 
 1. Read the YAML template from 'parameters/metadata_template.yaml'
 2. Read 'parameters.pdf'
-3. For reference group Agrawal and Linderman 1996:
+3. For reference group Bains 2009:
    - Print: '=== Processing Reference: {reference} ==='
    - Look for PDFs in 'sources/{reference}/' and 'sources/{reference}/converted_pdfs/'
    - If no PDFs found, print: 'SKIPPING: No PDFs found for {reference}' and continue to next reference
