@@ -1,0 +1,35 @@
+parameter_name: "K50_nT0_pro"
+parameter_units: "cell"
+parameter_definition: "Half-maximal peripheral proliferation of naive CD4+ T cell"
+
+mathematical_role: "Half-saturation constant in density-dependent proliferation model for naive CD4+ T cells. Used in Michaelis-Menten form: r/(1 + N/h) where h is the half-saturation constant representing cell number at which proliferation rate is half-maximal."
+
+study_overview: "Mathematical modeling study comparing naive T cell maintenance mechanisms between mice and humans. Used deuterium labeling and thymectomy experiments combined with mathematical models to quantify thymic output versus peripheral proliferation contributions to T cell homeostasis."
+
+measurement_method: "Parameter estimation from mathematical model fitting to experimental data. Model 2 (homeostatic proliferation) fitted to naive T cell counts from euthymic and thymectomized mice, incorporating density-dependent proliferation rates."
+
+disease_context: "Healthy C57Bl/6 mice under normal laboratory conditions"
+
+results:
+  value: 24000
+  value_units: "cell"
+  uncertainty: [18000, 24000]
+  uncertainty_type: "95% confidence interval"
+  distribution: "Parameter estimated from nonlinear least-squares fitting using Levenberg-Marquardt algorithm"
+  sample_description: "Combined data from euthymic and thymectomized mice, spleen and lymph node cell counts"
+  notes_on_extraction: "Parameter h from Table 2, Model 2: Homeostatic Proliferation for CD4+ T cells. Represents half-saturation constant in density-dependent proliferation: r/(1 + N/h). Value represents cell number at which proliferation rate is half of maximum rate."
+
+data_reliability: "HIGH"
+extraction_confidence: "HIGH"
+key_limitations: ["Mouse-specific parameter may not translate directly to human physiology", "Model assumes homogeneous T cell population", "Derived from spleen and lymph node data only"]
+
+sources:
+  braber_2012:
+    file: "paper.pdf"
+    citation: "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of Peripheral Naive T Cells Is Sustained by Thymus Output in Mice but Not Humans. Immunity. 2012;36(2):288-297."
+    doi: "10.1016/j.immuni.2012.02.006"
+    figure_or_table: "Table 2, Model 2: Homeostatic Proliferation, CD4+ parameter h"
+
+extracted_by: "Claude Code"
+extraction_date: "2025-01-25"
+comments: "Parameter h represents half-saturation constant for density-dependent proliferation in mathematical model. This is the cell number at which proliferation rate drops to half of its maximum value."
