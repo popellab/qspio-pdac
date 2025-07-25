@@ -1,5 +1,5 @@
 parameter_name: "k_nT1_pro"
-parameter_units: "per_day"
+parameter_units: "cell/day"
 parameter_definition: "Rate of naive CD8+ T cell proliferation"
 
 mathematical_role: "Maximum proliferation rate constant (knT,pro_div) for naive CD8+ T cells used in density-dependent proliferation term: knT,pro_div * [nT] / ([nT] + KnT,pro_div). Represents the maximum rate of T cell production when cell density is much lower than the half-saturation constant. In QSP model context, this parameter requires scaling from mouse turnover data to human system."
@@ -12,7 +12,7 @@ disease_context: "Healthy laboratory conditions in C57Bl/6 mice"
 
 results:
   value: 0.013
-  value_units: "per_day"
+  value_units: "cell/day"
   uncertainty: [0.011, 0.015]
   uncertainty_type: "95% confidence interval"
   distribution: "Mathematical model fit to deuterium enrichment data over 22 weeks"
