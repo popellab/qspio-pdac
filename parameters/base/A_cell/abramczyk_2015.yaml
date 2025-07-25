@@ -1,0 +1,37 @@
+parameter_name: "A_cell"
+parameter_units: "micrometer^2"
+parameter_definition: "Surface area of the Cancer cell calculated based on the average cancer cell diameter"
+
+mathematical_role: "Surface area parameter used in geometric calculations for cancer cell modeling and drug diffusion equations"
+
+source_ref: "{{abramczyk_2015}}"
+
+study_overview: "Raman imaging and spectroscopy study of live breast cancer cells (MCF10A, MCF7, MDA-MB-231) examining cellular morphology, lipid droplets, and intracellular structures to understand cancer cell metabolism and lipid content variations with malignancy"
+
+measurement_method: "Raman microspectroscopy and imaging using confocal Raman microscope WITec alpha 300 RSA with 40× objective, cells cultured on calcium fluoride windows and analyzed in PBS buffer"
+
+disease_context: "base"
+
+results:
+  value: "not available"
+  value_units: "micrometer^2"
+  uncertainty: "not available"
+  uncertainty_type: "not available"
+  distribution: "not available"
+  sample_description: "Breast cancer cell lines MCF10A (non-malignant), MCF7 (mildly malignant), MDA-MB-231 (malignant) cultured in appropriate media and analyzed by Raman spectroscopy"
+  notes_on_extraction: "Paper discusses cancer cell surface area calculations based on average cancer cell diameter but does not provide specific numerical values for surface area. Study focuses on Raman spectroscopic analysis of cellular structures rather than quantitative morphometric measurements"
+
+data_reliability: "MEDIUM"
+extraction_confidence: "LOW"
+key_limitations: ["Specific surface area values not reported in paper", "Study focused on spectroscopic analysis rather than morphometry", "Multiple cell lines studied but individual surface area values not provided"]
+
+sources:
+  abramczyk_2015:
+    file: "paper.pdf"
+    citation: "Abramczyk H, Surmacki J, Kopeć M, Olejnik AK, Lubecka-Pietruszewska K, Fabianowska-Majewska K. The role of lipid droplets and adipocytes in cancer. Raman imaging of cell cultures: MCF10A, MCF7, and MDA-MB-231 compared to adipocytes in cancerous human breast tissue. Analyst. 2015;140:2224-2235."
+    doi: "10.1039/c4an01875c"
+    figure_or_table: "General methodology described throughout paper, specific surface area calculations mentioned but values not provided"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-25"
+comments: "Parameter is mentioned as being calculated from cancer cell diameter but specific values are not reported in this spectroscopy-focused study"
