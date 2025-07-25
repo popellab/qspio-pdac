@@ -5,3 +5,4 @@ CLAUDE.md
 *.mat
 .DS_Store
 *.html
+.claude
