@@ -1,0 +1,45 @@
+parameter_name: "Q_nT0_thym"
+parameter_units: "cell/day"
+parameter_definition: "Thymic output of naive CD4+ T cell"
+
+mathematical_role: "Continuous production rate of naive CD4+ T cells from the thymus into the peripheral circulation"
+
+study_overview: "Combined mathematical modeling with existing human T-cell and TREC data to quantify naive CD4+ T cell dynamics from birth to early adulthood. This is the primary focus of the study - understanding how thymic export contributes to the naive CD4+ T cell pool."
+
+measurement_method: "Mathematical model calibration using thymic epithelial space (TES) volume decay function from Steinmann et al, scaled to match estimated total thymic output of 1e8 cells/day at age 30"
+
+disease_context: "Healthy human subjects from birth to age 20 years"
+
+results:
+  value: 6.8e7
+  value_units: "cell/day"
+  uncertainty: [4.0e7, 1.0e8]
+  uncertainty_type: "estimated range based on calibration uncertainty"
+  distribution: "Modified exponential decay function with age"
+  sample_description: "Mathematical model integrating thymic epithelial space measurements, TREC data, and naive T cell counts across age groups 0-20 years"
+  notes_on_extraction: "Value calculated from Equation 3 in paper: θ(t) = 2.32×10^8 × exp(-1.1×10^-4×t) - 1.15×10^8 × exp(-1.6×10^-7×t^2). At age 30, total thymic output is 1e8 cells/day. CD4+ fraction is 0.68 based on Jamieson et al, giving 6.8e7 CD4+ cells/day."
+
+data_reliability: "HIGH"
+extraction_confidence: "HIGH"
+key_limitations: ["Mathematical model dependent on calibration to age 30 thymic output estimate", "Assumes CD4:CD8 ratio remains constant with age", "Indirect measurement via TES volume rather than direct thymic output quantification"]
+
+sources:
+  bains_2009:
+    file: "paper.pdf"
+    citation: "Bains I, Antia R, Callard R, Yates AJ. Quantifying the development of the peripheral naive CD4+ T-cell pool in humans. Blood. 2009 May 28;113(22):5480-7."
+    doi: "10.1182/blood-2008-10-184184"
+    figure_or_table: "Equation 3, page 5482; Figure 5"
+    
+  steinmann_1985:
+    file: "not available"
+    description: "Source for thymic epithelial space volume decay function with age"
+    doi: "reference 2 in Bains 2009"
+    
+  jamieson_2000:
+    file: "not available"
+    description: "Source for CD4:CD8 thymocyte ratio of 0.68"
+    doi: "reference 20 in Bains 2009"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-25"
+comments: "This is the main parameter studied in the paper. The mathematical model provides age-dependent thymic output rates, with highest values in early life declining with age due to thymic involution."
