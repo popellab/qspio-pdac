@@ -1,16 +1,20 @@
 Parameter extraction automation workflow. This is not for you to create a script from, but for you to actually perform yourself:
 
 1. Read the YAML template from 'parameters/metadata_template.yaml'
-2. Read 'parameters.pdf'
-3. For reference group Bains 2009:
+2. For this group of parameters sharing the same reference:
+
+Name	Unit	Description	Reference
+K_nT0_pro	cell	half-maximal peripheral proliferation of naive CD4+ T cell 	Braber 2012, PMID: 22365666
+K_nT1_pro	cell	half-maximal peripheral proliferation of naive CD8+ T cell 	Braber 2012, PMID: 22365666
+
    - Print: '=== Processing Reference: {reference} ==='
    - Look for PDFs in 'sources/{reference}/' and 'sources/{reference}/converted_pdfs/'
-   - If no PDFs found, print: 'SKIPPING: No PDFs found for {reference}' and continue to next reference
+   - If no PDFs found, print: 'SKIPPING: No PDFs found for {reference}' and finish workflow
    - List all found PDF files
    - Print: 'Found PDFs: [list of filenames]'
    
    - For each parameter row in that reference:
-     - Check if parameters/base/{Name}/{author}_{year}.yaml already exists
+     - Check if parameters/base/{Name}/{author}_{year}.yaml already exists. PLEASE MATCH THE PARAMETER NAME EXACTLY, INCLUDING CASE.
      - If exists, print: 'SKIPPING: {Name} already extracted for {reference}' and continue to next parameter
      - Print: '--- Parameter: {Name} ---'
      - Print: 'Definition: {Description}'
@@ -35,7 +39,7 @@ Scientific extraction requirements:
 - Show unit conversions and calculations
 - Cross-reference main paper and supplements for complete data
 
-Columns in parameters.pdf expected:
+Columns for the group of parameters above that is expected:
 - Name (parameter name, e.g., 'IL10_50')
 - Unit (parameter units, e.g., 'picomolarity')
 - Description (parameter definition)
