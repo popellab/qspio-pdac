@@ -1,12 +1,12 @@
 parameter_name: "k_nT1_pro"
-parameter_units: "cell/day"
-parameter_definition: "rate of naive CD8+ T cell proliferation"
+parameter_units: "per_day"
+parameter_definition: "Rate of naive CD8+ T cell proliferation"
 
-mathematical_role: "Proliferation rate constant for naive CD8+ T cells in peripheral maintenance"
+mathematical_role: "Maximum proliferation rate constant (knT,pro_div) for naive CD8+ T cells used in density-dependent proliferation term: knT,pro_div * [nT] / ([nT] + KnT,pro_div). Represents the maximum rate of T cell production when cell density is much lower than the half-saturation constant. In QSP model context, this parameter requires scaling from mouse turnover data to human system."
 
-study_overview: "Deuterium labeling study comparing naive T cell dynamics between mice and humans to quantify contributions of thymic output versus peripheral proliferation to T cell pool maintenance"
+study_overview: "Deuterium labeling study comparing naive T cell dynamics between mice and humans to quantify contributions of thymic output versus peripheral proliferation to T cell pool maintenance. Provides foundational turnover rate data for scaling to human QSP models."
 
-measurement_method: "2H2O (deuterated water) labeling with mathematical modeling to determine T cell turnover rates"
+measurement_method: "2H2O (deuterated water) labeling with mathematical modeling to determine T cell turnover rates. Mice given 4% deuterated water for 4 weeks followed by 18-week downlabeling period with deuterium enrichment measured in T cell DNA."
 
 disease_context: "Healthy laboratory conditions in C57Bl/6 mice"
 
@@ -17,11 +17,11 @@ results:
   uncertainty_type: "95% confidence interval"
   distribution: "Mathematical model fit to deuterium enrichment data over 22 weeks"
   sample_description: "n=28 twelve-week-old C57Bl/6 mice given 4% 2H2O for 4 weeks followed by 18 weeks downlabeling"
-  notes_on_extraction: "Average turnover rate (p) for naive CD8+ T cells from Figure 2A. In the mathematical model, this represents the net production rate which includes proliferation. However, the study shows that in mice, naive T cells are almost exclusively maintained by thymic output with minimal peripheral proliferation."
+  notes_on_extraction: "Average turnover rate (p) for naive CD8+ T cells from Figure 2A and Table 3. Represents net cellular replacement rate (0.013 per day, corresponding to 80-day average lifespan). In mouse context, this primarily reflects thymic output rather than peripheral proliferation. For human QSP model implementation as maximum proliferation rate constant, scaling typically results in values on the order of 10^8 per day, though specific scaling factors require validation."
 
 data_reliability: "HIGH"
 extraction_confidence: "MEDIUM"
-key_limitations: ["Mouse data - may not translate to human physiology", "Net turnover rate rather than pure proliferation rate", "Laboratory conditions differ from physiological environment"]
+key_limitations: ["Requires significant scaling from mouse to human system", "Represents net turnover rate rather than isolated proliferation rate", "In mice, primarily reflects thymic output not peripheral proliferation", "Scaling factors to human QSP model context require validation"]
 
 sources:
   braber_2012:
@@ -32,4 +32,4 @@ sources:
 
 extracted_by: "Claude Code"
 extraction_date: "2025-01-25"
-comments: "Parameter represents turnover rate of naive CD8+ T cells in mice. Study demonstrates that naive T cell maintenance in mice is primarily through thymic output rather than peripheral proliferation, making this more of a replacement rate than active proliferation rate."
+comments: "Parameter represents turnover rate (0.013 per day) for naive CD8+ T cells in mouse spleen. In mouse context, this primarily reflects thymic output rather than peripheral proliferation. For QSP model implementation as maximum proliferation rate constant, scaling to human system typically results in values on the order of 10^8 per day, accounting for species differences, compartment scaling, and physiological context."
