@@ -3,9 +3,15 @@ Parameter extraction automation workflow. This is not for you to create a script
 1. Read the YAML template from 'parameters/metadata_template.yaml'
 2. For this group of parameters sharing the same reference:
 
-Name	Unit	Description	Reference
-K_nT0_pro	cell	half-maximal peripheral proliferation of naive CD4+ T cell 	Braber 2012, PMID: 22365666
-K_nT1_pro	cell	half-maximal peripheral proliferation of naive CD8+ T cell 	Braber 2012, PMID: 22365666
+k_C_T1	1/day	Rate of cancer cell death by T cells 	Robertson-Tessi 2012, PMID: 22051568)
+K_T_C	dimensionless	Dependence of Teff killing rate on Teff/C ratio 	Robertson-Tessi 2012, PMID: 22051568)
+K_T_Treg	dimensionless	Dependence of Teff killing rate on Teff/Treg ratio 	Robertson-Tessi 2012, PMID: 22051568)
+k_TGFb_deg	1/day	TGF degradtion rate 	Robertson-Tessi 2012, PMID: 22051568)
+k_Th_act	1/day	Rate of T helper cell activation 	Robertson-Tessi 2012, PMID: 22051568)
+k_Th_Treg	1/day	Th differentiation rate to Treg 	Robertson-Tessi 2012, PMID: 22051568)
+TGFb_50	nanomolarity	Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization 	Robertson-Tessi 2012, PMID: 22051568)
+TGFb_50_Teff	nanomolarity	Half-Maximal TGFb level for CD8 T cell inhibition 	Robertson-Tessi 2012, PMID: 22051568)
+
 
    - Print: '=== Processing Reference: {reference} ==='
    - Look for PDFs in 'sources/{reference}/' and 'sources/{reference}/converted_pdfs/'

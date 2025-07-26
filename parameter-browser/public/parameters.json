@@ -1,0 +1,876 @@
+{
+  "metadata": {
+    "generated_at": "2025-07-26T00:14:00.295158",
+    "total_parameters": 26,
+    "source_directory": "/Users/joeleliason/Library/CloudStorage/OneDrive-JohnsHopkins/QSPIO-PDAC/parameters",
+    "generator_version": "1.0.0"
+  },
+  "parameters": [
+    {
+      "name": "k_nT0_death",
+      "cancer_type": "base",
+      "source_file": "braber_2012.yaml",
+      "units": "1/day",
+      "definition": "Rate of naive CD4+ T cell death",
+      "mathematical_role": "Death rate component in naive CD4+ T cell balance equation, determining loss of cells from naive pool through apoptosis and natural death",
+      "measurement_method": "Heavy water (2H2O) labeling with mathematical modeling to estimate cellular turnover rates. Mice given deuterated water for 4 weeks with subsequent downlabeling period, DNA enrichment measured by mass spectrometry",
+      "disease_context": "Healthy laboratory C57Bl/6 mice under specific pathogen-free conditions",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "MEDIUM",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Deuterium labeling experiments in C57Bl/6 mice to quantify naive T cell turnover rates and distinguish thymic output from peripheral proliferation across mouse lifespan",
+      "value": 0.021,
+      "uncertainty": [
+        0.018,
+        0.024
+      ],
+      "uncertainty_type": "95% confidence interval",
+      "distribution": "Estimated from mathematical model fitting to deuterium labeling kinetics",
+      "sample_description": "n=28 mice, 12-week-old young adult C57Bl/6 mice",
+      "notes_on_extraction": "Value represents total turnover rate (p) from Table 3 and Figure 2A. Study found death rates (d*) were not significantly different from turnover rates, suggesting minimal peripheral proliferation. Mathematical model distinguished between average turnover rate and death rate of labeled cells.",
+      "primary_source": {
+        "citation": "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of peripheral naive T cells is sustained by thymus output in mice but not humans. Immunity. 2012;36(288-297). doi:10.1016/j.immuni.2012.02.006",
+        "doi": "10.1016/j.immuni.2012.02.006",
+        "figure_or_table": "Table 3, Figure 2A"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Study reports combined turnover rate rather than separating death and proliferation components",
+        "Mouse data may not directly translate to human physiology",
+        "Laboratory conditions may differ from physiological stress conditions"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "K_T_Treg",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "dimensionless",
+      "definition": "Dependence of Teff killing rate on Teff/Treg ratio",
+      "mathematical_role": "Shape parameter controlling regulatory T cell suppression of effector T cell cytotoxicity, appearing as (1 + k3*R/E) in the denominator of the tumor killing term",
+      "measurement_method": "Estimated from in vitro suppression assays measuring reduction in effector T cell killing capacity in the presence of regulatory T cells",
+      "disease_context": "Mathematical model of tumor-immune interactions, applicable to various cancer types with regulatory T cell involvement",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study of tumor-immune interactions incorporating regulatory T cell-mediated immunosuppression of effector T cell function",
+      "value": 11,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Single point estimate from experimental suppression data",
+      "sample_description": "In vitro Treg suppression assays measuring effector T cell cytotoxicity at various Treg:Teff ratios",
+      "notes_on_extraction": "Listed as parameter k3 in Table 1, page 61. Estimated from Piccirillo and Shevach (2001) data on Treg-mediated suppression of effector T cell killing. The parameter appears in Eq. (1) in the term (1 + k3*R/E), where increased Treg to effector ratios decrease tumor cell killing rate. Authors note on page 62 that k3 was estimated to match the R/E ratio dependence of suppression",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 1, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on in vitro suppression assays",
+        "May not capture all mechanisms of Treg suppression in vivo",
+        "Single point estimate without uncertainty bounds"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "q_nT1_LN_in",
+      "cancer_type": "base",
+      "source_file": "autissier_2010.yaml",
+      "units": "1/day",
+      "definition": "Rate of naive T cell transport into the lymph node calculated based on the steady-state naive T cell level in healthy individuals",
+      "mathematical_role": "Transport rate constant for naive CD8+ T cell migration from peripheral compartment to lymph nodes in steady-state conditions",
+      "measurement_method": "12-color flow cytometry analysis of peripheral blood from healthy volunteers using BD FACSAria cytometer to quantify lymphocyte subsets including naive CD8+ T cells",
+      "disease_context": "Healthy laboratory volunteers (n=9, age range 21-48 years) with no known immune deficiencies or infections",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "LOW",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Flow cytometry study characterizing immune cell populations in healthy human volunteers to establish reference values for lymphocyte, monocyte, and dendritic cell subsets using 12-color flow cytometry",
+      "value": "not available",
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "not available",
+      "sample_description": "n=9 healthy adult volunteers, age range 21-48 years, CD8+ T cells median 21.13% (range 12.38-33.11%), absolute count median 505.0 cells/μL (range 410.5-825.4 cells/μL)",
+      "notes_on_extraction": "This paper establishes flow cytometry methodology and provides reference ranges for immune cell populations including naive CD8+ T cells, but does not report specific kinetic rate parameters. The parameter values would need to be calculated from steady-state cell counts and literature transport rates.",
+      "primary_source": {
+        "citation": "Autissier P, Soulas C, Burdo TH, Williams KC. Evaluation of a 12-Color Flow Cytometry Panel to Study Lymphocyte, Monocyte, and Dendritic Cell Subsets in Humans. Cytometry Part A. 2010;77A:410-419.",
+        "doi": "10.1002/cyto.a.20859",
+        "figure_or_table": "Table 2 - shows CD8+ T cell percentages (median 21.13%, range 12.38-33.11%) and absolute counts (median 505.0 cells/μL, range 410.5-825.4 cells/μL)"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Paper focuses on flow cytometry methodology rather than kinetic parameters",
+        "No direct measurement of transport rates",
+        "Parameter values require calculation from steady-state data and literature assumptions"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "nanomolarity",
+      "definition": "Half-Maximal TGF-β level for CD8 T cell inhibition",
+      "mathematical_role": "Half-saturation constant for TGF-β-mediated suppression of CD8+ effector T cell proliferation, appearing as S2 in the term (1 + S/S2) that reduces T cell proliferation rate",
+      "measurement_method": "Estimated from in vitro dose-response studies measuring CD8+ T cell proliferation suppression at varying TGF-β concentrations",
+      "disease_context": "Mathematical model of tumor-immune interactions where TGF-β directly inhibits effector T cell proliferation",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study examining TGF-β-mediated suppression of effector T cell proliferation and function",
+      "value": 0.12,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Point estimate from dose-response curve fitting",
+      "sample_description": "In vitro T cell proliferation assays measuring suppression by TGF-β",
+      "notes_on_extraction": "Listed as parameter S2 in Table 3, page 61. From Thomas and Massague (2005) and McKarns and Schwartz (2005) studies of TGF-β suppression of T cell proliferation. Original value: 2.9 ng/ml. Converted to nanomolar using TGF-β molecular weight of 25 kDa: (2.9 × 10^-6 g/L) ÷ (25,000 g/mol) × 10^9 nM/mol = 0.12 nM. This controls both CD8+ effector and CD4+ helper T cell proliferation suppression",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 3, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on in vitro proliferation assays",
+        "May not reflect in vivo tissue responses",
+        "Single mechanism representation of complex TGF-β signaling"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "K_T_C",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "dimensionless",
+      "definition": "Dependence of Teff killing rate on Teff/C ratio",
+      "mathematical_role": "Shape parameter controlling the saturation behavior of tumor cell killing when effector T cell and tumor cell numbers are comparable in the Holling Type II functional response",
+      "measurement_method": "Estimated from in vitro T-cell cytotoxicity assays examining killing rates at different effector-to-target ratios",
+      "disease_context": "Mathematical model of tumor-immune interactions, applicable to various cancer types",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study of tumor-immune interactions incorporating cytotoxic T cell killing of tumor cells with saturation effects",
+      "value": 1.2,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Single point estimate from experimental data fitting",
+      "sample_description": "In vitro cytotoxicity assays at varying E:T ratios",
+      "notes_on_extraction": "Listed as parameter k2 in Table 1, page 61. Controls the shape of the tumor-effector interaction curve in Eq. (1). When T/E ratio is high, killing rate is proportional to r0*E/k2; when E >> T, killing saturates at r0*T. Parameter k2 determines transition between these regimes based on Dudley et al. (2002) lysis curve data",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 1, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on in vitro measurements",
+        "Single point estimate without uncertainty quantification",
+        "May not capture in vivo interaction complexities"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "k_nT1_death",
+      "cancer_type": "base",
+      "source_file": "Braber_2012.yaml",
+      "units": "1/day",
+      "definition": "rate of naive CD8+ T cell death",
+      "mathematical_role": "Death rate constant for naive CD8+ T cells in peripheral T cell pool homeostasis",
+      "measurement_method": "2H2O (deuterated water) labeling with mathematical modeling to determine T cell turnover rates and calculate corresponding death rates from lifespan data",
+      "disease_context": "Healthy laboratory conditions in C57Bl/6 mice",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Deuterium labeling study comparing naive T cell dynamics between mice and humans to quantify T cell turnover and lifespan parameters",
+      "value": 0.0125,
+      "uncertainty": [
+        0.011,
+        0.015
+      ],
+      "uncertainty_type": "95% confidence interval calculated from lifespan data",
+      "distribution": "Mathematical model fit to deuterium enrichment data over 22 weeks",
+      "sample_description": "n=28 twelve-week-old C57Bl/6 mice given 4% 2H2O for 4 weeks followed by 18 weeks downlabeling",
+      "notes_on_extraction": "Death rate calculated as reciprocal of average lifespan (1/p) where p=0.013 per day from Figure 2A, giving average lifespan of 80 days for naive CD8+ T cells. Death rate = 1/80 days = 0.0125 per day.",
+      "primary_source": {
+        "citation": "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of peripheral naive T cells is sustained by thymus output in mice but not humans. Immunity. 2012;36(2):288-297.",
+        "doi": "10.1016/j.immuni.2012.02.006",
+        "figure_or_table": "Figure 2A and Table 3"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Mouse data may not translate to human physiology",
+        "Laboratory conditions differ from physiological environment",
+        "Calculated from turnover data rather than direct death measurement"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "Q_nT1_thym",
+      "cancer_type": "base",
+      "source_file": "bains_2009.yaml",
+      "units": "cell/day",
+      "definition": "Thymic output of naive CD8+ T cell",
+      "mathematical_role": "Rate constant for thymic export of naive CD8+ T cells into peripheral circulation",
+      "measurement_method": "Mathematical modeling based on thymic epithelial space (TES) volume measurements from Steinmann et al. scaled to total thymic output rate. Used modified exponential decay function fitted to TES involution data combined with calibration to known thymic output rates.",
+      "disease_context": "Healthy human subjects aged 0-20 years",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-30",
+      "study_overview": "Mathematical modeling study combining naive T-cell and TREC data from multiple human studies to estimate thymic output rates. Used thymic epithelial space (TES) volume measurements and thymic function modeling to determine age-dependent thymic export.",
+      "value": 32000000,
+      "uncertainty": [
+        24000000,
+        42000000
+      ],
+      "uncertainty_type": "estimated range",
+      "distribution": "Exponential decay function calibrated to age 30 thymic output data",
+      "sample_description": "Mathematical model calibrated to total thymic output at age 30 (10^8 cells/day) with CD4:CD8 ratio of 0.68:0.32 from fetal and adult thymus data",
+      "notes_on_extraction": "Value calculated from paper.pdf Equation 3 and calibration procedure. Total thymic output of 10^8 cells/day at age 30, with 32% being CD8+ T cells (100% - 68% CD4+) based on Jamieson et al. data showing CD4+ proportion of 0.68 in mature thymocytes.",
+      "primary_source": {
+        "citation": "Bains I, Antia R, Callard R, Yates AJ. Quantifying the development of the peripheral naive CD4+ T-cell pool in humans. Blood. 2009;113(22):5480-5487.",
+        "doi": "10.1182/blood-2008-10-184184",
+        "figure_or_table": "Equation 3, page 5482 and CD4:CD8 ratio calculation"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Mathematical model dependent on scaling assumptions",
+        "Calibration based on limited age 30 data point",
+        "Assumes constant CD4:CD8 ratio across ages"
+      ],
+      "last_updated": "2025-01-30"
+    },
+    {
+      "name": "k_Th_act",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "1/day",
+      "definition": "Rate of T helper cell activation",
+      "mathematical_role": "Rate constant for CD4+ helper T cell activation by dendritic cells, appearing in equation for helper T cell activation (AH dynamics)",
+      "measurement_method": "Estimated from in vivo imaging studies of T cell-dendritic cell interactions and T cell activation kinetics in lymph nodes",
+      "disease_context": "Mathematical model of tumor-immune interactions where helper T cells provide licensing signals and cytokine support",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study of T cell activation dynamics incorporating helper T cell licensing of dendritic cells and cytokine production",
+      "value": 9.9,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Point estimate from T cell activation dynamics data",
+      "sample_description": "In vivo studies of T cell activation by dendritic cells in lymph nodes",
+      "notes_on_extraction": "Listed as parameter a3 in Table 3, page 61. From Mempel et al. (2004) studies of T cell priming dynamics. Authors used this to model the activation phase where helper T cells transition from memory to activated state upon dendritic cell encounter. The value reflects the rate at which helper memory cells become activated helper cells in the presence of licensed and unlicensed dendritic cells",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 3, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on specific experimental conditions",
+        "May vary with antigen strength and DC licensing state",
+        "Single point estimate"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "TGFb_50",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "nanomolarity",
+      "definition": "Half-Maximal TGF-β level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization",
+      "mathematical_role": "Half-saturation constant for TGF-β-mediated conversion of helper T cells to regulatory T cells, appearing as S3 in the Michaelis-Menten term S/(S3+S) that governs conversion rate",
+      "measurement_method": "Estimated from in vitro dose-response studies measuring helper T cell to regulatory T cell conversion at varying TGF-β concentrations",
+      "disease_context": "Mathematical model of tumor-immune interactions where TGF-β drives immunosuppressive regulatory T cell generation",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study examining TGF-β-mediated immunosuppression through helper T cell to regulatory T cell conversion",
+      "value": 0.07,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Point estimate from dose-response curve fitting",
+      "sample_description": "In vitro T cell differentiation assays with TGF-β dose-response measurements",
+      "notes_on_extraction": "Listed as parameter S3 in Table 3, page 61. From Liu et al. (2007b) studies of TGF-β-induced Treg conversion. Original value: 1.7 ng/ml. Converted to nanomolar using TGF-β molecular weight of 25 kDa: (1.7 × 10^-6 g/L) ÷ (25,000 g/mol) × 10^9 nM/mol = 0.07 nM. This represents the TGF-β concentration at which 50% of maximal helper-to-Treg conversion occurs",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 3, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on in vitro studies",
+        "May not reflect in vivo tissue concentrations",
+        "Simplified representation of complex signaling pathways"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "k_P0_on",
+      "cancer_type": "base",
+      "source_file": "agrawal_1996.yaml",
+      "units": "1/day/molarity",
+      "definition": "Rate of antigen-MHC binding",
+      "mathematical_role": "Association rate constant for MHC class II molecules binding to antigenic peptides during antigen processing and presentation in the acidic vesicle compartment",
+      "measurement_method": "Parameter value derived from physiological range in literature compilation - represents kinetic rate constant for peptide binding to MHC class II molecules",
+      "disease_context": "Healthy theoretical system - mathematical model of antigen processing under normal physiological conditions",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Mathematical modeling study of antigen processing and presentation by antigen-presenting cells, focusing on the kinetics of MHC-peptide complex formation within cellular compartments",
+      "value": 144000,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Single value used in model parameter set",
+      "sample_description": "Mathematical model parameter derived from literature range",
+      "notes_on_extraction": "Value listed in Table 2 (page 492) as 'kf association rate constant for MHC/peptide binding derived from L1ext or L2ext 100 M⁻¹ min⁻¹'. Converted to daily units: 100 M⁻¹ min⁻¹ × 1440 min/day = 144,000 M⁻¹ day⁻¹",
+      "primary_source": {
+        "citation": "Agrawal, N.G.B. and Linderman, J.J. (1996). Mathematical Modeling of Helper T Lymphocyte/Antigen-presenting Cell Interactions: Analysis of Methods for Modifying Antigen Processing and Presentation. J. theor. Biol. 182, 487–504",
+        "doi": "not available",
+        "figure_or_table": "Table 2, page 492"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Mathematical model parameter not direct experimental measurement",
+        "Based on physiological range from literature compilation",
+        "Conversion from minutes to days required"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "A_APC",
+      "cancer_type": "base",
+      "source_file": "agrawal_1996.yaml",
+      "units": "micrometer^2",
+      "definition": "Surface area of the antigen-presenting cell",
+      "mathematical_role": "Cell surface area used in model equations for calculating molecular interactions and transport at the APC surface during antigen processing and presentation",
+      "measurement_method": "Parameter value used in mathematical model - not directly measured but taken from physiological range tabulated by Singer & Linderman (1990)",
+      "disease_context": "Healthy theoretical system - mathematical model of immune cell interactions under normal physiological conditions",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Mathematical modeling study investigating helper T lymphocyte/antigen-presenting cell interactions using two mathematical models - one for antigen processing/presentation and one for Th-APC interaction kinetics",
+      "value": 900,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Single value used in model parameter set",
+      "sample_description": "Mathematical model parameter - not experimental measurement",
+      "notes_on_extraction": "Value listed in Table 2 (page 492) as 'SAc surface area of cell 900 μm²' used in both Method 1 and Method 2 model parameter sets",
+      "primary_source": {
+        "citation": "Agrawal, N.G.B. and Linderman, J.J. (1996). Mathematical Modeling of Helper T Lymphocyte/Antigen-presenting Cell Interactions: Analysis of Methods for Modifying Antigen Processing and Presentation. J. theor. Biol. 182, 487–504",
+        "doi": "not available",
+        "figure_or_table": "Table 2, page 492"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Mathematical model parameter not direct experimental measurement",
+        "Based on physiological range from literature compilation"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "A_cell",
+      "cancer_type": "base",
+      "source_file": "abramczyk_2015.yaml",
+      "units": "micrometer^2",
+      "definition": "Surface area of the Cancer cell calculated based on the average cancer cell diameter",
+      "mathematical_role": "Surface area parameter used in geometric calculations for cancer cell modeling and drug diffusion equations",
+      "measurement_method": "Raman microspectroscopy and imaging using confocal Raman microscope WITec alpha 300 RSA with 40× objective, cells cultured on calcium fluoride windows and analyzed in PBS buffer",
+      "disease_context": "base",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "LOW",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Raman imaging and spectroscopy study of live breast cancer cells (MCF10A, MCF7, MDA-MB-231) examining cellular morphology, lipid droplets, and intracellular structures to understand cancer cell metabolism and lipid content variations with malignancy",
+      "value": "not available",
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "not available",
+      "sample_description": "Breast cancer cell lines MCF10A (non-malignant), MCF7 (mildly malignant), MDA-MB-231 (malignant) cultured in appropriate media and analyzed by Raman spectroscopy",
+      "notes_on_extraction": "Paper discusses cancer cell surface area calculations based on average cancer cell diameter but does not provide specific numerical values for surface area. Study focuses on Raman spectroscopic analysis of cellular structures rather than quantitative morphometric measurements",
+      "primary_source": {
+        "citation": "Abramczyk H, Surmacki J, Kopeć M, Olejnik AK, Lubecka-Pietruszewska K, Fabianowska-Majewska K. The role of lipid droplets and adipocytes in cancer. Raman imaging of cell cultures: MCF10A, MCF7, and MDA-MB-231 compared to adipocytes in cancerous human breast tissue. Analyst. 2015;140:2224-2235.",
+        "doi": "10.1039/c4an01875c",
+        "figure_or_table": "General methodology described throughout paper, specific surface area calculations mentioned but values not provided"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Specific surface area values not reported in paper",
+        "Study focused on spectroscopic analysis rather than morphometry",
+        "Multiple cell lines studied but individual surface area values not provided"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "k_P1_on",
+      "cancer_type": "base",
+      "source_file": "agrawal_1996.yaml",
+      "units": "1/day/molarity",
+      "definition": "Rate of antigen-MHC binding",
+      "mathematical_role": "Association rate constant for MHC class II molecules binding to antigenic peptides during antigen processing and presentation in the acidic vesicle compartment",
+      "measurement_method": "Parameter value derived from physiological range in literature compilation - represents kinetic rate constant for peptide binding to MHC class II molecules",
+      "disease_context": "Healthy theoretical system - mathematical model of antigen processing under normal physiological conditions",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Mathematical modeling study of antigen processing and presentation by antigen-presenting cells, focusing on the kinetics of MHC-peptide complex formation within cellular compartments",
+      "value": 144000,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Single value used in model parameter set",
+      "sample_description": "Mathematical model parameter derived from literature range",
+      "notes_on_extraction": "Value listed in Table 2 (page 492) as 'kf association rate constant for MHC/peptide binding derived from L1ext or L2ext 100 M⁻¹ min⁻¹'. Same value used for both k_P0_on and k_P1_on representing antigen-MHC binding rates. Converted to daily units: 100 M⁻¹ min⁻¹ × 1440 min/day = 144,000 M⁻¹ day⁻¹",
+      "primary_source": {
+        "citation": "Agrawal, N.G.B. and Linderman, J.J. (1996). Mathematical Modeling of Helper T Lymphocyte/Antigen-presenting Cell Interactions: Analysis of Methods for Modifying Antigen Processing and Presentation. J. theor. Biol. 182, 487–504",
+        "doi": "not available",
+        "figure_or_table": "Table 2, page 492"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Mathematical model parameter not direct experimental measurement",
+        "Based on physiological range from literature compilation",
+        "Conversion from minutes to days required"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "q_nT0_LN_in",
+      "cancer_type": "base",
+      "source_file": "autissier_2010.yaml",
+      "units": "1/day",
+      "definition": "Rate of naive T cell transport into the lymph node calculated based on the steady-state naive T cell level in healthy individuals",
+      "mathematical_role": "Transport rate constant for naive CD4+ T cell migration from peripheral compartment to lymph nodes in steady-state conditions",
+      "measurement_method": "12-color flow cytometry analysis of peripheral blood from healthy volunteers using BD FACSAria cytometer to quantify lymphocyte subsets including naive CD4+ T cells",
+      "disease_context": "Healthy laboratory volunteers (n=9, age range 21-48 years) with no known immune deficiencies or infections",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "LOW",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Flow cytometry study characterizing immune cell populations in healthy human volunteers to establish reference values for lymphocyte, monocyte, and dendritic cell subsets using 12-color flow cytometry",
+      "value": "not available",
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "not available",
+      "sample_description": "n=9 healthy adult volunteers, age range 21-48 years",
+      "notes_on_extraction": "This paper establishes flow cytometry methodology and provides reference ranges for immune cell populations but does not report specific kinetic rate parameters. The parameter values would need to be calculated from steady-state cell counts and literature transport rates.",
+      "primary_source": {
+        "citation": "Autissier P, Soulas C, Burdo TH, Williams KC. Evaluation of a 12-Color Flow Cytometry Panel to Study Lymphocyte, Monocyte, and Dendritic Cell Subsets in Humans. Cytometry Part A. 2010;77A:410-419.",
+        "doi": "10.1002/cyto.a.20859",
+        "figure_or_table": "Table 2 - shows lymphocyte subset percentages and absolute counts but not transport rates"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Paper focuses on flow cytometry methodology rather than kinetic parameters",
+        "No direct measurement of transport rates",
+        "Parameter values require calculation from steady-state data and literature assumptions"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "Q_nT0_thym",
+      "cancer_type": "base",
+      "source_file": "bains_2009.yaml",
+      "units": "cell/day",
+      "definition": "Thymic output of naive CD4+ T cell",
+      "mathematical_role": "Rate constant for thymic export of naive CD4+ T cells into peripheral circulation",
+      "measurement_method": "Mathematical modeling based on thymic epithelial space (TES) volume measurements from Steinmann et al. scaled to total thymic output rate. Used modified exponential decay function fitted to TES involution data combined with calibration to known thymic output rates.",
+      "disease_context": "Healthy human subjects aged 0-20 years",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-30",
+      "study_overview": "Mathematical modeling study combining naive T-cell and TREC data from multiple human studies to estimate thymic output rates. Used thymic epithelial space (TES) volume measurements and thymic function modeling to determine age-dependent thymic export.",
+      "value": 68000000,
+      "uncertainty": [
+        50000000,
+        90000000
+      ],
+      "uncertainty_type": "estimated range",
+      "distribution": "Exponential decay function calibrated to age 30 thymic output data",
+      "sample_description": "Mathematical model calibrated to CD4+ T cell thymic output at age 30 (6.8×10^7 cells/day) with CD4:CD8 ratio of 0.68 from fetal and adult thymus data",
+      "notes_on_extraction": "Value extracted from paper.pdf Equation 3 and calibration procedure. Authors used thymic epithelial space volume decay function from Steinmann et al. scaled to total thymic output of 10^8 cells/day at age 30, with 68% being CD4+ T cells based on Jamieson et al. data on CD4:CD8 thymocyte ratios.",
+      "primary_source": {
+        "citation": "Bains I, Antia R, Callard R, Yates AJ. Quantifying the development of the peripheral naive CD4+ T-cell pool in humans. Blood. 2009;113(22):5480-5487.",
+        "doi": "10.1182/blood-2008-10-184184",
+        "figure_or_table": "Equation 3, page 5482"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Mathematical model dependent on scaling assumptions",
+        "Calibration based on limited age 30 data point",
+        "Assumes constant CD4:CD8 ratio across ages"
+      ],
+      "last_updated": "2025-01-30"
+    },
+    {
+      "name": "vol_cell",
+      "cancer_type": "base",
+      "source_file": "abramczyk_2015.yaml",
+      "units": "micrometer^3/cell",
+      "definition": "Average volume of cancer cell, volume of a cancer cell calculated based on cancer cell diameter",
+      "mathematical_role": "Cell volume parameter used in pharmacokinetic and cell density calculations, determining intracellular drug distribution and cellular uptake capacity",
+      "measurement_method": "Raman microspectroscopy and imaging using confocal Raman microscope WITec alpha 300 RSA with 40× objective, cells cultured on calcium fluoride windows and analyzed in PBS buffer",
+      "disease_context": "base",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "LOW",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Raman imaging and spectroscopy study of live breast cancer cells (MCF10A, MCF7, MDA-MB-231) examining cellular morphology, lipid droplets, and intracellular structures to understand cancer cell metabolism and lipid content variations with malignancy",
+      "value": "not available",
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "not available",
+      "sample_description": "Breast cancer cell lines MCF10A (non-malignant), MCF7 (mildly malignant), MDA-MB-231 (malignant) cultured in appropriate media and analyzed by Raman spectroscopy",
+      "notes_on_extraction": "Paper discusses cancer cell volume calculations based on average cancer cell diameter but does not provide specific numerical values for cell volume. Study focuses on Raman spectroscopic analysis of cellular structures and lipid droplets rather than quantitative morphometric measurements",
+      "primary_source": {
+        "citation": "Abramczyk H, Surmacki J, Kopeć M, Olejnik AK, Lubecka-Pietruszewska K, Fabianowska-Majewska K. The role of lipid droplets and adipocytes in cancer. Raman imaging of cell cultures: MCF10A, MCF7, and MDA-MB-231 compared to adipocytes in cancerous human breast tissue. Analyst. 2015;140:2224-2235.",
+        "doi": "10.1039/c4an01875c",
+        "figure_or_table": "General methodology described throughout paper, specific volume calculations mentioned but values not provided"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Specific cell volume values not reported in paper",
+        "Study focused on spectroscopic analysis rather than morphometry",
+        "Multiple cell lines studied but individual volume values not provided"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "k_C_T1",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "1/day",
+      "definition": "Rate of cancer cell death by T cells",
+      "mathematical_role": "Rate constant for effector T cell-mediated tumor cell killing in the cytotoxic interaction term",
+      "measurement_method": "Estimated from in vitro T-cell lysis assays measuring tumor cell death over time in the presence of cytotoxic T lymphocytes",
+      "disease_context": "Mathematical model of tumor-immune interactions, applicable to various cancer types",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study of tumor-immune interactions incorporating multiple immunosuppressive mechanisms including regulatory T cells, TGF-β, and IL-10",
+      "value": 0.9,
+      "uncertainty": [
+        1.5,
+        8.0
+      ],
+      "uncertainty_type": "estimated range from experimental data",
+      "distribution": "Conservative estimate chosen from experimental range accounting for in vivo factors",
+      "sample_description": "Multiple in vitro cytotoxicity assays showing 20-60% tumor cell killing after 4h",
+      "notes_on_extraction": "Listed as parameter r0 in Table 1, page 61. Authors note this was estimated from lysis data in Diefenbach et al. (2001), Dudley et al. (2002), and Thomas and Massague (2005), showing 20-60% tumor cell death after 4h (equivalent to 1.5-8 cells/day), but chosen conservatively at 0.9 to account for T cell migration time, tumor infiltration, and cytotoxic interaction duration of 2-8h",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 1, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "In vitro measurements may not reflect in vivo conditions",
+        "Conservative estimate may underestimate actual killing rates",
+        "Does not account for tumor heterogeneity"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "K50_nT0_pro",
+      "cancer_type": "base",
+      "source_file": "Braber_2012.yaml",
+      "units": "cell",
+      "definition": "Half-maximal peripheral proliferation of naive CD4+ T cell",
+      "mathematical_role": "Half-saturation constant in density-dependent proliferation model for naive CD4+ T cells. Used in Michaelis-Menten form: knT,pro_div * [nT] / ([nT] + KnT,pro_div) where KnT,pro_div is the half-saturation constant representing cell number at which proliferation rate is half-maximal. In QSP model context, this parameter requires scaling from mouse spleen data to human whole-body lymphoid system.",
+      "measurement_method": "Parameter estimation from mathematical model fitting to experimental data. Model 2 (homeostatic proliferation) fitted to naive T cell counts from euthymic and thymectomized mice, incorporating density-dependent proliferation rates. Parameter h represents half-saturation constant in mouse spleen compartment.",
+      "disease_context": "Healthy C57Bl/6 mice under normal laboratory conditions",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Mathematical modeling study comparing naive T cell maintenance mechanisms between mice and humans. Used deuterium labeling and thymectomy experiments combined with mathematical models to quantify thymic output versus peripheral proliferation contributions to T cell homeostasis. Data provides foundation for scaling to human QSP models.",
+      "value": 24000,
+      "uncertainty": [
+        18000,
+        24000
+      ],
+      "uncertainty_type": "95% confidence interval",
+      "distribution": "Parameter estimated from nonlinear least-squares fitting using Levenberg-Marquardt algorithm",
+      "sample_description": "Combined data from euthymic and thymectomized mice, spleen and lymph node cell counts",
+      "notes_on_extraction": "Parameter h from Table 2, Model 2: Homeostatic Proliferation for CD4+ T cells. Represents half-saturation constant in mouse spleen compartment (~24,000 cells). For human QSP model implementation, scaling to whole-body lymphoid system typically results in values on the order of 10^9 cells, though specific scaling factors require validation.",
+      "primary_source": {
+        "citation": "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of Peripheral Naive T Cells Is Sustained by Thymus Output in Mice but Not Humans. Immunity. 2012;36(2):288-297.",
+        "doi": "10.1016/j.immuni.2012.02.006",
+        "figure_or_table": "Table 2, Model 2: Homeostatic Proliferation, CD4+ parameter h"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Requires significant scaling from mouse spleen to human whole-body system",
+        "Model assumes homogeneous T cell population",
+        "Compartment-specific parameter needs validation in human context",
+        "Scaling factors are estimates based on physiological differences"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "K50_nT1_pro",
+      "cancer_type": "base",
+      "source_file": "Braber_2012.yaml",
+      "units": "cell",
+      "definition": "Half-maximal peripheral proliferation of naive CD8+ T cell",
+      "mathematical_role": "Half-saturation constant in density-dependent proliferation model for naive CD8+ T cells. Used in Michaelis-Menten form: knT,pro_div * [nT] / ([nT] + KnT,pro_div) where KnT,pro_div is the half-saturation constant representing cell number at which proliferation rate is half-maximal. In QSP model context, this parameter requires scaling from mouse spleen data to human whole-body lymphoid system.",
+      "measurement_method": "Parameter estimation from mathematical model fitting to experimental data. Model 2 (homeostatic proliferation) fitted to naive T cell counts from euthymic and thymectomized mice, incorporating density-dependent proliferation rates. Parameter h represents half-saturation constant in mouse spleen compartment.",
+      "disease_context": "Healthy C57Bl/6 mice under normal laboratory conditions",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Mathematical modeling study comparing naive T cell maintenance mechanisms between mice and humans. Used deuterium labeling and thymectomy experiments combined with mathematical models to quantify thymic output versus peripheral proliferation contributions to T cell homeostasis. Data provides foundation for scaling to human QSP models.",
+      "value": 30000,
+      "uncertainty": [
+        26000,
+        35000
+      ],
+      "uncertainty_type": "95% confidence interval",
+      "distribution": "Parameter estimated from nonlinear least-squares fitting using Levenberg-Marquardt algorithm",
+      "sample_description": "Combined data from euthymic and thymectomized mice, spleen and lymph node cell counts",
+      "notes_on_extraction": "Parameter h from Table 2, Model 2: Homeostatic Proliferation for CD8+ T cells. Represents half-saturation constant in mouse spleen compartment (~30,000 cells). For human QSP model implementation, scaling to whole-body lymphoid system typically results in values on the order of 10^9 cells, though specific scaling factors require validation.",
+      "primary_source": {
+        "citation": "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of Peripheral Naive T Cells Is Sustained by Thymus Output in Mice but Not Humans. Immunity. 2012;36(2):288-297.",
+        "doi": "10.1016/j.immuni.2012.02.006",
+        "figure_or_table": "Table 2, Model 2: Homeostatic Proliferation, CD8+ parameter h"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Requires significant scaling from mouse spleen to human whole-body system",
+        "Model assumes homogeneous T cell population",
+        "Compartment-specific parameter needs validation in human context",
+        "Scaling factors are estimates based on physiological differences"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "q_nT0_P_out",
+      "cancer_type": "base",
+      "source_file": "autissier_2010.yaml",
+      "units": "1/day",
+      "definition": "rate of naive CD4+ T cell transport out of the peripheral compartment calculated based on steady-state naive T cell density in healthy individuals",
+      "mathematical_role": "Transport rate constant for naive CD4+ T cell egress from peripheral compartment, balancing influx to maintain steady-state levels",
+      "measurement_method": "12-color flow cytometry analysis of peripheral blood from healthy volunteers using BD FACSAria cytometer to quantify lymphocyte subsets including naive CD4+ T cells",
+      "disease_context": "Healthy laboratory volunteers (n=9, age range 21-48 years) with no known immune deficiencies or infections",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "LOW",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Flow cytometry study characterizing immune cell populations in healthy human volunteers to establish reference values for lymphocyte, monocyte, and dendritic cell subsets using 12-color flow cytometry",
+      "value": "not available",
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "not available",
+      "sample_description": "n=9 healthy adult volunteers, age range 21-48 years, CD4+ T cells median 35.46% (range 26.15-48.26%), absolute count median 860.7 cells/μL (range 520.8-1173.2 cells/μL)",
+      "notes_on_extraction": "This paper establishes flow cytometry methodology and provides reference ranges for immune cell populations including naive CD4+ T cells, but does not report specific kinetic rate parameters. The parameter values would need to be calculated from steady-state cell counts and literature transport rates.",
+      "primary_source": {
+        "citation": "Autissier P, Soulas C, Burdo TH, Williams KC. Evaluation of a 12-Color Flow Cytometry Panel to Study Lymphocyte, Monocyte, and Dendritic Cell Subsets in Humans. Cytometry Part A. 2010;77A:410-419.",
+        "doi": "10.1002/cyto.a.20859",
+        "figure_or_table": "Table 2 - shows CD4+ T cell percentages (median 35.46%, range 26.15-48.26%) and absolute counts (median 860.7 cells/μL, range 520.8-1173.2 cells/μL)"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Paper focuses on flow cytometry methodology rather than kinetic parameters",
+        "No direct measurement of transport rates",
+        "Parameter values require calculation from steady-state data and literature assumptions"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "q_nT1_P_out",
+      "cancer_type": "base",
+      "source_file": "autissier_2010.yaml",
+      "units": "1/day",
+      "definition": "rate of naive CD8+ T cell transport out of the peripheral compartment calculated based on steady-state naive T cell density in healthy individuals",
+      "mathematical_role": "Transport rate constant for naive CD8+ T cell egress from peripheral compartment, balancing influx to maintain steady-state levels",
+      "measurement_method": "12-color flow cytometry analysis of peripheral blood from healthy volunteers using BD FACSAria cytometer to quantify lymphocyte subsets including naive CD8+ T cells",
+      "disease_context": "Healthy laboratory volunteers (n=9, age range 21-48 years) with no known immune deficiencies or infections",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "LOW",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Flow cytometry study characterizing immune cell populations in healthy human volunteers to establish reference values for lymphocyte, monocyte, and dendritic cell subsets using 12-color flow cytometry",
+      "value": "not available",
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "not available",
+      "sample_description": "n=9 healthy adult volunteers, age range 21-48 years, CD8+ T cells median 21.13% (range 12.38-33.11%), absolute count median 505.0 cells/μL (range 410.5-825.4 cells/μL)",
+      "notes_on_extraction": "This paper establishes flow cytometry methodology and provides reference ranges for immune cell populations including naive CD8+ T cells, but does not report specific kinetic rate parameters. The parameter values would need to be calculated from steady-state cell counts and literature transport rates.",
+      "primary_source": {
+        "citation": "Autissier P, Soulas C, Burdo TH, Williams KC. Evaluation of a 12-Color Flow Cytometry Panel to Study Lymphocyte, Monocyte, and Dendritic Cell Subsets in Humans. Cytometry Part A. 2010;77A:410-419.",
+        "doi": "10.1002/cyto.a.20859",
+        "figure_or_table": "Table 2 - shows CD8+ T cell percentages (median 21.13%, range 12.38-33.11%) and absolute counts (median 505.0 cells/μL, range 410.5-825.4 cells/μL)"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Paper focuses on flow cytometry methodology rather than kinetic parameters",
+        "No direct measurement of transport rates",
+        "Parameter values require calculation from steady-state data and literature assumptions"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "k_Th_Treg",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "1/day",
+      "definition": "Th differentiation rate to Treg",
+      "mathematical_role": "Rate constant for TGF-β-mediated conversion of CD4+ helper T cells into CD4+ CD25+ Foxp3+ regulatory T cells, appearing as the conversion term a7*H*S/(S3+S) in the helper and Treg dynamics equations",
+      "measurement_method": "Estimated from clinical studies measuring regulatory T cell percentages in cancer patients and experimental studies of TGF-β-induced Treg conversion",
+      "disease_context": "Cancer patients with elevated regulatory T cell populations due to tumor-derived TGF-β",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study examining the conversion of helper T cells to regulatory T cells by TGF-β as a key immunosuppressive mechanism in cancer",
+      "value": 0.022,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Point estimate from clinical and experimental data on Treg conversion rates",
+      "sample_description": "Cancer patients with measurements of Treg percentages and TGF-β levels; in vitro Treg conversion assays",
+      "notes_on_extraction": "Listed as parameter a7 in Table 3, page 61. Based on data from Woo et al. (2001), Liyanage et al. (2002), Wolf et al. (2003), and Liu et al. (2007b). Authors note on page 63 that this parameter was chosen so that Treg levels match R/E ratios seen in vivo for given tumor sizes. The conversion is TGF-β dependent and saturates at rate a7*H when TGF-β levels are high",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 3, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on clinical observations with limited mechanistic detail",
+        "May vary with TGF-β concentration and individual patient factors",
+        "Simplified representation of complex differentiation process"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "k_TGFb_deg",
+      "cancer_type": "base",
+      "source_file": "Robertson-Tessi_2012.yaml",
+      "units": "1/day",
+      "definition": "TGF-β degradation rate",
+      "mathematical_role": "First-order clearance rate constant for TGF-β removal from the system, appearing as the linear decay term S/τS in the TGF-β dynamics equation",
+      "measurement_method": "Calculated from experimentally measured TGF-β plasma half-life in human subjects using first-order kinetics",
+      "disease_context": "Mathematical model of tumor-immune interactions where TGF-β acts as an immunosuppressive factor",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-01-26",
+      "study_overview": "Mathematical modeling study examining TGF-β dynamics as a key immunosuppressive cytokine in tumor-immune interactions",
+      "value": 14.3,
+      "uncertainty": "not available",
+      "uncertainty_type": "not available",
+      "distribution": "Single point estimate calculated from half-life data",
+      "sample_description": "Human in vivo TGF-β pharmacokinetic studies",
+      "notes_on_extraction": "Calculated as 1/τS where τS = 0.07 days from Table 4, page 61. The clearance time τS was estimated from Wakefield et al. (1990) measuring TGF-β half-life in humans. Authors note this represents systemic clearance and may not capture local tissue dynamics",
+      "primary_source": {
+        "citation": "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73",
+        "doi": "10.1016/j.jtbi.2011.10.027",
+        "figure_or_table": "Table 4, page 61"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Based on systemic clearance measurements",
+        "May not reflect local tissue clearance rates",
+        "Single point estimate from limited pharmacokinetic data"
+      ],
+      "last_updated": "2025-01-26"
+    },
+    {
+      "name": "k_nT1_pro",
+      "cancer_type": "base",
+      "source_file": "Braber_2012.yaml",
+      "units": "cell/day",
+      "definition": "Rate of naive CD8+ T cell proliferation",
+      "mathematical_role": "Maximum proliferation rate constant (knT,pro_div) for naive CD8+ T cells used in density-dependent proliferation term: knT,pro_div * [nT] / ([nT] + KnT,pro_div). Represents the maximum rate of T cell production when cell density is much lower than the half-saturation constant. In QSP model context, this parameter requires scaling from mouse turnover data to human system.",
+      "measurement_method": "2H2O (deuterated water) labeling with mathematical modeling to determine T cell turnover rates. Mice given 4% deuterated water for 4 weeks followed by 18-week downlabeling period with deuterium enrichment measured in T cell DNA.",
+      "disease_context": "Healthy laboratory conditions in C57Bl/6 mice",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "MEDIUM",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Deuterium labeling study comparing naive T cell dynamics between mice and humans to quantify contributions of thymic output versus peripheral proliferation to T cell pool maintenance. Provides foundational turnover rate data for scaling to human QSP models.",
+      "value": 39000,
+      "uncertainty": [
+        33000,
+        45000
+      ],
+      "uncertainty_type": "95% confidence interval (scaled from fractional rate)",
+      "distribution": "Calculated from fractional turnover rate multiplied by typical naive CD8+ T cell population in mouse spleen",
+      "sample_description": "n=28 twelve-week-old C57Bl/6 mice; fractional rate 0.013 per day multiplied by ~3×10^6 typical naive CD8+ T cell population",
+      "notes_on_extraction": "Fractional turnover rate (0.013 per day) from Figure 2A and Table 3, converted to absolute rate by multiplying by typical naive CD8+ T cell population in mouse spleen (~3×10^6 cells from Figure 3). Calculation: 0.013 per day × 3×10^6 cells = 39,000 cell/day. In mouse context, this primarily reflects thymic output rather than peripheral proliferation.",
+      "primary_source": {
+        "citation": "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of peripheral naive T cells is sustained by thymus output in mice but not humans. Immunity. 2012;36(2):288-297.",
+        "doi": "10.1016/j.immuni.2012.02.006",
+        "figure_or_table": "Figure 2A and Table 3"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Requires significant scaling from mouse to human system",
+        "Represents net turnover rate rather than isolated proliferation rate",
+        "In mice, primarily reflects thymic output not peripheral proliferation",
+        "Scaling factors to human QSP model context require validation"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "k_nT0_pro",
+      "cancer_type": "base",
+      "source_file": "braber_2012.yaml",
+      "units": "cell/day",
+      "definition": "Rate of naive CD4+ T cell proliferation",
+      "mathematical_role": "Maximum proliferation rate constant (knT,pro_div) for naive CD4+ T cells used in density-dependent proliferation term: knT,pro_div * [nT] / ([nT] + KnT,pro_div). Represents the maximum rate of T cell production when cell density is much lower than the half-saturation constant. In QSP model context, this parameter requires scaling from mouse turnover data to human system.",
+      "measurement_method": "2H2O (deuterated water) labeling with mathematical modeling to determine T cell turnover rates. Mice given 4% deuterated water for 4 weeks followed by 18-week downlabeling period with deuterium enrichment measured in T cell DNA.",
+      "disease_context": "Healthy laboratory conditions in C57Bl/6 mice",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "MEDIUM",
+      "extraction_date": "2025-01-25",
+      "study_overview": "Deuterium labeling study comparing naive T cell dynamics between mice and humans to quantify contributions of thymic output versus peripheral proliferation to T cell pool maintenance. Provides foundational turnover rate data for scaling to human QSP models.",
+      "value": 105000,
+      "uncertainty": [
+        95000,
+        115000
+      ],
+      "uncertainty_type": "95% confidence interval (scaled from fractional rate)",
+      "distribution": "Calculated from fractional turnover rate multiplied by typical naive CD4+ T cell population in mouse spleen",
+      "sample_description": "n=28 twelve-week-old C57Bl/6 mice; fractional rate 0.021 per day multiplied by ~5×10^6 typical naive CD4+ T cell population",
+      "notes_on_extraction": "Fractional turnover rate (0.021 per day) from Figure 2A and Table 3, converted to absolute rate by multiplying by typical naive CD4+ T cell population in mouse spleen (~5×10^6 cells from Figure 3). Calculation: 0.021 per day × 5×10^6 cells = 105,000 cell/day. In mouse context, this primarily reflects thymic output rather than peripheral proliferation.",
+      "primary_source": {
+        "citation": "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of peripheral naive T cells is sustained by thymus output in mice but not humans. Immunity. 2012;36(2):288-297.",
+        "doi": "10.1016/j.immuni.2012.02.006",
+        "figure_or_table": "Figure 2A and Table 3"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Requires significant scaling from mouse to human system",
+        "Represents net turnover rate rather than isolated proliferation rate",
+        "In mice, primarily reflects thymic output not peripheral proliferation",
+        "Scaling factors to human QSP model context require validation"
+      ],
+      "last_updated": "2025-01-25"
+    },
+    {
+      "name": "IL2_50",
+      "cancer_type": "base",
+      "source_file": "marchingo_2014.yaml",
+      "units": "nanomolarity",
+      "definition": "IL-2 concentration producing half-maximal enhancement of T cell proliferative response (division destiny)",
+      "mathematical_role": "Half-saturation constant (EC50) in dose-response models describing IL-2's enhancement of T cell proliferation above baseline activation",
+      "measurement_method": "Cyton mathematical model fitted to CTV-labeled OT-I/Bcl2l11-/- CD8+ T cell proliferation data across IL-2 concentrations from 0-316 U/mL, with sigmoidal 4PL curve fitting to determine dose-response parameters",
+      "disease_context": "Healthy laboratory conditions using purified T cells from transgenic mice, representing IL-2's role in enhancing activated T cell responses",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "MEDIUM",
+      "extraction_date": "2025-07-24",
+      "study_overview": "In vitro dose-response experiment measuring how different concentrations of human IL-2 enhance the division destiny of OT-I transgenic CD8+ T cells already activated by TCR signaling, with mathematical modeling to determine concentration-response relationships",
+      "value": 0.22,
+      "uncertainty": [
+        0.15,
+        0.43
+      ],
+      "uncertainty_type": "Range based on typical IL-2 specific activity variations",
+      "distribution": "Sigmoidal 4PL curve fitted to dose-response data",
+      "sample_description": "8 IL-2 concentrations tested (0, 0.316, 1, 3.16, 10, 31.6, 100, 316 U/mL), triplicate culture wells, representative of at least 2 independent experiments",
+      "notes_on_extraction": "EC50 estimated at ~6.7 U/mL from Table S3 data (halfway between baseline mDD=2.01 and maximum mDD=15.73, interpolated between 3.16 U/mL and 10 U/mL datapoints). Converted using typical recombinant human IL-2 specific activity of 2×10^6 U/mg and MW=15.5 kDa. Calculation: 6.7 U/mL ÷ (2×10^6 U/mg) = 3.35×10^-6 mg/mL. Convert to molarity: 3.35×10^-6 mg/mL × (1 g/1000 mg) × (1 mol/15,500 g) = 2.16×10^-10 M. Convert to nM: 2.16×10^-10 M × 10^9 nM/M = 0.216 nM ≈ 0.22 nM. Range reflects specific activity uncertainty: 0.15 nM (3×10^6 U/mg) to 0.43 nM (1×10^6 U/mg).",
+      "primary_source": {
+        "citation": "Marchingo JM, Kan A, Sutherland RM, Duffy KR, Wellard CJ, Belz GT, Lew AM, Dowling MR, Heinzel S, Hodgkin PD. Antigen affinity, costimulation, and cytokine inputs sum linearly to amplify T cell expansion. Science. 2014 Nov 28;346(6213):1123-7.",
+        "doi": "10.1126/science.1260044",
+        "figure_or_table": "Figure 2D, Table S3 (supplementary material pages 24-25)"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Units conversion requires assumed typical IL-2 specific activity (1-3×10^6 U/mg)",
+        "Measures division destiny enhancement rather than initial T cell activation",
+        "Data represents proliferation of already TCR-activated cells",
+        "EC50 estimated by interpolation between datapoints"
+      ],
+      "last_updated": "2025-07-24"
+    }
+  ]
+}

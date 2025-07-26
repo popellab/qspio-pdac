@@ -1,0 +1,2 @@
+# Requirements for parameter JSON generation script
+PyYAML>=6.0
