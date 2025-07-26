@@ -1,0 +1,35 @@
+parameter_name: "k_Th_act"
+parameter_units: "1/day"
+parameter_definition: "Rate of T helper cell activation"
+
+mathematical_role: "Rate constant for CD4+ helper T cell activation by dendritic cells, appearing in equation for helper T cell activation (AH dynamics)"
+
+study_overview: "Mathematical modeling study of T cell activation dynamics incorporating helper T cell licensing of dendritic cells and cytokine production"
+
+measurement_method: "Estimated from in vivo imaging studies of T cell-dendritic cell interactions and T cell activation kinetics in lymph nodes"
+
+disease_context: "Mathematical model of tumor-immune interactions where helper T cells provide licensing signals and cytokine support"
+
+results:
+  value: 9.9
+  value_units: "1/day"
+  uncertainty: "not available"
+  uncertainty_type: "not available"
+  distribution: "Point estimate from T cell activation dynamics data"
+  sample_description: "In vivo studies of T cell activation by dendritic cells in lymph nodes"
+  notes_on_extraction: "Listed as parameter a3 in Table 3, page 61. From Mempel et al. (2004) studies of T cell priming dynamics. Authors used this to model the activation phase where helper T cells transition from memory to activated state upon dendritic cell encounter. The value reflects the rate at which helper memory cells become activated helper cells in the presence of licensed and unlicensed dendritic cells"
+
+data_reliability: "HIGH"
+extraction_confidence: "HIGH"
+key_limitations: ["Based on specific experimental conditions", "May vary with antigen strength and DC licensing state", "Single point estimate"]
+
+sources:
+  robertson_tessi_2012:
+    file: "paper.pdf"
+    citation: "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73"
+    doi: "10.1016/j.jtbi.2011.10.027"
+    figure_or_table: "Table 3, page 61"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-26"
+comments: "This parameter governs the initial activation phase of helper T cells by dendritic cells. Helper T cells are crucial for licensing dendritic cells and producing IL-2 that supports effector T cell expansion."

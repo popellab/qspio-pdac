@@ -1,0 +1,35 @@
+parameter_name: "K_T_C"
+parameter_units: "dimensionless"
+parameter_definition: "Dependence of Teff killing rate on Teff/C ratio"
+
+mathematical_role: "Shape parameter controlling the saturation behavior of tumor cell killing when effector T cell and tumor cell numbers are comparable in the Holling Type II functional response"
+
+study_overview: "Mathematical modeling study of tumor-immune interactions incorporating cytotoxic T cell killing of tumor cells with saturation effects"
+
+measurement_method: "Estimated from in vitro T-cell cytotoxicity assays examining killing rates at different effector-to-target ratios"
+
+disease_context: "Mathematical model of tumor-immune interactions, applicable to various cancer types"
+
+results:
+  value: 1.2
+  value_units: "dimensionless"
+  uncertainty: "not available"
+  uncertainty_type: "not available"
+  distribution: "Single point estimate from experimental data fitting"
+  sample_description: "In vitro cytotoxicity assays at varying E:T ratios"
+  notes_on_extraction: "Listed as parameter k2 in Table 1, page 61. Controls the shape of the tumor-effector interaction curve in Eq. (1). When T/E ratio is high, killing rate is proportional to r0*E/k2; when E >> T, killing saturates at r0*T. Parameter k2 determines transition between these regimes based on Dudley et al. (2002) lysis curve data"
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations: ["Based on in vitro measurements", "Single point estimate without uncertainty quantification", "May not capture in vivo interaction complexities"]
+
+sources:
+  robertson_tessi_2012:
+    file: "paper.pdf"
+    citation: "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73"
+    doi: "10.1016/j.jtbi.2011.10.027"
+    figure_or_table: "Table 1, page 61"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-26"
+comments: "This parameter appears in the tumor killing term as a saturation constant, ensuring realistic killing dynamics when effector and tumor cell numbers are comparable. It prevents unrealistic singularities when E/T ratios approach extreme values."

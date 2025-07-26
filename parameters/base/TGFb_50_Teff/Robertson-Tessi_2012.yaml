@@ -1,0 +1,35 @@
+parameter_name: "TGFb_50_Teff"
+parameter_units: "nanomolarity"
+parameter_definition: "Half-Maximal TGF-β level for CD8 T cell inhibition"
+
+mathematical_role: "Half-saturation constant for TGF-β-mediated suppression of CD8+ effector T cell proliferation, appearing as S2 in the term (1 + S/S2) that reduces T cell proliferation rate"
+
+study_overview: "Mathematical modeling study examining TGF-β-mediated suppression of effector T cell proliferation and function"
+
+measurement_method: "Estimated from in vitro dose-response studies measuring CD8+ T cell proliferation suppression at varying TGF-β concentrations"
+
+disease_context: "Mathematical model of tumor-immune interactions where TGF-β directly inhibits effector T cell proliferation"
+
+results:
+  value: 0.12
+  value_units: "nanomolarity"
+  uncertainty: "not available"
+  uncertainty_type: "not available"
+  distribution: "Point estimate from dose-response curve fitting"
+  sample_description: "In vitro T cell proliferation assays measuring suppression by TGF-β"
+  notes_on_extraction: "Listed as parameter S2 in Table 3, page 61. From Thomas and Massague (2005) and McKarns and Schwartz (2005) studies of TGF-β suppression of T cell proliferation. Original value: 2.9 ng/ml. Converted to nanomolar using TGF-β molecular weight of 25 kDa: (2.9 × 10^-6 g/L) ÷ (25,000 g/mol) × 10^9 nM/mol = 0.12 nM. This controls both CD8+ effector and CD4+ helper T cell proliferation suppression"
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations: ["Based on in vitro proliferation assays", "May not reflect in vivo tissue responses", "Single mechanism representation of complex TGF-β signaling"]
+
+sources:
+  robertson_tessi_2012:
+    file: "paper.pdf"
+    citation: "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73"
+    doi: "10.1016/j.jtbi.2011.10.027"
+    figure_or_table: "Table 3, page 61"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-26"
+comments: "This parameter controls the sensitivity of T cell proliferation to TGF-β-mediated suppression. Lower values indicate higher sensitivity. Note that this parameter affects both CD8+ effector and CD4+ helper T cell proliferation in the model."

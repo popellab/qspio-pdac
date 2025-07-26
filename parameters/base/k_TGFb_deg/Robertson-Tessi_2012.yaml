@@ -1,0 +1,35 @@
+parameter_name: "k_TGFb_deg"
+parameter_units: "1/day"
+parameter_definition: "TGF-β degradation rate"
+
+mathematical_role: "First-order clearance rate constant for TGF-β removal from the system, appearing as the linear decay term S/τS in the TGF-β dynamics equation"
+
+study_overview: "Mathematical modeling study examining TGF-β dynamics as a key immunosuppressive cytokine in tumor-immune interactions"
+
+measurement_method: "Calculated from experimentally measured TGF-β plasma half-life in human subjects using first-order kinetics"
+
+disease_context: "Mathematical model of tumor-immune interactions where TGF-β acts as an immunosuppressive factor"
+
+results:
+  value: 14.3
+  value_units: "1/day"
+  uncertainty: "not available"
+  uncertainty_type: "not available" 
+  distribution: "Single point estimate calculated from half-life data"
+  sample_description: "Human in vivo TGF-β pharmacokinetic studies"
+  notes_on_extraction: "Calculated as 1/τS where τS = 0.07 days from Table 4, page 61. The clearance time τS was estimated from Wakefield et al. (1990) measuring TGF-β half-life in humans. Authors note this represents systemic clearance and may not capture local tissue dynamics"
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH" 
+key_limitations: ["Based on systemic clearance measurements", "May not reflect local tissue clearance rates", "Single point estimate from limited pharmacokinetic data"]
+
+sources:
+  robertson_tessi_2012:
+    file: "paper.pdf"
+    citation: "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73"
+    doi: "10.1016/j.jtbi.2011.10.027"
+    figure_or_table: "Table 4, page 61"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-26"
+comments: "This parameter governs how quickly TGF-β is cleared from the system. The relatively fast clearance (half-life ~1.2 hours) suggests TGF-β effects are primarily local and transient, requiring continuous production to maintain immunosuppressive effects."

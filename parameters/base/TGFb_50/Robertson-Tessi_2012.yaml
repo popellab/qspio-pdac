@@ -1,0 +1,35 @@
+parameter_name: "TGFb_50"
+parameter_units: "nanomolarity"
+parameter_definition: "Half-Maximal TGF-β level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization"
+
+mathematical_role: "Half-saturation constant for TGF-β-mediated conversion of helper T cells to regulatory T cells, appearing as S3 in the Michaelis-Menten term S/(S3+S) that governs conversion rate"
+
+study_overview: "Mathematical modeling study examining TGF-β-mediated immunosuppression through helper T cell to regulatory T cell conversion"
+
+measurement_method: "Estimated from in vitro dose-response studies measuring helper T cell to regulatory T cell conversion at varying TGF-β concentrations"
+
+disease_context: "Mathematical model of tumor-immune interactions where TGF-β drives immunosuppressive regulatory T cell generation"
+
+results:
+  value: 0.07
+  value_units: "nanomolarity"
+  uncertainty: "not available"
+  uncertainty_type: "not available"
+  distribution: "Point estimate from dose-response curve fitting"
+  sample_description: "In vitro T cell differentiation assays with TGF-β dose-response measurements"
+  notes_on_extraction: "Listed as parameter S3 in Table 3, page 61. From Liu et al. (2007b) studies of TGF-β-induced Treg conversion. Original value: 1.7 ng/ml. Converted to nanomolar using TGF-β molecular weight of 25 kDa: (1.7 × 10^-6 g/L) ÷ (25,000 g/mol) × 10^9 nM/mol = 0.07 nM. This represents the TGF-β concentration at which 50% of maximal helper-to-Treg conversion occurs"
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations: ["Based on in vitro studies", "May not reflect in vivo tissue concentrations", "Simplified representation of complex signaling pathways"]
+
+sources:
+  robertson_tessi_2012:
+    file: "paper.pdf"
+    citation: "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73"
+    doi: "10.1016/j.jtbi.2011.10.027"
+    figure_or_table: "Table 3, page 61"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-26"
+comments: "This parameter defines the sensitivity of helper T cell to regulatory T cell conversion to TGF-β levels. Lower values indicate higher sensitivity to TGF-β-mediated conversion. Converted from ng/ml to nanomolar using standard TGF-β molecular weight."

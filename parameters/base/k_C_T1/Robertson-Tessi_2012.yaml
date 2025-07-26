@@ -1,0 +1,35 @@
+parameter_name: "k_C_T1"
+parameter_units: "1/day"
+parameter_definition: "Rate of cancer cell death by T cells"
+
+mathematical_role: "Rate constant for effector T cell-mediated tumor cell killing in the cytotoxic interaction term"
+
+study_overview: "Mathematical modeling study of tumor-immune interactions incorporating multiple immunosuppressive mechanisms including regulatory T cells, TGF-β, and IL-10"
+
+measurement_method: "Estimated from in vitro T-cell lysis assays measuring tumor cell death over time in the presence of cytotoxic T lymphocytes"
+
+disease_context: "Mathematical model of tumor-immune interactions, applicable to various cancer types"
+
+results:
+  value: 0.9
+  value_units: "1/day"
+  uncertainty: [1.5, 8.0]
+  uncertainty_type: "estimated range from experimental data"
+  distribution: "Conservative estimate chosen from experimental range accounting for in vivo factors"
+  sample_description: "Multiple in vitro cytotoxicity assays showing 20-60% tumor cell killing after 4h"
+  notes_on_extraction: "Listed as parameter r0 in Table 1, page 61. Authors note this was estimated from lysis data in Diefenbach et al. (2001), Dudley et al. (2002), and Thomas and Massague (2005), showing 20-60% tumor cell death after 4h (equivalent to 1.5-8 cells/day), but chosen conservatively at 0.9 to account for T cell migration time, tumor infiltration, and cytotoxic interaction duration of 2-8h"
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations: ["In vitro measurements may not reflect in vivo conditions", "Conservative estimate may underestimate actual killing rates", "Does not account for tumor heterogeneity"]
+
+sources:
+  robertson_tessi_2012:
+    file: "paper.pdf"
+    citation: "Robertson-Tessi M, El-Kareh A, Goriely A. A mathematical model of tumor–immune interactions. Journal of Theoretical Biology 294 (2012) 56–73"
+    doi: "10.1016/j.jtbi.2011.10.027"
+    figure_or_table: "Table 1, page 61"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-26"
+comments: "Parameter represents the baseline tumor cell killing rate by effector T cells, modified by various suppressive factors in the full model. Value chosen conservatively to account for real-world complexities not captured in simplified in vitro assays."
