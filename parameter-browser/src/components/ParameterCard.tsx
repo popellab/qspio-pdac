@@ -27,12 +27,17 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
 
   return (
     <div 
-      className={`parameter-card ${isSelected ? 'selected' : ''}`}
+      className={`parameter-card ${isSelected ? 'selected' : ''} reliability-${parameter.data_reliability.toLowerCase()}`}
       onClick={onClick}
     >
       <div className="parameter-header">
         <div className="parameter-definition">{parameter.definition}</div>
-        <ReliabilityStars reliability={parameter.data_reliability} size="small" />
+        <div className="reliability-indicator">
+          <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
+            {parameter.data_reliability}
+          </span>
+          <ReliabilityStars reliability={parameter.data_reliability} size="small" />
+        </div>
       </div>
       
       <div className="parameter-name-subtitle">{parameter.name}</div>

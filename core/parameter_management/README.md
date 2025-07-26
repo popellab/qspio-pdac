@@ -177,6 +177,67 @@ cd tests/
 TestParameterManagement
 ```
 
+## Project Configuration Support
+
+### `load_project_parameters.m`
+
+Load parameters according to a project configuration file with support for exclusion lists.
+
+```matlab
+params = load_project_parameters('projects/my_study/parameter_config.yaml', options);
+```
+
+**Options:**
+- `validate_params`: Whether to validate parameter loading (default: true)
+- `verbose`: Whether to display detailed loading information (default: false)
+
+### Configuration File Format
+
+```yaml
+# projects/my_study/parameter_config.yaml
+cancer_type: "PDAC"
+
+parameter_preferences:
+  IL2_EC50: "highest_confidence"
+  tumor_growth_rate: "average"
+  Tcell_prolif_rate: "smith_2020.yaml"
+  default_selection: "default"
+
+parameter_overrides:
+  stromal_density: 0.6
+
+exclude_list:
+  - "deprecated_param"
+  - "experimental_param"
+```
+
+### Project Configuration Usage
+
+```matlab
+% Load all parameters for a project
+params = load_project_parameters('projects/pdac_2025/parameter_config.yaml');
+
+% Load with verbose output
+options.verbose = true;
+params = load_project_parameters('projects/my_study/config.yaml', options);
+
+% Access loaded parameters
+tumor_rate = params.tumor_growth_rate;
+il2_ec50 = params.IL2_EC50;
+
+% Use in model
+addparameter(model, 'tumor_growth_rate', params.tumor_growth_rate);
+```
+
+### Benefits of Project Configurations
+
+- **Reproducible parameter sets** for specific studies
+- **Exclusion of deprecated or irrelevant parameters**
+- **Custom selection strategies** per parameter
+- **Direct parameter overrides** when needed
+- **Simplified parameter management** for complex projects
+- **Study-specific documentation** of parameter choices
+
 ## Future Enhancements
 
 - **Automatic Quality Scoring**: ML-based parameter quality assessment

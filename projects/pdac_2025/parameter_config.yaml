@@ -1,12 +1,12 @@
-# projects/lung_cancer_2025/parameter_config.yaml
-cancer_type: "lung"
+# projects/PDAC/parameter_config.yaml
+cancer_type: "PDAC"
 
 parameter_preferences:
   # Use our project-specific T cell data
   Tcell_prolif_rate: "lung_til_2025.yaml"
   
   # For IL2, use highest confidence source
-  IL2_EC50: "highest_confidence"
+  IL2_50: "highest_confidence"
   
   # Average tumor growth rates from multiple studies
   tumor_growth_rate: "average"

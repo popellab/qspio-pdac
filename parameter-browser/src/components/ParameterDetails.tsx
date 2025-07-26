@@ -160,13 +160,19 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
           <div className="info-item">
             <span className="label">Data Reliability:</span>
             <div className="value">
-              {parameter.data_reliability} <ReliabilityStars reliability={parameter.data_reliability} size="small" />
+              <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
+                {parameter.data_reliability}
+              </span>
+              <ReliabilityStars reliability={parameter.data_reliability} size="small" />
             </div>
           </div>
           <div className="info-item">
             <span className="label">Extraction Confidence:</span>
             <div className="value">
-              {parameter.extraction_confidence} <ReliabilityStars reliability={parameter.extraction_confidence} size="small" />
+              <span className={`reliability-badge reliability-${parameter.extraction_confidence.toLowerCase()}`}>
+                {parameter.extraction_confidence}
+              </span>
+              <ReliabilityStars reliability={parameter.extraction_confidence} size="small" />
             </div>
           </div>
           <div className="reliability-description">
