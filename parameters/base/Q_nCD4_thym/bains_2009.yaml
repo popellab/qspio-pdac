@@ -29,14 +29,14 @@ sources:
     citation: "Bains I, Antia R, Callard R, Yates AJ. Quantifying the development of the peripheral naive CD4+ T-cell pool in humans. Blood. 2009;113(22):5480-5487."
     doi: "10.1182/blood-2008-10-184184"
     figure_or_table: "Equation 3, page 5482"
-    
+
   steinmann_1985:
     file: "not available"
     description: "Source for thymic epithelial space volume decay function"
     citation: "Steinmann GG, Klaus B, Muller-Hermelink HK. The involution of the ageing human thymic epithelium is independent of puberty. Scand J Immunol. 1985;22:563-575"
-    
+
   jamieson_1999:
-    file: "not available" 
+    file: "not available"
     description: "Source for CD4:CD8 thymocyte ratio (0.68 CD4+ proportion)"
     citation: "Jamieson BD, Douek DC, Killian S, et al. Generation of functional thymocytes in the human adult. Immunity. 1999;10:569-575"
 

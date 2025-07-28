@@ -5,8 +5,8 @@
 % dose_schedule = schedule_dosing({'atezolizumab'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel','atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30], 'nabPaclitaxel_schedule',[0,28,15]);
-% dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+% dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]);
+dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]);
 % dose_schedule = schedule_dosing({'cabozantinib'});
 % Sequential Therapy
 % dose_schedule = schedule_dosing({'atezolizumab'}, 'atezolizumab_dose',840/80, 'atezolizumab_schedule',[0,14,30]);

@@ -1,7 +1,7 @@
 function fig = PSA_plot_tornado(param_values, output_values, param_names, output_name)
 %PSA_PLOT_TORNADO Create tornado plot showing parameter impact ranges
 %
-% Creates a tornado plot showing the range of output values when each 
+% Creates a tornado plot showing the range of output values when each
 % parameter varies across its range, sorted by impact magnitude.
 %
 % Inputs:
@@ -16,34 +16,54 @@ function fig = PSA_plot_tornado(param_values, output_values, param_names, output
 n_params = length(param_names);
 param_impacts = zeros(n_params, 3); % [min_output, max_output, range]
 
-% Calculate parameter impacts
+% Calculate parameter impacts using proper tornado methodology
 for i = 1:n_params
     param_vals = param_values(:, i);
-    
+
     % Remove NaN values
     valid_idx = ~isnan(param_vals) & ~isnan(output_values);
     if sum(valid_idx) < 10
         param_impacts(i, :) = [NaN, NaN, 0];
         continue;
     end
-    
+
     param_vals = param_vals(valid_idx);
     output_vals = output_values(valid_idx);
-    
-    % Find parameter extremes (10th and 90th percentiles)
-    low_threshold = prctile(param_vals, 25);
-    high_threshold = prctile(param_vals, 75);
-    
-    low_idx = param_vals <= low_threshold;
-    high_idx = param_vals >= high_threshold;
-    
+
+    % Use actual parameter extremes (10th and 90th percentiles to avoid outliers)
+    param_low = prctile(param_vals, 10);
+    param_high = prctile(param_vals, 90);
+
+    % Find outputs corresponding to parameter extremes
+    % Use more extreme percentiles for clearer separation
+    low_idx = param_vals <= prctile(param_vals, 10);
+    high_idx = param_vals >= prctile(param_vals, 90);
+
     if sum(low_idx) > 0 && sum(high_idx) > 0
         low_output = mean(output_vals(low_idx));
         high_output = mean(output_vals(high_idx));
-        
+
+        % Store the actual min/max (regardless of which extreme is higher)
         param_impacts(i, 1) = min(low_output, high_output);
         param_impacts(i, 2) = max(low_output, high_output);
         param_impacts(i, 3) = abs(high_output - low_output);
+    else
+        % Fallback: use more extreme percentiles
+        low_idx = param_vals <= prctile(param_vals, 25);
+        high_idx = param_vals >= prctile(param_vals, 75);
+
+        if sum(low_idx) > 0 && sum(high_idx) > 0
+            low_output = mean(output_vals(low_idx));
+            high_output = mean(output_vals(high_idx));
+            param_impacts(i, 1) = min(low_output, high_output);
+            param_impacts(i, 2) = max(low_output, high_output);
+            param_impacts(i, 3) = abs(high_output - low_output);
+        else
+            % Final fallback: use overall range
+            param_impacts(i, 1) = min(output_vals);
+            param_impacts(i, 2) = max(output_vals);
+            param_impacts(i, 3) = param_impacts(i, 2) - param_impacts(i, 1);
+        end
     end
 end
 
@@ -60,48 +80,71 @@ show_params = param_names(show_idx);
 % Calculate baseline
 baseline = median(output_values, 'omitnan');
 
+% Debug: Print some statistics
+fprintf('DEBUG - Tornado Plot Data:\n');
+fprintf('  Output range: %.3f to %.3f\n', min(output_values), max(output_values));
+fprintf('  Baseline (median): %.3f\n', baseline);
+fprintf('  Sample size: %d\n', length(output_values));
+
+% Show top parameter impacts with detailed debugging
+fprintf('  Top parameter impacts:\n');
+for i = 1:min(n_show, 8)  % Show more parameters for debugging
+    idx = show_idx(i);
+    fprintf('    %s: %.3f to %.3f (Δ=%.3f)\n', param_names{idx}, ...
+        show_impacts(i, 1), show_impacts(i, 2), show_impacts(i, 3));
+end
+
+% Debug: Check if all min values are the same
+unique_mins = unique(show_impacts(:, 1));
+unique_maxs = unique(show_impacts(:, 2));
+fprintf('  Unique min values: %d, Unique max values: %d\n', length(unique_mins), length(unique_maxs));
+
 % Create figure
 fig = figure('Position', [300, 100, 800, max(400, 35*n_show)]);
 
-% Create tornado bars
+% Create tornado bars - much clearer approach
 hold on;
+
+% Use consistent color scheme
+bar_color = [0.4, 0.6, 0.8]; % Single blue color for all bars
+
 for i = 1:n_show
     min_val = show_impacts(i, 1);
     max_val = show_impacts(i, 2);
-    
+
     if ~isnan(min_val) && ~isnan(max_val)
-        % Color coding: red for decrease, blue for increase from baseline
-        if min_val < baseline && max_val > baseline
-            % Spans baseline - split into two colors
-            left_width = baseline - min_val;
-            right_width = max_val - baseline;
-            
-            if left_width > 0
-                barh(i, -left_width, 'BaseValue', baseline, 'FaceColor', [0.8, 0.3, 0.3]);
-            end
-            if right_width > 0
-                barh(i, right_width, 'BaseValue', baseline, 'FaceColor', [0.3, 0.3, 0.8]);
-            end
-        else
-            % Single color
-            if mean([min_val, max_val]) < baseline
-                color = [0.8, 0.3, 0.3]; % Red
-            else
-                color = [0.3, 0.3, 0.8]; % Blue
-            end
-            barh(i, max_val - min_val, 'BaseValue', min_val, 'FaceColor', color);
-        end
-        
-        % Add range text
+        % Create symmetric bars around baseline
+        bar_width = max_val - min_val;
+        bar_center = (min_val + max_val) / 2;
+
+        barh(i, bar_width, 'BaseValue', min_val, 'FaceColor', bar_color, ...
+            'EdgeColor', 'black', 'LineWidth', 1, 'BarWidth', 0.8);
+
+        % Add min/max labels at bar ends
+        text(min_val - (max(show_impacts(:, 2)) - min(show_impacts(:, 1))) * 0.02, i, ...
+            sprintf('%.3f', min_val), 'FontSize', 9, 'HorizontalAlignment', 'right', ...
+            'VerticalAlignment', 'middle', 'Color', 'blue', 'FontWeight', 'bold');
+
         text(max_val + (max(show_impacts(:, 2)) - min(show_impacts(:, 1))) * 0.02, i, ...
-            sprintf('%.2f', show_impacts(i, 3)), 'FontSize', 9, ...
-            'VerticalAlignment', 'middle');
+            sprintf('%.3f', max_val), 'FontSize', 9, 'HorizontalAlignment', 'left', ...
+            'VerticalAlignment', 'middle', 'Color', 'blue', 'FontWeight', 'bold');
+
+        % Add range (impact) - show both absolute and relative to baseline
+        relative_impact = (show_impacts(i, 3) / baseline) * 100;
+        text(bar_center, i, sprintf('Δ=%.3f', show_impacts(i, 3)), ...
+            'FontSize', 9, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+            'Color', 'white', 'FontWeight', 'bold');
     end
 end
 
-% Add baseline line
-line([baseline, baseline], [0.5, n_show + 0.5], 'Color', 'k', ...
+% Add baseline line with clear label
+baseline_line = line([baseline, baseline], [0.5, n_show + 0.5], 'Color', 'red', ...
     'LineStyle', '--', 'LineWidth', 2);
+
+% Add baseline label
+text(baseline, n_show + 0.7, sprintf('Baseline = %.2f', baseline), ...
+    'FontSize', 10, 'HorizontalAlignment', 'center', 'FontWeight', 'bold', ...
+    'Color', 'red');
 
 % Format axes
 ax = gca;
@@ -111,11 +154,32 @@ set(ax, 'YTickLabels', format_param_labels(show_params));
 ax.YDir = 'reverse';
 ylim([0.5, n_show + 0.5]);
 
+% Set proper x-axis limits based on actual data range
+data_min = min(show_impacts(:, 1));
+data_max = max(show_impacts(:, 2));
+data_range = data_max - data_min;
+x_padding = data_range * 0.15; % 15% padding on each side
+
+xlim([data_min - x_padding, data_max + x_padding]);
+
 % Labels and title
 xlabel(format_output_name(output_name), 'FontSize', 12);
-title('Parameter Impact Analysis (Tornado Plot)', 'FontSize', 14, 'FontWeight', 'bold');
+title(sprintf('Parameter Impact on %s', format_output_name(output_name)), ...
+    'FontSize', 14, 'FontWeight', 'bold');
 grid on;
 ax.GridAlpha = 0.3;
+
+% Add explanatory text box
+explanation_text = {
+    'Each bar shows the range of output values'
+    'when the parameter varies across its range.'
+    'Δ = impact magnitude (max - min)'
+    'Parameters ranked by impact size'
+};
+
+annotation('textbox', [0.02, 0.02, 0.4, 0.15], 'String', explanation_text, ...
+    'FontSize', 9, 'BackgroundColor', [0.95, 0.95, 0.95], 'EdgeColor', 'black', ...
+    'FitBoxToText', 'on');
 
 end
 

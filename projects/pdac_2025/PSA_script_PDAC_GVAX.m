@@ -50,7 +50,7 @@ plausible_indices = filtered_results.plausible_successful;
 if ~isempty(plausible_indices) && length(plausible_indices) >= 10
     % Run PRCC analysis using existing function
     PSA_PRCC(params_in, output_data, output_names, filtered_results, psa_config);
-    
+
     % Extract parameter and output matrices for visualization
     param_matrix = zeros(length(plausible_indices), length(params_in.names));
     for i = 1:length(params_in.names)
@@ -60,49 +60,30 @@ if ~isempty(plausible_indices) && length(plausible_indices) >= 10
         end
     end
     output_matrix = output_data(plausible_indices, :);
-    
+
     % Calculate PRCC for visualizations
     prcc_results = calculate_prcc(param_matrix, output_matrix, psa_config.significance_level);
-    
+
     %% Create Visualizations
     fprintf('\n=== Creating Visualizations ===\n');
-    
+
     % 1. PRCC Heatmap
-    try
-        fig1 = PSA_plot_sensitivity_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
-            params_in.names, output_names);
-        fprintf('✓ PRCC heatmap created\n');
-    catch ME
-        fprintf('✗ PRCC heatmap failed: %s\n', ME.message);
-        fig1 = [];
-    end
-    
+    fig1 = PSA_plot_sensitivity_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
+        params_in.names, output_names);
+
     % 2. Parameter ranking plots (first 2 outputs)
     n_ranking_plots = min(2, length(output_names));
     fig2 = gobjects(1, n_ranking_plots);
     for i = 1:n_ranking_plots
-        try
-            fig2(i) = PSA_plot_parameter_ranking(prcc_results.prcc_values, prcc_results.p_values, ...
-                params_in.names, output_names{i}, i);
-            fprintf('✓ Parameter ranking plot created for: %s\n', output_names{i});
-        catch ME
-            fprintf('✗ Parameter ranking plot failed for %s: %s\n', output_names{i}, ME.message);
-            fig2(i) = gobjects(1);
-        end
+        fig2(i) = PSA_plot_parameter_ranking(prcc_results.prcc_values, prcc_results.p_values, ...
+            params_in.names, output_names{i}, i);
     end
-    
+
     % 3. Tornado plot (first output)
-    try
-        fig3 = PSA_plot_tornado(param_matrix, output_matrix(:, 1), params_in.names, output_names{1});
-        fprintf('✓ Tornado plot created for: %s\n', output_names{1});
-    catch ME
-        fprintf('✗ Tornado plot failed: %s\n', ME.message);
-        fig3 = [];
-    end
-    
+    fig3 = PSA_plot_tornado(param_matrix, output_matrix(:, 1), params_in.names, output_names{1});
+
     fig_handles = [fig1, fig2, fig3];
-    fprintf('Visualization complete: %d figures created\n', length(fig_handles(~isempty(fig_handles))));
-    
+
 else
     fprintf('Insufficient plausible patients (%d) for sensitivity analysis\n', length(plausible_indices));
     prcc_results = [];

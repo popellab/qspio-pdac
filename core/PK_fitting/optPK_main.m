@@ -55,7 +55,7 @@ for i = 1:400
     data_model.compartment(1).capacity = V_1(i);
     data_model.compartment(2).capacity = V_2(i);
     data_model.parameter(4).Value = V_max(i);
-    
+
     simData   = sbiosimulate(data_model,[],[],dose_schedule);
     conc(:,i) = simData.Data(:,1);
 end
@@ -151,19 +151,19 @@ end
 
 Y_hat = zeros(length(time), 500);
 for i = 1:500
-    
+
     par = Theta(:,i);
-    
+
     model.parameter(1).Value = exp(par(1));
     model.parameter(5).Value = exp(par(2));
     model.parameter(9).Value = exp(par(3));
     model.compartment(1).Capacity = exp(par(4));
     model.parameter(6).Value = exp(par(5));
     model.parameter(7).Value = exp(par(6));
-    
+
     simData = sbiosimulate(model,[],[],dose_schedule_qsp);
     Y_hat(:,i) = simData.Data(:,1) .* MW ./ K_B - Average_par;
-    
+
 end
 
 Cov =  Y_hat * (Theta-opt)';
@@ -175,12 +175,12 @@ opt_avg = opt;
 p0 = opt_avg;
 
 for i = 1:400
-    
+
     fobjective = @(p) costPK_CLP(p, model, dose_schedule_qsp, tindex, conc(:,i), V, opt_avg);
     opt_all(:,i) = fmincon(fobjective,p0,[],[],[],[],lower,upper,[],options);
-    
+
     disp([num2str(i) '/' num2str(400)])
-    
+
 end
 
 save results.mat opt_all V opt_avg
@@ -204,29 +204,29 @@ end
 
 opt_new_all = V*p + opt_avg;
 for i = 1:400
-    
+
     opt_new = opt_new_all(:,i);
-    
+
     Qp    = opt_new(1);
     k_cl  = opt_new(2);
     K_P   = opt_new(3);
     Vc    = opt_new(4);
     k_cln = opt_new(5);
     Kcl   = opt_new(6);
-    
+
     model.parameter(1).Value = exp(Qp);
     model.parameter(5).Value = exp(k_cl);
     model.parameter(9).Value = exp(K_P);
     model.compartment(1).Capacity = exp(Vc);
     model.parameter(6).Value = exp(k_cln);
     model.parameter(7).Value = exp(Kcl);
-    
+
     simData = sbiosimulate(model,[],[],dose_schedule_qsp);
-    
+
     plasma_conc(:,i) = simData.Data(tindex,1) .* MW ./ K_B;
-    
+
 end
-    
+
 time = 0:step:365;
 figure
 semilogy(time./7, median(plasma_conc,2))
@@ -235,11 +235,11 @@ ylim([1 1e4])
 hold on
 plot(time./7, prctile(plasma_conc, 5, 2))
 plot(time./7, prctile(plasma_conc,95, 2))
-    
+
 figure
 boxplot(opt_new_all')
 
-%% Plot histograms 
+%% Plot histograms
 figure
 subplot(2,3,1)
 histogram(exp(opt_new_all(1,:)),12)
@@ -277,7 +277,7 @@ title({'Half-maximal durvalumab concentration' '(non-linear clearance)' 'Km'})
 xlabel('nmol/L')
 set(gca,'FontSize',14)
 
-%% Drug concentration 
+%% Drug concentration
 figure
 hold on
 patch([time flip(time)]./7, [prctile(plasma_conc, 5, 2); flip(prctile(plasma_conc, 95, 2))],[255, 190, 106]./255,'FaceAlpha',.2);

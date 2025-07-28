@@ -14,7 +14,7 @@ results:
   value: 144000
   value_units: "1/day/molarity"
   uncertainty: "not available"
-  uncertainty_type: "not available" 
+  uncertainty_type: "not available"
   distribution: "Single value used in model parameter set"
   sample_description: "Mathematical model parameter derived from literature range"
   notes_on_extraction: "Value listed in Table 2 (page 492) as 'kf association rate constant for MHC/peptide binding derived from L1ext or L2ext 100 M⁻¹ min⁻¹'. Converted to daily units: 100 M⁻¹ min⁻¹ × 1440 min/day = 144,000 M⁻¹ day⁻¹"

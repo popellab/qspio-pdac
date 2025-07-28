@@ -170,7 +170,7 @@ subplot(5,5,18); hold on; box on;
 [~,Fib,~] = selectbyname(simData, 'V_T.Fib');
 [~,CAF,~] = selectbyname(simData, 'V_T.CAF');
 [~,ECM,~] = selectbyname(simData, 'V_T.ECM');
-% ECM * 1e-9 M/nanomolarity * MW(3e5 g/mole) * VT / (2g/cm^3) * 1000cm^3/L 
+% ECM * 1e-9 M/nanomolarity * MW(3e5 g/mole) * VT / (2g/cm^3) * 1000cm^3/L
 ECM_volume_fraction = ECM*1e-9*3e5./1.2 ./ V_T;
 Fibroblast_volume_fraction = (Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
 fibrotic_tissue_fraction = (ECM*1e-9*3e5./1.2+Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
@@ -207,4 +207,3 @@ subplot(5,5,22); hold on; box on;
 plot(simData.time, (Mac_M1 + Mac_M2) ./ MDSC);
 %plot(simData.time, CCL2);
 xlabel('Time (days)'); ylabel('ratio'); %legend('PDGF', 'CCL2');
-

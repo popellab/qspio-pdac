@@ -1122,7 +1122,7 @@ params.k_vas_deg.Value = 16.6;
 params.k_vas_deg.Units = '1/day';
 params.k_vas_deg.Notes = '(Finley 2011, PMID: 22104283)';
 % Half-maximal conc. of angiogenic factor on tumor capacity growth
-params.c_vas_50.Value = 2.41e3; 
+params.c_vas_50.Value = 2.41e3;
 params.c_vas_50.Units = 'picogram/milliliter';
 params.c_vas_50.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Inhibition rate of maximal tumor capacity by nab-paclitaxel
@@ -1459,39 +1459,39 @@ params.k_fib_rec.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585"
 params.k_fib_const.Value = 30;
 params.k_fib_const.Units = "cell/milliliter";
 params.k_fib_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
-% transition rate from normal fibroblast to CAFs tumor compartment 
+% transition rate from normal fibroblast to CAFs tumor compartment
 params.k_caf_tran.Value = 0.2;
 params.k_caf_tran.Units = '1/day';
 params.k_caf_tran.Notes = "Fitted to Ma 2022 single cell data";
-% death rate of normal fibroblast in tumor compartment 
+% death rate of normal fibroblast in tumor compartment
 params.k_fib_death.Value = 0.0165;
 params.k_fib_death.Units = '1/day';
 params.k_fib_death.Notes = '(Hao 2015, PMID: 25225370)';
-% death rate of CAFs in tumor compartment 
+% death rate of CAFs in tumor compartment
 params.k_CAF_death.Value = 0.0165;
 params.k_CAF_death.Units = '1/day';
 params.k_CAF_death.Notes = '(Hao 2015, PMID: 25225370)';
 % Secretion rate of ECM by fibroblast in tumor compartment
-params.k_ECM_fib_sec.Value = 1.15e-6;
+params.k_ECM_fib_sec.Value = 6e-9;
 params.k_ECM_fib_sec.Units = 'nanomole/cell/day';
-params.k_ECM_fib_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943)";
-% Secretion rate of ECM by CAF in tumor compartment 
-params.k_ECM_CAF_sec.Value = 3.45e-6;
+params.k_ECM_fib_sec.Notes = "See collagen_secretion_rates.md";
+% Secretion rate of ECM by CAF in tumor compartment
+params.k_ECM_CAF_sec.Value = 2e-8;
 params.k_ECM_CAF_sec.Units = 'nanomole/cell/day';
-params.k_ECM_CAF_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943)";
+params.k_ECM_CAF_sec.Notes = "See collagen_secretion_rates.md";
 % Degradation rate of ECM in tumor compartment 1/day
 params.k_ECM_deg.Value = 0.035;
 params.k_ECM_deg.Units = '1/day';
 params.k_ECM_deg.Notes = "Hao et al. 10.1073/pnas.1413970111";
-% Current level of ECM density in the liver 
+% Current level of ECM density in the liver
 params.ECM_level.Value = 2e5;
 params.ECM_level.Units = 'nanomolarity';
 params.ECM_level.Notes = "initially assigned as ECM base level";
-% Base level of ECM density in the liver 
+% Base level of ECM density in the liver
 params.ECM_base.Value = 2e5;
 params.ECM_base.Units = 'nanomolarity';
 params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111 3.26e-3 (g/cm^3) * (1 mole/3e5 g) * (1e3 cm^3/L) *1e9 (mole/nmole)";
-% Maximum level of ECM density in the liver 
+% Maximum level of ECM density in the liver
 params.ECM_max.Value = 5e6;
 params.ECM_max.Units = 'nanomolarity';
 params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";

@@ -1,5 +1,3 @@
-# Parameter Mining → YAML Artifacts (Generalized)
-
 ## Role & Goal
 
 You are an expert biomedical knowledge miner and quantitative modeler.
@@ -113,7 +111,7 @@ results:
   distribution: "If you assume a distribution (e.g., lognormal) for sampling."
   sample_description: "How many sources; types (human in vitro; mouse in vivo; etc.)"
   notes_on_extraction: |
-    - Summarize key conversions and why certain sources are treated as lower bounds (e.g., medium-only biomarkers).
+    - Summarize key conversions and why certain sources are treated as lower/upper bounds (e.g., medium-only biomarkers).
     - If using macroscopic constraints (e.g., hydroxyproline per mg per week), show the back-calculation to per-cell per-day with assumptions (cell densities, MW, turnover).
     - Include **MATLAB** snippets for (i) one representative lab conversion and (ii) any tumor-scale back-calculation (optional retention/degradation factor).
 
@@ -175,12 +173,3 @@ comments: "How to use this parameter in the model; when to shift toward upper/lo
 - **Only output YAML blocks** (no narrative report), in the order: all source-level YAMLs → synthesis YAML(s).
 - Ensure the YAMLs are **valid and self-contained** (no external references to text outside the block).
 - Keep **MATLAB snippets short and runnable**.
-
----
-
-## Example Placeholders (Replace as Needed)
-
-- **PARAM_A_NAME**: e.g., `k_ECM_CAF_sec`
-- **PARAM_B_NAME**: e.g., `k_ECM_fib_sec`
-- **PARAM_A_UNITS**: e.g., `nanomole · cell⁻¹ · day⁻¹`
-- **MODEL_CONTEXT_BLOCK**: paste your ODEs/reactions or rate law snippets here.

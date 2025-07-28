@@ -6,7 +6,7 @@ function fig = PSA_plot_sensitivity_heatmap(prcc_values, p_values, param_names, 
 %
 % Inputs:
 %   prcc_values  - Matrix of PRCC values (parameters x outputs)
-%   p_values     - Matrix of p-values (parameters x outputs)  
+%   p_values     - Matrix of p-values (parameters x outputs)
 %   param_names  - Cell array of parameter names
 %   output_names - Cell array of output names
 %
@@ -53,7 +53,7 @@ ax.GridAlpha = 0.3;
 for i = 1:n_params
     for j = 1:n_outputs
         p_val = p_values(i, j);
-        
+
         if p_val < 0.01
             star_text = '**';
         elseif p_val < 0.05
@@ -61,7 +61,7 @@ for i = 1:n_params
         else
             continue;
         end
-        
+
         text(j, i, star_text, 'HorizontalAlignment', 'center', ...
             'VerticalAlignment', 'middle', 'FontSize', 12, ...
             'FontWeight', 'bold', 'Color', 'white');

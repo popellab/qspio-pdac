@@ -23,10 +23,10 @@ fprintf('Extracting %d outputs from %d plausible patients...\n', n_outputs, leng
 for i = 1:n_outputs
     output_name = output_names{i};
     output_config = config.outputs.(output_name);
-    
+
     for j = 1:length(plausible_indices)
         patient_idx = plausible_indices(j);
-        
+
         try
             value = extract_single_output(results(patient_idx).simData, output_config, ...
                                         postprocessed_data, patient_idx);
@@ -49,32 +49,32 @@ switch lower(output_config.type)
         full_name = sprintf('%s.%s', output_config.compartment, output_config.name);
         [~, data, ~] = selectbyname(sim_data, full_name);
         value = get_value_at_timepoint(data, output_config.timepoint);
-        
+
     case 'parameter'
         [~, data, ~] = selectbyname(sim_data, output_config.name);
         value = data(end);
-        
+
     case 'compartment'
         [~, data, ~] = selectbyname(sim_data, output_config.name);
         value = get_value_at_timepoint(data, output_config.timepoint);
-        
+
     case 'calculated'
         data_names = postprocessed_data(patient_idx).simData.DataNames;
         data_idx = find(strcmp(data_names, output_config.name));
         data = postprocessed_data(patient_idx).simData.Data(:, data_idx);
         value = get_value_at_timepoint(data, output_config.timepoint);
-        
+
     case {'baseline', 'final'}
         data_names = postprocessed_data(patient_idx).simData.DataNames;
         data_idx = find(strcmp(data_names, output_config.name));
         data = postprocessed_data(patient_idx).simData.Data(:, data_idx);
-        
+
         if strcmp(output_config.type, 'baseline')
             value = data(1);
         else
             value = data(end);
         end
-        
+
     otherwise
         error('Unknown output type: %s', output_config.type);
 end

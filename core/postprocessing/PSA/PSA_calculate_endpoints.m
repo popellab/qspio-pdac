@@ -39,31 +39,31 @@ endpoints.tumor_volume.best_response = NaN(n_patients, 1);
 for i = 1:length(plausible_indices)
     patient_idx = plausible_indices(i);
     sim_data = results(patient_idx).simData;
-    
+
     if isempty(sim_data)
         continue;
     end
-    
+
     % Extract tumor volume (assuming it's stored as V_T)
     try
         [~, tumor_volume, ~] = selectbyname(sim_data, 'V_T');
-        
+
         endpoints.tumor_volume.baseline(patient_idx) = tumor_volume(1);
         endpoints.tumor_volume.minimum(patient_idx) = min(tumor_volume);
         endpoints.tumor_volume.final(patient_idx) = tumor_volume(end);
-        
+
         % Calculate percent change from baseline
         baseline_volume = tumor_volume(1);
         if baseline_volume > 0
             endpoints.tumor_volume.percent_change(patient_idx) = ...
                 100 * (tumor_volume(end) - baseline_volume) / baseline_volume;
-            
+
             % Best response (minimum percent change)
             min_volume = min(tumor_volume);
             endpoints.tumor_volume.best_response(patient_idx) = ...
                 100 * (min_volume - baseline_volume) / baseline_volume;
         end
-        
+
     catch ME
         warning('Failed to extract tumor volume for patient %d: %s', patient_idx, ME.message);
     end
@@ -80,14 +80,14 @@ endpoints.recist.disease_control_rate = NaN;
 % RECIST 1.1 criteria (based on percent change)
 for i = 1:length(plausible_indices)
     patient_idx = plausible_indices(i);
-    
+
     if isnan(endpoints.tumor_volume.best_response(patient_idx))
         endpoints.recist.category{patient_idx} = 'Unknown';
         continue;
     end
-    
+
     best_response = endpoints.tumor_volume.best_response(patient_idx);
-    
+
     if best_response <= -100
         endpoints.recist.category{patient_idx} = 'CR';  % Complete Response
     elseif best_response <= -30
@@ -108,10 +108,10 @@ if n_evaluable > 0
     n_pr = sum(strcmp(recist_categories, 'PR'));
     n_sd = sum(strcmp(recist_categories, 'SD'));
     n_pd = sum(strcmp(recist_categories, 'PD'));
-    
+
     endpoints.recist.response_rate = (n_cr + n_pr) / n_evaluable;
     endpoints.recist.disease_control_rate = (n_cr + n_pr + n_sd) / n_evaluable;
-    
+
     fprintf('    CR: %d (%.1f%%), PR: %d (%.1f%%), SD: %d (%.1f%%), PD: %d (%.1f%%)\n', ...
         n_cr, 100*n_cr/n_evaluable, n_pr, 100*n_pr/n_evaluable, ...
         n_sd, 100*n_sd/n_evaluable, n_pd, 100*n_pd/n_evaluable);
@@ -132,17 +132,17 @@ simulation_time = sim_data_sample.Time(end);
 
 for i = 1:length(plausible_indices)
     patient_idx = plausible_indices(i);
-    
+
     if strcmp(endpoints.recist.category{patient_idx}, 'PD')
         % Find time to progression (when tumor volume increased by 20%)
         sim_data = results(patient_idx).simData;
         [time_points, tumor_volume, ~] = selectbyname(sim_data, 'V_T');
-        
+
         baseline_volume = tumor_volume(1);
         progression_threshold = baseline_volume * 1.2;  % 20% increase
-        
+
         progression_idx = find(tumor_volume >= progression_threshold, 1);
-        
+
         if ~isempty(progression_idx)
             endpoints.pfs.time_to_progression(patient_idx) = time_points(progression_idx);
         else
@@ -176,7 +176,7 @@ endpoints.responder.classification = cell(n_patients, 1);
 for i = 1:length(plausible_indices)
     patient_idx = plausible_indices(i);
     recist_category = endpoints.recist.category{patient_idx};
-    
+
     if strcmp(recist_category, 'CR') || strcmp(recist_category, 'PR')
         endpoints.responder.is_responder(patient_idx) = true;
         endpoints.responder.classification{patient_idx} = 'Responder';

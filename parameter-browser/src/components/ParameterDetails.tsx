@@ -24,8 +24,8 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
   const formatDate = (dateStr: string): string => {
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString('en-US', { 
-        year: 'numeric', 
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
         month: 'long',
         day: 'numeric'
       });
@@ -47,9 +47,9 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     if (!doi) return null;
     const url = doi.startsWith('http') ? doi : `https://doi.org/${doi}`;
     return (
-      <a 
-        href={url} 
-        target="_blank" 
+      <a
+        href={url}
+        target="_blank"
         rel="noopener noreferrer"
         className="doi-link"
       >
@@ -117,8 +117,8 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
             <div className="info-item">
               <span className="label">Uncertainty:</span>
               <div className="value">
-                {Array.isArray(parameter.uncertainty) 
-                  ? `[${parameter.uncertainty.join(', ')}]` 
+                {Array.isArray(parameter.uncertainty)
+                  ? `[${parameter.uncertainty.join(', ')}]`
                   : parameter.uncertainty
                 }
               </div>

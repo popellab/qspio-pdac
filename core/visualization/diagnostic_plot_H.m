@@ -36,4 +36,3 @@ subplot(5,5,j); hold on; box on;
 H_Teff_suppression = (1-H_TGFb_Teff).*(1-H_PD1_C1).*(1-H_ECM_T_mot).*(1-H_MDSC);
 plot(simData.time, H_Teff_suppression)
 xlabel('Time (days)'); ylabel(['$','H_Teff_suppression','$']);
-

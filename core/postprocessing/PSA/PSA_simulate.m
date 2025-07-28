@@ -20,36 +20,36 @@ fprintf('Running PSA simulations for %d patients...\n', n_patients);
 
 for i = 1:n_patients
     fprintf('  Patient %d/%d\n', i, n_patients);
-    
+
     % Clean up previous model copy
     if i > 1, delete(model_copy); end
-    
+
     % Create model copy and parameter variant
     model_copy = copyobj(model);
     variant = create_parameter_variant(model_copy, params_in, i);
-    
+
     % Set initial conditions
     try
         [model_copy, ic_success, ~] = initial_conditions(model_copy, 'Variant', variant);
-        
+
         if ~ic_success
             metadata.status(i) = 0;  % Failed IC
             results(i).simData = [];
             continue;
         end
-        
+
     catch
         metadata.status(i) = 0;  % Failed IC
         results(i).simData = [];
         continue;
     end
-    
+
     % Run simulation
     try
         sim_data = sbiosimulate(model_copy, [], variant, dose_schedule);
         metadata.status(i) = 1;   % Success
         results(i).simData = sim_data;
-        
+
     catch
         metadata.status(i) = -1;  % Failed simulation
         results(i).simData = [];
@@ -77,11 +77,11 @@ variant = addvariant(model, variant_name);
 for j = 1:length(params_in.names)
     param_name = params_in.names{j};
     param_value = params_in.(param_name).LHS(patient_index);
-    
+
     % Check if parameter exists in model
     param_obj = sbioselect(model, 'Type', 'parameter', 'Name', param_name);
     compartment_obj = sbioselect(model, 'Type', 'compartment', 'Name', param_name);
-    
+
     if ~isempty(param_obj)
         addcontent(variant, {'parameter', param_name, 'Value', param_value});
     elseif ~isempty(compartment_obj)

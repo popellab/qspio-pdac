@@ -13,7 +13,7 @@ disease_context: "Mathematical model of tumor-immune interactions, applicable to
 results:
   value: 11
   value_units: "dimensionless"
-  uncertainty: "not available" 
+  uncertainty: "not available"
   uncertainty_type: "not available"
   distribution: "Single point estimate from experimental suppression data"
   sample_description: "In vitro Treg suppression assays measuring effector T cell cytotoxicity at various Treg:Teff ratios"

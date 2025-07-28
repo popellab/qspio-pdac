@@ -216,4 +216,3 @@ for i = 1:length(model.reaction)
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_ArgI_Treg'];
     end
 end
-

@@ -35,7 +35,7 @@ k_ECM_CAF_sec = addparameter(model,'k_ECM_CAF_sec',params.k_ECM_CAF_sec.Value,'V
 k_ECM_deg = addparameter(model,'k_ECM_deg',params.k_ECM_deg.Value,'ValueUnits',params.k_ECM_deg.Units);
     set(k_ECM_deg,'Notes',params.k_ECM_deg.Notes);
 
-%k_PDGF_sec = addparameter(model,'k_PDGF_sec',params.k_PDGF_sec.Value,'ValueUnits',params.k_PDGF_sec.Units); 
+%k_PDGF_sec = addparameter(model,'k_PDGF_sec',params.k_PDGF_sec.Value,'ValueUnits',params.k_PDGF_sec.Units);
 %    set(k_PDGF_sec,'Notes', params.k_PDGF_sec.Notes);
 % k_PDGF_deg = addparameter(model,'k_PDGF_deg',params.k_PDGF_deg.Value,'ValueUnits',params.k_PDGF_deg.Units);
 %    set(k_PDGF_deg,'Notes',params.k_PDGF_deg.Notes);

@@ -9,12 +9,12 @@ interface ProjectConfigLoaderProps {
   onClear: () => void;
 }
 
-export function ProjectConfigLoader({ 
-  config, 
-  isLoading, 
-  error, 
-  onLoadFile, 
-  onClear 
+export function ProjectConfigLoader({
+  config,
+  isLoading,
+  error,
+  onLoadFile,
+  onClear
 }: ProjectConfigLoaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -32,16 +32,16 @@ export function ProjectConfigLoader({
   return (
     <div className="project-config-loader">
       <div className="config-controls">
-        <button 
+        <button
           className="config-button load-button"
           onClick={handleLoadClick}
           disabled={isLoading}
         >
           {isLoading ? '⏳ Loading...' : '📁 Load Project Config'}
         </button>
-        
+
         {config && (
-          <button 
+          <button
             className="config-button clear-button"
             onClick={onClear}
           >

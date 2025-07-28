@@ -672,27 +672,27 @@ body {
   .main-content {
     flex-direction: column;
   }
-  
+
   .parameter-list-panel {
     width: 100%;
     height: 50vh;
     border-right: none;
     border-bottom: 1px solid #e5e7eb;
   }
-  
+
   .parameter-details-panel {
     height: 50vh;
   }
-  
+
   .search-controls {
     flex-direction: column;
   }
-  
+
   .app-header,
   .search-section {
     padding: 1rem;
   }
-  
+
   .parameter-details {
     padding: 1rem;
   }

@@ -19,7 +19,7 @@ MW = 1.463e8; % mg/mole durvalumab
 try
     simData = sbiosimulate(model,[],[],dose_schedule_qsp);
 catch
-    
+
 end
 
 K_B = model.parameter(8).Value;

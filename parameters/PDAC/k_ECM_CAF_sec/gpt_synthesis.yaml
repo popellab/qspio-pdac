@@ -18,8 +18,8 @@ results:
   distribution: "Point estimate with expert-informed bounds; not a fitted distribution."
   sample_description: "Multiple primary CAF isolates in each study; Brumskill: 10,000 cells/well, 12-well, 72 h; Nissen: 30,000 cells/well, 48-well, 3-day sampling at days 3/6/9/12."
   notes_on_extraction: |
-    **1) Brumskill et al. (Pro-COL1A1 / PINP-region; type-I formation, lower bound)**  
-    Assumptions from paper/figure: ~2.0 ng·mL⁻¹ at 72 h; 10,000 cells/well; 12-well working volume ~1.5 mL; duration 3 days.  
+    **1) Brumskill et al. (Pro-COL1A1 / PINP-region; type-I formation, lower bound)**
+    Assumptions from paper/figure: ~2.0 ng·mL⁻¹ at 72 h; 10,000 cells/well; 12-well working volume ~1.5 mL; duration 3 days.
     Use PINP MW (intact trimer) **115 kDa**; bracket **35 kDa** for monomer.
     MATLAB:
     ```matlab
@@ -38,8 +38,8 @@ results:
     % ≈ 8.7e-10 nmol·cell^-1·day^-1 (1.5 mL, 115 kDa); range ~5.8e-10–3.8e-9 across vol/MW brackets
     ```
 
-    **2) Nissen et al. (PRO-C3; type-III formation, lower bound)**  
-    Assumptions from figure/methods: ~70 ng·mL⁻¹ over the **last 3 days** by day 9 for CAFs; 30,000 cells/well; 48-well working volume ~0.5 mL; duration 3 days.  
+    **2) Nissen et al. (PRO-C3; type-III formation, lower bound)**
+    Assumptions from figure/methods: ~70 ng·mL⁻¹ over the **last 3 days** by day 9 for CAFs; 30,000 cells/well; 48-well working volume ~0.5 mL; duration 3 days.
     Use PRO-C3 N-propeptide MW **≈42 kDa**; 1:1 to collagen-III triple helices.
     MATLAB:
     ```matlab
@@ -58,13 +58,13 @@ results:
     % ≈ 9.3e-9 nmol·cell^-1·day^-1 (0.5 mL); ~5.5e-9–1.1e-8 across 0.3–0.6 mL
     ```
 
-    **3) From lower bounds to the synthetic CAF parameter**  
-    - Both assays quantify **soluble formation markers** in medium and **miss matrix-retained fibrillar collagen** (often the majority).  
-    - Brumskill (type I) and Nissen (type III) bracket **~10⁻⁹–10⁻⁸ nmol·cell⁻¹·day⁻¹** as **lower-bound gross formation** under their culture conditions.  
+    **3) From lower bounds to the synthetic CAF parameter**
+    - Both assays quantify **soluble formation markers** in medium and **miss matrix-retained fibrillar collagen** (often the majority).
+    - Brumskill (type I) and Nissen (type III) bracket **~10⁻⁹–10⁻⁸ nmol·cell⁻¹·day⁻¹** as **lower-bound gross formation** under their culture conditions.
     - To obtain a **population-average CAF secretion parameter** suitable for PDAC tumors, we adopt a value consistent with (i) the **higher** end of the in-vitro lower-bounds (Nissen ~10⁻⁸), (ii) expected **matrix retention/cross-linking** and **turnover** (unmeasured here), and (iii) **in-vivo desmoplasia** constraints, yielding:
       **k_ECM_CAF_sec = 2.0×10⁻⁸ nmol·cell⁻¹·day⁻¹**, range **1.0–5.0×10⁻⁸**.
 
-    **(Optional) Simple reconciliation ‘retention factor’ toy calculation**  
+    **(Optional) Simple reconciliation ‘retention factor’ toy calculation**
     If you treat an ELISA-derived lower bound R_lb and apply an unknown retention factor `rf` (matrix-retained + degraded fractions not in medium), you can see how values map into the recommended band.
     ```matlab
     % Map lower-bound rate to synthetic parameter via retention factor

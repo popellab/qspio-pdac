@@ -1,0 +1,23 @@
+repos:
+  # Generate parameters.json from YAML files when parameters change
+  - repo: local
+    hooks:
+      - id: generate-parameter-json
+        name: Generate parameters.json from YAML files
+        entry: python core/parameter_management/parameter_tools/generate_parameter_json.py --parameters-dir parameters --output parameter-browser/public/parameters.json
+        language: python
+        files: ^parameters/.*\.yaml$
+        pass_filenames: false
+        additional_dependencies:
+          - pyyaml
+        stages: [pre-commit]
+        verbose: true
+        description: "Automatically generates parameters.json for React browser when YAML parameter files are modified"
+
+  # Python code formatting and linting
+  - repo: https://github.com/psf/black
+    rev: 23.3.0
+    hooks:
+      - id: black
+        files: ^core/parameter_management/.*\.py$
+        language_version: python3

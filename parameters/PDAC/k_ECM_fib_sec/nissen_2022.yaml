@@ -57,7 +57,7 @@ sources:
     citation: "Nielsen MJ, et al. The neo-epitope specific PRO-C3 ELISA measures true formation of type III collagen. Am J Transl Res. 2013;5(3):303–315."
     doi: "N/A"
     figure_or_table: "Text p.304–305 (pro-peptide MW ≈42 kDa; 1 pro-peptide released per triple helix); Methods peptides; WB bands."
-    
+
 extracted_by: "ChatGPT"
 extraction_date: "2025-07-28"
 comments: "Treat as PF baseline lower bound for ECM production; combine with collagen-I specific data (e.g., Sircol/Col-I ELISA) when available."

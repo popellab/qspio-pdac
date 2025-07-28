@@ -4,13 +4,13 @@ cancer_type: "PDAC"
 parameter_preferences:
   # Use specific source file for a parameter
   Tcell_prolif_rate: "lung_til_2025.yaml"
-  
+
   # Use highest confidence source available
   IL2_50: "highest_confidence"
-  
+
   # Average across multiple studies
   tumor_growth_rate: "average"
-  
+
   # Default selection strategy for all other parameters
   default_selection: "default"
 
@@ -21,7 +21,7 @@ parameter_overrides:
 # Optional: Limit to specific parameters only
 include_only:
   - "Tcell_prolif_rate"
-  - "IL2_50" 
+  - "IL2_50"
   - "tumor_growth_rate"
   - "stromal_density"
   - "cell_death_rate"

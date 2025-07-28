@@ -16,10 +16,10 @@ interface SearchBarProps {
   };
 }
 
-export function SearchBar({ 
-  searchTerm, 
-  onSearchChange, 
-  reliabilityFilter, 
+export function SearchBar({
+  searchTerm,
+  onSearchChange,
+  reliabilityFilter,
   onReliabilityChange,
   filteredCount,
   totalCount,
@@ -35,7 +35,7 @@ export function SearchBar({
           onChange={(e) => onSearchChange(e.target.value)}
           className="search-input"
         />
-        
+
         <select
           value={reliabilityFilter}
           onChange={(e) => onReliabilityChange(e.target.value as ReliabilityLevel)}
@@ -47,7 +47,7 @@ export function SearchBar({
           <option value="low">Low Reliability ({reliabilityCounts.low})</option>
         </select>
       </div>
-      
+
       <div className="results-count">
         Showing {filteredCount} of {totalCount} parameters
       </div>

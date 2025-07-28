@@ -104,7 +104,7 @@ for i = 1:n_PSA
     [~,CAF,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.CAF']);
     [~,ECM,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.ECM']);
     [~,ECM_level,~] = selectbyname(simDataPSA(index(i)).simData, 'ECM_level');
-    % ECM * 1e-9 M/nanomolarity * MW(3e5 g/mole) * VT / (2g/cm^3) * 1000cm^3/L 
+    % ECM * 1e-9 M/nanomolarity * MW(3e5 g/mole) * VT / (2g/cm^3) * 1000cm^3/L
     ECM_density = ECM_level;
     fibrotic_fraction = (ECM*1e-9*3e5./1.2+Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
     %disp(fibrotic_fraction(0));

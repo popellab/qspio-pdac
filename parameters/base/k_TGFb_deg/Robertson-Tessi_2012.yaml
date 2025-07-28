@@ -14,13 +14,13 @@ results:
   value: 14.3
   value_units: "1/day"
   uncertainty: "not available"
-  uncertainty_type: "not available" 
+  uncertainty_type: "not available"
   distribution: "Single point estimate calculated from half-life data"
   sample_description: "Human in vivo TGF-β pharmacokinetic studies"
   notes_on_extraction: "Calculated as 1/τS where τS = 0.07 days from Table 4, page 61. The clearance time τS was estimated from Wakefield et al. (1990) measuring TGF-β half-life in humans. Authors note this represents systemic clearance and may not capture local tissue dynamics"
 
 data_reliability: "MEDIUM"
-extraction_confidence: "HIGH" 
+extraction_confidence: "HIGH"
 key_limitations: ["Based on systemic clearance measurements", "May not reflect local tissue clearance rates", "Single point estimate from limited pharmacokinetic data"]
 
 sources:

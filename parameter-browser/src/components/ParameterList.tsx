@@ -9,11 +9,11 @@ interface ParameterListProps {
   loading: boolean;
 }
 
-export function ParameterList({ 
-  parameters, 
-  selectedParameter, 
+export function ParameterList({
+  parameters,
+  selectedParameter,
   onParameterSelect,
-  loading 
+  loading
 }: ParameterListProps) {
   if (loading) {
     return (

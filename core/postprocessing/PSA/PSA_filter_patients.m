@@ -26,13 +26,13 @@ filter_metadata = struct();
 for i = 1:length(filter_names)
     filter_name = filter_names{i};
     filter_config = config.filters.(filter_name);
-    
+
     % Extract values for this filter
     filter_values = NaN(n_patients, 1);
-    
+
     for j = 1:length(successful_indices)
         patient_idx = successful_indices(j);
-        
+
         try
             value = extract_filter_value(results(patient_idx).simData, filter_config, ...
                                        postprocessed_data, patient_idx);
@@ -41,14 +41,14 @@ for i = 1:length(filter_names)
             % Leave as NaN if extraction fails
         end
     end
-    
+
     % Apply bounds filter
     lower_bound = filter_config.lower_bound;
     upper_bound = filter_config.upper_bound;
-    
+
     failing_patients = (filter_values < lower_bound) | (filter_values > upper_bound) | isnan(filter_values);
     valid_patients = valid_patients & ~failing_patients;
-    
+
     n_failing = sum(failing_patients);
     fprintf('  %s: %d patients failed\n', filter_name, n_failing);
 end
@@ -74,32 +74,32 @@ switch lower(filter_config.type)
         full_name = sprintf('%s.%s', filter_config.compartment, filter_config.name);
         [~, data, ~] = selectbyname(sim_data, full_name);
         value = get_value_at_timepoint(data, filter_config.timepoint);
-        
+
     case 'parameter'
         [~, data, ~] = selectbyname(sim_data, filter_config.name);
         value = data(end);
-        
+
     case 'compartment'
         [~, data, ~] = selectbyname(sim_data, filter_config.name);
         value = get_value_at_timepoint(data, filter_config.timepoint);
-        
+
     case 'calculated'
         data_names = postprocessed_data(patient_idx).simData.DataNames;
         data_idx = find(strcmp(data_names, filter_config.name));
         data = postprocessed_data(patient_idx).simData.Data(:, data_idx);
         value = get_value_at_timepoint(data, filter_config.timepoint);
-        
+
     case {'baseline', 'final'}
         data_names = postprocessed_data(patient_idx).simData.DataNames;
         data_idx = find(strcmp(data_names, filter_config.name));
         data = postprocessed_data(patient_idx).simData.Data(:, data_idx);
-        
+
         if strcmp(filter_config.type, 'baseline')
             value = data(1);
         else
             value = data(end);
         end
-        
+
     otherwise
         error('Unknown filter type: %s', filter_config.type);
 end

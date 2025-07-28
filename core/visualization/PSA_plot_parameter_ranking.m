@@ -1,7 +1,7 @@
 function fig = PSA_plot_parameter_ranking(prcc_values, p_values, param_names, output_name, output_idx)
 %PSA_PLOT_PARAMETER_RANKING Create parameter ranking bar chart
 %
-% Creates a horizontal bar chart showing parameters ranked by their 
+% Creates a horizontal bar chart showing parameters ranked by their
 % absolute PRCC values for a specific output.
 %
 % Inputs:
@@ -64,7 +64,7 @@ line([0, 0], ylim, 'Color', 'k', 'LineStyle', '--', 'LineWidth', 1);
 for i = 1:n_show
     p_val = show_pvals(i);
     corr_val = show_corr(i);
-    
+
     if p_val < 0.01
         sig_text = '**';
     elseif p_val < 0.05
@@ -72,7 +72,7 @@ for i = 1:n_show
     else
         sig_text = '';
     end
-    
+
     if ~isempty(sig_text)
         x_pos = corr_val + sign(corr_val) * max(abs(show_corr)) * 0.1;
         text(x_pos, i, sig_text, 'FontSize', 12, 'FontWeight', 'bold', ...

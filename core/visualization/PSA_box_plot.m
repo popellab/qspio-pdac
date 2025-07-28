@@ -33,7 +33,7 @@ for i=1:length(simDataPSApost(index(1)).simData.DataNames)
         else
             response{j,1} = 'R';
         end
-        
+
         if treated == 1
             var(j,1) = simDataPSApost(index(j)).simData.Data(end,i);
         else
@@ -43,7 +43,7 @@ for i=1:length(simDataPSApost(index(1)).simData.DataNames)
     boxplot(var,response)
     xlabel('Response')
     ylabel(simDataPSApost(index(1)).simData.DataNames(i))
-    
+
     % Extract data for the two groups
     group_NR = var(strcmp(response, 'NR'));
     group_R = var(strcmp(response, 'R'));

@@ -12,13 +12,13 @@ export function useProjectConfig() {
     const loadConfigFromUrl = async (url: string) => {
       setIsLoading(true);
       setError(null);
-      
+
       try {
         const response = await fetch(url);
         if (!response.ok) {
           throw new Error(`Failed to load config: ${response.statusText}`);
         }
-        
+
         const text = await response.text();
         const config = parseYamlConfig(text);
         setConfig(config);
@@ -31,7 +31,7 @@ export function useProjectConfig() {
 
     const urlParams = new URLSearchParams(window.location.search);
     const configUrl = urlParams.get('config');
-    
+
     if (configUrl) {
       loadConfigFromUrl(configUrl);
     }
@@ -41,7 +41,7 @@ export function useProjectConfig() {
   const loadConfigFromFile = async (file: File) => {
     setIsLoading(true);
     setError(null);
-    
+
     try {
       const text = await file.text();
       const config = parseYamlConfig(text);
@@ -57,21 +57,21 @@ export function useProjectConfig() {
     // Simple YAML parser for our specific structure
     const lines = yamlText.split('\n');
     const config: ProjectConfig = {};
-    
+
     let currentSection: string | null = null;
     let currentObject: any = null;
-    
+
     for (const line of lines) {
       const trimmed = line.trim();
-      
+
       // Skip comments and empty lines
       if (!trimmed || trimmed.startsWith('#')) continue;
-      
+
       // Top-level keys
       if (trimmed.endsWith(':') && !trimmed.startsWith('-') && !trimmed.startsWith(' ')) {
         const key = trimmed.slice(0, -1);
         currentSection = key;
-        
+
         if (key === 'parameter_preferences' || key === 'parameter_overrides') {
           currentObject = {};
           (config as any)[key] = currentObject;
@@ -81,12 +81,12 @@ export function useProjectConfig() {
         }
         continue;
       }
-      
+
       // Handle simple key-value pairs
       if (trimmed.includes(':') && !trimmed.startsWith('-')) {
         const [key, ...valueParts] = trimmed.split(':');
         const value = valueParts.join(':').trim();
-        
+
         if (currentSection === 'parameter_preferences' || currentSection === 'parameter_overrides') {
           if (currentObject) {
             // Remove quotes from value
@@ -100,7 +100,7 @@ export function useProjectConfig() {
         }
         continue;
       }
-      
+
       // Handle list items
       if (trimmed.startsWith('-')) {
         const value = trimmed.slice(1).trim().replace(/['"]/g, '');
@@ -109,30 +109,30 @@ export function useProjectConfig() {
         }
       }
     }
-    
+
     return config;
   };
 
   const filterParameters = (parameters: Parameter[]): Parameter[] => {
     if (!config) return parameters;
-    
+
     let filtered = [...parameters];
-    
+
     // Apply cancer_type filter
     if (config.cancer_type) {
       filtered = filtered.filter(param => param.cancer_type === config.cancer_type);
     }
-    
+
     // Apply include_only filter
     if (config.include_only && config.include_only.length > 0) {
       filtered = filtered.filter(param => config.include_only!.includes(param.name));
     }
-    
+
     // Apply exclude_list filter
     if (config.exclude_list && config.exclude_list.length > 0) {
       filtered = filtered.filter(param => !config.exclude_list!.includes(param.name));
     }
-    
+
     // Apply parameter overrides
     if (config.parameter_overrides) {
       filtered = filtered.map(param => {
@@ -148,7 +148,7 @@ export function useProjectConfig() {
         return param;
       });
     }
-    
+
     return filtered;
   };
 
@@ -160,13 +160,13 @@ export function useProjectConfig() {
   const loadConfigFromUrlExternal = async (url: string) => {
     setIsLoading(true);
     setError(null);
-    
+
     try {
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`Failed to load config: ${response.statusText}`);
       }
-      
+
       const text = await response.text();
       const config = parseYamlConfig(text);
       setConfig(config);

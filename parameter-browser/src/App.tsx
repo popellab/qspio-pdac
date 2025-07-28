@@ -32,7 +32,7 @@ function App() {
 
   // Apply project config filtering first, then search/reliability filtering
   const projectFilteredParameters = filterParameters(rawParameters);
-  
+
   // We need to manually apply search and reliability filtering here since useParameters
   // works with the raw data. We'll create a custom filtering function.
   const parameters = React.useMemo(() => {
@@ -52,7 +52,7 @@ function App() {
     if (reliabilityFilter !== 'all') {
       const reliabilityMap = {
         high: 'HIGH',
-        medium: 'MEDIUM', 
+        medium: 'MEDIUM',
         low: 'LOW'
       };
       filtered = filtered.filter(param =>
@@ -107,7 +107,7 @@ function App() {
         <h1>QSPIO Parameter Browser</h1>
         {metadata && (
           <div className="app-info">
-            Generated {new Date(metadata.generated_at).toLocaleDateString()} • 
+            Generated {new Date(metadata.generated_at).toLocaleDateString()} •
             Version {metadata.generator_version}
           </div>
         )}

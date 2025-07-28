@@ -43,7 +43,7 @@ function J = customcolormap(positions, colors, m)
     end
     if ~isnumeric(m), error('Parameter m must be numeric.'); end
     if nargin < 2, error('Not enough parameters.'); end
-    
+
     if iscell(colors)
         colors = colors(:);
         n_colors = length(colors);
@@ -107,7 +107,7 @@ function J = customcolormap(positions, colors, m)
             colors(i,:) = hex2rgb(hex_colors{i});
         end
     end
-    
+
     % Compute positions along the samples
     color_samples = round((m-1)*positions)+1;
 
@@ -143,4 +143,3 @@ function rgb = hex2rgb(hexString)
 		rgb = [r, g, b];
 	end
 end
-

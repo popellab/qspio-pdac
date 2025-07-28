@@ -25,11 +25,11 @@ export function ReliabilityStars({ reliability, size = 'medium' }: ReliabilitySt
 
   const starCount = getStarCount(reliability);
   const starSize = getStarSize(size);
-  
+
   return (
-    <span 
+    <span
       className="reliability-stars"
-      style={{ 
+      style={{
         fontSize: starSize,
         color: '#fbbf24', // Yellow color for stars
         letterSpacing: '1px'

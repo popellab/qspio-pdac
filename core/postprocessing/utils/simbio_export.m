@@ -74,7 +74,7 @@ writetable(T6, 'Events.xlsx')
 
 %% Write to excel files individually and all-in-one
 % filenameAll          = [ name,'_all.xlsx'              ];
-% 
+%
 % writetable(T1, filenameAll, 'Sheet', 'Compartments');
 % writetable(T2, filenameAll, 'Sheet', 'Species'     );
 % writetable(T3, filenameAll, 'Sheet', 'Parameters'  );

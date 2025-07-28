@@ -14,24 +14,24 @@ bootstrap_trajec_CR = [];
 for i = 1:iteration
     % Bootstrapped sample without replacement
     bootstrapped_sample = randsample(params_out.iPatientPlaus, sample_size, false);
-    
+
     % Initialize the CR/PR count for this iteration
     count_CR_PR = 0;
     trajec_PD_temp = [];
     trajec_SD_temp = [];
     trajec_CR_temp = [];
-    
+
     % Loop over the bootstrapped samples
     for j = 1:sample_size
         patient_index = bootstrapped_sample(j);
-        
+
         % Find index of D_T_perc
         D_T_index = find(strcmp(simDataPSApost(patient_index).simData.DataNames, 'D_T_perc'));
         D_T_perc = simDataPSApost(patient_index).simData.Data(:, D_T_index);
-        
+
         % Get the RECIST category for this patient
         recist_category = params_out.RECIST{patient_index};
-        
+
         % Count if the RECIST category is 'CR/PR'
         if ~isempty(D_T_perc)
             if strcmp(recist_category, 'CR/PR')
@@ -44,12 +44,12 @@ for i = 1:iteration
             end
         end
     end
-    
+
     % Store the mean trajectories
     bootstrap_trajec_PD = [bootstrap_trajec_PD mean(trajec_PD_temp, 2)];
     bootstrap_trajec_SD = [bootstrap_trajec_SD mean(trajec_SD_temp, 2)];
     bootstrap_trajec_CR = [bootstrap_trajec_CR mean(trajec_CR_temp, 2)];
-    
+
     % Store the percentage of CR/PR patients for this iteration
     bootstrap_perc_CR_PR(i) = count_CR_PR / sample_size;
 end
@@ -134,4 +134,3 @@ ylabel('Percent tumor size change (\%)','Fontsize',12);
 ylim([-100 100])
 xlim([0  max(time)*1.25])
 set(gca,'Fontsize',14)
-

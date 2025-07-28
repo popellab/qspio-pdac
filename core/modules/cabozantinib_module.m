@@ -3,9 +3,9 @@
 % Models cancer cell growth under baseline conditions assuming logistic
 % growth and first-order death
 %
-% Inputs: model        -- simbio model object with tumour compartment, T 
+% Inputs: model        -- simbio model object with tumour compartment, T
 %         params       -- object containing model parameter Values, Units, and Notes:
-%        
+%
 % Outputs: model -- SimBiology model object with new cancer module
 
 
@@ -95,5 +95,3 @@ end
 %rename(lamC,'lambda_C_cabo');
 %rename(lamq,'lambda_q_cabo');
 rename(R   ,'R_cabo');
-
-

@@ -90,8 +90,8 @@ dose_schedule = [];
 % dose_schedule = schedule_dosing({'atezolizumab'});
 % dose_schedule = schedule_dosing({'nabPaclitaxel'});
 % dose_schedule = schedule_dosing({'cabozantinib'});
-% dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
-% dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]); 
+% dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]);
+% dose_schedule = schedule_dosing({'nivolumab','cabozantinib'}, 'nivolumab_dose', 3, 'nivolumab_schedule',[0,14,30]);
 % dbstop if warning
 
 %% Initialize and Run the Model (should run with realistic baseline parameters)
@@ -101,10 +101,10 @@ dose_schedule = [];
 % [model,success,simDataInit] = initial_conditions(model);
 % [model,success] = initial_conditions(model);
 % toc
-% 
+%
 % % Generate a list of parameters and species for debug
 % modelComp = listModelComp(model);
-% 
+%
 % % % Run Simulation
 % if (success)
 %      tic
@@ -114,8 +114,8 @@ dose_schedule = [];
 %      simData = simDataInit;
 %      disp('Tumour did not reach specified initial tumour diameter with current parameters');
 % end
-% 
-% 
+%
+%
 % %% Plots
 % % Plot diagnostics
 % if (success)
@@ -123,4 +123,3 @@ dose_schedule = [];
 %     % diagnostic_plot_H(simData);
 %     %diagnostic_plot_KPR(simData,model);
 % end
-

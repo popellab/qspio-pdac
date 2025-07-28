@@ -12,9 +12,9 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
   const formatDate = (dateStr: string): string => {
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString('en-US', { 
-        year: 'numeric', 
-        month: 'short' 
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short'
       });
     } catch {
       return dateStr;
@@ -26,7 +26,7 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
   };
 
   return (
-    <div 
+    <div
       className={`parameter-card ${isSelected ? 'selected' : ''} reliability-${parameter.data_reliability.toLowerCase()}`}
       onClick={onClick}
     >
@@ -39,13 +39,13 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
           <ReliabilityStars reliability={parameter.data_reliability} size="small" />
         </div>
       </div>
-      
+
       <div className="parameter-name-subtitle">{parameter.name}</div>
-      
+
       <div className="parameter-value">
         {parameter.value === "not available" ? "Not available" : `${parameter.value} ${parameter.units}`}
       </div>
-      
+
       <div className="parameter-meta">
         {getSourceText(parameter.source_count)} • Updated {formatDate(parameter.last_updated)}
       </div>

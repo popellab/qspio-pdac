@@ -55,7 +55,7 @@ for i = 1:n_params
         if prcc_results.significant(i, j)
             param_name = params_in.names{i};
             output_name = output_names{j};
-            
+
             fprintf('  %s -> %s: PRCC = %.3f, p = %.3f\n', ...
                 param_name, output_name, prcc_results.prcc_values(i, j), prcc_results.p_values(i, j));
             n_significant = n_significant + 1;
@@ -149,7 +149,7 @@ grid off;
 for i = 1:length(param_names)
     for j = 1:length(output_names)
         p_val = pval(i, j);
-        
+
         % Determine significance level and star notation
         if p_val < 0.001
             star_text = '***';
@@ -160,7 +160,7 @@ for i = 1:length(param_names)
         else
             star_text = '';
         end
-        
+
         % Add text to tile if significant
         if ~isempty(star_text)
             text(j, i, star_text, 'HorizontalAlignment', 'center', ...

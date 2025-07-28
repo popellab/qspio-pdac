@@ -19,31 +19,31 @@ lhs = lhsdesign(n_patients, length(params_in.names));
 
 for i = 1:length(params_in.names)
     param_name = params_in.names{i};
-    
+
     if strcmp(params_in.(param_name).Sampling, 'uniform')
         LB = params_in.(param_name).LowerBound;
         UB = params_in.(param_name).UpperBound;
         params_in.(param_name).LHS = LB + (UB-LB) * lhs(:,i);
         params_in.all(:,i) = params_in.(param_name).LHS;
-        
+
     elseif strcmp(params_in.(param_name).Sampling, 'loguniform')
         LB = params_in.(param_name).LowerBound;
         UB = params_in.(param_name).UpperBound;
         params_in.(param_name).LHS = 10.^( log10(LB) + (log10(UB)-log10(LB)) * lhs(:,i) );
         params_in.all(:,i) = params_in.(param_name).LHS;
-        
+
     elseif strcmp(params_in.(param_name).Sampling, 'normal')
         Median = params_in.(param_name).Median;
         Sigma  = params_in.(param_name).Sigma;
         params_in.(param_name).LHS = icdf('Normal',lhs(:,i),Median,Sigma);
         params_in.all(:,i) = params_in.(param_name).LHS;
-        
+
     elseif strcmp(params_in.(param_name).Sampling, 'lognormal')
         Median = params_in.(param_name).Median;
         Sigma  = params_in.(param_name).Sigma;
         params_in.(param_name).LHS = icdf('Lognormal',lhs(:,i),Median,Sigma);
         params_in.all(:,i) = params_in.(param_name).LHS;
-        
+
     elseif strcmp(params_in.(param_name).Sampling, 'binary')
         Prob = params_in.(param_name).Prob;
         Scale = params_in.(param_name).Scale;

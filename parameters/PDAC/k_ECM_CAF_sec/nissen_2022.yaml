@@ -19,7 +19,7 @@ results:
   sample_description: "30,000 CAFs/well (48-well), Ficoll medium; supernatant collected every 3 days; PRO-C3 by ELISA; n=3–5 biological replicates."
   notes_on_extraction: |
     Source values:
-    - Seeding & schedule: “cells were seeded in 48-well plates with 30,000 cells per well… On days 3, 6, 9, and 12 cell supernatants were removed” (Methods 2.1).  (Nissen 2022). 
+    - Seeding & schedule: “cells were seeded in 48-well plates with 30,000 cells per well… On days 3, 6, 9, and 12 cell supernatants were removed” (Methods 2.1).  (Nissen 2022).
     - Concentration: Fig. 1A CAF PRO-C3 ≈ 70 ng/mL at day 9 (3-day accumulation).  (Nissen 2022).
     - Molecular species: PRO-C3 targets the cleaved N-terminal pro-peptide of type III procollagen; pro-peptide MW ≈ 42 kDa; one N-pro-peptide trimer released per collagen-III triple helix formed.  (Nielsen et al., 2013 AJTR).
 

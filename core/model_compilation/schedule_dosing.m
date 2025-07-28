@@ -50,7 +50,7 @@ addParameter(in,'entinostat_schedule',[0,7,55]);
 addParameter(in,'nabPaclitaxel_dose',100); % 100 mg/m2 Q3/4W
 addParameter(in,'nabPaclitaxel_schedule',[0,28,15]);
 % Cabozantinib - 40mg for combined therapy; 60mg for mono
-addParameter(in,'cabozantinib_dose',40); % 40 mg daily % [0,1,1] one dose [0,1,10] 10 doses  
+addParameter(in,'cabozantinib_dose',40); % 40 mg daily % [0,1,1] one dose [0,1,10] 10 doses
 % https://www.accessdata.fda.gov/drugsatfda_docs/label/2012/203756lbl.pdf
 addParameter(in,'cabozantinib_schedule',[0,1,400]); % 70 days Dosing
 % aCD47

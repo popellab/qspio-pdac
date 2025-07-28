@@ -1,7 +1,7 @@
 % Function to generate a list of model Species and Parameters for
 % examination and debuging
-% Inputs: model        -- simbio model object  
-%        
+% Inputs: model        -- simbio model object
+%
 % Outputs: modelComp -- list model components (e.g. compartments, species,
 %                        parameters, reactions, rules, events)
 %
@@ -10,8 +10,8 @@
 
 function modelComp = listModelComp(model)
 
-modelComp = struct; 
-  
+modelComp = struct;
+
 for i = 1:size(model.Compartments,1)
     modelComp.Compartments(i,1) = {model.Compartments(i).Name};
     modelComp.Compartments(i,2) = {model.Compartments(i).Capacity};
@@ -60,4 +60,3 @@ for i = 1:size(model.Events,1)
 end
 
 end
-

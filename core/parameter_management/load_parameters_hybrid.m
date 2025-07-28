@@ -1,6 +1,6 @@
 function params = load_parameters_hybrid(project_name)
 % Load parameters using hybrid approach during YAML migration
-% 
+%
 % This function bridges the gap between the new YAML-based parameter system
 % and the legacy MATLAB parameter structure during the transition period.
 %
@@ -9,10 +9,10 @@ function params = load_parameters_hybrid(project_name)
 % 2. YAML PDAC-specific Parameters (parameters/PDAC/) - overrides base
 % 3. Legacy MATLAB Parameters (fallback for missing parameters)
 %
-% Input: 
+% Input:
 %   project_name - Project identifier (e.g., 'pdac_2025')
 %
-% Output: 
+% Output:
 %   params - Complete parameter structure for SimBiology model
 %
 % Example:
@@ -62,7 +62,7 @@ try
         % Check if project directory is already in path
         current_path = path;
         path_already_added = contains(current_path, project_dir);
-        
+
         if ~path_already_added
             addpath(project_dir);
             legacy_params = parameters_PDAC();
@@ -74,14 +74,14 @@ try
     else
         error('Project directory not found: %s', project_dir);
     end
-    
+
     % Add legacy parameters that weren't loaded from YAML
     legacy_field_names = fieldnames(legacy_params);
     legacy_added_count = 0;
-    
+
     for i = 1:length(legacy_field_names)
         param_name = legacy_field_names{i};
-        
+
         % Check if already loaded from YAML (override detection)
         if ismember(param_name, yaml_loaded_params)
             % Show override with values comparison
@@ -98,14 +98,14 @@ try
             end
             continue;
         end
-        
+
         % Add legacy parameter (preserve all fields for calculated parameters)
         params.(param_name) = legacy_params.(param_name);
         legacy_added_count = legacy_added_count + 1;
     end
-    
+
     fprintf('  Added %d legacy parameters\n', legacy_added_count);
-    
+
 catch ME
     warning('Failed to load legacy parameters: %s', ME.message);
 end
@@ -136,32 +136,32 @@ loaded_param_names = {};
 for i = 1:length(param_dirs)
     param_name = param_dirs(i).name;
     param_dir = fullfile(dir_path, param_name);
-    
+
     % Find YAML files in parameter directory
     yaml_files = dir(fullfile(param_dir, '*.yaml'));
     if isempty(yaml_files)
         continue;
     end
-    
+
     % Load first YAML file found (could enhance to select by reliability)
     yaml_file = fullfile(param_dir, yaml_files(1).name);
-    
+
     try
         yaml_data = load_yaml_config_simple(yaml_file);
-        
+
         % Validate basic YAML structure
         if ~isstruct(yaml_data)
             warning('Invalid YAML structure in %s', yaml_file);
             continue;
         end
-        
+
         % Extract parameter information
         if isfield(yaml_data, 'parameter_name') && isfield(yaml_data, 'results')
             actual_param_name = yaml_data.parameter_name;
-            
+
             % Ensure valid MATLAB field name
             actual_param_name = make_valid_field_name(actual_param_name);
-            
+
             % Check if we have a valid value
             has_value = false;
             if isfield(yaml_data.results, 'value') && ~isempty(yaml_data.results.value)
@@ -172,9 +172,9 @@ for i = 1:length(param_dirs)
                     has_value = true;
                 end
             end
-            
+
             if has_value
-                
+
                 % Create parameter structure
                 if isnumeric(value)
                     param_value = value;
@@ -187,13 +187,13 @@ for i = 1:length(param_dirs)
                         continue;
                     end
                 end
-                
+
                 params.(actual_param_name).Value = param_value;
-                
+
                 if isfield(yaml_data, 'parameter_units')
                     params.(actual_param_name).Units = yaml_data.parameter_units;
                 end
-                
+
                 if isfield(yaml_data, 'parameter_definition')
                     params.(actual_param_name).Notes = yaml_data.parameter_definition;
                 elseif isfield(yaml_data.sources, 'citation')
@@ -201,15 +201,15 @@ for i = 1:length(param_dirs)
                 else
                     params.(actual_param_name).Notes = sprintf('Loaded from YAML (%s)', source_type);
                 end
-                
+
                 loaded_count = loaded_count + 1;
                 loaded_param_names{end+1} = actual_param_name;
-                
+
             else
                 fprintf('  Skipping %s: no valid value available\n', actual_param_name);
             end
         end
-        
+
     catch ME
         warning('Failed to load YAML parameter %s: %s', param_name, ME.message);
     end
@@ -228,7 +228,7 @@ param_dirs = param_dirs([param_dirs.isdir] & ~ismember({param_dirs.name}, {'.', 
 for i = 1:length(param_dirs)
     param_dir = fullfile(dir_path, param_dirs(i).name);
     yaml_files = dir(fullfile(param_dir, '*.yaml'));
-    
+
     if ~isempty(yaml_files)
         yaml_file = fullfile(param_dir, yaml_files(1).name);
         try

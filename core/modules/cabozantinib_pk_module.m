@@ -56,15 +56,15 @@ lagP2 = addparameter(model,'lagP2',p.lagP2_cabozantinib.Value,'ValueUnits',p.lag
 set(lagP2,'Notes',['Lag time of ' species_name ' for slow absorption into central compartment']);
 F = addparameter(model,'F',p.F_cabozantinib.Value,'ValueUnits',p.F_cabozantinib.Units);
 set(F,'Notes',['Bioavailability of the drug' species_name]);
- 
+
 % Transportation parameter
-q_P = addparameter(model,'q_P',p.q_P_cabozantinib.Value,'ValueUnits',p.q_P_cabozantinib.Units); 
+q_P = addparameter(model,'q_P',p.q_P_cabozantinib.Value,'ValueUnits',p.q_P_cabozantinib.Units);
 set(q_P,'Notes',p.q_P_cabozantinib.Notes);
-q_T = addparameter(model,'q_T',p.q_T_cabozantinib.Value,'ValueUnits',p.q_T_cabozantinib.Units); 
+q_T = addparameter(model,'q_T',p.q_T_cabozantinib.Value,'ValueUnits',p.q_T_cabozantinib.Units);
 set(q_T,'Notes',p.q_T_cabozantinib.Notes);
-q_LN = addparameter(model,'q_LN',p.q_LN_cabozantinib.Value,'ValueUnits',p.q_LN_cabozantinib.Units); 
+q_LN = addparameter(model,'q_LN',p.q_LN_cabozantinib.Value,'ValueUnits',p.q_LN_cabozantinib.Units);
 set(q_LN,'Notes',p.q_LN_cabozantinib.Notes);
-q_LD = addparameter(model,'q_LD',p.q_LD_cabozantinib.Value,'ValueUnits',p.q_LD_cabozantinib.Units); 
+q_LD = addparameter(model,'q_LD',p.q_LD_cabozantinib.Value,'ValueUnits',p.q_LD_cabozantinib.Units);
 set(q_LD,'Notes',p.q_LD_cabozantinib.Notes);
 
 gamma_C = addparameter(model,'gamma_C',p.gamma_C_cabozantinib.Value,'ValueUnits',p.gamma_C_cabozantinib.Units);
@@ -85,8 +85,8 @@ set(reaction,'ReactionRate','F*k_a1*V_C.A_site1');
 set(reaction,'Notes',['First-order absorption of ' species_name ' from absorption site 1 to central comparment']);
 
 % Diffusive Transport: Central to Peripheral
-reaction = addreaction(model,'V_C.a <-> V_P.a'); % 
-set(reaction,'ReactionRate','q_P*(V_C.a/gamma_C - V_P.a/gamma_P)'); 
+reaction = addreaction(model,'V_C.a <-> V_P.a'); %
+set(reaction,'ReactionRate','q_P*(V_C.a/gamma_C - V_P.a/gamma_P)');
 set(reaction,'Notes',[species_name ' diffusive transport to peripheral compartment']);
 % Diffusive Transport: Central to Tumour
 reaction = addreaction(model,'V_C.a <-> V_T.a'); % q_T = perm_CT_Ab*S_CT*Tum
@@ -104,7 +104,7 @@ set(reaction,'Notes',[species_name ' convective transport from tumor to lymph no
 reaction = addreaction(model,'V_LN.a -> V_C.a');
 set(reaction,'ReactionRate','q_LD*V_LN.a/gamma_LN');
 set(reaction,'Notes',[species_name ' convective transport from lymph node to central']);
-% Clearence from Central   
+% Clearence from Central
 reaction = addreaction(model,'V_C.a -> null');
 set(reaction,'ReactionRate','k_cln*V_C.a/(V_C.a+Kc)');
 set(reaction,'Notes',['Nonlinear clearance of ' species_name ' from central compartment']);
