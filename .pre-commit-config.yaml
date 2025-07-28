@@ -11,7 +11,6 @@ repos:
         additional_dependencies:
           - pyyaml
         stages: [pre-commit]
-        verbose: true
         description: "Automatically generates parameters.json for React browser when YAML parameter files are modified"
 
   # Python code formatting and linting
