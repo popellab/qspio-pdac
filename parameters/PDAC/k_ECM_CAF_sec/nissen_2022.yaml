@@ -1,0 +1,61 @@
+parameter_name: "k_ECM_CAF_sec"
+parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_definition: "Per-CAF production rate of type III collagen inferred from PRO-C3 (N-terminal propeptide) release."
+
+mathematical_role: "Lower-bound CAF ECM production term (collagen III formation proxy) used to calibrate CAF>PF secretion contrast."
+
+study_overview: "Primary human PDAC CAFs in a pseudo-3D Ficoll (scar-in-a-jar) setup; supernatant PRO-C3 measured at 3-day intervals (days 3/6/9/12)."
+
+measurement_method: "PRO-C3 competitive ELISA (neo-epitope on the cleaved N-propeptide of type III procollagen)."
+
+disease_context: "Human PDAC CAFs, in vitro (scar-in-a-jar)."
+
+results:
+  value: 9.3e-9
+  value_units: "nanomole · cell^-1 · day^-1"
+  uncertainty: [5.5e-9, 1.1e-8]
+  uncertainty_type: "assumption-interval (48-well working volume 0.3–0.6 mL; same day-9 concentration)"
+  distribution: "Point estimate from day-9 peak; interval reflects plate volume uncertainty."
+  sample_description: "30,000 CAFs/well (48-well), Ficoll medium; supernatant collected every 3 days; PRO-C3 by ELISA; n=3–5 biological replicates."
+  notes_on_extraction: |
+    Source values:
+    - Seeding & schedule: “cells were seeded in 48-well plates with 30,000 cells per well… On days 3, 6, 9, and 12 cell supernatants were removed” (Methods 2.1).  (Nissen 2022). 
+    - Concentration: Fig. 1A CAF PRO-C3 ≈ 70 ng/mL at day 9 (3-day accumulation).  (Nissen 2022).
+    - Molecular species: PRO-C3 targets the cleaved N-terminal pro-peptide of type III procollagen; pro-peptide MW ≈ 42 kDa; one N-pro-peptide trimer released per collagen-III triple helix formed.  (Nielsen et al., 2013 AJTR).
+
+    Conversion (using MW = 42,000 g/mol; volume = 0.5 mL; cells = 3.0e4; duration = 3 days):
+    ```matlab
+    % Nissen 2022, CAF, day 9 PRO-C3-based conversion
+    conc_ng_per_ml = 70;      % ng/mL over the last 3 days (Fig 1A)
+    vol_ml = 0.5;             % assumed working volume for 48-well
+    cells = 3e4;              % cells per well
+    duration_days = 3;        % 3-day interval (days 6->9)
+    MW_proC3 = 42e3;          % g/mol, N-terminal propeptide trimer (PIIINP)
+    mass_ng = conc_ng_per_ml * vol_ml;                     % ng / well / 3 d
+    mass_ng_per_day = mass_ng / duration_days;             % ng / well / day
+    g_per_cell_per_day = (mass_ng_per_day * 1e-9) / cells; % g / cell / day
+    mol_per_cell_per_day = g_per_cell_per_day / MW_proC3;  % mol / cell / day
+    nmol_per_cell_per_day = mol_per_cell_per_day * 1e9     % ≈ 9.3e-9
+    ```
+    Sensitivity for vol = 0.3–0.6 mL gives ≈(5.5–11)×10^−9 nmol·cell^−1·day^−1.
+
+data_reliability: "MEDIUM"
+extraction_confidence: "MEDIUM-HIGH"
+key_limitations:
+  - "PRO-C3 measures type III collagen formation only; not total fibrillar collagen deposition (e.g., collagen I)."
+  - "Plate working volume not reported; we show 0.3–0.6 mL sensitivity."
+  - "Medium-only readout; matrix-retained collagen is not captured."
+
+sources:
+  nissen_2022:
+    citation: "Nissen NI, et al. Collagen Biomarkers Quantify Fibroblast Activity In Vitro and Predict Survival in Patients with PDAC. Cancers (Basel). 2022;14(3):819."
+    doi: "10.3390/cancers14030819"
+    figure_or_table: "Fig. 1A (PRO-C3 over time); Methods 2.1 (48-well, 30,000 cells; 3-day collections)."
+  nielsen_2013_proC3:
+    citation: "Nielsen MJ, et al. The neo-epitope specific PRO-C3 ELISA measures true formation of type III collagen. Am J Transl Res. 2013;5(3):303–315."
+    pmid: "23634241"
+    figure_or_table: "Text p.304–305: pro-peptide MW (~42 kDa) and assay epitope; Methods peptides & WB bands (~52–60 kDa)."
+
+extracted_by: "ChatGPT"
+extraction_date: "2025-07-28"
+comments: "Use as a lower-bound CAF secretion proxy in PDAC; still consistent with order-10^−8 nmol·cell^−1·day^−1 when mapped to molecules rather than 300 kDa mass."

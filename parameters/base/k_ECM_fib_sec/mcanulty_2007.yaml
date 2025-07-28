@@ -1,0 +1,59 @@
+parameter_name: "k_ECM_fib_sec"
+parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_definition: "Estimated maximal collagen production flux per fibroblast (activated/myofibroblast phenotype) expressed as nmol of collagen molecules secreted per cell per day."
+
+mathematical_role: "Provides an upper-bound/check on fibroblast ECM secretion rate used to benchmark k_ECM_fib_sec and to inform plausible ranges for activated states."
+
+study_overview: "Review article statement that activated fibroblasts can produce ~3.5×10^6 collagen molecules per cell per day; we convert molecules·cell^-1·day^-1 to nmol·cell^-1·day^-1 and cross-check mass-per-cell-per-day using collagen-I MW."
+
+measurement_method: "Not a direct assay in this paper; a literature-summarized capacity (molecules per cell per day). We perform unit conversion using Avogadro’s number and (for mass cross-check) the collagen-I triple-helix molecular weight."
+
+disease_context: "General fibroblast biology across wound-healing/fibrotic contexts (review); not PDAC-specific."
+
+results:
+  value: 5.81e-9
+  value_units: "nanomole · cell^-1 · day^-1"
+  uncertainty: null
+  uncertainty_type: "not_reported"
+  distribution: "Single-point literature capacity; not a fitted distribution."
+  sample_description: "Review summary; underlying primary sources not enumerated here."
+  notes_on_extraction: |
+    Stated capacity: 3.5×10^6 collagen molecules · cell^-1 · day^-1 (activated fibroblast/myofibroblast).
+    Conversion to nmol · cell^-1 · day^-1 uses Avogadro's number N_A = 6.02214076×10^23 mol^-1:
+      nmol_per_cell_per_day = (3.5e6 / N_A) × 1e9 ≈ 5.81e-9.
+
+    Mass cross-check (assuming collagen-I triple helix MW ≈ 300,000 g·mol^-1):
+      mass_per_cell_per_day (g) = (5.81e-9 nmol × 1e-9 mol/nmol) × 300,000 g/mol ≈ 1.74e-12 g = 1.74 pg.
+
+    MATLAB (reproducible conversion and mass check):
+    ```matlab
+    % McAnulty 2007 conversion from molecules/day to nmol/day and pg/day
+    NA = 6.02214076e23;      % Avogadro's number (mol^-1)
+    molecules_per_cell_day = 3.5e6;
+    nmol_per_cell_day = (molecules_per_cell_day/NA)*1e9;
+
+    MW_collagenI = 300e3;    % g/mol, collagen I triple helix (approx.)
+    g_per_cell_day = (nmol_per_cell_day*1e-9) * MW_collagenI;
+    pg_per_cell_day = g_per_cell_day * 1e12;
+
+    nmol_per_cell_day, pg_per_cell_day
+    % Expected: nmol_per_cell_day ≈ 5.81e-9; pg_per_cell_day ≈ 1.74
+    ```
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations:
+  - "Review-level summary, not a direct experimental measurement in this article."
+  - "Phenotype likely reflects highly activated/myofibroblast states; may exceed basal normal fibroblast secretion."
+  - "Collagen type and post-translational processing not specified; mass cross-check assumes type I (300 kDa)."
+
+sources:
+  mcanulty_2007:
+    file: "N/A"
+    citation: "McAnulty RJ. Fibroblasts and myofibroblasts: Their source, function and role in disease. Int J Biochem Cell Biol. 2007;39(4):666–671."
+    doi: "10.1016/j.biocel.2006.11.005"
+    figure_or_table: "Text (summary statement on per-cell collagen molecules/day; ‘cell facts’ style bullet)."
+
+extracted_by: "ChatGPT"
+extraction_date: "2025-07-28"
+comments: "Use as an upper-bound or activation-state benchmark. It is reassuringly consistent with direct dermal fibroblast mass-based estimates (~1.9 pg/cell/day) and supports a population-average k_ECM_fib_sec on the order of 10^-9 nmol·cell^-1·day^-1, rising toward 10^-8 under strong activation."

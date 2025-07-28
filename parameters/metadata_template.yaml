@@ -37,13 +37,11 @@ key_limitations: ["LIMITATION_1", "LIMITATION_2"]
 
 sources:
   PRIMARY_SOURCE_KEY:  # e.g., "marchingo_2014"
-    file: "FILENAME.pdf"
     citation: "FULL_CITATION"
     doi: "DOI_IF_AVAILABLE"
     figure_or_table: "SPECIFIC_LOCATION"  # e.g., "Figure 2D", "Table S3", "Page 1055"
     
   SECONDARY_SOURCE_KEY:  # Additional sources if needed
-    file: "FILENAME"
     description: "DESCRIPTION_OF_SOURCE_ROLE"
     doi: "DOI_IF_AVAILABLE"
 

@@ -1,0 +1,47 @@
+parameter_name: "k_ECM_fib_sec"
+parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_definition: "Basal secretion flux of extracellular matrix (primarily collagen I) per normal fibroblast, per day."
+
+mathematical_role: "Rate constant multiplying fibroblast abundance to drive ECM accumulation in the tumor compartment."
+
+study_overview: "Human dermal fibroblasts were cultured ± 1,25-dihydroxyvitamin D3; type I collagen in supernatants at day 5 was quantified and normalized per 10^6 cells."
+
+measurement_method: "Immunoassay for type I collagen in culture supernatant; values reported as µg·10^−6 cells over 5 days."
+
+disease_context: "In vitro, primary human dermal fibroblasts (non-cancer)."
+
+results:
+  value: 6.35e-9
+  value_units: "nanomole · cell^-1 · day^-1"
+  uncertainty: [6.02e-9, 6.69e-9]
+  uncertainty_type: "± from reported mean ± error at day 5, propagated to per-day units (assumed SD/SEM not specified)"
+  distribution: "Single-condition point estimate; no distributional fit provided."
+  sample_description: "n not explicitly stated; day-5 supernatant type I collagen for untreated cells vs vitamin D-treated."
+  notes_on_extraction: |
+    Reported: “Type I collagen production 9.53 ± 0.50 µg/10^6 cells” over 5 days (untreated).
+    Conversion to nmol·cell^-1·day^-1 uses collagen I MW ≈ 300,000 g/mol:
+
+    ```matlab
+    % Dobak 1994 conversion (untreated)
+    ug_per_million = 9.53;           % µg per 1e6 cells over 5 days
+    days = 5;
+    MW = 300e3;                      % g/mol, collagen I triple helix (approx.)
+    g_per_cell_per_day = (ug_per_million*1e-6) / 1e6 / days;
+    mol_per_cell_per_day = g_per_cell_per_day / MW;
+    nmol_per_cell_per_day = mol_per_cell_per_day * 1e9
+    ```
+
+    Result: 6.35×10^−9 nmol·cell^−1·day^−1 (matches text).
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations: ["Day-5 cumulative output divided to get per-day rate", "Dermal fibroblasts (not pancreatic), in vitro conditions", "Exact error type (SD vs SEM) not specified"]
+
+sources:
+  dobak_1994:
+    file: "N/A"
+    citation: "Dobak J, Grzybowski J, Liu FT, et al. 1,25(OH)2D3 increases dermal fibroblast collagen production and proliferation. J Dermatol Sci. 1994;8(1):18–24."
+    doi: "10.1016/0923-1811(94)90020-5"
+    figure_or_table: "Abstract, day-5 collagen mass per 10^6 cells."
+extracted_by: "ChatGPT"
+extraction_date: "2025-07-28"
+comments: "Concrete human per-cell estimate for collagen I."
