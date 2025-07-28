@@ -3,14 +3,12 @@ Parameter extraction automation workflow. This is not for you to create a script
 1. Read the YAML template from 'parameters/metadata_template.yaml'
 2. For this group of parameters sharing the same reference:
 
-k_C_T1	1/day	Rate of cancer cell death by T cells 	Robertson-Tessi 2012, PMID: 22051568)
-K_T_C	dimensionless	Dependence of Teff killing rate on Teff/C ratio 	Robertson-Tessi 2012, PMID: 22051568)
-K_T_Treg	dimensionless	Dependence of Teff killing rate on Teff/Treg ratio 	Robertson-Tessi 2012, PMID: 22051568)
-k_TGFb_deg	1/day	TGF degradtion rate 	Robertson-Tessi 2012, PMID: 22051568)
-k_Th_act	1/day	Rate of T helper cell activation 	Robertson-Tessi 2012, PMID: 22051568)
-k_Th_Treg	1/day	Th differentiation rate to Treg 	Robertson-Tessi 2012, PMID: 22051568)
-TGFb_50	nanomolarity	Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization 	Robertson-Tessi 2012, PMID: 22051568)
-TGFb_50_Teff	nanomolarity	Half-Maximal TGFb level for CD8 T cell inhibition 	Robertson-Tessi 2012, PMID: 22051568)
+q_nT0_P_in	1/minute	rate of naive CD4+ T cell transport into the peripheral compartment calculated based on T cell transmigration rate 	Zhu 1996, PMID: 8706023) and T cell adhesion density (Zhu 1996, PMID: 8706023)
+q_nT1_P_in	1/minute	rate of naive CD8+ T cell transport into the peripheral compartment calculated based on T cell transmigration rate 	Zhu 1996, PMID: 8706023) and T cell adhesion density (Zhu 1996, PMID: 8706023)
+q_T0_P_in	1/minute	rate of Treg transport into the peripheral compartment calculated based on T cell transmigration rate 	Zhu 1996, PMID: 8706023) and T cell adhesion density (Zhu 1996, PMID: 8706023)
+q_T0_T_in	1/(centimeter^3*minute)	rate of Treg transport into the tumor compartment calculated based on T cell transmigration rate 	Zhu 1996, PMID: 8706023) and T cell adhesion density (Zhu 1996, PMID: 8706023)
+q_T1_P_in	1/minute	rate of CD8+ cytotoxic T lymphocyte transport into the peripheral compartment calculated based on T cell transmigration rate 	Zhu 1996, PMID: 8706023) and T cell adhesion density (Zhu 1996, PMID: 8706023)
+q_T1_T_in	1/(centimeter^3*minute)	rate of CD8+ cytotoxic T lymphocyte transport into the tumor compartment calculated based on T cell transmigration rate 	Zhu 1996, PMID: 8706023) and T cell adhesion density (Zhu 1996, PMID: 8706023)
 
 
    - Print: '=== Processing Reference: {reference} ==='

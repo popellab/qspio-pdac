@@ -1,0 +1,45 @@
+parameter_name: "Q_nCD8_thym"
+parameter_units: "cell/day"
+parameter_definition: "Thymic output of naive CD8+ T cell"
+
+mathematical_role: "Rate constant for thymic export of naive CD8+ T cells into peripheral circulation"
+
+study_overview: "Mathematical modeling study combining naive T-cell and TREC data from multiple human studies to estimate thymic output rates. Used thymic epithelial space (TES) volume measurements and thymic function modeling to determine age-dependent thymic export."
+
+measurement_method: "Mathematical modeling based on thymic epithelial space (TES) volume measurements from Steinmann et al. scaled to total thymic output rate. Used modified exponential decay function fitted to TES involution data combined with calibration to known thymic output rates."
+
+disease_context: "Healthy human subjects aged 0-20 years"
+
+results:
+  value: 32000000
+  value_units: "cell/day"
+  uncertainty: [24000000, 42000000]
+  uncertainty_type: "estimated range"
+  distribution: "Exponential decay function calibrated to age 30 thymic output data"
+  sample_description: "Mathematical model calibrated to total thymic output at age 30 (10^8 cells/day) with CD4:CD8 ratio of 0.68:0.32 from fetal and adult thymus data"
+  notes_on_extraction: "Value calculated from paper.pdf Equation 3 and calibration procedure. Total thymic output of 10^8 cells/day at age 30, with 32% being CD8+ T cells (100% - 68% CD4+) based on Jamieson et al. data showing CD4+ proportion of 0.68 in mature thymocytes."
+
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+key_limitations: ["Mathematical model dependent on scaling assumptions", "Calibration based on limited age 30 data point", "Assumes constant CD4:CD8 ratio across ages"]
+
+sources:
+  bains_2009:
+    file: "paper.pdf"
+    citation: "Bains I, Antia R, Callard R, Yates AJ. Quantifying the development of the peripheral naive CD4+ T-cell pool in humans. Blood. 2009;113(22):5480-5487."
+    doi: "10.1182/blood-2008-10-184184"
+    figure_or_table: "Equation 3, page 5482 and CD4:CD8 ratio calculation"
+    
+  steinmann_1985:
+    file: "not available"
+    description: "Source for thymic epithelial space volume decay function"
+    citation: "Steinmann GG, Klaus B, Muller-Hermelink HK. The involution of the ageing human thymic epithelium is independent of puberty. Scand J Immunol. 1985;22:563-575"
+    
+  jamieson_1999:
+    file: "not available" 
+    description: "Source for CD4:CD8 thymocyte ratio (0.68 CD4+ proportion, therefore 0.32 CD8+ proportion)"
+    citation: "Jamieson BD, Douek DC, Killian S, et al. Generation of functional thymocytes in the human adult. Immunity. 1999;10:569-575"
+
+extracted_by: "Claude"
+extraction_date: "2025-01-30"
+comments: "Thymic output rate for CD8+ T cells derived from total thymic output model with CD4:CD8 proportion split. CD8+ rate = Total rate × (1 - 0.68) = Total rate × 0.32."

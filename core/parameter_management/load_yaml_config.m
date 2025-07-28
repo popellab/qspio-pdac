@@ -44,13 +44,13 @@ function config = parse_yaml_content(content)
         line = strtrim(lines{i});
         
         % Skip empty lines and comments
-        if isempty(line) || startsWith(line, '#')
+        if isempty(line) || (~isempty(line) && line(1) == '#')
             i = i + 1;
             continue;
         end
         
         % Handle top-level fields
-        if ~startsWith(line, ' ') && contains(line, ':')
+        if ~isempty(line) && line(1) ~= ' ' && contains(line, ':')
             [key, value] = parse_yaml_line(line);
             
             % Check if this is a section header (no value or complex value)
@@ -64,7 +64,7 @@ function config = parse_yaml_content(content)
             end
             
         % Handle nested fields (2 spaces)
-        elseif startsWith(line, '  ') && ~startsWith(line, '    ')
+        elseif length(line) >= 2 && strcmp(line(1:2), '  ') && (length(line) < 4 || ~strcmp(line(1:4), '    '))
             line = line(3:end); % Remove 2 spaces
             if contains(line, ':')
                 [key, value] = parse_yaml_line(line);
@@ -82,7 +82,7 @@ function config = parse_yaml_content(content)
             end
             
         % Handle double-nested fields (4 spaces)
-        elseif startsWith(line, '    ')
+        elseif length(line) >= 4 && strcmp(line(1:4), '    ')
             line = line(5:end); % Remove 4 spaces
             if contains(line, ':')
                 [key, value] = parse_yaml_line(line);
@@ -96,7 +96,7 @@ function config = parse_yaml_content(content)
         elseif contains(line, '- ')
             if ~isempty(current_section)
                 list_item = strtrim(line(3:end)); % Remove '- '
-                if startsWith(list_item, '"') && endsWith(list_item, '"')
+                if length(list_item) >= 2 && list_item(1) == '"' && list_item(end) == '"'
                     list_item = list_item(2:end-1); % Remove quotes
                 end
                 
@@ -132,14 +132,15 @@ function [key, value] = parse_yaml_line(line)
     end
     
     % Handle quoted strings
-    if startsWith(value_str, '"') && endsWith(value_str, '"')
+    if length(value_str) >= 2 && value_str(1) == '"' && value_str(end) == '"'
         value = value_str(2:end-1);
         return;
     end
     
     % Handle numbers
-    if ~isempty(str2double(value_str)) && ~isnan(str2double(value_str))
-        value = str2double(value_str);
+    num_val = str2double(value_str);
+    if ~isnan(num_val)
+        value = num_val;
         return;
     end
     
@@ -163,7 +164,7 @@ function [key, value] = parse_yaml_line(line)
     end
     
     % Handle arrays/lists (simple case)
-    if startsWith(value_str, '[') && endsWith(value_str, ']')
+    if length(value_str) >= 2 && value_str(1) == '[' && value_str(end) == ']'
         % Simple array parsing
         array_content = value_str(2:end-1);
         if contains(array_content, ',')

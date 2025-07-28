@@ -29,7 +29,7 @@ Parameters are automatically generated from YAML files via:
 ```bash
 cd ..
 source venv/bin/activate
-python scripts/generate_parameter_json.py
+python core/parameter_management/parameter_tools/generate_parameter_json.py
 ```
 
 This creates `src/data/parameters.json` consumed by the React app.

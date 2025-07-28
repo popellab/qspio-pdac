@@ -1,4 +1,4 @@
-parameter_name: "T cell activation half-maximal IL2 concentration"
+parameter_name: "IL2_50"
 parameter_units: "nanomolarity"
 parameter_definition: "IL-2 concentration producing half-maximal enhancement of T cell proliferative response (division destiny)"
 

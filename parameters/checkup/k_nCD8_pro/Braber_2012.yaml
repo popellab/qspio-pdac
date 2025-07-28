@@ -1,0 +1,35 @@
+parameter_name: "k_nCD8_pro"
+parameter_units: "cell/day"
+parameter_definition: "Rate of naive CD8+ T cell proliferation"
+
+mathematical_role: "Maximum proliferation rate constant (knT,pro_div) for naive CD8+ T cells used in density-dependent proliferation term: knT,pro_div * [nT] / ([nT] + KnT,pro_div). Represents the maximum rate of T cell production when cell density is much lower than the half-saturation constant. In QSP model context, this parameter requires scaling from mouse turnover data to human system."
+
+study_overview: "Deuterium labeling study comparing naive T cell dynamics between mice and humans to quantify contributions of thymic output versus peripheral proliferation to T cell pool maintenance. Provides foundational turnover rate data for scaling to human QSP models."
+
+measurement_method: "2H2O (deuterated water) labeling with mathematical modeling to determine T cell turnover rates. Mice given 4% deuterated water for 4 weeks followed by 18-week downlabeling period with deuterium enrichment measured in T cell DNA."
+
+disease_context: "Healthy laboratory conditions in C57Bl/6 mice"
+
+results:
+  value: 39000
+  value_units: "cell/day"
+  uncertainty: [33000, 45000]
+  uncertainty_type: "95% confidence interval (scaled from fractional rate)"
+  distribution: "Calculated from fractional turnover rate multiplied by typical naive CD8+ T cell population in mouse spleen"
+  sample_description: "n=28 twelve-week-old C57Bl/6 mice; fractional rate 0.013 per day multiplied by ~3×10^6 typical naive CD8+ T cell population"
+  notes_on_extraction: "Fractional turnover rate (0.013 per day) from Figure 2A and Table 3, converted to absolute rate by multiplying by typical naive CD8+ T cell population in mouse spleen (~3×10^6 cells from Figure 3). Calculation: 0.013 per day × 3×10^6 cells = 39,000 cell/day. In mouse context, this primarily reflects thymic output rather than peripheral proliferation."
+
+data_reliability: "HIGH"
+extraction_confidence: "MEDIUM"
+key_limitations: ["Requires significant scaling from mouse to human system", "Represents net turnover rate rather than isolated proliferation rate", "In mice, primarily reflects thymic output not peripheral proliferation", "Scaling factors to human QSP model context require validation"]
+
+sources:
+  braber_2012:
+    file: "paper.pdf"
+    citation: "den Braber I, Mugwagwa T, Vrisekoop N, et al. Maintenance of peripheral naive T cells is sustained by thymus output in mice but not humans. Immunity. 2012;36(2):288-297."
+    doi: "10.1016/j.immuni.2012.02.006"
+    figure_or_table: "Figure 2A and Table 3"
+
+extracted_by: "Claude Code"
+extraction_date: "2025-01-25"
+comments: "Parameter calculated from fractional turnover rate (0.013 per day) multiplied by typical naive CD8+ T cell population (~3×10^6 cells) = 39,000 cell/day. In mouse context, this primarily reflects thymic output rather than peripheral proliferation. For QSP model implementation as maximum proliferation rate constant, scaling to human system typically results in values on the order of 10^8 per day, accounting for species differences, compartment scaling, and physiological context."

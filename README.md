@@ -42,7 +42,7 @@ The model simulates four anatomical compartments (Central, Peripheral, Tumor, Ly
 ├── model/              # SimBiology model modules
 ├── parameters/         # Parameter definitions and distributions
 ├── postprocessing/     # PSA workflow and analysis functions
-├── scripts/            # Main simulation scripts
+├── core/parameter_management/parameter_tools/  # Parameter processing utilities
 ├── tests/             # Test suite
 ├── visualization/     # Plotting functions
 ```
