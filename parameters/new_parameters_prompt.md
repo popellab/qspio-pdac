@@ -53,7 +53,7 @@ results:
   notes_on_extraction: |
     - Quote the specific text/figure/table used ("…" + location).
     - Show every conversion step explicitly (volumes, cell counts, time windows, MW, stoichiometries).
-    - If the analyte is a biomarker (e.g., PINP, PRO-C3), use its **own** molecular weight and **stoichiometry** to the fibril, not the fibril MW, and state assumptions.
+    - If the analyte is a biomarker (e.g., PINP, PRO-C3), use its **own** molecular weight and **stoichiometry** to the molecule in question, not the molecule's MW, and state assumptions.
     - Include a **brief MATLAB snippet** that reproduces the numeric conversion/derivation, e.g.:
 
     ```matlab
@@ -76,12 +76,10 @@ key_limitations: ["LIMITATION_1", "LIMITATION_2", "…"]
 
 sources:
   PRIMARY_KEY:
-    file: "FILENAME_OR_NA"
     citation: "FULL_CITATION"
     doi: "DOI_OR_PMID_OR_NA"
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
   SECONDARY_KEY:
-    file: "FILENAME_OR_NA"
     description: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
     doi: "DOI_OR_NA"
 
