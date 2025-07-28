@@ -45,7 +45,35 @@ fprintf('\n=== Extracting Outputs ===\n');
 
 %% Sensitivity Analysis
 fprintf('\n=== Sensitivity Analysis ===\n');
-PSA_PRCC(params_in, output_data, output_names, filtered_results, psa_config);
+% Run PRCC analysis and capture results
+plausible_indices = filtered_results.plausible_successful;
+if ~isempty(plausible_indices) && length(plausible_indices) >= 10
+    prcc_results = run_prcc_analysis(params_in, output_data, output_names, filtered_results, psa_config);
+    
+    % Create results structure for visualization
+    visualization_results = struct();
+    visualization_results.prcc_results = prcc_results;
+    visualization_results.output_data = output_data;
+    visualization_results.output_names = output_names;
+    visualization_results.filtered_results = filtered_results;
+    
+    %% Phase 1 Visualizations
+    fprintf('\n=== Phase 1 Visualizations ===\n');
+    try
+        fig_handles = PSA_visualize_phase1(visualization_results, params_in, psa_config, ...
+            'SavePath', './PSA_figures', ...
+            'Format', 'png', ...
+            'FontSize', 12);
+        fprintf('Phase 1 visualizations completed successfully\n');
+    catch ME
+        fprintf('Warning: Phase 1 visualizations failed: %s\n', ME.message);
+        fig_handles = [];
+    end
+else
+    fprintf('Insufficient plausible patients (%d) for sensitivity analysis\n', length(plausible_indices));
+    prcc_results = [];
+    fig_handles = [];
+end
 
 %% Clinical Endpoints
 fprintf('\n=== Clinical Endpoints ===\n');
@@ -55,7 +83,12 @@ fprintf('\n=== Clinical Endpoints ===\n');
 fprintf('\n=== Saving Results ===\n');
 save('PSA_results.mat', 'results', 'sim_metadata', 'filtered_results', ...
      'output_data', 'output_names', 'params_in', 'psa_config', ...
-     'endpoints', 'endpoint_metadata');
+     'endpoints', 'endpoint_metadata', 'prcc_results', 'fig_handles');
 
 fprintf('\nPSA Complete! Results saved to PSA_results.mat\n');
 fprintf('Plausible patients: %d/%d\n', filter_metadata.n_plausible, psa_config.n_patients);
+
+if ~isempty(prcc_results)
+    fprintf('PRCC analysis completed with %d significant correlations\n', ...
+        sum(prcc_results.p_values(:) < psa_config.significance_level));
+end
