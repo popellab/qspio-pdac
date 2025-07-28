@@ -5,7 +5,7 @@ clear; close all; sbioreset; startup;
 %% Configuration
 fprintf('=== PSA Configuration ===\n');
 psa_config = PSA_config();
-psa_config.n_patients = 10;  % Adjust as needed
+psa_config.n_patients = 30;  % Adjust as needed
 
 %% Model Setup
 fprintf('\n=== Model Setup ===\n');
@@ -17,7 +17,7 @@ fprintf('\n=== Simulation Configuration ===\n');
 % Configure simulation settings independently for this PSA
 model = simulation_config(model, ...
     'solver', 'sundials', ...
-    'time', 0:1:365, ...
+    'time', 0:1:30, ...
     'abs_tolerance', 1e-12, ...
     'rel_tolerance', 1e-9);
 
@@ -45,30 +45,64 @@ fprintf('\n=== Extracting Outputs ===\n');
 
 %% Sensitivity Analysis
 fprintf('\n=== Sensitivity Analysis ===\n');
-% Run PRCC analysis and capture results
 plausible_indices = filtered_results.plausible_successful;
+
 if ~isempty(plausible_indices) && length(plausible_indices) >= 10
-    prcc_results = run_prcc_analysis(params_in, output_data, output_names, filtered_results, psa_config);
+    % Run PRCC analysis using existing function
+    PSA_PRCC(params_in, output_data, output_names, filtered_results, psa_config);
     
-    % Create results structure for visualization
-    visualization_results = struct();
-    visualization_results.prcc_results = prcc_results;
-    visualization_results.output_data = output_data;
-    visualization_results.output_names = output_names;
-    visualization_results.filtered_results = filtered_results;
-    
-    %% Phase 1 Visualizations
-    fprintf('\n=== Phase 1 Visualizations ===\n');
-    try
-        fig_handles = PSA_visualize_phase1(visualization_results, params_in, psa_config, ...
-            'SavePath', './PSA_figures', ...
-            'Format', 'png', ...
-            'FontSize', 12);
-        fprintf('Phase 1 visualizations completed successfully\n');
-    catch ME
-        fprintf('Warning: Phase 1 visualizations failed: %s\n', ME.message);
-        fig_handles = [];
+    % Extract parameter and output matrices for visualization
+    param_matrix = zeros(length(plausible_indices), length(params_in.names));
+    for i = 1:length(params_in.names)
+        param_name = params_in.names{i};
+        if isfield(params_in, param_name) && isfield(params_in.(param_name), 'LHS')
+            param_matrix(:, i) = params_in.(param_name).LHS(plausible_indices);
+        end
     end
+    output_matrix = output_data(plausible_indices, :);
+    
+    % Calculate PRCC for visualizations
+    prcc_results = calculate_prcc(param_matrix, output_matrix, psa_config.significance_level);
+    
+    %% Create Visualizations
+    fprintf('\n=== Creating Visualizations ===\n');
+    
+    % 1. PRCC Heatmap
+    try
+        fig1 = PSA_plot_sensitivity_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
+            params_in.names, output_names);
+        fprintf('✓ PRCC heatmap created\n');
+    catch ME
+        fprintf('✗ PRCC heatmap failed: %s\n', ME.message);
+        fig1 = [];
+    end
+    
+    % 2. Parameter ranking plots (first 2 outputs)
+    n_ranking_plots = min(2, length(output_names));
+    fig2 = gobjects(1, n_ranking_plots);
+    for i = 1:n_ranking_plots
+        try
+            fig2(i) = PSA_plot_parameter_ranking(prcc_results.prcc_values, prcc_results.p_values, ...
+                params_in.names, output_names{i}, i);
+            fprintf('✓ Parameter ranking plot created for: %s\n', output_names{i});
+        catch ME
+            fprintf('✗ Parameter ranking plot failed for %s: %s\n', output_names{i}, ME.message);
+            fig2(i) = gobjects(1);
+        end
+    end
+    
+    % 3. Tornado plot (first output)
+    try
+        fig3 = PSA_plot_tornado(param_matrix, output_matrix(:, 1), params_in.names, output_names{1});
+        fprintf('✓ Tornado plot created for: %s\n', output_names{1});
+    catch ME
+        fprintf('✗ Tornado plot failed: %s\n', ME.message);
+        fig3 = [];
+    end
+    
+    fig_handles = [fig1, fig2, fig3];
+    fprintf('Visualization complete: %d figures created\n', length(fig_handles(~isempty(fig_handles))));
+    
 else
     fprintf('Insufficient plausible patients (%d) for sensitivity analysis\n', length(plausible_indices));
     prcc_results = [];
