@@ -1,4 +1,4 @@
-function params_in = PSA_generate_parameters(model, params_in, n_patients)
+function params_in = PSA_generate_parameters(model, params_in, n_patients, varargin)
 %PSA_GENERATE_PARAMETERS Generate parameter sets for PSA using Latin Hypercube Sampling
 %
 % This function generates parameter sets for virtual patients using Latin
@@ -8,9 +8,23 @@ function params_in = PSA_generate_parameters(model, params_in, n_patients)
 %   model      - SimBiology model object
 %   params_in  - Parameter structure with distributions
 %   n_patients - Number of virtual patients to generate
+%   varargin   - Optional parameters:
+%                'seed', value - Set random seed for reproducible sampling
 %
 % Outputs:
 %   params_in  - Updated parameter structure with LHS samples
+
+% Parse optional inputs
+p = inputParser;
+addParameter(p, 'seed', [], @isnumeric);
+parse(p, varargin{:});
+seed_value = p.Results.seed;
+
+% Set random seed if provided
+if ~isempty(seed_value)
+    rng(seed_value);
+    fprintf('Setting random seed to %d for reproducible parameter generation\n', seed_value);
+end
 
 fprintf('Generating parameter sets for %d virtual patients...\n', n_patients);
 
