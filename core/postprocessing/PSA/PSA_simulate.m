@@ -3,6 +3,7 @@ function [results, metadata] = PSA_simulate(model, params_in, dose_schedule, con
 %
 % Features intelligent caching to avoid re-running identical simulations.
 % Caches are stored in project-specific directories and validated for integrity.
+% Supports both local and SLURM cluster execution modes.
 %
 % Inputs:
 %   model         - SimBiology model object
@@ -13,20 +14,45 @@ function [results, metadata] = PSA_simulate(model, params_in, dose_schedule, con
 %                   'overwrite', true/false - Force overwrite cache (default: false)
 %                   'project_name', 'name' - Set custom project name (default: auto-detect)
 %                   'seed', value - Random seed used for parameter generation (for cache key)
+%                   'execution_mode', 'local'|'slurm' - Execution mode (default: 'local')
+%                   'slurm_config', config - SLURM configuration (required for slurm mode)
 %
 % Outputs:
 %   results   - Array of simulation results
 %   metadata  - Simulation metadata (includes cache info if loaded)
+%
+% Examples:
+%   % Local execution (default)
+%   [results, metadata] = PSA_simulate(model, params_in, dose_schedule, config);
+%
+%   % SLURM cluster execution
+%   slurm_config = PSA_slurm_config();
+%   [results, metadata] = PSA_simulate(model, params_in, dose_schedule, config, ...
+%       'execution_mode', 'slurm', 'slurm_config', slurm_config);
 
 % Parse optional inputs
 p = inputParser;
 addParameter(p, 'overwrite', false, @islogical);
 addParameter(p, 'project_name', '', @ischar);
 addParameter(p, 'seed', [], @isnumeric);
+addParameter(p, 'execution_mode', 'local', @(x) ismember(x, {'local', 'slurm'}));
+addParameter(p, 'slurm_config', [], @isstruct);
 parse(p, varargin{:});
 overwrite_cache = p.Results.overwrite;
 custom_project_name = p.Results.project_name;
 seed_value = p.Results.seed;
+execution_mode = p.Results.execution_mode;
+slurm_config = p.Results.slurm_config;
+
+% Validate SLURM configuration
+if strcmp(execution_mode, 'slurm')
+    if isempty(slurm_config)
+        error('SLURM configuration required when execution_mode is ''slurm''. Use PSA_slurm_config() to create one.');
+    end
+    % Delegate to SLURM implementation
+    [results, metadata] = PSA_simulate_slurm(model, params_in, dose_schedule, config, slurm_config, varargin{:});
+    return;
+end
 
 n_patients = config.n_patients;
 
@@ -43,6 +69,11 @@ cache_file = fullfile(cache_dir, sprintf('psa_cache_%s.mat', cache_key));
 % Check for existing cache (unless overwrite requested)
 if ~overwrite_cache && exist(cache_file, 'file')
     fprintf('🔄 Found existing cache, loading results...\n');
+    fprintf('   Cache key: %s\n', cache_key);
+    fprintf('   n_patients: %d\n', config.n_patients);
+    if isfield(params_in, 'all') && ~isempty(params_in.all)
+        fprintf('   params matrix size: %dx%d\n', size(params_in.all, 1), size(params_in.all, 2));
+    end
     try
         cached_data = load(cache_file);
         results = cached_data.results;
@@ -57,13 +88,14 @@ elseif overwrite_cache && exist(cache_file, 'file')
 end
 
 % No valid cache found, run simulation
-fprintf('🚀 Running PSA simulations for %d patients...\n', n_patients);
+fprintf('🚀 Running PSA simulations for %d patients (local execution)...\n', n_patients);
 fprintf('   Cache key: %s\n', cache_key);
 
 results = [];
 metadata = struct();
 metadata.status = zeros(n_patients, 1);  % 1=success, 0=failed_IC, -1=failed_sim
 metadata.cache_loaded = false;
+metadata.execution_mode = 'local';
 
 for i = 1:n_patients
     fprintf('  Patient %d/%d\n', i, n_patients);
