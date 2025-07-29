@@ -1,0 +1,30 @@
+#!/bin/bash
+# Post-commit hook to generate and auto-commit parameters.json when YAML files change
+
+# Check if any parameter YAML files were changed in the last commit
+if git diff --name-only HEAD~1 HEAD | grep -q "^parameters/.*\.yaml$"; then
+    echo "🔄 Parameter YAML files changed, generating parameters.json..."
+    
+    # Generate the parameters.json file
+    python core/parameter_management/parameter_tools/generate_parameter_json.py \
+        --parameters-dir parameters \
+        --output parameter-browser/public/parameters.json
+    
+    if [ $? -eq 0 ]; then
+        echo "✅ Parameters generated successfully"
+        
+        # Check if parameters.json actually changed
+        if git diff --quiet parameter-browser/public/parameters.json; then
+            echo "📄 No changes to parameters.json"
+        else
+            echo "💾 Auto-committing updated parameters.json..."
+            git add parameter-browser/public/parameters.json
+            git commit -m "Auto-generate parameters.json from YAML parameter changes
+
+🤖 Generated automatically by post-commit hook"
+            echo "✅ Auto-commit completed"
+        fi
+    else
+        echo "❌ Parameter generation failed"
+    fi
+fi
