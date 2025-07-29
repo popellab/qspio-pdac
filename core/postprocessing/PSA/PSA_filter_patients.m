@@ -11,46 +11,72 @@ function [filtered_results, filter_metadata] = PSA_filter_patients(results, meta
 %   filtered_results    - Structure with patient indices
 %   filter_metadata     - Filter performance info
 
-n_patients = length(results);
+% Calculate total number of patients from chunked results structure
+% Results is organized as chunks x patients_per_chunk
+[n_chunks, patients_per_chunk] = size(results);
+n_patients = n_chunks * patients_per_chunk;
+
 successful_indices = find(metadata.status == 1);
 filter_names = fieldnames(config.filters);
 
 fprintf('Filtering %d successful patients with %d filters...\n', ...
     length(successful_indices), length(filter_names));
 
-% Initialize
+
+% Initialize - track validity for all patients
 valid_patients = true(n_patients, 1);
 filter_metadata = struct();
 
-% Apply each filter
+
+% Apply each filter sequentially
 for i = 1:length(filter_names)
     filter_name = filter_names{i};
     filter_config = config.filters.(filter_name);
 
-    % Extract values for this filter
+    % Extract values for this filter (only for successful patients)
     filter_values = NaN(n_patients, 1);
 
     for j = 1:length(successful_indices)
         patient_idx = successful_indices(j);
+        
+        % Convert linear patient index to chunk/patient coordinates
+        chunk_idx = ceil(patient_idx / patients_per_chunk);
+        patient_in_chunk_idx = mod(patient_idx - 1, patients_per_chunk) + 1;
 
         try
-            value = extract_filter_value(results(patient_idx).simData, filter_config, ...
-                                       postprocessed_data, patient_idx);
-            filter_values(patient_idx) = value;
+            % Access results using 2D indexing
+            patient_simData = results(chunk_idx, patient_in_chunk_idx).simData;
+            if ~isempty(patient_simData)
+                value = extract_filter_value(patient_simData, filter_config, ...
+                                           postprocessed_data, patient_idx);
+                filter_values(patient_idx) = value;
+            end
         catch
-            % Leave as NaN if extraction fails
+            % Leave as NaN if extraction fails (will be marked as failing)
         end
     end
 
-    % Apply bounds filter
+    % Apply bounds filter - identify patients that fail this specific filter
     lower_bound = filter_config.lower_bound;
     upper_bound = filter_config.upper_bound;
+    
+    % A patient fails this filter if their value is outside bounds or NaN
+    current_filter_failures = (filter_values < lower_bound) | ...
+                             (filter_values > upper_bound) | ...
+                             isnan(filter_values);
+    
+    % Ensure arrays have consistent dimensions
+    if length(valid_patients) ~= length(current_filter_failures)
+        error('Dimension mismatch in filter %s: valid_patients(%d) vs failures(%d)', ...
+            filter_name, length(valid_patients), length(current_filter_failures));
+    end
+    
+    % Update overall validity: a patient is valid only if they pass ALL filters so far
+    valid_patients = valid_patients & ~current_filter_failures;
 
-    failing_patients = (filter_values < lower_bound) | (filter_values > upper_bound) | isnan(filter_values);
-    valid_patients = valid_patients & ~failing_patients;
-
-    n_failing = sum(failing_patients);
-    fprintf('  %s: %d patients failed\n', filter_name, n_failing);
+    % Report results for this filter
+    n_failing_this_filter = sum(current_filter_failures);
+    fprintf('  %s: %d patients failed this filter\n', filter_name, n_failing_this_filter);
 end
 
 % Generate results
