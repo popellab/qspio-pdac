@@ -76,10 +76,6 @@ end
 function create_correlation_heatmap(rho, pval, param_names, output_names, significance_threshold)
 %CREATE_CORRELATION_HEATMAP Create a correlation heatmap with significance stars
 
-% Debug: Check what we received
-fprintf('Creating heatmap with %d parameters and %d outputs\n', length(param_names), length(output_names));
-fprintf('Parameter names: %s\n', strjoin(param_names, ', '));
-fprintf('Output names: %s\n', strjoin(output_names, ', '));
 
 % Display ALL correlations (not just significant ones)
 rho_display = rho;
@@ -114,9 +110,6 @@ ax = gca;
 axis tight;
 
 % NOW set ticks and labels (after axis tight)
-% Debug: Check data types
-fprintf('Output names class: %s, length: %d\n', class(output_names), length(output_names));
-fprintf('Param names class: %s, length: %d\n', class(param_names), length(param_names));
 
 % Ensure cell arrays of strings
 if ~iscell(output_names)

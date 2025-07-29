@@ -189,7 +189,6 @@ save('PSA_results_batch.mat', 'results', 'metadata', 'filtered_results', ...
         'output_data', 'output_names', 'params_in', 'psa_config', 'batch_config', ...
         'endpoints', 'endpoint_metadata', 'prcc_results', 'fig_handles');
 
-fprintf('\n🎉 Batch PSA Complete! Results saved to PSA_results_batch.mat\n');
 fprintf('Plausible patients: %d/%d\n', filter_metadata.n_plausible, psa_config.n_patients);
 
 if ~isempty(prcc_results)

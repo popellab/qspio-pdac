@@ -80,24 +80,6 @@ show_params = param_names(show_idx);
 % Calculate baseline
 baseline = median(output_values, 'omitnan');
 
-% Debug: Print some statistics
-fprintf('DEBUG - Tornado Plot Data:\n');
-fprintf('  Output range: %.3f to %.3f\n', min(output_values), max(output_values));
-fprintf('  Baseline (median): %.3f\n', baseline);
-fprintf('  Sample size: %d\n', length(output_values));
-
-% Show top parameter impacts with detailed debugging
-fprintf('  Top parameter impacts:\n');
-for i = 1:min(n_show, 8)  % Show more parameters for debugging
-    idx = show_idx(i);
-    fprintf('    %s: %.3f to %.3f (Δ=%.3f)\n', param_names{idx}, ...
-        show_impacts(i, 1), show_impacts(i, 2), show_impacts(i, 3));
-end
-
-% Debug: Check if all min values are the same
-unique_mins = unique(show_impacts(:, 1));
-unique_maxs = unique(show_impacts(:, 2));
-fprintf('  Unique min values: %d, Unique max values: %d\n', length(unique_mins), length(unique_maxs));
 
 % Create figure
 fig = figure('Position', [300, 100, 800, max(400, 35*n_show)]);
