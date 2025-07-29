@@ -1,15 +1,15 @@
-function varargout = PSA_async_utils(command, varargin)
+function varargout = batch_async_utils(command, varargin)
 %PSA_ASYNC_UTILS Utility functions for asynchronous SLURM job management
 %
 % This function provides persistent job state management and asynchronous
 % monitoring capabilities for SLURM PSA jobs.
 %
 % Usage:
-%   PSA_async_utils('save_job_state', job_state, state_file)
-%   job_state = PSA_async_utils('load_job_state', state_file)
-%   status = PSA_async_utils('check_completion', state_file)
-%   [results, metadata] = PSA_async_utils('collect_results', state_file)
-%   PSA_async_utils('cleanup_job_state', state_file)
+%   batch_async_utils('save_job_state', job_state, state_file)
+%   job_state = batch_async_utils('load_job_state', state_file)
+%   status = batch_async_utils('check_completion', state_file)
+%   [results, metadata] = batch_async_utils('collect_results', state_file)
+%   batch_async_utils('cleanup_job_state', state_file)
 %
 % Commands:
 %   'save_job_state'   - Save job state to persistent file
@@ -72,7 +72,7 @@ try
     job_state = data.job_state;
     
     % Validate loaded state
-    required_fields = {'job_metadata', 'slurm_config', 'config', 'cache_info'};
+    required_fields = {'job_metadata', 'batch_config', 'config', 'cache_info'};
     for i = 1:length(required_fields)
         if ~isfield(job_state, required_fields{i})
             error('Invalid job state file - missing field: %s', required_fields{i});
@@ -93,7 +93,7 @@ function status = check_job_completion(state_file)
 job_state = load_job_state(state_file);
 
 % Use SSH utils if remote execution
-if job_state.slurm_config.use_ssh
+if job_state.batch_config.use_ssh
     [job_status, ~] = check_remote_job_status(job_state);
 else
     [job_status, ~] = check_local_job_status(job_state);
@@ -136,7 +136,7 @@ if ~completion_status.is_complete
 end
 
 % Collect results using appropriate method
-if job_state.slurm_config.use_ssh
+if job_state.batch_config.use_ssh
     [results, metadata] = collect_remote_results(job_state);
 else
     [results, metadata] = collect_local_results(job_state);
@@ -184,7 +184,7 @@ try
     job_state = load_job_state(state_file);
     
     % Clean up temporary files if enabled
-    if job_state.slurm_config.scratch_cleanup
+    if job_state.batch_config.scratch_cleanup
         cleanup_temp_files(job_state);
     end
     
@@ -203,7 +203,7 @@ function [job_status, success] = check_remote_job_status(job_state)
 %CHECK_REMOTE_JOB_STATUS Check job status on remote cluster via SSH
 
 job_metadata = job_state.job_metadata;
-slurm_config = job_state.slurm_config;
+batch_config = job_state.batch_config;
 
 n_jobs = job_metadata.n_jobs;
 job_status = struct();
@@ -223,7 +223,7 @@ try
         job_id_list = strjoin(valid_job_ids, ',');
         squeue_cmd = sprintf('squeue -j %s --format="%%i %%T" --noheader 2>/dev/null', job_id_list);
         
-        [status, output] = PSA_ssh_utils('exec', slurm_config, squeue_cmd);
+        [status, output] = batch_ssh_utils('exec', batch_config, squeue_cmd);
         
         % Parse squeue output - use containers.Map instead of struct for numeric job IDs
         queue_status = containers.Map();
@@ -252,10 +252,10 @@ try
             end
             
             % Check remote output file
-            remote_output_file = strrep(job_metadata.output_files{i}, pwd, slurm_config.remote_project_path);
+            remote_output_file = strrep(job_metadata.output_files{i}, pwd, batch_config.remote_project_path);
             check_cmd = sprintf('test -f "%s" && echo "EXISTS" || echo "MISSING"', remote_output_file);
             
-            [~, file_output] = PSA_ssh_utils('exec', slurm_config, check_cmd);
+            [~, file_output] = batch_ssh_utils('exec', batch_config, check_cmd);
             
             if contains(file_output, 'EXISTS')
                 job_status.job_states{i} = 'COMPLETED';
@@ -292,7 +292,7 @@ end
 function [job_status, success] = check_local_job_status(job_state)
 %CHECK_LOCAL_JOB_STATUS Check job status on local cluster
 
-% Use existing monitoring logic from PSA_monitor_slurm_jobs
+% Use existing monitoring logic from PSA_monitor_batch_jobs
 job_metadata = job_state.job_metadata;
 job_ids = job_metadata.job_ids;
 output_files = job_metadata.output_files;
@@ -358,7 +358,7 @@ function [results, metadata] = collect_remote_results(job_state)
 %COLLECT_REMOTE_RESULTS Collect results from remote cluster
 
 job_metadata = job_state.job_metadata;
-slurm_config = job_state.slurm_config;
+batch_config = job_state.batch_config;
 
 % Download output files from remote cluster
 local_output_dir = fullfile(fileparts(job_state.cache_info.cache_file), 'remote_outputs');
@@ -371,11 +371,11 @@ fprintf('📥 Downloading results from remote cluster...\n');
 % Get list of remote output files
 remote_output_files = {};
 for i = 1:job_metadata.n_jobs
-    remote_file = strrep(job_metadata.output_files{i}, pwd, slurm_config.remote_project_path);
+    remote_file = strrep(job_metadata.output_files{i}, pwd, batch_config.remote_project_path);
     
     % Check if file exists on remote
     check_cmd = sprintf('test -f "%s" && echo "EXISTS" || echo "MISSING"', remote_file);
-    [~, file_output] = PSA_ssh_utils('exec', slurm_config, check_cmd);
+    [~, file_output] = batch_ssh_utils('exec', batch_config, check_cmd);
     
     if contains(file_output, 'EXISTS')
         remote_output_files{end+1} = remote_file;
@@ -384,7 +384,7 @@ end
 
 % Download files
 if ~isempty(remote_output_files)
-    success = PSA_ssh_utils('download_files', slurm_config, remote_output_files, local_output_dir);
+    success = batch_ssh_utils('download_files', batch_config, remote_output_files, local_output_dir);
     if ~success
         error('Failed to download some result files from remote cluster');
     end
@@ -498,15 +498,15 @@ function cleanup_temp_files(job_state)
 %CLEANUP_TEMP_FILES Clean up temporary files (async version)
 
 job_metadata = job_state.job_metadata;
-slurm_config = job_state.slurm_config;
+batch_config = job_state.batch_config;
 project_name = job_state.project_name;
 
 fprintf('🧹 Cleaning up async temporary files...\n');
 
 % Clean up remote temporary files if using SSH
-if slurm_config.use_ssh
+if batch_config.use_ssh
     % Use the same cleanup logic as synchronous mode
-    cleanup_remote_slurm_files_async(slurm_config, project_name);
+    cleanup_remote_slurm_files_async(batch_config, project_name);
 else
     % Clean up local files (if any temporary files exist)
     fprintf('  🗑️  Local async cleanup (minimal files to clean)\n');
@@ -514,17 +514,17 @@ end
 
 end
 
-function cleanup_remote_slurm_files_async(slurm_config, project_name)
+function cleanup_remote_slurm_files_async(batch_config, project_name)
 %CLEANUP_REMOTE_SLURM_FILES_ASYNC Remote cleanup for async mode
 
 try
     % Define remote directories to clean up
-    remote_base_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs');
+    remote_base_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs');
     
     % Determine cleanup level
     cleanup_level = 'partial'; % default
-    if isfield(slurm_config, 'remote_cleanup_level')
-        cleanup_level = slurm_config.remote_cleanup_level;
+    if isfield(batch_config, 'remote_cleanup_level')
+        cleanup_level = batch_config.remote_cleanup_level;
     end
     
     switch lower(cleanup_level)
@@ -538,7 +538,7 @@ try
             % Remove input chunks
             input_chunks_dir = fullfile(remote_base_dir, 'input_chunks');
             cleanup_cmd = sprintf('rm -rf "%s"', input_chunks_dir);
-            [status, output] = PSA_ssh_utils('exec', slurm_config, cleanup_cmd);
+            [status, output] = batch_ssh_utils('exec', batch_config, cleanup_cmd);
             
             if status == 0
                 fprintf('    ✓ Removed remote input chunks\n');
@@ -549,7 +549,7 @@ try
             % Remove output chunks
             output_chunks_dir = fullfile(remote_base_dir, 'output_chunks');
             cleanup_cmd = sprintf('rm -rf "%s"', output_chunks_dir);
-            [status, output] = PSA_ssh_utils('exec', slurm_config, cleanup_cmd);
+            [status, output] = batch_ssh_utils('exec', batch_config, cleanup_cmd);
             
             if status == 0
                 fprintf('    ✓ Removed remote output chunks\n');
@@ -558,20 +558,20 @@ try
             end
             
         case 'complete'
-            fprintf('  🗑️  Complete cleanup: removing entire remote slurm_jobs directory\n');
+            fprintf('  🗑️  Complete cleanup: removing entire remote batch_jobs directory\n');
             cleanup_cmd = sprintf('rm -rf "%s"', remote_base_dir);
-            [status, output] = PSA_ssh_utils('exec', slurm_config, cleanup_cmd);
+            [status, output] = batch_ssh_utils('exec', batch_config, cleanup_cmd);
             
             if status == 0
-                fprintf('    ✓ Removed entire remote slurm_jobs directory\n');
+                fprintf('    ✓ Removed entire remote batch_jobs directory\n');
             else
-                fprintf('    ⚠️  Failed to remove remote slurm_jobs directory: %s\n', output);
+                fprintf('    ⚠️  Failed to remove remote batch_jobs directory: %s\n', output);
             end
             
         otherwise
             fprintf('  ⚠️  Unknown cleanup level ''%s'', using partial cleanup\n', cleanup_level);
             % Fall back to partial cleanup
-            cleanup_remote_slurm_files_async(struct(slurm_config, 'remote_cleanup_level', 'partial'), project_name);
+            cleanup_remote_slurm_files_async(struct(batch_config, 'remote_cleanup_level', 'partial'), project_name);
     end
     
 catch ME
@@ -586,8 +586,8 @@ function cleanup_local_temp_dirs(job_state)
 % This function cleans up the local temporary directories created during
 % async result collection:
 % - remote_outputs/ (downloaded result files)
-% - projects/{name}/slurm_jobs/input_chunks/ (parameter chunks)
-% - projects/{name}/slurm_jobs/output_chunks/ (local output files, if any)
+% - projects/{name}/batch_jobs/input_chunks/ (parameter chunks)
+% - projects/{name}/batch_jobs/output_chunks/ (local output files, if any)
 
 project_name = job_state.project_name;
 
@@ -600,7 +600,7 @@ if exist(remote_outputs_dir, 'dir')
 end
 
 % Clean up local SLURM job directories
-slurm_base_dir = fullfile('projects', project_name, 'slurm_jobs');
+slurm_base_dir = fullfile('projects', project_name, 'batch_jobs');
 
 % Clean up input_chunks (parameter files)
 input_chunks_dir = fullfile(slurm_base_dir, 'input_chunks');

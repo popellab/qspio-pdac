@@ -1,4 +1,4 @@
-function status = PSA_check_async_jobs(state_file, varargin)
+function status = batch_check_async_jobs(state_file, varargin)
 %PSA_CHECK_ASYNC_JOBS Check status of asynchronous SLURM PSA jobs
 %
 % Convenient wrapper function to check the completion status of async
@@ -14,10 +14,10 @@ function status = PSA_check_async_jobs(state_file, varargin)
 %
 % Example:
 %   % Check job status
-%   status = PSA_check_async_jobs('projects/pdac_2025/slurm_jobs/psa_job_state_abc123.mat');
+%   status = batch_check_async_jobs('projects/pdac_2025/slurm_jobs/psa_job_state_abc123.mat');
 %   
 %   % Check status quietly
-%   status = PSA_check_async_jobs(state_file, 'verbose', false);
+%   status = batch_check_async_jobs(state_file, 'verbose', false);
 
 % Parse optional inputs
 p = inputParser;
@@ -32,7 +32,7 @@ end
 
 try
     % Use async utils to check completion
-    status = PSA_async_utils('check_completion', state_file);
+    status = batch_async_utils('check_completion', state_file);
     
     if verbose
         % Display detailed status

@@ -1,5 +1,5 @@
-function PSA_simulate_worker(chunk_filename, project_name)
-%PSA_SIMULATE_WORKER Execute PSA simulation for a chunk of patients
+function batch_worker(chunk_filename, project_name)
+%BATCH_WORKER Execute PSA simulation for a chunk of patients
 %
 % This function runs on SLURM compute nodes to process a subset of patients.
 % It loads the parameter chunk, runs simulations, and saves results.
@@ -9,11 +9,11 @@ function PSA_simulate_worker(chunk_filename, project_name)
 %   project_name   - Project name (e.g., 'pdac_2025') - optional, will detect if not provided
 %
 % The function expects to find:
-%   - Model data in 'projects/{project_name}/slurm_jobs/input_chunks/model_data.mat'
-%   - Parameter chunk in 'projects/{project_name}/slurm_jobs/input_chunks/{chunk_filename}'
+%   - Model data in 'projects/{project_name}/batch_jobs/input_chunks/model_data.mat'
+%   - Parameter chunk in 'projects/{project_name}/batch_jobs/input_chunks/{chunk_filename}'
 %
 % Outputs:
-%   - Saves results to 'projects/{project_name}/slurm_jobs/output_chunks/chunk_XXX_results.mat'
+%   - Saves results to 'projects/{project_name}/batch_jobs/output_chunks/chunk_XXX_results.mat'
 
 try
     fprintf('🚀 PSA Worker starting for chunk: %s\n', chunk_filename);
@@ -33,7 +33,7 @@ try
     
     % Determine file paths using absolute paths
     current_dir = pwd;
-    base_dir = fullfile(current_dir, 'projects', project_name, 'slurm_jobs');
+    base_dir = fullfile(current_dir, 'projects', project_name, 'batch_jobs');
     input_dir = fullfile(base_dir, 'input_chunks');
     output_dir = fullfile(base_dir, 'output_chunks');
     

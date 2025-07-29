@@ -1,4 +1,4 @@
-function job_status = PSA_monitor_slurm_jobs(job_metadata, varargin)
+function job_status = batch_monitor_jobs(job_metadata, varargin)
 %PSA_MONITOR_SLURM_JOBS Monitor and display status of SLURM PSA jobs
 %
 % Provides real-time monitoring of SLURM job progress with detailed status
@@ -16,10 +16,10 @@ function job_status = PSA_monitor_slurm_jobs(job_metadata, varargin)
 %
 % Example:
 %   % Basic monitoring
-%   job_status = PSA_monitor_slurm_jobs(job_metadata);
+%   job_status = batch_monitor_jobs(job_metadata);
 %
 %   % Continuous monitoring with details
-%   PSA_monitor_slurm_jobs(job_metadata, 'refresh_interval', 15, 'show_details', true);
+%   batch_monitor_jobs(job_metadata, 'refresh_interval', 15, 'show_details', true);
 
 % Parse optional inputs
 p = inputParser;

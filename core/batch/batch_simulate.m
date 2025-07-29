@@ -1,4 +1,4 @@
-function [results, metadata] = PSA_simulate_slurm(model, params_in, dose_schedule, config, slurm_config, varargin)
+function [results, metadata] = batch_simulate(model, params_in, dose_schedule, config, batch_config, varargin)
 %PSA_SIMULATE_SLURM Run PSA simulations on SLURM cluster
 %
 % This function orchestrates PSA simulations across a SLURM cluster by:
@@ -12,7 +12,7 @@ function [results, metadata] = PSA_simulate_slurm(model, params_in, dose_schedul
 %   params_in     - Parameter structure from PSA_setup
 %   dose_schedule - Dosing schedule object
 %   config        - PSA configuration from PSA_config
-%   slurm_config  - SLURM configuration from PSA_slurm_config
+%   batch_config  - SLURM configuration from PSA_batch_config
 %   varargin      - Optional parameters (same as PSA_simulate)
 %
 % Outputs:
@@ -25,7 +25,7 @@ addParameter(p, 'overwrite', false, @islogical);
 addParameter(p, 'project_name', '', @ischar);
 addParameter(p, 'seed', [], @isnumeric);
 addParameter(p, 'execution_mode', 'slurm', @(x) ismember(x, {'local', 'slurm'})); % Accept but ignore
-addParameter(p, 'slurm_config', [], @isstruct); % Accept but ignore (already passed as parameter)
+addParameter(p, 'batch_config', [], @isstruct); % Accept but ignore (already passed as parameter)
 parse(p, varargin{:});
 
 % Set up project directories
@@ -60,25 +60,25 @@ if ~p.Results.overwrite && exist(cache_file, 'file')
 end
 
 % Set up SSH and async configurations (only after cache check)
-if slurm_config.use_ssh
+if batch_config.use_ssh
     % Test SSH connection
-    if ~PSA_ssh_utils('test_connection', slurm_config)
+    if ~batch_ssh_utils('test_connection', batch_config)
         error('SSH connection failed. Please check your SSH configuration.');
     end
     
     % Sync project to remote cluster
-    if ~isempty(slurm_config.remote_project_path)
-        PSA_ssh_utils('sync_project', slurm_config, pwd);
+    if ~isempty(batch_config.remote_project_path)
+        batch_ssh_utils('sync_project', batch_config, pwd);
     end
 end
 
 % Set up SLURM job directories
-slurm_base_dir = fullfile('projects', project_name, 'slurm_jobs');
+slurm_base_dir = fullfile('projects', project_name, 'batch_jobs');
 job_dirs = setup_slurm_directories(slurm_base_dir);
 
 % Set up remote directories if using SSH
-if slurm_config.use_ssh
-    setup_remote_slurm_directories(slurm_config, project_name);
+if batch_config.use_ssh
+    setup_remote_slurm_directories(batch_config, project_name);
 end
 
 fprintf('🚀 Running PSA simulations on SLURM cluster (%d patients)...\n', config.n_patients);
@@ -87,15 +87,15 @@ fprintf('   Job directory: %s\n', slurm_base_dir);
 
 % Split patients into chunks
 n_patients = config.n_patients;
-patients_per_job = slurm_config.patients_per_job;
-n_jobs = ceil(n_patients / patients_per_job);
+jobs_per_chunk = batch_config.jobs_per_chunk;
+n_jobs = ceil(n_patients / jobs_per_chunk);
 
-fprintf('   Splitting into %d jobs (%d patients/job)...\n', n_jobs, patients_per_job);
+fprintf('   Splitting into %d jobs (%d patients/job)...\n', n_jobs, jobs_per_chunk);
 
 % Create job metadata
 job_metadata = struct();
 job_metadata.n_jobs = n_jobs;
-job_metadata.patients_per_job = patients_per_job;
+job_metadata.jobs_per_chunk = jobs_per_chunk;
 job_metadata.job_ids = cell(n_jobs, 1);
 job_metadata.chunk_files = cell(n_jobs, 1);
 job_metadata.output_files = cell(n_jobs, 1);
@@ -106,31 +106,31 @@ model_file = fullfile(job_dirs.input_chunks, 'model_data.mat');
 save(model_file, '-struct', 'model_data');
 
 % Upload model data to remote cluster if using SSH
-if slurm_config.use_ssh
-    remote_input_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs', 'input_chunks');
+if batch_config.use_ssh
+    remote_input_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'input_chunks');
     fprintf('   Uploading model data to: %s\n', remote_input_dir);
-    PSA_ssh_utils('upload_files', slurm_config, {model_file}, remote_input_dir);
+    batch_ssh_utils('upload_files', batch_config, {model_file}, remote_input_dir);
 end
 
 % Handle async mode
-if slurm_config.async_mode
+if batch_config.async_mode
     % Set up job state file for persistence
-    if isempty(slurm_config.job_state_file)
+    if isempty(batch_config.job_state_file)
         state_filename = sprintf('psa_job_state_%s.mat', cache_key);
-        slurm_config.job_state_file = fullfile(slurm_base_dir, state_filename);
+        batch_config.job_state_file = fullfile(slurm_base_dir, state_filename);
     end
     
     fprintf('🔄 Async mode enabled - jobs will run in background\n');
-    fprintf('   State file: %s\n', slurm_config.job_state_file);
-    fprintf('   Use PSA_check_async_jobs() to monitor progress\n');
+    fprintf('   State file: %s\n', batch_config.job_state_file);
+    fprintf('   Use batch_check_async_jobs() to monitor progress\n');
 end
 
 % Create parameter chunks and submit jobs
 submitted_jobs = [];
 for job_idx = 1:n_jobs
     % Determine patient range for this job
-    start_patient = (job_idx - 1) * patients_per_job + 1;
-    end_patient = min(job_idx * patients_per_job, n_patients);
+    start_patient = (job_idx - 1) * jobs_per_chunk + 1;
+    end_patient = min(job_idx * jobs_per_chunk, n_patients);
     patient_range = start_patient:end_patient;
     
     % Create parameter chunk for this job
@@ -144,13 +144,13 @@ for job_idx = 1:n_jobs
     job_metadata.chunk_files{job_idx} = chunk_filepath;
     
     % Upload parameter chunk to remote cluster if using SSH
-    if slurm_config.use_ssh
-        remote_input_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs', 'input_chunks');
-        PSA_ssh_utils('upload_files', slurm_config, {chunk_filepath}, remote_input_dir);
+    if batch_config.use_ssh
+        remote_input_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'input_chunks');
+        batch_ssh_utils('upload_files', batch_config, {chunk_filepath}, remote_input_dir);
     end
     
     % Submit SLURM job
-    job_id = submit_slurm_job(job_idx, chunk_filename, slurm_config, job_dirs, project_name);
+    job_id = submit_slurm_job(job_idx, chunk_filename, batch_config, job_dirs, project_name);
     
     if ~isempty(job_id)
         job_metadata.job_ids{job_idx} = job_id;
@@ -158,9 +158,9 @@ for job_idx = 1:n_jobs
         
         % Expected output file (use absolute paths)
         output_filename = sprintf('chunk_%03d_results.mat', job_idx);
-        if slurm_config.use_ssh
-            job_metadata.output_files{job_idx} = fullfile(slurm_config.remote_project_path, ...
-                'projects', project_name, 'slurm_jobs', 'output_chunks', output_filename);
+        if batch_config.use_ssh
+            job_metadata.output_files{job_idx} = fullfile(batch_config.remote_project_path, ...
+                'projects', project_name, 'batch_jobs', 'output_chunks', output_filename);
         else
             job_metadata.output_files{job_idx} = fullfile(job_dirs.output_chunks, output_filename);
         end
@@ -172,48 +172,48 @@ for job_idx = 1:n_jobs
     end
     
     % Throttle submission to avoid overwhelming scheduler
-    if mod(job_idx, slurm_config.max_concurrent_jobs) == 0 && job_idx < n_jobs
-        fprintf('  ⏸️  Pausing submission (throttling at %d concurrent jobs)...\n', slurm_config.max_concurrent_jobs);
+    if mod(job_idx, batch_config.max_concurrent_jobs) == 0 && job_idx < n_jobs
+        fprintf('  ⏸️  Pausing submission (throttling at %d concurrent jobs)...\n', batch_config.max_concurrent_jobs);
         pause(5);
     end
 end
 
 % Handle async vs sync execution modes
-if slurm_config.async_mode
+if batch_config.async_mode
     % Save job state for async monitoring
     job_state = struct();
     job_state.job_metadata = job_metadata;
-    job_state.slurm_config = slurm_config;
+    job_state.batch_config = batch_config;
     job_state.config = config;
     job_state.params_in = params_in;
     job_state.cache_info = struct('cache_file', cache_file, 'cache_key', cache_key);
     job_state.project_name = project_name;
     job_state.submission_time = now;
     
-    PSA_async_utils('save_job_state', job_state, slurm_config.job_state_file);
+    batch_async_utils('save_job_state', job_state, batch_config.job_state_file);
     
     % Return immediately with async metadata
     results = [];
     metadata = struct();
     metadata.execution_mode = 'slurm_async';
     metadata.cache_loaded = false;
-    metadata.async_state_file = slurm_config.job_state_file;
+    metadata.async_state_file = batch_config.job_state_file;
     metadata.submitted_job_ids = submitted_jobs;
     metadata.submission_time = now;
     
     fprintf('\n🚀 Jobs submitted in async mode!\n');
-    fprintf('   Monitor progress: PSA_check_async_jobs(''%s'')\n', slurm_config.job_state_file);
-    fprintf('   Collect results: PSA_collect_async_results(''%s'')\n', slurm_config.job_state_file);
+    fprintf('   Monitor progress: batch_check_async_jobs(''%s'')\n', batch_config.job_state_file);
+    fprintf('   Collect results: batch_collect_async_results(''%s'')\n', batch_config.job_state_file);
     
 else
     % Synchronous execution - wait for completion
     fprintf('\n📊 Monitoring job completion...\n');
-    [results, metadata] = monitor_and_collect_results(job_metadata, slurm_config, config);
+    [results, metadata] = monitor_and_collect_results(job_metadata, batch_config, config);
     
     % Add SLURM-specific metadata
     metadata.execution_mode = 'slurm';
     metadata.cache_loaded = false;
-    metadata.slurm_jobs = job_metadata;
+    metadata.batch_jobs = job_metadata;
     metadata.submitted_job_ids = submitted_jobs;
     
     % Save results to cache (same as PSA_simulate)
@@ -226,8 +226,8 @@ else
     end
     
     % Clean up temporary files if requested
-    if slurm_config.scratch_cleanup
-        cleanup_slurm_files(job_dirs, job_metadata, slurm_config, project_name);
+    if batch_config.scratch_cleanup
+        cleanup_slurm_files(job_dirs, job_metadata, batch_config, project_name);
     end
     
     fprintf('\n🎉 SLURM PSA simulation complete!\n');
@@ -266,13 +266,13 @@ cache_key = sprintf('%08x', hash_val);
 
 end
 
-function setup_remote_slurm_directories(slurm_config, project_name)
+function setup_remote_slurm_directories(batch_config, project_name)
 %SETUP_REMOTE_SLURM_DIRECTORIES Create SLURM job directories on remote cluster
 
 fprintf('📁 Setting up remote SLURM directories...\n');
 
 % Define remote directory structure (projects dir should be inside QSPIO-PDAC)
-remote_base_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs');
+remote_base_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs');
 fprintf('   Remote base directory: %s\n', remote_base_dir);
 remote_dirs = {
     fullfile(remote_base_dir, 'job_scripts');
@@ -284,7 +284,7 @@ remote_dirs = {
 % Create directories via SSH
 for i = 1:length(remote_dirs)
     mkdir_cmd = sprintf('mkdir -p "%s"', remote_dirs{i});
-    [status, output] = PSA_ssh_utils('exec', slurm_config, mkdir_cmd);
+    [status, output] = batch_ssh_utils('exec', batch_config, mkdir_cmd);
     
     if status ~= 0
         error('Failed to create remote directory %s: %s', remote_dirs{i}, output);
@@ -344,16 +344,16 @@ end
 
 end
 
-function job_id = submit_slurm_job(job_idx, chunk_filename, slurm_config, job_dirs, project_name)
+function job_id = submit_slurm_job(job_idx, chunk_filename, batch_config, job_dirs, project_name)
 %SUBMIT_SLURM_JOB Submit individual SLURM job for parameter chunk
 
 % Generate job script
-job_name = sprintf('%s_chunk_%03d', slurm_config.job_name_prefix, job_idx);
+job_name = sprintf('%s_chunk_%03d', batch_config.job_name_prefix, job_idx);
 script_filename = sprintf('%s.sh', job_name);
 script_filepath = fullfile(job_dirs.job_scripts, script_filename);
 
 % Create SLURM script content
-script_content = generate_slurm_script(job_name, chunk_filename, slurm_config, job_dirs, project_name);
+script_content = generate_slurm_script(job_name, chunk_filename, batch_config, job_dirs, project_name);
 
 % Write script file
 fid = fopen(script_filepath, 'w');
@@ -367,16 +367,16 @@ fclose(fid);
 system(sprintf('chmod +x "%s"', script_filepath));
 
 % Submit job (via SSH if remote)
-if slurm_config.use_ssh
+if batch_config.use_ssh
     % Upload script to remote cluster (match the directory structure we created)
-    remote_script_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs', 'job_scripts');
+    remote_script_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'job_scripts');
     fprintf('   Uploading script to: %s\n', remote_script_dir);
-    PSA_ssh_utils('upload_files', slurm_config, {script_filepath}, remote_script_dir);
+    batch_ssh_utils('upload_files', batch_config, {script_filepath}, remote_script_dir);
     
     % Submit via SSH
     remote_script_path = fullfile(remote_script_dir, script_filename);
     submit_cmd = sprintf('sbatch "%s"', remote_script_path);
-    [status, output] = PSA_ssh_utils('exec', slurm_config, submit_cmd);
+    [status, output] = batch_ssh_utils('exec', batch_config, submit_cmd);
 else
     % Local submission
     [status, output] = system(sprintf('sbatch "%s"', script_filepath));
@@ -397,13 +397,13 @@ end
 
 end
 
-function script_content = generate_slurm_script(job_name, chunk_filename, slurm_config, job_dirs, project_name)
+function script_content = generate_slurm_script(job_name, chunk_filename, batch_config, job_dirs, project_name)
 %GENERATE_SLURM_SCRIPT Create SLURM batch script content
 
 % Determine project path (local vs remote)
-if slurm_config.use_ssh && ~isempty(slurm_config.remote_project_path)
-    project_path = slurm_config.remote_project_path;
-    log_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs', 'logs');
+if batch_config.use_ssh && ~isempty(batch_config.remote_project_path)
+    project_path = batch_config.remote_project_path;
+    log_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'logs');
 else
     project_path = pwd;
     log_dir = job_dirs.logs;
@@ -417,21 +417,21 @@ script_content = sprintf(['#!/bin/bash\n' ...
     '#SBATCH --output=%s\n' ...
     '#SBATCH --error=%s\n'], ...
     job_name, ...
-    slurm_config.partition, ...
-    slurm_config.time_limit, ...
-    slurm_config.memory_per_job, ...
+    batch_config.partition, ...
+    batch_config.time_limit, ...
+    batch_config.memory_per_job, ...
     fullfile(log_dir, sprintf('%s_%%j.out', job_name)), ...
     fullfile(log_dir, sprintf('%s_%%j.err', job_name)));
 
 % Add optional SLURM directives
-if ~isempty(slurm_config.qos)
-    script_content = [script_content sprintf('#SBATCH --qos=%s\n', slurm_config.qos)];
+if ~isempty(batch_config.qos)
+    script_content = [script_content sprintf('#SBATCH --qos=%s\n', batch_config.qos)];
 end
-if ~isempty(slurm_config.account)
-    script_content = [script_content sprintf('#SBATCH --account=%s\n', slurm_config.account)];
+if ~isempty(batch_config.account)
+    script_content = [script_content sprintf('#SBATCH --account=%s\n', batch_config.account)];
 end
-if ~isempty(slurm_config.sbatch_extra_args)
-    script_content = [script_content sprintf('%s\n', slurm_config.sbatch_extra_args)];
+if ~isempty(batch_config.sbatch_extra_args)
+    script_content = [script_content sprintf('%s\n', batch_config.sbatch_extra_args)];
 end
 
 % Add module loading and execution
@@ -441,17 +441,17 @@ script_content = [script_content sprintf(['\n' ...
     'echo "Node: $SLURMD_NODENAME"\n\n' ...
     'module load %s\n\n' ...
     'cd "%s"\n\n' ...
-    'matlab -nodisplay -nodesktop -nosplash %s -r "PSA_simulate_worker(''%s'', ''%s''); exit"\n\n' ...
+    'matlab -nodisplay -nodesktop -nosplash %s -r "batch_worker(''%s'', ''%s''); exit"\n\n' ...
     'echo "Job completed at $(date)"\n'], ...
-    slurm_config.matlab_module, ...
+    batch_config.matlab_module, ...
     project_path, ...
-    slurm_config.matlab_extra_args, ...
+    batch_config.matlab_extra_args, ...
     chunk_filename, ...
     project_name)];
 
 end
 
-function [results, metadata] = monitor_and_collect_results(job_metadata, slurm_config, config)
+function [results, metadata] = monitor_and_collect_results(job_metadata, batch_config, config)
 %MONITOR_AND_COLLECT_RESULTS Monitor jobs and collect results when complete
 
 n_jobs = job_metadata.n_jobs;
@@ -474,10 +474,10 @@ while sum(completed_jobs) < n_jobs && elapsed_time < max_wait_time
             
             % Check if output file exists (local vs remote)
             file_exists = false;
-            if slurm_config.use_ssh
+            if batch_config.use_ssh
                 % Check remote file via SSH
                 check_cmd = sprintf('test -f "%s" && echo "EXISTS" || echo "MISSING"', output_file);
-                [status, ssh_output] = PSA_ssh_utils('exec', slurm_config, check_cmd);
+                [status, ssh_output] = batch_ssh_utils('exec', batch_config, check_cmd);
                 file_exists = (status == 0 && contains(ssh_output, 'EXISTS'));
             else
                 % Check local file
@@ -510,7 +510,7 @@ all_results = [];
 all_status = [];
 
 % Set up temporary directory for downloaded results if using SSH
-if slurm_config.use_ssh
+if batch_config.use_ssh
     temp_download_dir = fullfile(tempdir, sprintf('psa_results_%s', datestr(now, 'yyyymmdd_HHMMSS')));
     if ~exist(temp_download_dir, 'dir')
         mkdir(temp_download_dir);
@@ -523,12 +523,12 @@ for job_idx = 1:n_jobs
         try
             output_file = job_metadata.output_files{job_idx};
             
-            if slurm_config.use_ssh
+            if batch_config.use_ssh
                 % Download remote file to temporary location
                 [~, filename, ext] = fileparts(output_file);
                 local_output_file = fullfile(temp_download_dir, [filename, ext]);
                 
-                success = PSA_ssh_utils('download_files', slurm_config, {output_file}, temp_download_dir);
+                success = batch_ssh_utils('download_files', batch_config, {output_file}, temp_download_dir);
                 if ~success
                     warning('Failed to download results from job %d', job_idx);
                     continue;
@@ -557,7 +557,7 @@ for job_idx = 1:n_jobs
 end
 
 % Clean up temporary directory if used
-if slurm_config.use_ssh && exist('temp_download_dir', 'var') && exist(temp_download_dir, 'dir')
+if batch_config.use_ssh && exist('temp_download_dir', 'var') && exist(temp_download_dir, 'dir')
     rmdir(temp_download_dir, 's');
     fprintf('  🧹 Cleaned up temporary download directory\n');
 end
@@ -584,7 +584,7 @@ metadata.summary = struct('n_success', n_success, 'n_failed_ic', n_failed_ic, 'n
 
 end
 
-function cleanup_slurm_files(job_dirs, job_metadata, slurm_config, project_name)
+function cleanup_slurm_files(job_dirs, job_metadata, batch_config, project_name)
 %CLEANUP_SLURM_FILES Remove temporary SLURM job files (local and remote)
 
 fprintf('🧹 Cleaning up temporary SLURM files...\n');
@@ -602,9 +602,9 @@ if exist(job_dirs.output_chunks, 'dir')
 end
 
 % Clean up remote files if using SSH
-if slurm_config.use_ssh
+if batch_config.use_ssh
     fprintf('  🌐 Cleaning up remote SLURM files...\n');
-    cleanup_remote_slurm_files(slurm_config, project_name);
+    cleanup_remote_slurm_files(batch_config, project_name);
 end
 
 % Keep job scripts and logs for debugging (both local and remote)
@@ -612,17 +612,17 @@ fprintf('  ✓ Cleanup complete (kept logs and scripts for debugging)\n');
 
 end
 
-function cleanup_remote_slurm_files(slurm_config, project_name)
+function cleanup_remote_slurm_files(batch_config, project_name)
 %CLEANUP_REMOTE_SLURM_FILES Remove temporary files from remote cluster
 
 try
     % Define remote directories to clean up
-    remote_base_dir = fullfile(slurm_config.remote_project_path, 'projects', project_name, 'slurm_jobs');
+    remote_base_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs');
     
     % Determine cleanup level
     cleanup_level = 'partial'; % default
-    if isfield(slurm_config, 'remote_cleanup_level')
-        cleanup_level = slurm_config.remote_cleanup_level;
+    if isfield(batch_config, 'remote_cleanup_level')
+        cleanup_level = batch_config.remote_cleanup_level;
     end
     
     switch lower(cleanup_level)
@@ -636,7 +636,7 @@ try
             % Remove input chunks (contains model data and parameter chunks)
             input_chunks_dir = fullfile(remote_base_dir, 'input_chunks');
             cleanup_cmd = sprintf('rm -rf "%s"', input_chunks_dir);
-            [status, output] = PSA_ssh_utils('exec', slurm_config, cleanup_cmd);
+            [status, output] = batch_ssh_utils('exec', batch_config, cleanup_cmd);
             
             if status == 0
                 fprintf('    ✓ Removed remote input chunks\n');
@@ -647,7 +647,7 @@ try
             % Remove output chunks (results are cached locally)
             output_chunks_dir = fullfile(remote_base_dir, 'output_chunks');
             cleanup_cmd = sprintf('rm -rf "%s"', output_chunks_dir);
-            [status, output] = PSA_ssh_utils('exec', slurm_config, cleanup_cmd);
+            [status, output] = batch_ssh_utils('exec', batch_config, cleanup_cmd);
             
             if status == 0
                 fprintf('    ✓ Removed remote output chunks\n');
@@ -656,20 +656,20 @@ try
             end
             
         case 'complete'
-            fprintf('    🗑️  Complete cleanup: removing entire remote slurm_jobs directory\n');
+            fprintf('    🗑️  Complete cleanup: removing entire remote batch_jobs directory\n');
             cleanup_cmd = sprintf('rm -rf "%s"', remote_base_dir);
-            [status, output] = PSA_ssh_utils('exec', slurm_config, cleanup_cmd);
+            [status, output] = batch_ssh_utils('exec', batch_config, cleanup_cmd);
             
             if status == 0
-                fprintf('    ✓ Removed entire remote slurm_jobs directory\n');
+                fprintf('    ✓ Removed entire remote batch_jobs directory\n');
             else
-                fprintf('    ⚠️  Failed to remove remote slurm_jobs directory: %s\n', output);
+                fprintf('    ⚠️  Failed to remove remote batch_jobs directory: %s\n', output);
             end
             
         otherwise
             fprintf('    ⚠️  Unknown cleanup level ''%s'', using partial cleanup\n', cleanup_level);
             % Fall back to partial cleanup
-            cleanup_remote_slurm_files(struct(slurm_config, 'remote_cleanup_level', 'partial'), project_name);
+            cleanup_remote_slurm_files(struct(batch_config, 'remote_cleanup_level', 'partial'), project_name);
     end
     
 catch ME

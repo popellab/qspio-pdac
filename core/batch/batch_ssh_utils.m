@@ -1,14 +1,14 @@
-function varargout = PSA_ssh_utils(command, slurm_config, varargin)
-%PSA_SSH_UTILS Utility functions for SSH-based remote SLURM operations
+function varargout = batch_ssh_utils(command, batch_config, varargin)
+%BATCH_SSH_UTILS Utility functions for SSH-based remote batch operations
 %
 % This function provides a unified interface for executing commands on
 % remote SLURM clusters via SSH, with proper error handling and authentication.
 %
 % Usage:
-%   [status, output] = PSA_ssh_utils('exec', slurm_config, remote_command)
-%   success = PSA_ssh_utils('test_connection', slurm_config)
-%   PSA_ssh_utils('upload_files', slurm_config, local_files, remote_dir)
-%   PSA_ssh_utils('download_files', slurm_config, remote_files, local_dir)
+%   [status, output] = batch_ssh_utils('exec', batch_config, remote_command)
+%   success = batch_ssh_utils('test_connection', batch_config)
+%   batch_ssh_utils('upload_files', batch_config, local_files, remote_dir)
+%   batch_ssh_utils('download_files', batch_config, remote_files, local_dir)
 %
 % Commands:
 %   'exec'            - Execute command on remote cluster
@@ -19,19 +19,19 @@ function varargout = PSA_ssh_utils(command, slurm_config, varargin)
 
 switch command
     case 'exec'
-        [varargout{1}, varargout{2}] = ssh_exec_command(slurm_config, varargin{:});
+        [varargout{1}, varargout{2}] = ssh_exec_command(batch_config, varargin{:});
         
     case 'test_connection'
-        varargout{1} = test_ssh_connection(slurm_config);
+        varargout{1} = test_ssh_connection(batch_config);
         
     case 'upload_files'
-        varargout{1} = upload_files_ssh(slurm_config, varargin{:});
+        varargout{1} = upload_files_ssh(batch_config, varargin{:});
         
     case 'download_files'
-        varargout{1} = download_files_ssh(slurm_config, varargin{:});
+        varargout{1} = download_files_ssh(batch_config, varargin{:});
         
     case 'sync_project'
-        varargout{1} = sync_project_ssh(slurm_config, varargin{:});
+        varargout{1} = sync_project_ssh(batch_config, varargin{:});
         
     otherwise
         error('Unknown command: %s', command);
@@ -39,15 +39,15 @@ end
 
 end
 
-function [status, output] = ssh_exec_command(slurm_config, remote_command)
+function [status, output] = ssh_exec_command(batch_config, remote_command)
 %SSH_EXEC_COMMAND Execute command on remote cluster via SSH
 
-if ~slurm_config.use_ssh
+if ~batch_config.use_ssh
     error('SSH is not enabled in SLURM configuration');
 end
 
 % Build SSH command
-ssh_cmd = build_ssh_command(slurm_config);
+ssh_cmd = build_ssh_command(batch_config);
 
 % Add remote command with proper escaping
 full_command = sprintf('%s "%s"', ssh_cmd, escape_shell_command(remote_command));
@@ -64,18 +64,18 @@ end
 
 end
 
-function success = test_ssh_connection(slurm_config)
+function success = test_ssh_connection(batch_config)
 %TEST_SSH_CONNECTION Test SSH connection to remote cluster
 
-if ~slurm_config.use_ssh
+if ~batch_config.use_ssh
     success = true; % Local execution, no SSH needed
     return;
 end
 
-fprintf('🔐 Testing SSH connection to %s...\n', slurm_config.ssh_host);
+fprintf('🔐 Testing SSH connection to %s...\n', batch_config.ssh_host);
 
 try
-    [status, output] = ssh_exec_command(slurm_config, 'echo "SSH connection successful"');
+    [status, output] = ssh_exec_command(batch_config, 'echo "SSH connection successful"');
     
     if status == 0 && contains(output, 'SSH connection successful')
         fprintf('✅ SSH connection successful\n');
@@ -92,10 +92,10 @@ end
 
 end
 
-function success = upload_files_ssh(slurm_config, local_files, remote_dir)
+function success = upload_files_ssh(batch_config, local_files, remote_dir)
 %UPLOAD_FILES_SSH Upload files to remote cluster using scp
 
-if ~slurm_config.use_ssh
+if ~batch_config.use_ssh
     success = true; % Local execution, no upload needed
     return;
 end
@@ -116,8 +116,8 @@ for i = 1:length(local_files)
     end
     
     % Build scp command
-    scp_cmd = build_scp_command(slurm_config, 'upload');
-    remote_path = sprintf('%s@%s:%s/', slurm_config.ssh_user, slurm_config.ssh_host, remote_dir);
+    scp_cmd = build_scp_command(batch_config, 'upload');
+    remote_path = sprintf('%s@%s:%s/', batch_config.ssh_user, batch_config.ssh_host, remote_dir);
     
     full_command = sprintf('%s "%s" "%s"', scp_cmd, local_file, remote_path);
     
@@ -133,10 +133,10 @@ end
 
 end
 
-function success = download_files_ssh(slurm_config, remote_files, local_dir)
+function success = download_files_ssh(batch_config, remote_files, local_dir)
 %DOWNLOAD_FILES_SSH Download files from remote cluster using scp
 
-if ~slurm_config.use_ssh
+if ~batch_config.use_ssh
     success = true; % Local execution, no download needed
     return;
 end
@@ -156,8 +156,8 @@ for i = 1:length(remote_files)
     remote_file = remote_files{i};
     
     % Build scp command
-    scp_cmd = build_scp_command(slurm_config, 'download');
-    remote_path = sprintf('%s@%s:%s', slurm_config.ssh_user, slurm_config.ssh_host, remote_file);
+    scp_cmd = build_scp_command(batch_config, 'download');
+    remote_path = sprintf('%s@%s:%s', batch_config.ssh_user, batch_config.ssh_host, remote_file);
     
     full_command = sprintf('%s "%s" "%s/"', scp_cmd, remote_path, local_dir);
     
@@ -174,10 +174,10 @@ end
 
 end
 
-function success = sync_project_ssh(slurm_config, local_project_dir)
+function success = sync_project_ssh(batch_config, local_project_dir)
 %SYNC_PROJECT_SSH Sync entire project directory to remote cluster
 
-if ~slurm_config.use_ssh
+if ~batch_config.use_ssh
     success = true; % Local execution, no sync needed
     return;
 end
@@ -185,8 +185,8 @@ end
 fprintf('🔄 Syncing project directory to remote cluster...\n');
 
 % Use rsync for efficient directory synchronization
-rsync_cmd = build_rsync_command(slurm_config);
-remote_path = sprintf('%s@%s:%s', slurm_config.ssh_user, slurm_config.ssh_host, slurm_config.remote_project_path);
+rsync_cmd = build_rsync_command(batch_config);
+remote_path = sprintf('%s@%s:%s', batch_config.ssh_user, batch_config.ssh_host, batch_config.remote_project_path);
 
 % Include only essential files: .m files and parameters/ directory
 % Using include patterns with --prune-empty-dirs to sync only what we need
@@ -214,43 +214,43 @@ end
 
 end
 
-function ssh_cmd = build_ssh_command(slurm_config)
+function ssh_cmd = build_ssh_command(batch_config)
 %BUILD_SSH_COMMAND Build SSH command with proper authentication
 
 ssh_cmd = 'ssh';
 
 % Add SSH key if specified
-if ~isempty(slurm_config.ssh_key)
-    ssh_cmd = sprintf('%s -i "%s"', ssh_cmd, slurm_config.ssh_key);
+if ~isempty(batch_config.ssh_key)
+    ssh_cmd = sprintf('%s -i "%s"', ssh_cmd, batch_config.ssh_key);
 end
 
 % Add extra SSH arguments
-if ~isempty(slurm_config.ssh_extra_args)
-    ssh_cmd = sprintf('%s %s', ssh_cmd, slurm_config.ssh_extra_args);
+if ~isempty(batch_config.ssh_extra_args)
+    ssh_cmd = sprintf('%s %s', ssh_cmd, batch_config.ssh_extra_args);
 end
 
 % Add user and host
-if ~isempty(slurm_config.ssh_user)
-    ssh_cmd = sprintf('%s %s@%s', ssh_cmd, slurm_config.ssh_user, slurm_config.ssh_host);
+if ~isempty(batch_config.ssh_user)
+    ssh_cmd = sprintf('%s %s@%s', ssh_cmd, batch_config.ssh_user, batch_config.ssh_host);
 else
-    ssh_cmd = sprintf('%s %s', ssh_cmd, slurm_config.ssh_host);
+    ssh_cmd = sprintf('%s %s', ssh_cmd, batch_config.ssh_host);
 end
 
 end
 
-function scp_cmd = build_scp_command(slurm_config, direction)
+function scp_cmd = build_scp_command(batch_config, direction)
 %BUILD_SCP_COMMAND Build scp command with proper authentication
 
 scp_cmd = 'scp';
 
 % Add SSH key if specified
-if ~isempty(slurm_config.ssh_key)
-    scp_cmd = sprintf('%s -i "%s"', scp_cmd, slurm_config.ssh_key);
+if ~isempty(batch_config.ssh_key)
+    scp_cmd = sprintf('%s -i "%s"', scp_cmd, batch_config.ssh_key);
 end
 
 % Add extra SSH arguments (convert for scp)
-if ~isempty(slurm_config.ssh_extra_args)
-    ssh_opts = sprintf('-o "%s"', strrep(slurm_config.ssh_extra_args, ' ', '" -o "'));
+if ~isempty(batch_config.ssh_extra_args)
+    ssh_opts = sprintf('-o "%s"', strrep(batch_config.ssh_extra_args, ' ', '" -o "'));
     scp_cmd = sprintf('%s %s', scp_cmd, ssh_opts);
 end
 
@@ -259,18 +259,18 @@ scp_cmd = sprintf('%s -r', scp_cmd);
 
 end
 
-function rsync_cmd = build_rsync_command(slurm_config)
+function rsync_cmd = build_rsync_command(batch_config)
 %BUILD_RSYNC_COMMAND Build rsync command with SSH configuration
 
 rsync_cmd = 'rsync -avz --delete';
 
 % Build SSH command for rsync
 ssh_cmd = 'ssh';
-if ~isempty(slurm_config.ssh_key)
-    ssh_cmd = sprintf('%s -i "%s"', ssh_cmd, slurm_config.ssh_key);
+if ~isempty(batch_config.ssh_key)
+    ssh_cmd = sprintf('%s -i "%s"', ssh_cmd, batch_config.ssh_key);
 end
-if ~isempty(slurm_config.ssh_extra_args)
-    ssh_cmd = sprintf('%s %s', ssh_cmd, slurm_config.ssh_extra_args);
+if ~isempty(batch_config.ssh_extra_args)
+    ssh_cmd = sprintf('%s %s', ssh_cmd, batch_config.ssh_extra_args);
 end
 
 rsync_cmd = sprintf('%s -e "%s"', rsync_cmd, ssh_cmd);

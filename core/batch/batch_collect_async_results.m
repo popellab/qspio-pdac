@@ -1,4 +1,4 @@
-function [results, metadata] = PSA_collect_async_results(state_file, varargin)
+function [results, metadata] = batch_collect_async_results(state_file, varargin)
 %PSA_COLLECT_ASYNC_RESULTS Collect results from completed async SLURM jobs
 %
 % Collects and combines results from asynchronous SLURM PSA jobs,
@@ -16,10 +16,10 @@ function [results, metadata] = PSA_collect_async_results(state_file, varargin)
 %
 % Example:
 %   % Wait for completion and collect results
-%   [results, metadata] = PSA_collect_async_results(state_file);
+%   [results, metadata] = batch_collect_async_results(state_file);
 %   
 %   % Collect partial results from completed jobs
-%   [results, metadata] = PSA_collect_async_results(state_file, 'force_partial', true);
+%   [results, metadata] = batch_collect_async_results(state_file, 'force_partial', true);
 
 % Parse optional inputs
 p = inputParser;
@@ -34,7 +34,7 @@ fprintf('📥 Collecting async PSA results...\n');
 
 try
     % Check job completion status first
-    status = PSA_async_utils('check_completion', state_file);
+    status = batch_async_utils('check_completion', state_file);
     
     if ~status.is_complete && ~force_partial
         error(['Not all jobs are complete (%d/%d). Use ''force_partial'', true ' ...
@@ -48,7 +48,7 @@ try
     end
     
     % Collect results using async utils
-    [results, metadata] = PSA_async_utils('collect_results', state_file);
+    [results, metadata] = batch_async_utils('collect_results', state_file);
     
     % Display collection summary
     fprintf('✅ Result collection complete!\n');
@@ -63,7 +63,7 @@ try
     
     % Clean up state file if requested
     if cleanup_state
-        PSA_async_utils('cleanup_job_state', state_file);
+        batch_async_utils('cleanup_job_state', state_file);
         fprintf('🧹 Job state cleaned up\n');
     else
         fprintf('ℹ️  Job state preserved: %s\n', state_file);

@@ -15,7 +15,7 @@ function [results, metadata] = PSA_simulate(model, params_in, dose_schedule, con
 %                   'project_name', 'name' - Set custom project name (default: auto-detect)
 %                   'seed', value - Random seed used for parameter generation (for cache key)
 %                   'execution_mode', 'local'|'slurm' - Execution mode (default: 'local')
-%                   'slurm_config', config - SLURM configuration (required for slurm mode)
+%                   'batch_config', config - Batch configuration (required for slurm mode)
 %
 % Outputs:
 %   results   - Array of simulation results
@@ -26,9 +26,9 @@ function [results, metadata] = PSA_simulate(model, params_in, dose_schedule, con
 %   [results, metadata] = PSA_simulate(model, params_in, dose_schedule, config);
 %
 %   % SLURM cluster execution
-%   slurm_config = PSA_slurm_config();
+%   batch_config = batch_config();
 %   [results, metadata] = PSA_simulate(model, params_in, dose_schedule, config, ...
-%       'execution_mode', 'slurm', 'slurm_config', slurm_config);
+%       'execution_mode', 'slurm', 'batch_config', batch_config);
 
 % Parse optional inputs
 p = inputParser;
@@ -36,21 +36,21 @@ addParameter(p, 'overwrite', false, @islogical);
 addParameter(p, 'project_name', '', @ischar);
 addParameter(p, 'seed', [], @isnumeric);
 addParameter(p, 'execution_mode', 'local', @(x) ismember(x, {'local', 'slurm'}));
-addParameter(p, 'slurm_config', [], @isstruct);
+addParameter(p, 'batch_config', [], @isstruct);
 parse(p, varargin{:});
 overwrite_cache = p.Results.overwrite;
 custom_project_name = p.Results.project_name;
 seed_value = p.Results.seed;
 execution_mode = p.Results.execution_mode;
-slurm_config = p.Results.slurm_config;
+batch_config = p.Results.batch_config;
 
-% Validate SLURM configuration
+% Validate batch configuration for SLURM execution
 if strcmp(execution_mode, 'slurm')
-    if isempty(slurm_config)
-        error('SLURM configuration required when execution_mode is ''slurm''. Use PSA_slurm_config() to create one.');
+    if isempty(batch_config)
+        error('Batch configuration required when execution_mode is ''slurm''. Use batch_config() to create one.');
     end
-    % Delegate to SLURM implementation
-    [results, metadata] = PSA_simulate_slurm(model, params_in, dose_schedule, config, slurm_config, varargin{:});
+    % Delegate to batch implementation
+    [results, metadata] = batch_simulate(model, params_in, dose_schedule, config, batch_config, varargin{:});
     return;
 end
 

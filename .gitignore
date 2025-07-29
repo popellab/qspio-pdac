@@ -38,7 +38,10 @@ sources
 # PSA cache and temporary files
 projects/*/cache/
 projects/*/slurm_jobs/
+projects/*/batch_jobs/
 
 # Sensitive configuration files
-**/slurm_credentials.yaml
+**/batch_credentials.yaml
 **/slurm_config.yaml
+
+specs
