@@ -113,12 +113,13 @@ for i = 1:n_show
     max_val = show_impacts(i, 2);
 
     if ~isnan(min_val) && ~isnan(max_val)
-        % Create symmetric bars around baseline
-        bar_width = max_val - min_val;
-        bar_center = (min_val + max_val) / 2;
-
-        barh(i, bar_width, 'BaseValue', min_val, 'FaceColor', bar_color, ...
-            'EdgeColor', 'black', 'LineWidth', 1, 'BarWidth', 0.8);
+        % Create proper tornado bars using rectangle
+        y_pos = i - 0.4;  % Bar starts slightly below center
+        bar_height = 0.8; % Bar thickness
+        
+        % Draw rectangle from min_val to max_val
+        rectangle('Position', [min_val, y_pos, max_val - min_val, bar_height], ...
+            'FaceColor', bar_color, 'EdgeColor', 'black', 'LineWidth', 1);
 
         % Add min/max labels at bar ends
         text(min_val - (max(show_impacts(:, 2)) - min(show_impacts(:, 1))) * 0.02, i, ...
@@ -129,8 +130,8 @@ for i = 1:n_show
             sprintf('%.3f', max_val), 'FontSize', 9, 'HorizontalAlignment', 'left', ...
             'VerticalAlignment', 'middle', 'Color', 'blue', 'FontWeight', 'bold');
 
-        % Add range (impact) - show both absolute and relative to baseline
-        relative_impact = (show_impacts(i, 3) / baseline) * 100;
+        % Add range (impact) in center of bar
+        bar_center = (min_val + max_val) / 2;
         text(bar_center, i, sprintf('Δ=%.3f', show_impacts(i, 3)), ...
             'FontSize', 9, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
             'Color', 'white', 'FontWeight', 'bold');
