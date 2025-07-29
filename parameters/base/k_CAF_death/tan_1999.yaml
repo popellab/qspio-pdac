@@ -1,0 +1,93 @@
+# CAF Death Rate Parameter
+parameter_name: "k_CAF_death"
+parameter_units: "1/day"
+
+parameter_definition: >
+  Rate constant for death of activated (cancer-associated) fibroblasts in the 
+  tumor microenvironment.
+
+mathematical_role: >
+  First-order decay term for CAF population in the tumor compartment 
+  (`-k_CAF_death * [CAF]`).
+
+# Study Background
+study_overview: >
+  Although this paper studied lung fibrosis (not cancer), it measured baseline 
+  apoptosis in **activated fibroblasts** (myofibroblasts) vs. normal fibroblasts. 
+  Idiopathic pulmonary fibrosis (IPF) lung fibroblasts share a hyper-activated 
+  phenotype analogous to CAFs, so their death tendency under stress provides a 
+  proxy for CAF death rates.
+
+measurement_method: >
+  Primary **fibrotic lung fibroblasts** from IPF patients were cultured in 
+  low-serum (0.1%) medium for 4–5 days to assess spontaneous **apoptosis** 
+  (via TUNEL and flow cytometry) without additional stimuli 
+  [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=rum%20survival%20factors%20are%20known,to%20modulate%20apoptosis%2C%20fibrotic%20fibro). 
+  Normal fibroblasts were included for comparison.
+
+disease_context: >
+  Human in vitro (idiopathic pulmonary fibrosis lung fibroblasts, representing 
+  chronically activated fibroblasts outside a tumor).
+
+# Results and Data
+results:
+  value: 0.01
+  value_units: "1/day"
+  uncertainty: [0.005, 0.05]
+  uncertainty_type: "range"
+  distribution: "N/A"
+  
+  sample_description: >
+    Two IPF-derived fibroblast strains (denoted FF1, FF2) assessed; baseline 
+    apoptosis measured over 4 days in triplicate 
+    [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=were%20found%20to%20have%20a,The%20basal%20rate%20of). 
+    The range 4–18% apoptotic cells (depending on strain) was observed at day 4.
+  
+  notes_on_extraction: |
+    - Fibrotic (IPF) fibroblasts had **4% to 18%** of cells undergo apoptosis in 4 days 
+      under low-growth-factor conditions 
+      [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=were%20found%20to%20have%20a,The%20basal%20rate%20of). 
+      Converting 4–18% over 4 days:
+    ```matlab
+    frac_low = 0.04; frac_high = 0.18; days = 4;
+    k_low = -log(1 - frac_low) / days;    % ~0.010 per day
+    k_high = -log(1 - frac_high) / days;  % ~0.049 per day
+    ```
+    Thus, their intrinsic daily death rates ranged roughly from 0.01 to 0.05 day^−1 
+    when survival signals were minimal.
+    - These values likely **overestimate CAF death in tumors**, because in vivo CAFs 
+      receive continuous pro-survival signals (e.g. TGF-β, IL-6, MIF). Indeed, normal 
+      serum (10%) reduced fibrotic fibroblast apoptosis to near-baseline 
+      [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=rum%20survival%20factors%20are%20known,to%20modulate%20apoptosis%2C%20fibrotic%20fibro). 
+      In a tumor, many CAFs may experience strong survival signaling, making their 
+      effective baseline death rate much lower (comparable to or below that of normal 
+      fibroblasts).
+    - Notably, other studies show activated fibroblasts are *primed* for apoptosis if 
+      signals are withdrawn 
+      [citation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3549008/#:~:text=In%20liver%2C%20CAF%20likely%20originate,be%20uniquely%20sensitive%20to%20pro). 
+      This means therapies that remove tumor stimuli can rapidly induce CAF death 
+      (handled separately in the model by the `k_cell_clear` term).
+
+# Data Quality Assessment
+data_reliability: "MEDIUM"
+extraction_confidence: "HIGH"
+
+key_limitations:
+  - "IPF fibroblasts are used as an analog for CAFs; actual CAFs in cancer might 
+    behave differently."
+  - "Experiments were in vitro with extreme low serum to force apoptosis; in tumors, 
+    such extreme conditions are uncommon."
+  - "No direct data on CAF death in PDAC; translation assumes similar behavior of 
+    activated fibroblasts across pathologies."
+
+# Source Information
+sources:
+  Tan1999:
+    citation: "Tan A. *et al.*, **Am. J. Respir. Crit. Care Med.** 1999;159(1):220–227."
+    doi: "10.1164/ajrccm.159.1.9802104"
+    figure_or_table: "Text (p.223, col.1)"
+  Friedman2013:
+    description: >
+      Fibroblast activation increases apoptosis susceptibility (analogy to 
+      activation-induced cell death).
+    doi: "NA"

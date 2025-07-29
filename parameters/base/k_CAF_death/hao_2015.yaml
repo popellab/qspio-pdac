@@ -1,0 +1,71 @@
+# CAF Death Rate Parameter
+parameter_name: "k_CAF_death"
+parameter_units: "1/day"
+
+parameter_definition: >
+  Death rate constant of cancer-associated fibroblasts (CAFs) in the tumor stroma.
+
+mathematical_role: >
+  First-order removal term for CAF population (`-k_CAF_death * [CAF]` in tumor ODEs).
+
+# Study Background
+study_overview: >
+  In the same IPF model, the death rate for myofibroblasts (analogous to CAFs) was 
+  set equal to that of normal fibroblasts 
+  [citation](https://journals.plos.org/plosone/article/file?type=printable&id=10.1371/journal.pone.0135097#:~:text=dT%CE%B2%20degradation%20rate%20of%20TGF,19%20Mathematical%20Model%20of%20IPF). 
+  This suggests that, absent external triggers, activated fibroblasts were assumed to 
+  die at the same slow rate as normal ones.
+
+measurement_method: >
+  No direct measurement; **model assumption** carried over from prior fibrosis modeling. 
+  Implies myofibroblasts/CAFs have similar baseline turnover as resident fibroblasts.
+
+disease_context: >
+  In silico (fibrosis model parameter; references chronic fibroblast dynamics in vivo).
+
+# Results and Data
+results:
+  value: 0.0166
+  value_units: "1/day"
+  uncertainty: [0.0166, 0.0166]
+  uncertainty_type: "assumed_constant"
+  distribution: "N/A"
+  
+  sample_description: >
+    Parameter value (δ) for myofibroblast death in model; not an empirical dataset.
+  
+  notes_on_extraction: |
+    - The model explicitly uses **1.66×10^−2 day^−1** for both fibroblast and 
+      myofibroblast death rates 
+      [citation](https://journals.plos.org/plosone/article/file?type=printable&id=10.1371/journal.pone.0135097#:~:text=dT%CE%B2%20degradation%20rate%20of%20TGF,19%20Mathematical%20Model%20of%20IPF). 
+      The text shows *"df (fibroblast death) = 1.66×10^−2 day^−1"* and *"dm (myofibroblast 
+      death) = 1.66×10^−2 day^−1"*, indicating no change upon activation.
+    - This choice likely reflects a lack of data to the contrary; it effectively treats 
+      CAFs as having the same ~42-day half-life as normal fibroblasts (in steady-state 
+      conditions).
+    - We note that experimental evidence (e.g., from Tan *et al.* 1999) hints activated 
+      fibroblasts can be more apoptosis-prone when deprived of signals 
+      [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=were%20found%20to%20have%20a,The%20basal%20rate%20of), 
+      but in a signal-rich tumor environment their baseline survival may indeed be 
+      comparable to normal fibroblasts. The model's simplification aligns with that 
+      latter scenario.
+    - **Conversion:** Already in units of per day. It equals ~1.7% per day death, same 
+      as k_fib_death above.
+
+# Data Quality Assessment
+data_reliability: "LOW"
+extraction_confidence: "HIGH"
+
+key_limitations:
+  - "Derived from a non-cancer fibrosis model; no direct tumor CAF data."
+  - "Assumes no intrinsic difference in death rate between CAFs and normal fibroblasts, 
+    which may not hold if CAFs are more protected (or in some cases primed for death)."
+  - "Used as a baseline in absence of tumor reduction; does not account for 
+    therapy-induced apoptosis of CAFs (handled separately by other model terms)."
+
+# Source Information
+sources:
+  Hao2015:
+    citation: "Hao W. *et al.*, **PLoS ONE** 2015;10(9):e0135097."
+    doi: "10.1371/journal.pone.0135097"
+    figure_or_table: "Table 2 (excerpt: death rates)"

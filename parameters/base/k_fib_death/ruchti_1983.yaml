@@ -1,29 +1,78 @@
+# Fibroblast Death Rate Parameter
 parameter_name: "k_fib_death"
 parameter_units: "1/day"
-parameter_definition: "Rate constant for the death (loss) of normal fibroblasts in the tumor compartment per day."
-mathematical_role: "First-order decay term in fibroblast population dynamics (`-k_fib_death * [Fibroblasts]` in tumor volume)."
-study_overview: "This study measured in vivo turnover of dermal and connective tissue fibroblasts in healthy adult mice using long-term DNA labeling, to estimate how quickly fibroblast populations renew (implying cell loss/replacement rates). It provides an approximate lifespan for normal fibroblasts in quiescent tissues."
-measurement_method: "Repeated **tritiated thymidine labeling** over 30 days and **autoradiography** of fibroblast nuclei to track cumulative cell proliferation in various tissues [oai_citation:0‡link.springer.com](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). Turnover time was inferred assuming labeling accumulation is proportional to cell replacement."
-disease_context: "Mouse in vivo (healthy, non-tumor tissues: skin dermis, tendon, muscle connective tissue, etc.)"
+
+parameter_definition: >
+  Rate constant for the death (loss) of normal fibroblasts in the tumor 
+  compartment per day.
+
+mathematical_role: >
+  First-order decay term in fibroblast population dynamics 
+  (`-k_fib_death * [Fibroblasts]` in tumor volume).
+
+# Study Background
+study_overview: >
+  This study measured in vivo turnover of dermal and connective tissue 
+  fibroblasts in healthy adult mice using long-term DNA labeling, to estimate 
+  how quickly fibroblast populations renew (implying cell loss/replacement rates). 
+  It provides an approximate lifespan for normal fibroblasts in quiescent tissues.
+
+measurement_method: >
+  Repeated **tritiated thymidine labeling** over 30 days and **autoradiography** 
+  of fibroblast nuclei to track cumulative cell proliferation in various tissues 
+  [citation](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). 
+  Turnover time was inferred assuming labeling accumulation is proportional to 
+  cell replacement.
+
+disease_context: >
+  Mouse in vivo (healthy, non-tumor tissues: skin dermis, tendon, muscle 
+  connective tissue, etc.)
+
+# Results and Data
 results:
-  value: null
+  value: 0.0045
   value_units: "1/day"
   uncertainty: [0.001, 0.008]
   uncertainty_type: "range"
   distribution: "N/A"
-  sample_description: "Young adult female mice (multiple tissues examined, 30-day continuous labeling; fibroblast labeling indices measured over time; N not stated, multiple biopsy timepoints in ear skin)."
+  
+  sample_description: >
+    Young adult female mice (multiple tissues examined, 30-day continuous labeling; 
+    fibroblast labeling indices measured over time; N not stated, multiple biopsy 
+    timepoints in ear skin).
+  
   notes_on_extraction: |
-    - The paper reports **fibroblast turnover times** ranging *“from about 90 to more than 700 days”* depending on tissue [oai_citation:1‡link.springer.com](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). This is the time for a population to fully renew, assuming a roughly linear replacement rate. We convert this to a per-cell death rate (assuming steady state where death ≈ division rate).
-    - Taking 90 days as a faster turnover and 700 days as a slower turnover, the corresponding daily loss fractions are about 1/90 to 1/700 per day (1.1% to 0.14% per day). For an exponential decay interpretation, half-lives of 90–700 days would imply:
+    - The paper reports **fibroblast turnover times** ranging *"from about 90 to 
+      more than 700 days"* depending on tissue 
+      [citation](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). 
+      This is the time for a population to fully renew, assuming a roughly linear 
+      replacement rate. We convert this to a per-cell death rate (assuming steady 
+      state where death ≈ division rate).
+    - Taking 90 days as a faster turnover and 700 days as a slower turnover, the 
+      corresponding daily loss fractions are about 1/90 to 1/700 per day (1.1% to 
+      0.14% per day). For an exponential decay interpretation, half-lives of 90–700 
+      days would imply:
     ```matlab
     half_life_min = 90; half_life_max = 700;   % days
     k_max = log(2)/half_life_min;             % ~0.0077 1/day
     k_min = log(2)/half_life_max;             % ~0.00099 1/day
     ```
-    These values (~0.001–0.008 per day) represent the plausible range of **k_fib_death** for quiescent fibroblasts in vivo.
+    These values (~0.001–0.008 per day) represent the plausible range of 
+    **k_fib_death** for quiescent fibroblasts in vivo.
+
+# Data Quality Assessment
 data_reliability: "MEDIUM"
 extraction_confidence: "HIGH"
-key_limitations: ["Turnover was measured in healthy tissue, not in a tumor microenvironment (no tumor-derived survival/growth signals).", "Linear labeling assumption may over-simplify actual dynamics; true decay might be non-linear (exponential).", "Applies to resting fibroblasts; activated fibroblasts in tumors could behave differently."]
+
+key_limitations: 
+  - "Turnover was measured in healthy tissue, not in a tumor microenvironment 
+    (no tumor-derived survival/growth signals)."
+  - "Linear labeling assumption may over-simplify actual dynamics; true decay 
+    might be non-linear (exponential)."
+  - "Applies to resting fibroblasts; activated fibroblasts in tumors could 
+    behave differently."
+
+# Source Information
 sources:
   Ruchti1983:
     citation: "Ruchti C. *et al.*, **Cell Tissue Res.** 1983;232(3):625-636."

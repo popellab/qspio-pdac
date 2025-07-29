@@ -1,174 +1,224 @@
 ## Role & Goal
 
-You are an expert biomedical knowledge miner and quantitative modeler.
-
-Your task is to identify—or, failing that, derive—robust numerical values for the following model parameters:
+You are an expert biomedical knowledge miner and quantitative modeler. Identify—or, failing that, derive—robust numerical values and parametric priors for the following model parameters.
 
 ### PARAMETERS_TO_ESTIMATE:
+
 - **PARAM_A_NAME** — PARAM_A_DEFINITION (units: PARAM_A_UNITS)
 - **PARAM_B_NAME** — PARAM_B_DEFINITION (units: PARAM_B_UNITS)
 
 *(Add more as needed.)*
 
-## Model Context
+### Model / ODE Context (paste the relevant snippets)
 
-Use the following model/ODE context to understand each parameter's mathematical role and units, and to help map experimental readouts to model terms:
+- Paste the minimal ODE or reaction definitions that show exactly how each parameter enters the equations (multiplicative placement, saturations, Hill terms, etc.).
 
-```
-MODEL_CONTEXT_BLOCK
-```
+- Mirror how each parameter enters the equations in a `mathematical_role` field for every YAML.
 
-If a parameter multiplies or divides other state variables, reflect that precisely in the YAML `mathematical_role` field.
+### Target Biological Context
+
+- **Priority:** Human > (if absent) closest human in vitro/ex vivo > (if still absent) relevant animal in vivo.
+- **Disease/tissue focus:** {{YOUR_DISEASE_OR_TISSUE}}; steady-state baseline unless otherwise specified.
+- Use therapy-induced/withdrawal/stress datasets only as bounds; do not center priors on those unless explicitly requested.
 
 ---
 
-## What to Deliver (Artifacts)
+## What to Deliver
 
-### A) Source-level YAMLs (one per relevant paper/dataset)
+### 1) Source-level YAMLs (one per usable paper/dataset)
 
-For every paper with quantitative or quasi-quantitative information (direct or indirect), emit a YAML block following this exact schema (fill in all fields; use `null` where truly not applicable):
+- Only output YAML blocks. One block per source per parameter if the mapping differs. Fill every field; use `null` when truly inapplicable.
+- Convert all values to the target units for the parameter (state in `parameter_units`).
 
 ```yaml
 parameter_name: "PARAMETER_NAME"
 parameter_units: "UNITS"
 parameter_definition: "ONE_SENTENCE_DEFINITION"
 
-mathematical_role: "WHAT_THIS_PARAMETER_DOES_IN_THE_MODEL"
+mathematical_role: "Exact role in your model (e.g., -k * STATE, or Vmax * STATE * (S/(S+Km)) )."
 
-study_overview: "PLAIN_LANGUAGE_SUMMARY_OF_WHAT_WAS_MEASURED_AND_WHY_IT_RELEVANT"
+study_overview: "Plain-language summary of what was measured and why it maps to this parameter."
 
-measurement_method: "ASSAY/READOUT_USED_AND_WHAT_IT_REPORTS (e.g., ELISA for PINP, PRO-C3; hydroxyproline; [14C]-proline; Sircol)"
+measurement_method: "Assay/readout and what it reports (e.g., survival curve, Ki-67, BrdU/EdU, TUNEL, ELISA biomarker, SPR/BLI for kon/koff, imaging)."
 
-disease_context: "HUMAN/MOUSE/IN_VITRO/EX_VIVO + TISSUE/CANCER/HEALTHY_STATUS"
+disease_context: "Human/Mouse/In vitro/Ex vivo + tissue/cancer/healthy; treatment status."
 
 results:
-  value: NUMERIC_OR_NULL            # Converted to the target UNITS, if possible
+  value: NUMERIC_OR_NULL
   value_units: "UNITS"
-  uncertainty: [LOW, HIGH]          # Range or ±; put null if not reported
+  uncertainty: [LOW, HIGH]          # range or ±; null if not reported
   uncertainty_type: "95% CI | SD | SEM | plausible_range | null"
-  distribution: "Any distributional assumption/fitting; else 'N/A'"
-  sample_description: "N, replicates, timepoints, conditions, etc."
+  distribution: "N/A"               # source-level blocks don't fit parametric priors
+  sample_description: "N, replicates, timepoints, conditions."
   notes_on_extraction: |
-    - Quote the specific text/figure/table used ("…" + location).
-    - Show every conversion step explicitly (volumes, cell counts, time windows, MW, stoichiometries).
-    - If the analyte is a biomarker (e.g., PINP, PRO-C3), use its **own** molecular weight and **stoichiometry** to the molecule in question, not the molecule's MW, and state assumptions.
-    - Include a **brief MATLAB snippet** that reproduces the numeric conversion/derivation, e.g.:
-
-    ```matlab
-    % Example skeleton (replace):
-    conc_ng_per_ml = ...;
-    vol_ml = ...;
-    cells = ...;
-    duration_days = ...;
-    MW_analyte = ...;   % e.g., 115e3 for intact PINP, 42e3 for PRO-C3
-    mass_ng = conc_ng_per_ml * vol_ml;
-    mass_ng_per_day = mass_ng / duration_days;
-    g_per_cell_per_day = (mass_ng_per_day*1e-9) / cells;
-    mol_per_cell_per_day = g_per_cell_per_day / MW_analyte;
-    nmol_per_cell_per_day = mol_per_cell_per_day * 1e9
-    ```
+    - Quote the specific text/figure/table used ("…" + exact location).
+    - Show every conversion step to the target units with brief math.
+    - Include a short MATLAB snippet that reproduces the conversion.
 
 data_reliability: "HIGH | MEDIUM | LOW"
 extraction_confidence: "HIGH | MEDIUM | LOW"
-key_limitations: ["LIMITATION_1", "LIMITATION_2", "…"]
+key_limitations: ["LIMITATION_1", "LIMITATION_2"]
 
 sources:
   PRIMARY_KEY:
     citation: "FULL_CITATION"
     doi: "DOI_OR_PMID_OR_NA"
-    figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
+    figure_or_table: "e.g., Fig. 1A; Table 2; p. 123 lines 15–20"
   SECONDARY_KEY:
-    description: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
+    description: "Why included (e.g., assay stoichiometry, datasheet)"
     doi: "DOI_OR_NA"
 
 extracted_by: "YOUR_NAME"
 extraction_date: "YYYY-MM-DD"
-comments: "SHORT_NOTES (e.g., lower bound because medium-only; retention not captured; etc.)"
+comments: "Short notes (e.g., lower bound because medium-only; confounded by therapy; etc.)"
 ```
 
-### B) Synthesis YAML (one per parameter)
+### 2) Synthesis YAMLs (one per parameter)
 
-After all sources, emit a single synthesis YAML per parameter that consolidates evidence into a recommended point estimate and range for modeling:
+- Consolidate the sources into a recommended point estimate, model-usable uncertainty range, and a parametric prior with explicit fields {family, location, scale, notes}.
 
 ```yaml
 parameter_name: "PARAMETER_NAME"
 parameter_units: "UNITS"
 parameter_definition: "ONE_SENTENCE_DEFINITION"
 
-mathematical_role: "EXACT_ROLE_IN_MODEL (e.g., k * STATE * SATURATION * HILL_TERM)"
+mathematical_role: "Exact ODE/form (e.g., k * STATE, k * STATE * saturation, Hill…)."
 
-study_overview: "How sources were combined; rationale for emphasizing some over others (e.g., in vivo constraints vs medium biomarkers)."
+study_overview: "How sources were combined; anchors vs. bounds; transfer across contexts if needed."
 
-measurement_method: "Brief enumeration of the kinds of assays feeding into the synthesis."
+measurement_method: "Brief enumeration of contributing assay types."
 
-disease_context: "The disease/tissue/culture context this parameter is intended to represent in the model."
+disease_context: "Intended target context (e.g., human {{DISEASE}}; baseline/steady-state unless otherwise noted)."
 
 results:
-  value: RECOMMENDED_POINT_ESTIMATE
+  value: POINT_ESTIMATE
   value_units: "UNITS"
-  uncertainty: [LOW, HIGH]   # Model-usable range (e.g., 5th–95th percentile)
+  uncertainty: [LOW, HIGH]                 # e.g., 5th–95th or plausible bounds
   uncertainty_type: "plausible_range | meta-analytic_CI | etc."
-  distribution: "If you assume a distribution (e.g., lognormal) for sampling."
-  sample_description: "How many sources; types (human in vitro; mouse in vivo; etc.)"
+  distribution:
+    family: "lognormal | gamma | beta | logit-normal | normal | Dirichlet | etc."
+    location: PARAM_1                      # e.g., μ for lognormal (ln-scale), shape k for gamma, α for beta
+    scale: PARAM_2                         # e.g., σ for lognormal (ln-scale), rate θ⁻¹ or β for gamma, β for beta
+    notes: |
+      - Define which quantiles LOW/HIGH represent, and verify they match.
+      - State implied mean/median and key quantiles in the original units.
+      - Justify family choice (positivity, multiplicative heterogeneity, bounded support, compositional constraint, etc.).
+  sample_description: "How many sources; types (human in vitro, animal in vivo, etc.)."
   notes_on_extraction: |
-    - Summarize key conversions and why certain sources are treated as lower/upper bounds (e.g., medium-only biomarkers).
-    - If using macroscopic constraints (e.g., hydroxyproline per mg per week), show the back-calculation to per-cell per-day with assumptions (cell densities, MW, turnover).
-    - Include **MATLAB** snippets for (i) one representative lab conversion and (ii) any tumor-scale back-calculation (optional retention/degradation factor).
-
-    ```matlab
-    % Example: tumor-scale anchor
-    inc_ug_per_mg_week = ...; days = 7; CAF_per_mg = ...; MW = ...;
-    ug_per_mg_day = inc_ug_per_mg_week / days;
-    ug_per_cell_day = ug_per_mg_day / CAF_per_mg;
-    g_per_cell_day = ug_per_cell_day * 1e-6;
-    mol_per_cell_day = g_per_cell_day / MW;
-    nmol_per_cell_day = mol_per_cell_day * 1e9
-    ```
+    - Summarize conversions; identify which sources are **lower bounds** (e.g., medium-only biomarkers) or **upper bounds** (stress/withdrawal).
+    - State any steady-state logic explicitly (e.g., death ≈ division if population stable).
+    - Provide one minimal MATLAB snippet that reproduces either the central value or the quantile→parameter mapping.
 
 data_reliability: "OVERALL_EVIDENCE_GRADE"
 extraction_confidence: "YOUR_CONFIDENCE_IN_SYNTHESIS"
-key_limitations: ["EVIDENCE_GAPS", "ASSUMPTIONS_THAT_DOMINATE"]
+key_limitations: ["EVIDENCE_GAPS", "DOMINANT_ASSUMPTIONS"]
 
 sources:
   INCLUDED_SOURCE_KEYS:
     - PRIMARY_KEY_1
     - PRIMARY_KEY_2
-    - …
   excluded_sources_and_reasons:
-    - "SOURCE_KEY: reason (e.g., review-only; no quantitative rate)."
+    - "KEY: reason (e.g., review-only; no quantitative rate)."
 
 extracted_by: "YOUR_NAME"
 extraction_date: "YYYY-MM-DD"
-comments: "How to use this parameter in the model; when to shift toward upper/lower bounds (e.g., strong TGF-β, 3D stiffness)."
+comments: "When to shift toward bounds (e.g., strong cytokine support vs. post-therapy clearance); avoid double-counting with other model terms."
 ```
 
 ---
 
-## Evidence & QC Requirements
+## Search & Inclusion Rules (Concise)
 
-### 1. Search & Inclusion Rules (Concise)
+- Use combinations of: parameter name, synonyms, units/time, cell type/tissue/disease, and assay names.
+- Prioritize human; include animal/in vitro with explicit caveats and transfer rationale.
+- Include assay datasheets/methods as secondary sources for stoichiometries (e.g., propeptide-to-collagen), molecular weights, kinetic conventions.
 
-- **Search** PubMed/Google Scholar/Web of Science with combinations of: [PARAMETER_NAME], [ASSAY/BIOMARKER], [cell type/tissue/disease], [units/time/cell count].
-- **Prioritize** human; include mouse/in vitro with caveats.
-- **Include** assay datasheets or methods papers as secondary sources when needed to set molecular weights and stoichiometries (e.g., PINP, PRO-C3).
+---
 
-### 2. Conversions & Stoichiometry
+## Parameter→Assay Mapping & Conversions (Cookbook)
 
-- Always convert to **TARGET_UNITS** (e.g., nanomole · cell⁻¹ · day⁻¹).
-- Use the **analyte's MW** for biomarker assays (PINP, PRO-C3, etc.) and make stoichiometry explicit (e.g., 1 pro-peptide per triple helix).
-- For **fibril mass assays** (Sircol/hydroxyproline), use appropriate fibril MW and Hyp mass fraction as needed—and state assumptions.
+### General unit targets (customize per parameter):
 
-### 3. Citations
+- **First-order rates:** 1/day (default).
+- **Binding kinetics:** kon (1/(M·s)), koff (1/s), KD (M).
+- **Transport/clearance:** 1/day or mL/day as appropriate.
+- **Concentrations:** nM (default).
+- **Fractions/probabilities:** unitless in [0,1].
+
+### Common conversions (provide a MATLAB snippet in each source):
+
+- **% loss over Δt → first-order k:** `k = -ln(1 - f) / Δt`
+- **Half-life → k:** `k = ln(2) / t_half`
+- **Survival curve S(t) → constant hazard k:** `k ≈ -d(ln S)/dt` (use piecewise constant if needed)
+- **Doubling time td → growth rate r:** `r = ln(2)/td`
+- **kon/koff ↔ KD:** `KD = koff/kon`; check temperature/ionic strength; convert units carefully (M↔nM)
+- **EC50/IC50:** clarify Hill form; convert to T50 or K consistent with model's saturation term
+- **Biomarkers (e.g., PINP/PRO-C3):** use analyte MW and stoichiometry to the structural molecule; state assumptions
+- **Hydroxyproline→collagen:** apply appropriate Hyp mass fraction; state the fraction and cite
+- **From per-well/per-area to per-cell/day:** divide by cell count (or density×area×thickness) and duration
+
+---
+
+## Prior Family Recommendations (by parameter type)
+
+### Rates, clearances, positive scales (k, λ, Vmax, Km, KD, EC50, time constants):
+- **Default:** Lognormal (positivity + multiplicative heterogeneity)
+- **Alternative:** Gamma when you have mean & CV or count-process reasoning
+
+### Fractions/probabilities (0–1):
+- **Beta** (or logit-normal if you prefer symmetry on logit scale)
+
+### Hill coefficients / exponents (>0):
+- **Lognormal** (often right-skewed across studies)
+
+### Compositions (summing to 1 across categories, e.g., phenotype fractions):
+- **Dirichlet**
+
+### Additive noise / residuals:
+- **Half-normal** or **half-Cauchy** on SD/variance components
+
+### Quantile-to-parameter formulas (include in synthesis notes):
+
+#### Lognormal from Q5/Q95:
+```matlab
+μ = (ln(q05)+ln(q95))/2 ; 
+σ = (ln(q95)-ln(q05)) / (2*z) % with z=1.64485362695
+```
+
+#### Gamma (shape k, rate β) from mean m and CV:
+```matlab
+k = 1/CV^2 ; 
+β = k/m
+```
+
+#### Beta (α, β) from mean p and total count s:
+```matlab
+α = p*s ; 
+β = (1-p)*s % (choose s from prior strength or via matching quantiles)
+```
+
+---
+
+## Quality & Consistency Safeguards
+
+- Mirror the exact mathematical role in the ODEs; ensure units are consistent with that placement.
+- Avoid double-counting processes represented elsewhere (e.g., baseline death vs. therapy-induced clearance terms).
+- Flag context drift (e.g., serum starvation, cytokine withdrawal, cytotoxic treatment) and treat such data as bounds, not centers.
+- For coupled parameters (e.g., KD = koff/kon, or EC50 vs. n), consider re-parameterizing priors (e.g., place priors on KD and kon, derive koff) and document dependency in notes.
+- Explicitly state assumptions (steady state, death≈division, retention/turnover factors) and run a brief sensitivity note when a single assumption dominates.
+
+---
+
+## Citations
 
 - Quote the **exact figure/table/passage** used and cite with authors + year + journal/DOI/PMID.
-- **Never invent** references or figure numbers; if data are missing, state: "No direct or derivable data found as of YYYY-MM-DD."
+- If no direct or derivable data are found for a parameter, state:
 
-### 4. Uncertainty & Sensitivity
+> "No direct or derivable data found as of YYYY-MM-DD."
 
-- Provide **ranges** that reflect assay uncertainties, plate volumes, time windows, and whether readouts are medium-only (lower bounds).
-- When using **macroscopic constraints** (e.g., tumor collagen per mass per time), include a brief sensitivity to key assumptions (cell density, retention/turnover).
+Then (i) propose a mechanistically adjacent proxy, (ii) produce transparent conversions, and (iii) widen the plausible range.
 
-### 5. Output Style
+## Output Style
 
 - **Only output YAML blocks** (no narrative report), in the order: all source-level YAMLs → synthesis YAML(s).
 - Ensure the YAMLs are **valid and self-contained** (no external references to text outside the block).

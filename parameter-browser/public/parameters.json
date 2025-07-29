@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "generated_at": "2025-07-29T15:10:36.011490",
-    "total_parameters": 24,
+    "generated_at": "2025-07-29T17:41:27.243722",
+    "total_parameters": 25,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
   },
@@ -378,22 +378,22 @@
       "cancer_type": "base",
       "source_file": "ruchti_1983.yaml",
       "units": "1/day",
-      "definition": "Rate constant for the death (loss) of normal fibroblasts in the tumor compartment per day.",
-      "mathematical_role": "First-order decay term in fibroblast population dynamics (`-k_fib_death * [Fibroblasts]` in tumor volume).",
-      "measurement_method": "Repeated **tritiated thymidine labeling** over 30 days and **autoradiography** of fibroblast nuclei to track cumulative cell proliferation in various tissues [oai_citation:0‡link.springer.com](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). Turnover time was inferred assuming labeling accumulation is proportional to cell replacement.",
-      "disease_context": "Mouse in vivo (healthy, non-tumor tissues: skin dermis, tendon, muscle connective tissue, etc.)",
+      "definition": "Rate constant for the death (loss) of normal fibroblasts in the tumor  compartment per day.\n",
+      "mathematical_role": "First-order decay term in fibroblast population dynamics  (`-k_fib_death * [Fibroblasts]` in tumor volume).\n",
+      "measurement_method": "Repeated **tritiated thymidine labeling** over 30 days and **autoradiography**  of fibroblast nuclei to track cumulative cell proliferation in various tissues  [citation](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used).  Turnover time was inferred assuming labeling accumulation is proportional to  cell replacement.\n",
+      "disease_context": "Mouse in vivo (healthy, non-tumor tissues: skin dermis, tendon, muscle  connective tissue, etc.)\n",
       "data_reliability": "MEDIUM",
       "extraction_confidence": "HIGH",
-      "study_overview": "This study measured in vivo turnover of dermal and connective tissue fibroblasts in healthy adult mice using long-term DNA labeling, to estimate how quickly fibroblast populations renew (implying cell loss/replacement rates). It provides an approximate lifespan for normal fibroblasts in quiescent tissues.",
-      "value": null,
+      "study_overview": "This study measured in vivo turnover of dermal and connective tissue  fibroblasts in healthy adult mice using long-term DNA labeling, to estimate  how quickly fibroblast populations renew (implying cell loss/replacement rates).  It provides an approximate lifespan for normal fibroblasts in quiescent tissues.\n",
+      "value": 0.0045,
       "uncertainty": [
         0.001,
         0.008
       ],
       "uncertainty_type": "range",
       "distribution": "N/A",
-      "sample_description": "Young adult female mice (multiple tissues examined, 30-day continuous labeling; fibroblast labeling indices measured over time; N not stated, multiple biopsy timepoints in ear skin).",
-      "notes_on_extraction": "- The paper reports **fibroblast turnover times** ranging *“from about 90 to more than 700 days”* depending on tissue [oai_citation:1‡link.springer.com](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). This is the time for a population to fully renew, assuming a roughly linear replacement rate. We convert this to a per-cell death rate (assuming steady state where death ≈ division rate).\n- Taking 90 days as a faster turnover and 700 days as a slower turnover, the corresponding daily loss fractions are about 1/90 to 1/700 per day (1.1% to 0.14% per day). For an exponential decay interpretation, half-lives of 90–700 days would imply:\n```matlab\nhalf_life_min = 90; half_life_max = 700;   % days\nk_max = log(2)/half_life_min;             % ~0.0077 1/day\nk_min = log(2)/half_life_max;             % ~0.00099 1/day\n```\nThese values (~0.001–0.008 per day) represent the plausible range of **k_fib_death** for quiescent fibroblasts in vivo.\n",
+      "sample_description": "Young adult female mice (multiple tissues examined, 30-day continuous labeling;  fibroblast labeling indices measured over time; N not stated, multiple biopsy  timepoints in ear skin).\n",
+      "notes_on_extraction": "- The paper reports **fibroblast turnover times** ranging *\"from about 90 to \n  more than 700 days\"* depending on tissue \n  [citation](https://link.springer.com/article/10.1007/BF00216434?error=cookies_not_supported&code=708df68a-f63c-4e19-afb8-9c97fab4afee#:~:text=Estimated%20turnover%20times%2C%20based%20on,of%20the%20mouse%20strain%20used). \n  This is the time for a population to fully renew, assuming a roughly linear \n  replacement rate. We convert this to a per-cell death rate (assuming steady \n  state where death ≈ division rate).\n- Taking 90 days as a faster turnover and 700 days as a slower turnover, the \n  corresponding daily loss fractions are about 1/90 to 1/700 per day (1.1% to \n  0.14% per day). For an exponential decay interpretation, half-lives of 90–700 \n  days would imply:\n```matlab\nhalf_life_min = 90; half_life_max = 700;   % days\nk_max = log(2)/half_life_min;             % ~0.0077 1/day\nk_min = log(2)/half_life_max;             % ~0.00099 1/day\n```\nThese values (~0.001–0.008 per day) represent the plausible range of \n**k_fib_death** for quiescent fibroblasts in vivo.\n",
       "primary_source": {
         "citation": "Ruchti C. *et al.*, **Cell Tissue Res.** 1983;232(3):625-636.",
         "doi": "10.1007/BF00216434",
@@ -406,7 +406,13 @@
         "Applies to resting fibroblasts; activated fibroblasts in tumors could behave differently."
       ],
       "last_updated": "unknown",
-      "extraction_date": "unknown"
+      "extraction_date": "unknown",
+      "available_sources": [
+        "base/gpt_synthesis.yaml",
+        "base/ruchti_1983.yaml",
+        "base/tan_1999.yaml",
+        "base/hao_2015.yaml"
+      ]
     },
     {
       "name": "A_APC",
@@ -633,6 +639,46 @@
         "Parameter values require calculation from steady-state data and literature assumptions"
       ],
       "last_updated": "2025-01-25"
+    },
+    {
+      "name": "k_CAF_death",
+      "cancer_type": "base",
+      "source_file": "tan_1999.yaml",
+      "units": "1/day",
+      "definition": "Rate constant for death of activated (cancer-associated) fibroblasts in the  tumor microenvironment.\n",
+      "mathematical_role": "First-order decay term for CAF population in the tumor compartment  (`-k_CAF_death * [CAF]`).\n",
+      "measurement_method": "Primary **fibrotic lung fibroblasts** from IPF patients were cultured in  low-serum (0.1%) medium for 4–5 days to assess spontaneous **apoptosis**  (via TUNEL and flow cytometry) without additional stimuli  [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=rum%20survival%20factors%20are%20known,to%20modulate%20apoptosis%2C%20fibrotic%20fibro).  Normal fibroblasts were included for comparison.\n",
+      "disease_context": "Human in vitro (idiopathic pulmonary fibrosis lung fibroblasts, representing  chronically activated fibroblasts outside a tumor).\n",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "study_overview": "Although this paper studied lung fibrosis (not cancer), it measured baseline  apoptosis in **activated fibroblasts** (myofibroblasts) vs. normal fibroblasts.  Idiopathic pulmonary fibrosis (IPF) lung fibroblasts share a hyper-activated  phenotype analogous to CAFs, so their death tendency under stress provides a  proxy for CAF death rates.\n",
+      "value": 0.01,
+      "uncertainty": [
+        0.005,
+        0.05
+      ],
+      "uncertainty_type": "range",
+      "distribution": "N/A",
+      "sample_description": "Two IPF-derived fibroblast strains (denoted FF1, FF2) assessed; baseline  apoptosis measured over 4 days in triplicate  [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=were%20found%20to%20have%20a,The%20basal%20rate%20of).  The range 4–18% apoptotic cells (depending on strain) was observed at day 4.\n",
+      "notes_on_extraction": "- Fibrotic (IPF) fibroblasts had **4% to 18%** of cells undergo apoptosis in 4 days \n  under low-growth-factor conditions \n  [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=were%20found%20to%20have%20a,The%20basal%20rate%20of). \n  Converting 4–18% over 4 days:\n```matlab\nfrac_low = 0.04; frac_high = 0.18; days = 4;\nk_low = -log(1 - frac_low) / days;    % ~0.010 per day\nk_high = -log(1 - frac_high) / days;  % ~0.049 per day\n```\nThus, their intrinsic daily death rates ranged roughly from 0.01 to 0.05 day^−1 \nwhen survival signals were minimal.\n- These values likely **overestimate CAF death in tumors**, because in vivo CAFs \n  receive continuous pro-survival signals (e.g. TGF-β, IL-6, MIF). Indeed, normal \n  serum (10%) reduced fibrotic fibroblast apoptosis to near-baseline \n  [citation](https://www.researchgate.net/publication/13415291_Lovastatin_Induces_Fibroblast_Apoptosis#:~:text=rum%20survival%20factors%20are%20known,to%20modulate%20apoptosis%2C%20fibrotic%20fibro). \n  In a tumor, many CAFs may experience strong survival signaling, making their \n  effective baseline death rate much lower (comparable to or below that of normal \n  fibroblasts).\n- Notably, other studies show activated fibroblasts are *primed* for apoptosis if \n  signals are withdrawn \n  [citation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3549008/#:~:text=In%20liver%2C%20CAF%20likely%20originate,be%20uniquely%20sensitive%20to%20pro). \n  This means therapies that remove tumor stimuli can rapidly induce CAF death \n  (handled separately in the model by the `k_cell_clear` term).\n",
+      "primary_source": {
+        "citation": "Tan A. *et al.*, **Am. J. Respir. Crit. Care Med.** 1999;159(1):220–227.",
+        "doi": "10.1164/ajrccm.159.1.9802104",
+        "figure_or_table": "Text (p.223, col.1)"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "IPF fibroblasts are used as an analog for CAFs; actual CAFs in cancer might behave differently.",
+        "Experiments were in vitro with extreme low serum to force apoptosis; in tumors, such extreme conditions are uncommon.",
+        "No direct data on CAF death in PDAC; translation assumes similar behavior of activated fibroblasts across pathologies."
+      ],
+      "last_updated": "unknown",
+      "extraction_date": "unknown",
+      "available_sources": [
+        "base/gpt_synthesis.yaml",
+        "base/tan_1999.yaml",
+        "base/hao_2015.yaml"
+      ]
     },
     {
       "name": "k_Th_Treg",

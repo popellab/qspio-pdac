@@ -76,16 +76,37 @@ def convert_parameter(
     # Extract primary source information
     if "sources" in param_data:
         sources = param_data["sources"]
-        # Get first source as primary
-        first_source_key = list(sources.keys())[0]
-        source_info = sources[first_source_key]
 
-        parameter["primary_source"] = {
-            "citation": source_info.get("citation", ""),
-            "doi": source_info.get("doi", ""),
-            "figure_or_table": source_info.get("figure_or_table", ""),
-        }
-        parameter["source_count"] = 1  # Each YAML file represents one source
+        # Handle two formats: full source dictionaries vs INCLUDED_SOURCE_KEYS list
+        if "INCLUDED_SOURCE_KEYS" in sources:
+            # New format with list of source keys
+            source_keys = sources["INCLUDED_SOURCE_KEYS"]
+            if isinstance(source_keys, list) and source_keys:
+                # Use first source key as primary
+                parameter["primary_source"] = {
+                    "citation": f"Multiple sources: {', '.join(source_keys)}",
+                    "doi": "",
+                    "figure_or_table": "",
+                }
+                parameter["source_count"] = len(source_keys)
+            else:
+                parameter["source_count"] = 1
+                parameter["primary_source"] = {
+                    "citation": "Unknown",
+                    "doi": "",
+                    "figure_or_table": "",
+                }
+        else:
+            # Original format with full source dictionaries
+            first_source_key = list(sources.keys())[0]
+            source_info = sources[first_source_key]
+
+            parameter["primary_source"] = {
+                "citation": source_info.get("citation", ""),
+                "doi": source_info.get("doi", ""),
+                "figure_or_table": source_info.get("figure_or_table", ""),
+            }
+            parameter["source_count"] = 1  # Each YAML file represents one source
     else:
         parameter["source_count"] = 1
         parameter["primary_source"] = {
