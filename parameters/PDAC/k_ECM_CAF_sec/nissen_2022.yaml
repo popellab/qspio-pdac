@@ -1,5 +1,5 @@
 parameter_name: "k_ECM_CAF_sec"
-parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_units: "nanomole/cell/day"
 parameter_definition: "Per-CAF production rate of type III collagen inferred from PRO-C3 (N-terminal propeptide) release."
 
 mathematical_role: "Lower-bound CAF ECM production term (collagen III formation proxy) used to calibrate CAF>PF secretion contrast."

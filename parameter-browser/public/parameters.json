@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2025-07-28T15:46:45.081883",
+    "generated_at": "2025-07-28T20:06:37.088428",
     "total_parameters": 23,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
@@ -10,7 +10,7 @@
       "name": "k_ECM_fib_sec",
       "cancer_type": "PDAC",
       "source_file": "nissen_2022.yaml",
-      "units": "nanomole · cell^-1 · day^-1",
+      "units": "nanomole/cell/day",
       "definition": "Per-normal pancreatic fibroblast (PF) production rate of type III collagen inferred from PRO-C3 release.",
       "mathematical_role": "Lower-bound PF ECM production term (collagen III formation proxy) for PF↔CAF contrast and baseline calibration.",
       "measurement_method": "PRO-C3 ELISA (neo-epitope on the cleaved N-pro-peptide of type III procollagen).",
@@ -738,7 +738,7 @@
       "name": "k_ECM_CAF_sec",
       "cancer_type": "PDAC",
       "source_file": "nissen_2022.yaml",
-      "units": "nanomole · cell^-1 · day^-1",
+      "units": "nanomole/cell/day",
       "definition": "Per-CAF production rate of type III collagen inferred from PRO-C3 (N-terminal propeptide) release.",
       "mathematical_role": "Lower-bound CAF ECM production term (collagen III formation proxy) used to calibrate CAF>PF secretion contrast.",
       "measurement_method": "PRO-C3 competitive ELISA (neo-epitope on the cleaved N-propeptide of type III procollagen).",

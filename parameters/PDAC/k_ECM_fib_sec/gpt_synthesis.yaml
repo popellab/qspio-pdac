@@ -1,5 +1,5 @@
 parameter_name: "k_ECM_fib_sec"
-parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_units: "nanomole/cell/day"
 parameter_definition: "Population-average extracellular matrix secretion flux per normal fibroblast (dominantly collagen I) expressed as nmol per cell per day."
 
 mathematical_role: "Fibroblast-driven ECM production coefficient in the tumor ODE: k_ECM_fib_sec · Fib · ((ECM_max − ECM_level)/ECM_max) · (TGFβ/(TGFβ + TGFb_50))."

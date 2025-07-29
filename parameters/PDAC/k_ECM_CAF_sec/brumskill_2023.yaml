@@ -1,5 +1,5 @@
 parameter_name: "k_ECM_CAF_sec"
-parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_units: "nanomole/cell/day"
 parameter_definition: "Per-CAF type I collagen formation rate inferred from N-propeptide (PINP-region) release detected by the Pro-COL1A1 ELISA."
 
 mathematical_role: "Lower-bound CAF ECM production proxy specific to collagen I formation, used alongside in vivo constraints."
