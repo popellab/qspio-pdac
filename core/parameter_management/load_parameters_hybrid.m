@@ -9,6 +9,12 @@ function params = load_parameters_hybrid(project_name)
 % 2. YAML PDAC-specific Parameters (parameters/PDAC/) - overrides base
 % 3. Legacy MATLAB Parameters (fallback for missing parameters)
 %
+% YAML File Selection Priority (within each parameter directory):
+% 1. default.yaml (highest priority)
+% 2. gpt_synthesis.yaml (fallback)
+% 3. Highest reliability file (HIGH > MEDIUM > LOW)
+% 4. First file alphabetically (final fallback)
+%
 % Input:
 %   project_name - Project identifier (e.g., 'pdac_2025')
 %
@@ -143,8 +149,8 @@ for i = 1:length(param_dirs)
         continue;
     end
 
-    % Load first YAML file found (could enhance to select by reliability)
-    yaml_file = fullfile(param_dir, yaml_files(1).name);
+    % Select YAML file based on priority order
+    yaml_file = select_yaml_file_by_priority(param_dir, yaml_files);
 
     try
         yaml_data = load_yaml_config_simple(yaml_file);
@@ -230,7 +236,8 @@ for i = 1:length(param_dirs)
     yaml_files = dir(fullfile(param_dir, '*.yaml'));
 
     if ~isempty(yaml_files)
-        yaml_file = fullfile(param_dir, yaml_files(1).name);
+        % Use same priority selection logic
+        yaml_file = select_yaml_file_by_priority(param_dir, yaml_files);
         try
             yaml_data = load_yaml_config_simple(yaml_file);
             if isfield(yaml_data, 'parameter_name')
@@ -264,4 +271,94 @@ end
 if isempty(valid_name)
     valid_name = 'unknown_param';
 end
+end
+
+function selected_file = select_yaml_file_by_priority(param_dir, yaml_files)
+%SELECT_YAML_FILE_BY_PRIORITY Select YAML file based on priority order
+%
+% Priority order (highest to lowest):
+% 1. default.yaml
+% 2. gpt_synthesis.yaml  
+% 3. Highest reliability file (if available in metadata)
+% 4. First file alphabetically
+%
+% Inputs:
+%   param_dir   - Directory containing parameter YAML files
+%   yaml_files  - Directory listing of YAML files
+%
+% Output:
+%   selected_file - Full path to selected YAML file
+
+% Create priority mapping
+priority_files = {'default.yaml', 'gpt_synthesis.yaml'};
+yaml_names = {yaml_files.name};
+
+% Check for priority files in order
+for i = 1:length(priority_files)
+    priority_file = priority_files{i};
+    match_idx = strcmpi(yaml_names, priority_file);
+    
+    if any(match_idx)
+        selected_file = fullfile(param_dir, priority_file);
+        fprintf('    Selected %s (priority %d)\n', priority_file, i);
+        return;
+    end
+end
+
+% No priority files found, try to select by reliability
+try
+    [best_file, reliability] = select_by_reliability(param_dir, yaml_files);
+    if ~isempty(best_file)
+        selected_file = best_file;
+        fprintf('    Selected %s (reliability: %s)\n', ...
+            yaml_files(strcmp({yaml_files.name}, best_file)).name, reliability);
+        return;
+    end
+catch
+    % If reliability selection fails, continue to alphabetical
+end
+
+% Fallback: select first file alphabetically
+sorted_names = sort(yaml_names);
+selected_name = sorted_names{1};
+selected_file = fullfile(param_dir, selected_name);
+fprintf('    Selected %s (alphabetical fallback)\n', selected_name);
+
+end
+
+function [best_file, best_reliability] = select_by_reliability(param_dir, yaml_files)
+%SELECT_BY_RELIABILITY Select YAML file with highest reliability rating
+%
+% Reliability order (highest to lowest): HIGH > MEDIUM > LOW > unknown
+
+best_file = '';
+best_reliability = '';
+reliability_scores = containers.Map({'HIGH', 'MEDIUM', 'LOW'}, {3, 2, 1});
+best_score = 0;
+
+for i = 1:length(yaml_files)
+    yaml_file = fullfile(param_dir, yaml_files(i).name);
+    
+    try
+        yaml_data = load_yaml_config_simple(yaml_file);
+        
+        if isfield(yaml_data, 'data_reliability')
+            reliability = upper(yaml_data.data_reliability);
+            
+            if isKey(reliability_scores, reliability)
+                score = reliability_scores(reliability);
+                
+                if score > best_score
+                    best_score = score;
+                    best_file = yaml_file;
+                    best_reliability = reliability;
+                end
+            end
+        end
+    catch
+        % Skip files that can't be loaded
+        continue;
+    end
+end
+
 end

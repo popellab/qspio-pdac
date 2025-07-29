@@ -2,6 +2,8 @@
 
 clear; close all; sbioreset; startup;
 
+seed = 2025;
+
 %% Configuration
 fprintf('=== PSA Configuration ===\n');
 psa_config = PSA_config();
@@ -24,12 +26,12 @@ model = simulation_config(model, ...
 %% Parameter Setup
 fprintf('\n=== Parameter Setup ===\n');
 params_in = PSA_param_in_PDAC_GVAX();
-params_in = PSA_generate_parameters(model, params_in, psa_config.n_patients);
+params_in = PSA_generate_parameters(model, params_in, psa_config.n_patients,'seed',seed);
 
 %% Run Simulations
 fprintf('\n=== Running Simulations ===\n');
 sbioaccelerate(model, dose_schedule);
-[results, sim_metadata] = PSA_simulate(model, params_in, dose_schedule, psa_config);
+[results, sim_metadata] = PSA_simulate(model, params_in, dose_schedule, psa_config, 'project_name', 'pdac_2025','seed',seed);
 
 %% Postprocess Data
 fprintf('\n=== Postprocessing ===\n');
