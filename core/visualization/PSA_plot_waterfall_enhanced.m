@@ -90,7 +90,7 @@ if ~isempty(param_name) && isfield(params_in, param_name)
 end
 
 % Format axes and labels
-format_waterfall_plot(font_size);
+format_waterfall_plot(font_size, response_sampling);
 
 % Save figure if requested
 if ~isempty(save_path)
@@ -224,25 +224,27 @@ function colors = get_color_scheme(color_scheme, param_name, params_in, sorted_i
 
 n_patients = length(sorted_indices);
 
-switch lower(color_scheme)
-    case 'recist'
-        % RECIST-based colors (implemented in create_waterfall_bars)
-        colors = [];
-        
-    case 'viridis'
-        % Viridis colormap
-        cmap = viridis(n_patients);
-        colors = cmap;
-        
-    otherwise
-        if ~isempty(param_name) && isfield(params_in, param_name)
-            % Parameter-based coloring
-            param_values = params_in.(param_name).LHS(sorted_indices);
-            colors = get_parameter_colors(param_values);
-        else
+% If parameter is specified, use parameter-based coloring regardless of color_scheme
+if ~isempty(param_name) && isfield(params_in, param_name)
+    % Parameter-based coloring
+    param_values = params_in.(param_name).LHS(sorted_indices);
+    colors = get_parameter_colors(param_values);
+else
+    % Use specified color scheme
+    switch lower(color_scheme)
+        case 'recist'
+            % RECIST-based colors (implemented in create_waterfall_bars)
+            colors = [];
+            
+        case 'viridis'
+            % Viridis colormap
+            cmap = viridis(n_patients);
+            colors = cmap;
+            
+        otherwise
             % Default blue gradient
             colors = repmat([0.2, 0.4, 0.8], n_patients, 1);
-        end
+    end
 end
 
 end
@@ -259,13 +261,16 @@ else
     normalized_vals = ones(size(param_values)) * 0.5;
 end
 
-% Use blue-red colormap
+% Use viridis colormap for full spectrum (blue->green->yellow->red)
 n_patients = length(param_values);
-colors = zeros(n_patients, 3);
-for i = 1:n_patients
-    val = normalized_vals(i);
-    colors(i, :) = [val, 0.2, 1-val]; % Red-blue gradient
-end
+viridis_map = viridis(256); % Get high-resolution colormap
+
+% Map normalized values to colormap indices
+colormap_indices = round(normalized_vals * 255) + 1;
+colormap_indices = max(1, min(256, colormap_indices)); % Clamp to valid range
+
+% Extract colors for each patient
+colors = viridis_map(colormap_indices, :);
 
 end
 
@@ -297,18 +302,38 @@ end
 end
 
 function add_recist_lines()
-%ADD_RECIST_LINES Add RECIST threshold lines
+%ADD_RECIST_LINES Add RECIST threshold lines with clear labels
+
+% Get current axes limits for line positioning
+xlims = xlim;
+ylims = ylim;
 
 % Partial Response threshold
-line(xlim, [-30, -30], 'Color', [0.2, 0.7, 0.2], 'LineStyle', '--', ...
-    'LineWidth', 2, 'DisplayName', 'PR threshold (-30%)');
+line(xlims, [-30, -30], 'Color', [0.2, 0.7, 0.2], 'LineStyle', '--', ...
+    'LineWidth', 2.5);
+% Add text label for PR line
+text(xlims(2)*0.95, -30, ' PR (-30%)', 'Color', [0.2, 0.7, 0.2], ...
+    'FontWeight', 'bold', 'FontSize', 10, 'VerticalAlignment', 'bottom', ...
+    'HorizontalAlignment', 'right', 'BackgroundColor', 'white', ...
+    'EdgeColor', [0.2, 0.7, 0.2], 'Margin', 2);
 
 % Progressive Disease threshold  
-line(xlim, [20, 20], 'Color', [0.8, 0.2, 0.2], 'LineStyle', '--', ...
-    'LineWidth', 2, 'DisplayName', 'PD threshold (+20%)');
+line(xlims, [20, 20], 'Color', [0.8, 0.2, 0.2], 'LineStyle', '--', ...
+    'LineWidth', 2.5);
+% Add text label for PD line
+text(xlims(2)*0.95, 20, ' PD (+20%)', 'Color', [0.8, 0.2, 0.2], ...
+    'FontWeight', 'bold', 'FontSize', 10, 'VerticalAlignment', 'bottom', ...
+    'HorizontalAlignment', 'right', 'BackgroundColor', 'white', ...
+    'EdgeColor', [0.8, 0.2, 0.2], 'Margin', 2);
 
-% Zero line
-line(xlim, [0, 0], 'Color', 'black', 'LineStyle', '-', 'LineWidth', 1);
+% Zero line (baseline)
+line(xlims, [0, 0], 'Color', 'black', 'LineStyle', '-', 'LineWidth', 1.5);
+% Add text label for baseline
+text(xlims(1)*0.05, 0, 'Baseline (0%) ', 'Color', 'black', ...
+    'FontWeight', 'bold', 'FontSize', 10, 'VerticalAlignment', 'bottom', ...
+    'HorizontalAlignment', 'left', 'BackgroundColor', 'white', ...
+    'EdgeColor', 'black', 'Margin', 2);
+
 
 end
 
@@ -367,22 +392,52 @@ param_values = params_in.(param_name).LHS(sorted_indices);
 min_val = min(param_values);
 max_val = max(param_values);
 
+% Set viridis colormap for the plot
+colormap(viridis(256));
+
 % Create colorbar
 c = colorbar('Location', 'eastoutside');
-c.Label.String = sprintf('%s', strrep(param_name, '_', ' '));
+
+% Format parameter name for display (simple replacement only)
+param_display_name = strrep(param_name, '_', ' ');
+
+% Get units if available
+units_str = '';
+if isfield(params_in, param_name) && isfield(params_in.(param_name), 'units')
+    units = params_in.(param_name).units;
+    if ~isempty(units) && ~strcmp(units, 'dimensionless')
+        units_str = sprintf(' (%s)', units);
+    end
+end
+
+c.Label.String = sprintf('Parameter: %s%s', param_display_name, units_str);
 c.Label.FontSize = font_size;
+c.Label.FontWeight = 'bold';
 
 % Set colormap limits
 caxis([min_val, max_val]);
 
+% No legend annotation needed - colorbar is self-explanatory
+
 end
 
-function format_waterfall_plot(font_size)
+function format_waterfall_plot(font_size, response_sampling)
 %FORMAT_WATERFALL_PLOT Format axes and labels
 
 xlabel('Patients (sorted by response)', 'FontSize', font_size);
 ylabel('Best Overall Response (%)', 'FontSize', font_size);
+
+% Create main title
 title('Treatment Response Waterfall Plot', 'FontSize', font_size + 2, 'FontWeight', 'bold');
+
+% Add sampling explanation in bottom-left box
+sampling_explanation = get_sampling_explanation(response_sampling);
+if ~isempty(sampling_explanation)
+    text(0.02, 0.02, sampling_explanation, 'Units', 'normalized', ...
+        'VerticalAlignment', 'bottom', 'HorizontalAlignment', 'left', ...
+        'FontSize', font_size-1, 'BackgroundColor', 'white', ...
+        'EdgeColor', 'black', 'Margin', 3);
+end
 
 % Format axes
 ax = gca;
@@ -396,6 +451,35 @@ ylim([y_data(1) * 1.1, max(y_data(2) * 1.1, 30)]);
 
 grid on;
 ax.GridAlpha = 0.3;
+
+end
+
+function explanation = get_sampling_explanation(response_sampling)
+%GET_SAMPLING_EXPLANATION Get explanation text for response sampling method
+
+if ischar(response_sampling)
+    switch lower(response_sampling)
+        case 'final'
+            explanation = 'Response measured at final timepoint only';
+            
+        case 'best'
+            explanation = 'Best response across all timepoints (minimum % change)';
+            
+        case 'clinical'
+            explanation = 'Clinical sampling: best response from days 109-365, measured every 36 days';
+            
+        otherwise
+            explanation = '';
+    end
+    
+elseif isnumeric(response_sampling) && length(response_sampling) == 2
+    start_pct = response_sampling(1) * 100;
+    interval_pct = response_sampling(2) * 100;
+    explanation = sprintf('Custom sampling: starting at %.0f%%, every %.0f%% of timepoints', ...
+                         start_pct, interval_pct);
+else
+    explanation = '';
+end
 
 end
 

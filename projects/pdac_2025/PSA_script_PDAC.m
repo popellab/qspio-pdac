@@ -1,7 +1,7 @@
-%% Parameter Sensitivity Analysis Script - Ultra-Simple SSH Batch Processing
+%% Parameter Sensitivity Analysis Script - PDAC 2025
 %
-% This script demonstrates the ultra-simplified SSH-only async batch system.
-% All complexity has been removed - assumes SSH cluster access and async execution.
+% Main PSA script for PDAC immunotherapy modeling with SSH cluster batch processing.
+% Supports both quick median parameter validation and full virtual clinical trials.
 
 clear; close all; sbioreset; startup;
 
@@ -9,7 +9,7 @@ seed = 2025;
 
 %% Quick Simulation Toggle
 % Set to true to run a single simulation with median parameters before batch
-RUN_QUICK_SIMULATION = true;
+RUN_QUICK_SIMULATION = false;
 
 %% Configuration
 fprintf('=== PSA Configuration ===\n');
@@ -107,7 +107,7 @@ if isempty(results)
     % Either jobs just submitted OR already submitted previously
     fprintf('\nMonitor jobs manually via SSH, then collect results with:\n');
     fprintf('  [results, metadata] = batch_execute(''collect_results'', ''%s'');\n\n', metadata.state_file);
-    % [results, metadata] = batch_execute('collect_results', metadata.state_file);
+    [results, metadata] = batch_execute('collect_results', metadata.state_file);
 
     return; % Exit - user will collect results manually when ready
     
@@ -124,72 +124,10 @@ postprocessed_data = PSA_postprocess(results, metadata);
 [filtered_results, filter_metadata] = PSA_filter_patients(results, metadata, psa_config, postprocessed_data);
 [output_data, output_names] = PSA_extract_outputs(results, filtered_results, psa_config, postprocessed_data);
 
-%% Sensitivity Analysis and Visualization
+% Basic analysis summary
 plausible_indices = filtered_results.plausible_successful;
-
-if length(plausible_indices) >= 10
-    % Extract matrices
-    param_matrix = zeros(length(plausible_indices), length(params_in.names));
-    for i = 1:length(params_in.names)
-        param_name = params_in.names{i};
-        if isfield(params_in, param_name) && isfield(params_in.(param_name), 'LHS')
-            param_matrix(:, i) = params_in.(param_name).LHS(plausible_indices);
-        end
-    end
-    output_matrix = output_data(plausible_indices, :);
-    
-    % Calculate PRCC
-    prcc_results = calculate_prcc(param_matrix, output_matrix, psa_config.significance_level);
-    
-    % Create key visualizations
-    fig1 = PSA_plot_sensitivity_heatmap(prcc_results.prcc_values, prcc_results.p_values, ...
-        params_in.names, output_names);
-    
-    fig2 = PSA_plot_waterfall_enhanced(results, filtered_results, params_in, psa_config, ...
-        'Parameter', params_in.names{1}, 'ResponseSampling', 'clinical');
-    
-    fig3 = PSA_plot_patient_stratification(params_in, output_data, output_names, filtered_results, ...
-        'Method', 'tsne', 'ColorBy', 'outcome', 'OutcomeIndex', 1);
-    
-    fig_handles = [fig1, fig2, fig3];
-else
-    fprintf('Insufficient plausible patients (%d) for analysis\n', length(plausible_indices));
-    prcc_results = [];
-    fig_handles = [];
-end
+fprintf('Plausible patients: %d/%d (%.1f%%)\n', length(plausible_indices), psa_config.n_patients, ...
+    length(plausible_indices)/psa_config.n_patients*100);
 
 %% Clinical Endpoints and Save
 [endpoints, endpoint_metadata] = PSA_calculate_endpoints(results, filtered_results);
-
-save('PSA_results_ssh_simple.mat', 'results', 'metadata', 'filtered_results', ...
-    'output_data', 'output_names', 'params_in', 'psa_config', ...
-    'endpoints', 'endpoint_metadata', 'prcc_results', 'fig_handles');
-
-%% Optional: Plot Individual Patient Trajectory
-fprintf('\n=== Optional Trajectory Plotting ===\n');
-plot_patient = input('Plot trajectory for a specific patient? Enter patient index (or 0 to skip): ');
-
-if plot_patient > 0 && plot_patient <= length(results)
-    fprintf('📈 Plotting trajectory for Patient %d...\n', plot_patient);
-    
-    try
-        fig = plot_patient_trajectory(results, plot_patient, model);
-        fprintf('   ✅ Trajectory plot created for Patient %d\n', plot_patient);
-    catch ME
-        fprintf('   ❌ Error plotting patient %d: %s\n', plot_patient, ME.message);
-    end
-elseif plot_patient > length(results)
-    fprintf('   ⚠️ Patient index %d out of range (max: %d)\n', plot_patient, length(results));
-end
-
-%% Summary
-fprintf('\n=== Analysis Complete ===\n');
-fprintf('Plausible patients: %d/%d\n', filter_metadata.n_plausible, psa_config.n_patients);
-if ~isempty(prcc_results)
-    fprintf('Significant correlations: %d\n', sum(prcc_results.p_values(:) < psa_config.significance_level));
-end
-fprintf('Results saved to: PSA_results_ssh_simple.mat\n');
-
-fprintf('\n📋 Next Steps:\n');
-fprintf('   • Plot any patient: plot_patient_trajectory(results, patient_idx, model)\n');
-fprintf('   • Example: plot_patient_trajectory(results, 15, model)\n');

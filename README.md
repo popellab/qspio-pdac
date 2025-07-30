@@ -20,10 +20,17 @@ This MATLAB/SimBiology model simulates the immune response to checkpoint inhibit
 
 3. **Run Parameter Sensitivity Analysis**:
    ```matlab
-   PSA_script_PDAC_GVAX  % Virtual clinical trial with 500 patients
+   cd projects/pdac_2025
+   PSA_script_PDAC  % Virtual clinical trial with SSH cluster processing
    ```
 
-4. **Run Tests**:
+4. **Single Patient Validation**:
+   ```matlab
+   cd projects/pdac_2025
+   single_patient_validation  % Comprehensive validation with median parameters
+   ```
+
+5. **Run Tests**:
    ```matlab
    run_tests  % Execute test suite
    ```
@@ -56,6 +63,16 @@ The model simulates four anatomical compartments (Central, Peripheral, Tumor, Ly
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.
+
+## Future Development
+
+### Code Organization Improvements
+As the codebase grows, consider implementing MATLAB Package Directories (`+foldername`) for better namespace management:
+- `+parameters/` - Parameter functions with namespace isolation
+- `+visualization/` - Plotting functions with clean separation 
+- `+postprocessing/` - Analysis utilities in organized packages
+
+This would enable clean dot notation (`parameters.PSA_param_in_PDAC_GVAX()`) and prevent name clashes as modules expand.
 
 ## Citation
 
