@@ -1,0 +1,451 @@
+function [results, metadata] = batch_execute(model_or_command, params_in, dose_schedule_or_state, config, varargin)
+%BATCH_EXECUTE Simplified SSH-only async SLURM batch processing
+%
+% Main execution modes:
+%   [results, metadata] = batch_execute(model, params_in, dose_schedule, config, batch_config)
+%   [results, metadata] = batch_execute('collect_results', state_file)
+%
+% Assumptions:
+%   - Always uses SSH for remote cluster access
+%   - Always runs in async mode (submit jobs and return immediately)
+%   - Simplified error handling and configuration
+
+% Handle command mode (result collection only)
+if ischar(model_or_command)
+    if strcmp(model_or_command, 'collect_results')
+        [results, metadata] = collect_job_results(params_in); % params_in is state_file
+        return;
+    else
+        error('Unknown command: %s. Only ''collect_results'' supported.', model_or_command);
+    end
+end
+
+% Parse execution inputs
+model = model_or_command;
+dose_schedule = dose_schedule_or_state;
+batch_config = varargin{1};
+
+% Parse optional parameters
+p = inputParser;
+addParameter(p, 'project_name', 'default', @ischar);
+addParameter(p, 'seed', [], @isnumeric);
+parse(p, varargin{2:end});
+
+project_name = p.Results.project_name;
+cache_key = generate_cache_key(params_in, config, p.Results.seed);
+
+% Check cache first - both results and metadata
+cache_file = get_cache_file(project_name, cache_key);
+cache_metadata_file = strrep(cache_file, '.mat', '_metadata.mat');
+
+if exist(cache_file, 'file')
+    % Results already collected
+    fprintf('🔄 Loading cached results...\n');
+    cached_data = load(cache_file);
+    results = cached_data.results;
+    metadata = cached_data.metadata;
+    metadata.cache_loaded = true;
+    return;
+elseif exist(cache_metadata_file, 'file')
+    % Jobs already submitted but not yet collected
+    fprintf('🔄 Jobs already submitted for this configuration...\n');
+    cached_metadata = load(cache_metadata_file);
+    results = [];
+    metadata = cached_metadata.metadata;
+    metadata.cache_loaded = false;
+    
+    fprintf('✅ Using existing job submission\n');
+    fprintf('   State file: %s\n', metadata.state_file);
+    fprintf('   Job IDs: %s\n', strjoin(cellfun(@num2str, num2cell(metadata.job_ids), 'UniformOutput', false), ', '));
+    fprintf('   Collect results when ready: batch_execute(''collect_results'', ''%s'')\n', metadata.state_file);
+    return;
+end
+
+% Test SSH connection
+if ~test_ssh_connection(batch_config)
+    error('SSH connection failed');
+end
+
+% Set up directories and submit jobs
+fprintf('🚀 Submitting %d patients in %d jobs...\n', config.n_patients, ...
+    ceil(config.n_patients / batch_config.jobs_per_chunk));
+
+job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name);
+state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, p.Results.seed);
+
+% Return async metadata
+results = [];
+metadata = struct();
+metadata.execution_mode = 'ssh_async';
+metadata.state_file = state_file;
+metadata.job_ids = [job_metadata.job_ids{:}];
+
+% Cache metadata immediately so it survives MATLAB session restarts
+cache_metadata_file = strrep(cache_file, '.mat', '_metadata.mat');
+save(cache_metadata_file, 'metadata', 'state_file');
+
+fprintf('✅ Jobs submitted in async mode\n');
+fprintf('   Metadata cached for session recovery\n');
+fprintf('   State file: %s\n', state_file);
+fprintf('   Job IDs: %s\n', strjoin(cellfun(@num2str, num2cell(metadata.job_ids), 'UniformOutput', false), ', '));
+fprintf('   Collect results when ready: batch_execute(''collect_results'', ''%s'')\n', state_file);
+
+end
+
+%% Job Submission
+function job_metadata = submit_batch_jobs(model, params_in, ~, config, batch_config, project_name)
+
+n_patients = config.n_patients;
+jobs_per_chunk = batch_config.jobs_per_chunk;
+n_jobs = ceil(n_patients / jobs_per_chunk);
+
+% Set up remote directories
+setup_remote_directories(batch_config, project_name);
+
+% Upload updated batch_worker.m to ensure remote cluster has latest version
+upload_worker_file(batch_config);
+
+% Prepare and upload model configuration
+model_config = extract_model_config(model, config, project_name);
+local_model_file = fullfile(tempdir, 'model_config.mat');
+save(local_model_file, '-struct', 'model_config');
+ssh_upload_file(batch_config, local_model_file, get_remote_input_dir(batch_config, project_name));
+delete(local_model_file);
+
+% Initialize job metadata
+job_metadata = struct('n_jobs', n_jobs, 'job_ids', {cell(n_jobs, 1)}, 'output_files', {cell(n_jobs, 1)});
+
+% Create and submit job chunks
+for job_idx = 1:n_jobs
+    % Create parameter chunk
+    start_patient = (job_idx - 1) * jobs_per_chunk + 1;
+    end_patient = min(job_idx * jobs_per_chunk, n_patients);
+    patient_range = start_patient:end_patient;
+    
+    chunk_params = create_parameter_chunk(params_in, patient_range);
+    
+    % Save and upload chunk
+    local_chunk_file = fullfile(tempdir, sprintf('chunk_%03d.mat', job_idx));
+    save(local_chunk_file, 'chunk_params', 'patient_range');
+    ssh_upload_file(batch_config, local_chunk_file, get_remote_input_dir(batch_config, project_name));
+    delete(local_chunk_file);
+    
+    % Submit SLURM job
+    job_id = submit_slurm_job(job_idx, batch_config, project_name);
+    job_metadata.job_ids{job_idx} = job_id;
+    
+    % Set expected output file
+    job_metadata.output_files{job_idx} = get_remote_output_file(job_idx, batch_config, project_name);
+    
+    fprintf('  ✓ Job %d/%d submitted (ID: %s, patients: %d-%d)\n', ...
+        job_idx, n_jobs, job_id, start_patient, end_patient);
+end
+
+end
+
+function setup_remote_directories(batch_config, project_name)
+% Create necessary directories on remote cluster
+remote_base = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs');
+dirs = {'input', 'output', 'scripts', 'logs'};
+
+for i = 1:length(dirs)
+    remote_dir = fullfile(remote_base, dirs{i});
+    ssh_exec(batch_config, sprintf('mkdir -p "%s"', remote_dir));
+end
+end
+
+function upload_worker_file(batch_config)
+% Upload updated batch_worker.m to remote cluster
+worker_file = fullfile('core', 'batch', 'batch_worker.m');
+if exist(worker_file, 'file')
+    remote_core_batch = fullfile(batch_config.remote_project_path, 'core', 'batch');
+    ssh_exec(batch_config, sprintf('mkdir -p "%s"', remote_core_batch));
+    ssh_upload_file(batch_config, worker_file, remote_core_batch);
+    fprintf('✅ Updated batch_worker.m uploaded to cluster\n');
+else
+    warning('batch_worker.m not found locally - cluster may have outdated version');
+end
+end
+
+function job_id = submit_slurm_job(job_idx, batch_config, project_name)
+% Generate and submit SLURM script
+job_name = sprintf('psa_%03d', job_idx);
+script_content = generate_slurm_script(job_name, job_idx, batch_config, project_name);
+
+% Create script locally and upload
+local_script = fullfile(tempdir, sprintf('%s.sh', job_name));
+fid = fopen(local_script, 'w');
+fprintf(fid, '%s', script_content);
+fclose(fid);
+
+% Upload and submit
+remote_script_dir = get_remote_script_dir(batch_config, project_name);
+ssh_upload_file(batch_config, local_script, remote_script_dir);
+delete(local_script);
+
+remote_script = fullfile(remote_script_dir, sprintf('%s.sh', job_name));
+[status, output] = ssh_exec(batch_config, sprintf('sbatch "%s"', remote_script));
+
+% Extract job ID
+if status == 0
+    job_id_match = regexp(output, 'Submitted batch job (\d+)', 'tokens');
+    if ~isempty(job_id_match)
+        job_id = job_id_match{1}{1};
+    else
+        job_id = '';
+    end
+else
+    fprintf('⚠️  Job submission failed: %s\n', output);
+    job_id = '';
+end
+end
+
+function script_content = generate_slurm_script(job_name, job_idx, batch_config, project_name)
+% Generate SLURM script content
+project_path = batch_config.remote_project_path;
+log_dir = get_remote_log_dir(batch_config, project_name);
+
+script_content = sprintf(['#!/bin/bash\n' ...
+    '#SBATCH --job-name=%s\n' ...
+    '#SBATCH --partition=%s\n' ...
+    '#SBATCH --time=%s\n' ...
+    '#SBATCH --mem=%s\n' ...
+    '#SBATCH --output=%s\n' ...
+    '#SBATCH --error=%s\n' ...
+    '\n' ...
+    'echo "Starting PSA job at $(date)"\n' ...
+    'echo "Job ID: $SLURM_JOB_ID"\n' ...
+    'module load %s\n' ...
+    'cd "%s"\n' ...
+    'matlab -nodisplay -nodesktop -nosplash -r "batch_worker(''chunk_%03d.mat'', ''%s''); exit"\n' ...
+    'echo "Job completed at $(date)"\n'], ...
+    job_name, batch_config.partition, batch_config.time_limit, batch_config.memory_per_job, ...
+    fullfile(log_dir, sprintf('%s_%%j.out', job_name)), ...
+    fullfile(log_dir, sprintf('%s_%%j.err', job_name)), ...
+    batch_config.matlab_module, project_path, job_idx, project_name);
+end
+
+%% Result Collection
+function [results, metadata] = collect_job_results(state_file)
+if ~exist(state_file, 'file')
+    error('State file not found: %s', state_file);
+end
+
+job_state = load(state_file);
+job_state = job_state.job_state;
+
+% Download and combine results
+fprintf('📥 Downloading and combining results...\n');
+[results, metadata] = download_and_combine_results(job_state);
+
+% Save to cache
+if ~isempty(results)
+    save_results_cache(job_state.cache_file, results, metadata, job_state.params_in, job_state.config);
+end
+
+% Clean up state file
+delete(state_file);
+fprintf('🧹 Job state cleaned up\n');
+end
+
+function [results, metadata] = download_and_combine_results(job_state)
+% Download all available result files and combine them
+temp_dir = fullfile(tempdir, 'batch_results');
+if exist(temp_dir, 'dir'), rmdir(temp_dir, 's'); end
+mkdir(temp_dir);
+
+% Download available result files
+n_jobs = job_state.job_metadata.n_jobs;
+downloaded_files = cell(n_jobs, 1);
+n_downloaded = 0;
+
+for i = 1:n_jobs
+    remote_file = job_state.job_metadata.output_files{i};
+    [status, ~] = ssh_exec(job_state.batch_config, sprintf('test -f "%s"', remote_file));
+    if status == 0
+        ssh_download_file(job_state.batch_config, remote_file, temp_dir);
+        [~, filename, ext] = fileparts(remote_file);
+        n_downloaded = n_downloaded + 1;
+        downloaded_files{n_downloaded} = [filename, ext];
+    end
+end
+
+% Trim to actual size
+downloaded_files = downloaded_files(1:n_downloaded);
+
+% Load and combine results
+results_cell = cell(length(downloaded_files), 1);
+status_cell = cell(length(downloaded_files), 1);
+valid_files = false(length(downloaded_files), 1);
+
+for i = 1:length(downloaded_files)
+    result_file = fullfile(temp_dir, downloaded_files{i});
+    try
+        data = load(result_file);
+        results_cell{i} = data.chunk_results;
+        status_cell{i} = data.chunk_metadata.status;
+        valid_files(i) = true;
+    catch ME
+        warning('Failed to load %s: %s', result_file, ME.message);
+    end
+end
+
+% Combine valid results
+if any(valid_files)
+    all_results = vertcat(results_cell{valid_files});
+    all_status = vertcat(status_cell{valid_files});
+else
+    all_results = [];
+    all_status = [];
+end
+
+% Clean up temp directory
+rmdir(temp_dir, 's');
+
+results = all_results;
+metadata = struct();
+metadata.status = all_status;
+if ~isempty(all_status)
+    metadata.summary = struct('n_success', sum(all_status == 1), ...
+                             'n_failed_ic', sum(all_status == 0), ...
+                             'n_failed_sim', sum(all_status == -1));
+else
+    metadata.summary = struct('n_success', 0, 'n_failed_ic', 0, 'n_failed_sim', 0);
+end
+end
+
+%% Utility Functions
+function cache_key = generate_cache_key(params_in, config, seed)
+key_parts = {sprintf('n%d', config.n_patients)};
+if ~isempty(seed)
+    key_parts{end+1} = sprintf('s%d', seed);
+end
+if isfield(params_in, 'all') && ~isempty(params_in.all)
+    checksum = round(1000 * sum(params_in.all(:)));
+    key_parts{end+1} = sprintf('p%d', checksum);
+end
+key_string = strjoin(key_parts, '_');
+cache_key = sprintf('%08x', abs(java.lang.String(key_string).hashCode()));
+end
+
+function cache_file = get_cache_file(project_name, cache_key)
+cache_dir = fullfile('projects', project_name, 'cache', 'PSA_simulations');
+cache_file = fullfile(cache_dir, sprintf('psa_cache_%s.mat', cache_key));
+end
+
+function model_config = extract_model_config(model, config, project_name)
+model_config = struct();
+model_config.config = config;
+model_config.project_name = project_name;
+
+% Extract simulation settings
+try
+    cs = getconfigset(model);
+    if ~isempty(cs)
+        model_config.sim_config = struct();
+        model_config.sim_config.solver = char(cs.SolverType);
+        model_config.sim_config.abs_tolerance = cs.SolverOptions.AbsoluteTolerance;
+        model_config.sim_config.rel_tolerance = cs.SolverOptions.RelativeTolerance;
+        model_config.sim_config.start_time = cs.StartTime;
+        model_config.sim_config.stop_time = cs.StopTime;
+        model_config.sim_config.time_units = char(cs.TimeUnits);
+    end
+catch
+    model_config.sim_config = [];
+end
+end
+
+function chunk_params = create_parameter_chunk(params_in, patient_range)
+chunk_params = struct();
+chunk_params.names = params_in.names;
+
+for i = 1:length(params_in.names)
+    param_name = params_in.names{i};
+    if isfield(params_in, param_name) && isfield(params_in.(param_name), 'LHS')
+        chunk_params.(param_name) = params_in.(param_name);
+        chunk_params.(param_name).LHS = params_in.(param_name).LHS(patient_range);
+    end
+end
+end
+
+function state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, seed)
+% Save job state for async monitoring
+state_dir = fullfile('projects', project_name, 'batch_jobs');
+if ~exist(state_dir, 'dir'), mkdir(state_dir); end
+
+cache_key = generate_cache_key(params_in, config, seed);
+state_file = fullfile(state_dir, sprintf('job_state_%s.mat', cache_key));
+
+job_state = struct();
+job_state.job_metadata = job_metadata;
+job_state.batch_config = batch_config;
+job_state.config = config;
+job_state.params_in = params_in;
+job_state.cache_file = cache_file;
+job_state.project_name = project_name;
+job_state.submission_time = datetime('now');
+
+save(state_file, 'job_state');
+end
+
+function save_results_cache(cache_file, results, metadata, params_in, config)
+cache_dir = fileparts(cache_file);
+if ~exist(cache_dir, 'dir'), mkdir(cache_dir); end
+save(cache_file, 'results', 'metadata', 'params_in', 'config');
+fprintf('💾 Results cached to: %s\n', cache_file);
+end
+
+%% SSH Helper Functions
+function success = test_ssh_connection(batch_config)
+fprintf('🔐 Testing SSH connection...\n');
+[status, output] = ssh_exec(batch_config, 'echo "SSH OK"');
+success = (status == 0 && contains(output, 'SSH OK'));
+
+if success
+    fprintf('✅ SSH connection successful\n');
+else
+    fprintf('❌ SSH connection failed: %s\n', output);
+end
+end
+
+function [status, output] = ssh_exec(batch_config, command)
+ssh_cmd = sprintf('ssh %s@%s "%s"', batch_config.ssh_user, batch_config.ssh_host, command);
+if ~isempty(batch_config.ssh_key)
+    ssh_cmd = sprintf('ssh -i "%s" %s@%s "%s"', batch_config.ssh_key, batch_config.ssh_user, batch_config.ssh_host, command);
+end
+[status, output] = system(ssh_cmd);
+end
+
+function ssh_upload_file(batch_config, local_file, remote_dir)
+scp_cmd = sprintf('scp "%s" %s@%s:%s/', local_file, batch_config.ssh_user, batch_config.ssh_host, remote_dir);
+if ~isempty(batch_config.ssh_key)
+    scp_cmd = sprintf('scp -i "%s" "%s" %s@%s:%s/', batch_config.ssh_key, local_file, batch_config.ssh_user, batch_config.ssh_host, remote_dir);
+end
+system(scp_cmd);
+end
+
+function ssh_download_file(batch_config, remote_file, local_dir)
+scp_cmd = sprintf('scp %s@%s:%s "%s/"', batch_config.ssh_user, batch_config.ssh_host, remote_file, local_dir);
+if ~isempty(batch_config.ssh_key)
+    scp_cmd = sprintf('scp -i "%s" %s@%s:%s "%s/"', batch_config.ssh_key, batch_config.ssh_user, batch_config.ssh_host, remote_file, local_dir);
+end
+system(scp_cmd);
+end
+
+%% Remote Path Helpers
+function remote_dir = get_remote_input_dir(batch_config, project_name)
+remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'input');
+end
+
+function remote_dir = get_remote_script_dir(batch_config, project_name)
+remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'scripts');
+end
+
+function remote_dir = get_remote_log_dir(batch_config, project_name)
+remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'logs');
+end
+
+function output_file = get_remote_output_file(job_idx, batch_config, project_name)
+filename = sprintf('chunk_%03d_results.mat', job_idx);
+output_file = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'output', filename);
+end

@@ -117,7 +117,7 @@ catch ME
 end
 
 %% Phase 4: Parameter Summary
-fprintf('Phase 4: Parameter loading summary...\n');
+% fprintf('Phase 4: Parameter loading summary...\n');
 
 %% Summary
 yaml_count = length(yaml_loaded_params);
@@ -212,7 +212,7 @@ for i = 1:length(param_dirs)
                 loaded_param_names{end+1} = actual_param_name;
 
             else
-                fprintf('  Skipping %s: no valid value available\n', actual_param_name);
+                % fprintf('  Skipping %s: no valid value available\n', actual_param_name);
             end
         end
 
@@ -300,7 +300,7 @@ for i = 1:length(priority_files)
     
     if any(match_idx)
         selected_file = fullfile(param_dir, priority_file);
-        fprintf('    Selected %s (priority %d)\n', priority_file, i);
+        % fprintf('    Selected %s (priority %d)\n', priority_file, i);
         return;
     end
 end
@@ -310,8 +310,8 @@ try
     [best_file, reliability] = select_by_reliability(param_dir, yaml_files);
     if ~isempty(best_file)
         selected_file = best_file;
-        fprintf('    Selected %s (reliability: %s)\n', ...
-            yaml_files(strcmp({yaml_files.name}, best_file)).name, reliability);
+        % fprintf('    Selected %s (reliability: %s)\n', ...
+        %     yaml_files(strcmp({yaml_files.name}, best_file)).name, reliability);
         return;
     end
 catch

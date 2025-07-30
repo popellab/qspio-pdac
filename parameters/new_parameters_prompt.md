@@ -4,21 +4,51 @@ You are an expert biomedical knowledge miner and quantitative modeler. Identify�
 
 ### PARAMETERS_TO_ESTIMATE:
 
-- **PARAM_A_NAME** — PARAM_A_DEFINITION (units: PARAM_A_UNITS)
-- **PARAM_B_NAME** — PARAM_B_DEFINITION (units: PARAM_B_UNITS)
-
-*(Add more as needed.)*
+-	ECM_50_T_exh — half maximal concentration of ECM-induced T cell exhaustion (units: nanomolarity)
+-	ECM_50_T_mot — half maximal concentration of ECM-induced reduction in cancer cell killing due to reduced T cell motility (units: nanomolarity)
 
 ### Model / ODE Context (paste the relevant snippets)
 
-- Paste the minimal ODE or reaction definitions that show exactly how each parameter enters the equations (multiplicative placement, saturations, Hill terms, etc.).
+```matlab
+addrule(model,'H_ECM_T_exh = ECM_level/(ECM_50_T_exh+ECM_level)','repeatedAssignment');
+addrule(model,'H_ECM_T_mot = ECM_level/(ECM_50_T_mot+ECM_level)','repeatedAssignment');
+
+k_Tcell = addparameter(model,'k_Tcell',params.k_Tcell.Value,'ValueUnits',params.k_Tcell.Units);
+    set(k_Tcell,'Notes',['Rate of T cell exhaustion by cancer cells ' params.k_Tcell.Notes]);
+k_C_Tcell = addparameter(model,'k_C_Tcell',params.k_C_Tcell.Value,'ValueUnits',params.k_C_Tcell.Units);
+    set(k_C_Tcell,'Notes',['Rate of cancer cell death by T cells ' params.k_C_Tcell.Notes]);
+
+k_Tcell_ECM = addparameter(model,'k_Tcell_ECM',params.k_Tcell_ECM.Value,'ValueUnits',params.k_Tcell_ECM.Units);
+    set(k_Tcell_ECM,'Notes',['Rate of T cell exhaustion by ECM' params.k_Tcell_ECM.Notes]);
+H_ECM_T_mot = addparameter(model,'H_ECM_T_mot',1,'ValueUnits','dimensionless','ConstantValue',false);
+    set(H_ECM_T_mot,'Notes','Hill function for reduced cancer killing due to decreased T cell motility ');
+H_ECM_T_exh = addparameter(model,'H_ECM_T_exh',1,'ValueUnits','dimensionless','ConstantValue',false);
+    set(H_ECM_T_exh,'Notes','Hill function for ECM mediated T cell exhaustion');
+
+% T cell exhaustion from ECM
+reaction = addreaction(model,'V_T.T -> V_T.T1_exh');
+    set(reaction,'ReactionRate','k_Tcell_ECM*V_T.T*H_ECM_T_exh');
+    set(reaction,'Notes','T cell death from cancer');
+
+if (exist('cancer_types','var'))
+    for i = 1:length(cancer_types)
+        reaction = addreaction(model,['V_T.' cancer_types{i} ' -> V_T.C_x']);
+           %set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+            set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+            set(reaction,'Notes','Cancer cell killing by T cells');
+        rule = get(model_rules(5),'Rule');
+           %set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_C1)*(1-H_ECM_T_mot)']);
+            set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+    end
+end
+```
 
 - Mirror how each parameter enters the equations in a `mathematical_role` field for every YAML.
 
 ### Target Biological Context
 
 - **Priority:** Human > (if absent) closest human in vitro/ex vivo > (if still absent) relevant animal in vivo.
-- **Disease/tissue focus:** {{YOUR_DISEASE_OR_TISSUE}}; steady-state baseline unless otherwise specified.
+- **Disease/tissue focus:** pancreatic ductal adenocarcinoma; steady-state baseline unless otherwise specified.
 - Use therapy-induced/withdrawal/stress datasets only as bounds; do not center priors on those unless explicitly requested.
 
 ---

@@ -9,11 +9,11 @@ function batch_worker(chunk_filename, project_name)
 %   project_name   - Project name (e.g., 'pdac_2025') - optional, will detect if not provided
 %
 % The function expects to find:
-%   - Model data in 'projects/{project_name}/batch_jobs/input_chunks/model_data.mat'
-%   - Parameter chunk in 'projects/{project_name}/batch_jobs/input_chunks/{chunk_filename}'
+%   - Model data in 'projects/{project_name}/batch_jobs/input/model_config.mat'
+%   - Parameter chunk in 'projects/{project_name}/batch_jobs/input/{chunk_filename}'
 %
 % Outputs:
-%   - Saves results to 'projects/{project_name}/batch_jobs/output_chunks/chunk_XXX_results.mat'
+%   - Saves results to 'projects/{project_name}/batch_jobs/output/chunk_XXX_results.mat'
 
 try
     fprintf('🚀 PSA Worker starting for chunk: %s\n', chunk_filename);
@@ -34,14 +34,14 @@ try
     % Determine file paths using absolute paths
     current_dir = pwd;
     base_dir = fullfile(current_dir, 'projects', project_name, 'batch_jobs');
-    input_dir = fullfile(base_dir, 'input_chunks');
-    output_dir = fullfile(base_dir, 'output_chunks');
+    input_dir = fullfile(base_dir, 'input');
+    output_dir = fullfile(base_dir, 'output');
     
     fprintf('   Working directory: %s\n', current_dir);
     fprintf('   Base directory: %s\n', base_dir);
     
     % Load model data
-    model_file = fullfile(input_dir, 'model_data.mat');
+    model_file = fullfile(input_dir, 'model_config.mat');
     if ~exist(model_file, 'file')
         error('Model data file not found: %s', model_file);
     end
@@ -56,12 +56,29 @@ try
     % Recreate dose schedule
     dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
     
-    % Apply simulation configuration
-    model = simulation_config(model, ...
-        'solver', 'sundials', ...
-        'time', 0:1:30, ...
-        'abs_tolerance', 1e-12, ...
-        'rel_tolerance', 1e-9);
+    % Apply simulation configuration from model_data or use defaults
+    if isfield(model_data, 'sim_config') && ~isempty(model_data.sim_config)
+        sim_config = model_data.sim_config;
+        fprintf('   Using passed simulation config: %s, %.0f-%.0f %s\n', ...
+            sim_config.solver, sim_config.start_time, sim_config.stop_time, sim_config.time_units);
+        
+        % Create time vector - assuming daily intervals
+        time_vector = sim_config.start_time:1:sim_config.stop_time;
+        
+        model = simulation_config(model, ...
+            'solver', sim_config.solver, ...
+            'time', time_vector, ...
+            'abs_tolerance', sim_config.abs_tolerance, ...
+            'rel_tolerance', sim_config.rel_tolerance);
+    else
+        % Fallback to default configuration
+        fprintf('   Using default simulation config (no config passed)\n');
+        model = simulation_config(model, ...
+            'solver', 'sundials', ...
+            'time', 0:1:30, ...
+            'abs_tolerance', 1e-12, ...
+            'rel_tolerance', 1e-9);
+    end
     
     % Update model_data with fresh objects
     model_data.model = model;
