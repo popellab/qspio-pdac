@@ -32,7 +32,7 @@ addParameter(p, 'seed', [], @isnumeric);
 parse(p, varargin{2:end});
 
 project_name = p.Results.project_name;
-cache_key = generate_cache_key(params_in, config, p.Results.seed);
+cache_key = generate_cache_key(params_in, config, p.Results.seed, dose_schedule, model);
 
 % Check cache first - both results and metadata
 cache_file = get_cache_file(project_name, cache_key);
@@ -71,7 +71,7 @@ fprintf('🚀 Submitting %d patients in %d jobs...\n', config.n_patients, ...
     ceil(config.n_patients / batch_config.jobs_per_chunk));
 
 job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name);
-state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, p.Results.seed);
+state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, p.Results.seed, dose_schedule, model);
 
 % Return async metadata
 results = [];
@@ -315,7 +315,7 @@ end
 end
 
 %% Utility Functions
-function cache_key = generate_cache_key(params_in, config, seed)
+function cache_key = generate_cache_key(params_in, config, seed, dose_schedule, model)
 key_parts = {sprintf('n%d', config.n_patients)};
 if ~isempty(seed)
     key_parts{end+1} = sprintf('s%d', seed);
@@ -324,6 +324,25 @@ if isfield(params_in, 'all') && ~isempty(params_in.all)
     checksum = round(1000 * sum(params_in.all(:)));
     key_parts{end+1} = sprintf('p%d', checksum);
 end
+
+% Add dose schedule checksum
+if ~isempty(dose_schedule)
+    dose_checksum = calculate_dose_checksum(dose_schedule);
+    key_parts{end+1} = sprintf('d%d', dose_checksum);
+end
+
+% Add model configuration checksum
+if ~isempty(model)
+    model_checksum = calculate_model_checksum(model);
+    key_parts{end+1} = sprintf('m%d', model_checksum);
+end
+
+% Add simulation config checksum
+if ~isempty(model)
+    sim_checksum = calculate_sim_config_checksum(model);
+    key_parts{end+1} = sprintf('c%d', sim_checksum);
+end
+
 key_string = strjoin(key_parts, '_');
 cache_key = sprintf('%08x', abs(java.lang.String(key_string).hashCode()));
 end
@@ -368,12 +387,12 @@ for i = 1:length(params_in.names)
 end
 end
 
-function state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, seed)
+function state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, seed, dose_schedule, model)
 % Save job state for async monitoring
 state_dir = fullfile('projects', project_name, 'batch_jobs');
 if ~exist(state_dir, 'dir'), mkdir(state_dir); end
 
-cache_key = generate_cache_key(params_in, config, seed);
+cache_key = generate_cache_key(params_in, config, seed, dose_schedule, model);
 state_file = fullfile(state_dir, sprintf('job_state_%s.mat', cache_key));
 
 job_state = struct();
@@ -448,4 +467,112 @@ end
 function output_file = get_remote_output_file(job_idx, batch_config, project_name)
 filename = sprintf('chunk_%03d_results.mat', job_idx);
 output_file = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'output', filename);
+end
+
+%% Cache Key Helper Functions
+function checksum = calculate_dose_checksum(dose_schedule)
+% Calculate checksum from dose schedule structure
+try
+    if isempty(dose_schedule)
+        checksum = 0;
+        return;
+    end
+    
+    % Convert dose schedule to a consistent string representation
+    if isstruct(dose_schedule)
+        fields = fieldnames(dose_schedule);
+        field_values = {};
+        for i = 1:length(fields)
+            val = dose_schedule.(fields{i});
+            if isnumeric(val)
+                field_values{end+1} = sprintf('%s:%.6g', fields{i}, sum(val(:)));
+            elseif ischar(val) || isstring(val)
+                field_values{end+1} = sprintf('%s:%s', fields{i}, char(val));
+            elseif iscell(val)
+                field_values{end+1} = sprintf('%s:%s', fields{i}, strjoin(cellfun(@char, val, 'UniformOutput', false), ','));
+            end
+        end
+        dose_string = strjoin(sort(field_values), '|');
+    else
+        dose_string = mat2str(dose_schedule);
+    end
+    
+    checksum = abs(java.lang.String(dose_string).hashCode());
+    checksum = mod(checksum, 1000000); % Keep it manageable
+catch
+    checksum = 0;
+end
+end
+
+function checksum = calculate_model_checksum(model)
+% Calculate checksum from model structure (parameters, species, reactions)
+try
+    if isempty(model)
+        checksum = 0;
+        return;
+    end
+    
+    model_parts = {};
+    
+    % Include parameter values
+    params = get(model, 'Parameters');
+    if ~isempty(params)
+        param_values = arrayfun(@(p) p.Value, params);
+        if ~isempty(param_values)
+            model_parts{end+1} = sprintf('params:%.6g', sum(param_values));
+        end
+    end
+    
+    % Include species initial amounts
+    species = get(model, 'Species');
+    if ~isempty(species)
+        init_amounts = arrayfun(@(s) s.InitialAmount, species);
+        if ~isempty(init_amounts)
+            model_parts{end+1} = sprintf('species:%.6g', sum(init_amounts));
+        end
+    end
+    
+    % Include reaction count and basic structure
+    reactions = get(model, 'Reactions');
+    if ~isempty(reactions)
+        model_parts{end+1} = sprintf('reactions:%d', length(reactions));
+    end
+    
+    model_string = strjoin(model_parts, '|');
+    checksum = abs(java.lang.String(model_string).hashCode());
+    checksum = mod(checksum, 1000000); % Keep it manageable
+catch
+    checksum = 0;
+end
+end
+
+function checksum = calculate_sim_config_checksum(model)
+% Calculate checksum from simulation configuration
+try
+    if isempty(model)
+        checksum = 0;
+        return;
+    end
+    
+    cs = getconfigset(model);
+    if isempty(cs)
+        checksum = 0;
+        return;
+    end
+    
+    config_parts = {};
+    
+    % Include key simulation settings
+    config_parts{end+1} = sprintf('solver:%s', char(cs.SolverType));
+    config_parts{end+1} = sprintf('start:%.6g', cs.StartTime);
+    config_parts{end+1} = sprintf('stop:%.6g', cs.StopTime);
+    config_parts{end+1} = sprintf('abstol:%.2e', cs.SolverOptions.AbsoluteTolerance);
+    config_parts{end+1} = sprintf('reltol:%.2e', cs.SolverOptions.RelativeTolerance);
+    
+    config_string = strjoin(config_parts, '|');
+    checksum = abs(java.lang.String(config_string).hashCode());
+    checksum = mod(checksum, 1000000); % Keep it manageable
+catch
+    checksum = 0;
+end
 end
