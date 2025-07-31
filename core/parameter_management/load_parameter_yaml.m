@@ -1,4 +1,4 @@
-function config = load_yaml_config_simple(filepath)
+function config = load_parameter_yaml(filepath)
     % Simple, robust YAML loader for parameter files
     % Designed specifically for our parameter YAML structure
 

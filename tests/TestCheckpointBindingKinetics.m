@@ -9,9 +9,7 @@ classdef TestCheckpointBindingKinetics < matlab.unittest.TestCase
 
 	methods (TestMethodSetup)
 			function setupModel(testCase)
-					params_in = parameters_PDAC;
-					params_out = load_parameters(params_in);
-					testCase.Params = params_out;
+					testCase.Params = load_parameters_hybrid();
 
 					% Initialize simplified model for binding tests
 					model_name = 'TestCheckpointBinding';
