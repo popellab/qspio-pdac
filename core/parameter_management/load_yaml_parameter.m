@@ -1,4 +1,4 @@
-function [value, metadata, source_info] = get_parameter_value(param_name, cancer_type, options)
+function [value, metadata, source_info] = load_yaml_parameter(param_name, cancer_type, options)
     % Get parameter value with metadata from hierarchical structure
     %
     % Inputs:
