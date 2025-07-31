@@ -1,4 +1,3 @@
-```yaml
 # ECM T-cell Motility Parameter Definition
 parameter_name: "ECM_50_T_mot"
 parameter_units: "nanomolarity"
@@ -75,4 +74,3 @@ extraction_date: "2025-07-30"
 comments: >
   Strong quantitative anchor for motility-driven killing impairment; 
   used to center prior.
-```
