@@ -18,7 +18,6 @@ eval(psa_config.model_script);
 
 % Define dose schedule - easily modifiable
 dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 20, 'nivolumab_schedule', [0,14,30]);
-fprintf('   Dose: 20mg nivolumab at days [0,14,30]\n');
 
 %% Simulation Configuration
 fprintf('\n=== Simulation Configuration ===\n');
@@ -27,6 +26,8 @@ model = simulation_config(model, ...
     'time', 0:1:365, ... % 1 year
     'abs_tolerance', 1e-12, ...
     'rel_tolerance', 1e-9);
+
+verify(model)
 
 %% Parameter Setup with Median Values
 fprintf('\n=== Parameter Setup ===\n');

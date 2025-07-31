@@ -6,13 +6,14 @@ function params = load_parameters_hybrid(project_name)
 %
 % Loading Priority:
 % 1. YAML Base Parameters (parameters/base/)
-% 2. YAML Cancer-specific Parameters (parameters/CANCER/) - overrides base
+% 2. YAML PDAC-specific Parameters (parameters/PDAC/) - overrides base
 % 3. Legacy MATLAB Parameters (fallback for missing parameters)
 %
 % YAML File Selection Priority (within each parameter directory):
-% 1. gpt_synthesis.yaml (preferred for consistency)
-% 2. Highest reliability file (HIGH > MEDIUM > LOW) 
-% 3. First file alphabetically (fallback)
+% 1. default.yaml (highest priority)
+% 2. gpt_synthesis.yaml (fallback)
+% 3. Highest reliability file (HIGH > MEDIUM > LOW)
+% 4. First file alphabetically (final fallback)
 %
 % Input:
 %   project_name - Project identifier (e.g., 'pdac_2025')
@@ -48,15 +49,14 @@ else
     warning('YAML base parameters directory not found: %s', base_dir);
 end
 
-%% Phase 2: Load YAML Cancer-specific Parameters (overrides base)
-cancer_type = extract_cancer_type(project_name);
-fprintf('Phase 2: Loading YAML %s-specific parameters...\n', cancer_type);
-cancer_dir = fullfile(yaml_base_dir, cancer_type);
-if exist(cancer_dir, 'dir')
-    [params, cancer_loaded_params] = load_yaml_parameters_from_dir(params, cancer_dir, cancer_type);
-    yaml_loaded_params = [yaml_loaded_params, cancer_loaded_params];
+%% Phase 2: Load YAML PDAC-specific Parameters (overrides base)
+fprintf('Phase 2: Loading YAML PDAC-specific parameters...\n');
+pdac_dir = fullfile(yaml_base_dir, 'PDAC');
+if exist(pdac_dir, 'dir')
+    [params, pdac_loaded_params] = load_yaml_parameters_from_dir(params, pdac_dir, 'PDAC');
+    yaml_loaded_params = [yaml_loaded_params, pdac_loaded_params];
 else
-    warning('YAML %s parameters directory not found: %s', cancer_type, cancer_dir);
+    warning('YAML PDAC parameters directory not found: %s', pdac_dir);
 end
 
 %% Phase 3: Load Legacy Parameters (fallback)
@@ -119,10 +119,6 @@ end
 %% Phase 4: Parameter Summary
 % fprintf('Phase 4: Parameter loading summary...\n');
 
-%% Phase 5: Process calculated parameters
-fprintf('Phase 5: Processing calculated parameters...\n');
-params = process_calculated_parameters(params);
-
 %% Summary
 yaml_count = length(yaml_loaded_params);
 total_count = length(fieldnames(params));
@@ -131,66 +127,6 @@ fprintf('  YAML parameters: %d\n', yaml_count);
 fprintf('  Total parameters: %d\n', total_count);
 fprintf('  Legacy fallback: %d\n', total_count - yaml_count);
 
-end
-
-function params_out = process_calculated_parameters(params_in)
-    % Process parameters with calculated values (from legacy system)
-    % This handles parameters that have Factors and Equation fields
-    
-    params_out = params_in;
-    names = fieldnames(params_in);
-    
-    % Calculate parameters that have empty Values but have Factors/Equation
-    for i = 1:length(names)
-        param_name = names{i};
-        param = params_in.(param_name);
-        
-        % Check if this is a calculated parameter
-        if isstruct(param) && isfield(param, 'Value') && isempty(param.Value) && ...
-           isfield(param, 'Factors') && isfield(param, 'Equation')
-            
-            try
-                % Get factor values
-                n = length(param.Factors);
-                p = [];
-                for j = 1:n
-                    factor_name = param.Factors{j};
-                    if isfield(params_out, factor_name) && isfield(params_out.(factor_name), 'Value')
-                        p(j) = params_out.(factor_name);
-                    else
-                        error('Factor %s not found for calculated parameter %s', factor_name, param_name);
-                    end
-                end
-                
-                % Evaluate equation
-                calculated_value = eval(param.Equation);
-                params_out.(param_name).Value = calculated_value;
-                
-                fprintf('  Calculated %s = %g\n', param_name, calculated_value);
-                
-            catch ME
-                warning('Failed to calculate parameter %s: %s', param_name, ME.message);
-            end
-        end
-    end
-end
-
-function cancer_type = extract_cancer_type(project_name)
-    % Extract cancer type from project name (e.g., 'pdac_2025' -> 'PDAC')
-    
-    if contains(project_name, 'pdac')
-        cancer_type = 'PDAC';
-    elseif contains(project_name, 'tnbc')
-        cancer_type = 'TNBC';
-    elseif contains(project_name, 'nsclc')
-        cancer_type = 'NSCLC';
-    elseif contains(project_name, 'hcc')
-        cancer_type = 'HCC';
-    else
-        % Default fallback - try uppercase first part
-        parts = split(project_name, '_');
-        cancer_type = upper(parts{1});
-    end
 end
 
 %% Helper Functions
@@ -217,7 +153,7 @@ for i = 1:length(param_dirs)
     yaml_file = select_yaml_file_by_priority(param_dir, yaml_files);
 
     try
-        yaml_data = load_parameter_yaml(yaml_file);
+        yaml_data = load_yaml_config_simple(yaml_file);
 
         % Validate basic YAML structure
         if ~isstruct(yaml_data)
@@ -288,6 +224,32 @@ end
 fprintf('  Loaded %d parameters from %s\n', loaded_count, source_type);
 end
 
+function param_names = get_yaml_param_names(dir_path)
+% Get list of parameter names from YAML directory structure
+
+param_names = {};
+param_dirs = dir(dir_path);
+param_dirs = param_dirs([param_dirs.isdir] & ~ismember({param_dirs.name}, {'.', '..'}));
+
+for i = 1:length(param_dirs)
+    param_dir = fullfile(dir_path, param_dirs(i).name);
+    yaml_files = dir(fullfile(param_dir, '*.yaml'));
+
+    if ~isempty(yaml_files)
+        % Use same priority selection logic
+        yaml_file = select_yaml_file_by_priority(param_dir, yaml_files);
+        try
+            yaml_data = load_yaml_config_simple(yaml_file);
+            if isfield(yaml_data, 'parameter_name')
+                param_names{end+1} = yaml_data.parameter_name;
+            end
+        catch
+            % Ignore errors, just skip this parameter
+        end
+    end
+end
+end
+
 
 function valid_name = make_valid_field_name(name)
 % Convert a string to a valid MATLAB field name
@@ -312,12 +274,13 @@ end
 end
 
 function selected_file = select_yaml_file_by_priority(param_dir, yaml_files)
-%SELECT_YAML_FILE_BY_PRIORITY Select YAML file based on simplified priority
+%SELECT_YAML_FILE_BY_PRIORITY Select YAML file based on priority order
 %
 % Priority order (highest to lowest):
-% 1. gpt_synthesis.yaml (preferred for consistency)
-% 2. Highest reliability file (HIGH > MEDIUM > LOW)
-% 3. First file alphabetically (fallback)
+% 1. default.yaml
+% 2. gpt_synthesis.yaml  
+% 3. Highest reliability file (if available in metadata)
+% 4. First file alphabetically
 %
 % Inputs:
 %   param_dir   - Directory containing parameter YAML files
@@ -326,39 +289,50 @@ function selected_file = select_yaml_file_by_priority(param_dir, yaml_files)
 % Output:
 %   selected_file - Full path to selected YAML file
 
+% Create priority mapping
+priority_files = {'default.yaml', 'gpt_synthesis.yaml'};
 yaml_names = {yaml_files.name};
 
-% 1. Check for gpt_synthesis.yaml first
-gpt_idx = strcmpi(yaml_names, 'gpt_synthesis.yaml');
-if any(gpt_idx)
-    selected_file = fullfile(param_dir, 'gpt_synthesis.yaml');
-    return;
+% Check for priority files in order
+for i = 1:length(priority_files)
+    priority_file = priority_files{i};
+    match_idx = strcmpi(yaml_names, priority_file);
+    
+    if any(match_idx)
+        selected_file = fullfile(param_dir, priority_file);
+        % fprintf('    Selected %s (priority %d)\n', priority_file, i);
+        return;
+    end
 end
 
-% 2. Select by reliability if available
+% No priority files found, try to select by reliability
 try
-    best_file = select_by_reliability(param_dir, yaml_files);
+    [best_file, reliability] = select_by_reliability(param_dir, yaml_files);
     if ~isempty(best_file)
         selected_file = best_file;
+        % fprintf('    Selected %s (reliability: %s)\n', ...
+        %     yaml_files(strcmp({yaml_files.name}, best_file)).name, reliability);
         return;
     end
 catch
     % If reliability selection fails, continue to alphabetical
 end
 
-% 3. Fallback: select first file alphabetically
+% Fallback: select first file alphabetically
 sorted_names = sort(yaml_names);
 selected_name = sorted_names{1};
 selected_file = fullfile(param_dir, selected_name);
+fprintf('    Selected %s (alphabetical fallback)\n', selected_name);
 
 end
 
-function best_file = select_by_reliability(param_dir, yaml_files)
+function [best_file, best_reliability] = select_by_reliability(param_dir, yaml_files)
 %SELECT_BY_RELIABILITY Select YAML file with highest reliability rating
 %
 % Reliability order (highest to lowest): HIGH > MEDIUM > LOW > unknown
 
 best_file = '';
+best_reliability = '';
 reliability_scores = containers.Map({'HIGH', 'MEDIUM', 'LOW'}, {3, 2, 1});
 best_score = 0;
 
@@ -366,7 +340,7 @@ for i = 1:length(yaml_files)
     yaml_file = fullfile(param_dir, yaml_files(i).name);
     
     try
-        yaml_data = load_parameter_yaml(yaml_file);
+        yaml_data = load_yaml_config_simple(yaml_file);
         
         if isfield(yaml_data, 'data_reliability')
             reliability = upper(yaml_data.data_reliability);
@@ -377,6 +351,7 @@ for i = 1:length(yaml_files)
                 if score > best_score
                     best_score = score;
                     best_file = yaml_file;
+                    best_reliability = reliability;
                 end
             end
         end
