@@ -10,10 +10,9 @@ function params = load_parameters_hybrid(project_name)
 % 3. Legacy MATLAB Parameters (fallback for missing parameters)
 %
 % YAML File Selection Priority (within each parameter directory):
-% 1. default.yaml (highest priority)
-% 2. gpt_synthesis.yaml (fallback)
-% 3. Highest reliability file (HIGH > MEDIUM > LOW)
-% 4. First file alphabetically (final fallback)
+% 1. gpt_synthesis.yaml (highest priority)
+% 2. Highest reliability file (HIGH > MEDIUM > LOW)
+% 3. First file alphabetically (final fallback)
 %
 % Input:
 %   project_name - Project identifier (e.g., 'pdac_2025')
@@ -274,13 +273,12 @@ end
 end
 
 function selected_file = select_yaml_file_by_priority(param_dir, yaml_files)
-%SELECT_YAML_FILE_BY_PRIORITY Select YAML file based on priority order
+%SELECT_YAML_FILE_BY_PRIORITY Select YAML file based on simplified priority order
 %
 % Priority order (highest to lowest):
-% 1. default.yaml
-% 2. gpt_synthesis.yaml  
-% 3. Highest reliability file (if available in metadata)
-% 4. First file alphabetically
+% 1. gpt_synthesis.yaml  
+% 2. Highest reliability file (if available in metadata)
+% 3. First file alphabetically
 %
 % Inputs:
 %   param_dir   - Directory containing parameter YAML files
@@ -289,40 +287,30 @@ function selected_file = select_yaml_file_by_priority(param_dir, yaml_files)
 % Output:
 %   selected_file - Full path to selected YAML file
 
-% Create priority mapping
-priority_files = {'default.yaml', 'gpt_synthesis.yaml'};
 yaml_names = {yaml_files.name};
 
-% Check for priority files in order
-for i = 1:length(priority_files)
-    priority_file = priority_files{i};
-    match_idx = strcmpi(yaml_names, priority_file);
-    
-    if any(match_idx)
-        selected_file = fullfile(param_dir, priority_file);
-        % fprintf('    Selected %s (priority %d)\n', priority_file, i);
-        return;
-    end
+% Priority 1: Look for gpt_synthesis.yaml
+gpt_idx = strcmpi(yaml_names, 'gpt_synthesis.yaml');
+if any(gpt_idx)
+    selected_file = fullfile(param_dir, 'gpt_synthesis.yaml');
+    return;
 end
 
-% No priority files found, try to select by reliability
+% Priority 2: Try to select by reliability
 try
-    [best_file, reliability] = select_by_reliability(param_dir, yaml_files);
+    [best_file, ~] = select_by_reliability(param_dir, yaml_files);
     if ~isempty(best_file)
         selected_file = best_file;
-        % fprintf('    Selected %s (reliability: %s)\n', ...
-        %     yaml_files(strcmp({yaml_files.name}, best_file)).name, reliability);
         return;
     end
 catch
     % If reliability selection fails, continue to alphabetical
 end
 
-% Fallback: select first file alphabetically
+% Priority 3: Fallback to first file alphabetically
 sorted_names = sort(yaml_names);
 selected_name = sorted_names{1};
 selected_file = fullfile(param_dir, selected_name);
-fprintf('    Selected %s (alphabetical fallback)\n', selected_name);
 
 end
 

@@ -4,9 +4,7 @@ function [value, metadata, source_info] = get_parameter_value(param_name, cancer
     % Inputs:
     %   param_name: string, e.g., 'IL2_EC50'
     %   cancer_type: string, e.g., 'PDAC' or 'base'
-    %   options: struct with fields:
-    %     - source_preference: 'default', 'latest', 'highest_confidence', 'average'
-    %     - fallback_to_base: true/false (default true)
+    %   options: struct (optional, for compatibility)
     %
     % Outputs:
     %   value: numerical parameter value
@@ -17,17 +15,9 @@ function [value, metadata, source_info] = get_parameter_value(param_name, cancer
         options = struct();
     end
 
-    % Set defaults
-    if ~isfield(options, 'source_preference')
-        options.source_preference = 'default';
-    end
-    if ~isfield(options, 'fallback_to_base')
-        options.fallback_to_base = true;
-    end
-
     % Try cancer-specific first, then fall back to base
     search_paths = {cancer_type};
-    if options.fallback_to_base && ~strcmp(cancer_type, 'base')
+    if ~strcmp(cancer_type, 'base')
         search_paths{end+1} = 'base';
     end
 
@@ -43,8 +33,7 @@ function [value, metadata, source_info] = get_parameter_value(param_name, cancer
             yaml_files = dir(fullfile(param_dir, '*.yaml'));
 
             if ~isempty(yaml_files)
-                [value, metadata, source_info] = select_parameter_source(...
-                    param_dir, yaml_files, options.source_preference);
+                [value, metadata, source_info] = select_best_parameter_source(param_dir, yaml_files);
                 source_info.cancer_type_used = search_paths{i};
                 source_info.param_name = param_name;
                 return;
@@ -56,65 +45,28 @@ function [value, metadata, source_info] = get_parameter_value(param_name, cancer
     error('Parameter %s not found for cancer type %s', param_name, cancer_type);
 end
 
-function [value, metadata, source_info] = select_parameter_source(param_dir, yaml_files, preference)
-    % Select which source to use when multiple are available
+function [value, metadata, source_info] = select_best_parameter_source(param_dir, yaml_files)
+    % Select best parameter source using simplified priority system
+    % Priority: 1. gpt_synthesis.yaml, 2. highest reliability, 3. first alphabetically
 
     source_info = struct();
     source_info.available_sources = {yaml_files.name};
-    source_info.selection_method = preference;
+    source_info.selection_method = 'simplified_priority';
 
-    switch preference
-        case 'default'
-            % Look for default.yaml first
-            default_idx = find(strcmp({yaml_files.name}, 'default.yaml'));
-            if ~isempty(default_idx)
-                selected_file = yaml_files(default_idx(1)).name;
-            else
-                % If no default, use first alphabetically
-                selected_file = yaml_files(1).name;
-            end
-
-        case 'latest'
-            % Use most recent extraction_date
-            latest_date = '';
-            selected_file = yaml_files(1).name;
-
-            for i = 1:length(yaml_files)
-                meta = load_yaml_config(fullfile(param_dir, yaml_files(i).name));
-                if isfield(meta, 'extraction_date')
-                    if strcmp(latest_date, '') || datenum(meta.extraction_date) > datenum(latest_date)
-                        latest_date = meta.extraction_date;
-                        selected_file = yaml_files(i).name;
-                    end
-                end
-            end
-
-        case 'highest_confidence'
-            % Use highest data_reliability and extraction_confidence
-            confidence_scores = zeros(length(yaml_files), 1);
-
-            for i = 1:length(yaml_files)
-                meta = load_yaml_config(fullfile(param_dir, yaml_files(i).name));
-                score = calculate_confidence_score(meta);
-                confidence_scores(i) = score;
-            end
-
-            [~, max_idx] = max(confidence_scores);
-            selected_file = yaml_files(max_idx).name;
-
-        case 'average'
-            % Average all available values (weighted by confidence)
-            [value, metadata, source_info] = average_parameter_sources(param_dir, yaml_files);
-            return;
-
-        otherwise
-            % Treat as specific filename
-            file_idx = find(strcmp({yaml_files.name}, preference));
-            if ~isempty(file_idx)
-                selected_file = preference;
-            else
-                error('Specified source file %s not found', preference);
-            end
+    yaml_names = {yaml_files.name};
+    
+    % Priority 1: Look for gpt_synthesis.yaml
+    gpt_idx = strcmpi(yaml_names, 'gpt_synthesis.yaml');
+    if any(gpt_idx)
+        selected_file = yaml_names{gpt_idx};
+    else
+        % Priority 2: Find highest reliability source
+        selected_file = find_highest_reliability_source(param_dir, yaml_files);
+        if isempty(selected_file)
+            % Priority 3: Use first alphabetically
+            sorted_names = sort(yaml_names);
+            selected_file = sorted_names{1};
+        end
     end
 
     % Load selected file
@@ -124,84 +76,35 @@ function [value, metadata, source_info] = select_parameter_source(param_dir, yam
     source_info.source_count = length(yaml_files);
 end
 
-function score = calculate_confidence_score(metadata)
-    % Calculate confidence score from metadata
-    score = 0;
+function selected_file = find_highest_reliability_source(param_dir, yaml_files)
+    % Find source with highest reliability rating
+    % Reliability order: HIGH > MEDIUM > LOW > unknown
 
-    if isfield(metadata, 'data_reliability')
-        switch upper(metadata.data_reliability)
-            case 'HIGH'
-                score = score + 3;
-            case 'MEDIUM'
-                score = score + 2;
-            case 'LOW'
-                score = score + 1;
-        end
-    end
-
-    if isfield(metadata, 'extraction_confidence')
-        switch upper(metadata.extraction_confidence)
-            case 'HIGH'
-                score = score + 3;
-            case 'MEDIUM'
-                score = score + 2;
-            case 'LOW'
-                score = score + 1;
-        end
-    end
-
-    % Bonus for recent data
-    if isfield(metadata, 'extraction_date')
-        years_old = year(datetime('now')) - year(datetime(metadata.extraction_date));
-        score = score + max(0, 2 - years_old/5);  % Decay over time
-    end
-end
-
-function [value, metadata, source_info] = average_parameter_sources(param_dir, yaml_files)
-    % Average parameter values across all sources, weighted by confidence
-
-    values = [];
-    weights = [];
-    all_metadata = {};
+    selected_file = '';
+    reliability_scores = containers.Map({'HIGH', 'MEDIUM', 'LOW'}, {3, 2, 1});
+    best_score = 0;
 
     for i = 1:length(yaml_files)
-        meta = load_yaml_config(fullfile(param_dir, yaml_files(i).name));
-        if isfield(meta, 'results') && isfield(meta.results, 'value')
-            values(end+1) = meta.results.value;
-            weights(end+1) = calculate_confidence_score(meta);
-            all_metadata{end+1} = meta;
+        yaml_file = fullfile(param_dir, yaml_files(i).name);
+        
+        try
+            yaml_data = load_yaml_config(yaml_file);
+            
+            if isfield(yaml_data, 'data_reliability')
+                reliability = upper(yaml_data.data_reliability);
+                
+                if isKey(reliability_scores, reliability)
+                    score = reliability_scores(reliability);
+                    
+                    if score > best_score
+                        best_score = score;
+                        selected_file = yaml_files(i).name;
+                    end
+                end
+            end
+        catch
+            % Skip files that can't be loaded
+            continue;
         end
     end
-
-    if isempty(values)
-        error('No valid parameter values found in any source');
-    end
-
-    % Calculate weighted average
-    weights = weights / sum(weights); % Normalize weights
-    value = sum(values .* weights);
-
-    % Create combined metadata
-    metadata = all_metadata{1}; % Start with first source
-    metadata.results.value = value;
-    metadata.results.averaging_method = 'confidence_weighted';
-    metadata.results.source_count = length(values);
-    metadata.results.individual_values = values;
-    metadata.results.weights = weights;
-
-    % Update reliability based on agreement
-    cv = std(values) / mean(values); % Coefficient of variation
-    if cv < 0.1
-        metadata.data_reliability = 'HIGH'; % Good agreement
-    elseif cv < 0.3
-        metadata.data_reliability = 'MEDIUM'; % Moderate agreement
-    else
-        metadata.data_reliability = 'LOW'; % Poor agreement
-    end
-
-    source_info = struct();
-    source_info.selected_source = 'averaged';
-    source_info.source_count = length(yaml_files);
-    source_info.coefficient_of_variation = cv;
-    source_info.available_sources = {yaml_files.name};
 end
