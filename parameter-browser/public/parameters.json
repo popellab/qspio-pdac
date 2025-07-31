@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2025-07-29T17:43:34.179060",
+    "generated_at": "2025-07-31T10:21:45.426045",
     "total_parameters": 25,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
@@ -345,7 +345,7 @@
       "name": "k_P0_on",
       "cancer_type": "base",
       "source_file": "agrawal_1996.yaml",
-      "units": "1/day/molarity",
+      "units": "1/day/(mole/liter)",
       "definition": "Rate of antigen-MHC binding",
       "mathematical_role": "Association rate constant for MHC class II molecules binding to antigenic peptides during antigen processing and presentation in the acidic vesicle compartment",
       "measurement_method": "Parameter value derived from physiological range in literature compilation - represents kinetic rate constant for peptide binding to MHC class II molecules",
@@ -481,7 +481,7 @@
       "name": "k_P1_on",
       "cancer_type": "base",
       "source_file": "agrawal_1996.yaml",
-      "units": "1/day/molarity",
+      "units": "1/day/(mole/liter)",
       "definition": "Rate of antigen-MHC binding",
       "mathematical_role": "Association rate constant for MHC class II molecules binding to antigenic peptides during antigen processing and presentation in the acidic vesicle compartment",
       "measurement_method": "Parameter value derived from physiological range in literature compilation - represents kinetic rate constant for peptide binding to MHC class II molecules",
