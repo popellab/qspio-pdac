@@ -70,7 +70,7 @@ function [value, metadata, source_info] = select_best_parameter_source(param_dir
     end
 
     % Load selected file
-    metadata = load_yaml_config(fullfile(param_dir, selected_file));
+    metadata = load_parameter_yaml(fullfile(param_dir, selected_file));
     value = metadata.results.value;
     source_info.selected_source = selected_file;
     source_info.source_count = length(yaml_files);
@@ -88,7 +88,7 @@ function selected_file = find_highest_reliability_source(param_dir, yaml_files)
         yaml_file = fullfile(param_dir, yaml_files(i).name);
         
         try
-            yaml_data = load_yaml_config(yaml_file);
+            yaml_data = load_parameter_yaml(yaml_file);
             
             if isfield(yaml_data, 'data_reliability')
                 reliability = upper(yaml_data.data_reliability);

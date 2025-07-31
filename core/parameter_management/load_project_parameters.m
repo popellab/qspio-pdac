@@ -38,7 +38,7 @@ function params = load_project_parameters(config_file, options)
         fprintf('Loading project configuration from: %s\n', config_file);
     end
 
-    config = load_yaml_config(config_file);
+    config = load_parameter_yaml(config_file);
 
     % Set defaults
     if ~isfield(config, 'cancer_type')
@@ -96,12 +96,8 @@ function params = load_project_parameters(config_file, options)
                 preference = default_selection;
             end
 
-            % Load parameter using preference
-            param_options = struct();
-            param_options.source_preference = preference;
-            param_options.fallback_to_base = true;
-
-            [value, ~, source_info] = get_parameter_value(param_name, config.cancer_type, param_options);
+            % Load parameter (simplified - no preference options needed)
+            [value, ~, source_info] = get_parameter_value(param_name, config.cancer_type);
             params.(param_name) = value;
 
             if options.verbose

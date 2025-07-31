@@ -152,7 +152,7 @@ for i = 1:length(param_dirs)
     yaml_file = select_yaml_file_by_priority(param_dir, yaml_files);
 
     try
-        yaml_data = load_yaml_config_simple(yaml_file);
+        yaml_data = load_parameter_yaml(yaml_file);
 
         % Validate basic YAML structure
         if ~isstruct(yaml_data)
@@ -238,7 +238,7 @@ for i = 1:length(param_dirs)
         % Use same priority selection logic
         yaml_file = select_yaml_file_by_priority(param_dir, yaml_files);
         try
-            yaml_data = load_yaml_config_simple(yaml_file);
+            yaml_data = load_parameter_yaml(yaml_file);
             if isfield(yaml_data, 'parameter_name')
                 param_names{end+1} = yaml_data.parameter_name;
             end
@@ -328,7 +328,7 @@ for i = 1:length(yaml_files)
     yaml_file = fullfile(param_dir, yaml_files(i).name);
     
     try
-        yaml_data = load_yaml_config_simple(yaml_file);
+        yaml_data = load_parameter_yaml(yaml_file);
         
         if isfield(yaml_data, 'data_reliability')
             reliability = upper(yaml_data.data_reliability);
