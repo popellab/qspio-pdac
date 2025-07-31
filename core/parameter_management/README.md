@@ -2,93 +2,46 @@
 
 ## Overview
 
-Smart parameter loading system for QSPIO-PDAC model that handles hierarchical parameter structure with cancer-specific overrides and multiple sources per parameter.
+Simplified parameter loading system for QSPIO-PDAC model that handles hierarchical parameter structure with cancer-specific overrides and reliable source selection.
 
 ## Key Features
 
 - **Hierarchical Loading**: Cancer-specific parameters override base parameters
-- **Multi-Source Support**: Handle multiple estimates for same parameter  
-- **Source Selection**: Choose best source using various strategies
-- **Weighted Averaging**: Combine multiple sources with confidence weighting
+- **Source Selection**: Priority-based selection (gpt_synthesis → highest reliability → alphabetical)
+- **Calculated Parameters**: Automatic evaluation of equation-based parameters
+- **Legacy Fallback**: Seamless fallback to MATLAB parameter files
 - **Metadata Tracking**: Full provenance and reliability information
 
-## Usage Examples
+## Main Functions
 
-### Basic Parameter Loading
+### `load_parameters_hybrid(cancer_type)`
 
-```matlab
-% Get parameter with default settings
-[value, metadata] = get_parameter_value('IL2_50', 'PDAC');
-
-% Use in model
-addparameter(model, 'IL2_50', value, 'Units', metadata.parameter_units);
-```
-
-### Advanced Source Selection
+Main entry point for all parameter loading. Combines YAML parameters, calculated parameters, and legacy MATLAB fallback.
 
 ```matlab
-% Use highest confidence source
-options.source_preference = 'highest_confidence';
-[value, metadata, info] = get_parameter_value('K_T_C', 'PDAC', options);
+% Load all parameters for PDAC model
+params_out = load_parameters_hybrid('pdac_2025');
 
-% Use specific source file
-options.source_preference = 'Robertson-Tessi_2012.yaml';
-[value, metadata] = get_parameter_value('TGFb_50', 'base', options);
-
-% Average across all sources
-options.source_preference = 'average';
-[value, metadata, info] = get_parameter_value('tumor_growth_rate', 'PDAC', options);
-
-% Check what sources were available
-fprintf('Selected from %d available sources\n', info.source_count);
+% Use in model setup
+model = simbio_init(model_name, time, solver, abs_tol, rel_tol, params_out);
 ```
 
-### Model Building Integration
+### `load_parameter_yaml(param_name, cancer_type)`
+
+Loads individual parameter with hierarchical cancer-specific override support.
 
 ```matlab
-function model = build_pdac_model()
-    model = sbiomodel('PDAC_Model');
-    cancer_type = 'PDAC';
-    
-    % Get all required parameters
-    param_names = {'IL2_50', 'K_T_C', 'TGFb_50', 'tumor_growth_rate'};
-    
-    for i = 1:length(param_names)
-        [value, metadata] = get_parameter_value(param_names{i}, cancer_type);
-        addparameter(model, param_names{i}, value, 'Units', metadata.parameter_units);
-        
-        % Store metadata for provenance
-        model.UserData.parameter_metadata.(param_names{i}) = metadata;
-    end
-end
+% Get specific parameter with metadata
+[param_struct, metadata] = load_parameter_yaml('IL2_50', 'pdac_2025');
 ```
 
-## Source Selection Methods
+## Parameter Selection Priority
 
-### `'default'` (Recommended)
-- Looks for `default.yaml` first
-- Falls back to first alphabetical source
-- Consistent, predictable behavior
+The system uses a streamlined priority system:
 
-### `'highest_confidence'`  
-- Uses `data_reliability` and `extraction_confidence` scores
-- Includes recency bonus for newer extractions
-- Best for high-stakes model applications
-
-### `'latest'`
-- Uses most recent `extraction_date`
-- Good for incorporating newest research
-- May sacrifice quality for recency
-
-### `'average'`
-- Confidence-weighted average of all sources
-- Provides uncertainty quantification
-- Best when sources disagree
-
-### Specific filename
-- Use exact source: `'Robertson-Tessi_2012.yaml'`
-- Full control over source selection
-- Good for reproducing specific analyses
+1. **gpt_synthesis.yaml** - GPT-synthesized parameters (highest priority)
+2. **Reliability-based** - Sources with reliability: HIGH > MEDIUM > LOW
+3. **Alphabetical** - Consistent fallback for same-reliability sources
 
 ## Directory Structure
 
@@ -96,16 +49,44 @@ end
 parameters/
 ├── base/                    # Default parameters for all cancer types
 │   ├── IL2_50/
-│   │   ├── marchingo_2014.yaml
-│   │   └── smith_2020.yaml
+│   │   ├── gpt_synthesis.yaml      # Highest priority
+│   │   ├── marchingo_2014.yaml     # HIGH reliability
+│   │   └── smith_2020.yaml         # MEDIUM reliability
 │   └── K_T_C/
-│       └── Robertson-Tessi_2012.yaml
-└── PDAC/                    # PDAC-specific overrides
+│       └── robertson_2012.yaml
+└── pdac_2025/              # Cancer-specific overrides
     ├── tumor_growth_rate/
-    │   ├── pdac_study_2023.yaml
-    │   └── default.yaml
+    │   ├── gpt_synthesis.yaml
+    │   └── pdac_study_2023.yaml
     └── stromal_density/
         └── pancreas_2022.yaml
+```
+
+## Workflow Integration
+
+The simplified system integrates seamlessly with model scripts:
+
+```matlab
+% projects/pdac_2025/immune_oncology_model_PDAC.m
+% Single function call loads all parameters (YAML + calculated + legacy)
+params_out = load_parameters_hybrid('pdac_2025');
+
+% Use parameters in model initialization
+model = simbio_init(model_name, time, solver, abs_tol, rel_tol, params_out);
+```
+
+## Calculated Parameters
+
+The system automatically processes equation-based parameters:
+
+```matlab
+% Example calculated parameter
+params_in.my_rate.Value = [];  % Empty value indicates calculation needed
+params_in.my_rate.Equation = 'p(1) * p(2)';  % Expression to evaluate
+params_in.my_rate.Factors = {'base_rate', 'scaling_factor'};  % Dependencies
+
+% System automatically calculates:
+% params_out.my_rate = base_rate * scaling_factor
 ```
 
 ## Metadata Structure
@@ -115,7 +96,7 @@ Each parameter includes comprehensive metadata:
 ```matlab
 metadata = 
     parameter_name: 'IL2_50'
-    parameter_units: 'nanomolar'
+    parameter_units: 'nanomolarity'
     parameter_definition: 'Half-saturation constant for IL-2'
     mathematical_role: 'Controls IL-2 dose response in T cell activation'
     measurement_method: 'In vitro binding assays'
@@ -134,37 +115,13 @@ The system provides clear error messages:
 
 ```matlab
 % Parameter not found
-Error: Parameter IL2_EC50 not found for cancer type PDAC
+Error: Parameter IL2_EC50 not found for cancer type pdac_2025
 
-% Source file not found  
-Error: Specified source file smith_2019.yaml not found
+% Invalid units in YAML
+Error: Referenced unit 'nM' does not exist. Use 'nanomolarity' instead.
 
-% Invalid YAML
+% Invalid YAML syntax
 Error: Error loading YAML file parameters/base/IL2_50/broken.yaml: Invalid syntax at line 15
-```
-
-## Integration with PSA Workflow
-
-The parameter system integrates seamlessly with existing PSA workflow:
-
-```matlab
-% PSA script with parameter loading
-function run_psa_with_smart_loading()
-    % Configure parameter selection
-    options.source_preference = 'highest_confidence';
-    
-    % Load base parameters  
-    param_names = get_all_parameter_names('PDAC');
-    param_values = [];
-    
-    for i = 1:length(param_names)
-        [value, metadata] = get_parameter_value(param_names{i}, 'PDAC', options);
-        param_values(i) = value;
-    end
-    
-    % Run PSA with loaded parameters
-    PSA_simulate(model, param_values, ...);
-end
 ```
 
 ## Testing
@@ -173,74 +130,50 @@ Run tests to verify parameter loading:
 
 ```matlab
 % In MATLAB command window
-cd tests/
-TestParameterManagement
+run_tests  % Runs all tests including TestParameterLoading.m
 ```
 
-## Project Configuration Support
+The test suite verifies:
+- PSA configuration loading
+- Parameter loading and model setup
+- Unit validation and model verification
+- Integration with simulation framework
 
-### `load_project_parameters.m`
+## Legacy Support
 
-Load parameters according to a project configuration file with support for exclusion lists.
+The system maintains backward compatibility:
+
+- **MATLAB Parameter Files**: Automatic fallback to `.mat` parameter files
+- **Existing Scripts**: No changes required to existing model scripts
+- **Calculated Parameters**: Full support for equation-based parameter evaluation
+
+## Performance Notes
+
+- **Streamlined Loading**: Reduced complexity from 5 functions to 2 main functions
+- **Single Function Call**: Complete parameter loading in one function call
+- **Cached Results**: Parameters loaded once and reused throughout model setup
+- **Error Prevention**: Early validation prevents downstream simulation errors
+
+## Migration from Previous System
+
+The new system is a drop-in replacement:
 
 ```matlab
-params = load_project_parameters('projects/my_study/parameter_config.yaml', options);
+% Old system (deprecated):
+params_out = load_parameters_hybrid('pdac_2025');
+params_out = load_parameters(params_out);
+
+% New system (current):
+params_out = load_parameters_hybrid('pdac_2025');  % All-in-one
 ```
 
-**Options:**
-- `validate_params`: Whether to validate parameter loading (default: true)
-- `verbose`: Whether to display detailed loading information (default: false)
+## Removed Features
 
-### Configuration File Format
+For simplification, the following features were removed:
 
-```yaml
-# projects/my_study/parameter_config.yaml
-cancer_type: "PDAC"
+- **Multi-source averaging**: Weighted averaging across sources
+- **Confidence scoring**: Complex confidence-based source selection  
+- **Source selection strategies**: Multiple selection algorithms
+- **Parameter exclusion lists**: Project-specific parameter filtering
 
-parameter_preferences:
-  IL2_EC50: "highest_confidence"
-  tumor_growth_rate: "average"
-  Tcell_prolif_rate: "smith_2020.yaml"
-  default_selection: "default"
-
-parameter_overrides:
-  stromal_density: 0.6
-
-exclude_list:
-  - "deprecated_param"
-  - "experimental_param"
-```
-
-### Project Configuration Usage
-
-```matlab
-% Load all parameters for a project
-params = load_project_parameters('projects/pdac_2025/parameter_config.yaml');
-
-% Load with verbose output
-options.verbose = true;
-params = load_project_parameters('projects/my_study/config.yaml', options);
-
-% Access loaded parameters
-tumor_rate = params.tumor_growth_rate;
-il2_ec50 = params.IL2_EC50;
-
-% Use in model
-addparameter(model, 'tumor_growth_rate', params.tumor_growth_rate);
-```
-
-### Benefits of Project Configurations
-
-- **Reproducible parameter sets** for specific studies
-- **Exclusion of deprecated or irrelevant parameters**
-- **Custom selection strategies** per parameter
-- **Direct parameter overrides** when needed
-- **Simplified parameter management** for complex projects
-- **Study-specific documentation** of parameter choices
-
-## Future Enhancements
-
-- **Automatic Quality Scoring**: ML-based parameter quality assessment
-- **Version Control**: Track parameter changes over time  
-- **Literature Integration**: Auto-update from PubMed searches
-- **Uncertainty Propagation**: Full UQ through parameter loading
+The streamlined system focuses on reliability-based selection with cancer-specific overrides while maintaining all essential functionality.

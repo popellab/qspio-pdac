@@ -1,5 +1,5 @@
 parameter_name: "k_P0_on"
-parameter_units: "1/day/molarity"
+parameter_units: "1/day/(mole/liter)"
 parameter_definition: "Rate of antigen-MHC binding"
 
 mathematical_role: "Association rate constant for MHC class II molecules binding to antigenic peptides during antigen processing and presentation in the acidic vesicle compartment"
@@ -12,7 +12,7 @@ disease_context: "Healthy theoretical system - mathematical model of antigen pro
 
 results:
   value: 144000
-  value_units: "1/day/molarity"
+  value_units: "1/day/(mole/liter)"
   uncertainty: "not available"
   uncertainty_type: "not available"
   distribution: "Single value used in model parameter set"

@@ -25,9 +25,8 @@ catch
 end
 
 %% Setup Parameters  
-% Setup Parameters using hybrid YAML+Legacy approach
+% Setup Parameters using hybrid YAML+Legacy approach (includes calculated parameters)
 params_out = load_parameters_hybrid('pdac_2025');
-params_out = load_parameters(params_out);
 
 %% Create the SimBiology Model
 % Model Settings
