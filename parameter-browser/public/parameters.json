@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "generated_at": "2025-07-31T10:21:45.426045",
-    "total_parameters": 25,
+    "generated_at": "2025-07-31T10:22:12.778155",
+    "total_parameters": 26,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
   },
@@ -540,6 +540,40 @@
         "Multiple cell lines studied but individual volume values not provided"
       ],
       "last_updated": "2025-01-25"
+    },
+    {
+      "name": "ECM_50_T_mot",
+      "cancer_type": "base",
+      "source_file": "zhao_2021.yaml",
+      "units": "nanomolarity",
+      "definition": "Half-maximal collagen-I concentration causing reduction in cancer cell killing  due to decreased CD8+ T-cell motility.\n",
+      "mathematical_role": "H_ECM_T_mot = ECM_level / (ECM_50_T_mot + ECM_level) enters as  (1 - H_ECM_T_mot) multiplicatively reducing k_C_Tcell.\n",
+      "measurement_method": "3D collagen gel killing assay (ImageXpress high-content) and live-cell imaging/light-sheet  microscopy for displacement, velocity, persistence; rheology for stiffness.\n",
+      "disease_context": "Human CTLs in vitro; target cell line NALM-6; no therapy.",
+      "data_reliability": "HIGH",
+      "extraction_confidence": "HIGH",
+      "extraction_date": "2025-07-30",
+      "study_overview": "Primary human CD8+ CTLs and target cells embedded in 3D collagen at 2, 4, 5 mg/mL;  quantified 24 h killing and motility metrics; used to estimate the EC50 for  motility-driven reduction of killing.\n",
+      "value": 13333,
+      "uncertainty": [
+        6667,
+        16667
+      ],
+      "uncertainty_type": "plausible_range",
+      "distribution": "N/A",
+      "sample_description": "Three collagen concentrations (2, 4, 5 mg/mL); 24 h readout;  multiple donors (n≈3) and independent experiments.\n",
+      "notes_on_extraction": "- Quote: \"**85.4 ± 10.9%** of target cells in **2 mg/ml** collagen were killed after 24 h. \n  … dropped to **42.1 ± 8.8%** and **7.3 ± 6.3%** in **4** and **5 mg/ml**, respectively.\" \n  (Fig. 1A–B text). [oai_citation:8‡PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8416057/)\n\n- Interpretation: half-maximal reduction relative to 2 mg/mL (≈85%) is ≈42.5%—observed at \n  **4 mg/mL**, so EC50 ≈ 4 mg/mL.\n\n- Conversion (MW≈300 kDa): 4 mg/mL × (3333 nM per mg/mL) ≈ **13,333 nM**. \n  Bounds: 2–5 mg/mL → **6,667–16,667 nM**. \n  [oai_citation:9‡PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4241868/?utm_source=chatgpt.com)\n\n- MATLAB:\n  mgml = [2 4 5]; kill = [0.854 0.421 0.073];\n  EC50_mgml = 4; EC50_nM = 4*3333;\n",
+      "primary_source": {
+        "citation": "Zhao R et al. Targeting the Microtubule-Network Rescues CTL Killing Efficiency  in Dense 3D Matrices. Front Immunol. 2021;12:729820.\n",
+        "doi": "10.3389/fimmu.2021.729820",
+        "figure_or_table": "Fig. 1A–B; text lines 82–98"
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Target line is hematopoietic (NALM-6), not epithelial PDAC",
+        "Killing includes factors beyond motility; we attribute reduction  primarily to motility per authors\n"
+      ],
+      "last_updated": "2025-07-30"
     },
     {
       "name": "k_C_Tcell",
