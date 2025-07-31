@@ -7,7 +7,7 @@ fprintf('Running QSPIO-PDAC Test Suite...\n');
 fprintf('================================\n');
 
 test_files = {
-    'tests/TestCheckpointBindingKinetics.m',
+    'tests/TestCancerModule.m',
     'tests/TestParameterLoading.m'
 };
 
