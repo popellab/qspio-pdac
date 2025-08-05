@@ -1,0 +1,66 @@
+study_id: "Synthesis_2025_MULTISOURCE"
+parameter_name: "ECM_50_T_exh"
+parameter_units: "nanomolarity"
+parameter_definition: "Half-maximal extracellular-matrix concentration that induces the exhausted T-cell phenotype."
+
+mathematical_role: "ECM_50_T_exh appears in the Hill term H_ECM_T_exh = ECM/(ECM_50_T_exh + ECM), scaling the exhaustion reaction rate k_Tcell_ECM*V_T.T*H_ECM_T_exh."
+
+study_overview: "Cross-study synthesis to bracket the ECM concentration (mg/mL, primarily collagen I gels) that drives half-maximal T-cell exhaustion, using Zhang 2024 (different-dose collagen, no explicit mg/mL reported) anchored to studies with stated concentrations (Kuczek 2019: 1 vs 4 mg/mL; Peng 2020: ~1.5 mg/mL)."
+
+measurement_method: "3D collagen I (and mixed ECM) culture with human T cells; exhaustion readouts by flow cytometry (PD-1, TIM-3, LAG-3, CD39), transcriptomics (TOX/exhaustion programs), and functional cytotoxicity assays. No direct mg/mL titration in the primary (Zhang) manuscript; anchor studies report explicit collagen concentrations."
+
+disease_context: "HUMAN in vitro (solid tumor contexts: gastric for Zhang; lung for Peng; donor T cells for Kuczek). PDAC not directly measured; mechanism expected to generalize but composition-dependent."
+
+study_design:
+  sample_size: null
+  biological_replicates: null
+  technical_replicates: null
+  study_duration: null
+  study_type: "in_vitro"
+  notes: "Kuczek 2019: human T cells in 3D collagen I at 1 vs 4 mg/mL; RNA-seq of exhaustion programs plus functional assays; independent donors, typical ≥3 experiments; duration ~2–4 days; in vitro; Peng 2020: human CD8 T cells in 3D Matrigel:collagen with final collagen ~1.5 mg/mL; co-culture flow for PD-1/TIM-3 exhaustion; multiple donors/replicates; ~2–3 day window; in vitro; Zhang 2024: human CAR-T co-cultured with tumor cells exposed to 'different-dose collagen' gels (low/med/high, mg/mL not specified); exhaustion markers and cytotoxicity over short- and longer-term assays; in vitro."
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "MEDIUM"
+
+results:
+  study_mean: 8333     # corresponds to 2.5 mg/mL
+  study_se: 3000       # corresponds to 0.9 mg/mL
+  notes_on_extraction: |
+    Mean and SE are from the transparent synthesis previously provided:
+      - Working prior ECM_50_T_exh ≈ 2.5 mg/mL with 68% CI roughly ±0.8–1.0 mg/mL; we set SE = 0.9 mg/mL.
+      - Conversion to nM assumes a representative ECM macromolecule with MW = 300 kDa:
+          1 mg/mL = 1 g/L; (1 g/L) / (300,000 g/mol) = 3.333e-6 mol/L = 3333.33 nM.
+          Therefore, 2.5 mg/mL → 8333.33 nM; 0.9 mg/mL → 3000.00 nM.
+    Mapping of Zhang 2024 'low/med/high' collagen to mg/mL used common 3D collagen I practice:
+      low ≈ 1 mg/mL, medium ≈ 2 mg/mL, high ≈ 4 mg/mL.
+    Anchors:
+      - Kuczek 2019: explicit 1 vs 4 mg/mL collagen I; strong shift toward exhaustion program at 4 mg/mL.
+      - Peng 2020: mixed Matrigel:collagen culture with final collagen ≈1.5 mg/mL associated with increased PD-1⁺/TIM-3⁺ exhausted CD8 T cells.
+    Conservative bracket remains ~1–4 mg/mL (3333–13,333 nM) with a tighter working bracket ~1.5–3 mg/mL (5000–10,000 nM).
+
+extraction_confidence: "MEDIUM"
+key_limitations: [
+  "No explicit mg/mL titration in the primary (Zhang 2024) paper",
+  "Mapping of low/med/high to 1/2/4 mg/mL is an assumption based on common collagen I practice",
+  "Non-PDAC systems (gastric, lung; donor T cells) used to anchor mg/mL",
+  "ECM composition (e.g., COLVI, Matrigel mix) can shift effective half-max independent of collagen concentration"
+]
+
+sources:
+  PRIMARY_1:
+    citation: "Zhang Y et al., 2024. Collagen-driven IL4I1→AHR signaling promotes CAR-T exhaustion. Translational Oncology."
+    doi: "10.1016/j.tranon.2024.102113"
+    figure_or_table: "Main Figs. 1, 3–5 (exhaustion markers and function) — 'gels of different dose collagen' (no mg/mL listed)."
+  ANCHOR_1:
+    citation: "Kuczek DE et al., 2019. Collagen density modulates immune suppression. Journal for ImmunoTherapy of Cancer."
+    doi: "10.1186/s40425-019-0556-6"
+    figure_or_table: "Fig. 1 (1 vs 4 mg/mL collagen setup); Figs. 3–4 (exhaustion/effector programs)."
+  ANCHOR_2:
+    citation: "Peng DH et al., 2020. Collagen–CD18–LAIR1 axis drives T-cell exhaustion. Nature Communications."
+    doi: "10.1038/s41467-020-18298-8"
+    figure_or_table: "Fig. 4 (PD-1/TIM-3), Methods (3D Matrigel/collagen; ~1.5 mg/mL collagen)."
+
+extracted_by: "ChatGPT"
+extraction_date: "2025-08-05"
+comments: "Results reported in nM as requested (MW=300 kDa). Original prior: 2.5 ± 0.9 mg/mL (≈8333 ± 3000 nM)."

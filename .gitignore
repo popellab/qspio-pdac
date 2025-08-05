@@ -49,4 +49,7 @@ parameters/parameter_description.md
 parameters/model_context.md
 parameters/current_study_files
 
+parameters/**/parameter_description.md
+parameters/**/model_context.md
+
 specs
