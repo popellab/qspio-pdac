@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2025-08-05T07:37:50.353750",
+    "generated_at": "2025-08-05T07:45:27.612711",
     "total_parameters": 26,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
@@ -209,29 +209,6 @@
         "Assumes constant CD4:CD8 ratio across ages"
       ],
       "last_updated": "2025-01-30"
-    },
-    {
-      "name": "ECM_50_T_kill",
-      "cancer_type": "base",
-      "source_file": "kuczek_2019.yaml",
-      "units": "milligram/milliliter",
-      "definition": "Half-maximal ECM concentration at which extracellular matrix increases the inhibition term that reduces T cell–mediated cancer cell killing (via decreased motility/dysfunction).",
-      "mathematical_role": "ECM_50_T_kill is the EC50 in the rising Hill term H_ECM_T_kill(x) = x^h / (ECM_50_T_kill^h + x^h); the killing rate is multiplied by (1 - H_ECM_T_kill), so higher ECM increases inhibition.",
-      "measurement_method": "51Cr-release cytotoxicity assay reporting % specific lysis of autologous melanoma targets by TILs; collagen density defined as 1 mg/mL (low) vs 4 mg/mL (high).",
-      "disease_context": "HUMAN/ex_vivo; autologous melanoma TILs killing autologous melanoma targets in 3D collagen; unstimulated condition; highest E:T ratio.",
-      "extraction_confidence": "MEDIUM",
-      "extraction_date": "2025-08-05",
-      "study_overview": "Human autologous TIL–tumor co-cultures were embedded in 3D type I collagen at 1 vs 4 mg/mL; after pre-culture, cytotoxicity was quantified by a 51Cr-release assay. We used the two ECM levels to fit per-replicate Hill curves (on the inhibition fraction) and estimate ECM_50_T_kill and the Hill coefficient.",
-      "primary_source": {
-        "citation": "Kuczek DE, et al. Collagen density regulates the activity of tumor-infiltrating T cells. J Immunother Cancer. 2019;7:68.",
-        "doi": "10.1186/s40425-019-0556-6",
-        "figure_or_table": "Figure 6e (unstimulated), highest E:T; Methods specify 1 vs 4 mg/mL collagen I and 51Cr specific lysis calculation."
-      },
-      "source_count": 1,
-      "key_limitations": [
-        "Only two ECM concentrations (1 and 4 mg/mL) limit identifiability of free top/bottom; h relies on transformation to inhibition term; tissue context is melanoma, not PDAC; technical replicate count not reported."
-      ],
-      "last_updated": "2025-08-05"
     },
     {
       "name": "K_T_C",
@@ -563,6 +540,29 @@
         "Multiple cell lines studied but individual volume values not provided"
       ],
       "last_updated": "2025-01-25"
+    },
+    {
+      "name": "ECM_50_T_mot",
+      "cancer_type": "base",
+      "source_file": "kuczek_2019.yaml",
+      "units": "nanomolarity",
+      "definition": "Half-maximal ECM concentration at which extracellular matrix increases the inhibition term that reduces T cell–mediated cancer cell killing (via decreased motility/dysfunction).",
+      "mathematical_role": "ECM_50_T_mot is the EC50 in the rising Hill term H_ECM_T_kill(x) = x^h / (ECM_50_T_mot^h + x^h); the killing rate is multiplied by (1 - H_ECM_T_kill), so higher ECM increases inhibition.",
+      "measurement_method": "51Cr-release cytotoxicity assay reporting % specific lysis of autologous melanoma targets by TILs; collagen density defined as 1 mg/mL (low) vs 4 mg/mL (high).",
+      "disease_context": "HUMAN/ex_vivo; autologous melanoma TILs killing autologous melanoma targets in 3D collagen; unstimulated condition; highest E:T ratio.",
+      "extraction_confidence": "MEDIUM",
+      "extraction_date": "2025-08-05",
+      "study_overview": "Human autologous TIL–tumor co-cultures were embedded in 3D type I collagen at 1 vs 4 mg/mL; after pre-culture, cytotoxicity was quantified by a 51Cr-release assay. We used the two ECM levels to fit per-replicate Hill curves (on the inhibition fraction) and estimate ECM_50_T_mot and the Hill coefficient, then converted EC50 to nM assuming a 300 kDa molecular weight.",
+      "primary_source": {
+        "citation": "Kuczek DE, et al. Collagen density regulates the activity of tumor-infiltrating T cells. J Immunother Cancer. 2019;7:68.",
+        "doi": "10.1186/s40425-019-0556-6",
+        "figure_or_table": "Figure 6e (unstimulated), highest E:T; Methods specify 1 vs 4 mg/mL collagen I and 51Cr specific lysis calculation."
+      },
+      "source_count": 1,
+      "key_limitations": [
+        "Only two ECM concentrations (1 and 4 mg/mL) limit identifiability of free top/bottom; Hill slope relies on transformation to inhibition term; tissue context is melanoma rather than PDAC; technical replicate count not reported; unit conversion assumes MW=300 kDa and ideal monomeric behavior."
+      ],
+      "last_updated": "2025-08-05"
     },
     {
       "name": "k_C_Tcell",
