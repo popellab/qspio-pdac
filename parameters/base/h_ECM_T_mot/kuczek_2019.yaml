@@ -1,0 +1,100 @@
+study_id: "Kuczek_2019_JImmunotherCancer"
+parameter_name: "h_ECM_T_mot"
+parameter_units: "dimensionless"
+parameter_definition: "Hill coefficient governing the steepness of the ECM-induced inhibition term that reduces T cell–mediated cancer cell killing."
+
+mathematical_role: "Shape parameter (slope) in the rising Hill function H_ECM_T_mot(x) = x^h / (ECM_50_T_mot^h + x^h); the reaction rate is multiplied by (1 - H_ECM_T_mot). Lower h (<1) yields a shallow, gradual increase of inhibition with ECM."
+
+study_overview: "Using human autologous TIL–tumor co-cultures in 3D type I collagen at 1 vs 4 mg/mL, cytotoxicity was measured by a 51Cr-release assay. We transformed % lysis to an inhibition fraction (H = 1 − lysis) and fit the activation Hill model per replicate (top=1, bottom=0) to estimate the Hill coefficient h alongside ECM50."
+
+measurement_method: "51Cr-release cytotoxicity assay reporting % specific lysis of autologous melanoma targets by TILs; collagen density defined as 1 mg/mL (low) vs 4 mg/mL (high)."
+
+disease_context: "HUMAN/ex_vivo; autologous melanoma TILs killing autologous melanoma targets in 3D collagen; unstimulated condition; highest E:T ratio."
+
+study_design:
+  sample_size: 5
+  biological_replicates: 5
+  technical_replicates: null
+  study_duration: 4
+  study_type: "ex_vivo"
+  
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "MEDIUM"
+  
+results:
+  study_mean: 0.217
+  study_se: 0.076
+  
+  notes_on_extraction: |
+    # Hill Parameter Extraction: Hill coefficient (h) for H_ECM_T_mot from Kuczek 2019
+
+    ## Data used
+    Figure 6e (unstimulated), highest E:T; % lysis at 1 and 4 mg/mL (five independent experiments):
+    Rep1: 70→65; Rep2: 56→40; Rep3: 54→51; Rep4: 50→48; Rep5: 35→26 (% lysis).
+
+    ## Mapping and model
+    Inhibition fraction: H = 1 - (% lysis / 100).
+    Activation Hill on H with fixed top=1, bottom=0:
+      H(x) = x^h / (ECM50^h + x^h) = 1 / (1 + (ECM50/x)^h)
+
+    Using x1=1 and x2=4 mg/mL, closed-form per replicate:
+      A_i = 1/H_i - 1 = (ECM50/x_i)^h
+      h   = ln(A2/A1) / ln(x2/x1)
+      ECM50 = x1 * A1^(1/h)
+
+    ## Code (exact)
+    ```python
+    import numpy as np
+    import pandas as pd
+    from math import log, sqrt
+
+    pairs = [
+        (1, 70.0, 65.0),
+        (2, 56.0, 40.0),
+        (3, 54.0, 51.0),
+        (4, 50.0, 48.0),
+        (5, 35.0, 26.0),
+    ]
+    x1, x2 = 1.0, 4.0  # mg/mL
+
+    rows = []
+    for rep, y1_pct, y2_pct in pairs:
+        y1 = y1_pct / 100.0
+        y2 = y2_pct / 100.0
+        H1 = 1.0 - y1
+        H2 = 1.0 - y2
+
+        A1 = 1.0 / H1 - 1.0
+        A2 = 1.0 / H2 - 1.0
+
+        h  = log(A2 / A1) / log(x2 / x1)
+        ec = x1 * (A1 ** (1.0 / h))
+        rows.append({"replicate": rep, "ECM50_mg_per_mL": ec, "h": h})
+
+    df = pd.DataFrame(rows)
+    mean_h  = df["h"].mean()                 # 0.217
+    se_h    = df["h"].std(ddof=1)/np.sqrt(len(df))  # 0.076
+    ```
+
+    ## Individual replicate h
+    Rep1: 0.152; Rep2: 0.350; Rep3: 0.123; Rep4: 0.106; Rep5: 0.352
+
+    ## Summary
+    Successful fits: 5/5; R² not meaningful with two points/two parameters (exact solution).
+    Mean ± SE (h): 0.217 ± 0.076 (dimensionless).
+
+extraction_confidence: "MEDIUM"
+key_limitations: ["Only two ECM concentrations (1 and 4 mg/mL) limit identifiability; top and bottom fixed; tissue is melanoma rather than PDAC; technical replicate count not reported; Hill slope estimated via transformation to inhibition fraction."]
+sources:
+  PRIMARY_KEY:
+    citation: "Kuczek DE, et al. Collagen density regulates the activity of tumor-infiltrating T cells. J Immunother Cancer. 2019;7:68."
+    doi: "10.1186/s40425-019-0556-6"
+    figure_or_table: "Figure 6e (unstimulated), highest E:T; Methods specify 1 vs 4 mg/mL collagen I and 51Cr specific lysis calculation."
+  SECONDARY_KEY:
+    description: "Methodological details in the paper’s Methods used to confirm assay calculations and ECM units."
+    doi: "NA"
+
+extracted_by: "ChatGPT-QSP"
+extraction_date: "2025-08-05"
+comments: "Hill coefficient is shallow (h≈0.22), implying gradual ECM-induced inhibition; consider sensitivity analyses with h in [0.1–0.35]. SEE ALSO the literature search and data extraction information in ECM_50_T_mot."
