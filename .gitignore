@@ -44,4 +44,9 @@ projects/*/batch_jobs/
 **/batch_credentials.yaml
 **/slurm_config.yaml
 
+# Parameter extraction workflow files (working copies)
+parameters/parameter_description.md
+parameters/model_context.md
+parameters/current_study_files
+
 specs

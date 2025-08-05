@@ -49,7 +49,10 @@ The model simulates four anatomical compartments (Central, Peripheral, Tumor, Ly
 ├── model/              # SimBiology model modules
 ├── parameters/         # Parameter definitions and distributions
 ├── postprocessing/     # PSA workflow and analysis functions
-├── core/parameter_management/parameter_tools/  # Parameter processing utilities
+├── core/parameter_management/
+│   ├── parameter_tools/  # Parameter processing utilities
+│   └── extraction/      # Parameter extraction from experimental data
+│       └── hill_optimization.R  # Hill equation fitting (Hill coefficient, EC50, R²)
 ├── tests/             # Test suite
 ├── visualization/     # Plotting functions
 ```

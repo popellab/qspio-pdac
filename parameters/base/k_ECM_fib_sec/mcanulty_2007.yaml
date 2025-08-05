@@ -1,5 +1,5 @@
 parameter_name: "k_ECM_fib_sec"
-parameter_units: "nanomole · cell^-1 · day^-1"
+parameter_units: "nanomole/cell/day"
 parameter_definition: "Estimated maximal collagen production flux per fibroblast (activated/myofibroblast phenotype) expressed as nmol of collagen molecules secreted per cell per day."
 
 mathematical_role: "Provides an upper-bound/check on fibroblast ECM secretion rate used to benchmark k_ECM_fib_sec and to inform plausible ranges for activated states."
