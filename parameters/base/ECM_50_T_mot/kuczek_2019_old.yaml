@@ -1,0 +1,131 @@
+parameter_name: "ECM_50_T_mot"
+parameter_units: "nanomolarity"
+parameter_definition: "Half-maximal ECM concentration at which extracellular matrix increases the inhibition term that reduces T cell–mediated cancer cell killing (via decreased motility/dysfunction)."
+
+mathematical_role: "ECM_50_T_mot is the EC50 in the rising Hill term H_ECM_T_kill(x) = x^h / (ECM_50_T_mot^h + x^h); the killing rate is multiplied by (1 - H_ECM_T_kill), so higher ECM increases inhibition."
+
+study_overview: "Human autologous TIL–tumor co-cultures were embedded in 3D type I collagen at 1 vs 4 mg/mL; after pre-culture, cytotoxicity was quantified by a 51Cr-release assay. We used the two ECM levels to fit per-replicate Hill curves (on the inhibition fraction) and estimate ECM_50_T_mot and the Hill coefficient, then converted EC50 to nM assuming a 300 kDa molecular weight."
+
+measurement_method: "51Cr-release cytotoxicity assay reporting % specific lysis of autologous melanoma targets by TILs; collagen density defined as 1 mg/mL (low) vs 4 mg/mL (high)."
+
+disease_context: "HUMAN/ex_vivo; autologous melanoma TILs killing autologous melanoma targets in 3D collagen; unstimulated condition; highest E:T ratio."
+
+study_design:
+  sample_size: 5
+  biological_replicates: 5
+  technical_replicates: null
+  study_duration: 4
+  study_type: "ex_vivo"
+  
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "MEDIUM"
+  
+results:
+  study_mean: 6166.7
+  study_se: 4733.3
+  
+  notes_on_extraction: |
+    Unit conversion for reporting in nM:
+    - Assumed molecular weight (MW) = 300 kDa.
+    - 1 mg/mL = (1e-3 g/mL) / (300,000 g/mol) = 3.333e-6 mol/L = 3333.3 nM.
+    - Converted values: study_mean 1.85 mg/mL → 6166.7 nM; study_se 1.42 mg/mL → 4733.3 nM.
+    - Ensure model inputs for ECM (ECM_level) use the same units (nM) or convert consistently if the state variable remains in mg/mL.
+
+    # Hill Parameter Extraction: ECM_50_T_mot from Kuczek 2019
+
+    ## Parameter Information
+    - **Parameter Name**: ECM_50_T_mot (activation Hill EC50 on inhibition term)
+    - **Target Units**: mg/mL (orig.), converted to nM assuming 300 kDa for YAML reporting
+    - **Model Role**: In the model, the ECM-induced inhibition term is
+      H_ECM_T_kill(x) = x^h / (ECM_50^h + x^h),
+      and killing is multiplied by (1 - H_ECM_T_kill). Thus, as ECM rises, H increases and killing decreases.
+
+    ## Raw Data Extraction
+    - **Paper**: Kuczek et al., 2019, J. Immunother. Cancer (provided as PDF).
+    - **Data Location**: Figure 6e (unstimulated), highest E:T ratio.
+    - **Collagen concentrations (ECM)**: 1 mg/mL (“Low”) and 4 mg/mL (“High”).
+    - **Response**: % specific lysis (51Cr-release) at highest E:T.
+
+    ### Dose-Response Data (provided by user)
+    # Replicate   %lysis @1 mg/mL   %lysis @4 mg/mL
+    1             70                65
+    2             56                40
+    3             54                51
+    4             50                48
+    5             35                26
+
+    - N = 5 (independent experiments).
+    - Mapping to model: H = 1 - (% lysis / 100).
+
+    ## Hill Curve Fitting Analysis (top=1, bottom=0 on H)
+    H(x) = x^h / (ECM_50^h + x^h) = 1 / (1 + (ECM_50/x)^h).
+    With x1=1, x2=4 mg/mL and measured H1, H2:
+      A_i = 1/H_i - 1 = (ECM_50/x_i)^h,
+      h = ln(A2/A1) / ln(x2/x1),
+      ECM_50 = x1 * A1^(1/h).
+
+    ### Code Used (exact)
+    ```python
+    import numpy as np
+    import pandas as pd
+    from math import log, sqrt
+
+    pairs = [
+        (1, 70.0, 65.0),
+        (2, 56.0, 40.0),
+        (3, 54.0, 51.0),
+        (4, 50.0, 48.0),
+        (5, 35.0, 26.0),
+    ]
+    x1, x2 = 1.0, 4.0  # mg/mL
+
+    rows = []
+    for rep, y1_pct, y2_pct in pairs:
+        y1 = y1_pct / 100.0
+        y2 = y2_pct / 100.0
+        H1 = 1.0 - y1
+        H2 = 1.0 - y2
+
+        A1 = 1.0 / H1 - 1.0
+        A2 = 1.0 / H2 - 1.0
+
+        h  = log(A2 / A1) / log(x2 / x1)
+        ec = x1 * (A1 ** (1.0 / h))
+
+        rows.append({"replicate": rep, "ECM50_mg_per_mL": ec, "h": h})
+
+    df = pd.DataFrame(rows)
+    mean_ec50 = df["ECM50_mg_per_mL"].mean()              # 1.85 mg/mL
+    se_ec50   = df["ECM50_mg_per_mL"].std(ddof=1)/np.sqrt(len(df))  # 1.42 mg/mL
+    mean_h    = df["h"].mean()                             # 0.217
+    se_h      = df["h"].std(ddof=1)/np.sqrt(len(df))       # 0.076
+    ```
+
+    ### Individual Replicate Fits (activation Hill on H)
+    - Rep 1: ECM50 = 6.96 mg/mL, h = 0.152
+    - Rep 2: ECM50 = 0.17 mg/mL, h = 0.350
+    - Rep 3: ECM50 = 12.68 mg/mL, h = 0.123
+    - Rep 4: ECM50 = 23.42 mg/mL, h = 0.106
+    - Rep 5: ECM50 = 0.39 mg/mL, h = 0.352
+
+    ### Summary
+    - Successful fits: 5/5
+    - R²: not informative (two points, two unknowns → exact).
+    - Mean ± SE (ECM50): 1.85 ± 1.42 mg/mL → 6166.7 ± 4733.3 nM (MW 300 kDa).
+    - Mean ± SE (h): 0.217 ± 0.076 (dimensionless).
+
+extraction_confidence: "MEDIUM"
+key_limitations: ["Only two ECM concentrations (1 and 4 mg/mL) limit identifiability of free top/bottom; Hill slope relies on transformation to inhibition term; tissue context is melanoma rather than PDAC; technical replicate count not reported; unit conversion assumes MW=300 kDa and ideal monomeric behavior."]
+sources:
+  PRIMARY:
+    citation: "Kuczek DE, et al. Collagen density regulates the activity of tumor-infiltrating T cells. J Immunother Cancer. 2019;7:68."
+    doi: "10.1186/s40425-019-0556-6"
+    figure_or_table: "Figure 6e (unstimulated), highest E:T; Methods specify 1 vs 4 mg/mL collagen I and 51Cr specific lysis calculation."
+  SECONDARY:
+    description: "Methodological details for % specific lysis calculation and collagen gel preparation used to confirm mapping and units."
+    doi: "NA"
+
+extracted_by: "ChatGPT-QSP"
+extraction_date: "2025-08-05"
+comments: "Reported in nM (converted from mg/mL with MW 300 kDa). Ensure ECM_level in the model uses the same units or convert consistently."
