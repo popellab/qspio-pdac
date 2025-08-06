@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface ReliabilityStarsProps {
-  reliability: 'HIGH' | 'MEDIUM' | 'LOW';
+  reliability: 'HIGH' | 'MEDIUM' | 'LOW' | 'UNKNOWN';
   size?: 'small' | 'medium' | 'large';
 }
 

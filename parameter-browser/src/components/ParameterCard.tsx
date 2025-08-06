@@ -25,18 +25,21 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
     return count === 1 ? '1 source' : `${count} sources`;
   };
 
+  const reliabilityClass = parameter.data_reliability?.toLowerCase() || 'unknown';
+  const reliabilityDisplay = parameter.data_reliability || 'UNKNOWN';
+
   return (
     <div
-      className={`parameter-card ${isSelected ? 'selected' : ''} reliability-${parameter.data_reliability.toLowerCase()}`}
+      className={`parameter-card ${isSelected ? 'selected' : ''} reliability-${reliabilityClass}`}
       onClick={onClick}
     >
       <div className="parameter-header">
         <div className="parameter-definition">{parameter.definition}</div>
         <div className="reliability-indicator">
-          <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
-            {parameter.data_reliability}
+          <span className={`reliability-badge reliability-${reliabilityClass}`}>
+            {reliabilityDisplay}
           </span>
-          <ReliabilityStars reliability={parameter.data_reliability} size="small" />
+          <ReliabilityStars reliability={parameter.data_reliability || 'UNKNOWN'} size="small" />
         </div>
       </div>
 

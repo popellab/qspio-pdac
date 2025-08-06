@@ -1,50 +1,69 @@
-parameter_name: "PARAMETER_NAME"      # e.g., "IL2_50", "Kd_TCR"
-parameter_units: "UNITS"              # e.g., "nanomolar", "per_hour"
-parameter_definition: "DEFINITION"    # One-sentence description
+parameter_name: "PARAMETER_NAME"
+parameter_units: "UNITS"
+parameter_definition: "ONE_SENTENCE_DEFINITION"
 
-mathematical_role: "ROLE_DESCRIPTION"
-# What this parameter does in the model
-# e.g., "Half-saturation constant for IL-2 binding in Hill equation"
+mathematical_role: "WHAT_THIS_PARAMETER_DOES_IN_THE_MODEL"
 
-study_overview: "PLAIN_LANGUAGE_DESCRIPTION"
-# What was done specifically in collecting the data relevant to this parameter and why it matters
-# e.g., "Lab experiments measuring immune cell responses to different hormone concentrations in healthy human cells"
+study_overview: "PLAIN_LANGUAGE_SUMMARY_OF_WHAT_WAS_MEASURED_AND_WHY_RELEVANT"
 
-measurement_method: "HOW_MEASURED"
-# e.g., "Fluorescent cell tracking to count cell divisions". Again, focusing on the data relevant to this parameter
+measurement_method: "ASSAY/READOUT_USED_AND_WHAT_IT_REPORTS (e.g., ELISA for PINP, PRO-C3; hydroxyproline; [14C]-proline; Sircol)"
 
-disease_context: "DISEASE_STATUS"
-# e.g., "Healthy laboratory conditions", "Cancer patients", "Mouse model". Again, focusing on the data relevant to this parameter.
+disease_context: "HUMAN/MOUSE/IN_VITRO/EX_VIVO + TISSUE/CANCER/HEALTHY_STATUS"
 
-results:
-  value: VALUE_NUMBER                    # Numerical value (e.g., 0.32, 1250, 2.4e-3)
-  value_units: "UNITS"                  # Must match parameter_units field
-  uncertainty: [LOW, HIGH]             # Range or ±value
-  uncertainty_type: "TYPE"             # "standard_error", "95% CI", etc.
-  distribution: "DISTRIBUTION_DESCRIPTION" # Shape of data distribution, fitting method used
-  sample_description: "SAMPLE_DESCRIPTION"    # e.g., "n=8 concentrations, 3 experiments". Focusing on the data relevant to this parameter.
-  notes_on_extraction: "EXTRACTION_NOTES"
-    # Specific notes about how the value was obtained from the source
-    # Examples:
-    # - "EC50 from nonlinear regression fit to dose-response data in Figure 2A"
-    # - "Mean value from Table 3, pooled across all experimental conditions"
-    # - "Calculated from reported rate constants using steady-state assumption"
+study_design:
+  sample_size: NUMERIC                    # Total N (cells, patients, replicates)
+  biological_replicates: NUMERIC          # Independent biological units
+  technical_replicates: NUMERIC           # Repeated measures per biological unit
+  study_duration: NUMERIC                 # Time window
+  study_duration_units: "UNITS"           # Time window units
+  study_type: "in_vitro | ex_vivo | in_vivo | clinical"  # Experimental context for parameter measurement
+  potential_covariates: ["FACTOR_1", "FACTOR_2", ...]  # Study factors that could affect parameter (e.g., age, sex, cell_line, treatment_duration)
+  
+quality_metrics:
+  overall_quality: "HIGH | MEDIUM | LOW"  # Based on design, controls, validation
+  relevance_to_target: "HIGH | MEDIUM | LOW"  # How well this matches target context
+  
+parameter_estimates:
+  parameter_location_type: "mean | median | mode"        # Central tendency measure used
+  parameter_location_value: NUMERIC_OR_NULL              # Numerical value of location parameter
+  parameter_scale_type: "sd | se | CI"                   # Uncertainty measure type (standard deviation, standard error, confidence interval)
+  parameter_scale_value: NUMERIC_OR_NULL                 # Numerical value of scale parameter
+  
+  derivation_process:
+    data_type: "raw_observations | summary_statistics"   # Whether individual data points or aggregated values were available                      
+    data_description: "DESCRIPTION"               # What the raw data represents (e.g., "cell viability percentages at 48h")
+    location_derivation_code: |                   # Example:
+      ```r
+      pairs <- list(c(1, 70.0, 65.0), c(2, 56.0, 40.0), c(3, 54.0, 51.0))
+      x1 <- 1.0; x2 <- 4.0  # mg/mL
+      ec50_values <- sapply(pairs, function(p) {
+        y1 <- p[2]/100; y2 <- p[3]/100
+        H1 <- 1.0 - y1; H2 <- 1.0 - y2
+        A1 <- 1.0/H1 - 1.0; A2 <- 1.0/H2 - 1.0
+        h <- log(A2/A1) / log(x2/x1)
+        x1 * (A1^(1.0/h))
+      })
+      # Convert nM to mg/mL: ec50_values * 450.5e-6  
+      ec50_mgmL <- ec50_values * 450.5e-6
+      mean(log10(ec50_mgmL))  # Log-transform due to right-skew
+      ```
+    scale_derivation_code: |                      # Example:
+      ```r
+      sd(log10(ec50_mgmL)) / sqrt(length(ec50_mgmL))  # SE of log10 values
+      ```
+    other_derivation_notes: |                     # Example:
+      Raw data extracted from Figure 2B using WebPlotDigitizer v4.6.
+      Assumed Hill slope = 1 for EC50 calculation as not reported.
+      Excluded replicate #4 due to technical error (negative control > 100%).
 
-data_reliability: "HIGH/MEDIUM/LOW"       # Overall data quality
-extraction_confidence: "HIGH/MEDIUM/LOW"        # Confidence in parameter extraction
-key_limitations: ["LIMITATION_1", "LIMITATION_2"]
-# e.g., ["Lab conditions may differ from body", "Mouse data, not human"]
+key_study_limitations: ["LIMITATION_1", "LIMITATION_2", "…"]
 
 sources:
-  PRIMARY_SOURCE_KEY:  # e.g., "marchingo_2014"
+  PRIMARY_KEY:
     citation: "FULL_CITATION"
-    doi: "DOI_IF_AVAILABLE"
-    figure_or_table: "SPECIFIC_LOCATION"  # e.g., "Figure 2D", "Table S3", "Page 1055"
-
-  SECONDARY_SOURCE_KEY:  # Additional sources if needed
-    description: "DESCRIPTION_OF_SOURCE_ROLE"
-    doi: "DOI_IF_AVAILABLE"
-
-extracted_by: "NAME"
-extraction_date: "YYYY-MM-DD"
-comments: "NOTES"
+    doi: "DOI_OR_PMID_OR_NA"
+    figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
+  SECONDARY_KEY:
+    description: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
+    doi: "DOI_OR_NA"
+    figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
