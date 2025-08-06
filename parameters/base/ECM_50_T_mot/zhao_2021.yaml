@@ -32,9 +32,9 @@ quality_metrics:
 
 parameter_estimates:
   parameter_location_type: "mean"
-  parameter_location_value: 10153
+  parameter_location_value: 16183
   parameter_scale_type: "log10_se"
-  parameter_scale_value: 0.137
+  parameter_scale_value: 0.746
 
   derivation_process:
     data_type: "summary_statistics"
@@ -43,12 +43,10 @@ parameter_estimates:
       ```r
       # Fit activating Hill function with h = 1 fixed
       conc_mgml <- c(2, 4, 5)
-      kill_pct <- c(85.4, 42.1, 7.3)
-
-      y <- kill_pct / max(kill_pct)  # Normalize to max killing at 2 mg/mL
+      kill_pct <- c(85.4, 42.1, 7.3) / 100
 
       # Fit model: y = x / (EC50 + x), h = 1
-      df <- data.frame(x = conc_mgml, y = y)
+      df <- data.frame(x = conc_mgml, y = kill_pct)
       # Fit in mg/mL
       hill_model <- nls(y ~ x / (EC50 + x), data = df,
                         start = list(EC50 = 3),

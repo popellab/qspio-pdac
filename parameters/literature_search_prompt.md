@@ -44,7 +44,7 @@ For each study, identify location of:
 ```markdown
 # Literature Search Results: [PARAMETER_NAME]
 
-## Top 5 Studies (Ranked)
+## Top 5-10 Studies (Ranked)
 
 ### 1. [First Author et al., Year] - [Journal]
 **DOI/PMID**: [identifier]

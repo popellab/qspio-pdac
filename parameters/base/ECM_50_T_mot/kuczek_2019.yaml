@@ -25,59 +25,71 @@ quality_metrics:
   
 parameter_estimates:
   parameter_location_type: "mean"         # Central tendency measure used
-  parameter_location_value: 6166.7       # Numerical value of location parameter
-  parameter_scale_type: "se"             # Uncertainty measure type (standard deviation, standard error, confidence interval)
-  parameter_scale_value: 4733.3          # Numerical value of scale parameter
+  parameter_location_value: 8036       # Numerical value of location parameter
+  parameter_scale_type: "se_log10"             # Uncertainty measure type (standard deviation, standard error, confidence interval)
+  parameter_scale_value: 0.142          # Numerical value of scale parameter
   
   derivation_process:
     data_type: "raw_observations"         # Whether individual data points or aggregated values were available
     data_description: "Percent specific lysis values at two collagen concentrations (1 and 4 mg/mL) from 5 independent experiments"
-    location_derivation_code: |          # Example:
-      ```python
-      import numpy as np
-      import pandas as pd
-      from math import log, sqrt
+    location_derivation_code: |
+      ```r
+      # Data: pairs of (% kill at x1=1 mg/mL, % kill at x2=4 mg/mL) per replicate
+      pairs <- data.frame(
+        replicate = 1:5,
+        y1_pct = c(70.0, 56.0, 54.0, 50.0, 35.0),
+        y2_pct = c(65.0, 40.0, 51.0, 48.0, 26.0)
+      )
 
-      pairs = [
-          (1, 70.0, 65.0),
-          (2, 56.0, 40.0),
-          (3, 54.0, 51.0),
-          (4, 50.0, 48.0),
-          (5, 35.0, 26.0),
-      ]
-      x1, x2 = 1.0, 4.0  # mg/mL
+      x1 <- 1.0  # mg/mL
+      x2 <- 4.0  # mg/mL
 
-      rows = []
-      for rep, y1_pct, y2_pct in pairs:
-          y1 = y1_pct / 100.0
-          y2 = y2_pct / 100.0
-          H1 = 1.0 - y1
-          H2 = 1.0 - y2
+      # Long format for nls: y = EC50/(EC50 + x) with Hill coefficient h = 1 (fixed)
+      df_long <- do.call(rbind, lapply(1:nrow(pairs), function(i) {
+        r <- pairs[i, ]
+        data.frame(
+          replicate = r$replicate,
+          x = c(x1, x2),
+          y = c(r$y1_pct, r$y2_pct) / 100  # fraction killed
+        )
+      }))
 
-          A1 = 1.0 / H1 - 1.0
-          A2 = 1.0 / H2 - 1.0
+      # Fit EC50 per replicate with h = 1: y = x/(EC50 + x) for the ECM penalty H,
+      # which implies y_kill = 1 - H = EC50/(EC50 + x). We fit y (kill fraction) directly:
+      fit_one_rep <- function(dsub) {
+        nls(y ~ EC50 / (EC50 + x),
+            data = dsub,
+            start = list(EC50 = 2),         # reasonable start between 1 and 4
+            algorithm = "port",
+            lower = c(0.01), upper = c(50))
+      }
 
-          h  = log(A2 / A1) / log(x2 / x1)
-          ec = x1 * (A1 ** (1.0 / h))
+      fits <- by(df_long, df_long$replicate, fit_one_rep)
+      ec50_mgml <- sapply(fits, function(f) coef(f)[["EC50"]])
 
-          rows.append({"replicate": rep, "ECM50_mg_per_mL": ec, "h": h})
+      # Convert to nM using an effective molecular weight (g/mol), e.g., 300 kDa
+      MW_gmol <- 300000  # adjust if a different effective MW is assumed
+      # 1 mg/mL = 1 g/L, so: nM = (mg/mL / MW_gmol) * 1e9
+      ec50_nM <- (ec50_mgml / MW_gmol) * 1e9
 
-      df = pd.DataFrame(rows)
-      # Unit conversion: mg/mL to nM using MW = 300 kDa
-      ec50_nM = df["ECM50_mg_per_mL"] * 300000 * 1e-3 / 1e-9  # Convert to nM
-      mean(ec50_nM)  # 6166.7 nM
+      # Report means
+      mean_ec50_mgml <- mean(ec50_mgml)
+      mean_ec50_nM   <- mean(ec50_nM)
       ```
     scale_derivation_code: |             # Example:
-      ```python
-      sd(ec50_nM) / sqrt(length(ec50_nM))  # Standard error: 4733.3 nM
+      ```r
+      # Using ec50_mgml and ec50_nM from the location code block:
+      n <- length(ec50_mgml)
+
+      se_log10_ec50_mgml <- sd(log10(ec50_mgml)) / sqrt(n)
+      se_log10_ec50_nM   <- sd(log10(ec50_nM))   / sqrt(n)  # same numeric value
       ```
     other_derivation_notes: |            # Example:
       Raw data extracted from Figure 6e using highest E:T ratio, unstimulated condition.
       Assumed Hill slope fitting with H = 1 - (% lysis / 100) transformation.
       Unit conversion assumes MW = 300 kDa for collagen monomer.
-      Individual replicate fits showed high variability (CV ~77%).
 
-key_study_limitations: ["Only two ECM concentrations (1 and 4 mg/mL) limit identifiability", "Hill slope relies on transformation to inhibition term", "Tissue context is melanoma rather than PDAC", "Technical replicate count not reported", "Unit conversion assumes MW=300 kDa and ideal monomeric behavior"]
+key_study_limitations: ["Only two ECM concentrations (1 and 4 mg/mL) limit identifiability", "Tissue context is melanoma rather than PDAC", "Unit conversion assumes MW=300 kDa and ideal monomeric behavior"]
 
 sources:
   PRIMARY:
