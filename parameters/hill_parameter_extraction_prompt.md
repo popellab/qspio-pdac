@@ -24,115 +24,137 @@ Extract Hill equation parameters (EC50, IC50, Hill coefficients) from dose-respo
 - **Works with any number of concentrations** (even just 2 points can provide estimates)
 - **Extract only from provided study data** - do not search for additional literature
 
-## R Hill Fitting Functions
+## Python Hill Fitting Functions
 
-**Core R Functions for Hill Curve Fitting:**
+**Core Python Functions for Hill Curve Fitting:**
 
-```r
-# Simple Hill curve fitting functions
+```python
+import numpy as np
+from scipy.optimize import curve_fit
+import warnings
 
-# Hill equation: y = bottom + (top - bottom) / (1 + (ec50/x)^hill)
-hill_equation <- function(x, bottom, top, ec50, hill) {
-  bottom + (top - bottom) / (1 + (ec50/x)^hill)
-}
+def hill_equation(x, bottom, top, ec50, hill):
+    """Hill equation: y = bottom + (top - bottom) / (1 + (ec50/x)^hill)"""
+    return bottom + (top - bottom) / (1 + (ec50/x)**hill)
 
-# Fit Hill curve to single replicate
-fit_hill_curve <- function(concentrations, responses) {
-  # Simple optimization approach
-  initial_bottom <- min(responses)
-  initial_top <- max(responses)
-  initial_ec50 <- median(concentrations)
-  initial_hill <- 1.0
-  
-  # Use nls for nonlinear least squares fitting
-  tryCatch({
-    fit <- nls(responses ~ bottom + (top - bottom) / (1 + (ec50/concentrations)^hill),
-               start = list(bottom = initial_bottom, top = initial_top, 
-                          ec50 = initial_ec50, hill = initial_hill),
-               control = nls.control(maxiter = 100, warnOnly = TRUE))
+def fit_hill_curve(concentrations, responses):
+    """Fit Hill curve to single replicate"""
+    concentrations = np.array(concentrations)
+    responses = np.array(responses)
     
-    # Extract parameters
-    params <- coef(fit)
+    # Initial parameter estimates
+    initial_bottom = np.min(responses)
+    initial_top = np.max(responses)
+    initial_ec50 = np.median(concentrations)
+    initial_hill = 1.0
     
-    # Calculate R-squared
-    predicted <- predict(fit)
-    ss_res <- sum((responses - predicted)^2)
-    ss_tot <- sum((responses - mean(responses))^2)
-    r_squared <- 1 - (ss_res / ss_tot)
+    try:
+        # Fit using scipy curve_fit
+        popt, pcov = curve_fit(
+            hill_equation, 
+            concentrations, 
+            responses,
+            p0=[initial_bottom, initial_top, initial_ec50, initial_hill],
+            bounds=([0, 0, 0, 0.1], [np.inf, np.inf, np.inf, 10]),
+            maxfev=1000
+        )
+        
+        bottom, top, ec50, hill = popt
+        
+        # Calculate R-squared
+        predicted = hill_equation(concentrations, *popt)
+        ss_res = np.sum((responses - predicted)**2)
+        ss_tot = np.sum((responses - np.mean(responses))**2)
+        r_squared = 1 - (ss_res / ss_tot) if ss_tot > 0 else 0
+        
+        return {
+            'ec50': ec50,
+            'hill': hill,
+            'bottom': bottom,
+            'top': top,
+            'r_squared': r_squared,
+            'success': True
+        }
+    except:
+        return {
+            'ec50': np.nan,
+            'hill': np.nan, 
+            'bottom': np.nan,
+            'top': np.nan,
+            'r_squared': np.nan,
+            'success': False
+        }
+
+def analyze_hill_replicates(concentrations, replicate_data):
+    """Fit multiple replicates and calculate mean ± SE"""
+    replicate_data = np.array(replicate_data)
+    n_reps = replicate_data.shape[0]
     
-    list(
-      ec50 = params[["ec50"]],
-      hill = params[["hill"]],
-      bottom = params[["bottom"]],
-      top = params[["top"]],
-      r_squared = r_squared,
-      success = TRUE
-    )
-  }, error = function(e) {
-    list(ec50 = NA, hill = NA, bottom = NA, top = NA, 
-         r_squared = NA, success = FALSE)
-  })
-}
+    ec50_values = []
+    hill_values = []
+    r_squared_values = []
+    
+    # Fit each replicate
+    for i in range(n_reps):
+        result = fit_hill_curve(concentrations, replicate_data[i, :])
+        ec50_values.append(result['ec50'])
+        hill_values.append(result['hill'])
+        r_squared_values.append(result['r_squared'])
+    
+    # Calculate statistics (exclude failed fits)
+    ec50_array = np.array(ec50_values)
+    hill_array = np.array(hill_values)
+    r2_array = np.array(r_squared_values)
+    
+    valid_ec50 = ec50_array[~np.isnan(ec50_array)]
+    valid_hill = hill_array[~np.isnan(hill_array)]
+    
+    return {
+        'mean_ec50': np.mean(valid_ec50) if len(valid_ec50) > 0 else np.nan,
+        'se_ec50': np.std(valid_ec50, ddof=1) / np.sqrt(len(valid_ec50)) if len(valid_ec50) > 0 else np.nan,
+        'mean_hill': np.mean(valid_hill) if len(valid_hill) > 0 else np.nan,
+        'se_hill': np.std(valid_hill, ddof=1) / np.sqrt(len(valid_hill)) if len(valid_hill) > 0 else np.nan,
+        'n_successful': len(valid_ec50),
+        'individual_ec50': ec50_values,
+        'individual_hill': hill_values,
+        'mean_r_squared': np.nanmean(r2_array)
+    }
 
-# Fit multiple replicates and calculate mean ± SE
-analyze_hill_replicates <- function(concentrations, replicate_data) {
-  # replicate_data: matrix with rows = replicates, columns = concentrations
-  
-  n_reps <- nrow(replicate_data)
-  ec50_values <- numeric(n_reps)
-  hill_values <- numeric(n_reps)
-  r_squared_values <- numeric(n_reps)
-  
-  # Fit each replicate
-  for (i in 1:n_reps) {
-    fit_result <- fit_hill_curve(concentrations, replicate_data[i, ])
-    ec50_values[i] <- fit_result$ec50
-    hill_values[i] <- fit_result$hill
-    r_squared_values[i] <- fit_result$r_squared
-  }
-  
-  # Calculate statistics (exclude failed fits)
-  valid_ec50 <- ec50_values[!is.na(ec50_values)]
-  valid_hill <- hill_values[!is.na(hill_values)]
-  
-  list(
-    mean_ec50 = mean(valid_ec50),
-    se_ec50 = sd(valid_ec50) / sqrt(length(valid_ec50)),
-    mean_hill = mean(valid_hill),
-    se_hill = sd(valid_hill) / sqrt(length(valid_hill)),
-    n_successful = length(valid_ec50),
-    individual_ec50 = ec50_values,
-    individual_hill = hill_values,
-    mean_r_squared = mean(r_squared_values, na.rm = TRUE)
-  )
-}
-
-# Simple unit conversion
-convert_concentration <- function(value, from_unit, to_unit, mw = NULL) {
-  # Convert to µM as intermediate
-  to_uM <- switch(from_unit,
-    "M" = value * 1e6,
-    "mM" = value * 1e3,
-    "µM" = value,
-    "nM" = value / 1e3,
-    "pM" = value / 1e6,
-    "mg/mL" = if(!is.null(mw)) value * 1e6 / mw else stop("Need MW"),
-    "µg/mL" = if(!is.null(mw)) value * 1e3 / mw else stop("Need MW"),
-    "ng/mL" = if(!is.null(mw)) value / mw else stop("Need MW")
-  )
-  
-  # Convert from µM to target
-  switch(to_unit,
-    "M" = to_uM / 1e6,
-    "mM" = to_uM / 1e3,
-    "µM" = to_uM,
-    "nM" = to_uM * 1e3,
-    "pM" = to_uM * 1e6,
-    "mg/mL" = if(!is.null(mw)) to_uM * mw / 1e6 else stop("Need MW"),
-    "µg/mL" = if(!is.null(mw)) to_uM * mw / 1e3 else stop("Need MW"),
-    "ng/mL" = if(!is.null(mw)) to_uM * mw else stop("Need MW")
-  )
-}
+def convert_concentration(value, from_unit, to_unit, mw=None):
+    """Simple unit conversion via µM intermediate"""
+    # Convert to µM
+    conversion_to_uM = {
+        'M': 1e6,
+        'mM': 1e3,
+        'µM': 1,
+        'nM': 1e-3,
+        'pM': 1e-6
+    }
+    
+    if from_unit in conversion_to_uM:
+        to_uM = value * conversion_to_uM[from_unit]
+    elif from_unit in ['mg/mL', 'µg/mL', 'ng/mL'] and mw is not None:
+        mass_to_uM = {'mg/mL': 1e6/mw, 'µg/mL': 1e3/mw, 'ng/mL': 1/mw}
+        to_uM = value * mass_to_uM[from_unit]
+    else:
+        raise ValueError(f"Cannot convert from {from_unit} (MW needed for mass units)")
+    
+    # Convert from µM to target
+    conversion_from_uM = {
+        'M': 1e-6,
+        'mM': 1e-3,
+        'µM': 1,
+        'nM': 1e3,
+        'pM': 1e6
+    }
+    
+    if to_unit in conversion_from_uM:
+        return to_uM * conversion_from_uM[to_unit]
+    elif to_unit in ['mg/mL', 'µg/mL', 'ng/mL'] and mw is not None:
+        uM_to_mass = {'mg/mL': mw/1e6, 'µg/mL': mw/1e3, 'ng/mL': mw}
+        return to_uM * uM_to_mass[to_unit]
+    else:
+        raise ValueError(f"Cannot convert to {to_unit} (MW needed for mass units)")
 ```
 
 ## Hill Parameter Standards

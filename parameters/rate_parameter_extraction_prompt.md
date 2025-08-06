@@ -25,98 +25,119 @@ Extract kinetic rate parameters (rate constants, clearance rates, production rat
 - **Report confidence intervals** when available from kinetic fitting
 - **Extract only from provided study data** - do not search for additional literature
 
-## R Rate Analysis Functions
+## Python Rate Analysis Functions
 
-**Simple R Functions for Rate Analysis:**
+**Simple Python Functions for Rate Analysis:**
 
-```r
-# Basic kinetic analysis functions
+```python
+import numpy as np
+from scipy import stats
+from scipy.optimize import curve_fit
 
-# Convert half-life to rate constant
-half_life_to_rate <- function(half_life, time_units = "hours") {
-  # k = ln(2) / t_half
-  time_conversion <- switch(time_units,
-    "seconds" = 1/3600,
-    "minutes" = 1/60, 
-    "hours" = 1,
-    "days" = 24
-  )
-  
-  rate_per_hour <- log(2) / (half_life / time_conversion)
-  list(rate_per_hour = rate_per_hour, 
-       rate_per_day = rate_per_hour * 24)
-}
-
-# Fit exponential decay: C(t) = C0 * exp(-k*t)
-fit_decay_curve <- function(time_points, concentrations) {
-  # Use linear regression on log-transformed data
-  valid_data <- concentrations > 0 & !is.na(concentrations)
-  t <- time_points[valid_data]
-  c <- concentrations[valid_data]
-  
-  if (length(t) < 3) stop("Need at least 3 data points")
-  
-  # ln(C) = ln(C0) - k*t
-  log_c <- log(c)
-  lm_fit <- lm(log_c ~ t)
-  
-  rate_constant <- -coef(lm_fit)[2]  # Slope
-  rate_se <- summary(lm_fit)$coefficients[2, 2]
-  r_squared <- summary(lm_fit)$r.squared
-  
-  list(
-    rate_constant = rate_constant,
-    rate_se = rate_se,
-    r_squared = r_squared,
-    half_life = log(2) / rate_constant
-  )
-}
-
-# Calculate clearance from dose and AUC
-calculate_clearance <- function(dose, auc) {
-  # CL = Dose / AUC
-  clearance <- dose / auc
-  list(clearance = clearance)
-}
-
-# Simple Michaelis-Menten fitting: V = Vmax * S / (Km + S)
-fit_mm_kinetics <- function(substrate_conc, reaction_rates) {
-  # Use nls for nonlinear fitting
-  tryCatch({
-    fit <- nls(reaction_rates ~ vmax * substrate_conc / (km + substrate_conc),
-               start = list(vmax = max(reaction_rates) * 1.2, 
-                          km = median(substrate_conc)))
+def half_life_to_rate(half_life, time_units="hours"):
+    """Convert half-life to rate constant: k = ln(2) / t_half"""
+    time_conversion = {
+        "seconds": 1/3600,
+        "minutes": 1/60,
+        "hours": 1,
+        "days": 24
+    }
     
-    params <- coef(fit)
-    predicted <- predict(fit)
-    r_squared <- 1 - sum((reaction_rates - predicted)^2) / 
-                     sum((reaction_rates - mean(reaction_rates))^2)
-    
-    list(vmax = params[["vmax"]], 
-         km = params[["km"]], 
-         r_squared = r_squared)
-  }, error = function(e) {
-    list(vmax = NA, km = NA, r_squared = NA)
-  })
-}
+    rate_per_hour = np.log(2) / (half_life / time_conversion[time_units])
+    return {
+        'rate_per_hour': rate_per_hour,
+        'rate_per_day': rate_per_hour * 24
+    }
 
-# Simple unit conversion for rates
-convert_rate <- function(rate, from_time, to_time) {
-  # Convert to per-hour, then to target
-  to_hour <- switch(from_time,
-    "second" = rate * 3600,
-    "minute" = rate * 60,
-    "hour" = rate,
-    "day" = rate / 24
-  )
-  
-  switch(to_time,
-    "second" = to_hour / 3600,
-    "minute" = to_hour / 60,
-    "hour" = to_hour,
-    "day" = to_hour * 24
-  )
-}
+def fit_decay_curve(time_points, concentrations):
+    """Fit exponential decay: C(t) = C0 * exp(-k*t)"""
+    time_points = np.array(time_points)
+    concentrations = np.array(concentrations)
+    
+    # Filter valid data (positive concentrations)
+    valid_mask = (concentrations > 0) & (~np.isnan(concentrations))
+    t = time_points[valid_mask]
+    c = concentrations[valid_mask]
+    
+    if len(t) < 3:
+        raise ValueError("Need at least 3 data points")
+    
+    # Linear regression on log-transformed data: ln(C) = ln(C0) - k*t
+    log_c = np.log(c)
+    slope, intercept, r_value, p_value, std_err = stats.linregress(t, log_c)
+    
+    rate_constant = -slope  # Rate constant is negative slope
+    rate_se = std_err       # Standard error of slope
+    r_squared = r_value**2
+    half_life = np.log(2) / rate_constant
+    
+    return {
+        'rate_constant': rate_constant,
+        'rate_se': rate_se,
+        'r_squared': r_squared,
+        'half_life': half_life
+    }
+
+def calculate_clearance(dose, auc):
+    """Calculate clearance: CL = Dose / AUC"""
+    clearance = dose / auc
+    return {'clearance': clearance}
+
+def michaelis_menten(substrate, vmax, km):
+    """Michaelis-Menten equation: V = Vmax * S / (Km + S)"""
+    return vmax * substrate / (km + substrate)
+
+def fit_mm_kinetics(substrate_conc, reaction_rates):
+    """Fit Michaelis-Menten kinetics"""
+    substrate_conc = np.array(substrate_conc)
+    reaction_rates = np.array(reaction_rates)
+    
+    try:
+        # Initial parameter estimates
+        vmax_init = np.max(reaction_rates) * 1.2
+        km_init = np.median(substrate_conc)
+        
+        # Curve fitting
+        popt, pcov = curve_fit(
+            michaelis_menten,
+            substrate_conc,
+            reaction_rates,
+            p0=[vmax_init, km_init],
+            bounds=([0, 0], [np.inf, np.inf])
+        )
+        
+        vmax, km = popt
+        
+        # Calculate R-squared
+        predicted = michaelis_menten(substrate_conc, vmax, km)
+        ss_res = np.sum((reaction_rates - predicted)**2)
+        ss_tot = np.sum((reaction_rates - np.mean(reaction_rates))**2)
+        r_squared = 1 - (ss_res / ss_tot) if ss_tot > 0 else 0
+        
+        return {
+            'vmax': vmax,
+            'km': km,
+            'r_squared': r_squared
+        }
+    except:
+        return {
+            'vmax': np.nan,
+            'km': np.nan,
+            'r_squared': np.nan
+        }
+
+def convert_rate(rate, from_time, to_time):
+    """Simple time unit conversion for rates"""
+    # Convert to per-hour, then to target
+    time_factors = {
+        "second": 3600,
+        "minute": 60,
+        "hour": 1,
+        "day": 1/24
+    }
+    
+    rate_per_hour = rate * time_factors[from_time]
+    return rate_per_hour / time_factors[to_time]
 ```
 
 ## Rate Parameter Standards

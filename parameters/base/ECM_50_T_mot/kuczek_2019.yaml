@@ -1,4 +1,3 @@
-study_id: "Kuczek_2019_JImmunotherCancer"
 parameter_name: "ECM_50_T_mot"
 parameter_units: "nanomolarity"
 parameter_definition: "Half-maximal ECM concentration at which extracellular matrix increases the inhibition term that reduces T cell–mediated cancer cell killing (via decreased motility/dysfunction)."
