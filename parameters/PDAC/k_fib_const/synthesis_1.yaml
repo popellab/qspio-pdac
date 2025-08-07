@@ -1,0 +1,106 @@
+parameter_name: "k_fib_const"
+parameter_units: "cell/milliliter"
+parameter_definition: "Maximum fibroblast (CAF) density allowed per unit tumour volume before the saturation term suppresses further recruitment."
+
+mathematical_role: |
+  Appears in the limiter  
+  (k_fib_const – Fib / V_T) / k_fib_const  
+  inside the reaction rate  
+  dFib/dt = k_fib_rec · V_T · (k_fib_const – Fib / V_T)/k_fib_const.  
+  When the local CAF density (Fib/V_T) approaches *k_fib_const*, the bracketed term → 0, stopping additional fibroblast influx.
+
+study_overview: |
+  Imaging-mass-cytometry (IMC) on eight untreated human PDAC resections enumerated 41 339 CAFs and showed they made up **21 – 43.5 %** (median 33.8 %) of all single cells [oai_citation:0‡Frontiers](https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2024.1472433/full).  
+  A separate CODA 3-D histology study on eight PDACs reported absolute bulk-cell densities of **125 – 579 × 10⁶ cells mL⁻¹** (Supplementary Table S3) [oai_citation:1‡Nature](https://www.nature.com/articles/s41592-022-01650-9).  
+  Bootstrapping the product of these two distributions gives a **95th-percentile CAF density of 2.06 × 10⁸ cells mL⁻¹**, adopted here as the carrying-capacity (*k_fib_const*).
+
+measurement_method: |
+  * **CAF fraction** – 31-plex Imaging Mass Cytometry; metal-tag antibody panel with single-cell segmentation.  
+  * **Bulk cell density** – CODA serial H&E reconstruction with automated nuclear counting of every section; volume rendering to cells · mL⁻¹.
+
+disease_context: "HUMAN + PDAC tumour tissue (treatment-naïve resections)"
+
+study_design:
+  sample_size: 8               # patients per study (IMC; CODA)
+  biological_replicates: 8
+  technical_replicates: 34     # IMC ROIs; CODA whole-mount stack per case
+  study_duration: 1
+  study_duration_units: "day"
+  study_type: "clinical"
+  potential_covariates: ["patient_age", "tumour_stage", "ROI_selection", "section_thickness", "segmentation_thresholds"]
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "HIGH"
+
+parameter_estimates:
+  parameter_location_type: "95th_percentile"
+  parameter_location_value: 2.06e8        # cells·mL⁻¹
+  parameter_scale_type: "bootstrap_CI95"
+  parameter_scale_value: [2.04e8, 2.08e8] # 2.5th – 97.5th % of 95th-percentile bootstrap
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description: |
+      Uniformly sampled CAF fractions (0.21–0.435) from Erreni et al. 2024 [oai_citation:0‡Frontiers](https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2024.1472433/full?utm_source=chatgpt.com) and
+      non-parametric resampling of bulk cell densities (125–579 × 10⁶ cells mL⁻¹) from
+      Kiemen et al. 2022 [oai_citation:1‡PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10500590/?utm_source=chatgpt.com).
+    location_derivation_code: |
+      ```r
+      ## Bootstrap the 95th-percentile CAF density -----------------------------
+      set.seed(123)
+
+      dens <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,
+                152.0e6, 202.9e6, 156.0e6, 125.0e6)   # cells·mL⁻¹ (CODA)
+
+      frac_min <- 0.21                              # CAF fraction (Erreni IMC)
+      frac_max <- 0.435
+
+      n_draws <- 10000    # Monte-Carlo draws per bootstrap replicate
+      n_boot  <- 1000     # bootstrap replicates
+
+      k95 <- replicate(n_boot, {
+        caf <- runif(n_draws, frac_min, frac_max) *
+               sample(dens, n_draws, replace = TRUE)
+        unname(quantile(caf, 0.95))                 # 95th percentile of this sample
+      })
+
+      ## Point estimate (median of bootstrap distribution)
+      k_fib_const <- median(k95)
+
+      ## 95 % confidence interval for the 95th percentile
+      ci95 <- quantile(k95, c(0.025, 0.975))
+
+      list(k_fib_const = k_fib_const,
+           CI_95pct    = ci95)
+      ```
+    scale_derivation_code: |
+      ```r
+      sd_k95 <- sd(k95)              # SD of the 95th-percentile estimator
+      sd_k95
+      ```
+    other_derivation_notes: |
+      * Each bootstrap replicate first generates 10 000 synthetic CAF-density values
+        via Monte-Carlo sampling of the two empirical distributions, then extracts
+        that replicate’s 95th percentile; the outer bootstrap (n = 1000) captures
+        uncertainty in the upper-limit estimator itself.
+      * The 95 % CI (2.04 × 10⁸ – 2.08 × 10⁸ cells mL⁻¹) is tight because the
+        underlying empirical ranges are already narrow and the 95th-percentile
+        is almost entirely determined by the upper tail of the bulk-density data.
+
+key_study_limitations:
+  - "CAF fraction and bulk density derived from separate patient cohorts."
+  - "IMC ROIs (mean 34 per patient) may miss the most fibroblast-rich areas."
+  - "CODA cell-density estimates assume perfect nuclear segmentation; mis-segmentation could bias absolute counts."
+  - "Snapshot data; temporal fluctuations in CAF density not captured."
+
+sources:
+  IMC_Erreni_2024:
+    citation: "Erreni M et al. Depicting the cellular complexity of pancreatic adenocarcinoma by Imaging Mass Cytometry. *Front Immunol.* 2024;15:1472433."
+    doi: "10.3389/fimmu.2024.1472433"
+    figure_or_table: "Results §3.4; Fig. 4A (CAF abundance)"
+    text_snippet: "n = 41 339 CAFs (33.8 % of cells; range 21–43.5 % per PDAC)."
+  CODA_2022:
+    citation: "Kiemen A et al. CODA: quantitative 3-D reconstruction of large tissues at cellular resolution. *Nat Methods.* 2022;19:1490-1499."
+    doi: "10.1038/s41592-022-01650-9"
+    figure_or_table: "Supplementary Table S3 (bulk cell density per PDAC specimen)"
+    text_snippet: "Eight PDAC tissues: 125–579 × 10⁶ cells mL⁻¹."
