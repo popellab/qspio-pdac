@@ -39,7 +39,7 @@ parameter_estimates:
   derivation_process:
     data_type: "summary_statistics"
     data_description: "Percent target cells killed at 24 h for collagen concentrations of 2, 4, and 5 mg/mL (85.4 ± 10.9%, 42.1 ± 8.8%, 7.3 ± 6.3%; 3 donors), plus motility/search metrics across the same concentrations."
-     location_derivation_code: |
+    location_derivation_code: |
       ```r
       # Fit activating Hill function with h = 1 fixed
       conc_mgml <- c(2, 4, 5)

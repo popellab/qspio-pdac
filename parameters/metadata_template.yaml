@@ -24,9 +24,9 @@ quality_metrics:
   relevance_to_target: "HIGH | MEDIUM | LOW"  # How well this matches target context
   
 parameter_estimates:
-  parameter_location_type: "mean | median | mode"        # Central tendency measure used
-  parameter_location_value: NUMERIC_OR_NULL              # Numerical value of location parameter
-  parameter_scale_type: "sd | se | CI"                   # Uncertainty measure type (standard deviation, standard error, confidence interval)
+  parameter_location_type: "mean | median | mode | composite"        # Central tendency measure used
+  parameter_location_value: NUMERIC_OR_NULL               # Numerical value of location parameter
+  parameter_scale_type: "sd | se | CI | range | IQR"           # Uncertainty measure type (standard deviation, standard error, confidence interval)
   parameter_scale_value: NUMERIC_OR_NULL                 # Numerical value of scale parameter
   
   derivation_process:
@@ -63,7 +63,18 @@ sources:
     citation: "FULL_CITATION"
     doi: "DOI_OR_PMID_OR_NA"
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
+    text_snippet: "Exact line of text where values came from, if available"
   SECONDARY_KEY:
     description: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
     doi: "DOI_OR_NA"
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
+    text_snippet: "Exact line of text where values came from, if available"
+
+**Notes**
+Prefer raw data to summary_statistics, if at all possible.
+Prefer Q1/median/Q3 summary statistics to mean +/- SD, which should be preferred to [low, high]. If raw data is available,
+this is how summary statistics should be calculated in order of preference. Even if summary statistics are reported, check for
+availability of raw data, in order to calculate the best summary statistics. Usually worthwhile to check the supplement for this.
+This holds for all parameters, whether explicitly extracted, or a composite of others.
+
+Always calculate composite parameters via bootstrap, if at all possible.
