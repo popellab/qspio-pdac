@@ -8,6 +8,11 @@ For this parameter, you must:
 3. Assess data quality and relevance to the target biological system
 4. Provide complete code for any derivation calculations
 5. Identify key limitations that affect parameter reliability
+6. Verify all citations and text snippets are accurate and real
+7. Account for model modulators (e.g., Hill functions) that affect parameter interpretation
+8. Propagate uncertainty using appropriate statistical methods (bootstrap/Monte Carlo)
+9. Document all assumptions explicitly, especially for composite parameters
+10. Ensure sample sizes and experimental design details are captured
 
 Focus on scientific rigor, reproducibility, and transparency. Prefer raw data over summary statistics when available, and always show your mathematical work.
 

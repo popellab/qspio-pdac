@@ -1,0 +1,140 @@
+parameter_name: "k_ECM_fib_sec"
+parameter_units: "nanomole/cell/day"
+parameter_definition: "Maximal per-fibroblast type-I collagen formation rate (via PICP) by normal fibroblasts (human PSCs) in the tumor compartment under TGF-β–saturated conditions (Vmax)."
+
+mathematical_role: |
+  Appears in:
+    d(ECM)/dt = k_ECM_fib_sec * ((ECM_max - ECM_level)/ECM_max) * V_T.Fib * (V_T.TGFb/(V_T.TGFb + TGFb_50)).
+  We first estimate the **basal** PSC rate r0 from PICP accumulation (normoxia), then set:
+    k_ECM_fib_sec = r0 * f_sat,
+  where f_sat is the fold-increase from saturating TGF-β vs. basal. If the baseline TGF-β Hill term is H0 = TGFb0/(TGFb0 + TGFb_50), then r0 = Vmax·H0 and f_sat ≈ 1/H0 (so this procedure recovers Vmax).
+
+study_overview: |
+  Primary human pancreatic stellate cells (PSC; culture-activated, CAF-like) from PDAC resections were plated in **24-well plates to confluence**; supernatants were collected at **24 h** and **48 h** and assayed for **PICP** by ELISA (Masamune 2008).
+  PICP is **1:1 stoichiometric** with collagen I formation, enabling an absolute mole-based secretion rate. We converted ng/mL→nmol using MW≈100 kDa (sensitivity 100–115 kDa considered), normalized by cells/well and time, and then applied an **f_sat** prior derived from PSC TGF-β responses in independent studies.
+
+measurement_method: |
+  - **Baseline production (r0):** Sandwich **ELISA for PICP** (Takara) on PSC supernatants; values digitized from Masamune 2008, Fig. 2C (normoxia 24 h & 48 h).
+  - **Conversion:** PICP MW fixed at 100 kDa for the primary estimate (ng→mol); sensitivity to MW~Uniform[100,115] kDa assessed.
+  - **Plate parameters:** 24-well **working volume** prior Uniform[0.38, 0.57] mL; **confluent cells/well** log-normal (mean 1.9×10^5, CV 30%).
+  - **Saturation fold (f_sat):** mixture prior = 70%·Uniform[1.7, 1.9] (PSC +TGF-β ≈170–190% of control; Pomianowska 2014, Fig. 6A, n=5 experiments) and 30%·point-mass at 1.34 (independent +34% report; Shek 2002).
+
+disease_context: "HUMAN primary PSCs (culture-activated, CAF-like), in vitro; normoxia (baseline) → TGF-β–saturated Vmax via literature fold"
+
+study_design:
+  sample_size: "not_reported (panel-specific n not printed for Masamune Fig. 2C)"
+  biological_replicates: "≥3 experiments; PSCs from ≥3 independent preparations (Masamune overall)"
+  technical_replicates: "not_reported"
+  study_duration: [24, 48]
+  study_duration_units: "hours"
+  study_type: "in_vitro"
+  potential_covariates: ["oxygen_tension", "donor/preparation", "passage(3–7)", "cells_per_well_at_confluence", "medium_volume"]
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "HIGH"
+
+parameter_estimates:
+  parameter_location_type: "median"
+  parameter_location_value: 1.852e-09
+  parameter_scale_type: "CI95"
+  parameter_scale_value: [8.172e-10, 3.889e-09]
+
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description: |
+      **Digitized PICP (ng/mL)** from Masamune Fig. 2C (normoxia): ~40±8 (24 h), ~95±12 (48 h).
+      **Volume prior:** Uniform[0.38, 0.57] mL (24-well recommended working range).
+      **Cells prior:** Log-normal (mean 1.9×10^5 cells/well, CV 0.30) for confluent PSCs.
+      **PICP MW:** primary 100,000 g/mol; **sensitivity** MW~Uniform[100,115] kDa.
+      **days = 1 or 2** for 24 h or 48 h panels.
+      Baseline rate r0 pooled from the two per-day–normalized timepoints.
+      **f_sat mixture:** with probability 0.70, Uniform[1.7, 1.9]; else fixed 1.34.
+      **Vmax:** k = r0 × f_sat.
+      **Primary 95% CI (percentile):** [8.172e-10, 3.889e-09] nmol/cell/day.
+    location_derivation_code: |
+      ```r
+      set.seed(123)
+
+      means <- c(`24h`=40.0, `48h`=95.0)   # ng/mL
+      sds   <- c(`24h`= 8.0, `48h`=12.0)   # ng/mL
+      V_low <- 0.38; V_high <- 0.57        # mL
+
+      mean_cells <- 1.9e5; cv_cells <- 0.30
+      sigma_ln <- sqrt(log(1 + cv_cells^2))
+      mu_ln    <- log(mean_cells) - 0.5 * sigma_ln^2
+
+      sample_rate <- function(mean_ngml, sd_ngml, t_hours, n, MW_PICP=100000){
+        conc  <- pmax(rnorm(n, mean_ngml, sd_ngml), 0.1)   # ng/mL
+        V     <- runif(n, V_low, V_high)                   # mL
+        cells <- rlnorm(n, meanlog=mu_ln, sdlog=sigma_ln)
+        days  <- t_hours / 24
+        # nmol/cell/day = (ng/mL * mL * 1e-9 g/ng / MW[g/mol]) / cells / days * 1e9
+        (conc * V * 1e-9 / MW_PICP) / cells / days * 1e9
+      }
+
+      N <- 400000L
+      half <- N %/% 2
+
+      r24 <- sample_rate(means["24h"], sds["24h"], 24, half, 100000)
+      r48 <- sample_rate(means["48h"], sds["48h"], 48, half, 100000)
+      r_base <- c(r24, r48)
+
+      u <- runif(length(r_base))
+      f_sat <- ifelse(u < 0.70, runif(length(r_base), 1.7, 1.9), 1.34)
+
+      k_vec <- r_base * f_sat
+
+      k_median <- median(k_vec)
+      ci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)
+
+      print(k_median)
+      print(ci)
+      ```
+    scale_derivation_code: |
+      ```r
+      # Using k_vec from the block above
+      ci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)
+      print(ci)
+      ```
+    other_derivation_notes: |
+      Error bars in Masamune Fig. 2C treated as **SD**; figure values were **digitized** from PDF.
+      Plate **working volume** and **cells/well** treated as priors instead of point estimates.
+      **Assumptions**: (i) 1:1 PICP:COL1 stoichiometry; (ii) MW(PICP)=100 kDa primary (sensitivity 100–115 kDa);
+      (iii) basal PSCs may exhibit autocrine TGF-β so r0 = Vmax·H0 and f_sat ≈ 1/H0; (iv) independence among priors.
+      **MW sensitivity (Uniform[100,115] kDa)** primary effect is a downward shift due to conversion ∝ 1/MW; for reference, a percentile 95% CI ≈ [7.591e-10, 3.622e-09] nmol/cell/day.
+
+key_study_limitations:
+  - "Panel-specific n not explicitly printed; only '≥3 experiments / ≥3 preparations' overall."
+  - "Figure digitization introduces small readout error; raw numeric PICP values not listed in text."
+  - "Cells/well and working volume not stated for this panel; handled via priors."
+  - "f_sat is a cross-study mixture prior (PSC data from other labs); dose/time/stiffness may differ."
+  - "Collagen I used as ECM proxy; excludes FN, COL3/IV, etc."
+
+sources:
+  MASAMUNE_2008_PSC_PICP:
+    citation: "Masamune A, Kikuta K, Watanabe T, et al. Hypoxia stimulates pancreatic stellate cells to induce fibrosis and angiogenesis in pancreas. AJP-GI. 2008;295:G709–G717."
+    doi: "10.1152/ajpgi.90356.2008"
+    figure_or_table: "Fig. 2C; Methods 'Collagen production/ELISA'"
+    text_snippet: "Human PSCs were plated in 24-well plates and grown to confluency… PICP level… determined by ELISA (Takara Bio)… measured at 24 and 48 h."
+  PSC_TGFB_FOLD_HIGH:
+    citation: "Pomianowska E, Sandnes D, Grzyb K, et al. Prostaglandin E2 inhibits collagen synthesis in human PSCs from PDAC. BMC Cancer. 2014;14:413."
+    doi: "10.1186/1471-2407-14-413"
+    figure_or_table: "Fig. 6A (collagen synthesis % of control)"
+    text_snippet: "TGF-β1 increased collagen synthesis to ~170–190% of control (n=5 experiments)."
+  PSC_TGFB_FOLD_LOWER:
+    citation: "Shek FWT, Benyon RC, Walker FM, et al. Transforming growth factor-β1 in PSCs; implications for matrix secretion. Am J Pathol. 2002;160(5):1787–1798."
+    doi: "10.1016/S0002-9440(10)61125-X"
+    figure_or_table: "Results text"
+    text_snippet: "Exogenous TGF-β1 (10 ng/mL) increased collagen protein synthesis by ~34%."
+  PLATE_GEOMETRY_PRIORS:
+    description: "24-well recommended working volume, growth area, and average cell yield guidance used for priors."
+    doi: "N/A"
+    figure_or_table: "Manufacturer spec/app note (e.g., Corning 3524; CLS-AN-209)"
+    text_snippet: "Growth area ~1.9 cm²; working volume 0.38–0.57 mL; confluent yield ≈1.9×10^5 cells/well."
+  PICP_STOICHIOMETRY_MW:
+    description: "PICP is released equimolar with collagen I formation; typical molar mass ≈100 kDa used for ng→mol conversion."
+    doi: "N/A"
+    figure_or_table: "Assay manuals/reviews"
+    text_snippet: "MW(PICP) ~100 kDa; one PICP per collagen molecule; sensitivity considered 100–115 kDa."
+
