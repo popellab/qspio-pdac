@@ -13,6 +13,10 @@ For this parameter, you must:
 8. Propagate uncertainty using appropriate statistical methods (bootstrap/Monte Carlo)
 9. Document all assumptions explicitly, especially for composite parameters
 10. Ensure sample sizes and experimental design details are captured
+11. Reference all sources by tag explicitly throughout the documentation
+12. Format data descriptions as lists for clarity
+13. Provide doi_or_url fields for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
+14. Justify all numerical quantities with appropriate source citations
 
 Focus on scientific rigor, reproducibility, and transparency. Prefer raw data over summary statistics when available, and always show your mathematical work.
 

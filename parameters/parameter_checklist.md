@@ -38,6 +38,10 @@ Please follow this checklist to verify parameter metadata quality:
 20. **Clarity vs. verbosity**: Balance comprehensive documentation with clear, concise presentation
 21. **Completeness**: Verify all required metadata fields are populated appropriately
 22. **Reproducibility**: Confirm sufficient detail exists for independent replication
+23. **Source referencing**: Ensure all sources are referenced by tag explicitly throughout the documentation
+24. **Data description format**: Verify data descriptions are formatted as lists for clarity
+25. **DOI/URL completeness**: Check that doi_or_url fields are provided for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
+26. **Quantity justification**: Confirm all numerical quantities are justified with appropriate source citations - they should be tagged with the source tags
 
 Finally, check for anything else that seems mixed up, hallucinated, irrelevant, inaccurate or lacks robustness. We want this documentation to be as high quality as possible.
 
@@ -49,5 +53,8 @@ Based on your review and suggestions, make any updates you deem necessary or ben
 # Documentation
 
 Here is the documentation for your review:
+
+
+
 
 
