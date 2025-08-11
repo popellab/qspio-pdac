@@ -1,0 +1,129 @@
+parameter_name: "k_ECM_deg"
+parameter_units: "1/day"
+parameter_definition: "First-order relaxation (degradation/remodeling) rate constant that drives tumor ECM toward its baseline level (ECM_base)."
+
+mathematical_role: |
+  Appears in the tumor ECM relaxation reaction:
+  d(ECM)/dt = k_ECM_deg * (ECM_base - ECM_level).
+  When ECM_level > ECM_base, the term is negative (net ECM removal/degradation);
+  when ECM_level < ECM_base, it is positive (slow recovery toward baseline).
+  Interpreted as an effective first-order turnover constant for the bulk ECM pool.
+
+study_overview: |
+  We approximate the baseline (non-therapeutically perturbed) ECM degradation/turnover rate
+  from direct human in-vivo measurements of fibrillar collagen fractional synthesis rates (FSR)
+  using heavy-water labeling and MS proteomics (types I/III collagens; half-lives ~4–12 months).
+  Because PDAC ECM is dominated by collagens (I/III/IV) with months–years turnover and human PDAC explants
+  maintain ECM architecture over ≥12 days ex vivo, we center the prior on a months-scale first-order rate
+  and treat fast hyaluronan turnover (days–weeks) as a transient component not captured by this single
+  exponential rate (used only as an upper-bound check).
+
+measurement_method: |
+  - Heavy-water (^2H2O) metabolic labeling in humans with tandem mass spectrometry to quantify collagen FSR in vivo (types I/III) (DECARIS_2015).
+  - Histology (picrosirius red/methyl green) in patient-derived PDAC explants to verify ECM (collagen) architecture stability across 12 days ex vivo (KOKKINOS_2021).
+  - Review context for ECM component turnover times: hyaluronan (days–weeks) vs collagen (months–years) (SOLEYMANI_2020).
+  - PDAC ECM composition context: collagens I/III/IV are main structural proteins (NR_GASTRO_2021).
+
+disease_context: "HUMAN + CLINICAL (liver fibrosis collagen kinetics as human in-vivo turnover anchor); HUMAN + EX_VIVO (PDAC tumor explants, ECM stability); PDAC tumor biology context."
+
+study_design:
+  sample_size: 8
+  biological_replicates: 8
+  technical_replicates: null
+  study_duration: 8
+  study_duration_units: "weeks"
+  study_type: "clinical"
+  potential_covariates:
+    - "fibrosis_severity"
+    - "labeling_duration"
+    - "body_water_enrichment"
+    - "age_sex"
+    - "tissue_context(liver_vs_pancreas)"
+    - "ECM_composition(collagen_vs_HA_fraction)"
+    - "PDAC_subtype/stromal_content (for context, not used in FSR study)"
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "MEDIUM"
+
+parameter_estimates:
+  parameter_location_type: "median"
+  parameter_location_value: 0.004
+  parameter_scale_type: "IQR"
+  parameter_scale_value: [0.003, 0.005]
+
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description:
+      - "Human in-vivo hepatic collagen type I/III FSR range = 0.2–0.6 %/day (half-lives ≈ 120–350 days) from heavy-water labeling prior to biopsy (DECARIS_2015)."
+      - "Human PDAC explants retain tumor, stromal and ECM architecture for 12 days ex vivo (KOKKINOS_2021)."
+      - "PDAC ECM is primarily collagens I/III/IV; HA is abundant but has faster turnover (days–weeks), whereas collagen turnover is months–years (NR_GASTRO_2021; SOLEYMANI_2020)."
+    location_derivation_code: |
+      ```r
+      # Goal: convert human collagen FSR range (0.2–0.6 %/day) to k_ECM_deg prior for bulk ECM.
+      # Assumption A1: At quasi-steady baseline, collagen FSR ≈ fractional turnover (first-order rate).
+      # Assumption A2: Lumped ECM variable is dominated at long times by collagen turnover, so we center on collagen timescale.
+
+      set.seed(123)
+      B <- 100000
+
+      # Collagen FSR range from DECARIS_2015 (fraction/day):
+      fsr_min <- 0.002
+      fsr_max <- 0.006
+
+      # Conservative non-informative assumption on the reported range:
+      k_coll <- runif(B, fsr_min, fsr_max)   # 1/day
+
+      # Point estimate as the sample median; report IQR for uncertainty
+      k_median <- median(k_coll)
+      k_q1 <- quantile(k_coll, 0.25)
+      k_q3 <- quantile(k_coll, 0.75)
+
+      c(k_median = k_median, q1 = k_q1, q3 = k_q3)
+      ```
+    scale_derivation_code: |
+      ```r
+      # IQR (Q1, Q3) already computed above:
+      c(q1 = k_q1, q3 = k_q3)
+      ```
+    other_derivation_notes: |
+      - We explicitly do NOT center on therapy-accelerated degradation (e.g., collagenase, PEGPH20)—
+        such data provide only upper bounds for short transients.
+      - The single-exponential relaxation in the model is dominated by the slowest mass-dominant ECM component (collagen).
+        HA’s faster turnover likely causes an initial, brief fast phase that is not captured by this parameter.
+      - Using FSR as a proxy for fractional degradation assumes near steady state; in progressive fibrosis this may slightly
+        overestimate true removal if net accumulation occurs. We therefore retain a wide (uniform) prior across 0.002–0.006 /day.
+
+key_study_limitations:
+  - "Cross-tissue extrapolation: collagen turnover measured in human liver disease, not pancreas/PDAC directly."
+  - "FSR reflects synthesis; equality with degradation holds exactly only at steady state (possible bias in progressive fibrosis)."
+  - "Lumped ECM variable conflates collagen and HA; single k cannot reproduce bi-exponential (fast HA + slow collagen) transients."
+  - "PDAC inter-patient stromal heterogeneity (collagen density, crosslinking, MMP activity) is not resolved."
+  - "Ex vivo PDAC explant evidence is qualitative (architecture maintenance) rather than kinetic quantitation."
+
+sources:
+  DECARIS_2015:
+    citation: "Decaris ML, Emson CL, Li K, et al. Turnover Rates of Hepatic Collagen and Circulating Collagen-Associated Proteins in Humans with Chronic Liver Disease. PLoS One. 2015;10(4):e0123311."
+    doi_or_url: "10.1371/journal.pone.0123311"
+    figure_or_table: "Abstract; Results §“Hepatic Collagen FSRs”; Fig. 3A–C"
+    text_snippet: "FSRs of hepatic type I and III collagen ranged from 0.2–0.6% per day (half-lives of 4 months to a year)..."
+  KOKKINOS_2021:
+    citation: "Kokkinos J, Sharbeen G, Nunez A, et al. Ex vivo culture of intact human patient derived pancreatic tumour tissue. Sci Rep. 2021;11(1):1944."
+    doi_or_url: "10.1038/s41598-021-81299-0"
+    figure_or_table: "Abstract; Fig. 1–2"
+    text_snippet: "Immunohistochemistry revealed that human PDAC explants were viable for 12 days and maintained their original tumour, stromal and extracellular matrix architecture."
+  SOLEYMANI_2020:
+    description: "ECM turnover context in solid tumors—HA vs collagen timescales"
+    doi_or_url: "10.7150/thno.39995"
+    figure_or_table: "Main text: ECM components and roles; hyaluronan vs collagen turnover discussion"
+    text_snippet: "Hyaluronic acid has a rapid rate of turnover (days to weeks), while collagen's turnover is significantly slower (months to years)."
+  NR_GASTRO_2021:
+    citation: "Hosein AN, Brekken RA, Maitra A. Pancreatic cancer stroma: an update on therapeutic targeting strategies. Nat Rev Gastroenterol Hepatol. 2020;17(8):487–505."
+    doi_or_url: "10.1038/s41575-020-0300-1"
+    figure_or_table: "ECM biology in PDAC; Fig. 1; lines noting main ECM proteins"
+    text_snippet: "Specifically, type I, III and IV collagens are the main structural proteins constituting PDAC ECM..."
+  LARUE_2022:
+    citation: "LaRue MM, Parker SJ, Hestand MS, et al. Metabolic reprogramming of tumor-associated macrophages by collagen turnover promotes fibrosis in pancreatic cancer. Proc Natl Acad Sci USA. 2022;119(16):e2119168119."
+    doi_or_url: "10.1073/pnas.2119168119"
+    figure_or_table: "Abstract; mechanisms of collagen uptake/degradation by TAMs"
+    text_snippet: "Overall, our findings identify a role for extracellular matrix remodeling in the functional modulation of tumor-associated macrophages via metabolic rewiring."

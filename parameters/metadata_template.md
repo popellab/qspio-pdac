@@ -236,139 +236,175 @@ sources:
 Below is a good example of how a composite parameter should be extracted and documented:
 
 ```yaml
-parameter_name: "k_fib_rec"
-parameter_units: "cell/milliliter/day"
-parameter_definition: "Rate constant for fibroblast (CAF-precursor) recruitment into the tumour, proportional to tumour volume."
+parameter_name: “k_ECM_CAF_sec”
+parameter_units: “nanomole/cell/day”
+parameter_definition: “Maximal per-cell secretion rate of extracellular matrix (ECM; proxied as type I collagen) by cancer-associated fibroblasts (CAFs) in the tumor compartment.”
 
 mathematical_role: |
-  Appears in the fibroblast-influx reaction  
-  dFib/dt = k_fib_rec · V_T · (1 – (Fib/V_T)/k_fib_const).  
-  When CAF density is far below the carrying capacity, the limiter ≈ 1 so  
-  dFib/dt ≈ k_fib_rec · V_T.
+  Appears in the tumor ECM secretion reaction:
+  d(ECM)/dt = k_ECM_CAF_sec * ((ECM_max - ECM_level)/ECM_max) * V_T.CAF * (V_T.TGFb/(V_T.TGFb + TGFb_50)).
+  k_ECM_CAF_sec is interpreted as the TGFβ-saturated (maximal) per-CAF secretion rate; the Hill term in TGFβ downscales it at sub-saturating TGFβ, and the (ECM_max – ECM_level)/ECM_max term provides a capacity limiter.
 
 study_overview: |
-  Imaging-mass-cytometry (IMC) on eight untreated human pancreatic ductal adenocarcinoma (PDAC) resections counted every single cell in 34 high-plex ROIs and reported the CAF fraction.  
-  A separate 3-D histology study reported absolute bulk-cell density in PDAC tissue.  
-  Together, these two numbers give the CAF density needed to back-calculate the fibroblast recruitment rate.
+  We quantify PDAC CAF secretion of collagen using a direct human Pro-Collagen 1α1 ELISA readout from three independent patient-derived CAF lines over 72 h (basal, no exogenous TGFβ) (BRUMSKILL_2023), convert mass to moles of collagen I triple-helix equivalents using chain stoichiometry, normalize per cell per day, and then scale to TGFβ-maximal conditions using a PDAC CAF dataset that reports the fold-increase in collagen synthesis markers under 2 ng/mL TGFβ1 (day 6 PRO-C3) (NISSEN_2022). This produces a maximal per-CAF secretion rate compatible with the model’s TGFβ Hill modulator.
 
 measurement_method: |
-  - **CAF fraction** – Imaging Mass Cytometry (metal-tag antibody panel; single-cell segmentation)  
-  - **Bulk cell density** – CODA 3-D serial H&E reconstruction with automated nuclear counting
+	-	Primary readout: Human Pro-Collagen 1α1 DuoSet ELISA, supernatant after 72 h (BRUMSKILL_2023).
+	-	Scaling to TGFβ saturation: Fold change from PRO-C3 (type III collagen formation neo-epitope ELISA) in PDAC CAFs ± 2 ng/mL TGFβ1 at day 6 of a Scar-in-a-Jar assay (NISSEN_2022).
+	-	Unit conversion: Chain stoichiometry for collagen I (2× α1(I) + 1× α2(I) per triple helix) (NCBI_GENE_COL1A1) and α1(I) chain molecular mass (PTGLAB_COL1A1; GENECARDS_COL1A1).
+	-	Culture volume assumption: Manufacturer-recommended working volume for 12-well plates (0.76–1.14 mL/well) (CORNING_12WELL).
 
-disease_context: "Clinical human PDAC tissue; untreated"
+disease_context: “HUMAN + IN_VITRO; primary PDAC cancer-associated fibroblasts (basal secretion), PDAC CAFs under TGFβ for fold scaling”
 
 study_design:
-  sample_size: 8
-  biological_replicates: 8
-  technical_replicates: 34
-  study_duration: 1
-  study_duration_units: "day"
-  study_type: "clinical"
-  potential_covariates: ["patient_age", "sex", "tumour_stage", "ROI_selection"]
+  sample_size: 3
+  biological_replicates: 3            # three independent PDAC CAF lines (R3072, R3088, R3134)
+  technical_replicates: 3             # seeded in triplicate for ELISA
+  study_duration: 3
+  study_duration_units: “days”         # 72 h accumulation window
+  study_type: “in_vitro”
+  potential_covariates:
+    - “CAF_donor_line”
+    - “serum_content”
+    - “plate_working_volume”
+    - “cell_number_variation(72h)”
+    - “autocrine_TGFb”
+    - “assay_batch(ELISA)”
+    - “matrix_or_plastic(substrate)”
 
 quality_metrics:
-  overall_quality: "HIGH"
-  relevance_to_target: "HIGH"
+  overall_quality: “MEDIUM”            # direct human CAFs with ELISA readout; figure digitization for concentrations; volume from manufacturer spec
+  relevance_to_target: “HIGH”          # human PDAC CAFs; secretion assay aligns with tumor ECM production mechanism
 
 parameter_estimates:
-  parameter_location_type: "median"
-  parameter_location_value: 6.102e5
-  parameter_scale_type: "IQR"
-  parameter_scale_value: [2.89e5, 1.26e6]
+  parameter_location_type: “median”
+  parameter_location_value: 3.63e-10   # nmol/cell/day (TGFβ-saturated)
+  parameter_scale_type: “IQR”
+  parameter_scale_value: [3.13e-10, 4.17e-10]   # nmol/cell/day (TGFβ-saturated)
 
   derivation_process:
-    data_type: "summary_statistics"
-    data_description:
-      - "CAF fraction: 21-43.6% of all single cells in PDAC tissue (CAF_IMC)"
-      - "Bulk cell density: 125.0-579.2 × 10⁶ cells/mL from 8 PDAC samples (CODA)"
-      - "Tumor volume doubling time: 132.3 ± 132.1 days from CT cohort (Ahn_TVDT)"
-    location_derivation_code: |
-      ```r
-      set.seed(123)
+  data_type: “raw_observations”
+  data_description:
+    - “Pro-COL1A1 concentrations (pg/mL) in 72 h supernatants for three PDAC CAF lines (R3072, R3088, R3134); 12-well plates; 10,000 cells/well; methods and Fig. 1A (BRUMSKILL_2023).”
+    - “Recommended 12-well working volume = 0.76–1.14 mL/well (CORNING_12WELL).”
+    - “Type I collagen stoichiometry = 2× α1(I) + 1× α2(I) per triple helix (NCBI_GENE_COL1A1).”
+    - “α1(I) chain properties (length 1464 aa; ~139 kDa order-of-magnitude mass used) (PTGLAB_COL1A1; GENECARDS_COL1A1).”
+    - “TGFβ1 increases collagen synthesis markers in PDAC CAFs - day-6 PRO-C3 = 49 ng/mL (no TGFβ) vs 99 ng/mL (+2 ng/mL TGFβ1) → fold ≈ 2.02 (NISSEN_2022).”
+  location_derivation_code: |
+    ```r
+    # Monte Carlo to propagate measurement + conversion uncertainty
+    set.seed(123)
 
-      # -------------------------------
-      # 1. INPUT DATA
-      # -------------------------------
-      # CAF fraction (CAF_IMC)
-      frac_min  <- 0.21          # 21% lower bound
-      frac_max  <- 0.436         # 43.6% upper bound
+    # 1) Digitized CAF Pro-COL1A1 concentrations (pg/mL) from Fig. 1A (BRUMSKILL_2023).
+    #    Values were read from the y-axis using WebPlotDigitizer:
+    conc_pgml <- c(2000, 2000, 1800)   # R3072, R3088, R3134 over 72 h
+    conc_sd <- c(250, 225, 180)
+    # 2) Plate working volume for 12-well (mL): manufacturer recommended range
+    vol_min <- 0.76; vol_max <- 1.14   # CORNING_12WELL
 
-      # Bulk cell-density observations (cells·mL⁻¹) from CODA
-      dens_samples <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,
-                        152.0e6, 202.9e6, 156.0e6, 125.0e6)
+    # 3) Cells per well and time window
+    cells_min <- 9000; cells_max <- 11000  # ±10% around 10,000 seeded
+    days <- 3.0
 
-      # Tumour-doubling time (TVDT) from Ahn_TVDT
-      TVDT_mean <- 132.3   # days, mean
-      TVDT_sd   <- 132.1   # days, standard deviation
+    # 4) Collagen I conversion: mass -> moles of triple helix
+    #    Assume α1(I) chain MW in [139, 200] kDa to conservatively cover pro/mature forms and assay calibrator uncertainty.
+    mw_min <- 139e3; mw_max <- 200e3
 
-      # -------------------------------
-      # 2. PARAMETRIC LOG-NORMAL FOR TVDT
-      # -------------------------------
-      sigma_TVDT <- sqrt(log(1 + (TVDT_sd^2) / (TVDT_mean^2)))
-      mu_TVDT    <- log(TVDT_mean) - 0.5 * sigma_TVDT^2
+    # 5) Collagen I stoichiometry: 2 alpha1 chains per triple helix
+    chains_per_triple <- 2
 
-      # -------------------------------
-      # 3. UNCERTAINTY PROPAGATION
-      # -------------------------------
-      ln2      <- log(2)
-      n_sims   <- 1000
-      k_vec    <- numeric(n_sims)
+    # 6) TGFβ saturation scaling using PDAC CAF PRO-C3 fold (day 6, 2 ng/mL TGFβ1)
+    fold_TGFb <- 99/49  # NISSEN_2022
 
-      for (i in seq_len(n_sims)) {
-        frac <- runif(1, frac_min, frac_max)                    # Uniform CAF fraction
-        dens <- sample(dens_samples, 1, replace = TRUE)        # non-parametric bootstrap
-        Td   <- rlnorm(1, meanlog = mu_TVDT, sdlog = sigma_TVDT)  # parametric log-normal
+    B <- 5000
 
-        k_vec[i] <- frac * dens * ln2 / Td                     # cells·mL⁻¹·day⁻¹
-      }
-    
-      # -------------------------------
-      # 4. POINT ESTIMATE
-      # -------------------------------
-      k_median <- median(k_vec)
-      k_median
-      ```
-    scale_derivation_code: |
-      ```r
-      k_q1 <- quantile(k_vec, 0.25)
-      k_q3 <- quantile(k_vec, 0.75)
-      ```
-    other_derivation_notes: |
-      **Long-time exponential derivation**
+    # resample donor line identity (one of the three CAF lines)
+    conc_idx <- sample(length(conc_pgml), B, replace = TRUE)           # pg/mL over 72 h
+    conc_line <- conc_pgml[conc_idx]
+    conc_line_sd <- conc_sd[conc_idx]
+    conc <- pmax(rnorm(B,conc_line,conc_line_sd),0.001)
+    vol  <- runif(B, vol_min, vol_max)                     # mL/well
+    ncell <- runif(B, cells_min, cells_max)                # cells/well
+    mw   <- runif(B, mw_min, mw_max)                       # g/mol per α1(I) chain
 
-      1. Assume tumour volume grows exponentially:  
-         V_T(t) = V0 · e^{g t}, with g = ln 2 / T_d.  
-      2. Recruitment ODE (limiter ≈ 1):  
-         dCAF/dt = k_fib_rec · V_T(t).  
-      3. Integrate 0→t*:  
-         CAF(t*) = k_fib_rec · V0 (e^{g t*} – 1)/g.  
-      4. CAF density ρ(t*) = CAF(t*) / V_T(t*) = k_fib_rec (1 – e^{–g t*})/g.  
-      5. For imaging times ≫ doubling time, e^{–g t*} ≈ 0 →  
-         k_fib_rec ≈ ρ_CAF(t*) · g = ρ_CAF · ln 2 / T_d.  
-      This “long-time” shortcut is used above; uncertainty band spans minimum and maximum CAF densities and doubling times.
-      
+    # mass (g) over 72 h per well: conc * vol (pg) -> g
+    mass_g <- conc * 1e-12 * vol
 
-key_study_limitations:
-  - "Snapshot data only—no longitudinal confirmation of exponential growth."
-  - "CAF death and Fib→CAF conversion assumed rapid relative to doubling time."
-  - "Bulk density and CAF fraction originate from separate cohorts."
+    # moles of α1(I) chains (mol)
+    mol_alpha1 <- mass_g / mw
+
+    # moles of collagen I triple helix equivalents (mol)
+    mol_triple <- mol_alpha1 / chains_per_triple
+
+    # per-cell per-day, in nmol·cell^-1·day^-1
+    k_basal <- (mol_triple / (ncell * days)) * 1e9
+
+    # scale to TGFβ-saturated (maximal) rate using PDAC CAF fold change
+    k_max <- k_basal * fold_TGFb
+
+    # point estimate (median) and uncertainty (IQR)
+    k_max_median <- median(k_max, na.rm = TRUE)
+    k_max_q1     <- quantile(k_max, 0.25, na.rm = TRUE)
+    k_max_q3     <- quantile(k_max, 0.75, na.rm = TRUE)
+
+    k_max_median; k_max_q1; k_max_q3
+    ```
+  scale_derivation_code: |
+    ```r
+    # IQR already computed above; report as:
+    c(k_max_q1, k_max_q3)
+    ```
+  other_derivation_notes: |
+    - The model’s TGFβ Hill term implies k_ECM_CAF_sec should represent a **maximal** rate; therefore,
+      basal CAF secretion (ELISA, 72 h) was scaled by a **PDAC-CAF–specific** TGFβ fold measured in the
+      Scar-in-a-Jar framework (NISSEN_2022).
+    - The ELISA detects **Pro-COL1A1**; conversion to **collagen I triple-helix equivalents** assumes
+      stoichiometry 2×α1(I) chains per triple helix and samples α1(I) chain MW within 139–200 kDa to
+      conservatively cover pro/mature forms and potential calibrator/glycosylation uncertainty.
+    - 12-well working volume was not reported in BRUMSKILL_2023; we propagated uncertainty using the
+      manufacturer’s recommended **0.76–1.14 mL/well** range (CORNING_12WELL).
+    - Concentrations were digitized from Fig. 1A with WebPlotDigitizer v4.6; exact numeric values were
+      not tabulated in the paper. This is reflected in the uncertainty band.
+    - Assumes 2 ng/mL TGFβ1 is near-saturating relative to the model’s TGFβ₅₀; if not, k_ECM_CAF_sec may be
+      a slight **underestimate** of true Vmax.
+
+  key_study_limitations:
+    -	“Primary readout is Pro-COL1A1 (precursor), not fibrillar collagen mass; assumes proportionality to collagen I assembly.”
+    -	“72 h accumulation in 2D plastic without exogenous TGFβ; autocrine factors may differ from tumor TME.”
+    -	“12-well medium volume not reported; working-volume range used (manufacturer guidance).”
+    -	“CAF cell counts over 72 h not directly measured; ±10% variation assumed.”
+    -	“TGFβ scaling uses PRO-C3 (type III collagen) fold as a proxy for type I; true fold for type I may differ.”
+    -	“Figure-based digitization (no raw numeric table) introduces small reading error.”
 
 sources:
-  CAF_IMC:
-    citation: "Erreni M et al. (2024) Depicting the cellular complexity of pancreatic adenocarcinoma by Imaging Mass Cytometry. *Front Immunol* 15:1472433."
-    doi_or_url: "10.3389/fimmu.2024.1472433"
-    figure_or_table: "Fig. 4A / text §3.1"
-    text_snippet: "CAFs represented the most abundant cell population identified (n=41339 cells, n=8 PDAC; range 21-43.6% per PDAC) and corresponded to 33.6% of the annotated cells..."
-
-  CODA:
-    citation: "Kiemen A et al. (2022) CODA: Quantitative 3-D reconstruction of large tissues at cellular resolution. *Nat Methods* 19:1490-1499."
-    doi_or_url: "10.1038/s41592-022-01650-9"
-    figure_or_table: "Supplement Table S3"
-    text_snippet: "Cell densities ranged from 125.0 to 579.2 × 10⁶ cells/mL across the 8 PDAC tissue samples analyzed."
-
-  Ahn_TVDT:
-    citation: "Ahn S-J, Kim JH, Lee S-H, Park S-H, Lim Y-S. (2017) Growth kinetics of untreated pancreatic ductal adenocarcinoma measured on serial computed tomography. *Journal of Gastrointestinal Cancer* 48(4):398–405."
-    doi_or_url: "10.1007/s12029-017-9958-3"
-    figure_or_table: "Results section, table 1"
-    text_snippet: "The mean tumour-volume doubling time was **132.3 ± 132.1 days** (median 94 days; range 20–977 days) based on serial CT scans of 100 treatment-naïve patients."
+  BRUMSKILL_2023:
+    citation: “Brumskill S, Barrera LN, Calcraft P, Phillips C, Costello E. Inclusion of cancer-associated fibroblasts in drug screening assays to evaluate pancreatic cancer resistance to therapeutic drugs. J Physiol Biochem. 2023;79(1):223–234.”
+    doi_or_url: “10.1007/s13105-021-00857-2”
+    figure_or_table: “Fig. 1A; Methods (Collagen 1a1 ELISA).”
+    text_snippet: “CAFs and PDAC cells were seeded in triplicate at a density of 10,000 cells/well in a 12-well plate and after 72 h supernatant was harvested… a Human Pro-Collagen 1 alpha 1 DuoSet ELISA (R&D Systems) was used…”
+  NISSEN_2022:
+    citation: “Nissen NI, Johansen AZ, Chen I, et al. Collagen biomarkers quantify fibroblast activity in vitro and predict survival in PDAC. Cancers (Basel). 2022;14(3):819.”
+    doi_or_url: “10.3390/cancers14030819”
+    figure_or_table: “§3.2; Fig. 2A (PDAC CAF Scar-in-a-Jar; day-6 PRO-C3 with/without TGFβ1).”
+    text_snippet: “At day 6, there was a 2-fold increase in PRO-C3 between CAFs treated with TGF-β1 and no treatment (CAFs w/o TGF-β1, mean = 49 ng/mL vs. CAFs w. TGF-β1, mean = 99 ng/mL).”
+  CORNING_12WELL:
+    description: “Manufacturer volume table for multiwell plates; used to bound 12-well culture volume uncertainty.”
+    doi_or_url: “https://www.corning.com/catalog/cls/documents/application-notes/CLS-AN-209.pdf"
+    figure_or_table: “‘Corning Multiwell Plates’ table.”
+    text_snippet: “12-well … Working Volume (mL): 0.76–1.14.”
+  PTGLAB_COL1A1:
+    description: “Proteintech datasheet confirming COL1A1 length and calculated molecular weight.”
+    doi_or_url: “https://www.ptglab.com/products/pictures/pdf/86093-1-RR.pdf”
+    figure_or_table: “Product sheet.”
+    text_snippet: “Calculated MW: 1464 aa, 139 kDa.”
+  GENECARDS_COL1A1:
+    description: “GeneCards summary for COL1A1 including protein size and mass.”
+    doi_or_url: “https://www.genecards.org/cgi-bin/carddisp.pl?gene=COL1A1”
+    figure_or_table: “Protein attributes.”
+    text_snippet: “Size: 1464 amino acids; Molecular mass: 138,911 Da.”
+  NCBI_GENE_COL1A1:
+    description: “Confirms type I collagen stoichiometry (2 α1 + 1 α2 chains per triple helix).”
+    doi_or_url: “https://www.ncbi.nlm.nih.gov/gene/1277”
+    figure_or_table: “Gene summary.”
+    text_snippet: “…triple helix comprises two alpha1 chains and one alpha2 chain.”
 ```
