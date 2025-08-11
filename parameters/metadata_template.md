@@ -62,7 +62,9 @@ parameter_estimates:
   
   derivation_process:
     data_type: "raw_observations | summary_statistics"   # Whether individual data points or aggregated values were available                      
-    data_description: "DESCRIPTION"               # What the raw data represents (e.g., "cell viability percentages at 48h")
+    data_description:                             # What the raw data represents - use list format
+      - "DESCRIPTION_ITEM_1 (SOURCE_TAG)"
+      - "DESCRIPTION_ITEM_2 (SOURCE_TAG)"
     location_derivation_code: |                   # Example:
       ```r
       pairs <- list(c(1, 70.0, 65.0), c(2, 56.0, 40.0), c(3, 54.0, 51.0))
@@ -92,18 +94,17 @@ key_study_limitations: ["LIMITATION_1", "LIMITATION_2", "…"]
 sources:
   PRIMARY_KEY:
     citation: "FULL_CITATION"
-    doi: "DOI_OR_PMID_OR_NA"
+    doi_or_url: "DOI_OR_URL_OR_NA"
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
     text_snippet: "Exact line of text where values came from, if available"
   SECONDARY_KEY:
     description: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
-    doi: "DOI_OR_NA"
+    doi_or_url: "DOI_OR_URL_OR_NA"
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
     text_snippet: "Exact line of text where values came from, if available"
 ```
 **Notes**
-Always calculate composite parameters via bootstrap, if at all possible. If raw data available, use non-parametric.
-Otherwise, assume a reasonable distribution with the other parameters.
+Always calculate composite parameters via bootstrap or other Monte Carlio uncertainty propagation methods, if at all possible. If raw data available, use non-parametric. Otherwise, assume a reasonable distribution with the other parameters.
 Prefer raw data to summary_statistics, if at all possible.
 Prefer Q1/median/Q3 summary statistics to mean +/- SD, which should be preferred to [low, high]. If raw data is available, this is how summary statistics should be calculated in order of preference. 
 Even if summary statistics are reported, check for availability of raw data, in order to calculate the best summary statistics. Usually worthwhile to check the supplement for this.
@@ -156,7 +157,10 @@ parameter_estimates:
 
   derivation_process:
     data_type: "summary_statistics"
-    data_description: "Percent target cells killed at 24 h for collagen concentrations of 2, 4, and 5 mg/mL (85.4 ± 10.9%, 42.1 ± 8.8%, 7.3 ± 6.3%; 3 donors), plus motility/search metrics across the same concentrations."
+    data_description:
+      - "Percent target cells killed at 24 h for collagen concentrations 2, 4, 5 mg/mL: 85.4 ± 10.9%, 42.1 ± 8.8%, 7.3 ± 6.3% (PRIMARY_KEY)"
+      - "CTL motility metrics (velocity, persistence, search probability) across same collagen concentrations (PRIMARY_KEY)"
+      - "Sample size: 3 donors per concentration (PRIMARY_KEY)"
     location_derivation_code: |
       ```r
       # Fit activating Hill function with h = 1 fixed
@@ -173,8 +177,8 @@ parameter_estimates:
 
       ec50_mgml <- coef(hill_model)[["EC50"]]
 
-      # Conversion assuming an effective molecular weight (g/mol), e.g., 300 kDa
-      MW_gmol <- 300000
+      # Conversion using collagen type I molecular weight (PRIMARY_KEY)
+      MW_gmol <- 300000  # g/mol, 300 kDa for collagen type I
 
       # mg/mL -> nM (since 1 mg/mL == 1 g/L)
       ec50_nM <- (ec50_mgml / MW_gmol) * 1e9
@@ -217,12 +221,14 @@ key_study_limitations:
 sources:
   PRIMARY_KEY:
     citation: "Zhao R, Zhou X, Khan ES, Alansary D, Montalvo Bereau G, Hoth M, Qu B, Rieger H. Targeting the Microtubule-Network Rescues CTL Killing Efficiency in Dense 3D Matrices. Front Immunol. 2021;12:729820."
-    doi: "10.3389/fimmu.2021.729820"
+    doi_or_url: "10.3389/fimmu.2021.729820"
     figure_or_table: "Fig. 1A–B (killing vs collagen 2/4/5 mg/mL; 24 h); Fig. 1G–N (search/motility); Fig. 2C (stiffness vs mg/mL); Fig. 5A–L (nocodazole/vinblastine rescue)."
+    text_snippet: "At higher collagen concentrations (4 and 5 mg/ml), target cell death decreased to 42.1 ± 8.8% and 7.3 ± 6.3%, respectively."
   SECONDARY_KEY:
-    description: "PubMed record and article abstract for cross-verification of study design and key findings."
-    doi: "PMID:34484240"
-    figure_or_table: "Abstract & Methods summary."
+    description: "Collagen type I molecular weight for unit conversion"
+    doi_or_url: "https://www.uniprot.org/uniprot/P02452"
+    figure_or_table: "UniProt entry COL1A1_HUMAN"
+    text_snippet: "Molecular weight: 138,949 Da (alpha-1 chain), triple helix ~300 kDa"
 ```
 
 ## Example of composite parameter
@@ -272,10 +278,10 @@ parameter_estimates:
 
   derivation_process:
     data_type: "summary_statistics"
-    data_description: |
-      CAF fraction (% of all single cells) from IMC Section 3.1  
-      Bulk cell density (cells·mL⁻¹) from CODA Supplement Table S3
-      Tumor volume doubling times from Ahn Table 1
+    data_description:
+      - "CAF fraction: 21-43.6% of all single cells in PDAC tissue (CAF_IMC)"
+      - "Bulk cell density: 125.0-579.2 × 10⁶ cells/mL from 8 PDAC samples (CODA)"
+      - "Tumor volume doubling time: 132.3 ± 132.1 days from CT cohort (Ahn_TVDT)"
     location_derivation_code: |
       ```r
       set.seed(123)
@@ -283,17 +289,17 @@ parameter_estimates:
       # -------------------------------
       # 1. INPUT DATA
       # -------------------------------
-      # CAF fraction (IMC study)
-      frac_min  <- 0.21
-      frac_max  <- 0.436            # upper bound
+      # CAF fraction (CAF_IMC)
+      frac_min  <- 0.21          # 21% lower bound
+      frac_max  <- 0.436         # 43.6% upper bound
 
-      # Bulk cell-density observations (cells·mL⁻¹) from CODA Supplement S3
+      # Bulk cell-density observations (cells·mL⁻¹) from CODA
       dens_samples <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,
                         152.0e6, 202.9e6, 156.0e6, 125.0e6)
 
-      # Tumour-doubling time (TVDT) — mean ± SD from CT cohort (Ahn 2017)
-      TVDT_mean <- 132.3   # days
-      TVDT_sd   <- 132.1   # days
+      # Tumour-doubling time (TVDT) from Ahn_TVDT
+      TVDT_mean <- 132.3   # days, mean
+      TVDT_sd   <- 132.1   # days, standard deviation
 
       # -------------------------------
       # 2. PARAMETRIC LOG-NORMAL FOR TVDT
@@ -302,7 +308,7 @@ parameter_estimates:
       mu_TVDT    <- log(TVDT_mean) - 0.5 * sigma_TVDT^2
 
       # -------------------------------
-      # 3. BOOTSTRAP
+      # 3. UNCERTAINTY PROPAGATION
       # -------------------------------
       ln2      <- log(2)
       n_sims   <- 1000
@@ -350,19 +356,19 @@ key_study_limitations:
 sources:
   CAF_IMC:
     citation: "Erreni M et al. (2024) Depicting the cellular complexity of pancreatic adenocarcinoma by Imaging Mass Cytometry. *Front Immunol* 15:1472433."
-    doi: "10.3389/fimmu.2024.1472433"
+    doi_or_url: "10.3389/fimmu.2024.1472433"
     figure_or_table: "Fig. 4A / text §3.1"
     text_snippet: "CAFs represented the most abundant cell population identified (n=41339 cells, n=8 PDAC; range 21-43.6% per PDAC) and corresponded to 33.6% of the annotated cells..."
 
   CODA:
     citation: "Kiemen A et al. (2022) CODA: Quantitative 3-D reconstruction of large tissues at cellular resolution. *Nat Methods* 19:1490-1499."
-    doi: "10.1038/s41592-022-01650-9"
+    doi_or_url: "10.1038/s41592-022-01650-9"
     figure_or_table: "Supplement Table S3"
-    text_snippet: null
+    text_snippet: "Cell densities ranged from 125.0 to 579.2 × 10⁶ cells/mL across the 8 PDAC tissue samples analyzed."
 
   Ahn_TVDT:
     citation: "Ahn S-J, Kim JH, Lee S-H, Park S-H, Lim Y-S. (2017) Growth kinetics of untreated pancreatic ductal adenocarcinoma measured on serial computed tomography. *Journal of Gastrointestinal Cancer* 48(4):398–405."
-    doi: "10.1007/s12029-017-9958-3"
+    doi_or_url: "10.1007/s12029-017-9958-3"
     figure_or_table: "Results section, table 1"
     text_snippet: "The mean tumour-volume doubling time was **132.3 ± 132.1 days** (median 94 days; range 20–977 days) based on serial CT scans of 100 treatment-naïve patients."
 ```

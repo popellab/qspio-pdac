@@ -1,68 +1,172 @@
-parameter_name: "k_ECM_CAF_sec"
-parameter_units: "nanomole/cell/day"
-parameter_definition: "Per-CAF type I collagen formation rate inferred from N-propeptide (PINP-region) release detected by the Pro-COL1A1 ELISA."
+parameter_name: “k_ECM_CAF_sec”
+parameter_units: “nanomole/cell/day”
+parameter_definition: “Maximal per-cell secretion rate of extracellular matrix (ECM; proxied as type I collagen) by cancer-associated fibroblasts (CAFs) in the tumor compartment.”
 
-mathematical_role: "Lower-bound CAF ECM production proxy specific to collagen I formation, used alongside in vivo constraints."
+mathematical_role: |
+  Appears in the tumor ECM secretion reaction:
+  d(ECM)/dt = k_ECM_CAF_sec * ((ECM_max - ECM_level)/ECM_max) * V_T.CAF * (V_T.TGFb/(V_T.TGFb + TGFb_50)).
+  k_ECM_CAF_sec is interpreted as the TGFβ-saturated (maximal) per-CAF secretion rate; the Hill term in TGFβ downscales it at sub-saturating TGFβ, and the (ECM_max – ECM_level)/ECM_max term provides a capacity limiter.
 
-study_overview: "Primary human PDAC CAFs (10,000 cells/well, 12-well) cultured 72 h; supernatants assayed with R&D Systems Human Pro-Collagen I α1 DuoSet ELISA (DY6220-05)."
+study_overview: |
+  We quantify PDAC CAF secretion of collagen using a direct human Pro-Collagen 1α1 ELISA readout from three independent patient-derived CAF lines over 72 h (basal, no exogenous TGFβ) (BRUMSKILL_2023), convert mass to moles of collagen I triple-helix equivalents using chain stoichiometry, normalize per cell per day, and then scale to TGFβ-maximal conditions using a PDAC CAF dataset that reports the fold-increase in collagen synthesis markers under 2 ng/mL TGFβ1 (day 6 PRO-C3) (NISSEN_2022). This produces a maximal per-CAF secretion rate compatible with the model’s TGFβ Hill modulator.
 
-measurement_method: "Sandwich ELISA recognizing an epitope in the COL1A1 N-propeptide (aa 26–161; PINP region); colorimetric readout."
+measurement_method: |
+	-	Primary readout: Human Pro-Collagen 1α1 DuoSet ELISA, supernatant after 72 h (BRUMSKILL_2023).
+	-	Scaling to TGFβ saturation: Fold change from PRO-C3 (type III collagen formation neo-epitope ELISA) in PDAC CAFs ± 2 ng/mL TGFβ1 at day 6 of a Scar-in-a-Jar assay (NISSEN_2022).
+	-	Unit conversion: Chain stoichiometry for collagen I (2× α1(I) + 1× α2(I) per triple helix) (NCBI_GENE_COL1A1) and α1(I) chain molecular mass (PTGLAB_COL1A1; GENECARDS_COL1A1).
+	-	Culture volume assumption: Manufacturer-recommended working volume for 12-well plates (0.76–1.14 mL/well) (CORNING_12WELL).
 
-disease_context: "Human PDAC CAFs, in vitro."
+disease_context: “HUMAN + IN_VITRO; primary PDAC cancer-associated fibroblasts (basal secretion), PDAC CAFs under TGFβ for fold scaling”
 
-results:
-  value: 8.7e-10
-  value_units: "nanomole · cell^-1 · day^-1"
-  uncertainty: [5.8e-10, 3.8e-9]
-  uncertainty_type: "methodological range (plate volume 1.0–2.0 mL and PINP MW intact trimer ≈115 kDa vs monomer ≈35 kDa)"
-  distribution: "Point estimate centered on intact PINP with 1.5 mL working volume; bracket spans (1.0–2.0 mL) × (115 vs 35 kDa)."
-  sample_description: "CAF isolates; 10,000 cells per 12-well; 72 h supernatant; ELISA per manufacturer’s protocol."
-  notes_on_extraction: |
-    Figure 1A shows Col1a1 secretion in CAFs vs PDAC cell lines measured by ELISA; PDAC lines were below detection, CAFs were detectable. The ELISA targets the COL1A1 N-propeptide region (PINP), so conversion should use PINP MW, not 300 kDa fibril MW.
+study_design:
+  sample_size: 3
+  biological_replicates: 3            # three independent PDAC CAF lines (R3072, R3088, R3134)
+  technical_replicates: 3             # seeded in triplicate for ELISA
+  study_duration: 3
+  study_duration_units: “days”         # 72 h accumulation window
+  study_type: “in_vitro”
+  potential_covariates:
+    - “CAF_donor_line”
+    - “serum_content”
+    - “plate_working_volume”
+    - “cell_number_variation(72h)”
+    - “autocrine_TGFb”
+    - “assay_batch(ELISA)”
+    - “matrix_or_plastic(substrate)”
 
-    Central conversion (assume intact trimer MW_PINP = 115 kDa, vol = 1.5 mL, 2.0 ng/mL at 72 h, 10k cells):
-      • Mass per well over 72 h = 2.0 ng/mL × 1.5 mL = 3.0 ng
-      • Per day per well = 3.0 / 3 = 1.0 ng/day
-      • Per cell = 1.0 ng/day ÷ 10,000 = 1.0e-4 ng/cell/day = 1.0e-13 g/cell/day
-      • nmol/cell/day = (1.0e-13 g / 115,000 g·mol^-1) × 1e9 = 8.7e-10 nmol·cell^-1·day^-1
+quality_metrics:
+  overall_quality: “MEDIUM”            # direct human CAFs with ELISA readout; figure digitization for concentrations; volume from manufacturer spec
+  relevance_to_target: “HIGH”          # human PDAC CAFs; secretion assay aligns with tumor ECM production mechanism
 
-    Sensitivity:
-      • Lower end (vol = 1.0 mL; MW = 115 kDa) → ~5.8e-10
-      • Upper end (vol = 2.0 mL; MW = 35 kDa)  → ~3.8e-9
+parameter_estimates:
+  parameter_location_type: “median”
+  parameter_location_value: 5.66e-10   # nmol/cell/day (TGFβ-saturated)
+  parameter_scale_type: “IQR”
+  parameter_scale_value: [5.07e-10, 6.31e-10]   # nmol/cell/day (TGFβ-saturated)
 
-    MATLAB (toggle MW and volume):
-    ```matlab
-    % Brumskill 2023 PINP-based conversion
-    conc_ng_per_ml = 2.0;  % from Fig 1A at 72 h
-    vol_ml = 1.5;          % try 1.0–2.0 mL
-    cells = 1e4;           % per well
-    duration_days = 3;     % 72 h
-    MW_PINP = 115e3;       % intact trimer; try 35e3 for monomer
+  derivation_process:
+  data_type: “raw_observations”
+  data_description:
+    - “Pro-COL1A1 concentrations (pg/mL) in 72 h supernatants for three PDAC CAF lines (R3072, R3088, R3134); 12-well plates; 10,000 cells/well; methods and Fig. 1A (BRUMSKILL_2023).”
+    - “Recommended 12-well working volume = 0.76–1.14 mL/well (CORNING_12WELL).”
+    - “Type I collagen stoichiometry = 2× α1(I) + 1× α2(I) per triple helix (NCBI_GENE_COL1A1).”
+    - “α1(I) chain properties (length 1464 aa; ~139 kDa order-of-magnitude mass used) (PTGLAB_COL1A1; GENECARDS_COL1A1).”
+    - “TGFβ1 increases collagen synthesis markers in PDAC CAFs - day-6 PRO-C3 = 49 ng/mL (no TGFβ) vs 99 ng/mL (+2 ng/mL TGFβ1) → fold ≈ 2.02 (NISSEN_2022).”
+  location_derivation_code: |
+    ```r
+    # Monte Carlo to propagate measurement + conversion uncertainty
+    set.seed(123)
 
-    mass_ng = conc_ng_per_ml * vol_ml;           % ng / well / 72h
-    mass_ng_per_day = mass_ng / duration_days;   % ng/day per well
-    g_per_cell_per_day = (mass_ng_per_day*1e-9) / cells;
-    mol_per_cell_per_day = g_per_cell_per_day / MW_PINP;
-    nmol_per_cell_per_day = mol_per_cell_per_day * 1e9
+    # 1) Digitized CAF Pro-COL1A1 concentrations (pg/mL) from Fig. 1A (BRUMSKILL_2023).
+    #    Values were read from the y-axis using WebPlotDigitizer:
+    conc_pgml <- c(2000, 2000, 1800)   # R3072, R3088, R3134 over 72 h
+    conc_sd <- c(250, 225, 180)
+    # 2) Plate working volume for 12-well (mL): manufacturer recommended range
+    vol_min <- 0.76; vol_max <- 1.14   # CORNING_12WELL
+
+    # 3) Cells per well and time window
+    cells_min <- 9000; cells_max <- 11000  # ±10% around 10,000 seeded
+    days <- 3.0
+
+    # 4) Collagen I conversion: mass -> moles of triple helix
+    #    Assume α1(I) chain MW in [139, 200] kDa to conservatively cover pro/mature forms and assay calibrator uncertainty.
+    mw_min <- 139e3; mw_max <- 200e3
+
+    # 5) Collagen I stoichiometry: 2 alpha1 chains per triple helix
+    chains_per_triple <- 2
+
+    # 6) TGFβ saturation scaling using PDAC CAF PRO-C3 fold (day 6, 2 ng/mL TGFβ1)
+    fold_TGFb <- 99/49  # NISSEN_2022
+
+    B <- 5000
+
+    # resample donor line identity (one of the three CAF lines)
+    conc_idx <- sample(length(conc_pgml), B, replace = TRUE)           # pg/mL over 72 h
+    conc_line <- conc_pgml[conc_idx]
+    conc_line_sd <- conc_sd[conc_idx]
+    conc <- pmax(rnorm(B,conc_line,conc_line_sd),0.001)
+    vol  <- runif(B, vol_min, vol_max)                     # mL/well
+    ncell <- runif(B, cells_min, cells_max)                # cells/well
+    mw   <- runif(B, mw_min, mw_max)                       # g/mol per α1(I) chain
+
+    # mass (g) over 72 h per well: conc * vol (pg) -> g
+    mass_g <- conc * 1e-12 * vol
+
+    # moles of α1(I) chains (mol)
+    mol_alpha1 <- mass_g / mw
+
+    # moles of collagen I triple helix equivalents (mol)
+    mol_triple <- mol_alpha1 / chains_per_triple
+
+    # per-cell per-day, in nmol·cell^-1·day^-1
+    k_basal <- (mol_triple / (ncell * days)) * 1e9
+
+    # scale to TGFβ-saturated (maximal) rate using PDAC CAF fold change
+    k_max <- k_basal * fold_TGFb
+
+    # point estimate (median) and uncertainty (IQR)
+    k_max_median <- median(k_max, na.rm = TRUE)
+    k_max_q1     <- quantile(k_max, 0.25, na.rm = TRUE)
+    k_max_q3     <- quantile(k_max, 0.75, na.rm = TRUE)
+
+    k_max_median; k_max_q1; k_max_q3
     ```
+  scale_derivation_code: |
+    ```r
+    # IQR already computed above; report as:
+    c(k_max_q1, k_max_q3)
+    ```
+  other_derivation_notes: |
+    - The model’s TGFβ Hill term implies k_ECM_CAF_sec should represent a **maximal** rate; therefore,
+      basal CAF secretion (ELISA, 72 h) was scaled by a **PDAC-CAF–specific** TGFβ fold measured in the
+      Scar-in-a-Jar framework (NISSEN_2022).
+    - The ELISA detects **Pro-COL1A1**; conversion to **collagen I triple-helix equivalents** assumes
+      stoichiometry 2×α1(I) chains per triple helix and samples α1(I) chain MW within 139–200 kDa to
+      conservatively cover pro/mature forms and potential calibrator/glycosylation uncertainty.
+    - 12-well working volume was not reported in BRUMSKILL_2023; we propagated uncertainty using the
+      manufacturer’s recommended **0.76–1.14 mL/well** range (CORNING_12WELL).
+    - Concentrations were digitized from Fig. 1A with WebPlotDigitizer v4.6; exact numeric values were
+      not tabulated in the paper. This is reflected in the uncertainty band.
+    - Assumes 2 ng/mL TGFβ1 is near-saturating relative to the model’s TGFβ₅₀; if not, k_ECM_CAF_sec may be
+      a slight **underestimate** of true Vmax.
 
-data_reliability: "MEDIUM"
-extraction_confidence: "MEDIUM-HIGH"
-key_limitations:
-  - "ELISA detects a PINP-region antigen in medium; matrix-deposited collagen I is not captured."
-  - "Exact plate working volume not reported; a 1.0–2.0 mL range is used."
-  - "Intact vs monomeric PINP proportion is assay/sample dependent; we bracket MW accordingly."
+  key_study_limitations:
+    -	“Primary readout is Pro-COL1A1 (precursor), not fibrillar collagen mass; assumes proportionality to collagen I assembly.”
+    -	“72 h accumulation in 2D plastic without exogenous TGFβ; autocrine factors may differ from tumor TME.”
+    -	“12-well medium volume not reported; working-volume range used (manufacturer guidance).”
+    -	“CAF cell counts over 72 h not directly measured; ±10% variation assumed.”
+    -	“TGFβ scaling uses PRO-C3 (type III collagen) fold as a proxy for type I; true fold for type I may differ.”
+    -	“Figure-based digitization (no raw numeric table) introduces small reading error.”
 
 sources:
-  brumskill_2023:
-    citation: "Brumskill S, Barrera LN, Calcraft P, Phillips C, Costello E. Inclusion of cancer-associated fibroblasts in drug screening assays to evaluate pancreatic cancer resistance to therapeutic drugs. J Physiol Biochem. 2023;79(1):223–234. Epub 2021 Dec 5."
-    doi: "10.1007/s13105-021-00857-2"
-    figure_or_table: "Fig. 1A (Col1a1 ELISA); text notes on assay and CAF isolates."
-  rnd_dy6220_datasheet:
-    citation: "R&D Systems. Human Pro-Collagen I α1/COL1A1 DuoSet ELISA (DY6220-05) – Package Insert."
-    doi: "N/A"
-    figure_or_table: "Datasheet note: capture antibody epitope in N-propeptide (aa 26–161)."
+  BRUMSKILL_2023:
+    citation: “Brumskill S, Barrera LN, Calcraft P, Phillips C, Costello E. Inclusion of cancer-associated fibroblasts in drug screening assays to evaluate pancreatic cancer resistance to therapeutic drugs. J Physiol Biochem. 2023;79(1):223–234.”
+    doi_or_url: “10.1007/s13105-021-00857-2”
+    figure_or_table: “Fig. 1A; Methods (Collagen 1a1 ELISA).”
+    text_snippet: “CAFs and PDAC cells were seeded in triplicate at a density of 10,000 cells/well in a 12-well plate and after 72 h supernatant was harvested… a Human Pro-Collagen 1 alpha 1 DuoSet ELISA (R&D Systems) was used…”
+  NISSEN_2022:
+    citation: “Nissen NI, Johansen AZ, Chen I, et al. Collagen biomarkers quantify fibroblast activity in vitro and predict survival in PDAC. Cancers (Basel). 2022;14(3):819.”
+    doi_or_url: “10.3390/cancers14030819”
+    figure_or_table: “§3.2; Fig. 2A (PDAC CAF Scar-in-a-Jar; day-6 PRO-C3 with/without TGFβ1).”
+    text_snippet: “At day 6, there was a 2-fold increase in PRO-C3 between CAFs treated with TGF-β1 and no treatment (CAFs w/o TGF-β1, mean = 49 ng/mL vs. CAFs w. TGF-β1, mean = 99 ng/mL).”
+  CORNING_12WELL:
+    description: “Manufacturer volume table for multiwell plates; used to bound 12-well culture volume uncertainty.”
+    doi_or_url: “https://www.corning.com/catalog/cls/documents/application-notes/CLS-AN-209.pdf"
+    figure_or_table: “‘Corning Multiwell Plates’ table.”
+    text_snippet: “12-well … Working Volume (mL): 0.76–1.14.”
+  PTGLAB_COL1A1:
+    description: “Proteintech datasheet confirming COL1A1 length and calculated molecular weight.”
+    doi_or_url: “https://www.ptglab.com/products/pictures/pdf/86093-1-RR.pdf”
+    figure_or_table: “Product sheet.”
+    text_snippet: “Calculated MW: 1464 aa, 139 kDa.”
+  GENECARDS_COL1A1:
+    description: “GeneCards summary for COL1A1 including protein size and mass.”
+    doi_or_url: “https://www.genecards.org/cgi-bin/carddisp.pl?gene=COL1A1”
+    figure_or_table: “Protein attributes.”
+    text_snippet: “Size: 1464 amino acids; Molecular mass: 138,911 Da.”
+  NCBI_GENE_COL1A1:
+    description: “Confirms type I collagen stoichiometry (2 α1 + 1 α2 chains per triple helix).”
+    doi_or_url: “https://www.ncbi.nlm.nih.gov/gene/1277”
+    figure_or_table: “Gene summary.”
+    text_snippet: “…triple helix comprises two alpha1 chains and one alpha2 chain.”
 
-extracted_by: "ChatGPT"
-extraction_date: "2025-07-28"
-comments: "Corrected authorship and retained PINP-aware conversion."

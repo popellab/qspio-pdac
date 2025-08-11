@@ -9,6 +9,7 @@ Please follow this checklist to verify parameter metadata quality:
 1. **Study authenticity**: Verify all cited studies exist and are real publications
 2. **Text snippet accuracy**: Confirm quoted text snippets actually appear in their respective studies
 3. **Figure/table references**: Check that cited figures and tables contain the claimed data
+3a. **FOR DATA DERIVED FROM FIGURES VIA DIGITIZATION**: Explicitly run the digitization tools again to check that the extracted quantities are correct.
 4. **DOI/PMID validity**: Verify digital identifiers link to correct publications
 
 ## Parameter Interpretation & Context
@@ -20,6 +21,7 @@ Please follow this checklist to verify parameter metadata quality:
 ## Mathematical Rigor
 9. **Derivation completeness**: Ensure all mathematical derivations are explicitly documented with clear logical steps
 10. **Code validation**: Verify derivation code produces the reported numerical results
+10a. **Vectorization**: Prefer derivation code to use vectorization rather than loops (esp in bootstrap/Monte Carlo) whenever possible
 11. **Assumption documentation**: Ensure all impactful assumptions are clearly stated and justified
 12. **Uncertainty propagation**: Confirm appropriate statistical methods (bootstrap/Monte Carlo) are used for uncertainty
 
@@ -48,7 +50,7 @@ Finally, check for anything else that seems mixed up, hallucinated, irrelevant, 
 
 # Make appropriate changes
 
-Based on your review and suggestions, make any updates you deem necessary or beneficial to the parameter documentation. Return the completed checklist along with the documentation completely filled out and production ready. Do not add or remove fields or field names from the parameter documentation, or otherwise change field names. Ensure that R code is used for the location and scale derivation code.
+Based on your review and suggestions, make any updates you deem necessary or beneficial to the parameter documentation. Return the completed checklist along with the documentation completely filled out and production ready. Do not add or remove fields or field names from the parameter documentation, or otherwise change field names. Ensure that R code is used for the location and scale derivation code. Use correct YAML indentation formatting.
 
 # Documentation
 
