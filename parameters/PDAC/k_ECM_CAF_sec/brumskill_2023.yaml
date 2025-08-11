@@ -40,9 +40,9 @@ quality_metrics:
 
 parameter_estimates:
   parameter_location_type: “median”
-  parameter_location_value: 5.66e-10   # nmol/cell/day (TGFβ-saturated)
+  parameter_location_value: 3.63e-10   # nmol/cell/day (TGFβ-saturated)
   parameter_scale_type: “IQR”
-  parameter_scale_value: [5.07e-10, 6.31e-10]   # nmol/cell/day (TGFβ-saturated)
+  parameter_scale_value: [3.13e-10, 4.17e-10]   # nmol/cell/day (TGFβ-saturated)
 
   derivation_process:
   data_type: “raw_observations”
