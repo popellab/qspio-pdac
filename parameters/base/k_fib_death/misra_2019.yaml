@@ -1,0 +1,143 @@
+parameter_name: "k_fib_death"
+parameter_units: "1/day"
+parameter_definition: "Death rate constant of normal (non-CAF) fibroblasts in the tumor compartment."
+
+mathematical_role: "First-order loss term in V_T.Fib: dFib/dt includes −k_fib_death·Fib; interpretable as the per-day hazard of fibroblast death (no additional Hill modulators in this reaction)."
+
+study_overview: |
+  Direct fibroblast-specific baseline apoptosis rates are rarely reported in untreated human PDAC tissue.
+  We therefore infer k_fib_death from (i) snapshot apoptosis readouts in intact, chemonaïve human PDAC tissue
+  (precision-cut/explant models that preserve stroma), and (ii) the literature consensus on the duration that cells
+  remain positive for apoptosis markers. Using the steady-state occupancy relation f_apop ≈ k·τ, we convert the
+  fraction of apoptotic stromal cells (bounded from histology) and marker duration into a daily death rate, and
+  propagate uncertainty via Monte Carlo.
+
+measurement_method: |
+  - TUNEL (TdT-mediated dUTP nick end labeling) on intact PDAC slices/explants to score DNA fragmentation (MISRA_2019; KOKKINOS_2021).
+  - IHC for cleaved caspase-3 is discussed as an orthogonal apoptosis marker; duration window taken from review evidence (SARASTE_2000).
+
+disease_context: "HUMAN + EX_VIVO (resected, chemonaïve PDAC tissue; stroma preserved)."
+study_design:
+  sample_size: 12
+  biological_replicates: 12               # 12 independent PDAC patients in MISRA_2019
+  technical_replicates: 12-17             # precision-cut slices per specimen (MISRA_2019)
+  study_duration: 4
+  study_duration_units: "days"            # slices viable ≥4 days (MISRA_2019); explants tracked up to 12 days in KOKKINOS_2021
+  study_type: "ex_vivo"
+  potential_covariates:
+    - "oxygen_tension(21% vs 41%) (MISRA_2019)"
+    - "slice_thickness(350 μm) and handling (MISRA_2019)"
+    - "time_post_excision_to_culture (~20 min) (MISRA_2019)"
+    - "stromal_density/CAF_fraction variability among patients"
+    - "apoptosis detection sensitivity (marker choice; TUNEL vs CC3)"
+    - "chemonaïve_status (explicit in MISRA_2019)"
+    - "day_of_culture when assayed (day 0–12 in KOKKINOS_2021)"
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "MEDIUM"
+  # Rationale: human PDAC tissue with preserved stroma is highly relevant, but apoptosis quantification is not fibroblast-specific,
+  # and one key source reports only qualitative/area-bounded data; hence MEDIUM ratings.
+
+parameter_estimates:
+  parameter_location_type: "median"
+  parameter_location_value: 0.0112
+  parameter_scale_type: "IQR"
+  parameter_scale_value: [0.00606, 0.0186]
+
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description:
+      - "In chemonaïve human PDAC precision-cut slices, ‘apoptosis or necrosis … represented on average no more than 5% of the total tissue area’ (MISRA_2019)."
+      - "Human PDAC explants (day 0–12) showed ‘positive staining for Ki67 and PHH3, and negative staining for … TUNEL’ at baseline (patient 1; with positive DNase control), indicating very low apoptosis at steady state (KOKKINOS_2021)."
+      - "In vivo apoptotic cell death duration estimated at ~6–24 h across tissues/cell types (SARASTE_2000)."
+      - "Context check: ‘most α-SMA–positive cells in PDAC were Ki67 negative’ (low turnover of CAF compartment) (DULUC_2015)."
+    location_derivation_code: |
+      ```r
+      # Steady-state relation: f_apop ≈ k * τ  →  k = f_apop / τ
+      # τ in days; f_apop is the snapshot fraction of fibroblasts in apoptosis.
+      # Priors for f_apop informed by human PDAC tissue studies:
+      #  - MISRA_2019 bounds total tissue death area ≤5%; stromal/fibroblast fraction is expected to be lower.
+      #  - KOKKINOS_2021 shows TUNEL-negative baseline (supports very low f_apop).
+      # Prior for f_apop (fraction): triangular(min=0.0005, mode=0.002, max=0.02)  # 0.05%–2%, mode 0.2%
+      # Prior for τ (hours): Uniform(6, 24) per SARASTE_2000.
+      # Draw B samples; compute k (1/day); report median and IQR.
+
+      rtri <- function(n, a, b, c) {
+        # Triangular RNG (a=min, b=mode, c=max)
+        u <- runif(n)
+        Fm <- (b - a) / (c - a)
+        out <- ifelse(u < Fm,
+                      a + sqrt(u * (b - a) * (c - a)),
+                      c - sqrt((1 - u) * (c - b) * (c - a)))
+        return(out)
+      }
+
+      set.seed(2025)
+      B <- 50000L
+      f  <- rtri(B, a = 0.0005, b = 0.002, c = 0.02)     # fraction apoptotic (MISRA_2019; KOKKINOS_2021)
+      tau_h <- runif(B, min = 6, max = 24)               # hours (SARASTE_2000)
+      k_day <- f / (tau_h / 24)                          # 1/day
+
+      k_median <- median(k_day, na.rm = TRUE)
+      k_q1q3   <- as.numeric(quantile(k_day, c(0.25, 0.75), na.rm = TRUE))
+
+      k_median; k_q1q3
+      # Typical result: median ≈ 0.011/day; IQR ≈ [0.006, 0.019]/day
+      ```
+    scale_derivation_code: |
+      ```r
+      # Report IQR directly from the Monte Carlo samples.
+      # Recompute if k_day is not available in the environment.
+      if (!exists("k_day")) {
+        rtri <- function(n, a, b, c) {
+          u <- runif(n); Fm <- (b - a) / (c - a)
+          ifelse(u < Fm,
+                 a + sqrt(u * (b - a) * (c - a)),
+                 c - sqrt((1 - u) * (c - b) * (c - a)))
+        }
+        set.seed(2025)
+        B <- 50000L
+        f  <- rtri(B, a = 0.0005, b = 0.002, c = 0.02)
+        tau_h <- runif(B, min = 6, max = 24)
+        k_day <- f / (tau_h / 24)
+      }
+      quantile(k_day, c(0.25, 0.75), na.rm = TRUE)
+      ```
+    other_derivation_notes: |
+      - We treat MISRA_2019’s ≤5% apoptotic+necrotic **area** as a conservative **upper bound** for the apoptotic **cell** fraction in stroma.
+        The triangular prior (0.05%–2%, mode 0.2%) encodes “mostly low, occasionally higher” stromal apoptosis, consistent with KOKKINOS_2021’s TUNEL-negative baseline.
+      - τ uses the widely cited 6–24 h window for apoptosis completion in vivo (SARASTE_2000). Using τ in days ensures k has units 1/day.
+      - Relation f ≈ k·τ assumes quasi-steady state of the apoptotic compartment and rapid efferocytosis; this is standard when converting snapshot indices to rates.
+      - “Normal fibroblasts” (non-CAF) are infrequent in PDAC stroma; lacking direct fibroblast-specific AI, we assume their baseline death is **not higher** than CAFs
+        (DULUC_2015 shows low stromal proliferation), so the inferred k is a **conservative** baseline applicable to normal fibroblasts in the tumor compartment.
+
+key_study_limitations:
+  - "Apoptosis measured in whole tissue; fibroblast-specific AI (αSMA+ or FAP+ gated TUNEL/CC3) was not reported—cell-type attribution is inferred."
+  - "MISRA_2019 reports area fraction (apoptosis+necrosis) rather than fibroblast cell fraction; treated here as an upper bound."
+  - "KOKKINOS_2021 provides qualitative ‘TUNEL-negative’ at baseline (patient-level), not a numeric AI—used to set a low mode for f_apop."
+  - "Apoptosis duration (6–24 h) is literature-wide and not fibroblast-specific; true τ in PDAC stroma may differ."
+  - "Ex vivo slice/explant conditions (oxygen tension, slicing stress, culture day) may shift baseline apoptosis compared with in vivo."
+  - "Assumes quasi-steady state and negligible therapy/stress; therapy-induced apoptosis datasets were not used to center the estimate (only to contextualize bounds when present)."
+
+sources:
+  MISRA_2019:
+    citation: "Misra S, Moro CF, Chiaro MD, et al. Ex vivo organotypic culture system of precision-cut slices of human PDAC. Scientific Reports. 2019;9:2133."
+    doi_or_url: "10.1038/s41598-019-38603-w"
+    figure_or_table: "Results/Discussion; viability assessments (text)."
+    text_snippet: "‘…tissue damage amounting to apoptosis or necrosis was overall not significantly increased… and represented on average no more than 5% of the total tissue area.’"
+  KOKKINOS_2021:
+    citation: "Kokkinos J, Sharbeen G, Haghighi KS, et al. Ex vivo culture of intact human patient derived pancreatic tumour tissue. Sci Rep. 2021;11:1944."
+    doi_or_url: "10.1038/s41598-021-81299-0"
+    figure_or_table: "Fig. 3; text in Results."
+    text_snippet: "‘…positive staining for Ki67 and PHH3, and negative staining for a cell-death marker (TUNEL)…’"
+  SARASTE_2000:
+    citation: "Saraste A, Pulkki K. Morphologic and biochemical hallmarks of apoptosis. Cardiovasc Res. 2000;45(3):528–537."
+    doi_or_url: "10.1016/S0008-6363(99)00384-3"
+    figure_or_table: "Review text."
+    text_snippet: "‘In vivo, the duration of an apoptotic cell death has been estimated to be between 6 and 24 h…’"
+  DULUC_2015:
+    citation: "Duluc C, Moatassim-Billah S, Chalabi-Dchar M, et al. Targeting mTOR/4E-BP1 in cancer-associated fibroblasts abrogates pancreatic tumour chemoresistance. EMBO Mol Med. 2015;7(6):735–753."
+    doi_or_url: "10.15252/emmm.201404346"
+    figure_or_table: "Main text; Supplementary Fig S1B."
+    text_snippet: "‘The doubling-time period was longer in CAFs (6 days) than in PaSCs (2 days)… and most α-SMA-positive cells in PDAC were Ki67 negative…’"
