@@ -80,6 +80,21 @@ parameter_estimates:
       k_q3 <- quantile(k_coll, 0.75)
 
       c(k_median = k_median, q1 = k_q1, q3 = k_q3)
+
+      # Helper: implied half-life distribution
+      t_half_days <- log(2) / k_coll
+      hl_q <- quantile(t_half_days, probs = c(0.25, 0.5, 0.75))
+      hl_months <- hl_q / 30.44
+
+      # Nicely rounded summary (days and months)
+      c(
+        t12_Q1_days = round(hl_q[1], 1),
+        t12_median_days = round(hl_q[2], 1),
+        t12_Q3_days = round(hl_q[3], 1),
+        t12_Q1_months = round(hl_months[1], 1),
+        t12_median_months = round(hl_months[2], 1),
+        t12_Q3_months = round(hl_months[3], 1)
+      )
       ```
     scale_derivation_code: |
       ```r
