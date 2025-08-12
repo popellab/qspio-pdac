@@ -1,0 +1,147 @@
+parameter_name: "k_CAF_death"
+parameter_units: "1/day"
+parameter_definition: "First-order death rate constant of cancer-associated fibroblasts (CAFs) in the tumor compartment (PDAC, baseline/non-perturbed)."
+
+mathematical_role: "Controls the first-order sink V_T.CAF -> ∅ with rate k_CAF_death * V_T.CAF in the tumor compartment."
+
+study_overview: |
+  Direct, quantitative measurements of spontaneous (non-perturbed) apoptosis in human PDAC CAFs are scarce.
+  To avoid treatment-induced bias, we constructed a conservative prior for CAF death using:
+  (1) human PDAC organotypic slice/explant cultures reporting low levels of tissue death during maintenance (KOKKINOS_2021 summarizing MISRA_2019),
+  (2) baseline apoptosis described as minor in activated pancreatic stellate cells (PSCs)—the major CAF lineage—in standard culture (KLONOWSKI_2002),
+  and (3) apoptotic marker kinetics indicating Annexin V positivity precedes terminal membrane permeabilization by a few hours and cleaved caspase-3 peaks ~8–16 h,
+  allowing conversion of snapshot apoptotic fractions to per-day rates (GELLES_2016; WU_2002_IOVS).
+
+measurement_method: |
+  Indirect composite:
+  - Snapshot apoptosis readouts typically used for CAFs/PSCs (assay families): Annexin V / PI (flow), cleaved caspase-3 IHC/IF, TUNEL.
+  - Marker kinetics used to translate fractions to rates:
+    Annexin V-positive window leads terminal dye by a few hours; cleaved caspase-3 peaks ~8–16 h post-insult (GELLES_2016; WU_2002_IOVS).
+
+disease_context: "HUMAN PDAC (ex vivo slice/explant viability context) + RAT PSCs (in vitro, activated) as biological proxy for CAF baseline apoptosis"
+
+study_design:
+  sample_size: null
+  biological_replicates: null
+  technical_replicates: null
+  study_duration: 1
+  study_duration_units: "day"
+  study_type: "composite"
+  potential_covariates:
+    - "CAF_subtype(iCAF, myCAF, apCAF)"
+    - "culture_context(2D,3D,ex_vivo_slice)"
+    - "serum_and_growth_factors"
+    - "oxygen/glucose_stress"
+    - "passage/activation_state"
+    - "species(human_vs_rat)"
+    - "assay_marker(AnnexinV,CC3,TUNEL)"
+    - "apoptosis_marker_dwell_time"
+
+quality_metrics:
+  overall_quality: "LOW"
+  relevance_to_target: "MEDIUM"
+
+parameter_estimates:
+  parameter_location_type: "median"
+  parameter_location_value: 0.029        # 1/day (updated from 0.012/day; see derivation outputs)
+  parameter_scale_type: "IQR"
+  parameter_scale_value: [0.019, 0.044]  # 1/day (updated; matches code below)
+
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description:
+      - "Human PDAC slice/explant culture reports 'low levels of tissue death' during 24–96 h maintenance (KOKKINOS_2021 summarizing MISRA_2019) (KOKKINOS_2021, MISRA_2019)."
+      - "Activated PSCs show a minor apoptotic response at day-7 baseline culture prior to strong induction by CD95L/TRAIL (KLONOWSKI_2002)."
+      - "Apoptosis kinetics: YOYO3-positive (loss of membrane integrity) follows Annexin V by a few hours; cleaved caspase-3 peaks around 8–16 h in vivo/contexts (GELLES_2016; WU_2002_IOVS)."
+    location_derivation_code: |
+      ```r
+      # Conservative prior for baseline CAF death rate (k_CAF_death, 1/day)
+      # Assumption (Little's law style): snapshot apoptotic fraction f_apop ≈ k_CAF_death * tau_apop,
+      # where tau_apop is the 'visibility'/dwell time for apoptosis markers.
+      # Evidence-informed ranges:
+      #  - f_apop baseline (CAF/PSC) is "low/minor" → conservative envelope 0.5–3%.
+      #  - tau_apop (marker dwell time visible by AnnexinV/CC3): 6–16 h → 0.25–0.67 d.
+      # Then k ≈ f_apop / tau_apop. We sample and report the prior median and IQR.
+
+      set.seed(123)
+      B <- 1e5
+
+      # vectorized truncated Beta sampler (rejection sampling)
+      rbeta_trunc <- function(n, a, b, alpha, beta) {
+        out <- numeric(0)
+        need <- n
+        while (length(out) < n) {
+          x <- rbeta(max(need * 3, 10000), alpha, beta)
+          x <- x[x >= a & x <= b]
+          out <- c(out, x)
+          need <- n - length(out)
+        }
+        out[1:n]
+      }
+
+      # 1) snapshot apoptotic fraction (unitless)
+      alpha <- 1.5; beta <- 98.5  # broad; mean ~1.5%
+      f_apop <- rbeta_trunc(B, a = 0.005, b = 0.03, alpha = alpha, beta = beta)
+
+      # 2) apoptosis 'visibility' time window (days)
+      tau_apop <- runif(B, min = 0.25, max = 0.67)  # 6–16 h
+
+      # 3) rate constant (1/day)
+      k <- f_apop / tau_apop
+
+      # 4) summaries
+      c(
+        median = as.numeric(median(k)),
+        q1 = as.numeric(quantile(k, 0.25)),
+        q3 = as.numeric(quantile(k, 0.75))
+      )
+      # Example output (seed 123) ≈:
+      # median ~ 0.029 /day; Q1 ~ 0.019 /day; Q3 ~ 0.044 /day
+      ```
+    scale_derivation_code: |
+      ```r
+      # Using the vector k from above:
+      c(IQR_lower = as.numeric(quantile(k, 0.25)),
+        IQR_upper = as.numeric(quantile(k, 0.75)))
+      ```
+    other_derivation_notes: |
+      - We interpret PDAC slice/explant “low tissue death” and PSC “minor apoptosis at day 7” as placing
+        baseline CAF apoptosis in the low single-percent snapshot range. The apoptosis-marker
+        dwell time (6–16 h) is grounded in AnnexinV/terminal-dye staging and CC3 time courses.
+      - Assumption: steady, low hazard and marker dwell time short relative to population turnover,
+        so f_apop ≈ k * tau_apop is appropriate (Little’s law approximation).
+      - This produces a broad, weakly-informative prior with a median half-life ≈ ln(2)/0.029 ≈ 24 days.
+
+key_study_limitations:
+  - "No direct, quantitative human PDAC CAF baseline apoptosis dataset with per-day rates identified; reliance on proxy indicators."
+  - "Activated rat PSCs are a related but non-human system; baseline 'minor' description is qualitative for day-7 cultures."
+  - "Converting snapshot apoptotic fractions to rates requires an assumption about apoptosis-marker dwell time (τ_apop)."
+  - "CAF heterogeneity (iCAF/myCAF/apCAF) likely yields subtype-varying death rates not captured here."
+  - "Ex vivo slice/explant 'low tissue death' is stress-prone and short duration; used only to constrain the prior envelope."
+
+sources:
+  KOKKINOS_2021:
+    citation: "Kokkinos J, Sharbeen G, Haghighi KS, et al. Ex vivo culture of intact human patient derived pancreatic tumour tissue. Sci Rep. 2021;11:1944."
+    doi_or_url: "10.1038/s41598-021-81299-0"
+    figure_or_table: "Narrative statement referencing Misra et al., 2019"
+    text_snippet: "…the culture was only maintained for 96 h and low levels of tissue death were observed from as early as 24 h of culture." (citing Misra 2019)
+  MISRA_2019:
+    citation: "Misra S, Moro CF, Chang J, et al. Ex vivo organotypic culture system of precision-cut slices of human PDAC. Sci Rep. 2019;9:2133."
+    doi_or_url: "10.1038/s41598-019-38603-w"
+    figure_or_table: "Methods/Results (viability over 4 days)"
+    text_snippet: "…precision-cut slices of human PDAC [were] viable for at least 4 days… low levels of tissue death [were] observed within the first 24 h… no further tissue damage during the subsequent 72 h."
+  KLONOWSKI_2002:
+    citation: "Klonowski-Stumpe H, Fischer R, Reinehr R, Lüthen R, Häussinger D. Apoptosis in activated rat pancreatic stellate cells. Am J Physiol Gastrointest Liver Physiol. 2002;283(3):G819–G826."
+    doi_or_url: "10.1152/ajpgi.00073.2002"
+    figure_or_table: "Results, baseline description at 7 days"
+    text_snippet: "The apoptotic response was minor in PSC cultured for 7 days but increased markedly thereafter."
+  GELLES_2016:
+    citation: "Gelles JD, Chipuk JE. Robust high-throughput kinetic analysis of apoptosis with real-time high-content live-cell imaging. Cell Death Dis. 2016;7:e2493."
+    doi_or_url: "10.1038/cddis.2016.332"
+    figure_or_table: "Fig. 4 text; kinetic staging with Annexin V vs YOYO3"
+    text_snippet: "YOYO3-positivity always followed Annexin V-positivity by a few hours…"
+  WU_2002_IOVS:
+    citation: "Wu J, Gorman A, Zhou X, Sandra C, Chen E. Involvement of caspase-3 in photoreceptor cell apoptosis induced by in vivo blue light exposure. Invest Ophthalmol Vis Sci. 2002;43(10):3349–3354."
+    doi_or_url: "https://pubmed.ncbi.nlm.nih.gov/12356844/"
+    figure_or_table: "Time-course (text/abstract)"
+    text_snippet: "…TUNEL-positive cells were highest during 8 to 16 hours… increased cleavage of caspase-3… peaking at 16 hours."
