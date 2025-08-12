@@ -34,7 +34,7 @@ parameter_estimates:
   parameter_location_type: "mean"
   parameter_location_value: 16183
   parameter_scale_type: "log10_se"
-  parameter_scale_value: 0.746
+  parameter_scale_value: 0.137
 
   derivation_process:
     data_type: "summary_statistics"
@@ -68,7 +68,7 @@ parameter_estimates:
       set.seed(42)
       B <- 500
       MW_gmol <- 300000
-      kill_sd <- c(10.9, 8.8, 6.3)
+      kill_sd <- c(10.9, 8.8, 6.3) / 100
       boot_ec50 <- replicate(B, {
         yb <- rnorm(3, mean = kill_pct, sd = kill_sd)
         yb <- pmax(0.01, pmin(0.99, yb / max(yb)))
