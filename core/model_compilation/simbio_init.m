@@ -79,7 +79,7 @@ Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Unit
 
 % Set Tumour Volume (Rule 1)
 % addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');
-addrule(model,'V_T = ((C_x+C_total)*vol_cell+(T1_exh+Th_exh+T_total)*vol_Tcell)/Ve_T','repeatedAssignment'); % total cells in tumor / constant cellular volume fraction
+addrule(model,'V_T = ((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell)/Ve_T','repeatedAssignment'); % total cells in tumor / constant cellular volume fraction
 % addrule(model,'V_T = (C_x+C_total+T1_exh+Th_exh+T_total)/rho_cell','repeatedAssignment'); % total cells in tumor / constant cellular density in the tumor
 
 % Set Total Number of Cancer Cells (Rule 2)
@@ -119,10 +119,10 @@ p = addparameter(model,'H_APCh',1,'ValueUnits','dimensionless','ConstantValue',f
     set(p,'Notes','Hill function of mAPC for neoantigen-specific helper T cell activation');
 
 % Set Default Hill Function for PD1 Checkpoint
-p = addparameter(model,'H_PD1_C1',0.90,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of PDL1 on tumor cells for T cell exhaustion');
+p = addparameter(model,'H_PD1_chemo_sens',0.90,'ValueUnits','dimensionless','ConstantValue',false);
+    set(p,'Notes','Hill function of PDL1 on chemotherapy-sensitive tumor cells for T cell exhaustion');
 
-% addparameter(model,'H_PD1_C2',0.90,'ValueUnits','dimensionless','ConstantValue',false);
+% addparameter(model,'H_PD1_chemo_res',0.90,'ValueUnits','dimensionless','ConstantValue',false);
 p = addparameter(model,'H_PD1_APC',0.90,'ValueUnits','dimensionless','ConstantValue',false);
     set(p,'Notes','Hill function of PDL1 on APC for T cell exhaustion');
 

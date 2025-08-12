@@ -70,14 +70,30 @@ params.Ve_T.Units = 'dimensionless';
 params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 
 %% Cancer Parameters
-% Growth Rate
+% Growth Rate (legacy - kept for backward compatibility)
 params.k_C_growth.Value = 0.0066;
 params.k_C_growth.Units = '1/day';
 params.k_C_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
-% Death Rate
+% Death Rate (legacy - kept for backward compatibility)
 params.k_C_death.Value = 0.0001;
 params.k_C_death.Units = '1/day';
 params.k_C_death.Notes = '(Palsson 2013, PMID: 24074340)';
+
+% Chemotherapy-sensitive cancer clone parameters
+params.k_chemo_sens_growth.Value = 0.0066;
+params.k_chemo_sens_growth.Units = '1/day';
+params.k_chemo_sens_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
+params.k_chemo_sens_death.Value = 0.0001;
+params.k_chemo_sens_death.Units = '1/day';
+params.k_chemo_sens_death.Notes = '(Palsson 2013, PMID: 24074340)';
+
+% Chemotherapy-resistant cancer clone parameters
+params.k_chemo_res_growth.Value = 0.0066;
+params.k_chemo_res_growth.Units = '1/day';
+params.k_chemo_res_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
+params.k_chemo_res_death.Value = 0.0001;
+params.k_chemo_res_death.Units = '1/day';
+params.k_chemo_res_death.Notes = '(Palsson 2013, PMID: 24074340)';
 % Maximal Tumor Capacity
 params.C_max.Value = 1e10;
 params.C_max.Units = 'cell';

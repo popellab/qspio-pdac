@@ -31,11 +31,11 @@ function model = cancer_module(model, species_name, params, varargin)
 			set(C, 'Notes', 'Number of cancer cells in tumor');
 
 			% Add growth and death parameters
-			k_growth = addparameter(model, 'k_C_growth', params.k_C_growth.Value, 'ValueUnits', params.k_C_growth.Units, 'ConstantValue', false);
-			set(k_growth, 'Notes', ['Cancer growth rate: ' params.k_C_growth.Notes]);
+			k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false);
+			set(k_growth, 'Notes', ['Cancer growth rate: ' params.(['k_' species_name '_growth']).Notes]);
 
-			k_death = addparameter(model, 'k_C_death', params.k_C_death.Value, 'ValueUnits', params.k_C_death.Units, 'ConstantValue', false);
-			set(k_death, 'Notes', ['Cancer death rate: ' params.k_C_death.Notes]);
+			k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false);
+			set(k_death, 'Notes', ['Cancer death rate: ' params.(['k_' species_name '_death']).Notes]);
 
 			% Add carrying capacity
 			try
@@ -61,14 +61,14 @@ function model = cancer_module(model, species_name, params, varargin)
 			% Add growth reaction
 			switch lower(model_type)
 					case 'gompertzian'
-							rate = 'k_C_growth*V_T.C*log(max(C_max/(C_total+cell), 1))';
+							rate = ['k_' species_name '_growth*V_T.C*log(max(C_max/(C_total+cell), 1))'];
 					otherwise
-							rate = 'k_C_growth*V_T.C*(1 - C_total/C_max)';
+							rate = ['k_' species_name '_growth*V_T.C*(1 - C_total/C_max)'];
 			end
 			addreaction(model, 'null -> V_T.C', 'ReactionRate', rate, 'Notes', 'Tumor cell growth');
 
 			% Add death reaction
-			addreaction(model, 'V_T.C -> V_T.C_x', 'ReactionRate', 'k_C_death*V_T.C', 'Notes', 'Tumor cell death');
+			addreaction(model, 'V_T.C -> V_T.C_x', 'ReactionRate', ['k_' species_name '_death*V_T.C'], 'Notes', 'Tumor cell death');
 
 			% Add vasculature only on first call
 			if first_call

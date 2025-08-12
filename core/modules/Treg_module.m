@@ -10,10 +10,9 @@
 
 function model = Treg_module(model,params)
 
-ID = '0';
 % Species Names
-species_name = ['T' ID];
-antigen = ['P' ID];
+species_name = 'Treg';
+antigen = 'P0';
 
 % Add Species
 % Naive T cells
@@ -53,7 +52,7 @@ end
 % Add Hill Functions for APC/mAPC
 H_APC = 'H_APC';
 % Add Treg Variable
-addrule(model,['Tregs_ = V_T.' species_name],'repeatedAssignment');
+addrule(model,'Tregs_ = V_T.Treg','repeatedAssignment');
 
 % Add Parameters
 nCD4_div = addparameter(model,'nCD4_div',params.nCD4_div.Value,'ValueUnits',params.nCD4_div.Units);
@@ -233,7 +232,7 @@ if (first_call)
         set(reaction,'Notes','IL2 degradation');
     % IL2 Consumption
     reaction = addreaction(model,'V_LN.IL2 -> null');
-        set(reaction,'ReactionRate','k_IL2_cons*V_LN.T1*V_LN.IL2/(IL2_50+V_LN.IL2)');
+        set(reaction,'ReactionRate','k_IL2_cons*V_LN.CD8*V_LN.IL2/(IL2_50+V_LN.IL2)');
         set(reaction,'Notes','IL2 consumption by T cells');
 end
 

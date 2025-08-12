@@ -18,7 +18,7 @@
 function model = checkpoint_module(model,params,Tname,Cname)
 
 % select the right compartment based on cancer or APC
-if Cname(1)=='C'
+if strcmpi(Cname(1),'C') || strcmpi(Cname,'chemo_sens') || strcmpi(Cname,'chemo_res')
     compDrug = model.Compartment(3);
     gamma = 'gamma_T';
     Param_name = 'C';
@@ -26,6 +26,8 @@ elseif Cname(1)=='A'
     compDrug = model.Compartment(4);
     gamma = 'gamma_LN';
     Param_name = 'APC';
+else
+    error('Unknown cell type: %s. Expected cancer cell (C*, chemo_sens, chemo_res) or APC.', Cname);
 end
 
 % Add the synapse compartment

@@ -10,11 +10,11 @@
 % Outputs: model -- SimBiology model object with new Tcell module
 
 
-function model = Teff_module(model,ID,params,cancer_types)
+function model = Teff_module(model,params,cancer_types)
 
 % Species Names
-species_name = ['T' ID];
-antigen = ['P' ID];
+species_name = 'CD8';
+antigen = 'P1';
 
 % Add Species
 % Naive T cells
@@ -222,30 +222,30 @@ reaction = addreaction(model,'V_P.T -> null');
 reaction = addreaction(model,'V_LN.T -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_LN.T');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.T -> V_T.T1_exh');
+reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_CD8_death*V_T.T');
     set(reaction,'Notes','T cell death in the tumor compartment');
 
 % T cell clearance upon Ag clearance
-reaction = addreaction(model,'V_T.T -> V_T.T1_exh');
+reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_cell_clear*V_T.T*(Kc_rec/(C_total^2 + Kc_rec))');
     set(reaction,'Notes','T cell clearance upon antigen clearance');
 
 % T cell death from Treg
-reaction = addreaction(model,'V_T.T -> V_T.T1_exh');
+reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_Treg*V_T.T*Tregs_/(V_T.T+Tregs_+cell)');
     set(reaction,'Notes','T cell death from Tregs');
 % T cell exhaustion from cancer
-reaction = addreaction(model,'V_T.T -> V_T.T1_exh');
-    set(reaction,'ReactionRate','k_Tcell*V_T.T*C_total/(C_total+V_T.T+cell)*H_PD1_C1');
+reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
+    set(reaction,'ReactionRate','k_Tcell*V_T.T*C_total/(C_total+V_T.T+cell)*H_PD1_chemo_sens');
     set(reaction,'Notes','T cell death from cancer');
 % T cell exhaustion from ECM
-reaction = addreaction(model,'V_T.T -> V_T.T1_exh');
+reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_Tcell_ECM*V_T.T*H_ECM_T_exh');
     set(reaction,'Notes','T cell death from cancer');
 % T cell exhaustion from APCs
 % reaction = addreaction(model,'V_T.T -> V_T.T_exh');
-%     set(reaction,'ReactionRate','k_Tcell*V_T.T*V_T.mAPC/(V_T.mAPC+V_T.APC+V_T.T1+V_T.T0+cell)*H_PD1_APC');
+%     set(reaction,'ReactionRate','k_Tcell*V_T.T*V_T.mAPC/(V_T.mAPC+V_T.APC+V_T.CD8+V_T.Treg+cell)*H_PD1_APC');
 %     set(reaction,'Notes','T cell death from mAPCs');
 
 
@@ -317,16 +317,16 @@ K_T_C = addparameter(model,'K_T_C',params.K_T_C.Value,'ValueUnits',params.K_T_C.
 K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',params.K_T_Treg.Units);
     set(K_T_Treg,'Notes',['Dependence of Teff killing rate on Teff/Treg ratio ',params.K_T_Treg.Notes]);
 % Update Cancer Killing by T Cells (Rule 5)
-% V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_C1)*(1-H_ECM_T_mot)
+% V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_chemo_sens)*(1-H_ECM_T_mot)
 if (exist('cancer_types','var'))
     for i = 1:length(cancer_types)
         reaction = addreaction(model,['V_T.' cancer_types{i} ' -> V_T.C_x']);
-           %set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
-            set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+           %set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_chemo_sens)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+            set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_chemo_sens)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
             set(reaction,'Notes','Cancer cell killing by T cells');
         rule = get(model_rules(5),'Rule');
-           %set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_C1)*(1-H_ECM_T_mot)']);
-            set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+           %set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_chemo_sens)*(1-H_ECM_T_mot)']);
+            set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_chemo_sens)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
     end
 end
 

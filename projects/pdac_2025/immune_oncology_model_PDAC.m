@@ -50,17 +50,17 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false)
 
 %% Add Modules to the Model
 % Cancer Modules
-model = cancer_module(model,'C1',params_out,4.7e6); % 4.7e6
-model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
+model = cancer_module(model,'chemo_sens',params_out,4.7e6); % 4.7e6
+model = cancer_module(model,'chemo_res',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
 model = Treg_module(model,params_out);
-model = Teff_module(model,'1',params_out,{'C1','C2'});
+model = Teff_module(model,params_out,{'chemo_sens','chemo_res'});
 % APC Module
 model = APC_module(model,params_out);
 % Antigen Modules
-antigenCP = create_antigen({'C1','C2'},[5.4e-13 5.4e-13],'antigenID',0);
+antigenCP = create_antigen({'chemo_sens','chemo_res'},[5.4e-13 5.4e-13],'antigenID',0);
 model = antigen_module(model,'0',params_out,antigenCP);
-antigen   = create_antigen({'C1','C2'},[5.4e-13 5.4e-13],'antigenID',1);
+antigen   = create_antigen({'chemo_sens','chemo_res'},[5.4e-13 5.4e-13],'antigenID',1);
 model = antigen_module(model,'1',params_out,antigen);
 % PK Modules
 params_aPD1    = pk_parameters('pembrolizumab');
@@ -70,18 +70,18 @@ model = pk_module(model,'aPD1',params_aPD1);
 model = pk_module(model,'aPDL1',params_aPDL1,'n');
 model = pk_module(model,'aCTLA4' ,params_aCTLA4);
 % Checkpoint Modules
-model = checkpoint_module(model,params_out,'T','C1');
-%model = checkpoint_module(model,params_out,'T','C2');
-model = checkpoint_module(model,params_out,'T','APC');
+model = checkpoint_module(model,params_out,'CD8','chemo_sens');
+%model = checkpoint_module(model,params_out,'CD8','chemo_res');
+model = checkpoint_module(model,params_out,'CD8','APC');
 % ADCC Module (use in ipilimumab therapy; in development)
 % model = Treg_ADCC_module(model,params_out);
 
 % QSPIO-HCC Modules
 model = Th_module(model,params_out);
-model = MDSC_module(model,params_out,{'C1','C2'},'inostat',0,'drugName','entinostat');
+model = MDSC_module(model,params_out,{'chemo_sens','chemo_res'},'inostat',0,'drugName','entinostat');
 % model = nabpaclitaxel_module(model,params_out);
 model = cabozantinib_module(model,params_out);
-model = macrophage_module(model,params_out,{'C1','C2'},'aCD47',0); % PK module in development for aCD47
+model = macrophage_module(model,params_out,{'chemo_sens','chemo_res'},'aCD47',0); % PK module in development for aCD47
 % Fibroflast Module
 model = fibroblast_module(model,params_out);
 %% Setup Dosing
