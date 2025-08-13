@@ -1,0 +1,150 @@
+parameter_name: "vol_CAFcell"
+parameter_units: "micrometer^3/cell"
+parameter_definition: "Spherical-equivalent volume of a single cancer-associated fibroblast (CAF), used to convert CAF counts to tumor volume contribution."
+
+mathematical_role: |
+  Used as a count→volume conversion factor for CAFs within the tumor volume balance.
+  If the CAF state variable is a count N_CAF (cells), the CAF volume contribution is
+    V_CAF = N_CAF * vol_CAFcell  (units: μm^3).
+  If the balance is written in volume-fraction form, the term appears normalized by a
+  tumor reference volume Ve_T:
+    φ_CAF = (N_CAF * vol_CAFcell) / Ve_T  (dimensionless).
+  This ensures dimensional consistency with other volumetric source/sink terms.
+
+study_overview: |
+  Direct suspended-cell volume measurements (μm^3) for human PDAC CAFs were not found.
+  We therefore anchored on human fibroblast volumes measured by Coulter (electrical-impedance)
+  sizing and applied a conservative activation scaling to reflect larger myofibroblast-like CAFs.
+  Coulter outputs spherical-equivalent volumes of suspended cells, which are appropriate for
+  converting cell numbers to physical volume in a well-mixed tumor compartment. (BECKMAN_COULTER_PRINCIPLE)
+
+measurement_method: |
+  Coulter counter (electrical impedance) sizing of suspended cells, reporting per-cell volume (μm^3) or μL per 10^6 cells.
+  The instrument measures count and size (volume) and requires aperture calibration for size readouts.
+  Volumes reported are spherical-equivalent. (VASQUEZ_1982; MITSUI_1976_BNID; BECKMAN_COULTER_PRINCIPLE)
+
+disease_context: "HUMAN + IN_VITRO; cultured human diploid fibroblasts (proxy for CAFs); activation scaling from myofibroblast morphology literature (non-PDAC, in vitro)."
+
+study_design:
+  sample_size: 2  # two fibroblast line means from Vasquez used as numeric anchors in the simulation; WI-38 BNID value used as a magnitude cross-check only
+  biological_replicates: 2
+  technical_replicates: null
+  study_duration: null
+  study_duration_units: null
+  study_type: "in_vitro"
+  potential_covariates:
+    - "population_doubling_level(PDL)"
+    - "serum_concentration"
+    - "temperature"
+    - "enzyme_dissociation/protease_treatment"
+    - "cell_activation_status(myofibroblast vs fibroblast)"
+    - "substrate_or_suspension_state"
+    - "Coulter_aperture_calibration"
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "MEDIUM"   # human fibroblasts are close to CAFs but not PDAC-specific; activation scaling drawn from non-PDAC myofibroblast literature
+
+parameter_estimates:
+  parameter_location_type: "median"
+  parameter_location_value: 3164
+  parameter_scale_type: "IQR"
+  parameter_scale_value: [2745, 3650]
+
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description:
+      - "Coulter Counter spherical-equivalent cell sizes for two human diploid fibroblast lines: 2.01 and 2.22 μL per 10^6 cells (= 2010 and 2220 μm^3 per cell) (VASQUEZ_1982)."
+      - "Independent human fibroblast volume entry: 2260 μm^3 (Coulter ZBI, 100 μm orifice), mean across 17 WI-38 populations (used as magnitude cross-check) (MITSUI_1976_BNID)."
+      - "Myofibroblasts are markedly larger in 2D morphology: mean cell area ≈ 22,000 μm^2 vs 4,000 μm^2 for fibroblasts (≈5×) (HILLSLEY_2022_SREP)."
+      - "Typical mammalian tissue-culture cell volumes are ~3,000–4,000 μm^3 (BIONUMBERS_BOOK; LUBY_PHELPS_2000_BNID)."
+      - "Fibroblast nuclear volume ≈ 500 μm^3 (plausibility check; nucleus ~15–20% of total) (NUCLEUS_BNID)."
+    location_derivation_code: |
+      ```r
+      # Reproducible Monte Carlo for vol_CAFcell (μm^3/cell)
+      # Anchors:
+      #  - Human fibroblast Coulter volumes: 2010 and 2220 μm^3 (VASQUEZ_1982)
+      #  - CAFs (myofibroblasts) are larger; use conservative activation factor ~ Lognormal
+      #    with median = 1.5 and 10th–90th percentile = [1.2, 2.0]
+      #    (well below the ~5× 2D area difference in HILLSLEY_2022_SREP)
+
+      set.seed(42)
+      B <- 200000
+
+      # Base fibroblast volume distribution (truncate at >0)
+      vf_mu <- mean(c(2010, 2220))
+      vf_sd <- sd(c(2010, 2220))        # sample SD from two reported means
+      vf    <- pmax(rnorm(B, mean = vf_mu, sd = vf_sd), 500)
+
+      # Lognormal activation factor from specified quantiles
+      median_f <- 1.5
+      q10 <- 1.2; q90 <- 2.0
+      z <- 1.2815515655446
+      mu_l    <- log(median_f)
+      sigma_l <- (log(q90) - log(q10)) / (2*z)
+
+      f_act <- rlnorm(B, meanlog = mu_l, sdlog = sigma_l)
+
+      # CAF volume
+      v_caf <- vf * f_act
+
+      # Summary (μm^3)
+      c(median = as.numeric(median(v_caf)),
+        Q1     = as.numeric(quantile(v_caf, 0.25)),
+        Q3     = as.numeric(quantile(v_caf, 0.75)))
+      ```
+    scale_derivation_code: |
+      ```r
+      # IQR explicitly:
+      unname(quantile(v_caf, probs = c(0.25, 0.75)))
+      ```
+    other_derivation_notes: |
+      - Coulter sizes are spherical-equivalent suspended volumes, appropriate for converting cell counts to physical volume in a well-mixed tumor compartment.
+      - Activation scaling (myofibroblast > fibroblast) is supported by ~5× larger 2D area in activated cells; we conservatively modeled volume increase with a lognormal factor (median 1.5; 10th–90th 1.2–2.0) to avoid overinflating 3D volume from 2D area data.
+      - The nucleus volume (~500 μm^3) serves as a plausibility check (≈16–20% of the median CAF volume derived here).
+      - PDAC-CAF-specific suspended-cell volume measurements (e.g., Coulter or SMR) should supersede this proxy if/when available; the activation factor can then be re-estimated.
+      - Validation: with set.seed 42, simulation returns median ≈3165 μm^3 and IQR ≈[2745, 3650], matching reported values.
+
+key_study_limitations:
+  - "No direct μm^3 measurements for human PDAC CAFs; proxy uses human fibroblasts + activation scaling."
+  - "Coulter volumes are for suspended cells; in-tissue CAFs are elongated/anisotropic—shape differences not captured, though total volume should be comparable."
+  - "Activation scaling inferred from 2D area; 3D volume increase may be smaller (conservative lognormal used)."
+  - "Small N for the Coulter anchor (two fibroblast lines; additional WI-38 summary from BNID)."
+  - "Population-doubling level, serum, and temperature affect fibroblast volume (MITSUI_1976); residual confounding possible."
+
+sources:
+  VASQUEZ_1982:
+    citation: "Vasquez B, Ishibashi F, Howard BV. Measurement of intracellular volume in monolayers of cultured cells. In Vitro. 1982;18(7):643–649."
+    doi_or_url: "10.1007/BF02796397"
+    figure_or_table: "Abstract line reporting Coulter cell size values"
+    text_snippet: "values for cell size (2.01 and 2.22) obtained from Coulter Counter sizing."  [oai_citation:0‡PubMed](https://pubmed.ncbi.nlm.nih.gov/7141448/)  # verified in PubMed abstract
+  MITSUI_1976_BNID:
+    citation: "Mitsui Y, Schneider EL. Relationship between cell replication and volume in senescent human diploid fibroblasts. Mech Ageing Dev. 1976;5(1):45–56."
+    doi_or_url: "10.1016/0047-6374(76)90007-5"
+    figure_or_table: "BNID 108244 summary; Table 1 in source"
+    text_snippet: "Value 2260 µm^3 … ZBI Coulter counter with a 100 µm orifice."  [oai_citation:1‡BioNumbers](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=108244&s=n&v=1)
+  NUCLEUS_BNID:
+    description: "Fibroblast nuclear volume for plausibility check."
+    doi_or_url: "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=105995"
+    figure_or_table: "BNID 105995"
+    text_snippet: "Volume of nucleus of fibroblast — 500 µm^3."  [oai_citation:2‡BioNumbers](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=105995&s=n&v=0)
+  HILLSLEY_2022_SREP:
+    citation: "Hillsley A, Schaefer E, Mestroni L, et al. A strategy to quantify myofibroblast activation on a continuous spectrum. Sci Rep. 2022;12:12833."
+    doi_or_url: "10.1038/s41598-022-16158-7"
+    figure_or_table: "Fig. 1B; main text"
+    text_snippet: "myofibroblasts on average over five-fold larger than fibroblasts (22,000 μm² vs. 4,000 μm²)."  [oai_citation:3‡Nature](https://www.nature.com/articles/s41598-022-16158-7)
+  BECKMAN_COULTER_PRINCIPLE:
+    description: "Principle confirming Coulter provides cell count and cell volume; notes on aperture calibration."
+    doi_or_url: "https://www.beckman.com/resources/reading-material/application-notes/cellular-analysis-using-the-coulter-principle"
+    figure_or_table: "Application note text"
+    text_snippet: "The COULTER COUNTER provides two basic measurements, cell count and cell volume."  [oai_citation:4‡Beckman Coulter](https://www.beckman.com/resources/reading-material/application-notes/cellular-analysis-using-the-coulter-principle)
+  BIONUMBERS_BOOK:
+    description: "Rule-of-thumb size for mammalian cells for cross-check of magnitude."
+    doi_or_url: "https://book.bionumbers.org/the-geography-of-the-cell/"
+    figure_or_table: "Main text"
+    text_snippet: "a characteristic mammalian cell will be 3,000 µm3 in volume."  [oai_citation:5‡book.bionumbers.org](https://book.bionumbers.org/the-geography-of-the-cell/)
+  LUBY_PHELPS_2000_BNID:
+    citation: "Luby-Phelps K. Cytoarchitecture and physical properties of cytoplasm. Int Rev Cytol. 2000;192:189–221."
+    doi_or_url: "10.1016/S0074-7696(08)60527-6"
+    figure_or_table: "BNID 105906"
+    text_snippet: "Volume of a typical mammalian tissue culture cell — 4000 µm^3."  [oai_citation:6‡BioNumbers](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=105906&s=n&v=2)
