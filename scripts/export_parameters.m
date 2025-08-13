@@ -16,7 +16,8 @@ T = table(parameterNames', parameterValues',parameterUnits',parameterNotes', 'Va
 % writetable(T, 'simbio_parameters.csv');
 
 
-reactions = model.Reactions
-rates = reactions.ReactionRate;
+T = parameterReactionTableExtended(model);
+disp(T)  
 
-equations = getequations(model);
+writetable(T, 'model_context.csv')
+
