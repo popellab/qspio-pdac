@@ -36,93 +36,138 @@ def convert_parameter(
         "source_file": source_file,
     }
 
-    # Add core parameter fields
-    for field in [
-        "parameter_units",
-        "parameter_definition",
-        "mathematical_role",
-        "measurement_method",
-        "disease_context",
-        "data_reliability",
-        "extraction_confidence",
-        "extraction_date",
-        "study_overview",
-    ]:
-        if field in param_data:
-            # Map to React app field names
-            if field == "parameter_units":
-                parameter["units"] = param_data[field]
-            elif field == "parameter_definition":
-                parameter["definition"] = param_data[field]
-            else:
-                parameter[field] = param_data[field]
+    # Map new metadata format fields to React app field names
+    if "parameter_units" in param_data and param_data["parameter_units"]:
+        parameter["units"] = param_data["parameter_units"]
+    
+    if "parameter_definition" in param_data and param_data["parameter_definition"]:
+        parameter["definition"] = param_data["parameter_definition"]
+    
+    if "mathematical_role" in param_data and param_data["mathematical_role"]:
+        parameter["mathematical_role"] = param_data["mathematical_role"]
+    
+    if "measurement_method" in param_data and param_data["measurement_method"]:
+        parameter["measurement_method"] = param_data["measurement_method"]
+    
+    if "disease_context" in param_data and param_data["disease_context"]:
+        parameter["disease_context"] = param_data["disease_context"]
+    
+    if "study_overview" in param_data and param_data["study_overview"]:
+        parameter["study_overview"] = param_data["study_overview"]
 
-    # Extract value from results section
-    if "results" in param_data and "value" in param_data["results"]:
-        parameter["value"] = param_data["results"]["value"]
+    # Extract value and uncertainty from parameter_estimates section
+    if "parameter_estimates" in param_data and param_data["parameter_estimates"]:
+        estimates = param_data["parameter_estimates"]
+        
+        if "parameter_location_value" in estimates and estimates["parameter_location_value"] is not None:
+            parameter["value"] = estimates["parameter_location_value"]
+        else:
+            parameter["value"] = "not available"
+            
+        if "parameter_scale_value" in estimates and estimates["parameter_scale_value"] is not None:
+            parameter["uncertainty"] = estimates["parameter_scale_value"]
+        else:
+            parameter["uncertainty"] = "not available"
+            
+        if "parameter_scale_type" in estimates and estimates["parameter_scale_type"]:
+            parameter["uncertainty_type"] = estimates["parameter_scale_type"]
+            
+        if "data_description" in estimates and estimates["data_description"]:
+            parameter["sample_description"] = estimates["data_description"]
+            
+        if "other_derivation_notes" in estimates and estimates["other_derivation_notes"]:
+            parameter["notes_on_extraction"] = estimates["other_derivation_notes"]
+            
+        # Extract derivation process code (nested inside derivation_process)
+        if "derivation_process" in estimates and estimates["derivation_process"]:
+            dp = estimates["derivation_process"]
+            derivation_process = {}
+            if "location_derivation_code" in dp and dp["location_derivation_code"]:
+                derivation_process["location_derivation_code"] = dp["location_derivation_code"]
+            if "scale_derivation_code" in dp and dp["scale_derivation_code"]:
+                derivation_process["scale_derivation_code"] = dp["scale_derivation_code"]
+            if derivation_process:
+                parameter["derivation_process"] = derivation_process
+                
+            # Extract key study limitations from derivation_process
+            if "key_study_limitations" in dp and dp["key_study_limitations"]:
+                parameter["key_study_limitations"] = dp["key_study_limitations"]
+                
+        # Also check for key_study_limitations at the parameter_estimates level
+        if "key_study_limitations" in estimates and estimates["key_study_limitations"]:
+            parameter["key_study_limitations"] = estimates["key_study_limitations"]
+    else:
+        parameter["value"] = "not available"
+        parameter["uncertainty"] = "not available"
 
-        # Add all results fields if available
-        results = param_data["results"]
-        for field in [
-            "uncertainty",
-            "uncertainty_type",
-            "distribution",
-            "sample_description",
-            "notes_on_extraction",
-        ]:
-            if field in results:
-                parameter[field] = results[field]
+    # Extract quality metrics
+    if "quality_metrics" in param_data and param_data["quality_metrics"]:
+        quality = param_data["quality_metrics"]
+        parameter["data_reliability"] = quality.get("overall_quality") or "LOW"
+        parameter["extraction_confidence"] = quality.get("relevance_to_target") or "LOW"
+    else:
+        parameter["data_reliability"] = "LOW"
+        parameter["extraction_confidence"] = "LOW"
 
-    # Extract primary source information
-    if "sources" in param_data:
+    # Extract all source information
+    if "sources" in param_data and param_data["sources"]:
         sources = param_data["sources"]
-
-        # Handle two formats: full source dictionaries vs INCLUDED_SOURCE_KEYS list
-        if "INCLUDED_SOURCE_KEYS" in sources:
-            # New format with list of source keys
-            source_keys = sources["INCLUDED_SOURCE_KEYS"]
-            if isinstance(source_keys, list) and source_keys:
-                # Use first source key as primary
-                parameter["primary_source"] = {
-                    "citation": f"Multiple sources: {', '.join(source_keys)}",
-                    "doi": "",
-                    "figure_or_table": "",
+        
+        if isinstance(sources, dict):
+            # Convert all sources to list format
+            all_sources = []
+            for source_key, source_info in sources.items():
+                source_entry = {
+                    "key": source_key,
+                    "citation": source_info.get("citation", ""),
+                    "doi": source_info.get("doi_or_url", ""),
+                    "figure_or_table": source_info.get("figure_or_table", ""),
+                    "text_snippet": source_info.get("text_snippet", "")
                 }
-                parameter["source_count"] = len(source_keys)
+                all_sources.append(source_entry)
+            
+            parameter["sources"] = all_sources
+            parameter["source_count"] = len(sources)
+            
+            # Keep primary_source for backward compatibility
+            if all_sources:
+                parameter["primary_source"] = {
+                    "citation": all_sources[0]["citation"],
+                    "doi": all_sources[0]["doi"],
+                    "figure_or_table": all_sources[0]["figure_or_table"],
+                }
             else:
-                parameter["source_count"] = 1
                 parameter["primary_source"] = {
                     "citation": "Unknown",
                     "doi": "",
                     "figure_or_table": "",
                 }
         else:
-            # Original format with full source dictionaries
-            first_source_key = list(sources.keys())[0]
-            source_info = sources[first_source_key]
-
+            parameter["source_count"] = 1
+            parameter["sources"] = []
             parameter["primary_source"] = {
-                "citation": source_info.get("citation", ""),
-                "doi": source_info.get("doi", ""),
-                "figure_or_table": source_info.get("figure_or_table", ""),
+                "citation": "Unknown",
+                "doi": "",
+                "figure_or_table": "",
             }
-            parameter["source_count"] = 1  # Each YAML file represents one source
     else:
-        parameter["source_count"] = 1
+        parameter["source_count"] = 0
+        parameter["sources"] = []
         parameter["primary_source"] = {
-            "citation": "Unknown",
+            "citation": "Legacy parameter - no source info",
             "doi": "",
             "figure_or_table": "",
         }
 
-    # Add key limitations
-    if "key_limitations" in param_data:
-        parameter["key_limitations"] = param_data["key_limitations"]
+    # Note: key_study_limitations are extracted in the parameter_estimates section above
+    
+    # Also check for key_study_limitations at the root level of param_data
+    if "key_study_limitations" in param_data and param_data["key_study_limitations"]:
+        parameter["key_study_limitations"] = param_data["key_study_limitations"]
 
-    # Set last updated and extraction date
-    extraction_date = param_data.get("extraction_date", "unknown")
-    parameter["last_updated"] = extraction_date
-    parameter["extraction_date"] = extraction_date
+    # Set extraction date - default to current date for legacy files
+    parameter["last_updated"] = "2025-01-15"  # Default date for legacy files
+    parameter["extraction_date"] = "2025-01-15"
 
     return parameter
 

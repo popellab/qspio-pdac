@@ -1,4 +1,5 @@
 import React from 'react';
+import ReactMarkdown from 'react-markdown';
 import { Parameter } from '../types/Parameter';
 import { ReliabilityStars } from './ReliabilityStars';
 
@@ -7,6 +8,20 @@ interface ParameterDetailsProps {
 }
 
 export function ParameterDetails({ parameter }: ParameterDetailsProps) {
+  // State for collapsible sections
+  const [openSections, setOpenSections] = React.useState<{[key: string]: boolean}>({
+    mathematical_role: false,
+    study_overview: false,
+    measurement_method: false,
+    notes_on_extraction: false,
+    location_derivation: false,
+    scale_derivation: false,
+    key_study_limitations: false,
+    study_context: false,
+    quality_assessment: false,
+    source_information: false
+  });
+
   if (!parameter) {
     return (
       <div className="parameter-details empty">
@@ -21,18 +36,6 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     );
   }
 
-  const formatDate = (dateStr: string): string => {
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
-  };
 
   const getReliabilityDescription = (level: string): string => {
     switch (level) {
@@ -58,170 +61,241 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     );
   };
 
+  const formatValue = (value: any): string => {
+    if (value === null || value === undefined || value === "not available") {
+      return "Not available";
+    }
+    if (typeof value === 'number') {
+      // Format scientific notation nicely
+      if (Math.abs(value) < 0.001 || Math.abs(value) > 1000) {
+        return value.toExponential(3);
+      }
+      return value.toString();
+    }
+    return String(value);
+  };
+
+  const renderCollapsibleSection = (key: string, title: string, content: string | null | undefined, useMarkdown = false) => {
+    if (!content) return null;
+    
+    const isOpen = openSections[key];
+    const toggleSection = () => {
+      setOpenSections(prev => ({
+        ...prev,
+        [key]: !prev[key]
+      }));
+    };
+    
+    return (
+      <div className="collapsible-section">
+        <button 
+          className={`collapsible-header ${isOpen ? 'open' : ''}`}
+          onClick={toggleSection}
+        >
+          <span className="collapse-icon">{isOpen ? '▼' : '▶'}</span>
+          {title}
+        </button>
+        {isOpen && (
+          <div className="collapsible-content">
+            {useMarkdown ? (
+              <div className="markdown-content">
+                <ReactMarkdown>{content}</ReactMarkdown>
+              </div>
+            ) : (
+              <pre className="formatted-text">{content}</pre>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="parameter-details">
       <div className="details-header">
         <h2 className="parameter-name">{parameter.name}</h2>
-        <div className="parameter-value">
-          {parameter.value === "not available" ? "Not available" : `${parameter.value} ${parameter.units}`}
+        <div className="parameter-meta">
+          <div className="parameter-value">
+            <span className="value-label">Value:</span>
+            <span className="value-text">
+              {formatValue(parameter.value)} {parameter.units && parameter.value !== "not available" ? parameter.units : ""}
+            </span>
+            {parameter.uncertainty && parameter.uncertainty !== "not available" && (
+              <div className="uncertainty-info">
+                <span className="uncertainty-label">
+                  {parameter.uncertainty_type || "Uncertainty"}:
+                </span>
+                <span className="uncertainty-text">
+                  {Array.isArray(parameter.uncertainty)
+                    ? `[${parameter.uncertainty.map(v => formatValue(v)).join(', ')}]`
+                    : formatValue(parameter.uncertainty)
+                  } {parameter.units}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="parameter-type">
+            <span className="type-badge">{parameter.cancer_type.toUpperCase()}</span>
+            <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
+              {parameter.data_reliability}
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="parameter-definition">
-        {parameter.definition}
+        <h3 className="definition-label">Definition</h3>
+        <div className="definition-content">{parameter.definition}</div>
       </div>
 
-      {parameter.mathematical_role && (
-        <div className="details-section">
-          <h3>Mathematical Role</h3>
-          <div className="mathematical-role">
-            {parameter.mathematical_role}
-          </div>
-        </div>
+
+      {/* Study Context Section - Collapsible */}
+      {(parameter.disease_context || (parameter.sample_description && parameter.sample_description !== "not available")) && 
+        renderCollapsibleSection(
+          "study_context", 
+          "Study Context", 
+          `${parameter.disease_context ? `**Disease Context:** ${parameter.disease_context}` : ''}${
+            parameter.disease_context && parameter.sample_description && parameter.sample_description !== "not available" ? '\n\n' : ''
+          }${parameter.sample_description && parameter.sample_description !== "not available" ? `**Sample Description:** ${parameter.sample_description}` : ''}`, 
+          true
+        )
+      }
+
+      {/* Quality Assessment - Collapsible */}
+      {renderCollapsibleSection(
+        "quality_assessment", 
+        "Quality Assessment", 
+        `**Data Reliability:** ${parameter.data_reliability}\n\n**Extraction Confidence:** ${parameter.extraction_confidence}\n\n*${getReliabilityDescription(parameter.data_reliability)}*`, 
+        true
       )}
 
-      <div className="details-section">
-        <h3>Study Overview</h3>
-        <div className="study-info">
-          {parameter.study_overview && (
-            <div className="info-item">
-              <span className="label">Study Overview:</span>
-              <div className="value">{parameter.study_overview}</div>
-            </div>
-          )}
-          {parameter.measurement_method && (
-            <div className="info-item">
-              <span className="label">Measurement Method:</span>
-              <div className="value">{parameter.measurement_method}</div>
-            </div>
-          )}
-          {parameter.disease_context && (
-            <div className="info-item">
-              <span className="label">Disease Context:</span>
-              <div className="value">{parameter.disease_context}</div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="details-section">
-        <h3>Results</h3>
-        <div className="results-info">
-          <div className="info-item">
-            <span className="label">Value:</span>
-            <div className="value">
-              {parameter.value === "not available" ? "Not available" : `${parameter.value} ${parameter.units}`}
-            </div>
-          </div>
-          {parameter.uncertainty && parameter.uncertainty !== "not available" && (
-            <div className="info-item">
-              <span className="label">Uncertainty:</span>
-              <div className="value">
-                {Array.isArray(parameter.uncertainty)
-                  ? `[${parameter.uncertainty.join(', ')}]`
-                  : parameter.uncertainty
-                }
+      {/* Collapsible Detailed Sections */}
+      {renderCollapsibleSection("mathematical_role", "Mathematical Role", parameter.mathematical_role, true)}
+      {renderCollapsibleSection("study_overview", "Study Overview", parameter.study_overview, true)}
+      {renderCollapsibleSection("measurement_method", "Measurement Method", parameter.measurement_method, true)}
+      {renderCollapsibleSection("notes_on_extraction", "Notes on Extraction", parameter.notes_on_extraction)}
+      
+      {/* Derivation Process */}
+      {parameter.derivation_process && (parameter.derivation_process.location_derivation_code || parameter.derivation_process.scale_derivation_code) && (
+        <div className="details-section">
+          <h3>Derivation Process</h3>
+          <div className="derivation-info">
+            {parameter.derivation_process.location_derivation_code && (
+              <div className="collapsible-section">
+                <button 
+                  className={`collapsible-header ${openSections['location_derivation'] ? 'open' : ''}`}
+                  onClick={() => setOpenSections(prev => ({ ...prev, location_derivation: !prev.location_derivation }))}
+                >
+                  <span className="collapse-icon">{openSections['location_derivation'] ? '▼' : '▶'}</span>
+                  Location Derivation Code
+                </button>
+                {openSections['location_derivation'] && (
+                  <div className="collapsible-content">
+                    <div className="markdown-content">
+                      <ReactMarkdown>{parameter.derivation_process.location_derivation_code}</ReactMarkdown>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
-          {parameter.uncertainty_type && parameter.uncertainty_type !== "not available" && (
-            <div className="info-item">
-              <span className="label">Uncertainty Type:</span>
-              <div className="value">{parameter.uncertainty_type}</div>
-            </div>
-          )}
-          {parameter.distribution && parameter.distribution !== "not available" && (
-            <div className="info-item">
-              <span className="label">Distribution:</span>
-              <div className="value">{parameter.distribution}</div>
-            </div>
-          )}
-          {parameter.sample_description && parameter.sample_description !== "not available" && (
-            <div className="info-item">
-              <span className="label">Sample Description:</span>
-              <div className="value">{parameter.sample_description}</div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {parameter.notes_on_extraction && parameter.notes_on_extraction !== "not available" && (
-        <div className="details-section">
-          <h3>Notes on Extraction</h3>
-          <div className="extraction-notes">
-            {parameter.notes_on_extraction}
+            )}
+            {parameter.derivation_process.scale_derivation_code && (
+              <div className="collapsible-section">
+                <button 
+                  className={`collapsible-header ${openSections['scale_derivation'] ? 'open' : ''}`}
+                  onClick={() => setOpenSections(prev => ({ ...prev, scale_derivation: !prev.scale_derivation }))}
+                >
+                  <span className="collapse-icon">{openSections['scale_derivation'] ? '▼' : '▶'}</span>
+                  Scale Derivation Code
+                </button>
+                {openSections['scale_derivation'] && (
+                  <div className="collapsible-content">
+                    <div className="markdown-content">
+                      <ReactMarkdown>{parameter.derivation_process.scale_derivation_code}</ReactMarkdown>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      <div className="details-section">
-        <h3>Data Reliability</h3>
-        <div className="reliability-info">
-          <div className="info-item">
-            <span className="label">Data Reliability:</span>
-            <div className="value">
-              <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
-                {parameter.data_reliability}
-              </span>
-              <ReliabilityStars reliability={parameter.data_reliability} size="small" />
-            </div>
-          </div>
-          <div className="info-item">
-            <span className="label">Extraction Confidence:</span>
-            <div className="value">
-              <span className={`reliability-badge reliability-${parameter.extraction_confidence.toLowerCase()}`}>
-                {parameter.extraction_confidence}
-              </span>
-              <ReliabilityStars reliability={parameter.extraction_confidence} size="small" />
-            </div>
-          </div>
-          <div className="reliability-description">
-            {getReliabilityDescription(parameter.data_reliability)}
-          </div>
-        </div>
-      </div>
+      {/* Key Study Limitations */}
+      {parameter.key_study_limitations && parameter.key_study_limitations.length > 0 && 
+        renderCollapsibleSection(
+          "key_study_limitations", 
+          "Key Study Limitations", 
+          parameter.key_study_limitations.map(limitation => `- ${limitation}`).join('\n'), 
+          true
+        )
+      }
 
-      {parameter.key_limitations && parameter.key_limitations.length > 0 && (
-        <div className="details-section">
-          <h3>Key Limitations</h3>
-          <ul className="limitations-list">
-            {parameter.key_limitations.map((limitation, index) => (
-              <li key={index}>{limitation}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="details-section">
-        <h3>Source Information</h3>
+      {/* Source Information - Collapsible */}
+      <div className="collapsible-section">
+        <button 
+          className={`collapsible-header ${openSections['source_information'] ? 'open' : ''}`}
+          onClick={() => setOpenSections(prev => ({ ...prev, source_information: !prev.source_information }))}
+        >
+          <span className="collapse-icon">{openSections['source_information'] ? '▼' : '▶'}</span>
+          Source Information
+        </button>
+        {openSections['source_information'] && (
+          <div className="collapsible-content">
         <div className="source-info">
-          <div className="info-item">
-            <span className="label">Primary Source:</span>
-            <div className="value">{parameter.primary_source.citation}</div>
-          </div>
-          {parameter.primary_source.doi && (
+          {parameter.sources && parameter.sources.length > 0 ? (
+            <div className="sources-list">
+              {parameter.sources.map((source, index) => (
+                <div key={source.key || index} className="source-item">
+                  <div className="source-header">
+                    <span className="source-key">{source.key}</span>
+                  </div>
+                  <div className="source-content">
+                    <div className="info-item">
+                      <span className="label">Citation</span>
+                      <div className="value citation">{source.citation}</div>
+                    </div>
+                    
+                    <div className="source-metadata">
+                      {source.doi && (
+                        <div className="info-item">
+                          <span className="label">DOI</span>
+                          <div className="value">{renderDOILink(source.doi)}</div>
+                        </div>
+                      )}
+                      {source.figure_or_table && (
+                        <div className="info-item">
+                          <span className="label">Figure/Table</span>
+                          <div className="value">{source.figure_or_table}</div>
+                        </div>
+                      )}
+                    </div>
+
+                    {source.text_snippet && (
+                      <div className="info-item">
+                        <span className="label">Text Snippet</span>
+                        <div className="value text-snippet">{source.text_snippet}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
             <div className="info-item">
-              <span className="label">DOI:</span>
-              <div className="value">{renderDOILink(parameter.primary_source.doi)}</div>
+              <span className="label">Citation:</span>
+              <div className="value citation">{parameter.primary_source.citation}</div>
             </div>
           )}
-          {parameter.primary_source.figure_or_table && (
+          
+          <div className="metadata-grid">
             <div className="info-item">
-              <span className="label">Figure/Table:</span>
-              <div className="value">{parameter.primary_source.figure_or_table}</div>
+              <span className="label">Source File:</span>
+              <div className="value">{parameter.source_file}</div>
             </div>
-          )}
-          <div className="info-item">
-            <span className="label">Source Count:</span>
-            <div className="value">
-              {parameter.source_count === 1 ? '1 source' : `${parameter.source_count} sources`}
-            </div>
-          </div>
-          <div className="info-item">
-            <span className="label">Last Updated:</span>
-            <div className="value">{formatDate(parameter.last_updated)}</div>
           </div>
         </div>
+          </div>
+        )}
       </div>
     </div>
   );

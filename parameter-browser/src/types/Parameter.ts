@@ -15,6 +15,13 @@ export interface Parameter {
     doi?: string;
     figure_or_table?: string;
   };
+  sources?: Array<{
+    key: string;
+    citation: string;
+    doi?: string;
+    figure_or_table?: string;
+    text_snippet?: string;
+  }>;
   last_updated: string;
   key_limitations?: string[];
   cancer_type: string;
@@ -27,6 +34,11 @@ export interface Parameter {
   distribution?: string;
   sample_description?: string;
   notes_on_extraction?: string;
+  derivation_process?: {
+    location_derivation_code?: string;
+    scale_derivation_code?: string;
+  };
+  key_study_limitations?: string[];
 }
 
 export type ReliabilityLevel = 'all' | 'high' | 'medium' | 'low';
