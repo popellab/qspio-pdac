@@ -13,4 +13,10 @@ parameterNotes = {parameters.Notes};
 T = table(parameterNames', parameterValues',parameterUnits',parameterNotes', 'VariableNames', {'Name', 'Value','Units','Notes'});
 
 % Write the table to a CSV file
-writetable(T, 'simbio_parameters.csv');
+% writetable(T, 'simbio_parameters.csv');
+
+
+reactions = model.Reactions
+rates = reactions.ReactionRate;
+
+equations = getequations(model);
