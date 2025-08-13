@@ -1,5 +1,5 @@
 parameter_name: "ECM_50_T_exh"
-parameter_units: "milligram/milliliter"
+parameter_units: "nanomolarity"
 parameter_definition: "Half-maximal concentration of extracellular matrix (ECM; operationalized as type I collagen in 3D gels) at which ECM-induced transition of CD8+ T cells into an exhausted phenotype reaches 50%."
 
 mathematical_role: "Sets the midpoint of the Hill term H_ECM_T_exh = ECM_level / (ECM_50_T_exh + ECM_level) (h fixed to 1), which scales the rate constant k_Tcell_ECM for ECM-driven T-cell exhaustion."
@@ -47,9 +47,9 @@ quality_metrics:
 
 parameter_estimates:
   parameter_location_type: "median"
-  parameter_location_value: 0.435    # mg/mL (reproduces from R code below)
+  parameter_location_value: 1449
   parameter_scale_type: "IQR"
-  parameter_scale_value: [0.237, 0.685]   # mg/mL [Q1, Q3]
+  parameter_scale_value: [791, 2285]
 
   derivation_process:
     data_type: "summary_statistics"
@@ -68,6 +68,7 @@ parameter_estimates:
       x_mgml <- 1.5
       H_at_1p5 <- runif(B, min = 0.60, max = 0.95)
       ec50 <- x_mgml * (1 - H_at_1p5) / H_at_1p5
+      ec50 <- ec50 / 300 * 1e6 # convert to nM
       ec50_median <- median(ec50, na.rm = TRUE)
       ec50_q1 <- quantile(ec50, 0.25, na.rm = TRUE)
       ec50_q3 <- quantile(ec50, 0.75, na.rm = TRUE)
@@ -76,11 +77,6 @@ parameter_estimates:
     scale_derivation_code: |
       ```r
       # IQR endpoints recomputed for self-containment:
-      set.seed(42)
-      B <- 50000
-      x_mgml <- 1.5
-      H_at_1p5 <- runif(B, min = 0.60, max = 0.95)
-      ec50 <- x_mgml * (1 - H_at_1p5) / H_at_1p5
       quantile(ec50, c(0.25, 0.75), names = TRUE)
       ```
     other_derivation_notes: |
