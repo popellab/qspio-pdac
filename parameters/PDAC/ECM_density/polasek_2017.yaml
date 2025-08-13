@@ -37,7 +37,7 @@ parameter_estimates:
   parameter_location_type: "median"
   parameter_location_value: 0.00967    # g/mL
   parameter_scale_type: "IQR"
-  parameter_scale_value: [0.00713, 0.01227]  # g/mL
+  parameter_scale_value: [0.00716, 0.0123]  # g/mL
 
   derivation_process:
     data_type: "summary_statistics"

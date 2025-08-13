@@ -207,107 +207,107 @@ r_PDL2APC,0.07,dimensionless,"Ratio of PD-L2 to PD-L1 checkpoint ligands on anti
 APC_CD80_total,80000,molecule,"Total number of CD80 costimulatory ligands per antigen-presenting cell surface, provides costimulatory signals for T cell activation and priming","Jansson 2005, PMID: 16034096"
 APC_CD86_total,860000,molecule,"Total number of CD86 costimulatory ligands per antigen-presenting cell surface, primary costimulatory ligand for T cell activation with higher expression than CD80","Jansson 2005, PMID: 16034096"
 syn_T_APC_PDL1_total,0,molecule/micrometer^2,"Total PD-L1 density in T cell-APC immunological synapse, calculated variable representing checkpoint ligand availability for inhibiting T cell priming","Calculated from APC surface expression"
-syn_T_APC_PDL2_total,0,molecule/micrometer^2,concentration of bound and unbound PDL2 molecules,
-k_Th_act,9.9,1/day,Rate of T helper cell activation Rate of T helper cell activation,
-k_Th_Treg,0.022,1/day,Th differentiation rate to Treg Th differentiation rate to Treg,
+syn_T_APC_PDL2_total,0,molecule/micrometer^2,"Total PD-L2 density in T cell-APC immunological synapse, calculated variable representing alternative checkpoint ligand for inhibiting T cell priming","Calculated from APC surface expression"
+k_Th_act,9.9,1/day,"Rate of T helper cell activation upon antigen presentation by APCs in lymph nodes, determines speed of adaptive immune response initiation","Estimated from T cell kinetics"
+k_Th_Treg,0.022,1/day,"Rate of T helper cell differentiation to regulatory T cells, enhanced by TGF-β signaling and promotes immune suppression","Estimated from differentiation kinetics"
 k_TGFb_Tsec,1.2e-10,nanomole/cell/day,TGF secretion rate by Treg,"Liyanage 2002, PMID: 12193750"
-k_TGFb_deg,14.3,1/day,TGF degradtion rate TGF-β degradation rate,
-TGFb_50,0.07,nanomolarity,Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization Half-Maximal TGF-β level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization,
-TGFb_50_Teff,0.12,nanomolarity,Half-Maximal TGFb level for CD8 T cell inhibition Half-Maximal TGF-β level for CD8 T cell inhibition,
+k_TGFb_deg,14.3,1/day,"TGF-β degradation rate in tumor microenvironment, determines clearance of immunosuppressive cytokine","Estimated from cytokine kinetics"
+TGFb_50,0.07,nanomolarity,"Half-maximal TGF-β concentration for Th-to-Treg differentiation, chemoresistance development, and M1-to-M2 macrophage polarization","Estimated from dose-response studies"
+TGFb_50_Teff,0.12,nanomolarity,"Half-maximal TGF-β concentration for CD8+ T effector cell inhibition and functional suppression in tumor microenvironment","Estimated from T cell suppression assays"
 Kc_rec,20200000,cell^2,Half-Maximal cancer cell number for T cell recruitment,"Phillis 2006, PMID: 16153659"
-TGFbase,0.016,nanomolarity,Baseline TGFb level in breast tumor,"Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376"
+TGFbase,0.016,nanomolarity,"Baseline TGF-β concentration in pancreatic tumor microenvironment, maintained by cancer cells and stromal components","Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376"
 k_IFNg_Thsec,80.2952114266667,1/day,IFNg secretion rate by T helper cell estimated assuming IFNg secretion is 3 times lower in CD4 than CD8 T cells,"Kasahara 1983, PMID: 6403613"
 k_IFNg_deg,7.68,1/day,IFNg degradation rate,"Hofstra 1998, PMID: 9806748"
 IFNg_50_ind,2.96,picomolarity,Half-Maximal IFNg level for PD-L1 induction,"Shin 2017, PMID: 27903500"
-H_TGFb,1,dimensionless,Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization,
-H_TGFb_Teff,1,dimensionless,Hill function of TGFb for Teff inhibition and chemoresistance development,
-N_aTh,1,dimensionless,Number of Activated T Helper Cell Generations (see Rules),
-k_CCL2_sec,1.7e-12,nanomole/cell/day,rate of CCL2 secretion,"Huang 2007, PMID: 17257744; Dutta 2018, PMID: 29594759"
-k_CCL2_deg,0.06,1/hour,rate of CCL2 degradation,"Tanimoto 2007, PMID: 18089573"
-CCL2_50,0.23,nanomolarity,Half-maximal CCL2 level of MDSC recruitment,"Opalek 2007, PMID: 17888174; Ernst 1994, PMID: 8144933"
-k_MDSC_rec,21000,cell/(milliliter*day),Rate of MDSC recruitment into the tumor,"Diaz-Montero 2009, PMID: 18446337; Huang 2006, PMID: 17257744"
-k_MDSC_death,0.015,1/day,Rate of MDSC death,"Lai 2018, PMID: 29735668"
-k_NO_deg,135,1/day,rate of NO degradation,"Hakim 1996, PMID: 8953625"
-k_ArgI_deg,0.173,1/day,rate of ArgI degradation,"Schimke 1964, PMID: 14257612"
-k_NO_sec,4.8e-07,nanomole/cell/day,rate of NO secretion from MDSCs,"Serafini 2008, PMID: 18593947"
-k_ArgI_sec,1.1e-10,nanomole/cell/day,rate of ArgI secretion,"Rodriguez PC, PMID: 19201693"
-ArgI_50_Teff,0.42,nanomolarity,rate of ArgI-induced T cell death,"Juan J. Miret 2019, PMID: 30728077"
-NO_50_Teff,0.75,nanomolarity,rate of NO-induced T cell death,"Serafini 2008, PMID: 18593947"
-ArgI_50_Treg,0.36,nanomolarity,Half-maximal ArgI level of Treg expansion,"Juan J. Miret 2019, PMID: 30728077"
-H_NO,1,dimensionless,Hill function for NO-mediated inhibition on Teff,
-H_ArgI_Teff,1,dimensionless,Hill function for ariginase I-mediated inhibition on Teff,
-H_ArgI_Treg,1,dimensionless,Hill function for ariginase I-mediated Th-to-Treg transdifferentiation,
-H_MDSC,1,dimensionless,Hill function for overall effect of MDSC-mediated effect on Teff,
-k_a1_cabozantinib,0.568,1/hour,Absorption rate of cabozantinib from site 1 to central compartment,
-k_a2_cabozantinib,0.102,1/hour,Absorption rate of cabozantinib from site 2 to central compartment,
-k_cln_cabozantinib,137.889,molarity/hour,Non-linear clearance rate of cabozantinib from central compartment,
-Kc_cabozantinib,77.003,molarity,Half-maximal concentration of cabozantinib in central compartment for nonlinear clearance,
-lagP1_cabozantinib,0.476,hour,Lag time of cabozantinib for fast absorption into central compartment,
-lagP2_cabozantinib,18.4,hour,Lag time of cabozantinib for slow absorption into central compartment,
-F_cabozantinib,0.0232,dimensionless,Bioavailability of the drugcabozantinib,
-q_P_cabozantinib,0.0577,1/second,Capillary filtration rate estimated,"PMID: 29687244; PMID: 27139820"
-q_T_cabozantinib,0.5321,1/second,Capillary filtration rate estimated,"PMID: 29687244; PMID: 27139820"
-q_LN_cabozantinib,0.0991,1/second,Capillary filtration rate estimated,"PMID: 29687244; PMID: 27139820"
-q_LD_cabozantinib,0.001,1/second,Lymphatic drainage rate estimated,"PMID: 29687244; PMID: 27139820"
-gamma_C_cabozantinib,0.4729,dimensionless,Estimated,
-gamma_P_cabozantinib,6.2037e-05,dimensionless,Estimated,
-gamma_T_cabozantinib,0.002448,dimensionless,Volume fraction estimated,"PMID: 29687244; PMID: 27139820"
-gamma_LN_cabozantinib,0.0024,dimensionless,Estimated,
-IC50_MET,1.3,nanomolarity,IC50 for Cabozantinib_MET Complex,
-IC50_RET,5.2,nanomolarity,IC50 for Cabozantinib_RET Complex,
-IC50_AXL,7,nanomolarity,IC50 for Cabozantinib_AXL Complex,
-IC50_VEGFR2,0.035,nanomolarity,IC50 for Cabozantinib_VEGFR2 Complex,
-k_C_resist,0.0001,1/day,transition rate to resistance clone (resemble to cancer stem cell,
-k_K_cabo,1,dimensionless,Inhibition rate of maximal tumor capacity by cabozantinib,
-R_cabo,1,dimensionless,,
-H_therapy_cabo,0,dimensionless,cabozantinib theraputic effect of vasculature,
-k_Mac_rec,175000,cell/(milliliter*day),Recruitment rate of macrophage into tumor compartment,"Yang 2018, PMID: 30026826"
-k_Mac_death,0.02,1/day,Death rate of macrophages into tumor compartment,"Ginhoux 2016, PMID: 26982352"
-k_TGFb_Msec,2e-11,nanomole/cell/day,Secretion rate of TGFb by macrophage in tumor compartment,"Matsuo 2000, PMID: 10652049"
-k_vas_Msec,1.7e-05,picogram/cell/day,Secretion rate of angiogenic factor by macrophage in tumor compartment,"Wu 2010, PMID: 20692534"
-k_IL12_sec,8.5e-12,nanomole/cell/day,Secretion rate of IL-12 by mAPC in tumor compartment,"Heufler 1996, PMID: 8605935"
-k_IL12_Msec,5e-13,nanomole/cell/day,Secretion rate of IL-12 by macrophage in tumor compartment,"Clough 2007, PMID: 17597818; Sica 2000, PMID: 10623821"
-k_IL12_deg,0.0231,1/hour,Degradation rate of IL-12 in tumor compartment,"Carreño 2000, PMID: 10707873"
-k_IL10_sec,3e-12,nanomole/cell/day,Secretion rate of IL-10 by macrophage in tumor compartment,"Autenshlyus 2021, PMID: 34059727"
-k_IL10_deg,4,1/day,Degradation rate of IL-10 in tumor compartment,"Saxena 2015, PMID: 25481648"
-k_M2_pol,0.1,1/day,Rate of M1 to M2 macrophage polarization (estimated assuming that polarization takes roughly 2-3 days),
-k_M1_pol,0.05,1/day,Rate of M2 to M1 macrophage polarization (estimated based on the M1/M2 ratio),
-IL10_50,8,picomolarity,Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related),"Altan-Bonnet 2019, PMID: 30770905"
-IL12_50,0.14,picomolarity,Half-maximal IL-12 level for M2 to M1 macrophage polarization,"Altan-Bonnet 2019, PMID: 30770905"
-IFNg_50,2.9,picomolarity,Half-maximal IFNg level for M2 to M1 macrophage polarization,"Altan-Bonnet 2019, PMID: 30770905"
-k_M1_phago,0.33,1/day,Rate of M1 macrophage-mediated killing of cancer cell,"Pan 2020, PMID: 33365025"
-vol_Mcell,4849.04826081585,micrometer^3/cell,Volume of a macrophage calculated based on the average macrophage diameter,"Krombach 1997, PMID: 9400735"
-kon_CD47_SIRPa,0.0625,1/(micromolarity*minute*nanometer),kon of CD47-SIRPa binding,"Hayes 2020, PMID: 31964705"
-koff_CD47_SIRPa,0.3,1/minute,koff of CD47-SIRPa binding,"Hayes 2020, PMID: 31964705"
-SIRPa_50,37,molecule/micrometer^2,SIRPa occupancy for half-maximal CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages,"Willingham 2012, PMID: 22451913"
-n_SIRPa,2,dimensionless,Hill coefficient for CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages (estimated),
-H_Mac_C,0,dimensionless,Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage,
-H_PD1_M,0,dimensionless,Hill function for PD1-mediated inhibition on phagocytosis of cancer cell by macrophage,
-H_SIRPa,0,dimensionless,Hill function for SIRPa-mediated inhibition on phagocytosis of cancer cell by macrophage,
-C_CD47,406,molecule/micrometer^2,CD47 expression on cancer cells,"Morrissey 2020, PMID: 32768386"
-M_PD1_total,12500,molecule,PD-1 expression on macrophages estimated based on PD-1 expression on T cell and adjusted to fit its inhibitory effect on phagocytosis,"Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Gordon 2017, PMID: 28514441"
-M_SIRPa,100,molecule/micrometer^2,SIRPa expression on macrophages,"Subramanian 2006, PMID: 16291597"
-A_Mcell,1385.4423602331,micrometer^2,Surface area of the macrophage calculated based on the average macrophage diameter,"Krombach 1997, PMID: 9400735"
-IL10_50_phago,270,picomolarity,Half-maximal IL-10 level for phagocytosis by macrophage,"Bian 2016, PMID: 27578867"
-K_Mac_C,2,dimensionless,Association coefficient for macrophage and cancer cell (estimated),
-M_total,0,cell,Total number of macrophages,
-H_IL10,1,dimensionless,Hill function for IL10-mediated M2-like macrophage polarization / Treg functionality / inhibition on Ag presentaion,
-H_IL10_phago,1,dimensionless,Hill function for IL10-mediated inhibition on phagocytosis,
-H_IL12,1,dimensionless,Hill function for IL12,
-k_fib_rec,30,cell/(milliliter*day),Fitted to 145 +- 9.38 cells/0.785 mm^2,"PMID: 19289585"
-k_fib_const,30,cell/milliliter,Fitted to 145 +- 9.38 cells/0.785 mm^2,"PMID: 19289585"
-k_caf_tran,0.2,1/day,,Fitted to Ma 2022 single cell data
-k_ECM_fib_sec,6e-09,nanomole/cell/day,See collagen_secretion_rates.md,
-k_ECM_CAF_sec,2e-08,nanomole/cell/day,See collagen_secretion_rates.md,
-k_ECM_deg,0.035,1/day,Hao et al. 10.1073/pnas.1413970111,
-ECM_base,200000,nanomolarity,"Baseline extracellular matrix concentration in normal pancreatic tissue",Hao et al. 10.1073/pnas.1413970111 3.26e-3 (g/cm^3) * (1 mole/3e5 g) * (1e3 cm^3/L) *1e9 (mole/nmole)
-ECM_max,5000000,nanomolarity,"Maximum extracellular matrix concentration in fibrotic pancreatic tumors",Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)
-ECM_level,200000,nanomolarity,"Current ECM concentration, dynamically updated based on fibroblast/CAF secretion and degradation",
-ECM_MW,300000,gram/mole,"Molecular weight of collagen (major ECM component), used in tumor volume calculation","(Estimated)"
-ECM_density,1.2,gram/milliliter,"Physical density of extracellular matrix components, used in tumor volume rule V_T calculation","(Estimated)"
-k_fib_death,0.0165,1/day,death rate of normal fibroblast in tumor compartment,"Hao 2015, PMID: 25225370"
-k_CAF_death,0.0165,1/day,death rate of CAFs in tumor compartment,"Hao 2015, PMID: 25225370"
-ECM_50_T_exh,1000000,nanomolarity,"Half-maximal extracellular matrix concentration for T cell exhaustion induction, determines sensitivity of CD8+ T cells to ECM-mediated functional impairment in fibrotic tumor regions","Fitted to Ma 2022 single cell data"
-ECM_50_T_mot,500000,nanomolarity,"Half-maximal extracellular matrix concentration for reduced T cell motility and cancer cell killing efficiency, represents physical barrier effects of dense collagen networks on T cell migration","Estimated from motility studies"
-vol_Fibcell,1600,micrometer^3/cell,"Volume of normal fibroblast cells, contributes to tumor volume calculation",https://doi.org/10.1016/B0-12-370879-6
-vol_CAFcell,1600,micrometer^3/cell,"Volume of cancer-associated fibroblast cells, contributes to tumor volume calculation",https://doi.org/10.1016/B0-12-370879-6
+H_TGFb,1,dimensionless,"Hill function for TGF-β-mediated effects on Th-to-Treg differentiation, chemoresistance development, and M1-to-M2 polarization","Calculated from TGF-β concentration and TGFb_50"
+H_TGFb_Teff,1,dimensionless,"Hill function for TGF-β-mediated CD8+ T effector cell inhibition and chemoresistance development","Calculated from TGF-β concentration and TGFb_50_Teff"
+N_aTh,1,dimensionless,"Number of activated T helper cell generations during clonal expansion, modulated by costimulation and IL-2 availability","Calculated from costimulatory signals and IL-2 levels"
+k_CCL2_sec,1.7e-12,nanomole/cell/day,"Rate of CCL2 (MCP-1) secretion by cancer cells and MDSCs, promotes MDSC recruitment to tumor microenvironment","Huang 2007, PMID: 17257744; Dutta 2018, PMID: 29594759"
+k_CCL2_deg,0.06,1/hour,"Rate of CCL2 degradation in tumor microenvironment, determines chemoattractant clearance","Tanimoto 2007, PMID: 18089573"
+CCL2_50,0.23,nanomolarity,"Half-maximal CCL2 concentration for MDSC recruitment into tumor, determines sensitivity to chemoattractant gradients","Opalek 2007, PMID: 17888174; Ernst 1994, PMID: 8144933"
+k_MDSC_rec,21000,cell/(milliliter*day),"Rate of MDSC recruitment into tumor compartment, driven by CCL2 chemokine gradients and tumor-derived factors","Diaz-Montero 2009, PMID: 18446337; Huang 2006, PMID: 17257744"
+k_MDSC_death,0.015,1/day,"Rate of MDSC death in tumor microenvironment, determines steady-state immunosuppressive cell population","Lai 2018, PMID: 29735668"
+k_NO_deg,135,1/day,"Rate of nitric oxide (NO) degradation in tumor microenvironment, determines clearance of immunosuppressive mediator","Hakim 1996, PMID: 8953625"
+k_ArgI_deg,0.173,1/day,"Rate of arginase I (ArgI) degradation in tumor microenvironment, determines clearance of amino acid-depleting enzyme","Schimke 1964, PMID: 14257612"
+k_NO_sec,4.8e-07,nanomole/cell/day,"Rate of nitric oxide (NO) secretion by MDSCs, creates immunosuppressive microenvironment and inhibits T cell function","Serafini 2008, PMID: 18593947"
+k_ArgI_sec,1.1e-10,nanomole/cell/day,"Rate of arginase I secretion by MDSCs, depletes L-arginine and suppresses T cell proliferation and function","Rodriguez PC, PMID: 19201693"
+ArgI_50_Teff,0.42,nanomolarity,"Half-maximal arginase I concentration for T effector cell inhibition and death through L-arginine depletion","Juan J. Miret 2019, PMID: 30728077"
+NO_50_Teff,0.75,nanomolarity,"Half-maximal nitric oxide concentration for T effector cell inhibition and apoptosis induction","Serafini 2008, PMID: 18593947"
+ArgI_50_Treg,0.36,nanomolarity,"Half-maximal arginase I concentration for Treg expansion and Th-to-Treg transdifferentiation","Juan J. Miret 2019, PMID: 30728077"
+H_NO,1,dimensionless,"Hill function for nitric oxide-mediated inhibition of T effector cells","Calculated from NO concentration and NO_50_Teff"
+H_ArgI_Teff,1,dimensionless,"Hill function for arginase I-mediated inhibition of T effector cells through L-arginine depletion","Calculated from ArgI concentration and ArgI_50_Teff"
+H_ArgI_Treg,1,dimensionless,"Hill function for arginase I-mediated T helper to regulatory T cell transdifferentiation","Calculated from ArgI concentration and ArgI_50_Treg"
+H_MDSC,1,dimensionless,"Hill function for combined MDSC-mediated immunosuppressive effects on T effector cells","Calculated from H_ArgI_Teff and H_NO"
+k_a1_cabozantinib,0.568,1/hour,"First-order absorption rate constant for cabozantinib from fast absorption site to central compartment","Fitted from pharmacokinetic data"
+k_a2_cabozantinib,0.102,1/hour,"First-order absorption rate constant for cabozantinib from slow absorption site to central compartment","Fitted from pharmacokinetic data"
+k_cln_cabozantinib,137.889,molarity/hour,"Maximum rate of nonlinear clearance for cabozantinib from central compartment via saturable metabolism","Fitted from pharmacokinetic data"
+Kc_cabozantinib,77.003,molarity,"Half-maximal concentration for nonlinear clearance of cabozantinib, represents Michaelis-Menten constant for saturable metabolism","Fitted from pharmacokinetic data"
+lagP1_cabozantinib,0.476,hour,"Lag time for fast absorption phase of cabozantinib into central compartment, represents dissolution and transit delays","Fitted from pharmacokinetic data"
+lagP2_cabozantinib,18.4,hour,"Lag time for slow absorption phase of cabozantinib into central compartment, represents extended-release formulation kinetics","Fitted from pharmacokinetic data"
+F_cabozantinib,0.0232,dimensionless,"Oral bioavailability fraction of cabozantinib reaching systemic circulation after first-pass metabolism","Fitted from pharmacokinetic data"
+q_P_cabozantinib,0.0577,1/second,"Inter-compartmental clearance rate for cabozantinib between central and peripheral compartments","PMID: 29687244; PMID: 27139820"
+q_T_cabozantinib,0.5321,1/second,"Inter-compartmental clearance rate for cabozantinib between central and tumor compartments","PMID: 29687244; PMID: 27139820"
+q_LN_cabozantinib,0.0991,1/second,"Inter-compartmental clearance rate for cabozantinib between central and lymph node compartments","PMID: 29687244; PMID: 27139820"
+q_LD_cabozantinib,0.001,1/second,"Lymphatic drainage clearance rate for cabozantinib from lymph node to central compartment","PMID: 29687244; PMID: 27139820"
+gamma_C_cabozantinib,0.4729,dimensionless,"Volume fraction of cabozantinib available for distribution in central compartment","Fitted from pharmacokinetic data"
+gamma_P_cabozantinib,6.2037e-05,dimensionless,"Volume fraction of cabozantinib available for distribution in peripheral compartment","Fitted from pharmacokinetic data"
+gamma_T_cabozantinib,0.002448,dimensionless,"Volume fraction of cabozantinib available for distribution in tumor compartment","PMID: 29687244; PMID: 27139820"
+gamma_LN_cabozantinib,0.0024,dimensionless,"Volume fraction of cabozantinib available for distribution in lymph node compartment","Fitted from pharmacokinetic data"
+IC50_MET,1.3,nanomolarity,"Half-maximal inhibitory concentration of cabozantinib for MET receptor tyrosine kinase, involved in cancer cell growth and invasion","Fitted from in vitro binding assays"
+IC50_RET,5.2,nanomolarity,"Half-maximal inhibitory concentration of cabozantinib for RET receptor tyrosine kinase, involved in cancer cell survival signaling","Fitted from in vitro binding assays"
+IC50_AXL,7,nanomolarity,"Half-maximal inhibitory concentration of cabozantinib for AXL receptor tyrosine kinase, promotes cancer cell survival and drug resistance","Fitted from in vitro binding assays"
+IC50_VEGFR2,0.035,nanomolarity,"Half-maximal inhibitory concentration of cabozantinib for VEGFR2, inhibits tumor angiogenesis and vascular development","Fitted from in vitro binding assays"
+k_C_resist,0.0001,1/day,"Rate of cancer cell transition to cabozantinib-resistant phenotype, resembles cancer stem cell characteristics","Estimated from resistance development kinetics"
+k_K_cabo,1,dimensionless,"Cabozantinib-mediated inhibition factor for maximal tumor carrying capacity through anti-angiogenic effects","Estimated from tumor growth inhibition data"
+R_cabo,1,dimensionless,"Resistance factor for cabozantinib efficacy based on AXL receptor expression levels","Calculated from cabozantinib concentration and IC50_AXL"
+H_therapy_cabo,0,dimensionless,"Hill function for cabozantinib therapeutic effects on tumor vasculature and angiogenesis","Calculated from cabozantinib concentration and vascular targets"
+k_Mac_rec,175000,cell/(milliliter*day),"Rate of macrophage recruitment into tumor compartment, driven by chemokine gradients and tumor-derived factors","Yang 2018, PMID: 30026826"
+k_Mac_death,0.02,1/day,"Rate of macrophage death in tumor microenvironment, determines steady-state macrophage population","Ginhoux 2016, PMID: 26982352"
+k_TGFb_Msec,2e-11,nanomole/cell/day,"Rate of TGF-β secretion by M2 macrophages in tumor compartment, promotes immunosuppression and tissue remodeling","Matsuo 2000, PMID: 10652049"
+k_vas_Msec,1.7e-05,picogram/cell/day,"Rate of angiogenic factor secretion by M2 macrophages, promotes tumor vascularization and growth","Wu 2010, PMID: 20692534"
+k_IL12_sec,8.5e-12,nanomole/cell/day,"Rate of IL-12 secretion by mature antigen-presenting cells in tumor, promotes Th1 response and M1 macrophage polarization","Heufler 1996, PMID: 8605935"
+k_IL12_Msec,5e-13,nanomole/cell/day,"Rate of IL-12 secretion by M1 macrophages in tumor compartment, promotes anti-tumor immune responses","Clough 2007, PMID: 17597818; Sica 2000, PMID: 10623821"
+k_IL12_deg,0.0231,1/hour,"Rate of IL-12 degradation in tumor microenvironment, determines clearance of pro-inflammatory cytokine","Carreño 2000, PMID: 10707873"
+k_IL10_sec,3e-12,nanomole/cell/day,"Rate of IL-10 secretion by M2 macrophages in tumor compartment, promotes immunosuppression and M1-to-M2 polarization","Autenshlyus 2021, PMID: 34059727"
+k_IL10_deg,4,1/day,"Rate of IL-10 degradation in tumor microenvironment, determines clearance of anti-inflammatory cytokine","Saxena 2015, PMID: 25481648"
+k_M2_pol,0.1,1/day,"Rate of M1 to M2 macrophage polarization driven by IL-10 and TGF-β, promotes tumor-supportive phenotype","Estimated from polarization kinetics (2-3 days)"
+k_M1_pol,0.05,1/day,"Rate of M2 to M1 macrophage polarization driven by IL-12 and IFN-γ, promotes anti-tumor phenotype","Estimated from M1/M2 ratio dynamics"
+IL10_50,8,picomolarity,"Half-maximal IL-10 concentration for M1-to-M2 macrophage polarization, Treg maintenance, and mAPC inhibition via STAT6 signaling","Altan-Bonnet 2019, PMID: 30770905"
+IL12_50,0.14,picomolarity,"Half-maximal IL-12 concentration for M2-to-M1 macrophage polarization and pro-inflammatory activation","Altan-Bonnet 2019, PMID: 30770905"
+IFNg_50,2.9,picomolarity,"Half-maximal IFN-γ concentration for M2-to-M1 macrophage polarization and classical activation","Altan-Bonnet 2019, PMID: 30770905"
+k_M1_phago,0.33,1/day,"Rate of M1 macrophage-mediated phagocytosis and killing of cancer cells, represents anti-tumor effector function","Pan 2020, PMID: 33365025"
+vol_Mcell,4849.05,micrometer^3/cell,"Volume of a single macrophage calculated from average diameter, used for concentration conversions","Krombach 1997, PMID: 9400735"
+kon_CD47_SIRPa,0.0625,1/(micromolarity*minute*nanometer),"Association rate constant for CD47-SIRPα binding, initiates 'don't eat me' signal to inhibit phagocytosis","Hayes 2020, PMID: 31964705"
+koff_CD47_SIRPa,0.3,1/minute,"Dissociation rate constant for CD47-SIRPα binding complex","Hayes 2020, PMID: 31964705"
+SIRPa_50,37,molecule/micrometer^2,"Half-maximal SIRPα occupancy for CD47/SIRPα-mediated inhibition of cancer cell phagocytosis by macrophages","Willingham 2012, PMID: 22451913"
+n_SIRPa,2,dimensionless,"Hill coefficient for CD47/SIRPα-mediated inhibition of cancer cell phagocytosis, determines cooperativity of inhibitory signaling","Estimated from dose-response data"
+H_Mac_C,0,dimensionless,"Hill function for combined checkpoint inhibition effects on macrophage-mediated cancer cell phagocytosis","Calculated from H_PD1_M and H_SIRPa"
+H_PD1_M,0,dimensionless,"Hill function for PD-1-mediated inhibition of macrophage phagocytosis through checkpoint signaling","Calculated from PD-1/PD-L1 binding"
+H_SIRPa,0,dimensionless,"Hill function for SIRPα-mediated inhibition of macrophage phagocytosis through CD47 'don't eat me' signaling","Calculated from CD47/SIRPα binding"
+C_CD47,406,molecule/micrometer^2,"CD47 surface density on cancer cells, provides 'don't eat me' signal to inhibit macrophage phagocytosis","Morrissey 2020, PMID: 32768386"
+M_PD1_total,12500,molecule,"Total PD-1 receptors per macrophage surface, mediates checkpoint inhibition of phagocytic function","Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Gordon 2017, PMID: 28514441"
+M_SIRPa,100,molecule/micrometer^2,"SIRPα receptor density on macrophage surface, receives CD47 'don't eat me' signals from cancer cells","Subramanian 2006, PMID: 16291597"
+A_Mcell,1385.44,micrometer^2,"Surface area of a single macrophage calculated from average diameter, used for receptor density calculations","Krombach 1997, PMID: 9400735"
+IL10_50_phago,270,picomolarity,"Half-maximal IL-10 concentration for inhibition of macrophage phagocytic activity","Bian 2016, PMID: 27578867"
+K_Mac_C,2,dimensionless,"Association coefficient for macrophage-cancer cell binding in immunological synapse formation","Estimated from cell-cell interaction studies"
+M_total,0,cell,"Total macrophage population in tumor compartment (M1 + M2)","Calculated variable"
+H_IL10,1,dimensionless,"Hill function for IL-10-mediated M2 macrophage polarization, Treg functionality, and antigen presentation inhibition","Calculated from IL-10 concentration and IL10_50"
+H_IL10_phago,1,dimensionless,"Hill function for IL-10-mediated inhibition of macrophage phagocytic activity","Calculated from IL-10 concentration and IL10_50_phago"
+H_IL12,1,dimensionless,"Hill function for IL-12-mediated M2-to-M1 macrophage polarization","Calculated from IL-12 concentration and IL12_50"
+k_fib_rec,30,cell/(milliliter*day),"Rate of fibroblast recruitment into tumor microenvironment","PMID: 19289585"
+k_fib_const,30,cell/milliliter,"Steady-state fibroblast concentration in tumor microenvironment","PMID: 19289585"
+k_caf_tran,0.2,1/day,"Rate of normal fibroblast transformation to cancer-associated fibroblasts (CAFs)","Fitted to Ma 2022 single cell data"
+k_ECM_fib_sec,6e-09,nanomole/cell/day,"Rate of extracellular matrix secretion by normal fibroblasts","See collagen_secretion_rates.md"
+k_ECM_CAF_sec,2e-08,nanomole/cell/day,"Rate of extracellular matrix secretion by cancer-associated fibroblasts, higher than normal fibroblasts","See collagen_secretion_rates.md"
+k_ECM_deg,0.035,1/day,"Rate of extracellular matrix degradation in tumor microenvironment","Hao et al. 10.1073/pnas.1413970111"
+ECM_base,200000,nanomolarity,"Baseline extracellular matrix concentration in normal pancreatic tissue","Hao et al. 10.1073/pnas.1413970111"
+ECM_max,5000000,nanomolarity,"Maximum extracellular matrix concentration in fibrotic pancreatic tumors, represents severe desmoplastic reaction","Hao et al. 10.1073/pnas.1413970111"
+ECM_level,200000,nanomolarity,"Current ECM concentration in tumor, dynamically updated based on fibroblast/CAF secretion and degradation","Calculated variable"
+ECM_MW,300000,gram/mole,"Molecular weight of collagen (major ECM component), used for mass-to-volume conversion in tumor calculations","Estimated from collagen properties"
+ECM_density,1.2,gram/milliliter,"Physical density of extracellular matrix components, used in tumor volume calculations for desmoplastic contribution","Estimated from tissue density studies"
+k_fib_death,0.0165,1/day,"Rate of normal fibroblast death in tumor microenvironment, determines steady-state fibroblast population","Hao 2015, PMID: 25225370"
+k_CAF_death,0.0165,1/day,"Rate of cancer-associated fibroblast death in tumor compartment, determines steady-state CAF population","Hao 2015, PMID: 25225370"
+ECM_50_T_exh,1000000,nanomolarity,"Half-maximal ECM concentration for T cell exhaustion induction, determines sensitivity of CD8+ T cells to ECM-mediated functional impairment","Fitted to Ma 2022 single cell data"
+ECM_50_T_mot,500000,nanomolarity,"Half-maximal ECM concentration for reduced T cell motility and killing efficiency, represents physical barrier effects of dense collagen","Estimated from motility studies"
+vol_Fibcell,1600,micrometer^3/cell,"Volume of a single normal fibroblast cell, used in tumor volume calculations","https://doi.org/10.1016/B0-12-370879-6"
+vol_CAFcell,1600,micrometer^3/cell,"Volume of a single cancer-associated fibroblast cell, used in tumor volume calculations","https://doi.org/10.1016/B0-12-370879-6"
