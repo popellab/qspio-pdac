@@ -47,9 +47,9 @@ quality_metrics:
 
 parameter_estimates:
   parameter_location_type: "median"
-  parameter_location_value: 3164
+  parameter_location_value: 3165
   parameter_scale_type: "IQR"
-  parameter_scale_value: [2745, 3650]
+  parameter_scale_value: [2743, 3647]
 
   derivation_process:
     data_type: "summary_statistics"
@@ -62,40 +62,101 @@ parameter_estimates:
     location_derivation_code: |
       ```r
       # Reproducible Monte Carlo for vol_CAFcell (μm^3/cell)
-      # Anchors:
-      #  - Human fibroblast Coulter volumes: 2010 and 2220 μm^3 (VASQUEZ_1982)
-      #  - CAFs (myofibroblasts) are larger; use conservative activation factor ~ Lognormal
-      #    with median = 1.5 and 10th–90th percentile = [1.2, 2.0]
-      #    (well below the ~5× 2D area difference in HILLSLEY_2022_SREP)
+      # --------------------------------------------------------------------
+      # GOAL
+      #   Estimate the spherical-equivalent volume of an activated CAF by
+      #   starting from measured human fibroblast volumes (Coulter counter)
+      #   and applying a conservative activation (myofibroblast) size factor.
+      #
+      # DATA ANCHORS (from literature):
+      #   - Baseline fibroblast volumes (Coulter): 2010 and 2220 μm^3 per cell
+      #       -> VASQUEZ_1982 reports 2.01 and 2.22 μL / 10^6 cells
+      #          (1 μL = 10^9 μm^3) => 2010 & 2220 μm^3.
+      #   - Nuclear volume plausibility floor: ~500 μm^3 (NUCLEUS_BNID)
+      #       -> used only as a hard lower bound to avoid nonphysical draws.
+      #   - Activation (myofibroblast vs fibroblast) evidence:
+      #       -> HILLSLEY_2022_SREP shows ~5× larger 2D area for
+      #          myofibroblasts (≈22,000 vs 4,000 μm^2).
+      #       -> 2D area ≠ 3D volume; true volume scaling is uncertain and
+      #          likely < 5×. We therefore adopt a conservative factor.
+      #
+      # MODELING CHOICES (documented assumptions):
+      #   A) Baseline fibroblast volume distribution (vf):
+      #      - We have two reported means (2010, 2220 μm^3). With no further
+      #        dispersion data, we approximate vf ~ Normal(mean, sd) using the
+      #        sample mean/SD of these two points, then truncate at 500 μm^3
+      #        (nuclear-volume-based plausibility floor).
+      #      - We intentionally do NOT center on the WI-38 mean (2260 μm^3)
+      #        to avoid overweighting a single dataset; WI-38 is used only
+      #        as a magnitude cross-check elsewhere in the doc.
+      #
+      #   B) Activation factor distribution (f_act):
+      #      - We need a positive multiplicative factor; lognormal is a natural
+      #        choice (support on R+; multiplicative effects).
+      #      - To be conservative relative to the ~5× 2D area difference,
+      #        we set the lognormal's median at 1.5 (i.e., typical CAF is 50%
+      #        larger than a quiescent fibroblast) and constrain the middle
+      #        80% (10th–90th percentiles) to [1.2, 2.0].
+      #        * Interpretation:
+      #          - 10% of CAFs < 1.2× baseline (modest activation)
+      #          - 10% of CAFs > 2.0× baseline (strong activation)
+      #        * This deliberately under-shoots the 5× area ratio to avoid
+      #          overinflating 3D volume from 2D morphology.
+      #      - Parameterization from quantiles:
+      #          Let X ~ LogNormal(mu_l, sigma_l).
+      #          median(X) = exp(mu_l)  =>  mu_l = log(median_f).
+      #          For symmetric central quantiles, with z = Φ^{-1}(0.9),
+      #          log(q90) = mu_l + z*sigma_l and log(q10) = mu_l − z*sigma_l.
+      #          Therefore sigma_l = (log(q90) − log(q10)) / (2*z).
+      #
+      # SIMULATION DETAILS:
+      #   - B = 200,000 draws (vectorized) for stable quantile estimates.
+      #   - set.seed(42) for reproducibility.
+      #
+      # OUTPUT:
+      #   - Median and IQR (Q1, Q3) of v_caf = vf * f_act, in μm^3.
+      # --------------------------------------------------------------------
 
       set.seed(42)
       B <- 200000
 
-      # Base fibroblast volume distribution (truncate at >0)
-      vf_mu <- mean(c(2010, 2220))
-      vf_sd <- sd(c(2010, 2220))        # sample SD from two reported means
-      vf    <- pmax(rnorm(B, mean = vf_mu, sd = vf_sd), 500)
+      # --- A) Baseline fibroblast volume vf (μm^3) -------------------------
+      vf_mu <- mean(c(2010, 2220))     # sample mean of the two anchors
+      vf_sd <- sd(c(2010, 2220))       # sample SD from the two anchors
+      vf_raw <- rnorm(B, mean = vf_mu, sd = vf_sd)
+      vf <- pmax(vf_raw, 500)          # plausibility floor from nucleus volume
 
-      # Lognormal activation factor from specified quantiles
-      median_f <- 1.5
-      q10 <- 1.2; q90 <- 2.0
-      z <- 1.2815515655446
-      mu_l    <- log(median_f)
-      sigma_l <- (log(q90) - log(q10)) / (2*z)
+      # --- B) Activation factor f_act (dimensionless, lognormal) -----------
+      median_f <- 1.5                   # conservative central tendency (< 5× area)
+      q10 <- 1.2                        # 10th percentile (lower tail)
+      q90 <- 2.0                        # 90th percentile (upper tail)
 
+      # Convert chosen quantiles to (mu_l, sigma_l) of the lognormal
+      z <- 1.2815515655446              # Φ^{-1}(0.90); symmetric about the median
+      mu_l    <- log(median_f)          # ensures median(exp(N(mu_l, sigma_l^2))) = median_f
+      sigma_l <- (log(q90) - log(q10)) / (2 * z)
+
+      # Draw activation multipliers
       f_act <- rlnorm(B, meanlog = mu_l, sdlog = sigma_l)
 
-      # CAF volume
-      v_caf <- vf * f_act
+      # --- C) CAF volume draws ---------------------------------------------
+      v_caf <- vf * f_act               # multiplicative effect on volume (μm^3)
 
-      # Summary (μm^3)
-      c(median = as.numeric(median(v_caf)),
+      # --- D) Summaries (μm^3) ---------------------------------------------
+      out <- c(
+        median = as.numeric(median(v_caf)),
         Q1     = as.numeric(quantile(v_caf, 0.25)),
-        Q3     = as.numeric(quantile(v_caf, 0.75)))
+        Q3     = as.numeric(quantile(v_caf, 0.75))
+      )
+
+      # Optional: print or return
+      out
       ```
     scale_derivation_code: |
       ```r
-      # IQR explicitly:
+      # IQR explicitly returned from the same Monte Carlo sample `v_caf`.
+      # Keeping this separate makes it clear that the scale (uncertainty)
+      # propagates both baseline dispersion and activation-factor uncertainty.
       unname(quantile(v_caf, probs = c(0.25, 0.75)))
       ```
     other_derivation_notes: |
