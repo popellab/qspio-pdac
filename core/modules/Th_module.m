@@ -10,9 +10,8 @@
 
 function model = Th_module(model,params)
 
-% nT0 is naive CD4+, T0 is CD4+/Treg
+% nTreg is naive CD4+, Treg is CD4+/Treg
 species_name = ['Th'];
-n_clones = 'n_T1_clones'; % number of tumor neoantigen clones
 
 % Add Species
 % Activated T cells
@@ -75,36 +74,36 @@ addrule(model,'H_TGFb_Teff = V_T.TGFb/(V_T.TGFb+TGFb_50_Teff)','repeatedAssignme
 
 % Add Reactions
 % Naive T cell activation
-reaction = addreaction(model,'V_LN.nT0 -> null');
-    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nT0']);
+reaction = addreaction(model,'V_LN.nTreg -> null');
+    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nTreg']);
     set(reaction,'Notes','Naive T cell activation');
 reaction = addreaction(model,'null -> V_LN.aT');
-    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nT0*' n_clones]);
+    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nTreg*n_CD8_clones']);
     set(reaction,'Notes','Naive T cell activation');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aT -> null');
-    set(reaction,'ReactionRate','(k_T0_pro/N_aTh)*V_LN.aT');
+    set(reaction,'ReactionRate','(k_CD4_pro/N_aTh)*V_LN.aT');
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 reaction = addreaction(model,'null -> V_LN.T');
-    set(reaction,'ReactionRate','(k_T0_pro/N_aTh)*2^N_aTh*V_LN.aT'); % *(1-H_PD1_APC)
+    set(reaction,'ReactionRate','(k_CD4_pro/N_aTh)*2^N_aTh*V_LN.aT'); % *(1-H_PD1_APC)
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 % Differentiation between Treg and Th Cells
-reaction = addreaction(model,'V_T.T -> V_T.T0');
+reaction = addreaction(model,'V_T.T -> V_T.Treg');
     set(reaction,'ReactionRate','k_Th_Treg*V_T.T*H_TGFb');
     set(reaction,'Notes',['Differentiation between Treg and Th Cells']);
 
 % T cell Death
 reaction = addreaction(model,'V_C.T -> null');
-    set(reaction,'ReactionRate','k_T0_death*V_C.T');
+    set(reaction,'ReactionRate','k_CD4_death*V_C.T');
     set(reaction,'Notes','T cell death in the central compartment');
 reaction = addreaction(model,'V_P.T -> null');
-    set(reaction,'ReactionRate','k_T0_death*V_P.T');
+    set(reaction,'ReactionRate','k_CD4_death*V_P.T');
     set(reaction,'Notes','T cell death in the peripheral compartment');
 reaction = addreaction(model,'V_LN.T -> null');
-    set(reaction,'ReactionRate','k_T0_death*V_LN.T');
+    set(reaction,'ReactionRate','k_CD4_death*V_LN.T');
     set(reaction,'Notes','T cell death in the lymph node compartment');
 reaction = addreaction(model,'V_T.T -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_T0_death*V_T.T');
+    set(reaction,'ReactionRate','k_CD4_death*V_T.T');
     set(reaction,'Notes','T cell death in the tumor compartment');
 
 % T cell clearance upon Ag clearance
@@ -115,19 +114,19 @@ reaction = addreaction(model,'V_T.T -> V_T.Th_exh');
 % T cell transport
 % Central & Peripheral
 reaction = addreaction(model,'V_C.T -> V_P.T');
-    set(reaction,'ReactionRate','q_T0_P_in*V_C.T');
+    set(reaction,'ReactionRate','q_Treg_P_in*V_C.T');
     set(reaction,'Notes','T cell transport into the peripheral compartment');
 reaction = addreaction(model,'V_P.T -> V_C.T');
-    set(reaction,'ReactionRate','q_T0_P_out*V_P.T');
+    set(reaction,'ReactionRate','q_Treg_P_out*V_P.T');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
 
 % Central & tumor
 reaction = addreaction(model,'V_C.T -> V_T.T');
-    set(reaction,'ReactionRate','q_T0_T_in*V_T*V_C.T*(C_total^2/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.T*(C_total^2/(C_total^2 + Kc_rec))');
     set(reaction,'Notes','T cell transport into the tumor compartment');
 % Central & LN
 reaction = addreaction(model,'V_LN.T -> V_C.T');
-    set(reaction,'ReactionRate','q_T0_LN_out*V_LN.T');
+    set(reaction,'ReactionRate','q_Treg_LN_out*V_LN.T');
     set(reaction,'Notes','T cell transport out of the lymph node compartment');
 
 % IL2 Reactions
@@ -143,7 +142,7 @@ reaction = addreaction(model,'null -> V_T.TGFb');
     set(reaction,'Notes','TGFb secretion by triple-negative breast cancer cells');
 % TGFb Secretion by Activated Treg Cells
 reaction = addreaction(model,'null -> V_T.TGFb');
-   set(reaction,'ReactionRate','k_TGFb_Tsec*V_T.T0');
+   set(reaction,'ReactionRate','k_TGFb_Tsec*V_T.Treg');
    set(reaction,'Notes','TGFb secretion from activated T cells in tumor');
 
 

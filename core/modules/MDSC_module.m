@@ -30,7 +30,7 @@ function model = MDSC_module(model,params,varargin)
 
 % Optional Inputs
 in = inputParser;
-addOptional(in,'cancer_types',{'C1'});
+addOptional(in,'cancer_types',{'chemo_sens'});
 addParameter(in,'inostat',1);
 addParameter(in,'drugName','entinostat');
 % Parse Inputs
@@ -212,7 +212,7 @@ for i = 1:length(model.reaction)
         end
     end
     % Update Th-to-Treg transdifferentiation
-    if strcmp(model.reaction(i).reaction, 'V_T.Th -> V_T.T0')
+    if strcmp(model.reaction(i).reaction, 'V_T.Th -> V_T.Treg')
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_ArgI_Treg'];
     end
 end

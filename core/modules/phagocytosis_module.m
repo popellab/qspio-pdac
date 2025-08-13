@@ -111,7 +111,7 @@ x = addspecies(comp,'CD80m',0,'InitialAmountUnits','molecule/micrometer^2');
 
 p = addparameter(model,'A_Mcell' ,params.A_Mcell.Value ,'ValueUnits',params.A_Mcell.Units);
     set(p,'Notes',['Surface area of the macrophage ' params.A_Mcell.Notes]);
-Cname = 'C1';
+Cname = 'chemo_sens';
 % Initial Conditions
 addrule(model,[comp.Name,'.PD1 = M_PD1_total /A_Mcell' ] ,'initialAssignment');
 addrule(model,[comp.Name,'.SIRPa = M_SIRPa'] ,'initialAssignment');

@@ -197,7 +197,7 @@ end
 % Update Treg-mediated Teff exhaustion and APC maturation
 idx = [];
 for i = 1:length(model.reaction)
-    if strcmp(model.reaction(i).reaction, 'V_T.T1 -> V_T.T1_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg'))
+    if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg'))
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10'];
     elseif strcmp(model.reaction(i).reaction, 'V_T.APC -> V_T.mAPC') && ~isempty(strfind(model.reaction(i).ReactionRate, 'c/(c+c50)'))
         model.reaction(i).ReactionRate = 'k_APC_mat*V_T.APC*H_IL12*(1-H_IL10)';

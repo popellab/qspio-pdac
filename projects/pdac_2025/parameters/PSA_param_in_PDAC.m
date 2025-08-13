@@ -46,11 +46,11 @@ function params = PSA_param_in_PDAC
 params.names = {};
 
 % Cancer cell growth rate
-% params.names = [params.names; 'k_C1_growth'];
-% params.k_C1_growth.Median = log(0.0066);
-% params.k_C1_growth.Sigma = 0.7;
-% params.k_C1_growth.Sampling   = 'lognormal';
-% params.k_C1_growth.ScreenName = 'Rate of tumor growth';
+% params.names = [params.names; 'k_chemo_sens_growth'];
+% params.k_chemo_sens_growth.Median = log(0.0066);
+% params.k_chemo_sens_growth.Sigma = 0.7;
+% params.k_chemo_sens_growth.Sampling   = 'lognormal';
+% params.k_chemo_sens_growth.ScreenName = 'Rate of tumor growth';
 
 % params.names = [params.names; 'k_C_resist'];
 % params.k_C_resist.UpperBound = 1e-4;
@@ -58,12 +58,12 @@ params.names = {};
 % params.k_C_resist.Sampling   = 'loguniform';
 % params.k_C_resist.ScreenName = 'Rate of chemo-resistance development to cabozantinib';
 
-% C1 basal death rate
-% params.names = [params.names; 'k_C1_death'];
-% params.k_C1_death.UpperBound = 0.001;
-% params.k_C1_death.LowerBound = 0.00001;
-% params.k_C1_death.Sampling   = 'loguniform';
-% params.k_C1_death.ScreenName = 'Rate of apoptotic cancer cell death';
+% chemo_sens basal death rate
+% params.names = [params.names; 'k_chemo_sens_death'];
+% params.k_chemo_sens_death.UpperBound = 0.001;
+% params.k_chemo_sens_death.LowerBound = 0.00001;
+% params.k_chemo_sens_death.Sampling   = 'loguniform';
+% params.k_chemo_sens_death.ScreenName = 'Rate of apoptotic cancer cell death';
 
 % T cell exhaustion by cancer cell
 % params.names = [params.names; 'k_T1'];
@@ -94,17 +94,17 @@ params.k_P1_d1.Sampling   = 'lognormal';
 params.k_P1_d1.ScreenName = 'Kd of tumor neoantigens';
 
 % Tumor mutational Burden
-params.names = [params.names; 'n_T1_clones'];
-params.n_T1_clones.Median = log(35);
-params.n_T1_clones.Sigma = 0.7;
-params.n_T1_clones.Sampling   = 'lognormal';
-params.n_T1_clones.ScreenName = 'Tumor-specific T cell clone';
+params.names = [params.names; 'n_CD8_clones'];
+params.n_CD8_clones.Median = log(35);
+params.n_CD8_clones.Sigma = 0.7;
+params.n_CD8_clones.Sampling   = 'lognormal';
+params.n_CD8_clones.ScreenName = 'Tumor-specific T cell clone';
 
-params.names = [params.names; 'n_T0_clones'];
-params.n_T0_clones.Median = log(63);
-params.n_T0_clones.Sigma = 0.7;
-params.n_T0_clones.Sampling   = 'lognormal';
-params.n_T0_clones.ScreenName = 'Self-antigen-specific T cell clone';
+params.names = [params.names; 'n_Treg_clones'];
+params.n_Treg_clones.Median = log(63);
+params.n_Treg_clones.Sigma = 0.7;
+params.n_Treg_clones.Sampling   = 'lognormal';
+params.n_Treg_clones.ScreenName = 'Self-antigen-specific T cell clone';
 
 % Number of T Cell Divisions during Activation by IL-2
 params.names = [params.names; 'N_IL2_CD8'];

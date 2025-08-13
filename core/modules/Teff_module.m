@@ -58,7 +58,7 @@ H_APC = 'H_mAPC';
 nCD8_div = addparameter(model,'nCD8_div',params.nCD8_div.Value,'ValueUnits',params.nCD8_div.Units);
     set(nCD8_div,'Notes',['T Cell Diversity ',params.nCD8_div.Notes]);
 n_clones_tum = addparameter(model,'n_clones_tum',params.n_clones_tum.Value,'ValueUnits',params.n_clones_tum.Units);
-    set(n_clones_tum,'Notes',['Number of T cell clones ' params.n_clones_tum.Notes]);
+    set(n_clones_tum,'Notes',['Number of tumor-specific T cell clones ' params.n_clones_tum.Notes]);
 q_nCD8_LN_in = addparameter(model,'q_nCD8_LN_in',params.q_nCD8_LN_in.Value,'ValueUnits',params.q_nCD8_LN_in.Units);
     set(q_nCD8_LN_in,'Notes',['Rate of naive T cell transport into the LN ' params.q_nCD8_LN_in.Notes]);
 q_CD8_LN_out = addparameter(model,'q_CD8_LN_out',params.q_CD8_LN_out.Value,'ValueUnits',params.q_CD8_LN_out.Units);
@@ -273,7 +273,7 @@ if (first_call)
         set(reaction,'Notes','IL2 degradation');
     % IL2 Consumption
     reaction = addreaction(model,'V_LN.IL2 -> null');
-        set(reaction,'ReactionRate','k_IL2_cons*V_LN.T1*V_LN.IL2/(IL2_50+V_LN.IL2)');
+        set(reaction,'ReactionRate','k_IL2_cons*V_LN.CD8*V_LN.IL2/(IL2_50+V_LN.IL2)');
         set(reaction,'Notes','IL2 consumption by T cells');
 end
 % IL2 Secretion by Activated T Cells

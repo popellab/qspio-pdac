@@ -40,4 +40,12 @@ for i = 1:length(C)
             rate,P,C{i},C{i},C{i},C{i},P,C{i},R_T);
     end
 end
-rate = ['n_T' ID '_clones*(' rate ')'];
+% Map antigen ID to the new parameter naming convention
+if strcmp(ID, '0')
+    n_clones_param = 'n_Treg_clones';  % self-antigens (renamed from n_clones_slf)
+elseif strcmp(ID, '1')  
+    n_clones_param = 'n_CD8_clones';  % tumor antigens (renamed from n_clones_tum)
+else
+    error('Unknown antigen ID: %s. Expected ''0'' (self) or ''1'' (tumor)', ID);
+end
+rate = [n_clones_param '*(' rate ')'];

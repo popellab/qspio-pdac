@@ -39,7 +39,15 @@ pTCR_MHC_tot = addparameter(model,'pTCR_MHC_tot',0,'ValueUnits',params.TCR_tot.U
     set(pTCR_MHC_tot,'Notes',['Total number of MHC-' epitope_name '-TCR complexes of all different activation levels (see Rules)']);
 
 % This only works with 1 MHC at the moment
-P_T = ['A_s.' Mp '/ n_' Tcell_name '_clones'];
+% Map T-cell names to correct clone parameter names
+if strcmp(Tcell_name, 'T0')
+    clone_param = 'n_Treg_clones';
+elseif strcmp(Tcell_name, 'T1')
+    clone_param = 'n_CD8_clones';
+else
+    clone_param = ['n_' Tcell_name '_clones']; % fallback for other types
+end
+P_T = ['A_s.' Mp '/' clone_param];
 K_D = ['k_TCR_off/k_TCR_on'];
 C_T   = ['(0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot)) )'];
 alpha = ['(k_TCR_p /( k_TCR_off + k_TCR_p))'];

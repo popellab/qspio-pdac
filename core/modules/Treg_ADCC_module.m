@@ -98,9 +98,9 @@ R = addreaction(model, 'V_P.Treg_CTLA4_aCTLA4 + V_P.Treg_CTLA4 <-> V_P.Treg_CTLA
     set (R, 'Notes'       , 'binding and unbinding of CTLA4 to CTLA4-aCTLA4 on Treg surface in Peripheral compartment');
 
 % Treg Death through CTLA4 binding
-R = addreaction(model,'V_T.T0 -> null');
-    set(R,'ReactionRate','k_CTLA4_ADCC*V_T.T0*H_Treg_T');
+R = addreaction(model,'V_T.Treg -> null');
+    set(R,'ReactionRate','k_CTLA4_ADCC*V_T.Treg*H_Treg_T');
     set(R,'Notes','CTLA4 ADCC in the tumor compartment');
-R = addreaction(model,'V_P.T0 -> null');
-    set(R,'ReactionRate','k_CTLA4_ADCC*V_P.T0*H_Treg_P');
+R = addreaction(model,'V_P.Treg -> null');
+    set(R,'ReactionRate','k_CTLA4_ADCC*V_P.Treg*H_Treg_P');
     set(R,'Notes','CTLA4 ADCC in the peripheral compartment');

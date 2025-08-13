@@ -44,10 +44,10 @@ time_weeks = simData.time / 7;
 %% Tumor Growth
 subplot(2,3,1); hold on; box on;
 try
-    [~, C1, ~] = selectbyname(simData, 'C1');
-    [~, C2, ~] = selectbyname(simData, 'C2');
-    semilogy(time_weeks, C1, 'r-', 'LineWidth', 2);
-    semilogy(time_weeks, C2, 'g-', 'LineWidth', 2);
+    [~, chemo_sens, ~] = selectbyname(simData, 'chemo_sens');
+    [~, chemo_res, ~] = selectbyname(simData, 'chemo_res');
+    semilogy(time_weeks, chemo_sens, 'r-', 'LineWidth', 2);
+    semilogy(time_weeks, chemo_res, 'g-', 'LineWidth', 2);
     xlabel('Time (weeks)');
     ylabel('Cancer Cells');
     title('Cancer Cell Growth');

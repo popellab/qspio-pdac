@@ -75,13 +75,13 @@ if ismember('tumor', plot_selection)
     
     % Cancer cell populations
     subplot(2,3,1); hold on; box on;
-    simbio_plot_time(simData, 'C1', time_data, 'Color', [0.8, 0.2, 0.2], 'LineWidth', 2);
-    simbio_plot_time(simData, 'C2', time_data, 'Color', [0.2, 0.8, 0.2], 'LineWidth', 2);
+    simbio_plot_time(simData, 'chemo_sens', time_data, 'Color', [0.8, 0.2, 0.2], 'LineWidth', 2);
+    simbio_plot_time(simData, 'chemo_res', time_data, 'Color', [0.2, 0.8, 0.2], 'LineWidth', 2);
     simbio_plot_time(simData, 'K', time_data, 'Color', [0.2, 0.2, 0.8], 'LineWidth', 1, 'LineStyle', '--');
     xlabel(sprintf('Time (%s)', time_units)); 
     ylabel('Cancer Cells');
     set(gca, 'YScale', 'log', 'FontSize', 10);
-    legend('C1 (Clone 1)', 'C2 (Clone 2)', 'K (Capacity)', 'Location', 'best');
+    legend('chemo_sens (Clone 1)', 'chemo_res (Clone 2)', 'K (Capacity)', 'Location', 'best');
     title('Cancer Cell Populations');
     grid on; 
     try
@@ -459,7 +459,7 @@ if ismember('checkpoints', plot_selection)
         
         for i = 1:length(interactions)
             try
-                [~, complex_data, ~] = selectbyname(simData, sprintf('syn_T_C1.%s', interactions{i}));
+                [~, complex_data, ~] = selectbyname(simData, sprintf('syn_T_chemo_sens.%s', interactions{i}));
                 molecules = complex_data * A_syn.Value;
                 semilogy(time_data, molecules, 'Color', colors(i,:), 'LineWidth', 2);
                 legend_entries{i} = strrep(interactions{i}, '_', '-');
@@ -490,7 +490,7 @@ if ismember('checkpoints', plot_selection)
         
         for i = 1:length(interactions)
             try
-                [~, complex_data, ~] = selectbyname(simData, sprintf('syn_T_C1.%s', interactions{i}));
+                [~, complex_data, ~] = selectbyname(simData, sprintf('syn_T_chemo_sens.%s', interactions{i}));
                 molecules = complex_data * A_syn.Value;
                 semilogy(time_data, molecules, 'Color', colors(i,:), 'LineWidth', 2);
                 legend_entries{i} = strrep(interactions{i}, '_', '-');
@@ -517,8 +517,8 @@ if ismember('checkpoints', plot_selection)
     subplot(2,3,4); hold on; box on;
     try
         % Calculate inhibition as fraction of bound receptors
-        [~, PD1_total, ~] = selectbyname(simData, 'syn_T_C1.PD1_PDL1');
-        [~, PD1_blocked, ~] = selectbyname(simData, 'syn_T_C1.PD1_aPD1');
+        [~, PD1_total, ~] = selectbyname(simData, 'syn_T_chemo_sens.PD1_PDL1');
+        [~, PD1_blocked, ~] = selectbyname(simData, 'syn_T_chemo_sens.PD1_aPD1');
         
         inhibition_eff = PD1_blocked ./ (PD1_total + PD1_blocked + 1e-10) * 100;
         plot(time_data, inhibition_eff, 'Color', [0.8, 0.2, 0.4], 'LineWidth', 2);

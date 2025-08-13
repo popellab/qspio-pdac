@@ -92,6 +92,6 @@ reaction = addreaction(model,'null -> V_T.c');
     set(reaction,'Notes','Cytokine release in response to the tumour');
 
 % Update Hill Functions for APCs
-addrule(model,'H_APC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nT0*n_T0_clones+cell)','repeatedAssignment');
-addrule(model,'H_mAPC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nT1*n_T1_clones+cell)','repeatedAssignment');
-addrule(model,'H_APCh = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nT0*n_T1_clones+cell)','repeatedAssignment');
+addrule(model,'H_APC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');
+addrule(model,'H_mAPC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nCD8*n_CD8_clones+cell)','repeatedAssignment');
+addrule(model,'H_APCh = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nTreg*n_CD8_clones+cell)','repeatedAssignment');

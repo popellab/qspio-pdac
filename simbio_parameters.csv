@@ -5,7 +5,7 @@ day,1,day,"SimBiology unit parameter for time scale, mapped to 'second' with con
 vol_cell,1288.24933751266,micrometer^3/cell,"Average cancer cell volume calculated from diameter, used in tumor volume equation V_T and initial conditions",
 vol_Tcell,175.015709799539,micrometer^3/cell,"Average T cell volume calculated from diameter, contributes to total tumor volume alongside cancer cells",
 Ve_T,1,dimensionless,"Cellular volume fraction of tumor tissue, used as denominator in tumor volume calculation V_T = (cells*vol_cell)/Ve_T",
-C_total,0,cell,"Total cancer cell count across all phenotypes (C1+C2), calculated variable used in growth dynamics and T cell interactions",
+C_total,0,cell,"Total cancer cell count across all phenotypes (chemo_sens+chemo_res), calculated variable used in growth dynamics and T cell interactions",
 T_total,0,cell,"Total activated CD8+ T cell count in tumor compartment, calculated variable used in cytotoxicity and recruitment dynamics",
 T_total_LN,0,cell,"Total activated T cell count in tumor-draining lymph nodes, calculated variable for tracking immune activation",
 R_Tcell,1,cell/day,"Calculated rate of cancer cell cytotoxicity by CD8+ T cells, derived from k_C_CD8 baseline rate modified by checkpoint inhibition (PD-1/PD-L1, CTLA-4) and ECM-mediated suppression Hill functions","Calculated variable"

@@ -91,7 +91,7 @@ try
         set(reaction,'Notes','TGFb secretion by cancer cells');
     % TGFb Secretion by Activated Treg Cells
     reaction = addreaction(model,'null -> V_T.TGFb');
-       set(reaction,'ReactionRate','k_TGFb_Tsec*V_T.T0');
+       set(reaction,'ReactionRate','k_TGFb_Tsec*V_T.Treg');
        set(reaction,'Notes','TGFb secretion from activated T cells in tumor');
     % Secretion of TGFb
     reaction = addreaction(model,'null -> V_T.TGFb');
