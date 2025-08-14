@@ -16,6 +16,8 @@ __pycache__/
 # Node modules and React
 node_modules/
 parameter-browser/build/
+parameter-browser/public/webr/
+parameter-browser/public/webr.*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

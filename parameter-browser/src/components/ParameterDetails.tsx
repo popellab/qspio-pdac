@@ -1,7 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Parameter } from '../types/Parameter';
-import { ReliabilityStars } from './ReliabilityStars';
+// import { ReliabilityStars } from './ReliabilityStars';
+import { InteractiveRCode } from './InteractiveRCode';
 
 interface ParameterDetailsProps {
   parameter: Parameter | null;
@@ -16,6 +17,7 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     notes_on_extraction: false,
     location_derivation: false,
     scale_derivation: false,
+    interactive_r_code: false,
     key_study_limitations: false,
     study_context: false,
     quality_assessment: false,
@@ -176,10 +178,18 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       {renderCollapsibleSection("notes_on_extraction", "Notes on Extraction", parameter.notes_on_extraction)}
       
       {/* Derivation Process */}
-      {parameter.derivation_process && (parameter.derivation_process.location_derivation_code || parameter.derivation_process.scale_derivation_code) && (
+      {parameter.derivation_process && (parameter.derivation_process.location_derivation_code || parameter.derivation_process.scale_derivation_code || parameter.derivation_process.interactive_r_code) && (
         <div className="details-section">
           <h3>Derivation Process</h3>
           <div className="derivation-info">
+            {parameter.derivation_process.interactive_r_code && (
+              <InteractiveRCode
+                code={parameter.derivation_process.interactive_r_code}
+                title="Interactive R Derivation"
+                isCollapsed={!openSections['interactive_r_code']}
+                onToggle={() => setOpenSections(prev => ({ ...prev, interactive_r_code: !prev.interactive_r_code }))}
+              />
+            )}
             {parameter.derivation_process.location_derivation_code && (
               <div className="collapsible-section">
                 <button 

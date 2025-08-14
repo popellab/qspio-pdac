@@ -7,6 +7,39 @@
   },
   "parameters": [
     {
+      "name": "k_chemo_sens_growth_webr_demo",
+      "cancer_type": "PDAC",
+      "source_file": "webr_demo.yaml",
+      "units": "1/day",
+      "definition": "Interactive WebR demo: Intrinsic per-capita growth rate derived from tumor volume doubling times",
+      "value": 0.00680,
+      "uncertainty": [0.00410, 0.01161],
+      "uncertainty_type": "IQR",
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "source_count": 3,
+      "sources": [],
+      "primary_source": {
+        "citation": "WebR Interactive Demo Parameter",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-08-13",
+      "extraction_date": "2025-08-13",
+      "mathematical_role": "Appears in tumor-cell logistic growth: d(V_T.chemo_sens)/dt = k_chemo_sens_growth * V_T.chemo_sens * (1 - C_total/C_max)",
+      "derivation_process": {
+        "interactive_r_code": "# Interactive tumor growth rate calculation\n# Based on volume doubling time (VDT) data from two clinical studies\n\n# Parameters (editable - try changing them!)\nm1 <- 132.3   # Mean VDT Ahn 2017 (days)\nsd1 <- 132.1  # SD VDT Ahn 2017 (days) \nm2 <- 159.0   # Mean VDT Furukawa 2001 (days)\nsd2 <- 67.0   # SD VDT Furukawa 2001 (days)\nn_sim <- 10000 # Number of simulations\n\n# Helper function: lognormal parameters from mean and SD\nln_params <- function(mean, sd) {\n  v <- sd^2\n  sigma2 <- log(1 + v / mean^2)\n  mu <- log(mean) - 0.5 * sigma2\n  list(mu = mu, sigma = sqrt(sigma2))\n}\n\n# Calculate parameters for both studies\np1 <- ln_params(m1, sd1)\np2 <- ln_params(m2, sd2)\n\n# Generate VDT samples (sample-size weighted mixture)\nset.seed(42)\nvdt1 <- rlnorm(n_sim * 0.9, p1$mu, p1$sigma)  # 90% from larger study (n=100)\nvdt2 <- rlnorm(n_sim * 0.1, p2$mu, p2$sigma)  # 10% from smaller study (n=9)\nvdt <- c(vdt1, vdt2)\n\n# Convert to growth rates: r = ln(2)/VDT\nr <- log(2) / vdt\n\n# Summary statistics\ncat('=== Growth Rate Summary (per day) ===\\n')\ncat('Median:', signif(median(r), 5), '\\n')\ncat('IQR: [', signif(quantile(r, 0.25), 5), ', ', signif(quantile(r, 0.75), 5), ']\\n')\ncat('Mean:', signif(mean(r), 5), '\\n')\ncat('SD:', signif(sd(r), 5), '\\n\\n')\n\n# Create histogram\nhist(r, breaks = 50, \n     main = 'Distribution of PDAC Growth Rates',\n     xlab = 'Growth Rate (per day)',\n     ylab = 'Frequency', \n     col = 'lightblue',\n     border = 'darkblue')\nabline(v = median(r), col = 'red', lwd = 2, lty = 2)\nlegend('topright', 'Median', col = 'red', lty = 2, lwd = 2)\n\ncat('\\n=== Try changing the parameters above! ===\\n')\ncat('- Increase n_sim for smoother distribution\\n')\ncat('- Modify m1/sd1 to see impact of Ahn 2017 data\\n')\ncat('- Adjust m2/sd2 to see Furukawa 2001 influence\\n')",
+        "r_parameters": {
+          "m1": 132.3,
+          "sd1": 132.1,
+          "m2": 159.0,
+          "sd2": 67.0,
+          "n_sim": 10000
+        },
+        "location_derivation_code": "Based on Monte Carlo mixture of two clinical VDT studies: Ahn 2017 (n=100) and Furukawa 2001 (n=9). VDT distributions reconstructed from reported mean±SD and converted to growth rates via ln(2)/VDT."
+      }
+    },
+    {
       "name": "H_MDSC",
       "cancer_type": "base",
       "source_file": "legacy.yaml",

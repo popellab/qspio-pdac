@@ -37,6 +37,7 @@ export interface Parameter {
   derivation_process?: {
     location_derivation_code?: string;
     scale_derivation_code?: string;
+    interactive_r_code?: string;
   };
   key_study_limitations?: string[];
 }
