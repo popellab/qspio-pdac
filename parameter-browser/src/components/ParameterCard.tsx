@@ -38,7 +38,7 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
           </div>
         </div>
         <div className="parameter-badges-right">
-          <span className="type-badge">{parameter.cancer_type.toUpperCase()}</span>
+          <span className={`type-badge ${parameter.cancer_type.toLowerCase()}`}>{parameter.cancer_type.toUpperCase()}</span>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "generated_at": "2025-08-14T14:40:13.781548",
-    "total_parameters": 526,
+    "generated_at": "2025-08-14T15:47:11.673809",
+    "total_parameters": 572,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
   },
@@ -9802,6 +9802,38 @@
       ]
     },
     {
+      "name": "q_CD8_T_in",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated CD8+ T cell infiltration into tumor tissue, depends on tumor vasculature, chemokine gradients, and cancer cell density for recruitment",
+      "value": 0.0001305,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_TGFb_Tsec",
       "cancer_type": "PDAC",
       "source_file": "legacy.yaml",
@@ -9923,6 +9955,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Coughlin 2010, PMID: 20125040; Finley 2015, PMID: 26783500",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "q_Treg_T_in",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated regulatory T cell infiltration into tumor tissue, depends on tumor vasculature density and adhesion molecule expression",
+      "value": "2.5-6.5% 14",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
         "doi": null,
         "figure_or_table": null
       },
@@ -10318,6 +10382,38 @@
       ]
     },
     {
+      "name": "chemo_sens_CD80_total",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition",
+      "value": 80000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
+      ]
+    },
+    {
       "name": "initial_tumour_diameter",
       "cancer_type": "PDAC",
       "source_file": "legacy.yaml",
@@ -10579,6 +10675,70 @@
       "extraction_date": "2025-01-15",
       "available_sources": [
         "PDAC/decaris_2015.yaml"
+      ]
+    },
+    {
+      "name": "n_Treg_clones",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes",
+      "value": "63 9",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Estimated from TCR repertoire analysis",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Estimated from TCR repertoire analysis",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD86_total",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80",
+      "value": 860000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
       ]
     },
     {
@@ -10919,6 +11079,38 @@
       ]
     },
     {
+      "name": "chemo_sens_PDL1_base",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance",
+      "value": "5e4 - 2.7e5",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_fib_const",
       "cancer_type": "PDAC",
       "source_file": "erreni_2024.yaml",
@@ -11101,6 +11293,29 @@
     {
       "name": "k_chemo_sens_growth",
       "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "1/day",
+      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+      "value": "0.0066 3",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "source_count": 1,
+      "sources": [],
+      "primary_source": {
+        "citation": "Legacy parameter - no source info",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "k_chemo_sens_growth",
+      "cancer_type": "PDAC",
       "source_file": "ahn_2017.yaml",
       "units": "1/day",
       "definition": "Intrinsic per-capita growth rate of the chemotherapy-sensitive PDAC clone in the tumor compartment, in the absence of treatment.",
@@ -11161,6 +11376,38 @@
       "extraction_date": "2025-01-15",
       "available_sources": [
         "PDAC/ahn_2017.yaml"
+      ]
+    },
+    {
+      "name": "n_CD8_clones",
+      "cancer_type": "PDAC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of CD8+ T cell clones recognizing tumor-specific antigens (P1), determines the fraction of CD8+ repertoire available for anti-tumor responses",
+      "value": "21-208 16",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "PDAC/legacy.yaml"
       ]
     },
     {
@@ -11651,6 +11898,38 @@
       ]
     },
     {
+      "name": "q_CD8_T_in",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated CD8+ T cell infiltration into tumor tissue, depends on tumor vasculature, chemokine gradients, and cancer cell density for recruitment",
+      "value": 5.8e-05,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_TGFb_Tsec",
       "cancer_type": "TNBC",
       "source_file": "legacy.yaml",
@@ -11705,6 +11984,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Coughlin 2010, PMID: 20125040; Finley 2015, PMID: 26783500",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "q_Treg_T_in",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated regulatory T cell infiltration into tumor tissue, depends on tumor vasculature density and adhesion molecule expression",
+      "value": 5.8e-05,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
         "doi": null,
         "figure_or_table": null
       },
@@ -11939,6 +12250,38 @@
       ]
     },
     {
+      "name": "chemo_sens_CD80_total",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition",
+      "value": 80000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
       "name": "initial_tumour_diameter",
       "cancer_type": "TNBC",
       "source_file": "legacy.yaml",
@@ -12144,6 +12487,70 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Marchingo 2014, PMID: 25430770",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_Treg_clones",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes",
+      "value": 63.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Estimated from TCR repertoire analysis",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Estimated from TCR repertoire analysis",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD86_total",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80",
+      "value": 860000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
         "doi": null,
         "figure_or_table": null
       },
@@ -12392,6 +12799,38 @@
       ]
     },
     {
+      "name": "chemo_sens_PDL1_base",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance",
+      "value": "5e4 - 2.7e5",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_NO_sec",
       "cancer_type": "TNBC",
       "source_file": "legacy.yaml",
@@ -12520,6 +12959,29 @@
       ]
     },
     {
+      "name": "k_chemo_sens_growth",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "1/day",
+      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+      "value": "0.0075 (Gompertzian)",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "source_count": 1,
+      "sources": [],
+      "primary_source": {
+        "citation": "Legacy parameter - no source info",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
       "name": "q_P_aPDL1",
       "cancer_type": "TNBC",
       "source_file": "legacy.yaml",
@@ -12542,6 +13004,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Baverel 2018, PMID: 29243223",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "TNBC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_CD8_clones",
+      "cancer_type": "TNBC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of CD8+ T cell clones recognizing tumor-specific antigens (P1), determines the fraction of CD8+ repertoire available for anti-tumor responses",
+      "value": 63.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
         "doi": null,
         "figure_or_table": null
       },
@@ -12936,6 +13430,38 @@
       ]
     },
     {
+      "name": "q_CD8_T_in",
+      "cancer_type": "CRC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated CD8+ T cell infiltration into tumor tissue, depends on tumor vasculature, chemokine gradients, and cancer cell density for recruitment",
+      "value": 5.8e-05,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "CRC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_TGFb_Tsec",
       "cancer_type": "CRC",
       "source_file": "legacy.yaml",
@@ -12958,6 +13484,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Liyanage 2002, PMID: 12193750",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "CRC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "q_Treg_T_in",
+      "cancer_type": "CRC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated regulatory T cell infiltration into tumor tissue, depends on tumor vasculature density and adhesion molecule expression",
+      "value": 5.8e-05,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
         "doi": null,
         "figure_or_table": null
       },
@@ -13173,6 +13731,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Marchingo 2014, PMID: 25430770",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "CRC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_Treg_clones",
+      "cancer_type": "CRC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes",
+      "value": 63.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Estimated from TCR repertoire analysis",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Estimated from TCR repertoire analysis",
         "doi": null,
         "figure_or_table": null
       },
@@ -13421,6 +14011,38 @@
       ]
     },
     {
+      "name": "chemo_sens_PDL1_base",
+      "cancer_type": "CRC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance",
+      "value": 180000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "CRC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_NO_sec",
       "cancer_type": "CRC",
       "source_file": "legacy.yaml",
@@ -13517,6 +14139,29 @@
       ]
     },
     {
+      "name": "k_chemo_sens_growth",
+      "cancer_type": "CRC",
+      "source_file": "legacy.yaml",
+      "units": "1/day",
+      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+      "value": "0.005 (Logistic)",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "source_count": 1,
+      "sources": [],
+      "primary_source": {
+        "citation": "Legacy parameter - no source info",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "CRC/legacy.yaml"
+      ]
+    },
+    {
       "name": "q_P_aPDL1",
       "cancer_type": "CRC",
       "source_file": "legacy.yaml",
@@ -13539,6 +14184,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Baverel 2018, PMID: 29243223",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "CRC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_CD8_clones",
+      "cancer_type": "CRC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of CD8+ T cell clones recognizing tumor-specific antigens (P1), determines the fraction of CD8+ repertoire available for anti-tumor responses",
+      "value": 63.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
         "doi": null,
         "figure_or_table": null
       },
@@ -13741,6 +14418,38 @@
       ]
     },
     {
+      "name": "q_CD8_T_in",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated CD8+ T cell infiltration into tumor tissue, depends on tumor vasculature, chemokine gradients, and cancer cell density for recruitment",
+      "value": 0.000145,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_TGFb_Tsec",
       "cancer_type": "UM",
       "source_file": "legacy.yaml",
@@ -13763,6 +14472,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Liyanage 2002, PMID: 12193750",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
+      "name": "q_Treg_T_in",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated regulatory T cell infiltration into tumor tissue, depends on tumor vasculature density and adhesion molecule expression",
+      "value": 0.000145,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
         "doi": null,
         "figure_or_table": null
       },
@@ -13859,6 +14600,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Wu 2010, PMID: 20692534",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD80_total",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition",
+      "value": 80000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
         "doi": null,
         "figure_or_table": null
       },
@@ -14042,6 +14815,70 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Marchingo 2014, PMID: 25430770",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_Treg_clones",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes",
+      "value": 17.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Estimated from TCR repertoire analysis",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Estimated from TCR repertoire analysis",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD86_total",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80",
+      "value": 860000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
         "doi": null,
         "figure_or_table": null
       },
@@ -14290,6 +15127,38 @@
       ]
     },
     {
+      "name": "chemo_sens_PDL1_base",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance",
+      "value": 180000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_NO_sec",
       "cancer_type": "UM",
       "source_file": "legacy.yaml",
@@ -14408,6 +15277,61 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Gordon 2017, PMID: 28514441",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
+      "name": "k_chemo_sens_growth",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "1/day",
+      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+      "value": "0.002 (Logistic)",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "source_count": 1,
+      "sources": [],
+      "primary_source": {
+        "citation": "Legacy parameter - no source info",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "UM/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_CD8_clones",
+      "cancer_type": "UM",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of CD8+ T cell clones recognizing tumor-specific antigens (P1), determines the fraction of CD8+ repertoire available for anti-tumor responses",
+      "value": 17.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
         "doi": null,
         "figure_or_table": null
       },
@@ -14706,6 +15630,38 @@
       ]
     },
     {
+      "name": "q_CD8_T_in",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated CD8+ T cell infiltration into tumor tissue, depends on tumor vasculature, chemokine gradients, and cancer cell density for recruitment",
+      "value": 0.000145,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_TGFb_Tsec",
       "cancer_type": "NSCLC",
       "source_file": "legacy.yaml",
@@ -14760,6 +15716,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Coughlin 2010, PMID: 20125040; Finley 2015, PMID: 26783500",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "q_Treg_T_in",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated regulatory T cell infiltration into tumor tissue, depends on tumor vasculature density and adhesion molecule expression",
+      "value": 0.000145,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
         "doi": null,
         "figure_or_table": null
       },
@@ -14920,6 +15908,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Wu 2010, PMID: 20692534",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD80_total",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition",
+      "value": 80000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
         "doi": null,
         "figure_or_table": null
       },
@@ -15103,6 +16123,70 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Marchingo 2014, PMID: 25430770",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_Treg_clones",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes",
+      "value": 100.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Estimated from TCR repertoire analysis",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Estimated from TCR repertoire analysis",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD86_total",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80",
+      "value": 860000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
         "doi": null,
         "figure_or_table": null
       },
@@ -15351,6 +16435,38 @@
       ]
     },
     {
+      "name": "chemo_sens_PDL1_base",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance",
+      "value": "5e4 - 2.7e5",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_NO_sec",
       "cancer_type": "NSCLC",
       "source_file": "legacy.yaml",
@@ -15469,6 +16585,61 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Gordon 2017, PMID: 28514441",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "k_chemo_sens_growth",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "1/day",
+      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+      "value": 0.013,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "source_count": 1,
+      "sources": [],
+      "primary_source": {
+        "citation": "Legacy parameter - no source info",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "NSCLC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_CD8_clones",
+      "cancer_type": "NSCLC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of CD8+ T cell clones recognizing tumor-specific antigens (P1), determines the fraction of CD8+ repertoire available for anti-tumor responses",
+      "value": 92.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
         "doi": null,
         "figure_or_table": null
       },
@@ -15799,6 +16970,38 @@
       ]
     },
     {
+      "name": "q_CD8_T_in",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated CD8+ T cell infiltration into tumor tissue, depends on tumor vasculature, chemokine gradients, and cancer cell density for recruitment",
+      "value": 0.0005973,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_TGFb_Tsec",
       "cancer_type": "HCC",
       "source_file": "legacy.yaml",
@@ -15853,6 +17056,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Coughlin 2010, PMID: 20125040; Finley 2015, PMID: 26783500",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "q_Treg_T_in",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "1/(centimeter^3*minute)",
+      "definition": "Rate of activated regulatory T cell infiltration into tumor tissue, depends on tumor vasculature density and adhesion molecule expression",
+      "value": 0.00069,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Zhu 1996, PMID: 8706023",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Zhu 1996, PMID: 8706023",
         "doi": null,
         "figure_or_table": null
       },
@@ -16119,6 +17354,38 @@
       ]
     },
     {
+      "name": "chemo_sens_CD80_total",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition",
+      "value": 80000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
       "name": "initial_tumour_diameter",
       "cancer_type": "HCC",
       "source_file": "legacy.yaml",
@@ -16324,6 +17591,70 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Marchingo 2014, PMID: 25430770",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_Treg_clones",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes",
+      "value": 100.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Estimated from TCR repertoire analysis",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Estimated from TCR repertoire analysis",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "chemo_sens_CD86_total",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80",
+      "value": 860000.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Jansson 2005, PMID: 16034096",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Jansson 2005, PMID: 16034096",
         "doi": null,
         "figure_or_table": null
       },
@@ -16540,6 +17871,38 @@
       ]
     },
     {
+      "name": "chemo_sens_PDL1_base",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "molecule",
+      "definition": "Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance",
+      "value": "5e4 - 2.7e5",
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
       "name": "k_NO_sec",
       "cancer_type": "HCC",
       "source_file": "legacy.yaml",
@@ -16636,6 +17999,29 @@
       ]
     },
     {
+      "name": "k_chemo_sens_growth",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "1/day",
+      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+      "value": 0.012,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "source_count": 1,
+      "sources": [],
+      "primary_source": {
+        "citation": "Legacy parameter - no source info",
+        "doi": "",
+        "figure_or_table": ""
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
       "name": "q_P_aPDL1",
       "cancer_type": "HCC",
       "source_file": "legacy.yaml",
@@ -16658,6 +18044,38 @@
       "source_count": 1,
       "primary_source": {
         "citation": "Baverel 2018, PMID: 29243223",
+        "doi": null,
+        "figure_or_table": null
+      },
+      "last_updated": "2025-01-15",
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "HCC/legacy.yaml"
+      ]
+    },
+    {
+      "name": "n_CD8_clones",
+      "cancer_type": "HCC",
+      "source_file": "legacy.yaml",
+      "units": "dimensionless",
+      "definition": "Number of CD8+ T cell clones recognizing tumor-specific antigens (P1), determines the fraction of CD8+ repertoire available for anti-tumor responses",
+      "value": 100.0,
+      "uncertainty": "not available",
+      "data_reliability": "LOW",
+      "extraction_confidence": "LOW",
+      "sources": [
+        {
+          "key": "LEGACY_REFERENCE",
+          "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
+          "description": "",
+          "doi": null,
+          "figure_or_table": null,
+          "text_snippet": null
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597",
         "doi": null,
         "figure_or_table": null
       },
