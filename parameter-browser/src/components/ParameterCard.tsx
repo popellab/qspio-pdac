@@ -1,6 +1,5 @@
 import React from 'react';
 import { Parameter } from '../types/Parameter';
-import { ReliabilityStars } from './ReliabilityStars';
 import { MarkdownWithCitations } from './MarkdownWithCitations';
 
 interface ParameterCardProps {
@@ -10,12 +9,9 @@ interface ParameterCardProps {
 }
 
 export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardProps) {
-  const reliabilityClass = parameter.data_reliability?.toLowerCase() || 'unknown';
-  const reliabilityDisplay = parameter.data_reliability || 'UNKNOWN';
-
   return (
     <div
-      className={`parameter-card ${isSelected ? 'selected' : ''} reliability-${reliabilityClass}`}
+      className={`parameter-card ${isSelected ? 'selected' : ''}`}
       onClick={onClick}
     >
       <div className="parameter-name-main">{parameter.name}</div>
@@ -41,11 +37,8 @@ export function ParameterCard({ parameter, isSelected, onClick }: ParameterCardP
             )}
           </div>
         </div>
-        <div className="reliability-indicator">
-          <span className={`reliability-badge reliability-${reliabilityClass}`}>
-            {reliabilityDisplay}
-          </span>
-          <ReliabilityStars reliability={parameter.data_reliability || 'UNKNOWN'} size="small" />
+        <div className="parameter-badges-right">
+          <span className="type-badge">{parameter.cancer_type.toUpperCase()}</span>
         </div>
       </div>
     </div>

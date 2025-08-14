@@ -79,7 +79,7 @@ export function ParameterList({
           <ParameterCard
             key={`${parameter.name}-${parameter.cancer_type}-${parameter.source_file}`}
             parameter={parameter}
-            isSelected={selectedParameter?.name === parameter.name}
+            isSelected={selectedParameter?.name === parameter.name && selectedParameter?.cancer_type === parameter.cancer_type && selectedParameter?.source_file === parameter.source_file}
             onClick={() => onParameterSelect(parameter)}
           />
         ))}

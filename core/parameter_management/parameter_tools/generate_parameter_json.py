@@ -254,7 +254,7 @@ def scan_parameters_directory(base_dir: Path) -> List[Dict[str, Any]]:
     parameters = []
 
     # Scan base and cancer-specific directories
-    for cancer_dir in ["base", "PDAC"]:  # Add more cancer types as needed
+    for cancer_dir in ["base", "PDAC", "TNBC", "CRC", "UM", "NSCLC", "HCC"]:  # Cancer types from Excel data
         cancer_path = base_dir / cancer_dir
 
         if not cancer_path.exists():
@@ -296,45 +296,17 @@ def scan_parameters_directory(base_dir: Path) -> List[Dict[str, Any]]:
 def merge_duplicate_parameters(
     parameters: List[Dict[str, Any]]
 ) -> List[Dict[str, Any]]:
-    """Merge parameters with same name, keeping highest reliability source."""
-
-    param_groups = {}
-
-    # Group by parameter name
+    """Keep all parameter versions - no merging, just return all parameters."""
+    
+    # Simply return all parameters without merging
+    # Each parameter will be identified by its name + cancer_type combination
     for param in parameters:
-        name = param["name"]
-        if name not in param_groups:
-            param_groups[name] = []
-        param_groups[name].append(param)
+        param["source_count"] = 1  # Each parameter has one primary source
+        
+        # Add available_sources field for consistency with UI expectations
+        param["available_sources"] = [f"{param['cancer_type']}/{param['source_file']}"]
 
-    merged_parameters = []
-
-    for param_name, param_list in param_groups.items():
-        if len(param_list) == 1:
-            # Single source, use as-is
-            merged_parameters.append(param_list[0])
-        else:
-            # Multiple sources, pick best one and update source_count
-            reliability_order = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
-
-            # Sort by reliability, then by cancer type (PDAC > base), then by date
-            def sort_key(p):
-                rel_score = reliability_order.get(p.get("data_reliability", "LOW"), 0)
-                cancer_score = 1 if p.get("cancer_type") == "PDAC" else 0
-                date_str = p.get("last_updated", "1900-01-01")
-                return (rel_score, cancer_score, date_str)
-
-            best_param = sorted(param_list, key=sort_key, reverse=True)[0]
-            best_param["source_count"] = 1  # Each parameter has one primary source
-
-            # List all available sources
-            best_param["available_sources"] = [
-                f"{p['cancer_type']}/{p['source_file']}" for p in param_list
-            ]
-
-            merged_parameters.append(best_param)
-
-    return merged_parameters
+    return parameters
 
 
 def generate_parameter_json(output_file: Path, base_dir: Path = None):

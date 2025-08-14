@@ -7,6 +7,7 @@ import './App.css';
 function App() {
   const {
     parameters,
+    allParameters,
     loading,
     error,
     searchTerm,
@@ -48,7 +49,11 @@ function App() {
         </div>
 
         <div className="parameter-details-panel">
-          <ParameterDetails parameter={selectedParameter} />
+          <ParameterDetails 
+            parameter={selectedParameter} 
+            allParameters={allParameters} 
+            onParameterSelect={setSelectedParameter}
+          />
         </div>
       </div>
     </div>

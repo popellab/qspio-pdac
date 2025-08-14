@@ -1,0 +1,38 @@
+parameter_name: APC_PDL1_base
+parameter_units: molecule
+parameter_definition: Baseline number of PD-L1 checkpoint ligands per antigen-presenting cell surface, provides inhibitory
+  signals during T cell priming in lymph nodes
+mathematical_role: null
+study_overview: null
+measurement_method: null
+disease_context: null
+study_design:
+  sample_size: null
+  biological_replicates: null
+  technical_replicates: null
+  study_duration: null
+  study_duration_units: null
+  study_type: null
+  potential_covariates: null
+quality_metrics:
+  overall_quality: null
+  relevance_to_target: null
+parameter_estimates:
+  parameter_location_type: point_estimate
+  parameter_location_value: 0-10e4 15
+  parameter_scale_type: null
+  parameter_scale_value: null
+  derivation_process: null
+  data_type: null
+  data_description: null
+  location_derivation_code: null
+  scale_derivation_code: null
+  other_derivation_notes: null
+  key_study_limitations: null
+sources:
+  LEGACY_REFERENCE:
+    citation: 'Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID:
+      25392179'
+    doi_or_url: null
+    figure_or_table: null
+    text_snippet: null
