@@ -19,7 +19,7 @@ quality_metrics:
   relevance_to_target: null
 parameter_estimates:
   parameter_location_type: point_estimate
-  parameter_location_value: '144000'
+  parameter_location_value: 144000.0
   parameter_scale_type: null
   parameter_scale_value: null
   derivation_process: null
@@ -29,4 +29,9 @@ parameter_estimates:
   scale_derivation_code: null
   other_derivation_notes: null
   key_study_limitations: null
-sources: null
+sources:
+  LEGACY_REFERENCE:
+    citation: 'Agrawal and Linderman 1996, PMID: 8944895'
+    doi_or_url: null
+    figure_or_table: null
+    text_snippet: null
