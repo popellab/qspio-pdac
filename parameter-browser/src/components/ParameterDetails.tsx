@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Parameter } from '../types/Parameter';
-// import { ReliabilityStars } from './ReliabilityStars';
+import { ReliabilityStars } from './ReliabilityStars';
 import { InteractiveRCode } from './InteractiveRCode';
 
 interface ParameterDetailsProps {
@@ -19,7 +19,6 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     scale_derivation: false,
     interactive_r_code: false,
     key_study_limitations: false,
-    study_context: false,
     quality_assessment: false,
     source_information: false
   });
@@ -151,30 +150,65 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       </div>
 
 
-      {/* Study Context Section - Collapsible */}
-      {(parameter.disease_context || (parameter.sample_description && parameter.sample_description !== "not available")) && 
-        renderCollapsibleSection(
-          "study_context", 
-          "Study Context", 
-          `${parameter.disease_context ? `**Disease Context:** ${parameter.disease_context}` : ''}${
-            parameter.disease_context && parameter.sample_description && parameter.sample_description !== "not available" ? '\n\n' : ''
-          }${parameter.sample_description && parameter.sample_description !== "not available" ? `**Sample Description:** ${parameter.sample_description}` : ''}`, 
-          true
-        )
-      }
+      {/* Mathematical Role - First collapsible section */}
+      {renderCollapsibleSection("mathematical_role", "Mathematical Role", parameter.mathematical_role, true)}
 
-      {/* Quality Assessment - Collapsible */}
+      {/* Study Overview - Second collapsible section, with study context as bullets */}
       {renderCollapsibleSection(
-        "quality_assessment", 
-        "Quality Assessment", 
-        `**Data Reliability:** ${parameter.data_reliability}\n\n**Extraction Confidence:** ${parameter.extraction_confidence}\n\n*${getReliabilityDescription(parameter.data_reliability)}*`, 
+        "study_overview", 
+        "Study Overview", 
+        `${parameter.study_overview || ''}${
+          parameter.study_overview && (parameter.disease_context || (parameter.sample_description && parameter.sample_description !== "not available")) ? '\n\n\n' : ''
+        }${parameter.disease_context ? `• **Disease Context:** ${parameter.disease_context}` : ''}${
+          parameter.disease_context && parameter.sample_description && parameter.sample_description !== "not available" ? '\n\n' : ''
+        }${parameter.sample_description && parameter.sample_description !== "not available" ? `• **Sample Description:** ${parameter.sample_description}` : ''}`, 
         true
       )}
 
-      {/* Collapsible Detailed Sections */}
-      {renderCollapsibleSection("mathematical_role", "Mathematical Role", parameter.mathematical_role, true)}
-      {renderCollapsibleSection("study_overview", "Study Overview", parameter.study_overview, true)}
+      {/* Measurement Method - Third collapsible section */}
       {renderCollapsibleSection("measurement_method", "Measurement Method", parameter.measurement_method, true)}
+
+      {/* Quality Assessment - Collapsible */}
+      <div className="collapsible-section">
+        <button 
+          className={`collapsible-header ${openSections['quality_assessment'] ? 'open' : ''}`}
+          onClick={() => setOpenSections(prev => ({ ...prev, quality_assessment: !prev.quality_assessment }))}
+        >
+          <span className="collapse-icon">{openSections['quality_assessment'] ? '▼' : '▶'}</span>
+          Quality Assessment
+        </button>
+        {openSections['quality_assessment'] && (
+          <div className="collapsible-content">
+            <div className="quality-metrics" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="quality-item" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="quality-label" style={{ minWidth: '140px', fontWeight: '500' }}>Data Reliability:</span>
+                <div className="quality-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
+                    {parameter.data_reliability}
+                  </span>
+                  <ReliabilityStars reliability={parameter.data_reliability as 'HIGH' | 'MEDIUM' | 'LOW'} size="small" />
+                </div>
+              </div>
+              
+              <div className="quality-item" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="quality-label" style={{ minWidth: '140px', fontWeight: '500' }}>Extraction Confidence:</span>
+                <div className="quality-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span className={`reliability-badge reliability-${parameter.extraction_confidence.toLowerCase()}`}>
+                    {parameter.extraction_confidence}
+                  </span>
+                  <ReliabilityStars reliability={parameter.extraction_confidence as 'HIGH' | 'MEDIUM' | 'LOW'} size="small" />
+                </div>
+              </div>
+              
+              <div className="quality-description" style={{ marginTop: '8px', padding: '12px', backgroundColor: '#f8f9fa', borderRadius: '6px', borderLeft: '3px solid #6c757d' }}>
+                <em style={{ color: '#6c757d', fontSize: '0.9em' }}>{getReliabilityDescription(parameter.data_reliability)}</em>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      
+      {/* Collapsible Detailed Sections */}
       {renderCollapsibleSection("notes_on_extraction", "Notes on Extraction", parameter.notes_on_extraction)}
       
       {/* Derivation Process */}

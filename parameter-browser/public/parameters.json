@@ -1,44 +1,11 @@
 {
   "metadata": {
-    "generated_at": "2025-08-13T11:47:37.836538",
+    "generated_at": "2025-08-13T22:44:34.476054",
     "total_parameters": 307,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
   },
   "parameters": [
-    {
-      "name": "k_chemo_sens_growth_webr_demo",
-      "cancer_type": "PDAC",
-      "source_file": "webr_demo.yaml",
-      "units": "1/day",
-      "definition": "Interactive WebR demo: Intrinsic per-capita growth rate derived from tumor volume doubling times",
-      "value": 0.00680,
-      "uncertainty": [0.00410, 0.01161],
-      "uncertainty_type": "IQR",
-      "data_reliability": "MEDIUM",
-      "extraction_confidence": "HIGH",
-      "source_count": 3,
-      "sources": [],
-      "primary_source": {
-        "citation": "WebR Interactive Demo Parameter",
-        "doi": "",
-        "figure_or_table": ""
-      },
-      "last_updated": "2025-08-13",
-      "extraction_date": "2025-08-13",
-      "mathematical_role": "Appears in tumor-cell logistic growth: d(V_T.chemo_sens)/dt = k_chemo_sens_growth * V_T.chemo_sens * (1 - C_total/C_max)",
-      "derivation_process": {
-        "interactive_r_code": "# Interactive tumor growth rate calculation\n# Based on volume doubling time (VDT) data from two clinical studies\n\n# Parameters (editable - try changing them!)\nm1 <- 132.3   # Mean VDT Ahn 2017 (days)\nsd1 <- 132.1  # SD VDT Ahn 2017 (days) \nm2 <- 159.0   # Mean VDT Furukawa 2001 (days)\nsd2 <- 67.0   # SD VDT Furukawa 2001 (days)\nn_sim <- 10000 # Number of simulations\n\n# Helper function: lognormal parameters from mean and SD\nln_params <- function(mean, sd) {\n  v <- sd^2\n  sigma2 <- log(1 + v / mean^2)\n  mu <- log(mean) - 0.5 * sigma2\n  list(mu = mu, sigma = sqrt(sigma2))\n}\n\n# Calculate parameters for both studies\np1 <- ln_params(m1, sd1)\np2 <- ln_params(m2, sd2)\n\n# Generate VDT samples (sample-size weighted mixture)\nset.seed(42)\nvdt1 <- rlnorm(n_sim * 0.9, p1$mu, p1$sigma)  # 90% from larger study (n=100)\nvdt2 <- rlnorm(n_sim * 0.1, p2$mu, p2$sigma)  # 10% from smaller study (n=9)\nvdt <- c(vdt1, vdt2)\n\n# Convert to growth rates: r = ln(2)/VDT\nr <- log(2) / vdt\n\n# Summary statistics\ncat('=== Growth Rate Summary (per day) ===\\n')\ncat('Median:', signif(median(r), 5), '\\n')\ncat('IQR: [', signif(quantile(r, 0.25), 5), ', ', signif(quantile(r, 0.75), 5), ']\\n')\ncat('Mean:', signif(mean(r), 5), '\\n')\ncat('SD:', signif(sd(r), 5), '\\n\\n')\n\n# Create histogram\nhist(r, breaks = 50, \n     main = 'Distribution of PDAC Growth Rates',\n     xlab = 'Growth Rate (per day)',\n     ylab = 'Frequency', \n     col = 'lightblue',\n     border = 'darkblue')\nabline(v = median(r), col = 'red', lwd = 2, lty = 2)\nlegend('topright', 'Median', col = 'red', lty = 2, lwd = 2)\n\ncat('\\n=== Try changing the parameters above! ===\\n')\ncat('- Increase n_sim for smoother distribution\\n')\ncat('- Modify m1/sd1 to see impact of Ahn 2017 data\\n')\ncat('- Adjust m2/sd2 to see Furukawa 2001 influence\\n')",
-        "r_parameters": {
-          "m1": 132.3,
-          "sd1": 132.1,
-          "m2": 159.0,
-          "sd2": 67.0,
-          "n_sim": 10000
-        },
-        "location_derivation_code": "Based on Monte Carlo mixture of two clinical VDT studies: Ahn 2017 (n=100) and Furukawa 2001 (n=9). VDT distributions reconstructed from reported mean±SD and converted to growth rates via ln(2)/VDT."
-      }
-    },
     {
       "name": "H_MDSC",
       "cancer_type": "base",
@@ -196,8 +163,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Monte Carlo propagation for ECM_base (nM) from Hyp data\nset.seed(42)\nB <- 5000\n\n# 1) Hydroxyproline in healthy pancreas (μg/g wet tissue)\n#    Reported as 523 ± 14 in POLASEK_2017 (Results/Fig.1 context).\n#    Treat ±14 as SEM; approximate the group mean distribution as N(523, 14).\nhyp_mean <- 523\nhyp_sem  <- 14\n\n# 2) Distributions/assumptions\n#    - Hyp mass fraction of collagen: 0.11–0.15 (uniform) [SIGMA_MAK569]\n#    - Tropocollagen MW: 280–320 kDa (uniform) centered near 300 kDa [TVAROSKA_2024]\n#    - Pancreas density: Normal(1.08, 0.03), clipped to [1.02, 1.14] g/mL [SCIREP_ISLET3D_2015]\nf_min <- 0.11; f_max <- 0.15\nMW_min <- 280e3; MW_max <- 320e3\n\nrclipnorm <- function(n, mean, sd, lo, hi){\n  x <- rnorm(n, mean, sd); x[x < lo] <- lo; x[x > hi] <- hi; x\n}\n\nhyp_ug_per_g <- rnorm(B, mean = hyp_mean, sd = hyp_sem)  # μg/g\nhyp_ug_per_g[hyp_ug_per_g < 1e-3] <- 1e-3\n\nf_hyp <- runif(B, f_min, f_max)\nMW_triple <- runif(B, MW_min, MW_max)  # g/mol\nrho_pancreas <- rclipnorm(B, mean = 1.08, sd = 0.03, lo = 1.02, hi = 1.14)  # g/mL\n\n# 3) Convert Hyp to collagen mass per g tissue (g/g)\ncollagen_g_per_g <- (hyp_ug_per_g * 1e-6) / f_hyp\n\n# 4) Convert to concentration (g/mL): (g/g) * (g/mL) = g/mL\nconc_g_per_mL <- collagen_g_per_g * rho_pancreas\n\n# 5) Convert to molarity (mol/L): g/mL * 1000 mL/L / (g/mol)\nconc_M <- (conc_g_per_mL * 1000) / MW_triple\n\n# 6) Convert to nM\nconc_nM <- conc_M * 1e9\n\n# 7) Report median and IQR\necmbase_median <- median(conc_nM, na.rm = TRUE)\necmbase_q1 <- as.numeric(quantile(conc_nM, 0.25, na.rm = TRUE))\necmbase_q3 <- as.numeric(quantile(conc_nM, 0.75, na.rm = TRUE))\n\nlist(median_nM = ecmbase_median,\n     IQR_nM = c(ecmbase_q1, ecmbase_q3))\n```\n",
-        "scale_derivation_code": "```r\n# Using the same 'conc_nM' vector from above:\nc(quantile(conc_nM, 0.25, na.rm = TRUE),\n  quantile(conc_nM, 0.75, na.rm = TRUE))\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Monte Carlo propagation for ECM_base (nM) from Hyp data\nset.seed(42)\nB <- 5000\n\n# 1) Hydroxyproline in healthy pancreas (μg/g wet tissue)\n#    Reported as 523 ± 14 in POLASEK_2017 (Results/Fig.1 context).\n#    Treat ±14 as SEM; approximate the group mean distribution as N(523, 14).\nhyp_mean <- 523\nhyp_sem  <- 14\n\n# 2) Distributions/assumptions\n#    - Hyp mass fraction of collagen: 0.11–0.15 (uniform) [SIGMA_MAK569]\n#    - Tropocollagen MW: 280–320 kDa (uniform) centered near 300 kDa [TVAROSKA_2024]\n#    - Pancreas density: Normal(1.08, 0.03), clipped to [1.02, 1.14] g/mL [SCIREP_ISLET3D_2015]\nf_min <- 0.11; f_max <- 0.15\nMW_min <- 280e3; MW_max <- 320e3\n\nrclipnorm <- function(n, mean, sd, lo, hi){\n  x <- rnorm(n, mean, sd); x[x < lo] <- lo; x[x > hi] <- hi; x\n}\n\nhyp_ug_per_g <- rnorm(B, mean = hyp_mean, sd = hyp_sem)  # μg/g\nhyp_ug_per_g[hyp_ug_per_g < 1e-3] <- 1e-3\n\nf_hyp <- runif(B, f_min, f_max)\nMW_triple <- runif(B, MW_min, MW_max)  # g/mol\nrho_pancreas <- rclipnorm(B, mean = 1.08, sd = 0.03, lo = 1.02, hi = 1.14)  # g/mL\n\n# 3) Convert Hyp to collagen mass per g tissue (g/g)\ncollagen_g_per_g <- (hyp_ug_per_g * 1e-6) / f_hyp\n\n# 4) Convert to concentration (g/mL): (g/g) * (g/mL) = g/mL\nconc_g_per_mL <- collagen_g_per_g * rho_pancreas\n\n# 5) Convert to molarity (mol/L): g/mL * 1000 mL/L / (g/mol)\nconc_M <- (conc_g_per_mL * 1000) / MW_triple\n\n# 6) Convert to nM\nconc_nM <- conc_M * 1e9\n\n# 7) Report median and IQR\necmbase_median <- median(conc_nM, na.rm = TRUE)\necmbase_q1 <- as.numeric(quantile(conc_nM, 0.25, na.rm = TRUE))\necmbase_q3 <- as.numeric(quantile(conc_nM, 0.75, na.rm = TRUE))\n\nlist(median_nM = ecmbase_median,\n     IQR_nM = c(ecmbase_q1, ecmbase_q3))\n\n# === SCALE DERIVATION ===\n# Using the same 'conc_nM' vector from above:\nc(quantile(conc_nM, 0.25, na.rm = TRUE),\n  quantile(conc_nM, 0.75, na.rm = TRUE))"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -808,8 +774,7 @@
       ],
       "uncertainty_type": "CI95",
       "derivation_process": {
-        "location_derivation_code": "```r\nset.seed(123)\n\nmeans <- c(`24h`=40.0, `48h`=95.0)   # ng/mL  [MASAMUNE_2008_PSC_PICP]\nsds   <- c(`24h`= 8.0, `48h`=12.0)   # ng/mL  [MASAMUNE_2008_PSC_PICP]\nV_low <- 0.38; V_high <- 0.57        # mL     [CLS_AN_209; CORNING_24WELL_SPEC]\n\nmean_cells <- 1.9e5                  # cells/well  [CLS_AN_209]\ncv_cells <- 0.30                     # prior CV    [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]\nsigma_ln <- sqrt(log(1 + cv_cells^2))\nmu_ln    <- log(mean_cells) - 0.5 * sigma_ln^2\n\nsample_rate <- function(mean_ngml, sd_ngml, t_hours, n, MW_PICP=100000){ # MW 100 kDa [PICP_MW_VENDOR]\n  conc  <- pmax(rnorm(n, mean_ngml, sd_ngml), 0.1)   # ng/mL\n  V     <- runif(n, V_low, V_high)                   # mL\n  cells <- rlnorm(n, meanlog=mu_ln, sdlog=sigma_ln)\n  days  <- t_hours / 24\n  # nmol/cell/day = (ng/mL * mL * 1e-9 g/ng / MW[g/mol]) / cells / days * 1e9\n  (conc * V * 1e-9 / MW_PICP) / cells / days * 1e9\n}\n\nN <- 400000L\nr24 <- sample_rate(means[\"24h\"], sds[\"24h\"], 24, N %/% 2, 100000)\nr48 <- sample_rate(means[\"48h\"], sds[\"48h\"], 48, N %/% 2, 100000)\nr_base <- c(r24, r48)\n\nu <- runif(length(r_base))\nf_sat <- ifelse(u < 0.70, runif(length(r_base), 1.7, 1.9), 1.34)  # [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]\n\nk_vec <- r_base * f_sat\n\nk_median <- median(k_vec)\nci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)\n\nprint(k_median)\nprint(ci)\n```\n",
-        "scale_derivation_code": "```r\n# Using k_vec from the block above\nci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)\nprint(ci)\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\nset.seed(123)\n\nmeans <- c(`24h`=40.0, `48h`=95.0)   # ng/mL  [MASAMUNE_2008_PSC_PICP]\nsds   <- c(`24h`= 8.0, `48h`=12.0)   # ng/mL  [MASAMUNE_2008_PSC_PICP]\nV_low <- 0.38; V_high <- 0.57        # mL     [CLS_AN_209; CORNING_24WELL_SPEC]\n\nmean_cells <- 1.9e5                  # cells/well  [CLS_AN_209]\ncv_cells <- 0.30                     # prior CV    [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]\nsigma_ln <- sqrt(log(1 + cv_cells^2))\nmu_ln    <- log(mean_cells) - 0.5 * sigma_ln^2\n\nsample_rate <- function(mean_ngml, sd_ngml, t_hours, n, MW_PICP=100000){ # MW 100 kDa [PICP_MW_VENDOR]\n  conc  <- pmax(rnorm(n, mean_ngml, sd_ngml), 0.1)   # ng/mL\n  V     <- runif(n, V_low, V_high)                   # mL\n  cells <- rlnorm(n, meanlog=mu_ln, sdlog=sigma_ln)\n  days  <- t_hours / 24\n  # nmol/cell/day = (ng/mL * mL * 1e-9 g/ng / MW[g/mol]) / cells / days * 1e9\n  (conc * V * 1e-9 / MW_PICP) / cells / days * 1e9\n}\n\nN <- 400000L\nr24 <- sample_rate(means[\"24h\"], sds[\"24h\"], 24, N %/% 2, 100000)\nr48 <- sample_rate(means[\"48h\"], sds[\"48h\"], 48, N %/% 2, 100000)\nr_base <- c(r24, r48)\n\nu <- runif(length(r_base))\nf_sat <- ifelse(u < 0.70, runif(length(r_base), 1.7, 1.9), 1.34)  # [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]\n\nk_vec <- r_base * f_sat\n\nk_median <- median(k_vec)\nci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)\n\nprint(k_median)\nprint(ci)\n\n# === SCALE DERIVATION ===\n# Using k_vec from the block above\nci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)\nprint(ci)"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "HIGH",
@@ -1463,8 +1428,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\nset.seed(123)\n\n# -------------------------------\n# 1. INPUT DATA\n# -------------------------------\n# CAF fraction (IMC study)\nfrac_min  <- 0.21\nfrac_max  <- 0.436            # upper bound\n\n# Bulk cell-density observations (cells·mL⁻¹) from CODA Supplement S3\ndens_samples <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,\n                  152.0e6, 202.9e6, 156.0e6, 125.0e6)\n\n# Tumour-doubling time (TVDT) — mean ± SD from CT cohort (Ahn 2017)\nTVDT_mean <- 132.3   # days\nTVDT_sd   <- 132.1   # days\n\n# -------------------------------\n# 2. PARAMETRIC LOG-NORMAL FOR TVDT\n# -------------------------------\nsigma_TVDT <- sqrt(log(1 + (TVDT_sd^2) / (TVDT_mean^2)))\nmu_TVDT    <- log(TVDT_mean) - 0.5 * sigma_TVDT^2\n\n# -------------------------------\n# 3. BOOTSTRAP\n# -------------------------------\nln2      <- log(2)\nn_sims   <- 1000\nk_vec    <- numeric(n_sims)\n\nfor (i in seq_len(n_sims)) {\n  frac <- runif(1, frac_min, frac_max)                    # Uniform CAF fraction\n  dens <- sample(dens_samples, 1, replace = TRUE)        # non-parametric bootstrap\n  Td   <- rlnorm(1, meanlog = mu_TVDT, sdlog = sigma_TVDT)  # parametric log-normal\n\n  k_vec[i] <- frac * dens * ln2 / Td                     # cells·mL⁻¹·day⁻¹\n}\n\n# -------------------------------\n# 4. POINT ESTIMATE\n# -------------------------------\nk_median <- median(k_vec)\nk_median\n```\n",
-        "scale_derivation_code": "```r\nk_q1 <- quantile(k_vec, 0.25)\nk_q3 <- quantile(k_vec, 0.75)\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\nset.seed(123)\n\n# -------------------------------\n# 1. INPUT DATA\n# -------------------------------\n# CAF fraction (IMC study)\nfrac_min  <- 0.21\nfrac_max  <- 0.436            # upper bound\n\n# Bulk cell-density observations (cells·mL⁻¹) from CODA Supplement S3\ndens_samples <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,\n                  152.0e6, 202.9e6, 156.0e6, 125.0e6)\n\n# Tumour-doubling time (TVDT) — mean ± SD from CT cohort (Ahn 2017)\nTVDT_mean <- 132.3   # days\nTVDT_sd   <- 132.1   # days\n\n# -------------------------------\n# 2. PARAMETRIC LOG-NORMAL FOR TVDT\n# -------------------------------\nsigma_TVDT <- sqrt(log(1 + (TVDT_sd^2) / (TVDT_mean^2)))\nmu_TVDT    <- log(TVDT_mean) - 0.5 * sigma_TVDT^2\n\n# -------------------------------\n# 3. BOOTSTRAP\n# -------------------------------\nln2      <- log(2)\nn_sims   <- 1000\nk_vec    <- numeric(n_sims)\n\nfor (i in seq_len(n_sims)) {\n  frac <- runif(1, frac_min, frac_max)                    # Uniform CAF fraction\n  dens <- sample(dens_samples, 1, replace = TRUE)        # non-parametric bootstrap\n  Td   <- rlnorm(1, meanlog = mu_TVDT, sdlog = sigma_TVDT)  # parametric log-normal\n\n  k_vec[i] <- frac * dens * ln2 / Td                     # cells·mL⁻¹·day⁻¹\n}\n\n# -------------------------------\n# 4. POINT ESTIMATE\n# -------------------------------\nk_median <- median(k_vec)\nk_median\n\n# === SCALE DERIVATION ===\nk_q1 <- quantile(k_vec, 0.25)\nk_q3 <- quantile(k_vec, 0.75)"
       },
       "data_reliability": "HIGH",
       "extraction_confidence": "HIGH",
@@ -1766,8 +1730,7 @@
       ],
       "uncertainty_type": "CI",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Goal: convert reported modal volume (V_mode) to an estimate of the distributional mean (V_mean)\n# using a lognormal model informed by typical diameter variability.\n\n# Inputs (from sources):\nV_mode <- 1930        # µm^3, early-passage WI-38 modal volume (FARAGHER_2021 / MITSUI_1976)\nsd_mode <- 20         # µm^3, reported ± value; reflects precision of the mode (not dispersion)\ncv_diam <- 0.125      # dimensionless; midpoint of 10–15% diameter SD (WAGNER_2011)\n\n# For small variability, volume CV ≈ 3 × diameter CV (since V ∝ D^3)\ncv_vol <- 3 * cv_diam\n\n# Lognormal identities:\n# If V ~ lognormal(μ, σ^2):\n#   mode = exp(μ - σ^2)\n#   mean = exp(μ + σ^2/2) = mode * exp(3σ^2/2)\n#   CV^2 = exp(σ^2) - 1  => σ^2 = log(1 + CV^2)\nsigma2 <- log(1 + cv_vol^2)\nmu <- log(V_mode) + sigma2\n\nV_mean <- exp(mu + 0.5 * sigma2)     # distributional mean to use as conversion factor\nround(V_mean)                         # ≈ 2320 µm^3\n```\n",
-        "scale_derivation_code": "```r\n# 95% interval for the *distribution* of fibroblast volumes implied by the lognormal model\nset.seed(1)\nV_mode <- 1930\ncv_diam <- 0.12         # choose 12% within 10–15% to avoid overinflation\ncv_vol <- 3 * cv_diam   # ≈ 0.36\n\nsigma2 <- log(1 + cv_vol^2)\nmu <- log(V_mode) + sigma2\n\n# Quantiles of the lognormal distribution for single-cell volumes\nq <- function(p) exp(mu + sqrt(sigma2) * qnorm(p))\nV_q025 <- q(0.025)    # ≈ 1100 µm^3\nV_q975 <- q(0.975)    # ≈ 4320 µm^3\n\nround(c(V_q025, V_q975))\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Goal: convert reported modal volume (V_mode) to an estimate of the distributional mean (V_mean)\n# using a lognormal model informed by typical diameter variability.\n\n# Inputs (from sources):\nV_mode <- 1930        # µm^3, early-passage WI-38 modal volume (FARAGHER_2021 / MITSUI_1976)\nsd_mode <- 20         # µm^3, reported ± value; reflects precision of the mode (not dispersion)\ncv_diam <- 0.125      # dimensionless; midpoint of 10–15% diameter SD (WAGNER_2011)\n\n# For small variability, volume CV ≈ 3 × diameter CV (since V ∝ D^3)\ncv_vol <- 3 * cv_diam\n\n# Lognormal identities:\n# If V ~ lognormal(μ, σ^2):\n#   mode = exp(μ - σ^2)\n#   mean = exp(μ + σ^2/2) = mode * exp(3σ^2/2)\n#   CV^2 = exp(σ^2) - 1  => σ^2 = log(1 + CV^2)\nsigma2 <- log(1 + cv_vol^2)\nmu <- log(V_mode) + sigma2\n\nV_mean <- exp(mu + 0.5 * sigma2)     # distributional mean to use as conversion factor\nround(V_mean)                         # ≈ 2320 µm^3\n\n# === SCALE DERIVATION ===\n# 95% interval for the *distribution* of fibroblast volumes implied by the lognormal model\nset.seed(1)\nV_mode <- 1930\ncv_diam <- 0.12         # choose 12% within 10–15% to avoid overinflation\ncv_vol <- 3 * cv_diam   # ≈ 0.36\n\nsigma2 <- log(1 + cv_vol^2)\nmu <- log(V_mode) + sigma2\n\n# Quantiles of the lognormal distribution for single-cell volumes\nq <- function(p) exp(mu + sqrt(sigma2) * qnorm(p))\nV_q025 <- q(0.025)    # ≈ 1100 µm^3\nV_q975 <- q(0.975)    # ≈ 4320 µm^3\n\nround(c(V_q025, V_q975))"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -2420,8 +2383,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Steady-state relation: f_apop ≈ k * τ  →  k = f_apop / τ\n# τ in days; f_apop is the snapshot fraction of fibroblasts in apoptosis.\n# Priors for f_apop informed by human PDAC tissue studies:\n#  - MISRA_2019 bounds total tissue death area ≤5%; stromal/fibroblast fraction is expected to be lower.\n#  - KOKKINOS_2021 shows TUNEL-negative baseline (supports very low f_apop).\n# Prior for f_apop (fraction): triangular(min=0.0005, mode=0.002, max=0.02)  # 0.05%–2%, mode 0.2%\n# Prior for τ (hours): Uniform(6, 24) per SARASTE_2000.\n# Draw B samples; compute k (1/day); report median and IQR.\n\nrtri <- function(n, a, b, c) {\n  # Triangular RNG (a=min, b=mode, c=max)\n  u <- runif(n)\n  Fm <- (b - a) / (c - a)\n  out <- ifelse(u < Fm,\n                a + sqrt(u * (b - a) * (c - a)),\n                c - sqrt((1 - u) * (c - b) * (c - a)))\n  return(out)\n}\n\nset.seed(2025)\nB <- 50000L\nf  <- rtri(B, a = 0.0005, b = 0.002, c = 0.02)     # fraction apoptotic (MISRA_2019; KOKKINOS_2021)\ntau_h <- runif(B, min = 6, max = 24)               # hours (SARASTE_2000)\nk_day <- f / (tau_h / 24)                          # 1/day\n\nk_median <- median(k_day, na.rm = TRUE)\nk_q1q3   <- as.numeric(quantile(k_day, c(0.25, 0.75), na.rm = TRUE))\n\nk_median; k_q1q3\n# Typical result: median ≈ 0.011/day; IQR ≈ [0.006, 0.019]/day\n```\n",
-        "scale_derivation_code": "```r\n# Report IQR directly from the Monte Carlo samples.\n# Recompute if k_day is not available in the environment.\nif (!exists(\"k_day\")) {\n  rtri <- function(n, a, b, c) {\n    u <- runif(n); Fm <- (b - a) / (c - a)\n    ifelse(u < Fm,\n           a + sqrt(u * (b - a) * (c - a)),\n           c - sqrt((1 - u) * (c - b) * (c - a)))\n  }\n  set.seed(2025)\n  B <- 50000L\n  f  <- rtri(B, a = 0.0005, b = 0.002, c = 0.02)\n  tau_h <- runif(B, min = 6, max = 24)\n  k_day <- f / (tau_h / 24)\n}\nquantile(k_day, c(0.25, 0.75), na.rm = TRUE)\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Steady-state relation: f_apop ≈ k * τ  →  k = f_apop / τ\n# τ in days; f_apop is the snapshot fraction of fibroblasts in apoptosis.\n# Priors for f_apop informed by human PDAC tissue studies:\n#  - MISRA_2019 bounds total tissue death area ≤5%; stromal/fibroblast fraction is expected to be lower.\n#  - KOKKINOS_2021 shows TUNEL-negative baseline (supports very low f_apop).\n# Prior for f_apop (fraction): triangular(min=0.0005, mode=0.002, max=0.02)  # 0.05%–2%, mode 0.2%\n# Prior for τ (hours): Uniform(6, 24) per SARASTE_2000.\n# Draw B samples; compute k (1/day); report median and IQR.\n\nrtri <- function(n, a, b, c) {\n  # Triangular RNG (a=min, b=mode, c=max)\n  u <- runif(n)\n  Fm <- (b - a) / (c - a)\n  out <- ifelse(u < Fm,\n                a + sqrt(u * (b - a) * (c - a)),\n                c - sqrt((1 - u) * (c - b) * (c - a)))\n  return(out)\n}\n\nset.seed(2025)\nB <- 50000L\nf  <- rtri(B, a = 0.0005, b = 0.002, c = 0.02)     # fraction apoptotic (MISRA_2019; KOKKINOS_2021)\ntau_h <- runif(B, min = 6, max = 24)               # hours (SARASTE_2000)\nk_day <- f / (tau_h / 24)                          # 1/day\n\nk_median <- median(k_day, na.rm = TRUE)\nk_q1q3   <- as.numeric(quantile(k_day, c(0.25, 0.75), na.rm = TRUE))\n\nk_median; k_q1q3\n# Typical result: median ≈ 0.011/day; IQR ≈ [0.006, 0.019]/day\n\n# === SCALE DERIVATION ===\n# Report IQR directly from the Monte Carlo samples.\n# Recompute if k_day is not available in the environment.\nif (!exists(\"k_day\")) {\n  rtri <- function(n, a, b, c) {\n    u <- runif(n); Fm <- (b - a) / (c - a)\n    ifelse(u < Fm,\n           a + sqrt(u * (b - a) * (c - a)),\n           c - sqrt((1 - u) * (c - b) * (c - a)))\n  }\n  set.seed(2025)\n  B <- 50000L\n  f  <- rtri(B, a = 0.0005, b = 0.002, c = 0.02)\n  tau_h <- runif(B, min = 6, max = 24)\n  k_day <- f / (tau_h / 24)\n}\nquantile(k_day, c(0.25, 0.75), na.rm = TRUE)"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -2829,8 +2791,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Goal: convert human collagen FSR range (0.2–0.6 %/day) to k_ECM_deg prior for bulk ECM.\n# Assumption A1: At quasi-steady baseline, collagen FSR ≈ fractional turnover (first-order rate).\n# Assumption A2: Lumped ECM variable is dominated at long times by collagen turnover, so we center on collagen timescale.\n\nset.seed(123)\nB <- 100000\n\n# Collagen FSR range from DECARIS_2015 (fraction/day):\nfsr_min <- 0.002\nfsr_max <- 0.006\n\n# Conservative non-informative assumption on the reported range:\nk_coll <- runif(B, fsr_min, fsr_max)   # 1/day\n\n# Point estimate as the sample median; report IQR for uncertainty\nk_median <- median(k_coll)\nk_q1 <- quantile(k_coll, 0.25)\nk_q3 <- quantile(k_coll, 0.75)\n\nc(k_median = k_median, q1 = k_q1, q3 = k_q3)\n\n# Helper: implied half-life distribution\nt_half_days <- log(2) / k_coll\nhl_q <- quantile(t_half_days, probs = c(0.25, 0.5, 0.75))\nhl_months <- hl_q / 30.44\n\n# Nicely rounded summary (days and months)\nc(\n  t12_Q1_days = round(hl_q[1], 1),\n  t12_median_days = round(hl_q[2], 1),\n  t12_Q3_days = round(hl_q[3], 1),\n  t12_Q1_months = round(hl_months[1], 1),\n  t12_median_months = round(hl_months[2], 1),\n  t12_Q3_months = round(hl_months[3], 1)\n)\n```\n",
-        "scale_derivation_code": "```r\n# IQR (Q1, Q3) already computed above:\nc(q1 = k_q1, q3 = k_q3)\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Goal: convert human collagen FSR range (0.2–0.6 %/day) to k_ECM_deg prior for bulk ECM.\n# Assumption A1: At quasi-steady baseline, collagen FSR ≈ fractional turnover (first-order rate).\n# Assumption A2: Lumped ECM variable is dominated at long times by collagen turnover, so we center on collagen timescale.\n\nset.seed(123)\nB <- 100000\n\n# Collagen FSR range from DECARIS_2015 (fraction/day):\nfsr_min <- 0.002\nfsr_max <- 0.006\n\n# Conservative non-informative assumption on the reported range:\nk_coll <- runif(B, fsr_min, fsr_max)   # 1/day\n\n# Point estimate as the sample median; report IQR for uncertainty\nk_median <- median(k_coll)\nk_q1 <- quantile(k_coll, 0.25)\nk_q3 <- quantile(k_coll, 0.75)\n\nc(k_median = k_median, q1 = k_q1, q3 = k_q3)\n\n# Helper: implied half-life distribution\nt_half_days <- log(2) / k_coll\nhl_q <- quantile(t_half_days, probs = c(0.25, 0.5, 0.75))\nhl_months <- hl_q / 30.44\n\n# Nicely rounded summary (days and months)\nc(\n  t12_Q1_days = round(hl_q[1], 1),\n  t12_median_days = round(hl_q[2], 1),\n  t12_Q3_days = round(hl_q[3], 1),\n  t12_Q1_months = round(hl_months[1], 1),\n  t12_median_months = round(hl_months[2], 1),\n  t12_Q3_months = round(hl_months[3], 1)\n)\n\n# === SCALE DERIVATION ===\n# IQR (Q1, Q3) already computed above:\nc(q1 = k_q1, q3 = k_q3)"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -3665,8 +3626,7 @@
       "uncertainty": 0.137,
       "uncertainty_type": "log10_se",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Fit activating Hill function with h = 1 fixed\nconc_mgml <- c(2, 4, 5)\nkill_pct <- c(85.4, 42.1, 7.3) / 100\n\n# Fit model: y = x / (EC50 + x), h = 1\ndf <- data.frame(x = conc_mgml, y = kill_pct)\n# Fit in mg/mL\nhill_model <- nls(y ~ x / (EC50 + x), data = df,\n                  start = list(EC50 = 3),\n                  algorithm = \"port\",\n                  lower = c(0.01), upper = c(10))\n\nec50_mgml <- coef(hill_model)[[\"EC50\"]]\n\n# Conversion assuming an effective molecular weight (g/mol), e.g., 300 kDa\nMW_gmol <- 300000\n\n# mg/mL -> nM (since 1 mg/mL == 1 g/L)\nec50_nM <- (ec50_mgml / MW_gmol) * 1e9\nec50_nM\n```\n",
-        "scale_derivation_code": "```r\n# Bootstrap SE on log10(EC50), h = 1 fixed\nset.seed(42)\nB <- 500\nMW_gmol <- 300000\nkill_sd <- c(10.9, 8.8, 6.3) / 100\nboot_ec50 <- replicate(B, {\n  yb <- rnorm(3, mean = kill_pct, sd = kill_sd)\n  yb <- pmax(0.01, pmin(0.99, yb / max(yb)))\n  fitb <- try(nls(yb ~ x / (EC50 + x),\n                  data = data.frame(x = conc_mgml, y = yb),\n                  start = list(EC50 = 3),\n                  algorithm = \"port\",\n                  lower = c(0.01), upper = c(10)),\n              silent = TRUE)\n  if (inherits(fitb, \"try-error\")) return(NA_real_)\n  ec50_mgml <- coef(fitb)[[\"EC50\"]]\n  ec50_nM <- (ec50_mgml / MW_gmol) * 1e9\n})\nse_log10_ec50 <- sd(log10(boot_ec50[!is.na(boot_ec50)]))\nse_log10_ec50\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Fit activating Hill function with h = 1 fixed\nconc_mgml <- c(2, 4, 5)\nkill_pct <- c(85.4, 42.1, 7.3) / 100\n\n# Fit model: y = x / (EC50 + x), h = 1\ndf <- data.frame(x = conc_mgml, y = kill_pct)\n# Fit in mg/mL\nhill_model <- nls(y ~ x / (EC50 + x), data = df,\n                  start = list(EC50 = 3),\n                  algorithm = \"port\",\n                  lower = c(0.01), upper = c(10))\n\nec50_mgml <- coef(hill_model)[[\"EC50\"]]\n\n# Conversion assuming an effective molecular weight (g/mol), e.g., 300 kDa\nMW_gmol <- 300000\n\n# mg/mL -> nM (since 1 mg/mL == 1 g/L)\nec50_nM <- (ec50_mgml / MW_gmol) * 1e9\nec50_nM\n\n# === SCALE DERIVATION ===\n# Bootstrap SE on log10(EC50), h = 1 fixed\nset.seed(42)\nB <- 500\nMW_gmol <- 300000\nkill_sd <- c(10.9, 8.8, 6.3) / 100\nboot_ec50 <- replicate(B, {\n  yb <- rnorm(3, mean = kill_pct, sd = kill_sd)\n  yb <- pmax(0.01, pmin(0.99, yb / max(yb)))\n  fitb <- try(nls(yb ~ x / (EC50 + x),\n                  data = data.frame(x = conc_mgml, y = yb),\n                  start = list(EC50 = 3),\n                  algorithm = \"port\",\n                  lower = c(0.01), upper = c(10)),\n              silent = TRUE)\n  if (inherits(fitb, \"try-error\")) return(NA_real_)\n  ec50_mgml <- coef(fitb)[[\"EC50\"]]\n  ec50_nM <- (ec50_mgml / MW_gmol) * 1e9\n})\nse_log10_ec50 <- sd(log10(boot_ec50[!is.na(boot_ec50)]))\nse_log10_ec50"
       },
       "data_reliability": "HIGH",
       "extraction_confidence": "HIGH",
@@ -4022,8 +3982,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\n# ECM_max (nM) from PDAC mature tumor hydroxyproline using Monte Carlo\nset.seed(123)\n\nB <- 50000\n\n# 1) Hydroxyproline in mature PDAC tumors (μg/g), mean ± SEM, n = 18 (POLASEK_2017)\nmean_hyp <- 1224      # μg/g\nsem_hyp  <- 111       # μg/g\nn_hyp    <- 18\nsd_hyp   <- sem_hyp * sqrt(n_hyp)  # convert SEM to SD\n\n# Sample Hyp (truncate at >0)\nhyp_ug_per_g <- pmax(stats::rnorm(B, mean_hyp, sd_hyp), 1e-6)  # μg/g\n\n# 2) Hydroxyproline mass fraction of collagen (KLIMENT_2011)\n#    To reflect method/species variability, sample uniformly 12–15%\nhyp_frac <- stats::runif(B, 0.12, 0.15)   # g Hyp / g collagen\n\n# 3) Convert Hyp -> collagen mass (mg collagen / g tissue)\ncoll_mg_per_g <- (hyp_ug_per_g / 1000) / hyp_frac   # mg/g\n\n# 4) Wet tissue density (g/mL): approximate ~1.0 with small uncertainty (supported by 70–84% water)\nrho <- stats::runif(B, 0.98, 1.08)        # g tissue / mL\n\n# mg/mL from mg/g * g/mL\ncoll_mg_per_mL <- coll_mg_per_g * rho               # mg/mL\n\n# 5) Tropocollagen MW (g/mol); sample around 300 kDa (LEON_LOPEZ_2019)\nMW <- pmax(stats::rnorm(B, mean=300e3, sd=15e3), 200e3)    # g/mol\n\n# 6) Convert to molar concentration (mol/L): (mg/mL == g/L)\ncoll_g_per_L <- coll_mg_per_mL       # 1 mg/mL = 1 g/L\nconc_M <- coll_g_per_L / MW          # mol/L\nconc_nM <- conc_M * 1e9              # nM\n\n# upshift to human levels of ECM\nconc_nM <- conc_nM * 3/2.34\n\n# Point estimate and spread\necm_max_med <- stats::median(conc_nM, na.rm=TRUE)\necm_max_q1  <- stats::quantile(conc_nM, 0.25, na.rm=TRUE)\necm_max_q3  <- stats::quantile(conc_nM, 0.75, na.rm=TRUE)\n\nc(median=ecm_max_med, q1=ecm_max_q1, q3=ecm_max_q3)\n```\n",
-        "scale_derivation_code": "```r\n# Recompute within this block for reproducibility\nc(q1=stats::quantile(conc_nM, 0.25, na.rm=TRUE),\n  q3=stats::quantile(conc_nM, 0.75, na.rm=TRUE))\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# ECM_max (nM) from PDAC mature tumor hydroxyproline using Monte Carlo\nset.seed(123)\n\nB <- 50000\n\n# 1) Hydroxyproline in mature PDAC tumors (μg/g), mean ± SEM, n = 18 (POLASEK_2017)\nmean_hyp <- 1224      # μg/g\nsem_hyp  <- 111       # μg/g\nn_hyp    <- 18\nsd_hyp   <- sem_hyp * sqrt(n_hyp)  # convert SEM to SD\n\n# Sample Hyp (truncate at >0)\nhyp_ug_per_g <- pmax(stats::rnorm(B, mean_hyp, sd_hyp), 1e-6)  # μg/g\n\n# 2) Hydroxyproline mass fraction of collagen (KLIMENT_2011)\n#    To reflect method/species variability, sample uniformly 12–15%\nhyp_frac <- stats::runif(B, 0.12, 0.15)   # g Hyp / g collagen\n\n# 3) Convert Hyp -> collagen mass (mg collagen / g tissue)\ncoll_mg_per_g <- (hyp_ug_per_g / 1000) / hyp_frac   # mg/g\n\n# 4) Wet tissue density (g/mL): approximate ~1.0 with small uncertainty (supported by 70–84% water)\nrho <- stats::runif(B, 0.98, 1.08)        # g tissue / mL\n\n# mg/mL from mg/g * g/mL\ncoll_mg_per_mL <- coll_mg_per_g * rho               # mg/mL\n\n# 5) Tropocollagen MW (g/mol); sample around 300 kDa (LEON_LOPEZ_2019)\nMW <- pmax(stats::rnorm(B, mean=300e3, sd=15e3), 200e3)    # g/mol\n\n# 6) Convert to molar concentration (mol/L): (mg/mL == g/L)\ncoll_g_per_L <- coll_mg_per_mL       # 1 mg/mL = 1 g/L\nconc_M <- coll_g_per_L / MW          # mol/L\nconc_nM <- conc_M * 1e9              # nM\n\n# upshift to human levels of ECM\nconc_nM <- conc_nM * 3/2.34\n\n# Point estimate and spread\necm_max_med <- stats::median(conc_nM, na.rm=TRUE)\necm_max_q1  <- stats::quantile(conc_nM, 0.25, na.rm=TRUE)\necm_max_q3  <- stats::quantile(conc_nM, 0.75, na.rm=TRUE)\n\nc(median=ecm_max_med, q1=ecm_max_q1, q3=ecm_max_q3)\n\n# === SCALE DERIVATION ===\n# Recompute within this block for reproducibility\nc(q1=stats::quantile(conc_nM, 0.25, na.rm=TRUE),\n  q3=stats::quantile(conc_nM, 0.75, na.rm=TRUE))"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -4875,8 +4834,7 @@
       ],
       "uncertainty_type": "bootstrap_CI95",
       "derivation_process": {
-        "location_derivation_code": "```r\n## Bootstrap the 95th-percentile CAF density -----------------------------\nset.seed(123)\n\ndens <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,\n          152.0e6, 202.9e6, 156.0e6, 125.0e6)   # cells·mL⁻¹ (CODA)\n\nfrac_min <- 0.21                              # CAF fraction (Erreni IMC)\nfrac_max <- 0.435\n\nn_draws <- 10000    # Monte-Carlo draws per bootstrap replicate\nn_boot  <- 1000     # bootstrap replicates\n\nk95 <- replicate(n_boot, {\n  caf <- runif(n_draws, frac_min, frac_max) *\n         sample(dens, n_draws, replace = TRUE)\n  unname(quantile(caf, 0.95))                 # 95th percentile of this sample\n})\n\n## Point estimate (median of bootstrap distribution)\nk_fib_const <- median(k95)\n\n## 95 % confidence interval for the 95th percentile\nci95 <- quantile(k95, c(0.025, 0.975))\n\nlist(k_fib_const = k_fib_const,\n     CI_95pct    = ci95)\n```\n",
-        "scale_derivation_code": "```r\nsd_k95 <- sd(k95)              # SD of the 95th-percentile estimator\nsd_k95\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n## Bootstrap the 95th-percentile CAF density -----------------------------\nset.seed(123)\n\ndens <- c(416.7e6, 579.2e6, 486.0e6, 332.4e6,\n          152.0e6, 202.9e6, 156.0e6, 125.0e6)   # cells·mL⁻¹ (CODA)\n\nfrac_min <- 0.21                              # CAF fraction (Erreni IMC)\nfrac_max <- 0.435\n\nn_draws <- 10000    # Monte-Carlo draws per bootstrap replicate\nn_boot  <- 1000     # bootstrap replicates\n\nk95 <- replicate(n_boot, {\n  caf <- runif(n_draws, frac_min, frac_max) *\n         sample(dens, n_draws, replace = TRUE)\n  unname(quantile(caf, 0.95))                 # 95th percentile of this sample\n})\n\n## Point estimate (median of bootstrap distribution)\nk_fib_const <- median(k95)\n\n## 95 % confidence interval for the 95th percentile\nci95 <- quantile(k95, c(0.025, 0.975))\n\nlist(k_fib_const = k_fib_const,\n     CI_95pct    = ci95)\n\n# === SCALE DERIVATION ===\nsd_k95 <- sd(k95)              # SD of the 95th-percentile estimator\nsd_k95"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "HIGH",
@@ -5032,8 +4990,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Goal: EC50 for H(x) = x / (EC50 + x) with Hill slope = 1.\n# Assumption: At x = 1.5 mg/mL (3D Matrigel/collagen in PENG_2020_NCOMMS),\n#   the exhaustion-driving effect is high: H(1.5 mg/mL) ~ Uniform(0.60, 0.95).\n# Invert Hill: EC50 = x * (1 - H) / H.\nset.seed(42)\nB <- 50000\nx_mgml <- 1.5\nH_at_1p5 <- runif(B, min = 0.60, max = 0.95)\nec50 <- x_mgml * (1 - H_at_1p5) / H_at_1p5\nec50 <- ec50 / 300 * 1e6 # convert to nM\nec50_median <- median(ec50, na.rm = TRUE)\nec50_q1 <- quantile(ec50, 0.25, na.rm = TRUE)\nec50_q3 <- quantile(ec50, 0.75, na.rm = TRUE)\nc(median = ec50_median, Q1 = ec50_q1, Q3 = ec50_q3)\n```\n",
-        "scale_derivation_code": "```r\n# IQR endpoints recomputed for self-containment:\nquantile(ec50, c(0.25, 0.75), names = TRUE)\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Goal: EC50 for H(x) = x / (EC50 + x) with Hill slope = 1.\n# Assumption: At x = 1.5 mg/mL (3D Matrigel/collagen in PENG_2020_NCOMMS),\n#   the exhaustion-driving effect is high: H(1.5 mg/mL) ~ Uniform(0.60, 0.95).\n# Invert Hill: EC50 = x * (1 - H) / H.\nset.seed(42)\nB <- 50000\nx_mgml <- 1.5\nH_at_1p5 <- runif(B, min = 0.60, max = 0.95)\nec50 <- x_mgml * (1 - H_at_1p5) / H_at_1p5\nec50 <- ec50 / 300 * 1e6 # convert to nM\nec50_median <- median(ec50, na.rm = TRUE)\nec50_q1 <- quantile(ec50, 0.25, na.rm = TRUE)\nec50_q3 <- quantile(ec50, 0.75, na.rm = TRUE)\nc(median = ec50_median, Q1 = ec50_q1, Q3 = ec50_q3)\n\n# === SCALE DERIVATION ===\n# IQR endpoints recomputed for self-containment:\nquantile(ec50, c(0.25, 0.75), names = TRUE)"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -5178,23 +5135,67 @@
     },
     {
       "name": "k_chemo_sens_growth",
-      "cancer_type": "base",
-      "source_file": "legacy.yaml",
+      "cancer_type": "PDAC",
+      "source_file": "ahn_2017.yaml",
       "units": "1/day",
-      "definition": "Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
-      "value": "0.0066",
-      "uncertainty": "not available",
-      "data_reliability": "LOW",
-      "extraction_confidence": "LOW",
-      "source_count": 0,
-      "sources": [],
-      "primary_source": {
-        "citation": "Legacy parameter - no source info",
-        "doi": "",
-        "figure_or_table": ""
+      "definition": "Intrinsic per-capita growth rate of the chemotherapy-sensitive PDAC clone in the tumor compartment, in the absence of treatment.",
+      "mathematical_role": "Appears in tumor-cell logistic growth:\nd(V_T.chemo_sens)/dt = k_chemo_sens_growth * V_T.chemo_sens * (1 - C_total/C_max)\n                       * (1 - k_K_cabo * V_T.cabozantinib / (V_T.cabozantinib + IC50_MET + IC50_RET)).\nInterpreted as the untreated, low-density per-capita growth rate (i.e., the exponential limit of logistic growth). The logistic term downscales growth as C_total→C_max, and the cabozantinib term reduces effective growth in proportion to drug exposure; therefore calibration uses untreated cohorts (model context).\n",
+      "measurement_method": "Serial contrast-enhanced computed tomography (helical/multidetector) with lesion measurements (diameter and/or volumetry) across ≥2 time points;\ntumor volume doubling time (VDT) computed from longitudinal changes (AHN_2017; FURUKAWA_2001). This readout reflects net macroscopic tumor growth in vivo (untreated).\n",
+      "disease_context": "HUMAN + CLINICAL; primary pancreatic ductal adenocarcinoma (untreated) assessed by serial CT",
+      "study_overview": "We estimate k_chemo_sens_growth from human, untreated PDAC tumor volume doubling times (VDT) measured by serial clinical CT.\nTwo independent cohorts are used: a large retrospective cohort (n=100) with VDT range 20–976.8 days and mean 132.3±132.1 days (AHN_2017),\nand an earlier helical-CT cohort (n=9) with mean 159±67 days, median 144 days, range 64–255 days, all untreated during observation (FURUKAWA_2001).\nVDTs are converted to daily growth rates via SGR = ln(2)/VDT (MEHRARA_2007) and combined via a sample-size–weighted Monte Carlo mixture.\n",
+      "value": 0.0068,
+      "uncertainty": [
+        0.0041,
+        0.01161
+      ],
+      "uncertainty_type": "IQR",
+      "derivation_process": {
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Monte Carlo mixture to propagate uncertainty and combine cohorts\n# Reconstruct lognormal VDT distributions from mean±SD and truncate to reported ranges.\nset.seed(42)\n\n# Vectorized truncated lognormal sampler via inverse-CDF (no rejection loops)\nrtrunc_lnorm <- function(n, meanlog, sdlog, low, high) {\n  Flo <- plnorm(low,  meanlog = meanlog, sdlog = sdlog)\n  Fhi <- plnorm(high, meanlog = meanlog, sdlog = sdlog)\n  u <- runif(n, Flo, Fhi)\n  qlnorm(u, meanlog = meanlog, sdlog = sdlog)\n}\n\n# Helper: compute lognormal parameters (mu, sigma) from mean and sd on the original scale\nln_params <- function(mean, sd) {\n  v <- sd^2\n  sigma2 <- log(1 + v / mean^2)\n  mu <- log(mean) - 0.5 * sigma2\n  list(mu = mu, sigma = sqrt(sigma2))\n}\n\n## Ahn et al. 2017 (n=100)\nm1 <- 132.3; sd1 <- 132.1; low1 <- 20.0; high1 <- 976.8\np1 <- ln_params(m1, sd1)\n\n## Furukawa et al. 2001 (n=9)\nm2 <- 159.0; sd2 <- 67.0; low2 <- 64.0; high2 <- 255.0\np2 <- ln_params(m2, sd2)\n\n# Mixture size and allocation proportional to sample size\nB <- 200000\nn1 <- round(B * 100 / (100 + 9))\nn2 <- B - n1\n\nvdt1 <- rtrunc_lnorm(n1, p1$mu, p1$sigma, low1, high1)  # days\nvdt2 <- rtrunc_lnorm(n2, p2$mu, p2$sigma, low2, high2)  # days\nvdt  <- c(vdt1, vdt2)\n\n# Convert to per-day growth rate: r = ln(2)/VDT\nr <- log(2) / vdt\n\n# Point estimate (median); report rounded to 5 significant digits for reproducibility with documented value\nmedian_r <- signif(median(r, na.rm = TRUE), 5)\nmedian_r\n\n# === SCALE DERIVATION ===\n# IQR on the simulated growth-rate distribution; 5 significant digits for reproducibility\nq <- quantile(r, probs = c(0.25, 0.75), na.rm = TRUE)\nq <- signif(as.numeric(q), 5)\nq"
       },
+      "data_reliability": "MEDIUM",
+      "extraction_confidence": "HIGH",
+      "sources": [
+        {
+          "key": "AHN_2017",
+          "citation": "Ahn SJ, Choi SJ, Kim HS. Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography. J Gastrointest Cancer. 2017;48(2):164–169.",
+          "doi": "10.1007/s12029-016-9876-7",
+          "figure_or_table": "Abstract (Results)",
+          "text_snippet": "…corresponding to VDT of 20.0–976.8 days (mean, 132.3 ± 132.1 days)."
+        },
+        {
+          "key": "FURUKAWA_2001",
+          "citation": "Furukawa H, Iwata R, Moriyama N. Growth rate of pancreatic adenocarcinoma: initial clinical experience. Pancreas. 2001;22(4):366–369.",
+          "doi": "10.1097/00006676-200105000-00005",
+          "figure_or_table": "Abstract",
+          "text_snippet": "The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 ± 67 days (median, 144 days), and the range was 64 to 255 days."
+        },
+        {
+          "key": "MEHRARA_2007",
+          "citation": "Mehrara E, Forssell-Aronsson E, Ahlman H, Bernhardt P. Specific growth rate versus doubling time for quantitative characterization of tumor growth rate. Cancer Res. 2007;67(8):3970–3975.",
+          "doi": "10.1158/0008-5472.CAN-06-3822",
+          "figure_or_table": "Abstract",
+          "text_snippet": "Growth rate can also be quantified using specific growth rate (SGR; %/d), equal to ln2/DT."
+        }
+      ],
+      "source_count": 1,
+      "primary_source": {
+        "citation": "Ahn SJ, Choi SJ, Kim HS. Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography. J Gastrointest Cancer. 2017;48(2):164–169.",
+        "doi": "10.1007/s12029-016-9876-7",
+        "figure_or_table": "Abstract (Results)"
+      },
+      "key_study_limitations": [
+        "Retrospective CT cohorts; individual patient raw longitudinal volumes are unavailable (summary statistics only).",
+        "Measurement heterogeneity (diameter vs volumetry, segmentation variability, CT protocols) may broaden true uncertainty (AHN_2017).",
+        "Growth depends on initial tumor size (AHN_2017); the pooled estimate averages across sizes/stages rather than a single-size stratum.",
+        "VDT→SGR assumes near-exponential behavior; logistic/Gompertz slowdowns at high burden are captured separately by (1 - C_total/C_max).",
+        "Small early cohort (FURUKAWA_2001, n=9) contributes limited weight but narrower range; mixture model mitigates single-study bias."
+      ],
       "last_updated": "2025-01-15",
-      "extraction_date": "2025-01-15"
+      "extraction_date": "2025-01-15",
+      "available_sources": [
+        "base/legacy.yaml",
+        "PDAC/ahn_2017.yaml"
+      ]
     },
     {
       "name": "k_xP1_deg",
@@ -5710,8 +5711,7 @@
       "uncertainty": 0.15,
       "uncertainty_type": "sd",
       "derivation_process": {
-        "location_derivation_code": "```r\n#--- INPUT DATA ------------------------------------------------------\nF_bar  <- 0.60        # mean CAF fraction at 48 h\nSEM    <- 0.06        # reported SEM\nn_rep  <- 3           # biological replicates (SEM basis)\nt      <- 48 / 24     # time (days)\n\n# Monte-Carlo methods\nset.seed(123)\nF_samp <- rnorm(1e4, mean = F_bar, sd = sd_F)\nF_samp <- pmin(0.99, pmax(0.01, F_samp))\nk_samp <- -log(1 - F_samp) / t\nc(mean = mean(k_samp), sd = sd(k_samp))\n```\n",
-        "scale_derivation_code": "```r\nsd(k_samp)\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n#--- INPUT DATA ------------------------------------------------------\nF_bar  <- 0.60        # mean CAF fraction at 48 h\nSEM    <- 0.06        # reported SEM\nn_rep  <- 3           # biological replicates (SEM basis)\nt      <- 48 / 24     # time (days)\n\n# Monte-Carlo methods\nset.seed(123)\nF_samp <- rnorm(1e4, mean = F_bar, sd = sd_F)\nF_samp <- pmin(0.99, pmax(0.01, F_samp))\nk_samp <- -log(1 - F_samp) / t\nc(mean = mean(k_samp), sd = sd(k_samp))\n\n# === SCALE DERIVATION ===\nsd(k_samp)"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",
@@ -6201,8 +6201,7 @@
       ],
       "uncertainty_type": "IQR",
       "derivation_process": {
-        "location_derivation_code": "```r\n# Monte Carlo propagation: Hyp (mean ± SEM), n, Hyp→collagen factor range, pancreas density range\nset.seed(123)\n\n# Reported Hyp for mature tumors (POLASEK_2017, Fig. 1F): mean ± SEM; n = 18\nhyp_mean_ug_g <- 1224\nhyp_sem_ug_g  <- 111\nn_mature <- 18\nhyp_sd_ug_g <- hyp_sem_ug_g * sqrt(n_mature)  # convert SEM to SD\n\nB <- 200000\n\n# Sample hydroxyproline concentration (μg/g); truncate at >0\nhyp_ug_g <- pmax(rnorm(B, mean = hyp_mean_ug_g, sd = hyp_sd_ug_g), 1e-6)\n\n# Sample Hyp mass fraction in collagen f ∈ [0.113, 0.15] (CAYMAN_HYP)\nf <- runif(B, min = 0.113, max = 0.15)\nconv_coll_per_hyp <- 1.0 / f        # g collagen / g Hyp\n\n# Sample pancreas soft-tissue density ρ ∈ [1.02, 1.06] g/mL (ICRU_PANCREAS_DENSITY bounds)\nrho <- runif(B, min = 1.02, max = 1.06)\n\n# Convert μg Hyp/g → g Hyp/g\nhyp_g_g <- hyp_ug_g * 1e-6\n\n# Collagen mass per gram tissue (g/g)\ncoll_g_g <- hyp_g_g * conv_coll_per_hyp\n\n# Convert to g/mL using tissue density: (g collagen / g tissue) * (g tissue / mL) = g/mL\necm_density_g_ml <- coll_g_g * rho\n\n# Point estimate (median) for ECM_density\nmedian(ecm_density_g_ml)  # ~0.00967 g/mL\n```\n",
-        "scale_derivation_code": "```r\n# Uncertainty as IQR\nquantile(ecm_density_g_ml, probs = c(0.25, 0.75))  # ~[0.00713, 0.01227] g/mL\n```\n"
+        "interactive_r_code": "# === LOCATION DERIVATION ===\n# Monte Carlo propagation: Hyp (mean ± SEM), n, Hyp→collagen factor range, pancreas density range\nset.seed(123)\n\n# Reported Hyp for mature tumors (POLASEK_2017, Fig. 1F): mean ± SEM; n = 18\nhyp_mean_ug_g <- 1224\nhyp_sem_ug_g  <- 111\nn_mature <- 18\nhyp_sd_ug_g <- hyp_sem_ug_g * sqrt(n_mature)  # convert SEM to SD\n\nB <- 200000\n\n# Sample hydroxyproline concentration (μg/g); truncate at >0\nhyp_ug_g <- pmax(rnorm(B, mean = hyp_mean_ug_g, sd = hyp_sd_ug_g), 1e-6)\n\n# Sample Hyp mass fraction in collagen f ∈ [0.113, 0.15] (CAYMAN_HYP)\nf <- runif(B, min = 0.113, max = 0.15)\nconv_coll_per_hyp <- 1.0 / f        # g collagen / g Hyp\n\n# Sample pancreas soft-tissue density ρ ∈ [1.02, 1.06] g/mL (ICRU_PANCREAS_DENSITY bounds)\nrho <- runif(B, min = 1.02, max = 1.06)\n\n# Convert μg Hyp/g → g Hyp/g\nhyp_g_g <- hyp_ug_g * 1e-6\n\n# Collagen mass per gram tissue (g/g)\ncoll_g_g <- hyp_g_g * conv_coll_per_hyp\n\n# Convert to g/mL using tissue density: (g collagen / g tissue) * (g tissue / mL) = g/mL\necm_density_g_ml <- coll_g_g * rho\n\n# Point estimate (median) for ECM_density\nmedian(ecm_density_g_ml)  # ~0.00967 g/mL\n\n# === SCALE DERIVATION ===\n# Uncertainty as IQR\nquantile(ecm_density_g_ml, probs = c(0.25, 0.75))  # ~[0.00713, 0.01227] g/mL"
       },
       "data_reliability": "MEDIUM",
       "extraction_confidence": "MEDIUM",

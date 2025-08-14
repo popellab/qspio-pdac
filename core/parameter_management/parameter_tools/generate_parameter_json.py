@@ -24,6 +24,57 @@ def load_yaml_safe(filepath: Path) -> Dict[str, Any]:
         return {}
 
 
+def _clean_r_code(code: str) -> str:
+    """Clean R code by removing markdown markers and normalizing whitespace."""
+    if not code:
+        return ""
+    
+    # Remove markdown code block markers
+    code = code.replace("```r", "").replace("```R", "").replace("```", "")
+    
+    # Remove leading/trailing whitespace from each line but preserve structure
+    lines = code.split('\n')
+    cleaned_lines = []
+    
+    for line in lines:
+        # Remove trailing whitespace but keep leading whitespace for indentation
+        cleaned_line = line.rstrip()
+        cleaned_lines.append(cleaned_line)
+    
+    # Join back and remove excessive blank lines
+    cleaned_code = '\n'.join(cleaned_lines)
+    
+    # Remove more than 2 consecutive newlines
+    import re
+    cleaned_code = re.sub(r'\n{3,}', '\n\n', cleaned_code)
+    
+    return cleaned_code.strip()
+
+
+def _combine_derivation_codes(location_code: str, scale_code: str) -> str:
+    """Combine location and scale derivation codes into single interactive R script."""
+    combined_parts = []
+    
+    if location_code:
+        cleaned_location = _clean_r_code(location_code)
+        if cleaned_location:
+            combined_parts.append("# === LOCATION DERIVATION ===")
+            combined_parts.append(cleaned_location)
+    
+    if scale_code:
+        cleaned_scale = _clean_r_code(scale_code) 
+        if cleaned_scale:
+            if combined_parts:  # Add separator if we already have location code
+                combined_parts.append("")
+            combined_parts.append("# === SCALE DERIVATION ===")
+            combined_parts.append(cleaned_scale)
+    
+    if combined_parts:
+        return '\n'.join(combined_parts)
+    
+    return ""
+
+
 def convert_parameter(
     param_name: str, param_data: Dict[str, Any], cancer_type: str, source_file: str
 ) -> Dict[str, Any]:
@@ -82,10 +133,24 @@ def convert_parameter(
         if "derivation_process" in estimates and estimates["derivation_process"]:
             dp = estimates["derivation_process"]
             derivation_process = {}
-            if "location_derivation_code" in dp and dp["location_derivation_code"]:
-                derivation_process["location_derivation_code"] = dp["location_derivation_code"]
-            if "scale_derivation_code" in dp and dp["scale_derivation_code"]:
-                derivation_process["scale_derivation_code"] = dp["scale_derivation_code"]
+            
+            # Check for R derivation codes to combine into interactive format
+            location_code = dp.get("location_derivation_code", "")
+            scale_code = dp.get("scale_derivation_code", "")
+            
+            if location_code or scale_code:
+                # Combine location and scale derivation codes into interactive R code
+                interactive_r_code = _combine_derivation_codes(location_code, scale_code)
+                if interactive_r_code:
+                    derivation_process["interactive_r_code"] = interactive_r_code
+            
+            # Optionally keep original codes for backward compatibility
+            # Comment out these lines to have only interactive_r_code in the output
+            # if location_code:
+            #     derivation_process["location_derivation_code"] = location_code
+            # if scale_code:
+            #     derivation_process["scale_derivation_code"] = scale_code
+                
             if derivation_process:
                 parameter["derivation_process"] = derivation_process
                 

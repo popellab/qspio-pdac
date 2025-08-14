@@ -58,6 +58,21 @@ export function InteractiveRCode({
     }
   }, [isCollapsed, isWebRReady, isLoading]);
 
+  // Update editable code when prop changes (for parameter switching)
+  useEffect(() => {
+    setEditableCode(code);
+    // Clear outputs when switching parameters
+    setOutput('');
+    setError('');
+    
+    // Clear R environment if WebR is ready (but don't clear built-in functions)
+    if (webRInstance && isWebRReady) {
+      webRInstance.evalR('rm(list = ls(all.names = FALSE))').catch(err => {
+        console.warn('Failed to clear R environment:', err);
+      });
+    }
+  }, [code, isWebRReady]);
+
   // Auto-resize textarea to fit all content
   useEffect(() => {
     if (textareaRef.current) {
@@ -76,20 +91,33 @@ export function InteractiveRCode({
     setError('');
 
     try {
-      console.log('Executing R code...');
+      console.log('Executing R code...', editableCode);
       
-      // Execute the code and capture output
-      const result = await webRInstance.evalR(`capture.output({${editableCode}})`);
+      // Execute the code and capture output with better debugging
+      const result = await webRInstance.evalR(`
+        tryCatch({
+          capture.output({
+            ${editableCode}
+          })
+        }, error = function(e) {
+          paste("Error:", e$message)
+        })
+      `);
+      
+      console.log('R execution result:', result);
       
       try {
         // Try to convert result to JS values
         if (result && typeof (result as any).toArray === 'function') {
           const outputArray = await (result as any).toArray();
+          console.log('Output array:', outputArray);
           setOutput(Array.isArray(outputArray) ? outputArray.join('\n') : String(outputArray));
         } else if (result && typeof (result as any).values === 'function') {
           const outputArray = await (result as any).values();
+          console.log('Output values:', outputArray);
           setOutput(Array.isArray(outputArray) ? outputArray.join('\n') : String(outputArray));
         } else {
+          console.log('Direct result:', result);
           setOutput(String(result));
         }
       } finally {
