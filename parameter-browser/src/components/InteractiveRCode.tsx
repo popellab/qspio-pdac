@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { WebR } from 'webr';
 import Prism from 'prismjs';
 import 'prismjs/components/prism-r';
@@ -9,7 +9,15 @@ interface InteractiveRCodeProps {
   title: string;
   isCollapsed?: boolean;
   onToggle?: () => void;
+  hidden?: boolean;
 }
+
+// Store per-parameter state to preserve edits when switching
+const parameterState = new Map<string, {
+  editedCode: string;
+  output: string;
+  error: string;
+}>();
 
 // Create WebR instance outside component (singleton pattern like the example)
 let webRInstance: WebR | null = null;
@@ -18,8 +26,24 @@ export function InteractiveRCode({
   code, 
   title, 
   isCollapsed = true,
-  onToggle 
+  onToggle,
+  hidden = false
 }: InteractiveRCodeProps) {
+  // Create a stable unique identifier for this instance based on content
+  const componentId = React.useMemo(() => {
+    // If no code, return a placeholder ID
+    if (!code) {
+      return 'no-code';
+    }
+    // Create a simple hash of the code content
+    let hash = 0;
+    for (let i = 0; i < code.length; i++) {
+      const char = code.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32-bit integer
+    }
+    return `${title}-${hash}`;
+  }, [title, code]);
   const [isWebRReady, setIsWebRReady] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [output, setOutput] = useState<string>('');
@@ -65,18 +89,36 @@ export function InteractiveRCode({
 
   // Update editable code when prop changes (for parameter switching)
   useEffect(() => {
-    setEditableCode(code);
-    // Clear outputs when switching parameters
-    setOutput('');
-    setError('');
+    const paramKey = componentId; // Use the unique component ID as the key
     
-    // Clear R environment if WebR is ready (but don't clear built-in functions)
+    // Skip state management for parameters without R code
+    if (!code) {
+      setEditableCode('');
+      setOutput('');
+      setError('');
+      return;
+    }
+    
+    // Restore state for this parameter if it exists
+    const savedState = parameterState.get(paramKey);
+    if (savedState) {
+      setEditableCode(savedState.editedCode);
+      setOutput(savedState.output);
+      setError(savedState.error);
+    } else {
+      // First time seeing this parameter, initialize with original code
+      setEditableCode(code);
+      setOutput('');
+      setError('');
+    }
+    
+    // Clear R environment variables when switching parameters
     if (webRInstance && isWebRReady) {
       webRInstance.evalR('rm(list = ls(all.names = FALSE))').catch(err => {
         console.warn('Failed to clear R environment:', err);
       });
     }
-  }, [code, isWebRReady]);
+  }, [componentId, code, isWebRReady]);
 
   // Auto-resize textarea to fit all content and update syntax highlighting
   useEffect(() => {
@@ -104,6 +146,28 @@ export function InteractiveRCode({
       }, 50);
     }
   }, [isCollapsed, editableCode]);
+
+  // Save current state for this parameter
+  const saveParameterState = useCallback(() => {
+    const paramKey = componentId;
+    // Only save state for parameters that have R code
+    if (paramKey !== 'no-code') {
+      parameterState.set(paramKey, {
+        editedCode: editableCode,
+        output: output,
+        error: error
+      });
+    }
+  }, [componentId, editableCode, output, error]);
+
+  // Debounced save when editableCode changes
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      saveParameterState();
+    }, 500); // Save after 500ms of no changes
+
+    return () => clearTimeout(timeoutId);
+  }, [editableCode, output, error, saveParameterState]);
 
   const executeCode = async () => {
     if (!webRInstance || !isWebRReady || isExecuting) return;
@@ -163,9 +227,16 @@ export function InteractiveRCode({
       setError(`R execution error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsExecuting(false);
+      // Save state after execution
+      saveParameterState();
     }
   };
 
+
+  // Don't render anything if hidden, but keep component mounted to preserve state
+  if (hidden) {
+    return null;
+  }
 
   return (
     <div className="interactive-r-code">
@@ -241,7 +312,10 @@ export function InteractiveRCode({
                         ref={textareaRef}
                         className="code-textarea"
                         value={editableCode}
-                        onChange={(e) => setEditableCode(e.target.value)}
+                        onChange={(e) => {
+                          setEditableCode(e.target.value);
+                          // Save state when code is edited (debounced via useEffect)
+                        }}
                         spellCheck={false}
                         placeholder="Enter R code here..."
                       />

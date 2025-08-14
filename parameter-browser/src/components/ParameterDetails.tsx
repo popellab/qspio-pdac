@@ -8,6 +8,9 @@ interface ParameterDetailsProps {
   parameter: Parameter | null;
 }
 
+// Store per-parameter section states to preserve open/closed state when switching
+const parameterSectionStates = new Map<string, {[key: string]: boolean}>();
+
 export function ParameterDetails({ parameter }: ParameterDetailsProps) {
   // State for collapsible sections
   const [openSections, setOpenSections] = React.useState<{[key: string]: boolean}>({
@@ -22,6 +25,39 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     quality_assessment: false,
     source_information: false
   });
+
+  // Restore section states when parameter changes
+  React.useEffect(() => {
+    if (parameter) {
+      const paramKey = `${parameter.name}-${parameter.source_file}`;
+      const savedState = parameterSectionStates.get(paramKey);
+      if (savedState) {
+        setOpenSections(savedState);
+      } else {
+        // Reset to default state for new parameter
+        setOpenSections({
+          mathematical_role: false,
+          study_overview: false,
+          measurement_method: false,
+          notes_on_extraction: false,
+          location_derivation: false,
+          scale_derivation: false,
+          interactive_r_code: false,
+          key_study_limitations: false,
+          quality_assessment: false,
+          source_information: false
+        });
+      }
+    }
+  }, [parameter]);
+
+  // Save section states when they change
+  React.useEffect(() => {
+    if (parameter) {
+      const paramKey = `${parameter.name}-${parameter.source_file}`;
+      parameterSectionStates.set(paramKey, openSections);
+    }
+  }, [parameter, openSections]);
 
   if (!parameter) {
     return (
@@ -264,15 +300,15 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       {/* Collapsible Detailed Sections */}
       {renderCollapsibleSection("notes_on_extraction", "Notes on Extraction", parameter.notes_on_extraction)}
       
-      {/* Derivation Process */}
-      {parameter.derivation_process && parameter.derivation_process.interactive_r_code && (
-        <InteractiveRCode
-          code={parameter.derivation_process.interactive_r_code}
-          title="Parameter Derivation"
-          isCollapsed={!openSections['interactive_r_code']}
-          onToggle={() => setOpenSections(prev => ({ ...prev, interactive_r_code: !prev.interactive_r_code }))}
-        />
-      )}
+      {/* Derivation Process - Always render to prevent unmounting/remounting */}
+      <InteractiveRCode
+        key="interactive-r-code" // Use stable key across all parameters
+        code={parameter.derivation_process?.interactive_r_code || ''}
+        title="Parameter Derivation"
+        isCollapsed={!openSections['interactive_r_code']}
+        onToggle={() => setOpenSections(prev => ({ ...prev, interactive_r_code: !prev.interactive_r_code }))}
+        hidden={!parameter.derivation_process?.interactive_r_code} // Hide instead of unmounting
+      />
 
       {/* Key Study Limitations */}
       {parameter.key_study_limitations && (
