@@ -4,9 +4,8 @@ export interface Parameter {
   units: string;
   definition: string;
   mathematical_role?: string;
-  measurement_method?: string;
-  disease_context?: string;
-  study_overview?: string;
+  study_context?: string;
+  technical_details?: string;
   data_reliability: 'HIGH' | 'MEDIUM' | 'LOW';
   extraction_confidence: 'HIGH' | 'MEDIUM' | 'LOW';
   source_count: number;
@@ -35,10 +34,22 @@ export interface Parameter {
   distribution?: string;
   sample_description?: string;
   notes_on_extraction?: string;
+  study_design?: {
+    sample_size?: string;
+    biological_replicates?: string;
+    technical_replicates?: string;
+    study_duration?: number[] | number;
+    study_duration_units?: string;
+    study_type?: string;
+    potential_covariates?: string[];
+  };
   derivation_process?: {
+    data_type?: string;
+    data_description?: string;
     location_derivation_code?: string;
     scale_derivation_code?: string;
     interactive_r_code?: string;
+    other_derivation_notes?: string;
   };
   key_study_limitations?: string[] | string;
 }

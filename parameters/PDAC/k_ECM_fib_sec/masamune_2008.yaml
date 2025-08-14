@@ -3,8 +3,6 @@ parameter_units: "nanomole/cell/day"
 parameter_definition: "Maximal per-fibroblast type-I collagen formation rate (via PICP) by normal fibroblasts (human PSCs) in the tumor compartment under TGF-$\\beta$ saturated conditions ($V_{max}$)."
 
 mathematical_role: |
-  ## Mathematical Model
-
   **Governing Equation:**
   $$\frac{d(\text{ECM})}{dt} = k_{\text{ECM,fib,sec}} \cdot \frac{\text{ECM}_{\max} - \text{ECM}}{\text{ECM}_{\max}} \cdot V_{T,\text{Fib}} \cdot \frac{V_{T,\text{TGF}\beta}}{V_{T,\text{TGF}\beta} + \text{TGF}\beta_{50}}$$
 
@@ -21,60 +19,31 @@ mathematical_role: |
   
   This procedure recovers $V_{max}$ since $r_0 = V_{max} \cdot H_0$.
 
-study_overview: |
-  ## Experimental Protocol
+study_context: |
+  This parameter quantifies the maximum collagen secretion rate using data from primary human PSCs (culture-activated, CAF-like) isolated from PDAC resections (MASAMUNE_2008_PSC_PICP). The study cultured PSCs to confluence in 24-well plates with supernatant collection at 24h and 48h (MASAMUNE_2008_PSC_PICP). **PICP** (procollagen I C-peptide) ELISA was used as a direct proxy for collagen synthesis due to 1:1 stoichiometry with collagen formation (PICP_EQUIMOLAR_REVIEW). To estimate $V_{\max}$ under TGF-$\beta$ saturation, basal PICP rates were scaled by fold-increases from independent PSC TGF-$\beta$ stimulation studies (PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER).
   
-  Primary human pancreatic stellate cells (PSC; culture-activated, CAF-like) from PDAC resections were plated in 24-well plates to confluence; supernatants were collected at 24 h and 48 h and assayed for PICP by ELISA [MASAMUNE_2008_PSC_PICP].
+  **Context:** Human primary PSCs (culture-activated, CAF-like) studied *in vitro*; baseline production scaled to TGF-$\beta$ saturated conditions.
+
+technical_details: |
+  **Experimental Method:**
+  - PICP sandwich ELISA on PSC culture supernatants at 24h and 48h timepoints (MASAMUNE_2008_PSC_PICP)
+  - Primary human PSCs plated to confluence in 24-well plates; $\geq$3 independent PSC preparations (MASAMUNE_2008_PSC_PICP)
+  - TGF-$\beta$ saturation scaling: 170-190% increase (PSC_TGFB_FOLD_HIGH) and 34% increase (PSC_TGFB_FOLD_LOWER)
   
-  **Chemical Conversion:**
-  ```
-  Procollagen-I → PICP + Collagen-I
-  ```
-  $$\text{Rate}_{\text{PICP}} = \text{Rate}_{\text{Collagen-I}}$$
+  **Study Design:**
+  - Sample size: not reported (panel-specific $n$ not printed for Masamune Fig. 2C) (MASAMUNE_2008_PSC_PICP)
+  - Biological replicates: $\geq$3 experiments; PSCs from $\geq$3 independent preparations (MASAMUNE_2008_PSC_PICP)
+  - Study duration: 24-48 hours *in vitro* (MASAMUNE_2008_PSC_PICP)
+  - Potential covariates: oxygen tension, donor/preparation, passage (3-7), cells/well at confluence, medium volume
   
-  With $M_W$(PICP) $\approx$ 100 kDa [PICP_MW_VENDOR]. We converted ng/mL$\rightarrow$nmol, normalized by cells/well and time (working volume 0.38–0.57 mL for 24-well) [CLS_AN_209; CORNING_24WELL_SPEC], and applied an $f_{\text{sat}}$ prior from independent PSC TGF-$\beta$ studies [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER].
+  **Data Processing:**
+  - PICP means $\pm$ SD digitized from Fig. 2C: 24h $\approx$ 40 $\pm$ 8 ng/mL; 48h $\approx$ 95 $\pm$ 12 ng/mL (MASAMUNE_2008_PSC_PICP)
+  - Working volume: Uniform[0.38, 0.57] mL for 24-well plates (CLS_AN_209; CORNING_24WELL_SPEC)
+  - Growth area: 1.9 cm$^2$ with average $1.9 \times 10^5$ cells/well (CV = 0.30) (CLS_AN_209; CORNING_24WELL_SPEC)
+  - PICP molecular weight: 100,000 g/mol with equimolar PICP:collagen-I assumption (PICP_MW_VENDOR; PICP_EQUIMOLAR_REVIEW)
+  - TGF-$\beta$ saturation fold: 70% $\times$ Uniform[1.7,1.9] + 30% $\times$ 1.34 (PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER)
+  - Monte Carlo computation: 400k draws; $V_{\max} = r_0 \times f_{\text{sat}}$
 
-measurement_method: |
-  ## Measurement Method
-
-  ### Baseline Production ($r_0$)
-  
-  PICP sandwich ELISA on PSC supernatants; values digitized from [MASAMUNE_2008_PSC_PICP], Fig. 2C:
-
-  | Time Point | PICP Concentration | Standard Deviation |
-  |------------|-------------------|-------------------|
-  | 24h        | 40.0 ng/mL       | 8.0 ng/mL        |
-  | 48h        | 95.0 ng/mL       | 12.0 ng/mL       |
-
-  ### Unit Conversions
-  - **Molecular Weight:** $M_W$(PICP) = 100 kDa [PICP_MW_VENDOR]
-  - **Stoichiometry:** 1:1 PICP:Collagen-I release [PICP_EQUIMOLAR_REVIEW]
-  - **Units:** nmol $\cdot$ cell$^{-1} \cdot$ day$^{-1}$
-
-  ### Plate Specifications
-  - **Working volume:** 0.38–0.57 mL [CLS_AN_209; CORNING_24WELL_SPEC]
-  - **Growth area:** 1.9 cm$^2$
-  - **Cell density:** $1.9 \times 10^5$ cells/well (mean)
-  - **Coefficient of Variation:** $CV = 0.30$ [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]
-
-  ### Saturation Fold ($f_{\text{sat}}$) Prior
-  **Prior Distribution:**
-  $$f_{\text{sat}} \sim 0.7 \cdot \text{Uniform}(1.7, 1.9) + 0.3 \cdot \delta_{1.34}$$
-
-  Based on:
-  - **170–190% increase:** TGF-$\beta_1$ $\rightarrow$ collagen synthesis [PSC_TGFB_FOLD_HIGH]
-  - **34% increase:** Alternative study at 10 ng/mL TGF-$\beta_1$ [PSC_TGFB_FOLD_LOWER]
-
-disease_context: "HUMAN primary PSCs (culture-activated, CAF-like), in vitro; normoxia (baseline) $\\rightarrow$ TGF-$\\beta$ saturated $V_{max}$ via literature fold [MASAMUNE_2008_PSC_PICP; PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]"
-
-study_design:
-  sample_size: "not_reported (panel-specific n not printed for Masamune Fig. 2C) [MASAMUNE_2008_PSC_PICP]"
-  biological_replicates: "$\\geq$3 experiments; PSCs from $\\geq$3 independent preparations (Masamune overall) [MASAMUNE_2008_PSC_PICP]"
-  technical_replicates: "not_reported"
-  study_duration: [24, 48]
-  study_duration_units: "hours"
-  study_type: "in_vitro"
-  potential_covariates: ["oxygen_tension", "donor/preparation", "passage(3–7)", "cells_per_well_at_confluence", "medium_volume"]
 
 quality_metrics:
   overall_quality: "MEDIUM"
@@ -83,21 +52,11 @@ quality_metrics:
 parameter_estimates:
   parameter_location_type: "median"
   parameter_location_value: 1.852e-09
-  parameter_scale_type: "CI95" 
-  parameter_scale_value: [8.172e-10, 3.889e-09]
+  parameter_uncertainty_type: "CI95" 
+  parameter_uncertainty_value: [8.172e-10, 3.889e-09]
 
   derivation_process:
-    data_type: "summary_statistics"
-    data_description:
-      - "PICP means $\\pm$ SD digitized from Fig. 2C: 24 h $\\approx$ 40 $\\pm$ 8 ng/mL; 48 h $\\approx$ 95 $\\pm$ 12 ng/mL [MASAMUNE_2008_PSC_PICP]."
-      - "Working volume prior for 24-well: Uniform[0.38, 0.57] mL [CLS_AN_209; CORNING_24WELL_SPEC]."
-      - "Growth area 24-well: 1.9 cm$^2$ (used in deriving cell yield; table directly lists average $1.9 \\times 10^5$ cells/well) [CLS_AN_209; CORNING_24WELL_SPEC]."
-      - "Cells/well prior: Log-normal with mean $1.9 \\times 10^5$ cells/well and CV 0.30; mean justified by Corning yield table (based on $\\geq 1 \\times 10^5$ cells/cm$^2$ guidance) [CLS_AN_209]; CV choice supported by seeding CV guidance and counting variability reports [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]."
-      - "PICP molar mass for conversion: 100,000 g/mol (primary) [PICP_MW_VENDOR]; equimolar PICP:COL-I assumption [PICP_EQUIMOLAR_REVIEW]."
-      - "Time normalization: days = 1 or 2 corresponding to 24 h and 48 h panels [MASAMUNE_2008_PSC_PICP]."
-      - "TGF-$\\beta$ saturation fold prior $f_{text{sat}}$: 70%·Uniform[1.7,1.9] (PSC +TGF-$\\beta$ ~170–190% of control) [PSC_TGFB_FOLD_HIGH]; 30%·point at 1.34 (+34% synthesis at 10 ng/mL) [PSC_TGFB_FOLD_LOWER]."
-      - "Computation: Monte Carlo with 400k draws; $V_{max} = r_0 \\times f_{text{sat}}$ (details and code below)."
-    location_derivation_code: |
+    location_and_uncertainty_derivation_code: |
       ```r
       set.seed(123)
 
@@ -135,31 +94,17 @@ parameter_estimates:
       print(k_median)
       print(ci)
       ```
-    scale_derivation_code: |
-      ```r
-      # Using k_vec from the block above
-      ci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)
-      print(ci)
-      ```
     other_derivation_notes: |
-      Error bars in Masamune Fig. 2C were treated as **SD**; values were **digitized** from the PDF [MASAMUNE_2008_PSC_PICP].
-      Plate **working volume** and **cells/well** handled via priors (manufacturer guidance and yield table) [CLS_AN_209; CORNING_24WELL_SPEC].
-      **Assumptions**: (i) 1:1 PICP:COL-I stoichiometry [PICP_EQUIMOLAR_REVIEW]; (ii) MW(PICP)=100 kDa (primary) [PICP_MW_VENDOR];
-      (iii) basal PSCs may exhibit autocrine TGF-$\beta$ so $r_0 = V_{max} \cdot H_0$ and $f_{text{sat}} \approx 1/H_0$; (iv) independence among priors.
+      - Error bars in Masamune Fig. 2C were treated as SD; values were digitized from the PDF [MASAMUNE_2008_PSC_PICP].
+      - Plate working volume and cells/well handled via priors (manufacturer guidance and yield table) [CLS_AN_209; CORNING_24WELL_SPEC].
+      - **Assumptions**: (i) 1:1 PICP:COL-I stoichiometry [PICP_EQUIMOLAR_REVIEW]; (ii) MW(PICP)=100 kDa (primary) [PICP_MW_VENDOR];
+      (iii) basal PSCs may exhibit autocrine TGF-$\beta$ so $r_0 = V_{max} \cdot H_0$ and $f_{\text{sat}} \approx 1/H_0$; (iv) independence among priors.
 
 key_study_limitations: |
-  ## Study Design Limitations
-  
-  - **Sample Size Reporting:** Panel-specific n not explicitly printed; only "$\geq$3 experiments / $\geq$3 preparations" overall [MASAMUNE_2008_PSC_PICP]
+  - **Sample Size Reporting:** Panel-specific $n$ not explicitly printed; only "$\geq$3 experiments / $\geq$3 preparations" overall [MASAMUNE_2008_PSC_PICP]
   - **Data Extraction:** Figure digitization introduces small readout error; raw numeric PICP values not listed in text [MASAMUNE_2008_PSC_PICP]
   - **Experimental Parameters:** Cells/well and working volume not stated for this panel; handled via priors [CLS_AN_209; CORNING_24WELL_SPEC]
-  
-  ## Cross-Study Integration
-  
   - **TGF-$\beta$ Fold Prior:** $f_{\text{sat}}$ is a cross-study mixture prior (PSC data from other labs); dose/time/stiffness conditions may differ [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]
-  
-  ## Model Scope
-  
   - **ECM Composition:** Collagen I used as ECM proxy; excludes fibronectin, COL3/IV, and other matrix components
 
 sources:

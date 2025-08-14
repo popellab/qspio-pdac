@@ -3,32 +3,53 @@ parameter_units: "nanomolarity"
 parameter_definition: "Baseline collagen-equivalent ECM concentration in healthy pancreas tissue (used as the homeostatic set-point toward which ECM is degraded in the tumor compartment)."
 
 mathematical_role: |
-  Appears in the tumor ECM “degradation” term:
-  d(ECM)/dt includes k_ECM_deg * (ECM_base − ECM_level).
-  Interpreted as the healthy-pancreas ECM set-point; if ECM_level > ECM_base the term is net degradative, if ECM_level < ECM_base it is restorative toward baseline (sign handled by SimBiology allowing negative flux on the null→ECM reaction).
+  **Governing Equation(s):**
+  Let $E(t)$ denote ECM concentration (nM). The tumor-compartment ECM balance includes a restorative/degradative term toward the healthy baseline:
+  $$\frac{dE}{dt} = k_{\mathrm{ECM,deg}}\,(E_{\text{base}} - E) + \text{[other source/sink terms]}.$$
+  Implemented such that if $E > E_{\text{base}}$ the term is net degradative; if $E < E_{\text{base}}$ it is restorative toward baseline (sign handled via allowing negative flux on the null $\to$ ECM reaction in the implementation).
 
-study_overview: |
-  We estimate healthy-pancreas ECM concentration from tissue hydroxyproline (Hyp) content measured in vivo and convert to collagen type-I triple-helix molarity per tissue volume. We use a well-controlled mouse healthy pancreas dataset reporting Hyp = 523 ± 14 μg/g (wet tissue, n=5), then convert Hyp→collagen mass using the standard 13.5% Hyp mass fraction of collagen and to molarity using the ≈300 kDa tropocollagen molecular weight and the specific density of pancreas (~1.08 g·mL⁻¹). Species mismatch is acknowledged; human density is used for the mass→volume step. [POLASEK_2017] [SIGMA_MAK569] [TVAROSKA_2024] [SCIREP_ISLET3D_2015]
+  **Parameter Role:**
+  $E_{\text{base}}$ is the healthy-pancreas set-point for collagen-equivalent ECM. It anchors the degradation/clearance term and determines the direction and magnitude of restorative drive around homeostasis, independent of secretion modulators elsewhere in the model.
 
-measurement_method: |
-  Hydroxyproline assay on tissue homogenates (Hyp μg per g wet tissue) as a surrogate for total collagen; conversion assumes Hyp ≈ 13.5% of collagen mass; collagen triple-helix (tropocollagen) average molecular weight ≈ 300 kDa; pancreas specific density ≈ 1.08 g·mL⁻¹ to convert per-g to per-mL. [SIGMA_MAK569] [TVAROSKA_2024] [SCIREP_ISLET3D_2015]
+  **Units Interpretation:**
+  Units are nanomolar (nM) of collagen triple-helix (tropocollagen) per tissue volume (nmol/L). Biologically, this reflects the molar concentration of collagen-equivalent ECM in healthy pancreas; values near the median estimate ( $\sim 1.45 \times 10^{4}$ nM ) represent typical homeostatic levels inferred from hydroxyproline-to-collagen conversions.
 
-disease_context: "MOUSE + in_vivo healthy pancreas (primary); human anatomical parameter (density) used for conversion."
+study_context: |
+  This parameter quantifies the healthy-pancreas collagen-equivalent ECM concentration using in vivo tissue hydroxyproline (Hyp) content as a surrogate for total collagen (POLASEK_2017). The approach converts reported Hyp ($523 \, \pm \, 14\,\mu\mathrm{g}/\mathrm{g}$, sham control $n=5$) to collagen mass via the standard $\,\approx 13.5\%\,$ Hyp mass fraction of collagen (SIGMA_MAK569), then to molarity using the $\approx 300\,\mathrm{kDa}$ tropocollagen molecular weight (TVAROSKA_2024) and a pancreas-specific density of $1.08\,\mathrm{g}\cdot\mathrm{mL}^{-1}$ to convert per-g to per-mL (SCIREP_ISLET3D_2015). Species mismatch is acknowledged; human density is used for the mass $\to$ volume step as an anatomical parameter (SCIREP_ISLET3D_2015).
 
-study_design:
-  sample_size: 5
-  biological_replicates: 5
-  technical_replicates: null
-  study_duration: null
-  study_duration_units: null
-  study_type: "in_vivo"
-  potential_covariates:
-    - "animal_strain(FVB/n)"
-    - "age/sex(not reported)"
-    - "tissue_sampling_region"
-    - "assay_batch(Hyp)"
-    - "hydration_state(wet-weight basis)"
+  **Context:** Mouse healthy pancreas tissue studied in vivo (primary data); human anatomical density used for conversion; collagen-equivalent interpretation of ECM.
+
+technical_details: |
+  **Experimental Method:**
+  - Primary assay/measurement technique: Hydroxyproline assay on tissue homogenates reporting Hyp $\mu\mathrm{g}/\mathrm{g}$ wet tissue (POLASEK_2017)
+  - Detection method: Colorimetric Hyp quantification as per kit documentation; Hyp assumed $\approx 13.5\%$ of collagen mass (SIGMA_MAK569)
+  - Instrumentation: Not specified (spectrophotometric readout implied by kit) (SIGMA_MAK569)
+  - Culture conditions: Not applicable (ex vivo tissue homogenate)
+  - Cell seeding: Not applicable
+  - Treatment protocol: Sham control (healthy) pancreas sampling, no fibrotic induction (POLASEK_2017)
   
+  **Study Design:**
+  - Sample size: $n=5$ healthy/sham control pancreata (POLASEK_2017)
+  - Biological replicates: 5 animals; technical replicates not reported (POLASEK_2017)
+  - Technical replicates: Not reported
+  - Study duration: Not applicable to a single terminal tissue measurement
+  - Experimental design: In vivo mouse model with separate tumor-bearing vs. sham groups; healthy values drawn from sham controls (POLASEK_2017)
+  - Potential covariates: Animal strain (FVB/n), age/sex (not reported), tissue sampling region, assay batch, hydration state (wet-weight basis)
+  
+  **Data Description:**
+  - **Raw measurements:** Healthy mouse pancreas Hyp $= 523 \, \pm \, 14\,\mu\mathrm{g}/\mathrm{g}$ (wet tissue) from sham controls; figure-based summary (POLASEK_2017)
+  - **Sample information:** $n=5$ animals in the healthy/sham group (POLASEK_2017)
+  - **Experimental conditions:** In vivo mouse pancreas; no treatment in sham group (POLASEK_2017)
+  - **Measurement details:** Hyp $\to$ collagen conversion assumes Hyp mass fraction of collagen $= 0.135$ (range $0.11$–$0.15$) (SIGMA_MAK569); tropocollagen MW $\approx 300\,\mathrm{kDa}$ (range $280$–$320$ kDa) (TVAROSKA_2024); pancreas density $1.08\,\mathrm{g}\cdot\mathrm{mL}^{-1}$ (SCIREP_ISLET3D_2015)
+  - **Quality control:** Figure-level summary statistics; dispersion (SD vs. SEM) not explicitly stated in caption/text (POLASEK_2017)
+  
+  **Data Processing:**
+  - Raw data extraction: Value taken from Fig. 1F (sham/healthy) and Results text (POLASEK_2017)
+  - Data transformations: Hyp $\mu\mathrm{g}/\mathrm{g}$ $\to$ collagen g/g via Hyp fraction; g/g $\to$ g/mL via tissue density; g/mL $\to$ mol/L via MW; mol/L $\to$ nM (SIGMA_MAK569; TVAROSKA_2024; SCIREP_ISLET3D_2015)
+  - Statistical approach: Monte Carlo propagation ($B=5000$) with uncertainty on Hyp fraction (Uniform $0.11$–$0.15$), MW (Uniform $280$–$320$ kDa), density (Normal $1.08 \pm 0.03$, clipped to $[1.02, 1.14]$), and Hyp group mean modeled as $N(523, 14)$ treating $\pm 14$ as SEM (POLASEK_2017; SIGMA_MAK569; TVAROSKA_2024; SCIREP_ISLET3D_2015)
+  - Computational tools: R (code below)
+  - Assumptions made: Hyp is a validated surrogate for total collagen; collagen-equivalent interpretation of ECM; human density used for volume conversion; $\pm 14$ interpreted as SEM consistent with common Sci Rep figure conventions (POLASEK_2017; SIGMA_MAK569)
+
 quality_metrics:
   overall_quality: "MEDIUM"
   relevance_to_target: "MEDIUM"
@@ -36,40 +57,36 @@ quality_metrics:
 parameter_estimates:
   parameter_location_type: "median"
   parameter_location_value: 14511
-  parameter_scale_type: "IQR"
-  parameter_scale_value: [13442, 15725]
+  parameter_uncertainty_type: "IQR"
+  parameter_uncertainty_value: [13442, 15725]
   
   derivation_process:
-    data_type: "summary_statistics"
-    data_description:
-      - "Healthy mouse pancreas hydroxyproline content (μg/g wet tissue): 523 ± 14; n = 5 sham controls; Fig. 1F (POLASEK_2017). [POLASEK_2017]"
-      - "Hydroxyproline comprises ~13.5% of collagen mass (SIGMA_MAK569). [SIGMA_MAK569]"
-      - "Average molecular weight of tropocollagen (triple helix) ≈ 300 kDa (TVAROSKA_2024). [TVAROSKA_2024]"
-      - "Pancreas specific density used for mass→volume conversion: 1.08 g·cm⁻³ (SCIREP_ISLET3D_2015). [SCIREP_ISLET3D_2015]"
-    location_derivation_code: |
+    location_and_uncertainty_derivation_code: |
       ```r
       # Monte Carlo propagation for ECM_base (nM) from Hyp data
       set.seed(42)
       B <- 5000
 
-      # 1) Hydroxyproline in healthy pancreas (μg/g wet tissue)
-      #    Reported as 523 ± 14 in POLASEK_2017 (Results/Fig.1 context).
-      #    Treat ±14 as SEM; approximate the group mean distribution as N(523, 14).
+      # 1) Hydroxyproline in healthy pancreas (ug/g wet tissue)
+      # Treat +/−14 as SEM for the group mean; approximate as N(523, 14).
       hyp_mean <- 523
       hyp_sem  <- 14
 
-      # 2) Distributions/assumptions
+      # 2) Distributions/assumptions informed by sources:
       #    - Hyp mass fraction of collagen: 0.11–0.15 (uniform) [SIGMA_MAK569]
-      #    - Tropocollagen MW: 280–320 kDa (uniform) centered near 300 kDa [TVAROSKA_2024]
+      #    - Tropocollagen MW: 280–320 kDa (uniform) [TVAROSKA_2024]
       #    - Pancreas density: Normal(1.08, 0.03), clipped to [1.02, 1.14] g/mL [SCIREP_ISLET3D_2015]
       f_min <- 0.11; f_max <- 0.15
       MW_min <- 280e3; MW_max <- 320e3
 
       rclipnorm <- function(n, mean, sd, lo, hi){
-        x <- rnorm(n, mean, sd); x[x < lo] <- lo; x[x > hi] <- hi; x
+        x <- rnorm(n, mean, sd)
+        x[x < lo] <- lo
+        x[x > hi] <- hi
+        x
       }
 
-      hyp_ug_per_g <- rnorm(B, mean = hyp_mean, sd = hyp_sem)  # μg/g
+      hyp_ug_per_g <- rnorm(B, mean = hyp_mean, sd = hyp_sem)  # ug/g
       hyp_ug_per_g[hyp_ug_per_g < 1e-3] <- 1e-3
 
       f_hyp <- runif(B, f_min, f_max)
@@ -88,53 +105,40 @@ parameter_estimates:
       # 6) Convert to nM
       conc_nM <- conc_M * 1e9
 
-      # 7) Report median and IQR
-      ecmbase_median <- median(conc_nM, na.rm = TRUE)
-      ecmbase_q1 <- as.numeric(quantile(conc_nM, 0.25, na.rm = TRUE))
-      ecmbase_q3 <- as.numeric(quantile(conc_nM, 0.75, na.rm = TRUE))
+      # 7) Location (median) and uncertainty (IQR)
+      location_value <- as.numeric(median(conc_nM, na.rm = TRUE))
+      iqr_bounds <- as.numeric(quantile(conc_nM, c(0.25, 0.75), na.rm = TRUE))
 
-      list(median_nM = ecmbase_median,
-           IQR_nM = c(ecmbase_q1, ecmbase_q3))
+      print(location_value)
+      print(iqr_bounds)
       ```
-    scale_derivation_code: |
-      ```r
-      # Using the same 'conc_nM' vector from above:
-      c(quantile(conc_nM, 0.25, na.rm = TRUE),
-        quantile(conc_nM, 0.75, na.rm = TRUE))
-      ```
-    other_derivation_notes: |
-      - We interpret ECM_base as a collagen-equivalent concentration because collagen is the dominant fibrous ECM constituent in pancreas and PDAC desmoplasia, and Hyp is a well-validated surrogate for total collagen. [POLASEK_2017] [SIGMA_MAK569]
-      - The ±14 value in POLASEK_2017 is reported in figure/Results context; Sci Rep figures typically show mean±SEM, so we modeled Hyp as N(523, 14) and propagated conversion uncertainties separately. [POLASEK_2017]
-      - Hyp mass fraction of collagen is taken as 13.5% with a conservative 11–15% uniform range to reflect assay calibrator and tissue-collagen variability across types. [SIGMA_MAK569]
-      - Tropocollagen MW varies with composition and processing; we used 280–320 kDa (uniform) around the widely cited ~300 kDa value. [TVAROSKA_2024]
-      - Human pancreas density (1.08 g·mL⁻¹) was used to convert mass-per-g to mass-per-mL; this slightly elevates concentration relative to 1.00 g·mL⁻¹ and is physiologically consistent. [SCIREP_ISLET3D_2015]
-      - The model’s degradation term has no explicit Hill modulators for ECM_base; modulators elsewhere (e.g., secretion terms) do not alter the interpretation that ECM_base is a homeostatic set-point.
 
-key_study_limitations:
-  - "Primary data are mouse healthy pancreas (not human); we therefore grade relevance as MEDIUM and include broader uncertainty."
-  - "Hydroxyproline captures total collagen (I/III/etc.), not exclusively type I; ECM variable is treated as collagen-equivalent."
-  - "Exact dispersion metric (SD vs SEM) for 523 ± 14 μg/g is not stated in the figure text; we modeled it conservatively."
-  - "Tropocollagen MW and Hyp fraction introduce structural uncertainty; covered by uniform priors."
-  - "Wet-weight normalization assumes representative hydration of healthy pancreas; edema or dehydration would shift values."
+key_study_limitations: |
+  - **Biological Relevance:** Primary data are mouse healthy pancreas rather than human; relevance graded MEDIUM with broader uncertainty (POLASEK_2017). Use of human pancreas density for conversions introduces a cross-species anatomical assumption (SCIREP_ISLET3D_2015).
+  - **Technical Issues:** Hydroxyproline quantifies total collagen (types I/III/etc.), so ECM is treated as collagen-equivalent (SIGMA_MAK569); Hyp measurements are from tissue homogenates in the primary study (POLASEK_2017).
+  - **Experimental Design:** Dispersion metric for $523 \, \pm \, 14\,\mu\mathrm{g}/\mathrm{g}$ not explicitly labeled (SD vs. SEM) (POLASEK_2017).
+  - **Modeling Assumptions:** Tropocollagen molecular weight and Hyp mass fraction introduce structural uncertainty; addressed via uniform priors (TVAROSKA_2024; SIGMA_MAK569).
+  - **Uncertainty Sources:** Wet-weight normalization assumes representative tissue hydration; edema/dehydration would shift values (POLASEK_2017).
+  - **Generalizability:** Species and anatomical parameter mixing (mouse data with human tissue density) may limit direct translatability (POLASEK_2017; SCIREP_ISLET3D_2015).
 
 sources:
   POLASEK_2017:
     citation: "Polasek M, Yang Y, Schühle DT, et al. Molecular MR imaging of fibrosis in a mouse model of pancreatic cancer. Sci Rep. 2017;7:8114."
     doi_or_url: "10.1038/s41598-017-08838-6"
     figure_or_table: "Fig. 1F; Results § Characterization of the animal model"
-    text_snippet: "…quantitative analysis of collagen (hydroxyproline)… healthy pancreas: 523 ± 14 μg/g… (sham control, n = 5)."
+    text_snippet: "…quantitative analysis of collagen (hydroxyproline)… healthy pancreas: 523 \\pm 14 \\mu g/g… (sham control, n = 5)."
   SIGMA_MAK569:
-    description: "Hydroxyproline→collagen conversion (Hyp ≈13.5% of collagen by mass)."
+    citation: "Hydroxyproline→collagen conversion (Hyp \\approx 13.5% of collagen by mass)."
     doi_or_url: "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/178/337/mak569pis-ms.pdf"
     figure_or_table: "Technical bulletin (MAK569), p. 1"
     text_snippet: "Hydroxyproline, major component of collagen, makes up about 13.5% of its amino acid composition."
   TVAROSKA_2024:
-    description: "Triple-helix (tropocollagen) molecular weight reference."
+    citation: "Triple-helix (tropocollagen) molecular weight reference."
     doi_or_url: "10.3390/molecules29071417"
     figure_or_table: "Molecules 2024; text § on triple-helix dimensions"
     text_snippet: "The average molecular weight of the tropocollagen is 300 kDa and <300 nm long…"
   SCIREP_ISLET3D_2015:
-    description: "Human pancreas specific density used in mass→volume conversion."
+    citation: "Human pancreas specific density used in mass→volume conversion."
     doi_or_url: "10.1038/srep14634"
     figure_or_table: "Scientific Reports 2015; Discussion text (Table 6 context)"
-    text_snippet: "…the specific density (1.08 g/cm³) of the pancreas tissue has been used."
+    text_snippet: "…the specific density (1.08 g/cm^3) of the pancreas tissue has been used."

@@ -15,8 +15,8 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
   // State for collapsible sections
   const [openSections, setOpenSections] = React.useState<{[key: string]: boolean}>({
     mathematical_role: false,
-    study_overview: false,
-    measurement_method: false,
+    study_context: false,
+    technical_details: false,
     notes_on_extraction: false,
     location_derivation: false,
     scale_derivation: false,
@@ -37,8 +37,8 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
         // Reset to default state for new parameter
         setOpenSections({
           mathematical_role: false,
-          study_overview: false,
-          measurement_method: false,
+          study_context: false,
+          technical_details: false,
           notes_on_extraction: false,
           location_derivation: false,
           scale_derivation: false,
@@ -159,6 +159,7 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
     return String(value);
   };
 
+
   const renderCollapsibleSection = (key: string, title: string, content: string | null | undefined, useMarkdown = false) => {
     if (!content) return null;
     
@@ -242,20 +243,11 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       {/* Mathematical Role - First collapsible section */}
       {renderCollapsibleSection("mathematical_role", "Mathematical Role", parameter.mathematical_role, true)}
 
-      {/* Study Overview - Second collapsible section, with study context as bullets */}
-      {renderCollapsibleSection(
-        "study_overview", 
-        "Study Overview", 
-        `${parameter.study_overview || ''}${
-          parameter.study_overview && (parameter.disease_context || (parameter.sample_description && parameter.sample_description !== "not available")) ? '\n\n\n' : ''
-        }${parameter.disease_context ? `• **Disease Context:** ${parameter.disease_context}` : ''}${
-          parameter.disease_context && parameter.sample_description && parameter.sample_description !== "not available" ? '\n\n' : ''
-        }${parameter.sample_description && parameter.sample_description !== "not available" ? `• **Sample Description:** ${parameter.sample_description}` : ''}`, 
-        true
-      )}
+      {/* Study Context - Second collapsible section */}
+      {renderCollapsibleSection("study_context", "Study Context", parameter.study_context, true)}
 
-      {/* Measurement Method - Third collapsible section */}
-      {renderCollapsibleSection("measurement_method", "Measurement Method", parameter.measurement_method, true)}
+      {/* Technical Details - Third collapsible section */}
+      {renderCollapsibleSection("technical_details", "Technical Details", parameter.technical_details, true)}
 
       {/* Quality Assessment - Collapsible */}
       <div className="collapsible-section">
