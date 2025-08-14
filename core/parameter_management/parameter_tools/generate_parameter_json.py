@@ -97,14 +97,11 @@ def convert_parameter(
     if "mathematical_role" in param_data and param_data["mathematical_role"]:
         parameter["mathematical_role"] = param_data["mathematical_role"]
     
-    if "measurement_method" in param_data and param_data["measurement_method"]:
-        parameter["measurement_method"] = param_data["measurement_method"]
+    if "study_context" in param_data and param_data["study_context"]:
+        parameter["study_context"] = param_data["study_context"]
     
-    if "disease_context" in param_data and param_data["disease_context"]:
-        parameter["disease_context"] = param_data["disease_context"]
-    
-    if "study_overview" in param_data and param_data["study_overview"]:
-        parameter["study_overview"] = param_data["study_overview"]
+    if "technical_details" in param_data and param_data["technical_details"]:
+        parameter["technical_details"] = param_data["technical_details"]
 
     # Extract value and uncertainty from parameter_estimates section
     if "parameter_estimates" in param_data and param_data["parameter_estimates"]:
@@ -115,13 +112,13 @@ def convert_parameter(
         else:
             parameter["value"] = "not available"
             
-        if "parameter_scale_value" in estimates and estimates["parameter_scale_value"] is not None:
-            parameter["uncertainty"] = estimates["parameter_scale_value"]
+        if "parameter_uncertainty_value" in estimates and estimates["parameter_uncertainty_value"] is not None:
+            parameter["uncertainty"] = estimates["parameter_uncertainty_value"]
         else:
             parameter["uncertainty"] = "not available"
             
-        if "parameter_scale_type" in estimates and estimates["parameter_scale_type"]:
-            parameter["uncertainty_type"] = estimates["parameter_scale_type"]
+        if "parameter_uncertainty_type" in estimates and estimates["parameter_uncertainty_type"]:
+            parameter["uncertainty_type"] = estimates["parameter_uncertainty_type"]
             
         if "data_description" in estimates and estimates["data_description"]:
             parameter["sample_description"] = estimates["data_description"]
@@ -134,15 +131,29 @@ def convert_parameter(
             dp = estimates["derivation_process"]
             derivation_process = {}
             
-            # Check for R derivation codes to combine into interactive format
-            location_code = dp.get("location_derivation_code", "")
-            scale_code = dp.get("scale_derivation_code", "")
+            # Extract data_description and other_derivation_notes
+            if "data_description" in dp and dp["data_description"]:
+                derivation_process["data_description"] = dp["data_description"]
             
-            if location_code or scale_code:
-                # Combine location and scale derivation codes into interactive R code
-                interactive_r_code = _combine_derivation_codes(location_code, scale_code)
+            if "other_derivation_notes" in dp and dp["other_derivation_notes"]:
+                derivation_process["other_derivation_notes"] = dp["other_derivation_notes"]
+            
+            # Check for new consolidated derivation code first
+            if "location_and_uncertainty_derivation_code" in dp and dp["location_and_uncertainty_derivation_code"]:
+                # Use the new consolidated field directly
+                interactive_r_code = _clean_r_code(dp["location_and_uncertainty_derivation_code"])
                 if interactive_r_code:
                     derivation_process["interactive_r_code"] = interactive_r_code
+            else:
+                # Fall back to old separate fields for backward compatibility
+                location_code = dp.get("location_derivation_code", "")
+                scale_code = dp.get("scale_derivation_code", "")
+                
+                if location_code or scale_code:
+                    # Combine location and scale derivation codes into interactive R code
+                    interactive_r_code = _combine_derivation_codes(location_code, scale_code)
+                    if interactive_r_code:
+                        derivation_process["interactive_r_code"] = interactive_r_code
             
             # Optionally keep original codes for backward compatibility
             # Comment out these lines to have only interactive_r_code in the output

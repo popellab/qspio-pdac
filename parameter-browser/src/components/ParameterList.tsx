@@ -43,6 +43,15 @@ export function ParameterList({
   if (parameters.length === 0) {
     return (
       <div className="parameter-list empty">
+        <div className="parameter-list-header">
+          <h2>QSPIO Parameters</h2>
+        </div>
+        <SearchBar
+          searchTerm={searchTerm}
+          onSearchChange={onSearchChange}
+          filteredCount={filteredCount}
+          totalCount={totalCount}
+        />
         <div className="empty-state">
           <div className="empty-icon">🔍</div>
           <div className="empty-title">No parameters found</div>

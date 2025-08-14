@@ -31,60 +31,81 @@ Please follow this checklist to verify parameter metadata quality:
 15. **Quality assessment**: Evaluate if quality metrics appropriately reflect study limitations
 16. **Relevance evaluation**: Assess biological relevance to target system (human vs. mouse, in vitro vs. in vivo)
 
+## Metadata Structure & Content Quality
+17. **Study context coherence**: Verify the study_context section provides clear biological context, experimental system description, and parameter derivation approach with proper source attribution
+18. **Technical details completeness**: Confirm technical_details section contains comprehensive experimental methods, study design, and data processing information with source tags
+19. **Information consolidation**: Ensure no redundancy between study_context and technical_details sections while maintaining complete coverage of essential information
+
 ## Composite Parameter Validation
-17. **Component appropriateness**: For composite parameters, verify all constituents are relevant (molecular weights, volumes, conversion factors)
-18. **Calculation validity**: Check that composite calculations correctly combine individual components
-19. **Error propagation**: Ensure uncertainties are properly combined across multiple data sources
+20. **Component appropriateness**: For composite parameters, verify all constituents are relevant (molecular weights, volumes, conversion factors)
+21. **Calculation validity**: Check that composite calculations correctly combine individual components
+22. **Error propagation**: Ensure uncertainties are properly combined across multiple data sources
+
+## Technical Details Validation
+23. **Data description completeness**: Verify the technical_details section includes comprehensive data description with raw measurements, sample information, experimental conditions, measurement details, and quality control
+24. **Experimental method specificity**: Confirm experimental methods include specific assay names, detection principles, instrumentation, culture conditions, cell seeding, and treatment protocols
+25. **Study design documentation**: Check that study design captures sample sizes, biological/technical replicates, duration, experimental design type, and potential covariates
+26. **Data processing transparency**: Ensure data processing section documents extraction methods, transformations, statistical approaches, computational tools, and key assumptions
+
+## R Code & Derivation Quality
+27. **Code executability**: Verify that all R code in location_and_uncertainty_derivation_code actually runs and produces the reported results
+28. **Reproducible random sampling**: Check that random number seeds are set for reproducible Monte Carlo/bootstrap calculations
+29. **Uncertainty type compliance**: Ensure parameter_uncertainty_type uses only allowed values: CI95, IQR, SD, SE
+30. **Code documentation**: Verify R code includes clear comments explaining each step and source citations within code blocks
 
 ## Formatting & Rendering Standards
-20. **LaTeX mathematical expressions**: Use proper LaTeX formatting for all mathematical content:
+31. **LaTeX mathematical expressions**: Use proper LaTeX formatting for all mathematical content:
+    - Use `$...$` delimiters for inline math (e.g., `$\pm$`, `$\geq$`, `$\times$`)
+    - Use `$$...$$` for display equations
+    - **NEVER use `\(...\)` delimiters** - always use `$...$` instead
     - Greek letters: `$\beta$`, `$\alpha$`, `$\gamma$` (not unicode β, α, γ)
     - Subscripts: `$V_{max}$`, `$k_1$` 
     - Superscripts: `$x^2$`, `$10^5$`
     - Mathematical operators: `$\times$`, `$\pm$`, `$\approx$`, `$\geq$`, `$\leq$` (not unicode ×, ±, ≈, ≥, ≤)
     - Functions: `$\text{function\_name}$` for multi-letter function names
-21. **YAML string escaping**: Follow proper escaping rules:
+32. **YAML string escaping**: Follow proper escaping rules:
     - **Single-line quoted strings**: Use double backslash for LaTeX: `"parameter is $\\beta$"`
     - **Multi-line block scalars (|)**: Use single backslash for LaTeX: `$\beta$`
     - **Avoid problematic escapes**: Never use `\\m`, `\\t`, `\\n` etc. in LaTeX expressions within quoted strings
-22. **No unicode characters**: Replace all unicode with LaTeX/markdown equivalents:
+33. **No unicode characters**: Replace all unicode with LaTeX/markdown equivalents. Examples:
     - `≥` → `$\geq$`
     - `×` → `$\times$` 
     - `±` → `$\pm$`
     - `≈` → `$\approx$`
     - `→` → `$\rightarrow$`
     - `²` → `$^2$`
-23. **Markdown table formatting**: Use proper GitHub Flavored Markdown tables:
+34. **Markdown table formatting**: Use proper GitHub Flavored Markdown tables:
     ```
     | Header 1 | Header 2 | Header 3 |
     |----------|----------|----------|
     | Value 1  | Value 2  | Value 3  |
     ```
-24. **Consistent mathematical notation**: 
+35. **Consistent mathematical notation**: 
     - In quoted strings: Use `"$V_{max}$"` with single backslash for subscripts
     - In quoted strings: Use `"$f_{\\text{sat}}$"` with double backslash for `\text{}` commands  
     - In block scalars: Use `$V_{max}$` and `$f_{\text{sat}}$` with single backslashes
     - Be consistent with variable naming throughout document
-25. **Minimal formatting**: Avoid excessive bolding or styling:
+36. **Minimal formatting**: Avoid excessive bolding or styling:
     - Use `**bold**` only for section headers and key terms
     - Don't bold every mention of a parameter name
     - Use LaTeX for mathematical emphasis, not markdown bold
 
 ## Documentation Quality
-26. **Clarity vs. verbosity**: Balance comprehensive documentation with clear, concise presentation
-27. **Completeness**: Verify all required metadata fields are populated appropriately
-28. **Reproducibility**: Confirm sufficient detail exists for independent replication
-29. **Source referencing**: Ensure all sources are referenced by tag explicitly throughout the documentation
-30. **Data description format**: Verify data descriptions are formatted as lists for clarity
-31. **DOI/URL completeness**: Check that doi_or_url fields are provided for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
-32. **Quantity justification**: Confirm all numerical quantities are justified with appropriate source citations - they should be tagged with the source tags
+37. **Clarity vs. verbosity**: Balance comprehensive documentation with clear, concise presentation
+38. **Completeness**: Verify all required metadata fields are populated appropriately
+39. **Reproducibility**: Confirm sufficient detail exists for independent replication
+40. **Source referencing**: Ensure all sources are referenced by tag explicitly throughout the documentation
+41. **Limitations source attribution**: Verify that each key study limitation category includes appropriate source tag references (SOURCE_TAG)
+42. **Data description format**: Verify data descriptions are formatted as lists for clarity
+43. **DOI/URL completeness**: Check that doi_or_url fields are provided for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
+44. **Quantity justification**: Confirm all numerical quantities are justified with appropriate source citations - they should be tagged with the source tags
 
 Finally, check for anything else that seems mixed up, hallucinated, irrelevant, inaccurate or lacks robustness. We want this documentation to be as high quality as possible.
 
 
 # Make appropriate changes
 
-Based on your review and suggestions, make any updates you deem necessary or beneficial to the parameter documentation. Return the completed checklist along with the documentation completely filled out and production ready. Do not add or remove fields or field names from the parameter documentation, or otherwise change field names. Ensure that R code is used for the location and scale derivation code. Use correct YAML indentation formatting.
+Based on your review and suggestions, make any updates you deem necessary or beneficial to the parameter documentation. Return the completed checklist along with the documentation completely filled out and production ready. Do not add or remove fields or field names from the parameter documentation, or otherwise change field names. Ensure that R code is used for the location and uncertainty derivation code. Use correct YAML indentation formatting.
 
 # Documentation
 

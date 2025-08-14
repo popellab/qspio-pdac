@@ -3,69 +3,116 @@
 You are a research assistant helping to extract and document parameters for a quantitative systems pharmacology (QSP) immune oncology model. Your task is to create comprehensive, reproducible metadata for a model parameter by carefully analyzing scientific literature and experimental data.
 
 For this parameter, you must:
-1. Extract precise numerical values with appropriate uncertainty measures
-2. Document the experimental methodology and study context
-3. Assess data quality and relevance to the target biological system
-4. Provide complete code for any derivation calculations
-5. Identify key limitations that affect parameter reliability
-6. Verify all citations and text snippets are accurate and real
-7. Account for model modulators (e.g., Hill functions) that affect parameter interpretation
-8. Propagate uncertainty using appropriate statistical methods (bootstrap/Monte Carlo)
-9. Document all assumptions explicitly, especially for composite parameters
-10. Ensure sample sizes and experimental design details are captured
-11. Reference all sources by tag explicitly throughout the documentation
-12. Format data descriptions as lists for clarity
-13. Provide doi_or_url fields for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
-14. Justify all numerical quantities with appropriate source citations
+
+## Core Parameter Extraction:
+1. Extract precise numerical values with appropriate uncertainty measures (prefer CI95 > IQR > SD/SE)
+2. Use only the specified uncertainty types: CI95, IQR, SD, SE (no custom or mixed types)
+3. Provide complete, executable R code for all derivation calculations
+4. Propagate uncertainty using appropriate statistical methods (bootstrap/Monte Carlo preferred)
+5. Document all assumptions explicitly, especially for composite parameters
+
+## Experimental Documentation:
+6. Document the experimental methodology comprehensively in technical_details section
+7. Provide detailed study context with biological rationale in study_context section
+8. Capture complete sample information: biological replicates, technical replicates, total N
+9. Include experimental conditions: cell types, culture conditions, treatment details, timepoints
+10. Document data processing steps: transformations, normalizations, quality control measures
+
+## Data Quality & Validation:
+11. Assess data quality and relevance to the target biological system objectively
+12. Verify all citations and text snippets are accurate and correspond to real publications
+13. Cross-check figure/table references contain the claimed data
+14. For digitized data: re-extract values independently to verify accuracy
+15. Identify and categorize key limitations systematically (experimental, technical, modeling, generalizability)
+
+## Mathematical Integration:
+16. Provide governing equations showing exactly where the parameter appears in the model
+17. Account for model modulators (e.g., Hill functions) that affect parameter interpretation
+18. Explain parameter role in model dynamics (synthesis, degradation, regulation, etc.)
+19. Ensure parameter definition is biologically precise and includes relevant context
+
+## Source Attribution & Formatting:
+20. Reference all sources by tag explicitly throughout the documentation
+21. Provide doi_or_url fields for all sources (DOI preferred over URL when available)
+22. Use proper LaTeX formatting for all mathematical expressions (no unicode characters)
+23. Format data descriptions with specific examples and complete experimental details
+24. Justify all numerical quantities with appropriate source citations
+
+## Structure & Completeness:
+25. Ensure no redundancy between study_context and technical_details sections
+26. Verify all required YAML fields are populated appropriately
+27. Use consistent terminology and parameter naming throughout
+28. Provide sufficient detail for independent replication of the derivation
 
 Focus on scientific rigor, reproducibility, and transparency. Prefer raw data over summary statistics when available, and always show your mathematical work.
 
-## PARAMETER_TO_SEARCH:
-[Parameter name, units, and definition will be provided]
-
-## MODEL_CONTEXT:
-[Mathematical role and biological context will be provided]
-
-Fill out the below metadata YAML for this parameter.
+Below is the metadata template for your reference:
 
 ```yaml
 parameter_name: "PARAMETER_NAME"
 parameter_units: "UNITS"
-parameter_definition: "ONE_SENTENCE_DEFINITION"
+parameter_definition: "Clear, concise, one-sentence definition of what this parameter represents biologically. Should specify the biological process, cell type/compartment, and any key modulating factors. Include units and typical range when helpful for interpretation."
 
-mathematical_role: "WHAT_THIS_PARAMETER_DOES_IN_THE_MODEL"
-
-study_overview: "PLAIN_LANGUAGE_SUMMARY_OF_WHAT_WAS_MEASURED_AND_WHY_RELEVANT"
-
-measurement_method: "ASSAY/READOUT_USED_AND_WHAT_IT_REPORTS (e.g., ELISA for PINP, PRO-C3; hydroxyproline; [14C]-proline; Sircol)"
-
-disease_context: "HUMAN/MOUSE/IN_VITRO/EX_VIVO + TISSUE/CANCER/HEALTHY_STATUS"
-
-study_design:
-  sample_size: NUMERIC                    # Total N (cells, patients, replicates)
-  biological_replicates: NUMERIC          # Independent biological units
-  technical_replicates: NUMERIC           # Repeated measures per biological unit
-  study_duration: NUMERIC                 # Time window
-  study_duration_units: "UNITS"           # Time window units
-  study_type: "in_vitro | ex_vivo | in_vivo | clinical"  # Experimental context for parameter measurement
-  potential_covariates: ["FACTOR_1", "FACTOR_2", ...]  # Study factors that could affect parameter (e.g., age, sex, cell_line, treatment_duration)
+mathematical_role: |
+  **Governing Equation(s):**
+  Provide the specific mathematical equation(s) where this parameter appears, using proper LaTeX formatting:
+  $$\frac{d(\text{Species})}{dt} = k_{\text{param}} \cdot \text{[regulatory terms]} \cdot \text{[species concentrations]}$$
   
+  **Parameter Role:**
+  Describe exactly how this parameter affects the model dynamics. For rate constants, specify what process it controls (synthesis, degradation, transport, etc.). For Hill coefficients, EC50 values, or other modulating parameters, explain how they shape the dose-response relationship.
+  
+  **Units Interpretation:**
+  Briefly explain what the units mean in biological context (e.g., "per day" = turnover rate, "nanomolar" = concentration for half-maximal effect).
+
+study_context: |
+  This parameter quantifies [WHAT] using data from [EXPERIMENTAL_SYSTEM]. The study [WHAT_WAS_DONE] (SOURCE_TAG). [MEASUREMENT_APPROACH] was used as [BIOLOGICAL_RATIONALE] (SOURCE_TAG). [HOW_PARAMETER_DERIVED_FROM_DATA] (SOURCE_TAG).
+  
+  **Context:** [SPECIES] [TISSUE/CELLS] studied [IN_VITRO/IN_VIVO]; [CONDITION_DETAILS].
+
+technical_details: |
+  **Experimental Method:**
+  - Primary assay/measurement technique: [SPECIFIC_ASSAY_NAME] (SOURCE_TAG)
+  - Detection method: [DETECTION_PRINCIPLE, e.g., ELISA, flow cytometry, microscopy] (SOURCE_TAG)
+  - Instrumentation: [SPECIFIC_INSTRUMENTS_USED] (SOURCE_TAG)
+  - Culture conditions: [MEDIUM, ATMOSPHERE, TEMPERATURE, CO2] for [DURATION] (SOURCE_TAG)
+  - Cell seeding: [NUMBER] cells per [VESSEL_TYPE]; confluence at [TIMEPOINT] (SOURCE_TAG)
+  - Treatment protocol: [CONCENTRATIONS, TIMING, DELIVERY_METHOD] (SOURCE_TAG)
+  
+  **Study Design:**
+  - Sample size: [TOTAL_N] ([BREAKDOWN_BY_GROUP]) (SOURCE_TAG)
+  - Biological replicates: [NUMBER] independent [CELL_PREPARATIONS/ANIMALS/DONORS] (SOURCE_TAG)
+  - Technical replicates: [NUMBER] [WELLS/MEASUREMENTS] per biological replicate (SOURCE_TAG)
+  - Study duration: [TIME] [UNITS] with measurements at [TIMEPOINTS] (SOURCE_TAG)
+  - Experimental design: [RANDOMIZED/PAIRED/CROSSOVER] with [CONTROLS_DESCRIPTION] (SOURCE_TAG)
+  - Potential covariates: [DONOR_AGE, PASSAGE_NUMBER, BATCH_EFFECTS, etc.]
+  
+  **Data Description:**
+  Provide detailed description of experimental data used for parameter estimation:
+  - **Raw measurements:** [EXACT_READOUTS with UNITS, CONDITIONS, TIMEPOINTS] (SOURCE_TAG)
+  - **Sample information:** [SAMPLE_SIZES, REPLICATES, EXPERIMENTAL_GROUPS] (SOURCE_TAG)  
+  - **Experimental conditions:** [CELL_TYPES, CULTURE_CONDITIONS, TREATMENTS, TIMING] (SOURCE_TAG)
+  - **Measurement details:** [ASSAY_SPECIFICATIONS, DETECTION_LIMITS, CALIBRATION] (SOURCE_TAG)
+  - **Quality control:** [EXCLUSION_CRITERIA, OUTLIER_HANDLING, VALIDATION] (SOURCE_TAG)
+  
+  **Data Processing:**
+  - Raw data extraction: [METHOD, e.g., digitized from Figure X, provided in Table Y] (SOURCE_TAG)
+  - Data transformations: [NORMALIZATIONS, LOG_TRANSFORMS, UNIT_CONVERSIONS] (SOURCE_TAG)
+  - Statistical approach: [POINT_ESTIMATES, UNCERTAINTY_QUANTIFICATION] (SOURCE_TAG)
+  - Computational tools: [SOFTWARE_USED, e.g., WebPlotDigitizer, R, GraphPad] (SOURCE_TAG)
+  - Assumptions made: [KEY_ASSUMPTIONS_FOR_CALCULATIONS] (SOURCE_TAG)
+
 quality_metrics:
   overall_quality: "HIGH | MEDIUM | LOW"  # Based on design, controls, validation
   relevance_to_target: "HIGH | MEDIUM | LOW"  # How well this matches target context
   
 parameter_estimates:
-  parameter_location_type: "mean | median | mode | composite"        # Central tendency measure used
+  parameter_location_type: "mean | median | mode"        # Central tendency measure used (MUST BE ONE OF THESE)
   parameter_location_value: NUMERIC_OR_NULL               # Numerical value of location parameter
-  parameter_scale_type: "sd | se | CI | range | IQR"           # Uncertainty measure type (standard deviation, standard error, confidence interval)
-  parameter_scale_value: NUMERIC_OR_NULL                 # Numerical value of scale parameter
+  parameter_uncertainty_type: "CI95 | IQR | SD | SE"           # Uncertainty measure type (standard deviation, standard error, confidence interval) (MUST BE ONE OF THESE)
+  parameter_uncertainty_value: NUMERIC_OR_NULL                 # Numerical value of scale parameter
   
   derivation_process:
-    data_type: "raw_observations | summary_statistics"   # Whether individual data points or aggregated values were available                      
-    data_description:                             # What the raw data represents - use list format
-      - "DESCRIPTION_ITEM_1 (SOURCE_TAG)"
-      - "DESCRIPTION_ITEM_2 (SOURCE_TAG)"
-    location_derivation_code: |                   # Example:
+    location_and_uncertainty_derivation_code: |                   # Complete R code for parameter calculation:
       ```r
       pairs <- list(c(1, 70.0, 65.0), c(2, 56.0, 40.0), c(3, 54.0, 51.0))
       x1 <- 1.0; x2 <- 4.0  # mg/mL
@@ -79,17 +126,17 @@ parameter_estimates:
       # Convert nM to mg/mL: ec50_values * 450.5e-6  
       ec50_mgmL <- ec50_values * 450.5e-6
       mean(log10(ec50_mgmL))  # Log-transform due to right-skew
-      ```
-    scale_derivation_code: |                      # Example:
-      ```r
       sd(log10(ec50_mgmL)) / sqrt(length(ec50_mgmL))  # SE of log10 values
       ```
-    other_derivation_notes: |                     # Example:
-      Raw data extracted from Figure 2B using WebPlotDigitizer v4.6.
-      Assumed Hill slope = 1 for EC50 calculation as not reported.
-      Excluded replicate #4 due to technical error (negative control > 100%).
 
-key_study_limitations: ["LIMITATION_1", "LIMITATION_2", "…"]
+key_study_limitations: |
+  List the most important limitations that could affect parameter reliability or generalizability:
+  - **Experimental Design:** Sample size, controls, replication, statistical power (SOURCE_TAG)
+  - **Biological Relevance:** Species differences (human vs. mouse), in vitro vs. in vivo, cell lines vs. primary cells (SOURCE_TAG)
+  - **Technical Issues:** Assay limitations, measurement precision, data extraction methods (SOURCE_TAG)
+  - **Modeling Assumptions:** Simplifications made during parameter derivation, fixed vs. fitted values (SOURCE_TAG)
+  - **Uncertainty Sources:** Missing data, figure digitization, unit conversions, composite calculations (SOURCE_TAG)
+  - **Generalizability:** Patient population, disease stage, treatment context differences (SOURCE_TAG)
 
 sources:
   PRIMARY_KEY:
@@ -98,313 +145,188 @@ sources:
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
     text_snippet: "Exact line of text where values came from, if available"
   SECONDARY_KEY:
-    description: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
+    citation: "WHY_INCLUDED (e.g., assay datasheet, biomarker stoichiometry)"
     doi_or_url: "DOI_OR_URL_OR_NA"
     figure_or_table: "SPECIFIC_LOCATION (e.g., Fig. 1A; Table 2; p. 123 lines 15–20)"
     text_snippet: "Exact line of text where values came from, if available"
 ```
 **Notes**
-Always calculate composite parameters via bootstrap or other Monte Carlio uncertainty propagation methods, if at all possible. If raw data available, use non-parametric. Otherwise, assume a reasonable distribution with the other parameters.
+Always calculate propagate uncertainty via bootstrap or other Monte Carlo uncertainty propagation methods, if at all possible. If raw data available, use non-parametric. Otherwise, assume a reasonable distribution with the other parameters.
 Prefer raw data to summary_statistics, if at all possible.
-Prefer Q1/median/Q3 summary statistics to mean +/- SD, which should be preferred to [low, high]. If raw data is available, this is how summary statistics should be calculated in order of preference. 
-Even if summary statistics are reported, check for availability of raw data, in order to calculate the best summary statistics. Usually worthwhile to check the supplement for this.
-This holds for all parameters, whether explicitly extracted, or a composite of others.
+Prefer CI95 to IQR to SD/SE for uncertainty reporting. If raw data is available, this is how summary statistics should be calculated in order of preference. 
 
-# Examples for trickier cases
+# Example
 
-## Example of EC50 parameter
-
-Below is a good example of how an EC50 parameter from a Hill model should be extracted and documented:
+Below is an example of a well constructed metadata:
 
 ```yaml
-parameter_name: "ECM_50_T_mot"
-parameter_units: "nanomolarity"
-parameter_definition: "Half-maximal concentration of ECM (e.g., collagen I) at which ECM-induced reduction in cancer cell killing by T cells—via reduced motility and increased dysfunction—reaches 50%."
+parameter_name: "k_ECM_fib_sec"
+parameter_units: "nanomole/cell/day"
+parameter_definition: "Maximal per-fibroblast type-I collagen formation rate (via PICP) by normal fibroblasts (human PSCs) in the tumor compartment under TGF-$\\beta$ saturated conditions ($V_{max}$)."
 
-mathematical_role: "Controls the Hill term H_ECM_T_kill = ECM_level/(ECM_50_T_kill + ECM_level) that down-weights the T cell–mediated cancer cell killing rate as ECM increases."
+mathematical_role: |
+  **Governing Equation:**
+  $$\frac{d(\text{ECM})}{dt} = k_{\text{ECM,fib,sec}} \cdot \frac{\text{ECM}_{\max} - \text{ECM}}{\text{ECM}_{\max}} \cdot V_{T,\text{Fib}} \cdot \frac{V_{T,\text{TGF}\beta}}{V_{T,\text{TGF}\beta} + \text{TGF}\beta_{50}}$$
 
-study_overview: "Primary human CD8+ CTLs and target tumor cells were embedded in type I collagen gels at 2, 4, and 5 mg/mL; high-content imaging quantified % target-cell death over 24 h, and complementary live imaging quantified CTL motility/search efficiency—showing steep loss of killing in denser collagen and rescue by microtubule disruption."
+  **Parameter Estimation:**
+  
+  We first estimate the basal PSC rate $r_0$ from PICP accumulation (normoxia), then set:
+  
+  $$k_{\text{ECM,fib,sec}} = r_0 \cdot f_{\text{sat}}$$
+  
+  where:
+  - $r_0$ = basal PSC production rate  
+  - $f_{\text{sat}}$ = fold-increase under TGF-$\beta$ saturation
+  - $f_{\text{sat}} \approx \frac{1}{H_0}$ where $H_0 = \frac{\text{TGF}\beta_0}{\text{TGF}\beta_0 + \text{TGF}\beta_{50}}$
+  
+  This procedure recovers $V_{max}$ since $r_0 = V_{max} \cdot H_0$.
 
-measurement_method: "3D kinetic killing assay using ImageXpress high-content imaging of pCasper-reporter target cells (apoptosis/necrosis) over 12–24 h; CTL motility quantified by light-sheet/confocal time-lapse microscopy (velocity, persistence, search probability/time-to-first-target)."
+study_context: |
+  This parameter quantifies the maximum collagen secretion rate using data from primary human PSCs (culture-activated, CAF-like) isolated from PDAC resections (MASAMUNE_2008_PSC_PICP). The study cultured PSCs to confluence in 24-well plates with supernatant collection at 24h and 48h (MASAMUNE_2008_PSC_PICP). **PICP** (procollagen I C-peptide) ELISA was used as a direct proxy for collagen synthesis due to 1:1 stoichiometry with collagen formation (PICP_EQUIMOLAR_REVIEW). To estimate $V_{\max}$ under TGF-$\beta$ saturation, basal PICP rates were scaled by fold-increases from independent PSC TGF-$\beta$ stimulation studies (PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER).
+  
+  **Context:** Human primary PSCs (culture-activated, CAF-like) studied *in vitro*; baseline production scaled to TGF-$\beta$ saturated conditions.
 
-disease_context: "HUMAN + IN_VITRO 3D type I collagen; cancer cell lines (NALM-6 B-ALL; SK-Mel-5 melanoma); no patient tissue."
+technical_details: |
+  **Experimental Method:**
+  - PICP sandwich ELISA on PSC culture supernatants at 24h and 48h timepoints (MASAMUNE_2008_PSC_PICP)
+  - Primary human PSCs plated to confluence in 24-well plates; $\geq$3 independent PSC preparations (MASAMUNE_2008_PSC_PICP)
+  - TGF-$\beta$ saturation scaling: 170-190% increase (PSC_TGFB_FOLD_HIGH) and 34% increase (PSC_TGFB_FOLD_LOWER)
+  
+  **Study Design:**
+  - Sample size: not reported (panel-specific $n$ not printed for Masamune Fig. 2C) (MASAMUNE_2008_PSC_PICP)
+  - Biological replicates: $\geq$3 experiments; PSCs from $\geq$3 independent preparations (MASAMUNE_2008_PSC_PICP)
+  - Study duration: 24-48 hours *in vitro* (MASAMUNE_2008_PSC_PICP)
+  - Potential covariates: oxygen tension, donor/preparation, passage (3-7), cells/well at confluence, medium volume
+  
+  **Data Processing:**
+  - PICP means $\pm$ SD digitized from Fig. 2C: 24h $\approx$ 40 $\pm$ 8 ng/mL; 48h $\approx$ 95 $\pm$ 12 ng/mL (MASAMUNE_2008_PSC_PICP)
+  - Working volume: Uniform[0.38, 0.57] mL for 24-well plates (CLS_AN_209; CORNING_24WELL_SPEC)
+  - Growth area: 1.9 cm$^2$ with average $1.9 \times 10^5$ cells/well (CV = 0.30) (CLS_AN_209; CORNING_24WELL_SPEC)
+  - PICP molecular weight: 100,000 g/mol with equimolar PICP:collagen-I assumption (PICP_MW_VENDOR; PICP_EQUIMOLAR_REVIEW)
+  - TGF-$\beta$ saturation fold: 70% $\times$ Uniform[1.7,1.9] + 30% $\times$ 1.34 (PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER)
+  - Monte Carlo computation: 400k draws; $V_{\max} = r_0 \times f_{\text{sat}}$
 
-study_design:
-  sample_size: 3
-  biological_replicates: 3
-  technical_replicates: null
-  study_duration: 24
-  study_duration_units: "hours"
-  study_type: "in_vitro"
-  potential_covariates:
-    - "donor_variability"
-    - "E_to_T_ratio"
-    - "target_cell_line"
-    - "collagen_stiffness"
-    - "pore_size"
-    - "drug_perturbation(nocodazole,vinblastine)"
-    - "imaging_timepoint(12h_vs_24h)"
 
 quality_metrics:
-  overall_quality: "HIGH"
+  overall_quality: "MEDIUM"
   relevance_to_target: "HIGH"
 
 parameter_estimates:
-  parameter_location_type: "mean"
-  parameter_location_value: 16183
-  parameter_scale_type: "log10_se"
-  parameter_scale_value: 0.746
+  parameter_location_type: "median"
+  parameter_location_value: 1.852e-09
+  parameter_uncertainty_type: "CI95" 
+  parameter_uncertainty_value: [8.172e-10, 3.889e-09]
 
   derivation_process:
-    data_type: "summary_statistics"
-    data_description:
-      - "Percent target cells killed at 24 h for collagen concentrations 2, 4, 5 mg/mL: 85.4 ± 10.9%, 42.1 ± 8.8%, 7.3 ± 6.3% (PRIMARY_KEY)"
-      - "CTL motility metrics (velocity, persistence, search probability) across same collagen concentrations (PRIMARY_KEY)"
-      - "Sample size: 3 donors per concentration (PRIMARY_KEY)"
-    location_derivation_code: |
+    location_and_uncertainty_derivation_code: |
       ```r
-      # Fit activating Hill function with h = 1 fixed
-      conc_mgml <- c(2, 4, 5)
-      kill_pct <- c(85.4, 42.1, 7.3) / 100
+      set.seed(123)
 
-      # Fit model: y = x / (EC50 + x), h = 1
-      df <- data.frame(x = conc_mgml, y = kill_pct)
-      # Fit in mg/mL
-      hill_model <- nls(y ~ x / (EC50 + x), data = df,
-                        start = list(EC50 = 3),
-                        algorithm = "port",
-                        lower = c(0.01), upper = c(10))
+      means <- c(`24h`=40.0, `48h`=95.0)   # ng/mL  [MASAMUNE_2008_PSC_PICP]
+      sds   <- c(`24h`= 8.0, `48h`=12.0)   # ng/mL  [MASAMUNE_2008_PSC_PICP]
+      V_low <- 0.38; V_high <- 0.57        # mL     [CLS_AN_209; CORNING_24WELL_SPEC]
 
-      ec50_mgml <- coef(hill_model)[["EC50"]]
+      mean_cells <- 1.9e5                  # cells/well  [CLS_AN_209]
+      cv_cells <- 0.30                     # prior CV    [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]
+      sigma_ln <- sqrt(log(1 + cv_cells^2))
+      mu_ln    <- log(mean_cells) - 0.5 * sigma_ln^2
 
-      # Conversion using collagen type I molecular weight (PRIMARY_KEY)
-      MW_gmol <- 300000  # g/mol, 300 kDa for collagen type I
+      sample_rate <- function(mean_ngml, sd_ngml, t_hours, n, MW_PICP=100000){ # MW 100 kDa [PICP_MW_VENDOR]
+        conc  <- pmax(rnorm(n, mean_ngml, sd_ngml), 0.1)   # ng/mL
+        V     <- runif(n, V_low, V_high)                   # mL
+        cells <- rlnorm(n, meanlog=mu_ln, sdlog=sigma_ln)
+        days  <- t_hours / 24
+        # nmol/cell/day = (ng/mL * mL * 1e-9 g/ng / MW[g/mol]) / cells / days * 1e9
+        (conc * V * 1e-9 / MW_PICP) / cells / days * 1e9
+      }
 
-      # mg/mL -> nM (since 1 mg/mL == 1 g/L)
-      ec50_nM <- (ec50_mgml / MW_gmol) * 1e9
-      ec50_nM
-      ```
-    scale_derivation_code: |
-      ```r
-      # Bootstrap SE on log10(EC50), h = 1 fixed
-      set.seed(42)
-      B <- 500
-      MW_gmol <- 300000
-      kill_sd <- c(10.9, 8.8, 6.3)
-      boot_ec50 <- replicate(B, {
-        yb <- rnorm(3, mean = kill_pct, sd = kill_sd)
-        yb <- pmax(0.01, pmin(0.99, yb / max(yb)))
-        fitb <- try(nls(yb ~ x / (EC50 + x),
-                        data = data.frame(x = conc_mgml, y = yb),
-                        start = list(EC50 = 3),
-                        algorithm = "port",
-                        lower = c(0.01), upper = c(10)),
-                    silent = TRUE)
-        if (inherits(fitb, "try-error")) return(NA_real_)
-        ec50_mgml <- coef(fitb)[["EC50"]]
-        ec50_nM <- (ec50_mgml / MW_gmol) * 1e9
-      })
-      se_log10_ec50 <- sd(log10(boot_ec50[!is.na(boot_ec50)]))
-      se_log10_ec50
+      N <- 400000L
+      r24 <- sample_rate(means["24h"], sds["24h"], 24, N %/% 2, 100000)
+      r48 <- sample_rate(means["48h"], sds["48h"], 48, N %/% 2, 100000)
+      r_base <- c(r24, r48)
+
+      u <- runif(length(r_base))
+      f_sat <- ifelse(u < 0.70, runif(length(r_base), 1.7, 1.9), 1.34)  # [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]
+
+      k_vec <- r_base * f_sat
+
+      k_median <- median(k_vec)
+      ci <- quantile(k_vec, c(0.025, 0.975), names = FALSE)
+
+      print(k_median)
+      print(ci)
       ```
     other_derivation_notes: |
-      Hill coefficient (h) was fixed to 1 to reflect a first-order saturating response and prevent overfitting,
-      due to sparse dose data (3 concentrations). This provides a stable and interpretable EC50 estimate
-      consistent with the SimBiology model structure.
+      - Error bars in Masamune Fig. 2C were treated as SD; values were digitized from the PDF [MASAMUNE_2008_PSC_PICP].
+      - Plate working volume and cells/well handled via priors (manufacturer guidance and yield table) [CLS_AN_209; CORNING_24WELL_SPEC].
+      - **Assumptions**: (i) 1:1 PICP:COL-I stoichiometry [PICP_EQUIMOLAR_REVIEW]; (ii) MW(PICP)=100 kDa (primary) [PICP_MW_VENDOR];
+      (iii) basal PSCs may exhibit autocrine TGF-$\beta$ so $r_0 = V_{max} \cdot H_0$ and $f_{\text{sat}} \approx 1/H_0$; (iv) independence among priors.
 
-key_study_limitations:
-  - "In vitro bovine collagen I model—ECM composition limited vs native TME"
-  - "Discrete concentrations (2/4/5 mg/mL) limit precision of Hill fit"
-  - "Non-autologous tumor lines; antigen strength/context may vary"
-  - "Drug perturbations (e.g., nocodazole) can affect CTL viability slightly at 5 mg/mL (interpret rescue carefully)"
-
-sources:
-  PRIMARY_KEY:
-    citation: "Zhao R, Zhou X, Khan ES, Alansary D, Montalvo Bereau G, Hoth M, Qu B, Rieger H. Targeting the Microtubule-Network Rescues CTL Killing Efficiency in Dense 3D Matrices. Front Immunol. 2021;12:729820."
-    doi_or_url: "10.3389/fimmu.2021.729820"
-    figure_or_table: "Fig. 1A–B (killing vs collagen 2/4/5 mg/mL; 24 h); Fig. 1G–N (search/motility); Fig. 2C (stiffness vs mg/mL); Fig. 5A–L (nocodazole/vinblastine rescue)."
-    text_snippet: "At higher collagen concentrations (4 and 5 mg/ml), target cell death decreased to 42.1 ± 8.8% and 7.3 ± 6.3%, respectively."
-  SECONDARY_KEY:
-    description: "Collagen type I molecular weight for unit conversion"
-    doi_or_url: "https://www.uniprot.org/uniprot/P02452"
-    figure_or_table: "UniProt entry COL1A1_HUMAN"
-    text_snippet: "Molecular weight: 138,949 Da (alpha-1 chain), triple helix ~300 kDa"
-```
-
-## Example of composite parameter
-
-Below is a good example of how a composite parameter should be extracted and documented:
-
-```yaml
-parameter_name: “k_ECM_CAF_sec”
-parameter_units: “nanomole/cell/day”
-parameter_definition: “Maximal per-cell secretion rate of extracellular matrix (ECM; proxied as type I collagen) by cancer-associated fibroblasts (CAFs) in the tumor compartment.”
-
-mathematical_role: |
-  Appears in the tumor ECM secretion reaction:
-  d(ECM)/dt = k_ECM_CAF_sec * ((ECM_max - ECM_level)/ECM_max) * V_T.CAF * (V_T.TGFb/(V_T.TGFb + TGFb_50)).
-  k_ECM_CAF_sec is interpreted as the TGFβ-saturated (maximal) per-CAF secretion rate; the Hill term in TGFβ downscales it at sub-saturating TGFβ, and the (ECM_max – ECM_level)/ECM_max term provides a capacity limiter.
-
-study_overview: |
-  We quantify PDAC CAF secretion of collagen using a direct human Pro-Collagen 1α1 ELISA readout from three independent patient-derived CAF lines over 72 h (basal, no exogenous TGFβ) (BRUMSKILL_2023), convert mass to moles of collagen I triple-helix equivalents using chain stoichiometry, normalize per cell per day, and then scale to TGFβ-maximal conditions using a PDAC CAF dataset that reports the fold-increase in collagen synthesis markers under 2 ng/mL TGFβ1 (day 6 PRO-C3) (NISSEN_2022). This produces a maximal per-CAF secretion rate compatible with the model’s TGFβ Hill modulator.
-
-measurement_method: |
-	-	Primary readout: Human Pro-Collagen 1α1 DuoSet ELISA, supernatant after 72 h (BRUMSKILL_2023).
-	-	Scaling to TGFβ saturation: Fold change from PRO-C3 (type III collagen formation neo-epitope ELISA) in PDAC CAFs ± 2 ng/mL TGFβ1 at day 6 of a Scar-in-a-Jar assay (NISSEN_2022).
-	-	Unit conversion: Chain stoichiometry for collagen I (2× α1(I) + 1× α2(I) per triple helix) (NCBI_GENE_COL1A1) and α1(I) chain molecular mass (PTGLAB_COL1A1; GENECARDS_COL1A1).
-	-	Culture volume assumption: Manufacturer-recommended working volume for 12-well plates (0.76–1.14 mL/well) (CORNING_12WELL).
-
-disease_context: “HUMAN + IN_VITRO; primary PDAC cancer-associated fibroblasts (basal secretion), PDAC CAFs under TGFβ for fold scaling”
-
-study_design:
-  sample_size: 3
-  biological_replicates: 3            # three independent PDAC CAF lines (R3072, R3088, R3134)
-  technical_replicates: 3             # seeded in triplicate for ELISA
-  study_duration: 3
-  study_duration_units: “days”         # 72 h accumulation window
-  study_type: “in_vitro”
-  potential_covariates:
-    - “CAF_donor_line”
-    - “serum_content”
-    - “plate_working_volume”
-    - “cell_number_variation(72h)”
-    - “autocrine_TGFb”
-    - “assay_batch(ELISA)”
-    - “matrix_or_plastic(substrate)”
-
-quality_metrics:
-  overall_quality: “MEDIUM”            # direct human CAFs with ELISA readout; figure digitization for concentrations; volume from manufacturer spec
-  relevance_to_target: “HIGH”          # human PDAC CAFs; secretion assay aligns with tumor ECM production mechanism
-
-parameter_estimates:
-  parameter_location_type: “median”
-  parameter_location_value: 3.63e-10   # nmol/cell/day (TGFβ-saturated)
-  parameter_scale_type: “IQR”
-  parameter_scale_value: [3.13e-10, 4.17e-10]   # nmol/cell/day (TGFβ-saturated)
-
-  derivation_process:
-  data_type: “raw_observations”
-  data_description:
-    - “Pro-COL1A1 concentrations (pg/mL) in 72 h supernatants for three PDAC CAF lines (R3072, R3088, R3134); 12-well plates; 10,000 cells/well; methods and Fig. 1A (BRUMSKILL_2023).”
-    - “Recommended 12-well working volume = 0.76–1.14 mL/well (CORNING_12WELL).”
-    - “Type I collagen stoichiometry = 2× α1(I) + 1× α2(I) per triple helix (NCBI_GENE_COL1A1).”
-    - “α1(I) chain properties (length 1464 aa; ~139 kDa order-of-magnitude mass used) (PTGLAB_COL1A1; GENECARDS_COL1A1).”
-    - “TGFβ1 increases collagen synthesis markers in PDAC CAFs - day-6 PRO-C3 = 49 ng/mL (no TGFβ) vs 99 ng/mL (+2 ng/mL TGFβ1) → fold ≈ 2.02 (NISSEN_2022).”
-  location_derivation_code: |
-    ```r
-    # Monte Carlo to propagate measurement + conversion uncertainty
-    set.seed(123)
-
-    # 1) Digitized CAF Pro-COL1A1 concentrations (pg/mL) from Fig. 1A (BRUMSKILL_2023).
-    #    Values were read from the y-axis using WebPlotDigitizer:
-    conc_pgml <- c(2000, 2000, 1800)   # R3072, R3088, R3134 over 72 h
-    conc_sd <- c(250, 225, 180)
-    # 2) Plate working volume for 12-well (mL): manufacturer recommended range
-    vol_min <- 0.76; vol_max <- 1.14   # CORNING_12WELL
-
-    # 3) Cells per well and time window
-    cells_min <- 9000; cells_max <- 11000  # ±10% around 10,000 seeded
-    days <- 3.0
-
-    # 4) Collagen I conversion: mass -> moles of triple helix
-    #    Assume α1(I) chain MW in [139, 200] kDa to conservatively cover pro/mature forms and assay calibrator uncertainty.
-    mw_min <- 139e3; mw_max <- 200e3
-
-    # 5) Collagen I stoichiometry: 2 alpha1 chains per triple helix
-    chains_per_triple <- 2
-
-    # 6) TGFβ saturation scaling using PDAC CAF PRO-C3 fold (day 6, 2 ng/mL TGFβ1)
-    fold_TGFb <- 99/49  # NISSEN_2022
-
-    B <- 5000
-
-    # resample donor line identity (one of the three CAF lines)
-    conc_idx <- sample(length(conc_pgml), B, replace = TRUE)           # pg/mL over 72 h
-    conc_line <- conc_pgml[conc_idx]
-    conc_line_sd <- conc_sd[conc_idx]
-    conc <- pmax(rnorm(B,conc_line,conc_line_sd),0.001)
-    vol  <- runif(B, vol_min, vol_max)                     # mL/well
-    ncell <- runif(B, cells_min, cells_max)                # cells/well
-    mw   <- runif(B, mw_min, mw_max)                       # g/mol per α1(I) chain
-
-    # mass (g) over 72 h per well: conc * vol (pg) -> g
-    mass_g <- conc * 1e-12 * vol
-
-    # moles of α1(I) chains (mol)
-    mol_alpha1 <- mass_g / mw
-
-    # moles of collagen I triple helix equivalents (mol)
-    mol_triple <- mol_alpha1 / chains_per_triple
-
-    # per-cell per-day, in nmol·cell^-1·day^-1
-    k_basal <- (mol_triple / (ncell * days)) * 1e9
-
-    # scale to TGFβ-saturated (maximal) rate using PDAC CAF fold change
-    k_max <- k_basal * fold_TGFb
-
-    # point estimate (median) and uncertainty (IQR)
-    k_max_median <- median(k_max, na.rm = TRUE)
-    k_max_q1     <- quantile(k_max, 0.25, na.rm = TRUE)
-    k_max_q3     <- quantile(k_max, 0.75, na.rm = TRUE)
-
-    k_max_median; k_max_q1; k_max_q3
-    ```
-  scale_derivation_code: |
-    ```r
-    # IQR already computed above; report as:
-    c(k_max_q1, k_max_q3)
-    ```
-  other_derivation_notes: |
-    - The model’s TGFβ Hill term implies k_ECM_CAF_sec should represent a **maximal** rate; therefore,
-      basal CAF secretion (ELISA, 72 h) was scaled by a **PDAC-CAF–specific** TGFβ fold measured in the
-      Scar-in-a-Jar framework (NISSEN_2022).
-    - The ELISA detects **Pro-COL1A1**; conversion to **collagen I triple-helix equivalents** assumes
-      stoichiometry 2×α1(I) chains per triple helix and samples α1(I) chain MW within 139–200 kDa to
-      conservatively cover pro/mature forms and potential calibrator/glycosylation uncertainty.
-    - 12-well working volume was not reported in BRUMSKILL_2023; we propagated uncertainty using the
-      manufacturer’s recommended **0.76–1.14 mL/well** range (CORNING_12WELL).
-    - Concentrations were digitized from Fig. 1A with WebPlotDigitizer v4.6; exact numeric values were
-      not tabulated in the paper. This is reflected in the uncertainty band.
-    - Assumes 2 ng/mL TGFβ1 is near-saturating relative to the model’s TGFβ₅₀; if not, k_ECM_CAF_sec may be
-      a slight **underestimate** of true Vmax.
-
-  key_study_limitations:
-    -	“Primary readout is Pro-COL1A1 (precursor), not fibrillar collagen mass; assumes proportionality to collagen I assembly.”
-    -	“72 h accumulation in 2D plastic without exogenous TGFβ; autocrine factors may differ from tumor TME.”
-    -	“12-well medium volume not reported; working-volume range used (manufacturer guidance).”
-    -	“CAF cell counts over 72 h not directly measured; ±10% variation assumed.”
-    -	“TGFβ scaling uses PRO-C3 (type III collagen) fold as a proxy for type I; true fold for type I may differ.”
-    -	“Figure-based digitization (no raw numeric table) introduces small reading error.”
+key_study_limitations: |
+  - **Sample Size Reporting:** Panel-specific $n$ not explicitly printed; only "$\geq$3 experiments / $\geq$3 preparations" overall [MASAMUNE_2008_PSC_PICP]
+  - **Data Extraction:** Figure digitization introduces small readout error; raw numeric PICP values not listed in text [MASAMUNE_2008_PSC_PICP]
+  - **Experimental Parameters:** Cells/well and working volume not stated for this panel; handled via priors [CLS_AN_209; CORNING_24WELL_SPEC]
+  - **TGF-$\beta$ Fold Prior:** $f_{\text{sat}}$ is a cross-study mixture prior (PSC data from other labs); dose/time/stiffness conditions may differ [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]
+  - **ECM Composition:** Collagen I used as ECM proxy; excludes fibronectin, COL3/IV, and other matrix components
 
 sources:
-  BRUMSKILL_2023:
-    citation: “Brumskill S, Barrera LN, Calcraft P, Phillips C, Costello E. Inclusion of cancer-associated fibroblasts in drug screening assays to evaluate pancreatic cancer resistance to therapeutic drugs. J Physiol Biochem. 2023;79(1):223–234.”
-    doi_or_url: “10.1007/s13105-021-00857-2”
-    figure_or_table: “Fig. 1A; Methods (Collagen 1a1 ELISA).”
-    text_snippet: “CAFs and PDAC cells were seeded in triplicate at a density of 10,000 cells/well in a 12-well plate and after 72 h supernatant was harvested… a Human Pro-Collagen 1 alpha 1 DuoSet ELISA (R&D Systems) was used…”
-  NISSEN_2022:
-    citation: “Nissen NI, Johansen AZ, Chen I, et al. Collagen biomarkers quantify fibroblast activity in vitro and predict survival in PDAC. Cancers (Basel). 2022;14(3):819.”
-    doi_or_url: “10.3390/cancers14030819”
-    figure_or_table: “§3.2; Fig. 2A (PDAC CAF Scar-in-a-Jar; day-6 PRO-C3 with/without TGFβ1).”
-    text_snippet: “At day 6, there was a 2-fold increase in PRO-C3 between CAFs treated with TGF-β1 and no treatment (CAFs w/o TGF-β1, mean = 49 ng/mL vs. CAFs w. TGF-β1, mean = 99 ng/mL).”
-  CORNING_12WELL:
-    description: “Manufacturer volume table for multiwell plates; used to bound 12-well culture volume uncertainty.”
-    doi_or_url: “https://www.corning.com/catalog/cls/documents/application-notes/CLS-AN-209.pdf"
-    figure_or_table: “‘Corning Multiwell Plates’ table.”
-    text_snippet: “12-well … Working Volume (mL): 0.76–1.14.”
-  PTGLAB_COL1A1:
-    description: “Proteintech datasheet confirming COL1A1 length and calculated molecular weight.”
-    doi_or_url: “https://www.ptglab.com/products/pictures/pdf/86093-1-RR.pdf”
-    figure_or_table: “Product sheet.”
-    text_snippet: “Calculated MW: 1464 aa, 139 kDa.”
-  GENECARDS_COL1A1:
-    description: “GeneCards summary for COL1A1 including protein size and mass.”
-    doi_or_url: “https://www.genecards.org/cgi-bin/carddisp.pl?gene=COL1A1”
-    figure_or_table: “Protein attributes.”
-    text_snippet: “Size: 1464 amino acids; Molecular mass: 138,911 Da.”
-  NCBI_GENE_COL1A1:
-    description: “Confirms type I collagen stoichiometry (2 α1 + 1 α2 chains per triple helix).”
-    doi_or_url: “https://www.ncbi.nlm.nih.gov/gene/1277”
-    figure_or_table: “Gene summary.”
-    text_snippet: “…triple helix comprises two alpha1 chains and one alpha2 chain.”
+  MASAMUNE_2008_PSC_PICP:
+    citation: "Masamune A, Kikuta K, Watanabe T, et al. Hypoxia stimulates pancreatic stellate cells to induce fibrosis and angiogenesis in pancreas. Am J Physiol Gastrointest Liver Physiol. 2008;295(4):G709–G717."
+    doi_or_url: "10.1152/ajpgi.90356.2008"
+    figure_or_table: "Fig. 2C; Methods 'Collagen production/ELISA'"
+    text_snippet: "Human PSCs were plated in 24-well plates and grown to confluency… PICP level… determined by ELISA (Takara Bio)… measured at 24 and 48 h."
+  PSC_TGFB_FOLD_HIGH:
+    citation: "Pomianowska E, Sandnes D, Grzyb K, et al. Inhibitory effects of prostaglandin E2 on collagen synthesis and cell proliferation in human stellate cells from pancreatic head adenocarcinoma. BMC Cancer. 2014;14:413."
+    doi_or_url: "10.1186/1471-2407-14-413"
+    figure_or_table: "Fig. 6A (collagen synthesis % of control; n$\approx$5 experiments)"
+    text_snippet: "TGF-$\\beta_1$ increased collagen synthesis to $\\sim$170–190% of control."
+  PSC_TGFB_FOLD_LOWER:
+    citation: "Shek FWT, Benyon RC, Walker FM, et al. Expression of transforming growth factor-$\beta_1$ by pancreatic stellate cells and its implications for matrix secretion and turnover in chronic pancreatitis. Am J Pathol. 2002;160(5):1787–1798."
+    doi_or_url: "10.1016/S0002-9440(10)61125-X"
+    figure_or_table: "Results text"
+    text_snippet: "Exogenous TGF-$\\beta_1$ (10 ng/mL) increased collagen protein synthesis by $\\sim$34%."
+  CLS_AN_209:
+    citation: "Corning Application Note CLS-AN-209. Surface Areas and Guide for Recommended Medium Volumes for Corning Cell Culture Vessels. Rev3 (6/2023)."
+    doi_or_url: "https://www.corning.com/catalog/cls/documents/application-notes/CLS-AN-209.pdf"
+    figure_or_table: "Tables for multiwell plates"
+    text_snippet: "24-well: growth area 1.9 cm$^2$; working volume 0.38–0.57 mL; average cell yield $1.9 \\times 10^5$ cells/well; guidance that $\\geq 1 \\times 10^5$ cells/cm$^2$ can be produced in attached monolayers."
+  CORNING_24WELL_SPEC:
+    citation: "Corning Costar 24-well Clear TC-treated Multiple Well Plate, Product 3524."
+    doi_or_url: "https://ecatalog.corning.com/life-sciences/b2c/US/en/Microplates/Assay-Microplates/96-Well-Microplates/Costar%C2%AE-Multiple-Well-Cell-Culture-Plates/p/3524"
+    figure_or_table: "Specifications"
+    text_snippet: "Cell Growth Area $\\approx$ 1.9 cm$^2$; Recommended Medium Well Volume 0.38–0.57 mL."
+  PICP_EQUIMOLAR_REVIEW:
+    citation: "Gillett MJ, Vasikaran SD, Inderjeeth CA. The Role of PINP in Diagnosis and Management of Metabolic Bone Disease. Clin Biochem Rev. 2021;42(1):3–10."
+    doi_or_url: "10.33176/AACB-20-0001"
+    figure_or_table: "Review text"
+    text_snippet: "PINP and PICP molecules are produced in equimolar amounts with collagen-I."
+  PICP_MW_VENDOR:
+    citation: "ThermoFisher datasheet: Procollagen Type I C-Peptide (PIP) antibody (clone PC5-6)."
+    doi_or_url: "https://www.thermofisher.com/antibody/product/Procollagen-Type-I-C-Peptide-PIP-Antibody-clone-PC5-6-Monoclonal/42024-100UG"
+    figure_or_table: "Product datasheet"
+    text_snippet: "Procollagen type I C-terminal propeptide (PICP) has a molecular weight of approximately 100 kDa."
+  SEEDING_CV_GUIDELINE:
+    citation: "Roper SJ, et al. Establishing an In Vitro 3D Spheroid Model to Study Drug Response. Curr Protoc. 2022;2(1):e357."
+    doi_or_url: "10.1002/cpz1.357"
+    figure_or_table: "Methods/guidance"
+    text_snippet: "CV values >20% indicate inconsistencies in cell seeding (used to justify conservative CV prior)."
+  CELL_COUNTING_VARIABILITY_REVIEW:
+    citation: "Richards C, Sarkar S, Kandell J, Snyder R, Lakshmipathy U. Assessing the suitability of cell counting methods during different stages of a cell processing workflow using an ISO 20391-2 guided study design and analysis. Front Bioeng Biotechnol. 2023;11:1223227."
+    doi_or_url: "10.3389/fbioe.2023.1223227"
+    figure_or_table: "Methods comparison/variability"
+    text_snippet: "Quantifies variability/precision across counting methods; supports inclusion of counting variability in CV prior."
+  PSC_METHODS_VARIABILITY_REVIEW:
+    citation: "Erkan M, Adler G, Apte MV, et al. StellaTUM: current consensus and discussion on pancreatic stellate cell research. Gut. 2012;61(2):172–178."
+    doi_or_url: "10.1136/gutjnl-2011-301220"
+    figure_or_table: "Review text"
+    text_snippet: "PSC methodology varies across laboratories; donor/preparation variability noted."
 ```
+# PARAMETER INFORMATION
+
+## PARAMETER_TO_SEARCH:
+[Parameter name, units, and definition will be provided]
+
+## MODEL_CONTEXT:
+[Mathematical role and biological context will be provided]
+
+Fill out the provided YAML metadata template given this parameter information.
