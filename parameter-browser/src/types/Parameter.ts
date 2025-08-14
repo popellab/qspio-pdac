@@ -40,7 +40,7 @@ export interface Parameter {
     scale_derivation_code?: string;
     interactive_r_code?: string;
   };
-  key_study_limitations?: string[];
+  key_study_limitations?: string[] | string;
 }
 
 export type ReliabilityLevel = 'all' | 'high' | 'medium' | 'low';
