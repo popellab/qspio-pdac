@@ -135,7 +135,8 @@ body {
 .code-editor {
   display: flex;
   background: white;
-  overflow: visible;
+  overflow-x: auto;
+  overflow-y: visible;
 }
 
 .line-numbers {
@@ -165,7 +166,7 @@ body {
   line-height: 1.5;
   background: transparent;
   resize: none;
-  overflow: hidden;
+  overflow: visible;
   white-space: pre;
   word-wrap: normal;
   overflow-wrap: normal;
@@ -174,6 +175,7 @@ body {
   z-index: 2;
   color: transparent;
   caret-color: #374151;
+  min-width: max-content;
 }
 
 .code-textarea:focus {
@@ -183,6 +185,8 @@ body {
 .editor-content {
   position: relative;
   flex: 1;
+  min-width: 0;
+  overflow: visible;
 }
 
 .syntax-highlight {
@@ -204,7 +208,8 @@ body {
   background: white;
   border: none;
   outline: none;
-  overflow: hidden;
+  overflow: visible;
+  min-width: max-content;
 }
 
 /* R Syntax Highlighting Colors - Vibrant Theme */
@@ -452,7 +457,8 @@ body {
 .parameter-list-panel {
   width: 40%;
   border-right: 1px solid #e2e8f0;
-  overflow: hidden; /* Prevent panel from scrolling */
+  overflow-y: auto; /* Enable vertical scrolling */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
   display: flex;
   flex-direction: column;
   background: linear-gradient(to bottom, #ffffff, #f8fafc);
@@ -460,7 +466,8 @@ body {
 
 .parameter-details-panel {
   flex: 1;
-  overflow: hidden; /* Prevent panel from scrolling */
+  overflow-y: auto; /* Enable vertical scrolling */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
   display: flex;
   flex-direction: column;
 }
@@ -1468,21 +1475,55 @@ body {
 
 .citation-highlight {
   background-color: #fff3cd !important;
-  border-left: 4px solid #ffc107 !important;
-  animation: highlightFade 2s ease-out forwards;
+  transition: background-color 4s ease-out !important;
 }
 
-@keyframes highlightFade {
-  0% {
-    background-color: #fff3cd;
-    border-left-color: #ffc107;
-  }
-  50% {
-    background-color: #fff3cd;
-    border-left-color: #ffc107;
-  }
-  100% {
-    background-color: transparent;
-    border-left-color: transparent;
-  }
+.citation-highlight.fading {
+  background-color: white !important;
+}
+
+/* Markdown table styling */
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 0.875rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.markdown-content table th,
+.markdown-content table td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: top;
+}
+
+.markdown-content table th {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 2px solid #d1d5db;
+}
+
+.markdown-content table td {
+  background: white;
+}
+
+.markdown-content table tr:nth-child(even) td {
+  background: #f9fafb;
+}
+
+.markdown-content table tr:hover td {
+  background: #f3f4f6;
+  transition: background-color 0.15s ease;
+}
+
+.markdown-content table tr:last-child td {
+  border-bottom: none;
 }

@@ -36,14 +36,48 @@ Please follow this checklist to verify parameter metadata quality:
 18. **Calculation validity**: Check that composite calculations correctly combine individual components
 19. **Error propagation**: Ensure uncertainties are properly combined across multiple data sources
 
+## Formatting & Rendering Standards
+20. **LaTeX mathematical expressions**: Use proper LaTeX formatting for all mathematical content:
+    - Greek letters: `$\beta$`, `$\alpha$`, `$\gamma$` (not unicode β, α, γ)
+    - Subscripts: `$V_{max}$`, `$k_1$` 
+    - Superscripts: `$x^2$`, `$10^5$`
+    - Mathematical operators: `$\times$`, `$\pm$`, `$\approx$`, `$\geq$`, `$\leq$` (not unicode ×, ±, ≈, ≥, ≤)
+    - Functions: `$\text{function\_name}$` for multi-letter function names
+21. **YAML string escaping**: Follow proper escaping rules:
+    - **Single-line quoted strings**: Use double backslash for LaTeX: `"parameter is $\\beta$"`
+    - **Multi-line block scalars (|)**: Use single backslash for LaTeX: `$\beta$`
+    - **Avoid problematic escapes**: Never use `\\m`, `\\t`, `\\n` etc. in LaTeX expressions within quoted strings
+22. **No unicode characters**: Replace all unicode with LaTeX/markdown equivalents:
+    - `≥` → `$\geq$`
+    - `×` → `$\times$` 
+    - `±` → `$\pm$`
+    - `≈` → `$\approx$`
+    - `→` → `$\rightarrow$`
+    - `²` → `$^2$`
+23. **Markdown table formatting**: Use proper GitHub Flavored Markdown tables:
+    ```
+    | Header 1 | Header 2 | Header 3 |
+    |----------|----------|----------|
+    | Value 1  | Value 2  | Value 3  |
+    ```
+24. **Consistent mathematical notation**: 
+    - In quoted strings: Use `"$V_{max}$"` with single backslash for subscripts
+    - In quoted strings: Use `"$f_{\\text{sat}}$"` with double backslash for `\text{}` commands  
+    - In block scalars: Use `$V_{max}$` and `$f_{\text{sat}}$` with single backslashes
+    - Be consistent with variable naming throughout document
+25. **Minimal formatting**: Avoid excessive bolding or styling:
+    - Use `**bold**` only for section headers and key terms
+    - Don't bold every mention of a parameter name
+    - Use LaTeX for mathematical emphasis, not markdown bold
+
 ## Documentation Quality
-20. **Clarity vs. verbosity**: Balance comprehensive documentation with clear, concise presentation
-21. **Completeness**: Verify all required metadata fields are populated appropriately
-22. **Reproducibility**: Confirm sufficient detail exists for independent replication
-23. **Source referencing**: Ensure all sources are referenced by tag explicitly throughout the documentation
-24. **Data description format**: Verify data descriptions are formatted as lists for clarity
-25. **DOI/URL completeness**: Check that doi_or_url fields are provided for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
-26. **Quantity justification**: Confirm all numerical quantities are justified with appropriate source citations - they should be tagged with the source tags
+26. **Clarity vs. verbosity**: Balance comprehensive documentation with clear, concise presentation
+27. **Completeness**: Verify all required metadata fields are populated appropriately
+28. **Reproducibility**: Confirm sufficient detail exists for independent replication
+29. **Source referencing**: Ensure all sources are referenced by tag explicitly throughout the documentation
+30. **Data description format**: Verify data descriptions are formatted as lists for clarity
+31. **DOI/URL completeness**: Check that doi_or_url fields are provided for all data sheets and sources. If a source has a DOI, use that. Otherwise, use the URL for the source.
+32. **Quantity justification**: Confirm all numerical quantities are justified with appropriate source citations - they should be tagged with the source tags
 
 Finally, check for anything else that seems mixed up, hallucinated, irrelevant, inaccurate or lacks robustness. We want this documentation to be as high quality as possible.
 

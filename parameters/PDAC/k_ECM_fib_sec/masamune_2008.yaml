@@ -1,30 +1,75 @@
 parameter_name: "k_ECM_fib_sec"
 parameter_units: "nanomole/cell/day"
-parameter_definition: "Maximal per-fibroblast type-I collagen formation rate (via PICP) by normal fibroblasts (human PSCs) in the tumor compartment under TGF-β–saturated conditions (Vmax). PICP is released equimolarly with type-I collagen formation [PICP_EQUIMOLAR_REVIEW] and has ~100 kDa mass used for ng→mol conversion [PICP_MW_VENDOR]."
+parameter_definition: "Maximal per-fibroblast type-I collagen formation rate (via PICP) by normal fibroblasts (human PSCs) in the tumor compartment under TGF-$\\beta$ saturated conditions ($V_{max}$)."
 
 mathematical_role: |
-  Appears in:
-    d(ECM)/dt = k_ECM_fib_sec * ((ECM_max - ECM_level)/ECM_max) * V_T.Fib * (V_T.TGFb/(V_T.TGFb + TGFb_50)).
-  We first estimate the **basal** PSC rate r0 from PICP accumulation (normoxia), then set:
-    k_ECM_fib_sec = r0 * f_sat,
-  where f_sat is the fold-increase from saturating TGF-β vs. basal. If the baseline TGF-β Hill term is H0 = TGFb0/(TGFb0 + TGFb_50), then r0 = Vmax·H0 and f_sat ≈ 1/H0 (so this procedure recovers Vmax).
+  ## Mathematical Model
+
+  **Governing Equation:**
+  $$\frac{d(\text{ECM})}{dt} = k_{\text{ECM,fib,sec}} \cdot \frac{\text{ECM}_{\max} - \text{ECM}}{\text{ECM}_{\max}} \cdot V_{T,\text{Fib}} \cdot \frac{V_{T,\text{TGF}\beta}}{V_{T,\text{TGF}\beta} + \text{TGF}\beta_{50}}$$
+
+  **Parameter Estimation:**
+  
+  We first estimate the basal PSC rate $r_0$ from PICP accumulation (normoxia), then set:
+  
+  $$k_{\text{ECM,fib,sec}} = r_0 \cdot f_{\text{sat}}$$
+  
+  where:
+  - $r_0$ = basal PSC production rate  
+  - $f_{\text{sat}}$ = fold-increase under TGF-$\beta$ saturation
+  - $f_{\text{sat}} \approx \frac{1}{H_0}$ where $H_0 = \frac{\text{TGF}\beta_0}{\text{TGF}\beta_0 + \text{TGF}\beta_{50}}$
+  
+  This procedure recovers $V_{max}$ since $r_0 = V_{max} \cdot H_0$.
 
 study_overview: |
-  Primary human pancreatic stellate cells (PSC; culture-activated, CAF-like) from PDAC resections were plated in **24-well plates to confluence**; supernatants were collected at **24 h** and **48 h** and assayed for **PICP** by ELISA [MASAMUNE_2008_PSC_PICP].
-  PICP is **1:1 stoichiometric** with collagen-I formation [PICP_EQUIMOLAR_REVIEW] and MW≈100 kDa [PICP_MW_VENDOR]. We converted ng/mL→nmol, normalized by cells/well and time (see working volume 0.38–0.57 mL for 24-well) [CLS_AN_209; CORNING_24WELL_SPEC], and then applied an **f_sat** prior from independent PSC TGF-β studies [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER].
+  ## Experimental Protocol
+  
+  Primary human pancreatic stellate cells (PSC; culture-activated, CAF-like) from PDAC resections were plated in 24-well plates to confluence; supernatants were collected at 24 h and 48 h and assayed for PICP by ELISA [MASAMUNE_2008_PSC_PICP].
+  
+  **Chemical Conversion:**
+  ```
+  Procollagen-I → PICP + Collagen-I
+  ```
+  $$\text{Rate}_{\text{PICP}} = \text{Rate}_{\text{Collagen-I}}$$
+  
+  With $M_W$(PICP) $\approx$ 100 kDa [PICP_MW_VENDOR]. We converted ng/mL$\rightarrow$nmol, normalized by cells/well and time (working volume 0.38–0.57 mL for 24-well) [CLS_AN_209; CORNING_24WELL_SPEC], and applied an $f_{\text{sat}}$ prior from independent PSC TGF-$\beta$ studies [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER].
 
 measurement_method: |
-  - **Baseline production (r0):** PICP sandwich ELISA on PSC supernatants; values digitized from Masamune 2008, Fig. 2C (24 & 48 h, control/normoxia) [MASAMUNE_2008_PSC_PICP].
-  - **Conversion to nmol:** MW(PICP)=100 kDa (primary) [PICP_MW_VENDOR]; stoichiometric 1:1 release with collagen-I formation [PICP_EQUIMOLAR_REVIEW].
-  - **Plate parameters:** 24-well **working volume** 0.38–0.57 mL used as prior [CLS_AN_209; CORNING_24WELL_SPEC].
-  - **Cells/well prior:** Mean **1.9×10^5 cells/well** at confluence derived from 1×10^5 cells/cm² guidance and 1.9 cm² area (table provides **average cell yield** directly for 24-well) [CLS_AN_209]. **CV = 0.30** set as a conservative prior to capture seeding/counting/donor variability (seeding CV guidance: CV>20% indicates inconsistencies [SEEDING_CV_GUIDELINE]; counting method variability persists across methods [CELL_COUNTING_VARIABILITY_REVIEW]; PSC methods/donor variability noted across labs [PSC_METHODS_VARIABILITY_REVIEW]).
-  - **Saturation fold (f_sat):** mixture prior = 70%·Uniform[1.7, 1.9] based on TGF-β1 elevating collagen synthesis to ~170–190% of control in PSCs [PSC_TGFB_FOLD_HIGH], and 30%·point-mass at 1.34 from an independent +34% report at 10 ng/mL TGF-β1 [PSC_TGFB_FOLD_LOWER].
+  ## Measurement Method
 
-disease_context: "HUMAN primary PSCs (culture-activated, CAF-like), in vitro; normoxia (baseline) → TGF-β–saturated Vmax via literature fold [MASAMUNE_2008_PSC_PICP; PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]"
+  ### Baseline Production ($r_0$)
+  
+  PICP sandwich ELISA on PSC supernatants; values digitized from [MASAMUNE_2008_PSC_PICP], Fig. 2C:
+
+  | Time Point | PICP Concentration | Standard Deviation |
+  |------------|-------------------|-------------------|
+  | 24h        | 40.0 ng/mL       | 8.0 ng/mL        |
+  | 48h        | 95.0 ng/mL       | 12.0 ng/mL       |
+
+  ### Unit Conversions
+  - **Molecular Weight:** $M_W$(PICP) = 100 kDa [PICP_MW_VENDOR]
+  - **Stoichiometry:** 1:1 PICP:Collagen-I release [PICP_EQUIMOLAR_REVIEW]
+  - **Units:** nmol $\cdot$ cell$^{-1} \cdot$ day$^{-1}$
+
+  ### Plate Specifications
+  - **Working volume:** 0.38–0.57 mL [CLS_AN_209; CORNING_24WELL_SPEC]
+  - **Growth area:** 1.9 cm$^2$
+  - **Cell density:** $1.9 \times 10^5$ cells/well (mean)
+  - **Coefficient of Variation:** $CV = 0.30$ [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]
+
+  ### Saturation Fold ($f_{\text{sat}}$) Prior
+  **Prior Distribution:**
+  $$f_{\text{sat}} \sim 0.7 \cdot \text{Uniform}(1.7, 1.9) + 0.3 \cdot \delta_{1.34}$$
+
+  Based on:
+  - **170–190% increase:** TGF-$\beta_1$ $\rightarrow$ collagen synthesis [PSC_TGFB_FOLD_HIGH]
+  - **34% increase:** Alternative study at 10 ng/mL TGF-$\beta_1$ [PSC_TGFB_FOLD_LOWER]
+
+disease_context: "HUMAN primary PSCs (culture-activated, CAF-like), in vitro; normoxia (baseline) $\\rightarrow$ TGF-$\\beta$ saturated $V_{max}$ via literature fold [MASAMUNE_2008_PSC_PICP; PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]"
 
 study_design:
   sample_size: "not_reported (panel-specific n not printed for Masamune Fig. 2C) [MASAMUNE_2008_PSC_PICP]"
-  biological_replicates: "≥3 experiments; PSCs from ≥3 independent preparations (Masamune overall) [MASAMUNE_2008_PSC_PICP]"
+  biological_replicates: "$\\geq$3 experiments; PSCs from $\\geq$3 independent preparations (Masamune overall) [MASAMUNE_2008_PSC_PICP]"
   technical_replicates: "not_reported"
   study_duration: [24, 48]
   study_duration_units: "hours"
@@ -38,20 +83,20 @@ quality_metrics:
 parameter_estimates:
   parameter_location_type: "median"
   parameter_location_value: 1.852e-09
-  parameter_scale_type: "CI95"
+  parameter_scale_type: "CI95" 
   parameter_scale_value: [8.172e-10, 3.889e-09]
 
   derivation_process:
     data_type: "summary_statistics"
     data_description:
-      - "PICP means ± SD digitized from Fig. 2C: 24 h ≈ 40 ± 8 ng/mL; 48 h ≈ 95 ± 12 ng/mL [MASAMUNE_2008_PSC_PICP]."
+      - "PICP means $\\pm$ SD digitized from Fig. 2C: 24 h $\\approx$ 40 $\\pm$ 8 ng/mL; 48 h $\\approx$ 95 $\\pm$ 12 ng/mL [MASAMUNE_2008_PSC_PICP]."
       - "Working volume prior for 24-well: Uniform[0.38, 0.57] mL [CLS_AN_209; CORNING_24WELL_SPEC]."
-      - "Growth area 24-well: 1.9 cm² (used in deriving cell yield; table directly lists average 1.9×10^5 cells/well) [CLS_AN_209; CORNING_24WELL_SPEC]."
-      - "Cells/well prior: Log-normal with mean 1.9×10^5 cells/well and CV 0.30; mean justified by Corning yield table (based on ≥1×10^5 cells/cm² guidance) [CLS_AN_209]; CV choice supported by seeding CV guidance and counting variability reports [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]."
+      - "Growth area 24-well: 1.9 cm$^2$ (used in deriving cell yield; table directly lists average $1.9 \\times 10^5$ cells/well) [CLS_AN_209; CORNING_24WELL_SPEC]."
+      - "Cells/well prior: Log-normal with mean $1.9 \\times 10^5$ cells/well and CV 0.30; mean justified by Corning yield table (based on $\\geq 1 \\times 10^5$ cells/cm$^2$ guidance) [CLS_AN_209]; CV choice supported by seeding CV guidance and counting variability reports [SEEDING_CV_GUIDELINE; CELL_COUNTING_VARIABILITY_REVIEW; PSC_METHODS_VARIABILITY_REVIEW]."
       - "PICP molar mass for conversion: 100,000 g/mol (primary) [PICP_MW_VENDOR]; equimolar PICP:COL-I assumption [PICP_EQUIMOLAR_REVIEW]."
       - "Time normalization: days = 1 or 2 corresponding to 24 h and 48 h panels [MASAMUNE_2008_PSC_PICP]."
-      - "TGF-β saturation fold prior f_sat: 70%·Uniform[1.7,1.9] (PSC +TGF-β ~170–190% of control) [PSC_TGFB_FOLD_HIGH]; 30%·point at 1.34 (+34% synthesis at 10 ng/mL) [PSC_TGFB_FOLD_LOWER]."
-      - "Computation: Monte Carlo with 400k draws; Vmax = r0 × f_sat (details and code below)."
+      - "TGF-$\\beta$ saturation fold prior $f_{text{sat}}$: 70%·Uniform[1.7,1.9] (PSC +TGF-$\\beta$ ~170–190% of control) [PSC_TGFB_FOLD_HIGH]; 30%·point at 1.34 (+34% synthesis at 10 ng/mL) [PSC_TGFB_FOLD_LOWER]."
+      - "Computation: Monte Carlo with 400k draws; $V_{max} = r_0 \\times f_{text{sat}}$ (details and code below)."
     location_derivation_code: |
       ```r
       set.seed(123)
@@ -100,14 +145,22 @@ parameter_estimates:
       Error bars in Masamune Fig. 2C were treated as **SD**; values were **digitized** from the PDF [MASAMUNE_2008_PSC_PICP].
       Plate **working volume** and **cells/well** handled via priors (manufacturer guidance and yield table) [CLS_AN_209; CORNING_24WELL_SPEC].
       **Assumptions**: (i) 1:1 PICP:COL-I stoichiometry [PICP_EQUIMOLAR_REVIEW]; (ii) MW(PICP)=100 kDa (primary) [PICP_MW_VENDOR];
-      (iii) basal PSCs may exhibit autocrine TGF-β so r0 = Vmax·H0 and f_sat ≈ 1/H0; (iv) independence among priors.
+      (iii) basal PSCs may exhibit autocrine TGF-$\beta$ so $r_0 = V_{max} \cdot H_0$ and $f_{text{sat}} \approx 1/H_0$; (iv) independence among priors.
 
-key_study_limitations:
-  - "Panel-specific n not explicitly printed; only '≥3 experiments / ≥3 preparations' overall [MASAMUNE_2008_PSC_PICP]."
-  - "Figure digitization introduces small readout error; raw numeric PICP values not listed in text [MASAMUNE_2008_PSC_PICP]."
-  - "Cells/well and working volume not stated for this panel; handled via priors [CLS_AN_209; CORNING_24WELL_SPEC]."
-  - "f_sat is a cross-study mixture prior (PSC data from other labs); dose/time/stiffness may differ [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]."
-  - "Collagen I used as ECM proxy; excludes FN, COL3/IV, etc."
+key_study_limitations: |
+  ## Study Design Limitations
+  
+  - **Sample Size Reporting:** Panel-specific n not explicitly printed; only "$\geq$3 experiments / $\geq$3 preparations" overall [MASAMUNE_2008_PSC_PICP]
+  - **Data Extraction:** Figure digitization introduces small readout error; raw numeric PICP values not listed in text [MASAMUNE_2008_PSC_PICP]
+  - **Experimental Parameters:** Cells/well and working volume not stated for this panel; handled via priors [CLS_AN_209; CORNING_24WELL_SPEC]
+  
+  ## Cross-Study Integration
+  
+  - **TGF-$\beta$ Fold Prior:** $f_{\text{sat}}$ is a cross-study mixture prior (PSC data from other labs); dose/time/stiffness conditions may differ [PSC_TGFB_FOLD_HIGH; PSC_TGFB_FOLD_LOWER]
+  
+  ## Model Scope
+  
+  - **ECM Composition:** Collagen I used as ECM proxy; excludes fibronectin, COL3/IV, and other matrix components
 
 sources:
   MASAMUNE_2008_PSC_PICP:
@@ -118,23 +171,23 @@ sources:
   PSC_TGFB_FOLD_HIGH:
     citation: "Pomianowska E, Sandnes D, Grzyb K, et al. Inhibitory effects of prostaglandin E2 on collagen synthesis and cell proliferation in human stellate cells from pancreatic head adenocarcinoma. BMC Cancer. 2014;14:413."
     doi_or_url: "10.1186/1471-2407-14-413"
-    figure_or_table: "Fig. 6A (collagen synthesis % of control; n≈5 experiments)"
-    text_snippet: "TGF-β1 increased collagen synthesis to ~170–190% of control."
+    figure_or_table: "Fig. 6A (collagen synthesis % of control; n$\approx$5 experiments)"
+    text_snippet: "TGF-$\\beta_1$ increased collagen synthesis to $\\sim$170–190% of control."
   PSC_TGFB_FOLD_LOWER:
-    citation: "Shek FWT, Benyon RC, Walker FM, et al. Expression of transforming growth factor-β1 by pancreatic stellate cells and its implications for matrix secretion and turnover in chronic pancreatitis. Am J Pathol. 2002;160(5):1787–1798."
+    citation: "Shek FWT, Benyon RC, Walker FM, et al. Expression of transforming growth factor-$\beta_1$ by pancreatic stellate cells and its implications for matrix secretion and turnover in chronic pancreatitis. Am J Pathol. 2002;160(5):1787–1798."
     doi_or_url: "10.1016/S0002-9440(10)61125-X"
     figure_or_table: "Results text"
-    text_snippet: "Exogenous TGF-β1 (10 ng/mL) increased collagen protein synthesis by ~34%."
+    text_snippet: "Exogenous TGF-$\\beta_1$ (10 ng/mL) increased collagen protein synthesis by $\\sim$34%."
   CLS_AN_209:
     citation: "Corning Application Note CLS-AN-209. Surface Areas and Guide for Recommended Medium Volumes for Corning Cell Culture Vessels. Rev3 (6/2023)."
     doi_or_url: "https://www.corning.com/catalog/cls/documents/application-notes/CLS-AN-209.pdf"
     figure_or_table: "Tables for multiwell plates"
-    text_snippet: "24-well: growth area 1.9 cm²; working volume 0.38–0.57 mL; average cell yield 1.9×10^5 cells/well; guidance that ≥1×10^5 cells/cm² can be produced in attached monolayers."
+    text_snippet: "24-well: growth area 1.9 cm$^2$; working volume 0.38–0.57 mL; average cell yield $1.9 \\times 10^5$ cells/well; guidance that $\\geq 1 \\times 10^5$ cells/cm$^2$ can be produced in attached monolayers."
   CORNING_24WELL_SPEC:
     citation: "Corning Costar 24-well Clear TC-treated Multiple Well Plate, Product 3524."
     doi_or_url: "https://ecatalog.corning.com/life-sciences/b2c/US/en/Microplates/Assay-Microplates/96-Well-Microplates/Costar%C2%AE-Multiple-Well-Cell-Culture-Plates/p/3524"
     figure_or_table: "Specifications"
-    text_snippet: "Cell Growth Area ≈ 1.9 cm²; Recommended Medium Well Volume 0.38–0.57 mL."
+    text_snippet: "Cell Growth Area $\\approx$ 1.9 cm$^2$; Recommended Medium Well Volume 0.38–0.57 mL."
   PICP_EQUIMOLAR_REVIEW:
     citation: "Gillett MJ, Vasikaran SD, Inderjeeth CA. The Role of PINP in Diagnosis and Management of Metabolic Bone Disease. Clin Biochem Rev. 2021;42(1):3–10."
     doi_or_url: "10.33176/AACB-20-0001"

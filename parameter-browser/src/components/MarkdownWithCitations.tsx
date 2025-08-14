@@ -1,5 +1,9 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkMath from 'remark-math';
+import remarkGfm from 'remark-gfm';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 import { CitationLinks } from './CitationLinks';
 
 interface MarkdownWithCitationsProps {
@@ -13,6 +17,8 @@ interface MarkdownWithCitationsProps {
 export function MarkdownWithCitations({ children, onCitationClick }: MarkdownWithCitationsProps) {
   return (
     <ReactMarkdown
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[rehypeKatex]}
       components={{
         // Override text nodes to process citations
         p: ({ children }) => (

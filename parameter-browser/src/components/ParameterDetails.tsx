@@ -3,7 +3,6 @@ import { Parameter } from '../types/Parameter';
 import { ReliabilityStars } from './ReliabilityStars';
 import { InteractiveRCode } from './InteractiveRCode';
 import { MarkdownWithCitations } from './MarkdownWithCitations';
-import { CitationLinks } from './CitationLinks';
 
 interface ParameterDetailsProps {
   parameter: Parameter | null;
@@ -53,12 +52,18 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
           behavior: 'smooth', 
           block: 'center' 
         });
-        // Add a temporary highlight effect
+        // Add highlight and then trigger slow fade
         sourceElement.classList.add('citation-highlight');
-        // Let the CSS animation handle the fade-out with 'forwards' 
+        
+        // Start the fade after a brief display
         setTimeout(() => {
-          sourceElement.classList.remove('citation-highlight');
-        }, 2100); // Slightly longer to ensure animation completes
+          sourceElement.classList.add('fading');
+        }, 1200); // Show highlight for 1200ms before starting fade
+        
+        // Remove classes after fade completes
+        setTimeout(() => {
+          sourceElement.classList.remove('citation-highlight', 'fading');
+        }, 5300); // Total time: 1200ms display + 4000ms fade = 5200ms
       }
     }, 100);
   };
@@ -190,7 +195,11 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
 
       <div className="parameter-definition">
         <h3 className="definition-label">Definition</h3>
-        <div className="definition-content">{parameter.definition}</div>
+        <div className="definition-content">
+          <MarkdownWithCitations onCitationClick={handleCitationClick}>
+            {parameter.definition}
+          </MarkdownWithCitations>
+        </div>
       </div>
 
 
@@ -266,14 +275,22 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       )}
 
       {/* Key Study Limitations */}
-      {parameter.key_study_limitations && parameter.key_study_limitations.length > 0 && 
-        renderCollapsibleSection(
-          "key_study_limitations", 
-          "Key Study Limitations", 
-          parameter.key_study_limitations.map(limitation => `- ${limitation}`).join('\n'), 
-          true
-        )
-      }
+      {parameter.key_study_limitations && (
+        typeof parameter.key_study_limitations === 'string' ? 
+          renderCollapsibleSection(
+            "key_study_limitations", 
+            "Key Study Limitations", 
+            parameter.key_study_limitations, 
+            true
+          ) : 
+          Array.isArray(parameter.key_study_limitations) && parameter.key_study_limitations.length > 0 && 
+          renderCollapsibleSection(
+            "key_study_limitations", 
+            "Key Study Limitations", 
+            parameter.key_study_limitations.map(limitation => `- ${limitation}`).join('\n'), 
+            true
+          )
+      )}
 
       {/* Source Information - Collapsible */}
       <div className="collapsible-section">
@@ -297,21 +314,27 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                       <div className="info-item">
                         <span className="label">Citation</span>
                         <div className="value citation">
-                          <CitationLinks text={source.citation} onCitationClick={handleCitationClick} />
+                          <MarkdownWithCitations onCitationClick={handleCitationClick}>
+                            {source.citation}
+                          </MarkdownWithCitations>
                         </div>
                       </div>
                     ) : (source as any).description ? (
                       <div className="info-item">
                         <span className="label">Description</span>
                         <div className="value citation">
-                          <CitationLinks text={(source as any).description} onCitationClick={handleCitationClick} />
+                          <MarkdownWithCitations onCitationClick={handleCitationClick}>
+                            {(source as any).description}
+                          </MarkdownWithCitations>
                         </div>
                       </div>
                     ) : (
                       <div className="info-item">
                         <span className="label">Source</span>
                         <div className="value citation">
-                          <CitationLinks text={`${source.key} - Technical resource`} onCitationClick={handleCitationClick} />
+                          <MarkdownWithCitations onCitationClick={handleCitationClick}>
+                            {`${source.key} - Technical resource`}
+                          </MarkdownWithCitations>
                         </div>
                       </div>
                     )}
@@ -327,7 +350,9 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                         <div className="info-item">
                           <span className="label">Figure/Table</span>
                           <div className="value">
-                            <CitationLinks text={source.figure_or_table} onCitationClick={handleCitationClick} />
+                            <MarkdownWithCitations onCitationClick={handleCitationClick}>
+                              {source.figure_or_table}
+                            </MarkdownWithCitations>
                           </div>
                         </div>
                       )}
@@ -337,7 +362,9 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                       <div className="info-item">
                         <span className="label">Text Snippet</span>
                         <div className="value text-snippet">
-                          <CitationLinks text={source.text_snippet} onCitationClick={handleCitationClick} />
+                          <MarkdownWithCitations onCitationClick={handleCitationClick}>
+                            {source.text_snippet}
+                          </MarkdownWithCitations>
                         </div>
                       </div>
                     )}
