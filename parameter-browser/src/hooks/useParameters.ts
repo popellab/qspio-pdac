@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Parameter, ReliabilityLevel } from '../types/Parameter';
+import { Parameter } from '../types/Parameter';
 
 interface ParameterData {
   metadata: {
@@ -16,7 +16,6 @@ export function useParameters() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [reliabilityFilter, setReliabilityFilter] = useState<ReliabilityLevel>('all');
   const [selectedParameter, setSelectedParameter] = useState<Parameter | null>(null);
 
   // Load parameter data
@@ -39,7 +38,7 @@ export function useParameters() {
     loadParameters();
   }, []);
 
-  // Filter parameters based on search and reliability
+  // Filter parameters based on search
   const filteredParameters = useMemo(() => {
     if (!data) return [];
 
@@ -55,20 +54,8 @@ export function useParameters() {
       );
     }
 
-    // Apply reliability filter
-    if (reliabilityFilter !== 'all') {
-      const reliabilityMap = {
-        high: 'HIGH',
-        medium: 'MEDIUM',
-        low: 'LOW'
-      };
-      filtered = filtered.filter(param =>
-        param.data_reliability === reliabilityMap[reliabilityFilter]
-      );
-    }
-
     return filtered;
-  }, [data, searchTerm, reliabilityFilter]);
+  }, [data, searchTerm]);
 
   // Get reliability counts for filter display
   const reliabilityCounts = useMemo(() => {
@@ -104,8 +91,6 @@ export function useParameters() {
     error,
     searchTerm,
     setSearchTerm,
-    reliabilityFilter,
-    setReliabilityFilter,
     selectedParameter,
     setSelectedParameter,
     reliabilityCounts,

@@ -1,19 +1,28 @@
 import React from 'react';
 import { Parameter } from '../types/Parameter';
 import { ParameterCard } from './ParameterCard';
+import { SearchBar } from './SearchBar';
 
 interface ParameterListProps {
   parameters: Parameter[];
   selectedParameter: Parameter | null;
   onParameterSelect: (parameter: Parameter) => void;
   loading: boolean;
+  searchTerm: string;
+  onSearchChange: (term: string) => void;
+  filteredCount: number;
+  totalCount: number;
 }
 
 export function ParameterList({
   parameters,
   selectedParameter,
   onParameterSelect,
-  loading
+  loading,
+  searchTerm,
+  onSearchChange,
+  filteredCount,
+  totalCount
 }: ParameterListProps) {
   if (loading) {
     return (
@@ -38,7 +47,7 @@ export function ParameterList({
           <div className="empty-icon">🔍</div>
           <div className="empty-title">No parameters found</div>
           <div className="empty-description">
-            Try adjusting your search terms or reliability filter
+            Try adjusting your search terms
           </div>
         </div>
       </div>
@@ -47,6 +56,15 @@ export function ParameterList({
 
   return (
     <div className="parameter-list">
+      <div className="parameter-list-header">
+        <h2>QSPIO Parameters</h2>
+      </div>
+      <SearchBar
+        searchTerm={searchTerm}
+        onSearchChange={onSearchChange}
+        filteredCount={filteredCount}
+        totalCount={totalCount}
+      />
       <div className="parameter-cards">
         {parameters.map((parameter) => (
           <ParameterCard

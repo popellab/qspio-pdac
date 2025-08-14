@@ -13,12 +13,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #374151;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 /* App layout */
 .app {
-  min-height: 100vh;
+  height: calc(100vh - 2rem);
   display: flex;
   flex-direction: column;
   background: rgba(255, 255, 255, 0.95);
@@ -390,12 +391,29 @@ body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
-/* Search section */
-.search-section {
+/* Parameter list header */
+.parameter-list-header {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+  padding: 1rem 1.5rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.2);
+}
+
+.parameter-list-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Search bar integrated into parameter list */
+.parameter-list .search-bar {
   background: linear-gradient(to right, #f8fafc, #f1f5f9);
   border-bottom: 1px solid #e2e8f0;
-  padding: 1.5rem 2rem;
+  padding: 1rem 1.5rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
 }
 
 .search-controls {
@@ -451,7 +469,7 @@ body {
   flex: 1;
   display: flex;
   min-height: 0;
-  overflow: hidden; /* Prevent main content from scrolling */
+  overflow: hidden;
 }
 
 .parameter-list-panel {
@@ -475,14 +493,18 @@ body {
 /* Parameter list */
 .parameter-list {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: white;
   min-height: 0; /* Allow flexbox to shrink */
 }
 
 .parameter-cards {
   padding: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .parameter-card {
@@ -957,15 +979,12 @@ body {
 
 /* Parameter header improvements */
 .parameter-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
   margin-top: 1rem;
-  gap: 1rem;
+  width: 100%;
 }
 
 .parameter-value {
-  flex: 1;
+  width: 100%;
 }
 
 .value-label {
@@ -983,11 +1002,11 @@ body {
   font-family: 'SF Mono', Consolas, monospace;
 }
 
-.parameter-type {
+.parameter-badges {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   gap: 0.5rem;
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .type-badge {

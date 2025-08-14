@@ -1,6 +1,5 @@
 import React from 'react';
 import { useParameters } from './hooks/useParameters';
-import { SearchBar } from './components/SearchBar';
 import { ParameterList } from './components/ParameterList';
 import { ParameterDetails } from './components/ParameterDetails';
 import './App.css';
@@ -12,11 +11,8 @@ function App() {
     error,
     searchTerm,
     setSearchTerm,
-    reliabilityFilter,
-    setReliabilityFilter,
     selectedParameter,
     setSelectedParameter,
-    metadata,
     reliabilityCounts
   } = useParameters();
 
@@ -37,28 +33,6 @@ function App() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <h1>QSPIO Parameter Browser</h1>
-        {metadata && (
-          <div className="app-info">
-            Generated {new Date(metadata.generated_at).toLocaleDateString()} •
-            Version {metadata.generator_version}
-          </div>
-        )}
-      </header>
-
-      <div className="search-section">
-        <SearchBar
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          reliabilityFilter={reliabilityFilter}
-          onReliabilityChange={setReliabilityFilter}
-          filteredCount={parameters.length}
-          totalCount={reliabilityCounts.total}
-          reliabilityCounts={reliabilityCounts}
-        />
-      </div>
-
       <div className="main-content">
         <div className="parameter-list-panel">
           <ParameterList
@@ -66,6 +40,10 @@ function App() {
             selectedParameter={selectedParameter}
             onParameterSelect={setSelectedParameter}
             loading={loading}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            filteredCount={parameters.length}
+            totalCount={reliabilityCounts.total}
           />
         </div>
 

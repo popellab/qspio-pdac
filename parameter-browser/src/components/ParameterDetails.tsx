@@ -183,12 +183,12 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                 </span>
               </div>
             )}
-          </div>
-          <div className="parameter-type">
-            <span className="type-badge">{parameter.cancer_type.toUpperCase()}</span>
-            <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
-              {parameter.data_reliability}
-            </span>
+            <div className="parameter-badges">
+              <span className="type-badge">{parameter.cancer_type.toUpperCase()}</span>
+              <span className={`reliability-badge reliability-${parameter.data_reliability.toLowerCase()}`}>
+                {parameter.data_reliability}
+              </span>
+            </div>
           </div>
         </div>
       </div>
