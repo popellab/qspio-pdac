@@ -56,6 +56,12 @@ function App() {
           />
         </div>
       </div>
+      
+      <footer className="app-footer">
+        <div className="footer-content">
+          <p>&copy; {new Date().getFullYear()} Popel Lab. All rights reserved.</p>
+        </div>
+      </footer>
     </div>
   );
 }
