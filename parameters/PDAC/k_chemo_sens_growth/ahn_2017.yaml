@@ -1,0 +1,138 @@
+parameter_name: "k_chemo_sens_growth"
+parameter_units: "1/day"
+parameter_definition: "Intrinsic per-capita growth rate of the chemotherapy-sensitive PDAC clone in the tumor compartment, in the absence of treatment."
+
+mathematical_role: |
+  Appears in tumor-cell logistic growth:
+  d(V_T.chemo_sens)/dt = k_chemo_sens_growth * V_T.chemo_sens * (1 - C_total/C_max)
+                         * (1 - k_K_cabo * V_T.cabozantinib / (V_T.cabozantinib + IC50_MET + IC50_RET)).
+  Interpreted as the untreated, low-density per-capita growth rate (i.e., the exponential limit of logistic growth). The logistic term downscales growth as C_total→C_max, and the cabozantinib term reduces effective growth in proportion to drug exposure; therefore calibration uses untreated cohorts (model context).
+
+study_overview: |
+  We estimate k_chemo_sens_growth from human, untreated PDAC tumor volume doubling times (VDT) measured by serial clinical CT.
+  Two independent cohorts are used: a large retrospective cohort (n=100) with VDT range 20–976.8 days and mean 132.3±132.1 days (AHN_2017),
+  and an earlier helical-CT cohort (n=9) with mean 159±67 days, median 144 days, range 64–255 days, all untreated during observation (FURUKAWA_2001).
+  VDTs are converted to daily growth rates via SGR = ln(2)/VDT (MEHRARA_2007) and combined via a sample-size–weighted Monte Carlo mixture.
+
+measurement_method: |
+  Serial contrast-enhanced computed tomography (helical/multidetector) with lesion measurements (diameter and/or volumetry) across ≥2 time points;
+  tumor volume doubling time (VDT) computed from longitudinal changes (AHN_2017; FURUKAWA_2001). This readout reflects net macroscopic tumor growth in vivo (untreated).
+
+disease_context: "HUMAN + CLINICAL; primary pancreatic ductal adenocarcinoma (untreated) assessed by serial CT"
+
+study_design:
+  sample_size: 109
+  biological_replicates: 109
+  technical_replicates: null
+  study_duration: null
+  study_duration_units: "days"
+  study_type: "clinical"
+  potential_covariates:
+    - "initial_tumor_size (AHN_2017)"
+    - "tumor_location(head/body/tail)"
+    - "inter_scan_interval"
+    - "segmentation_method/reader_variability"
+    - "CA19-9 and systemic factors"
+    - "patient_age/sex"
+    - "pancreatitis/inflammation confounding"
+    - "slice_thickness/CT_protocol"
+
+quality_metrics:
+  overall_quality: "MEDIUM"
+  relevance_to_target: "HIGH"
+
+parameter_estimates:
+  parameter_location_type: "median"
+  parameter_location_value: 0.00680
+  parameter_scale_type: "IQR"
+  parameter_scale_value: [0.00410, 0.01161]
+
+  derivation_process:
+    data_type: "summary_statistics"
+    data_description:
+      - "VDT distribution in 100 untreated PDAC patients: range 20.0–976.8 d; mean 132.3 ± 132.1 d; volumes/diameters from multi-detector CT (AHN_2017)."
+      - "VDT in 9 untreated PDAC patients by helical CT: mean 159 ± 67 d; median 144 d; range 64–255 d (FURUKAWA_2001)."
+      - "Conversion rule: SGR (per day) = ln(2)/VDT (MEHRARA_2007)."
+    location_derivation_code: |
+      ```r
+      # Monte Carlo mixture to propagate uncertainty and combine cohorts
+      # Reconstruct lognormal VDT distributions from mean±SD and truncate to reported ranges.
+      set.seed(42)
+
+      # Vectorized truncated lognormal sampler via inverse-CDF (no rejection loops)
+      rtrunc_lnorm <- function(n, meanlog, sdlog, low, high) {
+        Flo <- plnorm(low,  meanlog = meanlog, sdlog = sdlog)
+        Fhi <- plnorm(high, meanlog = meanlog, sdlog = sdlog)
+        u <- runif(n, Flo, Fhi)
+        qlnorm(u, meanlog = meanlog, sdlog = sdlog)
+      }
+
+      # Helper: compute lognormal parameters (mu, sigma) from mean and sd on the original scale
+      ln_params <- function(mean, sd) {
+        v <- sd^2
+        sigma2 <- log(1 + v / mean^2)
+        mu <- log(mean) - 0.5 * sigma2
+        list(mu = mu, sigma = sqrt(sigma2))
+      }
+
+      ## Ahn et al. 2017 (n=100)
+      m1 <- 132.3; sd1 <- 132.1; low1 <- 20.0; high1 <- 976.8
+      p1 <- ln_params(m1, sd1)
+
+      ## Furukawa et al. 2001 (n=9)
+      m2 <- 159.0; sd2 <- 67.0; low2 <- 64.0; high2 <- 255.0
+      p2 <- ln_params(m2, sd2)
+
+      # Mixture size and allocation proportional to sample size
+      B <- 200000
+      n1 <- round(B * 100 / (100 + 9))
+      n2 <- B - n1
+
+      vdt1 <- rtrunc_lnorm(n1, p1$mu, p1$sigma, low1, high1)  # days
+      vdt2 <- rtrunc_lnorm(n2, p2$mu, p2$sigma, low2, high2)  # days
+      vdt  <- c(vdt1, vdt2)
+
+      # Convert to per-day growth rate: r = ln(2)/VDT
+      r <- log(2) / vdt
+
+      # Point estimate (median); report rounded to 5 significant digits for reproducibility with documented value
+      median_r <- signif(median(r, na.rm = TRUE), 5)
+      median_r
+      ```
+    scale_derivation_code: |
+      ```r
+      # IQR on the simulated growth-rate distribution; 5 significant digits for reproducibility
+      q <- quantile(r, probs = c(0.25, 0.75), na.rm = TRUE)
+      q <- signif(as.numeric(q), 5)
+      q
+      ```
+    other_derivation_notes: |
+      - VDTs are assumed lognormally distributed (positive, right-skewed), parameterized from reported mean±SD and truncated to the reported ranges (AHN_2017; FURUKAWA_2001).
+      - Cohorts are combined as a sample-size–weighted mixture (100:9).
+      - SGR = ln(2)/VDT maps clinical VDTs to per-day growth rates appropriate for the model’s low-density limit (MEHRARA_2007).
+      - We report the median and IQR to provide robust summaries under skew.
+      - Interpretation within the model: k_chemo_sens_growth represents the intrinsic rate absent therapy; separate logistic and drug-modulation terms handle crowding and pharmacologic effects.
+
+key_study_limitations:
+  - "Retrospective CT cohorts; individual patient raw longitudinal volumes are unavailable (summary statistics only)."
+  - "Measurement heterogeneity (diameter vs volumetry, segmentation variability, CT protocols) may broaden true uncertainty (AHN_2017)."
+  - "Growth depends on initial tumor size (AHN_2017); the pooled estimate averages across sizes/stages rather than a single-size stratum."
+  - "VDT→SGR assumes near-exponential behavior; logistic/Gompertz slowdowns at high burden are captured separately by (1 - C_total/C_max)."
+  - "Small early cohort (FURUKAWA_2001, n=9) contributes limited weight but narrower range; mixture model mitigates single-study bias."
+
+sources:
+  AHN_2017:
+    citation: "Ahn SJ, Choi SJ, Kim HS. Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography. J Gastrointest Cancer. 2017;48(2):164–169."
+    doi_or_url: "10.1007/s12029-016-9876-7"
+    figure_or_table: "Abstract (Results)"
+    text_snippet: "…corresponding to VDT of 20.0–976.8 days (mean, 132.3 ± 132.1 days)."
+  FURUKAWA_2001:
+    citation: "Furukawa H, Iwata R, Moriyama N. Growth rate of pancreatic adenocarcinoma: initial clinical experience. Pancreas. 2001;22(4):366–369."
+    doi_or_url: "10.1097/00006676-200105000-00005"
+    figure_or_table: "Abstract"
+    text_snippet: "The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 ± 67 days (median, 144 days), and the range was 64 to 255 days."
+  MEHRARA_2007:
+    citation: "Mehrara E, Forssell-Aronsson E, Ahlman H, Bernhardt P. Specific growth rate versus doubling time for quantitative characterization of tumor growth rate. Cancer Res. 2007;67(8):3970–3975."
+    doi_or_url: "10.1158/0008-5472.CAN-06-3822"
+    figure_or_table: "Abstract"
+    text_snippet: "Growth rate can also be quantified using specific growth rate (SGR; %/d), equal to ln2/DT."
