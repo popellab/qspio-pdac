@@ -1,5 +1,4 @@
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
 import { Parameter } from '../types/Parameter';
 import { ReliabilityStars } from './ReliabilityStars';
 import { InteractiveRCode } from './InteractiveRCode';
@@ -56,9 +55,10 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
         });
         // Add a temporary highlight effect
         sourceElement.classList.add('citation-highlight');
+        // Let the CSS animation handle the fade-out with 'forwards' 
         setTimeout(() => {
           sourceElement.classList.remove('citation-highlight');
-        }, 2000);
+        }, 2100); // Slightly longer to ensure animation completes
       }
     }, 100);
   };
@@ -75,15 +75,31 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
 
   const renderDOILink = (doi?: string) => {
     if (!doi) return null;
-    const url = doi.startsWith('http') ? doi : `https://doi.org/${doi}`;
+    
+    const isUrl = doi.startsWith('http');
+    const url = isUrl ? doi : `https://doi.org/${doi}`;
+    
+    // For URLs, show a shortened version
+    let displayText = doi;
+    if (isUrl && doi.length > 50) {
+      try {
+        const urlObj = new URL(doi);
+        displayText = `${urlObj.hostname}...`;
+      } catch {
+        // Fallback if URL parsing fails
+        displayText = doi.substring(0, 50) + '...';
+      }
+    }
+    
     return (
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         className="doi-link"
+        title={doi} // Show full URL/DOI on hover
       >
-        {doi}
+        {displayText}
       </a>
     );
   };
@@ -275,9 +291,7 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
             <div className="sources-list">
               {parameter.sources.map((source, index) => (
                 <div key={source.key || index} className="source-item" data-source-key={source.key}>
-                  <div className="source-header">
-                    <span className="source-key">{source.key}</span>
-                  </div>
+                  <div className="source-key-top">{source.key}</div>
                   <div className="source-content">
                     {source.citation ? (
                       <div className="info-item">
@@ -305,7 +319,7 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                     <div className="source-metadata">
                       {source.doi && (
                         <div className="info-item">
-                          <span className="label">DOI</span>
+                          <span className="label">{source.doi.startsWith('http') ? 'URL' : 'DOI'}</span>
                           <div className="value">{renderDOILink(source.doi)}</div>
                         </div>
                       )}

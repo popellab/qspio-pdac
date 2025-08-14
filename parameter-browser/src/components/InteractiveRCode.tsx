@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { WebR } from 'webr';
+import Prism from 'prismjs';
+import 'prismjs/components/prism-r';
+import 'prismjs/themes/prism.css';
 
 interface InteractiveRCodeProps {
   code: string;
@@ -24,6 +27,8 @@ export function InteractiveRCode({
   const [isExecuting, setIsExecuting] = useState(false);
   const [editableCode, setEditableCode] = useState<string>(code);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const highlightRef = useRef<HTMLPreElement>(null);
+  const outputRef = useRef<HTMLDivElement>(null);
 
   // Initialize WebR instance once
   useEffect(() => {
@@ -73,7 +78,7 @@ export function InteractiveRCode({
     }
   }, [code, isWebRReady]);
 
-  // Auto-resize textarea to fit all content
+  // Auto-resize textarea to fit all content and update syntax highlighting
   useEffect(() => {
     if (textareaRef.current) {
       // Reset height to auto to get the natural height
@@ -81,7 +86,24 @@ export function InteractiveRCode({
       // Set height to match scroll height (content height)
       textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
     }
+    
+    // Update syntax highlighting
+    if (highlightRef.current) {
+      highlightRef.current.innerHTML = Prism.highlight(editableCode, Prism.languages.r, 'r');
+    }
   }, [editableCode, isWebRReady]);
+
+  // Re-apply syntax highlighting when component becomes visible (collapsed state changes)
+  useEffect(() => {
+    if (!isCollapsed && highlightRef.current) {
+      // Small delay to ensure the DOM is rendered
+      setTimeout(() => {
+        if (highlightRef.current) {
+          highlightRef.current.innerHTML = Prism.highlight(editableCode, Prism.languages.r, 'r');
+        }
+      }, 50);
+    }
+  }, [isCollapsed, editableCode]);
 
   const executeCode = async () => {
     if (!webRInstance || !isWebRReady || isExecuting) return;
@@ -120,6 +142,16 @@ export function InteractiveRCode({
           console.log('Direct result:', result);
           setOutput(String(result));
         }
+        
+        // Auto-scroll to output after execution
+        setTimeout(() => {
+          if (outputRef.current) {
+            outputRef.current.scrollIntoView({ 
+              behavior: 'smooth', 
+              block: 'start' 
+            });
+          }
+        }, 100);
       } finally {
         if (result && webRInstance.destroy) {
           webRInstance.destroy(result);
@@ -199,19 +231,26 @@ export function InteractiveRCode({
                       ))}
                     </div>
                     
-                    <textarea
-                      ref={textareaRef}
-                      className="code-textarea"
-                      value={editableCode}
-                      onChange={(e) => setEditableCode(e.target.value)}
-                      spellCheck={false}
-                      placeholder="Enter R code here..."
-                    />
+                    <div className="editor-content">
+                      <pre
+                        ref={highlightRef}
+                        className="syntax-highlight"
+                        aria-hidden="true"
+                      />
+                      <textarea
+                        ref={textareaRef}
+                        className="code-textarea"
+                        value={editableCode}
+                        onChange={(e) => setEditableCode(e.target.value)}
+                        spellCheck={false}
+                        placeholder="Enter R code here..."
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {output && (
-                  <div className="r-output">
+                  <div ref={outputRef} className="r-output">
                     <h4>Output</h4>
                     <pre className="output-text">{output}</pre>
                   </div>

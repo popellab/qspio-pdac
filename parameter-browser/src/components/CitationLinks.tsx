@@ -15,8 +15,8 @@ export function CitationLinks({ text, onCitationClick }: CitationLinksProps) {
 
   // Pattern to match citations in brackets or parentheses
   // Must contain at least one underscore surrounded by characters: \w+_\w+
-  // Matches: [AUTHOR_YEAR], [AUTHOR_YEAR_DETAIL], [CITE1; CITE2; CITE3], etc.
-  const citationPattern = /(\[([A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*(?:\s*;\s*[A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*)*)\]|\(([A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*)\))/g;
+  // Matches: [AUTHOR_YEAR], [AUTHOR_YEAR_DETAIL], [CITE1; CITE2; CITE3], (CITE1; CITE2), etc.
+  const citationPattern = /(\[([A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*(?:\s*;\s*[A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*)*)\]|\(([A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*(?:\s*;\s*[A-Z][A-Z0-9_]*\w+_\w+[A-Z0-9_]*)*)\))/g;
 
   const parts: (string | React.ReactElement)[] = [];
   let lastIndex = 0;
