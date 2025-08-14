@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2025-08-13T22:44:34.476054",
+    "generated_at": "2025-08-13T23:42:17.634108",
     "total_parameters": 307,
     "source_directory": "parameters",
     "generator_version": "1.0.0"
@@ -171,6 +171,7 @@
         {
           "key": "POLASEK_2017",
           "citation": "Polasek M, Yang Y, Schühle DT, et al. Molecular MR imaging of fibrosis in a mouse model of pancreatic cancer. Sci Rep. 2017;7:8114.",
+          "description": "",
           "doi": "10.1038/s41598-017-08838-6",
           "figure_or_table": "Fig. 1F; Results § Characterization of the animal model",
           "text_snippet": "…quantitative analysis of collagen (hydroxyproline)… healthy pancreas: 523 ± 14 μg/g… (sham control, n = 5)."
@@ -178,6 +179,7 @@
         {
           "key": "SIGMA_MAK569",
           "citation": "",
+          "description": "Hydroxyproline→collagen conversion (Hyp ≈13.5% of collagen by mass).",
           "doi": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/178/337/mak569pis-ms.pdf",
           "figure_or_table": "Technical bulletin (MAK569), p. 1",
           "text_snippet": "Hydroxyproline, major component of collagen, makes up about 13.5% of its amino acid composition."
@@ -185,6 +187,7 @@
         {
           "key": "TVAROSKA_2024",
           "citation": "",
+          "description": "Triple-helix (tropocollagen) molecular weight reference.",
           "doi": "10.3390/molecules29071417",
           "figure_or_table": "Molecules 2024; text § on triple-helix dimensions",
           "text_snippet": "The average molecular weight of the tropocollagen is 300 kDa and <300 nm long…"
@@ -192,6 +195,7 @@
         {
           "key": "SCIREP_ISLET3D_2015",
           "citation": "",
+          "description": "Human pancreas specific density used in mass→volume conversion.",
           "doi": "10.1038/srep14634",
           "figure_or_table": "Scientific Reports 2015; Discussion text (Table 6 context)",
           "text_snippet": "…the specific density (1.08 g/cm³) of the pancreas tissue has been used."
@@ -782,6 +786,7 @@
         {
           "key": "MASAMUNE_2008_PSC_PICP",
           "citation": "Masamune A, Kikuta K, Watanabe T, et al. Hypoxia stimulates pancreatic stellate cells to induce fibrosis and angiogenesis in pancreas. Am J Physiol Gastrointest Liver Physiol. 2008;295(4):G709–G717.",
+          "description": "",
           "doi": "10.1152/ajpgi.90356.2008",
           "figure_or_table": "Fig. 2C; Methods 'Collagen production/ELISA'",
           "text_snippet": "Human PSCs were plated in 24-well plates and grown to confluency… PICP level… determined by ELISA (Takara Bio)… measured at 24 and 48 h."
@@ -789,6 +794,7 @@
         {
           "key": "PSC_TGFB_FOLD_HIGH",
           "citation": "Pomianowska E, Sandnes D, Grzyb K, et al. Inhibitory effects of prostaglandin E2 on collagen synthesis and cell proliferation in human stellate cells from pancreatic head adenocarcinoma. BMC Cancer. 2014;14:413.",
+          "description": "",
           "doi": "10.1186/1471-2407-14-413",
           "figure_or_table": "Fig. 6A (collagen synthesis % of control; n≈5 experiments)",
           "text_snippet": "TGF-β1 increased collagen synthesis to ~170–190% of control."
@@ -796,6 +802,7 @@
         {
           "key": "PSC_TGFB_FOLD_LOWER",
           "citation": "Shek FWT, Benyon RC, Walker FM, et al. Expression of transforming growth factor-β1 by pancreatic stellate cells and its implications for matrix secretion and turnover in chronic pancreatitis. Am J Pathol. 2002;160(5):1787–1798.",
+          "description": "",
           "doi": "10.1016/S0002-9440(10)61125-X",
           "figure_or_table": "Results text",
           "text_snippet": "Exogenous TGF-β1 (10 ng/mL) increased collagen protein synthesis by ~34%."
@@ -803,6 +810,7 @@
         {
           "key": "CLS_AN_209",
           "citation": "Corning Application Note CLS-AN-209. Surface Areas and Guide for Recommended Medium Volumes for Corning Cell Culture Vessels. Rev3 (6/2023).",
+          "description": "",
           "doi": "https://www.corning.com/catalog/cls/documents/application-notes/CLS-AN-209.pdf",
           "figure_or_table": "Tables for multiwell plates",
           "text_snippet": "24-well: growth area 1.9 cm²; working volume 0.38–0.57 mL; average cell yield 1.9×10^5 cells/well; guidance that ≥1×10^5 cells/cm² can be produced in attached monolayers."
@@ -810,6 +818,7 @@
         {
           "key": "CORNING_24WELL_SPEC",
           "citation": "Corning Costar 24-well Clear TC-treated Multiple Well Plate, Product 3524.",
+          "description": "",
           "doi": "https://ecatalog.corning.com/life-sciences/b2c/US/en/Microplates/Assay-Microplates/96-Well-Microplates/Costar%C2%AE-Multiple-Well-Cell-Culture-Plates/p/3524",
           "figure_or_table": "Specifications",
           "text_snippet": "Cell Growth Area ≈ 1.9 cm²; Recommended Medium Well Volume 0.38–0.57 mL."
@@ -817,6 +826,7 @@
         {
           "key": "PICP_EQUIMOLAR_REVIEW",
           "citation": "Gillett MJ, Vasikaran SD, Inderjeeth CA. The Role of PINP in Diagnosis and Management of Metabolic Bone Disease. Clin Biochem Rev. 2021;42(1):3–10.",
+          "description": "",
           "doi": "10.33176/AACB-20-0001",
           "figure_or_table": "Review text",
           "text_snippet": "PINP and PICP molecules are produced in equimolar amounts with collagen-I."
@@ -824,6 +834,7 @@
         {
           "key": "PICP_MW_VENDOR",
           "citation": "ThermoFisher datasheet: Procollagen Type I C-Peptide (PIP) antibody (clone PC5-6).",
+          "description": "",
           "doi": "https://www.thermofisher.com/antibody/product/Procollagen-Type-I-C-Peptide-PIP-Antibody-clone-PC5-6-Monoclonal/42024-100UG",
           "figure_or_table": "Product datasheet",
           "text_snippet": "Procollagen type I C-terminal propeptide (PICP) has a molecular weight of approximately 100 kDa."
@@ -831,6 +842,7 @@
         {
           "key": "SEEDING_CV_GUIDELINE",
           "citation": "Roper SJ, et al. Establishing an In Vitro 3D Spheroid Model to Study Drug Response. Curr Protoc. 2022;2(1):e357.",
+          "description": "",
           "doi": "10.1002/cpz1.357",
           "figure_or_table": "Methods/guidance",
           "text_snippet": "CV values >20% indicate inconsistencies in cell seeding (used to justify conservative CV prior)."
@@ -838,6 +850,7 @@
         {
           "key": "CELL_COUNTING_VARIABILITY_REVIEW",
           "citation": "Richards C, Sarkar S, Kandell J, Snyder R, Lakshmipathy U. Assessing the suitability of cell counting methods during different stages of a cell processing workflow using an ISO 20391-2 guided study design and analysis. Front Bioeng Biotechnol. 2023;11:1223227.",
+          "description": "",
           "doi": "10.3389/fbioe.2023.1223227",
           "figure_or_table": "Methods comparison/variability",
           "text_snippet": "Quantifies variability/precision across counting methods; supports inclusion of counting variability in CV prior."
@@ -845,6 +858,7 @@
         {
           "key": "PSC_METHODS_VARIABILITY_REVIEW",
           "citation": "Erkan M, Adler G, Apte MV, et al. StellaTUM: current consensus and discussion on pancreatic stellate cell research. Gut. 2012;61(2):172–178.",
+          "description": "",
           "doi": "10.1136/gutjnl-2011-301220",
           "figure_or_table": "Review text",
           "text_snippet": "PSC methodology varies across laboratories; donor/preparation variability noted."
@@ -1436,6 +1450,7 @@
         {
           "key": "CAF_IMC",
           "citation": "Erreni M et al. (2024) Depicting the cellular complexity of pancreatic adenocarcinoma by Imaging Mass Cytometry. *Front Immunol* 15:1472433.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Fig. 4A / text §3.1",
           "text_snippet": "CAFs represented the most abundant cell population identified (n=41339 cells, n=8 PDAC; range 21-43.6% per PDAC) and corresponded to 33.6% of the annotated cells..."
@@ -1443,6 +1458,7 @@
         {
           "key": "CODA",
           "citation": "Kiemen A et al. (2022) CODA: Quantitative 3-D reconstruction of large tissues at cellular resolution. *Nat Methods* 19:1490-1499.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Supplement Table S3",
           "text_snippet": null
@@ -1450,6 +1466,7 @@
         {
           "key": "Ahn_TVDT",
           "citation": "Ahn S-J, Kim JH, Lee S-H, Park S-H, Lim Y-S. (2017) Growth kinetics of untreated pancreatic ductal adenocarcinoma measured on serial computed tomography. *Journal of Gastrointestinal Cancer* 48(4):398–405.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Results section, table 1",
           "text_snippet": "The mean tumour-volume doubling time was **132.3 ± 132.1 days** (median 94 days; range 20–977 days) based on serial CT scans of 100 treatment-naïve patients."
@@ -1738,6 +1755,7 @@
         {
           "key": "MITSUI_1976",
           "citation": "Mitsui Y, Schneider EL. Relationship between cell replication and volume in senescent human diploid fibroblasts. Mech Ageing Dev. 1976;5(1):45–56.",
+          "description": "",
           "doi": "10.1016/0047-6374(76)90007-5",
           "figure_or_table": "Table 1; p.51",
           "text_snippet": "…a close correlation was observed between cell population doubling time and cell volume in WI-38 cells at various levels of in vitro passage…"
@@ -1745,6 +1763,7 @@
         {
           "key": "FARAGHER_2021",
           "citation": "Faragher RGA. Simple Detection Methods for Senescent Cells: Opportunities and Challenges. Front Aging. 2021;2:686382.",
+          "description": "",
           "doi": "10.3389/fragi.2021.686382",
           "figure_or_table": "Section: Cytological Changes as Markers of Senescence",
           "text_snippet": "Schneider and Mitsui (1976) found that the modal volume of cultured WI38 fibroblasts increased by approximately 40% from early passage to senescence (from 1930 ± 20 μm³ to 2,655 ± 234 μm³)."
@@ -1752,6 +1771,7 @@
         {
           "key": "BNID_108244",
           "citation": "BioNumbers ID 108244: Volume of senescent human diploid fibroblast.",
+          "description": "",
           "doi": "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=108244",
           "figure_or_table": "BNID 108244 page",
           "text_snippet": "All cell sizing and cell counting were performed with a model ZBI Coulter counter and channelizer with a 100 µm orifice… Fixed L cells and/or paper mulberry pollen were utilized for the standardization of cell volumes. Mean of 17 populations (Table 1)."
@@ -1759,6 +1779,7 @@
         {
           "key": "BIONUMBERS_BOOK",
           "citation": "Cell Biology by the Numbers—‘How big is a human cell?’",
+          "description": "",
           "doi": "https://book.bionumbers.org/how-big-is-a-human-cell/",
           "figure_or_table": "Main text",
           "text_snippet": "…cell volumes are captured by a rule of thumb value of 2000 µm³ with a range of 500–4000 µm³ (BNID 100434)."
@@ -1766,6 +1787,7 @@
         {
           "key": "WAGNER_2011",
           "citation": "Wagner BA et al. The Rate of Oxygen Utilization by Cells. Free Radic Biol Med. 2011;51(3):700–712.",
+          "description": "",
           "doi": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3147247/",
           "figure_or_table": "Methods text",
           "text_snippet": "Other units for cell volume… 1 pL = 1000 fL = 1000 (μm)³… We find that the typical standard deviation in cell diameter is on the order 10–15% of the diameter."
@@ -2391,6 +2413,7 @@
         {
           "key": "MISRA_2019",
           "citation": "Misra S, Moro CF, Chiaro MD, et al. Ex vivo organotypic culture system of precision-cut slices of human PDAC. Scientific Reports. 2019;9:2133.",
+          "description": "",
           "doi": "10.1038/s41598-019-38603-w",
           "figure_or_table": "Results/Discussion; viability assessments (text).",
           "text_snippet": "‘…tissue damage amounting to apoptosis or necrosis was overall not significantly increased… and represented on average no more than 5% of the total tissue area.’"
@@ -2398,6 +2421,7 @@
         {
           "key": "KOKKINOS_2021",
           "citation": "Kokkinos J, Sharbeen G, Haghighi KS, et al. Ex vivo culture of intact human patient derived pancreatic tumour tissue. Sci Rep. 2021;11:1944.",
+          "description": "",
           "doi": "10.1038/s41598-021-81299-0",
           "figure_or_table": "Fig. 3; text in Results.",
           "text_snippet": "‘…positive staining for Ki67 and PHH3, and negative staining for a cell-death marker (TUNEL)…’"
@@ -2405,6 +2429,7 @@
         {
           "key": "SARASTE_2000",
           "citation": "Saraste A, Pulkki K. Morphologic and biochemical hallmarks of apoptosis. Cardiovasc Res. 2000;45(3):528–537.",
+          "description": "",
           "doi": "10.1016/S0008-6363(99)00384-3",
           "figure_or_table": "Review text.",
           "text_snippet": "‘In vivo, the duration of an apoptotic cell death has been estimated to be between 6 and 24 h…’"
@@ -2412,6 +2437,7 @@
         {
           "key": "DULUC_2015",
           "citation": "Duluc C, Moatassim-Billah S, Chalabi-Dchar M, et al. Targeting mTOR/4E-BP1 in cancer-associated fibroblasts abrogates pancreatic tumour chemoresistance. EMBO Mol Med. 2015;7(6):735–753.",
+          "description": "",
           "doi": "10.15252/emmm.201404346",
           "figure_or_table": "Main text; Supplementary Fig S1B.",
           "text_snippet": "‘The doubling-time period was longer in CAFs (6 days) than in PaSCs (2 days)… and most α-SMA-positive cells in PDAC were Ki67 negative…’"
@@ -2799,6 +2825,7 @@
         {
           "key": "DECARIS_2015",
           "citation": "Decaris ML, Emson CL, Li K, et al. Turnover Rates of Hepatic Collagen and Circulating Collagen-Associated Proteins in Humans with Chronic Liver Disease. PLoS One. 2015;10(4):e0123311.",
+          "description": "",
           "doi": "10.1371/journal.pone.0123311",
           "figure_or_table": "Abstract; Results §“Hepatic Collagen FSRs”; Fig. 3A–C",
           "text_snippet": "FSRs of hepatic type I and III collagen ranged from 0.2–0.6% per day (half-lives of 4 months to a year)..."
@@ -2806,6 +2833,7 @@
         {
           "key": "KOKKINOS_2021",
           "citation": "Kokkinos J, Sharbeen G, Nunez A, et al. Ex vivo culture of intact human patient derived pancreatic tumour tissue. Sci Rep. 2021;11(1):1944.",
+          "description": "",
           "doi": "10.1038/s41598-021-81299-0",
           "figure_or_table": "Abstract; Fig. 1–2",
           "text_snippet": "Immunohistochemistry revealed that human PDAC explants were viable for 12 days and maintained their original tumour, stromal and extracellular matrix architecture."
@@ -2813,6 +2841,7 @@
         {
           "key": "SOLEYMANI_2020",
           "citation": "",
+          "description": "ECM turnover context in solid tumors—HA vs collagen timescales",
           "doi": "10.7150/thno.39995",
           "figure_or_table": "Main text: ECM components and roles; hyaluronan vs collagen turnover discussion",
           "text_snippet": "Hyaluronic acid has a rapid rate of turnover (days to weeks), while collagen's turnover is significantly slower (months to years)."
@@ -2820,6 +2849,7 @@
         {
           "key": "NR_GASTRO_2021",
           "citation": "Hosein AN, Brekken RA, Maitra A. Pancreatic cancer stroma: an update on therapeutic targeting strategies. Nat Rev Gastroenterol Hepatol. 2020;17(8):487–505.",
+          "description": "",
           "doi": "10.1038/s41575-020-0300-1",
           "figure_or_table": "ECM biology in PDAC; Fig. 1; lines noting main ECM proteins",
           "text_snippet": "Specifically, type I, III and IV collagens are the main structural proteins constituting PDAC ECM..."
@@ -2827,6 +2857,7 @@
         {
           "key": "LARUE_2022",
           "citation": "LaRue MM, Parker SJ, Hestand MS, et al. Metabolic reprogramming of tumor-associated macrophages by collagen turnover promotes fibrosis in pancreatic cancer. Proc Natl Acad Sci USA. 2022;119(16):e2119168119.",
+          "description": "",
           "doi": "10.1073/pnas.2119168119",
           "figure_or_table": "Abstract; mechanisms of collagen uptake/degradation by TAMs",
           "text_snippet": "Overall, our findings identify a role for extracellular matrix remodeling in the functional modulation of tumor-associated macrophages via metabolic rewiring."
@@ -3634,6 +3665,7 @@
         {
           "key": "PRIMARY_KEY",
           "citation": "Zhao R, Zhou X, Khan ES, Alansary D, Montalvo Bereau G, Hoth M, Qu B, Rieger H. Targeting the Microtubule-Network Rescues CTL Killing Efficiency in Dense 3D Matrices. Front Immunol. 2021;12:729820.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Fig. 1A–B (killing vs collagen 2/4/5 mg/mL; 24 h); Fig. 1G–N (search/motility); Fig. 2C (stiffness vs mg/mL); Fig. 5A–L (nocodazole/vinblastine rescue).",
           "text_snippet": ""
@@ -3641,6 +3673,7 @@
         {
           "key": "SECONDARY_KEY",
           "citation": "",
+          "description": "PubMed record and article abstract for cross-verification of study design and key findings.",
           "doi": "",
           "figure_or_table": "Abstract & Methods summary.",
           "text_snippet": ""
@@ -3990,6 +4023,7 @@
         {
           "key": "POLASEK_2017",
           "citation": "Polasek M, Fuchs BC, Uppal R, et al. Molecular MR imaging of fibrosis in a mouse model of pancreatic cancer. Sci Rep. 2017;7:8114.",
+          "description": "",
           "doi": "10.1038/s41598-017-08838-6",
           "figure_or_table": "Fig. 1F; Methods (Hydroxyproline quantification)",
           "text_snippet": "\"healthy pancreas: 523 ± 14 μg/g, early tumours: 493 ± 76 μg/g ... mature tumours ... on average 2.3-fold higher compared to healthy pancreas (1224 ± 111 μg/g vs. 523 ± 14 μg/g).\" (Results)\n\"Hydroxyproline was quantified by HPLC using a reported method.\" (Methods)\n"
@@ -3997,6 +4031,7 @@
         {
           "key": "IMAMURA_1995",
           "citation": "Imamura T, Iguchi H, Manabe T, Ohshio G, Yoshimura T, Wang ZH, et al. Quantitative analysis of collagen and its subtypes I, III and V in human pancreatic cancer. Pancreas. 1995;11(4):357–364.",
+          "description": "",
           "doi": "10.1097/00006676-199511000-00007",
           "figure_or_table": "Abstract; main text",
           "text_snippet": "\"Enhanced collagen content and expression were demonstrated ... the collagen content [was] approximately 3 times that of normal pancreas.\"\n"
@@ -4004,6 +4039,7 @@
         {
           "key": "KLIMENT_2011",
           "citation": "Kliment CR, Englert JM, Crum LP, Oury TD. A novel method for accurate collagen and biochemical assessment of pulmonary tissue utilizing one animal. Int J Clin Exp Pathol. 2011;4(4):349–355.",
+          "description": "",
           "doi": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3093059/",
           "figure_or_table": "Methods/Introduction",
           "text_snippet": "4-Hydroxyproline is a major component of collagen, comprising around 13.5% of its amino acid composition... used as the conversion factor."
@@ -4011,6 +4047,7 @@
         {
           "key": "LEON_LOPEZ_2019",
           "citation": "León-López A, Morales-Peñaloza A, Martínez-Juárez VM, Vargas-Torres A, Zeugolis DI, Aguirre-Álvarez G. Hydrolyzed Collagen—Sources and Applications. Molecules. 2019;24(22):4031.",
+          "description": "",
           "doi": "10.3390/molecules24224031",
           "figure_or_table": "Section 1 (Introduction)",
           "text_snippet": "The collagen molecule ... ≈300 kDa molecular weight, 280 nm in length, and 1.4 nm in diameter."
@@ -4018,6 +4055,7 @@
         {
           "key": "PENET_2021",
           "citation": "Penet M-F, Kakkad S, Wildes F, Bhujwalla ZM. Water and Collagen Content Are High in Pancreatic Cancer: Implications for Quantitative Metabolic Imaging. Front Oncol. 2021;10:599204.",
+          "description": "",
           "doi": "10.3389/fonc.2020.599204",
           "figure_or_table": "Fig. 1A–B; text",
           "text_snippet": "\"the water content of the tumor (Panc1: 83.88%, BxPC3: 84.00%) ... the water content of the pancreas (70.53%) ... Values represent Mean ± SD.\"\n"
@@ -4025,6 +4063,7 @@
         {
           "key": "OLIVARES_2017",
           "citation": "Olivares O, Mayers JR, Gouirand V, et al. Collagen-derived proline promotes pancreatic ductal adenocarcinoma cell survival under nutrient limited conditions. Nat Commun. 2017;8:16031.",
+          "description": "",
           "doi": "10.1038/ncomms16031",
           "figure_or_table": "Fig. 1a",
           "text_snippet": "Masson’s trichrome stained approximately 41% of the tumour area in human sections."
@@ -4032,6 +4071,7 @@
         {
           "key": "OPENLEARN_2021",
           "citation": "",
+          "description": "Didactic summary confirming tropocollagen stoichiometry and MW scale.",
           "doi": "https://www.open.edu/openlearncreate/mod/page/view.php?id=180392",
           "figure_or_table": "‘Collagen: a fibrous protein’",
           "text_snippet": "This monomer also known as Tropocollagen has ... 300 kDa of molecular weight ... two α1-chains and one α2-chain."
@@ -4842,6 +4882,7 @@
         {
           "key": "IMC_Erreni_2024",
           "citation": "Erreni M et al. Depicting the cellular complexity of pancreatic adenocarcinoma by Imaging Mass Cytometry. *Front Immunol.* 2024;15:1472433.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Results §3.4; Fig. 4A (CAF abundance)",
           "text_snippet": "n = 41 339 CAFs (33.8 % of cells; range 21–43.5 % per PDAC)."
@@ -4849,6 +4890,7 @@
         {
           "key": "CODA_2022",
           "citation": "Kiemen A et al. CODA: quantitative 3-D reconstruction of large tissues at cellular resolution. *Nat Methods.* 2022;19:1490-1499.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Supplementary Table S3 (bulk cell density per PDAC specimen)",
           "text_snippet": "Eight PDAC tissues: 125–579 × 10⁶ cells mL⁻¹."
@@ -4998,6 +5040,7 @@
         {
           "key": "PENG_2020_NCOMMS",
           "citation": "Peng DH, Rodriguez BL, Diao L, et al. Collagen promotes anti–PD-1/PD-L1 resistance in cancer through LAIR1-dependent CD8+ T cell exhaustion. Nat Commun. 2020;11:4520.",
+          "description": "",
           "doi": "10.1038/s41467-020-18298-8",
           "figure_or_table": "Fig. 4 (i–k); Methods (3D Matrigel/collagen culture; 1.5 mg/mL)",
           "text_snippet": "\"For the 3D Matrigel/collagen culture experiments, 200 μl of Matrigel or a 1:1 v/v Matrigel/collagen type I mix at 1.5 mg/ml final collagen concentration were coated in 24-well plates.\" \n\"i–k Splenocytes cultured in vitro on plastic, laminin-rich Matrigel, or collagen were... analyzed by FACS for percentage of (i) total CD8+..., (j) LAIR1+ CD8+..., and (k) PD-1+TIM-3+ exhausted CD8+ T cells.\"\n"
@@ -5005,6 +5048,7 @@
         {
           "key": "KUCZEK_2019",
           "citation": "Kuczek DE, Larsen AMH, Thorseth M-L, et al. Collagen density regulates the activity of tumor-infiltrating T cells. Cancer Res. 2019;79(2):269–283.",
+          "description": "",
           "doi": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6417085/",
           "figure_or_table": "Methods (1 vs 4 mg/mL gels); Results text (Fig. 4e)",
           "text_snippet": "\"For all cell lines, low density (LD) and high density (HD) gels contained 1 mg/ml and 4 mg/ml collagen type I respectively.\"\n\"The markers of T cell exhaustion were not systematically regulated by collagen density.\"\n"
@@ -5012,6 +5056,7 @@
         {
           "key": "FULLER_2024_JCI",
           "citation": "Fuller AM, Pruitt HC, Liu Y, et al. Oncogene-induced matrix reorganization controls CD8+ T-cell function in the soft-tissue sarcoma microenvironment. J Clin Invest. 2024;134(11):e167826.",
+          "description": "",
           "doi": "10.1172/JCI167826",
           "figure_or_table": "Main text; Fig. 3; Supplemental Fig. 11C–D",
           "text_snippet": "\"The proportion of dysfunctional effector CD8+ T cells (CD39+Pd1+ and Tim-3+Pd1+) was higher in KP tumors versus KPY.\"\n\"The proportion of PD-1/TIM-3–coexpressing CD8+ T cells was not altered by exposure to COL6A1-deficient versus -replete PDAC-CAF–derived matrix.\"\n"
@@ -5158,6 +5203,7 @@
         {
           "key": "AHN_2017",
           "citation": "Ahn SJ, Choi SJ, Kim HS. Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography. J Gastrointest Cancer. 2017;48(2):164–169.",
+          "description": "",
           "doi": "10.1007/s12029-016-9876-7",
           "figure_or_table": "Abstract (Results)",
           "text_snippet": "…corresponding to VDT of 20.0–976.8 days (mean, 132.3 ± 132.1 days)."
@@ -5165,6 +5211,7 @@
         {
           "key": "FURUKAWA_2001",
           "citation": "Furukawa H, Iwata R, Moriyama N. Growth rate of pancreatic adenocarcinoma: initial clinical experience. Pancreas. 2001;22(4):366–369.",
+          "description": "",
           "doi": "10.1097/00006676-200105000-00005",
           "figure_or_table": "Abstract",
           "text_snippet": "The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 ± 67 days (median, 144 days), and the range was 64 to 255 days."
@@ -5172,6 +5219,7 @@
         {
           "key": "MEHRARA_2007",
           "citation": "Mehrara E, Forssell-Aronsson E, Ahlman H, Bernhardt P. Specific growth rate versus doubling time for quantitative characterization of tumor growth rate. Cancer Res. 2007;67(8):3970–3975.",
+          "description": "",
           "doi": "10.1158/0008-5472.CAN-06-3822",
           "figure_or_table": "Abstract",
           "text_snippet": "Growth rate can also be quantified using specific growth rate (SGR; %/d), equal to ln2/DT."
@@ -5719,6 +5767,7 @@
         {
           "key": "PRIMARY_KUSIAK22",
           "citation": "Kusiak A A et al. Activation of pancreatic stellate cells attenuates intracellular Ca²⁺ signals due to down-regulation of TRPA1 and protects against cell death induced by alcohol metabolites. *Cell Death & Disease* 2022;13:744.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Fig. 3A–D (α-SMA immunofluorescence quantification)",
           "text_snippet": "After 48 h incubation, ~60 % of cells were positive for α-SMA; after 7 days essentially all hPSCs were activated."
@@ -5726,6 +5775,7 @@
         {
           "key": "PSC_REVIEW_APTE12",
           "citation": "Apte M V, Pirola R C, Wilson J S. Pancreatic stellate cells: a starring role in normal and diseased pancreas. *Front Physiol* 2012;3:344.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Review text (see abstract; Figs. 4–6 on α-SMA⁺ activated PSCs in pancreas tissue)",
           "text_snippet": "Quiescent PSCs become activated, myofibroblast-like cells expressing α-SMA under profibrotic cues (e.g., TGF-β) and drive pancreatic fibrosis."
@@ -5733,6 +5783,7 @@
         {
           "key": "CAF_SUBTYPE_OHLUND17",
           "citation": "Öhlund D, Handly-Santana A, Biffi G, Elyada E, et al. Distinct populations of inflammatory fibroblasts and myofibroblasts in pancreatic cancer. *J Exp Med* 2017;214(3):579–596.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Abstract & main text (CAF subtype definition; α-SMA⁺ myCAFs adjacent to tumor; IL-6–secreting iCAFs distal)",
           "text_snippet": "Identifies α-SMA-high myCAFs located juxtatumoral and a distinct IL-6–rich iCAF population located more distally—direct evidence for CAF heterogeneity in PDAC."
@@ -5740,6 +5791,7 @@
         {
           "key": "TGFB_DOSE_APTE99",
           "citation": "Apte M V, Haber P S, Darby S J, et al. Pancreatic stellate cells are activated by proinflammatory cytokines: implications for pancreatic fibrogenesis. *Gut* 1999;44(4):534–541.",
+          "description": "",
           "doi": "",
           "figure_or_table": "Results & Figs. 4–5 (TGF-β1 elevates α-SMA and collagen synthesis; 0.25–1 ng mL⁻¹ range tested)",
           "text_snippet": "TGF-β1 caused a dose-dependent increase in α-SMA and collagen synthesis in rat PSCs across 0.25–1 ng mL⁻¹, consistent with near-maximal effect by ~1 ng mL⁻¹."
@@ -6209,6 +6261,7 @@
         {
           "key": "POLASEK_2017",
           "citation": "Polasek M, Fábryova H, Caravan P, et al. Molecular MR imaging of fibrosis in a mouse model of pancreatic cancer. Sci Rep. 2017;7:8114.",
+          "description": "",
           "doi": "10.1038/s41598-017-08838-6",
           "figure_or_table": "Fig. 1F; Methods (Hydroxyproline HPLC)",
           "text_snippet": "Quantitative analysis revealed that collagen content... was on average 2.3-fold higher compared to healthy pancreas (1224 ± 111 μg/g vs. 523 ± 14 µg/g, p < 10−5)… (healthy pancreas: sham control, n = 5; early tumours, n = 9; mature tumours, n = 18). All data are shown as mean ± SEM."
@@ -6216,6 +6269,7 @@
         {
           "key": "ICRU_PANCREAS_DENSITY",
           "citation": "",
+          "description": "Soft-tissue physical density table including pancreas; used to convert wet-weight (g) to volume (mL).",
           "doi": "10.1186/s13014-018-0971-8",
           "figure_or_table": "Table 1 (ICRU tissue densities): Pancreas 1.04 g/cm³.",
           "text_snippet": "Pancreas  |  1.04  |  7.70  |  8.01"
@@ -6223,6 +6277,7 @@
         {
           "key": "CAYMAN_HYP",
           "citation": "",
+          "description": "Total Collagen/Hydroxyproline kit insert stating Hyp mass fraction range by collagen type.",
           "doi": "https://cdn.caymanchem.com/cdn/insert/702440.pdf",
           "figure_or_table": "Introduction—About This Assay",
           "text_snippet": "Hydroxyproline… makes up 11.3% (Col I)–15% (Col III) by mass of the amino acid composition."
@@ -6230,6 +6285,7 @@
         {
           "key": "WOESSNER_1961",
           "citation": "",
+          "description": "Classical method for Hyp determination; supports conversion approach.",
           "doi": "10.1016/0003-9861(61)90291-0",
           "figure_or_table": "Article citation",
           "text_snippet": "The determination of hydroxyproline in tissue and protein samples… (establishes Hyp-based collagen quantification)."
@@ -6237,6 +6293,7 @@
         {
           "key": "SPINALE_1998",
           "citation": "",
+          "description": "Example of using 7.46 conversion factor (13.4% Hyp) in tissue collagen quantification.",
           "doi": "10.1161/01.RES.82.4.482",
           "figure_or_table": "Methods",
           "text_snippet": "A conversion factor of 7.46 was used to convert the final hydroxyproline values to total collagen values."
@@ -6244,6 +6301,7 @@
         {
           "key": "PENET_2021",
           "citation": "",
+          "description": "PDAC tumors are water-rich; supports 'hydrated bulk' interpretation.",
           "doi": "10.3389/fonc.2020.599204",
           "figure_or_table": "Main text (water content, collagen I differences); see figures",
           "text_snippet": "Water content in pancreatic tumors was reported to be higher than 80%… normal pancreas ~70% in multiple tumor models; differences relate in part to collagen I content."
@@ -6251,6 +6309,7 @@
         {
           "key": "IMAMURA_1995",
           "citation": "",
+          "description": "Human study reporting ~3× higher collagen content in pancreatic cancer vs normal (contextual corroboration).",
           "doi": "10.1002/bjs.1800821120",
           "figure_or_table": "Abstract",
           "text_snippet": "The mean collagen content in both pancreatic cancer tissue and TACP tissue was approximately threefold higher than in normal pancreatic tissue."

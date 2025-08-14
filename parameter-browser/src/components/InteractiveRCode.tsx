@@ -153,9 +153,6 @@ export function InteractiveRCode({
               <div className="webr-loading">
                 <div className="loading-spinner"></div>
                 <span>Loading WebR environment...</span>
-                <p style={{ fontSize: '0.875rem', marginTop: '0.5rem', opacity: 0.7 }}>
-                  If this takes more than 30 seconds, WebR may not be supported in your browser.
-                </p>
               </div>
             )}
             

@@ -18,6 +18,7 @@ export interface Parameter {
   sources?: Array<{
     key: string;
     citation: string;
+    description?: string;
     doi?: string;
     figure_or_table?: string;
     text_snippet?: string;

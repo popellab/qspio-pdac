@@ -185,6 +185,7 @@ def convert_parameter(
                 source_entry = {
                     "key": source_key,
                     "citation": source_info.get("citation", ""),
+                    "description": source_info.get("description", ""),
                     "doi": source_info.get("doi_or_url", ""),
                     "figure_or_table": source_info.get("figure_or_table", ""),
                     "text_snippet": source_info.get("text_snippet", "")

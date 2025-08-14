@@ -1344,3 +1344,38 @@ body {
     padding: 1rem 1.25rem;
   }
 }
+
+/* Citation Links and Highlighting */
+.citation-link {
+  color: #0066cc !important;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  transition: color 0.2s ease;
+}
+
+.citation-link:hover {
+  color: #004499 !important;
+  background-color: rgba(0, 102, 204, 0.1);
+  border-radius: 2px;
+}
+
+.citation-highlight {
+  background-color: #fff3cd !important;
+  border-left: 4px solid #ffc107 !important;
+  animation: highlightFade 2s ease-out;
+}
+
+@keyframes highlightFade {
+  0% {
+    background-color: #fff3cd;
+    border-left-color: #ffc107;
+  }
+  100% {
+    background-color: transparent;
+    border-left-color: transparent;
+  }
+}

@@ -3,6 +3,8 @@ import ReactMarkdown from 'react-markdown';
 import { Parameter } from '../types/Parameter';
 import { ReliabilityStars } from './ReliabilityStars';
 import { InteractiveRCode } from './InteractiveRCode';
+import { MarkdownWithCitations } from './MarkdownWithCitations';
+import { CitationLinks } from './CitationLinks';
 
 interface ParameterDetailsProps {
   parameter: Parameter | null;
@@ -36,6 +38,30 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       </div>
     );
   }
+
+  // Handler for citation clicks - scrolls to the corresponding source
+  const handleCitationClick = (citationKey: string) => {
+    // First, open the source information section if it's closed
+    if (!openSections['source_information']) {
+      setOpenSections(prev => ({ ...prev, source_information: true }));
+    }
+    
+    // Wait a moment for the section to expand, then scroll to the source
+    setTimeout(() => {
+      const sourceElement = document.querySelector(`[data-source-key="${citationKey}"]`);
+      if (sourceElement) {
+        sourceElement.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'center' 
+        });
+        // Add a temporary highlight effect
+        sourceElement.classList.add('citation-highlight');
+        setTimeout(() => {
+          sourceElement.classList.remove('citation-highlight');
+        }, 2000);
+      }
+    }, 100);
+  };
 
 
   const getReliabilityDescription = (level: string): string => {
@@ -100,7 +126,9 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
           <div className="collapsible-content">
             {useMarkdown ? (
               <div className="markdown-content">
-                <ReactMarkdown>{content}</ReactMarkdown>
+                <MarkdownWithCitations onCitationClick={handleCitationClick}>
+                  {content}
+                </MarkdownWithCitations>
               </div>
             ) : (
               <pre className="formatted-text">{content}</pre>
@@ -212,56 +240,13 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
       {renderCollapsibleSection("notes_on_extraction", "Notes on Extraction", parameter.notes_on_extraction)}
       
       {/* Derivation Process */}
-      {parameter.derivation_process && (parameter.derivation_process.location_derivation_code || parameter.derivation_process.scale_derivation_code || parameter.derivation_process.interactive_r_code) && (
-        <div className="details-section">
-          <h3>Derivation Process</h3>
-          <div className="derivation-info">
-            {parameter.derivation_process.interactive_r_code && (
-              <InteractiveRCode
-                code={parameter.derivation_process.interactive_r_code}
-                title="Interactive R Derivation"
-                isCollapsed={!openSections['interactive_r_code']}
-                onToggle={() => setOpenSections(prev => ({ ...prev, interactive_r_code: !prev.interactive_r_code }))}
-              />
-            )}
-            {parameter.derivation_process.location_derivation_code && (
-              <div className="collapsible-section">
-                <button 
-                  className={`collapsible-header ${openSections['location_derivation'] ? 'open' : ''}`}
-                  onClick={() => setOpenSections(prev => ({ ...prev, location_derivation: !prev.location_derivation }))}
-                >
-                  <span className="collapse-icon">{openSections['location_derivation'] ? '▼' : '▶'}</span>
-                  Location Derivation Code
-                </button>
-                {openSections['location_derivation'] && (
-                  <div className="collapsible-content">
-                    <div className="markdown-content">
-                      <ReactMarkdown>{parameter.derivation_process.location_derivation_code}</ReactMarkdown>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-            {parameter.derivation_process.scale_derivation_code && (
-              <div className="collapsible-section">
-                <button 
-                  className={`collapsible-header ${openSections['scale_derivation'] ? 'open' : ''}`}
-                  onClick={() => setOpenSections(prev => ({ ...prev, scale_derivation: !prev.scale_derivation }))}
-                >
-                  <span className="collapse-icon">{openSections['scale_derivation'] ? '▼' : '▶'}</span>
-                  Scale Derivation Code
-                </button>
-                {openSections['scale_derivation'] && (
-                  <div className="collapsible-content">
-                    <div className="markdown-content">
-                      <ReactMarkdown>{parameter.derivation_process.scale_derivation_code}</ReactMarkdown>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+      {parameter.derivation_process && parameter.derivation_process.interactive_r_code && (
+        <InteractiveRCode
+          code={parameter.derivation_process.interactive_r_code}
+          title="Parameter Derivation"
+          isCollapsed={!openSections['interactive_r_code']}
+          onToggle={() => setOpenSections(prev => ({ ...prev, interactive_r_code: !prev.interactive_r_code }))}
+        />
       )}
 
       {/* Key Study Limitations */}
@@ -289,15 +274,33 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
           {parameter.sources && parameter.sources.length > 0 ? (
             <div className="sources-list">
               {parameter.sources.map((source, index) => (
-                <div key={source.key || index} className="source-item">
+                <div key={source.key || index} className="source-item" data-source-key={source.key}>
                   <div className="source-header">
                     <span className="source-key">{source.key}</span>
                   </div>
                   <div className="source-content">
-                    <div className="info-item">
-                      <span className="label">Citation</span>
-                      <div className="value citation">{source.citation}</div>
-                    </div>
+                    {source.citation ? (
+                      <div className="info-item">
+                        <span className="label">Citation</span>
+                        <div className="value citation">
+                          <CitationLinks text={source.citation} onCitationClick={handleCitationClick} />
+                        </div>
+                      </div>
+                    ) : (source as any).description ? (
+                      <div className="info-item">
+                        <span className="label">Description</span>
+                        <div className="value citation">
+                          <CitationLinks text={(source as any).description} onCitationClick={handleCitationClick} />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="info-item">
+                        <span className="label">Source</span>
+                        <div className="value citation">
+                          <CitationLinks text={`${source.key} - Technical resource`} onCitationClick={handleCitationClick} />
+                        </div>
+                      </div>
+                    )}
                     
                     <div className="source-metadata">
                       {source.doi && (
@@ -309,7 +312,9 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                       {source.figure_or_table && (
                         <div className="info-item">
                           <span className="label">Figure/Table</span>
-                          <div className="value">{source.figure_or_table}</div>
+                          <div className="value">
+                            <CitationLinks text={source.figure_or_table} onCitationClick={handleCitationClick} />
+                          </div>
                         </div>
                       )}
                     </div>
@@ -317,7 +322,9 @@ export function ParameterDetails({ parameter }: ParameterDetailsProps) {
                     {source.text_snippet && (
                       <div className="info-item">
                         <span className="label">Text Snippet</span>
-                        <div className="value text-snippet">{source.text_snippet}</div>
+                        <div className="value text-snippet">
+                          <CitationLinks text={source.text_snippet} onCitationClick={handleCitationClick} />
+                        </div>
                       </div>
                     )}
                   </div>
