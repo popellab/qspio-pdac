@@ -2,7 +2,6 @@
 *.m~
 *.asv
 startup.m
-CLAUDE.md
 *.mat
 
 # Python virtual environment
@@ -38,6 +37,9 @@ sources
 projects/*/cache/
 projects/*/slurm_jobs/
 projects/*/batch_jobs/
+
+# LLM batch processing files
+llm-workflows/batch_jobs/
 
 # Sensitive configuration files
 **/batch_credentials.yaml
