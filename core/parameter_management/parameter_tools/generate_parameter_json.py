@@ -9,9 +9,10 @@ for use by the React parameter browser.
 import json
 import yaml
 from pathlib import Path
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Tuple
 import argparse
 from datetime import datetime
+from collections import defaultdict
 
 
 def load_yaml_safe(filepath: Path) -> Dict[str, Any]:
@@ -75,56 +76,104 @@ def _combine_derivation_codes(location_code: str, scale_code: str) -> str:
     return ""
 
 
-def convert_parameter(
+def extract_study_name(source_file: str) -> str:
+    """Extract a display-friendly study name from the source file name."""
+    # Remove .yaml extension
+    name = source_file.replace('.yaml', '')
+    
+    # Handle legacy files
+    if name == 'legacy':
+        return 'Legacy'
+    
+    # Convert underscores to spaces and capitalize
+    # e.g., "erreni_2024" -> "Erreni 2024"
+    parts = name.split('_')
+    if len(parts) >= 2 and parts[-1].isdigit():
+        # Format as "Author YEAR"
+        author = ' '.join(word.capitalize() for word in parts[:-1])
+        year = parts[-1]
+        return f"{author} {year}"
+    else:
+        # Just capitalize all parts
+        return ' '.join(word.capitalize() for word in parts)
+
+
+def select_primary_study(studies: List[Dict[str, Any]]) -> int:
+    """Select the best study based on reliability and recency. Returns index."""
+    if not studies:
+        return 0
+    
+    reliability_order = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
+    
+    # Find the best study
+    best_index = 0
+    best_score = (
+        reliability_order.get(studies[0].get("data_reliability", "LOW"), 0),
+        studies[0].get("extraction_date", "1900-01-01")
+    )
+    
+    for i, study in enumerate(studies[1:], 1):
+        score = (
+            reliability_order.get(study.get("data_reliability", "LOW"), 0),
+            study.get("extraction_date", "1900-01-01")
+        )
+        if score > best_score:
+            best_score = score
+            best_index = i
+    
+    return best_index
+
+
+def convert_parameter_to_study(
     param_name: str, param_data: Dict[str, Any], cancer_type: str, source_file: str
 ) -> Dict[str, Any]:
-    """Convert a single parameter from YAML to JSON format for React app."""
+    """Convert a single parameter from YAML to study format."""
 
     # Extract basic information
-    parameter = {
-        "name": param_name,
-        "cancer_type": cancer_type,
+    study = {
         "source_file": source_file,
+        "study_name": extract_study_name(source_file),
+        "study_display_name": extract_study_name(source_file),  # Could be more formal later
     }
 
-    # Map new metadata format fields to React app field names
+    # Map new metadata format fields to study data
     if "parameter_units" in param_data and param_data["parameter_units"]:
-        parameter["units"] = param_data["parameter_units"]
+        study["units"] = param_data["parameter_units"]
     
     if "parameter_definition" in param_data and param_data["parameter_definition"]:
-        parameter["definition"] = param_data["parameter_definition"]
+        study["definition"] = param_data["parameter_definition"]
     
     if "mathematical_role" in param_data and param_data["mathematical_role"]:
-        parameter["mathematical_role"] = param_data["mathematical_role"]
+        study["mathematical_role"] = param_data["mathematical_role"]
     
     if "study_context" in param_data and param_data["study_context"]:
-        parameter["study_context"] = param_data["study_context"]
+        study["study_context"] = param_data["study_context"]
     
     if "technical_details" in param_data and param_data["technical_details"]:
-        parameter["technical_details"] = param_data["technical_details"]
+        study["technical_details"] = param_data["technical_details"]
 
     # Extract value and uncertainty from parameter_estimates section
     if "parameter_estimates" in param_data and param_data["parameter_estimates"]:
         estimates = param_data["parameter_estimates"]
         
         if "parameter_location_value" in estimates and estimates["parameter_location_value"] is not None:
-            parameter["value"] = estimates["parameter_location_value"]
+            study["value"] = estimates["parameter_location_value"]
         else:
-            parameter["value"] = "not available"
+            study["value"] = "not available"
             
         if "parameter_uncertainty_value" in estimates and estimates["parameter_uncertainty_value"] is not None:
-            parameter["uncertainty"] = estimates["parameter_uncertainty_value"]
+            study["uncertainty"] = estimates["parameter_uncertainty_value"]
         else:
-            parameter["uncertainty"] = "not available"
+            study["uncertainty"] = "not available"
             
         if "parameter_uncertainty_type" in estimates and estimates["parameter_uncertainty_type"]:
-            parameter["uncertainty_type"] = estimates["parameter_uncertainty_type"]
+            study["uncertainty_type"] = estimates["parameter_uncertainty_type"]
             
         if "data_description" in estimates and estimates["data_description"]:
-            parameter["sample_description"] = estimates["data_description"]
+            study["sample_description"] = estimates["data_description"]
             
         if "other_derivation_notes" in estimates and estimates["other_derivation_notes"]:
-            parameter["notes_on_extraction"] = estimates["other_derivation_notes"]
+            study["notes_on_extraction"] = estimates["other_derivation_notes"]
             
         # Extract derivation process code (nested inside derivation_process)
         if "derivation_process" in estimates and estimates["derivation_process"]:
@@ -163,27 +212,27 @@ def convert_parameter(
             #     derivation_process["scale_derivation_code"] = scale_code
                 
             if derivation_process:
-                parameter["derivation_process"] = derivation_process
+                study["derivation_process"] = derivation_process
                 
             # Extract key study limitations from derivation_process
             if "key_study_limitations" in dp and dp["key_study_limitations"]:
-                parameter["key_study_limitations"] = dp["key_study_limitations"]
+                study["key_study_limitations"] = dp["key_study_limitations"]
                 
         # Also check for key_study_limitations at the parameter_estimates level
         if "key_study_limitations" in estimates and estimates["key_study_limitations"]:
-            parameter["key_study_limitations"] = estimates["key_study_limitations"]
+            study["key_study_limitations"] = estimates["key_study_limitations"]
     else:
-        parameter["value"] = "not available"
-        parameter["uncertainty"] = "not available"
+        study["value"] = "not available"
+        study["uncertainty"] = "not available"
 
     # Extract quality metrics
     if "quality_metrics" in param_data and param_data["quality_metrics"]:
         quality = param_data["quality_metrics"]
-        parameter["data_reliability"] = quality.get("overall_quality") or "LOW"
-        parameter["extraction_confidence"] = quality.get("relevance_to_target") or "LOW"
+        study["data_reliability"] = quality.get("overall_quality") or "LOW"
+        study["extraction_confidence"] = quality.get("relevance_to_target") or "LOW"
     else:
-        parameter["data_reliability"] = "LOW"
-        parameter["extraction_confidence"] = "LOW"
+        study["data_reliability"] = "LOW"
+        study["extraction_confidence"] = "LOW"
 
     # Extract all source information
     if "sources" in param_data and param_data["sources"]:
@@ -203,34 +252,34 @@ def convert_parameter(
                 }
                 all_sources.append(source_entry)
             
-            parameter["sources"] = all_sources
-            parameter["source_count"] = len(sources)
+            study["sources"] = all_sources
+            study["source_count"] = len(sources)
             
             # Keep primary_source for backward compatibility
             if all_sources:
-                parameter["primary_source"] = {
+                study["primary_source"] = {
                     "citation": all_sources[0]["citation"],
                     "doi": all_sources[0]["doi"],
                     "figure_or_table": all_sources[0]["figure_or_table"],
                 }
             else:
-                parameter["primary_source"] = {
+                study["primary_source"] = {
                     "citation": "Unknown",
                     "doi": "",
                     "figure_or_table": "",
                 }
         else:
-            parameter["source_count"] = 1
-            parameter["sources"] = []
-            parameter["primary_source"] = {
+            study["source_count"] = 1
+            study["sources"] = []
+            study["primary_source"] = {
                 "citation": "Unknown",
                 "doi": "",
                 "figure_or_table": "",
             }
     else:
-        parameter["source_count"] = 0
-        parameter["sources"] = []
-        parameter["primary_source"] = {
+        study["source_count"] = 0
+        study["sources"] = []
+        study["primary_source"] = {
             "citation": "Legacy parameter - no source info",
             "doi": "",
             "figure_or_table": "",
@@ -240,18 +289,18 @@ def convert_parameter(
     
     # Also check for key_study_limitations at the root level of param_data
     if "key_study_limitations" in param_data and param_data["key_study_limitations"]:
-        parameter["key_study_limitations"] = param_data["key_study_limitations"]
+        study["key_study_limitations"] = param_data["key_study_limitations"]
 
     # Set extraction date - default to current date for legacy files
-    parameter["last_updated"] = "2025-01-15"  # Default date for legacy files
-    parameter["extraction_date"] = "2025-01-15"
+    study["last_updated"] = "2025-01-15"  # Default date for legacy files
+    study["extraction_date"] = "2025-01-15"
 
-    return parameter
+    return study
 
 
-def scan_parameters_directory(base_dir: Path) -> List[Dict[str, Any]]:
-    """Scan parameters directory and convert all YAML files to parameter objects."""
-    parameters = []
+def scan_parameters_directory(base_dir: Path) -> Dict[Tuple[str, str], List[Dict[str, Any]]]:
+    """Scan parameters directory and return grouped studies by (param_name, cancer_type)."""
+    parameter_groups = defaultdict(list)
 
     # Scan base and cancer-specific directories
     for cancer_dir in ["base", "PDAC", "TNBC", "CRC", "UM", "NSCLC", "HCC"]:  # Cancer types from Excel data
@@ -282,30 +331,66 @@ def scan_parameters_directory(base_dir: Path) -> List[Dict[str, Any]]:
                 param_data = load_yaml_safe(yaml_file)
 
                 if param_data:
-                    parameter = convert_parameter(
+                    study = convert_parameter_to_study(
                         param_name=param_name,
                         param_data=param_data,
                         cancer_type=cancer_dir,
                         source_file=yaml_file.name,
                     )
-                    parameters.append(parameter)
+                    # Group by (parameter_name, cancer_type)
+                    key = (param_name, cancer_dir)
+                    parameter_groups[key].append(study)
 
-    return parameters
+    return parameter_groups
 
 
-def merge_duplicate_parameters(
-    parameters: List[Dict[str, Any]]
+def create_multi_study_parameters(
+    parameter_groups: Dict[Tuple[str, str], List[Dict[str, Any]]]
 ) -> List[Dict[str, Any]]:
-    """Keep all parameter versions - no merging, just return all parameters."""
+    """Convert grouped studies into multi-study parameter format."""
+    parameters = []
     
-    # Simply return all parameters without merging
-    # Each parameter will be identified by its name + cancer_type combination
-    for param in parameters:
-        param["source_count"] = 1  # Each parameter has one primary source
+    for (param_name, cancer_type), studies in parameter_groups.items():
+        # Select primary study
+        primary_index = select_primary_study(studies)
+        primary_study = studies[primary_index]
         
-        # Add available_sources field for consistency with UI expectations
-        param["available_sources"] = [f"{param['cancer_type']}/{param['source_file']}"]
-
+        # Create parameter with studies array
+        parameter = {
+            "name": param_name,
+            "cancer_type": cancer_type,
+            "studies": studies,
+            "study_count": len(studies),
+            "primary_study_index": primary_index,
+            
+            # Populate top-level fields from primary study for backward compatibility
+            "value": primary_study.get("value", "not available"),
+            "units": primary_study.get("units", ""),
+            "definition": primary_study.get("definition", ""),
+            "mathematical_role": primary_study.get("mathematical_role", ""),
+            "study_context": primary_study.get("study_context", ""),
+            "technical_details": primary_study.get("technical_details", ""),
+            "data_reliability": primary_study.get("data_reliability", "LOW"),
+            "extraction_confidence": primary_study.get("extraction_confidence", "LOW"),
+            "uncertainty": primary_study.get("uncertainty", "not available"),
+            "uncertainty_type": primary_study.get("uncertainty_type", ""),
+            "sample_description": primary_study.get("sample_description", ""),
+            "notes_on_extraction": primary_study.get("notes_on_extraction", ""),
+            "derivation_process": primary_study.get("derivation_process", {}),
+            "key_study_limitations": primary_study.get("key_study_limitations", []),
+            "sources": primary_study.get("sources", []),
+            "source_count": primary_study.get("source_count", 0),
+            "primary_source": primary_study.get("primary_source", {}),
+            "last_updated": primary_study.get("last_updated", "2025-01-15"),
+            "extraction_date": primary_study.get("extraction_date", "2025-01-15"),
+            
+            # Legacy compatibility fields
+            "source_file": primary_study.get("source_file", ""),
+            "available_sources": [f"{cancer_type}/{study['source_file']}" for study in studies]
+        }
+        
+        parameters.append(parameter)
+    
     return parameters
 
 
@@ -322,13 +407,14 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None):
     if not base_dir.exists():
         raise FileNotFoundError(f"Parameters directory not found: {base_dir}")
 
-    # Scan and convert parameters
-    parameters = scan_parameters_directory(base_dir)
-    print(f"Found {len(parameters)} parameter entries")
+    # Scan and convert parameters - returns grouped studies
+    parameter_groups = scan_parameters_directory(base_dir)
+    total_studies = sum(len(studies) for studies in parameter_groups.values())
+    print(f"Found {total_studies} study entries across {len(parameter_groups)} parameter/cancer combinations")
 
-    # Merge duplicates
-    merged_parameters = merge_duplicate_parameters(parameters)
-    print(f"Merged to {len(merged_parameters)} unique parameters")
+    # Create multi-study parameters
+    merged_parameters = create_multi_study_parameters(parameter_groups)
+    print(f"Created {len(merged_parameters)} multi-study parameters")
 
     # Add metadata
     output_data = {
