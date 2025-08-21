@@ -394,13 +394,16 @@ def create_multi_study_parameters(
     return parameters
 
 
-def generate_parameter_json(output_file: Path, base_dir: Path = None):
+def generate_parameter_json(output_file: Path, base_dir: Path = None, from_review: bool = False):
     """Main function to generate parameters.json file."""
 
     if base_dir is None:
         # Default to parameters directory relative to script location
         script_dir = Path(__file__).parent
-        base_dir = script_dir.parent / "parameters"
+        if from_review:
+            base_dir = script_dir.parent.parent.parent / "llm-workflows" / "to-review"
+        else:
+            base_dir = script_dir.parent / "parameters"
 
     print(f"Scanning parameters in: {base_dir}")
 
@@ -409,6 +412,41 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None):
 
     # Scan and convert parameters - returns grouped studies
     parameter_groups = scan_parameters_directory(base_dir)
+    
+    # Mark review studies
+    if from_review:
+        for key, studies in parameter_groups.items():
+            for study in studies:
+                study["source_directory"] = "to-review"
+    
+    # If in review mode, also scan the main parameters directory for existing studies
+    if from_review:
+        script_dir = Path(__file__).parent
+        main_params_dir = script_dir.parent.parent.parent / "parameters"
+        if main_params_dir.exists():
+            print(f"Also scanning main parameters directory: {main_params_dir}")
+            main_parameter_groups = scan_parameters_directory(main_params_dir)
+            
+            # Merge studies from main directory into review groups
+            for key, main_studies in main_parameter_groups.items():
+                if key in parameter_groups:
+                    # Add main studies to existing review studies
+                    # Mark main studies as coming from main directory
+                    for study in main_studies:
+                        study["source_directory"] = "parameters"
+                    parameter_groups[key].extend(main_studies)
+                    print(f"  Merged {len(main_studies)} existing studies for {key[0]}/{key[1]}")
+                else:
+                    # No review studies for this param/cancer combo, but include main studies for context
+                    # Only include if there are review studies for other combos of the same parameter
+                    param_name = key[0]
+                    has_review_studies = any(k[0] == param_name for k in parameter_groups.keys())
+                    if has_review_studies:
+                        for study in main_studies:
+                            study["source_directory"] = "parameters"
+                        parameter_groups[key] = main_studies
+                        print(f"  Added {len(main_studies)} existing studies for related parameter {key[0]}/{key[1]}")
+    
     total_studies = sum(len(studies) for studies in parameter_groups.values())
     print(f"Found {total_studies} study entries across {len(parameter_groups)} parameter/cancer combinations")
 
@@ -463,11 +501,16 @@ def main():
         default=None,
         help="Parameters directory path (default: ../parameters)",
     )
+    parser.add_argument(
+        "--from-review",
+        action="store_true",
+        help="Generate JSON from to-review parameters instead of main parameters directory",
+    )
 
     args = parser.parse_args()
 
     try:
-        generate_parameter_json(args.output, args.parameters_dir)
+        generate_parameter_json(args.output, args.parameters_dir, args.from_review)
         print("✅ Successfully generated parameters.json")
     except Exception as e:
         print(f"❌ Error: {e}")
