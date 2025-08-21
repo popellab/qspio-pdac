@@ -43,6 +43,38 @@ The model uses a modular architecture with separate modules for cancer growth, i
 
 The model simulates four anatomical compartments (Central, Peripheral, Tumor, Lymph Node) with key immune cell populations including CD8+ T cells, CD4+ T cells, regulatory T cells, antigen-presenting cells, and macrophages. Therapeutic interventions include checkpoint inhibitors targeting PD-1, PD-L1, and CTLA-4 pathways, as well as GVAX vaccine therapy. Primary endpoints focus on tumor volume dynamics, immune activation states, and predictive biomarkers.
 
+## Parameter Management
+
+The model uses a hierarchical parameter system with cancer-specific overrides and automated source selection:
+
+### Loading Parameters
+```matlab
+% Load all parameters for a specific cancer type
+params_out = load_parameters_hybrid('pdac_2025');
+
+% Use in model initialization  
+model = simbio_init(model_name, time, solver, abs_tol, rel_tol, params_out);
+```
+
+### Parameter Hierarchy
+- **Cancer-specific parameters** (e.g., `parameters/PDAC/`) override base parameters
+- **Source selection** prioritizes: `gpt_synthesis.yaml` → HIGH reliability → MEDIUM → LOW → alphabetical
+- **Legacy fallback** maintains compatibility with existing MATLAB parameter files
+- **Calculated parameters** automatically evaluate equation-based expressions
+
+### Parameter Structure
+```
+parameters/
+├── base/                    # Default parameters for all cancer types
+│   └── parameter_name/
+│       ├── gpt_synthesis.yaml      # Highest priority
+│       ├── study_high.yaml         # HIGH reliability  
+│       └── study_medium.yaml       # MEDIUM reliability
+└── CANCER_TYPE/             # Cancer-specific overrides
+    └── parameter_name/
+        └── cancer_study.yaml
+```
+
 ## File Structure
 
 ```
