@@ -71,8 +71,8 @@ def main():
             cancer_type = parts[0]
             parameter_name = '_'.join(parts[1:-1])  # Everything except first and last
             
-            # Create parameter directory
-            param_dir = base_dir / "parameters" / cancer_type / parameter_name
+            # Create parameter directory in to-review
+            param_dir = base_dir / "llm-workflows" / "to-review" / cancer_type / parameter_name
             param_dir.mkdir(parents=True, exist_ok=True)
             
             # Extract YAML content

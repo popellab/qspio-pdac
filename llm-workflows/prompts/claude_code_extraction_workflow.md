@@ -18,7 +18,7 @@ q_T1_T_in	1/(centimeter^3*minute)	rate of CD8+ cytotoxic T lymphocyte transport 
    - Print: 'Found PDFs: [list of filenames]'
    
    - For each parameter row in that reference:
-     - Check if parameters/base/{Name}/{author}_{year}.yaml already exists. PLEASE MATCH THE PARAMETER NAME EXACTLY, INCLUDING CASE.
+     - Check if llm-workflows/to-review/base/{Name}/{author}_{year}.yaml already exists. PLEASE MATCH THE PARAMETER NAME EXACTLY, INCLUDING CASE.
      - If exists, print: 'SKIPPING: {Name} already extracted for {reference}' and continue to next parameter
      - Print: '--- Parameter: {Name} ---'
      - Print: 'Definition: {Description}'
@@ -29,9 +29,9 @@ q_T1_T_in	1/(centimeter^3*minute)	rate of CD8+ cytotoxic T lymphocyte transport 
      - Read and analyze all relevant PDFs for this parameter
      - Fill YAML template with extracted data
      - Extract author and year from Reference column for filename
-     - Create directory: parameters/base/{Name}/
-     - Save as: parameters/base/{Name}/{author}_{year}.yaml
-     - Print: 'Saved: parameters/base/{Name}/{author}_{year}.yaml'
+     - Create directory: llm-workflows/to-review/base/{Name}/
+     - Save as: llm-workflows/to-review/base/{Name}/{author}_{year}.yaml
+     - Print: 'Saved: llm-workflows/to-review/base/{Name}/{author}_{year}.yaml'
      
    - Print: '=== Completed {reference} - Making git commit ==='
    - Git commit: 'Extract parameters for {reference}'
