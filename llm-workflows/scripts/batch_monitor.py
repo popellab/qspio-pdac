@@ -35,9 +35,16 @@ def main():
     if batch.status == "completed" and download:
         if batch.output_file_id:
             content = client.files.content(batch.output_file_id)
-            with open(f"{batch_id}_results.jsonl", 'wb') as f:
+            
+            # Save to batch_jobs directory  
+            script_dir = Path(__file__).parent
+            batch_jobs_dir = script_dir.parent / "batch_jobs"
+            batch_jobs_dir.mkdir(exist_ok=True)
+            
+            output_file = batch_jobs_dir / f"{batch_id}_results.jsonl"
+            with open(output_file, 'wb') as f:
                 f.write(content.content)
-            print(f"Downloaded: {batch_id}_results.jsonl")
+            print(f"Downloaded: {output_file}")
 
 if __name__ == "__main__":
     main()
