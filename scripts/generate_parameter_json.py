@@ -401,7 +401,7 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None, from_revie
         # Default to parameters directory relative to script location
         script_dir = Path(__file__).parent
         if from_review:
-            base_dir = script_dir.parent.parent.parent / "llm-workflows" / "to-review"
+            base_dir = script_dir.parent / "llm-workflows" / "to-review"
         else:
             base_dir = script_dir.parent / "parameters"
 
@@ -422,7 +422,7 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None, from_revie
     # If in review mode, also scan the main parameters directory for existing studies
     if from_review:
         script_dir = Path(__file__).parent
-        main_params_dir = script_dir.parent.parent.parent / "parameters"
+        main_params_dir = script_dir.parent / "parameters"
         if main_params_dir.exists():
             print(f"Also scanning main parameters directory: {main_params_dir}")
             main_parameter_groups = scan_parameters_directory(main_params_dir)

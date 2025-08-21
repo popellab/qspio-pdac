@@ -23,12 +23,12 @@ done
 
 if [ "$REVIEW_MODE" = true ]; then
     echo "Generating parameters.json from to-review YAML files..."
-    python core/parameter_management/parameter_tools/generate_parameter_json.py \
+    python scripts/generate_parameter_json.py \
         --from-review \
         --output ../qsp-param-browser/public/parameters.json
 else
     echo "Generating parameters.json from YAML files..."
-    python core/parameter_management/parameter_tools/generate_parameter_json.py \
+    python scripts/generate_parameter_json.py \
         --parameters-dir parameters \
         --output ../qsp-param-browser/public/parameters.json
 fi
