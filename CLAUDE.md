@@ -21,25 +21,72 @@ source venv/bin/activate
 
 #### Generating Parameter JSON
 ```bash
+# Generate from main parameters directory
 ./scripts/generate_parameters.sh
+
+# Generate from to-review directory (includes existing parameters for comparison)
+./scripts/generate_parameters.sh --review
 ```
-Run this script after modifying parameter YAML files to regenerate `parameter-browser/public/parameters.json` for the React parameter browser.
+Run this script after modifying parameter YAML files. The `--review` flag generates JSON from `llm-workflows/to-review/` and merges with existing parameters for easy comparison in the parameter browser.
 
 #### Manual Parameter Processing
 For direct control over parameter processing:
 ```bash
-# Activate venv first
+# Activate venv first (if using virtual environment)
 source venv/bin/activate
-
-# Navigate to parameter tools
-cd core/parameter_management/parameter_tools
 
 # Install requirements (if needed)
 pip install -r requirements.txt
 
-# Generate parameters.json
-python3 generate_parameter_json.py --parameters-dir /path/to/parameters --output /path/to/output.json
+# Generate parameters.json directly
+python3 scripts/generate_parameter_json.py --parameters-dir parameters --output ../qsp-param-browser/public/parameters.json
+
+# Or generate from to-review parameters for comparison
+python3 scripts/generate_parameter_json.py --from-review --output ../qsp-param-browser/public/parameters.json
 ```
+
+### LLM-Based Parameter Extraction
+
+The project includes an automated workflow for extracting parameters from scientific literature using Large Language Models:
+
+#### Workflow Structure
+```
+llm-workflows/
+├── batch_jobs/           # Batch processing files (gitignored)
+│   ├── *.csv            # Input parameter lists
+│   ├── batch_requests.jsonl  # Generated batch requests
+│   └── *_results.jsonl  # LLM extraction results
+├── to-review/           # Extracted parameters for review (gitignored) 
+│   ├── base/           # Base parameters
+│   ├── PDAC/          # Cancer-specific parameters
+│   └── ...            # Other cancer types
+└── scripts/           # Automation scripts
+    ├── create_batch.py       # Create batch extraction requests
+    ├── upload_batch.py       # Upload to OpenAI batch API
+    ├── batch_monitor.py      # Monitor batch progress
+    ├── unpack_results.py     # Extract results to YAML files
+    └── batch_workflow_commands.sh  # Complete workflow
+```
+
+#### Running Parameter Extraction
+```bash
+# 1. Create batch requests from parameter CSV
+python llm-workflows/scripts/create_batch.py llm-workflows/batch_jobs/input_parameters.csv
+
+# 2. Upload to OpenAI batch API
+python llm-workflows/scripts/upload_batch.py llm-workflows/batch_jobs/batch_requests.jsonl
+
+# 3. Monitor batch completion
+python llm-workflows/scripts/batch_monitor.py batch_12345 --download
+
+# 4. Extract results to to-review directory
+python llm-workflows/scripts/unpack_results.py llm-workflows/batch_jobs/batch_12345_results.jsonl
+
+# 5. Generate parameter JSON for review
+./scripts/generate_parameters.sh --review
+```
+
+The `--review` mode merges newly extracted parameters with existing ones, tagging each study by source directory for easy comparison in the parameter browser.
 
 ### Environment Setup
 ```matlab

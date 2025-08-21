@@ -46,22 +46,39 @@ The model simulates four anatomical compartments (Central, Peripheral, Tumor, Ly
 ## File Structure
 
 ```
+├── scripts/            # User-facing scripts and utilities
+│   ├── generate_parameters.sh      # Generate parameter JSON for browser
+│   ├── generate_parameter_json.py  # Python implementation
+│   └── deploy_parameters.sh        # Deploy parameters to remote browser
 ├── model/              # SimBiology model modules
 ├── parameters/         # Parameter definitions and distributions
 ├── postprocessing/     # PSA workflow and analysis functions
+├── llm-workflows/      # LLM-based parameter extraction workflow
+│   ├── batch_jobs/     # Batch processing files (gitignored)
+│   ├── to-review/      # Parameter review area (gitignored)
+│   └── scripts/        # LLM workflow automation scripts
 ├── core/parameter_management/
-│   ├── parameter_tools/  # Parameter processing utilities
-│   └── extraction/      # Parameter extraction from experimental data
+│   └── extraction/     # Parameter extraction from experimental data
 │       └── hill_optimization.R  # Hill equation fitting (Hill coefficient, EC50, R²)
 ├── tests/             # Test suite
 ├── visualization/     # Plotting functions
+├── requirements.txt   # Python dependencies
 ```
 
 ## Requirements
 
+### MATLAB
 - MATLAB R2020b or later
 - SimBiology Toolbox
 - Statistics and Machine Learning Toolbox
+
+### Python (for parameter processing)
+- Python 3.8 or later
+- Install dependencies: `pip install -r requirements.txt`
+  - PyYAML for parameter processing
+  - pandas for data analysis
+  - openpyxl for Excel file handling
+  - openai for LLM batch processing
 
 ## License
 
