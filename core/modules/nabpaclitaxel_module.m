@@ -178,9 +178,6 @@ reaction = addreaction(model,'V_T.K -> null');
     set(reaction,'Notes','Inhibition of tumor vasculature due to endothelial cell death by nab-paclitaxel ');
 
 % Update vasculature by Nab-Paclitaxel
-addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.NabP','repeatedAssignment');
-
-% Update vasculature by Nab-Paclitaxel
 p = addparameter(model,'k_K_therapy_nabp',0,'ValueUnits','cell/day','ConstantValue',false);
     set(p,'Notes','nab-paxlitaxel theraputic effect of vasculature');
 addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.K*V_T.NabP','repeatedAssignment');

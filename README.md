@@ -116,6 +116,15 @@ parameters/
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
+## Known Issues
+
+### Cabozantinib Module Numerical Instability
+The `cabozantinib_module.m` currently has numerical stability issues causing "step size zero" errors:
+- **Root cause**: Likely units mismatch in PK parameters or duplicate reaction definitions
+- **Workaround**: Use `nabpaclitaxel_module.m` for chemotherapy combinations instead
+- **Status**: Under investigation - cabozantinib module disabled in `immune_oncology_model_PDAC.m`
+- **Debug files**: See `scratch/debug_cabo_error.m` for systematic troubleshooting
+
 ## Future Development
 
 ### Code Organization Improvements

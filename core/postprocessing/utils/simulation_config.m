@@ -57,15 +57,6 @@ end
 % Get configuration set
 config = getconfigset(model);
 
-% Apply simulation configuration
-fprintf('Configuring simulation settings:\n');
-fprintf('  Solver: %s\n', solver);
-fprintf('  Time range: %.1f to %.1f %s\n', time(1), time(end), time_units);
-fprintf('  Stop time: %.1f %s\n', stop_time, time_units);
-fprintf('  Absolute tolerance: %.2e\n', abs_tol);
-fprintf('  Relative tolerance: %.2e\n', rel_tol);
-fprintf('  Unit conversion: %s\n', logical2str(unit_conversion));
-
 % Set unit conversion first (as in simbio_init)
 options = get(config, 'CompileOptions');
 set(options, 'UnitConversion', unit_conversion);
@@ -87,16 +78,5 @@ if ~isempty(max_step)
     set(config.SolverOptions, 'MaxStep', max_step);
     fprintf('  Maximum step size: %.3f\n', max_step);
 end
-
-fprintf('Simulation configuration complete.\n\n');
-
-end
-
-function str = logical2str(val)
-    if val
-        str = 'enabled';
-    else
-        str = 'disabled';
-    end
 
 end

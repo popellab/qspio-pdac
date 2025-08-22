@@ -173,6 +173,43 @@ The model uses custom SimBiology units:
 - `cell` - Individual cells (mapped to 'molecule' in SimBiology)
 - `mU` - Milliunit for concentrations (mapped to 'mole/liter')
 
+### SimBiology Syntax Guidelines
+
+#### Data Selection from Simulation Results
+When selecting species data from SimBiology simulation results, use native methods with proper syntax:
+
+**Preferred: `select` method with cell array syntax**
+```matlab
+% Correct syntax - query arguments as cell array
+selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'T1'});
+data = selected_data.Data;
+time = selected_data.Time;
+
+% For compartment-level selection
+selected_data = select(simData, {'Compartment', 'V_T'});
+```
+
+**Alternative: `selectbyname` method (deprecated in newer versions)**
+```matlab
+% Legacy syntax - works but may be deprecated
+[time, data, names] = selectbyname(simData, 'V_T.T1');
+```
+
+**Common Mistakes to Avoid:**
+```matlab
+% WRONG - query arguments as separate strings (causes "must be cell array" error)
+selected_data = select(simData, 'Type', 'species', 'Compartment', 'V_T', 'Name', 'T1');
+
+% WRONG - mixing parameter styles
+selected_data = select(simData, 'Type', 'species', {'Compartment', 'V_T'});
+```
+
+#### Documentation Reference
+When in doubt about SimBiology syntax, consult the current MATLAB documentation:
+- Use `help select` or `doc select` in MATLAB
+- Check MathWorks documentation online for the installed SimBiology version
+- SimBiology syntax can change between MATLAB releases - always verify current API
+
 ### Model Workflow
 
 #### Single Patient Simulation:
@@ -249,3 +286,4 @@ Based on codebase analysis, here are the top 5 improvements in priority order:
 - Simplified repetitive parameter creation (40+ lines → 12 lines in helper)
 - Maintained full functionality while improving readability
 - Next: Teff_module.m, Treg_module.m (similar patterns)
+- Don't use verbose error handling that adds to software bloat.
