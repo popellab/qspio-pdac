@@ -26,7 +26,7 @@ end
 
 %% Setup Parameters  
 % Setup Parameters using hybrid YAML+Legacy approach (includes calculated parameters)
-params_out = load_parameters_hybrid('pdac_2025');
+params_out = load_parameters_hybrid(true,'PDAC');
 
 %% Create the SimBiology Model
 % Model Settings
@@ -79,8 +79,8 @@ model = checkpoint_module(model,params_out,'CD8','APC');
 % QSPIO-HCC Modules
 model = Th_module(model,params_out);
 model = MDSC_module(model,params_out,{'chemo_sens','chemo_res'},'inostat',0,'drugName','entinostat');
-% model = nabpaclitaxel_module(model,params_out);
-model = cabozantinib_module(model,params_out);
+model = nabpaclitaxel_module(model,params_out);
+% model = cabozantinib_module(model,params_out); % Disabled due to numerical instability
 model = macrophage_module(model,params_out,{'chemo_sens','chemo_res'},'aCD47',0); % PK module in development for aCD47
 % Fibroflast Module
 model = fibroblast_module(model,params_out);
