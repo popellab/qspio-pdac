@@ -17,8 +17,10 @@ function params_in = PSA_generate_parameters(model, params_in, n_patients, varar
 % Parse optional inputs
 p = inputParser;
 addParameter(p, 'seed', [], @isnumeric);
+addParameter(p, 'cancer_type', 'PDAC', @ischar); % For prior lookup
 parse(p, varargin{:});
 seed_value = p.Results.seed;
+cancer_type = p.Results.cancer_type;
 
 % Set random seed if provided
 if ~isempty(seed_value)
@@ -65,6 +67,31 @@ for i = 1:length(params_in.names)
         idx = find(lhs(:,i) <= Prob);
         params_in.(param_name).LHS(idx) = Scale;
         params_in.all(:,i) = params_in.(param_name).LHS;
+
+    elseif strcmp(params_in.(param_name).Sampling, 'prior')
+        % NEW: Sample from empirical prior distribution
+        
+        % Require cancer_type and prior_source for prior sampling
+        if ~isfield(params_in.(param_name), 'cancer_type')
+            error('Parameter %s has Sampling=''prior'' but missing required cancer_type field', param_name);
+        end
+        if ~isfield(params_in.(param_name), 'prior_source')
+            error('Parameter %s has Sampling=''prior'' but missing required prior_source field (''to-review'' or ''parameters'')', param_name);
+        end
+        
+        param_cancer_type = params_in.(param_name).cancer_type;
+        prior_source = params_in.(param_name).prior_source;
+        
+        prior_samples = load_prior_samples(param_name, param_cancer_type, n_patients, 'seed', seed_value, 'source', prior_source);
+        
+        if ~isempty(prior_samples)
+            params_in.(param_name).LHS = prior_samples;
+            params_in.all(:,i) = prior_samples;
+            fprintf('  ✓ %s: sampled from empirical prior (%s/%s)\n', param_name, param_cancer_type, prior_source);
+        else
+            error('Prior sampling requested for %s but no prior samples available in %s/%s. Check that prior.mat or prior.npz files exist.', ...
+                  param_name, param_cancer_type, prior_source);
+        end
     end
 end
 

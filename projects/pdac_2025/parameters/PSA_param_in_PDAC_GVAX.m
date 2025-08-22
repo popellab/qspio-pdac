@@ -100,4 +100,11 @@ params.k_Treg_death.Median     = log(0.01);
 params.k_Treg_death.Sigma      = 0.14;         % 2 × Median
 params.k_Treg_death.Sampling   = 'lognormal';
 params.k_Treg_death.ScreenName = 'Rate of CD4+ T-cell decay';
+
+  % Add parameters using empirical priors from to-review
+  params.names = [params.names; 'gamma_T_aCTLA4'];
+  params.gamma_T_aCTLA4.Sampling = 'prior';
+  params.gamma_T_aCTLA4.cancer_type = 'PDAC';
+  params.gamma_T_aCTLA4.prior_source = 'to-review';  % Required field
+  params.gamma_T_aCTLA4.ScreenName = 'Tumor antibody accessibility (empirical prior)';
 end
