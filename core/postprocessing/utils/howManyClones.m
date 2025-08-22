@@ -17,14 +17,14 @@ catch
     data_names = dataObj.DataNames;
 end
 
-% Finds the number of clones in the simulation by parsing 'Ti's
-Tclones = zeros(size(data_names));
+% Finds the number of clones in the simulation by parsing antigens 'Pi's
+Pclones = zeros(size(data_names));
 for i = 1:length(data_names)
-    temp = sscanf(data_names{i},'T%d');
+    temp = sscanf(data_names{i},'P%d');
     if ~isempty(temp)
-        Tclones(i) = temp;
+        Pclones(i) = temp;
     else
-        Tclones(i) = NaN;
+        Pclones(i) = NaN;
     end
 end
-numClones = nanmax(Tclones);
+numClones = nanmax(Pclones);

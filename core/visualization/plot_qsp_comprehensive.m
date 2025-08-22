@@ -30,6 +30,7 @@ function fig_handles = plot_qsp_comprehensive(simData, model, varargin)
 %   % Plot only tumor and immune trajectories
 %   figs = plot_qsp_comprehensive(simData, model, 'plot_selection', {'tumor', 'immune'});
 
+
 %% Parse inputs
 p = inputParser;
 addParameter(p, 'patient_id', '', @ischar);
@@ -81,7 +82,7 @@ if ismember('tumor', plot_selection)
     xlabel(sprintf('Time (%s)', time_units)); 
     ylabel('Cancer Cells');
     set(gca, 'YScale', 'log', 'FontSize', 10);
-    legend('chemo_sens (Clone 1)', 'chemo_res (Clone 2)', 'K (Capacity)', 'Location', 'best');
+    legend('chemo\_sens (Clone 1)', 'chemo\_res (Clone 2)', 'K (Capacity)', 'Location', 'best');
     title('Cancer Cell Populations');
     grid on; 
     try
@@ -93,7 +94,8 @@ if ismember('tumor', plot_selection)
     % Tumor volume and size
     subplot(2,3,2); hold on; box on;
     yyaxis left
-    [~, V_T, ~] = selectbyname(simData, 'V_T');
+    selected_data = select(simData, {'Name', 'V_T','Type','compartment'});
+    V_T = selected_data.Data;
     plot(time_data, V_T, 'Color', [0.8, 0.4, 0.2], 'LineWidth', 2);
     ylabel('Tumor Volume (L)');
     set(gca, 'YScale', 'log', 'YColor', [0.8, 0.4, 0.2]);
@@ -117,7 +119,8 @@ if ismember('tumor', plot_selection)
     subplot(2,3,3); hold on; box on;
     colors = lines(numClones+1);
     for i = 0:numClones
-        [~, P_data, ~] = selectbyname(simData, sprintf('V_T.P%d', i));
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', sprintf('P%d', i)});
+        P_data = selected_data.Data;
         plot(time_data, P_data, 'Color', colors(i+1,:), 'LineWidth', 2);
         legend_entries{i+1} = sprintf('P%d', i);
     end
@@ -174,21 +177,22 @@ if ismember('tumor', plot_selection)
     
     % ECM and fibrosis
     subplot(2,3,6); hold on; box on;
-    [~, ECM, ~] = selectbyname(simData, 'V_T.ECM');
-    [~, Fib, ~] = selectbyname(simData, 'V_T.Fib');
-    [~, CAF, ~] = selectbyname(simData, 'V_T.CAF');
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'ECM'});
+    ECM = selected_data.Data;
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Fib'});
+    Fib = selected_data.Data;
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CAF'});
+    CAF = selected_data.Data;
     
-    % Calculate volume fractions
-    ECM_fraction = ECM*1e-9*3e5./1.2 ./ V_T;
-    Fib_fraction = (Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
-    
-    plot(time_data, ECM_fraction, 'Color', [0.7, 0.5, 0.3], 'LineWidth', 2);
-    plot(time_data, Fib_fraction, 'Color', [0.5, 0.7, 0.3], 'LineWidth', 2);
-    plot(time_data, ECM_fraction + Fib_fraction, 'Color', [0.3, 0.5, 0.7], 'LineWidth', 2);
+    % Plot ECM, CAFs, and Fibroblasts directly
+    plot(time_data, ECM, 'Color', [0.7, 0.5, 0.3], 'LineWidth', 2);
+    plot(time_data, Fib, 'Color', [0.5, 0.7, 0.3], 'LineWidth', 2);
+    plot(time_data, CAF, 'Color', [0.3, 0.5, 0.7], 'LineWidth', 2);
     
     xlabel(sprintf('Time (%s)', time_units));
-    ylabel('Volume Fraction');
-    legend('ECM', 'Fibroblasts', 'Total Fibrotic', 'Location', 'best');
+    ylabel('Count');
+    set(gca, 'YScale', 'log');
+    legend('ECM', 'Fibroblasts', 'CAFs', 'Location', 'best');
     title('Fibrotic Tissue Composition');
     grid on; 
     try
@@ -210,32 +214,39 @@ if ismember('immune', plot_selection)
     end
     
     % T effector cells in tumor
-    subplot(2,4,1); hold on; box on;
-    colors = lines(numClones+3);
-    for i = 0:numClones
-        [~, T_data, ~] = selectbyname(simData, sprintf('V_T.T%d', i));
-        semilogy(time_data, T_data, 'Color', colors(i+1,:), 'LineWidth', 2);
-        legend_entries{i+1} = sprintf('T%d', i);
-    end
+    subplot(2,4,1); hold on; box on;    colors = lines(5);
+    legend_entries = {};
+    
+    % Plot CD8+ T cells
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CD8'});
+    CD8_data = selected_data.Data;
+    semilogy(time_data, CD8_data, 'Color', colors(1,:), 'LineWidth', 2);
+    legend_entries{end+1} = 'CD8+ T cells';
+    
+    % Plot Treg
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Treg'});
+    Treg_data = selected_data.Data;
+    semilogy(time_data, Treg_data, 'Color', colors(2,:), 'LineWidth', 2);
+    legend_entries{end+1} = 'Treg';
     
     % Add exhausted T cells
-    try
-        [~, T1_exh, ~] = selectbyname(simData, 'V_T.T1_exh');
-        semilogy(time_data, T1_exh, '--', 'Color', colors(end-1,:), 'LineWidth', 2);
-        legend_entries{end+1} = 'T1 exhausted';
-    catch, end
-    
-    try
-        [~, Th_exh, ~] = selectbyname(simData, 'V_T.Th_exh');
-        [~, Th, ~] = selectbyname(simData, 'V_T.Th');
-        semilogy(time_data, Th_exh, '--', 'Color', colors(end,:), 'LineWidth', 2);
-        semilogy(time_data, Th, 'Color', colors(end,:), 'LineWidth', 2);
-        legend_entries{end+1} = 'Th exhausted';
-        legend_entries{end+1} = 'Th active';
-    catch, end
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CD8_exh'});
+    T1_exh = selected_data.Data;
+    semilogy(time_data, T1_exh, '--', 'Color', colors(end-1,:), 'LineWidth', 2);
+    legend_entries{end+1} = 'CD8 exhausted';
+
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Th_exh'});
+    Th_exh = selected_data.Data;
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Th'});
+    Th = selected_data.Data;
+    semilogy(time_data, Th_exh, '--', 'Color', colors(end,:), 'LineWidth', 2);
+    semilogy(time_data, Th, 'Color', colors(end,:), 'LineWidth', 2);
+    legend_entries{end+1} = 'Th exhausted';
+    legend_entries{end+1} = 'Th active';
     
     xlabel(sprintf('Time (%s)', time_units));
     ylabel('Cell Count');
+    set(gca, 'YScale', 'log');
     title('T Effector Cells (Tumor)');
     legend(legend_entries, 'Location', 'best', 'FontSize', 8);
     grid on; 
@@ -248,13 +259,22 @@ if ismember('immune', plot_selection)
     
     % T effector cells in lymph node
     subplot(2,4,2); hold on; box on;
-    for i = 0:numClones
-        [~, T_LN, ~] = selectbyname(simData, sprintf('V_LN.T%d', i));
-        semilogy(time_data, T_LN, 'Color', colors(i+1,:), 'LineWidth', 2);
-        legend_entries{i+1} = sprintf('T%d LN', i);
-    end
+    legend_entries = {};
+    
+    % Plot CD8+ T cells in LN
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_LN', 'Name', 'CD8'});
+    CD8_LN = selected_data.Data;
+    semilogy(time_data, CD8_LN, 'Color', colors(1,:), 'LineWidth', 2);
+    legend_entries{end+1} = 'CD8+ LN';
+    
+    % Plot Treg in LN
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_LN', 'Name', 'Treg'});
+    Treg_LN = selected_data.Data;
+    semilogy(time_data, Treg_LN, 'Color', colors(2,:), 'LineWidth', 2);
+    legend_entries{end+1} = 'Treg LN';
     xlabel(sprintf('Time (%s)', time_units));
     ylabel('Cell Count');
+    set(gca, 'YScale', 'log');
     title('T Effector Cells (Lymph Node)');
     legend(legend_entries, 'Location', 'best', 'FontSize', 8);
     grid on; 
@@ -273,7 +293,8 @@ if ismember('immune', plot_selection)
     
     for i = 1:length(compartments)
         try
-            [~, Treg, ~] = selectbyname(simData, sprintf('%s.T0', compartments{i}));
+            selected_data = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'Treg'});
+            Treg = selected_data.Data;
             semilogy(time_data, Treg, 'Color', comp_colors(i,:), 'LineWidth', 2);
             legend_entries{i} = sprintf('Treg %s', comp_names{i});
         catch
@@ -282,6 +303,7 @@ if ismember('immune', plot_selection)
     end
     xlabel(sprintf('Time (%s)', time_units));
     ylabel('Cell Count');
+    set(gca, 'YScale', 'log');
     title('Regulatory T Cells');
     legend(legend_entries, 'Location', 'best', 'FontSize', 8);
     grid on; 
@@ -296,12 +318,15 @@ if ismember('immune', plot_selection)
     subplot(2,4,4); hold on; box on;
     try
         % Calculate Teff:Treg ratio in tumor
-        [~, T_total, ~] = selectbyname(simData, 'V_T.T1'); % Assuming T1 is main effector
-        [~, Treg_T, ~] = selectbyname(simData, 'V_T.T0');
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CD8'}); % CD8+ T effector cells
+        T_total = selected_data.Data;
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Treg'});
+        Treg_T = selected_data.Data;
         ratio = T_total ./ (Treg_T + 1e-10); % Avoid division by zero
         
-        plot(time_data, ratio, 'Color', [0.8, 0.4, 0.2], 'LineWidth', 2);
+        semilogy(time_data, ratio, 'Color', [0.8, 0.4, 0.2], 'LineWidth', 2);
         ylabel('Teff:Treg Ratio');
+        set(gca, 'YScale', 'log');
         title('T Cell Ratio (Tumor)');
         grid on; 
     try
@@ -321,8 +346,10 @@ if ismember('immune', plot_selection)
     
     for i = 1:length(compartments)
         try
-            [~, APC, ~] = selectbyname(simData, sprintf('%s.APC', compartments{i}));
-            [~, mAPC, ~] = selectbyname(simData, sprintf('%s.mAPC', compartments{i}));
+            selected_data = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'APC'});
+            APC = selected_data.Data;
+            selected_data = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'mAPC'});
+            mAPC = selected_data.Data;
             
             semilogy(time_data, APC, '-', 'Color', comp_colors(i,:), 'LineWidth', 2);
             semilogy(time_data, mAPC, '--', 'Color', comp_colors(i,:), 'LineWidth', 2);
@@ -333,6 +360,7 @@ if ismember('immune', plot_selection)
     end
     xlabel(sprintf('Time (%s)', time_units));
     ylabel('Cell Count');
+    set(gca, 'YScale', 'log');
     title('Antigen Presenting Cells');
     legend(legend_entries, 'Location', 'best', 'FontSize', 8);
     grid on; 
@@ -346,10 +374,12 @@ if ismember('immune', plot_selection)
     % IL-2 concentration
     subplot(2,4,6); hold on; box on;
     try
-        [~, IL2, ~] = selectbyname(simData, 'V_LN.IL2');
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_LN', 'Name', 'IL2'});
+        IL2 = selected_data.Data;
         semilogy(time_data, IL2, 'Color', [0.6, 0.2, 0.8], 'LineWidth', 2);
         xlabel(sprintf('Time (%s)', time_units));
         ylabel('IL-2 Concentration (M)');
+        set(gca, 'YScale', 'log');
         title('IL-2 in Lymph Node');
         grid on; 
     try
@@ -364,20 +394,24 @@ if ismember('immune', plot_selection)
     % T cell densities in tumor
     subplot(2,4,7); hold on; box on;
     try
-        [~, V_T, ~] = selectbyname(simData, 'V_T');
-        [~, T1, ~] = selectbyname(simData, 'V_T.T1');
-        [~, T0, ~] = selectbyname(simData, 'V_T.T0');
+        selected_data = select(simData, {'Type', 'compartment', 'Name', 'V_T'});
+        V_T = selected_data.Data;
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CD8'});
+        CD8 = selected_data.Data;
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Treg'});
+        Treg = selected_data.Data;
         
-        T1_density = T1 ./ V_T / 1e3; % cells per mm³
-        T0_density = T0 ./ V_T / 1e3;
+        CD8_density = CD8 ./ V_T / 1e3; % cells per mm³
+        Treg_density = Treg ./ V_T / 1e3;
         
-        plot(time_data, T1_density, 'Color', [0.8, 0.2, 0.2], 'LineWidth', 2);
-        plot(time_data, T0_density, 'Color', [0.2, 0.2, 0.8], 'LineWidth', 2);
+        semilogy(time_data, CD8_density, 'Color', [0.8, 0.2, 0.2], 'LineWidth', 2);
+        semilogy(time_data, Treg_density, 'Color', [0.2, 0.2, 0.8], 'LineWidth', 2);
         
         xlabel(sprintf('Time (%s)', time_units));
         ylabel('Cell Density (cells/mm³)');
+        set(gca, 'YScale', 'log');
         title('T Cell Density in Tumor');
-        legend('Teff', 'Treg', 'Location', 'best');
+        legend('CD8+ Teff', 'Treg', 'Location', 'best');
         grid on; 
     try
         grid(gca, 'alpha', 0.3);
@@ -392,15 +426,19 @@ if ismember('immune', plot_selection)
     subplot(2,4,8); hold on; box on;
     try
         % Simple activation score based on Teff density and APC activation
-        [~, T1, ~] = selectbyname(simData, 'V_T.T1');
-        [~, mAPC_T, ~] = selectbyname(simData, 'V_T.mAPC');
-        [~, V_T, ~] = selectbyname(simData, 'V_T');
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CD8'});
+        CD8 = selected_data.Data;
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'mAPC'});
+        mAPC_T = selected_data.Data;
+        selected_data = select(simData, {'Type', 'compartment', 'Name', 'V_T'});
+    V_T = selected_data.Data;
         
-        activation_score = (T1 ./ V_T) .* (mAPC_T ./ V_T) / 1e6;
-        plot(time_data, activation_score, 'Color', [0.2, 0.8, 0.4], 'LineWidth', 2);
+        activation_score = (CD8 ./ V_T) .* (mAPC_T ./ V_T) / 1e6;
+        semilogy(time_data, activation_score, 'Color', [0.2, 0.8, 0.4], 'LineWidth', 2);
         
         xlabel(sprintf('Time (%s)', time_units));
         ylabel('Activation Score (a.u.)');
+        set(gca, 'YScale', 'log');
         title('Immune Activation Score');
         grid on; 
     try
@@ -431,7 +469,8 @@ if ismember('checkpoints', plot_selection)
     
     for i = 1:length(drugs)
         try
-            [~, drug_data, ~] = selectbyname(simData, sprintf('V_C.%s', drugs{i}));
+            selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_C', 'Name', drugs{i}});
+            drug_data = selected_data.Data;
             semilogy(time_data, drug_data, 'Color', drug_colors(i,:), 'LineWidth', 2);
             legend_entries{i} = drugs{i};
         catch
@@ -459,7 +498,8 @@ if ismember('checkpoints', plot_selection)
         
         for i = 1:length(interactions)
             try
-                [~, complex_data, ~] = selectbyname(simData, sprintf('syn_T_chemo_sens.%s', interactions{i}));
+                selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', interactions{i}});
+                complex_data = selected_data.Data;
                 molecules = complex_data * A_syn.Value;
                 semilogy(time_data, molecules, 'Color', colors(i,:), 'LineWidth', 2);
                 legend_entries{i} = strrep(interactions{i}, '_', '-');
@@ -490,7 +530,8 @@ if ismember('checkpoints', plot_selection)
         
         for i = 1:length(interactions)
             try
-                [~, complex_data, ~] = selectbyname(simData, sprintf('syn_T_chemo_sens.%s', interactions{i}));
+                selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', interactions{i}});
+                complex_data = selected_data.Data;
                 molecules = complex_data * A_syn.Value;
                 semilogy(time_data, molecules, 'Color', colors(i,:), 'LineWidth', 2);
                 legend_entries{i} = strrep(interactions{i}, '_', '-');
@@ -517,8 +558,10 @@ if ismember('checkpoints', plot_selection)
     subplot(2,3,4); hold on; box on;
     try
         % Calculate inhibition as fraction of bound receptors
-        [~, PD1_total, ~] = selectbyname(simData, 'syn_T_chemo_sens.PD1_PDL1');
-        [~, PD1_blocked, ~] = selectbyname(simData, 'syn_T_chemo_sens.PD1_aPD1');
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', 'PD1_PDL1'});
+        PD1_total = selected_data.Data;
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', 'PD1_aPD1'});
+        PD1_blocked = selected_data.Data;
         
         inhibition_eff = PD1_blocked ./ (PD1_total + PD1_blocked + 1e-10) * 100;
         plot(time_data, inhibition_eff, 'Color', [0.8, 0.2, 0.4], 'LineWidth', 2);
@@ -540,7 +583,8 @@ if ismember('checkpoints', plot_selection)
     % Drug pharmacokinetics
     subplot(2,3,5); hold on; box on;
     try
-        [~, aPD1, ~] = selectbyname(simData, 'V_C.aPD1');
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_C', 'Name', 'aPD1'});
+        aPD1 = selected_data.Data;
         if ~isempty(find(aPD1 > 0, 1))
             % Plot on both linear and log scale
             yyaxis left
@@ -608,7 +652,14 @@ end
 function simbio_plot_time(simData, species_name, time_data, varargin)
     % Enhanced simbio_plot with time conversion support
     try
-        [~, data, ~] = selectbyname(simData, species_name);
+        % Parse species name to extract compartment and name
+        if contains(species_name, '.')
+            parts = split(species_name, '.');
+            selected_data = select(simData, {'Type', 'species', 'Compartment', parts{1}, 'Name', parts{2}});
+        else
+            selected_data = select(simData, {'Type', 'species', 'Name', species_name});
+        end
+        data = selected_data.Data;
         plot(time_data, data, varargin{:});
     catch
         warning('Could not plot species: %s', species_name);

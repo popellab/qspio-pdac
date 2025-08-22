@@ -51,7 +51,7 @@ try
     xlabel('Time (weeks)');
     ylabel('Cancer Cells');
     title('Cancer Cell Growth');
-    legend('Clone 1', 'Clone 2', 'Location', 'best');
+    legend('Chemo\_sens', 'Chemo\_res', 'Location', 'best');
     grid on;
 catch
     text(0.5, 0.5, 'Cancer cell data unavailable', 'Units', 'normalized', 'HorizontalAlignment', 'center');
@@ -104,54 +104,115 @@ end
 %% T Cells in Tumor
 subplot(2,3,4); hold on; box on;
 try
-    [~, T1, ~] = selectbyname(simData, 'V_T.T1');
-    [~, T0, ~] = selectbyname(simData, 'V_T.T0');
+    % Try flexible T cell species matching
+    data_names = simData.DataNames;
     
-    semilogy(time_weeks, T1, 'r-', 'LineWidth', 2);
-    semilogy(time_weeks, T0, 'b-', 'LineWidth', 2);
+    % Find T cells using exact species names
+    T1_idx = [];
+    T0_idx = [];
     
-    xlabel('Time (weeks)');
-    ylabel('Cell Count');
-    title('T Cells in Tumor');
-    legend('T effector', 'T regulatory', 'Location', 'best');
-    grid on;
+    % Look for CD8 and Treg
+    for i = 1:length(simData.DataInfo)
+        info = simData.DataInfo{i};
+
+        if strcmp(info.Type, 'species') && strcmp(info.Compartment, 'V_T')
+            if strcmp(info.Name, 'CD8')
+                T1_idx = i;
+            elseif strcmp(info.Name, 'Treg')
+                T0_idx = i;
+            end
+        end
+    end
+    
+    % Extract data if found
+    T1 = [];
+    T0 = [];
+    if ~isempty(T1_idx)
+        T1 = simData.Data(:, T1_idx);
+    end
+    if ~isempty(T0_idx)
+        T0 = simData.Data(:, T0_idx);
+    end
+    
+    if ~isempty(T1) && ~isempty(T0)
+        semilogy(time_weeks, T1, 'r-', 'LineWidth', 2);
+        semilogy(time_weeks, T0, 'b-', 'LineWidth', 2);
+        
+        xlabel('Time (weeks)');
+        ylabel('Cell Count');
+        title('T Cells in Tumor');
+        legend('CD8', 'Treg', 'Location', 'best');
+        grid on;
+    else
+        if isempty(T1)
+            error('CD8 T cells not found in tumor compartment (V_T)');
+        end
+        if isempty(T0)
+            error('Treg cells not found in tumor compartment (V_T)');
+        end
+    end
 catch
-    text(0.5, 0.5, 'T cell data unavailable', 'Units', 'normalized', 'HorizontalAlignment', 'center');
+    rethrow(lasterror);
 end
 
 %% T Cell Ratio
 subplot(2,3,5); hold on; box on;
 try
-    [~, T1, ~] = selectbyname(simData, 'V_T.T1');
-    [~, T0, ~] = selectbyname(simData, 'V_T.T0');
-    
-    ratio = T1 ./ (T0 + 1e-10);
-    semilogy(time_weeks, ratio, 'g-', 'LineWidth', 2);
-    
-    xlabel('Time (weeks)');
-    ylabel('Teff:Treg Ratio');
-    title('T Cell Balance');
-    grid on;
+    % Use the same T1 and T0 from above if they were found
+    if exist('T1', 'var') && exist('T0', 'var') && ~isempty(T1) && ~isempty(T0)
+        ratio = T1 ./ (T0 + 1e-10);
+        semilogy(time_weeks, ratio, 'g-', 'LineWidth', 2);
+        
+        xlabel('Time (weeks)');
+        ylabel('CD8:Treg Ratio');
+        title('T Cell Balance');
+        grid on;
+    else
+        error('T cell ratio unavailable - missing CD8 or Treg data from tumor compartment');
+    end
 catch
-    text(0.5, 0.5, 'T cell ratio unavailable', 'Units', 'normalized', 'HorizontalAlignment', 'center');
+    rethrow(lasterror);
 end
 
 %% Drug Concentration
 subplot(2,3,6); hold on; box on;
 try
-    [~, aPD1, ~] = selectbyname(simData, 'V_C.aPD1');
+    % Try different drug concentration patterns - suppress warnings during search
+    drug_patterns = {'V_C.aPD1', 'Central.aPD1', 'nivolumab', 'Central.nivolumab', 'aPD1'};
+    drug_data = [];
+    drug_name = 'Drug';
     
-    if any(aPD1 > 0)
-        semilogy(time_weeks, aPD1, 'm-', 'LineWidth', 2);
+    warning('off', 'SimBiology:SimData:InvalidDataName');
+    for pattern = drug_patterns
+        try
+            [~, drug_data, ~] = selectbyname(simData, pattern{1});
+            if ~isempty(drug_data) && any(drug_data > 0)
+                if contains(pattern{1}, 'nivolumab', 'IgnoreCase', true)
+                    drug_name = 'Nivolumab';
+                elseif contains(pattern{1}, 'aPD1', 'IgnoreCase', true)
+                    drug_name = 'Anti-PD1';
+                end
+                break;
+            end
+        catch
+            continue;
+        end
+    end
+    warning('on', 'SimBiology:SimData:InvalidDataName');
+    
+    if ~isempty(drug_data) && any(drug_data > 0)
+        semilogy(time_weeks, drug_data, 'm-', 'LineWidth', 2);
         xlabel('Time (weeks)');
         ylabel('Concentration (M)');
-        title('Anti-PD1 Drug');
+        title(drug_name);
         grid on;
     else
         text(0.5, 0.5, 'No drug administered', 'Units', 'normalized', 'HorizontalAlignment', 'center');
+        title('Drug Concentration');
     end
 catch
     text(0.5, 0.5, 'Drug data unavailable', 'Units', 'normalized', 'HorizontalAlignment', 'center');
+    title('Drug Concentration');
 end
 
 end
