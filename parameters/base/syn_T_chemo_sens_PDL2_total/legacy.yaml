@@ -1,4 +1,4 @@
-parameter_name: syn_T_chemo_sens_PDL2_total
+parameter_name: syn_T_C1_PDL2_total
 parameter_units: molecule/micrometer^2
 parameter_definition: Total PD-L2 density in T cell-chemotherapy-sensitive cancer cell immunological synapse, calculated variable
   representing alternative checkpoint ligand for PD-1 binding

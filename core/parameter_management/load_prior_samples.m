@@ -57,7 +57,6 @@ elseif exist(prior_npz, 'file')
     use_mat = false;
     prior_path = prior_npz;
 else
-    fprintf('Warning: No prior files found for %s/%s (checked .mat and .npz)\n', cancer_type, param_name);
     prior_samples = [];
     return;
 end
@@ -71,7 +70,6 @@ try
         else
             error('Prior .mat file does not contain ''samples'' field: %s', prior_path);
         end
-        fprintf('Loaded prior samples from .mat file: %s\n', prior_path);
     else
         % Try to load the prior samples using Python numpy interface
         py_env = pyenv();
@@ -103,25 +101,15 @@ try
         if py.hasattr(py_data, 'close')
             py_data.close();
         end
-        fprintf('Loaded prior samples from .npz file: %s\n', prior_path);
     end
     
 catch ME
-    % Fallback: provide helpful error message and return empty
-    if use_mat
-        fprintf('Warning: Failed to load .mat file %s. Error: %s\n', prior_path, ME.message);
-    else
-        fprintf('Warning: Python numpy loading failed for %s. Error: %s\n', prior_path, ME.message);
-        fprintf('  Note: Make sure Python is configured and numpy is available.\n');
-        fprintf('  You can check with: pyenv and py.numpy.version.version\n');
-    end
     prior_samples = [];
     return;
 end
 
 % Validate samples
 if isempty(samples) || ~isnumeric(samples) || ~all(isfinite(samples))
-    fprintf('Warning: Invalid samples in prior file: %s\n', prior_path);
     prior_samples = [];
     return;
 end
@@ -135,8 +123,6 @@ end
 n_available = length(samples);
 
 if n_samples > n_available && ~with_replacement
-    fprintf('Warning: Requested %d samples but only %d available without replacement. Using all available.\n', ...
-            n_samples, n_available);
     prior_samples = samples(:);
 else
     if with_replacement || n_samples <= n_available
@@ -152,7 +138,5 @@ end
 
 % Ensure output is column vector
 prior_samples = prior_samples(:);
-
-fprintf('Loaded %d samples from prior: %s/%s\n', length(prior_samples), cancer_type, param_name);
 
 end

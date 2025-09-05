@@ -1,4 +1,4 @@
-parameter_name: k_chemo_sens_therapy
+parameter_name: k_C1_therapy
 parameter_units: 1/day
 parameter_definition: Therapy-induced death rate for chemotherapy-sensitive cancer cells, represents additional mortality
   from cytotoxic drugs beyond baseline apoptosis

@@ -1,4 +1,4 @@
-parameter_name: chemo_sens_CD86_total
+parameter_name: C1_CD86_total
 parameter_units: molecule
 parameter_definition: Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory
   ligand with higher expression than CD80

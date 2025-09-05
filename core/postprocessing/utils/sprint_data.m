@@ -62,8 +62,8 @@ for i = 1:n_PSA.(name)
     [~,temp15,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.nT0');
     [~,temp16,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.aT1');
     [~,temp17,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.aT1');
-    [~,temp18,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.chemo_sens');
-    % [~,temp19,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.chemo_res');
+    [~,temp18,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.C1');
+    % [~,temp19,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.C2');
 
     [~,temp20,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.aTh');
     [~,temp21,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.T1');
@@ -73,9 +73,9 @@ for i = 1:n_PSA.(name)
     [~,temp25,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_P.T0');
     [~,temp26,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_P.Th');
 
-    %[~,temp27,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_chemo_sens.PDL1_total');
+    %[~,temp27,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PDL1_total');
     %[~,temp28,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_APC.PDL1_total');
-    %[~,temp29,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_chemo_sens.PDL2_total');
+    %[~,temp29,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PDL2_total');
     %[~,temp30,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_APC.PDL2_total');
 
     [~,temp31,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.Mac_M1');
@@ -83,9 +83,9 @@ for i = 1:n_PSA.(name)
     [~,temp33,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.C_x');
     [~,temp34,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'H_PD1_M');
     [~,temp35,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'H_Mac_C');
-    [~,temp36,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_chemo_sens.PD1_PDL1');
-    [~,temp37,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_chemo_sens.PD1_PDL2');
-    [~,temp38,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'H_PD1_chemo_sens');
+    [~,temp36,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PD1_PDL1');
+    [~,temp37,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PD1_PDL2');
+    [~,temp38,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'H_PD1_C1');
 
     [~,temp39,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.IL2');
     [~,temp40,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.IL10');
@@ -113,8 +113,8 @@ for i = 1:n_PSA.(name)
     nT0ln.(name)(i,:) = temp15;
     aT1ln.(name)(i,:) = temp16;
     aT0ln.(name)(i,:) = temp17;
-    chemo_sens.(name)(i,:) = temp18;
-    % chemo_res.(name)(i,:) = temp19;
+    C1.(name)(i,:) = temp18;
+    % C2.(name)(i,:) = temp19;
 
     aThln.(name)(i,:) = temp20;
     T1ln.(name)(i,:) = temp21;
@@ -276,7 +276,7 @@ save(filename, 'V_T', 'nT1ln', 'nT0ln', 'aT1ln', 'aT0ln', 'aThln',...
     'Teff', 'Treg', 'MDSC', 'CD8', 'D_T', 'D_T_perc',...
     'nCD8c', 'nCD4c', 'CD8c', 'Tregc', 'Thc', 'Ag0',...
     'Ag1', 'APC', 'mAPC', 'T1exh', 'Thexh', 'Th',...
-    'CD4', 'chemo_sens', 'n_PSA', 'index', 'CR', 'PR_CR',...
+    'CD4', 'C1', 'n_PSA', 'index', 'CR', 'PR_CR',...
     'PR', 'SD', 'PD', 'R_status', 'ORR', 'dor',...
     'M1', 'M2', 'Mac', 'M_ratio',...
     'H_PD1_M','H_Mac_C','Cx','IL2','IL10','IL12','IFN','TGFb','CCL2',...

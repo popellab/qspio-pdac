@@ -46,12 +46,12 @@ k_K_cabo = addparameter(model,'k_K_cabo',p.k_K_cabo.Value,'ValueUnits',p.k_K_cab
 R = addparameter(model,'R',1 ,'ValueUnits','dimensionless','ConstantValue',false);
 addrule(model,'R = V_T.a/(V_T.a+IC50_AXL)','repeatedAssignment');
 
-reaction = addreaction(model,'V_T.chemo_sens -> V_T.chemo_res');
-    set(reaction,'ReactionRate','k_C_resist*V_T.chemo_sens*R');
+reaction = addreaction(model,'V_T.C1 -> V_T.C2');
+    set(reaction,'ReactionRate','k_C_resist*V_T.C1*R');
     set(reaction,'Notes','Cancer cell resistance to cabozantinib');
 
-reaction = addreaction(model,'V_T.chemo_sens -> V_T.chemo_res');
-    set(reaction,'ReactionRate','k_C_resist*V_T.chemo_sens');
+reaction = addreaction(model,'V_T.C1 -> V_T.C2');
+    set(reaction,'ReactionRate','k_C_resist*V_T.C1');
     set(reaction,'Notes','Cancer cell resistance to cabozantinib');
 
 % 2) Angiogenesis
@@ -70,7 +70,7 @@ end
 % of non-integer powers need to be dimensionless
 
 % 3) Cancer Growth % -- Variable Cancer Cell Capacity (indirect effect from vascular normalization)
-logisticTerm = sbioselect(model,'Type','Reaction','Where','ReactionRate','regexp','k_chemo_sens_growth');
+logisticTerm = sbioselect(model,'Type','Reaction','Where','ReactionRate','regexp','k_C1_growth');
 for i = 1:length(logisticTerm)
      logisticTerm(i).ReactionRate = [logisticTerm(i).ReactionRate '*(1-k_K_cabo*(V_T.a)/(V_T.a+IC50_MET+IC50_RET))'];
 end

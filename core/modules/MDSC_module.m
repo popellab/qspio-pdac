@@ -30,7 +30,7 @@ function model = MDSC_module(model,params,varargin)
 
 % Optional Inputs
 in = inputParser;
-addOptional(in,'cancer_types',{'chemo_sens'});
+addOptional(in,'cancer_types',{'C1'});
 addParameter(in,'inostat',1);
 addParameter(in,'drugName','entinostat');
 % Parse Inputs

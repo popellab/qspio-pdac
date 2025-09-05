@@ -1,4 +1,4 @@
-parameter_name: k_chemo_res_growth
+parameter_name: k_C2_growth
 parameter_units: 1/day
 parameter_definition: Intrinsic growth rate of chemotherapy-resistant cancer clone
 mathematical_role: null

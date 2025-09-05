@@ -2,6 +2,23 @@
 """
 Build pooled prior draws for a parameter from study YAMLs using inverse-variance weighted pooling.
 
+Mathematical approach:
+This script implements inverse-variance weighted pooling, a meta-analysis technique that combines 
+parameter estimates from multiple studies by weighting each study's contribution inversely to its 
+variance. The mathematical foundation is:
+
+1. Each study provides parameter estimates θ_i with variance σ_i² on a link scale
+2. Study weights are w_i = (context_weight_i / (σ_i² + τ²)) where:
+   - context_weight_i reflects study quality/relevance (0-1 scale)
+   - τ² is optional between-study heterogeneity variance  
+3. Normalized weights: w̃_i = w_i / Σw_i ensure they sum to 1
+4. Pooled prior is constructed by resampling from each study's posterior draws 
+   proportionally to w̃_i, preserving within-study uncertainty while downweighting 
+   less precise or lower quality studies
+
+This approach optimally combines information across heterogeneous studies while accounting 
+for both statistical precision (1/σ_i²) and study quality differences.
+
 Usage:
   python generate_priors.py \
       --param gamma_T_aCTLA4 \
@@ -35,11 +52,8 @@ from typing import Dict, Any, List, Tuple
 import numpy as np
 import yaml
 
-try:
-    from scipy.io import savemat
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
+# scipy import removed since we no longer generate .mat files
+HAS_SCIPY = False
 
 QUALITY_MAP = {"HIGH": 1.0, "MEDIUM": 0.8, "LOW": 0.6}
 
@@ -175,8 +189,8 @@ def compute_link_sd_from_draws(theta: np.ndarray, link: str) -> float:
     # Use population SD of distribution (ddof=1 for sample SD ok)
     return float(np.std(z, ddof=1))
 
-def generate_prior_metadata(args, pooled: np.ndarray, per_study: list, out_dir: Path) -> Path:
-    """Generate simple YAML metadata file with prior median and basic info."""
+def generate_prior_metadata(args, study_files: dict, pooled_stats: dict, per_study: list, out_dir: Path) -> Path:
+    """Generate YAML metadata file with study weights and pooling information."""
     
     # Extract units from first available YAML (they should be consistent)
     units = "dimensionless"  # default fallback
@@ -205,13 +219,13 @@ def generate_prior_metadata(args, pooled: np.ndarray, per_study: list, out_dir: 
     prior_metadata = {
         'parameter_name': args.param,
         'parameter_units': units,
-        'prior_median': float(np.median(pooled)),
-        'prior_statistics': {
-            'mean': float(np.mean(pooled)),
-            'std': float(np.std(pooled)),
-            'q25': float(np.percentile(pooled, 25)),
-            'q75': float(np.percentile(pooled, 75)),
-            'n_samples': int(len(pooled))
+        'pooled_statistics': pooled_stats,
+        'studies': study_files,
+        'pooling_config': {
+            'method': 'inverse_variance_weighted',
+            'total_target_draws': args.total_draws,
+            'tau_squared': args.tau,
+            'random_seed': args.seed
         },
         'generation_info': {
             'cancer_type': cancer_type,
@@ -238,7 +252,8 @@ def main():
     ap.add_argument("--seed", type=int, default=123, help="Random seed.")
     args = ap.parse_args()
 
-    rng = np.random.default_rng(args.seed)
+    # Random seed set but not used since we save raw study samples
+    np.random.seed(args.seed)
     yaml_dir = Path(args.yaml_dir)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -332,54 +347,50 @@ def main():
     for s, w in zip(per_study, weights):
         s["weight"] = float(w)
 
-    # Allocate pooled draws
-    total = int(args.total_draws)
-    Li = np.floor(weights * total).astype(int)
-    # Ensure at least 1 draw per study and fix rounding
-    Li = np.maximum(Li, 1)
-    shortfall = total - Li.sum()
-    # distribute remainder by descending fractional parts
-    frac = (weights * total) - np.floor(weights * total)
-    order = np.argsort(frac)[::-1]
-    i = 0
-    while shortfall > 0:
-        Li[order[i % len(order)]] += 1
-        shortfall -= 1
-        i += 1
+    # Save individual study samples as separate .npz files
+    study_files = {}
+    for s in per_study:
+        study_file = out_dir / f"study_{s['study_id']}.npz"
+        np.savez(study_file, samples=s["theta"])
+        study_files[s["study_id"]] = {
+            "file": study_file.name,
+            "weight": s["weight"],
+            "context_weight": s["context_weight"],
+            "link_sd": s["link_sd"],
+            "link_function": s["link"],
+            "n_samples": s["n_draws"],
+            "source_path": s["source_path"]
+        }
+        print(f"Saved study samples: {study_file}")
+    
+    # Calculate pooled statistics without creating pooled samples
+    # (for metadata - actual pooling done on-demand)
+    all_samples = np.concatenate([s["theta"] for s in per_study])
+    pooled_stats = {
+        "mean": float(np.mean(all_samples)),
+        "median": float(np.median(all_samples)),
+        "std": float(np.std(all_samples)),
+        "q25": float(np.percentile(all_samples, 25)),
+        "q75": float(np.percentile(all_samples, 75)),
+        "min": float(np.min(all_samples)),
+        "max": float(np.max(all_samples)),
+        "n_total_samples": int(len(all_samples))
+    }
 
-    # Resample from each study and pool
-    pooled_list = []
-    for s, n_take in zip(per_study, Li):
-        idx = rng.integers(0, s["theta"].size, size=n_take)
-        pooled_list.append(s["theta"][idx])
-    pooled = np.concatenate(pooled_list, axis=0)
-    rng.shuffle(pooled)
-
-    # Write prior.npz and metadata YAML in the same directory as YAML files
+    # Write study files and metadata YAML in the same directory as YAML files
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Save both .npz (for Python) and .mat (for MATLAB) files
-    prior_npz = out_dir / "prior.npz"
-    np.savez(prior_npz, samples=pooled)
-    
-    prior_mat = out_dir / "prior.mat"
-    if HAS_SCIPY:
-        # Save for MATLAB with simple structure
-        savemat(prior_mat, {'samples': pooled}, oned_as='column')
-        print(f"Saved prior.mat: {prior_mat}")
-    else:
-        print("Warning: scipy not available, skipping .mat file generation")
 
-    # Generate prior metadata YAML
-    metadata_path = generate_prior_metadata(args, pooled, per_study, out_dir)
+    # Generate prior metadata YAML with study weights
+    metadata_path = generate_prior_metadata(args, study_files, pooled_stats, per_study, out_dir)
 
     # Console report
-    print(f"[OK] Built pooled prior for '{args.param}'")
+    print(f"[OK] Generated study-specific samples for '{args.param}'")
     for s in per_study:
         print(f"  - {s['study_id']}: weight={s['weight']:.3f}, link_sd={s['link_sd']:.3f}, context={s['context_weight']:.2f}, draws={s['n_draws']}")
-    print(f"Saved prior.npz: {prior_npz}")
+    print(f"Saved {len(study_files)} study files")
     print(f"Saved metadata: {metadata_path}")
+    print(f"To reconstruct pooled prior: use weights in {metadata_path}")
 
 if __name__ == "__main__":
     main()

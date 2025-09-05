@@ -13,6 +13,7 @@ from typing import Dict, List, Any, Tuple
 import argparse
 from datetime import datetime
 from collections import defaultdict
+import numpy as np
 
 
 def load_yaml_safe(filepath: Path) -> Dict[str, Any]:
@@ -298,9 +299,14 @@ def convert_parameter_to_study(
     return study
 
 
-def scan_parameters_directory(base_dir: Path) -> Dict[Tuple[str, str], List[Dict[str, Any]]]:
-    """Scan parameters directory and return grouped studies by (param_name, cancer_type)."""
+def scan_parameters_directory(base_dir: Path) -> Tuple[Dict[Tuple[str, str], List[Dict[str, Any]]], Dict[str, Any]]:
+    """Scan parameters directory and return grouped studies by (param_name, cancer_type) and overview data."""
     parameter_groups = defaultdict(list)
+    overview_data = {
+        "pooled_priors": {},
+        "parameter_counts": {"by_cancer_type": {}, "total": 0},
+        "metadata_summary": {"pooled_parameters": 0, "single_study_parameters": 0}
+    }
 
     # Scan base and cancer-specific directories
     for cancer_dir in ["base", "PDAC", "TNBC", "CRC", "UM", "NSCLC", "HCC"]:  # Cancer types from Excel data
@@ -319,11 +325,31 @@ def scan_parameters_directory(base_dir: Path) -> Dict[Tuple[str, str], List[Dict
             param_name = param_dir.name
             print(f"  Processing parameter: {param_name}")
 
-            # Find all YAML files in parameter directory
-            yaml_files = list(param_dir.glob("*.yaml"))
+            # Check for prior_metadata.yaml (pooled prior)
+            prior_meta_file = param_dir / "prior_metadata.yaml"
+            if prior_meta_file.exists():
+                print(f"    Found pooled prior metadata: {prior_meta_file.name}")
+                try:
+                    prior_metadata = load_yaml_safe(prior_meta_file)
+                    if prior_metadata:
+                        overview_data["pooled_priors"][param_name] = {
+                            "cancer_type": cancer_dir,
+                            "prior_median": prior_metadata.get("prior_median"),
+                            "prior_statistics": prior_metadata.get("prior_statistics", {}),
+                            "generation_info": prior_metadata.get("generation_info", {}),
+                            "parameter_units": prior_metadata.get("parameter_units", "dimensionless")
+                        }
+                        overview_data["metadata_summary"]["pooled_parameters"] += 1
+                except Exception as e:
+                    print(f"    Warning: Could not load prior metadata: {e}")
+            
+            # Find all YAML files in parameter directory (excluding prior_metadata.yaml)
+            yaml_files = [f for f in param_dir.glob("*.yaml") if f.name != "prior_metadata.yaml"]
             if not yaml_files:
-                print(f"    Warning: No YAML files found in {param_dir}")
+                print(f"    Warning: No parameter YAML files found in {param_dir}")
                 continue
+            else:
+                overview_data["metadata_summary"]["single_study_parameters"] += 1
 
             # Process each source file
             for yaml_file in yaml_files:
@@ -340,8 +366,123 @@ def scan_parameters_directory(base_dir: Path) -> Dict[Tuple[str, str], List[Dict
                     # Group by (parameter_name, cancer_type)
                     key = (param_name, cancer_dir)
                     parameter_groups[key].append(study)
+                    
+                    # Update overview counts
+                    if cancer_dir not in overview_data["parameter_counts"]["by_cancer_type"]:
+                        overview_data["parameter_counts"]["by_cancer_type"][cancer_dir] = 0
+                    overview_data["parameter_counts"]["by_cancer_type"][cancer_dir] += 1
+                    overview_data["parameter_counts"]["total"] += 1
 
-    return parameter_groups
+    return parameter_groups, overview_data
+
+
+def generate_plot_data_files(base_dir: Path, output_base: Path, rng_seed: int = 123):
+    """Generate separate plot data files from individual study samples and weights."""
+    plot_data_dir = output_base / "plot-data"
+    plot_data_dir.mkdir(parents=True, exist_ok=True)
+    
+    rng = np.random.default_rng(rng_seed)
+    
+    # Scan cancer-specific directories for study samples
+    for cancer_dir in ["base", "PDAC", "TNBC", "CRC", "UM", "NSCLC", "HCC"]:
+        cancer_path = base_dir / cancer_dir
+        if not cancer_path.exists():
+            continue
+            
+        cancer_plot_dir = plot_data_dir / cancer_dir
+        cancer_plot_dir.mkdir(parents=True, exist_ok=True)
+        
+        for param_dir in cancer_path.iterdir():
+            if not param_dir.is_dir():
+                continue
+                
+            param_name = param_dir.name
+            prior_metadata = param_dir / "prior_metadata.yaml"
+            
+            if not prior_metadata.exists():
+                continue
+                
+            try:
+                # Load metadata with study weights
+                with open(prior_metadata, 'r') as f:
+                    metadata = yaml.safe_load(f)
+                
+                studies_info = metadata.get('studies', {})
+                pooling_config = metadata.get('pooling_config', {})
+                target_draws = pooling_config.get('total_target_draws', 200000)
+                
+                if not studies_info:
+                    continue
+                
+                # Load individual study samples and reconstruct pooled prior
+                study_data = {}
+                all_samples = []
+                
+                for study_id, study_info in studies_info.items():
+                    study_file = param_dir / study_info['file']
+                    if study_file.exists():
+                        study_samples = np.load(study_file)['samples']
+                        weight = study_info['weight']
+                        
+                        # Calculate number of samples for this study in pooled prior
+                        n_samples = max(1, int(weight * target_draws))
+                        selected_indices = rng.choice(len(study_samples), size=n_samples, replace=True)
+                        selected_samples = study_samples[selected_indices]
+                        
+                        all_samples.append(selected_samples)
+                        
+                        # Subsample for individual study plot data (5k as per plan)
+                        n_plot_samples = min(5000, len(study_samples))
+                        plot_indices = rng.choice(len(study_samples), size=n_plot_samples, replace=False)
+                        
+                        study_data[study_id] = {
+                            "samples": study_samples[plot_indices].tolist(),
+                            "weight": weight,
+                            "context_weight": study_info.get('context_weight'),
+                            "link_sd": study_info.get('link_sd'),
+                            "n_original": len(study_samples)
+                        }
+                
+                if not all_samples:
+                    continue
+                
+                # Create pooled samples
+                pooled_samples = np.concatenate(all_samples)
+                rng.shuffle(pooled_samples)
+                
+                # Subsample pooled prior (10k samples as per plan)
+                n_plot_samples = min(10000, len(pooled_samples))
+                plot_indices = rng.choice(len(pooled_samples), size=n_plot_samples, replace=False)
+                plot_samples = pooled_samples[plot_indices].tolist()
+                
+                # Generate plot data structure
+                plot_data = {
+                    "parameter": param_name,
+                    "cancer_type": cancer_dir,
+                    "total_samples": int(len(pooled_samples)),
+                    "plot_samples": n_plot_samples,
+                    "pooled": plot_samples,
+                    "studies": study_data,
+                    "summary_stats": {
+                        "pooled": metadata.get('pooled_statistics', {})
+                    },
+                    "metadata": {
+                        "parameter_units": metadata.get("parameter_units", "dimensionless"),
+                        "generation_info": metadata.get("generation_info", {}),
+                        "pooling_config": pooling_config
+                    }
+                }
+                
+                # Save plot data file
+                plot_file = cancer_plot_dir / f"{param_name}.json"
+                with open(plot_file, 'w') as f:
+                    json.dump(plot_data, f, indent=2)
+                    
+                print(f"Generated plot data: {plot_file}")
+                
+            except Exception as e:
+                print(f"Warning: Could not generate plot data for {param_name}/{cancer_dir}: {e}")
+                continue
 
 
 def create_multi_study_parameters(
@@ -410,8 +551,8 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None, from_revie
     if not base_dir.exists():
         raise FileNotFoundError(f"Parameters directory not found: {base_dir}")
 
-    # Scan and convert parameters - returns grouped studies
-    parameter_groups = scan_parameters_directory(base_dir)
+    # Scan and convert parameters - returns grouped studies and overview data
+    parameter_groups, overview_data = scan_parameters_directory(base_dir)
     
     # Mark review studies
     if from_review:
@@ -425,7 +566,12 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None, from_revie
         main_params_dir = script_dir.parent / "parameters"
         if main_params_dir.exists():
             print(f"Also scanning main parameters directory: {main_params_dir}")
-            main_parameter_groups = scan_parameters_directory(main_params_dir)
+            main_parameter_groups, main_overview_data = scan_parameters_directory(main_params_dir)
+            
+            # Merge overview data
+            for param_name, prior_data in main_overview_data["pooled_priors"].items():
+                if param_name not in overview_data["pooled_priors"]:
+                    overview_data["pooled_priors"][param_name] = prior_data
             
             # Merge studies from main directory into review groups
             for key, main_studies in main_parameter_groups.items():
@@ -453,14 +599,33 @@ def generate_parameter_json(output_file: Path, base_dir: Path = None, from_revie
     # Create multi-study parameters
     merged_parameters = create_multi_study_parameters(parameter_groups)
     print(f"Created {len(merged_parameters)} multi-study parameters")
+    
+    # Generate plot data files if we have pooled priors
+    if overview_data["metadata_summary"]["pooled_parameters"] > 0:
+        print("Generating plot data files...")
+        try:
+            generate_plot_data_files(base_dir, output_file.parent)
+            print(f"Generated plot data files for {overview_data['metadata_summary']['pooled_parameters']} parameters")
+        except Exception as e:
+            print(f"Warning: Plot data generation failed: {e}")
 
-    # Add metadata
+    # Add metadata with overview section
     output_data = {
         "metadata": {
             "generated_at": datetime.now().isoformat(),
             "total_parameters": len(merged_parameters),
             "source_directory": str(base_dir),
             "generator_version": "1.0.0",
+        },
+        "overview": {
+            "pooled_priors": overview_data["pooled_priors"],
+            "parameter_counts": overview_data["parameter_counts"],
+            "summary": {
+                "total_parameters": len(merged_parameters),
+                "pooled_parameters": overview_data["metadata_summary"]["pooled_parameters"],
+                "single_study_parameters": overview_data["metadata_summary"]["single_study_parameters"],
+                "cancer_types": list(overview_data["parameter_counts"]["by_cancer_type"].keys())
+            }
         },
         "parameters": merged_parameters,
     }

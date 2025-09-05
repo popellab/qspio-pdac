@@ -1,4 +1,4 @@
-parameter_name: chemo_sens_PDL1_base
+parameter_name: C1_PDL1_base
 parameter_units: molecule
 parameter_definition: Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced
   by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance

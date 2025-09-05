@@ -41,24 +41,28 @@ for i = 1:length(params_in.names)
         UB = params_in.(param_name).UpperBound;
         params_in.(param_name).LHS = LB + (UB-LB) * lhs(:,i);
         params_in.all(:,i) = params_in.(param_name).LHS;
+        fprintf('  ✓ %s: sampled from uniform distribution [%.3g, %.3g]\n', param_name, LB, UB);
 
     elseif strcmp(params_in.(param_name).Sampling, 'loguniform')
         LB = params_in.(param_name).LowerBound;
         UB = params_in.(param_name).UpperBound;
         params_in.(param_name).LHS = 10.^( log10(LB) + (log10(UB)-log10(LB)) * lhs(:,i) );
         params_in.all(:,i) = params_in.(param_name).LHS;
+        fprintf('  ✓ %s: sampled from log-uniform distribution [%.3g, %.3g]\n', param_name, LB, UB);
 
     elseif strcmp(params_in.(param_name).Sampling, 'normal')
         Median = params_in.(param_name).Median;
         Sigma  = params_in.(param_name).Sigma;
         params_in.(param_name).LHS = icdf('Normal',lhs(:,i),Median,Sigma);
         params_in.all(:,i) = params_in.(param_name).LHS;
+        fprintf('  ✓ %s: sampled from normal distribution (μ=%.3g, σ=%.3g)\n', param_name, Median, Sigma);
 
     elseif strcmp(params_in.(param_name).Sampling, 'lognormal')
         Median = params_in.(param_name).Median;
         Sigma  = params_in.(param_name).Sigma;
         params_in.(param_name).LHS = icdf('Lognormal',lhs(:,i),Median,Sigma);
         params_in.all(:,i) = params_in.(param_name).LHS;
+        fprintf('  ✓ %s: sampled from lognormal distribution (μ=%.3g, σ=%.3g)\n', param_name, Median, Sigma);
 
     elseif strcmp(params_in.(param_name).Sampling, 'binary')
         Prob = params_in.(param_name).Prob;
@@ -67,6 +71,7 @@ for i = 1:length(params_in.names)
         idx = find(lhs(:,i) <= Prob);
         params_in.(param_name).LHS(idx) = Scale;
         params_in.all(:,i) = params_in.(param_name).LHS;
+        fprintf('  ✓ %s: sampled from binary distribution (P=%.3g, scale=%.3g)\n', param_name, Prob, Scale);
 
     elseif strcmp(params_in.(param_name).Sampling, 'prior')
         % NEW: Sample from empirical prior distribution
