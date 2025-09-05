@@ -1,6 +1,6 @@
 parameter_name: C_total
 parameter_units: cell
-parameter_definition: Total cancer cell count across all phenotypes (chemo_sens+chemo_res), calculated variable used in growth
+parameter_definition: Total cancer cell count across all phenotypes (C1+C2), calculated variable used in growth
   dynamics and T cell interactions
 mathematical_role: null
 study_overview: null

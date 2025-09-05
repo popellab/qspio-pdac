@@ -1,4 +1,4 @@
-parameter_name: chemo_sens_CD80_total
+parameter_name: C1_CD80_total
 parameter_units: molecule
 parameter_definition: Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct
   T cell costimulation or CTLA-4 inhibition

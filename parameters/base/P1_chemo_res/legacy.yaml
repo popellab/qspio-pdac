@@ -1,4 +1,4 @@
-parameter_name: P1_chemo_res
+parameter_name: P1_C2
 parameter_units: mole/cell
 parameter_definition: Intracellular concentration of tumor-specific antigen P1 in chemotherapy-resistant cancer cells, released
   upon cell death for cross-presentation to CD8+ T cells

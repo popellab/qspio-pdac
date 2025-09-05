@@ -1,4 +1,4 @@
-parameter_name: H_CD28_chemo_sens
+parameter_name: H_CD28_C1
 parameter_units: dimensionless
 parameter_definition: Hill function for CD28 costimulatory signaling from chemotherapy-sensitive cancer cells, calculated
   from CD28-CD80/CD86 binding

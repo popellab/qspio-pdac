@@ -1,4 +1,4 @@
-parameter_name: k_chemo_res_therapy
+parameter_name: k_C2_therapy
 parameter_units: 1/day
 parameter_definition: Therapy-induced death rate for chemotherapy-resistant cancer cells, typically much lower than sensitive
   clone due to resistance mechanisms

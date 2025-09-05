@@ -1,4 +1,4 @@
-parameter_name: k_chemo_sens_death
+parameter_name: k_C1_death
 parameter_units: 1/day
 parameter_definition: Baseline apoptotic death rate of chemotherapy-sensitive cancer clone, independent of immune or therapy
   effects

@@ -1,4 +1,4 @@
-parameter_name: k_chemo_res_death
+parameter_name: k_C2_death
 parameter_units: 1/day
 parameter_definition: Baseline apoptotic death rate of chemotherapy-resistant cancer clone
 mathematical_role: null

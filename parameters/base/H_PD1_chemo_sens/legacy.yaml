@@ -1,4 +1,4 @@
-parameter_name: H_PD1_chemo_sens
+parameter_name: H_PD1_C1
 parameter_units: dimensionless
 parameter_definition: Hill function for PD-1/PD-L1 checkpoint inhibition of T cells by chemotherapy-sensitive cancer cells,
   calculated from receptor-ligand binding dynamics

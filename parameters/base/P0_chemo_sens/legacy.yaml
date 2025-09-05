@@ -1,4 +1,4 @@
-parameter_name: P0_chemo_sens
+parameter_name: P0_C1
 parameter_units: mole/cell
 parameter_definition: Intracellular concentration of self-antigen P0 in chemotherapy-sensitive cancer cells, released upon
   cell death to activate regulatory T cells

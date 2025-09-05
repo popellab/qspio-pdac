@@ -1,4 +1,4 @@
-parameter_name: k_chemo_sens_growth
+parameter_name: k_C1_growth
 parameter_units: 1/day
 parameter_definition: Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models
 mathematical_role: null

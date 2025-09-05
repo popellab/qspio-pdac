@@ -1,4 +1,4 @@
-parameter_name: r_PDL2_chemo_sens
+parameter_name: r_PDL2_C1
 parameter_units: dimensionless
 parameter_definition: Ratio of PD-L2 to PD-L1 checkpoint ligands on chemotherapy-sensitive cancer cells, determines relative
   contribution of PD-L2 pathway to T cell inhibition
