@@ -8,7 +8,7 @@
 %                     - drugName_schedule [start,interval,repeat]
 %                     - patientWeight (kg)
 %
-%       vaild drugName values: nivolumab, atezolizumab, ipilimumab, pembrolizumab, entinostat, nab-paclitaxel, tremelimumab
+%       vaild drugName values: nivolumab, atezolizumab, ipilimumab, pembrolizumab, entinostat, nab-paclitaxel, tremelimumab, GVAX
 %
 % Outputs: dosing -- SimBiology model object with new antigen module
 
@@ -56,6 +56,9 @@ addParameter(in,'cabozantinib_schedule',[0,1,400]); % 70 days Dosing
 % aCD47
 addParameter(in,'aCD47_dose',10); % 10 mg/kg in combo; 15 in mono
 addParameter(in,'aCD47_schedule',[0,7,57]);
+% GVAX
+addParameter(in,'GVAX_dose',5e8); % 5e8 cells per vaccination (typical clinical dose)
+addParameter(in,'GVAX_schedule',[14,21,6]); % Prime at day 14, boost every 21 days, 6 total doses
 % Patient Weight
 addParameter(in,'patientWeight',80);
 % Patient Body Surface area
@@ -92,6 +95,9 @@ schedule_cabo = in.Results.cabozantinib_schedule;
 % aCD47
 dose_aCD47 = in.Results.aCD47_dose;
 schedule_aCD47 = in.Results.aCD47_schedule;
+% GVAX
+dose_GVAX = in.Results.GVAX_dose;
+schedule_GVAX = in.Results.GVAX_schedule;
 % Patient Weight
 patient_weight = in.Results.patientWeight;
 % Patient BSA
@@ -234,6 +240,14 @@ doseObj_treme.TimeUnits = 'day';
 doseObj_treme.RepeatCount = schedule_treme(3);
 doseObj_treme.Active = true;
 
+% GVAX
+doseObj_GVAX = sbiodose('GVAX','Amount',dose_GVAX,'AmountUnits','cell','TargetName','V_T.GVAX_cells');
+doseObj_GVAX.StartTime = schedule_GVAX(1);
+doseObj_GVAX.Interval = schedule_GVAX(2);
+doseObj_GVAX.TimeUnits = 'day';
+doseObj_GVAX.RepeatCount = schedule_GVAX(3);
+doseObj_GVAX.Active = true;
+
 % Dose Schedule Array
 dose_schedule(N) = sbiodose('empty'); % preallocate array
 for i = 1:N
@@ -258,6 +272,8 @@ for i = 1:N
             dose_schedule(i) = doseObj_ENT_1;
         case 'aCD47'
             dose_schedule(i) = doseObj_aCD47;
+        case 'GVAX'
+            dose_schedule(i) = doseObj_GVAX;
         otherwise
             error('No match for drug name');
     end

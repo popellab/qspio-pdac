@@ -76,13 +76,31 @@ if ismember('tumor', plot_selection)
     
     % Cancer cell populations
     subplot(2,3,1); hold on; box on;
-    simbio_plot_time(simData, 'chemo_sens', time_data, 'Color', [0.8, 0.2, 0.2], 'LineWidth', 2);
-    simbio_plot_time(simData, 'chemo_res', time_data, 'Color', [0.2, 0.8, 0.2], 'LineWidth', 2);
-    simbio_plot_time(simData, 'K', time_data, 'Color', [0.2, 0.2, 0.8], 'LineWidth', 1, 'LineStyle', '--');
+    
+    % Find all cancer clones dynamically
+    cancer_clones = findCancerClones(simData);
+    colors = lines(length(cancer_clones) + 1); % +1 for carrying capacity
+    legend_entries = {};
+    
+    % Plot each cancer clone
+    for i = 1:length(cancer_clones)
+        clone_name = cancer_clones{i};
+        simbio_plot_time(simData, clone_name, time_data, 'Color', colors(i,:), 'LineWidth', 2);
+        legend_entries{i} = clone_name;
+    end
+    
+    % Plot carrying capacity if available
+    try
+        simbio_plot_time(simData, 'K', time_data, 'Color', colors(end,:), 'LineWidth', 1, 'LineStyle', '--');
+        legend_entries{end+1} = 'K (Capacity)';
+    catch
+        % K might not be available
+    end
+    
     xlabel(sprintf('Time (%s)', time_units)); 
     ylabel('Cancer Cells');
     set(gca, 'YScale', 'log', 'FontSize', 10);
-    legend('chemo\_sens (Clone 1)', 'chemo\_res (Clone 2)', 'K (Capacity)', 'Location', 'best');
+    legend(legend_entries, 'Location', 'best');
     title('Cancer Cell Populations');
     grid on; 
     try
@@ -464,12 +482,19 @@ if ismember('checkpoints', plot_selection)
     
     % Drug concentrations
     subplot(2,3,1); hold on; box on;
-    drugs = {'aPD1', 'aPDL1', 'aCTLA4', 'cabozantinib'};
-    drug_colors = [0.8, 0.2, 0.2; 0.2, 0.8, 0.2; 0.2, 0.2, 0.8; 0.8, 0.4, 0.2];
+    drugs = {'aPD1', 'aPDL1', 'aCTLA4', 'cabozantinib', 'NabP'};
+    drug_colors = [0.8, 0.2, 0.2; 0.2, 0.8, 0.2; 0.2, 0.2, 0.8; 0.8, 0.4, 0.2; 0.6, 0.2, 0.8];
     
     for i = 1:length(drugs)
         try
-            selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_C', 'Name', drugs{i}});
+            % Different drugs are in different compartments
+            if strcmp(drugs{i}, 'NabP')
+                % Nab-paclitaxel is in V_1 compartment
+                selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_1', 'Name', drugs{i}});
+            else
+                % Immunotherapies and cabozantinib are in V_C compartment
+                selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_C', 'Name', drugs{i}});
+            end
             drug_data = selected_data.Data;
             semilogy(time_data, drug_data, 'Color', drug_colors(i,:), 'LineWidth', 2);
             legend_entries{i} = drugs{i};
@@ -498,7 +523,7 @@ if ismember('checkpoints', plot_selection)
         
         for i = 1:length(interactions)
             try
-                selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', interactions{i}});
+                selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_C1', 'Name', interactions{i}});
                 complex_data = selected_data.Data;
                 molecules = complex_data * A_syn.Value;
                 semilogy(time_data, molecules, 'Color', colors(i,:), 'LineWidth', 2);
@@ -530,7 +555,7 @@ if ismember('checkpoints', plot_selection)
         
         for i = 1:length(interactions)
             try
-                selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', interactions{i}});
+                selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_C1', 'Name', interactions{i}});
                 complex_data = selected_data.Data;
                 molecules = complex_data * A_syn.Value;
                 semilogy(time_data, molecules, 'Color', colors(i,:), 'LineWidth', 2);
@@ -558,9 +583,9 @@ if ismember('checkpoints', plot_selection)
     subplot(2,3,4); hold on; box on;
     try
         % Calculate inhibition as fraction of bound receptors
-        selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', 'PD1_PDL1'});
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_C1', 'Name', 'PD1_PDL1'});
         PD1_total = selected_data.Data;
-        selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_chemo_sens', 'Name', 'PD1_aPD1'});
+        selected_data = select(simData, {'Type', 'species', 'Compartment', 'syn_T_C1', 'Name', 'PD1_aPD1'});
         PD1_blocked = selected_data.Data;
         
         inhibition_eff = PD1_blocked ./ (PD1_total + PD1_blocked + 1e-10) * 100;
@@ -649,6 +674,33 @@ end
 end
 
 %% Helper Functions
+function cancer_clones = findCancerClones(dataObj)
+    % Find all cancer clone species (C1, C2, C3, etc.) in simulation data
+    try
+        data_names = dataObj.DataNames;
+    catch
+        % If DataNames doesn't exist, try extracting from Species
+        data_names = cell(length(dataObj.Species),1);
+        for i = 1:length(dataObj.Species)
+            data_names{i} = dataObj.Species(i).Name;
+        end
+    end
+    
+    % Find species that match pattern C followed by digits
+    cancer_clones = {};
+    for i = 1:length(data_names)
+        if regexp(data_names{i}, '^C\d+$')
+            cancer_clones{end+1} = data_names{i};
+        end
+    end
+    
+    % Sort clones numerically (C1, C2, C3, etc.)
+    if ~isempty(cancer_clones)
+        clone_numbers = cellfun(@(x) str2double(x(2:end)), cancer_clones);
+        [~, sort_idx] = sort(clone_numbers);
+        cancer_clones = cancer_clones(sort_idx);
+    end
+end
 function simbio_plot_time(simData, species_name, time_data, varargin)
     % Enhanced simbio_plot with time conversion support
     try

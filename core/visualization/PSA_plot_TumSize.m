@@ -35,8 +35,8 @@ set(gca,'Fontsize',14)
 figure; hold on; box on;
 
 time = simDataPSA(index(1)).simData.Time/30;
-j2 = [find(strcmp(simDataPSA(index(1)).simData.DataNames,'chemo_sens') )];
-j3 = [find(strcmp(simDataPSA(index(1)).simData.DataNames,'chemo_res') )];
+j2 = [find(strcmp(simDataPSA(index(1)).simData.DataNames,'C1') )];
+j3 = [find(strcmp(simDataPSA(index(1)).simData.DataNames,'C2') )];
 for i =1:n_PSA
     plot(simDataPSA(index(i)).simData.Time/30, ...
          simDataPSA(index(i)).simData.Data(:,j2) + simDataPSA(index(i)).simData.Data(:,j3) ,'DisplayName',num2str(index(i)), 'LineWidth', 2)
