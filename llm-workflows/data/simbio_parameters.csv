@@ -5,7 +5,7 @@ day,1,day,"SimBiology unit parameter for time scale, mapped to 'second' with con
 vol_cell,1288.24933751266,micrometer^3/cell,"Average cancer cell volume calculated from diameter, used in tumor volume equation V_T and initial conditions",
 vol_Tcell,175.015709799539,micrometer^3/cell,"Average T cell volume calculated from diameter, contributes to total tumor volume alongside cancer cells",
 Ve_T,1,dimensionless,"Cellular volume fraction of tumor tissue, used as denominator in tumor volume calculation V_T = (cells*vol_cell)/Ve_T",
-C_total,0,cell,"Total cancer cell count across all phenotypes (chemo_sens+chemo_res), calculated variable used in growth dynamics and T cell interactions",
+C_total,0,cell,"Total cancer cell count across all phenotypes (C1+C2), calculated variable used in growth dynamics and T cell interactions",
 T_total,0,cell,"Total activated CD8+ T cell count in tumor compartment, calculated variable used in cytotoxicity and recruitment dynamics",
 T_total_LN,0,cell,"Total activated T cell count in tumor-draining lymph nodes, calculated variable for tracking immune activation",
 R_Tcell,1,cell/day,"Calculated rate of cancer cell cytotoxicity by CD8+ T cells, derived from k_C_CD8 baseline rate modified by checkpoint inhibition (PD-1/PD-L1, CTLA-4) and ECM-mediated suppression Hill functions","Calculated variable"
@@ -13,23 +13,23 @@ Tregs_,0,cell,"Total regulatory T cell count, calculated variable used in T effe
 H_APC,0.5,dimensionless,"Hill function for APC-mediated Treg activation by self-antigens (P0), calculated from mature APC levels and P0 presentation in lymph nodes using TCR-MHC binding dynamics","Calculated variable"
 H_mAPC,1,dimensionless,"Hill function for mature APC-mediated CD8+ T cell activation by tumor antigens (P1), calculated from mature APC levels and P1 presentation in lymph nodes using TCR-MHC binding dynamics","Calculated variable"
 H_APCh,1,dimensionless,"Hill function for mature APC-mediated CD4+ helper T cell activation by tumor neoantigens, calculated from mature APC levels and neoantigen presentation in lymph nodes","Calculated variable"
-H_PD1_chemo_sens,0.9,dimensionless,"Hill function for PD-1/PD-L1 checkpoint inhibition of T cells by chemotherapy-sensitive cancer cells, calculated from receptor-ligand binding dynamics",
+H_PD1_C1,0.9,dimensionless,"Hill function for PD-1/PD-L1 checkpoint inhibition of T cells by chemotherapy-sensitive cancer cells, calculated from receptor-ligand binding dynamics",
 H_PD1_APC,0.9,dimensionless,"Hill function for PD-1/PD-L1 checkpoint inhibition of T cells by APCs, calculated from receptor-ligand binding dynamics",
-H_CD28_chemo_sens,0.1,dimensionless,"Hill function for CD28 costimulatory signaling from chemotherapy-sensitive cancer cells, calculated from CD28-CD80/CD86 binding",
+H_CD28_C1,0.1,dimensionless,"Hill function for CD28 costimulatory signaling from chemotherapy-sensitive cancer cells, calculated from CD28-CD80/CD86 binding",
 H_CD28_APC,0.1,dimensionless,"Hill function for CD28 costimulatory signaling from APCs, calculated from CD28-CD80/CD86 binding dynamics",
-k_chemo_sens_growth,0.0066,1/day,"Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
-k_chemo_sens_death,0.0001,1/day,"Baseline apoptotic death rate of chemotherapy-sensitive cancer clone, independent of immune or therapy effects",
+k_C1_growth,0.0066,1/day,"Intrinsic growth rate of chemotherapy-sensitive cancer clone, used in Gompertzian/logistic growth models",
+k_C1_death,0.0001,1/day,"Baseline apoptotic death rate of chemotherapy-sensitive cancer clone, independent of immune or therapy effects",
 C_max,10000000000,cell,"Tumor carrying capacity for logistic growth, dynamically updated to vasculature capacity V_T.K in model","Desai 2006, PMID: 16489089"
-k_chemo_sens_therapy,0,1/day,"Therapy-induced death rate for chemotherapy-sensitive cancer cells, represents additional mortality from cytotoxic drugs beyond baseline apoptosis","Treatment-dependent"
+k_C1_therapy,0,1/day,"Therapy-induced death rate for chemotherapy-sensitive cancer cells, represents additional mortality from cytotoxic drugs beyond baseline apoptosis","Treatment-dependent"
 initial_tumour_diameter,2.23,centimeter,"Initial tumor diameter used to calculate starting cancer cell number from volume, varied in PSA (1.43-3.03 cm)",
 k_K_g,7.37,1/day,"Rate of tumor vasculature growth driven by angiogenic factors, used in vascular capacity expansion model K dynamics","Xiang 2014, PMID: 24700742"
 k_K_d,8e-05,1/day,"Rate of tumor vasculature degradation/collapse proportional to tumor burden, used in vascular capacity reduction model","Xiang 2014, PMID: 24700742"
 k_vas_Csec,0.00011,picogram/cell/day,"Rate of angiogenic factor secretion by cancer cells (VEGF-like factors), drives tumor vasculature growth through k_K_g pathway","Volk 2008, PMID: 18516298"
 k_vas_deg,16.6,1/day,"Degradation rate of angiogenic factors in tumor microenvironment, regulates vascular growth signaling duration","Finley 2011, PMID: 22104283"
 c_vas_50,2410,picogram/milliliter,"Half-maximal angiogenic factor concentration for tumor vasculature growth, determines sensitivity of vascular expansion to angiogenic stimuli","Fitted to growth dynamics"
-k_chemo_res_growth,0.0066,1/day,"Intrinsic growth rate of chemotherapy-resistant cancer clone","Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089"
-k_chemo_res_death,0.0001,1/day,"Baseline apoptotic death rate of chemotherapy-resistant cancer clone","Palsson 2013, PMID: 24074340"
-k_chemo_res_therapy,0,1/day,"Therapy-induced death rate for chemotherapy-resistant cancer cells, typically much lower than sensitive clone due to resistance mechanisms","Treatment-dependent"
+k_C2_growth,0.0066,1/day,"Intrinsic growth rate of chemotherapy-resistant cancer clone","Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089"
+k_C2_death,0.0001,1/day,"Baseline apoptotic death rate of chemotherapy-resistant cancer clone","Palsson 2013, PMID: 24074340"
+k_C2_therapy,0,1/day,"Therapy-induced death rate for chemotherapy-resistant cancer cells, typically much lower than sensitive clone due to resistance mechanisms","Treatment-dependent"
 div_Tregs,1160000,dimensionless,"T cell receptor diversity for regulatory T cells, representing repertoire size for self-antigen recognition","Robins 2009, PMID: 19706884"
 n_Treg_clones,63,dimensionless,"Number of regulatory T cell clones recognizing self-antigens (P0), determines the fraction of Treg repertoire that can be activated by tissue-specific antigens in lymph nodes","Estimated from TCR repertoire analysis"
 q_nTreg_LN_in,0.1,1/day,"Rate of naive regulatory T cell transport into tumor-draining lymph nodes, determines the naive Treg influx available for activation by self-antigens presented by APCs","Autissier 2010, PMID: 20099249"
@@ -102,8 +102,8 @@ k_p0_deg,144,1/day,"Rate of processed self-antigen P0 epitope degradation in end
 k_P0_on,144000,1/day/molarity,"Rate of self-antigen P0 epitope binding to MHC class II molecules in APC endosomes, determines presentation efficiency to regulatory T cells","Agrawal and Linderman 1996, PMID: 8944895"
 k_P0_d1,1e-07,molarity,"Dissociation constant for self-antigen P0-MHC class II binding, determines stability and presentation strength of P0 epitopes to Tregs","Stone 2015, PMID: 25618219"
 p0_50,2.64550264550265e-05,molecule/micrometer^2,"Half-maximal self-antigen P0-MHC class II density for regulatory T cell activation in immunological synapse, determines Treg activation threshold","Kimachi 1997, PMID: 9464819"
-P0_chemo_sens,5.4e-13,mole/cell,"Intracellular concentration of self-antigen P0 in chemotherapy-sensitive cancer cells, released upon cell death to activate regulatory T cells","Milo 2013, PMID: 24114984"
-P0_chemo_res,5.4e-13,mole/cell,"Intracellular concentration of self-antigen P0 in chemotherapy-resistant cancer cells, released upon cell death to activate regulatory T cells","Milo 2013, PMID: 24114984"
+P0_C1,5.4e-13,mole/cell,"Intracellular concentration of self-antigen P0 in chemotherapy-sensitive cancer cells, released upon cell death to activate regulatory T cells","Milo 2013, PMID: 24114984"
+P0_C2,5.4e-13,mole/cell,"Intracellular concentration of self-antigen P0 in chemotherapy-resistant cancer cells, released upon cell death to activate regulatory T cells","Milo 2013, PMID: 24114984"
 A_syn,37.8,micrometer^2,"Surface area of immunological synapse between T cell and APC/cancer cell, determines contact area for receptor-ligand interactions and signaling","Jansson 2005, PMID: 16034096"
 A_Tcell,151.310411930437,micrometer^2,"Total surface area of T cell membrane, used to calculate receptor densities and normalize checkpoint molecule expression levels","Chapman 1981, PMID: 6975780"
 A_cell,572.55526111674,micrometer^2,"Total surface area of cancer cell membrane, used to calculate checkpoint molecule densities (PD-L1, CD80, CD86) and normalize expression levels","Abramczyk 2015, PMID: 25730442"
@@ -122,8 +122,8 @@ k_p1_deg,144,1/day,"Rate of processed tumor antigen P1 epitope degradation in en
 k_P1_on,144000,1/day/molarity,"Rate of tumor antigen P1 epitope binding to MHC class I molecules in APC endosomes, determines cross-presentation efficiency to CD8+ T cells","Agrawal and Linderman 1996, PMID: 8944895"
 k_P1_d1,1e-08,molarity,"Dissociation constant for tumor antigen P1-MHC class I binding, determines stability and presentation strength of P1 epitopes to CD8+ T cells","Stone 2015, PMID: 25618219"
 p1_50,2.64550264550265e-05,molecule/micrometer^2,"Half-maximal tumor antigen P1-MHC class I density for CD8+ T cell activation in immunological synapse, determines T effector activation threshold","Kimachi 1997, PMID: 9464819"
-P1_chemo_sens,5.4e-13,mole/cell,"Intracellular concentration of tumor-specific antigen P1 in chemotherapy-sensitive cancer cells, released upon cell death for cross-presentation to CD8+ T cells","Milo 2013, PMID: 24114984"
-P1_chemo_res,5.4e-13,mole/cell,"Intracellular concentration of tumor-specific antigen P1 in chemotherapy-resistant cancer cells, released upon cell death for cross-presentation to CD8+ T cells","Milo 2013, PMID: 24114984"
+P1_C1,5.4e-13,mole/cell,"Intracellular concentration of tumor-specific antigen P1 in chemotherapy-sensitive cancer cells, released upon cell death for cross-presentation to CD8+ T cells","Milo 2013, PMID: 24114984"
+P1_C2,5.4e-13,mole/cell,"Intracellular concentration of tumor-specific antigen P1 in chemotherapy-resistant cancer cells, released upon cell death for cross-presentation to CD8+ T cells","Milo 2013, PMID: 24114984"
 k_M1p1_TCR_on,1,1/(second*molecule/micrometer^2),"Rate of CD8+ TCR binding to tumor antigen P1-MHC class I complex on APC surface, initiates CD8+ T cell activation cascade","Lever 2014, PMID: 25145757"
 k_M1p1_TCR_off,1,1/second,"Rate of CD8+ TCR dissociation from P1-MHC class I complex, determines duration of activation signaling and T effector priming strength","Lever 2014, PMID: 25145757"
 k_M1p1_TCR_p,1,1/second,"Rate of conformational changes in P1-MHC-TCR complex during CD8+ T cell signaling, modulates activation signal strength and effector differentiation","Lever 2014, PMID: 25145757"
@@ -196,12 +196,12 @@ T_PD1_total,27900,molecule,"Total number of PD-1 checkpoint receptors per T cell
 T_CD28_total,184000,molecule,"Total number of CD28 costimulatory receptors per T cell surface, determines maximum binding capacity for CD80/CD86 and costimulation potential","Jansson 2005, PMID: 16034096"
 T_CTLA4_syn,8000,molecule,"Number of CTLA-4 inhibitory receptors per T cell in immunological synapse, competes with CD28 for CD80/CD86 binding and suppresses activation","Jansson 2005, PMID: 16034096"
 T_PDL1_total,83700,molecule,"Total number of PD-L1 molecules per activated T cell surface, enables reverse checkpoint signaling and T cell fratricide","Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Gatalica 2014, PMID: 25392179"
-chemo_sens_PDL1_base,120000,molecule,"Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance","Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179"
-r_PDL2_chemo_sens,0.07,dimensionless,"Ratio of PD-L2 to PD-L1 checkpoint ligands on chemotherapy-sensitive cancer cells, determines relative contribution of PD-L2 pathway to T cell inhibition","Cheng 2014, PMID: 23417675"
-chemo_sens_CD80_total,80000,molecule,"Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition","Jansson 2005, PMID: 16034096"
-chemo_sens_CD86_total,860000,molecule,"Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80","Jansson 2005, PMID: 16034096"
-syn_T_chemo_sens_PDL1_total,0,molecule/micrometer^2,"Total PD-L1 density in T cell-chemotherapy-sensitive cancer cell immunological synapse, calculated variable representing checkpoint ligand availability for PD-1 binding","Calculated from surface expression"
-syn_T_chemo_sens_PDL2_total,0,molecule/micrometer^2,"Total PD-L2 density in T cell-chemotherapy-sensitive cancer cell immunological synapse, calculated variable representing alternative checkpoint ligand for PD-1 binding","Calculated from surface expression"
+C1_PDL1_base,120000,molecule,"Baseline number of PD-L1 checkpoint ligands per chemotherapy-sensitive cancer cell surface, enhanced by IFN-γ (r_PDL1_IFNg fold) for adaptive immune resistance","Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179"
+r_PDL2_C1,0.07,dimensionless,"Ratio of PD-L2 to PD-L1 checkpoint ligands on chemotherapy-sensitive cancer cells, determines relative contribution of PD-L2 pathway to T cell inhibition","Cheng 2014, PMID: 23417675"
+C1_CD80_total,80000,molecule,"Total number of CD80 costimulatory ligands per chemotherapy-sensitive cancer cell surface, enables direct T cell costimulation or CTLA-4 inhibition","Jansson 2005, PMID: 16034096"
+C1_CD86_total,860000,molecule,"Total number of CD86 costimulatory ligands per chemotherapy-sensitive cancer cell surface, primary costimulatory ligand with higher expression than CD80","Jansson 2005, PMID: 16034096"
+syn_T_C1_PDL1_total,0,molecule/micrometer^2,"Total PD-L1 density in T cell-chemotherapy-sensitive cancer cell immunological synapse, calculated variable representing checkpoint ligand availability for PD-1 binding","Calculated from surface expression"
+syn_T_C1_PDL2_total,0,molecule/micrometer^2,"Total PD-L2 density in T cell-chemotherapy-sensitive cancer cell immunological synapse, calculated variable representing alternative checkpoint ligand for PD-1 binding","Calculated from surface expression"
 APC_PDL1_base,120000,molecule,"Baseline number of PD-L1 checkpoint ligands per antigen-presenting cell surface, provides inhibitory signals during T cell priming in lymph nodes","Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179"
 r_PDL2APC,0.07,dimensionless,"Ratio of PD-L2 to PD-L1 checkpoint ligands on antigen-presenting cells, determines relative contribution of PD-L2 pathway to T cell priming inhibition","Cheng 2014, PMID: 23417675"
 APC_CD80_total,80000,molecule,"Total number of CD80 costimulatory ligands per antigen-presenting cell surface, provides costimulatory signals for T cell activation and priming","Jansson 2005, PMID: 16034096"
