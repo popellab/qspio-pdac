@@ -14,7 +14,7 @@ fprintf('=== Single Patient Validation ===\n');
 
 % Model Setup
 immune_oncology_model_PDAC;
-dose_schedule = schedule_dosing({'nivolumab','nabPaclitaxel'}, 'nivolumab_dose', 20, 'nivolumab_schedule', [0,14,30]);
+dose_schedule = schedule_dosing({'nivolumab','GVAX'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
 
 % Simulation Configuration  
 model = simulation_config(model, 'solver', 'sundials', 'time', 0:1:365, 'abs_tolerance', 1e-12, 'rel_tolerance', 1e-9);
@@ -23,6 +23,11 @@ verify(model);
 %% Parameter Setup
 % Parameters are loaded by the model script using hierarchical approach
 single_patient_model = copyobj(model);
+
+% Override specific parameters for testing (example):
+% param_obj = sbioselect(single_patient_model, 'Name', 'gamma_T_aPD1', 'Type', 'parameter');
+% set(param_obj, 'Value', 1e-6);  % Set to desired value
+% fprintf('Overrode gamma_T_aPD1 to %.3e\n', 1e-6);
 
 %% Run Simulation
 fprintf('\n=== Running Simulation ===\n');
@@ -62,16 +67,6 @@ end
 %% Generate Plots
 fprintf('\n=== Creating Plots ===\n');
 
-% Plot 1: Patient trajectory
-
-fig_trajectory = plot_patient_trajectory(result, 1, single_patient_model);
-if ~isempty(fig_trajectory)
-    figure(fig_trajectory);
-    sgtitle('Single Patient Validation - Nivolumab + Nab-Paclitaxel', 'FontSize', 14, 'FontWeight', 'bold');
-    fprintf('✅ Patient trajectory plot created\n');
-end
-
-% Plot 2: Comprehensive QSP plots
 fig_handles = plot_qsp_comprehensive(result, single_patient_model, ...
     'patient_id', 'Validation\_Patient', ...
     'save_plots', false, ...

@@ -97,24 +97,15 @@ end
 
 %% Execute SSH Batch Jobs (Always Async)
 fprintf('\n=== Executing SSH Batch Jobs ===\n');
-
+% need to run rf_plex first
 % Submit jobs - always returns immediately with job metadata
-[results, metadata] = batch_execute(model, params_in, dose_schedule, psa_config, batch_config, ...
+[~,~] = batch_execute(model, params_in, dose_schedule, psa_config, batch_config, ...
     'project_name', 'pdac_2025', 'seed', seed);
 
 %% Handle Results
-if isempty(results)
-    % Either jobs just submitted OR already submitted previously
-    fprintf('\nMonitor jobs manually via SSH, then collect results with:\n');
-    fprintf('  [results, metadata] = batch_execute(''collect_results'', ''%s'');\n\n', metadata.state_file);
-    [results, metadata] = batch_execute('collect_results', metadata.state_file);
 
-    return; % Exit - user will collect results manually when ready
-    
-else
-    % Cached results loaded from previous collection
-    fprintf('\n✅ Previously collected results loaded!\n');
-end
+[results, metadata] = batch_execute('collect_results', metadata.state_file);
+
 
 %% Standard PSA Analysis Pipeline
 fprintf('\n=== PSA Analysis Pipeline ===\n');

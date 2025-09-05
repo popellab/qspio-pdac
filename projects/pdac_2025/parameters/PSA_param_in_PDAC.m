@@ -46,11 +46,11 @@ function params = PSA_param_in_PDAC
 params.names = {};
 
 % Cancer cell growth rate
-% params.names = [params.names; 'k_chemo_sens_growth'];
-% params.k_chemo_sens_growth.Median = log(0.0066);
-% params.k_chemo_sens_growth.Sigma = 0.7;
-% params.k_chemo_sens_growth.Sampling   = 'lognormal';
-% params.k_chemo_sens_growth.ScreenName = 'Rate of tumor growth';
+% params.names = [params.names; 'k_C1_growth'];
+% params.k_C1_growth.Median = log(0.0066);
+% params.k_C1_growth.Sigma = 0.7;
+% params.k_C1_growth.Sampling   = 'lognormal';
+% params.k_C1_growth.ScreenName = 'Rate of tumor growth';
 
 % params.names = [params.names; 'k_C_resist'];
 % params.k_C_resist.UpperBound = 1e-4;
@@ -58,12 +58,12 @@ params.names = {};
 % params.k_C_resist.Sampling   = 'loguniform';
 % params.k_C_resist.ScreenName = 'Rate of chemo-resistance development to cabozantinib';
 
-% chemo_sens basal death rate
-% params.names = [params.names; 'k_chemo_sens_death'];
-% params.k_chemo_sens_death.UpperBound = 0.001;
-% params.k_chemo_sens_death.LowerBound = 0.00001;
-% params.k_chemo_sens_death.Sampling   = 'loguniform';
-% params.k_chemo_sens_death.ScreenName = 'Rate of apoptotic cancer cell death';
+% C1 basal death rate
+% params.names = [params.names; 'k_C1_death'];
+% params.k_C1_death.UpperBound = 0.001;
+% params.k_C1_death.LowerBound = 0.00001;
+% params.k_C1_death.Sampling   = 'loguniform';
+% params.k_C1_death.ScreenName = 'Rate of apoptotic cancer cell death';
 
 % T cell exhaustion by cancer cell
 % params.names = [params.names; 'k_T1'];
@@ -134,11 +134,11 @@ params.T_PD1_total.LowerBound = 1.2e4;
 params.T_PD1_total.Sampling   = 'loguniform';
 params.T_PD1_total.ScreenName = 'Average number of PD1 per T cell';
 % Average Baseline PDL1 Expression on Tumor/Immune cells in tumor
-params.names = [params.names; 'chemo_sens_PDL1_base'];
-params.chemo_sens_PDL1_base.UpperBound = 8e4*20/6;
-params.chemo_sens_PDL1_base.LowerBound = 5e4;
-params.chemo_sens_PDL1_base.Sampling   = 'loguniform';
-params.chemo_sens_PDL1_base.ScreenName = 'Baseline number of PDL1 per chemotherapy-sensitive cancer cell';
+params.names = [params.names; 'C1_PDL1_base'];
+params.C1_PDL1_base.UpperBound = 8e4*20/6;
+params.C1_PDL1_base.LowerBound = 5e4;
+params.C1_PDL1_base.Sampling   = 'loguniform';
+params.C1_PDL1_base.ScreenName = 'Baseline number of PDL1 per chemotherapy-sensitive cancer cell';
 % Average Baseline PDL1 Expression on mAPCs in TDLN
 params.names = [params.names; 'APC_PDL1_base'];
 params.APC_PDL1_base.UpperBound = 8e4*20/6;
@@ -153,11 +153,11 @@ params.PD1_50.Sampling   = 'lognormal';
 params.PD1_50.ScreenName = 'Half-maximal PD1-PDL1 for Teff inhibition';
 
 % Ratio between PDL1 and PDL2 expression in tumor
-params.names = [params.names; 'r_PDL2_chemo_sens'];
-params.r_PDL2_chemo_sens.UpperBound = 0.1;
-params.r_PDL2_chemo_sens.LowerBound = 0.001;
-params.r_PDL2_chemo_sens.Sampling   = 'loguniform';
-params.r_PDL2_chemo_sens.ScreenName = 'PDL2/PDL1 ratio on chemotherapy-sensitive cancer cells';
+params.names = [params.names; 'r_PDL2_C1'];
+params.r_PDL2_C1.UpperBound = 0.1;
+params.r_PDL2_C1.LowerBound = 0.001;
+params.r_PDL2_C1.Sampling   = 'loguniform';
+params.r_PDL2_C1.ScreenName = 'PDL2/PDL1 ratio on chemotherapy-sensitive cancer cells';
 % Ratio between PDL1 and PDL2 expression on APC
 params.names = [params.names; 'r_PDL2APC'];
 params.r_PDL2APC.UpperBound = 0.1;
