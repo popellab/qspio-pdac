@@ -104,6 +104,10 @@ if (first_call)
         set(p,'Notes',['T cell activation half-maximal IL2 concentration ' params.IL2_50.Notes]);
     p = addparameter(model,'IL2_50_Treg',params.IL2_50_Treg.Value,'ValueUnits',params.IL2_50_Treg.Units);
         set(p,'Notes',['Treg activation half-maximal IL2 concentration ' params.IL2_50_Treg.Notes]);
+    p  = addparameter(model,'w_IL2_CD8',params.w_IL2_CD8.Value,'ValueUnits',params.w_IL2_CD8.Units);   % CD8 << Treg
+        set(p,'Notes',['Relative fraction of IL2 that mature CD8+ T cells consume ' params.w_IL2_CD8.Notes]);
+    p  = addparameter(model,'w_IL2_Treg',params.w_IL2_Treg.Value,'ValueUnits',params.w_IL2_Treg.Units);   % CD8 << Treg
+        set(p,'Notes',['Relative fraction of IL2 that Tregs consume ' params.w_IL2_Treg.Notes]);
     p = addparameter(model,'N0',params.N0.Value,'ValueUnits',params.N0.Units);
         set(p,'Notes',['numer of activated T cell generation by TCR signaling only' params.N0.Notes]);
     p = addparameter(model,'N_costim',params.N_costim.Value,'ValueUnits',params.N_costim.Units);
@@ -232,14 +236,14 @@ if (first_call)
         set(reaction,'Notes','IL2 degradation');
     % IL2 Consumption
     reaction = addreaction(model,'V_LN.IL2 -> null');
-        set(reaction,'ReactionRate','k_IL2_cons*V_LN.CD8*V_LN.IL2/(IL2_50+V_LN.IL2)');
+        set(reaction,'ReactionRate','w_IL2_CD8*k_IL2_cons*V_LN.CD8*V_LN.IL2/(IL2_50+V_LN.IL2)');
         set(reaction,'Notes','IL2 consumption by T cells');
 end
 
-% IL2 Consumption by Tregs
+% IL2 Consumption by Tregs (weighted)
 reaction = addreaction(model,'V_LN.IL2 -> null');
-    set(reaction,'ReactionRate','k_IL2_cons*V_LN.T*V_LN.IL2/(IL2_50_Treg+V_LN.IL2)');
-    set(reaction,'Notes','IL2 consumption by Tregs');
+    set(reaction,'ReactionRate','w_IL2_Treg*k_IL2_cons*V_LN.T*V_LN.IL2/(IL2_50_Treg+V_LN.IL2)');
+    set(reaction,'Notes','IL2 consumption by Tregs (weighted)');
 
 % Add Rules
 if (first_call)

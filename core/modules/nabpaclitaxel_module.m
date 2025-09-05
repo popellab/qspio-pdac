@@ -127,8 +127,8 @@ NabP = addspecies(model.Compartment(3),'NabP',0,'InitialAmountUnits','nanomolari
 
 addrule(model,'V_T.NabP = r_nabp*V_1.NabP/MW_nabp','repeatedAssignment');
 
-reaction = addreaction(model,'V_T.chemo_sens -> V_T.C_x');
-    set(reaction,'ReactionRate','k_C_nabp*V_T.chemo_sens*(V_T.NabP/(V_T.NabP+IC50_nabp))*min(C_total,Kc_nabp)/C_total'); % *(1-C_total/(C_total+Kc_nabp))
+reaction = addreaction(model,'V_T.C1 -> V_T.C_x');
+    set(reaction,'ReactionRate','k_C_nabp*V_T.C1*(V_T.NabP/(V_T.NabP+IC50_nabp))*min(C_total,Kc_nabp)/C_total'); % *(1-C_total/(C_total+Kc_nabp))
     set(reaction,'Notes','Cancer cell death by nab-paclitaxel ');
 
 %% Resistance
@@ -137,11 +137,11 @@ k_C_resist_nab = addparameter(model,'k_C_resist_nab',params.k_C_resist_nab.Value
 r_resist = addparameter(model,'r_resist',params.r_resist.Value,'ValueUnits',params.r_resist.Units);
     set(r_resist,'Notes',['Number of folds increase of nab-paclitaxel EC50 in resistant cancer clones ' params.r_resist.Notes]);
 
-reaction = addreaction(model,'V_T.chemo_sens -> V_T.chemo_res');
-    set(reaction,'ReactionRate','k_C_resist_nab*V_T.chemo_sens*H_TGFb');
+reaction = addreaction(model,'V_T.C1 -> V_T.C2');
+    set(reaction,'ReactionRate','k_C_resist_nab*V_T.C1*H_TGFb');
     set(reaction,'Notes','Cancer cell resistance to nab-paclitaxel ');
-reaction = addreaction(model,'V_T.chemo_res -> V_T.C_x');
-    set(reaction,'ReactionRate','k_C_nabp*V_T.chemo_res*(V_T.NabP/(V_T.NabP+IC50_nabp*r_resist))*min(C_total,Kc_nabp)/C_total');
+reaction = addreaction(model,'V_T.C2 -> V_T.C_x');
+    set(reaction,'ReactionRate','k_C_nabp*V_T.C2*(V_T.NabP/(V_T.NabP+IC50_nabp*r_resist))*min(C_total,Kc_nabp)/C_total');
     set(reaction,'Notes','Resistant cancer cell death by nab-paclitaxel ');
 
 % Get Model Rules for Updating
@@ -149,16 +149,16 @@ model_rules = get(model,'Rules');
 
 % Update Cancer Killing by Nab-Paclitaxel
 for j = 1:length(model_rules)
-    if ~isempty(strfind(model_rules(j).Rule, 'k_chemo_sens_therapy_nabp')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
+    if ~isempty(strfind(model_rules(j).Rule, 'k_C1_therapy_nabp')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
         model_rules(j).Rule = [model_rules(j).Rule ' + k_C_nabp*(V_T.NabP/(V_T.NabP+IC50_nabp))*min(C_total,Kc_nabp)/C_total'];
-    elseif ~isempty(strfind(model_rules(j).Rule, 'k_chemo_res_therapy_nabp')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
+    elseif ~isempty(strfind(model_rules(j).Rule, 'k_C2_therapy_nabp')) && isempty(strfind(model_rules(j).Rule, 'k_C_nabp'))
         model_rules(j).Rule = [model_rules(j).Rule ' + k_C_nabp*(V_T.NabP/(V_T.NabP+IC50_nabp*r_resist))*min(C_total,Kc_nabp)/C_total'];
     end
 end
 
 % set tumour growth rate of the resistant the same as the sensitive clone
-addrule(model,'k_chemo_res_growth = k_chemo_sens_growth','repeatedAssignment');
-addrule(model,'k_chemo_res_death = k_chemo_sens_death','repeatedAssignment');
+addrule(model,'k_C2_growth = k_C1_growth','repeatedAssignment');
+addrule(model,'k_C2_death = k_C1_death','repeatedAssignment');
 
 
 %% Vascularization
