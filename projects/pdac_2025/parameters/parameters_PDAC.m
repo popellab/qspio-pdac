@@ -80,20 +80,20 @@ params.k_C_death.Units = '1/day';
 params.k_C_death.Notes = '(Palsson 2013, PMID: 24074340)';
 
 % Chemotherapy-sensitive cancer clone parameters
-params.k_chemo_sens_growth.Value = 0.0066;
-params.k_chemo_sens_growth.Units = '1/day';
-params.k_chemo_sens_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
-params.k_chemo_sens_death.Value = 0.0001;
-params.k_chemo_sens_death.Units = '1/day';
-params.k_chemo_sens_death.Notes = '(Palsson 2013, PMID: 24074340)';
+params.k_C1_growth.Value = 0.0066;
+params.k_C1_growth.Units = '1/day';
+params.k_C1_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
+params.k_C1_death.Value = 0.0001;
+params.k_C1_death.Units = '1/day';
+params.k_C1_death.Notes = '(Palsson 2013, PMID: 24074340)';
 
 % Chemotherapy-resistant cancer clone parameters
-params.k_chemo_res_growth.Value = 0.0066;
-params.k_chemo_res_growth.Units = '1/day';
-params.k_chemo_res_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
-params.k_chemo_res_death.Value = 0.0001;
-params.k_chemo_res_death.Units = '1/day';
-params.k_chemo_res_death.Notes = '(Palsson 2013, PMID: 24074340)';
+params.k_C2_growth.Value = 0.0066;
+params.k_C2_growth.Units = '1/day';
+params.k_C2_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
+params.k_C2_death.Value = 0.0001;
+params.k_C2_death.Units = '1/day';
+params.k_C2_death.Notes = '(Palsson 2013, PMID: 24074340)';
 % Maximal Tumor Capacity
 params.C_max.Value = 1e10;
 params.C_max.Units = 'cell';
@@ -234,6 +234,13 @@ params.IL2_50.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.IL2_50_Treg.Value = 0.32; % 0.0032
 params.IL2_50_Treg.Units = 'nanomolarity';
 params.IL2_50_Treg.Notes = '(Wang and Smith 1987, PMID: 3116143)';
+% IL2 Consumption Weighting Factors
+params.w_IL2_CD8.Value = 1.0;
+params.w_IL2_CD8.Units = 'dimensionless';
+params.w_IL2_CD8.Notes = 'IL-2 consumption weight for CD8 cells (CD8 << Treg)';
+params.w_IL2_Treg.Value = 1.0;
+params.w_IL2_Treg.Units = 'dimensionless';
+params.w_IL2_Treg.Notes = 'IL-2 consumption weight for Treg cells (Treg dominant)';
 % Baseline Number of Activated T Cell Generations
 params.N0.Value = 2;
 params.N0.Units = 'dimensionless';
@@ -1539,3 +1546,54 @@ params.vol_Fibcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
 params.vol_CAFcell.Value = 1600;
 params.vol_CAFcell.Units = 'micrometer^3/cell';
 params.vol_CAFcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
+
+%% GVAX Parameters
+% GVAX clearance
+params.k_GVAX_clearance.Value = 0.1;
+params.k_GVAX_clearance.Units = '1/day';
+params.k_GVAX_clearance.Notes = 'GVAX cell clearance rate from tumor';
+
+% GVAX-induced APC recruitment
+params.k_GVAX_recruit.Value = 0; %1e6;
+params.k_GVAX_recruit.Units = 'cell/milliliter/day';
+params.k_GVAX_recruit.Notes = 'Maximum rate of GVAX-induced APC recruitment density';
+
+params.EC50_GVAX_recruit.Value = 5e7;
+params.EC50_GVAX_recruit.Units = 'cell';
+params.EC50_GVAX_recruit.Notes = 'EC50 for GVAX-induced APC recruitment (in GVAX_cells units)';
+
+% GVAX-enhanced APC maturation
+params.k_GVAX_mature.Value = 0; %0.1;
+params.k_GVAX_mature.Units = '1/day';
+params.k_GVAX_mature.Notes = 'Maximum rate of GVAX-enhanced APC maturation';
+
+params.EC50_GVAX_mature.Value = 5e7;
+params.EC50_GVAX_mature.Units = 'cell';
+params.EC50_GVAX_mature.Notes = 'EC50 for GVAX-enhanced APC maturation (in GVAX_cells units)';
+
+% GVAX-induced direct antigen release (reduced to background level)
+params.k_GVAX_antigen.Value = 1e-3;
+params.k_GVAX_antigen.Units = 'nanomolarity/cell/day';
+params.k_GVAX_antigen.Notes = 'Rate of direct antigen release per GVAX cell per day (background level)';
+
+% GM-CSF production and degradation
+params.k_GMCSF_prod.Value = 1e-10;
+params.k_GMCSF_prod.Units = 'nanomolarity/cell/day';
+params.k_GMCSF_prod.Notes = 'GM-CSF production rate per GVAX cell per day';
+
+params.k_GMCSF_deg.Value = 5.0;
+params.k_GMCSF_deg.Units = '1/day';
+params.k_GMCSF_deg.Notes = 'GM-CSF degradation/clearance rate (half-life ~3 hours)';
+
+% GM-CSF-mediated APC effects
+params.k_GMCSF_recruit.Value = 1e6;
+params.k_GMCSF_recruit.Units = 'cell/(milliliter*day)';
+params.k_GMCSF_recruit.Notes = 'Rate of GM-CSF-enhanced APC recruitment to tumor';
+
+params.EC50_GMCSF.Value = 0.5;
+params.EC50_GMCSF.Units = 'nanomolarity';
+params.EC50_GMCSF.Notes = 'EC50 for GM-CSF-mediated APC recruitment and maturation';
+
+params.k_GMCSF_mature.Value = 0.1;
+params.k_GMCSF_mature.Units = '1/day';
+params.k_GMCSF_mature.Notes = 'Rate of GM-CSF-enhanced APC maturation';
