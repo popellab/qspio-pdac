@@ -1,0 +1,105 @@
+function model = cancer_module(model, species_name, params, varargin)
+	%CANCER_MODULE Add a tumor growth submodel to a SimBiology model.
+	%
+	%   model = cancer_module(model, species_name, params, ...) adds a cancer
+	%   cell species to the specified compartment and includes logistic or
+	%   Gompertzian growth, death, and vascular interactions.
+	%
+	%   Optional inputs (name-value pairs):
+	%       'initial_amount' - initial tumor burden (default: 1)
+	%       'model_type'     - 'Logistic' or 'Gompertzian' (default: 'Logistic')
+	%       'compartment'    - name of the compartment to place the cancer cell (default: 'V_T')
+
+			in = inputParser;
+			addOptional(in, 'initial_amount', 1);
+			addOptional(in, 'model_type', 'Logistic', @(s)ischar(s));
+			addOptional(in, 'compartment', 'V_T', @(s)ischar(s));
+			parse(in, varargin{:});
+
+			init = in.Results.initial_amount;
+			model_type = in.Results.model_type;
+			comp_name = in.Results.compartment;
+
+			% Lookup compartment
+			comp = sbioselect(model, 'Type', 'compartment', 'Name', comp_name);
+			if isempty(comp)
+					error('Compartment "%s" not found in model.', comp_name);
+			end
+
+			% Add cancer species
+			C = addspecies(comp, 'C', init, 'InitialAmountUnits', 'cell');
+			set(C, 'Notes', 'Number of cancer cells in tumor');
+
+			% Add growth and death parameters
+			k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false);
+			set(k_growth, 'Notes', ['Cancer growth rate: ' params.(['k_' species_name '_growth']).Notes]);
+
+			k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false);
+			set(k_death, 'Notes', ['Cancer death rate: ' params.(['k_' species_name '_death']).Notes]);
+
+			% Add carrying capacity
+			try
+					C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false);
+					set(C_max, 'Notes', ['Carrying capacity: ' params.C_max.Notes]);
+					first_call = true;
+			catch
+					first_call = false;
+			end
+
+			% Therapy parameter and rule
+			param = addparameter(model, ['k_' species_name '_therapy'], 0, 'ValueUnits', '1/day', 'ConstantValue', false);
+			set(param, 'Notes', 'Therapy-induced death rate');
+			addrule(model, ['k_' species_name '_therapy = 0/day'], 'repeatedAssignment');
+
+			% Initial tumor diameter (once)
+			try
+					p = addparameter(model, 'initial_tumour_diameter', params.initial_tumour_diameter.Value, 'ValueUnits', params.initial_tumour_diameter.Units);
+					set(p, 'Notes', 'Pre-treatment tumor diameter');
+			catch
+			end
+
+			% Add growth reaction
+			switch lower(model_type)
+					case 'gompertzian'
+							rate = ['k_' species_name '_growth*V_T.C*log(max(C_max/(C_total+cell), 1))'];
+					otherwise
+							rate = ['k_' species_name '_growth*V_T.C*(1 - C_total/C_max)'];
+			end
+			addreaction(model, 'null -> V_T.C', 'ReactionRate', rate, 'Notes', 'Tumor cell growth');
+
+			% Add death reaction
+			addreaction(model, 'V_T.C -> V_T.C_x', 'ReactionRate', ['k_' species_name '_death*V_T.C'], 'Notes', 'Tumor cell death');
+
+			% Add vasculature only on first call
+			if first_call
+					addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units);
+					addspecies(comp, 'c_vas', 0, 'InitialAmountUnits', 'picogram/milliliter');
+
+					addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', false);
+					addparameter(model, 'k_K_d', params.k_K_d.Value, 'ValueUnits', params.k_K_d.Units, 'ConstantValue', false);
+					addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', false);
+					addparameter(model, 'k_vas_deg', params.k_vas_deg.Value, 'ValueUnits', params.k_vas_deg.Units, 'ConstantValue', false);
+					addparameter(model, 'c_vas_50', params.c_vas_50.Value, 'ValueUnits', params.c_vas_50.Units, 'ConstantValue', false);
+
+					addrule(model, 'C_max = V_T.K', 'repeatedAssignment');
+					addreaction(model, 'null -> V_T.c_vas', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'Angiogenic secretion');
+					addreaction(model, 'V_T.c_vas -> null', 'ReactionRate', 'k_vas_deg*V_T.c_vas', 'Notes', 'Angiogenic degradation');
+					addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_K_g*C_total*V_T.c_vas/(V_T.c_vas + c_vas_50)', 'Notes', 'Vascular growth');
+					addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_K_d*V_T.K*(C_total/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
+					addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
+			end
+
+			% Eradication threshold
+			addevent(model, 'V_T.C < 0.5*cell', 'V_T.C = 0.01*cell');
+
+			% Update C_total rule
+			model_rules = get(model, 'Rules');
+			total_cancer_rule = model_rules(2);
+			rule = get(total_cancer_rule, 'Rule');
+			set(total_cancer_rule, 'Rule', [rule ' + V_T.' species_name]);
+
+			% Rename
+			rename(C, species_name);
+			rename(k_growth, ['k_' species_name '_growth']);
+			rename(k_death, ['k_' species_name '_death']);
+	end
