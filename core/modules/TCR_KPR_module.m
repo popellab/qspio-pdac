@@ -47,7 +47,8 @@ elseif strcmp(Tcell_name, 'T1')
 else
     clone_param = ['n_' Tcell_name '_clones']; % fallback for other types
 end
-P_T = ['A_s.' Mp '/' clone_param];
+%P_T = ['A_s.' Mp '/' clone_param];
+P_T = ['(H_xpres) * (A_s.' Mp ')/' clone_param];
 K_D = ['k_TCR_off/k_TCR_on'];
 C_T   = ['(0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot)) )'];
 alpha = ['(k_TCR_p /( k_TCR_off + k_TCR_p))'];
