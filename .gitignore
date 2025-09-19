@@ -38,9 +38,8 @@ projects/*/cache/
 projects/*/slurm_jobs/
 projects/*/batch_jobs/
 
-# LLM batch processing files
-llm-workflows/batch_jobs/
-llm-workflows/to-review/
+# LLM extracted parameters (working directory)
+to-review/
 
 # Sensitive configuration files
 **/batch_credentials.yaml
