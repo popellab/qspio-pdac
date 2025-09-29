@@ -71,37 +71,86 @@ def compute_definition_hash(definition: Dict[str, Any], definition_type: str = "
     return hash_bytes.hex()[:8]
 
 
-def normalize_model_context(model_context: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def normalize_model_context(model_context):
     """
     Normalize model context entries for stable hashing.
+
+    Handles both dict format (with derived_from_context and reactions_and_rules)
+    and list format (for backwards compatibility).
 
     Ensures consistent ordering and format of model context entries
     so that semantically identical contexts produce the same hash.
 
     Args:
-        model_context: List of model context entries
+        model_context: Dict or list of model context entries
 
     Returns:
-        Normalized model context list
+        Normalized model context
     """
-    normalized = []
+    # Handle new dict format
+    if isinstance(model_context, dict):
+        normalized = {}
 
+        # Normalize derived_from_context (only names, not descriptions)
+        if "derived_from_context" in model_context:
+            derived_from = []
+            for item in model_context["derived_from_context"]:
+                if isinstance(item, dict):
+                    derived_from.append(item.get("name", ""))
+                else:
+                    derived_from.append(str(item))
+            normalized["derived_from_context"] = sorted(derived_from)
+
+        # Normalize reactions_and_rules
+        if "reactions_and_rules" in model_context:
+            reactions = []
+            for entry in model_context["reactions_and_rules"]:
+                normalized_entry = {}
+
+                # Add fields in consistent order (excluding descriptions)
+                for field in ["reaction", "reaction_rate", "rule", "rule_type"]:
+                    if field in entry:
+                        normalized_entry[field] = entry[field]
+
+                # For other_parameters and other_species, extract just names (not descriptions)
+                if "other_parameters" in entry:
+                    if isinstance(entry["other_parameters"], list):
+                        names = [item.get("name", item) if isinstance(item, dict) else str(item)
+                                for item in entry["other_parameters"]]
+                        normalized_entry["other_parameters"] = sorted(names)
+
+                if "other_species" in entry:
+                    if isinstance(entry["other_species"], list):
+                        names = [item.get("name", item) if isinstance(item, dict) else str(item)
+                                for item in entry["other_species"]]
+                        normalized_entry["other_species"] = sorted(names)
+
+                reactions.append(normalized_entry)
+
+            # Sort entries by composite key
+            def safe_sort_key(x):
+                reaction = str(x.get("reaction", "")) if x.get("reaction") is not None else ""
+                rule = str(x.get("rule", "")) if x.get("rule") is not None else ""
+                reaction_rate = str(x.get("reaction_rate", "")) if x.get("reaction_rate") is not None else ""
+                return (reaction, rule, reaction_rate)
+
+            reactions.sort(key=safe_sort_key)
+            normalized["reactions_and_rules"] = reactions
+
+        return normalized
+
+    # Handle old list format (for backwards compatibility)
+    normalized = []
     for entry in model_context:
         normalized_entry = {}
-
-        # Add fields in consistent order
         for field in ["reaction", "reaction_rate", "rule", "rule_type", "other_parameters", "other_species"]:
             if field in entry:
                 if field in ["other_parameters", "other_species"] and isinstance(entry[field], list):
-                    # Sort lists for stable ordering
                     normalized_entry[field] = sorted(entry[field])
                 else:
                     normalized_entry[field] = entry[field]
-
         normalized.append(normalized_entry)
 
-    # Sort entries by a composite key for stable ordering
-    # Convert all values to strings to handle mixed types (str/float/NaN)
     def safe_sort_key(x):
         reaction = str(x.get("reaction", "")) if x.get("reaction") is not None else ""
         rule = str(x.get("rule", "")) if x.get("rule") is not None else ""
@@ -109,7 +158,6 @@ def normalize_model_context(model_context: List[Dict[str, Any]]) -> List[Dict[st
         return (reaction, rule, reaction_rate)
 
     normalized.sort(key=safe_sort_key)
-
     return normalized
 
 

@@ -69,18 +69,19 @@ class ModelDefinitionExporter:
             simbio_species_df = self._load_simbio_species()
             model_context_df = self._load_model_context()
 
-            # Generate definitions (initial pass without cross-references)
-            param_definitions = self._generate_parameter_definitions(simbio_params_df, model_context_df)
-            species_definitions = self._generate_species_definitions(simbio_species_df)
-
-            # Update cross-references with hash information
-            self._update_cross_references(param_definitions, species_definitions)
+            # Generate parameter definitions only (no species definitions)
+            # These are intermediary YAML files for CSV generation
+            param_definitions = self._generate_parameter_definitions(
+                simbio_params_df,
+                model_context_df,
+                simbio_species_df
+            )
 
             # Save definitions if output directory specified
             if output_dir:
-                self._save_definitions(param_definitions, species_definitions, output_dir)
+                self._save_definitions(param_definitions, output_dir)
 
-            return param_definitions, species_definitions
+            return param_definitions
 
         finally:
             # Clean up temporary directory
@@ -137,9 +138,18 @@ class ModelDefinitionExporter:
         return pd.read_csv(context_file)
 
     def _generate_parameter_definitions(self, simbio_params_df: pd.DataFrame,
-                                       model_context_df: pd.DataFrame) -> Dict[str, Any]:
-        """Generate parameter definition dictionaries."""
+                                       model_context_df: pd.DataFrame,
+                                       simbio_species_df: pd.DataFrame) -> Dict[str, Any]:
+        """Generate parameter definition dictionaries.
+
+        These are intermediary YAML files that will be processed to create
+        the CSV list for LLM workflows.
+        """
         param_definitions = {}
+
+        # Create lookup dictionaries for descriptions
+        param_descriptions = dict(zip(simbio_params_df['Name'], simbio_params_df['Notes']))
+        species_descriptions = dict(zip(simbio_species_df['Name'], simbio_species_df['Notes']))
 
         for _, param_row in simbio_params_df.iterrows():
             param_name = param_row['Name']
@@ -160,15 +170,19 @@ class ModelDefinitionExporter:
             ].to_dict('records')
 
             # Create parameter definition (no value - that goes in parameter estimates)
+            # Note: These YAMLs are intermediary files for generating CSV lists
             definition = {
                 "parameter_definition": {
                     "name": param_name,
                     "units": param_row['Units'],
                     "description": str(param_row['Notes']) if pd.notna(param_row['Notes']) else "",
                     "derived_from": derived_from_list,  # Track parent parameters for matching
-                    "model_context": self._process_model_context(param_context),
-                    "canonical_scale": self._infer_canonical_scale(param_row),
-                    "tags": self._infer_parameter_tags(param_name, param_row)
+                    "model_context": self._process_model_context(
+                        param_context,
+                        param_descriptions,
+                        species_descriptions,
+                        derived_from_list
+                    )
                 }
             }
 
@@ -219,8 +233,17 @@ class ModelDefinitionExporter:
 
         return species_definitions
 
-    def _process_model_context(self, context_entries: List[Dict]) -> List[Dict[str, Any]]:
-        """Process model context entries into the expected format."""
+    def _process_model_context(self, context_entries: List[Dict],
+                               param_descriptions: Dict[str, str],
+                               species_descriptions: Dict[str, str],
+                               derived_from_list: List[str]) -> List[Dict[str, Any]]:
+        """Process model context entries with full descriptions.
+
+        Includes descriptions for:
+        - other_parameters: All parameters appearing in the reaction/rule
+        - other_species: All species appearing in the reaction/rule
+        - derived_from: All parent parameters this parameter is derived from
+        """
         processed = []
 
         for entry in context_entries:
@@ -230,17 +253,51 @@ class ModelDefinitionExporter:
                     return default
                 return str(value) if value is not None else default
 
+            # Process other parameters with descriptions
+            other_params = self._parse_list_string(entry.get("OtherParameters", "[]"))
+            other_params_with_desc = []
+            for pname in other_params:
+                desc = param_descriptions.get(pname, "")
+                other_params_with_desc.append({
+                    "name": pname,
+                    "description": str(desc) if pd.notna(desc) else ""
+                })
+
+            # Process other species with descriptions
+            species_list = self._extract_species_from_json(entry.get("OtherSpeciesWithNotes", "[]"))
+            other_species_with_desc = []
+            for sname in species_list:
+                desc = species_descriptions.get(sname, "")
+                other_species_with_desc.append({
+                    "name": sname,
+                    "description": str(desc) if pd.notna(desc) else ""
+                })
+
             processed_entry = {
                 "reaction": clean_value(entry.get("Reaction")),
                 "reaction_rate": clean_value(entry.get("ReactionRate")),
                 "rule": clean_value(entry.get("Rule")),
                 "rule_type": clean_value(entry.get("RuleType")),
-                "other_parameters": self._parse_list_string(entry.get("OtherParameters", "[]")),
-                "other_species": self._extract_species_from_json(entry.get("OtherSpeciesWithNotes", "[]"))
+                "other_parameters": other_params_with_desc,
+                "other_species": other_species_with_desc
             }
             processed.append(processed_entry)
 
-        return processed
+        # Add derived_from parameter descriptions at the top level
+        # (not per-reaction, since this applies to the whole parameter)
+        derived_from_with_desc = []
+        for pname in derived_from_list:
+            desc = param_descriptions.get(pname, "")
+            derived_from_with_desc.append({
+                "name": pname,
+                "description": str(desc) if pd.notna(desc) else ""
+            })
+
+        # Return context with derived_from info included
+        return {
+            "derived_from_context": derived_from_with_desc,
+            "reactions_and_rules": processed
+        }
 
     def _update_cross_references(self, param_definitions: Dict[str, Any], species_definitions: Dict[str, Any]):
         """Update other_parameters and other_species to include name:hash references."""
@@ -448,16 +505,17 @@ class ModelDefinitionExporter:
 
         return tags
 
-    def _save_definitions(self, param_definitions: Dict[str, Any],
-                         species_definitions: Dict[str, Any], output_dir: str):
-        """Save definition files to output directory."""
+    def _save_definitions(self, param_definitions: Dict[str, Any], output_dir: str):
+        """Save parameter definition files to output directory.
+
+        These are intermediary YAML files that will be processed to create
+        CSV lists for LLM workflows.
+        """
         output_path = Path(output_dir)
 
-        # Create output directories
+        # Create output directory
         param_dir = output_path / "parameter_definitions"
-        species_dir = output_path / "species_definitions"
         param_dir.mkdir(parents=True, exist_ok=True)
-        species_dir.mkdir(parents=True, exist_ok=True)
 
         # Save parameter definitions
         for name, info in param_definitions.items():
@@ -465,14 +523,7 @@ class ModelDefinitionExporter:
             with open(file_path, 'w') as f:
                 yaml.dump(info["definition"], f, default_flow_style=False, sort_keys=False)
 
-        # Save species definitions
-        for name, info in species_definitions.items():
-            file_path = species_dir / info["filename"]
-            with open(file_path, 'w') as f:
-                yaml.dump(info["definition"], f, default_flow_style=False, sort_keys=False)
-
         print(f"Saved {len(param_definitions)} parameter definitions to {param_dir}")
-        print(f"Saved {len(species_definitions)} species definitions to {species_dir}")
 
 
 def main():
@@ -487,10 +538,9 @@ def main():
     args = parser.parse_args()
 
     exporter = ModelDefinitionExporter(args.project_repo, args.model_script)
-    param_defs, species_defs = exporter.export_definitions(args.output)
+    param_defs = exporter.export_definitions(args.output)
 
     print(f"\nExported {len(param_defs)} parameter definitions")
-    print(f"Exported {len(species_defs)} species definitions")
 
 
 if __name__ == "__main__":
