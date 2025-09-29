@@ -61,10 +61,13 @@ try
     % CCL2 Parameters
     p = addparameter(model,'k_CCL2_sec',params.k_CCL2_sec.Value,'ValueUnits',params.k_CCL2_sec.Units);
         set(p,'Notes',['rate of CCL2 secretion ' params.k_CCL2_sec.Notes]);
+        set(p,'UserData',params.k_CCL2_sec.derivedFrom);
     p = addparameter(model,'k_CCL2_deg',params.k_CCL2_deg.Value,'ValueUnits',params.k_CCL2_deg.Units);
         set(p,'Notes',['rate of CCL2 degradation ' params.k_CCL2_deg.Notes]);
+        set(p,'UserData',params.k_CCL2_deg.derivedFrom);
     p = addparameter(model,'CCL2_50',params.CCL2_50.Value,'ValueUnits',params.CCL2_50.Units);
         set(p,'Notes',['Half-maximal CCL2 level of MDSC recruitment ' params.CCL2_50.Notes]);
+        set(p,'UserData',params.CCL2_50.derivedFrom);
     % CCL2 secretion by MDSCs and Cancer cells
     reaction = addreaction(model,'null -> V_T.CCL2');
         set(reaction,'ReactionRate','k_CCL2_sec*C_total');
@@ -80,25 +83,34 @@ end
 % Add Parameters
 k_MDSC_rec = addparameter(model,'k_MDSC_rec',params.k_MDSC_rec.Value,'ValueUnits',params.k_MDSC_rec.Units);
     set(k_MDSC_rec,'Notes',['Rate of MDSC recruitment into the tumor ' params.k_MDSC_rec.Notes]);
+    set(k_MDSC_rec,'UserData',params.k_MDSC_rec.derivedFrom);
 k_MDSC_death = addparameter(model,'k_MDSC_death',params.k_MDSC_death.Value,'ValueUnits',params.k_MDSC_death.Units);
     set(k_MDSC_death,'Notes',['Rate of MDSC death ' params.k_MDSC_death.Notes]);
+    set(k_MDSC_death,'UserData',params.k_MDSC_death.derivedFrom);
 
 p = addparameter(model,'k_NO_deg',params.k_NO_deg.Value,'ValueUnits',params.k_NO_deg.Units);
     set(p,'Notes',['rate of NO degradation ' params.k_NO_deg.Notes]);
+    set(p,'UserData',params.k_NO_deg.derivedFrom);
 p = addparameter(model,'k_ArgI_deg',params.k_ArgI_deg.Value,'ValueUnits',params.k_ArgI_deg.Units);
     set(p,'Notes',['rate of ArgI degradation ' params.k_ArgI_deg.Notes]);
+    set(p,'UserData',params.k_ArgI_deg.derivedFrom);
 
 p = addparameter(model,'k_NO_sec',params.k_NO_sec.Value,'ValueUnits',params.k_NO_sec.Units);
     set(p,'Notes',['rate of NO secretion from MDSCs ' params.k_NO_sec.Notes]);
+    set(p,'UserData',params.k_NO_sec.derivedFrom);
 p = addparameter(model,'k_ArgI_sec',params.k_ArgI_sec.Value,'ValueUnits',params.k_ArgI_sec.Units);
     set(p,'Notes',['rate of ArgI secretion ' params.k_ArgI_sec.Notes]);
+    set(p,'UserData',params.k_ArgI_sec.derivedFrom);
 
 p = addparameter(model,'ArgI_50_Teff',params.ArgI_50_Teff.Value,'ValueUnits',params.ArgI_50_Teff.Units);
     set(p,'Notes',['rate of ArgI-induced T cell death ' params.ArgI_50_Teff.Notes]);
+    set(p,'UserData',params.ArgI_50_Teff.derivedFrom);
 p = addparameter(model,'NO_50_Teff',params.NO_50_Teff.Value,'ValueUnits',params.NO_50_Teff.Units);
     set(p,'Notes',['rate of NO-induced T cell death ' params.NO_50_Teff.Notes]);
+    set(p,'UserData',params.NO_50_Teff.derivedFrom);
 p = addparameter(model,'ArgI_50_Treg',params.ArgI_50_Treg.Value,'ValueUnits',params.ArgI_50_Treg.Units);
     set(p,'Notes',['Half-maximal ArgI level of Treg expansion ' params.ArgI_50_Treg.Notes]);
+    set(p,'UserData',params.ArgI_50_Treg.derivedFrom);
 
 % Add Reactions
 % Recruitment of MDSC (Huang 2006, PMID: 17257744)
@@ -155,12 +167,16 @@ model_rules = get(model,'Rules');
 if (inostat)
     p = addparameter(model,'IC50_inostat_C',params.IC50_inostat_C.Value,'ValueUnits',params.IC50_inostat_C.Units);
         set(p,'Notes',['-inostat concentration for half-maximal tumor cell death ' params.IC50_inostat_C.Notes]);
+        set(p,'UserData',params.IC50_inostat_C.derivedFrom);
     p = addparameter(model,'IC50_inostat_NO',params.IC50_inostat_NO.Value,'ValueUnits',params.IC50_inostat_NO.Units);
         set(p,'Notes',['half-maximal -inostat concentration for NO inhibition ' params.IC50_inostat_NO.Notes]);
+        set(p,'UserData',params.IC50_inostat_NO.derivedFrom);
     p = addparameter(model,'IC50_inostat_CCL2',params.IC50_inostat_CCL2.Value,'ValueUnits',params.IC50_inostat_CCL2.Units);
         set(p,'Notes',['half-maximal -inostat concentration for CCL2 inhibition ' params.IC50_inostat_CCL2.Notes]);
+        set(p,'UserData',params.IC50_inostat_CCL2.derivedFrom);
     p = addparameter(model,'IC50_inostat_ArgI',params.IC50_inostat_ArgI.Value,'ValueUnits',params.IC50_inostat_ArgI.Units);
         set(p,'Notes',['half-maximal -inostat concentration for Arg I inhibition ' params.IC50_inostat_ArgI.Notes]);
+        set(p,'UserData',params.IC50_inostat_ArgI.derivedFrom);
 
     H_inostat_C = addparameter(model,'H_inostat_C',1,'ValueUnits','dimensionless','ConstantValue',false);
         set(H_inostat_C,'Notes','Hill function for -inostat-mediated inhibition on cancer cell growth');

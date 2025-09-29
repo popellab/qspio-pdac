@@ -57,70 +57,99 @@ addrule(model,'Tregs_ = V_T.Treg','repeatedAssignment');
 % Add Parameters
 nCD4_div = addparameter(model,'nCD4_div',params.nCD4_div.Value,'ValueUnits',params.nCD4_div.Units);
     set(nCD4_div,'Notes',['T Cell Diversity ',params.nCD4_div.Notes]);
+    set(nCD4_div,'UserData',params.nCD4_div.derivedFrom);
 n_clones_slf = addparameter(model,'n_clones_slf',params.n_clones_slf.Value,'ValueUnits',params.n_clones_slf.Units);
     set(n_clones_slf,'Notes',['Number of self-antigen-specific T cell clones ' params.n_clones_slf.Notes]);
+    set(n_clones_slf,'UserData',params.n_clones_slf.derivedFrom);
 q_nCD4_LN_in = addparameter(model,'q_nCD4_LN_in',params.q_nCD4_LN_in.Value,'ValueUnits',params.q_nCD4_LN_in.Units);
     set(q_nCD4_LN_in,'Notes',['Rate of naive T cell transport into the LN ' params.q_nCD4_LN_in.Notes]);
+    set(q_nCD4_LN_in,'UserData',params.q_nCD4_LN_in.derivedFrom);
 q_CD4_LN_out = addparameter(model,'q_CD4_LN_out',params.q_CD4_LN_out.Value,'ValueUnits',params.q_CD4_LN_out.Units);
     set(q_CD4_LN_out,'Notes',['Rate of activated T cell transport out of the LN ' params.q_CD4_LN_out.Notes]);
+    set(q_CD4_LN_out,'UserData',params.q_CD4_LN_out.derivedFrom);
 q_nCD4_LN_out = addparameter(model,'q_nCD4_LN_out',params.q_nCD4_LN_out.Value,'ValueUnits',params.q_nCD4_LN_out.Units);
     set(q_nCD4_LN_out,'Notes',['Rate of naive T cell transport out of the LN ' params.q_nCD4_LN_out.Notes]);
+    set(q_nCD4_LN_out,'UserData',params.q_nCD4_LN_out.derivedFrom);
 k_nCD4_act = addparameter(model,'k_nCD4_act',params.k_nCD4_act.Value,'ValueUnits',params.k_nCD4_act.Units);
     set(k_nCD4_act,'Notes',[species_name ' activation rate ' params.k_nCD4_act.Notes]);
+    set(k_nCD4_act,'UserData',params.k_nCD4_act.derivedFrom);
 k_CD4_pro = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units);
     set(k_CD4_pro,'Notes',[species_name ' proliferation rate ' params.k_CD4_pro.Notes]);
+    set(k_CD4_pro,'UserData',params.k_CD4_pro.derivedFrom);
 k_CD4_death = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units);
     set(k_CD4_death,'Notes',[species_name ' death rate ' params.k_CD4_death.Notes]);
+    set(k_CD4_death,'UserData',params.k_CD4_death.derivedFrom);
 q_CD4_P_in = addparameter(model,'q_CD4_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units);
     set(q_CD4_P_in,'Notes',['rate of ' species_name ' transport into the peripheral compartment ' params.q_CD4_P_in.Notes]);
+    set(q_CD4_P_in,'UserData',params.q_CD4_P_in.derivedFrom);
 q_CD4_P_out = addparameter(model,'q_CD4_P_out',params.q_CD4_P_out.Value,'ValueUnits',params.q_CD4_P_out.Units);
     set(q_CD4_P_out,'Notes',['rate of ' species_name ' transport out of the peripheral compartment ' params.q_CD4_P_out.Notes]);
+    set(q_CD4_P_out,'UserData',params.q_CD4_P_out.derivedFrom);
 q_CD4_T_in = addparameter(model,'q_CD4_T_in',params.q_CD4_T_in.Value,'ValueUnits',params.q_CD4_T_in.Units);
     set(q_CD4_T_in,'Notes',['rate of ' species_name ' transport into the tumor compartment ' params.q_CD4_T_in.Notes]);
+    set(q_CD4_T_in,'UserData',params.q_CD4_T_in.derivedFrom);
 q_nCD4_P_in = addparameter(model,'q_nCD4_P_in',params.q_nCD4_P_in.Value,'ValueUnits',params.q_nCD4_P_in.Units);
     set(q_nCD4_P_in,'Notes',['rate of n' species_name ' transport into the peripheral compartment ' params.q_nCD4_P_in.Notes]);
+    set(q_nCD4_P_in,'UserData',params.q_nCD4_P_in.derivedFrom);
 % q_nCD4_T_in = addparameter(model,'q_nCD4_T_in',params.q_nCD4_T_in.Value,'ValueUnits',params.q_nCD4_T_in.Units);
 %     set(q_nCD4_T_in,'Notes',['rate of n' species_name ' transport into the tumor compartment ' params.q_nCD4_T_in.Notes]);
 q_nCD4_P_out = addparameter(model,'q_nCD4_P_out',params.q_nCD4_P_out.Value,'ValueUnits',params.q_nCD4_P_out.Units);
     set(q_nCD4_P_out,'Notes',['rate of n' species_name ' transport out of the peripheral compartment ' params.q_nCD4_P_out.Notes]);
+    set(q_nCD4_P_out,'UserData',params.q_nCD4_P_out.derivedFrom);
 Q_nCD4_thym = addparameter(model,'Q_nCD4_thym',params.Q_nCD4_thym.Value,'ValueUnits',params.Q_nCD4_thym.Units);
     set(Q_nCD4_thym,'Notes',['Thymic output of n',species_name,' ', params.Q_nCD4_thym.Notes]);
+    set(Q_nCD4_thym,'UserData',params.Q_nCD4_thym.derivedFrom);
 k_nCD4_pro = addparameter(model,'k_nCD4_pro',params.k_nCD4_pro.Value,'ValueUnits',params.k_nCD4_pro.Units);
     set(k_nCD4_pro,'Notes',['rate of n',species_name,' proliferation ', params.k_nCD4_pro.Notes]);
+    set(k_nCD4_pro,'UserData',params.k_nCD4_pro.derivedFrom);
 K_nT_pro = addparameter(model,'K_nT_pro',params.K_nT_pro.Value,'ValueUnits',params.K_nT_pro.Units);
     set(K_nT_pro,'Notes',['half-maximal peripheral proliferation of of n',species_name,' ', params.K_nT_pro.Notes]);
+    set(K_nT_pro,'UserData',params.K_nT_pro.derivedFrom);
 k_nT_death = addparameter(model,'k_nT_death',params.k_nT_death.Value,'ValueUnits',params.k_nT_death.Units);
     set(k_nT_death,'Notes',['rate of n',species_name,' death ', params.k_nT_death.Notes]);
+    set(k_nT_death,'UserData',params.k_nT_death.derivedFrom);
 
 % IL2 Parameters
 if (first_call)
     p = addparameter(model,'k_IL2_deg',params.k_IL2_deg.Value,'ValueUnits',params.k_IL2_deg.Units);
         set(p,'Notes',['rate of IL2 degradation ' params.k_IL2_deg.Notes]);
+        set(p,'UserData',params.k_IL2_deg.derivedFrom);
     p = addparameter(model,'k_IL2_cons',params.k_IL2_cons.Value,'ValueUnits',params.k_IL2_cons.Units);
         set(p,'Notes',['rate of IL2 consumption by T cells ' params.k_IL2_cons.Notes]);
+        set(p,'UserData',params.k_IL2_cons.derivedFrom);
     p = addparameter(model,'k_IL2_sec',params.k_IL2_sec.Value,'ValueUnits',params.k_IL2_sec.Units);
         set(p,'Notes',['rate of IL2 secretion from T cells ' params.k_IL2_sec.Notes]);
+        set(p,'UserData',params.k_IL2_sec.derivedFrom);
     p = addparameter(model,'IL2_50',params.IL2_50.Value,'ValueUnits',params.IL2_50.Units);
         set(p,'Notes',['T cell activation half-maximal IL2 concentration ' params.IL2_50.Notes]);
+        set(p,'UserData',params.IL2_50.derivedFrom);
     p = addparameter(model,'IL2_50_Treg',params.IL2_50_Treg.Value,'ValueUnits',params.IL2_50_Treg.Units);
         set(p,'Notes',['Treg activation half-maximal IL2 concentration ' params.IL2_50_Treg.Notes]);
+        set(p,'UserData',params.IL2_50_Treg.derivedFrom);
     p  = addparameter(model,'w_IL2_CD8',params.w_IL2_CD8.Value,'ValueUnits',params.w_IL2_CD8.Units);   % CD8 << Treg
         set(p,'Notes',['Relative fraction of IL2 that mature CD8+ T cells consume ' params.w_IL2_CD8.Notes]);
+        set(p,'UserData',params.w_IL2_CD8.derivedFrom);
     p  = addparameter(model,'w_IL2_Treg',params.w_IL2_Treg.Value,'ValueUnits',params.w_IL2_Treg.Units);   % CD8 << Treg
         set(p,'Notes',['Relative fraction of IL2 that Tregs consume ' params.w_IL2_Treg.Notes]);
+        set(p,'UserData',params.w_IL2_Treg.derivedFrom);
     p = addparameter(model,'N0',params.N0.Value,'ValueUnits',params.N0.Units);
         set(p,'Notes',['numer of activated T cell generation by TCR signaling only' params.N0.Notes]);
+        set(p,'UserData',params.N0.derivedFrom);
     p = addparameter(model,'N_costim',params.N_costim.Value,'ValueUnits',params.N_costim.Units);
         set(p,'Notes',['numer of activated T cell generation by co-stimulatory signaling only ' params.N_costim.Notes]);
+        set(p,'UserData',params.N_costim.derivedFrom);
     p = addparameter(model,'N_IL2_CD8',params.N_IL2_CD8.Value,'ValueUnits',params.N_IL2_CD8.Units);
         set(p,'Notes',['maximum number of activated T cell generations due to IL2 ' params.N_IL2_CD8.Notes]);
+        set(p,'UserData',params.N_IL2_CD8.derivedFrom);
     p = addparameter(model,'N_IL2_CD4',params.N_IL2_CD4.Value,'ValueUnits',params.N_IL2_CD4.Units);
         set(p,'Notes',['maximum number of activated T cell generations due to IL2 ' params.N_IL2_CD4.Notes]);
+        set(p,'UserData',params.N_IL2_CD4.derivedFrom);
 end
 
 try % only add once
     k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units);
         set(k_Treg,'Notes',['Rate of T cell death by Tregs ' params.k_Treg.Notes]);
+        set(k_Treg,'UserData',params.k_Treg.derivedFrom);
 catch
 end
 
