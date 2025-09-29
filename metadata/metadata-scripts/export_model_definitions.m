@@ -72,17 +72,27 @@ function export_model_definitions(model_script, temp_dir)
             parameterNotes = {parameters.Notes};
 
             % Extract derivedFrom from UserData
-            parameterDerivedFrom = cell(1, length(parameters));
+            parameterDerivedFrom = strings(1, length(parameters));
             for i = 1:length(parameters)
                 userData = parameters(i).UserData;
                 if iscell(userData) && ~isempty(userData)
                     % Join cell array to comma-separated string
-                    parameterDerivedFrom{i} = strjoin(userData, ',');
-                elseif ischar(userData) || isstring(userData)
-                    parameterDerivedFrom{i} = char(userData);
+                    derivedStr = strjoin(userData, ',');
+                    parameterDerivedFrom(i) = string(derivedStr);
+                elseif ~isempty(userData)
+                    % Convert to single string
+                    if ischar(userData)
+                        parameterDerivedFrom(i) = string(userData);
+                    elseif isstring(userData)
+                        % Join multiple strings if it's a string array
+                        parameterDerivedFrom(i) = strjoin(userData, ',');
+                    else
+                        % Unknown type, convert to string
+                        parameterDerivedFrom(i) = string(parameterNames{i});
+                    end
                 else
                     % Default to parameter name if UserData not set
-                    parameterDerivedFrom{i} = parameterNames{i};
+                    parameterDerivedFrom(i) = string(parameterNames{i});
                 end
             end
 
@@ -110,7 +120,7 @@ function export_model_definitions(model_script, temp_dir)
             'VariableNames', {'Name', 'Value', 'Units', 'Notes', 'DerivedFrom'});
 
         param_file = fullfile(temp_dir, 'simbio_parameters.csv');
-        writetable(T_params, param_file);
+        writetable(T_params, param_file, 'QuoteStrings', true);
         fprintf('Parameters exported to: %s\n', param_file);
 
         % Export species
