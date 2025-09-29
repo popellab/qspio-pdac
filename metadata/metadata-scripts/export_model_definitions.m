@@ -35,6 +35,7 @@ function export_model_definitions(model_script, temp_dir)
             parameterValues = {};
             parameterUnits = {};
             parameterNotes = {};
+            parameterDerivedFrom = {};
         else
             % Get all repeated assignment rules to identify parameters to skip
             fprintf('Identifying parameters updated via repeatedAssignment rules...\n');
@@ -70,6 +71,21 @@ function export_model_definitions(model_script, temp_dir)
             parameterUnits = {parameters.Units};
             parameterNotes = {parameters.Notes};
 
+            % Extract derivedFrom from UserData
+            parameterDerivedFrom = cell(1, length(parameters));
+            for i = 1:length(parameters)
+                userData = parameters(i).UserData;
+                if iscell(userData) && ~isempty(userData)
+                    % Join cell array to comma-separated string
+                    parameterDerivedFrom{i} = strjoin(userData, ',');
+                elseif ischar(userData) || isstring(userData)
+                    parameterDerivedFrom{i} = char(userData);
+                else
+                    % Default to parameter name if UserData not set
+                    parameterDerivedFrom{i} = parameterNames{i};
+                end
+            end
+
             % Create mask for parameters to keep (not in repeatedAssignmentTargets)
             keepMask = true(size(parameterNames));
             for i = 1:length(parameterNames)
@@ -84,13 +100,14 @@ function export_model_definitions(model_script, temp_dir)
             parameterValues = parameterValues(keepMask);
             parameterUnits = parameterUnits(keepMask);
             parameterNotes = parameterNotes(keepMask);
+            parameterDerivedFrom = parameterDerivedFrom(keepMask);
 
             fprintf('Exported %d parameters (excluded %d repeatedAssignment targets)\n', ...
                 length(parameterNames), sum(~keepMask));
         end
 
-        T_params = table(parameterNames', parameterValues', parameterUnits', parameterNotes', ...
-            'VariableNames', {'Name', 'Value', 'Units', 'Notes'});
+        T_params = table(parameterNames', parameterValues', parameterUnits', parameterNotes', parameterDerivedFrom', ...
+            'VariableNames', {'Name', 'Value', 'Units', 'Notes', 'DerivedFrom'});
 
         param_file = fullfile(temp_dir, 'simbio_parameters.csv');
         writetable(T_params, param_file);

@@ -144,9 +144,17 @@ class ModelDefinitionExporter:
         for _, param_row in simbio_params_df.iterrows():
             param_name = param_row['Name']
 
-            # Get model context entries for this parameter
+            # Get derivedFrom list - this is comma-separated list of parent parameter names
+            derived_from_str = param_row.get('DerivedFrom', param_name)
+            if pd.isna(derived_from_str):
+                derived_from_list = [param_name]
+            else:
+                derived_from_list = [p.strip() for p in str(derived_from_str).split(',')]
+
+            # Get model context entries for ALL parameters in derivedFrom list
+            # This allows composite/renamed parameters to track their original contexts
             param_context = model_context_df[
-                model_context_df['Parameter'] == param_name
+                model_context_df['Parameter'].isin(derived_from_list)
             ].to_dict('records')
 
             # Create parameter definition (no value - that goes in parameter estimates)
@@ -155,6 +163,7 @@ class ModelDefinitionExporter:
                     "name": param_name,
                     "units": param_row['Units'],
                     "description": str(param_row['Notes']) if pd.notna(param_row['Notes']) else "",
+                    "derived_from": derived_from_list,  # Track parent parameters for matching
                     "model_context": self._process_model_context(param_context),
                     "canonical_scale": self._infer_canonical_scale(param_row),
                     "tags": self._infer_parameter_tags(param_name, param_row)
