@@ -201,6 +201,14 @@ class ModelDefinitionExporter:
                 qualified_name = f"{compartment}.{species_name}"
                 species_descriptions[qualified_name] = description
 
+        # Also extract species and compartments from model_context with their descriptions
+        # This captures compartments (like V_C, V_P, V_T) which aren't in simbio_species_df
+        unique_species_and_compartments = self._extract_unique_species(model_context_df)
+        for name, info in unique_species_and_compartments.items():
+            # Only add if not already present (simbio_species takes priority)
+            if name not in species_descriptions:
+                species_descriptions[name] = info.get("description", "")
+
         # Load parameter definitions from parameters_core.m as fallback
         # For parameters in derived_from that aren't in the model
         param_file_descriptions = self._load_parameter_file_descriptions()
@@ -328,10 +336,14 @@ class ModelDefinitionExporter:
                 })
 
             # Process other species with descriptions
+            # Check model first, then parameter file as fallback (for compartments defined as parameters)
             species_list = self._extract_species_from_json(entry.get("OtherSpeciesWithNotes", "[]"))
             other_species_with_desc = []
             for sname in species_list:
                 desc = species_descriptions.get(sname, "")
+                if not desc or pd.isna(desc):
+                    # Fallback to parameter file (e.g., for compartments like V_C, V_P)
+                    desc = param_file_descriptions.get(sname, "")
                 other_species_with_desc.append({
                     "name": sname,
                     "description": str(desc) if pd.notna(desc) else ""
