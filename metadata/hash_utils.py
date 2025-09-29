@@ -161,69 +161,6 @@ def normalize_model_context(model_context):
     return normalized
 
 
-def compute_batch_hashes(definitions: Dict[str, Dict[str, Any]], definition_type: str = "parameter") -> Dict[str, str]:
-    """
-    Compute hashes for a batch of definitions.
-
-    Args:
-        definitions: Dict of name -> definition
-        definition_type: "parameter" or "species"
-
-    Returns:
-        Dict of name -> hash
-    """
-    return {
-        name: compute_definition_hash(definition, definition_type)
-        for name, definition in definitions.items()
-    }
-
-
-def validate_hash_consistency(definition: Dict[str, Any], expected_hash: str, definition_type: str = "parameter") -> bool:
-    """
-    Validate that a definition produces the expected hash.
-
-    Args:
-        definition: Parameter or species definition
-        expected_hash: Expected hash value
-        definition_type: "parameter" or "species"
-
-    Returns:
-        True if hash matches, False otherwise
-    """
-    computed_hash = compute_definition_hash(definition, definition_type)
-    return computed_hash == expected_hash
-
-
-def extract_hash_from_filename(filename: str) -> str:
-    """
-    Extract hash from a hash-based filename.
-
-    Args:
-        filename: Filename like "k_cell_clear_xyz789ab.yaml"
-
-    Returns:
-        Hash portion (e.g., "xyz789ab")
-    """
-    if not filename.endswith(".yaml"):
-        raise ValueError(f"Expected YAML filename, got: {filename}")
-
-    # Remove .yaml extension
-    base = filename[:-5]
-
-    # Split by underscore and take last part as hash
-    parts = base.split("_")
-    if len(parts) < 2:
-        raise ValueError(f"Filename does not contain hash: {filename}")
-
-    hash_part = parts[-1]
-
-    # Validate hash format (8 hex characters)
-    if len(hash_part) != 8 or not all(c in "0123456789abcdef" for c in hash_part.lower()):
-        raise ValueError(f"Invalid hash in filename: {hash_part}")
-
-    return hash_part.lower()
-
-
 def generate_filename(name: str, content_hash: str, extension: str = "yaml") -> str:
     """
     Generate hash-based filename.

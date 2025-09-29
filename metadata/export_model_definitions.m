@@ -23,12 +23,6 @@ function export_model_definitions(model_script, temp_dir)
         fprintf('Exporting parameters...\n');
         parameters = sbioselect(model, 'Type', 'parameter');
 
-        % DEBUG: Show first few parameter Notes to see what we're actually getting
-        fprintf('DEBUG: First few parameter Notes in model:\n');
-        for i = 1:min(5, length(parameters))
-            fprintf('  %s.Notes = "%s"\n', parameters(i).Name, parameters(i).Notes);
-        end
-
         if isempty(parameters)
             warning('No parameters found in the model');
             parameterNames = {};
