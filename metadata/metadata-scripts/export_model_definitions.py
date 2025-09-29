@@ -152,9 +152,11 @@ class ModelDefinitionExporter:
                 derived_from_list = [p.strip() for p in str(derived_from_str).split(',')]
 
             # Get model context entries for ALL parameters in derivedFrom list
+            # PLUS the current parameter name (in case it was renamed after UserData was set)
             # This allows composite/renamed parameters to track their original contexts
+            search_names = list(set(derived_from_list + [param_name]))
             param_context = model_context_df[
-                model_context_df['Parameter'].isin(derived_from_list)
+                model_context_df['Parameter'].isin(search_names)
             ].to_dict('records')
 
             # Create parameter definition (no value - that goes in parameter estimates)
