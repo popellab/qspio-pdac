@@ -137,6 +137,43 @@ class ModelDefinitionExporter:
 
         return pd.read_csv(context_file)
 
+    def _load_parameter_file_descriptions(self) -> Dict[str, str]:
+        """Load parameter descriptions from parameters_core.m file.
+
+        Parses the MATLAB parameter file to extract Notes for parameters
+        that may not be in the SimBiology model (e.g., intermediate calculation values).
+
+        Returns:
+            Dict mapping parameter name -> description
+        """
+        descriptions = {}
+
+        # Find parameters_core.m in the project
+        param_file = self.project_repo / "core" / "base" / "parameters_core.m"
+        if not param_file.exists():
+            print(f"Warning: parameters_core.m not found at {param_file}")
+            return descriptions
+
+        try:
+            with open(param_file, 'r') as f:
+                content = f.read()
+
+            # Parse parameter definitions
+            # Pattern: params.PARAM_NAME.Notes = 'description';
+            import re
+            pattern = r"params\.(\w+)\.Notes\s*=\s*['\"]([^'\"]*)['\"]"
+            matches = re.findall(pattern, content)
+
+            for param_name, description in matches:
+                descriptions[param_name] = description
+
+            print(f"      Loaded {len(descriptions)} parameter descriptions from parameters_core.m")
+
+        except Exception as e:
+            print(f"Warning: Could not parse parameters_core.m: {e}")
+
+        return descriptions
+
     def _generate_parameter_definitions(self, simbio_params_df: pd.DataFrame,
                                        model_context_df: pd.DataFrame,
                                        simbio_species_df: pd.DataFrame) -> Dict[str, Any]:
@@ -148,8 +185,25 @@ class ModelDefinitionExporter:
         param_definitions = {}
 
         # Create lookup dictionaries for descriptions
+        # Parameters: name -> description
         param_descriptions = dict(zip(simbio_params_df['Name'], simbio_params_df['Notes']))
-        species_descriptions = dict(zip(simbio_species_df['Name'], simbio_species_df['Notes']))
+
+        # Species: need to handle both "Species" and "Compartment.Species" lookups
+        species_descriptions = {}
+        for _, row in simbio_species_df.iterrows():
+            species_name = row['Name']
+            compartment = row['Compartment']
+            description = row['Notes']
+
+            # Store under both names
+            species_descriptions[species_name] = description
+            if pd.notna(compartment):
+                qualified_name = f"{compartment}.{species_name}"
+                species_descriptions[qualified_name] = description
+
+        # Load parameter definitions from parameters_core.m as fallback
+        # For parameters in derived_from that aren't in the model
+        param_file_descriptions = self._load_parameter_file_descriptions()
 
         for _, param_row in simbio_params_df.iterrows():
             param_name = param_row['Name']
@@ -180,6 +234,7 @@ class ModelDefinitionExporter:
                     "model_context": self._process_model_context(
                         param_context,
                         param_descriptions,
+                        param_file_descriptions,
                         species_descriptions,
                         derived_from_list
                     )
@@ -235,6 +290,7 @@ class ModelDefinitionExporter:
 
     def _process_model_context(self, context_entries: List[Dict],
                                param_descriptions: Dict[str, str],
+                               param_file_descriptions: Dict[str, str],
                                species_descriptions: Dict[str, str],
                                derived_from_list: List[str]) -> List[Dict[str, Any]]:
         """Process model context entries with full descriptions.
@@ -243,6 +299,11 @@ class ModelDefinitionExporter:
         - other_parameters: All parameters appearing in the reaction/rule
         - other_species: All species appearing in the reaction/rule
         - derived_from: All parent parameters this parameter is derived from
+
+        Looks up descriptions from:
+        1. SimBiology model parameters (param_descriptions)
+        2. parameters_core.m file (param_file_descriptions) - fallback
+        3. SimBiology model species (species_descriptions)
         """
         processed = []
 
@@ -254,10 +315,13 @@ class ModelDefinitionExporter:
                 return str(value) if value is not None else default
 
             # Process other parameters with descriptions
+            # Check model first, then parameter file
             other_params = self._parse_list_string(entry.get("OtherParameters", "[]"))
             other_params_with_desc = []
             for pname in other_params:
                 desc = param_descriptions.get(pname, "")
+                if not desc or pd.isna(desc):
+                    desc = param_file_descriptions.get(pname, "")
                 other_params_with_desc.append({
                     "name": pname,
                     "description": str(desc) if pd.notna(desc) else ""
@@ -285,9 +349,12 @@ class ModelDefinitionExporter:
 
         # Add derived_from parameter descriptions at the top level
         # (not per-reaction, since this applies to the whole parameter)
+        # Check model first, then parameter file
         derived_from_with_desc = []
         for pname in derived_from_list:
             desc = param_descriptions.get(pname, "")
+            if not desc or pd.isna(desc):
+                desc = param_file_descriptions.get(pname, "")
             derived_from_with_desc.append({
                 "name": pname,
                 "description": str(desc) if pd.notna(desc) else ""
