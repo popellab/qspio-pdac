@@ -16,12 +16,14 @@ def compute_definition_hash(definition: Dict[str, Any], definition_type: str = "
     """
     Compute stable content hash for a parameter or species definition.
 
-    Only includes semantic content in hash computation:
-    - For parameters: value, units, notes, model_context, canonical_scale, tags
-    - For species: units, notes, model_context, tags
+    Hash reflects structural/mechanistic changes only:
+    - For parameters: units, model_context, canonical_scale, tags
+    - For species: units, compartment, model_context, tags
 
-    Excludes metadata that shouldn't affect hash:
+    Excludes from hash (won't trigger re-extraction):
     - name (to allow renaming without hash change)
+    - description/notes (editorial improvements shouldn't trigger re-extraction)
+    - value (values are estimates, not definitions)
     - created_at, created_by (metadata)
 
     Args:
@@ -35,22 +37,18 @@ def compute_definition_hash(definition: Dict[str, Any], definition_type: str = "
     semantic_content = {}
 
     if definition_type == "parameter":
-        # Include semantic fields for parameters (no value - that's in estimates)
+        # Include structural fields for parameters
         if "units" in definition:
             semantic_content["units"] = definition["units"]
-        if "notes" in definition:
-            semantic_content["notes"] = definition["notes"]
         if "canonical_scale" in definition:
             semantic_content["canonical_scale"] = definition["canonical_scale"]
 
     elif definition_type == "species":
-        # Include semantic fields for species
+        # Include structural fields for species
         if "compartment" in definition:
             semantic_content["compartment"] = definition["compartment"]
         if "units" in definition:
             semantic_content["units"] = definition["units"]
-        if "notes" in definition:
-            semantic_content["notes"] = definition["notes"]
 
     # Always include model_context and tags for both types
     if "model_context" in definition:
