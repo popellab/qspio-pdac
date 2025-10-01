@@ -9,19 +9,17 @@ to include in the extraction CSV from a list of candidates.
 from typing import List, Dict, Any
 
 
-def display_candidates(candidates: List[Dict], categories: Dict[str, List]) -> None:
+def display_candidates(candidates: List[Dict]) -> None:
     """
     Display formatted list of candidate parameters for selection.
 
     Args:
-        candidates: List of parameter entries to display
-        categories: Full categories dict to determine status badges
+        candidates: List of parameter entries with 'status' field
     """
     # Count by status
     status_counts = {}
     for candidate in candidates:
-        # Determine status from categories
-        status = _get_candidate_status(candidate, categories)
+        status = candidate["status"]
         status_counts[status] = status_counts.get(status, 0) + 1
 
     print("=" * 70)
@@ -45,7 +43,7 @@ def display_candidates(candidates: List[Dict], categories: Dict[str, List]) -> N
 
     # Display each candidate
     for idx, candidate in enumerate(candidates, 1):
-        status = _get_candidate_status(candidate, categories)
+        status = candidate["status"]
         param_name = candidate["name"]
         param_info = candidate["info"]
         definition = param_info["definition"]["parameter_definition"]
@@ -132,20 +130,18 @@ def parse_selection(input_str: str, max_index: int) -> List[int]:
     return sorted(set(selected))
 
 
-def select_parameters_interactive(candidates: List[Dict],
-                                  categories: Dict[str, List]) -> List[Dict]:
+def select_parameters_interactive(candidates: List[Dict]) -> List[Dict]:
     """
     Interactive parameter selection from candidate list.
 
     Args:
-        candidates: List of candidate parameter entries
-        categories: Full categories dict for status determination
+        candidates: List of candidate parameter entries with 'status' field
 
     Returns:
         List of selected parameter entries (subset of candidates)
     """
     # Display candidates
-    display_candidates(candidates, categories)
+    display_candidates(candidates)
 
     # Prompt for selection
     print("Enter selections:")
@@ -176,21 +172,3 @@ def select_parameters_interactive(candidates: List[Dict],
     return selected
 
 
-def _get_candidate_status(candidate: Dict, categories: Dict[str, List]) -> str:
-    """
-    Determine status of a candidate from categories dict.
-
-    Args:
-        candidate: Parameter entry
-        categories: Full categories dict
-
-    Returns:
-        Status string: "new", "changed", "missing", or "current"
-    """
-    param_name = candidate["name"]
-
-    for status in ["new", "changed", "missing", "current"]:
-        if any(c["name"] == param_name for c in categories[status]):
-            return status
-
-    return "unknown"

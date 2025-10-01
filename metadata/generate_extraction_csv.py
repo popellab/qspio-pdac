@@ -135,22 +135,12 @@ def apply_status_filters(categories: Dict[str, List], flags: Dict[str, bool]) ->
     Returns:
         List of candidate parameter entries
     """
-    candidates = []
-
     if flags["all"]:
-        # Include all statuses
-        for status in ["new", "changed", "missing", "current"]:
-            candidates.extend(categories[status])
+        statuses = ["new", "changed", "missing", "current"]
     else:
-        # Include only requested statuses
-        if flags["new"]:
-            candidates.extend(categories["new"])
-        if flags["changed"]:
-            candidates.extend(categories["changed"])
-        if flags["missing"]:
-            candidates.extend(categories["missing"])
+        statuses = [s for s in ["new", "changed", "missing"] if flags[s]]
 
-    return candidates
+    return [item for status in statuses for item in categories[status]]
 
 
 def main():
@@ -292,7 +282,7 @@ Examples:
             print("-" * 70)
             print()
 
-            selected = select_parameters_interactive(candidates, categories)
+            selected = select_parameters_interactive(candidates)
 
             if not selected:
                 print("\nNo parameters selected. Exiting.")

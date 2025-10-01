@@ -51,63 +51,43 @@ python metadata/generate_extraction_csv.py . core/base/immune_oncology_model_cor
 - **Called by**: `export_model_definitions.m`
 - **Returns**: Table with reactions, rules, parameters, and species
 
-### Storage ↔ Model Workflows
+## Scripts Reference
 
-**`model_commit.py`**
-- **Purpose**: Full workflow coordinator (Model → Storage)
-- **Usage**: `python metadata/model_commit.py <repo> <model> -m "message"`
-- **What it does**:
-  1. Commits project changes
-  2. Exports definitions to metadata storage
-  3. Generates extraction CSV for new parameters
-- **Dependencies**: `export_model_definitions.py`, `parameter_impact_analysis.py`
-- **Needed for**: Committing model changes to shared metadata storage
+### Main Workflow Script
 
-**`parameter_impact_analysis.py`**
-- **Purpose**: Analyze parameter changes between model versions
-- **Used by**: `model_commit.py`
-- **Classification**: Semantic (new extraction needed) vs syntactic (reuse existing)
-- **Needed for**: Determining which parameters need re-extraction
+**`generate_extraction_csv.py`** ⭐
+- **Purpose**: Main interface for generating extraction CSV for LLM parameter extraction workflows
+- **Usage**: `python metadata/generate_extraction_csv.py --help` for examples
+- **Key Features**:
+  - Filter by parameter status (new/changed/missing/all)
+  - Interactive parameter selection UI
+  - Integration with qsp-metadata-storage
+  - Support for alternate parameter files (e.g., with extended descriptions)
+  - Automatic content-based hash generation
 
-**`generate_parameters_from_metadata.py`**
-- **Purpose**: Generate MATLAB parameter files from metadata (Storage → Model)
-- **Usage**: `python metadata/generate_parameters_from_metadata.py --project <proj> --cancer <type>`
-- **What it does**: Reads stored parameter estimates and generates MATLAB `.m` files
-- **Needed for**: Using calibrated parameters from storage in model runs
+### Supporting Python Scripts
 
-**`update_parameters.py`**
-- **Purpose**: Sync model with parameter storage (Model ↔ Storage)
-- **Usage**: `python metadata/update_parameters.py --project <repo> --model <script> --storage <repo>`
-- **What it does**: Identifies parameters needing extraction based on context changes
-- **Needed for**: Keeping storage up-to-date with model changes
+**`export_model_definitions.py`**
+- **Purpose**: Export parameter definitions from SimBiology models
+- **Called by**: `generate_extraction_csv.py`
+- **Returns**: Dictionary of parameter definitions with context and hashes
 
-### Utilities
+**`storage_query.py`**
+- **Purpose**: Query qsp-metadata-storage to determine parameter extraction status
+- **Called by**: `generate_extraction_csv.py`
+- **Returns**: Categorized parameters (new/changed/missing/current)
 
-**`rename_parameter.py`**
-- **Purpose**: Coordinated parameter renaming across model and metadata
-- **Usage**: `python metadata/rename_parameter.py --old <name> --new <name>`
-- **What it does**: Renames in model code, YAML files, and CSVs while preserving hashes
-- **Needed for**: Large-scale refactoring (preserves calibration data)
+**`interactive_select.py`**
+- **Purpose**: Interactive command-line UI for parameter selection
+- **Called by**: `generate_extraction_csv.py` (when --select flag is used)
+- **Returns**: User-selected subset of candidate parameters
 
-## Which Scripts Do You Need?
+**`hash_utils.py`**
+- **Purpose**: Content-based hashing and filename generation
+- **Called by**: `export_model_definitions.py`
+- **Returns**: Deterministic hashes for parameter context
 
-### If you only want extraction CSV generation:
-✅ **KEEP**:
-- `generate_extraction_csv.py` ⭐ **Use this**
-- `export_model_definitions.py`
-- `hash_utils.py`
-- `export_model_definitions.m`
-- `parameterReactionTableExtended.m`
-
-❌ **CAN REMOVE** (if not using storage workflows):
-- `model_commit.py`
-- `parameter_impact_analysis.py`
-- `generate_parameters_from_metadata.py`
-- `update_parameters.py`
-- `rename_parameter.py`
-
-### If you're using the full metadata storage system:
-✅ **KEEP ALL SCRIPTS**
+### Supporting MATLAB Scripts
 
 ## Dependencies
 
@@ -123,9 +103,9 @@ python metadata/generate_extraction_csv.py . core/base/immune_oncology_model_cor
 ## Workflow Diagram
 
 ```
-┌─────────────────────────────────────────────────────┐
-│  EXTRACTION WORKFLOW (Model → Extraction CSV)      │
-└─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│  EXTRACTION WORKFLOW (Model → Extraction CSV)           │
+└──────────────────────────────────────────────────────────┘
 
 Model Changes
      │
@@ -139,30 +119,16 @@ Model Changes
      │         │
      │         └──▶ [hash_utils.py]
      │
-     ▼
-extraction_input.csv (ready for LLM workflows)
-
-
-┌─────────────────────────────────────────────────────┐
-│  STORAGE WORKFLOW (Model ↔ Storage)                │
-└─────────────────────────────────────────────────────┘
-
-Model Changes
+     ├──▶ [storage_query.py]
+     │         └──▶ qsp-metadata-storage/parameter_estimates/
+     │
+     ├──▶ [interactive_select.py] (optional, with --select)
      │
      ▼
-[model_commit.py]
-     │
-     ├──▶ [export_model_definitions.py]
-     ├──▶ [parameter_impact_analysis.py]
+<cancer_type>_extraction_input_<hash>.csv
      │
      ▼
-Metadata Storage (qsp-metadata-storage)
-     │
-     ▼
-[generate_parameters_from_metadata.py] (Storage → Model)
-     │
-     ▼
-MATLAB parameter files
+(ready for LLM extraction workflow in qsp-llm-workflows)
 ```
 
 ## File Locations

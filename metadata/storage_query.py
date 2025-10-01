@@ -123,7 +123,8 @@ class ParameterStorage:
 
             entry = {
                 "name": param_name,
-                "info": param_info
+                "info": param_info,
+                "status": status_info["status"]
             }
 
             # Add old hashes for "changed" status

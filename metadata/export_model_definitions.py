@@ -6,17 +6,14 @@ This script extracts parameter and species definitions from a SimBiology model
 and generates YAML definition files with content-based hashes.
 """
 
-import os
 import sys
 import json
-import yaml
 import pandas as pd
 import subprocess
 import tempfile
 import shutil
 from pathlib import Path
-from typing import Dict, List, Any, Tuple, Optional
-from datetime import datetime
+from typing import Dict, List, Any
 
 # Add scripts directory to path for imports
 scripts_dir = Path(__file__).parent
@@ -47,16 +44,12 @@ class ModelDefinitionExporter:
         if not self.project_repo.exists():
             raise ValueError(f"Project repository does not exist: {project_repo}")
 
-    def export_definitions(self, output_dir: Optional[str] = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    def export_definitions(self) -> Dict[str, Any]:
         """
-        Export parameter and species definitions from the model.
-
-        Args:
-            output_dir: Optional output directory for definitions
+        Export parameter definitions from the model.
 
         Returns:
-            Tuple of (parameter_definitions, species_definitions) dicts
-            Each dict maps name -> {definition: dict, hash: str, filename: str}
+            Dict mapping parameter name -> {definition: dict, hash: str, filename: str}
         """
         print(f"Exporting definitions from {self.project_repo}")
 
@@ -72,17 +65,12 @@ class ModelDefinitionExporter:
             simbio_species_df = self._load_simbio_species()
             model_context_df = self._load_model_context()
 
-            # Generate parameter definitions only (no species definitions)
-            # These are intermediary YAML files for CSV generation
+            # Generate parameter definitions
             param_definitions = self._generate_parameter_definitions(
                 simbio_params_df,
                 model_context_df,
                 simbio_species_df
             )
-
-            # Save definitions if output directory specified
-            if output_dir:
-                self._save_definitions(param_definitions, output_dir)
 
             return param_definitions
 
@@ -294,7 +282,7 @@ class ModelDefinitionExporter:
 
             # Process other parameters with descriptions
             # Check model first, then parameter file
-            other_params = self._parse_list_string(entry.get("OtherParameters", "[]"))
+            other_params = self._parse_json_field(entry.get("OtherParameters", "[]"))
             other_params_with_desc = []
             for pname in other_params:
                 desc = param_descriptions.get(pname, "")
@@ -307,7 +295,7 @@ class ModelDefinitionExporter:
 
             # Process other species with descriptions
             # Check model first, then parameter file as fallback (for compartments defined as parameters)
-            species_list = self._extract_species_from_json(entry.get("OtherSpeciesWithNotes", "[]"))
+            species_list = self._parse_json_field(entry.get("OtherSpeciesWithNotes", "[]"), extract_names=True)
             other_species_with_desc = []
             for sname in species_list:
                 desc = species_descriptions.get(sname, "")
@@ -348,20 +336,25 @@ class ModelDefinitionExporter:
             "reactions_and_rules": processed
         }
 
-    def _parse_list_string(self, list_str: str) -> List[str]:
-        """Parse a string representation of a list."""
+    def _parse_json_field(self, json_str: str, extract_names: bool = False) -> List[str]:
+        """
+        Parse JSON string field, optionally extracting 'name' from dict items.
+
+        Args:
+            json_str: JSON string to parse
+            extract_names: If True, extract 'name' field from dict items
+
+        Returns:
+            List of strings
+        """
         try:
             # Handle both Python-style ['a', 'b'] and JSON-style ["a", "b"]
-            list_str = str(list_str).replace("'", '"')
-            return json.loads(list_str)
-        except (json.JSONDecodeError, ValueError):
-            return []
+            json_str = str(json_str).replace("'", '"')
+            data = json.loads(json_str)
 
-    def _extract_species_from_json(self, species_json: str) -> List[str]:
-        """Extract species names from OtherSpeciesWithNotes JSON."""
-        try:
-            species_list = json.loads(str(species_json))
-            return [item.get("name", "") for item in species_list if isinstance(item, dict)]
+            if extract_names and isinstance(data, list):
+                return [item.get("name", "") for item in data if isinstance(item, dict)]
+            return data if isinstance(data, list) else []
         except (json.JSONDecodeError, ValueError):
             return []
 
@@ -386,25 +379,6 @@ class ModelDefinitionExporter:
 
         return unique_species
 
-    def _save_definitions(self, param_definitions: Dict[str, Any], output_dir: str):
-        """Save parameter definition files to output directory.
-
-        These are intermediary YAML files that will be processed to create
-        CSV lists for LLM workflows.
-        """
-        output_path = Path(output_dir)
-
-        # Create output directory
-        param_dir = output_path / "parameter_definitions"
-        param_dir.mkdir(parents=True, exist_ok=True)
-
-        # Save parameter definitions
-        for name, info in param_definitions.items():
-            file_path = param_dir / info["filename"]
-            with open(file_path, 'w') as f:
-                yaml.dump(info["definition"], f, default_flow_style=False, sort_keys=False)
-
-        print(f"Saved {len(param_definitions)} parameter definitions to {param_dir}")
 
 
 def main():
@@ -414,14 +388,13 @@ def main():
     parser = argparse.ArgumentParser(description="Export model definitions from SimBiology")
     parser.add_argument("project_repo", help="Path to project repository")
     parser.add_argument("model_script", help="Model script path (relative to project repo)")
-    parser.add_argument("-o", "--output", help="Output directory for definition files")
     parser.add_argument("--param-file", default="parameters_core",
                        help="Parameter file name without .m extension (default: parameters_core)")
 
     args = parser.parse_args()
 
     exporter = ModelDefinitionExporter(args.project_repo, args.model_script, args.param_file)
-    param_defs = exporter.export_definitions(args.output)
+    param_defs = exporter.export_definitions()
 
     print(f"\nExported {len(param_defs)} parameter definitions")
 
