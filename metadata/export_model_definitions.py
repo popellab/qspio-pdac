@@ -28,16 +28,19 @@ from hash_utils import compute_definition_hash, generate_filename
 class ModelDefinitionExporter:
     """Exports parameter and species definitions from SimBiology models."""
 
-    def __init__(self, project_repo: str, model_script: str):
+    def __init__(self, project_repo: str, model_script: str, param_file: str = "parameters_core"):
         """
         Initialize the exporter.
 
         Args:
             project_repo: Path to project repository (e.g., qspio-pdac)
             model_script: Relative path to model script within project repo
+            param_file: Name of parameter file function (without .m extension)
+                       Default: "parameters_core"
         """
         self.project_repo = Path(project_repo).resolve()
         self.model_script = model_script
+        self.param_file = param_file
         self.temp_dir = None
 
         # Validate project repo exists
@@ -91,6 +94,7 @@ class ModelDefinitionExporter:
     def _run_matlab_export(self):
         """Run MATLAB to export model data."""
         print("Running MATLAB to export model data...")
+        print(f"      Using parameter file: {self.param_file}.m")
 
         # Get the path to the MATLAB export script
         scripts_dir = Path(__file__).parent
@@ -101,7 +105,8 @@ class ModelDefinitionExporter:
 
         # Create MATLAB command to run the export function
         model_script_path = str(self.project_repo / self.model_script)
-        matlab_cmd = f"addpath('{scripts_dir}'); export_model_definitions('{model_script_path}', '{self.temp_dir}')"
+        # Set param_file variable before running model script
+        matlab_cmd = f"addpath('{scripts_dir}'); param_file = '{self.param_file}'; export_model_definitions('{model_script_path}', '{self.temp_dir}')"
 
         # Change to project directory and run MATLAB
         result = subprocess.run([
@@ -138,7 +143,7 @@ class ModelDefinitionExporter:
         return pd.read_csv(context_file)
 
     def _load_parameter_file_descriptions(self) -> Dict[str, str]:
-        """Load parameter descriptions from parameters_core.m file.
+        """Load parameter descriptions from parameter file.
 
         Parses the MATLAB parameter file to extract Notes for parameters
         that may not be in the SimBiology model (e.g., intermediate calculation values).
@@ -148,14 +153,14 @@ class ModelDefinitionExporter:
         """
         descriptions = {}
 
-        # Find parameters_core.m in the project
-        param_file = self.project_repo / "core" / "base" / "parameters_core.m"
-        if not param_file.exists():
-            print(f"Warning: parameters_core.m not found at {param_file}")
+        # Find parameter file in the project
+        param_file_path = self.project_repo / "core" / "base" / f"{self.param_file}.m"
+        if not param_file_path.exists():
+            print(f"Warning: {self.param_file}.m not found at {param_file_path}")
             return descriptions
 
         try:
-            with open(param_file, 'r') as f:
+            with open(param_file_path, 'r') as f:
                 content = f.read()
 
             # Parse parameter definitions
@@ -167,10 +172,10 @@ class ModelDefinitionExporter:
             for param_name, description in matches:
                 descriptions[param_name] = description
 
-            print(f"      Loaded {len(descriptions)} parameter descriptions from parameters_core.m")
+            print(f"      Loaded {len(descriptions)} parameter descriptions from {self.param_file}.m")
 
         except Exception as e:
-            print(f"Warning: Could not parse parameters_core.m: {e}")
+            print(f"Warning: Could not parse {self.param_file}.m: {e}")
 
         return descriptions
 
@@ -275,7 +280,7 @@ class ModelDefinitionExporter:
 
         Looks up descriptions from:
         1. SimBiology model parameters (param_descriptions)
-        2. parameters_core.m file (param_file_descriptions) - fallback
+        2. Parameter file (param_file_descriptions) - fallback
         3. SimBiology model species (species_descriptions)
         """
         processed = []
@@ -410,10 +415,12 @@ def main():
     parser.add_argument("project_repo", help="Path to project repository")
     parser.add_argument("model_script", help="Model script path (relative to project repo)")
     parser.add_argument("-o", "--output", help="Output directory for definition files")
+    parser.add_argument("--param-file", default="parameters_core",
+                       help="Parameter file name without .m extension (default: parameters_core)")
 
     args = parser.parse_args()
 
-    exporter = ModelDefinitionExporter(args.project_repo, args.model_script)
+    exporter = ModelDefinitionExporter(args.project_repo, args.model_script, args.param_file)
     param_defs = exporter.export_definitions(args.output)
 
     print(f"\nExported {len(param_defs)} parameter definitions")

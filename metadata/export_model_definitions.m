@@ -13,6 +13,16 @@ function export_model_definitions(model_script, temp_dir)
     try
         % Load the model by running the model script
         fprintf('Loading model from: %s\n', model_script);
+
+        % Check if param_file is set in base workspace, and use it
+        if evalin('base', 'exist(''param_file'', ''var'')')
+            param_file = evalin('base', 'param_file');
+            fprintf('Using parameter file: %s.m\n', param_file);
+        else
+            fprintf('No param_file specified, using default (parameters_core)\n');
+            param_file = 'parameters_core';
+        end
+
         run(model_script);
 
         if ~exist('model', 'var')

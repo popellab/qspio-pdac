@@ -26,7 +26,12 @@ end
 
 %% Setup Parameters
 % Setup Parameters
-params_in = parameters_core;
+% Allow override of parameter file (default: parameters_core)
+if ~exist('param_file', 'var')
+    param_file = 'parameters_core';
+end
+fprintf('Model script using parameter file: %s.m\n', param_file);
+params_in = feval(param_file);
 params_out = load_parameters(params_in);
 
 %% Create the SimBiology Model
