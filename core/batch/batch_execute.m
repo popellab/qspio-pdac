@@ -56,7 +56,7 @@ elseif exist(cache_metadata_file, 'file')
     
     fprintf('✅ Using existing job submission\n');
     fprintf('   State file: %s\n', metadata.state_file);
-    fprintf('   Job IDs: %s\n', strjoin(cellfun(@num2str, num2cell(metadata.job_ids), 'UniformOutput', false), ', '));
+    fprintf('   Job IDs: %s\n', strjoin(metadata.job_ids, ', '));
     fprintf('   Collect results when ready: batch_execute(''collect_results'', ''%s'')\n', metadata.state_file);
     return;
 end
@@ -78,7 +78,7 @@ results = [];
 metadata = struct();
 metadata.execution_mode = 'ssh_async';
 metadata.state_file = state_file;
-metadata.job_ids = [job_metadata.job_ids{:}];
+metadata.job_ids = job_metadata.job_ids;  % Keep as cell array
 
 % Cache metadata immediately so it survives MATLAB session restarts
 cache_metadata_file = strrep(cache_file, '.mat', '_metadata.mat');
@@ -87,17 +87,25 @@ save(cache_metadata_file, 'metadata', 'state_file');
 fprintf('✅ Jobs submitted in async mode\n');
 fprintf('   Metadata cached for session recovery\n');
 fprintf('   State file: %s\n', state_file);
-fprintf('   Job IDs: %s\n', strjoin(cellfun(@num2str, num2cell(metadata.job_ids), 'UniformOutput', false), ', '));
+fprintf('   Job IDs: %s\n', strjoin(metadata.job_ids, ', '));
 fprintf('   Collect results when ready: batch_execute(''collect_results'', ''%s'')\n', state_file);
 
 end
 
 %% Job Submission
-function job_metadata = submit_batch_jobs(model, params_in, ~, config, batch_config, project_name)
+function job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name)
 
 n_patients = config.n_patients;
 jobs_per_chunk = batch_config.jobs_per_chunk;
 n_jobs = ceil(n_patients / jobs_per_chunk);
+
+% Sync entire codebase to HPC (respecting .gitignore)
+% Set batch_config.skip_sync = true to skip for testing
+if ~isfield(batch_config, 'skip_sync') || ~batch_config.skip_sync
+    sync_codebase_to_hpc(batch_config);
+else
+    fprintf('⚠️  Skipping codebase sync (skip_sync = true)\n');
+end
 
 % Set up remote directories
 setup_remote_directories(batch_config, project_name);
@@ -105,8 +113,8 @@ setup_remote_directories(batch_config, project_name);
 % Upload updated batch_worker.m to ensure remote cluster has latest version
 upload_worker_file(batch_config);
 
-% Prepare and upload model configuration
-model_config = extract_model_config(model, config, project_name);
+% Prepare and upload model configuration (including dose schedule)
+model_config = extract_model_config(model, config, project_name, dose_schedule);
 local_model_file = fullfile(tempdir, 'model_config.mat');
 save(local_model_file, '-struct', 'model_config');
 ssh_upload_file(batch_config, local_model_file, get_remote_input_dir(batch_config, project_name));
@@ -352,10 +360,17 @@ cache_dir = fullfile('projects', project_name, 'cache', 'PSA_simulations');
 cache_file = fullfile(cache_dir, sprintf('psa_cache_%s.mat', cache_key));
 end
 
-function model_config = extract_model_config(model, config, project_name)
+function model_config = extract_model_config(model, config, project_name, dose_schedule)
 model_config = struct();
 model_config.config = config;
 model_config.project_name = project_name;
+
+% Save dose schedule
+if nargin >= 4 && ~isempty(dose_schedule)
+    model_config.dose_schedule = dose_schedule;
+else
+    model_config.dose_schedule = [];
+end
 
 % Extract simulation settings
 try
@@ -449,6 +464,89 @@ if ~isempty(batch_config.ssh_key)
     scp_cmd = sprintf('scp -i "%s" %s@%s:%s "%s/"', batch_config.ssh_key, batch_config.ssh_user, batch_config.ssh_host, remote_file, local_dir);
 end
 system(scp_cmd);
+end
+
+function sync_codebase_to_hpc(batch_config)
+% Sync entire codebase to HPC using rsync, respecting .gitignore
+fprintf('📦 Syncing codebase to HPC...\n');
+
+% Get local project root (current working directory, assumed to be repo root)
+local_project_root = pwd;
+remote_project_path = batch_config.remote_project_path;
+
+% Ensure remote directory exists
+fprintf('   Ensuring remote directory exists...\n');
+mkdir_cmd = sprintf('mkdir -p %s', remote_project_path);
+[status, ~] = ssh_exec(batch_config, mkdir_cmd);
+if status ~= 0
+    warning('Could not create remote directory (may already exist)');
+end
+
+% Define explicit exclusion patterns (simpler than parsing .gitignore)
+exclude_patterns = {
+    '.git',
+    '*.mat',
+    '*.asv',
+    '*.m~',
+    '*.pdf',
+    '*.xlsx',
+    'venv/',
+    'env/',
+    'scratch/',
+    'projects/*/batch_jobs/',
+    'projects/*/cache/',
+    '.DS_Store',
+    '.vscode/',
+    '.idea/',
+    '*.swp',
+    '*.swo',
+    '__pycache__/',
+    'node_modules/',
+    'batch_credentials.yaml',
+    'slurm_config.yaml'
+};
+
+fprintf('   Using %d exclusion patterns\n', length(exclude_patterns));
+
+% Build rsync command with progress and SSH options
+rsync_cmd = 'rsync -avz --delete --progress';
+
+% Configure SSH with keepalive options to prevent connection timeout
+ssh_opts = 'ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=5';
+if ~isempty(batch_config.ssh_key)
+    % Use provided SSH key
+    ssh_opts = sprintf('ssh -i %s -o ServerAliveInterval=30 -o ServerAliveCountMax=5', batch_config.ssh_key);
+end
+
+% Add compression and connection reuse
+rsync_cmd = sprintf('%s -e "%s"', rsync_cmd, ssh_opts);
+
+% Add exclude patterns
+for i = 1:length(exclude_patterns)
+    rsync_cmd = sprintf('%s --exclude=''%s''', rsync_cmd, exclude_patterns{i});
+end
+
+% Add source and destination (trailing slash important for rsync!)
+rsync_cmd = sprintf('%s "%s/" %s@%s:%s/', ...
+    rsync_cmd, local_project_root, batch_config.ssh_user, batch_config.ssh_host, remote_project_path);
+
+fprintf('   Source: %s\n', local_project_root);
+fprintf('   Destination: %s@%s:%s\n', batch_config.ssh_user, batch_config.ssh_host, remote_project_path);
+fprintf('   Rsync command: %s\n', rsync_cmd);
+
+% Execute rsync
+[status, output] = system(rsync_cmd);
+
+% Show output for debugging
+if ~isempty(output)
+    fprintf('\nRsync output:\n%s\n', output);
+end
+
+if status == 0
+    fprintf('✅ Codebase synced successfully\n');
+else
+    warning('Rsync encountered issues:\n%s', output);
+end
 end
 
 %% Remote Path Helpers
