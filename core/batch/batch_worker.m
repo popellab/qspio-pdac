@@ -52,9 +52,21 @@ try
     
     % Run the model setup script
     eval(model_data.config.model_script);  % Creates 'model' variable
-    
-    % Recreate dose schedule
-    dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
+
+    % Use dose schedule from model_data (if provided), otherwise create default
+    if isfield(model_data, 'dose_schedule') && ~isempty(model_data.dose_schedule)
+        dose_schedule = model_data.dose_schedule;
+        fprintf('   Using uploaded dose schedule:\n');
+        % Log dose schedule details
+        for i = 1:length(dose_schedule)
+            fprintf('     Dose %d: Amount=%.2e, Time=%.1f, Rate=%.2e\n', ...
+                i, dose_schedule(i).Amount, dose_schedule(i).Time, dose_schedule(i).Rate);
+        end
+    else
+        % Fallback to default (for backward compatibility)
+        dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
+        fprintf('   Using default nivolumab dose schedule (no schedule uploaded)\n');
+    end
     
     % Apply simulation configuration from model_data or use defaults
     if isfield(model_data, 'sim_config') && ~isempty(model_data.sim_config)
@@ -97,9 +109,12 @@ try
     
     fprintf('   Processing patients %d-%d (%d patients)\n', ...
         min(patient_range), max(patient_range), length(patient_range));
-    
+    fprintf('   Varying %d parameters\n', length(chunk_params.names));
+
     % Run simulations for this chunk
+    t_start = tic;
     [chunk_results, chunk_metadata] = run_chunk_simulations(model_data, chunk_params, patient_range);
+    t_elapsed = toc(t_start);
     
     % Save results
     [~, chunk_name, ~] = fileparts(chunk_filename);
@@ -112,9 +127,12 @@ try
     n_success = sum(chunk_metadata.status == 1);
     n_failed_ic = sum(chunk_metadata.status == 0);
     n_failed_sim = sum(chunk_metadata.status == -1);
-    
-    fprintf('✅ Chunk processing complete: %d success, %d failed IC, %d failed sim\n', ...
-        n_success, n_failed_ic, n_failed_sim);
+
+    fprintf('✅ Chunk processing complete in %.1f seconds (%.2f sec/patient)\n', ...
+        t_elapsed, t_elapsed/length(patient_range));
+    fprintf('   Success: %d/%d (%.1f%%)\n', n_success, length(patient_range), 100*n_success/length(patient_range));
+    fprintf('   Failed IC: %d/%d (%.1f%%)\n', n_failed_ic, length(patient_range), 100*n_failed_ic/length(patient_range));
+    fprintf('   Failed sim: %d/%d (%.1f%%)\n', n_failed_sim, length(patient_range), 100*n_failed_sim/length(patient_range));
     fprintf('   Results saved to: %s\n', output_file);
     
 catch ME
@@ -151,53 +169,70 @@ chunk_metadata.status = zeros(n_patients, 1);  % 1=success, 0=failed_IC, -1=fail
 chunk_metadata.patient_range = patient_range;
 
 fprintf('   Starting simulations...\n');
+t_sim_start = tic;
 
 for i = 1:n_patients
-    if mod(i, 10) == 0 || i == n_patients
-        fprintf('     Patient %d/%d\n', i, n_patients);
-    end
-    
+    patient_global_id = patient_range(i);
+    t_patient_start = tic;
+
+    % Progress indicator
+    fprintf('     [%s] Patient %d/%d (global ID: %d) - ', ...
+        datestr(now, 'HH:MM:SS'), i, n_patients, patient_global_id);
+
     % Clean up previous model copy
     if i > 1, delete(model_copy); end
-    
+
     try
         % Create model copy and parameter variant
         model_copy = copyobj(model);
         variant = create_parameter_variant_worker(model_copy, chunk_params, i);
-        
+
         % Set initial conditions
         try
             [model_copy, ic_success, ~] = initial_conditions(model_copy, 'Variant', variant);
-            
+
             if ~ic_success
+                fprintf('IC failed (no steady state)\n');
                 chunk_metadata.status(i) = 0;  % Failed IC
                 chunk_results(i).simData = [];
                 continue;
             end
-            
-        catch
+
+        catch ic_err
+            fprintf('IC error: %s\n', ic_err.message);
             chunk_metadata.status(i) = 0;  % Failed IC
             chunk_results(i).simData = [];
             continue;
         end
-        
+
         % Run simulation
         try
             sim_data = sbiosimulate(model_copy, [], variant, dose_schedule);
+            t_patient = toc(t_patient_start);
             chunk_metadata.status(i) = 1;   % Success
             chunk_results(i).simData = sim_data;
-            
-        catch
+
+            fprintf('Success (%.2f sec)\n', t_patient);
+
+        catch sim_err
+            fprintf('Simulation error: %s\n', sim_err.message);
             chunk_metadata.status(i) = -1;  % Failed simulation
             chunk_results(i).simData = [];
         end
-        
+
     catch ME
-        fprintf('     ⚠️  Unexpected error for patient %d: %s\n', i, ME.message);
+        fprintf('Unexpected error: %s', ME.message);
+        if ~isempty(ME.stack)
+            fprintf(' at %s:%d', ME.stack(1).name, ME.stack(1).line);
+        end
+        fprintf('\n');
         chunk_metadata.status(i) = -1;  % Failed simulation
         chunk_results(i).simData = [];
     end
 end
+
+t_sim_elapsed = toc(t_sim_start);
+fprintf('   Simulation loop complete in %.1f seconds\n', t_sim_elapsed);
 
 % Clean up final model copy
 if exist('model_copy', 'var')

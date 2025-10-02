@@ -132,13 +132,37 @@ else
     set(config.SolverOptions,'OutputTimes',user_output_times);
 
     % Set New ICs for Species
+    % Map by name AND compartment since species names are not unique across compartments
     for i = 1:length(model.Species)
-        try
-            model.Species(i).InitialAmount = simData.Data(idx,i);
-        catch
-            model.Species(i).InitialAmount = 0;
-            % disp(['Initial Amount of Species ' num2str(i) ' is negative, Inf, or NaN'])
+        species_name = model.Species(i).Name;
+        compartment_name = model.Species(i).Parent.Name;
+
+        % Find matching column in simData by name and compartment
+        data_idx = [];
+        for j = 1:length(simData.DataInfo)
+            if strcmp(simData.DataInfo{j}.Name, species_name) && ...
+               strcmp(simData.DataInfo{j}.Compartment, compartment_name)
+                data_idx = j;
+                break;
+            end
         end
+
+        if ~isempty(data_idx)
+            try
+                new_value = simData.Data(idx, data_idx);
+                % Only set if value is valid (not negative, Inf, or NaN)
+                if isfinite(new_value) && new_value >= 0
+                    model.Species(i).InitialAmount = new_value;
+                else
+                    model.Species(i).InitialAmount = 0;
+                    % disp(['Initial Amount of Species ' species_name ' in ' compartment_name ' is negative, Inf, or NaN'])
+                end
+            catch
+                model.Species(i).InitialAmount = 0;
+                % disp(['Error setting Initial Amount of Species ' species_name ' in ' compartment_name])
+            end
+        end
+        % If species not found in simData, keep its original initial amount
     end
     % Set New ICs for varying Parameters
     for i = 1:length(model.Parameters)
