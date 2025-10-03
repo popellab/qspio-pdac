@@ -75,6 +75,7 @@ set(config.SolverOptions,'OutputTimes',[]);
 set(config.SolverOptions,'MaxStep',1);
 
 % IC Simulation
+t_ic_start = tic;
 if ((Debug)&&(~isempty(Variant)))
     simData = sbiosimulate(model,Variant);
 elseif ((Debug)&&(isempty(Variant)))
@@ -103,6 +104,7 @@ elseif ((~Debug)&&(~isempty(Variant)))
         return
     end
 end
+t_ic_sim = toc(t_ic_start);
 
 % Get Time to Reach Target Tumour Size
 % Get Tumour Volume from Simulation
@@ -123,6 +125,7 @@ target_V_T = tumour_volume.Value; % tumour volume in same units as simulation
 idx = find((target_V_T-V_T)<0,1); % difference should cross zero at target time
 
 % Re-Initialize Model with New ICs
+t_mapping = 0; % Initialize in case IC fails
 if isempty(idx) % tumour did not reach target size
     success = false;
 else
@@ -133,37 +136,48 @@ else
 
     % Set New ICs for Species
     % Map by name AND compartment since species names are not unique across compartments
-    for i = 1:length(model.Species)
-        species_name = model.Species(i).Name;
-        compartment_name = model.Species(i).Parent.Name;
+    t_mapping_start = tic;
 
-        % Find matching column in simData by name and compartment
-        data_idx = [];
-        for j = 1:length(simData.DataInfo)
-            if strcmp(simData.DataInfo{j}.Name, species_name) && ...
-               strcmp(simData.DataInfo{j}.Compartment, compartment_name)
-                data_idx = j;
-                break;
-            end
+    % Build lookup map once (O(m) instead of O(n*m))
+    data_lookup = containers.Map();
+    has_qualified = isfield(simData.DataInfo{1}, 'QualifiedName'); % Check once
+    for j = 1:length(simData.DataInfo)
+        % Use QualifiedName which includes compartment (e.g., "V_T.CD8")
+        if has_qualified
+            data_lookup(simData.DataInfo{j}.QualifiedName) = j;
         end
-
-        if ~isempty(data_idx)
-            try
-                new_value = simData.Data(idx, data_idx);
-                % Only set if value is valid (not negative, Inf, or NaN)
-                if isfinite(new_value) && new_value >= 0
-                    model.Species(i).InitialAmount = new_value;
-                else
-                    model.Species(i).InitialAmount = 0;
-                    % disp(['Initial Amount of Species ' species_name ' in ' compartment_name ' is negative, Inf, or NaN'])
-                end
-            catch
-                model.Species(i).InitialAmount = 0;
-                % disp(['Error setting Initial Amount of Species ' species_name ' in ' compartment_name])
-            end
-        end
-        % If species not found in simData, keep its original initial amount
+        % Also store by simple name as fallback (overwriting is fine)
+        data_lookup(simData.DataInfo{j}.Name) = j;
     end
+
+    % Now map species using O(1) lookups
+    for i = 1:length(model.Species)
+        % Build qualified name with string concatenation (faster than sprintf)
+        qualified_name = [model.Species(i).Parent.Name '.' model.Species(i).Name];
+
+        % Try qualified name first, then simple name
+        if isKey(data_lookup, qualified_name)
+            data_idx = data_lookup(qualified_name);
+        elseif isKey(data_lookup, model.Species(i).Name)
+            data_idx = data_lookup(model.Species(i).Name);
+        else
+            continue; % Skip if not found
+        end
+
+        try
+            new_value = simData.Data(idx, data_idx);
+            % Only set if value is valid (not negative, Inf, or NaN)
+            if isfinite(new_value) && new_value >= 0
+                model.Species(i).InitialAmount = new_value;
+            else
+                model.Species(i).InitialAmount = 0;
+            end
+        catch
+            model.Species(i).InitialAmount = 0;
+        end
+    end
+    t_mapping = toc(t_mapping_start);
+
     % Set New ICs for varying Parameters
     for i = 1:length(model.Parameters)
         if ~(isempty(find(strcmp(simData.DataNames,model.Parameters(i).Name ))))
@@ -185,6 +199,10 @@ else
         end
     end
 end
+
+% Log timing
+fprintf('         IC timing: simulation=%.2fs, mapping=%.2fs, total=%.2fs\n', ...
+    t_ic_sim, t_mapping, t_ic_sim + t_mapping);
 
 model_out = copyobj(model);
 delete(model)

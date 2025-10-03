@@ -1,30 +1,37 @@
-function batch_worker(chunk_filename, project_name)
-%BATCH_WORKER Execute PSA simulation for a chunk of patients
+function batch_worker(project_name)
+%BATCH_WORKER Execute PSA simulation for a chunk of patients (SLURM array job)
 %
 % This function runs on SLURM compute nodes to process a subset of patients.
-% It loads the parameter chunk, runs simulations, and saves results.
+% It regenerates parameters from seed and extracts its assigned chunk based on
+% SLURM_ARRAY_TASK_ID.
 %
 % Inputs:
-%   chunk_filename - Name of the parameter chunk file (e.g., 'chunk_001_params.mat')
 %   project_name   - Project name (e.g., 'pdac_2025') - optional, will detect if not provided
 %
 % The function expects to find:
 %   - Model data in 'projects/{project_name}/batch_jobs/input/model_config.mat'
-%   - Parameter chunk in 'projects/{project_name}/batch_jobs/input/{chunk_filename}'
+%   - PSA setup script in 'projects/{project_name}/batch_jobs/input/psa_params_setup.m'
 %
 % Outputs:
 %   - Saves results to 'projects/{project_name}/batch_jobs/output/chunk_XXX_results.mat'
 
 try
-    fprintf('🚀 PSA Worker starting for chunk: %s\n', chunk_filename);
+    fprintf('🚀 PSA Worker starting (SLURM array job)\n');
     fprintf('   Node: %s\n', getenv('SLURMD_NODENAME'));
     fprintf('   Job ID: %s\n', getenv('SLURM_JOB_ID'));
-    
+    fprintf('   Array Task ID: %s\n', getenv('SLURM_ARRAY_TASK_ID'));
+
+    % Get array index
+    array_idx = str2double(getenv('SLURM_ARRAY_TASK_ID'));
+    if isnan(array_idx)
+        error('Could not read SLURM_ARRAY_TASK_ID environment variable');
+    end
+
     % Set up MATLAB environment
     startup; % Load project paths and settings
-    
+
     % Handle optional project name parameter
-    if nargin < 2 || isempty(project_name)
+    if nargin < 1 || isempty(project_name)
         project_name = get_current_project_name();
         fprintf('   Project name detected: %s\n', project_name);
     else
@@ -36,10 +43,20 @@ try
     base_dir = fullfile(current_dir, 'projects', project_name, 'batch_jobs');
     input_dir = fullfile(base_dir, 'input');
     output_dir = fullfile(base_dir, 'output');
-    
+
     fprintf('   Working directory: %s\n', current_dir);
     fprintf('   Base directory: %s\n', base_dir);
-    
+
+    % Load PSA parameter setup script
+    psa_setup_file = fullfile(input_dir, 'psa_params_setup.m');
+    if ~exist(psa_setup_file, 'file')
+        error('PSA setup file not found: %s', psa_setup_file);
+    end
+    run(psa_setup_file);  % Defines: seed, n_patients, jobs_per_chunk, param_csv_file (or params_in)
+
+    fprintf('   PSA config: %d patients, seed=%d, chunk size=%d\n', ...
+        n_patients, seed, jobs_per_chunk);
+
     % Load model data
     model_file = fullfile(input_dir, 'model_config.mat');
     if ~exist(model_file, 'file')
@@ -71,12 +88,16 @@ try
     % Apply simulation configuration from model_data or use defaults
     if isfield(model_data, 'sim_config') && ~isempty(model_data.sim_config)
         sim_config = model_data.sim_config;
-        fprintf('   Using passed simulation config: %s, %.0f-%.0f %s\n', ...
-            sim_config.solver, sim_config.start_time, sim_config.stop_time, sim_config.time_units);
-        
+        fprintf('   Using passed simulation config:\n');
+        fprintf('     Solver: %s\n', sim_config.solver);
+        fprintf('     Time: %.0f-%.0f %s (daily intervals)\n', ...
+            sim_config.start_time, sim_config.stop_time, sim_config.time_units);
+        fprintf('     Tolerances: abs=%.2e, rel=%.2e\n', ...
+            sim_config.abs_tolerance, sim_config.rel_tolerance);
+
         % Create time vector - assuming daily intervals
         time_vector = sim_config.start_time:1:sim_config.stop_time;
-        
+
         model = simulation_config(model, ...
             'solver', sim_config.solver, ...
             'time', time_vector, ...
@@ -95,30 +116,64 @@ try
     % Update model_data with fresh objects
     model_data.model = model;
     model_data.dose_schedule = dose_schedule;
-    
+
     fprintf('   Model recreated successfully\n');
-    
-    % Load parameter chunk
-    chunk_file = fullfile(input_dir, chunk_filename);
-    if ~exist(chunk_file, 'file')
-        error('Parameter chunk file not found: %s', chunk_file);
+
+    % Generate parameters (deterministic due to seed)
+    fprintf('   Generating parameters...\n');
+    if exist('param_csv_file', 'var') && ~isempty(param_csv_file)
+        % CSV-based parameter generation
+        fprintf('   Loading parameters from CSV: %s\n', param_csv_file);
+        params_in = PSA_param_in_from_csv(param_csv_file);
+    elseif exist('params_in', 'var')
+        % Manual params_in already loaded from script
+        fprintf('   Using manual params_in from setup script\n');
+    else
+        error('No parameter source found in psa_params_setup.m');
     end
-    chunk_data = load(chunk_file);
-    chunk_params = chunk_data.chunk_params;
-    patient_range = chunk_data.patient_range;
-    
+
+    % Filter parameters to match model (same logic as PSA script)
+    params_to_keep = {};
+    for i = 1:length(params_in.names)
+        param_name = params_in.names{i};
+        param_obj = sbioselect(model, 'Type', 'parameter', 'Name', param_name);
+        if ~isempty(param_obj)
+            params_to_keep = [params_to_keep; param_name];
+        end
+    end
+    params_in.names = params_to_keep;
+
+    % Generate LHS samples (all workers generate same samples due to seed)
+    params_in = PSA_generate_parameters(model, params_in, n_patients, 'seed', seed);
+
+    % Calculate my patient range based on array index
+    start_patient = array_idx * jobs_per_chunk + 1;
+    end_patient = min((array_idx + 1) * jobs_per_chunk, n_patients);
+    patient_range = start_patient:end_patient;
+
     fprintf('   Processing patients %d-%d (%d patients)\n', ...
-        min(patient_range), max(patient_range), length(patient_range));
-    fprintf('   Varying %d parameters\n', length(chunk_params.names));
+        start_patient, end_patient, length(patient_range));
+    fprintf('   Varying %d parameters\n', length(params_in.names));
+
+    % Extract chunk parameters (keep only my patients)
+    chunk_params = struct();
+    chunk_params.names = params_in.names;
+    for i = 1:length(params_in.names)
+        param_name = params_in.names{i};
+        if isfield(params_in, param_name) && isfield(params_in.(param_name), 'LHS')
+            chunk_params.(param_name) = params_in.(param_name);
+            % Subset to my patients
+            chunk_params.(param_name).LHS = params_in.(param_name).LHS(patient_range);
+        end
+    end
 
     % Run simulations for this chunk
     t_start = tic;
     [chunk_results, chunk_metadata] = run_chunk_simulations(model_data, chunk_params, patient_range);
     t_elapsed = toc(t_start);
-    
-    % Save results
-    [~, chunk_name, ~] = fileparts(chunk_filename);
-    output_filename = sprintf('%s_results.mat', strrep(chunk_name, '_params', ''));
+
+    % Save results (use array index for filename)
+    output_filename = sprintf('chunk_%03d_results.mat', array_idx);
     output_file = fullfile(output_dir, output_filename);
     
     save(output_file, 'chunk_results', 'chunk_metadata');
