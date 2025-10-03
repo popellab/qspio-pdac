@@ -111,9 +111,6 @@ end
 % Set up remote directories
 setup_remote_directories(batch_config, project_name);
 
-% Upload updated batch_worker.m to ensure remote cluster has latest version
-upload_worker_file(batch_config);
-
 % Prepare and upload model configuration (including dose schedule)
 model_config = extract_model_config(model, config, project_name, dose_schedule);
 local_model_file = fullfile(tempdir, 'model_config.mat');
