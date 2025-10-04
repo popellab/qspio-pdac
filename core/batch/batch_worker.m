@@ -172,12 +172,53 @@ try
     [chunk_results, chunk_metadata] = run_chunk_simulations(model_data, chunk_params, patient_range);
     t_elapsed = toc(t_start);
 
-    % Save results (use array index for filename)
-    output_filename = sprintf('chunk_%03d_results.mat', array_idx);
-    output_file = fullfile(output_dir, output_filename);
-    
-    save(output_file, 'chunk_results', 'chunk_metadata');
-    
+    % Extract metrics for fast download (project-specific)
+    fprintf('   Extracting metrics...\n');
+    try
+        % Try project-specific extractor (e.g., PSA_extract_key_outputs for PDAC)
+        extract_func = sprintf('PSA_extract_key_outputs');
+        if exist(extract_func, 'file')
+            [output_data, output_names] = feval(extract_func, chunk_results, model);
+            fprintf('   Extracted %d metrics for %d patients\n', length(output_names), size(output_data, 1));
+        else
+            fprintf('   No project-specific extractor found, skipping metric extraction\n');
+            output_data = [];
+            output_names = {};
+        end
+    catch extract_err
+        fprintf('   ⚠️  Metric extraction failed: %s\n', extract_err.message);
+        output_data = [];
+        output_names = {};
+    end
+
+    % Save metrics as CSV (for fast download and easy combining)
+    if ~isempty(output_data)
+        % Save data CSV
+        metrics_csv = sprintf('chunk_%03d_metrics.csv', array_idx);
+        metrics_csv_file = fullfile(output_dir, metrics_csv);
+        writematrix(output_data, metrics_csv_file);
+
+        % Save header (only for chunk 0)
+        if array_idx == 0
+            header_file = fullfile(output_dir, 'metrics_header.txt');
+            fid = fopen(header_file, 'w');
+            fprintf(fid, '%s\n', strjoin(output_names, ','));
+            fclose(fid);
+        end
+
+        % Save status vector
+        status_csv = sprintf('chunk_%03d_status.csv', array_idx);
+        status_csv_file = fullfile(output_dir, status_csv);
+        writematrix(chunk_metadata.status, status_csv_file);
+
+        fprintf('   Metrics saved to: %s\n', metrics_csv);
+    end
+
+    % Save full results file (keep on HPC for later access)
+    results_filename = sprintf('chunk_%03d_results.mat', array_idx);
+    results_file = fullfile(output_dir, results_filename);
+    save(results_file, 'chunk_results', 'chunk_metadata');
+
     % Summary
     n_success = sum(chunk_metadata.status == 1);
     n_failed_ic = sum(chunk_metadata.status == 0);
@@ -188,7 +229,10 @@ try
     fprintf('   Success: %d/%d (%.1f%%)\n', n_success, length(patient_range), 100*n_success/length(patient_range));
     fprintf('   Failed IC: %d/%d (%.1f%%)\n', n_failed_ic, length(patient_range), 100*n_failed_ic/length(patient_range));
     fprintf('   Failed sim: %d/%d (%.1f%%)\n', n_failed_sim, length(patient_range), 100*n_failed_sim/length(patient_range));
-    fprintf('   Results saved to: %s\n', output_file);
+    fprintf('   Full results: %s\n', results_filename);
+    if ~isempty(output_data)
+        fprintf('   Metrics: %s (for download)\n', metrics_filename);
+    end
     
 catch ME
     fprintf('❌ Worker failed with error: %s\n', ME.message);

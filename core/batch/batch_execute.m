@@ -13,10 +13,19 @@ function [results, metadata] = batch_execute(model_or_command, params_in, dose_s
 % Handle command mode (result collection only)
 if ischar(model_or_command)
     if strcmp(model_or_command, 'collect_results')
-        [results, metadata] = collect_job_results(params_in); % params_in is state_file
+        % Default: download metrics only (fast)
+        download_full = false;
+        if nargin >= 3 && ~isempty(dose_schedule_or_state)
+            download_full = dose_schedule_or_state; % dose_schedule_or_state is download_full flag
+        end
+        [results, metadata] = collect_job_results(params_in, download_full); % params_in is state_file
+        return;
+    elseif strcmp(model_or_command, 'download_full')
+        % Helper: download full results
+        [results, metadata] = collect_job_results(params_in, true); % params_in is state_file
         return;
     else
-        error('Unknown command: %s. Only ''collect_results'' supported.', model_or_command);
+        error('Unknown command: %s. Use ''collect_results'' or ''download_full''.', model_or_command);
     end
 end
 
@@ -347,17 +356,29 @@ script_content = sprintf(['#!/bin/bash\n' ...
 end
 
 %% Result Collection
-function [results, metadata] = collect_job_results(state_file)
+function [results, metadata] = collect_job_results(state_file, download_full)
 if ~exist(state_file, 'file')
     error('State file not found: %s', state_file);
+end
+
+if nargin < 2
+    download_full = false; % Default: download metrics only
 end
 
 job_state = load(state_file);
 job_state = job_state.job_state;
 
-% Download and combine results
-fprintf('📥 Downloading and combining results...\n');
-[results, metadata] = download_and_combine_results(job_state);
+% Combine chunks remotely on HPC before downloading
+fprintf('🔗 Combining chunks on HPC...\n');
+combine_chunks_remotely(job_state, download_full);
+
+% Download combined results
+if download_full
+    fprintf('📥 Downloading combined full results (SimData)...\n');
+else
+    fprintf('📥 Downloading combined metrics (fast)...\n');
+end
+[results, metadata] = download_combined_file(job_state, download_full);
 
 % Save to cache
 if ~isempty(results)
@@ -369,70 +390,100 @@ delete(state_file);
 fprintf('🧹 Job state cleaned up\n');
 end
 
-function [results, metadata] = download_and_combine_results(job_state)
-% Download all available result files and combine them
+function combine_chunks_remotely(job_state, download_full)
+% Combine chunk files on HPC using simple shell commands
+if nargin < 2
+    download_full = false;
+end
+
+remote_output_dir = get_remote_output_dir(job_state.batch_config, job_state.project_name);
+
+if download_full
+    % For full results, use MATLAB (no choice)
+    error('Full results download not yet supported with CSV combining. Use metrics only.');
+else
+    % For metrics, combine CSV files with shell commands (fast!)
+    fprintf('   Combining CSV chunks on HPC...\n');
+
+    % Combine all metric CSV files
+    combine_cmd = sprintf('cd "%s" && cat chunk_*_metrics.csv > combined_metrics.csv', remote_output_dir);
+    [status, ~] = ssh_exec(job_state.batch_config, combine_cmd);
+
+    if status ~= 0
+        error('Failed to combine metric CSV files');
+    end
+
+    % Combine all status CSV files
+    status_cmd = sprintf('cd "%s" && cat chunk_*_status.csv > combined_status.csv', remote_output_dir);
+    [status2, ~] = ssh_exec(job_state.batch_config, status_cmd);
+
+    if status2 ~= 0
+        error('Failed to combine status CSV files');
+    end
+
+    fprintf('   ✅ CSV chunks combined successfully\n');
+end
+end
+
+function [results, metadata] = download_combined_file(job_state, download_full)
+% Download single combined file from HPC
+if nargin < 2
+    download_full = false;
+end
+
+remote_output_dir = get_remote_output_dir(job_state.batch_config, job_state.project_name);
+
+if download_full
+    error('Full results download not yet supported with CSV format. Use metrics only.');
+end
+
+% Download CSV files
 temp_dir = fullfile(tempdir, 'batch_results');
 if exist(temp_dir, 'dir'), rmdir(temp_dir, 's'); end
 mkdir(temp_dir);
 
-% Download available result files
-n_jobs = job_state.job_metadata.n_jobs;
-downloaded_files = cell(n_jobs, 1);
-n_downloaded = 0;
+fprintf('   Downloading combined CSV files...\n');
 
-for i = 1:n_jobs
-    remote_file = job_state.job_metadata.output_files{i};
-    [status, ~] = ssh_exec(job_state.batch_config, sprintf('test -f "%s"', remote_file));
-    if status == 0
-        ssh_download_file(job_state.batch_config, remote_file, temp_dir);
-        [~, filename, ext] = fileparts(remote_file);
-        n_downloaded = n_downloaded + 1;
-        downloaded_files{n_downloaded} = [filename, ext];
-    end
-end
+% Download metrics CSV
+metrics_file = fullfile(remote_output_dir, 'combined_metrics.csv');
+ssh_download_file(job_state.batch_config, metrics_file, temp_dir);
 
-% Trim to actual size
-downloaded_files = downloaded_files(1:n_downloaded);
+% Download status CSV
+status_file = fullfile(remote_output_dir, 'combined_status.csv');
+ssh_download_file(job_state.batch_config, status_file, temp_dir);
 
-% Load and combine results
-results_cell = cell(length(downloaded_files), 1);
-status_cell = cell(length(downloaded_files), 1);
-valid_files = false(length(downloaded_files), 1);
+% Download header
+header_file = fullfile(remote_output_dir, 'metrics_header.txt');
+ssh_download_file(job_state.batch_config, header_file, temp_dir);
 
-for i = 1:length(downloaded_files)
-    result_file = fullfile(temp_dir, downloaded_files{i});
-    try
-        data = load(result_file);
-        results_cell{i} = data.chunk_results;
-        status_cell{i} = data.chunk_metadata.status;
-        valid_files(i) = true;
-    catch ME
-        warning('Failed to load %s: %s', result_file, ME.message);
-    end
-end
+% Load data
+fprintf('   Loading CSV data...\n');
+results = readmatrix(fullfile(temp_dir, 'combined_metrics.csv'));
+status_vec = readmatrix(fullfile(temp_dir, 'combined_status.csv'));
 
-% Combine valid results
-if any(valid_files)
-    all_results = vertcat(results_cell{valid_files});
-    all_status = vertcat(status_cell{valid_files});
-else
-    all_results = [];
-    all_status = [];
-end
+% Read header
+fid = fopen(fullfile(temp_dir, 'metrics_header.txt'), 'r');
+header_line = fgetl(fid);
+fclose(fid);
+output_names = strsplit(header_line, ',');
 
-% Clean up temp directory
+% Build metadata
+metadata = struct();
+metadata.status = status_vec;
+metadata.n_patients = size(results, 1);
+metadata.download_type = 'metrics';
+metadata.output_names = output_names;
+
+% Summary statistics
+metadata.summary = struct();
+metadata.summary.n_success = sum(status_vec == 1);
+metadata.summary.n_failed_ic = sum(status_vec == 0);
+metadata.summary.n_failed_sim = sum(status_vec == -1);
+
+% Clean up
 rmdir(temp_dir, 's');
 
-results = all_results;
-metadata = struct();
-metadata.status = all_status;
-if ~isempty(all_status)
-    metadata.summary = struct('n_success', sum(all_status == 1), ...
-                             'n_failed_ic', sum(all_status == 0), ...
-                             'n_failed_sim', sum(all_status == -1));
-else
-    metadata.summary = struct('n_success', 0, 'n_failed_ic', 0, 'n_failed_sim', 0);
-end
+fprintf('   ✅ Downloaded %d patient results × %d metrics\n', metadata.n_patients, length(output_names));
 end
 
 %% Utility Functions
@@ -673,6 +724,10 @@ end
 
 function remote_dir = get_remote_log_dir(batch_config, project_name)
 remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'logs');
+end
+
+function remote_dir = get_remote_output_dir(batch_config, project_name)
+remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'output');
 end
 
 function output_file = get_remote_output_file(job_idx, batch_config, project_name)
