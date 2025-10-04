@@ -35,16 +35,19 @@ model = simulation_config(model, ...
 % Setup Compartments
 comp_C = addcompartment(model,'V_C',params.V_C.Value,'CapacityUnits',params.V_C.Units);
     set(comp_C,'Notes',['Central compartment (C) ' params.V_C.Notes]);
+    set(comp_C,'UserData',params.V_C.derivedFrom);
 comp_P = addcompartment(model,'V_P',params.V_P.Value,'CapacityUnits',params.V_P.Units);
     set (comp_P,'Notes',['Peripheral compartment (P) ' params.V_P.Notes]);
 comp_T = addcompartment(model,'V_T',params.V_Tmin.Value,'CapacityUnits',params.V_Tmin.Units,'ConstantCapacity',false);
     set (comp_T,'Notes',['Tumor compartment (T) ' params.V_Tmin.Notes]);
 comp_LN = addcompartment(model,'V_LN',params.V_LN.Value,'CapacityUnits',params.V_LN.Units);
     set(comp_LN,'Notes',['Lymph node (LN) compartment volume ' params.V_LN.Notes]);
+    set(comp_LN,'UserData',params.V_LN.derivedFrom);
 
 % Dead Cells
 P = addparameter(model,'k_cell_clear',params.k_cell_clear.Value,'ValueUnits',params.k_cell_clear.Units);
     set(P,'Notes',['Rate of dead cell clearance from tumour compartment ' params.k_cell_clear.Notes]);
+    set(P,'UserData',params.k_cell_clear.derivedFrom);
 S = addspecies(comp_T,'C_x',0,'InitialAmountUnits','cell');
     set(S,'Notes','Dead cancer cells in the tumour compartment');
 S = addspecies(comp_T,'CD8_exh',0,'InitialAmountUnits','cell');
@@ -69,13 +72,16 @@ p = addparameter(model,'day',1.0,'ValueUnits','day');
 
 vol_cell = addparameter(model,'vol_cell',params.vol_cell.Value,'ValueUnits',params.vol_cell.Units);
     set(vol_cell,'Notes',['Average volume of cancer cell ' params.vol_cell.Notes]);
+    set(vol_cell,'UserData',params.vol_cell.derivedFrom);
 vol_Tcell = addparameter(model,'vol_Tcell',params.vol_Tcell.Value,'ValueUnits',params.vol_Tcell.Units);
     set(vol_Tcell,'Notes',['Average volume of T cells ' params.vol_Tcell.Notes]);
+    set(vol_Tcell,'UserData',params.vol_Tcell.derivedFrom);
 
 % rho_cell = addparameter(model,'rho_cell',params.rho_cell.Value,'ValueUnits',params.rho_cell.Units,'ConstantValue',false);
 %     set(rho_cell,'Notes',['Tumor density']);
 Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Units,'ConstantValue',false);
     set(Ve_T,'Notes',['Intracellular fraction of the tumor ' params.Ve_T.Notes]);
+    set(Ve_T,'UserData',params.Ve_T.derivedFrom);
 
 % Set Tumour Volume (Rule 1)
 % addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');

@@ -55,19 +55,25 @@ ECM_density = addparameter(model,'ECM_density',params.ECM_density.Value,'ValueUn
 
 k_fib_death = addparameter(model,'k_fib_death',params.k_fib_death.Value,'ValueUnits',params.k_fib_death.Units);
     set(k_fib_death,'Notes',['death rate of normal fibroblast in tumor compartment ' params.k_fib_death.Notes]);
+    set(k_fib_death,'UserData',params.k_fib_death.derivedFrom);
 k_CAF_death = addparameter(model,'k_CAF_death',params.k_CAF_death.Value,'ValueUnits',params.k_CAF_death.Units);
     set(k_CAF_death,'Notes',['death rate of CAFs in tumor compartment ',params.k_CAF_death.Notes]);
+    set(k_CAF_death,'UserData',params.k_CAF_death.derivedFrom);
 
 ECM_50_T_exh = addparameter(model,'ECM_50_T_exh',params.ECM_50_T_exh.Value,'ValueUnits',params.ECM_50_T_exh.Units);
     set(ECM_50_T_exh,'Notes',['half maximal concentration of ECM induced T cell exhausion' params.ECM_50_T_exh.Notes]);
+    set(ECM_50_T_exh,'UserData',params.ECM_50_T_exh.derivedFrom);
 ECM_50_T_mot = addparameter(model,'ECM_50_T_mot',params.ECM_50_T_mot.Value,'ValueUnits',params.ECM_50_T_mot.Units);
     set(ECM_50_T_mot,'Notes',['half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility',params.ECM_50_T_mot.Notes]);
+    set(ECM_50_T_mot,'UserData',params.ECM_50_T_mot.derivedFrom);
 
 vol_Fibcell = addparameter(model,'vol_Fibcell',params.vol_Fibcell.Value,'ValueUnits',params.vol_Fibcell.Units);
     set(vol_Fibcell,'Notes',['Volume of a normal fibroblast cell ',params.vol_Fibcell.Notes]);
+    set(vol_Fibcell,'UserData',params.vol_Fibcell.derivedFrom);
 vol_CAFcell = addparameter(model,'vol_CAFcell',params.vol_CAFcell.Value,'ValueUnits',params.vol_CAFcell.Units);
     set(vol_CAFcell,'Notes',['Volume of a CAF cell ',params.vol_CAFcell.Notes]);
 
+    set(vol_CAFcell,'UserData',params.vol_CAFcell.derivedFrom);
 
 first_call = true;
 try
@@ -77,13 +83,17 @@ try
     % TGFb Parameters
     p = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units); % 1.2e-10 12193750; 23393376 27589056 9697990
         set(p,'Notes',['TGFb secretion rate by Treg ' params.k_TGFb_Tsec.Notes]);
+        set(p,'UserData',params.k_TGFb_Tsec.derivedFrom);
     p = addparameter(model,'k_TGFb_deg',params.k_TGFb_deg.Value,'ValueUnits',params.k_TGFb_deg.Units);
         set(p,'Notes',['TGFb degradtion rate ' params.k_TGFb_deg.Notes]);
+        set(p,'UserData',params.k_TGFb_deg.derivedFrom);
     p = addparameter(model,'k_TGFb_Msec',params.k_TGFb_Msec.Value,'ValueUnits',params.k_TGFb_Msec.Units);
         set(p,'Notes',['Secretion rate of TGFb by macrophage in tumor compartment ',params.k_TGFb_Msec.Notes]);
+        set(p,'UserData',params.k_TGFb_Msec.derivedFrom);
     p = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units);
         set(p,'Notes',['Baseline TGFb level in breast tumor ' params.TGFbase.Notes]);
 
+        set(p,'UserData',params.TGFbase.derivedFrom);
 
     % TGFb secretion and consumption by cancer cells
     reaction = addreaction(model,'null -> V_T.TGFb');

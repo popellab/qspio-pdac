@@ -30,39 +30,55 @@ IL10  = addspecies(model.Compartment(3),'IL10',0,'InitialAmountUnits','nanomolar
 % Add Parameters
 k_Mac_rec = addparameter(model,'k_Mac_rec',params.k_Mac_rec.Value,'ValueUnits',params.k_Mac_rec.Units);
     set(k_Mac_rec,'Notes',['Recruitment rate of macrophage into tumor compartment ',params.k_Mac_rec.Notes]);
+    set(k_Mac_rec,'UserData',params.k_Mac_rec.derivedFrom);
 k_Mac_death = addparameter(model,'k_Mac_death',params.k_Mac_death.Value,'ValueUnits',params.k_Mac_death.Units);
     set(k_Mac_death,'Notes',['Death rate of macrophages into tumor compartment ',params.k_Mac_death.Notes]);
+    set(k_Mac_death,'UserData',params.k_Mac_death.derivedFrom);
 k_TGFb_Msec = addparameter(model,'k_TGFb_Msec',params.k_TGFb_Msec.Value,'ValueUnits',params.k_TGFb_Msec.Units);
     set(k_TGFb_Msec,'Notes',['Secretion rate of TGFb by macrophage in tumor compartment ',params.k_TGFb_Msec.Notes]);
+    set(k_TGFb_Msec,'UserData',params.k_TGFb_Msec.derivedFrom);
 k_vas_Msec = addparameter(model,'k_vas_Msec',params.k_vas_Msec.Value,'ValueUnits',params.k_vas_Msec.Units);
     set(k_vas_Msec,'Notes',['Secretion rate of angiogenic factor by macrophage in tumor compartment ',params.k_vas_Msec.Notes]);
+    set(k_vas_Msec,'UserData',params.k_vas_Msec.derivedFrom);
 k_IL12_sec = addparameter(model,'k_IL12_sec',params.k_IL12_sec.Value,'ValueUnits',params.k_IL12_sec.Units);
     set(k_IL12_sec,'Notes',['Secretion rate of IL-12 by mAPC in tumor compartment ' params.k_IL12_sec.Notes]);
+    set(k_IL12_sec,'UserData',params.k_IL12_sec.derivedFrom);
 k_IL12_Msec = addparameter(model,'k_IL12_Msec',params.k_IL12_Msec.Value,'ValueUnits',params.k_IL12_Msec.Units);
     set(k_IL12_Msec,'Notes',['Secretion rate of IL-12 by macrophage in tumor compartment ',params.k_IL12_Msec.Notes]);
+    set(k_IL12_Msec,'UserData',params.k_IL12_Msec.derivedFrom);
 k_IL12_deg = addparameter(model,'k_IL12_deg',params.k_IL12_deg.Value,'ValueUnits',params.k_IL12_deg.Units);
     set(k_IL12_deg,'Notes',['Degradation rate of IL-12 in tumor compartment ',params.k_IL12_deg.Notes]);
+    set(k_IL12_deg,'UserData',params.k_IL12_deg.derivedFrom);
 k_IL10_sec = addparameter(model,'k_IL10_sec',params.k_IL10_sec.Value,'ValueUnits',params.k_IL10_sec.Units);
     set(k_IL10_sec,'Notes',['Secretion rate of IL-10 by macrophage in tumor compartment ',params.k_IL10_sec.Notes]);
+    set(k_IL10_sec,'UserData',params.k_IL10_sec.derivedFrom);
 k_IL10_deg = addparameter(model,'k_IL10_deg',params.k_IL10_deg.Value,'ValueUnits',params.k_IL10_deg.Units);
     set(k_IL10_deg,'Notes',['Degradation rate of IL-10 in tumor compartment ',params.k_IL10_deg.Notes]);
+    set(k_IL10_deg,'UserData',params.k_IL10_deg.derivedFrom);
 
 k_M2_pol = addparameter(model,'k_M2_pol',params.k_M2_pol.Value,'ValueUnits',params.k_M2_pol.Units);
     set(k_M2_pol,'Notes',['Rate of M1 to M2 macrophage polarization ',params.k_M2_pol.Notes]);
+    set(k_M2_pol,'UserData',params.k_M2_pol.derivedFrom);
 k_M1_pol = addparameter(model,'k_M1_pol',params.k_M1_pol.Value,'ValueUnits',params.k_M1_pol.Units);
     set(k_M1_pol,'Notes',['Rate of M2 to M1 macrophage polarization ',params.k_M1_pol.Notes]);
+    set(k_M1_pol,'UserData',params.k_M1_pol.derivedFrom);
 IL10_50 = addparameter(model,'IL10_50',params.IL10_50.Value,'ValueUnits',params.IL10_50.Units);
     set(IL10_50,'Notes',['Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related) ',params.IL10_50.Notes]);
+    set(IL10_50,'UserData',params.IL10_50.derivedFrom);
 IL12_50 = addparameter(model,'IL12_50',params.IL12_50.Value,'ValueUnits',params.IL12_50.Units);
     set(IL12_50,'Notes',['Half-maximal IL-12 level for M2 to M1 macrophage polarization ',params.IL12_50.Notes]);
+    set(IL12_50,'UserData',params.IL12_50.derivedFrom);
 IFNg_50 = addparameter(model,'IFNg_50',params.IFNg_50.Value,'ValueUnits',params.IFNg_50.Units);
     set(IFNg_50,'Notes',['Half-maximal IFNg level for M2 to M1 macrophage polarization ',params.IFNg_50.Notes]);
+    set(IFNg_50,'UserData',params.IFNg_50.derivedFrom);
 
 k_M1_phago = addparameter(model,'k_M1_phago',params.k_M1_phago.Value,'ValueUnits',params.k_M1_phago.Units);
     set(k_M1_phago,'Notes',['Rate of M1 macrophage-mediated killing of cancer cell ',params.k_M1_phago.Notes]);
+    set(k_M1_phago,'UserData',params.k_M1_phago.derivedFrom);
 
 vol_Mcell = addparameter(model,'vol_Mcell',params.vol_Mcell.Value,'ValueUnits',params.vol_Mcell.Units);
     set(vol_Mcell,'Notes',['Volume of a single macrophage cell ',params.vol_Mcell.Notes]);
+    set(vol_Mcell,'UserData',params.vol_Mcell.derivedFrom);
 
 first_call = true;
 try
@@ -72,10 +88,13 @@ try
     % CCL2 Parameters
     p = addparameter(model,'k_CCL2_sec',params.k_CCL2_sec.Value,'ValueUnits',params.k_CCL2_sec.Units);
         set(p,'Notes',['rate of CCL2 secretion ' params.k_CCL2_sec.Notes]);
+        set(p,'UserData',params.k_CCL2_sec.derivedFrom);
     p = addparameter(model,'k_CCL2_deg',params.k_CCL2_deg.Value,'ValueUnits',params.k_CCL2_deg.Units);
         set(p,'Notes',['rate of CCL2 degradation ' params.k_CCL2_deg.Notes]);
+        set(p,'UserData',params.k_CCL2_deg.derivedFrom);
     p = addparameter(model,'CCL2_50',params.CCL2_50.Value,'ValueUnits',params.CCL2_50.Units);
         set(p,'Notes',['Half-maximal CCL2 level of MDSC recruitment ' params.CCL2_50.Notes]);
+        set(p,'UserData',params.CCL2_50.derivedFrom);
     % CCL2 secretion by MDSCs and Cancer cells
     reaction = addreaction(model,'null -> V_T.CCL2');
         set(reaction,'ReactionRate','k_CCL2_sec*C_total');
@@ -155,8 +174,10 @@ model = phagocytosis_module(model,params,'aCD47',antiCD47);
 
 IL10_50_phago = addparameter(model,'IL10_50_phago',params.IL10_50_phago.Value,'ValueUnits',params.IL10_50_phago.Units);
     set(IL10_50_phago,'Notes',['Half-maximal IL-10 level for phagocytosis by macrophage ',params.IL10_50_phago.Notes]);
+    set(IL10_50_phago,'UserData',params.IL10_50_phago.derivedFrom);
 K_Mac_C = addparameter(model,'K_Mac_C',params.K_Mac_C.Value,'ValueUnits',params.K_Mac_C.Units);
     set(K_Mac_C,'Notes',['Association coefficient for macrophage and cancer cell ',params.K_Mac_C.Notes]);
+    set(K_Mac_C,'UserData',params.K_Mac_C.derivedFrom);
 
 M_total = addparameter(model,'M_total',0,'ValueUnits','cell','ConstantValue',false);
     set(M_total,'Notes','Total number of macrophages ');

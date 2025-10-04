@@ -23,17 +23,21 @@ gamma = 'gamma_T';
 % Add the synapse compartment
 comp = addcompartment(model,'syn_M_C',params.A_syn.Value,'CapacityUnits',params.A_syn.Units);
     set(comp,'Notes',['synapse comparment between macrophage and cancer cell ', params.A_syn.Notes]);
+    set(comp,'UserData',params.A_syn.derivedFrom);
 
 if (antiCD47)
 % Add kon Values
 kon = addparameter(model,'kd_CD47_aCD47',params.kd_CD47_aCD47.Value,'ValueUnits',params.kd_CD47_aCD47.Units);
     set(kon,'Notes',['Kd of CD47-aCD47 binding ' params.kd_CD47_aCD47.Notes]);
+    set(kon,'UserData',params.kd_CD47_aCD47.derivedFrom);
 % Add koff Values
 koff = addparameter(model,'koff_CD47_aCD47',params.koff_CD47_aCD47.Value,'ValueUnits',params.koff_CD47_aCD47.Units);
     set(koff,'Notes',['koff of CD47-aCD47 binding ' params.koff_CD47_aCD47.Notes]);
+    set(koff,'UserData',params.koff_CD47_aCD47.derivedFrom);
 % Bivalent anibody parameters
 chi = addparameter(model,'Chi_CD47_aCD47' ,params.Chi_CD47_aCD47.Value ,'ValueUnits',params.Chi_CD47_aCD47.Units);
     set(chi,'Notes',['Antibody cross-arm binding efficiency that also includes the conversion of kon from 3D to 2D ' params.Chi_CD47_aCD47.Notes]);
+    set(chi,'UserData',params.Chi_CD47_aCD47.derivedFrom);
 
 % Add Species
 x = addspecies(comp,'CD47_aCD47',0,'InitialAmountUnits','molecule/micrometer^2');
@@ -49,14 +53,18 @@ end
 % Add kon Values
 kon = addparameter(model,'kon_CD47_SIRPa',params.kon_CD47_SIRPa.Value,'ValueUnits',params.kon_CD47_SIRPa.Units);
     set(kon,'Notes',['kon of CD47-SIRPa binding ' params.kon_CD47_SIRPa.Notes]);
+    set(kon,'UserData',params.kon_CD47_SIRPa.derivedFrom);
 % Add koff Values
 koff = addparameter(model,'koff_CD47_SIRPa',params.koff_CD47_SIRPa.Value,'ValueUnits',params.koff_CD47_SIRPa.Units);
     set(koff,'Notes',['koff of CD47-SIRPa binding ' params.koff_CD47_SIRPa.Notes]);
+    set(koff,'UserData',params.koff_CD47_SIRPa.derivedFrom);
 % SIRPa-related Hill parameters
 p = addparameter(model,'SIRPa_50',params.SIRPa_50.Value,'ValueUnits',params.SIRPa_50.Units);
     set(p,'Notes',['SIRPa occupancy for half-maximal CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages ' params.SIRPa_50.Notes]);
+    set(p,'UserData',params.SIRPa_50.derivedFrom);
 p = addparameter(model,'n_SIRPa',params.n_SIRPa.Value,'ValueUnits',params.n_SIRPa.Units);
     set(p,'Notes',['Hill coefficient for CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages ' params.n_SIRPa.Notes]);
+    set(p,'UserData',params.n_SIRPa.derivedFrom);
 % Define Hill function for phagocytosis
 p = addparameter(model,'H_Mac_C',0,'ValueUnits','dimensionless','ConstantValue',false);
     set(p,'Notes','Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage ');
@@ -67,10 +75,13 @@ p = addparameter(model,'H_SIRPa',0,'ValueUnits','dimensionless','ConstantValue',
 
 p = addparameter(model,'C_CD47',params.C_CD47.Value,'ValueUnits',params.C_CD47.Units);
     set(p,'Notes',['CD47 expression on cancer cells ' params.C_CD47.Notes]);
+    set(p,'UserData',params.C_CD47.derivedFrom);
 p = addparameter(model,'M_PD1_total',params.M_PD1.Value,'ValueUnits',params.M_PD1.Units);
     set(p,'Notes',['PD-1 expression on macrophages ' params.M_PD1.Notes]);
+    set(p,'UserData',params.M_PD1.derivedFrom);
 p = addparameter(model,'M_SIRPa',params.M_SIRPa.Value,'ValueUnits',params.M_SIRPa.Units);
     set(p,'Notes',['SIRPa expression on macrophages ' params.M_SIRPa.Notes]);
+    set(p,'UserData',params.M_SIRPa.derivedFrom);
 
 % Add Species
 x = addspecies(comp,'CD47',600,'InitialAmountUnits','molecule/micrometer^2'); % https://doi.org/10.1101/752311
@@ -111,6 +122,7 @@ x = addspecies(comp,'CD80m',0,'InitialAmountUnits','molecule/micrometer^2');
 
 p = addparameter(model,'A_Mcell' ,params.A_Mcell.Value ,'ValueUnits',params.A_Mcell.Units);
     set(p,'Notes',['Surface area of the macrophage ' params.A_Mcell.Notes]);
+    set(p,'UserData',params.A_Mcell.derivedFrom);
 Cname = 'C1';
 % Initial Conditions
 addrule(model,[comp.Name,'.PD1 = M_PD1_total /A_Mcell' ] ,'initialAssignment');
