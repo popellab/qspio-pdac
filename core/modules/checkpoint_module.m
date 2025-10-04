@@ -33,6 +33,7 @@ end
 % Add the synapse compartment
 comp = addcompartment(model,['syn_',Tname,'_',Cname],params.A_syn.Value,'CapacityUnits',params.A_syn.Units);
     set(comp,'Notes',['synapse comparment between ',Tname,' and ',Cname,' ', params.A_syn.Notes]);
+    set(comp,'UserData',params.A_syn.derivedFrom);
 
 % Determine if checkpoint sizes have been defined before in antigen module
 first_call = true;
@@ -40,6 +41,7 @@ first_call = true;
 try % see if synapse exist
     p = addparameter(model,'A_syn' ,params.A_syn.Value ,'ValueUnits',params.A_syn.Units);
     set(p,'Notes',['Surface area of the synapse ' params.A_syn.Notes]);
+    set(p,'UserData',params.A_syn.derivedFrom);
 catch
     first_call = false;
 end
@@ -47,12 +49,16 @@ if first_call
 % Add surface areas
 p = addparameter(model,'A_Tcell' ,params.A_Tcell.Value ,'ValueUnits',params.A_Tcell.Units);
     set(p,'Notes',['Surface area of the T cell ' params.A_Tcell.Notes]);
+    set(p,'UserData',params.A_Tcell.derivedFrom);
 p = addparameter(model,'A_cell' ,params.A_cell.Value ,'ValueUnits',params.A_cell.Units);
     set(p,'Notes',['Surface area of the Cancer cell ' params.A_cell.Notes]);
+    set(p,'UserData',params.A_cell.derivedFrom);
 p = addparameter(model,'A_APC' ,params.A_APC.Value ,'ValueUnits',params.A_APC.Units);
     set(p,'Notes',['Surface area of the APC ' params.A_APC.Notes]);
+    set(p,'UserData',params.A_APC.derivedFrom);
 p = addparameter(model,'d_syn' ,params.d_syn.Value ,'ValueUnits',params.d_syn.Units);
     set(p,'Notes',['The synapse gap distance (kd2D = kd3D*d_syn) ' params.d_syn.Notes]);
+    set(p,'UserData',params.d_syn.derivedFrom);
 end
 
 % Determine if first call
@@ -60,6 +66,7 @@ first_call = true;
 try % see if synapse exist
 kon = addparameter(model,'kon_PD1_PDL1',params.kon_PD1_PDL1.Value,'ValueUnits',params.kon_PD1_PDL1.Units);
     set(kon,'Notes',['kon of PD1-PDL1 binding ' params.kon_PD1_PDL1.Notes]);
+    set(kon,'UserData',params.kon_PD1_PDL1.derivedFrom);
 catch
     first_call = false;
 end
@@ -68,74 +75,105 @@ if first_call
 
 k_out_PDL1 = addparameter(model,'k_out_PDL1',params.k_out_PDL1.Value,'ValueUnits',params.k_out_PDL1.Units); % estimated by 5e4 PMID 29034543
     set(k_out_PDL1,'Notes',['Expression rate of PDL1 on tumor cells ' params.k_out_PDL1.Notes]);
+    set(k_out_PDL1,'UserData',params.k_out_PDL1.derivedFrom);
 k_in_PDL1 = addparameter(model,'k_in_PDL1',params.k_in_PDL1.Value,'ValueUnits',params.k_in_PDL1.Units); % 1 PMID: 30442814
     set(k_in_PDL1,'Notes',['Degradation rate of PDL1 on tumor cells ' params.k_in_PDL1.Notes]);
+    set(k_in_PDL1,'UserData',params.k_in_PDL1.derivedFrom);
 r_PDL1_IFNg = addparameter(model,'r_PDL1_IFNg',params.r_PDL1_IFNg.Value,'ValueUnits',params.r_PDL1_IFNg.Units); % 4-6
     set(r_PDL1_IFNg,'Notes',['Number of folds increase of PDL1 expression by IFNg ' params.r_PDL1_IFNg.Notes]);
+    set(r_PDL1_IFNg,'UserData',params.r_PDL1_IFNg.derivedFrom);
 
 % Add kon Values
 kon = addparameter(model,'kon_PD1_PDL2',params.kon_PD1_PDL2.Value,'ValueUnits',params.kon_PD1_PDL2.Units);
     set(kon,'Notes',['kon of PD1-PDL2 binding ' params.kon_PD1_PDL2.Notes]);
+    set(kon,'UserData',params.kon_PD1_PDL2.derivedFrom);
 kon = addparameter(model,'kon_PD1_aPD1',params.kon_PD1_aPD1.Value,'ValueUnits',params.kon_PD1_aPD1.Units);
     set(kon,'Notes',['kon of PD1-aPD1 binding ' params.kon_PD1_aPD1.Notes]);
+    set(kon,'UserData',params.kon_PD1_aPD1.derivedFrom);
 kon = addparameter(model,'kon_PDL1_aPDL1',params.kon_PDL1_aPDL1.Value,'ValueUnits',params.kon_PDL1_aPDL1.Units);
     set(kon,'Notes',['kon of PDL1-aPDL1 binding ' params.kon_PDL1_aPDL1.Notes]);
+    set(kon,'UserData',params.kon_PDL1_aPDL1.derivedFrom);
 kon = addparameter(model,'kon_CD28_CD80',params.kon_CD28_CD80.Value,'ValueUnits',params.kon_CD28_CD80.Units);
     set(kon,'Notes',['kon of CD28-CD80 binding ' params.kon_CD28_CD80.Notes]);
+    set(kon,'UserData',params.kon_CD28_CD80.derivedFrom);
 kon = addparameter(model,'kon_CD28_CD86',params.kon_CD28_CD86.Value,'ValueUnits',params.kon_CD28_CD86.Units);
     set(kon,'Notes',['kon of CD28-CD86 binding ' params.kon_CD28_CD86.Notes]);
+    set(kon,'UserData',params.kon_CD28_CD86.derivedFrom);
 kon = addparameter(model,'kon_CTLA4_CD80',params.kon_CTLA4_CD80.Value,'ValueUnits',params.kon_CTLA4_CD80.Units);
     set(kon,'Notes',['kon of CTLA4-CD80 binding ' params.kon_CTLA4_CD80.Notes]);
+    set(kon,'UserData',params.kon_CTLA4_CD80.derivedFrom);
 kon = addparameter(model,'kon_CTLA4_CD86',params.kon_CTLA4_CD86.Value,'ValueUnits',params.kon_CTLA4_CD86.Units);
     set(kon,'Notes',['kon of CTLA4-CD86 binding ' params.kon_CTLA4_CD86.Notes]);
+    set(kon,'UserData',params.kon_CTLA4_CD86.derivedFrom);
 kon = addparameter(model,'kon_CD80_PDL1',params.kon_CD80_PDL1.Value,'ValueUnits',params.kon_CD80_PDL1.Units);
     set(kon,'Notes',['kon of CD80-PDL1 binding ' params.kon_CD80_PDL1.Notes]);
+    set(kon,'UserData',params.kon_CD80_PDL1.derivedFrom);
 kon = addparameter(model,'kon_CTLA4_aCTLA4',params.kon_CTLA4_aCTLA4.Value,'ValueUnits',params.kon_CTLA4_aCTLA4.Units);
     set(kon,'Notes',['kon of CTLA4-aCTLA4 binding ' params.kon_CTLA4_aCTLA4.Notes]);
+    set(kon,'UserData',params.kon_CTLA4_aCTLA4.derivedFrom);
 kon = addparameter(model,'kon_CD80_CD80',params.kon_CD80_CD80.Value,'ValueUnits',params.kon_CD80_CD80.Units);
     set(kon,'Notes',['kon of CD80 self-association ' params.kon_CD80_CD80.Notes]);
+    set(kon,'UserData',params.kon_CD80_CD80.derivedFrom);
 
 % Add koff Values
 koff = addparameter(model,'koff_PD1_PDL1' ,params.koff_PD1_PDL1.Value ,'ValueUnits',params.koff_PD1_PDL1.Units);
     set(koff,'Notes',['koff of PD1-PDL1 binding ' params.koff_PD1_PDL1.Notes]);
+    set(koff,'UserData',params.koff_PD1_PDL1.derivedFrom);
 koff = addparameter(model,'koff_PD1_PDL2' ,params.koff_PD1_PDL2.Value ,'ValueUnits',params.koff_PD1_PDL2.Units);
     set(koff,'Notes',['koff of PD1-PDL2 binding ' params.koff_PD1_PDL2.Notes]);
+    set(koff,'UserData',params.koff_PD1_PDL2.derivedFrom);
 koff = addparameter(model,'koff_PD1_aPD1' ,params.koff_PD1_aPD1.Value ,'ValueUnits',params.koff_PD1_aPD1.Units);
     set(koff,'Notes',['koff of PD1-aPD1 binding ' params.koff_PD1_aPD1.Notes]);
+    set(koff,'UserData',params.koff_PD1_aPD1.derivedFrom);
 koff = addparameter(model,'koff_PDL1_aPDL1',params.koff_PDL1_aPDL1.Value,'ValueUnits',params.koff_PDL1_aPDL1.Units);
     set(koff,'Notes',['koff of PDL1-aPDL1 binding ' params.koff_PDL1_aPDL1.Notes]);
+    set(koff,'UserData',params.koff_PDL1_aPDL1.derivedFrom);
 koff = addparameter(model,'koff_CD28_CD80' ,params.koff_CD28_CD80.Value ,'ValueUnits',params.koff_CD28_CD80.Units);
     set(koff,'Notes',['koff of CD28-CD80 binding ' params.koff_CD28_CD80.Notes]);
+    set(koff,'UserData',params.koff_CD28_CD80.derivedFrom);
 koff = addparameter(model,'koff_CD28_CD86' ,params.koff_CD28_CD86.Value ,'ValueUnits',params.koff_CD28_CD86.Units);
     set(koff,'Notes',['koff of CD28-CD86 binding ' params.koff_CD28_CD86.Notes]);
+    set(koff,'UserData',params.koff_CD28_CD86.derivedFrom);
 koff = addparameter(model,'koff_CTLA4_CD80' ,params.koff_CTLA4_CD80.Value ,'ValueUnits',params.koff_CTLA4_CD80.Units);
     set(koff,'Notes',['koff of CTLA4-CD80 binding ' params.koff_CTLA4_CD80.Notes]);
+    set(koff,'UserData',params.koff_CTLA4_CD80.derivedFrom);
 koff = addparameter(model,'koff_CTLA4_CD86' ,params.koff_CTLA4_CD86.Value ,'ValueUnits',params.koff_CTLA4_CD86.Units);
     set(koff,'Notes',['koff of CTLA4-CD86 binding ' params.koff_CTLA4_CD86.Notes]);
+    set(koff,'UserData',params.koff_CTLA4_CD86.derivedFrom);
 koff = addparameter(model,'koff_CD80_PDL1' ,params.koff_CD80_PDL1.Value ,'ValueUnits',params.koff_CD80_PDL1.Units);
     set(koff,'Notes',['koff of CD80-PDL1 binding ' params.koff_CD80_PDL1.Notes]);
+    set(koff,'UserData',params.koff_CD80_PDL1.derivedFrom);
 koff = addparameter(model,'koff_CTLA4_aCTLA4',params.koff_CTLA4_aCTLA4.Value,'ValueUnits',params.koff_CTLA4_aCTLA4.Units);
     set(koff,'Notes',['koff of CTLA4-aCTLA4 binding ' params.koff_CTLA4_aCTLA4.Notes]);
+    set(koff,'UserData',params.koff_CTLA4_aCTLA4.derivedFrom);
 koff = addparameter(model,'koff_CD80_CD80',params.koff_CD80_CD80.Value,'ValueUnits',params.koff_CD80_CD80.Units);
     set(koff,'Notes',['koff of CD80 self-association ' params.koff_CD80_CD80.Notes]);
+    set(koff,'UserData',params.koff_CD80_CD80.derivedFrom);
 
 % Bivalent anibody parameters
 p = addparameter(model,'Chi_PD1_aPD1' ,params.Chi_PD1_aPD1.Value,'ValueUnits',params.Chi_PD1_aPD1.Units);
     set(p,'Notes',['Antibody cross-arm binding efficiency that also includes the conversion of kon from 3D to 2D ' params.Chi_PD1_aPD1.Notes]);
+    set(p,'UserData',params.Chi_PD1_aPD1.derivedFrom);
 p = addparameter(model,'Chi_PDL1_aPDL1' ,params.Chi_PDL1_aPDL1.Value,'ValueUnits',params.Chi_PDL1_aPDL1.Units);
     set(p,'Notes',['Antibody cross-arm binding efficiency that also includes the conversion of kon from 3D to 2D ' params.Chi_PDL1_aPDL1.Notes]);
+    set(p,'UserData',params.Chi_PDL1_aPDL1.derivedFrom);
 p = addparameter(model,'Chi_CTLA4_aCTLA4' ,params.Chi_CTLA4_aCTLA4.Value,'ValueUnits',params.Chi_CTLA4_aCTLA4.Units);
     set(p,'Notes',['Antibody cross-arm binding efficiency that also includes the conversion of kon from 3D to 2D ' params.Chi_CTLA4_aCTLA4.Notes]);
+    set(p,'UserData',params.Chi_CTLA4_aCTLA4.derivedFrom);
 
 % PD1-related Hill parameters
 p = addparameter(model,'PD1_50',params.PD1_50.Value,'ValueUnits',params.PD1_50.Units);
     set(p,'Notes',['PD1/PDL1 concentration for half-maximal T cell inactivation ' params.PD1_50.Notes]);
+    set(p,'UserData',params.PD1_50.derivedFrom);
 p = addparameter(model,'n_PD1',params.n_PD1.Value,'ValueUnits',params.n_PD1.Units);
     set(p,'Notes',['Hill coefficient for PD1/PDL1 half-maximal T cell inactivation ' params.n_PD1.Notes]);
+    set(p,'UserData',params.n_PD1.derivedFrom);
 p = addparameter(model,'CD28_CD8X_50',params.CD28_CD8X_50.Value,'ValueUnits',params.CD28_CD8X_50.Units);
     set(p,'Notes',['CD28-CD80/CD28-CD86 concentration for half-maximal T cell co-estimulation ' params.CD28_CD8X_50.Notes]);
+    set(p,'UserData',params.CD28_CD8X_50.derivedFrom);
 p = addparameter(model,'n_CD28_CD8X',params.n_CD28_CD8X.Value,'ValueUnits',params.n_CD28_CD8X.Units);
     set(p,'Notes',['Hill coefficient for CD28-CD80/CD28-CD86 half-maximal T cell co-estimulation ' params.n_CD28_CD8X.Notes]);
+    set(p,'UserData',params.n_CD28_CD8X.derivedFrom);
 
 end
 
@@ -149,12 +187,16 @@ catch
 end
 if first_Tcell_call
         set(p,'Notes',['concentration of PD1 on ',Tname,' cells ' params.T8_PD1.Notes]);
+        set(p,'UserData',params.T8_PD1.derivedFrom);
     p = addparameter(model,[Tname,'_CD28_total'],params.T8_CD28.Value,'ValueUnits',params.T8_CD28.Units,'ConstantValue',false);
         set(p,'Notes',['concentration of CD28 on ',Tname,' cells ' params.T8_CD28.Notes]);
+        set(p,'UserData',params.T8_CD28.derivedFrom);
     p = addparameter(model,[Tname,'_CTLA4_syn'],params.T8_CTLA4.Value,'ValueUnits',params.T8_CTLA4.Units,'ConstantValue',false);
         set(p,'Notes',['concentration of CTLA4 on ',Tname,' cells ' params.T8_CTLA4.Notes]);
+        set(p,'UserData',params.T8_CTLA4.derivedFrom);
     p = addparameter(model,[Tname,'_PDL1_total'],params.T8_PDL1.Value,'ValueUnits',params.T8_PDL1.Units,'ConstantValue',false);
         set(p,'Notes',['concentration of PDL1 on ',Tname,' cells ' params.T8_PDL1.Notes]);
+        set(p,'UserData',params.T8_PDL1.derivedFrom);
 end
 % Check if Cancer or APC has defined before
 first_Ccell_call = true;

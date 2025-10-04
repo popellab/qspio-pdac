@@ -3,7 +3,10 @@
 % Inputs: params_in  -- object containing parameters
 %
 % Output: params_out -- object containing processed parameters
-%                   -> each parameter has Value, Units and Notes properties.
+%                   -> each parameter has Value, Units, Notes, and derivedFrom properties.
+%                   -> derivedFrom: cell array of parameter names this parameter is derived from
+%                      - For direct parameters: {param_name}
+%                      - For calculated parameters: Factors (parent parameter names)
 
 function params_out = load_parameters(params_in)
 % Initialize params_out object
@@ -12,6 +15,8 @@ for i = 1:numel(fieldnames(params_in))
     params_out.(names{i}).Value = params_in.(names{i}).Value;
     params_out.(names{i}).Units = params_in.(names{i}).Units;
     params_out.(names{i}).Notes = params_in.(names{i}).Notes;
+    % For non-calculated parameters, derivedFrom is just the parameter itself
+    params_out.(names{i}).derivedFrom = {names{i}};
 end
 
 % Calculate parameters
@@ -23,5 +28,7 @@ for i = 1:numel(fieldnames(params_in))
         end
         params_out.(names{i}) = eval(params_in.(names{i}).Equation);
         params_out.(names{i}).Notes = params_in.(names{i}).Notes;
+        % For calculated parameters, derivedFrom is the Factors (parent parameters)
+        params_out.(names{i}).derivedFrom = params_in.(names{i}).Factors;
     end
 end

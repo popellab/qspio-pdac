@@ -310,4 +310,10 @@ params_out.gamma_P = gamma_P;
 params_out.gamma_T = gamma_T;
 params_out.gamma_LN = gamma_LN;
 
+% Add derivedFrom field to all parameters for provenance tracking
+names = fieldnames(params_out);
+for i = 1:numel(names)
+    params_out.(names{i}).derivedFrom = {names{i}};
+end
+
 end

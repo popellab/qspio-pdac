@@ -43,31 +43,44 @@ H_APC = 'H_APCh';
 % Add Parameters
 k_Th_act = addparameter(model,'k_Th_act',params.k_Th_act.Value,'ValueUnits',params.k_Th_act.Units);
     set(k_Th_act,'Notes',['Rate of T helper cell activation ' params.k_Th_act.Notes]);
+    set(k_Th_act,'UserData',params.k_Th_act.derivedFrom);
 k_Th_Treg = addparameter(model,'k_Th_Treg',params.k_Th_Treg.Value,'ValueUnits',params.k_Th_Treg.Units);
     set(k_Th_Treg,'Notes',[species_name ' differentiation rate to Treg ' params.k_Th_Treg.Notes]);
+    set(k_Th_Treg,'UserData',params.k_Th_Treg.derivedFrom);
 k_TGFb_Tsec = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units); % 1.2e-10 12193750; 23393376 27589056 9697990
     set(k_TGFb_Tsec,'Notes',['TGF secretion rate by Treg ' params.k_TGFb_Tsec.Notes]);
+    set(k_TGFb_Tsec,'UserData',params.k_TGFb_Tsec.derivedFrom);
 k_TGFb_deg = addparameter(model,'k_TGFb_deg',params.k_TGFb_deg.Value,'ValueUnits',params.k_TGFb_deg.Units);
     set(k_TGFb_deg,'Notes',['TGF degradtion rate ' params.k_TGFb_deg.Notes]);
+    set(k_TGFb_deg,'UserData',params.k_TGFb_deg.derivedFrom);
 k_CD4_pro = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units);
     set(k_CD4_pro,'Notes',['CD4+ T cell proliferation rate ' params.k_CD4_pro.Notes]);
+    set(k_CD4_pro,'UserData',params.k_CD4_pro.derivedFrom);
 k_CD4_death = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units);
     set(k_CD4_death,'Notes',['CD4+ T cell death rate ' params.k_CD4_death.Notes]);
+    set(k_CD4_death,'UserData',params.k_CD4_death.derivedFrom);
 
 TGFb_50 = addparameter(model,'TGFb_50',params.TGFb_50.Value,'ValueUnits',params.TGFb_50.Units);
     set(TGFb_50,'Notes',['Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization ' params.TGFb_50.Notes]);
+    set(TGFb_50,'UserData',params.TGFb_50.derivedFrom);
 TGFb_50_Teff = addparameter(model,'TGFb_50_Teff',params.TGFb_50_Teff.Value,'ValueUnits',params.TGFb_50_Teff.Units);
     set(TGFb_50_Teff,'Notes',['Half-Maximal TGFb level for CD8 T cell inhibition ' params.TGFb_50_Teff.Notes]);
+    set(TGFb_50_Teff,'UserData',params.TGFb_50_Teff.derivedFrom);
 Kc_rec = addparameter(model,'Kc_rec',params.Kc_rec.Value,'ValueUnits',params.Kc_rec.Units);
     set(Kc_rec,'Notes',['Half-Maximal cancer cell number for T cell recruitment ' params.Kc_rec.Notes]);
+    set(Kc_rec,'UserData',params.Kc_rec.derivedFrom);
 TGFbase = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units);
     set(TGFbase,'Notes',['Baseline TGFb level in breast tumor ' params.TGFbase.Notes]);
+    set(TGFbase,'UserData',params.TGFbase.derivedFrom);
 k_IFNg_Thsec = addparameter(model,'k_IFNg_Thsec',params.k_IFNg_Thsec.Value,'ValueUnits',params.k_IFNg_Thsec.Units);
     set(k_IFNg_Thsec,'Notes',['IFNg secretion rate by T helper cell ' params.k_IFNg_Thsec.Notes]);
+    set(k_IFNg_Thsec,'UserData',params.k_IFNg_Thsec.derivedFrom);
 k_IFNg_deg = addparameter(model,'k_IFNg_deg',params.k_IFNg_deg.Value,'ValueUnits',params.k_IFNg_deg.Units);
     set(k_IFNg_deg,'Notes',['IFNg degradation rate ' params.k_IFNg_deg.Notes]);
+    set(k_IFNg_deg,'UserData',params.k_IFNg_deg.derivedFrom);
 IFNg_50_ind = addparameter(model,'IFNg_50_ind',params.IFNg_50_ind.Value,'ValueUnits',params.IFNg_50_ind.Units);
     set(IFNg_50_ind,'Notes',['Half-Maximal IFNg level for PD-L1 induction ' params.IFNg_50_ind.Notes]);
+    set(IFNg_50_ind,'UserData',params.IFNg_50_ind.derivedFrom);
 
 p = addparameter(model,'H_TGFb',1,'ValueUnits','dimensionless','ConstantValue',false);
     set(p,'Notes','Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization');

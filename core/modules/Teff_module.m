@@ -57,70 +57,99 @@ H_APC = 'H_mAPC';
 % Add Parameters
 nCD8_div = addparameter(model,'nCD8_div',params.nCD8_div.Value,'ValueUnits',params.nCD8_div.Units);
     set(nCD8_div,'Notes',['T Cell Diversity ',params.nCD8_div.Notes]);
+    set(nCD8_div,'UserData',params.nCD8_div.derivedFrom);
 n_clones_tum = addparameter(model,'n_clones_tum',params.n_clones_tum.Value,'ValueUnits',params.n_clones_tum.Units);
     set(n_clones_tum,'Notes',['Number of tumor-specific T cell clones ' params.n_clones_tum.Notes]);
+    set(n_clones_tum,'UserData',params.n_clones_tum.derivedFrom);
 q_nCD8_LN_in = addparameter(model,'q_nCD8_LN_in',params.q_nCD8_LN_in.Value,'ValueUnits',params.q_nCD8_LN_in.Units);
     set(q_nCD8_LN_in,'Notes',['Rate of naive T cell transport into the LN ' params.q_nCD8_LN_in.Notes]);
+    set(q_nCD8_LN_in,'UserData',params.q_nCD8_LN_in.derivedFrom);
 q_CD8_LN_out = addparameter(model,'q_CD8_LN_out',params.q_CD8_LN_out.Value,'ValueUnits',params.q_CD8_LN_out.Units);
     set(q_CD8_LN_out,'Notes',['Rate of activated T cell transport out of the LN ' params.q_CD8_LN_out.Notes]);
+    set(q_CD8_LN_out,'UserData',params.q_CD8_LN_out.derivedFrom);
 q_nCD8_LN_out = addparameter(model,'q_nCD8_LN_out',params.q_nCD8_LN_out.Value,'ValueUnits',params.q_nCD8_LN_out.Units);
     set(q_nCD8_LN_out,'Notes',['Rate of naive T cell transport out of the LN ' params.q_nCD8_LN_out.Notes]);
+    set(q_nCD8_LN_out,'UserData',params.q_nCD8_LN_out.derivedFrom);
 k_nCD8_act = addparameter(model,'k_nCD8_act',params.k_nCD8_act.Value,'ValueUnits',params.k_nCD8_act.Units);
     set(k_nCD8_act,'Notes',[species_name ' activation rate ' params.k_nCD8_act.Notes]);
+    set(k_nCD8_act,'UserData',params.k_nCD8_act.derivedFrom);
 k_CD8_pro = addparameter(model,'k_CD8_pro',params.k_CD8_pro.Value,'ValueUnits',params.k_CD8_pro.Units);
     set(k_CD8_pro,'Notes',[species_name ' proliferation rate ' params.k_CD8_pro.Notes]);
+    set(k_CD8_pro,'UserData',params.k_CD8_pro.derivedFrom);
 k_CD8_death = addparameter(model,'k_CD8_death',params.k_CD8_death.Value,'ValueUnits',params.k_CD8_death.Units);
     set(k_CD8_death,'Notes',[species_name ' death rate ' params.k_CD8_death.Notes]);
+    set(k_CD8_death,'UserData',params.k_CD8_death.derivedFrom);
 q_CD8_P_in = addparameter(model,'q_CD8_P_in',params.q_CD8_P_in.Value,'ValueUnits',params.q_CD8_P_in.Units);
     set(q_CD8_P_in,'Notes',['rate of ' species_name ' transport into the peripheral compartment ' params.q_CD8_P_in.Notes]);
+    set(q_CD8_P_in,'UserData',params.q_CD8_P_in.derivedFrom);
 q_CD8_P_out = addparameter(model,'q_CD8_P_out',params.q_CD8_P_out.Value,'ValueUnits',params.q_CD8_P_out.Units);
     set(q_CD8_P_out,'Notes',['rate of ' species_name ' transport out of the peripheral compartment ' params.q_CD8_P_out.Notes]);
+    set(q_CD8_P_out,'UserData',params.q_CD8_P_out.derivedFrom);
 q_CD8_T_in = addparameter(model,'q_CD8_T_in',params.q_CD8_T_in.Value,'ValueUnits',params.q_CD8_T_in.Units);
     set(q_CD8_T_in,'Notes',['rate of ' species_name ' transport into the tumor compartment ' params.q_CD8_T_in.Notes]);
+    set(q_CD8_T_in,'UserData',params.q_CD8_T_in.derivedFrom);
 q_nCD8_P_in = addparameter(model,'q_nCD8_P_in',params.q_nCD8_P_in.Value,'ValueUnits',params.q_nCD8_P_in.Units);
     set(q_nCD8_P_in,'Notes',['rate of n' species_name ' transport into the peripheral compartment ' params.q_nCD8_P_in.Notes]);
+    set(q_nCD8_P_in,'UserData',params.q_nCD8_P_in.derivedFrom);
 % q_nCD8_T_in = addparameter(model,'q_nCD8_T_in',params.q_nCD8_T_in.Value,'ValueUnits',params.q_nCD8_T_in.Units);
 %     set(q_nCD8_T_in,'Notes',['rate of n' species_name ' transport into the tumor compartment ' params.q_nCD8_T_in.Notes]);
 q_nCD8_P_out = addparameter(model,'q_nCD8_P_out',params.q_nCD8_P_out.Value,'ValueUnits',params.q_nCD8_P_out.Units);
     set(q_nCD8_P_out,'Notes',['rate of n' species_name ' transport out of the peripheral compartment ' params.q_nCD8_P_out.Notes]);
+    set(q_nCD8_P_out,'UserData',params.q_nCD8_P_out.derivedFrom);
 Q_nCD8_thym = addparameter(model,'Q_nCD8_thym',params.Q_nCD8_thym.Value,'ValueUnits',params.Q_nCD8_thym.Units);
     set(Q_nCD8_thym,'Notes',['Thymic output of n',species_name,' ', params.Q_nCD8_thym.Notes]);
+    set(Q_nCD8_thym,'UserData',params.Q_nCD8_thym.derivedFrom);
 k_nCD8_pro = addparameter(model,'k_nCD8_pro',params.k_nCD8_pro.Value,'ValueUnits',params.k_nCD8_pro.Units);
     set(k_nCD8_pro,'Notes',['rate of n',species_name,' proliferation ', params.k_nCD8_pro.Notes]);
+    set(k_nCD8_pro,'UserData',params.k_nCD8_pro.derivedFrom);
 K_nT_pro = addparameter(model,'K_nT_pro',params.K_nT_pro.Value,'ValueUnits',params.K_nT_pro.Units);
     set(K_nT_pro,'Notes',['half-maximal peripheral proliferation of of n',species_name,' ', params.K_nT_pro.Notes]);
+    set(K_nT_pro,'UserData',params.K_nT_pro.derivedFrom);
 k_nT_death = addparameter(model,'k_nT_death',params.k_nT_death.Value,'ValueUnits',params.k_nT_death.Units);
     set(k_nT_death,'Notes',['rate of n',species_name,' death ', params.k_nT_death.Notes]);
+    set(k_nT_death,'UserData',params.k_nT_death.derivedFrom);
 
 % IL2 Parameters
 if (first_call)
     p = addparameter(model,'k_IL2_deg',params.k_IL2_deg.Value,'ValueUnits',params.k_IL2_deg.Units);
         set(p,'Notes',['rate of IL2 degradation ' params.k_IL2_deg.Notes]);
+        set(p,'UserData',params.k_IL2_deg.derivedFrom);
     p = addparameter(model,'k_IL2_cons',params.k_IL2_cons.Value,'ValueUnits',params.k_IL2_cons.Units);
         set(p,'Notes',['rate of IL2 consumption by T cells ' params.k_IL2_cons.Notes]);
+        set(p,'UserData',params.k_IL2_cons.derivedFrom);
     p = addparameter(model,'k_IL2_sec',params.k_IL2_sec.Value,'ValueUnits',params.k_IL2_sec.Units);
         set(p,'Notes',['rate of IL2 secretion from T cells ' params.k_IL2_sec.Notes]);
+        set(p,'UserData',params.k_IL2_sec.derivedFrom);
     p = addparameter(model,'IL2_50',params.IL2_50.Value,'ValueUnits',params.IL2_50.Units);
         set(p,'Notes',['T cell activation half-maximal IL2 concentration ' params.IL2_50.Notes]);
+        set(p,'UserData',params.IL2_50.derivedFrom);
     p = addparameter(model,'IL2_50_Treg',params.IL2_50_Treg.Value,'ValueUnits',params.IL2_50_Treg.Units);
         set(p,'Notes',['Treg activation half-maximal IL2 concentration ' params.IL2_50_Treg.Notes]);
+        set(p,'UserData',params.IL2_50_Treg.derivedFrom);
     p = addparameter(model,'N0',params.N0.Value,'ValueUnits',params.N0.Units);
         set(p,'Notes',['numer of activated T cell generation by TCR signaling only' params.N0.Notes]);
+        set(p,'UserData',params.N0.derivedFrom);
     p = addparameter(model,'N_costim',params.N_costim.Value,'ValueUnits',params.N_costim.Units);
         set(p,'Notes',['numer of activated T cell generation by co-stimulatory signaling only ' params.N_costim.Notes]);
+        set(p,'UserData',params.N_costim.derivedFrom);
     p = addparameter(model,'N_IL2_CD8',params.N_IL2_CD8.Value,'ValueUnits',params.N_IL2_CD8.Units);
         set(p,'Notes',['maximum number of activated T cell generations due to IL2 ' params.N_IL2_CD8.Notes]);
+        set(p,'UserData',params.N_IL2_CD8.derivedFrom);
     p = addparameter(model,'N_IL2_CD4',params.N_IL2_CD4.Value,'ValueUnits',params.N_IL2_CD4.Units);
         set(p,'Notes',['maximum number of activated T cell generations due to IL2 ' params.N_IL2_CD4.Notes]);
+        set(p,'UserData',params.N_IL2_CD4.derivedFrom);
 end
 
 k_Tcell = addparameter(model,'k_Tcell',params.k_Tcell.Value,'ValueUnits',params.k_Tcell.Units);
     set(k_Tcell,'Notes',['Rate of T cell exhaustion by cancer cells ' params.k_Tcell.Notes]);
+    set(k_Tcell,'UserData',params.k_Tcell.derivedFrom);
 k_C_Tcell = addparameter(model,'k_C_Tcell',params.k_C_Tcell.Value,'ValueUnits',params.k_C_Tcell.Units);
     set(k_C_Tcell,'Notes',['Rate of cancer cell death by T cells ' params.k_C_Tcell.Notes]);
+    set(k_C_Tcell,'UserData',params.k_C_Tcell.derivedFrom);
 
 k_Tcell_ECM = addparameter(model,'k_Tcell_ECM',params.k_Tcell_ECM.Value,'ValueUnits',params.k_Tcell_ECM.Units);
     set(k_Tcell_ECM,'Notes',['Rate of T cell exhaustion by ECM' params.k_Tcell_ECM.Notes]);
+    set(k_Tcell_ECM,'UserData',params.k_Tcell_ECM.derivedFrom);
 H_ECM_T_mot = addparameter(model,'H_ECM_T_mot',1,'ValueUnits','dimensionless','ConstantValue',false);
     set(H_ECM_T_mot,'Notes','Hill function for reduced cancer killing due to decreased T cell motility ');
 H_ECM_T_exh = addparameter(model,'H_ECM_T_exh',1,'ValueUnits','dimensionless','ConstantValue',false);
@@ -132,12 +161,14 @@ addrule(model,'H_ECM_T_mot = ECM_level/(ECM_50_T_mot+ECM_level)','repeatedAssign
 try % only add once
     k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units);
         set(k_Treg,'Notes',['Rate of T cell death by Tregs ' params.k_Treg.Notes]);
+        set(k_Treg,'UserData',params.k_Treg.derivedFrom);
 catch
 end
 
 try
     p = addparameter(model,'k_IFNg_Tsec',params.k_IFNg_Tsec.Value,'ValueUnits',params.k_IFNg_Tsec.Units);
         set(p,'Notes',['rate of IFNg secretion from CD8 T cells ' params.k_IFNg_Tsec.Notes]);
+        set(p,'UserData',params.k_IFNg_Tsec.derivedFrom);
     s = addspecies(model.Compartment(3),'IFNg',0,'InitialAmountUnits','nanomolarity');
         set(s,'Notes',['IFNg in the tumor comparment']);
 catch
@@ -270,11 +301,14 @@ if (first_call)
     % IL2 consumption weighting factors
     w_IL2_CD8 = addparameter(model,'w_IL2_CD8',params.w_IL2_CD8.Value,'ValueUnits',params.w_IL2_CD8.Units);
         set(w_IL2_CD8,'Notes',['IL-2 consumption weight for CD8 cells ' params.w_IL2_CD8.Notes]);
+        set(w_IL2_CD8,'UserData',params.w_IL2_CD8.derivedFrom);
     w_IL2_Treg = addparameter(model,'w_IL2_Treg',params.w_IL2_Treg.Value,'ValueUnits',params.w_IL2_Treg.Units);
         set(w_IL2_Treg,'Notes',['IL-2 consumption weight for Treg cells ' params.w_IL2_Treg.Notes]);
+        set(w_IL2_Treg,'UserData',params.w_IL2_Treg.derivedFrom);
     w_IL2_aCD8 = addparameter(model,'w_IL2_aCD8',params.w_IL2_aCD8.Value,'ValueUnits',params.w_IL2_aCD8.Units);
         set(w_IL2_aCD8,'Notes',['IL-2 consumption weight for activated CD8 cells ' params.w_IL2_aCD8.Notes]);
     
+        set(w_IL2_aCD8,'UserData',params.w_IL2_aCD8.derivedFrom);
     % IL2 Degradation
     reaction = addreaction(model,'V_LN.IL2 -> null');
         set(reaction,'ReactionRate','k_IL2_deg*V_LN.IL2*V_LN');
@@ -317,8 +351,10 @@ set(Tcell_rule,'Rule',[rule '+V_LN.' species_name]);
 
 K_T_C = addparameter(model,'K_T_C',params.K_T_C.Value,'ValueUnits',params.K_T_C.Units);
     set(K_T_C,'Notes',['Dependence of Teff killing rate on Teff/C ratio ',params.K_T_C.Notes]);
+    set(K_T_C,'UserData',params.K_T_C.derivedFrom);
 K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',params.K_T_Treg.Units);
     set(K_T_Treg,'Notes',['Dependence of Teff killing rate on Teff/Treg ratio ',params.K_T_Treg.Notes]);
+    set(K_T_Treg,'UserData',params.K_T_Treg.derivedFrom);
 
 % Effective T cell killing rate (computed parameter)
 k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false);
