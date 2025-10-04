@@ -67,10 +67,10 @@ q_nCD4_LN_out = addparameter(model,'q_nCD4_LN_out',params.q_nCD4_LN_out.Value,'V
     set(q_nCD4_LN_out,'Notes',['Rate of naive T cell transport out of the LN ' params.q_nCD4_LN_out.Notes]);
 k_nCD4_act = addparameter(model,'k_nCD4_act',params.k_nCD4_act.Value,'ValueUnits',params.k_nCD4_act.Units);
     set(k_nCD4_act,'Notes',[species_name ' activation rate ' params.k_nCD4_act.Notes]);
-k_CD4_pro = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units);
-    set(k_CD4_pro,'Notes',[species_name ' proliferation rate ' params.k_CD4_pro.Notes]);
-k_CD4_death = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units);
-    set(k_CD4_death,'Notes',[species_name ' death rate ' params.k_CD4_death.Notes]);
+k_Treg_pro = addparameter(model,'k_Treg_pro',params.k_Treg_pro.Value,'ValueUnits',params.k_Treg_pro.Units);
+    set(k_Treg_pro,'Notes',[species_name ' proliferation rate ' params.k_Treg_pro.Notes]);
+k_Treg_death = addparameter(model,'k_Treg_death',params.k_Treg_death.Value,'ValueUnits',params.k_Treg_death.Units);
+    set(k_Treg_death,'Notes',[species_name ' death rate ' params.k_Treg_death.Notes]);
 q_CD4_P_in = addparameter(model,'q_CD4_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units);
     set(q_CD4_P_in,'Notes',['rate of ' species_name ' transport into the peripheral compartment ' params.q_CD4_P_in.Notes]);
 q_CD4_P_out = addparameter(model,'q_CD4_P_out',params.q_CD4_P_out.Value,'ValueUnits',params.q_CD4_P_out.Units);
@@ -91,6 +91,8 @@ K_nT_pro = addparameter(model,'K_nT_pro',params.K_nT_pro.Value,'ValueUnits',para
     set(K_nT_pro,'Notes',['half-maximal peripheral proliferation of of n',species_name,' ', params.K_nT_pro.Notes]);
 k_nT_death = addparameter(model,'k_nT_death',params.k_nT_death.Value,'ValueUnits',params.k_nT_death.Units);
     set(k_nT_death,'Notes',['rate of n',species_name,' death ', params.k_nT_death.Notes]);
+f_nTreg = addparameter(model,'f_nTreg',params.f_nTreg.Value,'ValueUnits',params.f_nTreg.Units);
+    set(f_nTreg,'Notes',['Fraction of naturally-occurring Tregs ', params.f_nTreg.Notes]);
 
 % IL2 Parameters
 if (first_call)
@@ -178,39 +180,46 @@ reaction = addreaction(model,'V_LN.nT -> V_C.nT');
 %     set(reaction,'ReactionRate','q_nCD4_T_in*V_T*V_C.nT');
 %     set(reaction,'Notes','Naive T cell entry into the tumor compartment');
 
-% Naive T cell activation
+% Naive T cell activation (antigen-dependent for induced Tregs)
 reaction = addreaction(model,'V_LN.nT -> null');
-    set(reaction,'ReactionRate',['k_nCD4_act*' H_APC '*H_' antigen '*V_LN.nT']);
-    set(reaction,'Notes','Naive T cell activation');
+    set(reaction,'ReactionRate',['(1-f_nTreg)*k_nCD4_act*' H_APC '*H_' antigen '*V_LN.nT']);
+    set(reaction,'Notes','Naive T cell activation (antigen-dependent)');
 reaction = addreaction(model,'null -> V_LN.aT');
-    set(reaction,'ReactionRate',['k_nCD4_act*' H_APC '*H_' antigen '*V_LN.nT*n_clones_slf']);
-    set(reaction,'Notes','Naive T cell activation');
-% Activated T cell proliferation
+    set(reaction,'ReactionRate',['(1-f_nTreg)*k_nCD4_act*' H_APC '*H_' antigen '*V_LN.nT*n_clones_slf']);
+    set(reaction,'Notes','Naive T cell activation (antigen-dependent)');
+% Constitutive activation for naturally occurring Tregs
+reaction = addreaction(model,'V_LN.nT -> null');
+    set(reaction,'ReactionRate',['f_nTreg*k_nCD4_act*' H_APC '*V_LN.nT']);
+    set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
+reaction = addreaction(model,'null -> V_LN.aT');
+    set(reaction,'ReactionRate',['f_nTreg*k_nCD4_act*' H_APC '*V_LN.nT*n_clones_slf']);
+    set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
+% Activated T cell proliferation (homeostatic, not clonal expansion)
 reaction = addreaction(model,'V_LN.aT -> null');
-    set(reaction,'ReactionRate','k_CD4_pro/N_aT0*V_LN.aT');
+    set(reaction,'ReactionRate','k_Treg_pro*V_LN.aT');
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 reaction = addreaction(model,'null -> V_LN.T');
-    set(reaction,'ReactionRate','k_CD4_pro/N_aT0*2^(N_aT0)*V_LN.aT'); % *(1-H_PD1_APC)
+    set(reaction,'ReactionRate','k_Treg_pro*V_LN.aT');
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 
 % T cell Death
 reaction = addreaction(model,'V_C.T -> null');
-    set(reaction,'ReactionRate','k_CD4_death*V_C.T');
+    set(reaction,'ReactionRate','k_Treg_death*V_C.T');
     set(reaction,'Notes','T cell death in the central compartment');
 reaction = addreaction(model,'V_P.T -> null');
-    set(reaction,'ReactionRate','k_CD4_death*V_P.T');
+    set(reaction,'ReactionRate','k_Treg_death*V_P.T');
     set(reaction,'Notes','T cell death in the peripheral compartment');
 reaction = addreaction(model,'V_LN.T -> null');
-    set(reaction,'ReactionRate','k_CD4_death*V_LN.T');
+    set(reaction,'ReactionRate','k_Treg_death*V_LN.T');
     set(reaction,'Notes','T cell death in the lymph node compartment');
 reaction = addreaction(model,'V_T.T -> null');
-    set(reaction,'ReactionRate','k_CD4_death*V_T.T');
+    set(reaction,'ReactionRate','k_Treg_death*V_T.T');
     set(reaction,'Notes','T cell death in the tumor compartment');
 
-% T cell clearance upon Ag clearance
+% T cell clearance upon Ag clearance (only induced Tregs, not nTregs)
 reaction = addreaction(model,'V_T.T -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.T*(Kc_rec/(C_total^2 + Kc_rec))');
-    set(reaction,'Notes','T cell clearance upon antigen clearance');
+    set(reaction,'ReactionRate','(1-f_nTreg)*k_cell_clear*V_T.T*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'Notes','Induced Treg clearance upon antigen clearance (nTregs persist)');
 
 % T cell transport
 % Central & Peripheral
@@ -253,10 +262,8 @@ if (first_call)
 
     addrule(model,'N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)','repeatedAssignment');
 
-    p = addparameter(model,'N_aT0',1,'ValueUnits','dimensionless','ConstantValue',false);
-        set(p,'Notes',['Number of Activated Treg Generations']);
-
-    addrule(model,'N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)','repeatedAssignment');
+    % N_aT0 rule removed - Tregs use homeostatic proliferation, not clonal expansion
+    % This eliminates IL-2 consumption vs proliferation contradiction
 end
 
 % Get Model Rules for Updating
@@ -287,9 +294,8 @@ rename(T_T,species_name);
 rename(T_LN,species_name);
 rename(q_CD4_LN_out,['q_' species_name '_LN_out']);
 rename(k_nCD4_act,['k_' species_name '_act']);
-% Keep k_CD4_pro and k_CD4_death as shared parameters for all CD4+ T cell subtypes
-% rename(k_CD4_pro,['k_' species_name '_pro']);
-% rename(k_CD4_death,['k_' species_name '_death']);
+% Use Treg-specific kinetic parameters (k_Treg_pro, k_Treg_death) for realistic dynamics
+% These parameters are already renamed to be Treg-specific in parameter definitions above
 rename(q_CD4_P_in,['q_' species_name '_P_in']);
 rename(q_CD4_P_out,['q_' species_name '_P_out']);
 rename(q_CD4_T_in,['q_' species_name '_T_in']);

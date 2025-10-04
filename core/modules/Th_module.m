@@ -49,6 +49,10 @@ k_TGFb_Tsec = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUn
     set(k_TGFb_Tsec,'Notes',['TGF secretion rate by Treg ' params.k_TGFb_Tsec.Notes]);
 k_TGFb_deg = addparameter(model,'k_TGFb_deg',params.k_TGFb_deg.Value,'ValueUnits',params.k_TGFb_deg.Units);
     set(k_TGFb_deg,'Notes',['TGF degradtion rate ' params.k_TGFb_deg.Notes]);
+k_CD4_pro = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units);
+    set(k_CD4_pro,'Notes',['CD4+ T cell proliferation rate ' params.k_CD4_pro.Notes]);
+k_CD4_death = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units);
+    set(k_CD4_death,'Notes',['CD4+ T cell death rate ' params.k_CD4_death.Notes]);
 
 TGFb_50 = addparameter(model,'TGFb_50',params.TGFb_50.Value,'ValueUnits',params.TGFb_50.Units);
     set(TGFb_50,'Notes',['Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization ' params.TGFb_50.Notes]);
