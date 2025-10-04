@@ -1,6 +1,6 @@
 # Parameter Extraction CSV Validation Checklist
 
-You are validating parameter definitions before literature extraction. For each parameter in the CSV, systematically verify the following. Report ONLY issues found - do not explain passing checks.
+You are validating parameter definitions before literature extraction. For each parameter in the below CSV, systematically verify the following. Report ONLY issues found - do not explain passing checks.
 
 ## Validation Checklist
 
@@ -75,3 +75,6 @@ If all checks pass for all parameters, respond: "VALIDATION PASSED"
 - **Binding**: KD/IC50 in nM or μM, not M or molecules/L
 
 Begin validation.
+
+CSV:
+

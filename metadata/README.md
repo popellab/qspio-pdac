@@ -11,9 +11,7 @@ This directory contains scripts for the QSP model metadata workflow.
 python metadata/generate_extraction_csv.py . core/base/immune_oncology_model_core.m -o output/
 ```
 
-**Output**:
-- `output/definitions/parameter_definitions/*.yaml` - Parameter definitions (temporary)
-- `output/extraction_input.csv` - Input CSV for LLM extraction workflow
+ 
 
 **What it does**:
 1. Exports model definitions from SimBiology
