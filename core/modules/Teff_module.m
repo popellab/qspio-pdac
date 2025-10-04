@@ -300,11 +300,6 @@ if (first_call)
         set(p,'Notes',['Number of Activated CD8+ T Cell Generations (see Rules)']);
 
     addrule(model,'N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)','repeatedAssignment');
-
-    p = addparameter(model,'N_aT0',1,'ValueUnits','dimensionless','ConstantValue',false);
-        set(p,'Notes',['Number of Activated Treg Generations (see Rules)']);
-
-    addrule(model,'N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)','repeatedAssignment');
 end
 
 % Get Model Rules for Updating
@@ -324,17 +319,37 @@ K_T_C = addparameter(model,'K_T_C',params.K_T_C.Value,'ValueUnits',params.K_T_C.
     set(K_T_C,'Notes',['Dependence of Teff killing rate on Teff/C ratio ',params.K_T_C.Notes]);
 K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',params.K_T_Treg.Units);
     set(K_T_Treg,'Notes',['Dependence of Teff killing rate on Teff/Treg ratio ',params.K_T_Treg.Notes]);
+
+% Effective T cell killing rate (computed parameter)
+k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false);
+    set(k_C_Tcell_eff,'Notes','Effective T cell killing rate including all inhibition factors');
+
+% Add repeated assignment rule for effective T cell killing rate
+tcellEffRuleTxt = 'k_C_Tcell_eff = k_C_Tcell * V_T.T/(K_T_C*C_total+V_T.T+cell) * V_T.T/(V_T.T+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff) * (1-H_ECM_T_mot)';
+
+% Get existing rules to check for duplicates
+R = sbioselect(model,'Type','rule');
+didReplaceTcellEff = false;
+for k = 1:numel(R)
+    if contains(strrep(R(k).Rule,' ',''), 'k_C_Tcell_eff=')
+        set(R(k),'Rule',tcellEffRuleTxt); didReplaceTcellEff = true;
+    end
+end
+if ~didReplaceTcellEff
+    addrule(model, tcellEffRuleTxt, 'repeatedAssignment');
+end
+
 % Update Cancer Killing by T Cells (Rule 5)
 % V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_C1)*(1-H_ECM_T_mot)
 if (exist('cancer_types','var'))
     for i = 1:length(cancer_types)
         reaction = addreaction(model,['V_T.' cancer_types{i} ' -> V_T.C_x']);
            %set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
-            set(reaction,'ReactionRate',['k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+            set(reaction,'ReactionRate',['k_C_Tcell_eff*V_T.' cancer_types{i}]);
             set(reaction,'Notes','Cancer cell killing by T cells');
         rule = get(model_rules(5),'Rule');
            %set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*V_T.' cancer_types{i} '+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_TGFb_Teff)*(1-H_PD1_C1)*(1-H_ECM_T_mot)']);
-            set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell*V_T.' cancer_types{i} '*V_T.T/(K_T_C*C_total+V_T.T+cell)*V_T.T/(V_T.T+K_T_Treg*Tregs_+cell)*(1-H_PD1_C1)*(1-H_TGFb_Teff)*(1-H_ECM_T_mot)']);
+            set(model_rules(5),'Rule',[rule,'+(k_' cancer_types{i} '_death+k_' cancer_types{i} '_therapy)*V_T.' cancer_types{i} '+k_C_Tcell_eff*V_T.' cancer_types{i}]);
     end
 end
 
