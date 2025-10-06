@@ -168,24 +168,6 @@ Model Changes
      │
      ▼
 (ready for LLM extraction workflow in qsp-llm-workflows)
-     │
-     ▼
-LLM Batch Processing (in qsp-llm-workflows)
-     │
-     ▼
-qsp-metadata-storage/quick-estimates/*.yaml
-qsp-metadata-storage/test_statistics/*.yaml
-     │
-     ▼
-┌──────────────────────────────────────────────────────────┐
-│  AGGREGATION WORKFLOW (YAML → Pooled CSV)               │
-└──────────────────────────────────────────────────────────┘
-     │
-     ├──▶ [aggregate_quick_estimates.py]
-     │         └──▶ parameters/<cancer>_quick_estimates_<hash>.csv
-     │
-     └──▶ [aggregate_test_statistics.py]
-           └──▶ ../qsp-metadata-storage/scratch/<cancer>_<scenario>_test_statistics_<hash>.csv
 ```
 
 ## File Locations

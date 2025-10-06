@@ -359,6 +359,7 @@ K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',para
 % Effective T cell killing rate (computed parameter)
 k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false);
     set(k_C_Tcell_eff,'Notes','Effective T cell killing rate including all inhibition factors');
+    set(K_T_Treg,'UserData',params.K_T_Treg.derivedFrom);
 
 % Add repeated assignment rule for effective T cell killing rate
 tcellEffRuleTxt = 'k_C_Tcell_eff = k_C_Tcell * V_T.T/(K_T_C*C_total+V_T.T+cell) * V_T.T/(V_T.T+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff) * (1-H_ECM_T_mot)';
