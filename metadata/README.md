@@ -132,8 +132,11 @@ python metadata/aggregate_test_statistics.py \
 - `pandas` - CSV/DataFrame handling
 - `pyyaml` - YAML file I/O
 - `pathlib` - Path manipulation
+<<<<<<< HEAD
 - `numpy` - Numerical operations (aggregation scripts)
 - `scipy` - Statistical functions (aggregation scripts)
+=======
+>>>>>>> 228e0de1385290cdcc3a70184d782e22abffe2de
 
 ### External:
 - MATLAB - Required for model export
@@ -168,6 +171,7 @@ Model Changes
      │
      ▼
 (ready for LLM extraction workflow in qsp-llm-workflows)
+<<<<<<< HEAD
      │
      ▼
 LLM Batch Processing (in qsp-llm-workflows)
@@ -186,6 +190,8 @@ qsp-metadata-storage/test_statistics/*.yaml
      │
      └──▶ [aggregate_test_statistics.py]
            └──▶ ../qsp-metadata-storage/scratch/<cancer>_<scenario>_test_statistics_<hash>.csv
+=======
+>>>>>>> 228e0de1385290cdcc3a70184d782e22abffe2de
 ```
 
 ## File Locations

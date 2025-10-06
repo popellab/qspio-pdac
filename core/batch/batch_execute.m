@@ -13,10 +13,19 @@ function [results, metadata] = batch_execute(model_or_command, params_in, dose_s
 % Handle command mode (result collection only)
 if ischar(model_or_command)
     if strcmp(model_or_command, 'collect_results')
-        [results, metadata] = collect_job_results(params_in); % params_in is state_file
+        % Default: download metrics only (fast)
+        download_full = false;
+        if nargin >= 3 && ~isempty(dose_schedule_or_state)
+            download_full = dose_schedule_or_state; % dose_schedule_or_state is download_full flag
+        end
+        [results, metadata] = collect_job_results(params_in, download_full); % params_in is state_file
+        return;
+    elseif strcmp(model_or_command, 'download_full')
+        % Helper: download full results
+        [results, metadata] = collect_job_results(params_in, true); % params_in is state_file
         return;
     else
-        error('Unknown command: %s. Only ''collect_results'' supported.', model_or_command);
+        error('Unknown command: %s. Use ''collect_results'' or ''download_full''.', model_or_command);
     end
 end
 
@@ -29,6 +38,7 @@ batch_config = varargin{1};
 p = inputParser;
 addParameter(p, 'project_name', 'default', @ischar);
 addParameter(p, 'seed', [], @isnumeric);
+addParameter(p, 'csv_file', '', @ischar);  % CSV file for parameter regeneration
 parse(p, varargin{2:end});
 
 project_name = p.Results.project_name;
@@ -70,7 +80,7 @@ end
 fprintf('🚀 Submitting %d patients in %d jobs...\n', config.n_patients, ...
     ceil(config.n_patients / batch_config.jobs_per_chunk));
 
-job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name);
+job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name, p.Results.seed, p.Results.csv_file);
 state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, p.Results.seed, dose_schedule, model);
 
 % Return async metadata
@@ -93,7 +103,7 @@ fprintf('   Collect results when ready: batch_execute(''collect_results'', ''%s'
 end
 
 %% Job Submission
-function job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name)
+function job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name, seed, csv_file)
 
 n_patients = config.n_patients;
 jobs_per_chunk = batch_config.jobs_per_chunk;
@@ -110,9 +120,6 @@ end
 % Set up remote directories
 setup_remote_directories(batch_config, project_name);
 
-% Upload updated batch_worker.m to ensure remote cluster has latest version
-upload_worker_file(batch_config);
-
 % Prepare and upload model configuration (including dose schedule)
 model_config = extract_model_config(model, config, project_name, dose_schedule);
 local_model_file = fullfile(tempdir, 'model_config.mat');
@@ -120,34 +127,28 @@ save(local_model_file, '-struct', 'model_config');
 ssh_upload_file(batch_config, local_model_file, get_remote_input_dir(batch_config, project_name));
 delete(local_model_file);
 
-% Initialize job metadata
-job_metadata = struct('n_jobs', n_jobs, 'job_ids', {cell(n_jobs, 1)}, 'output_files', {cell(n_jobs, 1)});
-
-% Create and submit job chunks
-for job_idx = 1:n_jobs
-    % Create parameter chunk
-    start_patient = (job_idx - 1) * jobs_per_chunk + 1;
-    end_patient = min(job_idx * jobs_per_chunk, n_patients);
-    patient_range = start_patient:end_patient;
-    
-    chunk_params = create_parameter_chunk(params_in, patient_range);
-    
-    % Save and upload chunk
-    local_chunk_file = fullfile(tempdir, sprintf('chunk_%03d.mat', job_idx));
-    save(local_chunk_file, 'chunk_params', 'patient_range');
-    ssh_upload_file(batch_config, local_chunk_file, get_remote_input_dir(batch_config, project_name));
-    delete(local_chunk_file);
-    
-    % Submit SLURM job
-    job_id = submit_slurm_job(job_idx, batch_config, project_name);
-    job_metadata.job_ids{job_idx} = job_id;
-    
-    % Set expected output file
-    job_metadata.output_files{job_idx} = get_remote_output_file(job_idx, batch_config, project_name);
-    
-    fprintf('  ✓ Job %d/%d submitted (ID: %s, patients: %d-%d)\n', ...
-        job_idx, n_jobs, job_id, start_patient, end_patient);
+% Generate and upload PSA parameter setup script
+if ~isempty(csv_file)
+    fprintf('📝 Generating PSA parameter setup script (CSV-based)...\n');
+    psa_setup_script = generate_psa_setup_script_csv(csv_file, seed, n_patients, jobs_per_chunk);
+else
+    fprintf('📝 Generating PSA parameter setup script (params_in-based)...\n');
+    psa_setup_script = generate_psa_setup_script_manual(params_in, seed, n_patients, jobs_per_chunk);
 end
+upload_psa_setup_script(psa_setup_script, batch_config, project_name);
+
+% Submit single SLURM array job (replaces loop of individual jobs)
+fprintf('📤 Submitting SLURM array job with %d tasks...\n', n_jobs);
+job_id = submit_slurm_array_job(n_jobs, batch_config, project_name);
+
+% Initialize job metadata (single array job instead of multiple jobs)
+job_metadata = struct();
+job_metadata.n_jobs = n_jobs;
+job_metadata.array_job_id = job_id;
+job_metadata.job_ids = {job_id};  % Keep as cell for compatibility
+
+fprintf('  ✓ Array job submitted (ID: %s, %d tasks, %d patients)\n', ...
+    job_id, n_jobs, n_patients);
 
 end
 
@@ -173,6 +174,127 @@ if exist(worker_file, 'file')
 else
     warning('batch_worker.m not found locally - cluster may have outdated version');
 end
+end
+
+function script_content = generate_psa_setup_script_csv(csv_file, seed, n_patients, jobs_per_chunk)
+% Generate PSA parameter setup script for CSV-based parameters
+script_content = sprintf(['%%%% PSA Parameter Setup Script\n' ...
+    '%%%% Auto-generated by batch_execute.m\n\n' ...
+    'seed = %d;\n' ...
+    'n_patients = %d;\n' ...
+    'jobs_per_chunk = %d;\n' ...
+    'param_csv_file = ''%s'';\n'], ...
+    seed, n_patients, jobs_per_chunk, csv_file);
+end
+
+function script_content = generate_psa_setup_script_manual(params_in, seed, n_patients, jobs_per_chunk)
+% Generate PSA parameter setup script for manual params_in structure
+% Serialize params_in metadata for regeneration
+script_content = sprintf(['%%%% PSA Parameter Setup Script\n' ...
+    '%%%% Auto-generated by batch_execute.m\n\n' ...
+    'seed = %d;\n' ...
+    'n_patients = %d;\n' ...
+    'jobs_per_chunk = %d;\n' ...
+    'param_source_type = ''manual'';\n\n' ...
+    '%%%% Parameter metadata\n' ...
+    'param_names = {'], seed, n_patients, jobs_per_chunk);
+
+% Add parameter names
+for i = 1:length(params_in.names)
+    if i > 1
+        script_content = [script_content ', '];
+    end
+    script_content = [script_content sprintf('''%s''', params_in.names{i})];
+end
+script_content = [script_content '};\n\n'];
+
+% Add parameter bounds and sampling type
+script_content = [script_content 'params_in = struct();\n'];
+script_content = [script_content 'params_in.names = param_names;\n\n'];
+
+for i = 1:length(params_in.names)
+    param_name = params_in.names{i};
+    param_data = params_in.(param_name);
+    script_content = [script_content sprintf(['params_in.%s.LowerBound = %.15g;\n' ...
+        'params_in.%s.UpperBound = %.15g;\n' ...
+        'params_in.%s.Sampling = ''%s'';\n\n'], ...
+        param_name, param_data.LowerBound, ...
+        param_name, param_data.UpperBound, ...
+        param_name, param_data.Sampling)];
+end
+end
+
+function upload_psa_setup_script(script_content, batch_config, project_name)
+% Upload PSA parameter setup script to remote cluster
+local_file = fullfile(tempdir, 'psa_params_setup.m');
+fid = fopen(local_file, 'w');
+fprintf(fid, '%s', script_content);
+fclose(fid);
+
+remote_input_dir = get_remote_input_dir(batch_config, project_name);
+ssh_upload_file(batch_config, local_file, remote_input_dir);
+delete(local_file);
+fprintf('✅ PSA parameter setup script uploaded\n');
+end
+
+function job_id = submit_slurm_array_job(n_jobs, batch_config, project_name)
+% Submit SLURM array job
+script_content = generate_slurm_array_script(n_jobs, batch_config, project_name);
+
+% Create script locally and upload
+local_script = fullfile(tempdir, 'psa_array_job.sh');
+fid = fopen(local_script, 'w');
+fprintf(fid, '%s', script_content);
+fclose(fid);
+
+% Upload and submit
+remote_script_dir = get_remote_script_dir(batch_config, project_name);
+ssh_upload_file(batch_config, local_script, remote_script_dir);
+delete(local_script);
+
+remote_script = fullfile(remote_script_dir, 'psa_array_job.sh');
+[status, output] = ssh_exec(batch_config, sprintf('sbatch "%s"', remote_script));
+
+% Extract job ID
+if status == 0
+    job_id_match = regexp(output, 'Submitted batch job (\d+)', 'tokens');
+    if ~isempty(job_id_match)
+        job_id = job_id_match{1}{1};
+    else
+        job_id = '';
+    end
+else
+    fprintf('⚠️  Array job submission failed: %s\n', output);
+    job_id = '';
+end
+end
+
+function script_content = generate_slurm_array_script(n_jobs, batch_config, project_name)
+% Generate SLURM array job script
+project_path = batch_config.remote_project_path;
+log_dir = get_remote_log_dir(batch_config, project_name);
+
+script_content = sprintf(['#!/bin/bash\n' ...
+    '#SBATCH --job-name=psa_array\n' ...
+    '#SBATCH --partition=%s\n' ...
+    '#SBATCH --time=%s\n' ...
+    '#SBATCH --mem=%s\n' ...
+    '#SBATCH --array=0-%d\n' ...
+    '#SBATCH --output=%s\n' ...
+    '#SBATCH --error=%s\n' ...
+    '\n' ...
+    'echo "Starting PSA array job at $(date)"\n' ...
+    'echo "Array task ID: $SLURM_ARRAY_TASK_ID"\n' ...
+    'echo "Job ID: $SLURM_JOB_ID"\n' ...
+    'module load %s\n' ...
+    'cd "%s"\n' ...
+    'matlab -nodisplay -nodesktop -nosplash -r "batch_worker(''%s''); exit"\n' ...
+    'echo "Job completed at $(date)"\n'], ...
+    batch_config.partition, batch_config.time_limit, batch_config.memory_per_job, ...
+    n_jobs - 1, ...  % array indices are 0-based
+    fullfile(log_dir, 'psa_array_%A_%a.out'), ...
+    fullfile(log_dir, 'psa_array_%A_%a.err'), ...
+    batch_config.matlab_module, project_path, project_name);
 end
 
 function job_id = submit_slurm_job(job_idx, batch_config, project_name)
@@ -234,17 +356,29 @@ script_content = sprintf(['#!/bin/bash\n' ...
 end
 
 %% Result Collection
-function [results, metadata] = collect_job_results(state_file)
+function [results, metadata] = collect_job_results(state_file, download_full)
 if ~exist(state_file, 'file')
     error('State file not found: %s', state_file);
+end
+
+if nargin < 2
+    download_full = false; % Default: download metrics only
 end
 
 job_state = load(state_file);
 job_state = job_state.job_state;
 
-% Download and combine results
-fprintf('📥 Downloading and combining results...\n');
-[results, metadata] = download_and_combine_results(job_state);
+% Combine chunks remotely on HPC before downloading
+fprintf('🔗 Combining chunks on HPC...\n');
+combine_chunks_remotely(job_state, download_full);
+
+% Download combined results
+if download_full
+    fprintf('📥 Downloading combined full results (SimData)...\n');
+else
+    fprintf('📥 Downloading combined metrics (fast)...\n');
+end
+[results, metadata] = download_combined_file(job_state, download_full);
 
 % Save to cache
 if ~isempty(results)
@@ -256,70 +390,100 @@ delete(state_file);
 fprintf('🧹 Job state cleaned up\n');
 end
 
-function [results, metadata] = download_and_combine_results(job_state)
-% Download all available result files and combine them
+function combine_chunks_remotely(job_state, download_full)
+% Combine chunk files on HPC using simple shell commands
+if nargin < 2
+    download_full = false;
+end
+
+remote_output_dir = get_remote_output_dir(job_state.batch_config, job_state.project_name);
+
+if download_full
+    % For full results, use MATLAB (no choice)
+    error('Full results download not yet supported with CSV combining. Use metrics only.');
+else
+    % For metrics, combine CSV files with shell commands (fast!)
+    fprintf('   Combining CSV chunks on HPC...\n');
+
+    % Combine all metric CSV files
+    combine_cmd = sprintf('cd "%s" && cat chunk_*_metrics.csv > combined_metrics.csv', remote_output_dir);
+    [status, ~] = ssh_exec(job_state.batch_config, combine_cmd);
+
+    if status ~= 0
+        error('Failed to combine metric CSV files');
+    end
+
+    % Combine all status CSV files
+    status_cmd = sprintf('cd "%s" && cat chunk_*_status.csv > combined_status.csv', remote_output_dir);
+    [status2, ~] = ssh_exec(job_state.batch_config, status_cmd);
+
+    if status2 ~= 0
+        error('Failed to combine status CSV files');
+    end
+
+    fprintf('   ✅ CSV chunks combined successfully\n');
+end
+end
+
+function [results, metadata] = download_combined_file(job_state, download_full)
+% Download single combined file from HPC
+if nargin < 2
+    download_full = false;
+end
+
+remote_output_dir = get_remote_output_dir(job_state.batch_config, job_state.project_name);
+
+if download_full
+    error('Full results download not yet supported with CSV format. Use metrics only.');
+end
+
+% Download CSV files
 temp_dir = fullfile(tempdir, 'batch_results');
 if exist(temp_dir, 'dir'), rmdir(temp_dir, 's'); end
 mkdir(temp_dir);
 
-% Download available result files
-n_jobs = job_state.job_metadata.n_jobs;
-downloaded_files = cell(n_jobs, 1);
-n_downloaded = 0;
+fprintf('   Downloading combined CSV files...\n');
 
-for i = 1:n_jobs
-    remote_file = job_state.job_metadata.output_files{i};
-    [status, ~] = ssh_exec(job_state.batch_config, sprintf('test -f "%s"', remote_file));
-    if status == 0
-        ssh_download_file(job_state.batch_config, remote_file, temp_dir);
-        [~, filename, ext] = fileparts(remote_file);
-        n_downloaded = n_downloaded + 1;
-        downloaded_files{n_downloaded} = [filename, ext];
-    end
-end
+% Download metrics CSV
+metrics_file = fullfile(remote_output_dir, 'combined_metrics.csv');
+ssh_download_file(job_state.batch_config, metrics_file, temp_dir);
 
-% Trim to actual size
-downloaded_files = downloaded_files(1:n_downloaded);
+% Download status CSV
+status_file = fullfile(remote_output_dir, 'combined_status.csv');
+ssh_download_file(job_state.batch_config, status_file, temp_dir);
 
-% Load and combine results
-results_cell = cell(length(downloaded_files), 1);
-status_cell = cell(length(downloaded_files), 1);
-valid_files = false(length(downloaded_files), 1);
+% Download header
+header_file = fullfile(remote_output_dir, 'metrics_header.txt');
+ssh_download_file(job_state.batch_config, header_file, temp_dir);
 
-for i = 1:length(downloaded_files)
-    result_file = fullfile(temp_dir, downloaded_files{i});
-    try
-        data = load(result_file);
-        results_cell{i} = data.chunk_results;
-        status_cell{i} = data.chunk_metadata.status;
-        valid_files(i) = true;
-    catch ME
-        warning('Failed to load %s: %s', result_file, ME.message);
-    end
-end
+% Load data
+fprintf('   Loading CSV data...\n');
+results = readmatrix(fullfile(temp_dir, 'combined_metrics.csv'));
+status_vec = readmatrix(fullfile(temp_dir, 'combined_status.csv'));
 
-% Combine valid results
-if any(valid_files)
-    all_results = vertcat(results_cell{valid_files});
-    all_status = vertcat(status_cell{valid_files});
-else
-    all_results = [];
-    all_status = [];
-end
+% Read header
+fid = fopen(fullfile(temp_dir, 'metrics_header.txt'), 'r');
+header_line = fgetl(fid);
+fclose(fid);
+output_names = strsplit(header_line, ',');
 
-% Clean up temp directory
+% Build metadata
+metadata = struct();
+metadata.status = status_vec;
+metadata.n_patients = size(results, 1);
+metadata.download_type = 'metrics';
+metadata.output_names = output_names;
+
+% Summary statistics
+metadata.summary = struct();
+metadata.summary.n_success = sum(status_vec == 1);
+metadata.summary.n_failed_ic = sum(status_vec == 0);
+metadata.summary.n_failed_sim = sum(status_vec == -1);
+
+% Clean up
 rmdir(temp_dir, 's');
 
-results = all_results;
-metadata = struct();
-metadata.status = all_status;
-if ~isempty(all_status)
-    metadata.summary = struct('n_success', sum(all_status == 1), ...
-                             'n_failed_ic', sum(all_status == 0), ...
-                             'n_failed_sim', sum(all_status == -1));
-else
-    metadata.summary = struct('n_success', 0, 'n_failed_ic', 0, 'n_failed_sim', 0);
-end
+fprintf('   ✅ Downloaded %d patient results × %d metrics\n', metadata.n_patients, length(output_names));
 end
 
 %% Utility Functions
@@ -560,6 +724,10 @@ end
 
 function remote_dir = get_remote_log_dir(batch_config, project_name)
 remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'logs');
+end
+
+function remote_dir = get_remote_output_dir(batch_config, project_name)
+remote_dir = fullfile(batch_config.remote_project_path, 'projects', project_name, 'batch_jobs', 'output');
 end
 
 function output_file = get_remote_output_file(job_idx, batch_config, project_name)

@@ -46,16 +46,21 @@ if (first_call)
     % Add Endosomal And Surface Compartments
     comp = addcompartment(model,'V_e',params.V_e.Value,'CapacityUnits',params.V_e.Units);
         set(comp,'Notes',['APC endosomal comparment ' params.V_e.Notes]);
+        set(comp,'UserData',params.V_e.derivedFrom);
     comp = addcompartment(model,'A_e',params.A_e.Value,'CapacityUnits',params.A_e.Units);
         set(comp,'Notes',['APC endosomal surface comparment ' params.A_e.Notes]);
+        set(comp,'UserData',params.A_e.derivedFrom);
     comp = addcompartment(model,'A_s',params.A_s.Value,'CapacityUnits',params.A_s.Units);
         set(comp,'Notes',['APC surface comparment ' params.A_s.Notes]);
+        set(comp,'UserData',params.A_s.derivedFrom);
 
     % Add Translocation Rates
     kin = addparameter(model,'kin',params.kin.Value,'ValueUnits',params.kin.Units);
         set(kin,'Notes',['Rate of MHC internalization ' params.kin.Notes]);
+        set(kin,'UserData',params.kin.derivedFrom);
     kout = addparameter(model,'kout',params.kout.Value,'ValueUnits',params.kout.Units);
         set(kout,'Notes',['Rate of MHC externalization ' params.kout.Notes]);
+        set(kout,'UserData',params.kout.derivedFrom);
 
     % Add MHCs
     for i = 1:N_MHC
@@ -74,14 +79,19 @@ p = addspecies(model.Compartment(5),'p',1e-18,'InitialAmountUnits','molarity');
 % Add Parameters
 k_up = addparameter(model,'k_up',params.k_up.Value,'ValueUnits',params.k_up.Units);
     set(k_up,'Notes',['Rate of antigen uptake by APCs ' params.k_up.Notes]);
+    set(k_up,'UserData',params.k_up.derivedFrom);
 k_xP_deg = addparameter(model,'k_xP_deg', params.k_xP_deg.Value,'ValueUnits',params.k_xP_deg.Units);
     set(k_xP_deg,'Notes',['Rate of extracellular antigen degradation ' params.k_xP_deg.Notes]);
+    set(k_xP_deg,'UserData',params.k_xP_deg.derivedFrom);
 k_P_deg = addparameter(model,'k_P_deg',params.k_P_deg.Value,'ValueUnits',params.k_P_deg.Units);
     set(k_P_deg,'Notes',['Rate of endosomal antigen degradation ' params.k_P_deg.Notes]);
+    set(k_P_deg,'UserData',params.k_P_deg.derivedFrom);
 k_p_deg = addparameter(model,'k_p_deg',params.k_p_deg.Value,'ValueUnits',params.k_p_deg.Units);
     set(k_p_deg,'Notes',['Rate of endosomal epitope degradation ' params.k_p_deg.Notes]);
+    set(k_p_deg,'UserData',params.k_p_deg.derivedFrom);
 k_on = addparameter(model,'k_on',params.k_on.Value,'ValueUnits',params.k_on.Units);
     set(k_on,'Notes',['Rate of antigen-MHC binding ' params.k_on.Notes]);
+    set(k_on,'UserData',params.k_on.derivedFrom);
 for i = 1:N_MHC
     k_d = addparameter(model,['k_' antigen_name '_d' num2str(i)],antigen.kd(i).Value,'ValueUnits',antigen.kd(i).Units);
         set(k_d,'Notes',['Antigen-MHC kd ' antigen.kd(i).Notes]);
@@ -147,6 +157,7 @@ first_call = true;
 try % see if synapse exist
     parameter = addparameter(model,'A_syn' ,params.A_syn.Value ,'ValueUnits',params.A_syn.Units);
     set(parameter,'Notes',['Surface area of the synapse ' params.A_syn.Notes]);
+    set(parameter,'UserData',params.A_syn.derivedFrom);
 catch
     first_call = false;
 end
@@ -154,10 +165,13 @@ if first_call
 % Add surface areas
 parameter = addparameter(model,'A_Tcell' ,params.A_Tcell.Value ,'ValueUnits',params.A_Tcell.Units);
     set(parameter,'Notes',['Surface area of the T cell ' params.A_Tcell.Notes]);
+    set(parameter,'UserData',params.A_Tcell.derivedFrom);
 parameter = addparameter(model,'A_cell' ,params.A_cell.Value ,'ValueUnits',params.A_cell.Units);
     set(parameter,'Notes',['Surface area of the Cancer cell ' params.A_cell.Notes]);
+    set(parameter,'UserData',params.A_cell.derivedFrom);
 parameter = addparameter(model,'A_APC' ,params.A_APC.Value ,'ValueUnits',params.A_APC.Units);
     set(parameter,'Notes',['Surface area of the APC ' params.A_APC.Notes]);
+    set(parameter,'UserData',params.A_APC.derivedFrom);
 end
 
 % Update Hill Function for Antigens

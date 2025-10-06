@@ -16,6 +16,7 @@ first_call = true;
 try % Add kon Values
     kon = addparameter(model,'kon_CTLA4_aCTLA4',params.kon_CTLA4_aCTLA4.Value,'ValueUnits',params.kon_CTLA4_aCTLA4.Units);
     set(kon,'Notes',['kon of CTLA4-aCTLA4 binding ' params.kon_CTLA4_aCTLA4.Notes]);
+    set(kon,'UserData',params.kon_CTLA4_aCTLA4.derivedFrom);
 catch
     first_call = false;
 end
@@ -26,29 +27,36 @@ model = pk_module(model,'aCTLA4' ,params_aCTLA4);
 % Add koff Values
 koff = addparameter(model,'koff_CTLA4_aCTLA4',params.koff_CTLA4_aCTLA4.Value,'ValueUnits',params.koff_CTLA4_aCTLA4.Units);
     set(koff,'Notes',['koff of CTLA4-aCTLA4 binding ' params.koff_CTLA4_aCTLA4.Notes]);
+    set(koff,'UserData',params.koff_CTLA4_aCTLA4.derivedFrom);
 % Bivalent anibody parameters
 p = addparameter(model,'Chi_CTLA4_aCTLA4' ,params.Chi_CTLA4_aCTLA4.Value ,'ValueUnits',params.Chi_CTLA4_aCTLA4.Units);
     set(p,'Notes',['Antibody cross-arm binding efficiency ' params.Chi_CTLA4_aCTLA4.Notes]);
+    set(p,'UserData',params.Chi_CTLA4_aCTLA4.derivedFrom);
 end
 
 % Add area of a T cell if not defined before in antigen module
 try
     parameter = addparameter(model,'A_Tcell' ,params.A_Tcell.Value ,'ValueUnits',params.A_Tcell.Units);
     set(parameter,'Notes',['Surface area of the T cell ' params.A_Tcell.Notes]);
+    set(parameter,'UserData',params.A_Tcell.derivedFrom);
 catch
 end
 
 % Total amount of CTLA4 on Treg
 p = addparameter(model,'Treg_CTLA4_tot',params.Treg_CTLA4_tot.Value,'ValueUnits',params.Treg_CTLA4_tot.Units,'ConstantValue',false);
     set(p,'Notes',['Total number of CTLA4 on Treg cells ' params.Treg_CTLA4_tot.Notes]);
+    set(p,'UserData',params.Treg_CTLA4_tot.derivedFrom);
 % CTLA4-related Hill parameters
 p = addparameter(model,'Treg_CTLA4_50',params.Treg_CTLA4_50.Value,'ValueUnits',params.Treg_CTLA4_50.Units);
     set(p,'Notes',['CTLA4 occupancy for half-maximal Treg inactivation by macrophages ' params.Treg_CTLA4_50.Notes]);
+    set(p,'UserData',params.Treg_CTLA4_50.derivedFrom);
 p = addparameter(model,'n_Treg_CTLA4',params.n_Treg_CTLA4.Value,'ValueUnits',params.n_Treg_CTLA4.Units);
     set(p,'Notes',['CTLA4 occupancy Hill coefficient for Treg inactivation by macrophages ' params.n_Treg_CTLA4.Notes]);
+    set(p,'UserData',params.n_Treg_CTLA4.derivedFrom);
 % Treg ADCC rates
 p = addparameter(model,'k_CTLA4_ADCC',params.k_CTLA4_ADCC.Value,'ValueUnits',params.k_CTLA4_ADCC.Units,'ConstantValue',false);
     set(p,'Notes',[params.k_CTLA4_ADCC.Notes]);
+    set(p,'UserData',params.k_CTLA4_ADCC.derivedFrom);
 % Define Hill function for ADCC in tumor and peripheral compartments
 p = addparameter(model,'H_Treg_T',0.0,'ValueUnits','dimensionless','ConstantValue',false);
     set(p,'Notes','Hill function of Treg ADCC in tumor');
