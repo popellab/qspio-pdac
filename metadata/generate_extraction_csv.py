@@ -14,7 +14,7 @@ Usage:
     python metadata/generate_extraction_csv.py <cancer_type> <model_script> -o <output_dir> [options]
 
 Example:
-    python metadata/generate_extraction_csv.py core core/base/immune_oncology_model_core.m -o output/ --param-file params.txt --new --changed --select
+    python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m -o ../qsp-llm-workflows/batch_jobs/input_data/ --param-file scratch/pdac_module_params.txt --all
 
 Output:
     - Extraction CSV: <output_dir>/<cancer_type>_extraction_input_<hash>.csv

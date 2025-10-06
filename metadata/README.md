@@ -20,6 +20,45 @@ python metadata/generate_extraction_csv.py . core/base/immune_oncology_model_cor
 
 ## Scripts Overview
 
+### Aggregation Workflow
+
+After LLM extraction completes and results are unpacked to qsp-metadata-storage, aggregation scripts pool estimates from multiple sources:
+
+**`aggregate_quick_estimates.py`**
+- **Purpose**: Pool quick parameter estimates from multiple LLM derivations
+- **Usage**: `python metadata/aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir`
+- **What it does**:
+  - Finds all quick estimate YAML files matching parameter name and definition hash
+  - Uses lognormal statistics for positive-only parameters (geometric mean)
+  - Computes pooled estimates with 95% confidence intervals
+  - Outputs CSV ready for parameter initialization
+
+**Example**:
+```bash
+python metadata/aggregate_quick_estimates.py \
+  ../qsp-llm-workflows/batch_jobs/input_data/pdac_extraction_input_8bafb50f.csv \
+  ../qsp-metadata-storage/quick-estimates \
+  parameters/
+```
+
+**`aggregate_test_statistics.py`**
+- **Purpose**: Pool test statistic distributions from multiple literature sources
+- **Usage**: `python metadata/aggregate_test_statistics.py test_statistic_input.csv test_statistics_dir output_dir`
+- **What it does**:
+  - Finds all test statistic YAML files matching test_statistic_id and context hash
+  - Uses inverse-variance weighting to pool expected distributions
+  - Computes pooled mean, variance, 95% CI, and union of all CIs
+  - Outputs CSV with format: `{cancer_type}_{scenario_id}_test_statistics_{hash}.csv`
+  - Default output directory: `../qsp-metadata-storage/scratch/`
+
+**Example**:
+```bash
+python metadata/aggregate_test_statistics.py \
+  ../qsp-llm-workflows/batch_jobs/input_data/test_statistic_input_gvax_entinostat_abc123.csv \
+  ../qsp-metadata-storage/test_statistics \
+  ../qsp-metadata-storage/scratch/
+```
+
 ### Core Extraction Workflow
 
 **`generate_extraction_csv.py`** ⭐ **MAIN INTERFACE**
@@ -93,6 +132,8 @@ python metadata/generate_extraction_csv.py . core/base/immune_oncology_model_cor
 - `pandas` - CSV/DataFrame handling
 - `pyyaml` - YAML file I/O
 - `pathlib` - Path manipulation
+- `numpy` - Numerical operations (aggregation scripts)
+- `scipy` - Statistical functions (aggregation scripts)
 
 ### External:
 - MATLAB - Required for model export
@@ -127,6 +168,24 @@ Model Changes
      │
      ▼
 (ready for LLM extraction workflow in qsp-llm-workflows)
+     │
+     ▼
+LLM Batch Processing (in qsp-llm-workflows)
+     │
+     ▼
+qsp-metadata-storage/quick-estimates/*.yaml
+qsp-metadata-storage/test_statistics/*.yaml
+     │
+     ▼
+┌──────────────────────────────────────────────────────────┐
+│  AGGREGATION WORKFLOW (YAML → Pooled CSV)               │
+└──────────────────────────────────────────────────────────┘
+     │
+     ├──▶ [aggregate_quick_estimates.py]
+     │         └──▶ parameters/<cancer>_quick_estimates_<hash>.csv
+     │
+     └──▶ [aggregate_test_statistics.py]
+           └──▶ ../qsp-metadata-storage/scratch/<cancer>_<scenario>_test_statistics_<hash>.csv
 ```
 
 ## File Locations
