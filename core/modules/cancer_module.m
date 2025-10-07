@@ -72,14 +72,18 @@ function model = cancer_module(model, species_name, params, varargin)
 
 			% Add vasculature only on first call
 			if first_call
-					addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units);
-					addspecies(comp, 'c_vas', 0, 'InitialAmountUnits', 'picogram/milliliter');
+					% Add K0 as a parameter for calibration
+					addparameter(model, 'K0', params.K0.Value, 'ValueUnits', params.K0.Units, 'ConstantValue', true, 'Notes', ['Initial tumor carrying capacity: ' params.K0.Notes]);
 
-					addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', false);
-					addparameter(model, 'k_K_d', params.k_K_d.Value, 'ValueUnits', params.k_K_d.Units, 'ConstantValue', false);
-					addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', false);
-					addparameter(model, 'k_vas_deg', params.k_vas_deg.Value, 'ValueUnits', params.k_vas_deg.Units, 'ConstantValue', false);
-					addparameter(model, 'c_vas_50', params.c_vas_50.Value, 'ValueUnits', params.c_vas_50.Units, 'ConstantValue', false);
+					addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units, 'Notes', 'Tumor carrying capacity (vasculature-dependent)');
+					addspecies(comp, 'c_vas', 0, 'InitialAmountUnits', 'picogram/milliliter', 'Notes', 'Angiogenic factor concentration in tumor');
+
+					addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', true, 'Notes', ['Tumor vasculature growth rate: ' params.k_K_g.Notes]);
+					addparameter(model, 'k_K_d', params.k_K_d.Value, 'ValueUnits', params.k_K_d.Units, 'ConstantValue', true, 'Notes', ['Tumor vasculature inhibition rate: ' params.k_K_d.Notes]);
+					addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', true, 'Notes', ['Angiogenic factor secretion rate: ' params.k_vas_Csec.Notes]);
+					addparameter(model, 'k_vas_deg', params.k_vas_deg.Value, 'ValueUnits', params.k_vas_deg.Units, 'ConstantValue', true, 'Notes', ['Angiogenic factor degradation rate: ' params.k_vas_deg.Notes]);
+					p = addparameter(model, 'c_vas_50', params.c_vas_50.Value, 'ValueUnits', params.c_vas_50.Units, 'ConstantValue', true, 'Notes', 'Half-maximal angiogenic factor concentration for tumor capacity growth');
+					p.UserData.Source = params.c_vas_50.Notes;
 
 					addrule(model, 'C_max = V_T.K', 'repeatedAssignment');
 					addreaction(model, 'null -> V_T.c_vas', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'Angiogenic secretion');
