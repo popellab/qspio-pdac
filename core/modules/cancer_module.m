@@ -27,34 +27,29 @@ function model = cancer_module(model, species_name, params, varargin)
 			end
 
 			% Add cancer species
-			C = addspecies(comp, 'C', init, 'InitialAmountUnits', 'cell');
-			set(C, 'Notes', 'Number of cancer cells in tumor');
+			C = addspecies(comp, 'C', init, 'InitialAmountUnits', 'cell', 'Notes', 'Number of cancer cells in tumor');
 
 			% Add growth and death parameters
-			k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false);
-			set(k_growth, 'Notes', ['Cancer growth rate: ' params.(['k_' species_name '_growth']).Notes]);
+			k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false, 'Notes', ['Cancer growth rate: ' params.(['k_' species_name '_growth']).Notes]);
 
-			k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false);
-			set(k_death, 'Notes', ['Cancer death rate: ' params.(['k_' species_name '_death']).Notes]);
+			k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false, 'Notes', ['Cancer death rate: ' params.(['k_' species_name '_death']).Notes]);
 
 			% Add carrying capacity
 			try
-					C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false);
-					set(C_max, 'Notes', ['Carrying capacity: ' params.C_max.Notes]);
+					C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false, 'Notes', 'Carrying capacity: ');
+					C_max.UserData.Source = params.C_max.Notes;
 					first_call = true;
 			catch
 					first_call = false;
 			end
 
 			% Therapy parameter and rule
-			param = addparameter(model, ['k_' species_name '_therapy'], 0, 'ValueUnits', '1/day', 'ConstantValue', false);
-			set(param, 'Notes', 'Therapy-induced death rate');
+			param = addparameter(model, ['k_' species_name '_therapy'], 0, 'ValueUnits', '1/day', 'ConstantValue', false, 'Notes', 'Therapy-induced death rate');
 			addrule(model, ['k_' species_name '_therapy = 0/day'], 'repeatedAssignment');
 
 			% Initial tumor diameter (once)
 			try
-					p = addparameter(model, 'initial_tumour_diameter', params.initial_tumour_diameter.Value, 'ValueUnits', params.initial_tumour_diameter.Units);
-					set(p, 'Notes', 'Pre-treatment tumor diameter');
+					p = addparameter(model, 'initial_tumour_diameter', params.initial_tumour_diameter.Value, 'ValueUnits', params.initial_tumour_diameter.Units, 'Notes', 'Pre-treatment tumor diameter');
 			catch
 			end
 
