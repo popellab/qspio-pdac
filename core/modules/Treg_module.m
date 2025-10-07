@@ -280,14 +280,9 @@ if (first_call)
 
     addrule(model,'N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)','repeatedAssignment');
 
-<<<<<<< HEAD
-    % N_aT0 rule removed - Tregs use homeostatic proliferation, not clonal expansion
-    % This eliminates IL-2 consumption vs proliferation contradiction
-=======
     p = addparameter(model,'N_aT0',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Number of Activated Treg Generations']);
 
     addrule(model,'N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)','repeatedAssignment');
->>>>>>> c4b3f5e60558bcf5c6193e0a739157149b747070
 end
 
 % Get Model Rules for Updating
