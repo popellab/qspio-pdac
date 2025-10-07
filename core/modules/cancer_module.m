@@ -27,34 +27,29 @@ function model = cancer_module(model, species_name, params, varargin)
 			end
 
 			% Add cancer species
-			C = addspecies(comp, 'C', init, 'InitialAmountUnits', 'cell');
-			set(C, 'Notes', 'Number of cancer cells in tumor');
+			C = addspecies(comp, 'C', init, 'InitialAmountUnits', 'cell', 'Notes', 'Number of cancer cells in tumor');
 
 			% Add growth and death parameters
-			k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false);
-			set(k_growth, 'Notes', ['Cancer growth rate: ' params.(['k_' species_name '_growth']).Notes]);
+			k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false, 'Notes', ['Cancer growth rate: ' params.(['k_' species_name '_growth']).Notes]);
 
-			k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false);
-			set(k_death, 'Notes', ['Cancer death rate: ' params.(['k_' species_name '_death']).Notes]);
+			k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false, 'Notes', ['Cancer death rate: ' params.(['k_' species_name '_death']).Notes]);
 
 			% Add carrying capacity
 			try
-					C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false);
-					set(C_max, 'Notes', ['Carrying capacity: ' params.C_max.Notes]);
+					C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false, 'Notes', 'Carrying capacity: ');
+					C_max.UserData.Source = params.C_max.Notes;
 					first_call = true;
 			catch
 					first_call = false;
 			end
 
 			% Therapy parameter and rule
-			param = addparameter(model, ['k_' species_name '_therapy'], 0, 'ValueUnits', '1/day', 'ConstantValue', false);
-			set(param, 'Notes', 'Therapy-induced death rate');
+			param = addparameter(model, ['k_' species_name '_therapy'], 0, 'ValueUnits', '1/day', 'ConstantValue', false, 'Notes', 'Therapy-induced death rate');
 			addrule(model, ['k_' species_name '_therapy = 0/day'], 'repeatedAssignment');
 
 			% Initial tumor diameter (once)
 			try
-					p = addparameter(model, 'initial_tumour_diameter', params.initial_tumour_diameter.Value, 'ValueUnits', params.initial_tumour_diameter.Units);
-					set(p, 'Notes', 'Pre-treatment tumor diameter');
+					p = addparameter(model, 'initial_tumour_diameter', params.initial_tumour_diameter.Value, 'ValueUnits', params.initial_tumour_diameter.Units, 'Notes', 'Pre-treatment tumor diameter');
 			catch
 			end
 
@@ -72,14 +67,18 @@ function model = cancer_module(model, species_name, params, varargin)
 
 			% Add vasculature only on first call
 			if first_call
-					addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units);
-					addspecies(comp, 'c_vas', 0, 'InitialAmountUnits', 'picogram/milliliter');
+					% Add K0 as a parameter for calibration
+					addparameter(model, 'K0', params.K0.Value, 'ValueUnits', params.K0.Units, 'ConstantValue', true, 'Notes', ['Initial tumor carrying capacity: ' params.K0.Notes]);
 
-					addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', false);
-					addparameter(model, 'k_K_d', params.k_K_d.Value, 'ValueUnits', params.k_K_d.Units, 'ConstantValue', false);
-					addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', false);
-					addparameter(model, 'k_vas_deg', params.k_vas_deg.Value, 'ValueUnits', params.k_vas_deg.Units, 'ConstantValue', false);
-					addparameter(model, 'c_vas_50', params.c_vas_50.Value, 'ValueUnits', params.c_vas_50.Units, 'ConstantValue', false);
+					addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units, 'Notes', 'Tumor carrying capacity (vasculature-dependent)');
+					addspecies(comp, 'c_vas', 0, 'InitialAmountUnits', 'picogram/milliliter', 'Notes', 'Angiogenic factor concentration in tumor');
+
+					addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', true, 'Notes', ['Tumor vasculature growth rate: ' params.k_K_g.Notes]);
+					addparameter(model, 'k_K_d', params.k_K_d.Value, 'ValueUnits', params.k_K_d.Units, 'ConstantValue', true, 'Notes', ['Tumor vasculature inhibition rate: ' params.k_K_d.Notes]);
+					addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', true, 'Notes', ['Angiogenic factor secretion rate: ' params.k_vas_Csec.Notes]);
+					addparameter(model, 'k_vas_deg', params.k_vas_deg.Value, 'ValueUnits', params.k_vas_deg.Units, 'ConstantValue', true, 'Notes', ['Angiogenic factor degradation rate: ' params.k_vas_deg.Notes]);
+					p = addparameter(model, 'c_vas_50', params.c_vas_50.Value, 'ValueUnits', params.c_vas_50.Units, 'ConstantValue', true, 'Notes', 'Half-maximal angiogenic factor concentration for tumor capacity growth');
+					p.UserData.Source = params.c_vas_50.Notes;
 
 					addrule(model, 'C_max = V_T.K', 'repeatedAssignment');
 					addreaction(model, 'null -> V_T.c_vas', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'Angiogenic secretion');

@@ -31,18 +31,12 @@ comp_V3 = addcompartment(model,'V_3',75.4,'CapacityUnits','liter','ConstantCapac
 %     set(comp_M4,'Notes',['Maturation compartment (M4) ']);
 
 % Model Parameters
-Vmcl = addparameter(model,'Vmcl',params.Vmcl.Value,'ValueUnits',params.Vmcl.Units);
-    set(Vmcl,'Notes','Maximum elimination rate of nab-paclitaxel from the central compartment V1');
-Kcl = addparameter(model,'Kcl',params.Kcl.Value,'ValueUnits',params.Kcl.Units);
-    set(Kcl,'Notes','Nab-paclitaxel concentration in the central compartment V1 at 50% Vmcl');
-Q2 = addparameter(model,'Q2',params.Q2.Value,'ValueUnits',params.Q2.Units);
-    set(Q2,'Notes','Intercompartmental clearance between the central compartment V1 and the second peripheral compartment V3');
-Vmt = addparameter(model,'Vmt',params.Vmt.Value,'ValueUnits',params.Vmt.Units);
-    set(Vmt,'Notes','Maximum intercompartmental distribution rate between the central compartment V1 and the first peripheral compartment V2');
-Kt = addparameter(model,'Kt',params.Kt.Value,'ValueUnits',params.Kt.Units);
-    set(Kt,'Notes','Nab-paclitaxel concentration in the central compartment V1 at 50% Vmt');
-BSA = addparameter(model,'BSA',params.BSA.Value,'ValueUnits',params.BSA.Units);
-    set(BSA,'Notes','Body surface area');
+Vmcl = addparameter(model,'Vmcl',params.Vmcl.Value,'ValueUnits',params.Vmcl.Units, 'Notes', 'Maximum elimination rate of nab-paclitaxel from the central compartment V1');
+Kcl = addparameter(model,'Kcl',params.Kcl.Value,'ValueUnits',params.Kcl.Units, 'Notes', 'Nab-paclitaxel concentration in the central compartment V1 at 50% Vmcl');
+Q2 = addparameter(model,'Q2',params.Q2.Value,'ValueUnits',params.Q2.Units, 'Notes', 'Intercompartmental clearance between the central compartment V1 and the second peripheral compartment V3');
+Vmt = addparameter(model,'Vmt',params.Vmt.Value,'ValueUnits',params.Vmt.Units, 'Notes', 'Maximum intercompartmental distribution rate between the central compartment V1 and the first peripheral compartment V2');
+Kt = addparameter(model,'Kt',params.Kt.Value,'ValueUnits',params.Kt.Units, 'Notes', 'Nab-paclitaxel concentration in the central compartment V1 at 50% Vmt');
+BSA = addparameter(model,'BSA',params.BSA.Value,'ValueUnits',params.BSA.Units, 'Notes', 'Body surface area');
 
 % PD Parameters
 % p = addparameter(model,'E',0,'ValueUnits','dimensionless','ConstantValue',false);
@@ -59,12 +53,9 @@ BSA = addparameter(model,'BSA',params.BSA.Value,'ValueUnits',params.BSA.Units);
 %     set(p,'Notes',['Baseline circulating neutrophil level ']);
 
 % Model Species
-s = addspecies(comp_V1,'NabP',0,'InitialAmountUnits','nanogram/milliliter');
-    set(s,'Notes','Nab-paclitaxel in the central compartment V1');
-s = addspecies(comp_V2,'NabP',0,'InitialAmountUnits','nanogram/milliliter');
-    set(s,'Notes','Nab-paclitaxel in the peripheral compartment V2');
-s = addspecies(comp_V3,'NabP',0,'InitialAmountUnits','nanogram/milliliter');
-    set(s,'Notes','Nab-paclitaxel in the peripheral compartment V3');
+s = addspecies(comp_V1,'NabP',0,'InitialAmountUnits','nanogram/milliliter', 'Notes', 'Nab-paclitaxel in the central compartment V1');
+s = addspecies(comp_V2,'NabP',0,'InitialAmountUnits','nanogram/milliliter', 'Notes', 'Nab-paclitaxel in the peripheral compartment V2');
+s = addspecies(comp_V3,'NabP',0,'InitialAmountUnits','nanogram/milliliter', 'Notes', 'Nab-paclitaxel in the peripheral compartment V3');
 
 % s = addspecies(comp_M0,'Neu',4.28e9,'InitialAmountUnits','cell/liter');
 %     set(s,'Notes','Neutrophil in bone marrow');
@@ -111,24 +102,23 @@ r = addreaction(model,'V_1.NabP -> null');
 
 
 % PD Cytotoxicity
-r_nabp = addparameter(model,'r_nabp',params.r_nabp.Value,'ValueUnits',params.r_nabp.Units,'ConstantValue',false);
-    set(r_nabp,'Notes',['Tumour to plasma concentration ratio of nab-paclitaxel ' params.r_nabp.Notes]);
-    set(r_nabp,'UserData',params.r_nabp.derivedFrom);
-k_C_nabp = addparameter(model,'k_C_nabp',params.k_C_nabp.Value,'ValueUnits',params.k_C_nabp.Units,'ConstantValue',false);
-    set(k_C_nabp,'Notes',['Cancer cell killing rate by nab-paclitaxel ' params.k_C_nabp.Notes]);
-    set(k_C_nabp,'UserData',params.k_C_nabp.derivedFrom);
-IC50_nabp = addparameter(model,'IC50_nabp',params.IC50_nabp.Value,'ValueUnits',params.IC50_nabp.Units,'ConstantValue',false);
-    set(IC50_nabp,'Notes',['Half-maximal nab-paclitaxel concentration for cancer cell killing ' params.IC50_nabp.Notes]);
-    set(IC50_nabp,'UserData',params.IC50_nabp.derivedFrom);
-MW_nabp = addparameter(model,'MW_nabp',params.MW_nabp.Value,'ValueUnits',params.MW_nabp.Units);
-    set(MW_nabp,'Notes',['Molecular weight of nab-paclitaxel ' params.MW_nabp.Notes]);
-    set(MW_nabp,'UserData',params.MW_nabp.derivedFrom);
-Kc_nabp = addparameter(model,'Kc_nabp',params.Kc_nabp.Value,'ValueUnits',params.Kc_nabp.Units);
-    set(Kc_nabp,'Notes',['Half-Maximal cancer cell number for cytotoxic drug diffusion ' params.Kc_nabp.Notes]);
-    set(Kc_nabp,'UserData',params.Kc_nabp.derivedFrom);
+r_nabp = addparameter(model,'r_nabp',params.r_nabp.Value,'ValueUnits',params.r_nabp.Units,'ConstantValue',false, 'Notes', 'Tumour to plasma concentration ratio of nab-paclitaxel ');
+r_nabp.UserData.Source = params.r_nabp.Notes;
+    r_nabp.UserData.derivedFrom = params.r_nabp.derivedFrom;
+k_C_nabp = addparameter(model,'k_C_nabp',params.k_C_nabp.Value,'ValueUnits',params.k_C_nabp.Units,'ConstantValue',false, 'Notes', 'Cancer cell killing rate by nab-paclitaxel ');
+k_C_nabp.UserData.Source = params.k_C_nabp.Notes;
+    k_C_nabp.UserData.derivedFrom = params.k_C_nabp.derivedFrom;
+IC50_nabp = addparameter(model,'IC50_nabp',params.IC50_nabp.Value,'ValueUnits',params.IC50_nabp.Units,'ConstantValue',false, 'Notes', 'Half-maximal nab-paclitaxel concentration for cancer cell killing ');
+IC50_nabp.UserData.Source = params.IC50_nabp.Notes;
+    IC50_nabp.UserData.derivedFrom = params.IC50_nabp.derivedFrom;
+MW_nabp = addparameter(model,'MW_nabp',params.MW_nabp.Value,'ValueUnits',params.MW_nabp.Units, 'Notes', 'Molecular weight of nab-paclitaxel ');
+MW_nabp.UserData.Source = params.MW_nabp.Notes;
+    MW_nabp.UserData.derivedFrom = params.MW_nabp.derivedFrom;
+Kc_nabp = addparameter(model,'Kc_nabp',params.Kc_nabp.Value,'ValueUnits',params.Kc_nabp.Units, 'Notes', 'Half-Maximal cancer cell number for cytotoxic drug diffusion ');
+Kc_nabp.UserData.Source = params.Kc_nabp.Notes;
+    Kc_nabp.UserData.derivedFrom = params.Kc_nabp.derivedFrom;
 
-NabP = addspecies(model.Compartment(3),'NabP',0,'InitialAmountUnits','nanomolarity');
-    set(NabP,'Notes','Nab-paclitaxel concentration in tumour ');
+NabP = addspecies(model.Compartment(3),'NabP',0,'InitialAmountUnits','nanomolarity', 'Notes', 'Nab-paclitaxel concentration in tumour ');
 
 addrule(model,'V_T.NabP = r_nabp*V_1.NabP/MW_nabp','repeatedAssignment');
 
@@ -137,12 +127,12 @@ reaction = addreaction(model,'V_T.C1 -> V_T.C_x');
     set(reaction,'Notes','Cancer cell death by nab-paclitaxel ');
 
 %% Resistance
-k_C_resist_nab = addparameter(model,'k_C_resist_nab',params.k_C_resist_nab.Value,'ValueUnits',params.k_C_resist_nab.Units,'ConstantValue',false);
-    set(k_C_resist_nab,'Notes',['Cancer resistance to nab-paclitaxel ' params.k_C_resist.Notes]);
-    set(k_C_resist_nab,'UserData',params.k_C_resist.derivedFrom);
-r_resist = addparameter(model,'r_resist',params.r_resist.Value,'ValueUnits',params.r_resist.Units);
-    set(r_resist,'Notes',['Number of folds increase of nab-paclitaxel EC50 in resistant cancer clones ' params.r_resist.Notes]);
-    set(r_resist,'UserData',params.r_resist.derivedFrom);
+k_C_resist_nab = addparameter(model,'k_C_resist_nab',params.k_C_resist_nab.Value,'ValueUnits',params.k_C_resist_nab.Units,'ConstantValue',false, 'Notes', 'Cancer resistance to nab-paclitaxel ');
+k_C_resist_nab.UserData.Source = params.k_C_resist.Notes;
+    k_C_resist_nab.UserData.derivedFrom = params.k_C_resist.derivedFrom;
+r_resist = addparameter(model,'r_resist',params.r_resist.Value,'ValueUnits',params.r_resist.Units, 'Notes', 'Number of folds increase of nab-paclitaxel EC50 in resistant cancer clones ');
+r_resist.UserData.Source = params.r_resist.Notes;
+    r_resist.UserData.derivedFrom = params.r_resist.derivedFrom;
 
 reaction = addreaction(model,'V_T.C1 -> V_T.C2');
     set(reaction,'ReactionRate','k_C_resist_nab*V_T.C1*H_TGFb');
@@ -169,16 +159,16 @@ addrule(model,'k_C2_death = k_C1_death','repeatedAssignment');
 
 
 %% Vascularization
-p = addparameter(model,'k_vas_nabp',params.k_vas_nabp.Value,'ValueUnits',params.k_vas_nabp.Units,'ConstantValue',false);
-    set(p,'Notes',['Secretion rate of angiogenic factors induced by nab-paclitaxel ' params.k_vas_nabp.Notes]);
-    set(p,'UserData',params.k_vas_nabp.derivedFrom);
-p = addparameter(model,'IC50_nabp_vas',params.IC50_nabp_vas.Value,'ValueUnits',params.IC50_nabp_vas.Units,'ConstantValue',false);
-    set(p,'Notes',['Half-maximal conc. of nab-paclitaxel on angiogenic factor induction ' params.IC50_nabp_vas.Notes]);
-    set(p,'UserData',params.IC50_nabp_vas.derivedFrom);
-p = addparameter(model,'k_K_nabp',params.k_K_nabp.Value,'ValueUnits',params.k_K_nabp.Units,'ConstantValue',false);
-    set(p,'Notes',['Inhibition rate of maximal tumor capacity by nab-paclitaxel ' params.k_K_nabp.Notes]);
+p = addparameter(model,'k_vas_nabp',params.k_vas_nabp.Value,'ValueUnits',params.k_vas_nabp.Units,'ConstantValue',false, 'Notes', 'Secretion rate of angiogenic factors induced by nab-paclitaxel ');
+p.UserData.Source = params.k_vas_nabp.Notes;
+    p.UserData.derivedFrom = params.k_vas_nabp.derivedFrom;
+p = addparameter(model,'IC50_nabp_vas',params.IC50_nabp_vas.Value,'ValueUnits',params.IC50_nabp_vas.Units,'ConstantValue',false, 'Notes', 'Half-maximal conc. of nab-paclitaxel on angiogenic factor induction ');
+p.UserData.Source = params.IC50_nabp_vas.Notes;
+    p.UserData.derivedFrom = params.IC50_nabp_vas.derivedFrom;
+p = addparameter(model,'k_K_nabp',params.k_K_nabp.Value,'ValueUnits',params.k_K_nabp.Units,'ConstantValue',false, 'Notes', 'Inhibition rate of maximal tumor capacity by nab-paclitaxel ');
+p.UserData.Source = params.k_K_nabp.Notes;
 
-    set(p,'UserData',params.k_K_nabp.derivedFrom);
+    p.UserData.derivedFrom = params.k_K_nabp.derivedFrom;
 
 reaction = addreaction(model,'null -> V_T.c_vas');
     set(reaction,'ReactionRate','k_vas_nabp*C_total*V_T.NabP/(V_T.NabP+IC50_nabp_vas)');
@@ -188,6 +178,5 @@ reaction = addreaction(model,'V_T.K -> null');
     set(reaction,'Notes','Inhibition of tumor vasculature due to endothelial cell death by nab-paclitaxel ');
 
 % Update vasculature by Nab-Paclitaxel
-p = addparameter(model,'k_K_therapy_nabp',0,'ValueUnits','cell/day','ConstantValue',false);
-    set(p,'Notes','nab-paxlitaxel theraputic effect of vasculature');
+p = addparameter(model,'k_K_therapy_nabp',0,'ValueUnits','cell/day','ConstantValue',false, 'Notes', 'nab-paxlitaxel theraputic effect of vasculature');
 addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.K*V_T.NabP','repeatedAssignment');

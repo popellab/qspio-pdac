@@ -23,25 +23,19 @@ a = sbioselect(model,'Type','Species','Name','a');
 
 % Add Parameters
 % EC50 = addparameter(model,'EC50'    ,p.EC50_cabo.Value     ,'ValueUnits',p.EC50_cabo.Units);
-IC50_MET = addparameter(model,'IC50_MET',p.IC50_MET.Value     ,'ValueUnits',p.IC50_MET.Units);
-           set(IC50_MET,'Notes','IC50 for Cabozantinib_MET Complex');
-IC50_RET = addparameter(model,'IC50_RET',p.IC50_RET.Value     ,'ValueUnits',p.IC50_RET.Units);
-           set(IC50_RET,'Notes','IC50 for Cabozantinib_RET Complex');
-IC50_AXL = addparameter(model,'IC50_AXL',p.IC50_AXL.Value     ,'ValueUnits',p.IC50_AXL.Units);
-           set(IC50_AXL,'Notes','IC50 for Cabozantinib_AXL Complex');
-IC50_VEGFR2 = addparameter(model,'IC50_VEGFR2',p.IC50_VEGFR2.Value,'ValueUnits',p.IC50_VEGFR2.Units);
-              set(IC50_VEGFR2,'Notes','IC50 for Cabozantinib_VEGFR2 Complex');
+IC50_MET = addparameter(model,'IC50_MET',p.IC50_MET.Value     ,'ValueUnits',p.IC50_MET.Units, 'Notes', 'IC50 for Cabozantinib_MET Complex');
+IC50_RET = addparameter(model,'IC50_RET',p.IC50_RET.Value     ,'ValueUnits',p.IC50_RET.Units, 'Notes', 'IC50 for Cabozantinib_RET Complex');
+IC50_AXL = addparameter(model,'IC50_AXL',p.IC50_AXL.Value     ,'ValueUnits',p.IC50_AXL.Units, 'Notes', 'IC50 for Cabozantinib_AXL Complex');
+IC50_VEGFR2 = addparameter(model,'IC50_VEGFR2',p.IC50_VEGFR2.Value,'ValueUnits',p.IC50_VEGFR2.Units, 'Notes', 'IC50 for Cabozantinib_VEGFR2 Complex');
 
 %lamC = addparameter(model,'lambda_C',p.lambda_C_cabo.Value ,'ValueUnits',p.lambda_C_cabo.Units);
 %       set(lamC,'Notes','Effect Level for Cancer Cell Growth Inhibition');
 %lamq = addparameter(model,'lambda_q',p.lambda_q_cabo.Value ,'ValueUnits',p.lambda_q_cabo.Units);
 %       set(lamq,'Notes','Effect Level for Enhanced Vascular Transport');
 
-k_C_resist = addparameter(model,'k_C_resist',p.k_C_resist.Value,'ValueUnits',p.k_C_resist.Units,'ConstantValue',false);
-    set(k_C_resist,'Notes', 'transition rate to resistance clone (resemble to cancer stem cell' );
+k_C_resist = addparameter(model,'k_C_resist',p.k_C_resist.Value,'ValueUnits',p.k_C_resist.Units,'ConstantValue',false, 'Notes', 'transition rate to resistance clone (resemble to cancer stem cell' );
 
-k_K_cabo = addparameter(model,'k_K_cabo',p.k_K_cabo.Value,'ValueUnits',p.k_K_cabo.Units,'ConstantValue',false);
-    set(k_K_cabo,'Notes','Inhibition rate of maximal tumor capacity by cabozantinib');
+k_K_cabo = addparameter(model,'k_K_cabo',p.k_K_cabo.Value,'ValueUnits',p.k_K_cabo.Units,'ConstantValue',false, 'Notes', 'Inhibition rate of maximal tumor capacity by cabozantinib');
 % 1) Resistance to Cabozantinib
 R = addparameter(model,'R',1 ,'ValueUnits','dimensionless','ConstantValue',false);
 addrule(model,'R = V_T.a/(V_T.a+IC50_AXL)','repeatedAssignment');
@@ -56,8 +50,7 @@ reaction = addreaction(model,'V_T.C1 -> V_T.C2');
 
 % 2) Angiogenesis
 % Update vasculature by Nab-Paclitaxel
-p = addparameter(model,'H_therapy_cabo',0,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','cabozantinib theraputic effect of vasculature');
+p = addparameter(model,'H_therapy_cabo',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'cabozantinib theraputic effect of vasculature');
 addrule(model,'H_therapy_cabo = V_T.a/(V_T.a+IC50_VEGFR2)','repeatedAssignment');
 for i = 1:length(model.reaction)
     % Update Th-to-Treg transdifferentiation
