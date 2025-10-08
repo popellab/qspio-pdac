@@ -23,8 +23,6 @@ import re
 import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
-from collections import defaultdict
-from scipy import stats
 
 
 def extract_distribution_from_yaml(yaml_file: Path) -> Optional[Dict]:
@@ -94,6 +92,69 @@ def extract_distribution_from_yaml(yaml_file: Path) -> Optional[Dict]:
         }
     except Exception as e:
         print(f"Warning: Could not parse {yaml_file.name}: {e}")
+        return None
+
+
+def extract_model_output_code(yaml_file: Path) -> Optional[str]:
+    """
+    Extract model_output.code from test statistic YAML file.
+
+    Args:
+        yaml_file: Path to YAML file
+
+    Returns:
+        MATLAB code string or None if extraction fails
+    """
+    try:
+        with open(yaml_file, 'r', encoding='utf-8') as f:
+            data = yaml.safe_load(f)
+
+        if 'model_output' not in data:
+            return None
+
+        if 'code' not in data['model_output']:
+            return None
+
+        return data['model_output']['code']
+    except Exception as e:
+        print(f"Warning: Could not extract code from {yaml_file.name}: {e}")
+        return None
+
+
+def extract_required_species(yaml_file: Path) -> Optional[str]:
+    """
+    Extract required_species from test statistic YAML file.
+
+    Args:
+        yaml_file: Path to YAML file
+
+    Returns:
+        Comma-separated species list or None if extraction fails
+    """
+    try:
+        with open(yaml_file, 'r', encoding='utf-8') as f:
+            data = yaml.safe_load(f)
+
+        if 'required_species' not in data:
+            return None
+
+        required_species = data['required_species']
+
+        # Handle different formats
+        if isinstance(required_species, str):
+            # If it's a string like '[V_T.mAPC,V_T.APC]', parse it
+            required_species = required_species.strip('[]')
+            # Split by comma and clean up
+            species_list = [s.strip() for s in required_species.split(',')]
+        elif isinstance(required_species, list):
+            # Already a list
+            species_list = required_species
+        else:
+            return None
+
+        return ','.join(species_list)
+    except Exception as e:
+        print(f"Warning: Could not extract required_species from {yaml_file.name}: {e}")
         return None
 
 
@@ -273,13 +334,28 @@ def main():
 
             # Extract distributions from each file
             distributions = []
+            model_output_code = None
+            required_species = None
             for yaml_file in yaml_files:
                 dist = extract_distribution_from_yaml(yaml_file)
                 if dist:
                     distributions.append(dist)
+                # Extract code and required species from first valid file
+                if model_output_code is None:
+                    model_output_code = extract_model_output_code(yaml_file)
+                if required_species is None:
+                    required_species = extract_required_species(yaml_file)
 
             if not distributions:
                 print(f"  ⚠ Could not parse distributions for {test_statistic_id}")
+                continue
+
+            if not model_output_code:
+                print(f"  ⚠ No model_output_code found for {test_statistic_id}")
+                continue
+
+            if not required_species:
+                print(f"  ⚠ No required_species found for {test_statistic_id}")
                 continue
 
             # Pool distributions
@@ -305,7 +381,9 @@ def main():
                 'units': pooled_result['units'],
                 'num_sources': len(distributions),
                 'raw_means': pooled_result['raw_means'],
-                'raw_variances': pooled_result['raw_variances']
+                'raw_variances': pooled_result['raw_variances'],
+                'required_species': required_species,
+                'model_output_code': model_output_code
             })
 
     # Create output directory and filename
@@ -322,7 +400,7 @@ def main():
             writer = csv.writer(f)
             writer.writerow(['test_statistic_id', 'mean', 'variance', 'ci95_lower', 'ci95_upper',
                            'union_ci95_lower', 'union_ci95_upper', 'units', 'n_sources',
-                           'raw_means', 'raw_variances'])
+                           'raw_means', 'raw_variances', 'required_species', 'model_output_code'])
 
             for result in pooled_results:
                 ci_lower = format_value(result['pooled_ci95'][0]) if result['pooled_ci95'] else ''
@@ -346,7 +424,9 @@ def main():
                     result['units'],
                     result['num_sources'],
                     raw_means_str,
-                    raw_vars_str
+                    raw_vars_str,
+                    result['required_species'],
+                    result['model_output_code']
                 ])
 
         print()
