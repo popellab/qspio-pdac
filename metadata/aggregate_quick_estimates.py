@@ -4,16 +4,32 @@ Aggregate quick parameter estimates from LLM batch results.
 
 Reads an extraction input CSV to identify parameters and their definition hashes,
 finds all quick estimate YAML files for each parameter/hash combination,
-averages the estimates and ranges, and writes to a CSV file.
+computes distribution parameters using the ranges from each estimate (not sample std),
+and writes to a CSV file with distribution info.
+
+Output CSV format:
+    name, baseline_value, expected_value, units, distribution, dist_param1, dist_param2, n
+
+Distribution calculation:
+    - Uses ranges from each LLM estimate (assuming ±2σ coverage)
+    - For lognormal: μ = mean(ln(values)), σ = mean((ln(b) - ln(a))/4) across ranges
+    - For normal: mean = mean(values), std = mean((b - a)/4) across ranges
+    - Falls back to sample std only if ranges are missing
+
+Distribution types:
+    - lognormal: dist_param1=μ (log mean), dist_param2=σ (log std), expected_value=exp(μ + σ²/2)
+    - normal: dist_param1=mean, dist_param2=std, expected_value=mean
+    - fixed: dist_param1=value, dist_param2=0, expected_value=value (single estimate without range)
 
 Usage:
-    python metadata/aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir
+    python metadata/aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir [model_name]
 
 Example:
     python metadata/aggregate_quick_estimates.py \
-        ../qsp-llm-workflows/batch_jobs/input_data/pdac_extraction_input_8bafb50f.csv \
+        ../qsp-llm-workflows/batch_jobs/input_data/pdac_extraction_input_cda00473.csv \
         ../qsp-metadata-storage/quick-estimates \
-        projects/pdac_2025/cache/
+        projects/pdac_2025/cache/ \
+        immune_oncology_model_PDAC
 """
 
 import sys
@@ -23,7 +39,6 @@ import re
 import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
-from collections import defaultdict
 from scipy import stats
 
 
@@ -133,19 +148,19 @@ def aggregate_estimates(estimates: List[Dict]) -> Dict:
     """
     Aggregate multiple parameter estimates by averaging.
 
-    For positive-only parameters (detected automatically), uses lognormal
-    statistics to compute geometric mean and asymmetric confidence intervals.
+    Uses ranges from LLM estimates (rather than sample std) to determine uncertainty,
+    assuming each range represents approximately ±2σ (95% coverage).
 
     Args:
         estimates: List of estimate dicts with 'value', 'range', 'units'
 
     Returns:
-        Dict with mean_value, std_dev, ci_95, union_range, units
+        Dict with mean_value, distribution info based on ranges
     """
     if not estimates:
         return None
 
-    # Extract values
+    # Extract values and ranges
     values = np.array([e['value'] for e in estimates])
     ranges = [e['range'] for e in estimates if e['range'] is not None]
     units = estimates[0]['units']  # Use first non-empty units
@@ -157,62 +172,113 @@ def aggregate_estimates(estimates: List[Dict]) -> Dict:
     # Check if all values are positive (use lognormal approach)
     use_lognormal = np.all(values > 0)
 
-    if use_lognormal and len(values) > 1:
-        # Transform to log space
-        log_values = np.log(values)
-
-        # Compute mean and std in log space
-        log_mean = np.mean(log_values)
-        log_std = np.std(log_values, ddof=1)
-
-        # Geometric mean (median of lognormal)
-        mean_value = np.exp(log_mean)
-
-        # Geometric standard deviation
-        std_dev = np.exp(log_std)
-
-        # 95% CI in log space
-        log_ci = stats.t.interval(0.95, len(log_values) - 1,
-                                  loc=log_mean,
-                                  scale=stats.sem(log_values))
-
-        # Transform back to original space (asymmetric CI)
-        ci_95 = (np.exp(log_ci[0]), np.exp(log_ci[1]))
-
-    elif use_lognormal and len(values) == 1:
-        # Single positive value
+    # Single estimate case
+    if len(values) == 1:
         mean_value = values[0]
-        std_dev = 1.0  # Geometric SD = 1 means no variation
-        ci_95 = (mean_value, mean_value)
 
-    else:
-        # Normal statistics (for parameters that can be negative/zero)
-        mean_value = np.mean(values)
-        std_dev = np.std(values, ddof=1) if len(values) > 1 else 0.0
+        # If we have a range for the single estimate, use it to infer sigma
+        if len(ranges) == 1:
+            if use_lognormal:
+                # Lognormal: range represents [μ - 2σ, μ + 2σ] in log space
+                log_lower = np.log(ranges[0][0])
+                log_upper = np.log(ranges[0][1])
+                log_mean = (log_lower + log_upper) / 2
+                log_std = (log_upper - log_lower) / 4  # Assuming ±2σ coverage
 
-        if len(values) > 1:
-            ci = stats.t.interval(0.95, len(values) - 1,
-                                 loc=mean_value,
-                                 scale=stats.sem(values))
-            ci_95 = (ci[0], ci[1])
+                distribution = 'lognormal'
+                dist_param1 = log_mean
+                dist_param2 = log_std
+            else:
+                # Normal: range represents [mean - 2σ, mean + 2σ]
+                mean_val = (ranges[0][0] + ranges[0][1]) / 2
+                std_val = (ranges[0][1] - ranges[0][0]) / 4
+
+                distribution = 'normal'
+                dist_param1 = mean_val
+                dist_param2 = std_val
         else:
-            ci_95 = (mean_value, mean_value)
+            # No range - use fixed
+            distribution = 'fixed'
+            dist_param1 = mean_value
+            dist_param2 = 0.0
 
-    # Compute union range (min of mins, max of maxes)
-    union_range = None
-    if ranges:
-        min_vals = [r[0] for r in ranges]
-        max_vals = [r[1] for r in ranges]
-        union_range = (min(min_vals), max(max_vals))
+    # Multiple estimates - use ranges to estimate sigma
+    elif len(ranges) > 0:
+        if use_lognormal:
+            # Lognormal approach
+            # 1. Compute geometric mean of point estimates
+            log_values = np.log(values)
+            log_mean = np.mean(log_values)
+            mean_value = np.exp(log_mean)
+
+            # 2. Estimate sigma from ranges
+            # Each range [a, b] implies: ln(a) ≈ μ - 2σ, ln(b) ≈ μ + 2σ
+            # So: σ ≈ (ln(b) - ln(a)) / 4
+            log_sigmas = []
+            for r in ranges:
+                if r[0] > 0 and r[1] > 0:
+                    log_sigma = (np.log(r[1]) - np.log(r[0])) / 4
+                    log_sigmas.append(log_sigma)
+
+            # Average the sigma estimates
+            log_std = np.mean(log_sigmas) if log_sigmas else 0.3  # Default if no valid ranges
+
+            distribution = 'lognormal'
+            dist_param1 = log_mean
+            dist_param2 = log_std
+        else:
+            # Normal approach
+            # 1. Compute mean of point estimates
+            mean_value = np.mean(values)
+
+            # 2. Estimate sigma from ranges
+            # Each range [a, b] implies: a ≈ mean - 2σ, b ≈ mean + 2σ
+            # So: σ ≈ (b - a) / 4
+            sigmas = [(r[1] - r[0]) / 4 for r in ranges]
+            std_val = np.mean(sigmas)
+
+            distribution = 'normal'
+            dist_param1 = mean_value
+            dist_param2 = std_val
+
+    # Multiple estimates but no ranges - fall back to sample std
+    else:
+        if use_lognormal:
+            log_values = np.log(values)
+            log_mean = np.mean(log_values)
+            log_std = np.std(log_values, ddof=1)
+            mean_value = np.exp(log_mean)
+
+            distribution = 'lognormal'
+            dist_param1 = log_mean
+            dist_param2 = log_std
+        else:
+            mean_value = np.mean(values)
+            std_val = np.std(values, ddof=1)
+
+            distribution = 'normal'
+            dist_param1 = mean_value
+            dist_param2 = std_val
+
+    # Calculate expected value from distribution parameters
+    if distribution == 'lognormal':
+        # For lognormal: E[X] = exp(μ + σ²/2)
+        expected_value = np.exp(dist_param1 + dist_param2**2 / 2)
+    elif distribution == 'normal':
+        # For normal: E[X] = mean
+        expected_value = dist_param1
+    else:  # fixed
+        expected_value = dist_param1
 
     return {
         'mean_value': mean_value,
-        'std_dev': std_dev,
-        'ci_95': ci_95,
-        'union_range': union_range,
+        'expected_value': expected_value,
         'units': units,
         'is_lognormal': use_lognormal,
-        'raw_values': values.tolist()
+        'raw_values': values.tolist(),
+        'distribution': distribution,
+        'dist_param1': dist_param1,
+        'dist_param2': dist_param2
     }
 
 
@@ -224,36 +290,44 @@ def format_value(value: float) -> str:
         return f"{value:.4g}"
 
 
+def format_scientific(value: float) -> str:
+    """Format value in scientific notation."""
+    return f"{value:.2e}"
+
+
 def format_range(range_tuple: Optional[Tuple[float, float]]) -> str:
-    """Format range tuple for CSV output."""
+    """Format range tuple for CSV output in scientific notation."""
     if range_tuple is None:
         return ""
 
     min_val, max_val = range_tuple
-    min_str = format_value(min_val)
-    max_str = format_value(max_val)
+    min_str = format_scientific(min_val)
+    max_str = format_scientific(max_val)
     return f"[{min_str}, {max_str}]"
 
 
 def main():
-    if len(sys.argv) != 4:
-        print("Usage: aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir")
+    if len(sys.argv) < 4 or len(sys.argv) > 5:
+        print("Usage: aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir [model_name]")
         print()
         print("Arguments:")
         print("  extraction_input.csv  - Input CSV with parameter names and definition hashes")
         print("  quick_estimates_dir   - Directory containing quick estimate YAML files")
         print("  output_dir            - Directory for output CSV")
+        print("  model_name            - (Optional) Model function name for baseline values")
         print()
         print("Example:")
         print("  python aggregate_quick_estimates.py \\")
         print("    ../qsp-llm-workflows/batch_jobs/input_data/pdac_extraction_input_8bafb50f.csv \\")
         print("    ../qsp-metadata-storage/quick-estimates \\")
-        print("    projects/pdac_2025/cache/")
+        print("    projects/pdac_2025/cache/ \\")
+        print("    immune_oncology_model_PDAC")
         sys.exit(1)
 
     extraction_csv = Path(sys.argv[1])
     estimates_dir = Path(sys.argv[2])
     output_dir = Path(sys.argv[3])
+    model_name = sys.argv[4] if len(sys.argv) > 4 else None
 
     # Validate inputs
     if not extraction_csv.exists():
@@ -323,49 +397,113 @@ def main():
                 continue
 
             found_params += 1
-            dist_type = "(lognormal)" if agg_result.get('is_lognormal') else "(normal)"
-            if agg_result.get('is_lognormal'):
-                # For lognormal, report geometric mean and geometric SD
-                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {format_value(agg_result['mean_value'])} ×÷ {format_value(agg_result['std_dev'])} {agg_result['units']} {dist_type}")
-            else:
-                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {format_value(agg_result['mean_value'])} ± {format_value(agg_result['std_dev'])} {agg_result['units']} {dist_type}")
+            dist_type = agg_result['distribution']
+            if dist_type == 'lognormal':
+                # For lognormal, show μ ± σ in log-space
+                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(μ={format_value(agg_result['dist_param1'])}, σ={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
+            elif dist_type == 'normal':
+                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(mean={format_value(agg_result['dist_param1'])}, std={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
+            else:  # fixed
+                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(value={format_value(agg_result['dist_param1'])}) {agg_result['units']}")
 
             # Add to results
             aggregated_results.append({
                 'name': param_name,
-                'mean': agg_result['mean_value'],
-                'std_dev': agg_result['std_dev'],
-                'ci_95': agg_result['ci_95'],
+                'expected_value': agg_result['expected_value'],
                 'units': agg_result['units'],
-                'range': agg_result['union_range'],
-                'num_estimates': len(estimates),
-                'raw_values': agg_result['raw_values']
+                'distribution': agg_result['distribution'],
+                'dist_param1': agg_result['dist_param1'],
+                'dist_param2': agg_result['dist_param2'],
+                'num_estimates': len(estimates)
             })
+
+    # Export baseline parameter values if model_name is provided
+    baseline_values = {}
+    if model_name:
+        print()
+        print("Exporting baseline parameter values from model...")
+
+        import tempfile
+        import subprocess
+
+        # Create temp file for baseline values
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
+            baseline_csv = tmp.name
+
+        # Call MATLAB to export baseline values
+        matlab_cmd = (
+            f"export_baseline_parameters('{model_name}', '{baseline_csv}'); "
+            f"exit;"
+        )
+
+        result = subprocess.run(
+            ['matlab', '-batch', matlab_cmd],
+            capture_output=True,
+            text=True
+        )
+
+        if result.returncode != 0:
+            print(f"Warning: Failed to export baseline values from MATLAB")
+            print(f"  {result.stderr}")
+        else:
+            # Read baseline values
+            try:
+                with open(baseline_csv, 'r', encoding='utf-8') as f:
+                    reader = csv.DictReader(f)
+                    for row in reader:
+                        baseline_values[row['parameter_id']] = float(row['baseline_value'])
+
+                print(f"  ✓ Loaded {len(baseline_values)} baseline parameter values")
+            except Exception as e:
+                print(f"Warning: Could not read baseline values: {e}")
+            finally:
+                # Clean up temp file
+                Path(baseline_csv).unlink(missing_ok=True)
+
+        print()
 
     # Write output CSV
     if aggregated_results:
         with open(output_csv, 'w', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
-            writer.writerow(['name', 'value', 'std_dev', 'ci_95_lower', 'ci_95_upper', 'units', 'range', 'n', 'raw_estimates'])
+            # Simplified columns: only distribution parameters
+            if baseline_values:
+                writer.writerow(['name', 'baseline_value', 'expected_value', 'units', 'distribution', 'dist_param1', 'dist_param2', 'n'])
+            else:
+                writer.writerow(['name', 'expected_value', 'units', 'distribution', 'dist_param1', 'dist_param2', 'n'])
 
             for result in aggregated_results:
-                ci_lower = format_value(result['ci_95'][0]) if result['ci_95'] else ''
-                ci_upper = format_value(result['ci_95'][1]) if result['ci_95'] else ''
+                # Get baseline value if available
+                baseline_val_raw = baseline_values.get(result['name'], None)
+                baseline_val = ''
 
-                # Format raw values as comma-separated list
-                raw_estimates_str = ', '.join([format_value(v) for v in result['raw_values']])
+                if baseline_val_raw is not None:
+                    baseline_val = format_scientific(baseline_val_raw)
 
-                writer.writerow([
-                    result['name'],
-                    format_value(result['mean']),
-                    format_value(result['std_dev']),
-                    ci_lower,
-                    ci_upper,
-                    result['units'],
-                    format_range(result['range']),
-                    result['num_estimates'],
-                    raw_estimates_str
-                ])
+                # Calculate expected value from distribution
+                expected_val = result['expected_value']
+
+                if baseline_values:
+                    writer.writerow([
+                        result['name'],
+                        baseline_val,
+                        format_scientific(expected_val),
+                        result['units'],
+                        result['distribution'],
+                        format_scientific(result['dist_param1']),
+                        format_scientific(result['dist_param2']),
+                        result['num_estimates']
+                    ])
+                else:
+                    writer.writerow([
+                        result['name'],
+                        format_scientific(expected_val),
+                        result['units'],
+                        result['distribution'],
+                        format_scientific(result['dist_param1']),
+                        format_scientific(result['dist_param2']),
+                        result['num_estimates']
+                    ])
 
         print()
         print("=" * 70)
@@ -374,6 +512,14 @@ def main():
         print(f"Output file: {output_csv}")
         print(f"Parameters with estimates: {found_params}/{total_params}")
         print(f"Total estimates aggregated: {sum(r['num_estimates'] for r in aggregated_results)}")
+        print()
+        print("Distribution summary:")
+        dist_counts = {}
+        for r in aggregated_results:
+            dist = r['distribution']
+            dist_counts[dist] = dist_counts.get(dist, 0) + 1
+        for dist, count in sorted(dist_counts.items()):
+            print(f"  {dist}: {count}")
     else:
         print()
         print("No estimates found to aggregate")
