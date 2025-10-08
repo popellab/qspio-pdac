@@ -80,9 +80,9 @@ try
                 i, dose_schedule(i).Amount, dose_schedule(i).Time, dose_schedule(i).Rate);
         end
     else
-        % Fallback to default (for backward compatibility)
-        dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
-        fprintf('   Using default nivolumab dose schedule (no schedule uploaded)\n');
+        % Fallback to baseline (no treatment)
+        dose_schedule = [];
+        fprintf('   Using baseline dose schedule (no treatment)\n');
     end
     
     % Apply simulation configuration from model_data or use defaults
@@ -172,47 +172,41 @@ try
     [chunk_results, chunk_metadata] = run_chunk_simulations(model_data, chunk_params, patient_range);
     t_elapsed = toc(t_start);
 
-    % Extract metrics for fast download (project-specific)
-    fprintf('   Extracting metrics...\n');
-    try
-        % Try project-specific extractor (e.g., PSA_extract_key_outputs for PDAC)
-        extract_func = sprintf('PSA_extract_key_outputs');
-        if exist(extract_func, 'file')
-            [output_data, output_names] = feval(extract_func, chunk_results, model);
-            fprintf('   Extracted %d metrics for %d patients\n', length(output_names), size(output_data, 1));
-        else
-            fprintf('   No project-specific extractor found, skipping metric extraction\n');
-            output_data = [];
-            output_names = {};
-        end
-    catch extract_err
-        fprintf('   ⚠️  Metric extraction failed: %s\n', extract_err.message);
-        output_data = [];
-        output_names = {};
+    % Generic postprocessing based on config
+    fprintf('   Postprocessing results...\n');
+    outputs = struct();
+
+    % Get postproc_config from model_data
+    postproc_config = struct();
+    if isfield(model_data, 'postproc_config')
+        postproc_config = model_data.postproc_config;
     end
 
-    % Save metrics as CSV (for fast download and easy combining)
-    if ~isempty(output_data)
-        % Save data CSV
-        metrics_csv = sprintf('chunk_%03d_metrics.csv', array_idx);
-        metrics_csv_file = fullfile(output_dir, metrics_csv);
-        writematrix(output_data, metrics_csv_file);
-
-        % Save header (only for chunk 0)
-        if array_idx == 0
-            header_file = fullfile(output_dir, 'metrics_header.txt');
-            fid = fopen(header_file, 'w');
-            fprintf(fid, '%s\n', strjoin(output_names, ','));
-            fclose(fid);
+    % Extract metrics if configured
+    if isfield(postproc_config, 'metrics')
+        [metrics_data, metrics_names] = postproc_extract_metrics(chunk_results, model, postproc_config.metrics, input_dir);
+        if ~isempty(metrics_data)
+            outputs.metrics = struct('data', metrics_data, 'names', {metrics_names}, 'type', 'metrics');
         end
-
-        % Save status vector
-        status_csv = sprintf('chunk_%03d_status.csv', array_idx);
-        status_csv_file = fullfile(output_dir, status_csv);
-        writematrix(chunk_metadata.status, status_csv_file);
-
-        fprintf('   Metrics saved to: %s\n', metrics_csv);
     end
+
+    % Extract test statistics if configured
+    if isfield(postproc_config, 'test_stats')
+        [test_stats_data, test_stat_ids, ~] = postproc_extract_test_statistics(chunk_results, model, postproc_config.test_stats, input_dir);
+        if ~isempty(test_stats_data)
+            outputs.test_stats = struct('data', test_stats_data, 'names', {test_stat_ids}, 'type', 'test_stats');
+        end
+    end
+
+    % Save all outputs using generic function
+    if ~isempty(fieldnames(outputs))
+        postproc_save_outputs(output_dir, array_idx, outputs);
+    end
+
+    % Save status vector
+    status_csv = sprintf('chunk_%03d_status.csv', array_idx);
+    status_csv_file = fullfile(output_dir, status_csv);
+    writematrix(chunk_metadata.status, status_csv_file);
 
     % Save full results file (keep on HPC for later access)
     results_filename = sprintf('chunk_%03d_results.mat', array_idx);
@@ -230,8 +224,8 @@ try
     fprintf('   Failed IC: %d/%d (%.1f%%)\n', n_failed_ic, length(patient_range), 100*n_failed_ic/length(patient_range));
     fprintf('   Failed sim: %d/%d (%.1f%%)\n', n_failed_sim, length(patient_range), 100*n_failed_sim/length(patient_range));
     fprintf('   Full results: %s\n', results_filename);
-    if ~isempty(output_data)
-        fprintf('   Metrics: %s (for download)\n', metrics_filename);
+    if ~isempty(fieldnames(outputs))
+        fprintf('   Outputs: %s\n', strjoin(fieldnames(outputs), ', '));
     end
     
 catch ME
@@ -243,7 +237,7 @@ catch ME
     
     % Save error information for debugging
     error_file = fullfile(output_dir, sprintf('error_%s.mat', datestr(now, 'yyyymmdd_HHMMSS')));
-    save(error_file, 'ME', 'chunk_filename');
+    save(error_file, 'ME');
     
     rethrow(ME);
 end

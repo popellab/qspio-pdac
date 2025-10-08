@@ -39,10 +39,21 @@ p = inputParser;
 addParameter(p, 'project_name', 'default', @ischar);
 addParameter(p, 'seed', [], @isnumeric);
 addParameter(p, 'csv_file', '', @ischar);  % CSV file for parameter regeneration
+addParameter(p, 'postproc_config', struct(), @isstruct);  % Postprocessing configuration
+addParameter(p, 'local_debug', false, @islogical);  % Run single worker locally for debugging
 parse(p, varargin{2:end});
 
 project_name = p.Results.project_name;
 cache_key = generate_cache_key(params_in, config, p.Results.seed, dose_schedule, model);
+
+% Handle local debug mode
+if p.Results.local_debug
+    fprintf('🐛 Running in LOCAL DEBUG mode\n');
+    fprintf('   Running single batch_worker instance (array_idx=0)\n\n');
+    [results, metadata] = run_local_debug(model, params_in, dose_schedule, config, batch_config, ...
+        project_name, p.Results.seed, p.Results.csv_file, p.Results.postproc_config);
+    return;
+end
 
 % Check cache first - both results and metadata
 cache_file = get_cache_file(project_name, cache_key);
@@ -80,7 +91,7 @@ end
 fprintf('🚀 Submitting %d patients in %d jobs...\n', config.n_patients, ...
     ceil(config.n_patients / batch_config.jobs_per_chunk));
 
-job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name, p.Results.seed, p.Results.csv_file);
+job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name, p.Results.seed, p.Results.csv_file, p.Results.postproc_config);
 state_file = save_job_state(job_metadata, batch_config, config, params_in, cache_file, project_name, p.Results.seed, dose_schedule, model);
 
 % Return async metadata
@@ -103,7 +114,7 @@ fprintf('   Collect results when ready: batch_execute(''collect_results'', ''%s'
 end
 
 %% Job Submission
-function job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name, seed, csv_file)
+function job_metadata = submit_batch_jobs(model, params_in, dose_schedule, config, batch_config, project_name, seed, csv_file, postproc_config)
 
 n_patients = config.n_patients;
 jobs_per_chunk = batch_config.jobs_per_chunk;
@@ -120,8 +131,8 @@ end
 % Set up remote directories
 setup_remote_directories(batch_config, project_name);
 
-% Prepare and upload model configuration (including dose schedule)
-model_config = extract_model_config(model, config, project_name, dose_schedule);
+% Prepare and upload model configuration (including dose schedule and postproc_config)
+model_config = extract_model_config(model, config, project_name, dose_schedule, postproc_config);
 local_model_file = fullfile(tempdir, 'model_config.mat');
 save(local_model_file, '-struct', 'model_config');
 ssh_upload_file(batch_config, local_model_file, get_remote_input_dir(batch_config, project_name));
@@ -524,7 +535,7 @@ cache_dir = fullfile('projects', project_name, 'cache', 'PSA_simulations');
 cache_file = fullfile(cache_dir, sprintf('psa_cache_%s.mat', cache_key));
 end
 
-function model_config = extract_model_config(model, config, project_name, dose_schedule)
+function model_config = extract_model_config(model, config, project_name, dose_schedule, postproc_config)
 model_config = struct();
 model_config.config = config;
 model_config.project_name = project_name;
@@ -534,6 +545,13 @@ if nargin >= 4 && ~isempty(dose_schedule)
     model_config.dose_schedule = dose_schedule;
 else
     model_config.dose_schedule = [];
+end
+
+% Save postprocessing configuration
+if nargin >= 5 && ~isempty(postproc_config)
+    model_config.postproc_config = postproc_config;
+else
+    model_config.postproc_config = struct();
 end
 
 % Extract simulation settings
@@ -841,4 +859,178 @@ try
 catch
     checksum = 0;
 end
+end
+
+%% Local Debug Mode
+function [results, metadata] = run_local_debug(model, params_in, dose_schedule, config, batch_config, project_name, seed, csv_file, postproc_config)
+% Run a single batch_worker instance locally for debugging
+fprintf('Setting up local debug environment...\n');
+
+% Find repository root (look for startup.m)
+current_dir = pwd;
+repo_root = current_dir;
+while ~exist(fullfile(repo_root, 'startup.m'), 'file') && ~strcmp(repo_root, filesep)
+    repo_root = fileparts(repo_root);
+end
+if ~exist(fullfile(repo_root, 'startup.m'), 'file')
+    error('Could not find repository root (startup.m not found). Ensure startup.m is in repo root.');
+end
+
+% Create local batch_jobs directory structure (same as HPC expects)
+local_base = fullfile(repo_root, 'projects', project_name, 'batch_jobs');
+input_dir = fullfile(local_base, 'input');
+output_dir = fullfile(local_base, 'output');
+scripts_dir = fullfile(local_base, 'scripts');
+
+fprintf('⚠️  WARNING: Using batch_jobs directory (not batch_jobs_local_debug)\n');
+fprintf('   This will create/overwrite files in: %s\n', local_base);
+
+% Clean and create directories
+if exist(local_base, 'dir')
+    try
+        rmdir(local_base, 's');
+    catch ME
+        warning('batch_execute:rmdirFailed', 'Failed to remove existing batch_jobs directory: %s\nAttempting to clean individual subdirectories...', ME.message);
+        % Try to clean subdirectories individually
+        if exist(input_dir, 'dir'), rmdir(input_dir, 's'); end
+        if exist(output_dir, 'dir'), rmdir(output_dir, 's'); end
+        if exist(scripts_dir, 'dir'), rmdir(scripts_dir, 's'); end
+    end
+end
+mkdir(input_dir);
+mkdir(output_dir);
+mkdir(scripts_dir);
+
+fprintf('  Input dir: %s\n', input_dir);
+fprintf('  Output dir: %s\n', output_dir);
+
+% Convert csv_file to absolute path if it's relative
+if ~isempty(csv_file)
+    is_absolute = (csv_file(1) == '/' || csv_file(1) == '\' || ...
+                   (length(csv_file) > 1 && csv_file(2) == ':'));
+    if ~is_absolute
+        csv_file = fullfile(repo_root, csv_file);
+    end
+end
+
+% Convert test_stats CSV to absolute path if it exists and is relative
+if isfield(postproc_config, 'test_stats') && isfield(postproc_config.test_stats, 'csv_file')
+    test_csv = postproc_config.test_stats.csv_file;
+    is_absolute = (test_csv(1) == '/' || test_csv(1) == '\' || ...
+                   (length(test_csv) > 1 && test_csv(2) == ':'));
+    if ~is_absolute
+        postproc_config.test_stats.csv_file = fullfile(repo_root, test_csv);
+    end
+end
+
+% Save model config
+fprintf('Preparing model configuration...\n');
+model_config = extract_model_config(model, config, project_name, dose_schedule, postproc_config);
+model_file = fullfile(input_dir, 'model_config.mat');
+save(model_file, '-struct', 'model_config');
+
+% Copy parameter CSV
+if ~isempty(csv_file)
+    fprintf('📤 Copying parameter CSV...\n');
+    copyfile(csv_file, fullfile(input_dir, 'params.csv'));
+    fprintf('  ✓ Parameter CSV ready\n');
+end
+
+% Generate PSA parameter setup script
+fprintf('📝 Generating PSA parameter setup script...\n');
+if ~isempty(csv_file)
+    remote_csv_path = fullfile('projects', project_name, 'batch_jobs', 'input', 'params.csv');
+    psa_setup_script = generate_psa_setup_script_csv(remote_csv_path, seed, config.n_patients, batch_config.jobs_per_chunk);
+else
+    error('Manual params_in not supported. Use CSV file.');
+end
+
+psa_file = fullfile(input_dir, 'psa_params_setup.m');
+fid = fopen(psa_file, 'w');
+fprintf(fid, '%s', psa_setup_script);
+fclose(fid);
+fprintf('  ✓ PSA setup script ready\n');
+
+% Handle test statistics
+if isfield(postproc_config, 'test_stats') && isfield(postproc_config.test_stats, 'csv_file')
+    test_stats_csv = postproc_config.test_stats.csv_file;
+    fprintf('📤 Preparing test statistics...\n');
+
+    % Copy test stats CSV
+    copyfile(test_stats_csv, fullfile(input_dir, 'test_stats.csv'));
+
+    % Extract test statistic functions from CSV
+    test_stats_table = readtable(test_stats_csv);
+    n_functions = 0;
+
+    if ~ismember('model_output_code', test_stats_table.Properties.VariableNames)
+        error('Test statistics CSV missing required column: model_output_code');
+    end
+
+    for i = 1:height(test_stats_table)
+        test_stat_id = test_stats_table.test_statistic_id{i};
+        func_code = test_stats_table.model_output_code{i};
+
+        % Write function to file
+        func_file = fullfile(input_dir, sprintf('test_stat_%s.m', test_stat_id));
+        fid = fopen(func_file, 'w');
+        fprintf(fid, '%s', func_code);
+        fclose(fid);
+        n_functions = n_functions + 1;
+    end
+
+    fprintf('  ✓ Test statistics ready: CSV + %d function files\n', n_functions);
+end
+
+% Generate minimal debug launcher
+fprintf('Generating debug launcher...\n');
+debug_script_file = fullfile(scripts_dir, 'debug_worker.m');
+fid = fopen(debug_script_file, 'w');
+fprintf(fid, '%% Debug script for batch_worker\n');
+fprintf(fid, '%% Sets up local environment and calls batch_worker directly\n');
+fprintf(fid, '%%\n');
+fprintf(fid, '%% This ensures debug mode uses EXACTLY the same code path as production.\n');
+fprintf(fid, '%% To debug: run this script, which will call batch_worker(''%s'')\n', project_name);
+fprintf(fid, '%%\n');
+fprintf(fid, '%% NOTE: batch_worker calls startup internally, so we don''t need to call it here\n\n');
+fprintf(fid, 'batch_worker(''%s'');\n', project_name);
+fprintf(fid, '\n%% After successful run, results are in:\n');
+fprintf(fid, 'fprintf(''   projects/%s/batch_jobs/output/chunk_000_results.mat\\n'');\n', project_name);
+fprintf(fid, 'fprintf(''   projects/%s/batch_jobs/output/chunk_000_test_stats.csv\\n'');\n', project_name);
+fclose(fid);
+fprintf('  ✓ Debug launcher saved: %s\n', debug_script_file);
+
+% Run batch_worker with array_idx = 0
+fprintf('🔧 Running batch_worker (array_idx=0)...\n\n');
+old_dir = pwd;
+try
+    % Set SLURM environment variables for batch_worker
+    setenv('SLURM_ARRAY_TASK_ID', '0');
+    setenv('SLURM_JOB_ID', 'local_debug');
+    setenv('SLURMD_NODENAME', 'localhost');
+
+    % Run worker
+    batch_worker(project_name);
+
+    % Load results
+    fprintf('\n📊 Loading results...\n');
+    results_file = fullfile(output_dir, 'chunk_000_results.mat');
+
+    if exist(results_file, 'file')
+        loaded = load(results_file);
+        results = loaded.chunk_results;
+        metadata = struct();
+        metadata.execution_mode = 'local_debug';
+        metadata.n_patients = length(results);
+        fprintf('✅ Successfully loaded %d patient results\n', metadata.n_patients);
+    else
+        error('Results file not found: %s', results_file);
+    end
+
+catch ME
+    cd(old_dir);
+    rethrow(ME);
+end
+
+cd(old_dir);
 end
