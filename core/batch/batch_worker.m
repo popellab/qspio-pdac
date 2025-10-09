@@ -124,7 +124,7 @@ try
     if exist('param_csv_file', 'var') && ~isempty(param_csv_file)
         % CSV-based parameter generation
         fprintf('   Loading parameters from CSV: %s\n', param_csv_file);
-        params_in = PSA_param_in_from_csv(param_csv_file);
+        params_in = load_sbi_priors_csv(param_csv_file);
     elseif exist('params_in', 'var')
         % Manual params_in already loaded from script
         fprintf('   Using manual params_in from setup script\n');
@@ -144,7 +144,7 @@ try
     params_in.names = params_to_keep;
 
     % Generate LHS samples (all workers generate same samples due to seed)
-    params_in = PSA_generate_parameters(model, params_in, n_patients, 'seed', seed);
+    params_in = generate_parameter_samples(model, params_in, n_patients, 'seed', seed);
 
     % Calculate my patient range based on array index
     start_patient = array_idx * jobs_per_chunk + 1;

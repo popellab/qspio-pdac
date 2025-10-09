@@ -7,9 +7,9 @@ function [results, metadata] = PSA_simulate(model, params_in, dose_schedule, con
 %
 % Inputs:
 %   model         - SimBiology model object
-%   params_in     - Parameter structure from PSA_setup
+%   params_in     - Parameter structure from generate_parameter_samples()
 %   dose_schedule - Dosing schedule object
-%   config        - PSA configuration from PSA_config
+%   config        - Ensemble configuration from ensemble_config()
 %   varargin      - Optional parameters:
 %                   'overwrite', true/false - Force overwrite cache (default: false)
 %                   'project_name', 'name' - Set custom project name (default: auto-detect)

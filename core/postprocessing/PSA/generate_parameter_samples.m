@@ -1,7 +1,7 @@
-function params_in = PSA_generate_parameters(model, params_in, n_patients, varargin)
-%PSA_GENERATE_PARAMETERS Generate parameter sets for PSA using Latin Hypercube Sampling
+function params_in = generate_parameter_samples(model, params_in, n_patients, varargin)
+%GENERATE_PARAMETER_SAMPLES Generate parameter samples using Latin Hypercube Sampling
 %
-% This function generates parameter sets for virtual patients using Latin
+% This function generates parameter samples for ensemble simulations using Latin
 % Hypercube Sampling (LHS) from the parameter distributions defined in params_in.
 %
 % Inputs:

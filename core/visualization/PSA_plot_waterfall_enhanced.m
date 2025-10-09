@@ -7,7 +7,7 @@ function fig_handles = PSA_plot_waterfall_enhanced(results, filtered_results, pa
 % Inputs:
 %   results             - PSA simulation results array
 %   filtered_results    - Filtered patient indices from PSA_filter_patients
-%   params_in          - Parameter structure from PSA_generate_parameters
+%   params_in          - Parameter structure from generate_parameter_samples()
 %   config             - PSA configuration structure
 %   varargin           - Optional name-value pairs:
 %                        'Parameter' - Parameter name for color coding (default: none)

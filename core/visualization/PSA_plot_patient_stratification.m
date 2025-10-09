@@ -6,7 +6,7 @@ function fig_handles = PSA_plot_patient_stratification(params_in, output_data, o
 % on the embeddings for pattern identification.
 %
 % Inputs:
-%   params_in         - Parameter structure from PSA_generate_parameters
+%   params_in         - Parameter structure from generate_parameter_samples()
 %   output_data       - Matrix of outputs (patients x outputs) from PSA_extract_outputs
 %   output_names      - Cell array of output names
 %   filtered_results  - Filtered patient indices from PSA_filter_patients
