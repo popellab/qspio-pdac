@@ -1,10 +1,10 @@
-# QSPIO Core
+# QSPIO PDAC
 
-A quantitative systems pharmacology (QSP) modeling framework for cancer immunotherapy simulation and analysis.
+A quantitative systems pharmacology (QSP) modeling framework specifically designed for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation and analysis.
 
 ## Overview
 
-This MATLAB/SimBiology framework provides a modular platform for simulating immune responses to cancer therapies. The model includes tumor dynamics, immune cell populations, and pharmacokinetic/pharmacodynamic relationships to predict treatment outcomes across different cancer types.
+This MATLAB/SimBiology framework provides a specialized platform for simulating immune responses to PDAC therapies. Built on the core QSPIO framework, this repository contains PDAC-specific implementations, parameters, and analysis workflows. The model includes PDAC tumor dynamics, immune cell populations, and pharmacokinetic/pharmacodynamic relationships optimized for pancreatic cancer immunotherapy research.
 
 ## Quick Start
 
@@ -18,59 +18,96 @@ This MATLAB/SimBiology framework provides a modular platform for simulating immu
    run_tests  % Execute test suite
    ```
 
-3. **Using Core Modules**:
+3. **PDAC Analysis Workflows**:
    ```matlab
-   % Core modules are designed to be imported into cancer-specific projects
-   % See individual module documentation in core/modules/
+   cd projects/pdac_2025
+
+   % Single patient validation
+   single_patient_validation
+
+   % Full population analysis (50 patients)
+   PSA_script_PDAC
+
+   % Create comprehensive visualizations
+   PSA_visualize_results
+
+   % Analyze individual patient trajectories
+   PSA_analyze_patients
    ```
 
-## Core Modules
+## PDAC-Specific Components
 
-The framework provides modular components for:
-- **Cancer Growth Models**: Tumor dynamics and progression
-- **Immune Cell Dynamics**: T cell populations, APCs, and macrophages
-- **Drug Pharmacokinetics**: PK/PD models for various therapies
-- **Visualization Tools**: Plotting and analysis functions
-- **Model Compilation**: Utilities for building and validating models
+This repository provides specialized components for PDAC research:
+- **PDAC Tumor Models**: Pancreatic cancer-specific growth dynamics and microenvironment
+- **GVAX Immunotherapy**: Granulocyte-macrophage colony-stimulating factor vaccine modeling
+- **Checkpoint Inhibitors**: PD-1/PD-L1 therapy models optimized for PDAC
+- **PDAC Parameters**: Disease-specific parameter distributions and patient populations
+- **Batch Processing**: SSH cluster integration for large-scale parameter sensitivity analysis
+- **Visualization Tools**: PDAC-specific plotting and analysis functions
 
 ## Architecture
 
-The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph Node) with modular therapy components:
+The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph Node) with PDAC-specific therapy components:
 
-### Available Therapy Modules
-- Checkpoint inhibitors (PD-1, PD-L1, CTLA-4)
-- Vaccine therapies (GVAX)
-- Chemotherapy agents
-- Combination therapy protocols
+### PDAC Therapy Modules
+- **GVAX**: Pancreatic cancer vaccine therapy (`projects/pdac_2025/gvax_module.m`)
+- **Checkpoint inhibitors**: PD-1/PD-L1 optimized for PDAC microenvironment
+- **Combination protocols**: GVAX + checkpoint inhibitor combinations
 
-### Core Components
-- Immune cell population dynamics
-- Tumor-immune interactions
-- Pharmacokinetic/pharmacodynamic modeling
-- Biomarker simulation
+### PDAC-Specific Components
+- PDAC tumor microenvironment modeling
+- Pancreatic cancer immune cell dynamics
+- PDAC-specific pharmacokinetic/pharmacodynamic parameters
+- Biomarker simulation for PDAC immunotherapy
+- Patient stratification and response prediction
 
-## Usage in Projects
+## PDAC Analysis Workflows
 
-This repository contains core modules designed to be extended by cancer-specific projects:
+This repository contains complete PDAC-specific analysis pipelines:
 
+### Parameter Sensitivity Analysis
 ```matlab
-% Initialize model with core modules
-model = simbio_init(model_name, time, solver, abs_tol, rel_tol, params);
+% Configure virtual patient population
+edit projects/pdac_2025/parameters/PSA_param_in_PDAC.m
 
-% Add therapy modules
-model = add_therapy_module(model, 'checkpoint_inhibitor');
-model = add_therapy_module(model, 'vaccine_therapy');
+% Run population analysis
+PSA_script_PDAC  % Analyzes 50 virtual PDAC patients
+
+% Visualize population results
+PSA_visualize_results  % Creates comprehensive plots
+
+% Analyze individual trajectories
+PSA_analyze_patients  % Patient-level response analysis
+```
+
+### Model Validation
+```matlab
+% Single patient simulation with median parameters
+single_patient_validation
+
+% Module-specific testing
+test_GVAX_module
+test_nivolumab_module
 ```
 
 ## File Structure
 
 ```
-├── core/               # Core MATLAB functionality
+├── core/               # Core MATLAB functionality (shared framework)
 │   ├── modules/        # SimBiology therapy modules
 │   ├── visualization/  # Plotting and analysis functions
 │   ├── model_compilation/ # Model building utilities
 │   ├── postprocessing/ # Analysis workflows
 │   └── utils/          # Helper functions
+├── projects/           # Cancer-specific implementations
+│   └── pdac_2025/      # PDAC-specific models and analysis
+│       ├── parameters/ # PDAC parameter files and distributions
+│       ├── batch_jobs/ # SSH cluster processing workflows
+│       ├── cache/      # Simulation result caching
+│       ├── PSA_*.m     # Population analysis scripts
+│       ├── gvax_module.m # PDAC-specific GVAX implementation
+│       ├── test_*.m    # PDAC module testing
+│       └── README.md   # PDAC project documentation
 ├── tests/              # Test suite
 ├── startup.m           # Environment setup
 └── run_tests.m         # Test runner
@@ -86,6 +123,15 @@ model = add_therapy_module(model, 'vaccine_therapy');
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
+## PDAC-Specific Features
+
+- **Virtual Patient Population**: 50 PDAC patients with realistic parameter distributions
+- **GVAX Modeling**: Comprehensive granulocyte-macrophage colony-stimulating factor vaccine simulation
+- **Combination Therapy**: GVAX + checkpoint inhibitor protocols
+- **Clinical Endpoints**: RECIST response, progression-free survival, overall survival
+- **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
+- **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
+
 ## Citation
 
-This model builds upon published work in computational immunology and quantitative systems pharmacology. See `changelog.md` for publication history.
+This model builds upon published work in computational immunology and quantitative systems pharmacology, with PDAC-specific implementations and parameters. See `changelog.md` for publication history and PDAC-specific model development.
