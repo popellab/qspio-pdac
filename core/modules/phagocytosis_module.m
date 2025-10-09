@@ -22,7 +22,8 @@ gamma = 'gamma_T';
 
 % Add the synapse compartment
 comp = addcompartment(model,'syn_M_C',params.A_syn.Value,'CapacityUnits',params.A_syn.Units);
-    set(comp,'Notes',['synapse comparment between macrophage and cancer cell ', params.A_syn.Notes]);
+    set(comp,'Notes','synapse compartment between macrophage and cancer cell');
+    comp.UserData.Source = params.A_syn.Notes;
     comp.UserData.derivedFrom = params.A_syn.derivedFrom;
 
 if (antiCD47)

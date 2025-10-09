@@ -28,6 +28,7 @@ s = addspecies(model.Compartment(3),'TGFb',0,'InitialAmountUnits','nanomolarity'
 try
 s = addspecies(model.Compartment(3),'IFNg',0,'InitialAmountUnits','nanomolarity', 'Notes', ['IFNg in the tumor comparment']);
 catch
+    % IFNg already added by another module - this is expected
 end
 
 % Add Hill Functions for APC/mAPC
@@ -37,14 +38,23 @@ H_APC = 'H_APCh';
 k_Th_act = addparameter(model,'k_Th_act',params.k_Th_act.Value,'ValueUnits',params.k_Th_act.Units, 'Notes', 'Rate of T helper cell activation ');
 k_Th_act.UserData.Source = params.k_Th_act.Notes;
     k_Th_act.UserData.derivedFrom = params.k_Th_act.derivedFrom;
-k_Th_Treg = addparameter(model,'k_Th_Treg',params.k_Th_Treg.Value,'ValueUnits',params.k_Th_Treg.Units, 'Notes', [species_name ' differentiation rate to Treg ' params.k_Th_Treg.Notes]);
+k_Th_Treg = addparameter(model,'k_Th_Treg',params.k_Th_Treg.Value,'ValueUnits',params.k_Th_Treg.Units, 'Notes', [species_name ' differentiation rate to Treg']);
+k_Th_Treg.UserData.Source = params.k_Th_Treg.Notes;
     k_Th_Treg.UserData.derivedFrom = params.k_Th_Treg.derivedFrom;
-k_TGFb_Tsec = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units); % 1.2e-10 12193750; 23393376 27589056 9697990, 'Notes', ['TGF secretion rate by Treg ' params.k_TGFb_Tsec.Notes]
+k_TGFb_Tsec = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units, 'Notes', 'TGFb secretion rate by Treg');
+k_TGFb_Tsec.UserData.Source = params.k_TGFb_Tsec.Notes;
     k_TGFb_Tsec.UserData.derivedFrom = params.k_TGFb_Tsec.derivedFrom;
 k_TGFb_deg = addparameter(model,'k_TGFb_deg',params.k_TGFb_deg.Value,'ValueUnits',params.k_TGFb_deg.Units, 'Notes', 'TGF degradtion rate ');
 k_TGFb_deg.UserData.Source = params.k_TGFb_deg.Notes;
     k_TGFb_deg.UserData.derivedFrom = params.k_TGFb_deg.derivedFrom;
+k_CD4_pro = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units, 'Notes', 'CD4 proliferation rate');
+k_CD4_pro.UserData.Source = params.k_CD4_pro.Notes;
 
+    k_CD4_pro.UserData.derivedFrom = params.k_CD4_pro.derivedFrom;
+k_CD4_death = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units, 'Notes', 'CD4 death rate');
+k_CD4_death.UserData.Source = params.k_CD4_death.Notes;
+
+    k_CD4_death.UserData.derivedFrom = params.k_CD4_death.derivedFrom;
 TGFb_50 = addparameter(model,'TGFb_50',params.TGFb_50.Value,'ValueUnits',params.TGFb_50.Units, 'Notes', 'Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization ');
 TGFb_50.UserData.Source = params.TGFb_50.Notes;
     TGFb_50.UserData.derivedFrom = params.TGFb_50.derivedFrom;

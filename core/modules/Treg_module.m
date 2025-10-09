@@ -41,6 +41,7 @@ IL2 = addspecies(model.Compartment(4),'IL2',1.9e-4,'InitialAmountUnits','nanomol
 %     set(IL2_T,'Notes','Concentration of IL2 in the tumor compartment');
 catch
     first_call = false;
+    % IL2 already added by another module - this is expected
 end
 % Add Hill Functions for APC/mAPC
 H_APC = 'H_APC';
@@ -63,27 +64,32 @@ q_CD4_LN_out.UserData.Source = params.q_CD4_LN_out.Notes;
 q_nCD4_LN_out = addparameter(model,'q_nCD4_LN_out',params.q_nCD4_LN_out.Value,'ValueUnits',params.q_nCD4_LN_out.Units, 'Notes', 'Rate of naive T cell transport out of the LN ');
 q_nCD4_LN_out.UserData.Source = params.q_nCD4_LN_out.Notes;
     q_nCD4_LN_out.UserData.derivedFrom = params.q_nCD4_LN_out.derivedFrom;
-k_nCD4_act = addparameter(model,'k_nCD4_act',params.k_nCD4_act.Value,'ValueUnits',params.k_nCD4_act.Units, 'Notes', [species_name ' activation rate ' params.k_nCD4_act.Notes]);
+k_nCD4_act = addparameter(model,'k_nCD4_act',params.k_nCD4_act.Value,'ValueUnits',params.k_nCD4_act.Units, 'Notes', 'Treg activation rate');
+k_nCD4_act.UserData.Source = params.k_nCD4_act.Notes;
     k_nCD4_act.UserData.derivedFrom = params.k_nCD4_act.derivedFrom;
-k_CD4_pro = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units, 'Notes', [species_name ' proliferation rate ' params.k_CD4_pro.Notes]);
-    k_CD4_pro.UserData.derivedFrom = params.k_CD4_pro.derivedFrom;
-k_CD4_death = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units, 'Notes', [species_name ' death rate ' params.k_CD4_death.Notes]);
-    k_CD4_death.UserData.derivedFrom = params.k_CD4_death.derivedFrom;
-q_CD4_P_in = addparameter(model,'q_CD4_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', ['rate of Treg transport into the peripheral compartment ']);
+k_Treg_pro = addparameter(model,'k_Treg_pro',params.k_Treg_pro.Value,'ValueUnits',params.k_Treg_pro.Units, 'Notes', 'Treg proliferation rate');
+k_Treg_pro.UserData.Source = params.k_Treg_pro.Notes;
+
+    k_Treg_pro.UserData.derivedFrom = params.k_Treg_pro.derivedFrom;
+k_Treg_death = addparameter(model,'k_Treg_death',params.k_Treg_death.Value,'ValueUnits',params.k_Treg_death.Units, 'Notes', 'Treg death rate');
+k_Treg_death.UserData.Source = params.k_Treg_death.Notes;
+
+    k_Treg_death.UserData.derivedFrom = params.k_Treg_death.derivedFrom;
+q_CD4_P_in = addparameter(model,'q_CD4_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', 'rate of Treg transport into the peripheral compartment ');
 q_CD4_P_in.UserData.Source = params.q_CD4_P_in.Notes;
     q_CD4_P_in.UserData.derivedFrom = params.q_CD4_P_in.derivedFrom;
-q_CD4_P_out = addparameter(model,'q_CD4_P_out',params.q_CD4_P_out.Value,'ValueUnits',params.q_CD4_P_out.Units, 'Notes', ['rate of Treg transport out of the peripheral compartment ']);
+q_CD4_P_out = addparameter(model,'q_CD4_P_out',params.q_CD4_P_out.Value,'ValueUnits',params.q_CD4_P_out.Units, 'Notes', 'rate of Treg transport out of the peripheral compartment ');
 q_CD4_P_out.UserData.Source = params.q_CD4_P_out.Notes;
     q_CD4_P_out.UserData.derivedFrom = params.q_CD4_P_out.derivedFrom;
-q_CD4_T_in = addparameter(model,'q_CD4_T_in',params.q_CD4_T_in.Value,'ValueUnits',params.q_CD4_T_in.Units, 'Notes', ['rate of Treg transport into the tumor compartment ']);
+q_CD4_T_in = addparameter(model,'q_CD4_T_in',params.q_CD4_T_in.Value,'ValueUnits',params.q_CD4_T_in.Units, 'Notes', 'rate of Treg transport into the tumor compartment ');
 q_CD4_T_in.UserData.Source = params.q_CD4_T_in.Notes;
     q_CD4_T_in.UserData.derivedFrom = params.q_CD4_T_in.derivedFrom;
-q_nCD4_P_in = addparameter(model,'q_nCD4_P_in',params.q_nCD4_P_in.Value,'ValueUnits',params.q_nCD4_P_in.Units, 'Notes', ['rate of naive Treg transport into the peripheral compartment ']);
+q_nCD4_P_in = addparameter(model,'q_nCD4_P_in',params.q_nCD4_P_in.Value,'ValueUnits',params.q_nCD4_P_in.Units, 'Notes', 'rate of naive Treg transport into the peripheral compartment ');
 q_nCD4_P_in.UserData.Source = params.q_nCD4_P_in.Notes;
     q_nCD4_P_in.UserData.derivedFrom = params.q_nCD4_P_in.derivedFrom;
 % q_nCD4_T_in = addparameter(model,'q_nCD4_T_in',params.q_nCD4_T_in.Value,'ValueUnits',params.q_nCD4_T_in.Units);
 %     set(q_nCD4_T_in,'Notes',['rate of n' species_name ' transport into the tumor compartment ' params.q_nCD4_T_in.Notes]);
-q_nCD4_P_out = addparameter(model,'q_nCD4_P_out',params.q_nCD4_P_out.Value,'ValueUnits',params.q_nCD4_P_out.Units, 'Notes', 'rate of naive Treg transport out of the peripheral compartment ');
+q_nCD4_P_out = addparameter(model,'q_nCD4_P_out',params.q_nCD4_P_out.Value,'ValueUnits',params.q_nCD4_P_out.Units, 'Notes', 'rate of naive Treg transport out of the peripheral compartment');
 q_nCD4_P_out.UserData.Source = params.q_nCD4_P_out.Notes;
     q_nCD4_P_out.UserData.derivedFrom = params.q_nCD4_P_out.derivedFrom;
 Q_nCD4_thym = addparameter(model,'Q_nCD4_thym',params.Q_nCD4_thym.Value,'ValueUnits',params.Q_nCD4_thym.Units, 'Notes', 'Thymic output of naive Treg cells');
@@ -99,9 +105,9 @@ k_nT_death = addparameter(model,'k_nT_death',params.k_nT_death.Value,'ValueUnits
 k_nT_death.UserData.Source = params.k_nT_death.Notes;
     k_nT_death.UserData.derivedFrom = params.k_nT_death.derivedFrom;
 
-f_nTreg = addparameter(model,'f_nTreg',params.f_nTreg.Value,'ValueUnits',params.f_nTreg.Units);
-    set(f_nTreg,'Notes',['Fraction of naturally-occurring Tregs ', params.f_nTreg.Notes]);
-    set(f_nTreg,'UserData',params.f_nTreg.derivedFrom);
+f_nTreg = addparameter(model,'f_nTreg',params.f_nTreg.Value,'ValueUnits',params.f_nTreg.Units, 'Notes', 'Fraction of naturally-occurring Tregs');
+f_nTreg.UserData.Source = params.f_nTreg.Notes;
+    f_nTreg.UserData.derivedFrom = params.f_nTreg.derivedFrom;
 
 
 % IL2 Parameters
@@ -144,6 +150,7 @@ try % only add once
     k_Treg.UserData.Source = params.k_Treg.Notes;
         k_Treg.UserData.derivedFrom = params.k_Treg.derivedFrom;
 catch
+    % k_Treg already added by another module - this is expected
 end
 
 % Antigen Default Hill Function

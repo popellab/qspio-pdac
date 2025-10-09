@@ -22,12 +22,24 @@ ECM  = addspecies(model.Compartment(3),'ECM',0,'InitialAmountUnits','nanomole');
 %PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','nanomolarity');
 %        set(PDGF,'Notes','Concentration of PDGF in the tumor compartment');
 % Add Parameters
-k_fib_rec = addparameter(model,'k_fib_rec',params.k_fib_rec.Value,'ValueUnits',params.k_fib_rec.Units, 'Notes', params.k_fib_rec.Notes);
-k_fib_const = addparameter(model,'k_fib_const',params.k_fib_const.Value,'ValueUnits',params.k_fib_const.Units, 'Notes', params.k_fib_const.Notes);
-k_caf_tran = addparameter(model,'k_caf_tran',params.k_caf_tran.Value,'ValueUnits',params.k_caf_tran.Units, 'Notes', params.k_caf_tran.Notes);
-k_ECM_fib_sec = addparameter(model,'k_ECM_fib_sec',params.k_ECM_fib_sec.Value,'ValueUnits',params.k_ECM_fib_sec.Units, 'Notes', params.k_ECM_fib_sec.Notes);
-k_ECM_CAF_sec = addparameter(model,'k_ECM_CAF_sec',params.k_ECM_CAF_sec.Value,'ValueUnits',params.k_ECM_CAF_sec.Units, 'Notes', params.k_ECM_CAF_sec.Notes);
-k_ECM_deg = addparameter(model,'k_ECM_deg',params.k_ECM_deg.Value,'ValueUnits',params.k_ECM_deg.Units, 'Notes', params.k_ECM_deg.Notes);
+k_fib_rec = addparameter(model,'k_fib_rec',params.k_fib_rec.Value,'ValueUnits',params.k_fib_rec.Units, 'Notes', 'Fibroblast recruitment rate');
+k_fib_rec.UserData.Source = params.k_fib_rec.Notes;
+    k_fib_rec.UserData.derivedFrom = params.k_fib_rec.derivedFrom;
+k_fib_const = addparameter(model,'k_fib_const',params.k_fib_const.Value,'ValueUnits',params.k_fib_const.Units, 'Notes', 'Fibroblast constitutive density');
+k_fib_const.UserData.Source = params.k_fib_const.Notes;
+    k_fib_const.UserData.derivedFrom = params.k_fib_const.derivedFrom;
+k_caf_tran = addparameter(model,'k_caf_tran',params.k_caf_tran.Value,'ValueUnits',params.k_caf_tran.Units, 'Notes', 'CAF transformation rate');
+k_caf_tran.UserData.Source = params.k_caf_tran.Notes;
+    k_caf_tran.UserData.derivedFrom = params.k_caf_tran.derivedFrom;
+k_ECM_fib_sec = addparameter(model,'k_ECM_fib_sec',params.k_ECM_fib_sec.Value,'ValueUnits',params.k_ECM_fib_sec.Units, 'Notes', 'ECM secretion rate by fibroblasts');
+k_ECM_fib_sec.UserData.Source = params.k_ECM_fib_sec.Notes;
+    k_ECM_fib_sec.UserData.derivedFrom = params.k_ECM_fib_sec.derivedFrom;
+k_ECM_CAF_sec = addparameter(model,'k_ECM_CAF_sec',params.k_ECM_CAF_sec.Value,'ValueUnits',params.k_ECM_CAF_sec.Units, 'Notes', 'ECM secretion rate by CAFs');
+k_ECM_CAF_sec.UserData.Source = params.k_ECM_CAF_sec.Notes;
+    k_ECM_CAF_sec.UserData.derivedFrom = params.k_ECM_CAF_sec.derivedFrom;
+k_ECM_deg = addparameter(model,'k_ECM_deg',params.k_ECM_deg.Value,'ValueUnits',params.k_ECM_deg.Units, 'Notes', 'ECM degradation rate');
+k_ECM_deg.UserData.Source = params.k_ECM_deg.Notes;
+    k_ECM_deg.UserData.derivedFrom = params.k_ECM_deg.derivedFrom;
 
 %k_PDGF_sec = addparameter(model,'k_PDGF_sec',params.k_PDGF_sec.Value,'ValueUnits',params.k_PDGF_sec.Units);
 %    set(k_PDGF_sec,'Notes', params.k_PDGF_sec.Notes);
@@ -36,11 +48,21 @@ k_ECM_deg = addparameter(model,'k_ECM_deg',params.k_ECM_deg.Value,'ValueUnits',p
 % PDGF_50 = addparameter(model,'PDGF_50',params.PDGF_50.Value,'ValueUnits',params.PDGF_50.Units);
 %    set(PDGF_50,'Notes',params.PDGF_50.Notes);
 
-ECM_base = addparameter(model,'ECM_base',params.ECM_base.Value,'ValueUnits',params.ECM_base.Units, 'Notes', params.ECM_base.Notes);
-ECM_max = addparameter(model,'ECM_max',params.ECM_max.Value,'ValueUnits',params.ECM_max.Units, 'Notes', params.ECM_max.Notes);
-ECM_level = addparameter(model,'ECM_level',params.ECM_level.Value,'ValueUnits',params.ECM_level.Units,'ConstantValue',false, 'Notes', params.ECM_level.Notes);
-ECM_MW = addparameter(model,'ECM_MW',params.ECM_MW.Value,'ValueUnits',params.ECM_MW.Units, 'Notes', params.ECM_MW.Notes);
-ECM_density = addparameter(model,'ECM_density',params.ECM_density.Value,'ValueUnits',params.ECM_density.Units, 'Notes', params.ECM_density.Notes);
+ECM_base = addparameter(model,'ECM_base',params.ECM_base.Value,'ValueUnits',params.ECM_base.Units, 'Notes', 'Baseline ECM level');
+ECM_base.UserData.Source = params.ECM_base.Notes;
+    ECM_base.UserData.derivedFrom = params.ECM_base.derivedFrom;
+ECM_max = addparameter(model,'ECM_max',params.ECM_max.Value,'ValueUnits',params.ECM_max.Units, 'Notes', 'Maximum ECM level');
+ECM_max.UserData.Source = params.ECM_max.Notes;
+    ECM_max.UserData.derivedFrom = params.ECM_max.derivedFrom;
+ECM_level = addparameter(model,'ECM_level',params.ECM_level.Value,'ValueUnits',params.ECM_level.Units,'ConstantValue',false, 'Notes', 'Current ECM level');
+ECM_level.UserData.Source = params.ECM_level.Notes;
+    ECM_level.UserData.derivedFrom = params.ECM_level.derivedFrom;
+ECM_MW = addparameter(model,'ECM_MW',params.ECM_MW.Value,'ValueUnits',params.ECM_MW.Units, 'Notes', 'ECM molecular weight');
+ECM_MW.UserData.Source = params.ECM_MW.Notes;
+    ECM_MW.UserData.derivedFrom = params.ECM_MW.derivedFrom;
+ECM_density = addparameter(model,'ECM_density',params.ECM_density.Value,'ValueUnits',params.ECM_density.Units, 'Notes', 'ECM density');
+ECM_density.UserData.Source = params.ECM_density.Notes;
+    ECM_density.UserData.derivedFrom = params.ECM_density.derivedFrom;
 
 k_fib_death = addparameter(model,'k_fib_death',params.k_fib_death.Value,'ValueUnits',params.k_fib_death.Units, 'Notes', 'death rate of normal fibroblast in tumor compartment ');
 k_fib_death.UserData.Source = params.k_fib_death.Notes;
@@ -69,7 +91,8 @@ try
     % TGFB in tumor
     s = addspecies(model.Compartment(3),'TGFb',0,'InitialAmountUnits','nanomolarity', 'Notes', ['TGFb in the tumor comparment']);
     % TGFb Parameters
-    p = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units); % 1.2e-10 12193750; 23393376 27589056 9697990, 'Notes', ['TGFb secretion rate by Treg ' params.k_TGFb_Tsec.Notes]
+    p = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units, 'Notes', 'TGFb secretion rate by Treg'); % 1.2e-10 12193750; 23393376 27589056 9697990
+    p.UserData.Source = params.k_TGFb_Tsec.Notes;
         p.UserData.derivedFrom = params.k_TGFb_Tsec.derivedFrom;
     p = addparameter(model,'k_TGFb_deg',params.k_TGFb_deg.Value,'ValueUnits',params.k_TGFb_deg.Units, 'Notes', 'TGFb degradtion rate ');
     p.UserData.Source = params.k_TGFb_deg.Notes;
@@ -96,6 +119,7 @@ try
         set(reaction,'Notes','Secretion of TGFb by macrophage in tumor');
 catch
     first_call = false;
+    % TGFb already added by another module - this is expected
 end
 
 if ~isempty(sbioselect(model, 'Name', 'c_vas'))

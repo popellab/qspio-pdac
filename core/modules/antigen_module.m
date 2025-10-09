@@ -45,13 +45,16 @@ end
 if (first_call)
     % Add Endosomal And Surface Compartments
     comp = addcompartment(model,'V_e',params.V_e.Value,'CapacityUnits',params.V_e.Units);
-        set(comp,'Notes',['APC endosomal comparment ' params.V_e.Notes]);
+        set(comp,'Notes','APC endosomal compartment');
+        comp.UserData.Source = params.V_e.Notes;
         comp.UserData.derivedFrom = params.V_e.derivedFrom;
     comp = addcompartment(model,'A_e',params.A_e.Value,'CapacityUnits',params.A_e.Units);
-        set(comp,'Notes',['APC endosomal surface comparment ' params.A_e.Notes]);
+        set(comp,'Notes','APC endosomal surface compartment');
+        comp.UserData.Source = params.A_e.Notes;
         comp.UserData.derivedFrom = params.A_e.derivedFrom;
     comp = addcompartment(model,'A_s',params.A_s.Value,'CapacityUnits',params.A_s.Units);
-        set(comp,'Notes',['APC surface comparment ' params.A_s.Notes]);
+        set(comp,'Notes','APC surface compartment');
+        comp.UserData.Source = params.A_s.Notes;
         comp.UserData.derivedFrom = params.A_s.derivedFrom;
 
     % Add Translocation Rates
@@ -90,9 +93,12 @@ k_on = addparameter(model,'k_on',params.k_on.Value,'ValueUnits',params.k_on.Unit
 k_on.UserData.Source = params.k_on.Notes;
     k_on.UserData.derivedFrom = params.k_on.derivedFrom;
 for i = 1:N_MHC
-    k_d = addparameter(model,['k_' antigen_name '_d' num2str(i)],antigen.kd(i).Value,'ValueUnits',antigen.kd(i).Units, 'Notes', ['Antigen-MHC kd ' antigen.kd(i).Notes]);
+    k_d = addparameter(model,['k_' antigen_name '_d' num2str(i)],antigen.kd(i).Value,'ValueUnits',antigen.kd(i).Units, 'Notes', 'Antigen-MHC dissociation constant');
+    k_d.UserData.Source = antigen.kd(i).Notes;
 end
-p_50 = addparameter(model,[epitope_name '_50'],params.p_50.Value,'ValueUnits',params.p_50.Units, 'Notes', params.p_50.Notes);
+p_50 = addparameter(model,[epitope_name '_50'],params.p_50.Value,'ValueUnits',params.p_50.Units, 'Notes', 'Epitope concentration for half-maximal T cell activation');
+p_50.UserData.Source = params.p_50.Notes;
+p_50.UserData.derivedFrom = params.p_50.derivedFrom;
 k_dep = antigen_rate(model,ID,antigen.cancers,antigen.concentration,nTcells);
 
 % Add Reactions
@@ -153,6 +159,7 @@ try % see if synapse exist
     parameter.UserData.derivedFrom = params.A_syn.derivedFrom;
 catch
     first_call = false;
+    % A_syn already added by another module - this is expected
 end
 if first_call
 % Add surface areas

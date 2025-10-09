@@ -54,7 +54,8 @@ p = addparameter(model,'n_Treg_CTLA4',params.n_Treg_CTLA4.Value,'ValueUnits',par
 p.UserData.Source = params.n_Treg_CTLA4.Notes;
     p.UserData.derivedFrom = params.n_Treg_CTLA4.derivedFrom;
 % Treg ADCC rates
-p = addparameter(model,'k_CTLA4_ADCC',params.k_CTLA4_ADCC.Value,'ValueUnits',params.k_CTLA4_ADCC.Units,'ConstantValue',false, 'Notes', [params.k_CTLA4_ADCC.Notes]);
+p = addparameter(model,'k_CTLA4_ADCC',params.k_CTLA4_ADCC.Value,'ValueUnits',params.k_CTLA4_ADCC.Units,'ConstantValue',false, 'Notes', 'Treg ADCC rate by CTLA4 antibody');
+p.UserData.Source = params.k_CTLA4_ADCC.Notes;
     p.UserData.derivedFrom = params.k_CTLA4_ADCC.derivedFrom;
 % Define Hill function for ADCC in tumor and peripheral compartments
 p = addparameter(model,'H_Treg_T',0.0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function of Treg ADCC in tumor');

@@ -43,6 +43,7 @@ IL2 = addspecies(model.Compartment(4),'IL2',1.9e-4,'InitialAmountUnits','nanomol
 %     set(IL2_T,'Notes','Concentration of IL2 in the tumor compartment');
 catch
     first_call = false;
+    % IL2 already added by another module - this is expected
 end
 % Add Hill Functions for APC/mAPC
 H_APC = 'H_mAPC';
@@ -63,11 +64,14 @@ q_CD8_LN_out.UserData.Source = params.q_CD8_LN_out.Notes;
 q_nCD8_LN_out = addparameter(model,'q_nCD8_LN_out',params.q_nCD8_LN_out.Value,'ValueUnits',params.q_nCD8_LN_out.Units, 'Notes', 'Rate of naive T cell transport out of the LN ');
 q_nCD8_LN_out.UserData.Source = params.q_nCD8_LN_out.Notes;
     q_nCD8_LN_out.UserData.derivedFrom = params.q_nCD8_LN_out.derivedFrom;
-k_nCD8_act = addparameter(model,'k_nCD8_act',params.k_nCD8_act.Value,'ValueUnits',params.k_nCD8_act.Units, 'Notes', [species_name ' activation rate ' params.k_nCD8_act.Notes]);
+k_nCD8_act = addparameter(model,'k_nCD8_act',params.k_nCD8_act.Value,'ValueUnits',params.k_nCD8_act.Units, 'Notes', [species_name ' activation rate']);
+k_nCD8_act.UserData.Source = params.k_nCD8_act.Notes;
     k_nCD8_act.UserData.derivedFrom = params.k_nCD8_act.derivedFrom;
-k_CD8_pro = addparameter(model,'k_CD8_pro',params.k_CD8_pro.Value,'ValueUnits',params.k_CD8_pro.Units, 'Notes', [species_name ' proliferation rate ' params.k_CD8_pro.Notes]);
+k_CD8_pro = addparameter(model,'k_CD8_pro',params.k_CD8_pro.Value,'ValueUnits',params.k_CD8_pro.Units, 'Notes', [species_name ' proliferation rate']);
+k_CD8_pro.UserData.Source = params.k_CD8_pro.Notes;
     k_CD8_pro.UserData.derivedFrom = params.k_CD8_pro.derivedFrom;
-k_CD8_death = addparameter(model,'k_CD8_death',params.k_CD8_death.Value,'ValueUnits',params.k_CD8_death.Units, 'Notes', [species_name ' death rate ' params.k_CD8_death.Notes]);
+k_CD8_death = addparameter(model,'k_CD8_death',params.k_CD8_death.Value,'ValueUnits',params.k_CD8_death.Units, 'Notes', [species_name ' death rate']);
+k_CD8_death.UserData.Source = params.k_CD8_death.Notes;
     k_CD8_death.UserData.derivedFrom = params.k_CD8_death.derivedFrom;
 q_CD8_P_in = addparameter(model,'q_CD8_P_in',params.q_CD8_P_in.Value,'ValueUnits',params.q_CD8_P_in.Units, 'Notes', 'rate of CD8+ T cell transport into the peripheral compartment ');
 q_CD8_P_in.UserData.Source = params.q_CD8_P_in.Notes;
@@ -151,6 +155,7 @@ try % only add once
     k_Treg.UserData.Source = params.k_Treg.Notes;
         k_Treg.UserData.derivedFrom = params.k_Treg.derivedFrom;
 catch
+    % k_Treg already added by another module - this is expected
 end
 
 try
@@ -159,6 +164,7 @@ try
         p.UserData.derivedFrom = params.k_IFNg_Tsec.derivedFrom;
     s = addspecies(model.Compartment(3),'IFNg',0,'InitialAmountUnits','nanomolarity', 'Notes', ['IFNg in the tumor comparment']);
 catch
+    % IFNg already added by another module - this is expected
 end
 
 % Antigen Default Hill Function

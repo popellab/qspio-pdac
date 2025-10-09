@@ -32,7 +32,8 @@ end
 
 % Add the synapse compartment
 comp = addcompartment(model,['syn_',Tname,'_',Cname],params.A_syn.Value,'CapacityUnits',params.A_syn.Units);
-    set(comp,'Notes',['synapse comparment between ',Tname,' and ',Cname,' ', params.A_syn.Notes]);
+    set(comp,'Notes',['synapse compartment between ',Tname,' and ',Cname]);
+    comp.UserData.Source = params.A_syn.Notes;
     comp.UserData.derivedFrom = params.A_syn.derivedFrom;
 
 % Determine if checkpoint sizes have been defined before in antigen module
@@ -73,11 +74,14 @@ end
 
 if first_call
 
-k_out_PDL1 = addparameter(model,'k_out_PDL1',params.k_out_PDL1.Value,'ValueUnits',params.k_out_PDL1.Units); % estimated by 5e4 PMID 29034543, 'Notes', ['Expression rate of PDL1 on tumor cells ' params.k_out_PDL1.Notes]
+k_out_PDL1 = addparameter(model,'k_out_PDL1',params.k_out_PDL1.Value,'ValueUnits',params.k_out_PDL1.Units, 'Notes', 'Expression rate of PDL1 on tumor cells');
+k_out_PDL1.UserData.Source = params.k_out_PDL1.Notes;
     k_out_PDL1.UserData.derivedFrom = params.k_out_PDL1.derivedFrom;
-k_in_PDL1 = addparameter(model,'k_in_PDL1',params.k_in_PDL1.Value,'ValueUnits',params.k_in_PDL1.Units); % 1 PMID: 30442814, 'Notes', ['Degradation rate of PDL1 on tumor cells ' params.k_in_PDL1.Notes]
+k_in_PDL1 = addparameter(model,'k_in_PDL1',params.k_in_PDL1.Value,'ValueUnits',params.k_in_PDL1.Units, 'Notes', 'Degradation rate of PDL1 on tumor cells');
+k_in_PDL1.UserData.Source = params.k_in_PDL1.Notes;
     k_in_PDL1.UserData.derivedFrom = params.k_in_PDL1.derivedFrom;
-r_PDL1_IFNg = addparameter(model,'r_PDL1_IFNg',params.r_PDL1_IFNg.Value,'ValueUnits',params.r_PDL1_IFNg.Units); % 4-6, 'Notes', ['Number of folds increase of PDL1 expression by IFNg ' params.r_PDL1_IFNg.Notes]
+r_PDL1_IFNg = addparameter(model,'r_PDL1_IFNg',params.r_PDL1_IFNg.Value,'ValueUnits',params.r_PDL1_IFNg.Units, 'Notes', 'Number of folds increase of PDL1 expression by IFNg');
+r_PDL1_IFNg.UserData.Source = params.r_PDL1_IFNg.Notes;
     r_PDL1_IFNg.UserData.derivedFrom = params.r_PDL1_IFNg.derivedFrom;
 
 % Add kon Values
@@ -178,20 +182,20 @@ end
 % Check if T cell has defined before
 first_Tcell_call = true;
 try
-    p = addparameter(model,[Tname,'_PD1_total'],params.T8_PD1.Value,'ValueUnits',params.T8_PD1.Units,'ConstantValue',false, 'Notes', 'concentration of PD1 on ',Tname,' cells ');
+    p = addparameter(model,[Tname,'_PD1_total'],params.T8_PD1.Value,'ValueUnits',params.T8_PD1.Units,'ConstantValue',false, 'Notes', ['concentration of PD1 on ',Tname,' cells ']);
     p.UserData.Source = params.T8_PD1.Notes;
 catch
     first_Tcell_call = false;
 end
 if first_Tcell_call
         p.UserData.derivedFrom = params.T8_PD1.derivedFrom;
-    p = addparameter(model,[Tname,'_CD28_total'],params.T8_CD28.Value,'ValueUnits',params.T8_CD28.Units,'ConstantValue',false, 'Notes', 'concentration of CD28 on ',Tname,' cells ');
+    p = addparameter(model,[Tname,'_CD28_total'],params.T8_CD28.Value,'ValueUnits',params.T8_CD28.Units,'ConstantValue',false, 'Notes', ['concentration of CD28 on ',Tname,' cells ']);
     p.UserData.Source = params.T8_CD28.Notes;
         p.UserData.derivedFrom = params.T8_CD28.derivedFrom;
-    p = addparameter(model,[Tname,'_CTLA4_syn'],params.T8_CTLA4.Value,'ValueUnits',params.T8_CTLA4.Units,'ConstantValue',false, 'Notes', 'concentration of CTLA4 on ',Tname,' cells ');
+    p = addparameter(model,[Tname,'_CTLA4_syn'],params.T8_CTLA4.Value,'ValueUnits',params.T8_CTLA4.Units,'ConstantValue',false, 'Notes', ['concentration of CTLA4 on ',Tname,' cells ']);
     p.UserData.Source = params.T8_CTLA4.Notes;
         p.UserData.derivedFrom = params.T8_CTLA4.derivedFrom;
-    p = addparameter(model,[Tname,'_PDL1_total'],params.T8_PDL1.Value,'ValueUnits',params.T8_PDL1.Units,'ConstantValue',false, 'Notes', 'concentration of PDL1 on ',Tname,' cells ');
+    p = addparameter(model,[Tname,'_PDL1_total'],params.T8_PDL1.Value,'ValueUnits',params.T8_PDL1.Units,'ConstantValue',false, 'Notes', ['concentration of PDL1 on ',Tname,' cells ']);
     p.UserData.Source = params.T8_PDL1.Notes;
         p.UserData.derivedFrom = params.T8_PDL1.derivedFrom;
 end
