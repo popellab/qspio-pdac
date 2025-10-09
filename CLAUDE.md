@@ -12,12 +12,21 @@ QSPIO PDAC is a quantitative systems pharmacology (QSP) modeling framework speci
 ```bash
 # Run MATLAB test suite
 matlab -batch "run_tests"
+
+# Run Python tests (use .venv)
+.venv/bin/python tests/test_qsp_simulator.py
 ```
 
 ### Setup
 ```matlab
 % Add paths and configure environment
 startup
+```
+
+```bash
+# Python environment (IMPORTANT: always use .venv for Python commands)
+source .venv/bin/activate  # Activate virtual environment
+# OR directly use: .venv/bin/python <script.py>
 ```
 
 ## Project Structure
@@ -33,6 +42,10 @@ startup
     - `parameters/` - PDAC-specific parameter files
     - `batch_jobs/` - SSH cluster processing workflows
     - Main analysis scripts (PSA, visualization, validation)
+- `metadata/` - Reusable utilities for metadata and workflows
+  - Python utilities for SBI workflows
+  - MATLAB utilities for parameter management
+  - Prior generation and loading functions
 - `tests/` - Test suite
 - `startup.m` - Environment setup
 - `run_tests.m` - Test runner
@@ -139,3 +152,10 @@ PSA_analyze_patients
 - Input chunking for parallel processing
 - Job script generation and management
 - Output aggregation and analysis
+
+### Simulation-Based Inference (SBI)
+1. Generate prior distributions: `python metadata/generate_sbi_priors.py`
+2. Configure workflow in `projects/pdac_2025/sbi_workflow.py`
+3. Run SBI training: `python projects/pdac_2025/sbi_workflow.py`
+4. Uses `metadata/qsp_simulator.py` to interface Python SBI with MATLAB QSP models
+5. Leverages `metadata/run_sbi_prior_simulations.m` for batch simulation execution
