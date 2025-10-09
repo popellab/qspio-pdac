@@ -25,19 +25,16 @@ from hash_utils import compute_definition_hash, generate_filename
 class ModelDefinitionExporter:
     """Exports parameter and species definitions from SimBiology models."""
 
-    def __init__(self, project_repo: str, model_script: str, param_file: str = "parameters_core"):
+    def __init__(self, project_repo: str, model_script: str):
         """
         Initialize the exporter.
 
         Args:
             project_repo: Path to project repository (e.g., qspio-pdac)
             model_script: Relative path to model script within project repo
-            param_file: Name of parameter file function (without .m extension)
-                       Default: "parameters_core"
         """
         self.project_repo = Path(project_repo).resolve()
         self.model_script = model_script
-        self.param_file = param_file
         self.temp_dir = None
 
         # Validate project repo exists
@@ -82,7 +79,6 @@ class ModelDefinitionExporter:
     def _run_matlab_export(self):
         """Run MATLAB to export model data."""
         print("Running MATLAB to export model data...")
-        print(f"      Using parameter file: {self.param_file}.m")
 
         # Get the path to the MATLAB export script
         scripts_dir = Path(__file__).parent
@@ -93,8 +89,7 @@ class ModelDefinitionExporter:
 
         # Create MATLAB command to run the export function
         model_script_path = str(self.project_repo / self.model_script)
-        # Set param_file variable before running model script
-        matlab_cmd = f"addpath('{scripts_dir}'); param_file = '{self.param_file}'; export_model_definitions('{model_script_path}', '{self.temp_dir}')"
+        matlab_cmd = f"addpath('{scripts_dir}'); export_model_definitions('{model_script_path}', '{self.temp_dir}')"
 
         # Change to project directory and run MATLAB
         result = subprocess.run([
@@ -130,42 +125,6 @@ class ModelDefinitionExporter:
 
         return pd.read_csv(context_file)
 
-    def _load_parameter_file_descriptions(self) -> Dict[str, str]:
-        """Load parameter descriptions from parameter file.
-
-        Parses the MATLAB parameter file to extract Notes for parameters
-        that may not be in the SimBiology model (e.g., intermediate calculation values).
-
-        Returns:
-            Dict mapping parameter name -> description
-        """
-        descriptions = {}
-
-        # Find parameter file in the project
-        param_file_path = self.project_repo / "core" / "base" / f"{self.param_file}.m"
-        if not param_file_path.exists():
-            print(f"Warning: {self.param_file}.m not found at {param_file_path}")
-            return descriptions
-
-        try:
-            with open(param_file_path, 'r') as f:
-                content = f.read()
-
-            # Parse parameter definitions
-            # Pattern: params.PARAM_NAME.Notes = 'description';
-            import re
-            pattern = r"params\.(\w+)\.Notes\s*=\s*['\"]([^'\"]*)['\"]"
-            matches = re.findall(pattern, content)
-
-            for param_name, description in matches:
-                descriptions[param_name] = description
-
-            print(f"      Loaded {len(descriptions)} parameter descriptions from {self.param_file}.m")
-
-        except Exception as e:
-            print(f"Warning: Could not parse {self.param_file}.m: {e}")
-
-        return descriptions
 
     def _generate_parameter_definitions(self, simbio_params_df: pd.DataFrame,
                                        model_context_df: pd.DataFrame,
@@ -178,7 +137,7 @@ class ModelDefinitionExporter:
         param_definitions = {}
 
         # Create lookup dictionaries for descriptions
-        # Parameters: name -> description
+        # Parameters: name -> description (includes ALL parameters, even repeatedAssignment targets)
         param_descriptions = dict(zip(simbio_params_df['Name'], simbio_params_df['Notes']))
 
         # Species: need to handle both "Species" and "Compartment.Species" lookups
@@ -202,12 +161,16 @@ class ModelDefinitionExporter:
             if name not in species_descriptions:
                 species_descriptions[name] = info.get("description", "")
 
-        # Load parameter definitions from parameters_core.m as fallback
-        # For parameters in derived_from that aren't in the model
-        param_file_descriptions = self._load_parameter_file_descriptions()
+        # Check if IsRepeatedAssignment column exists
+        has_repeated_assignment_flag = 'IsRepeatedAssignment' in simbio_params_df.columns
 
         for _, param_row in simbio_params_df.iterrows():
             param_name = param_row['Name']
+
+            # Skip parameters that are updated via repeatedAssignment
+            # These are kept in param_descriptions for lookups but not exported as main parameters
+            if has_repeated_assignment_flag and param_row['IsRepeatedAssignment']:
+                continue
 
             # Get derivedFrom list - this is comma-separated list of parent parameter names
             derived_from_str = param_row.get('DerivedFrom', param_name)
@@ -235,7 +198,6 @@ class ModelDefinitionExporter:
                     "model_context": self._process_model_context(
                         param_context,
                         param_descriptions,
-                        param_file_descriptions,
                         species_descriptions,
                         derived_from_list
                     )
@@ -256,7 +218,6 @@ class ModelDefinitionExporter:
 
     def _process_model_context(self, context_entries: List[Dict],
                                param_descriptions: Dict[str, str],
-                               param_file_descriptions: Dict[str, str],
                                species_descriptions: Dict[str, str],
                                derived_from_list: List[str]) -> List[Dict[str, Any]]:
         """Process model context entries with full descriptions.
@@ -268,8 +229,7 @@ class ModelDefinitionExporter:
 
         Looks up descriptions from:
         1. SimBiology model parameters (param_descriptions)
-        2. Parameter file (param_file_descriptions) - fallback
-        3. SimBiology model species (species_descriptions)
+        2. SimBiology model species (species_descriptions)
         """
         processed = []
 
@@ -280,28 +240,21 @@ class ModelDefinitionExporter:
                     return default
                 return str(value) if value is not None else default
 
-            # Process other parameters with descriptions
-            # Check model first, then parameter file
+            # Process other parameters with descriptions from model
             other_params = self._parse_json_field(entry.get("OtherParameters", "[]"))
             other_params_with_desc = []
             for pname in other_params:
                 desc = param_descriptions.get(pname, "")
-                if not desc or pd.isna(desc):
-                    desc = param_file_descriptions.get(pname, "")
                 other_params_with_desc.append({
                     "name": pname,
                     "description": str(desc) if pd.notna(desc) else ""
                 })
 
-            # Process other species with descriptions
-            # Check model first, then parameter file as fallback (for compartments defined as parameters)
+            # Process other species with descriptions from model
             species_list = self._parse_json_field(entry.get("OtherSpeciesWithNotes", "[]"), extract_names=True)
             other_species_with_desc = []
             for sname in species_list:
                 desc = species_descriptions.get(sname, "")
-                if not desc or pd.isna(desc):
-                    # Fallback to parameter file (e.g., for compartments like V_C, V_P)
-                    desc = param_file_descriptions.get(sname, "")
                 other_species_with_desc.append({
                     "name": sname,
                     "description": str(desc) if pd.notna(desc) else ""
@@ -317,14 +270,10 @@ class ModelDefinitionExporter:
             }
             processed.append(processed_entry)
 
-        # Add derived_from parameter descriptions at the top level
-        # (not per-reaction, since this applies to the whole parameter)
-        # Check model first, then parameter file
+        # Add derived_from parameter descriptions from model
         derived_from_with_desc = []
         for pname in derived_from_list:
             desc = param_descriptions.get(pname, "")
-            if not desc or pd.isna(desc):
-                desc = param_file_descriptions.get(pname, "")
             derived_from_with_desc.append({
                 "name": pname,
                 "description": str(desc) if pd.notna(desc) else ""
@@ -388,12 +337,10 @@ def main():
     parser = argparse.ArgumentParser(description="Export model definitions from SimBiology")
     parser.add_argument("project_repo", help="Path to project repository")
     parser.add_argument("model_script", help="Model script path (relative to project repo)")
-    parser.add_argument("--param-file", default="parameters_core",
-                       help="Parameter file name without .m extension (default: parameters_core)")
 
     args = parser.parse_args()
 
-    exporter = ModelDefinitionExporter(args.project_repo, args.model_script, args.param_file)
+    exporter = ModelDefinitionExporter(args.project_repo, args.model_script)
     param_defs = exporter.export_definitions()
 
     print(f"\nExported {len(param_defs)} parameter definitions")

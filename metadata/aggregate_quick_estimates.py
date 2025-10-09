@@ -36,6 +36,7 @@ import sys
 import csv
 import yaml
 import re
+import argparse
 import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
@@ -306,28 +307,69 @@ def format_range(range_tuple: Optional[Tuple[float, float]]) -> str:
     return f"[{min_str}, {max_str}]"
 
 
-def main():
-    if len(sys.argv) < 4 or len(sys.argv) > 5:
-        print("Usage: aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir [model_name]")
-        print()
-        print("Arguments:")
-        print("  extraction_input.csv  - Input CSV with parameter names and definition hashes")
-        print("  quick_estimates_dir   - Directory containing quick estimate YAML files")
-        print("  output_dir            - Directory for output CSV")
-        print("  model_name            - (Optional) Model function name for baseline values")
-        print()
-        print("Example:")
-        print("  python aggregate_quick_estimates.py \\")
-        print("    ../qsp-llm-workflows/batch_jobs/input_data/pdac_extraction_input_8bafb50f.csv \\")
-        print("    ../qsp-metadata-storage/quick-estimates \\")
-        print("    projects/pdac_2025/cache/ \\")
-        print("    immune_oncology_model_PDAC")
-        sys.exit(1)
+def generate_lognormal_from_cv(baseline_value: float, cv: float) -> Tuple[float, float]:
+    """
+    Generate lognormal distribution parameters from baseline value and coefficient of variation.
 
-    extraction_csv = Path(sys.argv[1])
-    estimates_dir = Path(sys.argv[2])
-    output_dir = Path(sys.argv[3])
-    model_name = sys.argv[4] if len(sys.argv) > 4 else None
+    For a lognormal distribution with target expected value E[X] = baseline_value and CV:
+        CV = sqrt(exp(σ²) - 1)
+        => σ = sqrt(ln(1 + CV²))
+        => μ = ln(E[X]) - σ²/2
+
+    Args:
+        baseline_value: Target expected value (must be positive)
+        cv: Coefficient of variation (e.g., 0.3 for 30%)
+
+    Returns:
+        Tuple of (mu, sigma) for lognormal distribution
+    """
+    if baseline_value <= 0:
+        raise ValueError(f"Baseline value must be positive for lognormal: {baseline_value}")
+
+    # Calculate sigma from CV
+    sigma = np.sqrt(np.log(1 + cv**2))
+
+    # Calculate mu to achieve target expected value
+    mu = np.log(baseline_value) - sigma**2 / 2
+
+    return (mu, sigma)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='Aggregate quick parameter estimates from LLM batch results.',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Standard aggregation from LLM estimates:
+  python aggregate_quick_estimates.py \\
+    extraction_input.csv quick_estimates_dir output_dir immune_oncology_model_PDAC
+
+  # Override all estimates with CV-based distributions around baseline values:
+  python aggregate_quick_estimates.py \\
+    extraction_input.csv quick_estimates_dir output_dir immune_oncology_model_PDAC \\
+    --cv-override 0.3
+        """
+    )
+
+    parser.add_argument('extraction_csv', type=Path,
+                        help='Input CSV with parameter names and definition hashes')
+    parser.add_argument('estimates_dir', type=Path,
+                        help='Directory containing quick estimate YAML files')
+    parser.add_argument('output_dir', type=Path,
+                        help='Directory for output CSV')
+    parser.add_argument('model_name', nargs='?',
+                        help='(Optional) Model function name for baseline values')
+    parser.add_argument('--cv-override', type=float, metavar='CV',
+                        help='Override all estimates with lognormal distributions around baseline values using specified coefficient of variation (e.g., 0.3 for 30%%)')
+
+    args = parser.parse_args()
+
+    extraction_csv = args.extraction_csv
+    estimates_dir = args.estimates_dir
+    output_dir = args.output_dir
+    model_name = args.model_name
+    cv_override = args.cv_override
 
     # Validate inputs
     if not extraction_csv.exists():
@@ -337,6 +379,15 @@ def main():
     if not estimates_dir.exists():
         print(f"Error: Estimates directory not found: {estimates_dir}")
         sys.exit(1)
+
+    # CV override requires model_name for baseline values
+    if cv_override is not None:
+        if not model_name:
+            print("Error: --cv-override requires model_name argument to get baseline values")
+            sys.exit(1)
+        if cv_override <= 0:
+            print(f"Error: CV must be positive, got {cv_override}")
+            sys.exit(1)
 
     # Extract hash from extraction CSV filename
     # Pattern: {cancer_type}_extraction_input_{hash}.csv
@@ -354,70 +405,14 @@ def main():
     output_csv = output_dir / f"pdac_quick_estimates_{extraction_hash}.csv"
 
     print(f"Reading extraction CSV: {extraction_csv.name}")
-    print(f"Looking for estimates in: {estimates_dir}")
+    if cv_override is not None:
+        print(f"CV-override mode: generating distributions with CV={cv_override}")
+    else:
+        print(f"Looking for estimates in: {estimates_dir}")
     print(f"Output will be written to: {output_csv}")
     print()
 
-    # Read extraction CSV
-    aggregated_results = []
-    total_params = 0
-    found_params = 0
-
-    with open(extraction_csv, 'r', encoding='utf-8') as f:
-        reader = csv.DictReader(f)
-
-        for row in reader:
-            total_params += 1
-            param_name = row['parameter_name']
-            cancer_type = row['cancer_type']
-            definition_hash = row['definition_hash']
-
-            # Find all quick estimate files for this parameter
-            yaml_files = find_quick_estimates(param_name, cancer_type, definition_hash, estimates_dir)
-
-            if not yaml_files:
-                print(f"  ⚠ No estimates found for {param_name} (hash: {definition_hash})")
-                continue
-
-            # Extract estimates from each file
-            estimates = []
-            for yaml_file in yaml_files:
-                estimate = extract_estimate_from_yaml(yaml_file)
-                if estimate:
-                    estimates.append(estimate)
-
-            if not estimates:
-                print(f"  ⚠ Could not parse estimates for {param_name}")
-                continue
-
-            # Aggregate estimates
-            agg_result = aggregate_estimates(estimates)
-
-            if agg_result is None:
-                continue
-
-            found_params += 1
-            dist_type = agg_result['distribution']
-            if dist_type == 'lognormal':
-                # For lognormal, show μ ± σ in log-space
-                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(μ={format_value(agg_result['dist_param1'])}, σ={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
-            elif dist_type == 'normal':
-                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(mean={format_value(agg_result['dist_param1'])}, std={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
-            else:  # fixed
-                print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(value={format_value(agg_result['dist_param1'])}) {agg_result['units']}")
-
-            # Add to results
-            aggregated_results.append({
-                'name': param_name,
-                'expected_value': agg_result['expected_value'],
-                'units': agg_result['units'],
-                'distribution': agg_result['distribution'],
-                'dist_param1': agg_result['dist_param1'],
-                'dist_param2': agg_result['dist_param2'],
-                'num_estimates': len(estimates)
-            })
-
-    # Export baseline parameter values if model_name is provided
+    # Export baseline parameter values if model_name is provided (needed for cv_override)
     baseline_values = {}
     if model_name:
         print()
@@ -445,6 +440,9 @@ def main():
         if result.returncode != 0:
             print(f"Warning: Failed to export baseline values from MATLAB")
             print(f"  {result.stderr}")
+            if cv_override is not None:
+                print("Error: Cannot use --cv-override without baseline values")
+                sys.exit(1)
         else:
             # Read baseline values
             try:
@@ -456,11 +454,109 @@ def main():
                 print(f"  ✓ Loaded {len(baseline_values)} baseline parameter values")
             except Exception as e:
                 print(f"Warning: Could not read baseline values: {e}")
+                if cv_override is not None:
+                    print("Error: Cannot use --cv-override without baseline values")
+                    sys.exit(1)
             finally:
                 # Clean up temp file
                 Path(baseline_csv).unlink(missing_ok=True)
 
         print()
+
+    # Read extraction CSV and process parameters
+    aggregated_results = []
+    total_params = 0
+    found_params = 0
+
+    with open(extraction_csv, 'r', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+
+        for row in reader:
+            total_params += 1
+            param_name = row['parameter_name']
+            cancer_type = row['cancer_type']
+            definition_hash = row['definition_hash']
+
+            # CV override mode: generate distributions from baseline values
+            if cv_override is not None:
+                if param_name not in baseline_values:
+                    print(f"  ⚠ No baseline value for {param_name} (skipping)")
+                    continue
+
+                baseline_val = baseline_values[param_name]
+
+                if baseline_val <= 0:
+                    print(f"  ⚠ Non-positive baseline for {param_name}: {baseline_val} (skipping)")
+                    continue
+
+                try:
+                    mu, sigma = generate_lognormal_from_cv(baseline_val, cv_override)
+
+                    # Calculate expected value
+                    expected_val = np.exp(mu + sigma**2 / 2)
+
+                    found_params += 1
+                    print(f"  ✓ {param_name}: CV={cv_override} → lognormal(μ={format_value(mu)}, σ={format_value(sigma)})")
+
+                    aggregated_results.append({
+                        'name': param_name,
+                        'expected_value': expected_val,
+                        'units': '',  # Units not available in extraction CSV
+                        'distribution': 'lognormal',
+                        'dist_param1': mu,
+                        'dist_param2': sigma,
+                        'num_estimates': 1
+                    })
+                except ValueError as e:
+                    print(f"  ⚠ Error generating distribution for {param_name}: {e}")
+                    continue
+
+            # Standard LLM estimate aggregation mode
+            else:
+                # Find all quick estimate files for this parameter
+                yaml_files = find_quick_estimates(param_name, cancer_type, definition_hash, estimates_dir)
+
+                if not yaml_files:
+                    print(f"  ⚠ No estimates found for {param_name} (hash: {definition_hash})")
+                    continue
+
+                # Extract estimates from each file
+                estimates = []
+                for yaml_file in yaml_files:
+                    estimate = extract_estimate_from_yaml(yaml_file)
+                    if estimate:
+                        estimates.append(estimate)
+
+                if not estimates:
+                    print(f"  ⚠ Could not parse estimates for {param_name}")
+                    continue
+
+                # Aggregate estimates
+                agg_result = aggregate_estimates(estimates)
+
+                if agg_result is None:
+                    continue
+
+                found_params += 1
+                dist_type = agg_result['distribution']
+                if dist_type == 'lognormal':
+                    # For lognormal, show μ ± σ in log-space
+                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(μ={format_value(agg_result['dist_param1'])}, σ={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
+                elif dist_type == 'normal':
+                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(mean={format_value(agg_result['dist_param1'])}, std={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
+                else:  # fixed
+                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(value={format_value(agg_result['dist_param1'])}) {agg_result['units']}")
+
+                # Add to results
+                aggregated_results.append({
+                    'name': param_name,
+                    'expected_value': agg_result['expected_value'],
+                    'units': agg_result['units'],
+                    'distribution': agg_result['distribution'],
+                    'dist_param1': agg_result['dist_param1'],
+                    'dist_param2': agg_result['dist_param2'],
+                    'num_estimates': len(estimates)
+                })
 
     # Write output CSV
     if aggregated_results:

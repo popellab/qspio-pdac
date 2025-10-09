@@ -11,15 +11,6 @@ function export_species_to_model_context(model_script, output_file)
     try
         % Load the model by running the model script
         fprintf('Loading model from: %s\n', model_script);
-
-        % Check if param_file is set in base workspace
-        if evalin('base', 'exist(''param_file'', ''var'')')
-            param_file = evalin('base', 'param_file');
-            fprintf('Using parameter file: %s.m\n', param_file);
-        else
-            fprintf('No param_file specified, using default\n');
-        end
-
         run(model_script);
 
         if ~exist('model', 'var')

@@ -11,27 +11,33 @@ from typing import Dict, List, Any
 
 
 class ParameterStorage:
-    """Query qsp-metadata-storage parameter_estimates/ to determine status."""
+    """Query qsp-metadata-storage to determine parameter status."""
 
-    def __init__(self, storage_path: Path):
+    def __init__(self, storage_path: Path, estimate_type: str = "parameter_estimates"):
         """
         Initialize storage query interface.
 
         Args:
             storage_path: Path to qsp-metadata-storage repository
+            estimate_type: Type of estimates to check ("parameter_estimates" or "quick_estimates")
 
         Raises:
-            FileNotFoundError: If storage repo or parameter_estimates/ doesn't exist
+            FileNotFoundError: If storage repo or estimates directory doesn't exist
+            ValueError: If estimate_type is invalid
         """
+        if estimate_type not in ["parameter_estimates", "quick_estimates"]:
+            raise ValueError(f"Invalid estimate_type: {estimate_type}. Must be 'parameter_estimates' or 'quick_estimates'")
+
         self.storage_path = Path(storage_path)
-        self.estimates_dir = self.storage_path / "parameter_estimates"
+        self.estimate_type = estimate_type
+        self.estimates_dir = self.storage_path / estimate_type
 
         # Error immediately if repo doesn't exist
         if not self.storage_path.exists():
             raise FileNotFoundError(f"Storage repo not found: {storage_path}")
         if not self.estimates_dir.exists():
             raise FileNotFoundError(
-                f"parameter_estimates/ not found in {storage_path}"
+                f"{estimate_type}/ not found in {storage_path}"
             )
 
     def get_parameter_status(self, param_name: str, context_hash: str) -> Dict[str, Any]:

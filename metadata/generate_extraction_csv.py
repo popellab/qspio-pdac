@@ -14,7 +14,8 @@ Usage:
     python metadata/generate_extraction_csv.py <cancer_type> <model_script> -o <output_dir> [options]
 
 Example:
-    python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m -o ../qsp-llm-workflows/batch_jobs/input_data/ --param-file scratch/pdac_module_params.txt --all
+    python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
+        -o ../qsp-llm-workflows/batch_jobs/input_data/ --filter-file scratch/pdac_module_params.txt --all
 
 Output:
     - Extraction CSV: <output_dir>/<cancer_type>_extraction_input_<hash>.csv
@@ -79,19 +80,19 @@ def generate_extraction_csv(param_definitions: dict):
 
 
 def load_parameter_scope(params_str: str = None,
-                         param_file: Path = None) -> Set[str]:
+                         filter_file: Path = None) -> Set[str]:
     """
-    Load parameter names from --params or --param-file.
+    Load parameter names from --params or --filter-file.
 
     Args:
         params_str: Comma-separated parameter names
-        param_file: Path to file with one parameter name per line
+        filter_file: Path to file with one parameter name per line
 
     Returns:
         Set of parameter names
     """
-    if param_file:
-        with open(param_file) as f:
+    if filter_file:
+        with open(filter_file) as f:
             return {line.strip() for line in f if line.strip()}
     elif params_str:
         return {p.strip() for p in params_str.split(",")}
@@ -151,16 +152,16 @@ def main():
         epilog="""
 Examples:
   # Generate for all new and changed parameters with interactive selection
-  python metadata/generate_extraction_csv.py core core/base/immune_oncology_model_core.m -o output/ --new --changed --select
+  python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
+    -o ../qsp-llm-workflows/batch_jobs/input_data/ --new --changed --select
 
   # Generate for specific parameter list (non-interactive)
-  python metadata/generate_extraction_csv.py pdac model/PKPD_nivo_ipi.m -o extraction/ --param-file my_params.txt --new --changed
-
-  # Use alternate parameter file (e.g., extended descriptions)
-  python metadata/generate_extraction_csv.py core core/base/immune_oncology_model_core.m -o output/ --parameters-file parameters_core_extended_desc --all
+  python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
+    -o ../qsp-llm-workflows/batch_jobs/input_data/ --filter-file scratch/pdac_module_params.txt --all
 
   # Generate for all parameters
-  python metadata/generate_extraction_csv.py core core/base/immune_oncology_model_core.m -o output/ --all
+  python metadata/generate_extraction_csv.py core core/base/immune_oncology_model_core.m \\
+    -o ../qsp-llm-workflows/batch_jobs/input_data/ --all
         """
     )
 
@@ -172,8 +173,8 @@ Examples:
 
     # Parameter scoping
     parser.add_argument("--params", help="Comma-separated parameter names to include")
-    parser.add_argument("--param-file", type=Path,
-                       help="File with parameter names (one per line)")
+    parser.add_argument("--filter-file", type=Path,
+                       help="File with parameter names (one per line) to scope extraction")
 
     # Status filters (at least one required)
     parser.add_argument("--new", action="store_true",
@@ -185,17 +186,19 @@ Examples:
     parser.add_argument("--all", action="store_true",
                        help="Include all parameters (no status filtering)")
 
-    # Storage location
+    # Storage location and type
     parser.add_argument("--storage-repo", type=Path, default="../qsp-metadata-storage",
                        help="Path to qsp-metadata-storage repository (default: ../qsp-metadata-storage)")
-
-    # Parameter file selection
-    parser.add_argument("--parameters-file", default="parameters_core",
-                       help="MATLAB parameter file name without .m extension (default: parameters_core)")
+    parser.add_argument("--estimate-type", required=True, choices=["parameter_estimates", "quick_estimates"],
+                       help="Type of estimates to check in storage (required)")
 
     # Interactive selection
     parser.add_argument("--select", action="store_true",
                        help="Enable interactive parameter selection")
+
+    # Debug output
+    parser.add_argument("--debug", action="store_true",
+                       help="Enable debug output (includes species descriptions)")
 
     args = parser.parse_args()
 
@@ -215,21 +218,20 @@ Examples:
 
     # Step 1: Export model definitions from SimBiology
     print("Step 1: Exporting model definitions from SimBiology...")
-    print(f"Using parameter file: {args.parameters_file}.m")
     print("-" * 70)
 
-    exporter = ModelDefinitionExporter(".", args.model_script, args.parameters_file)
+    exporter = ModelDefinitionExporter(".", args.model_script)
     param_defs = exporter.export_definitions()
 
     print(f"✓ Exported {len(param_defs)} parameters from model")
     print()
 
     # Step 2: Apply parameter scope (if specified)
-    if args.params or args.param_file:
+    if args.params or args.filter_file:
         print("Step 2: Applying parameter scope...")
         print("-" * 70)
 
-        scope = load_parameter_scope(args.params, args.param_file)
+        scope = load_parameter_scope(args.params, args.filter_file)
         param_defs = filter_by_scope(param_defs, scope)
 
         print(f"✓ Scoped to {len(param_defs)} parameters")
@@ -240,11 +242,11 @@ Examples:
         step_num = 2
 
     # Step 3 (or 2): Query storage and categorize
-    print(f"Step {step_num}: Checking storage ({args.storage_repo})...")
+    print(f"Step {step_num}: Checking storage ({args.storage_repo}/{args.estimate_type})...")
     print("-" * 70)
 
     try:
-        storage = ParameterStorage(args.storage_repo)
+        storage = ParameterStorage(args.storage_repo, args.estimate_type)
         categories = storage.categorize_parameters(param_defs)
 
         print(f"  New: {len(categories['new'])}")
@@ -305,6 +307,50 @@ Examples:
     # Build param_defs dict from selected entries
     selected_defs = {p["name"]: p["info"] for p in selected}
 
+    # Print parameter descriptions and context (debug mode only)
+    if args.debug:
+        print("\nParameter descriptions and model context:")
+        print("=" * 70)
+        for param_name, info in selected_defs.items():
+            param_def = info["definition"]["parameter_definition"]
+            description = param_def.get("description", "")
+            model_context = param_def.get("model_context", {})
+
+            print(f"\n{param_name}:")
+            print(f"  Description: {description}")
+
+            # Print derived from parameters
+            derived_from_context = model_context.get("derived_from_context", [])
+            if derived_from_context:
+                print("  Derived from:")
+                for param in derived_from_context:
+                    param_desc = param.get("description", "")
+                    print(f"    - {param['name']}: {param_desc}")
+
+            # Print other parameters from reactions/rules
+            reactions_and_rules = model_context.get("reactions_and_rules", [])
+            other_params_set = set()
+            other_species_set = set()
+
+            for context in reactions_and_rules:
+                for param in context.get("other_parameters", []):
+                    other_params_set.add((param["name"], param.get("description", "")))
+                for species in context.get("other_species", []):
+                    other_species_set.add((species["name"], species.get("description", "")))
+
+            if other_params_set:
+                print("  Related parameters:")
+                for name, desc in sorted(other_params_set):
+                    print(f"    - {name}: {desc}")
+
+            if other_species_set:
+                print("  Related species:")
+                for name, desc in sorted(other_species_set):
+                    print(f"    - {name}: {desc}")
+
+        print("\n" + "=" * 70)
+        print()
+
     df, content_hash = generate_extraction_csv(selected_defs)
     df["cancer_type"] = args.cancer_type.upper()
 
@@ -328,12 +374,20 @@ Examples:
     print()
     print("Next steps:")
     print("  1. Review the extraction CSV")
-    print("  2. Run the LLM parameter extraction workflow:")
-    print()
-    print("     cd ../qsp-llm-workflows")
-    print(f"     python ./scripts/create_parameter_batch.py ./batch_jobs/input_data/{csv_path.name}")
-    print()
-    print("  3. Extracted data will be matched by definition_hash")
+    if args.estimate_type == "parameter_estimates":
+        print("  2. Run the LLM parameter extraction workflow:")
+        print()
+        print("     cd ../qsp-llm-workflows")
+        print(f"     python scripts/prepare/create_parameter_batch.py batch_jobs/input_data/{csv_path.name}")
+        print()
+        print("  3. Extracted data will be matched by definition_hash")
+    else:  # quick_estimates
+        print("  2. Run the LLM quick estimate workflow:")
+        print()
+        print("     cd ../qsp-llm-workflows")
+        print(f"     python scripts/prepare/create_quick_estimate_batch.py batch_jobs/input_data/{csv_path.name}")
+        print()
+        print("  3. Extracted data will be matched by definition_hash")
 
 
 if __name__ == "__main__":

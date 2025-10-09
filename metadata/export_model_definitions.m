@@ -13,16 +13,6 @@ function export_model_definitions(model_script, temp_dir)
     try
         % Load the model by running the model script
         fprintf('Loading model from: %s\n', model_script);
-
-        % Check if param_file is set in base workspace, and use it
-        if evalin('base', 'exist(''param_file'', ''var'')')
-            param_file = evalin('base', 'param_file');
-            fprintf('Using parameter file: %s.m\n', param_file);
-        else
-            fprintf('No param_file specified, using default (parameters_core)\n');
-            param_file = 'parameters_core';
-        end
-
         run(model_script);
 
         if ~exist('model', 'var')
@@ -69,7 +59,7 @@ function export_model_definitions(model_script, temp_dir)
             fprintf('Found %d parameters updated via repeatedAssignment: %s\n', ...
                 length(repeatedAssignmentTargets), strjoin(repeatedAssignmentTargets, ', '));
 
-            % Filter out parameters that are targets of repeated assignments
+            % Export ALL parameters (including repeatedAssignment targets) but mark them
             parameterNames = {parameters.Name};
             parameterValues = {parameters.Value};
             parameterUnits = {parameters.Units};
@@ -100,28 +90,21 @@ function export_model_definitions(model_script, temp_dir)
                 end
             end
 
-            % Create mask for parameters to keep (not in repeatedAssignmentTargets)
-            keepMask = true(size(parameterNames));
+            % Mark repeatedAssignment targets
+            isRepeatedAssignment = false(size(parameterNames));
             for i = 1:length(parameterNames)
                 if ismember(parameterNames{i}, repeatedAssignmentTargets)
-                    keepMask(i) = false;
-                    fprintf('  Skipping parameter: %s (updated via repeatedAssignment)\n', parameterNames{i});
+                    isRepeatedAssignment(i) = true;
+                    fprintf('  Marking parameter as repeatedAssignment: %s\n', parameterNames{i});
                 end
             end
 
-            % Apply filter
-            parameterNames = parameterNames(keepMask);
-            parameterValues = parameterValues(keepMask);
-            parameterUnits = parameterUnits(keepMask);
-            parameterNotes = parameterNotes(keepMask);
-            parameterDerivedFrom = parameterDerivedFrom(keepMask);
-
-            fprintf('Exported %d parameters (excluded %d repeatedAssignment targets)\n', ...
-                length(parameterNames), sum(~keepMask));
+            fprintf('Exported %d parameters (%d are repeatedAssignment targets)\n', ...
+                length(parameterNames), sum(isRepeatedAssignment));
         end
 
-        T_params = table(parameterNames', parameterValues', parameterUnits', parameterNotes', parameterDerivedFrom', ...
-            'VariableNames', {'Name', 'Value', 'Units', 'Notes', 'DerivedFrom'});
+        T_params = table(parameterNames', parameterValues', parameterUnits', parameterNotes', parameterDerivedFrom', isRepeatedAssignment', ...
+            'VariableNames', {'Name', 'Value', 'Units', 'Notes', 'DerivedFrom', 'IsRepeatedAssignment'});
 
         param_file = fullfile(temp_dir, 'simbio_parameters.csv');
         writetable(T_params, param_file, 'QuoteStrings', true);
