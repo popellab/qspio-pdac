@@ -32,8 +32,9 @@ sys.path.insert(0, str(project_root))
 # Now import project modules
 from sbi.inference import NPE
 from sbi.utils import RestrictionEstimator
+from sbi.analysis import plot_summary, pairplot
 from metadata.load_sbi_priors import load_prior
-from metadata.qsp_simulator import qsp_simulator
+from metadata.qsp_simulator import qsp_simulator, get_observed_data
 
 # Configuration
 PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
@@ -87,3 +88,28 @@ all_theta, all_x, _ = restriction_estimator.get_simulations()
 inference = NPE(prior=prior)
 density_estimator = inference.append_simulations(all_theta, all_x).train()
 posterior = inference.build_posterior()
+
+# Extract observed data from test statistics CSV
+x_o = get_observed_data(TEST_STATS_CSV)
+print(f"\nObserved data (x_o): {x_o.shape}")
+
+# Set default x for posterior (can also pass x= to sample())
+posterior.set_default_x(x_o)
+
+_ = plot_summary(
+    inference,
+    tags=["training_loss", "validation_loss"],
+    figsize=(10, 2),
+)
+
+# Sample from posterior conditioned on observed data
+posterior_samples = posterior.sample((1000,))
+
+_ = pairplot(
+    posterior_samples,
+    limits=[[-3, 3] * 3],
+    figsize=(5, 5),
+    subset=[0, 2],
+    diag=["hist", None],
+    upper=["scatter", "contour"],
+)

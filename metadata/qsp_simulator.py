@@ -611,6 +611,48 @@ class QSPSimulator:
             time.sleep(self.poll_interval)
 
 
+def get_observed_data(
+    test_stats_csv: Union[str, Path],
+    value_column: str = 'mean'
+) -> torch.Tensor:
+    """
+    Extract observed data (x_o) from test statistics CSV.
+
+    Args:
+        test_stats_csv: Path to test statistics CSV file
+        value_column: Column name to use for observed values (default: 'mean')
+
+    Returns:
+        Torch tensor of observed values with shape (num_observables,)
+
+    Example:
+        x_o = get_observed_data('projects/pdac_2025/cache/test_stats.csv')
+        posterior_samples = posterior.sample((1000,), x=x_o)
+    """
+    import pandas as pd
+
+    test_stats_csv = Path(test_stats_csv)
+    if not test_stats_csv.exists():
+        raise FileNotFoundError(f"Test statistics CSV not found: {test_stats_csv}")
+
+    # Read CSV
+    df = pd.read_csv(test_stats_csv)
+
+    if value_column not in df.columns:
+        raise ValueError(
+            f"Column '{value_column}' not found in test statistics CSV. "
+            f"Available columns: {', '.join(df.columns)}"
+        )
+
+    # Extract observed values
+    observed_values = df[value_column].values
+
+    # Convert to torch tensor
+    x_o = torch.tensor(observed_values, dtype=torch.float32)
+
+    return x_o
+
+
 def qsp_simulator(
     test_stats_csv: Union[str, Path],
     priors_csv: Union[str, Path],
