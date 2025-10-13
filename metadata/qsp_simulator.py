@@ -97,10 +97,6 @@ class QSPSimulator:
         from metadata.load_sbi_priors import get_param_names
         self.param_names = get_param_names(self.priors_csv)
 
-        # Early SSH validation for HPC mode
-        if not self.local_debug:
-            self._validate_hpc_connection()
-
     def __repr__(self) -> str:
         """Return string representation of simulator."""
         return (
@@ -212,6 +208,9 @@ class QSPSimulator:
 
         if not self.local_debug:
             # HPC mode: Use Python job submission (fast - no MATLAB startup)
+            # Validate SSH connection before submitting jobs
+            self._validate_hpc_connection()
+
             print(f"\n  📤 Submitting jobs to HPC via Python...")
             print(f"  Simulations: {num_simulations}")
             print(f"  Jobs per chunk: {self.jobs_per_chunk}")
