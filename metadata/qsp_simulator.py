@@ -188,6 +188,28 @@ class QSPSimulator:
         # Get project root directory
         project_root = Path(__file__).parent.parent.absolute()
 
+        # Check cache first (before deciding local vs HPC)
+        import hashlib
+        from scipy.io import loadmat, savemat
+
+        # Generate cache key from stable inputs (not temp file path)
+        params_data = Path(samples_csv).read_text()
+        cache_inputs = f"{params_data}_{self.test_stats_csv}_{num_simulations}_{self.seed}"
+        cache_key = hashlib.md5(cache_inputs.encode()).hexdigest()[:8]
+        cache_file = self.cache_dir / f"sbi_prior_sims_{cache_key}.mat"
+
+        if cache_file.exists():
+            print(f"\n  ✅ Found cached results: {cache_file}")
+            mat_data = loadmat(cache_file)
+            observables_matrix = mat_data['observables_matrix']
+            # Ensure 2D shape
+            if observables_matrix.ndim == 1:
+                observables_matrix = observables_matrix.reshape(1, -1)
+            print(f"  ✅ Loaded {observables_matrix.shape[0]} simulations from cache")
+            return observables_matrix
+
+        print(f"  No cache found, running simulations...")
+
         if not self.local_debug:
             # HPC mode: Use Python job submission (fast - no MATLAB startup)
             print(f"\n  📤 Submitting jobs to HPC via Python...")
@@ -234,6 +256,28 @@ class QSPSimulator:
             )
 
             print(f"  ✅ Collected {observables_matrix.shape[0]} simulations")
+
+            # Save to cache for next time
+            print(f"\n  💾 Saving to cache...")
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+
+            # Load parameter samples for cache metadata
+            params_matrix = np.loadtxt(samples_csv, delimiter=',', skiprows=1)
+
+            metadata = {
+                'samples_csv': samples_csv,
+                'test_stats_csv': str(self.test_stats_csv),
+                'n_simulations': num_simulations,
+                'seed': self.seed
+            }
+
+            savemat(cache_file, {
+                'params_matrix': params_matrix,
+                'observables_matrix': observables_matrix,
+                'metadata': metadata
+            })
+            print(f"  ✅ Results cached to: {cache_file}")
+
             return observables_matrix
 
         else:
@@ -241,32 +285,9 @@ class QSPSimulator:
             print(f"\n  🖥️  Running batch_worker locally...")
             print(f"  Project root: {project_root}")
 
-            # Check cache first
-            import hashlib
             import json
             import os
             import shutil
-
-            # Generate cache key from stable inputs (not temp file path)
-            # Read parameter values to create stable key
-            params_data = Path(samples_csv).read_text()
-            cache_inputs = f"{params_data}_{self.test_stats_csv}_{num_simulations}_{self.seed}"
-            cache_key = hashlib.md5(cache_inputs.encode()).hexdigest()[:8]
-            cache_file = self.cache_dir / f"sbi_prior_sims_{cache_key}.mat"
-
-            if cache_file.exists():
-                print(f"\n  ✅ Found cached results: {cache_file}")
-                # Load from cache
-                from scipy.io import loadmat
-                mat_data = loadmat(cache_file)
-                observables_matrix = mat_data['observables_matrix']
-                # Ensure 2D shape
-                if observables_matrix.ndim == 1:
-                    observables_matrix = observables_matrix.reshape(1, -1)
-                print(f"  ✅ Loaded {observables_matrix.shape[0]} simulations from cache")
-                return observables_matrix
-
-            print(f"  No cache found, running simulations...")
 
             # Set up batch_worker input directory
             project_name = 'pdac_2025'
