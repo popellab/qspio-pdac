@@ -22,14 +22,16 @@ Usage:
 
 import sys
 from pathlib import Path
+import torch
+import numpy as np
 
-# Add project root to path
+# Add project root to path before importing project modules
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
+# Now import project modules
 from sbi.inference import NPE
 from sbi.utils import RestrictionEstimator
-
 from metadata.load_sbi_priors import load_prior
 from metadata.qsp_simulator import qsp_simulator
 
@@ -42,6 +44,10 @@ SIMULATIONS_PER_ROUND = 100
 LOCAL_DEBUG = False  # Set to False to run on HPC
 JOBS_PER_CHUNK = 20  # Number of jobs per HPC array task
 SEED = 2025
+
+# Set random seeds for reproducibility (controls prior sampling)
+torch.manual_seed(SEED)
+np.random.seed(SEED)
 
 # Load prior distributions and create simulator
 prior = load_prior(PRIORS_CSV)
