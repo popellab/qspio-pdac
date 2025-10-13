@@ -50,13 +50,18 @@ torch.manual_seed(SEED)
 np.random.seed(SEED)
 RNG = np.random.default_rng(SEED)
 
-# Load prior bounds from CSV (for numpy-based prior)
+# Load prior distribution parameters from CSV (same as SBI workflow)
 import pandas as pd
 priors_df = pd.read_csv(PRIORS_CSV)
-param_names = priors_df['parameter'].tolist()
-lower_bounds = priors_df['lower'].values
-upper_bounds = priors_df['upper'].values
+param_names = priors_df['name'].tolist()
+dist_types = priors_df['distribution'].tolist()
+dist_param1 = priors_df['dist_param1'].values  # For lognormal: μ (log mean)
+dist_param2 = priors_df['dist_param2'].values  # For lognormal: σ (log std)
 num_params = len(param_names)
+
+# Verify all distributions are lognormal (matching SBI workflow)
+if not all(d.strip().lower() == 'lognormal' for d in dist_types):
+    raise ValueError("BayesFlow workflow currently only supports lognormal distributions")
 
 # Create QSP simulator
 qsp_sim = qsp_simulator(
@@ -74,17 +79,24 @@ print("="*70)
 
 
 # ============================================================================
-# 1. Define Prior for BayesFlow (using numpy)
+# 1. Define Prior for BayesFlow (using numpy, matching SBI)
 # ============================================================================
 def prior_fn():
     """
     Prior function for BayesFlow.
 
     BayesFlow expects a function that returns a dict with parameter samples.
-    We sample uniformly from the prior bounds defined in the CSV.
+    Samples from independent lognormal distributions (same as SBI workflow).
+
+    For lognormal: sample = exp(μ + σ * standard_normal)
+    where μ = dist_param1 (log mean), σ = dist_param2 (log std)
     """
-    # Sample parameters uniformly from bounds (log-space uniform)
-    theta = RNG.uniform(low=lower_bounds, high=upper_bounds, size=num_params)
+    # Sample from independent lognormal distributions
+    theta = np.zeros(num_params)
+    for i in range(num_params):
+        # numpy.random.lognormal(mean, sigma) samples from lognormal
+        # where mean and sigma are the mean and std of the underlying normal
+        theta[i] = RNG.lognormal(mean=dist_param1[i], sigma=dist_param2[i])
 
     # Convert to dict (BayesFlow format)
     prior_dict = {f"param_{i}": val for i, val in enumerate(theta)}
