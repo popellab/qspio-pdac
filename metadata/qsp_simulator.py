@@ -25,8 +25,11 @@ import tempfile
 import subprocess
 import numpy as np
 import torch
+import time
+import re
+import yaml
 from pathlib import Path
-from typing import Union, Tuple, Optional
+from typing import Union, Tuple, Optional, Dict, List
 from scipy.io import loadmat
 
 
@@ -55,7 +58,9 @@ class QSPSimulator:
         local_debug: bool = True,
         cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_prior_simulations',
         seed: int = 2025,
-        jobs_per_chunk: int = 20
+        jobs_per_chunk: int = 20,
+        poll_interval: int = 30,
+        max_wait_time: Optional[int] = None
     ):
         """
         Initialize QSP simulator.
@@ -68,6 +73,8 @@ class QSPSimulator:
             cache_dir: Directory for caching simulation results
             seed: Random seed for reproducibility
             jobs_per_chunk: Number of jobs per HPC array task (default: 20)
+            poll_interval: Seconds between job status checks (default: 30)
+            max_wait_time: Maximum wait time in seconds before timeout (default: None, no timeout)
         """
         self.test_stats_csv = Path(test_stats_csv)
         self.priors_csv = Path(priors_csv)
@@ -76,6 +83,9 @@ class QSPSimulator:
         self.cache_dir = Path(cache_dir)
         self.seed = seed
         self.jobs_per_chunk = jobs_per_chunk
+        self.poll_interval = poll_interval
+        self.max_wait_time = max_wait_time
+        self.batch_config = None  # Loaded lazily when needed
 
         if not self.test_stats_csv.exists():
             raise FileNotFoundError(f"Test statistics CSV not found: {self.test_stats_csv}")
@@ -86,6 +96,10 @@ class QSPSimulator:
         # Load parameter names from priors CSV
         from metadata.load_sbi_priors import get_param_names
         self.param_names = get_param_names(self.priors_csv)
+
+        # Early SSH validation for HPC mode
+        if not self.local_debug:
+            self._validate_hpc_connection()
 
     def __repr__(self) -> str:
         """Return string representation of simulator."""
@@ -161,6 +175,9 @@ class QSPSimulator:
         """
         Run MATLAB simulation for parameter samples.
 
+        For HPC mode (local_debug=False): Uses Python job submission via HPCJobManager
+        For local mode (local_debug=True): Calls batch_worker directly via Python
+
         Args:
             samples_csv: Path to CSV file with parameter samples
             num_simulations: Number of simulations
@@ -168,73 +185,420 @@ class QSPSimulator:
         Returns:
             Numpy array of observables (num_simulations x num_observables)
         """
-        # Construct MATLAB command
-        matlab_cmd = (
-            f"[params_matrix, observables_matrix, metadata] = run_sbi_prior_simulations("
-            f"'{samples_csv}', "
-            f"'{self.test_stats_csv}', "
-            f"{num_simulations}, "
-            f"'seed', {self.seed}, "
-            f"'model_script', '{self.model_script}', "
-            f"'local_debug', {str(self.local_debug).lower()}, "
-            f"'cache_dir', '{self.cache_dir}', "
-            f"'jobs_per_chunk', {self.jobs_per_chunk}, "
-            f"'use_cache', true); "
-            f"exit;"
-        )
+        # Get project root directory
+        project_root = Path(__file__).parent.parent.absolute()
 
-        print(f"\n  Calling MATLAB simulation...")
-        print(f"  Command: run_sbi_prior_simulations(...)")
+        if not self.local_debug:
+            # HPC mode: Use Python job submission (fast - no MATLAB startup)
+            print(f"\n  📤 Submitting jobs to HPC via Python...")
+            print(f"  Simulations: {num_simulations}")
+            print(f"  Jobs per chunk: {self.jobs_per_chunk}")
 
-        # Run MATLAB
-        result = subprocess.run(
-            ['matlab', '-batch', matlab_cmd],
-            capture_output=True,
-            text=True
-        )
+            # Import HPC job manager
+            from core.batch.hpc_job_manager import HPCJobManager
 
-        if result.returncode != 0:
-            print(f"\n  ❌ MATLAB simulation failed")
-            print(f"  STDOUT:\n{result.stdout}")
-            print(f"  STDERR:\n{result.stderr}")
-            raise RuntimeError(f"MATLAB simulation failed with return code {result.returncode}")
+            # Create job manager (loads from batch_credentials.yaml)
+            job_manager = HPCJobManager()
 
-        # Print MATLAB output
-        if result.stdout:
-            print(f"\n  MATLAB output:")
-            for line in result.stdout.split('\n'):
-                if line.strip():
-                    print(f"    {line}")
+            # Extract project name from test_stats_csv path
+            # Expected format: projects/{project_name}/...
+            project_name = 'pdac_2025'  # Default
+            test_stats_str = str(self.test_stats_csv)
+            if 'projects/' in test_stats_str:
+                parts = test_stats_str.split('projects/')[1].split('/')
+                if parts:
+                    project_name = parts[0]
 
-        # Load results from cache
-        # The MATLAB function saves results to cache and returns them
-        # We need to load the observables from the output
+            # Submit jobs via Python (no MATLAB startup!)
+            job_info = job_manager.submit_jobs(
+                samples_csv=samples_csv,
+                test_stats_csv=str(self.test_stats_csv),
+                model_script=self.model_script,
+                num_simulations=num_simulations,
+                project_name=project_name,
+                seed=self.seed,
+                jobs_per_chunk=self.jobs_per_chunk,
+                skip_sync=False  # Sync codebase first
+            )
 
-        # Find the cache file from MATLAB output
-        cache_key_line = [line for line in result.stdout.split('\n') if 'Results saved to:' in line]
-        if cache_key_line:
-            cache_file = cache_key_line[0].split('Results saved to:')[1].strip()
-            print(f"\n  Loading results from cache: {cache_file}")
+            print(f"  ✅ Jobs submitted: {', '.join(job_info.job_ids)}")
+            print(f"  📁 State file: {job_info.state_file}")
 
-            # Load MATLAB .mat file
-            mat_data = loadmat(cache_file)
-            observables_matrix = mat_data['observables_matrix']
+            # Wait for jobs to complete
+            self._wait_for_completion(job_info.job_ids, num_simulations)
+
+            # Collect results via Python (no MATLAB needed!)
+            print(f"\n  📥 Collecting results from HPC...")
+            observables_matrix = job_manager.collect_results(
+                state_file=job_info.state_file
+            )
+
+            print(f"  ✅ Collected {observables_matrix.shape[0]} simulations")
+            return observables_matrix
+
+        else:
+            # Local mode: Call batch_worker directly from Python
+            print(f"\n  🖥️  Running batch_worker locally...")
+            print(f"  Project root: {project_root}")
+
+            # Check cache first
+            import hashlib
+            import json
+            import os
+            import shutil
+
+            # Generate cache key from stable inputs (not temp file path)
+            # Read parameter values to create stable key
+            params_data = Path(samples_csv).read_text()
+            cache_inputs = f"{params_data}_{self.test_stats_csv}_{num_simulations}_{self.seed}"
+            cache_key = hashlib.md5(cache_inputs.encode()).hexdigest()[:8]
+            cache_file = self.cache_dir / f"sbi_prior_sims_{cache_key}.mat"
+
+            if cache_file.exists():
+                print(f"\n  ✅ Found cached results: {cache_file}")
+                # Load from cache
+                from scipy.io import loadmat
+                mat_data = loadmat(cache_file)
+                observables_matrix = mat_data['observables_matrix']
+                # Ensure 2D shape
+                if observables_matrix.ndim == 1:
+                    observables_matrix = observables_matrix.reshape(1, -1)
+                print(f"  ✅ Loaded {observables_matrix.shape[0]} simulations from cache")
+                return observables_matrix
+
+            print(f"  No cache found, running simulations...")
+
+            # Set up batch_worker input directory
+            project_name = 'pdac_2025'
+            input_dir = project_root / 'projects' / project_name / 'batch_jobs' / 'input'
+            output_dir = project_root / 'projects' / project_name / 'batch_jobs' / 'output'
+
+            input_dir.mkdir(parents=True, exist_ok=True)
+            output_dir.mkdir(parents=True, exist_ok=True)
+
+            # Copy parameter samples to input directory
+            params_dest = input_dir / 'params.csv'
+            shutil.copy(samples_csv, params_dest)
+            print(f"  ✓ Parameters copied to {params_dest}")
+
+            # Copy test statistics CSV to input directory
+            test_stats_dest = input_dir / 'test_stats.csv'
+            shutil.copy(self.test_stats_csv, test_stats_dest)
+            print(f"  ✓ Test statistics copied to {test_stats_dest}")
+
+            # Create job_config.json for batch_worker
+            job_config = {
+                'project_name': project_name,
+                'n_simulations': num_simulations,
+                'seed': self.seed,
+                'jobs_per_chunk': self.jobs_per_chunk,
+                'model_script': self.model_script or 'immune_oncology_model_PDAC',
+                'test_stats_csv': f'projects/{project_name}/batch_jobs/input/test_stats.csv',
+                'param_csv': f'projects/{project_name}/batch_jobs/input/params.csv'
+            }
+
+            job_config_file = input_dir / 'job_config.json'
+            with open(job_config_file, 'w') as f:
+                json.dump(job_config, f, indent=2)
+            print(f"  ✓ Job configuration created")
+
+            # Set SLURM environment variables for local execution
+            os.environ['SLURM_ARRAY_TASK_ID'] = '0'
+            os.environ['SLURM_JOB_ID'] = 'local'
+            os.environ['SLURMD_NODENAME'] = 'localhost'
+
+            # Call batch_worker directly
+            matlab_cmd = (
+                f"cd('{project_root}'); "
+                f"startup; "
+                f"batch_worker('{project_name}'); "
+                f"exit;"
+            )
+
+            # Run MATLAB from project root
+            result = subprocess.run(
+                ['matlab', '-batch', matlab_cmd],
+                capture_output=True,
+                text=True,
+                cwd=str(project_root)
+            )
+
+            if result.returncode != 0:
+                print(f"\n  ❌ MATLAB simulation failed")
+                print(f"  STDOUT:\n{result.stdout}")
+                print(f"  STDERR:\n{result.stderr}")
+                raise RuntimeError(f"MATLAB simulation failed with return code {result.returncode}")
+
+            # Print MATLAB output
+            if result.stdout:
+                print(f"\n  batch_worker output:")
+                for line in result.stdout.split('\n'):
+                    if line.strip():
+                        print(f"    {line}")
+
+            # Load results from batch_worker output
+            print(f"\n  📥 Loading results from batch_worker output...")
+            test_stats_output = output_dir / 'chunk_000_test_stats.csv'
+            if not test_stats_output.exists():
+                raise FileNotFoundError(f"Test statistics output not found: {test_stats_output}")
+
+            observables_matrix = np.loadtxt(test_stats_output, delimiter=',', ndmin=2)
+            # Ensure 2D shape (num_simulations, num_observables)
+            if observables_matrix.ndim == 1:
+                observables_matrix = observables_matrix.reshape(1, -1)
+            print(f"  ✓ Loaded {observables_matrix.shape[0]} simulations from batch_worker")
+
+            # Save to cache for next time
+            print(f"\n  💾 Saving to cache...")
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+
+            # Save in MATLAB .mat format for compatibility
+            from scipy.io import savemat
+            params_matrix = np.loadtxt(params_dest, delimiter=',', skiprows=1)
+
+            metadata = {
+                'samples_csv': samples_csv,
+                'test_stats_csv': str(self.test_stats_csv),
+                'n_simulations': num_simulations,
+                'seed': self.seed
+            }
+
+            savemat(cache_file, {
+                'params_matrix': params_matrix,
+                'observables_matrix': observables_matrix,
+                'metadata': metadata
+            })
+            print(f"  ✅ Results cached to: {cache_file}")
 
             return observables_matrix
-        else:
-            # Fallback: try to load from batch output directory
-            output_dir = Path('projects/pdac_2025/batch_jobs/output')
-            observables_file = output_dir / 'chunk_000_test_stats.csv'
 
-            if observables_file.exists():
-                print(f"  Loading observables from: {observables_file}")
-                observables_matrix = np.loadtxt(observables_file, delimiter=',')
-                return observables_matrix
-            else:
-                raise RuntimeError(
-                    f"Could not find observables output. "
-                    f"Expected cache file or {observables_file}"
+    def _load_batch_config(self) -> Dict:
+        """
+        Load batch configuration from batch_credentials.yaml.
+
+        Returns:
+            Dictionary with SSH and cluster configuration
+        """
+        if self.batch_config is not None:
+            return self.batch_config
+
+        config_file = Path('batch_credentials.yaml')
+        if not config_file.exists():
+            raise FileNotFoundError(
+                "batch_credentials.yaml not found. This file is required for HPC job monitoring."
+            )
+
+        with open(config_file, 'r') as f:
+            config = yaml.safe_load(f)
+
+        # Extract SSH settings
+        ssh_config = config.get('ssh', {})
+        self.batch_config = {
+            'ssh_host': ssh_config.get('host', ''),
+            'ssh_user': ssh_config.get('user', ''),
+            'ssh_key': ssh_config.get('key', ''),
+        }
+
+        if not self.batch_config['ssh_host']:
+            raise ValueError("SSH host not configured in batch_credentials.yaml")
+
+        return self.batch_config
+
+    def _validate_hpc_connection(self):
+        """
+        Validate SSH connection to HPC cluster (fast fail).
+
+        Raises:
+            RuntimeError: If SSH connection cannot be established
+        """
+        print(f"\n  🔍 Validating HPC connection...")
+
+        try:
+            # Import HPC job manager
+            from core.batch.hpc_job_manager import HPCJobManager
+
+            # Create job manager (loads from batch_credentials.yaml)
+            job_manager = HPCJobManager()
+
+            # Validate SSH connection (fast - should return in 1-2s)
+            job_manager.validate_ssh_connection(timeout=5)
+
+            print(f"  ✅ HPC connection validated ({job_manager.config.ssh_host})")
+
+        except FileNotFoundError as e:
+            raise FileNotFoundError(str(e))
+        except Exception as e:
+            raise RuntimeError(f"HPC connection validation failed: {e}")
+
+    def _check_job_status(self, job_id: str) -> Dict[str, int]:
+        """
+        Check status of SLURM job array via SSH.
+
+        Args:
+            job_id: SLURM job ID
+
+        Returns:
+            Dictionary with counts: {' completed': N, 'running': N, 'pending': N, 'failed': N}
+        """
+        config = self._load_batch_config()
+
+        # Build SSH command base
+        ssh_base = ['ssh']
+        if config['ssh_key']:
+            ssh_base.extend(['-i', config['ssh_key']])
+        ssh_base.extend([
+            '-o', 'BatchMode=yes',
+            '-o', 'StrictHostKeyChecking=no'
+        ])
+        ssh_base.append(f"{config['ssh_user']}@{config['ssh_host']}")
+
+        # Initialize status
+        status = {
+            'completed': 0,
+            'running': 0,
+            'pending': 0,
+            'failed': 0
+        }
+
+        try:
+            # First check squeue for active jobs (most reliable for running/pending)
+            # Use --array flag to get one entry per array task
+            ssh_cmd = ssh_base + [f'squeue -j {job_id} --array --format="%i %T" --noheader 2>/dev/null']
+            result = subprocess.run(
+                ssh_cmd,
+                capture_output=True,
+                text=True,
+                timeout=30
+            )
+
+            # Parse squeue output (active jobs only)
+            # Each line is "job_id state"
+            if result.returncode == 0 and result.stdout.strip():
+                lines = [line.strip() for line in result.stdout.split('\n') if line.strip()]
+                for line in lines:
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        state_upper = parts[1].upper()
+                        if 'RUNNING' in state_upper:
+                            status['running'] += 1
+                        elif 'PENDING' in state_upper:
+                            status['pending'] += 1
+
+            # If no active jobs in squeue, check sacct for completed/failed jobs
+            # Use starttime filter to avoid picking up old jobs
+            # Use --allocations flag to get only main job steps, not .batch/.extern sub-steps
+            if status['running'] == 0 and status['pending'] == 0:
+                ssh_cmd = ssh_base + [
+                    f'sacct -j {job_id} --format=JobID,State --noheader --parsable2 '
+                    f'--allocations --starttime=now-1hour 2>/dev/null'
+                ]
+                result = subprocess.run(
+                    ssh_cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=30
                 )
+
+                if result.returncode == 0 and result.stdout.strip():
+                    lines = [line.strip() for line in result.stdout.split('\n') if line.strip()]
+                    # Parse "jobid|state" format, skip sub-steps like ".batch"
+                    for line in lines:
+                        parts = line.split('|')
+                        if len(parts) >= 2:
+                            job_part = parts[0]
+                            state = parts[1]
+                            # Only count main array tasks, not sub-steps
+                            if '_' in job_part and '.' not in job_part:
+                                state_upper = state.upper()
+                                if 'COMPLETED' in state_upper:
+                                    status['completed'] += 1
+                                elif 'FAILED' in state_upper or 'CANCELLED' in state_upper or 'TIMEOUT' in state_upper:
+                                    status['failed'] += 1
+                                elif 'RUNNING' in state_upper:
+                                    status['running'] += 1
+                                elif 'PENDING' in state_upper:
+                                    status['pending'] += 1
+
+            return status
+
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("SSH connection timeout while checking job status")
+        except Exception as e:
+            raise RuntimeError(f"Failed to check job status: {e}")
+
+    def _wait_for_completion(self, job_ids: List[str], num_simulations: int):
+        """
+        Wait for HPC jobs to complete with progress updates.
+
+        Args:
+            job_ids: List of SLURM job IDs to monitor
+            num_simulations: Expected number of simulations
+        """
+        print(f"\n  ⏳ Waiting for HPC jobs to complete...")
+        print(f"  📊 Monitoring {len(job_ids)} job(s)")
+
+        # Give SLURM a few seconds to register the jobs before first check
+        print(f"  ⏸️  Waiting 5s for job registration...")
+        time.sleep(5)
+
+        start_time = time.time()
+        last_status = None
+
+        while True:
+            # Check status of all jobs
+            total_status = {
+                'completed': 0,
+                'running': 0,
+                'pending': 0,
+                'failed': 0
+            }
+
+            for job_id in job_ids:
+                try:
+                    status = self._check_job_status(job_id)
+                    for key in total_status:
+                        total_status[key] += status[key]
+                except Exception as e:
+                    print(f"  ⚠️  Warning: Could not check status for job {job_id}: {e}")
+
+            # Calculate progress
+            total_tasks = sum(total_status.values())
+            if total_tasks > 0:
+                completed_pct = (total_status['completed'] / total_tasks) * 100
+            else:
+                completed_pct = 0
+
+            # Print status update if changed
+            if total_status != last_status:
+                elapsed = time.time() - start_time
+                elapsed_str = f"{int(elapsed // 60)}m {int(elapsed % 60)}s"
+
+                print(f"  📊 Progress: {total_status['completed']}/{total_tasks} tasks completed ({completed_pct:.1f}%)")
+                print(f"     Running: {total_status['running']}, Pending: {total_status['pending']}, Failed: {total_status['failed']}")
+                print(f"  ⏱️  Elapsed: {elapsed_str}")
+
+                last_status = total_status.copy()
+
+            # Check if all jobs completed or failed
+            active_jobs = total_status['running'] + total_status['pending']
+
+            # Only break if we've seen tasks and they're all done
+            if total_tasks > 0 and active_jobs == 0:
+                print(f"  ✅ All jobs completed!")
+                if total_status['failed'] > 0:
+                    print(f"  ⚠️  Warning: {total_status['failed']} task(s) failed")
+                break
+
+            # Check timeout
+            if self.max_wait_time and (time.time() - start_time) > self.max_wait_time:
+                raise TimeoutError(
+                    f"Job monitoring timeout after {self.max_wait_time}s. "
+                    f"Jobs may still be running on HPC."
+                )
+
+            # Wait before next check
+            print(f"  💤 Checking again in {self.poll_interval}s...")
+            time.sleep(self.poll_interval)
 
 
 def qsp_simulator(
@@ -244,7 +608,9 @@ def qsp_simulator(
     local_debug: bool = True,
     cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_prior_simulations',
     seed: int = 2025,
-    jobs_per_chunk: int = 20
+    jobs_per_chunk: int = 20,
+    poll_interval: int = 30,
+    max_wait_time: Optional[int] = None
 ) -> QSPSimulator:
     """
     Create a QSP simulator for SBI workflows.
@@ -261,6 +627,8 @@ def qsp_simulator(
         cache_dir: Directory for caching simulation results
         seed: Random seed for reproducibility
         jobs_per_chunk: Number of jobs per HPC array task (default: 20)
+        poll_interval: Seconds between job status checks when using HPC (default: 30)
+        max_wait_time: Maximum wait time in seconds before timeout (default: None, no timeout)
 
     Returns:
         Callable simulator compatible with simulate_for_sbi
@@ -279,7 +647,8 @@ def qsp_simulator(
             test_stats_csv='projects/pdac_2025/cache/test_stats.csv',
             priors_csv=priors_csv,
             local_debug=False,
-            jobs_per_chunk=50
+            jobs_per_chunk=50,
+            poll_interval=60  # Check every minute
         )
 
         # Generate training data
@@ -292,5 +661,7 @@ def qsp_simulator(
         local_debug=local_debug,
         cache_dir=cache_dir,
         seed=seed,
-        jobs_per_chunk=jobs_per_chunk
+        jobs_per_chunk=jobs_per_chunk,
+        poll_interval=poll_interval,
+        max_wait_time=max_wait_time
     )
