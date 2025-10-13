@@ -243,19 +243,13 @@ class QSPSimulator:
                 skip_sync=False  # Sync codebase first
             )
 
-            print(f"  ✅ Jobs submitted: {', '.join(job_info.job_ids)}")
-            print(f"  📁 State file: {job_info.state_file}")
-
             # Wait for jobs to complete
             self._wait_for_completion(job_info.job_ids, num_simulations)
 
             # Collect results via Python (no MATLAB needed!)
-            print(f"\n  📥 Collecting results from HPC...")
             observables_matrix = job_manager.collect_results(
                 state_file=job_info.state_file
             )
-
-            print(f"  ✅ Collected {observables_matrix.shape[0]} simulations")
 
             # Save to cache for next time
             print(f"\n  💾 Saving to cache...")
@@ -563,7 +557,6 @@ class QSPSimulator:
         time.sleep(5)
 
         start_time = time.time()
-        last_status = None
 
         while True:
             # Check status of all jobs
@@ -589,16 +582,13 @@ class QSPSimulator:
             else:
                 completed_pct = 0
 
-            # Print status update if changed
-            if total_status != last_status:
-                elapsed = time.time() - start_time
-                elapsed_str = f"{int(elapsed // 60)}m {int(elapsed % 60)}s"
+            # Show progress after every check
+            elapsed = time.time() - start_time
+            elapsed_str = f"{int(elapsed // 60)}m {int(elapsed % 60)}s"
 
-                print(f"  📊 Progress: {total_status['completed']}/{total_tasks} tasks completed ({completed_pct:.1f}%)")
-                print(f"     Running: {total_status['running']}, Pending: {total_status['pending']}, Failed: {total_status['failed']}")
-                print(f"  ⏱️  Elapsed: {elapsed_str}")
-
-                last_status = total_status.copy()
+            print(f"  📊 {total_status['completed']}/{total_tasks} done ({completed_pct:.1f}%) | "
+                  f"Running: {total_status['running']}, Pending: {total_status['pending']}, "
+                  f"Failed: {total_status['failed']} | Elapsed: {elapsed_str}")
 
             # Check if all jobs completed or failed
             active_jobs = total_status['running'] + total_status['pending']
@@ -618,7 +608,6 @@ class QSPSimulator:
                 )
 
             # Wait before next check
-            print(f"  💤 Checking again in {self.poll_interval}s...")
             time.sleep(self.poll_interval)
 
 
