@@ -103,7 +103,8 @@ def bayesflow_simulator(prior_samples):
         prior_samples: Dict with parameter samples from prior_fn()
 
     Returns:
-        Dict with 'observables' key containing simulation outputs
+        Dict with 'sim_data' key containing simulation outputs (test statistics)
+        BayesFlow 2.0 convention: use 'sim_data' which will be renamed to 'summary_variables'
     """
     # Extract parameters from dict and convert to tensor
     param_values = [prior_samples[f"param_{i}"] for i in range(len(prior_samples))]
@@ -113,7 +114,8 @@ def bayesflow_simulator(prior_samples):
     x = qsp_sim(theta)
 
     # Convert to numpy and return as dict
-    return {"observables": x.squeeze().numpy()}
+    # Use 'sim_data' as BayesFlow 2.0 convention
+    return {"sim_data": x.squeeze().numpy()}
 
 
 # Create BayesFlow simulator
@@ -124,13 +126,17 @@ simulator = bf.make_simulator([prior_fn, bayesflow_simulator])
 # 3. Configure Data Adapter
 # ============================================================================
 # Adapter transforms data between simulator output and neural network input
+# BayesFlow 2.0 uses specific naming conventions:
+# - summary_variables: data to be summarized by summary network
+# - inference_variables: parameters to infer
 param_keys = [f"param_{i}" for i in range(num_params)]
 
 adapter = (
     bf.adapters.Adapter()
     .convert_dtype("float64", "float32")  # Convert to float32 for neural nets
+    .rename("sim_data", "summary_variables")  # BayesFlow 2.0 convention for observables
     .concatenate(param_keys, into="inference_variables")  # Combine all parameters
-    .log(["inference_variables", "observables"], p1=True)  # Log transform with +1 offset
+    .log(["inference_variables", "summary_variables"], p1=True)  # Log transform with +1 offset
 )
 
 
@@ -209,7 +215,8 @@ x_o = get_observed_data(TEST_STATS_CSV)
 print(f"  Observed data (x_o): {x_o.shape}")
 
 # Prepare conditions for BayesFlow
-conditions = {"observables": x_o.numpy()[None, :]}  # Add batch dimension
+# BayesFlow 2.0: use 'summary_variables' key (matching adapter output)
+conditions = {"summary_variables": x_o.numpy()[None, :]}  # Add batch dimension
 
 # Sample from posterior
 print(f"  Sampling from posterior (1000 samples)...")
