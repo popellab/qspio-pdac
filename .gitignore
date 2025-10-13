@@ -54,3 +54,5 @@ parameters/**/parameter_description.md
 parameters/**/model_context.md
 
 scratch
+
+sbi-logs
