@@ -2,18 +2,21 @@ function batch_worker(project_name)
 %BATCH_WORKER Execute PSA simulation for a chunk of patients (SLURM array job)
 %
 % This function runs on SLURM compute nodes to process a subset of patients.
-% It regenerates parameters from seed and extracts its assigned chunk based on
+% It reads job configuration from JSON and extracts its assigned chunk based on
 % SLURM_ARRAY_TASK_ID.
 %
 % Inputs:
 %   project_name   - Project name (e.g., 'pdac_2025') - optional, will detect if not provided
 %
 % The function expects to find:
-%   - Model data in 'projects/{project_name}/batch_jobs/input/model_config.mat'
-%   - PSA setup script in 'projects/{project_name}/batch_jobs/input/psa_params_setup.m'
+%   - Job configuration in 'projects/{project_name}/batch_jobs/input/job_config.json'
+%   - Parameter samples CSV in the location specified by job_config.json
+%   - Test statistics CSV in the location specified by job_config.json
 %
 % Outputs:
 %   - Saves results to 'projects/{project_name}/batch_jobs/output/chunk_XXX_results.mat'
+%   - Saves test statistics to 'projects/{project_name}/batch_jobs/output/chunk_XXX_test_stats.csv'
+%   - Saves status to 'projects/{project_name}/batch_jobs/output/chunk_XXX_status.csv'
 
 try
     fprintf('🚀 PSA Worker starting (SLURM array job)\n');
@@ -47,22 +50,36 @@ try
     fprintf('   Working directory: %s\n', current_dir);
     fprintf('   Base directory: %s\n', base_dir);
 
-    % Load PSA parameter setup script
-    psa_setup_file = fullfile(input_dir, 'psa_params_setup.m');
-    if ~exist(psa_setup_file, 'file')
-        error('PSA setup file not found: %s', psa_setup_file);
+    % Load job configuration from JSON (replaces PSA setup script and model config)
+    job_config_file = fullfile(input_dir, 'job_config.json');
+    if ~exist(job_config_file, 'file')
+        error('Job config file not found: %s', job_config_file);
     end
-    run(psa_setup_file);  % Defines: seed, n_patients, jobs_per_chunk, param_csv_file (or params_in)
 
-    fprintf('   PSA config: %d patients, seed=%d, chunk size=%d\n', ...
+    fprintf('   Loading job configuration from JSON...\n');
+    fid = fopen(job_config_file, 'r');
+    raw_json = fread(fid, inf);
+    fclose(fid);
+    str_json = char(raw_json');
+    job_config = jsondecode(str_json);
+
+    % Extract configuration values
+    n_patients = job_config.n_simulations;
+    seed = job_config.seed;
+    jobs_per_chunk = job_config.jobs_per_chunk;
+    model_script = job_config.model_script;
+    param_csv_file = fullfile(current_dir, job_config.param_csv);
+    test_stats_csv_file = fullfile(current_dir, job_config.test_stats_csv);
+
+    fprintf('   Job config: %d patients, seed=%d, chunk size=%d\n', ...
         n_patients, seed, jobs_per_chunk);
+    fprintf('   Model script: %s\n', model_script);
 
-    % Load model data
-    model_file = fullfile(input_dir, 'model_config.mat');
-    if ~exist(model_file, 'file')
-        error('Model data file not found: %s', model_file);
-    end
-    model_data = load(model_file);
+    % Build model_data structure (for compatibility with existing code)
+    model_data = struct();
+    model_data.config = struct();
+    model_data.config.model_script = model_script;
+    model_data.project_name = project_name;
     
     % Recreate model on remote worker instead of using serialized model
     fprintf('   Recreating model on remote worker...\n');
@@ -119,32 +136,18 @@ try
 
     fprintf('   Model recreated successfully\n');
 
-    % Generate parameters (deterministic due to seed)
-    fprintf('   Generating parameters...\n');
-    if exist('param_csv_file', 'var') && ~isempty(param_csv_file)
-        % CSV-based parameter generation
-        fprintf('   Loading parameters from CSV: %s\n', param_csv_file);
-        params_in = load_sbi_priors_csv(param_csv_file);
-    elseif exist('params_in', 'var')
-        % Manual params_in already loaded from script
-        fprintf('   Using manual params_in from setup script\n');
-    else
-        error('No parameter source found in psa_params_setup.m');
-    end
+    % Load parameter samples from CSV (always from Python)
+    fprintf('   Loading parameters from CSV: %s\n', param_csv_file);
+    params_in = load_parameter_samples_csv(param_csv_file);
 
-    % Filter parameters to match model (same logic as PSA script)
-    params_to_keep = {};
+    fprintf('   Using pre-loaded parameter samples (%d samples)\n', size(params_in.all, 1));
+
+    % Populate LHS fields from params.all matrix (needed for variant creation)
     for i = 1:length(params_in.names)
-        param_name = params_in.names{i};
-        param_obj = sbioselect(model, 'Type', 'parameter', 'Name', param_name);
-        if ~isempty(param_obj)
-            params_to_keep = [params_to_keep; param_name];
-        end
+        pname = params_in.names{i};
+        params_in.(pname).LHS = params_in.all(:, i);
     end
-    params_in.names = params_to_keep;
-
-    % Generate LHS samples (all workers generate same samples due to seed)
-    params_in = generate_parameter_samples(model, params_in, n_patients, 'seed', seed);
+    fprintf('   Populated LHS fields for %d parameters\n', length(params_in.names))
 
     % Calculate my patient range based on array index
     start_patient = array_idx * jobs_per_chunk + 1;
@@ -176,10 +179,14 @@ try
     fprintf('   Postprocessing results...\n');
     outputs = struct();
 
-    % Get postproc_config from model_data
+    % Build postproc_config from JSON configuration
     postproc_config = struct();
-    if isfield(model_data, 'postproc_config')
-        postproc_config = model_data.postproc_config;
+
+    % Configure test statistics extraction if test_stats_csv was provided
+    if exist('test_stats_csv_file', 'var') && ~isempty(test_stats_csv_file) && exist(test_stats_csv_file, 'file')
+        fprintf('   Configuring test statistics from: %s\n', test_stats_csv_file);
+        postproc_config.test_stats = struct();
+        postproc_config.test_stats.csv_file = test_stats_csv_file;
     end
 
     % Extract metrics if configured
@@ -269,8 +276,19 @@ for i = 1:n_patients
     t_patient_start = tic;
 
     % Progress indicator
-    fprintf('     [%s] Patient %d/%d (global ID: %d) - ', ...
+    fprintf('     [%s] Patient %d/%d (global ID: %d)\n', ...
         datestr(now, 'HH:MM:SS'), i, n_patients, patient_global_id);
+
+    % Log first 3 parameter values for this patient
+    fprintf('       Parameters (first 3): ');
+    for j = 1:min(3, length(chunk_params.names))
+        pname = chunk_params.names{j};
+        if isfield(chunk_params, pname) && isfield(chunk_params.(pname), 'LHS')
+            pval = chunk_params.(pname).LHS(i);
+            fprintf('%s=%.3e ', pname, pval);
+        end
+    end
+    fprintf('\n       ');
 
     % Clean up previous model copy
     if i > 1, delete(model_copy); end
