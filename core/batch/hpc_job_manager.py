@@ -968,13 +968,19 @@ echo "Derivation completed at $(date)"
         Download and combine derived test statistics from HPC.
 
         Args:
-            pool_path: Path to simulation pool on HPC
+            pool_path: Path to simulation pool on HPC (may contain $HOME)
             test_stats_hash: Hash of test statistics CSV
             local_dest: Local destination directory
 
         Returns:
             Numpy array of test statistics (n_sims x n_test_stats)
         """
+        # Expand $HOME if present (needed for scp)
+        if '$HOME' in pool_path:
+            status, home_dir = self._ssh_exec('echo $HOME')
+            pool_path = pool_path.replace('$HOME', home_dir.strip())
+            print(f"   → Expanded pool path: {pool_path}")
+
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
 
         print(f"   → Test stats directory: {test_stats_dir}")
