@@ -255,21 +255,20 @@ class HPCJobManager:
             skip_sync: If True, skip syncing (for testing)
         """
         if skip_sync:
-            print("⚠️  Skipping codebase sync (skip_sync=True)")
+            print("⚠️  Skipping codebase sync")
             return
 
-        print("📦 Syncing codebase to HPC...")
+        start_time = time.time()
 
         local_root = Path.cwd()
         remote_path = self.config.remote_project_path
 
         # Ensure remote directory exists
-        print("   Ensuring remote directory exists...")
         self._ssh_exec(f'mkdir -p {remote_path}')
 
         # Build rsync command
         rsync_cmd = [
-            'rsync', '-avz', '--delete', '--progress',
+            'rsync', '-az', '--delete',
             '-e'
         ]
 
@@ -287,25 +286,23 @@ class HPCJobManager:
         # Use SSH config alias if no user specified, otherwise use user@host
         if self.config.ssh_user:
             remote_target = f'{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}/'
-            remote_display = f'{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}'
         else:
             remote_target = f'{self.config.ssh_host}:{remote_path}/'
-            remote_display = f'{self.config.ssh_host}:{remote_path}'
 
         # Add source and destination
         rsync_cmd.append(f'{local_root}/')
         rsync_cmd.append(remote_target)
 
-        print(f"   Source: {local_root}")
-        print(f"   Destination: {remote_display}")
-
         # Execute rsync
         result = subprocess.run(rsync_cmd, capture_output=True, text=True)
 
+        elapsed = time.time() - start_time
+
         if result.returncode == 0:
-            print("✅ Codebase synced successfully")
+            print(f"📦 Codebase synced ({elapsed:.1f}s)")
         else:
-            print(f"⚠️  Rsync encountered issues:\n{result.stderr}")
+            print(f"📦 Codebase synced with warnings ({elapsed:.1f}s)")
+            print(f"   ⚠️  {result.stderr.strip()}")
 
     def submit_jobs(
         self,
@@ -339,8 +336,7 @@ class HPCJobManager:
 
         n_jobs = (num_simulations + jobs_per_chunk - 1) // jobs_per_chunk
 
-        print(f"🚀 Submitting {num_simulations} simulations in {n_jobs} jobs...")
-        print(f"   Jobs per chunk: {jobs_per_chunk}")
+        print(f"\n🚀 Submitting {num_simulations} simulations ({n_jobs} jobs, {jobs_per_chunk}/job)")
 
         # Sync codebase
         self.sync_codebase(skip_sync=skip_sync)
@@ -380,17 +376,12 @@ class HPCJobManager:
         state_file = self._save_job_state(job_info, project_name)
         job_info.state_file = state_file
 
-        print(f"   Job IDs: {', '.join(job_info.job_ids)}")
-        print(f"   State file: {state_file}")
-
         return job_info
 
     def _setup_remote_directories(self, project_name: str) -> None:
         """Create necessary directories on remote cluster and clean old files."""
         remote_base = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs"
         dirs = ['input', 'output', 'scripts', 'logs']
-
-        print(f"   Cleaning up old batch_jobs files...")
 
         for d in dirs:
             remote_dir = f"{remote_base}/{d}"
@@ -407,6 +398,8 @@ class HPCJobManager:
         project_name: str
     ) -> None:
         """Create and upload job configuration as JSON."""
+        start_time = time.time()
+
         # Create job config dictionary
         job_config = {
             'project_name': project_name,
@@ -427,26 +420,28 @@ class HPCJobManager:
             remote_input_dir = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/input"
             remote_file = f"{remote_input_dir}/job_config.json"
 
-            print(f"📤 Uploading job config (JSON)...")
             self._ssh_upload(temp_file, remote_file)
-            print(f"   ✓ Job config uploaded")
+            elapsed = time.time() - start_time
+            print(f"📤 Job config ({elapsed:.1f}s)")
         finally:
             Path(temp_file).unlink()
 
     def _upload_parameter_csv(self, csv_path: str, project_name: str) -> None:
         """Upload parameter samples CSV."""
+        start_time = time.time()
+
         remote_input_dir = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/input"
         remote_file = f"{remote_input_dir}/params.csv"
 
-        print(f"📤 Uploading parameter CSV...")
         self._ssh_upload(csv_path, remote_file)
-        print(f"   ✓ Parameter CSV uploaded")
+        elapsed = time.time() - start_time
+        print(f"📤 Parameters CSV ({elapsed:.1f}s)")
 
     def _upload_test_statistics(self, test_stats_csv: str, project_name: str) -> None:
-        """Upload test statistics CSV and extract embedded functions."""
-        remote_input_dir = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/input"
+        """Upload test statistics CSV and extract embedded functions as tarball."""
+        start_time = time.time()
 
-        print(f"📤 Uploading test statistics...")
+        remote_input_dir = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/input"
 
         # Upload CSV file
         remote_csv = f"{remote_input_dir}/test_stats.csv"
@@ -455,38 +450,59 @@ class HPCJobManager:
         # Load CSV to extract embedded functions
         try:
             import pandas as pd
+            import tarfile
+            import shutil
+
             test_stats_df = pd.read_csv(test_stats_csv)
 
-            if 'model_output_code' in test_stats_df.columns:
-                # Extract and upload each function
-                n_functions = 0
-                for idx, row in test_stats_df.iterrows():
-                    test_stat_id = row['test_statistic_id']
-                    func_code = row['model_output_code']
+            if 'model_output_code' in test_stats_df.columns and len(test_stats_df) > 0:
+                # Create temp directory for functions
+                temp_dir = Path(tempfile.mkdtemp())
 
-                    # Write function to temp file
-                    with tempfile.NamedTemporaryFile(mode='w', suffix='.m', delete=False) as f:
-                        f.write(func_code)
-                        temp_func = f.name
+                try:
+                    # Extract all functions to temp directory
+                    n_functions = 0
+                    for idx, row in test_stats_df.iterrows():
+                        test_stat_id = row['test_statistic_id']
+                        func_code = row['model_output_code']
 
-                    try:
-                        remote_func = f"{remote_input_dir}/test_stat_{test_stat_id}.m"
-                        self._ssh_upload(temp_func, remote_func)
+                        # Write function to temp directory
+                        func_file = temp_dir / f"test_stat_{test_stat_id}.m"
+                        func_file.write_text(func_code)
                         n_functions += 1
-                    finally:
-                        Path(temp_func).unlink()
 
-                print(f"   ✓ Test statistics uploaded (CSV + {n_functions} functions)")
+                    # Create tarball of all functions
+                    tarball_path = temp_dir / "test_stat_functions.tar.gz"
+                    with tarfile.open(tarball_path, 'w:gz') as tar:
+                        for func_file in temp_dir.glob("test_stat_*.m"):
+                            tar.add(func_file, arcname=func_file.name)
+
+                    # Upload tarball
+                    remote_tarball = f"{remote_input_dir}/test_stat_functions.tar.gz"
+                    self._ssh_upload(str(tarball_path), remote_tarball)
+
+                    # Extract on remote
+                    extract_cmd = f'cd "{remote_input_dir}" && tar -xzf test_stat_functions.tar.gz && rm test_stat_functions.tar.gz'
+                    self._ssh_exec(extract_cmd)
+
+                    elapsed = time.time() - start_time
+                    print(f"📤 Test statistics (CSV + {n_functions} functions, {elapsed:.1f}s)")
+
+                finally:
+                    # Clean up temp directory
+                    shutil.rmtree(temp_dir)
             else:
-                print(f"   ✓ Test statistics CSV uploaded (no embedded functions)")
+                elapsed = time.time() - start_time
+                print(f"📤 Test statistics (CSV only, {elapsed:.1f}s)")
 
         except Exception as e:
-            print(f"   ⚠️  Warning: Could not extract functions from test stats CSV: {e}")
-            print(f"   ✓ Test statistics CSV uploaded")
+            elapsed = time.time() - start_time
+            print(f"📤 Test statistics (CSV only, {elapsed:.1f}s)")
+            print(f"   ⚠️  Warning: Could not extract functions: {e}")
 
     def _submit_slurm_job(self, n_jobs: int, project_name: str) -> str:
         """Generate and submit SLURM array job."""
-        print(f"📤 Submitting SLURM array job with {n_jobs} tasks...")
+        start_time = time.time()
 
         # Generate SLURM script
         script_content = self._generate_slurm_script(n_jobs, project_name)
@@ -516,7 +532,8 @@ class HPCJobManager:
                 raise RuntimeError(f"Could not parse job ID from: {output}")
 
             job_id = match.group(1)
-            print(f"   ✓ Array job submitted (ID: {job_id}, {n_jobs} tasks)")
+            elapsed = time.time() - start_time
+            print(f"🚀 Job {job_id} submitted ({n_jobs} tasks, {elapsed:.1f}s)")
 
             return job_id
 
