@@ -704,25 +704,50 @@ echo "Job completed at $(date)"
         pool_name = f"{model_version}_{priors_hash[:8]}"
         pool_path = f"~/data/qsp_simulations/{pool_name}"
 
-        # Check if manifest exists
-        manifest_path = f"{pool_path}/manifest.json"
-        status, output = self._ssh_exec(f'test -f "{manifest_path}" && cat "{manifest_path}"')
+        # Check if pool directory exists and count Parquet files
+        # First check if directory exists
+        status, _ = self._ssh_exec(f'test -d "{pool_path}"')
 
         if status != 0:
-            # Pool doesn't exist
+            # Pool directory doesn't exist
+            return False, pool_path, 0
+
+        # Count Parquet files and sum simulations
+        # Each Parquet file has format: batch_XXX_YYYYMMDD_HHMMSS_NNNsims_seedSSS.parquet
+        count_cmd = f'''
+            cd "{pool_path}" 2>/dev/null && \
+            if [ -f manifest.json ]; then
+                # Use manifest if available (faster)
+                cat manifest.json
+            else
+                # Count simulations from Parquet filenames
+                ls batch_*.parquet 2>/dev/null | \
+                grep -oE '[0-9]+sims' | \
+                sed 's/sims//' | \
+                awk '{{sum+=$1}} END {{print sum}}'
+            fi
+        '''
+        status, output = self._ssh_exec(count_cmd)
+
+        if status != 0:
+            # Failed to count
             return False, pool_path, 0
 
         try:
+            # Try to parse as JSON manifest first
             import json
             manifest = json.loads(output)
             n_available = manifest.get('total_simulations', 0)
-            has_enough = n_available >= n_requested
-
-            return has_enough, pool_path, n_available
-
         except Exception:
-            # Failed to parse manifest
-            return False, pool_path, 0
+            # Parse as simple number (from awk sum)
+            try:
+                n_available = int(output.strip()) if output.strip().isdigit() else 0
+            except Exception:
+                n_available = 0
+
+        has_enough = n_available >= n_requested
+
+        return has_enough, pool_path, n_available
 
     def check_hpc_test_stats(
         self,
