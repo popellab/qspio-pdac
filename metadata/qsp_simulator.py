@@ -247,17 +247,19 @@ class QSPSimulator:
                         print(f"   ✗ Derivation did not produce expected output!")
                         print(f"   → Checking derivation logs on HPC...")
 
-                        # Try to get error logs
-                        log_cmd = f'ls -lt /tmp/qsp_derive_{test_stats_hash[:8]}/derive_*.err 2>/dev/null | head -3'
+                        # Try to get error logs from batch_jobs/logs directory
+                        project_name = 'pdac_2025'  # Extract from self if needed
+                        log_path = f"{job_manager.config.remote_project_path}/projects/{project_name}/batch_jobs/logs"
+                        log_cmd = f'ls -lt "{log_path}"/qsp_derive_*.err 2>/dev/null | head -3'
                         status, log_output = job_manager._ssh_exec(log_cmd)
 
                         if status == 0 and log_output.strip():
-                            print(f"   → Recent error logs:")
+                            print(f"   → Recent derivation error logs:")
                             print(f"     {log_output.strip()}")
 
                         raise RuntimeError(
                             f"Derivation job completed but did not produce test statistics. "
-                            f"Check HPC logs at: /tmp/qsp_derive_{test_stats_hash[:8]}/derive_*.err"
+                            f"Check HPC logs at: {log_path}/qsp_derive_*.err"
                         )
 
                     print(f"   ✓ Derivation output verified")

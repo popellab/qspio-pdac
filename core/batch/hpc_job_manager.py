@@ -875,7 +875,7 @@ echo "Job completed at $(date)"
 
         # Generate SLURM script
         slurm_script = self._generate_derivation_slurm_script(
-            pool_path, remote_config, remote_temp, n_batches
+            pool_path, remote_config, remote_temp, n_batches, project_name
         )
 
         # Upload SLURM script
@@ -909,10 +909,12 @@ echo "Job completed at $(date)"
         pool_path: str,
         config_file: str,
         temp_dir: str,
-        n_batches: int
+        n_batches: int,
+        project_name: str
     ) -> str:
         """Generate SLURM script for test statistics derivation."""
         project_path = self.config.remote_project_path
+        log_dir = f"{project_path}/projects/{project_name}/batch_jobs/logs"
 
         script = f"""#!/bin/bash
 #SBATCH --job-name=qsp_derive
@@ -920,8 +922,8 @@ echo "Job completed at $(date)"
 #SBATCH --time=01:00:00
 #SBATCH --mem=4G
 #SBATCH --array=0-{n_batches-1}
-#SBATCH --output={temp_dir}/derive_%A_%a.out
-#SBATCH --error={temp_dir}/derive_%A_%a.err
+#SBATCH --output={log_dir}/qsp_derive_%A_%a.out
+#SBATCH --error={log_dir}/qsp_derive_%A_%a.err
 
 echo "Starting test statistics derivation at $(date)"
 echo "Array task ID: $SLURM_ARRAY_TASK_ID"
@@ -978,10 +980,14 @@ echo "Derivation completed at $(date)"
             print(f"     {line}")
 
         if 'DIRECTORY_NOT_FOUND' in output:
+            # Determine likely project name for better error message
+            project_name = 'pdac_2025'  # Could be passed as parameter if needed
+            log_path = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/logs"
+
             raise RuntimeError(
                 f"Test statistics directory not found on HPC: {test_stats_dir}\n"
                 f"This suggests the derivation job failed. Check logs on HPC:\n"
-                f"  ssh <hpc> 'ls -lt /tmp/qsp_derive_{test_stats_hash[:8]}/derive_*.err'"
+                f"  {log_path}/qsp_derive_*.err"
             )
 
         # First, combine chunks on HPC
