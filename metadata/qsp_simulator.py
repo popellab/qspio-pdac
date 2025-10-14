@@ -28,6 +28,7 @@ import torch
 import time
 import re
 import yaml
+import hashlib
 from pathlib import Path
 from typing import Union, Tuple, Optional, Dict, List
 from scipy.io import loadmat
@@ -123,11 +124,14 @@ class QSPSimulator:
 
     def __call__(self, theta: torch.Tensor) -> torch.Tensor:
         """
-        Run QSP simulation for given parameter values.
+        Run QSP simulation for given parameter values with HPC-based caching.
 
-        This method is called by sbi.inference.simulate_for_sbi to generate
-        observables for parameter samples. Uses simulation pool for caching
-        and reuse across runs.
+        New workflow:
+        1. Check local cache for test statistics
+        2. Check HPC for full simulations
+        3. Check HPC for derived test statistics (or derive them)
+        4. Download and cache locally
+        5. Return test statistics
 
         Args:
             theta: Parameter tensor of shape (num_simulations, num_params)
@@ -145,43 +149,79 @@ class QSPSimulator:
 
         print(f"\n🔬 QSP Simulator: {self.model_version} ({num_simulations} simulations)")
 
-        # Initialize simulation pool manager
-        from metadata.simulation_pool import SimulationPoolManager
-        pool_manager = SimulationPoolManager(
-            cache_dir=self.cache_dir,
-            model_version=self.model_version,
-            model_description=self.model_description,
-            priors_csv=self.priors_csv,
-            test_stats_csv=self.test_stats_csv,
-            model_script=self.model_script
-        )
+        # Compute hash keys
+        priors_hash = self._compute_priors_hash()
+        test_stats_hash = self._compute_test_stats_hash()
 
-        # Check available simulations in pool
-        available = pool_manager.get_available_simulations()
+        # 1. Check local cache first (fast path)
+        local_cache_key = hashlib.sha256(
+            (priors_hash + test_stats_hash + self.model_version).encode()
+        ).hexdigest()[:16]
+        local_cache_dir = self.cache_dir / f"{self.model_version}_{local_cache_key}"
+        local_cache_file = local_cache_dir / "test_stats.npy"
 
-        if available >= num_simulations:
-            # Load from pool (randomly sample if more than needed)
-            print(f"   ✅ Loaded {num_simulations} from pool (no new simulations needed)")
-            _, observables_np = pool_manager.load_simulations(num_simulations, self.rng)
-            observables = torch.tensor(observables_np, dtype=torch.float32)
-            return observables
+        if local_cache_file.exists():
+            try:
+                cached_test_stats = np.load(local_cache_file)
+                if cached_test_stats.shape[0] >= num_simulations:
+                    # Sample subset if we have more than needed
+                    if cached_test_stats.shape[0] > num_simulations:
+                        indices = self.rng.choice(cached_test_stats.shape[0], size=num_simulations, replace=False)
+                        cached_test_stats = cached_test_stats[indices]
+                    print(f"   ✅ Loaded {num_simulations} from local cache")
+                    return torch.tensor(cached_test_stats, dtype=torch.float32)
+            except Exception as e:
+                print(f"   ⚠️  Failed to load local cache: {e}")
 
-        # Need more simulations
-        n_needed = num_simulations - available
-        print(f"   🔄 Pool has {available}, running {n_needed} more...")
+        # 2. Check HPC for full simulations (if not using local mode)
+        if not self.local_debug:
+            from core.batch.hpc_job_manager import HPCJobManager
+            job_manager = HPCJobManager()
 
-        # Load existing from pool if any
-        params_existing = None
-        obs_existing = None
-        if available > 0:
-            params_existing, obs_existing = pool_manager.load_simulations(available, self.rng)
+            has_full_sims, hpc_pool_path, n_available = job_manager.check_hpc_full_simulations(
+                self.model_version, priors_hash, num_simulations
+            )
 
-        # Run new simulations for the gap
-        # We need to use the corresponding parameter samples from theta
-        # For simplicity, use the last n_needed samples (since prior is i.i.d.)
-        theta_new = theta_np[-n_needed:]
+            if has_full_sims:
+                print(f"   ✓ HPC has {n_available} full simulations")
 
-        # Create temporary CSV file for new parameter samples
+                # 3. Check HPC for derived test statistics
+                has_test_stats = job_manager.check_hpc_test_stats(hpc_pool_path, test_stats_hash)
+
+                if not has_test_stats:
+                    print(f"   🔄 Deriving test statistics on HPC...")
+                    # Launch derivation job
+                    job_id = job_manager.submit_derivation_job(
+                        hpc_pool_path,
+                        str(self.test_stats_csv),
+                        test_stats_hash
+                    )
+
+                    # Wait for derivation job to complete
+                    self._wait_for_completion([job_id], num_simulations)
+
+                # 4. Download and cache test statistics
+                print(f"   📥 Downloading test statistics from HPC...")
+                test_stats = job_manager.download_test_stats(
+                    hpc_pool_path, test_stats_hash, local_cache_dir
+                )
+
+                # Cache locally
+                local_cache_dir.mkdir(parents=True, exist_ok=True)
+                np.save(local_cache_file, test_stats)
+
+                # Sample if we have more than needed
+                if test_stats.shape[0] > num_simulations:
+                    indices = self.rng.choice(test_stats.shape[0], size=num_simulations, replace=False)
+                    test_stats = test_stats[indices]
+
+                print(f"   ✅ Complete: {test_stats.shape[0]} test statistics")
+                return torch.tensor(test_stats, dtype=torch.float32)
+
+        # 5. Need to run new simulations (no full sims on HPC or local mode)
+        print(f"   🔄 Running {num_simulations} new simulations...")
+
+        # Create temporary CSV file for parameter samples
         with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
             samples_csv = tmp.name
             writer = csv.writer(tmp)
@@ -190,21 +230,12 @@ class QSPSimulator:
             writer.writerow(self.param_names)
 
             # Write parameter samples
-            for row in theta_new:
+            for row in theta_np:
                 writer.writerow(row)
 
         try:
-            # Run MATLAB simulations
-            obs_new = self._run_matlab_simulation(samples_csv, n_needed)
-
-            # Add new batch to pool
-            pool_manager.add_batch(theta_new, obs_new, self.seed)
-
-            # Combine existing + new
-            if obs_existing is not None:
-                observables_np = np.vstack([obs_existing, obs_new])
-            else:
-                observables_np = obs_new
+            # Run MATLAB simulations (with full output saving enabled)
+            observables_np = self._run_matlab_simulation(samples_csv, num_simulations)
 
             # Convert to torch tensor
             observables = torch.tensor(observables_np, dtype=torch.float32)
@@ -216,6 +247,37 @@ class QSPSimulator:
         finally:
             # Clean up temporary file
             Path(samples_csv).unlink(missing_ok=True)
+
+    def _compute_priors_hash(self) -> str:
+        """
+        Compute hash of priors configuration (excludes test statistics).
+
+        Returns:
+            SHA256 hash (full hex string)
+        """
+        hasher = hashlib.sha256()
+
+        # Hash priors CSV content
+        priors_content = self.priors_csv.read_text()
+        hasher.update(priors_content.encode('utf-8'))
+
+        # Hash model script name
+        hasher.update(self.model_script.encode('utf-8'))
+
+        # Hash model version
+        hasher.update(self.model_version.encode('utf-8'))
+
+        return hasher.hexdigest()
+
+    def _compute_test_stats_hash(self) -> str:
+        """
+        Compute hash of test statistics CSV.
+
+        Returns:
+            SHA256 hash (full hex string)
+        """
+        test_stats_content = self.test_stats_csv.read_text()
+        return hashlib.sha256(test_stats_content.encode('utf-8')).hexdigest()
 
     def _run_matlab_simulation(self, samples_csv: str, num_simulations: int) -> np.ndarray:
         """
@@ -259,6 +321,10 @@ class QSPSimulator:
                 if parts:
                     project_name = parts[0]
 
+            # Compute simulation pool ID for full simulations
+            priors_hash = self._compute_priors_hash()
+            simulation_pool_id = f"{self.model_version}_{priors_hash[:8]}"
+
             # Submit jobs via Python (no MATLAB startup!)
             job_info = job_manager.submit_jobs(
                 samples_csv=samples_csv,
@@ -268,7 +334,9 @@ class QSPSimulator:
                 project_name=project_name,
                 seed=self.seed,
                 jobs_per_chunk=self.jobs_per_chunk,
-                skip_sync=False  # Sync codebase first
+                skip_sync=False,  # Sync codebase first
+                save_full_simulations=True,  # Enable full simulation saving
+                simulation_pool_id=simulation_pool_id  # Pool ID for HPC storage
             )
 
             # Wait for jobs to complete
@@ -471,11 +539,9 @@ class QSPSimulator:
 
             # Always check sacct for completed/failed jobs (not just when queue is empty)
             # Completed jobs disappear from squeue, so we need to check sacct in parallel
-            # Use starttime filter to avoid picking up old jobs
-            # Use --allocations flag to get only main job steps, not .batch/.extern sub-steps
+            # Use simple sacct query without time filter (job ID is enough to limit scope)
             ssh_cmd = ssh_base + [
-                f'sacct -j {job_id} --format=JobID,State --noheader --parsable2 '
-                f'--allocations --starttime=now-1hour 2>/dev/null'
+                f'sacct -j {job_id} --format=JobID,State --noheader --parsable2'
             ]
             result = subprocess.run(
                 ssh_cmd,
@@ -486,13 +552,16 @@ class QSPSimulator:
 
             if result.returncode == 0 and result.stdout.strip():
                 lines = [line.strip() for line in result.stdout.split('\n') if line.strip()]
-                # Parse "jobid|state" format, skip sub-steps like ".batch"
+
+                # Parse "jobid|state" format
                 for line in lines:
                     parts = line.split('|')
                     if len(parts) >= 2:
                         job_part = parts[0]
                         state = parts[1]
-                        # Only count main array tasks, not sub-steps
+
+                        # Only count main array tasks (format: 12345_0, 12345_1, ...)
+                        # Skip: main job (12345), sub-steps (12345_0.batch, 12345_0.extern)
                         if '_' in job_part and '.' not in job_part:
                             state_upper = state.upper()
                             if 'COMPLETED' in state_upper:
@@ -523,6 +592,7 @@ class QSPSimulator:
         time.sleep(5)
 
         start_time = time.time()
+        max_tasks_seen = 0  # Track the maximum number of tasks we've seen
 
         while True:
             # Check status of all jobs
@@ -543,6 +613,8 @@ class QSPSimulator:
 
             # Calculate progress
             total_tasks = sum(total_status.values())
+            max_tasks_seen = max(max_tasks_seen, total_tasks)
+
             if total_tasks > 0:
                 completed_pct = (total_status['completed'] / total_tasks) * 100
             else:
@@ -559,10 +631,19 @@ class QSPSimulator:
             # Check if all jobs completed or failed
             active_jobs = total_status['running'] + total_status['pending']
 
-            # Only break if we've seen tasks and they're all done
+            # Break conditions:
+            # 1. We've seen tasks and they're all done (completed + failed = total)
             if total_tasks > 0 and active_jobs == 0:
                 if total_status['failed'] > 0:
                     print(f"   ⚠️  {total_status['failed']} task(s) failed")
+                break
+            # 2. No tasks visible but we previously saw them (they completed and disappeared)
+            elif total_tasks == 0 and max_tasks_seen > 0 and elapsed > 30:
+                print(f"   ✅ All {max_tasks_seen} jobs completed (no longer visible in queue)")
+                break
+            # 3. Waited a while and never saw any tasks (possible monitoring failure, proceed anyway)
+            elif total_tasks == 0 and elapsed > 120:
+                print("   ⚠️  No jobs visible in queue after 2 minutes - proceeding to download")
                 break
 
             # Check timeout

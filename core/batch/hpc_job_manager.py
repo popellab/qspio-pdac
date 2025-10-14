@@ -307,7 +307,9 @@ class HPCJobManager:
         project_name: str,
         seed: int = 2025,
         jobs_per_chunk: Optional[int] = None,
-        skip_sync: bool = False
+        skip_sync: bool = False,
+        save_full_simulations: bool = False,
+        simulation_pool_id: Optional[str] = None
     ) -> JobInfo:
         """
         Submit batch jobs to HPC cluster.
@@ -343,7 +345,9 @@ class HPCJobManager:
             num_simulations=num_simulations,
             seed=seed,
             jobs_per_chunk=jobs_per_chunk,
-            project_name=project_name
+            project_name=project_name,
+            save_full_simulations=save_full_simulations,
+            simulation_pool_id=simulation_pool_id
         )
 
         # Upload parameter CSV
@@ -387,7 +391,9 @@ class HPCJobManager:
         num_simulations: int,
         seed: int,
         jobs_per_chunk: int,
-        project_name: str
+        project_name: str,
+        save_full_simulations: bool = True,
+        simulation_pool_id: str = None
     ) -> None:
         """Create and upload job configuration as JSON."""
         start_time = time.time()
@@ -400,7 +406,9 @@ class HPCJobManager:
             'jobs_per_chunk': jobs_per_chunk,
             'model_script': model_script,
             'test_stats_csv': f'projects/{project_name}/batch_jobs/input/test_stats.csv',  # Remote path
-            'param_csv': f'projects/{project_name}/batch_jobs/input/params.csv'  # Remote path
+            'param_csv': f'projects/{project_name}/batch_jobs/input/params.csv',  # Remote path
+            'save_full_simulations': save_full_simulations,
+            'simulation_pool_id': simulation_pool_id
         }
 
         # Write to temp file
@@ -642,6 +650,237 @@ echo "Job completed at $(date)"
             # Clean up temp directory
             import shutil
             shutil.rmtree(temp_dir)
+    def check_hpc_full_simulations(
+        self,
+        model_version: str,
+        priors_hash: str,
+        n_requested: int
+    ) -> Tuple[bool, str, int]:
+        """
+        Check if HPC has enough full simulations in persistent storage.
+
+        Args:
+            model_version: Model version string (e.g., 'baseline_pdac')
+            priors_hash: Hash of priors + model script + model version
+            n_requested: Number of simulations requested
+
+        Returns:
+            Tuple of (has_enough, pool_path, n_available)
+        """
+        pool_name = f"{model_version}_{priors_hash[:8]}"
+        pool_path = f"~/data/qsp_simulations/{pool_name}"
+
+        # Check if manifest exists
+        manifest_path = f"{pool_path}/manifest.json"
+        status, output = self._ssh_exec(f'test -f "{manifest_path}" && cat "{manifest_path}"')
+
+        if status != 0:
+            # Pool doesn't exist
+            return False, pool_path, 0
+
+        try:
+            import json
+            manifest = json.loads(output)
+            n_available = manifest.get('total_simulations', 0)
+            has_enough = n_available >= n_requested
+
+            return has_enough, pool_path, n_available
+
+        except Exception:
+            # Failed to parse manifest
+            return False, pool_path, 0
+
+    def check_hpc_test_stats(
+        self,
+        pool_path: str,
+        test_stats_hash: str
+    ) -> bool:
+        """
+        Check if HPC has derived test statistics for given configuration.
+
+        Args:
+            pool_path: Path to simulation pool on HPC
+            test_stats_hash: Hash of test statistics CSV
+
+        Returns:
+            True if derived test statistics exist
+        """
+        test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
+        combined_file = f"{test_stats_dir}/combined_test_stats.csv"
+
+        # Check if combined test stats file exists
+        status, _ = self._ssh_exec(f'test -f "{combined_file}"')
+
+        return status == 0
+
+    def submit_derivation_job(
+        self,
+        pool_path: str,
+        test_stats_csv: str,
+        test_stats_hash: str,
+        project_name: str = 'pdac_2025'
+    ) -> str:
+        """
+        Submit SLURM job to derive test statistics from full simulations.
+
+        Args:
+            pool_path: Path to simulation pool on HPC (e.g., ~/data/qsp_simulations/baseline_pdac_abc12345)
+            test_stats_csv: Local path to test statistics CSV
+            test_stats_hash: Hash of test statistics CSV
+            project_name: Project name for logging
+
+        Returns:
+            SLURM job ID
+        """
+        print(f"   📊 Submitting test statistics derivation job...")
+
+        # Create temp directory for derivation inputs
+        remote_temp = f"/tmp/qsp_derive_{test_stats_hash[:8]}"
+        self._ssh_exec(f'mkdir -p "{remote_temp}"')
+
+        # Upload test statistics CSV
+        remote_test_stats_csv = f"{remote_temp}/test_stats.csv"
+        self._ssh_upload(test_stats_csv, remote_test_stats_csv)
+
+        # Upload test_stat_functions.py
+        local_test_stat_funcs = Path('metadata/test_stat_functions.py')
+        remote_test_stat_funcs = f"{remote_temp}/test_stat_functions.py"
+        self._ssh_upload(str(local_test_stat_funcs), remote_test_stat_funcs)
+
+        # Create derivation config JSON
+        config = {
+            'simulation_pool_dir': pool_path,
+            'test_stats_csv': remote_test_stats_csv,
+            'output_dir': pool_path,
+            'test_stats_hash': test_stats_hash
+        }
+
+        # Write config locally then upload
+        import tempfile
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            import json
+            json.dump(config, f, indent=2)
+            temp_config = f.name
+
+        remote_config = f"{remote_temp}/derive_config.json"
+        self._ssh_upload(temp_config, remote_config)
+        Path(temp_config).unlink()
+
+        # Count number of Parquet files (one job per file)
+        status, output = self._ssh_exec(f'ls "{pool_path}"/batch_*.parquet | wc -l')
+        n_batches = int(output.strip()) if output.strip().isdigit() else 1
+
+        # Generate SLURM script
+        slurm_script = self._generate_derivation_slurm_script(
+            pool_path, remote_config, remote_temp, n_batches
+        )
+
+        # Upload SLURM script
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as f:
+            f.write(slurm_script)
+            temp_slurm = f.name
+
+        remote_slurm = f"{remote_temp}/derive_job.sh"
+        self._ssh_upload(temp_slurm, remote_slurm)
+        Path(temp_slurm).unlink()
+
+        # Submit SLURM job
+        status, output = self._ssh_exec(f'sbatch "{remote_slurm}"')
+
+        if status != 0:
+            raise RuntimeError(f"SLURM derivation job submission failed: {output}")
+
+        # Extract job ID
+        import re
+        match = re.search(r'Submitted batch job (\d+)', output)
+        if not match:
+            raise RuntimeError(f"Could not parse job ID from: {output}")
+
+        job_id = match.group(1)
+        print(f"   🚀 Derivation job {job_id} ({n_batches} tasks)")
+
+        return job_id
+
+    def _generate_derivation_slurm_script(
+        self,
+        pool_path: str,
+        config_file: str,
+        temp_dir: str,
+        n_batches: int
+    ) -> str:
+        """Generate SLURM script for test statistics derivation."""
+        project_path = self.config.remote_project_path
+
+        script = f"""#!/bin/bash
+#SBATCH --job-name=qsp_derive
+#SBATCH --partition={self.config.partition}
+#SBATCH --time=01:00:00
+#SBATCH --mem=4G
+#SBATCH --array=0-{n_batches-1}
+#SBATCH --output={temp_dir}/derive_%A_%a.out
+#SBATCH --error={temp_dir}/derive_%A_%a.err
+
+echo "Starting test statistics derivation at $(date)"
+echo "Array task ID: $SLURM_ARRAY_TASK_ID"
+echo "Job ID: $SLURM_JOB_ID"
+
+# Activate Python environment (if needed)
+# source ~/venv/bin/activate
+
+# Add project root and temp dir to Python path
+export PYTHONPATH="{project_path}:{temp_dir}:$PYTHONPATH"
+
+cd "{project_path}"
+python core/batch/derive_test_stats_worker.py "{config_file}"
+
+echo "Derivation completed at $(date)"
+"""
+        return script
+
+    def download_test_stats(
+        self,
+        pool_path: str,
+        test_stats_hash: str,
+        local_dest: Path
+    ) -> np.ndarray:
+        """
+        Download and combine derived test statistics from HPC.
+
+        Args:
+            pool_path: Path to simulation pool on HPC
+            test_stats_hash: Hash of test statistics CSV
+            local_dest: Local destination directory
+
+        Returns:
+            Numpy array of test statistics (n_sims x n_test_stats)
+        """
+        test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
+
+        # First, combine chunks on HPC
+        print(f"   📥 Combining test statistics on HPC...")
+        combine_cmd = f'cd "{test_stats_dir}" && cat chunk_*_test_stats.csv > combined_test_stats.csv'
+        status, output = self._ssh_exec(combine_cmd)
+
+        if status != 0:
+            raise RuntimeError(f"Failed to combine test stats on HPC: {output}")
+
+        # Download combined file
+        remote_file = f"{test_stats_dir}/combined_test_stats.csv"
+        local_dest.mkdir(parents=True, exist_ok=True)
+        local_file = local_dest / "test_stats.csv"
+
+        self._ssh_download(remote_file, str(local_dest))
+
+        # Load as numpy array
+        test_stats = np.loadtxt(local_file, delimiter=',', ndmin=2)
+
+        # Ensure 2D shape
+        if test_stats.ndim == 1:
+            test_stats = test_stats.reshape(1, -1)
+
+        print(f"   ✓ Downloaded test statistics: {test_stats.shape}")
+
+        return test_stats
 
 
 # Convenience function
