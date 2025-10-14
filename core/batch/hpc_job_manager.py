@@ -702,50 +702,82 @@ echo "Job completed at $(date)"
             Tuple of (has_enough, pool_path, n_available)
         """
         pool_name = f"{model_version}_{priors_hash[:8]}"
-        pool_path = f"~/data/qsp_simulations/{pool_name}"
+        pool_path = f"$HOME/data/qsp_simulations/{pool_name}"
+
+        print(f"   → Checking pool directory: {pool_path}")
 
         # Check if pool directory exists and count Parquet files
-        # First check if directory exists
-        status, _ = self._ssh_exec(f'test -d "{pool_path}"')
+        # First check if directory exists (expand $HOME)
+        check_dir_cmd = f'test -d "{pool_path}" && echo "exists" || echo "not_found"'
+        status, output = self._ssh_exec(check_dir_cmd)
 
-        if status != 0:
+        print(f"   → Directory check result: {output.strip()}")
+
+        if 'not_found' in output:
             # Pool directory doesn't exist
+            print(f"   → Pool directory does not exist on HPC")
             return False, pool_path, 0
 
         # Count Parquet files and sum simulations
         # Each Parquet file has format: batch_XXX_YYYYMMDD_HHMMSS_NNNsims_seedSSS.parquet
         count_cmd = f'''
-            cd "{pool_path}" 2>/dev/null && \
+            cd "{pool_path}" 2>/dev/null || exit 1
+
             if [ -f manifest.json ]; then
-                # Use manifest if available (faster)
+                echo "MANIFEST_FOUND"
                 cat manifest.json
             else
-                # Count simulations from Parquet filenames
+                echo "COUNTING_FILES"
+                ls batch_*.parquet 2>/dev/null | wc -l | awk '{{print "N_FILES:" $1}}'
                 ls batch_*.parquet 2>/dev/null | \
                 grep -oE '[0-9]+sims' | \
                 sed 's/sims//' | \
-                awk '{{sum+=$1}} END {{print sum}}'
+                awk '{{sum+=$1}} END {{print "N_SIMS:" sum}}'
             fi
         '''
         status, output = self._ssh_exec(count_cmd)
 
+        print(f"   → Count command output:")
+        for line in output.strip().split('\n'):
+            print(f"     {line}")
+
         if status != 0:
             # Failed to count
+            print(f"   → Failed to count simulations (status={status})")
             return False, pool_path, 0
 
+        n_available = 0
+
         try:
-            # Try to parse as JSON manifest first
-            import json
-            manifest = json.loads(output)
-            n_available = manifest.get('total_simulations', 0)
-        except Exception:
-            # Parse as simple number (from awk sum)
-            try:
-                n_available = int(output.strip()) if output.strip().isdigit() else 0
-            except Exception:
-                n_available = 0
+            # Check if we got manifest
+            if 'MANIFEST_FOUND' in output:
+                # Extract JSON (everything after MANIFEST_FOUND line)
+                lines = output.split('\n')
+                manifest_start = lines.index('MANIFEST_FOUND') + 1
+                manifest_json = '\n'.join(lines[manifest_start:])
+
+                import json
+                manifest = json.loads(manifest_json)
+                n_available = manifest.get('total_simulations', 0)
+                print(f"   → Parsed manifest: {n_available} simulations")
+
+            elif 'COUNTING_FILES' in output:
+                # Extract N_SIMS value
+                for line in output.split('\n'):
+                    if line.startswith('N_SIMS:'):
+                        n_available = int(line.split(':')[1].strip())
+                        print(f"   → Counted from filenames: {n_available} simulations")
+                        break
+            else:
+                print(f"   → Could not parse output format")
+
+        except Exception as e:
+            print(f"   → Error parsing count: {e}")
+            n_available = 0
 
         has_enough = n_available >= n_requested
+
+        print(f"   → Found {n_available} simulations, need {n_requested}: {'sufficient' if has_enough else 'insufficient'}")
 
         return has_enough, pool_path, n_available
 
