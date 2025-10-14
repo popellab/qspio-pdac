@@ -784,7 +784,8 @@ echo "Job completed at $(date)"
     def check_hpc_test_stats(
         self,
         pool_path: str,
-        test_stats_hash: str
+        test_stats_hash: str,
+        expected_n_sims: Optional[int] = None
     ) -> bool:
         """
         Check if HPC has derived test statistics for given configuration.
@@ -792,9 +793,10 @@ echo "Job completed at $(date)"
         Args:
             pool_path: Path to simulation pool on HPC
             test_stats_hash: Hash of test statistics CSV
+            expected_n_sims: Expected number of simulations (if provided, validates count)
 
         Returns:
-            True if derived test statistics exist
+            True if derived test statistics exist and match expected count
         """
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
 
@@ -809,9 +811,46 @@ echo "Job completed at $(date)"
         # Check if we have at least one chunk file
         try:
             n_chunks = int(output.strip())
-            return n_chunks > 0
+            if n_chunks == 0:
+                return False
         except Exception:
             return False
+
+        # If expected count provided, validate that derived test stats match pool size
+        if expected_n_sims is not None:
+            # Count rows in combined test stats (or combine chunks first if needed)
+            count_cmd = f'''
+                cd "{test_stats_dir}" 2>/dev/null || exit 1
+
+                # Check if combined file exists, otherwise combine chunks
+                if [ ! -f combined_test_stats.csv ]; then
+                    cat chunk_*_test_stats.csv > combined_test_stats.csv 2>/dev/null
+                fi
+
+                # Count lines in combined file
+                if [ -f combined_test_stats.csv ]; then
+                    wc -l < combined_test_stats.csv
+                else
+                    echo "0"
+                fi
+            '''
+            status, output = self._ssh_exec(count_cmd)
+
+            if status == 0:
+                try:
+                    n_derived = int(output.strip())
+                    if n_derived != expected_n_sims:
+                        print(f"   ⚠️  Derived test stats count mismatch: {n_derived} vs {expected_n_sims} expected")
+                        print(f"   → Will re-derive from complete pool")
+                        # Delete old derived test stats so they get re-derived
+                        self._ssh_exec(f'rm -rf "{test_stats_dir}"')
+                        return False
+                    else:
+                        print(f"   ✓ Derived test stats count matches: {n_derived} simulations")
+                except ValueError:
+                    pass
+
+        return True
 
     def submit_derivation_job(
         self,

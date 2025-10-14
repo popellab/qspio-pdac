@@ -253,7 +253,11 @@ class QSPSimulator:
                 # 3. Check HPC for derived test statistics
                 print(f"\n🔍 Step 3: Checking HPC for derived test statistics...")
                 print(f"   Test stats hash: {test_stats_hash[:16]}...")
-                has_test_stats = job_manager.check_hpc_test_stats(hpc_pool_path, test_stats_hash)
+                # Validate that derived test stats match requested simulation count
+                # (prevents stale test stats from smaller pool being reused)
+                has_test_stats = job_manager.check_hpc_test_stats(
+                    hpc_pool_path, test_stats_hash, expected_n_sims=num_simulations
+                )
 
                 if not has_test_stats:
                     print(f"   ✗ Test statistics not yet derived for this configuration")
