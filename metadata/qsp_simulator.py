@@ -500,40 +500,38 @@ class QSPSimulator:
                         elif 'PENDING' in state_upper:
                             status['pending'] += 1
 
-            # If no active jobs in squeue, check sacct for completed/failed jobs
+            # Always check sacct for completed/failed jobs (not just when queue is empty)
+            # Completed jobs disappear from squeue, so we need to check sacct in parallel
             # Use starttime filter to avoid picking up old jobs
             # Use --allocations flag to get only main job steps, not .batch/.extern sub-steps
-            if status['running'] == 0 and status['pending'] == 0:
-                ssh_cmd = ssh_base + [
-                    f'sacct -j {job_id} --format=JobID,State --noheader --parsable2 '
-                    f'--allocations --starttime=now-1hour 2>/dev/null'
-                ]
-                result = subprocess.run(
-                    ssh_cmd,
-                    capture_output=True,
-                    text=True,
-                    timeout=30
-                )
+            ssh_cmd = ssh_base + [
+                f'sacct -j {job_id} --format=JobID,State --noheader --parsable2 '
+                f'--allocations --starttime=now-1hour 2>/dev/null'
+            ]
+            result = subprocess.run(
+                ssh_cmd,
+                capture_output=True,
+                text=True,
+                timeout=30
+            )
 
-                if result.returncode == 0 and result.stdout.strip():
-                    lines = [line.strip() for line in result.stdout.split('\n') if line.strip()]
-                    # Parse "jobid|state" format, skip sub-steps like ".batch"
-                    for line in lines:
-                        parts = line.split('|')
-                        if len(parts) >= 2:
-                            job_part = parts[0]
-                            state = parts[1]
-                            # Only count main array tasks, not sub-steps
-                            if '_' in job_part and '.' not in job_part:
-                                state_upper = state.upper()
-                                if 'COMPLETED' in state_upper:
-                                    status['completed'] += 1
-                                elif 'FAILED' in state_upper or 'CANCELLED' in state_upper or 'TIMEOUT' in state_upper:
-                                    status['failed'] += 1
-                                elif 'RUNNING' in state_upper:
-                                    status['running'] += 1
-                                elif 'PENDING' in state_upper:
-                                    status['pending'] += 1
+            if result.returncode == 0 and result.stdout.strip():
+                lines = [line.strip() for line in result.stdout.split('\n') if line.strip()]
+                # Parse "jobid|state" format, skip sub-steps like ".batch"
+                for line in lines:
+                    parts = line.split('|')
+                    if len(parts) >= 2:
+                        job_part = parts[0]
+                        state = parts[1]
+                        # Only count main array tasks, not sub-steps
+                        if '_' in job_part and '.' not in job_part:
+                            state_upper = state.upper()
+                            if 'COMPLETED' in state_upper:
+                                status['completed'] += 1
+                            elif 'FAILED' in state_upper or 'CANCELLED' in state_upper or 'TIMEOUT' in state_upper:
+                                status['failed'] += 1
+                            # Don't double-count running/pending from sacct if already counted in squeue
+                            # (sacct may show them in RUNNING state even if not in squeue yet)
 
             return status
 
