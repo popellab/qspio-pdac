@@ -515,7 +515,7 @@ class HPCJobManager:
         try:
             # Upload script
             remote_script_dir = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/scripts"
-            remote_script = f"{remote_script_dir}/psa_array_job.sh"
+            remote_script = f"{remote_script_dir}/qsp_batch_job.sh"
 
             self._ssh_upload(temp_script, remote_script)
 
@@ -546,15 +546,15 @@ class HPCJobManager:
         log_dir = f"{project_path}/projects/{project_name}/batch_jobs/logs"
 
         script = f"""#!/bin/bash
-#SBATCH --job-name=psa_array
+#SBATCH --job-name=qsp_batch
 #SBATCH --partition={self.config.partition}
 #SBATCH --time={self.config.time_limit}
 #SBATCH --mem={self.config.memory_per_job}
 #SBATCH --array=0-{n_jobs-1}
-#SBATCH --output={log_dir}/psa_array_%A_%a.out
-#SBATCH --error={log_dir}/psa_array_%A_%a.err
+#SBATCH --output={log_dir}/qsp_batch_%A_%a.out
+#SBATCH --error={log_dir}/qsp_batch_%A_%a.err
 
-echo "Starting PSA array job at $(date)"
+echo "Starting QSP batch job at $(date)"
 echo "Array task ID: $SLURM_ARRAY_TASK_ID"
 echo "Job ID: $SLURM_JOB_ID"
 module load {self.config.matlab_module}
