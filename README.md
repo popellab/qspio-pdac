@@ -132,6 +132,60 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
 
+## HPC Batch Processing
+
+The framework supports high-performance computing (HPC) cluster integration for large-scale simulations via SSH.
+
+### SSH Configuration Setup
+
+Configure SSH access using `~/.ssh/config` for simplified connections:
+
+```bash
+# Edit ~/.ssh/config
+Host hpc
+    HostName login.rockfish.jhu.edu
+    User your_username
+    IdentityFile ~/.ssh/id_rsa
+    ServerAliveInterval 60
+    ServerAliveCountMax 10
+```
+
+### Batch Credentials Configuration
+
+1. Copy the template (if not already present):
+   ```bash
+   cp batch_credentials.yaml.template batch_credentials.yaml
+   ```
+
+2. Edit `batch_credentials.yaml`:
+   ```yaml
+   ssh:
+     host: 'hpc'  # SSH config alias from ~/.ssh/config
+     user: ''     # Leave empty when using SSH config
+     key: ''      # Leave empty if specified in SSH config
+     remote_project_path: '/path/to/remote/project'
+
+   cluster:
+     account: 'your_account'
+     matlab_module: 'matlab/R2024a'
+   ```
+
+### Running Batch Simulations
+
+Python workflows in `projects/pdac_2025/` support HPC batch processing:
+
+```python
+# Example: SBI workflow with HPC
+from metadata.qsp_simulator import QPSSimulator
+
+simulator = QPSSimulator(
+    model_script='immune_oncology_model_PDAC',
+    use_hpc=True  # Enable HPC batch processing
+)
+```
+
+**Note**: `batch_credentials.yaml` is excluded from version control for security.
+
 ## Citation
 
 This model builds upon published work in computational immunology and quantitative systems pharmacology, with PDAC-specific implementations and parameters. See `changelog.md` for publication history and PDAC-specific model development.
