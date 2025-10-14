@@ -150,13 +150,11 @@ class HPCJobManager:
         Raises:
             RuntimeError: If SSH connection fails
         """
-        print("🔐 Validating SSH connection...")
 
         try:
             status, output = self._ssh_exec('echo "SSH_OK"', timeout=timeout)
 
             if status == 0 and 'SSH_OK' in output:
-                print(f"✅ SSH connection successful ({timeout}s timeout)")
                 return True
             else:
                 raise RuntimeError(f"SSH connection failed: {output}")
@@ -190,7 +188,11 @@ class HPCJobManager:
             '-o', 'BatchMode=yes'  # Prevent interactive prompts
         ])
 
-        ssh_cmd.append(f"{self.config.ssh_user}@{self.config.ssh_host}")
+        # Use SSH config alias if no user specified, otherwise use user@host
+        if self.config.ssh_user:
+            ssh_cmd.append(f"{self.config.ssh_user}@{self.config.ssh_host}")
+        else:
+            ssh_cmd.append(self.config.ssh_host)
         ssh_cmd.append(command)
 
         result = subprocess.run(
@@ -209,11 +211,17 @@ class HPCJobManager:
         if self.config.ssh_key:
             scp_cmd.extend(['-i', self.config.ssh_key])
 
+        # Use SSH config alias if no user specified, otherwise use user@host
+        if self.config.ssh_user:
+            remote_target = f"{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}"
+        else:
+            remote_target = f"{self.config.ssh_host}:{remote_path}"
+
         scp_cmd.extend([
             '-o', 'StrictHostKeyChecking=no',
             '-o', 'BatchMode=yes',
             local_path,
-            f"{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}"
+            remote_target
         ])
 
         subprocess.run(scp_cmd, check=True, capture_output=True)
@@ -225,9 +233,15 @@ class HPCJobManager:
         if self.config.ssh_key:
             scp_cmd.extend(['-i', self.config.ssh_key])
 
+        # Use SSH config alias if no user specified, otherwise use user@host
+        if self.config.ssh_user:
+            remote_source = f"{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}"
+        else:
+            remote_source = f"{self.config.ssh_host}:{remote_path}"
+
         scp_cmd.extend([
             '-o', 'StrictHostKeyChecking=no',
-            f"{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}",
+            remote_source,
             local_dir
         ])
 
@@ -270,12 +284,20 @@ class HPCJobManager:
         for pattern in self.rsync_exclude_patterns:
             rsync_cmd.extend(['--exclude', pattern])
 
+        # Use SSH config alias if no user specified, otherwise use user@host
+        if self.config.ssh_user:
+            remote_target = f'{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}/'
+            remote_display = f'{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}'
+        else:
+            remote_target = f'{self.config.ssh_host}:{remote_path}/'
+            remote_display = f'{self.config.ssh_host}:{remote_path}'
+
         # Add source and destination
         rsync_cmd.append(f'{local_root}/')
-        rsync_cmd.append(f'{self.config.ssh_user}@{self.config.ssh_host}:{remote_path}/')
+        rsync_cmd.append(remote_target)
 
         print(f"   Source: {local_root}")
-        print(f"   Destination: {self.config.ssh_user}@{self.config.ssh_host}:{remote_path}")
+        print(f"   Destination: {remote_display}")
 
         # Execute rsync
         result = subprocess.run(rsync_cmd, capture_output=True, text=True)
@@ -358,7 +380,6 @@ class HPCJobManager:
         state_file = self._save_job_state(job_info, project_name)
         job_info.state_file = state_file
 
-        print(f"✅ Jobs submitted in async mode")
         print(f"   Job IDs: {', '.join(job_info.job_ids)}")
         print(f"   State file: {state_file}")
 

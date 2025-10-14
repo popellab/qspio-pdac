@@ -211,10 +211,6 @@ class QSPSimulator:
             # Validate SSH connection before submitting jobs
             self._validate_hpc_connection()
 
-            print(f"\n  📤 Submitting jobs to HPC via Python...")
-            print(f"  Simulations: {num_simulations}")
-            print(f"  Jobs per chunk: {self.jobs_per_chunk}")
-
             # Import HPC job manager
             from core.batch.hpc_job_manager import HPCJobManager
 
@@ -464,7 +460,11 @@ class QSPSimulator:
             '-o', 'BatchMode=yes',
             '-o', 'StrictHostKeyChecking=no'
         ])
-        ssh_base.append(f"{config['ssh_user']}@{config['ssh_host']}")
+        # Handle SSH config alias (user is empty) vs direct connection (user@host)
+        if config['ssh_user']:
+            ssh_base.append(f"{config['ssh_user']}@{config['ssh_host']}")
+        else:
+            ssh_base.append(config['ssh_host'])
 
         # Initialize status
         status = {

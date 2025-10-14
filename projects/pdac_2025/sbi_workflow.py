@@ -103,13 +103,12 @@ _ = plot_summary(
 )
 
 # Sample from posterior conditioned on observed data
-posterior_samples = posterior.sample((1000,))
+posterior_samples = posterior.sample((100,))
 
 _ = pairplot(
     posterior_samples,
-    limits=[[-3, 3] * 3],
     figsize=(5, 5),
-    subset=[0, 2],
+    subset=[0,1, 2,3],
     diag=["hist", None],
     upper=["scatter", "contour"],
 )
