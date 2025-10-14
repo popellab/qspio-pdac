@@ -850,11 +850,19 @@ echo "Job completed at $(date)"
         remote_test_stat_funcs = f"{derivation_dir}/test_stat_functions.py"
         self._ssh_upload(str(local_test_stat_funcs), remote_test_stat_funcs)
 
+        # Expand $HOME in pool_path (Python won't expand shell variables)
+        # Get the actual home directory from HPC
+        status, home_dir = self._ssh_exec('echo $HOME')
+        home_dir = home_dir.strip()
+        expanded_pool_path = pool_path.replace('$HOME', home_dir)
+
+        print(f"   → Expanded pool path: {expanded_pool_path}")
+
         # Create derivation config JSON
         config = {
-            'simulation_pool_dir': pool_path,
+            'simulation_pool_dir': expanded_pool_path,
             'test_stats_csv': remote_test_stats_csv,
-            'output_dir': pool_path,
+            'output_dir': expanded_pool_path,
             'test_stats_hash': test_stats_hash
         }
 
