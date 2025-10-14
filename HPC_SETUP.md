@@ -8,7 +8,22 @@ The HPC caching system requires Python packages (numpy, pandas, pyarrow, scipy) 
 - Saving full simulations to Parquet format
 - Deriving test statistics from full simulations
 
-To avoid package conflicts and ensure reproducibility, these packages are installed in a dedicated virtual environment on HPC.
+To avoid package conflicts and ensure reproducibility, these packages are installed in a dedicated virtual environment on HPC using **uv** (a fast Python package manager that can also manage Python versions).
+
+## Prerequisites
+
+**uv must be installed on HPC.** If not already installed:
+
+```bash
+# Install uv (one-time setup)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source ~/.bashrc  # or ~/.zshrc
+
+# Verify installation
+uv --version
+```
+
+uv will automatically download and use Python 3.11 for the virtual environment, solving issues with old system Python versions.
 
 ## Automatic Setup
 
