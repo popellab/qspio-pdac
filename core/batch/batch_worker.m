@@ -175,6 +175,37 @@ try
     [chunk_results, chunk_metadata] = run_chunk_simulations(model_data, chunk_params, patient_range);
     t_elapsed = toc(t_start);
 
+    % Save full simulations to HPC persistent storage (if configured)
+    if isfield(job_config, 'save_full_simulations') && job_config.save_full_simulations
+        fprintf('   Saving full simulations to HPC persistent storage...\n');
+        try
+            % Extract all species arrays from simulation results
+            species_data = extract_all_species_arrays(chunk_results, model);
+
+            % Build path to HPC persistent storage
+            persistent_dir = fullfile(getenv('HOME'), 'data', 'qsp_simulations', ...
+                                      job_config.simulation_pool_id);
+
+            % Create directory if it doesn't exist
+            if ~exist(persistent_dir, 'dir')
+                mkdir(persistent_dir);
+            end
+
+            % Save to Parquet format
+            timestamp = datestr(now, 'yyyymmdd_HHMMSS');
+            output_filename = sprintf('batch_%03d_%s_%dsims_seed%d.parquet', ...
+                                     array_idx, timestamp, length(patient_range), seed);
+            output_file = fullfile(persistent_dir, output_filename);
+
+            save_species_to_parquet(species_data, output_file, current_dir);
+
+            fprintf('   ✓ Full simulations saved to: %s\n', output_file);
+        catch save_err
+            fprintf('   ⚠️  Warning: Failed to save full simulations: %s\n', save_err.message);
+            % Don't fail the job if full sim saving fails
+        end
+    end
+
     % Generic postprocessing based on config
     fprintf('   Postprocessing results...\n');
     outputs = struct();
