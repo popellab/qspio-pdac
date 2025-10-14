@@ -1021,10 +1021,17 @@ echo "Derivation completed at $(date)"
         # Download combined file
         remote_file = f"{test_stats_dir}/combined_test_stats.csv"
         local_dest.mkdir(parents=True, exist_ok=True)
-        local_file = local_dest / "test_stats.csv"
 
         print(f"   → Downloading: {remote_file}")
         self._ssh_download(remote_file, str(local_dest))
+
+        # scp downloads with original filename, so rename it
+        downloaded_file = local_dest / "combined_test_stats.csv"
+        local_file = local_dest / "test_stats.csv"
+
+        if downloaded_file.exists():
+            downloaded_file.rename(local_file)
+            print(f"   → Renamed to: {local_file.name}")
 
         # Load as numpy array
         test_stats = np.loadtxt(local_file, delimiter=',', ndmin=2)
