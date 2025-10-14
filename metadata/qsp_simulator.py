@@ -143,11 +143,7 @@ class QSPSimulator:
         num_simulations = theta_np.shape[0]
         num_params = theta_np.shape[1]
 
-        print(f"\n=== QSP Simulator Called ===")
-        print(f"  Model version: {self.model_version}")
-        print(f"  Parameter samples: {num_simulations} x {num_params}")
-        print(f"  Test statistics CSV: {self.test_stats_csv}")
-        print(f"  Local debug mode: {self.local_debug}")
+        print(f"\n🔬 QSP Simulator: {self.model_version} ({num_simulations} simulations)")
 
         # Initialize simulation pool manager
         from metadata.simulation_pool import SimulationPoolManager
@@ -162,33 +158,28 @@ class QSPSimulator:
 
         # Check available simulations in pool
         available = pool_manager.get_available_simulations()
-        print(f"  📦 Pool has {available} simulations")
 
         if available >= num_simulations:
             # Load from pool (randomly sample if more than needed)
-            print(f"  ✅ Loading {num_simulations} from pool (no new simulations needed)")
+            print(f"   ✅ Loaded {num_simulations} from pool (no new simulations needed)")
             _, observables_np = pool_manager.load_simulations(num_simulations, self.rng)
             observables = torch.tensor(observables_np, dtype=torch.float32)
-            print(f"  Observables: {observables.shape[0]} x {observables.shape[1]}")
             return observables
 
         # Need more simulations
         n_needed = num_simulations - available
-        print(f"  🔄 Need {n_needed} more simulations")
+        print(f"   🔄 Pool has {available}, running {n_needed} more...")
 
         # Load existing from pool if any
         params_existing = None
         obs_existing = None
         if available > 0:
-            print(f"  📥 Loading {available} existing simulations from pool")
             params_existing, obs_existing = pool_manager.load_simulations(available, self.rng)
 
         # Run new simulations for the gap
         # We need to use the corresponding parameter samples from theta
         # For simplicity, use the last n_needed samples (since prior is i.i.d.)
         theta_new = theta_np[-n_needed:]
-
-        print(f"  🚀 Running {n_needed} new simulations...")
 
         # Create temporary CSV file for new parameter samples
         with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
@@ -207,9 +198,7 @@ class QSPSimulator:
             obs_new = self._run_matlab_simulation(samples_csv, n_needed)
 
             # Add new batch to pool
-            print(f"  💾 Adding {n_needed} simulations to pool...")
-            batch_file = pool_manager.add_batch(theta_new, obs_new, self.seed)
-            print(f"  ✅ Saved batch: {batch_file}")
+            pool_manager.add_batch(theta_new, obs_new, self.seed)
 
             # Combine existing + new
             if obs_existing is not None:
@@ -220,8 +209,7 @@ class QSPSimulator:
             # Convert to torch tensor
             observables = torch.tensor(observables_np, dtype=torch.float32)
 
-            print(f"  ✅ Simulation complete")
-            print(f"  Observables: {observables.shape[0]} x {observables.shape[1]}")
+            print(f"   ✅ Complete: {observables.shape[0]} simulations")
 
             return observables
 
@@ -295,9 +283,6 @@ class QSPSimulator:
 
         else:
             # Local mode: Call batch_worker directly from Python
-            print(f"\n  🖥️  Running batch_worker locally...")
-            print(f"  Project root: {project_root}")
-
             import json
             import os
             import shutil
@@ -313,12 +298,10 @@ class QSPSimulator:
             # Copy parameter samples to input directory
             params_dest = input_dir / 'params.csv'
             shutil.copy(samples_csv, params_dest)
-            print(f"  ✓ Parameters copied to {params_dest}")
 
             # Copy test statistics CSV to input directory
             test_stats_dest = input_dir / 'test_stats.csv'
             shutil.copy(self.test_stats_csv, test_stats_dest)
-            print(f"  ✓ Test statistics copied to {test_stats_dest}")
 
             # Create job_config.json for batch_worker
             job_config = {
@@ -334,7 +317,6 @@ class QSPSimulator:
             job_config_file = input_dir / 'job_config.json'
             with open(job_config_file, 'w') as f:
                 json.dump(job_config, f, indent=2)
-            print(f"  ✓ Job configuration created")
 
             # Set SLURM environment variables for local execution
             os.environ['SLURM_ARRAY_TASK_ID'] = '0'
@@ -358,20 +340,12 @@ class QSPSimulator:
             )
 
             if result.returncode != 0:
-                print(f"\n  ❌ MATLAB simulation failed")
-                print(f"  STDOUT:\n{result.stdout}")
-                print(f"  STDERR:\n{result.stderr}")
+                print(f"\n❌ MATLAB simulation failed")
+                print(f"STDOUT:\n{result.stdout}")
+                print(f"STDERR:\n{result.stderr}")
                 raise RuntimeError(f"MATLAB simulation failed with return code {result.returncode}")
 
-            # Print MATLAB output
-            if result.stdout:
-                print(f"\n  batch_worker output:")
-                for line in result.stdout.split('\n'):
-                    if line.strip():
-                        print(f"    {line}")
-
             # Load results from batch_worker output
-            print(f"\n  📥 Loading results from batch_worker output...")
             test_stats_output = output_dir / 'chunk_000_test_stats.csv'
             if not test_stats_output.exists():
                 raise FileNotFoundError(f"Test statistics output not found: {test_stats_output}")
@@ -380,7 +354,6 @@ class QSPSimulator:
             # Ensure 2D shape (num_simulations, num_observables)
             if observables_matrix.ndim == 1:
                 observables_matrix = observables_matrix.reshape(1, -1)
-            print(f"  ✓ Loaded {observables_matrix.shape[0]} simulations from batch_worker")
 
             return observables_matrix
 
@@ -423,8 +396,6 @@ class QSPSimulator:
         Raises:
             RuntimeError: If SSH connection cannot be established
         """
-        print(f"\n  🔍 Validating HPC connection...")
-
         try:
             # Import HPC job manager
             from core.batch.hpc_job_manager import HPCJobManager
@@ -434,8 +405,6 @@ class QSPSimulator:
 
             # Validate SSH connection (fast - should return in 1-2s)
             job_manager.validate_ssh_connection(timeout=5)
-
-            print(f"  ✅ HPC connection validated ({job_manager.config.ssh_host})")
 
         except FileNotFoundError as e:
             raise FileNotFoundError(str(e))
@@ -548,11 +517,9 @@ class QSPSimulator:
             job_ids: List of SLURM job IDs to monitor
             num_simulations: Expected number of simulations
         """
-        print(f"\n  ⏳ Waiting for HPC jobs to complete...")
-        print(f"  📊 Monitoring {len(job_ids)} job(s)")
+        print(f"\n   ⏳ Waiting for jobs to complete...")
 
         # Give SLURM a few seconds to register the jobs before first check
-        print(f"  ⏸️  Waiting 5s for job registration...")
         time.sleep(5)
 
         start_time = time.time()
@@ -585,18 +552,17 @@ class QSPSimulator:
             elapsed = time.time() - start_time
             elapsed_str = f"{int(elapsed // 60)}m {int(elapsed % 60)}s"
 
-            print(f"  📊 {total_status['completed']}/{total_tasks} done ({completed_pct:.1f}%) | "
+            print(f"   📊 {total_status['completed']}/{total_tasks} done ({completed_pct:.1f}%) | "
                   f"Running: {total_status['running']}, Pending: {total_status['pending']}, "
-                  f"Failed: {total_status['failed']} | Elapsed: {elapsed_str}")
+                  f"Failed: {total_status['failed']} | {elapsed_str}")
 
             # Check if all jobs completed or failed
             active_jobs = total_status['running'] + total_status['pending']
 
             # Only break if we've seen tasks and they're all done
             if total_tasks > 0 and active_jobs == 0:
-                print(f"  ✅ All jobs completed!")
                 if total_status['failed'] > 0:
-                    print(f"  ⚠️  Warning: {total_status['failed']} task(s) failed")
+                    print(f"   ⚠️  {total_status['failed']} task(s) failed")
                 break
 
             # Check timeout

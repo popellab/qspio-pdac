@@ -46,7 +46,7 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 NUM_TOTAL_SIMULATIONS = 2000  # Total simulations desired (will reuse from pool if available)
 LOCAL_DEBUG = False  # Set to False to run on HPC
 JOBS_PER_CHUNK = 50  # Number of jobs per HPC array task
-SEED = 2026  # Random seed for train/val/test split
+SEED = 2027  # Random seed for train/val/test split
 
 # Training configuration
 BATCH_SIZE = 32
@@ -381,6 +381,7 @@ if hasattr(history, 'history'):
                 print(f"    ⚠️  WARNING: Validation loss increased by {((late_val/early_val - 1) * 100):.1f}%")
                 print(f"    ⚠️  This suggests overfitting or data quality issues")
 
+f = bf.diagnostics.loss(history)
 
 # # ============================================================================
 # # 7. Generate Posterior Samples

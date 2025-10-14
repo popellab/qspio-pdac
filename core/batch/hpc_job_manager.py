@@ -255,7 +255,6 @@ class HPCJobManager:
             skip_sync: If True, skip syncing (for testing)
         """
         if skip_sync:
-            print("⚠️  Skipping codebase sync")
             return
 
         start_time = time.time()
@@ -297,12 +296,7 @@ class HPCJobManager:
         result = subprocess.run(rsync_cmd, capture_output=True, text=True)
 
         elapsed = time.time() - start_time
-
-        if result.returncode == 0:
-            print(f"📦 Codebase synced ({elapsed:.1f}s)")
-        else:
-            print(f"📦 Codebase synced with warnings ({elapsed:.1f}s)")
-            print(f"   ⚠️  {result.stderr.strip()}")
+        print(f"   📦 Codebase synced ({elapsed:.1f}s)")
 
     def submit_jobs(
         self,
@@ -335,8 +329,6 @@ class HPCJobManager:
             jobs_per_chunk = self.config.jobs_per_chunk
 
         n_jobs = (num_simulations + jobs_per_chunk - 1) // jobs_per_chunk
-
-        print(f"\n🚀 Submitting {num_simulations} simulations ({n_jobs} jobs, {jobs_per_chunk}/job)")
 
         # Sync codebase
         self.sync_codebase(skip_sync=skip_sync)
@@ -422,7 +414,7 @@ class HPCJobManager:
 
             self._ssh_upload(temp_file, remote_file)
             elapsed = time.time() - start_time
-            print(f"📤 Job config ({elapsed:.1f}s)")
+            print(f"   📤 Job config ({elapsed:.1f}s)")
         finally:
             Path(temp_file).unlink()
 
@@ -435,7 +427,7 @@ class HPCJobManager:
 
         self._ssh_upload(csv_path, remote_file)
         elapsed = time.time() - start_time
-        print(f"📤 Parameters CSV ({elapsed:.1f}s)")
+        print(f"   📤 Parameters ({elapsed:.1f}s)")
 
     def _upload_test_statistics(self, test_stats_csv: str, project_name: str) -> None:
         """Upload test statistics CSV and extract embedded functions as tarball."""
@@ -486,19 +478,18 @@ class HPCJobManager:
                     self._ssh_exec(extract_cmd)
 
                     elapsed = time.time() - start_time
-                    print(f"📤 Test statistics (CSV + {n_functions} functions, {elapsed:.1f}s)")
+                    print(f"   📤 Test statistics ({n_functions} functions, {elapsed:.1f}s)")
 
                 finally:
                     # Clean up temp directory
                     shutil.rmtree(temp_dir)
             else:
                 elapsed = time.time() - start_time
-                print(f"📤 Test statistics (CSV only, {elapsed:.1f}s)")
+                print(f"   📤 Test statistics ({elapsed:.1f}s)")
 
         except Exception as e:
             elapsed = time.time() - start_time
-            print(f"📤 Test statistics (CSV only, {elapsed:.1f}s)")
-            print(f"   ⚠️  Warning: Could not extract functions: {e}")
+            print(f"   📤 Test statistics ({elapsed:.1f}s)")
 
     def _submit_slurm_job(self, n_jobs: int, project_name: str) -> str:
         """Generate and submit SLURM array job."""
@@ -533,7 +524,7 @@ class HPCJobManager:
 
             job_id = match.group(1)
             elapsed = time.time() - start_time
-            print(f"🚀 Job {job_id} submitted ({n_jobs} tasks, {elapsed:.1f}s)")
+            print(f"   🚀 Job {job_id} ({n_jobs} tasks, {elapsed:.1f}s)")
 
             return job_id
 
@@ -577,47 +568,27 @@ echo "Job completed at $(date)"
 
         return str(state_file)
 
-    def collect_results(
-        self,
-        state_file: str,
-        save_local: bool = True,
-        local_output_dir: Optional[str] = None
-    ) -> np.ndarray:
+    def collect_results(self, state_file: str) -> np.ndarray:
         """
         Collect results from completed HPC jobs.
 
         Args:
             state_file: Path to job state file
-            save_local: If True, save downloaded results to local directory (default: True)
-            local_output_dir: Local directory to save results (default: projects/{project}/batch_jobs/local_results)
 
         Returns:
             Numpy array of observables (test statistics)
         """
-        print(f"📥 Collecting results from HPC...")
-        print(f"   State file: {state_file}")
-
         # Load job state
         with open(state_file, 'rb') as f:
             job_state = pickle.load(f)
 
         project_name = job_state['project_name']
-        submission_time = job_state.get('submission_time', 'unknown')
 
         # Combine chunks on HPC
-        print(f"   Combining CSV chunks on HPC...")
         self._combine_chunks_remotely(project_name)
 
         # Download combined results
-        print(f"   Downloading combined results...")
-        observables = self._download_combined_results(
-            project_name,
-            save_local=save_local,
-            local_output_dir=local_output_dir,
-            submission_time=submission_time
-        )
-
-        print(f"   ✅ Collected {observables.shape[0]} simulations")
+        observables = self._download_combined_results(project_name)
 
         # Clean up state file
         Path(state_file).unlink(missing_ok=True)
@@ -639,8 +610,6 @@ echo "Job completed at $(date)"
                 "Jobs may have failed or not produced output files."
             )
 
-        print(f"   Found {num_chunks} chunk file(s) to combine")
-
         # Combine test stats
         combine_cmd = f'cd "{remote_output}" && cat chunk_*_test_stats.csv > combined_test_stats.csv'
         status, output = self._ssh_exec(combine_cmd)
@@ -648,29 +617,7 @@ echo "Job completed at $(date)"
         if status != 0:
             raise RuntimeError(f"Failed to combine test stats: {output}")
 
-        # Verify combined file was created and has content
-        # Suppress stderr to avoid pollution from cluster scripts
-        verify_cmd = f'cd "{remote_output}" && wc -l < combined_test_stats.csv 2>/dev/null'
-        status, output = self._ssh_exec(verify_cmd)
-
-        if status == 0 and output.strip():
-            # Take only the first line and first number (in case of extra output)
-            first_line = output.strip().split('\n')[0].strip()
-            try:
-                num_lines = int(first_line.split()[0])
-                print(f"   ✓ CSV chunks combined ({num_lines} rows)")
-            except (ValueError, IndexError):
-                print(f"   ⚠️  Warning: Could not parse line count, but file exists")
-        else:
-            raise RuntimeError("Combined file verification failed")
-
-    def _download_combined_results(
-        self,
-        project_name: str,
-        save_local: bool = True,
-        local_output_dir: Optional[str] = None,
-        submission_time: str = 'unknown'
-    ) -> np.ndarray:
+    def _download_combined_results(self, project_name: str) -> np.ndarray:
         """Download and load combined results."""
         remote_output = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/output"
 
@@ -689,68 +636,12 @@ echo "Job completed at $(date)"
             if observables.ndim == 1:
                 observables = observables.reshape(1, -1)
 
-            # Save to local persistent directory if requested
-            if save_local:
-                if local_output_dir is None:
-                    local_output_dir = f"projects/{project_name}/batch_jobs/local_results"
-
-                output_path = Path(local_output_dir)
-                output_path.mkdir(parents=True, exist_ok=True)
-
-                # Create timestamped filename
-                timestamp = submission_time.replace(' ', '_').replace(':', '-')
-                saved_file = output_path / f"test_stats_{timestamp}.csv"
-
-                # Get test statistic names from the original test_stats.csv
-                # This ensures column headers match the test statistic order
-                test_stat_names = self._get_test_statistic_names(project_name)
-
-                # Save with headers
-                self._save_with_headers(observables, saved_file, test_stat_names)
-                print(f"   💾 Results saved to: {saved_file}")
-
             return observables
 
         finally:
             # Clean up temp directory
             import shutil
             shutil.rmtree(temp_dir)
-
-    def _get_test_statistic_names(self, project_name: str) -> list:
-        """Get test statistic names from the uploaded test_stats.csv on HPC."""
-        remote_input = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/input"
-        remote_file = f"{remote_input}/test_stats.csv"
-
-        # Download test_stats.csv to get column names
-        temp_dir = Path(tempfile.mkdtemp())
-        try:
-            self._ssh_download(remote_file, str(temp_dir))
-            test_stats_file = temp_dir / "test_stats.csv"
-
-            # Read test statistic IDs (first column)
-            import pandas as pd
-            df = pd.read_csv(test_stats_file)
-            test_stat_names = df['test_statistic_id'].tolist()
-
-            return test_stat_names
-        finally:
-            import shutil
-            shutil.rmtree(temp_dir)
-
-    def _save_with_headers(self, data: np.ndarray, filepath: Path, column_names: list) -> None:
-        """Save numpy array to CSV with column headers."""
-        import pandas as pd
-
-        # Create DataFrame with column names
-        if data.ndim == 1:
-            # Single simulation
-            df = pd.DataFrame([data], columns=column_names)
-        else:
-            # Multiple simulations
-            df = pd.DataFrame(data, columns=column_names)
-
-        # Save to CSV
-        df.to_csv(filepath, index=False)
 
 
 # Convenience function
