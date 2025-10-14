@@ -45,7 +45,7 @@ TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_stati
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Simulation configuration
-NUM_TOTAL_SIMULATIONS = 6  # Total simulations desired (will reuse from pool if available)
+NUM_TOTAL_SIMULATIONS = 12  # Total simulations desired (will reuse from pool if available)
 LOCAL_DEBUG = False  # Set to False to run on HPC
 JOBS_PER_CHUNK = 3  # Number of jobs per HPC array task
 SEED = 2027  # Random seed for train/val/test split

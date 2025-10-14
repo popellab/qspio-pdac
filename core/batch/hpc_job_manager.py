@@ -967,19 +967,43 @@ echo "Derivation completed at $(date)"
         """
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
 
+        print(f"   → Test stats directory: {test_stats_dir}")
+
+        # Check directory exists and list contents
+        check_cmd = f'test -d "{test_stats_dir}" && ls -la "{test_stats_dir}" || echo "DIRECTORY_NOT_FOUND"'
+        status, output = self._ssh_exec(check_cmd)
+
+        print(f"   → Directory listing:")
+        for line in output.strip().split('\n')[:10]:  # Show first 10 lines
+            print(f"     {line}")
+
+        if 'DIRECTORY_NOT_FOUND' in output:
+            raise RuntimeError(
+                f"Test statistics directory not found on HPC: {test_stats_dir}\n"
+                f"This suggests the derivation job failed. Check logs on HPC:\n"
+                f"  ssh <hpc> 'ls -lt /tmp/qsp_derive_{test_stats_hash[:8]}/derive_*.err'"
+            )
+
         # First, combine chunks on HPC
-        print(f"   📥 Combining test statistics on HPC...")
-        combine_cmd = f'cd "{test_stats_dir}" && cat chunk_*_test_stats.csv > combined_test_stats.csv'
+        print(f"   → Combining chunk files...")
+        combine_cmd = f'cd "{test_stats_dir}" && cat chunk_*_test_stats.csv > combined_test_stats.csv 2>&1'
         status, output = self._ssh_exec(combine_cmd)
 
         if status != 0:
-            raise RuntimeError(f"Failed to combine test stats on HPC: {output}")
+            raise RuntimeError(
+                f"Failed to combine test stats on HPC.\n"
+                f"Command: cd {test_stats_dir} && cat chunk_*_test_stats.csv > combined_test_stats.csv\n"
+                f"Error: {output}"
+            )
+
+        print(f"   ✓ Combined chunk files on HPC")
 
         # Download combined file
         remote_file = f"{test_stats_dir}/combined_test_stats.csv"
         local_dest.mkdir(parents=True, exist_ok=True)
         local_file = local_dest / "test_stats.csv"
 
+        print(f"   → Downloading: {remote_file}")
         self._ssh_download(remote_file, str(local_dest))
 
         # Load as numpy array

@@ -236,7 +236,31 @@ class QSPSimulator:
                     # Wait for derivation job to complete
                     print(f"   ⏳ Waiting for derivation to complete...")
                     self._wait_for_completion([job_id], num_simulations)
-                    print(f"   ✓ Derivation complete")
+                    print(f"   ✓ Derivation jobs finished")
+
+                    # Verify that test stats were actually created
+                    print(f"   → Verifying derivation output...")
+                    has_test_stats_now = job_manager.check_hpc_test_stats(hpc_pool_path, test_stats_hash)
+
+                    if not has_test_stats_now:
+                        # Derivation failed - check logs
+                        print(f"   ✗ Derivation did not produce expected output!")
+                        print(f"   → Checking derivation logs on HPC...")
+
+                        # Try to get error logs
+                        log_cmd = f'ls -lt /tmp/qsp_derive_{test_stats_hash[:8]}/derive_*.err 2>/dev/null | head -3'
+                        status, log_output = job_manager._ssh_exec(log_cmd)
+
+                        if status == 0 and log_output.strip():
+                            print(f"   → Recent error logs:")
+                            print(f"     {log_output.strip()}")
+
+                        raise RuntimeError(
+                            f"Derivation job completed but did not produce test statistics. "
+                            f"Check HPC logs at: /tmp/qsp_derive_{test_stats_hash[:8]}/derive_*.err"
+                        )
+
+                    print(f"   ✓ Derivation output verified")
                 else:
                     print(f"   ✓ Test statistics already derived on HPC")
                     print(f"   → Will download and cache locally")
