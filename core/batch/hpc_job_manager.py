@@ -765,12 +765,21 @@ echo "Job completed at $(date)"
             True if derived test statistics exist
         """
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
-        combined_file = f"{test_stats_dir}/combined_test_stats.csv"
 
-        # Check if combined test stats file exists
-        status, _ = self._ssh_exec(f'test -f "{combined_file}"')
+        # Check if test stats directory exists and has chunk files
+        # (derivation worker creates chunk_XXX_test_stats.csv files)
+        check_cmd = f'test -d "{test_stats_dir}" && ls "{test_stats_dir}"/chunk_*_test_stats.csv 2>/dev/null | wc -l'
+        status, output = self._ssh_exec(check_cmd)
 
-        return status == 0
+        if status != 0:
+            return False
+
+        # Check if we have at least one chunk file
+        try:
+            n_chunks = int(output.strip())
+            return n_chunks > 0
+        except Exception:
+            return False
 
     def submit_derivation_job(
         self,

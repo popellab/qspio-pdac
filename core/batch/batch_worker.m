@@ -200,6 +200,33 @@ try
             save_species_to_parquet(species_data, output_file, current_dir);
 
             fprintf('   ✓ Full simulations saved to: %s\n', output_file);
+
+            % Update manifest.json
+            fprintf('   Updating simulation pool manifest...\n');
+            try
+                % Determine Python command (use venv if available)
+                home_dir = getenv('HOME');
+                venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+                if exist(venv_python, 'file')
+                    python_cmd = venv_python;
+                else
+                    python_cmd = 'python';
+                end
+
+                % Call update_manifest.py
+                manifest_script = fullfile(current_dir, 'core', 'batch', 'update_manifest.py');
+                manifest_cmd = sprintf('%s "%s" "%s"', python_cmd, manifest_script, persistent_dir);
+                [status, output] = system(manifest_cmd);
+
+                if status == 0
+                    fprintf('   ✓ Manifest updated\n');
+                else
+                    fprintf('   ⚠️  Warning: Failed to update manifest: %s\n', output);
+                end
+            catch manifest_err
+                fprintf('   ⚠️  Warning: Failed to update manifest: %s\n', manifest_err.message);
+            end
+
         catch save_err
             fprintf('   ⚠️  Warning: Failed to save full simulations: %s\n', save_err.message);
             % Don't fail the job if full sim saving fails
