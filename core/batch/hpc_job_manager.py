@@ -837,17 +837,17 @@ echo "Job completed at $(date)"
         # Ensure Python venv is set up
         self.ensure_hpc_venv()
 
-        # Create temp directory for derivation inputs
-        remote_temp = f"/tmp/qsp_derive_{test_stats_hash[:8]}"
-        self._ssh_exec(f'mkdir -p "{remote_temp}"')
+        # Create persistent directory for derivation inputs (in batch_jobs)
+        derivation_dir = f"{self.config.remote_project_path}/projects/{project_name}/batch_jobs/derivation"
+        self._ssh_exec(f'mkdir -p "{derivation_dir}"')
 
         # Upload test statistics CSV
-        remote_test_stats_csv = f"{remote_temp}/test_stats.csv"
+        remote_test_stats_csv = f"{derivation_dir}/test_stats_{test_stats_hash[:8]}.csv"
         self._ssh_upload(test_stats_csv, remote_test_stats_csv)
 
         # Upload test_stat_functions.py
         local_test_stat_funcs = Path('metadata/test_stat_functions.py')
-        remote_test_stat_funcs = f"{remote_temp}/test_stat_functions.py"
+        remote_test_stat_funcs = f"{derivation_dir}/test_stat_functions.py"
         self._ssh_upload(str(local_test_stat_funcs), remote_test_stat_funcs)
 
         # Create derivation config JSON
@@ -865,7 +865,7 @@ echo "Job completed at $(date)"
             json.dump(config, f, indent=2)
             temp_config = f.name
 
-        remote_config = f"{remote_temp}/derive_config.json"
+        remote_config = f"{derivation_dir}/derive_config_{test_stats_hash[:8]}.json"
         self._ssh_upload(temp_config, remote_config)
         Path(temp_config).unlink()
 
@@ -875,7 +875,7 @@ echo "Job completed at $(date)"
 
         # Generate SLURM script
         slurm_script = self._generate_derivation_slurm_script(
-            pool_path, remote_config, remote_temp, n_batches, project_name
+            pool_path, remote_config, derivation_dir, n_batches, project_name
         )
 
         # Upload SLURM script
@@ -883,7 +883,7 @@ echo "Job completed at $(date)"
             f.write(slurm_script)
             temp_slurm = f.name
 
-        remote_slurm = f"{remote_temp}/derive_job.sh"
+        remote_slurm = f"{derivation_dir}/derive_job_{test_stats_hash[:8]}.sh"
         self._ssh_upload(temp_slurm, remote_slurm)
         Path(temp_slurm).unlink()
 
@@ -908,7 +908,7 @@ echo "Job completed at $(date)"
         self,
         pool_path: str,
         config_file: str,
-        temp_dir: str,
+        derivation_dir: str,
         n_batches: int,
         project_name: str
     ) -> str:
@@ -940,8 +940,8 @@ else
     exit 1
 fi
 
-# Add project root and temp dir to Python path
-export PYTHONPATH="{project_path}:{temp_dir}:$PYTHONPATH"
+# Add project root and derivation dir to Python path
+export PYTHONPATH="{project_path}:{derivation_dir}:$PYTHONPATH"
 
 cd "{project_path}"
 python core/batch/derive_test_stats_worker.py "{config_file}"
