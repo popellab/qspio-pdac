@@ -293,6 +293,11 @@ class QSPSimulator:
             # Run MATLAB simulations (with full output saving enabled)
             observables_np = self._run_matlab_simulation(samples_csv, num_simulations)
 
+            # Cache locally
+            print(f"\n   💾 Caching test statistics locally at: {local_cache_file}")
+            local_cache_dir.mkdir(parents=True, exist_ok=True)
+            np.save(local_cache_file, observables_np)
+
             # Convert to torch tensor
             observables = torch.tensor(observables_np, dtype=torch.float32)
 
