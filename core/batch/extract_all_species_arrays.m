@@ -23,11 +23,16 @@ function species_data = extract_all_species_arrays(chunk_results, model)
 
 n_sims = length(chunk_results);
 
-% Get all species names from model
+% Get all species names from model (with compartment prefix for uniqueness)
 all_species = sbioselect(model, 'Type', 'species');
 species_names = cell(1, length(all_species));
 for i = 1:length(all_species)
-    species_names{i} = all_species(i).Name;
+    % Get fully qualified name: compartment.species (e.g., V_T.C1)
+    % This is critical for species that exist in multiple compartments
+    species_obj = all_species(i);
+    compartment_name = species_obj.Parent.Name;
+    species_name = species_obj.Name;
+    species_names{i} = [compartment_name '.' species_name];
 end
 n_species = length(species_names);
 

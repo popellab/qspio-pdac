@@ -60,6 +60,7 @@ def compute_test_statistics_batch(
         required_species_str = row['required_species']
 
         # Parse required species (comma-separated, dots replaced with underscores)
+        # Parquet columns have full names like V_T_C1 (compartment.species with dots -> underscores)
         required_species = [s.strip().replace('.', '_') for s in required_species_str.split(',')]
 
         # Get test statistic function
@@ -159,6 +160,7 @@ def main():
     sim_df = pd.read_parquet(parquet_file)
     n_sims = len(sim_df)
     print(f"   Loaded {n_sims} simulations")
+    print(f"   DataFrame columns ({len(sim_df.columns)}): {list(sim_df.columns)[:10]}...")  # Show first 10 columns
 
     # Compute test statistics
     test_stats_matrix = compute_test_statistics_batch(sim_df, test_stats_df)
