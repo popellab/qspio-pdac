@@ -213,7 +213,43 @@ class QSPSimulator:
             if has_full_sims:
                 print(f"   ✓ HPC has {n_available} full simulations (need {num_simulations})")
                 print(f"   → Full simulations already exist, no need to re-run expensive QSP sims!")
+            elif n_available > 0:
+                # Insufficient simulations: run additional ones to reach target
+                n_additional = num_simulations - n_available
+                print(f"   ⚠️  HPC has {n_available} simulations but need {num_simulations}")
+                print(f"   → Will run {n_additional} additional simulations to accumulate in pool")
+                print(f"   → After accumulation, will derive test stats from complete pool")
 
+                # Run additional simulations (they'll be added to pool automatically)
+                print(f"\n🔄 Running {n_additional} additional simulations...")
+
+                # Sample n_additional parameter sets from theta
+                additional_theta = theta_np[:n_additional]
+
+                # Create temporary CSV for additional parameter samples
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
+                    samples_csv = tmp.name
+                    writer = csv.writer(tmp)
+                    writer.writerow(self.param_names)
+                    for row in additional_theta:
+                        writer.writerow(row)
+
+                try:
+                    # Run additional simulations (added to pool, test stats returned but discarded)
+                    _ = self._run_matlab_simulation(samples_csv, n_additional)
+                    print(f"   ✓ Additional simulations completed and added to pool")
+                finally:
+                    Path(samples_csv).unlink(missing_ok=True)
+
+                # Pool should now have enough simulations - continue to derivation
+                print(f"   → Pool should now have {num_simulations} simulations")
+            else:
+                print(f"   ✗ No full simulations found on HPC")
+                print(f"   → Will run {num_simulations} new full simulations on HPC")
+
+            # If we reach here in HPC mode, we have enough full sims (or just added them)
+            # Proceed to derive test stats from complete pool
+            if not self.local_debug and (has_full_sims or n_available > 0):
                 # 3. Check HPC for derived test statistics
                 print(f"\n🔍 Step 3: Checking HPC for derived test statistics...")
                 print(f"   Test stats hash: {test_stats_hash[:16]}...")
@@ -288,11 +324,6 @@ class QSPSimulator:
 
                 print(f"\n   ✅ Complete: Returning {test_stats.shape[0]} test statistics")
                 return torch.tensor(test_stats, dtype=torch.float32)
-            else:
-                print(f"   ✗ No full simulations found on HPC (or insufficient)")
-                if n_available > 0:
-                    print(f"   → HPC has {n_available} simulations but need {num_simulations}")
-                print(f"   → Will run new full simulations on HPC")
 
         # 5. Need to run new simulations (no full sims on HPC or local mode)
         if self.local_debug:
