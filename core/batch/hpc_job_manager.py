@@ -247,6 +247,37 @@ class HPCJobManager:
 
         subprocess.run(scp_cmd, check=True, capture_output=True)
 
+    def ensure_hpc_venv(self) -> None:
+        """
+        Ensure Python virtual environment is set up on HPC.
+
+        Creates venv at ~/qspio_venv if it doesn't exist and installs
+        required packages for Parquet I/O and test statistics derivation.
+        """
+        print(f"   🐍 Checking HPC Python environment...")
+
+        # Check if venv exists
+        status, _ = self._ssh_exec('test -d "$HOME/qspio_venv" && echo "exists"')
+
+        if status == 0:
+            print(f"   ✓ HPC venv already configured")
+            return
+
+        print(f"   → Setting up HPC Python environment (first time only)...")
+
+        # Run setup script on HPC
+        setup_script = f"""
+cd "{self.config.remote_project_path}"
+bash scripts/setup_hpc_venv.sh
+"""
+        status, output = self._ssh_exec(setup_script, timeout=300)  # 5 min timeout
+
+        if status != 0:
+            print(f"   ⚠️  Warning: venv setup had issues (but may still work)")
+            print(f"   Output: {output}")
+        else:
+            print(f"   ✓ HPC Python environment configured")
+
     def sync_codebase(self, skip_sync: bool = False) -> None:
         """
         Sync codebase to HPC using rsync.
@@ -334,6 +365,9 @@ class HPCJobManager:
 
         # Sync codebase
         self.sync_codebase(skip_sync=skip_sync)
+
+        # Ensure Python venv is set up on HPC
+        self.ensure_hpc_venv()
 
         # Setup remote directories
         self._setup_remote_directories(project_name)
@@ -734,6 +768,9 @@ echo "Job completed at $(date)"
         """
         print(f"   📊 Submitting test statistics derivation job...")
 
+        # Ensure Python venv is set up
+        self.ensure_hpc_venv()
+
         # Create temp directory for derivation inputs
         remote_temp = f"/tmp/qsp_derive_{test_stats_hash[:8]}"
         self._ssh_exec(f'mkdir -p "{remote_temp}"')
@@ -824,8 +861,16 @@ echo "Starting test statistics derivation at $(date)"
 echo "Array task ID: $SLURM_ARRAY_TASK_ID"
 echo "Job ID: $SLURM_JOB_ID"
 
-# Activate Python environment (if needed)
-# source ~/venv/bin/activate
+# Activate Python virtual environment
+VENV_DIR="$HOME/qspio_venv"
+if [ -d "$VENV_DIR" ]; then
+    echo "Activating venv: $VENV_DIR"
+    source "$VENV_DIR/bin/activate"
+else
+    echo "WARNING: Virtual environment not found at $VENV_DIR"
+    echo "Please run: bash scripts/setup_hpc_venv.sh"
+    exit 1
+fi
 
 # Add project root and temp dir to Python path
 export PYTHONPATH="{project_path}:{temp_dir}:$PYTHONPATH"

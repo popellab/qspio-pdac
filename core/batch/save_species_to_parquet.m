@@ -60,8 +60,21 @@ try
     % Call Python script to write Parquet
     python_script = fullfile(project_root, 'metadata', 'write_species_parquet.py');
 
-    % Use system Python (should have pyarrow installed)
-    cmd = sprintf('python "%s" "%s" "%s"', python_script, temp_json, output_file);
+    % Try to use HPC venv Python first, fall back to system Python
+    home_dir = getenv('HOME');
+    venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+
+    if exist(venv_python, 'file')
+        % Use venv Python (HPC)
+        python_cmd = venv_python;
+        fprintf('   Using HPC venv Python: %s\n', python_cmd);
+    else
+        % Fall back to system Python (local)
+        python_cmd = 'python';
+        fprintf('   Using system Python\n');
+    end
+
+    cmd = sprintf('"%s" "%s" "%s" "%s"', python_cmd, python_script, temp_json, output_file);
     [status, output] = system(cmd);
 
     if status ~= 0
