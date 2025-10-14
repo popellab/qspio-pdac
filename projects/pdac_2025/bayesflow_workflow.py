@@ -260,6 +260,7 @@ adapter = (
     .rename("sim_data", "inference_conditions")  # BayesFlow 2.0 convention for observables
     .concatenate(param_keys, into="inference_variables")  # Combine all parameters
     .log(["inference_variables", "inference_conditions"], p1=True)  # Log transform with +1 offset
+    .standardize(["inference_variables", "inference_conditions"])  # Standardize to zero mean, unit variance
 )
 
 
@@ -267,15 +268,22 @@ adapter = (
 # 4. Define Neural Networks
 # ============================================================================
 
+# Summary network: extracts informative features from observables
+# Helps when observables are low-dimensional relative to parameters
+summary_net = bf.networks.DenseSummary(
+    dense_kwargs={"units": [128, 128, 64], "activation": "relu"},
+    output_dim=32  # Compress to 32 summary features
+)
+
 # Inference network: learns posterior p(theta|x)
 # Using coupling flow (normalizing flow)
-# Reduce complexity to prevent overfitting
+# Larger architecture for complex 35-parameter mapping
 inference_net = bf.networks.CouplingFlow(
     num_params=num_params,  # Number of parameters to infer
-    num_coupling_layers=4,  # Reduced from 6 to prevent overfitting
+    num_coupling_layers=8,  # Increased for more expressive capacity
     coupling_design="affine",
     permutation="learnable",
-    dense_kwargs={"units": [64, 64]}  # Smaller hidden layers
+    dense_kwargs={"units": [128, 128, 128]}  # Larger hidden layers with 3 layers
 )
 
 
@@ -285,14 +293,16 @@ inference_net = bf.networks.CouplingFlow(
 workflow = bf.BasicWorkflow(
     simulator=simulator,
     adapter=adapter,
+    summary_network=summary_net,  # Add summary network to extract features
     inference_network=inference_net
 )
 
 print(f"\nWorkflow created:")
 print(f"  Parameters: {num_params}")
-print(f"  Inference network: CouplingFlow (4 layers, 64x64 hidden units)")
+print(f"  Summary network: DenseNet → 32 features (128→128→64)")
+print(f"  Inference network: CouplingFlow (8 layers, 128x128x128 hidden units)")
 print(f"  Adapter: NaN→0 + log(x+1) + standardize")
-print(f"  Early stopping: patience=10 epochs")
+print(f"  Early stopping: patience=15 epochs")
 
 
 # ============================================================================
@@ -341,22 +351,36 @@ for split_name, split_data in [("Training", training_data), ("Validation", valid
 
 print(f"\n  Training for {EPOCHS} epochs (batch size: {BATCH_SIZE})...")
 
-# Add early stopping to prevent overfitting
+# Add callbacks for better training
 import keras
+
+# Early stopping to prevent overfitting
 early_stop = keras.callbacks.EarlyStopping(
     monitor='val_loss',
-    patience=10,  # Stop if validation loss doesn't improve for 10 epochs
-    restore_best_weights=True,  # Restore weights from best epoch
+    patience=15,  # More patience for larger network
+    restore_best_weights=True,
     verbose=1
 )
 
-# Train the workflow
+# Reduce learning rate when validation loss plateaus
+reduce_lr = keras.callbacks.ReduceLROnPlateau(
+    monitor='val_loss',
+    factor=0.5,  # Reduce LR by half
+    patience=5,  # After 5 epochs without improvement
+    min_lr=1e-6,
+    verbose=1
+)
+
+# Train the workflow with custom optimizer
+# Lower initial learning rate for stability
+workflow.compile(optimizer=keras.optimizers.Adam(learning_rate=5e-4))
+
 history = workflow.fit_offline(
     data=training_data,
     epochs=EPOCHS,
     batch_size=BATCH_SIZE,
     validation_data=validation_data,
-    callbacks=[early_stop],
+    callbacks=[early_stop, reduce_lr],
     verbose=1
 )
 
