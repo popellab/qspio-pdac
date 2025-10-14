@@ -55,8 +55,10 @@ class QSPSimulator:
         test_stats_csv: Union[str, Path],
         priors_csv: Union[str, Path],
         model_script: str = '',
+        model_version: str = 'v1',
+        model_description: str = '',
         local_debug: bool = True,
-        cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_prior_simulations',
+        cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
         seed: int = 2025,
         jobs_per_chunk: int = 20,
         poll_interval: int = 30,
@@ -69,8 +71,10 @@ class QSPSimulator:
             test_stats_csv: Path to test statistics CSV defining observables
             priors_csv: Path to priors CSV defining parameter names and distributions
             model_script: MATLAB model script name (e.g., 'immune_oncology_model_PDAC')
+            model_version: Descriptive version name (e.g., 'baseline_gvax')
+            model_description: Brief description of model configuration
             local_debug: If True, run locally; if False, submit to HPC
-            cache_dir: Directory for caching simulation results
+            cache_dir: Directory for caching simulation results (base directory for all pools)
             seed: Random seed for reproducibility
             jobs_per_chunk: Number of jobs per HPC array task (default: 20)
             poll_interval: Seconds between job status checks (default: 30)
@@ -79,6 +83,8 @@ class QSPSimulator:
         self.test_stats_csv = Path(test_stats_csv)
         self.priors_csv = Path(priors_csv)
         self.model_script = model_script
+        self.model_version = model_version
+        self.model_description = model_description
         self.local_debug = local_debug
         self.cache_dir = Path(cache_dir)
         self.seed = seed
@@ -97,11 +103,15 @@ class QSPSimulator:
         from metadata.load_sbi_priors import get_param_names
         self.param_names = get_param_names(self.priors_csv)
 
+        # Random number generator for sampling from pool
+        self.rng = np.random.default_rng(seed)
+
     def __repr__(self) -> str:
         """Return string representation of simulator."""
         return (
             f"QSPSimulator(\n"
             f"  parameters={len(self.param_names)},\n"
+            f"  model_version='{self.model_version}',\n"
             f"  test_stats_csv='{self.test_stats_csv}',\n"
             f"  priors_csv='{self.priors_csv}',\n"
             f"  model_script='{self.model_script}',\n"
@@ -116,7 +126,8 @@ class QSPSimulator:
         Run QSP simulation for given parameter values.
 
         This method is called by sbi.inference.simulate_for_sbi to generate
-        observables for parameter samples.
+        observables for parameter samples. Uses simulation pool for caching
+        and reuse across runs.
 
         Args:
             theta: Parameter tensor of shape (num_simulations, num_params)
@@ -133,11 +144,53 @@ class QSPSimulator:
         num_params = theta_np.shape[1]
 
         print(f"\n=== QSP Simulator Called ===")
+        print(f"  Model version: {self.model_version}")
         print(f"  Parameter samples: {num_simulations} x {num_params}")
         print(f"  Test statistics CSV: {self.test_stats_csv}")
         print(f"  Local debug mode: {self.local_debug}")
 
-        # Create temporary CSV file for parameter samples
+        # Initialize simulation pool manager
+        from metadata.simulation_pool import SimulationPoolManager
+        pool_manager = SimulationPoolManager(
+            cache_dir=self.cache_dir,
+            model_version=self.model_version,
+            model_description=self.model_description,
+            priors_csv=self.priors_csv,
+            test_stats_csv=self.test_stats_csv,
+            model_script=self.model_script
+        )
+
+        # Check available simulations in pool
+        available = pool_manager.get_available_simulations()
+        print(f"  📦 Pool has {available} simulations")
+
+        if available >= num_simulations:
+            # Load from pool (randomly sample if more than needed)
+            print(f"  ✅ Loading {num_simulations} from pool (no new simulations needed)")
+            _, observables_np = pool_manager.load_simulations(num_simulations, self.rng)
+            observables = torch.tensor(observables_np, dtype=torch.float32)
+            print(f"  Observables: {observables.shape[0]} x {observables.shape[1]}")
+            return observables
+
+        # Need more simulations
+        n_needed = num_simulations - available
+        print(f"  🔄 Need {n_needed} more simulations")
+
+        # Load existing from pool if any
+        params_existing = None
+        obs_existing = None
+        if available > 0:
+            print(f"  📥 Loading {available} existing simulations from pool")
+            params_existing, obs_existing = pool_manager.load_simulations(available, self.rng)
+
+        # Run new simulations for the gap
+        # We need to use the corresponding parameter samples from theta
+        # For simplicity, use the last n_needed samples (since prior is i.i.d.)
+        theta_new = theta_np[-n_needed:]
+
+        print(f"  🚀 Running {n_needed} new simulations...")
+
+        # Create temporary CSV file for new parameter samples
         with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
             samples_csv = tmp.name
             writer = csv.writer(tmp)
@@ -146,14 +199,23 @@ class QSPSimulator:
             writer.writerow(self.param_names)
 
             # Write parameter samples
-            for row in theta_np:
+            for row in theta_new:
                 writer.writerow(row)
 
-        print(f"  Parameter samples written to: {samples_csv}")
-
         try:
-            # Call MATLAB function to run simulations
-            observables_np = self._run_matlab_simulation(samples_csv, num_simulations)
+            # Run MATLAB simulations
+            obs_new = self._run_matlab_simulation(samples_csv, n_needed)
+
+            # Add new batch to pool
+            print(f"  💾 Adding {n_needed} simulations to pool...")
+            batch_file = pool_manager.add_batch(theta_new, obs_new, self.seed)
+            print(f"  ✅ Saved batch: {batch_file}")
+
+            # Combine existing + new
+            if obs_existing is not None:
+                observables_np = np.vstack([obs_existing, obs_new])
+            else:
+                observables_np = obs_new
 
             # Convert to torch tensor
             observables = torch.tensor(observables_np, dtype=torch.float32)
@@ -174,6 +236,9 @@ class QSPSimulator:
         For HPC mode (local_debug=False): Uses Python job submission via HPCJobManager
         For local mode (local_debug=True): Calls batch_worker directly via Python
 
+        NOTE: Caching is handled by SimulationPoolManager in __call__().
+              This method only executes simulations.
+
         Args:
             samples_csv: Path to CSV file with parameter samples
             num_simulations: Number of simulations
@@ -184,27 +249,7 @@ class QSPSimulator:
         # Get project root directory
         project_root = Path(__file__).parent.parent.absolute()
 
-        # Check cache first (before deciding local vs HPC)
-        import hashlib
         from scipy.io import loadmat, savemat
-
-        # Generate cache key from stable inputs (not temp file path)
-        params_data = Path(samples_csv).read_text()
-        cache_inputs = f"{params_data}_{self.test_stats_csv}_{num_simulations}_{self.seed}"
-        cache_key = hashlib.md5(cache_inputs.encode()).hexdigest()[:8]
-        cache_file = self.cache_dir / f"sbi_prior_sims_{cache_key}.mat"
-
-        if cache_file.exists():
-            print(f"\n  ✅ Found cached results: {cache_file}")
-            mat_data = loadmat(cache_file)
-            observables_matrix = mat_data['observables_matrix']
-            # Ensure 2D shape
-            if observables_matrix.ndim == 1:
-                observables_matrix = observables_matrix.reshape(1, -1)
-            print(f"  ✅ Loaded {observables_matrix.shape[0]} simulations from cache")
-            return observables_matrix
-
-        print(f"  No cache found, running simulations...")
 
         if not self.local_debug:
             # HPC mode: Use Python job submission (fast - no MATLAB startup)
@@ -245,27 +290,6 @@ class QSPSimulator:
             observables_matrix = job_manager.collect_results(
                 state_file=job_info.state_file
             )
-
-            # Save to cache for next time
-            print(f"\n  💾 Saving to cache...")
-            self.cache_dir.mkdir(parents=True, exist_ok=True)
-
-            # Load parameter samples for cache metadata
-            params_matrix = np.loadtxt(samples_csv, delimiter=',', skiprows=1)
-
-            metadata = {
-                'samples_csv': samples_csv,
-                'test_stats_csv': str(self.test_stats_csv),
-                'n_simulations': num_simulations,
-                'seed': self.seed
-            }
-
-            savemat(cache_file, {
-                'params_matrix': params_matrix,
-                'observables_matrix': observables_matrix,
-                'metadata': metadata
-            })
-            print(f"  ✅ Results cached to: {cache_file}")
 
             return observables_matrix
 
@@ -357,28 +381,6 @@ class QSPSimulator:
             if observables_matrix.ndim == 1:
                 observables_matrix = observables_matrix.reshape(1, -1)
             print(f"  ✓ Loaded {observables_matrix.shape[0]} simulations from batch_worker")
-
-            # Save to cache for next time
-            print(f"\n  💾 Saving to cache...")
-            self.cache_dir.mkdir(parents=True, exist_ok=True)
-
-            # Save in MATLAB .mat format for compatibility
-            from scipy.io import savemat
-            params_matrix = np.loadtxt(params_dest, delimiter=',', skiprows=1)
-
-            metadata = {
-                'samples_csv': samples_csv,
-                'test_stats_csv': str(self.test_stats_csv),
-                'n_simulations': num_simulations,
-                'seed': self.seed
-            }
-
-            savemat(cache_file, {
-                'params_matrix': params_matrix,
-                'observables_matrix': observables_matrix,
-                'metadata': metadata
-            })
-            print(f"  ✅ Results cached to: {cache_file}")
 
             return observables_matrix
 
@@ -656,8 +658,10 @@ def qsp_simulator(
     test_stats_csv: Union[str, Path],
     priors_csv: Union[str, Path],
     model_script: str = '',
+    model_version: str = 'v1',
+    model_description: str = '',
     local_debug: bool = True,
-    cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_prior_simulations',
+    cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
     seed: int = 2025,
     jobs_per_chunk: int = 20,
     poll_interval: int = 30,
@@ -670,12 +674,18 @@ def qsp_simulator(
     sbi.inference.simulate_for_sbi to generate training data for neural
     density estimators.
 
+    Simulations are cached in pools organized by model version and configuration.
+    Multiple runs with the same model version will accumulate and reuse simulations
+    from the pool, enabling efficient iteration and exploration.
+
     Args:
         test_stats_csv: Path to test statistics CSV defining observables
         priors_csv: Path to priors CSV defining parameter names and distributions
         model_script: MATLAB model script name (e.g., 'immune_oncology_model_PDAC')
+        model_version: Descriptive version name (e.g., 'baseline_gvax')
+        model_description: Brief description of model configuration
         local_debug: If True, run locally; if False, submit to HPC
-        cache_dir: Directory for caching simulation results
+        cache_dir: Base directory for simulation pools (default: cache/sbi_simulations)
         seed: Random seed for reproducibility
         jobs_per_chunk: Number of jobs per HPC array task (default: 20)
         poll_interval: Seconds between job status checks when using HPC (default: 30)
@@ -697,18 +707,23 @@ def qsp_simulator(
         simulator = qsp_simulator(
             test_stats_csv='projects/pdac_2025/cache/test_stats.csv',
             priors_csv=priors_csv,
+            model_script='immune_oncology_model_PDAC',
+            model_version='baseline_gvax',
+            model_description='PDAC baseline: 8 params, 12 obs, GVAX',
             local_debug=False,
             jobs_per_chunk=50,
             poll_interval=60  # Check every minute
         )
 
-        # Generate training data
+        # Generate training data (will reuse from pool if available)
         theta, x = simulate_for_sbi(simulator, prior, num_simulations=100)
     """
     return QSPSimulator(
         test_stats_csv=test_stats_csv,
         priors_csv=priors_csv,
         model_script=model_script,
+        model_version=model_version,
+        model_description=model_description,
         local_debug=local_debug,
         cache_dir=cache_dir,
         seed=seed,

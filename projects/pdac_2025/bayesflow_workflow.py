@@ -36,13 +36,19 @@ sys.path.insert(0, str(project_root))
 from metadata.qsp_simulator import qsp_simulator, get_observed_data
 
 # Configuration
+MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model/priors/observables change)
+MODEL_DESCRIPTION = 'PDAC baseline: 35 params, 9 observables, no therapy'
 PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
 TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_statistics_24664d08.csv'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-NUM_SIMULATIONS = 2000  # Total simulations for training
+
+# Simulation configuration
+NUM_TOTAL_SIMULATIONS = 2000  # Total simulations desired (will reuse from pool if available)
 LOCAL_DEBUG = False  # Set to False to run on HPC
-JOBS_PER_CHUNK = 20  # Number of jobs per HPC array task
-SEED = 2025
+JOBS_PER_CHUNK = 50  # Number of jobs per HPC array task
+SEED = 2026  # Random seed for train/val/test split
+
+# Training configuration
 BATCH_SIZE = 32
 EPOCHS = 100
 
@@ -150,6 +156,8 @@ qsp_sim = qsp_simulator(
     test_stats_csv=TEST_STATS_CSV,
     priors_csv=PRIORS_CSV,
     model_script=MODEL_SCRIPT,
+    model_version=MODEL_VERSION,
+    model_description=MODEL_DESCRIPTION,
     local_debug=LOCAL_DEBUG,
     jobs_per_chunk=JOBS_PER_CHUNK,
     seed=SEED
@@ -158,6 +166,9 @@ qsp_sim = qsp_simulator(
 print("="*70)
 print("BayesFlow Workflow for PDAC QSP Model")
 print("="*70)
+print(f"Model Version: {MODEL_VERSION}")
+print(f"Description: {MODEL_DESCRIPTION}")
+print(f"Total Simulations: {NUM_TOTAL_SIMULATIONS} (will reuse from pool if available)")
 
 
 # ============================================================================
@@ -290,23 +301,14 @@ print(f"  Early stopping: patience=10 epochs")
 print(f"\n{'='*70}")
 print(f"Training Phase")
 print(f"{'='*70}")
-print(f"  Generating {NUM_SIMULATIONS} training simulations...")
+print(f"  Requesting {NUM_TOTAL_SIMULATIONS} simulations...")
+print(f"  (Will reuse from simulation pool if available)")
 
 # Set random seeds for reproducibility
 RNG = np.random.default_rng(SEED)
-# Generate training data
+# Generate training data (may reuse from pool)
 print("  Simulating data...")
-sims_and_params = workflow.simulate(NUM_SIMULATIONS)
-
-# Debug: Check for NaNs and Infs in raw simulation data
-print("\n  🔍 Data Quality Checks (Raw Simulations):")
-for key, value in sims_and_params.items():
-    if isinstance(value, np.ndarray):
-        n_nan = np.isnan(value).sum()
-        n_inf = np.isinf(value).sum()
-        print(f"    {key}: shape={value.shape}, NaNs={n_nan}, Infs={n_inf}, "
-              f"min={np.nanmin(value):.2e}, max={np.nanmax(value):.2e}, "
-              f"mean={np.nanmean(value):.2e}")
+sims_and_params = workflow.simulate(NUM_TOTAL_SIMULATIONS)
 
 training_data, validation_data, test_data = split_simulations(
     sims_and_params,

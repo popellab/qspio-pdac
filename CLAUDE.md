@@ -155,7 +155,109 @@ PSA_analyze_patients
 
 ### Simulation-Based Inference (SBI)
 1. Generate prior distributions: `python metadata/generate_sbi_priors.py`
-2. Configure workflow in `projects/pdac_2025/sbi_workflow.py`
+2. Configure workflow in `projects/pdac_2025/sbi_workflow.py` or `bayesflow_workflow.py`
 3. Run SBI training: `python projects/pdac_2025/sbi_workflow.py`
 4. Uses `metadata/qsp_simulator.py` to interface Python SBI with MATLAB QSP models
 5. Leverages `metadata/run_sbi_prior_simulations.m` for batch simulation execution
+
+### Simulation Pooling for SBI/BayesFlow
+
+The repository implements simulation pooling to accumulate and reuse expensive QSP simulations across training runs. Simulations are organized into pools based on model configuration (priors, observables, model version) rather than specific batch parameters.
+
+#### Architecture
+
+```
+projects/pdac_2025/cache/sbi_simulations/
+└── {model_version}_{config_hash}/
+    ├── manifest.json          # Pool metadata + batch registry
+    ├── batch_YYYYMMDD_HHMMSS_Nsims_seedN.mat
+    └── ...
+```
+
+#### Model Versioning
+
+Version your models using **descriptive names** and bump version when configuration changes:
+
+```python
+# In bayesflow_workflow.py or sbi_workflow.py
+MODEL_VERSION = 'baseline_gvax'  # Descriptive version name
+MODEL_DESCRIPTION = 'PDAC baseline: 8 params, 12 observables, GVAX therapy'
+NUM_TOTAL_SIMULATIONS = 5000  # Will accumulate/reuse from pool
+```
+
+**When to bump MODEL_VERSION:**
+- ✅ Priors change (parameter ranges, distributions)
+- ✅ Test statistics change (new/removed observables)
+- ✅ Model equations change (affects simulation outputs)
+- ✅ Therapy modules change (dosing, mechanisms)
+
+**Don't bump for:**
+- ❌ Visualization/plotting changes
+- ❌ Analysis code changes
+- ❌ Documentation updates
+- ❌ Comments, formatting
+- ❌ Bug fixes that don't affect outputs
+
+#### Usage Examples
+
+**Running workflows:**
+```bash
+# First run: generates 2000 new simulations
+python projects/pdac_2025/bayesflow_workflow.py
+
+# Second run with same version: reuses all 2000 simulations
+python projects/pdac_2025/bayesflow_workflow.py
+
+# Third run requesting more: reuses 2000, generates 3000 new
+# (Edit NUM_TOTAL_SIMULATIONS = 5000 first)
+python projects/pdac_2025/bayesflow_workflow.py
+```
+
+**Managing simulation pools:**
+```bash
+# List all available pools
+python metadata/cache_list.py
+
+# List with detailed batch information
+python metadata/cache_list.py --detailed
+
+# Clear specific version
+python metadata/cache_clear.py --version baseline_gvax
+
+# Clear all pools (with confirmation)
+python metadata/cache_clear.py --all
+
+# Clear all except most recent
+python metadata/cache_clear.py --keep-latest
+
+# Dry run (preview without deleting)
+python metadata/cache_clear.py --version baseline_gvax --dry-run
+```
+
+#### How It Works
+
+1. **Configuration Hashing**: Pools are identified by hash of priors CSV content, test stats CSV content, model script, and model version
+2. **Batch Accumulation**: Each simulation run adds a new batch to the pool
+3. **Automatic Reuse**: When requesting N simulations, the system:
+   - Checks pool for available simulations
+   - If enough exist, loads from pool (no MATLAB execution)
+   - If not enough, runs only the additional simulations needed
+   - Adds new batch to pool for future reuse
+4. **Random Sampling**: If pool has more simulations than requested, randomly samples subset
+
+#### Benefits
+
+- **Efficiency**: Reuse expensive simulations across runs
+- **Flexibility**: Change NUM_TOTAL_SIMULATIONS or SEED without invalidating cache
+- **Iteration**: Accumulate simulations over multiple runs
+- **Transparency**: Manifest tracks all batches with metadata
+- **Self-Documenting**: Pool names include version and config hash
+
+#### Implementation Files
+
+- `metadata/simulation_pool.py` - Core pool management class
+- `metadata/qsp_simulator.py` - Simulator with pool integration
+- `metadata/cache_list.py` - List pools utility
+- `metadata/cache_clear.py` - Clear pools utility
+- `projects/pdac_2025/bayesflow_workflow.py` - Example workflow with pooling
+- `projects/pdac_2025/sbi_workflow.py` - Example workflow with pooling
