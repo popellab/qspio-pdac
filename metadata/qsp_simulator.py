@@ -147,11 +147,17 @@ class QSPSimulator:
         num_simulations = theta_np.shape[0]
         num_params = theta_np.shape[1]
 
-        print(f"\n🔬 QSP Simulator: {self.model_version} ({num_simulations} simulations)")
+        print(f"\n🔬 QSP Simulator: {self.model_version} ({num_simulations} simulations requested)")
+        print(f"   Model: {self.model_script}")
+        print(f"   Mode: {'Local debug' if self.local_debug else 'HPC'}")
 
         # Compute hash keys
         priors_hash = self._compute_priors_hash()
         test_stats_hash = self._compute_test_stats_hash()
+
+        print(f"\n📋 Configuration hashes:")
+        print(f"   Priors hash: {priors_hash[:16]}... (model version + priors + model script)")
+        print(f"   Test stats hash: {test_stats_hash[:16]}... (test statistics CSV)")
 
         # 1. Check local cache first (fast path)
         local_cache_key = hashlib.sha256(
@@ -160,36 +166,66 @@ class QSPSimulator:
         local_cache_dir = self.cache_dir / f"{self.model_version}_{local_cache_key}"
         local_cache_file = local_cache_dir / "test_stats.npy"
 
+        print(f"\n🔍 Step 1: Checking local cache...")
+        print(f"   Cache location: {local_cache_file}")
+
         if local_cache_file.exists():
             try:
                 cached_test_stats = np.load(local_cache_file)
-                if cached_test_stats.shape[0] >= num_simulations:
+                n_cached = cached_test_stats.shape[0]
+                print(f"   ✓ Found local cache with {n_cached} test statistics")
+
+                if n_cached >= num_simulations:
                     # Sample subset if we have more than needed
-                    if cached_test_stats.shape[0] > num_simulations:
-                        indices = self.rng.choice(cached_test_stats.shape[0], size=num_simulations, replace=False)
+                    if n_cached > num_simulations:
+                        print(f"   → Sampling {num_simulations} from {n_cached} available")
+                        indices = self.rng.choice(n_cached, size=num_simulations, replace=False)
                         cached_test_stats = cached_test_stats[indices]
-                    print(f"   ✅ Loaded {num_simulations} from local cache")
+                    else:
+                        print(f"   → Using all {n_cached} cached test statistics")
+
+                    print(f"   ✅ Returning cached test statistics (no simulations needed)")
                     return torch.tensor(cached_test_stats, dtype=torch.float32)
+                else:
+                    print(f"   ⚠️  Local cache has only {n_cached}/{num_simulations} needed")
+                    print(f"   → Will check HPC for more data")
             except Exception as e:
                 print(f"   ⚠️  Failed to load local cache: {e}")
+                print(f"   → Will proceed to check HPC")
+        else:
+            print(f"   ✗ No local cache found")
+            print(f"   → Will check HPC for full simulations")
 
         # 2. Check HPC for full simulations (if not using local mode)
         if not self.local_debug:
+            print(f"\n🔍 Step 2: Checking HPC for full simulations...")
             from core.batch.hpc_job_manager import HPCJobManager
             job_manager = HPCJobManager()
+
+            hpc_pool_id = f"{self.model_version}_{priors_hash[:8]}"
+            print(f"   HPC pool ID: {hpc_pool_id}")
+            print(f"   HPC path: ~/data/qsp_simulations/{hpc_pool_id}")
 
             has_full_sims, hpc_pool_path, n_available = job_manager.check_hpc_full_simulations(
                 self.model_version, priors_hash, num_simulations
             )
 
             if has_full_sims:
-                print(f"   ✓ HPC has {n_available} full simulations")
+                print(f"   ✓ HPC has {n_available} full simulations (need {num_simulations})")
+                print(f"   → Full simulations already exist, no need to re-run expensive QSP sims!")
 
                 # 3. Check HPC for derived test statistics
+                print(f"\n🔍 Step 3: Checking HPC for derived test statistics...")
+                print(f"   Test stats hash: {test_stats_hash[:16]}...")
                 has_test_stats = job_manager.check_hpc_test_stats(hpc_pool_path, test_stats_hash)
 
                 if not has_test_stats:
-                    print(f"   🔄 Deriving test statistics on HPC...")
+                    print(f"   ✗ Test statistics not yet derived for this configuration")
+                    print(f"   → Test statistics have changed or are new")
+                    print(f"   → Will derive test stats from full simulations on HPC")
+                    print(f"\n📊 Launching test statistics derivation job on HPC...")
+                    print(f"   This is ~100x faster than re-running simulations!")
+
                     # Launch derivation job
                     job_id = job_manager.submit_derivation_job(
                         hpc_pool_path,
@@ -198,28 +234,48 @@ class QSPSimulator:
                     )
 
                     # Wait for derivation job to complete
+                    print(f"   ⏳ Waiting for derivation to complete...")
                     self._wait_for_completion([job_id], num_simulations)
+                    print(f"   ✓ Derivation complete")
+                else:
+                    print(f"   ✓ Test statistics already derived on HPC")
+                    print(f"   → Will download and cache locally")
 
                 # 4. Download and cache test statistics
-                print(f"   📥 Downloading test statistics from HPC...")
+                print(f"\n📥 Step 4: Downloading test statistics from HPC...")
                 test_stats = job_manager.download_test_stats(
                     hpc_pool_path, test_stats_hash, local_cache_dir
                 )
 
+                print(f"   Downloaded {test_stats.shape[0]} test statistics")
+
                 # Cache locally
+                print(f"   💾 Caching locally at: {local_cache_file}")
                 local_cache_dir.mkdir(parents=True, exist_ok=True)
                 np.save(local_cache_file, test_stats)
 
                 # Sample if we have more than needed
                 if test_stats.shape[0] > num_simulations:
+                    print(f"   → Sampling {num_simulations} from {test_stats.shape[0]} available")
                     indices = self.rng.choice(test_stats.shape[0], size=num_simulations, replace=False)
                     test_stats = test_stats[indices]
 
-                print(f"   ✅ Complete: {test_stats.shape[0]} test statistics")
+                print(f"\n   ✅ Complete: Returning {test_stats.shape[0]} test statistics")
                 return torch.tensor(test_stats, dtype=torch.float32)
+            else:
+                print(f"   ✗ No full simulations found on HPC (or insufficient)")
+                if n_available > 0:
+                    print(f"   → HPC has {n_available} simulations but need {num_simulations}")
+                print(f"   → Will run new full simulations on HPC")
 
         # 5. Need to run new simulations (no full sims on HPC or local mode)
-        print(f"   🔄 Running {num_simulations} new simulations...")
+        if self.local_debug:
+            print(f"\n🔄 Running {num_simulations} new simulations locally...")
+            print(f"   → Local debug mode enabled")
+        else:
+            print(f"\n🔄 Running {num_simulations} new simulations on HPC...")
+            print(f"   → Full simulations will be saved to HPC persistent storage")
+            print(f"   → Future runs with same priors can reuse these simulations")
 
         # Create temporary CSV file for parameter samples
         with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
@@ -240,7 +296,13 @@ class QSPSimulator:
             # Convert to torch tensor
             observables = torch.tensor(observables_np, dtype=torch.float32)
 
-            print(f"   ✅ Complete: {observables.shape[0]} simulations")
+            print(f"\n   ✅ Complete: {observables.shape[0]} simulations finished")
+
+            if not self.local_debug:
+                print(f"\n💡 Next time you run with the same priors:")
+                print(f"   • Full simulations will be reused from HPC")
+                print(f"   • Only test statistics will be derived (if they change)")
+                print(f"   • This will be ~100x faster!")
 
             return observables
 
