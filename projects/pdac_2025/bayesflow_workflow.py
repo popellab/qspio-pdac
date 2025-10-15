@@ -55,9 +55,14 @@ LOCAL_DEBUG = False  # Set to False to run on HPC
 MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
 # Seeds for reproducibility
-SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse parameter sampling)
-PRIOR_SEED = 2025  # Fixed seed for prior sampling (ensures consistent parameter-observable pairs)
-CACHE_SAMPLING_SEED = 2025  # Fixed seed for reproducible cache sampling (ensures consistent correlations)
+# NOTE: Parameters are now stored with observables in persistent storage (Parquet files)
+# This ensures parameter-observable pairing is maintained throughout the pipeline.
+# However, BayesFlow generates parameters via prior_fn before calling the simulator,
+# so we use a fixed PRIOR_SEED to ensure consistent parameter generation across runs.
+# TODO: Refactor to load cached (params, observables) pairs directly without going through prior_fn
+SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse simulations on HPC)
+PRIOR_SEED = 2025  # Fixed seed for consistent parameter generation (matches cached observables)
+CACHE_SAMPLING_SEED = 2025  # Fixed seed for reproducible cache sampling
 SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 
 # Training configuration

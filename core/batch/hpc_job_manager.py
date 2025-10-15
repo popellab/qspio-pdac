@@ -800,20 +800,41 @@ echo "Job completed at $(date)"
         """
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
 
-        # Check if test stats directory exists and has chunk files
-        # (derivation worker creates chunk_XXX_test_stats.csv files)
-        check_cmd = f'test -d "{test_stats_dir}" && ls "{test_stats_dir}"/chunk_*_test_stats.csv 2>/dev/null | wc -l'
+        # Check if test stats directory exists and has both params and test stats chunk files
+        # (derivation worker creates chunk_XXX_params.csv and chunk_XXX_test_stats.csv files)
+        check_cmd = f'''
+            test -d "{test_stats_dir}" || exit 1
+            echo "TEST_STATS_CHUNKS:$(ls "{test_stats_dir}"/chunk_*_test_stats.csv 2>/dev/null | wc -l)"
+            echo "PARAMS_CHUNKS:$(ls "{test_stats_dir}"/chunk_*_params.csv 2>/dev/null | wc -l)"
+        '''
         status, output = self._ssh_exec(check_cmd)
 
         if status != 0:
             return False
 
-        # Check if we have at least one chunk file
+        # Parse chunk counts
         try:
-            n_chunks = int(output.strip())
-            if n_chunks == 0:
+            n_test_stats_chunks = 0
+            n_params_chunks = 0
+            for line in output.strip().split('\n'):
+                if 'TEST_STATS_CHUNKS:' in line:
+                    n_test_stats_chunks = int(line.split(':')[1])
+                elif 'PARAMS_CHUNKS:' in line:
+                    n_params_chunks = int(line.split(':')[1])
+
+            # Both must have at least one chunk
+            if n_test_stats_chunks == 0:
+                print(f"   → No test stats chunks found")
                 return False
-        except Exception:
+
+            # Params chunks may not exist for older datasets (backward compatibility)
+            if n_params_chunks == 0:
+                print(f"   ⚠️  No params chunks found (older format without parameters)")
+            else:
+                print(f"   ✓ Found {n_test_stats_chunks} test stats chunks and {n_params_chunks} params chunks")
+
+        except Exception as e:
+            print(f"   → Error parsing chunk counts: {e}")
             return False
 
         # If expected count provided, validate that derived test stats match pool size
@@ -1002,9 +1023,9 @@ echo "Derivation completed at $(date)"
         pool_path: str,
         test_stats_hash: str,
         local_dest: Path
-    ) -> np.ndarray:
+    ) -> Tuple[Optional[np.ndarray], np.ndarray]:
         """
-        Download and combine derived test statistics from HPC.
+        Download and combine derived parameters and test statistics from HPC.
 
         Args:
             pool_path: Path to simulation pool on HPC (may contain $HOME)
@@ -1012,7 +1033,9 @@ echo "Derivation completed at $(date)"
             local_dest: Local destination directory
 
         Returns:
-            Numpy array of test statistics (n_sims x n_test_stats)
+            Tuple of (params, test_stats):
+            - params: Numpy array of parameters (n_sims x n_params) or None if not available
+            - test_stats: Numpy array of test statistics (n_sims x n_test_stats)
         """
         # Expand $HOME if present (needed for scp)
         if '$HOME' in pool_path:
@@ -1045,8 +1068,10 @@ echo "Derivation completed at $(date)"
 
         # First, combine chunks on HPC
         print(f"   → Combining chunk files...")
-        combine_cmd = f'cd "{test_stats_dir}" && cat chunk_*_test_stats.csv > combined_test_stats.csv 2>&1'
-        status, output = self._ssh_exec(combine_cmd)
+
+        # Combine test stats
+        combine_test_stats_cmd = f'cd "{test_stats_dir}" && cat chunk_*_test_stats.csv > combined_test_stats.csv 2>&1'
+        status, output = self._ssh_exec(combine_test_stats_cmd)
 
         if status != 0:
             raise RuntimeError(
@@ -1055,25 +1080,60 @@ echo "Derivation completed at $(date)"
                 f"Error: {output}"
             )
 
-        print(f"   ✓ Combined chunk files on HPC")
+        # Combine params (if they exist)
+        combine_params_cmd = f'cd "{test_stats_dir}" && ls chunk_*_params.csv > /dev/null 2>&1 && cat chunk_*_params.csv > combined_params.csv'
+        status_params, output_params = self._ssh_exec(combine_params_cmd)
+        has_params = (status_params == 0)
 
-        # Download combined file
-        remote_file = f"{test_stats_dir}/combined_test_stats.csv"
+        if has_params:
+            print(f"   ✓ Combined test stats and params chunk files on HPC")
+        else:
+            print(f"   ✓ Combined test stats chunk files on HPC (no params available)")
+
+        # Download combined files
         local_dest.mkdir(parents=True, exist_ok=True)
 
-        print(f"   → Downloading: {remote_file}")
-        self._ssh_download(remote_file, str(local_dest))
+        # Download test stats
+        remote_test_stats_file = f"{test_stats_dir}/combined_test_stats.csv"
+        print(f"   → Downloading: {remote_test_stats_file}")
+        self._ssh_download(remote_test_stats_file, str(local_dest))
 
-        # scp downloads with original filename, so rename it
-        downloaded_file = local_dest / "combined_test_stats.csv"
-        local_file = local_dest / "test_stats.csv"
+        # Download params (if available)
+        params = None
+        if has_params:
+            remote_params_file = f"{test_stats_dir}/combined_params.csv"
+            print(f"   → Downloading: {remote_params_file}")
+            self._ssh_download(remote_params_file, str(local_dest))
 
-        if downloaded_file.exists():
-            downloaded_file.rename(local_file)
-            print(f"   → Renamed to: {local_file.name}")
+        # Rename downloaded files
+        downloaded_test_stats = local_dest / "combined_test_stats.csv"
+        local_test_stats_file = local_dest / "test_stats.csv"
 
-        # Load as numpy array
-        test_stats = np.loadtxt(local_file, delimiter=',', ndmin=2)
+        if downloaded_test_stats.exists():
+            downloaded_test_stats.rename(local_test_stats_file)
+            print(f"   → Renamed to: {local_test_stats_file.name}")
+
+        if has_params:
+            downloaded_params = local_dest / "combined_params.csv"
+            local_params_file = local_dest / "params.csv"
+
+            if downloaded_params.exists():
+                downloaded_params.rename(local_params_file)
+                print(f"   → Renamed to: {local_params_file.name}")
+
+                # Load params as dataframe to preserve column names
+                import pandas as pd
+                params_df = pd.read_csv(local_params_file)
+                params = params_df.values  # Convert to numpy array
+
+                # Ensure 2D shape
+                if params.ndim == 1:
+                    params = params.reshape(1, -1)
+
+                print(f"   ✓ Downloaded parameters: {params.shape}")
+
+        # Load test stats as numpy array
+        test_stats = np.loadtxt(local_test_stats_file, delimiter=',', ndmin=2)
 
         # Ensure 2D shape
         if test_stats.ndim == 1:
@@ -1081,7 +1141,7 @@ echo "Derivation completed at $(date)"
 
         print(f"   ✓ Downloaded test statistics: {test_stats.shape}")
 
-        return test_stats
+        return params, test_stats
 
 
 # Convenience function

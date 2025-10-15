@@ -28,6 +28,8 @@ def write_species_parquet(json_file: str, output_file: str) -> None:
         "n_sims": int,
         "n_species": int,
         "species_names": [str, ...],
+        "param_names": [str, ...],  # Parameter names (optional)
+        "param_values": [[float, ...], ...],  # n_sims x n_params (optional)
         "time_arrays": [[float, ...], ...],  # n_sims x n_timepoints
         "species_arrays": [[[float, ...], ...], ...],  # n_sims x n_species x n_timepoints
         "status": [int, ...]  # n_sims
@@ -43,17 +45,29 @@ def write_species_parquet(json_file: str, output_file: str) -> None:
     species_arrays = data['species_arrays']
     status = data['status']
 
+    # Extract parameter data (optional)
+    param_names = data.get('param_names', [])
+    param_values = data.get('param_values', [])
+
     # Build Parquet table
-    # Schema: simulation_id | time | species_1 | species_2 | ... | status
-    # Each row is one simulation with time + all species as list columns
+    # Schema: simulation_id | param_1 | param_2 | ... | status | time | species_1 | species_2 | ...
+    # Parameters come first (as scalars), then time + species (as list columns)
 
     records = []
     for i in range(n_sims):
         record = {
             'simulation_id': i,
-            'status': status[i],
-            'time': time_arrays[i] if time_arrays[i] else []
+            'status': status[i]
         }
+
+        # Add parameters (if provided) - use actual parameter names as column names
+        if param_names and param_values:
+            for j, param_name in enumerate(param_names):
+                # Use actual parameter name directly (e.g., "k_C1_growth", "gamma_CAF")
+                record[param_name] = param_values[i][j]
+
+        # Add time array
+        record['time'] = time_arrays[i] if time_arrays[i] else []
 
         # Add each species
         for j, species_name in enumerate(species_names):

@@ -177,22 +177,36 @@ class QSPSimulator:
         print(f"\n🔍 Step 1: Checking local cache...")
         print(f"   Cache location: {local_cache_file}")
 
+        local_params_file = local_cache_dir / "params.npy"
+
         if local_cache_file.exists():
             try:
                 cached_test_stats = np.load(local_cache_file)
                 n_cached = cached_test_stats.shape[0]
                 print(f"   ✓ Found local cache with {n_cached} test statistics")
 
+                # Try to load cached params (may not exist for older caches)
+                cached_params = None
+                if local_params_file.exists():
+                    cached_params = np.load(local_params_file)
+                    print(f"   ✓ Found cached parameters: {cached_params.shape}")
+                else:
+                    print(f"   ⚠️  No cached parameters (older format)")
+
                 if n_cached >= num_simulations:
-                    # Sample subset if we have more than needed
+                    # Sample subset if we have more than needed (use same indices for params and test stats)
                     if n_cached > num_simulations:
                         print(f"   → Sampling {num_simulations} from {n_cached} available")
                         indices = self.rng.choice(n_cached, size=num_simulations, replace=False)
                         cached_test_stats = cached_test_stats[indices]
+                        if cached_params is not None:
+                            cached_params = cached_params[indices]
                     else:
                         print(f"   → Using all {n_cached} cached test statistics")
 
                     print(f"   ✅ Returning cached test statistics (no simulations needed)")
+                    # TODO: In the future, return cached_params along with cached_test_stats
+                    # For now, just return test stats to maintain compatibility
                     return torch.tensor(cached_test_stats, dtype=torch.float32)
                 else:
                     print(f"   ⚠️  Local cache has only {n_cached}/{num_simulations} needed")
@@ -315,26 +329,38 @@ class QSPSimulator:
                     print(f"   ✓ Test statistics already derived on HPC")
                     print(f"   → Will download and cache locally")
 
-                # 4. Download and cache test statistics
-                print(f"\n📥 Step 4: Downloading test statistics from HPC...")
-                test_stats = job_manager.download_test_stats(
+                # 4. Download and cache parameters and test statistics
+                print(f"\n📥 Step 4: Downloading parameters and test statistics from HPC...")
+                params, test_stats = job_manager.download_test_stats(
                     hpc_pool_path, test_stats_hash, local_cache_dir
                 )
 
                 print(f"   Downloaded {test_stats.shape[0]} test statistics")
+                if params is not None:
+                    print(f"   Downloaded {params.shape[0]} parameter sets")
 
                 # Cache locally
-                print(f"   💾 Caching locally at: {local_cache_file}")
+                print(f"   💾 Caching locally at: {local_cache_dir}")
                 local_cache_dir.mkdir(parents=True, exist_ok=True)
                 np.save(local_cache_file, test_stats)
 
-                # Sample if we have more than needed
+                # Cache parameters if available
+                if params is not None:
+                    local_params_file = local_cache_dir / "params.npy"
+                    np.save(local_params_file, params)
+                    print(f"   💾 Parameters cached: {local_params_file}")
+
+                # Sample if we have more than needed (use same indices for params and test stats)
                 if test_stats.shape[0] > num_simulations:
                     print(f"   → Sampling {num_simulations} from {test_stats.shape[0]} available")
                     indices = self.rng.choice(test_stats.shape[0], size=num_simulations, replace=False)
                     test_stats = test_stats[indices]
+                    if params is not None:
+                        params = params[indices]
 
                 print(f"\n   ✅ Complete: Returning {test_stats.shape[0]} test statistics")
+                # TODO: In the future, return params along with test_stats
+                # For now, just return test stats to maintain compatibility
                 return torch.tensor(test_stats, dtype=torch.float32)
 
         # 5. Need to run new simulations (no full sims on HPC or local mode)
@@ -362,10 +388,13 @@ class QSPSimulator:
             # Run MATLAB simulations (with full output saving enabled)
             observables_np = self._run_matlab_simulation(samples_csv, num_simulations)
 
-            # Cache locally
-            print(f"\n   💾 Caching test statistics locally at: {local_cache_file}")
+            # Cache locally (both params and test stats)
+            print(f"\n   💾 Caching locally at: {local_cache_dir}")
             local_cache_dir.mkdir(parents=True, exist_ok=True)
             np.save(local_cache_file, observables_np)
+            np.save(local_params_file, theta_np)
+            print(f"   💾 Cached {theta_np.shape[0]} parameter sets")
+            print(f"   💾 Cached {observables_np.shape[0]} test statistics")
 
             # Convert to torch tensor
             observables = torch.tensor(observables_np, dtype=torch.float32)

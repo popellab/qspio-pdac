@@ -1,4 +1,4 @@
-function save_species_to_parquet(species_data, output_file, project_root)
+function save_species_to_parquet(species_data, output_file, project_root, chunk_params)
 %SAVE_SPECIES_TO_PARQUET Save extracted species data to Parquet format via Python
 %
 % This function converts MATLAB species data to JSON, then calls a Python
@@ -10,9 +10,12 @@ function save_species_to_parquet(species_data, output_file, project_root)
 %                   .species_arrays, .status
 %   output_file   - Path to output Parquet file
 %   project_root  - Path to project root directory (for finding Python script)
+%   chunk_params  - (Optional) Struct with parameter names and values:
+%                   .names - Cell array of parameter names
+%                   .(param_name).LHS - Array of parameter values for each simulation
 %
 % Example:
-%   save_species_to_parquet(species_data, '/path/to/output.parquet', pwd);
+%   save_species_to_parquet(species_data, '/path/to/output.parquet', pwd, chunk_params);
 
 fprintf('   Saving species data to Parquet: %s\n', output_file);
 
@@ -27,6 +30,26 @@ try
     json_data.n_species = species_data.n_species;
     json_data.species_names = species_data.species_names;
     json_data.status = species_data.status;
+
+    % Extract and include parameter data if provided
+    if nargin >= 4 && ~isempty(chunk_params) && isfield(chunk_params, 'names')
+        fprintf('   Including %d parameters in Parquet file\n', length(chunk_params.names));
+        json_data.param_names = chunk_params.names;
+
+        % Extract parameter values into matrix (n_sims x n_params)
+        param_values = zeros(species_data.n_sims, length(chunk_params.names));
+        for j = 1:length(chunk_params.names)
+            param_name = chunk_params.names{j};
+            if isfield(chunk_params, param_name) && isfield(chunk_params.(param_name), 'LHS')
+                param_values(:, j) = chunk_params.(param_name).LHS;
+            end
+        end
+        json_data.param_values = param_values;
+    else
+        % No parameters provided
+        json_data.param_names = {};
+        json_data.param_values = [];
+    end
 
     % Convert time arrays (cell array -> array of arrays)
     json_data.time_arrays = cell(species_data.n_sims, 1);

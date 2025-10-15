@@ -162,6 +162,32 @@ def main():
     print(f"   Loaded {n_sims} simulations")
     print(f"   DataFrame columns ({len(sim_df.columns)}): {list(sim_df.columns)[:10]}...")  # Show first 10 columns
 
+    # Extract parameter columns
+    # Parameters are scalar columns (not lists) that are not metadata columns
+    metadata_cols = {'simulation_id', 'status', 'time'}
+    param_cols = []
+    for col in sim_df.columns:
+        if col not in metadata_cols:
+            # Check if column contains scalar values (not lists)
+            sample_val = sim_df[col].iloc[0]
+            if not isinstance(sample_val, (list, np.ndarray)):
+                param_cols.append(col)
+
+    if param_cols:
+        print(f"   Found {len(param_cols)} parameter columns: {param_cols[:5]}{'...' if len(param_cols) > 5 else ''}")
+
+        # Save parameters to chunk_XXX_params.csv
+        params_output_file = test_stats_output_dir / f"chunk_{array_task_id:03d}_params.csv"
+        print(f"   Saving parameters to {params_output_file}...")
+
+        # Extract parameter values (n_sims x n_params)
+        params_df = sim_df[param_cols]
+        params_df.to_csv(params_output_file, index=False, float_format='%.12e')
+
+        print(f"   ✓ Parameters saved: {params_output_file}")
+    else:
+        print("   No parameter columns found in Parquet file (may be older format)")
+
     # Compute test statistics
     test_stats_matrix = compute_test_statistics_batch(sim_df, test_stats_df)
 
