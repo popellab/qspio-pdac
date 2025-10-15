@@ -610,6 +610,11 @@ bash scripts/setup_hpc_venv.sh
 echo "Starting QSP batch job at $(date)"
 echo "Array task ID: $SLURM_ARRAY_TASK_ID"
 echo "Job ID: $SLURM_JOB_ID"
+
+# Export HPC paths for MATLAB scripts to use
+export HPC_VENV_PATH="{self.config.hpc_venv_path}"
+export SIMULATION_POOL_PATH="{self.config.simulation_pool_path}"
+
 module load {self.config.matlab_module}
 cd "{project_path}"
 matlab -nodisplay -nodesktop -nosplash -r "batch_worker('{project_name}'); exit"

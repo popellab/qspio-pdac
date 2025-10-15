@@ -194,9 +194,13 @@ try
                 fprintf('%s ... %s\n', first_names, last_names);
             end
 
-            % Build path to HPC persistent storage
-            persistent_dir = fullfile(getenv('HOME'), 'data', 'qsp_simulations', ...
-                                      job_config.simulation_pool_id);
+            % Build path to HPC persistent storage from environment variable
+            simulation_pool_path = getenv('SIMULATION_POOL_PATH');
+            if isempty(simulation_pool_path)
+                error('SIMULATION_POOL_PATH environment variable not set. This should be exported by SLURM script.');
+            end
+
+            persistent_dir = fullfile(simulation_pool_path, job_config.simulation_pool_id);
 
             % Create directory if it doesn't exist
             if ~exist(persistent_dir, 'dir')
