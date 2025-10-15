@@ -166,7 +166,7 @@ class QSPSimulator:
 
         return samples
 
-    def __call__(self, batch_size: int) -> Tuple[np.ndarray, np.ndarray]:
+    def __call__(self, batch_size: Union[int, Tuple[int, ...]]) -> Tuple[np.ndarray, np.ndarray]:
         """
         Run QSP simulations and return parameter-observable pairs.
 
@@ -179,14 +179,19 @@ class QSPSimulator:
         6. Return actual (params, observables) used
 
         Args:
-            batch_size: Number of simulations to run
+            batch_size: Number of simulations to run (int or tuple of ints)
+                       If tuple, computes product of dimensions (e.g., (10,) -> 10, (10, 5) -> 50)
 
         Returns:
             Tuple of (params, observables):
             - params: numpy array of shape (batch_size, num_params)
             - observables: numpy array of shape (batch_size, num_observables)
         """
-        num_simulations = batch_size
+        # Handle both int and tuple batch_size (BayesFlow passes tuple)
+        if isinstance(batch_size, tuple):
+            num_simulations = int(np.prod(batch_size))
+        else:
+            num_simulations = int(batch_size)
 
         print(f"\n🔬 QSP Simulator: {self.model_version} ({num_simulations} simulations requested)")
         print(f"   Model: {self.model_script}")
