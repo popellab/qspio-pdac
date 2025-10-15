@@ -227,20 +227,22 @@ class QSPSimulator:
                     print(f"   ⚠️  No cached parameters (older format)")
 
                 if n_cached >= num_simulations:
+                    # Require cached params (no backward compatibility)
+                    if cached_params is None:
+                        raise RuntimeError(
+                            f"Cache has test statistics but no parameters. "
+                            f"This is an older cache format that is no longer supported. "
+                            f"Please delete the cache directory and re-run: {local_cache_dir}"
+                        )
+
                     # Sample subset if we have more than needed (use same indices for params and test stats)
                     if n_cached > num_simulations:
                         print(f"   → Sampling {num_simulations} from {n_cached} available")
                         indices = self.rng.choice(n_cached, size=num_simulations, replace=False)
                         cached_test_stats = cached_test_stats[indices]
-                        if cached_params is not None:
-                            cached_params = cached_params[indices]
+                        cached_params = cached_params[indices]
                     else:
                         print(f"   → Using all {n_cached} cached test statistics")
-
-                    # If we don't have cached params, generate them (for backward compatibility)
-                    if cached_params is None:
-                        print(f"   ⚠️  No cached parameters - generating from prior")
-                        cached_params = self._generate_parameters(num_simulations)
 
                     print(f"   ✅ Returning cached parameter-observable pairs (no simulations needed)")
                     return cached_params, cached_test_stats
@@ -373,24 +375,24 @@ class QSPSimulator:
                 )
 
                 print(f"   Downloaded {test_stats.shape[0]} test statistics")
-                if params is not None:
-                    print(f"   Downloaded {params.shape[0]} parameter sets")
+
+                # Require parameters (no backward compatibility)
+                if params is None:
+                    raise RuntimeError(
+                        f"HPC has test statistics but no parameters. "
+                        f"This indicates older simulation data that is no longer supported. "
+                        f"Please re-run simulations to generate parameter data."
+                    )
+
+                print(f"   Downloaded {params.shape[0]} parameter sets")
 
                 # Cache locally
                 print(f"   💾 Caching locally at: {local_cache_dir}")
                 local_cache_dir.mkdir(parents=True, exist_ok=True)
                 np.save(local_cache_file, test_stats)
-
-                # Cache parameters if available
-                if params is not None:
-                    local_params_file = local_cache_dir / "params.npy"
-                    np.save(local_params_file, params)
-                    print(f"   💾 Parameters cached: {local_params_file}")
-
-                # If we don't have params, generate them (for backward compatibility)
-                if params is None:
-                    print(f"   ⚠️  No parameters from HPC - generating from prior")
-                    params = self._generate_parameters(test_stats.shape[0])
+                local_params_file = local_cache_dir / "params.npy"
+                np.save(local_params_file, params)
+                print(f"   💾 Parameters cached: {local_params_file}")
 
                 # Sample if we have more than needed (use same indices for params and test stats)
                 if test_stats.shape[0] > num_simulations:
