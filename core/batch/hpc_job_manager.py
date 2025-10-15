@@ -58,6 +58,7 @@ class BatchConfig:
     """HPC batch configuration."""
     ssh_host: str
     ssh_user: str
+    simulation_pool_path: str
     ssh_key: str = ''
     remote_project_path: str = ''
     partition: str = 'shared'
@@ -128,9 +129,18 @@ class HPCJobManager:
         ssh = yaml_config.get('ssh', {})
         cluster = yaml_config.get('cluster', {})
 
+        # Require simulation_pool_path (no fallback)
+        simulation_pool_path = ssh.get('simulation_pool_path')
+        if not simulation_pool_path:
+            raise ValueError(
+                "ssh.simulation_pool_path must be specified in batch_credentials.yaml. "
+                "This is the HPC path where simulation pools are stored (e.g., '/home/username/data/qsp_simulations')"
+            )
+
         return BatchConfig(
             ssh_host=ssh.get('host', ''),
             ssh_user=ssh.get('user', ''),
+            simulation_pool_path=simulation_pool_path,
             ssh_key=ssh.get('key', ''),
             remote_project_path=ssh.get('remote_project_path', ''),
             partition=cluster.get('partition', 'shared'),
@@ -702,7 +712,7 @@ echo "Job completed at $(date)"
             Tuple of (has_enough, pool_path, n_available)
         """
         pool_name = f"{model_version}_{priors_hash[:8]}"
-        pool_path = f"$HOME/data/qsp_simulations/{pool_name}"
+        pool_path = f"{self.config.simulation_pool_path}/{pool_name}"
 
         print(f"   → Checking pool directory: {pool_path}")
 
@@ -884,7 +894,7 @@ echo "Job completed at $(date)"
         Submit SLURM job to derive test statistics from full simulations.
 
         Args:
-            pool_path: Path to simulation pool on HPC (e.g., ~/data/qsp_simulations/baseline_pdac_abc12345)
+            pool_path: Path to simulation pool on HPC (e.g., {simulation_pool_path}/baseline_pdac_abc12345)
             test_stats_csv: Local path to test statistics CSV
             test_stats_hash: Hash of test statistics CSV
             project_name: Project name for logging

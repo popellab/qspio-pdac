@@ -264,7 +264,7 @@ class QSPSimulator:
 
             hpc_pool_id = f"{self.model_version}_{priors_hash[:8]}"
             print(f"   HPC pool ID: {hpc_pool_id}")
-            print(f"   HPC path: ~/data/qsp_simulations/{hpc_pool_id}")
+            # HPC path will be shown by job_manager.check_hpc_full_simulations()
 
             has_full_sims, hpc_pool_path, n_available = job_manager.check_hpc_full_simulations(
                 self.model_version, priors_hash, num_simulations
