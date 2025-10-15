@@ -59,6 +59,7 @@ class BatchConfig:
     ssh_host: str
     ssh_user: str
     simulation_pool_path: str
+    hpc_venv_path: str
     ssh_key: str = ''
     remote_project_path: str = ''
     partition: str = 'shared'
@@ -137,10 +138,19 @@ class HPCJobManager:
                 "This is the HPC path where simulation pools are stored (e.g., '/home/username/data/qsp_simulations')"
             )
 
+        # Require hpc_venv_path (no fallback)
+        hpc_venv_path = ssh.get('hpc_venv_path')
+        if not hpc_venv_path:
+            raise ValueError(
+                "ssh.hpc_venv_path must be specified in batch_credentials.yaml. "
+                "This is the HPC Python virtual environment path (e.g., '/home/username/qspio_venv')"
+            )
+
         return BatchConfig(
             ssh_host=ssh.get('host', ''),
             ssh_user=ssh.get('user', ''),
             simulation_pool_path=simulation_pool_path,
+            hpc_venv_path=hpc_venv_path,
             ssh_key=ssh.get('key', ''),
             remote_project_path=ssh.get('remote_project_path', ''),
             partition=cluster.get('partition', 'shared'),
@@ -261,13 +271,13 @@ class HPCJobManager:
         """
         Ensure Python virtual environment is set up on HPC.
 
-        Creates venv at ~/qspio_venv if it doesn't exist and installs
+        Creates venv at configured hpc_venv_path if it doesn't exist and installs
         required packages for Parquet I/O and test statistics derivation.
         """
         print(f"   🐍 Checking HPC Python environment...")
 
         # Check if venv exists
-        status, _ = self._ssh_exec('test -d "$HOME/qspio_venv" && echo "exists"')
+        status, _ = self._ssh_exec(f'test -d "{self.config.hpc_venv_path}" && echo "exists"')
 
         if status == 0:
             print(f"   ✓ HPC venv already configured")
@@ -1008,7 +1018,7 @@ echo "Array task ID: $SLURM_ARRAY_TASK_ID"
 echo "Job ID: $SLURM_JOB_ID"
 
 # Activate Python virtual environment
-VENV_DIR="$HOME/qspio_venv"
+VENV_DIR="{self.config.hpc_venv_path}"
 if [ -d "$VENV_DIR" ]; then
     echo "Activating venv: $VENV_DIR"
     source "$VENV_DIR/bin/activate"
