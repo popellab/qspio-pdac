@@ -283,9 +283,183 @@ def ccl2_concentration_baseline(time: np.ndarray, V_T_CCL2: np.ndarray) -> float
     return float(test_statistic)
 
 
+# ============================================================================
+# TEMPORAL TEST STATISTICS (measuring dynamics after equilibration)
+# ============================================================================
+
+def cd8_treg_ratio_7d(time: np.ndarray, V_T_CD8: np.ndarray, V_T_Treg: np.ndarray) -> float:
+    """
+    Compute CD8/Treg ratio at day 7 after equilibration.
+
+    Measures early immune infiltration dynamics.
+
+    Args:
+        time: Time vector (days, starts at 0 after equilibration)
+        V_T_CD8: CD8+ T cell counts in tumor (cells)
+        V_T_Treg: Regulatory T cell counts in tumor (cells)
+
+    Returns:
+        CD8/Treg ratio at day 7 (dimensionless)
+    """
+    t_assess = 7.0  # days
+
+    # Interpolate species at day 7
+    cd8_7 = np.interp(t_assess, time, V_T_CD8)
+    treg_7 = np.interp(t_assess, time, V_T_Treg)
+
+    # Numerical guard
+    eps_denom = 1.0e-12
+
+    return float(cd8_7 / max(treg_7, eps_denom))
+
+
+def cd8_treg_ratio_14d(time: np.ndarray, V_T_CD8: np.ndarray, V_T_Treg: np.ndarray) -> float:
+    """
+    Compute CD8/Treg ratio at day 14 after equilibration.
+
+    Measures intermediate immune infiltration dynamics.
+
+    Args:
+        time: Time vector (days)
+        V_T_CD8: CD8+ T cell counts in tumor (cells)
+        V_T_Treg: Regulatory T cell counts in tumor (cells)
+
+    Returns:
+        CD8/Treg ratio at day 14 (dimensionless)
+    """
+    t_assess = 14.0  # days
+
+    cd8_14 = np.interp(t_assess, time, V_T_CD8)
+    treg_14 = np.interp(t_assess, time, V_T_Treg)
+
+    eps_denom = 1.0e-12
+    return float(cd8_14 / max(treg_14, eps_denom))
+
+
+def tumor_fold_change_0_14d(time: np.ndarray, V_T_C1: np.ndarray) -> float:
+    """
+    Compute tumor size fold-change from day 0 to day 14.
+
+    Measures tumor growth dynamics after equilibration.
+
+    Args:
+        time: Time vector (days)
+        V_T_C1: Tumor cancer cell counts (cells)
+
+    Returns:
+        Fold change in tumor size (dimensionless)
+    """
+    # Get tumor size at day 0 and day 14
+    c1_0 = np.interp(0.0, time, V_T_C1)
+    c1_14 = np.interp(14.0, time, V_T_C1)
+
+    if np.isnan(c1_0) or np.isnan(c1_14) or c1_0 <= 0:
+        return np.nan
+
+    return float(c1_14 / c1_0)
+
+
+def cd8_infiltration_rate_0_7d(time: np.ndarray, V_T_CD8: np.ndarray) -> float:
+    """
+    Compute CD8 infiltration rate from day 0 to day 7.
+
+    Measures how quickly CD8 cells infiltrate tumor.
+
+    Args:
+        time: Time vector (days)
+        V_T_CD8: CD8 T cell counts in tumor (cells)
+
+    Returns:
+        Infiltration rate (cells/day)
+    """
+    cd8_0 = np.interp(0.0, time, V_T_CD8)
+    cd8_7 = np.interp(7.0, time, V_T_CD8)
+
+    if np.isnan(cd8_0) or np.isnan(cd8_7):
+        return np.nan
+
+    return float((cd8_7 - cd8_0) / 7.0)
+
+
+def cd8_fold_change_0_14d(time: np.ndarray, V_T_CD8: np.ndarray) -> float:
+    """
+    Compute CD8 fold-change from day 0 to day 14.
+
+    Measures CD8 infiltration magnitude.
+
+    Args:
+        time: Time vector (days)
+        V_T_CD8: CD8 T cell counts in tumor (cells)
+
+    Returns:
+        Fold change in CD8 (dimensionless)
+    """
+    cd8_0 = np.interp(0.0, time, V_T_CD8)
+    cd8_14 = np.interp(14.0, time, V_T_CD8)
+
+    if np.isnan(cd8_0) or np.isnan(cd8_14) or cd8_0 <= 0:
+        return np.nan
+
+    return float(cd8_14 / cd8_0)
+
+
+def mdsc_cd8_ratio_7d(time: np.ndarray, V_T_MDSC: np.ndarray, V_T_CD8: np.ndarray) -> float:
+    """
+    Compute MDSC:CD8 ratio at day 7.
+
+    Measures immunosuppressive environment dynamics.
+
+    Args:
+        time: Time vector (days)
+        V_T_MDSC: MDSC counts in tumor (cells)
+        V_T_CD8: CD8 T cell counts in tumor (cells)
+
+    Returns:
+        MDSC/CD8 ratio at day 7 (dimensionless)
+    """
+    t_assess = 7.0
+
+    mdsc_7 = np.interp(t_assess, time, V_T_MDSC)
+    cd8_7 = np.interp(t_assess, time, V_T_CD8)
+
+    eps_den = 1e-12
+    return float(mdsc_7 / max(cd8_7, eps_den))
+
+
+def exhausted_cd8_fraction_7d(time: np.ndarray, V_T_CD8_exh: np.ndarray, V_T_CD8: np.ndarray) -> float:
+    """
+    Compute fraction of exhausted CD8 T cells at day 7.
+
+    Measures CD8 exhaustion dynamics.
+
+    Args:
+        time: Time vector (days)
+        V_T_CD8_exh: Exhausted CD8 T cell counts (cells)
+        V_T_CD8: Active CD8 T cell counts (cells)
+
+    Returns:
+        Fraction of exhausted CD8 at day 7 (dimensionless, [0,1])
+    """
+    t_assess = 7.0
+
+    cd8_exh_7 = np.interp(t_assess, time, V_T_CD8_exh)
+    cd8_7 = np.interp(t_assess, time, V_T_CD8)
+
+    denom = cd8_exh_7 + cd8_7
+
+    if np.isnan(denom) or denom <= 0:
+        return np.nan
+
+    frac = cd8_exh_7 / denom
+    frac = max(0.0, min(1.0, frac))  # Clamp to [0,1]
+
+    return float(frac)
+
+
 # Registry mapping test_statistic_id -> function
 # This registry is used by the derivation worker to look up functions
 TEST_STAT_REGISTRY: Dict[str, Callable] = {
+    # Baseline observables (t=0 after equilibration)
     'tumor_log_growth_rate_0_60d': tumor_log_growth_rate_0_60d,
     'cd8_treg_ratio_baseline': cd8_treg_ratio_baseline,
     'm1_m2_ratio_baseline': m1_m2_ratio_baseline,
@@ -295,6 +469,15 @@ TEST_STAT_REGISTRY: Dict[str, Callable] = {
     'til_per_cancercell_baseline': til_per_cancercell_baseline,
     'tgfb_concentration_baseline': tgfb_concentration_baseline,
     'ccl2_concentration_baseline': ccl2_concentration_baseline,
+
+    # Temporal observables (t=7d, t=14d after equilibration)
+    'cd8_treg_ratio_7d': cd8_treg_ratio_7d,
+    'cd8_treg_ratio_14d': cd8_treg_ratio_14d,
+    'tumor_fold_change_0_14d': tumor_fold_change_0_14d,
+    'cd8_infiltration_rate_0_7d': cd8_infiltration_rate_0_7d,
+    'cd8_fold_change_0_14d': cd8_fold_change_0_14d,
+    'mdsc_cd8_ratio_7d': mdsc_cd8_ratio_7d,
+    'exhausted_cd8_fraction_7d': exhausted_cd8_fraction_7d,
 }
 
 

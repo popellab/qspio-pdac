@@ -61,6 +61,7 @@ class QSPSimulator:
         local_debug: bool = True,
         cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
         seed: int = 2025,
+        cache_sampling_seed: Optional[int] = None,
         max_tasks: int = 10,
         poll_interval: int = 30,
         max_wait_time: Optional[int] = None
@@ -76,7 +77,11 @@ class QSPSimulator:
             model_description: Brief description of model configuration
             local_debug: If True, run locally; if False, submit to HPC
             cache_dir: Directory for caching simulation results (base directory for all pools)
-            seed: Random seed for reproducibility
+            seed: Random seed for reproducibility (used for new simulations)
+            cache_sampling_seed: Fixed seed for reproducible cache sampling (default: None, uses seed)
+                                When set, ensures consistent correlations across runs by sampling
+                                the same subset from cache. Use different from seed to get diverse
+                                parameter sets while maintaining reproducible analysis.
             max_tasks: Maximum number of parallel SLURM array tasks (default: 10)
                       Actual tasks may be less if fewer simulations needed
             poll_interval: Seconds between job status checks (default: 30)
@@ -90,6 +95,7 @@ class QSPSimulator:
         self.local_debug = local_debug
         self.cache_dir = Path(cache_dir)
         self.seed = seed
+        self.cache_sampling_seed = cache_sampling_seed if cache_sampling_seed is not None else seed
         self.max_tasks = max_tasks
         self.poll_interval = poll_interval
         self.max_wait_time = max_wait_time
@@ -105,8 +111,8 @@ class QSPSimulator:
         from metadata.load_sbi_priors import get_param_names
         self.param_names = get_param_names(self.priors_csv)
 
-        # Random number generator for sampling from pool
-        self.rng = np.random.default_rng(seed)
+        # Random number generator for sampling from pool (use fixed seed for reproducibility)
+        self.rng = np.random.default_rng(self.cache_sampling_seed)
 
     def __repr__(self) -> str:
         """Return string representation of simulator."""
@@ -119,7 +125,8 @@ class QSPSimulator:
             f"  model_script='{self.model_script}',\n"
             f"  local_debug={self.local_debug},\n"
             f"  max_tasks={self.max_tasks},\n"
-            f"  seed={self.seed}\n"
+            f"  seed={self.seed},\n"
+            f"  cache_sampling_seed={self.cache_sampling_seed}\n"
             f")"
         )
 
@@ -843,6 +850,7 @@ def qsp_simulator(
     local_debug: bool = True,
     cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
     seed: int = 2025,
+    cache_sampling_seed: Optional[int] = None,
     max_tasks: int = 10,
     poll_interval: int = 30,
     max_wait_time: Optional[int] = None
@@ -866,7 +874,9 @@ def qsp_simulator(
         model_description: Brief description of model configuration
         local_debug: If True, run locally; if False, submit to HPC
         cache_dir: Base directory for simulation pools (default: cache/sbi_simulations)
-        seed: Random seed for reproducibility
+        seed: Random seed for reproducibility (used for new simulations)
+        cache_sampling_seed: Fixed seed for reproducible cache sampling (default: None, uses seed)
+                            Set to fixed value to ensure consistent correlations across runs
         max_tasks: Maximum number of parallel SLURM array tasks (default: 10)
         poll_interval: Seconds between job status checks when using HPC (default: 30)
         max_wait_time: Maximum wait time in seconds before timeout (default: None, no timeout)
@@ -907,6 +917,7 @@ def qsp_simulator(
         local_debug=local_debug,
         cache_dir=cache_dir,
         seed=seed,
+        cache_sampling_seed=cache_sampling_seed,
         max_tasks=max_tasks,
         poll_interval=poll_interval,
         max_wait_time=max_wait_time

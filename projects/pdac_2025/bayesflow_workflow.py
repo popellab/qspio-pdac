@@ -56,6 +56,8 @@ MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be le
 
 # Seeds for reproducibility
 SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse parameter sampling)
+PRIOR_SEED = 2025  # Fixed seed for prior sampling (ensures consistent parameter-observable pairs)
+CACHE_SAMPLING_SEED = 2025  # Fixed seed for reproducible cache sampling (ensures consistent correlations)
 SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 
 # Training configuration
@@ -64,10 +66,12 @@ EPOCHS = 100
 
 BATCHES_PER_EPOCH = int(np.ceil(EPOCHS/BATCH_SIZE))
 
-# Set random seed for prior sampling (unique each run to accumulate diverse simulations)
-print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run)")
-print(f"🎲 Split seed: {SPLIT_SEED} (fixed for reproducibility)")
-RNG = np.random.default_rng(SIMULATION_SEED)
+# Set random seed for prior sampling (fixed for reproducible parameter-observable pairs)
+print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run, used for HPC job management)")
+print(f"🎲 Prior seed: {PRIOR_SEED} (fixed for reproducible parameter sampling)")
+print(f"🎲 Cache sampling seed: {CACHE_SAMPLING_SEED} (fixed for reproducible cache sampling)")
+print(f"🎲 Split seed: {SPLIT_SEED} (fixed for reproducible train/val/test splits)")
+RNG = np.random.default_rng(PRIOR_SEED)
 
 
 def split_simulations(data, val_fraction=0.1, test_fraction=0.1, seed=None, filter_nans=True):
@@ -170,7 +174,8 @@ qsp_sim = qsp_simulator(
     model_description=MODEL_DESCRIPTION,
     local_debug=LOCAL_DEBUG,
     max_tasks=MAX_TASKS,
-    seed=SIMULATION_SEED  # Use unique seed per run for diverse parameter sampling
+    seed=SIMULATION_SEED,  # Use unique seed per run for diverse parameter sampling
+    cache_sampling_seed=CACHE_SAMPLING_SEED  # Use fixed seed for reproducible cache sampling
 )
 
 # ============================================================================
@@ -206,12 +211,12 @@ def prior_fn(num_simulations):
 # ============================================================================
 # 2. Wrap QSP Simulator for BayesFlow
 # ============================================================================
-def bayesflow_simulator(batch_shape, **kwargs):
+def bayesflow_simulator(_batch_shape, **kwargs):
     """
     Simulator wrapper for BayesFlow (batched).
 
     Args:
-        batch_shape: Batch shape (number of simulations) passed by BayesFlow
+        _batch_shape: Batch shape (number of simulations) passed by BayesFlow (unused, inferred from kwargs)
         **kwargs: Keyword arguments containing parameter samples from prior_fn().
                  Each key param_0, param_1, ... contains array of shape (batch_shape,)
 
@@ -380,9 +385,9 @@ history = workflow.fit_offline(
 
 f = bf.diagnostics.loss(history)
 
-# samples = workflow.sample(num_samples=200,conditions=test_data)
+samples = workflow.sample(num_samples=200,conditions=test_data)
 
-# bf.diagnostics.recovery(samples,test_data)
+bf.diagnostics.recovery(samples,test_data)
 
 # bf.diagnostics.z_score_contraction(samples,test_data)
 
