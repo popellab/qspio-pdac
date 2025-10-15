@@ -24,6 +24,7 @@ os.environ['KERAS_BACKEND'] = 'jax'
 
 import keras
 import sys
+import time
 from pathlib import Path
 import numpy as np
 import torch
@@ -45,17 +46,22 @@ TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_stati
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Simulation configuration
-NUM_TOTAL_SIMULATIONS = 12  # Total simulations desired (will reuse from pool if available)
+NUM_TOTAL_SIMULATIONS = 300  # Total simulations desired (will reuse from pool if available)
 LOCAL_DEBUG = False  # Set to False to run on HPC
-JOBS_PER_CHUNK = 3  # Number of jobs per HPC array task
-SEED = 2027  # Random seed for train/val/test split
+JOBS_PER_CHUNK = 20  # Number of jobs per HPC array task
+
+# Seeds for reproducibility
+SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse parameter sampling)
+SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 
 # Training configuration
 BATCH_SIZE = 32
 EPOCHS = 100
 
-# Set random seeds for reproducibility
-RNG = np.random.default_rng(SEED)
+# Set random seed for prior sampling (unique each run to accumulate diverse simulations)
+print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run)")
+print(f"🎲 Split seed: {SPLIT_SEED} (fixed for reproducibility)")
+RNG = np.random.default_rng(SIMULATION_SEED)
 
 
 def split_simulations(data, val_fraction=0.1, test_fraction=0.1, seed=None, filter_nans=True):
@@ -158,7 +164,7 @@ qsp_sim = qsp_simulator(
     model_description=MODEL_DESCRIPTION,
     local_debug=LOCAL_DEBUG,
     jobs_per_chunk=JOBS_PER_CHUNK,
-    seed=SEED
+    seed=SIMULATION_SEED  # Use unique seed per run for diverse parameter sampling
 )
 
 # ============================================================================
@@ -282,7 +288,7 @@ training_data, validation_data, test_data = split_simulations(
     sims_and_params,
     val_fraction=0.1,
     test_fraction=0.1,
-    seed=SEED
+    seed=SPLIT_SEED  # Use fixed seed for reproducible splits
 )
 
 # par = sims_and_params['param_0']
@@ -340,7 +346,7 @@ history = workflow.fit_offline(
 
 f = bf.diagnostics.loss(history)
 
-# workflow.plot_default_diagnostics(test_data)
+workflow.plot_default_diagnostics(test_data)
 
 # log_td = test_data.copy()
 # log_samp = samples.copy()
