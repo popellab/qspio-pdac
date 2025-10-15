@@ -7,9 +7,9 @@ BayesFlow uses amortized neural posterior estimation with summary networks for
 handling complex, high-dimensional simulation outputs.
 
 The workflow:
-1. Defines prior distribution as a callable function
-2. Wraps QSP simulator for BayesFlow API
-3. Configures summary and inference neural networks
+1. Creates combined simulator (generates params + runs QSP simulations)
+2. Configures data adapter for neural network input
+3. Defines inference neural network
 4. Creates BayesFlow workflow
 5. Trains on simulated data
 6. Samples from posterior conditioned on observations
@@ -55,13 +55,11 @@ LOCAL_DEBUG = False  # Set to False to run on HPC
 MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
 # Seeds for reproducibility
-# NOTE: Parameters are now stored with observables in persistent storage (Parquet files)
-# This ensures parameter-observable pairing is maintained throughout the pipeline.
-# However, BayesFlow generates parameters via prior_fn before calling the simulator,
-# so we use a fixed PRIOR_SEED to ensure consistent parameter generation across runs.
-# TODO: Refactor to load cached (params, observables) pairs directly without going through prior_fn
+# NOTE: Parameters are now stored with observables in persistent storage (Parquet files).
+# The simulator generates parameters internally and caches them alongside observables,
+# ensuring parameter-observable pairing is maintained throughout the entire pipeline.
 SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse simulations on HPC)
-PRIOR_SEED = 2025  # Fixed seed for consistent parameter generation (matches cached observables)
+PRIOR_SEED = 2025  # Fixed seed for parameter generation (used by qsp_simulator internally)
 CACHE_SAMPLING_SEED = 2025  # Fixed seed for reproducible cache sampling
 SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 
@@ -184,73 +182,42 @@ qsp_sim = qsp_simulator(
 )
 
 # ============================================================================
-# 1. Define Prior for BayesFlow (using numpy, matching SBI)
+# 1. Combined Simulator for BayesFlow
 # ============================================================================
-def prior_fn(num_simulations):
+def combined_simulator(batch_shape):
     """
-    Prior function for BayesFlow.
+    Combined simulator for BayesFlow.
 
-    BayesFlow expects a function that returns a dict with parameter samples.
-    Samples from independent lognormal distributions (same as SBI workflow).
+    Generates parameters and runs QSP simulations in a single function.
+    This approach is cleaner than SequentialSimulator because:
+    - Parameters are generated AFTER determining cache needs
+    - No parameter-observable mismatch possible
+    - Simpler data flow
 
     Args:
-        num_simulations: Number of parameter sets to sample (batch size)
+        batch_shape: Number of simulations to run
 
     Returns:
-        Dict with keys param_0, param_1, ... each containing arrays of shape (num_simulations,)
+        Dict with parameter and observable keys:
+        - param_names[i]: array of shape (batch_shape,) for each parameter
+        - 'sim_data': array of shape (batch_shape, num_observables)
     """
-    # Sample from independent lognormal distributions (batched)
-    prior_dict = {}
-    for i in range(num_params):
-        # numpy.random.lognormal(mean, sigma, size) samples batches from lognormal
-        # where mean and sigma are the mean and std of the underlying normal
-        prior_dict[param_names[i]] = RNG.lognormal(
-            mean=dist_param1[i],
-            sigma=dist_param2[i],
-            size=num_simulations
-        )
+    # Call QSP simulator (generates params internally, checks cache, returns actual pairs used)
+    params_np, observables_np = qsp_sim(batch_shape)
 
-    return prior_dict
+    # Build return dictionary with parameter columns + sim_data
+    result = {}
+    for i, param_name in enumerate(param_names):
+        result[param_name] = params_np[:, i]
+    result['sim_data'] = observables_np
 
-
-# ============================================================================
-# 2. Wrap QSP Simulator for BayesFlow
-# ============================================================================
-def bayesflow_simulator(_batch_shape, **kwargs):
-    """
-    Simulator wrapper for BayesFlow (batched).
-
-    Args:
-        _batch_shape: Batch shape (number of simulations) passed by BayesFlow (unused, inferred from kwargs)
-        **kwargs: Keyword arguments containing parameter samples from prior_fn().
-                 Each key param_0, param_1, ... contains array of shape (batch_shape,)
-
-    Returns:
-        Dict with 'sim_data' key containing simulation outputs (test statistics)
-        Shape: (batch_shape, num_test_stats)
-        BayesFlow 2.0 convention: use 'sim_data' which will be renamed to 'inference_conditions'
-    """
-    # Extract parameters and stack into batch tensor
-    # Each kwargs[f"param_{i}"] has shape (batch_shape,)
-    # We want theta with shape (batch_shape, num_params)
-    param_values = [kwargs[param_names[i]] for i in range(num_params)]
-    theta = torch.tensor(param_values, dtype=torch.float32).T  # Transpose to (batch_shape, num_params)
-
-    # Run QSP simulation in batch
-    x = qsp_sim(theta)
-
-    # Convert to numpy and return as dict
-    # x has shape (batch_shape, num_test_stats)
-    return {"sim_data": x.numpy()}
+    return result
 
 # Create BayesFlow simulator
-simulator = bf.simulators.SequentialSimulator([
-    bf.simulators.LambdaSimulator(prior_fn,is_batched=True),
-    bf.simulators.LambdaSimulator(bayesflow_simulator,is_batched=True),
-])
+simulator = bf.simulators.LambdaSimulator(combined_simulator, is_batched=True)
 
 # ============================================================================
-# 3. Configure Data Adapter
+# 2. Configure Data Adapter
 # ============================================================================
 # Adapter transforms data between simulator output and neural network input
 # BayesFlow 2.0 uses specific naming conventions:
@@ -268,7 +235,7 @@ adapter = (
 
 
 # ============================================================================
-# 4. Define Neural Networks
+# 3. Define Neural Networks
 # ============================================================================
 
 # Summary network: extracts informative features from observables
@@ -286,7 +253,7 @@ inference_net = bf.networks.FlowMatching()
 
 
 # ============================================================================
-# 5. Create BayesFlow Workflow
+# 4. Create BayesFlow Workflow
 # ============================================================================
 workflow = bf.BasicWorkflow(
     simulator=simulator,

@@ -130,30 +130,63 @@ class QSPSimulator:
             f")"
         )
 
-    def __call__(self, theta: torch.Tensor) -> torch.Tensor:
+    def _generate_parameters(self, n_samples: int) -> np.ndarray:
         """
-        Run QSP simulation for given parameter values with HPC-based caching.
+        Generate parameter samples from priors.
 
-        New workflow:
-        1. Check local cache for test statistics
+        Args:
+            n_samples: Number of parameter sets to generate
+
+        Returns:
+            numpy array of shape (n_samples, num_params)
+        """
+        import pandas as pd
+
+        # Load priors CSV
+        priors_df = pd.read_csv(self.priors_csv)
+        param_names = priors_df['name'].tolist()
+        dist_types = priors_df['distribution'].tolist()
+        dist_param1 = priors_df['dist_param1'].values
+        dist_param2 = priors_df['dist_param2'].values
+
+        # Create RNG for parameter generation (use self.seed for new simulations)
+        rng = np.random.default_rng(self.seed)
+
+        # Generate samples
+        samples = np.zeros((n_samples, len(param_names)))
+        for i in range(len(param_names)):
+            if dist_types[i] == 'lognormal':
+                samples[:, i] = rng.lognormal(
+                    mean=dist_param1[i],
+                    sigma=dist_param2[i],
+                    size=n_samples
+                )
+            else:
+                raise ValueError(f"Unsupported distribution: {dist_types[i]}")
+
+        return samples
+
+    def __call__(self, batch_size: int) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Run QSP simulations and return parameter-observable pairs.
+
+        Workflow:
+        1. Check local cache for params+observables
         2. Check HPC for full simulations
         3. Check HPC for derived test statistics (or derive them)
         4. Download and cache locally
-        5. Return test statistics
+        5. If new simulations needed, generate params and run
+        6. Return actual (params, observables) used
 
         Args:
-            theta: Parameter tensor of shape (num_simulations, num_params)
-                   Each row is a parameter vector sampled from the prior
+            batch_size: Number of simulations to run
 
         Returns:
-            Observables tensor of shape (num_simulations, num_observables)
-            Each row contains model outputs (test statistics) for the corresponding parameters
+            Tuple of (params, observables):
+            - params: numpy array of shape (batch_size, num_params)
+            - observables: numpy array of shape (batch_size, num_observables)
         """
-        # Convert theta to numpy
-        theta_np = theta.cpu().numpy() if theta.is_cuda else theta.numpy()
-
-        num_simulations = theta_np.shape[0]
-        num_params = theta_np.shape[1]
+        num_simulations = batch_size
 
         print(f"\n🔬 QSP Simulator: {self.model_version} ({num_simulations} simulations requested)")
         print(f"   Model: {self.model_script}")
@@ -204,10 +237,13 @@ class QSPSimulator:
                     else:
                         print(f"   → Using all {n_cached} cached test statistics")
 
-                    print(f"   ✅ Returning cached test statistics (no simulations needed)")
-                    # TODO: In the future, return cached_params along with cached_test_stats
-                    # For now, just return test stats to maintain compatibility
-                    return torch.tensor(cached_test_stats, dtype=torch.float32)
+                    # If we don't have cached params, generate them (for backward compatibility)
+                    if cached_params is None:
+                        print(f"   ⚠️  No cached parameters - generating from prior")
+                        cached_params = self._generate_parameters(num_simulations)
+
+                    print(f"   ✅ Returning cached parameter-observable pairs (no simulations needed)")
+                    return cached_params, cached_test_stats
                 else:
                     print(f"   ⚠️  Local cache has only {n_cached}/{num_simulations} needed")
                     print(f"   → Will check HPC for more data")
@@ -245,8 +281,9 @@ class QSPSimulator:
                 # Run additional simulations (they'll be added to pool automatically)
                 print(f"\n🔄 Running {n_additional} additional simulations...")
 
-                # Sample n_additional parameter sets from theta
-                additional_theta = theta_np[:n_additional]
+                # Generate parameters for additional simulations ONLY
+                print(f"   → Generating {n_additional} parameter sets from prior")
+                additional_theta = self._generate_parameters(n_additional)
 
                 # Create temporary CSV for additional parameter samples
                 with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
@@ -350,18 +387,20 @@ class QSPSimulator:
                     np.save(local_params_file, params)
                     print(f"   💾 Parameters cached: {local_params_file}")
 
+                # If we don't have params, generate them (for backward compatibility)
+                if params is None:
+                    print(f"   ⚠️  No parameters from HPC - generating from prior")
+                    params = self._generate_parameters(test_stats.shape[0])
+
                 # Sample if we have more than needed (use same indices for params and test stats)
                 if test_stats.shape[0] > num_simulations:
                     print(f"   → Sampling {num_simulations} from {test_stats.shape[0]} available")
                     indices = self.rng.choice(test_stats.shape[0], size=num_simulations, replace=False)
                     test_stats = test_stats[indices]
-                    if params is not None:
-                        params = params[indices]
+                    params = params[indices]
 
-                print(f"\n   ✅ Complete: Returning {test_stats.shape[0]} test statistics")
-                # TODO: In the future, return params along with test_stats
-                # For now, just return test stats to maintain compatibility
-                return torch.tensor(test_stats, dtype=torch.float32)
+                print(f"\n   ✅ Complete: Returning {test_stats.shape[0]} parameter-observable pairs")
+                return params, test_stats
 
         # 5. Need to run new simulations (no full sims on HPC or local mode)
         if self.local_debug:
@@ -371,6 +410,10 @@ class QSPSimulator:
             print(f"\n🔄 Running {num_simulations} new simulations on HPC...")
             print(f"   → Full simulations will be saved to HPC persistent storage")
             print(f"   → Future runs with same priors can reuse these simulations")
+
+        # Generate parameters for new simulations
+        print(f"   → Generating {num_simulations} parameter sets from prior")
+        theta_np = self._generate_parameters(num_simulations)
 
         # Create temporary CSV file for parameter samples
         with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
@@ -396,10 +439,7 @@ class QSPSimulator:
             print(f"   💾 Cached {theta_np.shape[0]} parameter sets")
             print(f"   💾 Cached {observables_np.shape[0]} test statistics")
 
-            # Convert to torch tensor
-            observables = torch.tensor(observables_np, dtype=torch.float32)
-
-            print(f"\n   ✅ Complete: {observables.shape[0]} simulations finished")
+            print(f"\n   ✅ Complete: {observables_np.shape[0]} simulations finished")
 
             if not self.local_debug:
                 print(f"\n💡 Next time you run with the same priors:")
@@ -407,7 +447,7 @@ class QSPSimulator:
                 print(f"   • Only test statistics will be derived (if they change)")
                 print(f"   • This will be ~100x faster!")
 
-            return observables
+            return theta_np, observables_np
 
         finally:
             # Clean up temporary file
