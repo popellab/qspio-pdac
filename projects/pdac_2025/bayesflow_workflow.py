@@ -41,7 +41,7 @@ from metadata.plot_correlation_matrix import plot_correlation_matrix, analyze_co
 from metadata.qsp_simulator import qsp_simulator, get_observed_data
 
 # Configuration
-MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model/priors/observables change)
+MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC baseline: 35 params, 9 observables, no therapy'
 # PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing.csv'
 PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing_3_params.csv'
@@ -50,7 +50,7 @@ TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_stati
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Simulation configuration
-NUM_TOTAL_SIMULATIONS = 300  # Total simulations desired (will reuse from pool if available)
+NUM_TOTAL_SIMULATIONS = 10  # Total simulations desired (will reuse from pool if available)
 LOCAL_DEBUG = False  # Set to False to run on HPC
 MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
@@ -58,8 +58,7 @@ MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be le
 # NOTE: Parameters are now stored with observables in persistent storage (Parquet files).
 # The simulator generates parameters internally and caches them alongside observables,
 # ensuring parameter-observable pairing is maintained throughout the entire pipeline.
-SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse simulations on HPC)
-PRIOR_SEED = 2025  # Fixed seed for parameter generation (used by qsp_simulator internally)
+SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse parameter generation on HPC)
 CACHE_SAMPLING_SEED = 2025  # Fixed seed for reproducible cache sampling
 SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 
@@ -69,12 +68,9 @@ EPOCHS = 100
 
 BATCHES_PER_EPOCH = int(np.ceil(EPOCHS/BATCH_SIZE))
 
-# Set random seed for prior sampling (fixed for reproducible parameter-observable pairs)
-print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run, used for HPC job management)")
-print(f"🎲 Prior seed: {PRIOR_SEED} (fixed for reproducible parameter sampling)")
+print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run, used for parameter generation)")
 print(f"🎲 Cache sampling seed: {CACHE_SAMPLING_SEED} (fixed for reproducible cache sampling)")
 print(f"🎲 Split seed: {SPLIT_SEED} (fixed for reproducible train/val/test splits)")
-RNG = np.random.default_rng(PRIOR_SEED)
 
 
 def split_simulations(data, val_fraction=0.1, test_fraction=0.1, seed=None, filter_nans=True):
