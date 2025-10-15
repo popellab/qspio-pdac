@@ -36,19 +36,23 @@ import matplotlib.pyplot as plt
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
+from metadata.assess_missing_data import assess_missing_data
+from metadata.plot_correlation_matrix import plot_correlation_matrix, analyze_correlations
 from metadata.qsp_simulator import qsp_simulator, get_observed_data
 
 # Configuration
 MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model/priors/observables change)
 MODEL_DESCRIPTION = 'PDAC baseline: 35 params, 9 observables, no therapy'
-PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing.csv'
+# PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing.csv'
+PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing_3_params.csv'
+# PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing_k_C1_growth_only.csv'
 TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_statistics_24664d08.csv'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Simulation configuration
 NUM_TOTAL_SIMULATIONS = 300  # Total simulations desired (will reuse from pool if available)
 LOCAL_DEBUG = False  # Set to False to run on HPC
-JOBS_PER_CHUNK = 20  # Number of jobs per HPC array task
+MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
 # Seeds for reproducibility
 SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run (for diverse parameter sampling)
@@ -57,6 +61,8 @@ SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 # Training configuration
 BATCH_SIZE = 32
 EPOCHS = 100
+
+BATCHES_PER_EPOCH = int(np.ceil(EPOCHS/BATCH_SIZE))
 
 # Set random seed for prior sampling (unique each run to accumulate diverse simulations)
 print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run)")
@@ -163,7 +169,7 @@ qsp_sim = qsp_simulator(
     model_version=MODEL_VERSION,
     model_description=MODEL_DESCRIPTION,
     local_debug=LOCAL_DEBUG,
-    jobs_per_chunk=JOBS_PER_CHUNK,
+    max_tasks=MAX_TASKS,
     seed=SIMULATION_SEED  # Use unique seed per run for diverse parameter sampling
 )
 
@@ -265,6 +271,7 @@ adapter = (
 # Inference network: learns posterior p(theta|x)
 # Using coupling flow (normalizing flow)
 # Larger architecture for complex 35-parameter mapping
+# inference_net = bf.networks.ConsistencyModel(total_steps=EPOCHS*BATCHES_PER_EPOCH)
 inference_net = bf.networks.FlowMatching()
 
 
@@ -278,8 +285,6 @@ workflow = bf.BasicWorkflow(
     standardize="inference_variables"
 )
 
-# Set random seeds for reproducibility
-RNG = np.random.default_rng(SEED)
 # Generate training data (may reuse from pool)
 print("  Simulating data...")
 sims_and_params = workflow.simulate(NUM_TOTAL_SIMULATIONS)
@@ -291,41 +296,70 @@ training_data, validation_data, test_data = split_simulations(
     seed=SPLIT_SEED  # Use fixed seed for reproducible splits
 )
 
-# par = sims_and_params['param_0']
-# x = sims_and_params['sim_data'][:,0]
-
-# # Combine arrays and filter out rows with NaNs
-# combined = np.column_stack((par,x))
-# clean_combined = combined[~np.isnan(combined).any(axis=1)]
-
-# # Separate the clean data back into x and y
-# clean_x = clean_combined[:, 0]
-# clean_y = clean_combined[:, 1]
-
-# # Calculate correlation coefficient
-# correlation = np.corrcoef(clean_x, clean_y)[0, 1]
-# print(f"Correlation (pairwise deletion): {correlation}")
-
-# # Plot clean_x vs clean_y
-# plt.figure(figsize=(8, 6))
-# plt.scatter(clean_x, clean_y, alpha=0.5, s=10)
-# plt.xlabel('k_c1_growth (param_13)')
-# plt.ylabel('log_growth_rate (test_stat_0)')
-# plt.title(f'Parameter vs Observable\nCorrelation: {correlation:.3f}')
-# plt.grid(True, alpha=0.3)
-# plt.tight_layout()
-
-
-# CHECK: data is aligned well after adapter hits it/splitting - check that params give the inference conditions for a random sample.
-# CHECK: missing data handling.
-# CHECK: with smaller dimensional dataset (just first 5 params, for example?)
-# CHECK: data preprocessing and inference network architectures
-# CHECK: that validation data is also aligned well.
-# CHECK: look at other repo with previous bayesflow work.
-# CHECK: distributions of test statistics and their data quality. anything throwing them off?
 print(f"\n  Training: {len(training_data[list(training_data.keys())[0]])} samples")
 print(f"  Validation: {len(validation_data[list(validation_data.keys())[0]])} samples")
 print(f"  Test: {len(test_data[list(test_data.keys())[0]])} samples")
+
+# ============================================================================
+# Analyze Parameter-Observable Correlations
+# ============================================================================
+print("\n📊 Analyzing parameter-observable correlations...")
+
+# Observable names from test statistics CSV
+observable_names = [
+    'tumor_log_growth_rate_0_60d',
+    'cd8_treg_ratio_baseline',
+    'm1_m2_ratio_baseline',
+    'mdsc_cd8_ratio_baseline',
+    'apc_maturation_ratio_baseline',
+    'exhausted_cd8_fraction_baseline',
+    'til_per_cancercell_baseline',
+    'tgfb_concentration_baseline',
+    'ccl2_concentration_baseline'
+]
+
+# Plot correlation matrix (RAW DATA - before adapter transformations)
+print("\n1️⃣ Raw data (before adapter transformations):")
+fig1, ax1, corr_raw = plot_correlation_matrix(
+    training_data,
+    param_names=param_names,
+    observable_names=observable_names,
+    method='pearson',
+    figsize=(16, 12),
+    show=False
+)
+analyze_correlations(corr_raw, param_names, observable_names, threshold=0.3)
+
+# Apply adapter transformations and plot again
+print("\n2️⃣ Log-transformed data (after adapter log(x+1) transform):")
+log_training_data = {}
+for key, value in training_data.items():
+    if isinstance(value, np.ndarray):
+        log_training_data[key] = np.log1p(value)  # log(1 + x)
+    else:
+        log_training_data[key] = value
+
+fig2, ax2, corr_log = plot_correlation_matrix(
+    log_training_data,
+    param_names=param_names,
+    observable_names=observable_names,
+    method='pearson',
+    figsize=(16, 12),
+    show=False
+)
+analyze_correlations(corr_log, param_names, observable_names, threshold=0.3)
+
+# Try Spearman correlation (better for nonlinear monotonic relationships)
+print("\n3️⃣ Spearman correlation (rank-based, captures monotonic relationships):")
+fig3, ax3, corr_spearman = plot_correlation_matrix(
+    training_data,
+    param_names=param_names,
+    observable_names=observable_names,
+    method='spearman',
+    figsize=(16, 12),
+    show=False
+)
+analyze_correlations(corr_spearman, param_names, observable_names, threshold=0.3)
 
 # Early stopping to prevent overfitting
 early_stop = keras.callbacks.EarlyStopping(
@@ -346,11 +380,11 @@ history = workflow.fit_offline(
 
 f = bf.diagnostics.loss(history)
 
-workflow.plot_default_diagnostics(test_data)
+# samples = workflow.sample(num_samples=200,conditions=test_data)
 
-# log_td = test_data.copy()
-# log_samp = samples.copy()
-# for param in param_names:
-#     log_td[param] = np.log1p(log_td[param])
-#     log_samp[param] = np.log1p(log_samp[param])
-# bf.diagnostics.recovery(log_samp,log_td)
+# bf.diagnostics.recovery(samples,test_data)
+
+# bf.diagnostics.z_score_contraction(samples,test_data)
+
+# bf.diagnostics.calibration_ecdf(samples,test_data,difference=True)
+
