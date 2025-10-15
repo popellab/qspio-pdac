@@ -216,9 +216,16 @@ try
             % Update manifest.json
             fprintf('   Updating simulation pool manifest...\n');
             try
-                % Determine Python command (use venv if available)
-                home_dir = getenv('HOME');
-                venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+                % Determine Python command (use HPC venv from environment)
+                hpc_venv_path = getenv('HPC_VENV_PATH');
+                if ~isempty(hpc_venv_path)
+                    venv_python = fullfile(hpc_venv_path, 'bin', 'python');
+                else
+                    % Fallback to default location
+                    home_dir = getenv('HOME');
+                    venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+                end
+
                 if exist(venv_python, 'file')
                     python_cmd = venv_python;
                 else

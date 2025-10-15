@@ -83,9 +83,15 @@ try
     % Call Python script to write Parquet
     python_script = fullfile(project_root, 'metadata', 'write_species_parquet.py');
 
-    % Try to use HPC venv Python first, fall back to system Python
-    home_dir = getenv('HOME');
-    venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+    % Try to use HPC venv Python from environment variable first
+    hpc_venv_path = getenv('HPC_VENV_PATH');
+    if ~isempty(hpc_venv_path)
+        venv_python = fullfile(hpc_venv_path, 'bin', 'python');
+    else
+        % Fallback to default location
+        home_dir = getenv('HOME');
+        venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+    end
 
     if exist(venv_python, 'file')
         % Use venv Python (HPC)
