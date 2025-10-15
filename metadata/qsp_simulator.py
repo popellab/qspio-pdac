@@ -61,7 +61,7 @@ class QSPSimulator:
         local_debug: bool = True,
         cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
         seed: int = 2025,
-        jobs_per_chunk: int = 20,
+        max_tasks: int = 10,
         poll_interval: int = 30,
         max_wait_time: Optional[int] = None
     ):
@@ -77,7 +77,8 @@ class QSPSimulator:
             local_debug: If True, run locally; if False, submit to HPC
             cache_dir: Directory for caching simulation results (base directory for all pools)
             seed: Random seed for reproducibility
-            jobs_per_chunk: Number of jobs per HPC array task (default: 20)
+            max_tasks: Maximum number of parallel SLURM array tasks (default: 10)
+                      Actual tasks may be less if fewer simulations needed
             poll_interval: Seconds between job status checks (default: 30)
             max_wait_time: Maximum wait time in seconds before timeout (default: None, no timeout)
         """
@@ -89,7 +90,7 @@ class QSPSimulator:
         self.local_debug = local_debug
         self.cache_dir = Path(cache_dir)
         self.seed = seed
-        self.jobs_per_chunk = jobs_per_chunk
+        self.max_tasks = max_tasks
         self.poll_interval = poll_interval
         self.max_wait_time = max_wait_time
         self.batch_config = None  # Loaded lazily when needed
@@ -117,7 +118,7 @@ class QSPSimulator:
             f"  priors_csv='{self.priors_csv}',\n"
             f"  model_script='{self.model_script}',\n"
             f"  local_debug={self.local_debug},\n"
-            f"  jobs_per_chunk={self.jobs_per_chunk},\n"
+            f"  max_tasks={self.max_tasks},\n"
             f"  seed={self.seed}\n"
             f")"
         )
@@ -453,6 +454,12 @@ class QSPSimulator:
             priors_hash = self._compute_priors_hash()
             simulation_pool_id = f"{self.model_version}_{priors_hash[:8]}"
 
+            # Calculate jobs_per_chunk dynamically based on max_tasks
+            # Ensure at least 1 simulation per task
+            jobs_per_chunk = max(1, (num_simulations + self.max_tasks - 1) // self.max_tasks)
+            n_tasks = (num_simulations + jobs_per_chunk - 1) // jobs_per_chunk
+            print(f"   → Splitting {num_simulations} simulations into {n_tasks} tasks ({jobs_per_chunk} sims/task)")
+
             # Submit jobs via Python (no MATLAB startup!)
             job_info = job_manager.submit_jobs(
                 samples_csv=samples_csv,
@@ -461,7 +468,7 @@ class QSPSimulator:
                 num_simulations=num_simulations,
                 project_name=project_name,
                 seed=self.seed,
-                jobs_per_chunk=self.jobs_per_chunk,
+                jobs_per_chunk=jobs_per_chunk,
                 skip_sync=False,  # Sync codebase first
                 save_full_simulations=True,  # Enable full simulation saving
                 simulation_pool_id=simulation_pool_id  # Pool ID for HPC storage
@@ -836,7 +843,7 @@ def qsp_simulator(
     local_debug: bool = True,
     cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
     seed: int = 2025,
-    jobs_per_chunk: int = 20,
+    max_tasks: int = 10,
     poll_interval: int = 30,
     max_wait_time: Optional[int] = None
 ) -> QSPSimulator:
@@ -860,7 +867,7 @@ def qsp_simulator(
         local_debug: If True, run locally; if False, submit to HPC
         cache_dir: Base directory for simulation pools (default: cache/sbi_simulations)
         seed: Random seed for reproducibility
-        jobs_per_chunk: Number of jobs per HPC array task (default: 20)
+        max_tasks: Maximum number of parallel SLURM array tasks (default: 10)
         poll_interval: Seconds between job status checks when using HPC (default: 30)
         max_wait_time: Maximum wait time in seconds before timeout (default: None, no timeout)
 
@@ -876,7 +883,7 @@ def qsp_simulator(
         priors_csv = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
         prior = load_prior(priors_csv)
 
-        # Create simulator (for HPC with 50 jobs per chunk)
+        # Create simulator (for HPC with max 20 parallel tasks)
         simulator = qsp_simulator(
             test_stats_csv='projects/pdac_2025/cache/test_stats.csv',
             priors_csv=priors_csv,
@@ -884,7 +891,7 @@ def qsp_simulator(
             model_version='baseline_gvax',
             model_description='PDAC baseline: 8 params, 12 obs, GVAX',
             local_debug=False,
-            jobs_per_chunk=50,
+            max_tasks=20,
             poll_interval=60  # Check every minute
         )
 
@@ -900,7 +907,7 @@ def qsp_simulator(
         local_debug=local_debug,
         cache_dir=cache_dir,
         seed=seed,
-        jobs_per_chunk=jobs_per_chunk,
+        max_tasks=max_tasks,
         poll_interval=poll_interval,
         max_wait_time=max_wait_time
     )
