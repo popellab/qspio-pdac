@@ -182,6 +182,18 @@ try
             % Extract all species arrays from simulation results
             species_data = extract_all_species_arrays(chunk_results, model);
 
+            % Log species names being saved to Parquet (for debugging)
+            fprintf('   Parquet columns (%d species): ', species_data.n_species);
+            if species_data.n_species <= 5
+                % Show all if 5 or fewer
+                fprintf('%s\n', strjoin(species_data.species_names, ', '));
+            else
+                % Show first 5 and last 2
+                first_names = strjoin(species_data.species_names(1:5), ', ');
+                last_names = strjoin(species_data.species_names(end-1:end), ', ');
+                fprintf('%s ... %s\n', first_names, last_names);
+            end
+
             % Build path to HPC persistent storage
             persistent_dir = fullfile(getenv('HOME'), 'data', 'qsp_simulations', ...
                                       job_config.simulation_pool_id);
