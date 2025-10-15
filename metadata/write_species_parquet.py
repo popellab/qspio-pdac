@@ -49,6 +49,17 @@ def write_species_parquet(json_file: str, output_file: str) -> None:
     param_names = data.get('param_names', [])
     param_values = data.get('param_values', [])
 
+    # Convert param_values to 2D array if needed (MATLAB jsonencode flattens 1xN matrices)
+    if param_values and param_names:
+        param_values = np.array(param_values)
+        # If 1D (single simulation), reshape to 2D
+        if param_values.ndim == 1:
+            param_values = param_values.reshape(1, -1)
+        # If still not matching dimensions, reshape
+        if param_values.shape[0] != n_sims:
+            # Assume row-major order (MATLAB default)
+            param_values = param_values.reshape(n_sims, len(param_names))
+
     # Build Parquet table
     # Schema: simulation_id | param_1 | param_2 | ... | status | time | species_1 | species_2 | ...
     # Parameters come first (as scalars), then time + species (as list columns)
@@ -61,10 +72,10 @@ def write_species_parquet(json_file: str, output_file: str) -> None:
         }
 
         # Add parameters (if provided) - use actual parameter names as column names
-        if param_names and param_values:
+        if param_names and len(param_values) > 0:
             for j, param_name in enumerate(param_names):
                 # Use actual parameter name directly (e.g., "k_C1_growth", "gamma_CAF")
-                record[param_name] = param_values[i][j]
+                record[param_name] = float(param_values[i][j])
 
         # Add time array
         record['time'] = time_arrays[i] if time_arrays[i] else []
