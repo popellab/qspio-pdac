@@ -154,6 +154,8 @@ class HPCJobManager:
             ssh_key=ssh.get('key', ''),
             remote_project_path=ssh.get('remote_project_path', ''),
             partition=cluster.get('partition', 'shared'),
+            time_limit=cluster.get('time_limit', '01:00:00'),  # Default 1 hour
+            memory_per_job=cluster.get('memory_per_job', '4G'),  # Default 4G
             matlab_module=cluster.get('matlab_module', 'matlab/R2024a')
         )
 
@@ -556,6 +558,13 @@ bash scripts/setup_hpc_venv.sh
     def _submit_slurm_job(self, n_jobs: int, project_name: str) -> str:
         """Generate and submit SLURM array job."""
         start_time = time.time()
+
+        # Log SLURM configuration
+        print(f"   SLURM Configuration:")
+        print(f"     Partition: {self.config.partition}")
+        print(f"     Time limit: {self.config.time_limit}")
+        print(f"     Memory per job: {self.config.memory_per_job}")
+        print(f"     Array size: {n_jobs} tasks")
 
         # Generate SLURM script
         script_content = self._generate_slurm_script(n_jobs, project_name)
@@ -966,6 +975,13 @@ echo "Job completed at $(date)"
         status, output = self._ssh_exec(f'ls "{pool_path}"/batch_*.parquet | wc -l')
         n_batches = int(output.strip()) if output.strip().isdigit() else 1
 
+        # Log SLURM configuration for derivation job
+        print(f"   SLURM Derivation Configuration:")
+        print(f"     Partition: {self.config.partition}")
+        print(f"     Time limit: 01:00:00 (fixed for derivation)")
+        print(f"     Memory per job: 4G (fixed for derivation)")
+        print(f"     Array size: {n_batches} tasks")
+
         # Generate SLURM script
         slurm_script = self._generate_derivation_slurm_script(
             pool_path, remote_config, derivation_dir, n_batches, project_name
@@ -1091,43 +1107,42 @@ echo "Derivation completed at $(date)"
                 f"  {log_path}/qsp_derive_*.err"
             )
 
-        # First, combine chunks on HPC
-        print(f"   → Combining chunk files...")
+        # Combine chunks on HPC using pandas (via Python script)
+        print(f"   → Combining chunk files on HPC...")
 
-        # Combine test stats
-        combine_test_stats_cmd = f'cd "{test_stats_dir}" && cat chunk_*_test_stats.csv > combined_test_stats.csv 2>&1'
-        status, output = self._ssh_exec(combine_test_stats_cmd)
+        # Upload combine script (small file, quick to upload)
+        local_script = Path('metadata/combine_test_stats_chunks.py')
+        remote_script = f"{test_stats_dir}/combine_chunks.py"
+        self._ssh_upload(str(local_script), remote_script)
+
+        # Run combine script using HPC venv
+        combine_cmd = f'{self.config.hpc_venv_path}/bin/python "{remote_script}" "{test_stats_dir}"'
+        status, output = self._ssh_exec(combine_cmd, timeout=60)
+
+        print(f"   HPC combine output:")
+        for line in output.strip().split('\n'):
+            print(f"     {line}")
 
         if status != 0:
-            raise RuntimeError(
-                f"Failed to combine test stats on HPC.\n"
-                f"Command: cd {test_stats_dir} && cat chunk_*_test_stats.csv > combined_test_stats.csv\n"
-                f"Error: {output}"
-            )
-
-        # Combine params (if they exist)
-        combine_params_cmd = f'cd "{test_stats_dir}" && ls chunk_*_params.csv > /dev/null 2>&1 && cat chunk_*_params.csv > combined_params.csv'
-        status_params, output_params = self._ssh_exec(combine_params_cmd)
-        has_params = (status_params == 0)
-
-        if has_params:
-            print(f"   ✓ Combined test stats and params chunk files on HPC")
-        else:
-            print(f"   ✓ Combined test stats chunk files on HPC (no params available)")
+            raise RuntimeError(f"Failed to combine chunks on HPC: {output}")
 
         # Download combined files
         local_dest.mkdir(parents=True, exist_ok=True)
 
         # Download test stats
         remote_test_stats_file = f"{test_stats_dir}/combined_test_stats.csv"
-        print(f"   → Downloading: {remote_test_stats_file}")
+        print(f"   → Downloading combined test stats...")
         self._ssh_download(remote_test_stats_file, str(local_dest))
 
-        # Download params (if available)
+        # Check for combined params
+        check_params_cmd = f'test -f "{test_stats_dir}/combined_params.csv" && echo "exists"'
+        status_params, output_params = self._ssh_exec(check_params_cmd)
+        has_params = (status_params == 0 and 'exists' in output_params)
+
         params = None
         if has_params:
             remote_params_file = f"{test_stats_dir}/combined_params.csv"
-            print(f"   → Downloading: {remote_params_file}")
+            print(f"   → Downloading combined params...")
             self._ssh_download(remote_params_file, str(local_dest))
 
         # Rename downloaded files
@@ -1136,7 +1151,6 @@ echo "Derivation completed at $(date)"
 
         if downloaded_test_stats.exists():
             downloaded_test_stats.rename(local_test_stats_file)
-            print(f"   → Renamed to: {local_test_stats_file.name}")
 
         if has_params:
             downloaded_params = local_dest / "combined_params.csv"
@@ -1144,12 +1158,11 @@ echo "Derivation completed at $(date)"
 
             if downloaded_params.exists():
                 downloaded_params.rename(local_params_file)
-                print(f"   → Renamed to: {local_params_file.name}")
 
-                # Load params as dataframe to preserve column names
+                # Load params
                 import pandas as pd
                 params_df = pd.read_csv(local_params_file)
-                params = params_df.values  # Convert to numpy array
+                params = params_df.values
 
                 # Ensure 2D shape
                 if params.ndim == 1:
@@ -1157,8 +1170,10 @@ echo "Derivation completed at $(date)"
 
                 print(f"   ✓ Downloaded parameters: {params.shape}")
 
-        # Load test stats as numpy array
-        test_stats = np.loadtxt(local_test_stats_file, delimiter=',', ndmin=2)
+        # Load test stats using pandas (handles NaN/empty values properly)
+        import pandas as pd
+        test_stats_df = pd.read_csv(local_test_stats_file, header=None)
+        test_stats = test_stats_df.values
 
         # Ensure 2D shape
         if test_stats.ndim == 1:
