@@ -72,20 +72,45 @@ def plot_correlation_matrix(
             observable_names=['log_growth', 'auc_tumor', 'peak_tumor']
         )
     """
-    # Determine observable key (could be 'sim_data' or 'inference_conditions')
-    if observable_key not in data:
-        # Try alternative keys
-        if 'inference_conditions' in data:
-            observable_key = 'inference_conditions'
-        else:
-            raise KeyError(
-                f"Observable key '{observable_key}' not found in data. "
+    # Extract observables (either from combined key or individual columns)
+    if observable_key in data:
+        # Old format: combined observables in single array
+        observables = data[observable_key]
+        n_sims, n_obs = observables.shape
+        # Create observable names if not provided
+        if observable_names is None:
+            observable_names = [f'obs_{i}' for i in range(n_obs)]
+    elif 'inference_conditions' in data:
+        # Old format: combined observables with different key
+        observables = data['inference_conditions']
+        n_sims, n_obs = observables.shape
+        if observable_names is None:
+            observable_names = [f'obs_{i}' for i in range(n_obs)]
+    elif observable_names is not None:
+        # New format: individual observable columns
+        obs_list = []
+        valid_obs_names = []
+        for obs_name in observable_names:
+            if obs_name in data:
+                obs_list.append(data[obs_name].flatten())
+                valid_obs_names.append(obs_name)
+            else:
+                print(f"Warning: Observable '{obs_name}' not found in data, skipping")
+
+        if not obs_list:
+            raise ValueError(
+                f"No observable arrays found in data. "
                 f"Available keys: {list(data.keys())}"
             )
 
-    # Extract observables
-    observables = data[observable_key]
-    n_sims, n_obs = observables.shape
+        observables = np.column_stack(obs_list)
+        n_sims, n_obs = observables.shape
+        observable_names = valid_obs_names
+    else:
+        raise KeyError(
+            f"Observable key '{observable_key}' not found in data and no observable_names provided. "
+            f"Available keys: {list(data.keys())}"
+        )
 
     # Extract parameters (look for keys matching param_names or param_0, param_1, ...)
     if param_names is None:
@@ -113,10 +138,6 @@ def plot_correlation_matrix(
 
     params = np.column_stack(params_list)
     n_params = params.shape[1]
-
-    # Create observable names if not provided
-    if observable_names is None:
-        observable_names = [f'obs_{i}' for i in range(n_obs)]
 
     # Combine parameters and observables
     # Shape: (n_sims, n_params + n_obs)
