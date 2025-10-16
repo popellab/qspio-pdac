@@ -878,20 +878,21 @@ class QSPSimulator:
 def get_observed_data(
     test_stats_csv: Union[str, Path],
     value_column: str = 'mean'
-) -> torch.Tensor:
+) -> Dict[str, np.ndarray]:
     """
-    Extract observed data (x_o) from test statistics CSV.
+    Extract observed data from test statistics CSV as dictionary.
 
     Args:
         test_stats_csv: Path to test statistics CSV file
         value_column: Column name to use for observed values (default: 'mean')
 
     Returns:
-        Torch tensor of observed values with shape (num_observables,)
+        Dictionary with observable names as keys and 2D numpy arrays as values.
+        Each array has shape (1, 1) for compatibility with BayesFlow workflow.
 
     Example:
-        x_o = get_observed_data('projects/pdac_2025/cache/test_stats.csv')
-        posterior_samples = posterior.sample((1000,), x=x_o)
+        obs = get_observed_data('projects/pdac_2025/cache/test_stats.csv')
+        posterior_samples = workflow.sample(conditions=obs, num_samples=1000)
     """
     import pandas as pd
 
@@ -908,13 +909,22 @@ def get_observed_data(
             f"Available columns: {', '.join(df.columns)}"
         )
 
-    # Extract observed values
+    if 'test_statistic_id' not in df.columns:
+        raise ValueError(
+            f"Column 'test_statistic_id' not found in test statistics CSV. "
+            f"Available columns: {', '.join(df.columns)}"
+        )
+
+    # Extract observable names and values
+    observable_names = df['test_statistic_id'].tolist()
     observed_values = df[value_column].values
 
-    # Convert to torch tensor
-    x_o = torch.tensor(observed_values, dtype=torch.float32)
+    # Build dictionary with 2D arrays (1, 1) for each observable
+    obs_dict = {}
+    for i, obs_name in enumerate(observable_names):
+        obs_dict[obs_name] = observed_values[i:i+1].reshape(1, 1)
 
-    return x_o
+    return obs_dict
 
 
 def qsp_simulator(
