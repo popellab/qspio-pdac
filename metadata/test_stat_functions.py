@@ -21,7 +21,7 @@ import numpy as np
 from typing import Dict, Callable
 
 
-def tumor_log_growth_rate_0_60d(time: np.ndarray, V_T_C1: np.ndarray) -> float:
+def tumor_growth_rate_0_60d(time: np.ndarray, V_T_C1: np.ndarray) -> float:
     """
     Compute tumor log growth rate over days 0-60.
 
