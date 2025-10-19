@@ -56,3 +56,7 @@ parameters/**/model_context.md
 scratch
 
 sbi-logs
+
+# Generated figures
+figures/
+**/figures/
