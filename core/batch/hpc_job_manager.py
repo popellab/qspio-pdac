@@ -1183,6 +1183,180 @@ echo "Derivation completed at $(date)"
 
         return params, test_stats
 
+    def download_latest_parquet_batch(
+        self,
+        pool_path: str,
+        local_dest: Path,
+        n_files: int = 1
+    ) -> List[Path]:
+        """
+        Download the most recent Parquet batch file(s) from HPC simulation pool.
+
+        Args:
+            pool_path: Path to simulation pool on HPC (may contain $HOME)
+            local_dest: Local destination directory
+            n_files: Number of most recent files to download (default: 1)
+
+        Returns:
+            List of local paths to downloaded Parquet files
+        """
+        # Expand $HOME if present
+        if '$HOME' in pool_path:
+            status, home_dir = self._ssh_exec('echo $HOME')
+            pool_path = pool_path.replace('$HOME', home_dir.strip())
+
+        print(f"   📥 Downloading {n_files} most recent Parquet batch(es) from HPC...")
+        print(f"   → Pool path: {pool_path}")
+
+        # List Parquet files sorted by modification time (most recent first)
+        list_cmd = f'ls -t "{pool_path}"/batch_*.parquet 2>/dev/null | head -{n_files}'
+        status, output = self._ssh_exec(list_cmd)
+
+        if status != 0 or not output.strip():
+            raise RuntimeError(f"No Parquet files found in {pool_path}")
+
+        parquet_files = output.strip().split('\n')
+        print(f"   → Found {len(parquet_files)} recent file(s)")
+
+        # Create local destination
+        local_dest.mkdir(parents=True, exist_ok=True)
+
+        # Download each file
+        downloaded_files = []
+        for remote_file in parquet_files:
+            remote_file = remote_file.strip()
+            if not remote_file:
+                continue
+
+            filename = Path(remote_file).name
+            print(f"   → Downloading {filename}...")
+
+            self._ssh_download(remote_file, str(local_dest))
+            local_file = local_dest / filename
+            downloaded_files.append(local_file)
+
+        print(f"   ✓ Downloaded {len(downloaded_files)} Parquet file(s)")
+
+        return downloaded_files
+
+    def parse_parquet_simulations(
+        self,
+        parquet_file: Path,
+        species_of_interest: Optional[List[str]] = None,
+        max_simulations: Optional[int] = None
+    ) -> Dict:
+        """
+        Parse Parquet file containing full simulation data.
+
+        Args:
+            parquet_file: Path to local Parquet file
+            species_of_interest: Optional list of species to extract (default: all)
+            max_simulations: Optional limit on number of simulations to load
+
+        Returns:
+            Dictionary containing:
+            - 'n_simulations': Number of simulations
+            - 'time': Time vector (n_timepoints,)
+            - 'simulations': Dict mapping species name to array (n_sims, n_timepoints)
+            - 'species_names': List of species names
+            - 'simulation_ids': Array of simulation IDs
+            - 'statuses': Array of simulation statuses
+        """
+        print(f"   📊 Parsing Parquet file: {parquet_file.name}")
+
+        try:
+            import pandas as pd
+        except ImportError:
+            raise ImportError("pandas required for Parquet parsing. Install with: pip install pandas pyarrow")
+
+        # Read Parquet file
+        df = pd.read_parquet(parquet_file)
+
+        print(f"   → Loaded {len(df)} simulations")
+        print(f"   → Columns: {len(df.columns)} ({df.columns[0]}, {df.columns[1]}, ...)")
+
+        # Extract metadata columns
+        simulation_ids = df['simulation_id'].values
+        statuses = df['status'].values
+
+        # Filter to successful simulations only
+        success_mask = (statuses == 1)
+        n_successful = np.sum(success_mask)
+
+        if n_successful == 0:
+            raise ValueError(f"No successful simulations found in {parquet_file}")
+
+        print(f"   → {n_successful}/{len(df)} simulations successful")
+
+        # Apply max_simulations limit
+        if max_simulations is not None and n_successful > max_simulations:
+            print(f"   → Limiting to first {max_simulations} successful simulations")
+            # Get indices of successful simulations
+            success_indices = np.where(success_mask)[0]
+            selected_indices = success_indices[:max_simulations]
+            success_mask = np.zeros(len(df), dtype=bool)
+            success_mask[selected_indices] = True
+            n_successful = max_simulations
+
+        # Extract time vector (from first successful simulation)
+        first_success_idx = np.where(success_mask)[0][0]
+        time = np.array(df.iloc[first_success_idx]['time'])
+
+        print(f"   → Time points: {len(time)} ({time[0]:.1f} to {time[-1]:.1f})")
+
+        # Get species columns (exclude metadata: simulation_id, status, time)
+        metadata_cols = {'simulation_id', 'status', 'time'}
+        species_names = [col for col in df.columns if col not in metadata_cols]
+
+        print(f"   → Species: {len(species_names)} total")
+
+        # Filter species if requested
+        if species_of_interest is not None:
+            # Map species names (replace dots with underscores)
+            species_map = {name.replace('.', '_'): name for name in species_names}
+
+            selected_species = []
+            for requested_species in species_of_interest:
+                # Try exact match first
+                if requested_species in species_names:
+                    selected_species.append(requested_species)
+                # Try with underscore mapping
+                elif requested_species in species_map:
+                    selected_species.append(species_map[requested_species])
+                else:
+                    print(f"   ⚠️  Warning: Species '{requested_species}' not found")
+
+            if not selected_species:
+                raise ValueError(f"None of the requested species found in Parquet file")
+
+            species_names = selected_species
+            print(f"   → Selected {len(species_names)} species")
+
+        # Extract simulation data for each species
+        simulations = {}
+        for species_name in species_names:
+            # Extract time series for all successful simulations
+            species_data = []
+
+            for idx in np.where(success_mask)[0]:
+                trajectory = np.array(df.iloc[idx][species_name])
+                species_data.append(trajectory)
+
+            # Stack into array (n_sims, n_timepoints)
+            species_array = np.array(species_data)
+            simulations[species_name] = species_array
+
+        print(f"   ✓ Extracted {len(species_names)} species x {n_successful} simulations")
+
+        return {
+            'n_simulations': n_successful,
+            'time': time,
+            'simulations': simulations,
+            'species_names': species_names,
+            'simulation_ids': simulation_ids[success_mask],
+            'statuses': statuses[success_mask]
+        }
+
 
 # Convenience function
 def create_hpc_manager(config_file: str = 'batch_credentials.yaml') -> HPCJobManager:

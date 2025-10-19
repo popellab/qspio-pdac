@@ -460,6 +460,161 @@ class QSPSimulator:
             # Clean up temporary file
             Path(samples_csv).unlink(missing_ok=True)
 
+    def simulate_with_parameters(
+        self,
+        theta: np.ndarray,
+        pool_suffix: str = 'posterior_predictive'
+    ) -> np.ndarray:
+        """
+        Run QSP simulations for given parameter samples with caching.
+
+        This method provides the same caching and pooling benefits as __call__(),
+        but accepts pre-specified parameter values (e.g., posterior samples).
+
+        Workflow:
+        1. Check local cache for this parameter set + pool suffix
+        2. Check HPC for full simulations in this pool
+        3. Check HPC for derived test statistics
+        4. Download and cache if available
+        5. Run new simulations only if needed
+
+        Args:
+            theta: Parameter matrix (n_samples, n_params)
+            pool_suffix: Suffix for pool identification (default: 'posterior_predictive')
+                        This creates a separate pool for posterior predictive sims
+                        while still allowing reuse across multiple PPC runs
+
+        Returns:
+            Test statistics array (n_samples, n_test_stats)
+        """
+        n_samples = theta.shape[0]
+
+        print(f"\n🔬 QSP Simulator (with parameter caching): {n_samples} samples")
+        print(f"   Pool suffix: {pool_suffix}")
+        print(f"   Mode: {'Local debug' if self.local_debug else 'HPC'}")
+
+        # Compute hash keys (same as __call__)
+        priors_hash = self._compute_priors_hash()
+        test_stats_hash = self._compute_test_stats_hash()
+
+        # Create pool ID with suffix to separate posterior predictive from training
+        # But still allow reuse of posterior predictive runs
+        pool_id_base = f"{self.model_version}_{priors_hash[:8]}_{pool_suffix}"
+
+        print(f"\n📋 Configuration:")
+        print(f"   Model version: {self.model_version}")
+        print(f"   Pool ID: {pool_id_base}")
+
+        # 1. Check local cache
+        local_cache_key = hashlib.sha256(
+            (priors_hash + test_stats_hash + self.model_version + pool_suffix).encode()
+        ).hexdigest()[:16]
+        local_cache_dir = self.cache_dir / f"{pool_id_base}_{local_cache_key}"
+        local_cache_file = local_cache_dir / "test_stats.npy"
+        local_params_file = local_cache_dir / "params.npy"
+
+        print(f"\n🔍 Step 1: Checking local cache...")
+        print(f"   Cache location: {local_cache_file}")
+
+        if local_cache_file.exists() and local_params_file.exists():
+            try:
+                cached_test_stats = np.load(local_cache_file)
+                cached_params = np.load(local_params_file)
+                n_cached = cached_test_stats.shape[0]
+
+                print(f"   ✓ Found local cache with {n_cached} simulations")
+
+                if n_cached >= n_samples:
+                    # Sample subset if we have more than needed
+                    if n_cached > n_samples:
+                        print(f"   → Sampling {n_samples} from {n_cached} available")
+                        indices = self.rng.choice(n_cached, size=n_samples, replace=False)
+                        cached_test_stats = cached_test_stats[indices]
+                        cached_params = cached_params[indices]
+
+                    print(f"   ✅ Returning cached results (no simulations needed)")
+                    return cached_test_stats
+                else:
+                    print(f"   ⚠️  Cache has only {n_cached}/{n_samples} needed")
+            except Exception as e:
+                print(f"   ⚠️  Failed to load cache: {e}")
+
+        # 2. Check HPC for full simulations (if not in local mode)
+        if not self.local_debug:
+            print(f"\n🔍 Step 2: Checking HPC simulation pool...")
+            from core.batch.hpc_job_manager import HPCJobManager
+            job_manager = HPCJobManager()
+
+            pool_path = f"{job_manager.config.simulation_pool_path}/{pool_id_base}"
+            print(f"   → Pool path: {pool_path}")
+
+            has_full_sims, _, n_available = job_manager.check_hpc_full_simulations(
+                self.model_version + f"_{pool_suffix}", priors_hash, n_samples
+            )
+
+            if has_full_sims:
+                print(f"   ✓ HPC has {n_available} simulations (need {n_samples})")
+
+                # Check for derived test statistics
+                print(f"\n🔍 Step 3: Checking HPC for derived test statistics...")
+                has_test_stats = job_manager.check_hpc_test_stats(
+                    pool_path, test_stats_hash, expected_n_sims=n_samples
+                )
+
+                if not has_test_stats:
+                    print(f"   → Deriving test statistics from full simulations...")
+                    job_id = job_manager.submit_derivation_job(
+                        pool_path, str(self.test_stats_csv), test_stats_hash
+                    )
+                    self._wait_for_completion([job_id], n_samples)
+
+                # Download test stats
+                print(f"\n📥 Step 4: Downloading from HPC...")
+                params, test_stats = job_manager.download_test_stats(
+                    pool_path, test_stats_hash, local_cache_dir
+                )
+
+                # Cache locally
+                local_cache_dir.mkdir(parents=True, exist_ok=True)
+                np.save(local_cache_file, test_stats)
+                np.save(local_params_file, params)
+
+                # Sample if needed
+                if test_stats.shape[0] > n_samples:
+                    indices = self.rng.choice(test_stats.shape[0], size=n_samples, replace=False)
+                    test_stats = test_stats[indices]
+
+                print(f"\n   ✅ Returned cached results from HPC")
+                return test_stats
+
+        # 3. Need to run new simulations
+        print(f"\n🔄 Running {n_samples} new simulations...")
+        print(f"   → Simulations will be saved to pool for future reuse")
+
+        # Create temporary CSV with provided parameters
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
+            samples_csv = tmp.name
+            writer = csv.writer(tmp)
+            writer.writerow(self.param_names)
+            for row in theta:
+                writer.writerow(row)
+
+        try:
+            # Run MATLAB simulations with pooling enabled
+            observables = self._run_matlab_simulation(samples_csv, n_samples)
+
+            # Cache locally
+            print(f"\n   💾 Caching locally at: {local_cache_dir}")
+            local_cache_dir.mkdir(parents=True, exist_ok=True)
+            np.save(local_cache_file, observables)
+            np.save(local_params_file, theta)
+
+            print(f"\n   ✅ Complete: {observables.shape[0]} simulations finished")
+            return observables
+
+        finally:
+            Path(samples_csv).unlink(missing_ok=True)
+
     def _compute_priors_hash(self) -> str:
         """
         Compute hash of priors configuration (excludes test statistics).
