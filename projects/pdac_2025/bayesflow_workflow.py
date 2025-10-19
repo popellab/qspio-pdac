@@ -39,7 +39,21 @@ sys.path.insert(0, str(project_root))
 from metadata.assess_missing_data import assess_missing_data
 from metadata.plot_correlation_matrix import plot_correlation_matrix, analyze_correlations
 from metadata.qsp_simulator import qsp_simulator, get_observed_data
-from metadata.assess_normality import assess_normality, plot_normality_diagnostics, plot_pairwise_normality
+from metadata.assess_normality import assess_normality, plot_normality_diagnostics
+from metadata.posterior_predictive import (
+    generate_posterior_predictive_checks,
+    generate_posterior_predictive_simulations,
+    plot_ppc_histograms,
+    plot_posterior_predictive_spaghetti
+)
+from metadata.gaussian_copula_transform import (
+    compute_quantiles,
+    transform_to_normal
+)
+from metadata.posterior_plots import (
+    plot_posterior_marginals,
+    plot_posterior_pairs
+)
 
 # Configuration
 MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)
@@ -197,6 +211,30 @@ qsp_sim = qsp_simulator(
     cache_sampling_seed=CACHE_SAMPLING_SEED  # Use fixed seed for reproducible cache sampling
 )
 
+# CRITICAL: Verify parameter order matches between workflow and simulator
+print("\n🔍 Verifying parameter order consistency...")
+print(f"   Workflow param_names (from priors CSV): {len(param_names)} parameters")
+print(f"   Simulator param_names: {len(qsp_sim.param_names)} parameters")
+
+if param_names != qsp_sim.param_names:
+    print(f"\n   🚨 ERROR: Parameter order mismatch!")
+    print(f"   → Workflow and simulator use different parameter orders")
+    print(f"   → This will cause posterior samples to be misinterpreted!")
+
+    # Find differences
+    for i, (wf_name, sim_name) in enumerate(zip(param_names, qsp_sim.param_names)):
+        if wf_name != sim_name:
+            print(f"   → Position {i}: workflow='{wf_name}' vs simulator='{sim_name}'")
+            if i > 5:
+                print(f"   → ... (showing first 5 mismatches)")
+                break
+
+    raise ValueError("Parameter order mismatch between workflow and simulator!")
+else:
+    print(f"   ✅ Parameter order verified: workflow and simulator match")
+    print(f"   → First 5 params: {param_names[:5]}")
+    print(f"   → Last 2 params: {param_names[-2:]}")
+
 # ============================================================================
 # 1. Combined Simulator for BayesFlow
 # ============================================================================
@@ -232,33 +270,58 @@ def combined_simulator(batch_shape):
     # Add observable columns (split into individual named observables)
     for i, obs_name in enumerate(observable_names):
         result[obs_name] = observables_np[:, i:i+1]  # Keep as 2D column vector (batch_size, 1)
-    result['tumor_log_growth_rate_0_60d'] = np.exp(result['tumor_log_growth_rate_0_60d'])
+    # result['tumor_log_growth_rate_0_60d'] = np.exp(result['tumor_log_growth_rate_0_60d'])
     return result
 
-# Create BayesFlow simulator
-simulator = bf.simulators.LambdaSimulator(combined_simulator, is_batched=True)
+# ============================================================================
+# 2. Generate and Split Data FIRST
+# ============================================================================
+# We need to split data before creating the adapter so we can fit transforms
+# on training data only (prevents data leakage)
+
+print("  Simulating data...")
+# Call combined_simulator directly (before wrapping in BayesFlow)
+sims_and_params = combined_simulator(NUM_TOTAL_SIMULATIONS)
+
+training_data, validation_data, test_data = split_simulations(
+    sims_and_params,
+    val_fraction=0.1,
+    test_fraction=0.1,
+    seed=SPLIT_SEED  # Use fixed seed for reproducible splits
+)
+
+print(f"\n  Training: {len(training_data[list(training_data.keys())[0]])} samples")
+print(f"  Validation: {len(validation_data[list(validation_data.keys())[0]])} samples")
+print(f"  Test: {len(test_data[list(test_data.keys())[0]])} samples")
 
 # ============================================================================
-# 2. Configure Data Adapter
+# 3. Pre-transform Observables with Gaussian Copula
 # ============================================================================
-# Adapter transforms data between simulator output and neural network input
-# BayesFlow 2.0 uses specific naming conventions:
-# - summary_variables: data to be summarized by summary network
-# - inference_variables: parameters to infer
+# Compute Gaussian copula quantiles from TRAINING data only
+# Then transform all datasets to standard normal (prevents data leakage)
+# This is much faster than transforming during each training batch!
 
+print("\n  Computing Gaussian copula quantiles from training observables...")
+obs_quantiles = compute_quantiles(training_data, variable_names=observable_names)
+print(f"  Quantiles shape: {obs_quantiles.shape}")
+
+print("  Transforming observables to standard normal (Gaussian copula)...")
+training_data = transform_to_normal(training_data, observable_names, obs_quantiles)
+validation_data = transform_to_normal(validation_data, observable_names, obs_quantiles)
+test_data = transform_to_normal(test_data, observable_names, obs_quantiles)
+print("  ✓ Observables transformed (all datasets now have normalized observables)")
+
+# Build adapter (observables already normalized, so no copula transform needed!)
 adapter = (
     bf.adapters.Adapter()
     .convert_dtype("float64", "float32")  # Convert to float32 for neural nets
     .concatenate(observable_names, into="inference_conditions")  # Combine all observables
     .concatenate(param_names, into="inference_variables")  # Combine all parameters
-    .log(["inference_variables", "inference_conditions"], p1=False)  # Log transform with +1 offset
+    .log(["inference_variables"], p1=False)  # Log transform parameters
 )
-# training_data['sim_data'][101,:]
-# ad = adapter(training_data)
-# np.where(np.isnan(ad['inference_conditions']))
-# sum(ad['mask_sim_data'] != 1)
+
 # ============================================================================
-# 3. Define Neural Networks
+# 4. Define Neural Networks
 # ============================================================================
 
 # Summary network: extracts informative features from observables
@@ -272,9 +335,9 @@ adapter = (
 # inference_net = bf.networks.ConsistencyModel(total_steps=EPOCHS*BATCHES_PER_EPOCH)
 inference_net = bf.networks.FlowMatching()
 
-
+simulator = bf.simulators.LambdaSimulator(combined_simulator,is_batched=True)
 # ============================================================================
-# 4. Create BayesFlow Workflow
+# 5. Create BayesFlow Workflow
 # ============================================================================
 workflow = bf.BasicWorkflow(
     simulator=simulator,
@@ -282,21 +345,6 @@ workflow = bf.BasicWorkflow(
     inference_network=inference_net,
     standardize="inference_variables"
 )
-
-# Generate training data (may reuse from pool)
-print("  Simulating data...")
-sims_and_params = workflow.simulate(NUM_TOTAL_SIMULATIONS)
-
-training_data, validation_data, test_data = split_simulations(
-    sims_and_params,
-    val_fraction=0.1,
-    test_fraction=0.1,
-    seed=SPLIT_SEED  # Use fixed seed for reproducible splits
-)
-
-print(f"\n  Training: {len(training_data[list(training_data.keys())[0]])} samples")
-print(f"  Validation: {len(validation_data[list(validation_data.keys())[0]])} samples")
-print(f"  Test: {len(test_data[list(test_data.keys())[0]])} samples")
 
 # Debug: Print shapes of training data
 print(f"\n  Training data shapes:")
@@ -351,13 +399,6 @@ plot_normality_diagnostics(
     variable_key='inference_conditions'
 )
 
-# Pairwise plots to check joint normality (subset of variables)
-print("\n  Creating pairwise plots (checking joint normality)...")
-plot_pairwise_normality(
-    training_data_transformed,
-    param_names[:6] + observable_names[:3]  # 6 params + 3 obs = 9 total
-)
-
 # Early stopping to prevent overfitting
 early_stop = keras.callbacks.EarlyStopping(
     monitor='val_loss',
@@ -386,427 +427,10 @@ bf.diagnostics.z_score_contraction(samples,test_data)
 bf.diagnostics.calibration_ecdf(samples,test_data,difference=True)
 
 obs = get_observed_data(test_stats_csv=TEST_STATS_CSV)
-# Obtain 1000 posterior samples
+# Transform observed data using same quantiles (consistent with training)
+obs = transform_to_normal(obs, observable_names, obs_quantiles)
+# Obtain posterior samples
 post_samples = workflow.sample(conditions=obs, num_samples=100)
-
-
-def plot_posterior_marginals(
-    samples_dict,
-    param_names=None,
-    priors_csv=None,
-    true_values=None,
-    figsize=(16, 12),
-    max_cols=4,
-    bins=50,
-    log_scale=False,
-    credible_intervals=None,
-    show=True
-):
-    """
-    Plot marginal distributions for each parameter from posterior samples.
-
-    Args:
-        samples_dict: Dictionary from workflow.sample() containing posterior samples
-        param_names: Optional list of parameter names (auto-extracted if None)
-        priors_csv: Optional path to priors CSV for extracting units
-        true_values: Optional dict or array of true parameter values to overlay
-        figsize: Figure size in inches (width, height)
-        max_cols: Maximum number of columns in subplot grid
-        bins: Number of bins for histograms
-        log_scale: If True, use log scale for x-axis (default: False)
-        credible_intervals: List of credible interval levels to show as shaded regions
-                           (e.g., [0.5, 0.95] for 50% and 95% CIs). None for no intervals.
-        show: If True, display the plot
-
-    Returns:
-        fig, axes: Matplotlib figure and axes objects
-    """
-    # Load units from priors CSV if provided
-    units_dict = {}
-    if priors_csv is not None:
-        priors_df = pd.read_csv(priors_csv)
-        if 'units' in priors_df.columns:
-            units_dict = dict(zip(priors_df['name'], priors_df['units']))
-    # Extract parameter samples (unstandardized)
-    if 'inference_variables' in samples_dict:
-        # Combined format: (num_samples, num_params)
-        param_samples = samples_dict['inference_variables']
-        # If param_names not provided, use generic names
-        if param_names is None:
-            param_names = [f'param_{i}' for i in range(param_samples.shape[1])]
-    else:
-        # Individual parameter format - extract param names from keys
-        if param_names is None:
-            # Get all keys that look like parameter names (not special keys)
-            special_keys = {'inference_variables', 'inference_conditions', 'summary_variables'}
-            param_names = [k for k in samples_dict.keys() if k not in special_keys]
-
-        # Stack parameter arrays and ensure 2D shape (num_samples, num_params)
-        param_arrays = []
-        for name in param_names:
-            arr = samples_dict[name]
-            # Flatten to 1D if needed (removes extra dimensions)
-            if arr.ndim > 1:
-                arr = arr.flatten()
-            param_arrays.append(arr)
-        param_samples = np.column_stack(param_arrays)
-
-    n_params = len(param_names)
-    n_cols = min(max_cols, n_params)
-    n_rows = int(np.ceil(n_params / n_cols))
-
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize)
-    if n_rows == 1 and n_cols == 1:
-        axes = np.array([[axes]])
-    elif n_rows == 1:
-        axes = axes.reshape(1, -1)
-    elif n_cols == 1:
-        axes = axes.reshape(-1, 1)
-
-    for idx, param_name in enumerate(param_names):
-        row = idx // n_cols
-        col = idx % n_cols
-        ax = axes[row, col]
-
-        # Get samples for this parameter
-        param_vals = param_samples[:, idx]
-
-        # Plot credible intervals as shaded regions (behind histogram)
-        if credible_intervals is not None:
-            # Sort intervals from widest to narrowest for proper layering
-            sorted_cis = sorted(credible_intervals, reverse=True)
-            for ci_level in sorted_cis:
-                # Compute equal-tailed credible interval
-                lower_percentile = (1 - ci_level) / 2 * 100
-                upper_percentile = (1 - (1 - ci_level) / 2) * 100
-                ci_lower = np.percentile(param_vals, lower_percentile)
-                ci_upper = np.percentile(param_vals, upper_percentile)
-
-                # Shade the region with opacity based on CI level
-                # Wider intervals get lighter shading
-                alpha = 0.15 + (ci_level - min(sorted_cis)) / (max(sorted_cis) - min(sorted_cis) + 0.01) * 0.15
-                ax.axvspan(ci_lower, ci_upper, alpha=alpha, color='gray')
-
-        # Create appropriate bins based on scale
-        if log_scale:
-            # Use logarithmically-spaced bins for log scale
-            # Avoid issues with zero or negative values
-            param_vals_pos = param_vals[param_vals > 0]
-            if len(param_vals_pos) > 0:
-                bin_edges = np.logspace(np.log10(param_vals_pos.min()),
-                                       np.log10(param_vals_pos.max()),
-                                       bins + 1)
-            else:
-                bin_edges = bins
-        else:
-            # Use linear bins for linear scale
-            bin_edges = bins
-
-        # Plot histogram
-        ax.hist(param_vals, bins=bin_edges, density=True, alpha=0.6,
-                color='steelblue', edgecolor='black', linewidth=0.5)
-
-        # Add KDE
-        from scipy.stats import gaussian_kde
-        kde = gaussian_kde(param_vals)
-        x_range = np.linspace(param_vals.min(), param_vals.max(), 200)
-        ax.plot(x_range, kde(x_range), 'r-', linewidth=2)
-
-        # Add mean and median lines with values in legend
-        mean_val = np.mean(param_vals)
-        median_val = np.median(param_vals)
-        ax.axvline(mean_val, color='orange', linestyle='-', linewidth=2,
-                  label=f'Mean ({mean_val:.1e})')
-        ax.axvline(median_val, color='purple', linestyle='--', linewidth=2,
-                  label=f'Median ({median_val:.1e})')
-
-        # Add true value if provided
-        if true_values is not None:
-            if isinstance(true_values, dict) and param_name in true_values:
-                true_val = true_values[param_name]
-            elif isinstance(true_values, (np.ndarray, list)) and idx < len(true_values):
-                true_val = true_values[idx]
-            else:
-                true_val = None
-
-            if true_val is not None:
-                ax.axvline(true_val, color='green', linestyle='--',
-                          linewidth=2, label=f'True ({true_val:.1e})')
-
-        # Formatting with units
-        units = units_dict.get(param_name, '')
-        xlabel = f'{param_name} ({units})' if units else param_name
-        ax.set_xlabel(xlabel, fontsize=11, fontweight='bold')
-        ax.set_yticks([])
-
-        # Apply log scale if requested
-        if log_scale:
-            ax.set_xscale('log')
-        else:
-            # Format x-axis ticks in scientific notation with 2 decimal places
-            from matplotlib.ticker import ScalarFormatter
-            formatter = ScalarFormatter(useMathText=True)
-            formatter.set_scientific(True)
-            formatter.set_powerlimits((-2, 2))  # Use scientific notation outside this range
-            ax.xaxis.set_major_formatter(formatter)
-            ax.ticklabel_format(style='sci', axis='x', scilimits=(-2, 2), useMathText=True)
-
-            # Reduce number of x-axis ticks to prevent crowding
-            ax.locator_params(axis='x', nbins=5)
-
-        ax.grid(True, alpha=0.3)
-        ax.legend(fontsize=8)
-
-    # Hide unused subplots
-    for idx in range(n_params, n_rows * n_cols):
-        row = idx // n_cols
-        col = idx % n_cols
-        axes[row, col].set_visible(False)
-
-    plt.tight_layout()
-
-    if show:
-        plt.show()
-
-    return fig, axes
-
-
-def plot_posterior_pairs(
-    samples_dict,
-    param_names_subset,
-    priors_csv=None,
-    true_values=None,
-    bins=30,
-    log_scale=False,
-    credible_intervals=None,
-    contour_levels=[0.68, 0.95],
-    figsize=None,
-    show=True
-):
-    """
-    Create a pairs plot (corner plot) for posterior samples.
-
-    Args:
-        samples_dict: Dictionary from workflow.sample() containing posterior samples
-        param_names_subset: List of parameter names to include in pairs plot
-        priors_csv: Optional path to priors CSV for extracting units
-        true_values: Optional dict or array of true parameter values to overlay
-        bins: Number of bins for histograms (default: 30)
-        log_scale: If True, use log scale for axes (default: False)
-        credible_intervals: List of credible interval levels for diagonal plots
-        contour_levels: List of probability levels for contours (default: [0.68, 0.95])
-        figsize: Figure size in inches. If None, auto-sized based on number of params
-        show: If True, display the plot
-
-    Returns:
-        fig, axes: Matplotlib figure and axes objects
-    """
-    from scipy.stats import gaussian_kde
-
-    # Load units from priors CSV if provided
-    units_dict = {}
-    if priors_csv is not None:
-        priors_df = pd.read_csv(priors_csv)
-        if 'units' in priors_df.columns:
-            units_dict = dict(zip(priors_df['name'], priors_df['units']))
-
-    # Extract parameter samples
-    if 'inference_variables' in samples_dict:
-        # Combined format - need to match param names
-        # This is tricky, assume param_names_subset is in order
-        all_param_names = param_names  # From global scope
-        indices = [all_param_names.index(name) for name in param_names_subset]
-        param_samples = samples_dict['inference_variables'][:, indices]
-    else:
-        # Individual parameter format
-        param_arrays = []
-        for name in param_names_subset:
-            arr = samples_dict[name]
-            if arr.ndim > 1:
-                arr = arr.flatten()
-            param_arrays.append(arr)
-        param_samples = np.column_stack(param_arrays)
-
-    n_params = len(param_names_subset)
-
-    # Auto-size figure if not provided
-    if figsize is None:
-        size = max(10, n_params * 2.5)
-        figsize = (size, size)
-
-    # Create figure with subplots
-    fig, axes = plt.subplots(n_params, n_params, figsize=figsize)
-
-    # Ensure axes is 2D
-    if n_params == 1:
-        axes = np.array([[axes]])
-
-    for i in range(n_params):
-        for j in range(n_params):
-            ax = axes[i, j]
-
-            if i == j:
-                # Diagonal: marginal distribution
-                param_vals = param_samples[:, i]
-
-                # Plot credible intervals
-                if credible_intervals is not None:
-                    sorted_cis = sorted(credible_intervals, reverse=True)
-                    for ci_level in sorted_cis:
-                        lower_percentile = (1 - ci_level) / 2 * 100
-                        upper_percentile = (1 - (1 - ci_level) / 2) * 100
-                        ci_lower = np.percentile(param_vals, lower_percentile)
-                        ci_upper = np.percentile(param_vals, upper_percentile)
-                        alpha = 0.15 + (ci_level - min(sorted_cis)) / (max(sorted_cis) - min(sorted_cis) + 0.01) * 0.15
-                        ax.axvspan(ci_lower, ci_upper, alpha=alpha, color='gray')
-
-                # Create bins
-                if log_scale:
-                    param_vals_pos = param_vals[param_vals > 0]
-                    if len(param_vals_pos) > 0:
-                        bin_edges = np.logspace(np.log10(param_vals_pos.min()),
-                                               np.log10(param_vals_pos.max()),
-                                               bins + 1)
-                    else:
-                        bin_edges = bins
-                else:
-                    bin_edges = bins
-
-                # Histogram
-                ax.hist(param_vals, bins=bin_edges, density=True, alpha=0.6,
-                       color='steelblue', edgecolor='black', linewidth=0.5)
-
-                # KDE
-                kde = gaussian_kde(param_vals)
-                x_range = np.linspace(param_vals.min(), param_vals.max(), 200)
-                ax.plot(x_range, kde(x_range), 'r-', linewidth=2)
-
-                # Mean and median
-                mean_val = np.mean(param_vals)
-                median_val = np.median(param_vals)
-                ax.axvline(mean_val, color='orange', linestyle='-', linewidth=2)
-                ax.axvline(median_val, color='purple', linestyle='--', linewidth=2)
-
-                ax.set_yticks([])
-
-            elif i > j:
-                # Lower triangle: scatter only
-                x_vals = param_samples[:, j]
-                y_vals = param_samples[:, i]
-
-                # Scatter plot (subset of points for clarity, darker)
-                n_scatter = min(500, len(x_vals))
-                indices = np.random.choice(len(x_vals), n_scatter, replace=False)
-                ax.scatter(x_vals[indices], y_vals[indices], alpha=0.5, s=10, color='steelblue')
-
-            else:
-                # Upper triangle: contours only
-                x_vals = param_samples[:, j]
-                y_vals = param_samples[:, i]
-
-                # 2D KDE contours
-                try:
-                    xy = np.vstack([x_vals, y_vals])
-                    kde_2d = gaussian_kde(xy)
-
-                    # Create grid for contour
-                    x_min, x_max = x_vals.min(), x_vals.max()
-                    y_min, y_max = y_vals.min(), y_vals.max()
-
-                    # Use log-spaced grid if log_scale
-                    if log_scale:
-                        x_min_pos = max(x_min, x_vals[x_vals > 0].min() * 0.9) if np.any(x_vals > 0) else x_min
-                        x_max_pos = x_max * 1.1 if x_max > 0 else x_max
-                        y_min_pos = max(y_min, y_vals[y_vals > 0].min() * 0.9) if np.any(y_vals > 0) else y_min
-                        y_max_pos = y_max * 1.1 if y_max > 0 else y_max
-                        xx = np.logspace(np.log10(x_min_pos), np.log10(x_max_pos), 100)
-                        yy = np.logspace(np.log10(y_min_pos), np.log10(y_max_pos), 100)
-                        xx, yy = np.meshgrid(xx, yy)
-                    else:
-                        xx, yy = np.mgrid[x_min:x_max:100j, y_min:y_max:100j]
-
-                    positions = np.vstack([xx.ravel(), yy.ravel()])
-                    zz = kde_2d(positions).reshape(xx.shape)
-
-                    # Compute levels for specified probabilities
-                    sorted_z = np.sort(zz.ravel())[::-1]
-                    cumsum = np.cumsum(sorted_z)
-                    cumsum = cumsum / cumsum[-1]
-                    levels = [sorted_z[np.searchsorted(cumsum, level)] for level in contour_levels]
-
-                    # Ensure levels are unique and sorted in ascending order
-                    levels = sorted(set(levels))
-                    if len(levels) > 1:  # Only plot if we have valid levels
-                        # Create filled contours with different opacities
-                        # Innermost (highest probability) gets darkest shading
-                        n_levels = len(levels)
-                        for idx in range(n_levels):
-                            level_pair = [levels[idx], levels[idx+1]] if idx < n_levels - 1 else [levels[idx], zz.max()]
-                            # Higher probability (inner) = darker alpha
-                            alpha = 0.15 + (idx / max(n_levels - 1, 1)) * 0.2
-                            ax.contourf(xx, yy, zz, levels=level_pair, colors='red', alpha=alpha)
-
-                        # Add contour lines for clarity
-                        ax.contour(xx, yy, zz, levels=levels, colors='darkred', linewidths=1, alpha=0.6)
-                except Exception as e:
-                    print(f"Warning: Contour failed for {param_names_subset[i]} vs {param_names_subset[j]}: {e}")
-                    pass
-
-            # Apply log scale if requested
-            if log_scale:
-                ax.set_xscale('log')
-                if i != j:  # Set y-scale for all off-diagonal
-                    ax.set_yscale('log')
-
-            # Format axis ticks to prevent crowding
-            if not log_scale and i != j:
-                from matplotlib.ticker import MaxNLocator
-                ax.xaxis.set_major_locator(MaxNLocator(nbins=4, prune='both'))
-                ax.yaxis.set_major_locator(MaxNLocator(nbins=4, prune='both'))
-
-            # Use scientific notation for tick labels
-            from matplotlib.ticker import ScalarFormatter
-            if i == n_params - 1 or (i == j):  # Bottom row or diagonal
-                formatter = ScalarFormatter(useMathText=True)
-                formatter.set_scientific(True)
-                formatter.set_powerlimits((-2, 2))
-                ax.xaxis.set_major_formatter(formatter)
-                ax.tick_params(axis='x', labelsize=7)
-
-            if j == 0 and i != j:  # Left column (not diagonal)
-                formatter = ScalarFormatter(useMathText=True)
-                formatter.set_scientific(True)
-                formatter.set_powerlimits((-2, 2))
-                ax.yaxis.set_major_formatter(formatter)
-                ax.tick_params(axis='y', labelsize=7)
-
-            # Labels
-            if i == n_params - 1:
-                # Bottom row: x-labels
-                units = units_dict.get(param_names_subset[j], '')
-                xlabel = f'{param_names_subset[j]}\n({units})' if units else param_names_subset[j]
-                ax.set_xlabel(xlabel, fontsize=10, fontweight='bold')
-            else:
-                ax.set_xticks([])
-
-            if j == 0 and i > 0:
-                # Left column: y-labels
-                units = units_dict.get(param_names_subset[i], '')
-                ylabel = f'{param_names_subset[i]}\n({units})' if units else param_names_subset[i]
-                ax.set_ylabel(ylabel, fontsize=10, fontweight='bold')
-            else:
-                if i != j:  # Don't hide y-ticks on diagonal
-                    ax.set_yticks([])
-
-            ax.grid(True, alpha=0.3)
-
-    plt.tight_layout()
-
-    if show:
-        plt.show()
-
-    return fig, axes
-
 
 # Plot posterior marginals
 print("\n📊 Plotting posterior marginal distributions...")
@@ -824,9 +448,118 @@ selected_params = param_names[:6]  # Select first 6 parameters
 fig_pairs, axes_pairs = plot_posterior_pairs(
     post_samples,
     param_names_subset=selected_params,
+    all_param_names=param_names,  # Needed for combined format
     priors_csv=PRIORS_CSV,
     log_scale=False,
     credible_intervals=[0.95],
     contour_levels=[0.68, 0.95]
 )
+
+# ============================================================================
+# Posterior Predictive Checks (PPCs)
+# ============================================================================
+print("\n" + "="*80)
+print("POSTERIOR PREDICTIVE CHECKS")
+print("="*80)
+
+# Optional: Run diagnostics first (useful for debugging NaN issues)
+RUN_PPC_DIAGNOSTICS = True  # Set to True if experiencing NaN issues
+CHECK_POSTERIOR_COLLAPSE = True  # Set to True to check for posterior collapse
+
+if CHECK_POSTERIOR_COLLAPSE:
+    from metadata.check_posterior_collapse import check_posterior_collapse
+    print("\n🔍 Checking for posterior collapse...")
+    collapse_result = check_posterior_collapse(
+        workflow=workflow,
+        observed_data=obs,
+        priors_csv=PRIORS_CSV,
+        param_names=param_names,
+        n_samples=100
+    )
+    plt.show()
+
+if RUN_PPC_DIAGNOSTICS:
+    from metadata.diagnose_ppc_nans import diagnose_posterior_samples
+    print("\n🔍 Running posterior predictive diagnostics...")
+    diagnose_posterior_samples(
+        workflow=workflow,
+        observed_data=obs,
+        qsp_simulator=qsp_sim,
+        n_test=10  # Test with 10 samples
+    )
+
+# Generate posterior predictive samples and compute test statistics
+ppc_results = generate_posterior_predictive_checks(
+    workflow=workflow,
+    observed_data=obs,
+    qsp_simulator=qsp_sim,
+    n_samples=100,  # Number of posterior predictive samples
+    seed=2028  # Fixed seed for reproducibility
+)
+
+# Visualize PPCs as histograms
+print("\n📊 Plotting posterior predictive check histograms...")
+fig_ppc, axes_ppc = plot_ppc_histograms(
+    ppc_results,
+    figsize=(16, 12),
+    max_cols=3,
+    bins=30,
+    show=False,  # Don't show immediately, save first
+    save_path='projects/pdac_2025/figures/posterior_predictive_checks.png'
+)
+plt.show()
+
+# ============================================================================
+# Posterior Predictive Simulations (Full Time Series)
+# ============================================================================
+print("\n" + "="*80)
+print("POSTERIOR PREDICTIVE SIMULATIONS")
+print("="*80)
+
+# Only run if in HPC mode (requires Parquet storage)
+if not LOCAL_DEBUG:
+    # Define species of interest for spaghetti plots
+    # These are key tumor microenvironment species
+    species_of_interest = [
+        'V_T_C1',      # Tumor cancer cells
+        'V_T_CD8',     # CD8+ T cells in tumor
+        'V_T_Treg',    # Regulatory T cells in tumor
+        'V_T_MDSC',    # MDSCs in tumor
+        'V_T_Mac_M1',  # M1 macrophages in tumor
+        'V_T_Mac_M2',  # M2 macrophages in tumor
+    ]
+
+    # Generate full posterior predictive simulations
+    pp_sim_results = generate_posterior_predictive_simulations(
+        workflow=workflow,
+        observed_data=obs,
+        qsp_simulator=qsp_sim,
+        n_samples=50,  # Fewer samples for full time series (can be large)
+        species_of_interest=species_of_interest,
+        seed=2029  # Fixed seed for reproducibility
+    )
+
+    # Visualize as spaghetti plots
+    print("\n📊 Plotting posterior predictive trajectories (spaghetti plots)...")
+    fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
+        pp_sim_results,
+        species_to_plot=species_of_interest,
+        figsize=(16, 10),
+        max_cols=2,
+        alpha=0.2,
+        show_median=True,
+        show_credible=True,
+        credible_level=0.95,
+        show=False,
+        save_path='projects/pdac_2025/figures/posterior_predictive_spaghetti.png'
+    )
+    plt.show()
+
+else:
+    print("\n⚠️  Skipping posterior predictive simulations (HPC mode required)")
+    print("   Set LOCAL_DEBUG=False to enable full time series extraction")
+
+print("\n" + "="*80)
+print("BAYESFLOW WORKFLOW COMPLETE")
+print("="*80)
 
