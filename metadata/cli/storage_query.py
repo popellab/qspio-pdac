@@ -40,7 +40,7 @@ class ParameterStorage:
                 f"{estimate_type}/ not found in {storage_path}"
             )
 
-    def get_parameter_status(self, param_name: str, context_hash: str) -> Dict[str, Any]:
+    def _get_parameter_status(self, param_name: str, context_hash: str) -> Dict[str, Any]:
         """
         Check extraction status of a single parameter.
 
@@ -51,10 +51,7 @@ class ParameterStorage:
         Returns:
             Dictionary with:
                 - status: "new" | "changed" | "missing" | "current"
-                - files: List of matching file paths
-                - has_legacy: Whether legacy file exists
-                - has_extraction: Whether extracted (non-legacy) files exist
-                - old_hashes: List of context hashes from existing extracted files
+                - old_hashes: List of context hashes from existing extracted files (only for "changed" status)
         """
         # Find all files matching parameter name
         pattern = f"{param_name}_*.yaml"
@@ -63,14 +60,10 @@ class ParameterStorage:
         if not files:
             return {
                 "status": "new",
-                "files": [],
-                "has_legacy": False,
-                "has_extraction": False,
                 "old_hashes": []
             }
 
         # Separate legacy and extracted files
-        has_legacy = any(f.name.endswith("_legacy.yaml") for f in files)
         extracted_files = [f for f in files if not f.name.endswith("_legacy.yaml")]
 
         # Check if any extracted file has matching context_hash
@@ -78,27 +71,18 @@ class ParameterStorage:
 
         # Determine status
         if has_current:
-            status = "current"
+            return {"status": "current", "old_hashes": []}
         elif not extracted_files:
-            status = "missing"  # Only legacy file exists
+            return {"status": "missing", "old_hashes": []}  # Only legacy file exists
         else:
-            status = "changed"  # Has extractions but different context
-
-        # Extract old context hashes from filenames
-        old_hashes = []
-        for f in extracted_files:
-            # Format: {param_name}_{author}{year}_{hash}.yaml
-            parts = f.stem.split("_")
-            if len(parts) >= 2:
-                old_hashes.append(parts[-1])
-
-        return {
-            "status": status,
-            "files": files,
-            "has_legacy": has_legacy,
-            "has_extraction": len(extracted_files) > 0,
-            "old_hashes": old_hashes
-        }
+            # Has extractions but different context - extract old hashes
+            old_hashes = []
+            for f in extracted_files:
+                # Format: {param_name}_{author}{year}_{hash}.yaml
+                parts = f.stem.split("_")
+                if len(parts) >= 2:
+                    old_hashes.append(parts[-1])
+            return {"status": "changed", "old_hashes": old_hashes}
 
     def categorize_parameters(self, param_defs: Dict[str, Any]) -> Dict[str, List[Dict]]:
         """
@@ -125,7 +109,7 @@ class ParameterStorage:
         for param_name, param_info in param_defs.items():
             # Use short hash (8 chars) to match filename format
             context_hash = param_info["hash"][:8]
-            status_info = self.get_parameter_status(param_name, context_hash)
+            status_info = self._get_parameter_status(param_name, context_hash)
 
             entry = {
                 "name": param_name,
