@@ -68,7 +68,6 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Simulation configuration
 NUM_TOTAL_SIMULATIONS = 5000  # Total simulations desired (will reuse from pool if available)
-LOCAL_DEBUG = False  # Set to False to run on HPC
 MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
 # Seeds for reproducibility
@@ -205,7 +204,6 @@ qsp_sim = qsp_simulator(
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
     model_description=MODEL_DESCRIPTION,
-    local_debug=LOCAL_DEBUG,
     max_tasks=MAX_TASKS,
     seed=SIMULATION_SEED,  # Use unique seed per run for diverse parameter sampling
     cache_sampling_seed=CACHE_SAMPLING_SEED  # Use fixed seed for reproducible cache sampling
@@ -462,32 +460,6 @@ print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE CHECKS")
 print("="*80)
 
-# Optional: Run diagnostics first (useful for debugging NaN issues)
-RUN_PPC_DIAGNOSTICS = True  # Set to True if experiencing NaN issues
-CHECK_POSTERIOR_COLLAPSE = True  # Set to True to check for posterior collapse
-
-if CHECK_POSTERIOR_COLLAPSE:
-    from metadata.check_posterior_collapse import check_posterior_collapse
-    print("\n🔍 Checking for posterior collapse...")
-    collapse_result = check_posterior_collapse(
-        workflow=workflow,
-        observed_data=obs,
-        priors_csv=PRIORS_CSV,
-        param_names=param_names,
-        n_samples=100
-    )
-    plt.show()
-
-if RUN_PPC_DIAGNOSTICS:
-    from metadata.diagnose_ppc_nans import diagnose_posterior_samples
-    print("\n🔍 Running posterior predictive diagnostics...")
-    diagnose_posterior_samples(
-        workflow=workflow,
-        observed_data=obs,
-        qsp_simulator=qsp_sim,
-        n_test=10  # Test with 10 samples
-    )
-
 # Generate posterior predictive samples and compute test statistics
 ppc_results = generate_posterior_predictive_checks(
     workflow=workflow,
@@ -516,48 +488,41 @@ print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE SIMULATIONS")
 print("="*80)
 
-# Only run if in HPC mode (requires Parquet storage)
-if not LOCAL_DEBUG:
-    # Define species of interest for spaghetti plots
-    # These are key tumor microenvironment species
-    species_of_interest = [
-        'V_T_C1',      # Tumor cancer cells
-        'V_T_CD8',     # CD8+ T cells in tumor
-        'V_T_Treg',    # Regulatory T cells in tumor
-        'V_T_MDSC',    # MDSCs in tumor
-        'V_T_Mac_M1',  # M1 macrophages in tumor
-        'V_T_Mac_M2',  # M2 macrophages in tumor
-    ]
+# Generate full posterior predictive simulations
+# Define species of interest for spaghetti plots
+species_of_interest = [
+    'V_T_C1',      # Tumor cancer cells
+    'V_T_CD8',     # CD8+ T cells in tumor
+    'V_T_Treg',    # Regulatory T cells in tumor
+    'V_T_MDSC',    # MDSCs in tumor
+    'V_T_Mac_M1',  # M1 macrophages in tumor
+    'V_T_Mac_M2',  # M2 macrophages in tumor
+]
 
-    # Generate full posterior predictive simulations
-    pp_sim_results = generate_posterior_predictive_simulations(
-        workflow=workflow,
-        observed_data=obs,
-        qsp_simulator=qsp_sim,
-        n_samples=50,  # Fewer samples for full time series (can be large)
-        species_of_interest=species_of_interest,
-        seed=2029  # Fixed seed for reproducibility
-    )
+pp_sim_results = generate_posterior_predictive_simulations(
+    workflow=workflow,
+    observed_data=obs,
+    qsp_simulator=qsp_sim,
+    n_samples=50,  # Fewer samples for full time series (can be large)
+    species_of_interest=species_of_interest,
+    seed=2029  # Fixed seed for reproducibility
+)
 
-    # Visualize as spaghetti plots
-    print("\n📊 Plotting posterior predictive trajectories (spaghetti plots)...")
-    fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
-        pp_sim_results,
-        species_to_plot=species_of_interest,
-        figsize=(16, 10),
-        max_cols=2,
-        alpha=0.2,
-        show_median=True,
-        show_credible=True,
-        credible_level=0.95,
-        show=False,
-        save_path='projects/pdac_2025/figures/posterior_predictive_spaghetti.png'
-    )
-    plt.show()
-
-else:
-    print("\n⚠️  Skipping posterior predictive simulations (HPC mode required)")
-    print("   Set LOCAL_DEBUG=False to enable full time series extraction")
+# Visualize as spaghetti plots
+print("\n📊 Plotting posterior predictive trajectories (spaghetti plots)...")
+fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
+    pp_sim_results,
+    species_to_plot=species_of_interest,
+    figsize=(16, 10),
+    max_cols=2,
+    alpha=0.2,
+    show_median=True,
+    show_credible=True,
+    credible_level=0.95,
+    show=False,
+    save_path='projects/pdac_2025/figures/posterior_predictive_spaghetti.png'
+)
+plt.show()
 
 print("\n" + "="*80)
 print("BAYESFLOW WORKFLOW COMPLETE")

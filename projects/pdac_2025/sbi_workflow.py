@@ -42,7 +42,6 @@ TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_stati
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 NUM_ROUNDS = 3
 SIMULATIONS_PER_ROUND = 100
-LOCAL_DEBUG = False  # Set to False to run on HPC
 JOBS_PER_CHUNK = 20  # Number of jobs per HPC array task
 SEED = 2025
 
@@ -56,8 +55,6 @@ simulator = qsp_simulator(
     test_stats_csv=TEST_STATS_CSV,
     priors_csv=PRIORS_CSV,
     model_script=MODEL_SCRIPT,
-    local_debug=LOCAL_DEBUG,
-    jobs_per_chunk=JOBS_PER_CHUNK,
     seed=SEED
 )
 

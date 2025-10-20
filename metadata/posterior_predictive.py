@@ -368,17 +368,7 @@ def generate_posterior_predictive_simulations(
 
     # 2. Run full simulations with HPC storage enabled (with caching!)
     print(f"\n2️⃣  Running {n_samples} full QSP simulations (with time series saved)...")
-    print(f"   ⚠️  NOTE: This requires HPC mode and full simulation storage")
     print(f"   → Using cached simulation pool (will reuse if available)")
-
-    if qsp_simulator.local_debug:
-        print(f"\n   ⚠️  WARNING: Local debug mode detected!")
-        print(f"   Full time series extraction requires HPC mode with Parquet storage.")
-        print(f"   Falling back to test statistics only.")
-        raise NotImplementedError(
-            "Full posterior predictive simulations not yet supported in local mode. "
-            "Please use HPC mode (local_debug=False) for time series extraction."
-        )
 
     # Use the cached simulation method
     # Include observed data hash to ensure cache is dataset-specific
