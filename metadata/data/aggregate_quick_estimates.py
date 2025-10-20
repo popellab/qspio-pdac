@@ -43,35 +43,6 @@ from typing import Dict, List, Tuple, Optional
 from scipy import stats
 
 
-def parse_range_string(range_str: str) -> Optional[Tuple[float, float]]:
-    """
-    Parse range string like '[1e-3, 1e-1]' or '[0.1, 10]' to tuple of floats.
-
-    Args:
-        range_str: String representation of range
-
-    Returns:
-        Tuple of (min, max) or None if parsing fails
-    """
-    if not range_str or range_str.strip() == '':
-        return None
-
-    # Remove brackets and whitespace
-    range_str = range_str.strip().strip('[](){}')
-
-    # Split by comma
-    parts = range_str.split(',')
-    if len(parts) != 2:
-        return None
-
-    try:
-        min_val = float(parts[0].strip())
-        max_val = float(parts[1].strip())
-        return (min_val, max_val)
-    except (ValueError, AttributeError):
-        return None
-
-
 def extract_estimate_from_yaml(yaml_file: Path) -> Optional[Dict]:
     """
     Extract parameter estimate from quick estimate YAML file.
@@ -283,28 +254,9 @@ def aggregate_estimates(estimates: List[Dict]) -> Dict:
     }
 
 
-def format_value(value: float) -> str:
-    """Format value for CSV output."""
-    if abs(value) < 1e-3 or abs(value) > 1e3:
-        return f"{value:.1e}"
-    else:
-        return f"{value:.4g}"
-
-
 def format_scientific(value: float) -> str:
     """Format value in scientific notation."""
     return f"{value:.2e}"
-
-
-def format_range(range_tuple: Optional[Tuple[float, float]]) -> str:
-    """Format range tuple for CSV output in scientific notation."""
-    if range_tuple is None:
-        return ""
-
-    min_val, max_val = range_tuple
-    min_str = format_scientific(min_val)
-    max_str = format_scientific(max_val)
-    return f"[{min_str}, {max_str}]"
 
 
 def generate_lognormal_from_cv(baseline_value: float, cv: float) -> Tuple[float, float]:
@@ -496,7 +448,7 @@ Examples:
                     expected_val = np.exp(mu + sigma**2 / 2)
 
                     found_params += 1
-                    print(f"  ✓ {param_name}: CV={cv_override} → lognormal(μ={format_value(mu)}, σ={format_value(sigma)})")
+                    print(f"  ✓ {param_name}: CV={cv_override} → lognormal(μ={format_scientific(mu)}, σ={format_scientific(sigma)})")
 
                     aggregated_results.append({
                         'name': param_name,
@@ -541,11 +493,11 @@ Examples:
                 dist_type = agg_result['distribution']
                 if dist_type == 'lognormal':
                     # For lognormal, show μ ± σ in log-space
-                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(μ={format_value(agg_result['dist_param1'])}, σ={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
+                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(μ={format_scientific(agg_result['dist_param1'])}, σ={format_scientific(agg_result['dist_param2'])}) {agg_result['units']}")
                 elif dist_type == 'normal':
-                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(mean={format_value(agg_result['dist_param1'])}, std={format_value(agg_result['dist_param2'])}) {agg_result['units']}")
+                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(mean={format_scientific(agg_result['dist_param1'])}, std={format_scientific(agg_result['dist_param2'])}) {agg_result['units']}")
                 else:  # fixed
-                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(value={format_value(agg_result['dist_param1'])}) {agg_result['units']}")
+                    print(f"  ✓ {param_name}: {len(estimates)} estimate(s) → {dist_type}(value={format_scientific(agg_result['dist_param1'])}) {agg_result['units']}")
 
                 # Add to results
                 aggregated_results.append({
@@ -562,44 +514,29 @@ Examples:
     if aggregated_results:
         with open(output_csv, 'w', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
-            # Simplified columns: only distribution parameters
-            if baseline_values:
-                writer.writerow(['name', 'baseline_value', 'expected_value', 'units', 'distribution', 'dist_param1', 'dist_param2', 'n'])
-            else:
-                writer.writerow(['name', 'expected_value', 'units', 'distribution', 'dist_param1', 'dist_param2', 'n'])
+
+            # Always include baseline_value column (populated only if baseline_values dict exists)
+            writer.writerow(['name', 'baseline_value', 'expected_value', 'units', 'distribution', 'dist_param1', 'dist_param2', 'n'])
 
             for result in aggregated_results:
                 # Get baseline value if available
-                baseline_val_raw = baseline_values.get(result['name'], None)
                 baseline_val = ''
-
-                if baseline_val_raw is not None:
-                    baseline_val = format_scientific(baseline_val_raw)
-
-                # Calculate expected value from distribution
-                expected_val = result['expected_value']
-
                 if baseline_values:
-                    writer.writerow([
-                        result['name'],
-                        baseline_val,
-                        format_scientific(expected_val),
-                        result['units'],
-                        result['distribution'],
-                        format_scientific(result['dist_param1']),
-                        format_scientific(result['dist_param2']),
-                        result['num_estimates']
-                    ])
-                else:
-                    writer.writerow([
-                        result['name'],
-                        format_scientific(expected_val),
-                        result['units'],
-                        result['distribution'],
-                        format_scientific(result['dist_param1']),
-                        format_scientific(result['dist_param2']),
-                        result['num_estimates']
-                    ])
+                    baseline_val_raw = baseline_values.get(result['name'])
+                    if baseline_val_raw is not None:
+                        baseline_val = format_scientific(baseline_val_raw)
+
+                # Write row
+                writer.writerow([
+                    result['name'],
+                    baseline_val,
+                    format_scientific(result['expected_value']),
+                    result['units'],
+                    result['distribution'],
+                    format_scientific(result['dist_param1']),
+                    format_scientific(result['dist_param2']),
+                    result['num_estimates']
+                ])
 
         print()
         print("=" * 70)
