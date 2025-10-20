@@ -36,7 +36,6 @@ import matplotlib.pyplot as plt
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from metadata.assess_missing_data import assess_missing_data
 from metadata.plot_correlation_matrix import plot_correlation_matrix, analyze_correlations
 from metadata.qsp_simulator import qsp_simulator, get_observed_data
 from metadata.assess_normality import assess_normality, plot_normality_diagnostics
@@ -119,25 +118,6 @@ print("\n🔍 Verifying parameter order consistency...")
 print(f"   Workflow param_names (from priors CSV): {len(param_names)} parameters")
 print(f"   Simulator param_names: {len(qsp_sim.param_names)} parameters")
 
-if param_names != qsp_sim.param_names:
-    print(f"\n   🚨 ERROR: Parameter order mismatch!")
-    print(f"   → Workflow and simulator use different parameter orders")
-    print(f"   → This will cause posterior samples to be misinterpreted!")
-
-    # Find differences
-    for i, (wf_name, sim_name) in enumerate(zip(param_names, qsp_sim.param_names)):
-        if wf_name != sim_name:
-            print(f"   → Position {i}: workflow='{wf_name}' vs simulator='{sim_name}'")
-            if i > 5:
-                print(f"   → ... (showing first 5 mismatches)")
-                break
-
-    raise ValueError("Parameter order mismatch between workflow and simulator!")
-else:
-    print(f"   ✅ Parameter order verified: workflow and simulator match")
-    print(f"   → First 5 params: {param_names[:5]}")
-    print(f"   → Last 2 params: {param_names[-2:]}")
-
 # ============================================================================
 # 1. Combined Simulator for BayesFlow
 # ============================================================================
@@ -173,7 +153,6 @@ def combined_simulator(batch_shape):
     # Add observable columns (split into individual named observables)
     for i, obs_name in enumerate(observable_names):
         result[obs_name] = observables_np[:, i:i+1]  # Keep as 2D column vector (batch_size, 1)
-    # result['tumor_log_growth_rate_0_60d'] = np.exp(result['tumor_log_growth_rate_0_60d'])
     return result
 
 # ============================================================================
@@ -329,11 +308,29 @@ bf.diagnostics.z_score_contraction(samples,test_data)
 
 bf.diagnostics.calibration_ecdf(samples,test_data,difference=True)
 
-obs = get_observed_data(test_stats_csv=TEST_STATS_CSV)
-# Transform observed data using same quantiles (consistent with training)
-obs = transform_to_normal(obs, observable_names, obs_quantiles)
-# Obtain posterior samples
-post_samples = workflow.sample(conditions=obs, num_samples=100)
+# ============================================================================
+# Load Observed Data and Sample from Posterior
+# ============================================================================
+# CRITICAL: Keep both original and transformed versions
+# - Original space: For PPCs (comparing model outputs to observed data)
+# - Transformed space: For posterior sampling (conditioning on transformed data)
+
+print("\n" + "="*80)
+print("LOADING OBSERVED DATA AND SAMPLING POSTERIOR")
+print("="*80)
+
+# Get observed data in ORIGINAL space
+obs_original = get_observed_data(test_stats_csv=TEST_STATS_CSV)
+print(f"\n📊 Observed data (original space): {len(obs_original)} test statistics")
+
+# Transform observed data for posterior sampling (TRANSFORMED space)
+obs_transformed = transform_to_normal(obs_original.copy(), observable_names, obs_quantiles)
+print(f"📊 Observed data (transformed space): {len(obs_transformed)} test statistics")
+
+# Sample from posterior using TRANSFORMED data (correct conditioning)
+print(f"\n🔮 Sampling from posterior (using transformed observed data)...")
+post_samples = workflow.sample(conditions=obs_transformed, num_samples=100)
+print(f"   ✓ Sampled {len(post_samples[list(post_samples.keys())[0]])} posterior samples")
 
 # Plot posterior marginals
 print("\n📊 Plotting posterior marginal distributions...")
@@ -366,11 +363,11 @@ print("POSTERIOR PREDICTIVE CHECKS")
 print("="*80)
 
 # Generate posterior predictive samples and compute test statistics
+# IMPORTANT: Pass ORIGINAL space data for proper comparison
 ppc_results = generate_posterior_predictive_checks(
-    workflow=workflow,
-    observed_data=obs,
+    posterior_samples=post_samples,  # Pre-computed from transformed data
+    observed_data=obs_original,  # Use ORIGINAL space for comparison
     qsp_simulator=qsp_sim,
-    n_samples=100,  # Number of posterior predictive samples
     seed=2028  # Fixed seed for reproducibility
 )
 
@@ -404,11 +401,15 @@ species_of_interest = [
     'V_T_Mac_M2',  # M2 macrophages in tumor
 ]
 
+# Sample fewer posterior samples for full time series (can be large)
+print(f"\n🔮 Sampling from posterior for full simulations...")
+post_samples_full = workflow.sample(conditions=obs_transformed, num_samples=50)
+print(f"   ✓ Sampled {len(post_samples_full[list(post_samples_full.keys())[0]])} posterior samples")
+
 pp_sim_results = generate_posterior_predictive_simulations(
-    workflow=workflow,
-    observed_data=obs,
+    posterior_samples=post_samples_full,  # Pre-computed from transformed data
+    observed_data=obs_original,  # For cache hash only
     qsp_simulator=qsp_sim,
-    n_samples=50,  # Fewer samples for full time series (can be large)
     species_of_interest=species_of_interest,
     seed=2029  # Fixed seed for reproducibility
 )

@@ -30,13 +30,21 @@ Usage:
         plot_ppc_histograms,
         plot_posterior_predictive_spaghetti
     )
+    from metadata.gaussian_copula_transform import transform_to_normal
+    from metadata.qsp_simulator import get_observed_data
 
-    # Run PPCs
+    # Get observed data in both spaces
+    obs_original = get_observed_data(test_stats_csv)
+    obs_transformed = transform_to_normal(obs_original.copy(), observable_names, quantiles)
+
+    # Sample from posterior using TRANSFORMED data
+    posterior_samples = workflow.sample(conditions=obs_transformed, num_samples=100)
+
+    # Run PPCs using ORIGINAL data for comparison
     ppc_results = generate_posterior_predictive_checks(
-        workflow=workflow,
-        observed_data=obs,
-        qsp_simulator=qsp_sim,
-        n_samples=100
+        posterior_samples=posterior_samples,
+        observed_data=obs_original,  # Original space!
+        qsp_simulator=qsp_sim
     )
 
     # Visualize PPCs
@@ -44,10 +52,9 @@ Usage:
 
     # Run posterior predictive simulations
     pp_sims = generate_posterior_predictive_simulations(
-        workflow=workflow,
-        observed_data=obs,
+        posterior_samples=posterior_samples,
+        observed_data=obs_original,  # For cache hash only
         qsp_simulator=qsp_sim,
-        n_samples=50,
         species_of_interest=['V_T_C1', 'V_T_CD8']
     )
 
@@ -65,26 +72,30 @@ import csv
 
 
 def generate_posterior_predictive_checks(
-    workflow,
+    posterior_samples: Dict[str, np.ndarray],
     observed_data: Dict[str, np.ndarray],
     qsp_simulator,
-    n_samples: int = 100,
     seed: Optional[int] = None
 ) -> Dict:
     """
     Generate posterior predictive checks (PPCs).
 
+    IMPORTANT: Pass observed_data in ORIGINAL space (not transformed).
+    The posterior_samples should already be computed from the workflow using
+    TRANSFORMED observed data for proper conditioning.
+
     This function:
-    1. Samples parameters from the posterior distribution p(θ|x_obs)
+    1. Extracts parameters from pre-computed posterior samples
     2. Runs QSP simulations for these posterior parameter samples
-    3. Computes test statistics from the simulations
-    4. Returns both the posterior predictive test statistics and the observed data
+    3. Computes test statistics from the simulations (in original space)
+    4. Compares to observed data (in original space)
 
     Args:
-        workflow: Trained BayesFlow workflow
-        observed_data: Dictionary of observed test statistics (from get_observed_data)
+        posterior_samples: Pre-computed posterior samples from workflow.sample()
+                          (dictionary with parameter arrays or 'inference_variables')
+        observed_data: Dictionary of observed test statistics IN ORIGINAL SPACE
+                      (from get_observed_data, NOT transformed)
         qsp_simulator: QSPSimulator instance for running simulations
-        n_samples: Number of posterior samples to generate (default: 100)
         seed: Random seed for reproducibility
 
     Returns:
@@ -94,9 +105,25 @@ def generate_posterior_predictive_checks(
         - 'observed_test_stats': Observed test statistics (1, n_test_stats)
         - 'test_stat_names': List of test statistic names
         - 'param_names': List of parameter names
+
+    Example:
+        # Sample from posterior using TRANSFORMED data
+        obs_transformed = transform_to_normal(obs_original, observable_names, quantiles)
+        posterior_samples = workflow.sample(conditions=obs_transformed, num_samples=100)
+
+        # Run PPCs using ORIGINAL data for comparison
+        ppc_results = generate_posterior_predictive_checks(
+            posterior_samples=posterior_samples,
+            observed_data=obs_original,  # Use original, not transformed!
+            qsp_simulator=qsp_sim
+        )
     """
     if seed is not None:
         np.random.seed(seed)
+
+    # Infer n_samples from posterior_samples
+    first_key = list(posterior_samples.keys())[0]
+    n_samples = len(posterior_samples[first_key])
 
     print(f"\n🔮 Generating Posterior Predictive Checks ({n_samples} samples)")
     print(f"   Observed data: {len(observed_data)} test statistics")
@@ -113,10 +140,6 @@ def generate_posterior_predictive_checks(
     obs_hash = hashlib.sha256(obs_array.tobytes()).hexdigest()[:8]
 
     print(f"   Observed data hash: {obs_hash} (ensures cache is dataset-specific)")
-
-    # 1. Sample parameters from posterior
-    print(f"\n1️⃣  Sampling {n_samples} parameter sets from posterior...")
-    posterior_samples = workflow.sample(conditions=observed_data, num_samples=n_samples)
 
     # Extract parameter matrix (unstandardized)
     print(f"\n   🔍 Extracting parameters from posterior samples...")
@@ -279,27 +302,31 @@ def generate_posterior_predictive_checks(
 
 
 def generate_posterior_predictive_simulations(
-    workflow,
+    posterior_samples: Dict[str, np.ndarray],
     observed_data: Dict[str, np.ndarray],
     qsp_simulator,
-    n_samples: int = 50,
     species_of_interest: Optional[List[str]] = None,
     seed: Optional[int] = None
 ) -> Dict:
     """
     Generate full posterior predictive simulations (complete time series).
 
+    IMPORTANT: Pass observed_data in ORIGINAL space (not transformed).
+    The posterior_samples should already be computed from the workflow using
+    TRANSFORMED observed data for proper conditioning.
+
     This function:
-    1. Samples parameters from the posterior distribution p(θ|x_obs)
+    1. Extracts parameters from pre-computed posterior samples
     2. Runs full QSP simulations for these parameters (saves to HPC)
     3. Downloads full time series data for all species
     4. Returns complete trajectory data for visualization
 
     Args:
-        workflow: Trained BayesFlow workflow
-        observed_data: Dictionary of observed test statistics (from get_observed_data)
+        posterior_samples: Pre-computed posterior samples from workflow.sample()
+                          (dictionary with parameter arrays or 'inference_variables')
+        observed_data: Dictionary of observed test statistics IN ORIGINAL SPACE
+                      (used only for cache hash identification)
         qsp_simulator: QSPSimulator instance for running simulations
-        n_samples: Number of posterior samples to generate (default: 50)
         species_of_interest: Optional list of species names to extract (default: all)
         seed: Random seed for reproducibility
 
@@ -310,9 +337,26 @@ def generate_posterior_predictive_simulations(
         - 'simulations': Dict mapping species name to array (n_samples, n_timepoints)
         - 'param_names': List of parameter names
         - 'species_names': List of species names included
+
+    Example:
+        # Sample from posterior using TRANSFORMED data
+        obs_transformed = transform_to_normal(obs_original, observable_names, quantiles)
+        posterior_samples = workflow.sample(conditions=obs_transformed, num_samples=50)
+
+        # Run full simulations
+        pp_sims = generate_posterior_predictive_simulations(
+            posterior_samples=posterior_samples,
+            observed_data=obs_original,  # For cache hash only
+            qsp_simulator=qsp_sim,
+            species_of_interest=['V_T_C1', 'V_T_CD8']
+        )
     """
     if seed is not None:
         np.random.seed(seed)
+
+    # Infer n_samples from posterior_samples
+    first_key = list(posterior_samples.keys())[0]
+    n_samples = len(posterior_samples[first_key])
 
     print(f"\n🎬 Generating Full Posterior Predictive Simulations ({n_samples} samples)")
 
@@ -328,10 +372,6 @@ def generate_posterior_predictive_simulations(
     obs_hash = hashlib.sha256(obs_array.tobytes()).hexdigest()[:8]
 
     print(f"   Observed data hash: {obs_hash} (ensures cache is dataset-specific)")
-
-    # 1. Sample parameters from posterior (same as PPCs)
-    print(f"\n1️⃣  Sampling {n_samples} parameter sets from posterior...")
-    posterior_samples = workflow.sample(conditions=observed_data, num_samples=n_samples)
 
     # Extract parameter matrix
     if 'inference_variables' in posterior_samples:
