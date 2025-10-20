@@ -74,8 +74,7 @@ import csv
 def generate_posterior_predictive_checks(
     posterior_samples: Dict[str, np.ndarray],
     observed_data: Dict[str, np.ndarray],
-    qsp_simulator,
-    seed: Optional[int] = None
+    qsp_simulator
 ) -> Dict:
     """
     Generate posterior predictive checks (PPCs).
@@ -96,7 +95,6 @@ def generate_posterior_predictive_checks(
         observed_data: Dictionary of observed test statistics IN ORIGINAL SPACE
                       (from get_observed_data, NOT transformed)
         qsp_simulator: QSPSimulator instance for running simulations
-        seed: Random seed for reproducibility
 
     Returns:
         Dictionary containing:
@@ -118,14 +116,8 @@ def generate_posterior_predictive_checks(
             qsp_simulator=qsp_sim
         )
     """
-    if seed is not None:
-        np.random.seed(seed)
 
-    # Infer n_samples from posterior_samples
-    first_key = list(posterior_samples.keys())[0]
-    n_samples = len(posterior_samples[first_key])
-
-    print(f"\n🔮 Generating Posterior Predictive Checks ({n_samples} samples)")
+    print(f"\n🔮 Generating Posterior Predictive Checks")
     print(f"   Observed data: {len(observed_data)} test statistics")
 
     # Compute hash of observed data to ensure cache is specific to this dataset
@@ -177,7 +169,9 @@ def generate_posterior_predictive_checks(
         theta_posterior = np.column_stack(param_arrays)
         print(f"   ✓ Successfully extracted all {len(param_names_from_sim)} parameters")
 
-    print(f"   ✓ Sampled posterior: {theta_posterior.shape}")
+    # Get sample count from extracted matrix
+    n_samples = theta_posterior.shape[0]
+    print(f"   ✓ Posterior shape: ({n_samples} samples, {theta_posterior.shape[1]} parameters)")
 
     # CRITICAL: Verify parameter order
     print(f"\n   🔍 Verifying parameter order...")
@@ -305,8 +299,7 @@ def generate_posterior_predictive_simulations(
     posterior_samples: Dict[str, np.ndarray],
     observed_data: Dict[str, np.ndarray],
     qsp_simulator,
-    species_of_interest: Optional[List[str]] = None,
-    seed: Optional[int] = None
+    species_of_interest: Optional[List[str]] = None
 ) -> Dict:
     """
     Generate full posterior predictive simulations (complete time series).
@@ -328,7 +321,6 @@ def generate_posterior_predictive_simulations(
                       (used only for cache hash identification)
         qsp_simulator: QSPSimulator instance for running simulations
         species_of_interest: Optional list of species names to extract (default: all)
-        seed: Random seed for reproducibility
 
     Returns:
         Dictionary containing:
@@ -351,14 +343,7 @@ def generate_posterior_predictive_simulations(
             species_of_interest=['V_T_C1', 'V_T_CD8']
         )
     """
-    if seed is not None:
-        np.random.seed(seed)
-
-    # Infer n_samples from posterior_samples
-    first_key = list(posterior_samples.keys())[0]
-    n_samples = len(posterior_samples[first_key])
-
-    print(f"\n🎬 Generating Full Posterior Predictive Simulations ({n_samples} samples)")
+    print(f"\n🎬 Generating Full Posterior Predictive Simulations")
 
     # Compute hash of observed data to ensure cache is specific to this dataset
     import hashlib
@@ -374,10 +359,13 @@ def generate_posterior_predictive_simulations(
     print(f"   Observed data hash: {obs_hash} (ensures cache is dataset-specific)")
 
     # Extract parameter matrix
+    print(f"\n   🔍 Extracting parameters from posterior samples...")
     if 'inference_variables' in posterior_samples:
         theta_posterior = posterior_samples['inference_variables']
+        print(f"   → Using 'inference_variables' array: {theta_posterior.shape}")
     else:
         param_names = qsp_simulator.param_names
+        print(f"   → Stacking {len(param_names)} individual parameters...")
         param_arrays = []
         for name in param_names:
             arr = posterior_samples[name]
@@ -385,8 +373,11 @@ def generate_posterior_predictive_simulations(
                 arr = arr.flatten()
             param_arrays.append(arr)
         theta_posterior = np.column_stack(param_arrays)
+        print(f"   ✓ Successfully extracted all {len(param_names)} parameters")
 
-    print(f"   ✓ Sampled posterior: {theta_posterior.shape}")
+    # Get sample count from extracted matrix
+    n_samples = theta_posterior.shape[0]
+    print(f"   ✓ Posterior shape: ({n_samples} samples, {theta_posterior.shape[1]} parameters)")
 
     # CRITICAL: Check if samples are in log space (from adapter transformation)
     # BayesFlow workflow.sample() should return samples in ORIGINAL space
@@ -406,9 +397,17 @@ def generate_posterior_predictive_simulations(
     # Use the (possibly) back-transformed samples for simulations
     theta_posterior = theta_posterior_original
 
+    # Debug: Check actual parameter values
+    print(f"\n   🔍 Sample parameter values (first sample):")
+    for i in range(min(5, len(qsp_simulator.param_names))):
+        print(f"      {qsp_simulator.param_names[i]}: {theta_posterior[0, i]:.6e}")
+    print(f"   → Parameter range: [{theta_posterior.min():.6e}, {theta_posterior.max():.6e}]")
+    print(f"   → Parameter median: {np.median(theta_posterior):.6e}")
+
     # 2. Run full simulations with HPC storage enabled (with caching!)
     print(f"\n2️⃣  Running {n_samples} full QSP simulations (with time series saved)...")
     print(f"   → Using cached simulation pool (will reuse if available)")
+    print(f"   → Pool suffix: ppc_{obs_hash}")
 
     # Use the cached simulation method
     # Include observed data hash to ensure cache is dataset-specific
@@ -435,48 +434,96 @@ def generate_posterior_predictive_simulations(
 
     print(f"   → Pool path: {pool_path}")
 
-    # Download most recent Parquet batch (contains posterior predictive sims)
-    # Create temp directory for downloads
-    local_cache = Path(tempfile.mkdtemp(prefix='pp_sims_'))
+    # Create persistent local cache directory (same location as PPC summary stats)
+    local_cache = Path('projects/pdac_2025/cache/posterior_predictive') / pool_id
+    local_cache.mkdir(parents=True, exist_ok=True)
 
-    try:
-        # Download latest Parquet file
+    # Check if we already have the data locally
+    existing_parquet_files = list(local_cache.glob('*.parquet'))
+
+    if existing_parquet_files:
+        print(f"   ✓ Found {len(existing_parquet_files)} cached Parquet file(s) locally")
+        downloaded_files = existing_parquet_files
+    else:
+        # Download all Parquet batches (to get all n_samples)
+        # Calculate how many batches we need (assuming ~5 sims per batch, adjust if needed)
+        n_files_needed = max(1, int(np.ceil(n_samples / 5)))
+        print(f"   📥 Downloading up to {n_files_needed} most recent Parquet batch(es) from HPC...")
         downloaded_files = job_manager.download_latest_parquet_batch(
             pool_path=pool_path,
             local_dest=local_cache,
-            n_files=1  # Download only the most recent batch
+            n_files=n_files_needed  # Download enough batches to cover all samples
         )
 
-        if not downloaded_files:
-            raise RuntimeError("Failed to download Parquet files from HPC")
+    if not downloaded_files:
+        raise RuntimeError("Failed to download Parquet files from HPC")
 
-        # Parse Parquet file
+    # Parse all Parquet files and combine
+    all_simulations = []
+    time = None
+    species_names = None
+    total_parsed = 0
+
+    for parquet_file in downloaded_files:
         parquet_results = job_manager.parse_parquet_simulations(
-            parquet_file=downloaded_files[0],
+            parquet_file=parquet_file,
             species_of_interest=species_of_interest,
-            max_simulations=n_samples
+            max_simulations=n_samples - total_parsed  # Only parse what we still need
         )
 
-        print(f"\n   ✅ Downloaded and parsed {parquet_results['n_simulations']} simulations")
-        print(f"   ✅ Time series: {len(parquet_results['time'])} time points")
-        print(f"   ✅ Species: {len(parquet_results['species_names'])} selected")
+        # Store time and species names from first file
+        if time is None:
+            time = parquet_results['time']
+            species_names = parquet_results['species_names']
 
-        # Build results dictionary
-        results = {
-            'posterior_samples': theta_posterior,
-            'time': parquet_results['time'],
-            'simulations': parquet_results['simulations'],
-            'param_names': qsp_simulator.param_names,
-            'species_names': parquet_results['species_names']
-        }
+        sims = parquet_results['simulations']
 
-        return results
+        # If simulations is a dict (species -> array), convert to 3D array
+        if isinstance(sims, dict):
+            # Stack species: (n_sims, n_timepoints, n_species)
+            species_arrays = [sims[sp] for sp in species_names]
+            sims_array = np.stack(species_arrays, axis=2)
+            all_simulations.append(sims_array)
+        else:
+            all_simulations.append(sims)
 
-    finally:
-        # Clean up temp directory
-        import shutil
-        if local_cache.exists():
-            shutil.rmtree(local_cache)
+        print(f"   📊 Parsed {parquet_results['n_simulations']} simulations from {Path(parquet_file).name}")
+
+        total_parsed += parquet_results['n_simulations']
+
+        # Stop if we have enough
+        if total_parsed >= n_samples:
+            break
+
+    # Concatenate all simulations
+    if len(all_simulations) > 1:
+        combined_simulations = np.concatenate(all_simulations, axis=0)
+    else:
+        combined_simulations = all_simulations[0]
+
+    # Trim to exact n_samples if we got more
+    combined_simulations = combined_simulations[:n_samples]
+
+    print(f"\n   ✅ Downloaded and parsed {combined_simulations.shape[0]} simulations")
+    print(f"   ✅ Time series: {len(time)} time points")
+    print(f"   ✅ Species: {len(species_names)} selected")
+
+    # Convert 3D array back to dict format for plotting function
+    # combined_simulations shape: (n_sims, n_time, n_species)
+    simulations_dict = {}
+    for i, species_name in enumerate(species_names):
+        simulations_dict[species_name] = combined_simulations[:, :, i]  # (n_sims, n_time)
+
+    # Build results dictionary
+    results = {
+        'posterior_samples': theta_posterior,
+        'time': time,
+        'simulations': simulations_dict,  # Dict format: {species_name: (n_sims, n_time)}
+        'param_names': qsp_simulator.param_names,
+        'species_names': species_names
+    }
+
+    return results
 
 
 def plot_ppc_histograms(
@@ -485,6 +532,8 @@ def plot_ppc_histograms(
     max_cols: int = 3,
     bins: int = 30,
     alpha: float = 0.6,
+    clip_outliers: bool = True,
+    outlier_percentiles: Tuple[float, float] = (1, 99),
     show: bool = True,
     save_path: Optional[str] = None
 ):
@@ -502,6 +551,10 @@ def plot_ppc_histograms(
         max_cols: Maximum number of columns in subplot grid
         bins: Number of histogram bins
         alpha: Histogram transparency
+        clip_outliers: If True, clip x-axis to percentile range to avoid
+                      extreme outliers stretching the plot (default: True)
+        outlier_percentiles: Tuple of (lower, upper) percentiles for clipping
+                            x-axis limits (default: (1, 99))
         show: If True, display the plot
         save_path: Optional path to save figure
 
@@ -549,8 +602,32 @@ def plot_ppc_histograms(
             ax.set_xlabel(test_stat_name, fontsize=10, fontweight='bold')
             continue
 
+        # Determine plotting range (for outlier clipping)
+        if clip_outliers:
+            # Calculate percentile-based limits
+            lower_percentile, upper_percentile = outlier_percentiles
+            xlim_lower = np.percentile(y_pred_clean, lower_percentile)
+            xlim_upper = np.percentile(y_pred_clean, upper_percentile)
+
+            # Extend limits to include observed value if needed
+            xlim_lower = min(xlim_lower, y_obs)
+            xlim_upper = max(xlim_upper, y_obs)
+
+            # Add small margin (5% of range)
+            range_margin = (xlim_upper - xlim_lower) * 0.05
+            xlim_lower -= range_margin
+            xlim_upper += range_margin
+
+            # Create bins for the clipped range
+            bin_edges = np.linspace(xlim_lower, xlim_upper, bins + 1)
+        else:
+            # Use full data range
+            bin_edges = bins
+            xlim_lower = None
+            xlim_upper = None
+
         # Plot histogram of posterior predictive distribution
-        ax.hist(y_pred_clean, bins=bins, density=True, alpha=alpha,
+        ax.hist(y_pred_clean, bins=bin_edges, density=True, alpha=alpha,
                color='steelblue', edgecolor='black', linewidth=0.5,
                label='Posterior predictive')
 
@@ -574,8 +651,25 @@ def plot_ppc_histograms(
         pred_distances = np.abs(y_pred_clean - median_pred)
         p_value = np.mean(pred_distances >= obs_distance)
 
-        # Add p-value to title
-        ax.set_title(f'p = {p_value:.3f}', fontsize=10, fontweight='bold')
+        # Set x-axis limits and add clipping note if applicable
+        clipped_note = ""
+        if clip_outliers and xlim_lower is not None and xlim_upper is not None:
+            # Apply limits
+            ax.set_xlim(xlim_lower, xlim_upper)
+
+            # Count how many data points are outside the visible range
+            # (before we added margins)
+            lower_percentile, upper_percentile = outlier_percentiles
+            orig_lower = np.percentile(y_pred_clean, lower_percentile)
+            orig_upper = np.percentile(y_pred_clean, upper_percentile)
+            n_clipped = np.sum((y_pred_clean < orig_lower) | (y_pred_clean > orig_upper))
+            if n_clipped > 0:
+                pct_clipped = 100 * n_clipped / len(y_pred_clean)
+                clipped_note = f" ({pct_clipped:.1f}% clipped)"
+
+        # Add p-value to title (with clipping note if applicable)
+        title = f'p = {p_value:.3f}{clipped_note}'
+        ax.set_title(title, fontsize=10, fontweight='bold')
         ax.set_xlabel(test_stat_name, fontsize=9)
         ax.set_ylabel('Density', fontsize=9)
         ax.legend(fontsize=7)
@@ -609,6 +703,7 @@ def plot_posterior_predictive_spaghetti(
     show_median: bool = True,
     show_credible: bool = True,
     credible_level: float = 0.95,
+    ylim_percentiles: Optional[Tuple[float, float]] = (5, 95),
     show: bool = True,
     save_path: Optional[str] = None
 ):
@@ -629,6 +724,9 @@ def plot_posterior_predictive_spaghetti(
         show_median: If True, overlay median trajectory
         show_credible: If True, show credible interval band
         credible_level: Credible interval level (default: 0.95)
+        ylim_percentiles: Tuple of (lower, upper) percentiles for y-axis limits
+                         to avoid extreme outliers. Default (5, 95) clips to 5th-95th percentile.
+                         Set to None to use full data range.
         show: If True, display the plot
         save_path: Optional path to save figure
 
@@ -701,6 +799,25 @@ def plot_posterior_predictive_spaghetti(
         # Use log scale if values span many orders of magnitude
         if trajectories.max() / max(trajectories.min(), 1e-10) > 1000:
             ax.set_yscale('log')
+
+        # Set y-axis limits based on percentiles to avoid extreme outliers
+        if ylim_percentiles is not None:
+            all_values = trajectories.flatten()
+            y_min = np.percentile(all_values, ylim_percentiles[0])
+            y_max = np.percentile(all_values, ylim_percentiles[1])
+
+            # Add some padding
+            if ax.get_yscale() == 'log':
+                # For log scale, expand range by multiplicative factor
+                y_min = y_min / 2
+                y_max = y_max * 2
+            else:
+                # For linear scale, add 10% padding
+                y_range = y_max - y_min
+                y_min = y_min - 0.1 * y_range
+                y_max = y_max + 0.1 * y_range
+
+            ax.set_ylim(y_min, y_max)
 
     # Hide unused subplots
     for idx in range(n_species, n_rows * n_cols):
