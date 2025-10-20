@@ -44,7 +44,11 @@ from metadata.sbi.posterior_plots import (
     plot_posterior_marginals,
     plot_posterior_pairs
 )
-from metadata.sbi.data_processing import processed_simulator
+from metadata.sbi.data_processing import (
+    processed_simulator,
+    prepare_observed_data,
+    convert_posterior_samples_to_original_space
+)
 from metadata.sbi.gaussian_copula_transform import transform_to_normal_from_array
 from metadata.priors.load_sbi_priors import load_prior
 from metadata.priors.transform_priors import transform_lognormal_prior_to_normal
@@ -212,45 +216,28 @@ print("\n✓ Diagnostics complete")
 # ============================================================================
 # 6. Load Observed Data and Sample from Posterior
 # ============================================================================
-# CRITICAL: Keep both original and transformed versions
-# - Original space: For PPCs (comparing model outputs to observed data)
-# - Transformed space: For posterior sampling (conditioning on transformed data)
-
 print("\n" + "="*80)
 print("LOADING OBSERVED DATA AND SAMPLING POSTERIOR")
 print("="*80)
 
-# Get observed data in ORIGINAL space
-obs_original = get_observed_data(test_stats_csv=TEST_STATS_CSV)
-print(f"\n📊 Observed data (original space): {len(obs_original)} test statistics")
+# Load and transform observed data
+# - obs_original: For PPCs (original space)
+# - obs_transformed_tensor: For posterior sampling (copula space)
+print(f"\n📊 Loading and transforming observed data...")
+obs_original, obs_transformed_tensor = prepare_observed_data(
+    test_stats_csv=TEST_STATS_CSV,
+    observable_names=observable_names,
+    obs_quantiles=obs_quantiles
+)
+print(f"   ✓ Observed data loaded ({len(observable_names)} observables)")
 
-# Extract observable values as numpy array
-# Handle both dict and DataFrame cases
-if isinstance(obs_original, dict):
-    obs_values = np.array([np.squeeze(obs_original[name]) for name in observable_names])
-else:
-    # Assume DataFrame or similar
-    obs_values = obs_original[observable_names].values.flatten()
-
-print(f"   obs_values shape: {obs_values.shape}, values: {obs_values}")
-
-# Transform observed data for posterior sampling (TRANSFORMED space)
-print(f"\n🔄 Transforming observed data to log/copula space...")
-obs_transformed = transform_to_normal_from_array(obs_values[np.newaxis, :], obs_quantiles)
-print(f"   obs_transformed shape before indexing: {obs_transformed.shape}")
-obs_transformed = obs_transformed[0]
-obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)  # Shape: (1, n_obs)
-print(f"   ✓ Transformed shape: {obs_transformed_tensor.shape}")
-
-# Sample from posterior using TRANSFORMED data (correct conditioning)
-print(f"\n🔮 Sampling from posterior conditioned on observed data...")
-post_samples = posterior.sample((1000,), x=obs_transformed_tensor)  # Shape: (1000, n_params)
+# Sample from posterior conditioned on transformed observed data
+print(f"\n🔮 Sampling from posterior...")
+post_samples = posterior.sample((1000,), x=obs_transformed_tensor)
 print(f"   ✓ Sampled {post_samples.shape[0]} posterior samples")
 
-# Convert to dict format for plotting functions
-# Note: These samples are in LOG space, need to exponentiate for original parameter space
-post_samples_exp = torch.exp(post_samples).detach().cpu().numpy()
-post_samples_dict = {param_names[i]: post_samples_exp[:, i] for i in range(len(param_names))}
+# Convert from log space to original parameter space
+post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
 
 # Plot posterior marginals
 print("\n📊 Plotting posterior marginal distributions...")
@@ -288,18 +275,16 @@ print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE CHECKS")
 print("="*80)
 
-# Generate posterior predictive samples and compute test statistics
-# IMPORTANT: Pass ORIGINAL space data for proper comparison
-# Use subset of posterior samples for faster PPCs
-print(f"\n🔮 Generating posterior predictive simulations (using 200 samples)...")
-post_samples_dict_subset = {k: v[:200] for k, v in post_samples_dict.items()}
+# Generate PPCs using subset of posterior samples (200 for speed)
+print(f"\n🔮 Generating posterior predictive checks (200 samples)...")
+ppc_samples = {k: v[:200] for k, v in post_samples_dict.items()}
 ppc_results = generate_posterior_predictive_checks(
-    posterior_samples=post_samples_dict_subset,  # Dict format, in original parameter space
-    observed_data=obs_original,  # Use ORIGINAL space for comparison
+    posterior_samples=ppc_samples,
+    observed_data=obs_original,
     qsp_simulator=qsp_sim
 )
 
-# Visualize PPCs as histograms
+# Plot PPC histograms
 print("\n📊 Plotting posterior predictive check histograms...")
 fig_ppc, axes_ppc = plot_ppc_histograms(
     ppc_results,
@@ -307,8 +292,8 @@ fig_ppc, axes_ppc = plot_ppc_histograms(
     max_cols=3,
     bins=30,
     clip_outliers=True,
-    outlier_percentiles=(5, 95),  # Clip to 5th-95th percentile (adjust for skewed data)
-    show=False,  # Don't show immediately, save first
+    outlier_percentiles=(5, 95),
+    show=False,
     save_path='projects/pdac_2025/figures/posterior_predictive_checks.png'
 )
 plt.show()
@@ -320,8 +305,7 @@ print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE SIMULATIONS")
 print("="*80)
 
-# Generate full posterior predictive simulations
-# Define species of interest for spaghetti plots
+# Species to plot
 species_of_interest = [
     'V_T_C1',      # Tumor cancer cells
     'V_T_CD8',     # CD8+ T cells in tumor
@@ -331,23 +315,20 @@ species_of_interest = [
     'V_T_Mac_M2',  # M2 macrophages in tumor
 ]
 
-# Reuse posterior samples from PPCs (or take subset if you want fewer)
-# For full time series, you might want fewer samples since data can be large
-n_full_sims = 50  # Adjust as needed (we have 1000 from post_samples)
-print(f"\n🔮 Using {n_full_sims} posterior samples for full simulations...")
-
-# Subset the existing posterior samples
-post_samples_dict_fullsims = {k: v[:n_full_sims] for k, v in post_samples_dict.items()}
+# Generate full time series (50 samples for visualization)
+n_full_sims = 50
+print(f"\n🔮 Generating posterior predictive simulations ({n_full_sims} samples)...")
+pp_samples = {k: v[:n_full_sims] for k, v in post_samples_dict.items()}
 
 pp_sim_results = generate_posterior_predictive_simulations(
-    posterior_samples=post_samples_dict_fullsims,  # Subset of posterior samples
-    observed_data=obs_original,  # For cache hash only
+    posterior_samples=pp_samples,
+    observed_data=obs_original,
     qsp_simulator=qsp_sim,
     species_of_interest=species_of_interest
 )
 
-# Visualize as spaghetti plots
-print("\n📊 Plotting posterior predictive trajectories (spaghetti plots)...")
+# Plot spaghetti plots
+print("\n📊 Plotting posterior predictive trajectories...")
 fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
     pp_sim_results,
     species_to_plot=species_of_interest,

@@ -138,3 +138,56 @@ def processed_simulator(qsp_simulator, num_simulations, test_fraction=0.1, split
     print(f"{'='*80}\n")
 
     return theta_train, x_train, theta_test, x_test, obs_quantiles
+
+
+def prepare_observed_data(test_stats_csv, observable_names, obs_quantiles):
+    """
+    Load observed data and transform for posterior sampling.
+
+    Args:
+        test_stats_csv: Path to test statistics CSV with observed data
+        observable_names: List of observable names (in correct order)
+        obs_quantiles: Precomputed quantiles from training data
+
+    Returns:
+        tuple: (obs_original, obs_transformed_tensor)
+            - obs_original: Original observed data (dict format, for PPCs)
+            - obs_transformed_tensor: Transformed data (torch tensor, for posterior sampling)
+    """
+    from metadata.simulation.qsp_simulator import get_observed_data
+
+    # Get observed data in original space
+    obs_original = get_observed_data(test_stats_csv=test_stats_csv)
+
+    # Extract observable values as numpy array
+    if isinstance(obs_original, dict):
+        obs_values = np.array([np.squeeze(obs_original[name]) for name in observable_names])
+    else:
+        # Assume DataFrame or similar
+        obs_values = obs_original[observable_names].values.flatten()
+
+    # Transform to copula space for posterior sampling
+    obs_transformed = transform_to_normal_from_array(obs_values[np.newaxis, :], obs_quantiles)[0]
+    obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
+
+    return obs_original, obs_transformed_tensor
+
+
+def convert_posterior_samples_to_original_space(posterior_samples, param_names):
+    """
+    Convert posterior samples from log space to original parameter space.
+
+    Args:
+        posterior_samples: Posterior samples in log space (torch tensor)
+        param_names: List of parameter names
+
+    Returns:
+        dict: Posterior samples in original space {param_name: samples_array}
+    """
+    # Exponentiate to get original space
+    samples_exp = torch.exp(posterior_samples).detach().cpu().numpy()
+
+    # Convert to dict format
+    samples_dict = {param_names[i]: samples_exp[:, i] for i in range(len(param_names))}
+
+    return samples_dict
