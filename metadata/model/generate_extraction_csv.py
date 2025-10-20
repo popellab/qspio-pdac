@@ -7,15 +7,15 @@ making model changes. It supports:
 1. Export model definitions from SimBiology
 2. Compare with qsp-metadata-storage to identify parameter status
 3. Filter parameters by status (new, changed, missing extraction)
-4. Interactive selection of parameters to extract
-5. Generate extraction CSV with full model context
+4. Generate extraction CSV with full model context
 
 Usage:
-    python metadata/generate_extraction_csv.py <cancer_type> <model_script> -o <output_dir> [options]
+    python metadata/model/generate_extraction_csv.py <cancer_type> <model_script> -o <output_dir> --estimate-type <type> [options]
 
 Example:
-    python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
-        -o ../qsp-llm-workflows/batch_jobs/input_data/ --filter-file scratch/pdac_module_params.txt --all
+    python metadata/model/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
+        -o ../qsp-llm-workflows/batch_jobs/input_data/ --estimate-type parameter_estimates \\
+        --filter-file scratch/pdac_module_params.txt --all
 
 Output:
     - Extraction CSV: <output_dir>/<cancer_type>_extraction_input_<hash>.csv
@@ -29,12 +29,8 @@ from typing import Dict, Set, List, Any
 import pandas as pd
 import argparse
 
-# Add metadata directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent))
-
-from export_model_definitions import ModelDefinitionExporter
-from storage_query import ParameterStorage
-from interactive_select import select_parameters_interactive
+from metadata.model.export_model_definitions import ModelDefinitionExporter
+from metadata.cli.storage_query import ParameterStorage
 
 
 def generate_extraction_csv(param_definitions: dict):
@@ -151,17 +147,18 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Generate for all new and changed parameters with interactive selection
-  python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
-    -o ../qsp-llm-workflows/batch_jobs/input_data/ --new --changed --select
+  # Generate for all new and changed parameters
+  python metadata/model/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
+    -o ../qsp-llm-workflows/batch_jobs/input_data/ --estimate-type parameter_estimates --new --changed
 
-  # Generate for specific parameter list (non-interactive)
-  python metadata/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
-    -o ../qsp-llm-workflows/batch_jobs/input_data/ --filter-file scratch/pdac_module_params.txt --all
+  # Generate for specific parameter list
+  python metadata/model/generate_extraction_csv.py PDAC projects/pdac_2025/immune_oncology_model_PDAC.m \\
+    -o ../qsp-llm-workflows/batch_jobs/input_data/ --estimate-type parameter_estimates \\
+    --filter-file scratch/pdac_module_params.txt --all
 
   # Generate for all parameters
-  python metadata/generate_extraction_csv.py core core/base/immune_oncology_model_core.m \\
-    -o ../qsp-llm-workflows/batch_jobs/input_data/ --all
+  python metadata/model/generate_extraction_csv.py core core/base/immune_oncology_model_core.m \\
+    -o ../qsp-llm-workflows/batch_jobs/input_data/ --estimate-type parameter_estimates --all
         """
     )
 
@@ -191,10 +188,6 @@ Examples:
                        help="Path to qsp-metadata-storage repository (default: ../qsp-metadata-storage)")
     parser.add_argument("--estimate-type", required=True, choices=["parameter_estimates", "quick_estimates"],
                        help="Type of estimates to check in storage (required)")
-
-    # Interactive selection
-    parser.add_argument("--select", action="store_true",
-                       help="Enable interactive parameter selection")
 
     # Debug output
     parser.add_argument("--debug", action="store_true",
@@ -277,23 +270,7 @@ Examples:
             return
 
         step_num += 1
-
-        # Step 5 (or 4): Interactive selection (if requested)
-        if args.select:
-            print(f"Step {step_num}: Interactive selection...")
-            print("-" * 70)
-            print()
-
-            selected = select_parameters_interactive(candidates)
-
-            if not selected:
-                print("\nNo parameters selected. Exiting.")
-                return
-
-            print()
-            step_num += 1
-        else:
-            selected = candidates
+        selected = candidates
 
     except FileNotFoundError as e:
         print(f"Error: {e}")
