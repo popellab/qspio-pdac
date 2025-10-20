@@ -213,27 +213,6 @@ python projects/pdac_2025/bayesflow_workflow.py
 python projects/pdac_2025/bayesflow_workflow.py
 ```
 
-**Managing simulation pools:**
-```bash
-# List all available pools
-python metadata/cache_list.py
-
-# List with detailed batch information
-python metadata/cache_list.py --detailed
-
-# Clear specific version
-python metadata/cache_clear.py --version baseline_gvax
-
-# Clear all pools (with confirmation)
-python metadata/cache_clear.py --all
-
-# Clear all except most recent
-python metadata/cache_clear.py --keep-latest
-
-# Dry run (preview without deleting)
-python metadata/cache_clear.py --version baseline_gvax --dry-run
-```
-
 #### How It Works
 
 1. **Configuration Hashing**: Pools are identified by hash of priors CSV content, test stats CSV content, model script, and model version
@@ -255,9 +234,7 @@ python metadata/cache_clear.py --version baseline_gvax --dry-run
 
 #### Implementation Files
 
-- `metadata/simulation_pool.py` - Core pool management class
-- `metadata/qsp_simulator.py` - Simulator with pool integration
-- `metadata/cache_list.py` - List pools utility
-- `metadata/cache_clear.py` - Clear pools utility
+- `metadata/simulation/simulation_pool.py` - Core pool management class
+- `metadata/simulation/qsp_simulator.py` - Simulator with pool integration
 - `projects/pdac_2025/bayesflow_workflow.py` - Example workflow with pooling
 - `projects/pdac_2025/sbi_workflow.py` - Example workflow with pooling
