@@ -672,10 +672,9 @@ class QSPSimulator:
         priors_hash = self._compute_priors_hash()
         simulation_pool_id = f"{self.model_version}_{priors_hash[:8]}"
 
-        # Calculate jobs_per_chunk dynamically based on max_tasks
-        # Ensure at least 1 simulation per task
-        jobs_per_chunk = max(1, (num_simulations + self.max_tasks - 1) // self.max_tasks)
-        n_tasks = (num_simulations + jobs_per_chunk - 1) // jobs_per_chunk
+        # Calculate optimal split across tasks
+        from core.batch.batch_utils import calculate_batch_split
+        jobs_per_chunk, n_tasks = calculate_batch_split(num_simulations, self.max_tasks)
         print(f"   → Splitting {num_simulations} simulations into {n_tasks} tasks ({jobs_per_chunk} sims/task)")
 
         # Submit jobs via Python (no MATLAB startup!)

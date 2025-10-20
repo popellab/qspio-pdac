@@ -383,7 +383,8 @@ bash scripts/setup_hpc_venv.sh
         if jobs_per_chunk is None:
             jobs_per_chunk = self.config.jobs_per_chunk
 
-        n_jobs = (num_simulations + jobs_per_chunk - 1) // jobs_per_chunk
+        from core.batch.batch_utils import calculate_num_tasks
+        n_jobs = calculate_num_tasks(num_simulations, jobs_per_chunk)
 
         # Sync codebase
         self.sync_codebase(skip_sync=skip_sync)
