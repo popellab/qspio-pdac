@@ -15,11 +15,7 @@ import shutil
 from pathlib import Path
 from typing import Dict, List, Any
 
-# Add scripts directory to path for imports
-scripts_dir = Path(__file__).parent
-sys.path.insert(0, str(scripts_dir))
-
-from hash_utils import compute_definition_hash, generate_filename
+from metadata.cache.hash_utils import compute_definition_hash, generate_filename
 
 
 class ModelDefinitionExporter:
