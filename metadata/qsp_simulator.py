@@ -589,7 +589,7 @@ class QSPSimulator:
 
         try:
             # Run MATLAB simulations with pooling enabled
-            observables = self._run_matlab_simulation(samples_csv, n_samples)
+            observables = self._run_matlab_simulation(samples_csv, n_samples, pool_suffix=pool_suffix)
 
             # Cache locally
             print(f"\n   💾 Caching locally at: {local_cache_dir}")
@@ -634,7 +634,12 @@ class QSPSimulator:
         test_stats_content = self.test_stats_csv.read_text()
         return hashlib.sha256(test_stats_content.encode('utf-8')).hexdigest()
 
-    def _run_matlab_simulation(self, samples_csv: str, num_simulations: int) -> np.ndarray:
+    def _run_matlab_simulation(
+        self,
+        samples_csv: str,
+        num_simulations: int,
+        pool_suffix: str = ''
+    ) -> np.ndarray:
         """
         Run MATLAB simulation for parameter samples on HPC.
 
@@ -646,6 +651,8 @@ class QSPSimulator:
         Args:
             samples_csv: Path to CSV file with parameter samples
             num_simulations: Number of simulations
+            pool_suffix: Optional suffix to append to simulation pool ID
+                        (used for posterior predictive simulations)
 
         Returns:
             Numpy array of observables (num_simulations x num_observables)
@@ -671,6 +678,12 @@ class QSPSimulator:
         # Compute simulation pool ID for full simulations
         priors_hash = self._compute_priors_hash()
         simulation_pool_id = f"{self.model_version}_{priors_hash[:8]}"
+        if pool_suffix:
+            simulation_pool_id = f"{simulation_pool_id}_{pool_suffix}"
+
+        # Print HPC save path
+        hpc_save_path = f"{job_manager.config.simulation_pool_path}/{simulation_pool_id}"
+        print(f"   → HPC save path: {hpc_save_path}")
 
         # Calculate optimal split across tasks
         from core.batch.batch_utils import calculate_batch_split

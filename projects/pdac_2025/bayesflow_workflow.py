@@ -378,6 +378,8 @@ fig_ppc, axes_ppc = plot_ppc_histograms(
     figsize=(16, 12),
     max_cols=3,
     bins=30,
+    clip_outliers=True,
+    outlier_percentiles=(5, 95),  # Clip to 5th-95th percentile (adjust for skewed data)
     show=False,  # Don't show immediately, save first
     save_path='projects/pdac_2025/figures/posterior_predictive_checks.png'
 )
@@ -401,13 +403,21 @@ species_of_interest = [
     'V_T_Mac_M2',  # M2 macrophages in tumor
 ]
 
-# Sample fewer posterior samples for full time series (can be large)
-print(f"\n🔮 Sampling from posterior for full simulations...")
-post_samples_full = workflow.sample(conditions=obs_transformed, num_samples=50)
-print(f"   ✓ Sampled {len(post_samples_full[list(post_samples_full.keys())[0]])} posterior samples")
+# Reuse posterior samples from PPCs (or take subset if you want fewer)
+# For full time series, you might want fewer samples since data can be large
+n_full_sims = 50  # Adjust as needed (we have 100 from post_samples)
+print(f"\n🔮 Using {n_full_sims} posterior samples for full simulations...")
+
+# Subset the existing posterior samples
+post_samples_subset = {}
+for key, value in post_samples.items():
+    if isinstance(value, np.ndarray):
+        post_samples_subset[key] = value[:n_full_sims]
+    else:
+        post_samples_subset[key] = value
 
 pp_sim_results = generate_posterior_predictive_simulations(
-    posterior_samples=post_samples_full,  # Pre-computed from transformed data
+    posterior_samples=post_samples_subset,  # Reusing samples from PPCs
     observed_data=obs_original,  # For cache hash only
     qsp_simulator=qsp_sim,
     species_of_interest=species_of_interest,
