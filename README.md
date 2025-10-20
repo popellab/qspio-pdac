@@ -150,6 +150,20 @@ Host hpc
     ServerAliveCountMax 10
 ```
 
+### HPC Python Environment Setup
+
+The HPC cluster requires a Python virtual environment with numpy, pandas, pyarrow, and scipy for Parquet I/O and test statistics derivation. The environment is automatically created on first use, or can be set up manually:
+
+```bash
+# SSH to HPC
+ssh hpc
+
+# Run setup script (one-time)
+bash metadata/hpc-setup/setup_hpc_venv.sh
+```
+
+For detailed setup instructions, troubleshooting, and architecture details, see [`metadata/hpc-setup/README.md`](metadata/hpc-setup/README.md).
+
 ### Batch Credentials Configuration
 
 1. Copy the template (if not already present):

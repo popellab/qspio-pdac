@@ -52,7 +52,7 @@ ssh your-hpc-cluster
 cd ~/qspio-pdac
 
 # Run setup script
-bash scripts/setup_hpc_venv.sh
+bash metadata/hpc-setup/setup_hpc_venv.sh
 ```
 
 This creates `~/qspio_venv` and installs packages from `requirements_hpc.txt`.
@@ -113,7 +113,7 @@ If you see `ModuleNotFoundError` on HPC:
 2. Re-run setup:
    ```bash
    cd ~/qspio-pdac
-   bash scripts/setup_hpc_venv.sh
+   bash metadata/hpc-setup/setup_hpc_venv.sh
    ```
 
 3. Verify packages:
@@ -155,5 +155,5 @@ pip install --upgrade numpy pandas pyarrow scipy
 
 Or re-run the setup script:
 ```bash
-bash scripts/setup_hpc_venv.sh  # Will update existing venv
+bash metadata/hpc-setup/setup_hpc_venv.sh  # Will update existing venv
 ```
