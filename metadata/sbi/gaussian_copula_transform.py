@@ -110,3 +110,66 @@ def transform_to_normal(data, variable_names, quantiles):
         data[var_name] = normal.reshape(original_shape).astype(np.float32)
 
     return data
+
+
+def compute_quantiles_from_array(data, n_quantiles=1000):
+    """
+    Compute quantiles for Gaussian copula transformation from 2D array.
+
+    This is a simplified array-based version for use with direct numpy arrays
+    (as opposed to dictionaries). Uses evenly-spaced quantiles rather than
+    empirical CDF.
+
+    Args:
+        data: 2D numpy array of shape (n_samples, n_features)
+        n_quantiles: Number of quantiles to compute (default: 1000)
+
+    Returns:
+        quantiles: 2D array of shape (n_quantiles, n_features)
+    """
+    quantile_values = np.linspace(0, 1, n_quantiles)
+    quantiles = np.quantile(data, quantile_values, axis=0)
+    return quantiles
+
+
+def transform_to_normal_from_array(data, quantiles, debug=False):
+    """
+    Transform data to standard normal using Gaussian copula with precomputed quantiles.
+
+    This is a simplified array-based version for use with direct numpy arrays.
+    Does not modify data in-place (returns transformed copy).
+
+    Args:
+        data: 2D numpy array of shape (n_samples, n_features)
+        quantiles: 2D array of shape (n_quantiles, n_features)
+        debug: If True, print debug information
+
+    Returns:
+        transformed_data: 2D array with standard normal marginals
+    """
+    from scipy import stats
+
+    n_samples, n_features = data.shape
+    n_quantiles = quantiles.shape[0]
+
+    transformed = np.zeros_like(data)
+
+    for i in range(n_features):
+        # Compute empirical CDF values using precomputed quantiles
+        # For each data point, find where it falls in the quantile array
+        u = np.searchsorted(quantiles[:, i], data[:, i]) / n_quantiles
+
+        if debug and i == 0:  # Debug first feature only
+            print(f"     DEBUG feature 0:")
+            print(f"       data range: [{data[:, i].min():.4f}, {data[:, i].max():.4f}]")
+            print(f"       quantiles range: [{quantiles[:, i].min():.4f}, {quantiles[:, i].max():.4f}]")
+            print(f"       u range before clip: [{u.min():.6f}, {u.max():.6f}]")
+            print(f"       u unique values: {len(np.unique(u))}")
+
+        # Clip to avoid infinities at boundaries
+        u = np.clip(u, 1e-10, 1 - 1e-10)
+
+        # Transform to standard normal using inverse CDF
+        transformed[:, i] = stats.norm.ppf(u)
+
+    return transformed
