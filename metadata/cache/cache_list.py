@@ -12,7 +12,7 @@ Usage:
 
 import argparse
 from pathlib import Path
-from metadata.simulation_pool import SimulationPoolManager
+from metadata.simulation.simulation_pool import SimulationPoolManager
 
 
 def format_size(num_bytes: int) -> str:

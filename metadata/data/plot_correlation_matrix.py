@@ -6,7 +6,7 @@ Visualizes correlations between parameters and observables to help understand
 parameter-observable relationships and diagnose inference issues.
 
 Usage:
-    from metadata.plot_correlation_matrix import plot_correlation_matrix
+    from metadata.data.plot_correlation_matrix import plot_correlation_matrix
 
     # After workflow.simulate()
     training_data, validation_data, test_data = split_simulations(...)
@@ -63,7 +63,7 @@ def plot_correlation_matrix(
         corr_matrix: Correlation matrix as numpy array
 
     Example:
-        from metadata.plot_correlation_matrix import plot_correlation_matrix
+        from metadata.data.plot_correlation_matrix import plot_correlation_matrix
 
         # Plot after splitting data
         fig, ax, corr = plot_correlation_matrix(
@@ -302,7 +302,7 @@ def main():
     """Command-line interface for standalone testing."""
     print("This module is designed to be imported and used within workflows.")
     print("\nExample usage:")
-    print("  from metadata.plot_correlation_matrix import plot_correlation_matrix")
+    print("  from metadata.data.plot_correlation_matrix import plot_correlation_matrix")
     print("  plot_correlation_matrix(training_data, param_names, observable_names)")
 
 

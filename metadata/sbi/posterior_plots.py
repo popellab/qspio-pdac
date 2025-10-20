@@ -6,7 +6,7 @@ Provides plotting utilities for visualizing posterior distributions
 from trained BayesFlow models.
 
 Usage:
-    from metadata.posterior_plots import (
+    from metadata.sbi.posterior_plots import (
         plot_posterior_marginals,
         plot_posterior_pairs
     )

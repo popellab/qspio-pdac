@@ -460,7 +460,7 @@ def exhausted_cd8_fraction_7d(time: np.ndarray, V_T_CD8_exh: np.ndarray, V_T_CD8
 # This registry is used by the derivation worker to look up functions
 TEST_STAT_REGISTRY: Dict[str, Callable] = {
     # Baseline observables (t=0 after equilibration)
-    'tumor_log_growth_rate_0_60d': tumor_log_growth_rate_0_60d,
+    'tumor_log_growth_rate_0_60d': tumor_growth_rate_0_60d,
     'cd8_treg_ratio_baseline': cd8_treg_ratio_baseline,
     'm1_m2_ratio_baseline': m1_m2_ratio_baseline,
     'mdsc_cd8_ratio_baseline': mdsc_cd8_ratio_baseline,

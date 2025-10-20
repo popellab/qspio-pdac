@@ -14,7 +14,7 @@ The simulator handles:
   - Observable extraction and formatting
 
 Usage:
-    from metadata.qsp_simulator import qsp_simulator
+    from metadata.simulation.qsp_simulator import qsp_simulator
 
     # For use with sbi.inference.simulate_for_sbi
     theta, x = simulate_for_sbi(qsp_simulator, prior, num_simulations)
@@ -105,7 +105,7 @@ class QSPSimulator:
             raise FileNotFoundError(f"Priors CSV not found: {self.priors_csv}")
 
         # Load parameter names from priors CSV
-        from metadata.load_sbi_priors import get_param_names
+        from metadata.priors.load_sbi_priors import get_param_names
         self.param_names = get_param_names(self.priors_csv)
 
         # Random number generator for sampling from pool (use fixed seed for reproducibility)
@@ -1041,8 +1041,8 @@ def qsp_simulator(
 
     Example:
         from sbi.inference import simulate_for_sbi
-        from metadata.qsp_simulator import qsp_simulator
-        from metadata.load_sbi_priors import load_prior
+        from metadata.simulation.qsp_simulator import qsp_simulator
+        from metadata.priors.load_sbi_priors import load_prior
 
         # Load prior
         priors_csv = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'

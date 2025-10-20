@@ -24,14 +24,14 @@ Simulation Pooling:
     - Or vice versa!
 
 Usage:
-    from metadata.posterior_predictive import (
+    from metadata.sbi.posterior_predictive import (
         generate_posterior_predictive_checks,
         generate_posterior_predictive_simulations,
         plot_ppc_histograms,
         plot_posterior_predictive_spaghetti
     )
-    from metadata.gaussian_copula_transform import transform_to_normal
-    from metadata.qsp_simulator import get_observed_data
+    from metadata.sbi.gaussian_copula_transform import transform_to_normal
+    from metadata.simulation.qsp_simulator import get_observed_data
 
     # Get observed data in both spaces
     obs_original = get_observed_data(test_stats_csv)

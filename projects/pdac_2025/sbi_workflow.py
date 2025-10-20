@@ -32,21 +32,21 @@ from sbi.inference import NPE
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from metadata.qsp_simulator import qsp_simulator, get_observed_data
-from metadata.assess_normality import assess_normality, plot_normality_diagnostics
-from metadata.posterior_predictive import (
+from metadata.simulation.qsp_simulator import qsp_simulator, get_observed_data
+from metadata.data.assess_normality import assess_normality, plot_normality_diagnostics
+from metadata.sbi.posterior_predictive import (
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
     plot_ppc_histograms,
     plot_posterior_predictive_spaghetti
 )
-from metadata.posterior_plots import (
+from metadata.sbi.posterior_plots import (
     plot_posterior_marginals,
     plot_posterior_pairs
 )
 
-from metadata.load_sbi_priors import load_prior
-from metadata.sbi_diagnostics import (
+from metadata.priors.load_sbi_priors import load_prior
+from metadata.sbi.diagnostics import (
     sbi_recovery,
     sbi_z_score_contraction,
     sbi_calibration_ecdf

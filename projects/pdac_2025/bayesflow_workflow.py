@@ -36,24 +36,24 @@ import matplotlib.pyplot as plt
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from metadata.plot_correlation_matrix import plot_correlation_matrix, analyze_correlations
-from metadata.qsp_simulator import qsp_simulator, get_observed_data
-from metadata.assess_normality import assess_normality, plot_normality_diagnostics
-from metadata.posterior_predictive import (
+from metadata.data.plot_correlation_matrix import plot_correlation_matrix, analyze_correlations
+from metadata.simulation.qsp_simulator import qsp_simulator, get_observed_data
+from metadata.data.assess_normality import assess_normality, plot_normality_diagnostics
+from metadata.sbi.posterior_predictive import (
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
     plot_ppc_histograms,
     plot_posterior_predictive_spaghetti
 )
-from metadata.gaussian_copula_transform import (
+from metadata.sbi.gaussian_copula_transform import (
     compute_quantiles,
     transform_to_normal
 )
-from metadata.posterior_plots import (
+from metadata.sbi.posterior_plots import (
     plot_posterior_marginals,
     plot_posterior_pairs
 )
-from metadata.data_utils import split_simulations
+from metadata.data.data_utils import split_simulations
 
 # Configuration
 MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)

@@ -8,7 +8,7 @@ are approximately normally distributed after adapter transformations.
 This is important for normalizing flows which work best with near-normal data.
 
 Usage:
-    from metadata.assess_normality import assess_normality, plot_normality_diagnostics
+    from metadata.data.assess_normality import assess_normality, plot_normality_diagnostics
 
     # After adapter transformation
     transformed_data = adapter(training_data)
@@ -308,5 +308,5 @@ def plot_pairwise_normality(
 if __name__ == '__main__':
     print("Normality assessment tools for Neural Posterior Estimation")
     print("\nUsage:")
-    print("  from metadata.assess_normality import assess_normality, plot_normality_diagnostics")
+    print("  from metadata.data.assess_normality import assess_normality, plot_normality_diagnostics")
     print("  assess_normality(transformed_data, param_names, observable_names)")

@@ -6,7 +6,7 @@ Pre-transforms observables to standard normal using Gaussian copula.
 This is much faster than transforming during each training batch.
 
 Usage:
-    >>> from metadata.gaussian_copula_transform import (
+    >>> from metadata.sbi.gaussian_copula_transform import (
     ...     compute_quantiles,
     ...     transform_to_normal
     ... )

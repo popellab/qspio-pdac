@@ -29,7 +29,7 @@ import pandas as pd
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from metadata.test_stat_functions import get_test_stat_function
+from metadata.data.test_stat_functions import get_test_stat_function
 
 
 def compute_test_statistics_batch(

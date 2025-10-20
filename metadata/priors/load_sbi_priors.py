@@ -15,7 +15,7 @@ Supported distributions:
     - beta: dist_param1=alpha, dist_param2=beta
 
 Usage:
-    from metadata.load_sbi_priors import load_prior, get_param_names
+    from metadata.priors.load_sbi_priors import load_prior, get_param_names
 
     prior = load_prior('projects/pdac_2025/cache/pdac_sbi_priors.csv')
     param_names = get_param_names('projects/pdac_2025/cache/pdac_sbi_priors.csv')
