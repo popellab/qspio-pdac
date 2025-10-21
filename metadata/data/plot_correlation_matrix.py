@@ -8,8 +8,7 @@ parameter-observable relationships and diagnose inference issues.
 Usage:
     from metadata.data.plot_correlation_matrix import plot_correlation_matrix
 
-    # After workflow.simulate()
-    training_data, validation_data, test_data = split_simulations(...)
+    # After data splitting
     plot_correlation_matrix(training_data, param_names, observable_names)
 """
 

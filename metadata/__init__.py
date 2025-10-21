@@ -61,7 +61,6 @@ from metadata.data.plot_correlation_matrix import (
     plot_correlation_matrix,
     analyze_correlations
 )
-from metadata.data.data_utils import split_simulations
 from metadata.data.test_stat_functions import get_test_stat_function
 
 # Priors
