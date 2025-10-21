@@ -56,10 +56,7 @@ from metadata.simulation.qsp_simulator import (
 from metadata.simulation.simulation_pool import SimulationPoolManager
 
 # Data processing
-from metadata.data.assess_normality import (
-    assess_normality,
-    plot_normality_diagnostics
-)
+from metadata.data.assess_normality import plot_processed_data_normality
 from metadata.data.plot_correlation_matrix import (
     plot_correlation_matrix,
     analyze_correlations
