@@ -77,12 +77,13 @@ class HPCJobManager:
     eliminating MATLAB startup overhead and enabling faster job submission.
     """
 
-    def __init__(self, config: Union[Dict, BatchConfig, None] = None):
+    def __init__(self, config: Union[Dict, BatchConfig, None] = None, verbose: bool = False):
         """
         Initialize HPC job manager.
 
         Args:
             config: Batch configuration dict, BatchConfig object, or None to load from YAML
+            verbose: If True, print detailed progress information (default: False)
         """
         if config is None:
             config = self._load_config_from_yaml()
@@ -90,6 +91,7 @@ class HPCJobManager:
             config = BatchConfig(**config)
 
         self.config = config
+        self.verbose = verbose
 
         # Rsync exclusion patterns (from batch_execute.m)
         self.rsync_exclude_patterns = [
@@ -276,16 +278,18 @@ class HPCJobManager:
         Creates venv at configured hpc_venv_path if it doesn't exist and installs
         required packages for Parquet I/O and test statistics derivation.
         """
-        print(f"   🐍 Checking HPC Python environment...")
+        if self.verbose:
+            print(f"Checking HPC Python environment at {self.config.hpc_venv_path}...")
 
         # Check if venv exists
         status, _ = self._ssh_exec(f'test -d "{self.config.hpc_venv_path}" && echo "exists"')
 
         if status == 0:
-            print(f"   ✓ HPC venv already configured")
+            if self.verbose:
+                print(f"HPC venv already configured")
             return
 
-        print(f"   → Setting up HPC Python environment (first time only)...")
+        print(f"Setting up HPC Python environment (first time only)...")
 
         # Run setup script on HPC
         setup_script = f"""
@@ -295,10 +299,11 @@ bash scripts/setup_hpc_venv.sh
         status, output = self._ssh_exec(setup_script, timeout=300)  # 5 min timeout
 
         if status != 0:
-            print(f"   ⚠️  Warning: venv setup had issues (but may still work)")
-            print(f"   Output: {output}")
+            print(f"Warning: venv setup had issues (but may still work)")
+            if self.verbose:
+                print(f"Output: {output}")
         else:
-            print(f"   ✓ HPC Python environment configured")
+            print(f"HPC Python environment configured")
 
     def sync_codebase(self, skip_sync: bool = False) -> None:
         """
@@ -349,7 +354,8 @@ bash scripts/setup_hpc_venv.sh
         result = subprocess.run(rsync_cmd, capture_output=True, text=True)
 
         elapsed = time.time() - start_time
-        print(f"   📦 Codebase synced ({elapsed:.1f}s)")
+        if self.verbose:
+            print(f"Codebase synced ({elapsed:.1f}s)")
 
     def submit_jobs(
         self,
@@ -478,8 +484,9 @@ bash scripts/setup_hpc_venv.sh
             remote_file = f"{remote_input_dir}/job_config.json"
 
             self._ssh_upload(temp_file, remote_file)
-            elapsed = time.time() - start_time
-            print(f"   📤 Job config ({elapsed:.1f}s)")
+            if self.verbose:
+                elapsed = time.time() - start_time
+                print(f"Job config uploaded ({elapsed:.1f}s)")
         finally:
             Path(temp_file).unlink()
 
@@ -491,8 +498,9 @@ bash scripts/setup_hpc_venv.sh
         remote_file = f"{remote_input_dir}/params.csv"
 
         self._ssh_upload(csv_path, remote_file)
-        elapsed = time.time() - start_time
-        print(f"   📤 Parameters ({elapsed:.1f}s)")
+        if self.verbose:
+            elapsed = time.time() - start_time
+            print(f"Parameters uploaded ({elapsed:.1f}s)")
 
     def _upload_test_statistics(self, test_stats_csv: str, project_name: str) -> None:
         """Upload test statistics CSV and extract embedded functions as tarball."""
@@ -542,19 +550,22 @@ bash scripts/setup_hpc_venv.sh
                     extract_cmd = f'cd "{remote_input_dir}" && tar -xzf test_stat_functions.tar.gz && rm test_stat_functions.tar.gz'
                     self._ssh_exec(extract_cmd)
 
-                    elapsed = time.time() - start_time
-                    print(f"   📤 Test statistics ({n_functions} functions, {elapsed:.1f}s)")
+                    if self.verbose:
+                        elapsed = time.time() - start_time
+                        print(f"Test statistics uploaded ({n_functions} functions, {elapsed:.1f}s)")
 
                 finally:
                     # Clean up temp directory
                     shutil.rmtree(temp_dir)
             else:
-                elapsed = time.time() - start_time
-                print(f"   📤 Test statistics ({elapsed:.1f}s)")
+                if self.verbose:
+                    elapsed = time.time() - start_time
+                    print(f"Test statistics uploaded ({elapsed:.1f}s)")
 
         except Exception as e:
-            elapsed = time.time() - start_time
-            print(f"   📤 Test statistics ({elapsed:.1f}s)")
+            if self.verbose:
+                elapsed = time.time() - start_time
+                print(f"Test statistics uploaded ({elapsed:.1f}s)")
 
     def _submit_slurm_job(self, n_jobs: int, project_name: str) -> str:
         """Generate and submit SLURM array job."""
@@ -739,18 +750,21 @@ echo "Job completed at $(date)"
         pool_name = f"{model_version}_{priors_hash[:8]}"
         pool_path = f"{self.config.simulation_pool_path}/{pool_name}"
 
-        print(f"   → Checking pool directory: {pool_path}")
+        if self.verbose:
+            print(f"Checking pool directory: {pool_path}")
 
         # Check if pool directory exists and count Parquet files
         # First check if directory exists (expand $HOME)
         check_dir_cmd = f'test -d "{pool_path}" && echo "exists" || echo "not_found"'
         status, output = self._ssh_exec(check_dir_cmd)
 
-        print(f"   → Directory check result: {output.strip()}")
+        if self.verbose:
+            print(f"Directory check result: {output.strip()}")
 
         if 'not_found' in output:
             # Pool directory doesn't exist
-            print(f"   → Pool directory does not exist on HPC")
+            if self.verbose:
+                print(f"Pool directory does not exist on HPC")
             return False, pool_path, 0
 
         # Count Parquet files and sum simulations
@@ -772,13 +786,13 @@ echo "Job completed at $(date)"
         '''
         status, output = self._ssh_exec(count_cmd)
 
-        print(f"   → Count command output:")
+        print(f"   Count command output:")
         for line in output.strip().split('\n'):
             print(f"     {line}")
 
         if status != 0:
             # Failed to count
-            print(f"   → Failed to count simulations (status={status})")
+            print(f"   Failed to count simulations (status={status})")
             return False, pool_path, 0
 
         n_available = 0
@@ -794,25 +808,25 @@ echo "Job completed at $(date)"
                 import json
                 manifest = json.loads(manifest_json)
                 n_available = manifest.get('total_simulations', 0)
-                print(f"   → Parsed manifest: {n_available} simulations")
+                print(f"   Parsed manifest: {n_available} simulations")
 
             elif 'COUNTING_FILES' in output:
                 # Extract N_SIMS value
                 for line in output.split('\n'):
                     if line.startswith('N_SIMS:'):
                         n_available = int(line.split(':')[1].strip())
-                        print(f"   → Counted from filenames: {n_available} simulations")
+                        print(f"   Counted from filenames: {n_available} simulations")
                         break
             else:
-                print(f"   → Could not parse output format")
+                print(f"   Could not parse output format")
 
         except Exception as e:
-            print(f"   → Error parsing count: {e}")
+            print(f"   Error parsing count: {e}")
             n_available = 0
 
         has_enough = n_available >= n_requested
 
-        print(f"   → Found {n_available} simulations, need {n_requested}: {'sufficient' if has_enough else 'insufficient'}")
+        print(f"   Found {n_available} simulations, need {n_requested}: {'sufficient' if has_enough else 'insufficient'}")
 
         return has_enough, pool_path, n_available
 
@@ -859,17 +873,17 @@ echo "Job completed at $(date)"
 
             # Both must have at least one chunk
             if n_test_stats_chunks == 0:
-                print(f"   → No test stats chunks found")
+                print(f"   No test stats chunks found")
                 return False
 
             # Params chunks may not exist for older datasets (backward compatibility)
             if n_params_chunks == 0:
-                print(f"   ⚠️  No params chunks found (older format without parameters)")
+                print(f"  Warning:  No params chunks found (older format without parameters)")
             else:
-                print(f"   ✓ Found {n_test_stats_chunks} test stats chunks and {n_params_chunks} params chunks")
+                print(f"   Found {n_test_stats_chunks} test stats chunks and {n_params_chunks} params chunks")
 
         except Exception as e:
-            print(f"   → Error parsing chunk counts: {e}")
+            print(f"   Error parsing chunk counts: {e}")
             return False
 
         # If expected count provided, validate that derived test stats match pool size
@@ -896,13 +910,13 @@ echo "Job completed at $(date)"
                 try:
                     n_derived = int(output.strip())
                     if n_derived != expected_n_sims:
-                        print(f"   ⚠️  Derived test stats count mismatch: {n_derived} vs {expected_n_sims} expected")
-                        print(f"   → Will re-derive from complete pool")
+                        print(f"  Warning:  Derived test stats count mismatch: {n_derived} vs {expected_n_sims} expected")
+                        print(f"   Will re-derive from complete pool")
                         # Delete old derived test stats so they get re-derived
                         self._ssh_exec(f'rm -rf "{test_stats_dir}"')
                         return False
                     else:
-                        print(f"   ✓ Derived test stats count matches: {n_derived} simulations")
+                        print(f"   Derived test stats count matches: {n_derived} simulations")
                 except ValueError:
                     pass
 
@@ -927,7 +941,7 @@ echo "Job completed at $(date)"
         Returns:
             SLURM job ID
         """
-        print(f"   📊 Submitting test statistics derivation job...")
+        print(f"   Submitting test statistics derivation job...")
 
         # Ensure Python venv is set up
         self.ensure_hpc_venv()
@@ -951,7 +965,7 @@ echo "Job completed at $(date)"
         home_dir = home_dir.strip()
         expanded_pool_path = pool_path.replace('$HOME', home_dir)
 
-        print(f"   → Expanded pool path: {expanded_pool_path}")
+        print(f"   Expanded pool path: {expanded_pool_path}")
 
         # Create derivation config JSON
         config = {
@@ -1083,17 +1097,17 @@ echo "Derivation completed at $(date)"
         if '$HOME' in pool_path:
             status, home_dir = self._ssh_exec('echo $HOME')
             pool_path = pool_path.replace('$HOME', home_dir.strip())
-            print(f"   → Expanded pool path: {pool_path}")
+            print(f"   Expanded pool path: {pool_path}")
 
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
 
-        print(f"   → Test stats directory: {test_stats_dir}")
+        print(f"   Test stats directory: {test_stats_dir}")
 
         # Check directory exists and list contents
         check_cmd = f'test -d "{test_stats_dir}" && ls -la "{test_stats_dir}" || echo "DIRECTORY_NOT_FOUND"'
         status, output = self._ssh_exec(check_cmd)
 
-        print(f"   → Directory listing:")
+        print(f"   Directory listing:")
         for line in output.strip().split('\n')[:10]:  # Show first 10 lines
             print(f"     {line}")
 
@@ -1109,7 +1123,7 @@ echo "Derivation completed at $(date)"
             )
 
         # Combine chunks on HPC using pandas (via Python script)
-        print(f"   → Combining chunk files on HPC...")
+        print(f"   Combining chunk files on HPC...")
 
         # Upload combine script (small file, quick to upload)
         local_script = Path('metadata/combine_test_stats_chunks.py')
@@ -1132,7 +1146,7 @@ echo "Derivation completed at $(date)"
 
         # Download test stats
         remote_test_stats_file = f"{test_stats_dir}/combined_test_stats.csv"
-        print(f"   → Downloading combined test stats...")
+        print(f"   Downloading combined test stats...")
         self._ssh_download(remote_test_stats_file, str(local_dest))
 
         # Check for combined params
@@ -1143,7 +1157,7 @@ echo "Derivation completed at $(date)"
         params = None
         if has_params:
             remote_params_file = f"{test_stats_dir}/combined_params.csv"
-            print(f"   → Downloading combined params...")
+            print(f"   Downloading combined params...")
             self._ssh_download(remote_params_file, str(local_dest))
 
         # Rename downloaded files
@@ -1169,7 +1183,7 @@ echo "Derivation completed at $(date)"
                 if params.ndim == 1:
                     params = params.reshape(1, -1)
 
-                print(f"   ✓ Downloaded parameters: {params.shape}")
+                print(f"   Downloaded parameters: {params.shape}")
 
         # Load test stats using pandas (handles NaN/empty values properly)
         import pandas as pd
@@ -1180,7 +1194,7 @@ echo "Derivation completed at $(date)"
         if test_stats.ndim == 1:
             test_stats = test_stats.reshape(1, -1)
 
-        print(f"   ✓ Downloaded test statistics: {test_stats.shape}")
+        print(f"   Downloaded test statistics: {test_stats.shape}")
 
         return params, test_stats
 
@@ -1206,8 +1220,8 @@ echo "Derivation completed at $(date)"
             status, home_dir = self._ssh_exec('echo $HOME')
             pool_path = pool_path.replace('$HOME', home_dir.strip())
 
-        print(f"   📥 Downloading {n_files} most recent Parquet batch(es) from HPC...")
-        print(f"   → Pool path: {pool_path}")
+        print(f"   Downloading {n_files} most recent Parquet batch(es) from HPC...")
+        print(f"   Pool path: {pool_path}")
 
         # List Parquet files sorted by modification time (most recent first)
         list_cmd = f'ls -t "{pool_path}"/batch_*.parquet 2>/dev/null | head -{n_files}'
@@ -1217,7 +1231,7 @@ echo "Derivation completed at $(date)"
             raise RuntimeError(f"No Parquet files found in {pool_path}")
 
         parquet_files = output.strip().split('\n')
-        print(f"   → Found {len(parquet_files)} recent file(s)")
+        print(f"   Found {len(parquet_files)} recent file(s)")
 
         # Create local destination
         local_dest.mkdir(parents=True, exist_ok=True)
@@ -1230,13 +1244,13 @@ echo "Derivation completed at $(date)"
                 continue
 
             filename = Path(remote_file).name
-            print(f"   → Downloading {filename}...")
+            print(f"   Downloading {filename}...")
 
             self._ssh_download(remote_file, str(local_dest))
             local_file = local_dest / filename
             downloaded_files.append(local_file)
 
-        print(f"   ✓ Downloaded {len(downloaded_files)} Parquet file(s)")
+        print(f"   Downloaded {len(downloaded_files)} Parquet file(s)")
 
         return downloaded_files
 
@@ -1263,7 +1277,7 @@ echo "Derivation completed at $(date)"
             - 'simulation_ids': Array of simulation IDs
             - 'statuses': Array of simulation statuses
         """
-        print(f"   📊 Parsing Parquet file: {parquet_file.name}")
+        print(f"   Parsing Parquet file: {parquet_file.name}")
 
         try:
             import pandas as pd
@@ -1273,8 +1287,8 @@ echo "Derivation completed at $(date)"
         # Read Parquet file
         df = pd.read_parquet(parquet_file)
 
-        print(f"   → Loaded {len(df)} simulations")
-        print(f"   → Columns: {len(df.columns)} ({df.columns[0]}, {df.columns[1]}, ...)")
+        print(f"   Loaded {len(df)} simulations")
+        print(f"   Columns: {len(df.columns)} ({df.columns[0]}, {df.columns[1]}, ...)")
 
         # Extract metadata columns
         simulation_ids = df['simulation_id'].values
@@ -1287,11 +1301,11 @@ echo "Derivation completed at $(date)"
         if n_successful == 0:
             raise ValueError(f"No successful simulations found in {parquet_file}")
 
-        print(f"   → {n_successful}/{len(df)} simulations successful")
+        print(f"   {n_successful}/{len(df)} simulations successful")
 
         # Apply max_simulations limit
         if max_simulations is not None and n_successful > max_simulations:
-            print(f"   → Limiting to first {max_simulations} successful simulations")
+            print(f"   Limiting to first {max_simulations} successful simulations")
             # Get indices of successful simulations
             success_indices = np.where(success_mask)[0]
             selected_indices = success_indices[:max_simulations]
@@ -1303,13 +1317,13 @@ echo "Derivation completed at $(date)"
         first_success_idx = np.where(success_mask)[0][0]
         time = np.array(df.iloc[first_success_idx]['time'])
 
-        print(f"   → Time points: {len(time)} ({time[0]:.1f} to {time[-1]:.1f})")
+        print(f"   Time points: {len(time)} ({time[0]:.1f} to {time[-1]:.1f})")
 
         # Get species columns (exclude metadata: simulation_id, status, time)
         metadata_cols = {'simulation_id', 'status', 'time'}
         species_names = [col for col in df.columns if col not in metadata_cols]
 
-        print(f"   → Species: {len(species_names)} total")
+        print(f"   Species: {len(species_names)} total")
 
         # Filter species if requested
         if species_of_interest is not None:
@@ -1325,13 +1339,13 @@ echo "Derivation completed at $(date)"
                 elif requested_species in species_map:
                     selected_species.append(species_map[requested_species])
                 else:
-                    print(f"   ⚠️  Warning: Species '{requested_species}' not found")
+                    print(f"  Warning:  Warning: Species '{requested_species}' not found")
 
             if not selected_species:
                 raise ValueError(f"None of the requested species found in Parquet file")
 
             species_names = selected_species
-            print(f"   → Selected {len(species_names)} species")
+            print(f"   Selected {len(species_names)} species")
 
         # Extract simulation data for each species
         simulations = {}
@@ -1347,7 +1361,7 @@ echo "Derivation completed at $(date)"
             species_array = np.array(species_data)
             simulations[species_name] = species_array
 
-        print(f"   ✓ Extracted {len(species_names)} species x {n_successful} simulations")
+        print(f"   Extracted {len(species_names)} species x {n_successful} simulations")
 
         return {
             'n_simulations': n_successful,
