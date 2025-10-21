@@ -243,7 +243,7 @@ class QSPSimulator:
         verbose: bool = False
     ) -> Tuple[bool, str, int]:
         """Check HPC for existing full simulations."""
-        from core.batch.hpc_job_manager import HPCJobManager
+        from metadata.batch.hpc_job_manager import HPCJobManager
         job_manager = HPCJobManager()
 
         hpc_pool_id = f"{self.model_version}_{priors_hash[:8]}"
@@ -293,7 +293,7 @@ class QSPSimulator:
         verbose: bool = False
     ):
         """Derive test statistics from full simulations on HPC."""
-        from core.batch.hpc_job_manager import HPCJobManager
+        from metadata.batch.hpc_job_manager import HPCJobManager
         job_manager = HPCJobManager()
 
         # Validate that derived test stats match requested simulation count
@@ -348,7 +348,7 @@ class QSPSimulator:
         verbose: bool = False
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Download test statistics and parameters from HPC and cache locally."""
-        from core.batch.hpc_job_manager import HPCJobManager
+        from metadata.batch.hpc_job_manager import HPCJobManager
         job_manager = HPCJobManager()
 
         print(f"Downloading from HPC...")
@@ -532,7 +532,7 @@ class QSPSimulator:
             return cached_test_stats
 
         # 2. Check HPC for existing simulations
-        from core.batch.hpc_job_manager import HPCJobManager
+        from metadata.batch.hpc_job_manager import HPCJobManager
         job_manager = HPCJobManager()
 
         pool_path = f"{job_manager.config.simulation_pool_path}/{pool_id_base}"
@@ -657,7 +657,7 @@ class QSPSimulator:
         self._validate_hpc_connection()
 
         # Import HPC job manager
-        from core.batch.hpc_job_manager import HPCJobManager
+        from metadata.batch.hpc_job_manager import HPCJobManager
 
         # Create job manager (loads from batch_credentials.yaml)
         job_manager = HPCJobManager()
@@ -682,7 +682,7 @@ class QSPSimulator:
         print(f"   → HPC save path: {hpc_save_path}")
 
         # Calculate optimal split across tasks
-        from core.batch.batch_utils import calculate_batch_split
+        from metadata.batch.batch_utils import calculate_batch_split
         jobs_per_chunk, n_tasks = calculate_batch_split(num_simulations, self.max_tasks)
         print(f"   → Splitting {num_simulations} simulations into {n_tasks} tasks ({jobs_per_chunk} sims/task)")
 
@@ -751,7 +751,7 @@ class QSPSimulator:
         """
         try:
             # Import HPC job manager
-            from core.batch.hpc_job_manager import HPCJobManager
+            from metadata.batch.hpc_job_manager import HPCJobManager
 
             # Create job manager (loads from batch_credentials.yaml)
             job_manager = HPCJobManager()

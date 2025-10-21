@@ -389,7 +389,7 @@ bash scripts/setup_hpc_venv.sh
         if jobs_per_chunk is None:
             jobs_per_chunk = self.config.jobs_per_chunk
 
-        from core.batch.batch_utils import calculate_num_tasks
+        from metadata.batch.batch_utils import calculate_num_tasks
         n_jobs = calculate_num_tasks(num_simulations, jobs_per_chunk)
 
         # Sync codebase
@@ -1170,7 +1170,7 @@ fi
 export PYTHONPATH="{project_path}:{derivation_dir}:$PYTHONPATH"
 
 cd "{project_path}"
-python core/batch/derive_test_stats_worker.py "{config_file}"
+python metadata/batch/derive_test_stats_worker.py "{config_file}"
 
 echo "Derivation completed at $(date)"
 """

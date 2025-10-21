@@ -424,7 +424,7 @@ def generate_posterior_predictive_simulations(
     print(f"\n3️⃣  Downloading full time series from HPC simulation pool...")
 
     # Import HPC job manager for downloads
-    from core.batch.hpc_job_manager import HPCJobManager
+    from metadata.batch.hpc_job_manager import HPCJobManager
     job_manager = HPCJobManager()
 
     # Determine pool path (matching the pool_suffix used above)

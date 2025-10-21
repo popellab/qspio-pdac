@@ -105,7 +105,7 @@ def mock_qsp_simulator():
 @pytest.fixture
 def mock_hpc_config():
     """Create a mock HPC configuration for testing."""
-    from core.batch.hpc_job_manager import BatchConfig
+    from metadata.batch.hpc_job_manager import BatchConfig
 
     return BatchConfig(
         ssh_host='test-hpc',
@@ -127,19 +127,19 @@ def mock_ssh_exec(mocker):
 
     Returns a mock that can be configured per-test to return specific outputs.
     """
-    return mocker.patch('core.batch.hpc_job_manager.HPCJobManager._ssh_exec')
+    return mocker.patch('metadata.batch.hpc_job_manager.HPCJobManager._ssh_exec')
 
 
 @pytest.fixture
 def mock_ssh_upload(mocker):
     """Mock SSH upload for HPC operations."""
-    return mocker.patch('core.batch.hpc_job_manager.HPCJobManager._ssh_upload')
+    return mocker.patch('metadata.batch.hpc_job_manager.HPCJobManager._ssh_upload')
 
 
 @pytest.fixture
 def mock_ssh_download(mocker):
     """Mock SSH download for HPC operations."""
-    return mocker.patch('core.batch.hpc_job_manager.HPCJobManager._ssh_download')
+    return mocker.patch('metadata.batch.hpc_job_manager.HPCJobManager._ssh_download')
 
 
 @pytest.fixture

@@ -1,11 +1,11 @@
-"""Tests for core.batch.hpc_job_manager module."""
+"""Tests for metadata.batch.hpc_job_manager module."""
 
 import pytest
 import yaml
 import numpy as np
 from pathlib import Path
 from unittest.mock import Mock, patch, MagicMock
-from core.batch.hpc_job_manager import HPCJobManager, BatchConfig, JobInfo
+from metadata.batch.hpc_job_manager import HPCJobManager, BatchConfig, JobInfo
 
 
 class TestBatchConfig:
@@ -131,7 +131,7 @@ class TestLoadConfigFromYAML:
 
     def test_load_config_missing_file_raises(self):
         """Test that missing config file raises FileNotFoundError."""
-        with patch('core.batch.hpc_job_manager.Path') as mock_path:
+        with patch('metadata.batch.hpc_job_manager.Path') as mock_path:
             mock_path.return_value.exists.return_value = False
 
             with pytest.raises(FileNotFoundError, match="batch_credentials.yaml not found"):

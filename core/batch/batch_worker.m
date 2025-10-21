@@ -237,7 +237,7 @@ try
                 end
 
                 % Call update_manifest.py
-                manifest_script = fullfile(current_dir, 'core', 'batch', 'update_manifest.py');
+                manifest_script = fullfile(current_dir, 'metadata', 'batch', 'update_manifest.py');
                 manifest_cmd = sprintf('%s "%s" "%s"', python_cmd, manifest_script, persistent_dir);
                 [status, output] = system(manifest_cmd);
 

@@ -27,7 +27,7 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from core.batch.hpc_job_manager import HPCJobManager
+from metadata.batch.hpc_job_manager import HPCJobManager
 
 
 def show_logs(
