@@ -730,6 +730,81 @@ echo "Job completed at $(date)"
             # Clean up temp directory
             import shutil
             shutil.rmtree(temp_dir)
+
+    def _check_pool_directory_exists(self, pool_path: str) -> bool:
+        """Check if simulation pool directory exists on HPC."""
+        check_dir_cmd = f'test -d "{pool_path}" && echo "exists" || echo "not_found"'
+        status, output = self._ssh_exec(check_dir_cmd)
+
+        if self.verbose:
+            print(f"Directory check result: {output.strip()}")
+
+        return 'not_found' not in output
+
+    def _count_pool_simulations(self, pool_path: str) -> int:
+        """Count number of simulations in pool from manifest or filenames."""
+        count_cmd = f'''
+            cd "{pool_path}" 2>/dev/null || exit 1
+
+            if [ -f manifest.json ]; then
+                echo "MANIFEST_FOUND"
+                cat manifest.json
+            else
+                echo "COUNTING_FILES"
+                ls batch_*.parquet 2>/dev/null | wc -l | awk '{{print "N_FILES:" $1}}'
+                ls batch_*.parquet 2>/dev/null | \
+                grep -oE '[0-9]+sims' | \
+                sed 's/sims//' | \
+                awk '{{sum+=$1}} END {{print "N_SIMS:" sum}}'
+            fi
+        '''
+        status, output = self._ssh_exec(count_cmd)
+
+        if self.verbose:
+            print(f"Count command output:")
+            for line in output.strip().split('\n'):
+                print(f"  {line}")
+
+        if status != 0:
+            if self.verbose:
+                print(f"Failed to count simulations (status={status})")
+            return 0
+
+        n_available = 0
+
+        try:
+            # Check if we got manifest
+            if 'MANIFEST_FOUND' in output:
+                # Extract JSON (everything after MANIFEST_FOUND line)
+                lines = output.split('\n')
+                manifest_start = lines.index('MANIFEST_FOUND') + 1
+                manifest_json = '\n'.join(lines[manifest_start:])
+
+                import json
+                manifest = json.loads(manifest_json)
+                n_available = manifest.get('total_simulations', 0)
+                if self.verbose:
+                    print(f"Parsed manifest: {n_available} simulations")
+
+            elif 'COUNTING_FILES' in output:
+                # Extract N_SIMS value
+                for line in output.split('\n'):
+                    if line.startswith('N_SIMS:'):
+                        n_available = int(line.split(':')[1].strip())
+                        if self.verbose:
+                            print(f"Counted from filenames: {n_available} simulations")
+                        break
+            else:
+                if self.verbose:
+                    print(f"Could not parse output format")
+
+        except Exception as e:
+            if self.verbose:
+                print(f"Error parsing count: {e}")
+            n_available = 0
+
+        return n_available
+
     def check_hpc_full_simulations(
         self,
         model_version: str,
@@ -753,82 +828,109 @@ echo "Job completed at $(date)"
         if self.verbose:
             print(f"Checking pool directory: {pool_path}")
 
-        # Check if pool directory exists and count Parquet files
-        # First check if directory exists (expand $HOME)
-        check_dir_cmd = f'test -d "{pool_path}" && echo "exists" || echo "not_found"'
-        status, output = self._ssh_exec(check_dir_cmd)
-
-        if self.verbose:
-            print(f"Directory check result: {output.strip()}")
-
-        if 'not_found' in output:
-            # Pool directory doesn't exist
+        # Check if pool directory exists
+        if not self._check_pool_directory_exists(pool_path):
             if self.verbose:
                 print(f"Pool directory does not exist on HPC")
             return False, pool_path, 0
 
-        # Count Parquet files and sum simulations
-        # Each Parquet file has format: batch_XXX_YYYYMMDD_HHMMSS_NNNsims_seedSSS.parquet
-        count_cmd = f'''
-            cd "{pool_path}" 2>/dev/null || exit 1
-
-            if [ -f manifest.json ]; then
-                echo "MANIFEST_FOUND"
-                cat manifest.json
-            else
-                echo "COUNTING_FILES"
-                ls batch_*.parquet 2>/dev/null | wc -l | awk '{{print "N_FILES:" $1}}'
-                ls batch_*.parquet 2>/dev/null | \
-                grep -oE '[0-9]+sims' | \
-                sed 's/sims//' | \
-                awk '{{sum+=$1}} END {{print "N_SIMS:" sum}}'
-            fi
-        '''
-        status, output = self._ssh_exec(count_cmd)
-
-        print(f"   Count command output:")
-        for line in output.strip().split('\n'):
-            print(f"     {line}")
-
-        if status != 0:
-            # Failed to count
-            print(f"   Failed to count simulations (status={status})")
-            return False, pool_path, 0
-
-        n_available = 0
-
-        try:
-            # Check if we got manifest
-            if 'MANIFEST_FOUND' in output:
-                # Extract JSON (everything after MANIFEST_FOUND line)
-                lines = output.split('\n')
-                manifest_start = lines.index('MANIFEST_FOUND') + 1
-                manifest_json = '\n'.join(lines[manifest_start:])
-
-                import json
-                manifest = json.loads(manifest_json)
-                n_available = manifest.get('total_simulations', 0)
-                print(f"   Parsed manifest: {n_available} simulations")
-
-            elif 'COUNTING_FILES' in output:
-                # Extract N_SIMS value
-                for line in output.split('\n'):
-                    if line.startswith('N_SIMS:'):
-                        n_available = int(line.split(':')[1].strip())
-                        print(f"   Counted from filenames: {n_available} simulations")
-                        break
-            else:
-                print(f"   Could not parse output format")
-
-        except Exception as e:
-            print(f"   Error parsing count: {e}")
-            n_available = 0
+        # Count simulations in pool
+        n_available = self._count_pool_simulations(pool_path)
 
         has_enough = n_available >= n_requested
 
-        print(f"   Found {n_available} simulations, need {n_requested}: {'sufficient' if has_enough else 'insufficient'}")
+        if self.verbose:
+            print(f"Found {n_available} simulations, need {n_requested}: {'sufficient' if has_enough else 'insufficient'}")
 
         return has_enough, pool_path, n_available
+
+    def _combine_chunks_on_hpc(self, test_stats_dir: str) -> None:
+        """Combine test statistics chunks on HPC using Python script."""
+        if self.verbose:
+            print(f"Combining chunk files on HPC...")
+
+        # Upload combine script (small file, quick to upload)
+        local_script = Path('metadata/combine_test_stats_chunks.py')
+        remote_script = f"{test_stats_dir}/combine_chunks.py"
+        self._ssh_upload(str(local_script), remote_script)
+
+        # Run combine script using HPC venv
+        combine_cmd = f'{self.config.hpc_venv_path}/bin/python "{remote_script}" "{test_stats_dir}"'
+        status, output = self._ssh_exec(combine_cmd, timeout=60)
+
+        if self.verbose:
+            print(f"HPC combine output:")
+            for line in output.strip().split('\n'):
+                print(f"  {line}")
+
+        if status != 0:
+            raise RuntimeError(f"Failed to combine chunks on HPC: {output}")
+
+    def _download_combined_files(
+        self,
+        test_stats_dir: str,
+        local_dest: Path
+    ) -> Tuple[Optional[np.ndarray], np.ndarray]:
+        """Download and load combined test statistics and parameters from HPC."""
+        local_dest.mkdir(parents=True, exist_ok=True)
+
+        # Download test stats
+        remote_test_stats_file = f"{test_stats_dir}/combined_test_stats.csv"
+        if self.verbose:
+            print(f"Downloading combined test stats...")
+        self._ssh_download(remote_test_stats_file, str(local_dest))
+
+        # Check for combined params
+        check_params_cmd = f'test -f "{test_stats_dir}/combined_params.csv" && echo "exists"'
+        status_params, output_params = self._ssh_exec(check_params_cmd)
+        has_params = (status_params == 0 and 'exists' in output_params)
+
+        params = None
+        if has_params:
+            remote_params_file = f"{test_stats_dir}/combined_params.csv"
+            if self.verbose:
+                print(f"Downloading combined params...")
+            self._ssh_download(remote_params_file, str(local_dest))
+
+        # Rename downloaded files
+        downloaded_test_stats = local_dest / "combined_test_stats.csv"
+        local_test_stats_file = local_dest / "test_stats.csv"
+
+        if downloaded_test_stats.exists():
+            downloaded_test_stats.rename(local_test_stats_file)
+
+        if has_params:
+            downloaded_params = local_dest / "combined_params.csv"
+            local_params_file = local_dest / "params.csv"
+
+            if downloaded_params.exists():
+                downloaded_params.rename(local_params_file)
+
+                # Load params
+                import pandas as pd
+                params_df = pd.read_csv(local_params_file)
+                params = params_df.values
+
+                # Ensure 2D shape
+                if params.ndim == 1:
+                    params = params.reshape(1, -1)
+
+                if self.verbose:
+                    print(f"Downloaded parameters: {params.shape}")
+
+        # Load test stats using pandas (handles NaN/empty values properly)
+        import pandas as pd
+        test_stats_df = pd.read_csv(local_test_stats_file, header=None)
+        test_stats = test_stats_df.values
+
+        # Ensure 2D shape
+        if test_stats.ndim == 1:
+            test_stats = test_stats.reshape(1, -1)
+
+        if self.verbose:
+            print(f"Downloaded test statistics: {test_stats.shape}")
+
+        return params, test_stats
 
     def check_hpc_test_stats(
         self,
@@ -1097,19 +1199,22 @@ echo "Derivation completed at $(date)"
         if '$HOME' in pool_path:
             status, home_dir = self._ssh_exec('echo $HOME')
             pool_path = pool_path.replace('$HOME', home_dir.strip())
-            print(f"   Expanded pool path: {pool_path}")
+            if self.verbose:
+                print(f"Expanded pool path: {pool_path}")
 
         test_stats_dir = f"{pool_path}/test_stats/{test_stats_hash}"
 
-        print(f"   Test stats directory: {test_stats_dir}")
+        if self.verbose:
+            print(f"Test stats directory: {test_stats_dir}")
 
-        # Check directory exists and list contents
+        # Check directory exists
         check_cmd = f'test -d "{test_stats_dir}" && ls -la "{test_stats_dir}" || echo "DIRECTORY_NOT_FOUND"'
         status, output = self._ssh_exec(check_cmd)
 
-        print(f"   Directory listing:")
-        for line in output.strip().split('\n')[:10]:  # Show first 10 lines
-            print(f"     {line}")
+        if self.verbose:
+            print(f"Directory listing:")
+            for line in output.strip().split('\n')[:10]:  # Show first 10 lines
+                print(f"  {line}")
 
         if 'DIRECTORY_NOT_FOUND' in output:
             # Determine likely project name for better error message
@@ -1122,81 +1227,11 @@ echo "Derivation completed at $(date)"
                 f"  {log_path}/qsp_derive_*.err"
             )
 
-        # Combine chunks on HPC using pandas (via Python script)
-        print(f"   Combining chunk files on HPC...")
+        # Combine chunks on HPC
+        self._combine_chunks_on_hpc(test_stats_dir)
 
-        # Upload combine script (small file, quick to upload)
-        local_script = Path('metadata/combine_test_stats_chunks.py')
-        remote_script = f"{test_stats_dir}/combine_chunks.py"
-        self._ssh_upload(str(local_script), remote_script)
-
-        # Run combine script using HPC venv
-        combine_cmd = f'{self.config.hpc_venv_path}/bin/python "{remote_script}" "{test_stats_dir}"'
-        status, output = self._ssh_exec(combine_cmd, timeout=60)
-
-        print(f"   HPC combine output:")
-        for line in output.strip().split('\n'):
-            print(f"     {line}")
-
-        if status != 0:
-            raise RuntimeError(f"Failed to combine chunks on HPC: {output}")
-
-        # Download combined files
-        local_dest.mkdir(parents=True, exist_ok=True)
-
-        # Download test stats
-        remote_test_stats_file = f"{test_stats_dir}/combined_test_stats.csv"
-        print(f"   Downloading combined test stats...")
-        self._ssh_download(remote_test_stats_file, str(local_dest))
-
-        # Check for combined params
-        check_params_cmd = f'test -f "{test_stats_dir}/combined_params.csv" && echo "exists"'
-        status_params, output_params = self._ssh_exec(check_params_cmd)
-        has_params = (status_params == 0 and 'exists' in output_params)
-
-        params = None
-        if has_params:
-            remote_params_file = f"{test_stats_dir}/combined_params.csv"
-            print(f"   Downloading combined params...")
-            self._ssh_download(remote_params_file, str(local_dest))
-
-        # Rename downloaded files
-        downloaded_test_stats = local_dest / "combined_test_stats.csv"
-        local_test_stats_file = local_dest / "test_stats.csv"
-
-        if downloaded_test_stats.exists():
-            downloaded_test_stats.rename(local_test_stats_file)
-
-        if has_params:
-            downloaded_params = local_dest / "combined_params.csv"
-            local_params_file = local_dest / "params.csv"
-
-            if downloaded_params.exists():
-                downloaded_params.rename(local_params_file)
-
-                # Load params
-                import pandas as pd
-                params_df = pd.read_csv(local_params_file)
-                params = params_df.values
-
-                # Ensure 2D shape
-                if params.ndim == 1:
-                    params = params.reshape(1, -1)
-
-                print(f"   Downloaded parameters: {params.shape}")
-
-        # Load test stats using pandas (handles NaN/empty values properly)
-        import pandas as pd
-        test_stats_df = pd.read_csv(local_test_stats_file, header=None)
-        test_stats = test_stats_df.values
-
-        # Ensure 2D shape
-        if test_stats.ndim == 1:
-            test_stats = test_stats.reshape(1, -1)
-
-        print(f"   Downloaded test statistics: {test_stats.shape}")
-
-        return params, test_stats
+        # Download combined files and load
+        return self._download_combined_files(test_stats_dir, local_dest)
 
     def download_latest_parquet_batch(
         self,
