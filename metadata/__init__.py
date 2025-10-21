@@ -57,10 +57,6 @@ from metadata.simulation.simulation_pool import SimulationPoolManager
 
 # Data processing
 from metadata.data.assess_normality import plot_processed_data_normality
-from metadata.data.plot_correlation_matrix import (
-    plot_correlation_matrix,
-    analyze_correlations
-)
 from metadata.data.test_stat_functions import get_test_stat_function
 
 # Priors
@@ -91,11 +87,7 @@ __all__ = [
     'QSPSimulator',
     'SimulationPoolManager',
     # Data processing
-    'assess_normality',
-    'plot_normality_diagnostics',
-    'plot_correlation_matrix',
-    'analyze_correlations',
-    'split_simulations',
+    'plot_processed_data_normality',
     'get_test_stat_function',
     # Priors
     'load_prior',
