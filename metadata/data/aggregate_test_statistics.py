@@ -20,9 +20,28 @@ import sys
 import csv
 import yaml
 import re
+import argparse
 import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
+
+
+def _load_yaml_safe(yaml_file: Path) -> Optional[Dict]:
+    """
+    Safely load YAML file with error handling.
+
+    Args:
+        yaml_file: Path to YAML file
+
+    Returns:
+        Parsed YAML dict or None if loading fails
+    """
+    try:
+        with open(yaml_file, 'r', encoding='utf-8') as f:
+            return yaml.safe_load(f)
+    except Exception as e:
+        print(f"Warning: Could not load {yaml_file.name}: {e}")
+        return None
 
 
 def extract_distribution_from_yaml(yaml_file: Path) -> Optional[Dict]:
@@ -35,64 +54,61 @@ def extract_distribution_from_yaml(yaml_file: Path) -> Optional[Dict]:
     Returns:
         Dict with 'mean', 'variance', 'ci95', 'units', or None if extraction fails
     """
-    try:
-        with open(yaml_file, 'r', encoding='utf-8') as f:
-            data = yaml.safe_load(f)
-
-        # Test statistics have expected_distribution field
-        if 'expected_distribution' not in data:
-            return None
-
-        dist = data['expected_distribution']
-
-        # Extract distribution parameters
-        mean = dist.get('mean')
-        variance = dist.get('variance')
-        ci95 = dist.get('ci95')
-        units = dist.get('units', '')
-
-        if mean is None or variance is None:
-            return None
-
-        # Parse values (might be strings)
-        if isinstance(mean, str):
-            try:
-                mean = float(mean)
-            except ValueError:
-                return None
-
-        if isinstance(variance, str):
-            try:
-                variance = float(variance)
-            except ValueError:
-                return None
-
-        # Parse CI95 (should be a list [lower, upper])
-        ci95_tuple = None
-        if ci95 and isinstance(ci95, list) and len(ci95) == 2:
-            try:
-                ci95_tuple = (float(ci95[0]), float(ci95[1]))
-            except (ValueError, TypeError):
-                pass
-
-        # Extract author_year from data_sources for reporting
-        author_year = None
-        if 'data_sources' in data and isinstance(data['data_sources'], dict):
-            # Get first data source key as author_year
-            author_years = list(data['data_sources'].keys())
-            if author_years:
-                author_year = author_years[0]
-
-        return {
-            'mean': mean,
-            'variance': variance,
-            'ci95': ci95_tuple,
-            'units': units,
-            'author_year': author_year
-        }
-    except Exception as e:
-        print(f"Warning: Could not parse {yaml_file.name}: {e}")
+    data = _load_yaml_safe(yaml_file)
+    if data is None:
         return None
+
+    # Test statistics have expected_distribution field
+    if 'expected_distribution' not in data:
+        return None
+
+    dist = data['expected_distribution']
+
+    # Extract distribution parameters
+    mean = dist.get('mean')
+    variance = dist.get('variance')
+    ci95 = dist.get('ci95')
+    units = dist.get('units', '')
+
+    if mean is None or variance is None:
+        return None
+
+    # Parse values (might be strings)
+    if isinstance(mean, str):
+        try:
+            mean = float(mean)
+        except ValueError:
+            return None
+
+    if isinstance(variance, str):
+        try:
+            variance = float(variance)
+        except ValueError:
+            return None
+
+    # Parse CI95 (should be a list [lower, upper])
+    ci95_tuple = None
+    if ci95 and isinstance(ci95, list) and len(ci95) == 2:
+        try:
+            ci95_tuple = (float(ci95[0]), float(ci95[1]))
+        except (ValueError, TypeError):
+            pass
+
+    # Extract author_year from data_sources for reporting
+    author_year = None
+    if 'data_sources' in data and isinstance(data['data_sources'], dict):
+        # Get first data source key as author_year
+        author_years = list(data['data_sources'].keys())
+        if author_years:
+            author_year = author_years[0]
+
+    return {
+        'mean': mean,
+        'variance': variance,
+        'ci95': ci95_tuple,
+        'units': units,
+        'author_year': author_year
+    }
 
 
 def extract_model_output_code(yaml_file: Path) -> Optional[str]:
@@ -105,20 +121,17 @@ def extract_model_output_code(yaml_file: Path) -> Optional[str]:
     Returns:
         MATLAB code string or None if extraction fails
     """
-    try:
-        with open(yaml_file, 'r', encoding='utf-8') as f:
-            data = yaml.safe_load(f)
-
-        if 'model_output' not in data:
-            return None
-
-        if 'code' not in data['model_output']:
-            return None
-
-        return data['model_output']['code']
-    except Exception as e:
-        print(f"Warning: Could not extract code from {yaml_file.name}: {e}")
+    data = _load_yaml_safe(yaml_file)
+    if data is None:
         return None
+
+    if 'model_output' not in data:
+        return None
+
+    if 'code' not in data['model_output']:
+        return None
+
+    return data['model_output']['code']
 
 
 def extract_required_species(yaml_file: Path) -> Optional[str]:
@@ -131,31 +144,28 @@ def extract_required_species(yaml_file: Path) -> Optional[str]:
     Returns:
         Comma-separated species list or None if extraction fails
     """
-    try:
-        with open(yaml_file, 'r', encoding='utf-8') as f:
-            data = yaml.safe_load(f)
-
-        if 'required_species' not in data:
-            return None
-
-        required_species = data['required_species']
-
-        # Handle different formats
-        if isinstance(required_species, str):
-            # If it's a string like '[V_T.mAPC,V_T.APC]', parse it
-            required_species = required_species.strip('[]')
-            # Split by comma and clean up
-            species_list = [s.strip() for s in required_species.split(',')]
-        elif isinstance(required_species, list):
-            # Already a list
-            species_list = required_species
-        else:
-            return None
-
-        return ','.join(species_list)
-    except Exception as e:
-        print(f"Warning: Could not extract required_species from {yaml_file.name}: {e}")
+    data = _load_yaml_safe(yaml_file)
+    if data is None:
         return None
+
+    if 'required_species' not in data:
+        return None
+
+    required_species = data['required_species']
+
+    # Handle different formats
+    if isinstance(required_species, str):
+        # If it's a string like '[V_T.mAPC,V_T.APC]', parse it
+        required_species = required_species.strip('[]')
+        # Split by comma and clean up
+        species_list = [s.strip() for s in required_species.split(',')]
+    elif isinstance(required_species, list):
+        # Already a list
+        species_list = required_species
+    else:
+        return None
+
+    return ','.join(species_list)
 
 
 def find_test_statistics(test_statistic_id: str, context_hash: str,
@@ -254,36 +264,31 @@ def format_value(value: float) -> str:
         return f"{value:.4g}"
 
 
-def format_range(range_tuple: Optional[Tuple[float, float]]) -> str:
-    """Format range tuple for CSV output."""
-    if range_tuple is None:
-        return ""
-
-    min_val, max_val = range_tuple
-    min_str = format_value(min_val)
-    max_str = format_value(max_val)
-    return f"[{min_str}, {max_str}]"
-
-
 def main():
-    if len(sys.argv) != 4:
-        print("Usage: aggregate_test_statistics.py test_statistic_input.csv test_statistics_dir output_dir")
-        print()
-        print("Arguments:")
-        print("  test_statistic_input.csv  - Input CSV with test_statistic_id and context_hash")
-        print("  test_statistics_dir       - Directory containing test statistic YAML files")
-        print("  output_dir                - Directory for output CSV")
-        print()
-        print("Example:")
-        print("  python metadata/aggregate_test_statistics.py \\")
-        print("    ../qsp-llm-workflows/batch_jobs/input_data/test_statistic_input_gvax_entinostat_abc123.csv \\")
-        print("    ../qsp-metadata-storage/test_statistics \\")
-        print("    ../qsp-metadata-storage/scratch/")
-        sys.exit(1)
+    parser = argparse.ArgumentParser(
+        description='Aggregate test statistics from LLM batch results.',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Example:
+  python metadata/data/aggregate_test_statistics.py \\
+    ../qsp-llm-workflows/batch_jobs/input_data/test_statistic_input_gvax_entinostat_abc123.csv \\
+    ../qsp-metadata-storage/test_statistics \\
+    ../qsp-metadata-storage/scratch/
+        """
+    )
 
-    input_csv = Path(sys.argv[1])
-    stats_dir = Path(sys.argv[2])
-    output_dir = Path(sys.argv[3])
+    parser.add_argument('input_csv', type=Path,
+                        help='Input CSV with test_statistic_id and context_hash')
+    parser.add_argument('stats_dir', type=Path,
+                        help='Directory containing test statistic YAML files')
+    parser.add_argument('output_dir', type=Path,
+                        help='Directory for output CSV')
+
+    args = parser.parse_args()
+
+    input_csv = args.input_csv
+    stats_dir = args.stats_dir
+    output_dir = args.output_dir
 
     # Validate inputs
     if not input_csv.exists():
@@ -332,19 +337,24 @@ def main():
                 print(f"  ⚠ No test statistics found for {test_statistic_id} (hash: {row_context_hash})")
                 continue
 
-            # Extract distributions from each file
+            # Extract distributions from all files
             distributions = []
-            model_output_code = None
-            required_species = None
             for yaml_file in yaml_files:
                 dist = extract_distribution_from_yaml(yaml_file)
                 if dist:
                     distributions.append(dist)
-                # Extract code and required species from first valid file
+
+            # Extract code and required species from first valid file
+            model_output_code = None
+            required_species = None
+            for yaml_file in yaml_files:
                 if model_output_code is None:
                     model_output_code = extract_model_output_code(yaml_file)
                 if required_species is None:
                     required_species = extract_required_species(yaml_file)
+                # Break once we have both
+                if model_output_code and required_species:
+                    break
 
             if not distributions:
                 print(f"  ⚠ Could not parse distributions for {test_statistic_id}")
