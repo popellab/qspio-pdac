@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Posterior Visualization Functions for BayesFlow
+Distribution Plotting Functions for SBI
 
-Provides plotting utilities for visualizing posterior distributions
-from trained BayesFlow models.
+Provides plotting utilities for visualizing parameter distributions
+(marginal and pairwise) from posterior samples.
 
 Usage:
-    from metadata.sbi.posterior_plots import (
+    from metadata.sbi.plot_distributions import (
         plot_posterior_marginals,
         plot_posterior_pairs
     )

@@ -32,7 +32,7 @@ from metadata.sbi.diagnostics import (
     sbi_z_score_contraction,
     sbi_calibration_ecdf
 )
-from metadata.sbi.posterior_plots import (
+from metadata.sbi.plot_distributions import (
     plot_posterior_marginals,
     plot_posterior_pairs
 )

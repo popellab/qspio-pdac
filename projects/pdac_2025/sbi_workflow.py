@@ -40,7 +40,7 @@ from metadata.sbi.posterior_predictive import (
     plot_ppc_histograms,
     plot_posterior_predictive_spaghetti
 )
-from metadata.sbi.posterior_plots import (
+from metadata.sbi.plot_distributions import (
     plot_posterior_marginals,
     plot_posterior_pairs
 )
