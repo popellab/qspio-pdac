@@ -63,3 +63,5 @@ figures/
 
 # Model-specific context files (use .template files instead)
 metadata/model/model_context.txt
+
+.coverage
