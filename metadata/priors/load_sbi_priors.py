@@ -15,10 +15,13 @@ Supported distributions:
     - beta: dist_param1=alpha, dist_param2=beta
 
 Usage:
-    from metadata.priors.load_sbi_priors import load_prior, get_param_names
+    from metadata.priors.load_sbi_priors import load_prior, get_param_names, transform_lognormal_prior_to_normal
 
     prior = load_prior('projects/pdac_2025/cache/pdac_sbi_priors.csv')
     param_names = get_param_names('projects/pdac_2025/cache/pdac_sbi_priors.csv')
+
+    # Transform to normal space for log-transformed parameters
+    prior_normal = transform_lognormal_prior_to_normal(prior)
 """
 
 import csv
@@ -112,3 +115,38 @@ def load_prior(csv_path: Union[str, Path], device: str = "cpu") -> MultipleIndep
         raise ValueError(f"No distributions found in CSV file: {csv_path}")
 
     return MultipleIndependent(distributions)
+
+
+def transform_lognormal_prior_to_normal(lognormal_prior: MultipleIndependent) -> MultipleIndependent:
+    """
+    Transform a MultipleIndependent of LogNormal distributions to Normal distributions.
+
+    When parameters are log-transformed, LogNormal(μ, σ) in original space
+    becomes Normal(μ, σ) in log space, where μ and σ are the parameters of
+    the underlying normal distribution.
+
+    Args:
+        lognormal_prior: sbi.utils.MultipleIndependent with LogNormal distributions
+
+    Returns:
+        normal_prior: MultipleIndependent with Normal distributions in log space
+
+    Example:
+        >>> prior_lognormal = load_prior('priors.csv')  # LogNormal distributions
+        >>> prior_normal = transform_lognormal_prior_to_normal(prior_lognormal)
+        >>> # Now use prior_normal for inference with log-transformed parameters
+    """
+    if not hasattr(lognormal_prior, 'dists'):
+        raise ValueError("Prior must be a MultipleIndependent distribution")
+
+    # Transform each LogNormal to Normal
+    normal_dists = []
+    for d in lognormal_prior.dists:
+        if isinstance(d, LogNormal):
+            # LogNormal has parameters: loc (μ) and scale (σ)
+            # These are the mean and std of the underlying normal
+            normal_dists.append(Normal(d.loc, d.scale))
+        else:
+            raise ValueError(f"Expected LogNormal distribution, got {type(d)}")
+
+    return MultipleIndependent(normal_dists)

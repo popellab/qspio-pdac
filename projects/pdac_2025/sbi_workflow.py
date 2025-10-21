@@ -50,8 +50,7 @@ from metadata.sbi.data_processing import (
     convert_posterior_samples_to_original_space
 )
 from metadata.sbi.gaussian_copula_transform import transform_to_normal_from_array
-from metadata.priors.load_sbi_priors import load_prior
-from metadata.priors.transform_priors import transform_lognormal_prior_to_normal
+from metadata.priors.load_sbi_priors import load_prior, transform_lognormal_prior_to_normal
 from metadata.sbi.diagnostics import (
     sbi_recovery,
     sbi_z_score_contraction,

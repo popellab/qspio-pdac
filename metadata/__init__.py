@@ -66,7 +66,8 @@ from metadata.data.test_stat_functions import get_test_stat_function
 # Priors
 from metadata.priors.load_sbi_priors import (
     load_prior,
-    get_param_names
+    get_param_names,
+    transform_lognormal_prior_to_normal
 )
 
 __all__ = [
@@ -99,4 +100,5 @@ __all__ = [
     # Priors
     'load_prior',
     'get_param_names',
+    'transform_lognormal_prior_to_normal',
 ]
