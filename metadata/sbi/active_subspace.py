@@ -31,7 +31,8 @@ Usage:
         plot_active_weights,
         plot_1d_active_subspace_density,
         plot_2d_active_subspace_density,
-        plot_active_inactive_comparison
+        plot_active_inactive_comparison,
+        plot_observables_vs_active_subspace
     )
 
     # Create ActiveSubspace from posterior
@@ -551,3 +552,160 @@ def plot_parameter_projection_matrix(
         plt.show()
 
     return fig, ax
+
+
+def plot_observables_vs_active_subspace(
+    active_subspace,
+    samples: torch.Tensor,
+    observables: torch.Tensor,
+    observable_names: List[str],
+    n_active: int = 2,
+    figsize: Optional[Tuple[int, int]] = None,
+    show: bool = True
+) -> Tuple[plt.Figure, np.ndarray]:
+    """
+    Plot how observables vary along active subspace directions.
+
+    Shows scatter plots of observables vs active variables to understand
+    which active directions affect which observables. This helps connect
+    parameter sensitivity (active directions) to observable predictions.
+
+    Use cases:
+        - Identify which observables are sensitive to which active directions
+        - Understand if all observables depend on the same active direction
+        - Diagnose if some observables are insensitive to the active subspace
+
+    Args:
+        active_subspace: SBI ActiveSubspace object (already fitted)
+        samples: Parameter samples (n_samples, n_params)
+        observables: Observable values (n_samples, n_observables)
+        observable_names: List of observable names
+        n_active: Number of active directions to plot (1 or 2)
+        figsize: Figure size (auto-computed if None)
+        show: If True, display the plot
+
+    Returns:
+        fig, axes: Matplotlib figure and axes
+
+    Example:
+        # After training and sampling from posterior
+        samples = posterior.sample((1000,), x=obs_transformed)
+
+        # Get observables for these samples (transformed back to original space)
+        observables = qsp_simulator.simulate_with_parameters(
+            samples.detach().numpy()
+        )
+
+        # Plot how observables vary with active directions
+        plot_observables_vs_active_subspace(
+            active_subspace, samples, observables, observable_names, n_active=2
+        )
+    """
+    # Project samples onto active subspace
+    projected = active_subspace.project(samples, num_dimensions=n_active)
+
+    # Convert to numpy
+    if isinstance(projected, torch.Tensor):
+        projected = projected.detach().cpu().numpy()
+    if isinstance(observables, torch.Tensor):
+        observables = observables.detach().cpu().numpy()
+
+    n_observables = len(observable_names)
+
+    if n_active == 1:
+        # 1D active subspace: one column per observable
+        if figsize is None:
+            n_cols = min(3, n_observables)
+            n_rows = int(np.ceil(n_observables / n_cols))
+            figsize = (5 * n_cols, 4 * n_rows)
+
+        fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize)
+        axes = np.array(axes).flatten() if n_observables > 1 else [axes]
+
+        for i, obs_name in enumerate(observable_names):
+            ax = axes[i]
+
+            # Remove NaNs
+            valid = ~np.isnan(observables[:, i])
+            x_valid = projected[valid, 0]
+            y_valid = observables[valid, i]
+
+            # Scatter plot
+            ax.scatter(x_valid, y_valid, alpha=0.3, s=10, color='steelblue')
+
+            # Add trend line
+            try:
+                from scipy.signal import savgol_filter
+                sorted_idx = np.argsort(x_valid)
+                x_sorted = x_valid[sorted_idx]
+                y_sorted = y_valid[sorted_idx]
+
+                if len(y_sorted) > 50:
+                    window = min(51, len(y_sorted) // 4)
+                    if window % 2 == 0:
+                        window += 1
+                    y_smooth = savgol_filter(y_sorted, window, 3)
+                    ax.plot(x_sorted, y_smooth, 'r-', linewidth=2, alpha=0.8)
+            except Exception:
+                pass
+
+            ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=10, fontweight='bold')
+            ax.set_ylabel(obs_name, fontsize=10, fontweight='bold')
+            ax.set_title(obs_name, fontsize=11, fontweight='bold')
+            ax.grid(True, alpha=0.3)
+
+        # Hide unused subplots
+        for idx in range(n_observables, len(axes)):
+            axes[idx].set_visible(False)
+
+        fig.suptitle('Observables vs Active Subspace (1D)',
+                     fontsize=14, fontweight='bold', y=0.995)
+
+    elif n_active == 2:
+        # 2D active subspace: one subplot per observable
+        if figsize is None:
+            n_cols = min(3, n_observables)
+            n_rows = int(np.ceil(n_observables / n_cols))
+            figsize = (5 * n_cols, 4 * n_rows)
+
+        fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize)
+        axes = np.array(axes).flatten() if n_observables > 1 else [axes]
+
+        for i, obs_name in enumerate(observable_names):
+            ax = axes[i]
+
+            # Remove NaNs
+            valid = ~np.isnan(observables[:, i])
+            x_valid = projected[valid, 0]
+            y_valid = projected[valid, 1]
+            z_valid = observables[valid, i]
+
+            # Scatter plot colored by observable value
+            scatter = ax.scatter(x_valid, y_valid, c=z_valid,
+                               s=10, alpha=0.6, cmap='viridis')
+
+            # Colorbar
+            cbar = plt.colorbar(scatter, ax=ax)
+            cbar.set_label(obs_name, fontsize=9)
+
+            ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=10, fontweight='bold')
+            ax.set_ylabel('Active Variable u₂ᵀθ', fontsize=10, fontweight='bold')
+            ax.set_title(obs_name, fontsize=11, fontweight='bold')
+            ax.grid(True, alpha=0.3)
+
+        # Hide unused subplots
+        for idx in range(n_observables, len(axes)):
+            axes[idx].set_visible(False)
+
+        fig.suptitle('Observables vs Active Subspace (2D)',
+                     fontsize=14, fontweight='bold', y=0.995)
+
+    else:
+        raise ValueError(f"n_active must be 1 or 2, got {n_active}")
+
+    plt.tight_layout()
+
+    if show:
+        plt.show()
+
+    return fig, axes
