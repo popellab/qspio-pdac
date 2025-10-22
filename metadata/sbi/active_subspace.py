@@ -162,6 +162,35 @@ def plot_active_weights(
     Shows which parameters contribute most to each active direction.
     Large magnitude weights indicate important parameters.
 
+    Interpreting Weight Signs:
+        The weights define linear combinations of parameters:
+            Active Variable u = w₁·θ₁ + w₂·θ₂ + ... + wₙ·θₙ
+
+        - Positive weight (+, blue): Increasing parameter increases active variable
+        - Negative weight (-, red): Increasing parameter decreases active variable
+
+        Parameters with opposite signs indicate trade-offs or compensatory relationships:
+        - Same sign (+/+ or -/-): Parameters correlated, move together
+        - Opposite sign (+/-): Parameters anti-correlated, compensate each other
+
+        For log-transformed parameters (θ in log space):
+            u = w₁·log(θ₁) + w₂·log(θ₂) = log(θ₁^w₁ · θ₂^w₂)
+
+        If w₁ = +0.8 and w₂ = -0.8:
+            u = 0.8·log(θ₁/θ₂)
+        → Posterior depends on the RATIO θ₁/θ₂, not individual values!
+
+        Identifiability Implications:
+        - Large magnitude with opposite signs → Strong non-identifiability
+        - Only the parameter combination (ratio/difference) is identifiable
+        - Individual parameter values cannot be uniquely determined
+
+        Example:
+            k_tumor_growth:  +0.65 (blue)
+            k_tumor_death:   -0.32 (red)
+        → Posterior sensitive to NET growth rate (growth - death)
+        → Cannot identify growth and death rates independently
+
     Args:
         eigenvectors: Eigenvectors from ActiveSubspace.find_directions() (n_params, n_params)
         eigenvalues: Eigenvalues corresponding to eigenvectors
