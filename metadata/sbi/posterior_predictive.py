@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """
-Posterior Predictive Checks and Simulations for BayesFlow
+Posterior and Prior Predictive Checks and Simulations for SBI
 
-This module provides utilities for generating posterior predictive samples
-and posterior predictive simulations from trained BayesFlow models.
+This module provides utilities for generating prior predictive checks (PPCs from prior)
+and posterior predictive samples and simulations from trained SBI models.
+
+Prior Predictive Checks (PPCs from prior):
+    - Sample parameters from prior p(θ)
+    - Run QSP simulations for these parameters
+    - Compute test statistics from simulations
+    - Compare distribution of predictive test statistics to observed test statistics
+    - Used to validate model setup BEFORE training
 
 Posterior Predictive Checks (PPCs):
     - Sample parameters from posterior p(θ|x_obs)
@@ -25,6 +32,7 @@ Simulation Pooling:
 
 Usage:
     from metadata.sbi.posterior_predictive import (
+        generate_prior_predictive_checks,
         generate_posterior_predictive_checks,
         generate_posterior_predictive_simulations,
         plot_ppc_histograms,
@@ -32,23 +40,38 @@ Usage:
     )
     from metadata.sbi.gaussian_copula_transform import transform_to_normal
     from metadata.simulation.qsp_simulator import get_observed_data
+    from metadata.priors.load_sbi_priors import load_prior
 
     # Get observed data in both spaces
     obs_original = get_observed_data(test_stats_csv)
     obs_transformed = transform_to_normal(obs_original.copy(), observable_names, quantiles)
 
-    # Sample from posterior using TRANSFORMED data
-    posterior_samples = workflow.sample(conditions=obs_transformed, num_samples=100)
+    # Load prior
+    prior_lognormal = load_prior(priors_csv)
 
-    # Run PPCs using ORIGINAL data for comparison
+    # Run prior predictive checks (BEFORE training)
+    prior_ppc_results = generate_prior_predictive_checks(
+        prior=prior_lognormal,
+        observed_data=obs_original,
+        qsp_simulator=qsp_sim,
+        n_samples=200
+    )
+
+    # Visualize prior PPCs
+    plot_ppc_histograms(prior_ppc_results, title='Prior Predictive Checks')
+
+    # Sample from posterior using TRANSFORMED data (AFTER training)
+    posterior_samples = posterior.sample((100,), x=obs_transformed)
+
+    # Run posterior predictive checks using ORIGINAL data for comparison
     ppc_results = generate_posterior_predictive_checks(
         posterior_samples=posterior_samples,
         observed_data=obs_original,  # Original space!
         qsp_simulator=qsp_sim
     )
 
-    # Visualize PPCs
-    plot_ppc_histograms(ppc_results, figsize=(16, 12))
+    # Visualize posterior PPCs
+    plot_ppc_histograms(ppc_results, title='Posterior Predictive Checks')
 
     # Run posterior predictive simulations
     pp_sims = generate_posterior_predictive_simulations(
@@ -69,6 +92,100 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 import tempfile
 import csv
+
+
+def generate_prior_predictive_checks(
+    prior,
+    observed_data: Dict[str, np.ndarray],
+    qsp_simulator,
+    n_samples: int = 200
+) -> Dict:
+    """
+    Generate prior predictive checks (PPCs from prior).
+
+    Sample parameters from prior, run simulations, and compare to observed data.
+    This validates that:
+    1. The prior can generate reasonable simulations
+    2. The observed data falls within the range of prior predictions
+    3. The model and simulation infrastructure are working correctly
+
+    Args:
+        prior: Prior distribution (torch MultipleIndependent or similar)
+        observed_data: Dictionary of observed test statistics IN ORIGINAL SPACE
+                      (from get_observed_data, NOT transformed)
+        qsp_simulator: QSPSimulator instance for running simulations
+        n_samples: Number of samples to draw from prior (default: 200)
+
+    Returns:
+        Dictionary containing:
+        - 'prior_samples': Parameter samples from prior (n_samples, n_params)
+        - 'predictive_test_stats': Test statistics from prior predictive sims (n_samples, n_test_stats)
+        - 'observed_test_stats': Observed test statistics (1, n_test_stats)
+        - 'test_stat_names': List of test statistic names
+        - 'param_names': List of parameter names
+
+    Example:
+        # Load prior and observed data
+        prior = load_prior('priors.csv')
+        obs_original = get_observed_data('test_stats.csv')
+
+        # Run prior predictive checks
+        prior_ppc_results = generate_prior_predictive_checks(
+            prior=prior,
+            observed_data=obs_original,
+            qsp_simulator=qsp_sim,
+            n_samples=200
+        )
+    """
+
+    print(f"\n🔮 Generating Prior Predictive Checks")
+    print(f"   Observed data: {len(observed_data)} test statistics")
+    print(f"   Prior samples: {n_samples}")
+
+    # Sample from prior
+    print(f"\n1️⃣  Sampling {n_samples} parameters from prior...")
+    theta_prior = prior.sample((n_samples,)).detach().numpy()
+
+    # Ensure 2D shape
+    if theta_prior.ndim == 1:
+        theta_prior = theta_prior.reshape(-1, 1)
+
+    print(f"   ✓ Prior samples shape: {theta_prior.shape}")
+    print(f"   → Sample 0 parameter values:")
+    for i, param_name in enumerate(qsp_simulator.param_names[:5]):
+        print(f"      {param_name}: {theta_prior[0, i]:.2e}")
+    if len(qsp_simulator.param_names) > 5:
+        print(f"      ... ({len(qsp_simulator.param_names) - 5} more parameters)")
+
+    # Run QSP simulations for prior samples
+    print(f"\n2️⃣  Running {n_samples} QSP simulations for prior samples...")
+    print(f"   → Using simulation pool (will cache for reuse)")
+
+    # Use separate pool for prior predictive checks
+    pool_suffix = 'prior_ppc'
+    observables_prior = qsp_simulator.simulate_with_parameters(
+        theta=theta_prior,
+        pool_suffix=pool_suffix
+    )
+
+    print(f"   ✓ Completed {observables_prior.shape[0]} prior predictive simulations")
+
+    # Convert observed data to array format
+    print(f"\n3️⃣  Formatting results...")
+    test_stat_names = list(observed_data.keys())
+    observed_array = np.array([[observed_data[key].flatten()[0] for key in test_stat_names]])
+
+    print(f"   ✓ Test statistics: {len(test_stat_names)}")
+    print(f"   ✓ Predictive shape: {observables_prior.shape}")
+    print(f"   ✓ Observed shape: {observed_array.shape}")
+
+    return {
+        'prior_samples': theta_prior,
+        'predictive_test_stats': observables_prior,
+        'observed_test_stats': observed_array,
+        'test_stat_names': test_stat_names,
+        'param_names': qsp_simulator.param_names
+    }
 
 
 def generate_posterior_predictive_checks(
@@ -569,6 +686,7 @@ def plot_ppc_histograms(
     log_transform: Union[bool, str] = 'auto',
     clip_outliers: bool = True,
     outlier_percentiles: Tuple[float, float] = (1, 99),
+    title: str = 'Posterior Predictive Checks',
     show: bool = True,
     save_path: Optional[str] = None
 ):
@@ -593,6 +711,7 @@ def plot_ppc_histograms(
                       extreme outliers stretching the plot (default: True)
         outlier_percentiles: Tuple of (lower, upper) percentiles for clipping
                             x-axis limits (default: (1, 99))
+        title: Main title for the figure (default: 'Posterior Predictive Checks')
         show: If True, display the plot
         save_path: Optional path to save figure
 
@@ -745,7 +864,7 @@ def plot_ppc_histograms(
         col = idx % n_cols
         axes[row, col].set_visible(False)
 
-    plt.suptitle('Posterior Predictive Checks', fontsize=16, fontweight='bold', y=0.995)
+    plt.suptitle(title, fontsize=16, fontweight='bold', y=0.995)
     plt.tight_layout()
 
     if save_path:

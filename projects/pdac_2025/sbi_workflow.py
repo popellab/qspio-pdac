@@ -35,6 +35,7 @@ sys.path.insert(0, str(project_root))
 from metadata.simulation.qsp_simulator import qsp_simulator, get_observed_data
 from metadata.data.assess_normality import plot_processed_data_normality
 from metadata.sbi.posterior_predictive import (
+    generate_prior_predictive_checks,
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
     plot_ppc_histograms,
@@ -164,7 +165,45 @@ print(f"   - theta_test: {theta_test.shape}, x_test: {x_test.shape}")
 print(f"   - Prior: Transformed to Normal space for log-transformed parameters")
 
 # ============================================================================
-# 4. Train Neural Posterior Estimator
+# 4. Prior Predictive Checks
+# ============================================================================
+print("\n" + "="*80)
+print("PRIOR PREDICTIVE CHECKS")
+print("="*80)
+
+# Load observed data for comparison
+print(f"\n📊 Loading observed data...")
+obs_original_for_prior_ppc = get_observed_data(TEST_STATS_CSV)
+print(f"   ✓ Loaded {len(obs_original_for_prior_ppc)} observed test statistics")
+
+# Generate prior predictive checks (200 samples)
+print(f"\n🔮 Generating prior predictive checks (200 samples)...")
+prior_ppc_results = generate_prior_predictive_checks(
+    prior=prior_lognormal,  # Use original lognormal prior
+    observed_data=obs_original_for_prior_ppc,
+    qsp_simulator=qsp_sim,
+    n_samples=200
+)
+
+# Plot prior PPC histograms
+print("\n📊 Plotting prior predictive check histograms...")
+fig_prior_ppc, axes_prior_ppc = plot_ppc_histograms(
+    prior_ppc_results,
+    figsize=(16, 12),
+    max_cols=3,
+    bins=30,
+    log_transform='auto',
+    clip_outliers=False,
+    title='Prior Predictive Checks'
+)
+fig_prior_ppc.savefig('projects/pdac_2025/figures/prior_predictive_checks.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/prior_predictive_checks.png")
+plt.show()
+
+print("\n✓ Prior predictive checks complete")
+
+# ============================================================================
+# 5. Train Neural Posterior Estimator
 # ============================================================================
 
 inference = NPE(prior=prior_normal)
@@ -176,7 +215,7 @@ posterior = inference.build_posterior()
 print(f"   Posterior: {posterior}")
 
 # ============================================================================
-# 5. Sample from Posterior and Run Diagnostics
+# 6. Sample from Posterior and Run Diagnostics
 # ============================================================================
 print("\n" + "="*80)
 print("POSTERIOR SAMPLING AND DIAGNOSTICS")
@@ -214,7 +253,7 @@ plt.show()
 print("\n✓ Diagnostics complete")
 
 # ============================================================================
-# 6. Load Observed Data and Sample from Posterior
+# 7. Load Observed Data and Sample from Posterior
 # ============================================================================
 print("\n" + "="*80)
 print("LOADING OBSERVED DATA AND SAMPLING POSTERIOR")
@@ -283,7 +322,7 @@ print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_pairs.png")
 plt.show()
 
 # ============================================================================
-# 7. Posterior Predictive Checks (PPCs)
+# 8. Posterior Predictive Checks (PPCs)
 # ============================================================================
 print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE CHECKS")
@@ -313,7 +352,7 @@ print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_checks.p
 plt.show()
 
 # ============================================================================
-# 8. Posterior Predictive Simulations (Full Time Series)
+# 9. Posterior Predictive Simulations (Full Time Series)
 # ============================================================================
 print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE SIMULATIONS")
