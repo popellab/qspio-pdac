@@ -305,8 +305,8 @@ fig_ppc, axes_ppc = plot_ppc_histograms(
     figsize=(16, 12),
     max_cols=3,
     bins=30,
-    clip_outliers=True,
-    outlier_percentiles=(5, 95),
+    log_transform='auto',  # Automatically detect and transform log-normal statistics
+    clip_outliers=False,  # No longer needed with log transform
     show=False,
     save_path='projects/pdac_2025/figures/posterior_predictive_checks.png'
 )

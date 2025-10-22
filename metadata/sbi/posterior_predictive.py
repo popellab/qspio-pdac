@@ -526,12 +526,47 @@ def generate_posterior_predictive_simulations(
     return results
 
 
+def _is_log_normal(data: np.ndarray) -> bool:
+    """
+    Detect if data appears to be log-normally distributed.
+
+    Uses coefficient of variation (CV = std/mean) as a heuristic:
+    - For lognormal: CV is typically > 0.5
+    - For normal: CV is typically < 0.5
+    - Also checks that data spans multiple orders of magnitude
+
+    Args:
+        data: Array of values to test
+
+    Returns:
+        True if data appears log-normally distributed
+    """
+    # Filter positive values
+    positive_data = data[data > 0]
+
+    if len(positive_data) < 10:  # Need enough data
+        return False
+
+    # Check coefficient of variation
+    mean_val = np.mean(positive_data)
+    std_val = np.std(positive_data)
+    cv = std_val / mean_val if mean_val > 0 else 0
+
+    # Check if data spans multiple orders of magnitude
+    if np.max(positive_data) / np.min(positive_data) < 10:
+        return False
+
+    # Lognormal typically has CV > 0.5
+    return cv > 0.5
+
+
 def plot_ppc_histograms(
     ppc_results: Dict,
     figsize: Tuple[int, int] = (16, 12),
     max_cols: int = 3,
     bins: int = 30,
     alpha: float = 0.6,
+    log_transform: Union[bool, str] = 'auto',
     clip_outliers: bool = True,
     outlier_percentiles: Tuple[float, float] = (1, 99),
     show: bool = True,
@@ -551,6 +586,9 @@ def plot_ppc_histograms(
         max_cols: Maximum number of columns in subplot grid
         bins: Number of histogram bins
         alpha: Histogram transparency
+        log_transform: If True, apply log10 to all statistics. If 'auto', automatically
+                      detect log-normally distributed statistics and transform them.
+                      If False, no transformation (default: 'auto')
         clip_outliers: If True, clip x-axis to percentile range to avoid
                       extreme outliers stretching the plot (default: True)
         outlier_percentiles: Tuple of (lower, upper) percentiles for clipping
@@ -601,6 +639,29 @@ def plot_ppc_histograms(
             ax.text(0.5, 0.5, 'No valid data', ha='center', va='center', transform=ax.transAxes)
             ax.set_xlabel(test_stat_name, fontsize=10, fontweight='bold')
             continue
+
+        # Determine if log transform should be applied
+        apply_log = False
+        if log_transform == 'auto':
+            apply_log = _is_log_normal(y_pred_clean)
+        elif log_transform is True:
+            apply_log = True
+
+        # Apply log transformation if needed
+        label_prefix = ""
+        if apply_log:
+            # Filter non-positive values
+            y_pred_clean = y_pred_clean[y_pred_clean > 0]
+            if y_obs <= 0 or len(y_pred_clean) == 0:
+                ax.text(0.5, 0.5, 'No positive values\nfor log transform',
+                       ha='center', va='center', transform=ax.transAxes)
+                ax.set_xlabel(test_stat_name, fontsize=10, fontweight='bold')
+                continue
+
+            # Apply log10
+            y_pred_clean = np.log10(y_pred_clean)
+            y_obs = np.log10(y_obs)
+            label_prefix = "log₁₀"
 
         # Determine plotting range (for outlier clipping)
         if clip_outliers:
@@ -670,7 +731,10 @@ def plot_ppc_histograms(
         # Add p-value to title (with clipping note if applicable)
         title = f'p = {p_value:.3f}{clipped_note}'
         ax.set_title(title, fontsize=10, fontweight='bold')
-        ax.set_xlabel(test_stat_name, fontsize=9)
+
+        # Set x-axis label with log prefix if transformed
+        xlabel = f'{label_prefix}({test_stat_name})' if label_prefix else test_stat_name
+        ax.set_xlabel(xlabel, fontsize=9)
         ax.set_ylabel('Density', fontsize=9)
         ax.legend(fontsize=7)
         ax.grid(True, alpha=0.3)
