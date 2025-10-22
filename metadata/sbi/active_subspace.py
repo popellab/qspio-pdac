@@ -560,8 +560,10 @@ def plot_observables_vs_active_subspace(
     observables: torch.Tensor,
     observable_names: List[str],
     n_active: int = 2,
+    normalize: bool = True,
     figsize: Optional[Tuple[int, int]] = None,
-    show: bool = True
+    show: bool = True,
+    robust_bounds: float = 3.0
 ) -> Tuple[plt.Figure, np.ndarray]:
     """
     Plot how observables vary along active subspace directions.
@@ -581,8 +583,13 @@ def plot_observables_vs_active_subspace(
         observables: Observable values (n_samples, n_observables)
         observable_names: List of observable names
         n_active: Number of active directions to plot (1 or 2)
+        normalize: If True, standardize each observable to z-scores (mean=0, std=1)
+                   and clip to [-robust_bounds, +robust_bounds] for visualization.
+                   This prevents outliers from dominating the color scale.
         figsize: Figure size (auto-computed if None)
         show: If True, display the plot
+        robust_bounds: Number of standard deviations for color scale bounds (default: 3.0).
+                       Values beyond ±robust_bounds are clipped for visualization only.
 
     Returns:
         fig, axes: Matplotlib figure and axes
@@ -630,15 +637,28 @@ def plot_observables_vs_active_subspace(
             x_valid = projected[valid, 0]
             y_valid = observables[valid, i]
 
+            # Standardize observable to z-scores if requested
+            if normalize and len(y_valid) > 0:
+                y_mean = np.mean(y_valid)
+                y_std = np.std(y_valid)
+                if y_std > 0:
+                    y_valid_normalized = (y_valid - y_mean) / y_std
+                    # Clip to robust bounds to prevent outliers from dominating scale
+                    y_valid_normalized = np.clip(y_valid_normalized, -robust_bounds, robust_bounds)
+                else:
+                    y_valid_normalized = np.zeros_like(y_valid)
+            else:
+                y_valid_normalized = y_valid
+
             # Scatter plot
-            ax.scatter(x_valid, y_valid, alpha=0.3, s=10, color='steelblue')
+            ax.scatter(x_valid, y_valid_normalized, alpha=0.3, s=10, color='steelblue')
 
             # Add trend line
             try:
                 from scipy.signal import savgol_filter
                 sorted_idx = np.argsort(x_valid)
                 x_sorted = x_valid[sorted_idx]
-                y_sorted = y_valid[sorted_idx]
+                y_sorted = y_valid_normalized[sorted_idx]
 
                 if len(y_sorted) > 50:
                     window = min(51, len(y_sorted) // 4)
@@ -650,9 +670,14 @@ def plot_observables_vs_active_subspace(
                 pass
 
             ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=10, fontweight='bold')
-            ax.set_ylabel(obs_name, fontsize=10, fontweight='bold')
+            ylabel = f'{obs_name} (z-score)' if normalize else obs_name
+            ax.set_ylabel(ylabel, fontsize=10, fontweight='bold')
             ax.set_title(obs_name, fontsize=11, fontweight='bold')
             ax.grid(True, alpha=0.3)
+
+            # Set y-axis limits to robust bounds if normalized
+            if normalize:
+                ax.set_ylim(-robust_bounds * 1.05, robust_bounds * 1.05)
 
         # Hide unused subplots
         for idx in range(n_observables, len(axes)):
@@ -674,24 +699,50 @@ def plot_observables_vs_active_subspace(
         for i, obs_name in enumerate(observable_names):
             ax = axes[i]
 
+            # Set black background
+            ax.set_facecolor('black')
+
             # Remove NaNs
             valid = ~np.isnan(observables[:, i])
             x_valid = projected[valid, 0]
             y_valid = projected[valid, 1]
             z_valid = observables[valid, i]
 
-            # Scatter plot colored by observable value
-            scatter = ax.scatter(x_valid, y_valid, c=z_valid,
-                               s=10, alpha=0.6, cmap='viridis')
+            # Standardize observable to z-scores if requested
+            if normalize and len(z_valid) > 0:
+                z_mean = np.mean(z_valid)
+                z_std = np.std(z_valid)
+                if z_std > 0:
+                    z_valid_normalized = (z_valid - z_mean) / z_std
+                    # Clip to robust bounds to prevent outliers from dominating color scale
+                    z_valid_normalized = np.clip(z_valid_normalized, -robust_bounds, robust_bounds)
+                else:
+                    z_valid_normalized = np.zeros_like(z_valid)
+            else:
+                z_valid_normalized = z_valid
+
+            # Scatter plot colored by observable value (higher alpha for visibility on dark background)
+            scatter = ax.scatter(x_valid, y_valid, c=z_valid_normalized,
+                               s=30, alpha=0.8, cmap='coolwarm',
+                               vmin=-robust_bounds if normalize else None,
+                               vmax=robust_bounds if normalize else None)
 
             # Colorbar
             cbar = plt.colorbar(scatter, ax=ax)
-            cbar.set_label(obs_name, fontsize=9)
+            cbar_label = f'{obs_name} (z-score)' if normalize else obs_name
+            cbar.set_label(cbar_label, fontsize=9)
 
-            ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=10, fontweight='bold')
-            ax.set_ylabel('Active Variable u₂ᵀθ', fontsize=10, fontweight='bold')
-            ax.set_title(obs_name, fontsize=11, fontweight='bold')
-            ax.grid(True, alpha=0.3)
+            ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=10, fontweight='bold', color='white')
+            ax.set_ylabel('Active Variable u₂ᵀθ', fontsize=10, fontweight='bold', color='white')
+            ax.set_title(obs_name, fontsize=11, fontweight='bold', color='white')
+            ax.grid(True, alpha=0.2, color='white')
+
+            # Make tick labels white
+            ax.tick_params(colors='white', which='both')
+
+            # Make spine (border) white
+            for spine in ax.spines.values():
+                spine.set_edgecolor('white')
 
         # Hide unused subplots
         for idx in range(n_observables, len(axes)):
