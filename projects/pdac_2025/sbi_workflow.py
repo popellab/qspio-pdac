@@ -42,7 +42,8 @@ from metadata.sbi.posterior_predictive import (
 )
 from metadata.sbi.plot_distributions import (
     plot_posterior_marginals,
-    plot_posterior_pairs
+    plot_posterior_pairs,
+    plot_posterior_vs_prior_marginals
 )
 from metadata.sbi.data_processing import (
     processed_simulator,
@@ -249,6 +250,21 @@ fig_post, axes_post = plot_posterior_marginals(
 )
 fig_post.savefig('projects/pdac_2025/figures/posterior_marginals.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_marginals.png")
+plt.show()
+
+# Plot posterior vs prior comparison
+print("\n📊 Plotting posterior vs prior comparison...")
+fig_vs_prior, axes_vs_prior = plot_posterior_vs_prior_marginals(
+    post_samples_dict,
+    priors_csv=PRIORS_CSV,
+    param_names=param_names,
+    n_prior_samples=5000,
+    log_scale=False,
+    credible_intervals=[0.95],
+    figsize=(16, 12)
+)
+fig_vs_prior.savefig('projects/pdac_2025/figures/posterior_vs_prior_marginals.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_vs_prior_marginals.png")
 plt.show()
 
 # Plot posterior pairs for subset of parameters
