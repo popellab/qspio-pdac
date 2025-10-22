@@ -87,7 +87,7 @@ def plot_eigenvalue_decay(
     The gap_threshold parameter identifies significant drops.
 
     Args:
-        eigenvalues: Eigenvalues from ActiveSubspace.find_directions() (descending order)
+        eigenvalues: Eigenvalues from ActiveSubspace.find_directions()
         param_names: Optional list of parameter names (for axis labeling)
         figsize: Figure size
         gap_threshold: Ratio threshold for detecting significant eigenvalue gaps
@@ -100,8 +100,11 @@ def plot_eigenvalue_decay(
     if isinstance(eigenvalues, torch.Tensor):
         eigenvalues = eigenvalues.detach().cpu().numpy()
 
-    # Take absolute value (SBI returns signed eigenvalues)
+    # Take absolute value (SBI may return signed eigenvalues)
     eigenvalues = np.abs(eigenvalues)
+
+    # Sort in descending order (largest first)
+    eigenvalues = np.sort(eigenvalues)[::-1]
 
     fig, ax = plt.subplots(figsize=figsize)
 
@@ -210,6 +213,11 @@ def plot_active_weights(
 
     # Take absolute value of eigenvalues
     eigenvalues = np.abs(eigenvalues)
+
+    # Sort eigenvalues in descending order and reorder eigenvectors to match
+    sorted_idx = np.argsort(eigenvalues)[::-1]
+    eigenvalues = eigenvalues[sorted_idx]
+    eigenvectors = eigenvectors[:, sorted_idx]
 
     if figsize is None:
         figsize = (6 * n_active, max(6, len(param_names) * 0.3))
@@ -503,7 +511,11 @@ def plot_parameter_projection_matrix(
     if isinstance(eigenvectors, torch.Tensor):
         eigenvectors = eigenvectors.detach().cpu().numpy()
 
-    # Take first n_active eigenvectors
+    # Note: Eigenvectors should already be sorted by eigenvalue magnitude
+    # by the caller (or by plot_active_weights if using same source)
+    # We assume columns are ordered: largest eigenvalue → smallest eigenvalue
+
+    # Take first n_active eigenvectors (corresponding to largest eigenvalues)
     weight_matrix = eigenvectors[:, :n_active]
 
     fig, ax = plt.subplots(figsize=figsize)
