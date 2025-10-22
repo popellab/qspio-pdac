@@ -259,8 +259,6 @@ fig_vs_prior, axes_vs_prior = plot_posterior_vs_prior_marginals(
     priors_csv=PRIORS_CSV,
     param_names=param_names,
     n_prior_samples=5000,
-    log_scale=False,
-    credible_intervals=[0.95],
     figsize=(16, 12)
 )
 fig_vs_prior.savefig('projects/pdac_2025/figures/posterior_vs_prior_marginals.png', dpi=150, bbox_inches='tight')

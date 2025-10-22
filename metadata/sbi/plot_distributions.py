@@ -599,19 +599,6 @@ def plot_posterior_vs_prior_marginals(
         ax.plot(x_range, prior_kde(x_range), '--', color='gray',
                 linewidth=2, alpha=0.7)
 
-        # Plot credible intervals for POSTERIOR as shaded regions
-        if credible_intervals is not None:
-            sorted_cis = sorted(credible_intervals, reverse=True)
-            for ci_level in sorted_cis:
-                lower_percentile = (1 - ci_level) / 2 * 100
-                upper_percentile = (1 - (1 - ci_level) / 2) * 100
-                ci_lower = np.percentile(post_vals, lower_percentile)
-                ci_upper = np.percentile(post_vals, upper_percentile)
-
-                # Shade with blue tint for posterior
-                alpha = 0.12 + (ci_level - min(sorted_cis)) / (max(sorted_cis) - min(sorted_cis) + 0.01) * 0.15
-                ax.axvspan(ci_lower, ci_upper, alpha=alpha, color='steelblue')
-
         # Plot POSTERIOR (foreground, darker color)
         ax.hist(post_vals, bins=bin_edges, density=True, alpha=0.6,
                 color='steelblue', edgecolor='black', linewidth=0.5, label='Posterior')
@@ -620,19 +607,6 @@ def plot_posterior_vs_prior_marginals(
         post_kde = gaussian_kde(post_vals)
         ax.plot(x_range, post_kde(x_range), '-', color='darkblue',
                 linewidth=2, label='Posterior KDE')
-
-        # Add posterior mean and median
-        post_mean = np.mean(post_vals)
-        post_median = np.median(post_vals)
-        ax.axvline(post_mean, color='orange', linestyle='-', linewidth=2,
-                  label=f'Post. Mean ({post_mean:.1e})')
-        ax.axvline(post_median, color='purple', linestyle='--', linewidth=2,
-                  label=f'Post. Median ({post_median:.1e})')
-
-        # Add prior mean for comparison
-        prior_mean = np.mean(prior_vals)
-        ax.axvline(prior_mean, color='darkgray', linestyle=':', linewidth=2,
-                  alpha=0.7, label=f'Prior Mean ({prior_mean:.1e})')
 
         # Add true value if provided
         if true_values is not None:
