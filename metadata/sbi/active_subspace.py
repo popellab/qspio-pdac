@@ -2,205 +2,81 @@
 """
 Active Subspace Analysis for SBI
 
-This module implements active subspace methods for identifying low-dimensional
-structure in parameter-to-observable mappings. Active subspaces reveal which
-parameter combinations (directions) most affect observables, enabling:
+This module provides visualization utilities for active subspace analysis using
+SBI's ActiveSubspace class. Active subspaces reveal which parameter combinations
+(directions) most affect the posterior density, enabling:
 
 1. Dimensionality reduction for high-dimensional parameter spaces
 2. Sensitivity analysis (which parameters matter most)
-3. Prior diagnostics (check if model can reach observations)
-4. Identifiability analysis (which parameter combinations are identifiable)
+3. Identifiability analysis (which parameter combinations are identifiable)
+4. Visualization of posterior structure in low dimensions
 
-Active Subspace Method:
-    For a scalar-valued function f(θ) (observable), the active subspace is found by:
+Active Subspace Method (from SBI):
+    The ActiveSubspace class computes active directions by analyzing the Hessian
+    of the log posterior density. For a posterior p(θ|x), the active subspace is
+    found by:
 
-    1. Compute sensitivity matrix: M = E[∇f(θ) ∇f(θ)ᵀ]
-       - Approximate with Monte Carlo: M ≈ (1/N) Σᵢ ∇f(θᵢ) ∇f(θᵢ)ᵀ
-       - Gradients approximated via finite differences or autodiff
-
-    2. Eigendecomposition: M = QΛQ⁻¹
+    1. Compute expected Hessian: H = E[∇²log p(θ|x)]
+    2. Eigendecomposition: H = QΛQ⁻¹
        - Eigenvectors (Q) are the active directions
        - Eigenvalues (Λ) indicate importance of each direction
-
     3. Active variables: u = Qᵀθ
-       - Large eigenvalues → active directions (f varies strongly)
-       - Small eigenvalues → inactive directions (f varies weakly)
+       - Large eigenvalues → active directions (posterior varies strongly)
+       - Small eigenvalues → inactive directions (posterior varies weakly)
 
 Usage:
+    from sbi.analysis import ActiveSubspace
     from metadata.sbi.active_subspace import (
-        compute_active_subspace_gradients,
-        compute_active_subspace,
         plot_eigenvalue_decay,
         plot_active_weights,
-        plot_1d_active_subspace,
-        plot_2d_active_subspace
+        plot_1d_active_subspace_density,
+        plot_2d_active_subspace_density,
+        plot_active_inactive_comparison
     )
 
-    # Generate samples from prior
-    theta = prior.sample((1000,)).detach().numpy()
-    observables = qsp_simulator.simulate_with_parameters(theta)
+    # Create ActiveSubspace from posterior
+    posterior_with_default = posterior.set_default_x(obs_transformed)
+    active_subspace = ActiveSubspace(posterior_with_default)
 
-    # Compute active subspace for first observable
-    eigenvalues, eigenvectors = compute_active_subspace(theta, observables[:, 0])
+    # Find active directions
+    eigenvalues, eigenvectors = active_subspace.find_directions(
+        posterior_log_prob_as_property=True
+    )
 
     # Visualize eigenvalue decay
-    plot_eigenvalue_decay(eigenvalues)
+    plot_eigenvalue_decay(eigenvalues, param_names)
 
     # Show parameter importance
     plot_active_weights(eigenvectors, eigenvalues, param_names, n_active=2)
 
-    # Plot 1D active subspace
-    plot_1d_active_subspace(
-        theta, observables[:, 0], eigenvectors[:, 0],
-        observable_name='tumor_volume',
-        obs_original=500.0
-    )
+    # Sample and project posterior
+    samples = posterior.sample((1000,), x=obs_transformed)
+    projected_1d = active_subspace.project(samples, num_dimensions=1)
+
+    # Plot 1D active subspace density
+    plot_1d_active_subspace_density(projected_1d, samples, param_names)
 
     # For 2D active subspace
-    plot_2d_active_subspace(
-        theta, observables[:, 0], eigenvectors,
-        observable_name='tumor_volume',
-        obs_original=500.0
-    )
+    projected_2d = active_subspace.project(samples, num_dimensions=2)
+    plot_2d_active_subspace_density(projected_2d, samples, param_names)
 
 References:
     Constantine, P. G. (2015). Active Subspaces: Emerging Ideas for Dimension
     Reduction in Parameter Studies. SIAM.
+
+    SBI documentation: https://sbi.readthedocs.io/en/latest/reference/_autosummary/sbi.analysis.ActiveSubspace.html
 """
 
 import numpy as np
 import matplotlib.pyplot as plt
-from typing import Dict, List, Optional, Tuple, Union
-from scipy.stats import gaussian_kde
-from scipy.signal import savgol_filter
-from scipy.interpolate import griddata
-
-
-def compute_active_subspace_gradients(
-    theta: np.ndarray,
-    observables: np.ndarray,
-    method: str = 'finite_difference',
-    epsilon: float = 1e-6
-) -> np.ndarray:
-    """
-    Compute gradients of observables with respect to parameters.
-
-    Args:
-        theta: Parameter samples (n_samples, n_params)
-        observables: Observable values (n_samples,)
-        method: Gradient estimation method ('finite_difference' or 'local_linear')
-        epsilon: Perturbation size for finite differences
-
-    Returns:
-        gradients: Gradient vectors (n_samples, n_params)
-    """
-    n_samples, n_params = theta.shape
-    gradients = np.zeros((n_samples, n_params))
-
-    if method == 'finite_difference':
-        # Use central differences on existing samples
-        # Find k-nearest neighbors for each sample
-        from sklearn.neighbors import NearestNeighbors
-
-        k = min(10, n_samples // 10)  # Use 10 neighbors or 10% of data
-        nbrs = NearestNeighbors(n_neighbors=k+1).fit(theta)
-        distances, indices = nbrs.kneighbors(theta)
-
-        for i in range(n_samples):
-            # Skip self (first neighbor)
-            neighbor_idx = indices[i, 1:]
-            neighbor_theta = theta[neighbor_idx]
-            neighbor_obs = observables[neighbor_idx]
-
-            # Fit local linear model: f(θ) ≈ f(θᵢ) + ∇f(θᵢ)ᵀ(θ - θᵢ)
-            delta_theta = neighbor_theta - theta[i]
-            delta_obs = neighbor_obs - observables[i]
-
-            # Least squares: ∇f ≈ (ΔθᵀΔθ)⁻¹ Δθᵀ Δf
-            try:
-                grad = np.linalg.lstsq(delta_theta, delta_obs, rcond=None)[0]
-                gradients[i] = grad
-            except np.linalg.LinAlgError:
-                # Singular matrix, use forward differences
-                if len(neighbor_idx) > 0:
-                    gradients[i] = delta_obs[0] / (np.linalg.norm(delta_theta[0]) + 1e-10) * \
-                                   delta_theta[0] / (np.linalg.norm(delta_theta[0]) + 1e-10)
-
-    elif method == 'local_linear':
-        # Use local linear regression
-        from sklearn.linear_model import LinearRegression
-        from sklearn.neighbors import NearestNeighbors
-
-        k = min(20, n_samples // 5)
-        nbrs = NearestNeighbors(n_neighbors=k+1).fit(theta)
-        distances, indices = nbrs.kneighbors(theta)
-
-        for i in range(n_samples):
-            neighbor_idx = indices[i, 1:]
-            neighbor_theta = theta[neighbor_idx]
-            neighbor_obs = observables[neighbor_idx]
-
-            # Fit local linear model
-            reg = LinearRegression().fit(neighbor_theta - theta[i], neighbor_obs - observables[i])
-            gradients[i] = reg.coef_
-
-    else:
-        raise ValueError(f"Unknown gradient method: {method}")
-
-    return gradients
-
-
-def compute_active_subspace(
-    theta: np.ndarray,
-    observables: np.ndarray,
-    method: str = 'finite_difference'
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Compute active subspace via eigendecomposition of gradient outer product matrix.
-
-    Args:
-        theta: Parameter samples (n_samples, n_params)
-        observables: Observable values (n_samples,)
-        method: Gradient estimation method
-
-    Returns:
-        eigenvalues: Eigenvalues in descending order (n_params,)
-        eigenvectors: Eigenvectors (columns) corresponding to eigenvalues (n_params, n_params)
-    """
-    # Remove NaN values
-    valid = ~np.isnan(observables)
-    theta = theta[valid]
-    observables = observables[valid]
-
-    if len(observables) < 10:
-        raise ValueError("Need at least 10 valid samples for active subspace analysis")
-
-    # Compute gradients
-    print(f"   Computing gradients using {method}...")
-    gradients = compute_active_subspace_gradients(theta, observables, method=method)
-
-    # Compute gradient outer product matrix: M = (1/N) Σᵢ ∇f(θᵢ) ∇f(θᵢ)ᵀ
-    n_samples = gradients.shape[0]
-    M = np.zeros((theta.shape[1], theta.shape[1]))
-    for i in range(n_samples):
-        grad = gradients[i]
-        M += np.outer(grad, grad)
-    M /= n_samples
-
-    # Eigendecomposition (use eigh since M is symmetric)
-    eigenvalues, eigenvectors = np.linalg.eigh(M)
-
-    # Sort in descending order
-    idx = eigenvalues.argsort()[::-1]
-    eigenvalues = eigenvalues[idx]
-    eigenvectors = eigenvectors[:, idx]
-
-    return eigenvalues, eigenvectors
+from typing import List, Optional, Tuple
+import torch
 
 
 def plot_eigenvalue_decay(
-    eigenvalues: np.ndarray,
-    figsize: Tuple[int, int] = (8, 5),
+    eigenvalues: torch.Tensor,
+    param_names: Optional[List[str]] = None,
+    figsize: Tuple[int, int] = (10, 6),
     gap_threshold: float = 10.0,
     show: bool = True
 ) -> Tuple[plt.Figure, plt.Axes]:
@@ -211,7 +87,8 @@ def plot_eigenvalue_decay(
     The gap_threshold parameter identifies significant drops.
 
     Args:
-        eigenvalues: Eigenvalues in descending order
+        eigenvalues: Eigenvalues from ActiveSubspace.find_directions() (descending order)
+        param_names: Optional list of parameter names (for axis labeling)
         figsize: Figure size
         gap_threshold: Ratio threshold for detecting significant eigenvalue gaps
         show: If True, display the plot
@@ -219,16 +96,24 @@ def plot_eigenvalue_decay(
     Returns:
         fig, ax: Matplotlib figure and axes
     """
+    # Convert to numpy
+    if isinstance(eigenvalues, torch.Tensor):
+        eigenvalues = eigenvalues.detach().cpu().numpy()
+
+    # Take absolute value (SBI returns signed eigenvalues)
+    eigenvalues = np.abs(eigenvalues)
+
     fig, ax = plt.subplots(figsize=figsize)
 
     n_eigs = len(eigenvalues)
     indices = np.arange(1, n_eigs + 1)
 
     # Plot eigenvalues
-    ax.semilogy(indices, eigenvalues, 'o-', linewidth=2, markersize=8, color='steelblue')
+    ax.semilogy(indices, eigenvalues, 'o-', linewidth=2, markersize=8, color='steelblue',
+                label='Eigenvalues')
 
     # Add gap detection (where eigenvalue drops significantly)
-    ratios = eigenvalues[:-1] / eigenvalues[1:]
+    ratios = eigenvalues[:-1] / (eigenvalues[1:] + 1e-10)
     if np.any(ratios > gap_threshold):
         gap_idx = np.argmax(ratios > gap_threshold)
         ax.axvline(gap_idx + 1.5, color='red', linestyle='--', linewidth=2,
@@ -238,13 +123,22 @@ def plot_eigenvalue_decay(
         gap_ratio = ratios[gap_idx]
         ax.text(gap_idx + 1.5, eigenvalues[gap_idx],
                 f'  {gap_ratio:.1f}× drop',
-                verticalalignment='center', fontsize=10, color='red')
+                verticalalignment='center', fontsize=10, color='red',
+                fontweight='bold')
 
     ax.set_xlabel('Eigenvalue Index', fontsize=12, fontweight='bold')
-    ax.set_ylabel('Eigenvalue (λ)', fontsize=12, fontweight='bold')
+    ax.set_ylabel('Eigenvalue (|λ|)', fontsize=12, fontweight='bold')
     ax.set_title('Active Subspace Eigenvalue Decay', fontsize=14, fontweight='bold')
+    ax.set_xticks(indices)
     ax.grid(True, alpha=0.3)
     ax.legend(fontsize=10)
+
+    # Add note about dimension
+    n_params = len(eigenvalues)
+    ax.text(0.98, 0.02, f'Total dimensions: {n_params}',
+            transform=ax.transAxes, fontsize=10,
+            verticalalignment='bottom', horizontalalignment='right',
+            bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
 
     plt.tight_layout()
 
@@ -255,8 +149,8 @@ def plot_eigenvalue_decay(
 
 
 def plot_active_weights(
-    eigenvectors: np.ndarray,
-    eigenvalues: np.ndarray,
+    eigenvectors: torch.Tensor,
+    eigenvalues: torch.Tensor,
     param_names: List[str],
     n_active: int = 2,
     figsize: Optional[Tuple[int, int]] = None,
@@ -269,7 +163,7 @@ def plot_active_weights(
     Large magnitude weights indicate important parameters.
 
     Args:
-        eigenvectors: Eigenvectors (columns) from active subspace (n_params, n_params)
+        eigenvectors: Eigenvectors from ActiveSubspace.find_directions() (n_params, n_params)
         eigenvalues: Eigenvalues corresponding to eigenvectors
         param_names: List of parameter names
         n_active: Number of active directions to plot
@@ -279,8 +173,17 @@ def plot_active_weights(
     Returns:
         fig, axes: Matplotlib figure and axes
     """
+    # Convert to numpy
+    if isinstance(eigenvectors, torch.Tensor):
+        eigenvectors = eigenvectors.detach().cpu().numpy()
+    if isinstance(eigenvalues, torch.Tensor):
+        eigenvalues = eigenvalues.detach().cpu().numpy()
+
+    # Take absolute value of eigenvalues
+    eigenvalues = np.abs(eigenvalues)
+
     if figsize is None:
-        figsize = (6 * n_active, 5)
+        figsize = (6 * n_active, max(6, len(param_names) * 0.3))
 
     fig, axes = plt.subplots(1, n_active, figsize=figsize)
     if n_active == 1:
@@ -301,15 +204,15 @@ def plot_active_weights(
         ax.set_yticks(range(len(sorted_names)))
         ax.set_yticklabels(sorted_names, fontsize=9)
         ax.set_xlabel('Weight', fontsize=11, fontweight='bold')
-        ax.set_title(f'Active Direction {i+1}\n(λ = {eigenvalues[i]:.2e})',
+        ax.set_title(f'Active Direction {i+1}\n(|λ| = {eigenvalues[i]:.2e})',
                      fontsize=12, fontweight='bold')
         ax.axvline(0, color='black', linewidth=1)
         ax.grid(True, alpha=0.3, axis='x')
 
-        # Add weight values for top parameters
+        # Add weight values for top 3 parameters
         for j in range(min(3, len(sorted_weights))):
             weight = sorted_weights[j]
-            x_pos = weight + (0.02 if weight > 0 else -0.02)
+            x_pos = weight + (0.02 * np.sign(weight) if weight != 0 else 0.02)
             ha = 'left' if weight > 0 else 'right'
             ax.text(x_pos, j, f'{weight:.3f}',
                    verticalalignment='center', horizontalalignment=ha,
@@ -323,187 +226,140 @@ def plot_active_weights(
     return fig, axes
 
 
-def plot_1d_active_subspace(
-    theta: np.ndarray,
-    observables: np.ndarray,
-    eigenvector_1: np.ndarray,
-    observable_name: str,
-    obs_original: Optional[float] = None,
-    figsize: Tuple[int, int] = (10, 6),
+def plot_1d_active_subspace_density(
+    projected_samples: torch.Tensor,
+    original_samples: torch.Tensor,
+    param_names: List[str],
+    n_bins: int = 50,
+    figsize: Tuple[int, int] = (12, 5),
     show: bool = True
-) -> Tuple[plt.Figure, plt.Axes]:
+) -> Tuple[plt.Figure, np.ndarray]:
     """
-    Plot observable vs. 1D active variable with trend line.
+    Plot density of samples in 1D active subspace.
 
-    The active variable is u = w₁ᵀθ, where w₁ is the first eigenvector.
-    A clear trend indicates the observable depends mainly on this direction.
+    Shows both the marginal density of the active variable and how
+    the original parameters distribute across the active direction.
 
     Args:
-        theta: Parameter samples (n_samples, n_params)
-        observables: Observable values (n_samples,)
-        eigenvector_1: First eigenvector (n_params,)
-        observable_name: Name of observable for labeling
-        obs_original: Observed value to mark on plot (optional)
+        projected_samples: Projected samples from ActiveSubspace.project() (n_samples, 1)
+        original_samples: Original parameter samples (n_samples, n_params)
+        param_names: List of parameter names
+        n_bins: Number of histogram bins
         figsize: Figure size
         show: If True, display the plot
 
     Returns:
-        fig, ax: Matplotlib figure and axes
+        fig, axes: Matplotlib figure and axes
     """
-    # Project parameters onto first active direction
-    active_var = theta @ eigenvector_1
+    # Convert to numpy
+    if isinstance(projected_samples, torch.Tensor):
+        projected_samples = projected_samples.detach().cpu().numpy().flatten()
+    if isinstance(original_samples, torch.Tensor):
+        original_samples = original_samples.detach().cpu().numpy()
 
-    # Remove NaNs
-    valid = ~np.isnan(observables)
-    active_var = active_var[valid]
-    observables = observables[valid]
+    fig, axes = plt.subplots(1, 2, figsize=figsize)
 
-    fig, ax = plt.subplots(figsize=figsize)
+    # Left: Histogram of active variable
+    axes[0].hist(projected_samples, bins=n_bins, density=True, alpha=0.7,
+                color='steelblue', edgecolor='black', linewidth=0.5)
 
-    # Scatter plot
-    ax.scatter(active_var, observables, alpha=0.3, s=20, color='steelblue',
-               edgecolors='none', label='Simulations')
-
-    # Add smoothed trend (using Savitzky-Golay filter)
+    # Add KDE
+    from scipy.stats import gaussian_kde
     try:
-        sorted_idx = np.argsort(active_var)
-        active_sorted = active_var[sorted_idx]
-        obs_sorted = observables[sorted_idx]
+        kde = gaussian_kde(projected_samples)
+        x_range = np.linspace(projected_samples.min(), projected_samples.max(), 200)
+        axes[0].plot(x_range, kde(x_range), 'r-', linewidth=2, label='KDE')
+        axes[0].legend()
+    except Exception:
+        pass
 
-        # Smooth with Savitzky-Golay filter
-        if len(obs_sorted) > 50:
-            window = min(51, len(obs_sorted) // 4)
-            if window % 2 == 0:
-                window += 1
-            obs_smooth = savgol_filter(obs_sorted, window, 3)
-            ax.plot(active_sorted, obs_smooth, 'r-', linewidth=3,
-                    label='Trend', zorder=10)
-    except Exception as e:
-        print(f"   Warning: Could not compute trend line: {e}")
+    axes[0].set_xlabel('Active Variable u₁ᵀθ', fontsize=12, fontweight='bold')
+    axes[0].set_ylabel('Density', fontsize=12, fontweight='bold')
+    axes[0].set_title('1D Active Subspace Density', fontsize=13, fontweight='bold')
+    axes[0].grid(True, alpha=0.3)
 
-    # Add observed value if provided
-    if obs_original is not None:
-        ax.axhline(obs_original, color='green', linestyle='--',
-                   linewidth=2.5, label=f'Observed: {obs_original:.2e}', zorder=5)
+    # Right: Scatter of top 3 parameters vs active variable
+    n_show = min(3, original_samples.shape[1])
+    for i in range(n_show):
+        axes[1].scatter(projected_samples, original_samples[:, i],
+                       alpha=0.3, s=10, label=param_names[i])
 
-        # Check if observed value is within range
-        obs_min, obs_max = observables.min(), observables.max()
-        if obs_original < obs_min or obs_original > obs_max:
-            coverage = "outside"
-            color = "red"
-        elif obs_original < np.percentile(observables, 5) or obs_original > np.percentile(observables, 95):
-            coverage = "in tail"
-            color = "orange"
-        else:
-            coverage = "well-covered"
-            color = "green"
-
-        ax.text(0.02, 0.98, f'Observed is {coverage}',
-                transform=ax.transAxes, fontsize=10, fontweight='bold',
-                verticalalignment='top', color=color,
-                bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
-
-    ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=12, fontweight='bold')
-    ax.set_ylabel(observable_name, fontsize=12, fontweight='bold')
-    ax.set_title(f'1D Active Subspace: {observable_name}',
-                 fontsize=14, fontweight='bold')
-    ax.legend(fontsize=10)
-    ax.grid(True, alpha=0.3)
+    axes[1].set_xlabel('Active Variable u₁ᵀθ', fontsize=12, fontweight='bold')
+    axes[1].set_ylabel('Parameter Value (log space)', fontsize=12, fontweight='bold')
+    axes[1].set_title('Top Parameters vs Active Variable', fontsize=13, fontweight='bold')
+    axes[1].legend(fontsize=9)
+    axes[1].grid(True, alpha=0.3)
 
     plt.tight_layout()
 
     if show:
         plt.show()
 
-    return fig, ax
+    return fig, axes
 
 
-def plot_2d_active_subspace(
-    theta: np.ndarray,
-    observables: np.ndarray,
-    eigenvectors: np.ndarray,
-    observable_name: str,
-    obs_original: Optional[float] = None,
+def plot_2d_active_subspace_density(
+    projected_samples: torch.Tensor,
     figsize: Tuple[int, int] = (10, 8),
+    n_bins: int = 50,
     show: bool = True
 ) -> Tuple[plt.Figure, plt.Axes]:
     """
-    Plot observable vs. 2D active variables with contours.
+    Plot 2D density of samples in active subspace.
 
-    Projects parameters onto first two active directions and shows
-    how the observable varies across this 2D subspace.
+    Shows the joint distribution of the first two active variables.
 
     Args:
-        theta: Parameter samples (n_samples, n_params)
-        observables: Observable values (n_samples,)
-        eigenvectors: Eigenvectors (columns) from active subspace (n_params, n_params)
-        observable_name: Name of observable for labeling
-        obs_original: Observed value to highlight (optional)
+        projected_samples: Projected samples from ActiveSubspace.project() (n_samples, 2)
         figsize: Figure size
+        n_bins: Number of histogram bins per dimension
         show: If True, display the plot
 
     Returns:
         fig, ax: Matplotlib figure and axes
     """
-    # Project onto first two active directions
-    active_var_1 = theta @ eigenvectors[:, 0]
-    active_var_2 = theta @ eigenvectors[:, 1]
+    # Convert to numpy
+    if isinstance(projected_samples, torch.Tensor):
+        projected_samples = projected_samples.detach().cpu().numpy()
 
-    # Remove NaNs
-    valid = ~np.isnan(observables)
-    active_var_1 = active_var_1[valid]
-    active_var_2 = active_var_2[valid]
-    observables_clean = observables[valid]
+    if projected_samples.shape[1] != 2:
+        raise ValueError(f"Expected 2D projected samples, got shape {projected_samples.shape}")
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    # Create contour plot via interpolation
-    try:
-        # Create grid
-        n_grid = 100
-        grid_u1 = np.linspace(active_var_1.min(), active_var_1.max(), n_grid)
-        grid_u2 = np.linspace(active_var_2.min(), active_var_2.max(), n_grid)
-        grid_u1, grid_u2 = np.meshgrid(grid_u1, grid_u2)
+    # 2D histogram
+    h, xedges, yedges = np.histogram2d(
+        projected_samples[:, 0],
+        projected_samples[:, 1],
+        bins=n_bins,
+        density=True
+    )
 
-        # Interpolate observables onto grid
-        grid_obs = griddata((active_var_1, active_var_2), observables_clean,
-                            (grid_u1, grid_u2), method='cubic')
+    # Plot as image
+    extent = [xedges[0], xedges[-1], yedges[0], yedges[-1]]
+    im = ax.imshow(h.T, origin='lower', extent=extent, aspect='auto',
+                   cmap='viridis', interpolation='bilinear')
 
-        # Contour plot
-        levels = 20
-        contour = ax.contourf(grid_u1, grid_u2, grid_obs, levels=levels,
-                              cmap='viridis', alpha=0.8)
-        ax.contour(grid_u1, grid_u2, grid_obs, levels=levels,
-                   colors='black', linewidths=0.5, alpha=0.3)
+    # Add contours
+    from scipy.ndimage import gaussian_filter
+    h_smooth = gaussian_filter(h, sigma=1.0)
+    levels = np.percentile(h_smooth[h_smooth > 0], [10, 30, 50, 70, 90])
+    ax.contour(h_smooth.T, levels=levels, extent=extent,
+              colors='white', linewidths=1.5, alpha=0.5)
 
-        # Add colorbar
-        cbar = plt.colorbar(contour, ax=ax)
-        cbar.set_label(observable_name, fontsize=11, fontweight='bold')
+    # Scatter overlay (subsample for visibility)
+    n_show = min(1000, len(projected_samples))
+    idx = np.random.choice(len(projected_samples), n_show, replace=False)
+    ax.scatter(projected_samples[idx, 0], projected_samples[idx, 1],
+              s=5, alpha=0.3, color='red', edgecolors='none')
 
-    except Exception as e:
-        print(f"   Warning: Could not create contours: {e}")
-
-    # Scatter original points
-    scatter = ax.scatter(active_var_1, active_var_2, c=observables_clean, s=15,
-                        cmap='viridis', edgecolors='black', linewidth=0.3,
-                        alpha=0.6, label='Simulations')
-
-    # Mark observed value if provided
-    if obs_original is not None:
-        # Find points closest to observed value
-        diff = np.abs(observables_clean - obs_original)
-        close_idx = diff < np.percentile(diff, 10)
-
-        if np.any(close_idx):
-            ax.scatter(active_var_1[close_idx], active_var_2[close_idx],
-                       marker='x', s=100, color='red', linewidth=2.5,
-                       label=f'Near observed ({obs_original:.2e})', zorder=10)
-            ax.legend(fontsize=10)
+    # Colorbar
+    cbar = plt.colorbar(im, ax=ax)
+    cbar.set_label('Density', fontsize=11, fontweight='bold')
 
     ax.set_xlabel('Active Variable u₁ᵀθ', fontsize=12, fontweight='bold')
     ax.set_ylabel('Active Variable u₂ᵀθ', fontsize=12, fontweight='bold')
-    ax.set_title(f'2D Active Subspace: {observable_name}',
-                 fontsize=14, fontweight='bold')
+    ax.set_title('2D Active Subspace Density', fontsize=14, fontweight='bold')
     ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
@@ -514,24 +370,22 @@ def plot_2d_active_subspace(
     return fig, ax
 
 
-def plot_active_inactive_variation(
-    theta: np.ndarray,
-    observables: np.ndarray,
-    eigenvectors: np.ndarray,
+def plot_active_inactive_comparison(
+    active_subspace,
+    samples: torch.Tensor,
     n_active: int = 1,
     figsize: Tuple[int, int] = (12, 5),
     show: bool = True
 ) -> Tuple[plt.Figure, np.ndarray]:
     """
-    Compare variation in active vs inactive subspace.
+    Compare samples in active vs inactive subspace projections.
 
-    Active subspace should show clear trend with observable.
-    Inactive subspace should show scatter (no trend).
+    Active subspace should show concentrated density.
+    Inactive subspace should show more diffuse/uniform distribution.
 
     Args:
-        theta: Parameter samples (n_samples, n_params)
-        observables: Observable values (n_samples,)
-        eigenvectors: Eigenvectors (columns) from active subspace (n_params, n_params)
+        active_subspace: SBI ActiveSubspace object (already fitted)
+        samples: Parameter samples to project (n_samples, n_params)
         n_active: Dimension of active subspace
         figsize: Figure size
         show: If True, display the plot
@@ -539,38 +393,44 @@ def plot_active_inactive_variation(
     Returns:
         fig, axes: Matplotlib figure and axes
     """
-    # Remove NaNs
-    valid = ~np.isnan(observables)
-    theta = theta[valid]
-    observables = observables[valid]
-
     # Project onto active and inactive subspaces
-    active_proj = theta @ eigenvectors[:, :n_active]
-    inactive_proj = theta @ eigenvectors[:, n_active:]
+    n_params = samples.shape[1]
+    projected_active = active_subspace.project(samples, num_dimensions=n_active)
+    projected_inactive = active_subspace.project(samples, num_dimensions=n_params - n_active,
+                                                 inactive=True)
+
+    # Convert to numpy
+    if isinstance(projected_active, torch.Tensor):
+        projected_active = projected_active.detach().cpu().numpy()
+    if isinstance(projected_inactive, torch.Tensor):
+        projected_inactive = projected_inactive.detach().cpu().numpy()
 
     fig, axes = plt.subplots(1, 2, figsize=figsize)
 
-    # Active subspace: should show trend
+    # Active subspace: should show concentrated density
     if n_active == 1:
-        axes[0].scatter(active_proj, observables, alpha=0.3, s=20, color='steelblue')
+        axes[0].hist(projected_active.flatten(), bins=50, density=True,
+                    alpha=0.7, color='steelblue', edgecolor='black', linewidth=0.5)
         axes[0].set_xlabel('Active Variable u₁ᵀθ', fontsize=11, fontweight='bold')
     else:
         # Use norm of projection for multi-D
-        active_norm = np.linalg.norm(active_proj, axis=1)
-        axes[0].scatter(active_norm, observables, alpha=0.3, s=20, color='steelblue')
+        active_norm = np.linalg.norm(projected_active, axis=1)
+        axes[0].hist(active_norm, bins=50, density=True,
+                    alpha=0.7, color='steelblue', edgecolor='black', linewidth=0.5)
         axes[0].set_xlabel('||Active Projection||', fontsize=11, fontweight='bold')
 
-    axes[0].set_ylabel('Observable', fontsize=11, fontweight='bold')
-    axes[0].set_title('Active Subspace\n(should show trend)', fontsize=12, fontweight='bold')
+    axes[0].set_ylabel('Density', fontsize=11, fontweight='bold')
+    axes[0].set_title('Active Subspace\n(should be concentrated)', fontsize=12, fontweight='bold')
     axes[0].grid(True, alpha=0.3)
 
-    # Inactive subspace: should show scatter (no trend)
-    if inactive_proj.shape[1] > 0:
-        inactive_norm = np.linalg.norm(inactive_proj, axis=1)
-        axes[1].scatter(inactive_norm, observables, alpha=0.3, s=20, color='gray')
+    # Inactive subspace: should show diffuse distribution
+    if projected_inactive.shape[1] > 0:
+        inactive_norm = np.linalg.norm(projected_inactive, axis=1)
+        axes[1].hist(inactive_norm, bins=50, density=True,
+                    alpha=0.7, color='gray', edgecolor='black', linewidth=0.5)
         axes[1].set_xlabel('||Inactive Projection||', fontsize=11, fontweight='bold')
-        axes[1].set_ylabel('Observable', fontsize=11, fontweight='bold')
-        axes[1].set_title('Inactive Subspace\n(should show scatter)', fontsize=12, fontweight='bold')
+        axes[1].set_ylabel('Density', fontsize=11, fontweight='bold')
+        axes[1].set_title('Inactive Subspace\n(should be diffuse)', fontsize=12, fontweight='bold')
         axes[1].grid(True, alpha=0.3)
     else:
         axes[1].text(0.5, 0.5, 'No inactive subspace\n(all dimensions active)',
@@ -587,102 +447,62 @@ def plot_active_inactive_variation(
     return fig, axes
 
 
-def plot_eigenvector_bootstrap(
-    theta: np.ndarray,
-    observables: np.ndarray,
+def plot_parameter_projection_matrix(
+    eigenvectors: torch.Tensor,
     param_names: List[str],
-    n_bootstrap: int = 100,
-    method: str = 'finite_difference',
-    figsize: Tuple[int, int] = (10, 6),
+    n_active: int = 3,
+    figsize: Tuple[int, int] = (10, 8),
     show: bool = True
 ) -> Tuple[plt.Figure, plt.Axes]:
     """
-    Bootstrap to get confidence intervals on eigenvector components.
+    Plot parameter projection matrix as a heatmap.
 
-    Assesses uncertainty in the active directions by resampling.
-    Tight confidence intervals indicate robust active directions.
+    Shows the full weight matrix for the first n_active directions.
+    Useful for understanding parameter combinations.
 
     Args:
-        theta: Parameter samples (n_samples, n_params)
-        observables: Observable values (n_samples,)
+        eigenvectors: Eigenvectors from ActiveSubspace.find_directions() (n_params, n_params)
         param_names: List of parameter names
-        n_bootstrap: Number of bootstrap samples
-        method: Gradient estimation method
+        n_active: Number of active directions to show
         figsize: Figure size
         show: If True, display the plot
 
     Returns:
         fig, ax: Matplotlib figure and axes
     """
-    # Remove NaNs
-    valid = ~np.isnan(observables)
-    theta = theta[valid]
-    observables = observables[valid]
+    # Convert to numpy
+    if isinstance(eigenvectors, torch.Tensor):
+        eigenvectors = eigenvectors.detach().cpu().numpy()
 
-    n_params = theta.shape[1]
-    n_samples = theta.shape[0]
+    # Take first n_active eigenvectors
+    weight_matrix = eigenvectors[:, :n_active]
 
-    print(f"   Running {n_bootstrap} bootstrap iterations...")
-
-    # Bootstrap
-    eigenvector_samples = []
-    for b in range(n_bootstrap):
-        if (b + 1) % 20 == 0:
-            print(f"     Bootstrap iteration {b+1}/{n_bootstrap}")
-
-        # Resample
-        idx = np.random.choice(n_samples, n_samples, replace=True)
-        theta_boot = theta[idx]
-        obs_boot = observables[idx]
-
-        # Compute active subspace
-        try:
-            eigenvalues, eigenvectors = compute_active_subspace(theta_boot, obs_boot, method=method)
-
-            # Ensure consistent sign (align with first bootstrap sample)
-            if len(eigenvector_samples) > 0:
-                # Flip sign if dot product is negative
-                if np.dot(eigenvectors[:, 0], eigenvector_samples[0]) < 0:
-                    eigenvectors[:, 0] *= -1
-
-            eigenvector_samples.append(eigenvectors[:, 0])
-        except Exception as e:
-            print(f"     Warning: Bootstrap iteration {b+1} failed: {e}")
-            continue
-
-    if len(eigenvector_samples) == 0:
-        raise ValueError("All bootstrap iterations failed")
-
-    eigenvector_samples = np.array(eigenvector_samples)
-
-    # Compute mean and confidence intervals
-    mean_weights = np.mean(eigenvector_samples, axis=0)
-    lower_ci = np.percentile(eigenvector_samples, 2.5, axis=0)
-    upper_ci = np.percentile(eigenvector_samples, 97.5, axis=0)
-
-    # Plot
     fig, ax = plt.subplots(figsize=figsize)
 
-    # Sort by absolute mean weight
-    sorted_idx = np.argsort(np.abs(mean_weights))[::-1]
+    # Plot heatmap
+    im = ax.imshow(weight_matrix, cmap='RdBu_r', aspect='auto',
+                   vmin=-np.abs(weight_matrix).max(),
+                   vmax=np.abs(weight_matrix).max())
 
-    y_pos = np.arange(n_params)
-    colors = ['red' if mean_weights[i] < 0 else 'steelblue' for i in sorted_idx]
-    ax.barh(y_pos, mean_weights[sorted_idx], color=colors, alpha=0.7)
+    # Set ticks
+    ax.set_xticks(np.arange(n_active))
+    ax.set_xticklabels([f'u{i+1}' for i in range(n_active)], fontsize=11, fontweight='bold')
+    ax.set_yticks(np.arange(len(param_names)))
+    ax.set_yticklabels(param_names, fontsize=9)
 
-    # Add error bars
-    ax.errorbar(mean_weights[sorted_idx], y_pos,
-                xerr=[mean_weights[sorted_idx] - lower_ci[sorted_idx],
-                      upper_ci[sorted_idx] - mean_weights[sorted_idx]],
-                fmt='none', ecolor='black', capsize=4, linewidth=2)
+    # Add colorbar
+    cbar = plt.colorbar(im, ax=ax)
+    cbar.set_label('Weight', fontsize=11, fontweight='bold')
 
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels([param_names[i] for i in sorted_idx], fontsize=9)
-    ax.set_xlabel('Weight (95% CI)', fontsize=12, fontweight='bold')
-    ax.set_title(f'First Active Direction (Bootstrap n={len(eigenvector_samples)})',
+    # Add grid
+    ax.set_xticks(np.arange(n_active + 1) - 0.5, minor=True)
+    ax.set_yticks(np.arange(len(param_names) + 1) - 0.5, minor=True)
+    ax.grid(which='minor', color='black', linestyle='-', linewidth=0.5)
+
+    ax.set_xlabel('Active Direction', fontsize=12, fontweight='bold')
+    ax.set_ylabel('Parameter', fontsize=12, fontweight='bold')
+    ax.set_title('Parameter-to-Active Direction Projection Matrix',
                  fontsize=14, fontweight='bold')
-    ax.axvline(0, color='black', linewidth=1)
-    ax.grid(True, alpha=0.3, axis='x')
 
     plt.tight_layout()
 
