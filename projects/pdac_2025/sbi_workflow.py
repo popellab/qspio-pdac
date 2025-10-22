@@ -243,7 +243,7 @@ post_samples_dict = convert_posterior_samples_to_original_space(post_samples, pa
 print("\n📊 Plotting posterior marginal distributions...")
 fig_post, axes_post = plot_posterior_marginals(
     post_samples_dict,
-    log_scale=False,
+    log_transform=True,
     priors_csv=PRIORS_CSV,
     credible_intervals=[0.95],
     figsize=(16, 12)
@@ -274,7 +274,7 @@ fig_pairs, axes_pairs = plot_posterior_pairs(
     param_names_subset=selected_params,
     all_param_names=param_names,  # Needed for combined format
     priors_csv=PRIORS_CSV,
-    log_scale=False,
+    log_transform=True,
     credible_intervals=[0.95],
     contour_levels=[0.68, 0.95]
 )

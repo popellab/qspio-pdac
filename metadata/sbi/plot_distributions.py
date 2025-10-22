@@ -51,6 +51,7 @@ def plot_posterior_marginals(
     figsize=(16, 12),
     max_cols=4,
     bins=50,
+    log_transform=False,
     log_scale=False,
     credible_intervals=None,
     show=True
@@ -66,6 +67,7 @@ def plot_posterior_marginals(
         figsize: Figure size in inches (width, height)
         max_cols: Maximum number of columns in subplot grid
         bins: Number of bins for histograms
+        log_transform: If True, apply log10 transformation to samples before plotting
         log_scale: If True, use log scale for x-axis (default: False)
         credible_intervals: List of credible interval levels to show as shaded regions
                            (e.g., [0.5, 0.95] for 50% and 95% CIs). None for no intervals.
@@ -123,6 +125,21 @@ def plot_posterior_marginals(
 
         # Get samples for this parameter
         param_vals = param_samples[:, idx]
+
+        # Apply log transformation if requested
+        if log_transform:
+            # Filter out non-positive values before log transform
+            param_vals = param_vals[param_vals > 0]
+
+            if len(param_vals) == 0:
+                print(f"Warning: Skipping {param_name} - no positive values for log transform")
+                ax.text(0.5, 0.5, f'No positive values\nfor {param_name}',
+                       ha='center', va='center', transform=ax.transAxes)
+                ax.set_visible(False)
+                continue
+
+            # Apply log10 transformation
+            param_vals = np.log10(param_vals)
 
         # Plot credible intervals as shaded regions (behind histogram)
         if credible_intervals is not None:
@@ -187,7 +204,10 @@ def plot_posterior_marginals(
 
         # Formatting with units
         units = units_dict.get(param_name, '')
-        xlabel = f'{param_name} ({units})' if units else param_name
+        if log_transform:
+            xlabel = f'log₁₀({param_name}) ({units})' if units else f'log₁₀({param_name})'
+        else:
+            xlabel = f'{param_name} ({units})' if units else param_name
         ax.set_xlabel(xlabel, fontsize=11, fontweight='bold')
         ax.set_yticks([])
 
@@ -230,6 +250,7 @@ def plot_posterior_pairs(
     priors_csv=None,
     true_values=None,
     bins=30,
+    log_transform=False,
     log_scale=False,
     credible_intervals=None,
     contour_levels=[0.68, 0.95],
@@ -247,6 +268,7 @@ def plot_posterior_pairs(
         priors_csv: Optional path to priors CSV for extracting units
         true_values: Optional dict or array of true parameter values to overlay
         bins: Number of bins for histograms (default: 30)
+        log_transform: If True, apply log10 transformation to samples before plotting
         log_scale: If True, use log scale for axes (default: False)
         credible_intervals: List of credible interval levels for diagonal plots
         contour_levels: List of probability levels for contours (default: [0.68, 0.95])
@@ -279,6 +301,20 @@ def plot_posterior_pairs(
                 arr = arr.flatten()
             param_arrays.append(arr)
         param_samples = np.column_stack(param_arrays)
+
+    # Apply log transformation if requested
+    if log_transform:
+        # Filter out non-positive values
+        mask = np.all(param_samples > 0, axis=1)
+        if np.sum(mask) == 0:
+            raise ValueError("No samples with all positive values for log transform")
+        param_samples = param_samples[mask, :]
+
+        # Apply log10 transformation
+        param_samples = np.log10(param_samples)
+
+        if np.sum(~mask) > 0:
+            print(f"Warning: Filtered out {np.sum(~mask)} samples with non-positive values")
 
     n_params = len(param_names_subset)
 
@@ -437,7 +473,10 @@ def plot_posterior_pairs(
             if i == n_params - 1:
                 # Bottom row: x-labels
                 units = units_dict.get(param_names_subset[j], '')
-                xlabel = f'{param_names_subset[j]}\n({units})' if units else param_names_subset[j]
+                if log_transform:
+                    xlabel = f'log₁₀({param_names_subset[j]})\n({units})' if units else f'log₁₀({param_names_subset[j]})'
+                else:
+                    xlabel = f'{param_names_subset[j]}\n({units})' if units else param_names_subset[j]
                 ax.set_xlabel(xlabel, fontsize=10, fontweight='bold')
             else:
                 ax.set_xticks([])
@@ -445,7 +484,10 @@ def plot_posterior_pairs(
             if j == 0 and i > 0:
                 # Left column: y-labels
                 units = units_dict.get(param_names_subset[i], '')
-                ylabel = f'{param_names_subset[i]}\n({units})' if units else param_names_subset[i]
+                if log_transform:
+                    ylabel = f'log₁₀({param_names_subset[i]})\n({units})' if units else f'log₁₀({param_names_subset[i]})'
+                else:
+                    ylabel = f'{param_names_subset[i]}\n({units})' if units else param_names_subset[i]
                 ax.set_ylabel(ylabel, fontsize=10, fontweight='bold')
             else:
                 if i != j:  # Don't hide y-ticks on diagonal
