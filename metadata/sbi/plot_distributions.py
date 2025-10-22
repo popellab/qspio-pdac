@@ -8,7 +8,8 @@ Provides plotting utilities for visualizing parameter distributions
 Usage:
     from metadata.sbi.plot_distributions import (
         plot_posterior_marginals,
-        plot_posterior_pairs
+        plot_posterior_pairs,
+        plot_posterior_vs_prior_marginals
     )
 
     # Plot marginal distributions
@@ -25,6 +26,14 @@ Usage:
         param_names_subset=['param1', 'param2', 'param3'],
         priors_csv='priors.csv',
         contour_levels=[0.68, 0.95]
+    )
+
+    # Compare posterior to prior
+    fig, axes = plot_posterior_vs_prior_marginals(
+        post_samples,
+        priors_csv='priors.csv',
+        param_names=param_names,
+        n_prior_samples=5000
     )
 """
 
@@ -443,6 +452,231 @@ def plot_posterior_pairs(
                     ax.set_yticks([])
 
             ax.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+
+    if show:
+        plt.show()
+
+    return fig, axes
+
+
+def plot_posterior_vs_prior_marginals(
+    samples_dict,
+    priors_csv,
+    param_names=None,
+    n_prior_samples=5000,
+    true_values=None,
+    figsize=(16, 12),
+    max_cols=4,
+    bins=50,
+    log_scale=False,
+    credible_intervals=None,
+    show=True
+):
+    """
+    Plot posterior marginals overlaid with prior distributions.
+
+    Useful for visualizing how much the posterior has shifted from the prior
+    after observing data. The prior is shown as a semi-transparent histogram
+    behind the posterior distribution.
+
+    Args:
+        samples_dict: Dictionary from workflow.sample() containing posterior samples
+        priors_csv: Path to priors CSV file (REQUIRED)
+        param_names: Optional list of parameter names (auto-extracted if None)
+        n_prior_samples: Number of samples to draw from prior for visualization
+        true_values: Optional dict or array of true parameter values to overlay
+        figsize: Figure size in inches (width, height)
+        max_cols: Maximum number of columns in subplot grid
+        bins: Number of bins for histograms
+        log_scale: If True, use log scale for x-axis (default: False)
+        credible_intervals: List of credible interval levels for posterior
+                           (e.g., [0.5, 0.95]). None for no intervals.
+        show: If True, display the plot
+
+    Returns:
+        fig, axes: Matplotlib figure and axes objects
+
+    Example:
+        >>> fig, axes = plot_posterior_vs_prior_marginals(
+        ...     post_samples,
+        ...     priors_csv='priors.csv',
+        ...     param_names=['k_C1_growth', 'k_C1_death'],
+        ...     credible_intervals=[0.95]
+        ... )
+    """
+    if priors_csv is None:
+        raise ValueError("priors_csv is required for prior vs posterior comparison")
+
+    # Load priors and sample from them
+    from metadata.priors.load_sbi_priors import load_prior, get_param_names as load_param_names
+
+    # Load parameter names from CSV if not provided
+    if param_names is None:
+        param_names = load_param_names(priors_csv)
+
+    # Load prior and sample
+    prior = load_prior(priors_csv)
+    prior_samples = prior.sample((n_prior_samples,)).detach().numpy()
+
+    # Ensure prior_samples is 2D
+    if prior_samples.ndim == 1:
+        prior_samples = prior_samples.reshape(-1, 1)
+
+    # Load units from priors CSV
+    units_dict = {}
+    priors_df = pd.read_csv(priors_csv)
+    if 'units' in priors_df.columns:
+        units_dict = dict(zip(priors_df['name'], priors_df['units']))
+
+    # Extract posterior samples
+    if 'inference_variables' in samples_dict:
+        # Combined format: (num_samples, num_params)
+        post_samples = samples_dict['inference_variables']
+        if param_names is None:
+            param_names = [f'param_{i}' for i in range(post_samples.shape[1])]
+    else:
+        # Individual parameter format
+        if param_names is None:
+            special_keys = {'inference_variables', 'inference_conditions', 'summary_variables'}
+            param_names = [k for k in samples_dict.keys() if k not in special_keys]
+
+        param_arrays = []
+        for name in param_names:
+            arr = samples_dict[name]
+            if arr.ndim > 1:
+                arr = arr.flatten()
+            param_arrays.append(arr)
+        post_samples = np.column_stack(param_arrays)
+
+    n_params = len(param_names)
+    n_cols = min(max_cols, n_params)
+    n_rows = int(np.ceil(n_params / n_cols))
+
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize)
+    if n_rows == 1 and n_cols == 1:
+        axes = np.array([[axes]])
+    elif n_rows == 1:
+        axes = axes.reshape(1, -1)
+    elif n_cols == 1:
+        axes = axes.reshape(-1, 1)
+
+    for idx, param_name in enumerate(param_names):
+        row = idx // n_cols
+        col = idx % n_cols
+        ax = axes[row, col]
+
+        # Get samples for this parameter
+        post_vals = post_samples[:, idx]
+        prior_vals = prior_samples[:, idx]
+
+        # Determine x-axis range that includes both prior and posterior
+        all_vals = np.concatenate([prior_vals, post_vals])
+        x_min, x_max = all_vals.min(), all_vals.max()
+
+        # Create appropriate bins based on scale
+        if log_scale:
+            # Use logarithmically-spaced bins for log scale
+            vals_pos = all_vals[all_vals > 0]
+            if len(vals_pos) > 0:
+                bin_edges = np.logspace(np.log10(vals_pos.min()),
+                                       np.log10(vals_pos.max()),
+                                       bins + 1)
+            else:
+                bin_edges = bins
+        else:
+            # Use linear bins spanning both distributions
+            bin_edges = np.linspace(x_min, x_max, bins + 1)
+
+        # Plot PRIOR first (background, lighter color)
+        ax.hist(prior_vals, bins=bin_edges, density=True, alpha=0.3,
+                color='gray', edgecolor='darkgray', linewidth=0.5, label='Prior')
+
+        # Add prior KDE
+        prior_kde = gaussian_kde(prior_vals)
+        x_range = np.linspace(x_min, x_max, 200)
+        ax.plot(x_range, prior_kde(x_range), '--', color='gray',
+                linewidth=2, alpha=0.7)
+
+        # Plot credible intervals for POSTERIOR as shaded regions
+        if credible_intervals is not None:
+            sorted_cis = sorted(credible_intervals, reverse=True)
+            for ci_level in sorted_cis:
+                lower_percentile = (1 - ci_level) / 2 * 100
+                upper_percentile = (1 - (1 - ci_level) / 2) * 100
+                ci_lower = np.percentile(post_vals, lower_percentile)
+                ci_upper = np.percentile(post_vals, upper_percentile)
+
+                # Shade with blue tint for posterior
+                alpha = 0.12 + (ci_level - min(sorted_cis)) / (max(sorted_cis) - min(sorted_cis) + 0.01) * 0.15
+                ax.axvspan(ci_lower, ci_upper, alpha=alpha, color='steelblue')
+
+        # Plot POSTERIOR (foreground, darker color)
+        ax.hist(post_vals, bins=bin_edges, density=True, alpha=0.6,
+                color='steelblue', edgecolor='black', linewidth=0.5, label='Posterior')
+
+        # Add posterior KDE
+        post_kde = gaussian_kde(post_vals)
+        ax.plot(x_range, post_kde(x_range), '-', color='darkblue',
+                linewidth=2, label='Posterior KDE')
+
+        # Add posterior mean and median
+        post_mean = np.mean(post_vals)
+        post_median = np.median(post_vals)
+        ax.axvline(post_mean, color='orange', linestyle='-', linewidth=2,
+                  label=f'Post. Mean ({post_mean:.1e})')
+        ax.axvline(post_median, color='purple', linestyle='--', linewidth=2,
+                  label=f'Post. Median ({post_median:.1e})')
+
+        # Add prior mean for comparison
+        prior_mean = np.mean(prior_vals)
+        ax.axvline(prior_mean, color='darkgray', linestyle=':', linewidth=2,
+                  alpha=0.7, label=f'Prior Mean ({prior_mean:.1e})')
+
+        # Add true value if provided
+        if true_values is not None:
+            if isinstance(true_values, dict) and param_name in true_values:
+                true_val = true_values[param_name]
+            elif isinstance(true_values, (np.ndarray, list)) and idx < len(true_values):
+                true_val = true_values[idx]
+            else:
+                true_val = None
+
+            if true_val is not None:
+                ax.axvline(true_val, color='green', linestyle='--',
+                          linewidth=2, label=f'True ({true_val:.1e})')
+
+        # Formatting with units
+        units = units_dict.get(param_name, '')
+        xlabel = f'{param_name} ({units})' if units else param_name
+        ax.set_xlabel(xlabel, fontsize=11, fontweight='bold')
+        ax.set_ylabel('Density', fontsize=10)
+
+        # Apply log scale if requested
+        if log_scale:
+            ax.set_xscale('log')
+        else:
+            # Format x-axis ticks in scientific notation
+            from matplotlib.ticker import ScalarFormatter
+            formatter = ScalarFormatter(useMathText=True)
+            formatter.set_scientific(True)
+            formatter.set_powerlimits((-2, 2))
+            ax.xaxis.set_major_formatter(formatter)
+            ax.ticklabel_format(style='sci', axis='x', scilimits=(-2, 2), useMathText=True)
+            ax.locator_params(axis='x', nbins=5)
+
+        ax.grid(True, alpha=0.3)
+        ax.legend(fontsize=7, loc='best')
+
+        # Add title showing comparison
+        ax.set_title("Prior vs Posterior", fontsize=9, fontweight='bold')
+
+    # Hide unused subplots
+    for idx in range(n_params, n_rows * n_cols):
+        row = idx // n_cols
+        col = idx % n_cols
+        axes[row, col].set_visible(False)
 
     plt.tight_layout()
 
