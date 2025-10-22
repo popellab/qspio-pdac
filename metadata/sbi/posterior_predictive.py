@@ -848,8 +848,8 @@ def plot_ppc_histograms(
                 clipped_note = f" ({pct_clipped:.1f}% clipped)"
 
         # Add p-value to title (with clipping note if applicable)
-        title = f'p = {p_value:.3f}{clipped_note}'
-        ax.set_title(title, fontsize=10, fontweight='bold')
+        subplot_title = f'p = {p_value:.3f}{clipped_note}'
+        ax.set_title(subplot_title, fontsize=10, fontweight='bold')
 
         # Set x-axis label with log prefix if transformed
         xlabel = f'{label_prefix}({test_stat_name})' if label_prefix else test_stat_name
