@@ -626,7 +626,7 @@ def plot_posterior_vs_prior_marginals(
         # Add posterior KDE
         post_kde = gaussian_kde(post_vals)
         ax.plot(x_range, post_kde(x_range), '-', color='darkblue',
-                linewidth=2, label='Posterior KDE')
+                linewidth=2)
 
         # Add true value if provided
         if true_values is not None:
@@ -666,9 +666,6 @@ def plot_posterior_vs_prior_marginals(
 
         ax.grid(True, alpha=0.3)
         ax.legend(fontsize=7, loc='best')
-
-        # Add title showing comparison
-        ax.set_title("Prior vs Posterior", fontsize=9, fontweight='bold')
 
     # Hide unused subplots
     for idx in range(n_params, n_rows * n_cols):
