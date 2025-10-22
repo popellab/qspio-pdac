@@ -174,6 +174,7 @@ print("="*80)
 # Load observed data for comparison
 print(f"\n📊 Loading observed data...")
 obs_original_for_prior_ppc = get_observed_data(TEST_STATS_CSV)
+
 print(f"   ✓ Loaded {len(obs_original_for_prior_ppc)} observed test statistics")
 
 # Generate prior predictive checks (200 samples)
@@ -328,9 +329,10 @@ print("\n" + "="*80)
 print("POSTERIOR PREDICTIVE CHECKS")
 print("="*80)
 
-# Generate PPCs using subset of posterior samples (200 for speed)
-print(f"\n🔮 Generating posterior predictive checks (200 samples)...")
-ppc_samples = {k: v[:200] for k, v in post_samples_dict.items()}
+# Generate PPCs using subset of posterior samples (shared with active subspace analysis)
+n_samples_for_analysis = 200  # Used for both PPCs and active subspace
+print(f"\n🔮 Generating posterior predictive checks ({n_samples_for_analysis} samples)...")
+ppc_samples = {k: v[:n_samples_for_analysis] for k, v in post_samples_dict.items()}
 ppc_results = generate_posterior_predictive_checks(
     posterior_samples=ppc_samples,
     observed_data=obs_original,
@@ -395,6 +397,112 @@ fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
 fig_spaghetti.savefig('projects/pdac_2025/figures/posterior_predictive_spaghetti.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_spaghetti.png")
 plt.show()
+
+# ============================================================================
+# 10. Active Subspace Analysis
+# ============================================================================
+print("\n" + "="*80)
+print("ACTIVE SUBSPACE ANALYSIS")
+print("="*80)
+
+from sbi.analysis import ActiveSubspace
+from metadata.sbi.active_subspace import (
+    plot_eigenvalue_decay,
+    plot_active_weights,
+    plot_1d_active_subspace_density,
+    plot_2d_active_subspace_density,
+    plot_observables_vs_active_subspace,
+    plot_active_inactive_comparison
+)
+
+# Create ActiveSubspace from posterior (after training)
+print("\n📊 Creating active subspace analyzer...")
+posterior_with_default = posterior.set_default_x(obs_transformed_tensor)
+active_subspace = ActiveSubspace(posterior_with_default)
+
+# Find active directions
+print("🔍 Finding active directions via Hessian analysis...")
+eigenvalues, eigenvectors = active_subspace.find_directions(
+    posterior_log_prob_as_property=True
+)
+print(f"   ✓ Found {len(eigenvalues)} eigendirections")
+
+# 1. Eigenvalue decay plot
+print("\n📊 Plotting eigenvalue decay...")
+fig_eig, ax_eig = plot_eigenvalue_decay(eigenvalues, param_names)
+fig_eig.savefig('projects/pdac_2025/figures/active_subspace_eigenvalues.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_eigenvalues.png")
+plt.show()
+
+# 2. Parameter weights in active directions
+print("\n📊 Plotting parameter weights for active directions...")
+fig_weights, axes_weights = plot_active_weights(eigenvectors, eigenvalues, param_names, n_active=2)
+fig_weights.savefig('projects/pdac_2025/figures/active_subspace_weights.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_weights.png")
+plt.show()
+
+# Use same subset of posterior samples as PPCs (Section 8)
+print(f"\n📊 Using first {n_samples_for_analysis} posterior samples (same as PPCs)...")
+post_samples_subset = post_samples[:n_samples_for_analysis]
+
+# 3. 1D active subspace density
+print("\n📊 Plotting 1D active subspace density...")
+projected_1d = active_subspace.project(post_samples_subset, num_dimensions=1)
+fig_1d, axes_1d = plot_1d_active_subspace_density(projected_1d, post_samples_subset, param_names)
+fig_1d.savefig('projects/pdac_2025/figures/active_subspace_1d_density.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_1d_density.png")
+plt.show()
+
+# 4. 2D active subspace density
+print("\n📊 Plotting 2D active subspace density...")
+projected_2d = active_subspace.project(post_samples_subset, num_dimensions=2)
+fig_2d, ax_2d = plot_2d_active_subspace_density(projected_2d)
+fig_2d.savefig('projects/pdac_2025/figures/active_subspace_2d_density.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_2d_density.png")
+plt.show()
+
+# # 5. Active vs inactive comparison
+# print("\n📊 Comparing active vs inactive subspace projections...")
+# fig_comp, axes_comp = plot_active_inactive_comparison(active_subspace, post_samples_subset, n_active=1)
+# fig_comp.savefig('projects/pdac_2025/figures/active_subspace_comparison.png', dpi=150, bbox_inches='tight')
+# print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_comparison.png")
+# plt.show()
+
+# 6. Observables vs active subspace
+print("\n📊 Analyzing observables vs active subspace...")
+print("   Generating observables using posterior samples (with caching)...")
+
+# Extract observables from results
+observables_active = ppc_results['predictive_test_stats']
+print(f"   ✓ Generated {observables_active.shape[0]} observable vectors (using cached pool)")
+
+# Plot observables vs active subspace (2D)
+print("\n📊 Plotting observables vs 2D active subspace...")
+fig_obs_2d, axes_obs_2d = plot_observables_vs_active_subspace(
+    active_subspace,
+    post_samples_subset,
+    observables_active,
+    observable_names,
+    n_active=2
+)
+fig_obs_2d.savefig('projects/pdac_2025/figures/active_subspace_observables_2d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_observables_2d.png")
+plt.show()
+
+# Plot observables vs active subspace (1D)
+print("\n📊 Plotting observables vs 1D active subspace...")
+fig_obs_1d, axes_obs_1d = plot_observables_vs_active_subspace(
+    active_subspace,
+    post_samples_subset,
+    observables_active,
+    observable_names,
+    n_active=1
+)
+fig_obs_1d.savefig('projects/pdac_2025/figures/active_subspace_observables_1d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_observables_1d.png")
+plt.show()
+
+print("\n✓ Active subspace analysis complete")
 
 print("\n" + "="*80)
 print("SBI WORKFLOW COMPLETE")
