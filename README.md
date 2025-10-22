@@ -1,5 +1,9 @@
 # QSPIO PDAC
 
+[![Python Tests](https://github.com/jeliason/qspio-pdac/actions/workflows/python-tests.yml/badge.svg)](https://github.com/jeliason/qspio-pdac/actions/workflows/python-tests.yml)
+[![codecov](https://codecov.io/gh/jeliason/qspio-pdac/branch/main/graph/badge.svg)](https://codecov.io/gh/jeliason/qspio-pdac)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+
 A quantitative systems pharmacology (QSP) modeling framework specifically designed for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation and analysis.
 
 ## Overview
