@@ -734,7 +734,7 @@ def plot_ppc_histograms(
 
         # Set x-axis label with log prefix if transformed
         xlabel = f'{label_prefix}({test_stat_name})' if label_prefix else test_stat_name
-        ax.set_xlabel(xlabel, fontsize=9)
+        ax.set_xlabel(xlabel, fontsize=9, fontweight='bold')
         ax.set_ylabel('Density', fontsize=9)
         ax.legend(fontsize=7)
         ax.grid(True, alpha=0.3)
