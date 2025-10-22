@@ -306,10 +306,10 @@ fig_ppc, axes_ppc = plot_ppc_histograms(
     max_cols=3,
     bins=30,
     log_transform='auto',  # Automatically detect and transform log-normal statistics
-    clip_outliers=False,  # No longer needed with log transform
-    show=False,
-    save_path='projects/pdac_2025/figures/posterior_predictive_checks.png'
+    clip_outliers=False  # No longer needed with log transform
 )
+fig_ppc.savefig('projects/pdac_2025/figures/posterior_predictive_checks.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_checks.png")
 plt.show()
 
 # ============================================================================
@@ -351,10 +351,10 @@ fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
     alpha=0.2,
     show_median=True,
     show_credible=True,
-    credible_level=0.95,
-    show=False,
-    save_path='projects/pdac_2025/figures/posterior_predictive_spaghetti.png'
+    credible_level=0.95
 )
+fig_spaghetti.savefig('projects/pdac_2025/figures/posterior_predictive_spaghetti.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_spaghetti.png")
 plt.show()
 
 print("\n" + "="*80)
