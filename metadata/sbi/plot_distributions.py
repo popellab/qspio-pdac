@@ -470,6 +470,7 @@ def plot_posterior_vs_prior_marginals(
     figsize=(16, 12),
     max_cols=4,
     bins=50,
+    log_transform=False,
     log_scale=False,
     credible_intervals=None,
     show=True
@@ -490,6 +491,8 @@ def plot_posterior_vs_prior_marginals(
         figsize: Figure size in inches (width, height)
         max_cols: Maximum number of columns in subplot grid
         bins: Number of bins for histograms
+        log_transform: If True, apply log10 transformation to both prior and posterior
+                       values before plotting (useful for log-distributed parameters)
         log_scale: If True, use log scale for x-axis (default: False)
         credible_intervals: List of credible interval levels for posterior
                            (e.g., [0.5, 0.95]). None for no intervals.
@@ -503,7 +506,7 @@ def plot_posterior_vs_prior_marginals(
         ...     post_samples,
         ...     priors_csv='priors.csv',
         ...     param_names=['k_C1_growth', 'k_C1_death'],
-        ...     credible_intervals=[0.95]
+        ...     log_transform=True
         ... )
     """
     if priors_csv is None:
@@ -571,6 +574,23 @@ def plot_posterior_vs_prior_marginals(
         post_vals = post_samples[:, idx]
         prior_vals = prior_samples[:, idx]
 
+        # Apply log transformation if requested
+        if log_transform:
+            # Filter out non-positive values before log transform
+            post_vals = post_vals[post_vals > 0]
+            prior_vals = prior_vals[prior_vals > 0]
+
+            if len(post_vals) == 0 or len(prior_vals) == 0:
+                print(f"Warning: Skipping {param_name} - no positive values for log transform")
+                ax.text(0.5, 0.5, f'No positive values\nfor {param_name}',
+                       ha='center', va='center', transform=ax.transAxes)
+                ax.set_visible(False)
+                continue
+
+            # Apply log10 transformation
+            post_vals = np.log10(post_vals)
+            prior_vals = np.log10(prior_vals)
+
         # Determine x-axis range that includes both prior and posterior
         all_vals = np.concatenate([prior_vals, post_vals])
         x_min, x_max = all_vals.min(), all_vals.max()
@@ -623,7 +643,11 @@ def plot_posterior_vs_prior_marginals(
 
         # Formatting with units
         units = units_dict.get(param_name, '')
-        xlabel = f'{param_name} ({units})' if units else param_name
+        if log_transform:
+            # Show log10(param) in label if transformed
+            xlabel = f'log₁₀({param_name}) ({units})' if units else f'log₁₀({param_name})'
+        else:
+            xlabel = f'{param_name} ({units})' if units else param_name
         ax.set_xlabel(xlabel, fontsize=11, fontweight='bold')
         ax.set_ylabel('Density', fontsize=10)
 
