@@ -34,14 +34,14 @@ ECM = addspecies(model.Compartment(3),'ECM',0,'InitialAmountUnits','milligram');
         'Drives desmoplastic reaction, impairs T cell motility, induces T cell exhaustion. ' ...
         'Effective MW ~300 kDa (collagen type I).']);
 
-PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','picogram');
-    set(PDGF,'Notes','Platelet-derived growth factor in tumor compartment (total amount in pg). Key activator of PSCs and driver of aPSC proliferation.');
+PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','nanomolarity');
+    set(PDGF,'Notes','Platelet-derived growth factor in tumor compartment. Key activator of PSCs and driver of aPSC proliferation.');
 
-CXCL12 = addspecies(model.Compartment(3),'CXCL12',0,'InitialAmountUnits','picogram');
-    set(CXCL12,'Notes','CXCL12/SDF-1 chemokine secreted by aPSCs (total amount in pg). Major T cell exclusion mechanism in PDAC via CXCR4 signaling.');
+CXCL12 = addspecies(model.Compartment(3),'CXCL12',0,'InitialAmountUnits','nanomolarity');
+    set(CXCL12,'Notes','CXCL12/SDF-1 chemokine secreted by aPSCs. Major T cell exclusion mechanism in PDAC via CXCR4 signaling.');
 
-IL6 = addspecies(model.Compartment(3),'IL6',0,'InitialAmountUnits','picogram');
-    set(IL6,'Notes','Interleukin-6 inflammatory cytokine (total amount in pg). Promotes MDSC recruitment, M2 polarization, tumor progression.');
+IL6 = addspecies(model.Compartment(3),'IL6',0,'InitialAmountUnits','nanomolarity');
+    set(IL6,'Notes','Interleukin-6 inflammatory cytokine. Promotes MDSC recruitment, M2 polarization, tumor progression.');
 
 % Add Parameters - PSC Dynamics
 k_psc_encounter = addparameter(model,'k_psc_encounter',params.k_psc_encounter.Value,'ValueUnits',params.k_psc_encounter.Units, 'Notes', 'Rate of encountering resident PSCs as tumor expands into pancreas');
@@ -176,7 +176,7 @@ k_vas_apsc_sec.UserData.Source = params.k_vas_apsc_sec.Notes;
 first_call = true;
 try
     % TGFb in tumor
-    s = addspecies(model.Compartment(3),'TGFb',0,'InitialAmountUnits','picogram', 'Notes', ['TGFb in tumor compartment (total amount in pg)']);
+    s = addspecies(model.Compartment(3),'TGFb',0,'InitialAmountUnits','nanomolarity', 'Notes', ['TGFb in tumor compartment']);
     % TGFb Parameters
     p = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units, 'Notes', 'TGFb secretion rate by Treg');
     p.UserData.Source = params.k_TGFb_Tsec.Notes;
@@ -195,9 +195,9 @@ try
         p.UserData.derivedFrom = params.TGFb_50.derivedFrom;
 
     % TGFb secretion and consumption by cancer cells
-    % TGFbase is now in pg, reaction drives towards baseline total amount
+    % Drives concentration towards TGFbase
     reaction = addreaction(model,'null -> V_T.TGFb');
-        set(reaction,'ReactionRate','k_TGFb_deg*(TGFbase - V_T.TGFb)');
+        set(reaction,'ReactionRate','k_TGFb_deg*(TGFbase - V_T.TGFb)*V_T');
         set(reaction,'Notes','TGFb secretion by cancer cells (drives towards baseline)');
     % TGFb Secretion by Activated Treg Cells
     reaction = addreaction(model,'null -> V_T.TGFb');
@@ -237,15 +237,13 @@ reaction = addreaction(model,'null -> V_T.qPSC');
     set(reaction,'Notes','Encounter resident PSCs as tumor expands into pancreas');
 
 % Activation: qPSC -> aPSC (driven by TGF-β and PDGF)
-% Both TGF-β and PDGF are in pg (amount), divide by V_T to get concentration (pg/L) for Hill functions
 reaction = addreaction(model,'V_T.qPSC -> V_T.aPSC');
-    set(reaction,'ReactionRate','k_psc_activation*V_T.qPSC*((V_T.TGFb/V_T)/(TGFb_50 + V_T.TGFb/V_T))*((V_T.PDGF/V_T)/(PDGF_50 + V_T.PDGF/V_T))');
+    set(reaction,'ReactionRate','k_psc_activation*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
     set(reaction,'Notes','PSC activation by TGF-β and PDGF (qPSC -> aPSC)');
 
 % aPSC Proliferation (driven by PDGF)
-% PDGF is in pg (amount), divide by V_T to get concentration (pg/L) for Hill function
 reaction = addreaction(model,'null -> V_T.aPSC');
-    set(reaction,'ReactionRate','k_apsc_prolif*V_T.aPSC*((V_T.PDGF/V_T)/(PDGF_50_prolif + V_T.PDGF/V_T))');
+    set(reaction,'ReactionRate','k_apsc_prolif*V_T.aPSC*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))');
     set(reaction,'Notes','aPSC proliferation driven by PDGF');
 
 % qPSC death upon tumor eradication
@@ -271,15 +269,13 @@ reaction = addreaction(model,'V_T.aPSC -> null');
 %% ECM Dynamics
 
 % ECM secretion by qPSC (basal + TGF-β enhanced)
-% TGF-β is in pg (amount), divide by V_T to get concentration (pg/L) for Hill function
 reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_qpsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.qPSC*(0.1 + 0.9*(V_T.TGFb/V_T)/(TGFb_50 + V_T.TGFb/V_T))');
+    set(reaction,'ReactionRate','k_ECM_qpsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.qPSC*(0.1 + 0.9*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
     set(reaction,'Notes','ECM secretion by qPSCs (10% basal + 90% TGF-β-dependent)');
 
 % ECM secretion by aPSC (high constitutive + TGF-β enhanced)
-% TGF-β is in pg (amount), divide by V_T to get concentration (pg/L) for Hill function
 reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_apsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.aPSC*((V_T.TGFb/V_T)/(TGFb_50 + V_T.TGFb/V_T))');
+    set(reaction,'ReactionRate','k_ECM_apsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.aPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))');
     set(reaction,'Notes','ECM secretion by aPSCs (high rate, TGF-β-dependent)');
 
 % ECM degradation (homeostatic)
@@ -296,8 +292,8 @@ reaction = addreaction(model,'null -> V_T.PDGF');
 
 % PDGF degradation
 reaction = addreaction(model,'V_T.PDGF -> null');
-    set(reaction,'ReactionRate','k_PDGF_deg*V_T.PDGF');
-    set(reaction,'Notes','PDGF degradation in tumor (first-order on total amount)');
+    set(reaction,'ReactionRate','k_PDGF_deg*V_T.PDGF*V_T');
+    set(reaction,'Notes','PDGF degradation in tumor');
 
 %% CXCL12 Dynamics (T cell exclusion)
 
@@ -308,8 +304,8 @@ reaction = addreaction(model,'null -> V_T.CXCL12');
 
 % CXCL12 degradation
 reaction = addreaction(model,'V_T.CXCL12 -> null');
-    set(reaction,'ReactionRate','k_CXCL12_deg*V_T.CXCL12');
-    set(reaction,'Notes','CXCL12 degradation in tumor (first-order on total amount)');
+    set(reaction,'ReactionRate','k_CXCL12_deg*V_T.CXCL12*V_T');
+    set(reaction,'Notes','CXCL12 degradation in tumor');
 
 %% IL-6 Dynamics (inflammatory/immunosuppressive)
 
@@ -320,33 +316,30 @@ reaction = addreaction(model,'null -> V_T.IL6');
 
 % IL-6 degradation
 reaction = addreaction(model,'V_T.IL6 -> null');
-    set(reaction,'ReactionRate','k_IL6_deg*V_T.IL6');
-    set(reaction,'Notes','IL-6 degradation in tumor (first-order on total amount)');
+    set(reaction,'ReactionRate','k_IL6_deg*V_T.IL6*V_T');
+    set(reaction,'Notes','IL-6 degradation in tumor');
 
 %% Add rules for Hill functions used by immune modules
 % These Hill functions are created by immune modules (Teff, MDSC, macrophage)
 % but the rules are added here once CXCL12 and IL-6 species exist
 
 % CXCL12-mediated T cell exclusion (used by Teff_module)
-% CXCL12 is in pg (amount), divide by V_T to get concentration (pg/L) for Hill function
 try
-    addrule(model,'H_CXCL12_Texcl = (V_T.CXCL12/V_T)/(CXCL12_50_Texcl + V_T.CXCL12/V_T)','repeatedAssignment');
+    addrule(model,'H_CXCL12_Texcl = V_T.CXCL12/(CXCL12_50_Texcl + V_T.CXCL12)','repeatedAssignment');
 catch
     % Rule may already exist or parameter doesn't exist - not critical
 end
 
 % IL-6-mediated MDSC recruitment (used by MDSC_module)
-% IL-6 is in pg (amount), divide by V_T to get concentration (pg/L) for Hill function
 try
-    addrule(model,'H_IL6_MDSC = (V_T.IL6/V_T)/(IL6_50_MDSC + V_T.IL6/V_T)','repeatedAssignment');
+    addrule(model,'H_IL6_MDSC = V_T.IL6/(IL6_50_MDSC + V_T.IL6)','repeatedAssignment');
 catch
     % Rule may already exist or parameter doesn't exist - not critical
 end
 
 % IL-6-mediated M2 polarization (used by macrophage_module)
-% IL-6 is in pg (amount), divide by V_T to get concentration (pg/L) for Hill function
 try
-    addrule(model,'H_IL6_M2 = (V_T.IL6/V_T)/(IL6_50_M2 + V_T.IL6/V_T)','repeatedAssignment');
+    addrule(model,'H_IL6_M2 = V_T.IL6/(IL6_50_M2 + V_T.IL6)','repeatedAssignment');
 catch
     % Rule may already exist or parameter doesn't exist - not critical
 end
