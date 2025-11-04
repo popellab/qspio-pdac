@@ -11,16 +11,17 @@ import torch
 import matplotlib.pyplot as plt
 
 
-def sbi_recovery(samples, theta_test, param_names, figsize=(16, 12), max_cols=4):
+def sbi_recovery(samples, theta_test, param_names, figsize=(16, 12), max_cols=4, param_indices=None):
     """
     Recovery plot: median of posterior samples vs true parameters.
 
     Args:
         samples: Posterior samples, shape (n_samples, n_test, n_params)
         theta_test: True test parameters, shape (n_test, n_params)
-        param_names: List of parameter names
+        param_names: List of parameter names (full list or subset)
         figsize: Figure size
         max_cols: Maximum columns in subplot grid
+        param_indices: Optional list/array of parameter indices to plot (subset)
 
     Returns:
         fig, axes
@@ -30,6 +31,15 @@ def sbi_recovery(samples, theta_test, param_names, figsize=(16, 12), max_cols=4)
         samples = samples.detach().cpu().numpy()
     if torch.is_tensor(theta_test):
         theta_test = theta_test.detach().cpu().numpy()
+
+    # Apply parameter subsetting if specified
+    if param_indices is not None:
+        param_indices = list(param_indices)
+        samples = samples[:, :, param_indices]
+        theta_test = theta_test[:, param_indices]
+        if len(param_names) != len(param_indices):
+            # Assume param_names is full list, subset it
+            param_names = [param_names[i] for i in param_indices]
 
     n_params = theta_test.shape[1]
 
@@ -58,7 +68,14 @@ def sbi_recovery(samples, theta_test, param_names, figsize=(16, 12), max_cols=4)
         from sklearn.metrics import r2_score
         r2 = r2_score(theta_test[:, i], median_posterior[:, i])
 
-        ax.set_title(f'{param_names[i]} (R² = {r2:.3f})')
+        # Break long parameter names for readability
+        title = f'{param_names[i]} (R² = {r2:.3f})'
+        if len(param_names[i]) > 20:
+            # Break at underscore for long names
+            if '_' in param_names[i][10:]:
+                break_idx = param_names[i].index('_', 10)
+                title = f'{param_names[i][:break_idx+1]}\n{param_names[i][break_idx+1:]} (R² = {r2:.3f})'
+        ax.set_title(title, fontsize=18, fontweight='bold')
         ax.grid(alpha=0.3)
 
     # Hide unused subplots
@@ -69,7 +86,7 @@ def sbi_recovery(samples, theta_test, param_names, figsize=(16, 12), max_cols=4)
     return fig, axes
 
 
-def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16, 12), max_cols=4):
+def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16, 12), max_cols=4, param_indices=None):
     """
     Z-score vs contraction plot: checks global model sensitivity.
 
@@ -85,9 +102,10 @@ def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16
         samples: Posterior samples, shape (n_samples, n_test, n_params)
         theta_test: True test parameters, shape (n_test, n_params)
         prior: Prior distribution (to compute prior variance)
-        param_names: List of parameter names
+        param_names: List of parameter names (full list or subset)
         figsize: Figure size
         max_cols: Maximum columns in subplot grid
+        param_indices: Optional list/array of parameter indices to plot (subset)
 
     Returns:
         fig, axes, z_scores, contractions
@@ -98,6 +116,22 @@ def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16
     if torch.is_tensor(theta_test):
         theta_test = theta_test.detach().cpu().numpy()
 
+    # Compute prior variance for ALL parameters first (before subsetting)
+    prior_samples = prior.sample((10000,))  # Large sample for stable variance estimate
+    if torch.is_tensor(prior_samples):
+        prior_samples = prior_samples.detach().cpu().numpy()
+    prior_var = np.var(prior_samples, axis=0)  # Shape: (n_params,)
+
+    # Apply parameter subsetting if specified
+    if param_indices is not None:
+        param_indices = list(param_indices)
+        samples = samples[:, :, param_indices]
+        theta_test = theta_test[:, param_indices]
+        prior_var = prior_var[param_indices]
+        if len(param_names) != len(param_indices):
+            # Assume param_names is full list, subset it
+            param_names = [param_names[i] for i in param_indices]
+
     n_samples, n_test, n_params = samples.shape
 
     # Compute posterior mean and variance across samples (axis 0)
@@ -106,12 +140,6 @@ def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16
 
     # Compute z-scores: (posterior_mean - true_parameters) / posterior_std
     z_scores = (mean_posterior - theta_test) / (np.sqrt(var_posterior) + 1e-10)  # Shape: (n_test, n_params)
-
-    # Compute prior variance for each parameter
-    prior_samples = prior.sample((10000,))  # Large sample for stable variance estimate
-    if torch.is_tensor(prior_samples):
-        prior_samples = prior_samples.detach().cpu().numpy()
-    prior_var = np.var(prior_samples, axis=0)  # Shape: (n_params,)
 
     # Compute posterior contraction: 1 - (posterior_var / prior_var)
     # Shape: (n_test, n_params) - contraction for each test observation and parameter
@@ -138,7 +166,12 @@ def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16
         # Shaded region for acceptable z-scores
         ax.axhspan(-3, 3, alpha=0.1, color='green')
 
-        ax.set_title(param_names[i])
+        # Break long parameter names for readability
+        title = param_names[i]
+        if len(title) > 20 and '_' in title[10:]:
+            break_idx = title.index('_', 10)
+            title = f'{title[:break_idx+1]}\n{title[break_idx+1:]}'
+        ax.set_title(title, fontsize=18, fontweight='bold')
         ax.grid(alpha=0.3)
         ax.set_ylim(-5, 5)
         ax.set_xlim(-0.1, 1.1)
@@ -151,7 +184,7 @@ def sbi_z_score_contraction(samples, theta_test, prior, param_names, figsize=(16
     return fig, axes, z_scores, contractions
 
 
-def sbi_calibration_ecdf(samples, theta_test, param_names, figsize=(16, 12), max_cols=4, difference=True):
+def sbi_calibration_ecdf(samples, theta_test, param_names, figsize=(16, 12), max_cols=4, difference=True, param_indices=None):
     """
     Calibration check using empirical CDF (rank statistics).
 
@@ -162,10 +195,11 @@ def sbi_calibration_ecdf(samples, theta_test, param_names, figsize=(16, 12), max
     Args:
         samples: Posterior samples, shape (n_samples, n_test, n_params)
         theta_test: True test parameters, shape (n_test, n_params)
-        param_names: List of parameter names
+        param_names: List of parameter names (full list or subset)
         figsize: Figure size
         max_cols: Maximum columns in subplot grid
         difference: If True, plot difference from uniform CDF
+        param_indices: Optional list/array of parameter indices to plot (subset)
 
     Returns:
         fig, axes, ranks
@@ -175,6 +209,15 @@ def sbi_calibration_ecdf(samples, theta_test, param_names, figsize=(16, 12), max
         samples = samples.detach().cpu().numpy()
     if torch.is_tensor(theta_test):
         theta_test = theta_test.detach().cpu().numpy()
+
+    # Apply parameter subsetting if specified
+    if param_indices is not None:
+        param_indices = list(param_indices)
+        samples = samples[:, :, param_indices]
+        theta_test = theta_test[:, param_indices]
+        if len(param_names) != len(param_indices):
+            # Assume param_names is full list, subset it
+            param_names = [param_names[i] for i in param_indices]
 
     n_samples, n_test, n_params = samples.shape
 
@@ -215,7 +258,12 @@ def sbi_calibration_ecdf(samples, theta_test, param_names, figsize=(16, 12), max
             ax.plot(sorted_ranks, ecdf, 'b-', lw=2)
             ax.plot([0, 1], [0, 1], 'r--', lw=1.5)
 
-        ax.set_title(param_names[j])
+        # Break long parameter names for readability
+        title = param_names[j]
+        if len(title) > 20 and '_' in title[10:]:
+            break_idx = title.index('_', 10)
+            title = f'{title[:break_idx+1]}\n{title[break_idx+1:]}'
+        ax.set_title(title, fontsize=18, fontweight='bold')
         ax.grid(alpha=0.3)
         ax.set_xlim(0, 1)
 

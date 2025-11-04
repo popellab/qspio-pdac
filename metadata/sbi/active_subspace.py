@@ -157,6 +157,7 @@ def plot_active_weights(
     eigenvalues: torch.Tensor,
     param_names: List[str],
     n_active: int = 2,
+    max_params: Optional[int] = None,
     figsize: Optional[Tuple[int, int]] = None,
     show: bool = True
 ) -> Tuple[plt.Figure, np.ndarray]:
@@ -200,6 +201,7 @@ def plot_active_weights(
         eigenvalues: Eigenvalues corresponding to eigenvectors
         param_names: List of parameter names
         n_active: Number of active directions to plot
+        max_params: Maximum number of parameters to show (top N by absolute weight). None = show all
         figsize: Figure size (auto-computed if None)
         show: If True, display the plot
 
@@ -220,8 +222,10 @@ def plot_active_weights(
     eigenvalues = eigenvalues[sorted_idx]
     eigenvectors = eigenvectors[:, sorted_idx]
 
+    # Auto-compute figsize based on number of parameters to display
     if figsize is None:
-        figsize = (6 * n_active, max(6, len(param_names) * 0.3))
+        n_params_to_show = min(max_params, len(param_names)) if max_params is not None else len(param_names)
+        figsize = (6 * n_active, max(6, n_params_to_show * 0.3))
 
     fig, axes = plt.subplots(1, n_active, figsize=figsize)
     if n_active == 1:
@@ -231,30 +235,30 @@ def plot_active_weights(
         ax = axes[i]
         weights = eigenvectors[:, i]
 
-        # Sort by absolute weight
+        # Sort by absolute weight (descending)
         sorted_idx = np.argsort(np.abs(weights))[::-1]
+
+        # Limit to top N parameters if specified
+        if max_params is not None:
+            sorted_idx = sorted_idx[:max_params]
+
         sorted_weights = weights[sorted_idx]
         sorted_names = [param_names[j] for j in sorted_idx]
+
+        # Reverse order so largest absolute values are at the TOP of the plot
+        sorted_weights = sorted_weights[::-1]
+        sorted_names = sorted_names[::-1]
 
         # Bar plot with colors for positive/negative
         colors = ['red' if w < 0 else 'steelblue' for w in sorted_weights]
         ax.barh(range(len(sorted_names)), sorted_weights, color=colors, alpha=0.7)
         ax.set_yticks(range(len(sorted_names)))
-        ax.set_yticklabels(sorted_names, fontsize=9)
+        ax.set_yticklabels(sorted_names, fontsize=14, fontweight='bold')
         ax.set_xlabel('Weight', fontsize=11, fontweight='bold')
         ax.set_title(f'Active Direction {i+1}\n(|λ| = {eigenvalues[i]:.2e})',
                      fontsize=12, fontweight='bold')
         ax.axvline(0, color='black', linewidth=1)
         ax.grid(True, alpha=0.3, axis='x')
-
-        # Add weight values for top 3 parameters
-        for j in range(min(3, len(sorted_weights))):
-            weight = sorted_weights[j]
-            x_pos = weight + (0.02 * np.sign(weight) if weight != 0 else 0.02)
-            ha = 'left' if weight > 0 else 'right'
-            ax.text(x_pos, j, f'{weight:.3f}',
-                   verticalalignment='center', horizontalalignment=ha,
-                   fontsize=8, fontweight='bold')
 
     plt.tight_layout()
 

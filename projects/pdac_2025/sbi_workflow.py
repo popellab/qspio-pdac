@@ -39,7 +39,8 @@ from metadata.sbi.posterior_predictive import (
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
     plot_ppc_histograms,
-    plot_posterior_predictive_spaghetti
+    plot_posterior_predictive_spaghetti,
+    plot_prior_vs_posterior_predictive
 )
 from metadata.sbi.plot_distributions import (
     plot_posterior_marginals,
@@ -134,12 +135,20 @@ print("\n" + "="*80)
 print("CHECKING NORMALITY OF PROCESSED DATA")
 print("="*80)
 
+# Optional: filter which parameters/observables to check
+# param_check_indices = range(8)  # Check first 8 parameters
+# obs_check_indices = range(6)    # Check first 6 observables
+param_check_indices = None  # None = check all (up to max_params)
+obs_check_indices = None    # None = check all
+
 plot_processed_data_normality(
     theta_train,
     x_train,
     param_names,
     observable_names,
-    max_params=12
+    max_params=12,
+    param_indices=param_check_indices,
+    obs_indices=obs_check_indices
 )
 
 # ============================================================================
@@ -186,6 +195,11 @@ prior_ppc_results = generate_prior_predictive_checks(
     n_samples=200
 )
 
+# Select subset of test statistics to plot (optional)
+# test_stat_indices = range(6)  # First 6 test statistics
+# test_stat_indices = [0, 2, 4, 6]  # Specific test statistics
+test_stat_indices = None  # None = plot all test statistics
+
 # Plot prior PPC histograms
 print("\n📊 Plotting prior predictive check histograms...")
 fig_prior_ppc, axes_prior_ppc = plot_ppc_histograms(
@@ -195,7 +209,8 @@ fig_prior_ppc, axes_prior_ppc = plot_ppc_histograms(
     bins=30,
     log_transform='auto',
     clip_outliers=False,
-    title='Prior Predictive Checks'
+    title='Prior Predictive Checks',
+    test_stat_indices=test_stat_indices
 )
 fig_prior_ppc.savefig('projects/pdac_2025/figures/prior_predictive_checks.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/prior_predictive_checks.png")
@@ -226,9 +241,16 @@ print(f"\n🔮 Sampling from posterior (100 samples per test observation)...")
 samples = posterior.sample_batched((100,), x=x_test)
 print(f"   Samples shape: {samples.shape}")
 
+# Select subset of parameters to plot (optional)
+param_indices = range(8)  # First 8 parameters
+# param_indices = [0, 2, 5, 8, 10, 15]  # Or select specific parameters
+# param_indices = None  # Or None to plot all parameters
+
 # Recovery plot
 print(f"\n📊 Creating recovery plot...")
-fig_recovery, axes_recovery = sbi_recovery(samples, theta_test, param_names)
+fig_recovery, axes_recovery = sbi_recovery(
+    samples, theta_test, param_names, param_indices=param_indices
+)
 fig_recovery.savefig('projects/pdac_2025/figures/sbi_recovery.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/sbi_recovery.png")
 plt.show()
@@ -236,7 +258,7 @@ plt.show()
 # Z-score contraction plot
 print(f"\n📊 Creating z-score contraction plot...")
 fig_zscore, axes_zscore, z_scores, contractions = sbi_z_score_contraction(
-    samples, theta_test, prior_normal, param_names
+    samples, theta_test, prior_normal, param_names, param_indices=param_indices
 )
 fig_zscore.savefig('projects/pdac_2025/figures/sbi_z_score_contraction.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/sbi_z_score_contraction.png")
@@ -245,7 +267,7 @@ plt.show()
 # Calibration ECDF plot
 print(f"\n📊 Creating calibration ECDF plot...")
 fig_calib, axes_calib, ranks = sbi_calibration_ecdf(
-    samples, theta_test, param_names, difference=True
+    samples, theta_test, param_names, difference=True, param_indices=param_indices
 )
 fig_calib.savefig('projects/pdac_2025/figures/sbi_calibration_ecdf.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/sbi_calibration_ecdf.png")
@@ -286,7 +308,8 @@ fig_post, axes_post = plot_posterior_marginals(
     log_transform=True,
     priors_csv=PRIORS_CSV,
     credible_intervals=[0.95],
-    figsize=(16, 12)
+    figsize=(16, 12),
+    param_indices=param_indices
 )
 fig_post.savefig('projects/pdac_2025/figures/posterior_marginals.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_marginals.png")
@@ -300,7 +323,8 @@ fig_vs_prior, axes_vs_prior = plot_posterior_vs_prior_marginals(
     param_names=param_names,
     n_prior_samples=5000,
     log_transform=True,  # Apply log10 transformation to both distributions
-    figsize=(16, 12)
+    figsize=(16, 12),
+    param_indices=param_indices
 )
 fig_vs_prior.savefig('projects/pdac_2025/figures/posterior_vs_prior_marginals.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_vs_prior_marginals.png")
@@ -308,6 +332,7 @@ plt.show()
 
 # Plot posterior pairs for subset of parameters
 print("\n📊 Creating pairs plot for selected parameters...")
+# For pairs plot, specify parameter names directly (already has its own filtering)
 selected_params = param_names[:6]  # Select first 6 parameters
 fig_pairs, axes_pairs = plot_posterior_pairs(
     post_samples_dict,
@@ -347,10 +372,26 @@ fig_ppc, axes_ppc = plot_ppc_histograms(
     max_cols=3,
     bins=30,
     log_transform='auto',  # Automatically detect and transform log-normal statistics
-    clip_outliers=False  # No longer needed with log transform
+    clip_outliers=False,  # No longer needed with log transform
+    test_stat_indices=test_stat_indices  # Use same filtering as prior PPC
 )
 fig_ppc.savefig('projects/pdac_2025/figures/posterior_predictive_checks.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_checks.png")
+plt.show()
+
+# Plot prior vs posterior predictive overlay
+print("\n📊 Plotting prior vs posterior predictive overlay...")
+fig_prior_post_ppc, axes_prior_post_ppc = plot_prior_vs_posterior_predictive(
+    prior_ppc_results,
+    ppc_results,
+    figsize=(16, 12),
+    max_cols=3,
+    bins=50,
+    log_transform='auto',
+    test_stat_indices=test_stat_indices
+)
+fig_prior_post_ppc.savefig('projects/pdac_2025/figures/prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to projects/pdac_2025/figures/prior_vs_posterior_predictive.png")
 plt.show()
 
 # ============================================================================
@@ -436,7 +477,13 @@ plt.show()
 
 # 2. Parameter weights in active directions
 print("\n📊 Plotting parameter weights for active directions...")
-fig_weights, axes_weights = plot_active_weights(eigenvectors, eigenvalues, param_names, n_active=2)
+# Show top N parameters by absolute weight (None = show all)
+max_params_to_show = 15  # Or None for all parameters
+fig_weights, axes_weights = plot_active_weights(
+    eigenvectors, eigenvalues, param_names,
+    n_active=2,
+    max_params=max_params_to_show
+)
 fig_weights.savefig('projects/pdac_2025/figures/active_subspace_weights.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_weights.png")
 plt.show()
@@ -504,6 +551,18 @@ plt.show()
 
 print("\n✓ Active subspace analysis complete")
 
+from sbi.diagnostics.misspecification import (
+    calc_misspecification_logprob,  # log-prob diagnostic
+    calc_misspecification_mmd,  # MMD diagnostic
+)
+
+p_val, _ = calc_misspecification_mmd(
+    x_obs=obs_transformed_tensor,
+    x=x_train,
+    inference=inference,
+    mode="x_space",
+)
+p_val
 print("\n" + "="*80)
 print("SBI WORKFLOW COMPLETE")
 print("="*80)

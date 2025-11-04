@@ -54,7 +54,8 @@ def plot_posterior_marginals(
     log_transform=False,
     log_scale=False,
     credible_intervals=None,
-    show=True
+    show=True,
+    param_indices=None
 ):
     """
     Plot marginal distributions for each parameter from posterior samples.
@@ -72,6 +73,7 @@ def plot_posterior_marginals(
         credible_intervals: List of credible interval levels to show as shaded regions
                            (e.g., [0.5, 0.95] for 50% and 95% CIs). None for no intervals.
         show: If True, display the plot
+        param_indices: Optional list/array of parameter indices to plot (subset)
 
     Returns:
         fig, axes: Matplotlib figure and axes objects
@@ -105,6 +107,12 @@ def plot_posterior_marginals(
                 arr = arr.flatten()
             param_arrays.append(arr)
         param_samples = np.column_stack(param_arrays)
+
+    # Apply parameter subsetting if specified
+    if param_indices is not None:
+        param_indices = list(param_indices)
+        param_samples = param_samples[:, param_indices]
+        param_names = [param_names[i] for i in param_indices]
 
     n_params = len(param_names)
     n_cols = min(max_cols, n_params)
@@ -202,13 +210,13 @@ def plot_posterior_marginals(
                 ax.axvline(true_val, color='green', linestyle='--',
                           linewidth=2, label=f'True ({true_val:.1e})')
 
-        # Formatting with units
+        # Formatting with units (split onto multiple lines to prevent overlap)
         units = units_dict.get(param_name, '')
         if log_transform:
-            xlabel = f'log₁₀({param_name}) ({units})' if units else f'log₁₀({param_name})'
+            xlabel = f'log₁₀({param_name})\n({units})' if units else f'log₁₀({param_name})'
         else:
-            xlabel = f'{param_name} ({units})' if units else param_name
-        ax.set_xlabel(xlabel, fontsize=11, fontweight='bold')
+            xlabel = f'{param_name}\n({units})' if units else param_name
+        ax.set_xlabel(xlabel, fontsize=18, fontweight='bold')
         ax.set_yticks([])
 
         # Apply log scale if requested
@@ -477,7 +485,7 @@ def plot_posterior_pairs(
                     xlabel = f'log₁₀({param_names_subset[j]})\n({units})' if units else f'log₁₀({param_names_subset[j]})'
                 else:
                     xlabel = f'{param_names_subset[j]}\n({units})' if units else param_names_subset[j]
-                ax.set_xlabel(xlabel, fontsize=10, fontweight='bold')
+                ax.set_xlabel(xlabel, fontsize=18, fontweight='bold')
             else:
                 ax.set_xticks([])
 
@@ -488,7 +496,7 @@ def plot_posterior_pairs(
                     ylabel = f'log₁₀({param_names_subset[i]})\n({units})' if units else f'log₁₀({param_names_subset[i]})'
                 else:
                     ylabel = f'{param_names_subset[i]}\n({units})' if units else param_names_subset[i]
-                ax.set_ylabel(ylabel, fontsize=10, fontweight='bold')
+                ax.set_ylabel(ylabel, fontsize=18, fontweight='bold')
             else:
                 if i != j:  # Don't hide y-ticks on diagonal
                     ax.set_yticks([])
@@ -515,7 +523,8 @@ def plot_posterior_vs_prior_marginals(
     log_transform=False,
     log_scale=False,
     credible_intervals=None,
-    show=True
+    show=True,
+    param_indices=None
 ):
     """
     Plot posterior marginals overlaid with prior distributions.
@@ -539,6 +548,7 @@ def plot_posterior_vs_prior_marginals(
         credible_intervals: List of credible interval levels for posterior
                            (e.g., [0.5, 0.95]). None for no intervals.
         show: If True, display the plot
+        param_indices: Optional list/array of parameter indices to plot (subset)
 
     Returns:
         fig, axes: Matplotlib figure and axes objects
@@ -594,6 +604,13 @@ def plot_posterior_vs_prior_marginals(
                 arr = arr.flatten()
             param_arrays.append(arr)
         post_samples = np.column_stack(param_arrays)
+
+    # Apply parameter subsetting if specified
+    if param_indices is not None:
+        param_indices = list(param_indices)
+        post_samples = post_samples[:, param_indices]
+        prior_samples = prior_samples[:, param_indices]
+        param_names = [param_names[i] for i in param_indices]
 
     n_params = len(param_names)
     n_cols = min(max_cols, n_params)
@@ -683,14 +700,14 @@ def plot_posterior_vs_prior_marginals(
                 ax.axvline(true_val, color='green', linestyle='--',
                           linewidth=2, label=f'True ({true_val:.1e})')
 
-        # Formatting with units
+        # Formatting with units (split onto multiple lines to prevent overlap)
         units = units_dict.get(param_name, '')
         if log_transform:
             # Show log10(param) in label if transformed
-            xlabel = f'log₁₀({param_name}) ({units})' if units else f'log₁₀({param_name})'
+            xlabel = f'log₁₀({param_name})\n({units})' if units else f'log₁₀({param_name})'
         else:
-            xlabel = f'{param_name} ({units})' if units else param_name
-        ax.set_xlabel(xlabel, fontsize=11, fontweight='bold')
+            xlabel = f'{param_name}\n({units})' if units else param_name
+        ax.set_xlabel(xlabel, fontsize=18, fontweight='bold')
         ax.set_ylabel('Density', fontsize=10)
 
         # Apply log scale if requested

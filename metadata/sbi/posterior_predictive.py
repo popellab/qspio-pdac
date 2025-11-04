@@ -688,7 +688,8 @@ def plot_ppc_histograms(
     outlier_percentiles: Tuple[float, float] = (1, 99),
     title: str = 'Posterior Predictive Checks',
     show: bool = True,
-    save_path: Optional[str] = None
+    save_path: Optional[str] = None,
+    test_stat_indices: Optional[list] = None
 ):
     """
     Plot posterior predictive check histograms.
@@ -714,6 +715,7 @@ def plot_ppc_histograms(
         title: Main title for the figure (default: 'Posterior Predictive Checks')
         show: If True, display the plot
         save_path: Optional path to save figure
+        test_stat_indices: Optional list/array of test statistic indices to plot (subset)
 
     Returns:
         fig, axes: Matplotlib figure and axes objects
@@ -721,6 +723,13 @@ def plot_ppc_histograms(
     predictive = ppc_results['predictive_test_stats']
     observed = ppc_results['observed_test_stats']
     test_stat_names = ppc_results['test_stat_names']
+
+    # Apply test statistic subsetting if specified
+    if test_stat_indices is not None:
+        test_stat_indices = list(test_stat_indices)
+        predictive = predictive[:, test_stat_indices]
+        observed = observed[:, test_stat_indices]
+        test_stat_names = [test_stat_names[i] for i in test_stat_indices]
 
     n_test_stats = len(test_stat_names)
     n_cols = min(max_cols, n_test_stats)
@@ -748,7 +757,7 @@ def plot_ppc_histograms(
         # Skip if all NaN
         if np.all(np.isnan(y_pred)) or np.isnan(y_obs):
             ax.text(0.5, 0.5, 'No data', ha='center', va='center', transform=ax.transAxes)
-            ax.set_xlabel(test_stat_name, fontsize=10, fontweight='bold')
+            ax.set_xlabel(test_stat_name, fontsize=18, fontweight='bold')
             continue
 
         # Remove NaN values for plotting
@@ -756,7 +765,7 @@ def plot_ppc_histograms(
 
         if len(y_pred_clean) == 0:
             ax.text(0.5, 0.5, 'No valid data', ha='center', va='center', transform=ax.transAxes)
-            ax.set_xlabel(test_stat_name, fontsize=10, fontweight='bold')
+            ax.set_xlabel(test_stat_name, fontsize=18, fontweight='bold')
             continue
 
         # Determine if log transform should be applied
@@ -774,7 +783,7 @@ def plot_ppc_histograms(
             if y_obs <= 0 or len(y_pred_clean) == 0:
                 ax.text(0.5, 0.5, 'No positive values\nfor log transform',
                        ha='center', va='center', transform=ax.transAxes)
-                ax.set_xlabel(test_stat_name, fontsize=10, fontweight='bold')
+                ax.set_xlabel(test_stat_name, fontsize=18, fontweight='bold')
                 continue
 
             # Apply log10
@@ -852,8 +861,14 @@ def plot_ppc_histograms(
         ax.set_title(subplot_title, fontsize=10, fontweight='bold')
 
         # Set x-axis label with log prefix if transformed
+        # Break long names across multiple lines for readability
         xlabel = f'{label_prefix}({test_stat_name})' if label_prefix else test_stat_name
-        ax.set_xlabel(xlabel, fontsize=9, fontweight='bold')
+        if len(xlabel) > 30:  # Break long labels
+            # Try to break at underscore or after 30 chars
+            if '_' in xlabel[15:]:
+                break_idx = xlabel.index('_', 15)
+                xlabel = xlabel[:break_idx+1] + '\n' + xlabel[break_idx+1:]
+        ax.set_xlabel(xlabel, fontsize=18, fontweight='bold')
         ax.set_ylabel('Density', fontsize=9)
         ax.legend(fontsize=7)
         ax.grid(True, alpha=0.3)
@@ -1015,6 +1030,180 @@ def plot_posterior_predictive_spaghetti(
     if save_path:
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         print(f"   💾 Saved spaghetti plot to {save_path}")
+
+    if show:
+        plt.show()
+
+    return fig, axes
+
+
+def plot_prior_vs_posterior_predictive(
+    prior_ppc_results: Dict,
+    posterior_ppc_results: Dict,
+    figsize: Tuple[int, int] = (16, 12),
+    max_cols: int = 4,
+    bins: int = 50,
+    log_transform: Union[bool, str] = 'auto',
+    test_stat_indices: Optional[list] = None,
+    show: bool = True,
+    save_path: Optional[str] = None
+) -> Tuple[plt.Figure, np.ndarray]:
+    """
+    Plot prior vs posterior predictive distributions overlaid with observed data.
+
+    Similar to plot_posterior_vs_prior_marginals but for test statistics/observables.
+    Shows how much the posterior predictive has concentrated relative to the prior predictive.
+
+    Args:
+        prior_ppc_results: Output from generate_prior_predictive_checks()
+        posterior_ppc_results: Output from generate_posterior_predictive_checks()
+        figsize: Figure size in inches (width, height)
+        max_cols: Maximum number of columns in subplot grid
+        bins: Number of bins for histograms
+        log_transform: If True, apply log10 to all statistics. If 'auto', automatically
+                      detect log-normally distributed statistics. If False, no transformation.
+        test_stat_indices: Optional list/array of test statistic indices to plot (subset)
+        show: If True, display the plot
+        save_path: Optional path to save figure
+
+    Returns:
+        fig, axes: Matplotlib figure and axes objects
+    """
+    prior_predictive = prior_ppc_results['predictive_test_stats']
+    post_predictive = posterior_ppc_results['predictive_test_stats']
+    observed = posterior_ppc_results['observed_test_stats']  # Same for both
+    test_stat_names = posterior_ppc_results['test_stat_names']
+
+    # Apply test statistic subsetting if specified
+    if test_stat_indices is not None:
+        test_stat_indices = list(test_stat_indices)
+        prior_predictive = prior_predictive[:, test_stat_indices]
+        post_predictive = post_predictive[:, test_stat_indices]
+        observed = observed[:, test_stat_indices]
+        test_stat_names = [test_stat_names[i] for i in test_stat_indices]
+
+    n_test_stats = len(test_stat_names)
+    n_cols = min(max_cols, n_test_stats)
+    n_rows = int(np.ceil(n_test_stats / n_cols))
+
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize)
+    axes = np.array(axes).reshape(-1) if n_test_stats > 1 else [axes]
+
+    for idx, test_stat_name in enumerate(test_stat_names):
+        ax = axes[idx]
+
+        # Get values
+        prior_vals = prior_predictive[:, idx]
+        post_vals = post_predictive[:, idx]
+        obs_val = observed[0, idx]
+
+        # Skip if all NaN
+        if np.all(np.isnan(prior_vals)) or np.all(np.isnan(post_vals)) or np.isnan(obs_val):
+            ax.text(0.5, 0.5, 'No data', ha='center', va='center', transform=ax.transAxes)
+            ax.set_xlabel(test_stat_name, fontsize=18, fontweight='bold')
+            continue
+
+        # Remove NaN values
+        prior_vals = prior_vals[~np.isnan(prior_vals)]
+        post_vals = post_vals[~np.isnan(post_vals)]
+
+        if len(prior_vals) == 0 or len(post_vals) == 0:
+            ax.text(0.5, 0.5, 'No valid data', ha='center', va='center', transform=ax.transAxes)
+            ax.set_xlabel(test_stat_name, fontsize=18, fontweight='bold')
+            continue
+
+        # Determine if log transform should be applied
+        apply_log = False
+        if log_transform == 'auto':
+            # Check if distribution looks log-normal
+            apply_log = _is_log_normal(post_vals)
+        elif log_transform is True:
+            apply_log = True
+
+        label_prefix = ""
+        if apply_log:
+            # Filter non-positive values
+            prior_vals = prior_vals[prior_vals > 0]
+            post_vals = post_vals[post_vals > 0]
+
+            if obs_val <= 0 or len(prior_vals) == 0 or len(post_vals) == 0:
+                ax.text(0.5, 0.5, 'No positive values\nfor log transform',
+                       ha='center', va='center', transform=ax.transAxes)
+                ax.set_xlabel(test_stat_name, fontsize=18, fontweight='bold')
+                continue
+
+            # Apply log10
+            prior_vals = np.log10(prior_vals)
+            post_vals = np.log10(post_vals)
+            obs_val = np.log10(obs_val)
+            label_prefix = "log₁₀"
+
+        # Determine x-axis range that includes all values
+        all_vals = np.concatenate([prior_vals, post_vals, [obs_val]])
+        x_min, x_max = all_vals.min(), all_vals.max()
+
+        # Add some padding
+        x_range_pad = (x_max - x_min) * 0.1
+        x_min -= x_range_pad
+        x_max += x_range_pad
+
+        # Create bins spanning both distributions
+        bin_edges = np.linspace(x_min, x_max, bins + 1)
+
+        # Plot PRIOR predictive first (background, lighter color)
+        ax.hist(prior_vals, bins=bin_edges, density=True, alpha=0.3,
+                color='gray', edgecolor='darkgray', linewidth=0.5, label='Prior predictive')
+
+        # Add prior KDE
+        from scipy.stats import gaussian_kde
+        try:
+            prior_kde = gaussian_kde(prior_vals)
+            x_plot = np.linspace(x_min, x_max, 200)
+            ax.plot(x_plot, prior_kde(x_plot), '--', color='gray',
+                   linewidth=2, alpha=0.7)
+        except Exception:
+            pass
+
+        # Plot POSTERIOR predictive (foreground, darker color)
+        ax.hist(post_vals, bins=bin_edges, density=True, alpha=0.6,
+                color='steelblue', edgecolor='black', linewidth=0.5, label='Posterior predictive')
+
+        # Add posterior KDE
+        try:
+            post_kde = gaussian_kde(post_vals)
+            ax.plot(x_plot, post_kde(x_plot), '-', color='darkblue',
+                   linewidth=2)
+        except Exception:
+            pass
+
+        # Add observed value (red vertical line)
+        ax.axvline(obs_val, color='red', linestyle='-', linewidth=2.5,
+                  label='Observed', alpha=0.8)
+
+        # Set x-axis label with log prefix if transformed
+        # Break long names across multiple lines for readability
+        xlabel = f'{label_prefix}({test_stat_name})' if label_prefix else test_stat_name
+        if len(xlabel) > 30:  # Break long labels
+            if '_' in xlabel[15:]:
+                break_idx = xlabel.index('_', 15)
+                xlabel = xlabel[:break_idx+1] + '\n' + xlabel[break_idx+1:]
+        ax.set_xlabel(xlabel, fontsize=18, fontweight='bold')
+        ax.set_ylabel('Density', fontsize=10)
+
+        ax.grid(True, alpha=0.3)
+        ax.legend(fontsize=7, loc='best')
+        ax.set_xlim(x_min, x_max)
+
+    # Hide unused subplots
+    for idx in range(n_test_stats, len(axes)):
+        axes[idx].set_visible(False)
+
+    plt.suptitle('Prior vs Posterior Predictive Checks', fontsize=16, fontweight='bold')
+    plt.tight_layout()
+
+    if save_path:
+        plt.savefig(save_path, dpi=150, bbox_inches='tight')
+        print(f"   💾 Saved prior vs posterior predictive plot to {save_path}")
 
     if show:
         plt.show()

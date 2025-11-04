@@ -18,7 +18,7 @@ from scipy import stats
 from pathlib import Path
 
 
-def plot_processed_data_normality(theta, x, param_names, observable_names, max_params=12, save_dir='projects/pdac_2025/figures'):
+def plot_processed_data_normality(theta, x, param_names, observable_names, max_params=12, save_dir='projects/pdac_2025/figures', param_indices=None, obs_indices=None):
     """
     Plot distributions of processed data to check normality.
 
@@ -33,6 +33,8 @@ def plot_processed_data_normality(theta, x, param_names, observable_names, max_p
         observable_names: List of observable names
         max_params: Maximum number of parameters to plot (default: 12)
         save_dir: Directory to save figures (default: 'projects/pdac_2025/figures')
+        param_indices: Optional list/array of parameter indices to plot (subset)
+        obs_indices: Optional list/array of observable indices to plot (subset)
     """
     import torch
 
@@ -45,6 +47,18 @@ def plot_processed_data_normality(theta, x, param_names, observable_names, max_p
         theta = theta.detach().cpu().numpy()
     if torch.is_tensor(x):
         x = x.detach().cpu().numpy()
+
+    # Apply parameter subsetting if specified
+    if param_indices is not None:
+        param_indices = list(param_indices)
+        theta = theta[:, param_indices]
+        param_names = [param_names[i] for i in param_indices]
+
+    # Apply observable subsetting if specified
+    if obs_indices is not None:
+        obs_indices = list(obs_indices)
+        x = x[:, obs_indices]
+        observable_names = [observable_names[i] for i in obs_indices]
 
     n_params_to_plot = min(max_params, len(param_names))
     n_obs = len(observable_names)
@@ -65,7 +79,12 @@ def plot_processed_data_normality(theta, x, param_names, observable_names, max_p
         x_range = np.linspace(data.min(), data.max(), 100)
         ax.plot(x_range, stats.norm.pdf(x_range, mu, sigma), 'r-', lw=2, label='Normal fit')
 
-        ax.set_title(f'{param_names[i]}\n(log scale)', fontsize=9)
+        # Break long parameter names for readability
+        title = param_names[i]
+        if len(title) > 20 and '_' in title[10:]:
+            break_idx = title.index('_', 10)
+            title = f'{title[:break_idx+1]}\n{title[break_idx+1:]}'
+        ax.set_title(f'{title}\n(log scale)', fontsize=18, fontweight='bold')
         ax.set_xlabel('Value')
         ax.set_ylabel('Density')
         ax.legend(fontsize=7)
@@ -98,7 +117,12 @@ def plot_processed_data_normality(theta, x, param_names, observable_names, max_p
                 transform=ax.transAxes, va='top', fontsize=8,
                 bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
 
-        ax.set_title(f'{observable_names[i]}', fontsize=9)
+        # Break long observable names for readability
+        title = observable_names[i]
+        if len(title) > 25 and '_' in title[12:]:
+            break_idx = title.index('_', 12)
+            title = f'{title[:break_idx+1]}\n{title[break_idx+1:]}'
+        ax.set_title(title, fontsize=18, fontweight='bold')
         ax.set_xlabel('Value')
         ax.set_ylabel('Density')
         ax.legend(fontsize=7)

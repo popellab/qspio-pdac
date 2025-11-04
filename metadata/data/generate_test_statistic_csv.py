@@ -87,7 +87,7 @@ def main():
         raise ValueError(f"Missing required columns: {missing_columns}")
 
     # Load model context and scenario
-    model_context = _load_text_file(metadata_dir / 'model_context.txt')
+    model_context = _load_text_file(metadata_dir / 'model/model_context.txt')
 
     try:
         scenario = _load_yaml_safe(scenarios_dir / f"{args.scenario_id}.yaml")
