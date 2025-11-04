@@ -54,3 +54,14 @@ parameters/**/parameter_description.md
 parameters/**/model_context.md
 
 scratch
+
+sbi-logs
+
+# Generated figures
+figures/
+**/figures/
+
+# Model-specific context files (use .template files instead)
+metadata/model/model_context.txt
+
+.coverage

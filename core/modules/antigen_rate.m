@@ -17,9 +17,8 @@ C = cancers;
 
 % Add Antigen Concentrations to Model
 for i = 1:length(P_C)
-    param = addparameter(model,[P '_' C{i}],P_C(i).Value,'ValueUnits',P_C(i).Units);
-        set(param,'Notes',['Concentration of ' P ' in ' C{i} ...
-        ' (estimated by 2.7e6 proteins/um^3 in a cancer cell (Milo 2013, PMID: 24114984) * cancer cell volume / Avogadro constant)']);
+    param = addparameter(model,[P '_' C{i}],P_C(i).Value,'ValueUnits',P_C(i).Units, 'Notes', ['Concentration of ' P ' in ' C{i}]);
+    param.UserData.Source = P_C(i).Notes;
 end
 
 rate = '';

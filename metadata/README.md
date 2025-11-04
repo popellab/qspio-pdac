@@ -8,7 +8,8 @@ This directory contains scripts for the QSP model metadata workflow.
 
 **Command**:
 ```bash
-python metadata/generate_extraction_csv.py . core/base/immune_oncology_model_core.m -o output/
+python metadata/model/generate_extraction_csv.py . core/base/immune_oncology_model_core.m \
+  -o output/ --estimate-type parameter_estimates --all
 ```
 
  
@@ -63,9 +64,9 @@ python metadata/aggregate_test_statistics.py \
 
 **`generate_extraction_csv.py`** ⭐ **MAIN INTERFACE**
 - **Purpose**: Generate extraction CSV for LLM workflows
-- **Usage**: `python metadata/generate_extraction_csv.py <repo> <model> -o <output>`
+- **Usage**: `python metadata/model/generate_extraction_csv.py <cancer_type> <model> -o <output> --estimate-type <type>`
 - **When to use**: After making model changes, to prepare for parameter extraction
-- **Dependencies**: Uses `export_model_definitions.py` and `hash_utils.py`
+- **Dependencies**: Uses `export_model_definitions.py`, `storage_query.py`, and `hash_utils.py`
 
 **`export_model_definitions.py`**
 - **Purpose**: Export model definitions from SimBiology to YAML
@@ -94,10 +95,9 @@ python metadata/aggregate_test_statistics.py \
 
 **`generate_extraction_csv.py`** ⭐
 - **Purpose**: Main interface for generating extraction CSV for LLM parameter extraction workflows
-- **Usage**: `python metadata/generate_extraction_csv.py --help` for examples
+- **Usage**: `python metadata/model/generate_extraction_csv.py --help` for examples
 - **Key Features**:
   - Filter by parameter status (new/changed/missing/all)
-  - Interactive parameter selection UI
   - Integration with qsp-metadata-storage
   - Support for alternate parameter files (e.g., with extended descriptions)
   - Automatic content-based hash generation
@@ -114,11 +114,6 @@ python metadata/aggregate_test_statistics.py \
 - **Called by**: `generate_extraction_csv.py`
 - **Returns**: Categorized parameters (new/changed/missing/current)
 
-**`interactive_select.py`**
-- **Purpose**: Interactive command-line UI for parameter selection
-- **Called by**: `generate_extraction_csv.py` (when --select flag is used)
-- **Returns**: User-selected subset of candidate parameters
-
 **`hash_utils.py`**
 - **Purpose**: Content-based hashing and filename generation
 - **Called by**: `export_model_definitions.py`
@@ -132,11 +127,8 @@ python metadata/aggregate_test_statistics.py \
 - `pandas` - CSV/DataFrame handling
 - `pyyaml` - YAML file I/O
 - `pathlib` - Path manipulation
-<<<<<<< HEAD
 - `numpy` - Numerical operations (aggregation scripts)
 - `scipy` - Statistical functions (aggregation scripts)
-=======
->>>>>>> 228e0de1385290cdcc3a70184d782e22abffe2de
 
 ### External:
 - MATLAB - Required for model export
@@ -164,34 +156,11 @@ Model Changes
      ├──▶ [storage_query.py]
      │         └──▶ qsp-metadata-storage/parameter_estimates/
      │
-     ├──▶ [interactive_select.py] (optional, with --select)
-     │
      ▼
 <cancer_type>_extraction_input_<hash>.csv
      │
      ▼
 (ready for LLM extraction workflow in qsp-llm-workflows)
-<<<<<<< HEAD
-     │
-     ▼
-LLM Batch Processing (in qsp-llm-workflows)
-     │
-     ▼
-qsp-metadata-storage/quick-estimates/*.yaml
-qsp-metadata-storage/test_statistics/*.yaml
-     │
-     ▼
-┌──────────────────────────────────────────────────────────┐
-│  AGGREGATION WORKFLOW (YAML → Pooled CSV)               │
-└──────────────────────────────────────────────────────────┘
-     │
-     ├──▶ [aggregate_quick_estimates.py]
-     │         └──▶ parameters/<cancer>_quick_estimates_<hash>.csv
-     │
-     └──▶ [aggregate_test_statistics.py]
-           └──▶ ../qsp-metadata-storage/scratch/<cancer>_<scenario>_test_statistics_<hash>.csv
-=======
->>>>>>> 228e0de1385290cdcc3a70184d782e22abffe2de
 ```
 
 ## File Locations

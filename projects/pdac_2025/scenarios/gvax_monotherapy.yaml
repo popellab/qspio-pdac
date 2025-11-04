@@ -1,0 +1,25 @@
+scenario_id: "gvax_monotherapy"
+
+scenario_context: |
+  GVAX vaccination monotherapy in pancreatic ductal adenocarcinoma (PDAC) patients. Standard dosing: 5e8 irradiated tumor cells administered at day 14 with booster vaccinations every 21 days. Patient parameters: 70 kg body weight, 1.9 m² body surface area.
+
+# Structured dosing parameters for reference
+drugs: ["GVAX"]
+
+dosing_parameters:
+  GVAX_dose: 5e8  # cells
+  GVAX_schedule: [14, 21, 10]  # [start_day, interval_days, num_doses]
+
+patient_parameters:
+  patient_weight: 70  # kg
+  patient_bsa: 1.9  # m²
+
+time_window: [0, 365]  # days
+
+# Cancer type
+indication: "PDAC"
+
+# Notes
+notes: |
+  Standard GVAX monotherapy scenario for pancreatic cancer. This represents the baseline
+  vaccination regimen used in clinical trials for PDAC patients.

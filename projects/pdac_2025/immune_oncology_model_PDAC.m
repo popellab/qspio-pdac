@@ -26,7 +26,7 @@ end
 
 %% Setup Parameters  
 % Setup Parameters using hybrid YAML+Legacy approach (includes calculated parameters)
-params_in = parameters_PDAC_v2;
+params_in = parameters_PDAC;
 params_out = load_parameters(params_in);
 
 %% Create the SimBiology Model
@@ -83,3 +83,5 @@ model = MDSC_module(model,params_out,{'C1'},'inostat',0,'drugName','entinostat')
 model = macrophage_module(model,params_out,{'C1'},'aCD47',0); % PK module in development for aCD47
 % Fibroflast Module
 model = fibroblast_module(model,params_out);
+
+model = gvax_module(model, params_out);

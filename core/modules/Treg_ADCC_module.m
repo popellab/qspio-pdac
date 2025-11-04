@@ -14,9 +14,9 @@ function model = Treg_ADCC_module(model,params)
 % Determine if some of the prameters that could have been defined in Checkpoint module are defined
 first_call = true;
 try % Add kon Values
-    kon = addparameter(model,'kon_CTLA4_aCTLA4',params.kon_CTLA4_aCTLA4.Value,'ValueUnits',params.kon_CTLA4_aCTLA4.Units);
-    set(kon,'Notes',['kon of CTLA4-aCTLA4 binding ' params.kon_CTLA4_aCTLA4.Notes]);
-    set(kon,'UserData',params.kon_CTLA4_aCTLA4.derivedFrom);
+    kon = addparameter(model,'kon_CTLA4_aCTLA4',params.kon_CTLA4_aCTLA4.Value,'ValueUnits',params.kon_CTLA4_aCTLA4.Units, 'Notes', 'kon of CTLA4-aCTLA4 binding ');
+    kon.UserData.Source = params.kon_CTLA4_aCTLA4.Notes;
+    kon.UserData.derivedFrom = params.kon_CTLA4_aCTLA4.derivedFrom;
 catch
     first_call = false;
 end
@@ -25,57 +25,49 @@ if first_call
 params_aCTLA4  = pk_parameters('ipilimumab');
 model = pk_module(model,'aCTLA4' ,params_aCTLA4);
 % Add koff Values
-koff = addparameter(model,'koff_CTLA4_aCTLA4',params.koff_CTLA4_aCTLA4.Value,'ValueUnits',params.koff_CTLA4_aCTLA4.Units);
-    set(koff,'Notes',['koff of CTLA4-aCTLA4 binding ' params.koff_CTLA4_aCTLA4.Notes]);
-    set(koff,'UserData',params.koff_CTLA4_aCTLA4.derivedFrom);
+koff = addparameter(model,'koff_CTLA4_aCTLA4',params.koff_CTLA4_aCTLA4.Value,'ValueUnits',params.koff_CTLA4_aCTLA4.Units, 'Notes', 'koff of CTLA4-aCTLA4 binding ');
+koff.UserData.Source = params.koff_CTLA4_aCTLA4.Notes;
+    koff.UserData.derivedFrom = params.koff_CTLA4_aCTLA4.derivedFrom;
 % Bivalent anibody parameters
-p = addparameter(model,'Chi_CTLA4_aCTLA4' ,params.Chi_CTLA4_aCTLA4.Value ,'ValueUnits',params.Chi_CTLA4_aCTLA4.Units);
-    set(p,'Notes',['Antibody cross-arm binding efficiency ' params.Chi_CTLA4_aCTLA4.Notes]);
-    set(p,'UserData',params.Chi_CTLA4_aCTLA4.derivedFrom);
+p = addparameter(model,'Chi_CTLA4_aCTLA4' ,params.Chi_CTLA4_aCTLA4.Value ,'ValueUnits',params.Chi_CTLA4_aCTLA4.Units, 'Notes', 'Antibody cross-arm binding efficiency ');
+p.UserData.Source = params.Chi_CTLA4_aCTLA4.Notes;
+    p.UserData.derivedFrom = params.Chi_CTLA4_aCTLA4.derivedFrom;
 end
 
 % Add area of a T cell if not defined before in antigen module
 try
-    parameter = addparameter(model,'A_Tcell' ,params.A_Tcell.Value ,'ValueUnits',params.A_Tcell.Units);
-    set(parameter,'Notes',['Surface area of the T cell ' params.A_Tcell.Notes]);
-    set(parameter,'UserData',params.A_Tcell.derivedFrom);
+    parameter = addparameter(model,'A_Tcell' ,params.A_Tcell.Value ,'ValueUnits',params.A_Tcell.Units, 'Notes', 'Surface area of the T cell ');
+    parameter.UserData.Source = params.A_Tcell.Notes;
+    parameter.UserData.derivedFrom = params.A_Tcell.derivedFrom;
 catch
 end
 
 % Total amount of CTLA4 on Treg
-p = addparameter(model,'Treg_CTLA4_tot',params.Treg_CTLA4_tot.Value,'ValueUnits',params.Treg_CTLA4_tot.Units,'ConstantValue',false);
-    set(p,'Notes',['Total number of CTLA4 on Treg cells ' params.Treg_CTLA4_tot.Notes]);
-    set(p,'UserData',params.Treg_CTLA4_tot.derivedFrom);
+p = addparameter(model,'Treg_CTLA4_tot',params.Treg_CTLA4_tot.Value,'ValueUnits',params.Treg_CTLA4_tot.Units,'ConstantValue',false, 'Notes', 'Total number of CTLA4 on Treg cells ');
+p.UserData.Source = params.Treg_CTLA4_tot.Notes;
+    p.UserData.derivedFrom = params.Treg_CTLA4_tot.derivedFrom;
 % CTLA4-related Hill parameters
-p = addparameter(model,'Treg_CTLA4_50',params.Treg_CTLA4_50.Value,'ValueUnits',params.Treg_CTLA4_50.Units);
-    set(p,'Notes',['CTLA4 occupancy for half-maximal Treg inactivation by macrophages ' params.Treg_CTLA4_50.Notes]);
-    set(p,'UserData',params.Treg_CTLA4_50.derivedFrom);
-p = addparameter(model,'n_Treg_CTLA4',params.n_Treg_CTLA4.Value,'ValueUnits',params.n_Treg_CTLA4.Units);
-    set(p,'Notes',['CTLA4 occupancy Hill coefficient for Treg inactivation by macrophages ' params.n_Treg_CTLA4.Notes]);
-    set(p,'UserData',params.n_Treg_CTLA4.derivedFrom);
+p = addparameter(model,'Treg_CTLA4_50',params.Treg_CTLA4_50.Value,'ValueUnits',params.Treg_CTLA4_50.Units, 'Notes', 'CTLA4 occupancy for half-maximal Treg inactivation by macrophages ');
+p.UserData.Source = params.Treg_CTLA4_50.Notes;
+    p.UserData.derivedFrom = params.Treg_CTLA4_50.derivedFrom;
+p = addparameter(model,'n_Treg_CTLA4',params.n_Treg_CTLA4.Value,'ValueUnits',params.n_Treg_CTLA4.Units, 'Notes', 'CTLA4 occupancy Hill coefficient for Treg inactivation by macrophages ');
+p.UserData.Source = params.n_Treg_CTLA4.Notes;
+    p.UserData.derivedFrom = params.n_Treg_CTLA4.derivedFrom;
 % Treg ADCC rates
-p = addparameter(model,'k_CTLA4_ADCC',params.k_CTLA4_ADCC.Value,'ValueUnits',params.k_CTLA4_ADCC.Units,'ConstantValue',false);
-    set(p,'Notes',[params.k_CTLA4_ADCC.Notes]);
-    set(p,'UserData',params.k_CTLA4_ADCC.derivedFrom);
+p = addparameter(model,'k_CTLA4_ADCC',params.k_CTLA4_ADCC.Value,'ValueUnits',params.k_CTLA4_ADCC.Units,'ConstantValue',false, 'Notes', 'Treg ADCC rate by CTLA4 antibody');
+p.UserData.Source = params.k_CTLA4_ADCC.Notes;
+    p.UserData.derivedFrom = params.k_CTLA4_ADCC.derivedFrom;
 % Define Hill function for ADCC in tumor and peripheral compartments
-p = addparameter(model,'H_Treg_T',0.0,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of Treg ADCC in tumor');
-p = addparameter(model,'H_Treg_P',0.0,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of Treg ADCC in peripheral compartment');
+p = addparameter(model,'H_Treg_T',0.0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function of Treg ADCC in tumor');
+p = addparameter(model,'H_Treg_P',0.0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function of Treg ADCC in peripheral compartment');
 
 % Species for states of CTLA4 on Treg
-x = addspecies(model.Compartment(3),'Treg_CTLA4',0,'InitialAmountUnits','molecule');
-    set(x,'Notes','Number of free CTLA4 molecules on Treg in Tumour compartment');
-x = addspecies(model.Compartment(3),'Treg_CTLA4_aCTLA4',0,'InitialAmountUnits','molecule');
-    set(x,'Notes','Number of CTLA4-aCTLA4 complex on Treg in Tumour compartment');
-x = addspecies(model.Compartment(3),'Treg_CTLA4_aCTLA4_CTLA4',0,'InitialAmountUnits','molecule');
-    set(x,'Notes','Number of CTLA4-aCTLA4-CTLA4 complex on Treg in Tumour compartment');
-x = addspecies(model.Compartment(2),'Treg_CTLA4',0,'InitialAmountUnits','molecule');
-    set(x,'Notes','Number of free CTLA4 molecules on Treg in Peripheral compartment');
-x = addspecies(model.Compartment(2),'Treg_CTLA4_aCTLA4',0,'InitialAmountUnits','molecule');
-    set(x,'Notes','Number of CTLA4-aCTLA4 complex on Treg in Peripheral compartment');
-x = addspecies(model.Compartment(2),'Treg_CTLA4_aCTLA4_CTLA4',0,'InitialAmountUnits','molecule');
-    set(x,'Notes','Number of CTLA4-aCTLA4-CTLA4 complex on Treg in Peripheral compartment');
+x = addspecies(model.Compartment(3),'Treg_CTLA4',0,'InitialAmountUnits','molecule', 'Notes', 'Number of free CTLA4 molecules on Treg in Tumour compartment');
+x = addspecies(model.Compartment(3),'Treg_CTLA4_aCTLA4',0,'InitialAmountUnits','molecule', 'Notes', 'Number of CTLA4-aCTLA4 complex on Treg in Tumour compartment');
+x = addspecies(model.Compartment(3),'Treg_CTLA4_aCTLA4_CTLA4',0,'InitialAmountUnits','molecule', 'Notes', 'Number of CTLA4-aCTLA4-CTLA4 complex on Treg in Tumour compartment');
+x = addspecies(model.Compartment(2),'Treg_CTLA4',0,'InitialAmountUnits','molecule', 'Notes', 'Number of free CTLA4 molecules on Treg in Peripheral compartment');
+x = addspecies(model.Compartment(2),'Treg_CTLA4_aCTLA4',0,'InitialAmountUnits','molecule', 'Notes', 'Number of CTLA4-aCTLA4 complex on Treg in Peripheral compartment');
+x = addspecies(model.Compartment(2),'Treg_CTLA4_aCTLA4_CTLA4',0,'InitialAmountUnits','molecule', 'Notes', 'Number of CTLA4-aCTLA4-CTLA4 complex on Treg in Peripheral compartment');
 
 % Initialize the total CTLA4 on the cells
 addrule(model,'V_T.Treg_CTLA4 = Treg_CTLA4_tot' ,'initialAssignment');

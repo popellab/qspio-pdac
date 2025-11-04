@@ -32,49 +32,42 @@ comp_LN = model.Compartment(4);
 
 % Add Species
 % Central
-A_C = addspecies(comp_C,'A',0.0,'InitialAmountUnits','nanomolarity');
-    set(A_C,'Notes',['Concentration of ' species_name ' in central compartment']);
+A_C = addspecies(comp_C,'A',0.0,'InitialAmountUnits','nanomolarity', 'Notes', ['Concentration of ' species_name ' in central compartment']);
 % Peripheral
-A_P = addspecies(comp_P,'A',0.0,'InitialAmountUnits','nanomolarity');
-    set(A_P,'Notes',['Concentration of ' species_name ' in peripheral compartment']);
+A_P = addspecies(comp_P,'A',0.0,'InitialAmountUnits','nanomolarity', 'Notes', ['Concentration of ' species_name ' in peripheral compartment']);
 % Tumour
-A_T = addspecies(comp_T,'A',0.0,'InitialAmountUnits','nanomolarity');
-    set(A_T,'Notes',['Concentration of ' species_name ' in tumour compartment']);
+A_T = addspecies(comp_T,'A',0.0,'InitialAmountUnits','nanomolarity', 'Notes', ['Concentration of ' species_name ' in tumour compartment']);
 % Lymph Node
-A_LN = addspecies(comp_LN,'A',0.0,'InitialAmountUnits','nanomolarity');
-    set(A_LN,'Notes',['Concentration of ' species_name ' in lymph node compartment']);
+A_LN = addspecies(comp_LN,'A',0.0,'InitialAmountUnits','nanomolarity', 'Notes', ['Concentration of ' species_name ' in lymph node compartment']);
 % Oral Administration
 if (nargin==4 && dose_type == 'o')
 
-    A_Buccal = addspecies(comp_C,'A_Buccal',0.0,'InitialAmountUnits','nanomolarity');
-        set(A_Buccal,'Notes',['Concentration of ' species_name ' from buccal absorption']);
-    A_GI = addspecies(comp_C,'A_GI',0.0,'InitialAmountUnits','nanomolarity');
-        set(A_GI,'Notes',['Concentration of ' species_name ' from GI absorption']);
-    k_a1 = addparameter(model,'k_a1',params.k_a1.Value,'ValueUnits',params.k_a1.Units);
-        set(k_a1,'Notes',['Absorption rate of ' species_name ' from buccal to central compartment' params.k_a1.Notes]);
-        set(k_a1,'UserData',params.k_a1.derivedFrom);
-    k_a2 = addparameter(model,'k_a2',params.k_a2.Value,'ValueUnits',params.k_a2.Units);
-        set(k_a2,'Notes',['Absorption rate of ' species_name ' from GI to central compartment' params.k_a2.Notes]);
-        set(k_a2,'UserData',params.k_a2.derivedFrom);
-    k_cln = addparameter(model,'k_cln',params.k_cln.Value,'ValueUnits',params.k_cln.Units);
-        set(k_cln,'Notes',['Non-linear clearance rate of ' species_name ' from central compartment' params.k_cln.Notes]);
-        set(k_cln,'UserData',params.k_cln.derivedFrom);
-    Kc = addparameter(model,'Kc',params.Kc.Value,'ValueUnits',params.Kc.Units);
-        set(Kc,'Notes',['Half-maximal concentration of ' species_name ' in central compartment for nonlinear clearance' params.Kc.Notes]);
-        set(Kc,'UserData',params.Kc.derivedFrom);
+    A_Buccal = addspecies(comp_C,'A_Buccal',0.0,'InitialAmountUnits','nanomolarity', 'Notes', ['Concentration of ' species_name ' from buccal absorption']);
+    A_GI = addspecies(comp_C,'A_GI',0.0,'InitialAmountUnits','nanomolarity', 'Notes', ['Concentration of ' species_name ' from GI absorption']);
+    k_a1 = addparameter(model,'k_a1',params.k_a1.Value,'ValueUnits',params.k_a1.Units, 'Notes', ['Absorption rate of ' species_name ' from buccal to central compartment']);
+    k_a1.UserData.Source = params.k_a1.Notes;
+        k_a1.UserData.derivedFrom = params.k_a1.derivedFrom;
+    k_a2 = addparameter(model,'k_a2',params.k_a2.Value,'ValueUnits',params.k_a2.Units, 'Notes', ['Absorption rate of ' species_name ' from GI to central compartment']);
+    k_a2.UserData.Source = params.k_a2.Notes;
+        k_a2.UserData.derivedFrom = params.k_a2.derivedFrom;
+    k_cln = addparameter(model,'k_cln',params.k_cln.Value,'ValueUnits',params.k_cln.Units, 'Notes', ['Non-linear clearance rate of ' species_name ' from central compartment']);
+    k_cln.UserData.Source = params.k_cln.Notes;
+        k_cln.UserData.derivedFrom = params.k_cln.derivedFrom;
+    Kc = addparameter(model,'Kc',params.Kc.Value,'ValueUnits',params.Kc.Units, 'Notes', ['Half-maximal concentration of ' species_name ' in central compartment for nonlinear clearance']);
+    Kc.UserData.Source = params.Kc.Notes;
+        Kc.UserData.derivedFrom = params.Kc.derivedFrom;
     % add parameters for dose schedule
-    lagP = addparameter(model,'lagP','Value',params.lagP.Value,'ValueUnits',params.lagP.Units);
-        set(lagP,'Notes',['Lag time of ' species_name ' absorption into central compartment' params.lagP.Notes]);
-        set(lagP,'UserData',params.lagP.derivedFrom);
-    durP = addparameter(model,'durP','Value',params.durP.Value,'ValueUnits',params.durP.Units);
-        set(durP,'Notes',['Duration of zero-order absorption of ' species_name ' into central compartment' params.durP.Notes]);
-        set(durP,'UserData',params.durP.derivedFrom);
+    lagP = addparameter(model,'lagP','Value',params.lagP.Value,'ValueUnits',params.lagP.Units, 'Notes', ['Lag time of ' species_name ' absorption into central compartment']);
+    lagP.UserData.Source = params.lagP.Notes;
+        lagP.UserData.derivedFrom = params.lagP.derivedFrom;
+    durP = addparameter(model,'durP','Value',params.durP.Value,'ValueUnits',params.durP.Units, 'Notes', ['Duration of zero-order absorption of ' species_name ' into central compartment']);
+    durP.UserData.Source = params.durP.Notes;
+        durP.UserData.derivedFrom = params.durP.derivedFrom;
 
-    Dose_GI = addspecies(model.Compartment(1),'Dose_GI',0,'InitialAmountUnits','nanomolarity');
-        set(Dose_GI,'Notes',['Fraction of ' species_name ' dose for GI absorption']);
-    k_GI = addparameter(model,'k_GI',params.k_GI.Value,'ValueUnits',params.k_GI.Units);
-        set(k_GI,'Notes',['Absorption rate of ' species_name ' to gastro-intestinal compartment' params.k_GI.Notes]);
-        set(k_GI,'UserData',params.k_GI.derivedFrom);
+    Dose_GI = addspecies(model.Compartment(1),'Dose_GI',0,'InitialAmountUnits','nanomolarity', 'Notes', ['Fraction of ' species_name ' dose for GI absorption']);
+    k_GI = addparameter(model,'k_GI',params.k_GI.Value,'ValueUnits',params.k_GI.Units, 'Notes', ['Absorption rate of ' species_name ' to gastro-intestinal compartment']);
+    k_GI.UserData.Source = params.k_GI.Notes;
+        k_GI.UserData.derivedFrom = params.k_GI.derivedFrom;
 
     reaction = addreaction(model,'V_C.Dose_GI -> V_C.A_GI');
         set(reaction,'ReactionRate','k_GI*V_C.Dose_GI');
@@ -101,33 +94,33 @@ if (nargin==4 && dose_type == 'o')
 end
 
 % Add Parameters
-q_P = addparameter(model,'q_P',params.q_P.Value,'ValueUnits',params.q_P.Units);
-    set(q_P,'Notes',['Capillary filtration rate of ' species_name ' between central and peripheral compartment' params.q_P.Notes]);
-    set(q_P,'UserData',params.q_P.derivedFrom);
-q_T = addparameter(model,'q_T',params.q_T.Value,'ValueUnits',params.q_T.Units);
-    set(q_T,'Notes',['Capillary filtration rate of ' species_name ' between central and tumor compartment' params.q_T.Notes]);
-    set(q_T,'UserData',params.q_T.derivedFrom);
-q_LN = addparameter(model,'q_LN',params.q_LN.Value,'ValueUnits',params.q_LN.Units);
-    set(q_LN,'Notes',['Capillary filtration rate of ' species_name ' between central and TDLN compartment' params.q_LN.Notes]);
-    set(q_LN,'UserData',params.q_LN.derivedFrom);
-q_LD = addparameter(model,'q_LD',params.q_LD.Value,'ValueUnits',params.q_LD.Units);
-    set(q_LD,'Notes',['Rate of lymphatic drainage of ' species_name ' from TDLN to central compartment' params.q_LD.Notes]);
-    set(q_LD,'UserData',params.q_LD.derivedFrom);
-k_cl = addparameter(model,'k_cl',params.k_cl.Value,'ValueUnits',params.k_cl.Units);
-    set(k_cl,'Notes',['Clearance rate of ' species_name ' from central compartment' params.k_cl.Notes]);
-    set(k_cl,'UserData',params.k_cl.derivedFrom);
-gamma_C = addparameter(model,'gamma_C',params.gamma_C.Value,'ValueUnits',params.gamma_C.Units);
-    set(gamma_C,'Notes',['Volume fraction of interstitial space available to ' species_name ' in central compartment' params.gamma_C.Notes]);
-    set(gamma_C,'UserData',params.gamma_C.derivedFrom);
-gamma_P = addparameter(model,'gamma_P',params.gamma_P.Value,'ValueUnits',params.gamma_P.Units);
-    set(gamma_P,'Notes',['Volume fraction of interstitial space available to ' species_name ' in peripheral compartment' params.gamma_P.Notes]);
-    set(gamma_P,'UserData',params.gamma_P.derivedFrom);
-gamma_T = addparameter(model,'gamma_T',params.gamma_T.Value,'ValueUnits',params.gamma_T.Units);
-    set(gamma_T,'Notes',['Volume fraction of interstitial space available to ' species_name ' in tumor compartment' params.gamma_T.Notes]);
-    set(gamma_T,'UserData',params.gamma_T.derivedFrom);
-gamma_LN = addparameter(model,'gamma_LN',params.gamma_LN.Value,'ValueUnits',params.gamma_LN.Units);
-    set(gamma_LN,'Notes',['Volume fraction of interstitial space available to ' species_name ' in TDLN compartment' params.gamma_LN.Notes]);
-    set(gamma_LN,'UserData',params.gamma_LN.derivedFrom);
+q_P = addparameter(model,'q_P',params.q_P.Value,'ValueUnits',params.q_P.Units, 'Notes', ['Capillary filtration rate of ' species_name ' between central and peripheral compartment']);
+q_P.UserData.Source = params.q_P.Notes;
+    q_P.UserData.derivedFrom = params.q_P.derivedFrom;
+q_T = addparameter(model,'q_T',params.q_T.Value,'ValueUnits',params.q_T.Units, 'Notes', ['Capillary filtration rate of ' species_name ' between central and tumor compartment']);
+q_T.UserData.Source = params.q_T.Notes;
+    q_T.UserData.derivedFrom = params.q_T.derivedFrom;
+q_LN = addparameter(model,'q_LN',params.q_LN.Value,'ValueUnits',params.q_LN.Units, 'Notes', ['Capillary filtration rate of ' species_name ' between central and TDLN compartment']);
+q_LN.UserData.Source = params.q_LN.Notes;
+    q_LN.UserData.derivedFrom = params.q_LN.derivedFrom;
+q_LD = addparameter(model,'q_LD',params.q_LD.Value,'ValueUnits',params.q_LD.Units, 'Notes', ['Rate of lymphatic drainage of ' species_name ' from TDLN to central compartment']);
+q_LD.UserData.Source = params.q_LD.Notes;
+    q_LD.UserData.derivedFrom = params.q_LD.derivedFrom;
+k_cl = addparameter(model,'k_cl',params.k_cl.Value,'ValueUnits',params.k_cl.Units, 'Notes', ['Clearance rate of ' species_name ' from central compartment']);
+k_cl.UserData.Source = params.k_cl.Notes;
+    k_cl.UserData.derivedFrom = params.k_cl.derivedFrom;
+gamma_C = addparameter(model,'gamma_C',params.gamma_C.Value,'ValueUnits',params.gamma_C.Units, 'Notes', ['Volume fraction of interstitial space available to ' species_name ' in central compartment']);
+gamma_C.UserData.Source = params.gamma_C.Notes;
+    gamma_C.UserData.derivedFrom = params.gamma_C.derivedFrom;
+gamma_P = addparameter(model,'gamma_P',params.gamma_P.Value,'ValueUnits',params.gamma_P.Units, 'Notes', ['Volume fraction of interstitial space available to ' species_name ' in peripheral compartment']);
+gamma_P.UserData.Source = params.gamma_P.Notes;
+    gamma_P.UserData.derivedFrom = params.gamma_P.derivedFrom;
+gamma_T = addparameter(model,'gamma_T',params.gamma_T.Value,'ValueUnits',params.gamma_T.Units, 'Notes', ['Volume fraction of interstitial space available to ' species_name ' in tumor compartment']);
+gamma_T.UserData.Source = params.gamma_T.Notes;
+    gamma_T.UserData.derivedFrom = params.gamma_T.derivedFrom;
+gamma_LN = addparameter(model,'gamma_LN',params.gamma_LN.Value,'ValueUnits',params.gamma_LN.Units, 'Notes', ['Volume fraction of interstitial space available to ' species_name ' in TDLN compartment']);
+gamma_LN.UserData.Source = params.gamma_LN.Notes;
+    gamma_LN.UserData.derivedFrom = params.gamma_LN.derivedFrom;
 
 % Add Reactions
 % Diffusive Transport: Central to Peripheral
@@ -157,12 +150,12 @@ reaction = addreaction(model,'V_C.A -> null');
 
 if (nargin==4 && dose_type == 'n')
 
-k_cln = addparameter(model,'k_cln',params.k_cln.Value,'ValueUnits',params.k_cln.Units);
-    set(k_cln,'Notes',['Non-linear clearance rate of ' species_name ' from central compartment' params.k_cln.Notes]);
-    set(k_cln,'UserData',params.k_cln.derivedFrom);
-Kc = addparameter(model,'Kc',params.Kc.Value,'ValueUnits',params.Kc.Units);
-    set(Kc,'Notes',['Half-maximal concentration of ' species_name ' in central compartment for nonlinear clearance' params.Kc.Notes]);
-    set(Kc,'UserData',params.Kc.derivedFrom);
+k_cln = addparameter(model,'k_cln',params.k_cln.Value,'ValueUnits',params.k_cln.Units, 'Notes', ['Non-linear clearance rate of ' species_name ' from central compartment']);
+k_cln.UserData.Source = params.k_cln.Notes;
+    k_cln.UserData.derivedFrom = params.k_cln.derivedFrom;
+Kc = addparameter(model,'Kc',params.Kc.Value,'ValueUnits',params.Kc.Units, 'Notes', ['Half-maximal concentration of ' species_name ' in central compartment for nonlinear clearance']);
+Kc.UserData.Source = params.Kc.Notes;
+    Kc.UserData.derivedFrom = params.Kc.derivedFrom;
 
 % Non-Linear Clearence from Central
 reaction = addreaction(model,'V_C.A -> null');

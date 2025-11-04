@@ -138,21 +138,35 @@ else
     % Map by name AND compartment since species names are not unique across compartments
     t_mapping_start = tic;
 
-    % Build lookup map once (O(m) instead of O(n*m))
+    % COMMENTED OUT: Proper fix that matches by compartment
+    % This is the correct approach but currently commented out per user request
+    % to use simple index-based mapping instead
+    %{
+    % Build lookup map matching by both name AND compartment
     data_lookup = containers.Map();
-    has_qualified = isfield(simData.DataInfo{1}, 'QualifiedName'); % Check once
+    has_qualified = isfield(simData.DataInfo{1}, 'QualifiedName');
+
     for j = 1:length(simData.DataInfo)
-        % Use QualifiedName which includes compartment (e.g., "V_T.CD8")
-        if has_qualified
-            data_lookup(simData.DataInfo{j}.QualifiedName) = j;
+        datainfo = simData.DataInfo{j};
+
+        % Build qualified name from compartment + name
+        if isfield(datainfo, 'Compartment') && ~isempty(datainfo.Compartment)
+            qualified_key = [datainfo.Compartment '.' datainfo.Name];
+            data_lookup(qualified_key) = j;
         end
-        % Also store by simple name as fallback (overwriting is fine)
-        data_lookup(simData.DataInfo{j}.Name) = j;
+
+        % Also try QualifiedName if it exists
+        if has_qualified && isfield(datainfo, 'QualifiedName')
+            data_lookup(datainfo.QualifiedName) = j;
+        end
+
+        % Fallback: simple name (will be overwritten for duplicate names)
+        data_lookup(datainfo.Name) = j;
     end
 
-    % Now map species using O(1) lookups
+    % Map species using compartment-aware lookups
     for i = 1:length(model.Species)
-        % Build qualified name with string concatenation (faster than sprintf)
+        % Build qualified name: compartment.species
         qualified_name = [model.Species(i).Parent.Name '.' model.Species(i).Name];
 
         % Try qualified name first, then simple name
@@ -166,6 +180,28 @@ else
 
         try
             new_value = simData.Data(idx, data_idx);
+            if isfinite(new_value) && new_value >= 0
+                model.Species(i).InitialAmount = new_value;
+            else
+                model.Species(i).InitialAmount = 0;
+            end
+        catch
+            model.Species(i).InitialAmount = 0;
+        end
+    end
+    %}
+
+    % SIMPLE INDEX-BASED MAPPING
+    % Set model.Species(i) from simData column i
+    % This assumes species are in the same order in both model and simData
+    for i = 1:length(model.Species)
+        % Boundary check
+        if i > size(simData.Data, 2)
+            continue; % Skip if simData doesn't have this many columns
+        end
+
+        try
+            new_value = simData.Data(idx, i);
             % Only set if value is valid (not negative, Inf, or NaN)
             if isfinite(new_value) && new_value >= 0
                 model.Species(i).InitialAmount = new_value;

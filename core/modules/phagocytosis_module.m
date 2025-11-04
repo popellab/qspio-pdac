@@ -22,28 +22,27 @@ gamma = 'gamma_T';
 
 % Add the synapse compartment
 comp = addcompartment(model,'syn_M_C',params.A_syn.Value,'CapacityUnits',params.A_syn.Units);
-    set(comp,'Notes',['synapse comparment between macrophage and cancer cell ', params.A_syn.Notes]);
-    set(comp,'UserData',params.A_syn.derivedFrom);
+    set(comp,'Notes','synapse compartment between macrophage and cancer cell');
+    comp.UserData.Source = params.A_syn.Notes;
+    comp.UserData.derivedFrom = params.A_syn.derivedFrom;
 
 if (antiCD47)
 % Add kon Values
-kon = addparameter(model,'kd_CD47_aCD47',params.kd_CD47_aCD47.Value,'ValueUnits',params.kd_CD47_aCD47.Units);
-    set(kon,'Notes',['Kd of CD47-aCD47 binding ' params.kd_CD47_aCD47.Notes]);
-    set(kon,'UserData',params.kd_CD47_aCD47.derivedFrom);
+kon = addparameter(model,'kd_CD47_aCD47',params.kd_CD47_aCD47.Value,'ValueUnits',params.kd_CD47_aCD47.Units, 'Notes', 'Kd of CD47-aCD47 binding ');
+kon.UserData.Source = params.kd_CD47_aCD47.Notes;
+    kon.UserData.derivedFrom = params.kd_CD47_aCD47.derivedFrom;
 % Add koff Values
-koff = addparameter(model,'koff_CD47_aCD47',params.koff_CD47_aCD47.Value,'ValueUnits',params.koff_CD47_aCD47.Units);
-    set(koff,'Notes',['koff of CD47-aCD47 binding ' params.koff_CD47_aCD47.Notes]);
-    set(koff,'UserData',params.koff_CD47_aCD47.derivedFrom);
+koff = addparameter(model,'koff_CD47_aCD47',params.koff_CD47_aCD47.Value,'ValueUnits',params.koff_CD47_aCD47.Units, 'Notes', 'koff of CD47-aCD47 binding ');
+koff.UserData.Source = params.koff_CD47_aCD47.Notes;
+    koff.UserData.derivedFrom = params.koff_CD47_aCD47.derivedFrom;
 % Bivalent anibody parameters
-chi = addparameter(model,'Chi_CD47_aCD47' ,params.Chi_CD47_aCD47.Value ,'ValueUnits',params.Chi_CD47_aCD47.Units);
-    set(chi,'Notes',['Antibody cross-arm binding efficiency that also includes the conversion of kon from 3D to 2D ' params.Chi_CD47_aCD47.Notes]);
-    set(chi,'UserData',params.Chi_CD47_aCD47.derivedFrom);
+chi = addparameter(model,'Chi_CD47_aCD47' ,params.Chi_CD47_aCD47.Value ,'ValueUnits',params.Chi_CD47_aCD47.Units, 'Notes', 'Antibody cross-arm binding efficiency that also includes the conversion of kon from 3D to 2D ');
+chi.UserData.Source = params.Chi_CD47_aCD47.Notes;
+    chi.UserData.derivedFrom = params.Chi_CD47_aCD47.derivedFrom;
 
 % Add Species
-x = addspecies(comp,'CD47_aCD47',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration CD47-aCD47 complex in synapse');
-x = addspecies(comp,'CD47_aCD47_CD47',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration CD47-aCD47-CD47 complex in synapse');
+x = addspecies(comp,'CD47_aCD47',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration CD47-aCD47 complex in synapse');
+x = addspecies(comp,'CD47_aCD47_CD47',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration CD47-aCD47-CD47 complex in synapse');
 
 % Pharmacokinetics of a CD47 Ab
 params_aCD47 = pk_parameters('aCD47');
@@ -51,78 +50,58 @@ model = pk_module(model,'aCD47',params_aCD47);
 end
 
 % Add kon Values
-kon = addparameter(model,'kon_CD47_SIRPa',params.kon_CD47_SIRPa.Value,'ValueUnits',params.kon_CD47_SIRPa.Units);
-    set(kon,'Notes',['kon of CD47-SIRPa binding ' params.kon_CD47_SIRPa.Notes]);
-    set(kon,'UserData',params.kon_CD47_SIRPa.derivedFrom);
+kon = addparameter(model,'kon_CD47_SIRPa',params.kon_CD47_SIRPa.Value,'ValueUnits',params.kon_CD47_SIRPa.Units, 'Notes', 'kon of CD47-SIRPa binding ');
+kon.UserData.Source = params.kon_CD47_SIRPa.Notes;
+    kon.UserData.derivedFrom = params.kon_CD47_SIRPa.derivedFrom;
 % Add koff Values
-koff = addparameter(model,'koff_CD47_SIRPa',params.koff_CD47_SIRPa.Value,'ValueUnits',params.koff_CD47_SIRPa.Units);
-    set(koff,'Notes',['koff of CD47-SIRPa binding ' params.koff_CD47_SIRPa.Notes]);
-    set(koff,'UserData',params.koff_CD47_SIRPa.derivedFrom);
+koff = addparameter(model,'koff_CD47_SIRPa',params.koff_CD47_SIRPa.Value,'ValueUnits',params.koff_CD47_SIRPa.Units, 'Notes', 'koff of CD47-SIRPa binding ');
+koff.UserData.Source = params.koff_CD47_SIRPa.Notes;
+    koff.UserData.derivedFrom = params.koff_CD47_SIRPa.derivedFrom;
 % SIRPa-related Hill parameters
-p = addparameter(model,'SIRPa_50',params.SIRPa_50.Value,'ValueUnits',params.SIRPa_50.Units);
-    set(p,'Notes',['SIRPa occupancy for half-maximal CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages ' params.SIRPa_50.Notes]);
-    set(p,'UserData',params.SIRPa_50.derivedFrom);
-p = addparameter(model,'n_SIRPa',params.n_SIRPa.Value,'ValueUnits',params.n_SIRPa.Units);
-    set(p,'Notes',['Hill coefficient for CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages ' params.n_SIRPa.Notes]);
-    set(p,'UserData',params.n_SIRPa.derivedFrom);
+p = addparameter(model,'SIRPa_50',params.SIRPa_50.Value,'ValueUnits',params.SIRPa_50.Units, 'Notes', 'SIRPa occupancy for half-maximal CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages ');
+p.UserData.Source = params.SIRPa_50.Notes;
+    p.UserData.derivedFrom = params.SIRPa_50.derivedFrom;
+p = addparameter(model,'n_SIRPa',params.n_SIRPa.Value,'ValueUnits',params.n_SIRPa.Units, 'Notes', 'Hill coefficient for CD47/SIRPa inhibition on phagocytosis of cancer cells by macrophages ');
+p.UserData.Source = params.n_SIRPa.Notes;
+    p.UserData.derivedFrom = params.n_SIRPa.derivedFrom;
 % Define Hill function for phagocytosis
-p = addparameter(model,'H_Mac_C',0,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage ');
-p = addparameter(model,'H_PD1_M',0,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function for PD1-mediated inhibition on phagocytosis of cancer cell by macrophage ');
-p = addparameter(model,'H_SIRPa',0,'ValueUnits','dimensionless','ConstantValue',false);
-        set(p,'Notes','Hill function for SIRPa-mediated inhibition on phagocytosis of cancer cell by macrophage ');
+p = addparameter(model,'H_Mac_C',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage ');
+p = addparameter(model,'H_PD1_M',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for PD1-mediated inhibition on phagocytosis of cancer cell by macrophage ');
+p = addparameter(model,'H_SIRPa',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for SIRPa-mediated inhibition on phagocytosis of cancer cell by macrophage ');
 
-p = addparameter(model,'C_CD47',params.C_CD47.Value,'ValueUnits',params.C_CD47.Units);
-    set(p,'Notes',['CD47 expression on cancer cells ' params.C_CD47.Notes]);
-    set(p,'UserData',params.C_CD47.derivedFrom);
-p = addparameter(model,'M_PD1_total',params.M_PD1.Value,'ValueUnits',params.M_PD1.Units);
-    set(p,'Notes',['PD-1 expression on macrophages ' params.M_PD1.Notes]);
-    set(p,'UserData',params.M_PD1.derivedFrom);
-p = addparameter(model,'M_SIRPa',params.M_SIRPa.Value,'ValueUnits',params.M_SIRPa.Units);
-    set(p,'Notes',['SIRPa expression on macrophages ' params.M_SIRPa.Notes]);
-    set(p,'UserData',params.M_SIRPa.derivedFrom);
+p = addparameter(model,'C_CD47',params.C_CD47.Value,'ValueUnits',params.C_CD47.Units, 'Notes', 'CD47 expression on cancer cells ');
+p.UserData.Source = params.C_CD47.Notes;
+    p.UserData.derivedFrom = params.C_CD47.derivedFrom;
+p = addparameter(model,'M_PD1_total',params.M_PD1.Value,'ValueUnits',params.M_PD1.Units, 'Notes', 'PD-1 expression on macrophages ');
+p.UserData.Source = params.M_PD1.Notes;
+    p.UserData.derivedFrom = params.M_PD1.derivedFrom;
+p = addparameter(model,'M_SIRPa',params.M_SIRPa.Value,'ValueUnits',params.M_SIRPa.Units, 'Notes', 'SIRPa expression on macrophages ');
+p.UserData.Source = params.M_SIRPa.Notes;
+    p.UserData.derivedFrom = params.M_SIRPa.derivedFrom;
 
 % Add Species
-x = addspecies(comp,'CD47',600,'InitialAmountUnits','molecule/micrometer^2'); % https://doi.org/10.1101/752311
-    set(x,'Notes','concentration of CD47 on cancer cell in the synapse');
-x = addspecies(comp,'SIRPa',100,'InitialAmountUnits','molecule/micrometer^2'); % 16291597
-    set(x,'Notes','concentration of SIRPa on macrophage in the synapse');
-x = addspecies(comp,'CD47_SIRPa',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration CD47-SIRPa complex in synapse');
+x = addspecies(comp,'CD47',600,'InitialAmountUnits','molecule/micrometer^2'); % https://doi.org/10.1101/752311, 'Notes', 'concentration of CD47 on cancer cell in the synapse'
+x = addspecies(comp,'SIRPa',100,'InitialAmountUnits','molecule/micrometer^2'); % 16291597, 'Notes', 'concentration of SIRPa on macrophage in the synapse'
+x = addspecies(comp,'CD47_SIRPa',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration CD47-SIRPa complex in synapse');
 
-x = addspecies(comp,'PDL1_total',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of bound and unbound PDL1 molecules ');
-x = addspecies(comp,'PDL2_total',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of bound and unbound PDL2 molecules ');
-x = addspecies(comp,'PD1_PDL1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PD1-PDL1 complex');
-x = addspecies(comp,'PD1_PDL2',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PD1-PDL2 complex');
-x = addspecies(comp,'PD1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PD1 in synapse');
-x = addspecies(comp,'PDL1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PDL1 in synapse');
-x = addspecies(comp,'PDL2',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PDL2 in synapse');
-x = addspecies(comp,'PD1_aPD1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PD1-aPD1 complex');
-x = addspecies(comp,'PD1_aPD1_PD1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PD1-aPD1-PD1 complex');
-x = addspecies(comp,'PDL1_aPDL1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PDL1-aPDL1 complex');
-x = addspecies(comp,'PDL1_aPDL1_PDL1',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PDL1-aPDL1-PDL1 complex');
-x = addspecies(comp,'PDL1_CD80',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of PDL1-CD80 complex');
-x = addspecies(comp,'CD80',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of CD80 in synapse');
-x = addspecies(comp,'CD80m',0,'InitialAmountUnits','molecule/micrometer^2');
-    set(x,'Notes','concentration of CD80 monomer in synapse');
+x = addspecies(comp,'PDL1_total',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of bound and unbound PDL1 molecules ');
+x = addspecies(comp,'PDL2_total',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of bound and unbound PDL2 molecules ');
+x = addspecies(comp,'PD1_PDL1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PD1-PDL1 complex');
+x = addspecies(comp,'PD1_PDL2',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PD1-PDL2 complex');
+x = addspecies(comp,'PD1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PD1 in synapse');
+x = addspecies(comp,'PDL1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PDL1 in synapse');
+x = addspecies(comp,'PDL2',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PDL2 in synapse');
+x = addspecies(comp,'PD1_aPD1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PD1-aPD1 complex');
+x = addspecies(comp,'PD1_aPD1_PD1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PD1-aPD1-PD1 complex');
+x = addspecies(comp,'PDL1_aPDL1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PDL1-aPDL1 complex');
+x = addspecies(comp,'PDL1_aPDL1_PDL1',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PDL1-aPDL1-PDL1 complex');
+x = addspecies(comp,'PDL1_CD80',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of PDL1-CD80 complex');
+x = addspecies(comp,'CD80',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of CD80 in synapse');
+x = addspecies(comp,'CD80m',0,'InitialAmountUnits','molecule/micrometer^2', 'Notes', 'concentration of CD80 monomer in synapse');
 
-p = addparameter(model,'A_Mcell' ,params.A_Mcell.Value ,'ValueUnits',params.A_Mcell.Units);
-    set(p,'Notes',['Surface area of the macrophage ' params.A_Mcell.Notes]);
-    set(p,'UserData',params.A_Mcell.derivedFrom);
+p = addparameter(model,'A_Mcell' ,params.A_Mcell.Value ,'ValueUnits',params.A_Mcell.Units, 'Notes', 'Surface area of the macrophage ');
+p.UserData.Source = params.A_Mcell.Notes;
+    p.UserData.derivedFrom = params.A_Mcell.derivedFrom;
 Cname = 'C1';
 % Initial Conditions
 addrule(model,[comp.Name,'.PD1 = M_PD1_total /A_Mcell' ] ,'initialAssignment');

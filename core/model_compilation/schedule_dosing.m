@@ -241,7 +241,7 @@ doseObj_treme.RepeatCount = schedule_treme(3);
 doseObj_treme.Active = true;
 
 % GVAX
-doseObj_GVAX = sbiodose('GVAX','Amount',dose_GVAX,'AmountUnits','cell','TargetName','V_T.GVAX_cells');
+doseObj_GVAX = sbiodose('GVAX','Amount',dose_GVAX,'AmountUnits','cell','TargetName','V_ID.GVAX_cells');
 doseObj_GVAX.StartTime = schedule_GVAX(1);
 doseObj_GVAX.Interval = schedule_GVAX(2);
 doseObj_GVAX.TimeUnits = 'day';

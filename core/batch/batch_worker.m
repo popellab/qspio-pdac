@@ -2,18 +2,21 @@ function batch_worker(project_name)
 %BATCH_WORKER Execute PSA simulation for a chunk of patients (SLURM array job)
 %
 % This function runs on SLURM compute nodes to process a subset of patients.
-% It regenerates parameters from seed and extracts its assigned chunk based on
+% It reads job configuration from JSON and extracts its assigned chunk based on
 % SLURM_ARRAY_TASK_ID.
 %
 % Inputs:
 %   project_name   - Project name (e.g., 'pdac_2025') - optional, will detect if not provided
 %
 % The function expects to find:
-%   - Model data in 'projects/{project_name}/batch_jobs/input/model_config.mat'
-%   - PSA setup script in 'projects/{project_name}/batch_jobs/input/psa_params_setup.m'
+%   - Job configuration in 'projects/{project_name}/batch_jobs/input/job_config.json'
+%   - Parameter samples CSV in the location specified by job_config.json
+%   - Test statistics CSV in the location specified by job_config.json
 %
 % Outputs:
 %   - Saves results to 'projects/{project_name}/batch_jobs/output/chunk_XXX_results.mat'
+%   - Saves test statistics to 'projects/{project_name}/batch_jobs/output/chunk_XXX_test_stats.csv'
+%   - Saves status to 'projects/{project_name}/batch_jobs/output/chunk_XXX_status.csv'
 
 try
     fprintf('🚀 PSA Worker starting (SLURM array job)\n');
@@ -47,22 +50,36 @@ try
     fprintf('   Working directory: %s\n', current_dir);
     fprintf('   Base directory: %s\n', base_dir);
 
-    % Load PSA parameter setup script
-    psa_setup_file = fullfile(input_dir, 'psa_params_setup.m');
-    if ~exist(psa_setup_file, 'file')
-        error('PSA setup file not found: %s', psa_setup_file);
+    % Load job configuration from JSON (replaces PSA setup script and model config)
+    job_config_file = fullfile(input_dir, 'job_config.json');
+    if ~exist(job_config_file, 'file')
+        error('Job config file not found: %s', job_config_file);
     end
-    run(psa_setup_file);  % Defines: seed, n_patients, jobs_per_chunk, param_csv_file (or params_in)
 
-    fprintf('   PSA config: %d patients, seed=%d, chunk size=%d\n', ...
+    fprintf('   Loading job configuration from JSON...\n');
+    fid = fopen(job_config_file, 'r');
+    raw_json = fread(fid, inf);
+    fclose(fid);
+    str_json = char(raw_json');
+    job_config = jsondecode(str_json);
+
+    % Extract configuration values
+    n_patients = job_config.n_simulations;
+    seed = job_config.seed;
+    jobs_per_chunk = job_config.jobs_per_chunk;
+    model_script = job_config.model_script;
+    param_csv_file = fullfile(current_dir, job_config.param_csv);
+    test_stats_csv_file = fullfile(current_dir, job_config.test_stats_csv);
+
+    fprintf('   Job config: %d patients, seed=%d, chunk size=%d\n', ...
         n_patients, seed, jobs_per_chunk);
+    fprintf('   Model script: %s\n', model_script);
 
-    % Load model data
-    model_file = fullfile(input_dir, 'model_config.mat');
-    if ~exist(model_file, 'file')
-        error('Model data file not found: %s', model_file);
-    end
-    model_data = load(model_file);
+    % Build model_data structure (for compatibility with existing code)
+    model_data = struct();
+    model_data.config = struct();
+    model_data.config.model_script = model_script;
+    model_data.project_name = project_name;
     
     % Recreate model on remote worker instead of using serialized model
     fprintf('   Recreating model on remote worker...\n');
@@ -80,9 +97,9 @@ try
                 i, dose_schedule(i).Amount, dose_schedule(i).Time, dose_schedule(i).Rate);
         end
     else
-        % Fallback to default (for backward compatibility)
-        dose_schedule = schedule_dosing({'nivolumab'}, 'nivolumab_dose', 3, 'nivolumab_schedule', [0,14,30]);
-        fprintf('   Using default nivolumab dose schedule (no schedule uploaded)\n');
+        % Fallback to baseline (no treatment)
+        dose_schedule = [];
+        fprintf('   Using baseline dose schedule (no treatment)\n');
     end
     
     % Apply simulation configuration from model_data or use defaults
@@ -119,32 +136,18 @@ try
 
     fprintf('   Model recreated successfully\n');
 
-    % Generate parameters (deterministic due to seed)
-    fprintf('   Generating parameters...\n');
-    if exist('param_csv_file', 'var') && ~isempty(param_csv_file)
-        % CSV-based parameter generation
-        fprintf('   Loading parameters from CSV: %s\n', param_csv_file);
-        params_in = PSA_param_in_from_csv(param_csv_file);
-    elseif exist('params_in', 'var')
-        % Manual params_in already loaded from script
-        fprintf('   Using manual params_in from setup script\n');
-    else
-        error('No parameter source found in psa_params_setup.m');
-    end
+    % Load parameter samples from CSV (always from Python)
+    fprintf('   Loading parameters from CSV: %s\n', param_csv_file);
+    params_in = load_parameter_samples_csv(param_csv_file);
 
-    % Filter parameters to match model (same logic as PSA script)
-    params_to_keep = {};
+    fprintf('   Using pre-loaded parameter samples (%d samples)\n', size(params_in.all, 1));
+
+    % Populate LHS fields from params.all matrix (needed for variant creation)
     for i = 1:length(params_in.names)
-        param_name = params_in.names{i};
-        param_obj = sbioselect(model, 'Type', 'parameter', 'Name', param_name);
-        if ~isempty(param_obj)
-            params_to_keep = [params_to_keep; param_name];
-        end
+        pname = params_in.names{i};
+        params_in.(pname).LHS = params_in.all(:, i);
     end
-    params_in.names = params_to_keep;
-
-    % Generate LHS samples (all workers generate same samples due to seed)
-    params_in = PSA_generate_parameters(model, params_in, n_patients, 'seed', seed);
+    fprintf('   Populated LHS fields for %d parameters\n', length(params_in.names))
 
     % Calculate my patient range based on array index
     start_patient = array_idx * jobs_per_chunk + 1;
@@ -172,47 +175,126 @@ try
     [chunk_results, chunk_metadata] = run_chunk_simulations(model_data, chunk_params, patient_range);
     t_elapsed = toc(t_start);
 
-    % Extract metrics for fast download (project-specific)
-    fprintf('   Extracting metrics...\n');
-    try
-        % Try project-specific extractor (e.g., PSA_extract_key_outputs for PDAC)
-        extract_func = sprintf('PSA_extract_key_outputs');
-        if exist(extract_func, 'file')
-            [output_data, output_names] = feval(extract_func, chunk_results, model);
-            fprintf('   Extracted %d metrics for %d patients\n', length(output_names), size(output_data, 1));
-        else
-            fprintf('   No project-specific extractor found, skipping metric extraction\n');
-            output_data = [];
-            output_names = {};
+    % Save full simulations to HPC persistent storage (if configured)
+    if isfield(job_config, 'save_full_simulations') && job_config.save_full_simulations
+        fprintf('   Saving full simulations to HPC persistent storage...\n');
+        try
+            % Extract all species arrays from simulation results
+            species_data = extract_all_species_arrays(chunk_results, model);
+
+            % Log species names being saved to Parquet (for debugging)
+            fprintf('   Parquet columns (%d species): ', species_data.n_species);
+            if species_data.n_species <= 5
+                % Show all if 5 or fewer
+                fprintf('%s\n', strjoin(species_data.species_names, ', '));
+            else
+                % Show first 5 and last 2
+                first_names = strjoin(species_data.species_names(1:5), ', ');
+                last_names = strjoin(species_data.species_names(end-1:end), ', ');
+                fprintf('%s ... %s\n', first_names, last_names);
+            end
+
+            % Build path to HPC persistent storage from environment variable
+            simulation_pool_path = getenv('SIMULATION_POOL_PATH');
+            if isempty(simulation_pool_path)
+                error('SIMULATION_POOL_PATH environment variable not set. This should be exported by SLURM script.');
+            end
+
+            persistent_dir = fullfile(simulation_pool_path, job_config.simulation_pool_id);
+
+            % Create directory if it doesn't exist
+            if ~exist(persistent_dir, 'dir')
+                mkdir(persistent_dir);
+            end
+
+            % Save to Parquet format
+            timestamp = datestr(now, 'yyyymmdd_HHMMSS');
+            output_filename = sprintf('batch_%03d_%s_%dsims_seed%d.parquet', ...
+                                     array_idx, timestamp, length(patient_range), seed);
+            output_file = fullfile(persistent_dir, output_filename);
+
+            save_species_to_parquet(species_data, output_file, current_dir, chunk_params);
+
+            fprintf('   ✓ Full simulations saved to: %s\n', output_file);
+
+            % Update manifest.json
+            fprintf('   Updating simulation pool manifest...\n');
+            try
+                % Determine Python command (use HPC venv from environment)
+                hpc_venv_path = getenv('HPC_VENV_PATH');
+                if ~isempty(hpc_venv_path)
+                    venv_python = fullfile(hpc_venv_path, 'bin', 'python');
+                else
+                    % Fallback to default location
+                    home_dir = getenv('HOME');
+                    venv_python = fullfile(home_dir, 'qspio_venv', 'bin', 'python');
+                end
+
+                if exist(venv_python, 'file')
+                    python_cmd = venv_python;
+                else
+                    python_cmd = 'python';
+                end
+
+                % Call update_manifest.py
+                manifest_script = fullfile(current_dir, 'metadata', 'batch', 'update_manifest.py');
+                manifest_cmd = sprintf('%s "%s" "%s"', python_cmd, manifest_script, persistent_dir);
+                [status, output] = system(manifest_cmd);
+
+                if status == 0
+                    fprintf('   ✓ Manifest updated\n');
+                else
+                    fprintf('   ⚠️  Warning: Failed to update manifest: %s\n', output);
+                end
+            catch manifest_err
+                fprintf('   ⚠️  Warning: Failed to update manifest: %s\n', manifest_err.message);
+            end
+
+        catch save_err
+            fprintf('   ⚠️  Warning: Failed to save full simulations: %s\n', save_err.message);
+            % Don't fail the job if full sim saving fails
         end
-    catch extract_err
-        fprintf('   ⚠️  Metric extraction failed: %s\n', extract_err.message);
-        output_data = [];
-        output_names = {};
     end
 
-    % Save metrics as CSV (for fast download and easy combining)
-    if ~isempty(output_data)
-        % Save data CSV
-        metrics_csv = sprintf('chunk_%03d_metrics.csv', array_idx);
-        metrics_csv_file = fullfile(output_dir, metrics_csv);
-        writematrix(output_data, metrics_csv_file);
+    % Generic postprocessing based on config
+    fprintf('   Postprocessing results...\n');
+    outputs = struct();
 
-        % Save header (only for chunk 0)
-        if array_idx == 0
-            header_file = fullfile(output_dir, 'metrics_header.txt');
-            fid = fopen(header_file, 'w');
-            fprintf(fid, '%s\n', strjoin(output_names, ','));
-            fclose(fid);
-        end
+    % Build postproc_config from JSON configuration
+    postproc_config = struct();
 
-        % Save status vector
-        status_csv = sprintf('chunk_%03d_status.csv', array_idx);
-        status_csv_file = fullfile(output_dir, status_csv);
-        writematrix(chunk_metadata.status, status_csv_file);
-
-        fprintf('   Metrics saved to: %s\n', metrics_csv);
+    % Configure test statistics extraction if test_stats_csv was provided
+    if exist('test_stats_csv_file', 'var') && ~isempty(test_stats_csv_file) && exist(test_stats_csv_file, 'file')
+        fprintf('   Configuring test statistics from: %s\n', test_stats_csv_file);
+        postproc_config.test_stats = struct();
+        postproc_config.test_stats.csv_file = test_stats_csv_file;
     end
+
+    % Extract metrics if configured
+    if isfield(postproc_config, 'metrics')
+        [metrics_data, metrics_names] = postproc_extract_metrics(chunk_results, model, postproc_config.metrics, input_dir);
+        if ~isempty(metrics_data)
+            outputs.metrics = struct('data', metrics_data, 'names', {metrics_names}, 'type', 'metrics');
+        end
+    end
+
+    % Extract test statistics if configured
+    if isfield(postproc_config, 'test_stats')
+        [test_stats_data, test_stat_ids, ~] = postproc_extract_test_statistics(chunk_results, model, postproc_config.test_stats, input_dir);
+        if ~isempty(test_stats_data)
+            outputs.test_stats = struct('data', test_stats_data, 'names', {test_stat_ids}, 'type', 'test_stats');
+        end
+    end
+
+    % Save all outputs using generic function
+    if ~isempty(fieldnames(outputs))
+        postproc_save_outputs(output_dir, array_idx, outputs);
+    end
+
+    % Save status vector
+    status_csv = sprintf('chunk_%03d_status.csv', array_idx);
+    status_csv_file = fullfile(output_dir, status_csv);
+    writematrix(chunk_metadata.status, status_csv_file);
 
     % Save full results file (keep on HPC for later access)
     results_filename = sprintf('chunk_%03d_results.mat', array_idx);
@@ -230,8 +312,8 @@ try
     fprintf('   Failed IC: %d/%d (%.1f%%)\n', n_failed_ic, length(patient_range), 100*n_failed_ic/length(patient_range));
     fprintf('   Failed sim: %d/%d (%.1f%%)\n', n_failed_sim, length(patient_range), 100*n_failed_sim/length(patient_range));
     fprintf('   Full results: %s\n', results_filename);
-    if ~isempty(output_data)
-        fprintf('   Metrics: %s (for download)\n', metrics_filename);
+    if ~isempty(fieldnames(outputs))
+        fprintf('   Outputs: %s\n', strjoin(fieldnames(outputs), ', '));
     end
     
 catch ME
@@ -243,7 +325,7 @@ catch ME
     
     % Save error information for debugging
     error_file = fullfile(output_dir, sprintf('error_%s.mat', datestr(now, 'yyyymmdd_HHMMSS')));
-    save(error_file, 'ME', 'chunk_filename');
+    save(error_file, 'ME');
     
     rethrow(ME);
 end
@@ -275,8 +357,19 @@ for i = 1:n_patients
     t_patient_start = tic;
 
     % Progress indicator
-    fprintf('     [%s] Patient %d/%d (global ID: %d) - ', ...
+    fprintf('     [%s] Patient %d/%d (global ID: %d)\n', ...
         datestr(now, 'HH:MM:SS'), i, n_patients, patient_global_id);
+
+    % Log first 3 parameter values for this patient
+    fprintf('       Parameters (first 3): ');
+    for j = 1:min(3, length(chunk_params.names))
+        pname = chunk_params.names{j};
+        if isfield(chunk_params, pname) && isfield(chunk_params.(pname), 'LHS')
+            pval = chunk_params.(pname).LHS(i);
+            fprintf('%s=%.3e ', pname, pval);
+        end
+    end
+    fprintf('\n       ');
 
     % Clean up previous model copy
     if i > 1, delete(model_copy); end

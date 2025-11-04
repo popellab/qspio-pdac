@@ -4,7 +4,7 @@ function PSA_PRCC(params_in, output_data, output_names, filtered_results, config
 % Uses the existing calculate_prcc function for partial correlation analysis.
 %
 % Inputs:
-%   params_in        - Parameter structure from PSA_generate_parameters
+%   params_in        - Parameter structure from generate_parameter_samples()
 %   output_data      - Matrix of outputs (patients x outputs)
 %   output_names     - Cell array of output names
 %   filtered_results - Filtered patient indices
