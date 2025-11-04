@@ -110,9 +110,10 @@ p.UserData.Source = params.ArgI_50_Treg.Notes;
 
 % Add Reactions
 % Recruitment of MDSC (Huang 2006, PMID: 17257744)
+% Enhanced by IL-6 in PDAC (Mace et al. 2018)
 reaction = addreaction(model,'null -> V_T.MDSC');
-    set(reaction,'ReactionRate','k_MDSC_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))');
-    set(reaction,'Notes','Recruitment of macrophage to tumor');
+    set(reaction,'ReactionRate','k_MDSC_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*(1 + H_IL6_MDSC)');
+    set(reaction,'Notes','Recruitment of MDSC to tumor (enhanced by IL-6)');
 % MDSC Death
 reaction = addreaction(model,'V_T.MDSC -> null');
     set(reaction,'ReactionRate','k_MDSC_death*V_T.MDSC');
@@ -145,6 +146,11 @@ H_NO = addparameter(model,'H_NO',1,'ValueUnits','dimensionless','ConstantValue',
 H_ArgI_Teff = addparameter(model,'H_ArgI_Teff',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ariginase I-mediated inhibition on Teff');
 H_ArgI_Treg = addparameter(model,'H_ArgI_Treg',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ariginase I-mediated Th-to-Treg transdifferentiation');
 H_MDSC = addparameter(model,'H_MDSC',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for overall effect of MDSC-mediated effect on Teff');
+
+% IL-6-mediated enhancement of MDSC recruitment (PDAC-specific)
+% Create Hill function (will be 0 unless rule is added by fibroblast module)
+H_IL6_MDSC = addparameter(model,'H_IL6_MDSC',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL-6 enhancement of MDSC recruitment');
+% Rule will be added by fibroblast_module_enhanced if IL-6 exists
 
 % Add Hill Functions
 addrule(model,'H_NO = V_T.NO/(NO_50_Teff+V_T.NO)','repeatedAssignment');
