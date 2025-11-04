@@ -1556,36 +1556,44 @@ params.vol_aPSCcell.Units = 'micrometer^3/cell';
 params.vol_aPSCcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
 
 %% CXCL12 Module Parameters (T Cell Exclusion - Critical for PDAC)
+% CXCL12 molecular weight
+params.MW_CXCL12.Value = 8.0;
+params.MW_CXCL12.Units = 'kilodalton';
+params.MW_CXCL12.Notes = 'Molecular weight of CXCL12/SDF-1 monomer ~8 kDa. Used for unit conversions.';
 % CXCL12 secretion rate by aPSCs
-params.k_CXCL12_sec.Value = 1e-10;
-params.k_CXCL12_sec.Units = 'nanomolarity*liter/(cell*day)';
-params.k_CXCL12_sec.Notes = 'CXCL12/SDF-1 secretion by activated PSCs. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling. CRITICAL CALIBRATION TARGET - adjust to match low T cell infiltration in PDAC (Feig et al. 2013 PNAS PMID: 24101459). Reduced to account for high aPSC population (~1e9 cells).';
+params.k_CXCL12_sec.Value = 8e-4;
+params.k_CXCL12_sec.Units = 'picogram/(cell*day)';
+params.k_CXCL12_sec.Notes = 'CXCL12/SDF-1 secretion by activated PSCs. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling. CRITICAL CALIBRATION TARGET - adjust to match low T cell infiltration in PDAC (Feig et al. 2013 PNAS PMID: 24101459). Reduced to account for high aPSC population (~1e9 cells). Converted from 1e-10 nM*L/(cell*day) using MW=8 kDa.';
 % CXCL12 degradation/clearance rate
 params.k_CXCL12_deg.Value = 2.0;
 params.k_CXCL12_deg.Units = '1/day';
-params.k_CXCL12_deg.Notes = 'CXCL12 degradation rate. Chemokine half-lives typically 4-12 hours (Proudfoot et al. 2003 PMID: 12646643).';
+params.k_CXCL12_deg.Notes = 'CXCL12 degradation rate (first-order on total amount). Chemokine half-lives typically 4-12 hours (Proudfoot et al. 2003 PMID: 12646643).';
 % EC50 for CXCL12-mediated T cell exclusion
-params.CXCL12_50_Texcl.Value = 0.025;
-params.CXCL12_50_Texcl.Units = 'nanomolarity';
-params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 ~1-10 nM (Bleul et al. 1996 PMID: 9765397). CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
+params.CXCL12_50_Texcl.Value = 2e5;
+params.CXCL12_50_Texcl.Units = 'picogram/liter';
+params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Converted from 0.025 nM using MW=8 kDa. Low EC50 = high receptor sensitivity.';
 
 %% IL-6 Module Parameters (Myeloid Immunosuppression)
+% IL-6 molecular weight
+params.MW_IL6.Value = 21.0;
+params.MW_IL6.Units = 'kilodalton';
+params.MW_IL6.Notes = 'Molecular weight of IL-6 monomer ~21 kDa. Used for unit conversions.';
 % IL-6 secretion rate by aPSCs
-params.k_IL6_sec_apsc.Value = 4e-11;
-params.k_IL6_sec_apsc.Units = 'nanomolarity*liter/(cell*day)';
-params.k_IL6_sec_apsc.Notes = 'IL-6 secretion by activated PSCs. CAFs are major IL-6 source in PDAC driving MDSC recruitment and M2 polarization (Mace et al. 2018 Cancer Discovery PMID: 29196415). Reduced to account for high aPSC population (~1e9 cells).';
+params.k_IL6_sec_apsc.Value = 8.4e-4;
+params.k_IL6_sec_apsc.Units = 'picogram/(cell*day)';
+params.k_IL6_sec_apsc.Notes = 'IL-6 secretion by activated PSCs. CAFs are major IL-6 source in PDAC driving MDSC recruitment and M2 polarization (Mace et al. 2018 Cancer Discovery PMID: 29196415). Reduced to account for high aPSC population (~1e9 cells). Converted from 4e-11 nM*L/(cell*day) using MW=21 kDa.';
 % IL-6 degradation rate
 params.k_IL6_deg.Value = 10.0;
 params.k_IL6_deg.Units = '1/day';
-params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minutes in circulation (Castell et al. 1988 PMID: 2455694).';
+params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate (first-order on total amount). Half-life ~100 minutes in circulation (Castell et al. 1988 PMID: 2455694).';
 % EC50 for IL-6 enhancement of MDSC recruitment
-params.IL6_50_MDSC.Value = 0.02;
-params.IL6_50_MDSC.Units = 'nanomolarity';
-params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment enhancement (Kujawski et al. 2008 PMID: 19075258). NEEDS CALIBRATION.';
+params.IL6_50_MDSC.Value = 4.2e5;
+params.IL6_50_MDSC.Units = 'picogram/liter';
+params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment enhancement as concentration threshold. Converted from 0.02 nM using MW=21 kDa. NEEDS CALIBRATION.';
 % EC50 for IL-6 promotion of M2 macrophage polarization
-params.IL6_50_M2.Value = 1.0;
-params.IL6_50_M2.Units = 'nanomolarity';
-params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization (Duluc et al. 2007 PMID: 17486060). NEEDS CALIBRATION.';
+params.IL6_50_M2.Value = 2.1e7;
+params.IL6_50_M2.Units = 'picogram/liter';
+params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization as concentration threshold. Converted from 1.0 nM using MW=21 kDa. NEEDS CALIBRATION.';
 
 %% Angiogenic Factor Production by aPSCs
 % Angiogenic factor (c_vas) secretion by aPSCs

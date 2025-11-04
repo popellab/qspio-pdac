@@ -133,16 +133,18 @@ try
             fprintf('   ECM: %.2e nmol\n', ECM_data.Data(end));
 
             % Check for new chemokines and growth factors
+            % Note: Values are now in total pg (amount), not concentration
+            % Target ranges calculated for reference tumor ~4.7 mL
             try
                 CXCL12_data = select(results, {'Name', 'CXCL12'});
                 IL6_data = select(results, {'Name', 'IL6'});
                 PDGF_data = select(results, {'Name', 'PDGF'});
                 TGFb_data = select(results, {'Name', 'TGFb'});
 
-                fprintf('   CXCL12: %.3f nM (target: 1-10 nM)\n', CXCL12_data.Data(end));
-                fprintf('   IL-6: %.3f nM (target: 0.01-1.0 nM)\n', IL6_data.Data(end));
-                fprintf('   PDGF: %.3f nM (target: 0.01-1.0 nM)\n', PDGF_data.Data(end));
-                fprintf('   TGF-β: %.3f nM (target: 0.05-0.2 nM, elevated in PDAC)\n', TGFb_data.Data(end));
+                fprintf('   CXCL12: %.2e pg = %.1f ng (target: 3.8e4 - 3.8e5 pg for V_T~4.7mL)\n', CXCL12_data.Data(end), CXCL12_data.Data(end)/1000);
+                fprintf('   IL-6: %.2e pg = %.1f ng (target: 1e3 - 1e5 pg for V_T~4.7mL)\n', IL6_data.Data(end), IL6_data.Data(end)/1000);
+                fprintf('   PDGF: %.2e pg = %.1f ng (target: 1e3 - 1.1e5 pg for V_T~4.7mL)\n', PDGF_data.Data(end), PDGF_data.Data(end)/1000);
+                fprintf('   TGF-β: %.2e pg = %.1f ng (target: 6e3 - 2.4e4 pg, elevated in PDAC)\n', TGFb_data.Data(end), TGFb_data.Data(end)/1000);
             catch
                 fprintf('   (Some chemokines/growth factors unavailable)\n');
             end
