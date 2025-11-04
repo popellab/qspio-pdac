@@ -133,18 +133,27 @@ try
             fprintf('   ECM: %.2e nmol\n', ECM_data.Data(end));
 
             % Check for new chemokines and growth factors
-            % Note: Values are now in total pg (amount), not concentration
-            % Target ranges calculated for reference tumor ~4.7 mL
+            % Get current tumor volume to calculate concentrations
             try
+                V_T_data = select(results, {'Name', 'V_T'});
+                V_T_mL = V_T_data.Data(end) * 1000;  % Convert L to mL
+
                 CXCL12_data = select(results, {'Name', 'CXCL12'});
                 IL6_data = select(results, {'Name', 'IL6'});
                 PDGF_data = select(results, {'Name', 'PDGF'});
                 TGFb_data = select(results, {'Name', 'TGFb'});
 
-                fprintf('   CXCL12: %.2e pg = %.1f ng (target: 3.8e4 - 3.8e5 pg for V_T~4.7mL)\n', CXCL12_data.Data(end), CXCL12_data.Data(end)/1000);
-                fprintf('   IL-6: %.2e pg = %.1f ng (target: 1e3 - 1e5 pg for V_T~4.7mL)\n', IL6_data.Data(end), IL6_data.Data(end)/1000);
-                fprintf('   PDGF: %.2e pg = %.1f ng (target: 1e3 - 1.1e5 pg for V_T~4.7mL)\n', PDGF_data.Data(end), PDGF_data.Data(end)/1000);
-                fprintf('   TGF-β: %.2e pg = %.1f ng (target: 6e3 - 2.4e4 pg, elevated in PDAC)\n', TGFb_data.Data(end), TGFb_data.Data(end)/1000);
+                % Calculate concentrations (pg/mL) from total amount and current V_T
+                CXCL12_conc = CXCL12_data.Data(end) / V_T_mL;
+                IL6_conc = IL6_data.Data(end) / V_T_mL;
+                PDGF_conc = PDGF_data.Data(end) / V_T_mL;
+                TGFb_conc = TGFb_data.Data(end) / V_T_mL;
+
+                fprintf('   V_T: %.2f mL\n', V_T_mL);
+                fprintf('   CXCL12: %.1f pg/mL = %.2e pg total (target conc: 8-80 pg/mL)\n', CXCL12_conc, CXCL12_data.Data(end));
+                fprintf('   IL-6: %.1f pg/mL = %.2e pg total (target conc: 0.2-20 pg/mL)\n', IL6_conc, IL6_data.Data(end));
+                fprintf('   PDGF: %.1f pg/mL = %.2e pg total (target conc: 0.2-24 pg/mL)\n', PDGF_conc, PDGF_data.Data(end));
+                fprintf('   TGF-β: %.1f pg/mL = %.2e pg total (target conc: 1.2-5 pg/mL)\n', TGFb_conc, TGFb_data.Data(end));
             catch
                 fprintf('   (Some chemokines/growth factors unavailable)\n');
             end
