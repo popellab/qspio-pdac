@@ -362,7 +362,7 @@ addrule(model,'ECM_level = V_T.ECM/V_T/1000','repeatedAssignment');
 model_rules = get(model,'Rules');
 volume_rule = model_rules(1);
 rule = get(volume_rule,'Rule');
-set(volume_rule,'Rule',[rule '+V_T.qPSC*vol_qPSCcell/Ve_T+V_T.aPSC*vol_aPSCcell/Ve_T+V_T.ECM*ECM_MW/ECM_density']);
+set(volume_rule,'Rule',[rule '+V_T.qPSC*vol_qPSCcell/Ve_T+V_T.aPSC*vol_aPSCcell/Ve_T+V_T.ECM/ECM_density/1000']);
 
 %% Clean up legacy parameters (if present)
 idx = [];
