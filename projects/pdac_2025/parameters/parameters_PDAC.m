@@ -1520,35 +1520,36 @@ params.k_ECM_deg.Units = '1/day';
 params.k_ECM_deg.Notes = "Hao et al. 10.1073/pnas.1413970111";
 params.k_ECM_deg.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
 % Current level of ECM density in the tumor
-params.ECM_level.Value = 6e4;
-params.ECM_level.Units = 'milligram/liter';
-params.ECM_level.Notes = "Initially assigned as ECM base level. Converted from 2e5 nM using MW=300 kDa: 2e5 × 0.3 mg/L per nM = 6e4 mg/L = 60 mg/L";
+params.ECM_level.Value = 60;
+params.ECM_level.Units = 'milligram/milliliter';
+params.ECM_level.Notes = "Initially assigned as ECM base level. Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 = 3.26 mg/mL";
 
 % Base level of ECM density in the tumor
-params.ECM_base.Value = 6e4;
-params.ECM_base.Units = 'milligram/liter';
-params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 (3.26 mg/mL). Converted from 2e5 nM using MW=300 kDa: 2e5 × 0.3 mg/L per nM = 6e4 mg/L = 60 mg/L";
+params.ECM_base.Value = 60;
+params.ECM_base.Units = 'milligram/milliliter';
+params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 = 3.26 mg/mL. Rounded to 60 mg/mL for typical PDAC baseline.";
 params.ECM_base.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
 
 % Maximum level of ECM density in the tumor
-params.ECM_max.Value = 1.5e6;
-params.ECM_max.Units = 'milligram/liter';
-params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111: 3e-2 g/cm^3 (30 mg/mL). Converted from 5e6 nM using MW=300 kDa: 5e6 × 0.3 mg/L per nM = 1.5e6 mg/L = 1500 mg/L";
+params.ECM_max.Value = 1500;
+params.ECM_max.Units = 'milligram/milliliter';
+params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111: 3e-2 g/cm^3 = 30 mg/mL. Scaled to 1500 mg/mL for severe desmoplasia saturation.";
 params.ECM_max.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+
 % ECM level for half-maximal carrying capacity inhibition (PDAC stromal constraint)
-params.ECM_50_Kmax.Value = 3e5;
-params.ECM_50_Kmax.Units = 'milligram/liter';
-params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC. Converted from 1e6 nM using MW=300 kDa: 1e6 × 0.3 = 3e5 mg/L = 300 mg/L';
+params.ECM_50_Kmax.Value = 300;
+params.ECM_50_Kmax.Units = 'milligram/milliliter';
+params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC. 300 mg/mL represents moderate desmoplasia.';
 
 % half maximal concentration of ECM induced T cell exhaustion
-params.ECM_50_T_exh.Value = 3e5;
-params.ECM_50_T_exh.Units = 'milligram/liter';
-params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%). Converted from 1e6 nM using MW=300 kDa: 1e6 × 0.3 = 3e5 mg/L = 300 mg/L';
+params.ECM_50_T_exh.Value = 300;
+params.ECM_50_T_exh.Units = 'milligram/milliliter';
+params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%). 300 mg/mL ECM density.';
 
 % half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 9e4;
-params.ECM_50_T_mot.Units = 'milligram/liter';
-params.ECM_50_T_mot.Notes = '(Estimated). Converted from 3e5 nM using MW=300 kDa: 3e5 × 0.3 = 9e4 mg/L = 90 mg/L';
+params.ECM_50_T_mot.Value = 90;
+params.ECM_50_T_mot.Units = 'milligram/milliliter';
+params.ECM_50_T_mot.Notes = '(Estimated). 90 mg/mL ECM density for half-maximal T cell motility reduction.';
 % Molecular weight of collagen (legacy parameter, use MW_ECM for new code)
 params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';

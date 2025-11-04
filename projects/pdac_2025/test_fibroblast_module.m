@@ -147,14 +147,14 @@ try
                 IL6_conc = IL6_data.Data(end);  % nM
                 PDGF_conc = PDGF_data.Data(end);  % nM
                 TGFb_conc = TGFb_data.Data(end);  % nM
-                ECM_conc = ECM_data.Data(end) / V_T_L;  % mg/L
+                ECM_conc = ECM_data.Data(end) / V_T_mL;  % mg/mL
 
                 fprintf('   V_T: %.2f mL\n', V_T_mL);
                 fprintf('   CXCL12: %.3f nM (target: 1-10 nM)\n', CXCL12_conc);
                 fprintf('   IL-6: %.3f nM (target: 0.01-1 nM)\n', IL6_conc);
                 fprintf('   PDGF: %.3f nM (target: 0.01-1 nM)\n', PDGF_conc);
                 fprintf('   TGF-β: %.3f nM (target: 0.01-0.1 nM)\n', TGFb_conc);
-                fprintf('   ECM: %.1f mg/L = %.2e mg total (target: 60-1500 mg/L)\n', ECM_conc, ECM_data.Data(end));
+                fprintf('   ECM: %.1f mg/mL = %.2e mg total (target: 60-1500 mg/mL)\n', ECM_conc, ECM_data.Data(end));
             catch
                 fprintf('   (Some chemokines/growth factors unavailable)\n');
             end

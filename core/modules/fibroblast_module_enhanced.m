@@ -355,8 +355,8 @@ end
 
 %% Rules
 
-% ECM concentration level (mg/L)
-addrule(model,'ECM_level = V_T.ECM/V_T','repeatedAssignment');
+% ECM concentration level (mg/mL)
+addrule(model,'ECM_level = V_T.ECM/V_T/1000','repeatedAssignment');
 
 % Update tumor Volume (includes PSC and ECM contributions)
 model_rules = get(model,'Rules');
