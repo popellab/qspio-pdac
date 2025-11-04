@@ -130,30 +130,32 @@ try
             fprintf('   qPSC: %.2e cells\n', qPSC_data.Data(end));
             fprintf('   aPSC: %.2e cells\n', aPSC_data.Data(end));
             fprintf('   aPSC/Cancer: %.3f (target: 0.1-3.0)\n', aPSC_data.Data(end)/C1_data.Data(end));
-            fprintf('   ECM: %.2e nmol\n', ECM_data.Data(end));
 
             % Check for new chemokines and growth factors
             % Get current tumor volume to calculate concentrations
             try
                 V_T_data = select(results, {'Name', 'V_T'});
                 V_T_mL = V_T_data.Data(end) * 1000;  % Convert L to mL
+                V_T_L = V_T_data.Data(end);  % Keep in L for mg/L calculations
 
                 CXCL12_data = select(results, {'Name', 'CXCL12'});
                 IL6_data = select(results, {'Name', 'IL6'});
                 PDGF_data = select(results, {'Name', 'PDGF'});
                 TGFb_data = select(results, {'Name', 'TGFb'});
 
-                % Calculate concentrations (pg/mL) from total amount and current V_T
+                % Calculate concentrations (pg/mL for cytokines, mg/L for ECM) from total amount and current V_T
                 CXCL12_conc = CXCL12_data.Data(end) / V_T_mL;
                 IL6_conc = IL6_data.Data(end) / V_T_mL;
                 PDGF_conc = PDGF_data.Data(end) / V_T_mL;
                 TGFb_conc = TGFb_data.Data(end) / V_T_mL;
+                ECM_conc = ECM_data.Data(end) / V_T_L;  % mg/L
 
                 fprintf('   V_T: %.2f mL\n', V_T_mL);
                 fprintf('   CXCL12: %.1f pg/mL = %.2e pg total (target conc: 8-80 pg/mL)\n', CXCL12_conc, CXCL12_data.Data(end));
                 fprintf('   IL-6: %.1f pg/mL = %.2e pg total (target conc: 0.2-20 pg/mL)\n', IL6_conc, IL6_data.Data(end));
                 fprintf('   PDGF: %.1f pg/mL = %.2e pg total (target conc: 0.2-24 pg/mL)\n', PDGF_conc, PDGF_data.Data(end));
                 fprintf('   TGF-β: %.1f pg/mL = %.2e pg total (target conc: 1.2-5 pg/mL)\n', TGFb_conc, TGFb_data.Data(end));
+                fprintf('   ECM: %.1f mg/L = %.2e mg total (target conc: 60-1500 mg/L)\n', ECM_conc, ECM_data.Data(end));
             catch
                 fprintf('   (Some chemokines/growth factors unavailable)\n');
             end

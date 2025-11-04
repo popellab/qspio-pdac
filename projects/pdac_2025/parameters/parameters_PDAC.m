@@ -995,31 +995,35 @@ params.k_Th_act.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.k_Th_Treg.Value = 0.022;
 params.k_Th_Treg.Units = '1/day';
 params.k_Th_Treg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+% TGF-β molecular weight
+params.MW_TGFb.Value = 25.0;
+params.MW_TGFb.Units = 'kilodalton';
+params.MW_TGFb.Notes = 'Molecular weight of TGF-β1 dimer ~25 kDa. Used for unit conversions.';
 % Secretion rate of TGFb by Treg
-params.k_TGFb_Tsec.Value = 1.2e-10;
-params.k_TGFb_Tsec.Units = 'nanomole/cell/day';
-params.k_TGFb_Tsec.Notes = '(Liyanage 2002, PMID: 12193750)';
+params.k_TGFb_Tsec.Value = 3.0;
+params.k_TGFb_Tsec.Units = 'picogram/(cell*day)';
+params.k_TGFb_Tsec.Notes = '(Liyanage 2002, PMID: 12193750) Converted from 1.2e-10 nmol/(cell*day) using MW=25 kDa (1 nmol = 2.5e7 pg).';
 % Degradation rate of TGFb
 params.k_TGFb_deg.Value = 14.3;
 params.k_TGFb_deg.Units = '1/day';
-params.k_TGFb_deg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+params.k_TGFb_deg.Notes = '(Robertson-Tessi 2012, PMID: 22051568) First-order on total amount.';
 % Half-Maximal TGFb level for differentiation of Th to Treg /
 % chemoresistance development / M1-to-M2 polarization / fibroblast activation
-params.TGFb_50.Value = 0.07;
-params.TGFb_50.Units = 'nanomolarity';
-params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+params.TGFb_50.Value = 1.75e6;
+params.TGFb_50.Units = 'picogram/liter';
+params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568) Concentration threshold. Converted from 0.07 nM using MW=25 kDa.';
 % Half-Maximal TGFb level for CD8+ T cell inhibition
-params.TGFb_50_Teff.Value = 0.14;
-params.TGFb_50_Teff.Units = 'nanomolarity';
-params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+params.TGFb_50_Teff.Value = 3.5e6;
+params.TGFb_50_Teff.Units = 'picogram/liter';
+params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568) Concentration threshold. Converted from 0.14 nM using MW=25 kDa.';
 % Half-Maximal cancer cell number for T cell recruitment
 params.Kc_rec.Value = 2.02e7;
 params.Kc_rec.Units = 'cell^2';
 params.Kc_rec.Notes = '(Phillis 2006, PMID: 16153659)';
-% Baseline TGFb level in breast tumor
-params.TGFbase.Value = 0.016;
-params.TGFbase.Units = 'nanomolarity';
-params.TGFbase.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
+% Baseline TGFb level (total amount for reference tumor V_T ~ 4.7 mL)
+params.TGFbase.Value = 1880;
+params.TGFbase.Units = 'picogram';
+params.TGFbase.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376) Converted from 0.016 nM for V_ref=4.7mL using MW=25 kDa.';
 % IFNg secretion rate by cytotoxic CD8 T cell
 params.k_IFNg_Tsec.Value = 4e-13;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';
@@ -1179,9 +1183,9 @@ params.k_Mac_death.Value = 0.02;
 params.k_Mac_death.Units = '1/day';
 params.k_Mac_death.Notes = '(Ginhoux 2016, PMID: 26982352)';
 % Secretion rate of TGFb by M2 macrophage
-params.k_TGFb_Msec.Value = 2e-11;
-params.k_TGFb_Msec.Units = 'nanomole/cell/day';
-params.k_TGFb_Msec.Notes = '(Matsuo 2000, PMID: 10652049)';
+params.k_TGFb_Msec.Value = 0.5;
+params.k_TGFb_Msec.Units = 'picogram/(cell*day)';
+params.k_TGFb_Msec.Notes = '(Matsuo 2000, PMID: 10652049) Converted from 2e-11 nmol/(cell*day) using MW=25 kDa (1 nmol = 2.5e7 pg).';
 % Secretion rate of angiogenic factor by M2 macrophage
 params.k_vas_Msec.Value = 1.7e-5;
 params.k_vas_Msec.Units = 'picogram/cell/day';
@@ -1478,66 +1482,86 @@ params.k_apsc_death.Notes = '(Hao 2015, PMID: 25225370)';
 params.k_apsc_prolif.Value = 0.15;
 params.k_apsc_prolif.Units = '1/day';
 params.k_apsc_prolif.Notes = 'Estimate based on fibroblast doubling time ~20 days. Major source of CAF accumulation in PDAC. NEEDS CALIBRATION.';
+% PDGF molecular weight
+params.MW_PDGF.Value = 24.0;
+params.MW_PDGF.Units = 'kilodalton';
+params.MW_PDGF.Notes = 'Molecular weight of PDGF-BB dimer ~24 kDa. Used for unit conversions.';
 % PDGF secretion by cancer cells (PSC activator)
-params.k_PDGF_sec.Value = 5e-12;
-params.k_PDGF_sec.Units = 'nanomolarity*liter/(cell*day)';
-params.k_PDGF_sec.Notes = 'Estimated from typical growth factor secretion rates (~1-100 pg/cell/day). Cancer cells are major PDGF source in PDAC. NEEDS CALIBRATION.';
+params.k_PDGF_sec.Value = 1.2e-4;
+params.k_PDGF_sec.Units = 'picogram/(cell*day)';
+params.k_PDGF_sec.Notes = 'Estimated from typical growth factor secretion rates (~1-100 pg/cell/day). Cancer cells are major PDGF source in PDAC. NEEDS CALIBRATION. Converted from 5e-12 nM*L/(cell*day) using MW=24 kDa.';
 % PDGF degradation/clearance rate
 params.k_PDGF_deg.Value = 5.0;
 params.k_PDGF_deg.Units = '1/day';
-params.k_PDGF_deg.Notes = 'Based on PDGF-BB half-life ~2-5 hours in plasma (PMID: 2167330)';
+params.k_PDGF_deg.Notes = 'Based on PDGF-BB half-life ~2-5 hours in plasma (PMID: 2167330). First-order on total amount.';
 % EC50 for PDGF-driven PSC activation
-params.PDGF_50.Value = 0.1;
-params.PDGF_50.Units = 'nanomolarity';
-params.PDGF_50.Notes = 'Typical PDGFR signaling EC50 range 0.01-1 nM (PMID: 10334664). Synergizes with TGF-beta for PSC activation. NEEDS CALIBRATION.';
+params.PDGF_50.Value = 2.4e6;
+params.PDGF_50.Units = 'picogram/liter';
+params.PDGF_50.Notes = 'Typical PDGFR signaling EC50 as concentration threshold. Synergizes with TGF-beta for PSC activation. Converted from 0.1 nM using MW=24 kDa. NEEDS CALIBRATION.';
 % EC50 for PDGF-driven aPSC proliferation
-params.PDGF_50_prolif.Value = 0.2;
-params.PDGF_50_prolif.Units = 'nanomolarity';
-params.PDGF_50_prolif.Notes = 'May require higher PDGF concentration for proliferation vs activation. NEEDS CALIBRATION.';
+params.PDGF_50_prolif.Value = 4.8e6;
+params.PDGF_50_prolif.Units = 'picogram/liter';
+params.PDGF_50_prolif.Notes = 'May require higher PDGF concentration for proliferation vs activation. Converted from 0.2 nM using MW=24 kDa. NEEDS CALIBRATION.';
 % TGF-β secretion by aPSCs (major source in PDAC, creates positive feedback loop)
-params.k_TGFb_sec_apsc.Value = 2e-11;
-params.k_TGFb_sec_apsc.Units = 'nanomole/cell/day';
-params.k_TGFb_sec_apsc.Notes = 'TGF-β secretion by activated PSCs. CAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Comparable to Treg secretion rate (Calon et al. 2015 PMID: 25957691; Pickup et al. 2013 PMID: 24060861). NEEDS CALIBRATION to maintain stable stromal dynamics.';
-% Secretion rate of ECM by fibroblast in tumor compartment
-params.k_ECM_qpsc_sec.Value = 1.15e-6;
-params.k_ECM_qpsc_sec.Units = 'nanomole/cell/day';
-params.k_ECM_qpsc_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943)";
-% Secretion rate of ECM by CAF in tumor compartment 
-params.k_ECM_apsc_sec.Value = 3.45e-6;
-params.k_ECM_apsc_sec.Units = 'nanomole/cell/day';
-params.k_ECM_apsc_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943)";
+params.k_TGFb_sec_apsc.Value = 0.5;
+params.k_TGFb_sec_apsc.Units = 'picogram/(cell*day)';
+params.k_TGFb_sec_apsc.Notes = 'TGF-β secretion by activated PSCs. CAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Comparable to Treg secretion rate (Calon et al. 2015 PMID: 25957691; Pickup et al. 2013 PMID: 24060861). Converted from 2e-11 nmol/(cell*day) using MW=25 kDa. NEEDS CALIBRATION to maintain stable stromal dynamics.';
+% Molecular weight of ECM (effective, collagen type I)
+params.MW_ECM.Value = 300.0;
+params.MW_ECM.Units = 'kilodalton';
+params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used for unit conversions.";
+params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
+
+% Secretion rate of ECM by qPSC in tumor compartment
+params.k_ECM_qpsc_sec.Value = 3.45e-7;
+params.k_ECM_qpsc_sec.Units = 'milligram/(cell*day)';
+params.k_ECM_qpsc_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943). Converted from 1.15e-6 nmol/(cell*day) using MW=300 kDa: 1.15e-6 × 0.3 mg/nmol = 3.45e-7 mg/(cell*day)";
+params.k_ECM_qpsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
+% Secretion rate of ECM by aPSC in tumor compartment
+params.k_ECM_apsc_sec.Value = 1.035e-6;
+params.k_ECM_apsc_sec.Units = 'milligram/(cell*day)';
+params.k_ECM_apsc_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943). Converted from 3.45e-6 nmol/(cell*day) using MW=300 kDa: 3.45e-6 × 0.3 mg/nmol = 1.035e-6 mg/(cell*day)";
+params.k_ECM_apsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
 % Degradation rate of ECM in tumor compartment 1/day
 params.k_ECM_deg.Value = 0.035;
 params.k_ECM_deg.Units = '1/day';
 params.k_ECM_deg.Notes = "Hao et al. 10.1073/pnas.1413970111";
-% Current level of ECM density in the liver 
-params.ECM_level.Value = 2e5;
-params.ECM_level.Units = 'nanomolarity';
-params.ECM_level.Notes = "initially assigned as ECM base level";
-% Base level of ECM density in the liver 
-params.ECM_base.Value = 2e5;
-params.ECM_base.Units = 'nanomolarity';
-params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111 3.26e-3 (g/cm^3) * (1 mole/3e5 g) * (1e3 cm^3/L) *1e9 (mole/nmole)";
-% Maximum level of ECM density in the liver 
-params.ECM_max.Value = 5e6;
-params.ECM_max.Units = 'nanomolarity';
-params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";
+params.k_ECM_deg.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+% Current level of ECM density in the tumor
+params.ECM_level.Value = 6e4;
+params.ECM_level.Units = 'milligram/liter';
+params.ECM_level.Notes = "Initially assigned as ECM base level. Converted from 2e5 nM using MW=300 kDa: 2e5 × 0.3 mg/L per nM = 6e4 mg/L = 60 mg/L";
+
+% Base level of ECM density in the tumor
+params.ECM_base.Value = 6e4;
+params.ECM_base.Units = 'milligram/liter';
+params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 (3.26 mg/mL). Converted from 2e5 nM using MW=300 kDa: 2e5 × 0.3 mg/L per nM = 6e4 mg/L = 60 mg/L";
+params.ECM_base.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+
+% Maximum level of ECM density in the tumor
+params.ECM_max.Value = 1.5e6;
+params.ECM_max.Units = 'milligram/liter';
+params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111: 3e-2 g/cm^3 (30 mg/mL). Converted from 5e6 nM using MW=300 kDa: 5e6 × 0.3 mg/L per nM = 1.5e6 mg/L = 1500 mg/L";
+params.ECM_max.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
 % ECM level for half-maximal carrying capacity inhibition (PDAC stromal constraint)
-params.ECM_50_Kmax.Value = 1e6;
-params.ECM_50_Kmax.Units = 'nanomolarity';
-params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC';
-% half maximal concentration of ECM induced T cell exhausion
-params.ECM_50_T_exh.Value = 1e6;
-params.ECM_50_T_exh.Units = 'nanomolarity';
-params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%)';
+params.ECM_50_Kmax.Value = 3e5;
+params.ECM_50_Kmax.Units = 'milligram/liter';
+params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC. Converted from 1e6 nM using MW=300 kDa: 1e6 × 0.3 = 3e5 mg/L = 300 mg/L';
+
+% half maximal concentration of ECM induced T cell exhaustion
+params.ECM_50_T_exh.Value = 3e5;
+params.ECM_50_T_exh.Units = 'milligram/liter';
+params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%). Converted from 1e6 nM using MW=300 kDa: 1e6 × 0.3 = 3e5 mg/L = 300 mg/L';
+
 % half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 3e5;
-params.ECM_50_T_mot.Units = 'nanomolarity';
-params.ECM_50_T_mot.Notes = '(Estimated)';
-% Molecular weight of collagen
+params.ECM_50_T_mot.Value = 9e4;
+params.ECM_50_T_mot.Units = 'milligram/liter';
+params.ECM_50_T_mot.Notes = '(Estimated). Converted from 3e5 nM using MW=300 kDa: 3e5 × 0.3 = 9e4 mg/L = 90 mg/L';
+% Molecular weight of collagen (legacy parameter, use MW_ECM for new code)
 params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';
-params.ECM_MW.Notes = '(Estimated)';
+params.ECM_MW.Notes = 'Effective MW for ECM (primarily collagen type I). For new code, use params.MW_ECM (in kDa). 3e5 g/mole = 300 kDa';
+params.ECM_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
 % Density of collagen (considering water in the space)
 params.ECM_density.Value = 1.2;
 params.ECM_density.Units = 'gram/milliliter';
