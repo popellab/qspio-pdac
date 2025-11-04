@@ -1494,6 +1494,10 @@ params.PDGF_50.Notes = 'Typical PDGFR signaling EC50 range 0.01-1 nM (PMID: 1033
 params.PDGF_50_prolif.Value = 0.2;
 params.PDGF_50_prolif.Units = 'nanomolarity';
 params.PDGF_50_prolif.Notes = 'May require higher PDGF concentration for proliferation vs activation. NEEDS CALIBRATION.';
+% TGF-β secretion by aPSCs (major source in PDAC, creates positive feedback loop)
+params.k_TGFb_sec_apsc.Value = 2e-11;
+params.k_TGFb_sec_apsc.Units = 'nanomole/cell/day';
+params.k_TGFb_sec_apsc.Notes = 'TGF-β secretion by activated PSCs. CAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Comparable to Treg secretion rate (Calon et al. 2015 PMID: 25957691; Pickup et al. 2013 PMID: 24060861). NEEDS CALIBRATION to maintain stable stromal dynamics.';
 % Secretion rate of ECM by fibroblast in tumor compartment
 params.k_ECM_qpsc_sec.Value = 1.15e-6;
 params.k_ECM_qpsc_sec.Units = 'nanomole/cell/day';

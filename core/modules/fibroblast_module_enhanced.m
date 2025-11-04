@@ -210,6 +210,23 @@ catch
     % TGFb already added by another module - this is expected
 end
 
+% TGF-β secretion by aPSCs (major source in PDAC)
+% This is added OUTSIDE the try-catch since aPSCs are unique to enhanced fibroblast module
+try
+    k_TGFb_sec_apsc = addparameter(model,'k_TGFb_sec_apsc',params.k_TGFb_sec_apsc.Value,'ValueUnits',params.k_TGFb_sec_apsc.Units, 'Notes', 'TGF-β secretion rate by activated PSCs');
+    k_TGFb_sec_apsc.UserData.Source = params.k_TGFb_sec_apsc.Notes;
+    if isfield(params.k_TGFb_sec_apsc, 'derivedFrom')
+        k_TGFb_sec_apsc.UserData.derivedFrom = params.k_TGFb_sec_apsc.derivedFrom;
+    end
+catch
+    % Parameter may already exist
+end
+
+% TGF-β secretion reaction by aPSCs
+reaction = addreaction(model,'null -> V_T.TGFb');
+    set(reaction,'ReactionRate','k_TGFb_sec_apsc*V_T.aPSC');
+    set(reaction,'Notes','TGF-β secretion by activated PSCs (major source in PDAC, creates positive feedback loop)');
+
 %% Add Reactions - PSC Dynamics
 
 % Encounter resident PSCs as tumor expands into pancreatic tissue

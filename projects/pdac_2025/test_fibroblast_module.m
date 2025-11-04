@@ -132,17 +132,19 @@ try
             fprintf('   aPSC/Cancer: %.3f (target: 0.1-3.0)\n', aPSC_data.Data(end)/C1_data.Data(end));
             fprintf('   ECM: %.2e nmol\n', ECM_data.Data(end));
 
-            % Check for new chemokines
+            % Check for new chemokines and growth factors
             try
                 CXCL12_data = select(results, {'Name', 'CXCL12'});
                 IL6_data = select(results, {'Name', 'IL6'});
                 PDGF_data = select(results, {'Name', 'PDGF'});
+                TGFb_data = select(results, {'Name', 'TGFb'});
 
                 fprintf('   CXCL12: %.3f nM (target: 1-10 nM)\n', CXCL12_data.Data(end));
                 fprintf('   IL-6: %.3f nM (target: 0.01-1.0 nM)\n', IL6_data.Data(end));
                 fprintf('   PDGF: %.3f nM (target: 0.01-1.0 nM)\n', PDGF_data.Data(end));
+                fprintf('   TGF-β: %.3f nM (target: 0.05-0.2 nM, elevated in PDAC)\n', TGFb_data.Data(end));
             catch
-                fprintf('   (Some chemokines unavailable)\n');
+                fprintf('   (Some chemokines/growth factors unavailable)\n');
             end
 
             % Check T cell infiltration
