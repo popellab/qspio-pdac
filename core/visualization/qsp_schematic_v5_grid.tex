@@ -89,6 +89,7 @@
   mol/.style={draw,circle,fill=white,minimum size={0.6*\CELLWIDTH cm},inner sep=0pt,font=\scriptsize},
   % Edge styles
   act/.style={->,thick},
+  line/.style={thick},   % Line with no arrow
   red_act/.style={->,thick,draw=red!70},
   bidir/.style={<->,thick,draw=black!70},
   red_bidir/.style={<->,thick,draw=red!70},
@@ -160,43 +161,43 @@
   % tumor species (relative to TUMCOLSTART, TUMROWSTART)
   % Top row
   \node[pop] (t_PDL1) at \gridcenterrel{0}{1}{\TUMCOLSTART}{\TUMROWSTART} {PD-L1};
-  \node[pop] (t_ifng) at \gridcenterrel{1}{1}{\TUMCOLSTART}{\TUMROWSTART} {IFN$\gamma$};
+  \node[pop] (t_ifng) at \gridcenterrel{2}{1}{\TUMCOLSTART}{\TUMROWSTART} {IFN$\gamma$};
   \node[pop] (t_m2) at \gridcenterrel{4}{2}{\TUMCOLSTART}{\TUMROWSTART} {M2 Mac};
   \node[pop] (t_il10_m2) at \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
   \node[pop] (t_tgfb_m2) at \gridcenterrel{6}{1}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
 
   % Upper-middle: entry points and M1
-  \node[pop] (t_Th_entry) at \gridcenterrel{0}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
-  \node[pop] (t_Treg_entry) at \gridcenterrel{0}{3}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
-  \node[pop] (t_Teff_entry) at \gridcenterrel{0}{5}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
+  \node[pop] (t_Th_entry) at \gridcenterrel{1}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
+  \node[pop] (t_Treg_entry) at \gridcenterrel{1}{3}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
+  \node[pop] (t_Teff_entry) at \gridcenterrel{1}{5}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
   \node[pop] (t_IL12_m1) at \gridcenterrel{0}{4}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
-  \node[pop] (t_m1) at \gridcenterrel{3}{4}{\TUMCOLSTART}{\TUMROWSTART} {M1 Mac};
+  \node[pop] (t_m1) at \gridcenterrel{2}{4}{\TUMCOLSTART}{\TUMROWSTART} {M1 Mac};
   \node[pop] (t_mdsc) at \gridcenterrel{5}{3}{\TUMCOLSTART}{\TUMROWSTART} {MDSC};
 
   % Middle: Cancer and immune cells
-  \node[pop] (t_cancer) at \gridcenterrel{3}{7}{\TUMCOLSTART}{\TUMROWSTART} {Cancer};
-  \node[pop] (t_ccl2) at \gridcenterrel{4}{5}{\TUMCOLSTART}{\TUMROWSTART} {CCL2};
-  \node[mol] (t_no) at \gridcenterrel{5}{4}{\TUMCOLSTART}{\TUMROWSTART} {NO};
-  \node[mol] (t_argi) at \gridcenterrel{5}{5}{\TUMCOLSTART}{\TUMROWSTART} {ArgI};
+  \node[pop] (t_cancer) at \gridcenterrel{2}{7}{\TUMCOLSTART}{\TUMROWSTART} {Cancer};
+  \node[mol] (t_ccl2) at \gridcenterrel{4}{5}{\TUMCOLSTART}{\TUMROWSTART} {CCL2};
+  \node[mol] (t_no) at \gridcenterrel{6}{3}{\TUMCOLSTART}{\TUMROWSTART} {NO};
+  \node[mol] (t_argi) at \gridcenterrel{6}{4}{\TUMCOLSTART}{\TUMROWSTART} {ArgI};
   \node[pop] (t_Th) at \gridcenterrel{8}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
   \node[pop] (t_Treg) at \gridcenterrel{8}{4}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
   \node[pop] (t_Teff) at \gridcenterrel{6}{7}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
 
   % Lower-middle: Debris and APC
-  \node[pop] (t_debris) at \gridcenterrel{3}{8}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
-  \node[pop] (t_mapc) at \gridcenterrel{3}{10}{\TUMCOLSTART}{\TUMROWSTART} {mAPC};
+  \node[pop] (t_debris) at \gridcenterrel{2}{8}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
+  \node[pop] (t_mapc) at \gridcenterrel{2}{10}{\TUMCOLSTART}{\TUMROWSTART} {mAPC};
   \node[mol] (t_il12_mapc) at \gridcenterrel{4}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
   \node[mol] (t_il10_mapc) at \gridcenterrel{5}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
-  \node[mol] (t_tgfb_treg) at \gridcenterrel{7}{5}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[mol] (t_tgfb_treg) at \gridcenterrel{6}{5}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
   \node[pop] (t_Texh) at \gridcenterrel{9}{7}{\TUMCOLSTART}{\TUMROWSTART} {Texh};
 
   % Bottom: Stroma
   \node[pop] (t_ecm) at \gridcenterrel{7}{8}{\TUMCOLSTART}{\TUMROWSTART} {ECM};
   \node[pop] (t_caf) at \gridcenterrel{7}{9}{\TUMCOLSTART}{\TUMROWSTART} {CAF};
-  \node[pop] (t_fib) at \gridcenterrel{8}{9}{\TUMCOLSTART}{\TUMROWSTART} {Fib};
+  \node[pop] (t_fib) at \gridcenterrel{9}{9}{\TUMCOLSTART}{\TUMROWSTART} {Fib};
   \node[mol] (t_tgfb_fib) at \gridcenterrel{8}{8}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
 
-  \node[pop] (t_apc) at \gridcenterrel{7}{10}{\TUMCOLSTART}{\TUMROWSTART} {APC};
+  \node[pop] (t_apc) at \gridcenterrel{6}{10}{\TUMCOLSTART}{\TUMROWSTART} {APC};
 
 
 
@@ -298,13 +299,16 @@
 
 % MDSC connections
 \draw[act] (t_mdsc) -- (t_no);
-\draw[act] (t_mdsc) -- (t_argi);
-\draw[act] (t_ccl2) -- (t_mdsc);
+\draw[act] (t_mdsc) |- (t_argi);
+\draw[act] (t_ccl2) |- (t_mdsc);
 
+\draw[line] (t_no) -- (t_argi);
+\draw[line] (t_argi) -- (t_tgfb_treg);
 
 % Cancer cell connections
 \draw[act] (t_cancer) -- (t_ccl2);
 \draw[inhib] (t_m1) -- (t_cancer);
+\draw[inhib] (t_Teff) -- (t_cancer);
 \draw[act] (t_cancer) -- (t_debris);
 \selfloop{t_cancer}
 
@@ -320,23 +324,32 @@
 
 % Treg connections
 \draw[act] (t_Th) -- (t_Treg);
-\draw[act] (t_Treg) -- (t_tgfb_treg);
-\draw[act] (t_Th) -- (t_Texh);
+\draw[act] (t_Treg) |- (t_tgfb_treg);
+\draw[act] (t_Th) -| (t_Texh);
 
 % Teff to Texh
 \draw[act] (t_Teff) -- (t_Texh);
 
 % Stroma connections
-\draw[bidir] (t_ecm) -- (t_caf);
-\draw[act] (t_caf) -- (t_fib);
-\draw[act] (t_caf) -- (t_tgfb_fib);
+\draw[act] (t_caf) -- (t_ecm);
+\draw[act] (t_fib) -- (t_caf);
+\coordinate (t_fib_caf) at ($(t_fib)!0.5!(t_caf)$);
+\draw[act] (t_tgfb_fib) -- (t_fib_caf);
 
-\coordinate (t_il12_apc_mapc) at ($(t_apc)!0.75!(t_mapc)$);
+\coordinate (t_il12_apc_mapc) at ($(t_apc)!0.5!(t_mapc)$);
 \draw[branch] (t_il12_mapc) -- (t_il12_apc_mapc);
 
-\coordinate (t_il10_apc_mapc) at ($(t_apc)!0.5!(t_mapc)$);
+\coordinate (t_il10_apc_mapc) at ($(t_apc)!0.25!(t_mapc)$);
 \draw[inhib] (t_il10_mapc) -- (t_il10_apc_mapc);
 
+\coordinate (t_teff_texh) at ($(t_Teff)!0.67!(t_Texh)$);
+\draw[inhib] (t_Treg) -- (t_teff_texh);
+
+\coordinate (t_teff_cancer) at ($(t_Teff)!0.5!(t_cancer)$);
+\draw[inhib] (t_ecm) -| (t_teff_cancer);
+% \draw[inhib] (t_tgfb_treg) -| (t_teff_cancer);
+
+\draw[inhib] (t_tgfb_treg) -- ($(t_tgfb_treg)+(0,-1)$) -- ($(t_teff_cancer)+(0,1)$) -- (t_teff_cancer);
 
 % ================= FOREGROUND: Draw grid lines and coordinates on top =================
 \ifnum\SHOWGRID=1
