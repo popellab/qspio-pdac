@@ -11,7 +11,7 @@
 % ======= GLOBAL GRID CONFIGURATION =======
 \newcommand*\GRIDROWS{14}    % Total rows in the global grid
 \newcommand*\GRIDCOLS{20}    % Total columns in the global grid
-\newcommand*\SHOWGRID{0}     % Toggle: 1=show grid lines and coords, 0=hide
+\newcommand*\SHOWGRID{1}     % Toggle: 1=show grid lines and coords, 0=hide
 \newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
 \newcommand*\CONNECTIONOFFSET{0.15}  % Offset for parallel connections (cm)
 
@@ -64,12 +64,12 @@
 
 % ======= HELPER MACRO: Self-regulation loop =======
 \newcommand{\selfloop}[1]{%
-  \draw[act] ($(#1.north west)!0.33!(#1.north east)$) to[out=90,in=90,looseness=2] ($(#1.north west)!0.67!(#1.north east)$);%
+  \draw[-{Stealth[scale=0.6]},thick] ($(#1.north west)!0.33!(#1.north east)$) to[out=90,in=90,looseness=2] ($(#1.north west)!0.67!(#1.north east)$);%
 }
 
 % Self-loop anchored at top-left corner
 \newcommand{\selflooptl}[1]{%
-  \draw[act] (#1.north west) to[out=90,in=-90,looseness=2] (#1.west);%
+  \draw[-{Stealth[scale=0.6]},thick] (#1.north west) to[out=90,in=-90,looseness=2] (#1.west);%
 }
 
 % ======= HELPER MACRO: Draw compartment box =======
@@ -77,6 +77,12 @@
   % #1=fillcolor, #2=bordercolor, #3=col_start, #4=col_end, #5=row_start, #6=row_end
   \fill[#1] \gridtocanvas{#3}{#5} rectangle \gridtocanvas{#4}{#6};
   \draw[draw=#2,very thick,rounded corners] \gridtocanvas{#3}{#5} rectangle \gridtocanvas{#4}{#6};
+}
+
+% ======= HELPER MACRO: Compartment label =======
+\newcommand{\compartmentlabel}[5][south east]{%
+  % #1=anchor (optional, default: south east), #2=base color, #3=text, #4=col position, #5=row position
+  \node[fill=#2!30,draw=#2!70!black,rounded corners,inner sep=2pt,font=\bfseries\footnotesize,text=#2!80!black,anchor=#1] at \gridtocanvas{#4}{#5} {#3};
 }
 
 % Declare layers
@@ -128,9 +134,14 @@
         anchor=east] at ({\CENTCOLEND*\CELLWIDTH},{(\GRIDROWS-12-0.5)*\CELLHEIGHT}) {};
 
   % Compartment labels
-  % \node[font=\bfseries\footnotesize] at \gridtocanvas{10}{0.5} {Peripheral};
-  % \node[font=\bfseries\footnotesize,text=orange!80!black] at \gridtocanvas{2}{3} {Primary dLNs};
-  % \node[font=\bfseries\footnotesize] at \gridtocanvas{10}{3} {Central};
+  \compartmentlabel{gray}{Peripheral}{\PERICOLEND}{\PERIROWEND}
+  \compartmentlabel{orange}{Primary dLNs}{\DLNCOLEND}{\DLNROWEND}
+  \compartmentlabel[south west]{red}{Central}{\CENTCOLSTART}{\CENTROWEND}
+  \compartmentlabel{green}{Primary Tumor}{\TUMCOLEND}{\TUMROWEND}
+
+  % Lymphatic compartment label (centered at bottom)
+  \node[fill=purple!30,draw=purple!70!black,rounded corners,inner sep=2pt,font=\bfseries\tiny,text=purple!80!black,anchor=south] at ({(\CENTCOLSTART+\CENTCOLEND)*0.5*\CELLWIDTH},{(\GRIDROWS-14)*\CELLHEIGHT}) {Transport through lymphatic};
+
 \end{pgfonlayer}
 
 % ================= FOREGROUND: Place cells at specific grid coordinates =================
@@ -165,17 +176,17 @@
 
   % tumor species (relative to TUMCOLSTART, TUMROWSTART)
   % Top row
-  \node[pop] (t_PDL1) at \gridcenterrel{0}{1}{\TUMCOLSTART}{\TUMROWSTART} {PD-L1};
-  \node[pop] (t_ifng) at \gridcenterrel{2}{1}{\TUMCOLSTART}{\TUMROWSTART} {IFN$\gamma$};
+  \node[mol] (t_PDL1) at \gridcenterrel{0}{1}{\TUMCOLSTART}{\TUMROWSTART} {PD-L1};
+  \node[mol] (t_ifng) at \gridcenterrel{2}{1}{\TUMCOLSTART}{\TUMROWSTART} {IFN$\gamma$};
   \node[pop] (t_m2) at \gridcenterrel{4}{2}{\TUMCOLSTART}{\TUMROWSTART} {M2 Mac};
-  \node[pop] (t_il10_m2) at \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
-  \node[pop] (t_tgfb_m2) at \gridcenterrel{6}{1}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[mol] (t_il10_m2) at \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
+  \node[mol] (t_tgfb_m2) at \gridcenterrel{6}{1}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
 
   % Upper-middle: entry points and M1
   \node[pop] (t_Th_entry) at \gridcenterrel{1}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
   \node[pop] (t_Treg_entry) at \gridcenterrel{1}{3}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
   \node[pop] (t_Teff_entry) at \gridcenterrel{1}{5}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
-  \node[pop] (t_IL12_m1) at \gridcenterrel{0}{4}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
+  \node[mol] (t_IL12_m1) at \gridcenterrel{0}{4}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
   \node[pop] (t_m1) at \gridcenterrel{2}{4}{\TUMCOLSTART}{\TUMROWSTART} {M1 Mac};
   \node[pop] (t_mdsc) at \gridcenterrel{5}{3}{\TUMCOLSTART}{\TUMROWSTART} {MDSC};
 
@@ -189,7 +200,7 @@
   \node[pop] (t_Teff) at \gridcenterrel{6}{7}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
 
   % Lower-middle: Debris and APC
-  \node[pop] (t_debris) at \gridcenterrel{2}{8}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
+  \node[mol] (t_debris) at \gridcenterrel{2}{8}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
   \node[pop] (t_mapc) at \gridcenterrel{2}{10}{\TUMCOLSTART}{\TUMROWSTART} {mAPC};
   \node[mol] (t_il12_mapc) at \gridcenterrel{4}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
   \node[mol] (t_il10_mapc) at \gridcenterrel{5}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
@@ -197,7 +208,7 @@
   \node[pop] (t_Texh) at \gridcenterrel{9}{7}{\TUMCOLSTART}{\TUMROWSTART} {Texh};
 
   % Bottom: Stroma
-  \node[pop] (t_ecm) at \gridcenterrel{7}{8}{\TUMCOLSTART}{\TUMROWSTART} {ECM};
+  \node[mol] (t_ecm) at \gridcenterrel{7}{8}{\TUMCOLSTART}{\TUMROWSTART} {ECM};
   \node[pop] (t_caf) at \gridcenterrel{7}{9}{\TUMCOLSTART}{\TUMROWSTART} {CAF};
   \node[pop] (t_fib) at \gridcenterrel{9}{9}{\TUMCOLSTART}{\TUMROWSTART} {Fib};
   \node[mol] (t_tgfb_fib) at \gridcenterrel{8}{8}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
