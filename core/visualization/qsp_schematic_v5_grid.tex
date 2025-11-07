@@ -1,0 +1,339 @@
+\documentclass[tikz]{standalone}
+\usepackage{graphicx,xfp}
+\usepackage{amssymb}
+\usepackage{marvosym}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,decorations.pathmorphing,backgrounds,shapes.arrows}
+
+% ======= CANVAS SIZE (cm) =======
+\newcommand*\CANVASW{23}
+\newcommand*\CANVASH{14}
+
+% ======= GLOBAL GRID CONFIGURATION =======
+\newcommand*\GRIDROWS{14}    % Total rows in the global grid
+\newcommand*\GRIDCOLS{20}    % Total columns in the global grid
+\newcommand*\SHOWGRID{1}     % Toggle: 1=show grid lines and coords, 0=hide
+\newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
+\newcommand*\CONNECTIONOFFSET{0.15}  % Offset for parallel connections (cm)
+
+% Auto-calculate cell dimensions to fill canvas
+\edef\CELLWIDTH{\fpeval{\CANVASW / \GRIDCOLS}}      % cm per cell
+\edef\CELLHEIGHT{\fpeval{\CANVASH / \GRIDROWS}}     % cm per cell
+
+% ======= COMPARTMENT REGIONS (in grid coordinates) =======
+% Define each compartment by its grid boundaries [col_start, col_end, row_start, row_end]
+% Peripheral band (top)
+\newcommand*\PERICOLSTART{0}
+\newcommand*\PERICOLEND{20}
+\newcommand*\PERIROWSTART{0}
+\newcommand*\PERIROWEND{2}
+
+% dLNs (left side, below peripheral)
+\newcommand*\DLNCOLSTART{0}
+\newcommand*\DLNCOLEND{5}
+\newcommand*\DLNROWSTART{2}
+\newcommand*\DLNROWEND{14}
+
+% Central (middle, below peripheral)
+\newcommand*\CENTCOLSTART{5}
+\newcommand*\CENTCOLEND{10}
+\newcommand*\CENTROWSTART{2}
+\newcommand*\CENTROWEND{11}
+
+% Tumor (right side, below peripheral)
+\newcommand*\TUMCOLSTART{10}
+\newcommand*\TUMCOLEND{20}
+\newcommand*\TUMROWSTART{2}
+\newcommand*\TUMROWEND{14}
+
+% ======= HELPER MACRO: Convert grid coords to canvas coords =======
+% Usage: \gridtocanvas{col}{row} gives position at grid line intersection
+\newcommand{\gridtocanvas}[2]{%
+  ({#1*\CELLWIDTH},{(\GRIDROWS-#2)*\CELLHEIGHT})%
+}
+
+% Usage: \gridcenter{col}{row} gives position at center of grid cell
+\newcommand{\gridcenter}[2]{%
+  ({(#1+0.5)*\CELLWIDTH},{(\GRIDROWS-#2-0.5)*\CELLHEIGHT})%
+}
+
+% Usage: \gridcenterrel{col_offset}{row_offset}{compartment_col_start}{compartment_row_start}
+% Positions a node relative to compartment boundaries
+\newcommand{\gridcenterrel}[4]{%
+  \gridcenter{\numexpr#3+#1\relax}{\numexpr#4+#2\relax}%
+}
+
+% ======= HELPER MACRO: Self-regulation loop =======
+\newcommand{\selfloop}[1]{%
+  \draw[act] ($(#1.north west)!0.33!(#1.north east)$) to[out=90,in=90,looseness=2] ($(#1.north west)!0.67!(#1.north east)$);%
+}
+
+% ======= HELPER MACRO: Draw compartment box =======
+\newcommand{\drawcompartment}[6]{%
+  % #1=fillcolor, #2=bordercolor, #3=col_start, #4=col_end, #5=row_start, #6=row_end
+  \fill[#1] \gridtocanvas{#3}{#5} rectangle \gridtocanvas{#4}{#6};
+  \draw[draw=#2,very thick,rounded corners] \gridtocanvas{#3}{#5} rectangle \gridtocanvas{#4}{#6};
+}
+
+% Declare layers
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+
+\begin{document}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily,
+  >=Stealth, line cap=round,
+  % Node styles
+  pop/.style={draw,rounded corners,fill=white,minimum width={0.8*\CELLWIDTH cm},minimum height={0.7*\CELLHEIGHT cm},inner sep=1pt,font=\small},
+  mol/.style={draw,circle,fill=white,minimum size={0.6*\CELLWIDTH cm},inner sep=0pt,font=\scriptsize},
+  % Edge styles
+  act/.style={->,thick},
+  red_act/.style={->,thick,draw=red!70},
+  bidir/.style={<->,thick,draw=black!70},
+  red_bidir/.style={<->,thick,draw=red!70},
+  branch/.style={-{Circle[open]},thick},   % Branch ending with open circle
+]
+
+% ================= BACKGROUND: Draw compartments =================
+\begin{pgfonlayer}{background}
+  % Draw compartments
+  % Peripheral
+  \drawcompartment{gray!12}{gray!60}{\PERICOLSTART}{\PERICOLEND}{\PERIROWSTART}{\PERIROWEND}
+  % dLNs
+  \drawcompartment{orange!10}{orange!70!black}{\DLNCOLSTART}{\DLNCOLEND}{\DLNROWSTART}{\DLNROWEND}
+  % Central
+  \drawcompartment{red!7}{red!70!black}{\CENTCOLSTART}{\CENTCOLEND}{\CENTROWSTART}{\CENTROWEND}
+
+  % Tumor
+  \drawcompartment{green!7}{green!70!black}{\TUMCOLSTART}{\TUMCOLEND}{\TUMROWSTART}{\TUMROWEND}
+
+  % Lymphatic arrow (below Central, pointing left toward dLNs)
+  \node[single arrow,
+        single arrow head extend={0.05*\CELLWIDTH cm},
+        single arrow tip angle=160,
+        fill=purple!20,
+        draw=purple!70!black,
+        very thick,
+        minimum width={3*\CELLHEIGHT cm},
+        minimum height={5*\CELLWIDTH cm},
+        shape border rotate=180,
+        anchor=east] at ({\CENTCOLEND*\CELLWIDTH},{(\GRIDROWS-12-0.5)*\CELLHEIGHT}) {};
+
+  % Compartment labels
+  % \node[font=\bfseries\footnotesize] at \gridtocanvas{10}{0.5} {Peripheral};
+  % \node[font=\bfseries\footnotesize,text=orange!80!black] at \gridtocanvas{2}{3} {Primary dLNs};
+  % \node[font=\bfseries\footnotesize] at \gridtocanvas{10}{3} {Central};
+\end{pgfonlayer}
+
+% ================= FOREGROUND: Place cells at specific grid coordinates =================
+\begin{pgfonlayer}{foreground}
+  % PERIPHERAL cells (relative to PERICOLSTART, PERIROWSTART)
+  \node[pop] (p_nCD4) at \gridcenterrel{6}{0}{\PERICOLSTART}{\PERIROWSTART} {nTCD4};
+  \node[pop] (p_Th) at \gridcenterrel{8}{1}{\PERICOLSTART}{\PERIROWSTART} {Th};
+  \node[pop] (p_nCD8) at \gridcenterrel{5}{1}{\PERICOLSTART}{\PERIROWSTART} {nTCD8};
+  \node[pop] (p_Teff) at \gridcenterrel{7}{1}{\PERICOLSTART}{\PERIROWSTART} {Teff};
+  \node[pop] (p_Treg) at \gridcenterrel{8}{1}{\PERICOLSTART}{\PERIROWSTART} {Treg};
+  \node[font=\large\bfseries,red!70!black] (p_Ab) at \gridcenterrel{9}{1}{\PERICOLSTART}{\PERIROWSTART} {Y};
+
+  % CENTRAL cells (relative to CENTCOLSTART, CENTROWSTART)
+  \node[pop] (c_nCD8) at \gridcenterrel{0}{0}{\CENTCOLSTART}{\CENTROWSTART} {nTCD8};
+  \node[pop] (c_nCD4) at \gridcenterrel{1}{1}{\CENTCOLSTART}{\CENTROWSTART} {nTCD4};
+  \node[pop] (c_Th) at \gridcenterrel{3}{2}{\CENTCOLSTART}{\CENTROWSTART} {Th};
+  \node[pop] (c_Treg) at \gridcenterrel{3}{3}{\CENTCOLSTART}{\CENTROWSTART} {Treg};
+  \node[pop] (c_Teff) at \gridcenterrel{2}{5}{\CENTCOLSTART}{\CENTROWSTART} {Teff};
+  \node[font=\large\bfseries,red!70!black] (c_Ab) at \gridcenterrel{4}{7}{\CENTCOLSTART}{\CENTROWSTART} {Y};
+
+  % dLN cells (relative to DLNCOLSTART, DLNROWSTART)
+  \node[pop] (d_nCD8) at \gridcenterrel{0}{5}{\DLNCOLSTART}{\DLNROWSTART} {nTCD8};
+  \node[pop] (d_aCD8) at \gridcenterrel{2}{5}{\DLNCOLSTART}{\DLNROWSTART} {aTCD8};
+  \node[pop] (d_Teff) at \gridcenterrel{4}{5}{\DLNCOLSTART}{\DLNROWSTART} {Teff};
+  \node[pop] (d_nCD4) at \gridcenterrel{0}{3}{\DLNCOLSTART}{\DLNROWSTART} {nTCD4};
+  \node[pop] (d_aCD4) at \gridcenterrel{2}{3}{\DLNCOLSTART}{\DLNROWSTART} {aTCD4};
+  \node[mol] (d_IL2) at \gridcenterrel{3}{4}{\DLNCOLSTART}{\DLNROWSTART} {IL-2};
+  \node[pop] (d_Treg) at \gridcenterrel{4}{3}{\DLNCOLSTART}{\DLNROWSTART} {Treg};
+  \node[pop] (d_Th) at \gridcenterrel{4}{2}{\DLNCOLSTART}{\DLNROWSTART} {Th};
+  \node[pop] (d_mAPC) at \gridcenterrel{1}{10}{\DLNCOLSTART}{\DLNROWSTART} {mAPC};
+  \node[font=\large\bfseries,red!70!black] (d_Ab) at \gridcenterrel{4}{7}{\DLNCOLSTART}{\DLNROWSTART} {Y};
+
+  % tumor species (relative to TUMCOLSTART, TUMROWSTART)
+  % Top row
+  \node[pop] (t_PDL1) at \gridcenterrel{0}{1}{\TUMCOLSTART}{\TUMROWSTART} {PD-L1};
+  \node[pop] (t_ifng) at \gridcenterrel{2}{1}{\TUMCOLSTART}{\TUMROWSTART} {IFN$\gamma$};
+  \node[pop] (t_m2) at \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} {M2 Mac};
+  \node[pop] (t_il10_m2) at \gridcenterrel{8}{0}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
+  \node[pop] (t_tgfb_m2) at \gridcenterrel{8}{1}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+
+  % Upper-middle: entry points and M1
+  \node[pop] (t_Th_entry) at \gridcenterrel{0}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
+  \node[pop] (t_Treg_entry) at \gridcenterrel{0}{3}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
+  \node[pop] (t_Teff_entry) at \gridcenterrel{0}{4}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
+  \node[pop] (t_IL12_m1) at \gridcenterrel{2}{4}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
+  \node[pop] (t_m1) at \gridcenterrel{3}{4}{\TUMCOLSTART}{\TUMROWSTART} {M1 Mac};
+  \node[pop] (t_mdsc) at \gridcenterrel{7}{3}{\TUMCOLSTART}{\TUMROWSTART} {MDSC};
+
+  % Middle: Cancer and immune cells
+  \node[pop] (t_cancer) at \gridcenterrel{3}{6}{\TUMCOLSTART}{\TUMROWSTART} {Cancer};
+  \node[pop] (t_ccl2) at \gridcenterrel{4}{5}{\TUMCOLSTART}{\TUMROWSTART} {CCL2};
+  \node[mol] (t_no) at \gridcenterrel{7}{5}{\TUMCOLSTART}{\TUMROWSTART} {NO};
+  \node[mol] (t_argi) at \gridcenterrel{7}{6}{\TUMCOLSTART}{\TUMROWSTART} {ArgI};
+  \node[pop] (t_Th) at \gridcenterrel{8}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
+  \node[pop] (t_Treg) at \gridcenterrel{8}{3}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
+  \node[pop] (t_Teff) at \gridcenterrel{8}{5}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
+
+  % Lower-middle: Debris and APC
+  \node[pop] (t_debris) at \gridcenterrel{3}{8}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
+  \node[pop] (t_mapc) at \gridcenterrel{3}{10}{\TUMCOLSTART}{\TUMROWSTART} {mAPC};
+  \node[mol] (t_il12_mapc) at \gridcenterrel{4}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
+  \node[mol] (t_il10_mapc) at \gridcenterrel{5}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
+  \node[mol] (t_tgfb_treg) at \gridcenterrel{6}{6}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[pop] (t_Texh) at \gridcenterrel{9}{6}{\TUMCOLSTART}{\TUMROWSTART} {Texh};
+
+  % Bottom: Stroma
+  \node[pop] (t_ecm) at \gridcenterrel{6}{8}{\TUMCOLSTART}{\TUMROWSTART} {ECM};
+  \node[pop] (t_caf) at \gridcenterrel{6}{9}{\TUMCOLSTART}{\TUMROWSTART} {CAF};
+  \node[pop] (t_fib) at \gridcenterrel{7}{9}{\TUMCOLSTART}{\TUMROWSTART} {Fib};
+  \node[mol] (t_tgfb_fib) at \gridcenterrel{7}{8}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[pop] (t_apc) at \gridcenterrel{7}{10}{\TUMCOLSTART}{\TUMROWSTART} {APC};
+
+
+
+
+\end{pgfonlayer}
+
+% ================= MAIN: Draw connections =================
+% Peripheral to Central bidirectional
+\draw[bidir] (p_nCD8) -- (c_nCD8);
+\draw[bidir] (p_nCD4) -- (c_nCD4);
+
+% Offset Th and Treg connections to avoid overlap (both in same column)
+% Th connection: offset to the left
+\coordinate (p_Th_offset) at ($(p_Th.south)+(-\CONNECTIONOFFSET,0)$);
+\coordinate (c_Th_offset) at ($(c_Th.north)+(-\CONNECTIONOFFSET,0)$);
+\draw[bidir] (p_Th_offset) -- (c_Th_offset);
+
+% Treg connection: offset to the right
+\coordinate (p_Treg_offset) at ($(p_Treg.south)+(\CONNECTIONOFFSET,0)$);
+\coordinate (c_Treg_offset) at ($(c_Treg.north)+(\CONNECTIONOFFSET,0)$);
+\draw[bidir] (p_Treg_offset) -- (c_Treg_offset);
+
+\draw[bidir] (p_Teff) -- (c_Teff);
+\draw[bidir,red!70!black] (p_Ab) -- (c_Ab);
+
+% Self-regulation loops (example)
+\selfloop{p_nCD4}
+\selfloop{p_nCD8}
+\selfloop{d_nCD4}
+\selfloop{d_nCD8}
+
+\selfloop{d_aCD4}
+\selfloop{d_aCD8}
+
+% mAPC connections - two separate lines from left and right halves of top
+% Create coordinates on the arrows between cells (where lines will connect)
+\coordinate (branch_to_nCD4) at ($(d_nCD4)!0.4!(d_aCD4)$);
+\coordinate (branch_to_nCD8) at ($(d_nCD8)!0.6!(d_aCD8)$);
+
+% Create start points on left and right halves of mAPC top edge
+\coordinate (mAPC_left) at ($(d_mAPC.north west)!0.33!(d_mAPC.north east)$);
+\coordinate (mAPC_right) at ($(d_mAPC.north west)!0.67!(d_mAPC.north east)$);
+
+% Draw line from left half of mAPC top to nCD4-aCD4 arrow with open circle
+\draw[branch] (mAPC_left) -- (branch_to_nCD4);
+% Draw line from right half of mAPC top to nCD8-aCD8 arrow with open circle
+\draw[branch] (mAPC_right) -- (branch_to_nCD8);
+
+% dLN connections (drawn after branches so arrows are on top)
+\draw[act] (d_nCD8) -- (d_aCD8);
+\draw[act] (d_aCD8) -- (d_Teff);
+\draw[act] (d_nCD4) -- (d_aCD4);
+\draw[act] (d_aCD4) -- (d_Treg);
+
+\draw[act] (d_Teff) -- (c_Teff);
+\draw[act] (d_Treg) -- (c_Treg);
+\draw[act] (d_Th) -- (c_Th);
+
+\coordinate (d_Ab_offset) at ($(d_Ab.east)-(0,\CONNECTIONOFFSET)$);
+\coordinate (c_Ab_offset) at ($(c_Ab.west)-(0,\CONNECTIONOFFSET)$);
+\draw[red_act] (d_Ab_offset) -- (c_Ab_offset);
+
+\coordinate (d_Ab_offset_up) at ($(d_Ab.east)+(0,\CONNECTIONOFFSET)$);
+\coordinate (c_Ab_offset_up) at ($(c_Ab.west)+(0,\CONNECTIONOFFSET)$);
+\draw[red_bidir] (d_Ab_offset_up) -- (c_Ab_offset_up);
+
+% 90-degree connections
+% From aCD4-Treg line to Th
+\coordinate (aCD4_Treg_midpoint) at ($(d_aCD4)!0.5!(d_Treg)$);
+\draw[act] (aCD4_Treg_midpoint) |- (d_Th);
+
+% From aCD4 to IL2
+\draw[act] (d_aCD4) |- (d_IL2);
+
+% IL-2 cytokine connections: branches to activation arrows with open circles
+% Create endpoints at midpoints of aCD4-Treg and aCD8-Teff arrows
+\coordinate (branch_to_Treg) at ($(d_aCD4)!0.5!(d_Treg)$);
+\coordinate (branch_to_Teff) at ($(d_aCD8)!0.5!(d_Teff)$);
+
+% Draw cytokine influence lines from IL-2 to arrows (ending with open circles)
+\draw[branch] ($(d_IL2.north)$) -- (branch_to_Treg);
+\draw[branch] ($(d_IL2.south)$) -- (branch_to_Teff);
+
+% ================= FOREGROUND: Draw grid lines and coordinates on top =================
+\ifnum\SHOWGRID=1
+\begin{pgfonlayer}{foreground}
+  % Draw grid lines
+  \foreach \col in {0,1,...,\GRIDCOLS} {
+    \draw[gray!30,thin] \gridtocanvas{\col}{0} -- \gridtocanvas{\col}{\GRIDROWS};
+  }
+  \foreach \row in {0,1,...,\GRIDROWS} {
+    \draw[gray!30,thin] \gridtocanvas{0}{\row} -- \gridtocanvas{\GRIDCOLS}{\row};
+  }
+
+  % Draw grid coordinates in top-left of each cell
+  \ifnum\SHOWRELATIVECOORDS=1
+    % Show relative compartment coordinates
+    % Peripheral compartment
+    \foreach \col in {\PERICOLSTART,...,\numexpr\PERICOLEND-1\relax} {
+      \foreach \row in {\PERIROWSTART,...,\numexpr\PERIROWEND-1\relax} {
+        \pgfmathtruncatemacro{\relcol}{\col-\PERICOLSTART}
+        \pgfmathtruncatemacro{\relrow}{\row-\PERIROWSTART}
+        \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\relcol,\relrow)};
+      }
+    }
+    % dLN compartment
+    \foreach \col in {\DLNCOLSTART,...,\numexpr\DLNCOLEND-1\relax} {
+      \foreach \row in {\DLNROWSTART,...,\numexpr\DLNROWEND-1\relax} {
+        \pgfmathtruncatemacro{\relcol}{\col-\DLNCOLSTART}
+        \pgfmathtruncatemacro{\relrow}{\row-\DLNROWSTART}
+        \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\relcol,\relrow)};
+      }
+    }
+    % Central compartment
+    \foreach \col in {\CENTCOLSTART,...,\numexpr\CENTCOLEND-1\relax} {
+      \foreach \row in {\CENTROWSTART,...,\numexpr\CENTROWEND-1\relax} {
+        \pgfmathtruncatemacro{\relcol}{\col-\CENTCOLSTART}
+        \pgfmathtruncatemacro{\relrow}{\row-\CENTROWSTART}
+        \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\relcol,\relrow)};
+      }
+    }
+    % Tumor compartment
+    \foreach \col in {\TUMCOLSTART,...,\numexpr\TUMCOLEND-1\relax} {
+      \foreach \row in {\TUMROWSTART,...,\numexpr\TUMROWEND-1\relax} {
+        \pgfmathtruncatemacro{\relcol}{\col-\TUMCOLSTART}
+        \pgfmathtruncatemacro{\relrow}{\row-\TUMROWSTART}
+        \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\relcol,\relrow)};
+      }
+    }
+  \else
+    % Show absolute grid coordinates
+    \foreach \col in {0,1,...,\numexpr\GRIDCOLS-1\relax} {
+      \foreach \row in {0,1,...,\numexpr\GRIDROWS-1\relax} {
+        \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\col,\row)};
+      }
+    }
+  \fi
+\end{pgfonlayer}
+\fi
+
+\end{tikzpicture}
+\end{document}

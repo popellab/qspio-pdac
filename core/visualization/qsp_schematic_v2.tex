@@ -78,27 +78,8 @@
 \node[compartment,tumorcol,anchor=north west,minimum width={(0.30)*\CANVASW cm},minimum height={\YTOP*\CANVASH cm}] (TUM) at (0.70,\YTOP) {};
 \node[title,anchor=south east,text=green!60!black] at ($(TUM.south east)+(-0.01,0.01)$) {Primary Tumor};
 
-% ================= PERIPHERAL POOLS (stacked layout) =================
-% Bottom row
-\node[pop] (p_nCD8) at (0.15,0.90) {nTCD8};
-\node[pop,right=0.02 of p_nCD8] (p_nCD4) {nTCD4};
-
-% Top row (stacked above)
-\node[pop,above=0.015 of p_nCD8] (p_Teff) {T\textsubscript{eff}};
-\node[pop,above=0.015 of p_nCD4] (p_Th) {Th};
-\node[pop,right=0.02 of p_Th] (p_Treg) {T\textsubscript{reg}};
-
-% Antibody symbol (red Y)
-\node[font=\Large\bfseries,red!70!black,right=0.015 of p_Treg] (p_Ab) {Y};
-
-% Straight arrows showing differentiation
-\draw[act] (p_nCD8.north) -- (p_Teff.south);
-\draw[act] (p_nCD4.north) -- (p_Th.south);
-\draw[act] (p_nCD4.north east) -- (p_Treg.south west);
-
-% Self-regulation loops (curved arrows on top of nodes)
-\selfloop{p_Teff}
-\selfloop{p_Treg}
+% ================= PERIPHERAL POOLS =================
+% Note: Defined after central nodes to use coordinate projection
 
 % ================== dLNs CONTENT ==================
 % Approximate normalized coordinates (tuned for the left panel proportions)
@@ -118,7 +99,15 @@
 \node[mol,right=0.03 of d_Treg] (IL2) {IL-2};
 
 % ================== CENTRAL CONTENT ==================
-% Infusion and “sinks”
+% T cell populations in central compartment
+\node[pop] (c_Teff) at (0.50,0.65) {Teff};
+\node[pop] (c_Th)   at (0.56,0.50) {Th};
+\node[pop] (c_Treg) at (0.62,0.35) {Treg};
+
+% Antibody in central compartment
+\node[font=\Large\bfseries,red!70!black] (c_Ab) at (0.67,0.65) {Y};
+
+% Infusion and "sinks"
 \node[draw,rounded corners,fill=white,minimum width=0.14*\CANVASW cm,minimum height=0.07*\CANVASH cm,align=center] (INF) at (0.58,0.55) {\textbf{Antibody}\\\textbf{Infusion}};
 \node[draw=red!70!black,rounded corners,fill=white,minimum width=0.06*\CANVASW cm,minimum height=0.04*\CANVASH cm] (sink1) at (0.58,0.78) {$\varnothing$};
 \node[draw=red!70!black,rounded corners,fill=white,minimum width=0.06*\CANVASW cm,minimum height=0.04*\CANVASH cm] (sink2) at (0.58,0.70) {$\varnothing$};
@@ -154,6 +143,32 @@
 
 \node[title,anchor=south east,text=green!60!black] at ($(TUM.south east)+(-0.01,0.02)$) {ECM \; CAF \; Fib \; APC};
 
+% ================== PERIPHERAL POOLS (positioned above central counterparts) ==================
+% Using coordinate projection: (c_Teff |- 0,0.92) means "x from c_Teff, y = 0.92"
+\def\YPERI{0.95} % y-coordinate for top row in peripheral
+\def\YPERIBOT{0.90} % y-coordinate for bottom row in peripheral
+
+% Top row - positioned directly above central cells
+\node[pop] (p_Teff) at (c_Teff |- 0,\YPERI) {T\textsubscript{eff}};
+\node[pop] (p_Th)   at (c_Th |- 0,\YPERI) {Th};
+\node[pop] (p_Treg) at (c_Treg |- 0,\YPERI) {T\textsubscript{reg}};
+
+% Bottom row - naive cells
+\node[pop] (p_nCD8) at (c_Teff |- 0,\YPERIBOT) {nTCD8};
+\node[pop] (p_nCD4) at (c_Th |- 0,\YPERIBOT) {nTCD4};
+
+% Antibody symbol (red Y) - positioned directly above central antibody
+\node[font=\Large\bfseries,red!70!black] (p_Ab) at (c_Ab |- 0,\YPERI) {Y};
+
+% Straight arrows showing differentiation
+\draw[act] (p_nCD8.north) -- (p_Teff.south);
+\draw[act] (p_nCD4.north) -- (p_Th.south);
+\draw[act] (p_nCD4.north east) -- (p_Treg.south west);
+
+% Self-regulation loops (curved arrows on top of nodes)
+\selfloop{p_Teff}
+\selfloop{p_Treg}
+
 % ================== CONNECTIONS: dLNs ==================
 \draw[act] (d_nCD8) -- (d_aCD8);
 \draw[act] (d_aCD8) -- (d_Teff);
@@ -172,16 +187,22 @@
 \draw[mod,red!70!black] (INF.west) to[out=180,in=90] ($(d_Teff.north)+(0,0.02)$);
 \draw[mod,red!70!black] (INF.west) to[out=200,in=45] (d_Treg.north east);
 
-% Trafficking up to Peripheral
-\foreach \src/\dst in {d_Teff/p_Teff,d_Th/p_Th,d_Treg/p_Treg,d_aCD8/p_nCD8,d_aCD4/p_nCD4}{
-  \draw[traffic] (\src.north) -- ++(0,0.03) |- (\dst.south);
+% Trafficking from dLNs to tumor (via central, but not shown explicitly going through peripheral)
+\foreach \src/\dst in {d_Teff/t_Teff,d_Th/t_Th,d_Treg/t_Treg}{
+  \draw[traffic] (\src.north) -- ++(0,0.03) -| (CENT.north);
 }
 
-% ================== CONNECTIONS: CENTRAL HUB ==================
-% Peripheral down via Central toward Tumor (routing strokes)
-\draw[traffic] (p_Teff.south) |- (CENT.north);
-\draw[traffic] (p_Th.south)   |- (CENT.north);
-\draw[traffic] (p_Treg.south) |- (CENT.north);
+% ================== CONNECTIONS: PERIPHERAL TO CENTRAL (BIDIRECTIONAL) ==================
+% Bidirectional straight arrows connecting peripheral cells to their central counterparts
+\tikzset{bidir/.style={<->,thick,draw=black!70}}
+
+% Straight down connections from peripheral to central cell types (bidirectional)
+\draw[bidir] (p_Teff.south) -- (c_Teff.north);
+\draw[bidir] (p_Th.south) -- (c_Th.north);
+\draw[bidir] (p_Treg.south) -- (c_Treg.north);
+
+% Antibody arrow straight down from peripheral to central (bidirectional)
+\draw[bidir,red!70!black] (p_Ab.south) -- (c_Ab.north);
 
 \draw[traffic] (CENT.south) |- ($(t_Cancer.north)+(0,0.02)$);
 \draw[traffic] (CENT.south) |- ($(t_mAPC.north)+(0,0.02)$);
