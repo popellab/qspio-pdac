@@ -1,0 +1,227 @@
+\documentclass[tikz]{standalone}
+\usepackage{graphicx,xfp}
+\usepackage{amssymb}
+\usepackage{marvosym}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,decorations.pathmorphing,backgrounds}
+
+% ======= USER TOGGLE =======
+% 1 = show the original PDF as a faint background (for alignment)
+% 0 = produce the clean vector-only output
+\newcommand*\SHOWTEMPLATE{0}
+
+% ======= CANVAS SIZE (cm) =======
+\newcommand*\CANVASW{23} % width in cm (adjust to the PDF width you want)
+\newcommand*\CANVASH{14} % height in cm (adjust to the PDF height you want)
+
+% ======= CUSTOM MACRO FOR SELF-REGULATION LOOP =======
+% Usage: \selfloop{nodename}
+% Draws a curved arrow loop on top of the node
+\newcommand{\selfloop}[1]{%
+  \draw[act] ($(#1.north west)!0.33!(#1.north east)$) to[out=90,in=90,looseness=2] ($(#1.north west)!0.67!(#1.north east)$);%
+}
+
+\begin{document}
+\begin{tikzpicture}[
+  x=\CANVASW cm, y=\CANVASH cm,
+  % global look
+  font=\sffamily,
+  >=Stealth, line cap=round,
+  % compartments
+  compartment/.style={draw,very thick,rounded corners,inner sep=0,fill=white,opacity=1},
+  dlnscol/.style={draw=orange!70!black,fill=orange!10},
+  centralcol/.style={draw=red!70!black,fill=red!7},
+  tumorcol/.style={draw=green!60!black,fill=green!8},
+  periphcol/.style={draw=gray!60,fill=gray!12},
+  % nodes
+  pop/.style   ={draw,rounded corners,fill=white,minimum width=0.09*\CANVASW cm,minimum height=0.035*\CANVASH cm,inner sep=1.2pt},
+  small/.style ={draw,rounded corners,fill=white,minimum width=0.065*\CANVASW cm,minimum height=0.030*\CANVASH cm,inner sep=0.8pt,font=\footnotesize},
+  mol/.style   ={draw,circle,fill=white,minimum size=0.022*\CANVASH cm,inner sep=0pt,font=\scriptsize},
+  title/.style ={font=\bfseries\footnotesize,inner sep=1pt},
+  % edges
+  act/.style    ={->,very thick},
+  mod/.style    ={->,thick,densely dashed},
+  inh/.style    ={-{Bar[width=2mm]},very thick},
+  cytok/.style  ={->,thick,decorate,decoration={snake,amplitude=0.004*\CANVASH cm,segment length=0.018*\CANVASH cm}},
+  traffic/.style={->,thick,draw=black!70},
+]
+
+% ================= BACKGROUND TEMPLATE (normalized coord system) =================
+\begin{scope}[on background layer]
+  \ifnum\SHOWTEMPLATE=1
+    \node[anchor=south west,inner sep=0] (bg) at (0,0)
+      {\includegraphics[width=\CANVASW cm,height=\CANVASH cm,keepaspectratio]{RT_QSP_Schematic.pdf}};
+    % Optional white veil to soften the template
+    \fill[white,opacity=0.15] (0,0) rectangle (1,1);
+  \fi
+\end{scope}
+
+% ================= PANELS & BANDS =================
+% Peripheral band (top)
+\node[compartment,periphcol,minimum width=\CANVASW cm,minimum height=0.16*\CANVASH cm,anchor=north west]
+      (PERI) at (0,1) {};
+\node[title,anchor=north east] at ($(PERI.north east)+(-0.01,-0.01)$) {Peripheral};
+
+% Three panels below the band. The split positions are tuned to the typical layout:
+% dLNs: x in [0.00, 0.46], Central: [0.46, 0.70], Tumor: [0.70, 1.00]
+% vertical extent under the band: y in [0.00, 0.84]
+\path (0,0) coordinate (SW);
+\path (1,1) coordinate (NE);
+\def\YTOP{0.84}
+
+\node[compartment,dlnscol,anchor=north west,minimum width={0.46*\CANVASW cm},minimum height={\YTOP*\CANVASH cm}] (DLN) at (0,\YTOP) {};
+\node[title,anchor=south west,text=orange!80!black] at ($(DLN.south west)+(0.01,0.01)$) {Primary dLNs};
+
+\node[compartment,centralcol,anchor=north west,minimum width={(0.24)*\CANVASW cm},minimum height={\YTOP*\CANVASH cm}] (CENT) at (0.46,\YTOP) {};
+\node[title,anchor=north] at ($(CENT.north)+(0,-0.01)$) {Central};
+\node[title,align=center] at ($(CENT.south)+(0,0.02)$) {Transport Through Lymphatic System};
+
+\node[compartment,tumorcol,anchor=north west,minimum width={(0.30)*\CANVASW cm},minimum height={\YTOP*\CANVASH cm}] (TUM) at (0.70,\YTOP) {};
+\node[title,anchor=south east,text=green!60!black] at ($(TUM.south east)+(-0.01,0.01)$) {Primary Tumor};
+
+% ================= PERIPHERAL POOLS (stacked layout) =================
+% Bottom row
+\node[pop] (p_nCD8) at (0.15,0.90) {nTCD8};
+\node[pop,right=0.02 of p_nCD8] (p_nCD4) {nTCD4};
+
+% Top row (stacked above)
+\node[pop,above=0.015 of p_nCD8] (p_Teff) {T\textsubscript{eff}};
+\node[pop,above=0.015 of p_nCD4] (p_Th) {Th};
+\node[pop,right=0.02 of p_Th] (p_Treg) {T\textsubscript{reg}};
+
+% Antibody symbol (red Y)
+\node[font=\Large\bfseries,red!70!black,right=0.015 of p_Treg] (p_Ab) {Y};
+
+% Straight arrows showing differentiation
+\draw[act] (p_nCD8.north) -- (p_Teff.south);
+\draw[act] (p_nCD4.north) -- (p_Th.south);
+\draw[act] (p_nCD4.north east) -- (p_Treg.south west);
+
+% Self-regulation loops (curved arrows on top of nodes)
+\selfloop{p_Teff}
+\selfloop{p_Treg}
+
+% ================== dLNs CONTENT ==================
+% Approximate normalized coordinates (tuned for the left panel proportions)
+% Row 1 (top)
+\node[pop] (d_nCD8) at (0.08,0.76) {nTCD8};
+\node[pop] (d_aCD8) at (0.20,0.76) {aTCD8};
+\node[pop] (d_Teff) at (0.20,0.63) {Teff};
+
+% Row 2
+\node[pop] (d_nCD4) at (0.08,0.63) {nTCD4};
+\node[pop] (d_aCD4) at (0.20,0.63) {aTCD4};
+\node[pop] (d_Treg) at (0.20,0.50) {Treg};
+\node[pop] (d_Th)   at (0.20,0.37) {Th};
+
+% mAPC + IL-2 in DLN
+\node[pop,anchor=south west] (d_mAPC) at (0.03,0.30) {mAPC};
+\node[mol,right=0.03 of d_Treg] (IL2) {IL-2};
+
+% ================== CENTRAL CONTENT ==================
+% Infusion and “sinks”
+\node[draw,rounded corners,fill=white,minimum width=0.14*\CANVASW cm,minimum height=0.07*\CANVASH cm,align=center] (INF) at (0.58,0.55) {\textbf{Antibody}\\\textbf{Infusion}};
+\node[draw=red!70!black,rounded corners,fill=white,minimum width=0.06*\CANVASW cm,minimum height=0.04*\CANVASH cm] (sink1) at (0.58,0.78) {$\varnothing$};
+\node[draw=red!70!black,rounded corners,fill=white,minimum width=0.06*\CANVASW cm,minimum height=0.04*\CANVASH cm] (sink2) at (0.58,0.70) {$\varnothing$};
+
+% Therapy glyphs (purely visual anchors)
+\node[font=\bfseries,red!70!black] (ABport) at (0.58,0.63) {$Y$};
+\node[font=\bfseries\small,green!50!black] (CHEM) at (0.56,0.50) {\(\bigcirc\)};
+\node[font=\large,red!70!black] (RAD) at (0.61,0.50) {\(\Lightning\)};
+
+% ================== TUMOR CONTENT ==================
+\node[pop] (t_Cancer) at (0.76,0.76) {Cancer};
+\node[pop] (t_M1)     at (0.87,0.76) {M1 Mac};
+\node[pop] (t_M2)     at (0.87,0.63) {M2 Mac};
+
+\node[pop] (t_Debris) at (0.76,0.63) {Debris};
+\node[pop] (t_mAPC)   at (0.87,0.63-0.07) {mAPC};
+
+\node[pop] (t_Teff)   at (0.87,0.40) {Teff};
+\node[pop] (t_Texh)   at (0.87,0.29) {Texh};
+
+\node[pop] (t_MDSC)   at (0.80,0.47) {MDSC};
+\node[pop] (t_Treg)   at (0.83,0.36) {Treg};
+\node[pop] (t_Th)     at (0.86,0.44) {Th};
+
+% Soluble factors
+\node[small] (IL12) at (0.905,0.515) {IL-12};
+\node[small] (IL10) at (0.935,0.515) {IL-10};
+\node[small] (TGFb) at (0.815,0.36) {TGF-$\beta$};
+\node[small] (CCL2) at (0.805,0.765) {CCL2};
+\node[small] (IFNg) at (0.89,0.805) {IFN$\gamma$};
+\node[small] (NO)   at (0.80,0.435) {NO};
+\node[small] (ArgI) at (0.785,0.415) {Arg-I};
+
+\node[title,anchor=south east,text=green!60!black] at ($(TUM.south east)+(-0.01,0.02)$) {ECM \; CAF \; Fib \; APC};
+
+% ================== CONNECTIONS: dLNs ==================
+\draw[act] (d_nCD8) -- (d_aCD8);
+\draw[act] (d_aCD8) -- (d_Teff);
+
+\draw[act] (d_nCD4) -- (d_aCD4);
+\draw[act] (d_aCD4) -- (d_Th);
+\draw[act] (d_aCD4) -- (d_Treg);
+
+\draw[cytok] (IL2) -- (d_Teff);
+\draw[cytok] (IL2) -- (d_Treg);
+
+\draw[act] (d_mAPC) to[out=80,in=180] (d_nCD8.west);
+\draw[act] (d_mAPC) to[out=70,in=200] (d_nCD4.west);
+
+% Antibody modulatory taps from Central into DLN (stylized)
+\draw[mod,red!70!black] (INF.west) to[out=180,in=90] ($(d_Teff.north)+(0,0.02)$);
+\draw[mod,red!70!black] (INF.west) to[out=200,in=45] (d_Treg.north east);
+
+% Trafficking up to Peripheral
+\foreach \src/\dst in {d_Teff/p_Teff,d_Th/p_Th,d_Treg/p_Treg,d_aCD8/p_nCD8,d_aCD4/p_nCD4}{
+  \draw[traffic] (\src.north) -- ++(0,0.03) |- (\dst.south);
+}
+
+% ================== CONNECTIONS: CENTRAL HUB ==================
+% Peripheral down via Central toward Tumor (routing strokes)
+\draw[traffic] (p_Teff.south) |- (CENT.north);
+\draw[traffic] (p_Th.south)   |- (CENT.north);
+\draw[traffic] (p_Treg.south) |- (CENT.north);
+
+\draw[traffic] (CENT.south) |- ($(t_Cancer.north)+(0,0.02)$);
+\draw[traffic] (CENT.south) |- ($(t_mAPC.north)+(0,0.02)$);
+\draw[traffic] (CENT.south) |- ($(t_Teff.north)+(0,0.02)$);
+
+% ================== CONNECTIONS: TUMOR ==================
+% APC to Teff/Th
+\draw[act] (t_mAPC) -- (t_Teff);
+\draw[act] (t_mAPC) -- (t_Th);
+
+% Therapy to Cancer; Cancer to Debris
+\draw[mod] (RAD) |- (t_Cancer.west);
+\draw[mod] (CHEM) |- (t_Cancer.west);
+\draw[act] (t_Cancer) -- (t_Debris);
+
+% Polarization / cytokines
+\draw[cytok] (IFNg) -- (t_M1);
+\draw[cytok] (IL10) -- (t_M2);
+\draw[cytok] (TGFb) -- (t_Treg);
+
+% MDSC suppressive influences
+\draw[inh] (t_MDSC) -| (t_Teff);
+\draw[cytok] (NO)   -- (t_Teff);
+\draw[cytok] (ArgI) -- (t_Teff);
+
+% Chemokine recruitment
+\draw[cytok] (CCL2) -- (t_MDSC);
+
+% Effector killing of Cancer
+\draw[inh] (t_Teff) -- (t_Cancer);
+
+% ================== LEGEND (bottom-left margin) ==================
+\node[draw,rounded corners,fill=white,align=left,anchor=north west,font=\scriptsize,inner sep=3pt] (LEG) at (0.01,0.02) {%
+\textbf{Legend}\\[-1mm]
+{\color{black}\rule{7mm}{1.2pt}} Activation \quad
+\(\,\) \tikz{\draw[inh] (0,0)--(7mm,0);} Inhibition \quad
+{\color{black!70}\tikz{\draw[densely dashed] (0,0)--(7mm,0);}} Modulatory\\
+\(\sim\) Cytokine (wavy) \quad
+$Y$ Antibody \quad \(\Lightning\) Radiotherapy \quad \(\bigcirc\) Chemotherapy
+};
+
+\end{tikzpicture}
+\end{document}
