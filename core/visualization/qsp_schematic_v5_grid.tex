@@ -11,7 +11,7 @@
 % ======= GLOBAL GRID CONFIGURATION =======
 \newcommand*\GRIDROWS{14}    % Total rows in the global grid
 \newcommand*\GRIDCOLS{20}    % Total columns in the global grid
-\newcommand*\SHOWGRID{1}     % Toggle: 1=show grid lines and coords, 0=hide
+\newcommand*\SHOWGRID{0}     % Toggle: 1=show grid lines and coords, 0=hide
 \newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
 \newcommand*\CONNECTIONOFFSET{0.15}  % Offset for parallel connections (cm)
 
@@ -65,6 +65,11 @@
 % ======= HELPER MACRO: Self-regulation loop =======
 \newcommand{\selfloop}[1]{%
   \draw[act] ($(#1.north west)!0.33!(#1.north east)$) to[out=90,in=90,looseness=2] ($(#1.north west)!0.67!(#1.north east)$);%
+}
+
+% Self-loop anchored at top-left corner
+\newcommand{\selflooptl}[1]{%
+  \draw[act] (#1.north west) to[out=90,in=-90,looseness=2] (#1.west);%
 }
 
 % ======= HELPER MACRO: Draw compartment box =======
@@ -310,7 +315,7 @@
 \draw[inhib] (t_m1) -- (t_cancer);
 \draw[inhib] (t_Teff) -- (t_cancer);
 \draw[act] (t_cancer) -- (t_debris);
-\selfloop{t_cancer}
+\selflooptl{t_cancer}
 
 % Th entry and IFNγ
 \draw[act] (t_Th_entry) -- (t_ifng);
@@ -351,6 +356,8 @@
 
 \draw[inhib] (t_tgfb_treg) -- ($(t_tgfb_treg)+(0,-1)$) -- ($(t_teff_cancer)+(0,1)$) -- (t_teff_cancer);
 
+\coordinate (t_teff_texh_ecm) at ($(t_Teff)!0.33!(t_Texh)$);
+\draw[inhib] (t_ecm) -- (t_teff_texh_ecm);
 % ================= FOREGROUND: Draw grid lines and coordinates on top =================
 \ifnum\SHOWGRID=1
 \begin{pgfonlayer}{foreground}
