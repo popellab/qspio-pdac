@@ -134,8 +134,8 @@ try
             % Check for new chemokines and growth factors
             try
                 V_T_data = select(results, {'Name', 'V_T'});
-                V_T_mL = V_T_data.Data(end) * 1000;  % Convert L to mL
-                V_T_L = V_T_data.Data(end);  % Keep in L for mg/L calculations
+                V_T_mL = V_T_data.Data(end);  % Convert L to mL
+                V_T_L = V_T_data.Data(end) / 1000;  % Keep in L for mg/L calculations
 
                 CXCL12_data = select(results, {'Name', 'CXCL12'});
                 IL6_data = select(results, {'Name', 'IL6'});
