@@ -6,10 +6,10 @@
 
 % ======= CANVAS SIZE (cm) =======
 \newcommand*\CANVASW{23}
-\newcommand*\CANVASH{14}
+\newcommand*\CANVASH{17}
 
 % ======= GLOBAL GRID CONFIGURATION =======
-\newcommand*\GRIDROWS{14}    % Total rows in the global grid
+\newcommand*\GRIDROWS{17}    % Total rows in the global grid
 \newcommand*\GRIDCOLS{20}    % Total columns in the global grid
 \newcommand*\SHOWGRID{1}     % Toggle: 1=show grid lines and coords, 0=hide
 \newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
@@ -45,6 +45,12 @@
 \newcommand*\TUMCOLEND{20}
 \newcommand*\TUMROWSTART{2}
 \newcommand*\TUMROWEND{14}
+
+% Intradermal injection site (bottom left, below dLNs and Central)
+\newcommand*\IDCOLSTART{0}
+\newcommand*\IDCOLEND{10}
+\newcommand*\IDROWSTART{14}
+\newcommand*\IDROWEND{17}
 
 % ======= HELPER MACRO: Convert grid coords to canvas coords =======
 % Usage: \gridtocanvas{col}{row} gives position at grid line intersection
@@ -122,6 +128,9 @@
   % Tumor
   \drawcompartment{green!7}{green!70!black}{\TUMCOLSTART}{\TUMCOLEND}{\TUMROWSTART}{\TUMROWEND}
 
+  % Intradermal injection site
+  \drawcompartment{cyan!7}{cyan!70!black}{\IDCOLSTART}{\IDCOLEND}{\IDROWSTART}{\IDROWEND}
+
   % Lymphatic arrow (below Central, pointing left toward dLNs)
   \node[single arrow,
         single arrow head extend={0.05*\CELLWIDTH cm},
@@ -139,6 +148,7 @@
   \compartmentlabel{orange}{Primary dLNs}{\DLNCOLEND}{\DLNROWEND}
   \compartmentlabel[south west]{red}{Central}{\CENTCOLSTART}{\CENTROWEND}
   \compartmentlabel{green}{Primary Tumor}{\TUMCOLEND}{\TUMROWEND}
+  \compartmentlabel{cyan}{Intradermal Injection Site}{\IDCOLEND}{\IDROWEND}
 
   % Lymphatic compartment label (centered at bottom)
   \node[fill=purple!30,draw=purple!70!black,rounded corners,inner sep=2pt,font=\bfseries\tiny,text=purple!80!black,anchor=south] at ({(\CENTCOLSTART+\CENTCOLEND)*0.5*\CELLWIDTH},{(\GRIDROWS-14)*\CELLHEIGHT}) {Transport through lymphatic};
@@ -213,8 +223,15 @@
 
   \node[pop] (t_apc) at \gridcenterrel{6}{10}{\TUMCOLSTART}{\TUMROWSTART} {APC};
 
+  % Intradermal injection site species (relative to IDCOLSTART, IDROWSTART)
+  % Top row: GVAX cells and products
+  \node[pop] (id_GVAX) at \gridcenterrel{2}{2}{\IDCOLSTART}{\IDROWSTART} {GVAX};
+  \node[mol] (id_GMCSF) at \gridcenterrel{5}{2}{\IDCOLSTART}{\IDROWSTART} {GM-CSF};
+  \node[mol] (id_P1) at \gridcenterrel{2}{1}{\IDCOLSTART}{\IDROWSTART} {Debris};
 
-
+  % Middle row: APCs
+  \node[pop] (id_APC) at \gridcenterrel{6}{0}{\IDCOLSTART}{\IDROWSTART} {APC};
+  \node[pop] (id_mAPC) at \gridcenterrel{2}{0}{\IDCOLSTART}{\IDROWSTART} {mAPC};
 
 \end{pgfonlayer}
 
@@ -319,7 +336,7 @@
 \draw[inhib] (t_m1) -- (t_cancer);
 \draw[inhib] (t_Teff) -- (t_cancer);
 \draw[act] (t_cancer) -- (t_debris);
-\selflooptl{t_cancer}
+\selfloop{t_cancer}
 
 % Th entry and IFNγ
 \draw[act] (t_Th_entry) -- (t_ifng);
@@ -382,6 +399,27 @@
   \draw[red_bidir] (d_Ab_offset_up) -- (c_Ab_offset_up);
 \fi
 
+% ================= INTRADERMAL COMPARTMENT CONNECTIONS =================
+% GVAX cell production
+\draw[act] (id_GVAX) -- (id_GMCSF);
+\draw[act] (id_GVAX) -- (id_P1);
+
+% APC recruitment and maturation
+\draw[act] (id_APC) -- (id_mAPC);
+
+% GM-CSF influence on APC recruitment (branch to APC self-loop)
+\selfloop{id_APC}
+\draw[branch] (id_GMCSF) -- (id_APC);
+
+% GM-CSF and P1 antigen influence on APC maturation
+\coordinate (id_APC_mAPC_mid) at ($(id_APC)!0.5!(id_mAPC)$);
+\coordinate (id_APC_mAPC_upper) at ($(id_APC)!0.25!(id_mAPC)$);
+\draw[branch] (id_GMCSF) -- (id_APC_mAPC_upper);
+\draw[branch] (id_P1) -- (id_APC_mAPC_mid);
+
+% Migration to dLNs (upward connection to dLN compartment)
+\draw[act] (id_mAPC) -- (d_mAPC);
+
 % ================= FOREGROUND: Draw grid lines and coordinates on top =================
 \ifnum\SHOWGRID=1
 \begin{pgfonlayer}{foreground}
@@ -425,6 +463,14 @@
       \foreach \row in {\TUMROWSTART,...,\numexpr\TUMROWEND-1\relax} {
         \pgfmathtruncatemacro{\relcol}{\col-\TUMCOLSTART}
         \pgfmathtruncatemacro{\relrow}{\row-\TUMROWSTART}
+        \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\relcol,\relrow)};
+      }
+    }
+    % Intradermal compartment
+    \foreach \col in {\IDCOLSTART,...,\numexpr\IDCOLEND-1\relax} {
+      \foreach \row in {\IDROWSTART,...,\numexpr\IDROWEND-1\relax} {
+        \pgfmathtruncatemacro{\relcol}{\col-\IDCOLSTART}
+        \pgfmathtruncatemacro{\relrow}{\row-\IDROWSTART}
         \node[gray!40,font=\tiny,anchor=north west,inner sep=0.5pt] at \gridtocanvas{\col}{\row} {(\relcol,\relrow)};
       }
     }
