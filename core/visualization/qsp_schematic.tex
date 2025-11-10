@@ -2,6 +2,8 @@
 \usepackage{graphicx,xfp}
 \usepackage{amssymb}
 \usepackage{marvosym}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,decorations.pathmorphing,backgrounds,shapes.arrows}
 
 % ======= CANVAS SIZE (cm) =======
@@ -11,7 +13,7 @@
 % ======= GLOBAL GRID CONFIGURATION =======
 \newcommand*\GRIDROWS{17}    % Total rows in the global grid
 \newcommand*\GRIDCOLS{20}    % Total columns in the global grid
-\newcommand*\SHOWGRID{1}     % Toggle: 1=show grid lines and coords, 0=hide
+\newcommand*\SHOWGRID{0}     % Toggle: 1=show grid lines and coords, 0=hide
 \newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
 \newcommand*\SHOWANTIBODIES{0}  % Toggle: 1=show antibodies (red Y), 0=hide
 \newcommand*\CONNECTIONOFFSET{0.15}  % Offset for parallel connections (cm)
@@ -89,7 +91,7 @@
 % ======= HELPER MACRO: Compartment label =======
 \newcommand{\compartmentlabel}[5][south east]{%
   % #1=anchor (optional, default: south east), #2=base color, #3=text, #4=col position, #5=row position
-  \node[fill=#2!30,draw=#2!70!black,rounded corners,inner sep=2pt,font=\bfseries\footnotesize,text=#2!80!black,anchor=#1] at \gridtocanvas{#4}{#5} {#3};
+  \node[fill=#2!30,draw=#2!70!black,rounded corners,inner sep=2pt,font=\bfseries\small,text=#2!80!black,anchor=#1] at \gridtocanvas{#4}{#5} {#3};
 }
 
 % Declare layers
@@ -150,8 +152,8 @@
   \compartmentlabel{green}{Primary Tumor}{\TUMCOLEND}{\TUMROWEND}
   \compartmentlabel{cyan}{Intradermal Injection Site}{\IDCOLEND}{\IDROWEND}
 
-  % Lymphatic compartment label (centered at bottom)
-  \node[fill=purple!30,draw=purple!70!black,rounded corners,inner sep=2pt,font=\bfseries\tiny,text=purple!80!black,anchor=south] at ({(\CENTCOLSTART+\CENTCOLEND)*0.5*\CELLWIDTH},{(\GRIDROWS-14)*\CELLHEIGHT}) {Transport through lymphatic};
+  % Lymphatic compartment label (in lower half of arrow)
+  \node[fill=purple!30,draw=purple!70!black,rounded corners,inner sep=2pt,font=\bfseries\small,text=purple!80!black] at ({(\CENTCOLSTART+\CENTCOLEND)*0.5*\CELLWIDTH},{(\GRIDROWS-13)*\CELLHEIGHT}) {Transport through lymphatic};
 
 \end{pgfonlayer}
 
