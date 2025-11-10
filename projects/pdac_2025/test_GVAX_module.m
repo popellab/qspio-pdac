@@ -9,8 +9,16 @@
 clear; close all; sbioreset;
 
 % Run startup from base directory
-base_dir = fileparts(fileparts(pwd));
-run(fullfile(base_dir, 'startup.m'));
+% Get the directory of this script file
+script_dir = fileparts(mfilename('fullpath'));
+base_dir = fileparts(fileparts(script_dir));
+startup_path = fullfile(base_dir, 'startup.m');
+
+if exist(startup_path, 'file')
+    run(startup_path);
+else
+    error('Could not find startup.m. Expected at: %s', startup_path);
+end
 
 %% Configuration
 fprintf('=== GVAX Module Testing ===\n');

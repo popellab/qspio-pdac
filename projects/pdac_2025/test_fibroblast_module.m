@@ -6,10 +6,19 @@
 % - Baseline dynamics (0-90 days, no treatment)
 % - Key stromal metrics extraction
 
-clear; close all; sbioreset; startup;
+clear; close all; sbioreset;
 
-% Add parameter management path
-addpath(fullfile(pwd, 'core'));
+% Run startup from base directory
+% Get the directory of this script file
+script_dir = fileparts(mfilename('fullpath'));
+base_dir = fileparts(fileparts(script_dir));
+startup_path = fullfile(base_dir, 'startup.m');
+
+if exist(startup_path, 'file')
+    run(startup_path);
+else
+    error('Could not find startup.m. Expected at: %s', startup_path);
+end
 
 %% Configuration
 fprintf('=== Enhanced Fibroblast Module Testing ===\n');
