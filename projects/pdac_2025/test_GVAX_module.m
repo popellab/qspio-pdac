@@ -510,6 +510,181 @@ if length(results_schedules) >= 2 && ~isempty(results_schedules{2})
             % PD-L1 may not be tracked
         end
 
+        fprintf('\n🧬 Immune Cell Populations:\n');
+
+        % CD4 helper T cells
+        try
+            cd4_data = select(gvax_result, {'Name', 'CD4', 'Compartment', 'V_T'});
+            if ~isempty(cd4_data)
+                peak_cd4 = max(cd4_data.Data);
+                final_cd4 = cd4_data.Data(end);
+                cd4_cd8_ratio = final_cd4 / cd8_total.Data(end);
+                fprintf('   CD4 helper T cells (peak): %.2e cells\n', peak_cd4);
+                fprintf('   CD4 helper T cells (final): %.2e cells\n', final_cd4);
+                fprintf('   CD4/CD8 ratio: %.2f (healthy range: 1-2)\n', cd4_cd8_ratio);
+            end
+        catch
+            fprintf('   CD4 helper T cells: Not tracked\n');
+        end
+
+        % Th1 cells (if tracked separately)
+        try
+            th1_data = select(gvax_result, {'Name', 'Th1', 'Compartment', 'V_T'});
+            if ~isempty(th1_data)
+                peak_th1 = max(th1_data.Data);
+                final_th1 = th1_data.Data(end);
+                fprintf('   Th1 cells (peak): %.2e cells (anti-tumor)\n', peak_th1);
+                fprintf('   Th1 cells (final): %.2e cells\n', final_th1);
+            end
+        catch
+            % Th1 may not be tracked
+        end
+
+        % CD8 exhaustion
+        try
+            cd8_exh_data = select(gvax_result, {'Name', 'CD8_exh', 'Compartment', 'V_T'});
+            if ~isempty(cd8_exh_data)
+                final_exh = cd8_exh_data.Data(end);
+                total_cd8_with_exh = cd8_total.Data(end) + final_exh;
+                exh_fraction = final_exh / total_cd8_with_exh;
+                fprintf('   Exhausted CD8 (final): %.2e cells\n', final_exh);
+                fprintf('   CD8 exhaustion fraction: %.1f%% (target: <50%%)\n', exh_fraction * 100);
+                if exh_fraction > 0.5
+                    fprintf('   ⚠️ >50%% CD8 exhausted - effector function compromised\n');
+                end
+            end
+        catch
+            % Exhaustion may not be tracked
+        end
+
+        fprintf('\n🏭 Tumor Microenvironment:\n');
+
+        % Macrophages
+        try
+            m1_data = select(gvax_result, {'Name', 'Mac_M1', 'Compartment', 'V_T'});
+            m2_data = select(gvax_result, {'Name', 'Mac_M2', 'Compartment', 'V_T'});
+            if ~isempty(m1_data) && ~isempty(m2_data)
+                peak_m1 = max(m1_data.Data);
+                peak_m2 = max(m2_data.Data);
+                final_m1 = m1_data.Data(end);
+                final_m2 = m2_data.Data(end);
+                m2_m1_ratio = final_m2 / max(final_m1, 1);
+                fprintf('   M1 macrophages (peak): %.2e cells (anti-tumor)\n', peak_m1);
+                fprintf('   M2 macrophages (peak): %.2e cells (pro-tumor)\n', peak_m2);
+                fprintf('   M2/M1 ratio: %.2f (PDAC typical: >1, target: <1)\n', m2_m1_ratio);
+                if m2_m1_ratio > 2
+                    fprintf('   ⚠️ M2-dominant TME - immunosuppressive\n');
+                end
+            end
+        catch
+            fprintf('   Macrophages: Not tracked\n');
+        end
+
+        % Fibroblasts/CAFs
+        try
+            % Try enhanced fibroblast module first
+            apsc_data = select(gvax_result, {'Name', 'aPSC', 'Compartment', 'V_T'});
+            if ~isempty(apsc_data)
+                peak_apsc = max(apsc_data.Data);
+                final_apsc = apsc_data.Data(end);
+                apsc_cancer_ratio = final_apsc / tumor_data.Data(end);
+                fprintf('   Activated PSCs (peak): %.2e cells\n', peak_apsc);
+                fprintf('   aPSC/Cancer ratio: %.2f (PDAC range: 0.1-3.0)\n', apsc_cancer_ratio);
+            else
+                % Try original CAF module
+                caf_data = select(gvax_result, {'Name', 'CAF', 'Compartment', 'V_T'});
+                if ~isempty(caf_data)
+                    peak_caf = max(caf_data.Data);
+                    final_caf = caf_data.Data(end);
+                    caf_cancer_ratio = final_caf / tumor_data.Data(end);
+                    fprintf('   CAFs (peak): %.2e cells\n', peak_caf);
+                    fprintf('   CAF/Cancer ratio: %.2f (PDAC range: 0.1-3.0)\n', caf_cancer_ratio);
+                end
+            end
+        catch
+            fprintf('   Fibroblasts: Not tracked\n');
+        end
+
+        % ECM
+        try
+            ecm_data = select(gvax_result, {'Name', 'ECM', 'Compartment', 'V_T'});
+            v_t_data = select(gvax_result, {'Name', 'V_T'});
+            if ~isempty(ecm_data) && ~isempty(v_t_data)
+                peak_ecm = max(ecm_data.Data);
+                final_ecm = ecm_data.Data(end);
+                final_vol_mL = v_t_data.Data(end) * 1000; % L to mL
+                ecm_density = final_ecm / final_vol_mL; % mg/mL
+                fprintf('   ECM (peak): %.2e mg\n', peak_ecm);
+                fprintf('   ECM density: %.1f mg/mL (PDAC range: 60-1500 mg/mL)\n', ecm_density);
+                if ecm_density > 500
+                    fprintf('   ⚠️ Dense ECM - barrier to T cell infiltration\n');
+                end
+            end
+        catch
+            fprintf('   ECM: Not tracked\n');
+        end
+
+        fprintf('\n🧪 Cytokines & Chemokines:\n');
+
+        % CXCL12 (T cell exclusion)
+        try
+            cxcl12_data = select(gvax_result, {'Name', 'CXCL12', 'Compartment', 'V_T'});
+            if ~isempty(cxcl12_data)
+                peak_cxcl12 = max(cxcl12_data.Data);
+                final_cxcl12 = cxcl12_data.Data(end);
+                fprintf('   CXCL12 (peak): %.2f nM (T cell exclusion factor)\n', peak_cxcl12);
+                fprintf('   CXCL12 (final): %.2f nM (target: <5 nM for infiltration)\n', final_cxcl12);
+                if final_cxcl12 > 5
+                    fprintf('   ⚠️ High CXCL12 - T cell exclusion active\n');
+                end
+            end
+        catch
+            % CXCL12 may not be tracked
+        end
+
+        % IL-2 (T cell proliferation)
+        try
+            il2_data = select(gvax_result, {'Name', 'IL2', 'Compartment', 'V_LN'});
+            if ~isempty(il2_data)
+                peak_il2 = max(il2_data.Data);
+                fprintf('   IL-2 in LN (peak): %.3f nM (T cell proliferation)\n', peak_il2);
+                if peak_il2 > 0.1
+                    fprintf('   ✅ Strong IL-2 signal for T cell expansion\n');
+                end
+            end
+        catch
+            % IL-2 may not be tracked
+        end
+
+        % TGF-β (immunosuppression)
+        try
+            tgfb_data = select(gvax_result, {'Name', 'TGFb', 'Compartment', 'V_T'});
+            if ~isempty(tgfb_data)
+                peak_tgfb = max(tgfb_data.Data);
+                final_tgfb = tgfb_data.Data(end);
+                fprintf('   TGF-β (peak): %.3f nM (immunosuppressive)\n', peak_tgfb);
+                fprintf('   TGF-β (final): %.3f nM (target: <0.1 nM)\n', final_tgfb);
+                if final_tgfb > 0.1
+                    fprintf('   ⚠️ Elevated TGF-β - drives Treg expansion and CD8 suppression\n');
+                end
+            end
+        catch
+            % TGF-β may not be tracked
+        end
+
+        % IL-6 (pro-inflammatory, CAF/cancer signaling)
+        try
+            il6_data = select(gvax_result, {'Name', 'IL6', 'Compartment', 'V_T'});
+            if ~isempty(il6_data)
+                peak_il6 = max(il6_data.Data);
+                final_il6 = il6_data.Data(end);
+                fprintf('   IL-6 (peak): %.3f nM (inflammation/CAF signaling)\n', peak_il6);
+                fprintf('   IL-6 (final): %.3f nM (PDAC typical: 0.01-1 nM)\n', final_il6);
+            end
+        catch
+            % IL-6 may not be tracked
+        end
+
         % Check naive CD8 in lymph node more carefully
         ncd8_ln_data = select(gvax_result, {'Name', 'nCD8', 'Compartment', 'V_LN'});
         if ~isempty(ncd8_ln_data)
