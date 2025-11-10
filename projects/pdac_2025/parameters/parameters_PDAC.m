@@ -1647,7 +1647,7 @@ params.k_GVAX_clearance.Units = '1/day';
 params.k_GVAX_clearance.Notes = 'GVAX cell clearance rate from tumor';
 
 % GM-CSF production and degradation
-params.k_GMCSF_prod.Value = 1e-10;
+params.k_GMCSF_prod.Value = 1e-8;
 params.k_GMCSF_prod.Units = 'nanomolarity/cell/day';
 params.k_GMCSF_prod.Notes = 'GM-CSF production rate per GVAX cell per day';
 
@@ -1710,11 +1710,11 @@ params.k_mAPC_death_ID.Units = '1/day';
 params.k_mAPC_death_ID.Notes = 'Mature APC death rate at injection site';
 
 % Antigen yield and degradation
-params.y_Ag_per_cell.Value = 1.7e-6;
+params.y_Ag_per_cell.Value = 1.7e-8;
 params.y_Ag_per_cell.Units = 'nanomole/cell';
 params.y_Ag_per_cell.Notes = 'Antigen yield per GVAX cell death';
 
-params.k_P1_deg_ID.Value = 1.0;
+params.k_P1_deg_ID.Value = 10.0;
 params.k_P1_deg_ID.Units = '1/day';
 params.k_P1_deg_ID.Notes = 'Antigen degradation/drainage rate at injection site';
 

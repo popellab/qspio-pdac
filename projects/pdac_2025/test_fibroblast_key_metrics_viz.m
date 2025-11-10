@@ -13,12 +13,16 @@ close all;
 %% Key Metrics Visualization
 fprintf('\n=== Enhanced Fibroblast Module Key Metrics Visualization ===\n');
 
-% Check if we have results from both scenarios
-if ~exist('results_scenarios', 'var') || length(results_scenarios) < 2
-    error('❌ Need results_scenarios with 2 conditions (zero PSCs vs realistic PSCs)');
+% Check if we have results (support both 'results' and 'result' variable names)
+if exist('results', 'var')
+    result = results;  % Use results from test_fibroblast_module.m
+elseif exist('result', 'var')
+    % result already exists, use it
+else
+    error('❌ Need simulation result in variable "results" or "result"\n   Run test_fibroblast_module.m first');
 end
 
-if all(~cellfun(@isempty, results_scenarios([1,2])))
+if ~isempty(result)
 
     fprintf('Generating key metrics visualization...\n');
 
@@ -28,23 +32,16 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     % Create 4x4 tiled layout (16 panels)
     tiledlayout(4, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-    result_zero = results_scenarios{1};     % Zero initial PSCs
-    result_real = results_scenarios{2};     % Realistic PSC populations
-
-    % Define colors
-    zero_color = [0.7, 0.7, 0.7];   % Gray for zero PSCs
-    real_color = [0.8, 0.2, 0.2];   % Red for realistic PSCs
-    benefit_color = [0.2, 0.6, 0.8]; % Blue for beneficial effects
+    % Define color
+    plot_color = [0.8, 0.2, 0.2];   % Red for realistic PSCs
 
     %% Panel 1: qPSC (Quiescent PSCs)
     nexttile; hold on; box on;
     try
-        qPSC_zero = select(result_zero, {'Name', 'qPSC', 'Type', 'species'});
-        qPSC_real = select(result_real, {'Name', 'qPSC', 'Type', 'species'});
+        qPSC = select(result, {'Name', 'qPSC', 'Type', 'species'});
 
-        if ~isempty(qPSC_zero) && ~isempty(qPSC_real)
-            plot(qPSC_zero.Time, qPSC_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(qPSC_real.Time, qPSC_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(qPSC)
+            plot(qPSC.Time, qPSC.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('qPSC (cells)');
             title('1. Quiescent PSCs', 'FontWeight', 'bold');
@@ -53,7 +50,7 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
 
             % Show initial and final
             text(0.98, 0.98, sprintf('Initial: %.1e\nDay 90: %.1e', ...
-                qPSC_real.Data(1), qPSC_real.Data(end)), ...
+                qPSC.Data(1), qPSC.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -64,22 +61,19 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 2: aPSC (Activated PSCs / CAFs)
     nexttile; hold on; box on;
     try
-        aPSC_zero = select(result_zero, {'Name', 'aPSC', 'Type', 'species'});
-        aPSC_real = select(result_real, {'Name', 'aPSC', 'Type', 'species'});
+        aPSC = select(result, {'Name', 'aPSC', 'Type', 'species'});
 
-        if ~isempty(aPSC_zero) && ~isempty(aPSC_real)
-            plot(aPSC_zero.Time, aPSC_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(aPSC_real.Time, aPSC_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(aPSC)
+            plot(aPSC.Time, aPSC.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('aPSC (cells)');
             title('2. Activated PSCs (CAFs)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
 
-            % Show fold change
-            fold_change = aPSC_real.Data(end) / max(aPSC_zero.Data(end), 1);
-            text(0.98, 0.98, sprintf('Day 90: %.1e\n%.1fx vs zero', ...
-                aPSC_real.Data(end), fold_change), ...
+            % Show values
+            text(0.98, 0.98, sprintf('Initial: %.1e\nDay 90: %.1e', ...
+                aPSC.Data(1), aPSC.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -90,24 +84,20 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 3: aPSC/Cancer Ratio (PDAC Hallmark)
     nexttile; hold on; box on;
     try
-        aPSC_zero = select(result_zero, {'Name', 'aPSC'});
-        aPSC_real = select(result_real, {'Name', 'aPSC'});
-        C1_zero = select(result_zero, {'Name', 'C1'});
-        C1_real = select(result_real, {'Name', 'C1'});
+        aPSC = select(result, {'Name', 'aPSC'});
+        C1 = select(result, {'Name', 'C1'});
 
-        if ~isempty(aPSC_zero) && ~isempty(aPSC_real)
-            ratio_zero = aPSC_zero.Data ./ C1_zero.Data;
-            ratio_real = aPSC_real.Data ./ C1_real.Data;
+        if ~isempty(aPSC) && ~isempty(C1)
+            ratio = aPSC.Data ./ C1.Data;
 
-            plot(aPSC_zero.Time, ratio_zero, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(aPSC_real.Time, ratio_real, '-', 'Color', real_color, 'LineWidth', 2);
+            plot(aPSC.Time, ratio, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('aPSC/Cancer');
             title('3. CAF Density (aPSC/Cancer)', 'FontWeight', 'bold');
             grid on;
 
             % Show day 90 value and clinical range
-            text(0.98, 0.98, sprintf('Day 90: %.3f\nClinical: 0.1-3.0', ratio_real(end)), ...
+            text(0.98, 0.98, sprintf('Day 90: %.3f\nClinical: 0.1-3.0', ratio(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -118,24 +108,20 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 4: aPSC Activation Fraction
     nexttile; hold on; box on;
     try
-        qPSC_zero = select(result_zero, {'Name', 'qPSC'});
-        qPSC_real = select(result_real, {'Name', 'qPSC'});
-        aPSC_zero = select(result_zero, {'Name', 'aPSC'});
-        aPSC_real = select(result_real, {'Name', 'aPSC'});
+        qPSC = select(result, {'Name', 'qPSC'});
+        aPSC = select(result, {'Name', 'aPSC'});
 
-        if ~isempty(qPSC_real) && ~isempty(aPSC_real)
-            frac_zero = aPSC_zero.Data ./ (qPSC_zero.Data + aPSC_zero.Data + 1);
-            frac_real = aPSC_real.Data ./ (qPSC_real.Data + aPSC_real.Data + 1);
+        if ~isempty(qPSC) && ~isempty(aPSC)
+            frac = aPSC.Data ./ (qPSC.Data + aPSC.Data + 1);
 
-            plot(qPSC_zero.Time, frac_zero*100, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(qPSC_real.Time, frac_real*100, '-', 'Color', real_color, 'LineWidth', 2);
+            plot(qPSC.Time, frac*100, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('aPSC Fraction (%)');
             title('4. PSC Activation State', 'FontWeight', 'bold');
             grid on;
 
             text(0.98, 0.98, sprintf('Initial: %.1f%%\nDay 90: %.1f%%', ...
-                frac_real(1)*100, frac_real(end)*100), ...
+                frac(1)*100, frac(end)*100), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -146,18 +132,16 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 5: PDGF (PSC Activator)
     nexttile; hold on; box on;
     try
-        PDGF_zero = select(result_zero, {'Name', 'PDGF'});
-        PDGF_real = select(result_real, {'Name', 'PDGF'});
+        PDGF = select(result, {'Name', 'PDGF'});
 
-        if ~isempty(PDGF_zero) && ~isempty(PDGF_real)
-            plot(PDGF_zero.Time, PDGF_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(PDGF_real.Time, PDGF_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(PDGF)
+            plot(PDGF.Time, PDGF.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('PDGF (nM)');
             title('5. PDGF (Cancer → PSC)', 'FontWeight', 'bold');
             grid on;
 
-            text(0.98, 0.98, sprintf('Day 90: %.3f nM', PDGF_real.Data(end)), ...
+            text(0.98, 0.98, sprintf('Day 90: %.3f nM', PDGF.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -169,18 +153,16 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 6: TGF-β (PSC Activator & ECM Driver)
     nexttile; hold on; box on;
     try
-        TGFb_zero = select(result_zero, {'Name', 'TGFb', 'Compartment', 'V_T'});
-        TGFb_real = select(result_real, {'Name', 'TGFb', 'Compartment', 'V_T'});
+        TGFb = select(result, {'Name', 'TGFb', 'Compartment', 'V_T'});
 
-        if ~isempty(TGFb_zero) && ~isempty(TGFb_real)
-            plot(TGFb_zero.Time, TGFb_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(TGFb_real.Time, TGFb_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(TGFb)
+            plot(TGFb.Time, TGFb.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('TGF-\beta (nM)');
             title('6. TGF-\beta (Multi-source)', 'FontWeight', 'bold');
             grid on;
 
-            text(0.98, 0.98, sprintf('Day 90: %.3f nM', TGFb_real.Data(end)), ...
+            text(0.98, 0.98, sprintf('Day 90: %.3f nM', TGFb.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -191,20 +173,17 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 7: ECM Density
     nexttile; hold on; box on;
     try
-        ECM_zero = select(result_zero, {'Name', 'ECM', 'Compartment', 'V_T'});
-        ECM_real = select(result_real, {'Name', 'ECM', 'Compartment', 'V_T'});
+        ECM = select(result, {'Name', 'ECM', 'Compartment', 'V_T'});
 
-        if ~isempty(ECM_zero) && ~isempty(ECM_real)
-            plot(ECM_zero.Time, ECM_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(ECM_real.Time, ECM_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(ECM)
+            plot(ECM.Time, ECM.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('ECM (nmol)');
             title('7. ECM Accumulation', 'FontWeight', 'bold');
             grid on;
 
-            fold_change = ECM_real.Data(end) / max(ECM_zero.Data(end), 1e-12);
-            text(0.98, 0.98, sprintf('Day 90: %.2e\n%.1fx vs zero', ...
-                ECM_real.Data(end), fold_change), ...
+            text(0.98, 0.98, sprintf('Initial: %.2e\nDay 90: %.2e', ...
+                ECM.Data(1), ECM.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -215,18 +194,16 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 8: ECM_level (Concentration)
     nexttile; hold on; box on;
     try
-        ECM_level_zero = select(result_zero, {'Name', 'ECM_level'});
-        ECM_level_real = select(result_real, {'Name', 'ECM_level'});
+        ECM_level = select(result, {'Name', 'ECM_level'});
 
-        if ~isempty(ECM_level_zero) && ~isempty(ECM_level_real)
-            plot(ECM_level_zero.Time, ECM_level_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(ECM_level_real.Time, ECM_level_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(ECM_level)
+            plot(ECM_level.Time, ECM_level.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('ECM Concentration');
             title('8. ECM Level (normalized)', 'FontWeight', 'bold');
             grid on;
 
-            text(0.98, 0.98, sprintf('Day 90: %.3f', ECM_level_real.Data(end)), ...
+            text(0.98, 0.98, sprintf('Day 90: %.3f', ECM_level.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -237,22 +214,19 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 9: CXCL12 (T Cell Exclusion Chemokine)
     nexttile; hold on; box on;
     try
-        CXCL12_zero = select(result_zero, {'Name', 'CXCL12'});
-        CXCL12_real = select(result_real, {'Name', 'CXCL12'});
+        CXCL12 = select(result, {'Name', 'CXCL12'});
 
-        if ~isempty(CXCL12_zero) && ~isempty(CXCL12_real)
-            plot(CXCL12_zero.Time, CXCL12_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(CXCL12_real.Time, CXCL12_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(CXCL12)
+            plot(CXCL12.Time, CXCL12.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('CXCL12 (nM)');
             title('9. CXCL12 (aPSC \rightarrow T exclusion)', 'FontWeight', 'bold');
             grid on;
 
-            fold_change = CXCL12_real.Data(end) / max(CXCL12_zero.Data(end), 1e-12);
-            text(0.98, 0.98, sprintf('Day 90: %.3f nM\n%.1fx vs zero', ...
-                CXCL12_real.Data(end), fold_change), ...
+            text(0.98, 0.98, sprintf('Initial: %.3f nM\nDay 90: %.3f nM', ...
+                CXCL12.Data(1), CXCL12.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
-                'BackgroundColor', 'white', 'FontSize', 8, 'Color', real_color);
+                'BackgroundColor', 'white', 'FontSize', 8);
         end
     catch
         text(0.5, 0.5, 'CXCL12 data unavailable\n(Module not enhanced?)', 'Units', 'normalized', ...
@@ -262,18 +236,16 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 10: IL-6 (Myeloid Recruitment)
     nexttile; hold on; box on;
     try
-        IL6_zero = select(result_zero, {'Name', 'IL6'});
-        IL6_real = select(result_real, {'Name', 'IL6'});
+        IL6 = select(result, {'Name', 'IL6'});
 
-        if ~isempty(IL6_zero) && ~isempty(IL6_real)
-            plot(IL6_zero.Time, IL6_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(IL6_real.Time, IL6_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(IL6)
+            plot(IL6.Time, IL6.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('IL-6 (nM)');
             title('10. IL-6 (aPSC \rightarrow MDSC/M2)', 'FontWeight', 'bold');
             grid on;
 
-            text(0.98, 0.98, sprintf('Day 90: %.3f nM', IL6_real.Data(end)), ...
+            text(0.98, 0.98, sprintf('Day 90: %.3f nM', IL6.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -285,24 +257,20 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 11: CD8 T Cells in Tumor
     nexttile; hold on; box on;
     try
-        CD8_zero = select(result_zero, {'Name', 'CD8', 'Compartment', 'V_T'});
-        CD8_real = select(result_real, {'Name', 'CD8', 'Compartment', 'V_T'});
+        CD8 = select(result, {'Name', 'CD8', 'Compartment', 'V_T'});
 
-        if ~isempty(CD8_zero) && ~isempty(CD8_real)
-            plot(CD8_zero.Time, CD8_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(CD8_real.Time, CD8_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(CD8)
+            plot(CD8.Time, CD8.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('CD8 T Cells');
             title('11. CD8 T Cells (Tumor)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
 
-            % Show impact of CXCL12
-            if CD8_real.Data(end) < CD8_zero.Data(end)
-                text(0.98, 0.02, '⬇ CXCL12 excludes T cells', ...
-                    'Units', 'normalized', 'VerticalAlignment', 'bottom', 'HorizontalAlignment', 'right', ...
-                    'BackgroundColor', 'white', 'FontSize', 8, 'Color', real_color);
-            end
+            text(0.98, 0.98, sprintf('Initial: %.1e\nDay 90: %.1e', ...
+                CD8.Data(1), CD8.Data(end)), ...
+                'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
+                'BackgroundColor', 'white', 'FontSize', 8);
         end
     catch
         text(0.5, 0.5, 'CD8 data unavailable', 'Units', 'normalized', 'HorizontalAlignment', 'center');
@@ -311,25 +279,20 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 12: CD8/Cancer Ratio (T Cell Infiltration)
     nexttile; hold on; box on;
     try
-        CD8_zero = select(result_zero, {'Name', 'CD8', 'Compartment', 'V_T'});
-        CD8_real = select(result_real, {'Name', 'CD8', 'Compartment', 'V_T'});
-        C1_zero = select(result_zero, {'Name', 'C1'});
-        C1_real = select(result_real, {'Name', 'C1'});
+        CD8 = select(result, {'Name', 'CD8', 'Compartment', 'V_T'});
+        C1 = select(result, {'Name', 'C1'});
 
-        if ~isempty(CD8_zero) && ~isempty(CD8_real)
-            ratio_zero = CD8_zero.Data ./ C1_zero.Data;
-            ratio_real = CD8_real.Data ./ C1_real.Data;
+        if ~isempty(CD8) && ~isempty(C1)
+            ratio = CD8.Data ./ C1.Data;
 
-            plot(CD8_zero.Time, ratio_zero, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(CD8_real.Time, ratio_real, '-', 'Color', real_color, 'LineWidth', 2);
+            plot(CD8.Time, ratio, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('CD8/Cancer');
             title('12. T Cell Infiltration', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
 
-            fold_change = ratio_real(end) / max(ratio_zero(end), 1e-12);
-            text(0.98, 0.98, sprintf('Day 90: %.4f\n%.2fx vs zero', ratio_real(end), fold_change), ...
+            text(0.98, 0.98, sprintf('Initial: %.4f\nDay 90: %.4f', ratio(1), ratio(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -340,21 +303,18 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 13: MDSCs (IL-6 Effect)
     nexttile; hold on; box on;
     try
-        MDSC_zero = select(result_zero, {'Name', 'MDSC', 'Compartment', 'V_T'});
-        MDSC_real = select(result_real, {'Name', 'MDSC', 'Compartment', 'V_T'});
+        MDSC = select(result, {'Name', 'MDSC', 'Compartment', 'V_T'});
 
-        if ~isempty(MDSC_zero) && ~isempty(MDSC_real)
-            plot(MDSC_zero.Time, MDSC_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(MDSC_real.Time, MDSC_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(MDSC)
+            plot(MDSC.Time, MDSC.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('MDSCs');
             title('13. MDSCs (IL-6 enhanced)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
 
-            fold_change = MDSC_real.Data(end) / max(MDSC_zero.Data(end), 1);
-            text(0.98, 0.98, sprintf('Day 90: %.2e\n%.1fx vs zero', ...
-                MDSC_real.Data(end), fold_change), ...
+            text(0.98, 0.98, sprintf('Initial: %.2e\nDay 90: %.2e', ...
+                MDSC.Data(1), MDSC.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -365,21 +325,18 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 14: M2 Macrophages (IL-6 Polarization)
     nexttile; hold on; box on;
     try
-        M2_zero = select(result_zero, {'Name', 'Mac_M2', 'Compartment', 'V_T'});
-        M2_real = select(result_real, {'Name', 'Mac_M2', 'Compartment', 'V_T'});
+        M2 = select(result, {'Name', 'Mac_M2', 'Compartment', 'V_T'});
 
-        if ~isempty(M2_zero) && ~isempty(M2_real)
-            plot(M2_zero.Time, M2_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2);
-            plot(M2_real.Time, M2_real.Data, '-', 'Color', real_color, 'LineWidth', 2);
+        if ~isempty(M2)
+            plot(M2.Time, M2.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('M2 Macrophages');
             title('14. M2 Macs (IL-6 polarized)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
 
-            fold_change = M2_real.Data(end) / max(M2_zero.Data(end), 1);
-            text(0.98, 0.98, sprintf('Day 90: %.2e\n%.1fx vs zero', ...
-                M2_real.Data(end), fold_change), ...
+            text(0.98, 0.98, sprintf('Initial: %.2e\nDay 90: %.2e', ...
+                M2.Data(1), M2.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -390,22 +347,18 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 15: Tumor Volume (Stromal Contribution)
     nexttile; hold on; box on;
     try
-        VT_zero = select(result_zero, {'Name', 'V_T'});
-        VT_real = select(result_real, {'Name', 'V_T'});
+        VT = select(result, {'Name', 'V_T'});
 
-        if ~isempty(VT_zero) && ~isempty(VT_real)
-            plot(VT_zero.Time, VT_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2, 'DisplayName', 'Zero PSCs');
-            plot(VT_real.Time, VT_real.Data, '-', 'Color', real_color, 'LineWidth', 2, 'DisplayName', 'Realistic PSCs');
+        if ~isempty(VT)
+            plot(VT.Time, VT.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('Tumor Volume (mL)');
             title('15. Tumor Volume (includes stroma)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
-            legend('Location', 'best', 'FontSize', 7);
 
-            fold_change = VT_real.Data(end) / VT_zero.Data(end);
-            text(0.98, 0.98, sprintf('Day 90: %.3f mL\n%.2fx vs zero', ...
-                VT_real.Data(end), fold_change), ...
+            text(0.98, 0.98, sprintf('Initial: %.3f mL\nDay 90: %.3f mL', ...
+                VT.Data(1), VT.Data(end)), ...
                 'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
@@ -416,31 +369,19 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     %% Panel 16: Cancer Cells (C1)
     nexttile; hold on; box on;
     try
-        C1_zero = select(result_zero, {'Name', 'C1'});
-        C1_real = select(result_real, {'Name', 'C1'});
+        C1 = select(result, {'Name', 'C1'});
 
-        if ~isempty(C1_zero) && ~isempty(C1_real)
-            plot(C1_zero.Time, C1_zero.Data, '--', 'Color', zero_color, 'LineWidth', 2, 'DisplayName', 'Zero PSCs');
-            plot(C1_real.Time, C1_real.Data, '-', 'Color', real_color, 'LineWidth', 2, 'DisplayName', 'Realistic PSCs');
+        if ~isempty(C1)
+            plot(C1.Time, C1.Data, '-', 'Color', plot_color, 'LineWidth', 2);
 
             xlabel('Time (days)'); ylabel('Cancer Cells');
             title('16. Cancer Cell Burden', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
-            legend('Location', 'best', 'FontSize', 7);
 
-            % Check if stromal effects impact tumor growth
-            fold_change = C1_real.Data(end) / C1_zero.Data(end);
-            if fold_change > 1.1
-                effect_text = sprintf('⬆ %.1fx faster (stromal support?)', fold_change);
-            elseif fold_change < 0.9
-                effect_text = sprintf('⬇ %.1fx slower (immune control?)', fold_change);
-            else
-                effect_text = sprintf('≈ %.2fx (similar)', fold_change);
-            end
-
-            text(0.98, 0.02, effect_text, ...
-                'Units', 'normalized', 'VerticalAlignment', 'bottom', 'HorizontalAlignment', 'right', ...
+            text(0.98, 0.98, sprintf('Initial: %.2e\nDay 90: %.2e', ...
+                C1.Data(1), C1.Data(end)), ...
+                'Units', 'normalized', 'VerticalAlignment', 'top', 'HorizontalAlignment', 'right', ...
                 'BackgroundColor', 'white', 'FontSize', 8);
         end
     catch
@@ -448,7 +389,7 @@ if all(~cellfun(@isempty, results_scenarios([1,2])))
     end
 
     % Add overall title
-    sgtitle('Enhanced Fibroblast Module: PSC Biology and Stromal Effects', 'FontSize', 16, 'FontWeight', 'bold');
+    sgtitle('Enhanced Fibroblast Module: Key Metrics', 'FontSize', 16, 'FontWeight', 'bold');
 
 else
     fprintf('⚠️ Skipping visualization - insufficient results data\n');

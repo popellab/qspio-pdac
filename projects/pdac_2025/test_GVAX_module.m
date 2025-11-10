@@ -6,10 +6,11 @@
 % - Immune cascade visualization from APC → T cell → tumor killing
 % - Combination with nivolumab testing
 
-clear; close all; sbioreset; startup;
+clear; close all; sbioreset;
 
-% Add parameter management path
-addpath(fullfile(pwd, 'core'));
+% Run startup from base directory
+base_dir = fileparts(fileparts(pwd));
+run(fullfile(base_dir, 'startup.m'));
 
 %% Configuration
 fprintf('=== GVAX Module Testing ===\n');
@@ -20,36 +21,33 @@ fprintf('\n=== Setting up base model ===\n');
 % Setup base model
 immune_oncology_model_PDAC;
 
-% Load parameters for GVAX module (using simple parameters_PDAC format)
-gvax_params = parameters_PDAC_v2();
-
-% Add GVAX module (now requires params)
-model = gvax_module(model, gvax_params);
-
 % Verify GVAX components were added
-% Search for GVAX_cells species (use the general search that worked)
+% Search for GVAX_cells species in V_ID (intradermal injection site)
 gvax_cells = sbioselect(model, 'Name', 'GVAX_cells', 'Type', 'species');
-gvax_h_recruit = sbioselect(model, 'Name', 'H_GVAX_recruit', 'Type', 'parameter');
-gvax_h_mature = sbioselect(model, 'Name', 'H_GVAX_mature', 'Type', 'parameter');
+k_gvax_clearance = sbioselect(model, 'Name', 'k_GVAX_clearance', 'Type', 'parameter');
+k_gmcsf_prod = sbioselect(model, 'Name', 'k_GMCSF_prod', 'Type', 'parameter');
+k_apc_recruit_id = sbioselect(model, 'Name', 'k_APC_recruit_ID', 'Type', 'parameter');
 
-% Verify it's in the correct compartment
+% Verify it's in the correct compartment (V_ID for intradermal injection)
 if ~isempty(gvax_cells)
     compartment_name = get(gvax_cells.Parent, 'Name');
-    if ~strcmp(compartment_name, 'V_T')
-        warning('⚠️ GVAX_cells found in %s instead of V_T', compartment_name);
+    if ~strcmp(compartment_name, 'V_ID')
+        warning('⚠️ GVAX_cells found in %s instead of V_ID (intradermal injection site)', compartment_name);
     end
 end
 
-if ~isempty(gvax_cells) && ~isempty(gvax_h_recruit) && ~isempty(gvax_h_mature)
+if ~isempty(gvax_cells) && ~isempty(k_gvax_clearance) && ~isempty(k_gmcsf_prod) && ~isempty(k_apc_recruit_id)
     fprintf('✅ GVAX module components successfully added\n');
     fprintf('   GVAX_cells species: %.0f cells (in %s)\n', get(gvax_cells, 'InitialAmount'), get(gvax_cells.Parent, 'Name'));
-    fprintf('   H_GVAX_recruit Hill function: %.3f\n', get(gvax_h_recruit, 'Value'));
-    fprintf('   H_GVAX_mature Hill function: %.3f\n', get(gvax_h_mature, 'Value'));
+    fprintf('   k_GVAX_clearance: %.3f 1/day\n', get(k_gvax_clearance, 'Value'));
+    fprintf('   k_GMCSF_prod: %.3f nmol/(cell*day)\n', get(k_gmcsf_prod, 'Value'));
+    fprintf('   k_APC_recruit_ID: %.3f cell/day\n', get(k_apc_recruit_id, 'Value'));
 else
     fprintf('❌ GVAX module components not all found:\n');
     fprintf('   GVAX_cells: %s\n', mat2str(~isempty(gvax_cells)));
-    fprintf('   H_GVAX_recruit: %s\n', mat2str(~isempty(gvax_h_recruit)));
-    fprintf('   H_GVAX_mature: %s\n', mat2str(~isempty(gvax_h_mature)));
+    fprintf('   k_GVAX_clearance: %s\n', mat2str(~isempty(k_gvax_clearance)));
+    fprintf('   k_GMCSF_prod: %s\n', mat2str(~isempty(k_gmcsf_prod)));
+    fprintf('   k_APC_recruit_ID: %s\n', mat2str(~isempty(k_apc_recruit_id)));
 end
 
 % Check if GVAX antigen release reaction was added
@@ -103,18 +101,6 @@ try
         error('❌ Initial conditions could not be established');
     end
     fprintf('✅ Initial conditions established successfully\n');
-
-    % Debug: Print key parameter values
-    try
-        fprintf('DEBUG - Key parameters:\n');
-        fprintf('  k_CD8_act: %g\n', get(sbioselect(model, 'Name', 'k_CD8_act'), 'Value'));
-        fprintf('  n_CD8_clones: %g\n', get(sbioselect(model, 'Name', 'n_CD8_clones'), 'Value'));
-        fprintf('  IL2_50: %g\n', get(sbioselect(model, 'Name', 'IL2_50'), 'Value'));
-        fprintf('  nCD8 (LN): %g\n', get(sbioselect(model, 'Name', 'nCD8', 'Location', 'V_LN'), 'InitialAmount'));
-        fprintf('  IL2 (LN): %g\n', get(sbioselect(model, 'Name', 'IL2', 'Location', 'V_LN'), 'InitialAmount'));
-    catch
-        fprintf('Could not print all debug parameters\n');
-    end
 
 catch ME
     error('❌ Initial conditions setup failed: %s', ME.message);
@@ -277,12 +263,17 @@ if any(~cellfun(@isempty, results_schedules))
                     final_tumor, (final_tumor/initial_tumor-1)*100);
             fprintf('    Best response: %.1f%%\n', best_response);
             
-            % Check for APC enhancement
+            % Check for APC enhancement at injection site and lymph node
             if ~strcmp(schedule_name, 'Control (No GVAX)')
-                mapc_data = select(results_schedules{i}, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_T'});
-                if ~isempty(mapc_data)
-                    peak_mapc = max(mapc_data.Data);
-                    fprintf('    Peak mature APCs: %.1e cells\n', peak_mapc);
+                mapc_id_data = select(results_schedules{i}, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_ID'});
+                mapc_ln_data = select(results_schedules{i}, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_LN'});
+                if ~isempty(mapc_id_data)
+                    peak_mapc_id = max(mapc_id_data.Data);
+                    fprintf('    Peak mAPCs (V_ID): %.1e cells\n', peak_mapc_id);
+                end
+                if ~isempty(mapc_ln_data)
+                    peak_mapc_ln = max(mapc_ln_data.Data);
+                    fprintf('    Peak mAPCs (V_LN): %.1e cells\n', peak_mapc_ln);
                 end
             end
         catch
@@ -291,4 +282,263 @@ if any(~cellfun(@isempty, results_schedules))
     end
 end
 
+%% Detailed Metrics for GVAX Treatment
+if length(results_schedules) >= 2 && ~isempty(results_schedules{2})
+    fprintf('\n=== Detailed GVAX Treatment Metrics ===\n');
+    gvax_result = results_schedules{2};
+
+    try
+        % Extract intradermal injection site metrics
+        fprintf('\n📍 Intradermal Injection Site (V_ID):\n');
+
+        % GVAX cells
+        gvax_cells_data = select(gvax_result, {'Name', 'GVAX_cells', 'Compartment', 'V_ID'});
+        if ~isempty(gvax_cells_data)
+            peak_gvax = max(gvax_cells_data.Data);
+            fprintf('   Peak GVAX cells: %.2e (target: ~5e8 at dosing)\n', peak_gvax);
+        end
+
+        % GM-CSF (stored as amount in nanomole, convert to concentration)
+        gmcsf_data = select(gvax_result, {'Name', 'GMCSF', 'Compartment', 'V_ID'});
+        V_ID_vol = 1e-4;  % Injection site volume in liters
+        if ~isempty(gmcsf_data)
+            peak_gmcsf_amount = max(gmcsf_data.Data);  % nanomole
+            peak_gmcsf_conc = peak_gmcsf_amount / V_ID_vol;  % nanomole/L = nM
+            fprintf('   Peak GM-CSF: %.3f nM [%.2e nmol] (target: 1-10 nM for APC recruitment)\n', peak_gmcsf_conc, peak_gmcsf_amount);
+        end
+
+        % P1_GVAX antigen (stored as amount in nanomole, convert to concentration)
+        p1_gvax_data = select(gvax_result, {'Name', 'P1_GVAX', 'Compartment', 'V_ID'});
+        if ~isempty(p1_gvax_data)
+            peak_p1_gvax_amount = max(p1_gvax_data.Data);  % nanomole
+            peak_p1_gvax_conc = peak_p1_gvax_amount / V_ID_vol;  % nanomole/L = nM
+            fprintf('   Peak P1_GVAX antigen: %.1f nM [%.2e nmol] (target: 10-100 nM at injection site)\n', peak_p1_gvax_conc, peak_p1_gvax_amount);
+        end
+
+        % APCs at injection site
+        apc_id_data = select(gvax_result, {'Name', 'APC', 'Compartment', 'V_ID'});
+        if ~isempty(apc_id_data)
+            peak_apc = max(apc_id_data.Data);
+            fprintf('   Peak APCs recruited: %.2e cells (target: >5e4 for effective priming)\n', peak_apc);
+        end
+
+        % Mature APCs at injection site
+        mapc_id_data = select(gvax_result, {'Name', 'mAPC', 'Compartment', 'V_ID'});
+        if ~isempty(mapc_id_data)
+            peak_mapc = max(mapc_id_data.Data);
+            fprintf('   Peak mAPCs: %.2e cells (target: >1e4 for T cell activation)\n', peak_mapc);
+        end
+
+    catch ME
+        fprintf('   (Some injection site metrics unavailable: %s)\n', ME.message);
+    end
+
+    try
+        % Extract lymph node metrics
+        fprintf('\n📍 Lymph Node (V_LN):\n');
+
+        % Mature APCs in lymph node
+        mapc_ln_data = select(gvax_result, {'Name', 'mAPC', 'Compartment', 'V_LN'});
+        if ~isempty(mapc_ln_data)
+            peak_mapc_ln = max(mapc_ln_data.Data);
+            auc_mapc_ln = trapz(mapc_ln_data.Time, mapc_ln_data.Data);
+            fprintf('   Peak mAPCs: %.2e cells (target: >1e3 for T cell priming)\n', peak_mapc_ln);
+            fprintf('   mAPC AUC: %.2e cell·days (sustained priming)\n', auc_mapc_ln);
+        end
+
+        % Activated CD8 T cells
+        acd8_ln_data = select(gvax_result, {'Name', 'aCD8', 'Compartment', 'V_LN'});
+        if ~isempty(acd8_ln_data)
+            peak_acd8 = max(acd8_ln_data.Data);
+            fprintf('   Peak activated CD8: %.2e cells (target: >1e5 for tumor infiltration)\n', peak_acd8);
+        end
+
+        % Naive CD8 depletion
+        ncd8_ln_data = select(gvax_result, {'Name', 'nCD8', 'Compartment', 'V_LN'});
+        if ~isempty(ncd8_ln_data)
+            initial_ncd8 = ncd8_ln_data.Data(1);
+            min_ncd8 = min(ncd8_ln_data.Data);
+            depletion = (1 - min_ncd8/initial_ncd8) * 100;
+            fprintf('   Naive CD8 depletion: %.1f%% (indicates T cell activation)\n', depletion);
+        end
+
+    catch ME
+        fprintf('   (Some lymph node metrics unavailable: %s)\n', ME.message);
+    end
+
+    try
+        % Extract tumor response metrics
+        fprintf('\n🎯 Tumor Response:\n');
+
+        % Tumor burden
+        tumor_data = select(gvax_result, {'Name', 'C_total'});
+        if ~isempty(tumor_data)
+            initial_tumor = tumor_data.Data(1);
+            final_tumor = tumor_data.Data(end);
+            min_tumor = min(tumor_data.Data);
+            best_response = ((min_tumor/initial_tumor) - 1) * 100;
+            final_change = ((final_tumor/initial_tumor) - 1) * 100;
+
+            [~, nadir_idx] = min(tumor_data.Data);
+            time_to_nadir = tumor_data.Time(nadir_idx);
+
+            fprintf('   Best response: %.1f%% (target: >30%% for clinical benefit)\n', best_response);
+            fprintf('   Time to nadir: %.1f days\n', time_to_nadir);
+            fprintf('   Final change: %.1f%%\n', final_change);
+        end
+
+        % CD8 T cells in tumor
+        cd8_tumor_data = select(gvax_result, {'Name', 'CD8', 'Compartment', 'V_T'});
+        if ~isempty(cd8_tumor_data)
+            initial_cd8 = cd8_tumor_data.Data(1);
+            peak_cd8 = max(cd8_tumor_data.Data);
+            final_cd8 = cd8_tumor_data.Data(end);
+            cd8_fold_change = peak_cd8 / max(initial_cd8, 1);
+            fprintf('   Peak CD8 T cells: %.2e cells (%.1fx vs baseline)\n', peak_cd8, cd8_fold_change);
+            fprintf('   CD8/Cancer (peak): %.5f (target: >0.001 for efficacy)\n', peak_cd8/min_tumor);
+        end
+
+    catch ME
+        fprintf('   (Some tumor metrics unavailable: %s)\n', ME.message);
+    end
+
+    try
+        % Extract detailed T cell and immunosuppression metrics
+        fprintf('\n🔬 Detailed Tumor Microenvironment:\n');
+
+        % T cell subsets in tumor
+        cd8_total = select(gvax_result, {'Name', 'CD8', 'Compartment', 'V_T'});
+        if ~isempty(cd8_total)
+            peak_cd8_total = max(cd8_total.Data);
+            final_cd8_total = cd8_total.Data(end);
+
+            % Try to get effector subset
+            try
+                teff_data = select(gvax_result, {'Name', 'Teff', 'Compartment', 'V_T'});
+                if ~isempty(teff_data)
+                    peak_teff = max(teff_data.Data);
+                    final_teff = teff_data.Data(end);
+                    fprintf('   Effector CD8 (peak): %.2e cells (%.1f%% of total CD8)\n', peak_teff, 100*peak_teff/peak_cd8_total);
+                    fprintf('   Effector CD8 (final): %.2e cells\n', final_teff);
+                end
+            catch
+                fprintf('   Effector CD8: Not tracked separately (using total CD8)\n');
+            end
+        end
+
+        % Regulatory T cells
+        try
+            treg_data = select(gvax_result, {'Name', 'Treg', 'Compartment', 'V_T'});
+            if ~isempty(treg_data)
+                peak_treg = max(treg_data.Data);
+                final_treg = treg_data.Data(end);
+                cd8_final = cd8_total.Data(end);
+                treg_cd8_ratio = final_treg / cd8_final;
+                fprintf('   Tregs (peak): %.2e cells\n', peak_treg);
+                fprintf('   Tregs (final): %.2e cells\n', final_treg);
+                fprintf('   Treg/CD8 ratio: %.3f (target: <0.5 for effective killing, <0.1 ideal)\n', treg_cd8_ratio);
+                if treg_cd8_ratio > 1.0
+                    fprintf('   ⚠️ Treg/CD8 ratio > 1.0 - CD8 killing severely suppressed!\n');
+                end
+            end
+        catch
+            fprintf('   Tregs: Data unavailable\n');
+        end
+
+        % MDSCs
+        try
+            mdsc_data = select(gvax_result, {'Name', 'MDSC', 'Compartment', 'V_T'});
+            if ~isempty(mdsc_data)
+                peak_mdsc = max(mdsc_data.Data);
+                final_mdsc = mdsc_data.Data(end);
+                tumor_final = tumor_data.Data(end);
+                mdsc_cancer_ratio = final_mdsc / tumor_final;
+                fprintf('   MDSCs (peak): %.2e cells\n', peak_mdsc);
+                fprintf('   MDSCs (final): %.2e cells\n', final_mdsc);
+                fprintf('   MDSC/Cancer ratio: %.3f (target: <0.1, PDAC baseline ~0.05-0.15)\n', mdsc_cancer_ratio);
+            end
+        catch
+            fprintf('   MDSCs: Data unavailable\n');
+        end
+
+        % Tumor growth analysis
+        tumor_data = select(gvax_result, {'Name', 'C_total'});
+        if ~isempty(tumor_data)
+            initial_tumor = tumor_data.Data(1);
+            final_tumor = tumor_data.Data(end);
+
+            % Calculate apparent growth rate
+            time_days = tumor_data.Time(end) - tumor_data.Time(1);
+            fold_change = final_tumor / initial_tumor;
+            if fold_change > 1
+                apparent_doubling_time = time_days * log(2) / log(fold_change);
+                fprintf('   Apparent tumor doubling time: %.1f days (PDAC clinical: 50-150 days)\n', apparent_doubling_time);
+            end
+
+            % Estimate net killing rate
+            % Find time point with peak CD8
+            [peak_cd8, peak_idx] = max(cd8_total.Data);
+            tumor_at_peak_cd8 = tumor_data.Data(peak_idx);
+
+            % Calculate tumor change during peak CD8 period
+            if peak_idx < length(tumor_data.Data) - 10
+                post_peak_window = 10; % days after peak
+                tumor_change_rate = (tumor_data.Data(peak_idx+post_peak_window) - tumor_at_peak_cd8) / post_peak_window;
+                fprintf('   Tumor change rate at peak CD8: %.2e cells/day\n', tumor_change_rate);
+                if tumor_change_rate > 0
+                    fprintf('   ⚠️ Tumor growing despite peak CD8 infiltration!\n');
+                end
+            end
+        end
+
+        % Check for exhaustion markers or checkpoints
+        try
+            pdl1_data = select(gvax_result, {'Name', 'PD_L1', 'Compartment', 'V_T'});
+            if ~isempty(pdl1_data)
+                peak_pdl1 = max(pdl1_data.Data);
+                fprintf('   PD-L1 (peak): %.2e (checkpoint inhibition)\n', peak_pdl1);
+            end
+        catch
+            % PD-L1 may not be tracked
+        end
+
+        % Check naive CD8 in lymph node more carefully
+        ncd8_ln_data = select(gvax_result, {'Name', 'nCD8', 'Compartment', 'V_LN'});
+        if ~isempty(ncd8_ln_data)
+            initial_ncd8 = ncd8_ln_data.Data(1);
+            min_ncd8 = min(ncd8_ln_data.Data);
+            final_ncd8 = ncd8_ln_data.Data(end);
+            [~, min_idx] = min(ncd8_ln_data.Data);
+            time_at_min = ncd8_ln_data.Time(min_idx);
+
+            fprintf('\n📊 Naive CD8 Dynamics (V_LN):\n');
+            fprintf('   Initial: %.2e cells (target: ~1e7 cells in healthy LN)\n', initial_ncd8);
+
+            if initial_ncd8 < 1e5
+                fprintf('   ⚠️ CRITICAL: Naive CD8 starting count extremely low!\n');
+                fprintf('      Lymph nodes typically have 1e7-1e8 total T cells\n');
+            end
+
+            fprintf('   Minimum: %.2e cells at day %.1f\n', min_ncd8, time_at_min);
+            fprintf('   Final: %.2e cells\n', final_ncd8);
+            fprintf('   Max depletion: %.2f%% (target: >20%% for strong activation)\n', (1 - min_ncd8/initial_ncd8)*100);
+
+            if min_ncd8 == initial_ncd8
+                fprintf('   ⚠️ No naive CD8 depletion - T cell activation NOT working!\n');
+            elseif (1 - min_ncd8/initial_ncd8)*100 < 10
+                fprintf('   ⚠️ Low naive CD8 depletion (<10%%) - weak T cell activation\n');
+            end
+        end
+
+    catch ME
+        fprintf('   (Detailed diagnostics failed: %s)\n', ME.message);
+    end
+end
+
 fprintf('\n=== GVAX Testing Complete ===\n');
+fprintf('\nNext steps:\n');
+fprintf('  1. Run test_GVAX_key_metrics_viz.m for detailed visualizations\n');
+fprintf('  2. Verify GM-CSF drives APC recruitment to injection site\n');
+fprintf('  3. Check mAPC migration from V_ID to V_LN enables T cell priming\n');
+fprintf('  4. Confirm CD8 T cell infiltration into tumor (V_T)\n');
+fprintf('  5. Assess tumor response kinetics and durability\n');

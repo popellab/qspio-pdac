@@ -74,14 +74,31 @@ set(config,'StopTime',8000);
 set(config.SolverOptions,'OutputTimes',[]);
 set(config.SolverOptions,'MaxStep',1);
 
+% Create variant to disable T cell activation during equilibration
+% This preserves naive T cell pools at their designed levels, reflecting
+% PDAC's immunologically "cold" baseline state
+ic_variant = sbiovariant('IC_NoActivation');
+% Disable CD8 activation (parameter is renamed to k_CD8_act in Teff_module)
+k_cd8_act = sbioselect(model, 'Name', 'k_CD8_act', 'Type', 'parameter');
+if ~isempty(k_cd8_act)
+    addcontent(ic_variant, {'parameter', 'k_CD8_act', 'Value', 0});
+end
+% Disable CD4 activation (if exists)
+k_cd4_act = sbioselect(model, 'Name', 'k_CD4_act', 'Type', 'parameter');
+if ~isempty(k_cd4_act)
+    addcontent(ic_variant, {'parameter', 'k_CD4_act', 'Value', 0});
+end
+
 % IC Simulation
 t_ic_start = tic;
 if ((Debug)&&(~isempty(Variant)))
-    simData = sbiosimulate(model,Variant);
+    % Combine user variant with IC variant
+    combined_variants = [ic_variant, Variant];
+    simData = sbiosimulate(model, combined_variants);
 elseif ((Debug)&&(isempty(Variant)))
-    simData = sbiosimulate(model);
+    simData = sbiosimulate(model, ic_variant);
 elseif ((~Debug)&&(isempty(Variant)))
-    simData = sbiosimulate(model);
+    simData = sbiosimulate(model, ic_variant);
     %{
     try
         simData = sbiosimulate(model);
@@ -95,7 +112,9 @@ elseif ((~Debug)&&(isempty(Variant)))
     %}
 elseif ((~Debug)&&(~isempty(Variant)))
     try
-        simData = sbiosimulate(model,Variant);
+        % Combine user variant with IC variant
+        combined_variants = [ic_variant, Variant];
+        simData = sbiosimulate(model, combined_variants);
     catch
         % disp('There was an error while finding the initial conditions');
         model_out = copyobj(model);

@@ -24,7 +24,7 @@ catch
     newUnit('mU',u.molarity);
 end
 
-%% Setup Parameters  
+%% Setup Parameters
 % Setup Parameters using hybrid YAML+Legacy approach (includes calculated parameters)
 params_in = parameters_PDAC;
 params_out = load_parameters(params_in);

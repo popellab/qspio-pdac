@@ -33,11 +33,11 @@ if all(~cellfun(@isempty, results_schedules([1,2]))) % Control and GVAX treatmen
     gvax_color = [0.8, 0.2, 0.2];   % Red for GVAX
     benefit_color = [0.2, 0.6, 0.8]; % Blue for beneficial effects
     
-    %% Panel 1: GVAX_cells (Vaccine Input)
+    %% Panel 1: GVAX_cells (Vaccine Input at Intradermal Site)
     nexttile; hold on; box on;
     try
-        gvax_cells_ctrl = select(control_result, {'Name', 'GVAX_cells', 'Type', 'species', 'Compartment', 'V_T'});
-        gvax_cells_gvax = select(gvax_result, {'Name', 'GVAX_cells', 'Type', 'species', 'Compartment', 'V_T'});
+        gvax_cells_ctrl = select(control_result, {'Name', 'GVAX_cells', 'Type', 'species', 'Compartment', 'V_ID'});
+        gvax_cells_gvax = select(gvax_result, {'Name', 'GVAX_cells', 'Type', 'species', 'Compartment', 'V_ID'});
         
         if ~isempty(gvax_cells_ctrl) && ~isempty(gvax_cells_gvax)
             plot(gvax_cells_ctrl.Time, gvax_cells_ctrl.Data, '--', 'Color', ctrl_color, 'LineWidth', 2);
@@ -138,8 +138,8 @@ if all(~cellfun(@isempty, results_schedules([1,2]))) % Control and GVAX treatmen
     %% Panel 4: GM-CSF Levels (GVAX → Cytokine Production)
     nexttile; hold on; box on;
     try
-        gmcsf_ctrl = select(control_result, {'Name', 'GMCSF', 'Type', 'species', 'Compartment', 'V_T'});
-        gmcsf_gvax = select(gvax_result, {'Name', 'GMCSF', 'Type', 'species', 'Compartment', 'V_T'});
+        gmcsf_ctrl = select(control_result, {'Name', 'GMCSF', 'Type', 'species', 'Compartment', 'V_ID'});
+        gmcsf_gvax = select(gvax_result, {'Name', 'GMCSF', 'Type', 'species', 'Compartment', 'V_ID'});
         
         if ~isempty(gmcsf_ctrl) && ~isempty(gmcsf_gvax)
             plot(gmcsf_ctrl.Time, gmcsf_ctrl.Data, '--', 'Color', ctrl_color, 'LineWidth', 2);
@@ -163,8 +163,8 @@ if all(~cellfun(@isempty, results_schedules([1,2]))) % Control and GVAX treatmen
     %% Panel 5: P1_GVAX Antigen (GVAX → Direct Antigen)
     nexttile; hold on; box on;
     try
-        p1_gvax_ctrl = select(control_result, {'Name', 'P1_GVAX', 'Type', 'species', 'Compartment', 'V_T'});
-        p1_gvax_treated = select(gvax_result, {'Name', 'P1_GVAX', 'Type', 'species', 'Compartment', 'V_T'});
+        p1_gvax_ctrl = select(control_result, {'Name', 'P1_GVAX', 'Type', 'species', 'Compartment', 'V_ID'});
+        p1_gvax_treated = select(gvax_result, {'Name', 'P1_GVAX', 'Type', 'species', 'Compartment', 'V_ID'});
         
         if ~isempty(p1_gvax_ctrl) && ~isempty(p1_gvax_treated)
             plot(p1_gvax_ctrl.Time, p1_gvax_ctrl.Data, '--', 'Color', ctrl_color, 'LineWidth', 2);
@@ -263,15 +263,15 @@ if all(~cellfun(@isempty, results_schedules([1,2]))) % Control and GVAX treatmen
     %% Panel 9: APCs in Tumor (Shows Recruitment Effect)
     nexttile; hold on; box on;
     try
-        apc_ctrl = select(control_result, {'Name', 'APC', 'Type', 'species', 'Compartment', 'V_T'});
-        apc_gvax = select(gvax_result, {'Name', 'APC', 'Type', 'species', 'Compartment', 'V_T'});
+        apc_ctrl = select(control_result, {'Name', 'APC', 'Type', 'species', 'Compartment', 'V_ID'});
+        apc_gvax = select(gvax_result, {'Name', 'APC', 'Type', 'species', 'Compartment', 'V_ID'});
         
         if ~isempty(apc_ctrl) && ~isempty(apc_gvax)
             plot(apc_ctrl.Time, apc_ctrl.Data, '--', 'Color', ctrl_color, 'LineWidth', 2);
             plot(apc_gvax.Time, apc_gvax.Data, '-', 'Color', gvax_color, 'LineWidth', 2);
             
-            xlabel('Time (days)'); ylabel('APCs in Tumor');
-            title('9. APC Recruitment', 'FontWeight', 'bold');
+            xlabel('Time (days)'); ylabel('APCs at Injection Site');
+            title('9. APC Recruitment (Injection Site)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
             
@@ -289,15 +289,15 @@ if all(~cellfun(@isempty, results_schedules([1,2]))) % Control and GVAX treatmen
     %% Panel 10: Mature APCs in Tumor (Shows Maturation Effect)
     nexttile; hold on; box on;
     try
-        mapc_ctrl = select(control_result, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_T'});
-        mapc_gvax = select(gvax_result, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_T'});
+        mapc_ctrl = select(control_result, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_ID'});
+        mapc_gvax = select(gvax_result, {'Name', 'mAPC', 'Type', 'species', 'Compartment', 'V_ID'});
         
         if ~isempty(mapc_ctrl) && ~isempty(mapc_gvax)
             plot(mapc_ctrl.Time, mapc_ctrl.Data, '--', 'Color', ctrl_color, 'LineWidth', 2);
             plot(mapc_gvax.Time, mapc_gvax.Data, '-', 'Color', gvax_color, 'LineWidth', 2);
             
-            xlabel('Time (days)'); ylabel('Mature APCs in Tumor');
-            title('10. APC Maturation', 'FontWeight', 'bold');
+            xlabel('Time (days)'); ylabel('Mature APCs at Injection Site');
+            title('10. APC Maturation (Injection Site)', 'FontWeight', 'bold');
             set(gca, 'YScale', 'log');
             grid on;
             
