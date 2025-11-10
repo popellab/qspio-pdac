@@ -13,6 +13,7 @@
 \newcommand*\GRIDCOLS{20}    % Total columns in the global grid
 \newcommand*\SHOWGRID{1}     % Toggle: 1=show grid lines and coords, 0=hide
 \newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
+\newcommand*\SHOWANTIBODIES{0}  % Toggle: 1=show antibodies (red Y), 0=hide
 \newcommand*\CONNECTIONOFFSET{0.15}  % Offset for parallel connections (cm)
 
 % Auto-calculate cell dimensions to fill canvas
@@ -152,7 +153,6 @@
   \node[pop] (p_nCD8) at \gridcenterrel{5}{1}{\PERICOLSTART}{\PERIROWSTART} {nTCD8};
   \node[pop] (p_Teff) at \gridcenterrel{7}{1}{\PERICOLSTART}{\PERIROWSTART} {Teff};
   \node[pop] (p_Treg) at \gridcenterrel{8}{1}{\PERICOLSTART}{\PERIROWSTART} {Treg};
-  \node[font=\large\bfseries,red!70!black] (p_Ab) at \gridcenterrel{9}{1}{\PERICOLSTART}{\PERIROWSTART} {Y};
 
   % CENTRAL cells (relative to CENTCOLSTART, CENTROWSTART)
   \node[pop] (c_nCD8) at \gridcenterrel{0}{0}{\CENTCOLSTART}{\CENTROWSTART} {nTCD8};
@@ -160,7 +160,6 @@
   \node[pop] (c_Th) at \gridcenterrel{3}{2}{\CENTCOLSTART}{\CENTROWSTART} {Th};
   \node[pop] (c_Treg) at \gridcenterrel{3}{3}{\CENTCOLSTART}{\CENTROWSTART} {Treg};
   \node[pop] (c_Teff) at \gridcenterrel{2}{5}{\CENTCOLSTART}{\CENTROWSTART} {Teff};
-  \node[font=\large\bfseries,red!70!black] (c_Ab) at \gridcenterrel{4}{7}{\CENTCOLSTART}{\CENTROWSTART} {Y};
 
   % dLN cells (relative to DLNCOLSTART, DLNROWSTART)
   \node[pop] (d_nCD8) at \gridcenterrel{0}{5}{\DLNCOLSTART}{\DLNROWSTART} {nTCD8};
@@ -172,7 +171,6 @@
   \node[pop] (d_Treg) at \gridcenterrel{4}{3}{\DLNCOLSTART}{\DLNROWSTART} {Treg};
   \node[pop] (d_Th) at \gridcenterrel{4}{2}{\DLNCOLSTART}{\DLNROWSTART} {Th};
   \node[pop] (d_mAPC) at \gridcenterrel{1}{10}{\DLNCOLSTART}{\DLNROWSTART} {mAPC};
-  \node[font=\large\bfseries,red!70!black] (d_Ab) at \gridcenterrel{4}{7}{\DLNCOLSTART}{\DLNROWSTART} {Y};
 
   % tumor species (relative to TUMCOLSTART, TUMROWSTART)
   % Top row
@@ -237,7 +235,6 @@
 \draw[bidir] (p_Treg_offset) -- (c_Treg_offset);
 
 \draw[bidir] (p_Teff) -- (c_Teff);
-\draw[bidir,red!70!black] (p_Ab) -- (c_Ab);
 
 % Self-regulation loops (example)
 \selfloop{p_nCD4}
@@ -247,6 +244,10 @@
 
 \selfloop{d_aCD4}
 \selfloop{d_aCD8}
+
+\draw[bidir] (p_nCD4) -- \gridcenterrel{2}{0}{\PERICOLSTART}{\PERIROWSTART} -- (d_nCD4);
+\draw[bidir] (p_nCD8) -- \gridcenterrel{0}{1}{\PERICOLSTART}{\PERIROWSTART} -- (d_nCD8);
+
 
 % mAPC connections - two separate lines from left and right halves of top
 % Create coordinates on the arrows between cells (where lines will connect)
@@ -271,14 +272,6 @@
 \draw[act] (d_Teff) -- (c_Teff);
 \draw[act] (d_Treg) -- (c_Treg);
 \draw[act] (d_Th) -- (c_Th);
-
-\coordinate (d_Ab_offset) at ($(d_Ab.east)-(0,\CONNECTIONOFFSET)$);
-\coordinate (c_Ab_offset) at ($(c_Ab.west)-(0,\CONNECTIONOFFSET)$);
-\draw[red_act] (d_Ab_offset) -- (c_Ab_offset);
-
-\coordinate (d_Ab_offset_up) at ($(d_Ab.east)+(0,\CONNECTIONOFFSET)$);
-\coordinate (c_Ab_offset_up) at ($(c_Ab.west)+(0,\CONNECTIONOFFSET)$);
-\draw[red_bidir] (d_Ab_offset_up) -- (c_Ab_offset_up);
 
 % 90-degree connections
 % From aCD4-Treg line to Th
@@ -369,6 +362,26 @@
 
 \coordinate (t_teff_texh_ecm) at ($(t_Teff)!0.33!(t_Texh)$);
 \draw[inhib] (t_ecm) -- (t_teff_texh_ecm);
+
+% ================= ANTIBODY NODES AND CONNECTIONS =================
+\ifnum\SHOWANTIBODIES=1
+  % Antibody nodes
+  \node[font=\large\bfseries,red!70!black] (p_Ab) at \gridcenterrel{9}{1}{\PERICOLSTART}{\PERIROWSTART} {Y};
+  \node[font=\large\bfseries,red!70!black] (c_Ab) at \gridcenterrel{4}{7}{\CENTCOLSTART}{\CENTROWSTART} {Y};
+  \node[font=\large\bfseries,red!70!black] (d_Ab) at \gridcenterrel{4}{7}{\DLNCOLSTART}{\DLNROWSTART} {Y};
+
+  % Antibody connections
+  \draw[bidir,red!70!black] (p_Ab) -- (c_Ab);
+
+  \coordinate (d_Ab_offset) at ($(d_Ab.east)-(0,\CONNECTIONOFFSET)$);
+  \coordinate (c_Ab_offset) at ($(c_Ab.west)-(0,\CONNECTIONOFFSET)$);
+  \draw[red_act] (d_Ab_offset) -- (c_Ab_offset);
+
+  \coordinate (d_Ab_offset_up) at ($(d_Ab.east)+(0,\CONNECTIONOFFSET)$);
+  \coordinate (c_Ab_offset_up) at ($(c_Ab.west)+(0,\CONNECTIONOFFSET)$);
+  \draw[red_bidir] (d_Ab_offset_up) -- (c_Ab_offset_up);
+\fi
+
 % ================= FOREGROUND: Draw grid lines and coordinates on top =================
 \ifnum\SHOWGRID=1
 \begin{pgfonlayer}{foreground}
