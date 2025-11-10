@@ -520,21 +520,19 @@ if length(results_schedules) >= 2 && ~isempty(results_schedules{2})
             time_at_min = ncd8_ln_data.Time(min_idx);
 
             fprintf('\n📊 Naive CD8 Dynamics (V_LN):\n');
-            fprintf('   Initial: %.2e cells (target: ~1e7 cells in healthy LN)\n', initial_ncd8);
-
-            if initial_ncd8 < 1e5
-                fprintf('   ⚠️ CRITICAL: Naive CD8 starting count extremely low!\n');
-                fprintf('      Lymph nodes typically have 1e7-1e8 total T cells\n');
-            end
-
-            fprintf('   Minimum: %.2e cells at day %.1f\n', min_ncd8, time_at_min);
-            fprintf('   Final: %.2e cells\n', final_ncd8);
+            fprintf('   Initial: %.2e cells/clone (tumor-specific)\n', initial_ncd8);
+            fprintf('   Total tumor-specific naive CD8: %.2e cells (×120 clones)\n', initial_ncd8 * 120);
+            fprintf('   Note: Model tracks per-clone populations, healthy LN has ~1e7-1e8 total T cells (all specificities)\n');
+            fprintf('   Minimum: %.2e cells/clone at day %.1f\n', min_ncd8, time_at_min);
+            fprintf('   Final: %.2e cells/clone\n', final_ncd8);
             fprintf('   Max depletion: %.2f%% (target: >20%% for strong activation)\n', (1 - min_ncd8/initial_ncd8)*100);
 
             if min_ncd8 == initial_ncd8
                 fprintf('   ⚠️ No naive CD8 depletion - T cell activation NOT working!\n');
             elseif (1 - min_ncd8/initial_ncd8)*100 < 10
                 fprintf('   ⚠️ Low naive CD8 depletion (<10%%) - weak T cell activation\n');
+            elseif (1 - min_ncd8/initial_ncd8)*100 > 20
+                fprintf('   ✅ Strong T cell activation (>20%% depletion)\n');
             end
         end
 
