@@ -74,50 +74,14 @@ set(config,'StopTime',8000);
 set(config.SolverOptions,'OutputTimes',[]);
 set(config.SolverOptions,'MaxStep',1);
 
-% Create variant to disable T cell activation during equilibration
-% This preserves naive T cell pools and prevents Treg expansion at their
-% designed levels, reflecting PDAC's immunologically "cold" baseline state
-ic_variant = sbiovariant('IC_NoActivation');
-% Disable CD8 activation (parameter is renamed to k_CD8_act in Teff_module)
-k_cd8_act = sbioselect(model, 'Name', 'k_CD8_act', 'Type', 'parameter');
-if ~isempty(k_cd8_act)
-    addcontent(ic_variant, {'parameter', 'k_CD8_act', 'Value', 0});
-end
-% Disable Treg activation (parameter is renamed to k_Treg_act in Treg_module)
-k_treg_act = sbioselect(model, 'Name', 'k_Treg_act', 'Type', 'parameter');
-if ~isempty(k_treg_act)
-    addcontent(ic_variant, {'parameter', 'k_Treg_act', 'Value', 0});
-end
-% Disable Treg proliferation during equilibration (prevent artificial expansion)
-k_treg_pro = sbioselect(model, 'Name', 'k_Treg_pro', 'Type', 'parameter');
-if ~isempty(k_treg_pro)
-    addcontent(ic_variant, {'parameter', 'k_Treg_pro', 'Value', 0});
-end
-% Disable thymic Treg output during equilibration
-Q_nCD4_thym = sbioselect(model, 'Name', 'Q_nCD4_thym', 'Type', 'parameter');
-if ~isempty(Q_nCD4_thym)
-    addcontent(ic_variant, {'parameter', 'Q_nCD4_thym', 'Value', 0});
-end
-
-% Debug: Print variant contents
-if false  % Set to true to enable debug output
-    fprintf('IC Variant contents:\n');
-    variant_content = get(ic_variant, 'Content');
-    for i = 1:size(variant_content, 1)
-        fprintf('  %s = %g\n', variant_content{i,2}, variant_content{i,4});
-    end
-end
-
 % IC Simulation
 t_ic_start = tic;
 if ((Debug)&&(~isempty(Variant)))
-    % Combine user variant with IC variant
-    combined_variants = [ic_variant, Variant];
-    simData = sbiosimulate(model, combined_variants);
+    simData = sbiosimulate(model, Variant);
 elseif ((Debug)&&(isempty(Variant)))
-    simData = sbiosimulate(model, ic_variant);
+    simData = sbiosimulate(model);
 elseif ((~Debug)&&(isempty(Variant)))
-    simData = sbiosimulate(model, ic_variant);
+    simData = sbiosimulate(model);
     %{
     try
         simData = sbiosimulate(model);
@@ -131,9 +95,7 @@ elseif ((~Debug)&&(isempty(Variant)))
     %}
 elseif ((~Debug)&&(~isempty(Variant)))
     try
-        % Combine user variant with IC variant
-        combined_variants = [ic_variant, Variant];
-        simData = sbiosimulate(model, combined_variants);
+        simData = sbiosimulate(model, Variant);
     catch
         % disp('There was an error while finding the initial conditions');
         model_out = copyobj(model);
@@ -234,10 +196,14 @@ else
     % This assumes species are in the same order in both model and simData
     for i = 1:length(model.Species)
         % Skip Treg and naive T cell species to preserve module-initialized values
-        % This prevents artificial Treg expansion and naive T cell depletion during equilibration
+        % This prevents artificial Treg expansion and naive T cell depletion during
+        % the 8000-day equilibration, maintaining PDAC's immunologically "cold" baseline
         species_name = model.Species(i).Name;
         if strcmp(species_name, 'Treg')
-            continue; % Preserve Treg initial values (typically 0, maintains immunologically cold baseline)
+            continue; % Preserve Treg initial values (typically 0)
+        end
+        if strcmp(species_name, 'nCD8') || strcmp(species_name, 'nT')
+            continue; % Preserve naive T cell pools at designed levels
         end
 
         % Boundary check
