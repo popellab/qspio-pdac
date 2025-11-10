@@ -33,6 +33,15 @@ sources
 *.xlsx
 *.pdf
 
+# LaTeX intermediate files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
 # PSA cache and temporary files
 projects/*/cache/
 projects/*/slurm_jobs/
