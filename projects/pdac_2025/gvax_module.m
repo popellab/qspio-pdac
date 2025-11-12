@@ -1,10 +1,20 @@
-function model = gvax_module(model, params)
+function model = gvax_module(model, params, varargin)
 % GVAX module with intradermal injection site compartment
 % - GVAX cells administered to intradermal injection site (V_ID)
 % - Local APC recruitment and maturation at injection site
 % - Mature APCs migrate from injection site to lymph nodes
+% - Optional: cyclophosphamide for Treg depletion
 %
 % Dosing is handled through schedule_dosing('GVAX') which doses into V_ID.GVAX_cells
+%
+% Optional parameters:
+%   'add_cyclophosphamide' - logical flag to add Cy for Treg depletion (default: false)
+
+% Parse optional inputs
+p = inputParser;
+addParameter(p, 'add_cyclophosphamide', false, @islogical);
+parse(p, varargin{:});
+add_cy = p.Results.add_cyclophosphamide;
 
 %% ---- Add intradermal injection site compartment and species ----
 % Create intradermal injection site compartment
@@ -289,6 +299,62 @@ if ~isempty(V_LN)
   set(apcMigrationRxn,'ReactionRate',...
       'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mAPC / K_mig)');
 end
+
+%% ---- Optional: Cyclophosphamide for Treg depletion ----
+if add_cy
+    fprintf('   Adding cyclophosphamide for Treg depletion...\n');
+
+    % Get compartments
+    V_C = sbioselect(model, 'Name', 'V_C', 'Type', 'compartment');
+    V_T = sbioselect(model, 'Name', 'V_T', 'Type', 'compartment');
+
+    if ~isempty(V_C)
+        % Add Cy species in central compartment (target for dosing)
+        cy_species = sbioselect(model, 'Name', 'Cy', 'Type', 'species', 'Parent', V_C);
+        if isempty(cy_species)
+            cy_species = addspecies(V_C, 'Cy', 0, 'InitialAmountUnits', 'milligram');
+            set(cy_species, 'Notes', 'Cyclophosphamide for Treg depletion (low-dose immunomodulatory)');
+        end
+
+        % Add parameters
+        k_Cy_clear = addparameter(model, 'k_Cy_clear', params.k_Cy_clear.Value, ...
+            'ValueUnits', params.k_Cy_clear.Units, 'Notes', params.k_Cy_clear.Notes);
+        k_Cy_Treg_deplete = addparameter(model, 'k_Cy_Treg_deplete', params.k_Cy_Treg_deplete.Value, ...
+            'ValueUnits', params.k_Cy_Treg_deplete.Units, 'Notes', params.k_Cy_Treg_deplete.Notes);
+        Cy_50_Treg = addparameter(model, 'Cy_50_Treg', params.Cy_50_Treg.Value, ...
+            'ValueUnits', params.Cy_50_Treg.Units, 'Notes', params.Cy_50_Treg.Notes);
+
+        % Cy clearance/degradation
+        cyDegRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'Cy_degradation');
+        if isempty(cyDegRxn)
+            cyDegRxn = addreaction(model, 'V_C.Cy -> null');
+            set(cyDegRxn, 'Name', 'Cy_degradation');
+            set(cyDegRxn, 'Notes', 'Cyclophosphamide clearance (t1/2 ~12-24 hours)');
+        end
+        set(cyDegRxn, 'ReactionRate', 'k_Cy_clear * V_C.Cy');
+
+        % Cy-mediated Treg depletion in tumor
+        if ~isempty(V_T)
+            treg_species = sbioselect(model, 'Name', 'Treg', 'Type', 'species', 'Parent', V_T);
+            if ~isempty(treg_species)
+                cyTregDepRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'Cy_Treg_depletion');
+                if isempty(cyTregDepRxn)
+                    cyTregDepRxn = addreaction(model, 'V_T.Treg -> null');
+                    set(cyTregDepRxn, 'Name', 'Cy_Treg_depletion');
+                    set(cyTregDepRxn, 'Notes', 'Selective Treg depletion by low-dose cyclophosphamide');
+                end
+                % Hill function: depletion increases with Cy concentration
+                set(cyTregDepRxn, 'ReactionRate', ...
+                    'k_Cy_Treg_deplete * V_T.Treg * (V_C.Cy / (Cy_50_Treg + V_C.Cy))');
+            end
+        end
+
+        fprintf('   Cyclophosphamide module added successfully\n');
+    else
+        warning('Could not add cyclophosphamide: V_C compartment not found');
+    end
+end
+
 end
 
 

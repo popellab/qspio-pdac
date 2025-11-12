@@ -160,10 +160,10 @@ reaction = addreaction(model,'V_T.IL10 -> null');
     set(reaction,'ReactionRate','k_IL10_deg*V_T.IL10');
     set(reaction,'Notes','Degradation of IL-10 in tumor');
 
-% M1 to M2 polarization
+% M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6)
 reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50))');
-    set(reaction,'Notes','M1 to M2 macrophage polarization in tumor');
+    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)');
+    set(reaction,'Notes','M1 to M2 macrophage polarization in tumor (TGF-β, IL-10, and IL-6 driven)');
 % M2 to M1 polarization
 reaction = addreaction(model,'V_T.Mac_M2 -> V_T.Mac_M1');
     set(reaction,'ReactionRate','k_M1_pol*V_T.Mac_M2*(V_T.IL12/(V_T.IL12+IL12_50) + V_T.IFNg/(V_T.IFNg+IFNg_50))');
@@ -182,6 +182,11 @@ M_total = addparameter(model,'M_total',0,'ValueUnits','cell','ConstantValue',fal
 H_IL10 = addparameter(model,'H_IL10',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL10-mediated M2-like macrophage polarization / Treg functionality / inhibition on Ag presentaion ');
 H_IL10_phago = addparameter(model,'H_IL10_phago',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL10-mediated inhibition on phagocytosis ');
 H_IL12 = addparameter(model,'H_IL12',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL12 ');
+
+% IL-6-mediated enhancement of M2 polarization (PDAC-specific)
+% Create Hill function (will be 0 unless rule is added by fibroblast module)
+H_IL6_M2 = addparameter(model,'H_IL6_M2',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL-6 promotion of M2 macrophage polarization');
+% Rule will be added by fibroblast_module_enhanced if IL-6 exists
 
 addrule(model,'M_total = V_T.Mac_M1+V_T.Mac_M2','repeatedAssignment');
 addrule(model,'H_IL10 = V_T.IL10/(IL10_50+V_T.IL10)','repeatedAssignment');

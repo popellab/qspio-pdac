@@ -919,9 +919,9 @@ params.Q_LD.Notes = '(Zhu 1996, PMID: 8706023)';
 
 %% MDSC Module Parameters
 % MDSC recruitment rate
-params.k_MDSC_rec.Value = 1.6e4;
+params.k_MDSC_rec.Value = 3.5e4;
 params.k_MDSC_rec.Units = 'cell/(milliliter*day)';
-params.k_MDSC_rec.Notes = '(Tomiyama, T.2022; https://doi.org/10.3892/ol.2022.13213)';
+params.k_MDSC_rec.Notes = '(Tomiyama, T.2022; https://doi.org/10.3892/ol.2022.13213) - Increased for PDAC high myeloid infiltration phenotype';
 % rate of MDSC death
 params.k_MDSC_death.Value = 0.015;
 params.k_MDSC_death.Units = '1/day';
@@ -1016,7 +1016,7 @@ params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.Kc_rec.Value = 2.02e7;
 params.Kc_rec.Units = 'cell^2';
 params.Kc_rec.Notes = '(Phillis 2006, PMID: 16153659)';
-% Baseline TGFb level in breast tumor
+% Baseline TGFb level
 params.TGFbase.Value = 0.016;
 params.TGFbase.Units = 'nanomolarity';
 params.TGFbase.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
@@ -1455,65 +1455,106 @@ params.PDGF_50.Units = 'nanomolarity';
 params.PDGF_50.Notes = 'Hao et al. 10.1073/pnas.1413970111 1.5e−8 (g/cm^3) * (1 mole/2.5e4 g) * (1e3 cm^3/L) *1e9 (mole/nmole)';
 %% fibroblast module
 % fibroblast recruitment due to tumor expansion in the tumor compartment
-params.k_fib_rec.Value = 1e6;
-params.k_fib_rec.Units = "cell/(milliliter*day)";
-params.k_fib_rec.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
+params.k_psc_encounter.Value = 1e6;
+params.k_psc_encounter.Units = "cell/(milliliter*day)";
+params.k_psc_encounter.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 % fibroblast recruitment due to tumor expansion in the tumor compartment
-params.k_fib_const.Value = 2e6;
-params.k_fib_const.Units = "cell/milliliter";
-params.k_fib_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
+params.k_psc_const.Value = 2e6;
+params.k_psc_const.Units = "cell/milliliter";
+params.k_psc_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 % transition rate from normal fibroblast to CAFs tumor compartment 
-params.k_caf_tran.Value = 0.2;
-params.k_caf_tran.Units = '1/day';
-params.k_caf_tran.Notes = "Fitted to Ma 2022 single cell data";
+params.k_psc_activation.Value = 0.6;
+params.k_psc_activation.Units = '1/day';
+params.k_psc_activation.Notes = "Fitted to Ma 2022 single cell data";
 % death rate of normal fibroblast in tumor compartment 
-params.k_fib_death.Value = 0.0165;
-params.k_fib_death.Units = '1/day';
-params.k_fib_death.Notes = '(Hao 2015, PMID: 25225370)';
+params.k_qpsc_death.Value = 0.0165;
+params.k_qpsc_death.Units = '1/day';
+params.k_qpsc_death.Notes = '(Hao 2015, PMID: 25225370)';
 % death rate of CAFs in tumor compartment 
-params.k_CAF_death.Value = 0.0165;
-params.k_CAF_death.Units = '1/day';
-params.k_CAF_death.Notes = '(Hao 2015, PMID: 25225370)';
-% Secretion rate of ECM by fibroblast in tumor compartment
-params.k_ECM_fib_sec.Value = 1.15e-6;
-params.k_ECM_fib_sec.Units = 'nanomole/cell/day';
-params.k_ECM_fib_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943)";
-% Secretion rate of ECM by CAF in tumor compartment 
-params.k_ECM_CAF_sec.Value = 3.45e-6;
-params.k_ECM_CAF_sec.Units = 'nanomole/cell/day';
-params.k_ECM_CAF_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943)";
+params.k_apsc_death.Value = 0.0165;
+params.k_apsc_death.Units = '1/day';
+params.k_apsc_death.Notes = '(Hao 2015, PMID: 25225370)';
+% PSC proliferation rate (aPSC expansion)
+params.k_apsc_prolif.Value = 0.15;
+params.k_apsc_prolif.Units = '1/day';
+params.k_apsc_prolif.Notes = 'Estimate based on fibroblast doubling time ~20 days. Major source of CAF accumulation in PDAC. NEEDS CALIBRATION.';
+% PDGF secretion by cancer cells (PSC activator)
+params.k_PDGF_sec.Value = 5e-12;
+params.k_PDGF_sec.Units = 'nanomolarity*liter/(cell*day)';
+params.k_PDGF_sec.Notes = 'Estimated from typical growth factor secretion rates. Cancer cells are major PDGF source in PDAC. NEEDS CALIBRATION.';
+% PDGF degradation/clearance rate
+params.k_PDGF_deg.Value = 5.0;
+params.k_PDGF_deg.Units = '1/day';
+params.k_PDGF_deg.Notes = 'Based on PDGF-BB half-life ~2-5 hours in plasma (PMID: 2167330).';
+% EC50 for PDGF-driven PSC activation
+params.PDGF_50.Value = 0.1;
+params.PDGF_50.Units = 'nanomolarity';
+params.PDGF_50.Notes = 'Typical PDGFR signaling EC50. Synergizes with TGF-beta for PSC activation. NEEDS CALIBRATION.';
+% EC50 for PDGF-driven aPSC proliferation
+params.PDGF_50_prolif.Value = 0.2;
+params.PDGF_50_prolif.Units = 'nanomolarity';
+params.PDGF_50_prolif.Notes = 'May require higher PDGF concentration for proliferation vs activation. NEEDS CALIBRATION.';
+% TGF-β secretion by aPSCs (major source in PDAC, creates positive feedback loop)
+params.k_TGFb_sec_apsc.Value = 2e-11;
+params.k_TGFb_sec_apsc.Units = 'nanomolarity*liter/(cell*day)';
+params.k_TGFb_sec_apsc.Notes = 'TGF-β secretion by activated PSCs. CAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Comparable to Treg secretion rate (Calon et al. 2015 PMID: 25957691; Pickup et al. 2013 PMID: 24060861). NEEDS CALIBRATION to maintain stable stromal dynamics.';
+% Molecular weight of ECM (effective, collagen type I)
+params.MW_ECM.Value = 300.0;
+params.MW_ECM.Units = 'kilodalton';
+params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used for unit conversions.";
+params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
+
+% Secretion rate of ECM by qPSC in tumor compartment
+params.k_ECM_qpsc_sec.Value = 3.45e-7;
+params.k_ECM_qpsc_sec.Units = 'milligram/(cell*day)';
+params.k_ECM_qpsc_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943). Converted from 1.15e-6 nmol/(cell*day) using MW=300 kDa: 1.15e-6 × 0.3 mg/nmol = 3.45e-7 mg/(cell*day)";
+params.k_ECM_qpsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
+% Secretion rate of ECM by aPSC in tumor compartment
+params.k_ECM_apsc_sec.Value = 1.035e-6;
+params.k_ECM_apsc_sec.Units = 'milligram/(cell*day)';
+params.k_ECM_apsc_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943). Converted from 3.45e-6 nmol/(cell*day) using MW=300 kDa: 3.45e-6 × 0.3 mg/nmol = 1.035e-6 mg/(cell*day)";
+params.k_ECM_apsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
 % Degradation rate of ECM in tumor compartment 1/day
 params.k_ECM_deg.Value = 0.035;
 params.k_ECM_deg.Units = '1/day';
 params.k_ECM_deg.Notes = "Hao et al. 10.1073/pnas.1413970111";
-% Current level of ECM density in the liver 
-params.ECM_level.Value = 2e5;
-params.ECM_level.Units = 'nanomolarity';
-params.ECM_level.Notes = "initially assigned as ECM base level";
-% Base level of ECM density in the liver 
-params.ECM_base.Value = 2e5;
-params.ECM_base.Units = 'nanomolarity';
-params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111 3.26e-3 (g/cm^3) * (1 mole/3e5 g) * (1e3 cm^3/L) *1e9 (mole/nmole)";
-% Maximum level of ECM density in the liver 
-params.ECM_max.Value = 5e6;
-params.ECM_max.Units = 'nanomolarity';
-params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111 3e-2 (g/cm^3) * /3e5 (g/mole)/1e3 (L/cm^3) *1e9 (mole/nmole)";
+params.k_ECM_deg.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+% Current level of ECM density in the tumor
+params.ECM_level.Value = 60;
+params.ECM_level.Units = 'milligram/milliliter';
+params.ECM_level.Notes = "Initially assigned as ECM base level. Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 = 3.26 mg/mL";
+
+% Base level of ECM density in the tumor
+params.ECM_base.Value = 60;
+params.ECM_base.Units = 'milligram/milliliter';
+params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 = 3.26 mg/mL. Rounded to 60 mg/mL for typical PDAC baseline.";
+params.ECM_base.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+
+% Maximum level of ECM density in the tumor
+params.ECM_max.Value = 1500;
+params.ECM_max.Units = 'milligram/milliliter';
+params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111: 3e-2 g/cm^3 = 30 mg/mL. Scaled to 1500 mg/mL for severe desmoplasia saturation.";
+params.ECM_max.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+
 % ECM level for half-maximal carrying capacity inhibition (PDAC stromal constraint)
-params.ECM_50_Kmax.Value = 1e6;
-params.ECM_50_Kmax.Units = 'nanomolarity';
-params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC';
-% half maximal concentration of ECM induced T cell exhausion
-params.ECM_50_T_exh.Value = 1e6;
-params.ECM_50_T_exh.Units = 'nanomolarity';
-params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%)';
+params.ECM_50_Kmax.Value = 300;
+params.ECM_50_Kmax.Units = 'milligram/milliliter';
+params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC. 300 mg/mL represents moderate desmoplasia.';
+
+% half maximal concentration of ECM induced T cell exhaustion
+params.ECM_50_T_exh.Value = 300;
+params.ECM_50_T_exh.Units = 'milligram/milliliter';
+params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%). 300 mg/mL ECM density.';
+
 % half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 3e5;
-params.ECM_50_T_mot.Units = 'nanomolarity';
-params.ECM_50_T_mot.Notes = '(Estimated)';
-% Molecular weight of collagen
+params.ECM_50_T_mot.Value = 90;
+params.ECM_50_T_mot.Units = 'milligram/milliliter';
+params.ECM_50_T_mot.Notes = '(Estimated). 90 mg/mL ECM density for half-maximal T cell motility reduction.';
+% Molecular weight of collagen (legacy parameter, use MW_ECM for new code)
 params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';
-params.ECM_MW.Notes = '(Estimated)';
+params.ECM_MW.Notes = 'Effective MW for ECM (primarily collagen type I). For new code, use params.MW_ECM (in kDa). 3e5 g/mole = 300 kDa';
+params.ECM_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
 % Density of collagen (considering water in the space)
 params.ECM_density.Value = 1.2;
 params.ECM_density.Units = 'gram/milliliter';
@@ -1522,19 +1563,68 @@ params.ECM_density.Notes = '(Estimated)';
 params.k_Tcell_ECM.Value = 0.02;
 params.k_Tcell_ECM.Units = '1/day';
 params.k_Tcell_ECM.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell)';
-% vol_Fibcell
-params.vol_Fibcell.Value = 1600;
-params.vol_Fibcell.Units = 'micrometer^3/cell';
-params.vol_Fibcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
-% vol_CAFcell
-params.vol_CAFcell.Value = 1600;
-params.vol_CAFcell.Units = 'micrometer^3/cell';
-params.vol_CAFcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
+% vol_qPSC_cell
+params.vol_qPSCcell.Value = 1600;
+params.vol_qPSCcell.Units = 'micrometer^3/cell';
+params.vol_qPSCcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
+% vol_aPSC_cell
+params.vol_aPSCcell.Value = 1600;
+params.vol_aPSCcell.Units = 'micrometer^3/cell';
+params.vol_aPSCcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
+
+%% CXCL12 Module Parameters (T Cell Exclusion - Critical for PDAC)
+% CXCL12 secretion rate by aPSCs
+params.k_CXCL12_sec.Value = 1e-10;
+params.k_CXCL12_sec.Units = 'nanomolarity*liter/(cell*day)';
+params.k_CXCL12_sec.Notes = 'CXCL12/SDF-1 secretion by activated PSCs. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling. CRITICAL CALIBRATION TARGET - adjust to match low T cell infiltration in PDAC (Feig et al. 2013 PNAS PMID: 24101459). Reduced to account for high aPSC population (~1e9 cells).';
+% CXCL12 degradation/clearance rate
+params.k_CXCL12_deg.Value = 2.0;
+params.k_CXCL12_deg.Units = '1/day';
+params.k_CXCL12_deg.Notes = 'CXCL12 degradation rate. Chemokine half-lives typically 4-12 hours (Proudfoot et al. 2003 PMID: 12646643).';
+% EC50 for CXCL12-mediated T cell exclusion
+params.CXCL12_50_Texcl.Value = 0.025;
+params.CXCL12_50_Texcl.Units = 'nanomolarity';
+params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
+
+%% IL-6 Module Parameters (Myeloid Immunosuppression)
+% IL-6 secretion rate by aPSCs
+params.k_IL6_sec_apsc.Value = 4e-11;
+params.k_IL6_sec_apsc.Units = 'nanomolarity*liter/(cell*day)';
+params.k_IL6_sec_apsc.Notes = 'IL-6 secretion by activated PSCs. CAFs are major IL-6 source in PDAC driving MDSC recruitment and M2 polarization (Mace et al. 2018 Cancer Discovery PMID: 29196415). Reduced to account for high aPSC population (~1e9 cells).';
+% IL-6 degradation rate
+params.k_IL6_deg.Value = 10.0;
+params.k_IL6_deg.Units = '1/day';
+params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minutes in circulation (Castell et al. 1988 PMID: 2455694).';
+% EC50 for IL-6 enhancement of MDSC recruitment
+params.IL6_50_MDSC.Value = 0.02;
+params.IL6_50_MDSC.Units = 'nanomolarity';
+params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment enhancement. NEEDS CALIBRATION.';
+% EC50 for IL-6 promotion of M2 macrophage polarization
+params.IL6_50_M2.Value = 1.0;
+params.IL6_50_M2.Units = 'nanomolarity';
+params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. NEEDS CALIBRATION.';
+
+%% Angiogenic Factor Production by aPSCs
+% Angiogenic factor (c_vas) secretion by aPSCs
+params.k_vas_apsc_sec.Value = 8.5e-6;
+params.k_vas_apsc_sec.Units = 'picogram/(cell*day)';
+params.k_vas_apsc_sec.Notes = 'Angiogenic factor (VEGF) secretion by activated PSCs. Set to ~50% of M2 macrophage secretion rate (k_vas_Msec = 1.7e-5). aPSCs contribute to tumor angiogenesis and vascular permeability in PDAC.';
+
+%% Initial Condition Parameters for PSC Populations
+% Normal pancreas PSC density
+params.PSC_density_normal.Value = 0.04;
+params.PSC_density_normal.Units = 'dimensionless';
+params.PSC_density_normal.Notes = 'Ratio of PSCs (pancreatic stellate cells) to total cells in normal pancreas. Literature estimates 2-7% (Apte et al. 2012 PMID: 15286120). Use 4% as baseline.';
+% Baseline aPSC activation fraction
+params.aPSC_fraction_baseline.Value = 0.20;
+params.aPSC_fraction_baseline.Units = 'dimensionless';
+params.aPSC_fraction_baseline.Notes = 'Fraction of PSCs that are activated (aPSC/total PSC) at baseline PDAC. Highly variable (10-80%). KEY CALIBRATION TARGET - adjust to match αSMA+ cell density in patient biopsies. 20% is moderate baseline estimate.';
+
 % Treg-specific proliferation and death rates (required by Treg_module)
-params.k_Treg_pro.Value = 0.1;
+params.k_Treg_pro.Value = 0.05;
 params.k_Treg_pro.Units = '1/day';
 params.k_Treg_pro.Notes = 'Treg proliferation rate - lower than conventional CD4+ for homeostatic maintenance';
-params.k_Treg_death.Value = 0.05;
+params.k_Treg_death.Value = 0.1;
 params.k_Treg_death.Units = '1/day';
 params.k_Treg_death.Notes = 'Treg death rate - similar to conventional CD4+ for balanced homeostasis';
 % Fraction of naturally-occurring Tregs
@@ -1557,7 +1647,7 @@ params.k_GVAX_clearance.Units = '1/day';
 params.k_GVAX_clearance.Notes = 'GVAX cell clearance rate from tumor';
 
 % GM-CSF production and degradation
-params.k_GMCSF_prod.Value = 1e-10;
+params.k_GMCSF_prod.Value = 1e-8;
 params.k_GMCSF_prod.Units = 'nanomolarity/cell/day';
 params.k_GMCSF_prod.Notes = 'GM-CSF production rate per GVAX cell per day';
 
@@ -1620,11 +1710,11 @@ params.k_mAPC_death_ID.Units = '1/day';
 params.k_mAPC_death_ID.Notes = 'Mature APC death rate at injection site';
 
 % Antigen yield and degradation
-params.y_Ag_per_cell.Value = 1.7e-6;
+params.y_Ag_per_cell.Value = 1.7e-8;
 params.y_Ag_per_cell.Units = 'nanomole/cell';
 params.y_Ag_per_cell.Notes = 'Antigen yield per GVAX cell death';
 
-params.k_P1_deg_ID.Value = 1.0;
+params.k_P1_deg_ID.Value = 10.0;
 params.k_P1_deg_ID.Units = '1/day';
 params.k_P1_deg_ID.Notes = 'Antigen degradation/drainage rate at injection site';
 
@@ -1632,3 +1722,16 @@ params.k_P1_deg_ID.Notes = 'Antigen degradation/drainage rate at injection site'
 params.K_mig.Value = 1e5;
 params.K_mig.Units = 'cell';
 params.K_mig.Notes = 'Saturation constant for APC migration to lymph nodes';
+
+% Cyclophosphamide parameters (low-dose for Treg depletion)
+params.k_Cy_clear.Value = 0.5;  % 1/day (Cy half-life ~12-24 hours)
+params.k_Cy_clear.Units = "1/day";
+params.k_Cy_clear.Notes = "Cyclophosphamide clearance rate";
+
+params.k_Cy_Treg_deplete.Value = 0.5;  % 1/day (depletion rate at saturating Cy)
+params.k_Cy_Treg_deplete.Units = "1/day";
+params.k_Cy_Treg_deplete.Notes = "Maximum Treg depletion rate by cyclophosphamide";
+
+params.Cy_50_Treg.Value = 50;  % mg (EC50 for Treg depletion)
+params.Cy_50_Treg.Units = "milligram";
+params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion";

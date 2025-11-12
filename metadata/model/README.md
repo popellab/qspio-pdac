@@ -1,8 +1,10 @@
-# Model Context Files
+# Model Data Export for LLM Workflows
 
 ## Overview
 
-This directory contains model-specific context files used for parameter extraction and test statistic generation workflows.
+This directory contains tools for exporting model data to qsp-llm-workflows for parameter extraction and test statistic generation.
+
+**For complete instructions**, see [EXPORT_FOR_LLM_WORKFLOWS.md](EXPORT_FOR_LLM_WORKFLOWS.md)
 
 ## Files
 
@@ -43,7 +45,7 @@ This directory contains model-specific context files used for parameter extracti
 
 The `model_context.txt` file is used by:
 
-- `metadata/data/generate_test_statistic_csv.py` - Includes model context in test statistic batch requests
+- `qsp-llm-workflows/scripts/prepare/enrich_test_statistic_csv.py` - Includes model context in test statistic batch requests
 - LLM parameter extraction workflows - Provides context for extracting parameters from literature
 
 ## Updating

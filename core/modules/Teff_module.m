@@ -150,6 +150,11 @@ H_ECM_T_exh = addparameter(model,'H_ECM_T_exh',1,'ValueUnits','dimensionless','C
 addrule(model,'H_ECM_T_exh = ECM_level/(ECM_50_T_exh+ECM_level)','repeatedAssignment');
 addrule(model,'H_ECM_T_mot = ECM_level/(ECM_50_T_mot+ECM_level)','repeatedAssignment');
 
+% CXCL12-mediated T cell exclusion (PDAC-specific)
+% Create Hill function (will be 0 unless rule is added by fibroblast module)
+H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for CXCL12-mediated T cell exclusion');
+% Rule will be added by fibroblast_module_enhanced if CXCL12 exists
+
 try % only add once
     k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units, 'Notes', 'Rate of T cell death by Tregs ');
     k_Treg.UserData.Source = params.k_Treg.Notes;
@@ -280,10 +285,10 @@ reaction = addreaction(model,'V_C.T -> V_P.T');
 reaction = addreaction(model,'V_P.T -> V_C.T');
     set(reaction,'ReactionRate','q_CD8_P_out*V_P.T');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
-% Central & tumor
+% Central & tumor (with CXCL12-mediated exclusion for PDAC)
 reaction = addreaction(model,'V_C.T -> V_T.T');
-    set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.T*(C_total^2/(C_total^2 + Kc_rec))');
-    set(reaction,'Notes','T cell transport into the tumor compartment');
+    set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.T*(C_total^2/(C_total^2 + Kc_rec))*(1-H_CXCL12_Texcl)');
+    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion)');
 % Central & LN
 reaction = addreaction(model,'V_LN.T -> V_C.T');
     set(reaction,'ReactionRate','q_CD8_LN_out*V_LN.T');

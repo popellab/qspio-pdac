@@ -77,7 +77,7 @@ set(config.SolverOptions,'MaxStep',1);
 % IC Simulation
 t_ic_start = tic;
 if ((Debug)&&(~isempty(Variant)))
-    simData = sbiosimulate(model,Variant);
+    simData = sbiosimulate(model, Variant);
 elseif ((Debug)&&(isempty(Variant)))
     simData = sbiosimulate(model);
 elseif ((~Debug)&&(isempty(Variant)))
@@ -95,7 +95,7 @@ elseif ((~Debug)&&(isempty(Variant)))
     %}
 elseif ((~Debug)&&(~isempty(Variant)))
     try
-        simData = sbiosimulate(model,Variant);
+        simData = sbiosimulate(model, Variant);
     catch
         % disp('There was an error while finding the initial conditions');
         model_out = copyobj(model);
@@ -195,6 +195,17 @@ else
     % Set model.Species(i) from simData column i
     % This assumes species are in the same order in both model and simData
     for i = 1:length(model.Species)
+        % Skip Treg and naive T cell species to preserve module-initialized values
+        % This prevents artificial Treg expansion and naive T cell depletion during
+        % the 8000-day equilibration, maintaining PDAC's immunologically "cold" baseline
+        species_name = model.Species(i).Name;
+        if strcmp(species_name, 'Treg')
+            continue; % Preserve Treg initial values (typically 0)
+        end
+        if strcmp(species_name, 'nCD8') || strcmp(species_name, 'nT')
+            continue; % Preserve naive T cell pools at designed levels
+        end
+
         % Boundary check
         if i > size(simData.Data, 2)
             continue; % Skip if simData doesn't have this many columns
