@@ -4,20 +4,31 @@ This directory contains scripts for the QSP model metadata workflow.
 
 ## Quick Start: Extraction Workflow
 
-**Goal**: Generate extraction CSV for LLM parameter extraction after model changes.
+**Goal**: Export model definitions for LLM parameter extraction after model changes.
 
-**Command**:
+**Command** (run from qspio-pdac directory):
 ```bash
-python metadata/model/generate_extraction_csv.py . core/base/immune_oncology_model_core.m \
-  -o output/ --estimate-type parameter_estimates --all
+# Export model definitions using qsp-llm-workflows script
+python ../qsp-llm-workflows/scripts/export_model_definitions.py \
+  --matlab-model projects/pdac_2025/immune_oncology_model_PDAC.m \
+  --output model_definitions.json
 ```
 
- 
-
 **What it does**:
-1. Exports model definitions from SimBiology
-2. Generates CSV with full model context (reactions, species, descriptions)
-3. Each parameter has a content hash for version tracking
+1. Exports parameter definitions from SimBiology model
+2. Includes units, descriptions, and model context (reactions, rules, related parameters)
+3. Saves as JSON for use with qsp-llm-workflows enrichment scripts
+
+**Next step**: Use with qsp-llm-workflows enrichment:
+```bash
+cd ../qsp-llm-workflows
+python scripts/prepare/enrich_parameter_csv.py \
+  simple_input.csv \
+  ../qspio-pdac/model_definitions.json \
+  PDAC
+```
+
+**Note**: The export script now lives in qsp-llm-workflows for reusability across QSP projects.
 
 ## Scripts Overview
 
@@ -62,64 +73,46 @@ python metadata/aggregate_test_statistics.py \
 
 ### Core Extraction Workflow
 
-**`generate_extraction_csv.py`** ⭐ **MAIN INTERFACE**
-- **Purpose**: Generate extraction CSV for LLM workflows
-- **Usage**: `python metadata/model/generate_extraction_csv.py <cancer_type> <model> -o <output> --estimate-type <type>`
-- **When to use**: After making model changes, to prepare for parameter extraction
-- **Dependencies**: Uses `export_model_definitions.py`, `storage_query.py`, and `hash_utils.py`
+**Model definition export** now lives in **qsp-llm-workflows** for reusability across QSP projects.
 
-**`export_model_definitions.py`**
-- **Purpose**: Export model definitions from SimBiology to YAML
-- **Usage**: Called by `generate_extraction_csv.py` (can also use directly)
-- **What it exports**: Parameters with units, descriptions, model_context, derived_from
-- **Dependencies**: Requires `hash_utils.py`, `export_model_definitions.m`, `parameterReactionTableExtended.m`
-
-**`hash_utils.py`**
-- **Purpose**: Content-based hashing for parameter definitions
-- **Functions**: `compute_definition_hash()`, `generate_filename()`, etc.
-- **Used by**: `export_model_definitions.py`
-
-**`export_model_definitions.m`** (MATLAB)
-- **Purpose**: MATLAB function to export SimBiology model data
-- **Called by**: `export_model_definitions.py` via MATLAB subprocess
-- **Exports**: CSV files with parameters, species, and model context
-
-**`parameterReactionTableExtended.m`** (MATLAB)
-- **Purpose**: Extract parameter-reaction relationships from SimBiology
-- **Called by**: `export_model_definitions.m`
-- **Returns**: Table with reactions, rules, parameters, and species
+See qsp-llm-workflows documentation for details:
+- `scripts/export_model_definitions.py` - Main export script
+- `scripts/lib/model_definition_exporter.py` - Export class
+- `scripts/matlab/export_model_definitions.m` - MATLAB export function
+- `scripts/matlab/parameterReactionTableExtended.m` - MATLAB helper
 
 ## Scripts Reference
 
-### Main Workflow Script
+### Aggregation Scripts (qspio-pdac)
 
-**`generate_extraction_csv.py`** ⭐
-- **Purpose**: Main interface for generating extraction CSV for LLM parameter extraction workflows
-- **Usage**: `python metadata/model/generate_extraction_csv.py --help` for examples
+**`aggregate_quick_estimates.py`**
+- **Purpose**: Pool quick parameter estimates from multiple LLM derivations
+- **Usage**: `python metadata/aggregate_quick_estimates.py extraction_input.csv quick_estimates_dir output_dir`
+- **Returns**: CSV with pooled estimates and 95% confidence intervals
+
+**`aggregate_test_statistics.py`**
+- **Purpose**: Pool test statistic distributions from multiple literature sources
+- **Usage**: `python metadata/aggregate_test_statistics.py test_statistic_input.csv test_statistics_dir output_dir`
+- **Returns**: CSV with pooled distributions and inverse-variance weighting
+
+### Export Scripts (qsp-llm-workflows)
+
+**Model definition export scripts are now in qsp-llm-workflows** for reusability.
+
+**`export_model_definitions.py`** ⭐
+- **Purpose**: Export model definitions to JSON for parameter extraction workflows
+- **Usage**: `python ../qsp-llm-workflows/scripts/export_model_definitions.py --matlab-model <model.m> --output <output.json>`
 - **Key Features**:
-  - Filter by parameter status (new/changed/missing/all)
-  - Integration with qsp-metadata-storage
-  - Support for alternate parameter files (e.g., with extended descriptions)
+  - Extracts parameters with units, descriptions, and model context
   - Automatic content-based hash generation
+  - Output ready for CSV enrichment scripts
 
-### Supporting Python Scripts
+### Supporting Scripts
 
-**`export_model_definitions.py`**
-- **Purpose**: Export parameter definitions from SimBiology models
-- **Called by**: `generate_extraction_csv.py`
-- **Returns**: Dictionary of parameter definitions with context and hashes
-
-**`storage_query.py`**
-- **Purpose**: Query qsp-metadata-storage to determine parameter extraction status
-- **Called by**: `generate_extraction_csv.py`
-- **Returns**: Categorized parameters (new/changed/missing/current)
-
-**`hash_utils.py`**
+**`hash_utils.py`** (in qsp-llm-workflows)
 - **Purpose**: Content-based hashing and filename generation
-- **Called by**: `export_model_definitions.py`
+- **Called by**: Model definition exporter
 - **Returns**: Deterministic hashes for parameter context
-
-### Supporting MATLAB Scripts
 
 ## Dependencies
 
@@ -138,29 +131,62 @@ python metadata/aggregate_test_statistics.py \
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│  EXTRACTION WORKFLOW (Model → Extraction CSV)           │
+│  EXPORT WORKFLOW (Model → JSON Definitions)             │
+│  (Scripts in qsp-llm-workflows)                         │
 └──────────────────────────────────────────────────────────┘
 
-Model Changes
+Model Changes in qspio-pdac
      │
      ▼
-[generate_extraction_csv.py] ⭐ MAIN INTERFACE
+[export_model_definitions.py] ⭐ (in qsp-llm-workflows)
      │
-     ├──▶ [export_model_definitions.py]
-     │         │
-     │         ├──▶ [export_model_definitions.m] (MATLAB)
-     │         │         └──▶ [parameterReactionTableExtended.m]
-     │         │
-     │         └──▶ [hash_utils.py]
+     └──▶ [ModelDefinitionExporter]
+               │
+               ├──▶ [export_model_definitions.m] (MATLAB)
+               │         └──▶ [parameterReactionTableExtended.m]
+               │
+               └──▶ [hash_utils.py]
      │
-     ├──▶ [storage_query.py]
-     │         └──▶ qsp-metadata-storage/parameter_estimates/
+     ▼
+model_definitions.json (in qspio-pdac)
+     │
+     ▼
+(ready for qsp-llm-workflows enrichment)
+
+┌──────────────────────────────────────────────────────────┐
+│  ENRICHMENT WORKFLOW (in qsp-llm-workflows)             │
+└──────────────────────────────────────────────────────────┘
+
+model_definitions.json + simple_input.csv
+     │
+     ▼
+[enrich_parameter_csv.py]
      │
      ▼
 <cancer_type>_extraction_input_<hash>.csv
      │
      ▼
-(ready for LLM extraction workflow in qsp-llm-workflows)
+[run_extraction_workflow.py]
+
+┌──────────────────────────────────────────────────────────┐
+│  AGGREGATION WORKFLOW (in qspio-pdac)                   │
+└──────────────────────────────────────────────────────────┘
+
+Quick Estimates from qsp-metadata-storage
+     │
+     ▼
+[aggregate_quick_estimates.py]
+     │
+     ▼
+Pooled parameter estimates CSV
+
+Test Statistics from qsp-metadata-storage
+     │
+     ▼
+[aggregate_test_statistics.py]
+     │
+     ▼
+Pooled test statistics CSV
 ```
 
 ## File Locations
