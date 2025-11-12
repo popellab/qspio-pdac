@@ -8,7 +8,7 @@
 %                     - drugName_schedule [start,interval,repeat]
 %                     - patientWeight (kg)
 %
-%       vaild drugName values: nivolumab, atezolizumab, ipilimumab, pembrolizumab, entinostat, nab-paclitaxel, tremelimumab, GVAX
+%       vaild drugName values: nivolumab, atezolizumab, ipilimumab, pembrolizumab, entinostat, nab-paclitaxel, tremelimumab, GVAX, Cy
 %
 % Outputs: dosing -- SimBiology model object with new antigen module
 
@@ -59,6 +59,9 @@ addParameter(in,'aCD47_schedule',[0,7,57]);
 % GVAX
 addParameter(in,'GVAX_dose',5e8); % 5e8 cells per vaccination (typical clinical dose)
 addParameter(in,'GVAX_schedule',[14,21,6]); % Prime at day 14, boost every 21 days, 6 total doses
+% Cyclophosphamide (low-dose for Treg depletion)
+addParameter(in,'Cy_dose',200); % 200 mg/m2 (typical low-dose for Treg depletion)
+addParameter(in,'Cy_schedule',[13,21,6]); % Day 13 (1 day before GVAX), every 21 days, 6 doses
 % Patient Weight
 addParameter(in,'patientWeight',80);
 % Patient Body Surface area
@@ -98,6 +101,9 @@ schedule_aCD47 = in.Results.aCD47_schedule;
 % GVAX
 dose_GVAX = in.Results.GVAX_dose;
 schedule_GVAX = in.Results.GVAX_schedule;
+% Cyclophosphamide
+dose_Cy = in.Results.Cy_dose;
+schedule_Cy = in.Results.Cy_schedule;
 % Patient Weight
 patient_weight = in.Results.patientWeight;
 % Patient BSA
@@ -248,6 +254,14 @@ doseObj_GVAX.TimeUnits = 'day';
 doseObj_GVAX.RepeatCount = schedule_GVAX(3);
 doseObj_GVAX.Active = true;
 
+% Cyclophosphamide (low-dose for Treg depletion)
+doseObj_Cy = sbiodose('Cy','Amount',dose_Cy*patient_BSA,'AmountUnits','milligram','TargetName','V_C.Cy');
+doseObj_Cy.StartTime = schedule_Cy(1);
+doseObj_Cy.Interval = schedule_Cy(2);
+doseObj_Cy.TimeUnits = 'day';
+doseObj_Cy.RepeatCount = schedule_Cy(3);
+doseObj_Cy.Active = true;
+
 % Dose Schedule Array
 dose_schedule(N) = sbiodose('empty'); % preallocate array
 for i = 1:N
@@ -274,6 +288,8 @@ for i = 1:N
             dose_schedule(i) = doseObj_aCD47;
         case 'GVAX'
             dose_schedule(i) = doseObj_GVAX;
+        case {'Cy','cyclophosphamide','Cyclophosphamide'}
+            dose_schedule(i) = doseObj_Cy;
         otherwise
             error('No match for drug name');
     end

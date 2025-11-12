@@ -1621,10 +1621,10 @@ params.aPSC_fraction_baseline.Units = 'dimensionless';
 params.aPSC_fraction_baseline.Notes = 'Fraction of PSCs that are activated (aPSC/total PSC) at baseline PDAC. Highly variable (10-80%). KEY CALIBRATION TARGET - adjust to match αSMA+ cell density in patient biopsies. 20% is moderate baseline estimate.';
 
 % Treg-specific proliferation and death rates (required by Treg_module)
-params.k_Treg_pro.Value = 0.1;
+params.k_Treg_pro.Value = 0.05;
 params.k_Treg_pro.Units = '1/day';
 params.k_Treg_pro.Notes = 'Treg proliferation rate - lower than conventional CD4+ for homeostatic maintenance';
-params.k_Treg_death.Value = 0.05;
+params.k_Treg_death.Value = 0.1;
 params.k_Treg_death.Units = '1/day';
 params.k_Treg_death.Notes = 'Treg death rate - similar to conventional CD4+ for balanced homeostasis';
 % Fraction of naturally-occurring Tregs
@@ -1722,3 +1722,16 @@ params.k_P1_deg_ID.Notes = 'Antigen degradation/drainage rate at injection site'
 params.K_mig.Value = 1e5;
 params.K_mig.Units = 'cell';
 params.K_mig.Notes = 'Saturation constant for APC migration to lymph nodes';
+
+% Cyclophosphamide parameters (low-dose for Treg depletion)
+params.k_Cy_clear.Value = 0.5;  % 1/day (Cy half-life ~12-24 hours)
+params.k_Cy_clear.Units = "1/day";
+params.k_Cy_clear.Notes = "Cyclophosphamide clearance rate";
+
+params.k_Cy_Treg_deplete.Value = 0.5;  % 1/day (depletion rate at saturating Cy)
+params.k_Cy_Treg_deplete.Units = "1/day";
+params.k_Cy_Treg_deplete.Notes = "Maximum Treg depletion rate by cyclophosphamide";
+
+params.Cy_50_Treg.Value = 50;  % mg (EC50 for Treg depletion)
+params.Cy_50_Treg.Units = "milligram";
+params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion";

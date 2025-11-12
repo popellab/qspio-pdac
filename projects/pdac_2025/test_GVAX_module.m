@@ -29,12 +29,29 @@ fprintf('\n=== Setting up base model ===\n');
 % Setup base model
 immune_oncology_model_PDAC;
 
-% Verify GVAX components were added
+% Verify GVAX + Cyclophosphamide components were added
 % Search for GVAX_cells species in V_ID (intradermal injection site)
 gvax_cells = sbioselect(model, 'Name', 'GVAX_cells', 'Type', 'species');
 k_gvax_clearance = sbioselect(model, 'Name', 'k_GVAX_clearance', 'Type', 'parameter');
 k_gmcsf_prod = sbioselect(model, 'Name', 'k_GMCSF_prod', 'Type', 'parameter');
 k_apc_recruit_id = sbioselect(model, 'Name', 'k_APC_recruit_ID', 'Type', 'parameter');
+
+% Check for cyclophosphamide components
+cy_species = sbioselect(model, 'Name', 'Cy', 'Type', 'species');
+k_cy_clear = sbioselect(model, 'Name', 'k_Cy_clear', 'Type', 'parameter');
+k_cy_treg_deplete = sbioselect(model, 'Name', 'k_Cy_Treg_deplete', 'Type', 'parameter');
+
+if ~isempty(cy_species) && ~isempty(k_cy_clear) && ~isempty(k_cy_treg_deplete)
+    fprintf('✅ Cyclophosphamide module components successfully added\n');
+    fprintf('   Cy species: %.0f mg (in %s)\n', get(cy_species, 'InitialAmount'), get(cy_species.Parent, 'Name'));
+    fprintf('   k_Cy_clear: %.3f 1/day\n', get(k_cy_clear, 'Value'));
+    fprintf('   k_Cy_Treg_deplete: %.3f 1/day\n', get(k_cy_treg_deplete, 'Value'));
+else
+    fprintf('❌ Cyclophosphamide module components not all found:\n');
+    fprintf('   Cy species: %s\n', mat2str(~isempty(cy_species)));
+    fprintf('   k_Cy_clear: %s\n', mat2str(~isempty(k_cy_clear)));
+    fprintf('   k_Cy_Treg_deplete: %s\n', mat2str(~isempty(k_cy_treg_deplete)));
+end
 
 % Verify it's in the correct compartment (V_ID for intradermal injection)
 if ~isempty(gvax_cells)
@@ -156,15 +173,19 @@ for i = 1:length(gvax_schedules)
     % Create model copy
     test_model = copyobj(model);
     
-    % Setup GVAX dosing schedule using schedule_dosing
+    % Setup GVAX + Cy dosing schedule using schedule_dosing
     dose_schedule = [];
     if ~isempty(schedule.times)
         % Convert schedule to the format expected by schedule_dosing
         gvax_dose = schedule.strengths(1); % Direct cell count
         gvax_schedule = [schedule.times(1), 21, length(schedule.times)-1]; % [start, interval, repeat]
-        
-        % Use existing schedule_dosing function
-        dose_schedule = schedule_dosing('GVAX', 'GVAX_dose', gvax_dose, 'GVAX_schedule', gvax_schedule);
+        cy_schedule = [schedule.times(1)-1, 21, length(schedule.times)-1]; % 1 day before GVAX
+
+        % Use existing schedule_dosing function with both GVAX and Cy
+        dose_schedule = schedule_dosing({'GVAX', 'Cy'}, ...
+            'GVAX_dose', gvax_dose, 'GVAX_schedule', gvax_schedule, ...
+            'Cy_dose', 200, 'Cy_schedule', cy_schedule, ...
+            'patientBSA', 1.9);
     end
     
     % Configure simulation
@@ -716,9 +737,268 @@ if length(results_schedules) >= 2 && ~isempty(results_schedules{2})
     end
 end
 
+%% Key Metrics Statistics
+fprintf('\n=== Key Simulation Metrics ===\n');
+
+% Tumor burden
+try
+    C1 = select(gvax_result, {'Name', 'C1'});
+    VT = select(gvax_result, {'Name', 'V_T'});
+
+    fprintf('\n📈 Tumor Burden:\n');
+    if ~isempty(C1)
+        pct_change_C1 = ((C1.Data(end) - C1.Data(1))/C1.Data(1))*100;
+        fprintf('   Cancer cells (C1): %.2e → %.2e cells (%+.1f%%)\n', ...
+            C1.Data(1), C1.Data(end), pct_change_C1);
+        fprintf('      Target: Decrease\n');
+    end
+    if ~isempty(VT)
+        pct_change_VT = ((VT.Data(end) - VT.Data(1))/VT.Data(1))*100;
+        fprintf('   Tumor volume (V_T): %.3f → %.3f mL (%+.1f%%)\n', ...
+            VT.Data(1), VT.Data(end), pct_change_VT);
+    end
+catch
+    fprintf('   (Unable to extract tumor burden metrics)\n');
+end
+
+% GVAX products
+try
+    fprintf('\n💉 GVAX Products:\n');
+
+    GMCSF = select(gvax_result, {'Name', 'GMCSF', 'Compartment', 'V_ID'});
+    if ~isempty(GMCSF)
+        fprintf('   GM-CSF (V_ID): Peak %.3f nM, Final %.3f nM\n', ...
+            max(GMCSF.Data), GMCSF.Data(end));
+        fprintf('      Target: >0.05 nM for APC recruitment\n');
+    end
+
+    P1 = select(gvax_result, {'Name', 'P1_GVAX', 'Compartment', 'V_ID'});
+    if ~isempty(P1)
+        fprintf('   P1_GVAX (V_ID): Peak %.1f nM, Final %.3f nM\n', ...
+            max(P1.Data), P1.Data(end));
+        fprintf('      Target: 1-10 nM for effective presentation\n');
+        if max(P1.Data) < 1
+            fprintf('      ⚠️ Peak P1_GVAX < 1 nM - may be insufficient\n');
+        elseif max(P1.Data) > 10
+            fprintf('      ⚠️ Peak P1_GVAX > 10 nM - may be excessive\n');
+        else
+            fprintf('      ✅ Peak P1_GVAX in target range\n');
+        end
+    end
+catch
+    fprintf('   (Unable to extract GVAX product metrics)\n');
+end
+
+% APC dynamics
+try
+    fprintf('\n🎯 APC Dynamics:\n');
+
+    APC_ID = select(gvax_result, {'Name', 'APC', 'Compartment', 'V_ID'});
+    if ~isempty(APC_ID)
+        fprintf('   APCs (V_ID): %.2e → Peak %.2e → Final %.2e cells\n', ...
+            APC_ID.Data(1), max(APC_ID.Data), APC_ID.Data(end));
+        fprintf('      Target: >1e6 cells for vaccine response\n');
+        if max(APC_ID.Data) > 1e6
+            fprintf('      ✅ Strong APC recruitment to injection site\n');
+        else
+            fprintf('      ⚠️ Weak APC recruitment (<1e6)\n');
+        end
+    end
+
+    mAPC_LN = select(gvax_result, {'Name', 'mAPC', 'Compartment', 'V_LN'});
+    if ~isempty(mAPC_LN)
+        fprintf('   mAPCs (V_LN): %.2e → Peak %.2e → Final %.2e cells\n', ...
+            mAPC_LN.Data(1), max(mAPC_LN.Data), mAPC_LN.Data(end));
+        fprintf('      Target: >1e5 cells for T cell priming\n');
+        if max(mAPC_LN.Data) > 1e5
+            fprintf('      ✅ Sufficient mAPC migration to LN\n');
+        else
+            fprintf('      ⚠️ Low mAPC migration (<1e5)\n');
+        end
+    end
+catch
+    fprintf('   (Unable to extract APC metrics)\n');
+end
+
+% T cell activation & infiltration
+try
+    fprintf('\n🦠 T Cell Activation & Infiltration:\n');
+
+    nCD8 = select(gvax_result, {'Name', 'nCD8', 'Compartment', 'V_LN'});
+    if ~isempty(nCD8)
+        depletion_pct = (1 - min(nCD8.Data)/nCD8.Data(1))*100;
+        fprintf('   Naive CD8 (V_LN): %.2e → Min %.2e cells/clone\n', ...
+            nCD8.Data(1), min(nCD8.Data));
+        fprintf('      Depletion: %.1f%% (Target: >20%% for strong activation)\n', depletion_pct);
+        if depletion_pct > 20
+            fprintf('      ✅ Strong T cell activation\n');
+        else
+            fprintf('      ⚠️ Weak T cell activation\n');
+        end
+    end
+
+    CD8_T = select(gvax_result, {'Name', 'CD8', 'Compartment', 'V_T'});
+    if ~isempty(CD8_T)
+        fold_increase = CD8_T.Data(end)/max(CD8_T.Data(1), 1);
+        fprintf('   CD8 T cells (V_T): %.2e → Peak %.2e → Final %.2e cells\n', ...
+            CD8_T.Data(1), max(CD8_T.Data), CD8_T.Data(end));
+        fprintf('      Fold change: %.1fx\n', fold_increase);
+    end
+
+    if ~isempty(CD8_T)
+        C1 = select(gvax_result, {'Name', 'C1'});
+        if ~isempty(C1)
+            cd8_cancer_ratio = CD8_T.Data ./ C1.Data;
+            fprintf('   CD8/Cancer ratio: %.4f → Peak %.4f → Final %.4f\n', ...
+                cd8_cancer_ratio(1), max(cd8_cancer_ratio), cd8_cancer_ratio(end));
+            fprintf('      Target: >0.01 for effective infiltration\n');
+            if cd8_cancer_ratio(end) > 0.01
+                fprintf('      ✅ Effective T cell infiltration\n');
+            else
+                fprintf('      ⚠️ Low T cell infiltration (<0.01)\n');
+            end
+        end
+    end
+catch
+    fprintf('   (Unable to extract T cell metrics)\n');
+end
+
+% T cell dysfunction
+try
+    fprintf('\n⚠️  T Cell Dysfunction:\n');
+
+    CD8_exh = select(gvax_result, {'Name', 'CD8_exh', 'Compartment', 'V_T'});
+    CD8_T = select(gvax_result, {'Name', 'CD8', 'Compartment', 'V_T'});
+    if ~isempty(CD8_exh) && ~isempty(CD8_T)
+        exh_fraction_initial = CD8_exh.Data(1) ./ (CD8_T.Data(1) + CD8_exh.Data(1) + 1);
+        exh_fraction_final = CD8_exh.Data(end) ./ (CD8_T.Data(end) + CD8_exh.Data(end) + 1);
+        fprintf('   CD8 exhaustion: %.1f%% → %.1f%% (Target: <50%%)\n', ...
+            exh_fraction_initial*100, exh_fraction_final*100);
+        if exh_fraction_final > 0.5
+            fprintf('      ⚠️ >50%% CD8 exhausted - effector function compromised\n');
+        else
+            fprintf('      ✅ Exhaustion within acceptable range\n');
+        end
+    end
+catch
+    fprintf('   (Unable to extract exhaustion metrics)\n');
+end
+
+% Immunosuppression
+try
+    fprintf('\n🛡️ Immunosuppressive Cells:\n');
+
+    Treg = select(gvax_result, {'Name', 'Treg', 'Compartment', 'V_T'});
+    if ~isempty(Treg)
+        fprintf('   Tregs (V_T): %.2e → Peak %.2e → Final %.2e cells\n', ...
+            Treg.Data(1), max(Treg.Data), Treg.Data(end));
+    end
+
+    if ~isempty(Treg)
+        CD8_T = select(gvax_result, {'Name', 'CD8', 'Compartment', 'V_T'});
+        if ~isempty(CD8_T)
+            treg_cd8_ratio = Treg.Data ./ (CD8_T.Data + 1);
+            fprintf('   Treg/CD8 ratio: %.2f → Peak %.2f → Final %.2f\n', ...
+                treg_cd8_ratio(1), max(treg_cd8_ratio), treg_cd8_ratio(end));
+            fprintf('      Target: <0.5 for effective immunity\n');
+            if treg_cd8_ratio(end) > 0.5
+                fprintf('      ⚠️ High Treg/CD8 ratio - strong suppression\n');
+            else
+                fprintf('      ✅ Treg/CD8 ratio acceptable\n');
+            end
+        end
+    end
+
+    MDSC = select(gvax_result, {'Name', 'MDSC', 'Compartment', 'V_T'});
+    if ~isempty(MDSC)
+        fprintf('   MDSCs (V_T): %.2e → %.2e cells (Target: Low)\n', ...
+            MDSC.Data(1), MDSC.Data(end));
+    end
+catch
+    fprintf('   (Unable to extract immunosuppressive cell metrics)\n');
+end
+
+% Myeloid cells
+try
+    fprintf('\n🔬 Myeloid Cell Polarization:\n');
+
+    M1 = select(gvax_result, {'Name', 'Mac_M1', 'Compartment', 'V_T'});
+    M2 = select(gvax_result, {'Name', 'Mac_M2', 'Compartment', 'V_T'});
+
+    if ~isempty(M1)
+        fprintf('   M1 macrophages: %.2e → %.2e cells (Target: High)\n', ...
+            M1.Data(1), M1.Data(end));
+    end
+    if ~isempty(M2)
+        fprintf('   M2 macrophages: %.2e → %.2e cells (Target: Low)\n', ...
+            M2.Data(1), M2.Data(end));
+    end
+
+    if ~isempty(M1) && ~isempty(M2)
+        m2_m1_ratio_initial = M2.Data(1) / max(M1.Data(1), 1);
+        m2_m1_ratio_final = M2.Data(end) / max(M1.Data(end), 1);
+        fprintf('   M2/M1 ratio: %.2f → %.2f (Target: <1.0)\n', ...
+            m2_m1_ratio_initial, m2_m1_ratio_final);
+        if m2_m1_ratio_final > 1
+            fprintf('      ⚠️ M2-dominant (pro-tumor)\n');
+        else
+            fprintf('      ✅ M1-dominant (anti-tumor)\n');
+        end
+    end
+catch
+    fprintf('   (Unable to extract myeloid cell metrics)\n');
+end
+
+% TME factors
+try
+    fprintf('\n🌐 Tumor Microenvironment Factors:\n');
+
+    CXCL12 = select(gvax_result, {'Name', 'CXCL12', 'Compartment', 'V_T'});
+    if ~isempty(CXCL12)
+        fprintf('   CXCL12: %.3f → %.3f nM (Target: <5 nM for infiltration)\n', ...
+            CXCL12.Data(1), CXCL12.Data(end));
+        if CXCL12.Data(end) > 5
+            fprintf('      ⚠️ High CXCL12 - T cell exclusion active\n');
+        else
+            fprintf('      ✅ CXCL12 permissive for T cell infiltration\n');
+        end
+    end
+
+    TGFb = select(gvax_result, {'Name', 'TGFb', 'Compartment', 'V_T'});
+    if ~isempty(TGFb)
+        fprintf('   TGF-β: %.3f → %.3f nM (Target: <0.1 nM)\n', ...
+            TGFb.Data(1), TGFb.Data(end));
+        if TGFb.Data(end) > 0.1
+            fprintf('      ⚠️ Elevated TGF-β - drives Treg expansion and CD8 suppression\n');
+        else
+            fprintf('      ✅ TGF-β in acceptable range\n');
+        end
+    end
+
+    IL2 = select(gvax_result, {'Name', 'IL2', 'Compartment', 'V_T'});
+    if ~isempty(IL2)
+        fprintf('   IL-2: Peak %.3f nM, Final %.3f nM (Target: >0.1 nM)\n', ...
+            max(IL2.Data), IL2.Data(end));
+        if max(IL2.Data) > 0.1
+            fprintf('      ✅ Sufficient IL-2 for T cell expansion\n');
+        else
+            fprintf('      ⚠️ Low IL-2 - may limit T cell proliferation\n');
+        end
+    end
+
+    ECM = select(gvax_result, {'Name', 'ECM', 'Compartment', 'V_T'});
+    if ~isempty(ECM)
+        ecm_pct_change = ((ECM.Data(end) - ECM.Data(1))/ECM.Data(1))*100;
+        fprintf('   ECM: %.2e → %.2e nmol (%+.1f%%, Target: Low/Decrease)\n', ...
+            ECM.Data(1), ECM.Data(end), ecm_pct_change);
+    end
+catch
+    fprintf('   (Unable to extract TME factor metrics)\n');
+end
+
 fprintf('\n=== GVAX Testing Complete ===\n');
 fprintf('\nNext steps:\n');
-fprintf('  1. Run test_GVAX_key_metrics_viz.m for detailed visualizations\n');
+fprintf('  1. Review key metrics above\n');
 fprintf('  2. Verify GM-CSF drives APC recruitment to injection site\n');
 fprintf('  3. Check mAPC migration from V_ID to V_LN enables T cell priming\n');
 fprintf('  4. Confirm CD8 T cell infiltration into tumor (V_T)\n');

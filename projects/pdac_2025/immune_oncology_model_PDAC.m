@@ -84,4 +84,4 @@ model = macrophage_module(model,params_out,{'C1'},'aCD47',0); % PK module in dev
 % Fibroflast Module
 model = fibroblast_module_enhanced(model,params_out);
 
-model = gvax_module(model, params_out);
+model = gvax_module(model, params_out, 'add_cyclophosphamide', true);

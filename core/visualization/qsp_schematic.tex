@@ -2,6 +2,7 @@
 \usepackage{graphicx,xfp}
 \usepackage{amssymb}
 \usepackage{marvosym}
+\usepackage{fontawesome5}
 \usepackage{helvet}
 \renewcommand{\familydefault}{\sfdefault}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,decorations.pathmorphing,backgrounds,shapes.arrows}
@@ -172,6 +173,8 @@
   \node[pop] (c_Th) at \gridcenterrel{3}{2}{\CENTCOLSTART}{\CENTROWSTART} {Th};
   \node[pop] (c_Treg) at \gridcenterrel{3}{3}{\CENTCOLSTART}{\CENTROWSTART} {Treg};
   \node[pop] (c_Teff) at \gridcenterrel{2}{5}{\CENTCOLSTART}{\CENTROWSTART} {Teff};
+  \node[mol] (c_Cy) at \gridcenterrel{4}{0}{\CENTCOLSTART}{\CENTROWSTART} {Cy};
+  \node[font=\large,anchor=south west,red!70!black] at (c_Cy.north east) {\faSyringe};
 
   % dLN cells (relative to DLNCOLSTART, DLNROWSTART)
   \node[pop] (d_nCD8) at \gridcenterrel{0}{5}{\DLNCOLSTART}{\DLNROWSTART} {nTCD8};
@@ -189,8 +192,8 @@
   \node[mol] (t_PDL1) at \gridcenterrel{0}{1}{\TUMCOLSTART}{\TUMROWSTART} {PD-L1};
   \node[mol] (t_ifng) at \gridcenterrel{2}{1}{\TUMCOLSTART}{\TUMROWSTART} {IFN$\gamma$};
   \node[pop] (t_m2) at \gridcenterrel{4}{2}{\TUMCOLSTART}{\TUMROWSTART} {M2 Mac};
-  \node[mol] (t_il10_m2) at \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
-  \node[mol] (t_tgfb_m2) at \gridcenterrel{6}{1}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[mol] (t_il10_m2) at \gridcenterrel{4}{1}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
+  \node[mol] (t_tgfb_m2) at \gridcenterrel{5}{1}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
 
   % Upper-middle: entry points and M1
   \node[pop] (t_Th_entry) at \gridcenterrel{1}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
@@ -228,6 +231,7 @@
   % Intradermal injection site species (relative to IDCOLSTART, IDROWSTART)
   % Top row: GVAX cells and products
   \node[pop] (id_GVAX) at \gridcenterrel{2}{2}{\IDCOLSTART}{\IDROWSTART} {GVAX};
+  \node[font=\large,anchor=south west,cyan!70!black] at (id_GVAX.north east) {\faSyringe};
   \node[mol] (id_GMCSF) at \gridcenterrel{5}{2}{\IDCOLSTART}{\IDROWSTART} {GM-CSF};
   \node[mol] (id_P1) at \gridcenterrel{2}{1}{\IDCOLSTART}{\IDROWSTART} {Debris};
 
@@ -319,6 +323,9 @@
 \draw[act] (c_Th) -- (t_Th_entry);
 \draw[act] (c_Treg) -- (t_Treg_entry);
 \draw[act] (c_Teff) -- (t_Teff_entry);
+
+% Cyclophosphamide Treg depletion (via waypoint in tumor)
+\draw[inhib,draw=red!70] (c_Cy) -- \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} -- (t_Treg);
 
 % M1 macrophage connections
 \draw[act] (t_m1) -- (t_IL12_m1);
