@@ -58,6 +58,7 @@ class QSPSimulator:
         model_script: str = '',
         model_version: str = 'v1',
         model_description: str = '',
+        scenario: str = 'default',
         cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
         seed: int = 2025,
         cache_sampling_seed: Optional[int] = None,
@@ -75,6 +76,7 @@ class QSPSimulator:
             model_script: MATLAB model script name (e.g., 'immune_oncology_model_PDAC')
             model_version: Descriptive version name (e.g., 'baseline_gvax')
             model_description: Brief description of model configuration
+            scenario: Scenario name for therapy protocol (e.g., 'gvax', 'control', 'gvax_anti_pd1')
             cache_dir: Directory for caching simulation results (base directory for all pools)
             seed: Random seed for reproducibility (used for new simulations)
             cache_sampling_seed: Fixed seed for reproducible cache sampling (default: None, uses seed)
@@ -92,6 +94,7 @@ class QSPSimulator:
         self.model_script = model_script
         self.model_version = model_version
         self.model_description = model_description
+        self.scenario = scenario
         self.cache_dir = Path(cache_dir)
         self.seed = seed
         self.cache_sampling_seed = cache_sampling_seed if cache_sampling_seed is not None else seed
@@ -111,6 +114,17 @@ class QSPSimulator:
         from metadata.priors.load_sbi_priors import get_param_names
         self.param_names = get_param_names(self.priors_csv)
 
+        # Initialize SimulationPoolManager for local caching
+        from metadata.simulation.simulation_pool import SimulationPoolManager
+        self.pool = SimulationPoolManager(
+            cache_dir=cache_dir,
+            model_version=model_version,
+            model_description=model_description,
+            priors_csv=priors_csv,
+            test_stats_csv=test_stats_csv,
+            model_script=model_script
+        )
+
         # Random number generator for sampling from pool (use fixed seed for reproducibility)
         self.rng = np.random.default_rng(self.cache_sampling_seed)
 
@@ -120,6 +134,7 @@ class QSPSimulator:
             f"QSPSimulator(\n"
             f"  parameters={len(self.param_names)},\n"
             f"  model_version='{self.model_version}',\n"
+            f"  scenario='{self.scenario}',\n"
             f"  test_stats_csv='{self.test_stats_csv}',\n"
             f"  priors_csv='{self.priors_csv}',\n"
             f"  model_script='{self.model_script}',\n"
@@ -165,76 +180,61 @@ class QSPSimulator:
 
         return samples
 
-    def _get_cache_paths(self, priors_hash: str, test_stats_hash: str) -> Tuple[Path, Path, Path]:
-        """Get local cache directory and file paths."""
-        local_cache_key = hashlib.sha256(
-            (priors_hash + test_stats_hash + self.model_version).encode()
-        ).hexdigest()[:16]
-        local_cache_dir = self.cache_dir / f"{self.model_version}_{local_cache_key}"
-        return local_cache_dir, local_cache_dir / "test_stats.npy", local_cache_dir / "params.npy"
-
-    def _check_local_cache(
+    def _download_and_add_to_pool(
         self,
-        num_simulations: int,
-        local_cache_file: Path,
-        local_params_file: Path,
-        verbose: bool = False
-    ) -> Optional[Tuple[np.ndarray, np.ndarray]]:
-        """Check local cache and return cached data if sufficient."""
-        if not local_cache_file.exists():
-            if verbose:
-                print(f"  No local cache found")
-            return None
+        hpc_pool_path: str,
+        test_stats_hash: str,
+        num_simulations: int
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Download test statistics from HPC and add to SimulationPoolManager.
 
-        try:
-            cached_test_stats = np.load(local_cache_file)
-            n_cached = cached_test_stats.shape[0]
+        Args:
+            hpc_pool_path: Path to HPC pool directory
+            test_stats_hash: Hash of test statistics configuration
+            num_simulations: Number of simulations to download
 
-            if verbose:
-                print(f"  Found local cache with {n_cached} test statistics")
+        Returns:
+            Tuple of (params, observables)
+        """
+        from metadata.batch.hpc_job_manager import HPCJobManager
+        job_manager = HPCJobManager()
 
-            if not local_params_file.exists():
+        # Create temporary directory for download
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_cache_dir = Path(temp_dir)
+
+            print(f"Downloading test statistics from HPC...")
+            params, test_stats = job_manager.download_test_stats(
+                hpc_pool_path, test_stats_hash, temp_cache_dir
+            )
+
+            if params is None:
                 raise RuntimeError(
-                    f"Cache has test statistics but no parameters. "
-                    f"This is an older cache format that is no longer supported. "
-                    f"Please delete the cache directory and re-run: {local_cache_file.parent}"
+                    f"HPC has test statistics but no parameters. "
+                    f"This indicates older simulation data that is no longer supported. "
+                    f"Please re-run simulations."
                 )
 
-            cached_params = np.load(local_params_file)
+            # Add to SimulationPoolManager
+            print(f"Adding {params.shape[0]} simulations to pool (scenario='{self.scenario}')")
+            self.pool.add_batch(
+                params_matrix=params,
+                observables_matrix=test_stats,
+                seed=self.seed,
+                scenario=self.scenario
+            )
 
-            if n_cached >= num_simulations:
-                # Sample subset if we have more than needed
-                if n_cached > num_simulations:
-                    indices = self.rng.choice(n_cached, size=num_simulations, replace=False)
-                    cached_test_stats = cached_test_stats[indices]
-                    cached_params = cached_params[indices]
+        # Load from pool (handles sampling if needed)
+        params_out, obs_out = self.pool.load_simulations(
+            n_requested=num_simulations,
+            scenario=self.scenario,
+            random_state=self.rng
+        )
 
-                if verbose:
-                    print(f"  Using {num_simulations} cached samples (no simulations needed)")
-                return cached_params, cached_test_stats
-            else:
-                if verbose:
-                    print(f"  Local cache has only {n_cached}/{num_simulations} needed")
-                return None
-
-        except Exception as e:
-            if verbose:
-                print(f"  Failed to load local cache: {e}")
-            return None
-
-    def _save_to_cache(
-        self,
-        params: np.ndarray,
-        test_stats: np.ndarray,
-        local_cache_dir: Path,
-        verbose: bool = False
-    ):
-        """Save parameters and test statistics to local cache."""
-        local_cache_dir.mkdir(parents=True, exist_ok=True)
-        np.save(local_cache_dir / "test_stats.npy", test_stats)
-        np.save(local_cache_dir / "params.npy", params)
-        if verbose:
-            print(f"  Cached {params.shape[0]} parameter sets and test statistics")
+        print(f"Complete: Returning {params_out.shape[0]} samples")
+        return params_out, obs_out
 
     def _check_hpc_simulations(
         self,
@@ -263,27 +263,6 @@ class QSPSimulator:
 
         return has_full_sims, hpc_pool_path, n_available
 
-    def _run_additional_simulations(self, n_additional: int, verbose: bool = False):
-        """Run additional simulations to accumulate in HPC pool."""
-        print(f"Running {n_additional} additional simulations to reach target...")
-
-        # Generate parameters for additional simulations ONLY
-        additional_theta = self._generate_parameters(n_additional)
-
-        # Create temporary CSV for additional parameter samples
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as tmp:
-            samples_csv = tmp.name
-            writer = csv.writer(tmp)
-            writer.writerow(self.param_names)
-            for row in additional_theta:
-                writer.writerow(row)
-
-        try:
-            # Run additional simulations (added to pool, test stats returned but discarded)
-            _ = self._run_matlab_simulation(samples_csv, n_additional)
-            print(f"Additional simulations completed")
-        finally:
-            Path(samples_csv).unlink(missing_ok=True)
 
     def _derive_test_statistics(
         self,
@@ -339,55 +318,21 @@ class QSPSimulator:
                 f"Check HPC logs at: {log_path}/qsp_derive_*.err"
             )
 
-    def _download_and_cache(
-        self,
-        hpc_pool_path: str,
-        test_stats_hash: str,
-        local_cache_dir: Path,
-        num_simulations: int,
-        verbose: bool = False
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Download test statistics and parameters from HPC and cache locally."""
-        from metadata.batch.hpc_job_manager import HPCJobManager
-        job_manager = HPCJobManager()
-
-        print(f"Downloading from HPC...")
-        params, test_stats = job_manager.download_test_stats(
-            hpc_pool_path, test_stats_hash, local_cache_dir
-        )
-
-        # Require parameters (no backward compatibility)
-        if params is None:
-            raise RuntimeError(
-                f"HPC has test statistics but no parameters. "
-                f"This indicates older simulation data that is no longer supported. "
-                f"Please re-run simulations to generate parameter data."
-            )
-
-        # Cache locally
-        self._save_to_cache(params, test_stats, local_cache_dir, verbose)
-
-        # Sample if we have more than needed (use same indices for params and test stats)
-        if test_stats.shape[0] > num_simulations:
-            if verbose:
-                print(f"Sampling {num_simulations} from {test_stats.shape[0]} available")
-            indices = self.rng.choice(test_stats.shape[0], size=num_simulations, replace=False)
-            test_stats = test_stats[indices]
-            params = params[indices]
-
-        print(f"Complete: Returning {test_stats.shape[0]} samples")
-        return params, test_stats
 
     def _run_new_simulations(
         self,
-        num_simulations: int,
-        local_cache_dir: Path,
-        local_cache_file: Path,
-        local_params_file: Path,
-        verbose: bool = False
+        num_simulations: int
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Run new simulations on HPC and cache results."""
-        print(f"Running {num_simulations} new simulations on HPC...")
+        """
+        Run new simulations on HPC and add to pool.
+
+        Args:
+            num_simulations: Number of simulations to run
+
+        Returns:
+            Tuple of (params, observables)
+        """
+        print(f"Running {num_simulations} new simulations on HPC (scenario='{self.scenario}')...")
 
         # Generate parameters for new simulations
         theta_np = self._generate_parameters(num_simulations)
@@ -402,10 +347,17 @@ class QSPSimulator:
 
         try:
             # Run MATLAB simulations (with full output saving enabled)
+            # This runs simulations, derives test statistics, and saves to HPC
             observables_np = self._run_matlab_simulation(samples_csv, num_simulations)
 
-            # Cache locally (both params and test stats)
-            self._save_to_cache(theta_np, observables_np, local_cache_dir, verbose)
+            # Add to SimulationPoolManager
+            print(f"Adding {theta_np.shape[0]} simulations to pool (scenario='{self.scenario}')")
+            self.pool.add_batch(
+                params_matrix=theta_np,
+                observables_matrix=observables_np,
+                seed=self.seed,
+                scenario=self.scenario
+            )
 
             print(f"Complete: {observables_np.shape[0]} simulations finished")
 
@@ -420,12 +372,11 @@ class QSPSimulator:
         Run QSP simulations and return parameter-observable pairs.
 
         Workflow:
-        1. Check local cache for params+observables
-        2. Check HPC for full simulations
-        3. Check HPC for derived test statistics (or derive them)
-        4. Download and cache locally
-        5. If new simulations needed, generate params and run
-        6. Return actual (params, observables) used
+        1. Check SimulationPoolManager for cached test statistics (scenario-specific)
+        2. Check HPC for derived test statistics (scenario-specific)
+        3. If not derived, check HPC for full simulations and derive
+        4. If no full sims, run simulations on HPC, then derive
+        5. Download and add to SimulationPoolManager, return results
 
         Args:
             batch_size: Number of simulations to run (int or tuple of ints)
@@ -442,42 +393,63 @@ class QSPSimulator:
         else:
             num_simulations = int(batch_size)
 
-        print(f"QSP Simulator: {num_simulations} simulations ({self.model_version})")
+        print(f"QSP Simulator: {num_simulations} simulations (scenario='{self.scenario}', version={self.model_version})")
 
-        # Compute hash keys
+        # 1. Check SimulationPoolManager for cached test statistics (fast path)
+        n_available = self.pool.get_available_simulations(scenario=self.scenario)
+        if n_available >= num_simulations:
+            if self.verbose:
+                print(f"  Found {n_available} simulations in local pool (sufficient)")
+            params, observables = self.pool.load_simulations(
+                n_requested=num_simulations,
+                scenario=self.scenario,
+                random_state=self.rng
+            )
+            print(f"Using {num_simulations} cached samples from pool")
+            return params, observables
+
+        if self.verbose:
+            print(f"  Local pool has {n_available}/{num_simulations} simulations - checking HPC")
+
+        # Compute hash keys for HPC lookups
         priors_hash = self._compute_priors_hash()
         test_stats_hash = self._compute_test_stats_hash()
 
-        # 1. Check local cache (fast path)
-        local_cache_dir, local_cache_file, local_params_file = self._get_cache_paths(
-            priors_hash, test_stats_hash
-        )
-        cached = self._check_local_cache(num_simulations, local_cache_file, local_params_file, self.verbose)
-        if cached is not None:
-            print(f"Using {num_simulations} cached samples")
-            return cached
+        # Get HPC pool path (scenario-specific)
+        from metadata.batch.hpc_job_manager import HPCJobManager
+        job_manager = HPCJobManager()
+        hpc_pool_path = f"{job_manager.config.simulation_pool_path}/{self.model_version}_{priors_hash[:8]}_{self.scenario}"
 
-        # 2. Check HPC for existing simulations
-        has_full_sims, hpc_pool_path, n_available = self._check_hpc_simulations(
-            num_simulations, priors_hash, self.verbose
+        # 2. Check HPC for derived test statistics
+        has_test_stats = job_manager.check_hpc_test_stats(
+            hpc_pool_path, test_stats_hash, expected_n_sims=num_simulations
         )
 
-        # 3. Run additional simulations if needed
-        if n_available > 0 and not has_full_sims:
-            n_additional = num_simulations - n_available
-            self._run_additional_simulations(n_additional, self.verbose)
+        if has_test_stats:
+            print(f"Found derived test statistics on HPC")
+            return self._download_and_add_to_pool(hpc_pool_path, test_stats_hash, num_simulations)
 
-        # 4. Derive test statistics from full simulations (if they exist)
-        if has_full_sims or n_available > 0:
+        # 3. Check HPC for full simulations
+        has_full_sims, _, n_hpc_available = job_manager.check_hpc_full_simulations(
+            f"{self.model_version}_{self.scenario}", priors_hash, num_simulations
+        )
+
+        if has_full_sims:
+            print(f"Found {n_hpc_available} full simulations on HPC - deriving test statistics")
             self._derive_test_statistics(hpc_pool_path, test_stats_hash, num_simulations, self.verbose)
-            return self._download_and_cache(
-                hpc_pool_path, test_stats_hash, local_cache_dir, num_simulations, self.verbose
-            )
+            return self._download_and_add_to_pool(hpc_pool_path, test_stats_hash, num_simulations)
 
-        # 5. Run new simulations (no existing sims on HPC)
-        return self._run_new_simulations(
-            num_simulations, local_cache_dir, local_cache_file, local_params_file, self.verbose
-        )
+        # 4. Run new full simulations on HPC
+        n_needed = num_simulations - n_hpc_available
+        if n_needed > 0:
+            print(f"Running {n_needed} new simulations on HPC (scenario='{self.scenario}')")
+            params, observables = self._run_new_simulations(n_needed)
+            return params, observables
+
+        # If we have some HPC sims but not enough, derive from what we have
+        print(f"Deriving test statistics from {n_hpc_available} HPC simulations")
+        self._derive_test_statistics(hpc_pool_path, test_stats_hash, n_hpc_available, self.verbose)
+        return self._download_and_add_to_pool(hpc_pool_path, test_stats_hash, n_hpc_available)
 
     def simulate_with_parameters(
         self,
@@ -671,15 +643,15 @@ class QSPSimulator:
             if parts:
                 project_name = parts[0]
 
-        # Compute simulation pool ID for full simulations
+        # Compute simulation pool ID for full simulations (scenario-specific)
         priors_hash = self._compute_priors_hash()
-        simulation_pool_id = f"{self.model_version}_{priors_hash[:8]}"
+        simulation_pool_id = f"{self.model_version}_{priors_hash[:8]}_{self.scenario}"
         if pool_suffix:
             simulation_pool_id = f"{simulation_pool_id}_{pool_suffix}"
 
         # Print HPC save path
         hpc_save_path = f"{job_manager.config.simulation_pool_path}/{simulation_pool_id}"
-        print(f"   → HPC save path: {hpc_save_path}")
+        print(f"   → HPC save path: {hpc_save_path} (scenario='{self.scenario}')")
 
         # Calculate optimal split across tasks
         from metadata.batch.batch_utils import calculate_batch_split
@@ -1000,6 +972,7 @@ def qsp_simulator(
     model_script: str = '',
     model_version: str = 'v1',
     model_description: str = '',
+    scenario: str = 'default',
     cache_dir: Union[str, Path] = 'projects/pdac_2025/cache/sbi_simulations',
     seed: int = 2025,
     cache_sampling_seed: Optional[int] = None,
@@ -1015,8 +988,8 @@ def qsp_simulator(
     sbi.inference.simulate_for_sbi to generate training data for neural
     density estimators.
 
-    Simulations are cached in pools organized by model version and configuration.
-    Multiple runs with the same model version will accumulate and reuse simulations
+    Simulations are cached in pools organized by model version, configuration, and scenario.
+    Multiple runs with the same configuration will accumulate and reuse simulations
     from the pool, enabling efficient iteration and exploration.
 
     Args:
@@ -1025,6 +998,7 @@ def qsp_simulator(
         model_script: MATLAB model script name (e.g., 'immune_oncology_model_PDAC')
         model_version: Descriptive version name (e.g., 'baseline_gvax')
         model_description: Brief description of model configuration
+        scenario: Scenario name for therapy protocol (e.g., 'gvax', 'control', 'gvax_anti_pd1')
         cache_dir: Base directory for simulation pools (default: cache/sbi_simulations)
         seed: Random seed for reproducibility (used for new simulations)
         cache_sampling_seed: Fixed seed for reproducible cache sampling (default: None, uses seed)
@@ -1066,6 +1040,7 @@ def qsp_simulator(
         model_script=model_script,
         model_version=model_version,
         model_description=model_description,
+        scenario=scenario,
         cache_dir=cache_dir,
         seed=seed,
         cache_sampling_seed=cache_sampling_seed,

@@ -6,18 +6,23 @@ This module manages accumulation and reuse of QSP simulations across training ru
 Simulations are pooled by configuration (priors, observables, model version) rather than
 by specific batch parameters (num_simulations, seed), enabling flexible reuse.
 
+Supports multi-scenario workflows where the same parameter sets are evaluated under
+different therapy protocols or conditions.
+
 Architecture:
     cache/sbi_simulations/
     └── {model_version}_{config_hash[:8]}/
-        ├── manifest.json          # Pool metadata + batch registry
-        ├── batch_YYYYMMDD_HHMMSS_Nsims_seedN.mat
+        ├── batch_YYYYMMDD_HHMMSS_{scenario}_Nsims_seedN.mat
         └── ...
+
+Filename format: batch_{timestamp}_{scenario}_{n_sims}sims_seed{seed}.mat
 
 Key Features:
     - Content-based hashing: Pools are identified by priors, observables, and model version
+    - Scenario support: Pool simulations for multiple scenarios independently
     - Batch accumulation: Multiple simulation runs are accumulated into pools
-    - Flexible reuse: Load arbitrary number of simulations from pool
-    - Self-documenting: Manifest contains full configuration snapshot
+    - Flexible reuse: Load arbitrary number of simulations from any scenario
+    - Manifest-free: All metadata encoded in filenames for simplicity
 
 Usage:
     pool = SimulationPoolManager(
@@ -29,18 +34,21 @@ Usage:
         model_script='immune_oncology_model_PDAC'
     )
 
-    # Check availability
-    available = pool.get_available_simulations()
+    # Check availability for a scenario
+    available = pool.get_available_simulations(scenario='gvax')
 
-    # Load simulations
-    params, obs = pool.load_simulations(n_requested=1000)
+    # Load simulations for a specific scenario
+    params, obs = pool.load_simulations(n_requested=1000, scenario='gvax')
 
-    # Add new batch
-    pool.add_batch(new_params, new_obs, seed=42)
+    # Add new batch for a scenario
+    pool.add_batch(new_params, new_obs, seed=42, scenario='gvax')
+
+    # Load multiple scenarios jointly (for multi-scenario SBI)
+    scenarios_data = pool.load_multi_scenario(['gvax', 'gvax_anti_pd1'], n_requested=1000)
 """
 
 import hashlib
-import json
+import re
 import numpy as np
 from pathlib import Path
 from datetime import datetime
@@ -50,10 +58,13 @@ from scipy.io import loadmat, savemat
 
 class SimulationPoolManager:
     """
-    Manages simulation pools for QSP-SBI workflows.
+    Manages simulation pools for QSP-SBI workflows with multi-scenario support.
 
     Pools are identified by configuration hash (priors + observables + model version)
     rather than specific batch parameters, enabling accumulation and reuse across runs.
+
+    Scenarios are tracked via filename patterns, allowing independent pooling per scenario
+    while sharing the same parameter space.
 
     Attributes:
         cache_dir: Base cache directory
@@ -64,7 +75,10 @@ class SimulationPoolManager:
         model_script: MATLAB model script name
         config_hash: Hash of configuration (computed from file contents)
         pool_dir: Directory for this specific pool
-        manifest_file: Path to manifest.json
+
+    Filename Pattern:
+        batch_{timestamp}_{scenario}_{n_sims}sims_seed{seed}.mat
+        Example: batch_20250114_120530_gvax_1000sims_seed42.mat
     """
 
     def __init__(
@@ -106,13 +120,15 @@ class SimulationPoolManager:
         # Pool directory: {model_version}_{config_hash[:8]}
         pool_name = f"{model_version}_{self.config_hash[:8]}"
         self.pool_dir = self.cache_dir / pool_name
-        self.manifest_file = self.pool_dir / "manifest.json"
 
         # Ensure pool directory exists
         self.pool_dir.mkdir(parents=True, exist_ok=True)
 
-        # Load or create manifest
-        self._initialize_manifest()
+        # Batch filename pattern for parsing
+        # Format: batch_{timestamp}_{scenario}_{n_sims}sims_seed{seed}.mat
+        self.batch_pattern = re.compile(
+            r'batch_(\d{8}_\d{6})_([^_]+)_(\d+)sims_seed(\d+)\.mat'
+        )
 
     def _compute_config_hash(self) -> str:
         """
@@ -145,120 +161,103 @@ class SimulationPoolManager:
 
         return hasher.hexdigest()
 
-    def _initialize_manifest(self):
+    def _scan_batches(self, scenario: Optional[str] = None) -> List[Dict]:
         """
-        Load existing manifest or create new one if pool is empty.
+        Scan pool directory for batch files matching optional scenario filter.
+
+        Args:
+            scenario: Optional scenario name to filter by (default: all scenarios)
+
+        Returns:
+            List of batch info dicts with keys: filename, timestamp, scenario, n_sims, seed
         """
-        if self.manifest_file.exists():
-            # Load existing manifest
-            with open(self.manifest_file, 'r') as f:
-                self.manifest = json.load(f)
-        else:
-            # Create new manifest
-            import pandas as pd
+        batches = []
 
-            # Load priors snapshot
-            priors_df = pd.read_csv(self.priors_csv)
-            priors_snapshot = {
-                'n_params': len(priors_df),
-                'param_names': priors_df['name'].tolist(),
-                'distributions': priors_df['distribution'].tolist(),
-                'dist_param1': priors_df['dist_param1'].tolist(),
-                'dist_param2': priors_df['dist_param2'].tolist()
-            }
+        for batch_file in sorted(self.pool_dir.glob('batch_*.mat')):
+            match = self.batch_pattern.match(batch_file.name)
+            if not match:
+                continue
 
-            # Load test stats snapshot
-            test_stats_df = pd.read_csv(self.test_stats_csv)
+            timestamp, file_scenario, n_sims, seed = match.groups()
 
-            # Try to find observable names from common column names
-            observable_names = []
-            if 'test_statistic_id' in test_stats_df.columns:
-                observable_names = test_stats_df['test_statistic_id'].tolist()
-            elif 'name' in test_stats_df.columns:
-                observable_names = test_stats_df['name'].tolist()
-            elif 'id' in test_stats_df.columns:
-                observable_names = test_stats_df['id'].tolist()
+            # Filter by scenario if specified
+            if scenario is not None and file_scenario != scenario:
+                continue
 
-            test_stats_snapshot = {
-                'n_observables': len(test_stats_df),
-                'observable_names': observable_names
-            }
+            batches.append({
+                'filename': batch_file.name,
+                'filepath': batch_file,
+                'timestamp': timestamp,
+                'scenario': file_scenario,
+                'n_sims': int(n_sims),
+                'seed': int(seed)
+            })
 
-            # Create manifest structure
-            now = datetime.utcnow().isoformat() + 'Z'
-            self.manifest = {
-                'config': {
-                    'model_version': self.model_version,
-                    'model_description': self.model_description,
-                    'created': now,
-                    'last_updated': now,
-                    'model_script': self.model_script,
-                    'priors_csv_path': str(self.priors_csv),
-                    'test_stats_csv_path': str(self.test_stats_csv),
-                    'priors_csv_hash': hashlib.sha256(self.priors_csv.read_bytes()).hexdigest(),
-                    'test_stats_csv_hash': hashlib.sha256(self.test_stats_csv.read_bytes()).hexdigest(),
-                    'config_hash': self.config_hash
-                },
-                'priors_snapshot': priors_snapshot,
-                'test_stats_snapshot': test_stats_snapshot,
-                'batches': [],
-                'total_simulations': 0
-            }
+        return batches
 
-            # Save initial manifest
-            self._save_manifest()
+    def list_scenarios(self) -> List[str]:
+        """
+        List all scenarios present in the pool.
 
-    def _save_manifest(self):
-        """Save manifest to disk with atomic write."""
-        # Write to temporary file first (atomic write)
-        temp_file = self.manifest_file.with_suffix('.tmp')
-        with open(temp_file, 'w') as f:
-            json.dump(self.manifest, f, indent=2)
+        Returns:
+            Sorted list of unique scenario names
+        """
+        batches = self._scan_batches()
+        scenarios = sorted(set(b['scenario'] for b in batches))
+        return scenarios
 
-        # Atomic rename
-        temp_file.replace(self.manifest_file)
-
-    def get_available_simulations(self) -> int:
+    def get_available_simulations(self, scenario: Optional[str] = None) -> int:
         """
         Get total number of simulations available in pool.
 
+        Args:
+            scenario: Optional scenario name to filter by (default: all scenarios)
+
         Returns:
-            Total number of simulations across all batches
+            Total number of simulations across matching batches
         """
-        return self.manifest['total_simulations']
+        batches = self._scan_batches(scenario=scenario)
+        return sum(b['n_sims'] for b in batches)
 
     def load_simulations(
         self,
         n_requested: int,
+        scenario: Optional[str] = None,
         random_state: Optional[np.random.Generator] = None
     ) -> Tuple[np.ndarray, np.ndarray]:
         """
-        Load simulations from pool by aggregating batches.
+        Load simulations from pool by aggregating batches for a specific scenario.
 
         If pool has more simulations than requested, randomly samples subset.
         If pool has fewer simulations than requested, returns all available.
 
         Args:
             n_requested: Number of simulations to load
+            scenario: Scenario name to load (required for scenario-aware loading)
             random_state: Random generator for sampling (default: creates new one)
 
         Returns:
             params_matrix: Parameter values (n_loaded, n_params)
             observables_matrix: Observable values (n_loaded, n_observables)
         """
+        if scenario is None:
+            raise ValueError("scenario parameter is required for load_simulations")
+
         if random_state is None:
             random_state = np.random.default_rng()
 
-        available = self.get_available_simulations()
-        if available == 0:
-            raise ValueError("Pool is empty, cannot load simulations")
+        # Scan for batches matching this scenario
+        batches = self._scan_batches(scenario=scenario)
+
+        if len(batches) == 0:
+            raise ValueError(f"No simulations found for scenario '{scenario}'")
 
         # Load all batches
         all_params = []
         all_observables = []
 
-        for batch in self.manifest['batches']:
-            batch_file = self.pool_dir / batch['file']
+        for batch in batches:
+            batch_file = batch['filepath']
             if not batch_file.exists():
                 print(f"  ⚠️  Warning: Batch file not found: {batch_file}")
                 continue
@@ -292,19 +291,55 @@ class SimulationPoolManager:
 
         return params_all, observables_all
 
+    def load_multi_scenario(
+        self,
+        scenarios: List[str],
+        n_requested: int,
+        random_state: Optional[np.random.Generator] = None
+    ) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+        """
+        Load simulations for multiple scenarios jointly.
+
+        Useful for multi-scenario SBI where you want to fit parameters across
+        different therapy protocols or conditions.
+
+        Args:
+            scenarios: List of scenario names to load
+            n_requested: Number of simulations to load per scenario
+            random_state: Random generator for sampling (default: creates new one)
+
+        Returns:
+            Dictionary mapping scenario name -> (params_matrix, observables_matrix)
+        """
+        if random_state is None:
+            random_state = np.random.default_rng()
+
+        results = {}
+        for scenario in scenarios:
+            params, obs = self.load_simulations(
+                n_requested=n_requested,
+                scenario=scenario,
+                random_state=random_state
+            )
+            results[scenario] = (params, obs)
+
+        return results
+
     def add_batch(
         self,
         params_matrix: np.ndarray,
         observables_matrix: np.ndarray,
-        seed: int
+        seed: int,
+        scenario: str
     ) -> str:
         """
-        Add new batch of simulations to pool.
+        Add new batch of simulations to pool for a specific scenario.
 
         Args:
             params_matrix: Parameter values (n_sims, n_params)
             observables_matrix: Observable values (n_sims, n_observables)
             seed: Random seed used for this batch
+            scenario: Scenario name (e.g., 'gvax', 'gvax_anti_pd1', 'control')
 
         Returns:
             batch_filename: Name of saved batch file
@@ -317,63 +352,56 @@ class SimulationPoolManager:
 
         n_sims = params_matrix.shape[0]
 
-        # Generate batch filename with timestamp
+        # Generate batch filename with timestamp and scenario
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        batch_filename = f"batch_{timestamp}_{n_sims}sims_seed{seed}.mat"
+        batch_filename = f"batch_{timestamp}_{scenario}_{n_sims}sims_seed{seed}.mat"
         batch_file = self.pool_dir / batch_filename
 
-        # Save batch to .mat file
+        # Save batch to .mat file with scenario metadata
         savemat(batch_file, {
             'params_matrix': params_matrix,
             'observables_matrix': observables_matrix,
             'metadata': {
                 'n_sims': n_sims,
                 'seed': seed,
+                'scenario': scenario,
                 'timestamp': timestamp
             }
         })
 
-        # Compute checksums for verification
-        params_sha256 = hashlib.sha256(params_matrix.tobytes()).hexdigest()
-        obs_sha256 = hashlib.sha256(observables_matrix.tobytes()).hexdigest()
-
-        # Update manifest
-        batch_info = {
-            'timestamp': datetime.utcnow().isoformat() + 'Z',
-            'n_sims': int(n_sims),
-            'seed': int(seed),
-            'file': batch_filename,
-            'params_sha256': params_sha256,
-            'observables_sha256': obs_sha256
-        }
-
-        self.manifest['batches'].append(batch_info)
-        self.manifest['total_simulations'] += n_sims
-        self.manifest['config']['last_updated'] = datetime.utcnow().isoformat() + 'Z'
-
-        # Save updated manifest
-        self._save_manifest()
-
         return batch_filename
 
-    def get_pool_info(self) -> Dict:
+    def get_pool_info(self, scenario: Optional[str] = None) -> Dict:
         """
         Get summary information about this pool.
+
+        Args:
+            scenario: Optional scenario name to filter by (default: all scenarios)
 
         Returns:
             Dictionary with pool metadata
         """
+        batches = self._scan_batches(scenario=scenario)
+        scenarios = self.list_scenarios()
+
+        # Scenario-specific info
+        scenario_info = {}
+        for scen in scenarios:
+            scen_batches = self._scan_batches(scenario=scen)
+            scenario_info[scen] = {
+                'n_batches': len(scen_batches),
+                'total_simulations': sum(b['n_sims'] for b in scen_batches)
+            }
+
         return {
             'pool_dir': str(self.pool_dir),
-            'model_version': self.manifest['config']['model_version'],
-            'model_description': self.manifest['config']['model_description'],
-            'created': self.manifest['config']['created'],
-            'last_updated': self.manifest['config']['last_updated'],
-            'config_hash': self.manifest['config']['config_hash'],
-            'n_params': self.manifest['priors_snapshot']['n_params'],
-            'n_observables': self.manifest['test_stats_snapshot']['n_observables'],
-            'total_simulations': self.manifest['total_simulations'],
-            'n_batches': len(self.manifest['batches'])
+            'model_version': self.model_version,
+            'model_description': self.model_description,
+            'config_hash': self.config_hash,
+            'scenarios': scenarios,
+            'scenario_info': scenario_info,
+            'total_simulations': sum(b['n_sims'] for b in batches),
+            'n_batches': len(batches)
         }
 
     @classmethod
@@ -381,42 +409,54 @@ class SimulationPoolManager:
         """
         List all simulation pools in cache directory.
 
+        Scans directories for batch files and extracts info from filenames.
+
         Args:
             cache_dir: Base cache directory
 
         Returns:
-            List of pool info dictionaries
+            List of pool info dictionaries with basic metadata
         """
         cache_dir = Path(cache_dir)
         if not cache_dir.exists():
             return []
 
         pools = []
+        batch_pattern = re.compile(r'batch_(\d{8}_\d{6})_([^_]+)_(\d+)sims_seed(\d+)\.mat')
+
         for pool_dir in sorted(cache_dir.iterdir()):
             if not pool_dir.is_dir():
                 continue
 
-            manifest_file = pool_dir / 'manifest.json'
-            if not manifest_file.exists():
+            # Scan for batch files
+            batch_files = list(pool_dir.glob('batch_*.mat'))
+            if len(batch_files) == 0:
                 continue
 
-            # Load manifest
-            with open(manifest_file, 'r') as f:
-                manifest = json.load(f)
+            # Extract scenarios and count simulations
+            scenarios = set()
+            total_sims = 0
+            for batch_file in batch_files:
+                match = batch_pattern.match(batch_file.name)
+                if match:
+                    _, scenario, n_sims, _ = match.groups()
+                    scenarios.add(scenario)
+                    total_sims += int(n_sims)
 
-            # Extract summary info
+            # Parse pool directory name: {model_version}_{config_hash[:8]}
+            pool_name = pool_dir.name
+            parts = pool_name.rsplit('_', 1)
+            model_version = parts[0] if len(parts) == 2 else pool_name
+            config_hash = parts[1] if len(parts) == 2 else 'unknown'
+
             pool_info = {
                 'pool_dir': str(pool_dir),
-                'pool_name': pool_dir.name,
-                'model_version': manifest['config']['model_version'],
-                'model_description': manifest['config']['model_description'],
-                'created': manifest['config']['created'],
-                'last_updated': manifest['config']['last_updated'],
-                'config_hash': manifest['config']['config_hash'],
-                'n_params': manifest['priors_snapshot']['n_params'],
-                'n_observables': manifest['test_stats_snapshot']['n_observables'],
-                'total_simulations': manifest['total_simulations'],
-                'n_batches': len(manifest['batches'])
+                'pool_name': pool_name,
+                'model_version': model_version,
+                'config_hash': config_hash,
+                'scenarios': sorted(scenarios),
+                'total_simulations': total_sims,
+                'n_batches': len(batch_files)
             }
             pools.append(pool_info)
 
