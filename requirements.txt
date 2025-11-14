@@ -3,6 +3,9 @@
 # QSP HPC Tools (simulation pooling and HPC job management)
 qsp-hpc-tools>=0.1.0
 
+# QSP SBI (Simulation-Based Inference tools and diagnostics)
+qsp-sbi>=0.1.0
+
 # Parameter JSON generation
 PyYAML>=6.0
 

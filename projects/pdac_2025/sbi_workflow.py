@@ -33,32 +33,25 @@ project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 from qsp_hpc.simulation import qsp_simulator, get_observed_data
-from metadata.data.assess_normality import plot_processed_data_normality
-from metadata.sbi.posterior_predictive import (
+from qsp_sbi.data import plot_processed_data_normality
+from qsp_sbi.inference import (
     generate_prior_predictive_checks,
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
     plot_ppc_histograms,
     plot_posterior_predictive_spaghetti,
-    plot_prior_vs_posterior_predictive
-)
-from metadata.sbi.plot_distributions import (
     plot_posterior_marginals,
     plot_posterior_pairs,
-    plot_posterior_vs_prior_marginals
-)
-from metadata.sbi.data_processing import (
+    plot_posterior_vs_prior_marginals,
     processed_simulator,
     prepare_observed_data,
-    convert_posterior_samples_to_original_space
-)
-from metadata.sbi.gaussian_copula_transform import transform_to_normal_from_array
-from metadata.priors.load_sbi_priors import load_prior, transform_lognormal_prior_to_normal
-from metadata.sbi.diagnostics import (
+    convert_posterior_samples_to_original_space,
+    transform_to_normal_from_array,
     sbi_recovery,
     sbi_z_score_contraction,
     sbi_calibration_ecdf
 )
+from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 
 # Configuration
 MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)
@@ -447,7 +440,7 @@ print("ACTIVE SUBSPACE ANALYSIS")
 print("="*80)
 
 from sbi.analysis import ActiveSubspace
-from metadata.sbi.active_subspace import (
+from qsp_sbi.inference import (
     plot_eigenvalue_decay,
     plot_active_weights,
     plot_1d_active_subspace_density,

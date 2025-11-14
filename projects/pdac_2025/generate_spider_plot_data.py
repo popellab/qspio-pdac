@@ -23,7 +23,7 @@ project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 from qsp_hpc.batch import HPCJobManager
-from metadata.priors.load_sbi_priors import load_prior
+from qsp_sbi.priors import load_prior
 
 # ============================================================================
 # Configuration

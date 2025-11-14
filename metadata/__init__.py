@@ -26,23 +26,17 @@ New code should import directly from submodules for clarity:
 """
 
 # Backward compatibility re-exports
-# SBI
-from metadata.sbi.diagnostics import (
+# SBI (now provided by qsp-sbi package)
+from qsp_sbi.inference import (
     sbi_recovery,
     sbi_z_score_contraction,
-    sbi_calibration_ecdf
-)
-from metadata.sbi.plot_distributions import (
+    sbi_calibration_ecdf,
     plot_posterior_marginals,
-    plot_posterior_pairs
-)
-from metadata.sbi.posterior_predictive import (
+    plot_posterior_pairs,
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
     plot_ppc_histograms,
-    plot_posterior_predictive_spaghetti
-)
-from metadata.sbi.gaussian_copula_transform import (
+    plot_posterior_predictive_spaghetti,
     compute_quantiles,
     transform_to_normal
 )
@@ -55,12 +49,12 @@ from qsp_hpc.simulation import (
     SimulationPoolManager
 )
 
-# Data processing
-from metadata.data.assess_normality import plot_processed_data_normality
+# Data processing (now provided by qsp-sbi package)
+from qsp_sbi.data import plot_processed_data_normality
 from metadata.data.test_stat_functions import get_test_stat_function
 
-# Priors
-from metadata.priors.load_sbi_priors import (
+# Priors (now provided by qsp-sbi package)
+from qsp_sbi.priors import (
     load_prior,
     get_param_names,
     transform_lognormal_prior_to_normal

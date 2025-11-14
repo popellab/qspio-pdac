@@ -1,9 +1,9 @@
-"""Tests for metadata.sbi.data_processing module."""
+"""Tests for qsp_sbi.inference.data_processing module."""
 
 import pytest
 import numpy as np
 import torch
-from metadata.sbi.data_processing import (
+from qsp_sbi.inference.data_processing import (
     _filter_nans,
     _split_data,
     _transform_data,
