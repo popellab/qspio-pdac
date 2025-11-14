@@ -5,7 +5,7 @@ import yaml
 import numpy as np
 from pathlib import Path
 from unittest.mock import Mock, patch, MagicMock
-from metadata.batch.hpc_job_manager import HPCJobManager, BatchConfig, JobInfo
+from qsp_hpc.batch.hpc_job_manager import HPCJobManager, BatchConfig, JobInfo
 
 
 class TestBatchConfig:

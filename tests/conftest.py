@@ -105,7 +105,7 @@ def mock_qsp_simulator():
 @pytest.fixture
 def mock_hpc_config():
     """Create a mock HPC configuration for testing."""
-    from metadata.batch.hpc_job_manager import BatchConfig
+    from qsp_hpc.batch.hpc_job_manager import BatchConfig
 
     return BatchConfig(
         ssh_host='test-hpc',

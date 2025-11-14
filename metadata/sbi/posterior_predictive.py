@@ -39,7 +39,7 @@ Usage:
         plot_posterior_predictive_spaghetti
     )
     from metadata.sbi.gaussian_copula_transform import transform_to_normal
-    from metadata.simulation.qsp_simulator import get_observed_data
+    from qsp_hpc.simulation.qsp_simulator import get_observed_data
     from metadata.priors.load_sbi_priors import load_prior
 
     # Get observed data in both spaces
@@ -541,7 +541,7 @@ def generate_posterior_predictive_simulations(
     print(f"\n3️⃣  Downloading full time series from HPC simulation pool...")
 
     # Import HPC job manager for downloads
-    from metadata.batch.hpc_job_manager import HPCJobManager
+    from qsp_hpc.batch.hpc_job_manager import HPCJobManager
     job_manager = HPCJobManager()
 
     # Determine pool path (matching the pool_suffix used above)

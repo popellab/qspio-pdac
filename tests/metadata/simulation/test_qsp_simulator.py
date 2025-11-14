@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from pathlib import Path
 from unittest.mock import Mock, MagicMock, patch
-from metadata.simulation.qsp_simulator import QSPSimulator, qsp_simulator, get_observed_data
+from qsp_hpc.simulation.qsp_simulator import QSPSimulator, qsp_simulator, get_observed_data
 
 
 class TestQSPSimulatorInit:

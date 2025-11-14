@@ -139,7 +139,7 @@ def prepare_observed_data(test_stats_csv, observable_names, obs_quantiles):
             - obs_original: Original observed data (dict format, for PPCs)
             - obs_transformed_tensor: Transformed data (torch tensor, for posterior sampling)
     """
-    from metadata.simulation.qsp_simulator import get_observed_data
+    from qsp_hpc.simulation.qsp_simulator import get_observed_data
 
     # Get observed data in original space
     obs_original = get_observed_data(test_stats_csv=test_stats_csv)
