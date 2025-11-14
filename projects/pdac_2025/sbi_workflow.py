@@ -32,7 +32,7 @@ from sbi.inference import NPE
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from metadata.simulation.qsp_simulator import qsp_simulator, get_observed_data
+from qsp_hpc.simulation import qsp_simulator, get_observed_data
 from metadata.data.assess_normality import plot_processed_data_normality
 from metadata.sbi.posterior_predictive import (
     generate_prior_predictive_checks,

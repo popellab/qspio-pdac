@@ -21,8 +21,7 @@ import numpy as np
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from metadata.simulation.qsp_simulator import QSPSimulator
-from metadata.simulation.simulation_pool import SimulationPoolManager
+from qsp_hpc.simulation import QSPSimulator, SimulationPoolManager
 
 # ============================================================================
 # Configuration

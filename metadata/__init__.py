@@ -47,13 +47,13 @@ from metadata.sbi.gaussian_copula_transform import (
     transform_to_normal
 )
 
-# Simulation
-from metadata.simulation.qsp_simulator import (
+# Simulation (now provided by qsp-hpc-tools package)
+from qsp_hpc.simulation import (
     qsp_simulator,
     get_observed_data,
-    QSPSimulator
+    QSPSimulator,
+    SimulationPoolManager
 )
-from metadata.simulation.simulation_pool import SimulationPoolManager
 
 # Data processing
 from metadata.data.assess_normality import plot_processed_data_normality
