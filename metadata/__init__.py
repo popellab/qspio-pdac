@@ -2,27 +2,22 @@
 """
 Metadata Utilities for QSPIO PDAC
 
-This package provides utilities for simulation-based inference (SBI), data processing,
-and QSP model integration. The package is organized into the following submodules:
+This package provides PDAC-specific utilities and re-exports from qsp-hpc-tools
+and qsp-sbi packages:
 
-- sbi: SBI-specific inference tools (diagnostics, posterior plots, transformations)
-- simulation: QSP simulation core (simulator, pooling, species extraction)
-- data: Data processing and analysis utilities
-- priors: Prior generation and loading
-- model: Model metadata and exports
-- cache: Cache management utilities
-- cli: Command-line utilities
+PDAC-specific modules:
+- cache: Hash utilities for model definitions
+- cli: Command-line utilities (logs_show, storage_query)
+- model: Model context and extraction templates
+- matlab: MATLAB utilities for model export and parameter loading
 
-For backward compatibility, commonly used functions are re-exported below.
-New code should import directly from submodules for clarity:
+Re-exported from packages:
+- qsp-hpc-tools: Simulation infrastructure (QSPSimulator, SimulationPoolManager)
+- qsp-sbi: SBI inference tools (diagnostics, plotting, transforms, priors)
 
-    # Preferred (new code):
-    from metadata.simulation.qsp_simulator import qsp_simulator
-    from metadata.sbi.diagnostics import sbi_recovery
-
-    # Backward compatible (existing code):
-    from metadata.qsp_simulator import qsp_simulator
-    from metadata.sbi_diagnostics import sbi_recovery
+For new code, import directly from the packages:
+    from qsp_hpc.simulation import qsp_simulator
+    from qsp_sbi.inference import sbi_recovery
 """
 
 # Backward compatibility re-exports
@@ -51,7 +46,6 @@ from qsp_hpc.simulation import (
 
 # Data processing (now provided by qsp-sbi package)
 from qsp_sbi.data import plot_processed_data_normality
-from metadata.data.test_stat_functions import get_test_stat_function
 
 # Priors (now provided by qsp-sbi package)
 from qsp_sbi.priors import (
@@ -82,7 +76,6 @@ __all__ = [
     'SimulationPoolManager',
     # Data processing
     'plot_processed_data_normality',
-    'get_test_stat_function',
     # Priors
     'load_prior',
     'get_param_names',
