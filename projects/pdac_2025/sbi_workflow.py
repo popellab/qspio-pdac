@@ -28,13 +28,10 @@ import matplotlib.pyplot as plt
 
 from sbi.inference import NPE
 
-# Add project root to path before importing project modules
-project_root = Path(__file__).parent.parent.parent
-sys.path.insert(0, str(project_root))
-
-from qsp_hpc.simulation import qsp_simulator, get_observed_data
+from qsp_hpc import QSPSimulator
 from qsp_sbi.data import plot_processed_data_normality
 from qsp_sbi.inference import (
+    get_observed_data,
     generate_prior_predictive_checks,
     generate_posterior_predictive_checks,
     generate_posterior_predictive_simulations,
@@ -53,7 +50,15 @@ from qsp_sbi.inference import (
 )
 from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 
-# Configuration
+# ============================================================================
+# CONFIGURATION
+# ============================================================================
+
+# --- Test Mode (for quick local testing before HPC runs) ---
+TEST_MODE = False  # Set to True for local testing, False for full HPC runs
+LOCAL_TEST_SIMS = 1  # Number of simulations for local testing
+
+# --- Model Configuration ---
 MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC baseline: 35 params, 9 observables, no therapy'
 PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
@@ -64,9 +69,9 @@ PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
 TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_statistics_24664d08.csv'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
-# Simulation configuration
-NUM_TOTAL_SIMULATIONS = 5000  # Total simulations desired (will reuse from pool if available)
-MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
+# --- Simulation Configuration ---
+NUM_TOTAL_SIMULATIONS = 18  # Total simulations desired (will reuse from pool if available)
+MAX_TASKS = 20  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
 # Seeds for reproducibility
 # NOTE: Parameters are now stored with observables in persistent storage (Parquet files).
@@ -99,13 +104,128 @@ test_stats_df = pd.read_csv(TEST_STATS_CSV)
 observable_names = test_stats_df['test_statistic_id'].tolist()
 num_observables = len(observable_names)
 
+# ============================================================================
+# Quick Local Test (if enabled)
+# ============================================================================
+if TEST_MODE:
+    print("\n" + "="*80)
+    print("🧪 RUNNING QUICK LOCAL TEST")
+    print("="*80)
+
+    # Sample one parameter set from priors
+    print(f"\n📊 Sampling 1 parameter set from priors...")
+    np.random.seed(42)  # Fixed seed for reproducible test
+
+    test_params = {}
+    for i, (name, dist_type, p1, p2) in enumerate(zip(param_names, dist_types, dist_param1, dist_param2)):
+        if dist_type == 'lognormal':
+            # For lognormal: p1 = μ (log mean), p2 = σ (log std)
+            test_params[name] = np.random.lognormal(mean=p1, sigma=p2)
+        else:
+            raise ValueError(f"Unsupported distribution type: {dist_type}")
+
+    print(f"   ✓ Sampled parameters:")
+    for name, value in list(test_params.items())[:5]:  # Show first 5
+        print(f"      {name}: {value:.6e}")
+    print(f"      ... ({len(test_params)} total parameters)")
+
+    # Create parameter struct for MATLAB
+    import tempfile
+    import json
+
+    # Save parameters as JSON for easier MATLAB loading
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        temp_params_file = f.name
+        json.dump(test_params, f)
+
+    print(f"\n🔬 Running MATLAB simulation locally...")
+    print(f"   Model script: {MODEL_SCRIPT}")
+    print(f"   Running quick simulation (50 days) with sampled parameters")
+
+    # Run MATLAB simulation
+    import subprocess
+
+    # Based on test_GVAX_module.m approach - now with parameter setting
+    matlab_cmd = (
+        f"addpath('core'); addpath('projects/pdac_2025'); startup; "
+        f"fprintf('\\n🔬 Setting up model...\\n'); "
+        f"{MODEL_SCRIPT}; "
+        # Load and set sampled parameters
+        f"fprintf('Setting sampled parameters...\\n'); "
+        f"params_json = jsondecode(fileread('{temp_params_file}')); "
+        f"param_names = fieldnames(params_json); "
+        f"n_set = 0; "
+        f"for i = 1:length(param_names), "
+        f"  param_obj = sbioselect(model, 'Name', param_names{{i}}, 'Type', 'parameter'); "
+        f"  if ~isempty(param_obj), "
+        f"    set(param_obj, 'Value', params_json.(param_names{{i}})); "
+        f"    n_set = n_set + 1; "
+        f"  end; "
+        f"end; "
+        f"fprintf('Set %d/%d parameters\\n', n_set, length(param_names)); "
+        # Continue with simulation
+        f"config = getconfigset(model);"
+        f"set(config.SolverOptions, 'AbsoluteTolerance', 1e-9);"
+        f"set(config.SolverOptions, 'RelativeTolerance', 1e-6);"
+        f"fprintf('Establishing initial conditions...\\n'); "
+        f"[model, ic_success, ~] = initial_conditions(model); "
+        f"if ~ic_success, error('Initial conditions failed'); end; "
+        f"fprintf('Running quick simulation (50 days)...\\n'); "
+        f"model = simulation_config(model, 'solver', 'sundials', 'time', 0:1:50); "
+        f"result = sbiosimulate(model); "
+        f"tumor_data = select(result, {{'Name', 'C_total'}}); "
+        f"fprintf('\\n✓ Simulation completed successfully\\n'); "
+        f"fprintf('Initial tumor: %.2e cells\\n', tumor_data.Data(1)); "
+        f"fprintf('Final tumor: %.2e cells\\n', tumor_data.Data(end)); "
+        f"fprintf('Change: %.1f%%\\n', (tumor_data.Data(end)/tumor_data.Data(1)-1)*100)"
+    )
+
+    try:
+        result = subprocess.run(
+            ['matlab', '-batch', matlab_cmd],
+            capture_output=True,
+            text=True,
+            timeout=300  # 5 minute timeout
+        )
+
+        print("\n--- MATLAB Output ---")
+        print(result.stdout)
+        if result.stderr:
+            print("\n--- MATLAB Errors ---")
+            print(result.stderr)
+
+        if result.returncode == 0:
+            print("\n✓ Local test completed successfully!")
+        else:
+            print(f"\n✗ Local test failed with return code: {result.returncode}")
+
+    except subprocess.TimeoutExpired:
+        print("\n✗ Simulation timed out after 5 minutes")
+    except Exception as e:
+        print(f"\n✗ Error running simulation: {e}")
+    finally:
+        # Clean up temp file
+        import os
+        if os.path.exists(temp_params_file):
+            os.remove(temp_params_file)
+
+    print("\n" + "="*80)
+    print("Test complete. Set TEST_MODE = False to run full workflow.")
+    print("="*80)
+
+    # Exit after test
+    import sys
+    sys.exit(0)
+
 # Create QSP simulator
-qsp_sim = qsp_simulator(
+qsp_sim = QSPSimulator(
     test_stats_csv=TEST_STATS_CSV,
     priors_csv=PRIORS_CSV,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
+    project_name='pdac_2025',
     model_description=MODEL_DESCRIPTION,
+    verbose=True,
     max_tasks=MAX_TASKS,
     seed=SIMULATION_SEED,  # Use unique seed per run for diverse parameter sampling
     cache_sampling_seed=CACHE_SAMPLING_SEED  # Use fixed seed for reproducible cache sampling
@@ -180,9 +300,9 @@ obs_original_for_prior_ppc = get_observed_data(TEST_STATS_CSV)
 print(f"   ✓ Loaded {len(obs_original_for_prior_ppc)} observed test statistics")
 
 # Generate prior predictive checks (200 samples)
+# Note: QSP simulator samples from priors internally and reuses existing simulations
 print(f"\n🔮 Generating prior predictive checks (200 samples)...")
 prior_ppc_results = generate_prior_predictive_checks(
-    prior=prior_lognormal,  # Use original lognormal prior
     observed_data=obs_original_for_prior_ppc,
     qsp_simulator=qsp_sim,
     n_samples=200
