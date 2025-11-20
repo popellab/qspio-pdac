@@ -15,7 +15,7 @@ The workflow:
 6. Generates posterior predictive checks and simulations
 
 Usage:
-    python projects/pdac_2025/sbi_workflow.py
+    python workflows/sbi_workflow.py
 """
 
 import sys
@@ -61,12 +61,13 @@ LOCAL_TEST_SIMS = 1  # Number of simulations for local testing
 # --- Model Configuration ---
 MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC baseline: 35 params, 9 observables, no therapy'
-PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
+PRIORS_CSV = 'scenarios/priors/baseline_no_treatment.csv'
 
-# PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing.csv'
-# PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing_3_params.csv'
-# PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors_testing_k_C1_growth_only.csv'
-TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_statistics_24664d08.csv'
+# Legacy testing CSVs (in notes/cache):
+# PRIORS_CSV = 'notes/cache/pdac_sbi_priors_testing.csv'
+# PRIORS_CSV = 'notes/cache/pdac_sbi_priors_testing_3_params.csv'
+# PRIORS_CSV = 'notes/cache/pdac_sbi_priors_testing_k_C1_growth_only.csv'
+TEST_STATS_CSV = 'scenarios/test_statistics/baseline_no_treatment.csv'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # --- Simulation Configuration ---
@@ -147,7 +148,7 @@ if TEST_MODE:
 
     # Based on test_GVAX_module.m approach - now with parameter setting
     matlab_cmd = (
-        f"addpath('core'); addpath('projects/pdac_2025'); startup; "
+        f"addpath('core'); addpath('scripts'); startup; "
         f"fprintf('\\n🔬 Setting up model...\\n'); "
         f"{MODEL_SCRIPT}; "
         # Load and set sampled parameters
@@ -325,8 +326,8 @@ fig_prior_ppc, axes_prior_ppc = plot_ppc_histograms(
     title='Prior Predictive Checks',
     test_stat_indices=test_stat_indices
 )
-fig_prior_ppc.savefig('projects/pdac_2025/figures/prior_predictive_checks.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/prior_predictive_checks.png")
+fig_prior_ppc.savefig('figures/prior_predictive_checks.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/prior_predictive_checks.png")
 plt.show()
 
 print("\n✓ Prior predictive checks complete")
@@ -364,8 +365,8 @@ print(f"\n📊 Creating recovery plot...")
 fig_recovery, axes_recovery = sbi_recovery(
     samples, theta_test, param_names, param_indices=param_indices
 )
-fig_recovery.savefig('projects/pdac_2025/figures/sbi_recovery.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/sbi_recovery.png")
+fig_recovery.savefig('figures/sbi_recovery.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/sbi_recovery.png")
 plt.show()
 
 # Z-score contraction plot
@@ -373,8 +374,8 @@ print(f"\n📊 Creating z-score contraction plot...")
 fig_zscore, axes_zscore, z_scores, contractions = sbi_z_score_contraction(
     samples, theta_test, prior_normal, param_names, param_indices=param_indices
 )
-fig_zscore.savefig('projects/pdac_2025/figures/sbi_z_score_contraction.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/sbi_z_score_contraction.png")
+fig_zscore.savefig('figures/sbi_z_score_contraction.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/sbi_z_score_contraction.png")
 plt.show()
 
 # Calibration ECDF plot
@@ -382,8 +383,8 @@ print(f"\n📊 Creating calibration ECDF plot...")
 fig_calib, axes_calib, ranks = sbi_calibration_ecdf(
     samples, theta_test, param_names, difference=True, param_indices=param_indices
 )
-fig_calib.savefig('projects/pdac_2025/figures/sbi_calibration_ecdf.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/sbi_calibration_ecdf.png")
+fig_calib.savefig('figures/sbi_calibration_ecdf.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/sbi_calibration_ecdf.png")
 plt.show()
 
 print("\n✓ Diagnostics complete")
@@ -424,8 +425,8 @@ fig_post, axes_post = plot_posterior_marginals(
     figsize=(16, 12),
     param_indices=param_indices
 )
-fig_post.savefig('projects/pdac_2025/figures/posterior_marginals.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_marginals.png")
+fig_post.savefig('figures/posterior_marginals.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/posterior_marginals.png")
 plt.show()
 
 # Plot posterior vs prior comparison
@@ -439,8 +440,8 @@ fig_vs_prior, axes_vs_prior = plot_posterior_vs_prior_marginals(
     figsize=(16, 12),
     param_indices=param_indices
 )
-fig_vs_prior.savefig('projects/pdac_2025/figures/posterior_vs_prior_marginals.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_vs_prior_marginals.png")
+fig_vs_prior.savefig('figures/posterior_vs_prior_marginals.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/posterior_vs_prior_marginals.png")
 plt.show()
 
 # Plot posterior pairs for subset of parameters
@@ -456,8 +457,8 @@ fig_pairs, axes_pairs = plot_posterior_pairs(
     credible_intervals=[0.95],
     contour_levels=[0.68, 0.95]
 )
-fig_pairs.savefig('projects/pdac_2025/figures/posterior_pairs.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_pairs.png")
+fig_pairs.savefig('figures/posterior_pairs.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/posterior_pairs.png")
 plt.show()
 
 # ============================================================================
@@ -488,8 +489,8 @@ fig_ppc, axes_ppc = plot_ppc_histograms(
     clip_outliers=False,  # No longer needed with log transform
     test_stat_indices=test_stat_indices  # Use same filtering as prior PPC
 )
-fig_ppc.savefig('projects/pdac_2025/figures/posterior_predictive_checks.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_checks.png")
+fig_ppc.savefig('figures/posterior_predictive_checks.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/posterior_predictive_checks.png")
 plt.show()
 
 # Plot prior vs posterior predictive overlay
@@ -503,8 +504,8 @@ fig_prior_post_ppc, axes_prior_post_ppc = plot_prior_vs_posterior_predictive(
     log_transform='auto',
     test_stat_indices=test_stat_indices
 )
-fig_prior_post_ppc.savefig('projects/pdac_2025/figures/prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/prior_vs_posterior_predictive.png")
+fig_prior_post_ppc.savefig('figures/prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/prior_vs_posterior_predictive.png")
 plt.show()
 
 # ============================================================================
@@ -548,8 +549,8 @@ fig_spaghetti, axes_spaghetti = plot_posterior_predictive_spaghetti(
     show_credible=True,
     credible_level=0.95
 )
-fig_spaghetti.savefig('projects/pdac_2025/figures/posterior_predictive_spaghetti.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_predictive_spaghetti.png")
+fig_spaghetti.savefig('figures/posterior_predictive_spaghetti.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/posterior_predictive_spaghetti.png")
 plt.show()
 
 # ============================================================================
@@ -584,8 +585,8 @@ print(f"   ✓ Found {len(eigenvalues)} eigendirections")
 # 1. Eigenvalue decay plot
 print("\n📊 Plotting eigenvalue decay...")
 fig_eig, ax_eig = plot_eigenvalue_decay(eigenvalues, param_names)
-fig_eig.savefig('projects/pdac_2025/figures/active_subspace_eigenvalues.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_eigenvalues.png")
+fig_eig.savefig('figures/active_subspace_eigenvalues.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/active_subspace_eigenvalues.png")
 plt.show()
 
 # 2. Parameter weights in active directions
@@ -597,8 +598,8 @@ fig_weights, axes_weights = plot_active_weights(
     n_active=2,
     max_params=max_params_to_show
 )
-fig_weights.savefig('projects/pdac_2025/figures/active_subspace_weights.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_weights.png")
+fig_weights.savefig('figures/active_subspace_weights.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/active_subspace_weights.png")
 plt.show()
 
 # Use same subset of posterior samples as PPCs (Section 8)
@@ -609,23 +610,23 @@ post_samples_subset = post_samples[:n_samples_for_analysis]
 print("\n📊 Plotting 1D active subspace density...")
 projected_1d = active_subspace.project(post_samples_subset, num_dimensions=1)
 fig_1d, axes_1d = plot_1d_active_subspace_density(projected_1d, post_samples_subset, param_names)
-fig_1d.savefig('projects/pdac_2025/figures/active_subspace_1d_density.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_1d_density.png")
+fig_1d.savefig('figures/active_subspace_1d_density.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/active_subspace_1d_density.png")
 plt.show()
 
 # 4. 2D active subspace density
 print("\n📊 Plotting 2D active subspace density...")
 projected_2d = active_subspace.project(post_samples_subset, num_dimensions=2)
 fig_2d, ax_2d = plot_2d_active_subspace_density(projected_2d)
-fig_2d.savefig('projects/pdac_2025/figures/active_subspace_2d_density.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_2d_density.png")
+fig_2d.savefig('figures/active_subspace_2d_density.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/active_subspace_2d_density.png")
 plt.show()
 
 # # 5. Active vs inactive comparison
 # print("\n📊 Comparing active vs inactive subspace projections...")
 # fig_comp, axes_comp = plot_active_inactive_comparison(active_subspace, post_samples_subset, n_active=1)
-# fig_comp.savefig('projects/pdac_2025/figures/active_subspace_comparison.png', dpi=150, bbox_inches='tight')
-# print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_comparison.png")
+# fig_comp.savefig('figures/active_subspace_comparison.png', dpi=150, bbox_inches='tight')
+# print(f"   ✓ Saved to figures/active_subspace_comparison.png")
 # plt.show()
 
 # 6. Observables vs active subspace
@@ -645,8 +646,8 @@ fig_obs_2d, axes_obs_2d = plot_observables_vs_active_subspace(
     observable_names,
     n_active=2
 )
-fig_obs_2d.savefig('projects/pdac_2025/figures/active_subspace_observables_2d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_observables_2d.png")
+fig_obs_2d.savefig('figures/active_subspace_observables_2d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/active_subspace_observables_2d.png")
 plt.show()
 
 # Plot observables vs active subspace (1D)
@@ -658,8 +659,8 @@ fig_obs_1d, axes_obs_1d = plot_observables_vs_active_subspace(
     observable_names,
     n_active=1
 )
-fig_obs_1d.savefig('projects/pdac_2025/figures/active_subspace_observables_1d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/active_subspace_observables_1d.png")
+fig_obs_1d.savefig('figures/active_subspace_observables_1d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/active_subspace_observables_1d.png")
 plt.show()
 
 print("\n✓ Active subspace analysis complete")

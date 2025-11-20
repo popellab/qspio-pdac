@@ -13,7 +13,7 @@ Key features:
 - Full diagnostic suite (recovery, calibration, active subspace)
 
 Usage:
-    python projects/pdac_2025/multi_scenario_sbi_workflow.py
+    python workflows/multi_scenario_sbi_workflow.py
 """
 
 import sys
@@ -52,21 +52,18 @@ from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 # CONFIGURATION
 # ============================================================================
 
-# --- Test Mode (for quick local testing before HPC runs) ---
-TEST_MODE = False  # Set to True for local testing, False for full HPC runs
-
 # --- Model Configuration ---
 MODEL_VERSION = 'pdac_multi_scenario_v1'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC multi-scenario: 35 params, scenario-specific observables (control, GVAX, GVAX+anti-PD1)'
-PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
+PRIORS_CSV = 'scenarios/priors/baseline_no_treatment.csv'
 
 # Scenario-specific test statistics CSVs
 # Each scenario can have different observables, time points, or metrics
 # CSVs are now in scenarios/test_statistics/ for version control
 TEST_STATS_CSVS = {
-    'baseline_no_treatment': 'projects/pdac_2025/scenarios/test_statistics/baseline_no_treatment.csv',
-    'gvax_standard_regimen': 'projects/pdac_2025/scenarios/test_statistics/gvax_standard_regimen.csv',
-    'gvax_anti_pd1_combo': 'projects/pdac_2025/scenarios/test_statistics/gvax_anti_pd1_combo.csv'
+    'baseline_no_treatment': 'scenarios/test_statistics/baseline_no_treatment.csv',
+    'gvax_standard_regimen': 'scenarios/test_statistics/gvax_standard_regimen.csv',
+    'gvax_anti_pd1_combo': 'scenarios/test_statistics/gvax_anti_pd1_combo.csv'
 }
 
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
@@ -74,9 +71,9 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 # --- Scenario Configuration ---
 # Scenarios match the scenario_id from YAML files in scenarios/
 SCENARIOS = ['baseline_no_treatment', 'gvax_standard_regimen', 'gvax_anti_pd1_combo']
-NUM_TOTAL_SIMULATIONS = 1000  # Total simulations (same params across all scenarios)
-MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks
-
+NUM_TOTAL_SIMULATIONS = 50  # Total simulations (same params across all scenarios)
+MAX_TASKS = 10  # Maximum number of parallel SLURM array tasks
+LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
 # Seeds for reproducibility
 SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run
 CACHE_SAMPLING_SEED = 2025  # Fixed seed for reproducible cache sampling
@@ -134,11 +131,14 @@ for scenario in SCENARIOS:
         model_description=MODEL_DESCRIPTION,
         scenario=scenario,
         verbose=True,
+        project_root=Path('.'),
         max_tasks=MAX_TASKS,
         seed=SIMULATION_SEED,
         cache_sampling_seed=CACHE_SAMPLING_SEED
     )
     print(f"   ✓ {scenario}: {simulators[scenario]}")
+
+params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=42,matlab_path=LOCAL_MATLAB_PATH)
 
 # ============================================================================
 # 1. Generate and Process Multi-Scenario Data
@@ -291,8 +291,8 @@ for scenario in SCENARIOS:
         log_transform='auto',
         title=f'Prior Predictive Checks - {scenario.upper()}'
     )
-    fig_prior.savefig(f'projects/pdac_2025/figures/prior_ppc_{scenario}.png', dpi=150, bbox_inches='tight')
-    print(f"   ✓ Saved to projects/pdac_2025/figures/prior_ppc_{scenario}.png")
+    fig_prior.savefig(f'figures/prior_ppc_{scenario}.png', dpi=150, bbox_inches='tight')
+    print(f"   ✓ Saved to figures/prior_ppc_{scenario}.png")
     plt.close(fig_prior)
 
 print("\n✓ Prior predictive checks complete for all scenarios")
@@ -335,8 +335,8 @@ print(f"\n📊 Creating recovery plot...")
 fig_recovery, axes_recovery = sbi_recovery(
     samples, theta_test, param_names, param_indices=param_indices
 )
-fig_recovery.savefig('projects/pdac_2025/figures/multi_scenario_recovery.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_recovery.png")
+fig_recovery.savefig('figures/multi_scenario_recovery.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_recovery.png")
 plt.close(fig_recovery)
 
 # Z-score contraction plot
@@ -344,8 +344,8 @@ print(f"\n📊 Creating z-score contraction plot...")
 fig_zscore, axes_zscore, z_scores, contractions = sbi_z_score_contraction(
     samples, theta_test, prior_normal, param_names, param_indices=param_indices
 )
-fig_zscore.savefig('projects/pdac_2025/figures/multi_scenario_z_score_contraction.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_z_score_contraction.png")
+fig_zscore.savefig('figures/multi_scenario_z_score_contraction.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_z_score_contraction.png")
 plt.close(fig_zscore)
 
 # Calibration ECDF plot
@@ -353,8 +353,8 @@ print(f"\n📊 Creating calibration ECDF plot...")
 fig_calib, axes_calib, ranks = sbi_calibration_ecdf(
     samples, theta_test, param_names, difference=True, param_indices=param_indices
 )
-fig_calib.savefig('projects/pdac_2025/figures/multi_scenario_calibration_ecdf.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_calibration_ecdf.png")
+fig_calib.savefig('figures/multi_scenario_calibration_ecdf.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_calibration_ecdf.png")
 plt.close(fig_calib)
 
 print("\n✓ Diagnostics complete")
@@ -402,8 +402,8 @@ fig_post, axes_post = plot_posterior_marginals(
     figsize=(16, 12),
     param_indices=param_indices
 )
-fig_post.savefig('projects/pdac_2025/figures/multi_scenario_posterior_marginals.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_posterior_marginals.png")
+fig_post.savefig('figures/multi_scenario_posterior_marginals.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_posterior_marginals.png")
 plt.close(fig_post)
 
 # Plot posterior vs prior comparison
@@ -417,8 +417,8 @@ fig_vs_prior, axes_vs_prior = plot_posterior_vs_prior_marginals(
     figsize=(16, 12),
     param_indices=param_indices
 )
-fig_vs_prior.savefig('projects/pdac_2025/figures/multi_scenario_posterior_vs_prior.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_posterior_vs_prior.png")
+fig_vs_prior.savefig('figures/multi_scenario_posterior_vs_prior.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_posterior_vs_prior.png")
 plt.close(fig_vs_prior)
 
 # Plot posterior pairs
@@ -433,8 +433,8 @@ fig_pairs, axes_pairs = plot_posterior_pairs(
     credible_intervals=[0.95],
     contour_levels=[0.68, 0.95]
 )
-fig_pairs.savefig('projects/pdac_2025/figures/multi_scenario_posterior_pairs.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_posterior_pairs.png")
+fig_pairs.savefig('figures/multi_scenario_posterior_pairs.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_posterior_pairs.png")
 plt.close(fig_pairs)
 
 # ============================================================================
@@ -468,8 +468,8 @@ for scenario in SCENARIOS:
         log_transform='auto',
         title=f'Posterior Predictive Checks - {scenario.upper()}'
     )
-    fig_ppc.savefig(f'projects/pdac_2025/figures/posterior_ppc_{scenario}.png', dpi=150, bbox_inches='tight')
-    print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_ppc_{scenario}.png")
+    fig_ppc.savefig(f'figures/posterior_ppc_{scenario}.png', dpi=150, bbox_inches='tight')
+    print(f"   ✓ Saved to figures/posterior_ppc_{scenario}.png")
     plt.close(fig_ppc)
 
 print("\n✓ Posterior predictive checks complete for all scenarios")
@@ -518,8 +518,8 @@ for scenario in SCENARIOS:
         credible_level=0.95
     )
     fig_spaghetti.suptitle(f'Posterior Predictive Simulations - {scenario.upper()}', fontsize=16, y=1.002)
-    fig_spaghetti.savefig(f'projects/pdac_2025/figures/posterior_spaghetti_{scenario}.png', dpi=150, bbox_inches='tight')
-    print(f"   ✓ Saved to projects/pdac_2025/figures/posterior_spaghetti_{scenario}.png")
+    fig_spaghetti.savefig(f'figures/posterior_spaghetti_{scenario}.png', dpi=150, bbox_inches='tight')
+    print(f"   ✓ Saved to figures/posterior_spaghetti_{scenario}.png")
     plt.close(fig_spaghetti)
 
 print("\n✓ Posterior predictive simulations complete for all scenarios")
@@ -555,8 +555,8 @@ print(f"   ✓ Found {len(eigenvalues)} eigendirections")
 # Eigenvalue decay plot
 print("\n📊 Plotting eigenvalue decay...")
 fig_eig, ax_eig = plot_eigenvalue_decay(eigenvalues, param_names)
-fig_eig.savefig('projects/pdac_2025/figures/multi_scenario_active_eigenvalues.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_active_eigenvalues.png")
+fig_eig.savefig('figures/multi_scenario_active_eigenvalues.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_active_eigenvalues.png")
 plt.close(fig_eig)
 
 # Parameter weights in active directions
@@ -567,8 +567,8 @@ fig_weights, axes_weights = plot_active_weights(
     n_active=2,
     max_params=max_params_to_show
 )
-fig_weights.savefig('projects/pdac_2025/figures/multi_scenario_active_weights.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_active_weights.png")
+fig_weights.savefig('figures/multi_scenario_active_weights.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_active_weights.png")
 plt.close(fig_weights)
 
 # Use subset of posterior samples
@@ -578,16 +578,16 @@ post_samples_subset = post_samples[:n_samples_for_analysis]
 print("\n📊 Plotting 1D active subspace density...")
 projected_1d = active_subspace.project(post_samples_subset, num_dimensions=1)
 fig_1d, axes_1d = plot_1d_active_subspace_density(projected_1d, post_samples_subset, param_names)
-fig_1d.savefig('projects/pdac_2025/figures/multi_scenario_active_1d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_active_1d.png")
+fig_1d.savefig('figures/multi_scenario_active_1d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_active_1d.png")
 plt.close(fig_1d)
 
 # 2D active subspace density
 print("\n📊 Plotting 2D active subspace density...")
 projected_2d = active_subspace.project(post_samples_subset, num_dimensions=2)
 fig_2d, ax_2d = plot_2d_active_subspace_density(projected_2d)
-fig_2d.savefig('projects/pdac_2025/figures/multi_scenario_active_2d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_active_2d.png")
+fig_2d.savefig('figures/multi_scenario_active_2d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_active_2d.png")
 plt.close(fig_2d)
 
 # Observables vs active subspace (using one scenario's PPCs)
@@ -604,8 +604,8 @@ fig_obs_2d, axes_obs_2d = plot_observables_vs_active_subspace(
     observable_names_per_scenario[scenario_for_active],  # Use scenario-specific observable names
     n_active=2
 )
-fig_obs_2d.savefig('projects/pdac_2025/figures/multi_scenario_active_obs_2d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_active_obs_2d.png")
+fig_obs_2d.savefig('figures/multi_scenario_active_obs_2d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_active_obs_2d.png")
 plt.close(fig_obs_2d)
 
 # Plot observables vs 1D active subspace
@@ -617,8 +617,8 @@ fig_obs_1d, axes_obs_1d = plot_observables_vs_active_subspace(
     observable_names_per_scenario[scenario_for_active],  # Use scenario-specific observable names
     n_active=1
 )
-fig_obs_1d.savefig('projects/pdac_2025/figures/multi_scenario_active_obs_1d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to projects/pdac_2025/figures/multi_scenario_active_obs_1d.png")
+fig_obs_1d.savefig('figures/multi_scenario_active_obs_1d.png', dpi=150, bbox_inches='tight')
+print(f"   ✓ Saved to figures/multi_scenario_active_obs_1d.png")
 plt.close(fig_obs_1d)
 
 print("\n✓ Active subspace analysis complete")
@@ -639,4 +639,4 @@ print(f"   - Posterior analysis: marginals, pairs, vs prior")
 print(f"   - Predictive checks: prior and posterior (per scenario)")
 print(f"   - Simulations: spaghetti plots (per scenario)")
 print(f"   - Active subspace: eigenvalues, weights, densities")
-print(f"\n📁 All figures saved to: projects/pdac_2025/figures/multi_scenario_*.png")
+print(f"\n📁 All figures saved to: figures/multi_scenario_*.png")

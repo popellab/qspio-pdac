@@ -25,7 +25,7 @@ Scenario-specific test statistics CSV files for QSPIO-PDAC model validation and 
 from qsp_hpc import QSPSimulator
 
 sim = QSPSimulator(
-    test_stats_csv='projects/pdac_2025/scenarios/test_statistics/gvax_standard_regimen.csv',
+    test_stats_csv='scenarios/test_statistics/gvax_standard_regimen.csv',
     scenario='gvax_standard_regimen',
     ...
 )

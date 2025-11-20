@@ -24,19 +24,17 @@ This MATLAB/SimBiology framework provides a specialized platform for simulating 
 
 3. **PDAC Analysis Workflows**:
    ```matlab
-   cd projects/pdac_2025
-
    % Single patient validation
-   single_patient_validation
+   run scripts/single_patient_validation
 
    % Full population analysis (50 patients)
-   PSA_script_PDAC
+   run scripts/PSA_script_PDAC
 
    % Create comprehensive visualizations
-   PSA_visualize_results
+   run scripts/PSA_visualize_results
 
    % Analyze individual patient trajectories
-   PSA_analyze_patients
+   run scripts/PSA_analyze_patients
    ```
 
 ## PDAC-Specific Components
@@ -54,7 +52,7 @@ This repository provides specialized components for PDAC research:
 The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph Node) with PDAC-specific therapy components:
 
 ### PDAC Therapy Modules
-- **GVAX**: Pancreatic cancer vaccine therapy (`projects/pdac_2025/gvax_module.m`)
+- **GVAX**: Pancreatic cancer vaccine therapy (`core/modules/gvax_module.m`)
 - **Checkpoint inhibitors**: PD-1/PD-L1 optimized for PDAC microenvironment
 - **Combination protocols**: GVAX + checkpoint inhibitor combinations
 
@@ -72,16 +70,16 @@ This repository contains complete PDAC-specific analysis pipelines:
 ### Parameter Sensitivity Analysis
 ```matlab
 % Configure virtual patient population
-edit projects/pdac_2025/parameters/PSA_param_in_PDAC.m
+edit parameters/PSA_param_in_PDAC.m
 
 % Run population analysis
-PSA_script_PDAC  % Analyzes 50 virtual PDAC patients
+run scripts/PSA_script_PDAC  % Analyzes 50 virtual PDAC patients
 
 % Visualize population results
-PSA_visualize_results  % Creates comprehensive plots
+run scripts/PSA_visualize_results  % Creates comprehensive plots
 
 % Analyze individual trajectories
-PSA_analyze_patients  % Patient-level response analysis
+run scripts/PSA_analyze_patients  % Patient-level response analysis
 ```
 
 ### Model Validation
@@ -190,7 +188,7 @@ For detailed setup instructions, troubleshooting, and architecture details, see 
 
 ### Running Batch Simulations
 
-Python workflows in `projects/pdac_2025/` support HPC batch processing:
+Python workflows in `workflows/` support HPC batch processing:
 
 ```python
 # Example: SBI workflow with HPC
