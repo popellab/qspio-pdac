@@ -29,7 +29,7 @@ m1_m2_ratio_baseline,0.352,0.014,dimensionless,"V_T.Mac_M1,V_T.Mac_M2","def comp
     if M2_0 == 0:
         return np.nan
     return float(M1_0 / M2_0)"
-mdsc_cd8_ratio_baseline,4.76,34.34,dimensionless,"V_T.MDSC,V_T.CD8","def compute(time, V_T_MDSC, V_T_CD8):
+mdsc_cd8_ratio_baseline,4.76,8.0,dimensionless,"V_T.MDSC,V_T.CD8","def compute(time, V_T_MDSC, V_T_CD8):
     """"""Compute baseline MDSC:CD8 ratio at day 0.""""""
     t_assess = 0
     M0 = np.interp(t_assess, time, V_T_MDSC)
@@ -56,7 +56,7 @@ exhausted_cd8_fraction_baseline,0.49,0.017,dimensionless,"V_T.CD8_exh,V_T.CD8","
     frac = CD8_exh_0 / denom
     frac = max(0.0, min(1.0, frac))
     return float(frac)"
-til_per_cancercell_baseline,0.041,0.0012,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
+til_per_cancercell_baseline,0.041,0.0004,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
     """"""Compute baseline TILs per cancer cell at day 0.""""""
     t0 = 0
     CD8_0 = np.interp(t0, time, V_T_CD8)
@@ -66,7 +66,7 @@ til_per_cancercell_baseline,0.041,0.0012,cells per cancer cell (dimensionless),"
     if np.isnan(C1_0) or C1_0 <= 0:
         return np.nan
     return float((CD8_0 + Th_0 + Treg_0) / C1_0)"
-tgfb_concentration_baseline,18000.0,254000000.0,pg/mL,V_T.TGFb,"def compute(time, V_T_TGFb):
+tgfb_concentration_baseline,18000.0,80000000.0,pg/mL,V_T.TGFb,"def compute(time, V_T_TGFb):
     """"""Compute baseline TGF-β concentration at day 0 (pg/mL).""""""
     t0 = 0.0
     TGFb_pgmL = V_T_TGFb * 25000.0
