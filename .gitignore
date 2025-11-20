@@ -74,3 +74,4 @@ figures/
 metadata/model/model_context.txt
 
 .coverage
+.qsp-hpc/

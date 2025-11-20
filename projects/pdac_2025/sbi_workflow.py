@@ -70,8 +70,8 @@ TEST_STATS_CSV = 'projects/pdac_2025/cache/PDAC_baseline_no_treatment_test_stati
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # --- Simulation Configuration ---
-NUM_TOTAL_SIMULATIONS = 18  # Total simulations desired (will reuse from pool if available)
-MAX_TASKS = 20  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
+NUM_TOTAL_SIMULATIONS = 1000  # Total simulations desired (will reuse from pool if available)
+MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks (actual may be less if fewer sims needed)
 
 # Seeds for reproducibility
 # NOTE: Parameters are now stored with observables in persistent storage (Parquet files).
