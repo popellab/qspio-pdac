@@ -65,7 +65,7 @@ PRIORS_CSV = 'projects/pdac_2025/cache/pdac_sbi_priors.csv'
 # CSVs are now in scenarios/test_statistics/ for version control
 TEST_STATS_CSVS = {
     'baseline_no_treatment': 'projects/pdac_2025/scenarios/test_statistics/baseline_no_treatment.csv',
-    'gvax_monotherapy': 'projects/pdac_2025/scenarios/test_statistics/gvax_monotherapy.csv',
+    'gvax_standard_regimen': 'projects/pdac_2025/scenarios/test_statistics/gvax_standard_regimen.csv',
     'gvax_anti_pd1_combo': 'projects/pdac_2025/scenarios/test_statistics/gvax_anti_pd1_combo.csv'
 }
 
@@ -73,7 +73,7 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # --- Scenario Configuration ---
 # Scenarios match the scenario_id from YAML files in scenarios/
-SCENARIOS = ['baseline_no_treatment', 'gvax_monotherapy', 'gvax_anti_pd1_combo']
+SCENARIOS = ['baseline_no_treatment', 'gvax_standard_regimen', 'gvax_anti_pd1_combo']
 NUM_TOTAL_SIMULATIONS = 1000  # Total simulations (same params across all scenarios)
 MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks
 

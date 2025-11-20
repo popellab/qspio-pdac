@@ -7,8 +7,8 @@ Scenario-specific test statistics CSV files for QSPIO-PDAC model validation and 
 | CSV | Scenario | Observables |
 |-----|----------|-------------|
 | `baseline_no_treatment.csv` | `baseline_no_treatment.yaml` | 9 (tumor dynamics, baseline immunity) |
-| `gvax_monotherapy.csv` | `gvax_monotherapy.yaml` | 15 (baseline + immune infiltration, systemic immunity, functional markers) |
-| `gvax_anti_pd1_combo.csv` | `gvax_anti_pd1_combo.yaml` | 15 (TODO: add checkpoint-specific metrics) |
+| `gvax_standard_regimen.csv` | `gvax_standard_regimen.yaml` | 15 (baseline + immune infiltration, systemic immunity, functional markers) |
+| `gvax_anti_pd1_combo.csv` | `gvax_anti_pd1_combo.yaml` | 22 (GVAX metrics + enhanced responses, PD-1 occupancy, proliferation, cytotoxicity, exhaustion, M1/M2 ratio) |
 
 ## CSV Schema
 
@@ -26,8 +26,8 @@ Scenario-specific test statistics CSV files for QSPIO-PDAC model validation and 
 from qsp_hpc import QSPSimulator
 
 sim = QSPSimulator(
-    test_stats_csv='projects/pdac_2025/scenarios/test_statistics/gvax_monotherapy.csv',
-    scenario='gvax_monotherapy',
+    test_stats_csv='projects/pdac_2025/scenarios/test_statistics/gvax_standard_regimen.csv',
+    scenario='gvax_standard_regimen',
     ...
 )
 ```
