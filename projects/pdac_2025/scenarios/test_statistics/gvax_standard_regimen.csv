@@ -1,315 +1,91 @@
-test_statistic_id,mean,variance,units,n_sources,raw_means,raw_variances,required_species,model_output_code
-tumor_volume_posttreatment,40000,1.0e+08,mm³,3,"35000,42000,43000","8.0e+07,1.2e+08,1.0e+08",V_T,"function test_statistic = compute_test_statistic(time, V_T)
-% Tumor volume at post-treatment assessment (typically 3-6 months)
-% Inputs:
-%   time - time vector (days)
-%   V_T  - tumor volume (mm³)
-% Output:
-%   test_statistic - tumor volume at assessment timepoint (mm³)
-
-  % Post-treatment assessment: day 90 (3 months)
-  t_assess = 90; % days
-
-  % Interpolate tumor volume at assessment time
-  tumor_vol = interp1(time, V_T, t_assess, 'linear', 'extrap');
-
-  if ~isfinite(tumor_vol) || tumor_vol < 0
-    test_statistic = NaN;
-  else
-    test_statistic = tumor_vol; % mm³
-  end
-end"
-median_survival,150,900,days,5,"120,135,150,165,180","800,850,900,950,1000",V_T.C1,"function test_statistic = compute_test_statistic(time, V_T_C1)
-% Median survival: time when tumor burden exceeds lethal threshold
-% Inputs:
-%   time    - time vector (days)
-%   V_T_C1  - cancer cell count (cells)
-% Output:
-%   test_statistic - survival time (days)
-
-  % Lethal tumor burden: ~1e11 cells
-  lethal_burden = 1e11; % cells
-
-  % Find first time when tumor exceeds lethal burden
-  idx = find(V_T_C1 >= lethal_burden, 1, 'first');
-
-  if isempty(idx)
-    % Tumor never reached lethal burden in simulation
-    test_statistic = time(end);
-  else
-    test_statistic = time(idx); % days
-  end
-end"
-objective_response_rate,0.10,0.002,fraction,4,"0.05,0.08,0.12,0.15","0.0015,0.0018,0.0022,0.0025",V_T,"function test_statistic = compute_test_statistic(time, V_T)
-% Objective response by RECIST (≥30% volume reduction from baseline)
-% Inputs:
-%   time - time vector (days)
-%   V_T  - tumor volume (mm³)
-% Output:
-%   test_statistic - 1 if objective response achieved, 0 otherwise
-
-  % Baseline tumor volume (day 0)
-  V_baseline = interp1(time, V_T, 0, 'linear', 'extrap');
-
-  % Best response assessment window: days 60-180
-  t_window = time(time >= 60 & time <= 180);
-  V_window = V_T(time >= 60 & time <= 180);
-
-  if isempty(V_window)
-    test_statistic = 0;
-    return;
-  end
-
-  % Minimum tumor volume during window
-  V_min = min(V_window);
-
-  % RECIST objective response: ≥30% reduction
-  pct_change = (V_min - V_baseline) / V_baseline * 100;
-
-  if pct_change <= -30
-    test_statistic = 1; % Response
-  else
-    test_statistic = 0; % No response
-  end
-end"
-cd8_density_posttreatment,200,10000,cells/mm²,6,"150,180,200,220,250,280","8000,9000,10000,11000,12000,13000",V_T.CD8,"function test_statistic = compute_test_statistic(time, V_T_CD8)
-% CD8+ T cell density in tumor at post-treatment assessment
-% Inputs:
-%   time     - time vector (days)
-%   V_T_CD8  - CD8 T cell count in tumor (cells)
-% Output:
-%   test_statistic - CD8 density (cells/mm²)
-
-  % Post-treatment assessment: day 56 (8 weeks, typical surgical resection)
-  t_assess = 56; % days
-
-  % Interpolate CD8 count at assessment
-  cd8_count = interp1(time, V_T_CD8, t_assess, 'linear', 'extrap');
-
-  % Assume tumor area ~1000 mm² for conversion (model-specific calibration needed)
-  tumor_area = 1000; % mm²
-
-  test_statistic = cd8_count / tumor_area; % cells/mm²
-end"
-cd8_cancer_ratio_posttreatment,0.05,0.001,dimensionless,4,"0.03,0.045,0.055,0.07","0.0008,0.0010,0.0012,0.0014","V_T.CD8,V_T.C1","function test_statistic = compute_test_statistic(time, V_T_CD8, V_T_C1)
-% CD8:Cancer cell ratio at post-treatment assessment
-% Inputs:
-%   time     - time vector (days)
-%   V_T_CD8  - CD8 T cell count (cells)
-%   V_T_C1   - cancer cell count (cells)
-% Output:
-%   test_statistic - CD8/Cancer ratio (dimensionless)
-
-  % Post-treatment assessment: day 56 (8 weeks)
-  t_assess = 56; % days
-
-  cd8_count = interp1(time, V_T_CD8, t_assess, 'linear', 'extrap');
-  cancer_count = interp1(time, V_T_C1, t_assess, 'linear', 'extrap');
-
-  % Guard against division by zero
-  eps_denom = 1e-12;
-  test_statistic = cd8_count / max(cancer_count, eps_denom);
-end"
-treg_cd8_ratio_posttreatment,0.40,0.02,dimensionless,5,"0.30,0.35,0.40,0.45,0.50","0.015,0.018,0.020,0.022,0.025","V_T.Treg,V_T.CD8","function test_statistic = compute_test_statistic(time, V_T_Treg, V_T_CD8)
-% Treg:CD8 ratio at post-treatment assessment
-% Inputs:
-%   time      - time vector (days)
-%   V_T_Treg  - Treg count (cells)
-%   V_T_CD8   - CD8 T cell count (cells)
-% Output:
-%   test_statistic - Treg/CD8 ratio (dimensionless)
-
-  % Post-treatment assessment: day 56 (8 weeks)
-  t_assess = 56; % days
-
-  treg_count = interp1(time, V_T_Treg, t_assess, 'linear', 'extrap');
-  cd8_count = interp1(time, V_T_CD8, t_assess, 'linear', 'extrap');
-
-  % Guard against division by zero
-  eps_denom = 1e-12;
-  test_statistic = treg_count / max(cd8_count, eps_denom);
-end"
-tertiary_lymphoid_aggregate_density,0.50,0.05,aggregates/mm²,3,"0.35,0.50,0.65","0.04,0.05,0.06",V_T,"function test_statistic = compute_test_statistic(time, V_T)
-% Tertiary lymphoid aggregate density at surgical resection
-% Note: TLAs are emergent structures not explicitly modeled as species
-% This is a placeholder requiring model extension to track TLA formation
-% Inputs:
-%   time - time vector (days)
-%   V_T  - tumor volume (mm³) - proxy for tissue available
-% Output:
-%   test_statistic - TLA density (aggregates/mm²)
-
-  % Surgical resection timepoint: day 56
-  t_assess = 56; % days
-
-  % PLACEHOLDER: TLA formation depends on vaccine-induced immune infiltration
-  % Would need to implement TLA dynamics based on T/B cell co-localization
-  % For now, return baseline estimate
-
-  test_statistic = 0.50; % aggregates/mm² (placeholder)
-
-  % TODO: Implement TLA formation kinetics based on:
-  % - CD8/CD4 infiltration levels
-  % - B cell presence
-  % - Time since vaccination
-end"
-mesothelin_specific_cd8_pbmc,8.0,16.0,spots per 10^5 CD8+ PBLs,4,"5.0,7.5,9.0,11.0","12,15,18,20",V_P.CD8,"function test_statistic = compute_test_statistic(time, V_P_CD8)
-% Mesothelin-specific CD8+ T cells in peripheral blood by ELISPOT
-% Inputs:
-%   time     - time vector (days)
-%   V_P_CD8  - CD8 T cells in peripheral blood (cells)
-% Output:
-%   test_statistic - mesothelin-specific CD8 (spots per 10^5 CD8+ PBLs)
-
-  % Assessment at week 10 post-vaccine
-  t_assess = 70; % days
-
-  % PLACEHOLDER: Antigen-specific responses require tracking mesothelin-specific clones
-  % Current model doesn't distinguish antigen specificity
-  % Would need to add mesothelin-reactive CD8 compartment
-
-  % Estimate based on typical vaccine responses (1-5% of CD8 become antigen-specific)
-  cd8_count = interp1(time, V_P_CD8, t_assess, 'linear', 'extrap');
-
-  % Assume ~0.01% of peripheral CD8 are mesothelin-specific after GVAX
-  % Convert to spots per 10^5 cells
-  test_statistic = 8.0; % spots/10^5 (placeholder - needs antigen-specific tracking)
-end"
-circulating_effector_cd8_cells,15.0,25.0,% of CD8+,5,"10,12,15,18,22","20,22,25,28,30",V_P.CD8,"function test_statistic = compute_test_statistic(time, V_P_CD8)
-% Circulating CD8+CD45RO−CCR7−CD57+ effector T cells
-% Inputs:
-%   time     - time vector (days)
-%   V_P_CD8  - total CD8 in peripheral blood (cells)
-% Output:
-%   test_statistic - effector CD8 as % of total CD8
-
-  % Assessment at week 7 post-vaccine
-  t_assess = 49; % days
-
-  % PLACEHOLDER: Requires phenotypic subtyping of CD8 (naive, effector, memory)
-  % Current model may not distinguish CD45RO/CCR7/CD57 phenotypes
-
-  % Baseline effector fraction ~10-20% in cancer patients
-  % GVAX may increase this modestly
-  test_statistic = 15.0; % percent (placeholder)
-
-  % TODO: Add CD8 phenotype tracking (naive/central memory/effector memory/TEMRA)
-end"
-circulating_myeloid_suppressor_cells,5.0,4.0,% of PBMCs,4,"3.5,4.5,5.5,6.5","3.0,3.5,4.5,5.0",V_P.MDSC,"function test_statistic = compute_test_statistic(time, V_P_MDSC)
-% Circulating CD14+CD33+CD85j+ myeloid suppressor cells
-% Inputs:
-%   time      - time vector (days)
-%   V_P_MDSC  - MDSC in peripheral blood (cells)
-% Output:
-%   test_statistic - MDSC as % of PBMCs
-
-  % Assessment at week 7 post-vaccine
-  t_assess = 49; % days
-
-  % Interpolate MDSC count
-  mdsc_count = interp1(time, V_P_MDSC, t_assess, 'linear', 'extrap');
-
-  % Assume total PBMC count ~2e9 cells/L, sample 1 mL
-  total_pbmc = 2e6; % cells in 1 mL blood
-
-  test_statistic = (mdsc_count / total_pbmc) * 100; % percent
-end"
-ifng_production_ex_vivo,500,10000,pg/mL,3,"400,500,600","8000,10000,12000",V_T.CD8,"function test_statistic = compute_test_statistic(time, V_T_CD8)
-% IFN-γ production from tumor CD8+ T cells (ex vivo stimulation)
-% Inputs:
-%   time     - time vector (days)
-%   V_T_CD8  - CD8 T cells in tumor (cells)
-% Output:
-%   test_statistic - IFN-γ concentration (pg/mL)
-
-  % Assessment at surgical resection: day 56
-  t_assess = 56; % days
-
-  % PLACEHOLDER: Functional cytokine production requires activation state tracking
-  % Current model may track IFN-γ species directly (V_T.IFNg)
-
-  % Estimate based on typical ex vivo restimulation assays
-  % Functional CD8 produce ~50-100 pg IFN-γ per 10^6 cells
-  cd8_count = interp1(time, V_T_CD8, t_assess, 'linear', 'extrap');
-
-  test_statistic = 500; % pg/mL (placeholder - use V_T.IFNg if available)
-end"
-pdl1_tumor_expression,20.0,100.0,%,4,"10,18,22,30","80,100,110,120",V_T.C1,"function test_statistic = compute_test_statistic(time, V_T_C1)
-% PD-L1 expression on tumor cells (TPS: % PD-L1+ tumor cells)
-% Inputs:
-%   time    - time vector (days)
-%   V_T_C1  - cancer cells (cells)
-% Output:
-%   test_statistic - PD-L1 TPS (%)
-
-  % Assessment at surgical resection: day 56
-  t_assess = 56; % days
-
-  % PLACEHOLDER: Requires tracking PD-L1 upregulation dynamics
-  % GVAX induces PD-L1 expression via IFN-γ
-  % Would need PD-L1+ cancer cell subpopulation or expression level variable
-
-  test_statistic = 20.0; % percent (placeholder)
-
-  % TODO: Model PD-L1 induction by IFN-γ, TNF-α
-  % Could track PD-L1 mean fluorescence intensity or % positive cells
-end"
-cd4_density_posttreatment,300,15000,cells/mm²,5,"220,270,300,330,380","12000,14000,15000,16000,18000",V_T.CD4,"function test_statistic = compute_test_statistic(time, V_T_CD4)
-% CD4+ T cell density in tumor at post-treatment assessment
-% Inputs:
-%   time     - time vector (days)
-%   V_T_CD4  - CD4 T cells in tumor (cells) - may be V_T.Th in some models
-% Output:
-%   test_statistic - CD4 density (cells/mm²)
-
-  % Post-treatment assessment: day 56
-  t_assess = 56; % days
-
-  cd4_count = interp1(time, V_T_CD4, t_assess, 'linear', 'extrap');
-
-  % Assume tumor area ~1000 mm²
-  tumor_area = 1000; % mm²
-
-  test_statistic = cd4_count / tumor_area; % cells/mm²
-end"
-cd3_density_posttreatment,500,40000,cells/mm²,4,"400,480,520,600","35000,38000,42000,45000",V_T.CD3,"function test_statistic = compute_test_statistic(time, V_T_CD3)
-% Total CD3+ T cell density in tumor at post-treatment assessment
-% Inputs:
-%   time     - time vector (days)
-%   V_T_CD3  - CD3+ T cells (cells) - or sum of V_T.CD8 + V_T.CD4 + V_T.Treg
-% Output:
-%   test_statistic - CD3 density (cells/mm²)
-
-  % Post-treatment assessment: day 56
-  t_assess = 56; % days
-
-  % If model doesn't have V_T.CD3 explicitly, would sum T cell subsets:
-  % cd3_count = V_T.CD8 + V_T.CD4 + V_T.Treg
-  cd3_count = interp1(time, V_T_CD3, t_assess, 'linear', 'extrap');
-
-  % Assume tumor area ~1000 mm²
-  tumor_area = 1000; % mm²
-
-  test_statistic = cd3_count / tumor_area; % cells/mm²
-end"
-tcr_clonality_peripheral_blood,0.15,0.01,clonality index,3,"0.10,0.15,0.20","0.008,0.010,0.012",V_P.CD8,"function test_statistic = compute_test_statistic(time, V_P_CD8)
-% TCR clonality in peripheral blood CD8+ T cells
-% Inputs:
-%   time     - time vector (days)
-%   V_P_CD8  - CD8 T cells in peripheral blood (cells)
-% Output:
-%   test_statistic - clonality index (0-1, higher = more clonal)
-
-  % Assessment at week 7 post-vaccine
-  t_assess = 49; % days
-
-  % PLACEHOLDER: TCR clonality requires tracking individual T cell clones
-  % Would need clonotype diversity tracking (Shannon entropy, Simpson index)
-
-  % Baseline clonality ~0.05-0.10 (diverse repertoire)
-  % Post-vaccine: modest increase due to antigen-driven expansion
-  test_statistic = 0.15; % dimensionless (placeholder)
-
-  % TODO: Implement clonotype tracking
-  % Options: agent-based model, clone frequency distribution, diversity indices
-end"
+test_statistic_id,mean,variance,units,required_species,model_output_code
+tumor_volume_posttreatment,40000.0,100000000.0,mm³,V_T,"def compute(time, V_T):
+    """"""Tumor volume at day 90 post-treatment.""""""
+    import numpy as np
+    t_assess = 90
+    tumor_vol = np.interp(t_assess, time, V_T)
+    return float(tumor_vol) if np.isfinite(tumor_vol) and tumor_vol >= 0 else np.nan"
+median_survival,150.0,900.0,days,V_T.C1,"def compute(time, V_T_C1):
+    """"""Survival time when tumor exceeds lethal burden.""""""
+    import numpy as np
+    lethal_burden = 1e11
+    idx = np.where(V_T_C1 >= lethal_burden)[0]
+    return float(time[idx[0]]) if len(idx) > 0 else float(time[-1])"
+objective_response_rate,0.1,0.002,fraction,V_T,"def compute(time, V_T):
+    """"""RECIST objective response (>=30% reduction).""""""
+    import numpy as np
+    V_baseline = np.interp(0, time, V_T)
+    mask = (time >= 60) & (time <= 180)
+    if not np.any(mask):
+        return 0.0
+    V_min = np.min(V_T[mask])
+    pct_change = (V_min - V_baseline) / V_baseline * 100
+    return 1.0 if pct_change <= -30 else 0.0"
+cd8_density_posttreatment,200.0,10000.0,cells/mm²,V_T.CD8,"def compute(time, V_T_CD8):
+    """"""CD8+ T cell density at day 56.""""""
+    import numpy as np
+    t_assess = 56
+    cd8_count = np.interp(t_assess, time, V_T_CD8)
+    tumor_area = 1000  # mm²
+    return float(cd8_count / tumor_area)"
+cd8_cancer_ratio_posttreatment,0.05,0.001,dimensionless,"V_T.CD8,V_T.C1","def compute(time, V_T_CD8, V_T_C1):
+    """"""CD8:Cancer ratio at day 56.""""""
+    import numpy as np
+    t_assess = 56
+    cd8 = np.interp(t_assess, time, V_T_CD8)
+    cancer = np.interp(t_assess, time, V_T_C1)
+    eps = 1e-12
+    return float(cd8 / max(cancer, eps))"
+treg_cd8_ratio_posttreatment,0.4,0.02,dimensionless,"V_T.Treg,V_T.CD8","def compute(time, V_T_Treg, V_T_CD8):
+    """"""Treg:CD8 ratio at day 56.""""""
+    import numpy as np
+    t_assess = 56
+    treg = np.interp(t_assess, time, V_T_Treg)
+    cd8 = np.interp(t_assess, time, V_T_CD8)
+    eps = 1e-12
+    return float(treg / max(cd8, eps))"
+tertiary_lymphoid_aggregate_density,0.5,0.05,aggregates/mm²,V_T,"def compute(time, V_T):
+    """"""TLA density (placeholder).""""""
+    import numpy as np
+    return 0.50  # Placeholder - needs model extension"
+mesothelin_specific_cd8_pbmc,8.0,16.0,spots per 10^5 CD8+ PBLs,V_P.CD8,"def compute(time, V_P_CD8):
+    """"""Mesothelin-specific CD8 (placeholder).""""""
+    import numpy as np
+    return 8.0  # Placeholder - needs antigen-specific tracking"
+circulating_effector_cd8_cells,15.0,25.0,% of CD8+,V_P.CD8,"def compute(time, V_P_CD8):
+    """"""Effector CD8 percentage (placeholder).""""""
+    import numpy as np
+    return 15.0  # Placeholder - needs phenotype tracking"
+circulating_myeloid_suppressor_cells,5.0,4.0,% of PBMCs,V_P.MDSC,"def compute(time, V_P_MDSC):
+    """"""MDSC as % of PBMCs at day 49.""""""
+    import numpy as np
+    t_assess = 49
+    mdsc = np.interp(t_assess, time, V_P_MDSC)
+    total_pbmc = 2e6
+    return float((mdsc / total_pbmc) * 100)"
+ifng_production_ex_vivo,500.0,10000.0,pg/mL,V_T.CD8,"def compute(time, V_T_CD8):
+    """"""IFN-γ production (placeholder).""""""
+    import numpy as np
+    return 500.0  # Placeholder - use V_T.IFNg if available"
+pdl1_tumor_expression,20.0,100.0,%,V_T.C1,"def compute(time, V_T_C1):
+    """"""PD-L1 tumor expression (placeholder).""""""
+    import numpy as np
+    return 20.0  # Placeholder - needs PD-L1 dynamics"
+cd4_density_posttreatment,300.0,15000.0,cells/mm²,V_T.CD4,"def compute(time, V_T_CD4):
+    """"""CD4+ density at day 56.""""""
+    import numpy as np
+    t_assess = 56
+    cd4 = np.interp(t_assess, time, V_T_CD4)
+    tumor_area = 1000
+    return float(cd4 / tumor_area)"
+cd3_density_posttreatment,500.0,40000.0,cells/mm²,V_T.CD3,"def compute(time, V_T_CD3):
+    """"""CD3+ density at day 56.""""""
+    import numpy as np
+    t_assess = 56
+    cd3 = np.interp(t_assess, time, V_T_CD3)
+    tumor_area = 1000
+    return float(cd3 / tumor_area)"
+tcr_clonality_peripheral_blood,0.15,0.01,clonality index,V_P.CD8,"def compute(time, V_P_CD8):
+    """"""TCR clonality (placeholder).""""""
+    import numpy as np
+    return 0.15  # Placeholder - needs clonotype tracking"

@@ -1,53 +1,5 @@
-test_statistic_id,mean,variance,ci95_lower,ci95_upper,union_ci95_lower,union_ci95_upper,units,n_sources,raw_means,raw_variances,required_species,model_output_code,python_function
-tumor_log_growth_rate_0_60d,0.0059,8.5e-06,0.000186,0.01161,0.0023,0.0121,1/day,1,0.0059,8.5e-06,V_T.C1,"function test_statistic = compute_test_statistic(time, V_T_C1)
-% compute_test_statistic Estimates the exponential growth rate (1/day)
-% from the exact model species V_T.C1 over days 0–60 by linear regression
-% of ln(V_T.C1) vs time.
-%
-% Inputs:
-%   time     - time vector (days)
-%   V_T_C1   - vector of tumor cancer cell counts (cells) corresponding to 'time'
-%
-% Output:
-%   test_statistic - estimated growth rate r_hat (1/day)
-%
-% Notes:
-%   - Uses only the required species V_T.C1 (cells)
-%   - Interpolates the species to a uniform daily grid from day 0 to day 60
-%   - Applies natural log to avoid bias; protects against log(0) by adding eps
-
-  % Define analysis window
-  t0 = 0; t1 = 60;
-  if nargin < 2
-    error('compute_test_statistic requires inputs: time, V_T_C1');
-  end
-  if isempty(time) || isempty(V_T_C1)
-    test_statistic = NaN; return;
-  end
-
-  % Ensure column vectors
-  time = time(:);
-  V_T_C1 = V_T_C1(:);
-
-  % Create daily evaluation grid
-  t_eval = (t0:1:t1)';
-
-  % Interpolate V_T.C1 on the grid; use shape-preserving interpolation
-  c1_interp = interp1(time, V_T_C1, t_eval, 'pchip', 'extrap');
-
-  % Protect against non-positive values (should not occur for cell counts)
-  c1_interp(c1_interp <= 0) = eps;
-
-  % Log-transform
-  y = log(c1_interp);
-
-  % Compute OLS slope of y vs t_eval
-  % polyfit returns [slope, intercept] when order=1
-  p = polyfit(t_eval, y, 1);
-  slope = p(1); % units: 1/day
-
-  test_statistic = slope;
-end","def compute(time, V_T_C1):
+test_statistic_id,mean,variance,units,required_species,model_output_code
+tumor_log_growth_rate_0_60d,0.0059,8.5e-06,1/day,V_T.C1,"def compute(time, V_T_C1):
     """"""Compute tumor log growth rate over days 0-60.""""""
     t0, t1 = 0, 60
     if len(time) == 0 or len(V_T_C1) == 0:
@@ -58,69 +10,14 @@ end","def compute(time, V_T_C1):
     y = np.log(c1_interp)
     slope = np.polyfit(t_eval, y, 1)[0]
     return float(slope)"
-cd8_treg_ratio_baseline,1.405,0.569,-0.07347,2.883,0.461,3.324,dimensionless,1,1.405,0.569,"V_T.CD8,V_T.Treg","% Compute test statistic from pre-extracted model simulation vectors.
-% The test harness extracts all required species from simData prior to calling this function.
-% Function inputs are named after the species in REQUIRED_SPECIES with dots converted to underscores.
-%
-% Inputs:
-%   time        - time vector (days)
-%   V_T_CD8     - vector of V_T.CD8 (cells) over time
-%   V_T_Treg    - vector of V_T.Treg (cells) over time
-%
-% Output:
-%   test_statistic  - baseline intratumoral CD8/Treg ratio (dimensionless)
-function test_statistic = compute_test_statistic(time, V_T_CD8, V_T_Treg)
-  % Baseline assessment at day 0 (natural disease baseline scenario)
-  t_query = 0.0;  % days
-
-  % Interpolate species at baseline
-  cd8_0  = interp1(time, V_T_CD8,  t_query, 'linear', 'extrap');  % cells
-  treg_0 = interp1(time, V_T_Treg, t_query, 'linear', 'extrap');  % cells
-
-  % Numerical guard to avoid division by zero while preserving biological meaning
-  eps_denom = 1.0e-12;  % cells
-
-  % CD8/Treg ratio (dimensionless)
-  test_statistic = cd8_0 ./ max(treg_0, eps_denom);
-end","def compute(time, V_T_CD8, V_T_Treg):
+cd8_treg_ratio_baseline,1.405,0.569,dimensionless,"V_T.CD8,V_T.Treg","def compute(time, V_T_CD8, V_T_Treg):
     """"""Compute baseline CD8/Treg ratio at day 0.""""""
     t_query = 0.0
     cd8_0 = np.interp(t_query, time, V_T_CD8)
     treg_0 = np.interp(t_query, time, V_T_Treg)
     eps_denom = 1.0e-12
     return float(cd8_0 / max(treg_0, eps_denom))"
-m1_m2_ratio_baseline,0.352,0.014,0.1201,0.5839,0.17,0.59,dimensionless,1,0.352,0.014,"V_T.Mac_M1,V_T.Mac_M2","function test_statistic = compute_test_statistic(time, V_T_Mac_M1, V_T_Mac_M2)
-% compute_test_statistic computes baseline (day 0) tumor M1/M2 macrophage ratio.
-% Inputs:
-%   time          - time vector (days)
-%   V_T_Mac_M1    - vector of M1 macrophage counts in tumor (cells)
-%   V_T_Mac_M2    - vector of M2 macrophage counts in tumor (cells)
-% Output:
-%   test_statistic- dimensionless ratio M1(0)/M2(0)
-
-  % Evaluate species at day 0 using linear interpolation
-  t_eval = 0.0;  % days
-  M1_0 = interp1(time, V_T_Mac_M1, t_eval, 'linear', 'extrap');
-  M2_0 = interp1(time, V_T_Mac_M2, t_eval, 'linear', 'extrap');
-
-  % Validate values
-  if ~isfinite(M1_0) || ~isfinite(M2_0)
-    test_statistic = NaN;
-    return;
-  end
-
-  % Guard against non-physical values
-  if M1_0 < 0 || M2_0 < 0
-    test_statistic = NaN;
-    return;
-  end
-
-  if M2_0 == 0
-    test_statistic = NaN; % undefined ratio if denominator is zero
-  else
-    test_statistic = M1_0 ./ M2_0;
-  end
-end","def compute(time, V_T_Mac_M1, V_T_Mac_M2):
+m1_m2_ratio_baseline,0.352,0.014,dimensionless,"V_T.Mac_M1,V_T.Mac_M2","def compute(time, V_T_Mac_M1, V_T_Mac_M2):
     """"""Compute baseline M1/M2 macrophage ratio at day 0.""""""
     t_eval = 0.0
     M1_0 = np.interp(t_eval, time, V_T_Mac_M1)
@@ -132,68 +29,14 @@ end","def compute(time, V_T_Mac_M1, V_T_Mac_M2):
     if M2_0 == 0:
         return np.nan
     return float(M1_0 / M2_0)"
-mdsc_cd8_ratio_baseline,4.76,34.34,-6.726,16.25,0.46,19.7,dimensionless,1,4.76,34.34,"V_T.MDSC,V_T.CD8","function test_statistic = compute_test_statistic(time, V_T_MDSC, V_T_CD8)
-% compute_test_statistic Baseline MDSC:CD8 ratio in tumor (dimensionless)
-%
-% Inputs:
-%   time       - time vector (days)
-%   V_T_MDSC   - vector of MDSC counts in tumor compartment (cells)
-%   V_T_CD8    - vector of CD8 T cell counts in tumor compartment (cells)
-%
-% Output:
-%   test_statistic - R0 = MDSC/CD8 at day 0 (dimensionless)
-%
-% Notes:
-% - Uses linear interpolation to evaluate species at t = 0 days.
-% - Applies a small epsilon in denominator to avoid division by zero.
-
-  % Day of assessment (baseline)
-  t_assess = 0; % days
-
-  % Interpolate species at baseline
-  M0 = interp1(time, V_T_MDSC, t_assess, 'linear', 'extrap');
-  E0 = interp1(time, V_T_CD8,  t_assess, 'linear', 'extrap');
-
-  % Numerical safety for division
-  eps_den = 1e-12;
-  test_statistic = M0 / max(E0, eps_den);
-end","def compute(time, V_T_MDSC, V_T_CD8):
+mdsc_cd8_ratio_baseline,4.76,34.34,dimensionless,"V_T.MDSC,V_T.CD8","def compute(time, V_T_MDSC, V_T_CD8):
     """"""Compute baseline MDSC:CD8 ratio at day 0.""""""
     t_assess = 0
     M0 = np.interp(t_assess, time, V_T_MDSC)
     E0 = np.interp(t_assess, time, V_T_CD8)
     eps_den = 1e-12
     return float(M0 / max(E0, eps_den))"
-apc_maturation_ratio_baseline,0.301,0.0171,0.0447,0.5573,0.11,0.53,dimensionless,1,0.301,0.0171,"V_T.mAPC,V_T.APC","% Compute test statistic from pre-extracted model simulation vectors.
-% The test harness extracts all required species from simData prior to calling this function.
-% Function inputs are named after the species in REQUIRED_SPECIES (dots → underscores).
-%
-% Inputs:
-%   time        - time vector (days)
-%   V_T_mAPC    - vector of V_T.mAPC over 'time' (cells)
-%   V_T_APC     - vector of V_T.APC over 'time' (cells)
-%
-% Output:
-%   test_statistic  - baseline fraction of tumor APC that are mature (dimensionless)
-function test_statistic = compute_test_statistic(time, V_T_mAPC, V_T_APC)
-  % Ensure column vectors for interp1 safety
-  time = time(:);
-  V_T_mAPC = V_T_mAPC(:);
-  V_T_APC  = V_T_APC(:);
-
-  % Evaluate species at day 0 (baseline). If day 0 is not exactly present,
-  % use linear interpolation (extrapolate only if needed).
-  t_eval = 0; % days
-  mAPC0 = interp1(time, V_T_mAPC, t_eval, 'linear', 'extrap');
-  APC0  = interp1(time, V_T_APC,  t_eval, 'linear', 'extrap');
-
-  denom = APC0 + mAPC0;
-  if ~isfinite(denom) || denom <= 0
-      test_statistic = NaN; % undefined if no APC present
-  else
-      test_statistic = mAPC0 ./ denom; % dimensionless fraction ∈ [0,1]
-  end
-end","def compute(time, V_T_mAPC, V_T_APC):
+apc_maturation_ratio_baseline,0.301,0.0171,dimensionless,"V_T.mAPC,V_T.APC","def compute(time, V_T_mAPC, V_T_APC):
     """"""Compute baseline fraction of mature APC at day 0.""""""
     t_eval = 0
     mAPC0 = np.interp(t_eval, time, V_T_mAPC)
@@ -202,38 +45,7 @@ end","def compute(time, V_T_mAPC, V_T_APC):
     if not np.isfinite(denom) or denom <= 0:
         return np.nan
     return float(mAPC0 / denom)"
-exhausted_cd8_fraction_baseline,0.49,0.017,0.2344,0.7456,0.3,0.68,dimensionless,1,0.49,0.017,"V_T.CD8_exh,V_T.CD8","% Compute test statistic from pre-extracted model simulation vectors.
-% The test harness extracts all required species from simData prior to calling this function.
-% Function inputs are named after the species in REQUIRED_SPECIES (dots → underscores).
-%
-% Inputs:
-%   time            - time vector (days)
-%   V_T_CD8_exh     - vector of V_T.CD8_exh (cells)
-%   V_T_CD8         - vector of V_T.CD8 (cells)
-%
-% Output:
-%   test_statistic  - baseline fraction of exhausted CD8 among total tumor-infiltrating CD8 T cells (dimensionless)
-function test_statistic = compute_test_statistic(time, V_T_CD8_exh, V_T_CD8)
-  % Assessment timepoint: baseline (day 0)
-  t_assess = 0;
-
-  % Interpolate species at day 0 (linear extrapolation if needed)
-  CD8_exh_0 = interp1(time, V_T_CD8_exh, t_assess, 'linear', 'extrap');
-  CD8_0     = interp1(time, V_T_CD8,     t_assess, 'linear', 'extrap');
-
-  denom = CD8_exh_0 + CD8_0;
-  if isnan(denom) || denom <= 0
-      test_statistic = NaN; % Undefined if no CD8 TILs
-      return;
-  end
-
-  frac = CD8_exh_0 / denom;
-
-  % Numerical safety: clamp to [0,1]
-  frac = max(0, min(1, frac));
-
-  test_statistic = frac; % dimensionless
-end","def compute(time, V_T_CD8_exh, V_T_CD8):
+exhausted_cd8_fraction_baseline,0.49,0.017,dimensionless,"V_T.CD8_exh,V_T.CD8","def compute(time, V_T_CD8_exh, V_T_CD8):
     """"""Compute baseline fraction of exhausted CD8 at day 0.""""""
     t_assess = 0
     CD8_exh_0 = np.interp(t_assess, time, V_T_CD8_exh)
@@ -244,42 +56,7 @@ end","def compute(time, V_T_CD8_exh, V_T_CD8):
     frac = CD8_exh_0 / denom
     frac = max(0.0, min(1.0, frac))
     return float(frac)"
-til_per_cancercell_baseline,0.041,0.0012,-0.0269,0.1089,0.005,0.16,cells per cancer cell (dimensionless),1,0.041,0.0012,"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","function test_statistic = compute_test_statistic(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1)
-% compute_test_statistic: Baseline TILs per cancer cell in tumor (day 0)
-%
-% Inputs:
-%   time       - time vector (days)
-%   V_T_CD8    - vector of CD8+ T cell counts in tumor compartment V_T (cells)
-%   V_T_Th     - vector of CD4+ helper T cell counts in tumor compartment V_T (cells)
-%   V_T_Treg   - vector of regulatory T cell counts in tumor compartment V_T (cells)
-%   V_T_C1     - vector of cancer cell counts in tumor compartment V_T (cells)
-%
-% Output:
-%   test_statistic - baseline TILs per cancer cell at day 0; units: cells per cancer cell (dimensionless)
-%
-% Notes:
-%   - Interpolates species trajectories at t=0 (baseline). If time does not include 0 exactly,
-%     linear interpolation with extrapolation is used.
-%   - Returns NaN if C1(0) <= 0 to avoid division by zero.
-
-  % Baseline evaluation time (days)
-  t0 = 0;
-
-  % Interpolate baseline values
-  CD8_0  = interp1(time, V_T_CD8,  t0, 'linear', 'extrap');
-  Th_0   = interp1(time, V_T_Th,   t0, 'linear', 'extrap');
-  Treg_0 = interp1(time, V_T_Treg, t0, 'linear', 'extrap');
-  C1_0   = interp1(time, V_T_C1,   t0, 'linear', 'extrap');
-
-  % Guard against invalid denominator
-  if isempty(C1_0) || isnan(C1_0) || C1_0 <= 0
-      test_statistic = NaN;
-      return;
-  end
-
-  % Compute baseline TILs per cancer cell
-  test_statistic = (CD8_0 + Th_0 + Treg_0) / C1_0;
-end","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
+til_per_cancercell_baseline,0.041,0.0012,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
     """"""Compute baseline TILs per cancer cell at day 0.""""""
     t0 = 0
     CD8_0 = np.interp(t0, time, V_T_CD8)
@@ -289,70 +66,13 @@ end","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
     if np.isnan(C1_0) or C1_0 <= 0:
         return np.nan
     return float((CD8_0 + Th_0 + Treg_0) / C1_0)"
-tgfb_concentration_baseline,18000.0,254000000.0,-13200.0,49200.0,3500.0,52000.0,pg/mL,1,18000.0,254000000.0,V_T.TGFb,"% Compute test statistic from pre-extracted model simulation vectors.
-% The harness passes the required species vectors with dots replaced by underscores.
-%
-% Inputs:
-%   time         - time vector in days
-%   V_T_TGFb     - tumor TGF-β concentration time-course (pg/mL)
-%
-% Output:
-%   test_statistic - baseline tumor TGF-β concentration at day 0 (pg/mL)
-function test_statistic = compute_test_statistic(time, V_T_TGFb)
-  % Ensure inputs are column vectors for interp1 compatibility
-  time = time(:);
-  V_T_TGFb = V_T_TGFb(:);
-
-  % TGFβ: MW = 25 kDa
-  TGFb_pgmL = V_T_TGFb * 25000;  % nM -> pg/mL
-
-  % Define assessment time (day 0 baseline)
-  t0 = 0.0; % days
-
-  % Interpolate (linear) and allow extrapolation if t0 is just outside simulated grid
-  baseline_TGFb = interp1(time, TGFb_pgmL, t0, 'linear', 'extrap');
-
-  % Return the baseline concentration (pg/mL)
-  test_statistic = baseline_TGFb;
-end","def compute(time, V_T_TGFb):
+tgfb_concentration_baseline,18000.0,254000000.0,pg/mL,V_T.TGFb,"def compute(time, V_T_TGFb):
     """"""Compute baseline TGF-β concentration at day 0 (pg/mL).""""""
     t0 = 0.0
     TGFb_pgmL = V_T_TGFb * 25000.0
     baseline_TGFb = np.interp(t0, time, TGFb_pgmL)
     return float(baseline_TGFb)"
-ccl2_concentration_baseline,1120.0,167000.0,314.4,1920.0,520.9,2150.0,pg/mL,1,1120.0,167000.0,V_T.CCL2,"function test_statistic = compute_test_statistic(time, V_T_CCL2)
-% Compute baseline (day 0) tumor CCL2 concentration from the model species V_T.CCL2.
-% Inputs:
-%   time       - time vector (days)
-%   V_T_CCL2   - vector of tumor CCL2 concentrations (pg/mL) over 'time'
-% Output:
-%   test_statistic - baseline tumor CCL2 at day 0 (pg/mL)
-%
-% Requirements:
-%   - Units must match the model species requirement: V_T.CCL2 in pg/mL.
-%   - This function performs linear interpolation to evaluate the species at t = 0 days.
-
-  % Sanity checks
-  if nargin < 2
-      error('compute_test_statistic requires inputs: time, V_T_CCL2');
-  end
-  if ~isvector(time) || ~isvector(V_T_CCL2) || numel(time) ~= numel(V_T_CCL2)
-      error('time and V_T_CCL2 must be vectors of equal length');
-  end
-
-  % CCL2: MW = 13 kDa
-  CCL2_pgmL = V_T_CCL2 * 13000;  % nM -> pg/mL
-
-  % Interpolate to day 0 (baseline). If time does not include 0, extrapolation is allowed but
-  % callers should ensure simulations cover t <= 0 or early baseline as appropriate.
-  test_statistic = interp1(time(:), CCL2_pgmL(:), 0, 'linear', 'extrap');
-
-  % Ensure non-negative (biologically, concentrations are >= 0)
-  if ~isfinite(test_statistic) || test_statistic < 0
-      % In case of numerical noise, floor at 0
-      test_statistic = max(0, test_statistic);
-  end
-end","def compute(time, V_T_CCL2):
+ccl2_concentration_baseline,1120.0,167000.0,pg/mL,V_T.CCL2,"def compute(time, V_T_CCL2):
     """"""Compute baseline CCL2 concentration at day 0 (pg/mL).""""""
     if len(time) == 0 or len(V_T_CCL2) == 0 or len(time) != len(V_T_CCL2):
         return np.nan

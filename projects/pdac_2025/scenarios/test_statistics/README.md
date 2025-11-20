@@ -13,12 +13,11 @@ Scenario-specific test statistics CSV files for QSPIO-PDAC model validation and 
 ## CSV Schema
 
 - `test_statistic_id`: Unique identifier
-- `mean`, `variance`: Population statistics from literature
+- `mean`: Population mean from literature
+- `variance`: Population variance
 - `units`: Measurement units
-- `n_sources`: Number of supporting literature sources
-- `raw_means`, `raw_variances`: Individual source data
-- `required_species`: SimBiology species needed (e.g., `V_T.C1`, `V_T.CD8`)
-- `model_output_code`: MATLAB function to compute statistic from simulation
+- `required_species`: Model species needed (e.g., `V_T.C1`, `V_T.CD8`)
+- `model_output_code`: Python function to compute statistic from simulation outputs
 
 ## Usage
 
