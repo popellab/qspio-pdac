@@ -98,6 +98,48 @@ params.rho_cell.Value = 2.06e8; % 1.67e8 - 2.06e8
 params.rho_cell.Units = 'cell/milliliter';
 params.rho_cell.Notes = '(Del Monte 2009, PMID: 19176997; Barnes 2016 PMID: 26332194)';
 
+%% Initial Conditions / Baseline Populations
+% Initial Cancer Cell Count (starting tumor size before equilibration)
+params.C_initial.Value = 4.7e6;
+params.C_initial.Units = 'cell';
+params.C_initial.Notes = 'Starting cancer cell count (~0.285 mm diameter). Equilibration grows tumor to initial_tumour_diameter.';
+% Minimum Initial Tumour Diameter (left truncation for priors)
+params.initial_tumour_diameter_min.Value = 0.5;
+params.initial_tumour_diameter_min.Units = 'centimeter';
+params.initial_tumour_diameter_min.Notes = 'Minimum tumor diameter for equilibration (5 mm = smallest clinically detectable PDAC)';
+
+% Baseline Resident Cell Populations (fractions relative to starting cancer cells)
+% Quiescent Pancreatic Stellate Cells (qPSC) baseline fraction
+params.qPSC_frac_initial.Value = 0.10;
+params.qPSC_frac_initial.Units = 'dimensionless';
+params.qPSC_frac_initial.Notes = 'qPSC as fraction of initial cancer cells. PSCs are 20-30% of PDAC mass (PMID: 24651015).';
+% Activated Pancreatic Stellate Cells (aPSC/CAF) baseline fraction
+params.aPSC_frac_initial.Value = 0.05;
+params.aPSC_frac_initial.Units = 'dimensionless';
+params.aPSC_frac_initial.Notes = 'aPSC/CAF as fraction of initial cancer cells. Activated state at baseline.';
+% M1 Macrophage baseline fraction
+params.Mac_M1_frac_initial.Value = 0.02;
+params.Mac_M1_frac_initial.Units = 'dimensionless';
+params.Mac_M1_frac_initial.Notes = 'M1 TAMs as fraction of initial cancer cells. Minor population in immunosuppressive PDAC TME.';
+% M2 Macrophage baseline fraction
+params.Mac_M2_frac_initial.Value = 0.08;
+params.Mac_M2_frac_initial.Units = 'dimensionless';
+params.Mac_M2_frac_initial.Notes = 'M2 TAMs as fraction of initial cancer cells. Dominant TAM phenotype in PDAC (PMID: 28481331).';
+% MDSC baseline fraction
+params.MDSC_frac_initial.Value = 0.05;
+params.MDSC_frac_initial.Units = 'dimensionless';
+params.MDSC_frac_initial.Notes = 'MDSCs as fraction of initial cancer cells. Highly enriched in PDAC (PMID: 31061129).';
+% ECM baseline fraction (relative to tumor volume)
+params.ECM_frac_initial.Value = 0.20;
+params.ECM_frac_initial.Units = 'dimensionless';
+params.ECM_frac_initial.Notes = 'ECM as fraction of tumor volume. PDAC is highly desmoplastic (PMID: 22810696).';
+
+% Baseline Immune Cell Populations (absolute cell counts)
+% Regulatory T cells baseline (tumor compartment V_T)
+params.Treg_baseline.Value = 750;
+params.Treg_baseline.Units = 'cell';
+params.Treg_baseline.Notes = 'Baseline Tregs in tumor. PDAC has elevated Treg infiltration (PMID: 19139019).';
+
 %% T Cell Parameters
 % Tumor-specific T cell clone number (TMB)
 params.n_clones_tum.Value = 120;

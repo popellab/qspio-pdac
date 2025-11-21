@@ -51,7 +51,8 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false)
 
 %% Add Modules to the Model
 % Cancer Modules
-model = cancer_module(model,'C1',params_out,4.7e6); % 4.7e6
+% Use C_initial parameter for starting cancer cell count (before equilibration)
+model = cancer_module(model,'C1',params_out,params_out.C_initial.Value);
 % model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
 model = Treg_module(model,params_out);
@@ -85,3 +86,9 @@ model = macrophage_module(model,params_out,{'C1'},'aCD47',0); % PK module in dev
 model = fibroblast_module_enhanced(model,params_out);
 
 model = gvax_module(model, params_out, 'add_cyclophosphamide', true);
+
+%% Set Baseline Populations for Equilibration
+% Initialize resident cell populations (PSCs, macrophages, MDSCs, etc.)
+% before running equilibration simulation
+fprintf('Setting baseline populations for PDAC microenvironment...\n');
+model = set_baseline_populations(model, params_out);

@@ -1,19 +1,20 @@
 % Initial Conditions Module
 %
-% Generates initial conditions
+% Generates initial conditions by running equilibration simulation
 %
-% Inputs: model           -- pre-initialized SimBiology model object
-%         varargin        -- variant object
-%                         -- true: debug mode, false: catches the error
+% Inputs: model    -- pre-initialized SimBiology model object
+%         varargin -- 'Variant': variant object
+%                  -- 'Debug': true/false for debug mode
 %
 % Outputs: model   -- initialized SimBiology model
 %          success -- shows if it reached the initial tumor diameter
 %          simData -- initial condition data
 %
-% future release: name/value pair inputs, IC output time resolution
+% Note: Use set_baseline_populations() before calling this function to
+%       initialize resident cell populations for realistic equilibration
 
 
-function [model_out,success,simData] = initial_conditions(model_in,varargin)
+function [model_out,success,simData] = initial_conditions(model_in, varargin)
 
 % Optional Inputs
 p = inputParser;
@@ -73,6 +74,17 @@ user_rel_tol = get(config.SolverOptions,'RelativeTolerance');
 set(config,'StopTime',8000);
 set(config.SolverOptions,'OutputTimes',[]);
 set(config.SolverOptions,'MaxStep',1);
+
+% Validate minimum tumor diameter (left truncation for priors)
+params = model.Parameters;
+min_diameter_param = sbioselect(params, 'Name', 'initial_tumour_diameter_min');
+if ~isempty(min_diameter_param)
+    min_diameter_cm = min_diameter_param.Value;
+    if tumour_diameter.Value < min_diameter_cm
+        warning('initial_tumour_diameter (%.3f cm) is below minimum threshold (%.3f cm). Equilibration may fail.', ...
+            tumour_diameter.Value, min_diameter_cm);
+    end
+end
 
 % IC Simulation
 t_ic_start = tic;
@@ -138,74 +150,10 @@ else
     % Map by name AND compartment since species names are not unique across compartments
     t_mapping_start = tic;
 
-    % COMMENTED OUT: Proper fix that matches by compartment
-    % This is the correct approach but currently commented out per user request
-    % to use simple index-based mapping instead
-    %{
-    % Build lookup map matching by both name AND compartment
-    data_lookup = containers.Map();
-    has_qualified = isfield(simData.DataInfo{1}, 'QualifiedName');
-
-    for j = 1:length(simData.DataInfo)
-        datainfo = simData.DataInfo{j};
-
-        % Build qualified name from compartment + name
-        if isfield(datainfo, 'Compartment') && ~isempty(datainfo.Compartment)
-            qualified_key = [datainfo.Compartment '.' datainfo.Name];
-            data_lookup(qualified_key) = j;
-        end
-
-        % Also try QualifiedName if it exists
-        if has_qualified && isfield(datainfo, 'QualifiedName')
-            data_lookup(datainfo.QualifiedName) = j;
-        end
-
-        % Fallback: simple name (will be overwritten for duplicate names)
-        data_lookup(datainfo.Name) = j;
-    end
-
-    % Map species using compartment-aware lookups
-    for i = 1:length(model.Species)
-        % Build qualified name: compartment.species
-        qualified_name = [model.Species(i).Parent.Name '.' model.Species(i).Name];
-
-        % Try qualified name first, then simple name
-        if isKey(data_lookup, qualified_name)
-            data_idx = data_lookup(qualified_name);
-        elseif isKey(data_lookup, model.Species(i).Name)
-            data_idx = data_lookup(model.Species(i).Name);
-        else
-            continue; % Skip if not found
-        end
-
-        try
-            new_value = simData.Data(idx, data_idx);
-            if isfinite(new_value) && new_value >= 0
-                model.Species(i).InitialAmount = new_value;
-            else
-                model.Species(i).InitialAmount = 0;
-            end
-        catch
-            model.Species(i).InitialAmount = 0;
-        end
-    end
-    %}
-
     % SIMPLE INDEX-BASED MAPPING
     % Set model.Species(i) from simData column i
     % This assumes species are in the same order in both model and simData
     for i = 1:length(model.Species)
-        % Skip Treg and naive T cell species to preserve module-initialized values
-        % This prevents artificial Treg expansion and naive T cell depletion during
-        % the 8000-day equilibration, maintaining PDAC's immunologically "cold" baseline
-        species_name = model.Species(i).Name;
-        if strcmp(species_name, 'Treg')
-            continue; % Preserve Treg initial values (typically 0)
-        end
-        if strcmp(species_name, 'nCD8') || strcmp(species_name, 'nT')
-            continue; % Preserve naive T cell pools at designed levels
-        end
-
         % Boundary check
         if i > size(simData.Data, 2)
             continue; % Skip if simData doesn't have this many columns

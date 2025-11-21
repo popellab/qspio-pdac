@@ -8,7 +8,8 @@ fprintf('================================\n');
 
 test_files = {
     'tests/TestCancerModule.m',
-    'tests/TestParameterLoading.m'
+    'tests/TestParameterLoading.m',
+    'tests/test_initial_conditions.m'
 };
 
 all_results = [];
