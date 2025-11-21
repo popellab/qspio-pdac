@@ -127,7 +127,6 @@ for scenario in SCENARIOS:
         priors_csv=PRIORS_CSV,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,
-        project_name='pdac_2025',
         model_description=MODEL_DESCRIPTION,
         scenario=scenario,
         verbose=True,
@@ -138,7 +137,9 @@ for scenario in SCENARIOS:
     )
     print(f"   ✓ {scenario}: {simulators[scenario]}")
 
-params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=42,matlab_path=LOCAL_MATLAB_PATH)
+simulators['baseline_no_treatment'].print_test_statistic('m1_m2_ratio_baseline')
+
+params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=49,matlab_path=LOCAL_MATLAB_PATH,n_sims=5)
 
 # ============================================================================
 # 1. Generate and Process Multi-Scenario Data
@@ -523,120 +524,3 @@ for scenario in SCENARIOS:
     plt.close(fig_spaghetti)
 
 print("\n✓ Posterior predictive simulations complete for all scenarios")
-
-# ============================================================================
-# 11. Active Subspace Analysis
-# ============================================================================
-print("\n" + "="*80)
-print("ACTIVE SUBSPACE ANALYSIS")
-print("="*80)
-
-from sbi.analysis import ActiveSubspace
-from qsp_sbi.inference import (
-    plot_eigenvalue_decay,
-    plot_active_weights,
-    plot_1d_active_subspace_density,
-    plot_2d_active_subspace_density,
-    plot_observables_vs_active_subspace,
-)
-
-# Create ActiveSubspace from posterior
-print("\n📊 Creating active subspace analyzer...")
-posterior_with_default = posterior.set_default_x(obs_transformed_multi)
-active_subspace = ActiveSubspace(posterior_with_default)
-
-# Find active directions
-print("🔍 Finding active directions via Hessian analysis...")
-eigenvalues, eigenvectors = active_subspace.find_directions(
-    posterior_log_prob_as_property=True
-)
-print(f"   ✓ Found {len(eigenvalues)} eigendirections")
-
-# Eigenvalue decay plot
-print("\n📊 Plotting eigenvalue decay...")
-fig_eig, ax_eig = plot_eigenvalue_decay(eigenvalues, param_names)
-fig_eig.savefig('figures/multi_scenario_active_eigenvalues.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to figures/multi_scenario_active_eigenvalues.png")
-plt.close(fig_eig)
-
-# Parameter weights in active directions
-print("\n📊 Plotting parameter weights for active directions...")
-max_params_to_show = 15
-fig_weights, axes_weights = plot_active_weights(
-    eigenvectors, eigenvalues, param_names,
-    n_active=2,
-    max_params=max_params_to_show
-)
-fig_weights.savefig('figures/multi_scenario_active_weights.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to figures/multi_scenario_active_weights.png")
-plt.close(fig_weights)
-
-# Use subset of posterior samples
-post_samples_subset = post_samples[:n_samples_for_analysis]
-
-# 1D active subspace density
-print("\n📊 Plotting 1D active subspace density...")
-projected_1d = active_subspace.project(post_samples_subset, num_dimensions=1)
-fig_1d, axes_1d = plot_1d_active_subspace_density(projected_1d, post_samples_subset, param_names)
-fig_1d.savefig('figures/multi_scenario_active_1d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to figures/multi_scenario_active_1d.png")
-plt.close(fig_1d)
-
-# 2D active subspace density
-print("\n📊 Plotting 2D active subspace density...")
-projected_2d = active_subspace.project(post_samples_subset, num_dimensions=2)
-fig_2d, ax_2d = plot_2d_active_subspace_density(projected_2d)
-fig_2d.savefig('figures/multi_scenario_active_2d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to figures/multi_scenario_active_2d.png")
-plt.close(fig_2d)
-
-# Observables vs active subspace (using one scenario's PPCs)
-print("\n📊 Analyzing observables vs active subspace...")
-scenario_for_active = SCENARIOS[0]  # Use first scenario for active subspace analysis
-observables_active = ppc_results_all[scenario_for_active]['predictive_test_stats']
-
-# Plot observables vs 2D active subspace
-print(f"\n📊 Plotting observables vs 2D active subspace (using {scenario_for_active})...")
-fig_obs_2d, axes_obs_2d = plot_observables_vs_active_subspace(
-    active_subspace,
-    post_samples_subset,
-    observables_active,
-    observable_names_per_scenario[scenario_for_active],  # Use scenario-specific observable names
-    n_active=2
-)
-fig_obs_2d.savefig('figures/multi_scenario_active_obs_2d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to figures/multi_scenario_active_obs_2d.png")
-plt.close(fig_obs_2d)
-
-# Plot observables vs 1D active subspace
-print(f"\n📊 Plotting observables vs 1D active subspace (using {scenario_for_active})...")
-fig_obs_1d, axes_obs_1d = plot_observables_vs_active_subspace(
-    active_subspace,
-    post_samples_subset,
-    observables_active,
-    observable_names_per_scenario[scenario_for_active],  # Use scenario-specific observable names
-    n_active=1
-)
-fig_obs_1d.savefig('figures/multi_scenario_active_obs_1d.png', dpi=150, bbox_inches='tight')
-print(f"   ✓ Saved to figures/multi_scenario_active_obs_1d.png")
-plt.close(fig_obs_1d)
-
-print("\n✓ Active subspace analysis complete")
-
-print("\n" + "="*80)
-print("MULTI-SCENARIO SBI WORKFLOW COMPLETE")
-print("="*80)
-print(f"\n✓ Successfully trained multi-scenario posterior:")
-print(f"   - Parameters: {num_params}D (shared across scenarios)")
-print(f"   - Observables: {num_observables_total}D total (scenario-specific)")
-for scenario in SCENARIOS:
-    print(f"      • {scenario}: {num_observables_per_scenario[scenario]} observables")
-print(f"   - Scenarios: {', '.join(SCENARIOS)}")
-print(f"   - Training samples: {theta_train.shape[0]}")
-print(f"\n✓ Generated outputs:")
-print(f"   - Diagnostics: recovery, z-score contraction, calibration")
-print(f"   - Posterior analysis: marginals, pairs, vs prior")
-print(f"   - Predictive checks: prior and posterior (per scenario)")
-print(f"   - Simulations: spaghetti plots (per scenario)")
-print(f"   - Active subspace: eigenvalues, weights, densities")
-print(f"\n📁 All figures saved to: figures/multi_scenario_*.png")
