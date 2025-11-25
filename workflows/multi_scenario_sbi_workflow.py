@@ -137,6 +137,80 @@ for scenario in SCENARIOS:
     )
     print(f"   ✓ {scenario}: {simulators[scenario]}")
 
+# ============================================================================
+# VISUALIZE PRIOR DISTRIBUTIONS
+# ============================================================================
+print("\n" + "="*80)
+print("PRIOR DISTRIBUTIONS")
+print("="*80)
+
+# Load the actual torch prior used in SBI
+prior = load_prior(PRIORS_CSV)
+prior_df = pd.read_csv(PRIORS_CSV)
+n_params = len(prior_df)
+
+# Sample from the prior
+n_samples = 10000
+prior_samples = prior.sample((n_samples,))  # Shape: (n_samples, n_params)
+
+# Plotting options
+USE_LOG_SCALE = True  # Set to True to use log scale for x-axis
+
+# Create prior visualization
+fig, axes = plt.subplots(
+    nrows=(n_params + 2) // 3,  # 3 columns
+    ncols=3,
+    figsize=(15, 3 * ((n_params + 2) // 3))
+)
+axes = axes.flatten()
+
+for i, (_, row) in enumerate(prior_df.iterrows()):
+    ax = axes[i]
+
+    # Get samples for this parameter
+    samples = prior_samples[:, i].numpy()
+
+    # Create appropriate bins for log or linear scale
+    if USE_LOG_SCALE:
+        # Use log-spaced bins for log scale
+        bins = np.logspace(np.log10(samples.min()), np.log10(samples.max()), 50)
+    else:
+        # Use linear bins for linear scale
+        bins = 50
+
+    # Plot histogram
+    ax.hist(samples, bins=bins, density=True, alpha=0.7, color='steelblue', edgecolor='black')
+
+    # Calculate and plot statistics
+    median = np.median(samples)
+    mean = np.mean(samples)
+    ax.axvline(median, color='red', linestyle='--', linewidth=2, label=f'Median: {median:.2e}')
+    ax.axvline(mean, color='orange', linestyle=':', linewidth=2, label=f'Mean: {mean:.2e}')
+
+    # Plot bounds if they exist
+    if pd.notna(row['lower_bound']) or pd.notna(row['upper_bound']):
+        if pd.notna(row['lower_bound']):
+            ax.axvline(row['lower_bound'], color='darkred', linestyle='-', linewidth=2,
+                      alpha=0.7, label=f"Lower: {row['lower_bound']:.2e}")
+        if pd.notna(row['upper_bound']):
+            ax.axvline(row['upper_bound'], color='darkgreen', linestyle='-', linewidth=2,
+                      alpha=0.7, label=f"Upper: {row['upper_bound']:.2e}")
+
+    # Set x-axis limits to ±3 sigma range from samples (captures ~99.7% of distribution)
+    # For normal distribution, ±3σ ≈ 0.15th to 99.85th percentile
+    xlim_lower, xlim_upper = np.percentile(samples, [0.05, 99.95])
+    # ax.set_xlim(xlim_lower, xlim_upper)
+
+    # Apply log scale if requested
+    if USE_LOG_SCALE:
+        ax.set_xscale('log')
+
+    ax.set_xlabel(f"{row['name']}\n({'log scale' if USE_LOG_SCALE else 'linear scale'})")
+    ax.set_ylabel('Density')
+    ax.set_title(row['name'], fontsize=10, fontweight='bold')
+    ax.legend(fontsize=8, loc='best')
+    ax.grid(True, alpha=0.3, which='both' if USE_LOG_SCALE else 'major')
+
 simulators['baseline_no_treatment'].print_test_statistic('m1_m2_ratio_baseline')
 
 params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=49,matlab_path=LOCAL_MATLAB_PATH,n_sims=5)
