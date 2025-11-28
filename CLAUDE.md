@@ -10,11 +10,11 @@ QSPIO PDAC is a quantitative systems pharmacology (QSP) modeling framework speci
 
 ### Testing
 ```bash
-# Run MATLAB test suite
-matlab -batch "run_tests"
-
 # Run Python tests (use .venv)
-.venv/bin/python tests/test_qsp_simulator.py
+.venv/bin/pytest tests/
+
+# Run slow tests (includes MATLAB simulations)
+.venv/bin/pytest tests/ -m slow
 ```
 
 ### Setup
@@ -56,9 +56,8 @@ source .venv/bin/activate  # Activate virtual environment
   - MATLAB utilities for parameter management
   - Prior generation and loading functions
 - `notes/` - Working notes and planning documents
-- `tests/` - Test suite
-- `startup.m` - Environment setup
-- `run_tests.m` - Test runner
+- `tests/` - Python test suite (pytest)
+- `startup.m` - MATLAB environment setup
 
 ## Common Development Tasks
 
@@ -96,7 +95,7 @@ source .venv/bin/activate  # Activate virtual environment
 - Design for reusability across cancer types
 
 ### Testing
-- Run `run_tests` before committing changes
+- Run `pytest tests/` before committing changes
 - Test module integration with core framework
 - Verify compatibility with existing modules
 
@@ -156,7 +155,6 @@ run scripts/PSA_analyze_patients
 - `*_plot*.m` - Visualization functions in `core/visualization/`
 - `simbio_*.m` - Model compilation utilities
 - `startup.m` - Environment configuration
-- `run_tests.m` - Test suite runner
 - Functions in `core/utils/` - General utilities
 
 ## PDAC-Specific Workflows

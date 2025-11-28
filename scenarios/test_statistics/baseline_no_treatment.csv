@@ -10,8 +10,8 @@ tumor_log_growth_rate_0_60d,0.0059,8.5e-06,1/day,V_T.C1,"def compute(time, V_T_C
     y = np.log(c1_interp)
     slope = np.polyfit(t_eval, y, 1)[0]
     return float(slope)"
-cd8_treg_ratio_baseline,1.405,0.569,dimensionless,"V_T.CD8,V_T.Treg","def compute(time, V_T_CD8, V_T_Treg):
-    """"""Compute baseline CD8/Treg ratio at day 7 (after immune equilibration).""""""
+cd8_treg_ratio_baseline,0.8,0.1,dimensionless,"V_T.CD8,V_T.Treg","def compute(time, V_T_CD8, V_T_Treg):
+    """"""Compute baseline CD8/Treg ratio at day 7. Treg-dominant in PDAC (ratio 0.5-1.0).""""""
     t_query = 7.0
     cd8 = np.interp(t_query, time, V_T_CD8)
     treg = np.interp(t_query, time, V_T_Treg)
@@ -56,8 +56,8 @@ exhausted_cd8_fraction_baseline,0.49,0.017,dimensionless,"V_T.CD8_exh,V_T.CD8","
     frac = CD8_exh / denom
     frac = max(0.0, min(1.0, frac))
     return float(frac)"
-til_per_cancercell_baseline,0.041,0.0004,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
-    """"""Compute baseline TILs per cancer cell at day 7 (after immune equilibration).""""""
+til_per_cancercell_baseline,0.004,0.000005,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
+    """"""Compute baseline TILs per cancer cell at day 7. PDAC is an immune desert with sparse TIL infiltration (0.1-1%).""""""
     t_eval = 7.0
     CD8 = np.interp(t_eval, time, V_T_CD8)
     Th = np.interp(t_eval, time, V_T_Th)
@@ -66,8 +66,8 @@ til_per_cancercell_baseline,0.041,0.0004,cells per cancer cell (dimensionless),"
     if np.isnan(C1) or C1 <= 0:
         return np.nan
     return float((CD8 + Th + Treg) / C1)"
-tgfb_concentration_baseline,18000.0,80000000.0,pg/mL,V_T.TGFb,"def compute(time, V_T_TGFb):
-    """"""Compute baseline TGF-β concentration at day 7 (pg/mL, after immune equilibration).""""""
+tgfb_concentration_baseline,3500.0,3000000.0,pg/mL,V_T.TGFb,"def compute(time, V_T_TGFb):
+    """"""Compute baseline TGF-β concentration at day 7 (pg/mL). PDAC typically 1-10 ng/mL.""""""
     t_eval = 7.0
     TGFb_pgmL = V_T_TGFb * 25000.0
     baseline_TGFb = np.interp(t_eval, time, TGFb_pgmL)
@@ -148,8 +148,8 @@ th_treg_ratio_baseline,0.8,0.15,dimensionless,"V_T.Th,V_T.Treg","def compute(tim
     if treg <= 1e-12:
         return np.nan
     return float(th / treg)"
-stromal_fraction_baseline,0.6,0.03,dimensionless,"V_T.aPSC,V_T.qPSC,V_T.C1","def compute(time, V_T_aPSC, V_T_qPSC, V_T_C1):
-    """"""Compute baseline stromal fraction at day 7 (PSCs / total cells).""""""
+stromal_fraction_baseline,0.5,0.03,dimensionless,"V_T.aPSC,V_T.qPSC,V_T.C1","def compute(time, V_T_aPSC, V_T_qPSC, V_T_C1):
+    """"""Compute baseline stromal fraction at day 7 (PSCs / total cells). PDAC stroma comprises 40-60% of cellular content.""""""
     t_eval = 7.0
     apsc = np.interp(t_eval, time, V_T_aPSC)
     qpsc = np.interp(t_eval, time, V_T_qPSC)
@@ -237,11 +237,11 @@ apsc_density_baseline,1000.0,250000.0,cells/mm³,"V_T.aPSC,V_T","def compute(tim
     # Convert from cells/cm³ to cells/mm³ (divide by 1000)
     density_per_mm3 = apsc_cells / vol_cm3 / 1000.0
     return float(density_per_mm3)"
-il2_concentration_baseline,10.0,25.0,pg/mL,V_T.IL2,"def compute(time, V_T_IL2):
-    """"""Compute baseline IL-2 concentration at day 7 (pg/mL). T cell growth factor.""""""
+il2_concentration_baseline,12000.0,50000000.0,pg/mL,V_LN.IL2,"def compute(time, V_LN_IL2):
+    """"""Compute baseline IL-2 concentration at day 7 (pg/mL). Lymph node concentration (much higher than serum).""""""
     t_eval = 7.0
     # IL-2 MW ~15.5 kDa, 1 nM = 15500 pg/mL
-    IL2_pgmL = V_T_IL2 * 15500.0
+    IL2_pgmL = V_LN_IL2 * 15500.0
     val = np.interp(t_eval, time, IL2_pgmL)
     if not np.isfinite(val) or val < 0:
         return np.nan
@@ -298,40 +298,30 @@ il12_concentration_baseline,10.0,50.0,pg/mL,V_T.IL12,"def compute(time, V_T_IL12
     if not np.isfinite(val) or val < 0:
         return np.nan
     return float(val)"
-microvessel_density_baseline,50.0,600.0,vessels/mm²,V_T.K,"def compute(time, V_T_K):
-    """"""Compute baseline microvessel density proxy at day 7 (vessels/mm²). Derived from carrying capacity K.""""""
+microvessel_density_baseline,50.0,600.0,vessels/mm²,V_T.c_vas,"def compute(time, V_T_c_vas):
+    """"""Compute baseline microvessel density proxy at day 7 (vessels/mm²). Derived from angiogenic factor concentration.""""""
     t_eval = 7.0
-    K = np.interp(t_eval, time, V_T_K)
-    if not np.isfinite(K) or K <= 0:
+    c_vas = np.interp(t_eval, time, V_T_c_vas)
+    if not np.isfinite(c_vas) or c_vas <= 0:
         return np.nan
-    # Convert carrying capacity to MVD proxy: K in cells, assume ~1e6 cells per vessel
-    # MVD = K / 1e6 gives rough vessel count, normalize to mm² (assume 1 cm² tumor section = 100 mm²)
-    # This is a proxy - actual conversion depends on tumor geometry
-    mvd_proxy = K / 1e6
+    # MVD correlates with angiogenic factor (VEGF-like) concentration
+    # PDAC has low MVD (20-80 vessels/mm²) due to desmoplasia
+    # Typical c_vas ~2000 pg/mL corresponds to MVD ~50 vessels/mm²
+    # Scale factor: 40 pg/mL per vessel/mm²
+    mvd_proxy = c_vas / 40.0
     return float(mvd_proxy)"
-ki67_proliferation_index,0.15,0.005,fraction,"V_T.C1,V_T.K","def compute(time, V_T_C1, V_T_K):
-    """"""Compute Ki67+ proliferation index at day 7 (fraction). Estimated from growth headroom (1 - C1/K).""""""
+peripheral_cd4_count,800.0,40000.0,cells/µL,"V_C.nTreg,V_C.Th,V_C.Treg","def compute(time, V_C_nTreg, V_C_Th, V_C_Treg):
+    """"""Compute peripheral blood CD4+ T cell count at day 7 (cells/µL). Includes naive Treg (nTreg), Th, and Treg.""""""
     t_eval = 7.0
-    C1 = np.interp(t_eval, time, V_T_C1)
-    K = np.interp(t_eval, time, V_T_K)
-    if not np.isfinite(C1) or not np.isfinite(K) or K <= 0:
-        return np.nan
-    # Ki67 correlates with proliferative activity = growth potential * baseline rate
-    # Estimate: Ki67 ~ k_growth * (1 - C1/K) * scaling_factor
-    # Use (1 - C1/K) as proxy for proliferative fraction, scaled to typical PDAC Ki67 (10-30%)
-    growth_headroom = max(0, 1 - C1/K)
-    ki67_estimate = 0.3 * growth_headroom  # Scale to ~15% when at 50% capacity
-    return float(max(0.0, min(1.0, ki67_estimate)))"
-peripheral_cd4_count,800.0,40000.0,cells/µL,"V_C.nCD4,V_C.Th,V_C.Treg","def compute(time, V_C_nCD4, V_C_Th, V_C_Treg):
-    """"""Compute peripheral blood CD4+ T cell count at day 7 (cells/µL). Includes naive CD4, Th, and Treg.""""""
-    t_eval = 7.0
-    ncd4 = np.interp(t_eval, time, V_C_nCD4)
+    ntreg = np.interp(t_eval, time, V_C_nTreg)
     th = np.interp(t_eval, time, V_C_Th)
     treg = np.interp(t_eval, time, V_C_Treg)
-    # V_C is 5 L = 5000 mL = 5e6 µL, so cells/µL = total_cells / 5e6
-    total_cd4 = ncd4 + th + treg
+    # Model outputs are diversity-scaled; multiply by nCD4_div to get absolute counts
+    nCD4_div = 1.16e6
+    total_cd4 = (ntreg + th + treg) * nCD4_div
     if not np.isfinite(total_cd4):
         return np.nan
+    # V_C is 5 L = 5e6 µL, so cells/µL = total_cells / 5e6
     cells_per_uL = total_cd4 / 5e6
     return float(cells_per_uL)"
 peripheral_cd8_count,400.0,16000.0,cells/µL,"V_C.nCD8,V_C.CD8","def compute(time, V_C_nCD8, V_C_CD8):
@@ -339,10 +329,12 @@ peripheral_cd8_count,400.0,16000.0,cells/µL,"V_C.nCD8,V_C.CD8","def compute(tim
     t_eval = 7.0
     ncd8 = np.interp(t_eval, time, V_C_nCD8)
     cd8 = np.interp(t_eval, time, V_C_CD8)
-    # V_C is 5 L = 5e6 µL, so cells/µL = total_cells / 5e6
-    total_cd8 = ncd8 + cd8
+    # Model outputs are diversity-scaled; multiply by nCD8_div to get absolute counts
+    nCD8_div = 1.11e6
+    total_cd8 = (ncd8 + cd8) * nCD8_div
     if not np.isfinite(total_cd8):
         return np.nan
+    # V_C is 5 L = 5e6 µL, so cells/µL = total_cells / 5e6
     cells_per_uL = total_cd8 / 5e6
     return float(cells_per_uL)"
 qpsc_density_baseline,500.0,60000.0,cells/mm³,"V_T.qPSC,V_T","def compute(time, V_T_qPSC, V_T):
