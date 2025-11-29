@@ -55,3 +55,5 @@ figures/
 
 .coverage
 .qsp-hpc/
+model_catalog.txt
+workflows/local_test.py
