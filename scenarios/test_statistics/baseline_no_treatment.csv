@@ -10,8 +10,8 @@ tumor_log_growth_rate_0_60d,0.0059,8.5e-06,1/day,V_T.C1,"def compute(time, V_T_C
     y = np.log(c1_interp)
     slope = np.polyfit(t_eval, y, 1)[0]
     return float(slope)"
-cd8_treg_ratio_baseline,0.8,0.1,dimensionless,"V_T.CD8,V_T.Treg","def compute(time, V_T_CD8, V_T_Treg):
-    """"""Compute baseline CD8/Treg ratio at day 7. Treg-dominant in PDAC (ratio 0.5-1.0).""""""
+cd8_treg_ratio_baseline,0.6,0.04,dimensionless,"V_T.CD8,V_T.Treg","def compute(time, V_T_CD8, V_T_Treg):
+    """"""Compute baseline CD8/Treg ratio at day 7. Treg-dominant in PDAC (ratio 0.4-0.8).""""""
     t_query = 7.0
     cd8 = np.interp(t_query, time, V_T_CD8)
     treg = np.interp(t_query, time, V_T_Treg)
@@ -56,8 +56,8 @@ exhausted_cd8_fraction_baseline,0.49,0.017,dimensionless,"V_T.CD8_exh,V_T.CD8","
     frac = CD8_exh / denom
     frac = max(0.0, min(1.0, frac))
     return float(frac)"
-til_per_cancercell_baseline,0.004,0.000005,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
-    """"""Compute baseline TILs per cancer cell at day 7. PDAC is an immune desert with sparse TIL infiltration (0.1-1%).""""""
+til_per_cancercell_baseline,0.0011,0.0000004,cells per cancer cell (dimensionless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_C1):
+    """"""Compute baseline TILs per cancer cell at day 7. PDAC is an immune desert with sparse TIL infiltration (~0.1%).""""""
     t_eval = 7.0
     CD8 = np.interp(t_eval, time, V_T_CD8)
     Th = np.interp(t_eval, time, V_T_Th)
@@ -99,7 +99,7 @@ ecm_density_baseline,100.0,2500.0,mg/cm³,"V_T.ECM,V_T","def compute(time, V_T_E
         return np.nan
     density = ecm_mg / vol_cm3
     return float(density)"
-cd8_density_baseline,200.0,10000.0,cells/mm³,"V_T.CD8,V_T","def compute(time, V_T_CD8, V_T):
+cd8_density_baseline,90.0,2000.0,cells/mm³,"V_T.CD8,V_T","def compute(time, V_T_CD8, V_T):
     """"""Compute baseline CD8+ T cell density at day 7 (cells/mm³).""""""
     t_eval = 7.0
     cd8_cells = np.interp(t_eval, time, V_T_CD8)
@@ -140,16 +140,16 @@ tumor_volume_d7,14.0,50.0,cm³,V_T,"def compute(time, V_T):
     if vol <= 0 or not np.isfinite(vol):
         return np.nan
     return float(vol)"
-th_treg_ratio_baseline,0.8,0.15,dimensionless,"V_T.Th,V_T.Treg","def compute(time, V_T_Th, V_T_Treg):
-    """"""Compute baseline Th/Treg ratio at day 7.""""""
+th_treg_ratio_baseline,2.0,0.8,dimensionless,"V_T.Th,V_T.Treg","def compute(time, V_T_Th, V_T_Treg):
+    """"""Compute baseline Th/Treg ratio at day 7. Th cells more abundant than Tregs in PDAC TME.""""""
     t_eval = 7.0
     th = np.interp(t_eval, time, V_T_Th)
     treg = np.interp(t_eval, time, V_T_Treg)
     if treg <= 1e-12:
         return np.nan
     return float(th / treg)"
-stromal_fraction_baseline,0.5,0.03,dimensionless,"V_T.aPSC,V_T.qPSC,V_T.C1","def compute(time, V_T_aPSC, V_T_qPSC, V_T_C1):
-    """"""Compute baseline stromal fraction at day 7 (PSCs / total cells). PDAC stroma comprises 40-60% of cellular content.""""""
+stromal_fraction_baseline,0.004,0.000005,dimensionless,"V_T.aPSC,V_T.qPSC,V_T.C1","def compute(time, V_T_aPSC, V_T_qPSC, V_T_C1):
+    """"""Compute baseline PSC fraction at day 7 (PSCs / total cells). Note: true PDAC stroma is 40-60% of tumor volume but PSCs are a subset.""""""
     t_eval = 7.0
     apsc = np.interp(t_eval, time, V_T_aPSC)
     qpsc = np.interp(t_eval, time, V_T_qPSC)
@@ -159,7 +159,7 @@ stromal_fraction_baseline,0.5,0.03,dimensionless,"V_T.aPSC,V_T.qPSC,V_T.C1","def
         return np.nan
     frac = (apsc + qpsc) / total
     return float(max(0.0, min(1.0, frac)))"
-mdsc_density_baseline,500.0,60000.0,cells/mm³,"V_T.MDSC,V_T","def compute(time, V_T_MDSC, V_T):
+mdsc_density_baseline,420.0,40000.0,cells/mm³,"V_T.MDSC,V_T","def compute(time, V_T_MDSC, V_T):
     """"""Compute baseline MDSC density at day 7 (cells/mm³). PDAC typically has high MDSC infiltration.""""""
     t_eval = 7.0
     mdsc_cells = np.interp(t_eval, time, V_T_MDSC)
@@ -217,7 +217,7 @@ pdgf_concentration_baseline,100.0,2500.0,pg/mL,V_T.PDGF,"def compute(time, V_T_P
     if not np.isfinite(val) or val < 0:
         return np.nan
     return float(val)"
-th_density_baseline,100.0,2500.0,cells/mm³,"V_T.Th,V_T","def compute(time, V_T_Th, V_T):
+th_density_baseline,300.0,20000.0,cells/mm³,"V_T.Th,V_T","def compute(time, V_T_Th, V_T):
     """"""Compute baseline CD4+ helper T cell density at day 7 (cells/mm³).""""""
     t_eval = 7.0
     th_cells = np.interp(t_eval, time, V_T_Th)
@@ -227,7 +227,7 @@ th_density_baseline,100.0,2500.0,cells/mm³,"V_T.Th,V_T","def compute(time, V_T_
     # Convert from cells/cm³ to cells/mm³ (divide by 1000)
     density_per_mm3 = th_cells / vol_cm3 / 1000.0
     return float(density_per_mm3)"
-apsc_density_baseline,1000.0,250000.0,cells/mm³,"V_T.aPSC,V_T","def compute(time, V_T_aPSC, V_T):
+apsc_density_baseline,1500.0,250000.0,cells/mm³,"V_T.aPSC,V_T","def compute(time, V_T_aPSC, V_T):
     """"""Compute baseline activated PSC (CAF) density at day 7 (cells/mm³). Commonly measured by α-SMA IHC.""""""
     t_eval = 7.0
     apsc_cells = np.interp(t_eval, time, V_T_aPSC)
@@ -246,8 +246,8 @@ il2_concentration_baseline,12000.0,50000000.0,pg/mL,V_LN.IL2,"def compute(time, 
     if not np.isfinite(val) or val < 0:
         return np.nan
     return float(val)"
-cd4_cd8_ratio_baseline,3.0,2.0,dimensionless,"V_T.Th,V_T.Treg,V_T.CD8","def compute(time, V_T_Th, V_T_Treg, V_T_CD8):
-    """"""Compute baseline CD4+/CD8+ ratio at day 7. CD4+ includes Th and Treg cells.""""""
+cd4_cd8_ratio_baseline,5.0,5.0,dimensionless,"V_T.Th,V_T.Treg,V_T.CD8","def compute(time, V_T_Th, V_T_Treg, V_T_CD8):
+    """"""Compute baseline CD4+/CD8+ ratio at day 7. CD4+ includes Th and Treg cells. Elevated in PDAC due to Treg infiltration.""""""
     t_eval = 7.0
     th = np.interp(t_eval, time, V_T_Th)
     treg = np.interp(t_eval, time, V_T_Treg)
@@ -264,7 +264,7 @@ angiogenic_factor_baseline,2000.0,1000000.0,pg/mL,V_T.c_vas,"def compute(time, V
     if not np.isfinite(val) or val < 0:
         return np.nan
     return float(val)"
-total_immune_density_baseline,1500.0,500000.0,cells/mm³,"V_T.CD8,V_T.Th,V_T.Treg,V_T.Mac_M1,V_T.Mac_M2,V_T.MDSC,V_T","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_Mac_M1, V_T_Mac_M2, V_T_MDSC, V_T):
+total_immune_density_baseline,1460.0,500000.0,cells/mm³,"V_T.CD8,V_T.Th,V_T.Treg,V_T.Mac_M1,V_T.Mac_M2,V_T.MDSC,V_T","def compute(time, V_T_CD8, V_T_Th, V_T_Treg, V_T_Mac_M1, V_T_Mac_M2, V_T_MDSC, V_T):
     """"""Compute baseline total immune cell density at day 7 (cells/mm³). Sum of T cells, macrophages, and MDSCs.""""""
     t_eval = 7.0
     cd8 = np.interp(t_eval, time, V_T_CD8)
@@ -316,9 +316,9 @@ peripheral_cd4_count,800.0,40000.0,cells/µL,"V_C.nTreg,V_C.Th,V_C.Treg","def co
     ntreg = np.interp(t_eval, time, V_C_nTreg)
     th = np.interp(t_eval, time, V_C_Th)
     treg = np.interp(t_eval, time, V_C_Treg)
-    # Model outputs are diversity-scaled; multiply by nCD4_div to get absolute counts
+    # Only naive cells (nTreg) are diversity-scaled; Th and Treg are absolute counts
     nCD4_div = 1.16e6
-    total_cd4 = (ntreg + th + treg) * nCD4_div
+    total_cd4 = ntreg * nCD4_div + th + treg
     if not np.isfinite(total_cd4):
         return np.nan
     # V_C is 5 L = 5e6 µL, so cells/µL = total_cells / 5e6
@@ -329,9 +329,9 @@ peripheral_cd8_count,400.0,16000.0,cells/µL,"V_C.nCD8,V_C.CD8","def compute(tim
     t_eval = 7.0
     ncd8 = np.interp(t_eval, time, V_C_nCD8)
     cd8 = np.interp(t_eval, time, V_C_CD8)
-    # Model outputs are diversity-scaled; multiply by nCD8_div to get absolute counts
+    # Only naive cells (nCD8) are diversity-scaled; CD8 effectors are absolute counts
     nCD8_div = 1.11e6
-    total_cd8 = (ncd8 + cd8) * nCD8_div
+    total_cd8 = ncd8 * nCD8_div + cd8
     if not np.isfinite(total_cd8):
         return np.nan
     # V_C is 5 L = 5e6 µL, so cells/µL = total_cells / 5e6
