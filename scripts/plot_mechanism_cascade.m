@@ -1,0 +1,421 @@
+function figs = plot_mechanism_cascade(simBaseline, simScenario, scenario_id, varargin)
+%PLOT_MECHANISM_CASCADE Visualize treatment mechanism of action cascade
+%
+% Creates a comprehensive visualization showing the biological cascade from
+% treatment input through immune activation to tumor control. This helps
+% understand HOW the treatment works, not just WHAT the outcome is.
+%
+% The cascade follows: Drug Input → Cytokine/Antigen → APC Activation →
+%                      T Cell Priming → Effector Response → Tumor Control
+%
+% Inputs:
+%   simBaseline - Baseline (no treatment) simulation results
+%   simScenario - Treatment scenario simulation results
+%   scenario_id - Scenario identifier string
+%   varargin    - Optional name-value pairs:
+%                 'time_units' - 'days' or 'weeks' (default: 'days')
+%                 'save_plots' - Save plots to file (default: false)
+%                 'output_dir' - Directory for saved plots (default: 'figures')
+%
+% Outputs:
+%   figs - Array of figure handles
+%
+% Example:
+%   [simBase, ~, ~] = run_median_simulation('baseline');
+%   [simTx, ~, scenario] = run_median_simulation('scenarios/gvax_nivo.yaml');
+%   figs = plot_mechanism_cascade(simBase, simTx, scenario.scenario_id);
+%
+% See also: compare_scenario_to_baseline, run_median_simulation
+
+%% Parse inputs
+p = inputParser;
+addRequired(p, 'simBaseline');
+addRequired(p, 'simScenario');
+addRequired(p, 'scenario_id', @ischar);
+addParameter(p, 'time_units', 'days', @(x) ismember(x, {'days', 'weeks'}));
+addParameter(p, 'save_plots', false, @islogical);
+addParameter(p, 'output_dir', 'figures', @ischar);
+parse(p, simBaseline, simScenario, scenario_id, varargin{:});
+
+time_units = p.Results.time_units;
+save_plots = p.Results.save_plots;
+output_dir = p.Results.output_dir;
+
+%% Setup
+time = simScenario.time;
+if strcmp(time_units, 'weeks')
+    time = time / 7;
+    time_label = 'Time (weeks)';
+else
+    time_label = 'Time (days)';
+end
+
+% Publication styling
+set(groot, 'defaultAxesFontSize', 9);
+set(groot, 'defaultAxesFontName', 'Arial');
+set(groot, 'defaultLineLineWidth', 1.5);
+set(groot, 'defaultAxesLineWidth', 1);
+set(groot, 'defaultAxesBox', 'on');
+
+% Colors
+colors = struct();
+colors.baseline = [0.4, 0.4, 0.4];      % Gray for baseline
+colors.treatment = [0.8, 0.2, 0.2];     % Red for treatment
+colors.benefit = [0.2, 0.6, 0.3];       % Green for beneficial
+colors.apc = [0.5, 0.2, 0.7];           % Purple for APCs
+colors.tcell = [0.0, 0.45, 0.74];       % Blue for T cells
+
+figs = [];
+
+%% Figure 1: Treatment Input & Early Signals (Panels 1-8)
+fig1 = figure('Position', [50, 50, 1400, 900], 'Color', 'white');
+figs(end+1) = fig1;
+tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% Panel 1: GVAX Cells (Vaccine Input)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'GVAX_cells', 'V_ID', ...
+    colors, '1. GVAX Vaccine Input', 'GVAX Cells', time_label, true);
+
+% Panel 2: GM-CSF Production
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'GMCSF', 'V_ID', ...
+    colors, '2. GM-CSF Production', 'GM-CSF (nM)', time_label, false);
+
+% Panel 3: GVAX Antigen Release
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'P1_GVAX', 'V_ID', ...
+    colors, '3. GVAX Antigen Release', 'P1_{GVAX} (nM)', time_label, false);
+
+% Panel 4: Total Antigen Pool (Tumor)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'P1', 'V_T', ...
+    colors, '4. Total Antigen Pool', 'P1 (nM)', time_label, false, 1e9);
+
+% Panel 5: APC Recruitment (Injection Site)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'APC', 'V_ID', ...
+    colors, '5. APC Recruitment', 'APCs (V_{ID})', time_label, true);
+
+% Panel 6: APC Maturation (Injection Site)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'mAPC', 'V_ID', ...
+    colors, '6. APC Maturation', 'Mature APCs (V_{ID})', time_label, true);
+
+% Panel 7: mAPC Migration to Lymph Node
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'mAPC', 'V_LN', ...
+    colors, '7. mAPC Migration to LN', 'mAPC (V_{LN})', time_label, true);
+
+% Panel 8: H_APC (Antigen-driven APC Activation)
+nexttile; hold on; box on;
+plot_observable_comparison(simBaseline, simScenario, time, 'H_APC', ...
+    colors, '8. APC Activation Signal', 'H_{APC} (0-1)', time_label);
+
+sgtitle(sprintf('%s: Treatment Input & APC Response', strrep(scenario_id, '_', ' ')), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+
+%% Figure 2: T Cell Priming & Effector Response (Panels 9-16)
+fig2 = figure('Position', [100, 100, 1400, 900], 'Color', 'white');
+figs(end+1) = fig2;
+tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% Panel 9: Naive CD8 in Lymph Node
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'nCD8', 'V_LN', ...
+    colors, '9. Naive CD8 Pool (LN)', 'nCD8 (V_{LN})', time_label, true);
+
+% Panel 10: Activated CD8 in Lymph Node
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'aCD8', 'V_LN', ...
+    colors, '10. CD8 Activation (LN)', 'aCD8 (V_{LN})', time_label, true);
+
+% Panel 11: CD8 in Lymph Node
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_LN', ...
+    colors, '11. Effector CD8 (LN)', 'CD8 (V_{LN})', time_label, true);
+
+% Panel 12: CD8 in Central Compartment
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_C', ...
+    colors, '12. CD8 in Circulation', 'CD8 (V_C)', time_label, true);
+
+% Panel 13: CD8 in Tumor
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_T', ...
+    colors, '13. Tumor-Infiltrating CD8', 'CD8 (V_T)', time_label, true);
+
+% Panel 14: Tregs in Tumor
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'Treg', 'V_T', ...
+    colors, '14. Tumor Tregs', 'Treg (V_T)', time_label, true);
+
+% Panel 15: IFN-gamma in Tumor
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'IFNg', 'V_T', ...
+    colors, '15. IFN-\gamma Response', 'IFN-\gamma (nM)', time_label, true);
+
+% Panel 16: Tumor Burden
+nexttile; hold on; box on;
+plot_tumor_outcome(simBaseline, simScenario, time, colors, time_label);
+
+sgtitle(sprintf('%s: T Cell Response & Tumor Control', strrep(scenario_id, '_', ' ')), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+
+%% Figure 3: Checkpoint & Immunosuppression (if applicable)
+fig3 = figure('Position', [150, 150, 1400, 600], 'Color', 'white');
+figs(end+1) = fig3;
+tiledlayout(2, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% Panel 1: PD-1 on CD8
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'PD1_CD8', 'V_T', ...
+    colors, 'PD-1 on CD8', 'PD1_{CD8}', time_label, true);
+
+% Panel 2: PD-L1 on Cancer
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'PDL1_C1', 'V_T', ...
+    colors, 'PD-L1 on Cancer', 'PDL1_{C1}', time_label, true);
+
+% Panel 3: PD-1/PD-L1 Complex
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'PD1_PDL1_C1', 'V_T', ...
+    colors, 'PD-1:PD-L1 Complex', 'PD1:PDL1', time_label, true);
+
+% Panel 4: Nivolumab (if present)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'nivolumab', 'V_C', ...
+    colors, 'Nivolumab (Central)', 'Nivolumab (nM)', time_label, true);
+
+% Panel 5: M1 Macrophages
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'Mac_M1', 'V_T', ...
+    colors, 'M1 Macrophages', 'M1 (V_T)', time_label, true);
+
+% Panel 6: M2 Macrophages
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'Mac_M2', 'V_T', ...
+    colors, 'M2 Macrophages', 'M2 (V_T)', time_label, true);
+
+% Panel 7: MDSCs
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'MDSC', 'V_T', ...
+    colors, 'MDSCs', 'MDSC (V_T)', time_label, true);
+
+% Panel 8: CD8/Treg Ratio
+nexttile; hold on; box on;
+plot_ratio_comparison(simBaseline, simScenario, time, 'CD8', 'Treg', 'V_T', ...
+    colors, 'CD8/Treg Ratio', 'CD8/Treg', time_label);
+
+sgtitle(sprintf('%s: Checkpoint & Immunosuppression', strrep(scenario_id, '_', ' ')), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+
+%% Save plots if requested
+if save_plots
+    if ~exist(output_dir, 'dir')
+        mkdir(output_dir);
+    end
+
+    fig_names = {'cascade_input_apc', 'cascade_tcell_tumor', 'cascade_checkpoint'};
+    for i = 1:length(figs)
+        filename = sprintf('%s/%s_%s.png', output_dir, scenario_id, fig_names{i});
+        saveas(figs(i), filename, 'png');
+        fprintf('Saved: %s\n', filename);
+
+        filename_pdf = sprintf('%s/%s_%s.pdf', output_dir, scenario_id, fig_names{i});
+        saveas(figs(i), filename_pdf, 'pdf');
+    end
+end
+
+fprintf('Mechanism cascade visualization complete (%d figures)\n', length(figs));
+end
+
+
+%% Helper Functions
+
+function plot_species_comparison(simBase, simTx, time, species_name, compartment, colors, title_str, ylabel_str, xlabel_str, use_log, scale_factor)
+%PLOT_SPECIES_COMPARISON Plot baseline vs treatment for a species
+
+if nargin < 11
+    scale_factor = 1;
+end
+if nargin < 10
+    use_log = false;
+end
+
+try
+    if isempty(compartment)
+        data_base = select(simBase, {'Name', species_name});
+        data_tx = select(simTx, {'Name', species_name});
+    else
+        data_base = select(simBase, {'Name', species_name, 'Compartment', compartment});
+        data_tx = select(simTx, {'Name', species_name, 'Compartment', compartment});
+    end
+
+    if ~isempty(data_base) && ~isempty(data_tx)
+        if use_log
+            semilogy(time, data_base.Data * scale_factor, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+            semilogy(time, data_tx.Data * scale_factor, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+        else
+            plot(time, data_base.Data * scale_factor, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+            plot(time, data_tx.Data * scale_factor, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+        end
+
+        xlabel(xlabel_str);
+        ylabel(ylabel_str);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Add AUC ratio annotation
+        auc_base = trapz(time, data_base.Data);
+        auc_tx = trapz(time, data_tx.Data);
+        if auc_base > 0
+            auc_ratio = auc_tx / auc_base;
+            if auc_ratio >= 100
+                txt = sprintf('%.0fx', auc_ratio);
+            elseif auc_ratio >= 10
+                txt = sprintf('%.1fx', auc_ratio);
+            else
+                txt = sprintf('%.2fx', auc_ratio);
+            end
+            text(0.98, 0.98, txt, 'Units', 'normalized', ...
+                'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', ...
+                'FontSize', 9, 'FontWeight', 'bold', 'BackgroundColor', [1 1 1 0.7]);
+        end
+    else
+        text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
+
+
+function plot_observable_comparison(simBase, simTx, time, obs_name, colors, title_str, ylabel_str, xlabel_str)
+%PLOT_OBSERVABLE_COMPARISON Plot baseline vs treatment for an observable
+
+try
+    data_base = select(simBase, {'Name', obs_name});
+    data_tx = select(simTx, {'Name', obs_name});
+
+    if ~isempty(data_base) && ~isempty(data_tx)
+        plot(time, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+        plot(time, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+
+        xlabel(xlabel_str);
+        ylabel(ylabel_str);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Add mean value annotation
+        avg_base = mean(data_base.Data);
+        avg_tx = mean(data_tx.Data);
+        text(0.98, 0.98, sprintf('%.3f vs %.3f', avg_base, avg_tx), ...
+            'Units', 'normalized', 'HorizontalAlignment', 'right', ...
+            'VerticalAlignment', 'top', 'FontSize', 8, 'BackgroundColor', [1 1 1 0.7]);
+    else
+        text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
+
+
+function plot_ratio_comparison(simBase, simTx, time, num_species, denom_species, compartment, colors, title_str, ylabel_str, xlabel_str)
+%PLOT_RATIO_COMPARISON Plot ratio of two species
+
+try
+    num_base = select(simBase, {'Name', num_species, 'Compartment', compartment});
+    denom_base = select(simBase, {'Name', denom_species, 'Compartment', compartment});
+    num_tx = select(simTx, {'Name', num_species, 'Compartment', compartment});
+    denom_tx = select(simTx, {'Name', denom_species, 'Compartment', compartment});
+
+    if ~isempty(num_base) && ~isempty(denom_base) && ~isempty(num_tx) && ~isempty(denom_tx)
+        ratio_base = num_base.Data ./ max(denom_base.Data, 1);
+        ratio_tx = num_tx.Data ./ max(denom_tx.Data, 1);
+
+        semilogy(time, ratio_base, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+        semilogy(time, ratio_tx, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+        yline(1, 'k:', 'LineWidth', 0.5);
+
+        xlabel(xlabel_str);
+        ylabel(ylabel_str);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Add final ratio annotation
+        final_base = ratio_base(end);
+        final_tx = ratio_tx(end);
+        text(0.98, 0.98, sprintf('%.1f vs %.1f', final_base, final_tx), ...
+            'Units', 'normalized', 'HorizontalAlignment', 'right', ...
+            'VerticalAlignment', 'top', 'FontSize', 8, 'BackgroundColor', [1 1 1 0.7]);
+    else
+        text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
+
+
+function plot_tumor_outcome(simBase, simTx, time, colors, xlabel_str)
+%PLOT_TUMOR_OUTCOME Plot tumor burden comparison with outcome metrics
+
+try
+    % Try C_total first, then C1
+    tumor_base = select(simBase, {'Name', 'C_total'});
+    tumor_tx = select(simTx, {'Name', 'C_total'});
+
+    if isempty(tumor_base) || isempty(tumor_tx)
+        tumor_base = select(simBase, {'Name', 'C1'});
+        tumor_tx = select(simTx, {'Name', 'C1'});
+    end
+
+    if ~isempty(tumor_base) && ~isempty(tumor_tx)
+        semilogy(time, tumor_base.Data, '--', 'Color', colors.baseline, 'LineWidth', 2, 'DisplayName', 'Baseline');
+        semilogy(time, tumor_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', 2, 'DisplayName', 'Treatment');
+
+        xlabel(xlabel_str);
+        ylabel('Cancer Cells');
+        title('16. Tumor Burden', 'FontWeight', 'bold', 'FontSize', 10);
+        legend('Location', 'best', 'FontSize', 8);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Calculate and display reduction
+        final_base = tumor_base.Data(end);
+        final_tx = tumor_tx.Data(end);
+        if final_base > 0
+            reduction_pct = (1 - final_tx / final_base) * 100;
+            if reduction_pct > 0
+                txt = sprintf('%.1f%% reduction', reduction_pct);
+            else
+                txt = sprintf('%.1f%% increase', -reduction_pct);
+            end
+            text(0.02, 0.02, txt, 'Units', 'normalized', ...
+                'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
+                'FontSize', 9, 'FontWeight', 'bold', 'BackgroundColor', [1 1 1 0.7]);
+        end
+    else
+        text(0.5, 0.5, 'Tumor data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title('16. Tumor Burden', 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Tumor data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title('16. Tumor Burden', 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
