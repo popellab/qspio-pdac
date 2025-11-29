@@ -1,0 +1,62 @@
+test_statistic_id,mean,variance,units,required_species,model_output_code
+cd8_fold_increase_d21,3.0,1.0,fold change,V_T.CD8,"def compute(time, V_T_CD8):
+    """"""CD8+ T cell fold increase from baseline to day 21 (Zheng et al. 2022).
+    GVAX+Nivo shows ~3x increase vs GVAX alone (~1.5x).""""""
+    import numpy as np
+    cd8_baseline = np.interp(0, time, V_T_CD8)
+    cd8_d21 = np.interp(21, time, V_T_CD8)
+    if cd8_baseline < 1e2:
+        return np.nan
+    return float(cd8_d21 / cd8_baseline)"
+cd8_exhaustion_reduction_d21,0.5,0.04,fold change,"V_T.CD8,V_T.CD8_exh","def compute(time, V_T_CD8, V_T_CD8_exh):
+    """"""Reduction in CD8+PD-1+ (exhausted) fraction at day 21 vs baseline.
+    Zheng et al.: OS>2y patients show ~50% reduction in exhausted fraction.""""""
+    import numpy as np
+    t_base, t_post = 0, 21
+    cd8_base = np.interp(t_base, time, V_T_CD8)
+    exh_base = np.interp(t_base, time, V_T_CD8_exh)
+    cd8_post = np.interp(t_post, time, V_T_CD8)
+    exh_post = np.interp(t_post, time, V_T_CD8_exh)
+    frac_base = exh_base / max(cd8_base + exh_base, 1e-12)
+    frac_post = exh_post / max(cd8_post + exh_post, 1e-12)
+    if frac_base < 1e-6:
+        return np.nan
+    return float(frac_post / frac_base)"
+m1_m2_ratio_d21,1.75,0.5,dimensionless,"V_T.Mac_M1,V_T.Mac_M2","def compute(time, V_T_Mac_M1, V_T_Mac_M2):
+    """"""M1:M2 TAM ratio at day 21 post-treatment.
+    Zheng et al.: OS>2y patients show M1:M2 ~1.5-2.0 in lymphoid aggregates.""""""
+    import numpy as np
+    m1 = np.interp(21, time, V_T_Mac_M1)
+    m2 = np.interp(21, time, V_T_Mac_M2)
+    return float(m1 / max(m2, 1e-12))"
+cd8_gzmb_fraction_d21,0.04,0.0004,fraction of total cells,"V_T.CD8,V_T.C1","def compute(time, V_T_CD8, V_T_C1):
+    """"""CD8+GZMB+ T cells as fraction of all cells at day 21.
+    Zheng et al.: 2-6% in OS>2y patients (Fig 2D). Proxy: active CD8+.""""""
+    import numpy as np
+    cd8 = np.interp(21, time, V_T_CD8)
+    cancer = np.interp(21, time, V_T_C1)
+    total_cells = cancer + cd8
+    if total_cells < 1e3:
+        return np.nan
+    return float(cd8 / total_cells)"
+treg_fraction_d21,0.10,0.0025,fraction of T cells,"V_T.Treg,V_T.CD8,V_T.Th","def compute(time, V_T_Treg, V_T_CD8, V_T_Th):
+    """"""Treg fraction of total T cells at day 21.
+    Zheng et al.: Tregs ~5-15% in LAs, NS between OS groups.""""""
+    import numpy as np
+    treg = np.interp(21, time, V_T_Treg)
+    cd8 = np.interp(21, time, V_T_CD8)
+    th = np.interp(21, time, V_T_Th)
+    total_t = treg + cd8 + th
+    if total_t < 1e2:
+        return np.nan
+    return float(treg / total_t)"
+cd8_activation_d21,0.7,0.04,activated fraction,"V_P.CD8,V_P.nCD8","def compute(time, V_P_CD8, V_P_nCD8):
+    """"""Peripheral CD8 activation at day 21 (proxy for clonal expansion).
+    Zheng et al.: Increased TCR clonality in OS>2y (p=0.027).""""""
+    import numpy as np
+    cd8_act = np.interp(21, time, V_P_CD8)
+    cd8_naive = np.interp(21, time, V_P_nCD8)
+    total = cd8_act + cd8_naive
+    if total < 1e3:
+        return np.nan
+    return float(cd8_act / total)"

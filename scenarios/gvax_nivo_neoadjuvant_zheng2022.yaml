@@ -1,0 +1,26 @@
+scenario_id: "gvax_nivo_neoadjuvant_zheng2022"
+
+scenario_context: |
+  Neoadjuvant GVAX + nivolumab in resectable PDAC (NCT02451982, Zheng/Li et al. Cancer Cell 2022). Single dose of each agent at day 7, surgical resection at day 21. Short immunotherapy priming window to activate tumor-infiltrating lymphocytes before tumor removal.
+
+# Structured dosing parameters for reference
+drugs: ["GVAX", "Nivolumab"]
+
+dosing_parameters:
+  GVAX_dose: 5e8  # cells
+  GVAX_schedule: [7, null, 1]  # [start_day, interval_days, num_doses] - single dose
+  Nivolumab_dose: 240  # mg
+  Nivolumab_schedule: [7, null, 1]  # single dose
+
+patient_parameters:
+  patient_weight: 70  # kg
+  patient_bsa: 1.9  # m²
+
+time_window: [0, 21]  # days (surgery at day 21)
+
+# Cancer type
+indication: "PDAC"
+
+# Notes
+notes: |
+  Neoadjuvant setting - calibration targets are immune cell ratios and activation states at day 21 (surgical resection), not tumor shrinkage. Key finding: high baseline TANs predict resistance (not currently modeled).
