@@ -115,56 +115,119 @@ plot_observable_comparison(simBaseline, simScenario, time, 'H_APC', ...
 sgtitle(sprintf('%s: Treatment Input & APC Response', strrep(scenario_id, '_', ' ')), ...
     'FontSize', 14, 'FontWeight', 'bold');
 
-%% Figure 2: T Cell Priming & Effector Response (Panels 9-16)
+%% Figure 2: Mechanistic T Cell Activation (Panels 9-16)
+% Shows the new mechanistic formulation: direct APC-driven activation with clonal burst
 fig2 = figure('Position', [100, 100, 1400, 900], 'Color', 'white');
 figs(end+1) = fig2;
 tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-% Panel 9: Naive CD8 in Lymph Node
+% Panel 9: mAPC in Lymph Node (driver of activation)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'mAPC', 'V_LN', ...
+    colors, '9. mAPC in LN (Activation Driver)', 'mAPC (V_{LN})', time_label, true);
+
+% Panel 10: Naive CD8 in Lymph Node (substrate for activation)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'nCD8', 'V_LN', ...
-    colors, '9. Naive CD8 Pool (LN)', 'nCD8 (V_{LN})', time_label, true);
+    colors, '10. Naive CD8 Pool (LN)', 'nCD8 (V_{LN})', time_label, true);
 
-% Panel 10: Activated CD8 in Lymph Node
+% Panel 11: Activated CD8 in Lymph Node (k_T_activation_per_APC * mAPC * nT)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'aCD8', 'V_LN', ...
-    colors, '10. CD8 Activation (LN)', 'aCD8 (V_{LN})', time_label, true);
+    colors, '11. CD8 Activation (Mechanistic)', 'aCD8 (V_{LN})', time_label, true);
+% Add annotation about mechanistic formula
+text(0.02, 0.85, 'k_{act/APC} \times mAPC \times nT', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
-% Panel 11: CD8 in Lymph Node
+% Panel 12: Effector CD8 in Lymph Node (clonal burst: n_T_expansion_burst)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_LN', ...
-    colors, '11. Effector CD8 (LN)', 'CD8 (V_{LN})', time_label, true);
+    colors, '12. Effector CD8 (Clonal Burst)', 'CD8 (V_{LN})', time_label, true);
+text(0.02, 0.85, 'n_{burst} \approx 800 cells/activation', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
-% Panel 12: CD8 in Central Compartment
+% Panel 13: CD8 in Central Compartment (trafficking)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_C', ...
-    colors, '12. CD8 in Circulation', 'CD8 (V_C)', time_label, true);
+    colors, '13. CD8 in Circulation', 'CD8 (V_C)', time_label, true);
 
-% Panel 13: CD8 in Tumor
+% Panel 14: CD8 in Tumor (infiltration, reduced by CXCL12)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_T', ...
-    colors, '13. Tumor-Infiltrating CD8', 'CD8 (V_T)', time_label, true);
+    colors, '14. Tumor-Infiltrating CD8', 'CD8 (V_T)', time_label, true);
+text(0.02, 0.85, '(1 - H_{CXCL12}) exclusion', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
-% Panel 14: Tregs in Tumor
+% Panel 15: CD8/Treg Ratio in Tumor
 nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'Treg', 'V_T', ...
-    colors, '14. Tumor Tregs', 'Treg (V_T)', time_label, true);
+plot_ratio_comparison(simBaseline, simScenario, time, 'CD8', 'Treg', 'V_T', ...
+    colors, '15. CD8/Treg Ratio (Tumor)', 'CD8/Treg', time_label);
 
-% Panel 15: IFN-gamma in Tumor
+% Panel 16: IFN-gamma in Tumor (effector function)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'IFNg', 'V_T', ...
-    colors, '15. IFN-\gamma Response', 'IFN-\gamma (nM)', time_label, true);
+    colors, '16. IFN-\gamma (Effector Function)', 'IFN-\gamma (nM)', time_label, true);
 
-% Panel 16: Tumor Burden
-nexttile; hold on; box on;
-plot_tumor_outcome(simBaseline, simScenario, time, colors, time_label);
-
-sgtitle(sprintf('%s: T Cell Response & Tumor Control', strrep(scenario_id, '_', ' ')), ...
+sgtitle(sprintf('%s: Mechanistic T Cell Activation', strrep(scenario_id, '_', ' ')), ...
     'FontSize', 14, 'FontWeight', 'bold');
 
-%% Figure 3: Checkpoint & Immunosuppression (if applicable)
-fig3 = figure('Position', [150, 150, 1400, 600], 'Color', 'white');
+%% Figure 3: Mechanistic Tumor Killing (Panels 17-24)
+% Shows the search-based killing: p_kill * v_search * T/V_tumor
+fig3 = figure('Position', [150, 150, 1400, 900], 'Color', 'white');
 figs(end+1) = fig3;
+tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% Panel 17: CD8 T cells in Tumor (numerator of density)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_T', ...
+    colors, '17. CD8 in Tumor (T cells)', 'CD8 (V_T)', time_label, true);
+
+% Panel 18: Tumor Volume (denominator of density)
+nexttile; hold on; box on;
+plot_volume_comparison(simBaseline, simScenario, time, colors, time_label, ...
+    '18. Tumor Volume (V_T)');
+
+% Panel 19: T Cell Density (T/V_tumor - key for search-based killing)
+nexttile; hold on; box on;
+plot_tcell_density(simBaseline, simScenario, time, colors, time_label, ...
+    '19. T Cell Density (T/V_T)');
+
+% Panel 20: ECM Level (motility barrier)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'ECM', 'V_T', ...
+    colors, '20. ECM Level (Motility Barrier)', 'ECM (V_T)', time_label, true);
+
+% Panel 21: H_ECM_T_mot (ECM-mediated motility reduction)
+nexttile; hold on; box on;
+plot_observable_comparison(simBaseline, simScenario, time, 'H_ECM_T_mot', ...
+    colors, '21. ECM Motility Inhibition', 'H_{ECM,mot} (0-1)', time_label);
+text(0.02, 0.15, '(1 - H_{ECM}) in k_{eff}', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+% Panel 22: Tregs in Tumor (suppression factor)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'Treg', 'V_T', ...
+    colors, '22. Tregs (Suppression Factor)', 'Treg (V_T)', time_label, true);
+text(0.02, 0.85, 'T/(T + K_{Treg} \times Treg)', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+% Panel 23: Effective Killing Rate (k_C_Tcell_eff)
+nexttile; hold on; box on;
+plot_observable_comparison(simBaseline, simScenario, time, 'k_C_Tcell_eff', ...
+    colors, '23. Effective Killing Rate', 'k_{eff} (1/day)', time_label);
+text(0.02, 0.85, 'p_{kill} \times v_{search} \times T/V', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+% Panel 24: Tumor Burden (outcome)
+nexttile; hold on; box on;
+plot_tumor_outcome(simBaseline, simScenario, time, colors, time_label, '24. Tumor Burden');
+
+sgtitle(sprintf('%s: Mechanistic Tumor Killing', strrep(scenario_id, '_', ' ')), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+
+%% Figure 4: Checkpoint & Immunosuppression (if applicable)
+fig4 = figure('Position', [200, 200, 1400, 600], 'Color', 'white');
+figs(end+1) = fig4;
 tiledlayout(2, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 % Panel 1: PD-1 on CD8
@@ -371,8 +434,12 @@ end
 end
 
 
-function plot_tumor_outcome(simBase, simTx, time, colors, xlabel_str)
+function plot_tumor_outcome(simBase, simTx, time, colors, xlabel_str, title_str)
 %PLOT_TUMOR_OUTCOME Plot tumor burden comparison with outcome metrics
+
+if nargin < 6
+    title_str = 'Tumor Burden';
+end
 
 try
     % Try C_total first, then C1
@@ -390,7 +457,7 @@ try
 
         xlabel(xlabel_str);
         ylabel('Cancer Cells');
-        title('16. Tumor Burden', 'FontWeight', 'bold', 'FontSize', 10);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
         legend('Location', 'best', 'FontSize', 8);
         grid on; set(gca, 'GridAlpha', 0.3);
 
@@ -411,11 +478,101 @@ try
     else
         text(0.5, 0.5, 'Tumor data unavailable', 'Units', 'normalized', ...
             'HorizontalAlignment', 'center', 'FontSize', 9);
-        title('16. Tumor Burden', 'FontWeight', 'bold', 'FontSize', 10);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
     end
 catch
     text(0.5, 0.5, 'Tumor data unavailable', 'Units', 'normalized', ...
         'HorizontalAlignment', 'center', 'FontSize', 9);
-    title('16. Tumor Burden', 'FontWeight', 'bold', 'FontSize', 10);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
+
+
+function plot_volume_comparison(simBase, simTx, time, colors, xlabel_str, title_str)
+%PLOT_VOLUME_COMPARISON Plot tumor volume comparison
+
+try
+    % V_T is the tumor compartment volume
+    vol_base = select(simBase, {'Name', 'V_T'});
+    vol_tx = select(simTx, {'Name', 'V_T'});
+
+    if ~isempty(vol_base) && ~isempty(vol_tx)
+        semilogy(time, vol_base.Data, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+        semilogy(time, vol_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+
+        xlabel(xlabel_str);
+        ylabel('Volume (mL)');
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Add final volume annotation
+        final_base = vol_base.Data(end);
+        final_tx = vol_tx.Data(end);
+        text(0.98, 0.98, sprintf('%.2f vs %.2f mL', final_base, final_tx), ...
+            'Units', 'normalized', 'HorizontalAlignment', 'right', ...
+            'VerticalAlignment', 'top', 'FontSize', 8, 'BackgroundColor', [1 1 1 0.7]);
+    else
+        text(0.5, 0.5, 'Volume data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Volume data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
+
+
+function plot_tcell_density(simBase, simTx, time, colors, xlabel_str, title_str)
+%PLOT_TCELL_DENSITY Plot T cell density (T cells / tumor volume)
+% This is the key metric for search-based killing: k_eff ∝ T/V_tumor
+
+try
+    cd8_base = select(simBase, {'Name', 'CD8', 'Compartment', 'V_T'});
+    cd8_tx = select(simTx, {'Name', 'CD8', 'Compartment', 'V_T'});
+    vol_base = select(simBase, {'Name', 'V_T'});
+    vol_tx = select(simTx, {'Name', 'V_T'});
+
+    if ~isempty(cd8_base) && ~isempty(vol_base) && ~isempty(cd8_tx) && ~isempty(vol_tx)
+        % Convert volume from mL to mm³ (1 mL = 1000 mm³)
+        vol_base_mm3 = vol_base.Data * 1000;
+        vol_tx_mm3 = vol_tx.Data * 1000;
+
+        % Density in cells/mm³
+        density_base = cd8_base.Data ./ max(vol_base_mm3, 1e-6);
+        density_tx = cd8_tx.Data ./ max(vol_tx_mm3, 1e-6);
+
+        semilogy(time, density_base, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+        semilogy(time, density_tx, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+
+        xlabel(xlabel_str);
+        ylabel('CD8 Density (cells/mm³)');
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Add annotation about mechanistic significance
+        text(0.02, 0.15, 'k_{eff} \propto T/V_{tumor}', 'Units', 'normalized', ...
+            'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+        % Add final density annotation
+        final_base = density_base(end);
+        final_tx = density_tx(end);
+        if final_base > 0
+            ratio = final_tx / final_base;
+            text(0.98, 0.98, sprintf('%.1fx', ratio), ...
+                'Units', 'normalized', 'HorizontalAlignment', 'right', ...
+                'VerticalAlignment', 'top', 'FontSize', 9, 'FontWeight', 'bold', ...
+                'BackgroundColor', [1 1 1 0.7]);
+        end
+    else
+        text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
 end
 end
