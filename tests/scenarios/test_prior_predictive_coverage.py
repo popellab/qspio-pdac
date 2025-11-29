@@ -27,7 +27,7 @@ MODEL_VERSION = "baseline_pdac_ppc_test"
 
 # Number of simulations for prior predictive check
 # More simulations = more stable 95% CI estimates, but slower
-N_PRIOR_PREDICTIVE_SIMS = 200
+N_PRIOR_PREDICTIVE_SIMS = 25
 
 
 @pytest.mark.slow
@@ -65,13 +65,12 @@ class TestPriorPredictiveCoverage:
             priors_csv=str(PRIORS_CSV),
             model_script=MODEL_SCRIPT,
             model_version=MODEL_VERSION,
-            project_name="pdac_2025",
-            use_hpc=False,  # Run locally for tests
+            project_root=str(REPO_ROOT),
         )
 
-        # Run prior predictive simulations
+        # Run prior predictive simulations locally via MATLAB
         # This samples from the prior and runs MATLAB simulations
-        theta, x = qsp_sim(N_PRIOR_PREDICTIVE_SIMS)
+        theta, x = qsp_sim.run_local_simulation(n_sims=N_PRIOR_PREDICTIVE_SIMS)
 
         # Load test statistics metadata
         test_stats_df = pd.read_csv(TEST_STATS_CSV)

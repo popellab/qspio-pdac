@@ -53,24 +53,23 @@ from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 # ============================================================================
 
 # --- Model Configuration ---
-MODEL_VERSION = 'pdac_multi_scenario_v1'  # Descriptive version name (bump when model changes)
-MODEL_DESCRIPTION = 'PDAC multi-scenario: 35 params, scenario-specific observables (control, GVAX, GVAX+anti-PD1)'
-PRIORS_CSV = 'scenarios/priors/baseline_no_treatment.csv'
+MODEL_VERSION = 'pdac_multi_scenario_v2'  # Descriptive version name (bump when model changes)
+MODEL_DESCRIPTION = 'PDAC multi-scenario: 119 params, scenario-specific observables (control, GVAX, GVAX+anti-PD1)'
+PRIORS_CSV = 'scenarios/pdac_priors.csv'
 
 # Scenario-specific test statistics CSVs
 # Each scenario can have different observables, time points, or metrics
 # CSVs are now in scenarios/test_statistics/ for version control
 TEST_STATS_CSVS = {
     'baseline_no_treatment': 'scenarios/test_statistics/baseline_no_treatment.csv',
-    'gvax_standard_regimen': 'scenarios/test_statistics/gvax_standard_regimen.csv',
-    'gvax_anti_pd1_combo': 'scenarios/test_statistics/gvax_anti_pd1_combo.csv'
+    'gvax_nivo_neoadjuvant_zheng2022': 'scenarios/test_statistics/gvax_nivo_neoadjuvant_zheng2022.csv'
 }
 
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # --- Scenario Configuration ---
 # Scenarios match the scenario_id from YAML files in scenarios/
-SCENARIOS = ['baseline_no_treatment', 'gvax_standard_regimen', 'gvax_anti_pd1_combo']
+SCENARIOS = ['baseline_no_treatment', 'gvax_nivo_neoadjuvant_zheng2022']
 NUM_TOTAL_SIMULATIONS = 50  # Total simulations (same params across all scenarios)
 MAX_TASKS = 10  # Maximum number of parallel SLURM array tasks
 LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
@@ -214,6 +213,8 @@ for scenario in SCENARIOS:
 simulators['baseline_no_treatment'].print_test_statistic('m1_m2_ratio_baseline')
 
 params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
+
+params, test_stats = simulators['gvax_nivo_neoadjuvant_zheng2022'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
 
 # ============================================================================
 # 1. Generate and Process Multi-Scenario Data
