@@ -11,7 +11,7 @@ clear; close all; sbioreset;
 % Run startup from base directory
 % Get the directory of this script file
 script_dir = fileparts(mfilename('fullpath'));
-base_dir = fileparts(fileparts(script_dir));
+base_dir = fileparts(script_dir);
 startup_path = fullfile(base_dir, 'startup.m');
 
 if exist(startup_path, 'file')
