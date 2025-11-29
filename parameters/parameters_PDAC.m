@@ -169,6 +169,36 @@ params.k_CD4_pro.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.k_CD8_death.Value = 0.01;
 params.k_CD8_death.Units = '1/day';
 params.k_CD8_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
+
+% === Mechanistic T Cell Activation Parameters ===
+% Rate of naive T cell activation per mature APC
+params.k_T_activation_per_APC.Value = 5e-7;  % Calibrated: 5× from baseline (1e-7)
+params.k_T_activation_per_APC.Units = '1/(day*cell)';
+params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
+params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
+% Clonal expansion burst size
+params.n_T_expansion_burst.Value = 800;  % Calibrated: 1.6× from baseline (500)
+params.n_T_expansion_burst.Units = 'dimensionless';
+params.n_T_expansion_burst.Notes = 'Number of daughter effector T cells produced per activated naive T cell (clonal expansion burst). Calibrated for PDAC (upper range for strong immune response)';
+params.n_T_expansion_burst.derivedFrom = 'Marzo et al. 2005 (PMID: 15746364); Kaech and Ahmed 2001 (PMID: 11357157) - range 100-1000';
+
+% === Mechanistic Tumor Killing Parameters ===
+% T cell motility in tumor (baseline measurement)
+params.v_T_motility.Value = 10;
+params.v_T_motility.Units = 'micrometer/minute';
+params.v_T_motility.Notes = 'Baseline T cell motility speed in tumor tissue (from intravital microscopy)';
+params.v_T_motility.derivedFrom = 'Boissonnas et al. 2007 (PMID: 17220890) - range 5-15 μm/min';
+% Volume searched by one T cell per day
+params.v_T_search_volume.Value = 1e-5;  % Calibrated: 10× from baseline (1e-6)
+params.v_T_search_volume.Units = 'millimeter^3/day';
+params.v_T_search_volume.Notes = 'Volume of tumor tissue searched by one T cell per day (derived from motility and persistence time). Calibrated for PDAC (10× increase for enhanced search efficiency - accounting for chemokine-guided migration)';
+params.v_T_search_volume.derivedFrom = 'Boissonnas et al. 2007 (PMID: 17220890) - T cell motility ~10 μm/min';
+% Kill probability per contact
+params.p_T_kill_per_contact.Value = 0.45;  % Calibrated: 1.5× from baseline (0.3)
+params.p_T_kill_per_contact.Units = 'dimensionless';
+params.p_T_kill_per_contact.Notes = 'Probability of tumor cell death when contacted by cytotoxic T cell (from in vitro killing assays). Calibrated for PDAC (upper range for effective killing)';
+params.p_T_kill_per_contact.derivedFrom = 'Ritter et al. 2015 (PMID: 26567510) - range 0.1-0.5';
+
 % Rate of CD4 T Cell Decay
 params.k_CD4_death.Value = 0.01;
 params.k_CD4_death.Units = '1/day';

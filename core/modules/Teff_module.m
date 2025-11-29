@@ -70,6 +70,13 @@ k_nCD8_act.UserData.Source = params.k_nCD8_act.Notes;
 k_CD8_pro = addparameter(model,'k_CD8_pro',params.k_CD8_pro.Value,'ValueUnits',params.k_CD8_pro.Units, 'Notes', [species_name ' proliferation rate']);
 k_CD8_pro.UserData.Source = params.k_CD8_pro.Notes;
     k_CD8_pro.UserData.derivedFrom = params.k_CD8_pro.derivedFrom;
+% Mechanistic T cell activation parameters
+k_T_activation_per_APC = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
+k_T_activation_per_APC.UserData.Source = params.k_T_activation_per_APC.Notes;
+    k_T_activation_per_APC.UserData.derivedFrom = params.k_T_activation_per_APC.derivedFrom;
+n_T_expansion_burst = addparameter(model,'n_T_expansion_burst',params.n_T_expansion_burst.Value,'ValueUnits',params.n_T_expansion_burst.Units, 'Notes', 'Clonal expansion burst size');
+n_T_expansion_burst.UserData.Source = params.n_T_expansion_burst.Notes;
+    n_T_expansion_burst.UserData.derivedFrom = params.n_T_expansion_burst.derivedFrom;
 k_CD8_death = addparameter(model,'k_CD8_death',params.k_CD8_death.Value,'ValueUnits',params.k_CD8_death.Units, 'Notes', [species_name ' death rate']);
 k_CD8_death.UserData.Source = params.k_CD8_death.Notes;
     k_CD8_death.UserData.derivedFrom = params.k_CD8_death.derivedFrom;
@@ -225,13 +232,14 @@ reaction = addreaction(model,'V_LN.nT -> V_C.nT');
 %     set(reaction,'ReactionRate','q_nCD8_T_in*V_T*V_C.nT');
 %     set(reaction,'Notes','Naive T cell entry into the tumor compartment');
 
-% Naive T cell activation
+% Naive T cell activation - mechanistic clonal expansion model
+% Direct APC-driven activation (no competition with existing T cells)
 reaction = addreaction(model,'V_LN.nT -> null');
-    set(reaction,'ReactionRate',['k_nCD8_act*' H_APC '*H_' antigen '*V_LN.nT']);
-    set(reaction,'Notes','Naive T cell activation');
+    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mAPC*H_' antigen '*V_LN.nT']);
+    set(reaction,'Notes','Naive T cell activation by mature APCs (mechanistic formulation)');
 reaction = addreaction(model,'null -> V_LN.aT');
-    set(reaction,'ReactionRate',['k_nCD8_act*' H_APC '*H_' antigen '*V_LN.nT*n_clones_tum']);
-    set(reaction,'Notes','Naive T cell activation');
+    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mAPC*H_' antigen '*V_LN.nT*n_T_expansion_burst*n_clones_tum']);
+    set(reaction,'Notes','Clonal expansion of activated T cells (mechanistic formulation)');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aT -> null');
     set(reaction,'ReactionRate','k_CD8_pro/N_aT*V_LN.aT');
@@ -350,13 +358,23 @@ K_T_C.UserData.Source = params.K_T_C.Notes;
     K_T_C.UserData.derivedFrom = params.K_T_C.derivedFrom;
 K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',params.K_T_Treg.Units, 'Notes', 'Dependence of Teff killing rate on Teff/Treg ratio ');
 K_T_Treg.UserData.Source = params.K_T_Treg.Notes;
+    K_T_Treg.UserData.derivedFrom = params.K_T_Treg.derivedFrom;
+% Mechanistic tumor killing parameters
+v_T_search_volume = addparameter(model,'v_T_search_volume',params.v_T_search_volume.Value,'ValueUnits',params.v_T_search_volume.Units, 'Notes', 'Volume searched by one T cell per day');
+v_T_search_volume.UserData.Source = params.v_T_search_volume.Notes;
+    v_T_search_volume.UserData.derivedFrom = params.v_T_search_volume.derivedFrom;
+p_T_kill_per_contact = addparameter(model,'p_T_kill_per_contact',params.p_T_kill_per_contact.Value,'ValueUnits',params.p_T_kill_per_contact.Units, 'Notes', 'Kill probability per T cell-tumor contact');
+p_T_kill_per_contact.UserData.Source = params.p_T_kill_per_contact.Notes;
+    p_T_kill_per_contact.UserData.derivedFrom = params.p_T_kill_per_contact.derivedFrom;
 
 % Effective T cell killing rate (computed parameter)
 k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false, 'Notes', 'Effective T cell killing rate including all inhibition factors');
-    K_T_Treg.UserData.derivedFrom = params.K_T_Treg.derivedFrom;
 
 % Add repeated assignment rule for effective T cell killing rate
-tcellEffRuleTxt = 'k_C_Tcell_eff = k_C_Tcell * V_T.T/(K_T_C*C_total+V_T.T+cell) * V_T.T/(V_T.T+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff) * (1-H_ECM_T_mot)';
+% Mechanistic search-based killing: k_eff = p_kill × v_search × T_density / V_tumor / cell_unit
+% Per tumor cell death rate = (T cells × search vol × kill prob) / (tumor volume × cell unit)
+% Units: dimensionless × mm³/day × cells / mm³ / cell = 1/day ✓
+tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.T / V_T / cell * (1-H_ECM_T_mot) * V_T.T/(V_T.T+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff)';
 
 % Get existing rules to check for duplicates
 R = sbioselect(model,'Type','rule');
