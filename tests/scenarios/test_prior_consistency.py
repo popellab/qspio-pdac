@@ -26,8 +26,8 @@ class TestPriorConsistency:
             pytest.skip(f"Priors file not found: {PRIORS_CSV}")
         return pd.read_csv(PRIORS_CSV)
 
-    def test_lognormal_expected_value_matches_median(self, priors_df: pd.DataFrame):
-        """For lognormal distributions, expected_value should equal exp(mu).
+    def test_lognormal_median_matches_exp_mu(self, priors_df: pd.DataFrame):
+        """For lognormal distributions, median should equal exp(mu).
 
         The median of a lognormal distribution is exp(mu).
         """
@@ -39,8 +39,8 @@ class TestPriorConsistency:
         lognormal_priors["computed_median"] = np.exp(lognormal_priors["dist_param1"])
 
         lognormal_priors["rel_error"] = np.abs(
-            lognormal_priors["expected_value"] - lognormal_priors["computed_median"]
-        ) / lognormal_priors["expected_value"]
+            lognormal_priors["median"] - lognormal_priors["computed_median"]
+        ) / lognormal_priors["median"]
 
         # Allow 1% relative error for floating point
         tolerance = 0.01
@@ -48,13 +48,13 @@ class TestPriorConsistency:
 
         if not mismatches.empty:
             details = mismatches[[
-                "name", "expected_value", "dist_param1", "computed_median", "rel_error"
+                "name", "median", "dist_param1", "computed_median", "rel_error"
             ]].copy()
-            details.columns = ["name", "expected", "mu", "exp(mu)", "rel_error"]
+            details.columns = ["name", "median", "mu", "exp(mu)", "rel_error"]
 
             pytest.fail(
-                f"\n{len(mismatches)} lognormal prior(s) have expected_value that doesn't "
-                f"match median exp(mu):\n\n"
+                f"\n{len(mismatches)} lognormal prior(s) have median that doesn't "
+                f"match exp(mu):\n\n"
                 f"{details.to_string(index=False)}\n\n"
-                f"The mu (dist_param1) value should be ln(expected_value)."
+                f"The mu (dist_param1) value should be ln(median)."
             )
