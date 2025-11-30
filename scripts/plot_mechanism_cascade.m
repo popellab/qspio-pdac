@@ -273,13 +273,66 @@ plot_ratio_comparison(simBaseline, simScenario, time, 'CD8', 'Treg', 'V_T', ...
 sgtitle(sprintf('%s: Checkpoint & Immunosuppression', strrep(scenario_id, '_', ' ')), ...
     'FontSize', 14, 'FontWeight', 'bold');
 
+%% Figure 5: Fibroblast/Stromal Biology (Panels 1-8)
+% Shows PSC dynamics, ECM accumulation, and stromal immunosuppression
+fig5 = figure('Position', [250, 250, 1400, 900], 'Color', 'white');
+figs(end+1) = fig5;
+tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% Panel 1: qPSC (Quiescent PSCs)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'qPSC', 'V_T', ...
+    colors, '1. Quiescent PSCs', 'qPSC (cells)', time_label, true);
+
+% Panel 2: aPSC (Activated PSCs / CAFs)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'aPSC', 'V_T', ...
+    colors, '2. Activated PSCs (CAFs)', 'aPSC (cells)', time_label, true);
+
+% Panel 3: PDGF (PSC Activator from Cancer)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'PDGF', 'V_T', ...
+    colors, '3. PDGF (Cancer \rightarrow PSC)', 'PDGF (nM)', time_label, false);
+
+% Panel 4: TGF-beta (PSC Activator & ECM Driver)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'TGFb', 'V_T', ...
+    colors, '4. TGF-\beta (Multi-source)', 'TGF-\beta (nM)', time_label, false);
+
+% Panel 5: ECM Accumulation
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'ECM', 'V_T', ...
+    colors, '5. ECM Accumulation', 'ECM (nmol)', time_label, true);
+
+% Panel 6: CXCL12 (T Cell Exclusion Chemokine)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'CXCL12', 'V_T', ...
+    colors, '6. CXCL12 (aPSC \rightarrow T exclusion)', 'CXCL12 (nM)', time_label, false);
+text(0.02, 0.85, 'Blocks T cell infiltration', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+% Panel 7: IL-6 (Myeloid Recruitment)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'IL6', 'V_T', ...
+    colors, '7. IL-6 (aPSC \rightarrow MDSC/M2)', 'IL-6 (nM)', time_label, false);
+text(0.02, 0.85, 'Drives immunosuppression', 'Units', 'normalized', ...
+    'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+% Panel 8: aPSC/Cancer Ratio (PDAC Hallmark)
+nexttile; hold on; box on;
+plot_psc_cancer_ratio(simBaseline, simScenario, time, colors, time_label, ...
+    '8. CAF Density (aPSC/Cancer)');
+
+sgtitle(sprintf('%s: Fibroblast/Stromal Biology', strrep(scenario_id, '_', ' ')), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+
 %% Save plots if requested
 if save_plots
     if ~exist(output_dir, 'dir')
         mkdir(output_dir);
     end
 
-    fig_names = {'cascade_input_apc', 'cascade_tcell_tumor', 'cascade_checkpoint'};
+    fig_names = {'cascade_input_apc', 'cascade_tcell_activation', 'cascade_tcell_killing', 'cascade_checkpoint', 'cascade_fibroblast'};
     for i = 1:length(figs)
         filename = sprintf('%s/%s_%s.png', output_dir, scenario_id, fig_names{i});
         saveas(figs(i), filename, 'png');
@@ -565,6 +618,55 @@ try
                 'VerticalAlignment', 'top', 'FontSize', 9, 'FontWeight', 'bold', ...
                 'BackgroundColor', [1 1 1 0.7]);
         end
+    else
+        text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+            'HorizontalAlignment', 'center', 'FontSize', 9);
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+    end
+catch
+    text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
+        'HorizontalAlignment', 'center', 'FontSize', 9);
+    title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+end
+end
+
+
+function plot_psc_cancer_ratio(simBase, simTx, time, colors, xlabel_str, title_str)
+%PLOT_PSC_CANCER_RATIO Plot aPSC/Cancer ratio (CAF density - PDAC hallmark)
+% High aPSC/Cancer ratio is characteristic of PDAC's desmoplastic stroma
+
+try
+    apsc_base = select(simBase, {'Name', 'aPSC'});
+    apsc_tx = select(simTx, {'Name', 'aPSC'});
+    c1_base = select(simBase, {'Name', 'C1'});
+    c1_tx = select(simTx, {'Name', 'C1'});
+
+    if ~isempty(apsc_base) && ~isempty(c1_base) && ~isempty(apsc_tx) && ~isempty(c1_tx)
+        ratio_base = apsc_base.Data ./ max(c1_base.Data, 1);
+        ratio_tx = apsc_tx.Data ./ max(c1_tx.Data, 1);
+
+        plot(time, ratio_base, '--', 'Color', colors.baseline, 'LineWidth', 1.5);
+        plot(time, ratio_tx, '-', 'Color', colors.treatment, 'LineWidth', 1.5);
+
+        % Add clinical reference range
+        yline(0.1, 'k:', 'LineWidth', 0.5);
+        yline(3.0, 'k:', 'LineWidth', 0.5);
+
+        xlabel(xlabel_str);
+        ylabel('aPSC/Cancer');
+        title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
+        grid on; set(gca, 'GridAlpha', 0.3);
+
+        % Add annotation about clinical range
+        text(0.02, 0.15, 'Clinical: 0.1-3.0', 'Units', 'normalized', ...
+            'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
+
+        % Add final ratio annotation
+        final_base = ratio_base(end);
+        final_tx = ratio_tx(end);
+        text(0.98, 0.98, sprintf('%.3f vs %.3f', final_base, final_tx), ...
+            'Units', 'normalized', 'HorizontalAlignment', 'right', ...
+            'VerticalAlignment', 'top', 'FontSize', 8, 'BackgroundColor', [1 1 1 0.7]);
     else
         text(0.5, 0.5, 'Data unavailable', 'Units', 'normalized', ...
             'HorizontalAlignment', 'center', 'FontSize', 9);
