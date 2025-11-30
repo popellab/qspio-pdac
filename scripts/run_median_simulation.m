@@ -153,6 +153,7 @@ if ~is_baseline && isfield(scenario, 'drugs') && ~isempty(scenario.drugs)
 
     % Extract dosing parameters from scenario
     dosing_params = scenario.dosing_parameters;
+
     patient_weight = 70;
     patient_bsa = 1.9;
 
@@ -353,7 +354,7 @@ while ~feof(fid)
             value = parse_yaml_value(rest);
             if indent == 0
                 scenario.(key) = value;
-            elseif indent == 2 && ~isempty(current_parent)
+            elseif indent > 0 && ~isempty(current_parent)
                 if ~isfield(scenario, current_parent) || ~isstruct(scenario.(current_parent))
                     scenario.(current_parent) = struct();
                 end
