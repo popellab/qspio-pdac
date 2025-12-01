@@ -1,179 +1,101 @@
 """Tests for prior predictive coverage of test statistics.
 
 These tests verify that prior predictive simulations produce 95% confidence
-intervals that cover the observed test statistic values. This is a fundamental
-validation that the priors are calibrated appropriately for the observed data.
+intervals that cover the observed test statistic values.
 
 Usage:
-    # Run slow tests (includes these):
-    pytest -m slow
-
-    # Skip slow tests (default):
-    pytest -m "not slow"
+    pytest -m slow tests/scenarios/test_prior_predictive_coverage.py -v
 """
 
 import pytest
-import numpy as np
 import pandas as pd
 from pathlib import Path
 
-
-# Paths relative to repo root
 REPO_ROOT = Path(__file__).parent.parent.parent
-PRIORS_CSV = REPO_ROOT / "scenarios" / "priors" / "baseline_no_treatment.csv"
-TEST_STATS_CSV = REPO_ROOT / "scenarios" / "test_statistics" / "baseline_no_treatment.csv"
+PRIORS_CSV = REPO_ROOT / "scenarios" / "pdac_priors.csv"
 MODEL_SCRIPT = "immune_oncology_model_PDAC"
-MODEL_VERSION = "baseline_pdac_ppc_test"
+N_SIMS = 25
 
-# Number of simulations for prior predictive check
-# More simulations = more stable 95% CI estimates, but slower
-N_PRIOR_PREDICTIVE_SIMS = 25
+SCENARIOS = {
+    "baseline": {
+        "test_stats_csv": REPO_ROOT / "scenarios" / "test_statistics" / "baseline_no_treatment.csv",
+        "model_version": "baseline_ppc_test",
+    },
+    "gvax_nivo_zheng2022": {
+        "test_stats_csv": REPO_ROOT / "scenarios" / "test_statistics" / "gvax_nivo_neoadjuvant_zheng2022.csv",
+        "model_version": "gvax_nivo_zheng_ppc_test",
+    },
+}
+
+
+@pytest.fixture(scope="module", params=list(SCENARIOS.keys()))
+def coverage_result(request):
+    """Run prior predictive simulations and compute coverage table for each scenario."""
+    from qsp_hpc import QSPSimulator
+
+    scenario_name = request.param
+    config = SCENARIOS[scenario_name]
+
+    if not PRIORS_CSV.exists():
+        pytest.skip(f"Priors file not found: {PRIORS_CSV}")
+    if not config["test_stats_csv"].exists():
+        pytest.skip(f"Test statistics file not found: {config['test_stats_csv']}")
+
+    qsp_sim = QSPSimulator(
+        test_stats_csv=str(config["test_stats_csv"]),
+        priors_csv=str(PRIORS_CSV),
+        model_script=MODEL_SCRIPT,
+        model_version=config["model_version"],
+        project_root=str(REPO_ROOT),
+    )
+
+    _, x = qsp_sim.run_local_simulation(n_sims=N_SIMS)
+    test_stats_df = pd.read_csv(config["test_stats_csv"])
+    coverage_df = qsp_sim.compute_test_statistics_table(
+        test_stats=x, test_stats_df=test_stats_df, n_sims=N_SIMS
+    )
+
+    return scenario_name, coverage_df
 
 
 @pytest.mark.slow
 class TestPriorPredictiveCoverage:
-    """Test that 95% CI from prior predictive simulations covers observed values.
+    """Test that 95% CI from prior predictive simulations covers observed values."""
 
-    These tests run actual MATLAB QSP simulations and can take several minutes.
-    They are marked as 'slow' and will be skipped unless explicitly run with:
-        pytest -m slow
-    """
-
-    @pytest.fixture(scope="class")
-    def coverage_table(self) -> pd.DataFrame:
-        """Run prior predictive simulations and compute coverage table.
-
-        This fixture is scoped to the class to avoid re-running simulations
-        for each test method.
-
-        Returns:
-            DataFrame with columns: test_statistic_id, median, observed,
-            pct_diff, ci_lower, ci_upper, covers_observed
-        """
-        # Import here to avoid import errors when qsp_hpc is not installed
-        from qsp_hpc import QSPSimulator
-
-        # Verify files exist
-        if not PRIORS_CSV.exists():
-            pytest.skip(f"Priors file not found: {PRIORS_CSV}")
-        if not TEST_STATS_CSV.exists():
-            pytest.skip(f"Test statistics file not found: {TEST_STATS_CSV}")
-
-        # Create simulator
-        qsp_sim = QSPSimulator(
-            test_stats_csv=str(TEST_STATS_CSV),
-            priors_csv=str(PRIORS_CSV),
-            model_script=MODEL_SCRIPT,
-            model_version=MODEL_VERSION,
-            project_root=str(REPO_ROOT),
-        )
-
-        # Run prior predictive simulations locally via MATLAB
-        # This samples from the prior and runs MATLAB simulations
-        theta, x = qsp_sim.run_local_simulation(n_sims=N_PRIOR_PREDICTIVE_SIMS)
-
-        # Load test statistics metadata
-        test_stats_df = pd.read_csv(TEST_STATS_CSV)
-
-        # Compute coverage table using the new method
-        coverage_df = qsp_sim.compute_test_statistics_table(
-            test_stats=x,
-            test_stats_df=test_stats_df,
-            n_sims=N_PRIOR_PREDICTIVE_SIMS,
-        )
-
-        return coverage_df
-
-    def test_all_observed_covered_by_95ci(self, coverage_table: pd.DataFrame):
-        """All observed test statistics should fall within the prior predictive 95% CI.
-
-        This is the core prior predictive check. If a test statistic's observed
-        value falls outside the 95% CI of prior predictive simulations, it
-        indicates that the prior is miscalibrated for that observable.
-        """
-        # Filter to only rows with valid coverage assessment
-        valid_rows = coverage_table[
-            ~coverage_table["observed"].isna() & ~coverage_table["ci_lower"].isna()
-        ]
-
-        not_covered = valid_rows[~valid_rows["covers_observed"]]
+    def test_all_observed_covered_by_95ci(self, coverage_result):
+        scenario_name, coverage_df = coverage_result
+        valid = coverage_df[~coverage_df["observed"].isna() & ~coverage_df["ci_lower"].isna()]
+        not_covered = valid[~valid["covers_observed"]]
 
         if not not_covered.empty:
-            # Build detailed error message
-            details = not_covered[
-                ["test_statistic_id", "observed", "ci_lower", "ci_upper", "median"]
-            ].copy()
+            details = not_covered[["test_statistic_id", "observed", "ci_lower", "ci_upper", "median"]].copy()
             details["gap"] = details.apply(
-                lambda r: (
-                    r["observed"] - r["ci_upper"]
-                    if r["observed"] > r["ci_upper"]
-                    else r["ci_lower"] - r["observed"]
-                ),
+                lambda r: r["observed"] - r["ci_upper"] if r["observed"] > r["ci_upper"] else r["ci_lower"] - r["observed"],
                 axis=1,
             )
+            pytest.fail(f"\n[{scenario_name}] {len(not_covered)} not covered:\n\n{details.to_string(index=False)}")
 
-            msg = (
-                f"\n{len(not_covered)} test statistic(s) have 95% CI that do not "
-                f"cover observed values:\n\n{details.to_string(index=False)}\n\n"
-                f"This indicates the priors may be miscalibrated for these observables."
-            )
-            pytest.fail(msg)
-
-    def test_no_nan_medians(self, coverage_table: pd.DataFrame):
-        """No test statistics should have NaN median values from simulations.
-
-        NaN medians indicate that all simulations failed to compute that
-        observable, which suggests a problem with the test statistic code
-        or the model configuration.
-        """
-        nan_medians = coverage_table[coverage_table["median"].isna()]
+    def test_no_nan_medians(self, coverage_result):
+        scenario_name, coverage_df = coverage_result
+        nan_medians = coverage_df[coverage_df["median"].isna()]
 
         if not nan_medians.empty:
-            pytest.fail(
-                f"Test statistics with NaN medians (all simulations failed):\n"
-                f"{nan_medians['test_statistic_id'].tolist()}"
-            )
+            pytest.fail(f"[{scenario_name}] NaN medians: {nan_medians['test_statistic_id'].tolist()}")
 
-    def test_reasonable_percentage_differences(self, coverage_table: pd.DataFrame):
-        """Check that median simulated values are reasonably close to observed.
+    def test_reasonable_percentage_differences(self, coverage_result):
+        scenario_name, coverage_df = coverage_result
+        valid = coverage_df[~coverage_df["pct_diff"].isna()]
+        extreme = valid[valid["pct_diff"].abs() > 1000]
 
-        While the 95% CI coverage is the primary check, extremely large
-        percentage differences (even if covered) may indicate issues.
-        """
-        valid_rows = coverage_table[~coverage_table["pct_diff"].isna()]
+        if not extreme.empty:
+            details = extreme[["test_statistic_id", "median", "observed", "pct_diff"]]
+            pytest.fail(f"[{scenario_name}] >1000% difference:\n{details.to_string(index=False)}")
 
-        # Flag statistics with >1000% difference (10x off)
-        extreme_diff = valid_rows[valid_rows["pct_diff"].abs() > 1000]
+    def test_coverage_summary(self, coverage_result):
+        scenario_name, coverage_df = coverage_result
+        valid = coverage_df[~coverage_df["observed"].isna() & ~coverage_df["ci_lower"].isna()]
+        covered = valid["covers_observed"].sum()
+        total = len(valid)
 
-        if not extreme_diff.empty:
-            details = extreme_diff[
-                ["test_statistic_id", "median", "observed", "pct_diff"]
-            ]
-            pytest.fail(
-                f"Test statistics with extreme (>1000%) percentage difference:\n"
-                f"{details.to_string(index=False)}\n\n"
-                f"While these may still be covered by 95% CI, the large difference "
-                f"suggests the prior mode may need adjustment."
-            )
-
-    def test_coverage_summary(self, coverage_table: pd.DataFrame):
-        """Log coverage summary for visibility (informational, does not fail)."""
-        valid_rows = coverage_table[
-            ~coverage_table["observed"].isna() & ~coverage_table["ci_lower"].isna()
-        ]
-
-        covered_count = valid_rows["covers_observed"].sum()
-        total_count = len(valid_rows)
-        coverage_pct = (covered_count / total_count * 100) if total_count > 0 else 0
-
-        print(f"\n{'='*60}")
-        print(f"Prior Predictive Coverage Summary")
-        print(f"{'='*60}")
-        print(f"Total test statistics: {len(coverage_table)}")
-        print(f"Valid for coverage assessment: {total_count}")
-        print(f"Covered by 95% CI: {covered_count}/{total_count} ({coverage_pct:.1f}%)")
-        print(f"NaN medians: {coverage_table['median'].isna().sum()}")
-        print(f"{'='*60}")
-
-        # This test always passes - it's just for logging
+        print(f"\n[{scenario_name}] Covered: {covered}/{total} ({100*covered/total:.1f}%)")
         assert True
