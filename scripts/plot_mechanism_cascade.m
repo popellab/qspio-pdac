@@ -112,8 +112,7 @@ nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_APC', ...
     colors, '8. APC Activation Signal', 'H_{APC} (0-1)', time_label);
 
-sgtitle(sprintf('%s: Treatment Input & APC Response', strrep(scenario_id, '_', ' ')), ...
-    'FontSize', 14, 'FontWeight', 'bold');
+% Title omitted - provided by presentation slide
 
 %% Figure 2: Mechanistic T Cell Activation (Panels 9-16)
 % Shows the new mechanistic formulation: direct APC-driven activation with clonal burst
@@ -168,8 +167,7 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'IFNg', 'V_T', ...
     colors, '16. IFN-\gamma (Effector Function)', 'IFN-\gamma (nM)', time_label, true);
 
-sgtitle(sprintf('%s: Mechanistic T Cell Activation', strrep(scenario_id, '_', ' ')), ...
-    'FontSize', 14, 'FontWeight', 'bold');
+% Title omitted - provided by presentation slide
 
 %% Figure 3: Mechanistic Tumor Killing (Panels 17-24)
 % Shows the search-based killing: p_kill * v_search * T/V_tumor
@@ -222,8 +220,7 @@ text(0.02, 0.85, 'p_{kill} \times v_{search} \times T/V', 'Units', 'normalized',
 nexttile; hold on; box on;
 plot_tumor_outcome(simBaseline, simScenario, time, colors, time_label, '24. Tumor Burden');
 
-sgtitle(sprintf('%s: Mechanistic Tumor Killing', strrep(scenario_id, '_', ' ')), ...
-    'FontSize', 14, 'FontWeight', 'bold');
+% Title omitted - provided by presentation slide
 
 %% Figure 4: Checkpoint & Immunosuppression (if applicable)
 fig4 = figure('Position', [200, 200, 1400, 600], 'Color', 'white');
@@ -270,8 +267,7 @@ nexttile; hold on; box on;
 plot_ratio_comparison(simBaseline, simScenario, time, 'CD8', 'Treg', 'V_T', ...
     colors, 'CD8/Treg Ratio', 'CD8/Treg', time_label);
 
-sgtitle(sprintf('%s: Checkpoint & Immunosuppression', strrep(scenario_id, '_', ' ')), ...
-    'FontSize', 14, 'FontWeight', 'bold');
+% Title omitted - provided by presentation slide
 
 %% Figure 5: Fibroblast/Stromal Biology (Panels 1-8)
 % Shows PSC dynamics, ECM accumulation, and stromal immunosuppression
@@ -323,8 +319,7 @@ nexttile; hold on; box on;
 plot_psc_cancer_ratio(simBaseline, simScenario, time, colors, time_label, ...
     '8. CAF Density (aPSC/Cancer)');
 
-sgtitle(sprintf('%s: Fibroblast/Stromal Biology', strrep(scenario_id, '_', ' ')), ...
-    'FontSize', 14, 'FontWeight', 'bold');
+% Title omitted - provided by presentation slide
 
 %% Save plots if requested
 if save_plots
