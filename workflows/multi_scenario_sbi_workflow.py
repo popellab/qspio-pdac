@@ -38,10 +38,9 @@ from qsp_sbi.inference import (
     plot_posterior_marginals,
     plot_posterior_pairs,
     plot_posterior_vs_prior_marginals,
-    processed_simulator,
+    processed_multi_scenario_simulator,
     prepare_observed_data,
     convert_posterior_samples_to_original_space,
-    transform_to_normal_from_array,
     sbi_recovery,
     sbi_z_score_contraction,
     sbi_calibration_ecdf
@@ -70,8 +69,8 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 # --- Scenario Configuration ---
 # Scenarios match the scenario_id from YAML files in scenarios/
 SCENARIOS = ['baseline_no_treatment', 'gvax_nivo_neoadjuvant_zheng2022']
-NUM_TOTAL_SIMULATIONS = 50  # Total simulations (same params across all scenarios)
-MAX_TASKS = 10  # Maximum number of parallel SLURM array tasks
+NUM_TOTAL_SIMULATIONS = 500  # Total simulations (same params across all scenarios)
+MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks
 LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
 # Seeds for reproducibility
 SIMULATION_SEED = int(time.time()) % (2**31)  # Unique seed per run
@@ -81,6 +80,10 @@ SPLIT_SEED = 2027  # Fixed seed for reproducible train/val/test splits
 # Training configuration
 BATCH_SIZE = 32
 EPOCHS = 500
+
+# --- Plot Toggles ---
+PLOT_NORMALITY_CHECKS = False  # Set to True to generate normality QQ plots
+PLOT_PRIOR_PPC = False  # Set to True to generate prior predictive checks
 
 print(f"🎲 Simulation seed: {SIMULATION_SEED} (unique per run)")
 print(f"🎲 Cache sampling seed: {CACHE_SAMPLING_SEED} (fixed for cache sampling)")
@@ -210,108 +213,116 @@ for scenario in SCENARIOS:
 #     ax.legend(fontsize=8, loc='best')
 #     ax.grid(True, alpha=0.3, which='both' if USE_LOG_SCALE else 'major')
 
-simulators['baseline_no_treatment'].print_test_statistic('m1_m2_ratio_baseline')
+# simulators['baseline_no_treatment'].print_test_statistic('m1_m2_ratio_baseline')
 
-params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
+# params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
 
-params, test_stats = simulators['gvax_nivo_neoadjuvant_zheng2022'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
-
-# ============================================================================
-# 1. Generate and Process Multi-Scenario Data
-# ============================================================================
-print("\n" + "="*80)
-print("GENERATING MULTI-SCENARIO DATA")
-print("="*80)
-
-print(f"\n📊 Generating {NUM_TOTAL_SIMULATIONS} simulations per scenario...")
-print("   Note: Same parameter sets will be used across all scenarios")
-
-# Generate data for each scenario separately
-scenario_data = {}
-for scenario in SCENARIOS:
-    print(f"\n🔄 Processing scenario: {scenario}")
-
-    # Use processed_simulator to get transformed data with train/test split
-    theta_train, x_train, theta_test, x_test, obs_quantiles = processed_simulator(
-        qsp_simulator=simulators[scenario],
-        num_simulations=NUM_TOTAL_SIMULATIONS,
-        test_fraction=0.1,
-        split_seed=SPLIT_SEED
-    )
-
-    scenario_data[scenario] = {
-        'theta_train': theta_train,
-        'x_train': x_train,
-        'theta_test': theta_test,
-        'x_test': x_test,
-        'obs_quantiles': obs_quantiles
-    }
-
-    print(f"   ✓ {scenario}: train={x_train.shape}, test={x_test.shape}")
+# params, test_stats = simulators['gvax_nivo_neoadjuvant_zheng2022'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
 
 # ============================================================================
-# 2. Stack Multi-Scenario Observables (Shared Parameters)
+# 1. Generate and Process Multi-Scenario Data with Joint NaN Filtering
 # ============================================================================
-print("\n" + "="*80)
-print("STACKING MULTI-SCENARIO OBSERVABLES")
-print("="*80)
+# This uses joint NaN filtering to ensure ALL scenarios have the same valid samples.
+# This is critical for multi-scenario SBI where we need the same parameter sets
+# evaluated under each scenario.
 
-print("\n📊 Concatenating observables from all scenarios...")
-print("   Strategy: Same parameters θ, scenario-specific observables")
-print("   Joint inference: p(θ | x_control, x_gvax, x_combo)")
+multi_data = processed_multi_scenario_simulator(
+    simulators=simulators,
+    scenarios=SCENARIOS,
+    num_simulations=NUM_TOTAL_SIMULATIONS,
+    test_fraction=0.1,
+    split_seed=SPLIT_SEED
+)
 
-# Stack observables horizontally (concatenate features)
-# All scenarios should have same train/test split from same seed
-x_train_multi = np.concatenate([scenario_data[s]['x_train'] for s in SCENARIOS], axis=1)
-x_test_multi = np.concatenate([scenario_data[s]['x_test'] for s in SCENARIOS], axis=1)
-
-# Parameters are the same across scenarios - just use first scenario
-theta_train = scenario_data[SCENARIOS[0]]['theta_train']
-theta_test = scenario_data[SCENARIOS[0]]['theta_test']
+# Extract results from multi-scenario processor
+theta_train = multi_data['theta_train']
+theta_test = multi_data['theta_test']
+scenario_data = multi_data['scenario_data']
+x_train_multi = multi_data['x_train_multi']
+x_test_multi = multi_data['x_test_multi']
 
 # Store quantiles for each scenario (needed for PPCs later)
 obs_quantiles_multi = {s: scenario_data[s]['obs_quantiles'] for s in SCENARIOS}
 
-print(f"   ✓ Multi-scenario training data:")
-print(f"      theta_train: {theta_train.shape} (shared across scenarios)")
-print(f"      x_train_multi: {x_train_multi.shape} (concatenated: ", end="")
-print(" + ".join([f"{num_observables_per_scenario[s]}" for s in SCENARIOS]) + f" = {num_observables_total}D)")
-print(f"   ✓ Multi-scenario test data:")
-print(f"      theta_test: {theta_test.shape}")
-print(f"      x_test_multi: {x_test_multi.shape}")
+# ============================================================================
+# 3. Check Normality of Processed Data (Optional)
+# ============================================================================
+if PLOT_NORMALITY_CHECKS:
+    print("\n" + "="*80)
+    print("CHECKING NORMALITY OF PROCESSED DATA")
+    print("="*80)
+
+    # Check normality for each scenario separately
+    cumulative_obs_count = 0
+    for scenario in SCENARIOS:
+        print(f"\n📊 Checking normality for scenario: {scenario}")
+
+        # Extract observables for this scenario
+        n_obs = num_observables_per_scenario[scenario]
+        start_idx = cumulative_obs_count
+        end_idx = start_idx + n_obs
+        x_train_scenario = x_train_multi[:, start_idx:end_idx]
+
+        # Create scenario-specific observable names for display
+        obs_names_scenario = [f"{obs}_{scenario}" for obs in observable_names_per_scenario[scenario]]
+
+        plot_processed_data_normality(
+            theta_train,
+            x_train_scenario,
+            param_names,
+            obs_names_scenario,
+            max_params=12,
+            param_indices=None,  # Check all params
+            obs_indices=None     # Check all observables
+        )
+
+        cumulative_obs_count += n_obs
+else:
+    print("\n⏭️  Skipping normality checks (set PLOT_NORMALITY_CHECKS=True to enable)")
 
 # ============================================================================
-# 3. Check Normality of Processed Data
+# 3b. Diagnostic: Check if observed data is within training data range
 # ============================================================================
 print("\n" + "="*80)
-print("CHECKING NORMALITY OF PROCESSED DATA")
+print("OBSERVED DATA vs TRAINING DATA COVERAGE")
 print("="*80)
+print("\nChecking if observed values fall within the range of training simulations...")
+print("⚠️  Values outside training range may cause posterior sampling issues.\n")
 
-# Check normality for each scenario separately
-cumulative_obs_count = 0
+coverage_issues = []
 for scenario in SCENARIOS:
-    print(f"\n📊 Checking normality for scenario: {scenario}")
+    obs_data = get_observed_data(TEST_STATS_CSVS[scenario])
+    obs_names = observable_names_per_scenario[scenario]
+    # Use RAW (untransformed) training data for comparison with observed values
+    x_train_raw = scenario_data[scenario]['x_train_raw']
 
-    # Extract observables for this scenario
-    n_obs = num_observables_per_scenario[scenario]
-    start_idx = cumulative_obs_count
-    end_idx = start_idx + n_obs
-    x_train_scenario = x_train_multi[:, start_idx:end_idx]
+    print(f"📊 {scenario}:")
+    for i, name in enumerate(obs_names):
+        if name in obs_data:
+            obs_val_raw = obs_data[name]
+            obs_val = float(obs_val_raw.item()) if hasattr(obs_val_raw, 'item') else float(obs_val_raw)
+            train_min = float(x_train_raw[:, i].min().item()) if hasattr(x_train_raw[:, i].min(), 'item') else float(x_train_raw[:, i].min())
+            train_max = float(x_train_raw[:, i].max().item()) if hasattr(x_train_raw[:, i].max(), 'item') else float(x_train_raw[:, i].max())
+            train_mean = float(x_train_raw[:, i].mean().item()) if hasattr(x_train_raw[:, i].mean(), 'item') else float(x_train_raw[:, i].mean())
+            train_std = float(x_train_raw[:, i].std().item()) if hasattr(x_train_raw[:, i].std(), 'item') else float(x_train_raw[:, i].std())
 
-    # Create scenario-specific observable names for display
-    obs_names_scenario = [f"{obs}_{scenario}" for obs in observable_names_per_scenario[scenario]]
+            # Check if observed is within range
+            in_range = train_min <= obs_val <= train_max
+            # Check how many std devs from mean
+            z_score = (obs_val - train_mean) / train_std if train_std > 0 else 0
 
-    plot_processed_data_normality(
-        theta_train,
-        x_train_scenario,
-        param_names,
-        obs_names_scenario,
-        max_params=12,
-        param_indices=None,  # Check all params
-        obs_indices=None     # Check all observables
-    )
+            status = "✓" if in_range else "❌ OUT OF RANGE"
+            if not in_range:
+                coverage_issues.append((scenario, name, obs_val, train_min, train_max))
 
-    cumulative_obs_count += n_obs
+            print(f"   {name}: obs={obs_val:.3f}, range=[{train_min:.3f}, {train_max:.3f}], z={z_score:.1f} {status}")
+
+if coverage_issues:
+    print(f"\n⚠️  WARNING: {len(coverage_issues)} observables have values outside training range!")
+    print("   This will cause posterior sampling to fail with rejection sampling.")
+    print("   Consider: (1) expanding priors, (2) using MCMC sampling, or (3) checking observed data.")
+else:
+    print("\n✓ All observed values are within training data range.")
 
 # ============================================================================
 # 4. Set up SBI inference
@@ -336,42 +347,45 @@ print(f"   - theta_test: {theta_test.shape}")
 print(f"   - x_test_multi: {x_test_multi.shape}")
 
 # ============================================================================
-# 5. Prior Predictive Checks (Per Scenario)
+# 5. Prior Predictive Checks (Per Scenario) - Optional
 # ============================================================================
-print("\n" + "="*80)
-print("PRIOR PREDICTIVE CHECKS")
-print("="*80)
+if PLOT_PRIOR_PPC:
+    print("\n" + "="*80)
+    print("PRIOR PREDICTIVE CHECKS")
+    print("="*80)
 
-# Generate prior PPCs for each scenario separately
-prior_ppc_results = {}
-for scenario in SCENARIOS:
-    print(f"\n📊 Generating prior predictive checks for {scenario}...")
+    # Generate prior PPCs for each scenario separately
+    prior_ppc_results = {}
+    for scenario in SCENARIOS:
+        print(f"\n📊 Generating prior predictive checks for {scenario}...")
 
-    # Load observed data for this scenario (using scenario-specific test stats)
-    obs_original = get_observed_data(TEST_STATS_CSVS[scenario])
+        # Load observed data for this scenario (using scenario-specific test stats)
+        obs_original = get_observed_data(TEST_STATS_CSVS[scenario])
 
-    # Generate PPCs using scenario-specific simulator
-    prior_ppc_results[scenario] = generate_prior_predictive_checks(
-        observed_data=obs_original,
-        qsp_simulator=simulators[scenario],
-        n_samples=200
-    )
+        # Generate PPCs using scenario-specific simulator
+        prior_ppc_results[scenario] = generate_prior_predictive_checks(
+            observed_data=obs_original,
+            qsp_simulator=simulators[scenario],
+            n_samples=200
+        )
 
-    # Plot prior PPC histograms
-    print(f"📊 Plotting prior PPC for {scenario}...")
-    fig_prior, axes_prior = plot_ppc_histograms(
-        prior_ppc_results[scenario],
-        figsize=(16, 12),
-        max_cols=3,
-        bins=30,
-        log_transform='auto',
-        title=f'Prior Predictive Checks - {scenario.upper()}'
-    )
-    fig_prior.savefig(f'figures/prior_ppc_{scenario}.png', dpi=150, bbox_inches='tight')
-    print(f"   ✓ Saved to figures/prior_ppc_{scenario}.png")
-    plt.close(fig_prior)
+        # Plot prior PPC histograms
+        print(f"📊 Plotting prior PPC for {scenario}...")
+        fig_prior, axes_prior = plot_ppc_histograms(
+            prior_ppc_results[scenario],
+            figsize=(16, 12),
+            max_cols=3,
+            bins=30,
+            log_transform='auto',
+            title=f'Prior Predictive Checks - {scenario.upper()}'
+        )
+        fig_prior.savefig(f'figures/prior_ppc_{scenario}.png', dpi=150, bbox_inches='tight')
+        print(f"   ✓ Saved to figures/prior_ppc_{scenario}.png")
+        plt.close(fig_prior)
 
-print("\n✓ Prior predictive checks complete for all scenarios")
+    print("\n✓ Prior predictive checks complete for all scenarios")
+else:
+    print("\n⏭️  Skipping prior predictive checks (set PLOT_PRIOR_PPC=True to enable)")
 
 # ============================================================================
 # 6. Train Neural Posterior Estimator
