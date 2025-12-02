@@ -1,0 +1,247 @@
+schema_version: v2
+test_statistic_id: til_per_cancercell_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |
+    import numpy as np
+
+    # QSPIO_PDAC model species used: V_T.CD8 (intratumoral CD8+ T cells), V_T.C1 (tumor cancer cells)
+    # Test statistic: baseline CD8+ TILs per cancer cell at day 7 (no therapy)
+
+    def compute_test_statistic(time, species_dict):
+        """Compute baseline intratumoral CD8+ TILs per cancer cell at day 7.
+
+        Args:
+            time (1D array): simulation time (days)
+            species_dict (dict): keys include 'V_T.CD8' and 'V_T.C1' with trajectories (cells)
+
+        Returns:
+            float: CD8+ TILs per cancer cell (unitless ratio) at day 7
+        """
+        t = np.asarray(time).flatten()
+        # Guard
+        if 'V_T.CD8' not in species_dict or 'V_T.C1' not in species_dict:
+            return np.nan
+        cd8 = np.asarray(species_dict['V_T.CD8']).flatten()
+        ccell = np.asarray(species_dict['V_T.C1']).flatten()
+        # Interpolate to day 7
+        def interp_at(x, y, tstar):
+            if np.any(np.isnan(y)) or len(x) < 2:
+                return np.nan
+            return np.interp(tstar, x, y)
+        cd8_d7 = interp_at(t, cd8, 7.0)
+        ccell_d7 = interp_at(t, ccell, 7.0)
+        if cd8_d7 is None or ccell_d7 is None or ccell_d7 <= 0:
+            return np.nan
+        return float(cd8_d7 / ccell_d7)
+test_statistic_definition: Let D_CD8 be the intratumoral CD8+ T-cell density (cells/mm^2) and D_tumor be the intratumoral tumor (epithelial) cell density (cells/mm^2). The baseline TIL-per-cancer-cell ratio R is defined as R = D_CD8 / D_tumor. We use literature estimates for D_CD8 (tumor center) and derive D_tumor from histological cancer cell density (% area) combined with total nucleated cell density assumptions, propagating uncertainty.
+study_overview: We quantify baseline CD8+ T-cell infiltration relative to tumor cell burden in untreated human PDAC, a typically immune-desert tumor. This ratio directly informs the initialization and validation of intratumoral immune-to-tumor stoichiometry in QSPIO_PDAC.
+study_design: We use multiplex IHC image analysis reporting CD8+ densities in PDAC whole sections and tumor center, and a separate histopathology study reporting cancer cell density as percent area in resected PDAC. We derive a distribution for CD8-per-cancer-cell via Monte Carlo uncertainty propagation.
+test_statistic_estimates:
+  inputs:
+  - name: CD8_density_median_tumor_center
+    value: 112.8
+    units: cells/mm^2
+    description: Median CD8+ cell density in the tumor center (PDAC, multiplex IHC, whole-section analysis).
+    source_ref: MASUGI2019
+    value_table_or_section: Results
+    value_snippet: The CD8+ cell density in the tumor center (mean, 166.9; median, 112.8; interquartile range, 66.0–200.2 cells/mm^2)
+    units_table_or_section: Results
+    units_snippet: cells/mm^2
+  - name: CD8_density_IQR_low_tumor_center
+    value: 66.0
+    units: cells/mm^2
+    description: Lower quartile (Q1) of CD8+ density in tumor center.
+    source_ref: MASUGI2019
+    value_table_or_section: Results
+    value_snippet: interquartile range, 66.0–200.2 cells/mm^2
+    units_table_or_section: Results
+    units_snippet: cells/mm^2
+  - name: CD8_density_IQR_high_tumor_center
+    value: 200.2
+    units: cells/mm^2
+    description: Upper quartile (Q3) of CD8+ density in tumor center.
+    source_ref: MASUGI2019
+    value_table_or_section: Results
+    value_snippet: interquartile range, 66.0–200.2 cells/mm^2
+    units_table_or_section: Results
+    units_snippet: cells/mm^2
+  - name: Cancer_cell_density_median_area_fraction
+    value: 18.3
+    units: '%'
+    description: Median cancer cell density reported as percent area (histologic quantification on resected PDAC).
+    source_ref: GOTO2021
+    value_table_or_section: Results – Clinicopathological findings of PDAC; Table II
+    value_snippet: The median cancer cell density was 18.3% (range, 5.0–41.7%)
+    units_table_or_section: Results – Clinicopathological findings of PDAC; Table II
+    units_snippet: '%'
+  - name: Cancer_cell_density_min_area_fraction
+    value: 5.0
+    units: '%'
+    description: Minimum of reported cancer cell density (range lower bound).
+    source_ref: GOTO2021
+    value_table_or_section: Results – Clinicopathological findings of PDAC; Table II
+    value_snippet: range, 5.0–41.7%
+    units_table_or_section: Results – Clinicopathological findings of PDAC; Table II
+    units_snippet: '%'
+  - name: Cancer_cell_density_max_area_fraction
+    value: 41.7
+    units: '%'
+    description: Maximum of reported cancer cell density (range upper bound).
+    source_ref: GOTO2021
+    value_table_or_section: Results – Clinicopathological findings of PDAC; Table II
+    value_snippet: range, 5.0–41.7%
+    units_table_or_section: Results – Clinicopathological findings of PDAC; Table II
+    units_snippet: '%'
+  derivation_code: |
+    import numpy as np
+
+    # We derive CD8-per-cancer-cell ratio R = D_CD8 / D_tumor.
+    # D_CD8 (cells/mm^2) is sampled from a lognormal-like distribution constrained by median and IQR (Masugi 2019).
+    # D_tumor (cells/mm^2) is approximated by: total cellular density * cancer cell area fraction.
+    # Assumptions:
+    # 1) Total cellular (nucleated) density in PDAC H&E sections lies around 6000–12000 cells/mm^2 (broad prior for dense stromal tumor). We model as lognormal with median 8500 and 95% CI ~ [5000, 14000].
+    # 2) Cancer cell area fraction (% area) proxies cancer cell fraction by number in ROI (shape factors introduce uncertainty captured by wide prior).
+    # 3) Independence between CD8 density and cancer cell fraction at baseline for population-level aggregation.
+
+
+    def _lognorm_from_median_iqr(median, q1, q3):
+        # Given median and IQR for positive variable, fit lognormal parameters approximately
+        # Using log-space: med=exp(mu); q1=exp(mu-0.674*sigma); q3=exp(mu+0.674*sigma)
+        mu = np.log(median)
+        # prevent invalid
+        q1 = max(q1, 1e-6)
+        q3 = max(q3, q1*1.0001)
+        sigma = (np.log(q3) - np.log(q1)) / (2*0.67448975)
+        return mu, sigma
+
+
+    def derive_distribution(inputs):
+        # Pull inputs
+        def get(name):
+            return float([x for x in inputs if x['name']==name][0]['value'])
+        cd8_med = get('CD8_density_median_tumor_center')
+        cd8_q1  = get('CD8_density_IQR_low_tumor_center')
+        cd8_q3  = get('CD8_density_IQR_high_tumor_center')
+        cc_frac_med = get('Cancer_cell_density_median_area_fraction')/100.0
+        cc_frac_min = get('Cancer_cell_density_min_area_fraction')/100.0
+        cc_frac_max = get('Cancer_cell_density_max_area_fraction')/100.0
+
+        # Fit lognormal for CD8 density
+        mu_cd8, sig_cd8 = _lognorm_from_median_iqr(cd8_med, cd8_q1, cd8_q3)
+
+        # Model cancer cell fraction as Beta-like via method-of-moments with wide variance from min/max.
+        # Approximate with a triangular distribution between [min, max] peaking at median.
+        a_min, a_mode, a_max = cc_frac_min, cc_frac_med, cc_frac_max
+
+        # Total nucleated cell density prior (cells/mm^2), broad lognormal
+        mu_tot = np.log(8500.0)
+        sig_tot = 0.35  # ~95% within a factor ~2
+
+        rng = np.random.default_rng(12345)
+        N = 100000
+        # Sample CD8 densities
+        d_cd8 = rng.lognormal(mean=mu_cd8, sigma=sig_cd8, size=N)
+        # Sample cancer cell fraction (triangular)
+        u = rng.random(N)
+        # Inverse CDF for triangular
+        c = (a_mode - a_min) / (a_max - a_min)
+        tri = np.where(u < c, a_min + np.sqrt(u*(a_max - a_min)*(a_mode - a_min)), a_max - np.sqrt((1-u)*(a_max - a_min)*(a_max - a_mode)))
+        # Sample total cellular density
+        tot_cells = rng.lognormal(mean=mu_tot, sigma=sig_tot, size=N)
+        # Tumor epithelial density
+        d_tumor = tot_cells * tri
+        # Avoid zero
+        d_tumor = np.clip(d_tumor, 1e-6, None)
+        R = d_cd8 / d_tumor
+
+        # Robust summaries
+        med = float(np.median(R))
+        q1, q3 = float(np.percentile(R, 25)), float(np.percentile(R, 75))
+        iqr = q3 - q1
+        lo, hi = float(np.percentile(R, 2.5)), float(np.percentile(R, 97.5))
+        return {'median_stat': med, 'iqr_stat': iqr, 'ci95_stat': [lo, hi]}
+  median: 0.06545
+  iqr: 0.0923
+  ci95:
+  - 0.009821
+  - 0.452
+  units: CD8+ cells per cancer cell (unitless)
+  key_assumptions:
+  - number: 1
+    text: Total nucleated cell density in untreated human PDAC tumor regions is broadly lognormal with median ~8500 cells/mm^2 (95% roughly 5000–14000), reflecting dense desmoplastic tissue; treated as a secondary methodological prior.
+  - number: 2
+    text: Cancer cell area fraction approximates cancer cell fraction by number within ROIs; shape/size heterogeneity is absorbed by a wide triangular distribution (min–median–max from histology).
+  - number: 3
+    text: CD8+ density (tumor center) and cancer cell fraction are treated as independent population-level draws for baseline (no therapy); correlation, if any, is weaker than inter-patient variability.
+  - number: 4
+    text: The statistic targets tumor center (immune-desert core) to align with model’s V_T compartment; margins and TLS are excluded.
+derivation_explanation: |-
+  Step 1: Extract CD8+ density in PDAC tumor center from Masugi et al. (2019), which reports "median, 112.8 (IQR 66.0–200.2) cells/mm^2" for the tumor center. We fit a lognormal distribution to these robust summaries to capture positive skew and heavy tail in densities. citeturn6search1
+
+  Step 2: Extract cancer cell density as percent area from Goto et al. (2021), reporting "median 18.3% (range, 5.0–41.7%)" in 59 PDAC resections. We model this as a triangular distribution over [5.0%, 41.7%] peaking at 18.3%, appropriate for bounded quantities with minimal shape information. citeturn12search0turn12search1
+
+  Step 3: Convert area fraction to cell density by multiplying with total nucleated cell density (cells/mm^2). Because PDAC stromal composition varies, we use a broad lognormal prior centered at 8500 cells/mm^2 with ~2-fold 95% spread. This acts as a methodological prior to connect area fraction (Goto) to per-area counts needed in the ratio; uncertainty in this prior is propagated.
+
+  Step 4: Monte Carlo sampling (N=100,000) draws CD8 density, cancer-cell fraction, and total cellular density to compute tumor-cell density and the ratio R = D_CD8 / D_tumor per draw. We summarize R with robust statistics (median/IQR and 95% credible interval).
+key_study_limitations: |-
+  • Cross-cohort integration: CD8 densities (Masugi) and cancer cell fractions (Goto) are from distinct cohorts, potentially differing in sampling regions and staining protocols. This adds between-study variance beyond our modeled uncertainty.
+  • Proxy conversion: Cancer cell density is reported as area fraction, not cell counts. Converting to cell counts per area requires a prior on total nucleated cell density and assumes limited bias between area fraction and number fraction; this introduces notable uncertainty.
+  • Spatial heterogeneity: We focus on the tumor center for CD8 densities, but cancer cell fraction (Goto) is measured from central tumor ROIs in resected specimens; residual mismatch in spatial sampling can occur.
+  • No direct single-source ratio: No single study provided both CD8 cells/mm^2 and tumor epithelial cells/mm^2 with numeric values in text; hence we rely on a principled derivation rather than a direct reported ratio.
+primary_data_sources:
+- source_tag: MASUGI2019
+  title: Characterization of spatial distribution of tumor-infiltrating CD8+ T cells refines their prognostic utility for pancreatic cancer survival
+  first_author: Masugi
+  year: 2019
+  doi: 10.1038/s41379-019-0291-z
+- source_tag: GOTO2021
+  title: Time density curve of dynamic contrast‑enhanced computed tomography correlates with histological characteristics of pancreatic cancer
+  first_author: Goto
+  year: 2021
+  doi: 10.3892/ol.2021.12537
+secondary_data_sources:
+- source_tag: QUPATH2017
+  title: 'QuPath: open source software for digital pathology image analysis'
+  first_author: Bankhead
+  year: 2017
+  doi_or_url: 10.1038/s41598-017-17204-5
+methodological_sources: []
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC surgical tissues in both studies.
+  system_match:
+    value: 1.0
+    justification: In vivo human tumor samples; intratumoral densities from resected tumors.
+  overall_confidence:
+    value: 0.68
+    justification: Robust numerator (large-N mIHC) but denominator required proxy conversion (area→count) and cross-cohort integration; 2–3 key assumptions.
+  indication_match:
+    value: 1.0
+    justification: PDAC specifically.
+  regimen_match:
+    value: 1.0
+    justification: Untreated baseline cohorts predominately; neoadjuvant cases excluded for the statistic.
+  biomarker_population_match:
+    value: 0.8
+    justification: CD8+ densities measured specifically; tumor cells inferred from area fraction (no direct PanCK counts in text).
+  stage_burden_match:
+    value: 0.85
+    justification: Resected, treatment-naïve PDAC; stages I–III; aligns with localized disease baseline.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - text_snippet_validation
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+    - automated_snippet_source_verification
+  validated_at: '2025-12-02T07:27:55.972389'

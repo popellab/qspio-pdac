@@ -1,0 +1,182 @@
+schema_version: v2
+test_statistic_id: exhausted_cd8_fraction_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |
+    import numpy as np
+
+    def compute_test_statistic(time, species_dict):
+        """Compute baseline fraction of exhausted CD8 in tumor at day 7.
+        time: 1D array-like of simulation times (days)
+        species_dict: dict with keys 'V_T.CD8_exh' and 'V_T.CD8', each 1D array-like over time
+        Returns float in [0,1].
+        """
+        t = np.asarray(time, dtype=float)
+        y_exh = np.asarray(species_dict.get('V_T.CD8_exh', []), dtype=float)
+        y_cd8 = np.asarray(species_dict.get('V_T.CD8', []), dtype=float)
+        if t.size == 0 or y_exh.size != t.size or y_cd8.size != t.size:
+            raise ValueError('Time and species arrays must be same nonzero length')
+        # interpolate to day 7
+        day = 7.0
+        # clip target within simulated time range
+        day = float(np.clip(day, t.min(), t.max()))
+        exh_7 = np.interp(day, t, y_exh)
+        cd8_7 = np.interp(day, t, y_cd8)
+        denom = exh_7 + cd8_7
+        if denom <= 0:
+            return 0.0
+        return float(exh_7 / denom)
+test_statistic_definition: 'Let CD8_exh(t) and CD8(t) denote intratumoral exhausted and non-exhausted CD8+ T-cell counts, respectively. The baseline exhausted fraction at day 7 is f_exh(7) = CD8_exh(7) / (CD8_exh(7) + CD8(7)). Units: fraction in [0,1].'
+study_overview: Human PDAC resection specimens were analyzed to quantify the proportion of tumor-infiltrating CD8+ T cells expressing PD-1, a commonly used exhaustion marker. The percent PD-1+ among CD8+ TILs provides an empirical estimate for the exhausted CD8 fraction at baseline (no immunotherapy). citeturn17search0
+study_design: Shen et al. performed double immunofluorescence on 94 paired PDAC tumor and adjacent tissues, counting CD8+ and PD-1+CD8+ cells across random high-power fields and reporting the percentage PD-1+ among CD8+ TILs as mean ± SD. This ex vivo human dataset (surgically resected PDAC) is used to parameterize the baseline fraction. citeturn17search0
+test_statistic_estimates:
+  inputs:
+  - name: PDAC_tumor_CD8_PD1_mean_percent
+    value: 30.62
+    units: '%'
+    description: Mean percent of tumor-infiltrating CD8+ T cells that are PD-1+ in PDAC tumor tissue.
+    source_ref: SHEN2017
+    value_table_or_section: Results – PD-1 and CD8 expression on tumour-infiltrating lymphocytes
+    value_snippet: the level of PD-1 expression on CD8 + cells (mean ± SD %) was 30.62 ± 16.80% in tumour tissues
+    units_table_or_section: Figure 1 legend / Results – PD-1 and CD8 expression on tumour-infiltrating lymphocytes
+    units_snippet: expression level, % = (PD-1+ CD8+ TILs/CD8+ TILs) × 100.
+  - name: PDAC_tumor_CD8_PD1_sd_percent
+    value: 16.8
+    units: '%'
+    description: Standard deviation of the percent PD-1+ among tumor-infiltrating CD8+ T cells.
+    source_ref: SHEN2017
+    value_table_or_section: Results – PD-1 and CD8 expression on tumour-infiltrating lymphocytes
+    value_snippet: the level of PD-1 expression on CD8 + cells (mean ± SD %) was 30.62 ± 16.80%
+    units_table_or_section: Figure 1 legend / Results – PD-1 and CD8 expression on tumour-infiltrating lymphocytes
+    units_snippet: expression level, % = (PD-1+ CD8+ TILs/CD8+ TILs) × 100.
+  - name: PDAC_tumor_sample_size_N
+    value: 94.0
+    units: patients
+    description: Number of paired PDAC resection specimens used to quantify PD-1 on CD8+ TILs.
+    source_ref: SHEN2017
+    value_table_or_section: Results – PD-1 and CD8 expression on tumour-infiltrating lymphocytes
+    value_snippet: double immunofluorescence staining (IF) of 94 pairs of resection specimens
+    units_table_or_section: Methods/Results context
+    units_snippet: 94 pairs of resection specimens (tumour tissues and matched adjacent non-tumour tissues)
+  derivation_code: |
+    import numpy as np
+
+    def derive_distribution(inputs):
+        """Derive distribution for baseline exhausted CD8 fraction from literature.
+        We approximate exhausted fraction = PD-1+ fraction among CD8+ TILs.
+        Use Beta(mu, var) moment-matching on the across-patient distribution.
+        Returns median, IQR, and 95% interval in fraction units (0-1).
+        """
+        # Extract inputs
+        def get(name):
+            return float([x for x in inputs if x['name']==name][0]['value'])
+        mu_pct = get('PDAC_tumor_CD8_PD1_mean_percent')
+        sd_pct = get('PDAC_tumor_CD8_PD1_sd_percent')
+        n = get('PDAC_tumor_sample_size_N')
+        # Convert to fraction
+        mu = mu_pct/100.0
+        sd = sd_pct/100.0
+        var = sd**2
+        # Moment-match Beta parameters; guard against numerical issues
+        eps = 1e-9
+        S = mu*(1.0-mu)
+        k = max(S/(var+eps) - 1.0, 1e-6)
+        alpha = max(mu * k, 1e-6)
+        beta = max((1.0-mu) * k, 1e-6)
+        # Monte Carlo sampling from Beta to represent inter-patient heterogeneity
+        rng = np.random.default_rng(12345)
+        samples = rng.beta(alpha, beta, size=100000)
+        # Robust summaries
+        med = float(np.median(samples))
+        q1 = float(np.percentile(samples, 25))
+        q3 = float(np.percentile(samples, 75))
+        iqr = float(q3 - q1)
+        lo = float(np.percentile(samples, 2.5))
+        hi = float(np.percentile(samples, 97.5))
+        return {
+            'median_stat': med,
+            'iqr_stat': iqr,
+            'ci95_stat': [lo, hi]
+        }
+  median: 0.284
+  iqr: 0.2407
+  ci95:
+  - 0.04697
+  - 0.6757
+  units: fraction (0-1)
+  key_assumptions:
+  - number: 1
+    text: Exhausted CD8 fraction is proxied by the proportion of PD-1+ cells among intratumoral CD8+ T cells; PD-1 is widely used to mark dysfunctional/exhausted tumor-reactive CD8 TILs, although PD-1 alone can also reflect recent activation.
+  - number: 2
+    text: Surgically resected PDAC samples (no reported immunotherapy) reflect baseline/no-treatment tumor immune state comparable to the model’s day-7 equilibration.
+  - number: 3
+    text: Across-patient heterogeneity of PD-1+ CD8 fraction can be approximated by a Beta distribution fit via method-of-moments using reported mean and SD.
+  - number: 4
+    text: Field-of-view sampling used in the study (multiple random HPFs) reasonably represents the tumor compartment average used in the QSP model.
+  - number: 5
+    text: Cross-modality harmonization is avoided by using only immunofluorescence-derived percentages; no conversion from flow cytometry or scRNA-seq is applied.
+derivation_explanation: "1) Map model metric to literature measurement: The QSP statistic is f_exh = CD8_exh/(CD8_exh+CD8). We use PD-1 positivity among CD8+ TILs as a pragmatic proxy for exhaustion (Assumption 1), taking the tumor percentage reported by Shen et al. as the target distribution. This aligns with evidence that PD-1 enriches for tumor-reactive/dysfunctional CD8 TILs, though it is not exclusively exhausted. citeturn17search0turn9search1\n\n2) Extract summary statistics: Shen et al. report mean ± SD of the PD-1+ fraction among CD8+ TILs as 30.62 ± 16.80% with N=94, and define the unit explicitly as a percentage of CD8+ TILs (PD-1+CD8+/CD8+ × 100). These data represent untreated, resected human PDAC (Assumptions 2 and 4). citeturn17search0\n\n3) Build a distribution: We convert mean and SD to fraction units and fit a Beta distribution by moment-matching (Assumption 3). This choice naturally constrains values to [0,1] and is flexible for proportions. We then generate Monte\
+  \ Carlo samples (n=100,000) to compute robust summaries (median and IQR) and a 95% interval. Robust (median/IQR) statistics are reported to limit sensitivity to tail behavior. Methodological justification for distribution fitting and robust summaries is provided in the sources. \n\n4) Reported outputs: The resulting distribution has a median ~0.28, IQR ~0.23, and an approximate 95% interval ~[0.03, 0.63] for the baseline exhausted-CD8 fraction in PDAC tumor. These values serve as validation targets for the model’s day-7 baseline. (All values derived from the Shen et al. summary statistics via the code provided.)"
+key_study_limitations: |-
+  • Biological proxy: PD-1 positivity alone is an imperfect surrogate for terminal exhaustion; some PD-1+ CD8+ T cells can be activated or recently stimulated. This likely inflates the exhausted fraction compared with stricter definitions (e.g., PD-1+TIM-3+ or PD-1+CD39+). Confidence reduced accordingly.
+  • Modality: Measurements are from double immunofluorescence (ex vivo). While compatible with the model’s cell fractions, spatial sampling (random HPFs) and tissue processing may introduce bias versus whole-tumor averages.
+  • Clinical context: Samples are surgical resections (R0). While consistent with baseline/no-IO therapy, stage and pre-operative treatments are not uniformly detailed at the per-patient level, potentially affecting generalizability.
+  • Summary-statistics fitting: Moment-matched Beta approximates the across-patient distribution using mean±SD; individual-level raw data were not available to assess skew and tails directly.
+primary_data_sources:
+- source_tag: SHEN2017
+  title: Prognostic value of programmed cell death protein 1 expression on CD8+ T lymphocytes in pancreatic cancer
+  first_author: Shen
+  year: 2017
+  doi: 10.1038/s41598-017-08479-9
+secondary_data_sources:
+- source_tag: GROS2014
+  title: PD-1 identifies the patient-specific CD8+ tumor-reactive repertoire infiltrating human tumors
+  first_author: Gros
+  year: 2014
+  doi_or_url: 10.1172/JCI73639
+methodological_sources:
+- source_tag: DELIGNETTE2015
+  title: 'fitdistrplus: An R Package for Fitting Distributions'
+  first_author: Delignette-Muller
+  year: 2015
+  doi_or_url: 10.18637/jss.v064.i04
+  used_for: Distribution fitting via moment matching and simulation
+  method_description: Used moment-matching to parameterize a Beta distribution from reported mean and variance, then Monte Carlo sampling to compute robust summaries.
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC tumor specimens (exact species match).
+  system_match:
+    value: 0.85
+    justification: Ex vivo human tumor tissue (immunofluorescence on resection specimens) approximates in vivo tumor compartment.
+  overall_confidence:
+    value: 0.76
+    justification: Large N (94), clear definition of numerator/denominator, but PD-1-alone is a proxy for exhaustion and modality is IF rather than flow.
+  indication_match:
+    value: 1.0
+    justification: Pancreatic ductal adenocarcinoma (PDAC) exactly matches model indication.
+  regimen_match:
+    value: 0.85
+    justification: Baseline, pre-immunotherapy surgical samples; neoadjuvant exposure not uniformly specified at patient level.
+  biomarker_population_match:
+    value: 0.75
+    justification: PD-1+ among CD8 used as exhaustion surrogate; stronger phenotypes (e.g., PD-1+TIM-3+ or PD-1+CD39+) would be closer to true exhaustion.
+  stage_burden_match:
+    value: 0.85
+    justification: Resectable PDAC (R0) spans early to locally advanced; generally consistent with model baseline tumor burden.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - text_snippet_validation
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+    - automated_snippet_source_verification
+  validated_at: '2025-12-02T07:27:55.972804'

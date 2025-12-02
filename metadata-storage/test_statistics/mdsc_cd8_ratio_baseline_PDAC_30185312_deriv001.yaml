@@ -1,0 +1,272 @@
+schema_version: v2
+test_statistic_id: mdsc_cd8_ratio_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |
+    import numpy as np
+
+    def compute_test_statistic(time, species_dict):
+        """Compute intratumoral MDSC:CD8 ratio at day 7 from model simulation.
+        Inputs:
+          - time: 1D array of simulation times (days)
+          - species_dict: dict with keys 'V_T.MDSC' and 'V_T.CD8', each a 1D array over time
+        Returns:
+          - float ratio = MDSC(t=7d) / CD8(t=7d); returns np.nan if denominator <=0
+        """
+        t_day7 = 7.0
+        # linear interpolation to day 7
+        def interp_at(tvec, yvec, tstar):
+            return np.interp(tstar, tvec, yvec)
+        mds = interp_at(time, species_dict['V_T.MDSC'], t_day7)
+        cd8 = interp_at(time, species_dict['V_T.CD8'], t_day7)
+        if cd8 <= 0:
+            return float('nan')
+        return float(mds / cd8)
+test_statistic_definition: Let M_T^MDSC(t) and M_T^CD8(t) denote, respectively, the numbers (or concentrations) of myeloid-derived suppressor cells (MDSC) and CD8+ T cells in the tumor compartment at time t (days). The test statistic is the dimensionless ratio R = M_T^MDSC(7) / M_T^CD8(7), i.e., the intratumoral MDSC:CD8 ratio at day 7 under baseline (no therapy) conditions.
+study_overview: To anchor the expected baseline intratumoral MDSC:CD8 ratio in human PDAC, we used flow cytometry of freshly dissociated PDAC tumors quantifying tumor-infiltrating MDSC subsets as percentages of CD45+ leukocytes, and independent human studies quantifying T cell composition in PDAC to convert these percentages into an expected MDSC:CD8 ratio. Specifically, tumor-infiltrating M-MDSC and e-MDSC frequencies (as % of CD45+) were reported for treatment-naïve PDAC tumors, and CD4:CD8 composition of tumor-infiltrating T cells plus the proportion of T cells among CD45+ immune cells were taken from human PDAC cohorts. citeturn12view0turn17search2turn24search1
+study_design: MDSC frequencies were measured by multicolor flow cytometry of single-cell suspensions from PDAC tumor biopsies (n=29), reporting immune population abundances as % of CD45+ cells. CD4:CD8 composition in tumor-infiltrating T cells was determined by flow cytometry in resected PDAC, and the fraction of T cells among total CD45+ immune cells in PDAC was summarized from a human cohort analyzed by flow cytometry and single-cell RNA-seq. citeturn12view0turn17search2turn24search1
+test_statistic_estimates:
+  inputs:
+  - name: M-MDSC_mean_pct_of_CD45
+    value: 0.969
+    units: '% of CD45+ cells'
+    description: Mean frequency of monocytic MDSC (M-MDSC) among tumor-infiltrating CD45+ leukocytes in PDAC tumors.
+    source_ref: TROVATO2019
+    value_table_or_section: Results
+    value_snippet: M-MDSCs (0.969 ± 0.167)
+    units_table_or_section: Figure 1 legend / Results
+    units_snippet: Immune populations abundance (% of CD45+ cells) in PDAC tissues.
+  - name: M-MDSC_sem_pct_points
+    value: 0.167
+    units: percentage points
+    description: SEM associated with M-MDSC mean percentage.
+    source_ref: TROVATO2019
+    value_table_or_section: Results
+    value_snippet: M-MDSCs (0.969 ± 0.167)
+    units_table_or_section: Methods/Statistics
+    units_snippet: Data are shown as mean ± SD or mean ± SEM as indicated in the figures legends.
+  - name: e-MDSC_mean_pct_of_CD45
+    value: 1.235
+    units: '% of CD45+ cells'
+    description: Mean frequency of early-stage MDSC (e-MDSC) among tumor-infiltrating CD45+ leukocytes in PDAC tumors.
+    source_ref: TROVATO2019
+    value_table_or_section: Results
+    value_snippet: e-MDSC (1.235 ± 0.198)
+    units_table_or_section: Figure 1 legend / Results
+    units_snippet: Immune populations abundance (% of CD45+ cells) in PDAC tissues.
+  - name: e-MDSC_sem_pct_points
+    value: 0.198
+    units: percentage points
+    description: SEM associated with e-MDSC mean percentage.
+    source_ref: TROVATO2019
+    value_table_or_section: Results
+    value_snippet: e-MDSC (1.235 ± 0.198)
+    units_table_or_section: Methods/Statistics
+    units_snippet: Data are shown as mean ± SD or mean ± SEM as indicated in the figures legends.
+  - name: N_PDAC_tumor_flow_MDSC
+    value: 29.0
+    units: patients
+    description: Tumor sample size for tumor-infiltrating leukocyte profiling.
+    source_ref: TROVATO2019
+    value_table_or_section: Results
+    value_snippet: we analysed infiltrating leukocytes isolated from 29 tumor samples from treatment-naïve PDAC patients
+    units_table_or_section: Results
+    units_snippet: 29 tumor samples
+  - name: Tcell_fraction_of_CD45_mean
+    value: 66.0
+    units: '% of CD45+ cells'
+    description: Mean fraction of T cells among total immune cells (CD45+) in PDAC tumors, summarized from human cohort.
+    source_ref: WANG2024_JCIINSIGHT
+    value_table_or_section: Results / Figure 1A-B text
+    value_snippet: The major immune cells included T cells (66%), myeloid cells (19%), PCs (7.4%), and B cells (3.6%)
+    units_table_or_section: Results
+    units_snippet: within CD45+ immune cells
+  - name: N_Tcell_fraction_samples
+    value: 6.0
+    units: samples
+    description: Number of PDAC tumor samples used for scRNA-Seq immune composition summary.
+    source_ref: WANG2024_JCIINSIGHT
+    value_table_or_section: Results
+    value_snippet: scRNA-Seq from 6 samples
+    units_table_or_section: Results
+    units_snippet: samples
+  - name: CD4_to_CD8_ratio_mean
+    value: 0.97
+    units: dimensionless ratio
+    description: Average CD4:CD8 ratio among tumor-infiltrating T cells in PDAC tumors.
+    source_ref: SHIBUYA2014_PLOS
+    value_table_or_section: Results
+    value_snippet: the average CD4:CD8 ratio in the tumors was 0.97:1
+    units_table_or_section: Results
+    units_snippet: CD4:CD8 ratio
+  derivation_code: |
+    import numpy as np
+    from math import log
+
+    rng = np.random.default_rng(42)
+
+    def _trunc_normal(mean, sem, size):
+        # Draw from normal and truncate at 0
+        x = rng.normal(loc=mean, scale=sem, size=size)
+        return np.clip(x, 0.0, None)
+
+    def derive_distribution(inputs):
+        """Derive MDSC:CD8 ratio distribution from literature inputs.
+        Inputs list must contain the names defined above.
+        Steps:
+        - Sum M-MDSC and e-MDSC (% of CD45+) to approximate total intratumoral MDSC%.
+        - Sample T cell fraction among CD45+ from a Beta distribution centered at 66% (nu=20 pseudo-counts).
+        - Sample CD4:CD8 ratio R ~ lognormal with 20% geometric CV; derive CD8 fraction among T cells = 1/(1+R).
+        - CD8% of CD45+ = Tcell_fraction * CD8_fraction_among_Tcells.
+        - Ratio = (MDSC_total_frac) / (CD8_frac_of_CD45). Use robust summary statistics.
+        """
+        def get(name):
+            return float([x for x in inputs if x['name']==name][0]['value'])
+        # Means and SEMs (% of CD45+)
+        m_mds_mean = get('M-MDSC_mean_pct_of_CD45')
+        m_mds_sem  = get('M-MDSC_sem_pct_points')
+        e_mds_mean = get('e-MDSC_mean_pct_of_CD45')
+        e_mds_sem  = get('e-MDSC_sem_pct_points')
+        # T cells among CD45+
+        t_mean_pct = get('Tcell_fraction_of_CD45_mean')
+        # CD4:CD8 ratio
+        r_cd4_cd8  = get('CD4_to_CD8_ratio_mean')
+
+        n_draws = 100000
+        # MDSC total (% of CD45+)
+        m_mds = _trunc_normal(m_mds_mean, m_mds_sem, n_draws)
+        e_mds = _trunc_normal(e_mds_mean, e_mds_sem, n_draws)
+        mds_total_pct = m_mds + e_mds  # %
+
+        # T cell fraction among CD45+ ~ Beta(mean=0.66, nu=20)
+        t_mean = t_mean_pct/100.0
+        nu = 20.0
+        alpha = max(t_mean*nu, 1e-6)
+        beta = max((1.0-t_mean)*nu, 1e-6)
+        t_frac = rng.beta(alpha, beta, size=n_draws)
+
+        # CD4:CD8 ratio ~ lognormal with 20% geometric CV around mean r_cd4_cd8
+        # Solve for mu,sigma in log-space given mean m and gcv; approximate with small-sigma formula
+        gcv = 0.20
+        sigma = np.sqrt(np.log(1.0 + gcv**2))
+        # Match mean by iterating mu; for simplicity, scale samples to desired mean ratio
+        raw = rng.lognormal(mean=0.0, sigma=sigma, size=n_draws)
+        raw_mean = raw.mean()
+        r_samples = raw * (r_cd4_cd8 / raw_mean)
+        cd8_frac_among_T = 1.0 / (1.0 + r_samples)
+
+        # CD8 fraction of CD45+
+        cd8_frac_cd45 = t_frac * cd8_frac_among_T
+
+        # Convert MDSC% to fraction
+        mds_frac_cd45 = mds_total_pct/100.0
+
+        # Ratio
+        ratio = mds_frac_cd45 / cd8_frac_cd45
+        ratio = ratio[np.isfinite(ratio)]
+
+        # Robust summaries
+        median_stat = float(np.median(ratio))
+        q1, q3 = np.percentile(ratio, [25, 75])
+        iqr_stat = float(q3 - q1)
+        low, high = np.percentile(ratio, [2.5, 97.5])
+        return {
+            'median_stat': float(median_stat),
+            'iqr_stat': float(iqr_stat),
+            'ci95_stat': [float(low), float(high)]
+        }
+  median: 0.066
+  iqr: 0.01958
+  ci95:
+  - 0.04338
+  - 0.1053
+  units: dimensionless (MDSC/CD8)
+  key_assumptions:
+  - number: 1
+    text: Total intratumoral MDSC fraction ≈ M-MDSC + e-MDSC (both as % of CD45+), excluding PMN-MDSC to avoid overestimation given PMN values refer to total neutrophils, not bona fide PMN-MDSC.
+  - number: 2
+    text: CD8 fraction among T cells derived from the reported CD4:CD8 ratio (CD8 share = 1/(1+ratio)); uncertainty modeled via a lognormal distribution (20% geometric CV) due to lack of published variance.
+  - number: 3
+    text: Fraction of T cells among total CD45+ cells in PDAC tumors approximated by T cells (66%) from a human cohort combining flow cytometry and scRNA-Seq; modeled with a Beta distribution (nu=20) to capture inter-patient variability.
+  - number: 4
+    text: Mapping fraction-based (flow/scRNA) measurements to the model’s count-based ratio is valid because the CD45+ scaling cancels in the ratio (both numerator and denominator expressed as fractions of the same CD45+ pool).
+  - number: 5
+    text: Baseline day-7 model ratio represents the untreated steady-state immune composition, assumed to be comparable to the resectable/untreated PDAC samples reported in the cited studies.
+derivation_explanation: |-
+  We computed an expected human PDAC baseline MDSC:CD8 ratio using tumor single-cell measurements expressed as fractions of CD45+ leukocytes.
+
+  1) Tumor MDSC fraction (% of CD45+): We extracted mean ± SEM for M-MDSC (0.969 ± 0.167) and e-MDSC (1.235 ± 0.198) directly reported for PDAC tumor-infiltrating leukocytes and summed them to approximate total intratumoral MDSC% (Assumption 1). Units were explicitly provided as “% of CD45+ cells.” citeturn12view0
+
+  2) CD8 fraction among CD45+: We decomposed this into T cell fraction among CD45+ multiplied by CD8 fraction among T cells. T cells among CD45+: we used the cohort summary “T cells (66%)” (Assumption 3). CD8 fraction among T cells: we used the reported average CD4:CD8 ratio of 0.97:1, converting to CD8 share = 1/(1+0.97) ≈ 0.508 (Assumption 2). citeturn24search1turn17search2
+
+  3) Ratio construction and uncertainty: In Monte Carlo sampling, we drew M-MDSC and e-MDSC from truncated normals using their SEMs, T cell fraction from a Beta distribution centered at 66% with moderate pseudo-counts (nu=20), and the CD4:CD8 ratio from a lognormal with 20% geometric CV. For each draw, we computed CD8% of CD45+ = (T cell fraction) × (1/(1+CD4:CD8)) and then the ratio = (MDSC% of CD45+) / (CD8% of CD45+). Robust summaries (median, IQR, 95% CI) were reported.
+
+  This yields a central estimate near 0.066 (i.e., ~6.6 MDSCs per 100 CD8+ cells) with uncertainty reflecting variability in all components.
+key_study_limitations: |-
+  • Cross-study and cross-modality integration: MDSC fractions (flow cytometry) and T cell composition (flow/scRNA) come from different cohorts/technologies, potentially introducing systematic differences in gating and sampling; we modeled extra uncertainty, but residual bias may persist. Overall confidence is therefore moderate. citeturn12view0turn24search1
+  • MDSC definition: We excluded PMN values reported as total neutrophils to avoid overestimation of PMN-MDSC; true PMN-MDSC frequencies might differ, potentially underestimating total MDSC. citeturn12view0
+  • CD8 composition variance: The CD4:CD8 tumor ratio was provided without dispersion; we imposed a conservative 20% geometric CV. citeturn17search2
+  • Clinical heterogeneity: Resectable, treatment-naïve specimens may not capture metastatic or heavily desmoplastic cases; likewise, scRNA/flow cell yields can be biased by dissociation efficiency.
+primary_data_sources:
+- source_tag: TROVATO2019
+  title: Immunosuppression by monocytic myeloid-derived suppressor cells in patients with pancreatic ductal carcinoma is orchestrated by STAT3
+  first_author: Trovato
+  year: 2019
+  doi: 10.1186/s40425-019-0734-6
+- source_tag: SHIBUYA2014_PLOS
+  title: Pancreatic Ductal Adenocarcinoma Contains an Effector and Regulatory Immune Cell Infiltrate that Is Altered by Multimodal Neoadjuvant Treatment
+  first_author: Shibuya
+  year: 2014
+  doi: 10.1371/journal.pone.0096565
+- source_tag: WANG2024_JCIINSIGHT
+  title: Plasma cells in human pancreatic ductal adenocarcinoma secrete antibodies against self-antigens
+  first_author: Yao
+  year: 2023
+  doi: 10.1172/jci.insight.172449
+secondary_data_sources: []
+methodological_sources:
+- source_tag: EFRON1994
+  title: An Introduction to the Bootstrap
+  first_author: Efron
+  year: 1994
+  doi_or_url: 10.1201/9780429246593
+  used_for: Uncertainty propagation via resampling/Monte Carlo; robust (median/IQR) summaries.
+  method_description: Monte Carlo draws for measured inputs (normal/Beta/lognormal), propagation to the ratio, reporting median, IQR and 95% CI.
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: All measurements are from human PDAC patients.
+  system_match:
+    value: 1.0
+    justification: In vivo tumor tissue profiling (fresh tumor biopsies).
+  overall_confidence:
+    value: 0.58
+    justification: Cross-study and cross-modality integration (flow + scRNA across cohorts) and one component lacking reported variance; assumptions explicitly modeled.
+  indication_match:
+    value: 1.0
+    justification: 'Exact indication: pancreatic ductal adenocarcinoma.'
+  regimen_match:
+    value: 1.0
+    justification: Baseline, no therapeutic intervention; studies used treatment-naïve or surgical samples.
+  biomarker_population_match:
+    value: 0.65
+    justification: MDSC subsets (M- and e-MDSC) quantified; PMN-MDSC not directly enumerated; CD8 inferred via CD4:CD8 ratio and T cell fraction.
+  stage_burden_match:
+    value: 0.85
+    justification: Mixture of resectable/treatment-naïve cohorts typical of baseline PDAC; some heterogeneity remains.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - text_snippet_validation
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+    - automated_snippet_source_verification
+  validated_at: '2025-12-02T07:27:55.972620'
