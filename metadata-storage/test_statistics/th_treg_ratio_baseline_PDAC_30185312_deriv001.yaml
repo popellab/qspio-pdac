@@ -1,0 +1,177 @@
+schema_version: v2
+test_statistic_id: th_treg_ratio_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |-
+    import numpy as np
+
+    def compute_test_statistic(time, species_dict):
+        """Return baseline Th/Treg ratio in tumor at model day 7.
+        species_dict must contain arrays for 'V_T.Th' (CD4+ conventional helper T cells) and 'V_T.Treg' (regulatory T cells) over the provided time grid.
+        """
+        t_eval = 7.0
+        th = np.interp(t_eval, time, np.asarray(species_dict['V_T.Th'], dtype=float))
+        treg = np.interp(t_eval, time, np.asarray(species_dict['V_T.Treg'], dtype=float))
+        # Avoid divide-by-zero
+        return float(th / max(treg, 1e-12))
+test_statistic_definition: |-
+  Statistic: R_Th/Treg(t=7 d) = V_T.Th(t=7) / V_T.Treg(t=7), unitless.
+  Mapping to literature: Treg measured as CD4+CD25+FOXP3+ cells among tumor-infiltrating CD4+ T cells by flow cytometry; Th approximated as CD4+ conventional (FOXP3−) T cells = CD4_total − Treg. Thus Th/Treg = (1 − p_Treg|CD4) / p_Treg|CD4, where p_Treg|CD4 is the fraction of Tregs among intratumoral CD4+ T cells. Direct measurement of model species for V_T.Treg; literature proxy for V_T.Th assumes FOXP3− CD4+ cells correspond to model Th. The clinical resection snapshot is used to approximate baseline quasi-steady-state at day 7 (no treatment).
+study_overview: We used human PDAC tumor–infiltrating lymphocyte (TIL) flow cytometry to quantify the fraction of regulatory T cells (Tregs; CD4+CD25+FOXP3+) among intratumoral CD4+ T cells and derived the corresponding fraction of conventional helper T cells (Th = CD4+FOXP3−). The key data come from treatment-naive resected PDAC, suitable for calibrating baseline Th/Treg in the tumor microenvironment. citeturn13view0
+study_design: Tang et al. analyzed fresh tumor suspensions from 45 PDAC patients by multiparameter flow cytometry, gating CD3+CD4+ T cells and identifying Tregs as CD4+CD25+FOXP3+. Patients had received no radiotherapy or chemotherapy before surgery. Percentages were reported for CD4+, CD8+, and Treg subsets in TILs, enabling derivation of Th/Treg. citeturn13view0
+test_statistic_estimates:
+  inputs:
+  - name: Treg_percent_mean_in_TIL_among_CD4
+    value: 17.8
+    units: percent of CD4+ T cells (tumor-infiltrating)
+    description: Mean percentage of CD4+CD25+FOXP3+ Tregs among intratumoral CD4+ T cells in PDAC TILs.
+    source_ref: TANG2014
+    value_table_or_section: 'Results: Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue'
+    value_snippet: 'Tregs (PDA-TIL vs. C-PT: 17.8±0.7075% vs. 0.01±0.005%)'
+    units_table_or_section: Figure 1 legend and Results (percent values shown)
+    units_snippet: 'proportions of CD4+ T cells (PDA-TIL vs. C-PT: 59.47±0.5974% ... ) and Tregs (PDA-TIL vs. C-PT: 17.8±0.7075% ... )'
+  - name: Treg_percent_sem_in_TIL_among_CD4
+    value: 0.7075
+    units: percentage points
+    description: Dispersion reported alongside the Treg percentage; interpreted as SEM for cohort-level mean.
+    source_ref: TANG2014
+    value_table_or_section: 'Results: Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue'
+    value_snippet: 'Tregs (PDA-TIL vs. C-PT: 17.8±0.7075% ...)'
+    units_table_or_section: Results text shows '%'
+    units_snippet: '17.8±0.7075%'
+  - name: FCM_TIL_sample_size
+    value: 45.0
+    units: patients
+    description: Number of PDAC patients analyzed by flow cytometry for TILs.
+    source_ref: TANG2014
+    value_table_or_section: Materials and Methods – General information
+    value_snippet: Forty-five patients were analyzed using FCM, and 183 patients were analyzed using only IHC.
+    units_table_or_section: Materials and Methods – General information
+    units_snippet: null
+  derivation_code: |-
+    import numpy as np
+
+    def derive_distribution(inputs):
+        # Helper to fetch input values by name
+        def get(name):
+            return float([x for x in inputs if x['name']==name][0]['value'])
+
+        # Extract values (convert % to fraction)
+        mean_pct = get('Treg_percent_mean_in_TIL_among_CD4')
+        sem_pct = get('Treg_percent_sem_in_TIL_among_CD4')
+        n = int(get('FCM_TIL_sample_size'))
+
+        m = mean_pct/100.0
+        # Assumption: reported "+/-" is SEM; convert to SD
+        sd = (sem_pct/100.0) * np.sqrt(n)
+        var = sd**2
+
+        # Method-of-moments Beta fit for a proportion in (0,1)
+        # Ensure numeric stability
+        epsilon = 1e-9
+        m = np.clip(m, epsilon, 1-epsilon)
+        # If variance is implausibly small/large, constrain to admissible range
+        max_var = m*(1-m) - 1e-6
+        var = min(var, max_var) if max_var>0 else m*(1-m)*0.5
+
+        k = (m*(1-m)/var) - 1.0
+        alpha = m*k
+        beta = (1-m)*k
+
+        rng = np.random.default_rng(12345)
+        N = 200000
+        p = rng.beta(alpha, beta, size=N)
+        # Th/Treg ratio = (1 - p)/p
+        r = (1.0 - p)/np.clip(p, 1e-12, None)
+
+        median_stat = float(np.median(r))
+        q1, q3 = np.percentile(r, [25, 75])
+        iqr_stat = float(q3 - q1)
+        ci_lower, ci_upper = np.percentile(r, [2.5, 97.5])
+
+        return {
+            'median_stat': median_stat,
+            'iqr_stat': iqr_stat,
+            'ci95_stat': [float(ci_lower), float(ci_upper)]
+        }
+  median: 4.725554747
+  iqr: 2.129489436
+  ci95:
+  - 2.573029925
+  - 9.490216916
+  units: ratio (unitless)
+  key_assumptions:
+  - number: 1
+    text: Tregs are defined as CD4+CD25+FOXP3+ cells; Th are CD4+FOXP3− cells (i.e., CD4 total minus Tregs).
+  - number: 2
+    text: Reported ± values for percentages in Tang et al. are interpreted as standard errors of the mean (SEM); SD = SEM × sqrt(n).
+  - number: 3
+    text: The proportion p = Treg fraction among CD4+ T cells is modeled by a Beta distribution fit via method-of-moments; Th/Treg ratio = (1 − p)/p.
+  - number: 4
+    text: Surgical resection snapshot (treatment-naive) approximates model baseline at day 7 (quasi–steady state, no therapy).
+  - number: 5
+    text: TIL measurements by flow cytometry represent the tumor compartment average for V_T.*, acknowledging intratumoral spatial heterogeneity.
+derivation_explanation: |-
+  1) Extract p_Treg|CD4 from treatment-naive PDAC TILs: 17.8±0.7075% with n=45. Gating confirms Tregs are FOXP3+CD25+ within CD4+ T cells, so this is the desired fraction p. citeturn13view0
+
+  2) Variability: The text reports a ± value with the percentage; we interpret this as SEM for the cohort mean. Convert to SD via SD = SEM × sqrt(n) = 0.007075 × sqrt(45) ≈ 0.047. We then fit a Beta distribution to m=0.178 and var=SD² using method-of-moments to keep samples in [0,1]. (Bootstrap/Monte Carlo used to propagate uncertainty). For robustness, parameters are clipped to the admissible variance range if needed. citeturn13view0turn10search6
+
+  3) Compute the Th/Treg ratio per draw as R = (1−p)/p (since Th = CD4+ total − Treg). Aggregate 200,000 draws to obtain median, IQR, and 95% CI.
+
+  Point estimate check: Using the reported central tendency, R ≈ (1 − 0.178)/0.178 = 0.822/0.178 ≈ 4.62. The Monte Carlo median is 4.73 (≈ +2%), consistent with the nonlinearity of the ratio transform and Beta-distributed uncertainty.
+
+  Temporal mapping: Because patients were untreated before surgery, we treat the snapshot as representative of baseline, near the model’s day-7 pretherapy state; however, real tumors evolved for months, so this is a quasi–steady-state approximation rather than literal 7 days. citeturn12view0
+key_study_limitations: |-
+  • The ± value accompanying percentages is not explicitly labeled as SD vs SEM in the Results; we assume SEM based on reporting style and magnitude, which affects uncertainty width. Sensitivity: treating ± as SD would narrow uncertainty but leaves the median unchanged. citeturn17view0
+  • Flow cytometry on bulk tumor suspensions averages across spatially distinct regions; PDAC shows compartmental differences (e.g., juxtatumoral vs panstroma), so local Th/Treg ratios may vary. citeturn16search3
+  • FOXP3 defines Tregs, but FOXP3 can be expressed transiently or by tumor cells in IHC; here, Tregs were gated within CD4+, mitigating epithelial FOXP3 confounding but not fully excluding activated non-Treg phenotypes. citeturn10search4
+  • Cross-cohort generalizability: single-center cohort from Southwest Hospital (China); demographics or processing differences could shift absolute fractions.
+primary_data_sources:
+- source_tag: TANG2014
+  title: An Increased Abundance of Tumor-Infiltrating Regulatory T Cells Is Correlated with the Progression and Prognosis of Pancreatic Ductal Adenocarcinoma
+  first_author: Tang
+  year: 2014
+  doi: 10.1371/journal.pone.0091551
+secondary_data_sources:
+- source_tag: SAKAGUCHI2003
+  title: 'The origin of FOXP3-expressing CD4+ regulatory T cells: thymus or periphery'
+  first_author: Sakaguchi
+  year: 2003
+  doi_or_url: https://doi.org/10.1172/JCI20274
+methodological_sources: []
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC surgical specimens.
+  system_match:
+    value: 0.85
+    justification: Ex vivo analysis of in vivo tumors (flow cytometry on resected tissue).
+  overall_confidence:
+    value: 0.8
+    justification: Direct human tumor measurements with n=45; small ambiguity about SD vs SEM handled via assumption and propagated uncertainty.
+  indication_match:
+    value: 1.0
+    justification: 'Exact indication: PDAC.'
+  regimen_match:
+    value: 1.0
+    justification: No preoperative therapy; baseline condition.
+  biomarker_population_match:
+    value: 0.85
+    justification: Tregs defined by CD4+CD25+FOXP3+; Th inferred as CD4+FOXP3− (standard but still a proxy for all Th states).
+  stage_burden_match:
+    value: 0.85
+    justification: Resected, treatment-naive cohort likely earlier clinical stages than all-comers; acceptable for baseline but not full spectrum.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+  validated_at: '2025-12-02T10:57:17.133093'

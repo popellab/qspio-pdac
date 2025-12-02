@@ -59,5 +59,3 @@ model_catalog.txt
 workflows/local_test.py
 
 validation-outputs
-
-metadata-storage/**/to-review

@@ -1,0 +1,206 @@
+schema_version: v2
+test_statistic_id: tgfb_concentration_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |-
+    import numpy as np
+
+    def compute_test_statistic(time, species_dict):
+        """Return baseline tumor TGF-β concentration at day 7 (pg/mL).
+        Mapping note: we compare this tumor species to a literature-derived distribution
+        from plasma TGF-β1 with an assumed tumor:plasma partition (documented separately).
+        """
+        t = np.asarray(time, dtype=float)
+        if 'V_T.TGFb' not in species_dict:
+            raise KeyError('Required species V_T.TGFb not found in species_dict')
+        y = np.asarray(species_dict['V_T.TGFb'], dtype=float)
+        # linear interpolation to day 7
+        day = 7.0
+        if day <= t.min():
+            return float(y[0])
+        if day >= t.max():
+            return float(y[-1])
+        return float(np.interp(day, t, y))
+test_statistic_definition: Let X_model = V_T.TGFb(t=7 days) in pg/mL. Literature measures total TGF-β1 in human PDAC plasma by ELISA (acid activation). We construct a target distribution for tumor TGF-β by taking the reported patient-level plasma distribution for TGF-β1 and applying an assumed tumor:plasma partition factor P (median 1.0, 95% CI ≈ 0.5–2.0) to map plasma to tumor. Thus, X_target = 1000 × P × X_plasma_ngmL, where X_plasma_ngmL is the plasma TGF-β1 concentration (ng/mL) and 1000 converts ng/mL→pg/mL. This is a literature proxy (plasma total TGF-β1) for the model species (tumor total TGF-β) with an explicit partition assumption.
+study_overview: Large PDAC cohort data reporting plasma TGF-β1 concentrations were extracted to characterize baseline cytokine levels in treatment-naïve or newly presenting patients. The primary source provides the median, IQR, and sample size for plasma TGF-β1 measured by ELISA in 644 PDAC patients. citeturn5search2
+study_design: In the primary study, plasma TGF-β1 was quantified by ELISA from blood samples of 644 PDAC patients; results are summarized as mean, median, IQR (ng/mL). We treat these baseline clinical samples as a snapshot of the pre-treatment state. citeturn5search2
+test_statistic_estimates:
+  inputs:
+  - name: Plasma TGF-β1 median
+    value: 12.61
+    units: ng/mL
+    description: Median plasma TGF-β1 concentration in PDAC patients
+    source_ref: JAVLE2014
+    value_table_or_section: Results – Plasma TGF-β1 Level
+    value_snippet: 'The mean and median level of TGF-β1 was 15.44 (SD: 10.99) and 12.61 (interquartile range: 8.31 to 19.04) ng/ml respectively.'
+    units_table_or_section: Results – Plasma TGF-β1 Level
+    units_snippet: ng/ml
+  - name: Plasma TGF-β1 IQR low
+    value: 8.31
+    units: ng/mL
+    description: 25th percentile (Q1) plasma TGF-β1 in PDAC patients
+    source_ref: JAVLE2014
+    value_table_or_section: Results – Plasma TGF-β1 Level
+    value_snippet: 'interquartile range: 8.31 to 19.04'
+    units_table_or_section: Results – Plasma TGF-β1 Level
+    units_snippet: ng/ml
+  - name: Plasma TGF-β1 IQR high
+    value: 19.04
+    units: ng/mL
+    description: 75th percentile (Q3) plasma TGF-β1 in PDAC patients
+    source_ref: JAVLE2014
+    value_table_or_section: Results – Plasma TGF-β1 Level
+    value_snippet: 'interquartile range: 8.31 to 19.04'
+    units_table_or_section: Results – Plasma TGF-β1 Level
+    units_snippet: ng/ml
+  - name: Sample size
+    value: 644.0
+    units: patients
+    description: Number of PDAC patients with plasma TGF-β1 measured
+    source_ref: JAVLE2014
+    value_table_or_section: Methods / Results – study population
+    value_snippet: Plasma level of TGF-β1 was measured in 644 patients with PDAC using ELISA.
+    units_table_or_section: Methods – ELISA
+    units_snippet: patients
+  derivation_code: |-
+    import numpy as np
+
+    # We parameterize a lognormal for plasma TGF-β1 from the reported median and IQR,
+    # then convert ng/mL->pg/mL and multiply by an assumed tumor:plasma partition factor P.
+    # P ~ lognormal with median 1 and 95% CI ≈ [0.5, 2.0] to reflect cross-compartment uncertainty.
+
+    def derive_distribution(inputs):
+        # Helper to pull input values by name
+        def get(name):
+            return float([x for x in inputs if x['name']==name][0]['value'])
+
+        med_ng = get('Plasma TGF-β1 median')
+        q1_ng = get('Plasma TGF-β1 IQR low')
+        q3_ng = get('Plasma TGF-β1 IQR high')
+
+        # Lognormal parameters for plasma (ng/mL)
+        zq = 0.6744897501960817  # Phi^{-1}(0.75)
+        sigma_plasma = np.log(q3_ng/q1_ng) / (2*zq)
+        mu_plasma = np.log(med_ng)  # since median=exp(mu)
+
+        # Tumor:plasma partition factor P ~ LogNormal(muP, sigmaP) with median=1 and 95% ~ [0.5, 2]
+        # For lognormal, Q95/median = exp(sigma*1.96) = 2 => sigmaP = ln(2)/1.96
+        sigmaP = np.log(2.0)/1.96
+        muP = 0.0  # median 1
+
+        # Monte Carlo
+        N = 200000
+        rng = np.random.default_rng(12345)
+        plasma_samples_ng = rng.lognormal(mean=mu_plasma, sigma=sigma_plasma, size=N)
+        P = rng.lognormal(mean=muP, sigma=sigmaP, size=N)
+
+        # Convert to tumor pg/mL
+        tumor_pg = plasma_samples_ng * 1000.0 * P
+
+        # Robust summaries
+        median_stat = float(np.median(tumor_pg))
+        q1 = np.percentile(tumor_pg, 25.0)
+        q3 = np.percentile(tumor_pg, 75.0)
+        iqr_stat = float(q3 - q1)
+        lo = float(np.percentile(tumor_pg, 2.5))
+        hi = float(np.percentile(tumor_pg, 97.5))
+
+        return {
+            'median_stat': median_stat,
+            'iqr_stat': iqr_stat,
+            'ci95_stat': [lo, hi]
+        }
+  median: 12635.99326
+  iqr: 12491.5086
+  ci95:
+  - 3134.864393
+  - 50991.77323
+  units: pg/mL
+  key_assumptions:
+  - number: 1
+    text: Use of plasma total TGF-β1 (ELISA, acid-activated) as a proxy for tumor interstitial total TGF-β at baseline; mapped via a tumor:plasma partition factor P with median 1.0 and 95% range approximately 0.5–2.0 (propagated in Monte Carlo).
+  - number: 2
+    text: Model species V_T.TGFb corresponds to total TGF-β1 (dominant isoform in PDAC) rather than specifically the active fraction or other isoforms (β2/β3).
+  - number: 3
+    text: Clinical baseline samples approximate the model’s quasi-steady-state at day 7 in the untreated scenario (patients had established tumors; short-term baseline assumed stable over days–weeks).
+  - number: 4
+    text: ng/mL to pg/mL conversion uses 1 ng/mL = 1000 pg/mL; no additional matrix conversion is applied.
+  - number: 5
+    text: Pre-analytical effects (platelet release) are minimized by using plasma rather than serum; any residual effect inflates variance and is captured in the distribution width.
+derivation_explanation: |-
+  1) Extract plasma TGF-β1 median and IQR (Q1=8.31, median=12.61, Q3=19.04 ng/mL) and sample size (n=644) from the PDAC cohort. citeturn5search2
+
+  2) Parameterize a lognormal distribution for plasma: with median=exp(μ) and Q3/Q1=exp(2·0.67449·σ), solve σ = ln(Q3/Q1)/(2·0.67449) and μ = ln(median). This approach is standard for right-skewed biological concentrations. citeturn5search2turn6search6
+
+  3) Map plasma to tumor via a multiplicative tumor:plasma partition factor P to account for cross-compartment uncertainty; assume P ~ LogNormal(μ=0, σ=ln(2)/1.96) so median(P)=1 and 95% of P lies ~0.5–2.0. Pre-analytical rationale for choosing plasma (vs serum) and residual platelet effects are documented. citeturn11search1turn8search9
+
+  4) Convert units (×1000) to pg/mL and run Monte Carlo to obtain robust summaries (median, IQR, 95% interval) of X_target = 1000 × P × X_plasma_ngmL.
+
+  Point estimate check: Using medians only, 12.61 ng/mL × 1000 × median(P=1) ≈ 12,610 pg/mL, which matches the Monte Carlo median (~12.6×10^3 pg/mL). Inclusion of P widens IQR and CI relative to the plasma-only distribution, as expected from multiplicative uncertainty (Jensen’s inequality for lognormal products).
+key_study_limitations: |-
+  - Compartment mismatch: plasma measurements are used to inform tumor cytokine levels; a partition factor is assumed rather than measured in PDAC.
+  - Biomarker specificity: literature reports total TGF-β1; the model species may encompass total TGF-β (all isoforms) and/or active fraction. If the model tracks active TGF-β only, plasma totals may overestimate tumor-active levels.
+  - Pre-analytical variability: platelet degranulation and activation can markedly elevate measured TGF-β1; plasma mitigates but does not eliminate this source of variability. citeturn11search1turn8search9
+  - Cohort heterogeneity: the primary cohort spans disease stages and clinic settings; stage-specific TGF-β1 differences exist, though central tendency is similar across groups. citeturn5search2
+  - Temporal mapping: resection/clinic sampling is a snapshot months into disease, whereas the model uses day 7 as a quasi-steady baseline; short-term stability is assumed.
+primary_data_sources:
+- source_tag: JAVLE2014
+  title: Biomarkers of TGF-β Signaling Pathway and Prognosis of Pancreatic Cancer
+  first_author: Javle
+  year: 2014
+  doi: 10.1371/journal.pone.0085942
+secondary_data_sources:
+- source_tag: ZHAO2016
+  title: Clinical and prognostic significance of serum transforming growth factor-beta1 levels in patients with pancreatic ductal adenocarcinoma
+  first_author: Zhao
+  year: 2016
+  doi_or_url: 10.1590/1414-431X20165485
+- source_tag: KROPF1997
+  title: Immunological measurement of transforming growth factor-beta 1 (TGF-β1) in blood; assay development and comparison
+  first_author: Kropf
+  year: 1997
+  doi_or_url: 10.1093/clinchem/43.10.1965
+methodological_sources:
+- source_tag: NIST_LOGNORMAL
+  title: 'NIST/SEMATECH e-Handbook of Statistical Methods: Lognormal Distribution'
+  first_author: NIST
+  year: 2012
+  doi_or_url: https://www.itl.nist.gov/div898/handbook/eda/section3/eda366.htm
+  used_for: Quantile formulas and interpretation for lognormal distributions
+  method_description: Used for quantile-to-parameter conversion and to compute percentile-based intervals.
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC patients; no interspecies scaling required.
+  system_match:
+    value: 1.0
+    justification: In vivo clinical measurements.
+  overall_confidence:
+    value: 0.74
+    justification: Large-N human plasma data with clear dispersion; cross-compartment mapping (plasma→tumor) handled via an assumed partition factor and documented pre-analytical caveats.
+  indication_match:
+    value: 1.0
+    justification: Exact indication (PDAC).
+  regimen_match:
+    value: 1.0
+    justification: Baseline/no-treatment state.
+  biomarker_population_match:
+    value: 0.85
+    justification: Total TGF-β1 measured; model species treated as total tumor TGF-β. Single-isoform proxy but biologically dominant in PDAC.
+  stage_burden_match:
+    value: 0.85
+    justification: Cohort includes localized, locally advanced, and metastatic PDAC; pooled distribution assumed representative.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+  validated_at: '2025-12-02T10:57:17.125666'

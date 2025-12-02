@@ -1,0 +1,172 @@
+schema_version: v2
+test_statistic_id: treg_density_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |-
+    import numpy as np
+
+    def compute_test_statistic(time, species_dict):
+        """Return tumor Treg density (cells/mm^3) at day 7.
+        Requires model species: 'V_T.Treg' (cells) and 'V_T' (mm^3).
+        """
+        t = np.asarray(time)
+        treg = np.asarray(species_dict['V_T.Treg'])
+        vol = np.asarray(species_dict['V_T'])
+        # linear interpolation to day 7
+        treg_day7 = np.interp(7.0, t, treg)
+        vol_day7 = np.interp(7.0, t, vol)
+        # avoid division by zero
+        if vol_day7 <= 0:
+            return float('nan')
+        return float(treg_day7 / vol_day7)
+test_statistic_definition: Baseline intratumoral regulatory T cell (Treg) density at model day 7, defined as V_T.Treg / V_T (cells/mm^3). Literature measurement maps to FOXP3+ tumor-infiltrating lymphocytes in the intratumoral region; we treat FOXP3+ cells as a single‑marker proxy for Tregs. Day‑7 in the model represents a pre‑treatment steady state; surgical resection specimens from treatment‑naïve PDAC approximate this state.
+study_overview: We use multiplex immunohistochemistry (IHC) measurements of FOXP3+ cell density in treatment‑naïve PDAC resections to estimate intratumoral Treg density. The study reports intra‑tumoral FOXP3+ densities in cells/mm^2 and section thickness (4 μm), enabling conversion to cells/mm^3 for direct comparison with the model species. citeturn15view1turn17search2
+study_design: Two PDAC cohorts (QPCS and PanCuRx) were analyzed by multiplex chromogenic IHC with HALO digital quantification; immune cell counts were normalized to tumor area (mm^2), and slides were cut at 4‑μm thickness. Intra‑tumoral FOXP3+ densities are reported with means, SDs, and group sample sizes (HR/MMR‑intact vs HR‑deficient). citeturn19search4turn17search2turn15view1
+test_statistic_estimates:
+  inputs:
+  - name: FOXP3_intra_tumoral_mean_mm2_HRMMR_intact
+    value: 13.6
+    units: cells/mm^2
+    description: Mean intra-tumoral FOXP3+ density in HR/MMR-intact PDAC
+    source_ref: GOLESWORTHY2022
+    value_table_or_section: Results – Increased Intra-tumoral Density of CD8+ T-cells and FOXP3+ Tregs
+    value_snippet: FOXP3+ Tregs density was higher in the intra-tumoral region of HR-d versus HR/MMR-intact tumors (25.5 ± 27.3 cells/mm^{2} versus 13.6 ± 13.4 cells/mm^{2}, p=0.049).
+    units_table_or_section: Results – Increased Intra-tumoral Density of CD8+ T-cells and FOXP3+ Tregs
+    units_snippet: cells/mm^{2}
+  - name: FOXP3_intra_tumoral_sd_mm2_HRMMR_intact
+    value: 13.4
+    units: cells/mm^2
+    description: SD of intra-tumoral FOXP3+ density in HR/MMR-intact PDAC
+    source_ref: GOLESWORTHY2022
+    value_table_or_section: Results – Increased Intra-tumoral Density of CD8+ T-cells and FOXP3+ Tregs
+    value_snippet: FOXP3+ Tregs density was higher in the intra-tumoral region of HR-d versus HR/MMR-intact tumors (25.5 ± 27.3 cells/mm^{2} versus 13.6 ± 13.4 cells/mm^{2}, p=0.049).
+    units_table_or_section: Results – Increased Intra-tumoral Density of CD8+ T-cells and FOXP3+ Tregs
+    units_snippet: cells/mm^{2}
+  - name: n_HRMMR_intact
+    value: 166.0
+    units: cases
+    description: Sample size of HR/MMR-intact PDAC cases
+    source_ref: GOLESWORTHY2022
+    value_table_or_section: Results – Clinical Characteristics
+    value_snippet: Across the QPCS and PanCuRx case series, 192 PDAC cases were characterized, which included 166, 25, and 1 HR/MMR-intact, HR-d, and MMR-d cases, respectively (Table 1).
+    units_table_or_section: Results – Clinical Characteristics
+    units_snippet: 192 PDAC cases
+  - name: section_thickness
+    value: 4.0
+    units: µm
+    description: Tissue section thickness used for IHC (needed to convert area to volume density)
+    source_ref: GOLESWORTHY2022
+    value_table_or_section: Methods – Immunostaining and Spatial Analysis of Tumor Infiltrating Immune Cells
+    value_snippet: TMA and individual patient blocks were cut at a 4-micrometer (μm) thickness for immunohistochemistry (IHC).
+    units_table_or_section: Methods – Immunostaining and Spatial Analysis of Tumor Infiltrating Immune Cells
+    units_snippet: 4-micrometer (μm) thickness
+  derivation_code: |-
+    import numpy as np
+
+    def derive_distribution(inputs):
+        # pull inputs
+        get = lambda n: float([x for x in inputs if x['name']==n][0]['value'])
+        mean_mm2 = get('FOXP3_intra_tumoral_mean_mm2_HRMMR_intact')  # cells/mm^2
+        sd_mm2 = get('FOXP3_intra_tumoral_sd_mm2_HRMMR_intact')      # cells/mm^2
+        thickness_um = get('section_thickness')                      # um
+        # convert thickness to mm
+        thickness_mm = thickness_um / 1000.0
+        # model area-density across patients as lognormal using reported mean & sd
+        # Limpert et al., BioScience 2001
+        sigma2 = np.log(1.0 + (sd_mm2/mean_mm2)**2)
+        sigma = np.sqrt(sigma2)
+        mu = np.log(mean_mm2) - 0.5*sigma2
+        # Monte Carlo over patients, then convert to volumetric density
+        N = 200000
+        rng = np.random.default_rng(42)
+        area_density = rng.lognormal(mean=mu, sigma=sigma, size=N)   # cells/mm^2
+        vol_density = area_density / thickness_mm                    # cells/mm^3
+        # robust summaries
+        q = np.percentile(vol_density, [2.5, 25, 50, 75, 97.5])
+        median_stat = float(q[2])
+        iqr_stat = float(q[3] - q[1])
+        ci95_stat = [float(q[0]), float(q[4])]
+        return {'median_stat': median_stat, 'iqr_stat': iqr_stat, 'ci95_stat': ci95_stat}
+  median: 2416.007849
+  iqr: 2831.37903
+  ci95:
+  - 481.0462335
+  - 12266.90227
+  units: cells/mm^3
+  key_assumptions:
+  - number: 1
+    text: FOXP3+ immunostaining is treated as a single‑marker proxy for intratumoral Tregs; this can include activated non‑Treg CD4+ cells or FOXP3+ tumor cells in some contexts.
+  - number: 2
+    text: The multiplex IHC intratumoral compartment (≤10 μm from tumor cells) is representative of the model’s tumor compartment.
+  - number: 3
+    text: Area densities (cells/mm^2) are converted to volumetric densities by dividing by section thickness (4 μm = 0.004 mm), assuming uniform cell distribution through the section depth.
+  - number: 4
+    text: Surgical resection specimens from treatment‑naïve patients approximate the model’s baseline quasi‑steady state at day 7 (no active therapy).
+  - number: 5
+    text: Patient‑to‑patient variability in densities is modeled as lognormal using reported mean and SD; parametric uncertainty from finite n is minor relative to biological variance and is not explicitly inflated.
+derivation_explanation: |-
+  1) Extract FOXP3+ intra‑tumoral density (mean 13.6, SD 13.4 cells/mm^2) and the section thickness (4 μm) from the PDAC IHC study. 2) Model patient variability with a lognormal distribution parameterized by the reported mean and SD (Limpert et al., 2001). 3) Convert each sampled area density to a volumetric density by dividing by 0.004 mm to obtain cells/mm^3. 4) Report robust statistics (median/IQR/95% CI) over the Monte Carlo samples.
+
+  Point estimate check: Using the study mean directly, 13.6 / 0.004 ≈ 3400 cells/mm^3. The Monte Carlo median is ≈2425 cells/mm^3 because for a right‑skewed (lognormal) distribution, the median is lower than the mean (Jensen’s inequality).
+key_study_limitations: • FOXP3 is a single‑marker proxy for Tregs; some FOXP3 expression can occur in non‑Treg lymphocytes or tumor cells, which may bias estimates. • TMAs sample limited tumor areas and may under‑ or over‑represent hot/cold regions. • Area‑to‑volume conversion assumes uniform cell distribution across the 4‑μm section depth; true 3D packing may vary. • Cohort includes diverse stages and molecular subtypes; HR‑deficient tumors can show higher T‑cell infiltration than typical PDAC, though we used the HR/MMR‑intact group as the population baseline. • Cross‑sectional resection data are mapped to an early baseline model time (day 7) and may not capture temporal dynamics.
+primary_data_sources:
+- source_tag: GOLESWORTHY2022
+  title: Intra-Tumoral CD8+ T-Cell Infiltration and PD-L1 Positivity in Homologous Recombination Deficient Pancreatic Ductal Adenocarcinoma
+  first_author: Golesworthy
+  year: 2022
+  doi: 10.3389/fonc.2022.860767
+- source_tag: JIANG2014
+  title: FOXP3+ Lymphocyte Density in Pancreatic Cancer Correlates with Lymph Node Metastasis
+  first_author: Jiang
+  year: 2014
+  doi: 10.1371/journal.pone.0106741
+secondary_data_sources:
+- source_tag: SAKAGUCHI2003
+  title: 'The origin of FOXP3-expressing CD4+ regulatory T cells: thymus or periphery'
+  first_author: Sakaguchi
+  year: 2003
+  doi_or_url: 10.1172/JCI20274
+methodological_sources:
+- source_tag: LIMPERT2001
+  title: 'Log-normal Distributions across the Sciences: Keys and Clues'
+  first_author: Limpert
+  year: 2001
+  doi_or_url: 10.1641/0006-3568(2001)051[0341:LNDATS]2.0.CO;2
+  used_for: Parametrizing lognormal from mean and SD; justifying right-skew distribution for cell densities.
+  method_description: Given mean m and SD s, set σ^2 = ln(1+(s/m)^2) and μ = ln(m) − σ^2/2; sample X ~ LogNormal(μ, σ).
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC surgical specimens.
+  system_match:
+    value: 1.0
+    justification: In vivo human tumor tissue.
+  overall_confidence:
+    value: 0.78
+    justification: Direct density + section thickness reported; single‑marker proxy and area‑to‑volume conversion introduce moderate uncertainty.
+  indication_match:
+    value: 1.0
+    justification: Exact PDAC indication.
+  regimen_match:
+    value: 1.0
+    justification: Treatment‑naïve baseline; no therapy applied at measurement.
+  biomarker_population_match:
+    value: 0.75
+    justification: FOXP3 single‑marker proxy for Tregs (well‑validated but not perfectly specific).
+  stage_burden_match:
+    value: 0.85
+    justification: Mixed stages and molecular subtypes; baseline taken from HR/MMR‑intact group.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+  validated_at: '2025-12-02T10:57:17.127029'

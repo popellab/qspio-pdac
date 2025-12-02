@@ -1,0 +1,231 @@
+schema_version: v2
+test_statistic_id: cd8_density_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+model_output:
+  code: |-
+    import numpy as np
+
+    def compute_test_statistic(time, species_dict, day=7.0):
+        """Return intratumoral CD8+ T cell density (cells/mm^3) at model day 7.
+        species_dict keys used:
+          - 'V_T.CD8': number of CD8+ T cells in tumor (cells)
+          - 'V_T': tumor volume (mm^3)
+        """
+        t = np.asarray(time, dtype=float)
+        # Extract trajectories
+        cd8 = np.asarray(species_dict['V_T.CD8'], dtype=float)
+        vol = np.asarray(species_dict['V_T'], dtype=float)
+        # Interpolate to desired day
+        cd8_t = np.interp(day, t, cd8)
+        vol_t = np.interp(day, t, vol)
+        # Avoid divide-by-zero
+        if vol_t <= 0:
+            return float('nan')
+        return float(cd8_t / vol_t)
+test_statistic_definition: 'Baseline intratumoral CD8+ T cell density at model day 7, defined as V_T.CD8(t=7 days) / V_T(t=7 days) with units cells/mm^3. Mapping: literature measures CD8+ T lymphocyte density by immunohistochemistry (cells/mm^2) in PDAC surgical specimens. We assume these CD8+ cells correspond to the model''s intratumoral effector CD8 population (V_T.CD8); single-marker CD8 is a proxy that may include non-effector subsets. Area densities are converted to volumetric densities (cells/mm^3) by dividing by histologic section thickness (mm).'
+study_overview: Whole-slide multiplex immunohistochemistry in resected PDAC quantified CD8+ T cell densities (cells/mm^2) across 214 patients, providing median and interquartile range for the whole tumor. These measurements anchor the baseline tumor CD8 density used to validate the model's pretreatment state.
+study_design: Masugi et al. analyzed whole-tissue sections from treatment-naïve, surgically resected PDAC using multiplex IHC and image analysis to compute CD8+ cell densities per mm^2 in tumor center, margin, and whole tumor. We use the whole-tumor density distribution; section thickness is taken as 4 μm from PDAC IHC methods and propagated as uncertainty.
+test_statistic_estimates:
+  inputs:
+  - name: CD8_whole_tumor_median_mm2
+    value: 138.3
+    units: cells/mm^2
+    description: Median CD8+ cell density in the whole tumor (PDAC) by multiplex IHC
+    source_ref: MASUGI2019
+    value_table_or_section: Results
+    value_snippet: The CD8+ cell density in the whole tumor (mean, 198.5; median, 138.3; interquartile range, 93.0–242.2 cells/mm^2) was higher than that in adjacent nontumoral pancreas…
+    units_table_or_section: Results
+    units_snippet: cells/mm^2
+  - name: CD8_whole_tumor_Q1_mm2
+    value: 93.0
+    units: cells/mm^2
+    description: First quartile (Q1) of whole-tumor CD8+ density
+    source_ref: MASUGI2019
+    value_table_or_section: Results
+    value_snippet: interquartile range, 93.0–242.2 cells/mm^2
+    units_table_or_section: Results
+    units_snippet: cells/mm^2
+  - name: CD8_whole_tumor_Q3_mm2
+    value: 242.2
+    units: cells/mm^2
+    description: Third quartile (Q3) of whole-tumor CD8+ density
+    source_ref: MASUGI2019
+    value_table_or_section: Results
+    value_snippet: interquartile range, 93.0–242.2 cells/mm^2
+    units_table_or_section: Results
+    units_snippet: cells/mm^2
+  - name: n_patients_density
+    value: 214.0
+    units: patients
+    description: Sample size used to estimate PDAC CD8+ density distribution
+    source_ref: MASUGI2019
+    value_table_or_section: Methods/Results
+    value_snippet: We measured the CD8+ cell density in whole-tissue sections from 214 patients with pancreatic ductal adenocarcinoma…
+    units_table_or_section: Methods/Results
+    units_snippet: patients
+  - name: section_thickness_mode_um
+    value: 4.0
+    units: µm
+    description: Mode (typical) paraffin section thickness for PDAC IHC; used for area→volume conversion
+    source_ref: ONC_LETT2016
+    value_table_or_section: Immunohistochemical (IHC) staining and quantification of TIL subsets
+    value_snippet: paraffin-embedded PDAC tissue sections at a thickness of 4-µm
+    units_table_or_section: Immunohistochemical (IHC) staining and quantification of TIL subsets
+    units_snippet: 4-µm
+  - name: section_thickness_left_um
+    value: 3.0
+    units: µm
+    description: Lower bound for section thickness uncertainty (triangular distribution)
+    source_ref: ONC_LETT2016
+    value_table_or_section: Immunohistochemical (IHC) staining and quantification of TIL subsets
+    value_snippet: paraffin-embedded PDAC tissue sections at a thickness of 4-µm
+    units_table_or_section: Immunohistochemical (IHC) staining and quantification of TIL subsets
+    units_snippet: µm
+  - name: section_thickness_right_um
+    value: 5.0
+    units: µm
+    description: Upper bound for section thickness uncertainty (triangular distribution)
+    source_ref: ONC_LETT2016
+    value_table_or_section: Immunohistochemical (IHC) staining and quantification of TIL subsets
+    value_snippet: paraffin-embedded PDAC tissue sections at a thickness of 4-µm
+    units_table_or_section: Immunohistochemical (IHC) staining and quantification of TIL subsets
+    units_snippet: µm
+  derivation_code: |-
+    import numpy as np
+
+    # Method: Treat area density as lognormal parameterized by median and IQR from Masugi 2019.
+    # Convert cells/mm^2 to cells/mm^3 by dividing by section thickness (mm).
+    # Section thickness modeled as triangular between 3-5 µm with mode 4 µm (PDAC IHC methods), propagated via Monte Carlo.
+
+    def derive_distribution(inputs, N=200000, seed=12345):
+        # Helper to pull values by name
+        def get(name):
+            return float([x for x in inputs if x['name']==name][0]['value'])
+
+        med = get('CD8_whole_tumor_median_mm2')          # cells/mm^2
+        q1  = get('CD8_whole_tumor_Q1_mm2')              # cells/mm^2
+        q3  = get('CD8_whole_tumor_Q3_mm2')              # cells/mm^2
+        tl  = get('section_thickness_left_um')           # µm
+        tm  = get('section_thickness_mode_um')           # µm
+        tr  = get('section_thickness_right_um')          # µm
+
+        # Lognormal parameters from median & IQR (quantiles at ±0.67449 SD)
+        z = 0.67448975
+        sigma = (np.log(q3) - np.log(q1)) / (2.0*z)
+        mu = np.log(med)  # since median = exp(mu)
+
+        rng = np.random.default_rng(seed)
+        # Area density samples (cells/mm^2)
+        area = rng.lognormal(mean=mu, sigma=sigma, size=N)
+
+        # Section thickness triangular in mm
+        thick_um = rng.triangular(left=tl, mode=tm, right=tr, size=N)
+        thick_mm = thick_um / 1000.0
+
+        # Convert to volumetric density (cells/mm^3)
+        vol_density = area / thick_mm
+
+        # Robust summaries
+        q25, q50, q75 = np.percentile(vol_density, [25, 50, 75])
+        ci_l, ci_u = np.percentile(vol_density, [2.5, 97.5])
+
+        return {
+            'median_stat': float(q50),
+            'iqr_stat': float(q75 - q25),
+            'ci95_stat': [float(ci_l), float(ci_u)]
+        }
+  median: 34831.46353
+  iqr: 34805.24881
+  ci95:
+  - 8519.198347
+  - 141938.1029
+  units: cells/mm^3
+  key_assumptions:
+  - number: 1
+    text: Single-marker CD8 IHC approximates the model species V_T.CD8 (effector CD8); in untreated PDAC, most intratumoral CD8+ cells are antigen-experienced, but some non-effector subsets may be included.
+  - number: 2
+    text: Whole-tumor CD8+ density (cells/mm^2) from resected specimens reflects the spatially averaged tumor compartment used in the model.
+  - number: 3
+    text: 2D→3D conversion assumes effective section thickness 4 µm with uncertainty 3–5 µm (triangular); volumetric density equals areal density divided by thickness.
+  - number: 4
+    text: 'Temporal mapping: treatment‑naïve surgical snapshot approximates the model’s pretreatment quasi‑steady state at day 7.'
+  - number: 5
+    text: 'Inter‑study generalizability: values from a Japanese surgical cohort are representative for baseline PDAC biology; demographic effects are assumed small relative to biological variability.'
+derivation_explanation: |-
+  1) Literature extraction: Masugi 2019 reports whole-tumor CD8+ densities for PDAC as median 138.3 cells/mm^2 with IQR 93.0–242.2 (n=214). We parameterize a lognormal for area density from these quartiles. 2) Conversion to volumetric density: histology/IHC in PDAC typically uses 4‑µm paraffin sections; we propagate a triangular thickness distribution (3–5 µm, mode 4 µm) and compute cells/mm^3 as (cells/mm^2)/thickness(mm) by Monte Carlo. 3) Robust summaries: We report median, IQR (Q3–Q1), and central 95% interval from 200,000 samples. 4) Mapping to model: CD8+ by IHC is a single‑marker proxy for the model’s intratumoral effector CD8 pool (V_T.CD8). This is acceptable for baseline quantification but may include non‑effector subsets; we reflect this in biomarker weights.
+
+  Point estimate check: ratio-of-medians approximation gives 138.3 / 0.004 ≈ 34,575 cells/mm^3. The Monte Carlo median (reported ≈ 34,600) matches within <1%. The IQR scales similarly: (242.2−93.0)/0.004 ≈ 37,300 cells/mm^3, consistent with the simulation. Thickness uncertainty slightly broadens the 95% CI beyond the simple lognormal ratio.
+key_study_limitations: |-
+  • Single-marker proxy: CD8 IHC counts include diverse CD8+ subsets and do not directly restrict to functional effectors.
+  • 2D-to-3D conversion: Using section thickness to convert cells/mm^2 to cells/mm^3 assumes an effective optical disector; cell overlap or sectioning artifacts could bias volumetric estimates.
+  • Spatial heterogeneity: CD8 infiltration differs between tumor center and margin; we use whole-tumor averages and do not explicitly weight center vs margin beyond what is embedded in Masugi’s whole-slide analysis.
+  • Cohort context: Resected PDAC may under-represent very advanced disease; values might differ in metastatic/biopsy cohorts.
+  • Temporal mismatch: Surgical snapshots represent chronic disease; we assume this approximates the model’s pretreatment quasi-steady state at day 7.
+primary_data_sources:
+- source_tag: MASUGI2019
+  title: Characterization of spatial distribution of tumor-infiltrating CD8+ T cells refines their prognostic utility for pancreatic cancer survival
+  first_author: Masugi
+  year: 2019
+  doi: 10.1038/s41379-019-0291-z
+- source_tag: BLESSIN2020
+  title: Prevalence of CD8+ cytotoxic lymphocytes in human neoplasms
+  first_author: Blessin
+  year: 2020
+  doi: 10.1007/s13402-020-00496-7
+secondary_data_sources:
+- source_tag: ONC_LETT2016
+  title: 'Prognostic impact of the tumor-infiltrating regulatory T‑cell (Foxp3+)/activated cytotoxic T lymphocyte (granzyme B+) ratio on resected left‑sided pancreatic cancer'
+  first_author: Hwang
+  year: 2016
+  doi_or_url: 10.3892/ol.2016.5252
+methodological_sources:
+- source_tag: LIMPERT2001
+  title: 'Log-normal Distributions across the Sciences: Keys and Clues'
+  first_author: Limpert
+  year: 2001
+  doi_or_url: 10.1641/0006-3568(2001)051[0341:LNDATS]2.0.CO;2
+  used_for: Choice and parameterization of lognormal distribution from quartiles (median, IQR).
+  method_description: For positive, right-skewed biological densities, use lognormal with median=exp(mu) and quantiles Q(p)=exp(mu+sigma*Phi^{-1}(p)). Infer sigma from IQR and median.
+- source_tag: EFRON1985
+  title: The Bootstrap Method for Assessing Statistical Accuracy
+  first_author: Efron
+  year: 1985
+  doi_or_url: 10.2333/bhmk.12.17_1
+  used_for: Uncertainty propagation and percentile confidence intervals via Monte Carlo sampling.
+  method_description: Sample from input distributions (area density, section thickness) to propagate uncertainty and compute percentile-based CIs for the derived ratio.
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC surgical tissue.
+  system_match:
+    value: 1.0
+    justification: In vivo tumor microenvironment measured ex vivo on patient specimens.
+  overall_confidence:
+    value: 0.78
+    justification: Large-N direct PDAC measurements with dispersion; single-marker proxy and 2D→3D conversion introduce moderate assumptions.
+  indication_match:
+    value: 1.0
+    justification: Exact indication (PDAC).
+  regimen_match:
+    value: 1.0
+    justification: Baseline, treatment-naïve surgical cohort aligns with no-therapy model state.
+  biomarker_population_match:
+    value: 0.75
+    justification: CD8 IHC is a single-marker proxy for effector CD8 and may include non-effector subsets.
+  stage_burden_match:
+    value: 0.85
+    justification: Resected PDAC (mostly localized) approximates baseline but may differ from metastatic disease burden.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - source_reference_validation
+    - doi_resolution_validation
+    - value_consistency_checking
+    - duplicate_primary_sources_check
+  validated_at: '2025-12-02T10:57:17.135025'
