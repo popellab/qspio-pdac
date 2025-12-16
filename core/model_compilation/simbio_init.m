@@ -77,6 +77,9 @@ p = addparameter(model,'cell',1.0,'ValueUnits','cell');
 p = addparameter(model,'day',1.0,'ValueUnits','day');
     set(p,'Notes','unit parameter for calculation');
 
+D_cell = addparameter(model,'D_cell',params.D_cell.Value,'ValueUnits',params.D_cell.Units);
+    set(D_cell,'Notes','Average diameter of cancer cell');
+    D_cell.UserData.Source = params.D_cell.Notes;
 vol_cell = addparameter(model,'vol_cell',params.vol_cell.Value,'ValueUnits',params.vol_cell.Units);
     set(vol_cell,'Notes','Average volume of cancer cell');
     vol_cell.UserData.Source = params.vol_cell.Notes;
@@ -92,6 +95,41 @@ Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Unit
     set(Ve_T,'Notes','Intracellular fraction of the tumor');
     Ve_T.UserData.Source = params.Ve_T.Notes;
     Ve_T.UserData.derivedFrom = params.Ve_T.derivedFrom;
+
+% Initial Condition Parameters (Density-Based)
+% These density priors are converted to absolute counts in set_baseline_populations.m
+% Cell density parameters (cells/mm^3)
+p = addparameter(model,'C1_density_initial',params.C1_density_initial.Value,'ValueUnits',params.C1_density_initial.Units);
+    set(p,'Notes',params.C1_density_initial.Notes);
+p = addparameter(model,'CD8_density_initial',params.CD8_density_initial.Value,'ValueUnits',params.CD8_density_initial.Units);
+    set(p,'Notes',params.CD8_density_initial.Notes);
+p = addparameter(model,'Treg_density_initial',params.Treg_density_initial.Value,'ValueUnits',params.Treg_density_initial.Units);
+    set(p,'Notes',params.Treg_density_initial.Notes);
+p = addparameter(model,'Th_density_initial',params.Th_density_initial.Value,'ValueUnits',params.Th_density_initial.Units);
+    set(p,'Notes',params.Th_density_initial.Notes);
+p = addparameter(model,'MDSC_density_initial',params.MDSC_density_initial.Value,'ValueUnits',params.MDSC_density_initial.Units);
+    set(p,'Notes',params.MDSC_density_initial.Notes);
+p = addparameter(model,'TAM_density_initial',params.TAM_density_initial.Value,'ValueUnits',params.TAM_density_initial.Units);
+    set(p,'Notes',params.TAM_density_initial.Notes);
+p = addparameter(model,'m1_m2_ratio_initial',params.m1_m2_ratio_initial.Value,'ValueUnits',params.m1_m2_ratio_initial.Units);
+    set(p,'Notes',params.m1_m2_ratio_initial.Notes);
+p = addparameter(model,'aPSC_density_initial',params.aPSC_density_initial.Value,'ValueUnits',params.aPSC_density_initial.Units);
+    set(p,'Notes',params.aPSC_density_initial.Notes);
+p = addparameter(model,'qPSC_density_initial',params.qPSC_density_initial.Value,'ValueUnits',params.qPSC_density_initial.Units);
+    set(p,'Notes',params.qPSC_density_initial.Notes);
+p = addparameter(model,'APC_density_initial',params.APC_density_initial.Value,'ValueUnits',params.APC_density_initial.Units);
+    set(p,'Notes',params.APC_density_initial.Notes);
+p = addparameter(model,'apc_maturation_ratio_initial',params.apc_maturation_ratio_initial.Value,'ValueUnits',params.apc_maturation_ratio_initial.Units);
+    set(p,'Notes',params.apc_maturation_ratio_initial.Notes);
+% ECM fraction and cytokine concentrations
+p = addparameter(model,'ECM_fraction_initial',params.ECM_fraction_initial.Value,'ValueUnits',params.ECM_fraction_initial.Units);
+    set(p,'Notes',params.ECM_fraction_initial.Notes);
+p = addparameter(model,'CCL2_conc_initial',params.CCL2_conc_initial.Value,'ValueUnits',params.CCL2_conc_initial.Units);
+    set(p,'Notes',params.CCL2_conc_initial.Notes);
+p = addparameter(model,'TGFb_conc_initial',params.TGFb_conc_initial.Value,'ValueUnits',params.TGFb_conc_initial.Units);
+    set(p,'Notes',params.TGFb_conc_initial.Notes);
+p = addparameter(model,'c_vas_conc_initial',params.c_vas_conc_initial.Value,'ValueUnits',params.c_vas_conc_initial.Units);
+    set(p,'Notes',params.c_vas_conc_initial.Notes);
 
 % Set Tumour Volume (Rule 1)
 % addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');
@@ -118,9 +156,9 @@ p = addparameter(model,'R_Tcell','ValueUnits','cell/day','ConstantValue',false);
     set(p,'Notes','Rate of cancer cell death');
 addrule(model,'R_Tcell = 0*cell/day','repeatedAssignment');
 
-% Set Default Number of Tregs
+% Set Default Number of Tregs in Tumor (updated by Treg_module: Tregs_ = V_T.Treg)
 p = addparameter(model,'Tregs_',0,'ValueUnits','cell','ConstantValue',false);
-    set(p,'Notes','Total number of activated T cells in TDLNs');
+    set(p,'Notes','Total number of Tregs in tumor compartment (V_T.Treg)');
 
 % Set Default Hill Function for APCs
 p = addparameter(model,'H_APC',0.5,'ValueUnits','dimensionless','ConstantValue',false);

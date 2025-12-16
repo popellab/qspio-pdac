@@ -64,7 +64,7 @@ TGFb_50_Teff.UserData.Source = params.TGFb_50_Teff.Notes;
 Kc_rec = addparameter(model,'Kc_rec',params.Kc_rec.Value,'ValueUnits',params.Kc_rec.Units, 'Notes', 'Half-Maximal cancer cell number for T cell recruitment ');
 Kc_rec.UserData.Source = params.Kc_rec.Notes;
     Kc_rec.UserData.derivedFrom = params.Kc_rec.derivedFrom;
-TGFbase = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units, 'Notes', 'Baseline TGFb level in breast tumor ');
+TGFbase = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units, 'Notes', 'Baseline TGFb level in PDAC tumor ');
 TGFbase.UserData.Source = params.TGFbase.Notes;
     TGFbase.UserData.derivedFrom = params.TGFbase.derivedFrom;
 k_IFNg_Thsec = addparameter(model,'k_IFNg_Thsec',params.k_IFNg_Thsec.Value,'ValueUnits',params.k_IFNg_Thsec.Units, 'Notes', 'IFNg secretion rate by T helper cell ');
@@ -149,7 +149,7 @@ reaction = addreaction(model,'null -> V_LN.IL2');
 % TGFb secretion and consumption by cancer cells
 reaction = addreaction(model,'null -> V_T.TGFb');
     set(reaction,'ReactionRate','k_TGFb_deg*(TGFbase - V_T.TGFb)*V_T');
-    set(reaction,'Notes','TGFb secretion by triple-negative breast cancer cells');
+    set(reaction,'Notes','TGFb secretion by PDAC cancer cells');
 % TGFb Secretion by Activated Treg Cells
 reaction = addreaction(model,'null -> V_T.TGFb');
    set(reaction,'ReactionRate','k_TGFb_Tsec*V_T.Treg');

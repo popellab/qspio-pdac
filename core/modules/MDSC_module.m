@@ -98,10 +98,10 @@ p = addparameter(model,'k_ArgI_sec',params.k_ArgI_sec.Value,'ValueUnits',params.
 p.UserData.Source = params.k_ArgI_sec.Notes;
     p.UserData.derivedFrom = params.k_ArgI_sec.derivedFrom;
 
-p = addparameter(model,'ArgI_50_Teff',params.ArgI_50_Teff.Value,'ValueUnits',params.ArgI_50_Teff.Units, 'Notes', 'rate of ArgI-induced T cell death ');
+p = addparameter(model,'ArgI_50_Teff',params.ArgI_50_Teff.Value,'ValueUnits',params.ArgI_50_Teff.Units, 'Notes', 'EC50 for ArgI-mediated T cell suppression');
 p.UserData.Source = params.ArgI_50_Teff.Notes;
     p.UserData.derivedFrom = params.ArgI_50_Teff.derivedFrom;
-p = addparameter(model,'NO_50_Teff',params.NO_50_Teff.Value,'ValueUnits',params.NO_50_Teff.Units, 'Notes', 'rate of NO-induced T cell death ');
+p = addparameter(model,'NO_50_Teff',params.NO_50_Teff.Value,'ValueUnits',params.NO_50_Teff.Units, 'Notes', 'EC50 for NO-mediated T cell suppression');
 p.UserData.Source = params.NO_50_Teff.Notes;
     p.UserData.derivedFrom = params.NO_50_Teff.derivedFrom;
 p = addparameter(model,'ArgI_50_Treg',params.ArgI_50_Treg.Value,'ValueUnits',params.ArgI_50_Treg.Units, 'Notes', 'Half-maximal ArgI level of Treg expansion ');
@@ -145,7 +145,7 @@ reaction = addreaction(model,'null -> V_T.ArgI');
 H_NO = addparameter(model,'H_NO',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for NO-mediated inhibition on Teff');
 H_ArgI_Teff = addparameter(model,'H_ArgI_Teff',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ariginase I-mediated inhibition on Teff');
 H_ArgI_Treg = addparameter(model,'H_ArgI_Treg',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ariginase I-mediated Th-to-Treg transdifferentiation');
-H_MDSC = addparameter(model,'H_MDSC',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for overall effect of MDSC-mediated effect on Teff');
+H_MDSC = addparameter(model,'H_MDSC',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Combined MDSC suppression via NO (T cell dysfunction) and ArgI (arginine depletion)');
 
 % IL-6-mediated enhancement of MDSC recruitment (PDAC-specific)
 % Create Hill function (will be 0 unless rule is added by fibroblast module)
@@ -156,8 +156,9 @@ H_IL6_MDSC = addparameter(model,'H_IL6_MDSC',0,'ValueUnits','dimensionless','Con
 addrule(model,'H_NO = V_T.NO/(NO_50_Teff+V_T.NO)','repeatedAssignment');
 addrule(model,'H_ArgI_Teff = V_T.ArgI/(ArgI_50_Teff+V_T.ArgI)','repeatedAssignment');
 addrule(model,'H_ArgI_Treg = V_T.ArgI/(ArgI_50_Treg+V_T.ArgI)','repeatedAssignment');
-% addrule(model,'H_MDSC = (1-(1-H_NO)*(1-H_ArgI_Teff))','repeatedAssignment');
-addrule(model,'H_MDSC = (1-(1-H_ArgI_Teff))','repeatedAssignment');
+% Combined MDSC suppression: NO causes T cell dysfunction/apoptosis, ArgI depletes arginine
+% These are independent mechanisms, combined using multiplicative "OR" logic
+addrule(model,'H_MDSC = 1-(1-H_NO)*(1-H_ArgI_Teff)','repeatedAssignment');
 
 model_rules = get(model,'Rules');
 

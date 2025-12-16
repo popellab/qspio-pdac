@@ -1,4 +1,4 @@
-%% Function to generate model parameters in breast cancer
+%% Function to generate model parameters for PDAC (pancreatic ductal adenocarcinoma)
 %
 % Output: params -- object containing parameters
 
@@ -98,47 +98,71 @@ params.rho_cell.Value = 2.06e8; % 1.67e8 - 2.06e8
 params.rho_cell.Units = 'cell/milliliter';
 params.rho_cell.Notes = '(Del Monte 2009, PMID: 19176997; Barnes 2016 PMID: 26332194)';
 
-%% Initial Conditions / Baseline Populations
-% Initial Cancer Cell Count (starting tumor size before equilibration)
-params.C_initial.Value = 4.7e6;
-params.C_initial.Units = 'cell';
-params.C_initial.Notes = 'Starting cancer cell count (~0.285 mm diameter). Equilibration grows tumor to initial_tumour_diameter.';
-% Minimum Initial Tumour Diameter (left truncation for priors)
-params.initial_tumour_diameter_min.Value = 0.5;
-params.initial_tumour_diameter_min.Units = 'centimeter';
-params.initial_tumour_diameter_min.Notes = 'Minimum tumor diameter for equilibration (5 mm = smallest clinically detectable PDAC)';
+%% Initial Conditions / Baseline Populations (Density-Based)
+% These density-based IC priors are derived from observed baseline test statistics
+% (PMID: 30185312). set_baseline_populations.m converts densities to absolute
+% counts using tumor volume from initial_tumour_diameter.
 
-% Baseline Resident Cell Populations (fractions relative to starting cancer cells)
-% Quiescent Pancreatic Stellate Cells (qPSC) baseline fraction
-params.qPSC_frac_initial.Value = 0.10;
-params.qPSC_frac_initial.Units = 'dimensionless';
-params.qPSC_frac_initial.Notes = 'qPSC as fraction of initial cancer cells. PSCs are 20-30% of PDAC mass (PMID: 24651015).';
-% Activated Pancreatic Stellate Cells (aPSC/CAF) baseline fraction
-params.aPSC_frac_initial.Value = 0.05;
-params.aPSC_frac_initial.Units = 'dimensionless';
-params.aPSC_frac_initial.Notes = 'aPSC/CAF as fraction of initial cancer cells. Activated state at baseline.';
-% M1 Macrophage baseline fraction
-params.Mac_M1_frac_initial.Value = 0.02;
-params.Mac_M1_frac_initial.Units = 'dimensionless';
-params.Mac_M1_frac_initial.Notes = 'M1 TAMs as fraction of initial cancer cells. Minor population in immunosuppressive PDAC TME.';
-% M2 Macrophage baseline fraction
-params.Mac_M2_frac_initial.Value = 0.08;
-params.Mac_M2_frac_initial.Units = 'dimensionless';
-params.Mac_M2_frac_initial.Notes = 'M2 TAMs as fraction of initial cancer cells. Dominant TAM phenotype in PDAC (PMID: 28481331).';
-% MDSC baseline fraction
-params.MDSC_frac_initial.Value = 0.05;
-params.MDSC_frac_initial.Units = 'dimensionless';
-params.MDSC_frac_initial.Notes = 'MDSCs as fraction of initial cancer cells. Highly enriched in PDAC (PMID: 31061129).';
-% ECM baseline fraction (relative to tumor volume)
-params.ECM_frac_initial.Value = 0.20;
-params.ECM_frac_initial.Units = 'dimensionless';
-params.ECM_frac_initial.Notes = 'ECM as fraction of tumor volume. PDAC is highly desmoplastic (PMID: 22810696).';
-
-% Baseline Immune Cell Populations (absolute cell counts)
-% Regulatory T cells baseline (tumor compartment V_T)
-params.Treg_baseline.Value = 750;
-params.Treg_baseline.Units = 'cell';
-params.Treg_baseline.Notes = 'Baseline Tregs in tumor. PDAC has elevated Treg infiltration (PMID: 19139019).';
+% Cancer Cell Density at Baseline
+params.C1_density_initial.Value = 376310;
+params.C1_density_initial.Units = 'cell/millimeter^3';
+params.C1_density_initial.Notes = 'Baseline cancer cell density (varied). From cancer_cell_density_baseline test statistic.';
+% CD8+ T Cell Density at Baseline
+params.CD8_density_initial.Value = 34831;
+params.CD8_density_initial.Units = 'cell/millimeter^3';
+params.CD8_density_initial.Notes = 'Baseline CD8+ TIL density (varied). From cd8_density_baseline test statistic (PMID: 30185312).';
+% Treg Density at Baseline
+params.Treg_density_initial.Value = 2416;
+params.Treg_density_initial.Units = 'cell/millimeter^3';
+params.Treg_density_initial.Notes = 'Baseline Treg density (varied). From treg_density_baseline test statistic (PMID: 30185312).';
+% Th (CD4+ helper) Density at Baseline
+params.Th_density_initial.Value = 8028;
+params.Th_density_initial.Units = 'cell/millimeter^3';
+params.Th_density_initial.Notes = 'Baseline CD4+ helper T cell density (varied). From th_density_baseline test statistic.';
+% MDSC Density at Baseline
+params.MDSC_density_initial.Value = 12789;
+params.MDSC_density_initial.Units = 'cell/millimeter^3';
+params.MDSC_density_initial.Notes = 'Baseline MDSC density (varied). From mdsc_density_baseline test statistic (PMID: 31061129).';
+% TAM (total macrophage) Density at Baseline
+params.TAM_density_initial.Value = 8747;
+params.TAM_density_initial.Units = 'cell/millimeter^3';
+params.TAM_density_initial.Notes = 'Baseline TAM density (varied). From tam_density_baseline test statistic. Split by m1_m2_ratio_initial.';
+% M1/M2 Macrophage Ratio at Baseline
+params.m1_m2_ratio_initial.Value = 0.756;
+params.m1_m2_ratio_initial.Units = 'dimensionless';
+params.m1_m2_ratio_initial.Notes = 'Baseline M1/M2 ratio (varied). From m1_m2_ratio_baseline test statistic. Used to split TAM density.';
+% Activated PSC (CAF) Density at Baseline
+params.aPSC_density_initial.Value = 242121;
+params.aPSC_density_initial.Units = 'cell/millimeter^3';
+params.aPSC_density_initial.Notes = 'Baseline aPSC/CAF density (varied). From apsc_density_baseline test statistic.';
+% Quiescent PSC Density at Baseline
+params.qPSC_density_initial.Value = 69575;
+params.qPSC_density_initial.Units = 'cell/millimeter^3';
+params.qPSC_density_initial.Notes = 'Baseline qPSC density (varied). Derived from aPSC/qPSC ratio = 3.48 (PMID: 24651015).';
+% APC (total dendritic cell) Density at Baseline
+params.APC_density_initial.Value = 2711;
+params.APC_density_initial.Units = 'cell/millimeter^3';
+params.APC_density_initial.Notes = 'Baseline total APC density (varied). From apc_density_baseline test statistic.';
+% APC Maturation Ratio at Baseline
+params.apc_maturation_ratio_initial.Value = 0.33;
+params.apc_maturation_ratio_initial.Units = 'dimensionless';
+params.apc_maturation_ratio_initial.Notes = 'Fraction of mature APC (varied). From apc_maturation_ratio_baseline. Used to split APC density.';
+% ECM Volume Fraction at Baseline
+params.ECM_fraction_initial.Value = 0.222;
+params.ECM_fraction_initial.Units = 'dimensionless';
+params.ECM_fraction_initial.Notes = 'Baseline ECM volume fraction (varied). From ecm_density_baseline test statistic (PMID: 22810696).';
+% CCL2 Concentration at Baseline
+params.CCL2_conc_initial.Value = 21.17;
+params.CCL2_conc_initial.Units = 'nanomolarity';
+params.CCL2_conc_initial.Notes = 'Baseline CCL2 concentration (varied). Derived from ccl2_concentration_baseline (184155 pg/mL, MW=8700 Da).';
+% TGF-beta Concentration at Baseline
+params.TGFb_conc_initial.Value = 0.083;
+params.TGFb_conc_initial.Units = 'nanomolarity';
+params.TGFb_conc_initial.Notes = 'Baseline TGF-beta concentration (varied). Derived from tgfb_concentration_baseline (2083 pg/mL, MW=25000 Da).';
+% VEGF (angiogenic factor) Concentration at Baseline
+params.c_vas_conc_initial.Value = 150829;
+params.c_vas_conc_initial.Units = 'picogram/milliliter';
+params.c_vas_conc_initial.Notes = 'Baseline VEGF concentration (varied). From angiogenic_factor_baseline test statistic.';
 
 %% T Cell Parameters
 % Tumor-specific T cell clone number (TMB)
@@ -176,11 +200,15 @@ params.k_T_activation_per_APC.Value = 5e-7;  % Calibrated: 5× from baseline (1e
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
 params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
-% Clonal expansion burst size
-params.n_T_expansion_burst.Value = 800;  % Calibrated: 1.6× from baseline (500)
+% Clonal expansion burst size (= fold expansion per activated naive T cell)
+% LITERATURE MAPPING: Studies report "X-fold expansion" or "Y doublings" (fold = 2^Y)
+% This parameter IS the fold expansion: 1 naive T cell → n_T_expansion_burst effector cells
+% Example: 10 doublings = 2^10 = 1024-fold ≈ n_T_expansion_burst of 1000
+% Typical range for viral/tumor antigens: 100-10,000 fold (7-14 doublings)
+params.n_T_expansion_burst.Value = 800;  % ~10 doublings (2^10 ≈ 1000)
 params.n_T_expansion_burst.Units = 'dimensionless';
-params.n_T_expansion_burst.Notes = 'Number of daughter effector T cells produced per activated naive T cell (clonal expansion burst). Calibrated for PDAC (upper range for strong immune response)';
-params.n_T_expansion_burst.derivedFrom = 'Marzo et al. 2005 (PMID: 15746364); Kaech and Ahmed 2001 (PMID: 11357157) - range 100-1000';
+params.n_T_expansion_burst.Notes = 'Fold expansion: effector cells produced per activated naive T cell. 800 = ~9-10 doublings.';
+params.n_T_expansion_burst.derivedFrom = 'Marzo 2005 (PMID: 15746364); Kaech 2001 (PMID: 11357157) - range 100-1000 for tumor antigens';
 
 % === Mechanistic Tumor Killing Parameters ===
 % T cell motility in tumor (baseline measurement)
@@ -271,10 +299,20 @@ params.k_C_Tcell.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.k_Tcell.Value = 0.1;
 params.k_Tcell.Units = '1/day';
 params.k_Tcell.Notes = '(estimated)';
-% Rate of T Cell Death by Tregs
+% Rate of Treg-mediated CD8 T cell exhaustion (CD8 -> CD8_exh transition)
 params.k_Treg.Value = 0.1;
 params.k_Treg.Units = '1/day';
-params.k_Treg.Notes = '(estimated)';
+params.k_Treg.Notes = 'Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio';
+% Baseline exhaustion rate from chronic antigen exposure
+params.k_CD8_basal_exh.Value = 0.05;
+params.k_CD8_basal_exh.Units = '1/day';
+params.k_CD8_basal_exh.Notes = 'Baseline T cell exhaustion rate from chronic TCR stimulation (estimated, lower than death rate)';
+params.k_CD8_basal_exh.derivedFrom = {'estimated'};
+% Cancer cell number for half-maximal exhaustion induction
+params.K_C_exh.Value = 1e6;
+params.K_C_exh.Units = 'cell';
+params.K_C_exh.Notes = 'Cancer cell threshold for half-maximal exhaustion induction (estimated)';
+params.K_C_exh.derivedFrom = {'estimated'};
 
 %% IL2 Parameters
 % Degradation Rate
@@ -752,10 +790,18 @@ params.C_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837
 params.APC_PDL1.Value = 8e4*20/6*.45;
 params.APC_PDL1.Units = 'molecule';
 params.APC_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)';
-% PD1/PDL1 Concentration for Half-Maximal T Cell Killing
+% PD1-PDL1 complex density for half-maximal T cell inhibition
+% MECHANISTIC INTERPRETATION: This is the synapse density of PD1:PDL1/PDL2 complexes
+% (NOT total PD-1 or PD-L1 expression) at which T cell killing is 50% inhibited.
+% LITERATURE MAPPING:
+%   - PD-1 expression (MFI) and PD-L1 (% positive) don't directly give this
+%   - Checkpoint inhibitor efficacy depends on blocking this interaction
+%   - Can estimate from: dose-response of anti-PD1 drugs × known binding kinetics
+%   - Lower PD1_50 = T cells more sensitive to PD-1 inhibition (easier to exhaust)
+% For SBI: This parameter couples with PD-L1 expression levels on tumor/APC
 params.PD1_50.Value = 6;
 params.PD1_50.Units = 'molecule/micrometer^2';
-params.PD1_50.Notes = '(Jafarnejad 2019, PMID: 31236847)';
+params.PD1_50.Notes = 'PD1-PDL1 complex density for 50% T cell inhibition (Jafarnejad 2019, PMID: 31236847)';
 % Hill Coefficient for PD1/PDL1
 params.n_PD1.Value = 2;
 params.n_PD1.Units = 'dimensionless';
@@ -1286,14 +1332,26 @@ params.k_IL13_sec.Notes = '(Autenshlyus 2021, PMID: 34059727)';
 params.k_IL13_deg.Value = 0.05; % 20mins; 72 day^-1
 params.k_IL13_deg.Units = '1/minute';
 params.k_IL13_deg.Notes = '(Khodoun 2007, PMID: 17982031)';
-% M1 to M2 polarization rate
+% M1 to M2 polarization rate (MAXIMUM RATE interpretation)
+% This is the CEILING rate when anti-inflammatory cytokines (TGFb, IL-10, IL-6) saturate.
+% Model equation: k_M2_pol * Mac_M1 * [cytokine Hill terms]
+% Literature using various M2-polarizing stimuli (IL-4, IL-13, TGFb, tumor CM, EVs)
+% can estimate this ceiling if stimulation is strong (>> EC50).
+% Time-to-50%-polarization of 2-3 days under saturating conditions gives k ~ 0.1-0.3/day.
 params.k_M2_pol.Value = 0.1;
 params.k_M2_pol.Units = '1/day';
-params.k_M2_pol.Notes = '(estimated assuming that polarization takes roughly 2-3 days)';
-% M2 to M1 polarization rate
+params.k_M2_pol.Notes = '(Max rate under saturating anti-inflammatory stimulus; t_half ~2-3 days)';
+
+% M2 to M1 polarization rate (MAXIMUM RATE interpretation)
+% This is the CEILING rate when pro-inflammatory cytokines (IL-12, IFNg) saturate.
+% Model equation: k_M1_pol * Mac_M2 * [cytokine Hill terms]
+% Literature using various M1-polarizing stimuli (LPS+IFNg, CD40 agonists, GM-CSF)
+% can estimate this ceiling if stimulation is strong (>> EC50).
+% Different stimuli may activate different pathways (JAK-STAT vs NF-kB) but converge
+% on similar kinetics for full M1 commitment under saturating conditions.
 params.k_M1_pol.Value = 0.045;
 params.k_M1_pol.Units = '1/day';
-params.k_M1_pol.Notes = '(estimated based on the M1/M2 ratio)';
+params.k_M1_pol.Notes = '(Max rate under saturating pro-inflammatory stimulus; slower than M2 due to PDAC microenvironment)';
 % Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related)
 params.IL10_50.Value = 8;
 params.IL10_50.Units = 'picomolarity';
@@ -1326,10 +1384,20 @@ params.K_Mac_C.Notes = '(estimated)'; % Gardner 2020, PMID: 33209523
 params.K_T_C.Value = 1.2;
 params.K_T_C.Units = 'dimensionless';
 params.K_T_C.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
-% Dependence of Teff killing rate on Teff/Treg ratio
-params.K_T_Treg.Value = 11;
+% Treg:Teff ratio for 50% inhibition of T cell killing (PRIMARY parameter)
+% Directly measurable from suppression assays: "X% inhibition at Y:1 Treg:Teff"
+% Literature: Blood 2009 showed ~39% inhibition at 1:4 ratio (0.25) -> R50 ~ 0.3-0.4
+% Higher R50 = Tregs less suppressive; Lower R50 = Tregs more potent
+params.R50_Treg.Value = 0.31;
+params.R50_Treg.Units = 'dimensionless';
+params.R50_Treg.Notes = '(estimated from suppression assays; K_T_Treg = 1/R50_Treg)';
+% K_T_Treg is DERIVED from R50_Treg for use in model equations
+% Half-inhibition when Tregs/Teff = R50_Treg, i.e., when K_T_Treg * Tregs = Teff
+params.K_T_Treg.Value = [];
 params.K_T_Treg.Units = 'dimensionless';
-params.K_T_Treg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+params.K_T_Treg.Notes = '(derived: 1/R50_Treg; original: Robertson-Tessi 2012, PMID: 22051568)';
+params.K_T_Treg.Factors = ["R50_Treg"];
+params.K_T_Treg.Equation = '1/p(1)';
 % Macrophage Diameter
 params.D_Mcell.Value = 21;
 params.D_Mcell.Units = 'micrometer';
@@ -1608,20 +1676,42 @@ params.ECM_max.Units = 'milligram/milliliter';
 params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111: 3e-2 g/cm^3 = 30 mg/mL. Scaled to 1500 mg/mL for severe desmoplasia saturation.";
 params.ECM_max.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
 
-% ECM level for half-maximal carrying capacity inhibition (PDAC stromal constraint)
-params.ECM_50_Kmax.Value = 300;
+% ECM FRACTION parameters (PRIMARY - directly comparable to histological stromal fraction)
+% f_ECM = ECM_level / ECM_max represents desmoplasia severity (0=none, 1=max)
+% Literature reports stromal fraction 50-80% in PDAC; this maps to f_ECM ~ 0.5-0.8
+
+% Fraction of max ECM for 50% carrying capacity inhibition
+params.f_ECM_50_Kmax.Value = 0.2;  % 20% of max desmoplasia
+params.f_ECM_50_Kmax.Units = 'dimensionless';
+params.f_ECM_50_Kmax.Notes = 'Desmoplasia severity (fraction of ECM_max) for 50% carrying capacity reduction. 0.2 = moderate desmoplasia.';
+% Derived: ECM_50_Kmax = f_ECM_50_Kmax * ECM_max (computed in module)
+params.ECM_50_Kmax.Value = [];
 params.ECM_50_Kmax.Units = 'milligram/milliliter';
-params.ECM_50_Kmax.Notes = 'ECM level at which carrying capacity is reduced by 50% due to stromal constraints in PDAC. 300 mg/mL represents moderate desmoplasia.';
+params.ECM_50_Kmax.Notes = '(derived: f_ECM_50_Kmax * ECM_max)';
+params.ECM_50_Kmax.Factors = ["f_ECM_50_Kmax", "ECM_max"];
+params.ECM_50_Kmax.Equation = 'p(1)*p(2)';
 
-% half maximal concentration of ECM induced T cell exhaustion
-params.ECM_50_T_exh.Value = 300;
+% Fraction of max ECM for 50% T cell exhaustion
+params.f_ECM_50_T_exh.Value = 0.2;  % 20% of max desmoplasia
+params.f_ECM_50_T_exh.Units = 'dimensionless';
+params.f_ECM_50_T_exh.Notes = 'Desmoplasia severity for 50% T cell exhaustion effect. (Fitted to Ma 2022 Texh fraction ~15%)';
+% Derived: ECM_50_T_exh = f_ECM_50_T_exh * ECM_max
+params.ECM_50_T_exh.Value = [];
 params.ECM_50_T_exh.Units = 'milligram/milliliter';
-params.ECM_50_T_exh.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell 15%). 300 mg/mL ECM density.';
+params.ECM_50_T_exh.Notes = '(derived: f_ECM_50_T_exh * ECM_max)';
+params.ECM_50_T_exh.Factors = ["f_ECM_50_T_exh", "ECM_max"];
+params.ECM_50_T_exh.Equation = 'p(1)*p(2)';
 
-% half maximal concentration of ECM induced reduced Cancer cell killing due to reduced T cell motility
-params.ECM_50_T_mot.Value = 90;
+% Fraction of max ECM for 50% T cell motility reduction
+params.f_ECM_50_T_mot.Value = 0.06;  % 6% of max desmoplasia
+params.f_ECM_50_T_mot.Units = 'dimensionless';
+params.f_ECM_50_T_mot.Notes = 'Desmoplasia severity for 50% T cell motility inhibition. Lower threshold reflects early mechanical barrier effects.';
+% Derived: ECM_50_T_mot = f_ECM_50_T_mot * ECM_max
+params.ECM_50_T_mot.Value = [];
 params.ECM_50_T_mot.Units = 'milligram/milliliter';
-params.ECM_50_T_mot.Notes = '(Estimated). 90 mg/mL ECM density for half-maximal T cell motility reduction.';
+params.ECM_50_T_mot.Notes = '(derived: f_ECM_50_T_mot * ECM_max)';
+params.ECM_50_T_mot.Factors = ["f_ECM_50_T_mot", "ECM_max"];
+params.ECM_50_T_mot.Equation = 'p(1)*p(2)';
 % Molecular weight of collagen (legacy parameter, use MW_ECM for new code)
 params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';

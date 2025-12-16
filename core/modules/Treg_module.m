@@ -146,7 +146,7 @@ if (first_call)
 end
 
 try % only add once
-    k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units, 'Notes', 'Rate of T cell death by Tregs ');
+    k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units, 'Notes', params.k_Treg.Notes);
     k_Treg.UserData.Source = params.k_Treg.Notes;
         k_Treg.UserData.derivedFrom = params.k_Treg.derivedFrom;
 catch

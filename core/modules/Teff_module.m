@@ -151,6 +151,13 @@ k_C_Tcell.UserData.Source = params.k_C_Tcell.Notes;
 k_Tcell_ECM = addparameter(model,'k_Tcell_ECM',params.k_Tcell_ECM.Value,'ValueUnits',params.k_Tcell_ECM.Units, 'Notes', 'Rate of T cell exhaustion by ECM');
 k_Tcell_ECM.UserData.Source = params.k_Tcell_ECM.Notes;
     k_Tcell_ECM.UserData.derivedFrom = params.k_Tcell_ECM.derivedFrom;
+% Baseline exhaustion parameters (chronic antigen exposure)
+k_CD8_basal_exh = addparameter(model,'k_CD8_basal_exh',params.k_CD8_basal_exh.Value,'ValueUnits',params.k_CD8_basal_exh.Units, 'Notes', 'Baseline exhaustion rate from chronic TCR stimulation');
+k_CD8_basal_exh.UserData.Source = params.k_CD8_basal_exh.Notes;
+    k_CD8_basal_exh.UserData.derivedFrom = params.k_CD8_basal_exh.derivedFrom;
+K_C_exh = addparameter(model,'K_C_exh',params.K_C_exh.Value,'ValueUnits',params.K_C_exh.Units, 'Notes', 'Cancer cell number for half-maximal exhaustion induction');
+K_C_exh.UserData.Source = params.K_C_exh.Notes;
+    K_C_exh.UserData.derivedFrom = params.K_C_exh.derivedFrom;
 H_ECM_T_mot = addparameter(model,'H_ECM_T_mot',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for reduced cancer killing due to decreased T cell motility ');
 H_ECM_T_exh = addparameter(model,'H_ECM_T_exh',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ECM mediated T cell exhaustion');
 
@@ -163,7 +170,7 @@ H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionle
 % Rule will be added by fibroblast_module_enhanced if CXCL12 exists
 
 try % only add once
-    k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units, 'Notes', 'Rate of T cell death by Tregs ');
+    k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units, 'Notes', params.k_Treg.Notes);
     k_Treg.UserData.Source = params.k_Treg.Notes;
         k_Treg.UserData.derivedFrom = params.k_Treg.derivedFrom;
 catch
@@ -258,27 +265,31 @@ reaction = addreaction(model,'V_P.T -> null');
 reaction = addreaction(model,'V_LN.T -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_LN.T');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
+reaction = addreaction(model,'V_T.T -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_T.T');
     set(reaction,'Notes','T cell death in the tumor compartment');
+% Baseline T cell exhaustion from chronic antigen exposure (distinct from death)
+reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
+    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.T*C_total/(C_total+K_C_exh+cell)');
+    set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure');
 
 % T cell clearance upon Ag clearance
 reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_cell_clear*V_T.T*(Kc_rec/(C_total^2 + Kc_rec))');
     set(reaction,'Notes','T cell clearance upon antigen clearance');
 
-% T cell death from Treg
+% T cell exhaustion from Treg (Treg-mediated suppression -> exhausted phenotype)
 reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_Treg*V_T.T*Tregs_/(V_T.T+Tregs_+cell)');
-    set(reaction,'Notes','T cell death from Tregs');
-% T cell exhaustion from cancer
+    set(reaction,'Notes','T cell exhaustion from Tregs');
+% T cell exhaustion from cancer (PD-1/PD-L1 mediated)
 reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_Tcell*V_T.T*C_total/(C_total+V_T.T+cell)*H_PD1_C1');
-    set(reaction,'Notes','T cell death from cancer');
-% T cell exhaustion from ECM
+    set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated)');
+% T cell exhaustion from ECM (desmoplasia-induced)
 reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_Tcell_ECM*V_T.T*H_ECM_T_exh');
-    set(reaction,'Notes','T cell death from cancer');
+    set(reaction,'Notes','T cell exhaustion from ECM');
 % T cell exhaustion from APCs
 % reaction = addreaction(model,'V_T.T -> V_T.T_exh');
 %     set(reaction,'ReactionRate','k_Tcell*V_T.T*V_T.mAPC/(V_T.mAPC+V_T.APC+V_T.CD8+V_T.Treg+cell)*H_PD1_APC');
@@ -356,9 +367,20 @@ set(Tcell_rule,'Rule',[rule '+V_LN.' species_name]);
 K_T_C = addparameter(model,'K_T_C',params.K_T_C.Value,'ValueUnits',params.K_T_C.Units, 'Notes', 'Dependence of Teff killing rate on Teff/C ratio ');
 K_T_C.UserData.Source = params.K_T_C.Notes;
     K_T_C.UserData.derivedFrom = params.K_T_C.derivedFrom;
-K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',params.K_T_Treg.Units, 'Notes', 'Dependence of Teff killing rate on Teff/Treg ratio ');
+
+% R50_Treg: Treg:Teff ratio for 50% inhibition of killing (PRIMARY calibration parameter)
+% This is the measurable quantity from suppression assays
+R50_Treg = addparameter(model,'R50_Treg',params.R50_Treg.Value,'ValueUnits',params.R50_Treg.Units, 'Notes', 'Treg:Teff ratio for 50% inhibition of T cell killing');
+R50_Treg.UserData.Source = params.R50_Treg.Notes;
+    R50_Treg.UserData.derivedFrom = {params.R50_Treg.Notes};
+
+% K_T_Treg: Derived from R50_Treg for use in equations (K_T_Treg = 1/R50_Treg)
+% Kept for backward compatibility with equation structure
+K_T_Treg = addparameter(model,'K_T_Treg',params.K_T_Treg.Value,'ValueUnits',params.K_T_Treg.Units,'ConstantValue',false, 'Notes', 'Treg inhibition factor (derived: 1/R50_Treg)');
 K_T_Treg.UserData.Source = params.K_T_Treg.Notes;
     K_T_Treg.UserData.derivedFrom = params.K_T_Treg.derivedFrom;
+% Add rule to compute K_T_Treg from R50_Treg (ensures consistency if R50_Treg is varied)
+addrule(model, 'K_T_Treg = 1/R50_Treg', 'repeatedAssignment');
 % Mechanistic tumor killing parameters
 v_T_search_volume = addparameter(model,'v_T_search_volume',params.v_T_search_volume.Value,'ValueUnits',params.v_T_search_volume.Units, 'Notes', 'Volume searched by one T cell per day');
 v_T_search_volume.UserData.Source = params.v_T_search_volume.Notes;

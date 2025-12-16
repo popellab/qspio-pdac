@@ -100,7 +100,7 @@ try
     p = addparameter(model,'k_TGFb_Msec',params.k_TGFb_Msec.Value,'ValueUnits',params.k_TGFb_Msec.Units, 'Notes', 'Secretion rate of TGFb by macrophage in tumor compartment ');
     p.UserData.Source = params.k_TGFb_Msec.Notes;
         p.UserData.derivedFrom = params.k_TGFb_Msec.derivedFrom;
-    p = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units, 'Notes', 'Baseline TGFb level in breast tumor ');
+    p = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units, 'Notes', 'Baseline TGFb level in PDAC tumor ');
     p.UserData.Source = params.TGFbase.Notes;
 
         p.UserData.derivedFrom = params.TGFbase.derivedFrom;
