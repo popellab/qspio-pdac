@@ -51,8 +51,8 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false)
 
 %% Add Modules to the Model
 % Cancer Modules
-% Use C_initial parameter for starting cancer cell count (before equilibration)
-model = cancer_module(model,'C1',params_out,params_out.C_initial.Value);
+% Initial amount is a placeholder; set_baseline_populations sets actual value from density priors
+model = cancer_module(model,'C1',params_out,1);
 % model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
 model = Treg_module(model,params_out);
@@ -87,8 +87,7 @@ model = fibroblast_module_enhanced(model,params_out);
 
 model = gvax_module(model, params_out, 'add_cyclophosphamide', true);
 
-%% Set Baseline Populations for Equilibration
-% Initialize resident cell populations (PSCs, macrophages, MDSCs, etc.)
-% before running equilibration simulation
-fprintf('Setting baseline populations for PDAC microenvironment...\n');
-model = set_baseline_populations(model, params_out);
+%% Baseline Populations
+% Note: set_baseline_populations() is called in initial_conditions() after
+% variant parameters are applied. This ensures IC fraction parameters from
+% priors/variants are used correctly.
