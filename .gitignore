@@ -59,3 +59,4 @@ model_catalog.txt
 workflows/local_test.py
 
 validation-outputs
+notes/priors/

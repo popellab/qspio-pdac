@@ -1,36 +1,36 @@
 test_statistic_id,required_species,derived_species_description
 tumor_log_growth_rate_0_60d,V_T.C1,Compute tumor log growth rate over days 0-60.
-cd8_treg_ratio_baseline,"V_T.CD8,V_T.Treg",Compute baseline CD8/Treg ratio at day 7. Treg-dominant in PDAC (ratio 0.4-0.8).
+cd8_treg_ratio_baseline,"V_T.CD8,V_T.Treg",Compute baseline CD8/Treg ratio at day 7. Reflects balance of cytotoxic vs regulatory T cells.
 m1_m2_ratio_baseline,"V_T.Mac_M1,V_T.Mac_M2",Compute baseline M1/M2 macrophage ratio at day 7 (after immune equilibration).
 mdsc_cd8_ratio_baseline,"V_T.MDSC,V_T.CD8",Compute baseline MDSC:CD8 ratio at day 7 (after immune equilibration).
 apc_maturation_ratio_baseline,"V_T.mAPC,V_T.APC",Compute baseline fraction of mature APC at day 7 (after immune equilibration).
 exhausted_cd8_fraction_baseline,"V_T.CD8_exh,V_T.CD8",Compute baseline fraction of exhausted CD8 at day 7 (after immune equilibration).
-til_per_cancercell_baseline,"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1",Compute baseline TILs per cancer cell at day 7. PDAC is an immune desert with sparse TIL infiltration (~0.1%).
-tgfb_concentration_baseline,V_T.TGFb,Compute baseline TGF-β concentration at day 7 (pg/mL). PDAC typically 1-10 ng/mL.
-ccl2_concentration_baseline,V_T.CCL2,"Compute baseline CCL2 concentration at day 7 (pg/mL, after immune equilibration)."
+til_per_cancercell_baseline,"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1",Compute baseline TILs per cancer cell at day 7. Ratio of tumor-infiltrating lymphocytes to cancer cells.
+tgfb_concentration_baseline,V_T.TGFb,Compute baseline tumor TGF-β concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Cytokine involved in immunosuppression and fibrosis.
+ccl2_concentration_baseline,V_T.CCL2,Compute baseline tumor CCL2/MCP-1 concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Chemokine involved in monocyte and macrophage recruitment.
 apsc_qpsc_ratio_baseline,"V_T.aPSC,V_T.qPSC",Compute baseline aPSC/qPSC ratio at day 7 (stromal activation).
 ecm_density_baseline,"V_T.ECM,V_T",Compute baseline ECM density at day 7 (desmoplasia marker).
 cd8_density_baseline,"V_T.CD8,V_T",Compute baseline CD8+ T cell density at day 7 (cells/mm³).
-il6_concentration_baseline,V_T.IL6,Compute baseline IL-6 concentration at day 7 (pg/mL).
+il6_concentration_baseline,V_T.IL6,Compute baseline tumor IL-6 concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Pro-inflammatory cytokine involved in acute phase response.
 treg_density_baseline,"V_T.Treg,V_T",Compute baseline Treg density at day 7 (cells/mm³).
 tam_density_baseline,"V_T.Mac_M1,V_T.Mac_M2,V_T",Compute baseline total TAM density at day 7 (cells/mm³).
 tumor_volume_d7,V_T,Compute tumor volume at day 7 (cm³).
-th_treg_ratio_baseline,"V_T.Th,V_T.Treg",Compute baseline Th/Treg ratio at day 7. Th cells more abundant than Tregs in PDAC TME.
-stromal_fraction_baseline,"V_T.aPSC,V_T.qPSC,V_T.C1",Compute baseline PSC fraction at day 7 (PSCs / total cells). Note: true PDAC stroma is 40-60% of tumor volume but PSCs are a subset.
-mdsc_density_baseline,"V_T.MDSC,V_T",Compute baseline MDSC density at day 7 (cells/mm³). PDAC typically has high MDSC infiltration.
+th_treg_ratio_baseline,"V_T.Th,V_T.Treg",Compute baseline Th/Treg ratio at day 7. Reflects balance of helper vs regulatory CD4+ T cells.
+stromal_fraction_baseline,"V_T.aPSC,V_T.qPSC,V_T.C1",Compute baseline PSC fraction at day 7 (PSCs / total cells). PSCs are the cellular component of stroma.
+mdsc_density_baseline,"V_T.MDSC,V_T",Compute baseline MDSC density at day 7 (cells/mm³). Immunosuppressive myeloid cells.
 apc_density_baseline,"V_T.APC,V_T.mAPC,V_T",Compute baseline total APC density at day 7 (cells/mm³). Includes immature and mature APCs.
-ifng_concentration_baseline,V_T.IFNg,Compute baseline IFN-γ concentration at day 7 (pg/mL). Usually low in immunosuppressive PDAC TME.
-il10_concentration_baseline,V_T.IL10,Compute baseline IL-10 concentration at day 7 (pg/mL). Immunosuppressive cytokine elevated in PDAC.
+ifng_concentration_baseline,V_T.IFNg,Compute baseline tumor IFN-γ concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Pro-inflammatory cytokine produced by activated T cells and NK cells.
+il10_concentration_baseline,V_T.IL10,Compute baseline tumor IL-10 concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Immunosuppressive cytokine produced by Tregs and M2 macrophages.
 cancer_cell_density_baseline,"V_T.C1,V_T",Compute baseline cancer cell density at day 7 (cells/mm³). Reflects tumor cellularity.
-pdgf_concentration_baseline,V_T.PDGF,Compute baseline PDGF concentration at day 7 (pg/mL). Key PSC activator in PDAC.
+pdgf_concentration_baseline,V_T.PDGF,Compute baseline tumor PDGF concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Growth factor involved in PSC activation and fibrosis.
 th_density_baseline,"V_T.Th,V_T",Compute baseline CD4+ helper T cell density at day 7 (cells/mm³).
 apsc_density_baseline,"V_T.aPSC,V_T",Compute baseline activated PSC (CAF) density at day 7 (cells/mm³). Commonly measured by α-SMA IHC.
-il2_concentration_baseline,V_LN.IL2,Compute baseline IL-2 concentration at day 7 (pg/mL). Lymph node concentration (much higher than serum).
-cd4_cd8_ratio_baseline,"V_T.Th,V_T.Treg,V_T.CD8",Compute baseline CD4+/CD8+ ratio at day 7. CD4+ includes Th and Treg cells. Elevated in PDAC due to Treg infiltration.
+il2_concentration_baseline,V_LN.IL2,Compute baseline lymph node IL-2 concentration at day 7 (pg/mL). T cell growth factor.
+cd4_cd8_ratio_baseline,"V_T.Th,V_T.Treg,V_T.CD8",Compute baseline CD4+/CD8+ ratio at day 7. CD4+ includes Th and Treg cells.
 angiogenic_factor_baseline,V_T.c_vas,Compute baseline angiogenic factor (VEGF-like) concentration at day 7 (pg/mL).
 total_immune_density_baseline,"V_T.CD8,V_T.Th,V_T.Treg,V_T.Mac_M1,V_T.Mac_M2,V_T.MDSC,V_T","Compute baseline total immune cell density at day 7 (cells/mm³). Sum of T cells, macrophages, and MDSCs."
-cxcl12_concentration_baseline,V_T.CXCL12,Compute baseline CXCL12/SDF-1 concentration at day 7 (pg/mL). Key T cell exclusion chemokine elevated in PDAC.
-il12_concentration_baseline,V_T.IL12,"Compute baseline IL-12 concentration at day 7 (pg/mL). Pro-inflammatory cytokine from APCs/M1, usually low in PDAC."
+cxcl12_concentration_baseline,V_T.CXCL12,Compute baseline tumor CXCL12/SDF-1 concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Chemokine involved in T cell trafficking and produced by CAFs.
+il12_concentration_baseline,V_T.IL12,Compute baseline tumor IL-12 concentration at day 7 (pg/mL or pg/mg protein from tissue homogenate). Pro-inflammatory cytokine produced by APCs and M1 macrophages.
 microvessel_density_baseline,V_T.c_vas,Compute baseline microvessel density proxy at day 7 (vessels/mm²). Derived from angiogenic factor concentration.
 peripheral_cd4_count,"V_C.nTreg,V_C.Th,V_C.Treg","Compute peripheral blood CD4+ T cell count at day 7 (cells/µL). Includes naive Treg (nTreg), Th, and Treg."
 peripheral_cd8_count,"V_C.nCD8,V_C.CD8",Compute peripheral blood CD8+ T cell count at day 7 (cells/µL). Includes naive and activated CD8.

@@ -3,16 +3,18 @@ scenario_id: "baseline_no_treatment"
 scenario_context: |
   Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.
 
-# Structured dosing parameters for reference
-drugs: []  # No drugs in baseline scenario
+# Simulation configuration
+sim_config:
+  start_time: 0
+  stop_time: 90  # 90 days to capture growth dynamics
+  time_units: "day"
+  solver: "sundials"
+  abs_tolerance: 1.0e-9
+  rel_tolerance: 1.0e-6
 
-dosing_parameters: {}  # No dosing in baseline
-
-patient_parameters:
-  patient_weight: 70  # kg
-  patient_bsa: 1.9  # m²
-
-time_window: [0, 365]  # days
+# Dosing configuration - passed to schedule_dosing()
+dosing:
+  drugs: []  # No drugs in baseline scenario
 
 # Cancer type
 indication: "PDAC"

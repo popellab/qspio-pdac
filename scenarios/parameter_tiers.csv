@@ -1,0 +1,133 @@
+name,tier,category,rationale,calibration_priority
+k_C1_growth,1,tumor_dynamics,"Core tumor proliferation rate - directly determines tumor growth trajectory",1
+k_C1_death,1,tumor_dynamics,"Intrinsic tumor death rate - combined with growth determines net tumor expansion",2
+k_CD8,1,t_cell_effector,"CD8 T cell killing rate - central to immunotherapy efficacy",3
+p_T_kill_per_contact,1,t_cell_effector,"Kill probability per T cell-tumor contact - directly determines immune-mediated killing",4
+R50_Treg,1,immunosuppression,"Treg:Teff ratio for 50% killing inhibition - directly measurable from suppression assays",5
+k_Treg,1,immunosuppression,"Treg-mediated suppression rate constant - determines immunosuppression magnitude",6
+q_CD8_T_in,1,t_cell_trafficking,"CD8 T cell trafficking into tumor - rate-limiting for immune infiltration",7
+q_Treg_T_in,1,t_cell_trafficking,"Treg trafficking into tumor - determines suppressive cell infiltration",8
+k_M2_pol,1,tam_biology,"M2 macrophage polarization rate - pro-tumor TAM phenotype",9
+k_M1_pol,1,tam_biology,"M1 macrophage polarization rate - anti-tumor TAM phenotype",10
+k_MDSC_rec,1,myeloid_suppression,"MDSC recruitment rate - major immunosuppressive population",11
+f_ECM_50_T_mot,1,stroma_barrier,"Desmoplasia severity (fraction of max) for 50% T cell motility inhibition - directly measurable from histology",12
+k_psc_activation,1,stroma_dynamics,"PSC activation rate - drives desmoplasia and immunosuppression",13
+PD1_50,1,checkpoint,"PD-1 signaling half-maximal effect - checkpoint inhibitor target",14
+TGFb_50_Teff,1,cytokine_signaling,"TGF-beta EC50 for T effector suppression - key immunosuppressive cytokine",15
+initial_tumour_diameter,1,initial_condition,"Starting tumor size - sets scale for all dynamics",16
+k_Treg_pro,2,t_cell_dynamics,"Treg proliferation rate - affects Treg accumulation in tumor",17
+k_Treg_death,2,t_cell_dynamics,"Treg death rate - affects Treg persistence",18
+k_CD8_pro,2,t_cell_dynamics,"CD8 proliferation rate upon activation - expansion magnitude",19
+k_CD8_death,2,t_cell_dynamics,"CD8 death rate - affects effector persistence",20
+k_Mac_rec,2,tam_biology,"Macrophage recruitment rate - TAM accumulation",21
+k_Mac_death,2,tam_biology,"Macrophage death rate - TAM turnover",22
+k_MDSC_death,2,myeloid_suppression,"MDSC death rate - determines MDSC steady state with recruitment",23
+k_M1_phago,2,tam_biology,"M1 macrophage phagocytosis rate - anti-tumor activity",24
+K_Mac_C,2,tam_biology,"Macrophage-cancer cell interaction constant",25
+n_T_expansion_burst,2,t_cell_dynamics,"T cell expansion burst size - clonal expansion magnitude",26
+k_T_activation_per_APC,2,antigen_presentation,"T cell activation rate per APC contact - priming efficiency",27
+v_T_search_volume,2,t_cell_dynamics,"T cell search volume - contact rate with targets",28
+k_Th_Treg,2,t_cell_dynamics,"Th to Treg conversion rate - peripheral tolerance",29
+k_Th_act,2,t_cell_dynamics,"Th activation rate - helper T cell response",30
+k_Treg_act,2,t_cell_dynamics,"Treg activation rate",31
+f_ECM_50_T_exh,2,stroma_barrier,"Desmoplasia severity (fraction of max) for 50% T cell exhaustion effect",32
+k_ECM_apsc_sec,2,stroma_dynamics,"ECM secretion rate by activated PSC - desmoplasia driver",33
+k_ECM_qpsc_sec,2,stroma_dynamics,"ECM secretion rate by quiescent PSC",34
+k_ECM_deg,2,stroma_dynamics,"ECM degradation rate - matrix turnover",35
+k_apsc_death,2,stroma_dynamics,"Activated PSC death rate",36
+k_qpsc_death,2,stroma_dynamics,"Quiescent PSC death rate",37
+k_TGFb_Tsec,2,cytokine_production,"TGF-beta secretion by T cells",38
+TGFb_50,2,cytokine_signaling,"TGF-beta EC50 for general effects",39
+k_CCL2_sec,2,cytokine_production,"CCL2 secretion rate - myeloid chemoattractant",40
+CCL2_50,2,cytokine_signaling,"CCL2 EC50 for myeloid recruitment",41
+r_PDL1_IFNg,2,checkpoint,"PD-L1 upregulation by IFN-gamma - adaptive resistance",42
+C1_PDL1_base,2,checkpoint,"Baseline PD-L1 expression on tumor cells",43
+K0,2,tumor_dynamics,"Tumor carrying capacity parameter",44
+k_Tcell_ECM,2,stroma_barrier,"T cell-ECM interaction rate",45
+k_CD8_basal_exh,2,t_cell_dynamics,"Baseline T cell exhaustion rate from chronic antigen exposure",46
+K_C_exh,2,t_cell_dynamics,"Cancer cell threshold for half-maximal exhaustion induction",47
+k_GVAX_clearance,2,gvax_treatment,"GVAX vaccine clearance rate - treatment specific",48
+k_GMCSF_prod,2,gvax_treatment,"GM-CSF production by GVAX cells",47
+k_APC_recruit_ID,2,gvax_treatment,"APC recruitment at injection site",48
+k_APC_mature_ID,2,gvax_treatment,"APC maturation at injection site",49
+k_APC_mat,3,antigen_presentation,"APC maturation rate",50
+k_APC_mig,3,antigen_presentation,"APC migration rate to lymph node",51
+k_mAPC_death,3,antigen_presentation,"Mature APC death rate",52
+k_IFNg_Tsec,3,cytokine_production,"IFN-gamma secretion by T cells",53
+IFNg_50,3,cytokine_signaling,"IFN-gamma EC50",54
+k_IFNg_deg,3,cytokine_degradation,"IFN-gamma degradation rate",55
+k_IL2_sec,3,cytokine_production,"IL-2 secretion rate",56
+IL2_50,3,cytokine_signaling,"IL-2 EC50 for T cell effects",57
+IL2_50_Treg,3,cytokine_signaling,"IL-2 EC50 for Treg effects",58
+k_IL2_deg,3,cytokine_degradation,"IL-2 degradation rate",59
+k_IL2_cons,3,cytokine_consumption,"IL-2 consumption rate by T cells",60
+k_IL10_sec,3,cytokine_production,"IL-10 secretion rate - immunosuppressive",61
+IL10_50,3,cytokine_signaling,"IL-10 EC50",62
+k_IL6_sec_apsc,3,cytokine_production,"IL-6 secretion by activated PSC",63
+IL6_50_MDSC,3,cytokine_signaling,"IL-6 EC50 for MDSC effects",64
+IL6_50_M2,3,cytokine_signaling,"IL-6 EC50 for M2 polarization",65
+k_TGFb_sec_apsc,3,cytokine_production,"TGF-beta secretion by activated PSC",66
+k_TGFb_Msec,3,cytokine_production,"TGF-beta secretion by macrophages",67
+k_NO_sec,3,mdsc_mechanism,"Nitric oxide secretion by MDSC",68
+NO_50_Teff,3,mdsc_mechanism,"NO EC50 for T effector suppression",69
+k_ArgI_sec,3,mdsc_mechanism,"Arginase I secretion by MDSC",70
+ArgI_50_Teff,3,mdsc_mechanism,"Arginase EC50 for T effector suppression",71
+ArgI_50_Treg,3,mdsc_mechanism,"Arginase EC50 for Treg effects",72
+k_CXCL12_sec,3,chemokine,"CXCL12 secretion rate",73
+CXCL12_50_Texcl,3,chemokine,"CXCL12 EC50 for T cell exclusion",74
+k_CD4_pro,3,t_cell_dynamics,"CD4 T cell proliferation rate",75
+k_CD4_death,3,t_cell_dynamics,"CD4 T cell death rate",76
+k_apsc_prolif,3,stroma_dynamics,"Activated PSC proliferation rate",77
+k_vas_Csec,3,angiogenesis,"Angiogenic factor secretion by cancer cells",78
+k_vas_Msec,3,angiogenesis,"Angiogenic factor secretion by macrophages",79
+k_vas_apsc_sec,3,angiogenesis,"Angiogenic factor secretion by activated PSC",80
+k_vas_deg,3,angiogenesis,"Angiogenic factor degradation rate",81
+c_vas_50,3,angiogenesis,"Angiogenic factor EC50",82
+k_IL12_sec,3,cytokine_production,"IL-12 secretion rate",83
+k_IL12_Msec,3,cytokine_production,"IL-12 secretion by macrophages",84
+IL12_50,3,cytokine_signaling,"IL-12 EC50",85
+k_PDGF_sec,3,growth_factor,"PDGF secretion rate",86
+PDGF_50,3,growth_factor,"PDGF EC50 for PSC activation",87
+k_GMCSF_deg,3,gvax_treatment,"GM-CSF degradation rate",88
+EC50_GMCSF,3,gvax_treatment,"GM-CSF EC50 for APC effects",89
+EC50_P1_mature,3,gvax_treatment,"Antigen EC50 for APC maturation",90
+k_APC_mig_ID_LN,3,gvax_treatment,"APC migration from injection to LN",91
+K_mig,3,gvax_treatment,"APC migration saturation constant",92
+y_Ag_per_cell,3,gvax_treatment,"Antigen per GVAX cell",93
+k_P1_deg_ID,3,gvax_treatment,"Antigen degradation at injection site",94
+k_Cy_clear,3,gvax_treatment,"Cyclophosphamide clearance",95
+k_Cy_Treg_deplete,3,gvax_treatment,"Cy-mediated Treg depletion rate",96
+Cy_50_Treg,3,gvax_treatment,"Cy EC50 for Treg depletion",97
+k_CCL2_deg,4,cytokine_degradation,"CCL2 degradation rate - well characterized",98
+TGFbase,4,cytokine_baseline,"Baseline TGF-beta concentration",99
+k_cell_clear,4,general_kinetics,"Dead cell clearance rate",100
+k_K_g,4,tumor_dynamics,"Gompertz growth rate parameter",101
+Kc_rec,4,tumor_dynamics,"Cancer cell recognition constant",102
+ECM_50_Kmax,4,stroma_effect,"ECM effect on carrying capacity",103
+k_psc_encounter,4,stroma_dynamics,"PSC-cancer cell encounter rate",104
+k_psc_const,4,stroma_dynamics,"PSC homeostatic constant",105
+N_IL2_CD4,4,hill_coefficient,"Hill coefficient for IL-2 effect on CD4",106
+N_IL2_CD8,4,hill_coefficient,"Hill coefficient for IL-2 effect on CD8",107
+n_CD8_clones,4,clonal_structure,"Number of CD8 T cell clones",108
+n_Treg_clones,4,clonal_structure,"Number of Treg clones",109
+N0,4,hill_coefficient,"Baseline Hill coefficient",110
+N_costim,4,hill_coefficient,"Costimulation Hill coefficient",111
+Q_nTreg_thym,4,homeostasis,"Thymic naive Treg output rate",112
+Q_nCD8_thym,4,homeostasis,"Thymic naive CD8 output rate",113
+APC0_T,4,homeostasis,"Baseline APC in tumor",114
+APC0_LN,4,homeostasis,"Baseline APC in lymph node",115
+C1_density_initial,5,initial_condition,"Initial cancer cell density",116
+CD8_density_initial,5,initial_condition,"Initial CD8 T cell density in tumor",117
+Treg_density_initial,5,initial_condition,"Initial Treg density in tumor",118
+Th_density_initial,5,initial_condition,"Initial Th cell density in tumor",119
+MDSC_density_initial,5,initial_condition,"Initial MDSC density in tumor",120
+TAM_density_initial,5,initial_condition,"Initial TAM density in tumor",121
+m1_m2_ratio_initial,5,initial_condition,"Initial M1/M2 macrophage ratio",122
+aPSC_density_initial,5,initial_condition,"Initial activated PSC density",123
+qPSC_density_initial,5,initial_condition,"Initial quiescent PSC density",124
+APC_density_initial,5,initial_condition,"Initial APC density in tumor",125
+apc_maturation_ratio_initial,5,initial_condition,"Initial fraction of mature APC",126
+ECM_fraction_initial,5,initial_condition,"Initial ECM fraction",127
+CCL2_conc_initial,5,initial_condition,"Initial CCL2 concentration",128
+TGFb_conc_initial,5,initial_condition,"Initial TGF-beta concentration",129
+c_vas_conc_initial,5,initial_condition,"Initial angiogenic factor concentration",130
