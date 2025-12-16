@@ -1,0 +1,903 @@
+test_statistic_id,output_unit,median,iqr,units,required_species,model_output_code
+angiogenic_factor_baseline,picogram / milliliter,150828.952,157250.1987,pg/mL,V_T.c_vas,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline angiogenic factor (VEGF-like) concentration at day 7.
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.c_vas' as Pint quantity (pg/mL)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: VEGF concentration at day 7 (pg/mL)
+    """"""
+    if 'V_T.c_vas' not in species_dict:
+        raise KeyError(""species_dict missing 'V_T.c_vas'"")
+    c_vas = species_dict['V_T.c_vas']
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    return np.interp(target_t, time, c_vas)
+"
+apc_density_baseline,cell / millimeter**3,2711.395386,2197.196437,cells/mm^3,"V_T.APC,V_T.mAPC,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline total APC density at day 7 in tumor (cells/mm^3).
+
+    Mapping to model species: total APC = V_T.APC (immature DC) + V_T.mAPC (mature DC).
+    Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.APC', 'V_T.mAPC' (arrays), 'initial_tumour_diameter' (scalar)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: cells/mm^3 at t=7 days
+    """"""
+    for key in [""V_T.APC"", ""V_T.mAPC""]:
+        if key not in species_dict:
+            raise KeyError(f""Missing species {key} in species_dict"")
+    apc = species_dict[""V_T.APC""]
+    mapc = species_dict[""V_T.mAPC""]
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    apc_d7 = np.interp(target_t, time, apc)
+    mapc_d7 = np.interp(target_t, time, mapc)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Total cells / volume -> density
+    total_cells = apc_d7 + mapc_d7
+    density = total_cells / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+apc_maturation_ratio_baseline,dimensionless,0.33,0.45,fraction (mature APC / total APC),"V_T.mAPC,V_T.APC","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return fraction of mature APC in tumor at day 7.
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.mAPC' and 'V_T.APC' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: fraction of mature APC (dimensionless)
+    """"""
+    mAPC = species_dict['V_T.mAPC']
+    iAPC = species_dict['V_T.APC']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    mAPC_d7 = np.interp(target_t, time, mAPC)
+    iAPC_d7 = np.interp(target_t, time, iAPC)
+
+    # Compute fraction (units cancel)
+    total = mAPC_d7 + iAPC_d7
+    if total.magnitude <= 1e-12:
+        return 0.0 * ureg.dimensionless
+    frac = mAPC_d7 / total
+    # Clip to [0, 1]
+    frac_clipped = max(min(frac.magnitude, 0.999999), 0.0)
+    return frac_clipped * ureg.dimensionless
+"
+apsc_density_baseline,cell / millimeter**3,242121.0636,365939.0924,cells/mm^3,"V_T.aPSC,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline activated PSC (CAF) density at model day 7 in cells/mm^3.
+
+    Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.aPSC' (array) and 'initial_tumour_diameter' (scalar)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: aPSC density at day 7 (cells/mm^3)
+    """"""
+    apsc = species_dict['V_T.aPSC']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    apsc_d7 = np.interp(target_t, time, apsc)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = cells / volume
+    density = apsc_d7 / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+apsc_qpsc_ratio_baseline,dimensionless,3.47717628,0.9343662936,dimensionless (aPSC/qPSC),"V_T.aPSC,V_T.qPSC","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute aPSC/qPSC ratio at day 7 from a QSPIO_PDAC simulation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.aPSC' and 'V_T.qPSC' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: ratio aPSC/qPSC at t=7 days (dimensionless)
+    """"""
+    if 'V_T.aPSC' not in species_dict or 'V_T.qPSC' not in species_dict:
+        raise KeyError('species_dict must contain V_T.aPSC and V_T.qPSC')
+
+    aPSC = species_dict['V_T.aPSC']
+    qPSC = species_dict['V_T.qPSC']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    aPSC_d7 = np.interp(target_t, time, aPSC)
+    qPSC_d7 = np.interp(target_t, time, qPSC)
+
+    # Avoid division by zero
+    if qPSC_d7.magnitude <= 1e-12:
+        return np.inf * ureg.dimensionless
+
+    # Ratio - units cancel
+    return aPSC_d7 / qPSC_d7
+"
+cancer_cell_density_baseline,cell / millimeter**3,376309.584,250054.4571,cells/mm^3,"V_T.C1,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline cancer cell density at day 7 (cells/mm^3).
+
+    Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.C1' (array) and 'initial_tumour_diameter' (scalar)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: cancer cell density at day 7 (cells/mm^3)
+    """"""
+    c1 = species_dict['V_T.C1']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    c1_d7 = np.interp(target_t, time, c1)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = cells / volume
+    density = c1_d7 / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+ccl2_concentration_baseline,picogram / milliliter,184154.983,238516.3338,pg/mL,V_T.CCL2,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor CCL2 concentration (pg/mL) at day 7.
+
+    Model outputs V_T.CCL2 in nanomolarity (nM).
+    Conversion: pg/mL = nM * MW(Da)
+    CCL2 MW = 8700 Da (mature, unglycosylated human CCL2/MCP-1)
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.CCL2' as Pint quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: CCL2 concentration at day 7 (pg/mL)
+    """"""
+    MW_CCL2 = 8700.0 * ureg('dalton')
+    ccl2 = species_dict['V_T.CCL2']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    ccl2_d7 = np.interp(target_t, time, ccl2)
+
+    # Convert nM to pg/mL: nM * MW(Da) = pg/mL
+    # 1 nM = 1e-9 mol/L, MW in Da = g/mol, so nM * Da = ng/L = pg/mL
+    ccl2_pg_mL = ccl2_d7.magnitude * MW_CCL2.magnitude * ureg('pg/mL')
+    return ccl2_pg_mL
+"
+cd4_cd8_ratio_baseline,dimensionless,2.017342298,0.3816883798,unitless ratio (CD4+/CD8+),"V_T.Th,V_T.Treg,V_T.CD8","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return (Th + Treg) / CD8 in tumor at model day 7 (unitless).
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.Th', 'V_T.Treg', 'V_T.CD8' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: CD4+/CD8+ ratio (dimensionless)
+    """"""
+    th = species_dict['V_T.Th']
+    treg = species_dict['V_T.Treg']
+    cd8 = species_dict['V_T.CD8']
+
+    # Interpolate each species to day 7
+    target_t = 7.0 * ureg.day
+    th_d7 = np.interp(target_t, time, th)
+    treg_d7 = np.interp(target_t, time, treg)
+    cd8_d7 = np.interp(target_t, time, cd8)
+
+    # Avoid division by zero
+    if cd8_d7.magnitude <= 1e-12:
+        return np.inf * ureg.dimensionless
+
+    # Ratio - units cancel
+    return (th_d7 + treg_d7) / cd8_d7
+"
+cd8_density_baseline,cell / millimeter**3,34831.46353,34805.24881,cells/mm^3,"V_T.CD8,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return intratumoral CD8+ T cell density (cells/mm^3) at model day 7.
+
+    Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.CD8' (array) and 'initial_tumour_diameter' (scalar)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: CD8 density at day 7 (cells/mm^3)
+    """"""
+    cd8 = species_dict['V_T.CD8']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    cd8_d7 = np.interp(target_t, time, cd8)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = cells / volume
+    density = cd8_d7 / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+cd8_treg_ratio_baseline,dimensionless,4.2,7.0,dimensionless,"V_T.CD8,V_T.Treg","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute baseline CD8/Treg ratio at day 7 from model simulation.
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.CD8' and 'V_T.Treg' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: CD8/Treg ratio at day 7 (dimensionless)
+    """"""
+    cd8 = species_dict.get('V_T.CD8')
+    treg = species_dict.get('V_T.Treg')
+    if cd8 is None or treg is None:
+        raise ValueError('species_dict must contain V_T.CD8 and V_T.Treg')
+    # interpolate to exact day 7
+    target_t = 7.0 * ureg.day
+    cd8_7 = np.interp(target_t, time, cd8)
+    treg_7 = np.interp(target_t, time, treg)
+    # avoid divide by zero
+    if treg_7.magnitude <= 0:
+        return np.nan * ureg.dimensionless
+    return cd8_7 / treg_7
+"
+ecm_density_baseline,dimensionless,0.2219450827,0.04456938927,fraction of tumor volume (0–1),"V_T.ECM,V_T","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return ECM volume fraction in tumor at day 7.
+
+    Model outputs V_T.ECM / V_T in mg/mL (ECM mass per tumor volume).
+    Literature reports collagen area fraction (~volume fraction) as 0-1.
+
+    Conversion: volume_fraction = (mg/mL) / collagen_density
+    Collagen type I density ~ 1.4 g/mL = 1400 mg/mL
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.ECM' (mg) and 'V_T' (mL) as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: ECM volume fraction at day 7 (dimensionless, 0-1)
+    """"""
+    COLLAGEN_DENSITY = 1400.0 * ureg('mg/mL')
+
+    if 'V_T.ECM' not in species_dict or 'V_T' not in species_dict:
+        return np.nan * ureg.dimensionless
+
+    vt_ecm = species_dict['V_T.ECM']
+    vt = species_dict['V_T']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    vtecm7 = np.interp(target_t, time, vt_ecm)
+    vt7 = np.interp(target_t, time, vt)
+
+    if vt7.magnitude <= 0:
+        return np.nan * ureg.dimensionless
+
+    # ECM_level = V_T.ECM / V_T is in mg/mL
+    ecm_mg_per_mL = vtecm7 / vt7
+
+    # Convert to volume fraction
+    volume_fraction = ecm_mg_per_mL / COLLAGEN_DENSITY
+    return volume_fraction.to(ureg.dimensionless)
+"
+exhausted_cd8_fraction_baseline,dimensionless,0.284,0.2407,fraction (0-1),"V_T.CD8_exh,V_T.CD8","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute baseline fraction of exhausted CD8 in tumor at day 7.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.CD8_exh' and 'V_T.CD8' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: fraction in [0,1] (dimensionless)
+    """"""
+    y_exh = species_dict.get('V_T.CD8_exh')
+    y_cd8 = species_dict.get('V_T.CD8')
+
+    if y_exh is None or y_cd8 is None:
+        raise ValueError('species_dict must contain V_T.CD8_exh and V_T.CD8')
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    exh_7 = np.interp(target_t, time, y_exh)
+    cd8_7 = np.interp(target_t, time, y_cd8)
+
+    denom = exh_7 + cd8_7
+    if denom.magnitude <= 0:
+        return 0.0 * ureg.dimensionless
+
+    # Ratio - units cancel
+    return exh_7 / denom
+"
+ifng_concentration_baseline,picogram / milliliter,60.47115168,75.24144454,pg/mL,V_T.IFNg,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor IFN-gamma concentration (pg/mL) at day 7.
+
+    Model outputs V_T.IFNg in nanomolarity (nM).
+    Conversion: pg/mL = nM * MW(Da)
+    IFN-gamma MW = 17000 Da (monomer; functional homodimer ~34 kDa)
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.IFNg' as Pint quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: IFN-gamma concentration at day 7 (pg/mL)
+    """"""
+    MW_IFNG = 17000.0 * ureg('dalton')
+    y_nM = species_dict['V_T.IFNg']
+
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    ifng_nM = np.interp(target_t, time, y_nM)
+
+    # Convert nM to pg/mL: nM * MW(Da) = pg/mL
+    ifng_pg_mL = ifng_nM.magnitude * MW_IFNG.magnitude * ureg('pg/mL')
+    return ifng_pg_mL
+"
+il10_concentration_baseline,picogram / milligram,0.9238975474,0.5261685625,pg/mg,V_T.IL10,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor IL-10 at day 7 expressed as pg/mg protein.
+
+    Model outputs V_T.IL10 in nanomolarity (nM).
+    Conversion steps:
+      1. nM to pg/mL: pg/mL = nM * MW(Da)
+      2. pg/mL to pg/mg protein: divide by tissue protein density
+
+    IL-10 MW = 18000 Da (monomer ~18 kDa, homodimer ~36 kDa)
+    Tissue protein density = 100 mg protein / mL tumor (assumption)
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.IL10' as Pint quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: IL-10 concentration at day 7 (pg/mg protein)
+    """"""
+    MW_IL10 = 18000.0 * ureg('dalton')
+    PROTEIN_DENSITY = 100.0 * ureg('mg/mL')
+
+    y_nM = species_dict['V_T.IL10']
+
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    il10_nM = np.interp(target_t, time, y_nM)
+
+    # Convert nM to pg/mL, then to pg/mg protein
+    il10_pg_per_mL = il10_nM.magnitude * MW_IL10.magnitude * ureg('pg/mL')
+    il10_pg_per_mg = il10_pg_per_mL / PROTEIN_DENSITY
+    return il10_pg_per_mg.to(ureg('pg/mg'))
+"
+il6_concentration_baseline,picogram / milligram,41.05003988,73.70944128,pg/mg,V_T.IL6,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor IL-6 at day 7 expressed as pg/mg protein.
+
+    Model outputs V_T.IL6 in nanomolarity (nM).
+    Conversion steps:
+      1. nM to pg/mL: pg/mL = nM * MW(Da)
+      2. pg/mL to pg/mg protein: divide by tissue protein density
+
+    IL-6 MW = 21000 Da
+    Tissue protein density = 100 mg protein / mL tumor (assumption)
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.IL6' as Pint quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: IL-6 concentration at day 7 (pg/mg protein)
+    """"""
+    MW_IL6 = 21000.0 * ureg('dalton')
+    PROTEIN_DENSITY = 100.0 * ureg('mg/mL')
+
+    y_nM = species_dict['V_T.IL6']
+
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    il6_nM = np.interp(target_t, time, y_nM)
+
+    # Convert nM to pg/mL, then to pg/mg protein
+    il6_pg_per_mL = il6_nM.magnitude * MW_IL6.magnitude * ureg('pg/mL')
+    il6_pg_per_mg = il6_pg_per_mL / PROTEIN_DENSITY
+    return il6_pg_per_mg.to(ureg('pg/mg'))
+"
+m1_m2_ratio_baseline,dimensionless,0.756,1.286,ratio (dimensionless),"V_T.Mac_M1,V_T.Mac_M2","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute baseline M1/M2 macrophage ratio in tumor at day 7.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.Mac_M1' and 'V_T.Mac_M2' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: M1/M2 ratio (dimensionless)
+    """"""
+    mac_m1 = species_dict['V_T.Mac_M1']
+    mac_m2 = species_dict['V_T.Mac_M2']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    m1_t = np.interp(target_t, time, mac_m1)
+    m2_t = np.interp(target_t, time, mac_m2)
+
+    # Avoid division by zero
+    if m2_t.magnitude <= 1e-12:
+        return np.inf * ureg.dimensionless
+
+    # Ratio - units cancel
+    return m1_t / m2_t
+"
+mdsc_cd8_ratio_baseline,dimensionless,0.066,0.01958,dimensionless (MDSC/CD8),"V_T.MDSC,V_T.CD8","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute intratumoral MDSC:CD8 ratio at day 7.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.MDSC' and 'V_T.CD8' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: MDSC/CD8 ratio (dimensionless)
+    """"""
+    mdsc = species_dict['V_T.MDSC']
+    cd8 = species_dict['V_T.CD8']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    mdsc_d7 = np.interp(target_t, time, mdsc)
+    cd8_d7 = np.interp(target_t, time, cd8)
+
+    if cd8_d7.magnitude <= 0:
+        return np.nan * ureg.dimensionless
+
+    # Ratio - units cancel
+    return mdsc_d7 / cd8_d7
+"
+mdsc_density_baseline,cell / millimeter**3,12789.20681,54981.29158,cells/mm^3,"V_T.MDSC,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline tumor MDSC density (cells/mm³) at day 7.
+
+    Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.MDSC' (array) and 'initial_tumour_diameter' (scalar)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: MDSC density at day 7 (cells/mm³)
+    """"""
+    mdsc = species_dict['V_T.MDSC']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    mdsc_d7 = np.interp(target_t, time, mdsc)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = cells / volume
+    density = mdsc_d7 / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+stromal_fraction_baseline,dimensionless,0.552003458,0.3900257134,fraction (0-1) of tumor cells,"V_T.aPSC,V_T.qPSC,V_T.C1","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute baseline PSC fraction at day 7.
+
+    Test statistic = (aPSC + qPSC) / (aPSC + qPSC + C1) evaluated at day 7.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.aPSC', 'V_T.qPSC', 'V_T.C1' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: PSC fraction (dimensionless)
+    """"""
+    aPSC = species_dict['V_T.aPSC']
+    qPSC = species_dict['V_T.qPSC']
+    C1 = species_dict['V_T.C1']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    aPSC7 = np.interp(target_t, time, aPSC)
+    qPSC7 = np.interp(target_t, time, qPSC)
+    C17 = np.interp(target_t, time, C1)
+
+    total = aPSC7 + qPSC7 + C17
+    if total.magnitude <= 0:
+        return np.nan * ureg.dimensionless
+
+    # Fraction - units cancel
+    return (aPSC7 + qPSC7) / total
+"
+tam_density_baseline,cell / millimeter**3,8747.199591,9985.210916,cells/mm^3,"V_T.Mac_M1,V_T.Mac_M2,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute baseline total TAM density (cells/mm³) at day 7.
+
+    Uses geometric tumor volume from initial_tumour_diameter.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.Mac_M1', 'V_T.Mac_M2', 'initial_tumour_diameter'
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: TAM density at day 7 (cells/mm³)
+    """"""
+    m1 = species_dict['V_T.Mac_M1']
+    m2 = species_dict['V_T.Mac_M2']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    m1_d7 = np.interp(target_t, time, m1)
+    m2_d7 = np.interp(target_t, time, m2)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = (M1 + M2) / volume
+    density = (m1_d7 + m2_d7) / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+tgfb_concentration_baseline,picogram / milliliter,2082.569114,3087.207126,pg/mL,V_T.TGFb,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor TGF-beta concentration (pg/mL) at day 7.
+
+    Model outputs V_T.TGFb in nanomolarity (nM).
+    Conversion: pg/mL = nM * MW(Da)
+    TGF-beta MW = 25000 Da (active dimer ~25 kDa)
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.TGFb' as Pint quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: TGF-beta concentration at day 7 (pg/mL)
+    """"""
+    MW_TGFB = 25000.0 * ureg('dalton')
+    y_nM = species_dict['V_T.TGFb']
+
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    tgfb_nM = np.interp(target_t, time, y_nM)
+
+    # Convert nM to pg/mL
+    tgfb_pg_mL = tgfb_nM.magnitude * MW_TGFB.magnitude * ureg('pg/mL')
+    return tgfb_pg_mL
+"
+th_density_baseline,cell / millimeter**3,8028.259067,14971.18766,cells/mm^3,"V_T.Th,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline tumor CD4+ helper T cell density (cells/mm³) at day 7.
+
+    Uses geometric tumor volume from initial_tumour_diameter.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.Th' and 'initial_tumour_diameter'
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: Th density at day 7 (cells/mm³)
+    """"""
+    th = species_dict['V_T.Th']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    th_d7 = np.interp(target_t, time, th)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = cells / volume
+    density = th_d7 / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+th_treg_ratio_baseline,dimensionless,4.725554747,2.129489436,ratio (unitless),"V_T.Th,V_T.Treg","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return baseline Th/Treg ratio in tumor at model day 7.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.Th' and 'V_T.Treg' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: Th/Treg ratio (dimensionless)
+    """"""
+    th = species_dict['V_T.Th']
+    treg = species_dict['V_T.Treg']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    th_d7 = np.interp(target_t, time, th)
+    treg_d7 = np.interp(target_t, time, treg)
+
+    # Avoid divide-by-zero
+    if treg_d7.magnitude <= 1e-12:
+        return np.nan * ureg.dimensionless
+
+    # Ratio - units cancel
+    ratio = th_d7 / treg_d7
+    return ratio.to(ureg.dimensionless)
+"
+til_per_cancercell_baseline,dimensionless,0.06545,0.0923,CD8+ cells per cancer cell (unitless),"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute baseline intratumoral CD8+ TILs per cancer cell at day 7.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.CD8' and 'V_T.C1' as Pint quantities
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: CD8+ TILs per cancer cell (dimensionless ratio)
+    """"""
+    cd8 = species_dict['V_T.CD8']
+    ccell = species_dict['V_T.C1']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    cd8_d7 = np.interp(target_t, time, cd8)
+    ccell_d7 = np.interp(target_t, time, ccell)
+
+    # Avoid divide-by-zero
+    if ccell_d7.magnitude <= 0:
+        return np.nan * ureg.dimensionless
+
+    # Ratio - units cancel (cells/cells)
+    ratio = cd8_d7 / ccell_d7
+    return ratio.to(ureg.dimensionless)
+"
+treg_density_baseline,cell / millimeter**3,2416.007849,2831.37903,cells/mm^3,"V_T.Treg,initial_tumour_diameter","import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor Treg density (cells/mm³) at day 7.
+
+    Uses geometric tumor volume from initial_tumour_diameter.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.Treg' and 'initial_tumour_diameter'
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: Treg density at day 7 (cells/mm³)
+    """"""
+    treg = species_dict['V_T.Treg']
+    diameter = species_dict['initial_tumour_diameter']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    treg_d7 = np.interp(target_t, time, treg)
+
+    # Geometric tumor volume
+    vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+    if vol_geo.magnitude <= 0:
+        return np.nan * ureg('cell / mm**3')
+
+    # Density = cells / volume
+    density = treg_d7 / vol_geo
+    return density.to(ureg('cell / mm**3'))
+"
+tumor_log_growth_rate_0_60d,1 / day,0.007,0.0082,1/day,V_T.C1,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Compute tumor log growth rate over days 0-60 from model simulation.
+
+    Returns r = (ln V(60) - ln V(0)) / 60 in 1/day.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T.C1' giving tumor burden
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: log growth rate (1/day)
+    """"""
+    V = species_dict['V_T.C1']
+
+    # Ensure time spans required range
+    t_min = time.min()
+    t_max = time.max()
+    if t_min.magnitude > 0 or t_max.magnitude < 60:
+        raise ValueError(""time vector must include 0 and 60 days"")
+
+    # Interpolate at day 0 and day 60
+    t0 = 0.0 * ureg.day
+    t60 = 60.0 * ureg.day
+    v0 = np.interp(t0, time, V)
+    v60 = np.interp(t60, time, V)
+
+    # Ensure positive for log
+    if v0.magnitude <= 0 or v60.magnitude <= 0:
+        return np.nan * ureg('1/day')
+
+    # Log growth rate: r = (ln(V60) - ln(V0)) / 60 days
+    r = (np.log(v60.magnitude) - np.log(v0.magnitude)) / (60.0 * ureg.day)
+    return r.to(ureg('1/day'))
+"
+tumor_volume_d7,centimeter**3,12.32354872,11.52260231,cm^3,V_T,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor volume (cm³) at day 7 from the model simulation.
+
+    Args:
+        time: simulation time vector (Pint quantity in days)
+        species_dict: dict with 'V_T' giving tumor volume
+        ureg: Pint UnitRegistry
+    Returns:
+        pint.Quantity: tumor volume at day 7 (cm³)
+    """"""
+    vt = species_dict['V_T']
+
+    # Interpolate to day 7
+    target_t = 7.0 * ureg.day
+    vt_d7 = np.interp(target_t, time, vt)
+
+    return vt_d7.to(ureg('cm**3'))
+"
+cxcl12_concentration_baseline,picogram / milliliter,5000.0,4410.0,"pg/mL (tumor interstitium-equivalent, converted from homogenate)",V_T.CXCL12,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor CXCL12 concentration (pg/mL) at day 7.
+
+    Model outputs V_T.CXCL12 in nanomolarity (nM).
+    Conversion: pg/mL = nM * MW(Da)
+    CXCL12/SDF-1 MW = 8000 Da (mature form ~8 kDa)
+
+    Args:
+        time: Pint Quantity array (days)
+        species_dict: dict with 'V_T.CXCL12' as Pint Quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        Pint Quantity: CXCL12 concentration at day 7 (pg/mL)
+    """"""
+    MW_CXCL12 = 8000.0  # Da
+    cxcl12_nM = species_dict['V_T.CXCL12']
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    cxcl12_at_d7 = np.interp(target_t, time, cxcl12_nM)
+    # Convert nM to pg/mL: nM * Da = ng/L = pg/mL
+    cxcl12_pg_per_mL = cxcl12_at_d7.magnitude * MW_CXCL12 * ureg('pg/mL')
+    return cxcl12_pg_per_mL
+"
+il12_concentration_baseline,picogram / milliliter,22.61097558,25.45516912,pg/mL,V_T.IL12,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor IL-12 concentration (pg/mL) at day 7.
+
+    Model outputs V_T.IL12 in nanomolarity (nM).
+    Conversion: pg/mL = nM * MW(Da)
+    IL-12 p70 heterodimer MW = 70000 Da (~70 kDa)
+
+    Args:
+        time: Pint Quantity array (days)
+        species_dict: dict with 'V_T.IL12' as Pint Quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        Pint Quantity: IL-12 concentration at day 7 (pg/mL)
+    """"""
+    MW_IL12 = 70000.0  # Da (p70 heterodimer)
+    il12_nM = species_dict['V_T.IL12']
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    il12_at_d7 = np.interp(target_t, time, il12_nM)
+    # Convert nM to pg/mL: nM * Da = ng/L = pg/mL
+    il12_pg_per_mL = il12_at_d7.magnitude * MW_IL12 * ureg('pg/mL')
+    return il12_pg_per_mL
+"
+il2_concentration_baseline,picogram / milliliter,0,15.01375299,pg/mL,V_LN.IL2,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return lymph node IL-2 concentration (pg/mL) at day 7.
+
+    Model outputs V_LN.IL2 in nanomolarity (nM).
+    Conversion: pg/mL = nM * MW(Da)
+    IL-2 MW = 15500 Da (~15.5 kDa)
+
+    Args:
+        time: Pint Quantity array (days)
+        species_dict: dict with 'V_LN.IL2' as Pint Quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        Pint Quantity: IL-2 concentration at day 7 (pg/mL)
+    """"""
+    MW_IL2 = 15500.0  # Da
+    il2_nM = species_dict['V_LN.IL2']
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    il2_at_d7 = np.interp(target_t, time, il2_nM)
+    # Convert nM to pg/mL: nM * Da = ng/L = pg/mL
+    il2_pg_per_mL = il2_at_d7.magnitude * MW_IL2 * ureg('pg/mL')
+    return il2_pg_per_mL
+"
+pdgf_concentration_baseline,picogram / milligram,132.3,216.4,pg/mg,V_T.PDGF,"import numpy as np
+
+def compute_test_statistic(time, species_dict, ureg):
+    """"""Return tumor PDGF at day 7 in pg/mg protein.
+
+    Model outputs V_T.PDGF in nanomolarity (nM).
+    Conversion steps:
+      1. nM to pg/mL: pg/mL = nM * MW(Da)
+      2. pg/mL to pg/mg protein: divide by protein density
+
+    PDGF-BB MW = 25000 Da (~25 kDa dimer)
+    Tissue protein density = 100 mg protein / mL tumor (assumption)
+
+    Args:
+        time: Pint Quantity array (days)
+        species_dict: dict with 'V_T.PDGF' as Pint Quantity (nM)
+        ureg: Pint UnitRegistry
+    Returns:
+        Pint Quantity: PDGF concentration at day 7 (pg/mg protein)
+    """"""
+    MW_PDGF = 25000.0  # Da (PDGF-BB dimer)
+    PROTEIN_DENSITY = 100.0  # mg protein per mL tumor
+    pdgf_nM = species_dict['V_T.PDGF']
+    # Interpolate at day 7
+    target_t = 7.0 * ureg.day
+    pdgf_at_d7 = np.interp(target_t, time, pdgf_nM)
+    # Convert nM to pg/mL: nM * Da = ng/L = pg/mL
+    pdgf_pg_per_mL = pdgf_at_d7.magnitude * MW_PDGF
+    # Convert to pg/mg protein
+    pdgf_pg_per_mg = pdgf_pg_per_mL / PROTEIN_DENSITY * ureg('pg/mg')
+    return pdgf_pg_per_mg
+"
