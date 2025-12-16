@@ -102,14 +102,29 @@ k_apsc_death = addparameter(model,'k_apsc_death',params.k_apsc_death.Value,'Valu
 k_apsc_death.UserData.Source = params.k_apsc_death.Notes;
     k_apsc_death.UserData.derivedFrom = params.k_apsc_death.derivedFrom;
 
-% ECM effects on T cells
-ECM_50_T_exh = addparameter(model,'ECM_50_T_exh',params.ECM_50_T_exh.Value,'ValueUnits',params.ECM_50_T_exh.Units, 'Notes', 'EC50 for ECM-induced T cell exhaustion');
+% ECM effects on T cells - fraction-based parameterization (calibratable)
+% f_ECM_50 = fraction of ECM_max at which 50% effect occurs (0-1 scale)
+% Directly comparable to histological stromal fraction
+f_ECM_50_T_exh = addparameter(model,'f_ECM_50_T_exh',params.f_ECM_50_T_exh.Value,'ValueUnits',params.f_ECM_50_T_exh.Units, 'Notes', 'Desmoplasia severity (ECM/ECM_max) for 50% T cell exhaustion');
+f_ECM_50_T_exh.UserData.Source = params.f_ECM_50_T_exh.Notes;
+    f_ECM_50_T_exh.UserData.derivedFrom = {params.f_ECM_50_T_exh.Notes};
+
+f_ECM_50_T_mot = addparameter(model,'f_ECM_50_T_mot',params.f_ECM_50_T_mot.Value,'ValueUnits',params.f_ECM_50_T_mot.Units, 'Notes', 'Desmoplasia severity (ECM/ECM_max) for 50% T cell motility inhibition');
+f_ECM_50_T_mot.UserData.Source = params.f_ECM_50_T_mot.Notes;
+    f_ECM_50_T_mot.UserData.derivedFrom = {params.f_ECM_50_T_mot.Notes};
+
+% ECM_50 values computed from fractions (for backward compatibility with Hill functions)
+ECM_50_T_exh = addparameter(model,'ECM_50_T_exh',params.ECM_50_T_exh.Value,'ValueUnits',params.ECM_50_T_exh.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM exhaustion (derived: f_ECM_50_T_exh * ECM_max)');
 ECM_50_T_exh.UserData.Source = params.ECM_50_T_exh.Notes;
     ECM_50_T_exh.UserData.derivedFrom = params.ECM_50_T_exh.derivedFrom;
 
-ECM_50_T_mot = addparameter(model,'ECM_50_T_mot',params.ECM_50_T_mot.Value,'ValueUnits',params.ECM_50_T_mot.Units, 'Notes', 'EC50 for ECM-reduced T cell motility/killing');
+ECM_50_T_mot = addparameter(model,'ECM_50_T_mot',params.ECM_50_T_mot.Value,'ValueUnits',params.ECM_50_T_mot.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM motility (derived: f_ECM_50_T_mot * ECM_max)');
 ECM_50_T_mot.UserData.Source = params.ECM_50_T_mot.Notes;
     ECM_50_T_mot.UserData.derivedFrom = params.ECM_50_T_mot.derivedFrom;
+
+% Rules to compute ECM_50 from fractions (ensures consistency if f_ECM_50 varied during calibration)
+addrule(model, 'ECM_50_T_exh = f_ECM_50_T_exh * ECM_max', 'repeatedAssignment');
+addrule(model, 'ECM_50_T_mot = f_ECM_50_T_mot * ECM_max', 'repeatedAssignment');
 
 % Cell volumes
 vol_qPSCcell = addparameter(model,'vol_qPSCcell',params.vol_qPSCcell.Value,'ValueUnits',params.vol_qPSCcell.Units, 'Notes', 'Volume of quiescent PSC');
