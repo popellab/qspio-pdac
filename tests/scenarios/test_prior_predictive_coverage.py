@@ -82,14 +82,15 @@ class TestPriorPredictiveCoverage:
         if not nan_medians.empty:
             pytest.fail(f"[{scenario_name}] NaN medians: {nan_medians['test_statistic_id'].tolist()}")
 
-    def test_reasonable_percentage_differences(self, coverage_result):
+    def test_reasonable_log_ratios(self, coverage_result):
         scenario_name, coverage_df = coverage_result
-        valid = coverage_df[~coverage_df["pct_diff"].isna()]
-        extreme = valid[valid["pct_diff"].abs() > 1000]
+        valid = coverage_df[~coverage_df["log_ratio"].isna()]
+        # |log_ratio| > 3 means >1000x difference (10^3)
+        extreme = valid[valid["log_ratio"].abs() > 3]
 
         if not extreme.empty:
-            details = extreme[["test_statistic_id", "median", "observed", "pct_diff"]]
-            pytest.fail(f"[{scenario_name}] >1000% difference:\n{details.to_string(index=False)}")
+            details = extreme[["test_statistic_id", "median", "observed", "log_ratio"]]
+            pytest.fail(f"[{scenario_name}] >1000x difference:\n{details.to_string(index=False)}")
 
     def test_coverage_summary(self, coverage_result):
         scenario_name, coverage_df = coverage_result

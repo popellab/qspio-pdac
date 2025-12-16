@@ -16,15 +16,19 @@ Usage:
     python workflows/multi_scenario_sbi_workflow.py
 """
 
+from sbi.inference.posteriors.posterior_parameters import VIPosteriorParameters
 import sys
 import time
 from pathlib import Path
+
+from joblib import Parallel, delayed
 import numpy as np
 import torch
 import pandas as pd
 import matplotlib.pyplot as plt
 
 from sbi.inference import NPE
+from sbi.inference import NRE
 
 from qsp_hpc import QSPSimulator
 from qsp_sbi.data import plot_processed_data_normality
@@ -52,7 +56,7 @@ from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 # ============================================================================
 
 # --- Model Configuration ---
-MODEL_VERSION = 'pdac_multi_scenario_v2'  # Descriptive version name (bump when model changes)
+MODEL_VERSION = 'pdac_multi_scenario_v3'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC multi-scenario: 119 params, scenario-specific observables (control, GVAX, GVAX+anti-PD1)'
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
 
@@ -60,16 +64,22 @@ PRIORS_CSV = 'scenarios/pdac_priors.csv'
 # Each scenario can have different observables, time points, or metrics
 # CSVs are now in scenarios/test_statistics/ for version control
 TEST_STATS_CSVS = {
-    'baseline_no_treatment': 'scenarios/test_statistics/baseline_no_treatment.csv',
-    'gvax_nivo_neoadjuvant_zheng2022': 'scenarios/test_statistics/gvax_nivo_neoadjuvant_zheng2022.csv'
+    'baseline_no_treatment': 'test_statistics_summary.csv',
+    # 'gvax_nivo_neoadjuvant_zheng2022': 'scenarios/test_statistics/gvax_nivo_neoadjuvant_zheng2022.csv'
 }
+
+# Observables to exclude from training (e.g., zero values cause log transform issues)
+EXCLUDE_OBSERVABLES = ['il2_concentration_baseline']
+
+# Species units file (maps species names to unit strings for Pint)
+SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # --- Scenario Configuration ---
-# Scenarios match the scenario_id from YAML files in scenarios/
-SCENARIOS = ['baseline_no_treatment', 'gvax_nivo_neoadjuvant_zheng2022']
-NUM_TOTAL_SIMULATIONS = 500  # Total simulations (same params across all scenarios)
+# Scenarios derived from TEST_STATS_CSVS keys
+SCENARIOS = list(TEST_STATS_CSVS.keys())
+NUM_TOTAL_SIMULATIONS = 1e4  # Total simulations (same params across all scenarios)
 MAX_TASKS = 40  # Maximum number of parallel SLURM array tasks
 LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
 # Seeds for reproducibility
@@ -96,12 +106,24 @@ param_names = priors_df['name'].tolist()
 num_params = len(param_names)
 
 # Load observable names per scenario (each scenario can have different observables)
+# Filter out excluded observables and save filtered CSVs for simulators
 observable_names_per_scenario = {}
 num_observables_per_scenario = {}
+FILTERED_TEST_STATS_CSVS = {}
 for scenario in SCENARIOS:
     test_stats_df = pd.read_csv(TEST_STATS_CSVS[scenario])
+    # Filter out excluded observables
+    if EXCLUDE_OBSERVABLES:
+        test_stats_df = test_stats_df[~test_stats_df['test_statistic_id'].isin(EXCLUDE_OBSERVABLES)]
     observable_names_per_scenario[scenario] = test_stats_df['test_statistic_id'].tolist()
     num_observables_per_scenario[scenario] = len(observable_names_per_scenario[scenario])
+    # Save filtered CSV for simulator to use
+    filtered_csv_path = f'cache/{scenario}_test_stats_filtered.csv'
+    test_stats_df.to_csv(filtered_csv_path, index=False)
+    FILTERED_TEST_STATS_CSVS[scenario] = filtered_csv_path
+
+if EXCLUDE_OBSERVABLES:
+    print(f"⚠️  Excluded observables: {EXCLUDE_OBSERVABLES}")
 
 # Calculate total observables (sum across all scenarios)
 num_observables_total = sum(num_observables_per_scenario.values())
@@ -123,9 +145,10 @@ print("="*80)
 simulators = {}
 for scenario in SCENARIOS:
     print(f"\n📊 Creating simulator for scenario: {scenario}")
-    print(f"   Test stats CSV: {TEST_STATS_CSVS[scenario]}")
+    print(f"   Test stats CSV: {FILTERED_TEST_STATS_CSVS[scenario]}")
     simulators[scenario] = QSPSimulator(
-        test_stats_csv=TEST_STATS_CSVS[scenario],  # Scenario-specific test stats
+        test_stats_csv=FILTERED_TEST_STATS_CSVS[scenario],  # Filtered test stats (excludes IL-2, etc.)
+        species_units_file=SPECIES_UNITS_FILE,  # For Pint unit handling
         priors_csv=PRIORS_CSV,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,
@@ -140,86 +163,6 @@ for scenario in SCENARIOS:
     print(f"   ✓ {scenario}: {simulators[scenario]}")
 
 # ============================================================================
-# VISUALIZE PRIOR DISTRIBUTIONS
-# ============================================================================
-# print("\n" + "="*80)
-# print("PRIOR DISTRIBUTIONS")
-# print("="*80)
-
-# # Load the actual torch prior used in SBI
-# prior = load_prior(PRIORS_CSV)
-# prior_df = pd.read_csv(PRIORS_CSV)
-# n_params = len(prior_df)
-
-# # Sample from the prior
-# n_samples = 10000
-# prior_samples = prior.sample((n_samples,))  # Shape: (n_samples, n_params)
-
-# Plotting options
-# USE_LOG_SCALE = True  # Set to True to use log scale for x-axis
-
-# # Create prior visualization
-# fig, axes = plt.subplots(
-#     nrows=(n_params + 2) // 3,  # 3 columns
-#     ncols=3,
-#     figsize=(15, 3 * ((n_params + 2) // 3))
-# )
-# axes = axes.flatten()
-
-# for i, (_, row) in enumerate(prior_df.iterrows()):
-#     ax = axes[i]
-
-#     # Get samples for this parameter
-#     samples = prior_samples[:, i].numpy()
-
-#     # Create appropriate bins for log or linear scale
-#     if USE_LOG_SCALE:
-#         # Use log-spaced bins for log scale
-#         bins = np.logspace(np.log10(samples.min()), np.log10(samples.max()), 50)
-#     else:
-#         # Use linear bins for linear scale
-#         bins = 50
-
-#     # Plot histogram
-#     ax.hist(samples, bins=bins, density=True, alpha=0.7, color='steelblue', edgecolor='black')
-
-#     # Calculate and plot statistics
-#     median = np.median(samples)
-#     mean = np.mean(samples)
-#     ax.axvline(median, color='red', linestyle='--', linewidth=2, label=f'Median: {median:.2e}')
-#     ax.axvline(mean, color='orange', linestyle=':', linewidth=2, label=f'Mean: {mean:.2e}')
-
-#     # Plot bounds if they exist
-#     if pd.notna(row['lower_bound']) or pd.notna(row['upper_bound']):
-#         if pd.notna(row['lower_bound']):
-#             ax.axvline(row['lower_bound'], color='darkred', linestyle='-', linewidth=2,
-#                       alpha=0.7, label=f"Lower: {row['lower_bound']:.2e}")
-#         if pd.notna(row['upper_bound']):
-#             ax.axvline(row['upper_bound'], color='darkgreen', linestyle='-', linewidth=2,
-#                       alpha=0.7, label=f"Upper: {row['upper_bound']:.2e}")
-
-#     # Set x-axis limits to ±3 sigma range from samples (captures ~99.7% of distribution)
-#     # For normal distribution, ±3σ ≈ 0.15th to 99.85th percentile
-#     xlim_lower, xlim_upper = np.percentile(samples, [0.05, 99.95])
-#     # ax.set_xlim(xlim_lower, xlim_upper)
-
-#     # Apply log scale if requested
-#     if USE_LOG_SCALE:
-#         ax.set_xscale('log')
-
-#     ax.set_xlabel(f"{row['name']}\n({'log scale' if USE_LOG_SCALE else 'linear scale'})")
-#     ax.set_ylabel('Density')
-#     ax.set_title(row['name'], fontsize=10, fontweight='bold')
-#     ax.legend(fontsize=8, loc='best')
-#     ax.grid(True, alpha=0.3, which='both' if USE_LOG_SCALE else 'major')
-
-# simulators['baseline_no_treatment'].print_test_statistic('m1_m2_ratio_baseline')
-
-# params, test_stats = simulators['baseline_no_treatment'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
-
-# params, test_stats = simulators['gvax_nivo_neoadjuvant_zheng2022'].run_local_simulation(seed=52,matlab_path=LOCAL_MATLAB_PATH,n_sims=25)
-
-# ============================================================================
 # 1. Generate and Process Multi-Scenario Data with Joint NaN Filtering
 # ============================================================================
 # This uses joint NaN filtering to ensure ALL scenarios have the same valid samples.
@@ -230,7 +173,7 @@ multi_data = processed_multi_scenario_simulator(
     simulators=simulators,
     scenarios=SCENARIOS,
     num_simulations=NUM_TOTAL_SIMULATIONS,
-    test_fraction=0.1,
+    test_fraction=0.001,
     split_seed=SPLIT_SEED
 )
 
@@ -291,7 +234,7 @@ print("⚠️  Values outside training range may cause posterior sampling issues
 
 coverage_issues = []
 for scenario in SCENARIOS:
-    obs_data = get_observed_data(TEST_STATS_CSVS[scenario])
+    obs_data = get_observed_data(FILTERED_TEST_STATS_CSVS[scenario], value_column='median')
     obs_names = observable_names_per_scenario[scenario]
     # Use RAW (untransformed) training data for comparison with observed values
     x_train_raw = scenario_data[scenario]['x_train_raw']
@@ -360,7 +303,7 @@ if PLOT_PRIOR_PPC:
         print(f"\n📊 Generating prior predictive checks for {scenario}...")
 
         # Load observed data for this scenario (using scenario-specific test stats)
-        obs_original = get_observed_data(TEST_STATS_CSVS[scenario])
+        obs_original = get_observed_data(FILTERED_TEST_STATS_CSVS[scenario], value_column='median')
 
         # Generate PPCs using scenario-specific simulator
         prior_ppc_results[scenario] = generate_prior_predictive_checks(
@@ -387,6 +330,7 @@ if PLOT_PRIOR_PPC:
 else:
     print("\n⏭️  Skipping prior predictive checks (set PLOT_PRIOR_PPC=True to enable)")
 
+
 # ============================================================================
 # 6. Train Neural Posterior Estimator
 # ============================================================================
@@ -399,12 +343,31 @@ print(f"   Input: θ ({num_params}D) → x_multi ({num_observables_total}D)")
 print(f"   Training samples: {theta_train.shape[0]}")
 
 inference = NPE(prior=prior_normal)
+inference = NRE(prior = prior_normal)
 inference = inference.append_simulations(theta_train, x_train_multi)
 estimator = inference.train()
-posterior = inference.build_posterior()
+
+from sbi.inference.posteriors import MCMCPosteriorParameters, VIPosteriorParameters
+
+params = MCMCPosteriorParameters(
+    method="slice_np",
+    thin=1,
+    warmup_steps=100,
+    num_chains=1,
+    init_strategy="sir",
+    init_strategy_parameters={"num_candidate_samples": 100},
+    num_workers=1
+    # mp_context="fork"
+)
+
+params = VIPosteriorParameters()
+posterior = inference.build_posterior(posterior_parameters=params)
+# posterior = inference.build_posterior()
+
 
 print(f"✓ Training complete")
 print(f"   Posterior: {posterior}")
+
 
 # ============================================================================
 # 7. Sample from Posterior and Run Diagnostics
@@ -414,7 +377,21 @@ print("POSTERIOR SAMPLING AND DIAGNOSTICS")
 print("="*80)
 
 print(f"\n🔮 Sampling from posterior (100 samples per test observation)...")
-samples = posterior.sample_batched((100,), x=x_test_multi)
+
+# Filter out test observations with values outside training range
+# (extreme values cause rejection sampling to fail)
+train_min = x_train_multi.min().item()
+train_max = x_train_multi.max().item()
+valid_mask = (x_test_multi <= train_max).all(dim=1) & (x_test_multi >= train_min).all(dim=1)
+x_test_valid = x_test_multi[valid_mask]
+theta_test_valid = theta_test[valid_mask]
+print(f"   Using {valid_mask.sum()}/{len(valid_mask)} valid test observations (filtered out-of-range)")
+
+samples_list = Parallel(n_jobs=-1, prefer="threads")(
+    delayed(posterior.sample)((100,), x=x_o) for x_o in x_test_valid
+)
+
+samples = torch.stack(samples_list, dim=1)  # Shape: (100, n_obs, n_params)
 print(f"   Samples shape: {samples.shape}")
 
 # Select subset of parameters to plot
@@ -423,7 +400,7 @@ param_indices = range(min(8, num_params))  # First 8 parameters
 # Recovery plot
 print(f"\n📊 Creating recovery plot...")
 fig_recovery, axes_recovery = sbi_recovery(
-    samples, theta_test, param_names, param_indices=param_indices
+    samples, theta_test_valid, param_names, param_indices=param_indices
 )
 fig_recovery.savefig('figures/multi_scenario_recovery.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to figures/multi_scenario_recovery.png")
@@ -432,7 +409,7 @@ plt.close(fig_recovery)
 # Z-score contraction plot
 print(f"\n📊 Creating z-score contraction plot...")
 fig_zscore, axes_zscore, z_scores, contractions = sbi_z_score_contraction(
-    samples, theta_test, prior_normal, param_names, param_indices=param_indices
+    samples, theta_test_valid, prior_normal, param_names, param_indices=param_indices
 )
 fig_zscore.savefig('figures/multi_scenario_z_score_contraction.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to figures/multi_scenario_z_score_contraction.png")
@@ -441,7 +418,7 @@ plt.close(fig_zscore)
 # Calibration ECDF plot
 print(f"\n📊 Creating calibration ECDF plot...")
 fig_calib, axes_calib, ranks = sbi_calibration_ecdf(
-    samples, theta_test, param_names, difference=True, param_indices=param_indices
+    samples, theta_test_valid, param_names, difference=True, param_indices=param_indices
 )
 fig_calib.savefig('figures/multi_scenario_calibration_ecdf.png', dpi=150, bbox_inches='tight')
 print(f"   ✓ Saved to figures/multi_scenario_calibration_ecdf.png")
@@ -463,7 +440,7 @@ obs_original_dict = {}
 
 for scenario in SCENARIOS:
     obs_orig, obs_trans = prepare_observed_data(
-        test_stats_csv=TEST_STATS_CSVS[scenario],  # Scenario-specific test stats
+        test_stats_csv=FILTERED_TEST_STATS_CSVS[scenario],  # Filtered test stats
         observable_names=observable_names_per_scenario[scenario],  # Scenario-specific observable names
         obs_quantiles=obs_quantiles_multi[scenario]
     )
