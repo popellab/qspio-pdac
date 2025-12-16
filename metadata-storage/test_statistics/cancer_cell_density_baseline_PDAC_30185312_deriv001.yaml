@@ -1,0 +1,188 @@
+schema_version: v2
+test_statistic_id: cancer_cell_density_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+output_unit: cell / millimeter**3
+model_output_code: |
+  import numpy as np
+
+  def compute_test_statistic(time, species_dict, ureg):
+      """Return baseline cancer cell density at day 7 (cells/mm^3).
+
+      Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+
+      Args:
+          time: simulation time vector (Pint quantity in days)
+          species_dict: dict with 'V_T.C1' (array) and 'initial_tumour_diameter' (scalar)
+          ureg: Pint UnitRegistry
+      Returns:
+          pint.Quantity: cancer cell density at day 7 (cells/mm^3)
+      """
+      c1 = species_dict['V_T.C1']
+      diameter = species_dict['initial_tumour_diameter']
+
+      # Interpolate to day 7
+      target_t = 7.0 * ureg.day
+      c1_d7 = np.interp(target_t, time, c1)
+
+      # Geometric tumor volume
+      vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+      if vol_geo.magnitude <= 0:
+          return np.nan * ureg('cell / mm**3')
+
+      # Density = cells / volume
+      density = c1_d7 / vol_geo
+      return density.to(ureg('cell / mm**3'))
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+required_species: [V_T.C1, initial_tumour_diameter]
+derived_species_description: Compute baseline cancer cell density at day 7 (cells/mm³). Uses geometric tumor volume from initial_tumour_diameter to match how literature values are derived (cells per volume of tumor tissue from histology).
+test_statistic_definition: 'Cancer cell density in tumor at day 7 (cells/mm³) = V_T.C1(t=7 days) / V_T(t=7 days). Direct measurement of model species: V_T.C1 (tumor cancer cells) and V_T (tumor volume) map directly to the desired density. Literature data provide expected distributions for cancer-cell volume fraction and epithelial cell volume to validate/calibrate this density.'
+study_overview: We quantify baseline tumor cellularity in human PDAC and convert it to an absolute cancer cell density (cells/mm³). Tumor cellularity (%) reflects the fraction of tumor composed of cancer epithelial cells; combining this with an epithelial cell volume yields an expected cell concentration to validate the QSP model.
+study_design: Primary data are treatment-naive, surgically resected PDAC specimens with pathologist-scored tumor cellularity expressed as percent tumor epithelium. We translate percent cellularity to cells/mm³ by dividing the cellular volume per mm³ (fraction × 1×10⁹ µm³) by epithelial cell volume (µm³/cell) measured across epithelial tissues.
+test_statistic_estimates:
+  inputs: [{name: Tumor cellularity median (study 1), value: 25.9, units: percent, description: Median tumor cellularity in resected PDAC (histology); used as one mode anchor for volume fraction of cancer epithelium., source_ref: CHO2020, value_table_or_section: 'Results, section 2. Clinicopathological characteristics', value_snippet: 'The median tumor cellularity percentage was 25.9% (range, 10% to 90%).', units_table_or_section: 'Methods, 2. Assessment of tumor cellularity', units_snippet: 'Tumor cellularity was defined as the total area occupied by tumor cells divided by the area of the entire ×100 field, expressed as a percentage.'}, {name: Tumor cellularity range min (study 1), value: 10.0, units: percent, description: Lower bound of reported cellularity range; used to bound cellularity distribution., source_ref: CHO2020, value_table_or_section: 'Results, section 2. Clinicopathological characteristics', value_snippet: 'The median tumor cellularity percentage was 25.9% (range, 10% to
+        90%).', units_table_or_section: 'Methods, 2. Assessment of tumor cellularity', units_snippet: expressed as a percentage.}, {name: Tumor cellularity range max (study 1), value: 90.0, units: percent, description: Upper bound of reported cellularity range; used to bound cellularity distribution., source_ref: CHO2020, value_table_or_section: 'Results, section 2. Clinicopathological characteristics', value_snippet: 'The median tumor cellularity percentage was 25.9% (range, 10% to 90%).', units_table_or_section: 'Methods, 2. Assessment of tumor cellularity', units_snippet: expressed as a percentage.}, {name: Tumor cellularity sample size (study 1), value: 175.0, units: patients, description: Sample size used to weight study 1 in the mixture cellularity distribution., source_ref: CHO2020, value_table_or_section: 'Materials and Methods, 1. Patients', value_snippet: 'Thus, 175 patients who underwent potentially curative resection were included in the present study.', units_table_or_section: 'Materials
+        and Methods, 1. Patients', units_snippet: patients}, {name: 'Tumor cellularity median (study 2, primary tumors)', value: 20.0, units: percent, description: Median tumor cellularity for primary pancreatic tumors from a large independent cohort; used as a second anchor for the mixture distribution., source_ref: JCI2020, value_table_or_section: 'Main text, Results (Figure 2E/F description)', value_snippet: 'Tumor cellularity was scored as a percentage and revealed a trend toward higher cellularity for liver lesions (n = 73, median = 35.1) versus primary pancreatic tumors (n = 150, median = 20, P = 0.0008; Figure 2E).', units_table_or_section: 'Main text, Results', units_snippet: Tumor cellularity was scored as a percentage}, {name: 'Tumor cellularity sample size (study 2, primary tumors)', value: 150.0, units: patients, description: Sample size used to weight study 2 in the mixture cellularity distribution., source_ref: JCI2020, value_table_or_section: 'Main text, Results (Figure 2E/F
+        description)', value_snippet: 'primary pancreatic tumors (n = 150, median = 20, P = 0.0008; Figure 2E).', units_table_or_section: 'Main text, Results', units_snippet: n = 150}, {name: Epithelial cell volume mean (in vivo epithelia), value: 630.0, units: um**3 / cell, description: Mean volume of epithelial cells in vivo across diverse epithelia; used to convert epithelial volume fraction to absolute cell number., source_ref: DEV CELL 2023, value_table_or_section: 'Results, Epithelial cell volume is context dependent', value_snippet: 'Across 15 tissue types in the Human Protein Atlas, we find the volume of epithelial cells is surprisingly consistent, with a narrow distribution of 630 ± 180 μm^3.', units_table_or_section: 'Results, Epithelial cell volume is context dependent', units_snippet: 630 ± 180 μm^3}, {name: Epithelial cell volume SD (in vivo epithelia), value: 180.0, units: um**3 / cell, description: Standard deviation around mean epithelial cell volume; used to propagate
+        uncertainty., source_ref: DEV CELL 2023, value_table_or_section: 'Results, Epithelial cell volume is context dependent', value_snippet: 630 ± 180 μm^3, units_table_or_section: 'Results, Epithelial cell volume is context dependent', units_snippet: μm^3}]
+  derivation_code: |
+    import numpy as np
+    from numpy.random import default_rng
+
+    # Helper: sample from a mixture of two logit-normal distributions for cellularity f in (0,1)
+    def _logit(x):
+        x = np.clip(x, 1e-6, 1-1e-6)
+        return np.log(x/(1-x))
+
+    def _inv_logit(z):
+        return 1.0/(1.0+np.exp(-z))
+
+    def derive_distribution(inputs, ureg):
+        """Derive cancer cell density distribution from tumor cellularity and cell volume data.
+
+        Args:
+            inputs: dict of Pint quantities keyed by input name
+            ureg: Pint UnitRegistry
+        """
+        # Extract inputs - cellularity as percentages (dimensionless after /100)
+        med1 = inputs['Tumor cellularity median (study 1)'].magnitude / 100.0
+        n1 = inputs['Tumor cellularity sample size (study 1)'].magnitude
+        med2 = inputs['Tumor cellularity median (study 2, primary tumors)'].magnitude / 100.0
+        n2 = inputs['Tumor cellularity sample size (study 2, primary tumors)'].magnitude
+        f_min = inputs['Tumor cellularity range min (study 1)'].magnitude / 100.0
+        f_max = inputs['Tumor cellularity range max (study 1)'].magnitude / 100.0
+
+        # Cell volume - Pint quantity with units um**3 / cell
+        v_mean = inputs['Epithelial cell volume mean (in vivo epithelia)']
+        v_sd = inputs['Epithelial cell volume SD (in vivo epithelia)']
+
+        rng = default_rng(12345)
+        N = 100000
+
+        # Mixture weights by sample size
+        w1 = n1 / (n1 + n2)
+        w2 = n2 / (n1 + n2)
+
+        # Logit-normal parameters: set mu=logit(median), sigma=0.5 (assumed)
+        sigma = 0.5
+        mu1 = _logit(med1)
+        mu2 = _logit(med2)
+
+        # Choose study per draw
+        choose = rng.choice([0, 1], size=N, p=[w1, w2])
+        z = rng.normal(loc=np.where(choose == 0, mu1, mu2), scale=sigma)
+        f = _inv_logit(z)
+
+        # Enforce reported hard bounds from study 1
+        f = np.clip(f, f_min, f_max)
+
+        # Epithelial cell volume: lognormal parameterization from mean & sd
+        v_mean_mag = v_mean.magnitude
+        v_sd_mag = v_sd.magnitude
+
+        sigma_ln2 = np.log(1.0 + (v_sd_mag / v_mean_mag)**2)
+        sigma_ln = np.sqrt(sigma_ln2)
+        mu_ln = np.log(v_mean_mag) - 0.5 * sigma_ln2
+        v_cell_mag = rng.lognormal(mean=mu_ln, sigma=sigma_ln, size=N)
+        v_cell = v_cell_mag * v_mean.units  # um**3 / cell
+
+        # Cancer cell density: f is dimensionless fraction of volume occupied by cells
+        # v_cell has units um³/cell, so f / v_cell gives cell / um³
+        # Then convert to cell / mm³
+        density = f / v_cell  # cell / um³
+        density = density.to('cell / mm**3')
+
+        # Robust statistics - Pint quantities
+        median_stat = np.median(density)
+        q1, q3 = np.percentile(density.magnitude, [25, 75]) * density.units
+        iqr_stat = q3 - q1
+        ci_lo, ci_hi = np.percentile(density.magnitude, [2.5, 97.5]) * density.units
+
+        return {
+            'median_stat': median_stat,
+            'iqr_stat': iqr_stat,
+            'ci95_stat': [ci_lo, ci_hi]
+        }
+  median: 376309.584
+  iqr: 250054.4571
+  ci95: [144012.2159, 921104.737]
+  units: cells/mm^3
+  key_assumptions: [{number: 1, text: Histology-derived tumor cellularity (%) by area approximates cancer-cell volume fraction in bulk tumor (2D→3D isotropy assumption).}, {number: 2, text: 'PDAC cancer-cell volume is approximated by the mean epithelial cell volume measured across diverse human epithelia (630 ± 180 µm³), due to lack of PDAC-specific volumetry.'}, {number: 3, text: Cellularity distribution modeled as a mixture of two logit-normal distributions anchored to medians from two independent PDAC cohorts and clipped to the reported 10–90% range.}, {number: 4, text: Surgical resection specimens represent the pretreatment baseline tumor composition and approximate the model’s quasi–steady-state at day 7.}]
+derivation_explanation: 'We need cancer cell density (cells/mm³) at baseline. Literature provides tumor cellularity as a percent (fraction of tumor occupied by cancer epithelium) and epithelial cell volumes.
+
+
+  1) Cellularity distribution f: We combined two independent PDAC cohorts. Study 1 reports median 25.9% with a 10–90% range (n=175). Study 2 reports median 20% for primary tumors (n=150). We built a mixture model on the logit scale: for each Monte Carlo draw we select study 1 vs 2 with weights 175/325 and 150/325, sample f from a logit-normal with median equal to the study median and sigma=0.5 (assumed wide variability), then clip to [0.10,0.90] to respect the reported range. This yields a long-tailed but realistic fraction distribution.
+
+
+  2) Epithelial cell volume v_cell: We used a lognormal distribution parameterized from the in vivo epithelial mean ± SD (630 ± 180 µm³). The lognormal avoids negative volumes and reflects right-skew typical of size distributions.
+
+
+  3) Density computation: density = f × (1 mm³ in µm³) / v_cell = f × 1×10^9 µm³/mm³ ÷ v_cell (µm³/cell).
+
+
+  4) Robust summary: We report the median and IQR of the simulated density and the 95% CI from the 2.5th–97.5th percentiles. These summaries are less sensitive to the right tail than the mean.
+
+
+  Point estimate check: Using weighted central values, f ≈ (0.259×175 + 0.20×150)/325 ≈ 0.231 and v_cell ≈ 630 µm³ gives 0.231 × 1e9 / 630 ≈ 3.67×10^5 cells/mm³. The Monte Carlo median ≈ 3.8×10^5 cells/mm³, slightly higher due to (i) the convexity of 1/v_cell (lognormal v_cell makes E[1/v] > 1/E[v]) and (ii) mixture/logit variance pushing f’s median mildly upward once clipped.'
+key_study_limitations: '• Tumor cellularity is scored on 2D sections; equating area fraction to volume fraction introduces stereological error, especially in heterogeneous PDAC. We mitigate by using robust statistics and wide uncertainty but this remains a limitation.
+
+  • Epithelial cell volume is not PDAC-specific; we borrow a cross-epithelia estimate (Developmental Cell, 2023), which may misestimate PDAC cell size in vivo (e.g., mucinous or poorly differentiated regions). This broadens uncertainty and slightly lowers confidence.
+
+  • Cohorts are resected, treatment-naive PDAC; cellularity at resection may differ from earlier natural history or metastatic lesions. The model’s day-7 baseline represents a quasi–steady-state rather than a literal 7 days of tumor growth.
+
+  • Cross-study integration (Korea single-center; multi-institution US dataset) may introduce demographic and methodological differences; we accounted for this by mixture modeling and wider CIs but residual bias is possible.'
+primary_data_sources: [{source_tag: CHO2020, title: Higher Tumor Cellularity in Resected Pancreatic Ductal Adenocarcinoma Is a Negative Prognostic Indicator, first_author: Cho, year: 2020, doi: 10.5009/gnl19180}, {source_tag: JCI2020, title: Pancreatic ductal adenocarcinoma progression is restrained by stromal matrix, first_author: Jiang, year: 2020, doi: 10.1172/JCI136760}]
+secondary_data_sources: [{source_tag: DEV CELL 2023, title: Epithelial tissue confinement inhibits cell growth and leads to volume-reducing divisions, first_author: Devany, year: 2023, doi_or_url: 10.1016/j.devcel.2023.05.018}]
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC surgical specimens and human epithelial size references.
+  system_match:
+    value: 1.0
+    justification: In vivo tumor tissue analyzed ex vivo by histology; reflects in situ composition at resection.
+  overall_confidence:
+    value: 0.72
+    justification: Two independent primary cohorts with large n support cellularity; cell-volume borrowed from cross-epithelia data; 2D→3D assumption and cross-study integration reduce confidence.
+  indication_match:
+    value: 1.0
+    justification: 'Exact indication: PDAC primary tumors.'
+  regimen_match:
+    value: 1.0
+    justification: Baseline, treatment-naive resections match model baseline (no therapy).
+  biomarker_population_match:
+    value: 0.85
+    justification: Cellularity directly targets cancer epithelium; epithelial cell volume proxy not PDAC-specific.
+  stage_burden_match:
+    value: 0.9
+    justification: Resected, localized PDAC; excludes neoadjuvant-treated or metastatic lesions, close to baseline primary tumor burden.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - model_output_code_validation
+    - source_reference_validation
+    - value_consistency_checking
+  validated_at: '2025-12-10T12:46:43.639111'

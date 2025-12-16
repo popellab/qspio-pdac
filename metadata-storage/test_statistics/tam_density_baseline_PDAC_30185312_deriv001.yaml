@@ -2,195 +2,120 @@ schema_version: v2
 test_statistic_id: tam_density_baseline
 cancer_type: PDAC
 context_hash: '30185312'
+output_unit: cell / millimeter**3
+model_output_code: |
+  import numpy as np
+
+  def compute_test_statistic(time, species_dict, ureg):
+      """Compute baseline total TAM density (cells/mm³) at day 7.
+
+      Uses geometric tumor volume from initial_tumour_diameter.
+
+      Args:
+          time: simulation time vector (Pint quantity in days)
+          species_dict: dict with 'V_T.Mac_M1', 'V_T.Mac_M2', 'initial_tumour_diameter'
+          ureg: Pint UnitRegistry
+      Returns:
+          pint.Quantity: TAM density at day 7 (cells/mm³)
+      """
+      m1 = species_dict['V_T.Mac_M1']
+      m2 = species_dict['V_T.Mac_M2']
+      diameter = species_dict['initial_tumour_diameter']
+
+      # Interpolate to day 7
+      target_t = 7.0 * ureg.day
+      m1_d7 = np.interp(target_t, time, m1)
+      m2_d7 = np.interp(target_t, time, m2)
+
+      # Geometric tumor volume
+      vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
+      if vol_geo.magnitude <= 0:
+          return np.nan * ureg('cell / mm**3')
+
+      # Density = (M1 + M2) / volume
+      density = (m1_d7 + m2_d7) / vol_geo
+      return density.to(ureg('cell / mm**3'))
 model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
 scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
-model_output:
-  code: |
-    import numpy as np
-
-    def compute_test_statistic(time, species_dict):
-        """Compute baseline total TAM density (cells/mm^3) at day 7 from model simulation.
-        Total TAM = V_T.Mac_M1 + V_T.Mac_M2 in the tumor compartment.
-        time: 1D array of simulation times (days)
-        species_dict: dict with keys 'V_T.Mac_M1' and 'V_T.Mac_M2' -> arrays aligned to 'time'
-        Returns a float (cells/mm^3).
-        """
-        t_query = 7.0
-        t = np.asarray(time)
-        m1 = np.asarray(species_dict['V_T.Mac_M1'])
-        m2 = np.asarray(species_dict['V_T.Mac_M2'])
-        # Linear interpolation to day 7
-        m1_d7 = np.interp(t_query, t, m1)
-        m2_d7 = np.interp(t_query, t, m2)
-        total_tam_d7 = float(m1_d7 + m2_d7)
-        return total_tam_d7
+required_species: [V_T.Mac_M1, V_T.Mac_M2, initial_tumour_diameter]
+derived_species_description: Compute baseline total TAM density at day 7 (cells/mm³). Uses geometric tumor volume from initial_tumour_diameter to match how literature values are derived (cells per volume of tumor tissue from histology).
 test_statistic_definition: 'We validate the model’s tumor-associated macrophage (TAM) burden by the total intratumoral macrophage density at baseline day 7, defined as: TAM_density_day7 = V_T.Mac_M1(t=7 d) + V_T.Mac_M2(t=7 d), in cells/mm^3. Literature measurement used for comparison is CD68+ macrophage density in human PDAC tumor center quantified on 4-µm FFPE sections (cells/mm^2), converted to volumetric density (cells/mm^3) via an Abercrombie-type correction using section thickness and nuclear diameter: N_V ≈ N_A / (t + D), with t and D in mm. CD68 is a pan-macrophage marker, so CD68+ ≈ Mac_M1 + Mac_M2 (direct measurement of model species). We use tumor-center (TC) values to represent the ‘bulk tumor’ state of the model at baseline (day 7 quasi-steady state). citeturn10search1turn12view0turn21search2'
 study_overview: Human PDAC pancreatectomy specimens were stained for CD68 (pan-macrophage) and CD206 (M2-like) and digitally quantified as cell densities (cells/mm^2) in tumor center and invasive margins across 116 treatment-naïve patients. We use the reported CD68+ density at the tumor center as the total TAM burden for model validation. citeturn12view0turn10search1
 study_design: Whole-slide immunohistochemistry on 4‑µm FFPE sections with digital analysis provided CD68+ cell densities (cells/mm^2) at defined regions (TC, IMs). All patients had no neoadjuvant therapy prior to surgery, ensuring a baseline, untreated microenvironment snapshot. citeturn12view0turn10search1
 test_statistic_estimates:
-  inputs:
-  - name: TC_CD68_median
-    value: 100.0
-    units: cells/mm^2
-    description: Median CD68+ macrophage density at tumor center (TC) in PDAC.
-    source_ref: LU2023
-    value_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells'
-    value_snippet: For CD68+ macrophages, the median number was 100.00 cells/mm^2 (range, 5–409 cells/mm^2) at the TC
-    units_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells'
-    units_snippet: cells/mm^2
-  - name: TC_CD68_min
-    value: 5.0
-    units: cells/mm^2
-    description: Minimum reported CD68+ density at TC (range lower bound).
-    source_ref: LU2023
-    value_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells'
-    value_snippet: range, 5–409 cells/mm^2
-    units_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells'
-    units_snippet: cells/mm^2
-  - name: TC_CD68_max
-    value: 409.0
-    units: cells/mm^2
-    description: Maximum reported CD68+ density at TC (range upper bound).
-    source_ref: LU2023
-    value_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells'
-    value_snippet: range, 5–409 cells/mm^2
-    units_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells'
-    units_snippet: cells/mm^2
-  - name: n_patients
-    value: 116.0
-    units: patients
-    description: Cohort size for the PDAC IHC study.
-    source_ref: LU2023
-    value_table_or_section: Materials and methods – Study population
-    value_snippet: One hundred sixteen consecutive patients diagnosed with PDAC who underwent surgical excision
-    units_table_or_section: Materials and methods – Study population
-    units_snippet: patients
-  - name: section_thickness_t
-    value: 4.0
-    units: µm
-    description: FFPE section thickness used for IHC quantification.
-    source_ref: LU2023
-    value_table_or_section: Materials and methods – Immunohistochemical staining
-    value_snippet: 4-μm-thick slide
-    units_table_or_section: Materials and methods – Immunohistochemical staining
-    units_snippet: μm
-  - name: nuclear_diameter_mean_D
-    value: 6.0
-    units: µm
-    description: Typical human nuclear diameter used to parameterize Abercrombie correction (treated with uncertainty in derivation).
-    source_ref: CELLNUCLEUS
-    value_table_or_section: Main text
-    value_snippet: In human cells, the diameter of the nucleus is approximately six micrometres (μm).
-    units_table_or_section: Main text
-    units_snippet: micrometres (μm)
-  - name: assumed_log_sigma_for_NA
-    value: 0.8
-    units: log-space SD
-    description: Assumed log-normal dispersion for CD68 area-density across patients to reflect reported wide range (5–409 cells/mm^2) when only median and range are provided.
-    source_ref: null
-    value_table_or_section: null
-    value_snippet: null
-    units_table_or_section: null
-    units_snippet: null
+  inputs: [{name: TC_CD68_median, value: 100.0, units: cells/mm^2, description: Median CD68+ macrophage density at tumor center (TC) in PDAC., source_ref: LU2023, value_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells', value_snippet: 'For CD68+ macrophages, the median number was 100.00 cells/mm^2 (range, 5–409 cells/mm^2) at the TC', units_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells', units_snippet: cells/mm^2}, {name: TC_CD68_min, value: 5.0, units: cells/mm^2, description: Minimum reported CD68+ density at TC (range lower bound)., source_ref: LU2023, value_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells', value_snippet: 'range, 5–409 cells/mm^2', units_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells', units_snippet: cells/mm^2}, {name: TC_CD68_max, value: 409.0, units: cells/mm^2, description: Maximum reported CD68+ density at TC (range upper bound).,
+      source_ref: LU2023, value_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells', value_snippet: 'range, 5–409 cells/mm^2', units_table_or_section: 'Results: Distinct spatiotemporal distribution of immune cells', units_snippet: cells/mm^2}, {name: n_patients, value: 116.0, units: patients, description: Cohort size for the PDAC IHC study., source_ref: LU2023, value_table_or_section: Materials and methods – Study population, value_snippet: One hundred sixteen consecutive patients diagnosed with PDAC who underwent surgical excision, units_table_or_section: Materials and methods – Study population, units_snippet: patients}, {name: section_thickness_t, value: 4.0, units: µm, description: FFPE section thickness used for IHC quantification., source_ref: LU2023, value_table_or_section: Materials and methods – Immunohistochemical staining, value_snippet: 4-μm-thick slide, units_table_or_section: Materials and methods – Immunohistochemical staining, units_snippet: μm},
+    {name: nuclear_diameter_mean_D, value: 6.0, units: µm, description: Typical human nuclear diameter used to parameterize Abercrombie correction (treated with uncertainty in derivation)., source_ref: CELLNUCLEUS, value_table_or_section: Main text, value_snippet: 'In human cells, the diameter of the nucleus is approximately six micrometres (μm).', units_table_or_section: Main text, units_snippet: micrometres (μm)}, {name: assumed_log_sigma_for_NA, value: 0.8, units: log-space SD, description: Assumed log-normal dispersion for CD68 area-density across patients to reflect reported wide range (5–409 cells/mm^2) when only median and range are provided., source_ref: null, value_table_or_section: null, value_snippet: null, units_table_or_section: null, units_snippet: null}]
   derivation_code: |
     import numpy as np
 
-    # We convert area density (cells/mm^2) to volume density (cells/mm^3) using an Abercrombie-type relation:
-    # N_V ~ N_A / (t + D), with t and D in mm (Brown 2017 review describes Abercrombie correction in terms of section thickness and mean nuclear diameter).
-    # We account for uncertainty in N_A (lognormal around reported median with conservative spread), section thickness, and nuclear diameter.
+    def derive_distribution(inputs, ureg, N=100000, random_seed=1):
+        """Derive TAM density distribution using Abercrombie-type correction.
 
-    def derive_distribution(inputs, N=100000, random_seed=1):
+        Args:
+            inputs: dict of Pint quantities keyed by input name
+            ureg: Pint UnitRegistry
+        """
         rng = np.random.default_rng(random_seed)
-        def get(name):
-            return float([x for x in inputs if x['name']==name][0]['value'])
 
-        # Reported central tendency and range
-        NA_med = get('TC_CD68_median')         # cells/mm^2 (median)
-        NA_min = get('TC_CD68_min')            # cells/mm^2
-        NA_max = get('TC_CD68_max')            # cells/mm^2
+        # Extract inputs
+        NA_med = inputs['TC_CD68_median'].magnitude  # cells/mm^2
+        NA_min = inputs['TC_CD68_min'].magnitude
+        NA_max = inputs['TC_CD68_max'].magnitude
+        t_um_mean = inputs['section_thickness_t'].magnitude  # µm
+        D_um_mean = inputs['nuclear_diameter_mean_D'].magnitude  # µm
+        sigma_log = inputs['assumed_log_sigma_for_NA'].magnitude
 
-        # Section thickness (µm) and nuclear diameter prior mean (µm)
-        t_um_mean = get('section_thickness_t') # µm
-        D_um_mean = get('nuclear_diameter_mean_D') # µm
-
-        # Conservative dispersion for N_A (log-space sigma)
-        sigma_log = get('assumed_log_sigma_for_NA')
-
-        # Draw N_A from lognormal with specified median and dispersion
-        mu_log = np.log(NA_med)                # ensure median = exp(mu)
-        NA_draw = rng.lognormal(mean=mu_log, sigma=sigma_log, size=N)  # cells/mm^2
-        # Soft-truncate to reported range to avoid unrealistically extreme tails
+        # Draw N_A from lognormal
+        mu_log = np.log(NA_med)
+        NA_draw = rng.lognormal(mean=mu_log, sigma=sigma_log, size=N)
         NA_draw = np.clip(NA_draw, NA_min, NA_max)
 
         # Section thickness uncertainty: Normal(4, 0.5) µm truncated at >2 µm
         t_um = rng.normal(loc=t_um_mean, scale=0.5, size=N)
         t_um = np.clip(t_um, 2.0, None)
 
-        # Nuclear diameter uncertainty: Uniform between 5 and 10 µm (typical human nuclei 5–10 µm)
+        # Nuclear diameter uncertainty: Uniform between 5 and 10 µm
         D_um = rng.uniform(5.0, 10.0, size=N)
 
-        # Convert to mm and compute effective sampling depth (t + D)
+        # Convert to mm and compute effective sampling depth
         eff_depth_mm = (t_um + D_um) / 1000.0
 
         # Convert to volume density (cells/mm^3)
         NV_draw = NA_draw / eff_depth_mm
 
-        # Robust summary statistics
-        median_stat = float(np.median(NV_draw))
-        q1, q3 = np.percentile(NV_draw, [25, 75])
-        iqr_stat = float(q3 - q1)
-        ci95_stat = [float(np.percentile(NV_draw, 2.5)), float(np.percentile(NV_draw, 97.5))]
+        # Attach units
+        NV = NV_draw * ureg('cell / mm**3')
+
+        # Robust summary statistics - Pint quantities
+        median_stat = np.median(NV)
+        q1, q3 = np.percentile(NV.magnitude, [25, 75]) * NV.units
+        iqr_stat = q3 - q1
+        lo, hi = np.percentile(NV.magnitude, [2.5, 97.5]) * NV.units
+
         return {
             'median_stat': median_stat,
             'iqr_stat': iqr_stat,
-            'ci95_stat': ci95_stat
+            'ci95_stat': [lo, hi]
         }
   median: 8747.199591
   iqr: 9985.210916
-  ci95:
-  - 1811.691119
-  - 36000.10938
+  ci95: [1811.691119, 36000.10938]
   units: cells/mm^3
-  key_assumptions:
-  - number: 1
-    text: CD68+ immunostaining enumerates total tumor-associated macrophages (TAMs), approximating V_T.Mac_M1 + V_T.Mac_M2 (pan-macrophage marker).
-  - number: 2
-    text: Tumor-center (TC) densities represent the model’s ‘bulk tumor’ macrophage density at baseline (day 7 quasi-steady-state). Surgical specimens are untreated snapshots consistent with a no-therapy model initialization.
-  - number: 3
-    text: '2D to 3D conversion uses an Abercrombie-type correction: N_V ≈ N_A / (t + D), with section thickness t = 4 µm and nuclear diameter D in the 5–10 µm range; uncertainty in t and D is propagated.'
-  - number: 4
-    text: Across-patient variability in CD68+ density is modeled as lognormal with log-space SD ≈ 0.8 (conservative, reflecting the reported wide range); truncated to the observed min–max.
-  - number: 5
-    text: Surgical specimen immune composition approximates the model’s baseline (day 7) steady state in untreated PDAC.
-derivation_explanation: |-
-  We extracted the tumor-center CD68+ macrophage density from a 116-patient PDAC cohort quantified by whole-slide IHC as cells/mm^2 (median 100, range 5–409). Patients were treatment-naïve (no neoadjuvant therapy). Sections were 4‑µm thick. citeturn10search1turn12view0
+  key_assumptions: [{number: 1, text: 'CD68+ immunostaining enumerates total tumor-associated macrophages (TAMs), approximating V_T.Mac_M1 + V_T.Mac_M2 (pan-macrophage marker).'}, {number: 2, text: Tumor-center (TC) densities represent the model’s ‘bulk tumor’ macrophage density at baseline (day 7 quasi-steady-state). Surgical specimens are untreated snapshots consistent with a no-therapy model initialization.}, {number: 3, text: '2D to 3D conversion uses an Abercrombie-type correction: N_V ≈ N_A / (t + D), with section thickness t = 4 µm and nuclear diameter D in the 5–10 µm range; uncertainty in t and D is propagated.'}, {number: 4, text: 'Across-patient variability in CD68+ density is modeled as lognormal with log-space SD ≈ 0.8 (conservative, reflecting the reported wide range); truncated to the observed min–max.'}, {number: 5, text: Surgical specimen immune composition approximates the model’s baseline (day 7) steady state in untreated PDAC.}]
+derivation_explanation: 'We extracted the tumor-center CD68+ macrophage density from a 116-patient PDAC cohort quantified by whole-slide IHC as cells/mm^2 (median 100, range 5–409). Patients were treatment-naïve (no neoadjuvant therapy). Sections were 4‑µm thick. citeturn10search1turn12view0
+
 
   To compare with the model’s volumetric macrophage density (cells/mm^3), we converted area density N_A (cells/mm^2) to volume density N_V (cells/mm^3) using an Abercrombie-type stereologic relation that corrects for section thickness and nuclear size: N_V ≈ N_A/(t + D), where t is section thickness and D is mean nuclear diameter (both in mm). We propagated uncertainty by sampling t ~ Normal(4, 0.5) µm (truncated at >2 µm) and D ~ Uniform(5, 10) µm, consistent with typical human nuclear sizes. citeturn21search2turn12view0turn18search16
 
+
   We modeled between-patient variation in N_A with a lognormal distribution centered at the reported median (100 cells/mm^2) and a conservative log-space sigma of 0.8 to reflect the wide reported range; draws were soft-truncated to the observed 5–409 cells/mm^2 to avoid unrealistic tails. The Monte Carlo then produced a distribution for N_V from which robust summaries (median, IQR, 95% CI) were computed.
 
-  Point estimate check: using medians, N_A ≈ 100 cells/mm^2 and t + D ≈ 4 + 7.5 = 11.5 µm = 0.0115 mm gives N_V ≈ 100 / 0.0115 ≈ 8.7×10^3 cells/mm^3, matching the reported Monte Carlo median (~8.7×10^3). Differences between ratio-of-medians and the Monte Carlo distribution are small here because denominator variability (t, D) is modest relative to the broad N_A spread.
+
+  Point estimate check: using medians, N_A ≈ 100 cells/mm^2 and t + D ≈ 4 + 7.5 = 11.5 µm = 0.0115 mm gives N_V ≈ 100 / 0.0115 ≈ 8.7×10^3 cells/mm^3, matching the reported Monte Carlo median (~8.7×10^3). Differences between ratio-of-medians and the Monte Carlo distribution are small here because denominator variability (t, D) is modest relative to the broad N_A spread.'
 key_study_limitations: '1) Cross-sectional, single-institution cohort; demographic and technical factors may differ from other PDAC populations. 2) CD68 is pan-macrophage (TAM) but cannot sub-classify M1 vs M2; we only validate total TAM (model sum). 3) 2D→3D conversion via Abercrombie-type correction introduces bias relative to design-based stereology; we mitigated this by propagating uncertainty in section thickness and nuclear diameter. 4) Spatial heterogeneity: TC vs IMs differ; we used TC as a proxy for bulk tumor. 5) Only median and range were reported for CD68 at TC; variability was conservatively assumed (documented) and widened the CI.'
-primary_data_sources:
-- source_tag: LU2023
-  title: The tumor–stroma ratio and the immune microenvironment improve the prognostic prediction of pancreatic ductal adenocarcinoma
-  first_author: Lu
-  year: 2023
-  doi: 10.1007/s12672-023-00744-w
-secondary_data_sources:
-- source_tag: CELLNUCLEUS
-  title: Cell nucleus
-  first_author: Wikipedia
-  year: 2025
-  doi_or_url: https://en.wikipedia.org/wiki/Cell_nucleus
-methodological_sources:
-- source_tag: BROWN2017
-  title: 'Bias in image analysis and its solution: unbiased stereology'
-  first_author: Brown
-  year: 2017
-  doi_or_url: 10.1293/tox.2017-0013
-  used_for: Abercrombie-type correction relating profile counts to number density via section thickness and mean nuclear diameter.
-  method_description: Explains that profile counts can be corrected by multiplying by mean nuclear diameter and dividing by (mean nuclear diameter + section thickness), underlying the N_V ≈ N_A/(t + D) relation used here.
+primary_data_sources: [{source_tag: LU2023, title: The tumor–stroma ratio and the immune microenvironment improve the prognostic prediction of pancreatic ductal adenocarcinoma, first_author: Lu, year: 2023, doi: 10.1007/s12672-023-00744-w}]
+secondary_data_sources: [{source_tag: CELLNUCLEUS, title: Cell nucleus, first_author: Wikipedia, year: 2025, doi_or_url: 'https://en.wikipedia.org/wiki/Cell_nucleus'}]
 validation_weights:
   species_match:
     value: 1.0
@@ -219,8 +144,7 @@ validation:
   tags:
     - template_compliance_validation
     - code_execution_testing
+    - model_output_code_validation
     - source_reference_validation
-    - doi_resolution_validation
     - value_consistency_checking
-    - duplicate_primary_sources_check
-  validated_at: '2025-12-02T10:57:17.122066'
+  validated_at: '2025-12-10T12:46:43.637452'

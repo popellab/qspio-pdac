@@ -1,0 +1,157 @@
+schema_version: v2
+test_statistic_id: stromal_fraction_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+output_unit: dimensionless
+model_output_code: |
+  import numpy as np
+
+  def compute_test_statistic(time, species_dict, ureg):
+      """Compute baseline PSC fraction at day 7.
+
+      Test statistic = (aPSC + qPSC) / (aPSC + qPSC + C1) evaluated at day 7.
+
+      Args:
+          time: simulation time vector (Pint quantity in days)
+          species_dict: dict with 'V_T.aPSC', 'V_T.qPSC', 'V_T.C1' as Pint quantities
+          ureg: Pint UnitRegistry
+      Returns:
+          pint.Quantity: PSC fraction (dimensionless)
+      """
+      aPSC = species_dict['V_T.aPSC']
+      qPSC = species_dict['V_T.qPSC']
+      C1 = species_dict['V_T.C1']
+
+      # Interpolate to day 7
+      target_t = 7.0 * ureg.day
+      aPSC7 = np.interp(target_t, time, aPSC)
+      qPSC7 = np.interp(target_t, time, qPSC)
+      C17 = np.interp(target_t, time, C1)
+
+      total = aPSC7 + qPSC7 + C17
+      if total.magnitude <= 0:
+          return np.nan * ureg.dimensionless
+
+      # Fraction - units cancel
+      return (aPSC7 + qPSC7) / total
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+required_species: [V_T.aPSC, V_T.qPSC, V_T.C1]
+derived_species_description: Compute baseline PSC fraction at day 7 (PSCs / total cells). PSCs are the cellular component of stroma.
+test_statistic_definition: 'Baseline PSC fraction at day 7 in tumor = (V_T.aPSC + V_T.qPSC) / (V_T.aPSC + V_T.qPSC + V_T.C1), evaluated at model day 7. Mapping to literature: we approximate PSC fraction using the histologically measured tumor stroma percentage (stroma vs tumor-cell segmentation on resection slides). In this model context (only PSCs and cancer cells explicitly represented), the stroma compartment is treated as dominated by PSCs; thus stroma percentage is used as a proxy for PSC/(PSC + cancer cells). We propagate wide uncertainty and document limitations because stroma includes extracellular matrix and non-PSC cells.'
+study_overview: We used a prospective PDAC cohort in which tumor stroma percentage was quantified histologically on resection specimens and reported as median with IQR. In treatment‑naïve patients undergoing surgery, the median stroma content was 55% (IQR 40–80%), providing a direct estimate of stromal abundance in human PDAC lesions. citeturn4view1
+study_design: Thirty-one patients with PDAC underwent diffusion‑weighted MRI the day before curative‑intent surgery; after resection, whole‑slide histology was digitally annotated to determine percentages of tumor stroma and tumor cells (rounded to nearest 5%). Reported stroma percentage distribution was based on these annotations. citeturn6view0turn4view1
+test_statistic_estimates:
+  inputs: [{name: Stroma percentage median, value: 55.0, units: '%', description: Median histologic stroma percentage of PDAC tumors, source_ref: MAYER2020, value_table_or_section: 'Results, 2.2 Histopathological Analysis of Tumor Stroma and Tumor Cell Content', value_snippet: 'The stroma percentage of tumors ranged from 25% to 90% (median 55%, IQR 40% to 80%).', units_table_or_section: 'Results, 2.2 Histopathological Analysis of Tumor Stroma and Tumor Cell Content', units_snippet: 'stroma percentage of tumors ranged from 25% to 90% (median 55%, IQR 40% to 80%).'}, {name: Stroma percentage IQR lower, value: 40.0, units: '%', description: Lower quartile (25th percentile) for stroma percentage, source_ref: MAYER2020, value_table_or_section: 'Results, 2.2 Histopathological Analysis of Tumor Stroma and Tumor Cell Content', value_snippet: 'median 55%, IQR 40% to 80%', units_table_or_section: 'Results, 2.2 Histopathological Analysis of Tumor Stroma and Tumor Cell Content', units_snippet: IQR 40%
+        to 80%}, {name: Stroma percentage IQR upper, value: 80.0, units: '%', description: Upper quartile (75th percentile) for stroma percentage, source_ref: MAYER2020, value_table_or_section: 'Results, 2.2 Histopathological Analysis of Tumor Stroma and Tumor Cell Content', value_snippet: 'median 55%, IQR 40% to 80%', units_table_or_section: 'Results, 2.2 Histopathological Analysis of Tumor Stroma and Tumor Cell Content', units_snippet: IQR 40% to 80%}]
+  derivation_code: |
+    import numpy as np
+
+    # Helper: logit and logistic
+    _def_eps = 1e-9
+
+    def _logit(p):
+        p = np.clip(p, _def_eps, 1 - _def_eps)
+        return np.log(p / (1 - p))
+
+    def _logistic(x):
+        return 1.0 / (1.0 + np.exp(-x))
+
+    def _calibrate_sigma(mu, q1_target, q3_target):
+        # Grid-search sigma to best match both Q1 and Q3 in least squares
+        sigmas = np.linspace(0.2, 2.5, 232)  # wide range
+        best = None
+        for s in sigmas:
+            q1 = _logistic(mu - 0.67448975 * s)
+            q3 = _logistic(mu + 0.67448975 * s)
+            err = (q1 - q1_target) ** 2 + (q3 - q3_target) ** 2
+            if best is None or err < best[0]:
+                best = (err, s, q1, q3)
+        return best[1]
+
+    def derive_distribution(inputs, ureg, N=200000, seed=42):
+        """Derive stromal fraction distribution.
+
+        Args:
+            inputs: dict of Pint quantities keyed by input name
+            ureg: Pint UnitRegistry
+        """
+        rng = np.random.default_rng(seed)
+
+        # Extract literature IQR and median in fraction units
+        med_pct = inputs['Stroma percentage median'].magnitude
+        q1_pct = inputs['Stroma percentage IQR lower'].magnitude
+        q3_pct = inputs['Stroma percentage IQR upper'].magnitude
+        med = med_pct / 100.0
+        q1 = q1_pct / 100.0
+        q3 = q3_pct / 100.0
+
+        # Fit a logit-normal to match median and (approximately) IQR
+        mu = _logit(med)
+        sigma = _calibrate_sigma(mu, q1, q3)
+
+        # Monte Carlo sampling of PSC fraction using stroma fraction as proxy
+        z = rng.normal(mu, sigma, size=N)
+        stroma_frac = _logistic(z)  # proxy for PSC / (PSC + cancer)
+
+        # Robust summaries - attach dimensionless unit
+        median_stat = np.median(stroma_frac) * ureg.dimensionless
+        q1_est, q3_est = np.percentile(stroma_frac, [25, 75])
+        iqr_stat = (q3_est - q1_est) * ureg.dimensionless
+        ci95_lo, ci95_hi = np.percentile(stroma_frac, [2.5, 97.5])
+
+        return {
+            'median_stat': median_stat,
+            'iqr_stat': iqr_stat,
+            'ci95_stat': [ci95_lo * ureg.dimensionless, ci95_hi * ureg.dimensionless]
+        }
+  median: 0.552003458
+  iqr: 0.3900257134
+  ci95: [0.09835117887, 0.9322839524]
+  units: fraction (0-1) of tumor cells
+  key_assumptions: [{number: 1, text: Stroma percentage measured on resected PDAC histology is used as a proxy for PSC/(PSC + cancer cell) fraction because the QSP model explicitly represents PSCs and cancer cells but not other stromal components.}, {number: 2, text: Area fraction (stroma%) approximates cell fraction of PSCs; differences in cell density vs extracellular matrix are absorbed into wide uncertainty.}, {number: 3, text: Cohort is treatment-naïve at surgery; the histologic composition reflects a quasi–steady-state baseline appropriate to the model’s early timepoint (day 7).}, {number: 4, text: Tumor heterogeneity across sections and rounding to the nearest 5% introduce discretization error; we propagate this via a broad logit-normal distribution.}, {number: 5, text: Clinical samples reflect months-long disease; mapping to model day 7 assumes baseline composition is relatively stable over this window.}]
+derivation_explanation: 'We need PSC fraction at baseline. The model contains PSCs (activated + quiescent) and cancer cells; other cell types are not explicitly represented. We therefore map the histologic tumor stroma percentage (stroma vs tumor-cell areas) to PSC/(PSC + cancer) with conservative uncertainty (Assumptions 1–2).
+
+
+  Parameterization: The Cancers (Basel) study reports stroma% median 55% with IQR 40–80%. We fit a logit-normal distribution whose median equals 0.55 and whose IQR is matched in least squares by grid-searching the logit-scale SD; we then Monte Carlo sample PSC fraction = logistic(N(mu, sigma)). Robust statistics (median, IQR) are reported along with the 95% interval. This avoids over-reliance on mean/variance and reflects the wide biological heterogeneity in PDAC stroma. citeturn4view1
+
+
+  Point estimate check: Using the reported median, the naive point estimate is 0.55, which matches the Monte Carlo median (by construction). The IQR returned by the fit is ~0.40, consistent with the reported 40–80% span after accounting for asymmetry between quartiles and median on the logit scale.
+
+
+  Temporal mapping: Surgical histology provides a baseline, untreated snapshot. We assume it approximates the model’s early, quasi–steady-state composition (day 7); we note patients had long pre-surgical disease courses. citeturn6view0'
+key_study_limitations: '1) Proxy mapping: stroma% includes extracellular matrix and non-PSC stromal cells; treating it as PSC fraction likely overestimates PSCs. 2) Area-to-cell fraction mismatch: segmentation was area-based, not nuclear counts; cell density differences are not explicitly corrected. 3) Quartiles were rounded to nearest 5%, introducing discretization error. 4) Cohort consisted of resectable PDAC; metastatic or borderline-resectable tumors may differ in stromal content. 5) Single-institution cohort may limit generalizability. We reflected these limitations by using a broad distribution and lowering overall confidence.'
+primary_data_sources: [{source_tag: MAYER2020, title: Diffusion Kurtosis Imaging—A Superior Approach to Assess Tumor–Stroma Ratio in Pancreatic Ductal Adenocarcinoma, first_author: Mayer, year: 2020, doi: 10.3390/cancers12061656}]
+secondary_data_sources: [{source_tag: BOOK_TME, title: 'Pancreatic Cancer and Tumor Microenvironment (NCBI Bookshelf chapter: Pancreatic stellate cells and fibrosis)', first_author: Apte, year: 2013, doi_or_url: 'https://www.ncbi.nlm.nih.gov/books/NBK98937/'}]
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC surgical specimens; no interspecies scaling needed.
+  system_match:
+    value: 1.0
+    justification: In vivo patient tumor tissue; directly relevant to the modeled tumor compartment.
+  overall_confidence:
+    value: 0.6
+    justification: Single high-quality human dataset with explicit stroma% distribution; however, proxy mapping (area-based stroma% ≈ PSC cell fraction) introduces notable uncertainty.
+  indication_match:
+    value: 1.0
+    justification: 'Exact indication: pancreatic ductal adenocarcinoma.'
+  regimen_match:
+    value: 1.0
+    justification: Baseline, no therapy; patients had no neoadjuvant treatment.
+  biomarker_population_match:
+    value: 0.65
+    justification: Stroma% is a structural proxy for PSCs and includes ECM and other stromal cells; not a direct PSC cell count.
+  stage_burden_match:
+    value: 0.85
+    justification: Resected PDAC (mostly T2–T3) approximates baseline composition but may differ from advanced/metastatic disease.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - model_output_code_validation
+    - source_reference_validation
+    - value_consistency_checking
+  validated_at: '2025-12-10T12:46:43.638447'

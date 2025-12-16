@@ -2,224 +2,138 @@ schema_version: v2
 test_statistic_id: tumor_log_growth_rate_0_60d
 cancer_type: PDAC
 context_hash: '30185312'
+output_unit: 1 / day
+model_output_code: |
+  import numpy as np
+
+  def compute_test_statistic(time, species_dict, ureg):
+      """Compute tumor log growth rate over days 0-60 from model simulation.
+
+      Returns r = (ln V(60) - ln V(0)) / 60 in 1/day.
+
+      Args:
+          time: simulation time vector (Pint quantity in days)
+          species_dict: dict with 'V_T.C1' giving tumor burden
+          ureg: Pint UnitRegistry
+      Returns:
+          pint.Quantity: log growth rate (1/day)
+      """
+      V = species_dict['V_T.C1']
+
+      # Ensure time spans required range
+      t_min = time.min()
+      t_max = time.max()
+      if t_min.magnitude > 0 or t_max.magnitude < 60:
+          raise ValueError("time vector must include 0 and 60 days")
+
+      # Interpolate at day 0 and day 60
+      t0 = 0.0 * ureg.day
+      t60 = 60.0 * ureg.day
+      v0 = np.interp(t0, time, V)
+      v60 = np.interp(t60, time, V)
+
+      # Ensure positive for log
+      if v0.magnitude <= 0 or v60.magnitude <= 0:
+          return np.nan * ureg('1/day')
+
+      # Log growth rate: r = (ln(V60) - ln(V0)) / 60 days
+      r = (np.log(v60.magnitude) - np.log(v0.magnitude)) / (60.0 * ureg.day)
+      return r.to(ureg('1/day'))
 model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
 scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
-model_output:
-  code: |-
-    import numpy as np
-
-    def compute_test_statistic(time, species_dict):
-        """Compute tumor log growth rate over days 0-60 from model simulation.
-        time: 1D array-like of time in days (must span [0,60])
-        species_dict: dict with key 'V_T.C1' giving tumor burden (volume or cells)
-        Returns r = (ln V(60) - ln V(0)) / 60 in 1/day.
-        """
-        t = np.asarray(time, dtype=float).ravel()
-        V = np.asarray(species_dict.get('V_T.C1', None), dtype=float).ravel()
-        if V.size != t.size:
-            raise ValueError("time and V_T.C1 must have the same length")
-        if t.min() > 0 or t.max() < 60:
-            raise ValueError("time vector must include (or bracket) 0 and 60 days for interpolation")
-        # ensure strictly positive to avoid log underflow
-        V = np.clip(V, 1e-30, None)
-        v0 = np.interp(0.0, t, V)
-        v60 = np.interp(60.0, t, V)
-        return float((np.log(v60) - np.log(v0)) / 60.0)
+required_species: [V_T.C1]
+derived_species_description: Compute tumor log growth rate over days 0-60.
 test_statistic_definition: 'Let V(t) be tumor burden (volume or cells) at time t days. The tumor log growth rate over days 0–60 is r = [ln(V(60)) − ln(V(0))] / 60 (units: 1/day). Literature expectation is obtained by r = ln(2) / TVDT, where TVDT is tumor volume doubling time (days).'
 study_overview: Serial multi-detector CT studies in untreated PDAC patients measured primary tumor size/volume at two time points and reported tumor volume doubling times (TVDT). We convert TVDT to a daily log growth rate (r = ln 2 / TVDT) to benchmark baseline tumor progression. citeturn1view0turn2view0
 study_design: Ahn et al. retrospectively included 100 histologically proven PDAC patients who had at least two CT scans with no intervening treatment; tumor diameters/volumes were measured and TVDT computed. Furukawa et al. reported TVDT from serial helical CT in nine pancreatic carcinoma patients without anticancer treatment during observation. citeturn1view0turn2view0
 test_statistic_estimates:
-  inputs:
-  - name: VDT_mean_Ahn
-    value: 132.3
-    units: days
-    description: Mean tumor volume doubling time (TVDT) in untreated PDAC
-    source_ref: AHN2017
-    value_table_or_section: Abstract (Results)
-    value_snippet: VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).
-    units_table_or_section: Abstract (Results)
-    units_snippet: days
-  - name: VDT_sd_Ahn
-    value: 132.1
-    units: days
-    description: Standard deviation of TVDT
-    source_ref: AHN2017
-    value_table_or_section: Abstract (Results)
-    value_snippet: VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).
-    units_table_or_section: Abstract (Results)
-    units_snippet: days
-  - name: VDT_range_min_Ahn
-    value: 20.0
-    units: days
-    description: Minimum TVDT observed
-    source_ref: AHN2017
-    value_table_or_section: Abstract (Results)
-    value_snippet: VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).
-    units_table_or_section: Abstract (Results)
-    units_snippet: days
-  - name: VDT_range_max_Ahn
-    value: 976.8
-    units: days
-    description: Maximum TVDT observed
-    source_ref: AHN2017
-    value_table_or_section: Abstract (Results)
-    value_snippet: VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).
-    units_table_or_section: Abstract (Results)
-    units_snippet: days
-  - name: N_Ahn
-    value: 100.0
-    units: patients
-    description: Sample size (untreated between scans)
-    source_ref: AHN2017
-    value_table_or_section: Abstract (Methods)
-    value_snippet: One hundred patients with histologically proven pancreatic ductal adenocarcinoma examined with at least two CT scans with no intervening treatment were included.
-    units_table_or_section: Abstract (Methods)
-    units_snippet: patients
-  - name: VDT_mean_Furukawa
-    value: 159.0
-    units: days
-    description: Mean TVDT (helical CT) in untreated pancreatic carcinoma
-    source_ref: FURUKAWA2001
-    value_table_or_section: Abstract
-    value_snippet: The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 +/- 67 days (median, 144 days), and the range was 64 to 255 days.
-    units_table_or_section: Abstract
-    units_snippet: days
-  - name: VDT_sd_Furukawa
-    value: 67.0
-    units: days
-    description: Standard deviation of TVDT
-    source_ref: FURUKAWA2001
-    value_table_or_section: Abstract
-    value_snippet: The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 +/- 67 days (median, 144 days), and the range was 64 to 255 days.
-    units_table_or_section: Abstract
-    units_snippet: days
-  - name: VDT_range_min_Furukawa
-    value: 64.0
-    units: days
-    description: Minimum TVDT observed
-    source_ref: FURUKAWA2001
-    value_table_or_section: Abstract
-    value_snippet: the range was 64 to 255 days.
-    units_table_or_section: Abstract
-    units_snippet: days
-  - name: VDT_range_max_Furukawa
-    value: 255.0
-    units: days
-    description: Maximum TVDT observed
-    source_ref: FURUKAWA2001
-    value_table_or_section: Abstract
-    value_snippet: the range was 64 to 255 days.
-    units_table_or_section: Abstract
-    units_snippet: days
-  - name: N_Furukawa
-    value: 9.0
-    units: patients
-    description: Sample size (untreated during observation)
-    source_ref: FURUKAWA2001
-    value_table_or_section: Abstract
-    value_snippet: Nine patients with pancreatic carcinoma who underwent serial examinations by helical computed tomography but no anticancer treatment during the observation period were included.
-    units_table_or_section: Abstract
-    units_snippet: patients
+  inputs: [{name: VDT_mean_Ahn, value: 132.3, units: days, description: Mean tumor volume doubling time (TVDT) in untreated PDAC, source_ref: AHN2017, value_table_or_section: Abstract (Results), value_snippet: 'VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).', units_table_or_section: Abstract (Results), units_snippet: days}, {name: VDT_sd_Ahn, value: 132.1, units: days, description: Standard deviation of TVDT, source_ref: AHN2017, value_table_or_section: Abstract (Results), value_snippet: 'VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).', units_table_or_section: Abstract (Results), units_snippet: days}, {name: VDT_range_min_Ahn, value: 20.0, units: days, description: Minimum TVDT observed, source_ref: AHN2017, value_table_or_section: Abstract (Results), value_snippet: 'VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).', units_table_or_section: Abstract (Results), units_snippet: days}, {name: VDT_range_max_Ahn, value: 976.8, units: days, description: Maximum TVDT observed, source_ref: AHN2017,
+      value_table_or_section: Abstract (Results), value_snippet: 'VDT of 20.0-976.8 days (mean, 132.3 ± 132.1 days).', units_table_or_section: Abstract (Results), units_snippet: days}, {name: N_Ahn, value: 100.0, units: patients, description: Sample size (untreated between scans), source_ref: AHN2017, value_table_or_section: Abstract (Methods), value_snippet: One hundred patients with histologically proven pancreatic ductal adenocarcinoma examined with at least two CT scans with no intervening treatment were included., units_table_or_section: Abstract (Methods), units_snippet: patients}, {name: VDT_mean_Furukawa, value: 159.0, units: days, description: Mean TVDT (helical CT) in untreated pancreatic carcinoma, source_ref: FURUKAWA2001, value_table_or_section: Abstract, value_snippet: 'The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 +/- 67 days (median, 144 days), and the range was 64 to 255 days.', units_table_or_section: Abstract, units_snippet: days}, {name: VDT_sd_Furukawa,
+      value: 67.0, units: days, description: Standard deviation of TVDT, source_ref: FURUKAWA2001, value_table_or_section: Abstract, value_snippet: 'The mean TVDT of the nine primary lesions of pancreatic carcinoma was 159 +/- 67 days (median, 144 days), and the range was 64 to 255 days.', units_table_or_section: Abstract, units_snippet: days}, {name: VDT_range_min_Furukawa, value: 64.0, units: days, description: Minimum TVDT observed, source_ref: FURUKAWA2001, value_table_or_section: Abstract, value_snippet: the range was 64 to 255 days., units_table_or_section: Abstract, units_snippet: days}, {name: VDT_range_max_Furukawa, value: 255.0, units: days, description: Maximum TVDT observed, source_ref: FURUKAWA2001, value_table_or_section: Abstract, value_snippet: the range was 64 to 255 days., units_table_or_section: Abstract, units_snippet: days}, {name: N_Furukawa, value: 9.0, units: patients, description: Sample size (untreated during observation), source_ref: FURUKAWA2001, value_table_or_section: Abstract,
+      value_snippet: Nine patients with pancreatic carcinoma who underwent serial examinations by helical computed tomography but no anticancer treatment during the observation period were included., units_table_or_section: Abstract, units_snippet: patients}]
   derivation_code: |
     import numpy as np
 
     # helper: compute lognormal parameters from mean and sd on linear scale
     def _lognorm_mu_sigma(mean, sd):
-        mean = float(mean); sd = float(sd)
+        mean = float(mean)
+        sd = float(sd)
         if mean <= 0 or sd <= 0:
             raise ValueError("mean and sd must be positive for lognormal fit")
-        sigma2 = np.log(1.0 + (sd**2)/(mean**2))
+        sigma2 = np.log(1.0 + (sd**2) / (mean**2))
         sigma = np.sqrt(sigma2)
         mu = np.log(mean) - 0.5 * sigma2
         return mu, sigma
 
-    def derive_distribution(inputs):
+    def derive_distribution(inputs, ureg, N=200000, seed=12345):
         """Derive distribution of daily log growth rate r = ln(2)/TVDT from literature.
-        inputs: list of dicts with values defined above.
-        Returns dict with robust stats.
+
+        Args:
+            inputs: dict of Pint quantities keyed by input name
+            ureg: Pint UnitRegistry
         """
-        val = {d['name']: d['value'] for d in inputs}
+        rng = np.random.default_rng(seed)
+
+        # Extract inputs
+        nA = int(inputs['N_Ahn'].magnitude)
+        nF = int(inputs['N_Furukawa'].magnitude)
+
         # Study weights by sample size
-        nA = int(val['N_Ahn'])
-        nF = int(val['N_Furukawa'])
         wA = nA / (nA + nF)
-        wF = nF / (nA + nF)
+
         # Fit lognormal TVDT for each study using method of moments
-        mu_A, sig_A = _lognorm_mu_sigma(val['VDT_mean_Ahn'], val['VDT_sd_Ahn'])
-        mu_F, sig_F = _lognorm_mu_sigma(val['VDT_mean_Furukawa'], val['VDT_sd_Furukawa'])
+        mu_A, sig_A = _lognorm_mu_sigma(
+            inputs['VDT_mean_Ahn'].magnitude,
+            inputs['VDT_sd_Ahn'].magnitude
+        )
+        mu_F, sig_F = _lognorm_mu_sigma(
+            inputs['VDT_mean_Furukawa'].magnitude,
+            inputs['VDT_sd_Furukawa'].magnitude
+        )
+
         # Monte Carlo mixture sampling
-        rng = np.random.default_rng(12345)
-        N = 200000
-        # choose study per draw
         choose_A = rng.random(N) < wA
         z = rng.standard_normal(N)
-        # sample TVDT (days) from corresponding lognormal
+
+        # Sample TVDT (days) from corresponding lognormal
         tvdt = np.empty(N)
         tvdt[choose_A] = np.exp(mu_A + sig_A * z[choose_A])
         tvdt[~choose_A] = np.exp(mu_F + sig_F * z[~choose_A])
-        # convert to daily log growth rate r = ln(2)/TVDT
-        r = np.log(2.0) / tvdt  # 1/day
-        # robust summary statistics
-        med = float(np.median(r))
-        q25, q75 = np.percentile(r, [25.0, 75.0])
-        iqr = float(q75 - q25)
-        lo, hi = np.percentile(r, [2.5, 97.5])
+
+        # Convert to daily log growth rate r = ln(2)/TVDT
+        r_mag = np.log(2.0) / tvdt  # 1/day
+
+        # Attach units
+        r = r_mag * ureg('1 / day')
+
+        # Robust summary statistics - Pint quantities
+        median_stat = np.median(r)
+        q25, q75 = np.percentile(r.magnitude, [25.0, 75.0]) * r.units
+        iqr_stat = q75 - q25
+        lo, hi = np.percentile(r.magnitude, [2.5, 97.5]) * r.units
+
         return {
-            'median_stat': med,
-            'iqr_stat': iqr,
-            'ci95_stat': [float(lo), float(hi)]
+            'median_stat': median_stat,
+            'iqr_stat': iqr_stat,
+            'ci95_stat': [lo, hi]
         }
   median: 0.007
   iqr: 0.0082
-  ci95:
-  - 0.0015
-  - 0.0369
+  ci95: [0.0015, 0.0369]
   units: 1/day
-  key_assumptions:
-  - number: 1
-    text: Short-term PDAC growth over a 60-day window is well-approximated by exponential kinetics, so the log growth rate r is constant and equals ln(2)/TVDT.
-  - number: 2
-    text: Reported CT-based TVDTs reflect bulk tumor growth relevant to the model species V_T.C1; i.e., tumor burden changes are proportional to viable cancer cell burden over 0–60 days (constant density and stromal fraction).
-  - number: 3
-    text: TVDT across patients follows an approximately lognormal distribution; study-level means and SDs (Ahn 2017; Furukawa 2001) can parameterize that distribution.
-  - number: 4
-    text: Combining studies via sample-size weighting (100 vs. 9 patients) yields a representative untreated PDAC population for baseline progression.
-  - number: 5
-    text: Measurement modality and processing (serial CT volumetry) are comparable across the two sources, enabling pooling without cross-modality conversion.
+  key_assumptions: [{number: 1, text: 'Short-term PDAC growth over a 60-day window is well-approximated by exponential kinetics, so the log growth rate r is constant and equals ln(2)/TVDT.'}, {number: 2, text: 'Reported CT-based TVDTs reflect bulk tumor growth relevant to the model species V_T.C1; i.e., tumor burden changes are proportional to viable cancer cell burden over 0–60 days (constant density and stromal fraction).'}, {number: 3, text: TVDT across patients follows an approximately lognormal distribution; study-level means and SDs (Ahn 2017; Furukawa 2001) can parameterize that distribution.}, {number: 4, text: Combining studies via sample-size weighting (100 vs. 9 patients) yields a representative untreated PDAC population for baseline progression.}, {number: 5, text: 'Measurement modality and processing (serial CT volumetry) are comparable across the two sources, enabling pooling without cross-modality conversion.'}]
 derivation_explanation: '1) Extract untreated PDAC TVDT summary statistics from two CT-based studies: Ahn et al. (n=100) and Furukawa et al. (n=9). Both explicitly state no treatment between scans. 2) Assume TVDT is lognormally distributed within each study and compute lognormal parameters (μ, σ) from reported mean and SD using method-of-moments. 3) Generate a mixture distribution of TVDT by sampling from the two fitted lognormal distributions with probabilities proportional to each study''s sample size. 4) Convert each sampled TVDT to a daily log growth rate using r = ln(2)/TVDT (Mehrara et al., SGR). 5) Summarize the resulting r distribution using robust statistics (median, IQR, 95% central interval). These steps align with the exponential growth model and the Schwartz/SGR framework for linking serial measurements to doubling-time–based growth rates. citeturn1view0turn2view0turn5search1turn0view0'
-key_study_limitations: |-
-  • The studies report cohort-level TVDT summaries rather than per-patient raw volumes; fitting a lognormal to mean±SD introduces modeling uncertainty.
+key_study_limitations: '• The studies report cohort-level TVDT summaries rather than per-patient raw volumes; fitting a lognormal to mean±SD introduces modeling uncertainty.
+
   • CT segmentation and measurement intervals vary across patients, and Ahn et al. observed growth-rate dependence on initial size; our pooled distribution does not stratify by baseline diameter/volume.
+
   • PDAC contains abundant desmoplastic stroma; equating CT-measured volume change to cancer cell burden assumes relatively stable stromal fraction over 0–60 days.
+
   • Furukawa et al. has small sample size (n=9), though it contributes minor weight in the mixture.
-  • Exponential kinetics may not hold over longer windows; we restrict interpretation to the 0–60 day horizon.
-primary_data_sources:
-- source_tag: AHN2017
-  title: 'Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography'
-  first_author: Ahn
-  year: 2016
-  doi: 10.1007/s12029-016-9876-7
-- source_tag: FURUKAWA2001
-  title: 'Growth rate of pancreatic adenocarcinoma: initial clinical experience'
-  first_author: Furukawa
-  year: 2001
-  doi: 10.1097/00006676-200105000-00005
+
+  • Exponential kinetics may not hold over longer windows; we restrict interpretation to the 0–60 day horizon.'
+primary_data_sources: [{source_tag: AHN2017, title: 'Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography', first_author: Ahn, year: 2016, doi: 10.1007/s12029-016-9876-7}, {source_tag: FURUKAWA2001, title: 'Growth rate of pancreatic adenocarcinoma: initial clinical experience', first_author: Furukawa, year: 2001, doi: 10.1097/00006676-200105000-00005}]
 secondary_data_sources: []
-methodological_sources:
-- source_tag: MEHRARA2007
-  title: Specific Growth Rate versus Doubling Time for Quantitative Characterization of Tumor Growth Rate
-  first_author: Mehrara
-  year: 2007
-  doi_or_url: 10.1158/0008-5472.CAN-06-3822
-  used_for: 'Convert TVDT to daily log growth rate: r = ln(2)/TVDT; motivate SGR as preferred growth metric.'
-  method_description: Shows SGR (%/day) equals ln(2)/DT and argues SGR is statistically better behaved than DT; supports using r derived from TVDT for benchmarking.
-- source_tag: LI2018
-  title: 'Malignant solitary pulmonary nodules: assessment of mass growth rate and doubling time at follow-up CT'
-  first_author: Li
-  year: 2018
-  doi_or_url: 10.21037/jtd.2018.04.25
-  used_for: Doubling-time formula from serial imaging (modified Schwartz equation).
-  method_description: Provides DT = [ln 2 × ΔT]/[ln(X2/X1)] under exponential growth, linking serial volumetry to TVDT.
 validation_weights:
   species_match:
     value: 1.0
@@ -248,10 +162,7 @@ validation:
   tags:
     - template_compliance_validation
     - code_execution_testing
-    - text_snippet_validation
+    - model_output_code_validation
     - source_reference_validation
-    - doi_resolution_validation
     - value_consistency_checking
-    - duplicate_primary_sources_check
-    - automated_snippet_source_verification
-  validated_at: '2025-12-01T10:09:23.825838'
+  validated_at: '2025-12-10T12:46:43.636961'

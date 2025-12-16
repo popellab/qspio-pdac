@@ -2,157 +2,87 @@ schema_version: v2
 test_statistic_id: tumor_volume_d7
 cancer_type: PDAC
 context_hash: '30185312'
+output_unit: centimeter**3
+model_output_code: |
+  import numpy as np
+
+  def compute_test_statistic(time, species_dict, ureg):
+      """Return tumor volume (cm³) at day 7 from the model simulation.
+
+      Args:
+          time: simulation time vector (Pint quantity in days)
+          species_dict: dict with 'V_T' giving tumor volume
+          ureg: Pint UnitRegistry
+      Returns:
+          pint.Quantity: tumor volume at day 7 (cm³)
+      """
+      vt = species_dict['V_T']
+
+      # Interpolate to day 7
+      target_t = 7.0 * ureg.day
+      vt_d7 = np.interp(target_t, time, vt)
+
+      return vt_d7.to(ureg('cm**3'))
 model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
 scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
-model_output:
-  code: |-
-    import numpy as np
-
-    def compute_test_statistic(time, species_dict):
-        """Return tumor volume (cm^3) at day 7 from the model simulation.
-        Inputs:
-          - time: 1D array of simulation times in days
-          - species_dict: dict with key 'V_T' giving tumor volume time-series (cm^3)
-        """
-        t = np.asarray(time, dtype=float)
-        vt = np.asarray(species_dict['V_T'], dtype=float)
-        if t.ndim != 1 or vt.shape != t.shape:
-            raise ValueError('time and V_T must be 1D arrays of equal length')
-        # Linear interpolation at exactly 7 days
-        vt_day7 = np.interp(7.0, t, vt)
-        return float(vt_day7)
+required_species: [V_T]
+derived_species_description: Compute tumor volume at day 7 (cm³).
 test_statistic_definition: Let V_T(t) denote the model’s tumor compartment volume (cm^3). The test statistic is V_T(7 days), i.e., tumor volume at day 7 of the baseline (no treatment) simulation. Literature measurement used for validation is the gross tumor volume (GTV) contoured on contrast-enhanced planning CT for PDAC prior to radiotherapy; we assume GTV approximates the macroscopic tumor volume represented by V_T. Day-7 mapping is justified because typical PDAC volume-doubling times are on the order of months, so 7 days produces negligible change from baseline. citeturn9view2turn8view0
 study_overview: A large single-institution SBRT series for PDAC reported baseline gross tumor volume (GTV) distributions from planning CT for 291 lesions, providing median and IQR in cm^3 suitable to anchor a population distribution of tumor volume. These pre-treatment volumes serve as a snapshot of tumor burden in untreated patients immediately prior to radiotherapy. citeturn9view2
 study_design: Patients with pathologically confirmed PDAC underwent 4D/contrast-enhanced CT simulation; the gross tumor volume (GTV) was delineated on the simulation/diagnostic CT, with a small PTV margin added for treatment planning. We use the reported cohort-level summary (median and IQR) of GTV as our tumor volume distribution. citeturn9view0
 test_statistic_estimates:
-  inputs:
-  - name: PDAC_GTV_median
-    value: 12.3
-    units: cm^3
-    description: Median gross tumor volume across the cohort at pre-SBRT planning.
-    source_ref: SUTERA2017
-    value_table_or_section: Results
-    value_snippet: Median gross tumor volume was 12.3 (8.6–21.3) cm^{3}
-    units_table_or_section: Results
-    units_snippet: cm^{3}
-  - name: PDAC_GTV_Q1
-    value: 8.6
-    units: cm^3
-    description: 25th percentile (lower quartile) of gross tumor volume (IQR lower bound).
-    source_ref: SUTERA2017
-    value_table_or_section: SBRT Treatment Characteristics
-    value_snippet: GTV was 12.3 cm^{3} (IQR 8.6–21.3)
-    units_table_or_section: SBRT Treatment Characteristics
-    units_snippet: cm^{3}
-  - name: PDAC_GTV_Q3
-    value: 21.3
-    units: cm^3
-    description: 75th percentile (upper quartile) of gross tumor volume (IQR upper bound).
-    source_ref: SUTERA2017
-    value_table_or_section: SBRT Treatment Characteristics
-    value_snippet: GTV was 12.3 cm^{3} (IQR 8.6–21.3)
-    units_table_or_section: SBRT Treatment Characteristics
-    units_snippet: cm^{3}
-  - name: Sample_size_lesions
-    value: 291.0
-    units: lesions
-    description: Number of PDAC lesions used to compute GTV summaries.
-    source_ref: SUTERA2017
-    value_table_or_section: Results
-    value_snippet: We identified 289 patients (291 lesions) with pathologically confirmed PDAC.
-    units_table_or_section: Results
-    units_snippet: lesions
-  derivation_code: |-
+  inputs: [{name: PDAC_GTV_median, value: 12.3, units: cm^3, description: Median gross tumor volume across the cohort at pre-SBRT planning., source_ref: SUTERA2017, value_table_or_section: Results, value_snippet: 'Median gross tumor volume was 12.3 (8.6–21.3) cm^{3}', units_table_or_section: Results, units_snippet: 'cm^{3}'}, {name: PDAC_GTV_Q1, value: 8.6, units: cm^3, description: 25th percentile (lower quartile) of gross tumor volume (IQR lower bound)., source_ref: SUTERA2017, value_table_or_section: SBRT Treatment Characteristics, value_snippet: 'GTV was 12.3 cm^{3} (IQR 8.6–21.3)', units_table_or_section: SBRT Treatment Characteristics, units_snippet: 'cm^{3}'}, {name: PDAC_GTV_Q3, value: 21.3, units: cm^3, description: 75th percentile (upper quartile) of gross tumor volume (IQR upper bound)., source_ref: SUTERA2017, value_table_or_section: SBRT Treatment Characteristics, value_snippet: 'GTV was 12.3 cm^{3} (IQR 8.6–21.3)', units_table_or_section: SBRT Treatment Characteristics, units_snippet: 'cm^{3}'},
+    {name: Sample_size_lesions, value: 291.0, units: lesions, description: Number of PDAC lesions used to compute GTV summaries., source_ref: SUTERA2017, value_table_or_section: Results, value_snippet: We identified 289 patients (291 lesions) with pathologically confirmed PDAC., units_table_or_section: Results, units_snippet: lesions}]
+  derivation_code: |
     import numpy as np
 
-    # We build a lognormal distribution for baseline PDAC tumor volume using cohort median and IQR.
-    # Assumptions:
-    # - Tumor volumes are right-skewed and well-approximated by a lognormal distribution.
-    # - Day 7 ~ baseline (negligible growth over 7 days relative to typical PDAC doubling times).
+    def derive_distribution(inputs, ureg, N=200000, seed=12345):
+        """Derive tumor volume distribution.
 
-    def derive_distribution(inputs):
-        # Helper to fetch values by name
-        def val(name):
-            return float([x for x in inputs if x['name']==name][0]['value'])
+        Args:
+            inputs: dict of Pint quantities keyed by input name
+            ureg: Pint UnitRegistry
+        """
+        rng = np.random.default_rng(seed)
 
-        median = val('PDAC_GTV_median')  # cm^3
-        q1 = val('PDAC_GTV_Q1')          # cm^3
-        q3 = val('PDAC_GTV_Q3')          # cm^3
+        # Extract inputs
+        median_val = inputs['PDAC_GTV_median'].magnitude  # cm^3
+        q1 = inputs['PDAC_GTV_Q1'].magnitude
+        q3 = inputs['PDAC_GTV_Q3'].magnitude
 
-        # Calibrate lognormal parameters.
-        # Match the median exactly (mu = ln(median)), and estimate sigma from IQR ratio.
-        mu = np.log(median)
+        # Calibrate lognormal parameters
+        mu = np.log(median_val)
         zq = 0.6744897501960817  # |z| for 25th/75th percentiles
-        # If data perfectly lognormal: ln(q3/q1) = 2*zq*sigma  => sigma = ln(q3/q1)/(2*zq)
-        sigma = np.log(q3/q1)/(2.0*zq)
+        sigma = np.log(q3 / q1) / (2.0 * zq)
 
-        # Monte Carlo sampling for robust stats
-        rng = np.random.default_rng(12345)
-        N = 200000
-        vols = rng.lognormal(mean=mu, sigma=sigma, size=N)
+        # Monte Carlo sampling
+        vols_mag = rng.lognormal(mean=mu, sigma=sigma, size=N)
 
-        # Robust summaries
-        q25, med, q75 = np.percentile(vols, [25, 50, 75])
-        iqr = q75 - q25
-        ci95 = np.percentile(vols, [2.5, 97.5])
+        # Attach units
+        vols = vols_mag * ureg('cm**3')
+
+        # Robust summaries - Pint quantities
+        q25, med, q75 = np.percentile(vols.magnitude, [25, 50, 75])
+        iqr = (q75 - q25) * vols.units
+        ci95_lo, ci95_hi = np.percentile(vols.magnitude, [2.5, 97.5])
 
         return {
-            'median_stat': float(med),
-            'iqr_stat': float(iqr),
-            'ci95_stat': [float(ci95[0]), float(ci95[1])]
+            'median_stat': med * vols.units,
+            'iqr_stat': iqr,
+            'ci95_stat': [ci95_lo * vols.units, ci95_hi * vols.units]
         }
   median: 12.32354872
   iqr: 11.52260231
-  ci95:
-  - 3.294528073
-  - 45.92652123
+  ci95: [3.294528073, 45.92652123]
   units: cm^3
-  key_assumptions:
-  - number: 1
-    text: Gross tumor volume (GTV) contoured on pre-treatment planning CT approximates the macroscopic tumor volume represented by V_T.
-  - number: 2
-    text: Tumor volumes across patients are lognormally distributed; we calibrate parameters from the reported median and IQR.
-  - number: 3
-    text: Day 7 tumor volume is effectively equal to baseline pre-treatment volume because typical PDAC doubling times are ~months, making 7 days negligible.
-  - number: 4
-    text: The cohort’s mixed resectability (resectable/borderline/unresectable) approximates the baseline clinical spectrum relevant to model initialization.
-derivation_explanation: |-
-  We anchor the distribution of baseline PDAC tumor volume to a large SBRT cohort reporting GTV summaries in cm^3. Specifically, we treat the tumor volume as lognormal with parameters (mu, sigma). We set mu = ln(median) to match the reported median exactly and estimate sigma from the interquartile ratio via sigma = ln(Q3/Q1)/(2 z0.75), with z0.75 = 0.67449. We then generate Monte Carlo samples to compute robust statistics (median, IQR, 95% interval). The mapping of these pre-treatment volumes to the model’s day-7 state is justified because typical PDAC volume-doubling times range ~20–977 days (mean ~132 days), so 7 days is a small fraction of a doubling interval. citeturn9view2turn8view0
+  key_assumptions: [{number: 1, text: Gross tumor volume (GTV) contoured on pre-treatment planning CT approximates the macroscopic tumor volume represented by V_T.}, {number: 2, text: Tumor volumes across patients are lognormally distributed; we calibrate parameters from the reported median and IQR.}, {number: 3, text: 'Day 7 tumor volume is effectively equal to baseline pre-treatment volume because typical PDAC doubling times are ~months, making 7 days negligible.'}, {number: 4, text: The cohort’s mixed resectability (resectable/borderline/unresectable) approximates the baseline clinical spectrum relevant to model initialization.}]
+derivation_explanation: 'We anchor the distribution of baseline PDAC tumor volume to a large SBRT cohort reporting GTV summaries in cm^3. Specifically, we treat the tumor volume as lognormal with parameters (mu, sigma). We set mu = ln(median) to match the reported median exactly and estimate sigma from the interquartile ratio via sigma = ln(Q3/Q1)/(2 z0.75), with z0.75 = 0.67449. We then generate Monte Carlo samples to compute robust statistics (median, IQR, 95% interval). The mapping of these pre-treatment volumes to the model’s day-7 state is justified because typical PDAC volume-doubling times range ~20–977 days (mean ~132 days), so 7 days is a small fraction of a doubling interval. citeturn9view2turn8view0
 
-  Point estimate check: Target median was 12.3 cm^3; Monte Carlo median = 12.3 cm^3 (by construction). Using the derived sigma, the simulated IQR (≈11.5 cm^3) is close to but slightly narrower than the reported IQR (21.3−8.6=12.7 cm^3), reflecting small deviations from ideal lognormal behavior; this difference is acceptable for validation and is captured in the uncertainty bounds.
+
+  Point estimate check: Target median was 12.3 cm^3; Monte Carlo median = 12.3 cm^3 (by construction). Using the derived sigma, the simulated IQR (≈11.5 cm^3) is close to but slightly narrower than the reported IQR (21.3−8.6=12.7 cm^3), reflecting small deviations from ideal lognormal behavior; this difference is acceptable for validation and is captured in the uncertainty bounds.'
 key_study_limitations: GTV is a radiographic contour that may under-represent microscopic disease and depends on delineation practices; thus it can differ from true tumor volume. The SBRT cohort mixes resectable, borderline, and unresectable cases, so stage-specific volumes are not isolated. Some patients had prior treatments or recurrent disease, which may influence size distributions despite volumes being measured pre-SBRT. Finally, equating pre-SBRT baseline to model day 7 assumes negligible short-term growth; although supported by typical PDAC doubling times, individual tumors with very short VDTs could change measurably over a week. citeturn9view2turn8view0
-primary_data_sources:
-- source_tag: SUTERA2017
-  title: 'One- vs. Three-Fraction Pancreatic Stereotactic Body Radiation Therapy for Pancreatic Carcinoma: Single Institution Retrospective Review'
-  first_author: Sutera
-  year: 2017
-  doi: 10.3389/fonc.2017.00272
-- source_tag: PARLAK2012
-  title: Prognostic value of gross tumor volume delineated by FDG-PET-CT based radiotherapy treatment planning in patients with locally advanced pancreatic cancer treated with chemoradiotherapy
-  first_author: Parlak
-  year: 2012
-  doi: 10.1186/1748-717X-7-37
-secondary_data_sources:
-- source_tag: AHN2017
-  title: 'Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography'
-  first_author: Ahn
-  year: 2016
-  doi_or_url: 10.1007/s12029-016-9876-7
-methodological_sources:
-- source_tag: NIST_LOGNORMAL
-  title: 'NIST/SEMATECH e-Handbook of Statistical Methods: Lognormal Distribution'
-  first_author: NIST/SEMATECH
-  year: 2012
-  doi_or_url: https://www.itl.nist.gov/div898/handbook/eda/section3/eda366.htm
-  used_for: Quantile-to-parameter relationships for the lognormal distribution
-  method_description: For a lognormal X, median = exp(mu) and quantiles satisfy Qp = exp(mu + sigma*Phi^{-1}(p)); used to map (median, Q1, Q3) to (mu, sigma).
-- source_tag: EFRON1979
-  title: 'Bootstrap Methods: Another Look at the Jackknife'
-  first_author: Efron
-  year: 1979
-  doi_or_url: 10.1214/aos/1176344552
-  used_for: Justification of Monte Carlo resampling to quantify uncertainty
-  method_description: Monte Carlo sampling from a fitted distribution provides non-parametric style uncertainty for robust summary statistics.
+primary_data_sources: [{source_tag: SUTERA2017, title: 'One- vs. Three-Fraction Pancreatic Stereotactic Body Radiation Therapy for Pancreatic Carcinoma: Single Institution Retrospective Review', first_author: Sutera, year: 2017, doi: 10.3389/fonc.2017.00272}, {source_tag: PARLAK2012, title: Prognostic value of gross tumor volume delineated by FDG-PET-CT based radiotherapy treatment planning in patients with locally advanced pancreatic cancer treated with chemoradiotherapy, first_author: Parlak, year: 2012, doi: 10.1186/1748-717X-7-37}]
+secondary_data_sources: [{source_tag: AHN2017, title: 'Time to Progression of Pancreatic Cancer: Evaluation with Multi-Detector Computed Tomography', first_author: Ahn, year: 2016, doi_or_url: 10.1007/s12029-016-9876-7}]
 validation_weights:
   species_match:
     value: 1.0
@@ -181,8 +111,7 @@ validation:
   tags:
     - template_compliance_validation
     - code_execution_testing
+    - model_output_code_validation
     - source_reference_validation
-    - doi_resolution_validation
     - value_consistency_checking
-    - duplicate_primary_sources_check
-  validated_at: '2025-12-02T10:57:17.130171'
+  validated_at: '2025-12-10T12:46:43.638704'

@@ -1,0 +1,140 @@
+schema_version: v2
+test_statistic_id: angiogenic_factor_baseline
+cancer_type: PDAC
+context_hash: '30185312'
+output_unit: picogram / milliliter
+model_output_code: |
+  import numpy as np
+
+  def compute_test_statistic(time, species_dict, ureg):
+      """Return baseline angiogenic factor (VEGF-like) concentration at day 7.
+      Args:
+          time: simulation time vector (Pint quantity in days)
+          species_dict: dict with 'V_T.c_vas' as Pint quantity (pg/mL)
+          ureg: Pint UnitRegistry
+      Returns:
+          pint.Quantity: VEGF concentration at day 7 (pg/mL)
+      """
+      if 'V_T.c_vas' not in species_dict:
+          raise KeyError("species_dict missing 'V_T.c_vas'")
+      c_vas = species_dict['V_T.c_vas']
+      # Interpolate to day 7
+      target_t = 7.0 * ureg.day
+      return np.interp(target_t, time, c_vas)
+model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
+scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
+required_species: [V_T.c_vas]
+derived_species_description: Compute baseline angiogenic factor (VEGF-like) concentration at day 7 (pg/mL).
+test_statistic_definition: Let X(t) be the model-predicted concentration of a VEGF-like angiogenic factor in the tumor vascular compartment, species V_T.c_vas, in pg/mL. The test statistic is T = X(t=7 days). Literature measurements use VEGF-A165 concentrations in tumor-draining portal venous plasma (adjacent vascular compartment); we map VEGF-A165 to the model’s aggregated 'VEGF-like' factor assuming VEGF-A dominates the vascular pro-angiogenic signal at baseline in PDAC. This is a literature proxy for the model species (adjacent compartment, single-isoform proxy).
+study_overview: Hogendorf et al. measured VEGF-A165 concentrations in intraoperatively sampled portal venous plasma from untreated PDAC patients, reporting cohort-level central tendency and grade-stratified dispersion. These data provide a baseline vascular VEGF reference proximate to the tumor outflow, suitable to anchor V_T.c_vas at baseline. citeturn3view0
+study_design: PDAC patients undergoing surgery had portal vein EDTA plasma collected within 45 minutes of incision; VEGF-A165 was quantified by ELISA (R&D Systems) with an 8 pg/mL detection limit. The study enrolled 36 consecutive PDAC patients and reported the overall median and grade-specific mean±SD values. citeturn3view0
+test_statistic_estimates:
+  inputs: [{name: Portal_VEGF_median, value: 150.51, units: ng/mL, description: Median VEGF-A165 in portal venous plasma among all PDAC patients, source_ref: HOGENDORF2014, value_table_or_section: Results / Figure 2 caption, value_snippet: Value 150.51 ng/ml is median concentration of VEGF-A165 in portal blood among all patients (p = 0.12)., units_table_or_section: Results / Figure 2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: N_total_portal_samples, value: 36.0, units: patients, description: Number of PDAC portal plasma samples, source_ref: HOGENDORF2014, value_table_or_section: Table I, value_snippet: Total portal blood samples 36, units_table_or_section: Materials and methods, units_snippet: Thirty-six consecutive patients out of 57 operated on for pancreatic head lesion with pathologically verified diagnosis of PDAC were enrolled in this study.}, {name: G1_mean, value: 80.52, units: ng/mL, description: Grade 1 PDAC portal VEGF-A165 mean, source_ref: HOGENDORF2014,
+      value_table_or_section: Results, value_snippet: 'G1: 80.52 ±43.05 vs. G2: 185.39 ±134.98', units_table_or_section: Results / Figure 2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: G1_sd, value: 43.05, units: ng/mL, description: Grade 1 PDAC portal VEGF-A165 standard deviation, source_ref: HOGENDORF2014, value_table_or_section: Results, value_snippet: 'G1: 80.52 ±43.05', units_table_or_section: Results / Figure 2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: G1_n, value: 8.0, units: patients, description: Grade 1 sample size, source_ref: HOGENDORF2014, value_table_or_section: Table I, value_snippet: Grade 1 8 (26.7%), units_table_or_section: Table I, units_snippet: Grade 1 8 (26.7%)}, {name: G2_mean, value: 185.39, units: ng/mL, description: Grade 2 PDAC portal VEGF-A165 mean, source_ref: HOGENDORF2014, value_table_or_section: Results, value_snippet: 'G2: 185.39 ±134.98', units_table_or_section: Results / Figure
+        2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: G2_sd, value: 134.98, units: ng/mL, description: Grade 2 PDAC portal VEGF-A165 standard deviation, source_ref: HOGENDORF2014, value_table_or_section: Results, value_snippet: 185.39 ±134.98, units_table_or_section: Results / Figure 2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: G2_n, value: 18.0, units: patients, description: Grade 2 sample size, source_ref: HOGENDORF2014, value_table_or_section: Table I, value_snippet: Grade 2 18 (36%), units_table_or_section: Table I, units_snippet: Grade 2 18 (36%)}, {name: G3_mean, value: 356.46, units: ng/mL, description: Grade 3 PDAC portal VEGF-A165 mean, source_ref: HOGENDORF2014, value_table_or_section: Results, value_snippet: 'G3: 356.46 ±229.12', units_table_or_section: Results / Figure 2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: G3_sd, value: 229.12, units: ng/mL, description: Grade
+        3 PDAC portal VEGF-A165 standard deviation, source_ref: HOGENDORF2014, value_table_or_section: Results, value_snippet: 356.46 ±229.12, units_table_or_section: Results / Figure 2 caption, units_snippet: 150.51 ng/ml is median concentration of VEGF-A165}, {name: G3_n, value: 5.0, units: patients, description: Grade 3 sample size, source_ref: HOGENDORF2014, value_table_or_section: Table I, value_snippet: Grade 3 5 (13.9%), units_table_or_section: Table I, units_snippet: Grade 3 5 (13.9%)}]
+  derivation_code: |
+    import numpy as np
+
+    # This code derives a patient-level distribution for portal vascular VEGF (pg/mL)
+    # using a lognormal model anchored to the reported overall median and grade-stratified
+    # mean/SD values from Hogendorf et al. 2014 (portal venous plasma). Units are converted
+    # from ng/mL to pg/mL using Pint.
+
+    def derive_distribution(inputs, ureg):
+        # Reported overall median - keep as Pint quantity
+        med = inputs['Portal_VEGF_median']
+        input_unit = med.units
+
+        # Grade-stratified means/SDs and n
+        g1_mean = inputs['G1_mean']
+        g1_sd = inputs['G1_sd']
+        g1_n = inputs['G1_n'].magnitude  # sample sizes are dimensionless counts
+        g2_mean = inputs['G2_mean']
+        g2_sd = inputs['G2_sd']
+        g2_n = inputs['G2_n'].magnitude
+        g3_mean = inputs['G3_mean']
+        g3_sd = inputs['G3_sd']
+        g3_n = inputs['G3_n'].magnitude
+
+        # Weighted overall mean from graded subset
+        Ns = np.array([g1_n, g2_n, g3_n], dtype=float)
+        means = np.array([g1_mean.magnitude, g2_mean.magnitude, g3_mean.magnitude], dtype=float)
+        sds = np.array([g1_sd.magnitude, g2_sd.magnitude, g3_sd.magnitude], dtype=float)
+        Ntot = Ns.sum()
+        w_mean = (Ns * means).sum() / Ntot
+
+        # Pooled (between+within) SD
+        within_ss = ((Ns - 1.0) * (sds**2)).sum()
+        overall_mean = w_mean
+        between_ss = (Ns * ((means - overall_mean)**2)).sum()
+        pooled_var = (within_ss + between_ss) / (Ntot - 1.0)
+        pooled_sd = np.sqrt(max(pooled_var, 1e-12))
+
+        # Coefficient of variation (unitless) and lognormal sigma
+        cv = pooled_sd / w_mean
+        sigma = np.sqrt(np.log(1.0 + cv**2))
+
+        # Center lognormal on the observed median
+        mu = np.log(med.magnitude)
+
+        # Monte Carlo sampling - restore units after sampling
+        rng = np.random.default_rng(12345)
+        samples = rng.lognormal(mean=mu, sigma=sigma, size=200000) * input_unit
+
+        # Convert to pg/mL using Pint
+        samples_pg = samples.to(ureg('pg/mL'))
+
+        # Summaries - Pint preserved through NumPy ops
+        med_stat = np.median(samples_pg)
+        q1, q3 = np.percentile(samples_pg, [25, 75])
+        iqr_stat = q3 - q1
+        lo, hi = np.percentile(samples_pg, [2.5, 97.5])
+
+        return {
+            'median_stat': med_stat,
+            'iqr_stat': iqr_stat,
+            'ci95_stat': [lo, hi]
+        }
+  median: 150828.952
+  iqr: 157250.1987
+  ci95: [35024.72938, 646855.7336]
+  units: pg/mL
+  key_assumptions: [{number: 1, text: Portal venous plasma VEGF-A165 approximates the tumor vascular (blood-phase) VEGF-like concentration represented by V_T.c_vas; we assume VEGF-A dominates vascular pro-angiogenic activity at baseline in PDAC.}, {number: 2, text: Patient-to-patient VEGF concentrations follow a lognormal distribution; dispersion is estimated from grade-stratified mean±SD and sample sizes within the same study.}, {number: 3, text: 'Overall cohort median (all patients) and graded-subset dispersion (n=31) can be combined to parameterize one population distribution (same study, slightly different subsets).'}, {number: 4, text: Exact unit conversion 1 ng/mL = 1000 pg/mL is applied without additional uncertainty (SI prefixes).}, {number: 5, text: 'Temporal mapping: untreated surgical specimens reflect a quasi–steady-state baseline and approximate model day 7 (no therapy); intraoperative sampling within 45 min is assumed not to materially inflate VEGF despite surgical stress.'}]
+derivation_explanation: 'We use Hogendorf et al. portal-vein VEGF-A165 data as a tumor-proximal vascular measurement. Reported overall median is 150.51 ng/mL (n=36). Grade-stratified means and SDs are: G1 80.52±43.05 (n=8), G2 185.39±134.98 (n=18), G3 356.46±229.12 (n=5). From these, the weighted mean across graded cases is ≈185.9 ng/mL and the pooled SD ≈160.0 ng/mL (pooled variance combines within- and between-grade sums of squares). The coefficient of variation is CV ≈ 0.86, giving a log-space sigma σ = sqrt(ln(1+CV^2)) ≈ 0.744. We set the lognormal median to the reported median (μ = ln(150.51)), then sample to obtain patient-level variability. After exact unit conversion (×1000) we summarize the distribution with robust statistics. Point estimate check: mean implied by this lognormal is median×exp(0.5σ^2) ≈ 150.51×exp(0.277) ≈ 198 ng/mL, close to the weighted mean 186 ng/mL (≈6–7% higher) due to lognormal skew (Jensen’s inequality); we prioritize the observed median for centering. Temporal
+  mapping: because these are pre-treatment intraoperative samples collected within 45 minutes, we treat them as representative of baseline vascular VEGF at early time in the model (day 7), acknowledging that surgery can modestly affect circulating VEGF. citeturn3view0'
+key_study_limitations: 'Compartment mismatch: portal venous plasma is adjacent to, but not identical with, tumor vascular space; mixing and hepatic clearance may alter levels. Biomarker proxy: VEGF-A165 single isoform may not capture all pro-angiogenic signals aggregated in V_T.c_vas. Cohort composition: mostly stage II–IV, no stage I, and small n per grade may bias dispersion. Intraoperative context: although sampling occurred early, surgical stress and platelet activation can influence plasma VEGF; the authors note potential perioperative effects. Assay modality: ELISA for VEGF-A165; cross-study ELISAs vary in calibration and matrix effects. citeturn3view0'
+primary_data_sources: [{source_tag: HOGENDORF2014, title: 'Pancreatic head carcinoma and vascular endothelial growth factor (VEGF-A) concentration in portal blood: its association with cancer grade, tumor size and probably poor prognosis', first_author: Hogendorf, year: 2014, doi: 10.5114/aoms.2014.42581}, {source_tag: CHANG2008, title: Serum vascular endothelial growth factor/soluble vascular endothelial growth factor receptor 1 ratio is an independent prognostic marker in pancreatic cancer, first_author: Chang, year: 2008, doi: 10.1097/MPA.0b013e318164548a}]
+secondary_data_sources: [{source_tag: NIST_SI_PREFIX, title: Metric (SI) Prefixes, first_author: NIST, year: 2022, doi_or_url: 'https://www.nist.gov/pml/owm/metric-si-prefixes'}]
+validation_weights:
+  species_match:
+    value: 1.0
+    justification: Human PDAC patients; no interspecies scaling required.
+  system_match:
+    value: 1.0
+    justification: In vivo human blood sampling (portal vein) reflecting vascular compartment.
+  overall_confidence:
+    value: 0.8
+    justification: Direct human data, strong adjacency to tumor vasculature; moderate sample size and proxy (single isoform, portal vs intratumoral) reduce confidence modestly.
+  indication_match:
+    value: 1.0
+    justification: Exact indication (PDAC).
+  regimen_match:
+    value: 1.0
+    justification: Untreated baseline samples; matches baseline scenario.
+  biomarker_population_match:
+    value: 0.8
+    justification: Single-isoform VEGF-A165 used as proxy for aggregated VEGF-like signal (model species V_T.c_vas).
+  stage_burden_match:
+    value: 0.85
+    justification: Advanced surgical cohort vs generic baseline; assumed to approximate model early-time steady state.
+
+# Validation metadata
+validation:
+  tags:
+    - template_compliance_validation
+    - code_execution_testing
+    - model_output_code_validation
+    - source_reference_validation
+    - value_consistency_checking
+  validated_at: '2025-12-10T12:46:43.634888'
