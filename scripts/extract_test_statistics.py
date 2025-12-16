@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract median and CI95 values from test statistics metadata to CSV.
+"""Extract test statistics from metadata YAML files to CSV.
 
 Usage:
     python scripts/extract_test_statistics.py                    # Approved stats only
@@ -86,18 +86,32 @@ def extract_test_statistic(yaml_path: Path) -> dict | None:
         validation = data.get('validation_weights', {})
         overall_confidence = validation.get('overall_confidence', {}).get('value')
 
+        # Get model_output_code and output_unit (top-level fields)
+        model_code = data.get('model_output_code', '')
+        output_unit = data.get('output_unit', '')
+
+        # Get required_species and derived_species_description from YAML
+        required_species = data.get('required_species', [])
+        if isinstance(required_species, list):
+            required_species = ','.join(required_species)
+        derived_species_description = data.get('derived_species_description', '')
+
         return {
             'test_statistic_id': test_stat_id,
             'cancer_type': cancer_type,
+            'output_unit': output_unit,
             'median': median,
+            'iqr': iqr,
             'ci95_low': ci95_low,
             'ci95_high': ci95_high,
-            'iqr': iqr,
             'units': units,
+            'required_species': required_species,
+            'derived_species_description': derived_species_description,
+            'model_output_code': model_code,
             'overall_confidence': overall_confidence,
             'status': status,
             'review_batch': review_batch,
-            'file': yaml_path.name
+            'file': yaml_path.name,
         }
 
     except Exception as e:
@@ -177,12 +191,12 @@ def main():
 
     # Write to CSV
     fieldnames = [
-        'test_statistic_id', 'cancer_type', 'median', 'ci95_low', 'ci95_high',
-        'iqr', 'units', 'overall_confidence', 'status', 'review_batch', 'file'
+        'test_statistic_id', 'output_unit', 'median', 'iqr', 'units', 'required_species',
+        'model_output_code'
     ]
 
     with open(output_path, 'w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction='ignore')
         writer.writeheader()
         writer.writerows(records)
 
