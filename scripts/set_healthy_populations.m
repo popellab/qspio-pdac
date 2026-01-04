@@ -1,0 +1,224 @@
+function model = set_healthy_populations(model, varargin)
+% SET_HEALTHY_POPULATIONS Initialize populations for healthy pancreas with small tumor
+%
+% Sets initial conditions representing a healthy/early-stage pancreas with a small
+% tumor (~1e6 cells, ~1.24 mm diameter). This provides a starting point for
+% natural history simulations that evolve from healthy → diagnosis states.
+%
+% Inputs:
+%   model    - SimBiology model object
+%   varargin - Optional parameters:
+%              'TumorCells': initial tumor cell count (default: 1e6)
+%              'CancerSpeciesName': cancer species name (default: 'C1')
+%              'Verbose': print debug info (default: true)
+%
+% Output:
+%   model - Model with healthy baseline populations
+%
+% Healthy state assumptions:
+%   - Small tumor: 1e6 cells (diameter ~1.24 mm)
+%   - Tumor cell density: 1000 cells/mm³ (similar to diagnosis, smaller volume)
+%   - Low immune infiltration: homeostatic tissue levels
+%   - Minimal fibrosis: ECM ~5% volume fraction
+%   - Mostly quiescent PSCs (10:1 quiescent:activated ratio)
+%   - M1-skewed macrophages (1.5:1 ratio, healthy phenotype)
+%   - Basal cytokine levels
+
+% Parse optional inputs
+p = inputParser;
+addParameter(p, 'TumorCells', 1e6);
+addParameter(p, 'CancerSpeciesName', 'C1');
+addParameter(p, 'Verbose', true);
+parse(p, varargin{:});
+tumor_cells = p.Results.TumorCells;
+CancerSpeciesName = p.Results.CancerSpeciesName;
+verbose = p.Results.Verbose;
+
+% =========================================================================
+% STEP 1: Calculate tumor volume from desired cell count
+% =========================================================================
+% Assume tumor cell density of 1000 cells/mm³ (same as diagnosis)
+TUMOR_DENSITY = 1000;  % cells/mm³
+V_tumor_mm3 = tumor_cells / TUMOR_DENSITY;  % mm³
+diameter_mm = 2 * (3 * V_tumor_mm3 / (4 * pi))^(1/3);  % mm
+diameter_cm = diameter_mm / 10;  % cm
+V_tumor_mL = V_tumor_mm3 / 1000;  % mL
+
+if verbose
+    fprintf('=== Setting Healthy Baseline Populations ===\n');
+    fprintf('Target tumor cells: %.2e\n', tumor_cells);
+    fprintf('Tumor density: %d cells/mm³\n', TUMOR_DENSITY);
+    fprintf('Tumor volume: %.2f mm³ (%.3f mL)\n', V_tumor_mm3, V_tumor_mL);
+    fprintf('Tumor diameter: %.2f mm (%.3f cm)\n', diameter_mm, diameter_cm);
+    fprintf('\n');
+end
+
+% =========================================================================
+% STEP 2: Define healthy cell densities (homeostatic/low inflammation)
+% =========================================================================
+% Immune cells: normal pancreatic tissue levels (much lower than PDAC)
+CD8_density = 50;      % cells/mm³ (low baseline)
+Treg_density = 20;     % cells/mm³ (low)
+Th_density = 30;       % cells/mm³ (low)
+MDSC_density = 5;      % cells/mm³ (minimal)
+TAM_density = 100;     % cells/mm³ (tissue-resident macrophages)
+m1_m2_ratio = 1.5;     % M1-skewed (healthy, not M2-polarized)
+
+% Stromal cells: mostly quiescent PSCs
+aPSC_density = 10;     % cells/mm³ (minimal activation)
+qPSC_density = 200;    % cells/mm³ (abundant quiescent)
+APC_density = 50;      % cells/mm³ (dendritic cells)
+apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
+
+% ECM and cytokines: minimal fibrosis, basal levels
+ECM_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
+CCL2_conc = 0.1;       % nM (basal)
+TGFb_conc = 0.016;     % nM (basal, from TGFbase parameter)
+c_vas_conc = 10;       % pg/mL (normal vasculature)
+
+% =========================================================================
+% STEP 3: Convert densities to absolute counts
+% =========================================================================
+C1_count = tumor_cells;
+CD8_count = CD8_density * V_tumor_mm3;
+Treg_count = Treg_density * V_tumor_mm3;
+Th_count = Th_density * V_tumor_mm3;
+MDSC_count = MDSC_density * V_tumor_mm3;
+TAM_total = TAM_density * V_tumor_mm3;
+aPSC_count = aPSC_density * V_tumor_mm3;
+qPSC_count = qPSC_density * V_tumor_mm3;
+APC_total = APC_density * V_tumor_mm3;
+
+% Split TAM into M1/M2
+Mac_M2_count = TAM_total / (1 + m1_m2_ratio);
+Mac_M1_count = m1_m2_ratio * Mac_M2_count;
+
+% Split APC into mature/immature
+mAPC_count = apc_mat_ratio * APC_total;
+iAPC_count = (1 - apc_mat_ratio) * APC_total;
+
+% ECM mass
+COLLAGEN_DENSITY = 1400;  % mg/mL
+ECM_mass = ECM_fraction * V_tumor_mL * COLLAGEN_DENSITY;  % mg
+
+% =========================================================================
+% STEP 4: Set species initial amounts in model
+% =========================================================================
+V_T_comp = sbioselect(model, 'Type', 'compartment', 'Name', 'V_T');
+
+% Cell populations
+cell_species = {
+    CancerSpeciesName, C1_count,     'Cancer cells (C1)';
+    'CD8',             CD8_count,    'CD8+ T cells';
+    'Treg',            Treg_count,   'Tregs';
+    'Th',              Th_count,     'CD4+ helper T cells';
+    'MDSC',            MDSC_count,   'MDSCs';
+    'Mac_M1',          Mac_M1_count, 'M1 macrophages';
+    'Mac_M2',          Mac_M2_count, 'M2 macrophages';
+    'aPSC',            aPSC_count,   'Activated PSCs';
+    'qPSC',            qPSC_count,   'Quiescent PSCs';
+    'APC',             iAPC_count,   'Immature APCs';
+    'mAPC',            mAPC_count,   'Mature APCs';
+};
+
+if verbose
+    fprintf('Cell populations:\n');
+end
+
+for i = 1:size(cell_species, 1)
+    species_name = cell_species{i, 1};
+    count_val = cell_species{i, 2};
+    display_name = cell_species{i, 3};
+
+    species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name, 'Parent', V_T_comp);
+    if isempty(species_obj)
+        species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name);
+    end
+
+    if ~isempty(species_obj)
+        species_obj(1).InitialAmount = count_val;
+        if verbose
+            fprintf('  %-25s = %.3e cells\n', display_name, count_val);
+        end
+    else
+        if verbose
+            fprintf('  %-25s = SPECIES NOT FOUND\n', display_name);
+        end
+    end
+end
+
+% Set ECM
+ECM_species = sbioselect(model, 'Type', 'species', 'Name', 'ECM');
+if ~isempty(ECM_species)
+    ECM_species(1).InitialAmount = ECM_mass;
+    if verbose
+        fprintf('  %-25s = %.3e mg (%.1f%% volume)\n', 'ECM', ECM_mass, ECM_fraction * 100);
+    end
+end
+
+% =========================================================================
+% STEP 5: Set cytokine concentrations
+% =========================================================================
+if verbose
+    fprintf('\nCytokine concentrations:\n');
+end
+
+cytokine_species = {
+    'CCL2',  CCL2_conc,  'CCL2 (basal)',  'nM';
+    'TGFb',  TGFb_conc,  'TGF-β (basal)', 'nM';
+    'c_vas', c_vas_conc, 'VEGF (normal)', 'pg/mL';
+};
+
+for i = 1:size(cytokine_species, 1)
+    species_name = cytokine_species{i, 1};
+    conc_val = cytokine_species{i, 2};
+    display_name = cytokine_species{i, 3};
+    unit_str = cytokine_species{i, 4};
+
+    species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name, 'Parent', V_T_comp);
+    if ~isempty(species_obj)
+        species_obj(1).InitialAmount = conc_val;
+        if verbose
+            fprintf('  %-25s = %.3e %s\n', display_name, conc_val, unit_str);
+        end
+    else
+        if verbose
+            fprintf('  %-25s = SPECIES NOT FOUND\n', display_name);
+        end
+    end
+end
+
+% =========================================================================
+% STEP 6: Zero out treatment-specific and dynamic species
+% =========================================================================
+% These will naturally evolve during healthy→diagnosis simulation
+% Exhaustion markers, checkpoint molecules (set by rules), GVAX-specific, dynamic species
+zero_species = {'C_x', 'T_exh', 'CD8_exh', 'C1_PDL1', 'APC_PDL1', ...
+                'CD8_PD1', 'Treg_PD1', 'P1_ID', 'GMCSF_ID', 'C_dead', 'C1_b'};
+
+if verbose
+    fprintf('\nZeroing treatment/dynamic species:\n');
+end
+
+for i = 1:length(zero_species)
+    species_name = zero_species{i};
+    species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name, 'Parent', V_T_comp);
+    if isempty(species_obj)
+        species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name);
+    end
+
+    if ~isempty(species_obj)
+        species_obj(1).InitialAmount = 0;
+        if verbose
+            fprintf('  %-25s = 0\n', species_name);
+        end
+    end
+end
+
+if verbose
+    fprintf('\nHealthy populations set.\n');
+    fprintf('Ready for natural history evolution (healthy → diagnosis).\n');
+    fprintf('=========================================\n');
+end
+
+end

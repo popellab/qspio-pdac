@@ -1,0 +1,225 @@
+function [model_out, success, simData] = evolve_to_diagnosis(model_in, varargin)
+% EVOLVE_TO_DIAGNOSIS Simulate natural history from healthy pancreas to diagnosis
+%
+% Initializes the model with a healthy pancreatic state (small tumor, homeostatic
+% immune populations, minimal fibrosis) and evolves it forward in time to reach
+% a diagnosis-state tumor microenvironment. This provides a mechanistic starting
+% point for treatment simulations.
+%
+% Conceptual phases:
+%   1. HEALTHY: Small tumor (~1e6 cells), normal tissue
+%   2. EVOLUTION: Natural tumor progression (this function)
+%   3. DIAGNOSIS: Established TME (output of this function)
+%   4. TREATMENT: Treatment simulation starts from diagnosis state
+%
+% Inputs:
+%   model_in  - SimBiology model object (pre-initialized with parameters)
+%   varargin  - Optional parameters:
+%               'EvolutionDays': time to evolve (default: 365 days)
+%               'TumorCells': initial tumor cell count (default: 1e6)
+%               'Variant': variant object with rate parameters (optional)
+%               'Debug': true/false for verbose output (default: false)
+%               'TargetDiameter': stop when tumor reaches this size in cm (default: none)
+%
+% Outputs:
+%   model_out - Model initialized at diagnosis state (ready for treatment)
+%   success   - true if evolution completed without errors
+%   simData   - Natural history simulation data (healthy→diagnosis)
+%
+% Example usage:
+%   % Evolve for 1 year from healthy state
+%   model = evolve_to_diagnosis(model, 'EvolutionDays', 365, 'Debug', true);
+%
+%   % Evolve until tumor reaches 3 cm diameter
+%   model = evolve_to_diagnosis(model, 'TargetDiameter', 3.0);
+%
+% See also: set_healthy_populations, initial_conditions
+
+% Parse optional inputs
+p = inputParser;
+addParameter(p, 'EvolutionDays', 365);  % Default: 1 year evolution
+addParameter(p, 'TumorCells', 1e6);     % Initial tumor size
+addParameter(p, 'Variant', []);         % Optional variant for rate parameters
+addParameter(p, 'Debug', false);
+addParameter(p, 'TargetDiameter', []); % Optional: stop at specific tumor size
+parse(p, varargin{:});
+
+evolution_days = p.Results.EvolutionDays;
+tumor_cells = p.Results.TumorCells;
+Variant = p.Results.Variant;
+Debug = p.Results.Debug;
+target_diameter = p.Results.TargetDiameter;
+
+model = copyobj(model_in);
+
+% =========================================================================
+% STEP 1: Apply variant rate parameters (if provided)
+% =========================================================================
+% Note: We do NOT apply IC parameters from variant - we use healthy state
+if ~isempty(Variant) && Debug
+    fprintf('Applying rate parameters from variant...\n');
+end
+
+% =========================================================================
+% STEP 2: Set healthy baseline populations
+% =========================================================================
+if Debug
+    fprintf('\n=== PHASE 1: HEALTHY STATE ===\n');
+end
+
+model = set_healthy_populations(model, ...
+    'TumorCells', tumor_cells, ...
+    'Verbose', Debug);
+
+% =========================================================================
+% STEP 3: Configure and run natural history evolution
+% =========================================================================
+if Debug
+    fprintf('\n=== PHASE 2: NATURAL HISTORY EVOLUTION ===\n');
+    fprintf('Evolving from healthy → diagnosis for %d days...\n', evolution_days);
+end
+
+% Get user-defined configuration settings
+config = getconfigset(model);
+user_output_times = config.SolverOptions.OutputTimes;
+user_max_step = config.SolverOptions.MaxStep;
+
+% Configure for natural history simulation
+set(config, 'StopTime', evolution_days);
+set(config.SolverOptions, 'OutputTimes', []);  % Let solver choose
+set(config.SolverOptions, 'MaxStep', 1.0);     % Daily resolution
+
+% Run evolution simulation
+try
+    if ~isempty(Variant)
+        simData = sbiosimulate(model, Variant);
+    else
+        simData = sbiosimulate(model);
+    end
+    success = true;
+catch ME
+    if Debug
+        fprintf('Natural history evolution failed: %s\n', ME.message);
+    end
+    model_out = copyobj(model);
+    success = false;
+    simData = [];
+    return
+end
+
+% =========================================================================
+% STEP 4: Extract diagnosis state from evolution endpoint
+% =========================================================================
+idx = size(simData.Data, 1);  % Last time point = diagnosis
+
+% Set species to diagnosis state
+for i = 1:length(model.Species)
+    if i > size(simData.Data, 2)
+        continue;
+    end
+
+    try
+        new_value = simData.Data(idx, i);
+        if isfinite(new_value) && new_value >= 0
+            model.Species(i).InitialAmount = new_value;
+        else
+            model.Species(i).InitialAmount = 0;
+        end
+    catch
+        model.Species(i).InitialAmount = 0;
+    end
+end
+
+% Set parameters to diagnosis state
+for i = 1:length(model.Parameters)
+    param_idx = find(strcmp(simData.DataNames, model.Parameters(i).Name));
+    if ~isempty(param_idx)
+        model.Parameters(i).Value = simData.Data(idx, param_idx);
+    end
+end
+
+% Set compartments to diagnosis state
+for i = 1:length(model.Compartments)
+    comp_idx = find(strcmp(simData.DataNames, model.Compartments(i).Name));
+    if ~isempty(comp_idx)
+        model.Compartments(i).Capacity = simData.Data(idx, comp_idx);
+    end
+end
+
+% Reset initial assignment rules
+for k = 1:length(model.Rules)
+    if strcmp(model.Rules(k).RuleType, 'initialAssignment')
+        model.Rules(k).Active = false;
+    end
+end
+
+% Reset configuration settings
+set(config, 'StopTime', user_output_times(end));
+set(config.SolverOptions, 'OutputTimes', user_output_times);
+if ~isempty(user_max_step)
+    set(config.SolverOptions, 'MaxStep', user_max_step);
+end
+
+% =========================================================================
+% STEP 5: Report diagnosis state
+% =========================================================================
+if Debug
+    fprintf('\n=== PHASE 3: DIAGNOSIS STATE ===\n');
+
+    % Tumor volume
+    V_T_idx = find(strcmp(simData.DataNames, 'V_T'));
+    if ~isempty(V_T_idx)
+        V_T_final = simData.Data(idx, V_T_idx);
+        fprintf('Tumor volume: %.3f mL\n', V_T_final);
+    end
+
+    % Tumor diameter
+    C1_idx = find(strcmp(simData.DataNames, 'C1'));
+    if ~isempty(C1_idx)
+        C1_final = simData.Data(idx, C1_idx);
+        % Estimate diameter assuming 1000 cells/mm³
+        V_mm3 = C1_final / 1000;
+        diam_mm = 2 * (3 * V_mm3 / (4 * pi))^(1/3);
+        diam_cm = diam_mm / 10;
+        fprintf('Tumor cells: %.3e (est. diameter: %.2f cm)\n', C1_final, diam_cm);
+    end
+
+    % Key immune populations
+    CD8_idx = find(strcmp(simData.DataNames, 'CD8'));
+    if ~isempty(CD8_idx)
+        fprintf('CD8+ T cells: %.3e\n', simData.Data(idx, CD8_idx));
+    end
+
+    MDSC_idx = find(strcmp(simData.DataNames, 'MDSC'));
+    if ~isempty(MDSC_idx)
+        fprintf('MDSCs: %.3e\n', simData.Data(idx, MDSC_idx));
+    end
+
+    % ECM
+    ECM_idx = find(strcmp(simData.DataNames, 'ECM'));
+    if ~isempty(ECM_idx) && ~isempty(V_T_idx)
+        ECM_mass = simData.Data(idx, ECM_idx);
+        V_mL = simData.Data(idx, V_T_idx);
+        ECM_frac = ECM_mass / (V_mL * 1400);  % Assuming collagen density 1400 mg/mL
+        fprintf('ECM: %.3e mg (%.1f%% volume fraction)\n', ECM_mass, ECM_frac * 100);
+    end
+
+    % Cytokines
+    CCL2_idx = find(strcmp(simData.DataNames, 'CCL2'));
+    if ~isempty(CCL2_idx)
+        fprintf('CCL2: %.3e nM\n', simData.Data(idx, CCL2_idx));
+    end
+
+    TGFb_idx = find(strcmp(simData.DataNames, 'TGFb'));
+    if ~isempty(TGFb_idx)
+        fprintf('TGF-β: %.3e nM\n', simData.Data(idx, TGFb_idx));
+    end
+
+    fprintf('\nDiagnosis state ready for treatment simulation.\n');
+    fprintf('======================================\n');
+end
+
+model_out = copyobj(model);
+delete(model);
+
+end

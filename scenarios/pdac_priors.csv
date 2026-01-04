@@ -130,3 +130,5 @@ ECM_fraction_initial,0.222,dimensionless,lognormal,-1.505,0.4,0.094,0.527
 CCL2_conc_initial,21.17,nanomolarity,lognormal,3.052,0.8,4.47,100.1
 TGFb_conc_initial,0.083,nanomolarity,lognormal,-2.489,0.8,0.018,0.393
 c_vas_conc_initial,150829.0,picogram/milliliter,lognormal,11.924,0.7,38251,594632
+k_CD8_basal_exh,0.05,1/day,lognormal,-2.995732273553991,0.7,0.0126799626754487,0.1971614636406282
+K_C_exh,1000000.0,cell,lognormal,13.815510557964274,0.7,253599.25350897377,3943229.2728125635
