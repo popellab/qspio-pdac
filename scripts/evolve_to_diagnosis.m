@@ -50,6 +50,24 @@ Variant = p.Results.Variant;
 Debug = p.Results.Debug;
 target_diameter = p.Results.TargetDiameter;
 
+% Auto-extract TargetDiameter from variant if not explicitly provided
+if isempty(target_diameter) && ~isempty(Variant)
+    for i = 1:length(Variant.Content)
+        if strcmp(Variant.Content{i}{2}, 'initial_tumour_diameter')
+            target_diameter = Variant.Content{i}{4};
+            fprintf('DEBUG: Auto-extracted TargetDiameter from variant: %.2f cm\n', target_diameter);
+            break;
+        end
+    end
+end
+
+% Always print target diameter if specified
+if ~isempty(target_diameter)
+    fprintf('DEBUG: evolve_to_diagnosis will evolve to target diameter: %.2f cm\n', target_diameter);
+else
+    fprintf('DEBUG: evolve_to_diagnosis will evolve for %d days (no target diameter)\n', evolution_days);
+end
+
 model = copyobj(model_in);
 
 % =========================================================================
@@ -76,7 +94,11 @@ model = set_healthy_populations(model, ...
 % =========================================================================
 if Debug
     fprintf('\n=== PHASE 2: NATURAL HISTORY EVOLUTION ===\n');
-    fprintf('Evolving from healthy → diagnosis for %d days...\n', evolution_days);
+    if ~isempty(target_diameter)
+        fprintf('Evolving from healthy → diagnosis (target: %.2f cm diameter)...\n', target_diameter);
+    else
+        fprintf('Evolving from healthy → diagnosis for %d days...\n', evolution_days);
+    end
 end
 
 % Get user-defined configuration settings
@@ -85,7 +107,14 @@ user_output_times = config.SolverOptions.OutputTimes;
 user_max_step = config.SolverOptions.MaxStep;
 
 % Configure for natural history simulation
-set(config, 'StopTime', evolution_days);
+% If TargetDiameter specified, evolve for longer to ensure we reach it
+if ~isempty(target_diameter)
+    max_evolution_time = 3650;  % 10 years max (tumors can grow slowly)
+else
+    max_evolution_time = evolution_days;
+end
+
+set(config, 'StopTime', max_evolution_time);
 set(config.SolverOptions, 'OutputTimes', []);  % Let solver choose
 set(config.SolverOptions, 'MaxStep', 1.0);     % Daily resolution
 
@@ -108,11 +137,51 @@ catch ME
 end
 
 % =========================================================================
-% STEP 4: Extract diagnosis state from evolution endpoint
+% STEP 4: Extract diagnosis state from evolution endpoint or target diameter
 % =========================================================================
-idx = size(simData.Data, 1);  % Last time point = diagnosis
+
+% If TargetDiameter specified, find the timepoint where diameter is reached
+if ~isempty(target_diameter)
+    % Find C1 (tumor cells) in simulation data
+    C1_idx = find(strcmp(simData.DataNames, 'V_T.C1'));
+    if isempty(C1_idx)
+        C1_idx = find(strcmp(simData.DataNames, 'C1'));
+    end
+
+    if ~isempty(C1_idx)
+        % Estimate diameter over time (assuming 1e9 cells/cm³, solid tumor density)
+        C1_trajectory = simData.Data(:, C1_idx);
+        V_cm3 = C1_trajectory / 1e9;  % volume in cm³
+        diam_cm = (6.0 * V_cm3 / pi).^(1/3);  % diameter in cm
+
+        % Find first timepoint where diameter >= target
+        idx = find(diam_cm >= target_diameter, 1, 'first');
+
+        if isempty(idx)
+            fprintf('DEBUG: Target diameter %.2f cm NOT reached (max: %.2f cm) - REJECTING simulation\n', ...
+                target_diameter, max(diam_cm));
+            % Return failure - this parameter set incompatible with having a resectable tumor
+            model_out = copyobj(model);
+            success = false;
+            return
+        else
+            fprintf('DEBUG: Target diameter reached at day %.1f (diameter: %.2f cm, target: %.2f cm)\n', ...
+                simData.Time(idx), diam_cm(idx), target_diameter);
+        end
+    else
+        % Cannot determine tumor diameter without C1 - reject if target diameter was specified
+        fprintf('DEBUG: Could not find C1 in simulation data - cannot verify target diameter - REJECTING\n');
+        model_out = copyobj(model);
+        success = false;
+        return
+    end
+else
+    % Use last time point = diagnosis
+    idx = size(simData.Data, 1);
+end
 
 % Set species to diagnosis state
+C1_final = NaN;  % Track C1 for debugging
 for i = 1:length(model.Species)
     if i > size(simData.Data, 2)
         continue;
@@ -122,12 +191,21 @@ for i = 1:length(model.Species)
         new_value = simData.Data(idx, i);
         if isfinite(new_value) && new_value >= 0
             model.Species(i).InitialAmount = new_value;
+            % Track C1 for debugging
+            if strcmp(model.Species(i).Name, 'C1') || strcmp(model.Species(i).Name, 'V_T.C1')
+                C1_final = new_value;
+            end
         else
             model.Species(i).InitialAmount = 0;
         end
     catch
         model.Species(i).InitialAmount = 0;
     end
+end
+
+% Debug: print final C1 value set as initial condition
+if ~isnan(C1_final)
+    fprintf('DEBUG: Set C1 initial condition to %.2e cells (%.3f cm diameter)\n', C1_final, ((6*C1_final/1e9/pi)^(1/3)));
 end
 
 % Set parameters to diagnosis state
