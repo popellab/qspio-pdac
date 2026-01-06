@@ -1,0 +1,149 @@
+calibration_target_estimates:
+  median: 71971.35989150064
+  iqr: 4992.783454233329
+  ci95:
+  - 65073.48533590529
+  - 79681.12478973444
+  units: cells/mm^3
+  inputs:
+  - name: ac_cell_density_mean
+    value: 72100000.0
+    units: cells/cm^3
+    description: |
+      Mean cancer (adenocarcinoma) cell density extracted from DF-PTI reflectance model fits on resected human pancreatic adenocarcinoma tissue (AC).
+    source_ref: LEE2013_BiomedOptExpress
+    value_table_or_section: |
+      Table 3. Extracted parameters related to tissue scattering for each tissue type (Mean ± Std. Error).
+    value_snippet: |
+      AC | Nuclear diameter 11.64 ± 0.37 μm | Refractive index 1.396 ± 0.002 | Cell Density 7.21 ± 0.09 × 10^7/cm^3 | Collagen Density 8.58 ± 0.62 × 10^6/cm^3
+  - name: ac_cell_density_se
+    value: 900000.0
+    units: cells/cm^3
+    description: Standard error (SE) of AC cell density from Table 3.
+    source_ref: LEE2013_BiomedOptExpress
+    value_table_or_section: |
+      Table 3. Extracted parameters related to tissue scattering for each tissue type (Mean ± Std. Error).
+    value_snippet: AC | ... | Cell Density 7.21 ± 0.09 × 10^7/cm^3 ...
+  - name: n_sites_ac
+    value: 17.0
+    units: dimensionless
+    description: Number of adenocarcinoma (AC) tissue sites contributing to summary statistics.
+    source_ref: LEE2013_Optica_abstract
+    value_table_or_section: Section 2.2 Human studies and data set (Optica Publishing Group abstract page).
+    value_snippet: |
+      The 22 normal and 33 AC reflectance and fluorescence spectra from 11 and 17 sites, respectively, used for comparison with the IPMN data, were reported previously [13].
+  - name: n_mc_samples
+    value: 100000.0
+    units: dimensionless
+    description: Monte Carlo sample size for parametric bootstrap.
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        # Inputs (Pint Quantities)
+        mean_cm3 = inputs['ac_cell_density_mean']  # cells/cm^3
+        se_cm3 = inputs['ac_cell_density_se']      # cells/cm^3
+        n_sites = int(inputs['n_sites_ac'].magnitude)
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
+        # Convert to cells/mm^3 for sampling target units
+        mean = mean_cm3.to('cells/mm^3')
+        se = se_cm3.to('cells/mm^3')
+
+        # Convert SE to SD using number of sites
+        sd = se * np.sqrt(n_sites)
+
+        # For positive, right-skewed densities, use lognormal parametric bootstrap.
+        # Compute lognormal parameters from arithmetic mean and SD (both in same units)
+        mu_log = np.log((mean.magnitude**2) / np.sqrt(mean.magnitude**2 + sd.magnitude**2))
+        sigma_log = np.sqrt(np.log(1.0 + (sd.magnitude**2) / (mean.magnitude**2)))
+
+        rng = np.random.default_rng(42)
+        samples = rng.lognormal(mu_log, sigma_log, n_mc) * mean.units  # cells/mm^3
+
+        median_obs = np.median(samples)
+        iqr_obs = np.percentile(samples, 75) - np.percentile(samples, 25)
+        ci95_obs = np.percentile(samples, [2.5, 97.5])
+
+        return {'median_obs': median_obs, 'iqr_obs': iqr_obs, 'ci95_obs': ci95_obs}
+description: |
+  Cancer cell density (cells per mm^3) in primary PDAC tissue measured ex vivo from resected specimens by quantitative optical spectroscopy-derived modeling (DF-PTI) and validated by site-matched histopathology.
+scenario:
+  description: |
+    Baseline PDAC primary tumor at surgical resection (treatment-naive). Optical spectra acquired from freshly excised tumor within 30 minutes of pancreatectomy; no therapeutic intervention before measurement.
+  interventions:
+  - intervention_description: |
+      No intervention (natural disease progression); surgical resection performed per standard of care with tissue sampled at time of pancreatectomy for optical measurement and histology confirmation.
+  measurements:
+  - measurement_description: |
+      Cancer cell density in primary tumor tissue, estimated via optical reflectance model (DF-PTI) fitted to spectra acquired ex vivo from resected PDAC, reported as cells per mm^3.
+    measurement_species:
+    - V_T.C1
+    - V_T.K
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          # Estimate cancer cell density (cells/mm^3) as a fraction of a maximal packing density.
+          # Assumption: carrying capacity K represents the number of cancer cells at a reference maximal density (rho_max).
+          # Then effective tumor volume V_eff ~ K / rho_max, and density = (C1 / V_eff) = rho_max * (C1 / K).
+          C1 = species_dict['V_T.C1']  # cells over time
+          K = species_dict['V_T.K']    # cells over time (capacity)
+          rho_max = 1e6 * (ureg.cell / (ureg.millimeter**3))  # reference packing density
+          dens = (rho_max * (C1 / K)).to(ureg.cell / (ureg.millimeter**3))
+          return dens
+    threshold_description: |
+      At time of surgical resection of the primary tumor (pancreatectomy), immediately after removal (within ~30 minutes), prior to any adjuvant therapy; optical measurements co-registered with pathologist-confirmed tumor regions.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Freshly resected primary PDAC specimens were interrogated ex vivo with fiber-optic reflectance and fluorescence spectroscopy. A direct-fit photon–tissue interaction (DF-PTI) model extracted cancer cell density (cells per cm^3), with site-matched histopathology confirming adenocarcinoma at each optical measurement site.
+study_design: |
+  Human pancreatic tissue was measured within 30 minutes of pancreatectomy; up to 10 sites per specimen were probed. For adenocarcinoma (PDAC), 33 spectra from 17 tumor sites were analyzed. DF-PTI model fits yielded mean ± SE cell density for AC in cells/cm^3 (converted to cells/mm^3 for calibration).
+derivation_explanation: |
+  We used the published AC mean cell density (7.21 × 10^7 cells/cm^3) and its standard error (0.09 × 10^7 cells/cm^3) from Table 3. The number of AC sites (n=17) was taken from the Optica article page. We converted SE to SD (SD = SE × √n), transformed the arithmetic mean and SD to lognormal parameters, and performed a Monte Carlo bootstrap (n=100000) to obtain the distribution of cancer cell density in cells/mm^3. The resulting median, interquartile range, and 95% CI are reported as calibration targets.
+key_assumptions:
+- number: 1
+  text: |
+    Cancer cell density across tumor sites is positive and right-skewed; a lognormal distribution is appropriate for parametric bootstrap.
+- number: 2
+  text: |
+    Standard error (SE) reported in Table 3 reflects sampling variability across AC tumor sites (n=17). SD is computed as SE × √n.
+- number: 3
+  text: |
+    Unit conversion from cells/cm^3 to cells/mm^3 uses 1 cm^3 = 1000 mm^3; uncertainty from conversion is negligible relative to sampling error.
+- number: 4
+  text: |
+    For mapping model species to the observable, we assume tumor carrying capacity K corresponds to the number of cells at a reference packing density (rho_max = 1×10^6 cells/mm^3), yielding density = rho_max × (C1/K). This only defines WHAT to compute in simulations and does not affect literature-derived estimates.
+key_study_limitations: |
+  Modality mismatch: cancer cell density was derived from optical spectroscopy model fits rather than direct histology/IHC counting, although measurements were performed on resected human PDAC with histology confirmation. Sample size at the site level was modest (17 AC sites), and statistics were summarized as mean ± SE, requiring conversion to SD. Ex vivo measurements within 30 minutes may not fully represent in vivo perfusion states, though density estimates mainly reflect scattering/nuclear features. The DF-PTI model relies on biophysical assumptions; model misspecification could bias absolute values.
+primary_data_source:
+  source_tag: LEE2013_BiomedOptExpress
+  title: |
+    Characterizing human pancreatic cancer precursor using quantitative tissue optical spectroscopy
+  first_author: Lee
+  year: 2013
+  doi: 10.1364/BOE.4.002828
+secondary_data_sources:
+- source_tag: LEE2013_Optica_abstract
+  title: |
+    Characterizing human pancreatic cancer precursor using quantitative tissue optical spectroscopy (Optica Publishing Group page)
+  first_author: Lee
+  year: 2013
+  doi_or_url: https://opg.optica.org/boe/abstract.cfm?URI=boe-4-12-2828
+calibration_target_id: cancer_cell_density_baseline
+cancer_type: PDAC
+tags:
+- ai-generated

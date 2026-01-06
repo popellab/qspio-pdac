@@ -1,0 +1,188 @@
+calibration_target_estimates:
+  median: 1.655670019510658
+  iqr: 0.09750643022372718
+  ci95:
+  - 1.52096063709103
+  - 1.8078395299998897
+  units: dimensionless
+  inputs:
+  - name: cd8_pct_mean
+    value: 29.48
+    units: percent
+    description: |
+      Mean percentage of CD8+ T cells among tumor-infiltrating lymphocytes (PDA-TIL) in PDAC tumor tissue, measured by flow cytometry.
+    source_ref: Tang2014_PDA_TIL_Tregs
+    value_table_or_section: |
+      Results, 'Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue' and Figure 1D
+    value_snippet: |
+      However, the proportion of CD8+ T cells in the TILs of PDAs was significantly higher than that in control pancreatic tissue lymphocytes (C-PTLs) (29.48±0.5353% vs. 4.282±0.2738%, P<0.001) ( Figure 1B and 1D ).
+  - name: cd8_pct_sd
+    value: 0.5353
+    units: percent
+    description: |
+      Standard deviation (reported as **b1 value) for the percentage of CD8+ T cells among tumor-infiltrating lymphocytes in PDAC tumor tissue.
+    source_ref: Tang2014_PDA_TIL_Tregs
+    value_table_or_section: |
+      Results, 'Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue' and Figure 1D
+    value_snippet: |
+      ...CD8+ T cells in the TILs of PDAs was significantly higher than that in control pancreatic tissue lymphocytes (C-PTLs) (29.48**b10.5353% vs. 4.282**b10.2738%, P<0.001) ( Figure 1B and 1D ).
+  - name: treg_pct_mean
+    value: 17.8
+    units: percent
+    description: |
+      Mean percentage of CD4+CD25+Foxp3+ regulatory T cells among tumor-infiltrating lymphocytes (PDA-TIL) in PDAC tumor tissue, measured by flow cytometry.
+    source_ref: Tang2014_PDA_TIL_Tregs
+    value_table_or_section: |
+      Results, 'Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue' and Figure 1D
+    value_snippet: |
+      We also observed that the proportions of CD4+ T cells (PDA-TIL vs. C-PT: 59.47**b10.5974% vs. 12.6**b11.343%) and Tregs (PDA-TIL vs. C-PT: 17.8**b10.7075% vs. 0.01**b10.005%) in TILs were markedly increased compared to C-PTLs (both P<0.001) ( Figure 1B, 1C and 1D ).
+  - name: treg_pct_sd
+    value: 0.7075
+    units: percent
+    description: |
+      Standard deviation (reported as **b1 value) for the percentage of CD4+CD25+Foxp3+ regulatory T cells among tumor-infiltrating lymphocytes in PDAC tumor tissue.
+    source_ref: Tang2014_PDA_TIL_Tregs
+    value_table_or_section: |
+      Results, 'Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue' and Figure 1D
+    value_snippet: |
+      ...Tregs (PDA-TIL vs. C-PT: 17.8**b10.7075% vs. 0.01**b10.005%) in TILs were markedly increased compared to C-PTLs (both P<0.001) ( Figure 1B, 1C and 1D ).
+  - name: n_patients_pda_til
+    value: 45.0
+    units: dimensionless
+    description: |
+      Number of PDAC patients whose tumor-infiltrating lymphocytes were analyzed by flow cytometry.
+    source_ref: Tang2014_PDA_TIL_Tregs
+    value_table_or_section: Results, 'Up-regulation of CD4+T, CD8+T and Treg cells in PDA tissue'
+    value_snippet: |
+      The proportions of T cells in PBMCs and in pancreatic tissue or PDA tissue collected from 15 healthy controls and 45 PDA patients (28 males and 17 females with a mean age of 57 years) were analyzed via FCM.
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples used to derive distribution of CD8/Treg ratio from reported percentages.
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+
+        # Reported means and standard deviations (in percent units)
+        cd8_mean = inputs['cd8_pct_mean']      # e.g., 29.48 percent
+        cd8_sd = inputs['cd8_pct_sd']          # e.g., 0.5353 percent
+        treg_mean = inputs['treg_pct_mean']    # e.g., 17.8 percent
+        treg_sd = inputs['treg_pct_sd']        # e.g., 0.7075 percent
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
+        rng = np.random.default_rng(42)
+
+        # Sample CD8 and Treg percentages from normal distributions (in percent)
+        cd8_samples_percent = rng.normal(cd8_mean.magnitude, cd8_sd.magnitude, n_mc) * cd8_mean.units
+        treg_samples_percent = rng.normal(treg_mean.magnitude, treg_sd.magnitude, n_mc) * treg_mean.units
+
+        # Convert percent to dimensionless fractions
+        cd8_frac = (cd8_samples_percent.magnitude / 100.0) * ureg.dimensionless
+        treg_frac = (treg_samples_percent.magnitude / 100.0) * ureg.dimensionless
+
+        # Avoid division by zero or negative values by filtering out non-positive Treg fractions
+        positive_mask = treg_frac.magnitude > 0
+        cd8_frac = cd8_frac[positive_mask]
+        treg_frac = treg_frac[positive_mask]
+
+        ratio = cd8_frac / treg_frac  # CD8/Treg ratio, dimensionless
+
+        # Compute distribution statistics
+        median_obs = np.median(ratio.magnitude) * ureg.dimensionless
+        q75 = np.percentile(ratio.magnitude, 75) * ureg.dimensionless
+        q25 = np.percentile(ratio.magnitude, 25) * ureg.dimensionless
+        iqr_obs = (q75 - q25).to(ureg.dimensionless)
+        ci_bounds = np.percentile(ratio.magnitude, [2.5, 97.5])
+        ci95_obs = np.array(ci_bounds) * ureg.dimensionless
+
+        return {
+            'median_obs': median_obs,
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci95_obs,
+        }
+description: |
+  Ratio of intratumoral CD8+ effector T cells to Foxp3+ regulatory T cells in primary PDAC tumors at surgical resection, estimated from flow-cytometric percentages of CD8+ T cells and CD4+CD25+Foxp3+ Tregs among tumor-infiltrating lymphocytes.
+scenario:
+  description: |
+    Treatment-naive patients with primary PDAC undergoing surgical resection; tumor-infiltrating lymphocytes from resected primary tumors were analyzed by flow cytometry at the time of surgery to quantify CD8+ effector T cells and Foxp3+ regulatory T cells, and their ratio was derived.
+  interventions:
+  - intervention_description: |
+      No systemic anticancer therapy prior to surgery (patients underwent standard surgical resection of primary PDAC with collection of tumor tissue at pancreatectomy; samples analyzed off-treatment relative to systemic therapy).
+  measurements:
+  - measurement_description: |
+      Ratio of CD8+ effector T cells to Foxp3+ regulatory T cells among tumor-infiltrating lymphocytes in primary PDAC tumor tissue, measured on cell suspensions from surgical specimens by flow cytometry, reported as a dimensionless CD8/Treg ratio.
+    measurement_species:
+    - V_T.CD8
+    - V_T.Treg
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          """Compute the ratio of CD8+ effector T cells to Foxp3+ regulatory T cells in the tumor compartment.
+
+          The function returns the element-wise ratio V_T.CD8 / V_T.Treg over the provided time series.
+          """
+          import numpy as np
+
+          cd8 = species_dict['V_T.CD8']  # CD8 effector T cells in tumor (cells)
+          treg = species_dict['V_T.Treg']  # Regulatory T cells in tumor (cells)
+
+          # Avoid division by zero by masking non-positive Treg values
+          ratio_mag = cd8.magnitude / np.where(treg.magnitude > 0, treg.magnitude, np.nan)
+          ratio = ratio_mag * (cd8.units / treg.units)
+
+          return ratio.to(ureg.dimensionless)
+    threshold_description: |
+      Measurement is taken at the time of surgical resection of the primary PDAC tumor, when the tumor is removed for clinical indications (initial definitive surgery) and before the initiation of adjuvant therapy; tumor-infiltrating lymphocytes from the resected specimen are analyzed ex vivo by flow cytometry.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Tang et al. (2014) quantified tumor-infiltrating CD8+ T cells and CD4+CD25+Foxp3+ regulatory T cells in primary PDAC tissues from patients undergoing surgical resection, using flow cytometry and immunohistochemistry, and related these populations to tumor progression and prognosis.
+study_design: |
+  Fresh tumor tissues from 45 PDAC patients undergoing pancreatectomy and pancreatic tissues from 15 healthy controls were dissociated; tumor-infiltrating lymphocytes were analyzed by multi-parameter flow cytometry to determine the percentages of CD8+ T cells and CD4+CD25+Foxp3+ Tregs among CD3+ or CD4+ T cells, with results reported as mean±SD percentages. From these percentages, a dimensionless CD8/Treg ratio for intratumoral lymphocytes can be derived.
+derivation_explanation: |
+  The observable is the ratio of intratumoral CD8+ effector T cells to Foxp3+ regulatory T cells in primary PDAC tumors. Tang et al. report the mean±SD percentages of CD8+ T cells and CD4+CD25+Foxp3+ Tregs among tumor-infiltrating lymphocytes in PDAC tissue: 29.48±0.5353% for CD8+ T cells and 17.8±0.7075% for Tregs. We treat these ± values as standard deviations of the underlying patient-level percentages. In derive_distribution, we draw 10,000 Monte Carlo samples of CD8 and Treg percentages from independent normal distributions parameterized by the reported means and SDs (in percent units), then convert these to fractions (dividing by 100) and compute the CD8/Treg ratio for each sample. We discard draws with non-positive Treg fractions to avoid non-physical ratios, although such events are extremely rare given the small SD relative to the mean. From the resulting ratio distribution, we compute the median, interquartile range (75th-25th percentiles), and 95% interval (2.5th and 97.5th percentiles). The calibration_target_estimates.median, iqr, and ci95 fields are set to these Monte Carlo-derived values.
+key_assumptions:
+- number: 1
+  text: |
+    The reported "+/−" values for CD8+ and Treg percentages in tumor-infiltrating lymphocytes (29.48±0.5353% and 17.8±0.7075%) are interpreted as standard deviations of patient-level percentages, not standard errors; this yields a modest spread relative to the means and is consistent with typical flow cytometry variability.
+- number: 2
+  text: |
+    CD8+ T cell and Treg percentages among tumor-infiltrating lymphocytes are modeled as approximately normal on the percent scale. Given the small SD relative to the mean and means far from 0 or 100%, the probability of negative or >100% values is negligible, and any such rare draws are effectively removed when filtering non-positive Treg fractions.
+- number: 3
+  text: |
+    CD8+ effector T cells in the QSP model species V_T.CD8 correspond to the CD8+ tumor-infiltrating lymphocytes measured by flow cytometry, and V_T.Treg corresponds to CD4+CD25+Foxp3+ Tregs. Thus, the model-based ratio V_T.CD8/V_T.Treg is taken as representing the same biological quantity as the empirical CD8/Treg percentage ratio.
+- number: 4
+  text: |
+    Patients are assumed to be effectively treatment-naive with respect to systemic anticancer therapies at the time of tumor sampling, as the flow cytometric analyses were performed on surgical specimens obtained before adjuvant treatment; neoadjuvant therapy is not described in this cohort.
+- number: 5
+  text: |
+    Although Tang et al. include PDAC patients across tumor stages I–IV, these are all surgically resected tumors; for calibration to a resectable PDAC model context, we assume that the aggregate CD8/Treg ratio is representative of resectable primary PDAC despite this stage heterogeneity.
+key_study_limitations: |
+  The distribution is derived from a relatively small cohort (45 PDAC patients), which may limit the precision and generalizability of the estimated CD8/Treg ratio. The study is single-center and based on a Chinese population, so immune infiltrate patterns may differ in other demographics. Flow cytometric percentages are reported as mean±a single dispersion measure without explicitly stating whether this is SD or SEM; we interpret it as SD, and any misinterpretation would affect the inferred variance but not the central tendency. CD8 and Treg percentages are measured as fractions of CD3+ or CD4+ T cells rather than absolute densities per tissue volume, and we use their ratio as dimensionless, implicitly assuming that differences in overall TIL density do not strongly bias this ratio. Tumors span multiple TNM stages, so the resulting ratio may not perfectly reflect early-stage, strictly resectable PDAC, though all tissues were obtained at surgical resection before adjuvant therapy.
+primary_data_source:
+  source_tag: Tang2014_PDA_TIL_Tregs
+  title: |
+    An Increased Abundance of Tumor-Infiltrating Regulatory T Cells Is Correlated with the Progression and Prognosis of Pancreatic Ductal Adenocarcinoma
+  first_author: Tang
+  year: 2014
+  doi: 10.1371/journal.pone.0091551
+secondary_data_sources: []
+calibration_target_id: cd8_treg_ratio
+cancer_type: PDAC
+tags:
+- ai-generated

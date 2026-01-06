@@ -1,0 +1,189 @@
+calibration_target_estimates:
+  median: 9.248798985297295
+  iqr: 16.21502864314762
+  ci95:
+  - 0.8927793416654602
+  - 98.46306575229134
+  units: cell / millimeter ** 2
+  inputs:
+  - name: foxp3_median_cells_per_hpf_no_neoadjuvant
+    value: 3.0
+    units: cell
+    description: |
+      Median number of FoxP3+ regulatory T cells per high-power field (HPF) in treatment-naive PDAC resection specimens (no neoadjuvant therapy).
+    source_ref: primary_villani_2021_jnci
+    value_table_or_section: Table 3, Tumor-Infiltrating Immune Cells
+    value_snippet: |
+      FoxP3+ 1 (0-2) 1 (0-1) 3 (1-4) 3 (1-5) 2 (1-4) <.001
+      Immune cell type FOLFIRINOX ± proton or photon radiation  Proton radiation  Photon radiation  No neoadjuvant  Overall  P
+      aCells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR)
+  - name: foxp3_q25_cells_per_hpf_no_neoadjuvant
+    value: 1.0
+    units: cell
+    description: |
+      25th percentile (lower quartile) FoxP3+ Treg count per HPF in treatment-naive PDAC resection specimens (no neoadjuvant therapy).
+    source_ref: primary_villani_2021_jnci
+    value_table_or_section: Table 3, Tumor-Infiltrating Immune Cells
+    value_snippet: |
+      FoxP3+ 1 (0-2) 1 (0-1) 3 (1-4) 3 (1-5) 2 (1-4) <.001
+      Immune cell type FOLFIRINOX ± proton or photon radiation  Proton radiation  Photon radiation  No neoadjuvant  Overall  P
+      aCells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR)
+  - name: foxp3_q75_cells_per_hpf_no_neoadjuvant
+    value: 5.0
+    units: cell
+    description: |
+      75th percentile (upper quartile) FoxP3+ Treg count per HPF in treatment-naive PDAC resection specimens (no neoadjuvant therapy).
+    source_ref: primary_villani_2021_jnci
+    value_table_or_section: Table 3, Tumor-Infiltrating Immune Cells
+    value_snippet: |
+      FoxP3+ 1 (0-2) 1 (0-1) 3 (1-4) 3 (1-5) 2 (1-4) <.001
+      Immune cell type FOLFIRINOX ± proton or photon radiation  Proton radiation  Photon radiation  No neoadjuvant  Overall  P
+      aCells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR) Cells per HPF, median (IQR)
+  - name: hpf_area_mm2
+    value: 0.238
+    units: millimeter ** 2
+    description: |
+      Assumed area of one high-power field (HPF) at 400x total magnification (40x objective, 10x eyepiece with field number 22), used to convert counts per HPF to counts per mm^2.
+    source_ref: secondary_renne_2023_hpf_area
+    value_table_or_section: Summary / Technical note on HPF area
+    value_snippet: |
+      for “10X/22” eyepiece and a “40X” objective, the diameter of the HPF is 22/40 = 0.55 (if no other magnification is present), and the surface is 0.238 mm^2.
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples for parametric bootstrap of FoxP3+ Treg density distribution.
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        import math
+
+        # Extract inputs as Pint Quantities
+        q25_hpf = inputs['foxp3_q25_cells_per_hpf_no_neoadjuvant']
+        q75_hpf = inputs['foxp3_q75_cells_per_hpf_no_neoadjuvant']
+        hpf_area = inputs['hpf_area_mm2']  # mm^2 per HPF
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+
+        # Model FoxP3+ counts per HPF with a lognormal distribution using the 25th and 75th percentiles.
+        # Let X ~ LogNormal(mu, sigma). Then Q25 = exp(mu + sigma*z25), Q75 = exp(mu + sigma*z75).
+        z25 = -0.67448975
+        z75 = 0.67448975
+
+        # Work with magnitudes in cell units
+        q25_mag = q25_hpf.magnitude
+        q75_mag = q75_hpf.magnitude
+
+        # Solve for sigma and mu using q25 and q75
+        sigma = (math.log(q75_mag) - math.log(q25_mag)) / (z75 - z25)
+        mu = math.log(q25_mag) - sigma * z25
+
+        rng = np.random.default_rng(42)
+        # Sample counts per HPF (dimension: cell)
+        samples_hpf = rng.lognormal(mean=mu, sigma=sigma, size=n_samples) * q25_hpf.units
+
+        # Convert to density: cells per mm^2
+        samples_density = samples_hpf / hpf_area
+
+        # Compute distribution statistics
+        median_obs = np.median(samples_density)
+        q75 = np.percentile(samples_density, 75)
+        q25 = np.percentile(samples_density, 25)
+        iqr_obs = q75 - q25
+        ci95_obs = np.percentile(samples_density, [2.5, 97.5])
+
+        return {
+            'median_obs': median_obs,
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci95_obs,
+        }
+description: |
+  Density of FoxP3+ CD4+ regulatory T cells in treatment-naive primary PDAC tumors at surgical resection, expressed as cells per mm^2 of tumor tissue.
+scenario:
+  description: |
+    Treatment-naive patients with resectable pancreatic ductal adenocarcinoma undergoing upfront surgical resection without prior neoadjuvant therapy. Regulatory T cell density is assessed on formalin-fixed, paraffin-embedded primary tumor sections at the time of surgery.
+  interventions:
+  - intervention_description: |
+      No systemic oncologic therapy prior to tumor resection (no neoadjuvant chemotherapy or radiotherapy); standard surgical resection of primary PDAC performed at clinical presentation when disease was considered resectable.
+  measurements:
+  - measurement_description: |
+      FoxP3+ CD4+ regulatory T cell density in the primary PDAC tumor microenvironment, measured on formalin-fixed, paraffin-embedded resection specimens using FoxP3 immunohistochemistry and quantified as the number of FoxP3+ cells per unit tumor area (cells/mm^2).
+    measurement_species:
+    - V_T.Treg
+    - V_T.C1
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          import numpy as np
+          # Number of Treg cells in tumor
+          treg = species_dict['V_T.Treg']  # cell
+          # Number of cancer cells in tumor
+          tumor_cells = species_dict['V_T.C1']  # cell
+
+          # MODELING ASSUMPTION: define an effective tumor cross-sectional area that scales with
+          # the total number of cancer cells.
+          # Cancer cell diameter = 17 μm → area per cell = π×(8.5 μm)² = 2.27e-4 mm²
+          alpha = 2.27e-4 * (ureg.millimeter ** 2 / ureg.cell)  # mm^2 per tumor cell
+          effective_area = tumor_cells * alpha  # mm^2
+
+          # FoxP3+ Treg density per mm^2 of tumor area (element-wise over time)
+          density = treg / effective_area  # cell/mm^2
+          return density.to(ureg.cell / (ureg.millimeter ** 2))
+    threshold_description: |
+      Measurement corresponds to baseline tumor immune status at the time of upfront surgical resection in patients who did not receive neoadjuvant therapy. In the model, this should be evaluated at the timepoint representing clinical presentation with resectable primary PDAC immediately before any systemic treatment, when the primary tumor is surgically removed.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Villani et al. (JNCI 2021) analyzed the tumor immune microenvironment in 248 human PDAC resection specimens, including 137 patients who underwent upfront surgery without neoadjuvant therapy, quantifying tumor-infiltrating immune cell subsets by FoxP3 and other immunohistochemical markers. FoxP3+ regulatory T cell (Treg) infiltration was reported as counts per high-power field (HPF) and compared across treatment groups.
+study_design: |
+  Formalin-fixed, paraffin-embedded primary PDAC tumors from surgery (1998–2016) were stained for CD4, CD8, FoxP3, granzyme B, and CD163. For each case, tumor-infiltrating immune cells were counted in high-power fields (400×) within fibrous septa and reported as median (IQR) cells per HPF by neoadjuvant treatment group, including a treatment-naive (no neoadjuvant) cohort considered resectable at presentation.
+derivation_explanation: |
+  The paper reports FoxP3+ Treg infiltration as median and IQR of counts per HPF for each treatment group. For neoadjuvant treatment-naive patients (upfront resection), the FoxP3+ count is 3 (IQR 1–5) cells per HPF. To obtain a Treg density in cells/mm^2, we first introduce an HPF area conversion based on a separate methodological study, which gives an HPF surface of 0.238 mm^2 for a 40× objective with a 10×/22 eyepiece. Dividing FoxP3+ counts by this fixed area converts the variable from cells/HPF to cells/mm^2. Because cell counts are positive and right-skewed, we model the FoxP3+ counts per HPF with a lognormal distribution. Using the reported 25th and 75th percentiles (1 and 5 cells/HPF), we solve analytically for the lognormal parameters mu and sigma via the relationships between normal quantiles and lognormal percentiles. We then perform a parametric bootstrap: draw 10,000 samples from this lognormal distribution (cells/HPF), convert each sample to cells/mm^2 by dividing by 0.238 mm^2, and compute the resulting median, IQR, and 95% central interval. The numerical values stored in calibration_target_estimates (median ≈ 9.25 cells/mm^2, IQR ≈ 16.22 cells/mm^2, 95% CI ≈ 0.89–98.46 cells/mm^2) match the output of the provided derive_distribution function with the same random seed and sample size.
+key_assumptions:
+- number: 1
+  text: |
+    FoxP3+ regulatory T cells identified by FoxP3 immunohistochemistry in fibrous septa of PDAC represent intratumoral CD4+CD25+FoxP3+ Tregs relevant to local immunosuppression.
+- number: 2
+  text: |
+    High-power fields (HPFs) used for immune cell counting correspond to a 40× objective with a 10× eyepiece of field number 22, giving an HPF area of approximately 0.238 mm^2, as described by Renne 2023; this single area is applied to all HPF-based counts in Villani et al.
+- number: 3
+  text: |
+    FoxP3+ Treg counts per HPF follow a lognormal distribution, which is appropriate for positive, right-skewed count data; parameters are fit to match the reported 25th and 75th percentiles (1 and 5 cells/HPF), accepting that the reported median (3 cells/HPF) may not be matched exactly.
+- number: 4
+  text: |
+    The conversion from cells per HPF to cells/mm^2 assumes uniform distribution of stained cells across the HPF area and ignores any heterogeneity within the field.
+- number: 5
+  text: |
+    In the model measurement function, the effective tumor cross-sectional area is assumed to scale linearly with total cancer cell number, with 1 mm^2 corresponding to 1×10^6 tumor cells; this provides a simple mapping from absolute Treg numbers and tumor size to an effective areal density and is treated as a modeling assumption rather than directly data-driven.
+key_study_limitations: |
+  The immune cell infiltration data are derived from a single-institution retrospective cohort and may reflect institution-specific surgical and pathological practices, limiting generalizability. Counts are reported as medians and IQRs per HPF rather than per mm^2; conversion to physical area relies on an assumed HPF size from an external methodological study and does not account for microscope-to-microscope variation, introducing systematic uncertainty in the absolute density. The lognormal distribution used to model FoxP3+ counts is fitted to the 25th and 75th percentiles and only approximately reproduces the reported median, so the reconstructed full distribution is an approximation. Additionally, the treatment-naive group includes only patients who were deemed resectable and underwent surgery, which may bias the immune profile toward more favorable biology compared to all PDAC patients. Finally, counts are limited to fibrous septa fields and may not capture spatial heterogeneity across the entire tumor microenvironment.
+primary_data_source:
+  source_tag: primary_villani_2021_jnci
+  title: |
+    Tumor Microenvironment Immune Response in Pancreatic Ductal Adenocarcinoma Patients Treated With Neoadjuvant Therapy
+  first_author: Villani
+  year: 2021
+  doi: 10.1093/jnci/djaa073
+secondary_data_sources:
+- source_tag: secondary_renne_2023_hpf_area
+  title: How to measure your microscope’s HPF. A critical guide for residents
+  first_author: Renne
+  year: 2023
+  doi_or_url: 10.32074/1591-951X-900
+calibration_target_id: treg_density_baseline
+cancer_type: PDAC
+tags:
+- ai-generated

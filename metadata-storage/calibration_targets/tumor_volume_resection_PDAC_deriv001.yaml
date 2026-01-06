@@ -1,0 +1,163 @@
+calibration_target_estimates:
+  median: 2.199216370786582
+  iqr: 1.470302598882054
+  ci95:
+  - 0.8338753140964343
+  - 5.866092271928167
+  units: centimeter
+  inputs:
+  - name: tumor_size_median
+    value: 3.2
+    units: centimeter
+    description: Reported median maximum tumor diameter in the institutional cohort.
+    source_ref: Saka2016_PDAC_Tstage
+    value_table_or_section: Results, Study Population; Table 1
+    value_snippet: |
+      The study enrolled 223 patients with ordinary PDAC, all processed according to the uniform grossing protocol defined earlier. The mean age of the patients was 66 years (range 33–87 years), and 57 % of the patients were female (n = 126). The median tumor size was 3.2 cm (range 0.7–7 cm).
+  - name: tumor_size_min
+    value: 0.7
+    units: centimeter
+    description: |
+      Reported minimum (lower bound of range) of maximum tumor diameter in the institutional cohort.
+    source_ref: Saka2016_PDAC_Tstage
+    value_table_or_section: Results, Study Population; Table 1
+    value_snippet: The median tumor size was 3.2 cm (range 0.7–7 cm).
+  - name: tumor_size_max
+    value: 7.0
+    units: centimeter
+    description: |
+      Reported maximum (upper bound of range) of maximum tumor diameter in the institutional cohort.
+    source_ref: Saka2016_PDAC_Tstage
+    value_table_or_section: Results, Study Population; Table 1
+    value_snippet: The median tumor size was 3.2 cm (range 0.7–7 cm).
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples used to approximate the distribution of tumor diameter.
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        import math
+
+        # Extract inputs as Pint Quantities
+        median_reported = inputs['tumor_size_median']  # not used directly in parameterization but retained for traceability
+        q_min = inputs['tumor_size_min']   # assumed ~1st percentile
+        q_max = inputs['tumor_size_max']   # assumed ~99th percentile
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+
+        # Use range endpoints (min, max) to parameterize a lognormal distribution
+        # Assume: q_min ≈ 1st percentile, q_max ≈ 99th percentile of the lognormal
+        # For a lognormal with parameters (mu, sigma): ln(q_p) = mu + sigma * z_p
+        # where z_p is the standard normal quantile at percentile p.
+        z_low = -2.326347874  # approx N^{-1}(0.01)
+        z_high = 2.326347874  # approx N^{-1}(0.99)
+
+        # Work in magnitudes for parameter calculation, reattach units afterwards
+        q1_mag = q_min.magnitude
+        q2_mag = q_max.magnitude
+
+        sigma = (math.log(q2_mag) - math.log(q1_mag)) / (z_high - z_low)
+        mu = math.log(q1_mag) - sigma * z_low
+
+        rng = np.random.default_rng(42)
+        samples_mag = rng.lognormal(mean=mu, sigma=sigma, size=n_samples)
+        samples = samples_mag * q_min.units  # reattach centimeter units
+
+        median_obs = np.median(samples)
+        iqr_obs = np.percentile(samples, 75) - np.percentile(samples, 25)
+        ci95_obs = np.percentile(samples, [2.5, 97.5])
+
+        return {
+            'median_obs': median_obs,
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci95_obs
+        }
+description: |
+  Primary PDAC tumor maximum diameter at surgical resection in treatment-naive, resectable patients, measured pathologically on pancreatectomy specimens.
+scenario:
+  description: |
+    Untreated primary pancreatic ductal adenocarcinoma resected by pancreatoduodenectomy, with pathologic measurement of maximum tumor diameter on the surgical specimen.
+  interventions:
+  - intervention_description: |
+      No systemic anti-cancer therapy prior to surgery (no neoadjuvant chemotherapy or radiotherapy); standard pancreatoduodenectomy performed once tumors were deemed resectable per institutional criteria.
+  measurements:
+  - measurement_description: |
+      Maximum tumor diameter (greatest dimension) of the primary PDAC lesion measured on the resected pancreatoduodenectomy specimen by pathology gross examination, reported in centimeters.
+    measurement_species:
+    - V_T.C1
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          import numpy as np
+          # Tumor cell count in primary tumor compartment
+          tumor_cells = species_dict['V_T.C1']  # Pint Quantity array, units: cell
+
+          # Assumption: 1e9 tumor cells approximately occupy 1 cm^3 of solid tumor tissue
+          # => cell_to_volume converts cell count to cubic centimeters (cm^3)
+          cell_to_volume = (1.0 / 1e9) * (ureg.centimeter ** 3 / ureg.cell)
+          tumor_volume = tumor_cells * cell_to_volume  # array, units: cm^3
+
+          # Assume approximately spherical tumor to convert volume to equivalent sphere diameter
+          # V = (4/3) * pi * (r^3) => r = (3V / (4pi))^(1/3); diameter = 2r
+          diameters = 2.0 * ((3.0 * tumor_volume / (4.0 * np.pi)) ** (1.0 / 3.0))
+
+          # Return equivalent tumor diameter over time, in centimeters
+          return diameters.to(ureg.centimeter)
+    threshold_description: |
+      Measurement corresponds to the time of surgical resection (pancreatoduodenectomy) of a radiologically resectable, treatment-naive primary PDAC, i.e., when the tumor has grown to a size judged operable and surgery is performed as initial definitive treatment.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Saka et al. analyzed 223 consecutive, conventional pancreatic ductal adenocarcinomas resected by pancreatoduodenectomy without neoadjuvant therapy to evaluate the applicability of AJCC 7th edition T-staging and to propose a size-based staging system.
+study_design: |
+  All cases were ordinary PDACs resected at two institutions between 2004 and 2013, processed with a uniform grossing protocol. The maximum invasive tumor size was recorded pathologically for each pancreatectomy specimen, and summary statistics (median, mean, range) of tumor size were reported for the cohort.
+derivation_explanation: |
+  The paper reports the median maximum tumor diameter and its full range (0.72 7.0 cm) for 223 resected, treatment-naive PDACs. Because only summary statistics are available and tumor size is strictly positive and right-skewed, we model tumor diameter with a lognormal distribution. We treat the reported minimum and maximum as approximate 1st and 99th percentiles, respectively, and solve analytically for the underlying lognormal parameters (mu, sigma) using the relationships ln(q_p) = mu + sigma * z_p, with z_p being the standard normal quantile at percentile p. Using these parameters, we perform Monte Carlo sampling (n = 10,000) to generate a plausible distribution of tumor diameters consistent with the observed range. From the simulated samples, we compute the median, interquartile range, and 95% interval, keeping centimeter units attached throughout via Pint.
+key_assumptions:
+- number: 1
+  text: |
+    Tumor size at resection is represented by the maximum pathological diameter of the invasive PDAC lesion, as recorded in the gross examination; this corresponds to the observable of interest for the QSP model (primary tumor diameter).
+- number: 2
+  text: |
+    The resected tumors are effectively treatment-naive at the time of surgery because the institutional cohort explicitly excluded any cases that received neoadjuvant therapy prior to pancreatoduodenectomy.
+- number: 3
+  text: |
+    Model tumor burden (V_T.C1, number of cancer cells) can be converted to an equivalent macroscopic tumor diameter by assuming that 1e9 tumor cells occupy approximately 1 cm^3 of solid tumor tissue and that the tumor can be approximated as a sphere for volume-to-diameter conversion.
+- number: 4
+  text: |
+    The empirical minimum (0.7 cm) and maximum (7.0 cm) reported in the cohort are treated as approximations to the 1st and 99th percentiles of the underlying size distribution, enabling parameterization of a lognormal distribution without assuming a normal shape or truncation.
+- number: 5
+  text: |
+    A lognormal distribution is appropriate for tumor diameters because they are strictly positive, often right-skewed, and span roughly an order of magnitude in this cohort; using a normal distribution would risk non-physical negative sizes or require ad hoc truncation.
+- number: 6
+  text: |
+    Using 10,000 Monte Carlo samples is sufficient to obtain stable estimates of the median, interquartile range, and 95% interval for calibration purposes, with simulation noise negligible relative to biological variability.
+key_study_limitations: |
+  The cohort is limited to 223 resected PDAC cases from two institutions, which may not fully represent all resectable PDAC populations (e.g., differing referral patterns, demographics, or surgical selection criteria). Only summary statistics (median, mean, and range) of tumor size are reported; lack of individual-level data necessitates distributional assumptions, here a lognormal model and the interpretation of the observed minimum and maximum as approximate 1st and 99th percentiles. This may under- or overestimate tail probabilities and thus slightly bias the derived median and spread. The assumption that 1e9 tumor cells correspond to 1 cm^3 and that tumors are approximately spherical introduces additional structural uncertainty when mapping model cell counts to clinical diameters; real PDACs are often irregular and contain substantial stroma. Finally, although all cases are explicitly without neoadjuvant therapy and are surgically resected, some may be biologically more advanced (e.g., extensive peripancreatic spread) than a strictly defined 'resectable' subset used in contemporary trials, which should be considered when applying this calibration target.
+primary_data_source:
+  source_tag: Saka2016_PDAC_Tstage
+  title: |
+    Pancreatic Ductal Adenocarcinoma is Spread to the Peripancreatic Soft Tissue in the Majority of Resected Cases, Rendering the AJCC T-Stage Protocol (7th Edition) Inapplicable and Insignificant: A Size-Based Staging System (pT1: 2 cm, pT2: >224, pT3: >4 cm) is More Valid and Clinically Relevant
+  first_author: Saka
+  year: 2016
+  doi: 10.1245/s10434-016-5093-7
+secondary_data_sources: []
+calibration_target_id: tumor_volume_resection
+cancer_type: PDAC
+tags:
+- ai-generated

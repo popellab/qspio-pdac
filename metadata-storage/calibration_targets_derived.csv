@@ -1,0 +1,523 @@
+test_statistic_id,output_unit,median,iqr,units,required_species,model_output_code
+cancer_cell_density_baseline,cell / millimeter**3,71971.35989150064,4992.783454233329,cells/mm^3,"V_T.C1,V_T.K","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        # Estimate cancer cell density (cells/mm^3) as a fraction of a maximal packing density.
+        # Assumption: carrying capacity K represents the number of cancer cells at a reference maximal density (rho_max).
+        # Then effective tumor volume V_eff ~ K / rho_max, and density = (C1 / V_eff) = rho_max * (C1 / K).
+        C1 = species_dict['V_T.C1']  # cells over time
+        K = species_dict['V_T.K']    # cells over time (capacity)
+        rho_max = 1e6 * (ureg.cell / (ureg.millimeter**3))  # reference packing density
+        dens = (rho_max * (C1 / K)).to(ureg.cell / (ureg.millimeter**3))
+        return dens
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+cd4_helper_density,cell/mm^2,31.47096665586246,59.290160473925006,cell/mm^2,"V_T.Th,V_T.C1","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        import numpy as np
+        # V_T.Th is modeled as the number of CD4+ helper T cells in the tumor compartment.
+        th_cells = species_dict['V_T.Th']  # Pint array with units of cell
+
+        # Tumor cross-sectional area based on cancer cell count
+        # Cancer cell diameter = 17 μm → area per cell = π×(8.5 μm)² = 2.27e-4 mm²
+        c_cells = species_dict['V_T.C1']  # cancer cells
+        area_per_cell = 2.27e-4 * (ureg.mm**2/ureg.cell)
+        tumor_area = c_cells * area_per_cell  # mm^2
+
+        density = th_cells / tumor_area    # cell/mm^2 over time
+        return density.to(ureg('cell/mm^2'))
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+cd8_density_baseline,cell / millimeter**2,148.6862974954072,145.20674254064912,cells/mm^2,"V_T.CD8,V_T.C1","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        import numpy as np
+
+        # Number of CD8+ T cells in the tumor compartment over time
+        cd8 = species_dict['V_T.CD8']  # cells
+
+        # Number of cancer cells in the tumor compartment over time
+        c_cells = species_dict['V_T.C1']  # cells
+
+        # Modeling assumption: average tumor cross-sectional area scales linearly with
+        # the number of cancer cells with a fixed area-per-cancer-cell factor.
+        # Cancer cell diameter = 17 μm → area per cell = π×(8.5 μm)² = 227 μm² = 2.27e-4 mm²
+        area_per_cancer_cell = 2.27e-4 * (ureg.mm**2/ureg.cell)
+
+        tumor_area = c_cells * area_per_cancer_cell  # mm^2
+
+        # CD8+ T cell surface density (cells/mm^2) over time
+        density = cd8 / tumor_area
+
+        return density.to(ureg('cells/mm^2'))
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+cd8_exhausted_fraction,dimensionless,0.0188697147421279,0.0030526769665867,dimensionless,"V_T.CD8_exh,V_T.CD8","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Compute fraction of exhausted CD8+ T cells among total CD8+ T cells in the tumor (element-wise over time).""""""
+        cd8_total = species_dict['V_T.CD8']  # CD8+ T cells in tumor (cells)
+        cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells in tumor (cells)
+        # Avoid division by zero by adding a tiny epsilon with same units
+        epsilon = 1e-12 * cd8_total.units
+        frac = cd8_exh / (cd8_total + epsilon)
+        return frac.to(ureg.dimensionless)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+cd8_treg_ratio,dimensionless,1.655670019510658,0.0975064302237271,dimensionless,"V_T.CD8,V_T.Treg","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Compute the ratio of CD8+ effector T cells to Foxp3+ regulatory T cells in the tumor compartment.
+
+        The function returns the element-wise ratio V_T.CD8 / V_T.Treg over the provided time series.
+        """"""
+        import numpy as np
+
+        cd8 = species_dict['V_T.CD8']  # CD8 effector T cells in tumor (cells)
+        treg = species_dict['V_T.Treg']  # Regulatory T cells in tumor (cells)
+
+        # Avoid division by zero by masking non-positive Treg values
+        ratio_mag = cd8.magnitude / np.where(treg.magnitude > 0, treg.magnitude, np.nan)
+        ratio = ratio_mag * (cd8.units / treg.units)
+
+        return ratio.to(ureg.dimensionless)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+collagen1_protein_level,dimensionless,2.5914551949653077,0.8637226871279715,dimensionless,V_T.ECM,"def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Compute tumor ECM mass relative to a normal-pancreas ECM reference mass.
+
+        Returns a dimensionless ratio V_T.ECM / ECM_normal_ref for each timepoint.
+        ECM_normal_ref is taken as 1 mg as a modeling reference for normal pancreatic ECM mass
+        in the primary tumor volume of interest.
+        """"""
+        ecm = species_dict['V_T.ECM']  # tumor ECM mass over time, with units of mass (e.g., mg)
+
+        # Reference normal ECM mass corresponding to healthy pancreas connective tissue
+        ecm_normal_ref = 1.0 * ureg.milligram
+
+        ratio = ecm / ecm_normal_ref
+        return ratio.to(ureg.dimensionless)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+m1_m2_ratio,dimensionless,0.5995147659249545,0.4286166080061012,dimensionless,"V_T.Mac_M1,V_T.Mac_M2","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Compute the ratio of M1 to M2 macrophages in the tumor compartment (element-wise over time).
+
+        Returns a dimensionless quantity equal to V_T.Mac_M1 / V_T.Mac_M2.
+        """"""
+        import numpy as np
+
+        m1 = species_dict['V_T.Mac_M1']  # M1 macrophage counts over time
+        m2 = species_dict['V_T.Mac_M2']  # M2 macrophage counts over time
+
+        # Avoid division by zero by using numpy division semantics; any zeros in m2
+        # will propagate as inf/nan, which can be handled upstream if needed.
+        ratio = m1 / m2
+        return ratio.to(ureg.dimensionless)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+maximum_tumor_burden,centimeter,3.6975,2.013,centimeter,V_T.C1,"def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        import numpy as np
+        import math
+
+        # Tumor cell count in primary tumor compartment
+        N = species_dict['V_T.C1']  # Quantity array, units: cell
+
+        # Assume characteristic viable tumor cell density of 1e9 cells per cm^3 (solid tumor approximation)
+        rho = 1e9 * (ureg.cell / (ureg.centimeter ** 3))
+
+        # Convert cell number to tumor volume in cm^3
+        V = (N / rho).to(ureg.centimeter ** 3)
+
+        # Assume approximately spherical tumor: V = (pi/6) * d^3 => d = (6V/pi)^(1/3)
+        diameter = (6.0 * V / math.pi) ** (1.0 / 3.0)
+
+        # Return diameter in centimeters (array over time)
+        return diameter.to(ureg.centimeter)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+psc_activation_ratio,dimensionless,0.5621803590413413,0.1539976906976558,dimensionless,"V_T.aPSC,V_T.qPSC","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Compute fraction of activated pancreatic stellate cells among total PSCs in the tumor.
+
+        Returns an array over time of aPSC / (aPSC + qPSC), dimensionless.
+        """"""
+        aPSC = species_dict['V_T.aPSC']  # activated PSCs (cells)
+        qPSC = species_dict['V_T.qPSC']  # quiescent PSCs (cells)
+
+        total_psc = aPSC + qPSC
+        # Avoid division by zero by adding a tiny epsilon with same units where needed
+        eps = 1e-12 * total_psc.units
+        frac = aPSC / (total_psc + eps)
+
+        return frac.to(ureg.dimensionless)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+treg_density_baseline,cell / millimeter ** 2,9.248798985297295,16.21502864314762,cell / millimeter ** 2,"V_T.Treg,V_T.C1","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        import numpy as np
+        # Number of Treg cells in tumor
+        treg = species_dict['V_T.Treg']  # cell
+        # Number of cancer cells in tumor
+        tumor_cells = species_dict['V_T.C1']  # cell
+
+        # MODELING ASSUMPTION: define an effective tumor cross-sectional area that scales with
+        # the total number of cancer cells.
+        # Cancer cell diameter = 17 μm → area per cell = π×(8.5 μm)² = 2.27e-4 mm²
+        alpha = 2.27e-4 * (ureg.millimeter ** 2 / ureg.cell)  # mm^2 per tumor cell
+        effective_area = tumor_cells * alpha  # mm^2
+
+        # FoxP3+ Treg density per mm^2 of tumor area (element-wise over time)
+        density = treg / effective_area  # cell/mm^2
+        return density.to(ureg.cell / (ureg.millimeter ** 2))
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+treg_fraction_cd4,dimensionless,0.1778821245080036,0.0095309326766979,dimensionless,"V_T.Treg,V_T.Th,V_T.Th_exh","def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Compute fraction of Foxp3+ regulatory T cells among total CD4+ T cells in tumor.
+
+        Approximated in the QSP model as Treg / (Th + Th_exh + Treg) in the tumor compartment.
+        Returns an array over time with dimensionless units.
+        """"""
+        import numpy as np
+
+        treg = species_dict['V_T.Treg']              # cells
+        th = species_dict['V_T.Th']                  # cells
+        th_exh = species_dict['V_T.Th_exh']          # cells
+
+        total_cd4 = th + th_exh + treg
+
+        # Avoid division by zero by masking zero-total points
+        frac = np.where(total_cd4.magnitude > 0,
+                        (treg / total_cd4).to(ureg.dimensionless),
+                        0.0 * ureg.dimensionless)
+
+        return frac
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+tumor_doubling_time,day,92.92255692603416,110.14824588952943,day,V_T.C1,"def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        import numpy as np
+        # time: Pint Quantity array with units of days
+        # V_T.C1: tumor cell count in primary tumor
+        t = time.to(ureg.day)
+        tumor = species_dict['V_T.C1']  # array over time with units of cells
+
+        # Compute local exponential volume (cell number) doubling times at each timepoint
+        # using centered finite differences on log(tumor)
+        log_tumor = np.log(tumor.magnitude)
+        dlogdt = np.gradient(log_tumor, t.magnitude) / t.units  # 1/day
+        # Avoid division by zero
+        with np.errstate(divide='ignore', invalid='ignore'):
+            tvdt = np.log(2.0) / dlogdt
+        return tvdt.to(ureg.day)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+tumor_volume_resection,centimeter,2.199216370786582,1.470302598882054,centimeter,V_T.C1,"def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        import numpy as np
+        # Tumor cell count in primary tumor compartment
+        tumor_cells = species_dict['V_T.C1']  # Pint Quantity array, units: cell
+
+        # Assumption: 1e9 tumor cells approximately occupy 1 cm^3 of solid tumor tissue
+        # => cell_to_volume converts cell count to cubic centimeters (cm^3)
+        cell_to_volume = (1.0 / 1e9) * (ureg.centimeter ** 3 / ureg.cell)
+        tumor_volume = tumor_cells * cell_to_volume  # array, units: cm^3
+
+        # Assume approximately spherical tumor to convert volume to equivalent sphere diameter
+        # V = (4/3) * pi * (r^3) => r = (3V / (4pi))^(1/3); diameter = 2r
+        diameters = 2.0 * ((3.0 * tumor_volume / (4.0 * np.pi)) ** (1.0 / 3.0))
+
+        # Return equivalent tumor diameter over time, in centimeters
+        return diameters.to(ureg.centimeter)
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"
+vegf_concentration,picogram / milliliter,207236.226,82666.007,pg/mL,V_T.c_vas,"def compute_test_statistic(time, species_dict, ureg):
+    """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
+
+    The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
+    Baseline measurements (at resection, before treatment) are taken at this timepoint.
+    """"""
+    import numpy as np
+
+    # Inner measurement function (from YAML)
+    def compute_measurement(time, species_dict, ureg):
+        """"""Return angiogenic factor concentration in tumour (V_T.c_vas) as pg/mL.
+
+        This species represents intratumoural VEGF-A-equivalent angiogenic factor
+        concentration in the primary PDAC tumour compartment.
+        """"""
+        c_vas = species_dict['V_T.c_vas']  # expected units: picogram/milliliter
+        return c_vas.to('pg/mL')
+
+    # Call measurement function to get time series
+    result = compute_measurement(time, species_dict, ureg)
+
+    # Extract value at t=0 (diagnosis/resection)
+    target_t = 0.0 * ureg.day
+    if hasattr(result, 'magnitude'):
+        # Pint quantity
+        scalar_value = np.interp(target_t.magnitude, time.magnitude, result.magnitude)
+        return scalar_value * result.units
+    else:
+        # Plain numpy array
+        return np.interp(target_t.magnitude, time.magnitude, result)
+"

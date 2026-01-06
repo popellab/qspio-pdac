@@ -1,0 +1,194 @@
+calibration_target_estimates:
+  median: 0.5995147659249545
+  iqr: 0.4286166080061012
+  ci95:
+  - 0.18085949777287416
+  - 1.5943002915623423
+  units: dimensionless
+  inputs:
+  - name: m1_primary_median
+    value: 11.6
+    units: dimensionless
+    description: |
+      Median number of CD86+ (M1) macrophages per high-power field in primary PDAC tumors.
+    source_ref: Gu_2023_JOncol_PDAC_MacrophagePolarization
+    value_table_or_section: Results, Section 3.2 and Table 2
+    value_snippet: |
+      The mean number of infiltrated CD86+ M1 macrophages was 11.6 (2–31.2) in primary tumors and 8.4 (1.4–27.8) in metastases (P = 0.012) Figure 1, Table 2.
+  - name: m1_primary_min
+    value: 2.0
+    units: dimensionless
+    description: |
+      Minimum observed number of CD86+ (M1) macrophages per high-power field in primary PDAC tumors.
+    source_ref: Gu_2023_JOncol_PDAC_MacrophagePolarization
+    value_table_or_section: Table 2
+    value_snippet: |
+      Table 2. CD86 positive cells infiltration in primary tumors compared to metastases. ... Primary tumor 42 2–31.2 11.6 2.513 0.012
+  - name: m1_primary_max
+    value: 31.2
+    units: dimensionless
+    description: |
+      Maximum observed number of CD86+ (M1) macrophages per high-power field in primary PDAC tumors.
+    source_ref: Gu_2023_JOncol_PDAC_MacrophagePolarization
+    value_table_or_section: Table 2
+    value_snippet: |
+      Table 2. CD86 positive cells infiltration in primary tumors compared to metastases. ... Primary tumor 42 2–31.2 11.6 2.513 0.012
+  - name: m2_primary_median
+    value: 27.1
+    units: dimensionless
+    description: |
+      Median number of CD163+ (M2) macrophages per high-power field in primary PDAC tumors.
+    source_ref: Gu_2023_JOncol_PDAC_MacrophagePolarization
+    value_table_or_section: Results, Section 3.2 and Table 3
+    value_snippet: |
+      While the mean number of infiltrated CD163+ M2 macrophage was 27.1 (7.6–38.2) in primary tumors and 31 (8.4–45) in metastases (P = 0.03) (Figure 1, Table 3.
+  - name: m2_primary_min
+    value: 7.6
+    units: dimensionless
+    description: |
+      Minimum observed number of CD163+ (M2) macrophages per high-power field in primary PDAC tumors.
+    source_ref: Gu_2023_JOncol_PDAC_MacrophagePolarization
+    value_table_or_section: Table 3
+    value_snippet: |
+      Table 3. CD163 positive cells infiltration in primary tumors compared to metastases. ... Primary tumor 42 7.6–38.2 27.1 2.175 0.030
+  - name: m2_primary_max
+    value: 38.2
+    units: dimensionless
+    description: |
+      Maximum observed number of CD163+ (M2) macrophages per high-power field in primary PDAC tumors.
+    source_ref: Gu_2023_JOncol_PDAC_MacrophagePolarization
+    value_table_or_section: Table 3
+    value_snippet: |
+      Table 3. CD163 positive cells infiltration in primary tumors compared to metastases. ... Primary tumor 42 7.6–38.2 27.1 2.175 0.030
+  - name: n_mc_samples
+    value: 100000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples used to approximate the distribution of the M1/M2 ratio from the reported medians and ranges.
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+
+        # Extract inputs as Pint Quantities
+        m1_med = inputs['m1_primary_median']
+        m1_min = inputs['m1_primary_min']
+        m1_max = inputs['m1_primary_max']
+
+        m2_med = inputs['m2_primary_median']
+        m2_min = inputs['m2_primary_min']
+        m2_max = inputs['m2_primary_max']
+
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+
+        rng = np.random.default_rng(42)
+
+        # Sample M1 and M2 counts from triangular distributions parameterized by min, mode (median), and max
+        m1_samples = rng.triangular(m1_min.magnitude, m1_med.magnitude, m1_max.magnitude, n_samples) * m1_med.units
+        m2_samples = rng.triangular(m2_min.magnitude, m2_med.magnitude, m2_max.magnitude, n_samples) * m2_med.units
+
+        # Compute M1/M2 ratio for each sample (units cancel, yielding dimensionless)
+        ratio_samples = m1_samples / m2_samples
+        ratio_samples = ratio_samples.to(ureg.dimensionless)
+
+        # Summary statistics of the observable distribution
+        median_obs = np.median(ratio_samples.magnitude) * ratio_samples.units
+        q25 = np.percentile(ratio_samples.magnitude, 25) * ratio_samples.units
+        q75 = np.percentile(ratio_samples.magnitude, 75) * ratio_samples.units
+        iqr_obs = (q75 - q25).to(ureg.dimensionless)
+        ci_bounds = np.percentile(ratio_samples.magnitude, [2.5, 97.5]) * ratio_samples.units
+
+        return {
+            'median_obs': median_obs.to(ureg.dimensionless),
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci_bounds.to(ureg.dimensionless)
+        }
+description: |
+  Ratio of M1 (CD86+) to M2 (CD163+) tumor-associated macrophages in primary human PDAC tumors at surgical resection, quantified by IHC as number of positive cells per high-power field and expressed as a dimensionless M1/M2 ratio.
+scenario:
+  description: |
+    Treatment-naive human PDAC patients undergoing surgical resection of primary pancreatic tumors with collection of tumor tissue for immunohistochemical quantification of M1 (CD86+) and M2 (CD163+) macrophages. Observable is the ratio of M1 to M2 macrophage counts per high-power field in primary tumor sections at the time of surgery.
+  interventions:
+  - intervention_description: |
+      No intervention (natural disease progression prior to surgical resection); patients had not received chemotherapy, radiotherapy, or other anticancer treatment before surgery. Surgical resection of primary pancreatic tumor performed according to clinical indications between 2013 and 2020.
+  measurements:
+  - measurement_description: |
+      M1/M2 macrophage ratio in primary PDAC tumor tissue, defined as the ratio of CD86+ (M1) to CD163+ (M2) macrophage counts per high-power microscopic field, measured by immunohistochemistry on formalin-fixed, paraffin-embedded resection specimens; reported as a dimensionless ratio.
+    measurement_species:
+    - V_T.Mac_M1
+    - V_T.Mac_M2
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          """Compute the ratio of M1 to M2 macrophages in the tumor compartment (element-wise over time).
+
+          Returns a dimensionless quantity equal to V_T.Mac_M1 / V_T.Mac_M2.
+          """
+          import numpy as np
+
+          m1 = species_dict['V_T.Mac_M1']  # M1 macrophage counts over time
+          m2 = species_dict['V_T.Mac_M2']  # M2 macrophage counts over time
+
+          # Avoid division by zero by using numpy division semantics; any zeros in m2
+          # will propagate as inf/nan, which can be handled upstream if needed.
+          ratio = m1 / m2
+          return ratio.to(ureg.dimensionless)
+    threshold_description: |
+      Measurement corresponds to the immune microenvironment at the time of primary tumor surgical resection, using tissue obtained during pancreatectomy. The observable should be evaluated at the simulation timepoint representing resectable primary PDAC at surgery, before any systemic oncologic therapy is administered.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Gu et al. analyzed macrophage polarization and PD-L1 expression in human pancreatic ductal adenocarcinoma by immunohistochemistry on primary and metastatic tumor specimens, quantifying CD86+ (M1) and CD163+ (M2) macrophages in the tumor microenvironment. This provides direct in vivo measurements of M1 and M2 macrophage densities in primary PDAC suitable for calibrating the tumor M1/M2 ratio in a QSP model.
+study_design: |
+  This single-center retrospective study included 50 PDAC patients treated between 2013 and 2020 whose diagnoses were confirmed pathologically; all patients had not received chemotherapy or radiotherapy before surgery, and primary tumor specimens were obtained at pancreatectomy. Five representative fields per slide were analyzed by IHC for CD86 and CD163, counting positive cells at 400× magnification in tumor nests and stroma, and summary statistics (median and range) of positive cells per high-power field were reported separately for primary tumors and metastases.
+derivation_explanation: |
+  The paper reports, for primary PDAC tumors, the median number and range of CD86+ (M1) and CD163+ (M2) macrophages per high-power field. To obtain a distribution for the M1/M2 ratio suitable for calibration, we treat the reported median and range for each marker as defining a triangular distribution for the corresponding cell count per field (with minimum = reported lower bound, mode = reported median, maximum = reported upper bound). We then perform Monte Carlo sampling, independently drawing M1 and M2 counts from their respective triangular distributions and computing the ratio M1/M2 for each draw. From the resulting empirical ratio distribution, we compute the median, interquartile range (IQR), and 95% central interval (2.5th and 97.5th percentiles). This approach keeps the observable dimensionless and explicitly propagates uncertainty from the underlying count measurements without imposing a potentially biased normal assumption on bounded, positive cell count data.
+key_assumptions:
+- number: 1
+  text: |
+    The reported values 11.6 (2–31.2) for CD86+ cells and 27.1 (7.6–38.2) for CD163+ cells in primary tumors are interpreted as medians with observed ranges per high-power field, consistent with Tables 2 and 3, even though the text refers to a 'mean number'.
+- number: 2
+  text: |
+    CD86+ M1 and CD163+ M2 macrophage counts per high-power field in primary tumors are modeled as independent triangular distributions parameterized by the observed minimum, median (mode), and maximum values; potential correlation between M1 and M2 counts within fields is ignored.
+- number: 3
+  text: |
+    The ratio of median M1 to M2 counts is assumed to approximate the typical M1/M2 macrophage ratio in the primary PDAC tumor microenvironment at resection for treatment-naive patients with resectable disease, despite inclusion of some higher TNM stages in the cohort.
+- number: 4
+  text: |
+    Five representative fields per slide are assumed to adequately sample the intratumoral spatial heterogeneity in macrophage infiltration so that the reported per-patient summary statistics reflect the overall tumor microenvironment.
+- number: 5
+  text: |
+    The dimensionless M1/M2 ratio derived from per-field IHC counts is assumed to be representative of the ratio of total M1 to M2 macrophage numbers in the whole tumor compartment in the QSP model.
+key_study_limitations: |
+  The study is single-center with a modest sample size (42 primary tumors) and includes a mix of TNM stages II–IV, so the derived M1/M2 ratio may not generalize to all resectable PDAC patients or very early-stage disease. Only medians and ranges of CD86+ and CD163+ cell counts per high-power field are reported, without standard deviations, so uncertainty in the ratio is approximated using triangular distributions based on observed minima and maxima, which may underestimate tail behavior if the true distributions are heavy-tailed or skewed. M1 and M2 counts are modeled as independent, although biological correlations between these populations in the same microenvironment could narrow or widen the actual ratio distribution. The measurement is based on limited microscopic fields and semiquantitative IHC counting, which may introduce sampling error and interobserver variability; furthermore, resected primary tumors include some patients with oligometastatic or stage IV disease who were still surgically treated, so the microenvironment may be somewhat more advanced than strictly localized, fully resectable PDAC.
+primary_data_source:
+  source_tag: Gu_2023_JOncol_PDAC_MacrophagePolarization
+  title: |
+    Correlation between Macrophage Polarization and PD-L1-Related Tumor Microenvironmental Alteration and Metastasis in Pancreatic Ductal Adenocarcinoma
+  first_author: Gu
+  year: 2023
+  doi: 10.1155/2023/7971306
+secondary_data_sources:
+- source_tag: modeling_assumption
+  title: |
+    Modeling assumption for Monte Carlo sample size and distributional form (triangular) when only median and range are reported
+  first_author: N/A
+  year: 2025
+  doi_or_url:
+calibration_target_id: m1_m2_ratio
+cancer_type: PDAC
+tags:
+- ai-generated

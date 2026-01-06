@@ -1,0 +1,130 @@
+calibration_target_estimates:
+  median: 0.018869714742127987
+  iqr: 0.003052676966586787
+  ci95:
+  - 0.014362715697989864
+  - 0.023429292828616388
+  units: dimensionless
+  inputs:
+  - name: mean_fraction_LAG3pos_Tcells
+    value: 0.0189
+    units: dimensionless
+    description: |
+      Mean fraction of PDAC-infiltrating T cells expressing LAG-3 (1.89%), measured by multiplex immunofluorescence across 69 resected PDAC specimens
+    source_ref: primary_seifert_2021
+    value_table_or_section: Results, Section 2.1 and Figure 2C
+    value_snippet: |
+      Next, we examined the percentage of T cells positive for each receptor. 9.74% (± 1.16%) of PDAC-infiltrating T cells expressed ICOS, whereas a smaller proportion of T cells expressed LAG-3 (1.89 ± 0.23%), PD-1 (1.47 ± 0.24%), and VISTA (0.25 ± 0.02%, Figure 2C).
+  - name: sd_fraction_LAG3pos_Tcells
+    value: 0.0023
+    units: dimensionless
+    description: |
+      Standard deviation of fraction of PDAC-infiltrating T cells expressing LAG-3 (0.23 percentage points)
+    source_ref: primary_seifert_2021
+    value_table_or_section: Results, Section 2.1 and Figure 2C
+    value_snippet: |
+      a smaller proportion of T cells expressed LAG-3 (1.89 ± 0.23%), PD-1 (1.47 ± 0.24%), and VISTA (0.25 ± 0.02%, Figure 2C).
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples used to derive median, IQR, and 95% CI from reported mean and SD
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        mean = inputs['mean_fraction_LAG3pos_Tcells']
+        sd = inputs['sd_fraction_LAG3pos_Tcells']
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+        rng = np.random.default_rng(42)
+        samples = rng.normal(mean.magnitude, sd.magnitude, n_samples) * mean.units
+        median_obs = np.median(samples)
+        iqr_obs = np.percentile(samples, 75) - np.percentile(samples, 25)
+        ci95_vals = np.percentile(samples, [2.5, 97.5])
+        ci95_obs = ci95_vals
+        return {
+            'median_obs': median_obs,
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci95_obs
+        }
+description: |
+  Fraction of tumor-infiltrating CD8+ T cells in primary human PDAC tumors that are in an exhausted phenotype, approximated by the fraction of intratumoral T cells expressing the exhaustion marker LAG-3 at surgical resection.
+scenario:
+  description: |
+    Baseline immune checkpoint receptor expression on tumor-infiltrating T cells in resected primary PDAC tumors before adjuvant therapy. Tumor specimens were obtained at surgical resection from patients with resectable PDAC, some of whom had received neoadjuvant chemotherapy, and analyzed by multiplex immunofluorescence for T cell markers and inhibitory receptors.
+  interventions:
+  - intervention_description: |
+      Surgical resection of primary pancreatic ductal adenocarcinoma (pancreaticoduodenectomy or distal pancreatectomy) at time of clinical indication for curative-intent surgery; no immune checkpoint inhibitor therapy given prior to surgery in this cohort.
+  measurements:
+  - measurement_description: |
+      Fraction of exhausted CD8+ T cells in the primary PDAC tumor, operationalized in the model as the ratio of exhausted CD8+ T cells (V_T.CD8_exh) to total CD8+ T cells (V_T.CD8) in the tumor compartment. In the study, exhaustion was approximated by the percentage of tumor-infiltrating T cells (CD3+) expressing the inhibitory receptor LAG-3 measured by multiplex immunofluorescence on resected tumor sections, reported as percent of CD3+ cells that are LAG-3+. Units are dimensionless fraction (0–1).
+    measurement_species:
+    - V_T.CD8_exh
+    - V_T.CD8
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          """Compute fraction of exhausted CD8+ T cells among total CD8+ T cells in the tumor (element-wise over time)."""
+          cd8_total = species_dict['V_T.CD8']  # CD8+ T cells in tumor (cells)
+          cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells in tumor (cells)
+          # Avoid division by zero by adding a tiny epsilon with same units
+          epsilon = 1e-12 * cd8_total.units
+          frac = cd8_exh / (cd8_total + epsilon)
+          return frac.to(ureg.dimensionless)
+    threshold_description: |
+      Measurement corresponds to the time of surgical resection of the primary pancreatic tumor in patients deemed resectable, before initiation of adjuvant therapy. In the model context, this is mapped to the fraction V_T.CD8_exh/V_T.CD8 evaluated at the time point representing surgical resection of a resectable primary PDAC tumor, under natural disease progression without prior immunotherapy.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    - prior_chemotherapy
+    status: off_treatment
+    specifier: |
+      some patients received neoadjuvant chemotherapy; others were resected upfront without systemic therapy
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Seifert et al. quantified expression of multiple co-stimulatory and inhibitory receptors, including LAG-3 and PD-1, on tumor-infiltrating T cells in resected human PDAC to assess their prognostic significance and characterize the immune checkpoint landscape at baseline.
+study_design: |
+  In this single-center study, formalin-fixed paraffin-embedded primary PDAC resection specimens from 69 patients were analyzed by multiplex immunofluorescence for PanCK, CD3, ICOS, LAG-3, PD-1, and VISTA. T cell densities and the percentages of CD3+ T cells expressing each receptor were quantified in whole tumor regions and in ductal and stromal compartments; some patients had received neoadjuvant chemotherapy, but the density of receptor-positive T cells did not differ between neoadjuvant-treated and primarily resected tumors.
+derivation_explanation: |
+  The paper reports the mean percentage and standard deviation of CD3+ tumor-infiltrating T cells expressing LAG-3 across 69 resected PDAC tumors: 1.89% ± 0.23%. We interpret this as a cohort-level mean and SD of a continuous proportion bounded between 0 and 1. For calibration, we approximate the distribution of this observable by sampling from a normal distribution with mean 0.0189 and SD 0.0023 (dimensionless), justified by the small coefficient of variation and the fact that three standard deviations below the mean remain above zero, making negative draws extremely unlikely. The derive_distribution function performs a parametric bootstrap: it draws 10,000 samples from this normal distribution, reattaches dimensionless units, and then computes the sample median, interquartile range, and 2.5th–97.5th percentile interval as estimates of the observable's median, IQR, and 95% uncertainty interval. We then map this observable to the model as the fraction of exhausted CD8+ T cells among total CD8+ T cells (V_T.CD8_exh/V_T.CD8) at the time of surgical resection, acknowledging that the experimental measurement was performed on total CD3+ T cells rather than CD8+ cells or double-positive PD-1+LAG-3+ subsets.
+key_assumptions:
+- number: 1
+  text: |
+    LAG-3 expression on intratumoral T cells in resected PDAC reflects an exhausted or highly dysfunctional T cell state and can be used as a proxy for exhausted CD8+ T cells in the model, even though the study quantified LAG-3 on total CD3+ T cells rather than CD8+ cells specifically.
+- number: 2
+  text: |
+    The reported cohort-level mean ± SD of the percentage of LAG-3+ T cells (1.89% ± 0.23%) can be approximated by a normal distribution over the underlying patient-level fractions without producing a meaningful probability mass at negative values, given the small SD relative to the mean.
+- number: 3
+  text: |
+    The fraction of LAG-3+ T cells among CD3+ tumor-infiltrating lymphocytes is a reasonable surrogate for the model observable defined as the fraction of exhausted CD8+ T cells among total CD8+ T cells (V_T.CD8_exh/V_T.CD8), recognizing that CD4+ and regulatory T cells also contribute to the CD3+ compartment.
+- number: 4
+  text: |
+    Combining resection specimens from patients treated with neoadjuvant chemotherapy and those resected upfront into a single distribution is acceptable for calibration, based on the authors' statement that receptor-positive T cell densities did not significantly differ between neoadjuvant-treated and primarily resected tumors.
+key_study_limitations: |
+  The main limitation for calibration is that LAG-3 expression was quantified on total CD3+ tumor-infiltrating T cells, not specifically on CD8+ T cells or on PD-1+LAG-3+ double-positive subsets, whereas the model observable is the fraction of exhausted CD8+ T cells expressing exhaustion markers such as PD-1 and LAG-3. Thus, this target likely under- or overestimates the true exhausted CD8+ fraction depending on the relative contribution of CD4+ and regulatory T cells. The cohort also includes a mixture of treatment-naive and neoadjuvant-chemotherapy-treated patients; although the authors report that receptor-positive T cell densities were unchanged between these groups, subtle treatment-induced shifts in exhaustion marker expression cannot be excluded. The use of a normal distribution for a bounded proportion is an approximation, although the low coefficient of variation and small SD relative to the mean make non-physical negative values improbable. Finally, the measurement modality (multiplex immunofluorescence on FFPE sections) quantifies percentages among CD3+ cells rather than functional exhaustion directly and may be sensitive to staining and segmentation thresholds, introducing additional unquantified technical variability.
+primary_data_source:
+  source_tag: primary_seifert_2021
+  title: |
+    LAG-3-Expressing Tumor-Infiltrating T Cells Are Associated with Reduced Disease-Free Survival in Pancreatic Cancer
+  first_author: Seifert
+  year: 2021
+  doi: 10.3390/cancers13061297
+secondary_data_sources:
+- source_tag: secondary_saka_2020
+  title: Mechanisms of T-Cell Exhaustion in Pancreatic Cancer
+  first_author: Saka
+  year: 2020
+  doi_or_url: 10.3390/cancers12082274
+calibration_target_id: cd8_exhausted_fraction
+cancer_type: PDAC
+tags:
+- ai-generated

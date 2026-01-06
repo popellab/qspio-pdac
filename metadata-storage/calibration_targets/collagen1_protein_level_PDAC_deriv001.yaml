@@ -1,0 +1,146 @@
+calibration_target_estimates:
+  median: 2.5914551949653077
+  iqr: 0.8637226871279715
+  ci95:
+  - 1.5877680274712043
+  - 4.253855729401404
+  units: dimensionless
+  inputs:
+  - name: collagen_I_III_fold_mean
+    value: 2.6
+    units: dimensionless
+    description: |
+      Reported fold-increase in type I and III fibrillar collagen protein level in PDAC connective tissue compared with healthy pancreas connective tissue
+    source_ref: primary_Liot2021
+    value_table_or_section: Main text, ECM Evolution During Pancreatic Carcinogenesis, Collagens subsection
+    value_snippet: |
+      "Collagens are by far the most represented constituents of the connective tissue of normal and pathological pancreas (>90% of ECM proteins), with the type I and III fibrillar collagens accounting for >90% of all collagen mass. Protein level for those collagens increases 2.6-fold during pancreatic tumor progression, which explains desmoplasia and justifies them as crucial targets."
+  - name: collagen_I_III_fold_sigma_log
+    value: 0.25
+    units: dimensionless
+    description: |
+      Assumed log-scale standard deviation of fold-change in type I/III collagen protein levels across patients (modeling assumption in absence of reported variability)
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: Number of Monte Carlo samples used to approximate the observable distribution
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        # Reported mean fold-increase in type I/III collagen protein level (dimensionless)
+        fold_mean = inputs['collagen_I_III_fold_mean']  # Pint Quantity, dimensionless
+        sigma_log = inputs['collagen_I_III_fold_sigma_log']  # log-scale SD (dimensionless)
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+
+        # For a lognormal, the median equals exp(mu_log). We set mu_log = ln(fold_mean).
+        import math
+        mu_log = math.log(fold_mean.magnitude)
+
+        rng = np.random.default_rng(42)
+        samples_mag = rng.lognormal(mean=mu_log, sigma=sigma_log.magnitude, size=n_samples)
+        samples = samples_mag * fold_mean.units  # attach dimensionless units
+
+        median_obs = np.median(samples)
+        q25 = np.percentile(samples, 25)
+        q75 = np.percentile(samples, 75)
+        iqr_obs = q75 - q25
+        ci_bounds = np.percentile(samples, [2.5, 97.5])
+        ci95_obs = ci_bounds
+
+        return {
+            'median_obs': median_obs,
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci95_obs,
+        }
+description: |
+  Fold-increase in type I/III fibrillar collagen protein level in PDAC primary tumor connective tissue relative to normal pancreas connective tissue, treated as a dimensionless ratio approximating the collagen I–dominated ECM mass increase in the tumor compartment.
+scenario:
+  description: |
+    Baseline PDAC primary tumor at surgical resection, using resected human pancreatic ductal adenocarcinoma specimens to quantify type I/III collagen protein levels in tumor stroma relative to healthy pancreas connective tissue.
+  interventions:
+  - intervention_description: |
+      No intervention (natural disease progression prior to surgical resection of the primary PDAC tumor; patients underwent standard-of-care pancreatic resection such as Whipple or distal pancreatectomy, but no study-specific therapeutic intervention was applied before tissue collection).
+  measurements:
+  - measurement_description: |
+      Relative type I/III fibrillar collagen protein level in primary PDAC tumor stroma, measured by quantitative proteomic and histologic analyses in resected human pancreatic tissue and summarized as fold-change in collagen I/III protein level in tumor connective tissue compared with healthy pancreas connective tissue (dimensionless ratio). This is mapped in the QSP model to the relative extracellular matrix (ECM, predominantly collagen I) mass in the tumor compartment, normalized to a notional normal-pancreas ECM reference mass.
+    measurement_species:
+    - V_T.ECM
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          """Compute tumor ECM mass relative to a normal-pancreas ECM reference mass.
+
+          Returns a dimensionless ratio V_T.ECM / ECM_normal_ref for each timepoint.
+          ECM_normal_ref is taken as 1 mg as a modeling reference for normal pancreatic ECM mass
+          in the primary tumor volume of interest.
+          """
+          ecm = species_dict['V_T.ECM']  # tumor ECM mass over time, with units of mass (e.g., mg)
+
+          # Reference normal ECM mass corresponding to healthy pancreas connective tissue
+          ecm_normal_ref = 1.0 * ureg.milligram
+
+          ratio = ecm / ecm_normal_ref
+          return ratio.to(ureg.dimensionless)
+    threshold_description: |
+      Measurement is taken at the time of surgical resection of the primary PDAC tumor (e.g., Whipple or distal pancreatectomy) when the tumor is deemed resectable. This corresponds clinically to baseline characterization of the resected primary tumor, prior to any study-specific systemic therapy, and reflects the established desmoplastic state of the tumor microenvironment at resection.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history: []
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Liot et al. (2021) reviewed extracellular matrix remodeling in pancreatic ductal adenocarcinoma and reported that type I/III fibrillar collagen protein levels in pancreatic tumor connective tissue are increased 2.6-fold relative to healthy pancreas connective tissue. This fold-change reflects the collagen I–dominated desmoplastic expansion of the tumor stroma in human PDAC.
+study_design: |
+  The 2.6-fold increase in type I/III collagen protein level was derived from quantitative proteomic analyses comparing normal pancreas and PDAC tissues, as summarized by Liot et al. in a review of extracellular matrix composition in PDAC. The underlying primary studies used resected human PDAC specimens and corresponding normal pancreatic tissue to quantify collagen protein abundance, which is interpreted here as a dimensionless fold-change observable for the tumor ECM compartment.
+derivation_explanation: |
+  The observable is defined as the fold-increase in type I/III fibrillar collagen protein level in PDAC connective tissue relative to healthy pancreas connective tissue. Liot et al. report a 2.6-fold increase without an accompanying measure of dispersion. We therefore treat 2.6 as the central tendency (approximately the median) of the fold-change distribution and model inter-patient variability on the log scale.
+
+  In derive_distribution, we assume that the fold-change follows a lognormal distribution, appropriate for positive, right-skewed biological size/concentration data. We set the log-scale mean mu_log to ln(2.6), so that the lognormal median equals exp(mu_log) ≈ 2.6. We introduce an assumed log-scale standard deviation sigma_log = 0.25 as a modeling assumption to represent moderate variability in collagen levels across patients. Using these parameters and 10,000 Monte Carlo samples, we generate a sample of fold-changes, then compute the sample median, interquartile range, and 95% central interval. These become the calibration_target_estimates (median, IQR, CI95). All computations retain Pint units, with the observable treated as dimensionless throughout.
+key_assumptions:
+- number: 1
+  text: |
+    The reported 2.6-fold increase in type I/III fibrillar collagen protein level during pancreatic tumor progression reflects the typical fold-change in collagen I–dominated ECM mass between healthy pancreas connective tissue and PDAC primary tumor stroma, and is applicable to resectable PDAC tumors.
+- number: 2
+  text: |
+    Collagen I and III are assumed to scale together during PDAC progression, and the model species V_T.ECM (total ECM mass, dominated by collagen I) is used as a surrogate for type I/III fibrillar collagen protein content in the tumor compartment.
+- number: 3
+  text: |
+    Inter-patient variability in the collagen fold-change is modeled as lognormal with log-scale standard deviation sigma_log = 0.25 (approximately a 25% multiplicative spread), because the primary sources cited by Liot et al. do not report dispersion. This is a modeling assumption introduced to enable Bayesian calibration.
+- number: 4
+  text: |
+    The reference normal ECM mass in the measurement_code is set to 1 mg as a notional baseline for healthy pancreas connective tissue in the tumor volume of interest. This constant simply defines the scaling of V_T.ECM such that typical PDAC tumors correspond to a fold-change near 2.6; the exact value is absorbed into model parameters during calibration.
+- number: 5
+  text: |
+    Patients contributing to the underlying proteomic datasets summarized by Liot et al. are assumed to have predominantly resectable PDAC at the time of tissue collection, with mixed but unspecified prior treatment histories. For calibration to a treatment-naive, resectable model population, we assume that prior treatments do not systematically alter the average collagen fold-change beyond the uncertainty captured by the lognormal variability.
+key_study_limitations: |
+  The 2.6-fold increase in collagen I/III protein level is reported in a review article that synthesizes multiple primary proteomic studies; the exact cohort composition, sample size, and variability for this specific fold-change are not explicitly provided. As a result, we must introduce an assumed lognormal variability rather than using reported standard deviations or confidence intervals. The underlying proteomic studies likely include PDAC patients across a range of stages and prior treatment exposures, whereas the model context emphasizes resectable, treatment-naive primary tumors; this mismatch may bias the observable if advanced or heavily pretreated tumors systematically differ in stromal collagen content. Furthermore, the review aggregates type I and III collagens, while the model species V_T.ECM is primarily aligned with collagen I; we assume their behavior is similar, but this introduces some biological approximation. Finally, the measurement is inherently semi-quantitative at the tissue level and does not directly provide absolute collagen mass per tumor volume, so we calibrate to a dimensionless fold-change rather than an absolute concentration, which may limit direct mechanistic interpretability of ECM mass parameters.
+primary_data_source:
+  source_tag: primary_Liot2021
+  title: |
+    Stroma Involvement in Pancreatic Ductal Adenocarcinoma: An Overview Focusing on Extracellular Matrix Proteins
+  first_author: Liot
+  year: 2021
+  doi: 10.3389/fimmu.2021.612271
+secondary_data_sources:
+- source_tag: secondary_Whatcott2015
+  title: Desmoplasia in primary tumors and metastatic lesions of pancreatic cancer
+  first_author: Whatcott
+  year: 2015
+  doi_or_url: 10.1158/1078-0432.CCR-14-1051
+calibration_target_id: collagen1_protein_level
+cancer_type: PDAC
+tags:
+- ai-generated

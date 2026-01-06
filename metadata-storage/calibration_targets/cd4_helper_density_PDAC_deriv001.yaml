@@ -1,0 +1,159 @@
+calibration_target_estimates:
+  median: 31.47096665586246
+  iqr: 59.290160473925006
+  ci95:
+  - 2.6331969699855735
+  - 387.1756391086879
+  units: cell/mm^2
+  inputs:
+  - name: cd4_tc_median
+    value: 32.0
+    units: cell/mm^2
+    description: |
+      Median density of CD4+ T cells at the tumor center (TC) in resected PDAC, measured by IHC and converted to cells per mm^2
+    source_ref: primary_lu2023_tsr
+    value_table_or_section: |
+      Main text, Results, section 3.2 Distinct stromal features are associated with the spatiotemporal distribution of immune cells in PDAC
+    value_snippet: |
+      For CD4+ T cells, the median number of cells was 32.00 cells/mm^{2} (range, 4–572 cells/mm^{2}) at the TC and 284.00 cells/mm^{2} (range, 4–1477 cells/mm^{2}) at the IMs.
+  - name: cd4_tc_min
+    value: 4.0
+    units: cell/mm^2
+    description: |
+      Minimum reported density of CD4+ T cells at the tumor center (TC) in resected PDAC, used as an approximate lower bound for the distribution
+    source_ref: primary_lu2023_tsr
+    value_table_or_section: |
+      Main text, Results, section 3.2 Distinct stromal features are associated with the spatiotemporal distribution of immune cells in PDAC
+    value_snippet: |
+      For CD4+ T cells, the median number of cells was 32.00 cells/mm^{2} (range, 4–572 cells/mm^{2}) at the TC and 284.00 cells/mm^{2} (range, 4–1477 cells/mm^{2}) at the IMs.
+  - name: cd4_tc_max
+    value: 572.0
+    units: cell/mm^2
+    description: |
+      Maximum reported density of CD4+ T cells at the tumor center (TC) in resected PDAC, used as an approximate upper bound for the distribution
+    source_ref: primary_lu2023_tsr
+    value_table_or_section: |
+      Main text, Results, section 3.2 Distinct stromal features are associated with the spatiotemporal distribution of immune cells in PDAC
+    value_snippet: |
+      For CD4+ T cells, the median number of cells was 32.00 cells/mm^{2} (range, 4–572 cells/mm^{2}) at the TC and 284.00 cells/mm^{2} (range, 4–1477 cells/mm^{2}) at the IMs.
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples used to derive median, IQR, and 95% CI for CD4+ T cell density distribution
+    source_ref: modeling_assumption
+    value_table_or_section:
+    value_snippet:
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        import math
+
+        # Extract inputs as Pint quantities
+        median_tc = inputs['cd4_tc_median']  # median density at tumor center
+        min_tc = inputs['cd4_tc_min']        # minimum observed density
+        max_tc = inputs['cd4_tc_max']        # maximum observed density
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+
+        # Work on magnitudes for parameter estimation of a lognormal distribution
+        m = median_tc.magnitude
+        low = min_tc.magnitude
+        high = max_tc.magnitude
+
+        # Lognormal parameterization: median ~= exp(mu)
+        mu = math.log(m)
+        # Approximate sigma from the reported range, assuming min and max ~ 2.5th and 97.5th percentiles
+        sigma = (math.log(high) - math.log(low)) / (2.0 * 1.96)
+
+        rng = np.random.default_rng(42)
+        samples = rng.lognormal(mu, sigma, n_samples) * (ureg('cell/mm^2'))
+
+        median_obs = np.median(samples)
+        iqr_obs = np.percentile(samples, 75) - np.percentile(samples, 25)
+        ci95_bounds = np.percentile(samples, [2.5, 97.5])
+
+        return {
+            'median_obs': median_obs,
+            'iqr_obs': iqr_obs,
+            'ci95_obs': ci95_bounds
+        }
+description: |
+  Intratumoral CD4+ T cell density (used as a proxy for CD4+ helper T cells excluding Foxp3+ Tregs) at the tumor center of resectable, treatment-naive human PDAC, measured on whole resection sections and reported as cells/mm^2.
+scenario:
+  description: |
+    Baseline tumor immune microenvironment in resectable PDAC at the time of upfront surgical resection, before any neoadjuvant therapy. CD4+ tumor-infiltrating T cells are quantified in the tumor center on whole-tissue sections from pancreatectomy specimens.
+  interventions:
+  - intervention_description: |
+      Upfront surgical resection (pancreatectomy or distal pancreatectomy) of primary PDAC according to NCCN resectable criteria, with no neoadjuvant chemotherapy or radiotherapy; tumor tissue collected at surgery for histopathological and immunohistochemical assessment.
+  measurements:
+  - measurement_description: |
+      CD4+ T cell density in the stromal compartment at the tumor center of primary PDAC, measured on whole-tissue sections by CD4 immunohistochemistry and quantified using image analysis, reported as cells/mm^2. This CD4+ population is used as an approximation to CD4+ helper (non-Treg) T cells for calibration.
+    measurement_species:
+    - V_T.Th
+    - V_T.C1
+    measurement_code: |
+      def compute_measurement(time, species_dict, ureg):
+          import numpy as np
+          # V_T.Th is modeled as the number of CD4+ helper T cells in the tumor compartment.
+          th_cells = species_dict['V_T.Th']  # Pint array with units of cell
+
+          # Tumor cross-sectional area based on cancer cell count
+          # Cancer cell diameter = 17 μm → area per cell = π×(8.5 μm)² = 2.27e-4 mm²
+          c_cells = species_dict['V_T.C1']  # cancer cells
+          area_per_cell = 2.27e-4 * (ureg.mm**2/ureg.cell)
+          tumor_area = c_cells * area_per_cell  # mm^2
+
+          density = th_cells / tumor_area    # cell/mm^2 over time
+          return density.to(ureg('cell/mm^2'))
+    threshold_description: |
+      Measurement is taken at the time of upfront surgical resection of the primary PDAC (pancreatectomy or distal pancreatectomy), before any neoadjuvant systemic therapy. Clinically, this corresponds to resectable PDAC diagnosed by imaging and operated with curative intent; CD4+ T cell density is quantified on the resection specimen at baseline prior to adjuvant treatment.
+experimental_context:
+  species: human
+  mouse_subspecifier:
+  indication: PDAC
+  compartment: tumor.primary
+  system: clinical.resection
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier:
+  stage:
+    extent: resectable
+    burden: moderate
+study_overview: |
+  Lu et al. (2023) analyzed the tumor microenvironment in 116 patients with resectable pancreatic ductal adenocarcinoma who underwent upfront surgical resection, quantifying stromal CD4+ and CD8+ T cells and macrophage subsets in tumor center and invasive margins. CD4+ T cell density at the tumor center, expressed in cells/mm^2, is used here as a proxy for intratumoral CD4+ helper T cell density excluding Foxp3+ Tregs in primary PDAC.
+study_design: |
+  Whole-tissue sections from formalin-fixed, paraffin-embedded pancreatectomy specimens were stained by immunohistochemistry for CD4, CD8, CD68, and CD206. CD4+ T cells in stromal regions at the tumor center were counted on multiple high-power fields, with automated quantification via QuPath, and converted to cell density (cells/mm^2); distributions across the 116-patient cohort were summarized by median and range.
+derivation_explanation: |
+  The paper reports the median and range for CD4+ T cell density at the tumor center in units of cells/mm^2 across 116 resected PDAC tumors. To construct a continuous distribution for calibration, we treat the CD4+ density as lognormally distributed, which is appropriate for positive, right-skewed count densities. We set the lognormal median equal to the reported median and estimate the log-scale standard deviation (sigma) from the reported minimum and maximum, approximating these as the 2.5th and 97.5th percentiles. From these parameters, we generate 10,000 Monte Carlo samples using a fixed random seed for determinism. The median, interquartile range, and 95% central interval (2.5th–97.5th percentiles) of these samples define the calibration target estimates. In the model, V_T.Th represents intratumoral CD4+ helper T cells; dividing V_T.Th by a reference cross-sectional area of 1 mm^2 yields a quantity in cell/mm^2 that is directly comparable to the histologic density. Because the IHC CD4+ population includes both helper and regulatory CD4+ T cells, we treat it as a proxy for helper CD4+ density while acknowledging that Foxp3+ Tregs contribute a subset of these cells.
+key_assumptions:
+- number: 1
+  text: |
+    CD4+ T cells quantified by CD4 immunohistochemistry at the tumor center predominantly represent CD4+ helper (non-Treg) T cells; the contribution of Foxp3+ regulatory T cells to the total CD4+ density is assumed to be modest relative to other uncertainties, so total CD4+ density is used as a proxy for helper CD4+ T cell density.
+- number: 2
+  text: |
+    The spatial region labeled as tumor center (TC) in Lu et al. is taken to represent the primary tumor compartment in the QSP model, while invasive margins (IMs) are not used for this calibration target.
+- number: 3
+  text: |
+    CD4+ T cell density across patients is modeled as lognormally distributed, a standard choice for positive, right-skewed biological count densities. The reported minimum and maximum are approximated as the 2.5th and 97.5th percentiles when estimating the lognormal variance.
+- number: 4
+  text: |
+    In the mapping from model species to the observable, V_T.Th (number of intratumoral CD4+ helper T cells) is interpreted as the number of cells within an effective 1 mm^2 cross-sectional area of tumor stroma, so dividing by 1 mm^2 yields a model-predicted density in cell/mm^2 directly comparable to the histologic measurement.
+- number: 5
+  text: |
+    Inter-patient variability in stromal composition and tumor cellularity (e.g., fraction of stroma vs epithelium) is not explicitly modeled; the CD4+ density per mm^2 of stromal area is assumed to be representative of the overall tumor immune microenvironment in resectable PDAC.
+key_study_limitations: |
+  The study is a single-center retrospective cohort from a Chinese population (n=116), so the CD4+ T cell densities may not generalize perfectly to other ethnic or clinical populations. Only resectable PDACs operated with upfront surgery (no neoadjuvant therapy) were included, so the results may not apply to borderline resectable or locally advanced disease. CD4+ subsets (helper vs regulatory) were not separated; Foxp3 staining was not part of this panel, so the CD4+ density used here includes both effector and regulatory CD4+ T cells, potentially overestimating true helper T cell density. Distributional assumptions rely on the reported median and range without access to individual-patient data, so the inferred lognormal variance and resulting IQR/CI95 are approximate. Finally, measurements are based on fixed-tissue IHC with manual/automated counting and conversion from high-power fields to cells/mm^2, which introduces technical variability not explicitly propagated into the uncertainty model.
+primary_data_source:
+  source_tag: primary_lu2023_tsr
+  title: |
+    The tumor–stroma ratio and the immune microenvironment improve the prognostic prediction of pancreatic ductal adenocarcinoma
+  first_author: Lu
+  year: 2023
+  doi: 10.1007/s12672-023-00744-w
+secondary_data_sources: []
+calibration_target_id: cd4_helper_density
+cancer_type: PDAC
+tags:
+- ai-generated
