@@ -134,6 +134,18 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
 
+## Prior Distributions for SBI
+
+The `scenarios/` directory contains prior distribution files for simulation-based inference:
+
+| File | Description | Use Case |
+|------|-------------|----------|
+| `pdac_priors.csv` | Default priors with uniform σ=0.7 | Standard SBI workflows |
+| `pdac_priors_wide.csv` | Wide priors with σ=1.5 | Initial exploration, identifiability testing |
+| `pdac_priors_tuned.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
+
+The tuned priors use narrower distributions (σ=0.5) for well-characterized parameters (e.g., cytokine degradation rates) and wider distributions (σ=1.0-1.2) for PDAC-specific parameters with higher uncertainty (e.g., T cell clonal diversity, tumor diameter at diagnosis).
+
 ## HPC Batch Processing
 
 The framework supports high-performance computing (HPC) cluster integration for large-scale simulations via SSH.

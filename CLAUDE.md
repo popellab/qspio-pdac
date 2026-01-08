@@ -146,7 +146,10 @@ run scripts/PSA_analyze_patients
 
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `scenarios/priors/*.csv` - Prior distributions for SBI
+- `scenarios/pdac_priors.csv` - Default prior distributions for SBI
+- `scenarios/pdac_priors_wide.csv` - Wide priors (σ=1.5) for initial exploration
+- `scenarios/pdac_priors_tuned.csv` - Tuned priors with parameter-specific σ values
+- `scenarios/priors/*.csv` - Scenario-specific prior distributions
 - `scenarios/test_statistics/*.csv` - Observables for different scenarios
 - `scenarios/*.yaml` - Treatment scenario configurations
 
