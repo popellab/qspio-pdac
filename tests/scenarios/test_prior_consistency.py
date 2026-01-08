@@ -13,18 +13,22 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).parent.parent.parent
-PRIORS_CSV = REPO_ROOT / "scenarios" / "pdac_priors.csv"
+PRIORS_FILES = [
+    REPO_ROOT / "scenarios" / "pdac_priors.csv",
+    REPO_ROOT / "scenarios" / "pdac_priors_wide.csv",
+]
 
 
 class TestPriorConsistency:
     """Test that prior CSV files have internally consistent values."""
 
-    @pytest.fixture(scope="class")
-    def priors_df(self) -> pd.DataFrame:
-        """Load the priors CSV file."""
-        if not PRIORS_CSV.exists():
-            pytest.skip(f"Priors file not found: {PRIORS_CSV}")
-        return pd.read_csv(PRIORS_CSV)
+    @pytest.fixture(scope="class", params=PRIORS_FILES, ids=lambda p: p.name)
+    def priors_df(self, request) -> pd.DataFrame:
+        """Load each priors CSV file."""
+        priors_file = request.param
+        if not priors_file.exists():
+            pytest.skip(f"Priors file not found: {priors_file}")
+        return pd.read_csv(priors_file)
 
     def test_lognormal_median_matches_exp_mu(self, priors_df: pd.DataFrame):
         """For lognormal distributions, median should equal exp(mu).
