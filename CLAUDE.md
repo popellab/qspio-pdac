@@ -72,6 +72,15 @@ source .venv/bin/activate  # Activate virtual environment
 2. Update `core/modules/gvax_module.m` for PDAC-specific implementations
 3. Follow existing module naming conventions
 4. Add appropriate tests in `scripts/test_*.m`
+5. Document mechanism in `notes/mechanism_changelog.md`
+
+### Adding New Mechanistic Modules
+When adding new biological mechanisms (e.g., chemokine pathways, cell recruitment):
+1. Create module in `core/modules/` (e.g., `CCL5_Treg_module.m`)
+2. Add parameters to `parameters/parameters_PDAC.m` with `.derivedFrom = {}`
+3. Add module call in `scripts/immune_oncology_model_PDAC.m`
+4. Add parameters to priors CSV if they should be varied in SBI
+5. Document in `notes/mechanism_changelog.md` with literature references
 
 ### Extending PDAC Analysis
 - Add visualization functions in `core/visualization/`
@@ -180,6 +189,21 @@ run scripts/PSA_analyze_patients
 3. Run SBI training: `python workflows/sbi_workflow.py`
 4. Uses `metadata/qsp_simulator.py` to interface Python SBI with MATLAB QSP models
 5. Leverages `metadata/run_sbi_prior_simulations.m` for batch simulation execution
+
+### Calibration Targets
+Calibration targets define observables for SBI. Key files:
+- `metadata-storage/calibration_targets/*.yaml` - Individual target definitions with literature sources
+- `metadata-storage/calibration_targets_derived.csv` - Compiled targets with model code
+- `metadata-storage/process_calibration_targets.py` - Regenerates CSV from YAMLs
+
+**Updating calibration targets:**
+1. Edit or add YAML files in `metadata-storage/calibration_targets/`
+2. Run `.venv/bin/python metadata-storage/process_calibration_targets.py`
+3. The script compiles all YAMLs into `calibration_targets_derived.csv`
+
+**Important**: Ensure model species in measurement code match what IHC/flow cytometry actually measures:
+- Cell densities should include exhausted populations (e.g., `V_T.CD8 + V_T.CD8_exh`)
+- Ratios should specify whether they use total or functional cell counts
 
 ### Simulation Pooling for SBI/BayesFlow
 

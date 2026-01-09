@@ -1897,3 +1897,38 @@ params.k_Cy_Treg_deplete.Notes = "Maximum Treg depletion rate by cyclophosphamid
 params.Cy_50_Treg.Value = 50;  % mg (EC50 for Treg depletion)
 params.Cy_50_Treg.Units = "milligram";
 params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion";
+
+%% CCL5/CCR5-Mediated Treg Recruitment Parameters
+% Based on: Tan et al. (2017) Oncogene - Cancer-FOXP3 directly activates CCL5
+%           to recruit FOXP3+ Treg cells in PDAC
+% See also: Huffman et al. (2022) J Immunother Cancer - CCR2/CCR5 inhibition
+
+% CCL5 secretion rate by cancer cells
+% PDAC cancer cells express FOXP3 which activates CCL5 transcription
+% Similar magnitude to CCL2 secretion (k_CCL2_sec = 1.7e-12 nanomole/cell/day)
+params.k_CCL5_sec.Value = 2e-12;
+params.k_CCL5_sec.Units = 'nanomole/cell/day';
+params.k_CCL5_sec.Notes = 'CCL5 secretion rate by PDAC cancer cells. Cancer-FOXP3 activates CCL5 transcription (Tan 2017, DOI: 10.1038/onc.2016.458)';
+params.k_CCL5_sec.derivedFrom = {};
+
+% CCL5 degradation rate
+% Chemokine half-life typically 1-4 hours; similar to CCL2 (k_CCL2_deg = 0.06/hour = 1.44/day)
+params.k_CCL5_deg.Value = 1.5;
+params.k_CCL5_deg.Units = '1/day';
+params.k_CCL5_deg.Notes = 'CCL5 degradation rate. Chemokine half-life ~1-4 hours (similar to CCL2)';
+params.k_CCL5_deg.derivedFrom = {};
+
+% Half-maximal CCL5 concentration for CCR5-mediated Treg recruitment
+% CCR5 EC50 for CCL5 binding ~0.1-1 nM (similar to CCL2_50 = 0.23 nM)
+params.CCL5_50_Treg.Value = 0.3;
+params.CCL5_50_Treg.Units = 'nanomolarity';
+params.CCL5_50_Treg.Notes = 'Half-maximal CCL5 for Treg recruitment via CCR5. CCR5-CCL5 Kd ~0.1-1 nM';
+params.CCL5_50_Treg.derivedFrom = {};
+
+% CCR5-dependent Treg recruitment rate (additional to baseline q_Treg_T_in)
+% Tregs express CCR5 while CD8 T cells lack CCR5, providing selective recruitment
+% Set to ~2x baseline q_Treg_T_in (5.8e-05) to significantly enhance Treg infiltration
+params.k_CCR5_Treg_rec.Value = 1e-04;
+params.k_CCR5_Treg_rec.Units = '1/(centimeter^3*minute)';
+params.k_CCR5_Treg_rec.Notes = 'CCR5-dependent Treg recruitment rate. CCR5 knockdown significantly decreases Treg infiltration in PDAC (Tan 2017). Rate ~2x baseline to provide strong selective Treg recruitment';
+params.k_CCR5_Treg_rec.derivedFrom = {};

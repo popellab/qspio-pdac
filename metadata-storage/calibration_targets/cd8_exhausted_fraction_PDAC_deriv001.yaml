@@ -66,8 +66,10 @@ scenario:
     measurement_code: |
       def compute_measurement(time, species_dict, ureg):
           """Compute fraction of exhausted CD8+ T cells among total CD8+ T cells in the tumor (element-wise over time)."""
-          cd8_total = species_dict['V_T.CD8']  # CD8+ T cells in tumor (cells)
+          cd8_non_exh = species_dict['V_T.CD8']  # non-exhausted CD8+ T cells in tumor (cells)
           cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells in tumor (cells)
+          # Total CD8 = exhausted + non-exhausted
+          cd8_total = cd8_exh + cd8_non_exh
           # Avoid division by zero by adding a tiny epsilon with same units
           epsilon = 1e-12 * cd8_total.units
           frac = cd8_exh / (cd8_total + epsilon)

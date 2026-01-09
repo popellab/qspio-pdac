@@ -82,16 +82,20 @@ scenario:
       Surgical resection (pancreatectomy) of the primary pancreatic ductal adenocarcinoma at the time of clinical management; tumor tissue is collected at resection for histopathologic and multiplex immunohistochemistry-based image analysis. No systemic neoadjuvant treatment is reported for this cohort, so tumors are considered effectively treatment-naive at the time of resection.
   measurements:
   - measurement_description: |
-      CD8+ T cell density in the whole primary tumor, measured via multiplex immunohistochemistry-based image analysis on resected pancreatic ductal adenocarcinoma tissue sections, reported as CD8+ cells per mm^2 of tumor area.
+      Total CD8+ T cell density in the whole primary tumor, measured via multiplex immunohistochemistry-based image analysis on resected pancreatic ductal adenocarcinoma tissue sections, reported as CD8+ cells per mm^2 of tumor area. IHC measures all CD8+ cells regardless of functional/exhaustion state.
     measurement_species:
     - V_T.CD8
+    - V_T.CD8_exh
     - V_T.C1
     measurement_code: |
       def compute_measurement(time, species_dict, ureg):
           import numpy as np
 
-          # Number of CD8+ T cells in the tumor compartment over time
-          cd8 = species_dict['V_T.CD8']  # cells
+          # Total CD8+ T cells in the tumor compartment over time
+          # IHC measures all CD8+ cells regardless of exhaustion state
+          cd8_non_exh = species_dict['V_T.CD8']  # non-exhausted CD8 cells
+          cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8 cells
+          cd8_total = cd8_non_exh + cd8_exh  # total CD8+ cells
 
           # Number of cancer cells in the tumor compartment over time
           c_cells = species_dict['V_T.C1']  # cells
@@ -104,7 +108,7 @@ scenario:
           tumor_area = c_cells * area_per_cancer_cell  # mm^2
 
           # CD8+ T cell surface density (cells/mm^2) over time
-          density = cd8 / tumor_area
+          density = cd8_total / tumor_area
 
           return density.to(ureg('cells/mm^2'))
     threshold_description: |

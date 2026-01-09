@@ -63,7 +63,7 @@ from qsp_sbi.inference import compute_quantiles_from_array, transform_to_normal_
 
 MODEL_VERSION = 'pdac_multi_scenario_multiround_v1'
 MODEL_DESCRIPTION = 'PDAC multi-scenario multi-round: iterative posterior refinement'
-PRIORS_CSV = 'scenarios/pdac_priors_wide.csv'
+PRIORS_CSV = 'scenarios/pdac_priors_tuned.csv'
 
 # Using calibration_targets_derived.csv which contains:
 #   - test_statistic_id: observable name
@@ -81,6 +81,11 @@ SCENARIOS = list(TEST_STATS_CSVS.keys())
 MAX_TASKS = 40
 LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
 SIMULATION_SEED = 2026
+
+# Execution mode: 'local' or 'hpc'
+# - 'local': Run MATLAB simulations on local machine (good for testing, small runs)
+# - 'hpc': Use HPC cluster via qsp_hpc (requires SSH connection to cluster)
+EXECUTION_MODE = 'local'
 
 # Training settings
 BATCH_SIZE = 64
@@ -158,33 +163,45 @@ x_o_transformed = None
 # HELPER FUNCTIONS
 # ============================================================================
 
-def run_round1_simulations(n_sims: int = 3000) -> tuple:
+def run_round1_simulations(n_sims: int = 3000, execution_mode: str = None) -> tuple:
     """
     Run round 1 simulations sampling from the prior.
 
     Args:
         n_sims: Number of simulations to run
+        execution_mode: 'local' or 'hpc' (default: use EXECUTION_MODE config)
 
     Returns:
         (theta, x_raw): Parameters (log-space) and raw observables
     """
     global obs_quantiles, x_o_transformed
 
+    mode = execution_mode or EXECUTION_MODE
+
     print(f"\n{'='*60}")
     print(f"ROUND 1: SIMULATIONS FROM PRIOR")
     print(f"{'='*60}")
-    print(f"Running {n_sims} simulations...")
+    print(f"Running {n_sims} simulations ({mode.upper()} mode)...")
 
     x_per_scenario = []
     theta_out = None
 
     for scenario in SCENARIOS:
         print(f"\n   📊 Simulating {scenario}...")
-        params, test_stats = simulators[scenario].run_local_simulation(
-            n_sims=n_sims,
-            seed=SIMULATION_SEED,
-            matlab_path=LOCAL_MATLAB_PATH
-        )
+
+        if mode == 'local':
+            # Local MATLAB execution
+            params, test_stats = simulators[scenario].run_local_simulation(
+                n_sims=n_sims,
+                seed=SIMULATION_SEED,
+                matlab_path=LOCAL_MATLAB_PATH
+            )
+        elif mode == 'hpc':
+            # HPC execution (uses pool/cluster)
+            params, test_stats = simulators[scenario](n_sims)
+        else:
+            raise ValueError(f"Unknown execution mode: {mode}. Use 'local' or 'hpc'.")
+
         x_per_scenario.append(test_stats)
         if theta_out is None:
             theta_out = params
@@ -464,62 +481,12 @@ def run_ppc(posterior, round_num: int, n_samples: int = 200):
         print(f"   ✓ figures/multiround_r{round_num}_ppc_{scenario}.png")
 
 
-# ============================================================================
-# EXAMPLE USAGE
-# ============================================================================
-
-if __name__ == "__main__":
-    print("\n" + "="*80)
-    print("READY FOR MULTI-ROUND INFERENCE")
-    print("="*80)
-    print("""
-Functions available:
-
-  ROUND 1 (sample from prior):
-    theta1, x1 = run_round1_simulations(n_sims=3000)
-    posterior1, inference = train_round(theta1, x1, round_num=1)
-    plot_diagnostics(posterior1, round_num=1)
-
-  ROUND 2 (sample from posterior):
-    theta2, x2 = run_posterior_simulations(posterior1, n_sims=2000)
-    posterior2, inference = train_round(theta2, x2, round_num=2,
-                                         inference=inference, proposal=posterior1)
-    plot_diagnostics(posterior2, round_num=2)
-
-  ROUND 3 (optional):
-    theta3, x3 = run_posterior_simulations(posterior2, n_sims=2000)
-    posterior3, inference = train_round(theta3, x3, round_num=3,
-                                         inference=inference, proposal=posterior2)
-    plot_diagnostics(posterior3, round_num=3)
-
-  POSTERIOR PREDICTIVE CHECKS (after any round):
-    run_ppc(posterior1, round_num=1, n_sample.s=200)
-
-Global variables:
-  - prior_normal: Prior distribution (log-space)
-  - x_o_transformed: Observed data (transformed)
-  - param_names: List of parameter names
-  - simulators: Dict of QSPSimulator objects
-""")
-
-
-# ============================================================================
-# LOCAL TEST (small n_sims for quick validation)
-# ============================================================================
-LOCAL_TEST = True  # Set to False for production runs
-
-if LOCAL_TEST:
-    N_SIMS_R1 = 50   # Round 1: sample from prior
-    N_SIMS_R2 = 30   # Round 2+: sample from posterior
-    EPOCHS = 50      # Fewer epochs for testing
-else:
-    N_SIMS_R1 = 3000
-    N_SIMS_R2 = 2000
 
 # ROUND 1: Sample from prior
+N_SIMS_R1 = 50
 theta1, x1 = run_round1_simulations(n_sims=N_SIMS_R1)
-posterior1, inference = train_round(theta1, x1, round_num=1)
-plot_diagnostics(posterior1, round_num=1)
+# posterior1, inference = train_round(theta1, x1, round_num=1)
+# plot_diagnostics(posterior1, round_num=1)
 
 # Review figures/multiround_r1_posterior_vs_prior.png
 # If the posterior is informative, continue...

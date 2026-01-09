@@ -7,23 +7,26 @@ model_output_code: |
   import numpy as np
 
   def compute_test_statistic(time, species_dict, ureg):
-      """Return intratumoral CD8+ T cell density (cells/mm^3) at model day 7.
+      """Return intratumoral total CD8+ T cell density (cells/mm^3) at model day 7.
 
       Uses geometric tumor volume from initial_tumour_diameter for density calculation.
+      Includes both non-exhausted and exhausted CD8+ cells since IHC measures all CD8+.
 
       Args:
           time: simulation time vector (Pint quantity in days)
-          species_dict: dict with 'V_T.CD8' (array) and 'initial_tumour_diameter' (scalar)
+          species_dict: dict with 'V_T.CD8', 'V_T.CD8_exh' (arrays) and 'initial_tumour_diameter' (scalar)
           ureg: Pint UnitRegistry
       Returns:
-          pint.Quantity: CD8 density at day 7 (cells/mm^3)
+          pint.Quantity: Total CD8 density at day 7 (cells/mm^3)
       """
-      cd8 = species_dict['V_T.CD8']
+      cd8_non_exh = species_dict['V_T.CD8']
+      cd8_exh = species_dict['V_T.CD8_exh']
+      cd8_total = cd8_non_exh + cd8_exh  # IHC measures all CD8+ regardless of exhaustion
       diameter = species_dict['initial_tumour_diameter']
 
       # Interpolate to day 7
       target_t = 7.0 * ureg.day
-      cd8_d7 = np.interp(target_t, time, cd8)
+      cd8_d7 = np.interp(target_t, time, cd8_total)
 
       # Geometric tumor volume
       vol_geo = (4.0/3.0) * np.pi * (diameter / 2.0)**3
@@ -35,8 +38,8 @@ model_output_code: |
       return density.to(ureg('cell / mm**3'))
 model_context: 'QSPIO_PDAC quantitative systems pharmacology model. Compartments: central (V_C), peripheral (V_P), tumor (V_T), tumor-draining lymph node (V_LN). Cell populations: cancer cells (C), CD8+ T effector (T_eff), CD4+ helper T cells (Th), regulatory T cells (T_reg), antigen-presenting cells (APC, mAPC), myeloid-derived suppressor cells (MDSC), macrophages (Mac_M1, Mac_M2), cancer-associated fibroblasts (CAF). Cytokines: IL-2, IL-10, IL-12, IFN-γ, TGF-β, CCL2. Checkpoint mechanisms: PD-1/PD-L1, CTLA-4. Interventions: checkpoint inhibitors (nivolumab, ipilimumab, atezolizumab, pembrolizumab, tremelimumab), chemotherapy (nab-paclitaxel), epigenetic modulator (entinostat), vaccine (GVAX), anti-angiogenic (cabozantinib), anti-CD47.'
 scenario_context: 'Baseline tumor progression with no therapeutic intervention in pancreatic ductal adenocarcinoma (PDAC) patients. No drugs administered, representing natural disease progression. Patient parameters: 70 kg body weight, 1.9 m² body surface area.'
-required_species: [V_T.CD8, initial_tumour_diameter]
-derived_species_description: Compute baseline CD8+ T cell density at day 7 (cells/mm³). Uses geometric tumor volume from initial_tumour_diameter to match how literature values are derived (cells per volume of tumor tissue from histology).
+required_species: [V_T.CD8, V_T.CD8_exh, initial_tumour_diameter]
+derived_species_description: Compute baseline total CD8+ T cell density at day 7 (cells/mm³). Includes both non-exhausted and exhausted CD8+ cells since IHC measures all CD8+ regardless of functional state. Uses geometric tumor volume from initial_tumour_diameter to match how literature values are derived (cells per volume of tumor tissue from histology).
 test_statistic_definition: 'Baseline intratumoral CD8+ T cell density at model day 7, defined as V_T.CD8(t=7 days) / V_T(t=7 days) with units cells/mm^3. Mapping: literature measures CD8+ T lymphocyte density by immunohistochemistry (cells/mm^2) in PDAC surgical specimens. We assume these CD8+ cells correspond to the model''s intratumoral effector CD8 population (V_T.CD8); single-marker CD8 is a proxy that may include non-effector subsets. Area densities are converted to volumetric densities (cells/mm^3) by dividing by histologic section thickness (mm).'
 study_overview: Whole-slide multiplex immunohistochemistry in resected PDAC quantified CD8+ T cell densities (cells/mm^2) across 214 patients, providing median and interquartile range for the whole tumor. These measurements anchor the baseline tumor CD8 density used to validate the model's pretreatment state.
 study_design: Masugi et al. analyzed whole-tissue sections from treatment-naïve, surgically resected PDAC using multiplex IHC and image analysis to compute CD8+ cell densities per mm^2 in tumor center, margin, and whole tumor. We use the whole-tumor density distribution; section thickness is taken as 4 μm from PDAC IHC methods and propagated as uncertainty.

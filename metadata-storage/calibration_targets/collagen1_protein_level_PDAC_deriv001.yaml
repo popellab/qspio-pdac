@@ -68,23 +68,29 @@ scenario:
       No intervention (natural disease progression prior to surgical resection of the primary PDAC tumor; patients underwent standard-of-care pancreatic resection such as Whipple or distal pancreatectomy, but no study-specific therapeutic intervention was applied before tissue collection).
   measurements:
   - measurement_description: |
-      Relative type I/III fibrillar collagen protein level in primary PDAC tumor stroma, measured by quantitative proteomic and histologic analyses in resected human pancreatic tissue and summarized as fold-change in collagen I/III protein level in tumor connective tissue compared with healthy pancreas connective tissue (dimensionless ratio). This is mapped in the QSP model to the relative extracellular matrix (ECM, predominantly collagen I) mass in the tumor compartment, normalized to a notional normal-pancreas ECM reference mass.
+      Relative type I/III fibrillar collagen protein level in primary PDAC tumor stroma, measured by quantitative proteomic and histologic analyses in resected human pancreatic tissue and summarized as fold-change in collagen I/III protein level in tumor connective tissue compared with healthy pancreas connective tissue (dimensionless ratio). This is mapped in the QSP model to the ratio of tumor ECM concentration (V_T.ECM / V_T in mg/mL) to normal pancreas ECM concentration (~23 mg/mL, derived from model baseline of 60 mg/mL being ~2.6x normal).
     measurement_species:
     - V_T.ECM
+    - V_T
     measurement_code: |
       def compute_measurement(time, species_dict, ureg):
-          """Compute tumor ECM mass relative to a normal-pancreas ECM reference mass.
+          """Compute tumor ECM concentration relative to normal pancreas ECM concentration.
 
-          Returns a dimensionless ratio V_T.ECM / ECM_normal_ref for each timepoint.
-          ECM_normal_ref is taken as 1 mg as a modeling reference for normal pancreatic ECM mass
-          in the primary tumor volume of interest.
+          Returns a dimensionless fold-change: (tumor ECM concentration) / (normal ECM concentration).
+          Literature reports PDAC has ~2.6x collagen levels vs normal pancreas (Liot 2021).
           """
-          ecm = species_dict['V_T.ECM']  # tumor ECM mass over time, with units of mass (e.g., mg)
+          ecm_mass = species_dict['V_T.ECM']  # tumor ECM mass over time (mg)
+          tumor_vol = species_dict['V_T']  # tumor volume over time (mL)
 
-          # Reference normal ECM mass corresponding to healthy pancreas connective tissue
-          ecm_normal_ref = 1.0 * ureg.milligram
+          # Compute ECM concentration in tumor (mg/mL)
+          ecm_concentration = ecm_mass / tumor_vol
 
-          ratio = ecm / ecm_normal_ref
+          # Normal pancreas ECM concentration reference
+          # Model uses ECM_base=60 mg/mL as typical PDAC baseline (~2.6x normal)
+          # Therefore normal pancreas ECM ~ 60/2.6 ~ 23 mg/mL
+          normal_ecm_conc = 23.0 * ureg('mg/mL')
+
+          ratio = ecm_concentration / normal_ecm_conc
           return ratio.to(ureg.dimensionless)
     threshold_description: |
       Measurement is taken at the time of surgical resection of the primary PDAC tumor (e.g., Whipple or distal pancreatectomy) when the tumor is deemed resectable. This corresponds clinically to baseline characterization of the resected primary tumor, prior to any study-specific systemic therapy, and reflects the established desmoplastic state of the tumor microenvironment at resection.

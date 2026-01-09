@@ -87,15 +87,19 @@ scenario:
       Upfront surgical resection (pancreatectomy or distal pancreatectomy) of primary PDAC according to NCCN resectable criteria, with no neoadjuvant chemotherapy or radiotherapy; tumor tissue collected at surgery for histopathological and immunohistochemical assessment.
   measurements:
   - measurement_description: |
-      CD4+ T cell density in the stromal compartment at the tumor center of primary PDAC, measured on whole-tissue sections by CD4 immunohistochemistry and quantified using image analysis, reported as cells/mm^2. This CD4+ population is used as an approximation to CD4+ helper (non-Treg) T cells for calibration.
+      Total CD4+Foxp3- T cell density in the stromal compartment at the tumor center of primary PDAC, measured on whole-tissue sections by CD4 immunohistochemistry and quantified using image analysis, reported as cells/mm^2. IHC measures all CD4+ cells regardless of functional/exhaustion state. This CD4+ population (excluding Tregs) is used as an approximation to conventional CD4+ helper T cells for calibration.
     measurement_species:
     - V_T.Th
+    - V_T.Th_exh
     - V_T.C1
     measurement_code: |
       def compute_measurement(time, species_dict, ureg):
           import numpy as np
-          # V_T.Th is modeled as the number of CD4+ helper T cells in the tumor compartment.
-          th_cells = species_dict['V_T.Th']  # Pint array with units of cell
+          # Total CD4+ helper T cells (excluding Tregs) in the tumor compartment
+          # IHC measures all CD4+Foxp3- cells regardless of exhaustion state
+          th_cells = species_dict['V_T.Th']  # non-exhausted Th cells
+          th_exh_cells = species_dict['V_T.Th_exh']  # exhausted Th cells
+          th_total = th_cells + th_exh_cells  # total conventional CD4+ T cells
 
           # Tumor cross-sectional area based on cancer cell count
           # Cancer cell diameter = 17 μm → area per cell = π×(8.5 μm)² = 2.27e-4 mm²
@@ -103,7 +107,7 @@ scenario:
           area_per_cell = 2.27e-4 * (ureg.mm**2/ureg.cell)
           tumor_area = c_cells * area_per_cell  # mm^2
 
-          density = th_cells / tumor_area    # cell/mm^2 over time
+          density = th_total / tumor_area    # cell/mm^2 over time
           return density.to(ureg('cell/mm^2'))
     threshold_description: |
       Measurement is taken at the time of upfront surgical resection of the primary PDAC (pancreatectomy or distal pancreatectomy), before any neoadjuvant systemic therapy. Clinically, this corresponds to resectable PDAC diagnosed by imaging and operated with curative intent; CD4+ T cell density is quantified on the resection specimen at baseline prior to adjuvant treatment.

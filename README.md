@@ -59,6 +59,7 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 ### PDAC-Specific Components
 - PDAC tumor microenvironment modeling
 - Pancreatic cancer immune cell dynamics
+- Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs)
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
 - Biomarker simulation for PDAC immunotherapy
 - Patient stratification and response prediction

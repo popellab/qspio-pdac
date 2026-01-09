@@ -99,37 +99,37 @@ Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Unit
 % Initial Condition Parameters (Density-Based)
 % These density priors are converted to absolute counts in set_baseline_populations.m
 % Cell density parameters (cells/mm^3)
-p = addparameter(model,'C1_density_initial',params.C1_density_initial.Value,'ValueUnits',params.C1_density_initial.Units);
-    set(p,'Notes',params.C1_density_initial.Notes);
-p = addparameter(model,'CD8_density_initial',params.CD8_density_initial.Value,'ValueUnits',params.CD8_density_initial.Units);
-    set(p,'Notes',params.CD8_density_initial.Notes);
-p = addparameter(model,'Treg_density_initial',params.Treg_density_initial.Value,'ValueUnits',params.Treg_density_initial.Units);
-    set(p,'Notes',params.Treg_density_initial.Notes);
-p = addparameter(model,'Th_density_initial',params.Th_density_initial.Value,'ValueUnits',params.Th_density_initial.Units);
-    set(p,'Notes',params.Th_density_initial.Notes);
-p = addparameter(model,'MDSC_density_initial',params.MDSC_density_initial.Value,'ValueUnits',params.MDSC_density_initial.Units);
-    set(p,'Notes',params.MDSC_density_initial.Notes);
-p = addparameter(model,'TAM_density_initial',params.TAM_density_initial.Value,'ValueUnits',params.TAM_density_initial.Units);
-    set(p,'Notes',params.TAM_density_initial.Notes);
-p = addparameter(model,'m1_m2_ratio_initial',params.m1_m2_ratio_initial.Value,'ValueUnits',params.m1_m2_ratio_initial.Units);
-    set(p,'Notes',params.m1_m2_ratio_initial.Notes);
-p = addparameter(model,'aPSC_density_initial',params.aPSC_density_initial.Value,'ValueUnits',params.aPSC_density_initial.Units);
-    set(p,'Notes',params.aPSC_density_initial.Notes);
-p = addparameter(model,'qPSC_density_initial',params.qPSC_density_initial.Value,'ValueUnits',params.qPSC_density_initial.Units);
-    set(p,'Notes',params.qPSC_density_initial.Notes);
-p = addparameter(model,'APC_density_initial',params.APC_density_initial.Value,'ValueUnits',params.APC_density_initial.Units);
-    set(p,'Notes',params.APC_density_initial.Notes);
-p = addparameter(model,'apc_maturation_ratio_initial',params.apc_maturation_ratio_initial.Value,'ValueUnits',params.apc_maturation_ratio_initial.Units);
-    set(p,'Notes',params.apc_maturation_ratio_initial.Notes);
-% ECM fraction and cytokine concentrations
-p = addparameter(model,'ECM_fraction_initial',params.ECM_fraction_initial.Value,'ValueUnits',params.ECM_fraction_initial.Units);
-    set(p,'Notes',params.ECM_fraction_initial.Notes);
-p = addparameter(model,'CCL2_conc_initial',params.CCL2_conc_initial.Value,'ValueUnits',params.CCL2_conc_initial.Units);
-    set(p,'Notes',params.CCL2_conc_initial.Notes);
-p = addparameter(model,'TGFb_conc_initial',params.TGFb_conc_initial.Value,'ValueUnits',params.TGFb_conc_initial.Units);
-    set(p,'Notes',params.TGFb_conc_initial.Notes);
-p = addparameter(model,'c_vas_conc_initial',params.c_vas_conc_initial.Value,'ValueUnits',params.c_vas_conc_initial.Units);
-    set(p,'Notes',params.c_vas_conc_initial.Notes);
+% p = addparameter(model,'C1_density_initial',params.C1_density_initial.Value,'ValueUnits',params.C1_density_initial.Units);
+%     set(p,'Notes',params.C1_density_initial.Notes);
+% p = addparameter(model,'CD8_density_initial',params.CD8_density_initial.Value,'ValueUnits',params.CD8_density_initial.Units);
+%     set(p,'Notes',params.CD8_density_initial.Notes);
+% p = addparameter(model,'Treg_density_initial',params.Treg_density_initial.Value,'ValueUnits',params.Treg_density_initial.Units);
+%     set(p,'Notes',params.Treg_density_initial.Notes);
+% p = addparameter(model,'Th_density_initial',params.Th_density_initial.Value,'ValueUnits',params.Th_density_initial.Units);
+%     set(p,'Notes',params.Th_density_initial.Notes);
+% p = addparameter(model,'MDSC_density_initial',params.MDSC_density_initial.Value,'ValueUnits',params.MDSC_density_initial.Units);
+%     set(p,'Notes',params.MDSC_density_initial.Notes);
+% p = addparameter(model,'TAM_density_initial',params.TAM_density_initial.Value,'ValueUnits',params.TAM_density_initial.Units);
+%     set(p,'Notes',params.TAM_density_initial.Notes);
+% p = addparameter(model,'m1_m2_ratio_initial',params.m1_m2_ratio_initial.Value,'ValueUnits',params.m1_m2_ratio_initial.Units);
+%     set(p,'Notes',params.m1_m2_ratio_initial.Notes);
+% p = addparameter(model,'aPSC_density_initial',params.aPSC_density_initial.Value,'ValueUnits',params.aPSC_density_initial.Units);
+%     set(p,'Notes',params.aPSC_density_initial.Notes);
+% p = addparameter(model,'qPSC_density_initial',params.qPSC_density_initial.Value,'ValueUnits',params.qPSC_density_initial.Units);
+%     set(p,'Notes',params.qPSC_density_initial.Notes);
+% p = addparameter(model,'APC_density_initial',params.APC_density_initial.Value,'ValueUnits',params.APC_density_initial.Units);
+%     set(p,'Notes',params.APC_density_initial.Notes);
+% p = addparameter(model,'apc_maturation_ratio_initial',params.apc_maturation_ratio_initial.Value,'ValueUnits',params.apc_maturation_ratio_initial.Units);
+%     set(p,'Notes',params.apc_maturation_ratio_initial.Notes);
+% % ECM fraction and cytokine concentrations
+% p = addparameter(model,'ECM_fraction_initial',params.ECM_fraction_initial.Value,'ValueUnits',params.ECM_fraction_initial.Units);
+%     set(p,'Notes',params.ECM_fraction_initial.Notes);
+% p = addparameter(model,'CCL2_conc_initial',params.CCL2_conc_initial.Value,'ValueUnits',params.CCL2_conc_initial.Units);
+%     set(p,'Notes',params.CCL2_conc_initial.Notes);
+% p = addparameter(model,'TGFb_conc_initial',params.TGFb_conc_initial.Value,'ValueUnits',params.TGFb_conc_initial.Units);
+%     set(p,'Notes',params.TGFb_conc_initial.Notes);
+% p = addparameter(model,'c_vas_conc_initial',params.c_vas_conc_initial.Value,'ValueUnits',params.c_vas_conc_initial.Units);
+%     set(p,'Notes',params.c_vas_conc_initial.Notes);
 
 % Set Tumour Volume (Rule 1)
 % addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');
