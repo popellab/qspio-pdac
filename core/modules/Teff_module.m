@@ -158,6 +158,10 @@ k_CD8_basal_exh.UserData.Source = params.k_CD8_basal_exh.Notes;
 K_C_exh = addparameter(model,'K_C_exh',params.K_C_exh.Value,'ValueUnits',params.K_C_exh.Units, 'Notes', 'Cancer cell number for half-maximal exhaustion induction');
 K_C_exh.UserData.Source = params.K_C_exh.Notes;
     K_C_exh.UserData.derivedFrom = params.K_C_exh.derivedFrom;
+% Exhausted T cell death rate (prevents indefinite accumulation)
+k_CD8_exh_death = addparameter(model,'k_CD8_exh_death',params.k_CD8_exh_death.Value,'ValueUnits',params.k_CD8_exh_death.Units, 'Notes', 'Death rate of exhausted CD8 T cells');
+k_CD8_exh_death.UserData.Source = params.k_CD8_exh_death.Notes;
+    k_CD8_exh_death.UserData.derivedFrom = params.k_CD8_exh_death.derivedFrom;
 H_ECM_T_mot = addparameter(model,'H_ECM_T_mot',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for reduced cancer killing due to decreased T cell motility ');
 H_ECM_T_exh = addparameter(model,'H_ECM_T_exh',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ECM mediated T cell exhaustion');
 
@@ -295,6 +299,10 @@ reaction = addreaction(model,'V_T.T -> V_T.CD8_exh');
 %     set(reaction,'ReactionRate','k_Tcell*V_T.T*V_T.mAPC/(V_T.mAPC+V_T.APC+V_T.CD8+V_T.Treg+cell)*H_PD1_APC');
 %     set(reaction,'Notes','T cell death from mAPCs');
 
+% Exhausted T cell death (prevents indefinite accumulation)
+reaction = addreaction(model,'V_T.CD8_exh -> null');
+    set(reaction,'ReactionRate','k_CD8_exh_death*V_T.CD8_exh');
+    set(reaction,'Notes','Death of exhausted CD8 T cells');
 
 % T cell transport
 % Central & Peripheral

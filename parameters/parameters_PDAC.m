@@ -314,6 +314,12 @@ params.K_C_exh.Units = 'cell';
 params.K_C_exh.Notes = 'Cancer cell threshold for half-maximal exhaustion induction (estimated)';
 params.K_C_exh.derivedFrom = {'estimated'};
 
+% Exhausted CD8 T cell death rate (prevents indefinite accumulation)
+params.k_CD8_exh_death.Value = 0.15;
+params.k_CD8_exh_death.Units = '1/day';
+params.k_CD8_exh_death.Notes = 'Death rate of exhausted CD8 T cells (estimated ~1.5x functional T cell death rate)';
+params.k_CD8_exh_death.derivedFrom = {'estimated'};
+
 %% IL2 Parameters
 % Degradation Rate
 params.k_IL2_deg.Value = 0.2;
