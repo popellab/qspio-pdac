@@ -7,8 +7,11 @@ cancer_cell_density_baseline,cell / millimeter**3,71971.35989150064,4992.7834542
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         # Estimate cancer cell density (cells/mm^3) as a fraction of a maximal packing density.
         # Assumption: carrying capacity K represents the number of cancer cells at a reference maximal density (rho_max).
         # Then effective tumor volume V_eff ~ K / rho_max, and density = (C1 / V_eff) = rho_max * (C1 / K).
@@ -19,7 +22,7 @@ cancer_cell_density_baseline,cell / millimeter**3,71971.35989150064,4992.7834542
         return dens
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -39,8 +42,11 @@ cd4_helper_density,cell/mm^2,31.47096665586246,59.290160473925006,cell/mm^2,"V_T
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         import numpy as np
         # Total CD4+ helper T cells (excluding Tregs) in the tumor compartment
         # IHC measures all CD4+Foxp3- cells regardless of exhaustion state
@@ -58,7 +64,7 @@ cd4_helper_density,cell/mm^2,31.47096665586246,59.290160473925006,cell/mm^2,"V_T
         return density.to(ureg('cell/mm^2'))
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -78,8 +84,11 @@ cd8_density_baseline,cell / millimeter**2,148.6862974954072,145.20674254064912,c
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         import numpy as np
 
         # Total CD8+ T cells in the tumor compartment over time
@@ -104,7 +113,7 @@ cd8_density_baseline,cell / millimeter**2,148.6862974954072,145.20674254064912,c
         return density.to(ureg('cells/mm^2'))
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -116,7 +125,7 @@ cd8_density_baseline,cell / millimeter**2,148.6862974954072,145.20674254064912,c
         # Plain numpy array
         return np.interp(target_t.magnitude, time.magnitude, result)
 "
-cd8_exhausted_fraction,dimensionless,0.018869714742127987,0.003052676966586787,dimensionless,"V_T.CD8_exh,V_T.CD8","def compute_test_statistic(time, species_dict, ureg):
+cd8_exhausted_fraction,dimensionless,0.018869714742127987,0.003052676966586787,dimensionless,"V_T.CD8_exh,V_T.Th_exh,V_T.CD8,V_T.Th,V_T.Treg","def compute_test_statistic(time, species_dict, ureg):
     """"""Evaluate measurement at t=0 (diagnosis/resection timepoint).
 
     The simulation uses evolve_to_diagnosis, so t=0 represents diagnosis.
@@ -124,20 +133,34 @@ cd8_exhausted_fraction,dimensionless,0.018869714742127987,0.003052676966586787,d
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
-        """"""Compute fraction of exhausted CD8+ T cells among total CD8+ T cells in the tumor (element-wise over time).""""""
-        cd8_non_exh = species_dict['V_T.CD8']  # non-exhausted CD8+ T cells in tumor (cells)
-        cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells in tumor (cells)
-        # Total CD8 = exhausted + non-exhausted
-        cd8_total = cd8_exh + cd8_non_exh
-        # Avoid division by zero by adding a tiny epsilon with same units
-        epsilon = 1e-12 * cd8_total.units
-        frac = cd8_exh / (cd8_total + epsilon)
+    def compute_measurement(time, species_dict, ureg, constants):
+        """"""Compute fraction of exhausted T cells among all T cells in tumor (matching LAG-3+ fraction of CD3+ cells).""""""
+        # Exhausted T cell populations
+        cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells
+        th_exh = species_dict['V_T.Th_exh']    # exhausted helper T cells
+
+        # Non-exhausted T cell populations
+        cd8 = species_dict['V_T.CD8']          # functional CD8+ T cells
+        th = species_dict['V_T.Th']            # functional helper T cells
+        treg = species_dict['V_T.Treg']        # regulatory T cells
+
+        # Total exhausted = all T cells with exhaustion markers
+        total_exhausted = cd8_exh + th_exh
+
+        # Total T cells = all CD3+ equivalent populations
+        total_t_cells = cd8 + cd8_exh + th + th_exh + treg
+
+        # Avoid division by zero
+        epsilon = 1e-12 * total_t_cells.units
+        frac = total_exhausted / (total_t_cells + epsilon)
         return frac.to(ureg.dimensionless)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -157,6 +180,9 @@ cd8_treg_ratio,dimensionless,4.5463768116,0.0,dimensionless,"V_T.CD8,V_T.CD8_exh
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
     def compute_measurement(time, species_dict, ureg, constants):
         # Total intratumoral CD8+ T cells include both functional and exhausted CD8 subsets
@@ -165,12 +191,14 @@ cd8_treg_ratio,dimensionless,4.5463768116,0.0,dimensionless,"V_T.CD8,V_T.CD8_exh
         treg = species_dict['V_T.Treg']
 
         cd8_total = cd8_eff + cd8_exh
-        ratio = cd8_total / (treg + 1)
+        # Add epsilon with proper units to avoid division by zero
+        epsilon = 1 * ureg.cell
+        ratio = cd8_total / (treg + epsilon)
 
         return ratio.to(ureg('dimensionless'))
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -190,8 +218,11 @@ collagen1_protein_level,dimensionless,2.5914551949653077,0.8637226871279715,dime
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         """"""Compute tumor ECM concentration relative to normal pancreas ECM concentration.
 
         Returns a dimensionless fold-change: (tumor ECM concentration) / (normal ECM concentration).
@@ -212,7 +243,7 @@ collagen1_protein_level,dimensionless,2.5914551949653077,0.8637226871279715,dime
         return ratio.to(ureg.dimensionless)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -232,8 +263,11 @@ m1_m2_ratio,dimensionless,0.5995147659249545,0.4286166080061012,dimensionless,"V
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         """"""Compute the ratio of M1 to M2 macrophages in the tumor compartment (element-wise over time).
 
         Returns a dimensionless quantity equal to V_T.Mac_M1 / V_T.Mac_M2.
@@ -249,7 +283,7 @@ m1_m2_ratio,dimensionless,0.5995147659249545,0.4286166080061012,dimensionless,"V
         return ratio.to(ureg.dimensionless)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -269,8 +303,11 @@ maximum_tumor_burden,centimeter,3.6975,2.013,centimeter,V_T.C1,"def compute_test
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         import numpy as np
         import math
 
@@ -290,7 +327,7 @@ maximum_tumor_burden,centimeter,3.6975,2.013,centimeter,V_T.C1,"def compute_test
         return diameter.to(ureg.centimeter)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -310,8 +347,11 @@ psc_activation_ratio,dimensionless,0.5621803590413413,0.15399769069765584,dimens
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         """"""Compute fraction of activated pancreatic stellate cells among total PSCs in the tumor.
 
         Returns an array over time of aPSC / (aPSC + qPSC), dimensionless.
@@ -327,7 +367,7 @@ psc_activation_ratio,dimensionless,0.5621803590413413,0.15399769069765584,dimens
         return frac.to(ureg.dimensionless)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -347,8 +387,11 @@ treg_density_baseline,cell / millimeter ** 2,9.248798985297295,16.21502864314762
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         import numpy as np
         # Number of Treg cells in tumor
         treg = species_dict['V_T.Treg']  # cell
@@ -366,7 +409,7 @@ treg_density_baseline,cell / millimeter ** 2,9.248798985297295,16.21502864314762
         return density.to(ureg.cell / (ureg.millimeter ** 2))
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -386,8 +429,11 @@ treg_fraction_cd4,dimensionless,0.17788212450800367,0.00953093267669794,dimensio
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         """"""Compute fraction of Foxp3+ regulatory T cells among total CD4+ T cells in tumor.
 
         Approximated in the QSP model as Treg / (Th + Th_exh + Treg) in the tumor compartment.
@@ -409,7 +455,7 @@ treg_fraction_cd4,dimensionless,0.17788212450800367,0.00953093267669794,dimensio
         return frac
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -429,8 +475,11 @@ tumor_doubling_time,day,92.92255692603416,110.14824588952943,day,V_T.C1,"def com
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         import numpy as np
         # time: Pint Quantity array with units of days
         # V_T.C1: tumor cell count in primary tumor
@@ -447,7 +496,7 @@ tumor_doubling_time,day,92.92255692603416,110.14824588952943,day,V_T.C1,"def com
         return tvdt.to(ureg.day)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -467,8 +516,11 @@ tumor_volume_resection,centimeter,2.199216370786582,1.470302598882054,centimeter
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         import numpy as np
         # Tumor cell count in primary tumor compartment
         tumor_cells = species_dict['V_T.C1']  # Pint Quantity array, units: cell
@@ -486,7 +538,7 @@ tumor_volume_resection,centimeter,2.199216370786582,1.470302598882054,centimeter
         return diameters.to(ureg.centimeter)
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day
@@ -506,8 +558,11 @@ vegf_concentration,picogram / milliliter,207236.226,82666.007,pg/mL,V_T.c_vas,"d
     """"""
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {}
+
     # Inner measurement function (from YAML)
-    def compute_measurement(time, species_dict, ureg):
+    def compute_measurement(time, species_dict, ureg, constants):
         """"""Return angiogenic factor concentration in tumour (V_T.c_vas) as pg/mL.
 
         This species represents intratumoural VEGF-A-equivalent angiogenic factor
@@ -517,7 +572,7 @@ vegf_concentration,picogram / milliliter,207236.226,82666.007,pg/mL,V_T.c_vas,"d
         return c_vas.to('pg/mL')
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day

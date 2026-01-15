@@ -68,7 +68,9 @@ scenario:
           treg = species_dict['V_T.Treg']
 
           cd8_total = cd8_eff + cd8_exh
-          ratio = cd8_total / (treg + 1)
+          # Add epsilon with proper units to avoid division by zero
+          epsilon = 1 * ureg.cell
+          ratio = cd8_total / (treg + epsilon)
 
           return ratio.to(ureg('dimensionless'))
     threshold_description: |

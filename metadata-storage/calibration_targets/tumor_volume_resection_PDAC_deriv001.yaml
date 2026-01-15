@@ -90,7 +90,7 @@ scenario:
     measurement_species:
     - V_T.C1
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           import numpy as np
           # Tumor cell count in primary tumor compartment
           tumor_cells = species_dict['V_T.C1']  # Pint Quantity array, units: cell

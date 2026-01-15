@@ -93,7 +93,7 @@ scenario:
     - V_T.Th_exh
     - V_T.C1
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           import numpy as np
           # Total CD4+ helper T cells (excluding Tregs) in the tumor compartment
           # IHC measures all CD4+Foxp3- cells regardless of exhaustion state

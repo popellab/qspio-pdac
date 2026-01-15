@@ -88,7 +88,7 @@ scenario:
     - V_T.Th
     - V_T.Th_exh
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           """Compute fraction of Foxp3+ regulatory T cells among total CD4+ T cells in tumor.
 
           Approximated in the QSP model as Treg / (Th + Th_exh + Treg) in the tumor compartment.

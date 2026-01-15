@@ -114,7 +114,7 @@ scenario:
     - V_T.Treg
     - V_T.C1
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           import numpy as np
           # Number of Treg cells in tumor
           treg = species_dict['V_T.Treg']  # cell

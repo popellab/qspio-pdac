@@ -120,7 +120,7 @@ scenario:
     - V_T.Mac_M1
     - V_T.Mac_M2
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           """Compute the ratio of M1 to M2 macrophages in the tumor compartment (element-wise over time).
 
           Returns a dimensionless quantity equal to V_T.Mac_M1 / V_T.Mac_M2.

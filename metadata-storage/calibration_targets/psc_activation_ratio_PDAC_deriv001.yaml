@@ -73,7 +73,7 @@ scenario:
     - V_T.aPSC
     - V_T.qPSC
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           """Compute fraction of activated pancreatic stellate cells among total PSCs in the tumor.
 
           Returns an array over time of aPSC / (aPSC + qPSC), dimensionless.

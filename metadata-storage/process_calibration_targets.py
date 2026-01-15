@@ -49,6 +49,7 @@ def parse_yaml_to_csv_row(yaml_path):
         species_list = measurement.get('measurement_species', [])
         required_species = ','.join(species_list)
         measurement_code = measurement.get('measurement_code', '').strip()
+        measurement_constants = measurement.get('measurement_constants', [])
 
         # Wrap measurement function to evaluate at t=0 (diagnosis/resection state)
         # The simulation workflow uses evolve_to_diagnosis, so t=0 represents the
@@ -56,6 +57,9 @@ def parse_yaml_to_csv_row(yaml_path):
 
         # Indent the inner measurement function
         indented_measurement = indent_measurement_code(measurement_code)
+
+        # Build constants dict from YAML (if any)
+        constants_repr = repr({c['name']: c['value'] for c in measurement_constants} if measurement_constants else {})
 
         # Build the wrapper function
         model_output_code = textwrap.dedent(f'''\
@@ -67,11 +71,14 @@ def compute_test_statistic(time, species_dict, ureg):
     """
     import numpy as np
 
+    # Constants from YAML measurement_constants
+    constants = {constants_repr}
+
     # Inner measurement function (from YAML)
 {indented_measurement}
 
     # Call measurement function to get time series
-    result = compute_measurement(time, species_dict, ureg)
+    result = compute_measurement(time, species_dict, ureg, constants)
 
     # Extract value at t=0 (diagnosis/resection)
     target_t = 0.0 * ureg.day

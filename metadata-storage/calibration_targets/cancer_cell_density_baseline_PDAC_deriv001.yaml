@@ -83,7 +83,7 @@ scenario:
     - V_T.C1
     - V_T.K
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           # Estimate cancer cell density (cells/mm^3) as a fraction of a maximal packing density.
           # Assumption: carrying capacity K represents the number of cancer cells at a reference maximal density (rho_max).
           # Then effective tumor volume V_eff ~ K / rho_max, and density = (C1 / V_eff) = rho_max * (C1 / K).

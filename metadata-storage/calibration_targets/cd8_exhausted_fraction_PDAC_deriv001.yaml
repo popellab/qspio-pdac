@@ -59,23 +59,37 @@ scenario:
       Surgical resection of primary pancreatic ductal adenocarcinoma (pancreaticoduodenectomy or distal pancreatectomy) at time of clinical indication for curative-intent surgery; no immune checkpoint inhibitor therapy given prior to surgery in this cohort.
   measurements:
   - measurement_description: |
-      Fraction of exhausted CD8+ T cells in the primary PDAC tumor, operationalized in the model as the ratio of exhausted CD8+ T cells (V_T.CD8_exh) to total CD8+ T cells (V_T.CD8) in the tumor compartment. In the study, exhaustion was approximated by the percentage of tumor-infiltrating T cells (CD3+) expressing the inhibitory receptor LAG-3 measured by multiplex immunofluorescence on resected tumor sections, reported as percent of CD3+ cells that are LAG-3+. Units are dimensionless fraction (0–1).
+      Fraction of exhausted T cells (expressing LAG-3) among all tumor-infiltrating T cells in primary PDAC tumor. In the study, exhaustion was measured as the percentage of CD3+ T cells expressing LAG-3 by multiplex immunofluorescence. In the model, this corresponds to the ratio of all exhausted T cells (CD8_exh + Th_exh) to all T cells (CD8 + CD8_exh + Th + Th_exh + Treg). Units are dimensionless fraction (0–1).
     measurement_species:
     - V_T.CD8_exh
+    - V_T.Th_exh
     - V_T.CD8
+    - V_T.Th
+    - V_T.Treg
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
-          """Compute fraction of exhausted CD8+ T cells among total CD8+ T cells in the tumor (element-wise over time)."""
-          cd8_non_exh = species_dict['V_T.CD8']  # non-exhausted CD8+ T cells in tumor (cells)
-          cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells in tumor (cells)
-          # Total CD8 = exhausted + non-exhausted
-          cd8_total = cd8_exh + cd8_non_exh
-          # Avoid division by zero by adding a tiny epsilon with same units
-          epsilon = 1e-12 * cd8_total.units
-          frac = cd8_exh / (cd8_total + epsilon)
+      def compute_measurement(time, species_dict, ureg, constants):
+          """Compute fraction of exhausted T cells among all T cells in tumor (matching LAG-3+ fraction of CD3+ cells)."""
+          # Exhausted T cell populations
+          cd8_exh = species_dict['V_T.CD8_exh']  # exhausted CD8+ T cells
+          th_exh = species_dict['V_T.Th_exh']    # exhausted helper T cells
+
+          # Non-exhausted T cell populations
+          cd8 = species_dict['V_T.CD8']          # functional CD8+ T cells
+          th = species_dict['V_T.Th']            # functional helper T cells
+          treg = species_dict['V_T.Treg']        # regulatory T cells
+
+          # Total exhausted = all T cells with exhaustion markers
+          total_exhausted = cd8_exh + th_exh
+
+          # Total T cells = all CD3+ equivalent populations
+          total_t_cells = cd8 + cd8_exh + th + th_exh + treg
+
+          # Avoid division by zero
+          epsilon = 1e-12 * total_t_cells.units
+          frac = total_exhausted / (total_t_cells + epsilon)
           return frac.to(ureg.dimensionless)
     threshold_description: |
-      Measurement corresponds to the time of surgical resection of the primary pancreatic tumor in patients deemed resectable, before initiation of adjuvant therapy. In the model context, this is mapped to the fraction V_T.CD8_exh/V_T.CD8 evaluated at the time point representing surgical resection of a resectable primary PDAC tumor, under natural disease progression without prior immunotherapy.
+      Measurement corresponds to the time of surgical resection of the primary pancreatic tumor in patients deemed resectable, before initiation of adjuvant therapy. In the model context, this is mapped to the fraction of exhausted T cells (CD8_exh + Th_exh) among all T cells (CD8 + CD8_exh + Th + Th_exh + Treg) evaluated at the time point representing surgical resection of a resectable primary PDAC tumor, under natural disease progression without prior immunotherapy.
 experimental_context:
   species: human
   mouse_subspecifier:

@@ -73,7 +73,7 @@ scenario:
     - V_T.ECM
     - V_T
     measurement_code: |
-      def compute_measurement(time, species_dict, ureg):
+      def compute_measurement(time, species_dict, ureg, constants):
           """Compute tumor ECM concentration relative to normal pancreas ECM concentration.
 
           Returns a dimensionless fold-change: (tumor ECM concentration) / (normal ECM concentration).
