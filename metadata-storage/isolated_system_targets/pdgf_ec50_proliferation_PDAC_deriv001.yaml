@@ -1,0 +1,172 @@
+empirical_data:
+  median:
+  - 0.3463
+  ci95:
+  - - 0.1944
+    - 0.6186
+  units: nanomolarity
+  sample_size: 3
+  sample_size_rationale: |
+    Sample size for the PDGF-BB EC50 estimate was not explicitly reported; n=3 biological replicates per condition is assumed as typical for in vitro fibroblast proliferation assays and used for uncertainty estimation.
+  index_values:
+  index_unit:
+  index_type:
+  inputs:
+  - name: pdgf_ec50_mean_ngml
+    value: 8.9
+    units: nanogram/milliliter
+    description: |
+      Reported EC50 for PDGF-BB-stimulated proliferation of cultured human Tenon’s capsule fibroblasts after 7 days of stimulation.
+    source_ref: Knorr1997_TenonFibro_PDGF
+    value_location: Abstract, Results sentence describing maximal response and EC50
+    value_snippet: |
+      A maximal response (79.9% over control) was obtained after 7 days with 30 ng/ml of PDGF-BB, with an EC50 of 8.9 ng/ml.
+    input_type: direct_parameter
+    conversion_formula:
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  - name: pdgfbb_mw_kda
+    value: 12.3
+    units: kilodalton
+    description: |
+      Predicted molecular mass of PDGF-BB monomer used to infer dimer mass (biologically active form) for conversion of PDGF-BB mass concentration (ng/mL) to molar concentration (nM).
+    source_ref: RandD_PDGFBB_Protein
+    value_location: Product page, section 'Predicted Molecular Mass'
+    value_snippet: |
+      Predicted Molecular Mass 12.3 kDa (monomer) ... Structure / Form Disulfide-linked homodimer
+    input_type: direct_parameter
+    conversion_formula:
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  assumptions:
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples for propagating uncertainty from EC50 (ng/mL) and molecular weight into PDGF_50_prolif (nM).
+    rationale: |
+      10,000 samples provide stable estimates of the median and 95% credible interval for the derived parameter distribution.
+  - name: ec50_cv
+    value: 0.3
+    units: dimensionless
+    description: |
+      Assumed coefficient of variation (CV) for the EC50 estimate reported by Knorr et al. (1997).
+    rationale: |
+      The paper reports an EC50 but not its uncertainty; a CV of 30% is a conservative assumption for biological dose–response EC50 estimates in primary fibroblast cultures.
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        np.random.seed(42)
+
+        # Reported EC50 in ng/mL for PDGF-BB-induced fibroblast proliferation
+        mean_ec50_ngml = inputs['pdgf_ec50_mean_ngml'].magnitude
+
+        # PDGF-BB molecular weight in kDa (monomer mass from product sheet)
+        mw_monomer_kda = inputs['pdgfbb_mw_kda'].magnitude
+        # Assume biologically active disulfide-linked homodimer → dimer mass = 2 × monomer
+        mw_dimer_kda = 2.0 * mw_monomer_kda
+
+        # Modeling assumptions
+        n_samples = int(inputs['n_mc_samples'].magnitude)
+        cv = inputs['ec50_cv'].magnitude
+
+        # Lognormal uncertainty on EC50 (ng/mL) with given mean and CV
+        # For a lognormal, sigma^2 = ln(1 + CV^2), mu = ln(mean) - 0.5 * sigma^2
+        sigma2 = np.log(1.0 + cv**2)
+        sigma = np.sqrt(sigma2)
+        mu = np.log(mean_ec50_ngml) - 0.5 * sigma2
+
+        ec50_samples_ngml = np.random.lognormal(mean=mu, sigma=sigma, size=n_samples)
+
+        # Convert ng/mL to nM using dimer mass: nM = (ng/mL) / (kDa)
+        ec50_samples_nM = ec50_samples_ngml / mw_dimer_kda
+
+        units = ureg('nanomolarity')
+        median_val = np.median(ec50_samples_nM)
+        lo, hi = np.percentile(ec50_samples_nM, [2.5, 97.5])
+
+        median_obs = np.array([median_val]) * units
+        ci95_obs = [[lo * units, hi * units]]
+
+        return {'median_obs': median_obs, 'ci95_obs': ci95_obs}
+
+experimental_context:
+  species: human
+  system: in_vitro.primary_cells
+  mouse_subspecifier:
+  indication: other_disease
+  treatment:
+  stage:
+  cell_lines:
+  - name: primary Tenon’s capsule fibroblasts
+    species: human
+    cell_type: fibroblast
+    additional_info: |
+      primary fibroblasts isolated from human Tenon’s capsule; cultured under serum-free conditions for PDGF isoform dose–response experiments.
+  culture_conditions:
+    medium: serum-free medium (not further specified)
+    duration_hours: 168.0
+    additional:
+      description: |
+        Cells were cultured under serum-free conditions and stimulated with PDGF isoforms (AA, AB, BB) at concentrations from 1 to 100 ng/mL. Cell numbers were determined on days 1, 3, 5, and 7; EC50 for PDGF-BB was reported from 7-day data.
+  tissue_source:
+  assay_type:
+
+scenario:
+  description: |
+    In vitro proliferation assay of primary human Tenon’s capsule fibroblasts stimulated with recombinant PDGF-BB over 7 days under serum-free conditions.
+  interventions:
+  - intervention_description: |
+      Culture primary human Tenon’s capsule fibroblasts under serum-free conditions and stimulate with recombinant PDGF-BB (1–100 ng/mL). Measure cell counts over 7 days and fit dose–response curves to estimate EC50 for PDGF-BB-induced proliferation.
+
+study_interpretation: |
+  Knorr et al. (1997) quantified the dose-dependent proliferative response of primary human Tenon’s capsule fibroblasts to PDGF isoforms (AA, AB, BB) under serum-free conditions. Cell numbers were measured over 7 days across PDGF-BB concentrations from 1 to 100 ng/mL, and the authors report a maximal proliferative increase of 79.9% over control at 30 ng/mL PDGF-BB with an EC50 of 8.9 ng/mL. This EC50 reflects the PDGF-BB concentration at which fibroblast proliferation reaches half-maximal stimulation relative to control. Mechanistically, this matches the role of PDGF_50_prolif in the QSPIO_PDAC model as the EC50 for PDGF-driven proliferation of activated pancreatic stellate cells (aPSCs), which are fibroblast-like myofibroblasts in the PDAC tumor microenvironment. We therefore use this fibroblast EC50 as a quantitative constraint on PDGF_50_prolif, converting the reported mass concentration (ng/mL) into molar units (nM) using the PDGF-BB monomer molecular weight from an R&D Systems reference protein and assuming a disulfide-linked homodimer as the active species. The resulting distribution encodes our best estimate and uncertainty for PDGF_50_prolif in nanomolarity units.
+
+key_assumptions:
+- |
+  Human Tenon’s capsule fibroblasts are used as a surrogate for pancreatic stellate cells / aPSCs, assuming similar PDGFR expression and PDGF-BB sensitivity for proliferation.
+- |
+  The reported PDGF-BB EC50 for fibroblast proliferation (8.9 ng/mL) is assumed to translate directly to the model’s PDGF_50_prolif (EC50 for PDGF-driven aPSC proliferation), with no additional scaling for in vivo vs in vitro context.
+- |
+  EC50 uncertainty is not reported; a lognormal distribution with 30% coefficient of variation is assumed to capture typical biological variability and fitting uncertainty for dose–response EC50 estimates in primary fibroblast cultures.
+- |
+  The PDGF-BB molecular weight used for conversion (12.3 kDa monomer, assumed 24.6 kDa disulfide-linked homodimer) is representative of the biologically active species in the Tenon’s fibroblast study and in the PDAC tumor compartment.
+- |
+  Proliferation EC50 for Tenon’s fibroblasts is assumed comparable (within a factor of ~2–3) to that for activated pancreatic stellate cells despite differences in tissue origin and disease context.
+
+key_study_limitations:
+- |
+  Data are from primary human Tenon’s capsule fibroblasts (ocular connective tissue) rather than pancreatic stellate cells or PDAC-associated fibroblasts; PDGF sensitivity may differ between fibroblast subtypes and tissues.
+- |
+  The EC50 (8.9 ng/mL) is reported as a single fitted value without confidence intervals; uncertainty is approximated via an assumed coefficient of variation rather than directly reported statistics.
+- |
+  Dose–response curves were measured under serum-free in vitro conditions over 7 days, which may not perfectly reflect PDGF signaling dynamics and ligand availability in the PDAC tumor microenvironment.
+- |
+  Conversion from ng/mL to nM relies on an external molecular weight source (R&D Systems PDGF-BB product) and assumes the active PDGF-BB species and oligomeric state match those in the Tenon’s fibroblast experiments.
+- |
+  The experimental system focuses on total fibroblast proliferation; it does not distinguish between quiescent versus activated myofibroblast phenotypes, whereas the model parameter PDGF_50_prolif specifically modulates proliferation of activated PSCs in the tumor stroma.
+
+primary_data_source:
+  source_tag: Knorr1997_TenonFibro_PDGF
+  title: |
+    Proliferative response of cultured human tenon’s capsule fibroblasts to platelet-derived growth factor isoforms
+  first_author: Knorr
+  year: 1997
+  doi: 10.1007/BF00946945
+
+secondary_data_sources:
+- source_tag: RandD_PDGFBB_Protein
+  title: 'Recombinant Human PDGF-BB GMP Protein, CF (Catalog #220-GMP)'
+  first_author: R&D Systems
+  year: 2024
+  doi_or_url: |
+    https://www.rndsystems.com/products/recombinant-human-pdgf-bb-gmp-protein-cf_220-gmp
+
+submodel:
+
+tags:
+- ai-generated
