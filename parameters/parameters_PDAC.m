@@ -1938,3 +1938,10 @@ params.k_CCR5_Treg_rec.Value = 1e-04;
 params.k_CCR5_Treg_rec.Units = '1/(centimeter^3*minute)';
 params.k_CCR5_Treg_rec.Notes = 'CCR5-dependent Treg recruitment rate. CCR5 knockdown significantly decreases Treg infiltration in PDAC (Tan 2017). Rate ~2x baseline to provide strong selective Treg recruitment';
 params.k_CCR5_Treg_rec.derivedFrom = {};
+
+% CCL5 secretion rate by activated PSCs
+% aPSCs secrete CCL5 in addition to cancer cells, contributing to Treg recruitment
+params.k_CCL5_sec_apsc.Value = 1e-12;
+params.k_CCL5_sec_apsc.Units = 'nanomole/cell/day';
+params.k_CCL5_sec_apsc.Notes = 'CCL5 secretion rate by aPSCs (estimated, similar order to cancer cell secretion)';
+params.k_CCL5_sec_apsc.derivedFrom = {'estimated'};
