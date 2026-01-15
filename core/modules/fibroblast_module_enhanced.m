@@ -293,10 +293,10 @@ reaction = addreaction(model,'null -> V_T.ECM');
     set(reaction,'ReactionRate','k_ECM_apsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.aPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))');
     set(reaction,'Notes','ECM secretion by aPSCs (high rate, TGF-β-dependent)');
 
-% ECM degradation (homeostatic)
-reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_deg*(ECM_base-ECM_level)*V_T');
-    set(reaction,'Notes','Homeostatic ECM degradation/turnover (drives concentration toward ECM_base)');
+% ECM degradation (first-order turnover)
+reaction = addreaction(model,'V_T.ECM -> null');
+    set(reaction,'ReactionRate','k_ECM_deg*V_T.ECM');
+    set(reaction,'Notes','ECM degradation (first-order turnover by MMPs)');
 
 %% PDGF Dynamics
 
