@@ -85,7 +85,7 @@ SIMULATION_SEED = 2026
 # Execution mode: 'local' or 'hpc'
 # - 'local': Run MATLAB simulations on local machine (good for testing, small runs)
 # - 'hpc': Use HPC cluster via qsp_hpc (requires SSH connection to cluster)
-EXECUTION_MODE = 'local'
+EXECUTION_MODE = 'hpc'
 
 # Training settings
 BATCH_SIZE = 64
@@ -202,6 +202,9 @@ def run_round1_simulations(n_sims: int = 3000, execution_mode: str = None) -> tu
         else:
             raise ValueError(f"Unknown execution mode: {mode}. Use 'local' or 'hpc'.")
 
+        # Log test statistics summary (passing/failing table)
+        simulators[scenario].log_test_statistics_summary(test_stats)
+
         x_per_scenario.append(test_stats)
         if theta_out is None:
             theta_out = params
@@ -297,6 +300,10 @@ def run_posterior_simulations(posterior, n_sims: int = 2000) -> tuple:
         test_stats = compute_test_statistics_batch(
             species_df, test_stats_df, test_stat_registry, species_units
         )
+
+        # Log test statistics summary (passing/failing table)
+        sim.log_test_statistics_summary(test_stats)
+
         x_per_scenario.append(test_stats)
 
     # Convert to tensors
@@ -483,7 +490,7 @@ def run_ppc(posterior, round_num: int, n_samples: int = 200):
 
 
 # ROUND 1: Sample from prior
-N_SIMS_R1 = 50
+N_SIMS_R1 = 500
 theta1, x1 = run_round1_simulations(n_sims=N_SIMS_R1)
 # posterior1, inference = train_round(theta1, x1, round_num=1)
 # plot_diagnostics(posterior1, round_num=1)

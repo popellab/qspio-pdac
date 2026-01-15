@@ -6,7 +6,7 @@ scenario_context: |
 # Simulation configuration
 sim_config:
   start_time: 0
-  stop_time: 90  # 90 days to capture growth dynamics
+  stop_time: 1  # Only need t=0 (diagnosis) for baseline calibration targets
   time_units: "day"
   solver: "sundials"
   abs_tolerance: 1.0e-9
