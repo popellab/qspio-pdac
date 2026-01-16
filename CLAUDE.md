@@ -232,8 +232,10 @@ These enable parameter-level calibration using experiments that measure specific
 
 **Interactive calibration script:** `scripts/calibrate_isolated_targets_interactive.py`
 - Supports both submodel and direct mode targets
-- MAP estimation followed by PyMC MCMC sampling
-- Posterior predictive checks and diagnostics
+- Wide log-space priors: `log(θ) ~ Normal(0, τ)` with τ=10 covering ~2e-9 to 5e8
+- Analytical pattern-based likelihood for submodels (exponential_growth, exponential_decay, first_order_approach)
+- PyMC MCMC sampling with automatic differentiation
+- Posterior predictive checks and model fit diagnostics (Z-score, coverage, PPP)
 
 ### Simulation Pooling for SBI/BayesFlow
 

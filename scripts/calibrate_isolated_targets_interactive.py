@@ -8,10 +8,10 @@ from typing import Any
 import numpy as np
 import yaml
 from scipy.integrate import solve_ivp
-from scipy.optimize import minimize
 
 import arviz as az
 import pymc as pm
+import pytensor.tensor as pt  # For tensor math in PyMC models
 
 # Plotting
 import matplotlib.pyplot as plt
@@ -478,86 +478,121 @@ for target in targets:
         f"sigma={target['sigma']:.4g}, units={target['units']}"
     )
 
-# %%
-# Define negative log-likelihood
-
-
-def negative_log_likelihood(
-    param_values: np.ndarray, param_names: list[str], targets: list[dict]
-) -> float:
-    """Compute negative log-likelihood across all targets."""
-    params = dict(zip(param_names, param_values))
-
-    nll = 0.0
-    for target in targets:
-        # Get params for this target
-        target_params = {p: params[p] for p in target["parameters"] if p in params}
-        predicted = simulate_target(target, target_params)
-
-        if np.isnan(predicted):
-            return 1e10
-
-        observed = target["median"][0]
-        sigma = target["sigma"]
-
-        # Gaussian log-likelihood
-        nll += 0.5 * ((predicted - observed) / sigma) ** 2
-
-    return nll
-
 
 # %%
-# Find MAP estimate
+# Prior setup (no MAP - using wide log-space priors)
 print("\n" + "=" * 60)
-print("MAP ESTIMATION")
+print("PRIOR SETUP (wide log-space priors)")
 print("=" * 60)
 
-x0 = np.ones(len(all_params)) * 0.5
-bounds = [(1e-6, 10.0) for _ in all_params]
+# Use a common wide prior in log-space for all parameters
+# log(theta) ~ Normal(0, LOG_TAU)
+# This covers exp(-2*tau) to exp(2*tau) at 95% CI
+LOG_TAU = 10.0  # Covers ~exp(-20) to exp(20) ≈ 2e-9 to 5e8 at 2σ
 
-print(f"\nOptimizing {len(all_params)} parameters...")
-result = minimize(
-    negative_log_likelihood,
-    x0,
-    args=(all_params, targets),
-    method="L-BFGS-B",
-    bounds=bounds,
-)
-
-map_estimate = dict(zip(all_params, result.x))
-
-print(f"\nOptimization {'converged' if result.success else 'FAILED'}")
-print(f"Final NLL: {result.fun:.4f}")
-print("\nMAP estimates:")
-for name, val in map_estimate.items():
-    print(f"  {name}: {val:.6f}")
+print(f"\nPrior: log(θ) ~ Normal(0, {LOG_TAU})")
+print(f"  This covers θ ∈ [{np.exp(-2*LOG_TAU):.2e}, {np.exp(2*LOG_TAU):.2e}] at 95% CI")
+print(f"\nParameters to infer: {all_params}")
 
 # %%
-# Quick comparison: test parameters vs MAP parameters
+# PyMC Bayesian inference (wide log-space priors)
 print("\n" + "=" * 60)
-print("SUBMODEL TRAJECTORIES (MAP parameters)")
+print("BAYESIAN INFERENCE (PyMC - wide log-space priors)")
 print("=" * 60)
 
-fig = plot_submodel_trajectories(targets, test_param_values=map_estimate, title_suffix="(MAP estimates)")
-plt.savefig(OUTPUT_DIR / "submodel_trajectories_map.png", dpi=150, bbox_inches="tight")
-plt.show()
+print(f"\nPriors: log(θ) ~ Normal(0, {LOG_TAU}) for each parameter")
+print("Likelihood standardized by observation sigma for each target")
 
-print(f"\nSaved: {OUTPUT_DIR / 'submodel_trajectories_map.png'}")
+# Helper function to compute analytical prediction based on pattern
+def get_analytical_prediction(target: dict, param_rvs: dict, log_params: dict) -> Any:
+    """Compute predicted value using analytical form based on submodel pattern.
 
-# %%
-# PyMC Bayesian inference
-print("\n" + "=" * 60)
-print("BAYESIAN INFERENCE (PyMC)")
-print("=" * 60)
+    Returns a PyTensor expression for the predicted observable.
+    """
+    pattern = target.get("pattern", "")
+    params = target["parameters"]
+    inputs = target.get("inputs", {})
+    t_span = target.get("t_span", [0, 1])
+    t_final = t_span[1] - t_span[0]  # Duration
+
+    # Get initial condition (first state variable)
+    state_vars = target.get("state_variables", [])
+    y0 = 1.0  # Default
+    if state_vars:
+        init_key = f"_init_{state_vars[0]['name']}"
+        if init_key in inputs:
+            y0 = inputs[init_key]
+        elif "initial_value" in state_vars[0]:
+            y0 = state_vars[0]["initial_value"]
+
+    if pattern == "exponential_growth":
+        # y = y0 * exp(k * t)
+        # Observable is typically y(t_final) or fold-change y(t)/y0
+        if len(params) == 1:
+            k = param_rvs[params[0]]
+            return y0 * pt.exp(k * t_final)
+        else:
+            # Fallback: product approximation
+            log_pred = sum(log_params[p] for p in params if p in log_params)
+            return pt.exp(log_pred)
+
+    elif pattern == "exponential_decay":
+        # y = y0 * exp(-k * t)
+        if len(params) == 1:
+            k = param_rvs[params[0]]
+            return y0 * pt.exp(-k * t_final)
+        else:
+            log_pred = sum(log_params[p] for p in params if p in log_params)
+            return pt.exp(log_pred)
+
+    elif pattern == "first_order_approach" or "approach" in pattern.lower():
+        # y = y_ss * (1 - exp(-k * t)) or similar
+        # For recruitment: f = 1 - (1 - f0) * exp(-k_eff * t)
+        if len(params) == 2 and "k_psc_encounter" in params and "k_psc_const" in params:
+            # Specific handling for PSC recruitment
+            k_enc = param_rvs["k_psc_encounter"]
+            k_const = param_rvs["k_psc_const"]
+            k_eff = k_enc / k_const
+            f0 = y0
+            return 1.0 - (1.0 - f0) * pt.exp(-k_eff * t_final)
+        elif len(params) == 1:
+            k = param_rvs[params[0]]
+            return 1.0 - (1.0 - y0) * pt.exp(-k * t_final)
+        else:
+            log_pred = sum(log_params[p] for p in params if p in log_params)
+            return pt.exp(log_pred)
+
+    elif pattern == "custom":
+        # Check if it's the PSC recruitment model
+        if "k_psc_encounter" in params and "k_psc_const" in params:
+            k_enc = param_rvs["k_psc_encounter"]
+            k_const = param_rvs["k_psc_const"]
+            k_eff = k_enc / k_const
+            f0 = y0
+            return 1.0 - (1.0 - f0) * pt.exp(-k_eff * t_final)
+        else:
+            # Generic fallback
+            log_pred = sum(log_params[p] for p in params if p in log_params)
+            return pt.exp(log_pred)
+
+    else:
+        # Unknown pattern - use product approximation (may be wrong!)
+        print(f"  Warning: Unknown pattern '{pattern}' for {target['name']}, using product approx")
+        log_pred = sum(log_params[p] for p in params if p in log_params)
+        return pt.exp(log_pred)
+
 
 # Build PyMC model
 with pm.Model() as model:
-    # Lognormal priors centered on MAP estimates
-    param_rvs = {}
+    # Log-space parameters with wide priors
+    log_params = {}
+    param_rvs = {}  # Back-transformed to original space
+
     for param in all_params:
-        map_val = map_estimate[param]
-        # Lognormal prior: median = MAP, sigma = 1.0 (wide)
-        param_rvs[param] = pm.Lognormal(param, mu=np.log(map_val), sigma=1.0)
+        # log(theta) ~ Normal(0, LOG_TAU)
+        log_p = pm.Normal(f"log_{param}", mu=0, sigma=LOG_TAU)
+        log_params[param] = log_p
+        param_rvs[param] = pt.exp(log_p)
 
     # Likelihood for each target
     for target in targets:
@@ -566,20 +601,11 @@ with pm.Model() as model:
 
         if target["mode"] == "direct":
             # Direct mode: parameter value IS the observable
-            # Simple Gaussian likelihood: param ~ Normal(observed, sigma)
             param_name = target["parameters"][0]
             predicted = param_rvs[param_name]
         else:
-            # Submodel mode: use linear approximation around MAP for gradient-based sampling
-            predicted_map = simulate_target(target, {p: map_estimate[p] for p in target["parameters"]})
-
-            # Sum the relevant parameters with MAP-based scaling
-            param_sum = sum(
-                (param_rvs[p] - map_estimate[p]) / map_estimate[p] * predicted_map
-                for p in target["parameters"]
-                if p in param_rvs
-            )
-            predicted = predicted_map + param_sum
+            # Submodel mode: use analytical prediction based on pattern
+            predicted = get_analytical_prediction(target, param_rvs, log_params)
 
         pm.Normal(
             f"obs_{target['name']}",
@@ -605,43 +631,75 @@ print("\n" + "=" * 60)
 print("MCMC DIAGNOSTICS")
 print("=" * 60)
 
-# Summary statistics
-summary = az.summary(trace, var_names=all_params)
-print("\nPosterior Summary:")
+# Summary statistics (log-space parameters)
+log_param_names = [f"log_{p}" for p in all_params]
+summary = az.summary(trace, var_names=log_param_names)
+print("\nPosterior Summary (log-space):")
 print(summary)
 
-# Trace plots
-az.plot_trace(trace, var_names=all_params)
+# Trace plots (log-parameters)
+az.plot_trace(trace, var_names=log_param_names)
 plt.tight_layout()
 plt.savefig(OUTPUT_DIR / "mcmc_trace.png", dpi=150, bbox_inches="tight")
 plt.show()
 print(f"\nSaved: {OUTPUT_DIR / 'mcmc_trace.png'}")
 
 # R-hat and ESS
-print("\nConvergence diagnostics:")
+print("\nConvergence diagnostics (log-parameters):")
 for param in all_params:
-    rhat = float(summary.loc[param, "r_hat"])
-    ess_bulk = float(summary.loc[param, "ess_bulk"])
-    ess_tail = float(summary.loc[param, "ess_tail"])
+    log_name = f"log_{param}"
+    rhat = float(summary.loc[log_name, "r_hat"])
+    ess_bulk = float(summary.loc[log_name, "ess_bulk"])
+    ess_tail = float(summary.loc[log_name, "ess_tail"])
     status = "✓" if rhat < 1.01 else "⚠"
     print(f"  {param}: R-hat={rhat:.3f} {status}, ESS_bulk={ess_bulk:.0f}, ESS_tail={ess_tail:.0f}")
 
 # %%
-# Posterior distributions
-az.plot_posterior(trace, var_names=all_params)
+# Back-transform log-samples to original parameter space
+print("\nBack-transforming posterior samples to original space...")
+log_samples = {p: trace.posterior[f"log_{p}"].values.flatten() for p in all_params}
+
+# Transform: param = exp(log_param)
+posterior_samples = {}
+for p in all_params:
+    posterior_samples[p] = np.exp(log_samples[p])
+
+# Print posterior summary in original space
+print("\nPosterior summary (original space):")
+print(f"{'Parameter':<30} {'Median':>12} {'CI95_lo':>12} {'CI95_hi':>12}")
+print("-" * 70)
+for p in all_params:
+    samples = posterior_samples[p]
+    med = np.median(samples)
+    lo, hi = np.percentile(samples, [2.5, 97.5])
+    print(f"{p:<30} {med:>12.4g} {lo:>12.4g} {hi:>12.4g}")
+
+# %%
+# Posterior distributions (back-transformed)
+fig, axes = plt.subplots(1, len(all_params), figsize=(4 * len(all_params), 3))
+if len(all_params) == 1:
+    axes = [axes]
+for ax, p in zip(axes, all_params):
+    ax.hist(posterior_samples[p], bins=50, density=True, alpha=0.7)
+    med = np.median(posterior_samples[p])
+    ax.axvline(med, color='r', ls='--', label=f'Median: {med:.3g}')
+    ax.set_xlabel(p)
+    ax.set_ylabel('Density')
+    ax.legend(fontsize=8)
+plt.suptitle("Posterior Distributions (original space)")
 plt.tight_layout()
 plt.savefig(OUTPUT_DIR / "mcmc_posterior.png", dpi=150, bbox_inches="tight")
 plt.show()
 print(f"\nSaved: {OUTPUT_DIR / 'mcmc_posterior.png'}")
 
 # %%
-# Pairwise correlations
+# Pairwise correlations (log-space, since that's what MCMC sampled)
 if len(all_params) > 1:
     print("\n" + "=" * 60)
-    print("POSTERIOR CORRELATIONS")
+    print("POSTERIOR CORRELATIONS (log-space)")
     print("=" * 60)
 
-    az.plot_pair(trace, var_names=all_params, kind="kde", marginals=True)
+    az.plot_pair(trace, var_names=log_param_names, kind="kde", marginals=True)
     plt.tight_layout()
     plt.savefig(OUTPUT_DIR / "mcmc_pairs.png", dpi=150, bbox_inches="tight")
     plt.show()
@@ -653,8 +711,7 @@ print("\n" + "=" * 60)
 print("POSTERIOR PREDICTIVE DISTRIBUTION")
 print("=" * 60)
 
-# Extract posterior samples
-posterior_samples = {param: trace.posterior[param].values.flatten() for param in all_params}
+# Use back-transformed samples
 n_posterior_samples = min(200, len(posterior_samples[all_params[0]]))
 sample_indices = np.random.choice(len(posterior_samples[all_params[0]]), n_posterior_samples, replace=False)
 
@@ -717,17 +774,66 @@ if submodel_targets:
         ax.set_title(target["name"].replace("_", " "), fontsize=10)
         ax.legend(fontsize=8)
 
-        # Print summary
+        # Print summary and model fit metrics
         if len(predictions) > 0:
             pred_median = np.median(predictions)
+            pred_std = np.std(predictions)
             pred_lo, pred_hi = np.percentile(predictions, [2.5, 97.5])
+
+            # Model fit metrics
+            z_score = (obs_median - pred_median) / pred_std if pred_std > 0 else np.nan
+            coverage = pred_lo <= obs_median <= pred_hi
+            ppp = np.mean(predictions > obs_median)  # Posterior predictive p-value
+            rel_error = abs(obs_median - pred_median) / abs(obs_median) if obs_median != 0 else np.nan
+
             print(f"  Observed: {obs_median:.4g} ± {1.96 * obs_sigma:.4g}")
             print(f"  Predicted: {pred_median:.4g} [{pred_lo:.4g}, {pred_hi:.4g}]")
+            print(f"  Model fit:")
+            print(f"    Z-score: {z_score:.2f} (ideal: 0)")
+            print(f"    Coverage: {'Yes' if coverage else 'No'} (observed in 95% CI)")
+            print(f"    PPP: {ppp:.2f} (ideal: 0.5)")
+            print(f"    Rel. error: {rel_error:.1%}")
+
+            # Store for summary table
+            target["_fit_metrics"] = {
+                "z_score": z_score,
+                "coverage": coverage,
+                "ppp": ppp,
+                "rel_error": rel_error,
+                "pred_median": pred_median,
+                "pred_ci95": [pred_lo, pred_hi],
+            }
 
     plt.tight_layout()
     plt.savefig(OUTPUT_DIR / "posterior_predictive_submodel.png", dpi=150, bbox_inches="tight")
     plt.show()
     print(f"\nSaved: {OUTPUT_DIR / 'posterior_predictive_submodel.png'}")
+
+    # Print summary table of model fit across all submodel targets
+    print("\n" + "=" * 80)
+    print("MODEL FIT SUMMARY (Submodel Targets)")
+    print("=" * 80)
+    print(f"{'Target':<45} {'Z-score':>8} {'Coverage':>10} {'PPP':>8} {'Rel.Err':>10}")
+    print("-" * 80)
+    for target in submodel_targets:
+        if "_fit_metrics" in target:
+            m = target["_fit_metrics"]
+            name = target["name"][:44]
+            cov_str = "Yes" if m["coverage"] else "No"
+            print(f"{name:<45} {m['z_score']:>8.2f} {cov_str:>10} {m['ppp']:>8.2f} {m['rel_error']:>9.1%}")
+    print("-" * 80)
+
+    # Overall fit assessment
+    fit_targets = [t for t in submodel_targets if "_fit_metrics" in t]
+    if fit_targets:
+        avg_z = np.mean([abs(t["_fit_metrics"]["z_score"]) for t in fit_targets])
+        coverage_rate = np.mean([t["_fit_metrics"]["coverage"] for t in fit_targets])
+        avg_ppp_dev = np.mean([abs(t["_fit_metrics"]["ppp"] - 0.5) for t in fit_targets])
+        print(f"{'OVERALL':<45} {avg_z:>8.2f} {coverage_rate:>9.0%} {avg_ppp_dev + 0.5:>8.2f}")
+        print(f"\nInterpretation:")
+        print(f"  - Avg |Z-score|: {avg_z:.2f} (good: <2, ideal: ~0)")
+        print(f"  - Coverage rate: {coverage_rate:.0%} (expect ~95%)")
+        print(f"  - Avg PPP deviation from 0.5: {avg_ppp_dev:.2f} (good: <0.2)")
 
 # Plot direct targets (posterior vs observed comparison)
 if direct_targets:
@@ -757,16 +863,52 @@ if direct_targets:
         ax.set_title(f"{target['name'].replace('_', ' ')}\n(direct mode)", fontsize=10)
         ax.legend(fontsize=8)
 
-        # Print summary
+        # Print summary and model fit metrics
         pred_median = np.median(param_samples)
+        pred_std = np.std(param_samples)
         pred_lo, pred_hi = np.percentile(param_samples, [2.5, 97.5])
+
+        # Model fit metrics
+        z_score = (obs_median - pred_median) / pred_std if pred_std > 0 else np.nan
+        coverage = pred_lo <= obs_median <= pred_hi
+        ppp = np.mean(param_samples > obs_median)
+        rel_error = abs(obs_median - pred_median) / abs(obs_median) if obs_median != 0 else np.nan
+
         print(f"  Observed: {obs_median:.4g} ± {1.96 * obs_sigma:.4g}")
         print(f"  Posterior: {pred_median:.4g} [{pred_lo:.4g}, {pred_hi:.4g}]")
+        print(f"  Model fit:")
+        print(f"    Z-score: {z_score:.2f} (ideal: 0)")
+        print(f"    Coverage: {'Yes' if coverage else 'No'} (observed in 95% CI)")
+        print(f"    PPP: {ppp:.2f} (ideal: 0.5)")
+        print(f"    Rel. error: {rel_error:.1%}")
+
+        target["_fit_metrics"] = {
+            "z_score": z_score,
+            "coverage": coverage,
+            "ppp": ppp,
+            "rel_error": rel_error,
+            "pred_median": pred_median,
+            "pred_ci95": [pred_lo, pred_hi],
+        }
 
     plt.tight_layout()
     plt.savefig(OUTPUT_DIR / "posterior_predictive_direct.png", dpi=150, bbox_inches="tight")
     plt.show()
     print(f"\nSaved: {OUTPUT_DIR / 'posterior_predictive_direct.png'}")
+
+    # Print summary table of model fit across all direct targets
+    print("\n" + "=" * 80)
+    print("MODEL FIT SUMMARY (Direct Targets)")
+    print("=" * 80)
+    print(f"{'Target':<45} {'Z-score':>8} {'Coverage':>10} {'PPP':>8} {'Rel.Err':>10}")
+    print("-" * 80)
+    for target in direct_targets:
+        if "_fit_metrics" in target:
+            m = target["_fit_metrics"]
+            name = target["name"][:44]
+            cov_str = "Yes" if m["coverage"] else "No"
+            print(f"{name:<45} {m['z_score']:>8.2f} {cov_str:>10} {m['ppp']:>8.2f} {m['rel_error']:>9.1%}")
+    print("-" * 80)
 
 # Store posterior summary for export
 posterior_summary = {}
@@ -783,27 +925,25 @@ for param in all_params:
 # Export results
 results = {
     "parameters": all_params,
-    "map_estimate": {k: float(v) for k, v in map_estimate.items()},
     "posterior_summary": posterior_summary,
     "targets": [
         {
             "name": t["name"],
             "mode": t["mode"],
             "parameters": t["parameters"],
-            "median": float(t["median"][0]),
+            "observed_median": float(t["median"][0]),
             "sigma": float(t["sigma"]),
         }
         for t in targets
     ],
-    "optimization": {
-        "converged": bool(result.success),
-        "final_nll": float(result.fun),
-    },
     "mcmc_settings": {
         "n_samples": N_SAMPLES,
         "n_tune": N_TUNE,
         "n_chains": N_CHAINS,
         "random_seed": RANDOM_SEED,
+        "log_tau": LOG_TAU,
+        "parameterization": "wide_log_space",
+        "prior": f"log(theta) ~ Normal(0, {LOG_TAU})",
     },
 }
 
