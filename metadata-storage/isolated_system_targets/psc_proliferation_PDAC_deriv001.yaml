@@ -147,6 +147,9 @@ secondary_data_sources:
   year: 1998
   doi_or_url: 10.1136/gut.43.1.128
 
+parameters:
+- k_apsc_prolif
+
 submodel:
   code: |
     def submodel(t, y, params, inputs):
@@ -180,8 +183,6 @@ submodel:
     extraction_method:
     extraction_notes: |
       PSC proliferation data in Apte et al. and Schneider et al. are reported as fold or percent of control. We normalize the initial aPSC population to 1.0 (100% control) to match this convention.
-  parameters:
-  - k_apsc_prolif
   t_span:
   - 0.0
   - 1.0

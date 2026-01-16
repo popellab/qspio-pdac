@@ -180,6 +180,9 @@ secondary_data_sources:
   year: 2007
   doi_or_url:
 
+parameters:
+- k_apsc_death
+
 submodel:
   code: |
     def submodel(t, y, params, inputs):
@@ -224,8 +227,6 @@ submodel:
     figure_id:
     extraction_method:
     extraction_notes:
-  parameters:
-  - k_apsc_death
   t_span:
   - 0.0
   - 7.0

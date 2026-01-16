@@ -164,6 +164,10 @@ secondary_data_sources:
   year: 1998
   doi_or_url: 10.1136/gut.43.1.128
 
+parameters:
+- k_psc_encounter
+- k_psc_const
+
 submodel:
   code: |
     def submodel(t, y, params, inputs):
@@ -231,9 +235,6 @@ submodel:
     extraction_method: manual
     extraction_notes: |
       Initial condition taken as the approximate relative naive PSC fraction at 4 weeks from Figure 8B for Panc-1-fl primary tumors; this value is treated as the starting fraction at t=28 days.
-  parameters:
-  - k_psc_encounter
-  - k_psc_const
   t_span:
   - 28.0
   - 70.0

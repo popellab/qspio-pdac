@@ -187,6 +187,9 @@ secondary_data_sources:
   year: 2013
   doi_or_url: https://en.wikipedia.org/wiki/Pancreatic_islets
 
+parameters:
+- k_psc_const
+
 submodel:
 
 tags:

@@ -166,6 +166,9 @@ secondary_data_sources:
   doi_or_url: |
     https://www.rndsystems.com/products/recombinant-human-pdgf-bb-gmp-protein-cf_220-gmp
 
+parameters:
+- PDGF_50_prolif
+
 submodel:
 
 tags:

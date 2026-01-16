@@ -158,6 +158,9 @@ secondary_data_sources:
   year: 2019
   doi_or_url: https://www.cellsciences.com/recombinant-mouse-gm-csf-2
 
+parameters:
+- k_GMCSF_prod
+
 submodel:
 
 tags:

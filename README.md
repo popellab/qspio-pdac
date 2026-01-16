@@ -155,7 +155,7 @@ Calibration targets for SBI are defined in `metadata-storage/calibration_targets
 - **Tumor-level targets**: Cancer cell density, tumor volume at resection, doubling time
 - **Immune cell targets**: CD8+, CD4+, Treg densities and ratios
 - **Stromal targets**: PSC activation, collagen levels, VEGF concentration
-- **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production)
+- **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production, EC50 values)
 
 ## HPC Batch Processing
 

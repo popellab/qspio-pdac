@@ -221,6 +221,20 @@ Located in `metadata-storage/isolated_system_targets/`, these targets are derive
 
 These enable parameter-level calibration using experiments that measure specific processes independently from the full tumor system.
 
+**YAML Schema:**
+- `parameters`: Root-level field listing QSP model parameters constrained by this target
+- `submodel`: Optional ODE specification for submodel-based calibration
+- `empirical_data`: Observed data with median, CI95, units
+
+**Two calibration modes:**
+1. **Submodel mode** (`submodel.code` present): ODE-based calibration where parameters influence simulated dynamics
+2. **Direct mode** (no `submodel.code`): Empirical data directly constrains parameter values (e.g., EC50 measurements)
+
+**Interactive calibration script:** `scripts/calibrate_isolated_targets_interactive.py`
+- Supports both submodel and direct mode targets
+- MAP estimation followed by PyMC MCMC sampling
+- Posterior predictive checks and diagnostics
+
 ### Simulation Pooling for SBI/BayesFlow
 
 The repository implements simulation pooling to accumulate and reuse expensive QSP simulations across training runs. Simulations are organized into pools based on model configuration (priors, observables, model version) rather than specific batch parameters.

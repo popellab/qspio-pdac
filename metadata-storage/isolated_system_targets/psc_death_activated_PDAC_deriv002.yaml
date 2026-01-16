@@ -153,6 +153,9 @@ secondary_data_sources:
   year: 2008
   doi_or_url:
 
+parameters:
+- k_apsc_death
+
 submodel:
   code: |
     def submodel(t, y, params, inputs):
@@ -181,8 +184,6 @@ submodel:
     extraction_method:
     extraction_notes: |
       Initial value is normalized to 1.0 at peak fibrosis so that the observed 12-fold reduction corresponds to a fraction of 1/12 at 28 days; the reported 12-fold change provides the scale for this normalization.
-  parameters:
-  - k_apsc_death
   t_span:
   - 0.0
   - 28.0
