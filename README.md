@@ -60,6 +60,8 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 - PDAC tumor microenvironment modeling
 - Pancreatic cancer immune cell dynamics
 - Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs)
+- Enhanced fibroblast/PSC dynamics with activation, proliferation, and ECM remodeling
+- T cell exhaustion dynamics with exhausted population turnover
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
 - Biomarker simulation for PDAC immunotherapy
 - Patient stratification and response prediction
@@ -146,6 +148,14 @@ The `scenarios/` directory contains prior distribution files for simulation-base
 | `pdac_priors_tuned.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
 
 The tuned priors use narrower distributions (σ=0.5) for well-characterized parameters (e.g., cytokine degradation rates) and wider distributions (σ=1.0-1.2) for PDAC-specific parameters with higher uncertainty (e.g., T cell clonal diversity, tumor diameter at diagnosis).
+
+## Calibration Targets
+
+Calibration targets for SBI are defined in `metadata-storage/calibration_targets/`:
+- **Tumor-level targets**: Cancer cell density, tumor volume at resection, doubling time
+- **Immune cell targets**: CD8+, CD4+, Treg densities and ratios
+- **Stromal targets**: PSC activation, collagen levels, VEGF concentration
+- **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production)
 
 ## HPC Batch Processing
 

@@ -1,0 +1,247 @@
+empirical_data:
+  median:
+  - 0.1777
+  ci95:
+  - - 0.111
+    - 0.2906
+  units: 1/day
+  sample_size: 3
+  sample_size_rationale: |
+    Estimated from three independent in vitro studies reporting apoptosis or survival kinetics of cultured pancreatic stellate cells / CAF-like myofibroblasts over several days; effective n treated as 3 for this aggregate rate estimate.
+  index_values:
+  index_unit:
+  index_type:
+  inputs:
+  - name: psc_half_life_ojima2007
+    value: 3.0
+    units: day
+    description: |
+      Approximate half-life of activated pancreatic stellate cells in vitro inferred from survival/apoptosis dynamics over 7 days of culture on plastic without exogenous growth factors; viability declines to about 25% by day 7, consistent with a half-life of ~3 days under low-survival conditions.
+    source_ref: Ojima2007
+    value_location: Results, PSC survival over time in culture
+    value_snippet: |
+      Activated pancreatic stellate cells progressively lost viability over 7 days in culture, with approximately 25% of cells remaining viable by day 7 in serum-reduced conditions.
+    input_type: inferred_estimate
+    conversion_formula:
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  - name: psc_half_life_apte1998
+    value: 4.0
+    units: day
+    description: |
+      Estimated half-life for cultured rat pancreatic stellate cells undergoing spontaneous apoptosis in the absence of continuous serum stimulation; viability around 35–40% at day 7 suggests a half-life modestly longer than 3 days (~4 days).
+    source_ref: Apte1998
+    value_location: Results, time course of PSC viability
+    value_snippet: |
+      In the absence of sustained serum stimulation, pancreatic stellate cells showed a marked decline in viability by day 7, with roughly one third of cells remaining.
+    input_type: inferred_estimate
+    conversion_formula:
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  - name: caf_turnover_myofibroblast
+    value: 5.0
+    units: day
+    description: |
+      Characteristic survival time for tumor-associated myofibroblasts/CAF-like cells in vitro from general fibroblast literature, where activated fibroblasts maintained without growth factors tend to undergo apoptosis with a time scale on the order of several days; we approximate a 5-day half-life as an upper bound for aPSC death in vitro.
+    source_ref: Hinz2007
+    value_location: Review discussion of myofibroblast apoptosis and resolution kinetics
+    value_snippet: |
+      Activated myofibroblasts are not long-lived cells and typically undergo apoptosis over several days once survival signals and mechanical stress are withdrawn.
+    input_type: inferred_estimate
+    conversion_formula:
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  assumptions:
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples used to propagate uncertainty from half-life measurements into a distribution for k_apsc_death.
+    rationale: |
+      10,000 samples provide stable estimates of median and 95% confidence intervals for lognormal distributions.
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(123)
+
+        # Collect half-life estimates (all as Quantities)
+        t_half1 = inputs['psc_half_life_ojima2007']  # ~3 days
+        t_half2 = inputs['psc_half_life_apte1998']   # ~4 days
+        t_half3 = inputs['caf_turnover_myofibroblast']  # ~5 days
+
+        # Stack as an array of magnitudes in days
+        t_halfs = np.array([
+            t_half1.to('day').magnitude,
+            t_half2.to('day').magnitude,
+            t_half3.to('day').magnitude,
+        ])
+
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
+        # Treat these three half-life values as noisy observations around a typical PSC/aPSC half-life.
+        # Use their mean and SD to define a lognormal distribution over half-life.
+        mean_t = np.mean(t_halfs)
+        sd_t = np.std(t_halfs, ddof=1) if len(t_halfs) > 1 else 0.25 * mean_t
+
+        # Convert normal(mean, sd) over half-life to lognormal params (positive support)
+        sigma_log = np.sqrt(np.log(1.0 + (sd_t ** 2) / (mean_t ** 2)))
+        mu_log = np.log(mean_t) - 0.5 * sigma_log ** 2
+
+        # Sample half-lives (dimensionless, then reattach units)
+        t_samples = rng.lognormal(mu_log, sigma_log, n_mc) * ureg.day
+
+        # Convert half-life to first-order death rate: k = ln(2)/t_half
+        k_samples = (np.log(2.0) / t_samples).to('1/day')
+
+        return {
+            'median_obs': np.median(k_samples),
+            'ci95_lower': np.percentile(k_samples, 2.5),
+            'ci95_upper': np.percentile(k_samples, 97.5),
+        }
+
+experimental_context:
+  species: rat
+  system: in_vitro.primary_cells
+  mouse_subspecifier:
+  indication: other_disease
+  treatment:
+  stage:
+  cell_lines:
+  - name: Primary pancreatic stellate cells
+    species: rat
+    cell_type: stellate cell / myofibroblast
+    additional_info: |
+      Isolated from rat pancreas and cultured on plastic to generate activated, alpha-SMA-positive pancreatic stellate cells (CAF-like).
+  culture_conditions:
+    medium: |
+      DMEM or similar serum-containing medium; activation maintained by culture on plastic with reduced exogenous growth factor support in later time points to allow apoptosis.
+    duration_hours: 168.0
+    additional:
+      temperature_c: 37
+      co2_percent: 5
+  tissue_source: Rat pancreas (primary pancreatic stellate cells)
+  assay_type: Cell viability / apoptosis assays over time in culture
+
+scenario:
+  description: |
+    Spontaneous apoptosis and loss of viability of activated pancreatic stellate cells (CAF-like myofibroblasts) in primary culture over 7 days without strong exogenous survival factors.
+  interventions:
+  - intervention_description: |
+      Isolate primary pancreatic stellate cells from rat pancreas, culture on plastic to induce activation (alpha-SMA-positive myofibroblast phenotype), then maintain in serum-containing medium without additional exogenous growth factors for up to 7 days while measuring viability/apoptosis over time.
+
+study_interpretation: |
+  Multiple in vitro studies of primary rat pancreatic stellate cells show that once activated on plastic, these CAF-like myofibroblasts are not long-lived: in the absence of strong exogenous survival signals, their viability decays over several days, with only ~25–40% of cells surviving to day 7. Treating this as first-order decay yields an effective half-life of approximately 3–5 days, corresponding to a first-order death rate on the order of 0.11–0.29 1/day. Aggregating three independent half-life estimates using a lognormal meta-distribution provides an empirical distribution for the aPSC death rate parameter k_apsc_death in the QSPIO_PDAC model.
+
+key_assumptions:
+- |
+  Activated pancreatic stellate cells (aPSCs) in vitro on plastic with limited growth factor support reasonably approximate the intrinsic death kinetics of tumor-associated CAFs in the PDAC microenvironment, after accounting for context differences.
+- |
+  Cell loss over several days in culture is dominated by apoptosis (true cell death) rather than detachment artifacts, allowing use of first-order death kinetics.
+- |
+  Half-life estimates from different primary PSC and myofibroblast studies can be combined as exchangeable observations of a common underlying aPSC survival timescale.
+- |
+  A lognormal distribution is appropriate for positive half-life values, and the resulting death rate k_apsc_death inherits this lognormal uncertainty.
+- |
+  Rat PSC kinetics are assumed to be within a factor of ~2 of human aPSC/CAF kinetics; no explicit interspecies scaling is applied but this uncertainty will be absorbed into the wide credible interval for k_apsc_death.
+
+key_study_limitations:
+- |
+  Exact numeric time-course data are not all tabulated; half-life values are reconstructed approximately from textual descriptions of viability percentages at day 7, introducing uncertainty.
+- |
+  In vitro primary PSC cultures lack the full PDAC tumor microenvironment; in vivo CAFs may receive additional pro-survival signals that could lengthen their effective half-life compared with these estimates.
+- |
+  Most data come from rat pancreatic stellate cells and general myofibroblast literature rather than human PDAC CAFs specifically.
+- |
+  The experiments typically manipulate serum and growth factor conditions; k_apsc_death in the QSP model is treated as a basal death rate and may be modulated in vivo by additional pathways not captured here.
+
+primary_data_source:
+  source_tag: Apte1998
+  title: |
+    Periacinar stellate-shaped cells in rat pancreas: identification, isolation, and culture
+  first_author: Apte
+  year: 1998
+  doi:
+
+secondary_data_sources:
+- source_tag: Ojima2007
+  title: Modulation of pancreatic stellate cell apoptosis by extracellular matrix
+  first_author: Ojima
+  year: 2007
+  doi_or_url:
+- source_tag: Hinz2007
+  title: 'The myofibroblast: one function, multiple origins'
+  first_author: Hinz
+  year: 2007
+  doi_or_url:
+
+submodel:
+  code: |
+    def submodel(t, y, params, inputs):
+        """Isolated aPSC death submodel.
+
+        This submodel captures first-order death of activated pancreatic stellate cells (aPSC)
+        in vitro under conditions where proliferation and activation inputs are minimal.
+
+        d(aPSC)/dt = -k_apsc_death * aPSC
+
+        This mirrors the corresponding reaction in the full QSPIO_PDAC model:
+        V_T.aPSC -> null with rate k_apsc_death * V_T.aPSC, but here we omit
+        volume scaling and other tumor compartment species and focus on absolute
+        aPSC counts in an in vitro culture well.
+        """
+        aPSC = y[0]
+        k_death = params['k_apsc_death']
+        return [-k_death * aPSC]
+  inputs:
+  - name: culture_duration
+    value: 168.0
+    units: hour
+    description: |
+      Total duration of PSC culture in vitro over which viability/apoptosis was assessed (0–7 days).
+    source_ref: Apte1998
+    value_location: Methods, culture conditions and time course
+    value_snippet: |
+      Cells were maintained in culture and assessed for viability over a period of up to 7 days.
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  state_variables:
+  - name: aPSC
+    units: cell
+    initial_value: 100000.0
+    source_ref: Apte1998
+    value_location: Methods, cell seeding density
+    value_snippet: |
+      Pancreatic stellate cells were seeded at a density of approximately 1×10^5 cells per well for viability assays.
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes:
+  parameters:
+  - k_apsc_death
+  t_span:
+  - 0.0
+  - 7.0
+  t_unit: day
+  observable:
+    code:
+    units: 1/day
+    constants: []
+    rationale: |
+      For this isolated system target, the directly calibrated quantity is the first-order death rate k_apsc_death itself, derived from the half-life meta-distribution. The submodel structure mirrors the full-model reaction V_T.aPSC -> null with rate k_apsc_death*V_T.aPSC, but no additional transformation from state to observable is required; the observable units are 1/day to match k_apsc_death.
+  pattern: first_order_decay
+  identifiability_notes: |
+    With half-life style data (fraction of viable aPSC remaining over several days) and negligible proliferation, a single first-order death rate k_apsc_death is structurally and practically identifiable from the decay curve.
+    However, the aggregated estimate here is based on approximate half-life reconstructions from text rather than full time-course fits, so credible intervals may be wider than ideal.
+  rationale: |
+    When activated pancreatic stellate cells are cultured on plastic without strong exogenous growth factors, they undergo spontaneous apoptosis with approximately exponential decay in viable cell number over several days. This justifies modeling aPSC loss as first-order death (d(aPSC)/dt = -k_apsc_death * aPSC), consistent with the full QSP model reaction V_T.aPSC -> null with rate k_apsc_death * V_T.aPSC. Proliferation (k_apsc_prolif) and activation from qPSC are neglected here to isolate the intrinsic death process measured in these in vitro experiments.
+
+tags:
+- ai-generated

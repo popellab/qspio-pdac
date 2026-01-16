@@ -1,0 +1,254 @@
+empirical_data:
+  median:
+  - 0.2913
+  - 0.438
+  ci95:
+  - - 0.1855
+    - 0.4598
+  - - 0.2849
+    - 0.6769
+  units: dimensionless
+  sample_size:
+  - 2
+  - 4
+  sample_size_rationale: |
+    For Panc-1-fl naive PSC counts, Tansi et al. report that each bar in Figure 8B represents the relative number of stained cells within slices from 1–3 animals, with 4 images per mouse. We assign n=2 mice for 8-week tumors and n=4 mice for 10-week tumors as a mid-range estimate for 3–6 mice at 10/11 weeks.
+  index_values:
+  - 56.0
+  - 70.0
+  index_unit: day
+  index_type: time
+  inputs:
+  - name: naive_psc_fraction_mean
+    value:
+    - 0.3
+    - 0.45
+    units: dimensionless
+    description: |
+      Approximate mean relative abundance of vitamin A-positive (naive) pancreatic stellate cells in Panc-1-fl primary orthotopic tumors at 8 and 10 weeks post-implantation, normalized to an arbitrary scale where 0 represents no PSCs and 1 corresponds to the constitutive PSC density in normal pancreas. Values estimated by visually reading bar heights for Panc-1-fl primary tumors from Figure 8B (naive PSCs) at the 8- and 10-week time points.
+    source_ref: Tansi2024_Orthotopic
+    value_location: Figure 8B (Panc-1-fl, primary tumor, naive PSCs, 8 and 10 weeks)
+    value_snippet: |
+      "Each bar represents the relative number of stained cells within the slices of 1–3 animals. Each dot represents the mean of 4 images per mouse tissue ... (B) Level of naïve stellate cells in 4- to 10-week-old Panc-1-fl and 4- to 8-week-old BxPC-3 tumors."
+    input_type: inferred_estimate
+    conversion_formula:
+    source_type: figure
+    figure_id: Figure 8B
+    extraction_method: manual
+    extraction_notes: |
+      Bar heights for Panc-1-fl naive PSCs in primary tumors at 8 and 10 weeks were approximated by visual inspection of Figure 8B and rescaled to a dimensionless fraction of an assumed constitutive PSC density.
+  - name: naive_psc_fraction_sd
+    value:
+    - 0.07
+    - 0.1
+    units: dimensionless
+    description: |
+      Approximate standard deviations of the relative naive PSC abundance at 8 and 10 weeks, inferred from error bar extents in Figure 8B for Panc-1-fl primary tumors.
+    source_ref: Tansi2024_Orthotopic
+    value_location: Figure 8B (Panc-1-fl, primary tumor, naive PSCs, 8 and 10 weeks)
+    value_snippet: '"Error bars represent standard deviations (S.D.)"'
+    input_type: inferred_estimate
+    conversion_formula:
+    source_type: figure
+    figure_id: Figure 8B
+    extraction_method: manual
+    extraction_notes: |
+      SD values approximated from the length of error bars relative to the y-axis scale for Panc-1-fl naive PSCs at 8 and 10 weeks.
+  assumptions:
+  - name: n_mc_samples
+    value: 10000.0
+    units: dimensionless
+    description: |
+      Monte Carlo sample size for propagating uncertainty from mean and SD of relative naive PSC abundance to median and 95% CI of the calibration target.
+    rationale: |
+      10,000 samples provide stable estimates of distribution percentiles for a low-dimensional lognormal model without excessive computational cost.
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+
+        means = inputs['naive_psc_fraction_mean']  # Quantity array (dimensionless)
+        sds = inputs['naive_psc_fraction_sd']      # Quantity array (dimensionless)
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
+        n_points = len(means.magnitude)
+        medians = []
+        lowers = []
+        uppers = []
+
+        for i in range(n_points):
+            m = means.magnitude[i]
+            sd = sds.magnitude[i]
+            # Guard against zero or negative mean; here m>0 by construction
+            # Use lognormal to keep fractions positive; modest CV so tail >1 is limited
+            mu_log = np.log(m**2 / np.sqrt(m**2 + sd**2))
+            sigma_log = np.sqrt(np.log(1.0 + (sd**2 / m**2)))
+            samples = rng.lognormal(mu_log, sigma_log, n_mc) * means.units
+
+            medians.append(np.median(samples).magnitude)
+            lowers.append(np.percentile(samples, 2.5).magnitude)
+            uppers.append(np.percentile(samples, 97.5).magnitude)
+
+        return {
+            'median_obs': np.array(medians) * means.units,
+            'ci95_lower': np.array(lowers) * means.units,
+            'ci95_upper': np.array(uppers) * means.units,
+        }
+
+experimental_context:
+  species: mouse
+  system: animal_in_vivo.orthotopic
+  mouse_subspecifier: immunocompromised
+  indication: PDAC
+  treatment:
+  stage:
+  cell_lines:
+  culture_conditions:
+  tissue_source:
+  assay_type:
+
+scenario:
+  description: |
+    Orthotopic human Panc-1-fl pancreatic ductal adenocarcinoma xenografts grown in female athymic nude mice without therapeutic intervention; tumors monitored by ultrasound and excised at defined weeks for histological quantification of vitamin A-positive (naive) pancreatic stellate cells and mature fibroblasts.
+  interventions:
+  - intervention_description: |
+      No pharmacologic or radiologic treatment; experiment follows natural progression after surgical orthotopic implantation of 4×10^6 Panc-1-fl cells in 75 µL 2% growth-factor-reduced Matrigel/HBSS into the pancreatic splenic lobe of 6–8 week-old female athymic nude mice at day 0.
+
+study_interpretation: |
+  Tansi et al. (2024) developed an orthotopic Panc-1-fl pancreatic ductal adenocarcinoma model in female athymic nude mice and quantified vitamin A-positive (naive) pancreatic stellate cells (PSCs) and alpha-SMA-positive mature fibroblasts over time. Naive PSCs are identified based on vitamin A content and morphology and correspond closely to quiescent pancreatic stellate cells (qPSCs) in the QSPIO_PDAC model. Their gradual increase within the tumor between 4 and 10 weeks post-implantation indicates slow recruitment/infiltration of resident pancreatic stellate cells from surrounding normal tissue into the expanding tumor stroma. We interpret the relative counts of vitamin A-positive PSCs per high-power field at 8 and 10 weeks as a proxy for the fraction of the local constitutive PSC density that has been recruited into the tumor, providing time-scale information for the qPSC recruitment process governed by k_psc_encounter in the full QSP model.
+
+key_assumptions:
+- |
+  Vitamin A-positive, morphologically naive pancreatic stellate cells counted by Tansi et al. correspond to the qPSC species (V_T.qPSC) in the QSP model, i.e., PSCs that have not yet undergone full myofibroblastic activation.
+- |
+  Two-dimensional counts of stained naive PSCs per 40× field are proportional to three-dimensional qPSC density within the tumor region; this proportionality factor is constant across time points.
+- |
+  The relative naive PSC abundance at 8 and 10 weeks can be interpreted as a fraction (0–1) of the constitutive PSC density in normal pancreas (k_psc_const); approximate numerical values are obtained by manual estimation from Figure 8B and treated as semi-quantitative.
+- |
+  Over the 4–10 week window, changes in naive PSC abundance inside the tumor are dominated by recruitment from surrounding pancreatic tissue rather than by local proliferation, activation, or death, allowing us to approximate the dynamics of the fraction of available PSC slots filled using a single effective recruitment rate proportional to k_psc_encounter/k_psc_const.
+- |
+  Tumor volume changes primarily rescale absolute cell numbers but do not strongly affect the fraction of local constitutive PSC density that has infiltrated the tumor at a given time; thus the recruitment dynamics of the normalized fraction can be modeled without explicit tumor volume dynamics.
+- |
+  Orthotopic Panc-1-fl tumors in athymic nude mice recapitulate the stromal PSC recruitment kinetics of human PDAC sufficiently well to inform the timescale of qPSC recruitment in the human-focused QSPIO_PDAC model, acknowledging that absolute rates in humans may be somewhat slower.
+
+key_study_limitations:
+- |
+  Naive PSC counts are reported only semi-quantitatively as relative bar heights in Figure 8B with small numbers of mice per time point; approximate means and standard deviations were inferred by visual inspection rather than obtained from tabulated values.
+- |
+  Measurements are from immunodeficient athymic nude mice bearing human Panc-1 xenografts, which may differ from immunocompetent human PDAC in stromal composition, PSC activation signals, and recruitment kinetics.
+- |
+  Only three growth-stage time points (weeks 4, 8, and 10) were examined; we use only 8 and 10 weeks as calibration targets and treat the 4-week value as an initial condition, limiting temporal resolution and identifiability of more complex multi-parameter PSC dynamics.
+- |
+  The data capture naive PSCs but not explicitly bone-marrow-derived PSCs or other fibroblast lineages, and do not distinguish between peritumoral and intratumoral locations, which may have different recruitment mechanisms.
+- |
+  Our mapping from relative 2D counts to a dimensionless fraction of constitutive PSC density (k_psc_const) assumes that normal pancreatic PSCs comprise approximately 4–7% of parenchymal cells based on separate literature, which introduces additional cross-study uncertainty.
+
+primary_data_source:
+  source_tag: Tansi2024_Orthotopic
+  title: |
+    Identifying the Morphological and Molecular Features of a Cell-Based Orthotopic Pancreatic Cancer Mouse Model during Growth over Time
+  first_author: Tansi
+  year: 2024
+  doi: 10.3390/ijms25115619
+
+secondary_data_sources:
+- source_tag: Apte2012_PSCReview
+  title: 'Pancreatic stellate cells: a starring role in normal and diseased pancreas'
+  first_author: Apte
+  year: 2012
+  doi_or_url: 10.3389/fphys.2012.00344
+- source_tag: Apte1998_RatPSC
+  title: |
+    Periacinar stellate shaped cells in rat pancreas: identification, isolation, and culture
+  first_author: Apte
+  year: 1998
+  doi_or_url: 10.1136/gut.43.1.128
+
+submodel:
+  code: |
+    def submodel(t, y, params, inputs):
+        """
+        Isolated submodel for recruitment of naive (vitamin A-positive) pancreatic stellate
+        cells into an orthotopic Panc-1 tumor, expressed as a fraction of the constitutive
+        pancreatic PSC density.
+
+        State variable f_qPSC is defined as:
+            f_qPSC = (qPSC_density_in_tumor / k_psc_const),
+        where qPSC_density_in_tumor has units cell/mL and k_psc_const is the constitutive PSC
+        density in normal pancreas (cell/mL). Thus f_qPSC is dimensionless and lies between
+        0 (no PSCs in tumor) and 1 (tumor PSC density equal to constitutive pancreatic PSC
+        density).
+
+        Starting from the full-model recruitment reaction:
+            null -> V_T.qPSC at rate
+                k_psc_encounter * V_T * ((k_psc_const - (V_T.qPSC / V_T)) / k_psc_const),
+        and defining ρ = (V_T.qPSC / V_T) (qPSC density in tumor), one obtains the approximate
+        density dynamics (neglecting tumor-volume change over the time window):
+            dρ/dt ≈ k_psc_encounter * (1 - ρ / k_psc_const).
+
+        Dividing both sides by k_psc_const and defining f_qPSC = ρ / k_psc_const yields:
+            df_qPSC/dt = (k_psc_encounter / k_psc_const) * (1 - f_qPSC),
+        which preserves the mechanistic structure of the recruitment term (logistic
+        approach to the constitutive density) while working with a dimensionless fraction.
+
+        This submodel therefore captures the same k_psc_encounter dependence as the full
+        model but in terms of the fraction of the local PSC carrying capacity that has
+        been filled inside the tumor.
+        """
+        f_qpsc = y[0]
+        k_enc = params['k_psc_encounter']      # units: cell/(milliliter*day)
+        k_const = params['k_psc_const']        # units: cell/milliliter
+
+        # Effective first-order approach to carrying capacity in terms of fraction
+        k_eff = k_enc / k_const                # units: 1/day
+
+        df_dt = k_eff * (1.0 - f_qpsc)
+        return [df_dt]
+  inputs:
+  - name: t_implant_to_first_histology
+    value: 28.0
+    units: day
+    description: |
+      Time between orthotopic Panc-1-fl cell implantation (day 0) and the first histological assessment of naive PSCs at 4 weeks; used conceptually to interpret the initial condition but not explicitly in the ODE.
+    source_ref: Tansi2024_Orthotopic
+    value_location: Results and Methods (tumor monitoring from week 4 post-implantation)
+    value_snippet: |
+      "Tumor slices of some mice, specifically 1 mouse for week 4, 2 mice for week 8 and 3–6 mice for week 10/11 tumors were evaluated."
+    source_type: text
+    figure_id:
+    extraction_method:
+    extraction_notes: Assumed 4 weeks ≈ 28 days for mapping to t=28 days in the submodel.
+  state_variables:
+  - name: f_qPSC
+    units: dimensionless
+    initial_value: 0.15
+    source_ref: Tansi2024_Orthotopic
+    value_location: Figure 8B (Panc-1-fl, primary tumor, naive PSCs, 4 weeks)
+    value_snippet: |
+      Semiquantitative bar for naive vitamin A-positive PSCs in Panc-1-fl primary tumors at 4 weeks post-implantation; initial fraction f_qPSC≈0.15 was approximated by reading the bar height relative to the y-axis scale.
+    source_type: figure
+    figure_id: Figure 8B
+    extraction_method: manual
+    extraction_notes: |
+      Initial condition taken as the approximate relative naive PSC fraction at 4 weeks from Figure 8B for Panc-1-fl primary tumors; this value is treated as the starting fraction at t=28 days.
+  parameters:
+  - k_psc_encounter
+  - k_psc_const
+  t_span:
+  - 28.0
+  - 70.0
+  t_unit: day
+  observable:
+    code:
+    units: dimensionless
+    constants: []
+    rationale: |
+      The experimental observable is the relative abundance of naive (vitamin A-positive) PSCs per high-power field in tumor histological sections, which we interpret as proportional to the fraction of the local constitutive pancreatic PSC density (k_psc_const) that has infiltrated the tumor. Since the state variable f_qPSC is defined as this fraction, the observable is taken directly as f_qPSC with dimensionless units.
+  pattern: custom
+  identifiability_notes: |
+    From this dataset, only the ratio k_psc_encounter/k_psc_const (an effective first-order approach rate in 1/day) is directly informed via the time-course of the naive PSC fraction between 4 and 10 weeks. Absolute values of k_psc_encounter and k_psc_const remain partially correlated and must be further constrained by additional targets (e.g., constitutive PSC density in normal pancreas).
+  rationale: |
+    The submodel isolates the recruitment of quiescent pancreatic stellate cells into the tumor as it expands within the pancreas. Starting from the full-model reaction null -> V_T.qPSC with rate k_psc_encounter*V_T*((k_psc_const - (V_T.qPSC/V_T))/k_psc_const), we reformulate the dynamics in terms of the dimensionless fraction f_qPSC = (qPSC density in tumor)/k_psc_const. Under the assumption that tumor volume changes more slowly than the PSC recruitment timescale over 4–10 weeks, the fraction obeys df_qPSC/dt = (k_psc_encounter/k_psc_const)*(1 - f_qPSC), representing a first-order approach to the local constitutive PSC density. This preserves the mechanistic role of k_psc_encounter as a recruitment rate that slows as qPSC density approaches k_psc_const. We ignore explicit activation (qPSC->aPSC), clearance, and death terms in this isolated system because naive PSC levels remain relatively low and slowly increasing over the measured window, and separate data are required to independently calibrate those processes. The resulting one-parameter (in terms of effective rate) ODE is appropriate for the sparse (two-point) time-course of naive PSC fractions extracted from the orthotopic Panc-1-fl xenograft model.
+
+tags:
+- ai-generated

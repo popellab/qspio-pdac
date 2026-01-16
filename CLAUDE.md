@@ -195,15 +195,31 @@ Calibration targets define observables for SBI. Key files:
 - `metadata-storage/calibration_targets/*.yaml` - Individual target definitions with literature sources
 - `metadata-storage/calibration_targets_derived.csv` - Compiled targets with model code
 - `metadata-storage/process_calibration_targets.py` - Regenerates CSV from YAMLs
+- `metadata-storage/isolated_system_targets/*.yaml` - Targets for subsystem validation (in vitro experiments)
 
 **Updating calibration targets:**
 1. Edit or add YAML files in `metadata-storage/calibration_targets/`
 2. Run `.venv/bin/python metadata-storage/process_calibration_targets.py`
 3. The script compiles all YAMLs into `calibration_targets_derived.csv`
 
+**Measurement function signature:**
+```python
+def compute_measurement(time, species_dict, ureg, constants):
+    # constants dict populated from measurement_constants in YAML
+    ...
+```
+
 **Important**: Ensure model species in measurement code match what IHC/flow cytometry actually measures:
 - Cell densities should include exhausted populations (e.g., `V_T.CD8 + V_T.CD8_exh`)
 - Ratios should specify whether they use total or functional cell counts
+
+### Isolated System Targets
+Located in `metadata-storage/isolated_system_targets/`, these targets are derived from in vitro experiments for validating model subsystems in isolation:
+- PSC activation/death/proliferation dynamics from culture experiments
+- GM-CSF production rates
+- PDGF EC50 values for fibroblast proliferation
+
+These enable parameter-level calibration using experiments that measure specific processes independently from the full tumor system.
 
 ### Simulation Pooling for SBI/BayesFlow
 
