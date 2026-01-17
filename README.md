@@ -123,6 +123,7 @@ test_nivolumab_module
 - MATLAB R2020b or later
 - SimBiology Toolbox
 - Statistics and Machine Learning Toolbox
+- Julia 1.10+ (for isolated system calibration with Turing.jl)
 
 ## License
 
@@ -156,6 +157,21 @@ Calibration targets for SBI are defined in `metadata-storage/calibration_targets
 - **Immune cell targets**: CD8+, CD4+, Treg densities and ratios
 - **Stromal targets**: PSC activation, collagen levels, VEGF concentration
 - **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production, EC50 values)
+
+### Isolated System Calibration (Turing.jl)
+
+For calibrating model parameters from isolated in vitro experiments, we use Julia/Turing.jl for Bayesian inference with autodiff through ODE solutions:
+
+```bash
+# Run calibration with parallel chains
+julia -t 4 --project=. scripts/calibrate_isolated_targets_turing.jl
+```
+
+This approach:
+- Uses NUTS sampler with automatic differentiation through ODE solvers
+- Handles stiff dynamics with adaptive solver selection
+- Produces posterior distributions, trace plots, and fit diagnostics
+- Runs in ~8 seconds for 4 parameters across 3 ODE submodels
 
 ## HPC Batch Processing
 

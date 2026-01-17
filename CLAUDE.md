@@ -29,6 +29,11 @@ source .venv/bin/activate  # Activate virtual environment
 # OR directly use: .venv/bin/python <script.py>
 ```
 
+```bash
+# Julia environment (for Turing.jl calibration)
+julia -t 4 --project=. scripts/calibrate_isolated_targets_turing.jl
+```
+
 ## Project Structure
 
 - `core/` - Core MATLAB functionality (shared framework)
@@ -230,12 +235,22 @@ These enable parameter-level calibration using experiments that measure specific
 1. **Submodel mode** (`submodel.code` present): ODE-based calibration where parameters influence simulated dynamics
 2. **Direct mode** (no `submodel.code`): Empirical data directly constrains parameter values (e.g., EC50 measurements)
 
-**Interactive calibration script:** `scripts/calibrate_isolated_targets_interactive.py`
-- Supports both submodel and direct mode targets
-- Wide log-space priors: `log(θ) ~ Normal(0, τ)` with τ=10 covering ~2e-9 to 5e8
-- Analytical pattern-based likelihood for submodels (exponential_growth, exponential_decay, first_order_approach)
-- PyMC MCMC sampling with automatic differentiation
-- Posterior predictive checks and model fit diagnostics (Z-score, coverage, PPP)
+**Calibration scripts:**
+
+1. **Julia/Turing.jl (recommended):** `scripts/calibrate_isolated_targets_turing.jl`
+   - Bayesian ODE inference with autodiff through ODE solutions
+   - NUTS sampler with gradient-based exploration
+   - Handles stiff dynamics with `AutoTsit5(Rosenbrock23())` solver
+   - Fast: ~8 sec for 4000 samples (4 params, 3 ODEs) with 4 threads
+   - Run with: `julia -t 4 --project=. scripts/calibrate_isolated_targets_turing.jl`
+   - Outputs: trace plots, corner plots, posterior predictive trajectories
+   - Fit metrics: Z-score, coverage, CI overlap, PPP, MARE
+
+2. **Python/PyMC:** `scripts/calibrate_isolated_targets_interactive.py`
+   - Supports both submodel and direct mode targets
+   - Wide log-space priors: `log(θ) ~ Normal(0, τ)` with τ=10
+   - Analytical pattern-based likelihood (no autodiff through ODEs)
+   - Good for direct-mode targets; limited for complex ODE submodels
 
 ### Simulation Pooling for SBI/BayesFlow
 
