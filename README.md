@@ -158,6 +158,20 @@ Calibration targets for SBI are defined in `metadata-storage/calibration_targets
 - **Stromal targets**: PSC activation, collagen levels, VEGF concentration
 - **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production, EC50 values)
 
+### Test Statistics Files
+
+Pre-configured test statistics CSVs in `scenarios/test_statistics/`:
+
+| File | Timeframe | Endpoints |
+|------|-----------|-----------|
+| `baseline_no_treatment.csv` | Day 7 | 30 TME snapshots (cell densities, cytokines, ratios) |
+| `clinical_outcomes.csv` | 90 days | 15 clinical endpoints (RECIST response, PFS, tumor doubling time, biomarkers) |
+
+The `clinical_outcomes.csv` provides calibration targets aligned with clinical trial endpoints:
+- **RECIST metrics**: Best % change, time to progression
+- **Survival**: Tumor doubling time, growth rate
+- **Biomarkers**: CD8/Treg ratio, exhaustion fraction, stromal barrier score
+
 ### Isolated System Calibration (Turing.jl)
 
 For calibrating model parameters from isolated in vitro experiments, we use Julia/Turing.jl for Bayesian inference with autodiff through ODE solutions:

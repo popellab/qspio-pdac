@@ -165,7 +165,10 @@ run scripts/PSA_analyze_patients
 - `scenarios/pdac_priors_tuned.csv` - Tuned priors with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions
 - `scenarios/test_statistics/*.csv` - Observables for different scenarios
+  - `baseline_no_treatment.csv` - 30 baseline TME metrics at day 7
+  - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
 - `scenarios/*.yaml` - Treatment scenario configurations
+  - `clinical_progression.yaml` - 90-day progression for clinical outcome calibration
 
 ### Core Framework Files
 - `PSA_*.m` - Analysis functions in `core/postprocessing/` and `core/visualization/`
