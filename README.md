@@ -146,7 +146,6 @@ The `scenarios/` directory contains prior distribution files for simulation-base
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `pdac_priors.csv` | Default priors with uniform σ=0.7 | Standard SBI workflows |
 | `pdac_priors_wide.csv` | Wide priors with σ=1.5 | Initial exploration, identifiability testing |
 | `pdac_priors_tuned.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
 

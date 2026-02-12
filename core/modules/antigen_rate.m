@@ -26,7 +26,7 @@ for i = 1:length(C)
     R_T = '0*cell/day'; % default value if no T cell killing reaction found
     for k = 1:length(model.reaction)
         if strcmp(model.reaction(k).reaction, ['V_T.' C{i} ' -> V_T.C_x']) ...
-            && ~isempty(strfind(model.reaction(k).ReactionRate, 'k_C_CD8'))
+            && ~isempty(strfind(model.reaction(k).ReactionRate, 'k_C_Tcell_eff'))
             R_T = model.reaction(k).ReactionRate;
         end
     end

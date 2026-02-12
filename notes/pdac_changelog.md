@@ -265,6 +265,35 @@ Planned: Add M1 macrophages as a CCL2 source in `core/modules/macrophage_module.
 ```
 Would close the innate immune amplification loop: M1 macrophages secrete CCL2 → recruits APCs → enhances antigen presentation → activates adaptive immunity. Also creates a positive feedback loop for M1 macrophage-driven inflammation.
 
+### Fix killing-dependent antigen release (Feb 12)
+Fixed stale search string in `core/modules/antigen_rate.m`:
+```matlab
+% Before (no match — k_C_CD8 doesn't exist after Phase 6 reparameterization):
+strfind(model.reaction(k).ReactionRate, 'k_C_CD8')
+
+% After:
+strfind(model.reaction(k).ReactionRate, 'k_C_Tcell_eff')
+```
+This restores T-cell killing-dependent antigen release. Previously, `R_T` defaulted to `0*cell/day` because the search found no matching reaction.
+
+### Restore DAMP-mediated APC maturation with TGFb inhibition (Feb 12)
+Replaced IL-12-only intratumoral APC maturation in `core/modules/macrophage_module.m` with DAMP + IL-12 OR logic and added TGFb inhibition:
+```matlab
+% Before (IL-12 only — chicken-and-egg in cold PDAC TME):
+'k_APC_mat*V_T.APC*H_IL12*(1-H_IL10)'
+
+% After (DAMP bootstrap + IL-12 amplification, dual inhibition):
+'k_APC_mat*V_T.APC*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)'
+```
+
+New parameters: `DAMP_50` (half-max death rate), `TGFb_50_APC` (half-max TGFb for APC inhibition).
+New rules: `H_DAMP = R_Tcell/(R_Tcell+DAMP_50)`, `H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)`.
+
+This closes two edges in the cancer immunity cycle:
+- **DAMP bootstrap**: tumor death → R_Tcell → H_DAMP → APC maturation (no pre-existing immune activation required)
+- **TGFb suppression**: PDAC's TGFb-rich stroma now inhibits DC function
+- **R_Tcell** is no longer vestigial — it drives H_DAMP
+
 ---
 
 ## Summary of New Species Added
@@ -322,7 +351,13 @@ Would close the innate immune amplification loop: M1 macrophages secrete CCL2 �
 - `k_CD8_exh_death` — Exhausted CD8 T cell death rate
 - `w_IL2_CD8`, `w_IL2_Treg`, `w_IL2_aCD8` — IL-2 consumption weights
 
-### APC_module.m (new/changed)
+### APC_module.m (new — APC maturation fix)
+- `DAMP_50` — Half-maximal tumor death rate for DAMP-mediated APC maturation
+- `TGFb_50_APC` — Half-maximal TGFb concentration for APC maturation inhibition
+- `H_DAMP` — Hill function for DAMP signal (rule: `R_Tcell/(R_Tcell+DAMP_50)`)
+- `H_TGFb_APC` — Hill function for TGFb inhibition (rule: `V_T.TGFb/(V_T.TGFb+TGFb_50_APC)`)
+
+### APC_module.m (planned, not yet implemented)
 - `k_APC_recruit_T` — Baseline + CCL2-driven APC recruitment in tumor
 - `k_APC_recruit_LN` — APC recruitment in lymph node
 - `CCL2_50_APC` — CCL2 half-max for APC recruitment

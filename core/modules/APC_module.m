@@ -1,20 +1,22 @@
 % APC Module
 %
-% Models APC activation and transport
+% Models APC recruitment, maturation, migration, and death.
+%
+% APC maturation is driven by DAMPs (bootstrap from tumor cell death) and IL-12
+% (amplification from activated immune system), using OR logic. Maturation is
+% inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by macrophage_module;
+% H_DAMP and H_TGFb_APC are created here with rules.
 %
 % Inputs: model        -- simbio model object with four compartments
-%         species_name -- name of Tcells [must be unique]
 %         params       -- object containing model parameter Values, Units, and Notes:
 %                         - k_APC_mat--rate of APC maturation
 %                         - k_APC_mig--rate of APC migration
-%                         - k_APC_dth--rate of APC death
-%                         - k_mAPC_dth--rate of mAPC death
+%                         - k_APC_death--rate of APC death
+%                         - k_mAPC_death--rate of mAPC death
 %                         - APC0_T--baseline APC density in tumour
 %                         - APC0_LN--baseline APC density in LN
-%                         - k_c--cytokine time constant
-%                         - c0--baseline cytokine concentration
-%                         - c50--cytokine concentration for half-maximal APC maturation
-%                         - DAMPS--concentration of cytokines released per dying cancer cell
+%                         - DAMP_50--half-max death rate for DAMP-mediated maturation
+%                         - TGFb_50_APC--half-max TGFb for APC maturation inhibition
 %
 % Outputs: model -- SimBiology model object with new APC module
 
@@ -26,7 +28,6 @@ APC = addspecies(model.Compartment(3),'APC',0,'InitialAmountUnits','cell', 'Note
 APC = addspecies(model.Compartment(4),'APC',0,'InitialAmountUnits','cell', 'Notes', 'Number of naive antigen presenting cells in the lymph node');
 mAPC = addspecies(model.Compartment(3),'mAPC',0,'InitialAmountUnits','cell', 'Notes', 'Number of mature antigen presenting cells in the tumour');
 mAPC = addspecies(model.Compartment(4),'mAPC',0,'InitialAmountUnits','cell', 'Notes', 'Number of mature antigen presenting cells in the lymph node');
-c = addspecies(model.Compartment(3),'c',0,'InitialAmountUnits','molarity', 'Notes', 'Concentration of maturation cytokines in the tumour');
 
 % Add Parameters
 k_APC_mat = addparameter(model,'k_APC_mat',params.k_APC_mat.Value,'ValueUnits',params.k_APC_mat.Units, 'Notes', 'Maximum rate of APC maturation ');
@@ -43,24 +44,30 @@ k_mAPC_death.UserData.Source = params.k_mAPC_death.Notes;
     k_mAPC_death.UserData.derivedFrom = params.k_mAPC_death.derivedFrom;
 APC0_T = addparameter(model,'APC0_T',params.APC0_T.Value,'ValueUnits',params.APC0_T.Units, 'Notes', 'Steady state density of CD103+ APCs in the tumor, calculated to fit basal APC equal to 26000/cm^3 from (Lavin 2017, PMID: 28475900)');
 APC0_LN = addparameter(model,'APC0_LN',params.APC0_LN.Value,'ValueUnits',params.APC0_LN.Units, 'Notes', 'Steady state density of all APC subtypes in the LN (Catron 2004, PMID: 15357945)- divided by 10 to only take CD103+ based on (Lavin 2017, PMID: 28475900)');
-k_c = addparameter(model,'k_c',params.k_c.Value,'ValueUnits',params.k_c.Units, 'Notes', 'Cytokine rate constant ');
-k_c.UserData.Source = params.k_c.Notes;
-    k_c.UserData.derivedFrom = params.k_c.derivedFrom;
-c0 = addparameter(model,'c0',params.c0.Value,'ValueUnits',params.c0.Units, 'Notes', 'Baseline cytokine concentration ');
-c0.UserData.Source = params.c0.Notes;
-    c0.UserData.derivedFrom = params.c0.derivedFrom;
-c50 = addparameter(model,'c50',params.c50.Value,'ValueUnits',params.c50.Units, 'Notes', 'Cytokine concentration for half-maximal APC maturation ');
-c50.UserData.Source = params.c50.Notes;
-    c50.UserData.derivedFrom = params.c50.derivedFrom;
-DAMPs = addparameter(model,'DAMPs',params.DAMPs.Value,'ValueUnits',params.DAMPs.Units, 'Notes', 'Concentration of cytokines released per dying cancer cell ');
-DAMPs.UserData.Source = params.DAMPs.Notes;
-    DAMPs.UserData.derivedFrom = params.DAMPs.derivedFrom;
 n_sites = addparameter(model,'n_sites_APC',params.n_sites_APC.Value,'ValueUnits',params.n_sites_APC.Units, 'Notes', 'Maxium number of T Cells an APC can interact with ');
 n_sites.UserData.Source = params.n_sites_APC.Notes;
     n_sites.UserData.derivedFrom = params.n_sites_APC.derivedFrom;
 
+% DAMP-mediated APC maturation parameters
+% R_Tcell (Rule 5, defined in simbio_init) accumulates total cancer death rate;
+% H_DAMP converts this to a [0,1] maturation signal
+DAMP_50 = addparameter(model,'DAMP_50',params.DAMP_50.Value,'ValueUnits',params.DAMP_50.Units, 'Notes', 'Half-maximal tumor death rate for DAMP-mediated APC maturation');
+DAMP_50.UserData.Source = params.DAMP_50.Notes;
+    DAMP_50.UserData.derivedFrom = params.DAMP_50.derivedFrom;
+H_DAMP = addparameter(model,'H_DAMP',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for DAMP-mediated APC maturation (uses R_Tcell = total cancer death rate)');
+
+% TGFb inhibition of APC maturation (PDAC-specific: TGFb-rich stroma suppresses DC function)
+TGFb_50_APC = addparameter(model,'TGFb_50_APC',params.TGFb_50_APC.Value,'ValueUnits',params.TGFb_50_APC.Units, 'Notes', 'Half-maximal TGFb for inhibition of APC maturation');
+TGFb_50_APC.UserData.Source = params.TGFb_50_APC.Notes;
+    TGFb_50_APC.UserData.derivedFrom = params.TGFb_50_APC.derivedFrom;
+H_TGFb_APC = addparameter(model,'H_TGFb_APC',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for TGFb inhibition of APC maturation');
+
+% Rules for DAMP and TGFb Hill functions
+addrule(model,'H_DAMP = R_Tcell/(R_Tcell+DAMP_50)','repeatedAssignment');
+addrule(model,'H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)','repeatedAssignment');
+
 % Add Reactions
-% APC Reacruitment/Death in the Tumour
+% APC Recruitment/Death in the Tumour
 reaction = addreaction(model,'null -> V_T.APC');
     set(reaction,'ReactionRate','k_APC_death*(APC0_T*V_T-V_T.APC)');
     set(reaction,'Notes','APC recruitment/death in the tumour');
@@ -69,9 +76,11 @@ reaction = addreaction(model,'null -> V_LN.APC');
     set(reaction,'ReactionRate','k_APC_death*(APC0_LN*V_LN-V_LN.APC)');
     set(reaction,'Notes','APC recruitment/death in LN');
 % APC Maturation
+% OR logic: either DAMPs (bootstrap) or IL-12 (amplification) can drive maturation.
+% Inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by macrophage_module.
 reaction = addreaction(model,'V_T.APC -> V_T.mAPC');
-    set(reaction,'ReactionRate','k_APC_mat*c/(c+c50)*V_T.APC');
-    set(reaction,'Notes','APC maturation in the tumour');
+    set(reaction,'ReactionRate','k_APC_mat*V_T.APC*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
+    set(reaction,'Notes','APC maturation in the tumour (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % APC Migration to LN
 reaction = addreaction(model,'V_T.mAPC -> V_LN.mAPC');
     set(reaction,'ReactionRate','k_APC_mig*V_T.mAPC');
@@ -84,14 +93,6 @@ reaction = addreaction(model,'V_T.mAPC -> null');
 reaction = addreaction(model,'V_LN.mAPC -> null');
     set(reaction,'ReactionRate','k_mAPC_death*V_LN.mAPC');
     set(reaction,'Notes','mAPC death in the lymph node');
-% Baseline Cytokine Secretion/Degradation
-reaction = addreaction(model,'null -> V_T.c');
-    set(reaction,'ReactionRate','k_c*(c0-V_T.c)');
-    set(reaction,'Notes','Baseline cytokine secretion/degradation');
-% Cytokine Release in Response to the Tumour
-reaction = addreaction(model,'null -> V_T.c');
-    set(reaction,'ReactionRate','R_Tcell*DAMPs');
-    set(reaction,'Notes','Cytokine release in response to the tumour');
 
 % Update Hill Functions for APCs
 addrule(model,'H_APC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');

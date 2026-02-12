@@ -219,37 +219,9 @@ if (exist('cancer_types','var'))
     end
 end
 
-% Update Treg-mediated Teff exhaustion and APC maturation
-idx = [];
+% Update Treg-mediated Teff exhaustion (IL-10 amplifies Treg suppression)
 for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg'))
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10'];
-    elseif strcmp(model.reaction(i).reaction, 'V_T.APC -> V_T.mAPC') && ~isempty(strfind(model.reaction(i).ReactionRate, 'c/(c+c50)'))
-        model.reaction(i).ReactionRate = 'k_APC_mat*V_T.APC*H_IL12*(1-H_IL10)';
-    elseif strcmp(model.reaction(i).reaction, 'null -> V_T.c')
-        idx = [idx i];
     end
 end
-delete(model.reaction(idx))
-
-idx = [];
-for i = 1:length(model.parameters)
-    if strcmp(model.parameters(i).Name, 'k_c')
-        idx = [idx i];
-    elseif strcmp(model.parameters(i).Name, 'DAMPs')
-        idx = [idx i];
-    elseif strcmp(model.parameters(i).Name, 'c50')
-        idx = [idx i];
-    elseif strcmp(model.parameters(i).Name, 'c0')
-        idx = [idx i];
-    end
-end
-delete(model.parameters(idx))
-
-idx = [];
-for i = 1:length(model.species)
-    if strcmp(model.species(i).Name, 'c')
-        idx = [idx i];
-    end
-end
-delete(model.species(idx))

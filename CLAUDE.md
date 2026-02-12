@@ -120,12 +120,13 @@ When adding new biological mechanisms (e.g., chemokine pathways, cell recruitmen
 - Ensure compatibility with existing PDAC parameters
 
 ### Module Assembly Caveats
-The macrophage module (`macrophage_module.m`) rewrites parts of the APC module at assembly time:
-- **Replaces** APC maturation from DAMP-driven (`c/(c+c50)`) to IL-12/IL-10-driven (`H_IL12*(1-H_IL10)`)
-- **Deletes** species `c`, parameters `DAMPs`, `k_c`, `c50`, `c0`
-- **Consequence**: any mechanism added to the APC module that uses these will be silently removed
+The macrophage module (`macrophage_module.m`) modifies reactions from earlier modules at assembly time:
+- **Appends** `*H_IL10` to Treg-mediated CD8 exhaustion reaction rate
+- Creates IL-12, IL-10, IFNg species and Hill functions used by APC_module's maturation formula
 
-The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed (as in Phase 6: `k_C_CD8` → `k_C_Tcell_eff`), the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
+APC maturation logic (DAMP+IL-12 OR, IL-10+TGFb inhibition) is self-contained in `APC_module.m`. The macrophage module provides the cytokine Hill functions (`H_IL12`, `H_IL10`) that appear in the APC maturation rate expression, but does not modify it.
+
+The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
 
 See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.
 
@@ -170,7 +171,6 @@ run scripts/PSA_analyze_patients
 
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `scenarios/pdac_priors.csv` - Default prior distributions for SBI
 - `scenarios/pdac_priors_wide.csv` - Wide priors (σ=1.5) for initial exploration
 - `scenarios/pdac_priors_tuned.csv` - Tuned priors with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions

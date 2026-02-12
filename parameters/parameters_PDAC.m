@@ -515,22 +515,19 @@ params.APC0_T.Notes = '(Lavin 2017, PMID: 28475900)';
 params.APC0_LN.Value = 1.2e6;
 params.APC0_LN.Units = 'cell/milliliter';
 params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
-% Cytokine Time Constant
-params.k_c.Value = 2.0;
-params.k_c.Units = '1/day';
-params.k_c.Notes = '(Chen 2014, PMID: 25184733)';
-% Baseline Cytokine Concentration
-params.c0.Value = 1.0e-9;
-params.c0.Units = 'molarity';
-params.c0.Notes = '(Chen 2014, PMID: 25184733)';
-% Cytokine Concentration for Half-Maximal APC Maturation
-params.c50.Value = 1.0e-9;
-params.c50.Units = 'molarity';
-params.c50.Notes = '(Chen 2014, PMID: 25184733)';
-% Concentration of Cytokines Released by Cancer Cell Death
-params.DAMPs.Value = 1.34e-14;
-params.DAMPs.Units = 'mole/cell';
-params.DAMPs.Notes = '(Milo 2013, PMID: 24114984, Ponomarenko 2016, PMID: 27298622)';
+% Half-maximal tumor death rate for DAMP-mediated APC maturation
+% At baseline: ~1e6 cells * 0.01/day death rate = 1e4 cells/day
+% DAMP_50 set to baseline death rate so DAMPs provide moderate signal at steady state
+params.DAMP_50.Value = 1e4;
+params.DAMP_50.Units = 'cell/day';
+params.DAMP_50.Notes = 'Estimated from baseline PDAC tumor death rate';
+params.DAMP_50.derivedFrom = {};
+% Half-maximal TGFb for inhibition of APC maturation
+% Same sensitivity as macrophage polarization (TGFb_50 = 0.07 nM)
+params.TGFb_50_APC.Value = 0.07;
+params.TGFb_50_APC.Units = 'nanomolarity';
+params.TGFb_50_APC.Notes = 'Estimated; DCs sensitive to TGFb-mediated suppression (Batlle & Massague 2019, PMID: 30580966)';
+params.TGFb_50_APC.derivedFrom = {};
 % Maximum Number of T Cells an APC can Interact with
 params.n_sites_APC.Value = 10;
 params.n_sites_APC.Units = 'dimensionless';
