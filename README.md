@@ -146,10 +146,9 @@ The `scenarios/` directory contains prior distribution files for simulation-base
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `pdac_priors_wide.csv` | Wide priors with σ=1.5 | Initial exploration, identifiability testing |
 | `pdac_priors_tuned.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
 
-The tuned priors use narrower distributions (σ=0.5) for well-characterized parameters (e.g., cytokine degradation rates) and wider distributions (σ=1.0-1.2) for PDAC-specific parameters with higher uncertainty (e.g., T cell clonal diversity, tumor diameter at diagnosis).
+The priors use narrower distributions (σ=0.5) for well-characterized parameters (e.g., cytokine degradation rates) and wider distributions (σ=1.0-1.2) for PDAC-specific parameters with higher uncertainty (e.g., T cell clonal diversity, tumor diameter at diagnosis).
 
 ## Calibration Targets
 

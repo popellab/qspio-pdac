@@ -171,8 +171,7 @@ run scripts/PSA_analyze_patients
 
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `scenarios/pdac_priors_wide.csv` - Wide priors (σ=1.5) for initial exploration
-- `scenarios/pdac_priors_tuned.csv` - Tuned priors with parameter-specific σ values
+- `scenarios/pdac_priors_tuned.csv` - Prior distributions for SBI with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions
 - `scenarios/test_statistics/*.csv` - Observables for different scenarios
   - `baseline_no_treatment.csv` - 30 baseline TME metrics at day 7
