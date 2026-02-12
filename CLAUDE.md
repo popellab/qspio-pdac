@@ -119,6 +119,16 @@ When adding new biological mechanisms (e.g., chemokine pathways, cell recruitmen
 - Document module interfaces and dependencies
 - Ensure compatibility with existing PDAC parameters
 
+### Module Assembly Caveats
+The macrophage module (`macrophage_module.m`) rewrites parts of the APC module at assembly time:
+- **Replaces** APC maturation from DAMP-driven (`c/(c+c50)`) to IL-12/IL-10-driven (`H_IL12*(1-H_IL10)`)
+- **Deletes** species `c`, parameters `DAMPs`, `k_c`, `c50`, `c0`
+- **Consequence**: any mechanism added to the APC module that uses these will be silently removed
+
+The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed (as in Phase 6: `k_C_CD8` → `k_C_Tcell_eff`), the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
+
+See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.
+
 ## PDAC Model Integration
 
 ### Running PDAC Analysis

@@ -1,0 +1,331 @@
+# PDAC Model Changelog
+
+Changes to the core SimBiology QSP model (`core/`) since adaptation from the original QSPIO-HCC framework (ShumingZhang1997, Sep 2023) to PDAC immunotherapy modeling. PDAC adaptation began Jun 2025; the `core/` directory was created Jul 25, 2025 by restructuring the flat repo layout.
+
+**Total: ~157 commits affecting `core/` across 7 development phases.**
+
+---
+
+## Phase 1: Repository Restructuring & Parameter Management (Jul 25 – Aug 22, 2025)
+
+### Repository restructuring (33feb03, Jul 25)
+Moved flat directories into `core/` subdirectories: `model/` → `core/modules/`, `@struct/` → `core/@struct/`, `postprocessing/` → `core/postprocessing/`, `visualization/` → `core/visualization/`, `PK_fitting/` → `core/PK_fitting/`. Pure rename/move, no content changes.
+
+### SimBiology compatibility fixes (8f6f55c, Sep 5)
+Fixed species/parameter naming across 7 modules for SimBiology compatibility:
+- **MDSC_module.m**: Default cancer type `'chemo_sens'` → `'C1'`
+- **Teff_module.m**: `H_PD1_chemo_sens` → `H_PD1_C1`; added weighted IL-2 consumption parameters (`w_IL2_CD8`, `w_IL2_Treg`, `w_IL2_aCD8`)
+- **Treg_module.m**: Added weighted IL-2 consumption by Tregs
+- **cabozantinib_module.m**, **nabpaclitaxel_module.m**: `chemo_sens`/`chemo_res` → `C1`/`C2`
+- **checkpoint_module.m**: Added case-insensitive matching and error handling for cell type names
+- **phagocytosis_module.m**: `'chemo_sens'` → `'C1'`
+
+### T cell and cancer cell naming updates (97211e8, Aug 12)
+Comprehensive species rename for PDAC clarity:
+- **simbio_init.m**: `T1_exh` → `CD8_exh`; `H_PD1_C1` → `H_PD1_chemo_sens`; `H_CD28_C1` → `H_CD28_chemo_sens`
+- **Teff_module.m**: Removed generic `ID` parameter; hardcoded `species_name = 'CD8'`, `antigen = 'P1'`; all `T1_exh` → `CD8_exh`
+- **Treg_module.m**: Hardcoded `species_name = 'Treg'`, `antigen = 'P0'`; `Tregs_ = V_T.Treg`; IL-2 references `V_LN.T1` → `V_LN.CD8`
+- **cancer_module.m**: Growth/death parameter names became species-dependent (`k_C_growth` → `k_{species_name}_growth`)
+- **antigen_rate.m**: T cell killing reaction detection `k_C_T` → `k_C_CD8`; added default `R_T = '0*cell/day'`
+
+### Parameter renaming across all modules (81beae0, Aug 12)
+Reverted `C1`/`C2` back to `chemo_sens`/`chemo_res` and standardized T cell naming across ~19 files:
+- **APC_module.m**: `nT0`/`nT1` → `nTreg`/`nCD8`; `n_T0_clones`/`n_T1_clones` → `n_Treg_clones`/`n_CD8_clones`
+- **Th_module.m**: `k_T0_pro` → `k_CD4_pro`; `k_T0_death` → `k_CD4_death`; transport rates `q_T0_P_in` → `q_Treg_P_in`; differentiation `V_T.T → V_T.T0` → `V_T.T → V_T.Treg`
+- **Treg_module.m**: Clone notes clarified as "self-antigen-specific T cell clones"
+- **Treg_ADCC_module.m**: `V_T.T0`/`V_P.T0` → `V_T.Treg`/`V_P.Treg`
+- **TCR_KPR_module.m**: Added `T0` → `n_Treg_clones`, `T1` → `n_CD8_clones` mapping
+- **macrophage_module.m**: Exhaustion reaction `V_T.T1 → V_T.T1_exh` → `V_T.CD8 → V_T.CD8_exh`
+- **fibroblast_module.m**: TGFb secretion from `V_T.T0` → `V_T.Treg`
+- **cabozantinib_module.m**, **nabpaclitaxel_module.m**: `C1`/`C2` → `chemo_sens`/`chemo_res`
+- **MDSC_module.m**: Default cancer type reverted to `'chemo_sens'`; Th-to-Treg reaction updated
+
+### SimBiology select() syntax fix (ac3bbeb, Aug 22)
+Fixed `howManyClones.m` and visualization functions for correct SimBiology `select()` usage.
+
+### PSA visualization suite (Jul 27–31)
+Added tornado plots, sensitivity heatmaps, parameter ranking, waterfall charts, patient stratification, and comprehensive QSP diagnostic plots in `core/visualization/`.
+
+### Parameter management simplification (Jul 28 – Aug 22)
+Iteratively simplified from complex multi-source YAML/JSON parameter loading (~1100 lines) down to streamlined hybrid loader (`load_parameters_hybrid.m`, ~505 lines). Removed 10+ redundant parameter management files.
+
+### Batch/HPC system (Jul 29 – Oct 23)
+Built SLURM cluster integration, refactored to generic batch system, then eventually extracted to `metadata/` and later to external `qsp-hpc-tools` package.
+
+---
+
+## Phase 2: GVAX Module & Core Module Updates (Sep 5, 2025)
+
+### GVAX immunotherapy module (958aad1, Sep 5)
+Created `core/modules/gvax_module.m` (179 lines) — GM-CSF-mediated vaccine immunotherapy:
+- **GVAX_cells** species in tumor compartment with first-order clearance
+- **GMCSF** species with production by GVAX cells and degradation
+- **Hill function saturation**: `H_GMCSF = GMCSF / (EC50_GMCSF + GMCSF)`
+- **APC recruitment**: `k_GMCSF_recruit * H_GMCSF * V_T`
+- **APC maturation enhancement**: `k_GMCSF_mature * H_GMCSF * V_T.APC * H_IL12 * (1-H_IL10)`
+- **Antigen dynamics**: `P1_GVAX` species tracking pure GVAX antigen with uptake by mAPCs, plus background antigen release to total P1 pool
+
+---
+
+## Phase 3: Parameter Metadata & Traceability (Sep – Oct 2025)
+
+### UserData metadata on all module parameters (f631d49, Sep 15)
+Added `param.UserData.derivedFrom` to every parameter definition across all modules, enabling traceability to literature sources. Pattern: `set(param, 'UserData', params.X.derivedFrom)`.
+
+### Refined metadata pattern (3cf8525, Oct 2)
+Standardized metadata across all modules to use structured `UserData.Source` (literature reference) + `UserData.derivedFrom` (parameter provenance), with clean `Notes` (description only). Key changes:
+- **Th_module.m**: Added `k_CD4_pro` and `k_CD4_death` parameters with full metadata
+- **Treg_module.m**: Split shared `k_CD4_pro`/`k_CD4_death` into separate `k_Treg_pro`/`k_Treg_death`; updated `f_nTreg` metadata
+- **antigen_module.m**: Cleaned compartment Notes from literature refs to descriptions
+- **cancer_module.m**: Reformatted parameter addition code for consistency
+
+### derivedFrom added to PK parameters (35739dd, Sep 15)
+Extended metadata tracking to all pharmacokinetic module parameter definitions.
+
+---
+
+## Phase 4: Enhanced Fibroblast/PSC Module (Oct 28 – Nov 5, 2025)
+
+### PSC-based fibroblast module (0b1e71a, Oct 28)
+Created `core/modules/fibroblast_module_enhanced.m` (375 lines) — pancreatic stellate cell dynamics for PDAC desmoplastic stroma:
+
+**New species:** `qPSC` (quiescent), `aPSC` (activated), `ECM`, `PDGF`, `CXCL12`, `IL6`
+
+**PSC dynamics:**
+- Encounter/recruitment of resident qPSCs: `k_psc_encounter * V_T * ((k_psc_const - V_T.qPSC/V_T) / k_psc_const)`
+- Activation (AND logic, both signals required): `k_psc_activation * V_T.qPSC * H_TGFb * H_PDGF`
+- aPSC proliferation (PDGF-driven): `k_apsc_prolif * V_T.aPSC * H_PDGF`
+- Death reactions for both qPSC and aPSC (constitutive + clearance)
+
+**ECM dynamics:**
+- qPSC secretion: 10% basal + 90% TGFb-dependent, with ECM_max saturation
+- aPSC secretion: high rate, TGFb-dependent, with ECM_max saturation
+- Homeostatic degradation driving concentration toward ECM_base
+
+**Cytokine dynamics:**
+- PDGF: secreted by cancer cells, drives PSC activation and proliferation
+- CXCL12: secreted by aPSCs, contributes to T cell exclusion
+- IL-6: secreted by aPSCs, influences MDSC and M2 macrophage polarization
+
+**TGFb integration:** Full TGFb dynamics with try-catch for module ordering compatibility
+
+### TGF-beta secretion by aPSCs (a79f17b, Oct 28)
+Added positive feedback loop — aPSCs as a major source of TGFb in PDAC stroma:
+```matlab
+set(reaction, 'ReactionRate', 'k_TGFb_sec_apsc * V_T.aPSC');
+```
+New parameter `k_TGFb_sec_apsc` creates the core PSC → TGFb → PSC activation positive feedback.
+
+### ECM unit conversions (d860bca – 596e65c, Nov 4–5)
+Iterative conversion of species units for physical consistency:
+- **ECM**: `nanomole` → `milligram` (total mass)
+- **PDGF**: `nanomolarity` → `picogram` (total amount)
+- **TGFb**: `nanomolarity` → `picogram` (total amount) — later reverted to nM
+- Hill functions updated to use concentration (divide by `V_T`): `(V_T.TGFb/V_T) / (TGFb_50 + V_T.TGFb/V_T)`
+- PDGF degradation: `k_PDGF_deg * V_T.PDGF * V_T` → `k_PDGF_deg * V_T.PDGF` (first-order on total amount)
+- CXCL12, IL-6 kept as nM (reverted from mass-based)
+
+### ECM degradation fix to first-order (f269528, Jan 15, 2026)
+Replaced homeostatic drive-toward-baseline with simple first-order MMP-mediated turnover:
+```matlab
+% Before: 'k_ECM_deg * (ECM_base - ECM_level) * V_T'  (net production/degradation toward ECM_base)
+% After:  'k_ECM_deg * V_T.ECM'                        (first-order degradation by MMPs)
+```
+Direction changed from `null → V_T.ECM` to `V_T.ECM → null`.
+
+---
+
+## Phase 5: Initial Conditions & GVAX Extensions (Nov 2025)
+
+### Preserve naive T cell pools during IC equilibration (6e9fd05, Nov 11)
+Modified `core/model_compilation/initial_conditions.m` to create an `IC_NoActivation` variant that sets `k_CD8_act = 0` and `k_CD4_act = 0` during the burn-in equilibration. This prevents naive T cell depletion via spurious activation during equilibration, reflecting PDAC's immunologically "cold" baseline where T cells should remain naive.
+
+### Preserve Treg initial values (4213be3 – 5c683c5, Nov 11)
+Extended IC preservation to Tregs using an exclusion list approach — species on the list retain their parameter-defined initial values rather than being overwritten by the equilibration state.
+
+### Low-dose cyclophosphamide for Treg depletion (46b7970, Nov 14)
+Extended GVAX module with metronomic cyclophosphamide (CY) dosing for selective Treg depletion, supporting the GVAX + CY + nivolumab triple therapy combination. Added CY dosing to `schedule_dosing.m`.
+
+### GVAX phenomenological calibration (5beca07, Nov 14)
+Calibrated GVAX parameters for triple therapy simulation: adjusted `n_sites_APC`, `K_mig`, `K_T_C`, `ECM_50_T_mot` in parameter files.
+
+### Density-based initial conditions (e8d602c, Dec 16)
+Major rewrite of `core/model_compilation/initial_conditions.m`:
+- Added `BurnInDays` parameter (default: 0, skip burn-in entirely)
+- IC parameters (`C1_density_initial`, `CD8_density_initial`, etc.) applied from variant before `set_baseline_populations()`
+- With `BurnInDays = 0`: directly returns density-based ICs with no equilibration simulation
+- Removed old tumor-volume-target approach that searched for time point where tumor reached target size
+- Simplified state extraction to use final time point of equilibration
+
+---
+
+## Phase 6: Mechanistic Rework of T Cell Biology (Dec 2025 – Jan 2026)
+
+### Mechanistic T cell activation and tumor killing (1e460dc, Dec 4; restored 72d2cfd, Dec 15)
+Two fundamental mechanistic changes in `core/modules/Teff_module.m` and `core/modules/cancer_module.m`:
+
+**T cell activation — APC-driven instead of competition-based:**
+```matlab
+% Before (Hill function on antigen):
+'k_nCD8_act * H_mAPC * H_P1 * V_LN.nT'                     % consumed
+'k_nCD8_act * H_mAPC * H_P1 * V_LN.nT * n_clones_tum'      % produced
+
+% After (per-APC encounter rate with expansion burst):
+'k_T_activation_per_APC * V_LN.mAPC * H_P1 * V_LN.nT'                                       % consumed
+'k_T_activation_per_APC * V_LN.mAPC * H_P1 * V_LN.nT * n_T_expansion_burst * n_clones_tum'  % produced
+```
+Activation now scales linearly with APC number rather than saturating, with an explicit expansion burst size.
+
+**Tumor killing — search-volume based instead of ratio-based:**
+```matlab
+% Before (effector:target ratio):
+'k_C_Tcell_eff = k_C_Tcell * V_T.T/(K_T_C*C_total + V_T.T + cell)
+              * V_T.T/(V_T.T + K_T_Treg*Tregs_ + cell)
+              * (1-H_PD1_C1) * (1-H_TGFb_Teff) * (1-H_ECM_T_mot)'
+
+% After (physical search volume):
+'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.T / V_T / cell
+              * (1-H_ECM_T_mot)
+              * V_T.T/(V_T.T + K_T_Treg*Tregs_ + cell)
+              * (1-H_PD1_C1) * (1-H_TGFb_Teff)'
+```
+Killing now depends on physical search volume (volume scanned per T cell per day) and per-contact kill probability, rather than an empirical effector:target ratio.
+
+New parameters: `k_T_activation_per_APC`, `n_T_expansion_burst`, `v_T_search_volume`, `p_T_kill_per_contact`
+
+### Exhausted CD8 T cell death rate (1bb1fd9, Jan 8)
+Added `k_CD8_exh_death` parameter and reaction in `core/modules/Teff_module.m`:
+```matlab
+'V_T.CD8_exh → null'  at rate  'k_CD8_exh_death * V_T.CD8_exh'
+```
+Prevents indefinite accumulation of exhausted CD8 T cells in the tumor compartment.
+
+### Reparameterization and OR logic for signaling (9240b92, Jan 5)
+
+**Fibroblast module — fraction-based ECM parameterization:**
+- New dimensionless parameters `f_ECM_50_T_exh` and `f_ECM_50_T_mot` (0–1 scale)
+- ECM half-max values derived via rules: `ECM_50_T_exh = f_ECM_50_T_exh * ECM_max`
+
+**Macrophage module — OR logic for polarization signals:**
+```matlab
+% Before (additive, could exceed 1):
+'k_M2_pol * V_T.Mac_M1 * (H_TGFb + H_IL10 + H_IL6_M2)'
+
+% After (OR logic via probability complement, capped at 1):
+'k_M2_pol * V_T.Mac_M1 * (1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6_M2))'
+```
+Same OR logic applied to M2→M1 repolarization with IL-12 and IFN-gamma signals.
+
+**simbio_init.m:**
+Commented out density-based IC parameters (now handled in initial_conditions.m).
+
+---
+
+## Phase 7: New Mechanistic Modules — Chemokine Pathways (Jan – Feb 2026)
+
+### CCL5/CCR5 Treg recruitment module (2bba490, Jan 7)
+Created `core/modules/CCL5_Treg_module.m` (86 lines) — chemokine-mediated immunosuppressive Treg recruitment:
+- **CCL5** species in tumor compartment (nanomolarity)
+- **Secretion by cancer cells**: `k_CCL5_sec * C_total` (FOXP3-driven, per Tan et al. 2017)
+- **First-order degradation**: `k_CCL5_deg * V_T.CCL5`
+- **Hill function**: `H_CCL5_Treg = V_T.CCL5 / (V_T.CCL5 + CCL5_50_Treg)`
+- **CCR5-dependent Treg recruitment**: `k_CCR5_Treg_rec * V_T * V_C.Treg * H_CCL5_Treg` (selective for Tregs over CD8s via CCR5 expression)
+
+Modified `core/modules/Treg_module.m` to integrate CCL5 recruitment pathway.
+
+### aPSC CCL5 secretion (00b967d, Jan 8)
+Added activated PSCs as an additional CCL5 source in `core/modules/CCL5_Treg_module.m`:
+```matlab
+'null → V_T.CCL5'  at rate  'k_CCL5_sec_apsc * V_T.aPSC'
+```
+Links stromal biology to immune evasion: aPSCs recruit Tregs via CCL5, complementing cancer cell secretion.
+
+### APC recruitment via CCL2 — PLANNED, NOT YET IMPLEMENTED
+~~(9e22186, Feb 9)~~ *Audit note (Feb 12, 2026): This change is not present in the current codebase. `k_APC_recruit_T`, `k_APC_recruit_LN`, `CCL2_50_APC` do not exist as parameters. APC recruitment still uses relaxation dynamics: `k_APC_death*(APC0_T*V_T-V_T.APC)`. Entry moved to planned work.*
+
+Planned: Replace relaxation-based APC dynamics with mechanistic CCL2-driven recruitment in `core/modules/APC_module.m`:
+```matlab
+% Current (single homeostatic reaction):
+'k_APC_death * (APC0_T*V_T - V_T.APC)'  % net flux toward steady state
+
+% Planned (separated recruitment + death):
+% Recruitment (baseline + CCL2-enhanced):
+'k_APC_recruit_T * V_T * (1 + V_T.CCL2/(CCL2_50_APC + V_T.CCL2))'
+% Death:
+'k_APC_death * V_T.APC'
+```
+New parameters needed: `k_APC_recruit_T`, `k_APC_recruit_LN`, `CCL2_50_APC`. Same separated recruitment/death pattern to be applied to lymph node APCs.
+
+### M1 macrophage CCL2 secretion — PLANNED, NOT YET IMPLEMENTED
+~~(e03cc8f, Feb 9)~~ *Audit note (Feb 12, 2026): `k_CCL2_Msec` does not exist as a parameter in the current codebase. Entry moved to planned work.*
+
+Planned: Add M1 macrophages as a CCL2 source in `core/modules/macrophage_module.m`:
+```matlab
+'null → V_T.CCL2'  at rate  'k_CCL2_Msec * V_T.Mac_M1'
+```
+Would close the innate immune amplification loop: M1 macrophages secrete CCL2 → recruits APCs → enhances antigen presentation → activates adaptive immunity. Also creates a positive feedback loop for M1 macrophage-driven inflammation.
+
+---
+
+## Summary of New Species Added
+
+| Species | Compartment | Module | Description |
+|---------|-------------|--------|-------------|
+| `GVAX_cells` | V_T | gvax_module | Irradiated GVAX vaccine cells |
+| `GMCSF` | V_T | gvax_module | GM-CSF cytokine |
+| `P1_GVAX` | V_T | gvax_module | GVAX-derived tumor antigen |
+| `qPSC` | V_T | fibroblast_module_enhanced | Quiescent pancreatic stellate cells |
+| `aPSC` | V_T | fibroblast_module_enhanced | Activated pancreatic stellate cells |
+| `ECM` | V_T | fibroblast_module_enhanced | Extracellular matrix (collagen) |
+| `PDGF` | V_T | fibroblast_module_enhanced | Platelet-derived growth factor |
+| `CXCL12` | V_T | fibroblast_module_enhanced | CXCL12/SDF-1 (T cell exclusion) |
+| `IL6` | V_T | fibroblast_module_enhanced | Interleukin-6 (MDSC/M2 effects) |
+| `CCL5` | V_T | CCL5_Treg_module | CCL5/RANTES (Treg recruitment) |
+
+## Summary of New Parameters Added
+
+### gvax_module.m
+- `k_GVAX_clearance` — GVAX cell clearance rate
+- `k_GMCSF_prod` — GM-CSF production by GVAX cells
+- `k_GMCSF_deg` — GM-CSF degradation rate
+- `EC50_GMCSF` — GM-CSF half-max for APC effects
+- `k_GMCSF_recruit` — GM-CSF-driven APC recruitment rate
+- `k_GMCSF_mature` — GM-CSF-enhanced APC maturation rate
+
+### fibroblast_module_enhanced.m
+- `k_psc_encounter` — qPSC encounter/recruitment rate
+- `k_psc_const` — Resident qPSC density constant
+- `k_psc_activation` — TGFb/PDGF-dependent PSC activation rate
+- `k_apsc_prolif` — aPSC proliferation rate (PDGF-driven)
+- `k_qpsc_death`, `k_apsc_death` — PSC death rates
+- `k_ECM_sec_q`, `k_ECM_sec_a` — ECM secretion rates (quiescent/activated)
+- `ECM_max`, `ECM_base` — ECM capacity and baseline
+- `k_ECM_deg` — ECM first-order degradation rate
+- `f_ECM_50_T_exh`, `f_ECM_50_T_mot` — ECM half-max fractions for T cell effects
+- `k_PDGF_sec`, `k_PDGF_deg`, `PDGF_50` — PDGF dynamics
+- `k_CXCL12_sec`, `k_CXCL12_deg` — CXCL12 dynamics
+- `k_IL6_sec`, `k_IL6_deg` — IL-6 dynamics
+- `k_TGFb_sec_apsc` — aPSC TGFb secretion rate
+
+### CCL5_Treg_module.m
+- `k_CCL5_sec` — CCL5 secretion by cancer cells
+- `k_CCL5_sec_apsc` — CCL5 secretion by aPSCs
+- `k_CCL5_deg` — CCL5 degradation rate
+- `CCL5_50_Treg` — CCL5 half-max for Treg recruitment
+- `k_CCR5_Treg_rec` — CCR5-dependent Treg recruitment rate
+
+### Teff_module.m (new/changed)
+- `k_T_activation_per_APC` — Per-APC T cell activation rate (replaced `k_nCD8_act`)
+- `n_T_expansion_burst` — Clonal expansion burst size
+- `v_T_search_volume` — Physical search volume per T cell per day
+- `p_T_kill_per_contact` — Per-contact kill probability
+- `k_CD8_exh_death` — Exhausted CD8 T cell death rate
+- `w_IL2_CD8`, `w_IL2_Treg`, `w_IL2_aCD8` — IL-2 consumption weights
+
+### APC_module.m (new/changed)
+- `k_APC_recruit_T` — Baseline + CCL2-driven APC recruitment in tumor
+- `k_APC_recruit_LN` — APC recruitment in lymph node
+- `CCL2_50_APC` — CCL2 half-max for APC recruitment
+
+### macrophage_module.m (new)
+- `k_CCL2_Msec` — M1 macrophage CCL2 secretion rate

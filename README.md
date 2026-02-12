@@ -99,23 +99,25 @@ test_nivolumab_module
 
 ```
 ├── core/               # Core MATLAB functionality (shared framework)
-│   ├── modules/        # SimBiology therapy modules
+│   ├── modules/        # SimBiology therapy modules (GVAX, checkpoint, fibroblast, etc.)
 │   ├── visualization/  # Plotting and analysis functions
-│   ├── model_compilation/ # Model building utilities
+│   ├── model_compilation/ # Model building utilities (simbio_init, initial_conditions)
 │   ├── postprocessing/ # Analysis workflows
 │   └── utils/          # Helper functions
-├── projects/           # Cancer-specific implementations
-│   └── pdac_2025/      # PDAC-specific models and analysis
-│       ├── parameters/ # PDAC parameter files and distributions
-│       ├── batch_jobs/ # SSH cluster processing workflows
-│       ├── cache/      # Simulation result caching
-│       ├── PSA_*.m     # Population analysis scripts
-│       ├── gvax_module.m # PDAC-specific GVAX implementation
-│       ├── test_*.m    # PDAC module testing
-│       └── README.md   # PDAC project documentation
-├── tests/              # Test suite
+├── scripts/            # PDAC analysis and model scripts
+│   ├── immune_oncology_model_PDAC.m  # Main model assembly
+│   ├── PSA_*.m         # Population analysis scripts
+│   ├── test_*.m        # Module testing
+│   └── single_patient_validation.m
+├── parameters/         # PDAC parameter files and distributions
+├── scenarios/          # Scenario configs, priors, test statistics
+├── workflows/          # Python SBI/inference workflows
+├── metadata/           # Reusable utilities (simulation pooling, parameter management)
+├── metadata-storage/   # Calibration targets (YAMLs + derived CSVs)
+├── notes/              # Working notes, changelog, and planning documents
+├── tests/              # Python test suite (pytest)
 ├── startup.m           # Environment setup
-└── run_tests.m         # Test runner
+└── CLAUDE.md           # Development guide
 ```
 
 ## Requirements
