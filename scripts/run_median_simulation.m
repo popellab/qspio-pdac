@@ -143,55 +143,48 @@ if verbose
 end
 
 %% Configure dosing from scenario
+% YAML schema: dosing.drugs, dosing.GVAX_dose, dosing.nivolumab_dose, etc.
 dose_schedule = [];
+drugs = {};
 
-if ~is_baseline && isfield(scenario, 'drugs') && ~isempty(scenario.drugs)
-    drugs = scenario.drugs;
+if ~is_baseline && isfield(scenario, 'dosing') && isfield(scenario.dosing, 'drugs')
+    dosing_cfg = scenario.dosing;
+    drugs = dosing_cfg.drugs;
+    if ischar(drugs), drugs = {drugs}; end
+    % Promote to top-level for downstream use
+    scenario.drugs = drugs;
+
     if verbose
         fprintf('Configuring dosing: %s\n', strjoin(drugs, ', '));
     end
 
-    % Extract dosing parameters from scenario
-    dosing_params = scenario.dosing_parameters;
-
     patient_weight = 70;
     patient_bsa = 1.9;
+    if isfield(dosing_cfg, 'patientWeight'), patient_weight = dosing_cfg.patientWeight; end
+    if isfield(dosing_cfg, 'patientBSA'), patient_bsa = dosing_cfg.patientBSA; end
 
-    if isfield(scenario, 'patient_parameters')
-        if isfield(scenario.patient_parameters, 'patient_weight')
-            patient_weight = scenario.patient_parameters.patient_weight;
-        end
-        if isfield(scenario.patient_parameters, 'patient_bsa')
-            patient_bsa = scenario.patient_parameters.patient_bsa;
-        end
-    end
-
-    % Build dosing schedule
     dosing_args = {'patientWeight', patient_weight, 'patientBSA', patient_bsa};
 
     for d = 1:length(drugs)
         drug = drugs{d};
-
         switch upper(drug)
             case 'GVAX'
-                if isfield(dosing_params, 'GVAX_dose')
-                    [sched_start, sched_int, sched_repeat] = parse_schedule(dosing_params.GVAX_schedule);
-                    dosing_args = [dosing_args, 'GVAX_dose', dosing_params.GVAX_dose, ...
+                if isfield(dosing_cfg, 'GVAX_dose')
+                    [sched_start, sched_int, sched_repeat] = parse_schedule(dosing_cfg.GVAX_schedule);
+                    dosing_args = [dosing_args, 'GVAX_dose', dosing_cfg.GVAX_dose, ...
                                    'GVAX_schedule', [sched_start, sched_int, sched_repeat]]; %#ok<AGROW>
                 end
-
             case 'NIVOLUMAB'
-                if isfield(dosing_params, 'Nivolumab_dose')
-                    nivo_dose_per_kg = dosing_params.Nivolumab_dose / patient_weight;
-                    [sched_start, sched_int, sched_repeat] = parse_schedule(dosing_params.Nivolumab_schedule);
+                if isfield(dosing_cfg, 'nivolumab_dose')
+                    nivo_dose_per_kg = dosing_cfg.nivolumab_dose / patient_weight;
+                    [sched_start, sched_int, sched_repeat] = parse_schedule(dosing_cfg.nivolumab_schedule);
                     dosing_args = [dosing_args, 'nivolumab_dose', nivo_dose_per_kg, ...
                                    'nivolumab_schedule', [sched_start, sched_int, sched_repeat]]; %#ok<AGROW>
                 end
-
             case 'CY'
-                if isfield(dosing_params, 'Cy_dose')
-                    [sched_start, sched_int, sched_repeat] = parse_schedule(dosing_params.Cy_schedule);
-                    dosing_args = [dosing_args, 'Cy_dose', dosing_params.Cy_dose, ...
+                if isfield(dosing_cfg, 'Cy_dose')
+                    [sched_start, sched_int, sched_repeat] = parse_schedule(dosing_cfg.Cy_schedule);
+                    dosing_args = [dosing_args, 'Cy_dose', dosing_cfg.Cy_dose, ...
                                    'Cy_schedule', [sched_start, sched_int, sched_repeat]]; %#ok<AGROW>
                 end
         end
@@ -209,14 +202,15 @@ if ~is_baseline && isfield(scenario, 'drugs') && ~isempty(scenario.drugs)
 end
 
 %% Configure simulation time
+% YAML schema: sim_config.start_time, sim_config.stop_time
 if ~isempty(sim_time_input)
     sim_time = sim_time_input;
-elseif isfield(scenario, 'time_window') && ~isempty(scenario.time_window)
-    time_window = scenario.time_window;
-    if iscell(time_window)
-        time_window = [time_window{:}];
+elseif isfield(scenario, 'sim_config') && isfield(scenario.sim_config, 'stop_time')
+    t_start = 0;
+    if isfield(scenario.sim_config, 'start_time')
+        t_start = scenario.sim_config.start_time;
     end
-    sim_time = time_window(1):0.5:time_window(2);
+    sim_time = t_start:0.5:scenario.sim_config.stop_time;
 else
     sim_time = 0:0.5:100;
 end
@@ -225,14 +219,14 @@ if verbose
     fprintf('Simulation time: Day %.0f to %.0f\n', sim_time(1), sim_time(end));
 end
 
-%% Establish initial conditions
+%% Establish initial conditions via natural history evolution
 if verbose
-    fprintf('Establishing initial conditions...\n');
+    fprintf('Establishing initial conditions (evolve to diagnosis)...\n');
 end
-[model, ic_success, ~] = initial_conditions(model);
+[model, ic_success, ~] = evolve_to_diagnosis(model, 'Debug', verbose);
 
 if ~ic_success
-    error('Failed to establish initial conditions');
+    error('Failed to establish initial conditions via evolve_to_diagnosis');
 end
 
 %% Configure and run simulation

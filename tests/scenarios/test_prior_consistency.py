@@ -15,8 +15,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).parent.parent.parent
 PRIORS_FILES = [
     REPO_ROOT / "scenarios" / "pdac_priors.csv",
-    REPO_ROOT / "scenarios" / "pdac_priors_wide.csv",
-    REPO_ROOT / "scenarios" / "pdac_priors_tuned.csv",
 ]
 
 

@@ -126,8 +126,6 @@ test_nivolumab_module
 - MATLAB R2020b or later
 - SimBiology Toolbox
 - Statistics and Machine Learning Toolbox
-- Julia 1.10+ (for isolated system calibration with Turing.jl)
-
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.
@@ -172,21 +170,6 @@ The `clinical_outcomes.csv` provides calibration targets aligned with clinical t
 - **RECIST metrics**: Best % change, time to progression
 - **Survival**: Tumor doubling time, growth rate
 - **Biomarkers**: CD8/Treg ratio, exhaustion fraction, stromal barrier score
-
-### Isolated System Calibration (Turing.jl)
-
-For calibrating model parameters from isolated in vitro experiments, we use Julia/Turing.jl for Bayesian inference with autodiff through ODE solutions:
-
-```bash
-# Run calibration with parallel chains
-julia -t 4 --project=. scripts/calibrate_isolated_targets.jl
-```
-
-This approach:
-- Uses NUTS sampler with automatic differentiation through ODE solvers
-- Handles stiff dynamics with adaptive solver selection
-- Produces posterior distributions, trace plots, and fit diagnostics
-- Runs in ~8 seconds for 4 parameters across 3 ODE submodels
 
 ## HPC Batch Processing
 
