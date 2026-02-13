@@ -169,9 +169,9 @@ params.TGFb_conc_initial.Value = 0.083;
 params.TGFb_conc_initial.Units = 'nanomolarity';
 params.TGFb_conc_initial.Notes = 'Baseline TGF-beta concentration (varied). Derived from tgfb_concentration_baseline (2083 pg/mL, MW=25000 Da).';
 % VEGF (angiogenic factor) Concentration at Baseline
-params.c_vas_conc_initial.Value = 150829;
-params.c_vas_conc_initial.Units = 'picogram/milliliter';
-params.c_vas_conc_initial.Notes = 'Baseline VEGF concentration (varied). From angiogenic_factor_baseline test statistic.';
+params.VEGF_conc_initial.Value = 150829;
+params.VEGF_conc_initial.Units = 'picogram/milliliter';
+params.VEGF_conc_initial.Notes = 'Baseline VEGF concentration (varied). From angiogenic_factor_baseline test statistic.';
 
 %% T Cell Parameters
 % Tumor-specific T cell clone number (TMB)
@@ -1259,9 +1259,9 @@ params.k_vas_deg.Value = 16.6;
 params.k_vas_deg.Units = '1/day';
 params.k_vas_deg.Notes = '(Finley 2011, PMID: 22104283)';
 % Half-maximal conc. of angiogenic factor on tumor capacity growth
-params.c_vas_50.Value = 2.41e3; 
-params.c_vas_50.Units = 'picogram/milliliter';
-params.c_vas_50.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
+params.VEGF_50.Value = 2.41e3; 
+params.VEGF_50.Units = 'picogram/milliliter';
+params.VEGF_50.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Inhibition rate of maximal tumor capacity by nab-paclitaxel
 params.k_K_nabp.Value = 17.8;
 params.k_K_nabp.Units = '1/hour/molarity';
@@ -1853,7 +1853,7 @@ params.IL6_50_M2.Units = 'nanomolarity';
 params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. NEEDS CALIBRATION.';
 
 %% Angiogenic Factor Production by myCAFs
-% Angiogenic factor (c_vas) secretion by myCAFs (was k_vas_apsc_sec)
+% VEGF secretion by myCAFs (was k_vas_apsc_sec)
 params.k_vas_myCAF_sec.Value = 8.5e-6;
 params.k_vas_myCAF_sec.Units = 'picogram/(cell*day)';
 params.k_vas_myCAF_sec.Notes = 'Angiogenic factor (VEGF) secretion by myCAFs. Was k_vas_apsc_sec. ~50% of M2 macrophage rate (k_vas_Msec = 1.7e-5).';
@@ -2048,3 +2048,56 @@ params.P1_50_apCAF.Value = 1e-12;
 params.P1_50_apCAF.Units = 'molarity';
 params.P1_50_apCAF.Notes = 'EC50 for antigen-dependent Treg induction by apCAFs.';
 params.P1_50_apCAF.derivedFrom = {'estimated'};
+
+%% Hypoxia-HIF-VEGF Feedback Parameters
+% PDAC is among the most hypoxic solid tumors (median pO2 ~2.7 mmHg).
+% These parameters control the hypoxia-HIF-VEGF positive feedback loop
+% and downstream immunosuppressive effects (PD-L1, M2 polarization).
+
+% Normal tissue pO2 (mmHg, stored dimensionless)
+params.pO2_normal.Value = 50;
+params.pO2_normal.Units = 'dimensionless';
+params.pO2_normal.Notes = 'Normal tissue oxygen partial pressure (~50 mmHg). Fixed reference value.';
+params.pO2_normal.derivedFrom = {'Vaupel 2007 PMID: 17440854'};
+
+% O2 demand per cell (calibrated so baseline pO2 ≈ 2.7 mmHg)
+params.k_O2_demand.Value = 0.12;
+params.k_O2_demand.Units = 'dimensionless';
+params.k_O2_demand.Notes = 'O2 consumption coefficient per metabolically active cell. Calibrated: with K~1e4, C_total~5e4, immune~2e4, VEGF~1e5 pg/mL -> pO2 ≈ 2.68 mmHg.';
+params.k_O2_demand.derivedFrom = {'calibrated to Koong 2000 PMID: 10728710'};
+
+% VEGF level for half-max vascular aberration
+params.VEGF_norm_50.Value = 5000;
+params.VEGF_norm_50.Units = 'picogram/milliliter';
+params.VEGF_norm_50.Notes = 'VEGF concentration at which vascular quality is 50% degraded. High VEGF drives tortuous, leaky vessels that deliver O2 poorly.';
+params.VEGF_norm_50.derivedFrom = {'Jain 2005 PMID: 15706353'};
+
+% pO2 for half-max HIF activation
+params.pO2_50.Value = 7;
+params.pO2_50.Units = 'dimensionless';
+params.pO2_50.Notes = 'pO2 (mmHg) at which HIF-1alpha is half-maximally active. HIF stabilization begins ~10 mmHg, half-max ~5-10 mmHg.';
+params.pO2_50.derivedFrom = {'Jiang 1996 PMID: 8665852'};
+
+% Hill coefficient for HIF switch
+params.n_HIF.Value = 2;
+params.n_HIF.Units = 'dimensionless';
+params.n_HIF.Notes = 'Hill coefficient for HIF-1alpha inverse Hill function. Moderate cooperativity.';
+params.n_HIF.derivedFrom = {'estimated'};
+
+% HIF-driven VEGF secretion rate (~3x basal k_vas_Csec)
+params.k_VEGF_HIF.Value = 3.3e-4;
+params.k_VEGF_HIF.Units = 'picogram/(cell*day)';
+params.k_VEGF_HIF.Notes = 'HIF-driven VEGF secretion rate per cancer cell. ~3x basal k_vas_Csec (1.1e-4). Creates positive feedback: low pO2 -> HIF -> more VEGF -> aberrant vasculature -> lower pO2.';
+params.k_VEGF_HIF.derivedFrom = {'Forsythe 1996 PMID: 8599938'};
+
+% HIF-driven PD-L1 upregulation rate
+params.k_PDL1_HIF.Value = 2.5e4;
+params.k_PDL1_HIF.Units = 'molecule/day';
+params.k_PDL1_HIF.Notes = 'HIF-driven PD-L1 synthesis rate on cancer cells. ~50% of IFNg-driven k_out_PDL1. Constitutive (IFNg-independent), persists under anti-PD-1.';
+params.k_PDL1_HIF.derivedFrom = {'Barsoum 2014 PMID: 25378023', 'Noman 2014 PMID: 25428506'};
+
+% Max fold-increase PD-L1 from HIF
+params.r_PDL1_HIF.Value = 3;
+params.r_PDL1_HIF.Units = 'dimensionless';
+params.r_PDL1_HIF.Notes = 'Maximum fold-increase of PD-L1 from HIF-driven upregulation (ceiling). Lower than IFNg ceiling (r_PDL1_IFNg=6) since HIF is constitutive.';
+params.r_PDL1_HIF.derivedFrom = {'Barsoum 2014 PMID: 25378023'};

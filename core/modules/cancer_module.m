@@ -80,7 +80,7 @@ function model = cancer_module(model, species_name, params, varargin)
 				p.UserData.derivedFrom = params.K0.derivedFrom;
 
 				addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units, 'Notes', 'Tumor carrying capacity (vasculature-dependent)');
-				addspecies(comp, 'c_vas', 0, 'InitialAmountUnits', 'picogram/milliliter', 'Notes', 'Angiogenic factor concentration in tumor');
+				addspecies(comp, 'VEGF', 0, 'InitialAmountUnits', 'picogram/milliliter', 'Notes', 'VEGF concentration in tumor');
 
 				p = addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature growth rate');
 				p.UserData.Source = params.k_K_g.Notes;
@@ -94,14 +94,14 @@ function model = cancer_module(model, species_name, params, varargin)
 				p = addparameter(model, 'k_vas_deg', params.k_vas_deg.Value, 'ValueUnits', params.k_vas_deg.Units, 'ConstantValue', true, 'Notes', 'Angiogenic factor degradation rate');
 				p.UserData.Source = params.k_vas_deg.Notes;
 				p.UserData.derivedFrom = params.k_vas_deg.derivedFrom;
-				p = addparameter(model, 'c_vas_50', params.c_vas_50.Value, 'ValueUnits', params.c_vas_50.Units, 'ConstantValue', true, 'Notes', 'Half-maximal angiogenic factor concentration for tumor capacity growth');
-				p.UserData.Source = params.c_vas_50.Notes;
-				p.UserData.derivedFrom = params.c_vas_50.derivedFrom;
+				p = addparameter(model, 'VEGF_50', params.VEGF_50.Value, 'ValueUnits', params.VEGF_50.Units, 'ConstantValue', true, 'Notes', 'Half-maximal angiogenic factor concentration for tumor capacity growth');
+				p.UserData.Source = params.VEGF_50.Notes;
+				p.UserData.derivedFrom = params.VEGF_50.derivedFrom;
 
 				addrule(model, 'C_max = V_T.K', 'repeatedAssignment');
-				addreaction(model, 'null -> V_T.c_vas', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'Angiogenic secretion');
-				addreaction(model, 'V_T.c_vas -> null', 'ReactionRate', 'k_vas_deg*V_T.c_vas', 'Notes', 'Angiogenic degradation');
-				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_K_g*C_total*V_T.c_vas/(V_T.c_vas + c_vas_50)', 'Notes', 'Vascular growth');
+				addreaction(model, 'null -> V_T.VEGF', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'VEGF secretion by cancer cells');
+				addreaction(model, 'V_T.VEGF -> null', 'ReactionRate', 'k_vas_deg*V_T.VEGF', 'Notes', 'VEGF degradation');
+				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_K_g*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
 				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_K_d*V_T.K*(C_total/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
 				addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
 		end

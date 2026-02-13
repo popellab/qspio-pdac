@@ -1,21 +1,21 @@
 test_statistic_id,output_unit,median,iqr,units,required_species,model_output_code
-angiogenic_factor_baseline,picogram / milliliter,150828.952,157250.1987,pg/mL,V_T.c_vas,"import numpy as np
+angiogenic_factor_baseline,picogram / milliliter,150828.952,157250.1987,pg/mL,V_T.VEGF,"import numpy as np
 
 def compute_test_statistic(time, species_dict, ureg):
     """"""Return baseline angiogenic factor (VEGF-like) concentration at diagnosis (day 0).
     Args:
         time: simulation time vector (Pint quantity in days)
-        species_dict: dict with 'V_T.c_vas' as Pint quantity (pg/mL)
+        species_dict: dict with 'V_T.VEGF' as Pint quantity (pg/mL)
         ureg: Pint UnitRegistry
     Returns:
         pint.Quantity: VEGF concentration at diagnosis (day 0) (pg/mL)
     """"""
-    if 'V_T.c_vas' not in species_dict:
-        raise KeyError(""species_dict missing 'V_T.c_vas'"")
-    c_vas = species_dict['V_T.c_vas']
+    if 'V_T.VEGF' not in species_dict:
+        raise KeyError(""species_dict missing 'V_T.VEGF'"")
+    VEGF = species_dict['V_T.VEGF']
     # Interpolate to day 7
     target_t = 0.0 * ureg.day
-    return np.interp(target_t, time, c_vas)
+    return np.interp(target_t, time, VEGF)
 "
 apc_density_baseline,cell / millimeter**3,500,400,cells/mm^3 (estimated; DCs rare in PDAC TME),"V_T.APC,V_T.mAPC,initial_tumour_diameter","import numpy as np
 

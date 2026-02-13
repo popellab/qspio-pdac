@@ -542,10 +542,10 @@ try
 catch
 end
 
-%% Angiogenic Factor (c_vas) Contribution (myCAF-derived)
+%% VEGF Contribution (myCAF-derived)
 
-if ~isempty(sbioselect(model, 'Name', 'c_vas'))
-    reaction = addreaction(model,'null -> V_T.c_vas');
+if ~isempty(sbioselect(model, 'Name', 'VEGF'))
+    reaction = addreaction(model,'null -> V_T.VEGF');
         set(reaction,'ReactionRate','k_vas_myCAF_sec*V_T.myCAF');
         set(reaction,'Notes','Angiogenic factor secretion by myCAFs (complements M2 macrophage secretion)');
 end

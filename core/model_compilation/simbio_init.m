@@ -128,8 +128,8 @@ Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Unit
 %     set(p,'Notes',params.CCL2_conc_initial.Notes);
 % p = addparameter(model,'TGFb_conc_initial',params.TGFb_conc_initial.Value,'ValueUnits',params.TGFb_conc_initial.Units);
 %     set(p,'Notes',params.TGFb_conc_initial.Notes);
-% p = addparameter(model,'c_vas_conc_initial',params.c_vas_conc_initial.Value,'ValueUnits',params.c_vas_conc_initial.Units);
-%     set(p,'Notes',params.c_vas_conc_initial.Notes);
+% p = addparameter(model,'VEGF_conc_initial',params.VEGF_conc_initial.Value,'ValueUnits',params.VEGF_conc_initial.Units);
+%     set(p,'Notes',params.VEGF_conc_initial.Notes);
 
 % Set Tumour Volume (Rule 1)
 % addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');

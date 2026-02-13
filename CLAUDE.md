@@ -125,6 +125,10 @@ The APC module creates `H_ECM_APC_mig` (ECM inhibition of APC migration/recruitm
 
 The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes ECM/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module).
 
+The hypoxia module (`hypoxia_module.m`) modifies the M1→M2 polarization reaction at assembly time, appending `*(1-HIF)` to the OR logic (same string-replacement pattern as macrophage_module). It also adds `pO2` and `HIF` as algebraic parameters (repeated assignment rules, not ODE species) and forward-references `aPSC_total` from `fibroblast_module_enhanced.m`. Assembly order: after macrophage_module, before fibroblast_module_enhanced.
+
+The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
+
 The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
 
 See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.

@@ -76,7 +76,7 @@ apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
 ECM_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
 CCL2_conc = 0.1;       % nM (basal)
 TGFb_conc = 0.016;     % nM (basal, from TGFbase parameter)
-c_vas_conc = 10;       % pg/mL (normal vasculature)
+VEGF_conc = 10;       % pg/mL (normal vasculature)
 
 % =========================================================================
 % STEP 3: Convert densities to absolute counts
@@ -172,7 +172,7 @@ end
 cytokine_species = {
     'CCL2',  CCL2_conc,  'CCL2 (basal)',  'nM';
     'TGFb',  TGFb_conc,  'TGF-β (basal)', 'nM';
-    'c_vas', c_vas_conc, 'VEGF (normal)', 'pg/mL';
+    'VEGF', VEGF_conc, 'VEGF (normal)', 'pg/mL';
 };
 
 for i = 1:size(cytokine_species, 1)

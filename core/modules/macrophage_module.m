@@ -106,9 +106,9 @@ catch
     first_call = false;
 end
 
-if ~isempty(sbioselect(model, 'Name', 'c_vas'))
+if ~isempty(sbioselect(model, 'Name', 'VEGF'))
     % Secretion of angiogenic factor
-    reaction = addreaction(model,'null -> V_T.c_vas');
+    reaction = addreaction(model,'null -> V_T.VEGF');
         set(reaction,'ReactionRate','k_vas_Msec*V_T.Mac_M2');
         set(reaction,'Notes','Secretion of angiogenic factor by macrophage in tumor');
 end

@@ -93,7 +93,7 @@ for i = 1:n_PSA.(name)
     [~,temp42,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.IFNg');
     [~,temp43,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.TGFb');
     [~,temp44,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.CCL2');
-    % [~,temp45,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.c_vas');
+    % [~,temp45,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.VEGF');
 
     V_T.(name)(i,:) = temp1;
 

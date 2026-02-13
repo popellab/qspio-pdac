@@ -27,11 +27,11 @@ th_density_baseline,"V_T.Th,V_T",Compute baseline CD4+ helper T cell density at 
 caf_density_baseline,"V_T.iCAF,V_T.myCAF,V_T.apCAF,initial_tumour_diameter",Compute baseline total CAF density at diagnosis (day 0) (cells/mm³). Sum of iCAF + myCAF + apCAF subtypes. Commonly measured by α-SMA IHC.
 il2_concentration_baseline,V_LN.IL2,Compute baseline lymph node IL-2 concentration at diagnosis (day 0) (pg/mL). T cell growth factor.
 cd4_cd8_ratio_baseline,"V_T.Th,V_T.Treg,V_T.CD8",Compute baseline CD4+/CD8+ ratio at diagnosis (day 0). CD4+ includes Th and Treg cells.
-angiogenic_factor_baseline,V_T.c_vas,Compute baseline angiogenic factor (VEGF-like) concentration at diagnosis (day 0) (pg/mL).
+angiogenic_factor_baseline,V_T.VEGF,Compute baseline VEGF concentration at diagnosis (day 0) (pg/mL).
 total_immune_density_baseline,"V_T.CD8,V_T.Th,V_T.Treg,V_T.Mac_M1,V_T.Mac_M2,V_T.MDSC,V_T","Compute baseline total immune cell density at diagnosis (day 0) (cells/mm³). Sum of T cells, macrophages, and MDSCs."
 cxcl12_concentration_baseline,V_T.CXCL12,Compute baseline tumor CXCL12/SDF-1 concentration at diagnosis (day 0) (pg/mL or pg/mg protein from tissue homogenate). Chemokine involved in T cell trafficking and produced by CAFs.
 il12_concentration_baseline,V_T.IL12,Compute baseline tumor IL-12 concentration at diagnosis (day 0) (pg/mL or pg/mg protein from tissue homogenate). Pro-inflammatory cytokine produced by APCs and M1 macrophages.
-microvessel_density_baseline,V_T.c_vas,Compute baseline microvessel density proxy at diagnosis (day 0) (vessels/mm²). Derived from angiogenic factor concentration.
+microvessel_density_baseline,V_T.VEGF,Compute baseline microvessel density proxy at diagnosis (day 0) (vessels/mm²). Derived from angiogenic factor concentration.
 peripheral_cd4_count,"V_C.nTreg,V_C.Th,V_C.Treg","Compute peripheral blood CD4+ T cell count at diagnosis (day 0) (cells/µL). Includes naive Treg (nTreg), Th, and Treg."
 peripheral_cd8_count,"V_C.nCD8,V_C.CD8",Compute peripheral blood CD8+ T cell count at diagnosis (day 0) (cells/µL). Includes naive and activated CD8.
 qpsc_density_baseline,"V_T.qPSC,V_T",Compute baseline quiescent PSC density at diagnosis (day 0) (cells/mm³). Complements aPSC for total stellate cell assessment.

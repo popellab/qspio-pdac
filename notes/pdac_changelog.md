@@ -460,3 +460,58 @@ Replaced the single `aPSC` (activated pancreatic stellate cell) species with thr
 
 ### Priors (pdac_priors.csv)
 - Removed 9 old aPSC priors, added ~15 new CAF subtype priors
+
+---
+
+## Phase 9: Species Rename & Hypoxia-HIF-VEGF Feedback (Feb 2026)
+
+### Species rename: c_vas -> VEGF (Feb 13)
+Renamed the `c_vas` (angiogenic factor) species to `VEGF` throughout the codebase for clarity. The species was already functionally acting as VEGF (produced by tumor/M2/stroma cells, drives vascular growth, targeted by anti-VEGFR2). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retained for continuity; only the species name and directly derived parameter names changed:
+- `V_T.c_vas` -> `V_T.VEGF`
+- `c_vas_50` -> `VEGF_50`
+- `c_vas_conc_initial` -> `VEGF_conc_initial`
+
+Files modified: cancer_module.m, macrophage_module.m, fibroblast_module.m, fibroblast_module_enhanced.m, nabpaclitaxel_module.m, simbio_init.m, parameters_PDAC.m, set_healthy_populations.m, sprint_data.m, pdac_priors.csv, baseline_no_treatment.csv, baseline_no_treatment_llm_input.csv
+
+### Hypoxia-HIF-VEGF feedback module (Feb 13)
+Created `core/modules/hypoxia_module.m` — models tumor hypoxia, HIF-1alpha signaling, and downstream immunosuppressive effects.
+
+**Rationale**: PDAC is among the most hypoxic solid tumors (median pO2 ~2.7 mmHg vs ~50 mmHg normal). The model previously had vascular dynamics (K, VEGF) but no oxygen tension, no HIF signaling, and VEGF didn't feed back onto immune cells.
+
+**New algebraic parameters** (quasi-steady-state, repeated assignment rules):
+- `pO2`: tumor oxygen tension (mmHg). Supply proportional to K, discounted by vascular aberration (VEGF/VEGF_norm_50), consumed by metabolically active cells.
+- `HIF`: HIF-1alpha activity (0-1). Inverse Hill function of pO2.
+
+**Three downstream effects**:
+
+1. **HIF-driven VEGF amplification** (positive feedback loop)
+   - Reaction: `null -> V_T.VEGF` at rate `k_VEGF_HIF * C_total * HIF`
+   - Creates: low pO2 -> HIF -> more VEGF -> aberrant vasculature -> lower pO2
+   - Ref: Forsythe 1996 (PMID: 8599938)
+
+2. **HIF-driven PD-L1 upregulation** (IFNg-independent)
+   - Parallel reaction on cancer cell synapse (syn_CD8_C1.PDL1)
+   - Constitutive — persists even with anti-PD-1 blocking IFNg-driven adaptive PD-L1
+   - Separate ceiling r_PDL1_HIF=3 (vs IFNg ceiling r_PDL1_IFNg=6)
+   - Applied to cancer cells only (not APCs)
+   - Ref: Barsoum 2014 (PMID: 25378023), Noman 2014 (PMID: 25428506)
+
+3. **HIF-driven M2 macrophage polarization**
+   - Modified M1->M2 reaction to include `*(1-HIF)` in OR logic
+   - Before: `k_M2_pol*V_T.Mac_M1*(1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6_M2))`
+   - After: `k_M2_pol*V_T.Mac_M1*(1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6_M2)*(1-HIF))`
+
+**New parameters** (8 total, 6 varied in SBI):
+
+| Parameter | Value | Units | SBI? | Notes |
+|-----------|-------|-------|------|-------|
+| `pO2_normal` | 50 | dimensionless | No | Normal tissue pO2 (mmHg). Fixed. |
+| `k_O2_demand` | 0.12 | dimensionless | Yes | Calibrated for baseline pO2 ~2.7 mmHg |
+| `VEGF_norm_50` | 5000 | pg/mL | Yes | VEGF for half-max vascular aberration |
+| `pO2_50` | 7 | dimensionless | Yes | pO2 for half-max HIF activation |
+| `n_HIF` | 2 | dimensionless | No | Hill coefficient. Fixed. |
+| `k_VEGF_HIF` | 3.3e-4 | pg/(cell*day) | Yes | ~3x basal k_vas_Csec |
+| `k_PDL1_HIF` | 2.5e4 | molecule/day | Yes | ~50% of k_out_PDL1 |
+| `r_PDL1_HIF` | 3 | dimensionless | Yes | Max fold PD-L1 from HIF |
+
+**Assembly order**: After macrophage_module, before fibroblast_module_enhanced. Forward-references `aPSC_total` from fibroblast_module_enhanced (same pattern as APC_module using `ECM_level`).
