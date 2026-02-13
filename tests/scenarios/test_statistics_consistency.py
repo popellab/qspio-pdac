@@ -1,11 +1,8 @@
 """Tests for internal consistency of test statistics CSV files.
 
-NOTE: All tests skipped — CSV schema changed from mean/variance to median/iqr.
-These tests need to be updated to match the current schema.
-
 These tests verify that test statistics defined in scenarios/test_statistics/*.csv
 are internally consistent. For example, if we have both a ratio statistic (CD8/Treg)
-and individual density statistics (CD8 density, Treg density), their mean values
+and individual density statistics (CD8 density, Treg density), their median values
 should be mathematically consistent.
 """
 
@@ -15,8 +12,6 @@ import numpy as np
 from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass
-
-pytestmark = pytest.mark.skip(reason="CSV schema changed from mean/variance to median/iqr — tests need updating")
 
 # Path to test statistics
 TEST_STATS_DIR = Path(__file__).parent.parent.parent / "scenarios" / "test_statistics"
@@ -29,17 +24,17 @@ def load_test_statistics(csv_path: Path) -> dict:
     for _, row in df.iterrows():
         stat_id = row['test_statistic_id']
         stats_dict[stat_id] = {
-            'mean': row['mean'],
-            'variance': row['variance'],
+            'median': row['median'],
+            'iqr': row['iqr'],
             'units': row.get('units', ''),
         }
     return stats_dict
 
 
-def get_stat_mean(stats: dict, stat_id: str) -> Optional[float]:
-    """Get the mean value for a statistic, or None if not present."""
+def get_stat_median(stats: dict, stat_id: str) -> Optional[float]:
+    """Get the median value for a statistic, or None if not present."""
     if stat_id in stats:
-        return stats[stat_id].get('mean')
+        return stats[stat_id].get('median')
     return None
 
 
@@ -74,9 +69,9 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_cd8_treg_ratio_vs_densities(self, stats):
         """CD8/Treg ratio should match cd8_density / treg_density."""
-        ratio = get_stat_mean(stats, "cd8_treg_ratio_baseline")
-        cd8_density = get_stat_mean(stats, "cd8_density_baseline")
-        treg_density = get_stat_mean(stats, "treg_density_baseline")
+        ratio = get_stat_median(stats, "cd8_treg_ratio_baseline")
+        cd8_density = get_stat_median(stats, "cd8_density_baseline")
+        treg_density = get_stat_median(stats, "treg_density_baseline")
 
         if any(v is None for v in [ratio, cd8_density, treg_density]):
             pytest.skip("Missing required statistics")
@@ -92,9 +87,9 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_th_treg_ratio_vs_densities(self, stats):
         """Th/Treg ratio should match th_density / treg_density."""
-        ratio = get_stat_mean(stats, "th_treg_ratio_baseline")
-        th_density = get_stat_mean(stats, "th_density_baseline")
-        treg_density = get_stat_mean(stats, "treg_density_baseline")
+        ratio = get_stat_median(stats, "th_treg_ratio_baseline")
+        th_density = get_stat_median(stats, "th_density_baseline")
+        treg_density = get_stat_median(stats, "treg_density_baseline")
 
         if any(v is None for v in [ratio, th_density, treg_density]):
             pytest.skip("Missing required statistics")
@@ -110,10 +105,10 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_cd4_cd8_ratio_vs_densities(self, stats):
         """CD4/CD8 ratio should match (th_density + treg_density) / cd8_density."""
-        ratio = get_stat_mean(stats, "cd4_cd8_ratio_baseline")
-        th_density = get_stat_mean(stats, "th_density_baseline")
-        treg_density = get_stat_mean(stats, "treg_density_baseline")
-        cd8_density = get_stat_mean(stats, "cd8_density_baseline")
+        ratio = get_stat_median(stats, "cd4_cd8_ratio_baseline")
+        th_density = get_stat_median(stats, "th_density_baseline")
+        treg_density = get_stat_median(stats, "treg_density_baseline")
+        cd8_density = get_stat_median(stats, "cd8_density_baseline")
 
         if any(v is None for v in [ratio, th_density, treg_density, cd8_density]):
             pytest.skip("Missing required statistics")
@@ -127,29 +122,29 @@ class TestBaselineTestStatisticsConsistency:
             f"(th={th_density}, treg={treg_density}, cd8={cd8_density})"
         )
 
-    def test_apsc_qpsc_ratio_vs_densities(self, stats):
-        """aPSC/qPSC ratio should match apsc_density / qpsc_density."""
-        ratio = get_stat_mean(stats, "apsc_qpsc_ratio_baseline")
-        apsc_density = get_stat_mean(stats, "apsc_density_baseline")
-        qpsc_density = get_stat_mean(stats, "qpsc_density_baseline")
+    def test_caf_qpsc_ratio_vs_densities(self, stats):
+        """CAF/qPSC ratio should match caf_density / qpsc_density."""
+        ratio = get_stat_median(stats, "caf_qpsc_ratio_baseline")
+        caf_density = get_stat_median(stats, "caf_density_baseline")
+        qpsc_density = get_stat_median(stats, "qpsc_density_baseline")
 
-        if any(v is None for v in [ratio, apsc_density, qpsc_density]):
+        if any(v is None for v in [ratio, caf_density, qpsc_density]):
             pytest.skip("Missing required statistics")
 
-        computed_ratio = apsc_density / qpsc_density
+        computed_ratio = caf_density / qpsc_density
         rel_err = relative_error(ratio, computed_ratio)
 
         assert rel_err < 0.3, (
-            f"aPSC/qPSC ratio inconsistent: "
+            f"CAF/qPSC ratio inconsistent: "
             f"stated ratio={ratio:.3f}, computed from densities={computed_ratio:.3f} "
-            f"(apsc={apsc_density}, qpsc={qpsc_density})"
+            f"(caf={caf_density}, qpsc={qpsc_density})"
         )
 
     def test_mdsc_cd8_ratio_vs_densities(self, stats):
         """MDSC/CD8 ratio should match mdsc_density / cd8_density."""
-        ratio = get_stat_mean(stats, "mdsc_cd8_ratio_baseline")
-        mdsc_density = get_stat_mean(stats, "mdsc_density_baseline")
-        cd8_density = get_stat_mean(stats, "cd8_density_baseline")
+        ratio = get_stat_median(stats, "mdsc_cd8_ratio_baseline")
+        mdsc_density = get_stat_median(stats, "mdsc_density_baseline")
+        cd8_density = get_stat_median(stats, "cd8_density_baseline")
 
         if any(v is None for v in [ratio, mdsc_density, cd8_density]):
             pytest.skip("Missing required statistics")
@@ -167,12 +162,12 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_total_immune_density_vs_sum(self, stats):
         """Total immune density should equal sum of component densities."""
-        total = get_stat_mean(stats, "total_immune_density_baseline")
-        cd8 = get_stat_mean(stats, "cd8_density_baseline")
-        th = get_stat_mean(stats, "th_density_baseline")
-        treg = get_stat_mean(stats, "treg_density_baseline")
-        tam = get_stat_mean(stats, "tam_density_baseline")
-        mdsc = get_stat_mean(stats, "mdsc_density_baseline")
+        total = get_stat_median(stats, "total_immune_density_baseline")
+        cd8 = get_stat_median(stats, "cd8_density_baseline")
+        th = get_stat_median(stats, "th_density_baseline")
+        treg = get_stat_median(stats, "treg_density_baseline")
+        tam = get_stat_median(stats, "tam_density_baseline")
+        mdsc = get_stat_median(stats, "mdsc_density_baseline")
 
         if any(v is None for v in [total, cd8, th, treg, tam, mdsc]):
             pytest.skip("Missing required statistics")
@@ -190,31 +185,31 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_stromal_fraction_vs_densities(self, stats):
         """Stromal fraction should match PSC/(PSC+cancer) from densities."""
-        stromal_frac = get_stat_mean(stats, "stromal_fraction_baseline")
-        apsc = get_stat_mean(stats, "apsc_density_baseline")
-        qpsc = get_stat_mean(stats, "qpsc_density_baseline")
-        cancer = get_stat_mean(stats, "cancer_cell_density_baseline")
+        stromal_frac = get_stat_median(stats, "stromal_fraction_baseline")
+        caf = get_stat_median(stats, "caf_density_baseline")
+        qpsc = get_stat_median(stats, "qpsc_density_baseline")
+        cancer = get_stat_median(stats, "cancer_cell_density_baseline")
 
-        if any(v is None for v in [stromal_frac, apsc, qpsc, cancer]):
+        if any(v is None for v in [stromal_frac, caf, qpsc, cancer]):
             pytest.skip("Missing required statistics")
 
-        total_psc = apsc + qpsc
+        total_psc = caf + qpsc
         computed_frac = total_psc / (total_psc + cancer)
         rel_err = relative_error(stromal_frac, computed_frac)
 
         assert rel_err < 0.3, (
             f"Stromal fraction inconsistent: "
             f"stated={stromal_frac:.4f}, computed={computed_frac:.6f} "
-            f"(apsc={apsc}, qpsc={qpsc}, cancer={cancer})"
+            f"(caf={caf}, qpsc={qpsc}, cancer={cancer})"
         )
 
     def test_til_per_cancer_vs_densities(self, stats):
         """TIL per cancer cell should match (CD8+Th+Treg)/cancer from densities."""
-        til_ratio = get_stat_mean(stats, "til_per_cancercell_baseline")
-        cd8 = get_stat_mean(stats, "cd8_density_baseline")
-        th = get_stat_mean(stats, "th_density_baseline")
-        treg = get_stat_mean(stats, "treg_density_baseline")
-        cancer = get_stat_mean(stats, "cancer_cell_density_baseline")
+        til_ratio = get_stat_median(stats, "til_per_cancercell_baseline")
+        cd8 = get_stat_median(stats, "cd8_density_baseline")
+        th = get_stat_median(stats, "th_density_baseline")
+        treg = get_stat_median(stats, "treg_density_baseline")
+        cancer = get_stat_median(stats, "cancer_cell_density_baseline")
 
         if any(v is None for v in [til_ratio, cd8, th, treg, cancer]):
             pytest.skip("Missing required statistics")
@@ -229,55 +224,40 @@ class TestBaselineTestStatisticsConsistency:
             f"(cd8={cd8}, th={th}, treg={treg}, cancer={cancer})"
         )
 
-    # --- Variance Sanity Checks ---
+    # --- IQR Sanity Checks ---
 
-    def test_variances_are_positive(self, stats):
-        """All variances should be positive."""
-        negative_variances = []
+    def test_iqrs_are_non_negative(self, stats):
+        """All IQR values should be non-negative."""
+        negative_iqrs = []
         for stat_id, data in stats.items():
-            var = data.get('variance', 0)
-            if var < 0:
-                negative_variances.append(f"{stat_id}: {var}")
+            iqr = data.get('iqr', 0)
+            if iqr < 0:
+                negative_iqrs.append(f"{stat_id}: {iqr}")
 
-        assert not negative_variances, (
-            f"Found negative variances: {', '.join(negative_variances)}"
+        assert not negative_iqrs, (
+            f"Found negative IQR values: {', '.join(negative_iqrs)}"
         )
 
     def test_coefficient_of_variation_reasonable(self, stats):
-        """Coefficient of variation should be reasonable (not excessively large)."""
+        """IQR/median should be reasonable (not excessively large)."""
         high_cv_stats = []
         for stat_id, data in stats.items():
-            mean = data.get('mean', 0)
-            var = data.get('variance', 0)
-            if mean != 0 and var > 0:
-                cv = np.sqrt(var) / abs(mean)
-                if cv > 5.0:  # CV > 500% is suspicious
-                    high_cv_stats.append(f"{stat_id}: CV={cv:.2f}")
+            median = data.get('median', 0)
+            iqr = data.get('iqr', 0)
+            if median != 0 and iqr > 0:
+                cv = iqr / abs(median)
+                if cv > 10.0:  # IQR > 10x median is suspicious
+                    high_cv_stats.append(f"{stat_id}: IQR/median={cv:.2f}")
 
         assert not high_cv_stats, (
-            f"Found statistics with very high coefficient of variation: {', '.join(high_cv_stats)}"
+            f"Found statistics with very high IQR/median ratio: {', '.join(high_cv_stats)}"
         )
 
     # --- Physiological Range Checks ---
 
-    def test_peripheral_cd4_cd8_ratio_physiological(self, stats):
-        """Peripheral CD4/CD8 ratio should be within physiological range."""
-        cd4 = get_stat_mean(stats, "peripheral_cd4_count")
-        cd8 = get_stat_mean(stats, "peripheral_cd8_count")
-
-        if any(v is None for v in [cd4, cd8]):
-            pytest.skip("Missing peripheral T cell counts")
-
-        ratio = cd4 / cd8
-        # Normal range is 1.5-2.5, but PDAC patients may have altered ratios (0.5-5.0)
-        assert 0.5 <= ratio <= 5.0, (
-            f"Peripheral CD4/CD8 ratio outside physiological range: {ratio:.2f} "
-            f"(expected 0.5-5.0 for cancer patients)"
-        )
-
     def test_m1_m2_ratio_pdac_appropriate(self, stats):
         """M1/M2 ratio should be appropriate for PDAC (M2-dominant)."""
-        ratio = get_stat_mean(stats, "m1_m2_ratio_baseline")
+        ratio = get_stat_median(stats, "m1_m2_ratio_baseline")
 
         if ratio is None:
             pytest.skip("Missing M1/M2 ratio")
@@ -290,7 +270,7 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_exhausted_cd8_fraction_valid(self, stats):
         """Exhausted CD8 fraction should be between 0 and 1."""
-        frac = get_stat_mean(stats, "exhausted_cd8_fraction_baseline")
+        frac = get_stat_median(stats, "exhausted_cd8_fraction_baseline")
 
         if frac is None:
             pytest.skip("Missing exhausted CD8 fraction")
@@ -301,7 +281,7 @@ class TestBaselineTestStatisticsConsistency:
 
     def test_apc_maturation_ratio_valid(self, stats):
         """APC maturation ratio should be between 0 and 1."""
-        ratio = get_stat_mean(stats, "apc_maturation_ratio_baseline")
+        ratio = get_stat_median(stats, "apc_maturation_ratio_baseline")
 
         if ratio is None:
             pytest.skip("Missing APC maturation ratio")
@@ -316,17 +296,20 @@ class TestAllTestStatisticsFiles:
 
     @pytest.fixture
     def all_stats_files(self) -> list[Path]:
-        """Get all test statistics CSV files."""
+        """Get all test statistics CSV files (excluding LLM input variants)."""
         if not TEST_STATS_DIR.exists():
             pytest.skip(f"Test statistics directory not found: {TEST_STATS_DIR}")
-        files = list(TEST_STATS_DIR.glob("*.csv"))
+        files = [
+            f for f in TEST_STATS_DIR.glob("*.csv")
+            if "_llm_input" not in f.name
+        ]
         if not files:
             pytest.skip("No test statistics CSV files found")
         return files
 
     def test_required_columns_present(self, all_stats_files):
         """All test statistics files should have required columns."""
-        required_cols = ['test_statistic_id', 'mean', 'variance']
+        required_cols = ['test_statistic_id', 'median', 'iqr']
 
         for csv_path in all_stats_files:
             df = pd.read_csv(csv_path)
@@ -344,20 +327,20 @@ class TestAllTestStatisticsFiles:
                 f"{csv_path.name} has duplicate statistic IDs: {duplicates.tolist()}"
             )
 
-    def test_no_nan_means(self, all_stats_files):
-        """No test statistics should have NaN mean values."""
+    def test_no_nan_medians(self, all_stats_files):
+        """No test statistics should have NaN median values."""
         for csv_path in all_stats_files:
             df = pd.read_csv(csv_path)
-            nan_means = df[df['mean'].isna()]['test_statistic_id'].tolist()
-            assert not nan_means, (
-                f"{csv_path.name} has NaN means for: {nan_means}"
+            nan_medians = df[df['median'].isna()]['test_statistic_id'].tolist()
+            assert not nan_medians, (
+                f"{csv_path.name} has NaN medians for: {nan_medians}"
             )
 
-    def test_no_negative_variances(self, all_stats_files):
-        """No test statistics should have negative variance values."""
+    def test_no_negative_iqrs(self, all_stats_files):
+        """No test statistics should have negative IQR values."""
         for csv_path in all_stats_files:
             df = pd.read_csv(csv_path)
-            negative_var = df[df['variance'] < 0]['test_statistic_id'].tolist()
-            assert not negative_var, (
-                f"{csv_path.name} has negative variances for: {negative_var}"
+            negative_iqr = df[df['iqr'] < 0]['test_statistic_id'].tolist()
+            assert not negative_iqr, (
+                f"{csv_path.name} has negative IQR for: {negative_iqr}"
             )

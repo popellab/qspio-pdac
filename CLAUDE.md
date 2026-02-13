@@ -123,6 +123,8 @@ APC maturation logic (DAMP+IL-12 OR, IL-10+TGFb inhibition) is self-contained in
 
 The APC module creates `H_ECM_APC_mig` (ECM inhibition of APC migration/recruitment) which depends on `ECM_level` and `ECM_50_APC_mig` from `fibroblast_module_enhanced.m`. Since APC_module is called before fibroblast_module_enhanced in model assembly, these are forward references resolved at simulation time by SimBiology.
 
+The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes ECM/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module).
+
 The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
 
 See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.
@@ -171,7 +173,7 @@ run scripts/PSA_analyze_patients
 - `scenarios/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions
 - `scenarios/test_statistics/*.csv` - Observables for different scenarios
-  - `baseline_no_treatment.csv` - 30 baseline TME metrics at day 7
+  - `baseline_no_treatment.csv` - 32 baseline TME metrics at diagnosis (day 0)
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `clinical_progression.yaml` - 90-day progression for clinical outcome calibration

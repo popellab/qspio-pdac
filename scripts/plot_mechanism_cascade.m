@@ -280,10 +280,10 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'qPSC', 'V_T', ...
     colors, '1. Quiescent PSCs', 'qPSC (cells)', time_label, true);
 
-% Panel 2: aPSC (Activated PSCs / CAFs)
+% Panel 2: CAF Subtypes (iCAF + myCAF + apCAF)
 nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'aPSC', 'V_T', ...
-    colors, '2. Activated PSCs (CAFs)', 'aPSC (cells)', time_label, true);
+plot_species_comparison(simBaseline, simScenario, time, 'iCAF', 'V_T', ...
+    colors, '2. iCAFs (inflammatory)', 'iCAF (cells)', time_label, true);
 
 % Panel 3: PDGF (PSC Activator from Cancer)
 nexttile; hold on; box on;
@@ -303,21 +303,21 @@ plot_species_comparison(simBaseline, simScenario, time, 'ECM', 'V_T', ...
 % Panel 6: CXCL12 (T Cell Exclusion Chemokine)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CXCL12', 'V_T', ...
-    colors, '6. CXCL12 (aPSC \rightarrow T exclusion)', 'CXCL12 (nM)', time_label, false);
+    colors, '6. CXCL12 (myCAF \rightarrow T exclusion)', 'CXCL12 (nM)', time_label, false);
 text(0.02, 0.85, 'Blocks T cell infiltration', 'Units', 'normalized', ...
     'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
 % Panel 7: IL-6 (Myeloid Recruitment)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'IL6', 'V_T', ...
-    colors, '7. IL-6 (aPSC \rightarrow MDSC/M2)', 'IL-6 (nM)', time_label, false);
+    colors, '7. IL-6 (iCAF \rightarrow MDSC/M2)', 'IL-6 (nM)', time_label, false);
 text(0.02, 0.85, 'Drives immunosuppression', 'Units', 'normalized', ...
     'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
-% Panel 8: aPSC/Cancer Ratio (PDAC Hallmark)
+% Panel 8: myCAF/Cancer Ratio (PDAC Hallmark)
 nexttile; hold on; box on;
 plot_psc_cancer_ratio(simBaseline, simScenario, time, colors, time_label, ...
-    '8. CAF Density (aPSC/Cancer)');
+    '8. CAF Density (myCAF/Cancer)');
 
 % Title omitted - provided by presentation slide
 
@@ -627,12 +627,12 @@ end
 
 
 function plot_psc_cancer_ratio(simBase, simTx, time, colors, xlabel_str, title_str)
-%PLOT_PSC_CANCER_RATIO Plot aPSC/Cancer ratio (CAF density - PDAC hallmark)
-% High aPSC/Cancer ratio is characteristic of PDAC's desmoplastic stroma
+%PLOT_PSC_CANCER_RATIO Plot myCAF/Cancer ratio (CAF density - PDAC hallmark)
+% High myCAF/Cancer ratio is characteristic of PDAC's desmoplastic stroma
 
 try
-    apsc_base = select(simBase, {'Name', 'aPSC'});
-    apsc_tx = select(simTx, {'Name', 'aPSC'});
+    apsc_base = select(simBase, {'Name', 'myCAF'});
+    apsc_tx = select(simTx, {'Name', 'myCAF'});
     c1_base = select(simBase, {'Name', 'C1'});
     c1_tx = select(simTx, {'Name', 'C1'});
 
@@ -648,7 +648,7 @@ try
         yline(3.0, 'k:', 'LineWidth', 0.5);
 
         xlabel(xlabel_str);
-        ylabel('aPSC/Cancer');
+        ylabel('myCAF/Cancer');
         title(title_str, 'FontWeight', 'bold', 'FontSize', 10);
         grid on; set(gca, 'GridAlpha', 0.3);
 

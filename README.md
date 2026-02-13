@@ -60,7 +60,7 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 - PDAC tumor microenvironment modeling
 - Pancreatic cancer immune cell dynamics
 - Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion)
-- Enhanced fibroblast/PSC dynamics with activation, proliferation, and ECM remodeling
+- CAF subtype heterogeneity: iCAF (inflammatory), myCAF (myofibroblastic), apCAF (antigen-presenting) with interconversion, subtype-specific secretion, and tolerogenic Treg induction
 - ECM-dependent APC migration and recruitment (desmoplastic stroma impedes DC trafficking)
 - T cell exhaustion dynamics with exhausted population turnover
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
@@ -154,7 +154,7 @@ The priors use narrower distributions (σ=0.5) for well-characterized parameters
 Calibration targets for SBI are defined in `metadata-storage/calibration_targets/`:
 - **Tumor-level targets**: Cancer cell density, tumor volume at resection, doubling time
 - **Immune cell targets**: CD8+, CD4+, Treg densities and ratios
-- **Stromal targets**: PSC activation, collagen levels, VEGF concentration
+- **Stromal targets**: CAF subtype densities (iCAF/myCAF/apCAF), collagen levels, VEGF concentration
 - **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production, EC50 values)
 
 ### Test Statistics Files
@@ -163,7 +163,7 @@ Pre-configured test statistics CSVs in `scenarios/test_statistics/`:
 
 | File | Timeframe | Endpoints |
 |------|-----------|-----------|
-| `baseline_no_treatment.csv` | Day 7 | 30 TME snapshots (cell densities, cytokines, ratios) |
+| `baseline_no_treatment.csv` | Day 0 (diagnosis) | 32 TME snapshots (cell densities, cytokines, ratios) |
 | `clinical_outcomes.csv` | 90 days | 15 clinical endpoints (RECIST response, PFS, tumor doubling time, biomarkers) |
 
 The `clinical_outcomes.csv` provides calibration targets aligned with clinical trial endpoints:

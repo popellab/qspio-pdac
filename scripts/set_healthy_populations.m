@@ -64,8 +64,10 @@ MDSC_density = 5;      % cells/mm³ (minimal)
 TAM_density = 100;     % cells/mm³ (tissue-resident macrophages)
 m1_m2_ratio = 1.5;     % M1-skewed (healthy, not M2-polarized)
 
-% Stromal cells: mostly quiescent PSCs
-aPSC_density = 10;     % cells/mm³ (minimal activation)
+% Stromal cells: mostly quiescent PSCs, minimal CAF activation
+iCAF_density = 3.5;    % cells/mm³ (minimal activation)
+myCAF_density = 6.0;   % cells/mm³ (minimal activation)
+apCAF_density = 0.5;   % cells/mm³ (rarest subtype)
 qPSC_density = 200;    % cells/mm³ (abundant quiescent)
 APC_density = 50;      % cells/mm³ (dendritic cells)
 apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
@@ -85,7 +87,9 @@ Treg_count = Treg_density * V_tumor_mm3;
 Th_count = Th_density * V_tumor_mm3;
 MDSC_count = MDSC_density * V_tumor_mm3;
 TAM_total = TAM_density * V_tumor_mm3;
-aPSC_count = aPSC_density * V_tumor_mm3;
+iCAF_count = iCAF_density * V_tumor_mm3;
+myCAF_count = myCAF_density * V_tumor_mm3;
+apCAF_count = apCAF_density * V_tumor_mm3;
 qPSC_count = qPSC_density * V_tumor_mm3;
 APC_total = APC_density * V_tumor_mm3;
 
@@ -115,7 +119,9 @@ cell_species = {
     'MDSC',            MDSC_count,   'MDSCs';
     'Mac_M1',          Mac_M1_count, 'M1 macrophages';
     'Mac_M2',          Mac_M2_count, 'M2 macrophages';
-    'aPSC',            aPSC_count,   'Activated PSCs';
+    'iCAF',            iCAF_count,   'iCAFs (inflammatory)';
+    'myCAF',           myCAF_count,  'myCAFs (myofibroblastic)';
+    'apCAF',           apCAF_count,  'apCAFs (antigen-presenting)';
     'qPSC',            qPSC_count,   'Quiescent PSCs';
     'APC',             iAPC_count,   'Immature APCs';
     'mAPC',            mAPC_count,   'Mature APCs';

@@ -57,11 +57,8 @@ set(p, 'Notes', 'CCR5-dependent Treg recruitment rate to tumor');
 p.UserData.Source = params.k_CCR5_Treg_rec.Notes;
 p.UserData.derivedFrom = params.k_CCR5_Treg_rec.derivedFrom;
 
-% CCL5 secretion rate by activated PSCs (additional to cancer cell secretion)
-p = addparameter(model, 'k_CCL5_sec_apsc', params.k_CCL5_sec_apsc.Value, 'ValueUnits', params.k_CCL5_sec_apsc.Units);
-set(p, 'Notes', 'CCL5 secretion rate by activated PSCs');
-p.UserData.Source = params.k_CCL5_sec_apsc.Notes;
-p.UserData.derivedFrom = params.k_CCL5_sec_apsc.derivedFrom;
+% Note: CCL5 secretion by iCAFs (was k_CCL5_sec_apsc) is now handled in
+% fibroblast_module_enhanced.m where the iCAF species is defined.
 
 % Add Hill function for CCL5-mediated recruitment
 p = addparameter(model, 'H_CCL5_Treg', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false);
@@ -75,10 +72,7 @@ reaction = addreaction(model, 'null -> V_T.CCL5');
 set(reaction, 'ReactionRate', 'k_CCL5_sec*C_total');
 set(reaction, 'Notes', 'CCL5 secretion by PDAC cancer cells (FOXP3-driven)');
 
-% CCL5 secretion by activated PSCs (additional source in PDAC TME)
-reaction = addreaction(model, 'null -> V_T.CCL5');
-set(reaction, 'ReactionRate', 'k_CCL5_sec_apsc*V_T.aPSC');
-set(reaction, 'Notes', 'CCL5 secretion by activated PSCs');
+% Note: CCL5 secretion by iCAFs is handled in fibroblast_module_enhanced.m
 
 % CCL5 degradation
 reaction = addreaction(model, 'V_T.CCL5 -> null');

@@ -290,3 +290,37 @@ Split `APC/mAPC` into `cDC1/cDC2` with distinct functions:
 ## Guiding Principle
 
 Each addition should be validated against the feature-based transition analysis (Idea 28) before and after implementation. The question is not just "does the addition make the model more realistic?" but "does it create, sharpen, or move a qualitative transition that matters clinically?" An addition that changes quantitative outputs without affecting the transition landscape is low-priority regardless of biological realism. An addition that creates a new qualitative transition (e.g., the metabolic threshold for immune activation) or sharpens an existing one (e.g., the immunity cycle making the immune activation threshold crisper) is high-priority even if it adds only modest quantitative accuracy.
+
+⏺ Excellent research. Here's the comparison between our CSV values and what the literature says:                                                       
+  ┌──────────────────┬───────────────────┬─────────────────────────┬─────────────────────────────┐
+  │    Population    │  Our CSV median   │   Literature estimate   │           Status            │
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤
+  │ CD8+ density     │ 34,831 cells/mm³  │ 5,000–7,000 cells/mm³   │ ~5–7x too high              │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤
+  │ Treg density     │ 2,416 cells/mm³   │ 750–1,000 cells/mm³     │ ~2.5–3x too high            │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                          
+  │ Th density       │ 8,028 cells/mm³   │ 1,000–1,500 cells/mm³   │ ~5–8x too high              │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
+  │ MDSC density     │ 12,789 cells/mm³  │ 1,500–5,000 cells/mm³   │ ~3–8x too high              │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
+  │ TAM density      │ 8,747 cells/mm³   │ 10,000–25,000 cells/mm³ │ Reasonable (low end)        │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
+  │ Cancer density   │ 376,310 cells/mm³ │ 20,000–50,000 cells/mm³ │ ~8–19x too high             │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
+  │ CD8/Treg ratio   │ 4.2               │ 1.5–3.5                 │ Slightly high but plausible │                                                            
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
+  │ CD4/CD8 ratio    │ 2.017             │ 0.8–2.0                 │ Reasonable                  │
+  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
+  │ Stromal fraction │ 0.55              │ 0.70–0.75               │ A bit low                   │                                                            
+  └──────────────────┴───────────────────┴─────────────────────────┴─────────────────────────────┘                                                            
+  The densities are systematically inflated — all of them by roughly the same factor (~5–10x). This suggests a systematic conversion error in how these values
+   were originally derived (e.g., using cells/mm² directly as cells/mm³ without the section thickness correction, or using a density assumption that's off).
+
+  The ratios are actually more consistent with literature than the densities are, which makes sense — ratio errors cancel out when numerator and denominator
+  are inflated by the same factor.
+
+  Given this, what do you want to do? Two options:
+
+  1. Fix the densities to match literature (~5-10x reduction) and keep the ratios roughly as-is (they'll be naturally consistent at the lower densities)
+  2. Leave them for now since these are calibration targets that get updated when we run SBI anyway — the model will produce whatever it produces at
+  diagnosis, and we'll compare

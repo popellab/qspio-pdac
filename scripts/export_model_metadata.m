@@ -131,7 +131,9 @@ key_observables = {
     'V_T.MDSC', 'Myeloid-derived suppressor cells';
     'V_T.Mac_M1', 'M1 macrophages (anti-tumor)';
     'V_T.Mac_M2', 'M2 macrophages (pro-tumor)';
-    'V_T.aPSC', 'Activated pancreatic stellate cells (CAFs)';
+    'V_T.iCAF', 'Inflammatory CAFs (IL-6, CCL5 secretion)';
+    'V_T.myCAF', 'Myofibroblastic CAFs (ECM, CXCL12, TGFb)';
+    'V_T.apCAF', 'Antigen-presenting CAFs (tolerogenic Treg induction)';
     'V_C.T1', 'Circulating CD8+ T cells';
     'V_C.Treg', 'Circulating regulatory T cells';
     'V_LN.nT1', 'Naive CD8+ T cells in lymph node';

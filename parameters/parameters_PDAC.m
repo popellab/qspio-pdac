@@ -131,10 +131,19 @@ params.TAM_density_initial.Notes = 'Baseline TAM density (varied). From tam_dens
 params.m1_m2_ratio_initial.Value = 0.756;
 params.m1_m2_ratio_initial.Units = 'dimensionless';
 params.m1_m2_ratio_initial.Notes = 'Baseline M1/M2 ratio (varied). From m1_m2_ratio_baseline test statistic. Used to split TAM density.';
-% Activated PSC (CAF) Density at Baseline
-params.aPSC_density_initial.Value = 242121;
-params.aPSC_density_initial.Units = 'cell/millimeter^3';
-params.aPSC_density_initial.Notes = 'Baseline aPSC/CAF density (varied). From apsc_density_baseline test statistic.';
+% CAF Subtype Densities at Baseline (split from aPSC_density_initial = 242121)
+% Approximate split: myCAF ~60%, iCAF ~35%, apCAF ~5% based on scRNA-seq (Elyada 2019)
+params.iCAF_density_initial.Value = 84742;
+params.iCAF_density_initial.Units = 'cell/millimeter^3';
+params.iCAF_density_initial.Notes = 'Baseline iCAF density (varied). ~35% of total CAF density (Elyada 2019 PMID: 31197017).';
+
+params.myCAF_density_initial.Value = 145273;
+params.myCAF_density_initial.Units = 'cell/millimeter^3';
+params.myCAF_density_initial.Notes = 'Baseline myCAF density (varied). ~60% of total CAF density (Elyada 2019 PMID: 31197017).';
+
+params.apCAF_density_initial.Value = 12106;
+params.apCAF_density_initial.Units = 'cell/millimeter^3';
+params.apCAF_density_initial.Notes = 'Baseline apCAF density (varied). ~5% of total CAF density (Elyada 2019 PMID: 31197017).';
 % Quiescent PSC Density at Baseline
 params.qPSC_density_initial.Value = 69575;
 params.qPSC_density_initial.Units = 'cell/millimeter^3';
@@ -1605,22 +1614,65 @@ params.k_psc_encounter.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 192
 params.k_psc_const.Value = 2e6;
 params.k_psc_const.Units = "cell/milliliter";
 params.k_psc_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
-% transition rate from normal fibroblast to CAFs tumor compartment 
-params.k_psc_activation.Value = 0.6;
-params.k_psc_activation.Units = '1/day';
-params.k_psc_activation.Notes = "Fitted to Ma 2022 single cell data";
-% death rate of normal fibroblast in tumor compartment 
+%% CAF Subtype Activation Rates (qPSC -> iCAF/myCAF/apCAF)
+% TGFb favors myCAF; low TGFb favors iCAF (Biffi 2019 Cancer Discovery PMID: 30366930)
+params.k_psc_activation_myCAF.Value = 0.6;
+params.k_psc_activation_myCAF.Units = '1/day';
+params.k_psc_activation_myCAF.Notes = 'qPSC->myCAF activation rate. TGFb-driven, inherits from k_psc_activation (Biffi 2019 PMID: 30366930).';
+params.k_psc_activation_myCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+
+params.k_psc_activation_iCAF.Value = 0.4;
+params.k_psc_activation_iCAF.Units = '1/day';
+params.k_psc_activation_iCAF.Notes = 'qPSC->iCAF activation rate. Favored when TGFb low (Biffi 2019 PMID: 30366930).';
+params.k_psc_activation_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+
+params.k_psc_activation_apCAF.Value = 0.01;
+params.k_psc_activation_apCAF.Units = '1/day';
+params.k_psc_activation_apCAF.Notes = 'qPSC->apCAF activation rate. Constitutive low rate; apCAFs are rarest subtype ~2-5% of CAFs (Elyada 2019 PMID: 31197017).';
+params.k_psc_activation_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+
+%% CAF Subtype Interconversion
+params.k_iCAF_to_myCAF.Value = 0.1;
+params.k_iCAF_to_myCAF.Units = '1/day';
+params.k_iCAF_to_myCAF.Notes = 'iCAF->myCAF interconversion rate. TGFb-driven plasticity (Biffi 2019 PMID: 30366930).';
+params.k_iCAF_to_myCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+
+params.k_myCAF_to_iCAF.Value = 0.05;
+params.k_myCAF_to_iCAF.Units = '1/day';
+params.k_myCAF_to_iCAF.Notes = 'myCAF->iCAF interconversion rate. Favored when TGFb drops (Biffi 2019 PMID: 30366930).';
+params.k_myCAF_to_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+
+% death rate of normal fibroblast in tumor compartment
 params.k_qpsc_death.Value = 0.0165;
 params.k_qpsc_death.Units = '1/day';
 params.k_qpsc_death.Notes = '(Hao 2015, PMID: 25225370)';
-% death rate of CAFs in tumor compartment 
-params.k_apsc_death.Value = 0.0165;
-params.k_apsc_death.Units = '1/day';
-params.k_apsc_death.Notes = '(Hao 2015, PMID: 25225370)';
-% PSC proliferation rate (aPSC expansion)
-params.k_apsc_prolif.Value = 0.15;
-params.k_apsc_prolif.Units = '1/day';
-params.k_apsc_prolif.Notes = 'Estimate based on fibroblast doubling time ~20 days. Major source of CAF accumulation in PDAC. NEEDS CALIBRATION.';
+
+%% CAF Subtype Death Rates
+params.k_iCAF_death.Value = 0.0165;
+params.k_iCAF_death.Units = '1/day';
+params.k_iCAF_death.Notes = 'iCAF death rate, inherits from k_apsc_death (Hao 2015, PMID: 25225370).';
+params.k_iCAF_death.derivedFrom = {'Hao 2015, PMID: 25225370'};
+
+params.k_myCAF_death.Value = 0.0165;
+params.k_myCAF_death.Units = '1/day';
+params.k_myCAF_death.Notes = 'myCAF death rate, inherits from k_apsc_death (Hao 2015, PMID: 25225370).';
+params.k_myCAF_death.derivedFrom = {'Hao 2015, PMID: 25225370'};
+
+params.k_apCAF_death.Value = 0.025;
+params.k_apCAF_death.Units = '1/day';
+params.k_apCAF_death.Notes = 'apCAF death rate. Higher turnover for rare subtype (estimated).';
+params.k_apCAF_death.derivedFrom = {'estimated'};
+
+%% CAF Subtype Proliferation Rates
+params.k_myCAF_prolif.Value = 0.15;
+params.k_myCAF_prolif.Units = '1/day';
+params.k_myCAF_prolif.Notes = 'myCAF proliferation rate. Inherits from k_apsc_prolif. Major source of CAF accumulation. NEEDS CALIBRATION.';
+params.k_myCAF_prolif.derivedFrom = {};
+
+params.k_iCAF_prolif.Value = 0.10;
+params.k_iCAF_prolif.Units = '1/day';
+params.k_iCAF_prolif.Notes = 'iCAF proliferation rate. Slightly lower than myCAF (less mitogenic). NEEDS CALIBRATION.';
+params.k_iCAF_prolif.derivedFrom = {};
 % PDGF secretion by cancer cells (PSC activator)
 params.k_PDGF_sec.Value = 5e-12;
 params.k_PDGF_sec.Units = 'nanomolarity*liter/(cell*day)';
@@ -1637,10 +1689,11 @@ params.PDGF_50.Notes = 'Typical PDGFR signaling EC50. Synergizes with TGF-beta f
 params.PDGF_50_prolif.Value = 0.2;
 params.PDGF_50_prolif.Units = 'nanomolarity';
 params.PDGF_50_prolif.Notes = 'May require higher PDGF concentration for proliferation vs activation. NEEDS CALIBRATION.';
-% TGF-β secretion by aPSCs (major source in PDAC, creates positive feedback loop)
-params.k_TGFb_sec_apsc.Value = 2e-11;
-params.k_TGFb_sec_apsc.Units = 'nanomolarity*liter/(cell*day)';
-params.k_TGFb_sec_apsc.Notes = 'TGF-β secretion by activated PSCs. CAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Comparable to Treg secretion rate (Calon et al. 2015 PMID: 25957691; Pickup et al. 2013 PMID: 24060861). NEEDS CALIBRATION to maintain stable stromal dynamics.';
+% TGF-β secretion by myCAFs (major source in PDAC, creates positive feedback loop)
+params.k_TGFb_sec_myCAF.Value = 2e-11;
+params.k_TGFb_sec_myCAF.Units = 'nanomolarity*liter/(cell*day)';
+params.k_TGFb_sec_myCAF.Notes = 'TGF-β secretion by myCAFs. myCAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Was k_TGFb_sec_apsc. (Calon 2015 PMID: 25957691; Pickup 2013 PMID: 24060861). NEEDS CALIBRATION.';
+params.k_TGFb_sec_myCAF.derivedFrom = {'Calon 2015 PMID: 25957691', 'Pickup 2013 PMID: 24060861'};
 % Molecular weight of ECM (effective, collagen type I)
 params.MW_ECM.Value = 300.0;
 params.MW_ECM.Units = 'kilodalton';
@@ -1652,11 +1705,11 @@ params.k_ECM_qpsc_sec.Value = 3.45e-7;
 params.k_ECM_qpsc_sec.Units = 'milligram/(cell*day)';
 params.k_ECM_qpsc_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943). Converted from 1.15e-6 nmol/(cell*day) using MW=300 kDa: 1.15e-6 × 0.3 mg/nmol = 3.45e-7 mg/(cell*day)";
 params.k_ECM_qpsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
-% Secretion rate of ECM by aPSC in tumor compartment
-params.k_ECM_apsc_sec.Value = 1.035e-6;
-params.k_ECM_apsc_sec.Units = 'milligram/(cell*day)';
-params.k_ECM_apsc_sec.Notes = "0.432 g/day/cm^3 (Kim et al. PMID: 22205943). Converted from 3.45e-6 nmol/(cell*day) using MW=300 kDa: 3.45e-6 × 0.3 mg/nmol = 1.035e-6 mg/(cell*day)";
-params.k_ECM_apsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
+% Secretion rate of ECM by myCAFs in tumor compartment (was k_ECM_apsc_sec)
+params.k_ECM_myCAF_sec.Value = 1.035e-6;
+params.k_ECM_myCAF_sec.Units = 'milligram/(cell*day)';
+params.k_ECM_myCAF_sec.Notes = "ECM secretion by myCAFs. Was k_ECM_apsc_sec. 0.432 g/day/cm^3 (Kim et al. PMID: 22205943). Converted from 3.45e-6 nmol/(cell*day) using MW=300 kDa.";
+params.k_ECM_myCAF_sec.derivedFrom = "Kim et al. PMID: 22205943";
 % Degradation rate of ECM in tumor compartment 1/day
 params.k_ECM_deg.Value = 0.035;
 params.k_ECM_deg.Units = '1/day';
@@ -1744,16 +1797,28 @@ params.k_Tcell_ECM.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of
 params.vol_qPSCcell.Value = 1600;
 params.vol_qPSCcell.Units = 'micrometer^3/cell';
 params.vol_qPSCcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
-% vol_aPSC_cell
-params.vol_aPSCcell.Value = 1600;
-params.vol_aPSCcell.Units = 'micrometer^3/cell';
-params.vol_aPSCcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
+% CAF subtype cell volumes (all inherit from vol_aPSCcell initially)
+params.vol_iCAFcell.Value = 1600;
+params.vol_iCAFcell.Units = 'micrometer^3/cell';
+params.vol_iCAFcell.Notes = 'iCAF cell volume. Same as original vol_aPSCcell.';
+params.vol_iCAFcell.derivedFrom = {};
+
+params.vol_myCAFcell.Value = 1600;
+params.vol_myCAFcell.Units = 'micrometer^3/cell';
+params.vol_myCAFcell.Notes = 'myCAF cell volume. Same as original vol_aPSCcell.';
+params.vol_myCAFcell.derivedFrom = {};
+
+params.vol_apCAFcell.Value = 1600;
+params.vol_apCAFcell.Units = 'micrometer^3/cell';
+params.vol_apCAFcell.Notes = 'apCAF cell volume. Same as original vol_aPSCcell.';
+params.vol_apCAFcell.derivedFrom = {};
 
 %% CXCL12 Module Parameters (T Cell Exclusion - Critical for PDAC)
-% CXCL12 secretion rate by aPSCs
-params.k_CXCL12_sec.Value = 1e-10;
-params.k_CXCL12_sec.Units = 'nanomolarity*liter/(cell*day)';
-params.k_CXCL12_sec.Notes = 'CXCL12/SDF-1 secretion by activated PSCs. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling. CRITICAL CALIBRATION TARGET - adjust to match low T cell infiltration in PDAC (Feig et al. 2013 PNAS PMID: 24101459). Reduced to account for high aPSC population (~1e9 cells).';
+% CXCL12 secretion rate by myCAFs (was k_CXCL12_sec)
+params.k_CXCL12_sec_myCAF.Value = 1e-10;
+params.k_CXCL12_sec_myCAF.Units = 'nanomolarity*liter/(cell*day)';
+params.k_CXCL12_sec_myCAF.Notes = 'CXCL12/SDF-1 secretion by myCAFs. Was k_CXCL12_sec. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling (Feig et al. 2013 PNAS PMID: 24101459).';
+params.k_CXCL12_sec_myCAF.derivedFrom = {'Feig 2013 PMID: 24101459'};
 % CXCL12 secretion rate by tumor cells
 params.k_CXCL12_sec_cancer.Value = 5e-11;
 params.k_CXCL12_sec_cancer.Units = 'nanomolarity*liter/(cell*day)';
@@ -1769,10 +1834,11 @@ params.CXCL12_50_Texcl.Units = 'nanomolarity';
 params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
 
 %% IL-6 Module Parameters (Myeloid Immunosuppression)
-% IL-6 secretion rate by aPSCs
-params.k_IL6_sec_apsc.Value = 4e-11;
-params.k_IL6_sec_apsc.Units = 'nanomolarity*liter/(cell*day)';
-params.k_IL6_sec_apsc.Notes = 'IL-6 secretion by activated PSCs. CAFs are major IL-6 source in PDAC driving MDSC recruitment and M2 polarization (Mace et al. 2018 Cancer Discovery PMID: 29196415). Reduced to account for high aPSC population (~1e9 cells).';
+% IL-6 secretion rate by iCAFs (was k_IL6_sec_apsc)
+params.k_IL6_sec_iCAF.Value = 4e-11;
+params.k_IL6_sec_iCAF.Units = 'nanomolarity*liter/(cell*day)';
+params.k_IL6_sec_iCAF.Notes = 'IL-6 secretion by iCAFs. Was k_IL6_sec_apsc. iCAFs are the major IL-6 source in PDAC (Elyada 2019 PMID: 31197017; Mace 2018 PMID: 29196415).';
+params.k_IL6_sec_iCAF.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Mace 2018 PMID: 29196415'};
 % IL-6 degradation rate
 params.k_IL6_deg.Value = 10.0;
 params.k_IL6_deg.Units = '1/day';
@@ -1786,11 +1852,12 @@ params.IL6_50_M2.Value = 1.0;
 params.IL6_50_M2.Units = 'nanomolarity';
 params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. NEEDS CALIBRATION.';
 
-%% Angiogenic Factor Production by aPSCs
-% Angiogenic factor (c_vas) secretion by aPSCs
-params.k_vas_apsc_sec.Value = 8.5e-6;
-params.k_vas_apsc_sec.Units = 'picogram/(cell*day)';
-params.k_vas_apsc_sec.Notes = 'Angiogenic factor (VEGF) secretion by activated PSCs. Set to ~50% of M2 macrophage secretion rate (k_vas_Msec = 1.7e-5). aPSCs contribute to tumor angiogenesis and vascular permeability in PDAC.';
+%% Angiogenic Factor Production by myCAFs
+% Angiogenic factor (c_vas) secretion by myCAFs (was k_vas_apsc_sec)
+params.k_vas_myCAF_sec.Value = 8.5e-6;
+params.k_vas_myCAF_sec.Units = 'picogram/(cell*day)';
+params.k_vas_myCAF_sec.Notes = 'Angiogenic factor (VEGF) secretion by myCAFs. Was k_vas_apsc_sec. ~50% of M2 macrophage rate (k_vas_Msec = 1.7e-5).';
+params.k_vas_myCAF_sec.derivedFrom = {};
 
 %% Initial Condition Parameters for PSC Populations
 % Normal pancreas PSC density
@@ -1953,9 +2020,31 @@ params.k_CCR5_Treg_rec.Units = '1/(centimeter^3*minute)';
 params.k_CCR5_Treg_rec.Notes = 'CCR5-dependent Treg recruitment rate. CCR5 knockdown significantly decreases Treg infiltration in PDAC (Tan 2017). Rate ~2x baseline to provide strong selective Treg recruitment';
 params.k_CCR5_Treg_rec.derivedFrom = {};
 
-% CCL5 secretion rate by activated PSCs
-% aPSCs secrete CCL5 in addition to cancer cells, contributing to Treg recruitment
-params.k_CCL5_sec_apsc.Value = 1e-12;
-params.k_CCL5_sec_apsc.Units = 'nanomole/cell/day';
-params.k_CCL5_sec_apsc.Notes = 'CCL5 secretion rate by aPSCs (estimated, similar order to cancer cell secretion)';
-params.k_CCL5_sec_apsc.derivedFrom = {'estimated'};
+% CCL5 secretion rate by iCAFs (was k_CCL5_sec_apsc)
+% iCAFs secrete CCL5 in addition to cancer cells, contributing to Treg recruitment
+params.k_CCL5_sec_iCAF.Value = 1e-12;
+params.k_CCL5_sec_iCAF.Units = 'nanomole/cell/day';
+params.k_CCL5_sec_iCAF.Notes = 'CCL5 secretion rate by iCAFs. Was k_CCL5_sec_apsc. CCL5 is inflammatory -> iCAF attribution.';
+params.k_CCL5_sec_iCAF.derivedFrom = {'estimated'};
+
+%% apCAF-Specific Parameters (Tolerogenic Antigen Presentation)
+% apCAFs express MHC-II and present tumor antigen tolerogenically (Elyada 2019)
+params.k_P1_up_apCAF.Value = 1.44;
+params.k_P1_up_apCAF.Units = '1/(cell*day)';
+params.k_P1_up_apCAF.Notes = 'Antigen uptake rate by apCAFs. ~0.1x of k_up (14.4); less efficient than professional APCs (Elyada 2019 PMID: 31197017).';
+params.k_P1_up_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+
+params.k_apCAF_Treg.Value = 0.5;
+params.k_apCAF_Treg.Units = '1/day';
+params.k_apCAF_Treg.Notes = 'Max Th-to-Treg conversion rate via apCAF tolerogenic presentation (Elyada 2019 PMID: 31197017).';
+params.k_apCAF_Treg.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+
+params.K_apCAF_Treg.Value = 1e6;
+params.K_apCAF_Treg.Units = 'cell';
+params.K_apCAF_Treg.Notes = 'Half-max apCAF count for saturation of tolerogenic Treg induction.';
+params.K_apCAF_Treg.derivedFrom = {'estimated'};
+
+params.P1_50_apCAF.Value = 1e-12;
+params.P1_50_apCAF.Units = 'molarity';
+params.P1_50_apCAF.Notes = 'EC50 for antigen-dependent Treg induction by apCAFs.';
+params.P1_50_apCAF.derivedFrom = {'estimated'};

@@ -403,3 +403,60 @@ New parameter: `k_CXCL12_sec_cancer = 5e-11 nM·L/(cell·day)` (~0.5x aPSC per-c
 
 ### macrophage_module.m (new)
 - `k_CCL2_Msec` — M1 macrophage CCL2 secretion rate
+
+---
+
+## Phase 8: CAF Subtype Split — aPSC → iCAF / myCAF / apCAF
+
+Replaced the single `aPSC` (activated pancreatic stellate cell) species with three functionally distinct CAF subtypes based on Elyada 2019 and Biffi 2019:
+- **iCAF** (inflammatory CAF): IL-6 and CCL5 secretion → immunosuppression
+- **myCAF** (myofibroblastic CAF): ECM, CXCL12, TGFb, VEGF secretion → desmoplasia
+- **apCAF** (antigen-presenting CAF): tolerogenic antigen presentation → Treg induction
+
+### Species changes
+| Species | Compartment | Module | Description |
+|---------|-------------|--------|-------------|
+| `aPSC` (removed) | V_T | fibroblast_module_enhanced | Replaced by three subtypes below |
+| `iCAF` (new) | V_T | fibroblast_module_enhanced | Inflammatory CAFs |
+| `myCAF` (new) | V_T | fibroblast_module_enhanced | Myofibroblastic CAFs |
+| `apCAF` (new) | V_T | fibroblast_module_enhanced | Antigen-presenting CAFs |
+
+### Parameter changes
+**Removed** (11 old aPSC params): `k_apsc_prolif`, `k_apsc_death`, `vol_aPSCcell`, `k_ECM_apsc_sec`, `k_CXCL12_sec`, `k_IL6_sec_apsc`, `k_TGFb_sec_apsc`, `k_vas_apsc_sec`, `k_CCL5_sec_apsc`, `k_psc_activation`
+
+**Added** (~22 new params):
+- Activation: `k_psc_activation_myCAF` (0.6), `k_psc_activation_iCAF` (0.4), `k_psc_activation_apCAF` (0.01)
+- Interconversion: `k_iCAF_to_myCAF` (0.1), `k_myCAF_to_iCAF` (0.05) — TGFb-driven plasticity (Biffi 2019)
+- Proliferation: `k_myCAF_prolif` (0.15), `k_iCAF_prolif` (0.10)
+- Death: `k_iCAF_death` (0.0165), `k_myCAF_death` (0.0165), `k_apCAF_death` (0.025)
+- Secretion (renamed by source): `k_ECM_myCAF_sec`, `k_CXCL12_sec_myCAF`, `k_IL6_sec_iCAF`, `k_TGFb_sec_myCAF`, `k_vas_myCAF_sec`, `k_CCL5_sec_iCAF`
+- apCAF mechanism: `k_P1_up_apCAF` (1.44), `k_apCAF_Treg` (0.5), `K_apCAF_Treg` (1e6), `P1_50_apCAF` (1e-12)
+- Cell volumes: `vol_iCAFcell`, `vol_myCAFcell`, `vol_apCAFcell` (all 1600 um^3)
+
+### Reaction changes (fibroblast_module_enhanced.m)
+- **Activation**: Single `qPSC→aPSC` replaced by three reactions (qPSC→myCAF TGFb-driven, qPSC→iCAF anti-TGFb, qPSC→apCAF constitutive)
+- **Interconversion**: New iCAF↔myCAF plasticity driven by TGFb
+- **Proliferation**: Separate PDGF-driven proliferation for iCAF and myCAF (no apCAF proliferation)
+- **Death**: Constitutive + tumor-eradication clearance for each subtype
+- **Cytokine production**: ECM/CXCL12/TGFb/VEGF → myCAF; IL-6/CCL5 → iCAF
+- **apCAF mechanism**: Antigen sequestration (P1 sink) + tolerogenic Th→Treg conversion
+
+### CCL5_Treg_module.m
+- Removed `k_CCL5_sec_apsc * V_T.aPSC` reaction (CCL5 secretion moved to fibroblast module as `k_CCL5_sec_iCAF * V_T.iCAF`)
+
+### Initial conditions (set_healthy_populations.m)
+- `aPSC_density = 10` → `iCAF_density = 3.5`, `myCAF_density = 6.0`, `apCAF_density = 0.5`
+
+### Test statistics
+- `apsc_density_baseline` → `caf_density_baseline` (sum of iCAF+myCAF+apCAF)
+- `apsc_qpsc_ratio_baseline` → `caf_qpsc_ratio_baseline`
+- `stromal_fraction_baseline`, `stromal_barrier_score_d30`: updated to use three subtypes
+- All baseline test statistic target values updated to match PDAC literature:
+  - Cell densities corrected ~5-10x downward (section thickness conversion fix)
+  - Sources: Miksch 2019, Liu 2016, Tang 2014, Vayrynen 2021, Pang 2020, Wang 2020
+  - Ratios made internally consistent with densities
+  - Added `qpsc_density_baseline` and `total_immune_density_baseline` entries
+  - Measurement time changed from day 7 to day 0 (diagnosis state)
+
+### Priors (pdac_priors.csv)
+- Removed 9 old aPSC priors, added ~15 new CAF subtype priors
