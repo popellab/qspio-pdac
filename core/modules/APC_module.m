@@ -18,6 +18,9 @@
 %                         - DAMP_50--half-max death rate for DAMP-mediated maturation
 %                         - TGFb_50_APC--half-max TGFb for APC maturation inhibition
 %
+% Requires from fibroblast_module_enhanced:
+%   ECM_level, ECM_50_APC_mig -- for H_ECM_APC_mig Hill function
+%
 % Outputs: model -- SimBiology model object with new APC module
 
 
@@ -62,15 +65,23 @@ TGFb_50_APC.UserData.Source = params.TGFb_50_APC.Notes;
     TGFb_50_APC.UserData.derivedFrom = params.TGFb_50_APC.derivedFrom;
 H_TGFb_APC = addparameter(model,'H_TGFb_APC',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for TGFb inhibition of APC maturation');
 
-% Rules for DAMP and TGFb Hill functions
+% ECM inhibition of APC migration/recruitment (PDAC-specific: dense stroma impedes DC trafficking)
+H_ECM_APC_mig = addparameter(model,'H_ECM_APC_mig',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ECM inhibition of APC migration and recruitment');
+
+% Rules for DAMP, TGFb, and ECM Hill functions
 addrule(model,'H_DAMP = R_Tcell/(R_Tcell+DAMP_50)','repeatedAssignment');
 addrule(model,'H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)','repeatedAssignment');
+addrule(model,'H_ECM_APC_mig = ECM_level/(ECM_50_APC_mig+ECM_level)','repeatedAssignment');
 
 % Add Reactions
-% APC Recruitment/Death in the Tumour
+% APC recruitment into tumor (impeded by ECM)
 reaction = addreaction(model,'null -> V_T.APC');
-    set(reaction,'ReactionRate','k_APC_death*(APC0_T*V_T-V_T.APC)');
-    set(reaction,'Notes','APC recruitment/death in the tumour');
+    set(reaction,'ReactionRate','k_APC_death*APC0_T*V_T*(1-H_ECM_APC_mig)');
+    set(reaction,'Notes','APC recruitment into tumor (reduced by stromal ECM barrier)');
+% APC death in tumor
+reaction = addreaction(model,'V_T.APC -> null');
+    set(reaction,'ReactionRate','k_APC_death*V_T.APC');
+    set(reaction,'Notes','APC death/turnover in tumor');
 % APC Recruitment/Death in LN
 reaction = addreaction(model,'null -> V_LN.APC');
     set(reaction,'ReactionRate','k_APC_death*(APC0_LN*V_LN-V_LN.APC)');
@@ -81,10 +92,10 @@ reaction = addreaction(model,'null -> V_LN.APC');
 reaction = addreaction(model,'V_T.APC -> V_T.mAPC');
     set(reaction,'ReactionRate','k_APC_mat*V_T.APC*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
     set(reaction,'Notes','APC maturation in the tumour (DAMP+IL12 driven, IL10+TGFb inhibited)');
-% APC Migration to LN
+% APC Migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mAPC -> V_LN.mAPC');
-    set(reaction,'ReactionRate','k_APC_mig*V_T.mAPC');
-    set(reaction,'Notes','APC migration to the lymph node');
+    set(reaction,'ReactionRate','k_APC_mig*V_T.mAPC*(1-H_ECM_APC_mig)');
+    set(reaction,'Notes','APC migration to the lymph node (reduced by stromal ECM barrier)');
 % mAPC Death in T
 reaction = addreaction(model,'V_T.mAPC -> null');
     set(reaction,'ReactionRate','k_mAPC_death*V_T.mAPC');

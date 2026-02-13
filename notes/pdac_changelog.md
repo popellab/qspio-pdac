@@ -294,6 +294,37 @@ This closes two edges in the cancer immunity cycle:
 - **TGFb suppression**: PDAC's TGFb-rich stroma now inhibits DC function
 - **R_Tcell** is no longer vestigial — it drives H_DAMP
 
+### ECM impedes APC migration and recruitment (Feb 13)
+Added `H_ECM_APC_mig` Hill function to model ECM barrier effects on DC trafficking in `core/modules/APC_module.m`:
+
+**APC migration (out of tumor to LN):**
+```matlab
+% Before: 'k_APC_mig*V_T.mAPC'
+% After:  'k_APC_mig*V_T.mAPC*(1-H_ECM_APC_mig)'
+```
+
+**APC recruitment (split from relaxation into separate reactions):**
+```matlab
+% Before (single relaxation reaction):
+'k_APC_death*(APC0_T*V_T-V_T.APC)'
+
+% After (separate recruitment + death):
+'k_APC_death*APC0_T*V_T*(1-H_ECM_APC_mig)'   % recruitment (impeded by ECM)
+'k_APC_death*V_T.APC'                          % death (first-order)
+```
+
+New equilibrium: `APC_eq = APC0_T * V_T * (1 - H_ECM_APC_mig)`. Identical to original at zero ECM; reduced APC density in desmoplastic stroma.
+
+New parameters in `fibroblast_module_enhanced.m`: `f_ECM_50_APC_mig = 0.12` (12% of ECM_max — higher threshold than T cells at 6% because DCs use podosome/MMP-dependent migration; Renkawitz et al. 2009 PMID: 19650874).
+
+### Tumor-derived CXCL12 secretion (Feb 13)
+Added cancer cells as a second CXCL12 source in `core/modules/fibroblast_module_enhanced.m`:
+```matlab
+'null → V_T.CXCL12'  at rate  'k_CXCL12_sec_cancer * C_total'
+```
+
+New parameter: `k_CXCL12_sec_cancer = 5e-11 nM·L/(cell·day)` (~0.5x aPSC per-cell rate). Makes T cell exclusion partially tumor-autonomous rather than purely stroma-dependent (Feig et al. 2013, PMID: 24101459).
+
 ---
 
 ## Summary of New Species Added
@@ -356,6 +387,14 @@ This closes two edges in the cancer immunity cycle:
 - `TGFb_50_APC` — Half-maximal TGFb concentration for APC maturation inhibition
 - `H_DAMP` — Hill function for DAMP signal (rule: `R_Tcell/(R_Tcell+DAMP_50)`)
 - `H_TGFb_APC` — Hill function for TGFb inhibition (rule: `V_T.TGFb/(V_T.TGFb+TGFb_50_APC)`)
+
+### APC_module.m (ECM impedes APC trafficking)
+- `H_ECM_APC_mig` — Hill function for ECM inhibition of APC migration/recruitment (rule: `ECM_level/(ECM_50_APC_mig+ECM_level)`)
+
+### fibroblast_module_enhanced.m (ECM APC migration + tumor CXCL12)
+- `f_ECM_50_APC_mig` — Desmoplasia severity for 50% APC migration inhibition (0.12 = 12% of ECM_max)
+- `ECM_50_APC_mig` — Derived EC50 (rule: `f_ECM_50_APC_mig * ECM_max`)
+- `k_CXCL12_sec_cancer` — CXCL12 secretion rate by tumor cells (5e-11 nM·L/(cell·day))
 
 ### APC_module.m (planned, not yet implemented)
 - `k_APC_recruit_T` — Baseline + CCL2-driven APC recruitment in tumor

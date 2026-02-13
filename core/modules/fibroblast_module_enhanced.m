@@ -113,6 +113,10 @@ f_ECM_50_T_mot = addparameter(model,'f_ECM_50_T_mot',params.f_ECM_50_T_mot.Value
 f_ECM_50_T_mot.UserData.Source = params.f_ECM_50_T_mot.Notes;
     f_ECM_50_T_mot.UserData.derivedFrom = {params.f_ECM_50_T_mot.Notes};
 
+f_ECM_50_APC_mig = addparameter(model,'f_ECM_50_APC_mig',params.f_ECM_50_APC_mig.Value,'ValueUnits',params.f_ECM_50_APC_mig.Units, 'Notes', 'Desmoplasia severity (ECM/ECM_max) for 50% APC migration inhibition');
+f_ECM_50_APC_mig.UserData.Source = params.f_ECM_50_APC_mig.Notes;
+    f_ECM_50_APC_mig.UserData.derivedFrom = {params.f_ECM_50_APC_mig.Notes};
+
 % ECM_50 values computed from fractions (for backward compatibility with Hill functions)
 ECM_50_T_exh = addparameter(model,'ECM_50_T_exh',params.ECM_50_T_exh.Value,'ValueUnits',params.ECM_50_T_exh.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM exhaustion (derived: f_ECM_50_T_exh * ECM_max)');
 ECM_50_T_exh.UserData.Source = params.ECM_50_T_exh.Notes;
@@ -122,9 +126,14 @@ ECM_50_T_mot = addparameter(model,'ECM_50_T_mot',params.ECM_50_T_mot.Value,'Valu
 ECM_50_T_mot.UserData.Source = params.ECM_50_T_mot.Notes;
     ECM_50_T_mot.UserData.derivedFrom = params.ECM_50_T_mot.derivedFrom;
 
+ECM_50_APC_mig = addparameter(model,'ECM_50_APC_mig',params.ECM_50_APC_mig.Value,'ValueUnits',params.ECM_50_APC_mig.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM APC migration inhibition (derived: f_ECM_50_APC_mig * ECM_max)');
+ECM_50_APC_mig.UserData.Source = params.ECM_50_APC_mig.Notes;
+    ECM_50_APC_mig.UserData.derivedFrom = params.ECM_50_APC_mig.derivedFrom;
+
 % Rules to compute ECM_50 from fractions (ensures consistency if f_ECM_50 varied during calibration)
 addrule(model, 'ECM_50_T_exh = f_ECM_50_T_exh * ECM_max', 'repeatedAssignment');
 addrule(model, 'ECM_50_T_mot = f_ECM_50_T_mot * ECM_max', 'repeatedAssignment');
+addrule(model, 'ECM_50_APC_mig = f_ECM_50_APC_mig * ECM_max', 'repeatedAssignment');
 
 % Cell volumes
 vol_qPSCcell = addparameter(model,'vol_qPSCcell',params.vol_qPSCcell.Value,'ValueUnits',params.vol_qPSCcell.Units, 'Notes', 'Volume of quiescent PSC');
@@ -312,10 +321,20 @@ reaction = addreaction(model,'V_T.PDGF -> null');
 
 %% CXCL12 Dynamics (T cell exclusion)
 
+% Cancer-derived CXCL12 parameter
+k_CXCL12_sec_cancer = addparameter(model,'k_CXCL12_sec_cancer',params.k_CXCL12_sec_cancer.Value,'ValueUnits',params.k_CXCL12_sec_cancer.Units, 'Notes', 'CXCL12 secretion rate by tumor cells');
+k_CXCL12_sec_cancer.UserData.Source = params.k_CXCL12_sec_cancer.Notes;
+    k_CXCL12_sec_cancer.UserData.derivedFrom = params.k_CXCL12_sec_cancer.derivedFrom;
+
 % CXCL12 secretion by aPSCs
 reaction = addreaction(model,'null -> V_T.CXCL12');
     set(reaction,'ReactionRate','k_CXCL12_sec*V_T.aPSC');
     set(reaction,'Notes','CXCL12 secretion by activated PSCs (T cell exclusion mechanism)');
+
+% CXCL12 secretion by tumor cells (partially tumor-autonomous T cell exclusion)
+reaction = addreaction(model,'null -> V_T.CXCL12');
+    set(reaction,'ReactionRate','k_CXCL12_sec_cancer*C_total');
+    set(reaction,'Notes','CXCL12 secretion by PDAC tumor cells (Feig et al. 2013)');
 
 % CXCL12 degradation
 reaction = addreaction(model,'V_T.CXCL12 -> null');

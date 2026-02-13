@@ -61,13 +61,13 @@ This:
 
 ### Other PDAC-specific issues identified
 
-1. **No TGFb inhibition of APC maturation.** TGFb suppresses DC maturation and function. The current formula has IL-10 inhibition but not TGFb. In PDAC's TGFb-rich stroma this is a missing immunosuppressive edge.
+1. **~~No TGFb inhibition of APC maturation.~~** [IMPLEMENTED — commit 9579f11] TGFb inhibition `*(1-H_TGFb_APC)` added to APC maturation formula in `APC_module.m:82`.
 
-2. **ECM does not impede APC migration.** T cell motility is inhibited by ECM (`H_ECM_T_mot`), but APC migration (`k_APC_mig*V_T.mAPC`) has no ECM dependence. In PDAC's dense desmoplastic stroma, DCs also have impaired trafficking.
+2. **~~ECM does not impede APC migration.~~** [IMPLEMENTED] Added `H_ECM_APC_mig` Hill function (ECM_level/(ECM_50_APC_mig+ECM_level)) to both APC migration (`k_APC_mig*V_T.mAPC*(1-H_ECM_APC_mig)`) and APC recruitment. `f_ECM_50_APC_mig=0.12` (12% of ECM_max, higher than T cell 6% — DCs use podosome/MMP-dependent migration).
 
-3. **No tumor-derived CXCL12.** Only aPSCs produce CXCL12 (`fibroblast_module_enhanced.m:317`). PDAC tumor cells also secrete CXCL12 (Feig et al. 2013), which would strengthen T cell exclusion and make it partially tumor-autonomous rather than purely stroma-dependent.
+3. **~~No tumor-derived CXCL12.~~** [IMPLEMENTED] Added `k_CXCL12_sec_cancer` parameter (5e-11 nM·L/(cell·day)) and reaction `null -> V_T.CXCL12` at rate `k_CXCL12_sec_cancer*C_total` in `fibroblast_module_enhanced.m`. Makes T cell exclusion partially tumor-autonomous.
 
-4. **APC recruitment uses relaxation dynamics.** The `k_APC_death*(APC0_T*V_T-V_T.APC)` formulation maintains steady-state APC density regardless of TME state. In PDAC, APC infiltration should depend on chemokine signals (CCL2, CCL5, GM-CSF) and be impeded by the stroma.
+4. **~~APC recruitment uses relaxation dynamics.~~** [IMPLEMENTED] Split relaxation into separate recruitment (`k_APC_death*APC0_T*V_T*(1-H_ECM_APC_mig)`) and death (`k_APC_death*V_T.APC`) reactions in `APC_module.m`. New equilibrium: `APC_eq = APC0_T*V_T*(1-H_ECM_APC_mig)`. Identical to original at zero ECM.
 
 ---
 

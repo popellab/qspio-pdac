@@ -1715,6 +1715,18 @@ params.ECM_50_T_mot.Units = 'milligram/milliliter';
 params.ECM_50_T_mot.Notes = '(derived: f_ECM_50_T_mot * ECM_max)';
 params.ECM_50_T_mot.Factors = ["f_ECM_50_T_mot", "ECM_max"];
 params.ECM_50_T_mot.Equation = 'p(1)*p(2)';
+% Fraction of max ECM for 50% APC migration inhibition
+params.f_ECM_50_APC_mig.Value = 0.12;  % 12% of max desmoplasia
+params.f_ECM_50_APC_mig.Units = 'dimensionless';
+params.f_ECM_50_APC_mig.Notes = 'Desmoplasia severity for 50% APC migration inhibition. Higher than T cell threshold (6%) because DCs use podosome/MMP-dependent migration, partially resilient to ECM (Renkawitz et al. 2009 PMID: 19650874).';
+params.f_ECM_50_APC_mig.derivedFrom = {};
+% Derived: ECM_50_APC_mig = f_ECM_50_APC_mig * ECM_max
+params.ECM_50_APC_mig.Value = [];
+params.ECM_50_APC_mig.Units = 'milligram/milliliter';
+params.ECM_50_APC_mig.Notes = '(derived: f_ECM_50_APC_mig * ECM_max)';
+params.ECM_50_APC_mig.Factors = ["f_ECM_50_APC_mig", "ECM_max"];
+params.ECM_50_APC_mig.Equation = 'p(1)*p(2)';
+
 % Molecular weight of collagen (legacy parameter, use MW_ECM for new code)
 params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';
@@ -1742,6 +1754,11 @@ params.vol_aPSCcell.Notes = 'esitmated with 1.5 time of fibroblast' ;
 params.k_CXCL12_sec.Value = 1e-10;
 params.k_CXCL12_sec.Units = 'nanomolarity*liter/(cell*day)';
 params.k_CXCL12_sec.Notes = 'CXCL12/SDF-1 secretion by activated PSCs. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling. CRITICAL CALIBRATION TARGET - adjust to match low T cell infiltration in PDAC (Feig et al. 2013 PNAS PMID: 24101459). Reduced to account for high aPSC population (~1e9 cells).';
+% CXCL12 secretion rate by tumor cells
+params.k_CXCL12_sec_cancer.Value = 5e-11;
+params.k_CXCL12_sec_cancer.Units = 'nanomolarity*liter/(cell*day)';
+params.k_CXCL12_sec_cancer.Notes = 'CXCL12 secretion by PDAC tumor cells. Lower per-cell rate than aPSCs but significant due to tumor mass. Makes T cell exclusion partially tumor-autonomous (Feig et al. 2013 PNAS PMID: 24101459).';
+params.k_CXCL12_sec_cancer.derivedFrom = {};
 % CXCL12 degradation/clearance rate
 params.k_CXCL12_deg.Value = 2.0;
 params.k_CXCL12_deg.Units = '1/day';

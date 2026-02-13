@@ -59,8 +59,9 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 ### PDAC-Specific Components
 - PDAC tumor microenvironment modeling
 - Pancreatic cancer immune cell dynamics
-- Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs)
+- Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion)
 - Enhanced fibroblast/PSC dynamics with activation, proliferation, and ECM remodeling
+- ECM-dependent APC migration and recruitment (desmoplastic stroma impedes DC trafficking)
 - T cell exhaustion dynamics with exhausted population turnover
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
 - Biomarker simulation for PDAC immunotherapy
@@ -146,7 +147,7 @@ The `scenarios/` directory contains prior distribution files for simulation-base
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `pdac_priors_tuned.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
+| `pdac_priors.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
 
 The priors use narrower distributions (σ=0.5) for well-characterized parameters (e.g., cytokine degradation rates) and wider distributions (σ=1.0-1.2) for PDAC-specific parameters with higher uncertainty (e.g., T cell clonal diversity, tumor diameter at diagnosis).
 
@@ -178,7 +179,7 @@ For calibrating model parameters from isolated in vitro experiments, we use Juli
 
 ```bash
 # Run calibration with parallel chains
-julia -t 4 --project=. scripts/calibrate_isolated_targets_turing.jl
+julia -t 4 --project=. scripts/calibrate_isolated_targets.jl
 ```
 
 This approach:

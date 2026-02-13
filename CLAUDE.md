@@ -31,7 +31,7 @@ source .venv/bin/activate  # Activate virtual environment
 
 ```bash
 # Julia environment (for Turing.jl calibration)
-julia -t 4 --project=. scripts/calibrate_isolated_targets_turing.jl
+julia -t 4 --project=. scripts/calibrate_isolated_targets.jl
 ```
 
 ## Project Structure
@@ -126,6 +126,8 @@ The macrophage module (`macrophage_module.m`) modifies reactions from earlier mo
 
 APC maturation logic (DAMP+IL-12 OR, IL-10+TGFb inhibition) is self-contained in `APC_module.m`. The macrophage module provides the cytokine Hill functions (`H_IL12`, `H_IL10`) that appear in the APC maturation rate expression, but does not modify it.
 
+The APC module creates `H_ECM_APC_mig` (ECM inhibition of APC migration/recruitment) which depends on `ECM_level` and `ECM_50_APC_mig` from `fibroblast_module_enhanced.m`. Since APC_module is called before fibroblast_module_enhanced in model assembly, these are forward references resolved at simulation time by SimBiology.
+
 The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
 
 See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.
@@ -171,7 +173,7 @@ run scripts/PSA_analyze_patients
 
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `scenarios/pdac_priors_tuned.csv` - Prior distributions for SBI with parameter-specific σ values
+- `scenarios/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions
 - `scenarios/test_statistics/*.csv` - Observables for different scenarios
   - `baseline_no_treatment.csv` - 30 baseline TME metrics at day 7
@@ -249,12 +251,12 @@ These enable parameter-level calibration using experiments that measure specific
 
 **Calibration scripts:**
 
-1. **Julia/Turing.jl (recommended):** `scripts/calibrate_isolated_targets_turing.jl`
+1. **Julia/Turing.jl (recommended):** `scripts/calibrate_isolated_targets.jl`
    - Bayesian ODE inference with autodiff through ODE solutions
    - NUTS sampler with gradient-based exploration
    - Handles stiff dynamics with `AutoTsit5(Rosenbrock23())` solver
    - Fast: ~8 sec for 4000 samples (4 params, 3 ODEs) with 4 threads
-   - Run with: `julia -t 4 --project=. scripts/calibrate_isolated_targets_turing.jl`
+   - Run with: `julia -t 4 --project=. scripts/calibrate_isolated_targets.jl`
    - Outputs: trace plots, corner plots, posterior predictive trajectories
    - Fit metrics: Z-score, coverage, CI overlap, PPP, MARE
 
