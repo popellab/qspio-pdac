@@ -24,6 +24,7 @@ catch
     newUnit('mU',u.molarity);
 end
 
+
 %% Setup Parameters
 % Setup Parameters using hybrid YAML+Legacy approach (includes calculated parameters)
 params_in = parameters_PDAC;
@@ -87,6 +88,8 @@ model = macrophage_module(model,params_out,{'C1'},'aCD47',0); % PK module in dev
 model = NK_module(model,params_out,{'C1'});
 % Hypoxia-HIF-VEGF feedback (pO2, HIF, VEGF amplification, PD-L1, M2 polarization)
 model = hypoxia_module(model, params_out);
+% Metabolic Competition (glucose depletion, lactate accumulation)
+model = metabolism_module(model, params_out);
 % Fibroblast Module
 model = fibroblast_module_enhanced(model,params_out);
 

@@ -2163,3 +2163,59 @@ params.r_PDL1_HIF.Value = 3;
 params.r_PDL1_HIF.Units = 'dimensionless';
 params.r_PDL1_HIF.Notes = 'Maximum fold-increase of PD-L1 from HIF-driven upregulation (ceiling). Lower than IFNg ceiling (r_PDL1_IFNg=6) since HIF is constitutive.';
 params.r_PDL1_HIF.derivedFrom = {'Barsoum 2014 PMID: 25378023'};
+
+%% Metabolic Competition (Glucose/Lactate) Parameters
+
+% Normal tissue glucose level (dimensionless, ~5 mM)
+params.glc_normal.Value = 5.0;
+params.glc_normal.Units = 'dimensionless';
+params.glc_normal.Notes = 'Normal tissue glucose concentration (~5 mM blood glucose, normalized to dimensionless). Serves as supply ceiling.';
+params.glc_normal.derivedFrom = {'physiological reference'};
+
+% Glucose consumption coefficient per cancer cell
+params.k_glc_tumor.Value = 0.15;
+params.k_glc_tumor.Units = 'dimensionless';
+params.k_glc_tumor.Notes = 'Glucose consumption coefficient per cancer cell. PDAC cells consume ~10x more glucose than normal cells (Warburg effect). Calibrated so that C_total~5e4 depletes glucose to ~0.3 (moderate depletion).';
+params.k_glc_tumor.derivedFrom = {'Vander Heiden 2009 PMID: 19460998'};
+
+% Glucose consumption coefficient per immune cell
+params.k_glc_immune.Value = 0.02;
+params.k_glc_immune.Units = 'dimensionless';
+params.k_glc_immune.Notes = 'Glucose consumption coefficient per immune/stromal cell. ~7x lower than tumor cells: activated T cells are glycolytic but less so than cancer cells.';
+params.k_glc_immune.derivedFrom = {'Chang 2013 PMID: 23890059'};
+
+% Glucose level for half-max T cell effector function
+params.glc_50_Teff.Value = 0.25;
+params.glc_50_Teff.Units = 'dimensionless';
+params.glc_50_Teff.Notes = 'Glucose level at which T cell effector function is 50% impaired. ~1.25 mM actual. T cells require ~1 mM glucose for optimal IFNg production.';
+params.glc_50_Teff.derivedFrom = {'Chang 2015 PMID: 26073943'};
+
+% Hill coefficient for glucose-T cell function
+params.n_glc_Teff.Value = 2;
+params.n_glc_Teff.Units = 'dimensionless';
+params.n_glc_Teff.Notes = 'Hill coefficient for glucose dependence of T cell function. Moderate cooperativity — sharper threshold than n=1.';
+params.n_glc_Teff.derivedFrom = {'estimated'};
+
+% Lactate secretion rate per cancer cell
+params.k_lac_Csec.Value = 5e-4;
+params.k_lac_Csec.Units = 'micromole/cell/day';
+params.k_lac_Csec.Notes = 'Lactate production rate per cancer cell (Warburg metabolism). PDAC cells produce ~20-40 fmol/cell/hr lactate. 5e-4 umol/(cell*day) = 20.8 fmol/cell/hr.';
+params.k_lac_Csec.derivedFrom = {'Daemen 2015 PMID: 26258849'};
+
+% Lactate clearance rate
+params.k_lac_clear.Value = 3.0;
+params.k_lac_clear.Units = '1/day';
+params.k_lac_clear.Notes = 'Lactate clearance rate from TME (vascular washout + MCT-mediated export). Half-life ~5.5 hours. In vivo lactate turnover is rapid.';
+params.k_lac_clear.derivedFrom = {'Hui 2017 PMID: 29045397'};
+
+% Lactate concentration for half-max M2 polarization drive
+params.lac_50_M2.Value = 5000;
+params.lac_50_M2.Units = 'micromolarity';
+params.lac_50_M2.Notes = 'Lactate level for half-max M2 macrophage polarization (5000 uM = 5 mM). In vitro: 5-10 mM lactate drives M2 polarization via LDHB/ERK/STAT3.';
+params.lac_50_M2.derivedFrom = {'Colegio 2014 PMID: 25329566'};
+
+% Lactate concentration for half-max T cell suppression (reserved)
+params.lac_50_Teff.Value = 10000;
+params.lac_50_Teff.Units = 'micromolarity';
+params.lac_50_Teff.Notes = 'Lactate level for half-max T cell suppression (10000 uM = 10 mM). Reserved for optional use. In vitro: 10-20 mM lactate suppresses T cell function.';
+params.lac_50_Teff.derivedFrom = {'Brand 2016 PMID: 27001314'};

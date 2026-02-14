@@ -129,6 +129,8 @@ The NK module (`NK_module.m`) adds antigen-independent innate killing of tumor c
 
 The hypoxia module (`hypoxia_module.m`) modifies the M1→M2 polarization reaction at assembly time, appending `*(1-HIF)` to the OR logic (same string-replacement pattern as macrophage_module). It also adds `pO2` and `HIF` as algebraic parameters (repeated assignment rules, not ODE species) and forward-references `aPSC_total` from `fibroblast_module_enhanced.m`. Assembly order: after macrophage_module, before fibroblast_module_enhanced.
 
+The metabolism module (`metabolism_module.m`) adds glucose depletion and lactate accumulation. Glucose (`glc`) is a QSS algebraic parameter (same `repeatedAssignment` pattern as `pO2`), not an ODE species. Lactate (`V_T.lactate`) is an ODE species. At assembly time, the module appends `* H_glc_Teff` to the `k_C_Tcell_eff` rule (T cell killing impairment) and to CD8/Th IFNg secretion reactions, and appends `*(1-H_lac_M2)` to the M1→M2 polarization OR logic (after `*(1-HIF)`). Assembly order: after hypoxia_module, before fibroblast_module_enhanced. Reuses `VEGF_norm_50` from hypoxia_module. Forward-references `aPSC_total` from fibroblast_module_enhanced.
+
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 
 The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.

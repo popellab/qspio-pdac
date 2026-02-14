@@ -572,3 +572,57 @@ Created `core/modules/NK_module.m` (~100 lines) — antigen-independent innate k
 - No NKG2D ligand / MHC-I explicit modeling (future work)
 - No NK-specific checkpoint interactions
 - No NK synapse compartment
+
+---
+
+## Phase 11: Metabolic Competition Module (Feb 2026)
+
+### Glucose/Lactate metabolic competition module (Feb 14)
+Created `core/modules/metabolism_module.m` (~120 lines) — models tumor glucose consumption (Warburg effect) and lactate accumulation in the PDAC TME. Addresses Rank 5 from model gap analysis: creates a positive feedback loop where tumor growth depletes glucose (impairing T cell function) and produces lactate (promoting M2 polarization).
+
+**New species:**
+| Species | Compartment | Type | Units | Description |
+|---------|-------------|------|-------|-------------|
+| `lactate` | V_T | ODE | micromolarity | Tumor lactate from Warburg metabolism |
+
+**Algebraic parameters** (quasi-steady-state, repeatedAssignment):
+- `glc` (dimensionless): Glucose supply/demand balance. Same QSS pattern as `pO2` in hypoxia_module. Supply proportional to `K`, discounted by VEGF-driven vascular aberration. Demand from tumor cells (high coefficient) and immune/stromal cells (low coefficient).
+
+**Hill functions** (repeated assignment rules):
+- `H_glc_Teff = glc^n / (glc_50^n + glc^n)` — positive Hill (1=full function, 0=impaired). Multiplies k_C_Tcell_eff rule and IFNg secretion.
+- `H_lac_M2 = lactate / (lac_50_M2 + lactate)` — lactate M2 polarization drive. Added to M1→M2 OR logic.
+- `H_lac_Teff = lactate / (lac_50_Teff + lactate)` — lactate T cell suppression (reserved, not yet connected).
+
+**Reactions** (2 total):
+1. **Lactate production**: `null -> V_T.lactate` at rate `k_lac_Csec * C_total` (Warburg metabolism)
+2. **Lactate clearance**: `V_T.lactate -> null` at rate `k_lac_clear * V_T.lactate` (vascular washout + MCT export)
+
+**Assembly-time modifications** (4):
+1. `k_C_Tcell_eff` rule: appended `* H_glc_Teff` (glucose impairment of T cell killing)
+2. CD8 IFNg secretion (`k_IFNg_Tsec`): appended `*H_glc_Teff`
+3. Th IFNg secretion (`k_IFNg_Thsec`): appended `*H_glc_Teff`
+4. M1→M2 polarization: replaced `*(1-HIF))` with `*(1-HIF)*(1-H_lac_M2))` (same strrep pattern as hypoxia_module)
+
+**New parameters** (9 total, 6 varied in SBI):
+
+| Parameter | Value | Units | SBI? | Notes |
+|-----------|-------|-------|------|-------|
+| `glc_normal` | 5.0 | dimensionless | No | Normal tissue glucose (~5 mM) |
+| `k_glc_tumor` | 0.15 | dimensionless | Yes (σ=1.0) | Glucose demand per cancer cell |
+| `k_glc_immune` | 0.02 | dimensionless | Yes (σ=0.7) | Glucose demand per immune cell |
+| `glc_50_Teff` | 0.25 | dimensionless | Yes (σ=0.7) | Half-max glucose for T cell function |
+| `n_glc_Teff` | 2 | dimensionless | No | Hill coefficient |
+| `k_lac_Csec` | 5e-4 | µmol/(cell*day) | Yes (σ=0.7) | Warburg lactate production |
+| `k_lac_clear` | 3.0 | 1/day | Yes (σ=0.7) | Lactate clearance (t½ ~5.5h) |
+| `lac_50_M2` | 5000 | µM | Yes (σ=0.7) | Lactate for half-max M2 drive (=5 mM) |
+| `lac_50_Teff` | 10000 | µM | Reserved | Lactate T cell suppression (=10 mM, not connected) |
+
+**Expected baseline behavior** (C_total~5e4, K~1e4):
+- Glucose: `glc ≈ 0.29` (~1.4 mM actual). Moderately depleted.
+- `H_glc_Teff ≈ 0.57`. T cell killing/IFNg reduced to ~57% of normal.
+- Lactate: `≈ 8333 µM` (8.3 mM) steady state. In PDAC range (5-15 mM).
+- `H_lac_M2 ≈ 0.62`. Strong additional M2 polarization drive.
+
+**Assembly order**: After hypoxia_module, before fibroblast_module_enhanced. Reuses `VEGF_norm_50` from hypoxia_module. Forward-references `aPSC_total` (fibroblast_module_enhanced).
+
+**Unit note**: Lactate uses `micromolarity` (µM) in SimBiology because `millimolarity`/`millimole/liter` are not recognized by SimBiology's `addspecies`. Values are 1000× the mM equivalents (e.g., lac_50_M2=5000 µM = 5 mM).
