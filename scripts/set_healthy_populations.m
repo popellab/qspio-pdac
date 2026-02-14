@@ -63,6 +63,7 @@ Th_density = 30;       % cells/mm³ (low)
 MDSC_density = 5;      % cells/mm³ (minimal)
 TAM_density = 100;     % cells/mm³ (tissue-resident macrophages)
 m1_m2_ratio = 1.5;     % M1-skewed (healthy, not M2-polarized)
+NK_density = 20;       % cells/mm³ (low baseline, Lim 2017)
 
 % Stromal cells: mostly quiescent PSCs, minimal CAF activation
 iCAF_density = 3.5;    % cells/mm³ (minimal activation)
@@ -87,6 +88,7 @@ Treg_count = Treg_density * V_tumor_mm3;
 Th_count = Th_density * V_tumor_mm3;
 MDSC_count = MDSC_density * V_tumor_mm3;
 TAM_total = TAM_density * V_tumor_mm3;
+NK_count = NK_density * V_tumor_mm3;
 iCAF_count = iCAF_density * V_tumor_mm3;
 myCAF_count = myCAF_density * V_tumor_mm3;
 apCAF_count = apCAF_density * V_tumor_mm3;
@@ -119,6 +121,7 @@ cell_species = {
     'MDSC',            MDSC_count,   'MDSCs';
     'Mac_M1',          Mac_M1_count, 'M1 macrophages';
     'Mac_M2',          Mac_M2_count, 'M2 macrophages';
+    'NK',              NK_count,     'NK cells';
     'iCAF',            iCAF_count,   'iCAFs (inflammatory)';
     'myCAF',           myCAF_count,  'myCAFs (myofibroblastic)';
     'apCAF',           apCAF_count,  'apCAFs (antigen-presenting)';

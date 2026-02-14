@@ -127,6 +127,10 @@ params.MDSC_density_initial.Notes = 'Baseline MDSC density (varied). From mdsc_d
 params.TAM_density_initial.Value = 8747;
 params.TAM_density_initial.Units = 'cell/millimeter^3';
 params.TAM_density_initial.Notes = 'Baseline TAM density (varied). From tam_density_baseline test statistic. Split by m1_m2_ratio_initial.';
+% NK Cell Density at Baseline
+params.NK_density_initial.Value = 5000;
+params.NK_density_initial.Units = 'cell/millimeter^3';
+params.NK_density_initial.Notes = 'Baseline NK cell density (varied). NK cells are sparse in PDAC (~5-15% of TILs, Lim 2017 PMID: 28424325).';
 % M1/M2 Macrophage Ratio at Baseline
 params.m1_m2_ratio_initial.Value = 0.756;
 params.m1_m2_ratio_initial.Units = 'dimensionless';
@@ -1426,6 +1430,64 @@ params.vol_Mcell.Units = 'micrometer^3/cell';
 params.vol_Mcell.Notes = ['Volume of a macrophage calculated based on the average macrophage diameter ' params.D_Mcell.Notes];
 params.vol_Mcell.Factors = ["D_Mcell", "cell"];
 params.vol_Mcell.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
+
+
+%% NK Cell Module
+% NK cell recruitment rate to tumor (lower than macrophage: NK cells are less abundant in PDAC)
+params.k_NK_rec.Value = 1e4;
+params.k_NK_rec.Units = 'cell/(milliliter*day)';
+params.k_NK_rec.Notes = '(estimated, ~50x lower than macrophage recruitment to reflect low NK infiltration in PDAC)';
+params.k_NK_rec.derivedFrom = {};
+% NK cell death/turnover rate in tumor
+params.k_NK_death.Value = 0.02;
+params.k_NK_death.Units = '1/day';
+params.k_NK_death.Notes = '(estimated, similar to macrophage turnover; half-life ~35 days)';
+params.k_NK_death.derivedFrom = {};
+% NK cell killing rate of tumor cells
+params.k_NK_kill.Value = 0.15;
+params.k_NK_kill.Units = '1/day';
+params.k_NK_kill.Notes = '(estimated, lower than M1 phagocytosis; NK killing less efficient in solid tumors)';
+params.k_NK_kill.derivedFrom = {};
+% NK-tumor association coefficient (saturation term in killing)
+params.K_NK_C.Value = 2.0;
+params.K_NK_C.Units = 'dimensionless';
+params.K_NK_C.Notes = '(estimated, similar to K_Mac_C)';
+params.K_NK_C.derivedFrom = {};
+% IFNg secretion rate by NK cells
+params.k_IFNg_NK_sec.Value = 2e-12;
+params.k_IFNg_NK_sec.Units = 'nanomole/(cell*day)';
+params.k_IFNg_NK_sec.Notes = '(estimated, similar order to k_IFNg_Tsec; NK cells are major IFNg producers)';
+params.k_IFNg_NK_sec.derivedFrom = {};
+% IL-10 EC50 for NK suppression
+params.IL10_50_NK.Value = 5.0;
+params.IL10_50_NK.Units = 'nanomolarity';
+params.IL10_50_NK.Notes = '(estimated, slightly lower than IL10_50 for macrophages; NK cells moderately sensitive to IL-10)';
+params.IL10_50_NK.derivedFrom = {};
+% TGFb EC50 for NK suppression
+params.TGFb_50_NK.Value = 0.1;
+params.TGFb_50_NK.Units = 'nanomolarity';
+params.TGFb_50_NK.Notes = '(estimated, similar to TGFb_50_Teff; NK cells highly sensitive to TGFb, Viel 2016 PMID: 27903500)';
+params.TGFb_50_NK.derivedFrom = {};
+% NK peripheral homeostasis rate
+params.q_NK_P_in.Value = 0.1;
+params.q_NK_P_in.Units = '1/day';
+params.q_NK_P_in.Notes = '(estimated, relaxation rate for peripheral NK pool maintenance)';
+params.q_NK_P_in.derivedFrom = {};
+% Peripheral NK steady-state count
+params.NK_P_steady.Value = 2e8;
+params.NK_P_steady.Units = 'cell';
+params.NK_P_steady.Notes = '(estimated from ~200 NK/uL blood, ~5-15% of lymphocytes; Caligiuri 2008 PMID: 18063780)';
+params.NK_P_steady.derivedFrom = {};
+% NK cell diameter
+params.D_NK.Value = 12;
+params.D_NK.Units = 'micrometer';
+params.D_NK.Notes = '(Cichocki 2019 PMID: 31209234; NK cells 10-15 um)';
+% Volume of a single NK cell (derived from diameter)
+params.vol_NK.Value = [];
+params.vol_NK.Units = 'micrometer^3/cell';
+params.vol_NK.Notes = ['Volume of an NK cell calculated from average NK diameter ' params.D_NK.Notes];
+params.vol_NK.Factors = ["D_NK", "cell"];
+params.vol_NK.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
 
 
 %% Phagocytosis Module

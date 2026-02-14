@@ -515,3 +515,60 @@ Created `core/modules/hypoxia_module.m` — models tumor hypoxia, HIF-1alpha sig
 | `r_PDL1_HIF` | 3 | dimensionless | Yes | Max fold PD-L1 from HIF |
 
 **Assembly order**: After macrophage_module, before fibroblast_module_enhanced. Forward-references `aPSC_total` from fibroblast_module_enhanced (same pattern as APC_module using `ECM_level`).
+
+---
+
+## Phase 10: NK Cell Module (Feb 2026)
+
+### NK cell innate killing module (Feb 13)
+Created `core/modules/NK_module.m` (~100 lines) — antigen-independent innate killing of tumor cells by NK cells. Addresses Gap 6 (partial) from model gap analysis: adds a second killing loop alongside CD8 T cells that does not require antigen presentation or T cell priming.
+
+**New species:**
+| Species | Compartment | Module | Description |
+|---------|-------------|--------|-------------|
+| `NK` | V_T | NK_module | Tumor-infiltrating NK cells |
+| `NK` | V_P | NK_module | Circulating NK cell reservoir |
+
+**Hill functions** (repeated assignment rules):
+- `H_IL10_NK = V_T.IL10/(IL10_50_NK + V_T.IL10)` — IL-10 suppression of NK function
+- `H_TGFb_NK = V_T.TGFb/(TGFb_50_NK + V_T.TGFb)` — TGFb suppression of NK function
+
+**Reactions** (7 total):
+1. **Peripheral NK production**: `null -> V_P.NK` at rate `q_NK_P_in * NK_P_steady` (constant source)
+2. **Peripheral NK turnover**: `V_P.NK -> null` at rate `q_NK_P_in * V_P.NK` (first-order, steady state at NK_P_steady)
+3. **NK recruitment to tumor**: `null -> V_T.NK` at rate `k_NK_rec * V_T * (V_P.NK/(NK_P_steady+cell)) * (1-H_CXCL12_Texcl)` (scaled by peripheral pool, CXCL12 exclusion)
+4. **NK death in tumor**: `V_T.NK -> null` at rate `k_NK_death * V_T.NK`
+5. **NK clearance on tumor eradication**: `V_T.NK -> null` at rate `k_cell_clear * V_T.NK * (Kc_rec/(C_total^2+Kc_rec))`
+6. **NK killing of C1**: `V_T.C1 -> V_T.C_x` at rate `k_NK_kill * V_T.C1 * V_T.NK/(V_T.NK+K_NK_C*C_total+cell) * (1-H_IL10_NK) * (1-H_TGFb_NK) * (1-H_MDSC)`
+7. **NK-derived IFNg**: `null -> V_T.IFNg` at rate `k_IFNg_NK_sec * V_T.NK * (1-H_TGFb_NK)`
+
+**Rule updates:**
+- Rule 1 (tumor volume): appended `+V_T.NK*vol_NK/Ve_T`
+- Rule 5 (antigen release rate): appended NK killing contribution (same pattern as macrophage phagocytosis)
+
+**New parameters** (10 total, 7 varied in SBI):
+
+| Parameter | Value | Units | SBI? | Notes |
+|-----------|-------|-------|------|-------|
+| `k_NK_rec` | 1e4 | cell/(mL*day) | Yes | ~50x lower than macrophage recruitment |
+| `k_NK_death` | 0.02 | 1/day | Yes | Similar to macrophage turnover |
+| `k_NK_kill` | 0.15 | 1/day | Yes | Lower than M1 phagocytosis (0.33) |
+| `K_NK_C` | 2.0 | dimensionless | Yes | Same as K_Mac_C |
+| `k_IFNg_NK_sec` | 2e-12 | nmol/(cell*day) | Yes | Similar to k_IFNg_Tsec |
+| `IL10_50_NK` | 5.0 | nM | Yes | Moderate IL-10 sensitivity |
+| `TGFb_50_NK` | 0.1 | nM | Yes | High TGFb sensitivity (Viel 2016) |
+| `q_NK_P_in` | 0.1 | 1/day | No | Peripheral homeostasis rate |
+| `NK_P_steady` | 2e8 | cell | No | ~200 NK/uL blood (Caligiuri 2008) |
+| `D_NK` | 12 | um | No | NK diameter (Cichocki 2019) |
+| `vol_NK` | derived | um^3/cell | No | 4/3*pi*(D_NK/2)^3 = ~905 um^3 |
+
+**Initial conditions:**
+- `NK_density_initial` = 5000 cell/mm^3 (diagnosis state, Lim 2017 PMID: 28424325)
+- Healthy state: 20 cell/mm^3 (set_healthy_populations.m)
+
+**Assembly order**: After macrophage_module, before hypoxia_module. Requires IL-10, TGFb, IFNg species (from Th_module/macrophage_module), H_CXCL12_Texcl (Teff_module placeholder, rule from fibroblast_module — forward reference), H_MDSC (from MDSC_module), C_total/Kc_rec/k_cell_clear (from simbio_init/cancer_module).
+
+**What this does NOT include:**
+- No NKG2D ligand / MHC-I explicit modeling (future work)
+- No NK-specific checkpoint interactions
+- No NK synapse compartment

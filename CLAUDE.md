@@ -125,6 +125,8 @@ The APC module creates `H_ECM_APC_mig` (ECM inhibition of APC migration/recruitm
 
 The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes ECM/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module).
 
+The NK module (`NK_module.m`) adds antigen-independent innate killing of tumor cells. NK function is suppressed by IL-10, TGFb, and MDSCs. NK-derived IFNg feeds into existing M2→M1 polarization. Assembly order: after macrophage_module, before hypoxia_module. Uses `H_CXCL12_Texcl` (forward reference from fibroblast_module) and `H_MDSC` (from MDSC_module). Updates Rule 1 (tumor volume) and Rule 5 (antigen release rate).
+
 The hypoxia module (`hypoxia_module.m`) modifies the M1→M2 polarization reaction at assembly time, appending `*(1-HIF)` to the OR logic (same string-replacement pattern as macrophage_module). It also adds `pO2` and `HIF` as algebraic parameters (repeated assignment rules, not ODE species) and forward-references `aPSC_total` from `fibroblast_module_enhanced.m`. Assembly order: after macrophage_module, before fibroblast_module_enhanced.
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.

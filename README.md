@@ -62,6 +62,7 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 - Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion)
 - CAF subtype heterogeneity: iCAF (inflammatory), myCAF (myofibroblastic), apCAF (antigen-presenting) with interconversion, subtype-specific secretion, and tolerogenic Treg induction
 - ECM-dependent APC migration and recruitment (desmoplastic stroma impedes DC trafficking)
+- NK cell innate killing: antigen-independent tumor killing suppressed by IL-10/TGFb/MDSCs, NK-derived IFNg drives M1 macrophage polarization
 - Hypoxia-HIF-VEGF positive feedback: pO2/HIF algebraic rules drive VEGF amplification, constitutive PD-L1 upregulation, and M2 macrophage polarization
 - T cell exhaustion dynamics with exhausted population turnover
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
