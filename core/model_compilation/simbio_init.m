@@ -187,3 +187,7 @@ p = addparameter(model,'H_CD28_C1',0.1,'ValueUnits','dimensionless','ConstantVal
 % addparameter(model,'H_CD28_C2',0.1,'ValueUnits','dimensionless','ConstantValue',false);
 p = addparameter(model,'H_CD28_APC',0.1,'ValueUnits','dimensionless','ConstantValue',false);
     set(p,'Notes','Hill function of CD28 on APCs for T cell activation');
+
+% Set Default Hill Function for XCL1-mediated cDC1 recruitment (set by NK_module)
+p = addparameter(model,'H_XCL1_cDC1',0,'ValueUnits','dimensionless','ConstantValue',false);
+    set(p,'Notes','Hill function for XCL1-mediated cDC1 recruitment (set by NK_module)');

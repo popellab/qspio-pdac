@@ -293,11 +293,11 @@ set(mapcDeathRxn,'ReactionRate','k_mAPC_death_ID * V_ID.mAPC');
 if ~isempty(V_LN)
   apcMigrationRxn = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN');
   if isempty(apcMigrationRxn)
-      apcMigrationRxn = addreaction(model,'V_ID.mAPC -> V_LN.mAPC');
+      apcMigrationRxn = addreaction(model,'V_ID.mAPC -> V_LN.mcDC2');
       set(apcMigrationRxn,'Name','mAPC_migration_ID_LN');
   end
   set(apcMigrationRxn,'ReactionRate',...
-      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mAPC / K_mig)');
+      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_mig)');
 end
 
 %% ---- Optional: Cyclophosphamide for Treg depletion ----

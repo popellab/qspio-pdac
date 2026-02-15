@@ -504,10 +504,34 @@ params.q_nCD4_LN_in.Notes = ' calculated based on the steady-state naive T cell 
 
 
 %% APC Module Parameters
-% Rate of APC Maturation
-params.k_APC_mat.Value = 1.5;
-params.k_APC_mat.Units = '1/day';
-params.k_APC_mat.Notes = '(Chen 2014, PMID: 25184733)';
+% DC subtype fraction (cDC1 = cross-presenting BATF3+; cDC2 = MHC-II presenting IRF4+)
+params.f_cDC1.Value = 0.6;
+params.f_cDC1.Units = 'dimensionless';
+params.f_cDC1.Notes = 'cDC1/(cDC1+cDC2) fraction (Hegde 2020, PMID: 31932165; Broz 2014, PMID: 25417636)';
+params.f_cDC1.derivedFrom = {};
+% Rate of cDC1 Maturation (BATF3+ cross-presenting DCs)
+params.k_APC_mat_cDC1.Value = 2.0;
+params.k_APC_mat_cDC1.Units = '1/day';
+params.k_APC_mat_cDC1.Notes = 'cDC1 maturation rate; slightly higher than cDC2 (BATF3 program, Spranger 2017, PMID: 28983061)';
+params.k_APC_mat_cDC1.derivedFrom = {};
+% Rate of cDC2 Maturation (IRF4+ MHC-II presenting DCs)
+params.k_APC_mat_cDC2.Value = 1.5;
+params.k_APC_mat_cDC2.Units = '1/day';
+params.k_APC_mat_cDC2.Notes = 'cDC2 maturation rate; same as prior generic rate (Chen 2014, PMID: 25184733)';
+params.k_APC_mat_cDC2.derivedFrom = {};
+% NK-XCL1-cDC1 recruitment axis parameters
+params.k_XCL1_NK.Value = 5e-12;
+params.k_XCL1_NK.Units = 'nanomole/cell/day';
+params.k_XCL1_NK.Notes = 'XCL1 secretion rate by NK cells (Bottcher 2018, PMID: 30185328)';
+params.k_XCL1_NK.derivedFrom = {};
+params.k_XCL1_deg.Value = 2.0;
+params.k_XCL1_deg.Units = '1/day';
+params.k_XCL1_deg.Notes = 'XCL1 degradation rate (~8h half-life, estimated from chemokine biology)';
+params.k_XCL1_deg.derivedFrom = {};
+params.XCL1_50_cDC1.Value = 0.1;
+params.XCL1_50_cDC1.Units = 'nanomolarity';
+params.XCL1_50_cDC1.Notes = 'XCL1 EC50 for cDC1 recruitment (estimated, Bottcher 2018)';
+params.XCL1_50_cDC1.derivedFrom = {};
 % Rate of APC Migration
 params.k_APC_mig.Value = 4.0;
 params.k_APC_mig.Units = '1/day';

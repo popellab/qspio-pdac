@@ -626,3 +626,39 @@ Created `core/modules/metabolism_module.m` (~120 lines) — models tumor glucose
 **Assembly order**: After hypoxia_module, before fibroblast_module_enhanced. Reuses `VEGF_norm_50` from hypoxia_module. Forward-references `aPSC_total` (fibroblast_module_enhanced).
 
 **Unit note**: Lactate uses `micromolarity` (µM) in SimBiology because `millimolarity`/`millimole/liter` are not recognized by SimBiology's `addspecies`. Values are 1000× the mM equivalents (e.g., lac_50_M2=5000 µM = 5 mM).
+
+---
+
+### cDC1/cDC2 dendritic cell subtype split
+
+**Rationale**: In PDAC, cDC1 (BATF3+ cross-presenting) are uniquely scarce (~79-fold less than lung adenocarcinoma; Hegde 2020, PMID: 31932165), creating a cross-presentation bottleneck that limits CD8 priming. Splitting DCs into cDC1 and cDC2 makes cDC1 abundance a gatekeeping variable for immune activation.
+
+**Species changes**: Replaced generic `APC`/`mAPC` (4 species in V_T/V_LN) with 8 subtype species: `cDC1`, `cDC2`, `mcDC1`, `mcDC2` in both V_T and V_LN. Added `V_T.XCL1` (chemokine, nanomolarity).
+
+**Functional routing**:
+- CD8 T cell priming (`H_mAPC`): `V_LN.mcDC1` only (cross-presentation)
+- Th/Treg priming (`H_APCh`, `H_APC`): `V_LN.mcDC2` only (MHC-II)
+- IL-12 secretion: `V_T.mcDC1` only (cDC1 are primary IL-12 producers)
+- Antigen uptake: `APC_total_T` (both subtypes, aggregate alias)
+- GVAX migration: `V_ID.mAPC → V_LN.mcDC2` (GM-CSF recruits cDC2/moDCs)
+
+**NK-XCL1-cDC1 positive feedback loop**: NK cells secrete XCL1 (suppressed by TGFb), which boosts cDC1 recruitment via `H_XCL1_cDC1`. cDC1 produce IL-12, which activates NK cells, closing the loop. This is the primary mechanism by which NK cells promote adaptive immunity in PDAC (Bottcher 2018, PMID: 30185328).
+
+**New parameters**:
+
+| Parameter | Value | Units | Prior | Description |
+|-----------|-------|-------|-------|-------------|
+| `f_cDC1` | 0.6 | dimensionless | Yes (σ=0.3) | cDC1 fraction of total DCs |
+| `k_APC_mat_cDC1` | 2.0 | 1/day | Yes (σ=0.7) | cDC1 maturation rate |
+| `k_APC_mat_cDC2` | 1.5 | 1/day | Yes (σ=0.7) | cDC2 maturation rate |
+| `k_XCL1_NK` | 5e-12 | nanomole/cell/day | Yes (σ=1.0) | XCL1 secretion by NK |
+| `k_XCL1_deg` | 2.0 | 1/day | Yes (σ=0.7) | XCL1 degradation |
+| `XCL1_50_cDC1` | 0.1 | nM | Yes (σ=1.0) | XCL1 EC50 for cDC1 recruitment |
+
+**Removed parameters**: `k_APC_mat` (replaced by subtype-specific rates).
+
+**Backward compatibility**: Aggregate alias rules (`APC_total_T`, `mAPC_total_T`, `mAPC_total_LN`) sum subtypes for downstream modules. V_ID injection site species remain generic (`V_ID.APC`, `V_ID.mAPC`).
+
+**Assembly order**: APC_module unchanged. NK_module adds XCL1 species and overwrites `H_XCL1_cDC1` default from simbio_init.
+
+**Key references**: Hegde 2020 (PMID: 31932165), Broz 2014 (PMID: 25417636), Spranger 2017 (PMID: 28983061), Bottcher 2018 (PMID: 30185328).

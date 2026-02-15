@@ -59,7 +59,7 @@ TEST_MODE = False  # Set to True for local testing, False for full HPC runs
 LOCAL_TEST_SIMS = 1  # Number of simulations for local testing
 
 # --- Model Configuration ---
-MODEL_VERSION = 'baseline_pdac'  # Descriptive version name (bump when model changes)
+MODEL_VERSION = 'baseline_pdac_dc_split'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC baseline: 35 params, 9 observables, no therapy'
 PRIORS_CSV = 'scenarios/priors/baseline_no_treatment.csv'
 

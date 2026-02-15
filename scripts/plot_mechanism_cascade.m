@@ -102,10 +102,10 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'mAPC', 'V_ID', ...
     colors, '6. APC Maturation', 'Mature APCs (V_{ID})', time_label, true);
 
-% Panel 7: mAPC Migration to Lymph Node
+% Panel 7: mcDC2 Migration to Lymph Node (GVAX routes to cDC2)
 nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'mAPC', 'V_LN', ...
-    colors, '7. mAPC Migration to LN', 'mAPC (V_{LN})', time_label, true);
+plot_species_comparison(simBaseline, simScenario, time, 'mcDC2', 'V_LN', ...
+    colors, '7. mcDC2 Migration to LN', 'mcDC2 (V_{LN})', time_label, true);
 
 % Panel 8: H_APC (Antigen-driven APC Activation)
 nexttile; hold on; box on;
@@ -120,10 +120,10 @@ fig2 = figure('Position', [100, 100, 1400, 900], 'Color', 'white');
 figs(end+1) = fig2;
 tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-% Panel 9: mAPC in Lymph Node (driver of activation)
+% Panel 9: mcDC1 in Lymph Node (driver of CD8 activation via cross-presentation)
 nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'mAPC', 'V_LN', ...
-    colors, '9. mAPC in LN (Activation Driver)', 'mAPC (V_{LN})', time_label, true);
+plot_species_comparison(simBaseline, simScenario, time, 'mcDC1', 'V_LN', ...
+    colors, '9. mcDC1 in LN (CD8 Activation)', 'mcDC1 (V_{LN})', time_label, true);
 
 % Panel 10: Naive CD8 in Lymph Node (substrate for activation)
 nexttile; hold on; box on;
@@ -135,7 +135,7 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'aCD8', 'V_LN', ...
     colors, '11. CD8 Activation (Mechanistic)', 'aCD8 (V_{LN})', time_label, true);
 % Add annotation about mechanistic formula
-text(0.02, 0.85, 'k_{act/APC} \times mAPC \times nT', 'Units', 'normalized', ...
+text(0.02, 0.85, 'k_{act/APC} \times mcDC1 \times nT', 'Units', 'normalized', ...
     'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
 % Panel 12: Effector CD8 in Lymph Node (clonal burst: n_T_expansion_burst)

@@ -361,25 +361,28 @@ if ismember('immune', plot_selection)
     subplot(2,4,5); hold on; box on;
     compartments = {'V_T', 'V_LN'};
     comp_names = {'Tumor', 'LN'};
-    
+
     for i = 1:length(compartments)
         try
-            selected_data = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'APC'});
-            APC = selected_data.Data;
-            selected_data = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'mAPC'});
-            mAPC = selected_data.Data;
-            
+            % Sum DC subtypes for each compartment
+            dc1 = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'cDC1'});
+            dc2 = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'cDC2'});
+            APC = dc1.Data + dc2.Data;
+            mdc1 = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'mcDC1'});
+            mdc2 = select(simData, {'Type', 'species', 'Compartment', compartments{i}, 'Name', 'mcDC2'});
+            mAPC = mdc1.Data + mdc2.Data;
+
             semilogy(time_data, APC, '-', 'Color', comp_colors(i,:), 'LineWidth', 2);
             semilogy(time_data, mAPC, '--', 'Color', comp_colors(i,:), 'LineWidth', 2);
-            
-            legend_entries{2*i-1} = sprintf('APC %s', comp_names{i});
-            legend_entries{2*i} = sprintf('mAPC %s', comp_names{i});
+
+            legend_entries{2*i-1} = sprintf('iDC %s', comp_names{i});
+            legend_entries{2*i} = sprintf('mDC %s', comp_names{i});
         catch, end
     end
     xlabel(sprintf('Time (%s)', time_units));
     ylabel('Cell Count');
     set(gca, 'YScale', 'log');
-    title('Antigen Presenting Cells');
+    title('Dendritic Cells (cDC1+cDC2)');
     legend(legend_entries, 'Location', 'best', 'FontSize', 8);
     grid on; 
     try
@@ -446,8 +449,9 @@ if ismember('immune', plot_selection)
         % Simple activation score based on Teff density and APC activation
         selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CD8'});
         CD8 = selected_data.Data;
-        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'mAPC'});
-        mAPC_T = selected_data.Data;
+        mdc1_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'mcDC1'});
+        mdc2_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'mcDC2'});
+        mAPC_T = mdc1_data.Data + mdc2_data.Data;
         selected_data = select(simData, {'Type', 'compartment', 'Name', 'V_T'});
     V_T = selected_data.Data;
         

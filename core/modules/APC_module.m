@@ -1,15 +1,32 @@
-% APC Module
+% APC Module — cDC1/cDC2 Dendritic Cell Subtype Split
 %
-% Models APC recruitment, maturation, migration, and death.
+% Models two DC subtypes with distinct functional roles:
+%   cDC1 (BATF3+): cross-presenting DCs that prime CD8 T cells via MHC-I
+%   cDC2 (IRF4+):  MHC-II presenting DCs that prime CD4 Th/Treg cells
 %
-% APC maturation is driven by DAMPs (bootstrap from tumor cell death) and IL-12
-% (amplification from activated immune system), using OR logic. Maturation is
-% inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by macrophage_module;
-% H_DAMP and H_TGFb_APC are created here with rules.
+% Each subtype undergoes recruitment, maturation, migration, and death.
+% Maturation is driven by DAMPs (bootstrap) and IL-12 (amplification) using
+% OR logic, inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by
+% macrophage_module; H_DAMP and H_TGFb_APC are created here with rules.
+%
+% cDC1 recruitment is boosted by XCL1 (from NK cells via NK_module).
+% GVAX-matured APCs route to cDC2 (GM-CSF recruits cDC2/moDCs).
+%
+% Hill function routing:
+%   H_mAPC (CD8 priming)  -> uses V_LN.mcDC1
+%   H_APC  (Treg priming) -> uses V_LN.mcDC2
+%   H_APCh (Th priming)   -> uses V_LN.mcDC2
+%
+% Aggregate aliases (repeatedAssignment rules for backward compatibility):
+%   APC_total_T  = V_T.cDC1 + V_T.cDC2   (used by antigen_module)
+%   mAPC_total_T = V_T.mcDC1 + V_T.mcDC2
+%   mAPC_total_LN = V_LN.mcDC1 + V_LN.mcDC2
 %
 % Inputs: model        -- simbio model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes:
-%                         - k_APC_mat--rate of APC maturation
+%                         - f_cDC1--cDC1 fraction of total DCs
+%                         - k_APC_mat_cDC1--rate of cDC1 maturation
+%                         - k_APC_mat_cDC2--rate of cDC2 maturation
 %                         - k_APC_mig--rate of APC migration
 %                         - k_APC_death--rate of APC death
 %                         - k_mAPC_death--rate of mAPC death
@@ -21,51 +38,69 @@
 % Requires from fibroblast_module_enhanced:
 %   ECM_level, ECM_50_APC_mig -- for H_ECM_APC_mig Hill function
 %
+% Requires from simbio_init (forward reference):
+%   H_XCL1_cDC1 -- XCL1-mediated cDC1 recruitment boost (set by NK_module)
+%
 % Outputs: model -- SimBiology model object with new APC module
 
 
 function model = APC_module(model,params)
 
-% Add Species
-APC = addspecies(model.Compartment(3),'APC',0,'InitialAmountUnits','cell', 'Notes', 'Number of naive antigen presenting cells in the tumour');
-APC = addspecies(model.Compartment(4),'APC',0,'InitialAmountUnits','cell', 'Notes', 'Number of naive antigen presenting cells in the lymph node');
-mAPC = addspecies(model.Compartment(3),'mAPC',0,'InitialAmountUnits','cell', 'Notes', 'Number of mature antigen presenting cells in the tumour');
-mAPC = addspecies(model.Compartment(4),'mAPC',0,'InitialAmountUnits','cell', 'Notes', 'Number of mature antigen presenting cells in the lymph node');
+% Add Species — 4 per compartment (tumor + LN)
+% Tumor compartment (V_T)
+addspecies(model.Compartment(3),'cDC1',0,'InitialAmountUnits','cell', 'Notes', 'Immature cDC1 (BATF3+ cross-presenting) in tumor');
+addspecies(model.Compartment(3),'cDC2',0,'InitialAmountUnits','cell', 'Notes', 'Immature cDC2 (IRF4+ MHC-II presenting) in tumor');
+addspecies(model.Compartment(3),'mcDC1',0,'InitialAmountUnits','cell', 'Notes', 'Mature cDC1 in tumor');
+addspecies(model.Compartment(3),'mcDC2',0,'InitialAmountUnits','cell', 'Notes', 'Mature cDC2 in tumor');
+% Lymph node compartment (V_LN)
+addspecies(model.Compartment(4),'cDC1',0,'InitialAmountUnits','cell', 'Notes', 'Immature cDC1 in lymph node');
+addspecies(model.Compartment(4),'cDC2',0,'InitialAmountUnits','cell', 'Notes', 'Immature cDC2 in lymph node');
+addspecies(model.Compartment(4),'mcDC1',0,'InitialAmountUnits','cell', 'Notes', 'Mature cDC1 in lymph node');
+addspecies(model.Compartment(4),'mcDC2',0,'InitialAmountUnits','cell', 'Notes', 'Mature cDC2 in lymph node');
 
 % Add Parameters
-k_APC_mat = addparameter(model,'k_APC_mat',params.k_APC_mat.Value,'ValueUnits',params.k_APC_mat.Units, 'Notes', 'Maximum rate of APC maturation ');
-k_APC_mat.UserData.Source = params.k_APC_mat.Notes;
-    k_APC_mat.UserData.derivedFrom = params.k_APC_mat.derivedFrom;
-k_APC_mig = addparameter(model,'k_APC_mig',params.k_APC_mig.Value,'ValueUnits',params.k_APC_mig.Units, 'Notes', 'Rate of APC migration ');
-k_APC_mig.UserData.Source = params.k_APC_mig.Notes;
-    k_APC_mig.UserData.derivedFrom = params.k_APC_mig.derivedFrom;
-k_APC_death = addparameter(model,'k_APC_death',params.k_APC_death.Value,'ValueUnits',params.k_APC_death.Units, 'Notes', 'Rate of APC death ');
-k_APC_death.UserData.Source = params.k_APC_death.Notes;
-    k_APC_death.UserData.derivedFrom = params.k_APC_death.derivedFrom;
-k_mAPC_death = addparameter(model,'k_mAPC_death',params.k_mAPC_death.Value,'ValueUnits',params.k_mAPC_death.Units, 'Notes', 'Rate of mAPC death');
-k_mAPC_death.UserData.Source = params.k_mAPC_death.Notes;
-    k_mAPC_death.UserData.derivedFrom = params.k_mAPC_death.derivedFrom;
-APC0_T = addparameter(model,'APC0_T',params.APC0_T.Value,'ValueUnits',params.APC0_T.Units, 'Notes', 'Steady state density of CD103+ APCs in the tumor, calculated to fit basal APC equal to 26000/cm^3 from (Lavin 2017, PMID: 28475900)');
-APC0_LN = addparameter(model,'APC0_LN',params.APC0_LN.Value,'ValueUnits',params.APC0_LN.Units, 'Notes', 'Steady state density of all APC subtypes in the LN (Catron 2004, PMID: 15357945)- divided by 10 to only take CD103+ based on (Lavin 2017, PMID: 28475900)');
-n_sites = addparameter(model,'n_sites_APC',params.n_sites_APC.Value,'ValueUnits',params.n_sites_APC.Units, 'Notes', 'Maxium number of T Cells an APC can interact with ');
-n_sites.UserData.Source = params.n_sites_APC.Notes;
-    n_sites.UserData.derivedFrom = params.n_sites_APC.derivedFrom;
+% DC subtype fraction
+p = addparameter(model,'f_cDC1',params.f_cDC1.Value,'ValueUnits',params.f_cDC1.Units, 'Notes', 'Fraction of DCs that are cDC1 (BATF3+)');
+p.UserData.Source = params.f_cDC1.Notes;
+    p.UserData.derivedFrom = params.f_cDC1.derivedFrom;
+
+% Subtype-specific maturation rates
+p = addparameter(model,'k_APC_mat_cDC1',params.k_APC_mat_cDC1.Value,'ValueUnits',params.k_APC_mat_cDC1.Units, 'Notes', 'Rate of cDC1 maturation (BATF3 program)');
+p.UserData.Source = params.k_APC_mat_cDC1.Notes;
+    p.UserData.derivedFrom = params.k_APC_mat_cDC1.derivedFrom;
+p = addparameter(model,'k_APC_mat_cDC2',params.k_APC_mat_cDC2.Value,'ValueUnits',params.k_APC_mat_cDC2.Units, 'Notes', 'Rate of cDC2 maturation');
+p.UserData.Source = params.k_APC_mat_cDC2.Notes;
+    p.UserData.derivedFrom = params.k_APC_mat_cDC2.derivedFrom;
+
+% Shared parameters (migration, death, steady-state densities)
+p = addparameter(model,'k_APC_mig',params.k_APC_mig.Value,'ValueUnits',params.k_APC_mig.Units, 'Notes', 'Rate of APC migration');
+p.UserData.Source = params.k_APC_mig.Notes;
+    if isfield(params.k_APC_mig, 'derivedFrom'), p.UserData.derivedFrom = params.k_APC_mig.derivedFrom; end
+p = addparameter(model,'k_APC_death',params.k_APC_death.Value,'ValueUnits',params.k_APC_death.Units, 'Notes', 'Rate of APC death');
+p.UserData.Source = params.k_APC_death.Notes;
+    if isfield(params.k_APC_death, 'derivedFrom'), p.UserData.derivedFrom = params.k_APC_death.derivedFrom; end
+p = addparameter(model,'k_mAPC_death',params.k_mAPC_death.Value,'ValueUnits',params.k_mAPC_death.Units, 'Notes', 'Rate of mAPC death');
+p.UserData.Source = params.k_mAPC_death.Notes;
+    if isfield(params.k_mAPC_death, 'derivedFrom'), p.UserData.derivedFrom = params.k_mAPC_death.derivedFrom; end
+APC0_T = addparameter(model,'APC0_T',params.APC0_T.Value,'ValueUnits',params.APC0_T.Units, 'Notes', 'Steady state density of DCs in the tumor');
+APC0_LN = addparameter(model,'APC0_LN',params.APC0_LN.Value,'ValueUnits',params.APC0_LN.Units, 'Notes', 'Steady state density of DCs in the LN');
+p = addparameter(model,'n_sites_APC',params.n_sites_APC.Value,'ValueUnits',params.n_sites_APC.Units, 'Notes', 'Maximum number of T Cells an APC can interact with');
+p.UserData.Source = params.n_sites_APC.Notes;
+    if isfield(params.n_sites_APC, 'derivedFrom'), p.UserData.derivedFrom = params.n_sites_APC.derivedFrom; end
 
 % DAMP-mediated APC maturation parameters
-% R_Tcell (Rule 5, defined in simbio_init) accumulates total cancer death rate;
-% H_DAMP converts this to a [0,1] maturation signal
-DAMP_50 = addparameter(model,'DAMP_50',params.DAMP_50.Value,'ValueUnits',params.DAMP_50.Units, 'Notes', 'Half-maximal tumor death rate for DAMP-mediated APC maturation');
-DAMP_50.UserData.Source = params.DAMP_50.Notes;
-    DAMP_50.UserData.derivedFrom = params.DAMP_50.derivedFrom;
+p = addparameter(model,'DAMP_50',params.DAMP_50.Value,'ValueUnits',params.DAMP_50.Units, 'Notes', 'Half-maximal tumor death rate for DAMP-mediated APC maturation');
+p.UserData.Source = params.DAMP_50.Notes;
+    p.UserData.derivedFrom = params.DAMP_50.derivedFrom;
 H_DAMP = addparameter(model,'H_DAMP',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for DAMP-mediated APC maturation (uses R_Tcell = total cancer death rate)');
 
-% TGFb inhibition of APC maturation (PDAC-specific: TGFb-rich stroma suppresses DC function)
-TGFb_50_APC = addparameter(model,'TGFb_50_APC',params.TGFb_50_APC.Value,'ValueUnits',params.TGFb_50_APC.Units, 'Notes', 'Half-maximal TGFb for inhibition of APC maturation');
-TGFb_50_APC.UserData.Source = params.TGFb_50_APC.Notes;
-    TGFb_50_APC.UserData.derivedFrom = params.TGFb_50_APC.derivedFrom;
+% TGFb inhibition of APC maturation
+p = addparameter(model,'TGFb_50_APC',params.TGFb_50_APC.Value,'ValueUnits',params.TGFb_50_APC.Units, 'Notes', 'Half-maximal TGFb for inhibition of APC maturation');
+p.UserData.Source = params.TGFb_50_APC.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_APC.derivedFrom;
 H_TGFb_APC = addparameter(model,'H_TGFb_APC',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for TGFb inhibition of APC maturation');
 
-% ECM inhibition of APC migration/recruitment (PDAC-specific: dense stroma impedes DC trafficking)
+% ECM inhibition of APC migration/recruitment
 H_ECM_APC_mig = addparameter(model,'H_ECM_APC_mig',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ECM inhibition of APC migration and recruitment');
 
 % Rules for DAMP, TGFb, and ECM Hill functions
@@ -73,39 +108,86 @@ addrule(model,'H_DAMP = R_Tcell/(R_Tcell+DAMP_50)','repeatedAssignment');
 addrule(model,'H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)','repeatedAssignment');
 addrule(model,'H_ECM_APC_mig = ECM_level/(ECM_50_APC_mig+ECM_level)','repeatedAssignment');
 
-% Add Reactions
-% APC recruitment into tumor (impeded by ECM)
-reaction = addreaction(model,'null -> V_T.APC');
-    set(reaction,'ReactionRate','k_APC_death*APC0_T*V_T*(1-H_ECM_APC_mig)');
-    set(reaction,'Notes','APC recruitment into tumor (reduced by stromal ECM barrier)');
-% APC death in tumor
-reaction = addreaction(model,'V_T.APC -> null');
-    set(reaction,'ReactionRate','k_APC_death*V_T.APC');
-    set(reaction,'Notes','APC death/turnover in tumor');
-% APC Recruitment/Death in LN
-reaction = addreaction(model,'null -> V_LN.APC');
-    set(reaction,'ReactionRate','k_APC_death*(APC0_LN*V_LN-V_LN.APC)');
-    set(reaction,'Notes','APC recruitment/death in LN');
-% APC Maturation
-% OR logic: either DAMPs (bootstrap) or IL-12 (amplification) can drive maturation.
-% Inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by macrophage_module.
-reaction = addreaction(model,'V_T.APC -> V_T.mAPC');
-    set(reaction,'ReactionRate','k_APC_mat*V_T.APC*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
-    set(reaction,'Notes','APC maturation in the tumour (DAMP+IL12 driven, IL10+TGFb inhibited)');
-% APC Migration to LN (impeded by ECM)
-reaction = addreaction(model,'V_T.mAPC -> V_LN.mAPC');
-    set(reaction,'ReactionRate','k_APC_mig*V_T.mAPC*(1-H_ECM_APC_mig)');
-    set(reaction,'Notes','APC migration to the lymph node (reduced by stromal ECM barrier)');
-% mAPC Death in T
-reaction = addreaction(model,'V_T.mAPC -> null');
-    set(reaction,'ReactionRate','k_mAPC_death*V_T.mAPC');
-    set(reaction,'Notes','mAPC death in the tumour');
-% mAPC Death in LN
-reaction = addreaction(model,'V_LN.mAPC -> null');
-    set(reaction,'ReactionRate','k_mAPC_death*V_LN.mAPC');
-    set(reaction,'Notes','mAPC death in the lymph node');
+% Aggregate alias rules (backward compatibility for downstream modules)
+addparameter(model,'APC_total_T',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total immature DCs in tumor (cDC1+cDC2)');
+addparameter(model,'mAPC_total_T',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total mature DCs in tumor (mcDC1+mcDC2)');
+addparameter(model,'mAPC_total_LN',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total mature DCs in LN (mcDC1+mcDC2)');
+addrule(model,'APC_total_T = V_T.cDC1 + V_T.cDC2','repeatedAssignment');
+addrule(model,'mAPC_total_T = V_T.mcDC1 + V_T.mcDC2','repeatedAssignment');
+addrule(model,'mAPC_total_LN = V_LN.mcDC1 + V_LN.mcDC2','repeatedAssignment');
 
-% Update Hill Functions for APCs
-addrule(model,'H_APC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');
-addrule(model,'H_mAPC = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nCD8*n_CD8_clones+cell)','repeatedAssignment');
-addrule(model,'H_APCh = n_sites_APC*V_LN.mAPC/(n_sites_APC*V_LN.mAPC+V_LN.nTreg*n_CD8_clones+cell)','repeatedAssignment');
+% =========================================================================
+% cDC1 Reactions (BATF3+ cross-presenting DCs)
+% =========================================================================
+
+% cDC1 recruitment into tumor (boosted by XCL1 from NK cells, impeded by ECM)
+reaction = addreaction(model,'null -> V_T.cDC1');
+    set(reaction,'ReactionRate','k_APC_death*f_cDC1*APC0_T*V_T*(1-H_ECM_APC_mig)*(1+H_XCL1_cDC1)');
+    set(reaction,'Notes','cDC1 recruitment into tumor (XCL1-boosted, ECM-impeded)');
+% cDC1 death in tumor
+reaction = addreaction(model,'V_T.cDC1 -> null');
+    set(reaction,'ReactionRate','k_APC_death*V_T.cDC1');
+    set(reaction,'Notes','cDC1 death/turnover in tumor');
+% cDC1 recruitment/death in LN
+reaction = addreaction(model,'null -> V_LN.cDC1');
+    set(reaction,'ReactionRate','k_APC_death*(f_cDC1*APC0_LN*V_LN-V_LN.cDC1)');
+    set(reaction,'Notes','cDC1 recruitment/death in LN');
+% cDC1 maturation (DAMP+IL12 OR logic, inhibited by IL10+TGFb)
+reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
+    set(reaction,'ReactionRate','k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
+    set(reaction,'Notes','cDC1 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
+% cDC1 migration to LN (impeded by ECM)
+reaction = addreaction(model,'V_T.mcDC1 -> V_LN.mcDC1');
+    set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC1*(1-H_ECM_APC_mig)');
+    set(reaction,'Notes','mcDC1 migration to lymph node (ECM-impeded)');
+% mcDC1 death in tumor
+reaction = addreaction(model,'V_T.mcDC1 -> null');
+    set(reaction,'ReactionRate','k_mAPC_death*V_T.mcDC1');
+    set(reaction,'Notes','mcDC1 death in tumor');
+% mcDC1 death in LN
+reaction = addreaction(model,'V_LN.mcDC1 -> null');
+    set(reaction,'ReactionRate','k_mAPC_death*V_LN.mcDC1');
+    set(reaction,'Notes','mcDC1 death in lymph node');
+
+% =========================================================================
+% cDC2 Reactions (IRF4+ MHC-II presenting DCs)
+% =========================================================================
+
+% cDC2 recruitment into tumor (no XCL1 boost, impeded by ECM)
+reaction = addreaction(model,'null -> V_T.cDC2');
+    set(reaction,'ReactionRate','k_APC_death*(1-f_cDC1)*APC0_T*V_T*(1-H_ECM_APC_mig)');
+    set(reaction,'Notes','cDC2 recruitment into tumor (ECM-impeded)');
+% cDC2 death in tumor
+reaction = addreaction(model,'V_T.cDC2 -> null');
+    set(reaction,'ReactionRate','k_APC_death*V_T.cDC2');
+    set(reaction,'Notes','cDC2 death/turnover in tumor');
+% cDC2 recruitment/death in LN
+reaction = addreaction(model,'null -> V_LN.cDC2');
+    set(reaction,'ReactionRate','k_APC_death*((1-f_cDC1)*APC0_LN*V_LN-V_LN.cDC2)');
+    set(reaction,'Notes','cDC2 recruitment/death in LN');
+% cDC2 maturation (same OR logic as cDC1, with cDC2-specific rate)
+reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');
+    set(reaction,'ReactionRate','k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
+    set(reaction,'Notes','cDC2 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
+% cDC2 migration to LN (impeded by ECM)
+reaction = addreaction(model,'V_T.mcDC2 -> V_LN.mcDC2');
+    set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC2*(1-H_ECM_APC_mig)');
+    set(reaction,'Notes','mcDC2 migration to lymph node (ECM-impeded)');
+% mcDC2 death in tumor
+reaction = addreaction(model,'V_T.mcDC2 -> null');
+    set(reaction,'ReactionRate','k_mAPC_death*V_T.mcDC2');
+    set(reaction,'Notes','mcDC2 death in tumor');
+% mcDC2 death in LN
+reaction = addreaction(model,'V_LN.mcDC2 -> null');
+    set(reaction,'ReactionRate','k_mAPC_death*V_LN.mcDC2');
+    set(reaction,'Notes','mcDC2 death in lymph node');
+
+% =========================================================================
+% Hill Functions for APC-driven T cell priming (subtype-specific routing)
+% =========================================================================
+% H_APC (Treg priming): cDC2 drives Treg activation via MHC-II
+addrule(model,'H_APC = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');
+% H_mAPC (CD8 priming): cDC1 drives CD8 activation via cross-presentation
+addrule(model,'H_mAPC = n_sites_APC*V_LN.mcDC1/(n_sites_APC*V_LN.mcDC1+V_LN.nCD8*n_CD8_clones+cell)','repeatedAssignment');
+% H_APCh (Th priming): cDC2 drives Th activation via MHC-II
+addrule(model,'H_APCh = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg*n_CD8_clones+cell)','repeatedAssignment');

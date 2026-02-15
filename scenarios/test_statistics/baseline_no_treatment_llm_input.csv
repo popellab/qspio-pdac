@@ -3,7 +3,7 @@ tumor_log_growth_rate_0_60d,V_T.C1,Compute tumor log growth rate over days 0-60.
 cd8_treg_ratio_baseline,"V_T.CD8,V_T.Treg",Compute baseline CD8/Treg ratio at diagnosis (day 0). Reflects balance of cytotoxic vs regulatory T cells.
 m1_m2_ratio_baseline,"V_T.Mac_M1,V_T.Mac_M2",Compute baseline M1/M2 macrophage ratio at diagnosis (day 0) (after immune equilibration).
 mdsc_cd8_ratio_baseline,"V_T.MDSC,V_T.CD8",Compute baseline MDSC:CD8 ratio at diagnosis (day 0) (after immune equilibration).
-apc_maturation_ratio_baseline,"V_T.mAPC,V_T.APC",Compute baseline fraction of mature APC at diagnosis (day 0) (after immune equilibration).
+apc_maturation_ratio_baseline,"V_T.cDC1,V_T.cDC2,V_T.mcDC1,V_T.mcDC2",Compute baseline fraction of mature DCs at diagnosis (day 0) (after immune equilibration). mature = mcDC1+mcDC2; total = cDC1+cDC2+mcDC1+mcDC2.
 exhausted_cd8_fraction_baseline,"V_T.CD8_exh,V_T.CD8",Compute baseline fraction of exhausted CD8 at diagnosis (day 0) (after immune equilibration).
 til_per_cancercell_baseline,"V_T.CD8,V_T.Th,V_T.Treg,V_T.C1",Compute baseline TILs per cancer cell at diagnosis (day 0). Ratio of tumor-infiltrating lymphocytes to cancer cells.
 tgfb_concentration_baseline,V_T.TGFb,Compute baseline tumor TGF-β concentration at diagnosis (day 0) (pg/mL or pg/mg protein from tissue homogenate). Cytokine involved in immunosuppression and fibrosis.
@@ -18,7 +18,7 @@ tumor_volume_d0,V_T,Compute tumor volume at diagnosis (day 0) (cm³).
 th_treg_ratio_baseline,"V_T.Th,V_T.Treg",Compute baseline Th/Treg ratio at diagnosis (day 0). Reflects balance of helper vs regulatory CD4+ T cells.
 stromal_fraction_baseline,"V_T.iCAF,V_T.myCAF,V_T.apCAF,V_T.qPSC,V_T.C1",Compute baseline PSC fraction at diagnosis (day 0) (PSCs / total cells). PSCs include CAF subtypes (iCAF + myCAF + apCAF) and quiescent PSCs.
 mdsc_density_baseline,"V_T.MDSC,V_T",Compute baseline MDSC density at diagnosis (day 0) (cells/mm³). Immunosuppressive myeloid cells.
-apc_density_baseline,"V_T.APC,V_T.mAPC,V_T",Compute baseline total APC density at diagnosis (day 0) (cells/mm³). Includes immature and mature APCs.
+apc_density_baseline,"V_T.cDC1,V_T.cDC2,V_T.mcDC1,V_T.mcDC2,V_T",Compute baseline total DC density at diagnosis (day 0) (cells/mm³). Includes all DC subtypes: cDC1+cDC2+mcDC1+mcDC2.
 ifng_concentration_baseline,V_T.IFNg,Compute baseline tumor IFN-γ concentration at diagnosis (day 0) (pg/mL or pg/mg protein from tissue homogenate). Pro-inflammatory cytokine produced by activated T cells and NK cells.
 il10_concentration_baseline,V_T.IL10,Compute baseline tumor IL-10 concentration at diagnosis (day 0) (pg/mL or pg/mg protein from tissue homogenate). Immunosuppressive cytokine produced by Tregs and M2 macrophages.
 cancer_cell_density_baseline,"V_T.C1,V_T",Compute baseline cancer cell density at diagnosis (day 0) (cells/mm³). Reflects tumor cellularity.

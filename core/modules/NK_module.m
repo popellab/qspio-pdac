@@ -89,6 +89,34 @@ reaction = addreaction(model, 'null -> V_T.IFNg');
     set(reaction, 'ReactionRate', 'k_IFNg_NK_sec*V_T.NK*(1-H_TGFb_NK)');
     set(reaction, 'Notes', 'IFNg secretion by NK cells (suppressed by TGFb)');
 
+% XCL1 axis: NK -> XCL1 -> cDC1 recruitment
+% XCL1 species
+addspecies(model.Compartment(3), 'XCL1', 0, 'InitialAmountUnits', 'nanomolarity');
+
+% XCL1 parameters
+p = addparameter(model, 'k_XCL1_NK', params.k_XCL1_NK.Value, 'ValueUnits', params.k_XCL1_NK.Units, 'Notes', 'XCL1 secretion rate by NK cells');
+p.UserData.Source = params.k_XCL1_NK.Notes;
+    p.UserData.derivedFrom = params.k_XCL1_NK.derivedFrom;
+p = addparameter(model, 'k_XCL1_deg', params.k_XCL1_deg.Value, 'ValueUnits', params.k_XCL1_deg.Units, 'Notes', 'XCL1 degradation rate');
+p.UserData.Source = params.k_XCL1_deg.Notes;
+    p.UserData.derivedFrom = params.k_XCL1_deg.derivedFrom;
+p = addparameter(model, 'XCL1_50_cDC1', params.XCL1_50_cDC1.Value, 'ValueUnits', params.XCL1_50_cDC1.Units, 'Notes', 'XCL1 EC50 for cDC1 recruitment');
+p.UserData.Source = params.XCL1_50_cDC1.Notes;
+    p.UserData.derivedFrom = params.XCL1_50_cDC1.derivedFrom;
+
+% H_XCL1_cDC1 rule (overwrites simbio_init default of 0)
+addrule(model, 'H_XCL1_cDC1 = V_T.XCL1/(XCL1_50_cDC1 + V_T.XCL1)', 'repeatedAssignment');
+
+% XCL1 secretion by NK (suppressed by TGFb, same as IFNg)
+reaction = addreaction(model, 'null -> V_T.XCL1');
+    set(reaction, 'ReactionRate', 'k_XCL1_NK*V_T.NK*(1-H_TGFb_NK)');
+    set(reaction, 'Notes', 'XCL1 secretion by NK cells (suppressed by TGFb)');
+
+% XCL1 degradation
+reaction = addreaction(model, 'V_T.XCL1 -> null');
+    set(reaction, 'ReactionRate', 'k_XCL1_deg*V_T.XCL1');
+    set(reaction, 'Notes', 'XCL1 degradation');
+
 % Get Model Rules for Updating
 model_rules = get(model, 'Rules');
 

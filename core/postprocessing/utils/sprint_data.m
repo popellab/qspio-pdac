@@ -51,8 +51,12 @@ for i = 1:n_PSA.(name)
     [~,temp6,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_C.Th');
     [~,temp7,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'A_s.M1p1');
     [~,temp8,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'A_s.M1p0');
-    [~,temp9,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.APC');
-    [~,temp10,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.mAPC');
+    [~,temp9a,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.cDC1');
+    [~,temp9b,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.cDC2');
+    temp9 = temp9a + temp9b;  % aggregate immature DCs for backward compat
+    [~,temp10a,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.mcDC1');
+    [~,temp10b,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.mcDC2');
+    temp10 = temp10a + temp10b;  % aggregate mature DCs for backward compat
 
     [~,temp11,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.T1_exh');
     [~,temp12,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.Th');

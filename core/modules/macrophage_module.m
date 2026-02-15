@@ -136,8 +136,8 @@ reaction = addreaction(model,'V_T.Mac_M2 -> null');
 
 % Secretion of IL-12 by mAPC in the tumor
 reaction = addreaction(model,'null -> V_T.IL12');
-    set(reaction,'ReactionRate','k_IL12_sec*V_T.mAPC');
-    set(reaction,'Notes','Secretion of IL-12 by APC in the tumor');
+    set(reaction,'ReactionRate','k_IL12_sec*V_T.mcDC1');
+    set(reaction,'Notes','Secretion of IL-12 by mature cDC1 in the tumor');
 % Secretion of IL-12 by M1 macrophage
 reaction = addreaction(model,'null -> V_T.IL12');
     set(reaction,'ReactionRate','k_IL12_Msec*V_T.Mac_M1');

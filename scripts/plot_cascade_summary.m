@@ -65,7 +65,7 @@ plot_panel(time, data_base, data_tx, colors, 'Treatment Input', ylabel_str, time
 nexttile; hold on; box on;
 data_base = select(simBaseline, {'Name', 'mAPC', 'Compartment', 'V_ID'});
 data_tx = select(simScenario, {'Name', 'mAPC', 'Compartment', 'V_ID'});
-plot_panel(time, data_base, data_tx, colors, 'APC Activation (Inj. Site)', 'mAPC (cells)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
+plot_panel(time, data_base, data_tx, colors, 'moDC Activation (Inj. Site)', 'mAPC (cells)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
 
 %% Panel 3: T Cell Infiltration
 nexttile; hold on; box on;

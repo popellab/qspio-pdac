@@ -56,7 +56,7 @@ from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 # ============================================================================
 
 # --- Model Configuration ---
-MODEL_VERSION = 'pdac_multi_scenario_v3'  # Descriptive version name (bump when model changes)
+MODEL_VERSION = 'pdac_multi_scenario_v4'  # Descriptive version name (bump when model changes)
 MODEL_DESCRIPTION = 'PDAC multi-scenario: 119 params, scenario-specific observables (control, GVAX, GVAX+anti-PD1)'
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
 

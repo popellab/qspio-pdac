@@ -61,7 +61,7 @@ from qsp_sbi.inference import compute_quantiles_from_array, transform_to_normal_
 # CONFIGURATION
 # ============================================================================
 
-MODEL_VERSION = 'pdac_multi_scenario_multiround_v1'
+MODEL_VERSION = 'pdac_multi_scenario_multiround_v2'
 MODEL_DESCRIPTION = 'PDAC multi-scenario multi-round: iterative posterior refinement'
 PRIORS_CSV = 'scenarios/pdac_priors_tuned.csv'
 

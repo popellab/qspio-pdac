@@ -246,10 +246,10 @@ reaction = addreaction(model,'V_LN.nT -> V_C.nT');
 % Naive T cell activation - mechanistic clonal expansion model
 % Direct APC-driven activation (no competition with existing T cells)
 reaction = addreaction(model,'V_LN.nT -> null');
-    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mAPC*H_' antigen '*V_LN.nT']);
-    set(reaction,'Notes','Naive T cell activation by mature APCs (mechanistic formulation)');
+    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nT']);
+    set(reaction,'Notes','Naive CD8 T cell activation by mature cDC1 (cross-presentation)');
 reaction = addreaction(model,'null -> V_LN.aT');
-    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mAPC*H_' antigen '*V_LN.nT*n_T_expansion_burst*n_clones_tum']);
+    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nT*n_T_expansion_burst*n_clones_tum']);
     set(reaction,'Notes','Clonal expansion of activated T cells (mechanistic formulation)');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aT -> null');

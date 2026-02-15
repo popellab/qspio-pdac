@@ -70,7 +70,8 @@ iCAF_density = 3.5;    % cells/mm³ (minimal activation)
 myCAF_density = 6.0;   % cells/mm³ (minimal activation)
 apCAF_density = 0.5;   % cells/mm³ (rarest subtype)
 qPSC_density = 200;    % cells/mm³ (abundant quiescent)
-APC_density = 50;      % cells/mm³ (dendritic cells)
+APC_density = 50;      % cells/mm³ (dendritic cells, cDC1+cDC2)
+f_cDC1 = 0.6;          % cDC1 fraction (BATF3+ cross-presenting)
 apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
 
 % ECM and cytokines: minimal fibrosis, basal levels
@@ -99,9 +100,11 @@ APC_total = APC_density * V_tumor_mm3;
 Mac_M2_count = TAM_total / (1 + m1_m2_ratio);
 Mac_M1_count = m1_m2_ratio * Mac_M2_count;
 
-% Split APC into mature/immature
-mAPC_count = apc_mat_ratio * APC_total;
-iAPC_count = (1 - apc_mat_ratio) * APC_total;
+% Split APC into cDC1/cDC2 subtypes, then mature/immature
+cDC1_count = f_cDC1 * (1 - apc_mat_ratio) * APC_total;
+cDC2_count = (1 - f_cDC1) * (1 - apc_mat_ratio) * APC_total;
+mcDC1_count = f_cDC1 * apc_mat_ratio * APC_total;
+mcDC2_count = (1 - f_cDC1) * apc_mat_ratio * APC_total;
 
 % ECM mass
 COLLAGEN_DENSITY = 1400;  % mg/mL
@@ -126,8 +129,10 @@ cell_species = {
     'myCAF',           myCAF_count,  'myCAFs (myofibroblastic)';
     'apCAF',           apCAF_count,  'apCAFs (antigen-presenting)';
     'qPSC',            qPSC_count,   'Quiescent PSCs';
-    'APC',             iAPC_count,   'Immature APCs';
-    'mAPC',            mAPC_count,   'Mature APCs';
+    'cDC1',            cDC1_count,   'Immature cDC1 (cross-presenting)';
+    'cDC2',            cDC2_count,   'Immature cDC2 (MHC-II)';
+    'mcDC1',           mcDC1_count,  'Mature cDC1';
+    'mcDC2',           mcDC2_count,  'Mature cDC2';
 };
 
 if verbose

@@ -62,7 +62,8 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 - Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion)
 - CAF subtype heterogeneity: iCAF (inflammatory), myCAF (myofibroblastic), apCAF (antigen-presenting) with interconversion, subtype-specific secretion, and tolerogenic Treg induction
 - ECM-dependent APC migration and recruitment (desmoplastic stroma impedes DC trafficking)
-- NK cell innate killing: antigen-independent tumor killing suppressed by IL-10/TGFb/MDSCs, NK-derived IFNg drives M1 macrophage polarization
+- cDC1/cDC2 dendritic cell subtypes: cDC1 (BATF3+) cross-presents to CD8 T cells, cDC2 (IRF4+) primes CD4 Th/Treg via MHC-II; cDC1 scarcity creates a cross-presentation bottleneck in PDAC
+- NK cell innate killing: antigen-independent tumor killing suppressed by IL-10/TGFb/MDSCs, NK-derived IFNg drives M1 macrophage polarization, XCL1 secretion recruits cDC1 (positive feedback loop)
 - Hypoxia-HIF-VEGF positive feedback: pO2/HIF algebraic rules drive VEGF amplification, constitutive PD-L1 upregulation, and M2 macrophage polarization
 - Metabolic competition: tumor glucose consumption (Warburg effect) impairs T cell killing and IFNg production; glucose-dependent lactate production creates negative feedback (more glucose → more lactate → M2 macrophage polarization)
 - T cell exhaustion dynamics with exhausted population turnover
