@@ -96,8 +96,8 @@ lactate = addspecies(model.Compartment(3),'lactate',0,'InitialAmountUnits','micr
 %% Add Reactions: Lactate production and clearance
 % Lactate production by cancer cells (Warburg effect)
 reaction = addreaction(model,'null -> V_T.lactate');
-    set(reaction,'ReactionRate','k_lac_Csec * C_total');
-    set(reaction,'Notes','Lactate production by tumor cells (Warburg metabolism)');
+    set(reaction,'ReactionRate','k_lac_Csec * C_total * glc / glc_normal');
+    set(reaction,'Notes','Lactate production by tumor cells (Warburg metabolism, scales with glucose availability)');
 
 % Lactate clearance (vascular washout + MCT-mediated export)
 reaction = addreaction(model,'V_T.lactate -> null');
