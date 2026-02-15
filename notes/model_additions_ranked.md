@@ -231,6 +231,45 @@ Split `APC/mAPC` into `cDC1/cDC2` with distinct functions:
 
 ---
 
+## Rank 6b: IFNg-Driven T Cell Chemotaxis — CXCL9/CXCL10 Loop
+
+**What's missing.** T cell recruitment to the tumor is currently driven purely by tumor size (`C_total^2/(C_total^2 + Kc_rec)`) and modulated negatively by CXCL12 exclusion. There is no positive, inflammation-dependent signal for T cell trafficking. In reality, the distinction between "immune-hot" and "immune-cold" tumors — the single most important predictor of immunotherapy response — is largely driven by IFNg-induced chemokines:
+
+- **CXCL9 (MIG) and CXCL10 (IP-10):** Produced by tumor cells, macrophages, and stromal cells in response to IFNg (via JAK-STAT1). These are the dominant CXCR3 ligands that recruit activated CD8 T cells and NK cells to the tumor.
+- **Positive feedback loop:** T cells → IFNg → CXCL9/10 → CXCR3-mediated T cell recruitment → more T cells → more IFNg. This makes immune infiltration self-reinforcing once it begins.
+
+Without this loop, the model's T cell infiltration is a passive, size-dependent process. The model can distinguish "primed vs unprimed" (via the cancer immunity cycle, Rank 1) but cannot distinguish "infiltrated vs excluded" as separate stable states. Anti-PD-1 response predictions will underestimate the positive feedback where checkpoint blockade → more killing → more IFNg → more CXCL9/10 → more T cell recruitment.
+
+**What to add.**
+
+1. **CXCL9/10 species** (`V_T.CXCL9`, lumped as single species representing total CXCR3 ligands): Produced by tumor cells, M1 macrophages, and cDC1s in response to IFNg. Degraded at first order.
+2. **IFNg-dependent CXCL9/10 production:** `k_CXCL9_sec * (C_total + V_T.Mac_M1 + V_T.mcDC1) * H_IFNg_CXCL9` where `H_IFNg_CXCL9 = V_T.IFNg / (IFNg_50_CXCL9 + V_T.IFNg)`.
+3. **CXCL9/10-dependent T cell recruitment:** Multiply CD8 (and Th) tumor entry rates by `(1 + H_CXCL9_Trec)` where `H_CXCL9_Trec = V_T.CXCL9 / (CXCL9_50_Trec + V_T.CXCL9)`. This means baseline recruitment (size-dependent) is unchanged, but CXCL9/10 can up to double it. The balance between CXCL9/10 attraction and CXCL12 exclusion determines net infiltration.
+4. **NK recruitment boost:** CXCL9/10 also recruit NK cells via CXCR3. Modify NK tumor entry similarly.
+
+**Topological impact.** Creates the trafficking-level positive feedback loop that complements the priming-level loop (Rank 1). Together, these create two nested positive feedback loops:
+- **Inner (priming) loop:** killing → antigen → DAMP → APC maturation → T cell priming → more T cells
+- **Outer (trafficking) loop:** T cells in tumor → IFNg → CXCL9/10 → more T cell recruitment → more IFNg
+
+The outer loop controls whether primed T cells actually reach the tumor. A tumor with high CXCL12 and low CXCL9/10 can have a fully primed adaptive immune system in the lymph node that never infiltrates — a clinically recognized scenario in PDAC ("immune-excluded" phenotype).
+
+This also creates a natural antagonism between CXCL9/10 (attraction) and CXCL12 (exclusion), producing a chemokine balance that determines the infiltration phenotype. The balance is influenced by:
+- IFNg levels (driven by Th, CD8, NK cells) → CXCL9/10
+- myCAF density → CXCL12
+- TGFb → suppresses IFNg-producing cells → reduces CXCL9/10
+
+**Impact on transition analysis.** The immune activation threshold (Transition 3) splits into two distinct thresholds:
+1. **Priming threshold:** Can the immunity cycle generate enough primed T cells? (Already captured by Rank 1)
+2. **Infiltration threshold:** Can enough primed T cells overcome CXCL12 exclusion via CXCL9/10 recruitment? (New)
+
+These thresholds can be independently modulated: a tumor with high TGFb might fail at priming, while a tumor with high myCAF/CXCL12 but intact priming might fail at infiltration. This maps to the clinically observed "immune-desert" vs "immune-excluded" phenotypes, which have different therapeutic implications (the former needs priming help like GVAX; the latter needs stromal remodeling like anti-CXCR4).
+
+**Feasibility.** Low complexity. Adds 1 species (CXCL9/10 lumped), modifies existing T cell and NK recruitment reactions at assembly time. Requires 3-4 new parameters (CXCL9/10 secretion rate, degradation rate, EC50 for T cell recruitment, EC50 for IFNg induction). Can be a standalone `chemotaxis_module.m` or added to existing modules.
+
+**Literature.** Mikucki et al. (2015, CXCR3 required for T cell infiltration of tumors, PMID: 26056112); Peng et al. (2015, IFNg/CXCL9 axis in anti-PD-1 response); Dangaj et al. (2019, CXCL9 defines T cell-inflamed tumors, PMID: 30728497); Spranger et al. (2017, T cell exclusion mechanisms in non-inflamed tumors); Feig et al. (2013, CXCL12 vs CXCL9/10 balance in PDAC, PMID: 24264993).
+
+---
+
 ## Rank 7: B Cells and Tertiary Lymphoid Structures (Gap 6, partial)
 
 **What's missing.** B cells and organized tertiary lymphoid structures (TLS) are increasingly recognized as positive prognostic factors in PDAC. TLS-positive PDAC tumors have better outcomes across treatment modalities.
@@ -264,6 +303,7 @@ Split `APC/mAPC` into `cDC1/cDC2` with distinct functions:
 | 4 | NK cells | 2 | ~8 | Creates antigen-independent innate killing loop | Transition 3 (adds basal immune pressure floor) |
 | 5 | Glucose/lactate | 2 | 8-12 | Creates metabolic competition loop (tumor vs immune) | Transition 3 (size-dependent immune threshold) |
 | 6 | cDC1/cDC2 split | 2 | 4-6 | Creates cross-presentation bottleneck in immunity cycle | Transition 3 (cDC1-dependent immune activation) |
+| 6b | CXCL9/10 T cell chemotaxis | 1 | 3-4 | Creates trafficking-level positive feedback (IFNg→CXCL9→T cell recruitment) | Transition 3 (infiltration threshold, hot vs cold) |
 | 7 | B cells + TLS | 3-5 | 10-15 | Creates local immunity cycle bypass | Transition 3 (local vs systemic immune activation) |
 
 ---

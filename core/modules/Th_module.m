@@ -130,10 +130,10 @@ reaction = addreaction(model,'V_P.T -> V_C.T');
     set(reaction,'ReactionRate','q_Treg_P_out*V_P.T');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
 
-% Central & tumor
+% Central & tumor (with CXCL12-mediated exclusion for PDAC, same as CD8)
 reaction = addreaction(model,'V_C.T -> V_T.T');
-    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.T*(C_total^2/(C_total^2 + Kc_rec))');
-    set(reaction,'Notes','T cell transport into the tumor compartment');
+    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.T*(C_total^2/(C_total^2 + Kc_rec))*(1-H_CXCL12_Texcl)');
+    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion)');
 % Central & LN
 reaction = addreaction(model,'V_LN.T -> V_C.T');
     set(reaction,'ReactionRate','q_Treg_LN_out*V_LN.T');

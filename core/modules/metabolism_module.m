@@ -51,9 +51,13 @@ p = addparameter(model,'lac_50_M2',params.lac_50_M2.Value,'ValueUnits',params.la
 p.UserData.Source = params.lac_50_M2.Notes;
     p.UserData.derivedFrom = params.lac_50_M2.derivedFrom;
 
-p = addparameter(model,'lac_50_Teff',params.lac_50_Teff.Value,'ValueUnits',params.lac_50_Teff.Units, 'Notes', 'Lactate concentration for half-max T cell suppression (reserved)');
+p = addparameter(model,'lac_50_Teff',params.lac_50_Teff.Value,'ValueUnits',params.lac_50_Teff.Units, 'Notes', 'Lactate concentration for half-max T cell and NK suppression');
 p.UserData.Source = params.lac_50_Teff.Notes;
     p.UserData.derivedFrom = params.lac_50_Teff.derivedFrom;
+
+p = addparameter(model,'f_HIF_glycolysis',params.f_HIF_glycolysis.Value,'ValueUnits',params.f_HIF_glycolysis.Units, 'Notes', 'Fold-increase in glycolytic rate from HIF activation');
+p.UserData.Source = params.f_HIF_glycolysis.Notes;
+    p.UserData.derivedFrom = params.f_HIF_glycolysis.derivedFrom;
 
 %% Add Algebraic Parameters (quasi-steady-state)
 % Glucose equilibrates on minutes-to-hours timescale vs the model's daily timestep
@@ -70,7 +74,7 @@ H_lac_M2 = addparameter(model,'H_lac_M2',0,'ValueUnits','dimensionless','Constan
     'Notes', 'Lactate-driven M2 polarization (0=none, 1=maximal).');
 
 H_lac_Teff = addparameter(model,'H_lac_Teff',0,'ValueUnits','dimensionless','ConstantValue',false, ...
-    'Notes', 'Lactate-driven T cell suppression (reserved for optional use).');
+    'Notes', 'Lactate-driven suppression of T cell and NK effector function (0=none, 1=maximal).');
 
 %% Add Rules for glucose, Hill functions
 % Glucose: supply/demand balance following pO2 pattern
@@ -86,7 +90,7 @@ addrule(model, 'H_glc_Teff = glc^n_glc_Teff / (glc_50_Teff^n_glc_Teff + glc^n_gl
 % Lactate M2 polarization drive
 addrule(model, 'H_lac_M2 = V_T.lactate / (lac_50_M2 + V_T.lactate)', 'repeatedAssignment');
 
-% Lactate T cell suppression (reserved)
+% Lactate T cell and NK suppression (Brand 2016: 10-20 mM lactate impairs lymphocyte function)
 addrule(model, 'H_lac_Teff = V_T.lactate / (lac_50_Teff + V_T.lactate)', 'repeatedAssignment');
 
 %% Add ODE Species: Lactate
@@ -94,15 +98,17 @@ lactate = addspecies(model.Compartment(3),'lactate',0,'InitialAmountUnits','micr
     set(lactate,'Notes','Tumor lactate concentration from Warburg metabolism (micromolarity)');
 
 %% Add Reactions: Lactate production and clearance
-% Lactate production by cancer cells (Warburg effect)
+% Lactate production by cancer cells (Warburg effect, amplified by HIF)
+% HIF-1alpha upregulates LDHA, HK2, GLUT1 -> increased glycolytic flux -> more lactate
 reaction = addreaction(model,'null -> V_T.lactate');
-    set(reaction,'ReactionRate','k_lac_Csec * C_total * glc / glc_normal');
-    set(reaction,'Notes','Lactate production by tumor cells (Warburg metabolism, scales with glucose availability)');
+    set(reaction,'ReactionRate','k_lac_Csec * C_total * glc / glc_normal * (1 + f_HIF_glycolysis * HIF)');
+    set(reaction,'Notes','Lactate production by tumor cells (Warburg metabolism, HIF-amplified)');
 
 % Lactate clearance (vascular washout + MCT-mediated export)
+% Clearance depends on functional vasculature: aberrant vessels (high VEGF) clear less
 reaction = addreaction(model,'V_T.lactate -> null');
-    set(reaction,'ReactionRate','k_lac_clear * V_T.lactate');
-    set(reaction,'Notes','Lactate clearance from tumor microenvironment');
+    set(reaction,'ReactionRate','k_lac_clear * V_T.lactate / (1 + V_T.VEGF / VEGF_norm_50)');
+    set(reaction,'Notes','Lactate clearance from tumor (reduced by vascular aberration)');
 
 %% Assembly-Time Modifications
 
@@ -136,6 +142,38 @@ for i = 1:length(model.reaction)
         if ~strcmp(oldRate, newRate)
             model.reaction(i).ReactionRate = newRate;
         end
+    end
+end
+
+% 5. Lactate suppression of T cell killing (k_C_Tcell_eff rule)
+% Direct pH-mediated impairment of TCR signaling and cytolytic function (Brand 2016)
+for i = 1:length(model_rules)
+    if ~isempty(strfind(strrep(model_rules(i).Rule,' ',''), 'k_C_Tcell_eff='))
+        model_rules(i).Rule = [model_rules(i).Rule, ' * (1-H_lac_Teff)'];
+    end
+end
+
+% 6-7. Lactate suppression of IFNg secretion (CD8, Th)
+% Appended alongside existing H_glc_Teff modifications
+for i = 1:length(model.reaction)
+    if strcmp(model.reaction(i).reaction, 'null -> V_T.IFNg')
+        rate = model.reaction(i).ReactionRate;
+        if ~isempty(strfind(rate, 'k_IFNg_Tsec'))
+            model.reaction(i).ReactionRate = [rate, '*(1-H_lac_Teff)'];
+        elseif ~isempty(strfind(rate, 'k_IFNg_Thsec'))
+            model.reaction(i).ReactionRate = [rate, '*(1-H_lac_Teff)'];
+        end
+    end
+end
+
+% 8-9. Lactate suppression of NK cell function (killing and IFNg)
+% Lactate inhibits all lymphocyte subtypes (Brand 2016)
+for i = 1:length(model.reaction)
+    rate = model.reaction(i).ReactionRate;
+    if ~isempty(strfind(rate, 'k_NK_kill'))
+        model.reaction(i).ReactionRate = [rate, '*(1-H_lac_Teff)'];
+    elseif ~isempty(strfind(rate, 'k_IFNg_NK_sec'))
+        model.reaction(i).ReactionRate = [rate, '*(1-H_lac_Teff)'];
     end
 end
 

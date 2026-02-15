@@ -423,10 +423,12 @@ reaction = addreaction(model,'null -> V_T.ECM');
     set(reaction,'ReactionRate','k_ECM_qpsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.qPSC*(0.1 + 0.9*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
     set(reaction,'Notes','ECM secretion by qPSCs (10% basal + 90% TGF-β-dependent)');
 
-% ECM secretion by myCAF (high constitutive + TGF-β enhanced)
+% ECM secretion by myCAF (30% basal + 70% TGF-β enhanced)
+% myCAFs are committed to the myofibroblastic program and produce ECM
+% constitutively, with TGFb further enhancing production
 reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_myCAF_sec*((ECM_max-ECM_level)/ECM_max)*V_T.myCAF*(V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','ECM secretion by myCAFs (high rate, TGF-β-dependent)');
+    set(reaction,'ReactionRate','k_ECM_myCAF_sec*((ECM_max-ECM_level)/ECM_max)*V_T.myCAF*(0.3 + 0.7*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
+    set(reaction,'Notes','ECM secretion by myCAFs (30% basal + 70% TGF-β-dependent)');
 
 % ECM degradation (first-order turnover)
 reaction = addreaction(model,'V_T.ECM -> null');

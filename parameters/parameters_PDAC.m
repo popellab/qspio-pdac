@@ -1492,6 +1492,11 @@ params.TGFb_50_NK.Value = 0.1;
 params.TGFb_50_NK.Units = 'nanomolarity';
 params.TGFb_50_NK.Notes = '(estimated, similar to TGFb_50_Teff; NK cells highly sensitive to TGFb, Viel 2016 PMID: 27903500)';
 params.TGFb_50_NK.derivedFrom = {};
+% IL-12 EC50 for NK activation (killing, IFNg, XCL1 enhancement)
+params.IL12_50_NK.Value = 0.05;
+params.IL12_50_NK.Units = 'nanomolarity';
+params.IL12_50_NK.Notes = '(estimated, NK cells are highly sensitive to IL-12; Trinchieri 2003 PMID: 14668803)';
+params.IL12_50_NK.derivedFrom = {};
 % NK peripheral homeostasis rate
 params.q_NK_P_in.Value = 0.1;
 params.q_NK_P_in.Units = '1/day';
@@ -2241,5 +2246,11 @@ params.lac_50_M2.derivedFrom = {'Colegio 2014 PMID: 25329566'};
 % Lactate concentration for half-max T cell suppression (reserved)
 params.lac_50_Teff.Value = 10000;
 params.lac_50_Teff.Units = 'micromolarity';
-params.lac_50_Teff.Notes = 'Lactate level for half-max T cell suppression (10000 uM = 10 mM). Reserved for optional use. In vitro: 10-20 mM lactate suppresses T cell function.';
+params.lac_50_Teff.Notes = 'Lactate level for half-max T cell and NK suppression (10000 uM = 10 mM). In vitro: 10-20 mM lactate suppresses lymphocyte function.';
 params.lac_50_Teff.derivedFrom = {'Brand 2016 PMID: 27001314'};
+
+% HIF-driven glycolysis amplification
+params.f_HIF_glycolysis.Value = 2.0;
+params.f_HIF_glycolysis.Units = 'dimensionless';
+params.f_HIF_glycolysis.Notes = 'Fold-increase in glycolytic rate (and lactate production) from HIF-1a activation. HIF upregulates LDHA, HK2, GLUT1. PDAC cells show 2-5x increase in glycolysis under hypoxia.';
+params.f_HIF_glycolysis.derivedFrom = {'Semenza 2010 PMID: 20144953', 'Halbrook 2023 PMID: 36807465'};

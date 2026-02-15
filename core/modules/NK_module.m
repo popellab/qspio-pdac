@@ -41,6 +41,9 @@ p.UserData.Source = params.IL10_50_NK.Notes;
 p = addparameter(model, 'TGFb_50_NK', params.TGFb_50_NK.Value, 'ValueUnits', params.TGFb_50_NK.Units, 'Notes', 'TGFb EC50 for NK suppression');
 p.UserData.Source = params.TGFb_50_NK.Notes;
     p.UserData.derivedFrom = params.TGFb_50_NK.derivedFrom;
+p = addparameter(model, 'IL12_50_NK', params.IL12_50_NK.Value, 'ValueUnits', params.IL12_50_NK.Units, 'Notes', 'IL-12 EC50 for NK activation');
+p.UserData.Source = params.IL12_50_NK.Notes;
+    p.UserData.derivedFrom = params.IL12_50_NK.derivedFrom;
 p = addparameter(model, 'q_NK_P_in', params.q_NK_P_in.Value, 'ValueUnits', params.q_NK_P_in.Units, 'Notes', 'NK peripheral homeostasis rate');
 p.UserData.Source = params.q_NK_P_in.Notes;
     p.UserData.derivedFrom = params.q_NK_P_in.derivedFrom;
@@ -56,9 +59,12 @@ H_IL10_NK = addparameter(model, 'H_IL10_NK', 0, 'ValueUnits', 'dimensionless', '
     'Notes', 'Hill function for IL-10 suppression of NK function');
 H_TGFb_NK = addparameter(model, 'H_TGFb_NK', 0, 'ValueUnits', 'dimensionless', 'ConstantValue', false, ...
     'Notes', 'Hill function for TGFb suppression of NK function');
+H_IL12_NK = addparameter(model, 'H_IL12_NK', 0, 'ValueUnits', 'dimensionless', 'ConstantValue', false, ...
+    'Notes', 'Hill function for IL-12 activation of NK function');
 
 addrule(model, 'H_IL10_NK = V_T.IL10/(IL10_50_NK + V_T.IL10)', 'repeatedAssignment');
 addrule(model, 'H_TGFb_NK = V_T.TGFb/(TGFb_50_NK + V_T.TGFb)', 'repeatedAssignment');
+addrule(model, 'H_IL12_NK = V_T.IL12/(IL12_50_NK + V_T.IL12)', 'repeatedAssignment');
 
 % Reactions
 % Peripheral NK homeostasis (constant production + first-order turnover -> steady state at NK_P_steady)
@@ -84,10 +90,11 @@ reaction = addreaction(model, 'V_T.NK -> null');
     set(reaction, 'ReactionRate', 'k_cell_clear*V_T.NK*(Kc_rec/(C_total^2 + Kc_rec))');
     set(reaction, 'Notes', 'NK cell clearance upon tumor eradication');
 
-% NK-derived IFNg secretion (suppressed by TGFb)
+% NK-derived IFNg secretion (suppressed by TGFb, enhanced by IL-12)
+% IL-12 from cDC1 and M1 macrophages is a potent NK activator for IFNg production
 reaction = addreaction(model, 'null -> V_T.IFNg');
-    set(reaction, 'ReactionRate', 'k_IFNg_NK_sec*V_T.NK*(1-H_TGFb_NK)');
-    set(reaction, 'Notes', 'IFNg secretion by NK cells (suppressed by TGFb)');
+    set(reaction, 'ReactionRate', 'k_IFNg_NK_sec*V_T.NK*(1-H_TGFb_NK)*(1+H_IL12_NK)');
+    set(reaction, 'Notes', 'IFNg secretion by NK cells (suppressed by TGFb, enhanced by IL-12)');
 
 % XCL1 axis: NK -> XCL1 -> cDC1 recruitment
 % XCL1 species
@@ -107,10 +114,11 @@ p.UserData.Source = params.XCL1_50_cDC1.Notes;
 % H_XCL1_cDC1 rule (overwrites simbio_init default of 0)
 addrule(model, 'H_XCL1_cDC1 = V_T.XCL1/(XCL1_50_cDC1 + V_T.XCL1)', 'repeatedAssignment');
 
-% XCL1 secretion by NK (suppressed by TGFb, same as IFNg)
+% XCL1 secretion by NK (suppressed by TGFb, enhanced by IL-12)
+% Completes loop: IL-12 -> NK activation -> XCL1 -> cDC1 recruitment -> IL-12
 reaction = addreaction(model, 'null -> V_T.XCL1');
-    set(reaction, 'ReactionRate', 'k_XCL1_NK*V_T.NK*(1-H_TGFb_NK)');
-    set(reaction, 'Notes', 'XCL1 secretion by NK cells (suppressed by TGFb)');
+    set(reaction, 'ReactionRate', 'k_XCL1_NK*V_T.NK*(1-H_TGFb_NK)*(1+H_IL12_NK)');
+    set(reaction, 'Notes', 'XCL1 secretion by NK cells (suppressed by TGFb, enhanced by IL-12)');
 
 % XCL1 degradation
 reaction = addreaction(model, 'V_T.XCL1 -> null');
@@ -128,14 +136,14 @@ set(volume_rule, 'Rule', [rule '+V_T.NK*vol_NK/Ve_T']);
 % NK Killing of Cancer Cells and Antigen Release Update
 if (exist('cancer_types', 'var'))
     for i = 1:length(cancer_types)
-        % NK killing (suppressed by IL-10, TGFb, and MDSCs)
+        % NK killing (suppressed by IL-10, TGFb, MDSCs; enhanced by IL-12)
         reaction = addreaction(model, ['V_T.' cancer_types{i} ' -> V_T.C_x']);
             set(reaction, 'ReactionRate', ['k_NK_kill*V_T.' cancer_types{i} ...
-                '*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)']);
+                '*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)']);
             set(reaction, 'Notes', 'NK cell-mediated killing of cancer cell');
         % Update antigen release rate (Rule 5)
         rule = get(model_rules(5), 'Rule');
         set(model_rules(5), 'Rule', [rule, '+k_NK_kill*V_T.' cancer_types{i} ...
-            '*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)']);
+            '*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)']);
     end
 end
