@@ -71,7 +71,7 @@ This:
 
 ---
 
-## Rank 1: Close the Cancer Immunity Cycle (Gaps 1 + 2)
+## Rank 1: Close the Cancer Immunity Cycle (Gaps 1 + 2) [IMPLEMENTED]
 
 **What's missing.** The most important positive feedback loop in immuno-oncology — tumor killing → antigen release → APC maturation → T cell priming → trafficking → more killing — does not appear as a coherent loop. The model has all the pieces (CD8 killing in `Teff_module.m`, antigen processing in `antigen_module.m`, APC maturation in `APC_module.m`, T cell priming in `TCR_module.m`) but they don't form a closed cycle in the feedback loop analysis. Additionally, C1 (tumor cells) is absent from all biology-only feedback loops — it's a passive target rather than an active participant.
 
@@ -102,7 +102,7 @@ This:
 
 ---
 
-## Rank 2: CAF Heterogeneity — iCAF/myCAF Split (Gap 4)
+## Rank 2: CAF Heterogeneity — iCAF/myCAF Split (Gap 4) [IMPLEMENTED]
 
 **What's missing.** Real PDAC CAFs have at least two functionally distinct subtypes:
 
@@ -134,7 +134,7 @@ These have different therapeutic implications. Targeting iCAFs (JAK inhibitors) 
 
 ---
 
-## Rank 3: Hypoxia–HIF–VEGF Feedback (Gap 3)
+## Rank 3: Hypoxia–HIF–VEGF Feedback (Gap 3) [IMPLEMENTED]
 
 **What's missing.** PDAC is among the most hypoxic solid tumors (median pO2 ~2.7 mmHg vs ~50 mmHg in normal pancreas). Hypoxia drives a multi-arm positive feedback loop:
 
@@ -161,7 +161,7 @@ The model already has `c_vas` (VEGF-like angiogenic factor) and `K` (vascular ca
 
 ---
 
-## Rank 4: NK Cells (Gap 6, partial)
+## Rank 4: NK Cells (Gap 6, partial) [IMPLEMENTED]
 
 **What's missing.** Natural killer cells provide antigen-independent innate killing of tumor cells. In PDAC, NK cell function is suppressed by TGFb, IL-10, and MDSC-derived factors — but NK cells remain an important innate surveillance mechanism and a target of emerging therapies (anti-NKG2A, IL-15 superagonists, NK cell engagers).
 
@@ -182,7 +182,7 @@ The model already has `c_vas` (VEGF-like angiogenic factor) and `K` (vascular ca
 
 ---
 
-## Rank 5: Metabolic Competition — Glucose/Lactate (Gap 5)
+## Rank 5: Metabolic Competition — Glucose/Lactate (Gap 5) [IMPLEMENTED]
 
 **What's missing.** PDAC tumor cells are highly glycolytic (Warburg effect), consuming glucose and producing lactate. Both create immunosuppressive conditions:
 
@@ -206,7 +206,7 @@ The model already has `c_vas` (VEGF-like angiogenic factor) and `K` (vascular ca
 
 ---
 
-## Rank 6: Dendritic Cell Subtypes — cDC1 vs cDC2 (Gap 6, partial)
+## Rank 6: Dendritic Cell Subtypes — cDC1 vs cDC2 (Gap 6, partial) [IMPLEMENTED]
 
 **What's missing.** The model has a single APC type that handles both antigen uptake and T cell priming. Real dendritic cells have functionally distinct subtypes:
 
@@ -270,7 +270,248 @@ These thresholds can be independently modulated: a tumor with high TGFb might fa
 
 ---
 
-## Rank 7: B Cells and Tertiary Lymphoid Structures (Gap 6, partial)
+## ~~Rank 7: B Cells and Tertiary Lymphoid Structures~~ → Moved to Rank 15
+
+*Renumbered to reflect expanded gap analysis. See Rank 15 below.*
+
+---
+
+## Rank 8: CCL2-Driven APC Recruitment + M1 CCL2 Secretion
+
+**What's missing.** APC recruitment currently uses relaxation dynamics (`k_APC_death*(APC0_T*V_T*(1-H_ECM_APC_mig))`) — a homeostatic mechanism where APCs passively fill a niche proportional to tumor volume. Real DC recruitment is chemokine-driven: CCL2 (MCP-1) from tumor cells and M1 macrophages is the dominant monocyte/DC chemoattractant. The model already has CCL2 production by cancer cells (`k_CCL2_sec*C_total` in `macrophage_module.m`) but this CCL2 only recruits macrophages, not APCs. Additionally, M1 macrophages are a major CCL2 source in inflamed tumors but don't produce CCL2 in the model.
+
+**What to add.**
+
+1. **CCL2-dependent APC recruitment.** Replace the relaxation-based APC recruitment with a mechanistic CCL2-driven term:
+
+   ```matlab
+   % Recruitment (baseline + CCL2-enhanced, ECM-impeded):
+   'k_APC_recruit_T * V_T * (1 + V_T.CCL2/(CCL2_50_APC + V_T.CCL2)) * (1-H_ECM_APC_mig)'
+   % Death (unchanged):
+   'k_APC_death * V_T.APC'
+   ```
+
+   Apply the same pattern to lymph node APCs with `k_APC_recruit_LN`.
+
+2. **M1 macrophage CCL2 secretion.** Add M1 macrophages as a CCL2 source:
+
+   ```matlab
+   'null → V_T.CCL2'  at rate  'k_CCL2_Msec * V_T.Mac_M1'
+   ```
+
+   This closes an innate amplification loop: immune activation → M1 macrophages → CCL2 → DC recruitment → more antigen presentation → more T cell priming.
+
+**Topological impact.** Makes APC recruitment inflammation-dependent rather than passive. In a cold TME with few M1 macrophages, APC recruitment is low (only cancer-derived CCL2). In an inflamed TME with many M1s, additional CCL2 boosts DC recruitment, creating positive feedback. This strengthens the connection between innate and adaptive immunity.
+
+**Impact on transition analysis.** Mildly sharpens the immune activation threshold (Transition 3) by adding another positive feedback element: more immune activation → more M1s → more CCL2 → more DCs → more priming → more activation. However, the effect is incremental on top of existing feedback loops (CXCL9/10, DAMP-APC maturation, NK-XCL1-cDC1).
+
+**Feasibility.** Very low complexity. No new species needed (CCL2 already exists). 3 new parameters (`k_APC_recruit_T`, `CCL2_50_APC`, `k_CCL2_Msec`). Modifies existing APC recruitment reactions and adds one new reaction. Already spec'd in the changelog.
+
+**Literature.** Nagarsheth et al. (2017, CCL2 in tumor immunity, PMID: 28291677); Fridlender et al. (2011, M1 macrophage CCL2 production); Ruffell et al. (2012, CCL2 and DC recruitment in tumors).
+
+---
+
+## Rank 9: Adenosine Pathway — CD73/CD39/A2AR
+
+**What's missing.** Extracellular adenosine is a major immunosuppressive metabolite in the hypoxic PDAC TME. Dying cells release ATP (a pro-inflammatory "find-me" signal), but ectonucleotidases CD39 and CD73 — expressed by Tregs, tumor cells, CAFs, and MDSCs — sequentially convert ATP → AMP → adenosine. Adenosine signals through A2A receptors on T cells and NK cells, causing:
+
+- Suppression of TCR signaling and cytokine production
+- Inhibition of NK cytotoxicity
+- Promotion of Treg differentiation and stability
+- Inhibition of DC maturation
+
+This creates a perverse "death trap" feedback: immunotherapy-induced tumor killing releases ATP that *should* activate immunity (via DAMPs/P2X7 signaling), but CD73/CD39 convert it to immunosuppressive adenosine instead. The net effect is that more killing can paradoxically increase local immunosuppression.
+
+Critically, HIF-1alpha directly upregulates CD73 expression (Synnestvedt et al. 2002), linking the adenosine axis to the existing hypoxia module. The model already has the hypoxia → HIF pathway and DAMP-dependent APC maturation (which implicitly uses ATP-like danger signals); the adenosine axis would create the counterbalancing suppressive arm.
+
+**What to add.**
+
+1. **Adenosine species** (`V_T.adenosine`): Produced proportionally to tumor cell death rate (reuse `R_Tcell` as ATP source proxy). Degraded at first order (adenosine deaminase).
+
+2. **CD73 activity as a HIF-dependent parameter:** `k_CD73_eff = k_CD73_base * (1 + f_HIF_CD73 * HIF)`. Adenosine production rate = `k_CD73_eff * R_Tcell * adenosine_per_death`. This makes adenosine production both death-dependent and hypoxia-dependent.
+
+3. **A2AR-mediated T cell suppression:** Hill function `H_A2AR = adenosine / (adenosine + A2AR_50)`. Multiply CD8 killing (`k_C_Tcell_eff`), IFNg secretion, and T cell proliferation by `(1 - H_A2AR)`.
+
+4. **A2AR-mediated NK suppression:** Same Hill function applied to NK killing and IFNg secretion.
+
+5. **Optional: Treg stabilization.** Adenosine enhances Treg suppressive function via A2AR — could multiply Treg-mediated exhaustion rate by `(1 + f_A2AR_Treg * H_A2AR)`.
+
+**Topological impact.** Creates a negative feedback loop that directly counteracts the DAMP-driven positive feedback (Rank 1): tumor death → ATP → *either* DAMP-mediated APC activation (pro-immune) *or* adenosine-mediated T cell suppression (anti-immune). The balance between these two arms depends on CD73 expression (HIF-dependent) and adenosine clearance. This is the first mechanism in the model where increased killing can paradoxically weaken the immune response.
+
+This also creates a new connection between hypoxia and immune suppression beyond PD-L1 and M2 polarization: hypoxia → HIF → CD73 → adenosine → T cell/NK suppression. The three HIF-driven immunosuppressive arms (PD-L1, M2 polarization, adenosine) become a multi-pronged barrier that anti-PD-1 alone cannot overcome.
+
+**Impact on transition analysis.** The immune activation threshold (Transition 3) acquires a "futile cycling" regime: immunotherapy increases killing, which increases both DAMPs (pro-immune) and adenosine (anti-immune). Below a critical killing rate, adenosine dominates and the response is self-limiting. Above it, DAMPs overwhelm adenosine and the response becomes self-sustaining. This creates a sharper, more clinically realistic activation threshold. The phase diagram gains a hypoxia × killing rate axis that maps whether tumors can escape the adenosine trap.
+
+**Feasibility.** Moderate complexity. 1 new species (adenosine), 1 algebraic parameter (CD73 activity), ~6-8 new parameters (CD73 base rate, HIF amplification factor, adenosine degradation rate, A2AR EC50, adenosine production per death event, optional Treg amplification). Hooks into existing `R_Tcell` (death rate), `HIF` (hypoxia), and killing/IFNg reactions. Could be a standalone `adenosine_module.m`.
+
+**Literature.** Vijayan et al. (2017, CD73 in cancer immunotherapy, PMID: 28408437); Allard et al. (2020, adenosine pathway in PDAC, PMID: 32205441); Synnestvedt et al. (2002, HIF → CD73, PMID: 12130536); Ohta et al. (2006, A2AR and T cell suppression, PMID: 16489043); Stagg et al. (2010, anti-CD73 enhances anti-tumor immunity, PMID: 20538761).
+
+---
+
+## Rank 10: MHC-I Downregulation and Immune Evasion
+
+**What's missing.** PDAC tumors frequently downregulate MHC class I molecules (40-60% of cases; Pommier et al. 2018), rendering them invisible to CD8 T cells. This is a major immune evasion mechanism that directly undermines checkpoint blockade: anti-PD-1 cannot restore killing of cells that CD8s cannot recognize. However, MHC-I loss simultaneously makes tumor cells *more* vulnerable to NK cell killing (the "missing self" hypothesis — NK cells are activated by the absence of MHC-I inhibitory ligands).
+
+The current model has CD8 killing and NK killing operating in parallel but without this tradeoff axis. CD8 killing efficacy is independent of MHC-I status, and NK killing efficacy depends only on cytokine suppression (TGFb, IL-10) and MDSC inhibition, not on MHC-I ligand balance.
+
+**What to add.**
+
+1. **MHC-I expression level** (`MHC_I_level`): A dimensionless algebraic parameter (0-1) representing the fraction of tumor cells expressing functional MHC-I. Could be a fixed parameter (patient-level heterogeneity) or a slowly evolving species driven by immune selection pressure.
+
+2. **MHC-I dependence of CD8 killing:** Multiply `k_C_Tcell_eff` by `MHC_I_level`. When MHC-I is fully expressed (1.0), no change. When MHC-I is lost (→0), CD8 killing approaches zero regardless of T cell number or checkpoint status.
+
+3. **Missing-self NK activation:** Multiply NK killing by `(1 + f_missing_self * (1 - MHC_I_level))`. When MHC-I is fully expressed, NK killing is unchanged. When MHC-I is lost, NK killing is amplified (up to `1 + f_missing_self`, e.g., 2-3x).
+
+4. **Optional: Immune selection pressure.** If `MHC_I_level` is a dynamic variable:
+
+   ```matlab
+   % Immune selection: CD8 killing preferentially removes MHC-I+ cells,
+   % shifting population toward MHC-I-low
+   d(MHC_I_level)/dt = -k_MHC_I_selection * k_C_Tcell_eff * C_total * MHC_I_level
+                       + k_MHC_I_recovery * (MHC_I_baseline - MHC_I_level)
+   ```
+
+   This creates immune editing: effective CD8 killing selects for MHC-I-low variants over time, progressively undermining adaptive immunity. This is a slow, irreversible transition.
+
+**Topological impact.** Creates a qualitative tradeoff between CD8 and NK killing that the model currently lacks. With the dynamic version, also creates an immune editing feedback loop: CD8 success → MHC-I selection → CD8 failure → NK compensation. This is the first mechanism that represents tumor evolution/adaptation in the model.
+
+**Impact on transition analysis.** Creates a new qualitative transition (immune editing threshold): below a critical CD8 killing rate, MHC-I is stable and adaptive immunity dominates. Above it, selection pressure drives MHC-I loss, eventually switching the tumor from adaptive-immune-controlled to NK-dependent. This transition is clinically observed (acquired resistance to checkpoint blockade) and therapeutically actionable (NK-based therapies for MHC-I-low tumors).
+
+**Feasibility.** Low complexity for the static version (1 parameter, modify 2 reaction rates). Moderate for the dynamic version (1 new species, ~4 parameters). The static version is sufficient for initial exploration of the CD8/NK tradeoff; the dynamic version adds immune editing but requires careful parameterization of selection timescales.
+
+**Literature.** Pommier et al. (2018, MHC-I loss in PDAC, PMID: 30232225); Garrido et al. (2016, MHC-I defects and immune evasion, PMID: 27485449); Malmberg et al. (2017, NK cell recognition of missing self, PMID: 28432221); Bern et al. (2019, missing-self recognition in cancer, PMID: 30917364).
+
+---
+
+## Rank 11: Gemcitabine Chemotherapy Module
+
+**What's missing.** Gemcitabine + nab-paclitaxel (gem/nabP) is the standard-of-care first-line chemotherapy for metastatic PDAC. The model has a nab-paclitaxel module (`nabpaclitaxel_module.m`) but no gemcitabine. Without it, the model cannot simulate the most common clinical treatment regimen or explore chemo-immunotherapy combinations (gem/nabP + checkpoint blockade, gem/nabP + GVAX), which are the focus of most PDAC clinical trials.
+
+Gemcitabine has both direct cytotoxic effects and immunomodulatory properties:
+- **Direct cytotoxicity:** S-phase-specific nucleoside analog. Kills rapidly dividing cells (tumor, also some immune cells).
+- **MDSC depletion:** Gemcitabine selectively depletes MDSCs at standard doses (Suzuki et al. 2005), partially relieving immunosuppression.
+- **Immunogenic cell death:** At certain doses, gemcitabine-induced cell death can be immunogenic (DAMPs release), potentially synergizing with immunotherapy.
+- **Treg depletion:** Moderate Treg depletion at therapeutic doses (Homma et al. 2014).
+
+**What to add.**
+
+1. **Gemcitabine PK** (`V_C.GEM`): Two-compartment PK (similar scaffold to existing `pk_module.m`). Standard dosing: 1000 mg/m^2 IV on days 1, 8, 15 of 28-day cycle.
+
+2. **Tumor cell killing:** `k_GEM_kill * V_T.C1 * H_GEM` where `H_GEM = V_C.GEM / (GEM_50 + V_C.GEM)`. Growth-rate-dependent (only kills dividing cells): could multiply by a growth fraction parameter.
+
+3. **MDSC depletion:** `k_GEM_MDSC * V_T.MDSC * H_GEM`. Selective at therapeutic doses (Suzuki 2005).
+
+4. **Optional immunomodulation:** Gemcitabine-killed cells contribute to `R_Tcell` (antigen release/DAMP signal), creating chemo-immunotherapy synergy with GVAX or checkpoint blockade.
+
+**Topological impact.** Minimal in terms of new feedback loops — chemotherapy is primarily a perturbation (external forcing) rather than a new feedback circuit. However, the MDSC depletion arm creates an indirect positive feedback: gemcitabine → MDSC depletion → reduced Arg-I → improved T cell function → more killing. The immunogenic cell death component bridges chemotherapy to the existing DAMP-APC maturation loop.
+
+**Impact on transition analysis.** Gemcitabine can push the system across the immune activation threshold (Transition 3) by simultaneously debulking tumor (reducing metabolic competition), depleting MDSCs (reducing suppression), and releasing DAMPs (boosting APC maturation). The question of whether chemotherapy opens a window for immunotherapy — and how wide that window is — is one of the most clinically pressing questions in PDAC.
+
+**Feasibility.** Moderate complexity. Follows established PK module patterns in the codebase. ~8-10 new parameters (PK parameters, killing EC50, MDSC depletion rate). The nab-paclitaxel module provides a direct scaffold.
+
+**Literature.** Suzuki et al. (2005, gemcitabine depletes MDSCs, PMID: 16110312); Homma et al. (2014, gemcitabine Treg effects); Nowak et al. (2003, gemcitabine immunomodulation); Von Hoff et al. (2013, gem/nabP phase III in PDAC, PMID: 24131140).
+
+---
+
+## Rank 12: CD40 Agonist Therapy Module
+
+**What's missing.** CD40 agonist antibodies (e.g., selicrelumab, sotigalimab/APX005M) represent a fundamentally different immunotherapy strategy for PDAC: instead of removing brakes (checkpoint blockade) or providing exogenous antigen (GVAX), they directly activate APCs and macrophages, bypassing the T cell priming bottleneck entirely. In the pivotal Beatty et al. (2011) study, CD40 agonism caused rapid tumor regression in PDAC patients through macrophage-mediated stromal depletion — without requiring T cell infiltration.
+
+This is particularly important for PDAC's "cold" TME because CD40 agonism can work in tumors where the cancer immunity cycle is broken at the priming step (low cDC1, poor antigen presentation).
+
+**What to add.**
+
+1. **CD40 agonist PK** (`V_C.aCD40`): Standard antibody PK (existing `pk_module.m` scaffold).
+
+2. **Direct APC/DC activation:** CD40 ligation on cDC1/cDC2 drives maturation independently of DAMPs or IL-12:
+
+   ```matlab
+   'V_T.cDC1 → V_T.mcDC1'  at rate  'k_CD40_mat * V_T.cDC1 * H_aCD40'
+   'V_T.cDC2 → V_T.mcDC2'  at rate  'k_CD40_mat * V_T.cDC2 * H_aCD40'
+   ```
+
+3. **Macrophage tumoricidal activation:** CD40 agonism reprograms M2 macrophages toward a tumoricidal phenotype (distinct from classical M1):
+
+   ```matlab
+   'V_T.Mac_M2 → V_T.Mac_M1'  at rate  'k_CD40_repol * V_T.Mac_M2 * H_aCD40'
+   ```
+
+4. **Stromal remodeling:** Activated macrophages degrade ECM (Beatty et al. 2011, macrophage-dependent stromal depletion):
+
+   ```matlab
+   'V_T.ECM → null'  at rate  'k_ECM_Mac_degrade * V_T.Mac_M1 * H_aCD40'
+   ```
+
+**Topological impact.** Creates an alternative entry point into the immunity cycle that bypasses T cell priming entirely. The macrophage-mediated stromal depletion effect also creates a novel connection: CD40 → macrophage activation → ECM degradation → improved T cell infiltration, which could synergize with checkpoint blockade in a two-step strategy (CD40 first to "open" the stroma, then anti-PD-1 to sustain the T cell response).
+
+**Impact on transition analysis.** CD40 agonism could shift the immune activation threshold (Transition 3) by providing a priming-independent kick. The question of whether CD40 alone can sustain a response (vs. requiring follow-up with checkpoint blockade) maps to whether the macrophage-mediated killing arm can generate enough DAMPs/antigen to bootstrap the T cell-dependent immunity cycle.
+
+**Feasibility.** Moderate complexity. Follows established therapy module patterns. ~6-8 new parameters (PK, maturation rate, repolarization rate, ECM degradation rate). The APC maturation and macrophage polarization reactions already exist; this adds a drug-driven parallel pathway.
+
+**Literature.** Beatty et al. (2011, CD40 agonism in PDAC, PMID: 21406402); Morrison et al. (2020, CD40 clinical trials in PDAC, PMID: 32439860); Byrne & Vonderheide (2016, CD40 in cancer immunotherapy, PMID: 26658536); O'Hara et al. (2021, sotigalimab + gem/nabP + nivolumab in PDAC, PMID: 34314688).
+
+---
+
+## Rank 13: IDO/Tryptophan Metabolism
+
+**What's missing.** Indoleamine 2,3-dioxygenase (IDO1) is an enzyme expressed by tumor cells, tolerogenic DCs, MDSCs, and some CAFs that catabolizes tryptophan to kynurenine. Tryptophan depletion inhibits T cell proliferation and effector function (amino acid starvation via GCN2 kinase), while kynurenine directly promotes Treg differentiation via AhR signaling. In PDAC, IDO1 is overexpressed and correlates with poor prognosis (Witkiewicz et al. 2008).
+
+This creates an immunosuppressive axis orthogonal to the existing glucose/lactate metabolic competition (Rank 5): glucose depletion impairs T cell *function* (killing, cytokine production), while tryptophan depletion impairs T cell *proliferation* (cell division arrest).
+
+**What to add.**
+
+1. **Tryptophan species** (`V_T.Trp`): QSS algebraic parameter (same pattern as `glc`). Supply from vasculature (K-dependent), consumed by IDO1 activity (proportional to IDO-expressing cells).
+
+2. **Kynurenine species** (`V_T.Kyn`): Produced by IDO1 activity, degraded at first order.
+
+3. **IDO1 activity:** `IDO_activity = k_IDO_tumor * C_total + k_IDO_MDSC * V_T.MDSC + k_IDO_DC * V_T.mcDC2`. IFNg upregulates IDO1 (adaptive resistance): multiply by `(1 + f_IFNg_IDO * H_IFNg)`.
+
+4. **Tryptophan-dependent T cell proliferation:** Multiply CD8 and Th proliferation rates by `H_Trp = Trp^n / (Trp_50^n + Trp^n)`.
+
+5. **Kynurenine-driven Treg induction:** Enhance Th→Treg conversion by `(1 + f_Kyn_Treg * H_Kyn)`.
+
+**Topological impact.** Creates a parallel metabolic immunosuppressive axis alongside glucose/lactate. Also creates an IFNg-IDO negative feedback: T cell activation → IFNg → IDO upregulation → tryptophan depletion → T cell proliferation arrest. This is an adaptive resistance mechanism — the immune system's own activation triggers its metabolic suppression.
+
+**Impact on transition analysis.** The IFNg-IDO negative feedback could create a "metabolic ceiling" on immune responses: even when the immunity cycle is closed and CXCL9/10 recruitment is active, IDO-mediated tryptophan depletion prevents T cell expansion beyond a certain density. This would manifest as a partial response plateau rather than complete tumor eradication — a common clinical observation in PDAC.
+
+**Feasibility.** Moderate complexity. 1-2 new species (Trp as QSS, Kyn as ODE), ~6-8 new parameters. Same implementation pattern as `metabolism_module.m` (algebraic nutrient + downstream Hill functions). Could be integrated into metabolism_module or a standalone `IDO_module.m`.
+
+**Literature.** Witkiewicz et al. (2008, IDO in PDAC, PMID: 18843041); Munn & Mellor (2016, IDO and immune tolerance, PMID: 27396447); Prendergast et al. (2017, IDO pathway in cancer, PMID: 28303904); Long et al. (2019, epacadostat failure and lessons, PMID: 30753480).
+
+---
+
+## Rank 14: Neutrophils and Neutrophil Extracellular Traps (NETs)
+
+**What's missing.** Tumor-associated neutrophils (TANs) and neutrophil extracellular traps (NETs) play significant roles in PDAC progression:
+
+- **NETs form a physical barrier** that traps T cells and prevents their contact with tumor cells (Teijeira et al. 2020), complementing the ECM barrier from myCAFs.
+- **NETs promote metastasis** by trapping circulating tumor cells and creating pre-metastatic niches (Cools-Lartigue et al. 2013).
+- **TANs have N1/N2 polarization** (analogous to M1/M2 macrophages): N1 neutrophils are anti-tumoral (produce ROS, phagocytose), while N2 neutrophils are pro-tumoral (produce NETs, secrete MMP-9 for ECM remodeling, suppress T cells via Arg-I). TGFb drives N1→N2 polarization.
+- **The neutrophil-to-lymphocyte ratio (NLR)** is one of the strongest prognostic biomarkers in PDAC (>5 predicts poor survival).
+
+**What to add.**
+
+1. **Neutrophil species** (`V_T.Neut`): Recruited by CXCL8/IL-8 (from tumor cells, macrophages) and CXCL2 (from tumor cells). TGFb-dependent N1/N2 polarization could be simplified as a functional suppression similar to NK/macrophage modeling.
+
+2. **NET formation:** `V_T.NET` species produced by N2 neutrophils under inflammatory conditions. NETs contribute to physical barrier (add to ECM-like exclusion of T cells) and degrade over time (DNase clearance).
+
+3. **T cell trapping by NETs:** Hill function `H_NET = V_T.NET / (NET_50 + V_T.NET)` multiplied into T cell trafficking/motility, similar to ECM effects but mechanistically distinct (DNA mesh trapping vs. collagen exclusion).
+
+4. **Arg-I production:** N2 neutrophils produce arginase-I (links to existing MDSC suppression pathway if Arg-I is shared).
+
+**Topological impact.** Adds a parallel physical barrier pathway to ECM/myCAF. The N1/N2 polarization mirrors M1/M2 and is driven by the same signals (TGFb), reinforcing existing immunosuppressive loops. NETs create a novel connection between acute inflammation (neutrophil recruitment) and immune exclusion (T cell trapping) — paradoxically, inflammation-driven neutrophil influx can *worsen* T cell access.
+
+**Impact on transition analysis.** NLR as a composite biomarker would emerge naturally from the model. The NET barrier adds another layer to the infiltration threshold, but largely overlaps mechanistically with existing ECM effects. The most novel contribution is the inflammation → NET → exclusion paradox, which could create a negative feedback where immune activation recruits neutrophils that then impede further T cell infiltration.
+
+**Feasibility.** High complexity. 2-3 new species (Neut, NETs, possibly IL-8), new recruitment/polarization/death reactions, NET formation and clearance dynamics, T cell trapping interactions. ~10-12 new parameters. Substantial overlap with existing macrophage/MDSC suppression mechanisms.
+
+**Literature.** Teijeira et al. (2020, NETs trap T cells, PMID: 32877058); Cools-Lartigue et al. (2013, NETs and metastasis, PMID: 23644512); Fridlender et al. (2009, N1/N2 neutrophil polarization, PMID: 19805653); Jin et al. (2019, neutrophils in PDAC, PMID: 31405505).
+
+---
+
+## Rank 15: B Cells and Tertiary Lymphoid Structures (Gap 6, partial)
+
+*Moved from original Rank 7. Renumbered to reflect expanded list.*
 
 **What's missing.** B cells and organized tertiary lymphoid structures (TLS) are increasingly recognized as positive prognostic factors in PDAC. TLS-positive PDAC tumors have better outcomes across treatment modalities.
 
@@ -280,7 +521,7 @@ These thresholds can be independently modulated: a tumor with high TGFb might fa
 **What to add.**
 
 1. **B cell species** (`V_T.Bcell`, `V_LN.Bcell`): Activated by antigen-presenting cDC2s, produce antibodies.
-2. **Antibody species** (`V_T.IgG`): Opsonizes tumor cells, enhancing phagocytosis (existing `phagocytosis_module.m`) and ADCC (if NK cells are added per Rank 4).
+2. **Antibody species** (`V_T.IgG`): Opsonizes tumor cells, enhancing phagocytosis (existing `phagocytosis_module.m`) and ADCC (via NK cells, Rank 4).
 3. **TLS as a local priming compartment:** A simplified additional "lymphoid" compartment within the tumor that allows local T cell priming without trafficking to V_LN. TLS formation driven by CXCL13 (produced by activated B cells and follicular DCs).
 
 **Topological impact.** Creates an alternative, local path through the cancer immunity cycle that does not require lymph node trafficking. This short-circuits the long multi-compartment loop (tumor → LN → peripheral → tumor) with a local loop (tumor killing → antigen → local TLS priming → CD8 expansion → killing). The local loop would be faster but weaker (fewer APCs, less co-stimulation).
@@ -295,72 +536,49 @@ These thresholds can be independently modulated: a tumor with high TGFb might fa
 
 ## Summary Table
 
-| Rank | Addition | New Species | New Params | Loops Closed/Created | Key Transition Affected |
-|------|----------|-------------|------------|---------------------|------------------------|
-| 1 | Cancer immunity cycle | 0 | 3-5 | Closes the central adaptive immunity loop | Transition 3 (immune activation threshold) |
-| 2 | iCAF/myCAF split | 1 | 4-6 | Splits fibroblast loops into immunosuppressive vs barrier circuits | Transition 6 (desmoplastic irreversibility) |
-| 3 | Hypoxia–HIF–VEGF | 2-3 | 6-10 | Creates vascular positive feedback + HIF-driven immunosuppression | Transition 1 (response threshold), new phase axis |
-| 4 | NK cells | 2 | ~8 | Creates antigen-independent innate killing loop | Transition 3 (adds basal immune pressure floor) |
-| 5 | Glucose/lactate | 2 | 8-12 | Creates metabolic competition loop (tumor vs immune) | Transition 3 (size-dependent immune threshold) |
-| 6 | cDC1/cDC2 split | 2 | 4-6 | Creates cross-presentation bottleneck in immunity cycle | Transition 3 (cDC1-dependent immune activation) |
-| 6b | CXCL9/10 T cell chemotaxis | 1 | 3-4 | Creates trafficking-level positive feedback (IFNg→CXCL9→T cell recruitment) | Transition 3 (infiltration threshold, hot vs cold) |
-| 7 | B cells + TLS | 3-5 | 10-15 | Creates local immunity cycle bypass | Transition 3 (local vs systemic immune activation) |
+| Rank | Addition | Status | New Species | New Params | Loops Closed/Created | Key Transition Affected |
+|------|----------|--------|-------------|------------|---------------------|------------------------|
+| 1 | Cancer immunity cycle | **DONE** | 0 | 3-5 | Closes the central adaptive immunity loop | Transition 3 (immune activation threshold) |
+| 2 | iCAF/myCAF/apCAF split | **DONE** | 3 | ~22 | Splits fibroblast loops into immunosuppressive vs barrier circuits | Transition 6 (desmoplastic irreversibility) |
+| 3 | Hypoxia–HIF–VEGF | **DONE** | 0 (algebraic) | 8 | Creates vascular positive feedback + HIF-driven immunosuppression | Transition 1 (response threshold), new phase axis |
+| 4 | NK cells + XCL1→cDC1 | **DONE** | 3 | 10 | Creates antigen-independent innate killing loop + cDC1 recruitment | Transition 3 (adds basal immune pressure floor) |
+| 5 | Glucose/lactate | **DONE** | 1 (+ algebraic) | 9 | Creates metabolic competition loop (tumor vs immune) | Transition 3 (size-dependent immune threshold) |
+| 6 | cDC1/cDC2 split | **DONE** | 9 | 6 | Creates cross-presentation bottleneck in immunity cycle | Transition 3 (cDC1-dependent immune activation) |
+| 6b | CXCL9/10 T cell chemotaxis | **TODO** | 1 | 3-4 | Creates trafficking-level positive feedback (IFNg→CXCL9→T cell recruitment) | Transition 3 (infiltration threshold, hot vs cold) |
+| 8 | CCL2-driven APC recruitment | **TODO** | 0 | 3 | Makes APC recruitment inflammation-dependent | Transition 3 (mild sharpening) |
+| 9 | Adenosine (CD73/CD39/A2AR) | **TODO** | 1 | 6-8 | Creates death trap negative feedback (killing → adenosine → suppression) | Transition 3 (futile cycling threshold) |
+| 10 | MHC-I downregulation | **TODO** | 0-1 | 2-4 | Creates CD8/NK tradeoff, optional immune editing | Transition 3 (immune editing threshold) |
+| 11 | Gemcitabine | **TODO** | 1 (PK) | 8-10 | MDSC depletion indirect positive feedback | Transition 3 (chemo opens immune window) |
+| 12 | CD40 agonism | **TODO** | 1 (PK) | 6-8 | Priming-independent macrophage activation + stromal depletion | Transition 3 (alternative activation pathway) |
+| 13 | IDO/tryptophan | **TODO** | 1-2 | 6-8 | IFNg-IDO negative feedback (metabolic ceiling on immune response) | Transition 3 (response plateau) |
+| 14 | Neutrophils/NETs | **TODO** | 2-3 | 10-12 | Inflammation → NET → T cell trapping paradox | Transition 3 (infiltration), NLR as biomarker |
+| 15 | B cells + TLS | **TODO** | 3-5 | 10-15 | Creates local immunity cycle bypass | Transition 3 (local vs systemic immune activation) |
 
 ---
 
-## Recommended Implementation Order
+## Recommended Implementation Order (Updated Feb 2026)
 
-**Phase 1 (immediate, high impact, low complexity):**
-- Rank 1: Close the cancer immunity cycle. This requires no new species and transforms the model's qualitative behavior by enabling self-sustaining immune responses.
+Ranks 1–6 are complete. The following prioritizes remaining additions.
 
-**Phase 2 (near-term, moderate complexity):**
-- Rank 2: iCAF/myCAF split. This directly enables the stromal targeting predictions (Idea 8 in `model_interrogation_ideas.md`) and sharpens the desmoplastic irreversibility transition.
-- Rank 4: NK cells. This adds innate killing and complements the closed immunity cycle with an antigen-independent arm.
+**Phase 5 (next, high impact, low complexity):**
+- **Rank 6b: CXCL9/10 chemotaxis.** Highest-priority remaining gap. Creates the trafficking-level positive feedback that distinguishes immune-hot from immune-cold tumors. Low complexity (1 species, 3-4 params). Directly enables predictions about checkpoint blockade response.
+- **Rank 8: CCL2-driven APC recruitment.** Already spec'd in the changelog. Very low complexity (0 new species, 3 params). Makes APC dynamics mechanistic rather than homeostatic.
 
-**Phase 3 (medium-term, requires careful parameterization):**
-- Rank 3: Hypoxia. This creates an entirely new signaling axis and requires integration with existing vascular dynamics.
-- Rank 5: Metabolic competition. This adds a resource-based immunosuppression mechanism orthogonal to the cytokine-based mechanisms already in the model.
+**Phase 6 (near-term, moderate complexity, novel biology):**
+- **Rank 9: Adenosine pathway.** Connects to existing hypoxia module. Creates the first negative feedback where increased killing can paradoxically increase suppression — a fundamentally different dynamic from anything currently in the model. Multiple clinical trials provide calibration data.
+- **Rank 10: MHC-I downregulation.** Low complexity for the static version. Creates the CD8/NK tradeoff that makes the NK module (Rank 4) fully meaningful.
 
-**Phase 4 (long-term, depends on earlier additions):**
-- Rank 6: DC subtypes. Maximum value only after the immunity cycle (Rank 1) is closed.
-- Rank 7: B cells/TLS. Architecturally complex, depends on Ranks 1 and 6.
+**Phase 7 (medium-term, therapy modules for clinical scenarios):**
+- **Rank 11: Gemcitabine.** Essential for modeling standard-of-care treatment. Required before any chemo-immunotherapy combination predictions. Follows established PK module patterns.
+- **Rank 12: CD40 agonism.** Emerging therapy with strong PDAC data (Beatty 2011). Particularly valuable for exploring immune activation in cold tumors where the immunity cycle is broken.
+
+**Phase 8 (long-term, high complexity or diminishing returns):**
+- **Rank 13: IDO/tryptophan.** Adds a metabolic ceiling on immune responses. Lower priority because the epacadostat trial failure reduced clinical urgency, but mechanistically important for understanding partial response plateaus.
+- **Rank 14: Neutrophils/NETs.** High complexity with substantial overlap with existing ECM barrier mechanics. Most novel contribution (inflammation → NET → exclusion paradox) may not justify the parameter burden.
+- **Rank 15: B cells/TLS.** Architecturally complex. Most impactful for GVAX response prediction (TLS formation after vaccination) but requires Ranks 6b and 8 first.
 
 ---
 
 ## Guiding Principle
 
 Each addition should be validated against the feature-based transition analysis (Idea 28) before and after implementation. The question is not just "does the addition make the model more realistic?" but "does it create, sharpen, or move a qualitative transition that matters clinically?" An addition that changes quantitative outputs without affecting the transition landscape is low-priority regardless of biological realism. An addition that creates a new qualitative transition (e.g., the metabolic threshold for immune activation) or sharpens an existing one (e.g., the immunity cycle making the immune activation threshold crisper) is high-priority even if it adds only modest quantitative accuracy.
-
-⏺ Excellent research. Here's the comparison between our CSV values and what the literature says:                                                       
-  ┌──────────────────┬───────────────────┬─────────────────────────┬─────────────────────────────┐
-  │    Population    │  Our CSV median   │   Literature estimate   │           Status            │
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤
-  │ CD8+ density     │ 34,831 cells/mm³  │ 5,000–7,000 cells/mm³   │ ~5–7x too high              │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤
-  │ Treg density     │ 2,416 cells/mm³   │ 750–1,000 cells/mm³     │ ~2.5–3x too high            │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                          
-  │ Th density       │ 8,028 cells/mm³   │ 1,000–1,500 cells/mm³   │ ~5–8x too high              │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
-  │ MDSC density     │ 12,789 cells/mm³  │ 1,500–5,000 cells/mm³   │ ~3–8x too high              │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
-  │ TAM density      │ 8,747 cells/mm³   │ 10,000–25,000 cells/mm³ │ Reasonable (low end)        │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
-  │ Cancer density   │ 376,310 cells/mm³ │ 20,000–50,000 cells/mm³ │ ~8–19x too high             │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
-  │ CD8/Treg ratio   │ 4.2               │ 1.5–3.5                 │ Slightly high but plausible │                                                            
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
-  │ CD4/CD8 ratio    │ 2.017             │ 0.8–2.0                 │ Reasonable                  │
-  ├──────────────────┼───────────────────┼─────────────────────────┼─────────────────────────────┤                                                            
-  │ Stromal fraction │ 0.55              │ 0.70–0.75               │ A bit low                   │                                                            
-  └──────────────────┴───────────────────┴─────────────────────────┴─────────────────────────────┘                                                            
-  The densities are systematically inflated — all of them by roughly the same factor (~5–10x). This suggests a systematic conversion error in how these values
-   were originally derived (e.g., using cells/mm² directly as cells/mm³ without the section thickness correction, or using a density assumption that's off).
-
-  The ratios are actually more consistent with literature than the densities are, which makes sense — ratio errors cancel out when numerator and denominator
-  are inflated by the same factor.
-
-  Given this, what do you want to do? Two options:
-
-  1. Fix the densities to match literature (~5-10x reduction) and keep the ratios roughly as-is (they'll be naturally consistent at the lower densities)
-  2. Leave them for now since these are calibration targets that get updated when we run SBI anyway — the model will produce whatever it produces at
-  diagnosis, and we'll compare
