@@ -2299,24 +2299,3 @@ params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
 params.k_CXCR3_NK_rec.Notes = 'CXCR3-dependent NK recruitment rate. ~1x k_NK_rec (1e4); NK CXCR3 boost at CXCL9 saturation.';
 params.k_CXCR3_NK_rec.derivedFrom = {};
 
-%% CCL2-Driven APC Recruitment Parameters
-% M1 macrophages secrete CCL2 which recruits DCs via CCR2, creating an
-% innate amplification loop: immune activation -> M1 -> CCL2 -> DC recruitment.
-
-% Half-maximal CCL2 for APC recruitment (same CCR2 receptor as macrophages)
-params.CCL2_50_APC.Value = 0.23;
-params.CCL2_50_APC.Units = 'nanomolarity';
-params.CCL2_50_APC.Notes = 'Half-maximal CCL2 for CCR2-mediated APC recruitment. Same receptor as macrophage recruitment (CCL2_50 = 0.23 nM).';
-params.CCL2_50_APC.derivedFrom = {'Opalek 2007 PMID: 17888174'};
-
-% CCL2 secretion rate by M1 macrophages
-params.k_CCL2_Msec.Value = 3e-12;
-params.k_CCL2_Msec.Units = 'nanomole/cell/day';
-params.k_CCL2_Msec.Notes = 'CCL2 secretion rate by M1 macrophages. Similar to cancer cell k_CCL2_sec (1.7e-12); M1 macrophages are major CCL2 producers in inflamed TME.';
-params.k_CCL2_Msec.derivedFrom = {};
-
-% CCL2-dependent APC recruitment rate to tumor
-params.k_APC_recruit_CCL2.Value = 1e4;
-params.k_APC_recruit_CCL2.Units = 'cell/(milliliter*day)';
-params.k_APC_recruit_CCL2.Notes = 'CCL2-dependent DC recruitment rate (additive to baseline APC recruitment). Sets scale of inflammation-dependent DC influx.';
-params.k_APC_recruit_CCL2.derivedFrom = {};

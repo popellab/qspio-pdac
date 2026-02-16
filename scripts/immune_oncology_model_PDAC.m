@@ -84,8 +84,6 @@ model = MDSC_module(model,params_out,{'C1'},'inostat',0,'drugName','entinostat')
 % model = nabpaclitaxel_module(model,params_out);
 % model = cabozantinib_module(model,params_out); % Disabled due to numerical instability
 model = macrophage_module(model,params_out,{'C1'},'aCD47',0); % PK module in development for aCD47
-% CCL2-driven APC recruitment (M1 CCL2 secretion, DC recruitment via CCR2)
-model = CCL2_APC_module(model, params_out);
 % NK Cell Module (innate killing, IFNg production)
 model = NK_module(model,params_out,{'C1'});
 % Hypoxia-HIF-VEGF feedback (pO2, HIF, VEGF amplification, PD-L1, M2 polarization)
