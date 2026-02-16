@@ -48,7 +48,8 @@ source .venv/bin/activate  # Activate virtual environment
 - `parameters/` - PDAC-specific parameter files
 - `scenarios/` - Scenario configurations
   - `priors/` - Prior distributions for different scenarios
-  - `test_statistics/` - Observables for different treatment scenarios
+  - `test_statistics/` - Observables for different treatment scenarios (legacy, provenance unverified)
+  - `calibration_targets/` - Calibration target input CSVs for `qsp-llm-workflows` extraction
   - YAML files defining treatment scenarios
 - `batch_jobs/` - SSH cluster processing workflows
 - `metadata/` - Reusable utilities for metadata and workflows
@@ -192,10 +193,11 @@ run scripts/PSA_analyze_patients
 - `parameters/*.m` - PDAC parameter files
 - `scenarios/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions
-- `scenarios/test_statistics/*.csv` - Observables for different scenarios
+- `scenarios/test_statistics/*.csv` - Observables for different scenarios (legacy, provenance unverified — being replaced by calibration targets)
   - `baseline_no_treatment.csv` - 31 baseline TME metrics at diagnosis (day 0)
   - `gvax_nivo_neoadjuvant_zheng2022.csv` - 6 GVAX+nivo endpoints at day 21 (Zheng 2022)
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
+- `scenarios/calibration_targets/pdac_calibration_targets.csv` - Input CSV for `qsp-extract` (53 targets: 42 baseline + 11 treatment-response, with literature notes)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
   - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
@@ -231,35 +233,21 @@ run scripts/PSA_analyze_patients
 5. Leverages `metadata/run_sbi_prior_simulations.m` for batch simulation execution
 
 ### Calibration Targets
-Calibration targets define observables for SBI. Key files:
-- `metadata-storage/calibration_targets/*.yaml` - Individual target definitions with literature sources
-- `metadata-storage/calibration_targets_derived.csv` - Compiled targets with model code
-- `metadata-storage/process_calibration_targets.py` - Regenerates CSV from YAMLs
-- `metadata-storage/isolated_system_targets/*.yaml` - Targets for subsystem validation (in vitro experiments)
+Calibration targets are extracted via `qsp-llm-workflows` with full provenance (DOI, value_snippet, experimental context). Two types:
+- **CalibrationTarget**: Full-model observables (IHC densities, cytokine concentrations, clinical outcomes)
+- **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
 
-**Updating calibration targets:**
-1. Edit or add YAML files in `metadata-storage/calibration_targets/`
-2. Run `.venv/bin/python metadata-storage/process_calibration_targets.py`
-3. The script compiles all YAMLs into `calibration_targets_derived.csv`
+**Target input CSV:** `scenarios/calibration_targets/pdac_calibration_targets.csv` (53 targets: 42 baseline TME + 11 treatment-response/clinical). This is the input to `qsp-extract --type calibration_target`. Each row includes a `notes` column with literature hints.
 
-**Measurement function signature:**
-```python
-def compute_measurement(time, species_dict, ureg, constants):
-    # constants dict populated from measurement_constants in YAML
-    ...
-```
+**Extraction workflow:**
+1. Edit `scenarios/calibration_targets/pdac_calibration_targets.csv` to add/modify targets
+2. Run `qsp-extract` from `qsp-llm-workflows` with `--output-dir` pointing to this repo
+3. Review extracted YAMLs for provenance (DOI validity, snippet fidelity, submodel correctness)
+4. Approved targets are used for SBI calibration
 
-**Important**: Ensure model species in measurement code match what IHC/flow cytometry actually measures:
-- Cell densities should include exhausted populations (e.g., `V_T.CD8 + V_T.CD8_exh`)
-- Ratios should specify whether they use total or functional cell counts
+**Legacy test statistics:** The CSVs in `scenarios/test_statistics/` have unverified provenance and are being replaced by properly extracted calibration targets. They can serve as rough cross-checks but should not be trusted as ground truth.
 
-### Isolated System Targets
-Located in `metadata-storage/isolated_system_targets/`, these targets are derived from in vitro experiments for validating model subsystems in isolation:
-- PSC activation/death/proliferation dynamics from culture experiments
-- GM-CSF production rates
-- PDGF EC50 values for fibroblast proliferation
-
-These enable parameter-level calibration using experiments that measure specific processes independently from the full tumor system.
+See `notes/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
 
 **YAML Schema:**
 - `parameters`: Root-level field listing QSP model parameters constrained by this target

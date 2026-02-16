@@ -117,7 +117,7 @@ test_nivolumab_module
 │   ├── test_*.m        # Module testing
 │   └── single_patient_validation.m
 ├── parameters/         # PDAC parameter files and distributions
-├── scenarios/          # Scenario configs, priors, test statistics
+├── scenarios/          # Scenario configs, priors, calibration targets, test statistics
 ├── workflows/          # Python SBI/inference workflows
 ├── metadata/           # Reusable utilities (simulation pooling, parameter management)
 ├── metadata-storage/   # Calibration targets (YAMLs + derived CSVs)
@@ -157,26 +157,17 @@ The priors use narrower distributions (σ=0.5) for well-characterized parameters
 
 ## Calibration Targets
 
-Calibration targets for SBI are defined in `metadata-storage/calibration_targets/`:
-- **Tumor-level targets**: Cancer cell density, tumor volume at resection, doubling time
-- **Immune cell targets**: CD8+, CD4+, Treg densities and ratios
-- **Stromal targets**: CAF subtype densities (iCAF/myCAF/apCAF), collagen levels, VEGF concentration
-- **Isolated system targets**: In vitro experiments for subsystem validation (PSC dynamics, cytokine production, EC50 values)
+Calibration targets are extracted from literature via [`qsp-llm-workflows`](https://github.com/popellab/qsp-llm-workflows) with full provenance (DOI, value snippets, experimental context).
 
-### Test Statistics Files
+The target input CSV is at `scenarios/calibration_targets/pdac_calibration_targets.csv` (53 targets):
 
-Pre-configured test statistics CSVs in `scenarios/test_statistics/`:
+| Category | Count | Examples |
+|----------|-------|---------|
+| Baseline TME (diagnosis) | 42 | Cell densities, cytokines, ratios, ECM, metabolism, NK, chemokines, DC subtypes |
+| Treatment-response | 7 | CD8 fold change, M1/M2 shift, exhaustion reduction under GVAX+nivo (Zheng 2022, Blair 2023) |
+| Clinical outcomes / negative controls | 4 | Anti-PD-1 mono ORR (0%), GVAX+ipi OS, pathologic response rates |
 
-| File | Timeframe | Endpoints |
-|------|-----------|-----------|
-| `baseline_no_treatment.csv` | Day 0 (diagnosis) | 31 TME snapshots (cell densities, cytokines, ratios) |
-| `gvax_nivo_neoadjuvant_zheng2022.csv` | Day 21 (surgery) | 6 immune endpoints (CD8 fold change, exhaustion, M1/M2, Treg fraction) |
-| `clinical_outcomes.csv` | 90 days | 15 clinical endpoints (RECIST response, PFS, tumor doubling time, biomarkers) |
-
-The `clinical_outcomes.csv` provides calibration targets aligned with clinical trial endpoints:
-- **RECIST metrics**: Best % change, time to progression
-- **Survival**: Tumor doubling time, growth rate
-- **Biomarkers**: CD8/Treg ratio, exhaustion fraction, stromal barrier score
+See `notes/calibration_strategy.md` for the full calibration workflow.
 
 ## HPC Batch Processing
 
