@@ -231,7 +231,7 @@ Split `APC/mAPC` into `cDC1/cDC2` with distinct functions:
 
 ---
 
-## Rank 6b: IFNg-Driven T Cell Chemotaxis — CXCL9/CXCL10 Loop
+## Rank 6b: IFNg-Driven T Cell Chemotaxis — CXCL9/CXCL10 Loop [IMPLEMENTED]
 
 **What's missing.** T cell recruitment to the tumor is currently driven purely by tumor size (`C_total^2/(C_total^2 + Kc_rec)`) and modulated negatively by CXCL12 exclusion. There is no positive, inflammation-dependent signal for T cell trafficking. In reality, the distinction between "immune-hot" and "immune-cold" tumors — the single most important predictor of immunotherapy response — is largely driven by IFNg-induced chemokines:
 
@@ -276,7 +276,7 @@ These thresholds can be independently modulated: a tumor with high TGFb might fa
 
 ---
 
-## Rank 8: CCL2-Driven APC Recruitment + M1 CCL2 Secretion
+## Rank 8: CCL2-Driven APC Recruitment + M1 CCL2 Secretion [IMPLEMENTED]
 
 **What's missing.** APC recruitment currently uses relaxation dynamics (`k_APC_death*(APC0_T*V_T*(1-H_ECM_APC_mig))`) — a homeostatic mechanism where APCs passively fill a niche proportional to tumor volume. Real DC recruitment is chemokine-driven: CCL2 (MCP-1) from tumor cells and M1 macrophages is the dominant monocyte/DC chemoattractant. The model already has CCL2 production by cancer cells (`k_CCL2_sec*C_total` in `macrophage_module.m`) but this CCL2 only recruits macrophages, not APCs. Additionally, M1 macrophages are a major CCL2 source in inflamed tumors but don't produce CCL2 in the model.
 
@@ -544,8 +544,8 @@ This creates an immunosuppressive axis orthogonal to the existing glucose/lactat
 | 4 | NK cells + XCL1→cDC1 | **DONE** | 3 | 10 | Creates antigen-independent innate killing loop + cDC1 recruitment | Transition 3 (adds basal immune pressure floor) |
 | 5 | Glucose/lactate | **DONE** | 1 (+ algebraic) | 9 | Creates metabolic competition loop (tumor vs immune) | Transition 3 (size-dependent immune threshold) |
 | 6 | cDC1/cDC2 split | **DONE** | 9 | 6 | Creates cross-presentation bottleneck in immunity cycle | Transition 3 (cDC1-dependent immune activation) |
-| 6b | CXCL9/10 T cell chemotaxis | **TODO** | 1 | 3-4 | Creates trafficking-level positive feedback (IFNg→CXCL9→T cell recruitment) | Transition 3 (infiltration threshold, hot vs cold) |
-| 8 | CCL2-driven APC recruitment | **TODO** | 0 | 3 | Makes APC recruitment inflammation-dependent | Transition 3 (mild sharpening) |
+| 6b | CXCL9/10 T cell chemotaxis | **DONE** | 1 | 6 | Creates trafficking-level positive feedback (IFNg→CXCL9→T cell recruitment) | Transition 3 (infiltration threshold, hot vs cold) |
+| 8 | CCL2-driven APC recruitment | **DONE** | 0 | 3 | Makes APC recruitment inflammation-dependent | Transition 3 (mild sharpening) |
 | 9 | Adenosine (CD73/CD39/A2AR) | **TODO** | 1 | 6-8 | Creates death trap negative feedback (killing → adenosine → suppression) | Transition 3 (futile cycling threshold) |
 | 10 | MHC-I downregulation | **TODO** | 0-1 | 2-4 | Creates CD8/NK tradeoff, optional immune editing | Transition 3 (immune editing threshold) |
 | 11 | Gemcitabine | **TODO** | 1 (PK) | 8-10 | MDSC depletion indirect positive feedback | Transition 3 (chemo opens immune window) |

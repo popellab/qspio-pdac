@@ -2254,3 +2254,69 @@ params.f_HIF_glycolysis.Value = 2.0;
 params.f_HIF_glycolysis.Units = 'dimensionless';
 params.f_HIF_glycolysis.Notes = 'Fold-increase in glycolytic rate (and lactate production) from HIF-1a activation. HIF upregulates LDHA, HK2, GLUT1. PDAC cells show 2-5x increase in glycolysis under hypoxia.';
 params.f_HIF_glycolysis.derivedFrom = {'Semenza 2010 PMID: 20144953', 'Halbrook 2023 PMID: 36807465'};
+
+%% CXCL9/10 Chemotaxis Parameters
+% IFNg-induced CXCR3 ligands (CXCL9/CXCL10 lumped) drive T cell and NK
+% recruitment to inflamed tumors. Creates trafficking-level positive feedback:
+% T cells -> IFNg -> CXCL9/10 -> CXCR3 recruitment -> more T cells.
+
+% CXCL9/10 secretion rate per producing cell (tumor, M1, cDC1)
+params.k_CXCL9_sec.Value = 5e-12;
+params.k_CXCL9_sec.Units = 'nanomole/cell/day';
+params.k_CXCL9_sec.Notes = 'CXCL9/10 secretion rate. Similar magnitude to k_CCL5_sec (2e-12) and k_CCL2_sec (1.7e-12); CXC chemokines secreted at comparable rates.';
+params.k_CXCL9_sec.derivedFrom = {};
+
+% CXCL9/10 degradation rate
+% CXC chemokine half-life ~4 hours (Proudfoot 2003 PMID: 12646643)
+params.k_CXCL9_deg.Value = 4.0;
+params.k_CXCL9_deg.Units = '1/day';
+params.k_CXCL9_deg.Notes = 'CXCL9/10 degradation rate. CXC chemokine half-life ~4h (Proudfoot 2003 PMID: 12646643).';
+params.k_CXCL9_deg.derivedFrom = {'Proudfoot 2003 PMID: 12646643'};
+
+% IFNg EC50 for CXCL9/10 induction via JAK-STAT1
+params.IFNg_50_CXCL9.Value = 0.05;
+params.IFNg_50_CXCL9.Units = 'nanomolarity';
+params.IFNg_50_CXCL9.Notes = 'IFNg EC50 for CXCL9/10 induction. Higher than IFNg_50 (2.9 pM for macrophage effects); CXCL9 requires strong JAK-STAT1 signaling.';
+params.IFNg_50_CXCL9.derivedFrom = {};
+
+% CXCR3 Kd for CXCL9 binding (~1-10 nM)
+params.CXCL9_50_Trec.Value = 1.0;
+params.CXCL9_50_Trec.Units = 'nanomolarity';
+params.CXCL9_50_Trec.Notes = 'Half-maximal CXCL9/10 for CXCR3-mediated recruitment. CXCR3 Kd ~1-10 nM (Mikucki 2015 PMID: 26056112).';
+params.CXCL9_50_Trec.derivedFrom = {'Mikucki 2015 PMID: 26056112'};
+
+% CXCR3-dependent CD8 T cell recruitment rate (additive to baseline q_CD8_T_in)
+% ~0.5x q_CD8_T_in (5.8e-05); CXCL9 roughly doubles recruitment at saturation
+params.k_CXCR3_rec.Value = 3e-05;
+params.k_CXCR3_rec.Units = '1/(centimeter^3*minute)';
+params.k_CXCR3_rec.Notes = 'CXCR3-dependent CD8 T cell recruitment rate. ~0.5x q_CD8_T_in; CXCL9 roughly doubles CD8 recruitment at saturation.';
+params.k_CXCR3_rec.derivedFrom = {};
+
+% CXCR3-dependent NK cell recruitment rate (additive to baseline k_NK_rec)
+% ~0.5x k_NK_rec (1e4); NK cells also express CXCR3
+params.k_CXCR3_NK_rec.Value = 1e4;
+params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
+params.k_CXCR3_NK_rec.Notes = 'CXCR3-dependent NK recruitment rate. ~1x k_NK_rec (1e4); NK CXCR3 boost at CXCL9 saturation.';
+params.k_CXCR3_NK_rec.derivedFrom = {};
+
+%% CCL2-Driven APC Recruitment Parameters
+% M1 macrophages secrete CCL2 which recruits DCs via CCR2, creating an
+% innate amplification loop: immune activation -> M1 -> CCL2 -> DC recruitment.
+
+% Half-maximal CCL2 for APC recruitment (same CCR2 receptor as macrophages)
+params.CCL2_50_APC.Value = 0.23;
+params.CCL2_50_APC.Units = 'nanomolarity';
+params.CCL2_50_APC.Notes = 'Half-maximal CCL2 for CCR2-mediated APC recruitment. Same receptor as macrophage recruitment (CCL2_50 = 0.23 nM).';
+params.CCL2_50_APC.derivedFrom = {'Opalek 2007 PMID: 17888174'};
+
+% CCL2 secretion rate by M1 macrophages
+params.k_CCL2_Msec.Value = 3e-12;
+params.k_CCL2_Msec.Units = 'nanomole/cell/day';
+params.k_CCL2_Msec.Notes = 'CCL2 secretion rate by M1 macrophages. Similar to cancer cell k_CCL2_sec (1.7e-12); M1 macrophages are major CCL2 producers in inflamed TME.';
+params.k_CCL2_Msec.derivedFrom = {};
+
+% CCL2-dependent APC recruitment rate to tumor
+params.k_APC_recruit_CCL2.Value = 1e4;
+params.k_APC_recruit_CCL2.Units = 'cell/(milliliter*day)';
+params.k_APC_recruit_CCL2.Notes = 'CCL2-dependent DC recruitment rate (additive to baseline APC recruitment). Sets scale of inflammation-dependent DC influx.';
+params.k_APC_recruit_CCL2.derivedFrom = {};

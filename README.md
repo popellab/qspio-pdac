@@ -59,13 +59,15 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 ### PDAC-Specific Components
 - PDAC tumor microenvironment modeling
 - Pancreatic cancer immune cell dynamics
-- Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion)
+- Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion, CXCL9/10 for CXCR3-dependent CD8/NK recruitment, CCL2 for APC recruitment)
 - CAF subtype heterogeneity: iCAF (inflammatory), myCAF (myofibroblastic), apCAF (antigen-presenting) with interconversion, subtype-specific secretion, and tolerogenic Treg induction
 - ECM-dependent APC migration and recruitment (desmoplastic stroma impedes DC trafficking)
 - cDC1/cDC2 dendritic cell subtypes: cDC1 (BATF3+) cross-presents to CD8 T cells, cDC2 (IRF4+) primes CD4 Th/Treg via MHC-II; cDC1 scarcity creates a cross-presentation bottleneck in PDAC
 - NK cell innate killing: antigen-independent tumor killing suppressed by IL-10/TGFb/MDSCs, NK-derived IFNg drives M1 macrophage polarization, XCL1 secretion recruits cDC1 (positive feedback loop)
 - Hypoxia-HIF-VEGF positive feedback: pO2/HIF algebraic rules drive VEGF amplification, constitutive PD-L1 upregulation, and M2 macrophage polarization
 - Metabolic competition: tumor glucose consumption (Warburg effect) impairs T cell killing and IFNg production; glucose-dependent lactate production creates negative feedback (more glucose → more lactate → M2 macrophage polarization)
+- CXCL9/10 chemotaxis: IFNg-driven CXCR3 ligand production creates trafficking-level positive feedback (T cells → IFNg → CXCL9/10 → more T cell/NK recruitment); CXCL9 vs CXCL12 balance determines immune-hot vs immune-cold phenotype
+- CCL2-driven APC recruitment: M1 macrophage CCL2 secretion recruits cDC1/cDC2 via CCR2, making DC dynamics inflammation-dependent rather than purely homeostatic
 - T cell exhaustion dynamics with exhausted population turnover
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
 - Biomarker simulation for PDAC immunotherapy
