@@ -133,13 +133,17 @@ The hypoxia module (`hypoxia_module.m`) modifies the M1→M2 polarization reacti
 
 The metabolism module (`metabolism_module.m`) adds glucose depletion and lactate accumulation. Glucose (`glc`) is a QSS algebraic parameter (same `repeatedAssignment` pattern as `pO2`), not an ODE species. Lactate (`V_T.lactate`) is an ODE species with HIF-amplified, glucose-dependent production (`k_lac_Csec * C_total * glc / glc_normal * (1 + f_HIF_glycolysis * HIF)`). Lactate clearance is reduced by vascular aberration (`/ (1 + V_T.VEGF / VEGF_norm_50)`). At assembly time, the module appends `* H_glc_Teff * (1-H_lac_Teff)` to the `k_C_Tcell_eff` rule (T cell killing impairment) and to CD8/Th IFNg secretion reactions, appends `*(1-H_lac_M2)` to the M1→M2 polarization OR logic (after `*(1-HIF)`), and appends `*(1-H_lac_Teff)` to NK killing and NK IFNg secretion reactions. Assembly order: after hypoxia_module and NK_module, before fibroblast_module_enhanced. Reuses `VEGF_norm_50` from hypoxia_module. Forward-references `aPSC_total` from fibroblast_module_enhanced.
 
-The chemotaxis module (`chemotaxis_module.m`) adds IFNg-driven CXCL9/10 production and CXCR3-mediated recruitment of CD8 T cells and NK cells. Species: `V_T.CXCL9` (lumped CXCR3 ligands). CXCL9 production depends on IFNg via `H_IFNg_CXCL9` and is secreted by tumor cells, M1 macrophages, and mcDC1s. T cell and NK recruitment reactions are additive (separate from baseline `q_CD8_T_in` and `k_NK_rec`), modulated by `H_CXCL9_Trec` and opposed by `H_CXCL12_Texcl`. Tregs are NOT recruited via CXCR3 (they lack the receptor; Treg recruitment uses CCL5/CCR5). No assembly-time modifications — all reactions are purely additive. Assembly order: after metabolism_module, before fibroblast_module_enhanced. Uses `Mac_M1`, `mcDC1` (from macrophage/APC modules), `NK`/`NK_P_steady` (from NK_module), and `H_CXCL12_Texcl` (forward reference from fibroblast_module_enhanced).
+The chemotaxis module (`chemotaxis_module.m`) adds IFNg-driven CXCL9/10 production and CXCR3-mediated recruitment of CD8 T cells and NK cells. Species: `V_T.CXCL9` (lumped CXCR3 ligands). CXCL9 production depends on IFNg via `H_IFNg_CXCL9` and is secreted by tumor cells, M1 macrophages, and mcDC1s. T cell and NK recruitment reactions are additive (separate from baseline `q_CD8_T_in` and `k_NK_rec`), modulated by `H_CXCL9_Trec` and opposed by `H_CXCL12_Texcl`. Tregs are NOT recruited via CXCR3 (they lack the receptor; Treg recruitment uses CCL5/CCR5). **Important**: The CXCR3 CD8 recruitment reaction uses species name `CD8` (not `T`) since Teff_module renames `T` to `CD8` before this module runs. No assembly-time modifications — all reactions are purely additive. Assembly order: after metabolism_module, before fibroblast_module_enhanced. Uses `Mac_M1`, `mcDC1` (from macrophage/APC modules), `NK`/`NK_P_steady` (from NK_module), and `H_CXCL12_Texcl` (forward reference from fibroblast_module_enhanced).
 
 The CCL2-APC module (`CCL2_APC_module.m`) adds M1 macrophage CCL2 secretion and CCL2-dependent DC recruitment. No new species — reuses existing `V_T.CCL2` from macrophage_module. M1 macrophages produce CCL2 via `k_CCL2_Msec*V_T.Mac_M1` (additive to cancer cell CCL2). cDC1 and cDC2 are recruited via `H_CCL2_APC` (same CCR2 receptor as macrophage recruitment) with ECM impedance `(1-H_ECM_APC_mig)`, split by `f_cDC1`. No assembly-time modifications — all reactions are purely additive. Assembly order: after macrophage_module, before NK_module.
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 
 The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
+
+**Scenario YAML requirements**: All scenario YAMLs that simulate from diagnosis must include `initialization_function: 'evolve_to_diagnosis'` in their `sim_config` section. Without this, `batch_worker.m` starts from default initial conditions (C1=1 cell) instead of diagnosis state, producing near-zero values. The `evolve_to_diagnosis` function evolves the model from healthy state to a target tumor diameter (extracted from the variant's `initial_tumour_diameter` parameter).
+
+**Test statistics function signature**: All test statistics in `scenarios/test_statistics/*.csv` must use the 3-argument Pint-aware signature: `compute_test_statistic(time, species_dict, ureg)`. The `species_dict` values are Pint Quantities with units from `batch_jobs/input_data/species_units.json`. Functions returning dimensionless values should return `value * ureg.dimensionless`. The old 2-argument signature `(time, species_dict)` without Pint will silently produce NaN.
 
 See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.
 
@@ -189,10 +193,14 @@ run scripts/PSA_analyze_patients
 - `scenarios/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
 - `scenarios/priors/*.csv` - Scenario-specific prior distributions
 - `scenarios/test_statistics/*.csv` - Observables for different scenarios
-  - `baseline_no_treatment.csv` - 32 baseline TME metrics at diagnosis (day 0)
+  - `baseline_no_treatment.csv` - 31 baseline TME metrics at diagnosis (day 0)
+  - `gvax_nivo_neoadjuvant_zheng2022.csv` - 6 GVAX+nivo endpoints at day 21 (Zheng 2022)
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
 - `scenarios/*.yaml` - Treatment scenario configurations
+  - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
+  - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
   - `clinical_progression.yaml` - 90-day progression for clinical outcome calibration
+- `batch_jobs/input_data/species_units.json` - Species-to-unit mapping for Pint conversions in test statistics
 
 ### Core Framework Files
 - `PSA_*.m` - Analysis functions in `core/postprocessing/` and `core/visualization/`

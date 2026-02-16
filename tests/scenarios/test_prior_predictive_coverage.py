@@ -13,16 +13,19 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent.parent
 PRIORS_CSV = REPO_ROOT / "scenarios" / "pdac_priors.csv"
+SPECIES_UNITS_FILE = REPO_ROOT / "batch_jobs" / "input_data" / "species_units.json"
 MODEL_SCRIPT = "immune_oncology_model_PDAC"
 N_SIMS = 25
 
 SCENARIOS = {
     "baseline": {
         "test_stats_csv": REPO_ROOT / "scenarios" / "test_statistics" / "baseline_no_treatment.csv",
+        "scenario": "baseline_no_treatment",
         "model_version": "baseline_ppc_test",
     },
     "gvax_nivo_zheng2022": {
         "test_stats_csv": REPO_ROOT / "scenarios" / "test_statistics" / "gvax_nivo_neoadjuvant_zheng2022.csv",
+        "scenario": "gvax_nivo_neoadjuvant_zheng2022",
         "model_version": "gvax_nivo_zheng_ppc_test",
     },
 }
@@ -43,9 +46,11 @@ def coverage_result(request):
 
     qsp_sim = QSPSimulator(
         test_stats_csv=str(config["test_stats_csv"]),
+        species_units_file=str(SPECIES_UNITS_FILE),
         priors_csv=str(PRIORS_CSV),
         model_script=MODEL_SCRIPT,
         model_version=config["model_version"],
+        scenario=config["scenario"],
         project_root=str(REPO_ROOT),
     )
 

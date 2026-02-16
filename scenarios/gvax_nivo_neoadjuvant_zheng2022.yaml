@@ -11,6 +11,8 @@ sim_config:
   solver: "sundials"
   abs_tolerance: 1.0e-9
   rel_tolerance: 1.0e-6
+  # Initialization: evolve from healthy state to diagnosis (target diameter from variant)
+  initialization_function: 'evolve_to_diagnosis'
 
 # Dosing configuration - passed to schedule_dosing()
 dosing:

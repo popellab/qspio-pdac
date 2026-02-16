@@ -169,7 +169,8 @@ Pre-configured test statistics CSVs in `scenarios/test_statistics/`:
 
 | File | Timeframe | Endpoints |
 |------|-----------|-----------|
-| `baseline_no_treatment.csv` | Day 0 (diagnosis) | 32 TME snapshots (cell densities, cytokines, ratios) |
+| `baseline_no_treatment.csv` | Day 0 (diagnosis) | 31 TME snapshots (cell densities, cytokines, ratios) |
+| `gvax_nivo_neoadjuvant_zheng2022.csv` | Day 21 (surgery) | 6 immune endpoints (CD8 fold change, exhaustion, M1/M2, Treg fraction) |
 | `clinical_outcomes.csv` | 90 days | 15 clinical endpoints (RECIST response, PFS, tumor doubling time, biomarkers) |
 
 The `clinical_outcomes.csv` provides calibration targets aligned with clinical trial endpoints:

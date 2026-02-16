@@ -760,42 +760,6 @@ def compute_test_statistic(time, species_dict, ureg):
     density = treg_d7 / vol_geo
     return density.to(ureg('cell / mm**3'))
 "
-tumor_log_growth_rate_0_60d,1 / day,0.007,0.0082,1/day,V_T.C1,"import numpy as np
-
-def compute_test_statistic(time, species_dict, ureg):
-    """"""Compute tumor log growth rate over days 0-60 from model simulation.
-
-    Returns r = (ln V(60) - ln V(0)) / 60 in 1/day.
-
-    Args:
-        time: simulation time vector (Pint quantity in days)
-        species_dict: dict with 'V_T.C1' giving tumor burden
-        ureg: Pint UnitRegistry
-    Returns:
-        pint.Quantity: log growth rate (1/day)
-    """"""
-    V = species_dict['V_T.C1']
-
-    # Ensure time spans required range
-    t_min = time.min()
-    t_max = time.max()
-    if t_min.magnitude > 0 or t_max.magnitude < 60:
-        raise ValueError(""time vector must include 0 and 60 days"")
-
-    # Interpolate at day 0 and day 60
-    t0 = 0.0 * ureg.day
-    t60 = 60.0 * ureg.day
-    v0 = np.interp(t0, time, V)
-    v60 = np.interp(t60, time, V)
-
-    # Ensure positive for log
-    if v0.magnitude <= 0 or v60.magnitude <= 0:
-        return np.nan * ureg('1/day')
-
-    # Log growth rate: r = (ln(V60) - ln(V0)) / 60 days
-    r = (np.log(v60.magnitude) - np.log(v0.magnitude)) / (60.0 * ureg.day)
-    return r.to(ureg('1/day'))
-"
 tumor_volume_d0,centimeter**3,12.32354872,11.52260231,cm^3,V_T,"import numpy as np
 
 def compute_test_statistic(time, species_dict, ureg):

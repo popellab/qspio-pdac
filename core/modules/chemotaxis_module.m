@@ -90,8 +90,9 @@ set(reaction, 'Notes', 'CXCL9/10 degradation in tumor compartment');
 
 % CXCR3-dependent CD8 T cell recruitment (additive to baseline q_CD8_T_in)
 % Tregs do NOT express CXCR3; only CD8 T cells are recruited via this axis
-reaction = addreaction(model, 'V_C.T -> V_T.T');
-set(reaction, 'ReactionRate', 'k_CXCR3_rec*V_T*V_C.T*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
+% Uses renamed species 'CD8' (not 'T') since Teff_module runs before this module
+reaction = addreaction(model, 'V_C.CD8 -> V_T.CD8');
+set(reaction, 'ReactionRate', 'k_CXCR3_rec*V_T*V_C.CD8*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
 set(reaction, 'Notes', 'CXCR3-dependent CD8 T cell recruitment (additive, CXCL9-driven, CXCL12-opposed)');
 
 % CXCR3-dependent NK cell recruitment (additive to baseline k_NK_rec)
