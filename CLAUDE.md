@@ -195,7 +195,8 @@ run scripts/PSA_analyze_patients
   - `baseline_no_treatment.csv` - 31 baseline TME metrics at diagnosis (day 0)
   - `gvax_nivo_neoadjuvant_zheng2022.csv` - 6 GVAX+nivo endpoints at day 21 (Zheng 2022)
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
-- `scenarios/calibration_targets/pdac_calibration_targets.csv` - Input CSV for `qsp-extract` (53 targets: 42 baseline + 11 treatment-response, with literature notes)
+- `scenarios/calibration_targets/pdac_calibration_targets.csv` - Main calibration target input CSV for `qsp-extract` (42 targets: cell densities, ratios, stromal, metabolic, clinical)
+- `scenarios/calibration_targets/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
   - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
@@ -235,13 +236,15 @@ Calibration targets are extracted via `qsp-llm-workflows` with full provenance (
 - **CalibrationTarget**: Full-model observables (IHC densities, cytokine concentrations, clinical outcomes)
 - **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
 
-**Target input CSV:** `scenarios/calibration_targets/pdac_calibration_targets.csv` (53 targets: 42 baseline TME + 11 treatment-response/clinical). This is the input to `qsp-extract --type calibration_target`. Each row includes a `notes` column with literature hints.
+**Target input CSVs:** Two CSVs in `scenarios/calibration_targets/`, split by mapping feasibility:
+- `pdac_calibration_targets.csv` — Main targets (42 rows) with clean model mappings: cell densities, ratios/fractions, stromal metrics, metabolites, and clinical outcomes. These map directly to model species counts, ratios, or population-level response rates.
+- `pdac_cytokine_chemokine_targets.csv` — Deferred targets (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL9, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets in the main CSV.
 
 **Extraction workflow:**
-1. Edit `scenarios/calibration_targets/pdac_calibration_targets.csv` to add/modify targets
+1. Edit the appropriate CSV in `scenarios/calibration_targets/` to add/modify targets
 2. Run `qsp-extract` from `qsp-llm-workflows` with `--output-dir` pointing to this repo
-3. Review extracted YAMLs for provenance (DOI validity, snippet fidelity, submodel correctness)
-4. Approved targets are used for SBI calibration
+3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
+4. Approved targets are moved to `calibration_targets/` for SBI calibration
 
 **Legacy test statistics:** The CSVs in `scenarios/test_statistics/` have unverified provenance and are being replaced by properly extracted calibration targets. They can serve as rough cross-checks but should not be trusted as ground truth.
 
