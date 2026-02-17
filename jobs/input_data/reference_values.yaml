@@ -508,7 +508,7 @@ values:
       Normal pancreas total tissue lactate = 11.0 ± 2.5 nmol/mg (n=9)
       by HR-MAS 1H NMR on fresh-frozen surgical specimens.
       Assumes tissue density ~1 g/mL, so nmol/mg ≈ mmol/L.
-    reference: Battini 2017 PMID: 28366159
+    reference: "Battini 2017 PMID: 28366159"
     doi: 10.1186/s12916-017-0810-z
   typical_range: [5.0, 16.0]
   notes: |
@@ -527,7 +527,7 @@ values:
       Normal pancreas total tissue glucose = 1.2247 ± 0.6158 nmol/mg (n=9)
       by HR-MAS 1H NMR on fresh-frozen surgical specimens.
       Assumes tissue density ~1 g/mL, so nmol/mg ≈ mmol/L.
-    reference: Battini 2017 PMID: 28366159
+    reference: "Battini 2017 PMID: 28366159"
     doi: 10.1186/s12916-017-0810-z
   typical_range: [0.3, 2.5]
   notes: |
