@@ -1,0 +1,585 @@
+version: "1.0"
+values:
+
+# =============================================================================
+# ANATOMY
+# =============================================================================
+
+- name: blood_volume
+  display_name: Adult blood volume
+  value: 5.0
+  units: liter
+  category: anatomy
+  species: human
+  source:
+    description: Standard adult blood volume
+  typical_range: [4.5, 5.5]
+
+- name: body_weight
+  display_name: Adult body weight
+  value: 70.0
+  units: kilogram
+  category: anatomy
+  species: human
+  source:
+    description: Standard adult reference body weight
+  typical_range: [50.0, 100.0]
+
+# =============================================================================
+# GEOMETRY / CONVERSIONS
+# =============================================================================
+
+- name: ihc_section_volume_3um
+  display_name: IHC section volume per mm^2 (3 um)
+  value: 3.0e-06
+  units: centimeter**3 / millimeter**2
+  category: geometry
+  species: human
+  source:
+    description: Standard 3-um paraffin section; volume = 3e-4 cm * 0.01 cm^2 per mm^2
+  notes: |
+    Use this to convert IHC cell densities (cells/mm^2) to volumetric
+    densities (cells/cm^3). Multiply cells/mm^2 by 1/section_volume.
+    Used for Chen2015 PDAC TAM data (3-um sections).
+
+- name: ihc_section_volume_4um
+  display_name: IHC section volume per mm^2 (4 um)
+  value: 4.0e-06
+  units: centimeter**3 / millimeter**2
+  category: geometry
+  species: human
+  source:
+    description: Standard 4-um paraffin section; volume = 4e-4 cm * 0.01 cm^2 per mm^2
+  notes: |
+    Use this to convert IHC cell densities (cells/mm^2) to volumetric
+    densities (cells/cm^3). Multiply cells/mm^2 by 1/section_volume.
+
+- name: ihc_section_volume_5um
+  display_name: IHC section volume per mm^2 (5 um)
+  value: 5.0e-06
+  units: centimeter**3 / millimeter**2
+  category: geometry
+  species: human
+  source:
+    description: Standard 5-um paraffin section; volume = 5e-4 cm * 0.01 cm^2 per mm^2
+  notes: |
+    Use this to convert IHC cell densities (cells/mm^2) to volumetric
+    densities (cells/cm^3). Multiply cells/mm^2 by 1/section_volume.
+    Used for Jiang2014 PDAC FOXP3+ data (5-um sections).
+
+# =============================================================================
+# CIRCULATING CELL COUNTS (human, healthy adult)
+# =============================================================================
+
+- name: circulating_cd8_count
+  display_name: Circulating CD8+ T cell count
+  value: 2.0e+9
+  units: cell
+  uncertainty:
+    sd: 1.0e+9
+  category: cell_counts
+  species: human
+  source:
+    description: Normal adult peripheral blood CD8+ T cell count (20-30% of ~7e9 lymphocytes)
+  model_species: V_C.CD8
+  typical_range: [1.0e+9, 4.0e+9]
+  notes: |
+    May be reduced by 30-50% in advanced cancer patients due to lymphopenia.
+
+- name: circulating_cd4_count
+  display_name: Circulating CD4+ T cell count
+  value: 5.0e+9
+  units: cell
+  uncertainty:
+    sd: 2.0e+9
+  category: cell_counts
+  species: human
+  source:
+    description: Normal adult peripheral blood CD4+ T cell count (40-60% of ~7e9 lymphocytes)
+  model_species: V_C.CD4
+  typical_range: [3.0e+9, 8.0e+9]
+
+- name: circulating_treg_count
+  display_name: Circulating Treg count
+  value: 2.0e+8
+  units: cell
+  uncertainty:
+    sd: 1.0e+8
+  category: cell_counts
+  species: human
+  source:
+    description: Approximately 5-10% of circulating CD4+ T cells
+  model_species: V_C.Treg
+  typical_range: [1.0e+8, 4.0e+8]
+
+- name: circulating_treg_count_pdac
+  display_name: Circulating Treg count in PDAC patients
+  value: 6.864e+8
+  units: cell
+  uncertainty:
+    sd: 3.0e+8
+  category: cell_counts
+  species: human
+  source:
+    description: |
+      Derived from CD4+ absolute count (1040 cells/uL, Kamallou2014) *
+      blood volume (5e6 uL) * Treg fraction in pancreas cancer patients
+      (0.132, Liyanage2002): 1040 * 5e6 * 0.132 = 6.864e8 cells.
+    doi: 10.4049/jimmunol.169.5.2756
+    authors: Liyanage et al. / Kamallou et al.
+    year: 2002
+  model_species: V_C.Treg
+  typical_range: [2.0e+8, 1.5e+9]
+  notes: |
+    PDAC-specific estimate using elevated Treg fraction (13.2% of CD4+)
+    reported in pancreas cancer patients (Liyanage2002), combined with
+    healthy adult CD4+ counts (Kamallou2014) and standard blood volume.
+    Higher than the healthy circulating_treg_count (~2e8) due to
+    cancer-associated Treg expansion. Use this as source_pool for
+    steady_state_density models of Treg trafficking into PDAC tumors.
+
+- name: circulating_monocyte_count
+  display_name: Circulating monocyte count
+  value: 3.0e+9
+  units: cell
+  uncertainty:
+    sd: 1.5e+9
+  category: cell_counts
+  species: human
+  source:
+    description: Normal adult peripheral blood monocyte count
+  typical_range: [1.5e+9, 5.0e+9]
+
+# =============================================================================
+# TISSUE CELL DENSITIES (human PDAC)
+# =============================================================================
+
+- name: pdac_cd45_density_mm2
+  display_name: Total CD45+ leukocyte density in PDAC (IHC)
+  value: 1000.0
+  units: cell / millimeter**2
+  uncertainty:
+    sd: 500.0
+  category: cell_counts
+  species: human
+  source:
+    description: |
+      Estimated from sum of immune subset densities. Tahkola 2019 reports
+      CD3+ ~396 cells/mm^2 and CD8+ ~120 cells/mm^2 in PDAC whole sections.
+      Porembka 2012 shows myeloid cells are ~66% of CD45+ infiltrate.
+      Total CD45+ estimated as ~3x T cell density.
+    doi: 10.1007/s00428-019-02549-1
+    authors: Tahkola et al.
+    year: 2019
+  typical_range: [500.0, 2000.0]
+  notes: |
+    Highly variable across patients and tumor regions. PDAC stroma is
+    myeloid-dominated (Porembka 2012). Tumor center has lower density
+    than invasive margin.
+
+- name: pdac_cd45_density_volumetric
+  display_name: Total CD45+ leukocyte volumetric density in PDAC
+  value: 2.5e+8
+  units: cell / milliliter
+  uncertainty:
+    sd: 2.0e+8
+  category: cell_counts
+  species: human
+  source:
+    description: |
+      Derived from IHC density (~1000 cells/mm^2) divided by section
+      volume (4e-6 cm^3/mm^2) with cell-counting correction factor ~2x.
+      Consistent with Liudahl 2021 spatial profiling of 135 PDAC specimens.
+    doi: 10.1158/2159-8290.CD-20-0841
+    authors: Liudahl et al.
+    year: 2021
+  typical_range: [1.0e+8, 1.0e+9]
+  notes: |
+    Use this as parent_density in steady_state_fraction models when
+    the observable is a fraction of CD45+ cells.
+
+# =============================================================================
+# TUMOR PROPERTIES (human PDAC)
+# =============================================================================
+
+- name: pdac_tumor_volume_resectable
+  display_name: Resectable PDAC tumor volume
+  value: 10.0
+  units: milliliter
+  uncertainty:
+    sd: 8.0
+  category: tumor_properties
+  species: human
+  source:
+    description: Typical resectable PDAC volume from imaging studies
+  typical_range: [3.0, 30.0]
+
+- name: pdac_total_tumor_cells
+  display_name: Total tumor cell count in resectable PDAC
+  value: 1.0e+9
+  units: cell
+  uncertainty:
+    sd: 5.0e+8
+  category: tumor_properties
+  species: human
+  source:
+    description: |
+      Estimated from tumor volume (~10 mL) and tumor cellularity
+      (~1e8 cells/mL in desmoplastic PDAC with ~20-30% tumor fraction)
+  typical_range: [5.0e+8, 5.0e+9]
+
+# =============================================================================
+# CYTOKINE / CHEMOKINE KINETICS
+# =============================================================================
+
+- name: ccl2_half_life
+  display_name: CCL2 (MCP-1) plasma half-life
+  value: 0.1
+  units: day
+  uncertainty:
+    sd: 0.05
+  category: kinetics
+  species: human
+  source:
+    description: Rapid chemokine clearance; estimated from PK literature
+  typical_range: [0.02, 0.5]
+
+- name: il2_half_life
+  display_name: IL-2 plasma half-life
+  value: 0.007
+  units: day
+  category: kinetics
+  species: human
+  source:
+    description: Very short half-life (~10 min) in vivo
+  typical_range: [0.003, 0.02]
+
+- name: ifng_half_life
+  display_name: IFN-gamma plasma half-life
+  value: 0.02
+  units: day
+  category: kinetics
+  species: human
+  source:
+    description: Short half-life (~30 min) in vivo
+  typical_range: [0.01, 0.05]
+
+# =============================================================================
+# MOLECULAR WEIGHTS
+# =============================================================================
+
+- name: ccl2_molecular_weight_mature
+  display_name: Mature human CCL2 (MCP-1) molecular weight
+  value: 8679.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Mature human CCL2 (UniProt P13500, residues 24-99, 76 amino acids)
+      after signal peptide cleavage. The precursor includes a 23-residue
+      signal peptide (MW ~11025 Da). ELISA kits calibrated against mature
+      recombinant CCL2 should use 8679 Da for mass-to-mole conversion.
+  typical_range: [8600.0, 8800.0]
+  notes: |
+    DrugBank/UniProt report 11024.87 for the full precursor (99 aa).
+    The secreted, bioactive form is the mature protein (76 aa, 8679 Da).
+    Use mature MW for converting in vitro secretion assay data (pg or ng)
+    to molar secretion rates (nmol/cell/day).
+
+- name: tgfb1_molecular_weight
+  display_name: TGF-beta1 homodimer molecular weight
+  value: 25000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Active TGF-beta1 is a 25 kDa homodimer (2x 12.5 kDa monomers).
+      UniProt P01137. ELISA kits typically measure the active dimer.
+  typical_range: [24000.0, 26000.0]
+
+- name: ifng_molecular_weight
+  display_name: IFN-gamma homodimer molecular weight
+  value: 34000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Active IFN-gamma is a ~34 kDa homodimer (2x 17 kDa monomers).
+      UniProt P01579. Glycosylation adds ~3-5 kDa variability.
+  typical_range: [30000.0, 40000.0]
+
+- name: il10_molecular_weight
+  display_name: IL-10 homodimer molecular weight
+  value: 37000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Active IL-10 is a ~37 kDa homodimer (2x 18.5 kDa monomers).
+      UniProt P22301.
+  typical_range: [35000.0, 39000.0]
+
+- name: il6_molecular_weight
+  display_name: IL-6 molecular weight
+  value: 21000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      IL-6 is a ~21 kDa monomer. UniProt P05231.
+      Glycosylated forms range 21-28 kDa.
+  typical_range: [21000.0, 28000.0]
+
+- name: il12_molecular_weight
+  display_name: IL-12 heterodimer molecular weight
+  value: 70000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      IL-12 is a ~70 kDa heterodimer of p35 (~35 kDa) and p40 (~40 kDa).
+      UniProt P29459 (p35), P29460 (p40).
+  typical_range: [65000.0, 75000.0]
+
+- name: vegfa_molecular_weight
+  display_name: VEGF-A165 homodimer molecular weight
+  value: 45000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      VEGF-A165 (dominant isoform) is a ~45 kDa homodimer.
+      UniProt P15692. ELISA kits typically measure this isoform.
+  typical_range: [38000.0, 46000.0]
+
+- name: ccl5_molecular_weight
+  display_name: CCL5 (RANTES) molecular weight
+  value: 7851.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Mature CCL5/RANTES is 68 amino acids, ~7.85 kDa. UniProt P13501.
+  typical_range: [7800.0, 8000.0]
+
+- name: cxcl9_molecular_weight
+  display_name: CXCL9 (MIG) molecular weight
+  value: 11693.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Mature CXCL9/MIG is 103 amino acids, ~11.7 kDa. UniProt Q07325.
+  typical_range: [11500.0, 12000.0]
+
+- name: cxcl12_molecular_weight
+  display_name: CXCL12 (SDF-1alpha) molecular weight
+  value: 7960.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Mature CXCL12-alpha/SDF-1alpha is 68 amino acids, ~7.96 kDa.
+      UniProt P48061.
+  typical_range: [7900.0, 8100.0]
+
+- name: arginase1_molecular_weight
+  display_name: Arginase I monomer molecular weight
+  value: 35000.0
+  units: gram / mole
+  category: molecular_properties
+  species: human
+  source:
+    description: |
+      Arginase I monomer is ~35 kDa (active form is a homotrimer ~105 kDa).
+      UniProt P05089. ELISA kits typically report in ng/mL of monomer.
+  typical_range: [34000.0, 36000.0]
+
+# =============================================================================
+# CELL GEOMETRY (human)
+# =============================================================================
+
+- name: pdac_cancer_cell_diameter
+  display_name: PDAC cancer cell diameter
+  value: 17.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      Average PDAC ductal adenocarcinoma cell diameter from histomorphometry.
+      PDAC cells are moderately pleomorphic (15-20 um range).
+  typical_range: [15.0, 20.0]
+  notes: |
+    Cross-sectional area = pi*(d/2)^2 = pi*(8.5 um)^2 = 227 um^2 = 2.27e-4 mm^2.
+    Use for converting model cell counts to IHC areal densities.
+
+- name: pdac_cancer_cell_cross_section
+  display_name: PDAC cancer cell cross-sectional area
+  value: 2.27e-4
+  units: millimeter**2 / cell
+  category: geometry
+  species: human
+  source:
+    description: |
+      pi * (8.5 um)^2 = 227 um^2 = 2.27e-4 mm^2 per cell.
+      Derived from pdac_cancer_cell_diameter (17 um) assuming spherical cells.
+  typical_range: [1.77e-4, 3.14e-4]
+  notes: |
+    Use as conversion factor in observable.constants for IHC density targets.
+    This is a geometric approximation; actual tumor tissue has lumens,
+    stroma, and variable packing, so true area per cell in a tissue
+    section is larger.
+
+- name: t_cell_diameter
+  display_name: T cell diameter
+  value: 7.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      Resting T lymphocyte diameter ~7 um. Activated T cells are larger (~10-12 um).
+  typical_range: [6.0, 12.0]
+
+- name: macrophage_diameter
+  display_name: Macrophage diameter
+  value: 20.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      Tissue macrophage diameter ~15-25 um depending on activation state.
+      M1 macrophages tend to be slightly larger than M2.
+  typical_range: [15.0, 25.0]
+
+# =============================================================================
+# PDAC TISSUE COMPOSITION
+# =============================================================================
+
+- name: pdac_cellularity_fraction
+  display_name: PDAC tumor cellularity fraction
+  value: 0.25
+  units: dimensionless
+  category: tumor_properties
+  species: human
+  source:
+    description: |
+      PDAC is highly desmoplastic with ~20-30% tumor cellularity.
+      Stroma constitutes 70-80% of tumor mass. Consistent with
+      Maurer 2019 and Hezel 2006 reviews of PDAC pathology.
+  typical_range: [0.10, 0.40]
+  notes: |
+    Use for converting whole-tumor measurements to cancer-cell-specific values.
+    Lower cellularity (10-15%) in highly desmoplastic tumors;
+    higher (30-40%) in cellular variants.
+
+- name: pdac_stromal_fraction
+  display_name: PDAC stromal fraction
+  value: 0.75
+  units: dimensionless
+  category: tumor_properties
+  species: human
+  source:
+    description: |
+      Complement of cellularity. PDAC stroma includes fibroblasts/PSCs,
+      ECM (collagen, hyaluronan), vasculature, and immune infiltrate.
+  typical_range: [0.60, 0.90]
+
+- name: normal_pancreas_lactate
+  display_name: Normal pancreas tissue lactate concentration
+  value: 11.0
+  units: millimole / liter
+  category: tissue_composition
+  species: human
+  source:
+    description: |
+      Normal pancreas total tissue lactate = 11.0 ± 2.5 nmol/mg (n=9)
+      by HR-MAS 1H NMR on fresh-frozen surgical specimens.
+      Assumes tissue density ~1 g/mL, so nmol/mg ≈ mmol/L.
+    reference: Battini 2017 PMID: 28366159
+    doi: 10.1186/s12916-017-0810-z
+  typical_range: [5.0, 16.0]
+  notes: |
+    Total tissue lactate (intracellular + extracellular), not blood/interstitial
+    lactate (~1-2 mM). Use as denominator for tumor_lactate_fold_change targets.
+    PDAC tissue lactate = 16.1 ± 4.7 nmol/mg (fold ~1.47x, same study).
+
+- name: normal_pancreas_glucose
+  display_name: Normal pancreas tissue glucose concentration
+  value: 1.225
+  units: millimole / liter
+  category: tissue_composition
+  species: human
+  source:
+    description: |
+      Normal pancreas total tissue glucose = 1.2247 ± 0.6158 nmol/mg (n=9)
+      by HR-MAS 1H NMR on fresh-frozen surgical specimens.
+      Assumes tissue density ~1 g/mL, so nmol/mg ≈ mmol/L.
+    reference: Battini 2017 PMID: 28366159
+    doi: 10.1186/s12916-017-0810-z
+  typical_range: [0.3, 2.5]
+  notes: |
+    Total tissue glucose (intracellular + extracellular). Much lower than blood
+    glucose (~5 mM) due to cellular uptake. PDAC tissue glucose = 1.31 ± 1.10
+    nmol/mg (p=0.79 vs PP, not significant; same study).
+
+- name: normal_pancreas_collagen
+  display_name: Normal pancreas collagen content
+  value: 5.0
+  units: microgram / milligram
+  category: tissue_composition
+  species: human
+  source:
+    description: |
+      Normal pancreas collagen content ~3-8 ug/mg tissue (dry weight).
+      PDAC desmoplasia increases this 5-20x.
+  typical_range: [3.0, 8.0]
+  notes: |
+    Use as denominator for collagen1_protein_level fold-change targets.
+
+# =============================================================================
+# CIRCULATING CELL COUNTS (additional)
+# =============================================================================
+
+- name: circulating_nk_count
+  display_name: Circulating NK cell count
+  value: 1.0e+9
+  units: cell
+  uncertainty:
+    sd: 5.0e+8
+  category: cell_counts
+  species: human
+  source:
+    description: |
+      Normal adult peripheral blood NK cell count (7-15% of lymphocytes,
+      ~7e9 total lymphocytes). CD56+CD3- cells.
+  typical_range: [5.0e+8, 2.0e+9]
+  notes: |
+    May be reduced in PDAC patients. NK cells are extremely rare in
+    PDAC tumors (< 1% of TILs) despite adequate circulating numbers.
+
+- name: circulating_dc_count
+  display_name: Circulating dendritic cell count
+  value: 1.0e+8
+  units: cell
+  uncertainty:
+    sd: 5.0e+7
+  category: cell_counts
+  species: human
+  source:
+    description: |
+      Total circulating DCs ~0.5-1% of PBMCs. cDC1 (BDCA-3+/CD141+)
+      are ~10% of total DCs; cDC2 (BDCA-1+/CD1c+) are ~60%.
+  typical_range: [5.0e+7, 2.0e+8]

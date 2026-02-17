@@ -2195,11 +2195,11 @@ params.r_PDL1_HIF.derivedFrom = {'Barsoum 2014 PMID: 25378023'};
 
 %% Metabolic Competition (Glucose/Lactate) Parameters
 
-% Normal tissue glucose level (dimensionless, ~5 mM)
-params.glc_normal.Value = 5.0;
-params.glc_normal.Units = 'dimensionless';
-params.glc_normal.Notes = 'Normal tissue glucose concentration (~5 mM blood glucose, normalized to dimensionless). Serves as supply ceiling.';
-params.glc_normal.derivedFrom = {'physiological reference'};
+% Normal tissue glucose concentration (micromolarity)
+params.glc_normal.Value = 1225;
+params.glc_normal.Units = 'micromolarity';
+params.glc_normal.Notes = 'Normal pancreas tissue glucose concentration (1225 uM = 1.225 mM). From Battini 2017 HR-MAS NMR: PP glucose = 1.2247 nmol/mg, assuming tissue density ~1 g/mL.';
+params.glc_normal.derivedFrom = {'Battini 2017 PMID: 28366159'};
 
 % Glucose consumption coefficient per cancer cell
 params.k_glc_tumor.Value = 0.15;
@@ -2214,10 +2214,10 @@ params.k_glc_immune.Notes = 'Glucose consumption coefficient per immune/stromal 
 params.k_glc_immune.derivedFrom = {'Chang 2013 PMID: 23890059'};
 
 % Glucose level for half-max T cell effector function
-params.glc_50_Teff.Value = 0.25;
-params.glc_50_Teff.Units = 'dimensionless';
-params.glc_50_Teff.Notes = 'Glucose level at which T cell effector function is 50% impaired. ~1.25 mM actual. T cells require ~1 mM glucose for optimal IFNg production.';
-params.glc_50_Teff.derivedFrom = {'Chang 2015 PMID: 26073943'};
+params.glc_50_Teff.Value = 61.25;
+params.glc_50_Teff.Units = 'micromolarity';
+params.glc_50_Teff.Notes = 'Tissue glucose for half-max T cell impairment (61 uM = 5% of normal tissue glucose 1225 uM). Severe depletion threshold: T cells require ~1 mM glucose for optimal IFNg production.';
+params.glc_50_Teff.derivedFrom = {'Chang 2015 PMID: 26073943', 'Battini 2017 PMID: 28366159'};
 
 % Hill coefficient for glucose-T cell function
 params.n_glc_Teff.Value = 2;
@@ -2238,16 +2238,16 @@ params.k_lac_clear.Notes = 'Lactate clearance rate from TME (vascular washout + 
 params.k_lac_clear.derivedFrom = {'Hui 2017 PMID: 29045397'};
 
 % Lactate concentration for half-max M2 polarization drive
-params.lac_50_M2.Value = 5000;
+params.lac_50_M2.Value = 16000;
 params.lac_50_M2.Units = 'micromolarity';
-params.lac_50_M2.Notes = 'Lactate level for half-max M2 macrophage polarization (5000 uM = 5 mM). In vitro: 5-10 mM lactate drives M2 polarization via LDHB/ERK/STAT3.';
-params.lac_50_M2.derivedFrom = {'Colegio 2014 PMID: 25329566'};
+params.lac_50_M2.Notes = 'Total tissue lactate for half-max M2 polarization (16 mM = 11 mM baseline + 5 mM in vitro EC50). V_T.lactate represents total tissue lactate (baseline ~11 mM, Battini 2017), so EC50 is shifted up from the in vitro value.';
+params.lac_50_M2.derivedFrom = {'Colegio 2014 PMID: 25329566', 'Battini 2017 PMID: 28366159'};
 
-% Lactate concentration for half-max T cell suppression (reserved)
-params.lac_50_Teff.Value = 10000;
+% Lactate concentration for half-max T cell suppression
+params.lac_50_Teff.Value = 21000;
 params.lac_50_Teff.Units = 'micromolarity';
-params.lac_50_Teff.Notes = 'Lactate level for half-max T cell and NK suppression (10000 uM = 10 mM). In vitro: 10-20 mM lactate suppresses lymphocyte function.';
-params.lac_50_Teff.derivedFrom = {'Brand 2016 PMID: 27001314'};
+params.lac_50_Teff.Notes = 'Total tissue lactate for half-max T cell and NK suppression (21 mM = 11 mM baseline + 10 mM in vitro EC50). V_T.lactate represents total tissue lactate, so EC50 is shifted up from the in vitro value.';
+params.lac_50_Teff.derivedFrom = {'Brand 2016 PMID: 27001314', 'Battini 2017 PMID: 28366159'};
 
 % HIF-driven glycolysis amplification
 params.f_HIF_glycolysis.Value = 2.0;

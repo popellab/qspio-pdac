@@ -233,9 +233,9 @@ With 177 parameters, ~40-60 are likely identifiable from any reasonable target s
 Summary of key data sources identified for calibration target extraction. Each entry includes the measurement type, quantitative values where available, and the study context (species, n, method).
 
 ### Metabolism (Currently Zero Targets)
-- **Tumor lactate**: Mehta 2017 — 244 ± 155% of normal tissue levels by HR-MAS NMR (human surgical specimens). Directly constrains `V_T.lactate`.
-- **Lactate elevation**: Battini 2017 — Lactate significantly elevated in PDAC vs normal (p=0.0006), 106 PDAC specimens + 17 normal.
-- **Glucose uptake**: Koay 2020 — FDG-PET SUVmax 3-12 in PDAC, GLUT1 expression correlates with SUV (r=0.60). Absolute tissue glucose concentration poorly quantified; constrain indirectly through lactate.
+- **Tumor lactate (absolute)**: Battini 2017 (BMC Medicine, DOI: 10.1186/s12916-017-0810-z) — PDAC: 16.1 ± 4.7 nmol/mg tissue vs normal: 11.0 ± 2.5 nmol/mg (HR-MAS NMR, n=44 PDAC + n=9 normal, chemo-naive). Fold change ~1.47x. Convert nmol/mg → µM via tissue density ~1 g/mL (×1000). Directly constrains `V_T.lactate` and k_lac_Csec/k_lac_clear balance.
+- **Tumor glucose**: Same Battini 2017 study reports glucose levels by HR-MAS NMR in matched PDAC vs normal tissue. Constrains k_glc_tumor.
+- **Glucose uptake**: Koay 2020 — FDG-PET SUVmax 3-12 in PDAC, GLUT1 expression correlates with SUV (r=0.60). Mapping to model glucose level is indirect (SUVmax ∝ uptake rate, not tissue concentration).
 
 ### NK Cells (Currently Zero Targets)
 - **NK density**: Lim 2019 — <0.5% of TILs by flow cytometry (n=80 resectable PDAC). Given baseline total immune density ~28,000 cells/mm^3, implies <140 NK cells/mm^3.

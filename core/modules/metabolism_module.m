@@ -19,7 +19,7 @@
 function model = metabolism_module(model, params)
 
 %% Add Parameters
-p = addparameter(model,'glc_normal',params.glc_normal.Value,'ValueUnits',params.glc_normal.Units, 'Notes', 'Normal tissue glucose level (dimensionless, ~5 mM)');
+p = addparameter(model,'glc_normal',params.glc_normal.Value,'ValueUnits',params.glc_normal.Units, 'Notes', 'Normal pancreas tissue glucose concentration (micromolarity, Battini 2017)');
 p.UserData.Source = params.glc_normal.Notes;
     p.UserData.derivedFrom = params.glc_normal.derivedFrom;
 
@@ -62,8 +62,8 @@ p.UserData.Source = params.f_HIF_glycolysis.Notes;
 %% Add Algebraic Parameters (quasi-steady-state)
 % Glucose equilibrates on minutes-to-hours timescale vs the model's daily timestep
 
-glc = addparameter(model,'glc',0,'ValueUnits','dimensionless','ConstantValue',false, ...
-    'Notes', 'Tumor glucose level (dimensionless, normalized to ~mM). Quasi-steady-state.');
+glc = addparameter(model,'glc',0,'ValueUnits','micromolarity','ConstantValue',false, ...
+    'Notes', 'Tumor tissue glucose concentration (micromolarity). Quasi-steady-state.');
 
 %% Add Hill Functions (non-constant parameters, repeatedAssignment)
 

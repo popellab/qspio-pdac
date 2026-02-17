@@ -177,10 +177,14 @@ if verbose
     fprintf('\nCytokine concentrations:\n');
 end
 
+% Metabolites: normal tissue levels
+lactate_conc = 11000;  % µM (normal pancreas tissue, Battini 2017: 11.0 nmol/mg)
+
 cytokine_species = {
-    'CCL2',  CCL2_conc,  'CCL2 (basal)',  'nM';
-    'TGFb',  TGFb_conc,  'TGF-β (basal)', 'nM';
-    'VEGF', VEGF_conc, 'VEGF (normal)', 'pg/mL';
+    'CCL2',    CCL2_conc,    'CCL2 (basal)',         'nM';
+    'TGFb',    TGFb_conc,    'TGF-β (basal)',        'nM';
+    'VEGF',    VEGF_conc,    'VEGF (normal)',         'pg/mL';
+    'lactate', lactate_conc, 'Lactate (normal tissue)', 'µM';
 };
 
 for i = 1:size(cytokine_species, 1)
