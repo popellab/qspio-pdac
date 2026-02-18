@@ -20,6 +20,9 @@ openpyxl>=3.0.0
 # OpenAI API for LLM batch processing
 openai>=1.0.0
 
+# Sensitivity analysis
+SALib>=1.4.0
+
 # Simulation-Based Inference (SBI) and deep learning
 torch>=2.0.0
 sbi>=0.22.0
