@@ -73,31 +73,41 @@ values:
 
 - name: circulating_cd8_count
   display_name: Circulating CD8+ T cell count
-  value: 2.0e+9
+  value: 2.5e+9
   units: cell
   uncertainty:
     sd: 1.0e+9
   category: cell_counts
   species: human
   source:
-    description: Normal adult peripheral blood CD8+ T cell count (20-30% of ~7e9 lymphocytes)
+    description: |
+      Median 505 cells/uL (range 411-825) in 9 healthy adults x 5L blood volume.
+      Autissier 2010 Table 2, 12-color flow cytometry panel.
+    pmid: "20099249"
+    authors: Autissier et al.
+    year: 2010
   model_species: V_C.CD8
-  typical_range: [1.0e+9, 4.0e+9]
+  typical_range: [2.0e+9, 4.1e+9]
   notes: |
     May be reduced by 30-50% in advanced cancer patients due to lymphopenia.
 
 - name: circulating_cd4_count
   display_name: Circulating CD4+ T cell count
-  value: 5.0e+9
+  value: 4.3e+9
   units: cell
   uncertainty:
-    sd: 2.0e+9
+    sd: 1.5e+9
   category: cell_counts
   species: human
   source:
-    description: Normal adult peripheral blood CD4+ T cell count (40-60% of ~7e9 lymphocytes)
+    description: |
+      Median 860.7 cells/uL (range 521-1173) in 9 healthy adults x 5L blood volume.
+      Autissier 2010 Table 2, 12-color flow cytometry panel.
+    pmid: "20099249"
+    authors: Autissier et al.
+    year: 2010
   model_species: V_C.CD4
-  typical_range: [3.0e+9, 8.0e+9]
+  typical_range: [2.6e+9, 5.9e+9]
 
 - name: circulating_treg_count
   display_name: Circulating Treg count
@@ -108,13 +118,20 @@ values:
   category: cell_counts
   species: human
   source:
-    description: Approximately 5-10% of circulating CD4+ T cells
+    description: |
+      Approximately 2-6% of circulating CD4+ T cells (FoxP3+ gating).
+      Liyanage 2002 reports 8.6% CD4+CD25+ in normal donors (n=35);
+      modern FoxP3+CD127lo gating yields lower fractions (2-6%).
+    pmid: "12193750"
+    doi: 10.4049/jimmunol.169.5.2756
+    authors: Liyanage et al.
+    year: 2002
   model_species: V_C.Treg
-  typical_range: [1.0e+8, 4.0e+8]
+  typical_range: [0.9e+8, 4.3e+8]
 
 - name: circulating_treg_count_pdac
   display_name: Circulating Treg count in PDAC patients
-  value: 6.864e+8
+  value: 5.7e+8
   units: cell
   uncertainty:
     sd: 3.0e+8
@@ -122,33 +139,39 @@ values:
   species: human
   source:
     description: |
-      Derived from CD4+ absolute count (1040 cells/uL, Kamallou2014) *
+      Derived from CD4+ absolute count (860.7 cells/uL, Autissier 2010) *
       blood volume (5e6 uL) * Treg fraction in pancreas cancer patients
-      (0.132, Liyanage2002): 1040 * 5e6 * 0.132 = 6.864e8 cells.
+      (0.132, Liyanage 2002): 860.7 * 5e6 * 0.132 = 5.68e8 cells.
     doi: 10.4049/jimmunol.169.5.2756
-    authors: Liyanage et al. / Kamallou et al.
+    authors: Liyanage et al.
     year: 2002
   model_species: V_C.Treg
   typical_range: [2.0e+8, 1.5e+9]
   notes: |
     PDAC-specific estimate using elevated Treg fraction (13.2% of CD4+)
-    reported in pancreas cancer patients (Liyanage2002), combined with
-    healthy adult CD4+ counts (Kamallou2014) and standard blood volume.
-    Higher than the healthy circulating_treg_count (~2e8) due to
-    cancer-associated Treg expansion. Use this as source_pool for
-    steady_state_density models of Treg trafficking into PDAC tumors.
+    reported in pancreas cancer patients (Liyanage 2002, PMID 12193750),
+    combined with healthy adult CD4+ counts (Autissier 2010, PMID 20099249)
+    and standard blood volume. Higher than healthy circulating_treg_count
+    (~2e8) due to cancer-associated Treg expansion. Use this as source_pool
+    for steady_state_density models of Treg trafficking into PDAC tumors.
 
 - name: circulating_monocyte_count
   display_name: Circulating monocyte count
-  value: 3.0e+9
+  value: 2.3e+9
   units: cell
   uncertainty:
-    sd: 1.5e+9
+    sd: 0.7e+9
   category: cell_counts
   species: human
   source:
-    description: Normal adult peripheral blood monocyte count
-  typical_range: [1.5e+9, 5.0e+9]
+    description: |
+      Median 455.7 cells/uL (range 310-605) in 9 healthy adults x 5L blood volume.
+      Autissier 2010 Table 2, 12-color flow cytometry panel. Clinical range
+      200-800 cells/uL (StatPearls NBK604207).
+    pmid: "20099249"
+    authors: Autissier et al.
+    year: 2010
+  typical_range: [1.0e+9, 3.0e+9]
 
 # =============================================================================
 # TISSUE CELL DENSITIES (human PDAC)
@@ -166,8 +189,9 @@ values:
     description: |
       Estimated from sum of immune subset densities. Tahkola 2019 reports
       CD3+ ~396 cells/mm^2 and CD8+ ~120 cells/mm^2 in PDAC whole sections.
-      Porembka 2012 shows myeloid cells are ~66% of CD45+ infiltrate.
-      Total CD45+ estimated as ~3x T cell density.
+      Porembka 2012 reports myeloid cells are ~66% of CD45+ cells in
+      PDAC peripheral blood (not tumor tissue); used here as rough proxy
+      for tumor myeloid:lymphoid ratio. Total CD45+ estimated as ~3x T cell density.
     doi: 10.1007/s00428-019-02549-1
     authors: Tahkola et al.
     year: 2019
@@ -233,7 +257,7 @@ values:
 # =============================================================================
 
 - name: ccl2_half_life
-  display_name: CCL2 (MCP-1) plasma half-life
+  display_name: CCL2 (MCP-1) effective tissue half-life
   value: 0.1
   units: day
   uncertainty:
@@ -241,8 +265,20 @@ values:
   category: kinetics
   species: human
   source:
-    description: Rapid chemokine clearance; estimated from PK literature
+    description: |
+      Effective tissue half-life (~2.4 hr) used in QSP modeling to capture
+      local chemokine turnover. No direct human PK data for free CCL2;
+      plasma clearance in mice is <1 min (Deshmane 2009). The 2.4 hr value
+      accounts for proteoglycan binding, local production, and receptor-mediated
+      uptake in tissue, not just free plasma clearance.
+    pmid: "36310035"
+    authors: Quaranta et al.
+    year: 2023
   typical_range: [0.02, 0.5]
+  notes: |
+    This is a modeling parameter, not a directly measured PK value.
+    Free plasma CCL2 clears in seconds-to-minutes; tissue-bound CCL2
+    has much longer effective residence times.
 
 - name: il2_half_life
   display_name: IL-2 plasma half-life
@@ -251,8 +287,18 @@ values:
   category: kinetics
   species: human
   source:
-    description: Very short half-life (~10 min) in vivo
+    description: |
+      Distribution half-life 6.9 min, terminal half-life 85 min in humans
+      after IV bolus. The 10-min value (0.007 day) reflects initial
+      distribution phase, appropriate for local tissue dynamics.
+    pmid: "2317789"
+    authors: Konrad et al.
+    year: 1990
   typical_range: [0.003, 0.02]
+  notes: |
+    Konrad 1990 is the definitive human IL-2 PK study (IV rIL-2 in cancer patients).
+    Terminal t1/2 ~85 min reflects renal clearance; distribution t1/2 ~7 min
+    reflects tissue uptake. Use 0.007 day for rapid local clearance in QSP models.
 
 - name: ifng_half_life
   display_name: IFN-gamma plasma half-life
@@ -261,8 +307,17 @@ values:
   category: kinetics
   species: human
   source:
-    description: Short half-life (~30 min) in vivo
+    description: |
+      Plasma half-life 25-35 min in humans after IV infusion.
+      Kurzrock 1985 reported t1/2 ~25-30 min in cancer patients.
+      Consistent with Rutenfranz 1988 (~35 min).
+    pmid: "3921249"
+    authors: Kurzrock et al.
+    year: 1985
   typical_range: [0.01, 0.05]
+  notes: |
+    0.02 day = 28.8 min, consistent with clinical PK data.
+    IFN-gamma clearance is primarily renal.
 
 # =============================================================================
 # MOLECULAR WEIGHTS
@@ -349,15 +404,20 @@ values:
 
 - name: vegfa_molecular_weight
   display_name: VEGF-A165 homodimer molecular weight
-  value: 45000.0
+  value: 38200.0
   units: gram / mole
   category: molecular_properties
   species: human
   source:
     description: |
-      VEGF-A165 (dominant isoform) is a ~45 kDa homodimer.
-      UniProt P15692. ELISA kits typically measure this isoform.
-  typical_range: [38000.0, 46000.0]
+      VEGF-A165 homodimer: 2x 19,167 Da monomers = 38,334 Da (non-glycosylated).
+      UniProt P15692 (isoform VEGF165, residues 27-191, 165 aa per chain).
+      Glycosylated forms 39-42 kDa; ELISA standards are typically non-glycosylated
+      recombinant protein. Use 38.2 kDa for mass-to-mole conversion of ELISA data.
+  typical_range: [38000.0, 42000.0]
+  notes: |
+    The 45 kDa figure commonly cited includes glycosylation and may refer to
+    SDS-PAGE apparent MW. Sequence-based MW is 38.2 kDa for the homodimer.
 
 - name: ccl5_molecular_weight
   display_name: CCL5 (RANTES) molecular weight
@@ -449,7 +509,12 @@ values:
   species: human
   source:
     description: |
-      Resting T lymphocyte diameter ~7 um. Activated T cells are larger (~10-12 um).
+      Resting T lymphocyte diameter ~7 um (6-8 um range). Activated T cells
+      are larger (~10-12 um). Bufi 2015 measured resting T cells at 6.8 ± 0.4 um
+      by micropipette aspiration.
+    pmid: "26775433"
+    authors: Bufi et al.
+    year: 2015
   typical_range: [6.0, 12.0]
 
 - name: macrophage_diameter
@@ -461,8 +526,48 @@ values:
   source:
     description: |
       Tissue macrophage diameter ~15-25 um depending on activation state.
-      M1 macrophages tend to be slightly larger than M2.
+      Krombach 1997 measured human alveolar macrophages at 21.2 ± 0.4 um
+      by light microscopy. 20 um is a standard value for tissue macrophages.
+    pmid: "9400735"
+    authors: Krombach et al.
+    year: 1997
   typical_range: [15.0, 25.0]
+
+- name: fibroblast_diameter
+  display_name: Fibroblast/CAF diameter
+  value: 15.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      Quiescent fibroblasts ~10-12 um; activated CAFs/PSCs in PDAC are
+      larger (~15-20 um) with stellate morphology. 15 um represents
+      an effective spherical diameter for volume estimation.
+  typical_range: [10.0, 20.0]
+
+- name: ecm_tissue_density
+  display_name: Hydrated ECM tissue density in PDAC
+  value: 150.0
+  units: milligram / milliliter
+  category: tissue_composition
+  species: human
+  source:
+    description: |
+      Effective density of hydrated desmoplastic ECM in PDAC. Dense collagen
+      networks contain ~10-20% dry protein by weight (dry collagen density
+      ~1300 mg/mL). With interstitial water and proteoglycans, effective
+      tissue density is 100-200 mg/mL. Used to convert ECM mass (mg) to
+      volume (mL) in stromal fraction calculations.
+    reference: "Erkan 2012, PMID: 22710569"
+    pmid: "22710569"
+    authors: Erkan et al.
+    year: 2012
+  typical_range: [100.0, 200.0]
+  notes: |
+    This is not the density of pure collagen but the effective density
+    of ECM-rich tissue including bound water. Higher values (200 mg/mL)
+    for densely packed collagen; lower (100 mg/mL) for looser stroma.
 
 # =============================================================================
 # PDAC TISSUE COMPOSITION
@@ -470,32 +575,43 @@ values:
 
 - name: pdac_cellularity_fraction
   display_name: PDAC tumor cellularity fraction
-  value: 0.25
+  value: 0.15
   units: dimensionless
   category: tumor_properties
   species: human
   source:
     description: |
-      PDAC is highly desmoplastic with ~20-30% tumor cellularity.
-      Stroma constitutes 70-80% of tumor mass. Consistent with
-      Maurer 2019 and Hezel 2006 reviews of PDAC pathology.
-  typical_range: [0.10, 0.40]
+      PDAC is highly desmoplastic with typically 5-20% tumor cellularity.
+      Raphael 2017 (TCGA PAAD) reports median neoplastic cellularity of 0.34
+      but notes that pathologist-estimated cellularity is often ~0.15 for
+      microdissected samples; values as low as 5% are common. Stroma
+      constitutes 80-95% of tumor mass in most PDAC.
+    pmid: "28810144"
+    doi: 10.1158/2159-8290.CD-17-0140
+    authors: Raphael et al.
+    year: 2017
+  typical_range: [0.05, 0.30]
   notes: |
     Use for converting whole-tumor measurements to cancer-cell-specific values.
-    Lower cellularity (10-15%) in highly desmoplastic tumors;
-    higher (30-40%) in cellular variants.
+    Lower cellularity (5-15%) in highly desmoplastic tumors (majority of PDAC);
+    higher (20-30%) in cellular/"squamous" variants. The 0.15 value represents
+    a typical resectable PDAC; use 0.10 for ultra-desmoplastic cases.
 
 - name: pdac_stromal_fraction
   display_name: PDAC stromal fraction
-  value: 0.75
+  value: 0.85
   units: dimensionless
   category: tumor_properties
   species: human
   source:
     description: |
-      Complement of cellularity. PDAC stroma includes fibroblasts/PSCs,
-      ECM (collagen, hyaluronan), vasculature, and immune infiltrate.
-  typical_range: [0.60, 0.90]
+      Complement of cellularity (1 - 0.15 = 0.85). PDAC stroma includes
+      fibroblasts/PSCs, ECM (collagen, hyaluronan), vasculature, and immune
+      infiltrate. Consistent with Raphael 2017 and Erkan 2012.
+    pmid: "28810144"
+    authors: Raphael et al.
+    year: 2017
+  typical_range: [0.70, 0.95]
 
 - name: normal_pancreas_lactate
   display_name: Normal pancreas tissue lactate concentration
@@ -508,13 +624,17 @@ values:
       Normal pancreas total tissue lactate = 11.0 ± 2.5 nmol/mg (n=9)
       by HR-MAS 1H NMR on fresh-frozen surgical specimens.
       Assumes tissue density ~1 g/mL, so nmol/mg ≈ mmol/L.
-    reference: "Battini 2017 PMID: 28366159"
+    reference: "Battini 2017 PMID: 28298227"
+    pmid: "28298227"
     doi: 10.1186/s12916-017-0810-z
+    authors: Battini et al.
+    year: 2017
   typical_range: [5.0, 16.0]
   notes: |
     Total tissue lactate (intracellular + extracellular), not blood/interstitial
     lactate (~1-2 mM). Use as denominator for tumor_lactate_fold_change targets.
     PDAC tissue lactate = 16.1 ± 4.7 nmol/mg (fold ~1.47x, same study).
+    Note: PMID 28366159 was a duplicate entry deleted from PubMed; use 28298227.
 
 - name: normal_pancreas_glucose
   display_name: Normal pancreas tissue glucose concentration
@@ -527,13 +647,17 @@ values:
       Normal pancreas total tissue glucose = 1.2247 ± 0.6158 nmol/mg (n=9)
       by HR-MAS 1H NMR on fresh-frozen surgical specimens.
       Assumes tissue density ~1 g/mL, so nmol/mg ≈ mmol/L.
-    reference: "Battini 2017 PMID: 28366159"
+    reference: "Battini 2017 PMID: 28298227"
+    pmid: "28298227"
     doi: 10.1186/s12916-017-0810-z
+    authors: Battini et al.
+    year: 2017
   typical_range: [0.3, 2.5]
   notes: |
     Total tissue glucose (intracellular + extracellular). Much lower than blood
     glucose (~5 mM) due to cellular uptake. PDAC tissue glucose = 1.31 ± 1.10
     nmol/mg (p=0.79 vs PP, not significant; same study).
+    Note: PMID 28366159 was a duplicate entry deleted from PubMed; use 28298227.
 
 - name: normal_pancreas_collagen
   display_name: Normal pancreas collagen content
@@ -544,7 +668,12 @@ values:
   source:
     description: |
       Normal pancreas collagen content ~3-8 ug/mg tissue (dry weight).
-      PDAC desmoplasia increases this 5-20x.
+      Imamura 1995 measured hydroxyproline in normal human pancreas and
+      converted to collagen content (~5 ug/mg). PDAC desmoplasia increases
+      this 5-20x.
+    pmid: "8532652"
+    authors: Imamura et al.
+    year: 1995
   typical_range: [3.0, 8.0]
   notes: |
     Use as denominator for collagen1_protein_level fold-change targets.
@@ -555,31 +684,40 @@ values:
 
 - name: circulating_nk_count
   display_name: Circulating NK cell count
-  value: 1.0e+9
+  value: 2.0e+9
   units: cell
   uncertainty:
-    sd: 5.0e+8
+    sd: 1.0e+9
   category: cell_counts
   species: human
   source:
     description: |
-      Normal adult peripheral blood NK cell count (7-15% of lymphocytes,
-      ~7e9 total lymphocytes). CD56+CD3- cells.
-  typical_range: [5.0e+8, 2.0e+9]
+      Median 432.7 cells/uL (range 175-716) in 9 healthy adults x 5L blood volume
+      = 2.16e9. Autissier 2010 Table 2, CD56+CD3- gating. Clinical reference
+      range ~100-700 cells/uL (Caligiuri 2008).
+    pmid: "20099249"
+    authors: Autissier et al.
+    year: 2010
+  typical_range: [5.0e+8, 3.5e+9]
   notes: |
     May be reduced in PDAC patients. NK cells are extremely rare in
     PDAC tumors (< 1% of TILs) despite adequate circulating numbers.
 
 - name: circulating_dc_count
   display_name: Circulating dendritic cell count
-  value: 1.0e+8
+  value: 3.0e+8
   units: cell
   uncertainty:
-    sd: 5.0e+7
+    sd: 1.5e+8
   category: cell_counts
   species: human
   source:
     description: |
-      Total circulating DCs ~0.5-1% of PBMCs. cDC1 (BDCA-3+/CD141+)
-      are ~10% of total DCs; cDC2 (BDCA-1+/CD1c+) are ~60%.
-  typical_range: [5.0e+7, 2.0e+8]
+      Median 60.3 cells/uL (range 30-112) in 9 healthy adults x 5L blood volume
+      = 3.0e8. Autissier 2010 Table 2, Lin-HLA-DR+ gating. Collin 2018 review
+      gives 10-20 x 10^6/L total blood DCs. cDC1 (BDCA-3+/CD141+) ~10% of
+      total DCs; cDC2 (BDCA-1+/CD1c+) ~60%; pDC ~30%.
+    pmid: "20099249"
+    authors: Autissier et al.
+    year: 2010
+  typical_range: [1.5e+8, 5.6e+8]
