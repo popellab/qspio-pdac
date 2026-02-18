@@ -1,10 +1,13 @@
 """Tests for prior distribution consistency.
 
-These tests verify that the prior CSV files have internally consistent values.
+These tests verify that the prior CSV files have internally consistent values
+and that prior medians match the default values in parameters_PDAC.m.
 
 Usage:
     pytest tests/scenarios/test_prior_consistency.py
 """
+
+import re
 
 import pytest
 import numpy as np
@@ -16,6 +19,26 @@ REPO_ROOT = Path(__file__).parent.parent.parent
 PRIORS_FILES = [
     REPO_ROOT / "scenarios" / "pdac_priors.csv",
 ]
+PARAMS_FILE = REPO_ROOT / "parameters" / "parameters_PDAC.m"
+
+
+def parse_parameters_pdac(filepath: Path) -> dict[str, float]:
+    """Parse params.<name>.Value = <number> from parameters_PDAC.m.
+
+    Returns dict mapping parameter name to its default numeric value.
+    Skips parameters with non-numeric values (e.g. [] or expressions).
+    """
+    text = filepath.read_text()
+    pattern = re.compile(r"params\.(\w+)\.Value\s*=\s*([^;%\n]+)")
+    params = {}
+    for m in pattern.finditer(text):
+        name = m.group(1)
+        val_str = m.group(2).strip()
+        try:
+            params[name] = float(val_str)
+        except ValueError:
+            continue
+    return params
 
 
 class TestPriorConsistency:
@@ -60,4 +83,42 @@ class TestPriorConsistency:
                 f"match exp(mu):\n\n"
                 f"{details.to_string(index=False)}\n\n"
                 f"The mu (dist_param1) value should be ln(median)."
+            )
+
+    def test_prior_medians_match_parameters_pdac(self, priors_df: pd.DataFrame):
+        """Prior CSV medians should match default values in parameters_PDAC.m.
+
+        This catches drift between the priors CSV and the MATLAB parameter file
+        (e.g. median=3.2 in CSV vs Value=3 in .m file).
+        """
+        if not PARAMS_FILE.exists():
+            pytest.skip(f"Parameters file not found: {PARAMS_FILE}")
+
+        matlab_params = parse_parameters_pdac(PARAMS_FILE)
+
+        mismatches = []
+        for _, row in priors_df.iterrows():
+            name = row["name"]
+            if name not in matlab_params:
+                continue
+            csv_median = row["median"]
+            matlab_val = matlab_params[name]
+            if matlab_val == 0:
+                continue
+            rel_error = abs(csv_median - matlab_val) / abs(matlab_val)
+            if rel_error >= 0.01:
+                mismatches.append({
+                    "name": name,
+                    "csv_median": csv_median,
+                    "matlab_value": matlab_val,
+                    "rel_error": f"{rel_error:.2%}",
+                })
+
+        if mismatches:
+            details = pd.DataFrame(mismatches)
+            pytest.fail(
+                f"\n{len(mismatches)} prior median(s) don't match "
+                f"parameters_PDAC.m defaults (>1% relative error):\n\n"
+                f"{details.to_string(index=False)}\n\n"
+                f"Update either the CSV median or the .m Value to keep them in sync."
             )

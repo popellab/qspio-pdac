@@ -545,7 +545,7 @@ params.k_mAPC_death.Value = 0.02;
 params.k_mAPC_death.Units = '1/day';
 params.k_mAPC_death.Notes = '(Marino and Kirschner 2004, PMID: 15038983)';
 % APC Density in Tumour
-params.APC0_T.Value = 4.0e5;
+params.APC0_T.Value = 2.7e6;
 params.APC0_T.Units = 'cell/milliliter';
 params.APC0_T.Notes = '(Lavin 2017, PMID: 28475900)';
 % APC Density in LN
@@ -1102,7 +1102,7 @@ params.k_ArgI_deg.Value = 0.173;
 params.k_ArgI_deg.Units = '1/day';
 params.k_ArgI_deg.Notes = '(Schimke 1964, PMID: 14257612)';
 % rate of CCL2 secretion
-params.k_CCL2_sec.Value = 1.7e-12; % normal: 1.065e-11; TNBC: (14.2 +/- 6)*10^-11
+params.k_CCL2_sec.Value = 2e-10; % normal: 1.065e-11; TNBC: (14.2 +/- 6)*10^-11
 params.k_CCL2_sec.Units = 'nanomole/cell/day';
 params.k_CCL2_sec.Notes = '(Huang 2007, PMID: 17257744; Dutta 2018, PMID: 29594759)';
 % rate of NO secretion
@@ -1179,7 +1179,7 @@ params.TGFbase.Value = 0.016;
 params.TGFbase.Units = 'nanomolarity';
 params.TGFbase.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
 % IFNg secretion rate by cytotoxic CD8 T cell
-params.k_IFNg_Tsec.Value = 4e-13;
+params.k_IFNg_Tsec.Value = 4e-12;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';
 params.k_IFNg_Tsec.Notes = '(Autenshlyus 2021, PMID: 34059727; Borj 2017, doi:10.15171/ijbms.2017.05)';
 % Ratio of IFNg secretin rate b/t CD8 and CD4 T cells
@@ -1279,7 +1279,7 @@ params.IC50_nabp_vas.Value = 5.2;
 params.IC50_nabp_vas.Units = 'nanomolarity';
 params.IC50_nabp_vas.Notes = '(Volk 2008, PMID: 18516298)';
 % Secretion rate of angiogenic factors by cancer cells
-params.k_vas_Csec.Value = 1.1e-4;
+params.k_vas_Csec.Value = 0.004;
 params.k_vas_Csec.Units = 'picogram/cell/day';
 params.k_vas_Csec.Notes = '(Volk 2008, PMID: 18516298)';
 % Degradation rate of angiogenic factors
@@ -1684,10 +1684,6 @@ params.gamma_LN_cabozantinib.Value = 0.0024;
 params.gamma_LN_cabozantinib.Units = "dimensionless";
 params.gamma_LN_cabozantinib.Notes = "Estimated";
 %% PDGF module
-% secretion rate of PDGF by cancer cells
-params.k_PDGF_sec.Value = 5.87e-12;
-params.k_PDGF_sec.Units = 'nanomole/cell/day';
-params.k_PDGF_sec.Notes = "PMID: 25333351 DOI: 10.3892/mmr.2014.2689";
 % Degradation rate of PDGF
 params.k_PDGF_deg.Value = 3.84;
 params.k_PDGF_deg.Units = '1/day';
@@ -1765,9 +1761,9 @@ params.k_iCAF_prolif.Units = '1/day';
 params.k_iCAF_prolif.Notes = 'iCAF proliferation rate. Slightly lower than myCAF (less mitogenic). NEEDS CALIBRATION.';
 params.k_iCAF_prolif.derivedFrom = {};
 % PDGF secretion by cancer cells (PSC activator)
-params.k_PDGF_sec.Value = 5e-12;
+params.k_PDGF_sec.Value = 2e-11;
 params.k_PDGF_sec.Units = 'nanomolarity*liter/(cell*day)';
-params.k_PDGF_sec.Notes = 'Estimated from typical growth factor secretion rates. Cancer cells are major PDGF source in PDAC. NEEDS CALIBRATION.';
+params.k_PDGF_sec.Notes = 'Estimated from typical growth factor secretion rates. Cancer cells are major PDGF source in PDAC.';
 % PDGF degradation/clearance rate
 params.k_PDGF_deg.Value = 5.0;
 params.k_PDGF_deg.Units = '1/day';
