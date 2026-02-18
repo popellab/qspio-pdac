@@ -90,7 +90,7 @@ params.C_max.Value = 2.7e4;
 params.C_max.Units = 'cell';
 params.C_max.Notes = '(Desai 2006, PMID: 16489089)';
 % Initial Tumour Diameter
-params.initial_tumour_diameter.Value = 3; % 1 - 5 cm
+params.initial_tumour_diameter.Value = 3.2; % 1 - 5 cm
 params.initial_tumour_diameter.Units = 'centimeter';
 params.initial_tumour_diameter.Notes = '(varied)';
 % Cancer Cell Density
