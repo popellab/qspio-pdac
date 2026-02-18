@@ -149,10 +149,18 @@ if ~isempty(target_diameter)
     end
 
     if ~isempty(C1_idx)
-        % Estimate diameter over time (assuming 1e9 cells/cm³, solid tumor density)
-        C1_trajectory = simData.Data(:, C1_idx);
-        V_cm3 = C1_trajectory / 1e9;  % volume in cm³
-        diam_cm = (6.0 * V_cm3 / pi).^(1/3);  % diameter in cm
+        % Use V_T from simulation (total tumor volume: cancer + immune + stromal + ECM)
+        % This matches what imaging measures (total tumor mass)
+        V_T_idx_diam = find(strcmp(simData.DataNames, 'V_T'));
+        if ~isempty(V_T_idx_diam)
+            V_T_trajectory = simData.Data(:, V_T_idx_diam);  % mL (≈ cm³)
+            diam_cm = (6.0 * V_T_trajectory / pi).^(1/3);  % diameter in cm
+        else
+            % Fallback: estimate from cancer cells using vol_cell
+            C1_trajectory = simData.Data(:, C1_idx);
+            vol_cell_cm3 = 4/3 * pi * (17e-4/2)^3;  % D_cell=17µm → cm → cm³
+            diam_cm = (6.0 * C1_trajectory * vol_cell_cm3 / pi).^(1/3);
+        end
 
         % Find first timepoint where diameter >= target
         idx = find(diam_cm >= target_diameter, 1, 'first');
@@ -205,7 +213,9 @@ end
 
 % Debug: print final C1 value set as initial condition
 if ~isnan(C1_final)
-    fprintf('DEBUG: Set C1 initial condition to %.2e cells (%.3f cm diameter)\n', C1_final, ((6*C1_final/1e9/pi)^(1/3)));
+    vol_cell_cm3 = 4/3 * pi * (17e-4/2)^3;  % D_cell=17µm → cm → cm³
+    C1_diam_cm = (6*C1_final*vol_cell_cm3/pi)^(1/3);
+    fprintf('DEBUG: Set C1 initial condition to %.2e cells (cancer-only diameter: %.3f cm)\n', C1_final, C1_diam_cm);
 end
 
 % Set parameters to diagnosis state
@@ -251,15 +261,17 @@ if Debug
         fprintf('Tumor volume: %.3f mL\n', V_T_final);
     end
 
-    % Tumor diameter
-    C1_idx = find(strcmp(simData.DataNames, 'C1'));
-    if ~isempty(C1_idx)
-        C1_final = simData.Data(idx, C1_idx);
-        % Estimate diameter assuming 1000 cells/mm³
-        V_mm3 = C1_final / 1000;
-        diam_mm = 2 * (3 * V_mm3 / (4 * pi))^(1/3);
-        diam_cm = diam_mm / 10;
-        fprintf('Tumor cells: %.3e (est. diameter: %.2f cm)\n', C1_final, diam_cm);
+    % Tumor diameter from V_T (consistent with stopping criterion)
+    if ~isempty(V_T_idx)
+        V_T_diag = simData.Data(idx, V_T_idx);
+        diam_diag_cm = (6 * V_T_diag / pi)^(1/3);
+        fprintf('Tumor diameter (from V_T): %.2f cm\n', diam_diag_cm);
+    end
+
+    % Tumor cells
+    C1_debug_idx = find(strcmp(simData.DataNames, 'C1'));
+    if ~isempty(C1_debug_idx)
+        fprintf('Tumor cells (C1): %.3e\n', simData.Data(idx, C1_debug_idx));
     end
 
     % Key immune populations

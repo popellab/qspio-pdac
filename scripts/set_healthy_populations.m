@@ -1,9 +1,12 @@
 function model = set_healthy_populations(model, varargin)
-% SET_HEALTHY_POPULATIONS Initialize populations for healthy pancreas with small tumor
+% SET_HEALTHY_POPULATIONS Initialize populations for early microinvasive PDAC
 %
-% Sets initial conditions representing a healthy/early-stage pancreas with a small
-% tumor (~1e6 cells, ~1.24 mm diameter). This provides a starting point for
-% natural history simulations that evolve from healthy → diagnosis states.
+% Sets initial conditions representing an early microinvasive PDAC with homeostatic
+% stroma (~1e6 cells, ~1.7 mm diameter). This provides a starting point for
+% natural history simulations that evolve from early → diagnosis states.
+%
+% Volume is computed from the model's own D_cell parameter (cell diameter)
+% to stay consistent with the V_T rule in simbio_init.m.
 %
 % Inputs:
 %   model    - SimBiology model object
@@ -13,11 +16,10 @@ function model = set_healthy_populations(model, varargin)
 %              'Verbose': print debug info (default: true)
 %
 % Output:
-%   model - Model with healthy baseline populations
+%   model - Model with early microinvasive populations
 %
-% Healthy state assumptions:
-%   - Small tumor: 1e6 cells (diameter ~1.24 mm)
-%   - Tumor cell density: 1000 cells/mm³ (similar to diagnosis, smaller volume)
+% Initialization assumptions:
+%   - Small tumor: 1e6 cells (diameter ~1.7 mm using vol_cell from D_cell)
 %   - Low immune infiltration: homeostatic tissue levels
 %   - Minimal fibrosis: ECM ~5% volume fraction
 %   - Mostly quiescent PSCs (10:1 quiescent:activated ratio)
@@ -35,20 +37,28 @@ CancerSpeciesName = p.Results.CancerSpeciesName;
 verbose = p.Results.Verbose;
 
 % =========================================================================
-% STEP 1: Calculate tumor volume from desired cell count
+% STEP 1: Calculate tumor volume from cell count using model's cell volume
 % =========================================================================
-% Assume tumor cell density of 1000 cells/mm³ (same as diagnosis)
-TUMOR_DENSITY = 1000;  % cells/mm³
-V_tumor_mm3 = tumor_cells / TUMOR_DENSITY;  % mm³
+% Read D_cell from model (set in parameters_PDAC.m, typically 17 µm)
+D_cell_obj = sbioselect(model, 'Type', 'parameter', 'Name', 'D_cell');
+D_cell_um = D_cell_obj.Value;  % micrometers
+vol_cell_um3 = 4/3 * pi * (D_cell_um/2)^3;  % µm³/cell
+
+% Convert to mL: 1 mL = 1e12 µm³
+vol_cell_mL = vol_cell_um3 / 1e12;  % mL/cell
+
+% Tumor volume from cancer cells (immune/stromal cells are negligible at this stage)
+V_tumor_mL = tumor_cells * vol_cell_mL;  % mL
+V_tumor_mm3 = V_tumor_mL * 1000;  % mm³
 diameter_mm = 2 * (3 * V_tumor_mm3 / (4 * pi))^(1/3);  % mm
 diameter_cm = diameter_mm / 10;  % cm
-V_tumor_mL = V_tumor_mm3 / 1000;  % mL
 
 if verbose
-    fprintf('=== Setting Healthy Baseline Populations ===\n');
+    fprintf('=== Setting Early Microinvasive Populations ===\n');
     fprintf('Target tumor cells: %.2e\n', tumor_cells);
-    fprintf('Tumor density: %d cells/mm³\n', TUMOR_DENSITY);
-    fprintf('Tumor volume: %.2f mm³ (%.3f mL)\n', V_tumor_mm3, V_tumor_mL);
+    fprintf('D_cell: %.1f µm → vol_cell: %.0f µm³ (%.2e mL)\n', ...
+        D_cell_um, vol_cell_um3, vol_cell_mL);
+    fprintf('Tumor volume: %.2f mm³ (%.4f mL)\n', V_tumor_mm3, V_tumor_mL);
     fprintf('Tumor diameter: %.2f mm (%.3f cm)\n', diameter_mm, diameter_cm);
     fprintf('\n');
 end
@@ -267,8 +277,8 @@ for i = 1:length(zero_species)
 end
 
 if verbose
-    fprintf('\nHealthy populations set.\n');
-    fprintf('Ready for natural history evolution (healthy → diagnosis).\n');
+    fprintf('\nEarly microinvasive populations set.\n');
+    fprintf('Ready for natural history evolution (early → diagnosis).\n');
     fprintf('=========================================\n');
 end
 
