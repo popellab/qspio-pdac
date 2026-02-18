@@ -22,7 +22,7 @@ PRIORS_FILES = [
 PARAMS_FILE = REPO_ROOT / "parameters" / "parameters_PDAC.m"
 
 
-def parse_parameters_pdac(filepath: Path) -> dict[str, float]:
+def parse_parameters_pdac_values(filepath: Path) -> dict[str, float]:
     """Parse params.<name>.Value = <number> from parameters_PDAC.m.
 
     Returns dict mapping parameter name to its default numeric value.
@@ -38,6 +38,21 @@ def parse_parameters_pdac(filepath: Path) -> dict[str, float]:
             params[name] = float(val_str)
         except ValueError:
             continue
+    return params
+
+
+def parse_parameters_pdac_units(filepath: Path) -> dict[str, str]:
+    """Parse params.<name>.Units = '<units>' from parameters_PDAC.m.
+
+    Returns dict mapping parameter name to its unit string.
+    Handles both single-quoted and double-quoted unit strings.
+    For duplicate definitions, the last one wins (matches MATLAB behavior).
+    """
+    text = filepath.read_text()
+    pattern = re.compile(r"params\.(\w+)\.Units\s*=\s*['\"]([^'\"]+)['\"]")
+    params = {}
+    for m in pattern.finditer(text):
+        params[m.group(1)] = m.group(2)
     return params
 
 
@@ -94,7 +109,7 @@ class TestPriorConsistency:
         if not PARAMS_FILE.exists():
             pytest.skip(f"Parameters file not found: {PARAMS_FILE}")
 
-        matlab_params = parse_parameters_pdac(PARAMS_FILE)
+        matlab_params = parse_parameters_pdac_values(PARAMS_FILE)
 
         mismatches = []
         for _, row in priors_df.iterrows():
@@ -121,4 +136,38 @@ class TestPriorConsistency:
                 f"parameters_PDAC.m defaults (>1% relative error):\n\n"
                 f"{details.to_string(index=False)}\n\n"
                 f"Update either the CSV median or the .m Value to keep them in sync."
+            )
+
+    def test_prior_units_match_parameters_pdac(self, priors_df: pd.DataFrame):
+        """Prior CSV units should match units in parameters_PDAC.m.
+
+        Mismatched units (e.g. 'nanomole/cell/day' vs 'nanomolarity*liter/(cell*day)')
+        cause silent value errors when priors override model defaults.
+        """
+        if not PARAMS_FILE.exists():
+            pytest.skip(f"Parameters file not found: {PARAMS_FILE}")
+
+        matlab_units = parse_parameters_pdac_units(PARAMS_FILE)
+
+        mismatches = []
+        for _, row in priors_df.iterrows():
+            name = row["name"]
+            if name not in matlab_units:
+                continue
+            csv_units = row["units"]
+            matlab_unit = matlab_units[name]
+            if csv_units != matlab_unit:
+                mismatches.append({
+                    "name": name,
+                    "csv_units": csv_units,
+                    "matlab_units": matlab_unit,
+                })
+
+        if mismatches:
+            details = pd.DataFrame(mismatches)
+            pytest.fail(
+                f"\n{len(mismatches)} prior unit(s) don't match "
+                f"parameters_PDAC.m units:\n\n"
+                f"{details.to_string(index=False)}\n\n"
+                f"Update either the CSV units or the .m Units to keep them in sync."
             )

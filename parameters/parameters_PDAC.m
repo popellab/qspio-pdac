@@ -74,7 +74,7 @@ params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 params.k_C1_growth.Value = 0.0066;
 params.k_C1_growth.Units = '1/day';
 params.k_C1_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
-params.k_C1_death.Value = 0.0001;
+params.k_C1_death.Value = 0.003;
 params.k_C1_death.Units = '1/day';
 params.k_C1_death.Notes = '(Palsson 2013, PMID: 24074340)';
 
@@ -203,7 +203,7 @@ params.k_CD4_pro.Value = 1.0;
 params.k_CD4_pro.Units = '1/day';
 params.k_CD4_pro.Notes = '(Marchingo 2014, PMID: 25430770)';
 % Rate of CD8 T Cell Decay
-params.k_CD8_death.Value = 0.01;
+params.k_CD8_death.Value = 0.1;
 params.k_CD8_death.Units = '1/day';
 params.k_CD8_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 
@@ -241,7 +241,7 @@ params.p_T_kill_per_contact.Notes = 'Probability of tumor cell death when contac
 params.p_T_kill_per_contact.derivedFrom = 'Ritter et al. 2015 (PMID: 26567510) - range 0.1-0.5';
 
 % Rate of CD4 T Cell Decay
-params.k_CD4_death.Value = 0.01;
+params.k_CD4_death.Value = 0.1;
 params.k_CD4_death.Units = '1/day';
 params.k_CD4_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 % Activated CD8 Rate of Transmigration
@@ -438,11 +438,11 @@ params.k_nT_death.Value = 0.002;
 params.k_nT_death.Units = '1/day';
 params.k_nT_death.Notes = '(Braber 2012, PMID: 22365666)';
 % Thymic output of naive CD4+ T Cells into the blood
-params.Q_nCD4_thym.Value = 7e7; % median age at diagnosis of TNBC: 59
+params.Q_nCD4_thym.Value = 1e6; % adjusted for PDAC demographic (age 60+, thymic involution)
 params.Q_nCD4_thym.Units = 'cell/day';
 params.Q_nCD4_thym.Notes = '(Bains 2009, PMID: 19179300; Yeh 2017, PMID: 28912973)';
 % Thymic output of naive CD8+ T Cells into the blood
-params.Q_nCD8_thym.Value = 3.5e7;
+params.Q_nCD8_thym.Value = 3e6;
 params.Q_nCD8_thym.Units = 'cell/day';
 params.Q_nCD8_thym.Notes = '(Bains 2009, PMID: 19179300; Ye 2002, PMID: 11994448)';
 % Rate of naive CD4+ T Cell proliferation
@@ -505,7 +505,7 @@ params.q_nCD4_LN_in.Notes = ' calculated based on the steady-state naive T cell 
 
 %% APC Module Parameters
 % DC subtype fraction (cDC1 = cross-presenting BATF3+; cDC2 = MHC-II presenting IRF4+)
-params.f_cDC1.Value = 0.6;
+params.f_cDC1.Value = 0.2;
 params.f_cDC1.Units = 'dimensionless';
 params.f_cDC1.Notes = 'cDC1/(cDC1+cDC2) fraction (Hegde 2020, PMID: 31932165; Broz 2014, PMID: 25417636)';
 params.f_cDC1.derivedFrom = {};
@@ -537,11 +537,11 @@ params.k_APC_mig.Value = 4.0;
 params.k_APC_mig.Units = '1/day';
 params.k_APC_mig.Notes = '(Russo Halin 2016, PMID: 26876174)';
 % Rate of APC Death
-params.k_APC_death.Value = 0.01;
+params.k_APC_death.Value = 0.15;
 params.k_APC_death.Units = '1/day';
 params.k_APC_death.Notes = '(Marino and Kirschner 2004, PMID: 15038983)';
 % Rate of mAPC Death
-params.k_mAPC_death.Value = 0.02;
+params.k_mAPC_death.Value = 0.3;
 params.k_mAPC_death.Units = '1/day';
 params.k_mAPC_death.Notes = '(Marino and Kirschner 2004, PMID: 15038983)';
 % APC Density in Tumour
@@ -1081,7 +1081,7 @@ params.k_MDSC_rec.Value = 3.5e4;
 params.k_MDSC_rec.Units = 'cell/(milliliter*day)';
 params.k_MDSC_rec.Notes = '(Tomiyama, T.2022; https://doi.org/10.3892/ol.2022.13213) - Increased for PDAC high myeloid infiltration phenotype';
 % rate of MDSC death
-params.k_MDSC_death.Value = 0.015;
+params.k_MDSC_death.Value = 0.07;
 params.k_MDSC_death.Units = '1/day';
 params.k_MDSC_death.Notes = '(Lai 2018, PMID: 29735668)';
 % half-maximal entinostat concentration for anti-proliferative effect on tumor cells
@@ -1463,7 +1463,7 @@ params.k_NK_rec.Units = 'cell/(milliliter*day)';
 params.k_NK_rec.Notes = '(estimated, ~50x lower than macrophage recruitment to reflect low NK infiltration in PDAC)';
 params.k_NK_rec.derivedFrom = {};
 % NK cell death/turnover rate in tumor
-params.k_NK_death.Value = 0.02;
+params.k_NK_death.Value = 0.05;
 params.k_NK_death.Units = '1/day';
 params.k_NK_death.Notes = '(estimated, similar to macrophage turnover; half-life ~35 days)';
 params.k_NK_death.derivedFrom = {};
@@ -1916,7 +1916,7 @@ params.k_CXCL12_deg.Value = 2.0;
 params.k_CXCL12_deg.Units = '1/day';
 params.k_CXCL12_deg.Notes = 'CXCL12 degradation rate. Chemokine half-lives typically 4-12 hours (Proudfoot et al. 2003 PMID: 12646643).';
 % EC50 for CXCL12-mediated T cell exclusion
-params.CXCL12_50_Texcl.Value = 0.025;
+params.CXCL12_50_Texcl.Value = 2.0;
 params.CXCL12_50_Texcl.Units = 'nanomolarity';
 params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
 
@@ -2210,9 +2210,9 @@ params.k_glc_immune.Notes = 'Glucose consumption coefficient per immune/stromal 
 params.k_glc_immune.derivedFrom = {'Chang 2013 PMID: 23890059'};
 
 % Glucose level for half-max T cell effector function
-params.glc_50_Teff.Value = 61.25;
+params.glc_50_Teff.Value = 500;
 params.glc_50_Teff.Units = 'micromolarity';
-params.glc_50_Teff.Notes = 'Tissue glucose for half-max T cell impairment (61 uM = 5% of normal tissue glucose 1225 uM). Severe depletion threshold: T cells require ~1 mM glucose for optimal IFNg production.';
+params.glc_50_Teff.Notes = 'Tissue glucose for half-max T cell impairment (500 uM ~ 40% of normal tissue glucose 1225 uM). T cells require ~1 mM glucose for optimal IFNg production.';
 params.glc_50_Teff.derivedFrom = {'Chang 2015 PMID: 26073943', 'Battini 2017 PMID: 28366159'};
 
 % Hill coefficient for glucose-T cell function
