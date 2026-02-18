@@ -56,8 +56,8 @@ p.UserData.Source = params.r_PDL1_HIF.Notes;
 %% Add Algebraic Parameters (quasi-steady-state, not ODE species)
 % pO2 and HIF equilibrate on seconds-to-hours timescales vs the model's daily timestep
 
-pO2 = addparameter(model,'pO2',0,'ValueUnits','dimensionless','ConstantValue',false, ...
-    'Notes', 'Tumor oxygen partial pressure (mmHg, dimensionless). Quasi-steady-state.');
+pO2 = addparameter(model,'pO2',0,'ValueUnits','millimeter_mercury','ConstantValue',false, ...
+    'Notes', 'Tumor oxygen partial pressure (mmHg). Quasi-steady-state.');
 
 HIF = addparameter(model,'HIF',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'HIF-1alpha activity (0-1). Inverse Hill function of pO2.');

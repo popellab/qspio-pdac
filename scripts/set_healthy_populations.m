@@ -207,6 +207,39 @@ for i = 1:size(cytokine_species, 1)
 end
 
 % =========================================================================
+% STEP 5b: Set algebraic parameter initial values (repeatedAssignment)
+% =========================================================================
+% pO2 and HIF are repeatedAssignment parameters (not species). Their rules
+% overwrite these values at t=0, but physiologically sensible defaults
+% avoid a misleading 0 mmHg / 0 HIF stored value.
+if verbose
+    fprintf('\nAlgebraic parameters (repeatedAssignment):\n');
+end
+
+alg_params = {
+    'pO2', 50,   'pO2 (normal tissue)';    % mmHg, overwritten by rule
+    'HIF', 0.02, 'HIF (≈ HIF at pO2=50)';  % 1/(1+(50/7)^2) ≈ 0.019
+};
+
+for i = 1:size(alg_params, 1)
+    param_name = alg_params{i, 1};
+    param_val = alg_params{i, 2};
+    display_name = alg_params{i, 3};
+
+    param_obj = sbioselect(model, 'Type', 'parameter', 'Name', param_name);
+    if ~isempty(param_obj)
+        param_obj(1).Value = param_val;
+        if verbose
+            fprintf('  %-25s = %.3e\n', display_name, param_val);
+        end
+    else
+        if verbose
+            fprintf('  %-25s = PARAMETER NOT FOUND\n', display_name);
+        end
+    end
+end
+
+% =========================================================================
 % STEP 6: Zero out treatment-specific and dynamic species
 % =========================================================================
 % These will naturally evolve during healthy→diagnosis simulation

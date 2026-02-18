@@ -2147,7 +2147,7 @@ params.P1_50_apCAF.derivedFrom = {'estimated'};
 
 % Normal tissue pO2 (mmHg, stored dimensionless)
 params.pO2_normal.Value = 50;
-params.pO2_normal.Units = 'dimensionless';
+params.pO2_normal.Units = 'millimeter_mercury';
 params.pO2_normal.Notes = 'Normal tissue oxygen partial pressure (~50 mmHg). Fixed reference value.';
 params.pO2_normal.derivedFrom = {'Vaupel 2007 PMID: 17440854'};
 
@@ -2155,7 +2155,7 @@ params.pO2_normal.derivedFrom = {'Vaupel 2007 PMID: 17440854'};
 params.k_O2_demand.Value = 0.12;
 params.k_O2_demand.Units = 'dimensionless';
 params.k_O2_demand.Notes = 'O2 consumption coefficient per metabolically active cell. Calibrated: with K~1e4, C_total~5e4, immune~2e4, VEGF~1e5 pg/mL -> pO2 ≈ 2.68 mmHg.';
-params.k_O2_demand.derivedFrom = {'calibrated to Koong 2000 PMID: 10728710'};
+params.k_O2_demand.derivedFrom = {'calibrated to Koong 2000 PMID: 11072146'};
 
 % VEGF level for half-max vascular aberration
 params.VEGF_norm_50.Value = 5000;
@@ -2165,8 +2165,8 @@ params.VEGF_norm_50.derivedFrom = {'Jain 2005 PMID: 15706353'};
 
 % pO2 for half-max HIF activation
 params.pO2_50.Value = 7;
-params.pO2_50.Units = 'dimensionless';
-params.pO2_50.Notes = 'pO2 (mmHg) at which HIF-1alpha is half-maximally active. HIF stabilization begins ~10 mmHg, half-max ~5-10 mmHg.';
+params.pO2_50.Units = 'millimeter_mercury';
+params.pO2_50.Notes = 'pO2 at which HIF-1alpha is half-maximally active. HIF stabilization begins ~10 mmHg, half-max ~5-10 mmHg.';
 params.pO2_50.derivedFrom = {'Jiang 1996 PMID: 8665852'};
 
 % Hill coefficient for HIF switch
