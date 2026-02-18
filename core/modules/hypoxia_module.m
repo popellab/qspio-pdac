@@ -62,6 +62,10 @@ pO2 = addparameter(model,'pO2',0,'ValueUnits','millimeter_mercury','ConstantValu
 HIF = addparameter(model,'HIF',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'HIF-1alpha activity (0-1). Inverse Hill function of pO2.');
 
+% Dimensionless ratio avoids SimBiology dimensional analysis error with ^n_HIF
+addparameter(model,'pO2_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'pO2/pO2_50 ratio (dimensionless). Intermediate for HIF Hill function.');
+
 %% Add Rules for pO2 and HIF
 % pO2 = pO2_normal * K / (K + k_O2_demand * cell_demand * vascular_quality_discount)
 % Supply: proportional to K (vasculature)
@@ -71,9 +75,11 @@ addrule(model, ['pO2 = pO2_normal * V_T.K / (V_T.K + k_O2_demand * ' ...
     '(C_total + T_total + M_total + aPSC_total + V_T.MDSC) * ' ...
     '(1 + V_T.VEGF / VEGF_norm_50))'], 'repeatedAssignment');
 
+addrule(model, 'pO2_ratio = pO2 / pO2_50', 'repeatedAssignment');
+
 % HIF = inverse Hill function of pO2
 % At pO2=2.7, pO2_50=7, n_HIF=2: HIF ≈ 0.87 (strongly hypoxic)
-addrule(model, 'HIF = 1 / (1 + (pO2 / pO2_50)^n_HIF)', 'repeatedAssignment');
+addrule(model, 'HIF = 1 / (1 + pO2_ratio^n_HIF)', 'repeatedAssignment');
 
 %% Effect 1: HIF-driven VEGF amplification (positive feedback loop)
 % New parallel reaction additive to existing k_vas_Csec*C_total

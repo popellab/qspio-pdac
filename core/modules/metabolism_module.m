@@ -67,6 +67,10 @@ glc = addparameter(model,'glc',0,'ValueUnits','micromolarity','ConstantValue',fa
 
 %% Add Hill Functions (non-constant parameters, repeatedAssignment)
 
+% Dimensionless ratio avoids SimBiology dimensional analysis error with ^n_glc_Teff
+addparameter(model,'glc_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'glc/glc_50_Teff ratio (dimensionless). Intermediate for glucose Hill function.');
+
 H_glc_Teff = addparameter(model,'H_glc_Teff',1,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Glucose availability for T cell effector function (1=full, 0=impaired). Positive Hill.');
 
@@ -84,8 +88,10 @@ addrule(model, ['glc = glc_normal * V_T.K / (V_T.K + (k_glc_tumor * C_total' ...
     ' + k_glc_immune * (T_total + M_total + aPSC_total + V_T.MDSC + V_T.NK))' ...
     ' * (1 + V_T.VEGF / VEGF_norm_50))'], 'repeatedAssignment');
 
+addrule(model, 'glc_ratio = glc / glc_50_Teff', 'repeatedAssignment');
+
 % Positive Hill: 1 = full T cell function, 0 = impaired
-addrule(model, 'H_glc_Teff = glc^n_glc_Teff / (glc_50_Teff^n_glc_Teff + glc^n_glc_Teff)', 'repeatedAssignment');
+addrule(model, 'H_glc_Teff = glc_ratio^n_glc_Teff / (1 + glc_ratio^n_glc_Teff)', 'repeatedAssignment');
 
 % Lactate M2 polarization drive
 addrule(model, 'H_lac_M2 = V_T.lactate / (lac_50_M2 + V_T.lactate)', 'repeatedAssignment');

@@ -25,9 +25,11 @@ parse(p, simBaseline, simScenario, scenario_id, varargin{:});
 time_units = p.Results.time_units;
 
 %% Setup
-time = simScenario.time;
+time_base = simBaseline.time;
+time_tx = simScenario.time;
 if strcmp(time_units, 'weeks')
-    time = time / 7;
+    time_base = time_base / 7;
+    time_tx = time_tx / 7;
     time_label = 'Time (weeks)';
 else
     time_label = 'Time (days)';
@@ -59,19 +61,19 @@ if isempty(data_tx) || all(data_tx.Data == 0)
 else
     ylabel_str = 'GVAX Cells';
 end
-plot_panel(time, data_base, data_tx, colors, 'Treatment Input', ylabel_str, time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
+plot_panel(time_base, time_tx, data_base, data_tx, colors, 'Treatment Input', ylabel_str, time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
 
 %% Panel 2: APC Activation (Injection Site)
 nexttile; hold on; box on;
 data_base = select(simBaseline, {'Name', 'mAPC', 'Compartment', 'V_ID'});
 data_tx = select(simScenario, {'Name', 'mAPC', 'Compartment', 'V_ID'});
-plot_panel(time, data_base, data_tx, colors, 'moDC Activation (Inj. Site)', 'mAPC (cells)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
+plot_panel(time_base, time_tx, data_base, data_tx, colors, 'moDC Activation (Inj. Site)', 'mAPC (cells)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
 
 %% Panel 3: T Cell Infiltration
 nexttile; hold on; box on;
 data_base = select(simBaseline, {'Name', 'CD8', 'Compartment', 'V_T'});
 data_tx = select(simScenario, {'Name', 'CD8', 'Compartment', 'V_T'});
-plot_panel(time, data_base, data_tx, colors, 'T Cell Infiltration', 'CD8 (cells)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
+plot_panel(time_base, time_tx, data_base, data_tx, colors, 'T Cell Infiltration', 'CD8 (cells)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
 
 %% Panel 4: CD8/Treg Ratio
 nexttile; hold on; box on;
@@ -82,8 +84,8 @@ treg_tx = select(simScenario, {'Name', 'Treg', 'Compartment', 'V_T'});
 if ~isempty(cd8_base) && ~isempty(treg_base)
     ratio_base = cd8_base.Data ./ max(treg_base.Data, 1);
     ratio_tx = cd8_tx.Data ./ max(treg_tx.Data, 1);
-    semilogy(time, ratio_base, '--', 'Color', colors.baseline, 'LineWidth', LW);
-    semilogy(time, ratio_tx, '-', 'Color', colors.treatment, 'LineWidth', LW);
+    semilogy(time_base, ratio_base, '--', 'Color', colors.baseline, 'LineWidth', LW);
+    semilogy(time_tx, ratio_tx, '-', 'Color', colors.treatment, 'LineWidth', LW);
     yline(1, 'k:', 'LineWidth', 1.5);
     add_fold_change(ratio_base, ratio_tx, LABEL_SIZE);
 end
@@ -97,15 +99,15 @@ grid on; set(gca, 'GridAlpha', 0.3);
 nexttile; hold on; box on;
 data_base = select(simBaseline, {'Name', 'ECM', 'Compartment', 'V_T'});
 data_tx = select(simScenario, {'Name', 'ECM', 'Compartment', 'V_T'});
-plot_panel(time, data_base, data_tx, colors, 'Stromal Barrier', 'ECM (nmol)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
+plot_panel(time_base, time_tx, data_base, data_tx, colors, 'Stromal Barrier', 'ECM (nmol)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
 
 %% Panel 6: Tumor Outcome
 nexttile; hold on; box on;
 data_base = select(simBaseline, {'Name', 'C1'});
 data_tx = select(simScenario, {'Name', 'C1'});
 if ~isempty(data_base) && ~isempty(data_tx)
-    semilogy(time, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', LW, 'DisplayName', 'Baseline');
-    semilogy(time, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', LW, 'DisplayName', 'Treatment');
+    semilogy(time_base, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', LW, 'DisplayName', 'Baseline');
+    semilogy(time_tx, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', LW, 'DisplayName', 'Treatment');
     legend('Location', 'best', 'FontSize', TICK_SIZE);
     % Show reduction
     reduction = (1 - data_tx.Data(end) / data_base.Data(end)) * 100;
@@ -125,14 +127,14 @@ sgtitle('GVAX + Nivolumab: Mechanism of Action', 'FontSize', 20, 'FontWeight', '
 end
 
 
-function plot_panel(time, data_base, data_tx, colors, title_str, ylabel_str, xlabel_str, use_log, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE)
+function plot_panel(time_base, time_tx, data_base, data_tx, colors, title_str, ylabel_str, xlabel_str, use_log, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE)
     if ~isempty(data_base) && ~isempty(data_tx)
         if use_log
-            semilogy(time, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', LW);
-            semilogy(time, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', LW);
+            semilogy(time_base, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', LW);
+            semilogy(time_tx, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', LW);
         else
-            plot(time, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', LW);
-            plot(time, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', LW);
+            plot(time_base, data_base.Data, '--', 'Color', colors.baseline, 'LineWidth', LW);
+            plot(time_tx, data_tx.Data, '-', 'Color', colors.treatment, 'LineWidth', LW);
         end
         add_fold_change(data_base.Data, data_tx.Data, LABEL_SIZE);
     else

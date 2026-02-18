@@ -151,9 +151,13 @@ if ~is_baseline && isfield(scenario, 'dosing') && isfield(scenario.dosing, 'drug
     dosing_cfg = scenario.dosing;
     drugs = dosing_cfg.drugs;
     if ischar(drugs), drugs = {drugs}; end
+    if isempty(drugs) || (iscell(drugs) && all(cellfun(@isempty, drugs)))
+        drugs = {};
+    end
     % Promote to top-level for downstream use
     scenario.drugs = drugs;
 
+    if ~isempty(drugs)
     if verbose
         fprintf('Configuring dosing: %s\n', strjoin(drugs, ', '));
     end
@@ -199,6 +203,7 @@ if ~is_baseline && isfield(scenario, 'dosing') && isfield(scenario.dosing, 'drug
     end
 
     dose_schedule = schedule_dosing(drugs_for_dosing, dosing_args{:});
+    end % ~isempty(drugs)
 end
 
 %% Configure simulation time

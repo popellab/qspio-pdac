@@ -14,6 +14,12 @@ catch
     newUnit('cell',u.molecule);
 end
 
+% Add 'meter_mercury' unit so 'millimeter_mercury' (milli prefix) resolves
+if (isempty(sbioshowunits('meter_mercury')))
+    mmHg_base = sbiounit('meter_mercury','molecule');
+    sbioaddtolibrary(mmHg_base);
+end
+
 % Add 'mU' unit to SimBiology and Symbolic Toolboxes
 mU_unit = sbiounit('mU','mole/liter');
 sbioaddtolibrary(mU_unit);
