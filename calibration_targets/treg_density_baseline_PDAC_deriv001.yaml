@@ -34,10 +34,10 @@ observable:
     reference_db_names:
     source_tag:
   - name: pdac_cellularity_fraction
-    value: 0.25
+    value: 0.15
     units: dimensionless
     biological_basis: |
-      Fraction of PDAC tumor area occupied by cancer cells (~25%), remainder is stroma.
+      Fraction of PDAC tumor area occupied by cancer cells (~15%), remainder is stroma.
     source_type: reference_db
     reference_db_name: pdac_cellularity_fraction
     reference_db_names:

@@ -63,10 +63,10 @@ observable:
     reference_db_names:
     source_tag:
   - name: cellularity_fraction
-    value: 0.25
+    value: 0.15
     units: dimensionless
     biological_basis: |
-      Fraction of PDAC tumor cross-sectional area occupied by cancer cells versus stroma and other components. Value taken directly from the curated reference value pdac_cellularity_fraction, which integrates histopathologic estimates of PDAC cellularity (~25%) in resectable tumors.
+      Fraction of PDAC tumor cross-sectional area occupied by cancer cells versus stroma and other components. Value taken directly from the curated reference value pdac_cellularity_fraction, which integrates histopathologic estimates of PDAC cellularity (~15%) in resectable tumors.
     source_type: reference_db
     reference_db_name: pdac_cellularity_fraction
     reference_db_names:

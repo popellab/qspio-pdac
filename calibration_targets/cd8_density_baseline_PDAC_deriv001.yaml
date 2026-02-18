@@ -62,10 +62,10 @@ observable:
     reference_db_names:
     source_tag:
   - name: pdac_cellularity_fraction
-    value: 0.25
+    value: 0.15
     units: dimensionless
     biological_basis: |
-      From reference DB entry 'pdac_cellularity_fraction', representing the approximate fraction of PDAC tumor volume occupied by cancer cells (~25%) versus stroma (~75%). This is used to scale from cancer-cell cross-sectional area to total tumor cross-sectional area in tissue sections.
+      From reference DB entry 'pdac_cellularity_fraction', representing the approximate fraction of PDAC tumor volume occupied by cancer cells (~15%) versus stroma (~85%). This is used to scale from cancer-cell cross-sectional area to total tumor cross-sectional area in tissue sections.
     source_type: reference_db
     reference_db_name: pdac_cellularity_fraction
     reference_db_names:
