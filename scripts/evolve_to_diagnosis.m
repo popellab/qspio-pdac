@@ -172,10 +172,22 @@ if ~isempty(target_diameter)
             model_out = copyobj(model);
             success = false;
             return
-        else
-            fprintf('DEBUG: Target diameter reached at day %.1f (diameter: %.2f cm, target: %.2f cm)\n', ...
-                simData.Time(idx), diam_cm(idx), target_diameter);
         end
+
+        % Check minimum evolution time (biologically implausible if too fast)
+        % PDAC doubling times are 26-500+ days; ~12 doublings from 1e6 cells
+        % to 3.2 cm means <180 days is not biologically plausible
+        min_evolution_days = 180;  % 6 months minimum
+        if simData.Time(idx) < min_evolution_days
+            fprintf('DEBUG: Target diameter reached too quickly (day %.1f < %d) - REJECTING simulation\n', ...
+                simData.Time(idx), min_evolution_days);
+            model_out = copyobj(model);
+            success = false;
+            return
+        end
+
+        fprintf('DEBUG: Target diameter reached at day %.1f (diameter: %.2f cm, target: %.2f cm)\n', ...
+            simData.Time(idx), diam_cm(idx), target_diameter);
     else
         % Cannot determine tumor diameter without C1 - reject if target diameter was specified
         fprintf('DEBUG: Could not find C1 in simulation data - cannot verify target diameter - REJECTING\n');

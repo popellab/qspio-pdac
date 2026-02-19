@@ -19,11 +19,14 @@ Output:
     results/morris_sensitivity/   - CSV rankings and raw results
 """
 
+import json
+import pickle
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import torch
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -49,6 +52,11 @@ SEED = 2025
 
 # NaN filtering threshold: drop outputs where >50% of sims produce NaN
 NAN_THRESHOLD = 0.50
+
+# Restriction estimator: set to path to pre-filter DOE using trained classifier
+# Run workflows/restriction_estimator.py first to generate these artifacts
+RESTRICTION_ESTIMATOR_DIR = None  # e.g., Path('cache/restriction_estimator')
+OVERSAMPLE_FACTOR = 3             # Generate 3x trajectories, filter down to N_TRAJECTORIES
 
 # Visualization
 TOP_N_PARAMS = 20         # Show top-N params in bar plots
@@ -95,18 +103,82 @@ problem = {
 print(f"   SALib problem: {n_params} variables, bounds in log10-space")
 
 # ============================================================================
-# 2. Generate Morris DOE matrix
+# 2. Generate Morris DOE matrix (with optional classifier pre-filtering)
 # ============================================================================
-print(f"\n2. Generating Morris DOE (r={N_TRAJECTORIES}, p={NUM_LEVELS})...")
-X_log10 = morris_sampler.sample(problem, N=N_TRAJECTORIES, num_levels=NUM_LEVELS, seed=SEED)
-n_sims = X_log10.shape[0]
-expected_sims = N_TRAJECTORIES * (n_params + 1)
-print(f"   DOE matrix shape: {X_log10.shape}")
-print(f"   Total simulations: {n_sims} (expected: {expected_sims})")
+if RESTRICTION_ESTIMATOR_DIR is not None:
+    re_dir = Path(RESTRICTION_ESTIMATOR_DIR)
+    n_generate = N_TRAJECTORIES * OVERSAMPLE_FACTOR
+    print(f"\n2. Generating Morris DOE with classifier pre-filtering...")
+    print(f"   Oversampling: {n_generate} trajectories (x{OVERSAMPLE_FACTOR}), target {N_TRAJECTORIES}")
 
-# Transform from log10-space to original parameter space
-theta = 10.0 ** X_log10
-print(f"   Transformed to original space: theta range [{theta.min():.2e}, {theta.max():.2e}]")
+    # Load restriction estimator artifacts
+    print(f"   Loading classifier from {re_dir}/...")
+    with open(re_dir / 'restricted_prior.pkl', 'rb') as f:
+        restricted_prior = pickle.load(f)
+    with open(re_dir / 'metadata.json', 'r') as f:
+        re_metadata = json.load(f)
+    print(f"   Restriction estimator: NaN rate {re_metadata['nan_rate_unrestricted']:.1%} -> "
+          f"{re_metadata['nan_rate_restricted']:.1%}")
+
+    # Extract the accept/reject function from the RestrictedPrior
+    accept_reject_fn = restricted_prior._accept_reject_fn
+
+    # Generate oversampled DOE
+    X_log10_full = morris_sampler.sample(problem, N=n_generate, num_levels=NUM_LEVELS, seed=SEED)
+    traj_size = n_params + 1
+    n_generated_trajs = X_log10_full.shape[0] // traj_size
+    print(f"   Generated {n_generated_trajs} trajectories ({X_log10_full.shape[0]} points)")
+
+    # Predict validity for all DOE points using the classifier
+    theta_full = 10.0 ** X_log10_full  # original space
+    theta_tensor = torch.tensor(theta_full, dtype=torch.float32)
+
+    with torch.no_grad():
+        predictions = accept_reject_fn(theta_tensor)  # True = valid
+
+    # Filter: keep only trajectories where ALL points are predicted valid
+    kept_trajs = []
+    for t in range(n_generated_trajs):
+        start = t * traj_size
+        end = start + traj_size
+        if predictions[start:end].all():
+            kept_trajs.append(t)
+
+    print(f"   Classifier prediction: {predictions.sum().item()}/{len(predictions)} points valid")
+    print(f"   Complete valid trajectories: {len(kept_trajs)}/{n_generated_trajs}")
+
+    if len(kept_trajs) < N_TRAJECTORIES:
+        print(f"   WARNING: Only {len(kept_trajs)} valid trajectories (need {N_TRAJECTORIES})")
+        print(f"   Using all {len(kept_trajs)} valid trajectories. Consider increasing OVERSAMPLE_FACTOR.")
+        selected_trajs = kept_trajs
+    else:
+        selected_trajs = kept_trajs[:N_TRAJECTORIES]
+        print(f"   Selected first {N_TRAJECTORIES} valid trajectories")
+
+    # Rebuild DOE from selected trajectories
+    selected_rows = []
+    for t in selected_trajs:
+        start = t * traj_size
+        end = start + traj_size
+        selected_rows.extend(range(start, end))
+
+    X_log10 = X_log10_full[selected_rows]
+    theta = theta_full[selected_rows]
+    n_sims = X_log10.shape[0]
+    print(f"   Pre-filtered DOE: {n_sims} simulations ({len(selected_trajs)} trajectories)")
+
+else:
+    print(f"\n2. Generating Morris DOE (r={N_TRAJECTORIES}, p={NUM_LEVELS})...")
+    X_log10 = morris_sampler.sample(problem, N=N_TRAJECTORIES, num_levels=NUM_LEVELS, seed=SEED)
+    n_sims = X_log10.shape[0]
+    expected_sims = N_TRAJECTORIES * (n_params + 1)
+    print(f"   DOE matrix shape: {X_log10.shape}")
+    print(f"   Total simulations: {n_sims} (expected: {expected_sims})")
+
+    # Transform from log10-space to original parameter space
+    theta = 10.0 ** X_log10
+
+print(f"   Theta range [{theta.min():.2e}, {theta.max():.2e}]")
 
 # ============================================================================
 # 3. Run simulations via QSPSimulator
@@ -408,6 +480,8 @@ print("\n" + "=" * 80)
 print("MORRIS SENSITIVITY ANALYSIS COMPLETE")
 print("=" * 80)
 print(f"\n  Parameters:          {n_params}")
+if RESTRICTION_ESTIMATOR_DIR is not None:
+    print(f"  Pre-filtering:       classifier from {RESTRICTION_ESTIMATOR_DIR}")
 print(f"  Trajectories:        {n_good_trajs} (of {n_trajectories_total} generated)")
 print(f"  Total simulations:   {X_filtered.shape[0]} (after NaN filtering)")
 print(f"  Targets analyzed:    {len(kept_target_names)}/{len(target_names)}")
