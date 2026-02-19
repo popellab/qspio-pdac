@@ -122,6 +122,7 @@ test_nivolumab_module
 ├── metadata/           # Reusable utilities (simulation pooling, parameter management)
 ├── metadata-storage/   # Calibration targets (YAMLs + derived CSVs)
 ├── notes/              # Working notes, changelog, and planning documents
+├── presentations/      # Marp markdown slides for lab meetings
 ├── tests/              # Python test suite (pytest)
 ├── startup.m           # Environment setup
 └── CLAUDE.md           # Development guide

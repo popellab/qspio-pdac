@@ -57,6 +57,7 @@ source .venv/bin/activate  # Activate virtual environment
   - MATLAB utilities for parameter management
   - Prior generation and loading functions
 - `notes/` - Working notes and planning documents
+- `presentations/` - Marp markdown slides (build with `npx @marp-team/marp-cli --no-stdin`)
 - `tests/` - Python test suite (pytest)
 - `startup.m` - MATLAB environment setup
 
