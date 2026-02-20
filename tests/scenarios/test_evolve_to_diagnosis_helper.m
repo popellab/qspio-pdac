@@ -104,6 +104,32 @@ if success
     end
 end
 
+%% Test: evolve_to_diagnosis without explicit TargetDiameter or variant
+% This mimics the batch_worker.m path where initial_tumour_diameter is NOT
+% in the priors (and thus not in the variant). The function must fall back
+% to reading initial_tumour_diameter from the model parameters.
+fprintf('\n--- Test: model-parameter fallback (no explicit TargetDiameter) ---\n');
+model_copy2 = copyobj(model);
+
+% Create an empty variant (mimics batch_worker when initial_tumour_diameter
+% is not in pdac_priors.csv)
+empty_variant = addvariant(model_copy2, 'empty_test_variant');
+
+[model_out2, success2, ~] = evolve_to_diagnosis(model_copy2, ...
+    'Variant', empty_variant, 'Debug', true);
+
+fprintf('TEST_OUTPUT:fallback_success=%d\n', success2);
+
+if success2
+    % Verify it used the model's initial_tumour_diameter (3.2 cm)
+    V_T_obj2 = sbioselect(model_out2, 'Type', 'compartment', 'Name', 'V_T');
+    V_T_val2 = V_T_obj2.Capacity;
+    diam2 = (6.0 * V_T_val2 / pi)^(1/3);
+    fprintf('TEST_OUTPUT:fallback_diam_cm=%.4f\n', diam2);
+    fprintf('TEST_OUTPUT:fallback_V_T_mL=%.6e\n', V_T_val2);
+end
+delete(model_copy2);
+
 fprintf('MATLAB_DONE\n');
 end
 

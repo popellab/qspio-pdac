@@ -224,3 +224,29 @@ class TestEvolveTodiagnosisScale:
             f"Cancer cell density = {d:.0f} cells/mm³ "
             f"(expected 1e3-1e7)"
         )
+
+    # --- Fallback path test (mimics batch_worker.m) ---
+
+    def test_model_parameter_fallback_succeeds(self, matlab_outputs):
+        """evolve_to_diagnosis should reach target diameter when reading
+        initial_tumour_diameter from the model (not the variant).
+
+        This mimics the batch_worker.m path where initial_tumour_diameter
+        is not in pdac_priors.csv and thus not in the variant. Regression
+        test for the bug where removing the parameter from priors caused
+        evolve_to_diagnosis to fall back to a fixed 365-day evolution.
+        """
+        assert matlab_outputs.get("fallback_success", 0) == 1, (
+            "evolve_to_diagnosis failed when initial_tumour_diameter is "
+            "not in the variant. The model-parameter fallback may be broken."
+        )
+
+    def test_model_parameter_fallback_diameter(self, matlab_outputs):
+        """Fallback path should reach the correct target diameter (~3.2 cm)."""
+        if matlab_outputs.get("fallback_success", 0) != 1:
+            pytest.skip("Fallback evolution did not succeed")
+        diam = matlab_outputs["fallback_diam_cm"]
+        assert 3.0 <= diam < 5.0, (
+            f"Fallback diameter = {diam:.2f} cm "
+            f"(expected ~3.2 cm from model parameter)"
+        )
