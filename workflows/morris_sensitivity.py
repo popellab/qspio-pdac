@@ -40,18 +40,19 @@ from qsp_hpc import QSPSimulator
 # ============================================================================
 
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
-CALIBRATION_TARGETS_DIR = 'calibration_targets'
+CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
+SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-MODEL_VERSION = 'morris_screening_v1'
-MODEL_DESCRIPTION = 'Morris screening: 175 params, 47 calibration targets, baseline scenario'
+MODEL_VERSION = 'morris_screening_v2'
+MODEL_DESCRIPTION = 'Morris screening: 175 params, 31 calibration targets, baseline scenario'
 
-N_TRAJECTORIES = 20       # r=20 trajectories -> 20*(175+1) = 3520 sims
+N_TRAJECTORIES = 4        # How many to simulate THIS run (increase progressively: 2 → 5 → 20 → 50)
+N_TRAJECTORIES_MAX = 50   # Pre-generate this many trajectories; DOE is stable across runs
 NUM_LEVELS = 4            # p=4 levels in the Morris grid
+MAX_TASKS = 40            # Parallel SLURM array tasks
 SEED = 2025
-
-# NaN filtering threshold: drop outputs where >50% of sims produce NaN
-NAN_THRESHOLD = 0.50
+CACHE_DIR = Path('morris-cache')
 
 # Restriction estimator: set to path to pre-filter DOE using trained classifier
 # Run workflows/restriction_estimator.py first to generate these artifacts
@@ -105,6 +106,7 @@ print(f"   SALib problem: {n_params} variables, bounds in log10-space")
 # ============================================================================
 # 2. Generate Morris DOE matrix (with optional classifier pre-filtering)
 # ============================================================================
+
 if RESTRICTION_ESTIMATOR_DIR is not None:
     re_dir = Path(RESTRICTION_ESTIMATOR_DIR)
     n_generate = N_TRAJECTORIES * OVERSAMPLE_FACTOR
@@ -168,12 +170,47 @@ if RESTRICTION_ESTIMATOR_DIR is not None:
     print(f"   Pre-filtered DOE: {n_sims} simulations ({len(selected_trajs)} trajectories)")
 
 else:
-    print(f"\n2. Generating Morris DOE (r={N_TRAJECTORIES}, p={NUM_LEVELS})...")
-    X_log10 = morris_sampler.sample(problem, N=N_TRAJECTORIES, num_levels=NUM_LEVELS, seed=SEED)
+    # Generate the full DOE matrix (N_TRAJECTORIES_MAX) and cache it.
+    # On subsequent runs, load from cache so the first k trajectories are always
+    # the same — this enables progressive simulation (2 → 5 → 20 → 50).
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    doe_file = CACHE_DIR / 'doe_matrix.npy'
+    doe_meta_file = CACHE_DIR / 'doe_metadata.json'
+
+    if doe_file.exists():
+        X_log10_full = np.load(doe_file)
+        with open(doe_meta_file, 'r') as f:
+            doe_meta = json.load(f)
+        n_max_cached = doe_meta['n_trajectories_max']
+        print(f"\n2. Loaded cached DOE matrix ({n_max_cached} trajectories from {doe_file})")
+
+        if N_TRAJECTORIES_MAX > n_max_cached:
+            print(f"   WARNING: N_TRAJECTORIES_MAX={N_TRAJECTORIES_MAX} > cached {n_max_cached}")
+            print(f"   Regenerating DOE with {N_TRAJECTORIES_MAX} trajectories...")
+            X_log10_full = morris_sampler.sample(
+                problem, N=N_TRAJECTORIES_MAX, num_levels=NUM_LEVELS, seed=SEED
+            )
+            np.save(doe_file, X_log10_full)
+            doe_meta = {'n_trajectories_max': N_TRAJECTORIES_MAX, 'num_levels': NUM_LEVELS, 'seed': SEED}
+            with open(doe_meta_file, 'w') as f:
+                json.dump(doe_meta, f)
+    else:
+        print(f"\n2. Generating Morris DOE (r_max={N_TRAJECTORIES_MAX}, p={NUM_LEVELS})...")
+        X_log10_full = morris_sampler.sample(
+            problem, N=N_TRAJECTORIES_MAX, num_levels=NUM_LEVELS, seed=SEED
+        )
+        np.save(doe_file, X_log10_full)
+        doe_meta = {'n_trajectories_max': N_TRAJECTORIES_MAX, 'num_levels': NUM_LEVELS, 'seed': SEED}
+        with open(doe_meta_file, 'w') as f:
+            json.dump(doe_meta, f)
+        print(f"   Saved DOE matrix to {doe_file}")
+
+    # Take the first N_TRAJECTORIES trajectories for this run
+    traj_size = n_params + 1
+    n_rows = N_TRAJECTORIES * traj_size
+    X_log10 = X_log10_full[:n_rows]
     n_sims = X_log10.shape[0]
-    expected_sims = N_TRAJECTORIES * (n_params + 1)
-    print(f"   DOE matrix shape: {X_log10.shape}")
-    print(f"   Total simulations: {n_sims} (expected: {expected_sims})")
+    print(f"   Using first {N_TRAJECTORIES}/{N_TRAJECTORIES_MAX} trajectories ({n_sims} sims)")
 
     # Transform from log10-space to original parameter space
     theta = 10.0 ** X_log10
@@ -181,22 +218,61 @@ else:
 print(f"   Theta range [{theta.min():.2e}, {theta.max():.2e}]")
 
 # ============================================================================
-# 3. Run simulations via QSPSimulator
+# 3. Run simulations via QSPSimulator (with trajectory-level caching)
 # ============================================================================
 print(f"\n3. Setting up QSPSimulator...")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
     calibration_targets=CALIBRATION_TARGETS_DIR,
+    species_units_file=SPECIES_UNITS_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
     model_description=MODEL_DESCRIPTION,
     scenario=SCENARIO,
     project_root=Path('.').resolve(),
+    max_tasks=MAX_TASKS,
     verbose=True,
 )
 
-print(f"\n   Running {n_sims} simulations...")
-Y = sim.simulate_with_parameters(theta, pool_suffix='morris_doe')
+# Check cache for previously simulated trajectories
+results_file = CACHE_DIR / 'results.npz'
+traj_size = n_params + 1
+
+if results_file.exists():
+    cached = np.load(results_file)
+    Y_cached = cached['Y']
+    n_cached_rows = Y_cached.shape[0]
+    n_cached_trajs = n_cached_rows // traj_size
+    print(f"   Found cached results: {n_cached_trajs} trajectories ({n_cached_rows} sims)")
+else:
+    Y_cached = None
+    n_cached_trajs = 0
+    print(f"   No cached results found")
+
+if N_TRAJECTORIES <= n_cached_trajs:
+    # All requested trajectories already simulated
+    Y = Y_cached[:n_rows]
+    print(f"   All {N_TRAJECTORIES} trajectories already cached — no new simulations needed")
+else:
+    # Simulate only the new trajectories
+    n_new_start = n_cached_trajs * traj_size
+    theta_new = theta[n_new_start:]
+    n_new_sims = theta_new.shape[0]
+    n_new_trajs = N_TRAJECTORIES - n_cached_trajs
+    print(f"   Simulating {n_new_trajs} new trajectories ({n_new_sims} sims)...")
+
+    Y_new = sim.simulate_with_parameters(theta_new, pool_suffix='morris_doe')
+
+    # Merge with cached results
+    if Y_cached is not None:
+        Y = np.vstack([Y_cached, Y_new])
+    else:
+        Y = Y_new
+
+    # Save merged results
+    np.savez(results_file, Y=Y)
+    print(f"   Saved {N_TRAJECTORIES} trajectories to cache ({Y.shape[0]} sims)")
+
 print(f"   Output matrix shape: {Y.shape}")
 
 # Get target names from the simulator's internal test statistics
@@ -204,87 +280,93 @@ target_names = sim._test_stats_df['test_statistic_id'].tolist()
 print(f"   {len(target_names)} calibration targets")
 
 # ============================================================================
-# 4. Filter outputs with high NaN rates
+# 4. Per-target NaN filtering
 # ============================================================================
-print(f"\n4. Filtering NaN outputs (threshold: {NAN_THRESHOLD * 100:.0f}%)...")
+print(f"\n4. Per-target NaN filtering...")
 
-nan_rates = np.isnan(Y).mean(axis=0)
-kept_cols = np.where(nan_rates <= NAN_THRESHOLD)[0]
-dropped_cols = np.where(nan_rates > NAN_THRESHOLD)[0]
+# Instead of dropping entire trajectories when ANY target has NaN, we filter
+# independently per target. Each target gets its own set of clean trajectories.
+# This avoids the combinatorial NaN amplification where a 0.4% per-sim NaN rate
+# causes ~50% trajectory loss with 176 sims/trajectory.
 
-print(f"   Kept:    {len(kept_cols)} targets")
-print(f"   Dropped: {len(dropped_cols)} targets (>{NAN_THRESHOLD * 100:.0f}% NaN)")
-if len(dropped_cols) > 0:
-    for j in dropped_cols:
-        print(f"      - {target_names[j]} ({nan_rates[j] * 100:.1f}% NaN)")
-
-# Subset to kept columns
-Y_kept = Y[:, kept_cols]
-kept_target_names = [target_names[j] for j in kept_cols]
-
-# Morris requires complete trajectories — drop rows with any NaN
-# Since Morris uses trajectory structure, we need to drop entire trajectories
-# Each trajectory has (n_params + 1) rows
 traj_size = n_params + 1
 n_trajectories_total = n_sims // traj_size
+MIN_TRAJECTORIES = 5  # Minimum for reliable Morris analysis
 
-# Identify which trajectories have NaN rows
-traj_has_nan = []
-for t in range(n_trajectories_total):
-    start = t * traj_size
-    end = start + traj_size
-    traj_has_nan.append(np.any(np.isnan(Y_kept[start:end])))
+# For each target, find which trajectories are fully clean
+target_clean_trajs = {}  # target_name -> list of clean trajectory indices
+for j, target_name in enumerate(target_names):
+    col = Y[:, j]
+    clean = []
+    for t in range(n_trajectories_total):
+        start = t * traj_size
+        end = start + traj_size
+        if not np.any(np.isnan(col[start:end])):
+            clean.append(t)
+    target_clean_trajs[target_name] = clean
 
-good_trajs = [t for t in range(n_trajectories_total) if not traj_has_nan[t]]
-bad_trajs = [t for t in range(n_trajectories_total) if traj_has_nan[t]]
+# Report per-target NaN rates
+print(f"   {'Target':<45s} {'Clean trajs':>12s} {'NaN rate':>10s}")
+print(f"   {'-'*45} {'-'*12} {'-'*10}")
+kept_target_names = []
+skipped_targets = []
+for j, target_name in enumerate(target_names):
+    n_clean = len(target_clean_trajs[target_name])
+    nan_rate = 1.0 - n_clean / n_trajectories_total if n_trajectories_total > 0 else 1.0
+    status = ""
+    if n_clean < MIN_TRAJECTORIES:
+        status = "  SKIPPED"
+        skipped_targets.append((target_name, n_clean))
+    else:
+        kept_target_names.append(target_name)
+    print(f"   {target_name:<45s} {n_clean:>5d}/{n_trajectories_total:<5d} {nan_rate:>9.1%}{status}")
 
-print(f"   Complete trajectories: {len(good_trajs)}/{n_trajectories_total}")
-if bad_trajs:
-    print(f"   Dropped trajectories (contain NaN): {bad_trajs}")
+print(f"\n   Targets with enough data: {len(kept_target_names)}/{len(target_names)}")
+if skipped_targets:
+    print(f"   Skipped ({len(skipped_targets)} targets, <{MIN_TRAJECTORIES} clean trajectories):")
+    for name, n in skipped_targets:
+        print(f"      - {name} ({n} clean trajectories)")
 
-# Rebuild filtered X and Y using only complete trajectories
-good_rows = []
-for t in good_trajs:
-    start = t * traj_size
-    end = start + traj_size
-    good_rows.extend(range(start, end))
-
-X_filtered = X_log10[good_rows]
-Y_filtered = Y_kept[good_rows]
-n_good_trajs = len(good_trajs)
-
-print(f"   Filtered DOE: {X_filtered.shape[0]} rows, {Y_filtered.shape[1]} outputs")
-print(f"   Effective r = {n_good_trajs}")
-
-if n_good_trajs < 5:
-    print("\n   ERROR: Too few complete trajectories for reliable Morris analysis.")
+if len(kept_target_names) == 0:
+    print("\n   ERROR: No targets have enough clean trajectories for Morris analysis.")
     print("   Consider increasing N_TRAJECTORIES or checking model stability.")
     sys.exit(1)
 
 # ============================================================================
-# 5. Morris analysis per output
+# 5. Morris analysis per output (each target uses its own clean trajectories)
 # ============================================================================
 print(f"\n5. Running Morris analysis for {len(kept_target_names)} targets...")
 
-# Update problem for filtered trajectories
-problem_filtered = {
-    'num_vars': n_params,
-    'names': param_names,
-    'bounds': log10_bounds,
-}
-
 results = {}
-for j, target_name in enumerate(kept_target_names):
+target_n_trajs = {}  # track effective trajectory count per target
+for target_name in kept_target_names:
+    j = target_names.index(target_name)
+    clean_trajs = target_clean_trajs[target_name]
+
+    # Rebuild X and Y using only this target's clean trajectories
+    good_rows = []
+    for t in clean_trajs:
+        start = t * traj_size
+        end = start + traj_size
+        good_rows.extend(range(start, end))
+
+    X_target = X_log10[good_rows]
+    Y_target = Y[good_rows, j]
+
     Si = morris_analyzer.analyze(
-        problem_filtered,
-        X_filtered,
-        Y_filtered[:, j],
+        problem,
+        X_target,
+        Y_target,
         conf_level=0.95,
         num_levels=NUM_LEVELS,
     )
     results[target_name] = Si
+    target_n_trajs[target_name] = len(clean_trajs)
 
 print(f"   Done. Analyzed {len(results)} targets.")
+traj_counts = list(target_n_trajs.values())
+print(f"   Effective trajectories: min={min(traj_counts)}, max={max(traj_counts)}, "
+      f"median={np.median(traj_counts):.0f}")
 
 # ============================================================================
 # 6. Export tabular results
@@ -303,6 +385,9 @@ for target_name, Si in results.items():
     })
     df = df.sort_values('mu_star', ascending=False)
     safe_name = target_name.replace('/', '_').replace(' ', '_')
+    # Include effective trajectory count in the filename for traceability
+    n_eff = target_n_trajs[target_name]
+    df.attrs['n_trajectories'] = n_eff
     df.to_csv(RESULTS_DIR / f'morris_{safe_name}.csv', index=False)
 
 # Summary heatmap data: (params x targets) of mu_star
@@ -378,7 +463,8 @@ for target_name, Si in results.items():
     ax.set_yticklabels([param_names[i] for i in order], fontsize=8)
     ax.invert_yaxis()
     ax.set_xlabel('$\\mu^*$ (Mean Absolute Elementary Effect)')
-    ax.set_title(f'Morris Screening: {target_name}', fontsize=11)
+    n_eff = target_n_trajs[target_name]
+    ax.set_title(f'Morris Screening: {target_name} (r={n_eff})', fontsize=11)
     ax.grid(axis='x', alpha=0.3)
     plt.tight_layout()
 
@@ -412,7 +498,8 @@ for target_name, Si in results.items():
     ax.plot([0, max_val], [0, max_val], 'k--', alpha=0.3, label='$\\sigma = \\mu^*$')
     ax.set_xlabel('$\\mu^*$ (Mean Absolute Elementary Effect)')
     ax.set_ylabel('$\\sigma$ (Std of Elementary Effects)')
-    ax.set_title(f'Morris Plot: {target_name}', fontsize=11)
+    n_eff = target_n_trajs[target_name]
+    ax.set_title(f'Morris Plot: {target_name} (r={n_eff})', fontsize=11)
     ax.legend(fontsize=8)
     ax.grid(alpha=0.3)
     plt.tight_layout()
@@ -482,9 +569,12 @@ print("=" * 80)
 print(f"\n  Parameters:          {n_params}")
 if RESTRICTION_ESTIMATOR_DIR is not None:
     print(f"  Pre-filtering:       classifier from {RESTRICTION_ESTIMATOR_DIR}")
-print(f"  Trajectories:        {n_good_trajs} (of {n_trajectories_total} generated)")
-print(f"  Total simulations:   {X_filtered.shape[0]} (after NaN filtering)")
+print(f"  Trajectories:        {N_TRAJECTORIES} generated, "
+      f"{min(traj_counts)}-{max(traj_counts)} effective (per-target NaN filtering)")
+print(f"  Total simulations:   {n_sims}")
 print(f"  Targets analyzed:    {len(kept_target_names)}/{len(target_names)}")
+if skipped_targets:
+    print(f"  Targets skipped:     {len(skipped_targets)} (<{MIN_TRAJECTORIES} clean trajectories)")
 print(f"  Figures:             {FIG_DIR}/")
 print(f"  Results:             {RESULTS_DIR}/")
 print(f"\n  Key files:")

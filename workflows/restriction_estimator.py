@@ -46,15 +46,17 @@ from qsp_sbi.priors import load_prior
 # ============================================================================
 
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
-CALIBRATION_TARGETS_DIR = 'calibration_targets'
+CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
+SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-MODEL_VERSION = 'restriction_estimator_v1'
+MODEL_VERSION = 'restriction_estimator_v2'
 MODEL_DESCRIPTION = 'Restriction estimator: learn valid/invalid boundary in prior space'
 
 N_INITIAL_SIMS = 2000        # Initial simulation round
 N_RESTRICTION_ROUNDS = 2     # Iterative refinement rounds (sample from restricted, retrain)
 N_SIMS_PER_ROUND = 500       # Simulations per refinement round
+MAX_TASKS = 40               # Parallel SLURM array tasks
 SEED = 2025
 
 SAVE_DIR = Path('cache/restriction_estimator')
@@ -79,11 +81,13 @@ print(f"\n   Setting up QSPSimulator for scenario: {SCENARIO}")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
     calibration_targets=CALIBRATION_TARGETS_DIR,
+    species_units_file=SPECIES_UNITS_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
     model_description=MODEL_DESCRIPTION,
     scenario=SCENARIO,
     project_root=Path('.').resolve(),
+    max_tasks=MAX_TASKS,
     verbose=True,
 )
 
