@@ -47,6 +47,8 @@ batch_jobs
 cache
 
 sbi-logs
+morris-cache
+results/
 
 # Generated figures
 figures/
