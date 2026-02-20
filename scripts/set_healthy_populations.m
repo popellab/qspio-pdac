@@ -171,6 +171,15 @@ for i = 1:size(cell_species, 1)
     end
 end
 
+% Set vasculature to support initial tumor cells (K = C at initialization)
+K_obj = sbioselect(model, 'Type', 'species', 'Name', 'K', 'Parent', V_T_comp);
+if ~isempty(K_obj)
+    K_obj(1).InitialAmount = tumor_cells;
+    if verbose
+        fprintf('  %-25s = %.3e cells\n', 'K (vasculature)', tumor_cells);
+    end
+end
+
 % Set ECM
 ECM_species = sbioselect(model, 'Type', 'species', 'Name', 'ECM');
 if ~isempty(ECM_species)

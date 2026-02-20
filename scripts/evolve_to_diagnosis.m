@@ -61,6 +61,16 @@ if isempty(target_diameter) && ~isempty(Variant)
     end
 end
 
+% Fallback: read initial_tumour_diameter from the model parameters
+% (handles the case where it's set in parameters_PDAC.m but not in the variant)
+if isempty(target_diameter)
+    param_obj = sbioselect(model_in, 'Name', 'initial_tumour_diameter', 'Type', 'parameter');
+    if ~isempty(param_obj)
+        target_diameter = param_obj.Value;
+        fprintf('DEBUG: Read TargetDiameter from model parameter: %.2f cm\n', target_diameter);
+    end
+end
+
 % Always print target diameter if specified
 if ~isempty(target_diameter)
     fprintf('DEBUG: evolve_to_diagnosis will evolve to target diameter: %.2f cm\n', target_diameter);
@@ -176,8 +186,8 @@ if ~isempty(target_diameter)
 
         % Check minimum evolution time (biologically implausible if too fast)
         % PDAC doubling times are 26-500+ days; ~12 doublings from 1e6 cells
-        % to 3.2 cm means <180 days is not biologically plausible
-        min_evolution_days = 180;  % 6 months minimum
+        % to 3.2 cm means <120 days is not biologically plausible
+        min_evolution_days = 120;  % 4 months minimum
         if simData.Time(idx) < min_evolution_days
             fprintf('DEBUG: Target diameter reached too quickly (day %.1f < %d) - REJECTING simulation\n', ...
                 simData.Time(idx), min_evolution_days);

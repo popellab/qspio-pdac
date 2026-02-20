@@ -71,7 +71,7 @@ params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
 
 %% Cancer Parameters
 % Chemotherapy-sensitive cancer clone parameters
-params.k_C1_growth.Value = 0.0066;
+params.k_C1_growth.Value = 0.010;
 params.k_C1_growth.Units = '1/day';
 params.k_C1_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
 params.k_C1_death.Value = 0.003;
@@ -79,7 +79,7 @@ params.k_C1_death.Units = '1/day';
 params.k_C1_death.Notes = '(Palsson 2013, PMID: 24074340)';
 
 % Chemotherapy-resistant cancer clone parameters
-params.k_C2_growth.Value = 0.0066;
+params.k_C2_growth.Value = 0.010;
 params.k_C2_growth.Units = '1/day';
 params.k_C2_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
 params.k_C2_death.Value = 0.0001;
@@ -1824,15 +1824,24 @@ params.ECM_max.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
 % Literature reports stromal fraction 50-80% in PDAC; this maps to f_ECM ~ 0.5-0.8
 
 % Fraction of max ECM for 50% carrying capacity inhibition
-params.f_ECM_50_Kmax.Value = 0.2;  % 20% of max desmoplasia
+params.f_ECM_50_Kmax.Value = 0.5;  % 50% of max desmoplasia
 params.f_ECM_50_Kmax.Units = 'dimensionless';
-params.f_ECM_50_Kmax.Notes = 'Desmoplasia severity (fraction of ECM_max) for 50% carrying capacity reduction. 0.2 = moderate desmoplasia.';
+params.f_ECM_50_Kmax.Notes = 'Desmoplasia severity (fraction of ECM_max) for 50% carrying capacity reduction. 0.5 = consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014).';
 % Derived: ECM_50_Kmax = f_ECM_50_Kmax * ECM_max (computed in module)
 params.ECM_50_Kmax.Value = [];
 params.ECM_50_Kmax.Units = 'milligram/milliliter';
 params.ECM_50_Kmax.Notes = '(derived: f_ECM_50_Kmax * ECM_max)';
 params.ECM_50_Kmax.Factors = ["f_ECM_50_Kmax", "ECM_max"];
 params.ECM_50_Kmax.Equation = 'p(1)*p(2)';
+
+% Stromal support of carrying capacity
+% CAFs provide nutrients (glutamine, lipids), growth factors (HGF, FGF, IGF)
+% k_stroma_support = 1.0: each CAF adds 1 cell to carrying capacity
+% With ~1e6 CAFs at diagnosis, this adds ~1e6 to C_max (comparable to K)
+params.k_stroma_support.Value = 1.0;
+params.k_stroma_support.Units = 'dimensionless';
+params.k_stroma_support.Notes = 'Stromal contribution to cancer carrying capacity. Each CAF adds k_stroma_support cells of carrying capacity via nutrient/growth factor provision.';
+params.k_stroma_support.derivedFrom = {'Rhim 2014 PMID: 25171127', 'Ozdemir 2014 PMID: 25417103'};
 
 % Fraction of max ECM for 50% T cell exhaustion
 params.f_ECM_50_T_exh.Value = 0.2;  % 20% of max desmoplasia
@@ -2220,6 +2229,16 @@ params.n_glc_Teff.Value = 2;
 params.n_glc_Teff.Units = 'dimensionless';
 params.n_glc_Teff.Notes = 'Hill coefficient for glucose dependence of T cell function. Moderate cooperativity — sharper threshold than n=1.';
 params.n_glc_Teff.derivedFrom = {'estimated'};
+
+% Glucose EC50 for cancer cell proliferation (Warburg-adapted)
+% Lower than glc_50_Teff (500 µM) because cancer cells express GLUT1, HK2
+% At normal glucose (1225 µM): H_glc_C = 1225/(250+1225) = 0.83 (minimal limitation)
+% At 50% depletion (612 µM): H_glc_C = 612/(250+612) = 0.71 (modest limitation)
+% At severe depletion (100 µM): H_glc_C = 100/(250+100) = 0.29 (strong limitation)
+params.glc_50_C.Value = 250;
+params.glc_50_C.Units = 'micromolarity';
+params.glc_50_C.Notes = 'Glucose EC50 for cancer cell proliferation. Lower than glc_50_Teff (500 uM) reflecting Warburg adaptation (GLUT1 overexpression).';
+params.glc_50_C.derivedFrom = {'Hay 2016 PMID: 27903985', 'Halbrook 2019 PMID: 31039303'};
 
 % Lactate secretion rate per cancer cell
 params.k_lac_Csec.Value = 5e-4;

@@ -178,6 +178,45 @@ addrule(model, 'ECM_50_T_exh = f_ECM_50_T_exh * ECM_max', 'repeatedAssignment');
 addrule(model, 'ECM_50_T_mot = f_ECM_50_T_mot * ECM_max', 'repeatedAssignment');
 addrule(model, 'ECM_50_APC_mig = f_ECM_50_APC_mig * ECM_max', 'repeatedAssignment');
 
+% ECM_50 for carrying capacity (stromal constraint on cancer growth)
+f_ECM_50_Kmax = addparameter(model,'f_ECM_50_Kmax',params.f_ECM_50_Kmax.Value,...
+    'ValueUnits',params.f_ECM_50_Kmax.Units,...
+    'Notes',params.f_ECM_50_Kmax.Notes);
+f_ECM_50_Kmax.UserData.Source = params.f_ECM_50_Kmax.Notes;
+
+ECM_50_Kmax = sbioselect(model,'Type','parameter','Name','ECM_50_Kmax');
+if isempty(ECM_50_Kmax)
+    ECM_50_Kmax = addparameter(model,'ECM_50_Kmax',params.ECM_50_Kmax.Value,...
+        'ValueUnits',params.ECM_50_Kmax.Units,'ConstantValue',false);
+end
+set(ECM_50_Kmax, 'Notes', params.ECM_50_Kmax.Notes);
+addrule(model, 'ECM_50_Kmax = f_ECM_50_Kmax * ECM_max', 'repeatedAssignment');
+
+% Stromal support of carrying capacity
+k_stroma_support = addparameter(model,'k_stroma_support',params.k_stroma_support.Value,...
+    'ValueUnits',params.k_stroma_support.Units,'ConstantValue',true,...
+    'Notes',params.k_stroma_support.Notes);
+k_stroma_support.UserData.Source = params.k_stroma_support.Notes;
+k_stroma_support.UserData.derivedFrom = params.k_stroma_support.derivedFrom;
+
+% Restructure C_max: vasculature + stromal support, minus ECM barrier
+% CAFs provide nutrients/growth factors that partially compensate for poor vasculature
+% ECM barrier is capped — stroma depletion worsens PDAC (Rhim 2014, Ozdemir 2014)
+cmaxRuleTxt = 'C_max = (V_T.K + k_stroma_support * aPSC_total) * (1 - ECM_level/(ECM_level + ECM_50_Kmax))';
+R = sbioselect(model,'Type','rule');
+didReplaceCmax = false;
+for k = 1:numel(R)
+    if contains(strrep(R(k).Rule,' ',''), 'C_max=')
+        set(R(k),'Rule', cmaxRuleTxt);
+        set(R(k),'Notes','PDAC carrying capacity: vasculature + stromal support - ECM barrier');
+        didReplaceCmax = true;
+    end
+end
+if ~didReplaceCmax
+    newRule = addrule(model, cmaxRuleTxt, 'repeatedAssignment');
+    set(newRule,'Notes','PDAC carrying capacity: vasculature + stromal support - ECM barrier');
+end
+
 % Cell volumes
 vol_qPSCcell = addparameter(model,'vol_qPSCcell',params.vol_qPSCcell.Value,'ValueUnits',params.vol_qPSCcell.Units, 'Notes', 'Volume of quiescent PSC');
 vol_qPSCcell.UserData.Source = params.vol_qPSCcell.Notes;

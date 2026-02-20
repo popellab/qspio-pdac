@@ -59,6 +59,17 @@ p = addparameter(model,'f_HIF_glycolysis',params.f_HIF_glycolysis.Value,'ValueUn
 p.UserData.Source = params.f_HIF_glycolysis.Notes;
     p.UserData.derivedFrom = params.f_HIF_glycolysis.derivedFrom;
 
+% Cancer cell glucose dependence (Warburg-adapted but still nutrient-limited)
+% Lower EC50 than immune cells — cancer cells adapted to low glucose (GLUT1 overexpression)
+glc_50_C = addparameter(model,'glc_50_C',params.glc_50_C.Value,...
+    'ValueUnits',params.glc_50_C.Units,'ConstantValue',true,...
+    'Notes',params.glc_50_C.Notes);
+glc_50_C.UserData.Source = params.glc_50_C.Notes;
+glc_50_C.UserData.derivedFrom = params.glc_50_C.derivedFrom;
+
+H_glc_C = addparameter(model,'H_glc_C',1,'ValueUnits','dimensionless',...
+    'ConstantValue',false,'Notes','Glucose limitation of cancer cell proliferation');
+
 %% Add Algebraic Parameters (quasi-steady-state)
 % Glucose equilibrates on minutes-to-hours timescale vs the model's daily timestep
 
@@ -98,6 +109,9 @@ addrule(model, 'H_lac_M2 = V_T.lactate / (lac_50_M2 + V_T.lactate)', 'repeatedAs
 
 % Lactate T cell and NK suppression (Brand 2016: 10-20 mM lactate impairs lymphocyte function)
 addrule(model, 'H_lac_Teff = V_T.lactate / (lac_50_Teff + V_T.lactate)', 'repeatedAssignment');
+
+% Glucose limitation of cancer cell proliferation (simple Hill, n=1)
+addrule(model, 'H_glc_C = glc / (glc_50_C + glc)', 'repeatedAssignment');
 
 %% Add ODE Species: Lactate
 lactate = addspecies(model.Compartment(3),'lactate',0,'InitialAmountUnits','micromolarity');
@@ -180,6 +194,15 @@ for i = 1:length(model.reaction)
         model.reaction(i).ReactionRate = [rate, '*(1-H_lac_Teff)'];
     elseif ~isempty(strfind(rate, 'k_IFNg_NK_sec'))
         model.reaction(i).ReactionRate = [rate, '*(1-H_lac_Teff)'];
+    end
+end
+
+% 10. Glucose limitation of cancer cell proliferation
+% Append * H_glc_C to cancer growth reaction
+for i = 1:length(model.reaction)
+    rate = model.reaction(i).ReactionRate;
+    if contains(rate, 'k_C1_growth') && ~contains(rate, 'H_glc_C')
+        model.reaction(i).ReactionRate = [rate, ' * H_glc_C'];
     end
 end
 

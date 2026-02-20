@@ -126,11 +126,6 @@ if isempty(k_APC_recruit0), k_APC_recruit0 = addparameter(model,'k_APC_recruit0'
 k_mAPC_death_ID = sbioselect(model,'Type','parameter','Name','k_mAPC_death_ID');
 if isempty(k_mAPC_death_ID), k_mAPC_death_ID = addparameter(model,'k_mAPC_death_ID',params.k_mAPC_death_ID.Value,'ValueUnits',params.k_mAPC_death_ID.Units); end
 
-% ECM level for half-maximal carrying capacity inhibition (PDAC stromal constraint)
-ECM_50_Kmax = sbioselect(model,'Type','parameter','Name','ECM_50_Kmax');
-if isempty(ECM_50_Kmax), ECM_50_Kmax = addparameter(model,'ECM_50_Kmax',params.ECM_50_Kmax.Value,'ValueUnits',params.ECM_50_Kmax.Units); end
-set(ECM_50_Kmax, 'Notes', params.ECM_50_Kmax.Notes);
-
 % Antigen yield per cell death and degradation/drain
 y_Ag_per_cell = sbioselect(model,'Type','parameter','Name','y_Ag_per_cell');
 if isempty(y_Ag_per_cell), y_Ag_per_cell = addparameter(model,'y_Ag_per_cell',params.y_Ag_per_cell.Value,'ValueUnits','nanomole/cell'); end
@@ -182,22 +177,6 @@ for k = 1:numel(R)
 end
 if ~didReplaceMaturation_ID
     addrule(model, maturationFluxRuleTxt_ID, 'repeatedAssignment');
-end
-
-%% ---- PDAC-specific carrying capacity with stromal constraint ----
-% Find and replace existing C_max rule with PDAC stromal constraint
-cmaxRuleTxt = 'C_max = V_T.K * (1 - ECM_level/(ECM_level + ECM_50_Kmax))';
-R = sbioselect(model,'Type','rule');
-didReplaceCmax = false;
-for k = 1:numel(R)
-    if contains(strrep(R(k).Rule,' ',''), 'C_max=')
-        set(R(k),'Rule',cmaxRuleTxt); didReplaceCmax = true;
-        set(R(k),'Notes','PDAC carrying capacity with stromal constraint');
-    end
-end
-if ~didReplaceCmax
-    newRule = addrule(model, cmaxRuleTxt, 'repeatedAssignment');
-    set(newRule,'Notes','PDAC carrying capacity with stromal constraint');
 end
 
 %% ---- Injection site GVAX cell dynamics ----

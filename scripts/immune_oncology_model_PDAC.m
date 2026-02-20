@@ -59,7 +59,7 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false)
 %% Add Modules to the Model
 % Cancer Modules
 % Initial amount is a placeholder; set_baseline_populations sets actual value from density priors
-model = cancer_module(model,'C1',params_out,1);
+model = cancer_module(model,'C1',params_out,1,'Gompertzian');
 % model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
 model = Treg_module(model,params_out);
