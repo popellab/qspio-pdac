@@ -31,7 +31,7 @@ def _get_yaml_files():
     """Collect all calibration target YAML files."""
     if not CAL_TARGETS_DIR.exists():
         return []
-    return sorted(CAL_TARGETS_DIR.glob("*.yaml"))
+    return sorted(CAL_TARGETS_DIR.rglob("*.yaml"))
 
 
 def _load_species_units():

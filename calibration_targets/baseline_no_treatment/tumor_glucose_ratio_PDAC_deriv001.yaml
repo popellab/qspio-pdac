@@ -37,14 +37,19 @@ observable:
         from Battini et al. 2017.
         """
         glc = species_dict['glc']
-        glc_normal = species_dict['glc_normal']
+        glc_normal = constants['glc_normal']
         ratio = glc / glc_normal
         return ratio.to('dimensionless')
   units: dimensionless
   species:
   - glc
-  - glc_normal
-  constants: []
+  constants:
+  - name: glc_normal
+    value: 1225
+    units: micromolarity
+    biological_basis: Normal pancreas tissue glucose concentration (Battini 2017 HR-MAS NMR)
+    source_type: reference_db
+    reference_db_name: normal_pancreas_glucose
   inputs: []
   support: positive_unbounded
   mapping_rationale: |

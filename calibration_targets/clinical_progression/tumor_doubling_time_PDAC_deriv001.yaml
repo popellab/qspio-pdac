@@ -50,7 +50,7 @@ observable:
   inputs: []
   support: positive_unbounded
   mapping_rationale: |
-    Clinical tumor volume doubling time from CT is computed by fitting exponential growth between two imaging timepoints: VDT = ln(2) / [(ln V2 - ln V1) / (t2 - t1)]. In the model, V_T.C1 (number of cancer cells in the tumor) is proportional to tumor volume under approximately constant cellularity. The observable computes a single overall VDT from the first and last simulation timepoints, matching the clinical measurement method. The scalar VDT is broadcast over the time vector for interface consistency.
+    Clinical tumor volume doubling time from CT is computed by fitting exponential growth between two imaging timepoints: VDT = ln(2) / [(ln V2 - ln V1) / (t2 - t1)]. In the model, V_T.C1 (number of cancer cells in the tumor) is proportional to tumor volume under approximately constant cellularity. The observable computes a single overall VDT from the first and last simulation timepoints over the 90-day clinical_progression scenario (untreated post-diagnosis growth), matching the clinical measurement method. A 1-day baseline snapshot is insufficient because transient immune dynamics dominate the short-term growth rate. The scalar VDT is broadcast over the time vector for interface consistency.
   experimental_denominator:
   model_denominator_species:
   unmodeled_denominator_components:
