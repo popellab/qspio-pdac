@@ -1263,13 +1263,17 @@ params.K0.Value = 1.03e4;
 params.K0.Units = 'cell';
 params.K0.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Tumour vasculature growth rate
-params.k_K_g.Value = 7.37;
+% Original HCC value: 7.37 (Xiang 2014). PDAC is hypo-vascular (MVD ~30-60/mm²
+% vs HCC ~150-300/mm²) with dense stroma compressing vessels (Olive 2009, Provenzano 2012).
+params.k_K_g.Value = 0.15;
 params.k_K_g.Units = '1/day';
-params.k_K_g.Notes = 'fitted using Xiang 2014, PMID: 24700742 DOI: 10.1158/1078-0432.CCR-13-2620';
+params.k_K_g.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC hypo-vascularity. PDAC MVD 5-10x lower than HCC.';
 % Tumour vasculature inhibition rate
-params.k_K_d.Value = 4e-5;
+% Original HCC value: 4e-5 (Xiang 2014). Increased for PDAC where desmoplastic
+% stroma compresses vessels, increasing vascular regression (Provenzano 2012, Jacobetz 2013).
+params.k_K_d.Value = 4e-4;
 params.k_K_d.Units = '1/day';
-params.k_K_d.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
+params.k_K_d.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
 params.k_vas_nabp.Value = 2.8e-4;
 params.k_vas_nabp.Units = 'picogram/cell/day';
@@ -2241,9 +2245,12 @@ params.glc_50_C.Notes = 'Glucose EC50 for cancer cell proliferation. Lower than 
 params.glc_50_C.derivedFrom = {'Hay 2016 PMID: 27903985', 'Halbrook 2019 PMID: 31039303'};
 
 % Lactate secretion rate per cancer cell
-params.k_lac_Csec.Value = 5e-4;
+% PDAC cells produce ~20.8 fmol/cell/hr (Daemen 2015)
+% = 20.8e-9 µmol/cell/hr × 24 hr/day = 5e-7 µmol/cell/day
+% Previous value 5e-4 was 1000x too high (unit conversion error: fmol vs pmol)
+params.k_lac_Csec.Value = 5e-7;
 params.k_lac_Csec.Units = 'micromole/cell/day';
-params.k_lac_Csec.Notes = 'Lactate production rate per cancer cell (Warburg metabolism). PDAC cells produce ~20-40 fmol/cell/hr lactate. 5e-4 umol/(cell*day) = 20.8 fmol/cell/hr.';
+params.k_lac_Csec.Notes = 'Lactate production rate per cancer cell (Warburg metabolism). PDAC cells produce ~20.8 fmol/cell/hr lactate = 5e-7 umol/(cell*day).';
 params.k_lac_Csec.derivedFrom = {'Daemen 2015 PMID: 26258849'};
 
 % Lactate clearance rate
