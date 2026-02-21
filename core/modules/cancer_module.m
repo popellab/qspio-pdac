@@ -102,7 +102,7 @@ function model = cancer_module(model, species_name, params, varargin)
 				addreaction(model, 'null -> V_T.VEGF', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'VEGF secretion by cancer cells');
 				addreaction(model, 'V_T.VEGF -> null', 'ReactionRate', 'k_vas_deg*V_T.VEGF', 'Notes', 'VEGF degradation');
 				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_K_g*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
-				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_K_d*V_T.K*(C_total/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
+				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_K_d*V_T.K*(max(C_total,0)/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
 				addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
 		end
 

@@ -34,7 +34,7 @@ pTCR_MHC_tot = addparameter(model,'pTCR_MHC_tot',0,'ValueUnits',params.TCR_tot.U
 % This only works with 1 MHC at the moment
 P_T = ['A_s.' Mp '/n_' Tcell_name '_clones'];
 K_D = ['k_TCR_off/k_TCR_on'];
-addrule(model,['pTCR_MHC_tot = 0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot)) '],'repeatedAssignment');
+addrule(model,['pTCR_MHC_tot = 0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(max(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot, 0)) )'],'repeatedAssignment');
 
 addrule(model,['H_' antigen_name ' = pTCR_MHC_tot/(pTCR_MHC_tot+' epitope_name '_50)'],'repeatedAssignment');
 
