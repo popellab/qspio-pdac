@@ -46,6 +46,7 @@ from qsp_hpc import QSPSimulator
 # ============================================================================
 
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
+
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SCENARIO = 'baseline_no_treatment'
@@ -53,10 +54,11 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Reuse the restriction estimator's cached simulation pool.
 # This must match the MODEL_VERSION in restriction_estimator.py.
-MODEL_VERSION = 'surrogate_sensitivity_v1'
+MODEL_VERSION = 'restriction_estimator_v4'
 MODEL_DESCRIPTION = 'Surrogate sensitivity: reuse restriction estimator simulations'
 
-N_SIMULATIONS = 5000
+N_SIMULATIONS = 2500
+OVERSAMPLE_FACTOR = 2         # Generate 2x sims to compensate for ~43% NaN rate
 MIN_SAMPLES_PER_TARGET = 10   # Skip targets with fewer valid samples
 MAX_TASKS = 40
 SEED = 2025
@@ -99,19 +101,39 @@ sim = QSPSimulator(
 )
 
 # ============================================================================
-# 2. Get simulations (from cached pool)
+# 2. Get simulations (from cached pool), with oversampling to handle NaN rows
 # ============================================================================
-print(f"\n2. Loading {N_SIMULATIONS} simulations from pool...")
+n_request = int(N_SIMULATIONS * OVERSAMPLE_FACTOR)
+print(f"\n2. Loading {n_request} simulations ({N_SIMULATIONS} x {OVERSAMPLE_FACTOR} oversample)...")
 t0 = time.time()
-theta, x = sim(N_SIMULATIONS)
+theta_raw, x_raw = sim(n_request)
 t_load = time.time() - t0
 print(f"   Loaded in {t_load:.1f}s")
-print(f"   theta shape: {theta.shape}  (N x params)")
-print(f"   x shape:     {x.shape}  (N x targets)")
+print(f"   Raw: theta {theta_raw.shape}, x {x_raw.shape}")
 
 target_names = sim._test_stats_df['test_statistic_id'].tolist()
 n_targets = len(target_names)
 print(f"   {n_targets} calibration targets")
+
+# Replace inf with NaN before filtering
+n_inf = np.isinf(x_raw).sum()
+if n_inf > 0:
+    print(f"   Replacing {n_inf} inf values with NaN")
+    x_raw[np.isinf(x_raw)] = np.nan
+
+# Drop rows where ALL targets are NaN (completely failed simulations)
+all_nan_mask = np.isnan(x_raw).all(axis=1)
+any_nan_mask = np.isnan(x_raw).any(axis=1)
+print(f"   All-NaN rows (failed sims): {all_nan_mask.sum()}/{len(all_nan_mask)} "
+      f"({all_nan_mask.mean():.1%})")
+print(f"   Any-NaN rows:               {any_nan_mask.sum()}/{len(any_nan_mask)} "
+      f"({any_nan_mask.mean():.1%})")
+
+# Keep rows that have at least one valid target
+valid_rows = ~all_nan_mask
+theta = theta_raw[valid_rows]
+x = x_raw[valid_rows]
+print(f"   Valid rows after filtering: {len(theta)}")
 
 # --- Sanity check: verify simulations are biologically plausible ---
 # Catches initialization bugs (e.g., evolve_to_diagnosis not reaching target diameter)
@@ -143,12 +165,6 @@ theta_log = np.log10(theta)
 # 3. Per-target NaN filtering
 # ============================================================================
 print(f"\n3. Per-target NaN filtering (min {MIN_SAMPLES_PER_TARGET} valid samples)...")
-
-# Treat inf as NaN so downstream filters catch them
-n_inf = np.isinf(x).sum()
-if n_inf > 0:
-    print(f"   Replacing {n_inf} inf values with NaN")
-    x[np.isinf(x)] = np.nan
 
 overall_nan_rate = np.isnan(x).any(axis=1).mean()
 print(f"   Overall row NaN rate: {overall_nan_rate:.1%}")
@@ -375,24 +391,33 @@ for frac in [0.80, 0.90, 0.95]:
     k_rf = int(np.searchsorted(cum_rf, frac)) + 1
     print(f"   {frac:.0%} cumulative importance: PRCC top-{k_prcc}, RF top-{k_rf}")
 
-# --- Repeated split-half stability (50 repeats) ---
-STABILITY_REPEATS = 50
-STABILITY_THRESHOLD = 0.85
-STABILITY_KS = [10, 15, 20, 25, 30, 35, 40, 50, 60, 80]
+# --- Permutation null test for parameter significance ---
+# For each parameter, test whether its mean |PRCC| across targets exceeds what
+# you'd see by chance if that parameter had no relationship with any output.
+# Shuffle each parameter's values independently, recompute mean |PRCC|, repeat
+# to build a null distribution.  Apply Benjamini-Hochberg FDR correction.
+PERM_REPEATS = 1000
+FDR_ALPHA = 0.05
+
+n_total = theta.shape[0]
+
+print(f"\n   Permutation null test ({PERM_REPEATS} permutations, "
+      f"FDR alpha={FDR_ALPHA})...")
 
 
-def _rank_by_mean_abs_prcc(X_log, x_obs):
-    """Compute mean |PRCC| ranking for one data split."""
-    n_p = X_log.shape[1]
+def _compute_mean_abs_prcc(X_log_in, x_in):
+    """Compute mean |PRCC| per parameter across all kept targets."""
+    n_p = X_log_in.shape[1]
     abs_prcc_accum = np.zeros(n_p)
+    n_counted = 0
     for tname in kept_targets:
         j = target_names.index(tname)
-        valid = np.isfinite(x_obs[:, j])
+        valid = np.isfinite(x_in[:, j])
         if valid.sum() < MIN_SAMPLES_PER_TARGET:
             continue
         data = np.column_stack([
-            np.apply_along_axis(stats.rankdata, 0, X_log[valid]),
-            stats.rankdata(x_obs[valid, j]),
+            np.apply_along_axis(stats.rankdata, 0, X_log_in[valid]),
+            stats.rankdata(x_in[valid, j]),
         ])
         R = np.corrcoef(data, rowvar=False)
         try:
@@ -402,64 +427,69 @@ def _rank_by_mean_abs_prcc(X_log, x_obs):
         diag = P.diagonal()
         denom = np.sqrt(np.abs(diag[:-1] * diag[-1]))
         denom = np.where(denom == 0, np.nan, denom)
-        pvals = np.clip(np.abs(-P[:-1, -1] / denom), 0, 1)
-        abs_prcc_accum += np.nan_to_num(pvals)
-    return np.argsort(abs_prcc_accum)[::-1]
+        prcc_vals = np.clip(np.abs(-P[:-1, -1] / denom), 0, 1)
+        abs_prcc_accum += np.nan_to_num(prcc_vals)
+        n_counted += 1
+    return abs_prcc_accum / max(n_counted, 1)
 
 
-n_total = theta.shape[0]
-half = n_total // 2
-stability_overlaps = {k: [] for k in STABILITY_KS}
+# Observed mean |PRCC| (already computed above, but recompute for consistency)
+observed_mean_abs_prcc = _compute_mean_abs_prcc(theta_log, x)
 
-print(f"\n   Repeated split-half stability ({STABILITY_REPEATS} repeats, "
-      f"n={half} each)...")
-for rep in range(STABILITY_REPEATS):
-    rng = np.random.default_rng(rep * 1000 + n_total)
-    idx = rng.permutation(n_total)
-    with np.errstate(invalid='ignore'):
-        ra = _rank_by_mean_abs_prcc(theta_log[idx[:half]], x[idx[:half]])
-        rb = _rank_by_mean_abs_prcc(theta_log[idx[half:]], x[idx[half:]])
-    for k in STABILITY_KS:
-        ov = len(set(ra[:k]) & set(rb[:k])) / k
-        stability_overlaps[k].append(ov)
+# Build null distribution: for each permutation, shuffle ONE parameter at a time
+# is too expensive (177 * 100 full PRCC computations).  Instead, shuffle ALL
+# sample indices (breaking theta-x correspondence) and compute null mean |PRCC|.
+# This gives a single null distribution that all parameters are compared against.
+null_mean_abs_prcc = np.zeros((PERM_REPEATS, n_params))
 
-print(f"\n   {'K':>5s}  {'Mean':>6s}  {'Std':>5s}  {'P5':>6s}  {'Median':>6s}  {'P95':>6s}")
-print(f"   {'-'*40}")
-for k in STABILITY_KS:
-    arr = np.array(stability_overlaps[k])
-    print(f"   {k:>5d}  {arr.mean():>6.1%}  {arr.std():>5.1%}  "
-          f"{np.percentile(arr, 5):>6.1%}  {np.median(arr):>6.1%}  "
-          f"{np.percentile(arr, 95):>6.1%}")
+for perm in range(PERM_REPEATS):
+    if (perm + 1) % 20 == 0:
+        print(f"      Permutation {perm + 1}/{PERM_REPEATS}...")
+    rng = np.random.default_rng(perm * 7919 + n_total)
+    # Shuffle row order of x to break the theta-x relationship
+    x_shuffled = x[rng.permutation(n_total)]
+    null_mean_abs_prcc[perm] = _compute_mean_abs_prcc(theta_log, x_shuffled)
 
-# Recommend cutoff: largest K where mean overlap >= STABILITY_THRESHOLD
-# Scan all K values from 10 to 80
-all_ks = list(range(10, min(81, n_params + 1)))
-all_mean_overlaps = {}
-for k in all_ks:
-    # Use the existing repeats for tested K values, interpolate for others
-    if k in stability_overlaps:
-        all_mean_overlaps[k] = np.mean(stability_overlaps[k])
-    # For untested K values, recompute from the last repeat's ranks
-    # (approximate — the tested K values bracket the answer)
+# p-value: fraction of null permutations where null >= observed
+perm_pvalues = np.zeros(n_params)
+for j in range(n_params):
+    perm_pvalues[j] = (np.sum(null_mean_abs_prcc[:, j] >= observed_mean_abs_prcc[j]) + 1) / (PERM_REPEATS + 1)
 
-# Find recommended K from the tested values
-recommended_k = STABILITY_KS[0]
-for k in STABILITY_KS:
-    if np.mean(stability_overlaps[k]) >= STABILITY_THRESHOLD:
-        recommended_k = k
-    else:
-        break
+# FDR correction (Benjamini-Hochberg)
+sorted_idx = np.argsort(perm_pvalues)
+pvalues_corrected = np.zeros(n_params)
+m = n_params
+cummin = 1.0
+for i in range(m - 1, -1, -1):
+    j = sorted_idx[i]
+    corrected = perm_pvalues[j] * m / (i + 1)
+    cummin = min(cummin, corrected)
+    pvalues_corrected[j] = min(cummin, 1.0)
+reject = pvalues_corrected < FDR_ALPHA
 
-print(f"\n   Recommended cutoff: top-{recommended_k} "
-      f"(last K with >={STABILITY_THRESHOLD:.0%} mean split-half overlap)")
+# Add to aggregate dataframe
+aggregate_df['perm_pvalue'] = [perm_pvalues[param_names.index(p)]
+                               for p in aggregate_df['parameter']]
+aggregate_df['perm_pvalue_fdr'] = [pvalues_corrected[param_names.index(p)]
+                                   for p in aggregate_df['parameter']]
+aggregate_df['significant'] = [reject[param_names.index(p)]
+                               for p in aggregate_df['parameter']]
 
-# Union-based recommendation: top-K in PRCC OR top-K in RF
-top_prcc_rec = set(aggregate_df.head(recommended_k)['parameter'])
-top_rf_rec = set(aggregate_df.nsmallest(recommended_k, 'rank_rf')['parameter'])
-union_rec = sorted(top_prcc_rec | top_rf_rec)
-print(f"   Union of top-{recommended_k} PRCC + RF: {len(union_rec)} parameters")
-
+# Recommended set: FDR-significant parameters
+union_rec = sorted(aggregate_df[aggregate_df['significant']]['parameter'].tolist())
 aggregate_df['in_recommended_set'] = aggregate_df['parameter'].isin(union_rec)
+
+n_sig = reject.sum()
+print(f"\n   {n_sig}/{n_params} parameters significant at FDR < {FDR_ALPHA}")
+
+print(f"\n   {'Parameter':<40s} {'|PRCC|':>8s} {'p-val':>7s} {'FDR':>7s} {'Sig':>5s}")
+print(f"   {'-'*40} {'-'*8} {'-'*7} {'-'*7} {'-'*5}")
+for _, row in aggregate_df.head(50).iterrows():
+    sig = "*" if row['significant'] else ""
+    print(f"   {row['parameter']:<40s} {row['mean_abs_prcc']:>8.4f} "
+          f"{row['perm_pvalue']:>7.3f} {row['perm_pvalue_fdr']:>7.3f} {sig:>5s}")
+
+print(f"\n   Recommended set: {len(union_rec)} parameters (FDR < {FDR_ALPHA})")
 
 # ============================================================================
 # 7. Export CSVs
@@ -516,21 +546,15 @@ agreement = {
     'top_30_overlap_count': len(top_30_prcc & top_30_rf),
     'robust_parameters': sorted(top_20_prcc & top_20_rf),
     'nonlinear_only_parameters': sorted(top_20_rf - top_20_prcc),
-    'recommended_cutoff_k': recommended_k,
     'recommended_parameters': union_rec,
     'recommended_parameters_count': len(union_rec),
     'cumulative_90pct_prcc': int(np.searchsorted(cum_prcc, 0.90)) + 1,
     'cumulative_90pct_rf': int(np.searchsorted(cum_rf, 0.90)) + 1,
-    'stability_threshold': STABILITY_THRESHOLD,
-    'stability_repeats': STABILITY_REPEATS,
-    'stability_per_k': {
-        str(k): {
-            'mean': float(np.mean(stability_overlaps[k])),
-            'std': float(np.std(stability_overlaps[k])),
-            'p5': float(np.percentile(stability_overlaps[k], 5)),
-            'p95': float(np.percentile(stability_overlaps[k], 95)),
-        }
-        for k in STABILITY_KS
+    'permutation_test': {
+        'n_permutations': PERM_REPEATS,
+        'fdr_alpha': FDR_ALPHA,
+        'n_significant': int(n_sig),
+        'significant_parameters': union_rec,
     },
     'rf_r2_per_target': {k: float(v) for k, v in rf_r2_scores.items()},
     'n_simulations': int(theta.shape[0]),
@@ -559,9 +583,9 @@ print(f"   Saved cross_method_agreement.json")
 print(f"\n8. Generating figures in {FIG_DIR}/...")
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-# --- 8a0. Cumulative importance + split-half stability ---
-print("   8a0. Cumulative importance curves...")
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+# --- 8a0. Cumulative importance + inclusion frequency ---
+print("   8a0. Cumulative importance + inclusion frequency...")
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
 
 ks = np.arange(1, n_params + 1)
 ax1.plot(ks, cum_prcc, 'steelblue', linewidth=2, label='PRCC')
@@ -573,8 +597,6 @@ for frac in [0.80, 0.90, 0.95]:
     ax1.annotate(f'{frac:.0%}: P={k_p}, RF={k_r}',
                  xy=(max(k_p, k_r), frac), fontsize=7, alpha=0.7,
                  xytext=(5, 3), textcoords='offset points')
-ax1.axvline(recommended_k, color='red', linestyle=':', alpha=0.6, linewidth=1.5,
-            label=f'Recommended K={recommended_k}')
 ax1.set_xlabel('Number of parameters (ranked)')
 ax1.set_ylabel('Cumulative fraction of total importance')
 ax1.set_title('Cumulative Importance (Scree-Style)')
@@ -582,25 +604,26 @@ ax1.legend(fontsize=8)
 ax1.set_xlim(1, min(100, n_params))
 ax1.grid(alpha=0.3)
 
-# Split-half overlap curve (multi-fold with confidence band)
-stab_ks = np.array(STABILITY_KS)
-stab_means = np.array([np.mean(stability_overlaps[k]) for k in STABILITY_KS])
-stab_p5 = np.array([np.percentile(stability_overlaps[k], 5) for k in STABILITY_KS])
-stab_p95 = np.array([np.percentile(stability_overlaps[k], 95) for k in STABILITY_KS])
-ax2.plot(stab_ks, stab_means, 'steelblue', linewidth=2, marker='o', markersize=4)
-ax2.fill_between(stab_ks, stab_p5, stab_p95, color='steelblue', alpha=0.15,
-                 label='5th–95th percentile')
-ax2.axhline(STABILITY_THRESHOLD, color='red', linestyle='--', alpha=0.5,
-            label=f'{STABILITY_THRESHOLD:.0%} threshold')
-ax2.axvline(recommended_k, color='red', linestyle=':', alpha=0.6, linewidth=1.5,
-            label=f'Recommended K={recommended_k}')
-ax2.set_xlabel('Top-K parameters')
-ax2.set_ylabel('Split-half overlap fraction')
-ax2.set_title(f'Split-Half Ranking Stability\n'
-              f'({STABILITY_REPEATS} repeats, n={half} each)')
+# Per-parameter significance (permutation null) bar chart
+top_50 = aggregate_df.head(50)
+fdr_vals = top_50['perm_pvalue_fdr'].values
+names_50 = top_50['parameter'].values
+y_pos = np.arange(len(names_50))
+neg_log_fdr = -np.log10(np.clip(fdr_vals, 1e-10, 1))
+colors = ['steelblue' if s else 'lightgray'
+          for s in top_50['significant'].values]
+ax2.barh(y_pos, neg_log_fdr, color=colors, edgecolor='white', height=0.7)
+ax2.axvline(-np.log10(FDR_ALPHA), color='red', linestyle='--', alpha=0.6,
+            label=f'FDR = {FDR_ALPHA}')
+ax2.set_yticks(y_pos)
+ax2.set_yticklabels(names_50, fontsize=6)
+ax2.invert_yaxis()
+ax2.set_xlabel(f'-log10(FDR-corrected p-value)')
+ax2.set_title(f'Permutation Significance ({PERM_REPEATS} perms)\n'
+              f'Blue = significant (FDR < {FDR_ALPHA}), '
+              f'{n_sig}/{n_params} params')
 ax2.legend(fontsize=8)
-ax2.set_ylim(0.3, 1.05)
-ax2.grid(alpha=0.3)
+ax2.grid(axis='x', alpha=0.3)
 
 plt.tight_layout()
 fig.savefig(FIG_DIR / 'cutoff_analysis.png', dpi=150, bbox_inches='tight')

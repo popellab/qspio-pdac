@@ -35,6 +35,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
+import torch.nn.functional as F
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import cross_val_score
 
 from sbi.utils import RestrictionEstimator
 
@@ -50,7 +54,7 @@ CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-MODEL_VERSION = 'restriction_estimator_v3'
+MODEL_VERSION = 'restriction_estimator_v4'
 MODEL_DESCRIPTION = 'Restriction estimator: learn valid/invalid boundary in prior space'
 
 N_INITIAL_SIMS = 5000        # Initial simulation round (~28 samples/dim for 177 params)
@@ -149,16 +153,23 @@ x_tensor = torch.tensor(x_np, dtype=torch.float32)
 print(f"\n3. Training RestrictionEstimator...")
 print(f"   decision_criterion='nan' (labels rows with any NaN/Inf as invalid)")
 
-restriction_estimator = RestrictionEstimator(prior=prior)
+restriction_estimator = RestrictionEstimator(
+    prior=prior,
+    hidden_features=512,   # Default 100 too small for 177 input dims
+    num_blocks=4,          # Default 2; more capacity for complex boundary
+)
 restriction_estimator.append_simulations(theta_tensor, x_tensor)
 
 t0 = time.time()
-classifier = restriction_estimator.train()
+classifier = restriction_estimator.train(
+    stop_after_epochs=50,           # Default 20; let it train longer
+    loss_importance_weights=True,   # Reweigh loss to balance valid/invalid
+)
 t_train = time.time() - t0
 print(f"   Training completed in {t_train:.1f}s")
 
 # Get labels to report accuracy
-_, _, labels = restriction_estimator.get_simulations()
+theta_all, _, labels = restriction_estimator.get_simulations()
 print(f"   Labels: {labels.sum().item()} valid, {(~labels.bool()).sum().item()} invalid")
 
 # Build restricted prior
@@ -167,10 +178,99 @@ restricted_prior = restriction_estimator.restrict_prior(
 )
 print(f"   RestrictedPrior type: {type(restricted_prior).__name__}")
 
+# --- Classifier diagnostics ---
+arfn = restricted_prior._accept_reject_fn
+classifier_nn = arfn._classifier
+classifier_nn.eval()
+print(f"   Classifier threshold: {arfn._classifier_thr:.4f}")
+
+valid_val = arfn._validation_theta[arfn._validation_label.bool()]
+invalid_val = arfn._validation_theta[~arfn._validation_label.bool()]
+if len(valid_val) > 0:
+    probs_valid = F.softmax(classifier_nn(valid_val), dim=1)[:, 1]
+    print(f"   Valid:   P(valid) min={probs_valid.min():.3f} med={probs_valid.median():.3f} max={probs_valid.max():.3f}")
+if len(invalid_val) > 0:
+    probs_invalid = F.softmax(classifier_nn(invalid_val), dim=1)[:, 1]
+    print(f"   Invalid: P(valid) min={probs_invalid.min():.3f} med={probs_invalid.median():.3f} max={probs_invalid.max():.3f}")
+
+# Classification accuracy at 0.5 threshold
+with torch.no_grad():
+    all_probs = F.softmax(classifier_nn(theta_all), dim=1)[:, 1]
+preds_05 = (all_probs > 0.5).long()
+accuracy = (preds_05 == labels).float().mean()
+print(f"   ResNet accuracy at 0.5 threshold: {accuracy:.1%}")
+
+# Sweep allowed_false_negatives to find useful operating point
+print(f"\n   Sweeping allowed_false_negatives:")
+for afn in [0.05, 0.10, 0.15, 0.20, 0.30]:
+    rp = restriction_estimator.restrict_prior(allowed_false_negatives=afn)
+    rp.sample((200,), save_acceptance_rate=True, print_rejected_frac=False)
+    ar = rp.acceptance_rate.item()
+    print(f"     afn={afn:.2f} -> acceptance={ar:.3f}, rejection={1-ar:.1%}")
+
 # Test sampling from restricted prior
 print(f"\n   Testing restricted prior sampling (100 samples)...")
 test_samples = restricted_prior.sample((100,), print_rejected_frac=True)
 print(f"   Sample shape: {test_samples.shape}")
+
+# ---- Deep diagnostics: understand why classification is hard ----
+labels_np = labels.numpy()
+theta_np_all = theta_all.numpy()
+
+# Permutation importance: which params does the ResNet use?
+print(f"\n   ResNet permutation importance (top 20):")
+with torch.no_grad():
+    base_preds = (F.softmax(classifier_nn(theta_all), dim=1)[:, 1] > 0.5).long()
+    base_acc = (base_preds == labels).float().mean().item()
+importances = {}
+for j, name in enumerate(param_names):
+    theta_perm = theta_all.clone()
+    theta_perm[:, j] = theta_perm[torch.randperm(len(theta_perm)), j]
+    with torch.no_grad():
+        perm_preds = (F.softmax(classifier_nn(theta_perm), dim=1)[:, 1] > 0.5).long()
+        perm_acc = (perm_preds == labels).float().mean().item()
+    importances[name] = base_acc - perm_acc
+sorted_imp = sorted(importances.items(), key=lambda x: -x[1])
+for name, imp in sorted_imp[:20]:
+    print(f"     {name:<40s} {imp:+.4f}")
+
+# Univariate AUC: can any single param predict validity?
+print(f"\n   Univariate AUC (top 20):")
+aucs = {}
+for j, name in enumerate(param_names):
+    try:
+        aucs[name] = roc_auc_score(labels_np, theta_np_all[:, j])
+    except Exception:
+        aucs[name] = 0.5
+sorted_auc = sorted(aucs.items(), key=lambda x: -abs(x[1] - 0.5))
+for name, auc in sorted_auc[:20]:
+    direction = 'higher=valid' if auc > 0.5 else 'lower=valid'
+    print(f"     {name:<40s} AUC={auc:.3f} ({direction})")
+
+# Growth vs death ratio
+if 'k_C1_growth' in param_names and 'k_C1_death' in param_names:
+    ig = param_names.index('k_C1_growth')
+    id_ = param_names.index('k_C1_death')
+    ratio = theta_np_all[:, ig] / (theta_np_all[:, id_] + 1e-30)
+    ratio_auc = roc_auc_score(labels_np, ratio)
+    valid_ratio = ratio[labels_np == 1]
+    invalid_ratio = ratio[labels_np == 0]
+    print(f"\n   k_C1_growth / k_C1_death ratio:")
+    print(f"     AUC={ratio_auc:.3f}")
+    print(f"     Valid median:   {np.median(valid_ratio):.2f}")
+    print(f"     Invalid median: {np.median(invalid_ratio):.2f}")
+
+# Random forest baseline: is the problem learnable with a better model?
+print(f"\n   Random forest 5-fold CV accuracy (log10 space):")
+rf = RandomForestClassifier(n_estimators=200, max_features='sqrt', random_state=42)
+scores = cross_val_score(rf, np.log10(theta_np_all), labels_np, cv=5, scoring='accuracy')
+print(f"     {scores.mean():.3f} +/- {scores.std():.3f}")
+
+rf.fit(np.log10(theta_np_all), labels_np)
+rf_imp = sorted(zip(param_names, rf.feature_importances_), key=lambda x: -x[1])
+print(f"\n   RF feature importance (top 20):")
+for name, imp in rf_imp[:20]:
+    print(f"     {name:<40s} {imp:.4f}")
 
 # ============================================================================
 # 4. Iterative refinement rounds
@@ -202,7 +302,10 @@ if N_RESTRICTION_ROUNDS > 0:
 
         # Append and retrain
         restriction_estimator.append_simulations(new_theta, new_x_tensor)
-        classifier = restriction_estimator.train()
+        classifier = restriction_estimator.train(
+            stop_after_epochs=50,
+            loss_importance_weights=True,
+        )
         restricted_prior = restriction_estimator.restrict_prior(
             allowed_false_negatives=ALLOWED_FALSE_NEGATIVES,
         )
