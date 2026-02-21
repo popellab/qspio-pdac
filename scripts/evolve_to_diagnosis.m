@@ -119,7 +119,7 @@ user_max_step = config.SolverOptions.MaxStep;
 % Configure for natural history simulation
 % If TargetDiameter specified, evolve for longer to ensure we reach it
 if ~isempty(target_diameter)
-    max_evolution_time = 3650;  % 10 years max (tumors can grow slowly)
+    max_evolution_time = 7300;  % 20 years max (PDAC natural history can span 10-20 years)
 else
     max_evolution_time = evolution_days;
 end
