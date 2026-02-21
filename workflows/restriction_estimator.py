@@ -50,12 +50,13 @@ CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-MODEL_VERSION = 'restriction_estimator_v2'
+MODEL_VERSION = 'restriction_estimator_v3'
 MODEL_DESCRIPTION = 'Restriction estimator: learn valid/invalid boundary in prior space'
 
-N_INITIAL_SIMS = 2000        # Initial simulation round
-N_RESTRICTION_ROUNDS = 2     # Iterative refinement rounds (sample from restricted, retrain)
-N_SIMS_PER_ROUND = 500       # Simulations per refinement round
+N_INITIAL_SIMS = 5000        # Initial simulation round (~28 samples/dim for 177 params)
+N_RESTRICTION_ROUNDS = 3     # Iterative refinement rounds (sample from restricted, retrain)
+N_SIMS_PER_ROUND = 1000      # Simulations per refinement round
+ALLOWED_FALSE_NEGATIVES = 0.05  # Allow 5% false negatives for meaningful rejection
 MAX_TASKS = 40               # Parallel SLURM array tasks
 SEED = 2025
 
@@ -102,12 +103,41 @@ print(f"   Completed in {t_sim:.1f}s")
 print(f"   theta shape: {theta_np.shape}")
 print(f"   x shape: {x_np.shape}")
 
+# Replace inf with NaN (matches surrogate_sensitivity.py)
+n_inf = np.isinf(x_np).sum()
+if n_inf > 0:
+    print(f"   Replacing {n_inf} inf values with NaN")
+    x_np[np.isinf(x_np)] = np.nan
+
 # Report NaN rate
 nan_mask = np.isnan(x_np).any(axis=1)
 nan_rate = nan_mask.mean()
 n_valid = (~nan_mask).sum()
 n_invalid = nan_mask.sum()
 print(f"\n   Initial NaN rate: {nan_rate:.1%} ({n_invalid} invalid, {n_valid} valid)")
+
+# --- Sanity check: verify simulations are biologically plausible ---
+target_names = sim._test_stats_df['test_statistic_id'].tolist()
+SANITY_CHECKS = {
+    'tumor_volume_resection': (0.5, 500.0, 'cm³'),
+    'cancer_cell_density_baseline': (10, 50000, 'cell/mm²'),
+}
+for check_name, (lo, hi, unit_label) in SANITY_CHECKS.items():
+    if check_name in target_names:
+        j = target_names.index(check_name)
+        vals = x_np[:, j]
+        med = np.nanmedian(vals)
+        if not (lo <= med <= hi):
+            print(f"\n   SANITY CHECK FAILED: {check_name}")
+            print(f"   Simulated median = {med:.4g} {unit_label} "
+                  f"(expected {lo}–{hi})")
+            print(f"   This may indicate evolve_to_diagnosis did not reach "
+                  f"the target tumor diameter.")
+            print(f"   Check that initial_tumour_diameter is accessible "
+                  f"to evolve_to_diagnosis.")
+            raise SystemExit(1)
+        else:
+            print(f"   Sanity check OK: {check_name} median = {med:.4g} {unit_label}")
 
 # Convert to torch tensors
 theta_tensor = torch.tensor(theta_np, dtype=torch.float32)
@@ -132,7 +162,9 @@ _, _, labels = restriction_estimator.get_simulations()
 print(f"   Labels: {labels.sum().item()} valid, {(~labels.bool()).sum().item()} invalid")
 
 # Build restricted prior
-restricted_prior = restriction_estimator.restrict_prior()
+restricted_prior = restriction_estimator.restrict_prior(
+    allowed_false_negatives=ALLOWED_FALSE_NEGATIVES,
+)
 print(f"   RestrictedPrior type: {type(restricted_prior).__name__}")
 
 # Test sampling from restricted prior
@@ -171,7 +203,9 @@ if N_RESTRICTION_ROUNDS > 0:
         # Append and retrain
         restriction_estimator.append_simulations(new_theta, new_x_tensor)
         classifier = restriction_estimator.train()
-        restricted_prior = restriction_estimator.restrict_prior()
+        restricted_prior = restriction_estimator.restrict_prior(
+            allowed_false_negatives=ALLOWED_FALSE_NEGATIVES,
+        )
 
         # Accumulate for diagnostics
         theta_np = np.vstack([theta_np, new_theta_np])
