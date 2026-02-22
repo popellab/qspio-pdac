@@ -133,13 +133,34 @@ Run the expanded target CSVs through `qsp-llm-workflows`:
 
 ### Phase 3: Sensitivity Screening
 
-**Requires Phase 1 targets.** Run sensitivity screening against the full extracted target set — baseline TME + treatment-response + clinical outcomes — so that parameters important for clinical outcomes are identified, not just those important for steady-state composition.
+#### Baseline scenario: COMPLETE
 
-**Morris method or Sobol indices** on the evolve_to_diagnosis simulation (cheap — single snapshot per evaluation). For treatment-response targets, also need short treatment simulations (e.g., 21-day GVAX+nivo).
+**Method:** Surrogate sensitivity analysis using PRCC (Partial Rank Correlation Coefficients) and Random Forest permutation importance against 31 calibration targets at diagnosis. Parameter significance determined by permutation null test (1,000 permutations, Benjamini-Hochberg FDR < 0.05).
 
-This partitions parameters into:
-- **Active** (~80-100): Meaningful sensitivity to at least one target
-- **Inert** (~80-100): Fix at prior medians, exclude from all subsequent calibration
+**Results (2026-02-21):**
+- 2,852 valid simulations from 5,000 requested (43% NaN rate from failed evolve_to_diagnosis)
+- Cross-method agreement: Spearman rho = 0.865 (PRCC vs RF)
+- **97/177 parameters significant** at FDR < 0.05
+- 80 parameters non-significant → fix at prior medians for baseline SBI
+- Top 13 parameters dominate: fibroblast/stroma (5), tumor intrinsic (2), CD8 trafficking (3), immune regulation (3)
+- Full results: `results/surrogate_sensitivity/REPORT.md`, `notes/sensitivity_analysis_biological_interpretation.md`
+
+**Key biological findings:**
+- Stroma dominance: the full CAF plasticity circuit (iCAF↔myCAF, PSC activation, ECM dynamics) is significant
+- CD8 trafficking chain (thymus → LN → tumor) matters at every step; killing efficiency (`p_T_kill_per_contact`) does not
+- Metabolism module (glucose, lactate, hypoxia) has real influence — not decorative
+- CXCL12 T cell exclusion axis (Feig 2013) is significant
+- apCAF→Treg induction axis (Elyada 2019) is significant
+- Chemotaxis module (CXCR3, CCR5) is non-significant at baseline — constitutive trafficking dominates inducible recruitment
+
+**Prior sensitivity caveat:** The SA is conditional on the current priors in `pdac_priors.csv`. Many priors were guesstimated (not rigorously literature-derived). A parameter audit (`calibration_targets/sources/parameter_audit.md`) identified ~5 red flags and ~6 yellow flags; most have been corrected. The remaining 2-5x uncertainties in prior centers are within the lognormal sigma ranges (0.7-1.2), so SA membership is probably robust. However:
+- Systematic bias in immune cell turnover rates (collectively too slow) could make the TME dynamics too static even if densities are constrained
+- SBI posteriors will self-diagnose prior location errors (parameter railing against boundary)
+- A prior-perturbation experiment (shift yellow-flag priors to audit-recommended values, re-run SA) would directly test robustness but is not blocking
+
+#### Treatment scenarios: TODO
+
+Sensitivity must also be assessed against treatment-response targets (GVAX+nivo, clinical outcomes). Parameters important for treatment sensitivity (checkpoint, exhaustion recovery, cytokine response) may be non-significant at baseline but critical under therapy. Run per-scenario SA and take the union of significant parameters across scenarios.
 
 **Three-axis classification of active parameters:**
 
@@ -150,8 +171,6 @@ This partitions parameters into:
 | High | No | Poor | **Submodel target extraction** (isolated experiments) |
 | High | No | Good | Fix at prior median |
 | Low | — | — | Fix at prior median |
-
-**Important**: Sensitivity must be assessed against the *full* target set including treatment-response targets. A parameter with zero sensitivity to baseline TME but high sensitivity to CD8 fold change under treatment is clinically critical and must not be screened out.
 
 ### Phase 4: Modular SBI Calibration
 
@@ -305,24 +324,32 @@ This creates the negative feedback: better vasculature → more glucose → more
 
 ## SBI Dimensionality Considerations
 
-At 177 parameters, neural posterior estimation (BayesFlow, SNPE) will struggle. The modular calibration strategy (Phase 4) is the primary mitigation. Additional options:
+Sensitivity screening reduced 177 → 97 significant parameters for the baseline scenario. This is still high-dimensional for neural posterior estimation but more tractable than 177.
 
-- **Sensitivity-based reduction** (Phase 3): Fix parameters with near-zero sensitivity across all targets at prior medians. Expected to cut parameter count roughly in half.
-- **Staged/modular calibration** (Phase 4): 6-8 blocks of 5-15 parameters each, tractable for any SBI method.
-- **Joint refinement** (Phase 5): Top 30-40 parameters, all targets, modular posteriors as priors. 50-100k simulations feasible with simulation pooling.
-- **Dimensionality reduction**: PCA on the prior-predictive Jacobian to learn a ~40-50D effective posterior. Backup option if joint refinement with 30-40 raw parameters struggles.
+**Strategy for baseline SBI:**
+- **Start with all 97 significant parameters** against 31 baseline calibration targets. SBI will naturally constrain the top ~30-40 most identifiable parameters while leaving the remaining ~60 at approximately their priors. This is acceptable — SBI handles "too many parameters" gracefully by producing wide posteriors on uninformative ones.
+- **If 97D proves intractable** (poor convergence, uninformative posteriors everywhere), fall back to modular calibration (Phase 4) with 6-8 blocks of 5-15 parameters.
+- **Joint refinement** (Phase 5): After baseline calibration, use baseline posteriors as priors for treatment-scenario SBI (GVAX+nivo). This is where treatment-sensitive parameters (checkpoint, exhaustion) get constrained.
 
-**Simulation budget:** evolve_to_diagnosis snapshots are cheap (single simulation to diagnosis state). Treatment-response targets also need short treatment simulations (e.g., 21-day GVAX+nivo), which are still fast. 50-100k simulations are feasible for both sensitivity screening and SBI. The simulation pooling infrastructure already handles batch accumulation and reuse.
+**Simulation budget:** evolve_to_diagnosis snapshots are the expensive step (~15-20s each). With HPC parallelism, 10-50k simulations are feasible per SBI round. The simulation pooling infrastructure handles batch accumulation and reuse across rounds.
+
+**Prior sensitivity for SBI:** If a prior center is wrong by >5x and sigma is tight, SBI posteriors will rail against the prior boundary. This is the primary diagnostic for bad priors. After the first SBI round, check all posterior marginals for boundary-piling — any parameter showing this needs its prior recentered and widened before the next round.
 
 ---
 
 ## Concrete Next Steps
 
-1. [ ] **Expand target wishlist CSV**: Add ~15-20 targets to `pdac_calibration_targets_computable.csv` covering metabolism, NK, chemokines, DC subtypes, treatment-response biomarkers, clinical outcomes, and negative controls.
-2. [ ] **Create submodel target input CSVs**: One per calibration block (fibroblast, macrophage, metabolism, NK, APC, vasculature). Template from existing `t_cell_additional_targets.csv`.
-3. [ ] **Batch extract calibration targets**: Run `qsp-extract` on the expanded computable CSV. Review and curate each extraction for provenance.
-4. [ ] **Batch extract submodel targets**: Run `qsp-extract --type isolated_system_target` on each block. Review and curate.
-5. [ ] **Cross-check against old test statistics**: Compare freshly extracted target values against old `baseline_no_treatment.csv` / `gvax_nivo_neoadjuvant_zheng2022.csv` values. Investigate large discrepancies. Retire old CSVs once replacements are validated.
-6. [ ] **Sensitivity screening**: Write Morris/Sobol script for evolve_to_diagnosis + treatment simulations against the *full extracted target set* (baseline + treatment-response + clinical). Partition parameters into active/inert.
-7. [ ] **Implement modular SBI pipeline**: Extend simulation pooling to support block-wise calibration with parameter fixing.
-8. [ ] **Run Phase 4-6**: Modular SBI → joint refinement → validation.
+### Completed
+1. [x] **Sensitivity screening (baseline)**: Surrogate SA with PRCC + RF + permutation significance test. 97/177 parameters significant. Results in `results/surrogate_sensitivity/`.
+2. [x] **Parameter audit**: Prior distribution audit in `calibration_targets/sources/parameter_audit.md`. Major red flags (f_cDC1, thymic output, CXCL12_50, DC death rates, etc.) corrected.
+3. [x] **Calibration target extraction (baseline)**: 31 baseline TME targets extracted with provenance in `calibration_targets/baseline_no_treatment/`.
+
+### In Progress
+4. [ ] **Run baseline SBI**: 97 significant parameters against 31 baseline calibration targets. Use existing simulation pool (`restriction_estimator_v4`). Start with NPE/BayesFlow, assess convergence.
+
+### Upcoming
+5. [ ] **Diagnose prior issues from SBI posteriors**: After first SBI round, check for posterior-railing-against-prior-boundary. Recenter/widen priors for flagged parameters.
+6. [ ] **Sensitivity screening (GVAX+nivo scenario)**: Run per-scenario SA to identify treatment-sensitive parameters (checkpoint, exhaustion, cytokine response).
+7. [ ] **Expand target wishlist**: Add treatment-response targets (Zheng 2022 CD8 fold change, M1/M2 shift, Blair 2023 pathologic response), clinical outcomes, negative controls.
+8. [ ] **Treatment-scenario SBI**: Use baseline posteriors as priors, calibrate against treatment-response + clinical targets.
+9. [ ] **Validation**: Prior/posterior predictive checks, held-out target prediction, negative control validation (anti-PD-1 mono 0% ORR).

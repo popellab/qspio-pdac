@@ -3,21 +3,90 @@ study_interpretation: |
 key_assumptions:
 - PanCK+ cells in the tumor region correspond to cancer cells (V_T.C1).
 - Patient-level PanCK+ density follows a lognormal distribution.
+- |
+  Tumor tissue area for the density denominator is derived from the total tissue
+  volume of all modeled species using dynamic cellularity (cancer_vol / total_vol),
+  rather than a fixed cellularity constant. This makes the observable sensitive to
+  the cancer-to-stroma ratio rather than being a trivial constant.
 key_study_limitations:
 - |
   PanCK may also stain non-malignant ductal epithelial cells entrapped in the tumor.
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        c_cells = species_dict['V_T.C1']
+        """Compute cancer cell density (cells/mm^2) using dynamic cellularity.
+
+        The denominator (tumor tissue area) is derived from the total tissue
+        volume of all modeled species, not from C1 alone. This avoids the
+        tautology that arises when tumor_area = C1 * area_per_cell / cellularity
+        (which simplifies to the constant cellularity / area_per_cell).
+
+        Dynamic cellularity = cancer_vol / total_tissue_vol, which varies
+        across simulations as the cancer-to-stroma ratio changes.
+        """
+        # Cancer cells
+        C1 = species_dict['V_T.C1']
+
+        # CAF subtypes
+        iCAF = species_dict['V_T.iCAF']
+        myCAF = species_dict['V_T.myCAF']
+        apCAF = species_dict['V_T.apCAF']
+
+        # Lymphocyte-sized immune cells
+        CD8 = species_dict['V_T.CD8']
+        Th = species_dict['V_T.Th']
+        Treg = species_dict['V_T.Treg']
+        NK = species_dict['V_T.NK']
+        MDSC = species_dict['V_T.MDSC']
+        cDC1 = species_dict['V_T.cDC1']
+        cDC2 = species_dict['V_T.cDC2']
+
+        # Macrophages
+        Mac_M1 = species_dict['V_T.Mac_M1']
+        Mac_M2 = species_dict['V_T.Mac_M2']
+
+        # ECM
+        ECM = species_dict['V_T.ECM']
+
+        # Cell volumes and ECM density
+        vol_cancer = constants['vol_cancer_cell']
+        vol_caf = constants['vol_CAF']
+        vol_lymph = constants['vol_lymphocyte']
+        vol_mac = constants['vol_macrophage']
+        ecm_density = constants['ecm_tissue_density']
         area_per_cell = constants['pdac_cancer_cell_cross_section']
-        cellularity = constants['pdac_cellularity_fraction']
-        tumor_area = c_cells * area_per_cell / cellularity
-        density = c_cells / tumor_area
+
+        # Volume contributions
+        cancer_vol = C1 * vol_cancer
+        caf_vol = (iCAF + myCAF + apCAF) * vol_caf
+        lymph_vol = (CD8 + Th + Treg + NK + MDSC + cDC1 + cDC2) * vol_lymph
+        mac_vol = (Mac_M1 + Mac_M2) * vol_mac
+        ecm_vol = ECM / ecm_density
+        total_vol = cancer_vol + caf_vol + lymph_vol + mac_vol + ecm_vol
+
+        # Dynamic cellularity (cancer volume fraction of total tissue)
+        dynamic_cellularity = (cancer_vol / total_vol).to('dimensionless')
+
+        # Cancer cell density = dynamic_cellularity / area_per_cell
+        # = C1 * vol_cancer / (total_vol * area_per_cell)
+        density = dynamic_cellularity / area_per_cell
         return density.to('cell/mm**2')
   units: cell / millimeter**2
   species:
   - V_T.C1
+  - V_T.iCAF
+  - V_T.myCAF
+  - V_T.apCAF
+  - V_T.CD8
+  - V_T.Th
+  - V_T.Treg
+  - V_T.NK
+  - V_T.MDSC
+  - V_T.cDC1
+  - V_T.cDC2
+  - V_T.Mac_M1
+  - V_T.Mac_M2
+  - V_T.ECM
   constants:
   - name: pdac_cancer_cell_cross_section
     value: 0.000227
@@ -28,23 +97,90 @@ observable:
     reference_db_name: pdac_cancer_cell_cross_section
     reference_db_names:
     source_tag:
-  - name: pdac_cellularity_fraction
-    value: 0.15
-    units: dimensionless
+  - name: vol_cancer_cell
+    value: 2.572e-09
+    units: milliliter / cell
     biological_basis: |
-      Fraction of PDAC tumor area occupied by cancer cells (~15%), remainder is stroma.
-    source_type: reference_db
-    reference_db_name: pdac_cellularity_fraction
+      Spherical volume from pdac_cancer_cell_diameter = 17 um: V = pi/6 * (17e-4 cm)^3 = 2.572e-9 mL.
+    source_type: derived_from_reference_db
+    reference_db_name:
     reference_db_names:
+    - pdac_cancer_cell_diameter
+    source_tag:
+  - name: vol_CAF
+    value: 1.767e-09
+    units: milliliter / cell
+    biological_basis: |
+      Spherical volume from fibroblast_diameter = 15 um: V = pi/6 * (15e-4 cm)^3 = 1.767e-9 mL.
+    source_type: derived_from_reference_db
+    reference_db_name:
+    reference_db_names:
+    - fibroblast_diameter
+    source_tag:
+  - name: vol_lymphocyte
+    value: 1.796e-10
+    units: milliliter / cell
+    biological_basis: |
+      Spherical volume from t_cell_diameter = 7 um: V = pi/6 * (7e-4 cm)^3 = 1.796e-10 mL.
+    source_type: derived_from_reference_db
+    reference_db_name:
+    reference_db_names:
+    - t_cell_diameter
+    source_tag:
+  - name: vol_macrophage
+    value: 4.189e-09
+    units: milliliter / cell
+    biological_basis: |
+      Spherical volume from macrophage_diameter = 20 um: V = pi/6 * (20e-4 cm)^3 = 4.189e-9 mL.
+    source_type: derived_from_reference_db
+    reference_db_name:
+    reference_db_names:
+    - macrophage_diameter
+    source_tag:
+  - name: ecm_tissue_density
+    value: 150.0
+    units: milligram / milliliter
+    biological_basis: |
+      Effective density of hydrated desmoplastic ECM in PDAC tissue (100-200 mg/mL).
+    source_type: reference_db
+    reference_db_name: ecm_tissue_density
+    reference_db_names:
+    - ecm_tissue_density
     source_tag:
   inputs: []
   support: positive
   mapping_rationale: |
-    PanCK+ density maps to V_T.C1 / tumor_area. Note: this is equivalent to cellularity / area_per_cell, which is a constant if cancer cell size is fixed. The observable still depends on C1 through tumor_area.
+    PanCK+ density maps to C1 / tumor_area, where tumor_area is derived from the
+    total tissue volume of all modeled species (cancer cells, CAFs, immune cells, ECM)
+    using dynamic cellularity = cancer_vol / total_vol. This avoids the tautology of
+    the previous formula (where tumor_area was derived from C1 alone, making density
+    a constant = cellularity / area_per_cell). The dynamic formulation means cancer
+    cell density increases when cancer cells are a larger fraction of the tumor tissue
+    (high cellularity) and decreases when stroma dominates (low cellularity), matching
+    the biological reality that desmoplastic PDACs have lower cancer cell density on IHC.
+    Uses the same cell volume and ECM density constants as the stromal_fraction and
+    tumor_volume_resection targets for internal consistency.
   experimental_denominator: mm^2 of tumor tissue section
   model_denominator_species:
   - V_T.C1
-  unmodeled_denominator_components:
+  - V_T.iCAF
+  - V_T.myCAF
+  - V_T.apCAF
+  - V_T.CD8
+  - V_T.Th
+  - V_T.Treg
+  - V_T.NK
+  - V_T.MDSC
+  - V_T.cDC1
+  - V_T.cDC2
+  - V_T.Mac_M1
+  - V_T.Mac_M2
+  - V_T.ECM
+  unmodeled_denominator_components: |
+    Endothelial cells, pericytes, neural elements, and vascular lumen volume are
+    not modeled. Their exclusion means total_vol is a lower bound, so dynamic
+    cellularity is an upper bound, and cancer cell density may be slightly
+    overestimated.
   aggregation:
 experimental_context:
   species: human
