@@ -2,7 +2,7 @@
 
 **Date:** 2026-02-22
 **Context:** NPE trained on 2567 sims (97 params, 30 observables), baseline_no_treatment scenario
-**Key result:** MMD p = 0.008; median R² = 0.075; 13 params with boundary piling; 1 observable out of range
+**Key result:** MMD p = 0.017; median R² = 0.083; 10 params with boundary piling; 7 observables with prior p < 0.05
 
 ---
 
@@ -13,12 +13,17 @@
 | Training samples | 2567 (from 5000 raw, 49% NaN rate) | Below O(d²)=9409 rule of thumb |
 | Parameters | 97 (of 177 total, SA-significant) | |
 | Observables | 30 calibration targets | |
-| MMD p-value | 0.008 | Misspecified |
-| Recovery R² median | 0.075 | Poor — most params not individually recoverable |
+| MMD p-value | 0.017 | Misspecified (p < 0.05) |
+| Recovery R² median | 0.083 | Poor — most params not individually recoverable |
 | Recovery R² > 0.5 | 8 / 97 | Only ~8% well-recovered |
-| KS calibration rejects (p<0.05) | 11 / 97 | ~11% miscalibrated |
-| Boundary piling (>20%) | 13 / 97 | Prior misspecification for ~13% |
+| KS calibration rejects (p<0.05) | 8 / 97 | ~8% miscalibrated |
+| Boundary piling (>20%) | 10 / 97 | Prior misspecification for ~10% |
 | Observables out of range | 1 / 30 (cdc1_fraction_of_dc) | |
+| Prior predictive p < 0.05 | 7 / 30 | Model can't reproduce 7 observables |
+| PPC obs in 90% CI | 21 / 30 | 9 observables fail posterior predictive |
+| Strong posterior correlations (\|r\| > 0.5) | 7 pairs | Structural non-identifiabilities |
+| Learning curve (final R² median) | 0.085 | Saturated — more data won't help |
+| Seed stability (median R² std) | 0.012 | Stable across seeds |
 
 ---
 
@@ -28,73 +33,45 @@ Recovery R² measures how well the NPE can recover true parameter values from si
 
 ### Well-recovered parameters (R² > 0.5)
 
-| Parameter | R² | Contraction | Role |
-|-----------|-----|------------|------|
-| pO2_50 | 0.963 | 0.948 | O2 half-saturation — controls hypoxia threshold |
-| k_psc_activation_apCAF | 0.837 | 0.771 | apCAF activation rate |
-| k_cell_clear | 0.734 | 0.674 | Dead cell clearance rate |
-| k_M2_pol | 0.722 | 0.649 | M1→M2 polarization rate |
-| APC0_T | 0.599 | 0.515 | Baseline APC density in tumor |
-| k_Mac_rec | 0.568 | 0.457 | Macrophage recruitment |
-| k_ECM_myCAF_sec | 0.547 | 0.369 | ECM secretion by myCAFs |
-| k_Treg_death | 0.521 | 0.303 | Treg death rate |
+| Parameter | R² | Role |
+|-----------|-----|------|
+| pO2_50 | 0.967 | O2 half-saturation — controls hypoxia threshold |
+| k_psc_activation_apCAF | 0.835 | apCAF activation rate |
+| k_cell_clear | 0.742 | Dead cell clearance rate |
+| k_M2_pol | 0.726 | M1→M2 polarization rate |
+| APC0_T | 0.618 | Baseline APC density in tumor |
+| k_Mac_rec | 0.571 | Macrophage recruitment |
+| k_Treg_death | 0.550 | Treg death rate |
+| k_ECM_myCAF_sec | 0.534 | ECM secretion by myCAFs |
 
 These are parameters that strongly influence observable outputs and have identifiable effects. pO2_50 is by far the best-recovered, consistent with hypoxia being a dominant axis in the model.
 
 ### Poorly-recovered parameters (R² < 0)
 
-| Parameter | R² | Contraction |
-|-----------|-----|------------|
-| k_stroma_support | -0.052 | -0.264 |
-| CCL2_50 | -0.038 | -0.201 |
-| TGFbase | -0.035 | -0.265 |
-| IL12_50 | -0.034 | -0.301 |
-| glc_50_C | -0.025 | -0.353 |
-| k_CD8_pro | -0.024 | -0.227 |
-| k_iCAF_death | -0.024 | -0.329 |
-| k_Treg | -0.019 | -0.300 |
-| k_NK_kill | -0.015 | -0.315 |
-| k_myCAF_death | -0.015 | -0.308 |
-| k_CCL2_deg | -0.015 | -0.223 |
-| CD28_CD8X_50 | -0.015 | -0.334 |
-| k_C1_death | -0.014 | -0.119 |
-| k_CCL2_sec | -0.013 | -0.290 |
-| k_IL10_sec | -0.012 | -0.218 |
-
-Negative R² means the posterior median is worse than simply predicting the prior mean. Negative contraction means the posterior is *wider* than the prior — the NPE is adding noise rather than learning. This likely reflects:
-1. **Insufficient training data** (2567 << 9409) — network hasn't seen enough examples
-2. **Weak sensitivity** — these parameters may not meaningfully affect the 30 observables (some may have passed SA screening by chance)
-3. **Degeneracies** — multiple parameter combinations produce similar outputs
+~15 parameters have negative R² (posterior median is worse than predicting the prior mean). This reflects insufficient training data, weak sensitivity, and degeneracies. The ~20 negative-R² parameters are effectively unidentifiable from these data.
 
 ### Interpretation
 
-The median R² of 0.075 is low but expected given the sample-to-dimension ratio (2567/97 ≈ 26, far below the ~97 needed per the O(d²) rule). The 8 well-recovered parameters are the ones with strong, unique signatures in the observables. The ~20 negative-R² parameters are effectively unidentifiable from these data — the NPE provides no information beyond the prior for them.
+The median R² of 0.083 is low but expected given the sample-to-dimension ratio (2567/97 ≈ 26, far below the ~97 needed per the O(d²) rule). The learning curve (Section 8) confirms this is not a sample-size issue — it's a fundamental identifiability limit at 30 observables.
 
 ---
 
 ## 2. Calibration (SBC/ECDF)
 
-SBC calibration checks whether posterior credible intervals have correct coverage. If well-calibrated, the rank of the true value in the posterior should be Uniform(0,1).
-
-### Parameters failing KS test (p < 0.05)
+SBC calibration checks whether posterior credible intervals have correct coverage. 8 parameters fail the KS test at p < 0.05:
 
 | Parameter | KS statistic | KS p-value |
 |-----------|-------------|-----------|
-| pO2_50 | 0.126 | 0.0002 |
-| CCL2_50 | 0.121 | 0.0005 |
-| k_IL2_sec | 0.109 | 0.002 |
-| k_apCAF_Treg | 0.103 | 0.004 |
-| CXCL12_50_Texcl | 0.099 | 0.007 |
-| k_MDSC_rec | 0.093 | 0.014 |
-| n_Treg_clones | 0.092 | 0.015 |
-| k_Treg_death | 0.091 | 0.017 |
-| k_psc_const | 0.082 | 0.041 |
-| k_MDSC_death | 0.081 | 0.045 |
-| k_APC_mat_cDC2 | 0.080 | 0.050 |
+| CCL2_50 | 0.123 | 0.0003 |
+| CXCL12_50_Texcl | 0.102 | 0.005 |
+| k_MDSC_rec | 0.096 | 0.010 |
+| k_IL2_sec | 0.091 | 0.017 |
+| n_CD8_clones | 0.089 | 0.021 |
+| k_PDGF_sec | 0.089 | 0.021 |
+| k_MDSC_death | 0.088 | 0.024 |
+| q_nTreg_P_out | 0.086 | 0.027 |
 
-11 of 97 parameters show significant miscalibration. Notably, **pO2_50** has both the highest R² (0.963) and the worst calibration (KS=0.126) — the NPE recovers it accurately but with slightly miscalibrated credible intervals. This is a classic sign of overconfident posteriors for well-identified parameters, likely exacerbated by limited training data.
-
-The KS band width at n_test=285 is 1.36/√285 ≈ 0.081, so parameters with KS < 0.08 are within the expected noise band.
+The top two rejects (CCL2_50, CXCL12_50_Texcl) are both chemokine half-saturation constants, suggesting the calibration targets are informative about chemokine signaling thresholds. The KS band width at n_test=285 is 1.36/√285 ≈ 0.081, so parameters with KS < 0.08 are within expected noise.
 
 ---
 
@@ -114,89 +91,191 @@ Several observables are technically in-range but deep in the tails:
 | stromal_fraction | -6.38 | Model produces much higher stroma than observed 0.668 |
 | cancer_cell_density_baseline | +4.24 | Dynamic cellularity formula; obs=996, mean=72 |
 | cdc1_fraction_of_dc | +5.58 | Out of range |
-| cd8_exhausted_fraction | +1.92 | Moderate tail |
-| treg_fraction_cd4 | -1.56 | Model produces more Treg/CD4 than observed |
-
-The extreme z-scores for **stromal_fraction** (-6.38) and **psc_activation_ratio** (-6.39) are the most likely drivers of the MMD misspecification. The model overwhelmingly produces stroma-dominated tumors (mean stromal fraction 0.984 vs observed 0.668), suggesting the fibroblast/ECM module is too aggressive or the cancer growth module too weak at baseline.
 
 ---
 
 ## 4. Boundary Piling
 
-Parameters where >20% of posterior mass concentrates in the outer 5% of prior range. 13 parameters flagged:
+Parameters where >20% of posterior mass concentrates in the outer 5% of prior range. 10 parameters flagged:
 
 | # | Parameter | Direction | Piling % | Prior [lower, median, upper] | Biological meaning |
 |---|-----------|-----------|----------|-------------------------------|---------------------|
-| 1 | `k_O2_demand` | upper | 97.3% | [0.030, **0.12**, 0.487] | Deeper tumor hypoxia |
-| 2 | `k_APC_mat_cDC1` | lower | 92.1% | [0.493, **2.0**, 8.110] 1/day | Slower cDC1 maturation |
-| 3 | `f_cDC1` | upper | 80.0% | [0.110, **0.2**, 0.364] | More cDC1 relative to cDC2 |
-| 4 | `k_APC_mat_cDC2` | upper | 78.0% | [0.370, **1.5**, 6.083] 1/day | Faster cDC2 maturation |
-| 5 | `k_psc_const` | upper | 46.2% | [2.7e5, **2e6**, 1.5e7] | Higher constitutive PSC activation |
-| 6 | `k_cell_clear` | lower | 40.5% | [0.014, **0.1**, 0.739] 1/day | Slower clearance (inert at diagnosis) |
-| 7 | `k_MDSC_death` | lower | 39.4% | [0.017, **0.07**, 0.284] 1/day | Longer MDSC survival |
-| 8 | `k_lac_Csec` | lower | 36.1% | [1.2e-7, **5e-7**, 2.0e-6] | Less lactate production |
-| 9 | `k_MDSC_rec` | upper | 35.6% | [8631, **35000**, 141932] | More MDSC recruitment |
-| 10 | `k_glc_immune` | lower | 31.9% | [0.005, **0.02**, 0.081] | Less immune glucose consumption |
-| 11 | `TGFb_50_APC` | lower | 27.8% | [0.017, **0.07**, 0.284] nM | DCs more sensitive to TGFb |
-| 12 | `k_glc_tumor` | lower | 22.3% | [0.020, **0.15**, 1.108] | Less tumor glucose consumption |
-| 13 | `k_ECM_myCAF_sec` | lower | 21.8% | [2.6e-7, **1.0e-6**, 4.2e-6] | Less ECM secretion by myCAFs |
+| 1 | `f_cDC1` | upper | 93.7% | [0.110, **0.2**, 0.364] | More cDC1 relative to cDC2 |
+| 2 | `k_APC_mat_cDC2` | upper | 87.8% | [0.370, **1.5**, 6.083] 1/day | Faster cDC2 maturation |
+| 3 | `k_APC_mat_cDC1` | lower | 84.8% | [0.493, **2.0**, 8.110] 1/day | Slower cDC1 maturation |
+| 4 | `k_O2_demand` | upper | 73.3% | [0.030, **0.12**, 0.487] | Deeper tumor hypoxia |
+| 5 | `k_glc_immune` | lower | 35.0% | [0.005, **0.02**, 0.081] | Less immune glucose consumption |
+| 6 | `k_psc_const` | upper | 30.6% | [2.7e5, **2e6**, 1.5e7] | Higher constitutive PSC activation |
+| 7 | `k_cell_clear` | lower | 26.5% | [0.014, **0.1**, 0.739] 1/day | Slower clearance (inert at diagnosis) |
+| 8 | `k_APC_mig` | upper | 24.1% | [0.986, **4.0**, 16.22] 1/day | Faster APC migration to LN |
+| 9 | `k_MDSC_rec` | upper | 22.4% | [8631, **35000**, 141932] | More MDSC recruitment |
+| 10 | `k_mAPC_death` | upper | 20.1% | [0.074, **0.3**, 1.217] 1/day | Faster mature APC death |
 
 ### Biological interpretation
 
 The posterior paints a coherent picture of the PDAC TME:
 
-**Hypoxia is the dominant axis** (#1): k_O2_demand piles at 97.3% — the strongest signal of all. The model wants deeper hypoxia than the prior allows, consistent with PDAC being one of the most hypoxic solid tumors.
+**DC biology is the strongest signal** (#1, #2, #3, #8, #10): f_cDC1 piles at 93.7% (most extreme). The model wants more cDC1 fraction but slower cDC1 maturation, faster cDC2 maturation, faster APC migration, and faster mAPC death. Net effect: more immature cDC1 in tumor (present but functionally impaired), while cDC2 matures and migrates to prime Tregs. Consistent with the "immune desert" phenotype.
 
-**Myeloid immunosuppression dominates** (#7, #9): More MDSCs via both higher recruitment and longer survival. Two independent parameters pushing in the same direction.
+**Hypoxia remains dominant** (#4): k_O2_demand at 73.3% — the model wants deeper hypoxia than the prior allows.
 
-**DC biology is rebalanced** (#2, #3, #4, #11): More cDC1 fraction but slower cDC1 maturation, faster cDC2 maturation, stronger TGFb suppression. Net effect: more immature cDC1 in tumor (present but functionally impaired), while cDC2 maturation drives Treg priming. Consistent with the "immune desert" phenotype.
-
-**Metabolic axes are modulated** (#1, #8, #10, #12): Deeper hypoxia but less lactate, less immune glucose depletion, and less tumor glucose consumption. The model wants HIF-driven effects (M2 polarization, VEGF) but finds the direct metabolic impairment channels too strong at prior medians.
-
-**Stroma is tuned down** (#5, #13): Higher PSC activation but less ECM secretion — the model wants more activated fibroblasts but less matrix deposition. This may relate to the stromal_fraction mismatch (model produces 0.984 vs observed 0.668); the posterior is pushing ECM down to try to reduce stroma dominance, but can't push far enough within prior bounds.
+**Myeloid immunosuppression** (#9): More MDSC recruitment, consistent with PDAC immunosuppressive TME.
 
 ### Action items
 
-- **Widen `k_O2_demand` prior** — 97.3% piling is extreme; the data strongly wants values above the current upper bound
-- **Widen `f_cDC1` prior** — sigma = 0.3 is the tightest of all 97 params; increase to 0.5-0.7
-- **Investigate stromal_fraction mismatch** — z = -6.38 suggests the fibroblast/ECM module fundamentally overproduces stroma. This may require model structural changes, not just prior widening
-- **Consider fixing `k_cell_clear`** — the clearance switch is inactive at diagnosis; this parameter adds noise without information
-- **Consider reparameterizing MDSC pair** as steady-state density + turnover rate
+- **Widen `f_cDC1` prior** — 93.7% piling is extreme; sigma = 0.3 is the tightest of all 97 params; increase to 0.5-0.7
+- **Widen `k_O2_demand` prior** — 73.3% piling; the data strongly wants values above the current upper bound
+- **Investigate stromal_fraction mismatch** — z = -6.38 suggests the fibroblast/ECM module fundamentally overproduces stroma
+- **Consider fixing `k_cell_clear`** — the clearance switch is inactive at diagnosis; adds noise without information
 
 ---
 
 ## 5. Misspecification (MMD)
 
-MMD misspecification test p-value: **0.008** (significant at 0.05).
+MMD misspecification test p-value: **0.017** (significant at 0.05).
 
-The observed data is unlikely under the model's prior predictive distribution. The most likely drivers (from coverage z-scores):
-
-1. **stromal_fraction** (z = -6.38): Model produces mean 0.984 vs observed 0.668
-2. **psc_activation_ratio** (z = -6.39): Model produces mean 0.972 vs observed 0.575
-3. **cancer_cell_density_baseline** (z = +4.24): Observed 996 vs model mean 72
-4. **cdc1_fraction_of_dc** (z = +5.58): Out of range entirely
-
-### Localization approaches (not yet run)
-
-**Per-observable prior predictive p-values** — cheapest, identifies which observables the model can't reproduce:
-```python
-for i, name in enumerate(observable_names):
-    obs_val = obs_values[i]
-    train_vals = x_train_raw[:, i]
-    p_lower = (train_vals <= obs_val).mean()
-    p_upper = (train_vals >= obs_val).mean()
-    p_val = 2 * min(p_lower, p_upper)
-    if p_val < 0.05:
-        print(f"  {name}: prior predictive p={p_val:.4f}")
-```
-
-**Leave-one-out MMD** — drop each observable, re-run MMD. If dropping observable j makes p > 0.05, that observable drives the signal.
-
-**Posterior predictive checks** — re-simulate from posterior samples on HPC for proper validation.
+The observed data is unlikely under the model's prior predictive distribution.
 
 ---
 
-## 6. Comparison with Classical SimBiology Calibration
+## 6. Prior Predictive p-values
+
+Per-observable two-sided p-values from the prior predictive distribution. 7 observables have p < 0.05 — the model prior cannot reproduce these observed values:
+
+| Observable | p-value | Tail | Interpretation |
+|-----------|---------|------|----------------|
+| cdc1_fraction_of_dc | 0.000 | upper | Observed 0.81 above all sims — model never produces enough cDC1 |
+| psc_activation_ratio | 0.011 | lower | Observed 0.57 below nearly all sims — model over-activates PSCs |
+| stromal_fraction | 0.014 | lower | Observed 0.67 far below model mean 0.98 — stroma module too aggressive |
+| tam_to_cdc1_ratio | 0.016 | lower | Observed 4.0 far below model — too many TAMs relative to cDC1 |
+| cancer_cell_density_baseline | 0.020 | upper | Observed 996 above most sims — cellularity formula mismatch |
+| collagen1_protein_level | 0.030 | lower | Observed 9.8 below model mean 230 — ECM overproduction |
+| apcaf_fraction_of_caf | 0.035 | upper | Observed 6.4% above most sims — model underproduces apCAFs |
+
+Two more at p < 0.1: apc_maturation_ratio (0.077), cd8_exhausted_fraction (0.086).
+
+### Key insight
+
+The 7 failing observables cluster into two mechanistic groups:
+1. **Stroma overproduction** (stromal_fraction, collagen1_protein_level, psc_activation_ratio): The fibroblast/ECM module is too aggressive
+2. **DC subtype imbalance** (cdc1_fraction_of_dc, tam_to_cdc1_ratio, apcaf_fraction_of_caf, apc_maturation_ratio): The APC module doesn't produce enough cDC1 or apCAFs
+
+These are structural model issues, not prior width problems.
+
+---
+
+## 7. LOO Predictive Check (Misspecification Decomposition)
+
+Mahalanobis distance decomposition (D²_full = 143.5) identifies which observables drive joint misspecification. The "influence" is how much D² decreases when each observable is excluded:
+
+| Observable | Influence (ΔD²) | % of total |
+|-----------|-----------------|-----------|
+| cdc1_fraction_of_dc | 36.5 | 25.4% |
+| tumor_glucose_ratio | 25.4 | 17.7% |
+| tumor_pO2_baseline | 19.5 | 13.6% |
+| tam_to_cdc1_ratio | 12.4 | 8.7% |
+| cdc1_density_baseline | 11.9 | 8.3% |
+| tam_density | 9.6 | 6.7% |
+| mycaf_fraction_of_caf | 8.4 | 5.9% |
+| icaf_fraction_of_caf | 7.8 | 5.4% |
+
+Top 3 observables account for 56.7% of the joint misspecification. cdc1_fraction_of_dc alone accounts for 25% — consistent with the prior predictive p-value of 0.000 for this observable.
+
+Notably, **tumor_glucose_ratio** (25.4 influence) and **tumor_pO2_baseline** (19.5) are top drivers in the LOO but had marginal prior predictive p-values (0.16 and 0.32). This means they're not individually extreme but their *joint* relationship with other observables is problematic — the model can't simultaneously produce the right glucose, pO2, and cDC1 values.
+
+---
+
+## 8. Approximate Posterior Predictive Check
+
+Using k-NN proxy (k=10 nearest neighbors in theta space), 21/30 observables fall within the approximate 90% PPC interval. 9 failures:
+
+| Observable | Observed | 90% PPC CI | PPC p-value |
+|-----------|----------|-----------|-------------|
+| cdc1_fraction_of_dc | 0.810 | [0.101, 0.426] | 0.000 |
+| psc_activation_ratio | 0.575 | [0.909, 0.997] | 0.004 |
+| tam_to_cdc1_ratio | 3.98 | [27.3, 1159] | 0.005 |
+| collagen1_protein_level | 9.84 | [65.2, 310] | 0.009 |
+| stromal_fraction | 0.668 | [0.939, 0.999] | 0.031 |
+| apcaf_fraction_of_caf | 0.064 | [0.0003, 0.039] | 0.033 |
+| cancer_cell_density_baseline | 996 | [3.43, 271] | 0.034 |
+| cd8_exhausted_fraction | 0.728 | [0.096, 0.710] | 0.043 |
+| apc_maturation_ratio | 0.014 | [0.016, 0.497] | 0.068 |
+
+These largely overlap with the prior predictive failures — the posterior hasn't rescued these observables because the model structurally can't match them.
+
+---
+
+## 9. Posterior Correlations
+
+7 parameter pairs with |r| > 0.5, all revealing structural non-identifiabilities:
+
+| Param 1 | Param 2 | r | Interpretation |
+|---------|---------|---|---------------|
+| k_CD4_death | k_cell_clear | +0.906 | Both control CD4 clearance — only net turnover identified |
+| k_vas_Csec | k_vas_deg | +0.859 | VEGF production/degradation — only steady-state level identified |
+| k_M2_pol | k_M1_pol | +0.693 | M1↔M2 balance — only ratio identified, not absolute rates |
+| k_Treg_death | k_apCAF_Treg | +0.674 | apCAF-Treg induction vs Treg death — net Treg density identified |
+| k_MDSC_rec | k_MDSC_death | +0.644 | MDSC recruitment/death — only steady-state density identified |
+| k_psc_activation_apCAF | k_apCAF_death | +0.556 | apCAF activation/death — net apCAF density identified |
+| k_Mac_rec | k_Mac_death | +0.531 | Macrophage recruitment/death — net TAM density identified |
+
+All correlations are **positive** — when one rate goes up, the paired rate goes up to compensate. This is the classic signature of production/degradation non-identifiability: the observables constrain the steady-state *level* (ratio of rates) but not the absolute *turnover* (product of rates).
+
+### Action items
+
+- **Reparameterize** these pairs as (steady-state level, turnover rate). This would improve identifiability and reduce effective dimensionality.
+- **Consider fixing turnover rates** at literature values and only varying steady-state levels.
+
+---
+
+## 10. Learning Curve (Sample Size Scaling)
+
+NPE retrained at 10%–100% of training data (256–2567 sims):
+
+| Fraction | N_train | Median R² | R² > 0.5 | R² > 0 |
+|----------|---------|-----------|----------|--------|
+| 10% | 256 | 0.004 | 1 | 52 |
+| 20% | 513 | 0.054 | 3 | 62 |
+| 40% | 1026 | 0.063 | 7 | 70 |
+| 60% | 1540 | 0.091 | 8 | 73 |
+| 80% | 2053 | 0.084 | 9 | 76 |
+| 100% | 2567 | 0.085 | 9 | 77 |
+
+### Key finding: the curve saturates after ~1500 sims
+
+Median R² plateaus at ~0.085 from 60% (1540 sims) onward. The number of well-recovered parameters (R² > 0.5) stabilizes at 8-9. **More training data at the current configuration will not meaningfully improve posterior quality.**
+
+This means the bottleneck is **not** sample size — it's the information content of the 30 observables about the 97 parameters. To improve, we need either:
+1. More informative observables (e.g., time-course data, perturbation responses)
+2. Fewer parameters (fix non-identifiable ones)
+3. Better observables that break the production/degradation degeneracies
+
+---
+
+## 11. Seed Stability
+
+NPE retrained with 5 different seeds. Median R² std across seeds: **0.012** — the posterior is stable.
+
+Top 10 most stable parameters:
+
+| Parameter | R² (mean ± std) |
+|-----------|-----------------|
+| pO2_50 | 0.923 ± 0.045 |
+| k_psc_activation_apCAF | 0.826 ± 0.003 |
+| k_cell_clear | 0.737 ± 0.008 |
+| k_M2_pol | 0.719 ± 0.003 |
+| APC0_T | 0.595 ± 0.013 |
+| k_ECM_myCAF_sec | 0.562 ± 0.024 |
+| k_Mac_rec | 0.549 ± 0.013 |
+| k_Treg_death | 0.535 ± 0.014 |
+| k_vas_Csec | 0.502 ± 0.005 |
+| k_NK_rec | 0.498 ± 0.008 |
+
+The well-recovered parameters (R² > 0.5) are very stable across seeds (std < 0.025 for most). The low-R² parameters have proportionally higher variability but their absolute R² range is small. **Seed instability is not a concern** — the posterior is reproducible.
+
+---
+
+## 12. Comparison with Classical SimBiology Calibration
 
 ### What we're doing (SBI/NPE)
 
@@ -205,79 +284,56 @@ for i, name in enumerate(observable_names):
 | **Method** | Amortized neural posterior estimation — train once, condition on any observation instantly |
 | **Likelihood** | Implicit (likelihood-free) — no need to specify p(x\|θ), learned from simulations |
 | **Output** | Full joint posterior p(θ\|x) over 97 parameters simultaneously |
-| **Cost** | Upfront: ~5000-10,000 forward simulations + minutes of NN training. Per-observation: milliseconds |
-| **Calibration targets** | 30 observables matched simultaneously |
+| **Cost** | Upfront: ~5000 forward simulations + minutes of NN training. Per-observation: milliseconds |
 | **Uncertainty** | Full posterior distributions with correlations between parameters |
 
 ### Classical SimBiology approaches
 
 #### a. `sbiofit` (optimization-based)
 
-| Aspect | sbiofit |
-|--------|--------|
-| **Method** | Nonlinear least-squares or MLE optimization (e.g., `nlinfit`, `fminsearch`, `lsqnonlin`) |
-| **Likelihood** | Explicit — assumes Gaussian residuals (or user-specified error model) |
-| **Output** | Point estimate θ* + asymptotic covariance matrix (Hessian-based CIs) |
-| **Cost** | Requires many forward simulations per fit (~100-1000 iterations × N_params evaluations) |
-| **Scaling** | Poorly with dimension — 97 params would require massive compute per patient |
-| **Uncertainty** | Local approximation only — Gaussian around the mode, misses multimodality and nonlinear correlations |
+Point estimate θ* + asymptotic covariance. Finds a single mode; misses multimodality. For 97 params, massive compute per patient. Hessian-based CIs assume Gaussian posterior — rarely true for biological models.
 
-**Key limitation:** `sbiofit` finds a single mode. For a 97-parameter model with multiple plausible parameter regimes (e.g., immune-hot vs immune-cold tumors), it will find one and miss the others. The Hessian-based CIs assume the posterior is approximately Gaussian near the mode, which is rarely true for biological models.
+#### b. `sbiopso` / particle swarm
 
-#### b. `sbiopso` / particle swarm optimization
+Global optimization, no uncertainty. Better at avoiding local optima but still a point estimate.
 
-| Aspect | PSO |
-|--------|-----|
-| **Method** | Global optimization via particle swarm |
-| **Output** | Point estimate (global optimum) |
-| **Uncertainty** | None — purely an optimizer |
+#### c. Population approaches (NLME)
 
-Better than `sbiofit` at avoiding local optima, but still produces a single point estimate with no uncertainty quantification.
-
-#### c. Population approaches (NLME / Monolix-style)
-
-| Aspect | NLME |
-|--------|------|
-| **Method** | Nonlinear mixed-effects modeling — population mean + inter-individual variability |
-| **Likelihood** | Explicit parametric (typically lognormal random effects) |
-| **Output** | Population parameters (fixed effects) + variance components (random effects) |
-| **Scaling** | Requires individual-level longitudinal data (not just summary statistics) |
-
-Not directly applicable here because our calibration targets are population-level summary statistics (medians, fractions), not individual patient time-courses.
+Requires individual-level longitudinal data, not applicable to our population-level summary statistics.
 
 ### Why SBI is the right choice here
 
-1. **Likelihood-free:** Our observables involve complex derived quantities (cell densities from IHC cross-sections, dynamic cellularity, stromal fractions). Writing an explicit likelihood for these is intractable — SBI sidesteps this entirely.
-
-2. **Simultaneous calibration:** We match 30 observables at once. `sbiofit` would need a carefully weighted composite objective function; SBI learns the joint relationship naturally.
-
-3. **Full posterior:** We get the complete joint distribution over 97 parameters, revealing correlations (e.g., k_PDGF_sec and k_myCAF_prolif are likely anticorrelated — both increase stroma but through different mechanisms). `sbiofit` gives at best a Gaussian approximation around one mode.
-
-4. **Amortization:** Once trained, we can instantly condition on different observed datasets (e.g., different patient subgroups, different studies) without re-fitting. Classical methods require a full optimization run for each new dataset.
-
-5. **Population-level targets:** Our targets are summary statistics from cohorts (n=40-444), not individual patient data. SBI handles this naturally; classical approaches would need a hierarchical/population model layer on top.
+1. **Likelihood-free:** Observables involve complex derived quantities (IHC densities, dynamic cellularity)
+2. **Simultaneous calibration:** 30 observables matched jointly
+3. **Full posterior:** Joint distribution over 97 parameters with correlations
+4. **Amortization:** Instantly condition on different datasets without re-fitting
 
 ### What classical methods do better
 
-1. **Interpretability of the objective:** `sbiofit` minimizes a clear, inspectable objective (weighted sum of squared residuals). SBI's loss function (negative log-probability of the normalizing flow) is less directly interpretable.
-
-2. **Small parameter sets:** For ≤10 parameters, `sbiofit` with multistart is often sufficient and more straightforward to set up. SBI's overhead (simulation budget, NN architecture choices) isn't justified for low-D problems.
-
-3. **Individual patient fitting:** If you have longitudinal data per patient and want patient-specific parameters, `sbiofit` (or NLME) is more natural than SBI, which is designed for amortized inference across a population.
-
-4. **Convergence guarantees:** Optimization has well-understood convergence criteria. SBI's convergence is assessed empirically (SBC, MMD, recovery plots) — there's no theorem guaranteeing the posterior is correct.
+1. **Small parameter sets:** For ≤10 parameters, `sbiofit` with multistart is simpler
+2. **Individual patient fitting:** If you have per-patient longitudinal data
+3. **Convergence guarantees:** Optimization has well-understood criteria; SBI convergence is empirical
 
 ---
 
-## 7. Next Steps
+## 13. Next Steps
 
-1. **Investigate stromal_fraction mismatch** — z = -6.38 is the most extreme signal; the fibroblast/ECM module may need structural changes
-2. **Widen priors** for top boundary-piling parameters (k_O2_demand, f_cDC1, k_APC_mat_cDC1/cDC2)
-3. **Run LOO-MMD** to identify which observables drive the misspecification
-4. **Generate more simulations** on HPC (target 10K valid) with rejection sampling constraint
-5. **Retrain NPE** on larger dataset — expect R² median to improve substantially
-6. **Consider reducing parameter set** — the ~20 negative-R² parameters may be unidentifiable noise; fixing them at prior medians would reduce dimensionality
-7. **Posterior predictive simulation** — re-simulate from posterior samples to validate calibration quality
+### Immediate (from diagnostic findings)
+
+1. **Reparameterize correlated pairs** (Section 9): Replace the 7 production/degradation pairs with (steady-state, turnover) to reduce effective dimensionality from 97 to ~90
+2. **Widen priors** for f_cDC1 (93.7% piling), k_APC_mat_cDC1/cDC2 (85-88%), k_O2_demand (73.3%)
+3. **Investigate cdc1_fraction_of_dc** — observed 0.81 above all sims; may need model structural change to APC module subtype balance
+
+### Medium-term
+
+4. **Fix non-identifiable parameters** — the ~20 negative-R² parameters at prior medians, reducing to ~77 params
+5. **Add perturbation observables** — learning curve shows 30 diagnosis-snapshot observables have saturated their information content; time-course or treatment-response data would break degeneracies
+6. **Address stromal_fraction mismatch** (z = -6.38) — fibroblast/ECM module structural issue
+
+### Not needed
+
+- **More simulations at current config** — learning curve saturates at 1500; going to 10K won't help
+- **Ensemble methods** — seed stability is already good (std = 0.012)
 
 ---
 
@@ -293,3 +349,9 @@ All numerical results saved to `figures/sbi_baseline_sa97/diagnostics/`:
 | `calibration_ks.csv` | KS statistic and p-value per parameter |
 | `coverage.csv` | Observed vs training range per observable |
 | `boundary_piling.csv` | Piling fraction, side, bounds per parameter |
+| `prior_predictive_pvalues.csv` | Per-observable prior predictive p-values |
+| `loo_predictive.csv` | LOO Mahalanobis influence per observable |
+| `posterior_predictive.csv` | Approximate PPC statistics per observable |
+| `posterior_correlations.csv` | Strong parameter pairs (\|r\| > 0.5) |
+| `learning_curve.csv` | R² metrics at each training fraction |
+| `seed_stability.csv` | Per-parameter R² mean/std across 5 seeds |

@@ -49,6 +49,12 @@ from qsp_sbi.inference import (
     sbi_coverage_check,
     sbi_boundary_piling,
     sbi_mmd_misspecification,
+    sbi_prior_predictive_pvalues,
+    sbi_loo_predictive_check,
+    sbi_posterior_predictive_check,
+    sbi_posterior_correlations,
+    sbi_learning_curve,
+    sbi_seed_stability,
     save_diagnostics,
 )
 from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data
@@ -83,6 +89,10 @@ SPLIT_SEED = 2027  # Fixed seed for reproducible train/test splits
 # --- Plot Toggles ---
 PLOT_NORMALITY_CHECKS = False
 PLOT_ALL_PARAMS = False  # If True, plot all 97; if False, plot top 13 from SA
+
+# --- Moderate-Cost Diagnostics (require retraining, ~5-10 min each) ---
+RUN_LEARNING_CURVE = True   # Train at 10%-100% fractions, plot R² vs N
+RUN_SEED_STABILITY = True   # Retrain with 5 seeds, compare posteriors
 
 # --- Output ---
 SAVE_DIR = Path('figures/sbi_baseline_sa97')
@@ -208,6 +218,30 @@ if n_out > 0:
               f"vs [{row['train_min']:.3g}, {row['train_max']:.3g}]")
 else:
     print(f"\n  All {num_observables} observed values within training data range.")
+
+# ============================================================================
+# 2c. Prior Predictive p-values
+# ============================================================================
+print("\n" + "=" * 80)
+print("2c. PRIOR PREDICTIVE P-VALUES")
+print("=" * 80)
+print("  Per-observable two-sided p-values from prior predictive distribution...")
+print("  (Small p-value = observation unlikely under the model prior)\n")
+
+prior_pval_df, fig_prior_pval = sbi_prior_predictive_pvalues(
+    x_train_raw, obs_data, observable_names
+)
+fig_prior_pval.savefig(SAVE_DIR / 'prior_predictive_pvalues.png', dpi=150, bbox_inches='tight')
+plt.close(fig_prior_pval)
+print(f"  Saved to {SAVE_DIR}/prior_predictive_pvalues.png")
+
+n_sig = int((prior_pval_df['p_value'] < 0.05).sum())
+if n_sig > 0:
+    print(f"\n  WARNING: {n_sig} observables with p < 0.05:")
+    for _, row in prior_pval_df[prior_pval_df['p_value'] < 0.05].iterrows():
+        print(f"    {row['observable']}: p={row['p_value']:.4f} ({row['tail']} tail)")
+else:
+    print(f"\n  All {num_observables} observables consistent with prior predictive (p >= 0.05).")
 
 # ============================================================================
 # 3. Check Normality (Optional)
@@ -442,6 +476,159 @@ else:
     print("  OK: No significant evidence of misspecification")
 
 # ============================================================================
+# 10a. LOO Predictive Check (Misspecification Decomposition)
+# ============================================================================
+print("\n" + "=" * 80)
+print("10a. LOO PREDICTIVE CHECK")
+print("=" * 80)
+print("  Decomposing Mahalanobis distance to identify which observables")
+print("  drive joint misspecification...\n")
+
+loo_df, fig_loo = sbi_loo_predictive_check(
+    x_train.numpy() if torch.is_tensor(x_train) else x_train,
+    obs_transformed,
+    observable_names,
+)
+fig_loo.savefig(SAVE_DIR / 'loo_predictive.png', dpi=150, bbox_inches='tight')
+plt.close(fig_loo)
+print(f"  Saved to {SAVE_DIR}/loo_predictive.png")
+
+print(f"\n  Top 5 misspecification drivers:")
+for _, row in loo_df.head(5).iterrows():
+    print(f"    {row['observable']}: influence = {row['influence']:.1f}")
+
+# ============================================================================
+# 10b. Approximate Posterior Predictive Check
+# ============================================================================
+print("\n" + "=" * 80)
+print("10b. APPROXIMATE POSTERIOR PREDICTIVE CHECK")
+print("=" * 80)
+print("  Using k-NN proxy to approximate posterior predictive distribution...")
+print("  (No new simulations required)\n")
+
+ppc_df, fig_ppc = sbi_posterior_predictive_check(
+    theta_train, x_train_raw, post_samples, obs_data,
+    observable_names, k=10,
+)
+fig_ppc.savefig(SAVE_DIR / 'posterior_predictive_check.png', dpi=150, bbox_inches='tight')
+plt.close(fig_ppc)
+print(f"  Saved to {SAVE_DIR}/posterior_predictive_check.png")
+
+n_in_ci = int(ppc_df['obs_in_90ci'].sum())
+print(f"\n  {n_in_ci}/{len(ppc_df)} observables within approximate 90% PPC interval")
+ppc_failures = ppc_df[~ppc_df['obs_in_90ci']]
+if len(ppc_failures) > 0:
+    print(f"  Observables outside 90% CI:")
+    for _, row in ppc_failures.iterrows():
+        print(f"    {row['observable']}: obs={row['obs_value']:.3g}, "
+              f"90%CI=[{row['ppc_q05']:.3g}, {row['ppc_q95']:.3g}], "
+              f"p={row['ppc_p_value']:.4f}")
+
+# ============================================================================
+# 10c. Posterior Correlations
+# ============================================================================
+print("\n" + "=" * 80)
+print("10c. POSTERIOR CORRELATIONS")
+print("=" * 80)
+print("  Computing pairwise posterior correlations...")
+
+corr_df, corr_strong_pairs, fig_corr = sbi_posterior_correlations(
+    post_samples_dict, sig_param_names, threshold=0.5
+)
+fig_corr.savefig(SAVE_DIR / 'posterior_correlations.png', dpi=150, bbox_inches='tight')
+plt.close(fig_corr)
+print(f"  Saved to {SAVE_DIR}/posterior_correlations.png")
+
+if len(corr_strong_pairs) > 0:
+    print(f"\n  {len(corr_strong_pairs)} parameter pairs with |r| > 0.5:")
+    for _, row in corr_strong_pairs.head(10).iterrows():
+        print(f"    {row['param_1']} <-> {row['param_2']}: r = {row['correlation']:+.3f}")
+else:
+    print("\n  No parameter pairs with |r| > 0.5")
+
+# ============================================================================
+# 10d. Learning Curve (Optional — requires retraining)
+# ============================================================================
+learning_curve_df = None
+if RUN_LEARNING_CURVE:
+    print("\n" + "=" * 80)
+    print("10d. LEARNING CURVE (SAMPLE SIZE SCALING)")
+    print("=" * 80)
+    print("  Retraining NPE at varying fractions of training data...")
+
+    def _train_and_sample(theta_sub, x_sub, seed):
+        """Train NPE on subset and sample posterior for test observations."""
+        torch.manual_seed(seed)
+        inf = NPE(prior=prior_normal)
+        inf = inf.append_simulations(theta_sub, x_sub)
+        inf.train()
+        post = inf.build_posterior()
+        with torch.no_grad():
+            s = post.posterior_estimator.sample(
+                torch.Size([200]), condition=x_test
+            )
+        return s
+
+    learning_curve_df, fig_lc = sbi_learning_curve(
+        theta_train, x_train, theta_test,
+        _train_and_sample,
+        sig_param_names,
+        fractions=(0.1, 0.2, 0.4, 0.6, 0.8, 1.0),
+        seed=SPLIT_SEED,
+    )
+    fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_lc)
+    print(f"  Saved to {SAVE_DIR}/learning_curve.png")
+
+    for _, row in learning_curve_df.iterrows():
+        print(f"    N={int(row['n_train']):5d} ({row['fraction']:.0%}): "
+              f"median R²={row['r2_median']:.3f}, "
+              f"R²>0.5: {int(row['n_r2_above_0.5'])}")
+else:
+    print("\n  [Skipping learning curve — set RUN_LEARNING_CURVE=True to enable]")
+
+# ============================================================================
+# 10e. Seed Stability (Optional — requires retraining)
+# ============================================================================
+seed_stability_summary_df = None
+if RUN_SEED_STABILITY:
+    print("\n" + "=" * 80)
+    print("10e. SEED STABILITY")
+    print("=" * 80)
+    print("  Retraining NPE with different random seeds...")
+
+    def _train_and_sample_seed(theta, x, seed):
+        """Train NPE with given seed and sample posterior for test observations."""
+        torch.manual_seed(seed)
+        inf = NPE(prior=prior_normal)
+        inf = inf.append_simulations(theta, x)
+        inf.train()
+        post = inf.build_posterior()
+        with torch.no_grad():
+            s = post.posterior_estimator.sample(
+                torch.Size([200]), condition=x_test
+            )
+        return s
+
+    stability_df, seed_stability_summary_df, fig_seed = sbi_seed_stability(
+        theta_train, x_train, theta_test,
+        _train_and_sample_seed,
+        sig_param_names,
+        seeds=(42, 123, 456, 789, 1234),
+    )
+    fig_seed.savefig(SAVE_DIR / 'seed_stability.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_seed)
+    print(f"  Saved to {SAVE_DIR}/seed_stability.png")
+
+    print(f"\n  Median R² std across seeds: "
+          f"{seed_stability_summary_df['r2_std'].median():.4f}")
+    print(f"  Top 5 most stable parameters:")
+    for _, row in seed_stability_summary_df.head(5).iterrows():
+        print(f"    {row['parameter']}: R²={row['r2_mean']:.3f} ± {row['r2_std']:.3f}")
+else:
+    print("\n  [Skipping seed stability — set RUN_SEED_STABILITY=True to enable]")
+
+# ============================================================================
 # 11. Save Results
 # ============================================================================
 print("\n" + "=" * 80)
@@ -470,6 +657,12 @@ written = save_diagnostics(
     coverage_df=coverage_df,
     piling_df=piling_df,
     mmd_p_value=mmd_results['p_value'],
+    prior_predictive_pval_df=prior_pval_df,
+    loo_df=loo_df,
+    ppc_df=ppc_df,
+    corr_strong_pairs=corr_strong_pairs,
+    learning_curve_df=learning_curve_df,
+    seed_stability_summary_df=seed_stability_summary_df,
     training_metadata={
         'n_train': int(theta_train.shape[0]),
         'n_test': int(theta_test.shape[0]),
