@@ -6,6 +6,78 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-01-04 — Natural history workflow: evolve_to_diagnosis
+
+The model previously started simulations from arbitrary initial conditions (C1=1 cell), which meant the first ~year of simulation time was just growing a tumor to a plausible size before any immunology mattered. Created `evolve_to_diagnosis` (`3515cf8`) — evolves from healthy tissue state to a target tumor diameter, then uses that as the IC for treatment scenarios. This is critical because the immune TME composition at diagnosis depends on the tumor's growth history (stroma remodeling, immune evasion, metabolic changes all happen during growth). Also configured the baseline scenario to use `stop_time=1` day since we only need the diagnosis snapshot for calibration.
+
+## 2026-01-06 — Prior distributions and SBI infrastructure
+
+First pass at priors (`fcb61f4`): wide log-normal distributions (σ=1.5) covering several orders of magnitude for all varied parameters. The idea was to be maximally uninformative and let SBI narrow things down. In hindsight this was too wide — many parameter combinations produced simulations that crashed or gave nonsensical results. Also set up the calibration targets infrastructure (`3ac366e`) with YAML schema for provenance tracking.
+
+## 2026-01-08 — CCL5/CCR5 Treg recruitment and tuned priors
+
+Added the CCL5 chemokine pathway (`2bba490`) — cancer cells and aPSCs secrete CCL5, which recruits Tregs via CCR5. This is separate from the antigen-driven Treg pathway and gives the model a way to get Tregs into the tumor without requiring APC-mediated priming. Important for PDAC's "immune desert" phenotype where conventional T cell priming is weak but Tregs are abundant.
+
+Replaced the σ=1.5 wide priors with parameter-specific CVs (`0926169`): σ=0.3 for well-constrained literature values, σ=0.7 for moderately uncertain, σ=1.0-1.2 for poorly constrained. This dramatically reduced the fraction of simulations that crashed.
+
+## 2026-01-15 — Isolated system targets and mechanistic fixes
+
+Explored a different calibration approach: isolated system targets (`45671be`) for subsystem validation. The idea was to calibrate individual parameter subsets (e.g., PSC proliferation, PDGF EC50) against in vitro data before doing full-model SBI. Built a Julia/Turing.jl Bayesian ODE inference pipeline (`0a17b49`) as a proof of concept. This worked well for simple subsystems but the overhead of maintaining a separate Julia codebase wasn't worth it for the few parameters that have clean in vitro data.
+
+Also fixed several mechanistic issues: ECM degradation changed from homeostatic (drive toward ECM_base) to first-order MMP turnover (`f269528`), added CCL5 secretion by aPSCs (`00b967d`), and added exhausted CD8 death rate (`1bb1fd9`) to prevent unrealistic accumulation.
+
+## 2026-02-09 — Clinical outcomes test statistics
+
+Added 15 clinical endpoints for DKL surrogate calibration (`1d2fe05`): RECIST response, PFS, tumor volumes at 30/60/90 days, immune biomarkers. This was the first step toward connecting the mechanistic model to clinical trial observables. These go in a separate `clinical_progression.yaml` scenario with 90-day simulation.
+
+## 2026-02-12 — Implementation audit and APC maturation fix
+
+Did a thorough audit of model assembly (`a7b8498`) by tracing every module's reactions, rules, and cross-module dependencies. Found two critical bugs:
+
+**Antigen release was silently zero** (`9579f11`). The antigen_rate.m function searches for killing reactions by string-matching `k_C_CD8` in reaction rates, but the Phase 6 reparameterization renamed the killing rate to `k_C_Tcell_eff`. The search found nothing, so `R_T` defaulted to `0*cell/day`. This meant the entire antigen presentation pathway was disconnected — no tumor killing → no antigen release → no APC activation → no T cell priming. Fixed the search string.
+
+**APC maturation was chicken-and-egg** (`9579f11`). Intratumoral APC maturation required IL-12 (`k_APC_mat*V_T.APC*H_IL12*(1-H_IL10)`), but IL-12 is secreted by mature APCs. In a cold TME with no pre-existing immune activation, this creates a deadlock — APCs can't mature without IL-12, IL-12 can't be produced without mature APCs. Replaced with DAMP + IL-12 OR logic: `k_APC_mat*V_T.APC*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)`. Now tumor cell death (from any cause, including innate killing) produces DAMPs that can bootstrap APC maturation. Also added TGFb inhibition of DC maturation, which is important for PDAC's TGFb-rich stroma.
+
+## 2026-02-13 — CAF subtype split and new module sprint
+
+This was the big mechanistic expansion day. Split the single `aPSC` species into three CAF subtypes (`0be3585`): iCAF (inflammatory, IL-6/CCL5), myCAF (myofibroblastic, ECM/CXCL12/TGFb/VEGF), and apCAF (antigen-presenting, tolerogenic Treg induction). Based on Elyada 2019 and Biffi 2019 — the iCAF/myCAF balance is TGFb-driven and determines whether the stroma is inflammatory vs desmoplastic. Also added ECM-dependent APC trafficking (`9889b35`): ECM impedes both APC migration out of tumor and recruitment in, creating a stroma-dependent bottleneck for antigen presentation.
+
+Renamed `c_vas` to `VEGF` throughout (`7787232`) and built the hypoxia-HIF-VEGF feedback module: pO2 as QSS algebraic parameter, HIF driving VEGF amplification (positive feedback), constitutive PD-L1 upregulation (IFNg-independent), and M2 macrophage polarization.
+
+## 2026-02-14 — NK cells and metabolic competition
+
+Added NK cell module (`f691b40`): antigen-independent innate killing suppressed by IL-10/TGFb/MDSCs. The key insight is that NK cells provide a second killing loop that doesn't require antigen presentation or T cell priming — important for PDAC where the adaptive immune system is largely excluded. NK-derived IFNg feeds into M1 polarization.
+
+Built the metabolism module (`b7c1513`): glucose depletion (Warburg effect) and lactate accumulation. Glucose is QSS (same pattern as pO2), lactate is ODE. T cell killing and IFNg secretion scale with glucose availability; lactate drives M2 polarization. This creates a positive feedback loop: tumor growth → glucose depletion → impaired T cell function → less killing → more tumor growth.
+
+## 2026-02-15 — cDC1/cDC2 split, CXCL9 chemotaxis, and calibration strategy
+
+Split generic APCs into cDC1 (BATF3+, cross-presenting → CD8 priming) and cDC2 (IRF4+, MHC-II → CD4/Treg priming) (`8ad2375`). This is crucial for PDAC because cDC1s are ~79-fold scarcer than in lung adenocarcinoma (Hegde 2020), making cDC1 abundance a gatekeeping variable for immune activation. Added the NK→XCL1→cDC1→IL-12→NK positive feedback loop (Bottcher 2018) which is the primary mechanism linking innate and adaptive immunity in PDAC.
+
+Added CXCL9/10 chemotaxis module (`99eea2b`): IFNg drives CXCL9 production by tumor cells, M1 macrophages, and mcDC1s, which recruits CD8 T cells and NK cells via CXCR3. This closes the adaptive→innate→adaptive loop. Also added CCL2-driven APC recruitment module, though this was later removed (`4fbd748`) because the biology was weak — CCL2 primarily recruits monocytes, not DCs, and we already had adequate APC dynamics.
+
+Wrote the comprehensive calibration strategy (`297570d`) with the full workflow: target extraction with provenance → sensitivity screening → modular SBI → joint refinement → validation. This replaced the ad hoc approach with a systematic pipeline.
+
+## 2026-02-16 — Calibration target extraction begins
+
+Started the systematic calibration target extraction using `qsp-llm-workflows` (`10b390e`, `055c65d`). First batch of 6 approved YAMLs with full provenance (DOI, value snippets, experimental context, denominator audits). Added model structure and species metadata JSONs (`0a666a6`) so the extraction pipeline knows what species/compartments exist. Key decision: split targets into main CSV (42 targets with clean model mappings) and deferred cytokine CSV (12 targets where IHC scores vs absolute concentrations is a mapping problem).
+
+## 2026-02-17 — Calibration target population and metabolite scale fix
+
+Extracted ~30 calibration targets in one day: Li 2022 mIHC targets from digitized scatter plots (`5c404d3`), Ogawa 2021 CAF fraction targets (`e390436`), ECM/CAF targets (`a2b64a5`), tumor pO2 (`c9b5f2f`). Put glucose and lactate on absolute µM scale with Battini 2017 PDAC tissue data (`768a54d`) — previously they were dimensionless ratios which made calibration against real measurements impossible.
+
+Added Pydantic schema validation test (`e8edf0e`) for calibration target YAMLs to catch malformed targets early.
+
+## 2026-02-18 — Parameter audit and evolve_to_diagnosis fixes
+
+Ran a systematic audit of all 177 prior values against literature (`4fe4a5d`): found 14 wrong values and 6 unit mismatches. Examples: f_cDC1=0.6 should be ~0.15-0.25 (cDC1s are rare in PDAC), thymic output rates 10-100x too high, k_IL2_deg too slow. Fixed initial_tumour_diameter default to 3.2 cm (`3595de0`) and removed it from priors — it's a scenario configuration parameter, not something SBI should vary.
+
+Found and fixed a density inconsistency in evolve_to_diagnosis (`dc33aa5`): the healthy-state initial conditions weren't matching the ICs used for diagnosis-state species. Also updated pdac_cellularity_fraction from 0.25 to 0.15 across 8 cell density targets (`4271302`) — 15% is more consistent with PDAC's heavily stromal composition.
+
+## 2026-02-19 — Restriction estimator and evolution time guards
+
+Built the prior restriction estimator workflow (`e51946b`): uses SBI's RestrictionEstimator to learn the valid/invalid boundary in 177-dimensional parameter space, then samples only from the "plausible" region. ~43% of prior samples produce NaN (failed simulations), so this is essential for efficient SBI training. Added minimum evolution time guard to catch parameter combinations where the tumor never reaches diagnosis size.
+
 ## 2026-02-20 14:00 — Gompertzian growth, vasculature fixes, and simulation stability
 
 Switched cancer growth from logistic to Gompertzian (`d07ae18`) to get realistic evolution from healthy tissue to diagnosis. Logistic growth was too slow early on — tumors couldn't reach diagnosis size in reasonable timeframes. Gompertzian's fast-early/slow-late profile matches PDAC doubling time literature much better. Also moved the ECM-dependent carrying capacity rule from gvax_module to fibroblast_module_enhanced where it belongs, and added glucose-dependent cancer proliferation.
