@@ -1,7 +1,11 @@
 study_interpretation: |
-  This calibration target captures the imbalance between tumor-associated macrophages (TAMs) and intratumoral antigen-presenting dendritic cells in human PDAC, as quantified on resected primary tumors. Breaza et al. performed an extensive IHC panel on 56 PDAC resections and classified tumors into three immunotypes (A hot, B intermediate, C cold) based on overall inflammatory infiltrate and composition. In the hot immunotype A (n = 22), CD68+ macrophages comprised 20% of the total inflammatory infiltrate, while dendritic cells (identified by CD1a and CD117 morphology) comprised 5%. This corresponds to a TAM/DC composition ratio of ~4:1 in immunotype A tumors.
+  This calibration target captures the imbalance between tumor-associated macrophages (TAMs) and cross-presenting cDC1 dendritic cells in human PDAC. The target uses a cross-cohort estimate combining TAM density from Sivagnanam et al. 2021 (n=113 treatment-naive PDAC, multiplex IHC) with cDC1 density from Plesca et al. 2022 (n=40 PDAC resections, multiplex IHC with CLEC9A+ cDC1 marker).
 
-  In the QSP model, V_T.Mac_M1 and V_T.Mac_M2 represent polarized TAM subsets, whereas V_T.cDC1 and V_T.mcDC1 represent immature and mature cross-presenting cDC1s within the tumor. The observable is defined as the ratio (V_T.Mac_M1 + V_T.Mac_M2) / (V_T.cDC1 + V_T.mcDC1). Because Breaza et al. report macrophage and dendritic cell fractions within the same immune infiltrate and tissue regions, the ratio of those fractions provides a natural estimate for the model’s TAM/cDC1 ratio, independent of absolute tissue area or stromal fraction. This target is therefore used to calibrate the relative abundance of TAMs vs. cross-presenting DCs in resectable, human PDAC tumors with a hot immune phenotype.
+  Sivagnanam reports CD163+ (M2-like) and CD163- (M1-like) monocyte/macrophage densities in the tumor region: median 61 + 39 = 100 cells/mm² total TAMs. Plesca reports CLEC9A+ cDC1 density in the whole tumor area: mean 9.84 ± 1.16 cells/mm². The cross-cohort TAM/cDC1 ratio is approximately 100/9.84 ≈ 10.2.
+
+  This replaces a prior estimate from Breaza 2025 (ratio ~4) which used CD1a+ DCs as the denominator — a broader marker that includes Langerhans-like DCs and some cDC2s, artificially lowering the ratio. The current estimate uses CLEC9A (cDC1-specific) for the denominator and quantitative per-patient densities (not semi-quantitative immune infiltrate percentages).
+
+  In the QSP model, the observable is (V_T.Mac_M1 + V_T.Mac_M2) / (V_T.cDC1 + V_T.mcDC1). Both source datasets are from treatment-naive or mixed resectable PDAC cohorts with quantitative multiplex IHC, making the ratio independent of total immune cell density or stromal content.
 
 key_assumptions:
 - |

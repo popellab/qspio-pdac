@@ -26,22 +26,30 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        # Fraction of cDC1 cells among total conventional DCs (cDC1 + cDC2)
+        # Fraction of cDC1-lineage cells among total conventional DCs
         # in the primary tumor compartment.
-        cdc1 = species_dict['V_T.cDC1']  # cells
-        cdc2 = species_dict['V_T.cDC2']  # cells
-        total_cdc = cdc1 + cdc2
-        frac = (cdc1 / total_cdc).to('dimensionless')
+        # Includes both immature and mature DCs of each subtype because
+        # CLEC9A (cDC1) and CD1c/CLEC10A (cDC2) are lineage markers that
+        # label both maturation states.
+        cdc1 = species_dict['V_T.cDC1']    # immature cDC1
+        mcdc1 = species_dict['V_T.mcDC1']  # mature cDC1
+        cdc2 = species_dict['V_T.cDC2']    # immature cDC2
+        mcdc2 = species_dict['V_T.mcDC2']  # mature cDC2
+        total_cdc1 = cdc1 + mcdc1
+        total_cdc2 = cdc2 + mcdc2
+        frac = (total_cdc1 / (total_cdc1 + total_cdc2)).to('dimensionless')
         return frac
   units: dimensionless
   species:
   - V_T.cDC1
+  - V_T.mcDC1
   - V_T.cDC2
+  - V_T.mcDC2
   constants: []
   inputs: []
   support: unit_interval
   mapping_rationale: |
-    The paper reports absolute area densities (cells/mm^2) of tumor-infiltrating cDC1s and cDC2s in the whole tumor area (WTA) of primary PDAC resections. In the QSP model, V_T.cDC1 and V_T.cDC2 represent the total numbers of these subsets in the tumor compartment. Because the calibration target is the fraction of cDC1 cells among all conventional DCs, the relevant observable is the ratio V_T.cDC1 / (V_T.cDC1 + V_T.cDC2), which is independent of tumor area and matches the experimental quantity after canceling the common area factor.
+    The paper reports absolute area densities (cells/mm^2) of tumor-infiltrating cDC1s and cDC2s in the whole tumor area (WTA) of primary PDAC resections. CLEC9A (cDC1 marker) and CD1c/CLEC10A (cDC2 markers) are lineage markers that label both immature and mature cells of each subtype, so the observable must include both maturation states: (V_T.cDC1 + V_T.mcDC1) / (V_T.cDC1 + V_T.mcDC1 + V_T.cDC2 + V_T.mcDC2). The ratio is independent of tumor area and matches the experimental quantity after canceling the common area factor.
   aggregation:
 
 experimental_context:
