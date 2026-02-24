@@ -75,6 +75,16 @@ k_Treg_death = addparameter(model,'k_Treg_death',params.k_Treg_death.Value,'Valu
 k_Treg_death.UserData.Source = params.k_Treg_death.Notes;
 
     k_Treg_death.UserData.derivedFrom = params.k_Treg_death.derivedFrom;
+k_Treg_pro_tumor = addparameter(model,'k_Treg_pro_tumor',params.k_Treg_pro_tumor.Value,...
+    'ValueUnits',params.k_Treg_pro_tumor.Units,...
+    'Notes', 'Tumor-local Treg proliferation rate (Ki67+ 30-60% in PDAC TME)');
+k_Treg_pro_tumor.UserData.Source = params.k_Treg_pro_tumor.Notes;
+    k_Treg_pro_tumor.UserData.derivedFrom = params.k_Treg_pro_tumor.derivedFrom;
+rho_Treg_max = addparameter(model,'rho_Treg_max',params.rho_Treg_max.Value,...
+    'ValueUnits',params.rho_Treg_max.Units,...
+    'Notes', 'Max Treg density in tumor (carrying capacity for local proliferation)');
+rho_Treg_max.UserData.Source = params.rho_Treg_max.Notes;
+    rho_Treg_max.UserData.derivedFrom = params.rho_Treg_max.derivedFrom;
 q_CD4_P_in = addparameter(model,'q_CD4_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', 'rate of Treg transport into the peripheral compartment ');
 q_CD4_P_in.UserData.Source = params.q_CD4_P_in.Notes;
     q_CD4_P_in.UserData.derivedFrom = params.q_CD4_P_in.derivedFrom;
@@ -246,6 +256,15 @@ reaction = addreaction(model,'V_T.T -> null');
 reaction = addreaction(model,'V_T.T -> null');
     set(reaction,'ReactionRate','(1-f_nTreg)*k_cell_clear*V_T.T*(Kc_rec/(C_total^2 + Kc_rec))');
     set(reaction,'Notes','Induced Treg clearance upon antigen clearance (nTregs persist)');
+
+% Tumor-local Treg proliferation (PDAC TME-driven)
+% Tregs are highly Ki67+ (30-60%) in PDAC tumors (Balli 2017, Plitas 2016)
+% Logistic carrying capacity: K = rho_Treg_max * V_T (density-limited)
+% Grows with tumor volume; prevents unbounded Treg accumulation
+reaction = addreaction(model,'null -> V_T.T');
+    set(reaction,'ReactionRate',...
+        'k_Treg_pro_tumor*V_T.T*(1 - V_T.T/(rho_Treg_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Treg proliferation with density-limited carrying capacity');
 
 % T cell transport
 % Central & Peripheral

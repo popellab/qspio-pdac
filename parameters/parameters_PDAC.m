@@ -1692,10 +1692,8 @@ params.gamma_LN_cabozantinib.Notes = "Estimated";
 params.k_PDGF_deg.Value = 3.84;
 params.k_PDGF_deg.Units = '1/day';
 params.k_PDGF_deg.Notes = 'Hao et al. 10.1073/pnas.1413970111';
-% half maximal concentration of PGDF induced fibroblast activation
-params.PDGF_50.Value = 0.6;
-params.PDGF_50.Units = 'nanomolarity';
-params.PDGF_50.Notes = 'Hao et al. 10.1073/pnas.1413970111 1.5e−8 (g/cm^3) * (1 mole/2.5e4 g) * (1e3 cm^3/L) *1e9 (mole/nmole)';
+% NOTE: PDGF_50 is defined in the enhanced fibroblast module section (~line 1776)
+% Old Hao et al. value of 0.6 nM removed to avoid silent overwrite.
 %% fibroblast module
 % fibroblast recruitment due to tumor expansion in the tumor compartment
 params.k_psc_encounter.Value = 1e6;
@@ -1707,14 +1705,14 @@ params.k_psc_const.Units = "cell/milliliter";
 params.k_psc_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 %% CAF Subtype Activation Rates (qPSC -> iCAF/myCAF/apCAF)
 % TGFb favors myCAF; low TGFb favors iCAF (Biffi 2019 Cancer Discovery PMID: 30366930)
-params.k_psc_activation_myCAF.Value = 0.6;
+params.k_psc_activation_myCAF.Value = 0.4;
 params.k_psc_activation_myCAF.Units = '1/day';
-params.k_psc_activation_myCAF.Notes = 'qPSC->myCAF activation rate. TGFb-driven, inherits from k_psc_activation (Biffi 2019 PMID: 30366930).';
+params.k_psc_activation_myCAF.Notes = 'qPSC->myCAF activation rate. TGFb-driven (Biffi 2019 PMID: 30366930). Reduced from 0.6 to maintain ~2:1 ratio with iCAF base rate.';
 params.k_psc_activation_myCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
-params.k_psc_activation_iCAF.Value = 0.4;
+params.k_psc_activation_iCAF.Value = 0.2;
 params.k_psc_activation_iCAF.Units = '1/day';
-params.k_psc_activation_iCAF.Notes = 'qPSC->iCAF activation rate. Favored when TGFb low (Biffi 2019 PMID: 30366930).';
+params.k_psc_activation_iCAF.Notes = 'qPSC->iCAF BASE activation rate (before IL-6 amplification). Reduced from 0.4 to account for IL-6 feedback (Biffi 2019 PMID: 30366930).';
 params.k_psc_activation_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
 params.k_psc_activation_apCAF.Value = 0.01;
@@ -1914,11 +1912,11 @@ params.vol_apCAFcell.Notes = 'apCAF cell volume. Same as original vol_aPSCcell.'
 params.vol_apCAFcell.derivedFrom = {};
 
 %% CXCL12 Module Parameters (T Cell Exclusion - Critical for PDAC)
-% CXCL12 secretion rate by myCAFs (was k_CXCL12_sec)
-params.k_CXCL12_sec_myCAF.Value = 1e-10;
-params.k_CXCL12_sec_myCAF.Units = 'nanomolarity*liter/(cell*day)';
-params.k_CXCL12_sec_myCAF.Notes = 'CXCL12/SDF-1 secretion by myCAFs. Was k_CXCL12_sec. THE major T cell exclusion mechanism in PDAC via CXCR4 signaling (Feig et al. 2013 PNAS PMID: 24101459).';
-params.k_CXCL12_sec_myCAF.derivedFrom = {'Feig 2013 PMID: 24101459'};
+% CXCL12 secretion rate by iCAFs (reassigned from myCAF based on scRNA-seq)
+params.k_CXCL12_sec_iCAF.Value = 1e-10;
+params.k_CXCL12_sec_iCAF.Units = 'nanomolarity*liter/(cell*day)';
+params.k_CXCL12_sec_iCAF.Notes = 'CXCL12/SDF-1 secretion by iCAFs. Reassigned from myCAF: scRNA-seq consistently shows CXCL12 as iCAF marker (Elyada 2019 PMID: 31197017, Ogawa 2021 PMID: 33504555). T cell exclusion via CXCR4 signaling (Feig 2013 PMID: 24101459).';
+params.k_CXCL12_sec_iCAF.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Ogawa 2021 PMID: 33504555', 'Feig 2013 PMID: 24101459'};
 % CXCL12 secretion rate by tumor cells
 params.k_CXCL12_sec_cancer.Value = 5e-11;
 params.k_CXCL12_sec_cancer.Units = 'nanomolarity*liter/(cell*day)';
@@ -1951,6 +1949,16 @@ params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment enha
 params.IL6_50_M2.Value = 1.0;
 params.IL6_50_M2.Units = 'nanomolarity';
 params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. NEEDS CALIBRATION.';
+% EC50 for IL-6 autocrine feedback on iCAF phenotype
+params.IL6_50_iCAF.Value = 0.3;
+params.IL6_50_iCAF.Units = 'nanomolarity';
+params.IL6_50_iCAF.Notes = 'EC50 for IL-6/JAK/STAT3 autocrine feedback promoting iCAF phenotype. Set at 0.3 nM so Hill function operates in discriminating range at typical tumor IL-6 levels (0.5-2 nM). Biffi 2019 PMID: 30366930.';
+params.IL6_50_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+% Fold-enhancement of iCAF activation/interconversion by IL-6
+params.f_IL6_iCAF.Value = 3.0;
+params.f_IL6_iCAF.Units = 'dimensionless';
+params.f_IL6_iCAF.Notes = 'Max fold-enhancement of iCAF formation by IL-6 autocrine feedback. At saturating IL-6, rate is (1+f_IL6_iCAF)=4x baseline (Biffi 2019 PMID: 30366930).';
+params.f_IL6_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
 %% Angiogenic Factor Production by myCAFs
 % VEGF secretion by myCAFs (was k_vas_apsc_sec)
@@ -1973,9 +1981,21 @@ params.aPSC_fraction_baseline.Notes = 'Fraction of PSCs that are activated (aPSC
 params.k_Treg_pro.Value = 0.05;
 params.k_Treg_pro.Units = '1/day';
 params.k_Treg_pro.Notes = 'Treg proliferation rate - lower than conventional CD4+ for homeostatic maintenance';
+params.k_Treg_pro.derivedFrom = {};
 params.k_Treg_death.Value = 0.1;
 params.k_Treg_death.Units = '1/day';
 params.k_Treg_death.Notes = 'Treg death rate - similar to conventional CD4+ for balanced homeostasis';
+params.k_Treg_death.derivedFrom = {};
+% Tumor-local Treg proliferation rate
+params.k_Treg_pro_tumor.Value = 0.3;
+params.k_Treg_pro_tumor.Units = '1/day';
+params.k_Treg_pro_tumor.Notes = 'Tumor-local Treg proliferation rate. Tregs are highly proliferative in PDAC TME (Ki67+ 30-60%, implying 0.2-0.5/day). Logistic carrying capacity (rho_Treg_max * V_T) prevents unbounded growth. PMID: 28007400 (Balli 2017), PMID: 29089587 (Plitas 2016).';
+params.k_Treg_pro_tumor.derivedFrom = {'PMID: 28007400', 'PMID: 29089587'};
+% Maximum Treg density in tumor (carrying capacity for tumor-local proliferation)
+params.rho_Treg_max.Value = 1e7;
+params.rho_Treg_max.Units = 'cell/milliliter';
+params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Logistic carrying capacity K = rho_Treg_max * V_T (density-limited, grows with tumor). Estimated from IHC Treg densities in PDAC (50-500 cells/HPF, volumetric ~3e6-3e7 cells/mL).';
+params.rho_Treg_max.derivedFrom = {};
 % Fraction of naturally-occurring Tregs
 params.f_nTreg.Value = 0.7;
 params.f_nTreg.Units = 'dimensionless';

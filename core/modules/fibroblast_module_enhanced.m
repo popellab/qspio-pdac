@@ -11,10 +11,11 @@
 % KEY FEATURES:
 % 1. PSC nomenclature: qPSC (quiescent) -> iCAF/myCAF/apCAF (activated subtypes)
 % 2. TGFb-dependent lineage commitment: high TGFb -> myCAF, low TGFb -> iCAF
-% 3. iCAF/myCAF interconversion (Biffi 2019 plasticity)
-% 4. Redistributed cytokine production by subtype
-% 5. apCAF tolerogenic antigen presentation (Elyada 2019)
-% 6. aPSC_total backward-compatibility parameter (sum of all subtypes)
+% 3. IL-6/JAK/STAT3 autocrine feedback promotes iCAF phenotype (Biffi 2019)
+% 4. iCAF/myCAF interconversion (Biffi 2019 plasticity)
+% 5. Redistributed cytokine production by subtype
+% 6. apCAF tolerogenic antigen presentation (Elyada 2019)
+% 7. aPSC_total backward-compatibility parameter (sum of all subtypes)
 %
 % Inputs: model        -- SimBiology model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes
@@ -52,7 +53,7 @@ PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','nanomolari
     set(PDGF,'Notes','Platelet-derived growth factor in tumor compartment. Key activator of PSCs and driver of CAF proliferation.');
 
 CXCL12 = addspecies(model.Compartment(3),'CXCL12',0,'InitialAmountUnits','nanomolarity');
-    set(CXCL12,'Notes','CXCL12/SDF-1 chemokine secreted by myCAFs. Major T cell exclusion mechanism in PDAC via CXCR4 signaling.');
+    set(CXCL12,'Notes','CXCL12/SDF-1 chemokine secreted by iCAFs. Major T cell exclusion mechanism in PDAC via CXCR4 signaling (Elyada 2019, Ogawa 2021).');
 
 IL6 = addspecies(model.Compartment(3),'IL6',0,'InitialAmountUnits','nanomolarity');
     set(IL6,'Notes','Interleukin-6 inflammatory cytokine secreted by iCAFs. Promotes MDSC recruitment, M2 polarization, tumor progression.');
@@ -251,10 +252,10 @@ PDGF_50_prolif = addparameter(model,'PDGF_50_prolif',params.PDGF_50_prolif.Value
 PDGF_50_prolif.UserData.Source = params.PDGF_50_prolif.Notes;
     PDGF_50_prolif.UserData.derivedFrom = params.PDGF_50_prolif.derivedFrom;
 
-% CXCL12 parameters (myCAF-derived)
-p = addparameter(model,'k_CXCL12_sec_myCAF',params.k_CXCL12_sec_myCAF.Value,'ValueUnits',params.k_CXCL12_sec_myCAF.Units, 'Notes', 'CXCL12 secretion rate by myCAFs');
-p.UserData.Source = params.k_CXCL12_sec_myCAF.Notes;
-    p.UserData.derivedFrom = params.k_CXCL12_sec_myCAF.derivedFrom;
+% CXCL12 parameters (iCAF-derived, Elyada 2019, Ogawa 2021)
+p = addparameter(model,'k_CXCL12_sec_iCAF',params.k_CXCL12_sec_iCAF.Value,'ValueUnits',params.k_CXCL12_sec_iCAF.Units, 'Notes', 'CXCL12 secretion rate by iCAFs');
+p.UserData.Source = params.k_CXCL12_sec_iCAF.Notes;
+    p.UserData.derivedFrom = params.k_CXCL12_sec_iCAF.derivedFrom;
 
 k_CXCL12_deg = addparameter(model,'k_CXCL12_deg',params.k_CXCL12_deg.Value,'ValueUnits',params.k_CXCL12_deg.Units, 'Notes', 'CXCL12 degradation rate');
 k_CXCL12_deg.UserData.Source = params.k_CXCL12_deg.Notes;
@@ -280,6 +281,18 @@ IL6_50_MDSC.UserData.Source = params.IL6_50_MDSC.Notes;
 IL6_50_M2 = addparameter(model,'IL6_50_M2',params.IL6_50_M2.Value,'ValueUnits',params.IL6_50_M2.Units, 'Notes', 'EC50 for IL-6 promotion of M2 polarization');
 IL6_50_M2.UserData.Source = params.IL6_50_M2.Notes;
     IL6_50_M2.UserData.derivedFrom = params.IL6_50_M2.derivedFrom;
+
+% IL-6 autocrine feedback on iCAF phenotype (Biffi 2019)
+p = addparameter(model,'IL6_50_iCAF',params.IL6_50_iCAF.Value,'ValueUnits',params.IL6_50_iCAF.Units, 'Notes', 'EC50 for IL-6 autocrine feedback promoting iCAF phenotype');
+p.UserData.Source = params.IL6_50_iCAF.Notes;
+    p.UserData.derivedFrom = params.IL6_50_iCAF.derivedFrom;
+
+p = addparameter(model,'f_IL6_iCAF',params.f_IL6_iCAF.Value,'ValueUnits',params.f_IL6_iCAF.Units, 'Notes', 'Fold-enhancement of iCAF formation by IL-6 feedback');
+p.UserData.Source = params.f_IL6_iCAF.Notes;
+    p.UserData.derivedFrom = params.f_IL6_iCAF.derivedFrom;
+
+H_IL6_iCAF = addparameter(model,'H_IL6_iCAF',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Hill function for IL-6 autocrine feedback on iCAF phenotype (Biffi 2019)');
 
 % Angiogenic factor contribution (myCAF-derived)
 p = addparameter(model,'k_vas_myCAF_sec',params.k_vas_myCAF_sec.Value,'ValueUnits',params.k_vas_myCAF_sec.Units, 'Notes', 'Angiogenic factor secretion rate by myCAFs');
@@ -379,10 +392,10 @@ reaction = addreaction(model,'V_T.qPSC -> V_T.myCAF');
     set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
     set(reaction,'Notes','PSC activation to myCAF (TGFb + PDGF driven, Biffi 2019)');
 
-% qPSC -> iCAF (favored when TGFb low, Biffi 2019)
+% qPSC -> iCAF (favored when TGFb low, enhanced by IL-6 autocrine feedback, Biffi 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
-    set(reaction,'Notes','PSC activation to iCAF (low TGFb + PDGF, antagonistic to myCAF, Biffi 2019)');
+    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
+    set(reaction,'Notes','PSC activation to iCAF (low TGFb + PDGF + IL-6 feedback, Biffi 2019)');
 
 % qPSC -> apCAF (constitutive low rate, Elyada 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.apCAF');
@@ -396,10 +409,10 @@ reaction = addreaction(model,'V_T.iCAF -> V_T.myCAF');
     set(reaction,'ReactionRate','k_iCAF_to_myCAF*V_T.iCAF*(V_T.TGFb/(TGFb_50 + V_T.TGFb))');
     set(reaction,'Notes','iCAF->myCAF interconversion (TGFb-driven plasticity, Biffi 2019)');
 
-% myCAF -> iCAF (favored when TGFb drops)
+% myCAF -> iCAF (favored when TGFb drops, enhanced by IL-6 autocrine feedback)
 reaction = addreaction(model,'V_T.myCAF -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_myCAF_to_iCAF*V_T.myCAF*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','myCAF->iCAF interconversion (low TGFb, Biffi 2019)');
+    set(reaction,'ReactionRate','k_myCAF_to_iCAF*V_T.myCAF*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
+    set(reaction,'Notes','myCAF->iCAF interconversion (low TGFb + IL-6 feedback, Biffi 2019)');
 
 %% Proliferation (PDGF-driven, no apCAF proliferation)
 
@@ -486,17 +499,17 @@ reaction = addreaction(model,'V_T.PDGF -> null');
     set(reaction,'ReactionRate','k_PDGF_deg*V_T.PDGF*V_T');
     set(reaction,'Notes','PDGF degradation in tumor');
 
-%% CXCL12 Dynamics (T cell exclusion, myCAF-derived)
+%% CXCL12 Dynamics (T cell exclusion, iCAF-derived per Elyada 2019/Ogawa 2021)
 
 % Cancer-derived CXCL12 parameter
 k_CXCL12_sec_cancer = addparameter(model,'k_CXCL12_sec_cancer',params.k_CXCL12_sec_cancer.Value,'ValueUnits',params.k_CXCL12_sec_cancer.Units, 'Notes', 'CXCL12 secretion rate by tumor cells');
 k_CXCL12_sec_cancer.UserData.Source = params.k_CXCL12_sec_cancer.Notes;
     k_CXCL12_sec_cancer.UserData.derivedFrom = params.k_CXCL12_sec_cancer.derivedFrom;
 
-% CXCL12 secretion by myCAFs
+% CXCL12 secretion by iCAFs (reassigned from myCAF: scRNA-seq shows CXCL12 is iCAF marker)
 reaction = addreaction(model,'null -> V_T.CXCL12');
-    set(reaction,'ReactionRate','k_CXCL12_sec_myCAF*V_T.myCAF');
-    set(reaction,'Notes','CXCL12 secretion by myCAFs (T cell exclusion mechanism)');
+    set(reaction,'ReactionRate','k_CXCL12_sec_iCAF*V_T.iCAF');
+    set(reaction,'Notes','CXCL12 secretion by iCAFs (T cell exclusion, Elyada 2019, Ogawa 2021)');
 
 % CXCL12 secretion by tumor cells
 reaction = addreaction(model,'null -> V_T.CXCL12');
@@ -582,6 +595,12 @@ try
     addrule(model,'H_IL6_M2 = V_T.IL6/(IL6_50_M2 + V_T.IL6)','repeatedAssignment');
 catch
 end
+
+% IL-6 autocrine feedback on iCAF phenotype (Biffi 2019)
+% IL-1a from tumor cells initiates NF-kB -> IL-6 -> JAK/STAT3 -> iCAF program
+% IL-1 initiation is implicit (tumor cells always present); this captures the
+% downstream autocrine loop where iCAF-derived IL-6 reinforces iCAF identity
+addrule(model,'H_IL6_iCAF = V_T.IL6/(IL6_50_iCAF + V_T.IL6)','repeatedAssignment');
 
 %% VEGF Contribution (myCAF-derived)
 
