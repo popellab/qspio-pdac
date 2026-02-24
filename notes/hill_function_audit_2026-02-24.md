@@ -18,6 +18,12 @@ Not all Hill functions should be centered at their EC50. The right operating poi
 - Biological switch at the wrong extreme → model contradicts established biology
 - Treatment reserve already saturated at baseline → no headroom for therapy response
 
+**Framework limitations:**
+- **Median-only evaluation.** This audit evaluates each Hill function at median parameters. For SBI, what matters is sensitivity *across the prior distribution*. A Hill function at 0.5 at the median could traverse 0.01-0.99 across prior samples (highly informative) or 0.45-0.55 (nearly constant). Computing the IQR of each Hill function across prior samples would strengthen the analysis.
+- **The [0.05, 0.95] threshold is somewhat arbitrary.** For n=1 Hill functions, the sensitive range (10-90% of max slope) is roughly [0.27, 0.73]. For n=2, it's tighter. Several "borderline" calls (H_CCL5_Treg at 0.113, H_lac_Teff at 0.107) are genuinely in the insensitive tail for n=1, not merely borderline.
+- **Context-dependent categories.** Some Hill functions should change category between scenarios. H_IFNg_CXCL9 is graded at baseline but might saturate under checkpoint therapy (more IFNg). H_IL12_NK is graded at baseline but could become a treatment-reserve framing. This audit is baseline-only, which is correct for the current SBI scenario but worth noting.
+- **Classification is a biological claim.** Categorizing a Hill function as "switch" vs "graded" should be justified by independent biology, not by the model output. Some classifications below are strong (justified by known biology); others are weaker (post-hoc rationalization of the model's current behavior).
+
 ---
 
 ## Full Audit Table
@@ -30,11 +36,11 @@ Not all Hill functions should be centered at their EC50. The right operating poi
 | H_TGFb_NK | 0.683 | graded | ok | TGFb → NK suppression |
 | H_IL10 | 0.399 | graded | ok | IL-10 → M2/immune suppression |
 | H_IL10_NK | 0.001 | graded | **INSENSITIVE** | IL-10 → NK suppression |
-| H_IL12 | 0.975 | switch_high | ok | IL-12 → M1 activation (EC50=0.14pM) |
+| H_IL12 | 0.975 | graded | **INSENSITIVE** | IL-12 → M1 activation (EC50=0.14pM) |
 | H_IL12_NK | 0.073 | graded | ok | IL-12 → NK activation |
 | H_IL6_iCAF | 0.252 | graded | ok | IL-6 → iCAF autocrine feedback |
 | H_IL6_M2 | 0.092 | graded | ok (borderline) | IL-6 → M2 via STAT3 |
-| H_IL6_MDSC | 0.822 | switch_high | ok | IL-6 → MDSC recruitment (EC50=0.02nM) |
+| H_IL6_MDSC | 0.822 | switch_high | ok (scrutinize) | IL-6 → MDSC recruitment (EC50=0.02nM) |
 | H_IFNg_CXCL9 | 0.303 | graded | ok | IFNg → CXCL9 production |
 | H_CCL5_Treg | 0.113 | graded | ok (borderline) | CCL5 → Treg recruitment via CCR5 |
 | H_CXCL12_Texcl | 0.433 | graded | ok | CXCL12 → T cell exclusion |
@@ -50,7 +56,7 @@ Not all Hill functions should be centered at their EC50. The right operating poi
 | H_NO | 0.767 | graded | ok | NO → T cell dysfunction |
 | H_ArgI_Teff | 0.499 | graded | ok | Arginase I → T cell suppression |
 | HIF | 0.092 | switch_high | **UNEXPECTED** | Hypoxia response (PDAC median pO2 ~2.7 mmHg) |
-| H_DAMP | 0.991 | switch_high | ok | DAMP → APC maturation |
+| H_DAMP | 0.991 | switch_high | ok (scrutinize) | DAMP → APC maturation |
 | H_P1_apCAF | 0.974 | switch_high | ok | Antigen → apCAF Treg induction (EC50=1pM) |
 
 ---
@@ -81,17 +87,17 @@ Not all Hill functions should be centered at their EC50. The right operating poi
 
 **H_ECM_T_exh = 0.736** — ECM-driven T cell exhaustion is active. *Caveat:* the model overproduces ECM (230x vs observed 10x), so this would drop substantially if ECM is corrected.
 
-**H_IL12_NK = 0.073** — IL-12 ~4 pM vs NK EC50 50 pM. NK cells get only a modest IL-12 boost at baseline. Correct — cDC1-derived IL-12 is limited in untreated PDAC. Room to increase under therapy.
+**H_IL12_NK = 0.073** — IL-12 ~4 pM vs NK EC50 50 pM. NK cells get only a modest IL-12 boost at baseline. Correct — cDC1-derived IL-12 is limited in untreated PDAC. Room to increase under therapy. *Note:* The boundary between "graded at low end" and "treatment-reserve" is fuzzy here. cDC1-derived IL-12 would increase substantially under therapy (via NK→XCL1→cDC1 loop activation). Could reasonably be classified as treatment-reserve with a non-negligible baseline value.
 
 ---
 
-## Correctly classified switches
+## Classified as switches (varying confidence)
 
-**H_DAMP = 0.991** — DAMPs from tumor killing are saturating for APC maturation. Correct — in an established tumor with active immune killing, antigen release is high. APC maturation is not DAMP-limited; it's inhibited by IL-10/TGFb downstream.
+**H_P1_apCAF = 0.974** — EC50 = 1 pM. Any tumor with antigen saturates this. Correct — apCAF Treg induction is limited by apCAF number, not antigen availability. **Strong justification** — antigen availability is genuinely not the bottleneck.
 
-**H_IL6_MDSC = 0.822** — IL-6 ~0.1 nM vs EC50 0.02 nM. MDSC recruitment is essentially always-on if any IL-6 exists. Correct — PDAC has abundant MDSCs and IL-6 is consistently elevated.
+**H_DAMP = 0.991** — DAMPs from tumor killing are saturating for APC maturation. The justification assumes that in an established tumor, antigen release (`R_Tcell`) is always high. **Moderate justification** — this depends on whether `R_Tcell` at diagnosis is dominated by immune killing or by baseline tumor turnover (intrinsic apoptosis/necrosis). In cold PDAC with excluded CD8s and suppressed NK cells, how much immune killing is actually happening? If the death rate is mostly non-immune, then DAMP saturation is reasonable. But if immune killing is low, H_DAMP might not genuinely be saturated. Worth checking whether `R_Tcell` at baseline comes primarily from `k_C_Tcell_eff` terms or from intrinsic cancer cell turnover.
 
-**H_P1_apCAF = 0.974** — EC50 = 1 pM. Any tumor with antigen saturates this. Correct — apCAF Treg induction is limited by apCAF number, not antigen availability.
+**H_IL6_MDSC = 0.822** — IL-6 ~0.1 nM vs EC50 0.02 nM. MDSC recruitment is essentially always-on if any IL-6 exists. **Weak justification** — the SA showed MDSC-related parameters are significant, meaning MDSC levels do vary across patients. If IL-6 varies from 0.05-2 nM across the prior, an EC50 of 0.02 nM means H_IL6_MDSC ranges from 0.71-0.99 — barely sensitive. Making IL-6→MDSC always-on means `k_MDSC_rec` absorbs all MDSC variation, hiding what should be a graded IL-6 effect. An EC50 of ~0.5 nM would let IL-6 meaningfully differentiate patients. This may be another case of an EC50 in the wrong decade, similar to IL12_50. Should be reclassified as graded if the EC50 provenance doesn't hold up.
 
 ---
 
@@ -113,7 +119,7 @@ NK cells express IL-10R and are functionally suppressed by IL-10 in vitro at 1-1
 
 **Recommendation:** Reduce `IL10_50_NK` to 0.05–0.5 nM range, or investigate provenance.
 
-### 2. H_IL12 = 0.975 — EC50 suspiciously low, probably miscategorized
+### 2. H_IL12 = 0.975 — broken graded modulator, not a genuine switch
 
 The EC50 is 0.14 *picomolar*, meaning any measurable IL-12 saturates the M1 activation response. This makes IL-12 a meaningless modulator of M1 polarization — the rate constant `k_M1_pol` absorbs what should be a graded IL-12 effect.
 
@@ -121,7 +127,7 @@ Contrast with H_IL12_NK = 0.073 (EC50 = 50 pM), where IL-12 IS a meaningful modu
 
 **Consequence:** `IL12_50` is not identifiable in SBI — changing it doesn't change model output. If IL-12 should modulate M1 polarization (which it should biologically), the EC50 needs to increase ~100x to the 10-50 pM range.
 
-**Reclassified as switch_high** in the test to avoid false failures, but this may mask a real parameter issue.
+**Reclassified from switch_high to graded/INSENSITIVE.** The original switch_high classification was a post-hoc rationalization to avoid false test failures, not a biological claim. IL-12 genuinely modulates M1 polarization in a graded fashion — the saturated response is an artifact of the 0.14 pM EC50, not a biological switch. Treating it as a switch masks a real parameter problem.
 
 ### 3. HIF = 0.092 — model pO2 too high (known calibration gap)
 
@@ -138,6 +144,8 @@ The model produces pO2 ~19 mmHg at diagnosis. Clinical PDAC: median ~2.7 mmHg (K
 ---
 
 ## Borderline concerns (not failing, but worth watching)
+
+*Note:* For n=1 Hill functions, the high-sensitivity range is roughly [0.27, 0.73]. Values like 0.113 and 0.092 are genuinely in the insensitive tail, not merely borderline. These are called "borderline" because the underlying ligand concentrations are plausible — the issue is mild EC50 mismatch, not an order-of-magnitude error like IL10_50_NK.
 
 **H_CCL5_Treg = 0.113** — CCL5 Treg recruitment is weak. Mitigated by the new `k_Treg_pro_tumor` (local proliferation sustains Tregs), but means the CCL5/CCR5 pathway barely matters for Treg dynamics. Changing CCL5 production won't significantly affect Treg numbers.
 
@@ -181,5 +189,13 @@ Fixing HIF calibration would cascade through the metabolic branch. Fixing ECM (v
 | 1 | `IL10_50_NK` = 5 nM (625x too high) | Reduce to 0.05-0.5 nM; verify provenance |
 | 2 | HIF = 0.09 (pO2 ~19 mmHg vs clinical ~2.7) | Tune vascular/O2 params for pO2 2-10 mmHg |
 | 3 | `IL12_50` = 0.14 pM (IL-12 always saturated) | Increase to 10-50 pM for graded M1 modulation |
+| 4 | `IL6_50_MDSC` = 0.02 nM (switch classification weak) | Verify EC50 provenance; consider increase to ~0.5 nM for graded modulation |
+| 5 | H_DAMP = 0.991 (switch assumption unverified) | Check whether `R_Tcell` at diagnosis is immune killing or intrinsic turnover |
 | — | H_ECM_* near saturation | Resolves after ECM calibration (structural review items) |
 | — | H_lac_* barely active | Resolves after HIF calibration (item 2) |
+
+## Future improvements to this audit
+
+- Compute Hill function IQR across prior samples (not just median) to assess sensitivity across the parameter space SBI actually explores
+- Re-run audit under treatment scenarios (GVAX+nivo) to check which treatment-reserves activate and which graded modulators saturate
+- Formalize the n-dependent sensitive range: for Hill coefficient n, the high-sensitivity band is approximately [1/(1+3^n), 1/(1+3^{-n})]
