@@ -50,9 +50,10 @@ sbi-logs
 morris-cache
 results/
 
-# Generated figures
+# Generated figures and slide previews
 figures/
 **/figures/
+presentations/slide_previews/
 
 .coverage
 .qsp-hpc/
