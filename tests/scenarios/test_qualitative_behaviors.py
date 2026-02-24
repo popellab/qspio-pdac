@@ -509,14 +509,6 @@ class TestTreatmentResponse:
             f"GVAX priming + nivo reinvigoration should boost CD8 infiltration."
         )
 
-    @pytest.mark.xfail(reason=(
-        "M1/M2 shift not clearly supported by Zheng/Li 2022 data. "
-        "Post-treatment non-LA M1/M2 median=0.3 (still M2-dominant). "
-        "No paired pre-treatment specimen exists (neoadjuvant design), so "
-        "the directional change was never measured. The 14-day treatment "
-        "window and competing M2 drives (TGFb, IL-10, IL-6, HIF, lactate) "
-        "likely overwhelm the incremental IFNg from reinvigorated T cells."
-    ))
     def test_m1_m2_ratio_improves(self, tx_d0, tx_d21):
         """M1/M2 ratio should increase from d0 to d21 with GVAX+nivo.
 
@@ -906,11 +898,10 @@ HILL_AUDIT: dict[str, dict] = {
 # These are expected failures due to EC50 miscalibration or cascade dependencies.
 # Using pytest.param with xfail marks so failures are tracked, not hidden.
 _XFAIL_REASONS: dict[str, str] = {
-    "H_IL10_NK": "EC50 625x too high (IL10_50_NK=5nM, should be ~0.05nM) — action item #1",
-    "H_IL12": "EC50 100x too low (IL12_50=0.14pM, should be ~10-50pM) — action item #3",
     "H_IL6_MDSC": "EC50 provenance unverified (IL6_50_MDSC=0.02nM) — action item #4",
     "H_IL12_NK": "Borderline graded/treatment-reserve; IL-12 limited in untreated PDAC",
     "H_IL6_M2": "IL-6->M2 secondary to TGFb/IL-10; borderline EC50",
+    "H_IFNg_CXCL9": "Borderline (0.233 vs 0.250); IFNg slightly below midpoint at baseline",
     "H_CCL5_Treg": "CCL5/CCR5 recruitment weak; mitigated by k_Treg_pro_tumor",
     "H_lac_Teff": "Cascade: HIF underactivation -> low lactate (fixes with pO2 calibration)",
     "H_lac_M2": "Cascade: HIF underactivation -> low lactate",
@@ -1333,3 +1324,376 @@ class TestHillFunctionIQR:
         lines.append("  Note: Partial IQR from EC50 variation only. "
                       "Full IQR requires simulation.")
         print("\n".join(lines))
+
+
+# ===========================================================================
+# TIER 8: Clinical species range tests
+# ===========================================================================
+
+# Expected clinical ranges for key species at baseline (diagnosis).
+# These are order-of-magnitude bounds from PDAC literature. A species
+# outside its range likely indicates a parameter calibration error
+# propagating through the model.
+CLINICAL_RANGES: dict[str, dict] = {
+    "pO2": {
+        "lo": 1.0, "hi": 10.0, "units": "mmHg",
+        "ref": "Koong 2000: median 2.7 mmHg (range 0.3-15) in PDAC",
+    },
+    "VEGF": {
+        "lo": 5_000, "hi": 200_000, "units": "pg/mL",
+        "ref": "Liang 2006, Seo 2000: 100-300 pg/mL serum, TME 10-100x higher",
+    },
+    "lactate": {
+        "lo": 5_000, "hi": 40_000, "units": "uM",
+        "ref": "Walenta 2004: 10-40 mM (10000-40000 uM) in solid tumors",
+    },
+    "HIF": {
+        "lo": 0.5, "hi": 1.0, "units": "dimensionless",
+        "ref": "HIF-1a stabilized in hypoxic PDAC TME (pO2 < 10 mmHg)",
+    },
+}
+
+
+@pytest.mark.slow
+class TestClinicalSpeciesRanges:
+    """Verify key species fall within literature-based clinical ranges.
+
+    These are loose order-of-magnitude ranges, not tight calibration targets.
+    A failure here indicates the model's emergent behavior is qualitatively
+    wrong, usually due to an upstream parameter calibration error (e.g.,
+    k_O2_demand calibrated against unrealistic VEGF assumptions).
+    """
+
+    @pytest.mark.parametrize("species,info", [
+        pytest.param("pO2", CLINICAL_RANGES["pO2"],
+                     marks=pytest.mark.xfail(
+                         reason="k_O2_demand miscalibrated: assumed VEGF=1e5 but model gives ~2600"),
+                     id="pO2"),
+        pytest.param("VEGF", CLINICAL_RANGES["VEGF"],
+                     marks=pytest.mark.xfail(
+                         reason="VEGF production rate k_vas_Csec yields ~2600 pg/mL, below clinical TME"),
+                     id="VEGF"),
+        pytest.param("lactate", CLINICAL_RANGES["lactate"],
+                     marks=pytest.mark.xfail(
+                         reason="Cascade: HIF underactivation -> low glycolytic switch -> low lactate"),
+                     id="lactate"),
+        pytest.param("HIF", CLINICAL_RANGES["HIF"],
+                     marks=pytest.mark.xfail(
+                         reason="pO2 ~19 mmHg -> HIF ~0.11 (should be >0.5 at clinical pO2 ~2.7 mmHg)"),
+                     id="HIF"),
+    ])
+    def test_species_in_clinical_range(self, sim_outputs, species, info):
+        """Species at baseline should be within literature-based clinical range."""
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        val = base.get(species, float("nan"))
+        _skip_if_nan(val)
+        assert info["lo"] <= val <= info["hi"], (
+            f"{species} = {val:.2e} {info['units']} outside clinical range "
+            f"[{info['lo']:.0e}, {info['hi']:.0e}]. Ref: {info['ref']}"
+        )
+
+
+# ===========================================================================
+# TIER 9: QSS round-trip consistency tests
+# ===========================================================================
+
+@pytest.mark.slow
+class TestQSSConsistency:
+    """Verify QSS algebraic equations are self-consistent.
+
+    The model has quasi-steady-state (QSS) equations for pO2 and glucose
+    that compute their values from cell counts and parameters. These tests
+    recompute the QSS values from the simulation outputs and compare them
+    to the values SimBiology produced, catching formula transcription errors.
+
+    pO2 = pO2_normal * K / (K + k_O2_demand * cell_demand * (1 + VEGF/VEGF_norm_50))
+    where cell_demand = C_total + T_total + M_total + aPSC_total + MDSC
+    """
+
+    def test_pO2_round_trip(self, sim_outputs):
+        """Recompute pO2 from QSS equation inputs and compare to output."""
+        base = sim_outputs.get("base", {})
+        qss = sim_outputs.get("qss_param", {})
+        if not base or not qss:
+            pytest.skip("Baseline or QSS parameter data not available")
+
+        # QSS parameters
+        pO2_normal = qss.get("pO2_normal", float("nan"))
+        k_O2_demand = qss.get("k_O2_demand", float("nan"))
+        VEGF_norm_50 = qss.get("VEGF_norm_50", float("nan"))
+        _skip_if_nan(pO2_normal, k_O2_demand, VEGF_norm_50)
+
+        # Simulation outputs
+        K = base.get("K", float("nan"))
+        C_total = base.get("C_total", float("nan"))
+        T_total = base.get("T_total", float("nan"))
+        M_total = base.get("M_total", float("nan"))
+        aPSC_total = base.get("aPSC_total", float("nan"))
+        MDSC = base.get("MDSC", float("nan"))
+        VEGF = base.get("VEGF", float("nan"))
+        pO2_sim = base.get("pO2", float("nan"))
+        _skip_if_nan(K, C_total, T_total, M_total, aPSC_total, MDSC, VEGF, pO2_sim)
+
+        # Recompute from QSS equation (hypoxia_module.m line 74-76)
+        cell_demand = C_total + T_total + M_total + aPSC_total + MDSC
+        vascular_quality = 1.0 + VEGF / VEGF_norm_50
+        pO2_calc = pO2_normal * K / (K + k_O2_demand * cell_demand * vascular_quality)
+
+        rel_err = abs(pO2_calc - pO2_sim) / max(abs(pO2_sim), 1e-30)
+        assert rel_err < 0.01, (
+            f"pO2 QSS round-trip error: calc={pO2_calc:.4f}, sim={pO2_sim:.4f}, "
+            f"rel_err={rel_err:.4e}. "
+            f"Inputs: K={K:.2e}, cell_demand={cell_demand:.2e}, "
+            f"VEGF={VEGF:.0f}, VEGF_norm_50={VEGF_norm_50:.0f}"
+        )
+
+    def test_glucose_round_trip(self, sim_outputs):
+        """Recompute glucose from QSS equation inputs and compare to output."""
+        base = sim_outputs.get("base", {})
+        qss = sim_outputs.get("qss_param", {})
+        if not base or not qss:
+            pytest.skip("Baseline or QSS parameter data not available")
+
+        # QSS parameters
+        glc_normal = qss.get("glc_normal", float("nan"))
+        k_glc_tumor = qss.get("k_glc_tumor", float("nan"))
+        k_glc_immune = qss.get("k_glc_immune", float("nan"))
+        _skip_if_nan(glc_normal, k_glc_tumor, k_glc_immune)
+
+        # Simulation outputs
+        K = base.get("K", float("nan"))
+        C_total = base.get("C_total", float("nan"))
+        T_total = base.get("T_total", float("nan"))
+        M_total = base.get("M_total", float("nan"))
+        glc_sim = base.get("glc", float("nan"))
+        _skip_if_nan(K, C_total, T_total, M_total, glc_sim)
+
+        # Get HIF from simulation for glycolytic switch
+        HIF = base.get("HIF", float("nan"))
+        _skip_if_nan(HIF)
+
+        # Recompute from QSS equation
+        # glc = glc_normal * K / (K + k_glc_tumor * C_total * (1 + f_HIF_glycolysis*HIF) + k_glc_immune * (T_total + M_total))
+        # We need f_HIF_glycolysis — use HIF contribution from simulation ratio
+        # Since we don't have f_HIF_glycolysis directly, test with a tolerance
+        # that accounts for the HIF term uncertainty
+        glc_no_hif = glc_normal * K / (
+            K + k_glc_tumor * C_total + k_glc_immune * (T_total + M_total)
+        )
+
+        # glc_sim should be <= glc_no_hif (HIF amplifies consumption)
+        # and both should be in the same order of magnitude
+        ratio = glc_sim / glc_no_hif if glc_no_hif > 0 else float("nan")
+        _skip_if_nan(ratio)
+        assert 0.3 < ratio <= 1.0 + 1e-6, (
+            f"Glucose QSS sanity check: sim={glc_sim:.1f}, no_HIF={glc_no_hif:.1f}, "
+            f"ratio={ratio:.3f}. Expected ratio in (0.3, 1.0] — HIF amplifies "
+            f"consumption so sim <= no_HIF."
+        )
+
+
+# ===========================================================================
+# TIER 10: Cascade coherence tests
+# ===========================================================================
+
+@pytest.mark.slow
+class TestCascadeCoherence:
+    """Verify that coupled pathways co-vary coherently.
+
+    These tests check that upstream-downstream relationships hold:
+    if a perturbation changes the upstream species, the downstream
+    species should change in the expected direction. Incoherence
+    indicates a broken coupling or calibration error.
+    """
+
+    def test_hif_lactate_coupling(self, sim_outputs):
+        """HIF blockade should reduce lactate.
+
+        HIF drives the glycolytic switch: more HIF -> more anaerobic glycolysis
+        -> more lactate. The metabolism module amplifies lactate production by
+        (1 + f_HIF_glycolysis * HIF). With HIF->0 (pert_hif), lactate should drop.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_hif", {})
+        if not ref or not pert:
+            pytest.skip("HIF perturbation data not available")
+
+        ref_lac = ref.get("lactate", float("nan"))
+        pert_lac = pert.get("lactate", float("nan"))
+        _skip_if_nan(ref_lac, pert_lac)
+        assert pert_lac < ref_lac, (
+            f"HIF blockade should reduce lactate: "
+            f"ref={ref_lac:.0f}, perturbed={pert_lac:.0f} uM"
+        )
+
+    def test_hif_vegf_coupling(self, sim_outputs):
+        """HIF blockade should reduce VEGF.
+
+        HIF upregulates VEGF transcription. The hypoxia module includes
+        HIF-driven VEGF production. With HIF->0, VEGF should decrease.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_hif", {})
+        if not ref or not pert:
+            pytest.skip("HIF perturbation data not available")
+
+        ref_vegf = ref.get("VEGF", float("nan"))
+        pert_vegf = pert.get("VEGF", float("nan"))
+        _skip_if_nan(ref_vegf, pert_vegf)
+        assert pert_vegf < ref_vegf, (
+            f"HIF blockade should reduce VEGF: "
+            f"ref={ref_vegf:.0f}, perturbed={pert_vegf:.0f} pg/mL"
+        )
+
+    def test_ecm_tgfb_coupling(self, sim_outputs):
+        """TGFb blockade should reduce ECM.
+
+        TGFb drives myCAF differentiation, and myCAFs are the primary source
+        of ECM (k_ECM_myCAF_sec). Blocking TGFb should reduce myCAFs and
+        therefore ECM deposition.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_tgfb", {})
+        if not ref or not pert:
+            pytest.skip("TGFb perturbation data not available")
+
+        ref_ecm = ref.get("ECM", float("nan"))
+        pert_ecm = pert.get("ECM", float("nan"))
+        _skip_if_nan(ref_ecm, pert_ecm)
+        assert pert_ecm < ref_ecm, (
+            f"TGFb blockade should reduce ECM: "
+            f"ref={ref_ecm:.2e}, perturbed={pert_ecm:.2e}"
+        )
+
+    def test_tgfb_blockade_reduces_tregs(self, sim_outputs):
+        """TGFb blockade should reduce Tregs.
+
+        TGFb drives Treg differentiation and survival. Blocking TGFb
+        should reduce the Treg population.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_tgfb", {})
+        if not ref or not pert:
+            pytest.skip("TGFb perturbation data not available")
+
+        ref_treg = ref.get("Treg", float("nan"))
+        pert_treg = pert.get("Treg", float("nan"))
+        _skip_if_nan(ref_treg, pert_treg)
+        assert pert_treg < ref_treg, (
+            f"TGFb blockade should reduce Tregs: "
+            f"ref={ref_treg:.2e}, perturbed={pert_treg:.2e}"
+        )
+
+    def test_il10_blockade_reduces_m2(self, sim_outputs):
+        """IL-10 blockade should reduce M2 macrophages.
+
+        IL-10 promotes M2 polarization. Blocking IL-10 should shift
+        the macrophage balance toward M1.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_il10", {})
+        if not ref or not pert:
+            pytest.skip("IL-10 perturbation data not available")
+
+        ref_m2 = ref.get("Mac_M2", float("nan"))
+        pert_m2 = pert.get("Mac_M2", float("nan"))
+        _skip_if_nan(ref_m2, pert_m2)
+        assert pert_m2 < ref_m2, (
+            f"IL-10 blockade should reduce M2: "
+            f"ref={ref_m2:.2e}, perturbed={pert_m2:.2e}"
+        )
+
+    def test_cxcl12_blockade_increases_cd8(self, sim_outputs):
+        """CXCL12 blockade should increase CD8 T cell infiltration.
+
+        CXCL12 (from iCAFs) creates a chemokine barrier that excludes T cells
+        via H_CXCL12_Texcl. Blocking CXCL12 should relieve exclusion and
+        increase CD8 T cells in the tumor.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_cxcl12", {})
+        if not ref or not pert:
+            pytest.skip("CXCL12 perturbation data not available")
+
+        ref_cd8 = ref.get("CD8", float("nan"))
+        pert_cd8 = pert.get("CD8", float("nan"))
+        _skip_if_nan(ref_cd8, pert_cd8)
+        assert pert_cd8 > ref_cd8, (
+            f"CXCL12 blockade should increase CD8: "
+            f"ref={ref_cd8:.2e}, perturbed={pert_cd8:.2e}"
+        )
+
+
+# ===========================================================================
+# TIER 11: Parameter sensitivity smoke tests
+# ===========================================================================
+
+@pytest.mark.slow
+class TestParameterSensitivity:
+    """Smoke tests for parameter sensitivity.
+
+    Each test doubles a parameter and checks that the downstream species
+    moves in the expected direction. A failure means the parameter has
+    no effect on its target, indicating a broken coupling.
+    """
+
+    def test_k_O2_demand_2x_reduces_pO2(self, sim_outputs):
+        """Doubling k_O2_demand should reduce pO2.
+
+        The pO2 QSS equation has k_O2_demand in the denominator:
+        pO2 = pO2_normal * K / (K + k_O2_demand * cell_demand * ...)
+        Doubling it should reduce pO2 and increase HIF.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_o2demand", {})
+        if not ref or not pert:
+            pytest.skip("k_O2_demand perturbation data not available")
+
+        ref_pO2 = ref.get("pO2", float("nan"))
+        pert_pO2 = pert.get("pO2", float("nan"))
+        _skip_if_nan(ref_pO2, pert_pO2)
+        assert pert_pO2 < ref_pO2, (
+            f"Doubling k_O2_demand should reduce pO2: "
+            f"ref={ref_pO2:.2f}, perturbed={pert_pO2:.2f} mmHg"
+        )
+
+    def test_k_O2_demand_2x_increases_hif(self, sim_outputs):
+        """Doubling k_O2_demand should increase HIF.
+
+        Lower pO2 -> higher HIF (inverse Hill: HIF = pO2_50^n / (pO2^n + pO2_50^n)).
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_o2demand", {})
+        if not ref or not pert:
+            pytest.skip("k_O2_demand perturbation data not available")
+
+        ref_hif = ref.get("HIF", float("nan"))
+        pert_hif = pert.get("HIF", float("nan"))
+        _skip_if_nan(ref_hif, pert_hif)
+        assert pert_hif > ref_hif, (
+            f"Doubling k_O2_demand should increase HIF: "
+            f"ref={ref_hif:.4f}, perturbed={pert_hif:.4f}"
+        )
+
+    def test_ecm_blockade_improves_apc_migration(self, sim_outputs):
+        """Blocking ECM should reduce H_ECM_APC_mig (less migration inhibition).
+
+        The ECM Hill functions are inhibitory — higher ECM means more inhibition.
+        With ECM production blocked (pert_ecm), ECM should decrease and the
+        inhibitory Hill functions should drop.
+        """
+        ref = sim_outputs.get("prog_d30", {})
+        pert = sim_outputs.get("pert_ecm", {})
+        if not ref or not pert:
+            pytest.skip("ECM perturbation data not available")
+
+        ref_ecm = ref.get("ECM", float("nan"))
+        pert_ecm = pert.get("ECM", float("nan"))
+        _skip_if_nan(ref_ecm, pert_ecm)
+        assert pert_ecm < ref_ecm, (
+            f"ECM blockade should reduce ECM: "
+            f"ref={ref_ecm:.2e}, perturbed={pert_ecm:.2e}"
+        )

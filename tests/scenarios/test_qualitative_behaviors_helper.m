@@ -33,6 +33,16 @@ try
     % Hill function audit — output all named Hill function values at baseline
     output_hill_values(simBase, 1, 'hill');
 
+    % QSS equation parameters (for round-trip consistency tests)
+    qss_params = {'pO2_normal', 'k_O2_demand', 'VEGF_norm_50', ...
+                  'glc_normal', 'k_glc_tumor', 'k_glc_immune'};
+    for i = 1:length(qss_params)
+        pobj = sbioselect(modelBase, 'Name', qss_params{i}, 'Type', 'parameter');
+        if ~isempty(pobj)
+            fprintf('TEST_OUTPUT:qss_param.%s=%.8e\n', qss_params{i}, pobj.Value);
+        end
+    end
+
     fprintf('Tier 1: OK\n');
 catch ME
     fprintf('TEST_OUTPUT:evolve_success=%d\n', 0);
@@ -162,6 +172,11 @@ try
     run_perturbation(model, 'pert_ifng', ...
         {'k_IFNg_Tsec', 0; 'k_IFNg_Thsec', 0; 'k_IFNg_NK_sec', 0}, {});
 
+    % 4i: O2 demand 2x — sensitivity smoke test for k_O2_demand
+    fprintf('  Perturbation: k_O2_demand 2x\n');
+    run_perturbation(model, 'pert_o2demand', ...
+        {'k_O2_demand', 0.24}, {});
+
 catch ME
     fprintf('ERROR (Tier 4): %s\n', ME.message);
 end
@@ -226,9 +241,9 @@ function output_species(simData, time_idx, prefix)
         'V_T.ECM', 'V_T.C1', 'V_T.NK', ...
         'V_T.CXCL12', 'V_T.CXCL9', ...
         'V_T.lactate', 'V_T.IL6', 'V_T.IL10', 'V_T.TGFb', ...
-        'V_T.VEGF', 'V_T.IFNg', ...
+        'V_T.VEGF', 'V_T.IFNg', 'V_T.K', 'V_T.MDSC', ...
     };
-    param_list = {'pO2', 'glc', 'HIF'};
+    param_list = {'pO2', 'glc', 'HIF', 'C_total', 'T_total', 'M_total', 'aPSC_total'};
     compartment_list = {'V_T'};
 
     for i = 1:length(species_list)

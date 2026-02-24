@@ -1405,9 +1405,9 @@ params.IL13_50.Value = 120;
 params.IL13_50.Units = 'picomolarity';
 params.IL13_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 % Half-maximal IL-12 level for M2 to M1 polarization
-params.IL12_50.Value = 0.14; % << 2g/L = 2/7e4 pg/mL (2.86e-5 M)
+params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM saturated at any measurable IL-12
 params.IL12_50.Units = 'picomolarity'; % pM
-params.IL12_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
+params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Compare IL12_50_NK=50 pM. Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
 % Half-maximal IFNg level for M2 to M1 polarization
 params.IFNg_50.Value = 2.9;
 params.IFNg_50.Units = 'picomolarity'; % pM
@@ -1487,9 +1487,9 @@ params.k_IFNg_NK_sec.Units = 'nanomole/(cell*day)';
 params.k_IFNg_NK_sec.Notes = '(estimated, similar order to k_IFNg_Tsec; NK cells are major IFNg producers)';
 params.k_IFNg_NK_sec.derivedFrom = {};
 % IL-10 EC50 for NK suppression
-params.IL10_50_NK.Value = 5.0;
+params.IL10_50_NK.Value = 0.01;
 params.IL10_50_NK.Units = 'nanomolarity';
-params.IL10_50_NK.Notes = '(estimated, slightly lower than IL10_50 for macrophages; NK cells moderately sensitive to IL-10)';
+params.IL10_50_NK.Notes = 'NK cells express IL-10R1 (Kd 50-200 pM), same receptor as macrophages (IL10_50=8 pM). Set to 10 pM. Previous value (5 nM) was 625x too high.';
 params.IL10_50_NK.derivedFrom = {};
 % TGFb EC50 for NK suppression
 params.TGFb_50_NK.Value = 0.1;
