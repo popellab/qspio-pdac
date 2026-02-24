@@ -55,6 +55,7 @@ from qsp_sbi.inference import (
     sbi_posterior_correlations,
     sbi_learning_curve,
     sbi_seed_stability,
+    sbi_dimensionality_sweep,
     save_diagnostics,
 )
 from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data
@@ -65,7 +66,7 @@ from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 # ============================================================================
 
 # --- Model Configuration (must match surrogate sensitivity to reuse pool) ---
-MODEL_VERSION = 'restriction_estimator_v4'
+MODEL_VERSION = 'updates_v2'
 MODEL_DESCRIPTION = 'PDAC baseline SBI: 97 SA-significant params, 31 calibration targets'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'
@@ -78,7 +79,7 @@ SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SIGNIFICANT_PARAMS_CSV = 'results/surrogate_sensitivity/recommended_parameters.csv'
 
 # --- Simulation Configuration ---
-NUM_TOTAL_SIMULATIONS = 5000  # Will reuse from pool
+NUM_TOTAL_SIMULATIONS = 300  # Will reuse from pool
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025
@@ -93,6 +94,8 @@ PLOT_ALL_PARAMS = False  # If True, plot all 97; if False, plot top 13 from SA
 # --- Moderate-Cost Diagnostics (require retraining, ~5-10 min each) ---
 RUN_LEARNING_CURVE = True   # Train at 10%-100% fractions, plot R² vs N
 RUN_SEED_STABILITY = True   # Retrain with 5 seeds, compare posteriors
+RUN_DIMENSIONALITY_SWEEP = True  # Retrain at top-N param subsets, plot R² vs D
+SA_RANKING_CSV = 'results/surrogate_sensitivity/aggregate_parameter_ranking.csv'
 
 # --- Output ---
 SAVE_DIR = Path('figures/sbi_baseline_sa97')
@@ -236,12 +239,44 @@ plt.close(fig_prior_pval)
 print(f"  Saved to {SAVE_DIR}/prior_predictive_pvalues.png")
 
 n_sig = int((prior_pval_df['p_value'] < 0.05).sum())
+n_warn = int(((prior_pval_df['p_value'] >= 0.05) & (prior_pval_df['p_value'] < 0.10)).sum())
 if n_sig > 0:
-    print(f"\n  WARNING: {n_sig} observables with p < 0.05:")
+    print(f"\n  FAILING: {n_sig} observables with p < 0.05:")
     for _, row in prior_pval_df[prior_pval_df['p_value'] < 0.05].iterrows():
         print(f"    {row['observable']}: p={row['p_value']:.4f} ({row['tail']} tail)")
-else:
-    print(f"\n  All {num_observables} observables consistent with prior predictive (p >= 0.05).")
+if n_warn > 0:
+    print(f"\n  WARNING: {n_warn} observables with 0.05 <= p < 0.10:")
+    for _, row in prior_pval_df[(prior_pval_df['p_value'] >= 0.05) & (prior_pval_df['p_value'] < 0.10)].iterrows():
+        print(f"    {row['observable']}: p={row['p_value']:.4f} ({row['tail']} tail)")
+if n_sig == 0 and n_warn == 0:
+    print(f"\n  All {num_observables} observables consistent with prior predictive (p >= 0.10).")
+
+# Prior predictive histograms (same layout as posterior predictive check)
+print("  Generating prior predictive histograms...")
+obs_arr = np.array([np.squeeze(obs_data[name]) for name in observable_names])
+n_cols_pp = min(4, num_observables)
+n_rows_pp = int(np.ceil(num_observables / n_cols_pp))
+fig_pp_hist, axes_pp = plt.subplots(n_rows_pp, n_cols_pp, figsize=(4 * n_cols_pp, 3 * n_rows_pp))
+axes_pp = np.atleast_1d(axes_pp).flatten()
+for i, name in enumerate(observable_names):
+    ax = axes_pp[i]
+    sims = x_train_raw[:, i]
+    valid = sims[~np.isnan(sims)]
+    if len(valid) > 0:
+        ax.hist(valid, bins=30, density=True, alpha=0.7, color='steelblue')
+    ax.axvline(obs_arr[i], color='red', linewidth=2, label='Observed')
+    p_val = prior_pval_df.loc[prior_pval_df['observable'] == name, 'p_value']
+    p_str = f"p={float(p_val.iloc[0]):.3f}" if len(p_val) > 0 else ""
+    ax.set_title(f"{name}\n{p_str}", fontsize=7)
+    if i == 0:
+        ax.legend(fontsize=7)
+for i in range(num_observables, len(axes_pp)):
+    axes_pp[i].axis('off')
+fig_pp_hist.suptitle('Prior Predictive Distributions vs Observed', fontsize=12)
+plt.tight_layout()
+fig_pp_hist.savefig(SAVE_DIR / 'prior_predictive_histograms.png', dpi=150, bbox_inches='tight')
+plt.close(fig_pp_hist)
+print(f"  Saved to {SAVE_DIR}/prior_predictive_histograms.png")
 
 # ============================================================================
 # 3. Check Normality (Optional)
@@ -629,6 +664,146 @@ else:
     print("\n  [Skipping seed stability — set RUN_SEED_STABILITY=True to enable]")
 
 # ============================================================================
+# 10f. Dimensionality Sweep (Optional — requires retraining at each subset)
+# ============================================================================
+dimensionality_sweep_df = None
+if RUN_DIMENSIONALITY_SWEEP:
+    print("\n" + "=" * 80)
+    print("10f. DIMENSIONALITY SWEEP (PARAMETER SUBSET SCALING)")
+    print("=" * 80)
+    print("  Retraining NPE with top-N parameters by SA ranking...")
+
+    # Load SA ranking and extract ordered param names
+    sa_ranking_df = pd.read_csv(SA_RANKING_CSV).sort_values('rank_prcc')
+    sa_ranked_names = sa_ranking_df['parameter'].tolist()
+    # Filter to only params present in the active 97
+    sa_ranked_names = [n for n in sa_ranked_names if n in sig_param_names]
+    print(f"  SA ranking: {len(sa_ranked_names)} params (of {len(sig_param_names)} active)")
+
+    from sbi.utils import MultipleIndependent
+
+    def _train_and_sample_dimswp(theta_sub, x_sub, seed):
+        """Train NPE on parameter subset and sample posterior for test observations."""
+        n_sub = theta_sub.shape[1]
+        # Construct prior matching subset dimensionality
+        # Use the top-N indices from the ranked list to select prior distributions
+        top_idx = [sig_param_names.index(n) for n in sa_ranked_names[:n_sub]]
+        sub_dists = [prior_normal.dists[i] for i in top_idx]
+        sub_prior = MultipleIndependent(sub_dists)
+
+        torch.manual_seed(seed)
+        inf = NPE(prior=sub_prior)
+        if torch.is_tensor(theta_sub):
+            inf = inf.append_simulations(theta_sub, x_sub)
+        else:
+            inf = inf.append_simulations(
+                torch.tensor(theta_sub, dtype=torch.float32),
+                x_sub if torch.is_tensor(x_sub) else torch.tensor(x_sub, dtype=torch.float32),
+            )
+        inf.train()
+        post = inf.build_posterior()
+        # Sample — x_test is full-dimensional (all observables)
+        with torch.no_grad():
+            s = post.posterior_estimator.sample(
+                torch.Size([200]), condition=x_test
+            )
+        return s
+
+    dimensionality_sweep_df, dim_per_param_df, fig_dim = sbi_dimensionality_sweep(
+        theta_train, x_train, theta_test,
+        _train_and_sample_dimswp,
+        sig_param_names,
+        param_ranking=sa_ranked_names,
+        subsets=(8, 15, 20, 30, 50),
+        seed=SPLIT_SEED,
+    )
+    fig_dim.savefig(SAVE_DIR / 'dimensionality_sweep.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_dim)
+    print(f"  Saved to {SAVE_DIR}/dimensionality_sweep.png")
+
+    # Save per-parameter detail
+    dim_per_param_df.to_csv(SAVE_DIR / 'diagnostics' / 'dimensionality_sweep_per_param.csv', index=False)
+
+    for _, row in dimensionality_sweep_df.iterrows():
+        print(f"    D={int(row['n_params']):3d}: "
+              f"median R²={row['r2_median']:.3f}, "
+              f"R²>0.5: {int(row['n_r2_above_0.5'])}")
+
+    best = dimensionality_sweep_df.loc[dimensionality_sweep_df['r2_median'].idxmax()]
+    print(f"\n  Best median R²={best['r2_median']:.3f} at D={int(best['n_params'])}")
+else:
+    print("\n  [Skipping dimensionality sweep — set RUN_DIMENSIONALITY_SWEEP=True to enable]")
+
+# ============================================================================
+# 10g. PRCC Heatmaps (Parameter-Observable Sensitivity)
+# ============================================================================
+print("\n" + "=" * 80)
+print("10g. PRCC HEATMAPS (PARAMETER-OBSERVABLE SENSITIVITY)")
+print("=" * 80)
+print("  Generating PRCC heatmaps from surrogate sensitivity analysis...")
+
+import matplotlib
+from scipy.cluster.hierarchy import linkage, leaves_list
+
+prcc_matrix = pd.read_csv('results/surrogate_sensitivity/prcc_matrix.csv', index_col=0)
+
+# Focused heatmap: well-recovered params + DC axis
+key_params = [
+    'pO2_50', 'k_psc_activation_apCAF', 'k_cell_clear', 'k_M2_pol',
+    'APC0_T', 'k_Mac_rec', 'k_Treg_death', 'k_ECM_myCAF_sec',
+    'f_cDC1', 'k_APC_mat_cDC1', 'k_APC_mat_cDC2',
+]
+key_params = [p for p in key_params if p in prcc_matrix.index]
+prcc_sub = prcc_matrix.loc[key_params]
+obs_order = prcc_sub.abs().max().sort_values(ascending=False).index.tolist()
+prcc_sub = prcc_sub[obs_order]
+
+fig_hm, ax_hm = plt.subplots(figsize=(18, 6))
+cmap = matplotlib.colormaps['RdBu_r']
+im = ax_hm.imshow(prcc_sub.values, cmap=cmap, vmin=-1, vmax=1, aspect='auto')
+ax_hm.set_xticks(range(len(prcc_sub.columns)))
+ax_hm.set_xticklabels(
+    [c.replace('_', '\n') for c in prcc_sub.columns], fontsize=7, rotation=45, ha='right'
+)
+ax_hm.set_yticks(range(len(prcc_sub.index)))
+ax_hm.set_yticklabels(prcc_sub.index, fontsize=9)
+for i in range(len(prcc_sub.index)):
+    for j in range(len(prcc_sub.columns)):
+        val = prcc_sub.values[i, j]
+        if abs(val) > 0.3:
+            color = 'white' if abs(val) > 0.6 else 'black'
+            ax_hm.text(j, i, f'{val:.2f}', ha='center', va='center',
+                       fontsize=6, color=color, fontweight='bold')
+plt.colorbar(im, ax=ax_hm, shrink=0.8, label='PRCC')
+ax_hm.set_title('Parameter-Observable PRCC: Well-Recovered Params + DC Axis', fontsize=12)
+plt.tight_layout()
+fig_hm.savefig(SAVE_DIR / 'prcc_heatmap_key_params.png', dpi=150, bbox_inches='tight')
+plt.close(fig_hm)
+print(f"  Saved to {SAVE_DIR}/prcc_heatmap_key_params.png")
+
+# Full heatmap: 97 SA-significant params x 31 observables (clustered)
+sig_in_prcc = [p for p in sig_param_names if p in prcc_matrix.index]
+prcc_full = prcc_matrix.loc[sig_in_prcc]
+row_link = linkage(prcc_full.fillna(0).values, method='ward')
+col_link = linkage(prcc_full.fillna(0).values.T, method='ward')
+prcc_clustered = prcc_full.iloc[leaves_list(row_link), leaves_list(col_link)]
+
+fig_hm2, ax_hm2 = plt.subplots(figsize=(16, 20))
+im2 = ax_hm2.imshow(prcc_clustered.values, cmap=cmap, vmin=-1, vmax=1, aspect='auto')
+ax_hm2.set_xticks(range(len(prcc_clustered.columns)))
+ax_hm2.set_xticklabels(
+    [c.replace('_', '\n') for c in prcc_clustered.columns], fontsize=7, rotation=45, ha='right'
+)
+ax_hm2.set_yticks(range(len(prcc_clustered.index)))
+ax_hm2.set_yticklabels(prcc_clustered.index, fontsize=6)
+plt.colorbar(im2, ax=ax_hm2, shrink=0.5, label='PRCC')
+ax_hm2.set_title('PRCC Matrix: 97 SA-Significant Parameters x 31 Observables (Clustered)', fontsize=12)
+plt.tight_layout()
+fig_hm2.savefig(SAVE_DIR / 'prcc_heatmap_full.png', dpi=150, bbox_inches='tight')
+plt.close(fig_hm2)
+print(f"  Saved to {SAVE_DIR}/prcc_heatmap_full.png")
+
+# ============================================================================
 # 11. Save Results
 # ============================================================================
 print("\n" + "=" * 80)
@@ -663,6 +838,7 @@ written = save_diagnostics(
     corr_strong_pairs=corr_strong_pairs,
     learning_curve_df=learning_curve_df,
     seed_stability_summary_df=seed_stability_summary_df,
+    dimensionality_sweep_df=dimensionality_sweep_df,
     training_metadata={
         'n_train': int(theta_train.shape[0]),
         'n_test': int(theta_test.shape[0]),

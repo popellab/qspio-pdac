@@ -24,6 +24,8 @@
 | Strong posterior correlations (\|r\| > 0.5) | 7 pairs | Structural non-identifiabilities |
 | Learning curve (final R² median) | 0.085 | Saturated — more data won't help |
 | Seed stability (median R² std) | 0.012 | Stable across seeds |
+| Dim. sweep best median R² | 0.242 at D=8 | 3x improvement over full D=97 |
+| Dim. sweep sweet spot | D=30: R²=0.170, 6 R²>0.5 | Best quality-quantity tradeoff |
 
 ---
 
@@ -275,7 +277,159 @@ The well-recovered parameters (R² > 0.5) are very stable across seeds (std < 0.
 
 ---
 
-## 12. Comparison with Classical SimBiology Calibration
+## 12. Parameter-Observable Sensitivity (PRCC Decomposition)
+
+The PRCC matrix from surrogate sensitivity analysis reveals which observables constrain which parameters. This decomposition explains *why* certain parameters are well-recovered and which observables carry the most information.
+
+### Which observables constrain the 8 well-recovered parameters?
+
+| Parameter | R² | Observables (|PRCC| > 0.3) | PRCC |
+|-----------|-----|---------------------------|------|
+| pO2_50 | 0.953 | hif1a_positivity_rate | +0.60 |
+| k_psc_activation_apCAF | 0.821 | apcaf_fraction_of_caf, psc_activation_ratio, treg_fraction_cd4 | +0.79, -0.32, +0.32 |
+| k_cell_clear | 0.744 | th_exhausted_fraction, cd8_exhausted_fraction, treg_fraction_cd4 | -0.96, -0.54, +0.51 |
+| k_M2_pol | 0.732 | m1_m2_ratio, m2_macrophage_fraction | -0.95, +0.95 |
+| APC0_T | 0.583 | tam_to_cdc1_ratio, cdc1_density_baseline | -0.75, +0.66 |
+| k_Mac_rec | 0.558 | tam_density, tam_to_cdc1_ratio, apc_maturation_ratio | +0.75, +0.69, -0.36 |
+| k_Treg_death | 0.524 | treg_fraction_cd4, treg_fraction_baseline, treg_density_baseline, cd8_treg_ratio | -0.85, -0.53, -0.52, +0.51 |
+| k_ECM_myCAF_sec | 0.550 | collagen1_protein_level, tumor_volume_resection, psc_activation_ratio, apcaf_fraction_of_caf, apc_maturation_ratio, mycaf_fraction_of_caf, stromal_fraction | +0.64, +0.64, -0.49, +0.47, +0.40, -0.33, +0.33 |
+
+**Pattern:** Well-recovered parameters have strong, near-exclusive relationships with 1-3 observables. pO2_50 is the extreme case — a single observable (hif1a_positivity_rate, |PRCC|=0.60) is enough for R²=0.953, because the relationship is tight and no other parameter competes for that observable.
+
+### What drives cdc1_fraction_of_dc?
+
+Only 3 parameters have |PRCC| > 0.2 against this observable:
+
+| Parameter | PRCC |
+|-----------|------|
+| k_APC_mat_cDC1 | -0.828 |
+| f_cDC1 | +0.820 |
+| k_APC_mat_cDC2 | +0.803 |
+
+This is a remarkably tight set: the cDC1 fraction is determined almost exclusively by the cDC1/cDC2 maturation rates and the cDC1 subtype fraction. These are exactly the 3 parameters with the most extreme boundary piling (93.7%, 87.8%, 84.8%). The observable strongly constrains them, but the calibration target value (0.81) lies outside the range achievable within the prior — hence the piling.
+
+### Information density: which observables are most/least informative?
+
+**Most broadly informative** (constrain the most parameters globally at |PRCC| > 0.3):
+
+| Observable | # Params |PRCC|>0.3 | Assessment |
+|-----------|---------|------------|
+| cd8_density_baseline | 17 | High-value: carries info about many params |
+| cd8_treg_ratio | 14 | |
+| treg_fraction_baseline | 14 | |
+| nk_fraction_of_tils | 13 | |
+| total_til_density | 13 | |
+
+**Most selective** (few parameters but very strong PRCCs):
+
+| Observable | # Params | Mean |PRCC| | Assessment |
+|-----------|---------|------------|------------|
+| th_exhausted_fraction | 2 | 0.91 | Pinpoints k_cell_clear |
+| m1_m2_ratio | 3 | 0.77 | Pinpoints k_M2_pol |
+| cdc1_fraction_of_dc | 3 | 0.82 | Pinpoints f_cDC1 / APC maturation |
+
+**Uninformative:** cancer_cell_density_baseline has zero parameters with |PRCC| > 0.3 across all 177 parameters, suggesting it is driven by complex nonlinear interactions not captured by PRCC.
+
+### Conflicting observable constraints
+
+Some parameters are pulled in opposite directions by different observables. We can detect this by combining the PRCC (direction of influence) with the coverage z-score (direction of mismatch between model and reality).
+
+**Method:** For each parameter-observable pair:
+- The z-score tells us whether the model's prior predictive distribution is biased high or low relative to the calibration target (z < 0 means model simulations are biased high, z > 0 means biased low)
+- The PRCC tells us how increasing the parameter affects the observable
+- The "pull direction" = sign(PRCC) × sign(z): positive means the observable wants the parameter higher to bring simulations closer to reality, negative means lower
+- A **conflict** arises when two observables with strong PRCCs pull the same parameter in opposite directions
+
+**Top 5 conflicted parameters:**
+
+| Parameter | R² | Conflict strength | Wants higher (why) | Wants lower (why) |
+|-----------|-----|-------------------|--------------------|-------------------|
+| k_ECM_myCAF_sec | 0.534 | 2.12 | psc_activation_ratio (z=-6.4), apcaf_fraction (z=+2.2) | stromal_fraction (z=-6.4), collagen1 (z=-2.8) |
+| k_C1_growth | 0.232 | 1.61 | stromal_fraction (z=-6.4), collagen1 (z=-2.8) | psc_activation_ratio (z=-6.4), apcaf_fraction (z=+2.2) |
+| k_ECM_deg | 0.129 | 1.19 | collagen1 (z=-2.8) | psc_activation_ratio (z=-6.4) |
+| k_APC_mat_cDC2 | 0.468 | 0.78 | cdc1_fraction_of_dc (z=+5.6) | apc_maturation_ratio (z=-1.2) |
+| k_K_g | 0.463 | 0.70 | stromal_fraction (z=-6.4), tumor_glucose_ratio (z=+1.3) | tumor_pO2 (z=-1.0), hif1a_positivity (z=+0.9) |
+
+**Worked example — k_ECM_myCAF_sec:**
+- `stromal_fraction`: PRCC = +0.33, z = -6.4. The model's simulations are biased high for stroma (observed 0.668 vs model mean ~0.98). Higher ECM secretion → more stroma. To bring simulations closer to the real value: want ECM secretion **lower**.
+- `psc_activation_ratio`: PRCC = -0.49, z = -6.4. Simulations are biased high for PSC activation (observed 0.575 vs model ~0.97). Higher ECM secretion → lower PSC activation. To bring simulations closer to reality: want ECM secretion **higher**.
+
+Both observables are off by ~6 standard deviations, but they pull k_ECM_myCAF_sec in opposite directions. The NPE is caught in a tug-of-war — no single value can satisfy both. This is a structural model issue: the relationship between ECM deposition and PSC activation doesn't match the biology at the calibration targets.
+
+**The stroma observables are the main source of conflict.** `stromal_fraction` and `psc_activation_ratio` both have extreme z-scores (~-6.4) and appear on opposite sides for the top 3 conflicted parameters (k_ECM_myCAF_sec, k_C1_growth, k_ECM_deg). The model's stroma module simultaneously over-produces stroma fraction and over-activates PSCs, but these two features have opposite parameter dependencies — fixing one makes the other worse.
+
+**Metabolism creates a secondary conflict for k_K_g:** tumor_glucose_ratio wants faster vascular growth (more glucose delivery), but tumor_pO2 and HIF want slower growth (more hypoxia). The model ties vascularization to both oxygen and glucose delivery, but the calibration targets suggest they should be partially decoupled.
+
+Conflict strength is quantified as min(max |PRCC × z| from each side) — limited by the weaker side of the tug-of-war.
+
+### Implications for calibration strategy
+
+1. **treg_fraction_cd4** is the most multi-informative observable for the well-recovered set — it constrains 3 of the 8 (k_psc_activation_apCAF, k_cell_clear, k_Treg_death). This makes it a critical calibration target.
+2. **k_ECM_myCAF_sec** has the broadest footprint (7 observables), reflecting ECM secretion's downstream effects on collagen, tumor volume, stromal fraction, and CAF composition.
+3. The 12 observables that don't constrain any well-recovered parameter (cd8_density_baseline, tumor_glucose_ratio, tumor_pO2_baseline, etc.) still carry information about parameters in the unidentified tail — they would become useful if we added perturbation data or reduced dimensionality.
+4. **Resolving the stroma conflict** (k_ECM_myCAF_sec, k_C1_growth, k_ECM_deg) should be a priority — these are the most conflicted parameters and the stroma observables are the most mismatched. Either the stroma module structure or the calibration targets need revisiting.
+
+---
+
+## 13. Dimensionality Sweep (Parameter Subset Scaling)
+
+NPE retrained with top-N parameters by SA ranking (PRCC), keeping all 30 observables. Tests whether reducing parameter dimensionality improves identifiability.
+
+| D (params) | Median R² | R² > 0.5 | R² > 0 |
+|------------|-----------|----------|--------|
+| 8 | **0.242** | 1 | 8 |
+| 15 | 0.190 | 1 | 15 |
+| 20 | 0.172 | 3 | 20 |
+| 30 | 0.170 | 6 | 29 |
+| 50 | 0.128 | 7 | 45 |
+| 97 (full) | 0.090 | 9 | 72 |
+
+### Key finding: quality-vs-quantity tradeoff
+
+**Median R² nearly triples** going from D=97 (0.090) to D=8 (0.242) — fewer parameters means each one is better-recovered on average. But the **total number of well-recovered parameters increases with D**: D=97 gets 9 params with R²>0.5 vs only 1 at D=8.
+
+The **sweet spot is D=30**: median R² doubles (0.170 vs 0.090) while still recovering 6 parameters above R²>0.5. At D=30, the well-recovered parameters are:
+
+| Parameter | R² at D=30 | R² at D=97 |
+|-----------|-----------|-----------|
+| k_cell_clear | 0.740 | 0.744 |
+| k_M2_pol | 0.714 | 0.732 |
+| APC0_T | 0.601 | 0.583 |
+| k_ECM_myCAF_sec | 0.585 | 0.550 |
+| k_Mac_rec | 0.557 | 0.558 |
+| k_Treg_death | 0.534 | 0.524 |
+
+### Notable: pO2_50 only enters at full D
+
+pO2_50 (the best-recovered parameter at R²=0.953) has PRCC rank >50, so it only enters the sweep at D=97. It's identifiable through **nonlinear joint constraints** from multiple observables, not strong monotonic correlations with any single target. This highlights a limitation of PRCC-based parameter selection — some highly identifiable parameters would be dropped.
+
+### Is the NPE the bottleneck?
+
+The R² improvement at lower D might suggest the NPE architecture is failing at high dimensionality. However, the evidence points to **structural model issues** as the primary bottleneck, not the estimator:
+
+1. **The improvement at lower D is expected from information theory.** With 30 observables, you have ~30 degrees of freedom of information. Spreading that over 8 parameters vs 97 naturally gives better per-param recovery — more information per parameter. The total information extracted (sum of positive R²) is comparable across D values.
+
+2. **Even at D=8, most params aren't well-recovered.** 7 of 8 parameters still have R² < 0.5 at D=8. If the NPE were the bottleneck, reducing to 8 params should give excellent recovery — but it doesn't. The signal just isn't there in snapshot data for most parameters.
+
+3. **The truly well-recovered params aren't the most sensitive.** pO2_50 (R²=0.953), k_cell_clear (0.74), and k_M2_pol (0.73) aren't in the top-8 by SA rank. They're identifiable because they leave unique nonlinear fingerprints in the observables, not because they're the most sensitive. This is consistent with identifiability being a property of the forward model, not the estimator.
+
+4. **Seed stability is excellent** (std=0.012). The NPE consistently learns what's learnable.
+
+5. **7/30 observables fail prior predictive** — the model can't even generate observed values. No estimator can calibrate to data the forward model can't produce. The 7 production/degradation degeneracies (Section 9) are mathematical non-identifiabilities that a perfect estimator would still be unable to resolve.
+
+The learning curve saturating at 1500 sims could reflect either information saturation or network capacity saturation. A quick disambiguation would be to try a larger flow (more transforms, wider hidden layers) at D=97 and check if the curve shifts up. But gains would likely be marginal.
+
+**Recommendation: fix structural model issues first.** The ROI is much higher:
+- Fix the 7 failing observables → they become informative constraints instead of noise
+- Reparameterize the 7 correlated pairs → reduces effective D from 97 to ~90
+- Widen the 4 extreme boundary-piling priors → lets the posterior explore the correct region
+
+After those fixes, if R² is still disappointing, then it's worth trying a better NPE (embedding net, more flow transforms, or flow-matching). But improving the estimator now is optimizing the wrong thing — building a better lens to look at a blurry image when the problem is the image itself.
+
+---
+
+## 14. Comparison with Classical SimBiology Calibration
+
 
 ### What we're doing (SBI/NPE)
 
@@ -314,9 +468,22 @@ Requires individual-level longitudinal data, not applicable to our population-le
 2. **Individual patient fitting:** If you have per-patient longitudinal data
 3. **Convergence guarantees:** Optimization has well-understood criteria; SBI convergence is empirical
 
+### Why a head-to-head comparison isn't useful yet
+
+A formal SBI-vs-`sbiofit` benchmark would not be informative at this stage because the dominant issues are structural model problems, not estimator problems. Both methods would struggle with the same forward model.
+
+A meaningful comparison would require:
+- The 7 failing observables fixed, so both methods have valid targets to fit
+- A small enough parameter subset (e.g., the 8 well-recovered) to make `sbiofit` tractable — multistart optimization over 97 params with 30 observables would be extremely expensive and likely get stuck in local optima
+- A clear evaluation metric — `sbiofit` produces point estimates + asymptotic CIs, SBI produces full posteriors, so "better" isn't straightforward to define
+
+The comparison would also be unfair in both directions: `sbiofit` can't produce joint posteriors or capture non-identifiabilities (it would silently pick one mode), while SBI's amortized posterior is spread thin over 97 dimensions.
+
+The posterior correlations (Section 9) already demonstrate something `sbiofit` fundamentally cannot show — the 7 production/degradation degeneracies would be invisible to a point estimator. The time is better spent fixing structural issues; after those fixes, a focused comparison on the well-recovered parameter subset could be informative.
+
 ---
 
-## 13. Next Steps
+## 15. Next Steps
 
 ### Immediate (from diagnostic findings)
 
@@ -355,3 +522,5 @@ All numerical results saved to `figures/sbi_baseline_sa97/diagnostics/`:
 | `posterior_correlations.csv` | Strong parameter pairs (\|r\| > 0.5) |
 | `learning_curve.csv` | R² metrics at each training fraction |
 | `seed_stability.csv` | Per-parameter R² mean/std across 5 seeds |
+| `dimensionality_sweep.csv` | R² metrics at each parameter subset size |
+| `dimensionality_sweep_per_param.csv` | Per-parameter R² at each subset size |
