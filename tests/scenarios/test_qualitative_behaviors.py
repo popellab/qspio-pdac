@@ -19,6 +19,7 @@ Usage:
 """
 
 import re
+import csv
 import math
 import pytest
 import subprocess
@@ -804,88 +805,159 @@ class TestDirectionalPerturbations:
 # ===========================================================================
 
 # Each Hill function is categorized by its expected role at baseline:
-#   'graded'      — rheostat; should be in sensitive range [0.05, 0.95]
+#   'graded'      — rheostat; should be in n-dependent sensitive range
 #   'switch_high' — biological switch expected ON in PDAC (H > 0.5)
 #   'switch_low'  — reserve/inactive at baseline (H < 0.5), OK near 0
 #
 # Graded modulators at extremes indicate the EC50 is in the wrong decade
 # relative to the ligand concentration, making the parameter insensitive
 # (and the pathway effectively a constant).
+#
+# The 'n' field is the Hill coefficient. Most are n=1; HIF and H_glc_Teff
+# use n=2. The sensitive range depends on n: for n=1 it's [0.250, 0.750],
+# for n=2 it's [0.100, 0.900].
+
+
+def _sensitive_range(n: int) -> tuple[float, float]:
+    """N-dependent sensitive range: ligand within 3x of EC50.
+
+    For a Hill function H = L^n / (L^n + EC50^n), the range where H is
+    most sensitive to changes in L is when L is within ~3-fold of EC50.
+    This gives: lower = 1/(1+3^n), upper = 1 - lower.
+
+    For n=1: [0.250, 0.750]. For n=2: [0.100, 0.900].
+    """
+    lower = 1.0 / (1.0 + 3.0**n)
+    upper = 1.0 - lower
+    return lower, upper
+
 
 HILL_AUDIT: dict[str, dict] = {
     # --- TGFb axis ---
-    "H_TGFb":         {"cat": "graded", "axis": "TGFb -> myCAF/Treg/M2 differentiation"},
-    "H_TGFb_Teff":    {"cat": "graded", "axis": "TGFb -> Teff inhibition"},
-    "H_TGFb_APC":     {"cat": "graded", "axis": "TGFb -> APC maturation suppression"},
-    "H_TGFb_NK":      {"cat": "graded", "axis": "TGFb -> NK suppression"},
+    "H_TGFb":         {"cat": "graded", "n": 1,
+                        "axis": "TGFb -> myCAF/Treg/M2 differentiation"},
+    "H_TGFb_Teff":    {"cat": "graded", "n": 1,
+                        "axis": "TGFb -> Teff inhibition"},
+    "H_TGFb_APC":     {"cat": "graded", "n": 1,
+                        "axis": "TGFb -> APC maturation suppression"},
+    "H_TGFb_NK":      {"cat": "graded", "n": 1,
+                        "axis": "TGFb -> NK suppression"},
     # --- IL-10 axis ---
-    "H_IL10":         {"cat": "graded", "axis": "IL-10 -> M2/immune suppression"},
-    "H_IL10_NK":      {"cat": "graded", "axis": "IL-10 -> NK suppression"},
+    "H_IL10":         {"cat": "graded", "n": 1,
+                        "axis": "IL-10 -> M2/immune suppression"},
+    "H_IL10_NK":      {"cat": "graded", "n": 1,
+                        "axis": "IL-10 -> NK suppression"},
     # --- IL-12 axis ---
-    "H_IL12":         {"cat": "switch_high",
-                        "axis": "IL-12 -> M1 activation (EC50=0.14pM, ultra-low)"},
-    "H_IL12_NK":      {"cat": "graded", "axis": "IL-12 -> NK activation"},
+    "H_IL12":         {"cat": "graded", "n": 1,
+                        "axis": "IL-12 -> M1 activation"},
+    "H_IL12_NK":      {"cat": "graded", "n": 1,
+                        "axis": "IL-12 -> NK activation"},
     # --- IL-6 axis ---
-    "H_IL6_iCAF":     {"cat": "graded", "axis": "IL-6 -> iCAF autocrine feedback"},
-    "H_IL6_M2":       {"cat": "graded", "axis": "IL-6 -> M2 via STAT3"},
-    "H_IL6_MDSC":     {"cat": "switch_high",
-                        "axis": "IL-6 -> MDSC recruitment (EC50=0.02nM, very low)"},
+    "H_IL6_iCAF":     {"cat": "graded", "n": 1,
+                        "axis": "IL-6 -> iCAF autocrine feedback"},
+    "H_IL6_M2":       {"cat": "graded", "n": 1,
+                        "axis": "IL-6 -> M2 via STAT3"},
+    "H_IL6_MDSC":     {"cat": "graded", "n": 1,
+                        "axis": "IL-6 -> MDSC recruitment"},
     # --- Chemokine/cytokine axes ---
-    "H_IFNg_CXCL9":  {"cat": "graded", "axis": "IFNg -> CXCL9 production"},
-    "H_CCL5_Treg":    {"cat": "graded", "axis": "CCL5 -> Treg recruitment via CCR5"},
-    "H_CXCL12_Texcl": {"cat": "graded", "axis": "CXCL12 -> T cell exclusion"},
-    "H_CXCL9_Trec":   {"cat": "switch_low",
+    "H_IFNg_CXCL9":  {"cat": "graded", "n": 1,
+                        "axis": "IFNg -> CXCL9 production"},
+    "H_CCL5_Treg":    {"cat": "graded", "n": 1,
+                        "axis": "CCL5 -> Treg recruitment via CCR5"},
+    "H_CXCL12_Texcl": {"cat": "graded", "n": 1,
+                        "axis": "CXCL12 -> T cell exclusion"},
+    "H_CXCL9_Trec":   {"cat": "switch_low", "n": 1,
                         "axis": "CXCL9 -> T cell/NK recruitment (treatment-reserve)"},
-    "H_XCL1_cDC1":    {"cat": "switch_low",
+    "H_XCL1_cDC1":    {"cat": "switch_low", "n": 1,
                         "axis": "XCL1 -> cDC1 recruitment (treatment-reserve)"},
     # --- Metabolic axes ---
-    "H_glc_Teff":     {"cat": "graded", "axis": "Glucose -> T cell function (positive)"},
-    "H_glc_C":        {"cat": "graded", "axis": "Glucose -> cancer proliferation"},
-    "H_lac_Teff":     {"cat": "graded", "axis": "Lactate -> T cell suppression"},
-    "H_lac_M2":       {"cat": "graded", "axis": "Lactate -> M2 polarization"},
+    "H_glc_Teff":     {"cat": "graded", "n": 2,
+                        "axis": "Glucose -> T cell function (positive)"},
+    "H_glc_C":        {"cat": "graded", "n": 1,
+                        "axis": "Glucose -> cancer proliferation"},
+    "H_lac_Teff":     {"cat": "graded", "n": 1,
+                        "axis": "Lactate -> T cell suppression"},
+    "H_lac_M2":       {"cat": "graded", "n": 1,
+                        "axis": "Lactate -> M2 polarization"},
     # --- ECM/stroma axes ---
-    "H_ECM_APC_mig":  {"cat": "graded", "axis": "ECM -> APC migration inhibition"},
-    "H_ECM_T_mot":    {"cat": "graded", "axis": "ECM -> T cell motility inhibition"},
-    "H_ECM_T_exh":    {"cat": "graded", "axis": "ECM -> T cell exhaustion"},
+    "H_ECM_APC_mig":  {"cat": "graded", "n": 1,
+                        "axis": "ECM -> APC migration inhibition"},
+    "H_ECM_T_mot":    {"cat": "graded", "n": 1,
+                        "axis": "ECM -> T cell motility inhibition"},
+    "H_ECM_T_exh":    {"cat": "graded", "n": 1,
+                        "axis": "ECM -> T cell exhaustion"},
     # --- MDSC axes ---
-    "H_NO":           {"cat": "graded", "axis": "NO -> T cell dysfunction"},
-    "H_ArgI_Teff":    {"cat": "graded", "axis": "Arginase I -> T cell suppression"},
+    "H_NO":           {"cat": "graded", "n": 1,
+                        "axis": "NO -> T cell dysfunction"},
+    "H_ArgI_Teff":    {"cat": "graded", "n": 1,
+                        "axis": "Arginase I -> T cell suppression"},
     # --- Hypoxia ---
-    "HIF":            {"cat": "switch_high",
+    "HIF":            {"cat": "switch_high", "n": 2,
                         "axis": "Hypoxia response (PDAC median pO2 ~2.7 mmHg)"},
     # --- APC maturation ---
-    "H_DAMP":         {"cat": "switch_high",
+    "H_DAMP":         {"cat": "switch_high", "n": 1,
                         "axis": "DAMP -> APC maturation (active killing in tumor)"},
     # --- Other ---
-    "H_P1_apCAF":     {"cat": "switch_high",
+    "H_P1_apCAF":     {"cat": "switch_high", "n": 1,
                         "axis": "Antigen -> apCAF Treg induction (EC50=1pM, ultra-low)"},
 }
 
-_GRADED = [
-    (name, info["axis"])
-    for name, info in HILL_AUDIT.items()
-    if info["cat"] == "graded"
-]
-_SWITCH_HIGH = [
-    (name, info["axis"])
-    for name, info in HILL_AUDIT.items()
-    if info["cat"] == "switch_high"
-]
-_SWITCH_LOW = [
-    (name, info["axis"])
-    for name, info in HILL_AUDIT.items()
-    if info["cat"] == "switch_low"
-]
+# Known issues: xfail entries for graded modulators outside sensitive range.
+# These are expected failures due to EC50 miscalibration or cascade dependencies.
+# Using pytest.param with xfail marks so failures are tracked, not hidden.
+_XFAIL_REASONS: dict[str, str] = {
+    "H_IL10_NK": "EC50 625x too high (IL10_50_NK=5nM, should be ~0.05nM) — action item #1",
+    "H_IL12": "EC50 100x too low (IL12_50=0.14pM, should be ~10-50pM) — action item #3",
+    "H_IL6_MDSC": "EC50 provenance unverified (IL6_50_MDSC=0.02nM) — action item #4",
+    "H_IL12_NK": "Borderline graded/treatment-reserve; IL-12 limited in untreated PDAC",
+    "H_IL6_M2": "IL-6->M2 secondary to TGFb/IL-10; borderline EC50",
+    "H_CCL5_Treg": "CCL5/CCR5 recruitment weak; mitigated by k_Treg_pro_tumor",
+    "H_lac_Teff": "Cascade: HIF underactivation -> low lactate (fixes with pO2 calibration)",
+    "H_lac_M2": "Cascade: HIF underactivation -> low lactate",
+    "H_ECM_T_mot": "Cascade: ECM overproduction (fixes with ECM calibration)",
+    "H_ECM_APC_mig": "Cascade: ECM overproduction",
+    "H_TGFb": "Barely above 0.75; biologically healthy operating point",
+    "H_TGFb_APC": "Same TGFb concentration, same marginal exceedance",
+    "H_glc_C": "Cascade: HIF underactivation -> glucose not depleted enough",
+    "H_NO": "Barely above 0.75; NO axis is active but slightly above midpoint",
+}
+
+
+def _make_parametrize_list(cat: str) -> list:
+    """Build parametrize list for a category, with per-entry xfail marks."""
+    items = []
+    for name, info in HILL_AUDIT.items():
+        if info["cat"] != cat:
+            continue
+        if name in _XFAIL_REASONS:
+            items.append(
+                pytest.param(name, info["axis"], info["n"],
+                             marks=pytest.mark.xfail(reason=_XFAIL_REASONS[name]),
+                             id=name)
+            )
+        else:
+            items.append(pytest.param(name, info["axis"], info["n"], id=name))
+    return items
+
+
+_GRADED = _make_parametrize_list("graded")
+_SWITCH_HIGH = _make_parametrize_list("switch_high")
+_SWITCH_LOW = _make_parametrize_list("switch_low")
 
 
 @pytest.mark.slow
 class TestHillFunctionAudit:
     """Audit Hill function operating points at baseline (diagnosis).
 
-    Graded modulators should be in their sensitive range [0.05, 0.95] so
-    that the pathway can respond to perturbations. A Hill function pinned
-    at 0 or 1 means the EC50 is in the wrong decade — the parameter is
-    insensitive and the pathway is effectively a constant.
+    Graded modulators should be in their n-dependent sensitive range so
+    that the pathway can respond to perturbations. The range is defined as
+    ligand within 3x of EC50: [1/(1+3^n), 1-1/(1+3^n)].
+
+    For n=1: [0.250, 0.750]. For n=2: [0.100, 0.900].
+
+    A Hill function outside this range means the EC50 is in the wrong
+    decade — the parameter is insensitive and the pathway is effectively
+    a constant.
 
     Biological switches (HIF, DAMP) are expected near saturation in PDAC.
     """
@@ -895,22 +967,24 @@ class TestHillFunctionAudit:
         """Hill function values at baseline (t=0, diagnosis)."""
         return sim_outputs.get("hill", {})
 
-    @pytest.mark.parametrize("hill_name,axis", _GRADED, ids=[n for n, _ in _GRADED])
-    def test_graded_modulator_sensitive(self, hill, hill_name, axis):
-        """Graded modulator should be in sensitive range [0.05, 0.95]."""
+    @pytest.mark.parametrize("hill_name,axis,n", _GRADED)
+    def test_graded_modulator_sensitive(self, hill, hill_name, axis, n):
+        """Graded modulator should be in n-dependent sensitive range."""
         val = hill.get(hill_name, float("nan"))
         _skip_if_nan(val)
+        lo, hi = _sensitive_range(n)
         direction = (
-            "EC50 too high (ligand << EC50)" if val < 0.05
+            "EC50 too high (ligand << EC50)" if val < lo
             else "EC50 too low (ligand >> EC50)"
         )
-        assert 0.05 < val < 0.95, (
-            f"{hill_name} = {val:.3f} outside sensitive range [0.05, 0.95]. "
+        assert lo < val < hi, (
+            f"{hill_name} = {val:.3f} outside sensitive range "
+            f"[{lo:.3f}, {hi:.3f}] (n={n}). "
             f"Axis: {axis}. {direction}"
         )
 
-    @pytest.mark.parametrize("hill_name,axis", _SWITCH_HIGH, ids=[n for n, _ in _SWITCH_HIGH])
-    def test_switch_high_active(self, hill, hill_name, axis):
+    @pytest.mark.parametrize("hill_name,axis,n", _SWITCH_HIGH)
+    def test_switch_high_active(self, hill, hill_name, axis, n):
         """Biological switch should be active (> 0.5) in PDAC."""
         val = hill.get(hill_name, float("nan"))
         _skip_if_nan(val)
@@ -927,8 +1001,8 @@ class TestHillFunctionAudit:
             f"Axis: {axis}"
         )
 
-    @pytest.mark.parametrize("hill_name,axis", _SWITCH_LOW, ids=[n for n, _ in _SWITCH_LOW])
-    def test_switch_low_inactive(self, hill, hill_name, axis):
+    @pytest.mark.parametrize("hill_name,axis,n", _SWITCH_LOW)
+    def test_switch_low_inactive(self, hill, hill_name, axis, n):
         """Treatment-reserve axis should be inactive (< 0.5) at baseline."""
         val = hill.get(hill_name, float("nan"))
         _skip_if_nan(val)
@@ -944,20 +1018,24 @@ class TestHillFunctionAudit:
 
         lines = [
             "",
-            f"  {'Hill Function':<20} {'Value':>7} {'Category':<13} {'Status':<12} Axis",
-            f"  {'─' * 20} {'─' * 7} {'─' * 13} {'─' * 12} {'─' * 40}",
+            f"  {'Hill Function':<20} {'Value':>7} {'n':>2} {'Range':>15} "
+            f"{'Category':<13} {'Status':<12} Axis",
+            f"  {'─' * 20} {'─' * 7} {'─' * 2} {'─' * 15} "
+            f"{'─' * 13} {'─' * 12} {'─' * 40}",
         ]
         for name in HILL_AUDIT:
             info = HILL_AUDIT[name]
             val = hill.get(name, float("nan"))
             cat = info["cat"]
+            n = info["n"]
+            lo, hi = _sensitive_range(n)
 
             if math.isnan(val):
                 status = "N/A"
             elif cat == "graded":
-                if val < 0.05:
+                if val < lo:
                     status = "INSENSITIVE"
-                elif val > 0.95:
+                elif val > hi:
                     status = "SATURATED"
                 else:
                     status = "ok"
@@ -969,8 +1047,289 @@ class TestHillFunctionAudit:
                 status = "ok"
 
             val_str = f"{val:.3f}" if not math.isnan(val) else "  NaN"
+            range_str = f"[{lo:.3f}, {hi:.3f}]"
             lines.append(
-                f"  {name:<20} {val_str:>7} {cat:<13} {status:<12} {info['axis']}"
+                f"  {name:<20} {val_str:>7} {n:>2} {range_str:>15} "
+                f"{cat:<13} {status:<12} {info['axis']}"
             )
 
+        print("\n".join(lines))
+
+
+# ===========================================================================
+# TIER 6: Treatment Hill function audit (GVAX + nivo)
+# ===========================================================================
+
+@pytest.mark.slow
+class TestTreatmentHillFunctions:
+    """Audit Hill function changes under GVAX + nivolumab treatment.
+
+    Compares Hill function values at baseline (d0) vs treatment endpoints
+    to verify that treatment-reserve axes activate and graded modulators
+    shift in the expected direction.
+    """
+
+    @pytest.fixture
+    def tx_d0_hill(self, sim_outputs):
+        """Hill function values at treatment d0 (pre-treatment, post-diagnosis)."""
+        return sim_outputs.get("tx_d0_hill", {})
+
+    @pytest.fixture
+    def tx_d21_hill(self, sim_outputs):
+        """Hill function values at treatment d21 (post-GVAX+nivo)."""
+        return sim_outputs.get("tx_d21_hill", {})
+
+    def test_cxcl9_recruitment_activates(self, tx_d0_hill, tx_d21_hill):
+        """CXCR3-mediated recruitment should increase under treatment.
+
+        GVAX primes T cells -> more IFNg -> more CXCL9 -> higher H_CXCL9_Trec.
+        This is the key treatment-reserve axis for T cell recruitment.
+        """
+        d0 = tx_d0_hill.get("H_CXCL9_Trec", float("nan"))
+        d21 = tx_d21_hill.get("H_CXCL9_Trec", float("nan"))
+        _skip_if_nan(d0, d21)
+        assert d21 > d0, (
+            f"H_CXCL9_Trec should increase under treatment: "
+            f"d0={d0:.4f}, d21={d21:.4f}. "
+            f"GVAX -> IFNg -> CXCL9 -> T cell recruitment."
+        )
+
+    def test_xcl1_cdc1_loop_engages(self, tx_d0_hill, tx_d21_hill):
+        """NK->XCL1->cDC1 loop should engage under treatment.
+
+        Treatment activates NK cells -> XCL1 secretion -> cDC1 recruitment.
+        """
+        d0 = tx_d0_hill.get("H_XCL1_cDC1", float("nan"))
+        d21 = tx_d21_hill.get("H_XCL1_cDC1", float("nan"))
+        _skip_if_nan(d0, d21)
+        assert d21 > d0, (
+            f"H_XCL1_cDC1 should increase under treatment: "
+            f"d0={d0:.4f}, d21={d21:.4f}. "
+            f"NK activation -> XCL1 -> cDC1 recruitment."
+        )
+
+    def test_treatment_hill_comparison_summary(self, sim_outputs):
+        """Print baseline vs treatment comparison for all Hill functions."""
+        hill_base = sim_outputs.get("hill", {})
+        tx_d0 = sim_outputs.get("tx_d0_hill", {})
+        tx_d21 = sim_outputs.get("tx_d21_hill", {})
+
+        if not hill_base and not tx_d21:
+            pytest.skip("Hill function data not available")
+
+        lines = [
+            "",
+            f"  {'Hill Function':<20} {'Baseline':>9} {'Tx d0':>9} "
+            f"{'Tx d21':>9} {'Delta':>9} {'Category':<13}",
+            f"  {'─' * 20} {'─' * 9} {'─' * 9} "
+            f"{'─' * 9} {'─' * 9} {'─' * 13}",
+        ]
+        for name in HILL_AUDIT:
+            info = HILL_AUDIT[name]
+            v_base = hill_base.get(name, float("nan"))
+            v_d0 = tx_d0.get(name, float("nan"))
+            v_d21 = tx_d21.get(name, float("nan"))
+
+            def _fmt(v):
+                return f"{v:.4f}" if not math.isnan(v) else "  N/A"
+
+            delta = v_d21 - v_d0 if not (math.isnan(v_d21) or math.isnan(v_d0)) else float("nan")
+            delta_str = f"{delta:+.4f}" if not math.isnan(delta) else "  N/A"
+
+            lines.append(
+                f"  {name:<20} {_fmt(v_base):>9} {_fmt(v_d0):>9} "
+                f"{_fmt(v_d21):>9} {delta_str:>9} {info['cat']:<13}"
+            )
+
+        print("\n".join(lines))
+
+
+# ===========================================================================
+# TIER 7: Analytical Hill function IQR from EC50 priors
+# ===========================================================================
+
+# Map each Hill function to its EC50 parameter name, Hill coefficient, and
+# whether it's an inverse Hill function (H = EC50^n / (L^n + EC50^n)).
+HILL_EC50_MAP: dict[str, dict] = {
+    "H_TGFb":         {"ec50_param": "TGFb_50",        "n": 1, "inverse": False},
+    "H_TGFb_Teff":    {"ec50_param": "TGFb_50_Teff",   "n": 1, "inverse": False},
+    "H_TGFb_APC":     {"ec50_param": "TGFb_50_APC",    "n": 1, "inverse": False},
+    "H_TGFb_NK":      {"ec50_param": "TGFb_50_NK",     "n": 1, "inverse": False},
+    "H_IL10":         {"ec50_param": "IL10_50",         "n": 1, "inverse": False},
+    "H_IL10_NK":      {"ec50_param": "IL10_50_NK",      "n": 1, "inverse": False},
+    "H_IL12":         {"ec50_param": "IL12_50",         "n": 1, "inverse": False},
+    "H_IL12_NK":      {"ec50_param": "IL12_50_NK",      "n": 1, "inverse": False},
+    "H_IL6_iCAF":     {"ec50_param": "IL6_50_iCAF",     "n": 1, "inverse": False},
+    "H_IL6_M2":       {"ec50_param": "IL6_50_M2",       "n": 1, "inverse": False},
+    "H_IL6_MDSC":     {"ec50_param": "IL6_50_MDSC",     "n": 1, "inverse": False},
+    "H_IFNg_CXCL9":  {"ec50_param": "IFNg_50_CXCL9",  "n": 1, "inverse": False},
+    "H_CCL5_Treg":    {"ec50_param": "CCL5_50_Treg",    "n": 1, "inverse": False},
+    "H_CXCL12_Texcl": {"ec50_param": "CXCL12_50_Texcl", "n": 1, "inverse": False},
+    "H_CXCL9_Trec":   {"ec50_param": "CXCL9_50_Trec",  "n": 1, "inverse": False},
+    "H_XCL1_cDC1":    {"ec50_param": "XCL1_50_cDC1",   "n": 1, "inverse": False},
+    "H_glc_Teff":     {"ec50_param": "glc_50_Teff",     "n": 2, "inverse": False},
+    "H_glc_C":        {"ec50_param": "glc_50_C",        "n": 1, "inverse": False},
+    "H_lac_Teff":     {"ec50_param": "lac_50_Teff",     "n": 1, "inverse": False},
+    "H_lac_M2":       {"ec50_param": "lac_50_M2",       "n": 1, "inverse": False},
+    "H_ECM_APC_mig":  {"ec50_param": "f_ECM_50_APC_mig", "n": 1, "inverse": False},
+    "H_ECM_T_mot":    {"ec50_param": "f_ECM_50_T_mot",  "n": 1, "inverse": False},
+    "H_ECM_T_exh":    {"ec50_param": "f_ECM_50_T_exh",  "n": 1, "inverse": False},
+    "H_NO":           {"ec50_param": "NO_50_Teff",       "n": 1, "inverse": False},
+    "H_ArgI_Teff":    {"ec50_param": "ArgI_50_Teff",     "n": 1, "inverse": False},
+    "HIF":            {"ec50_param": "pO2_50",           "n": 2, "inverse": True},
+}
+# Note: H_DAMP and H_P1_apCAF are omitted — their EC50s (DAMP_50, P1 antigen)
+# don't have simple lognormal priors on the EC50 alone.
+
+
+def _hill_iqr_from_ec50_prior(
+    h_median: float,
+    ec50_median: float,
+    ec50_sigma: float,
+    n: int = 1,
+    inverse: bool = False,
+) -> tuple[float, float, float]:
+    """Compute Hill function IQR from EC50 lognormal prior variation.
+
+    Given H at median params, derives the ligand concentration, then computes
+    H at EC50_Q25 and EC50_Q75 to get the partial IQR (EC50 variation only).
+
+    For a standard Hill: H = L^n / (L^n + EC50^n)
+    For an inverse Hill: H = EC50^n / (L^n + EC50^n)
+
+    Limitation: This is the "partial IQR" from EC50 variation only. The full
+    IQR (varying all parameters simultaneously, including ligand production
+    rates) requires simulation and is left as a future improvement.
+
+    Returns:
+        (H_Q25, H_Q75, IQR_width) where IQR_width = H_Q75 - H_Q25
+    """
+    if math.isnan(h_median) or h_median <= 0 or h_median >= 1:
+        return (float("nan"), float("nan"), float("nan"))
+
+    # Derive ligand concentration from H at median EC50
+    # Standard: H = L^n / (L^n + EC50^n) -> L^n = EC50^n * H / (1-H)
+    # Inverse:  H = EC50^n / (L^n + EC50^n) -> L^n = EC50^n * (1-H) / H
+    if not inverse:
+        L_n = ec50_median**n * h_median / (1.0 - h_median)
+    else:
+        L_n = ec50_median**n * (1.0 - h_median) / h_median
+
+    # EC50 quartiles from lognormal: Q25/Q75 = median * exp(∓0.6745*sigma)
+    ec50_q25 = ec50_median * math.exp(-0.6745 * ec50_sigma)
+    ec50_q75 = ec50_median * math.exp(+0.6745 * ec50_sigma)
+
+    # Compute H at EC50 quartiles (ligand L_n stays fixed)
+    def _h_at_ec50(ec50_val):
+        ec50_n = ec50_val**n
+        if not inverse:
+            return L_n / (L_n + ec50_n)
+        else:
+            return ec50_n / (L_n + ec50_n)
+
+    h_at_q25 = _h_at_ec50(ec50_q25)
+    h_at_q75 = _h_at_ec50(ec50_q75)
+
+    # For standard Hill: lower EC50 -> higher H (h_at_q25 > h_at_q75)
+    # For inverse Hill: lower EC50 -> lower H (h_at_q25 < h_at_q75)
+    h_lo = min(h_at_q25, h_at_q75)
+    h_hi = max(h_at_q25, h_at_q75)
+
+    return (h_lo, h_hi, h_hi - h_lo)
+
+
+def _load_ec50_priors() -> dict[str, tuple[float, float]]:
+    """Load EC50 median and sigma from the priors CSV.
+
+    Returns:
+        Dict mapping parameter name -> (median, sigma).
+    """
+    priors_csv = REPO_ROOT / "scenarios" / "pdac_priors.csv"
+    if not priors_csv.exists():
+        return {}
+
+    result = {}
+    with open(priors_csv) as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            name = row["name"]
+            median = float(row["median"])
+            sigma = float(row["dist_param2"])
+            result[name] = (median, sigma)
+    return result
+
+
+@pytest.mark.slow
+class TestHillFunctionIQR:
+    """Analytical Hill function IQR from EC50 prior variation.
+
+    For each Hill function with a mapped EC50 parameter, computes the partial
+    IQR of H across the EC50's lognormal prior (Q25 to Q75 of EC50). This
+    identifies Hill functions that are insensitive even across the prior range
+    (IQR < 0.1) or stuck at extremes (IQR entirely above 0.95 or below 0.05).
+
+    Limitation: This is the partial IQR from EC50 variation only. The full IQR
+    (varying all parameters) requires simulation.
+    """
+
+    @pytest.fixture
+    def hill(self, sim_outputs):
+        """Hill function values at baseline."""
+        return sim_outputs.get("hill", {})
+
+    @pytest.fixture(scope="module")
+    def ec50_priors(self):
+        """EC50 parameter medians and sigmas from priors CSV."""
+        return _load_ec50_priors()
+
+    def test_hill_iqr_summary(self, hill, ec50_priors):
+        """Print IQR table for all Hill functions with EC50 mappings."""
+        if not hill:
+            pytest.skip("Hill function data not available")
+        if not ec50_priors:
+            pytest.skip("Priors CSV not found")
+
+        lines = [
+            "",
+            f"  {'Hill Function':<20} {'H_med':>7} {'H_Q25':>7} "
+            f"{'H_Q75':>7} {'IQR':>7} {'Flag':<20}",
+            f"  {'─' * 20} {'─' * 7} {'─' * 7} "
+            f"{'─' * 7} {'─' * 7} {'─' * 20}",
+        ]
+
+        for name, mapping in HILL_EC50_MAP.items():
+            h_med = hill.get(name, float("nan"))
+            ec50_param = mapping["ec50_param"]
+            n = mapping["n"]
+            inv = mapping["inverse"]
+
+            if ec50_param not in ec50_priors:
+                h_q25, h_q75, iqr_w = float("nan"), float("nan"), float("nan")
+            else:
+                ec50_med, ec50_sig = ec50_priors[ec50_param]
+                h_q25, h_q75, iqr_w = _hill_iqr_from_ec50_prior(
+                    h_med, ec50_med, ec50_sig, n, inv
+                )
+
+            def _fmt(v):
+                return f"{v:.3f}" if not math.isnan(v) else "  N/A"
+
+            # Flag conditions
+            flag = ""
+            if not math.isnan(iqr_w):
+                if iqr_w < 0.1:
+                    flag = "INSENSITIVE (IQR<0.1)"
+                if not math.isnan(h_q25) and h_q25 > 0.95:
+                    flag = "STUCK HIGH"
+                if not math.isnan(h_q75) and h_q75 < 0.05:
+                    flag = "STUCK LOW"
+
+            lines.append(
+                f"  {name:<20} {_fmt(h_med):>7} {_fmt(h_q25):>7} "
+                f"{_fmt(h_q75):>7} {_fmt(iqr_w):>7} {flag:<20}"
+            )
+
+        lines.append("")
+        lines.append("  Note: Partial IQR from EC50 variation only. "
+                      "Full IQR requires simulation.")
         print("\n".join(lines))

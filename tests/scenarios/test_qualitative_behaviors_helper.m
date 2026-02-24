@@ -31,7 +31,7 @@ try
     fprintf('TEST_OUTPUT:evolve_success=%d\n', 1);
 
     % Hill function audit — output all named Hill function values at baseline
-    output_hill_values(simBase, 1);
+    output_hill_values(simBase, 1, 'hill');
 
     fprintf('Tier 1: OK\n');
 catch ME
@@ -74,6 +74,10 @@ try
 
     output_species(simTx, 1, 'tx_d0');
     output_species(simTx, length(simTx.Time), 'tx_d21');
+
+    % Hill function values under treatment (for Tier 6 treatment Hill audit)
+    output_hill_values(simTx, 1, 'tx_d0_hill');
+    output_hill_values(simTx, length(simTx.Time), 'tx_d21_hill');
 
     fprintf('Tier 3: OK\n');
 catch ME
@@ -248,10 +252,12 @@ function output_species(simData, time_idx, prefix)
 end
 
 
-function output_hill_values(simData, time_idx)
+function output_hill_values(simData, time_idx, prefix)
 %OUTPUT_HILL_VALUES Output Hill function values at a given time index.
 % Hill functions are repeatedAssignment parameters computed during simulation.
-% Values are output with prefix 'hill' for Python parsing.
+% Values are output with the given prefix for Python parsing.
+% prefix defaults to 'hill' if not provided.
+    if nargin < 3, prefix = 'hill'; end
     hill_list = {
         'H_TGFb', 'H_TGFb_Teff', 'H_TGFb_APC', 'H_TGFb_NK', ...
         'H_IL10', 'H_IL10_NK', ...
@@ -270,7 +276,7 @@ function output_hill_values(simData, time_idx)
     for i = 1:length(hill_list)
         name = hill_list{i};
         val = get_val(simData, time_idx, name);
-        fprintf('TEST_OUTPUT:hill.%s=%.8e\n', name, val);
+        fprintf('TEST_OUTPUT:%s.%s=%.8e\n', prefix, name, val);
     end
 end
 

@@ -18,10 +18,13 @@ Not all Hill functions should be centered at their EC50. The right operating poi
 - Biological switch at the wrong extreme → model contradicts established biology
 - Treatment reserve already saturated at baseline → no headroom for therapy response
 
+**N-dependent sensitive range:** The sensitive range for a Hill function with coefficient n is defined as ligand within 3x of EC50: `[1/(1+3^n), 1-1/(1+3^n)]`. For n=1: [0.250, 0.750]. For n=2: [0.100, 0.900]. This replaces the earlier arbitrary [0.05, 0.95] threshold, which was not n-aware and was too permissive for n=1 Hill functions. Several values previously classified as "borderline" (H_CCL5_Treg at 0.113, H_lac_Teff at 0.107) are now correctly flagged as outside the sensitive range.
+
+**Analytical IQR from EC50 priors:** For each Hill function with a mapped EC50 parameter, the partial IQR across the EC50's lognormal prior (Q25 to Q75 of EC50) is computed analytically. This identifies Hill functions that remain insensitive even across the prior range (IQR < 0.1) without requiring simulation. Limitation: this is the partial IQR from EC50 variation only; the full IQR (varying all parameters simultaneously, including ligand production rates) requires simulation.
+
 **Framework limitations:**
-- **Median-only evaluation.** This audit evaluates each Hill function at median parameters. For SBI, what matters is sensitivity *across the prior distribution*. A Hill function at 0.5 at the median could traverse 0.01-0.99 across prior samples (highly informative) or 0.45-0.55 (nearly constant). Computing the IQR of each Hill function across prior samples would strengthen the analysis.
-- **The [0.05, 0.95] threshold is somewhat arbitrary.** For n=1 Hill functions, the sensitive range (10-90% of max slope) is roughly [0.27, 0.73]. For n=2, it's tighter. Several "borderline" calls (H_CCL5_Treg at 0.113, H_lac_Teff at 0.107) are genuinely in the insensitive tail for n=1, not merely borderline.
-- **Context-dependent categories.** Some Hill functions should change category between scenarios. H_IFNg_CXCL9 is graded at baseline but might saturate under checkpoint therapy (more IFNg). H_IL12_NK is graded at baseline but could become a treatment-reserve framing. This audit is baseline-only, which is correct for the current SBI scenario but worth noting.
+- **Median-only evaluation.** This audit evaluates each Hill function at median parameters. For SBI, what matters is sensitivity *across the prior distribution*. The analytical IQR from EC50 priors partially addresses this, but only captures EC50 variation — not ligand production/degradation changes.
+- **Context-dependent categories.** Some Hill functions should change category between scenarios. H_IFNg_CXCL9 is graded at baseline but might saturate under checkpoint therapy (more IFNg). H_IL12_NK is graded at baseline but could become a treatment-reserve framing. This audit is baseline-only, which is correct for the current SBI scenario but worth noting. Treatment Hill function data collection infrastructure has been added (Tier 6).
 - **Classification is a biological claim.** Categorizing a Hill function as "switch" vs "graded" should be justified by independent biology, not by the model output. Some classifications below are strong (justified by known biology); others are weaker (post-hoc rationalization of the model's current behavior).
 
 ---
@@ -36,11 +39,11 @@ Not all Hill functions should be centered at their EC50. The right operating poi
 | H_TGFb_NK | 0.683 | graded | ok | TGFb → NK suppression |
 | H_IL10 | 0.399 | graded | ok | IL-10 → M2/immune suppression |
 | H_IL10_NK | 0.001 | graded | **INSENSITIVE** | IL-10 → NK suppression |
-| H_IL12 | 0.975 | graded | **INSENSITIVE** | IL-12 → M1 activation (EC50=0.14pM) |
+| H_IL12 | 0.975 | graded | **SATURATED** | IL-12 → M1 activation |
 | H_IL12_NK | 0.073 | graded | ok | IL-12 → NK activation |
 | H_IL6_iCAF | 0.252 | graded | ok | IL-6 → iCAF autocrine feedback |
 | H_IL6_M2 | 0.092 | graded | ok (borderline) | IL-6 → M2 via STAT3 |
-| H_IL6_MDSC | 0.822 | switch_high | ok (scrutinize) | IL-6 → MDSC recruitment (EC50=0.02nM) |
+| H_IL6_MDSC | 0.822 | graded | **SATURATED** | IL-6 → MDSC recruitment |
 | H_IFNg_CXCL9 | 0.303 | graded | ok | IFNg → CXCL9 production |
 | H_CCL5_Treg | 0.113 | graded | ok (borderline) | CCL5 → Treg recruitment via CCR5 |
 | H_CXCL12_Texcl | 0.433 | graded | ok | CXCL12 → T cell exclusion |
@@ -196,6 +199,6 @@ Fixing HIF calibration would cascade through the metabolic branch. Fixing ECM (v
 
 ## Future improvements to this audit
 
-- Compute Hill function IQR across prior samples (not just median) to assess sensitivity across the parameter space SBI actually explores
-- Re-run audit under treatment scenarios (GVAX+nivo) to check which treatment-reserves activate and which graded modulators saturate
-- Formalize the n-dependent sensitive range: for Hill coefficient n, the high-sensitivity band is approximately [1/(1+3^n), 1/(1+3^{-n})]
+- ~~Compute Hill function IQR across prior samples (not just median) to assess sensitivity across the parameter space SBI actually explores~~ **Done** — analytical partial IQR from EC50 prior variation added to test suite (Tier 7). Full IQR (varying all parameters) still requires simulation.
+- ~~Re-run audit under treatment scenarios (GVAX+nivo) to check which treatment-reserves activate and which graded modulators saturate~~ **Partially done** — data collection infrastructure added (MATLAB helper outputs treatment Hill values at d0 and d21; Tier 6 tests verify treatment-reserve activation). Full treatment audit pending next MATLAB run.
+- ~~Formalize the n-dependent sensitive range: for Hill coefficient n, the high-sensitivity band is approximately [1/(1+3^n), 1/(1+3^{-n})]~~ **Done** — moved to Framework section above; implemented in test suite with per-entry `n` field.
