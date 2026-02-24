@@ -124,6 +124,20 @@ Added dimensionality sweep to sbi_workflow.py (`27256c8`) — retrains NPE at to
 
 Started qualitative behavior tests (`ee9c920`) — pytest tests that validate structural model properties (immune cold baseline, stromal barrier effects) without requiring full calibration. These are meant to catch regressions when mechanisms are modified.
 
+## 2026-02-24 14:00 — Hill function operating point audit
+
+Ran every Hill function in the model at baseline (diagnosis, median parameters) and classified each as graded modulator, biological switch, or treatment reserve. The framework: a graded modulator should be in [0.05, 0.95] so perturbations produce proportional output changes; a switch should be at the correct extreme; a treatment reserve should be dormant at baseline. See `notes/hill_function_audit_2026-02-24.md` for the full table.
+
+Three genuine problems found:
+
+**IL10_50_NK = 5 nM is ~625x too high.** The macrophage IL-10 EC50 is 0.008 nM, giving H_IL10 = 0.40 at baseline IL-10 ~0.005 nM. But the NK EC50 of 5 nM means H_IL10_NK = 0.001 — NK cells are completely immune to IL-10, which contradicts in vitro evidence. Likely a typo or inherited from a different context. Need to reduce to 0.05-0.5 nM.
+
+**HIF = 0.09 when it should be ~0.87.** Model produces pO2 ~19 mmHg at diagnosis vs clinical PDAC median ~2.7 mmHg. This cascades downstream: lactate production is underestimated (HIF amplifies glycolysis), H_lac_Teff and H_lac_M2 are barely active, VEGF is underproduced. The entire metabolic immunosuppression branch is weaker than it should be. Root cause is vascular/O2 consumption parameters need tuning.
+
+**IL12_50 = 0.14 pM makes IL-12 always saturated** for M1 polarization (H_IL12 = 0.975). Any measurable IL-12 maxes out the response, so k_M1_pol absorbs what should be a graded IL-12 effect. Meanwhile IL12_50_NK = 50 pM gives H_IL12_NK = 0.073, which IS graded. The 357x difference is suspicious. IL12_50 probably needs to increase ~100x.
+
+Also identified cascade dependencies: fixing HIF would cascade through the metabolic branch (lactate, glucose), and fixing ECM overproduction (230x vs observed 10x) would cascade through the stromal branch (T cell motility, APC migration, T cell exhaustion all near saturation).
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.
