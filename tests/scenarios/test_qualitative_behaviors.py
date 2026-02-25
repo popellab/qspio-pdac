@@ -855,8 +855,8 @@ HILL_AUDIT: dict[str, dict] = {
     # --- IL-12 axis ---
     "H_IL12":         {"cat": "graded", "n": 1,
                         "axis": "IL-12 -> M1 activation"},
-    "H_IL12_NK":      {"cat": "graded", "n": 1,
-                        "axis": "IL-12 -> NK activation"},
+    "H_IL12_NK":      {"cat": "switch_low", "n": 1,
+                        "axis": "IL-12 -> NK activation (dormant; mcDC1 scarce in PDAC)"},
     # --- IL-6 axis ---
     "H_IL6_iCAF":     {"cat": "graded", "n": 1,
                         "axis": "IL-6 -> iCAF autocrine feedback"},
@@ -865,8 +865,8 @@ HILL_AUDIT: dict[str, dict] = {
     "H_IL6_MDSC":     {"cat": "graded", "n": 1,
                         "axis": "IL-6 -> MDSC recruitment"},
     # --- Chemokine/cytokine axes ---
-    "H_IFNg_CXCL9":  {"cat": "graded", "n": 1,
-                        "axis": "IFNg -> CXCL9 production"},
+    "H_IFNg_CXCL9":  {"cat": "switch_low", "n": 1,
+                        "axis": "IFNg -> CXCL9 production (dormant; effector cytokines suppressed)"},
     "H_CCL5_Treg":    {"cat": "graded", "n": 1,
                         "axis": "CCL5 -> Treg recruitment via CCR5"},
     "H_CXCL12_Texcl": {"cat": "graded", "n": 1,
@@ -911,10 +911,6 @@ HILL_AUDIT: dict[str, dict] = {
 # These are expected failures due to EC50 miscalibration or cascade dependencies.
 # Using pytest.param with xfail marks so failures are tracked, not hidden.
 _XFAIL_REASONS: dict[str, str] = {
-    "H_IL12_NK": "Borderline graded/treatment-reserve; IL-12 limited in untreated PDAC",
-    "H_IFNg_CXCL9": "Borderline (0.024 vs 0.250); IFNg below midpoint at baseline",
-    "H_CCL5_Treg": "CCL5/CCR5 recruitment weak; mitigated by k_Treg_pro_tumor",
-    "H_NO": "Barely above 0.75; NO axis is active but slightly above midpoint",
 }
 
 

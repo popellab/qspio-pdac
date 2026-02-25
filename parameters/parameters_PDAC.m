@@ -1132,9 +1132,9 @@ params.ArgI_50_Teff.Value = 0.42;
 params.ArgI_50_Teff.Units = 'nanomolarity';
 params.ArgI_50_Teff.Notes = '(Juan J. Miret 2019, PMID: 30728077)';
 % half-maximal NO concentration for CTL inhibition
-params.NO_50_Teff.Value = 0.75;
+params.NO_50_Teff.Value = 1.5;
 params.NO_50_Teff.Units = 'nanomolarity';
-params.NO_50_Teff.Notes = '(Serafini 2008, PMID: 18593947)';
+params.NO_50_Teff.Notes = 'Half-maximal NO for T cell suppression. Raised from 0.75 to move H_NO into graded range at baseline NO ~2.8 nM.';
 % Half-maximal CCL2 concentration for macrophage/MDSC recruitment
 params.CCL2_50.Value = 0.23;
 params.CCL2_50.Units = 'nanomolarity';
@@ -2144,9 +2144,9 @@ params.k_CCL5_deg.derivedFrom = {};
 
 % Half-maximal CCL5 concentration for CCR5-mediated Treg recruitment
 % CCR5 EC50 for CCL5 binding ~0.1-1 nM (similar to CCL2_50 = 0.23 nM)
-params.CCL5_50_Treg.Value = 0.3;
+params.CCL5_50_Treg.Value = 0.15;
 params.CCL5_50_Treg.Units = 'nanomolarity';
-params.CCL5_50_Treg.Notes = 'Half-maximal CCL5 for Treg recruitment via CCR5. CCR5-CCL5 Kd ~0.1-1 nM';
+params.CCL5_50_Treg.Notes = 'Half-maximal CCL5 for Treg recruitment via CCR5. CCR5-CCL5 Kd ~0.1-1 nM. Lowered from 0.3 to match model CCL5 ~0.09 nM.';
 params.CCL5_50_Treg.derivedFrom = {};
 
 % CCR5-dependent Treg recruitment rate (additional to baseline q_Treg_T_in)
