@@ -3,6 +3,7 @@
 *.asv
 startup.m
 *.mat
+.sim_outputs.json
 
 # Python virtual environment
 venv/

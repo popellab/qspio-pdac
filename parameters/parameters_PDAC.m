@@ -2,7 +2,7 @@
 %
 % Output: params -- object containing parameters
 
-function params = parameters_PDAC_pre_calibration
+function params = parameters_PDAC
 
 % Define Cell Dimension
 params.cell.Value = 1;
@@ -1762,6 +1762,13 @@ params.k_iCAF_prolif.Value = 0.10;
 params.k_iCAF_prolif.Units = '1/day';
 params.k_iCAF_prolif.Notes = 'iCAF proliferation rate. Slightly lower than myCAF (less mitogenic). NEEDS CALIBRATION.';
 params.k_iCAF_prolif.derivedFrom = {};
+
+% Maximum CAF-to-cancer ratio (shared carrying capacity for all CAF subtypes)
+params.f_stroma_max.Value = 3.0;
+params.f_stroma_max.Units = 'dimensionless';
+params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Logistic term: (1 - aPSC_total/(f_stroma_max*C_total)). At f=3, allows up to 3:1 CAF:cancer ratio. PDAC stroma 50-80% by volume; typical CAF:cancer ratio 1-5:1.';
+params.f_stroma_max.derivedFrom = {};
+
 % PDGF secretion by cancer cells (PSC activator)
 params.k_PDGF_sec.Value = 2e-11;
 params.k_PDGF_sec.Units = 'nanomolarity*liter/(cell*day)';
@@ -1790,36 +1797,36 @@ params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used fo
 params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
 
 % Secretion rate of ECM by qPSC in tumor compartment
-params.k_ECM_qpsc_sec.Value = 3.45e-7;
+params.k_ECM_qpsc_sec.Value = 1e-9;
 params.k_ECM_qpsc_sec.Units = 'milligram/(cell*day)';
-params.k_ECM_qpsc_sec.Notes = "Assume ECM remodeling halved by fibroblast (Kim et al. PMID: 22205943). Converted from 1.15e-6 nmol/(cell*day) using MW=300 kDa: 1.15e-6 × 0.3 mg/nmol = 3.45e-7 mg/(cell*day)";
-params.k_ECM_qpsc_sec.derivedFrom = "Kim et al. PMID: 22205943";
+params.k_ECM_qpsc_sec.Notes = "ECM remodeling by quiescent PSCs (~1 pg/cell/day). qPSCs contribute <1% of total ECM production (myCAFs dominate). Calibrated to give ECM_level ~6-15 mg/mL at diagnosis (~3x normal pancreas collagen). Previous value (3.45e-7) from fabricated reference (Kim et al. PMID: 22205943).";
+params.k_ECM_qpsc_sec.derivedFrom = {};
 % Secretion rate of ECM by myCAFs in tumor compartment (was k_ECM_apsc_sec)
-params.k_ECM_myCAF_sec.Value = 1.035e-6;
+params.k_ECM_myCAF_sec.Value = 5e-9;
 params.k_ECM_myCAF_sec.Units = 'milligram/(cell*day)';
-params.k_ECM_myCAF_sec.Notes = "ECM secretion by myCAFs. Was k_ECM_apsc_sec. 0.432 g/day/cm^3 (Kim et al. PMID: 22205943). Converted from 3.45e-6 nmol/(cell*day) using MW=300 kDa.";
-params.k_ECM_myCAF_sec.derivedFrom = "Kim et al. PMID: 22205943";
+params.k_ECM_myCAF_sec.Notes = "ECM secretion by myCAFs (~5 pg/cell/day). Dominant source of desmoplastic ECM. Calibrated to give ECM_level ~6-15 mg/mL at diagnosis (~3x normal pancreas collagen). Previous value (1.035e-6) from fabricated reference produced ECM_level ~835 mg/mL (50-100x too high).";
+params.k_ECM_myCAF_sec.derivedFrom = {};
 % Degradation rate of ECM in tumor compartment 1/day
 params.k_ECM_deg.Value = 0.035;
 params.k_ECM_deg.Units = '1/day';
-params.k_ECM_deg.Notes = "Hao et al. 10.1073/pnas.1413970111";
-params.k_ECM_deg.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+params.k_ECM_deg.Notes = "ECM turnover rate (~20 day half-life). Reasonable for collagen in desmoplastic tissue. Previously attributed to Hao et al. (renal fibrosis paper, not PDAC).";
+params.k_ECM_deg.derivedFrom = {};
 % Current level of ECM density in the tumor
-params.ECM_level.Value = 60;
+params.ECM_level.Value = 3;
 params.ECM_level.Units = 'milligram/milliliter';
-params.ECM_level.Notes = "Initially assigned as ECM base level. Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 = 3.26 mg/mL";
+params.ECM_level.Notes = "Initially assigned as ECM base level (normal pancreas ~1-5 mg/mL). Model evolves ECM during evolve_to_diagnosis.";
 
 % Base level of ECM density in the tumor
-params.ECM_base.Value = 60;
+params.ECM_base.Value = 3;
 params.ECM_base.Units = 'milligram/milliliter';
-params.ECM_base.Notes = "Hao et al. 10.1073/pnas.1413970111: 3.26e-3 g/cm^3 = 3.26 mg/mL. Rounded to 60 mg/mL for typical PDAC baseline.";
-params.ECM_base.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+params.ECM_base.Notes = "Normal pancreas collagen content ~1-5 mg/mL. Previous value (60) was 18x inflated; Hao et al. reference was renal fibrosis, not PDAC.";
+params.ECM_base.derivedFrom = {};
 
 % Maximum level of ECM density in the tumor
-params.ECM_max.Value = 1500;
+params.ECM_max.Value = 100;
 params.ECM_max.Units = 'milligram/milliliter';
-params.ECM_max.Notes = "Hao et al. 10.1073/pnas.1413970111: 3e-2 g/cm^3 = 30 mg/mL. Scaled to 1500 mg/mL for severe desmoplasia saturation.";
-params.ECM_max.derivedFrom = "Hao et al. 10.1073/pnas.1413970111";
+params.ECM_max.Notes = "Maximum ECM density for severe desmoplasia saturation. Normal pancreas ~3 mg/mL, PDAC diagnosis ~6-15 mg/mL. Previous value (1500) was 50x inflated.";
+params.ECM_max.derivedFrom = {};
 
 % ECM FRACTION parameters (PRIMARY - directly comparable to histological stromal fraction)
 % f_ECM = ECM_level / ECM_max represents desmoplasia severity (0=none, 1=max)
@@ -1846,9 +1853,9 @@ params.k_stroma_support.Notes = 'Stromal contribution to cancer carrying capacit
 params.k_stroma_support.derivedFrom = {'Rhim 2014 PMID: 25171127', 'Ozdemir 2014 PMID: 25417103'};
 
 % Fraction of max ECM for 50% T cell exhaustion
-params.f_ECM_50_T_exh.Value = 0.2;  % 20% of max desmoplasia
+params.f_ECM_50_T_exh.Value = 0.186;  % 18.6% of max → ECM_50=18.6 mg/mL
 params.f_ECM_50_T_exh.Units = 'dimensionless';
-params.f_ECM_50_T_exh.Notes = 'Desmoplasia severity for 50% T cell exhaustion effect. (Fitted to Ma 2022 Texh fraction ~15%)';
+params.f_ECM_50_T_exh.Notes = 'Desmoplasia severity for 50% T cell exhaustion. At diagnosis ECM ~9.5 mg/mL, gives H ~0.34 (moderate effect).';
 % Derived: ECM_50_T_exh = f_ECM_50_T_exh * ECM_max
 params.ECM_50_T_exh.Value = [];
 params.ECM_50_T_exh.Units = 'milligram/milliliter';
@@ -1857,9 +1864,9 @@ params.ECM_50_T_exh.Factors = ["f_ECM_50_T_exh", "ECM_max"];
 params.ECM_50_T_exh.Equation = 'p(1)*p(2)';
 
 % Fraction of max ECM for 50% T cell motility reduction
-params.f_ECM_50_T_mot.Value = 0.06;  % 6% of max desmoplasia
+params.f_ECM_50_T_mot.Value = 0.10;  % 10% of max → ECM_50=10 mg/mL
 params.f_ECM_50_T_mot.Units = 'dimensionless';
-params.f_ECM_50_T_mot.Notes = 'Desmoplasia severity for 50% T cell motility inhibition. Lower threshold reflects early mechanical barrier effects.';
+params.f_ECM_50_T_mot.Notes = 'Desmoplasia severity for 50% T cell motility inhibition. At diagnosis ECM ~9.5 mg/mL, gives H ~0.49 (near midpoint). T cells more sensitive to ECM barriers than APCs.';
 % Derived: ECM_50_T_mot = f_ECM_50_T_mot * ECM_max
 params.ECM_50_T_mot.Value = [];
 params.ECM_50_T_mot.Units = 'milligram/milliliter';
@@ -1867,9 +1874,9 @@ params.ECM_50_T_mot.Notes = '(derived: f_ECM_50_T_mot * ECM_max)';
 params.ECM_50_T_mot.Factors = ["f_ECM_50_T_mot", "ECM_max"];
 params.ECM_50_T_mot.Equation = 'p(1)*p(2)';
 % Fraction of max ECM for 50% APC migration inhibition
-params.f_ECM_50_APC_mig.Value = 0.12;  % 12% of max desmoplasia
+params.f_ECM_50_APC_mig.Value = 0.15;  % 15% of max → ECM_50=15 mg/mL
 params.f_ECM_50_APC_mig.Units = 'dimensionless';
-params.f_ECM_50_APC_mig.Notes = 'Desmoplasia severity for 50% APC migration inhibition. Higher than T cell threshold (6%) because DCs use podosome/MMP-dependent migration, partially resilient to ECM (Renkawitz et al. 2009 PMID: 19650874).';
+params.f_ECM_50_APC_mig.Notes = 'Desmoplasia severity for 50% APC migration inhibition. At diagnosis ECM ~9.5 mg/mL, gives H ~0.39. Higher EC50 than T cells because DCs use podosome/MMP-dependent migration.';
 params.f_ECM_50_APC_mig.derivedFrom = {};
 % Derived: ECM_50_APC_mig = f_ECM_50_APC_mig * ECM_max
 params.ECM_50_APC_mig.Value = [];
@@ -1883,10 +1890,15 @@ params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';
 params.ECM_MW.Notes = 'Effective MW for ECM (primarily collagen type I). For new code, use params.MW_ECM (in kDa). 3e5 g/mole = 300 kDa';
 params.ECM_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
-% Density of collagen (considering water in the space)
-params.ECM_density.Value = 1.2;
+% Effective ECM hydrogel density for volume calculation
+% NOT pure collagen density (1.2 g/mL). This is the effective density such that
+% V_T.ECM/ECM_density gives the total extracellular volume (interstitial fluid +
+% collagen network). If ECM at ~10 mg/mL fills ~80% of tumor volume:
+% effective_density = 10 mg/mL / 0.8 = 12.5 mg/mL = 0.0125 g/mL.
+% This makes the ECM term account for the non-cellular volume fraction.
+params.ECM_density.Value = 0.012;
 params.ECM_density.Units = 'gram/milliliter';
-params.ECM_density.Notes = '(Estimated)';
+params.ECM_density.Notes = 'Effective hydrated ECM density (not pure collagen). ECM term in V_T accounts for extracellular volume.';
 % Exhaustion rate of T cell due to binding with ECM
 params.k_Tcell_ECM.Value = 0.02;
 params.k_Tcell_ECM.Units = '1/day';
@@ -2296,6 +2308,17 @@ params.f_HIF_glycolysis.Value = 2.0;
 params.f_HIF_glycolysis.Units = 'dimensionless';
 params.f_HIF_glycolysis.Notes = 'Fold-increase in glycolytic rate (and lactate production) from HIF-1a activation. HIF upregulates LDHA, HK2, GLUT1. PDAC cells show 2-5x increase in glycolysis under hypoxia.';
 params.f_HIF_glycolysis.derivedFrom = {'Semenza 2010 PMID: 20144953', 'Halbrook 2023 PMID: 36807465'};
+% Maximum fold-impairment of lactate clearance by VEGF-driven vascular dysfunction
+% Uses saturating Hill form: 1 + f_VEGF_lac * VEGF/(VEGF + VEGF_norm_50)
+% Unlike pO2/glucose (where VEGF appears in a self-limiting denominator),
+% the lactate clearance equation is rate/impairment, which is unbounded with
+% the linear (1 + VEGF/VEGF_norm_50) form. The saturating form caps the max
+% impairment at (1 + f_VEGF_lac), reflecting that MCT transporters and
+% interstitial diffusion provide baseline clearance regardless of vasculature.
+params.f_VEGF_lac.Value = 4.0;
+params.f_VEGF_lac.Units = 'dimensionless';
+params.f_VEGF_lac.Notes = 'Max fold-impairment of lactate clearance by vascular dysfunction. Targets ~25 mM lactate at baseline (Walenta 2004: 10-40 mM in solid tumors).';
+params.f_VEGF_lac.derivedFrom = {};
 
 %% CXCL9/10 Chemotaxis Parameters
 % IFNg-induced CXCR3 ligands (CXCL9/CXCL10 lumped) drive T cell and NK

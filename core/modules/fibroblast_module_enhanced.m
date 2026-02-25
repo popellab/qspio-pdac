@@ -98,6 +98,11 @@ p = addparameter(model,'k_iCAF_prolif',params.k_iCAF_prolif.Value,'ValueUnits',p
 p.UserData.Source = params.k_iCAF_prolif.Notes;
     p.UserData.derivedFrom = params.k_iCAF_prolif.derivedFrom;
 
+% Stromal carrying capacity (shared across all CAF subtypes)
+p = addparameter(model,'f_stroma_max',params.f_stroma_max.Value,'ValueUnits',params.f_stroma_max.Units, 'Notes', 'Max CAF:cancer ratio — logistic carrying capacity for stromal cells');
+p.UserData.Source = params.f_stroma_max.Notes;
+    p.UserData.derivedFrom = params.f_stroma_max.derivedFrom;
+
 % ECM parameters
 k_ECM_qpsc_sec = addparameter(model,'k_ECM_qpsc_sec',params.k_ECM_qpsc_sec.Value,'ValueUnits',params.k_ECM_qpsc_sec.Units, 'Notes', 'ECM secretion rate by quiescent PSCs');
 k_ECM_qpsc_sec.UserData.Source = params.k_ECM_qpsc_sec.Notes;
@@ -414,17 +419,20 @@ reaction = addreaction(model,'V_T.myCAF -> V_T.iCAF');
     set(reaction,'ReactionRate','k_myCAF_to_iCAF*V_T.myCAF*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
     set(reaction,'Notes','myCAF->iCAF interconversion (low TGFb + IL-6 feedback, Biffi 2019)');
 
-%% Proliferation (PDGF-driven, no apCAF proliferation)
+%% Proliferation (PDGF-driven, logistic, no apCAF proliferation)
+% Shared stromal carrying capacity: K_stroma = f_stroma_max * C_total
+% All CAF subtypes (aPSC_total = iCAF + myCAF + apCAF) compete for the same niche.
+% Scales with cancer cell count — stroma exists because cancer cells recruit it.
 
 % myCAF proliferation
 reaction = addreaction(model,'null -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))');
-    set(reaction,'Notes','myCAF proliferation driven by PDGF');
+    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + cell))');
+    set(reaction,'Notes','myCAF proliferation driven by PDGF, logistic carrying capacity (CAF:cancer ratio)');
 
 % iCAF proliferation
 reaction = addreaction(model,'null -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))');
-    set(reaction,'Notes','iCAF proliferation driven by PDGF');
+    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + cell))');
+    set(reaction,'Notes','iCAF proliferation driven by PDGF, logistic carrying capacity (CAF:cancer ratio)');
 
 %% Death reactions
 
