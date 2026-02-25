@@ -59,11 +59,6 @@ p = addparameter(model,'f_HIF_glycolysis',params.f_HIF_glycolysis.Value,'ValueUn
 p.UserData.Source = params.f_HIF_glycolysis.Notes;
     p.UserData.derivedFrom = params.f_HIF_glycolysis.derivedFrom;
 
-p = addparameter(model,'f_VEGF_lac',params.f_VEGF_lac.Value,'ValueUnits',params.f_VEGF_lac.Units, 'Notes', 'Max fold-impairment of lactate clearance by vascular dysfunction');
-p.UserData.Source = params.f_VEGF_lac.Notes;
-    p.UserData.derivedFrom = params.f_VEGF_lac.derivedFrom;
-    p.UserData.derivedFrom = params.f_HIF_glycolysis.derivedFrom;
-
 % Cancer cell glucose dependence (Warburg-adapted but still nutrient-limited)
 % Lower EC50 than immune cells — cancer cells adapted to low glucose (GLUT1 overexpression)
 glc_50_C = addparameter(model,'glc_50_C',params.glc_50_C.Value,...
@@ -130,13 +125,16 @@ reaction = addreaction(model,'null -> V_T.lactate');
     set(reaction,'Notes','Lactate production by tumor cells (Warburg metabolism, HIF-amplified)');
 
 % Lactate clearance (vascular washout + MCT-mediated export)
-% Clearance impaired by vascular dysfunction, but using saturating Hill form
-% to cap the max impairment. Unlike pO2/glucose (where VEGF amplifies demand
-% in a self-limiting denominator), lactate clearance = rate/impairment is
-% unbounded with linear VEGF. The Hill form ensures MCT/diffusion baseline.
+% Clearance scales with pO2/pO2_normal (vascular quality): as tumor grows
+% and becomes more hypovascular, K/V_T drops, pO2 falls, and clearance
+% decreases — allowing lactate to accumulate during progression.
+% This replaces the earlier ad-hoc VEGF impairment factor (f_VEGF_lac),
+% because pO2 already captures K vs demand balance including VEGF aberration.
+% k_lac_clear is calibrated so effective clearance at diagnosis (~0.6/day)
+% matches observed tumor lactate half-life of ~27 hours.
 reaction = addreaction(model,'V_T.lactate -> null');
-    set(reaction,'ReactionRate','k_lac_clear * V_T.lactate / (1 + f_VEGF_lac * V_T.VEGF / (V_T.VEGF + VEGF_norm_50))');
-    set(reaction,'Notes','Lactate clearance from tumor (reduced by vascular aberration, saturating)');
+    set(reaction,'ReactionRate','k_lac_clear * V_T.lactate * pO2 / pO2_normal');
+    set(reaction,'Notes','Lactate clearance from tumor (scales with vascular quality pO2/pO2_normal)');
 
 %% Assembly-Time Modifications
 

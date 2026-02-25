@@ -2290,11 +2290,16 @@ params.k_lac_Csec.Units = 'micromole/cell/day';
 params.k_lac_Csec.Notes = 'Lactate production rate per cancer cell (Warburg metabolism). PDAC cells produce ~20.8 fmol/cell/hr lactate = 5e-7 umol/(cell*day).';
 params.k_lac_Csec.derivedFrom = {'Daemen 2015 PMID: 26258849'};
 
-% Lactate clearance rate
-params.k_lac_clear.Value = 3.0;
+% Lactate clearance rate (well-perfused reference, modulated by pO2/pO2_normal)
+% Effective clearance = k_lac_clear * pO2/pO2_normal. At diagnosis pO2/pO2_normal
+% ~0.05, giving effective rate ~0.6/day (half-life ~27h in hypoxic PDAC TME).
+% In normal tissue (pO2/pO2_normal=1), half-life ~1.3h. Previous value 3.0/day
+% used a separate VEGF impairment factor (f_VEGF_lac); now unified via pO2
+% which captures K, demand, and VEGF.
+params.k_lac_clear.Value = 12.5;
 params.k_lac_clear.Units = '1/day';
-params.k_lac_clear.Notes = 'Lactate clearance rate from TME (vascular washout + MCT-mediated export). Half-life ~5.5 hours. In vivo lactate turnover is rapid.';
-params.k_lac_clear.derivedFrom = {'Hui 2017 PMID: 29045397'};
+params.k_lac_clear.Notes = 'Lactate clearance rate (well-perfused reference). Effective = k_lac_clear * pO2/pO2_normal (~0.6/day at diagnosis).';
+params.k_lac_clear.derivedFrom = {};
 
 % Lactate concentration for half-max M2 polarization drive
 params.lac_50_M2.Value = 16000;
@@ -2313,18 +2318,6 @@ params.f_HIF_glycolysis.Value = 2.0;
 params.f_HIF_glycolysis.Units = 'dimensionless';
 params.f_HIF_glycolysis.Notes = 'Fold-increase in glycolytic rate (and lactate production) from HIF-1a activation. HIF upregulates LDHA, HK2, GLUT1. PDAC cells show 2-5x increase in glycolysis under hypoxia.';
 params.f_HIF_glycolysis.derivedFrom = {'Semenza 2010 PMID: 20144953', 'Halbrook 2023 PMID: 36807465'};
-% Maximum fold-impairment of lactate clearance by VEGF-driven vascular dysfunction
-% Uses saturating Hill form: 1 + f_VEGF_lac * VEGF/(VEGF + VEGF_norm_50)
-% Unlike pO2/glucose (where VEGF appears in a self-limiting denominator),
-% the lactate clearance equation is rate/impairment, which is unbounded with
-% the linear (1 + VEGF/VEGF_norm_50) form. The saturating form caps the max
-% impairment at (1 + f_VEGF_lac), reflecting that MCT transporters and
-% interstitial diffusion provide baseline clearance regardless of vasculature.
-params.f_VEGF_lac.Value = 4.0;
-params.f_VEGF_lac.Units = 'dimensionless';
-params.f_VEGF_lac.Notes = 'Max fold-impairment of lactate clearance by vascular dysfunction. Targets ~25 mM lactate at baseline (Walenta 2004: 10-40 mM in solid tumors).';
-params.f_VEGF_lac.derivedFrom = {};
-
 %% CXCL9/10 Chemotaxis Parameters
 % IFNg-induced CXCR3 ligands (CXCL9/CXCL10 lumped) drive T cell and NK
 % recruitment to inflamed tumors. Creates trafficking-level positive feedback:
