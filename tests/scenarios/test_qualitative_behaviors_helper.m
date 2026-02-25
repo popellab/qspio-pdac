@@ -59,11 +59,18 @@ try
 
     output_species(simProg, 1, 'prog_d0');
 
+    idx_d10 = find(simProg.Time >= 10, 1);
     idx_d30 = find(simProg.Time >= 30, 1);
+    idx_d60 = find(simProg.Time >= 60, 1);
     idx_d90 = length(simProg.Time);
 
+    output_species(simProg, idx_d10, 'prog_d10');
     output_species(simProg, idx_d30, 'prog_d30');
+    output_species(simProg, idx_d60, 'prog_d60');
     output_species(simProg, idx_d90, 'prog_d90');
+
+    % k_C_Tcell_eff at progression d0 (baseline reference for treatment comparison)
+    output_observable(simProg, 1, 'prog_d0', 'k_C_Tcell_eff');
 
     % Monotonicity check: output min C1 over entire trajectory
     [~, c1_data, ~] = selectbyname(simProg, 'V_T.C1');
@@ -82,12 +89,34 @@ try
     [simTx, ~, ~] = run_median_simulation( ...
         'scenarios/gvax_nivo_neoadjuvant_zheng2022.yaml', 'verbose', false);
 
+    idx_tx_d3 = find(simTx.Time >= 3, 1);
+    idx_tx_d7 = find(simTx.Time >= 7, 1);
+    idx_tx_d14 = find(simTx.Time >= 14, 1);
+    idx_tx_d21 = length(simTx.Time);
+
     output_species(simTx, 1, 'tx_d0');
-    output_species(simTx, length(simTx.Time), 'tx_d21');
+    output_species(simTx, idx_tx_d3, 'tx_d3');
+    output_species(simTx, idx_tx_d7, 'tx_d7');
+    output_species(simTx, idx_tx_d14, 'tx_d14');
+    output_species(simTx, idx_tx_d21, 'tx_d21');
+
+    % Injection site and LN species at treatment time points
+    output_injection_site(simTx, 1, 'tx_d0');
+    output_injection_site(simTx, idx_tx_d3, 'tx_d3');
+    output_injection_site(simTx, idx_tx_d7, 'tx_d7');
+    output_injection_site(simTx, idx_tx_d14, 'tx_d14');
+    output_injection_site(simTx, idx_tx_d21, 'tx_d21');
+
+    % k_C_Tcell_eff (repeatedAssignment observable) at treatment time points
+    output_observable(simTx, 1, 'tx_d0', 'k_C_Tcell_eff');
+    output_observable(simTx, idx_tx_d3, 'tx_d3', 'k_C_Tcell_eff');
+    output_observable(simTx, idx_tx_d7, 'tx_d7', 'k_C_Tcell_eff');
+    output_observable(simTx, idx_tx_d14, 'tx_d14', 'k_C_Tcell_eff');
+    output_observable(simTx, idx_tx_d21, 'tx_d21', 'k_C_Tcell_eff');
 
     % Hill function values under treatment (for Tier 6 treatment Hill audit)
     output_hill_values(simTx, 1, 'tx_d0_hill');
-    output_hill_values(simTx, length(simTx.Time), 'tx_d21_hill');
+    output_hill_values(simTx, idx_tx_d21, 'tx_d21_hill');
 
     fprintf('Tier 3: OK\n');
 catch ME
@@ -293,6 +322,36 @@ function output_hill_values(simData, time_idx, prefix)
         val = get_val(simData, time_idx, name);
         fprintf('TEST_OUTPUT:%s.%s=%.8e\n', prefix, name, val);
     end
+end
+
+
+function output_injection_site(simData, time_idx, prefix)
+%OUTPUT_INJECTION_SITE Output injection site (V_ID) and LN species at a time index.
+% These species track the GVAX treatment cascade from injection site
+% through lymph node priming.
+    vid_species = {'V_ID.GVAX_cells', 'V_ID.mAPC', 'V_ID.APC'};
+    vln_species = {'V_LN.mcDC1', 'V_LN.mcDC2'};
+
+    for i = 1:length(vid_species)
+        name = vid_species{i};
+        short = strrep(name, 'V_ID.', 'VID_');
+        val = get_val(simData, time_idx, name);
+        fprintf('TEST_OUTPUT:%s.%s=%.8e\n', prefix, short, val);
+    end
+
+    for i = 1:length(vln_species)
+        name = vln_species{i};
+        short = strrep(name, 'V_LN.', 'VLN_');
+        val = get_val(simData, time_idx, name);
+        fprintf('TEST_OUTPUT:%s.%s=%.8e\n', prefix, short, val);
+    end
+end
+
+
+function output_observable(simData, time_idx, prefix, obs_name)
+%OUTPUT_OBSERVABLE Output a single observable (repeatedAssignment parameter) at a time index.
+    val = get_val(simData, time_idx, obs_name);
+    fprintf('TEST_OUTPUT:%s.%s=%.8e\n', prefix, obs_name, val);
 end
 
 

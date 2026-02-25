@@ -185,6 +185,36 @@ def tx_d21(sim_outputs):
 
 
 @pytest.fixture
+def prog_d10(sim_outputs):
+    """Progression values at t=10."""
+    return sim_outputs.get("prog_d10", {})
+
+
+@pytest.fixture
+def prog_d60(sim_outputs):
+    """Progression values at t=60."""
+    return sim_outputs.get("prog_d60", {})
+
+
+@pytest.fixture
+def tx_d3(sim_outputs):
+    """GVAX+nivo treatment values at t=3."""
+    return sim_outputs.get("tx_d3", {})
+
+
+@pytest.fixture
+def tx_d7(sim_outputs):
+    """GVAX+nivo treatment values at t=7."""
+    return sim_outputs.get("tx_d7", {})
+
+
+@pytest.fixture
+def tx_d14(sim_outputs):
+    """GVAX+nivo treatment values at t=14."""
+    return sim_outputs.get("tx_d14", {})
+
+
+@pytest.fixture
 def vol_cell_mL(sim_outputs):
     """Volume of a single cancer cell in mL."""
     val = sim_outputs.get("vol_cell_mL", 2.57e-9)
@@ -1972,5 +2002,380 @@ class TestTreatmentVsUntreated:
         _skip_if_nan(treg_tx, treg_prog)
         assert treg_tx < treg_prog, (
             f"Treatment should reduce Tregs: "
+            f"tx_d21={treg_tx:.2e}, untreated_d30={treg_prog:.2e}"
+        )
+
+
+# ===========================================================================
+# TIER 15: Progression time-series direction (expanded from Tier 13)
+# ===========================================================================
+
+@pytest.mark.slow
+class TestProgressionTimeSeries:
+    """Verify additional species move in the correct direction during progression.
+
+    Extends Tier 13 with species not yet covered: immune cells, cytokines,
+    CAF subtypes, metabolic markers. Also includes known bugs (xfail) for
+    lactate and VEGF which unexpectedly decrease during progression.
+    """
+
+    @pytest.mark.parametrize("species,label", [
+        pytest.param("HIF", "Worsening hypoxia", id="HIF"),
+        pytest.param("CD8", "Immune infiltration", id="CD8"),
+        pytest.param("NK", "Innate recruitment", id="NK"),
+        pytest.param("Mac_M1", "Macrophage accumulation", id="Mac_M1"),
+        pytest.param("IFNg", "Effector cytokine", id="IFNg"),
+        pytest.param("iCAF", "Inflammatory CAFs", id="iCAF"),
+        pytest.param("myCAF", "Myofibroblastic CAFs", id="myCAF"),
+    ])
+    def test_species_increases_d0_to_d90(self, sim_outputs, species, label):
+        """Species should increase during 90-day untreated progression."""
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        v0 = d0.get(species, float("nan"))
+        v90 = d90.get(species, float("nan"))
+        _skip_if_nan(v0, v90)
+        assert v90 > v0, (
+            f"{label}: {species} should increase d0->d90: "
+            f"d0={v0:.2e}, d90={v90:.2e} (change: {(v90-v0)/v0:+.1%})"
+        )
+
+    def test_glucose_decreases_d0_to_d90(self, sim_outputs):
+        """Glucose should decrease during progression (metabolic depletion).
+
+        Growing tumor consumes more glucose via Warburg effect.
+        Ref: Kamphorst 2015 (PMID: 25738459)
+        """
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        g0 = d0.get("glc", float("nan"))
+        g90 = d90.get("glc", float("nan"))
+        _skip_if_nan(g0, g90)
+        assert g90 < g0, (
+            f"Glucose should decrease d0->d90: "
+            f"d0={g0:.1f}, d90={g90:.1f} uM (change: {(g90-g0)/g0:+.1%})"
+        )
+
+    @pytest.mark.xfail(
+        reason="Known bug: lactate decreases -13% during progression due to "
+               "glucose limitation + V_T dilution overwhelming production",
+        strict=False,
+    )
+    def test_lactate_increases_d0_to_d90(self, sim_outputs):
+        """Lactate should increase during progression (Warburg effect).
+
+        KNOWN BUG: Lactate actually decreases ~13% (26015->22688 uM) because
+        glucose substrate depletion and V_T volume dilution outpace the
+        HIF-amplified production rate.
+        """
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        l0 = d0.get("lactate", float("nan"))
+        l90 = d90.get("lactate", float("nan"))
+        _skip_if_nan(l0, l90)
+        assert l90 > l0, (
+            f"Lactate should increase d0->d90: "
+            f"d0={l0:.0f}, d90={l90:.0f} uM (change: {(l90-l0)/l0:+.1%})"
+        )
+
+    @pytest.mark.xfail(
+        reason="Known bug: VEGF decreases -3% during progression due to "
+               "V_T dilution and stale k_VEGF_HIF parameterization",
+        strict=False,
+    )
+    def test_vegf_increases_d0_to_d90(self, sim_outputs):
+        """VEGF should increase during progression (hypoxia-driven angiogenesis).
+
+        KNOWN BUG: VEGF actually decreases ~3% (12531->12170) because V_T
+        volume growth dilutes the concentration faster than HIF-driven
+        production compensates.
+        """
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        v0 = d0.get("VEGF", float("nan"))
+        v90 = d90.get("VEGF", float("nan"))
+        _skip_if_nan(v0, v90)
+        assert v90 > v0, (
+            f"VEGF should increase d0->d90: "
+            f"d0={v0:.0f}, d90={v90:.0f} (change: {(v90-v0)/v0:+.1%})"
+        )
+
+    def test_mycaf_dominates_icaf_at_d0(self, sim_outputs):
+        """myCAFs should outnumber iCAFs at diagnosis (myofibroblastic dominant).
+
+        TGFb-rich PDAC TME favors the myCAF phenotype.
+        Ref: Ohlund 2017 (PMID: 28232471)
+        """
+        d0 = sim_outputs.get("prog_d0", {})
+        if not d0:
+            pytest.skip("Progression data not available")
+
+        mycaf = d0.get("myCAF", float("nan"))
+        icaf = d0.get("iCAF", float("nan"))
+        _skip_if_nan(mycaf, icaf)
+        assert mycaf > icaf, (
+            f"myCAF should dominate at diagnosis: "
+            f"myCAF={mycaf:.2e}, iCAF={icaf:.2e}"
+        )
+
+    def test_ecm_level_roughly_stable(self, sim_outputs):
+        """ECM concentration (ECM/V_T) should be roughly stable d0->d90.
+
+        ECM mass increases proportional to volume, so the concentration
+        (ECM/V_T) stays approximately constant. Allow 50% change.
+        """
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        ecm0 = d0.get("ECM", float("nan"))
+        ecm90 = d90.get("ECM", float("nan"))
+        vt0 = d0.get("V_T", float("nan"))
+        vt90 = d90.get("V_T", float("nan"))
+        _skip_if_nan(ecm0, ecm90, vt0, vt90)
+
+        conc0 = ecm0 / vt0
+        conc90 = ecm90 / vt90
+        ratio = conc90 / conc0
+        assert 0.5 < ratio < 1.5, (
+            f"ECM concentration should be roughly stable: "
+            f"d0={conc0:.2e}, d90={conc90:.2e} (ratio={ratio:.2f})"
+        )
+
+
+# ===========================================================================
+# TIER 16: Treatment cascade ordering
+# ===========================================================================
+
+@pytest.mark.slow
+class TestTreatmentCascadeOrdering:
+    """Verify treatment cascade flows in the correct temporal sequence.
+
+    The GVAX+nivo cascade should propagate: injection site (GVAX_cells) ->
+    APC activation (mAPC in V_ID) -> LN priming -> effector function
+    (k_C_Tcell_eff, CD8 infiltration, IFNg).
+    """
+
+    def test_gvax_cells_decay(self, sim_outputs):
+        """GVAX irradiated cells should decay after dosing: d7 > d14 > d21.
+
+        GVAX is dosed at day 7 (Zheng 2022 neoadjuvant protocol). Irradiated
+        cells cannot proliferate — they die with half-life determined by
+        k_GVAX_clearance.
+        """
+        d7 = sim_outputs.get("tx_d7", {})
+        d14 = sim_outputs.get("tx_d14", {})
+        d21 = sim_outputs.get("tx_d21", {})
+        if not d7 or not d14 or not d21:
+            pytest.skip("Treatment cascade data not available")
+
+        gvax_d7 = d7.get("VID_GVAX_cells", float("nan"))
+        gvax_d14 = d14.get("VID_GVAX_cells", float("nan"))
+        gvax_d21 = d21.get("VID_GVAX_cells", float("nan"))
+        _skip_if_nan(gvax_d7, gvax_d14, gvax_d21)
+        assert gvax_d7 > gvax_d14 > gvax_d21, (
+            f"GVAX cells should decay after d7 dose: d7={gvax_d7:.2e} > "
+            f"d14={gvax_d14:.2e} > d21={gvax_d21:.2e}"
+        )
+
+    def test_mapc_transient_peak(self, sim_outputs):
+        """mAPC (V_ID) should peak transiently: d14 > d0 and d14 > d21.
+
+        GVAX is dosed at day 7 and activates APCs at the injection site.
+        Mature APCs should peak around d14 (one week post-dose) then
+        decline as GVAX cells are cleared.
+        """
+        d0 = sim_outputs.get("tx_d0", {})
+        d14 = sim_outputs.get("tx_d14", {})
+        d21 = sim_outputs.get("tx_d21", {})
+        if not d0 or not d14 or not d21:
+            pytest.skip("Treatment cascade data not available")
+
+        mapc_d0 = d0.get("VID_mAPC", float("nan"))
+        mapc_d14 = d14.get("VID_mAPC", float("nan"))
+        mapc_d21 = d21.get("VID_mAPC", float("nan"))
+        _skip_if_nan(mapc_d0, mapc_d14, mapc_d21)
+        assert mapc_d14 > mapc_d0, (
+            f"mAPC (V_ID) should increase d0->d14: "
+            f"d0={mapc_d0:.2e}, d14={mapc_d14:.2e}"
+        )
+        assert mapc_d14 > mapc_d21, (
+            f"mAPC (V_ID) should peak by d14: "
+            f"d14={mapc_d14:.2e}, d21={mapc_d21:.2e}"
+        )
+
+    def test_checkpoint_release_k_C_Tcell_eff(self, sim_outputs):
+        """k_C_Tcell_eff at tx_d14 should be >> baseline d0 (nivolumab effect).
+
+        Nivolumab is dosed at day 7 and blocks PD-1, releasing checkpoint
+        inhibition on T cell killing. By d14 (one week post-dose), expect
+        >100x increase in effective killing rate.
+        """
+        prog_d0 = sim_outputs.get("prog_d0", {})
+        tx_d14 = sim_outputs.get("tx_d14", {})
+        if not prog_d0 or not tx_d14:
+            pytest.skip("k_C_Tcell_eff data not available")
+
+        k_base = prog_d0.get("k_C_Tcell_eff", float("nan"))
+        k_tx = tx_d14.get("k_C_Tcell_eff", float("nan"))
+        _skip_if_nan(k_base, k_tx)
+        if k_base <= 0:
+            pytest.skip("Baseline k_C_Tcell_eff is zero or negative")
+
+        fold = k_tx / k_base
+        assert fold > 100, (
+            f"k_C_Tcell_eff should increase >100x with nivolumab: "
+            f"baseline={k_base:.2e}, tx_d14={k_tx:.2e} (fold={fold:.0f}x)"
+        )
+
+    def test_cd8_infiltration_increases_by_d14(self, sim_outputs):
+        """CD8 T cells should increase by d14 under treatment.
+
+        GVAX primes CD8 response via APC maturation and antigen
+        presentation; nivolumab prevents exhaustion.
+        """
+        d0 = sim_outputs.get("tx_d0", {})
+        d14 = sim_outputs.get("tx_d14", {})
+        if not d0 or not d14:
+            pytest.skip("Treatment cascade data not available")
+
+        cd8_d0 = d0.get("CD8", float("nan"))
+        cd8_d14 = d14.get("CD8", float("nan"))
+        _skip_if_nan(cd8_d0, cd8_d14)
+        assert cd8_d14 > cd8_d0, (
+            f"CD8 should increase d0->d14 under treatment: "
+            f"d0={cd8_d0:.2e}, d14={cd8_d14:.2e}"
+        )
+
+    def test_ifng_increases_by_d14(self, sim_outputs):
+        """IFNg should increase by d14 under treatment.
+
+        Reactivated CD8 T cells and NK cells secrete IFNg, driving
+        the effector cascade.
+        """
+        d0 = sim_outputs.get("tx_d0", {})
+        d14 = sim_outputs.get("tx_d14", {})
+        if not d0 or not d14:
+            pytest.skip("Treatment cascade data not available")
+
+        ifng_d0 = d0.get("IFNg", float("nan"))
+        ifng_d14 = d14.get("IFNg", float("nan"))
+        _skip_if_nan(ifng_d0, ifng_d14)
+        assert ifng_d14 > ifng_d0, (
+            f"IFNg should increase d0->d14 under treatment: "
+            f"d0={ifng_d0:.4e}, d14={ifng_d14:.4e}"
+        )
+
+
+# ===========================================================================
+# TIER 17: Treatment time-series comparison (baseline vs treatment)
+# ===========================================================================
+
+@pytest.mark.slow
+class TestTreatmentTimeSeriesComparison:
+    """Compare baseline progression vs treatment at matched time points.
+
+    These tests overlay untreated and treated trajectories at matched days
+    to verify that treatment produces expected shifts in key species.
+    """
+
+    def test_k_C_Tcell_eff_higher_with_treatment(self, sim_outputs):
+        """k_C_Tcell_eff should be dramatically higher with treatment.
+
+        This is the primary nivolumab readout — checkpoint blockade releases
+        T cell killing efficacy. Compare baseline (prog_d0) vs tx_d14
+        (one week after nivolumab dose at d7).
+        """
+        prog_d0 = sim_outputs.get("prog_d0", {})
+        tx_d14 = sim_outputs.get("tx_d14", {})
+        if not prog_d0 or not tx_d14:
+            pytest.skip("Comparison data not available")
+
+        k_prog = prog_d0.get("k_C_Tcell_eff", float("nan"))
+        k_tx = tx_d14.get("k_C_Tcell_eff", float("nan"))
+        _skip_if_nan(k_prog, k_tx)
+        assert k_tx > k_prog, (
+            f"k_C_Tcell_eff should be higher with treatment: "
+            f"baseline={k_prog:.2e}, treatment_d14={k_tx:.2e}"
+        )
+
+    def test_ifng_higher_with_treatment(self, sim_outputs):
+        """IFNg should be higher with treatment (effector cytokine activation)."""
+        prog_d10 = sim_outputs.get("prog_d10", {})
+        tx_d14 = sim_outputs.get("tx_d14", {})
+        if not prog_d10 or not tx_d14:
+            pytest.skip("Comparison data not available")
+
+        ifng_prog = prog_d10.get("IFNg", float("nan"))
+        ifng_tx = tx_d14.get("IFNg", float("nan"))
+        _skip_if_nan(ifng_prog, ifng_tx)
+        assert ifng_tx > ifng_prog, (
+            f"IFNg should be higher with treatment: "
+            f"progression_d10={ifng_prog:.4e}, treatment_d14={ifng_tx:.4e}"
+        )
+
+    def test_cd8_higher_with_treatment(self, sim_outputs):
+        """CD8 T cells should be at least transiently higher with treatment."""
+        prog_d10 = sim_outputs.get("prog_d10", {})
+        tx_d14 = sim_outputs.get("tx_d14", {})
+        if not prog_d10 or not tx_d14:
+            pytest.skip("Comparison data not available")
+
+        cd8_prog = prog_d10.get("CD8", float("nan"))
+        cd8_tx = tx_d14.get("CD8", float("nan"))
+        _skip_if_nan(cd8_prog, cd8_tx)
+        assert cd8_tx > cd8_prog, (
+            f"CD8 should be higher with treatment: "
+            f"progression_d10={cd8_prog:.2e}, treatment_d14={cd8_tx:.2e}"
+        )
+
+    def test_tumor_lower_with_treatment_at_d21(self, sim_outputs):
+        """C1 should be lower with treatment at d21 vs untreated d30.
+
+        GVAX+nivo should slow tumor growth. Even comparing tx_d21 vs
+        untreated_d30 (conservative: 9 extra days for untreated),
+        the treated tumor should be smaller.
+        """
+        tx_d21 = sim_outputs.get("tx_d21", {})
+        prog_d30 = sim_outputs.get("prog_d30", {})
+        if not tx_d21 or not prog_d30:
+            pytest.skip("Comparison data not available")
+
+        c1_tx = tx_d21.get("C1", float("nan"))
+        c1_prog = prog_d30.get("C1", float("nan"))
+        _skip_if_nan(c1_tx, c1_prog)
+        assert c1_tx < c1_prog, (
+            f"Tumor should be smaller with treatment: "
+            f"tx_d21={c1_tx:.2e}, untreated_d30={c1_prog:.2e}"
+        )
+
+    def test_treg_lower_with_treatment_at_d21(self, sim_outputs):
+        """Tregs should be lower with treatment at d21 vs untreated d30.
+
+        GVAX+nivo shifts the immune balance away from immunosuppression.
+        """
+        tx_d21 = sim_outputs.get("tx_d21", {})
+        prog_d30 = sim_outputs.get("prog_d30", {})
+        if not tx_d21 or not prog_d30:
+            pytest.skip("Comparison data not available")
+
+        treg_tx = tx_d21.get("Treg", float("nan"))
+        treg_prog = prog_d30.get("Treg", float("nan"))
+        _skip_if_nan(treg_tx, treg_prog)
+        assert treg_tx < treg_prog, (
+            f"Tregs should be lower with treatment: "
             f"tx_d21={treg_tx:.2e}, untreated_d30={treg_prog:.2e}"
         )

@@ -190,6 +190,16 @@ Final cleanup of the Hill function audit. Four remaining xfails fell into two ca
 
 **Final suite: 94 passed, 0 failures, 0 xfailed.** The `_XFAIL_REASONS` dict is empty for the first time. All 28 Hill functions are either correctly classified as graded (within [0.25, 0.75]) or correctly classified as switches (with documented biological justification). The test suite has grown from the original 58 tests to 94, covering Hill operating points, clinical species ranges, QSS consistency, cascade coherence, parameter sensitivity, cell composition, progression direction, and treatment comparison.
 
+## 2026-02-25 16:00 — Cascade time-series spot-check tests (Tiers 15-17)
+
+Systematic review of cascade_figures.m time-series data (baseline 0-90 days, treatment 0-21 days at intermediate snapshots) identified specific behaviors to codify as regression tests. These capture the "spot-checks" from visual review of each cascade panel.
+
+**MATLAB helper changes:** Added intermediate time points to the simulation output — `prog_d10` and `prog_d60` for progression, `tx_d3`, `tx_d7`, `tx_d14` for treatment. Added new `output_injection_site()` function for V_ID species (GVAX_cells, mAPC, APC) and V_LN species (mcDC1, mcDC2), plus `output_observable()` for `k_C_Tcell_eff` (the key nivolumab readout) at all treatment time points.
+
+**Three new test tiers (22 tests, 2 xfails).** Tier 15 (progression time-series direction): 7 species should increase (HIF, CD8, NK, Mac_M1, IFNg, iCAF, myCAF), glucose should decrease, myCAF>iCAF structural check, ECM concentration stability. Two xfails for known bugs: lactate decreases -13% during progression (glucose limitation + V_T dilution overwhelms production), VEGF decreases -3% (V_T dilution, stale k_VEGF_HIF). Tier 16 (treatment cascade ordering): GVAX cells decay d7>d14>d21, mAPC transient peak at d14, k_C_Tcell_eff >100x checkpoint release by d14, CD8 infiltration and IFNg increase by d14. Tier 17 (treatment vs baseline comparison): k_C_Tcell_eff/IFNg/CD8 higher with treatment, C1/Treg lower with treatment.
+
+**Dosing timing lesson:** First pass had 3 failures because tests assumed day-0 dosing, but the Zheng 2022 neoadjuvant protocol doses GVAX and nivolumab at day 7. GVAX_cells=0 at d3 (pre-dose), mAPC peaks at d14 (not d7), k_C_Tcell_eff is only 1x at d7 (nivolumab just dosed) but 486x at d14. Fixed all time-point references. Suite: 114 passed, 2 xfailed, 0 failures.
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.
