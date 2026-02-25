@@ -2181,15 +2181,15 @@ params.pO2_normal.Notes = 'Normal tissue oxygen partial pressure (~50 mmHg). Fix
 params.pO2_normal.derivedFrom = {'Vaupel 2007 PMID: 17440854'};
 
 % O2 demand per cell (calibrated so baseline pO2 ≈ 2.7 mmHg)
-params.k_O2_demand.Value = 0.12;
+params.k_O2_demand.Value = 0.29;
 params.k_O2_demand.Units = 'dimensionless';
-params.k_O2_demand.Notes = 'O2 consumption coefficient per metabolically active cell. Calibrated: with K~1e4, C_total~5e4, immune~2e4, VEGF~1e5 pg/mL -> pO2 ≈ 2.68 mmHg.';
+params.k_O2_demand.Notes = 'O2 consumption coefficient per metabolically active cell. Recalibrated: with K~5e8, cell_demand~4.9e9, VEGF~2700, VEGF_norm_50=500 -> pO2 ≈ 2.7 mmHg. Previous value (0.12) was calibrated assuming VEGF=1e5 pg/mL but model produces ~2700.';
 params.k_O2_demand.derivedFrom = {'calibrated to Koong 2000 PMID: 11072146'};
 
 % VEGF level for half-max vascular aberration
-params.VEGF_norm_50.Value = 5000;
+params.VEGF_norm_50.Value = 500;
 params.VEGF_norm_50.Units = 'picogram/milliliter';
-params.VEGF_norm_50.Notes = 'VEGF concentration at which vascular quality is 50% degraded. High VEGF drives tortuous, leaky vessels that deliver O2 poorly.';
+params.VEGF_norm_50.Notes = 'VEGF concentration at which vascular quality is 50% degraded. Reduced from 5000 to 500: model tracks compartment-average VEGF (~2700 pg/mL) but local peri-vascular concentrations are 10-100x higher due to VEGF-A165 binding to ECM heparan sulfate. Lowering VEGF_norm_50 corrects this scale mismatch so VEGF functionally drives vascular dysfunction. Appears in pO2, glucose, and lactate clearance equations.';
 params.VEGF_norm_50.derivedFrom = {'Jain 2005 PMID: 15706353'};
 
 % pO2 for half-max HIF activation

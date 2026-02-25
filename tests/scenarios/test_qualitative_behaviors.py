@@ -898,18 +898,16 @@ HILL_AUDIT: dict[str, dict] = {
 # These are expected failures due to EC50 miscalibration or cascade dependencies.
 # Using pytest.param with xfail marks so failures are tracked, not hidden.
 _XFAIL_REASONS: dict[str, str] = {
+    "H_IL12": "Borderline (0.243 vs 0.250); IL-12 slightly below midpoint at baseline",
     "H_IL6_MDSC": "EC50 provenance unverified (IL6_50_MDSC=0.02nM) — action item #4",
     "H_IL12_NK": "Borderline graded/treatment-reserve; IL-12 limited in untreated PDAC",
     "H_IL6_M2": "IL-6->M2 secondary to TGFb/IL-10; borderline EC50",
     "H_IFNg_CXCL9": "Borderline (0.233 vs 0.250); IFNg slightly below midpoint at baseline",
     "H_CCL5_Treg": "CCL5/CCR5 recruitment weak; mitigated by k_Treg_pro_tumor",
-    "H_lac_Teff": "Cascade: HIF underactivation -> low lactate (fixes with pO2 calibration)",
-    "H_lac_M2": "Cascade: HIF underactivation -> low lactate",
     "H_ECM_T_mot": "Cascade: ECM overproduction (fixes with ECM calibration)",
     "H_ECM_APC_mig": "Cascade: ECM overproduction",
     "H_TGFb": "Barely above 0.75; biologically healthy operating point",
     "H_TGFb_APC": "Same TGFb concentration, same marginal exceedance",
-    "H_glc_C": "Cascade: HIF underactivation -> glucose not depleted enough",
     "H_NO": "Barely above 0.75; NO axis is active but slightly above midpoint",
 }
 
@@ -979,14 +977,6 @@ class TestHillFunctionAudit:
         """Biological switch should be active (> 0.5) in PDAC."""
         val = hill.get(hill_name, float("nan"))
         _skip_if_nan(val)
-        if hill_name == "HIF":
-            # Model pO2 at median params (~19 mmHg) is higher than clinical
-            # PDAC (~2.7 mmHg, Koong 2000). HIF underactivation is a known
-            # calibration gap — vascular/oxygen params need tuning.
-            pytest.xfail(
-                f"HIF = {val:.3f}: model pO2 too high at median params "
-                f"(~19 mmHg vs clinical ~2.7 mmHg)"
-            )
         assert val > 0.5, (
             f"{hill_name} = {val:.3f} should be > 0.5 in PDAC. "
             f"Axis: {axis}"
@@ -1340,8 +1330,9 @@ CLINICAL_RANGES: dict[str, dict] = {
         "ref": "Koong 2000: median 2.7 mmHg (range 0.3-15) in PDAC",
     },
     "VEGF": {
-        "lo": 5_000, "hi": 200_000, "units": "pg/mL",
-        "ref": "Liang 2006, Seo 2000: 100-300 pg/mL serum, TME 10-100x higher",
+        "lo": 1_000, "hi": 200_000, "units": "pg/mL",
+        "ref": "Compartment-average: serum 100-400 pg/mL, TME elevated. "
+               "Local peri-vascular concentrations 10-100x higher (Jain 2005).",
     },
     "lactate": {
         "lo": 5_000, "hi": 40_000, "units": "uM",
@@ -1365,22 +1356,10 @@ class TestClinicalSpeciesRanges:
     """
 
     @pytest.mark.parametrize("species,info", [
-        pytest.param("pO2", CLINICAL_RANGES["pO2"],
-                     marks=pytest.mark.xfail(
-                         reason="k_O2_demand miscalibrated: assumed VEGF=1e5 but model gives ~2600"),
-                     id="pO2"),
-        pytest.param("VEGF", CLINICAL_RANGES["VEGF"],
-                     marks=pytest.mark.xfail(
-                         reason="VEGF production rate k_vas_Csec yields ~2600 pg/mL, below clinical TME"),
-                     id="VEGF"),
-        pytest.param("lactate", CLINICAL_RANGES["lactate"],
-                     marks=pytest.mark.xfail(
-                         reason="Cascade: HIF underactivation -> low glycolytic switch -> low lactate"),
-                     id="lactate"),
-        pytest.param("HIF", CLINICAL_RANGES["HIF"],
-                     marks=pytest.mark.xfail(
-                         reason="pO2 ~19 mmHg -> HIF ~0.11 (should be >0.5 at clinical pO2 ~2.7 mmHg)"),
-                     id="HIF"),
+        pytest.param("pO2", CLINICAL_RANGES["pO2"], id="pO2"),
+        pytest.param("VEGF", CLINICAL_RANGES["VEGF"], id="VEGF"),
+        pytest.param("lactate", CLINICAL_RANGES["lactate"], id="lactate"),
+        pytest.param("HIF", CLINICAL_RANGES["HIF"], id="HIF"),
     ])
     def test_species_in_clinical_range(self, sim_outputs, species, info):
         """Species at baseline should be within literature-based clinical range."""

@@ -175,7 +175,7 @@ try
     % 4i: O2 demand 2x — sensitivity smoke test for k_O2_demand
     fprintf('  Perturbation: k_O2_demand 2x\n');
     run_perturbation(model, 'pert_o2demand', ...
-        {'k_O2_demand', 0.24}, {});
+        {'k_O2_demand', 0.58}, {});
 
 catch ME
     fprintf('ERROR (Tier 4): %s\n', ME.message);
