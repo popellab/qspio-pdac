@@ -1954,18 +1954,23 @@ params.k_IL6_deg.Value = 10.0;
 params.k_IL6_deg.Units = '1/day';
 params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minutes in circulation (Castell et al. 1988 PMID: 2455694).';
 % EC50 for IL-6 enhancement of MDSC recruitment
-params.IL6_50_MDSC.Value = 0.02;
+% All three IL-6 EC50s harmonized to 3.3x total spread (was 50x).
+% IL-6R/gp130/STAT3 Kd ~1 nM, functional EC50 0.01-0.1 nM due to
+% receptor clustering. MDSCs most sensitive (high gp130 expression).
+params.IL6_50_MDSC.Value = 0.06;
 params.IL6_50_MDSC.Units = 'nanomolarity';
-params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment enhancement. NEEDS CALIBRATION.';
+params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment. MDSCs are most IL-6-sensitive. Raised from 0.02 to 0.06 to avoid permanent saturation at baseline IL-6 ~0.09 nM.';
+params.IL6_50_MDSC.derivedFrom = {};
 % EC50 for IL-6 promotion of M2 macrophage polarization
-params.IL6_50_M2.Value = 1.0;
+params.IL6_50_M2.Value = 0.20;
 params.IL6_50_M2.Units = 'nanomolarity';
-params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. NEEDS CALIBRATION.';
+params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. Least sensitive of the three IL-6 targets (M2 polarization primarily driven by IL-10/TGFb; IL-6 is secondary). Lowered from 1.0 to match model IL-6 range.';
+params.IL6_50_M2.derivedFrom = {};
 % EC50 for IL-6 autocrine feedback on iCAF phenotype
-params.IL6_50_iCAF.Value = 0.3;
+params.IL6_50_iCAF.Value = 0.10;
 params.IL6_50_iCAF.Units = 'nanomolarity';
-params.IL6_50_iCAF.Notes = 'EC50 for IL-6/JAK/STAT3 autocrine feedback promoting iCAF phenotype. Set at 0.3 nM so Hill function operates in discriminating range at typical tumor IL-6 levels (0.5-2 nM). Biffi 2019 PMID: 30366930.';
-params.IL6_50_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+params.IL6_50_iCAF.Notes = 'EC50 for IL-6/JAK/STAT3 autocrine feedback promoting iCAF phenotype. Lowered from 0.3 (which assumed IL-6 0.5-2 nM) to match actual model IL-6 ~0.09 nM after stromal recalibration.';
+params.IL6_50_iCAF.derivedFrom = {};
 % Fold-enhancement of iCAF activation/interconversion by IL-6
 params.f_IL6_iCAF.Value = 3.0;
 params.f_IL6_iCAF.Units = 'dimensionless';

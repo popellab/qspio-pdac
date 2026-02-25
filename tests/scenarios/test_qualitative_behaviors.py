@@ -911,12 +911,9 @@ HILL_AUDIT: dict[str, dict] = {
 # These are expected failures due to EC50 miscalibration or cascade dependencies.
 # Using pytest.param with xfail marks so failures are tracked, not hidden.
 _XFAIL_REASONS: dict[str, str] = {
-    "H_IL6_MDSC": "EC50 provenance unverified (IL6_50_MDSC=0.02nM) — action item #4",
     "H_IL12_NK": "Borderline graded/treatment-reserve; IL-12 limited in untreated PDAC",
-    "H_IL6_M2": "IL-6->M2 secondary to TGFb/IL-10; borderline EC50",
     "H_IFNg_CXCL9": "Borderline (0.024 vs 0.250); IFNg below midpoint at baseline",
     "H_CCL5_Treg": "CCL5/CCR5 recruitment weak; mitigated by k_Treg_pro_tumor",
-    "H_IL6_iCAF": "Borderline (0.223 vs 0.250); IL-6 slightly below iCAF autocrine midpoint",
     "H_NO": "Barely above 0.75; NO axis is active but slightly above midpoint",
 }
 
