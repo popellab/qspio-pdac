@@ -1685,3 +1685,299 @@ class TestParameterSensitivity:
             f"ECM blockade should reduce ECM: "
             f"ref={ref_ecm:.2e}, perturbed={pert_ecm:.2e}"
         )
+
+
+# ===========================================================================
+# TIER 12: Cell composition at diagnosis
+# ===========================================================================
+
+@pytest.mark.slow
+class TestCellComposition:
+    """Verify cell population ratios match PDAC biology at diagnosis.
+
+    PDAC tumors have a characteristic composition: dense desmoplastic stroma
+    (CAFs >> immune cells), M2-polarized macrophages, substantial Treg
+    infiltration, and high CD8 exhaustion. These tests check that the model's
+    emergent cell populations are qualitatively consistent with IHC/scRNA-seq
+    data from resected PDAC specimens.
+    """
+
+    def test_caf_cancer_ratio(self, sim_outputs):
+        """CAF:cancer ratio should be 1-5:1 in PDAC.
+
+        PDAC is one of the most stromal-dense cancers. The desmoplastic
+        reaction produces a CAF:cancer ratio well above 1:1. Ogawa 2021
+        (n=215) found CAFs comprise ~50-80% of all cells in the TME.
+        """
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        caf = base.get("aPSC_total", float("nan"))
+        cancer = base.get("C_total", float("nan"))
+        _skip_if_nan(caf, cancer)
+        ratio = caf / cancer
+        assert 1.0 <= ratio <= 5.0, (
+            f"CAF:cancer ratio = {ratio:.1f}:1, expected [1, 5]:1. "
+            f"CAFs={caf:.2e}, cancer={cancer:.2e}"
+        )
+
+    def test_mycaf_dominant(self, sim_outputs):
+        """myCAFs should be the majority of CAFs in PDAC.
+
+        Ogawa 2021 scRNA-seq (n=215): ACTA2-dominant (myCAF) fibroblasts
+        = 71.7% of total CAFs. myCAFs drive the desmoplastic reaction.
+        """
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        mycaf = base.get("myCAF", float("nan"))
+        total = base.get("aPSC_total", float("nan"))
+        _skip_if_nan(mycaf, total)
+        frac = mycaf / total
+        assert frac > 0.50, (
+            f"myCAF fraction = {frac:.0%}, expected >50%. "
+            f"myCAF={mycaf:.2e}, total CAF={total:.2e}"
+        )
+
+    def test_m2_polarized(self, sim_outputs):
+        """M2:M1 ratio should be >1 (M2-skewed) in PDAC.
+
+        PDAC TME is immunosuppressive with M2-polarized macrophages.
+        IHC studies report M2:M1 ratios of 1.5-10:1. A ratio <1 would
+        indicate an immunologically "hot" tumor inconsistent with PDAC.
+        """
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        m1 = base.get("Mac_M1", float("nan"))
+        m2 = base.get("Mac_M2", float("nan"))
+        _skip_if_nan(m1, m2)
+        ratio = m2 / m1
+        assert 1.0 < ratio < 10.0, (
+            f"M2:M1 ratio = {ratio:.1f}:1, expected (1, 10):1. "
+            f"M1={m1:.2e}, M2={m2:.2e}"
+        )
+
+    def test_cd8_exhaustion_fraction(self, sim_outputs):
+        """A substantial fraction of CD8s should be exhausted in PDAC.
+
+        PDAC CD8 T cells show high PD-1/TIM-3/LAG-3 expression.
+        Balli 2017: 20-60% of tumor-infiltrating CD8s are exhausted.
+        """
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        cd8 = base.get("CD8", float("nan"))
+        cd8_exh = base.get("CD8_exh", float("nan"))
+        _skip_if_nan(cd8, cd8_exh)
+        frac = cd8_exh / (cd8 + cd8_exh)
+        assert 0.10 < frac < 0.80, (
+            f"CD8 exhaustion fraction = {frac:.0%}, expected (10%, 80%). "
+            f"CD8={cd8:.2e}, CD8_exh={cd8_exh:.2e}"
+        )
+
+    def test_tregs_present(self, sim_outputs):
+        """Tregs should be a meaningful fraction of T cells in PDAC.
+
+        PDAC has substantial Treg infiltration. Hiraoka 2006: Tregs are
+        5-30% of CD4+ T cells in PDAC. They should be detectable as a
+        fraction of all T cells.
+        """
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        treg = base.get("Treg", float("nan"))
+        t_total = base.get("T_total", float("nan"))
+        _skip_if_nan(treg, t_total)
+        frac = treg / t_total
+        assert frac > 0.01, (
+            f"Treg fraction of T cells = {frac:.1%}, expected >1%. "
+            f"Treg={treg:.2e}, T_total={t_total:.2e}"
+        )
+
+    def test_tumor_volume_matches_diameter(self, sim_outputs):
+        """V_T should match the target diagnosis diameter (~3.2 cm).
+
+        The evolve_to_diagnosis function targets initial_tumour_diameter
+        (default 3.2 cm), giving V_T ≈ 17.2 mL for a spherical tumor.
+        """
+        base = sim_outputs.get("base", {})
+        if not base:
+            pytest.skip("Baseline data not available")
+
+        vt = base.get("V_T", float("nan"))
+        _skip_if_nan(vt)
+        diam = 2 * (3 * vt / (4 * math.pi)) ** (1 / 3)
+        assert 2.5 < diam < 4.0, (
+            f"Tumor diameter = {diam:.2f} cm (V_T={vt:.1f} mL), "
+            f"expected 2.5-4.0 cm at diagnosis"
+        )
+
+
+# ===========================================================================
+# TIER 13: Progression direction tests
+# ===========================================================================
+
+@pytest.mark.slow
+class TestProgressionDirection:
+    """Verify disease progression moves in the right direction.
+
+    Over 90 days without treatment, PDAC should get worse: tumor grows,
+    hypoxia deepens, stroma accumulates, immunosuppression increases.
+    A reversal in any of these indicates a structural model error.
+    """
+
+    @pytest.mark.parametrize("species,direction,label", [
+        ("C_total", "increase", "Tumor cells should grow"),
+        ("V_T", "increase", "Tumor volume should grow"),
+        ("ECM", "increase", "ECM should accumulate (fibrosis)"),
+        ("Treg", "increase", "Tregs should accumulate"),
+        ("Mac_M2", "increase", "M2 macrophages should increase"),
+        ("MDSC", "increase", "MDSCs should increase"),
+    ])
+    def test_progression_increases(self, sim_outputs, species, direction, label):
+        """Species that should increase during untreated progression."""
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        v0 = d0.get(species, float("nan"))
+        v90 = d90.get(species, float("nan"))
+        _skip_if_nan(v0, v90)
+        assert v90 > v0, (
+            f"{label}: d0={v0:.2e}, d90={v90:.2e} "
+            f"(change: {(v90-v0)/v0:+.1%})"
+        )
+
+    def test_pO2_decreases_with_progression(self, sim_outputs):
+        """pO2 should decrease as tumor grows (worsening hypoxia).
+
+        Larger tumors outgrow their blood supply. pO2 should drop from
+        d0 to d90 as C_total increases and outpaces vasculature.
+        """
+        d0 = sim_outputs.get("prog_d0", {})
+        d90 = sim_outputs.get("prog_d90", {})
+        if not d0 or not d90:
+            pytest.skip("Progression data not available")
+
+        pO2_0 = d0.get("pO2", float("nan"))
+        pO2_90 = d90.get("pO2", float("nan"))
+        _skip_if_nan(pO2_0, pO2_90)
+        assert pO2_90 < pO2_0, (
+            f"pO2 should decrease with progression: "
+            f"d0={pO2_0:.2f}, d90={pO2_90:.2f} mmHg"
+        )
+
+    def test_no_tumor_regression_without_treatment(self, sim_outputs):
+        """Tumor should never shrink without treatment.
+
+        C1_min (minimum C1 over the progression simulation) should equal
+        C1 at d0 — the tumor should grow monotonically.
+        """
+        prog = sim_outputs.get("prog", {})
+        d0 = sim_outputs.get("prog_d0", {})
+        if not prog or not d0:
+            pytest.skip("Progression data not available")
+
+        c1_min = prog.get("C1_min", float("nan"))
+        c1_d0 = d0.get("C1", float("nan"))
+        _skip_if_nan(c1_min, c1_d0)
+        # Allow 1% tolerance for numerical noise
+        assert c1_min >= c1_d0 * 0.99, (
+            f"Tumor should not regress without treatment: "
+            f"C1_min={c1_min:.2e}, C1_d0={c1_d0:.2e}"
+        )
+
+
+# ===========================================================================
+# TIER 14: Treatment vs untreated comparison
+# ===========================================================================
+
+@pytest.mark.slow
+class TestTreatmentVsUntreated:
+    """Verify GVAX+nivo produces qualitatively correct treatment effects.
+
+    Compare tx_d21 (21 days of GVAX+nivo) against prog_d30 (30 days
+    untreated). Treatment should slow tumor growth and shift the immune
+    balance toward anti-tumor. The comparison is conservative: the
+    untreated arm has 9 more days of progression.
+    """
+
+    def test_treatment_slows_tumor(self, sim_outputs):
+        """Tumor should be smaller with treatment than without.
+
+        GVAX+nivo is expected to slow but not eliminate tumor growth.
+        Even comparing tx_d21 vs untreated_d30, the treated tumor
+        should be smaller.
+        """
+        tx = sim_outputs.get("tx_d21", {})
+        prog = sim_outputs.get("prog_d30", {})
+        if not tx or not prog:
+            pytest.skip("Treatment comparison data not available")
+
+        c_tx = tx.get("C_total", float("nan"))
+        c_prog = prog.get("C_total", float("nan"))
+        _skip_if_nan(c_tx, c_prog)
+        assert c_tx < c_prog, (
+            f"Treatment should slow tumor: "
+            f"tx_d21={c_tx:.2e}, untreated_d30={c_prog:.2e}"
+        )
+
+    def test_treatment_reduces_tumor_volume(self, sim_outputs):
+        """V_T should be smaller with treatment."""
+        tx = sim_outputs.get("tx_d21", {})
+        prog = sim_outputs.get("prog_d30", {})
+        if not tx or not prog:
+            pytest.skip("Treatment comparison data not available")
+
+        vt_tx = tx.get("V_T", float("nan"))
+        vt_prog = prog.get("V_T", float("nan"))
+        _skip_if_nan(vt_tx, vt_prog)
+        assert vt_tx < vt_prog, (
+            f"Treatment should reduce V_T: "
+            f"tx_d21={vt_tx:.1f}, untreated_d30={vt_prog:.1f} mL"
+        )
+
+    def test_treatment_reduces_m2(self, sim_outputs):
+        """M2 macrophages should be lower with treatment.
+
+        Nivolumab (anti-PD-1) relieves CD8 exhaustion, increasing IFNg
+        which drives M1 polarization. The net effect should reduce M2.
+        """
+        tx = sim_outputs.get("tx_d21", {})
+        prog = sim_outputs.get("prog_d30", {})
+        if not tx or not prog:
+            pytest.skip("Treatment comparison data not available")
+
+        m2_tx = tx.get("Mac_M2", float("nan"))
+        m2_prog = prog.get("Mac_M2", float("nan"))
+        _skip_if_nan(m2_tx, m2_prog)
+        assert m2_tx < m2_prog, (
+            f"Treatment should reduce M2: "
+            f"tx_d21={m2_tx:.2e}, untreated_d30={m2_prog:.2e}"
+        )
+
+    def test_treatment_reduces_tregs(self, sim_outputs):
+        """Tregs should be lower with treatment.
+
+        GVAX+nivo should shift the balance away from immunosuppression.
+        Treg count at tx_d21 should be below untreated_d30.
+        """
+        tx = sim_outputs.get("tx_d21", {})
+        prog = sim_outputs.get("prog_d30", {})
+        if not tx or not prog:
+            pytest.skip("Treatment comparison data not available")
+
+        treg_tx = tx.get("Treg", float("nan"))
+        treg_prog = prog.get("Treg", float("nan"))
+        _skip_if_nan(treg_tx, treg_prog)
+        assert treg_tx < treg_prog, (
+            f"Treatment should reduce Tregs: "
+            f"tx_d21={treg_tx:.2e}, untreated_d30={treg_prog:.2e}"
+        )
