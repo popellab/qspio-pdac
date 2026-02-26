@@ -53,7 +53,7 @@ source .venv/bin/activate  # Activate virtual environment
   - YAML files defining treatment scenarios
 - `batch_jobs/` - SSH cluster processing workflows
 - `metadata/` - Reusable utilities for metadata and workflows
-  - `qualitative_bounds.py` - Pydantic model, loader, and provenance validation (DOI/PMID) for qualitative bounds
+  - `qualitative_bounds.py` - Pydantic model, loader, provenance validation (DOI/PMID), and snapshot bounds checker for qualitative bounds
   - Python utilities for SBI workflows
   - MATLAB utilities for parameter management
   - Prior generation and loading functions
@@ -278,9 +278,11 @@ Qualitative bounds (`scenarios/qualitative_bounds.yaml`) encode literature-backe
 
 **Provenance validation** (`validate_provenance()`): DOI-first via CrossRef, PMID-fallback via NCBI E-utilities, warning if neither. Checks year and first-author fuzzy match.
 
+**Snapshot bounds checker** (`check_snapshot_bounds()`, `is_valid_snapshot()`, `filter_valid_snapshots()`): 19 of 29 bounds can be evaluated from a single species dict (endpoint values at diagnosis). The `SNAPSHOT_OBSERVABLES` registry maps `bound_id` → compute function. The remaining 10 bounds require temporal/perturbation/QSS data and are only checked in the MATLAB-driven test suite. These snapshot checker functions are primarily used in tests for structural model validation during development; the same literature evidence may also be expressed as calibration targets for SBI.
+
 **Testing**:
-- `tests/test_qualitative_bounds.py` — 34 tests: 8 fast schema + 22 DOI + 4 PMID validation
-- `tests/scenarios/test_qualitative_behaviors.py` — 121 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`
+- `tests/test_qualitative_bounds.py` — 45 tests: 8 fast schema + 11 snapshot checker + 22 DOI + 4 PMID validation
+- `tests/scenarios/test_qualitative_behaviors.py` — 124 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`, plus 3 snapshot checker regression tests
 
 **Current coverage**: 29 bounds across 6 categories, all with evidence snippets and provenance.
 

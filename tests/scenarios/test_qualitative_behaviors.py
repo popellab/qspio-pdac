@@ -34,7 +34,11 @@ REPO_ROOT = Path(__file__).parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from metadata.qualitative_bounds import load_bounds  # noqa: E402
+from metadata.qualitative_bounds import (  # noqa: E402
+    load_bounds,
+    check_snapshot_bounds,
+    SNAPSHOT_OBSERVABLES,
+)
 
 BOUNDS = load_bounds()
 HELPER_SCRIPT = Path(__file__).parent / "test_qualitative_behaviors_helper.m"
@@ -2422,4 +2426,51 @@ class TestTreatmentTimeSeriesComparison:
         assert treg_tx < treg_prog, (
             f"Tregs should be lower with treatment: "
             f"tx_d21={treg_tx:.2e}, untreated_d30={treg_prog:.2e}"
+        )
+
+
+# ===========================================================================
+# Snapshot bounds checker (fast, no MATLAB)
+# ===========================================================================
+
+class TestSnapshotBoundsChecker:
+    """Verify snapshot bounds checker against cached simulation outputs.
+
+    Runs without MATLAB — reads cached .sim_outputs.json produced by a
+    previous slow test run. Validates that ``check_snapshot_bounds()``
+    returns consistent results with the individual Tier 1/8/12 tests.
+    """
+
+    @pytest.fixture
+    def cached_base(self):
+        """Load base species dict from cached sim outputs."""
+        if not SIM_OUTPUT_CACHE.exists():
+            pytest.skip(f"Cached sim outputs not found: {SIM_OUTPUT_CACHE}")
+        cache = json.loads(SIM_OUTPUT_CACHE.read_text())
+        base = cache.get("base")
+        if not base:
+            pytest.skip("No 'base' section in cached sim outputs")
+        return base
+
+    def test_all_snapshot_bounds_pass(self, cached_base):
+        """All 19 snapshot bounds should pass on cached baseline data."""
+        results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
+        failures = [r for r in results if not r.passed]
+        assert not failures, (
+            "Snapshot bounds failed:\n"
+            + "\n".join(f"  {r.bound_id}: {r.message}" for r in failures)
+        )
+
+    def test_returns_19_results(self, cached_base):
+        """Should return one result per snapshot-checkable bound."""
+        results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
+        assert len(results) == len(SNAPSHOT_OBSERVABLES)
+
+    def test_no_nan_values_on_complete_base(self, cached_base):
+        """All observables should compute to finite values on the cached base."""
+        results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
+        nan_results = [r for r in results if math.isnan(r.value)]
+        assert not nan_results, (
+            "NaN values computed for: "
+            + ", ".join(r.bound_id for r in nan_results)
         )

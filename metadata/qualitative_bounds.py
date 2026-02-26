@@ -12,9 +12,10 @@ qualitative bounds carry the same provenance standard as calibration targets.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 import time
 
@@ -265,3 +266,317 @@ def load_bounds(path: Path | str | None = None) -> dict[str, QualitativeBound]:
             raise ValueError(f"Duplicate bound_id: {b.bound_id}")
         result[b.bound_id] = b
     return result
+
+
+# ===========================================================================
+# Snapshot bounds checker
+# ===========================================================================
+
+#: Default cancer cell volume in mL (from parameters_PDAC.m: vol_cell)
+VOL_CELL_ML = 2.57e-9
+
+
+def _get(s: dict, key: str) -> float:
+    """Get a species value, returning NaN if missing."""
+    v = s.get(key)
+    if v is None:
+        return float("nan")
+    return float(v)
+
+
+# --- Observable computation functions ---
+# Each takes a species dict and returns a float (or NaN if required species
+# are missing). Shared across overlapping bound_ids.
+
+
+def _compute_cd8_exh_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    cd8, exh = _get(s, "CD8"), _get(s, "CD8_exh")
+    total = cd8 + exh
+    return exh / total if total > 0 else float("nan")
+
+
+def _compute_cd8_treg_ratio(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    cd8, treg = _get(s, "CD8"), _get(s, "Treg")
+    return cd8 / treg if treg > 0 else float("nan")
+
+
+def _compute_stromal_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    c1, v_t = _get(s, "C1"), _get(s, "V_T")
+    if v_t <= 0:
+        return float("nan")
+    return 1.0 - c1 * vol_cell_mL / v_t
+
+
+def _compute_apc_maturation(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    cdc1 = _get(s, "cDC1")
+    cdc2 = _get(s, "cDC2")
+    mcdc1 = _get(s, "mcDC1")
+    mcdc2 = _get(s, "mcDC2")
+    mature = mcdc1 + mcdc2
+    total = cdc1 + cdc2 + mcdc1 + mcdc2
+    return mature / total if total > 0 else float("nan")
+
+
+def _compute_pO2(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    return _get(s, "pO2")
+
+
+def _compute_glc(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    return _get(s, "glc")
+
+
+def _compute_lactate(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    return _get(s, "lactate")
+
+
+def _compute_VEGF(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    return _get(s, "VEGF")
+
+
+def _compute_HIF(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    return _get(s, "HIF")
+
+
+def _compute_caf_cancer_ratio(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    apsc = _get(s, "aPSC_total")
+    c_total = _get(s, "C_total")
+    return apsc / c_total if c_total > 0 else float("nan")
+
+
+def _compute_mycaf_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    mycaf = _get(s, "myCAF")
+    apsc = _get(s, "aPSC_total")
+    return mycaf / apsc if apsc > 0 else float("nan")
+
+
+def _compute_icaf_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    icaf = _get(s, "iCAF")
+    mycaf = _get(s, "myCAF")
+    total = icaf + mycaf
+    return icaf / total if total > 0 else float("nan")
+
+
+def _compute_apcaf_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    apcaf = _get(s, "apCAF")
+    apsc = _get(s, "aPSC_total")
+    return apcaf / apsc if apsc > 0 else float("nan")
+
+
+def _compute_m2_m1_ratio(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    m1 = _get(s, "Mac_M1")
+    m2 = _get(s, "Mac_M2")
+    return m2 / m1 if m1 > 0 else float("nan")
+
+
+def _compute_treg_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    treg = _get(s, "Treg")
+    t_total = _get(s, "T_total")
+    return treg / t_total if t_total > 0 else float("nan")
+
+
+def _compute_tumor_diameter(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    v_t = _get(s, "V_T")
+    if math.isnan(v_t) or v_t <= 0:
+        return float("nan")
+    return 2.0 * (3.0 * v_t / (4.0 * math.pi)) ** (1.0 / 3.0)
+
+
+#: Species required by each observable computation (for skip-on-missing logic).
+_REQUIRED_SPECIES: dict[str, list[str]] = {
+    "cd8_exhaustion_fraction_min_diagnosis": ["CD8", "CD8_exh"],
+    "cd8_treg_ratio_max_diagnosis": ["CD8", "Treg"],
+    "stromal_fraction_min_diagnosis": ["C1", "V_T"],
+    "apc_maturation_max_diagnosis": ["cDC1", "cDC2", "mcDC1", "mcDC2"],
+    "pO2_max_diagnosis": ["pO2"],
+    "glucose_max_diagnosis": ["glc"],
+    "lactate_min_diagnosis": ["lactate"],
+    "clinical_pO2_range": ["pO2"],
+    "clinical_vegf_range": ["VEGF"],
+    "clinical_lactate_range": ["lactate"],
+    "clinical_hif_range": ["HIF"],
+    "caf_cancer_ratio_range": ["aPSC_total", "C_total"],
+    "mycaf_fraction_min": ["myCAF", "aPSC_total"],
+    "icaf_fraction_range": ["iCAF", "myCAF"],
+    "apcaf_fraction_max": ["apCAF", "aPSC_total"],
+    "m2_m1_ratio_range": ["Mac_M1", "Mac_M2"],
+    "cd8_exhaustion_fraction_range": ["CD8", "CD8_exh"],
+    "treg_fraction_min": ["Treg", "T_total"],
+    "tumor_diameter_range": ["V_T"],
+}
+
+#: Maps snapshot-checkable bound_id -> observable computation function.
+#: Each function has signature (species_dict, vol_cell_mL) -> float.
+SNAPSHOT_OBSERVABLES: dict[str, Callable[[dict, float], float]] = {
+    "cd8_exhaustion_fraction_min_diagnosis": _compute_cd8_exh_fraction,
+    "cd8_treg_ratio_max_diagnosis": _compute_cd8_treg_ratio,
+    "stromal_fraction_min_diagnosis": _compute_stromal_fraction,
+    "apc_maturation_max_diagnosis": _compute_apc_maturation,
+    "pO2_max_diagnosis": _compute_pO2,
+    "glucose_max_diagnosis": _compute_glc,
+    "lactate_min_diagnosis": _compute_lactate,
+    "clinical_pO2_range": _compute_pO2,
+    "clinical_vegf_range": _compute_VEGF,
+    "clinical_lactate_range": _compute_lactate,
+    "clinical_hif_range": _compute_HIF,
+    "caf_cancer_ratio_range": _compute_caf_cancer_ratio,
+    "mycaf_fraction_min": _compute_mycaf_fraction,
+    "icaf_fraction_range": _compute_icaf_fraction,
+    "apcaf_fraction_max": _compute_apcaf_fraction,
+    "m2_m1_ratio_range": _compute_m2_m1_ratio,
+    "cd8_exhaustion_fraction_range": _compute_cd8_exh_fraction,
+    "treg_fraction_min": _compute_treg_fraction,
+    "tumor_diameter_range": _compute_tumor_diameter,
+}
+
+
+@dataclass
+class BoundCheckResult:
+    """Result of checking a single snapshot bound."""
+
+    bound_id: str
+    value: float
+    lower: float | None
+    upper: float | None
+    passed: bool
+    message: str
+
+
+def _check_one_bound(
+    bound_id: str,
+    species_dict: dict,
+    bound: QualitativeBound,
+    vol_cell_mL: float,
+) -> BoundCheckResult:
+    """Evaluate a single snapshot bound against a species dict."""
+    compute_fn = SNAPSHOT_OBSERVABLES.get(bound_id)
+    if compute_fn is None:
+        return BoundCheckResult(
+            bound_id=bound_id,
+            value=float("nan"),
+            lower=bound.lower,
+            upper=bound.upper,
+            passed=True,
+            message="not a snapshot-checkable bound (skipped)",
+        )
+
+    # Check required species are present
+    required = _REQUIRED_SPECIES.get(bound_id, [])
+    missing = [sp for sp in required if sp not in species_dict]
+    if missing:
+        return BoundCheckResult(
+            bound_id=bound_id,
+            value=float("nan"),
+            lower=bound.lower,
+            upper=bound.upper,
+            passed=True,
+            message=f"missing species {missing} (skipped)",
+        )
+
+    value = compute_fn(species_dict, vol_cell_mL)
+
+    if math.isnan(value):
+        return BoundCheckResult(
+            bound_id=bound_id,
+            value=value,
+            lower=bound.lower,
+            upper=bound.upper,
+            passed=True,
+            message="computed value is NaN (skipped)",
+        )
+
+    # Check bounds
+    lo_ok = bound.lower is None or value >= bound.lower
+    hi_ok = bound.upper is None or value <= bound.upper
+    passed = lo_ok and hi_ok
+
+    if passed:
+        msg = "OK"
+    else:
+        parts = []
+        if not lo_ok:
+            parts.append(f"{value:.4g} < lower bound {bound.lower}")
+        if not hi_ok:
+            parts.append(f"{value:.4g} > upper bound {bound.upper}")
+        msg = "; ".join(parts)
+
+    return BoundCheckResult(
+        bound_id=bound_id,
+        value=value,
+        lower=bound.lower,
+        upper=bound.upper,
+        passed=passed,
+        message=msg,
+    )
+
+
+def check_snapshot_bounds(
+    species_dict: dict,
+    bounds: dict[str, QualitativeBound] | None = None,
+    vol_cell_mL: float = VOL_CELL_ML,
+) -> list[BoundCheckResult]:
+    """Evaluate all 19 snapshot bounds against a species dict.
+
+    Args:
+        species_dict: Maps species name -> numeric value (e.g. from sim_outputs["base"]).
+        bounds: Pre-loaded bounds dict. If None, loads from default YAML.
+        vol_cell_mL: Cancer cell volume in mL (for stromal fraction computation).
+
+    Returns:
+        List of BoundCheckResult, one per snapshot-checkable bound.
+        Bounds where required species are missing return passed=True with a skip note.
+    """
+    if bounds is None:
+        bounds = load_bounds()
+
+    results = []
+    for bound_id in SNAPSHOT_OBSERVABLES:
+        bound = bounds.get(bound_id)
+        if bound is None:
+            continue
+        results.append(_check_one_bound(bound_id, species_dict, bound, vol_cell_mL))
+    return results
+
+
+def is_valid_snapshot(
+    species_dict: dict,
+    bounds: dict[str, QualitativeBound] | None = None,
+    vol_cell_mL: float = VOL_CELL_ML,
+) -> bool:
+    """Fast boolean: True if ALL snapshot bounds pass.
+
+    Short-circuits on first failure for performance in SBI filtering loops.
+    """
+    if bounds is None:
+        bounds = load_bounds()
+
+    for bound_id in SNAPSHOT_OBSERVABLES:
+        bound = bounds.get(bound_id)
+        if bound is None:
+            continue
+        result = _check_one_bound(bound_id, species_dict, bound, vol_cell_mL)
+        if not result.passed:
+            return False
+    return True
+
+
+def filter_valid_snapshots(
+    species_dicts: list[dict],
+    bounds: dict[str, QualitativeBound] | None = None,
+    vol_cell_mL: float = VOL_CELL_ML,
+) -> list[int]:
+    """Return indices of species dicts that pass all snapshot bounds.
+
+    Args:
+        species_dicts: List of species dicts (one per simulation).
+        bounds: Pre-loaded bounds dict. If None, loads from default YAML.
+        vol_cell_mL: Cancer cell volume in mL.
+
+    Returns:
+        List of indices into species_dicts for valid simulations.
+    """
+    if bounds is None:
+        bounds = load_bounds()
+    return [
+        i for i, sd in enumerate(species_dicts)
+        if is_valid_snapshot(sd, bounds=bounds, vol_cell_mL=vol_cell_mL)
+    ]
