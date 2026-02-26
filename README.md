@@ -146,6 +146,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
 - **Qualitative Bounds**: 29 literature-backed structural bounds on TME observables (cell composition, hypoxia, metabolism, treatment response) with verbatim evidence snippets and DOI/PMID provenance validation — reusable snapshot checker for 19 endpoint-evaluable bounds, 124 behavioral tests verify model satisfies these bounds
+- **Calibration Targets**: 37 extracted calibration target YAMLs for baseline TME at diagnosis (cell densities, immune ratios, CAF subtypes, metabolites, tumor diameter) with full provenance — each validated against the `CalibrationTarget` pydantic schema from `qsp-llm-workflows`
 
 ## Prior Distributions for SBI
 

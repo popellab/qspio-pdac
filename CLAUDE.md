@@ -249,6 +249,10 @@ Calibration targets are extracted via `qsp-llm-workflows` with full provenance (
 3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
 4. Approved targets are moved to `calibration_targets/` for SBI calibration
 
+**Manual targets from qualitative bounds:** 8 calibration targets in `calibration_targets/baseline_no_treatment/` were manually created from qualitative bounds sources (tagged `from-qualitative-bound`). These use the same `CalibrationTarget` schema but have `extraction_method: manual` and derive distributions from reported mean±SD or median(IQR). See `notes/qual_bounds_to_cal_targets_progress.md` for provenance details.
+
+**Validator gotcha — keep inputs in paper units:** The `CalibrationTarget` validator checks that each input's `value` appears in its `value_snippet`. When unit conversion is needed (e.g., nmol/mg → µM, mm → cm), keep inputs in original paper units and convert in `distribution_code`. Otherwise validation fails because the converted value doesn't match the snippet.
+
 **Legacy test statistics:** The CSVs in `scenarios/test_statistics/` have unverified provenance and are being replaced by properly extracted calibration targets. They can serve as rough cross-checks but should not be trusted as ground truth.
 
 See `notes/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
