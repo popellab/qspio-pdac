@@ -145,6 +145,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Clinical Endpoints**: RECIST response, progression-free survival, overall survival
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
+- **Qualitative Bounds**: 29 literature-backed structural bounds on TME observables (cell composition, hypoxia, metabolism, treatment response) with verbatim evidence snippets and DOI/PMID provenance validation — 121 behavioral tests verify model satisfies these bounds
 
 ## Prior Distributions for SBI
 

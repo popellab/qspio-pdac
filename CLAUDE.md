@@ -53,6 +53,7 @@ source .venv/bin/activate  # Activate virtual environment
   - YAML files defining treatment scenarios
 - `batch_jobs/` - SSH cluster processing workflows
 - `metadata/` - Reusable utilities for metadata and workflows
+  - `qualitative_bounds.py` - Pydantic model, loader, and provenance validation (DOI/PMID) for qualitative bounds
   - Python utilities for SBI workflows
   - MATLAB utilities for parameter management
   - Prior generation and loading functions
@@ -198,6 +199,7 @@ run scripts/PSA_analyze_patients
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
 - `scenarios/calibration_targets/pdac_calibration_targets.csv` - Main calibration target input CSV for `qsp-extract` (42 targets: cell densities, ratios, stromal, metabolic, clinical)
 - `scenarios/calibration_targets/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
+- `scenarios/qualitative_bounds.yaml` - 29 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
   - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
@@ -259,6 +261,28 @@ See `notes/calibration_strategy.md` for the full calibration workflow (target ex
 **Two calibration modes:**
 1. **Submodel mode** (`submodel.code` present): ODE-based calibration where parameters influence simulated dynamics
 2. **Direct mode** (no `submodel.code`): Empirical data directly constrains parameter values (e.g., EC50 measurements)
+
+### Qualitative Bounds
+
+Qualitative bounds (`scenarios/qualitative_bounds.yaml`) encode literature-backed thresholds and ranges that the model must satisfy structurally. These are "sanity checks" — if the model violates any, no amount of SBI calibration will fix it.
+
+**Schema** (`metadata/qualitative_bounds.py`):
+- `bound_id`: Unique identifier (e.g., `cd8_exhaustion_fraction_min_diagnosis`)
+- `lower`/`upper`: Inclusive bounds (at least one required)
+- `units`: Pint-parseable (e.g., `mmHg`, `dimensionless`, `uM`)
+- `rationale`: Why this value/range was chosen
+- `evidence_snippet`: Required verbatim quote from source supporting the threshold
+- `pmid`: PubMed ID (fallback when DOI is null for pre-DOI-era journals)
+- `primary_data_source`: Source provenance (same schema as calibration targets)
+- `category`: One of `baseline_tme`, `clinical_range`, `cell_composition`, `temporal_dynamics`, `treatment_response`, `qss_consistency`
+
+**Provenance validation** (`validate_provenance()`): DOI-first via CrossRef, PMID-fallback via NCBI E-utilities, warning if neither. Checks year and first-author fuzzy match.
+
+**Testing**:
+- `tests/test_qualitative_bounds.py` — 34 tests: 8 fast schema + 22 DOI + 4 PMID validation
+- `tests/scenarios/test_qualitative_behaviors.py` — 121 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`
+
+**Current coverage**: 29 bounds across 6 categories, all with evidence snippets and provenance.
 
 ### Simulation Pooling for SBI/BayesFlow
 

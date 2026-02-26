@@ -1,0 +1,743 @@
+# Qualitative biological bounds for PDAC QSP model validation.
+#
+# Each entry encodes a literature-backed threshold or range that the model
+# must satisfy at the structural level. Provenance fields follow the same
+# schema as calibration targets (qsp-llm-workflows shared_models).
+#
+# Categories:
+#   baseline_tme        - TME snapshot at diagnosis
+#   clinical_range      - Species ranges from clinical measurements
+#   cell_composition    - Cell population ratios and fractions
+#   temporal_dynamics   - Progression direction / tolerance bounds
+#   treatment_response  - Treatment-related thresholds
+#   qss_consistency     - QSS round-trip tolerance bounds
+
+bounds:
+  # ===== baseline_tme =====
+
+  - bound_id: cd8_exhaustion_fraction_min_diagnosis
+    description: >
+      Minimum CD8 exhaustion fraction (PD-1+) at PDAC diagnosis.
+      Chronic antigen exposure drives T cell dysfunction.
+    lower: 0.15
+    units: dimensionless
+    rationale: >
+      Shen 2017 (n=94 resected PDACs): PD-1+ fraction of CD8+ TILs
+      mean 30.62 +/- 16.80% by double immunofluorescence. A floor of
+      15% is approximately mean minus 1 SD — any lower indicates the
+      model is not capturing the exhausted phenotype.
+    evidence_snippet: >
+      the level of PD-1 expression on CD8+ cells (mean ± SD %) was
+      30.62 ± 16.80% in tumour tissues and 9.35 ± 6.60% in adjacent
+      non-tumour tissues
+    primary_data_source:
+      source_tag: Shen2017
+      title: "Prognostic value of programmed cell death protein 1 expression on CD8+ T lymphocytes in pancreatic cancer"
+      first_author: Shen
+      year: 2017
+      doi: "10.1038/s41598-017-08479-9"
+    category: baseline_tme
+    tags: [cd8, exhaustion, pd1]
+
+  - bound_id: cd8_treg_ratio_max_diagnosis
+    description: >
+      Maximum CD8:Treg ratio at PDAC diagnosis.
+      Low ratio is a hallmark of immunosuppressive PDAC TME.
+    upper: 10.0
+    units: dimensionless
+    rationale: >
+      Ino 2013 (n=212 resected PDCs): high %Treg (FOXP3+CD4+/CD4+T)
+      associated with shorter survival; CD8high/%Treglow was the only
+      combination with long survival. Threshold of 10 is structurally
+      conservative; SBI calibration targets the tighter clinical range.
+    evidence_snippet: >
+      higher levels of tumour-infiltrating %Treg were significantly
+      associated with shorter survival, whereas higher levels of
+      tumour-infiltrating CD4+T, CD8+T were significantly associated
+      with longer survival
+    primary_data_source:
+      source_tag: Ino2013
+      title: "Immune cell infiltration as an indicator of the immune microenvironment of pancreatic cancer"
+      first_author: Ino
+      year: 2013
+      doi: "10.1038/bjc.2013.32"
+    category: baseline_tme
+    tags: [cd8, treg, ratio]
+
+  - bound_id: stromal_fraction_min_diagnosis
+    description: >
+      Minimum stromal fraction of tumor volume at PDAC diagnosis.
+      PDAC hallmark: dense desmoplastic stroma.
+    lower: 0.4
+    units: dimensionless
+    rationale: >
+      Erkan 2012: PDAC desmoplastic stroma constitutes up to 80% of
+      tumor volume; carcinoma cells often < 20% of tumor bed. A floor
+      of 40% is conservative.
+    evidence_snippet: >
+      The fraction of carcinoma cells within the tumor bed is often
+      less than 20% in patients with PDAC
+    primary_data_source:
+      source_tag: Erkan2012
+      title: "The role of stroma in pancreatic cancer: diagnostic and therapeutic implications"
+      first_author: Erkan
+      year: 2012
+      doi: "10.1038/nrgastro.2012.115"
+    category: baseline_tme
+    tags: [stroma, desmoplasia]
+
+  - bound_id: apc_maturation_max_diagnosis
+    description: >
+      Maximum APC maturation ratio (mature / total) at PDAC diagnosis.
+      Immunosuppressive TME inhibits DC maturation.
+    upper: 0.5
+    units: dimensionless
+    rationale: >
+      Hegde 2020: PDAC TME is profoundly DC-deficient. cDC1s were
+      10-fold fewer and cDC2s 4-fold fewer vs lung; at later stages
+      cDC1s were 79-fold less. Mature APCs should be a minority.
+    evidence_snippet: >
+      In early premalignant stages, we observed CD103+ CD24hi cDC1s
+      were 10-fold fewer and CD172a+ CD11b+ cDC2s were 4-fold fewer
+      in the pancreas when compared to lung. The disparity in cDC1s
+      was magnified at later stages, with cDC1s in PDAC being 79-fold
+      less than in counterpart lung adenocarcinomas
+    primary_data_source:
+      source_tag: Hegde2020
+      title: "Dendritic Cell Paucity Leads to Dysfunctional Immune Surveillance in Pancreatic Cancer"
+      first_author: Hegde
+      year: 2020
+      doi: "10.1016/j.ccell.2020.02.008"
+    category: baseline_tme
+    tags: [apc, dc, maturation]
+
+  - bound_id: pO2_max_diagnosis
+    description: >
+      Maximum tumor pO2 at PDAC diagnosis.
+      PDAC is among the most hypoxic solid tumors.
+    upper: 50.0
+    units: mmHg
+    rationale: >
+      Koong 2000 (n=7, Eppendorf electrode): median tumor pO2 ranged
+      0-5.3 mmHg vs normal pancreas 24.3-92.7 mmHg. Upper bound of
+      50 mmHg (approx normal pancreas median) catches broken hypoxia.
+    evidence_snippet: >
+      The median pO2 values for the tumor ranged between 0 and 5.3
+      mm Hg and the median values for the normal pancreas ranged
+      between 24.3 and 92.7 mm Hg
+    primary_data_source:
+      source_tag: Koong2000
+      title: "Pancreatic tumors show high levels of hypoxia"
+      first_author: Koong
+      year: 2000
+      doi: "10.1016/S0360-3016(00)00803-8"
+    category: baseline_tme
+    tags: [hypoxia, pO2]
+
+  - bound_id: glucose_max_diagnosis
+    description: >
+      Maximum intratumoral glucose at PDAC diagnosis.
+      Warburg effect depletes glucose below normal tissue level.
+    upper: 1225.0
+    units: uM
+    rationale: >
+      Kamphorst 2015: metabolomics of freshly excised human PDAC vs
+      benign adjacent tissue showed tumor tissue was low in glucose.
+      Normal tissue glucose ~1225 uM (5.5 mM * 0.45 tissue fraction).
+    evidence_snippet: >
+      Metabolomic analysis of freshly isolated human PDAC tumor
+      specimens (compared to benign adjacent tissue) revealed
+      significant depletion of many nutrients including glucose
+    primary_data_source:
+      source_tag: Kamphorst2015
+      title: "Human pancreatic cancer tumors are nutrient poor and tumor cells actively scavenge extracellular protein"
+      first_author: Kamphorst
+      year: 2015
+      doi: "10.1158/0008-5472.CAN-14-2211"
+    category: baseline_tme
+    tags: [glucose, warburg, metabolism]
+
+  - bound_id: lactate_min_diagnosis
+    description: >
+      Minimum intratumoral lactate at PDAC diagnosis.
+      Warburg metabolism produces excess lactate.
+    lower: 1000.0
+    units: uM
+    rationale: >
+      Halbrook 2018 (HR-MAS NMR, human PDAC tissue): lactate rose to
+      244 +/- 155% of healthy tissue (p=0.02). Walenta 2000 (cervical
+      cancers): absolute tissue lactate 6.3-10.0 umol/g. A floor of
+      1 mM (1000 uM) is very conservative given 2.4x elevation above
+      normal tissue (~1-2 mM).
+    evidence_snippet: >
+      In a global analysis of all patient samples, lactate levels rose
+      to 244 ± 155% of healthy tissue (p = 0.02)
+    primary_data_source:
+      source_tag: Halbrook2018
+      title: "HR-MAS MRS of the pancreas reveals reduced lipid and elevated lactate and taurine associated with early pancreatic cancer"
+      first_author: Halbrook
+      year: 2018
+      doi: "10.1002/jmri.24611"
+    category: baseline_tme
+    tags: [lactate, warburg, metabolism]
+
+  # ===== clinical_range =====
+
+  - bound_id: clinical_pO2_range
+    description: >
+      PDAC intratumoral pO2 measured by electrode polarography.
+    lower: 1.0
+    upper: 10.0
+    units: mmHg
+    rationale: >
+      Koong 2000 (n=7, Eppendorf electrode): individual patient median
+      pO2 values were 0, 0.9, 2, 2.7, 3.1, 3.4, 5.3 mmHg. Range of
+      1-10 mmHg captures the clinical spread with margin.
+    evidence_snippet: >
+      The median pO2 values for the tumor ranged between 0 and 5.3
+      mm Hg and the median values for the normal pancreas ranged
+      between 24.3 and 92.7 mm Hg
+    primary_data_source:
+      source_tag: Koong2000
+      title: "Pancreatic tumors show high levels of hypoxia"
+      first_author: Koong
+      year: 2000
+      doi: "10.1016/S0360-3016(00)00803-8"
+    category: clinical_range
+    tags: [pO2, hypoxia]
+
+  - bound_id: clinical_vegf_range
+    description: >
+      PDAC compartment-average VEGF concentration range.
+    lower: 1000.0
+    upper: 200000.0
+    units: pg/mL
+    rationale: >
+      Hogendorf 2014: PDAC portal blood VEGF-A 80-185 pg/mL by grade.
+      Holm 2016 (ovarian TIF): VEGF-A in tumor interstitial fluid was
+      3300-1,023,000 pg/mL, with TIF-to-plasma ratio 2-1040 (median 59).
+      Applying median ratio to PDAC serum ~500 pg/mL gives ~30,000 pg/mL
+      compartment estimate. Range 1000-200,000 spans low-to-high TIF.
+    evidence_snippet: >
+      VEGF-A had TIF-to-plasma ratios ranging from 2 to 1040 with a
+      median of 59
+    primary_data_source:
+      source_tag: Holm2016
+      title: "Quantification of the concentration gradient of biomarkers between ovarian carcinoma interstitial fluid and blood"
+      first_author: Holm
+      year: 2016
+      doi: "10.1002/bmc.3640"
+    secondary_data_source:
+      source_tag: Hogendorf2014
+      title: "Pancreatic head carcinoma and vascular endothelial growth factor (VEGF-A) concentration in portal blood"
+      first_author: Hogendorf
+      year: 2014
+      doi: "10.5114/aoms.2014.42581"
+    category: clinical_range
+    tags: [vegf, angiogenesis]
+
+  - bound_id: clinical_lactate_range
+    description: >
+      Intratumoral lactate concentration range in PDAC tumors.
+    lower: 2000.0
+    upper: 40000.0
+    units: uM
+    rationale: >
+      Halbrook 2018 (HR-MAS NMR, human PDAC): lactate 244 +/- 155% of
+      healthy tissue. With normal pancreas lactate ~1-2 mM, this implies
+      PDAC lactate ~2.4-8 mM at diagnosis. Walenta 2004 (cross-tumor
+      bioluminescence): lactate up to 40 umol/g in aggressive tumors.
+      Range 2-40 mM spans early PDAC (~2.4 mM) to highly glycolytic
+      advanced tumors. Lower bound reduced from 5 to 2 mM to accommodate
+      the PDAC-specific Halbrook data showing wide variance (155% SD).
+    evidence_snippet: >
+      In a global analysis of all patient samples, lactate levels rose
+      to 244 ± 155% of healthy tissue (p = 0.02)
+    primary_data_source:
+      source_tag: Halbrook2018
+      title: "HR-MAS MRS of the pancreas reveals reduced lipid and elevated lactate and taurine associated with early pancreatic cancer"
+      first_author: Halbrook
+      year: 2018
+      doi: "10.1002/jmri.24611"
+    secondary_data_source:
+      source_tag: Walenta2004
+      title: "Lactate in solid malignant tumors: potential basis of a metabolic classification in clinical oncology"
+      first_author: Walenta
+      year: 2004
+      doi: null
+    category: clinical_range
+    tags: [lactate, metabolism]
+
+  - bound_id: clinical_hif_range
+    description: >
+      HIF-1a activity level (dimensionless Hill function) in PDAC.
+    lower: 0.5
+    upper: 1.0
+    units: dimensionless
+    rationale: >
+      Derived from pO2 data via model Hill function. Koong 2000: PDAC
+      median tumor pO2 ranged 0-5.3 mmHg. The model computes HIF as an
+      inverse Hill: HIF = 1 / (1 + (pO2/pO2_50)^n) with pO2_50 ~5 mmHg.
+      At pO2 = 5.3 mmHg: HIF ~0.49; at pO2 = 2 mmHg: HIF ~0.86; at
+      pO2 = 0: HIF = 1.0. So HIF should be >= 0.5 for most PDAC tumors.
+      Shibaji 2003: 40% of PDAC specimens showed HIF-1a IHC positivity,
+      confirming widespread HIF activation in PDAC.
+    evidence_snippet: >
+      The median pO2 values for the tumor ranged between 0 and 5.3
+      mm Hg and the median values for the normal pancreas ranged
+      between 24.3 and 92.7 mm Hg
+    primary_data_source:
+      source_tag: Koong2000
+      title: "Pancreatic tumors show high levels of hypoxia"
+      first_author: Koong
+      year: 2000
+      doi: "10.1016/S0360-3016(00)00803-8"
+    secondary_data_source:
+      source_tag: Shibaji2003
+      title: "Prognostic significance of HIF-1 alpha overexpression in human pancreatic cancer"
+      first_author: Shibaji
+      year: 2003
+      doi: null
+    category: clinical_range
+    tags: [hif, hypoxia]
+
+  # ===== cell_composition =====
+
+  - bound_id: caf_cancer_ratio_range
+    description: >
+      CAF to cancer cell ratio at PDAC diagnosis.
+      PDAC is one of the most stromal-dense cancers.
+    lower: 1.0
+    upper: 5.0
+    units: dimensionless
+    rationale: >
+      Erkan 2012: carcinoma cells are often < 20% of tumor bed, implying
+      stroma > 80%. Elyada 2019 scRNA-seq: CAFs are a dominant stromal
+      population alongside immune cells and ECM. If cancer cells are
+      10-20% and CAFs are 20-50% of total cells, ratio is 1-5:1.
+      Note: no single study directly reports this ratio; it is inferred
+      from stromal fraction and cellular composition data.
+    evidence_snippet: >
+      The fraction of carcinoma cells within the tumor bed is often
+      less than 20% in patients with PDAC
+    primary_data_source:
+      source_tag: Erkan2012
+      title: "The role of stroma in pancreatic cancer: diagnostic and therapeutic implications"
+      first_author: Erkan
+      year: 2012
+      doi: "10.1038/nrgastro.2012.115"
+    category: cell_composition
+    tags: [caf, stroma]
+
+  - bound_id: mycaf_fraction_min
+    description: >
+      Minimum myCAF fraction of total activated CAFs at diagnosis.
+    lower: 0.40
+    units: dimensionless
+    rationale: >
+      Elyada 2019 (KPC model, flow cytometry, n=20): myCAFs were
+      45.3 +/- 4.1% of PDPN+ CAFs. Hosein 2019 (KIC model, scRNA-seq):
+      myofibroblast-like FB3 was 53.5% in late-stage tumors. A floor of
+      40% is conservative relative to both measurements.
+    evidence_snippet: >
+      In KPC tumors, proportions of CAF subtypes from the PDPN-positive
+      population, as measured by flow cytometry analysis (n=20), were:
+      iCAFs 44.4 +/- 3.9%, apCAFs 10.3 +/- 1.25%, myCAFs 45.3 +/- 4.1%
+    primary_data_source:
+      source_tag: Elyada2019
+      title: "Cross-Species Single-Cell Analysis of Pancreatic Ductal Adenocarcinoma Reveals Antigen-Presenting Cancer-Associated Fibroblasts"
+      first_author: Elyada
+      year: 2019
+      doi: "10.1158/2159-8290.CD-19-0528"
+    category: cell_composition
+    tags: [mycaf, caf, stroma]
+
+  - bound_id: icaf_fraction_range
+    description: >
+      Range of iCAF fraction of total activated CAFs at diagnosis.
+    lower: 0.20
+    upper: 0.65
+    units: dimensionless
+    rationale: >
+      Elyada 2019 (KPC model, flow cytometry, n=20): iCAFs were
+      44.4 +/- 3.9% of PDPN+ CAFs. Range of 20-65% accommodates
+      inter-patient and model-specific variability while keeping iCAFs
+      as a substantial population. The lower bound is conservative
+      (about mean minus 6 SD) to avoid false positives.
+    evidence_snippet: >
+      In KPC tumors, proportions of CAF subtypes from the PDPN-positive
+      population, as measured by flow cytometry analysis (n=20), were:
+      iCAFs 44.4 +/- 3.9%, apCAFs 10.3 +/- 1.25%, myCAFs 45.3 +/- 4.1%
+    primary_data_source:
+      source_tag: Elyada2019
+      title: "Cross-Species Single-Cell Analysis of Pancreatic Ductal Adenocarcinoma Reveals Antigen-Presenting Cancer-Associated Fibroblasts"
+      first_author: Elyada
+      year: 2019
+      doi: "10.1158/2159-8290.CD-19-0528"
+    category: cell_composition
+    tags: [icaf, caf, stroma]
+
+  - bound_id: apcaf_fraction_max
+    description: >
+      Maximum apCAF fraction of total activated CAFs at diagnosis.
+      apCAFs are a minority subtype.
+    upper: 0.25
+    units: dimensionless
+    rationale: >
+      Elyada 2019 (KPC model, flow cytometry, n=20): apCAFs were
+      10.3 +/- 1.25% of PDPN+ CAFs, the smallest subtype. A ceiling
+      of 25% ensures apCAFs remain a minority. Values above this
+      would indicate an unrealistic apCAF expansion.
+    evidence_snippet: >
+      In KPC tumors, proportions of CAF subtypes from the PDPN-positive
+      population, as measured by flow cytometry analysis (n=20), were:
+      iCAFs 44.4 +/- 3.9%, apCAFs 10.3 +/- 1.25%, myCAFs 45.3 +/- 4.1%
+    primary_data_source:
+      source_tag: Elyada2019
+      title: "Cross-Species Single-Cell Analysis of Pancreatic Ductal Adenocarcinoma Reveals Antigen-Presenting Cancer-Associated Fibroblasts"
+      first_author: Elyada
+      year: 2019
+      doi: "10.1158/2159-8290.CD-19-0528"
+    category: cell_composition
+    tags: [apcaf, caf, stroma]
+
+  - bound_id: m2_m1_ratio_range
+    description: >
+      M2:M1 macrophage ratio at PDAC diagnosis.
+    lower: 1.0
+    upper: 10.0
+    units: dimensionless
+    rationale: >
+      Ino 2013 (n=212 resected PDCs): IHC for CD68/HLA-DR (M1) and
+      CD163/CD204 (M2). M2 predominant in 78% of cases; M1 predominant
+      only in non-cancerous inflammatory regions. A ratio < 1 would
+      indicate an immunologically hot tumor.
+    evidence_snippet: >
+      In 78% of the cases, M2 were predominant among tumour-infiltrating
+      macrophages. In contrast, M1 infiltrated chronic pancreatitis
+      (non-cancerous pancreas) predominantly.
+    primary_data_source:
+      source_tag: Ino2013
+      title: "Immune cell infiltration as an indicator of the immune microenvironment of pancreatic cancer"
+      first_author: Ino
+      year: 2013
+      doi: "10.1038/bjc.2013.32"
+    category: cell_composition
+    tags: [macrophage, m1, m2, polarization]
+
+  - bound_id: cd8_exhaustion_fraction_range
+    description: >
+      Range of CD8 exhaustion fraction at PDAC diagnosis.
+    lower: 0.10
+    upper: 0.80
+    units: dimensionless
+    rationale: >
+      Shen 2017 (n=94 resected PDACs): PD-1+ fraction of CD8+ TILs
+      mean 30.62 +/- 16.80% (range across patients ~14-47% at +/-1 SD).
+      Widened to 10-80% for structural flexibility across the population.
+    evidence_snippet: >
+      the level of PD-1 expression on CD8+ cells (mean ± SD %) was
+      30.62 ± 16.80% in tumour tissues and 9.35 ± 6.60% in adjacent
+      non-tumour tissues
+    primary_data_source:
+      source_tag: Shen2017
+      title: "Prognostic value of programmed cell death protein 1 expression on CD8+ T lymphocytes in pancreatic cancer"
+      first_author: Shen
+      year: 2017
+      doi: "10.1038/s41598-017-08479-9"
+    category: cell_composition
+    tags: [cd8, exhaustion]
+
+  - bound_id: treg_fraction_min
+    description: >
+      Minimum Treg fraction of total T cells at PDAC diagnosis.
+    lower: 0.01
+    units: dimensionless
+    rationale: >
+      Hiraoka 2006 (n=198 PDACs): average FOXP3+ TR prevalence in
+      CD4+ T cells was 34.6%. Floor of 1% of all T cells is very
+      conservative.
+    evidence_snippet: >
+      Patients with pancreatic cancers were divided into two groups of
+      high TR (n = 94) and low TR (n = 104), representing higher and
+      lower than average (34.6%) prevalence of TR in CD4+ T cells
+    primary_data_source:
+      source_tag: Hiraoka2006
+      title: "Prevalence of FOXP3+ Regulatory T Cells Increases During the Progression of Pancreatic Ductal Adenocarcinoma and Its Premalignant Lesions"
+      first_author: Hiraoka
+      year: 2006
+      doi: "10.1158/1078-0432.CCR-06-0369"
+    category: cell_composition
+    tags: [treg, t_cell]
+
+  - bound_id: tumor_diameter_range
+    description: >
+      Tumor diameter at diagnosis (derived from V_T assuming sphere).
+    lower: 2.5
+    upper: 4.0
+    units: cm
+    rationale: >
+      AJCC 8th edition: T2 = 2-4 cm. Takahashi 2018 (n=11,707 NCDB):
+      83% of PDACs are > 2 cm at presentation, median in T2 range.
+      Model default initial_tumour_diameter = 3.2 cm.
+    evidence_snippet: >
+      We identified 11,707 patients: 9,722 patients with tumors >2 cm
+      and 1,985 with tumors ≤2 cm. The median survival for patients
+      with tumors ≤2 cm was 30.6 months compared to 20.5 months for
+      those whose tumors were >2 cm
+    primary_data_source:
+      source_tag: Takahashi2018
+      title: "Correlation of tumor size and survival in pancreatic cancer"
+      first_author: Takahashi
+      year: 2018
+      doi: "10.21037/jgo.2018.08.06"
+    category: cell_composition
+    tags: [tumor, volume, diameter]
+
+  # ===== temporal_dynamics =====
+
+  - bound_id: tumor_dip_tolerance
+    description: >
+      Maximum fractional dip in C1 during untreated progression.
+      Tumor should grow monotonically; small numerical dips tolerated.
+    lower: 0.9
+    units: dimensionless
+    rationale: >
+      Haeno 2012 established PDAC growth is exponential from initiation
+      to clinical detection with no spontaneous regression. A dip > 10%
+      below starting value indicates an unphysical transient regression.
+    evidence_snippet: >
+      We found that pancreatic cancer growth is initially exponential.
+      The exponential model had a better fit than the linear model in
+      71% of the cases, with a median R2 of 0.63 (0.24–0.88).
+    primary_data_source:
+      source_tag: Haeno2012
+      title: "Computational Modeling of Pancreatic Cancer Reveals Kinetics of Metastasis Suggesting Optimum Treatment Strategies"
+      first_author: Haeno
+      year: 2012
+      doi: "10.1016/j.cell.2011.11.060"
+    category: temporal_dynamics
+    tags: [tumor, monotonicity]
+
+  - bound_id: exhaustion_worsening_tolerance
+    description: >
+      Maximum allowed improvement in CD8 exhaustion fraction during
+      90-day untreated progression.
+    upper: 0.05
+    units: dimensionless
+    rationale: >
+      Wherry 2011: chronic antigen exposure drives progressive,
+      hierarchical T cell exhaustion. Without treatment intervention,
+      exhaustion fraction should not improve. Allow 5% tolerance for
+      numerical noise.
+    evidence_snippet: >
+      T cell exhaustion is a state of T cell dysfunction that arises
+      during many chronic infections and cancer. As infection progresses
+      and T cell stimulation continues, T cells lose effector functions
+      in a hierarchical manner and become exhausted
+    primary_data_source:
+      source_tag: Wherry2011
+      title: "T cell exhaustion"
+      first_author: Wherry
+      year: 2011
+      doi: "10.1038/ni.2035"
+    category: temporal_dynamics
+    tags: [cd8, exhaustion, progression]
+
+  - bound_id: lactate_floor_progression
+    description: >
+      Minimum lactate at any point during untreated progression.
+      Lactate should stay well above normal tissue levels.
+    lower: 1000.0
+    units: uM
+    rationale: >
+      Halbrook 2018 (HR-MAS NMR, human PDAC tissue): lactate elevated to
+      244 +/- 155% of healthy tissue. Even at the low end of that range
+      (~90% elevation), PDAC lactate remains well above normal tissue
+      (~1-2 mM). Tumor lactate should remain elevated during progression
+      as Warburg metabolism persists. 1 mM floor is conservative.
+    evidence_snippet: >
+      In a global analysis of all patient samples, lactate levels rose
+      to 244 ± 155% of healthy tissue (p = 0.02)
+    primary_data_source:
+      source_tag: Halbrook2018
+      title: "HR-MAS MRS of the pancreas reveals reduced lipid and elevated lactate and taurine associated with early pancreatic cancer"
+      first_author: Halbrook
+      year: 2018
+      doi: "10.1002/jmri.24611"
+    category: temporal_dynamics
+    tags: [lactate, progression]
+
+  - bound_id: lactate_blockade_clearance_fraction
+    description: >
+      Maximum fraction of baseline lactate remaining after blocking
+      lactate production (k_lac_Csec = 0).
+    upper: 0.1
+    units: dimensionless
+    rationale: >
+      Brand 2016: LDHA knockout in Panc02-H7 pancreatic adenocarcinoma
+      cells resulted in strongly diminished lactate production. With the
+      main source blocked, residual should be < 10% of baseline.
+    evidence_snippet: >
+      Ldha knockout in the pancreatic adenocarcinoma cell line Panc02-H7
+      resulted in no detectable LDHA protein expression, strongly
+      diminished lactate production, and similar proliferation in vitro
+    primary_data_source:
+      source_tag: Brand2016
+      title: "LDHA-Associated Lactic Acid Production Blunts Tumor Immunosurveillance by T and NK Cells"
+      first_author: Brand
+      year: 2016
+      doi: "10.1016/j.cmet.2016.08.011"
+    category: temporal_dynamics
+    tags: [lactate, perturbation]
+
+  - bound_id: tumor_no_regression_tolerance
+    description: >
+      Minimum ratio of C1_min / C1_d0 during untreated progression.
+      Allows 1% numerical tolerance.
+    lower: 0.99
+    units: dimensionless
+    rationale: >
+      Haeno 2012: PDAC growth is exponential with no spontaneous
+      regression phase. Allow 1% tolerance for solver numerical noise.
+    evidence_snippet: >
+      We found that pancreatic cancer growth is initially exponential.
+      The exponential model had a better fit than the linear model in
+      71% of the cases, with a median R2 of 0.63 (0.24–0.88).
+    primary_data_source:
+      source_tag: Haeno2012
+      title: "Computational Modeling of Pancreatic Cancer Reveals Kinetics of Metastasis Suggesting Optimum Treatment Strategies"
+      first_author: Haeno
+      year: 2012
+      doi: "10.1016/j.cell.2011.11.060"
+    category: temporal_dynamics
+    tags: [tumor, monotonicity]
+
+  - bound_id: ecm_concentration_stability
+    description: >
+      Range of ECM concentration ratio (d90/d0) during progression.
+      ECM concentration (ECM/V_T) should be roughly stable.
+      This is a structural guard — no direct longitudinal ECM data exists.
+    lower: 0.5
+    upper: 1.5
+    units: dimensionless
+    rationale: >
+      Structural guard: no direct longitudinal ECM measurements in PDAC
+      exist over 90 days. However, the persistent desmoplastic phenotype
+      argues against dramatic changes in ECM concentration. Erkan 2012:
+      desmoplasia starts around precancerous lesions and persists through
+      progression, implying PSC-driven ECM deposition scales roughly with
+      tumor growth. The 0.5-1.5x range catches model bugs (e.g., ECM
+      collapsing or exploding) while allowing moderate remodeling dynamics.
+    evidence_snippet: >
+      Desmoplasia (abundant fibrotic stroma) is a typical feature of
+      PDAC in humans, and stromal activation commonly starts around
+      precancerous lesions
+    primary_data_source:
+      source_tag: Erkan2012
+      title: "The role of stroma in pancreatic cancer: diagnostic and therapeutic implications"
+      first_author: Erkan
+      year: 2012
+      doi: "10.1038/nrgastro.2012.115"
+    category: temporal_dynamics
+    tags: [ecm, stroma, progression]
+
+  # ===== treatment_response =====
+
+  - bound_id: ecm_treatment_tolerance
+    description: >
+      Maximum ECM ratio (treated / untreated) for GVAX+nivo.
+      Immunotherapy has no direct effect on ECM deposition.
+      This is a structural guard — no direct ECM measurement under
+      GVAX+nivo exists.
+    upper: 1.5
+    units: dimensionless
+    rationale: >
+      Structural guard: no study directly measures ECM changes under
+      GVAX+nivolumab in PDAC. The bound encodes mechanistic reasoning:
+      checkpoint inhibitors target PD-1/PD-L1 on T cells, not PSCs/CAFs.
+      PSC-driven ECM deposition is regulated by TGFb/PDGF (Erkan 2012),
+      not immune checkpoints. Indirect effects (e.g., IFNg from activated
+      T cells modulating CAF phenotype) could slightly alter ECM, but
+      should not cause > 50% divergence from untreated trajectory.
+    evidence_snippet: >
+      Desmoplasia (abundant fibrotic stroma) is a typical feature of
+      PDAC in humans, and stromal activation commonly starts around
+      precancerous lesions
+    primary_data_source:
+      source_tag: Erkan2012
+      title: "The role of stroma in pancreatic cancer: diagnostic and therapeutic implications"
+      first_author: Erkan
+      year: 2012
+      doi: "10.1038/nrgastro.2012.115"
+    category: treatment_response
+    tags: [ecm, treatment, gvax]
+
+  - bound_id: checkpoint_fold_increase_min
+    description: >
+      Minimum fold-increase in k_C_Tcell_eff after nivolumab.
+      PD-1 blockade should measurably release T cell killing.
+    lower: 2.0
+    units: dimensionless
+    rationale: >
+      Hui 2017: PD-1 engagement reduces IL-2 secretion by 63% in vitro,
+      implying ~2.7x suppression. Blocking PD-1 should therefore restore
+      at least 2-fold function. In vivo effects may be larger due to
+      compound proliferative expansion, but direct measurements do not
+      support fold-changes above ~3-5x for the checkpoint alone.
+    evidence_snippet: >
+      PD-1+ Jurkat cells stimulated by antigen-loaded PD-L1High Raji B
+      cells secreted significantly less interleukin-2 (IL-2) than those
+      stimulated with antigen-loaded PD-L1-parental Raji B cells
+    primary_data_source:
+      source_tag: Hui2017
+      title: "T cell costimulatory receptor CD28 is a primary target for PD-1-mediated inhibition"
+      first_author: Hui
+      year: 2017
+      doi: "10.1126/science.aaf1292"
+    category: treatment_response
+    tags: [nivolumab, checkpoint, killing]
+
+  # ===== qss_consistency =====
+
+  - bound_id: pO2_round_trip_tolerance
+    description: >
+      Maximum relative error in pO2 QSS round-trip recomputation.
+    upper: 0.01
+    units: dimensionless
+    rationale: >
+      pO2 is computed by a QSS algebraic equation (hypoxia_module.m).
+      Recomputing from simulation outputs should match to within 1%
+      relative error. This is a numerical consistency check, not a
+      biological claim.
+    evidence_snippet: >
+      Numerical consistency check: QSS algebraic equation round-trip
+      recomputation tolerance. No biological source required.
+    category: qss_consistency
+    tags: [pO2, qss, validation]
+
+  - bound_id: glucose_ratio_range
+    description: >
+      Range for glucose QSS sanity check ratio (sim / no_HIF_calc).
+      HIF amplifies glucose consumption, so sim <= no_HIF.
+    lower: 0.15
+    upper: 1.000001
+    units: dimensionless
+    rationale: >
+      Semenza 2010: HIF-1 upregulates GLUT1, hexokinase, and LDHA,
+      amplifying glycolytic flux 2-10x. The 0.15 lower bound implies
+      up to ~6.7x HIF amplification. Values outside (0.15, 1.0]
+      indicate a QSS formula transcription error.
+    evidence_snippet: >
+      HIF-1 plays a key role in the reprogramming of cancer metabolism
+      by activating transcription of genes encoding glucose transporters
+      and glycolytic enzymes, which take up glucose and convert it to
+      lactate
+    primary_data_source:
+      source_tag: Semenza2010
+      title: "HIF-1: upstream and downstream of cancer metabolism"
+      first_author: Semenza
+      year: 2010
+      doi: "10.1016/j.gde.2009.10.009"
+    category: qss_consistency
+    tags: [glucose, qss, validation]

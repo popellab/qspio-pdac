@@ -22,12 +22,21 @@ import json
 import re
 import csv
 import math
+import sys
 import pytest
 import subprocess
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).parent.parent.parent
+
+# Make metadata package importable from repo root.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from metadata.qualitative_bounds import load_bounds  # noqa: E402
+
+BOUNDS = load_bounds()
 HELPER_SCRIPT = Path(__file__).parent / "test_qualitative_behaviors_helper.m"
 SIM_OUTPUT_CACHE = REPO_ROOT / "tests" / "scenarios" / ".sim_outputs.json"
 
@@ -304,8 +313,9 @@ class TestBaselineTME:
         cd8_exh = base.get("CD8_exh", float("nan"))
         _skip_if_nan(cd8, cd8_exh)
         frac = _exh_fraction(cd8, cd8_exh)
-        assert frac > 0.15, (
-            f"Exhaustion fraction ({frac:.2f}) should be > 0.15. "
+        threshold = BOUNDS["cd8_exhaustion_fraction_min_diagnosis"].lower
+        assert frac > threshold, (
+            f"Exhaustion fraction ({frac:.2f}) should be > {threshold}. "
             f"PDAC has high baseline T cell dysfunction."
         )
 
@@ -323,8 +333,9 @@ class TestBaselineTME:
         treg = base.get("Treg", float("nan"))
         _skip_if_nan(cd8, treg)
         ratio = cd8 / max(treg, 1)
-        assert ratio < 10, (
-            f"CD8:Treg ratio ({ratio:.2f}) should be < 10. "
+        threshold = BOUNDS["cd8_treg_ratio_max_diagnosis"].upper
+        assert ratio < threshold, (
+            f"CD8:Treg ratio ({ratio:.2f}) should be < {threshold}. "
             f"Clinical target is <5; SBI calibration will tighten. "
             f"PDAC has suppressive Treg infiltration."
         )
@@ -353,8 +364,9 @@ class TestBaselineTME:
         v_t = base.get("V_T", float("nan"))
         _skip_if_nan(c1, v_t)
         sf = _stromal_fraction(c1, v_t, vol_cell_mL)
-        assert sf > 0.4, (
-            f"Stromal fraction ({sf:.2f}) should be > 0.4. "
+        threshold = BOUNDS["stromal_fraction_min_diagnosis"].lower
+        assert sf > threshold, (
+            f"Stromal fraction ({sf:.2f}) should be > {threshold}. "
             f"PDAC is characteristically desmoplastic."
         )
 
@@ -370,8 +382,9 @@ class TestBaselineTME:
         mcdc2 = base.get("mcDC2", float("nan"))
         _skip_if_nan(cdc1, cdc2, mcdc1, mcdc2)
         ratio = _maturation_ratio(cdc1, cdc2, mcdc1, mcdc2)
-        assert ratio < 0.5, (
-            f"APC maturation ratio ({ratio:.2f}) should be < 0.5. "
+        threshold = BOUNDS["apc_maturation_max_diagnosis"].upper
+        assert ratio < threshold, (
+            f"APC maturation ratio ({ratio:.2f}) should be < {threshold}. "
             f"PDAC TME suppresses DC maturation."
         )
 
@@ -383,8 +396,9 @@ class TestBaselineTME:
         """
         pO2 = base.get("pO2", float("nan"))
         _skip_if_nan(pO2)
-        assert pO2 < 50, (
-            f"Tumor pO2 ({pO2:.1f} mmHg) should be < 50 mmHg (normal pancreas). "
+        threshold = BOUNDS["pO2_max_diagnosis"].upper
+        assert pO2 < threshold, (
+            f"Tumor pO2 ({pO2:.1f} mmHg) should be < {threshold} mmHg (normal pancreas). "
             f"PDAC is severely hypoxic."
         )
 
@@ -396,8 +410,9 @@ class TestBaselineTME:
         """
         glc = base.get("glc", float("nan"))
         _skip_if_nan(glc)
-        assert glc < 1225, (
-            f"Tumor glucose ({glc:.0f} uM) should be < 1225 uM (normal tissue). "
+        threshold = BOUNDS["glucose_max_diagnosis"].upper
+        assert glc < threshold, (
+            f"Tumor glucose ({glc:.0f} uM) should be < {threshold} uM (normal tissue). "
             f"Warburg effect depletes intratumoral glucose."
         )
 
@@ -426,9 +441,9 @@ class TestBaselineTME:
         """
         lactate = base.get("lactate", float("nan"))
         _skip_if_nan(lactate)
-        # > 1000 uM (1 mM) is a very loose threshold; normal tissue is ~1-2 mM
-        assert lactate > 1000, (
-            f"Tumor lactate ({lactate:.0f} uM) should be > 1000 uM. "
+        threshold = BOUNDS["lactate_min_diagnosis"].lower
+        assert lactate > threshold, (
+            f"Tumor lactate ({lactate:.0f} uM) should be > {threshold} uM. "
             f"Warburg effect elevates intratumoral lactate."
         )
 
@@ -459,9 +474,10 @@ class TestTemporalDynamics:
             f"C1 should increase: d0={c1_d0:.2e}, d90={c1_d90:.2e}. "
             f"Untreated PDAC does not spontaneously regress."
         )
-        # Check no significant dip (> 10% below starting value)
+        # Check no significant dip (below tolerance fraction of starting value)
         if not math.isnan(c1_min):
-            assert c1_min > 0.9 * c1_d0, (
+            dip_tol = BOUNDS["tumor_dip_tolerance"].lower
+            assert c1_min > dip_tol * c1_d0, (
                 f"C1 dipped to {c1_min:.2e} (d0={c1_d0:.2e}). "
                 f"Tumor should not transiently shrink without treatment."
             )
@@ -493,8 +509,9 @@ class TestTemporalDynamics:
         _skip_if_nan(cd8_d0, exh_d0, cd8_d90, exh_d90)
         frac_d0 = _exh_fraction(cd8_d0, exh_d0)
         frac_d90 = _exh_fraction(cd8_d90, exh_d90)
-        # Allow small decrease (5%) — we're checking the trend, not exact values
-        assert frac_d90 >= frac_d0 - 0.05, (
+        # Allow small decrease — we're checking the trend, not exact values
+        tol = BOUNDS["exhaustion_worsening_tolerance"].upper
+        assert frac_d90 >= frac_d0 - tol, (
             f"Exhaustion should not improve: d0={frac_d0:.2f}, d90={frac_d90:.2f}. "
             f"Chronic antigen drives progressive dysfunction."
         )
@@ -510,8 +527,9 @@ class TestTemporalDynamics:
         lac_d0 = prog_d0.get("lactate", float("nan"))
         lac_d90 = prog_d90.get("lactate", float("nan"))
         _skip_if_nan(lac_d0, lac_d90)
-        assert lac_d90 > 1000, (
-            f"Lactate at d90 ({lac_d90:.0f} uM) should remain > 1000 uM. "
+        threshold = BOUNDS["lactate_floor_progression"].lower
+        assert lac_d90 > threshold, (
+            f"Lactate at d90 ({lac_d90:.0f} uM) should remain > {threshold} uM. "
             f"Tumor lactate should stay elevated even as glucose depletes."
         )
 
@@ -786,8 +804,9 @@ class TestDirectionalPerturbations:
         pert_lac = pert.get("lactate", float("nan"))
         _skip_if_nan(pert_lac)
         base_lac = sim_outputs.get("base", {}).get("lactate", float("nan"))
-        assert pert_lac < base_lac * 0.1, (
-            f"Lactate should drop >90% without production: "
+        clearance_frac = BOUNDS["lactate_blockade_clearance_fraction"].upper
+        assert pert_lac < base_lac * clearance_frac, (
+            f"Lactate should drop >{(1-clearance_frac):.0%} without production: "
             f"perturbed={pert_lac:.0f} uM, baseline={base_lac:.0f} uM "
             f"(ratio={pert_lac/base_lac:.2%})"
         )
@@ -1352,29 +1371,24 @@ class TestHillFunctionIQR:
 # TIER 8: Clinical species range tests
 # ===========================================================================
 
-# Expected clinical ranges for key species at baseline (diagnosis).
-# These are order-of-magnitude bounds from PDAC literature. A species
-# outside its range likely indicates a parameter calibration error
-# propagating through the model.
-CLINICAL_RANGES: dict[str, dict] = {
-    "pO2": {
-        "lo": 1.0, "hi": 10.0, "units": "mmHg",
-        "ref": "Koong 2000: median 2.7 mmHg (range 0.3-15) in PDAC",
-    },
-    "VEGF": {
-        "lo": 1_000, "hi": 200_000, "units": "pg/mL",
-        "ref": "Compartment-average: serum 100-400 pg/mL, TME elevated. "
-               "Local peri-vascular concentrations 10-100x higher (Jain 2005).",
-    },
-    "lactate": {
-        "lo": 5_000, "hi": 40_000, "units": "uM",
-        "ref": "Walenta 2004: 10-40 mM (10000-40000 uM) in solid tumors",
-    },
-    "HIF": {
-        "lo": 0.5, "hi": 1.0, "units": "dimensionless",
-        "ref": "HIF-1a stabilized in hypoxic PDAC TME (pO2 < 10 mmHg)",
-    },
+# Clinical ranges derived from BOUNDS YAML.
+# Maps species name -> bound_id for the clinical range.
+_CLINICAL_RANGE_MAP: dict[str, str] = {
+    "pO2": "clinical_pO2_range",
+    "VEGF": "clinical_vegf_range",
+    "lactate": "clinical_lactate_range",
+    "HIF": "clinical_hif_range",
 }
+
+CLINICAL_RANGES: dict[str, dict] = {}
+for _species, _bid in _CLINICAL_RANGE_MAP.items():
+    _b = BOUNDS[_bid]
+    CLINICAL_RANGES[_species] = {
+        "lo": _b.lower,
+        "hi": _b.upper,
+        "units": _b.units,
+        "ref": _b.rationale.strip(),
+    }
 
 
 @pytest.mark.slow
@@ -1454,7 +1468,8 @@ class TestQSSConsistency:
         pO2_calc = pO2_normal * K / (K + k_O2_demand * cell_demand * vascular_quality)
 
         rel_err = abs(pO2_calc - pO2_sim) / max(abs(pO2_sim), 1e-30)
-        assert rel_err < 0.01, (
+        tol = BOUNDS["pO2_round_trip_tolerance"].upper
+        assert rel_err < tol, (
             f"pO2 QSS round-trip error: calc={pO2_calc:.4f}, sim={pO2_sim:.4f}, "
             f"rel_err={rel_err:.4e}. "
             f"Inputs: K={K:.2e}, cell_demand={cell_demand:.2e}, "
@@ -1499,10 +1514,11 @@ class TestQSSConsistency:
         # and both should be in the same order of magnitude
         ratio = glc_sim / glc_no_hif if glc_no_hif > 0 else float("nan")
         _skip_if_nan(ratio)
-        assert 0.15 < ratio <= 1.0 + 1e-6, (
+        glc_bounds = BOUNDS["glucose_ratio_range"]
+        assert glc_bounds.lower < ratio <= glc_bounds.upper, (
             f"Glucose QSS sanity check: sim={glc_sim:.1f}, no_HIF={glc_no_hif:.1f}, "
-            f"ratio={ratio:.3f}. Expected ratio in (0.15, 1.0] — HIF amplifies "
-            f"consumption so sim <= no_HIF."
+            f"ratio={ratio:.3f}. Expected ratio in ({glc_bounds.lower}, {glc_bounds.upper}] — "
+            f"HIF amplifies consumption so sim <= no_HIF."
         )
 
 
@@ -1740,8 +1756,9 @@ class TestCellComposition:
         cancer = base.get("C_total", float("nan"))
         _skip_if_nan(caf, cancer)
         ratio = caf / cancer
-        assert 1.0 <= ratio <= 5.0, (
-            f"CAF:cancer ratio = {ratio:.1f}:1, expected [1, 5]:1. "
+        b = BOUNDS["caf_cancer_ratio_range"]
+        assert b.lower <= ratio <= b.upper, (
+            f"CAF:cancer ratio = {ratio:.1f}:1, expected [{b.lower}, {b.upper}]:1. "
             f"CAFs={caf:.2e}, cancer={cancer:.2e}"
         )
 
@@ -1759,8 +1776,9 @@ class TestCellComposition:
         total = base.get("aPSC_total", float("nan"))
         _skip_if_nan(mycaf, total)
         frac = mycaf / total
-        assert frac > 0.50, (
-            f"myCAF fraction = {frac:.0%}, expected >50%. "
+        threshold = BOUNDS["mycaf_fraction_min"].lower
+        assert frac > threshold, (
+            f"myCAF fraction = {frac:.0%}, expected >{threshold:.0%}. "
             f"myCAF={mycaf:.2e}, total CAF={total:.2e}"
         )
 
@@ -1779,8 +1797,9 @@ class TestCellComposition:
         m2 = base.get("Mac_M2", float("nan"))
         _skip_if_nan(m1, m2)
         ratio = m2 / m1
-        assert 1.0 < ratio < 10.0, (
-            f"M2:M1 ratio = {ratio:.1f}:1, expected (1, 10):1. "
+        b = BOUNDS["m2_m1_ratio_range"]
+        assert b.lower < ratio < b.upper, (
+            f"M2:M1 ratio = {ratio:.1f}:1, expected ({b.lower}, {b.upper}):1. "
             f"M1={m1:.2e}, M2={m2:.2e}"
         )
 
@@ -1798,8 +1817,9 @@ class TestCellComposition:
         cd8_exh = base.get("CD8_exh", float("nan"))
         _skip_if_nan(cd8, cd8_exh)
         frac = cd8_exh / (cd8 + cd8_exh)
-        assert 0.10 < frac < 0.80, (
-            f"CD8 exhaustion fraction = {frac:.0%}, expected (10%, 80%). "
+        b = BOUNDS["cd8_exhaustion_fraction_range"]
+        assert b.lower < frac < b.upper, (
+            f"CD8 exhaustion fraction = {frac:.0%}, expected ({b.lower:.0%}, {b.upper:.0%}). "
             f"CD8={cd8:.2e}, CD8_exh={cd8_exh:.2e}"
         )
 
@@ -1818,8 +1838,9 @@ class TestCellComposition:
         t_total = base.get("T_total", float("nan"))
         _skip_if_nan(treg, t_total)
         frac = treg / t_total
-        assert frac > 0.01, (
-            f"Treg fraction of T cells = {frac:.1%}, expected >1%. "
+        threshold = BOUNDS["treg_fraction_min"].lower
+        assert frac > threshold, (
+            f"Treg fraction of T cells = {frac:.1%}, expected >{threshold:.0%}. "
             f"Treg={treg:.2e}, T_total={t_total:.2e}"
         )
 
@@ -1836,9 +1857,10 @@ class TestCellComposition:
         vt = base.get("V_T", float("nan"))
         _skip_if_nan(vt)
         diam = 2 * (3 * vt / (4 * math.pi)) ** (1 / 3)
-        assert 2.5 < diam < 4.0, (
+        b = BOUNDS["tumor_diameter_range"]
+        assert b.lower < diam < b.upper, (
             f"Tumor diameter = {diam:.2f} cm (V_T={vt:.1f} mL), "
-            f"expected 2.5-4.0 cm at diagnosis"
+            f"expected {b.lower}-{b.upper} cm at diagnosis"
         )
 
 
@@ -1911,8 +1933,8 @@ class TestProgressionDirection:
         c1_min = prog.get("C1_min", float("nan"))
         c1_d0 = d0.get("C1", float("nan"))
         _skip_if_nan(c1_min, c1_d0)
-        # Allow 1% tolerance for numerical noise
-        assert c1_min >= c1_d0 * 0.99, (
+        tol = BOUNDS["tumor_no_regression_tolerance"].lower
+        assert c1_min >= c1_d0 * tol, (
             f"Tumor should not regress without treatment: "
             f"C1_min={c1_min:.2e}, C1_d0={c1_d0:.2e}"
         )
@@ -2003,6 +2025,29 @@ class TestTreatmentVsUntreated:
         assert treg_tx < treg_prog, (
             f"Treatment should reduce Tregs: "
             f"tx_d21={treg_tx:.2e}, untreated_d30={treg_prog:.2e}"
+        )
+
+    def test_treatment_does_not_worsen_ecm(self, sim_outputs):
+        """ECM should not be dramatically higher with treatment.
+
+        GVAX+nivo has no direct effect on fibroblasts or ECM deposition.
+        ECM may still increase under treatment (desmoplasia is not reversed
+        by immunotherapy), but it should not be much worse than untreated.
+        Allow up to 50% higher than untreated (tx_d21 vs prog_d30).
+        """
+        tx = sim_outputs.get("tx_d21", {})
+        prog = sim_outputs.get("prog_d30", {})
+        if not tx or not prog:
+            pytest.skip("Treatment comparison data not available")
+
+        ecm_tx = tx.get("ECM", float("nan"))
+        ecm_prog = prog.get("ECM", float("nan"))
+        _skip_if_nan(ecm_tx, ecm_prog)
+        ecm_tol = BOUNDS["ecm_treatment_tolerance"].upper
+        assert ecm_tx < ecm_tol * ecm_prog, (
+            f"Treatment should not dramatically worsen ECM: "
+            f"tx_d21={ecm_tx:.2e}, untreated_d30={ecm_prog:.2e} "
+            f"(ratio: {ecm_tx/ecm_prog:.2f}x)"
         )
 
 
@@ -2149,7 +2194,8 @@ class TestProgressionTimeSeries:
         conc0 = ecm0 / vt0
         conc90 = ecm90 / vt90
         ratio = conc90 / conc0
-        assert 0.5 < ratio < 1.5, (
+        b = BOUNDS["ecm_concentration_stability"]
+        assert b.lower < ratio < b.upper, (
             f"ECM concentration should be roughly stable: "
             f"d0={conc0:.2e}, d90={conc90:.2e} (ratio={ratio:.2f})"
         )
@@ -2235,8 +2281,9 @@ class TestTreatmentCascadeOrdering:
             pytest.skip("Baseline k_C_Tcell_eff is zero or negative")
 
         fold = k_tx / k_base
-        assert fold > 100, (
-            f"k_C_Tcell_eff should increase >100x with nivolumab: "
+        threshold = BOUNDS["checkpoint_fold_increase_min"].lower
+        assert fold > threshold, (
+            f"k_C_Tcell_eff should increase >{threshold:.0f}x with nivolumab: "
             f"baseline={k_base:.2e}, tx_d14={k_tx:.2e} (fold={fold:.0f}x)"
         )
 

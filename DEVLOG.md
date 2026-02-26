@@ -208,6 +208,26 @@ Fix: replaced the ad-hoc VEGF impairment factor (`/ (1 + f_VEGF_lac * VEGF/(VEGF
 
 Result: lactate now increases +6.3% during progression (26,255→27,902 µM). However, the higher lactate increases immunosuppression via H_lac_Teff, causing IFNg to marginally decrease -1.4% (new xfail, strict=False). This is biologically realistic: PDAC's metabolic immunosuppression offsets immune cell expansion. Suite: 114 passed, 2 xfailed (VEGF -3%, IFNg -1.4%).
 
+## 2026-02-26 — Qualitative bounds evidence audit
+
+Systematic audit of all bounds in `scenarios/qualitative_bounds.yaml` against their cited literature. Every bound now carries a required `evidence_snippet` (verbatim quote from the source). The Pydantic model (`metadata/qualitative_bounds.py`) was updated to make `evidence_snippet` a required field.
+
+**Three numerical corrections:**
+
+`checkpoint_fold_increase_min` lower 100→2.0. The original 100x fold-increase had zero literature support — it was an aspirational number, not an evidence-based bound. Hui 2017 (Science) shows PD-1 engagement reduces IL-2 secretion by ~63%, implying ~2.7x suppression. Blocking PD-1 restores ~2-3x function. The 100x value would have made the bound useless as a structural test (any working checkpoint implementation passes trivially).
+
+`mycaf_fraction_min` lower 0.50→0.40. The 50% floor sat exactly at the mean of Elyada 2019's measurement (45.3 ± 4.1%), meaning roughly half of valid parameter combinations would fail the bound by random noise. Reduced to 40% (~1 SD below mean) for a proper conservative floor.
+
+`clinical_lactate_range` lower 5000→2000 µM. Halbrook 2018 (HR-MAS NMR, human PDAC tissue) shows lactate at 244 ± 155% of healthy tissue. With normal pancreas ~1-2 mM, early PDAC could be as low as ~2.4 mM. The old 5 mM floor was from Walenta 2004's cross-tumor (non-PDAC) data.
+
+**Five reference upgrades to PDAC-specific sources.** The lactate bounds (3 of them) were all citing Walenta 2000/2004 cervical cancer data — replaced with Halbrook 2018 PDAC-specific HR-MAS NMR. The HIF range was citing Shibaji 2003 IHC (binary positive/negative) when the actual derivation goes through Koong 2000 pO2 electrode measurements → Hill function math. The VEGF range needed Holm 2016 TIF-to-plasma ratio data to justify the 1000-200,000 pg/mL compartment range (serum VEGF is only ~500 pg/mL).
+
+**Structural guard labels.** The two ECM bounds (`ecm_concentration_stability`, `ecm_treatment_tolerance`) had rationale that implied direct literature support, but no study measures ECM longitudinally in PDAC or under immunotherapy. Relabeled as structural guards with explicit mechanistic reasoning for why the bounds are still useful.
+
+**Two new bounds from Elyada 2019 CAF subtype data:** `icaf_fraction_range` [0.20, 0.65] and `apcaf_fraction_max` upper 0.25. These complement the existing `mycaf_fraction_min` to give the model structural constraints on all three CAF subtypes. The data is strong (flow cytometry, n=20 KPC tumors) and the bounds are conservative.
+
+Final state: 29 bounds (was 27), all with evidence_snippet, 0 duplicate IDs, 6 categories.
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.

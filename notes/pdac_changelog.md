@@ -662,3 +662,55 @@ Created `core/modules/metabolism_module.m` (~120 lines) — models tumor glucose
 **Assembly order**: APC_module unchanged. NK_module adds XCL1 species and overwrites `H_XCL1_cDC1` default from simbio_init.
 
 **Key references**: Hegde 2020 (PMID: 31932165), Broz 2014 (PMID: 25417636), Spranger 2017 (PMID: 28983061), Bottcher 2018 (PMID: 30185328).
+
+---
+
+## Qualitative Bounds Evidence Audit (Feb 2026)
+
+Systematic audit and update of `scenarios/qualitative_bounds.yaml` — the file encoding literature-backed biological thresholds for structural model validation. Every bound now carries a required `evidence_snippet` field with a verbatim quote from the cited source.
+
+### Schema change (metadata/qualitative_bounds.py)
+`evidence_snippet` changed from `Optional[str]` (default `None`) to required `str`. All bounds must now carry a verbatim quote from the primary source.
+
+### Evidence snippets added to all bounds
+Added `evidence_snippet` fields to all 27 original bounds by navigating to full-text papers (PMC, PubMed, AACR journals) and extracting verbatim quotes that support each bound's numerical value.
+
+### Numerical value corrections (3 bounds)
+
+**checkpoint_fold_increase_min** — lower bound 100 → 2.0:
+The original 100x fold-increase had no literature support. Hui 2017 (Science, doi:10.1126/science.aaf1292) shows PD-1 engagement reduces IL-2 secretion by ~63% in vitro, implying ~2.7x suppression. Blocking PD-1 should restore at least 2-fold function. Source changed from Topalian 2012 to Hui 2017.
+
+**mycaf_fraction_min** — lower bound 0.50 → 0.40:
+The original 50% floor sat at the boundary of the measurement (Elyada 2019: myCAFs 45.3 ± 4.1%). Reduced to 40% for a conservative floor approximately 1 SD below the mean. Source changed from Ogawa 2021 to Elyada 2019 (doi:10.1158/2159-8290.CD-19-0528).
+
+**clinical_lactate_range** — lower bound 5000 → 2000 µM:
+Halbrook 2018 (HR-MAS NMR, human PDAC tissue) shows lactate at 244 ± 155% of healthy tissue. With normal pancreas lactate ~1–2 mM, the low end of the PDAC range (~2.4 mM) falls below the previous 5 mM floor. Reduced to 2 mM to accommodate PDAC-specific variance.
+
+### Reference upgrades (PDAC-specific sources)
+
+| Bound | Old source | New source | Reason |
+|-------|-----------|------------|--------|
+| `lactate_min_diagnosis` | Walenta 2000 (cervical cancer) | Halbrook 2018 (PDAC HR-MAS NMR) | PDAC-specific data |
+| `lactate_floor_progression` | Walenta 2000 (cervical cancer) | Halbrook 2018 (PDAC HR-MAS NMR) | PDAC-specific data |
+| `clinical_lactate_range` | Walenta 2004 (cross-tumor) | Halbrook 2018 (primary) + Walenta 2004 (secondary) | PDAC-specific primary |
+| `clinical_hif_range` | Shibaji 2003 (IHC only) | Koong 2000 (primary, pO2 electrode) + Shibaji 2003 (secondary) | Quantitative pO2 → Hill function derivation |
+| `clinical_vegf_range` | Jain 2005 → Hogendorf 2014 | Holm 2016 (primary, TIF data) + Hogendorf 2014 (secondary) | TIF-to-plasma ratio justifies compartment range |
+
+### Rationale improvements (3 bounds)
+
+**ecm_concentration_stability**: Explicitly labeled as a structural guard — no direct longitudinal ECM measurements in PDAC exist over 90 days. The 0.5–1.5x range catches model bugs while the persistent desmoplastic phenotype argues against dramatic changes.
+
+**ecm_treatment_tolerance**: Explicitly labeled as a structural guard — no study directly measures ECM changes under GVAX+nivolumab. The bound encodes mechanistic reasoning: checkpoint inhibitors target PD-1/PD-L1, not PSCs/CAFs.
+
+**clinical_hif_range**: Now explicitly derives the 0.5–1.0 range from Koong 2000 pO2 data (0–5.3 mmHg) through the model's inverse Hill function: HIF = 1/(1+(pO2/pO2_50)^n) with pO2_50 ~5 mmHg.
+
+### New bounds added (2)
+
+**icaf_fraction_range** [0.20, 0.65] dimensionless:
+iCAF fraction of total activated CAFs at diagnosis. Elyada 2019 (KPC model, flow cytometry, n=20): iCAFs 44.4 ± 3.9% of PDPN+ CAFs. Range accommodates inter-patient variability.
+
+**apcaf_fraction_max** upper 0.25 dimensionless:
+Maximum apCAF fraction of total activated CAFs. Elyada 2019: apCAFs 10.3 ± 1.25%, the smallest subtype. Ceiling of 25% ensures apCAFs remain a minority.
+
+### Final state
+29 bounds total (was 27), all with evidence_snippet, no duplicate IDs, organized across 6 categories: baseline_tme (7), cell_composition (8), clinical_range (4), temporal_dynamics (6), treatment_response (2), qss_consistency (2).
