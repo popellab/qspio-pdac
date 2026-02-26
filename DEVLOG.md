@@ -250,6 +250,14 @@ Followed up the evidence audit with a systematic tightening pass, focusing on bo
 
 `m2_m1_ratio_range` upper 10→5. Dias Costa 2022 multiplex IHC (n=30 up-front surgery PDAC, Table 2) reports stromal M2-polarized 231 (146–353) cells/mm² vs M1-polarized 120 (57–160) cells/mm², giving M2:M1 ≈ 1.9 in the dominant stromal compartment. Intraepithelial M2:M1 was 0.43 (M1 > M2). Bound of 5 gives ~2.5× margin. Source upgraded from Ino 2013 (qualitative "78% M2-predominant") to Dias Costa 2022 (quantitative cells/mm²).
 
+## 2026-02-26 (cont.) — DOI provenance fixes and rho_Treg_max tuning
+
+Post-tightening test run (`04aa160`) revealed two issues: 7 DOI validation failures from fabricated DOIs introduced during the evidence audit, and 1 behavior test failure from the cd8_treg_ratio bound tightened to 5.0 while the model still produced 7.6.
+
+**DOI corrections.** Three source attributions in the YAML were wrong — the research agent that populated the initial bounds had hallucinated author names, years, and DOIs for real papers. Tracked down the actual papers via PubMed: "Halbrook 2018" was actually Wang et al. 2014 in NMR in Biomedicine (`10.1002/nbm.3198`), the Elyada 2019 DOI suffix was `-0094` not `-0528`, and "Holm 2016" was actually Haslene-Hox et al. 2014 in BBA Clinical (`10.1016/j.bbacli.2014.08.002`). This affected 7 bounds total (3 lactate, 3 CAF subtype, 1 VEGF). All 36 DOI/PMID validation tests now pass.
+
+**rho_Treg_max 1e7 → 2e7.** The cd8_treg_ratio bound was tightened to 5.0 based on Golesworthy 2022 data (clinical mean ~3.0), but the model produced 7.6. Key insight: `run_median_simulation` loads parameters from the priors CSV, not `parameters_PDAC.m` — so the `.m` file change alone had no effect. Updated all 3 priors CSVs plus the parameter file. The new value (2e7 cells/mL) is within the documented IHC density range (3e6–3e7). Result: CD8:Treg ratio dropped from 7.6 to 3.8, and as a bonus the IFNg progression xfail resolved (IFNg now increases during progression). Two borderline H_TGFb Hill function xfails appeared (0.778 vs 0.75 ceiling) — expected, SBI will tune the TGFb EC50s. Final suite: 154 passed, 1 skipped, 3 xfailed.
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.
