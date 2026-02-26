@@ -2362,3 +2362,89 @@ params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
 params.k_CXCR3_NK_rec.Notes = 'CXCR3-dependent NK recruitment rate. ~1x k_NK_rec (1e4); NK CXCR3 boost at CXCL9 saturation.';
 params.k_CXCR3_NK_rec.derivedFrom = {};
 
+%% Gemcitabine PK Parameters (Jiang 2008, PMID: 17961191)
+% Clearance from central compartment
+% 2.7 L/min = 162 L/h (population mean, 31% BSV)
+params.CL_gem.Value = 162;
+params.CL_gem.Units = 'liter/hour';
+params.CL_gem.Notes = '(Jiang 2008, PMID: 17961191)';
+params.CL_gem.derivedFrom = {'Jiang 2008 PMID: 17961191'};
+% Central volume of distribution
+params.Vc_gem.Value = 15;
+params.Vc_gem.Units = 'liter';
+params.Vc_gem.Notes = '(Jiang 2008, PMID: 17961191)';
+params.Vc_gem.derivedFrom = {'Jiang 2008 PMID: 17961191'};
+% Peripheral volume of distribution
+params.Vp_gem.Value = 15;
+params.Vp_gem.Units = 'liter';
+params.Vp_gem.Notes = '(Jiang 2008, PMID: 17961191)';
+params.Vp_gem.derivedFrom = {'Jiang 2008 PMID: 17961191'};
+% Intercompartmental clearance
+% 0.7 L/min = 42 L/h
+params.Q_gem.Value = 42;
+params.Q_gem.Units = 'liter/hour';
+params.Q_gem.Notes = '(Jiang 2008, PMID: 17961191)';
+params.Q_gem.derivedFrom = {'Jiang 2008 PMID: 17961191'};
+
+%% Gemcitabine PD Parameters
+% Cancer cell killing rate — low for PDAC (intrinsic resistance)
+% ~5x lower than nabpaclitaxel (0.06/h) reflecting poor PDAC response
+params.k_C_gem.Value = 0.012;
+params.k_C_gem.Units = '1/hour';
+params.k_C_gem.Notes = 'Low killing rate reflecting PDAC intrinsic gemcitabine resistance (Amrutkar 2017, PMID: 29144412)';
+params.k_C_gem.derivedFrom = {'estimated from PDAC response rates'};
+% Half-maximal gemcitabine concentration for cancer cell killing
+% Gemcitabine IC50 in PDAC cell lines: 10-100 nM (wide range due to resistance)
+params.IC50_gem.Value = 50;
+params.IC50_gem.Units = 'nanomolarity';
+params.IC50_gem.Notes = 'IC50 for gemcitabine in PDAC cell lines (~10-100 nM range)';
+params.IC50_gem.derivedFrom = {'estimated'};
+% Tumor to plasma concentration ratio
+% Gemcitabine is a hydrophilic nucleoside analog; lower tumor penetration than nabp
+params.r_gem.Value = 0.3;
+params.r_gem.Units = 'dimensionless';
+params.r_gem.Notes = 'Tumor:plasma ratio. Lower than nabp (1.5) due to hydrophilic nature and PDAC stromal barrier';
+params.r_gem.derivedFrom = {'estimated'};
+% Molecular weight of gemcitabine (2'',2''-difluorodeoxycytidine)
+params.MW_gem.Value = 263.2;
+params.MW_gem.Units = 'gram/mole';
+params.MW_gem.Notes = '(calculated, MW of gemcitabine base)';
+params.MW_gem.derivedFrom = {'calculated'};
+% Limited tumor penetration (same concept as Kc_nabp)
+% Lower than nabp (8e7) — desmoplastic stroma further limits gem access
+params.Kc_gem.Value = 5e7;
+params.Kc_gem.Units = 'cell';
+params.Kc_gem.Notes = 'Half-maximal cancer cell number for gemcitabine diffusion. Lower than nabp due to hydrophilicity.';
+params.Kc_gem.derivedFrom = {'estimated based on Kyle 2007 PMID: 17473214'};
+
+%% Gemcitabine MDSC Depletion Parameters
+% Suzuki 2005 (PMID: 16166452): gem selectively eliminates splenic MDSCs
+% Eriksson 2016 (PMID: 27687804): confirmed MDSC reduction in PDAC patients
+params.k_gem_MDSC.Value = 0.5;
+params.k_gem_MDSC.Units = '1/day';
+params.k_gem_MDSC.Notes = 'MDSC depletion rate by gemcitabine (Suzuki 2005, PMID: 16166452)';
+params.k_gem_MDSC.derivedFrom = {'Suzuki 2005 PMID: 16166452', 'Eriksson 2016 PMID: 27687804'};
+% IC50 for MDSC depletion — assume similar sensitivity as cancer cells
+params.IC50_gem_MDSC.Value = 50;
+params.IC50_gem_MDSC.Units = 'nanomolarity';
+params.IC50_gem_MDSC.Notes = 'Half-maximal gemcitabine for MDSC depletion. Assumed similar to IC50_gem.';
+params.IC50_gem_MDSC.derivedFrom = {'estimated'};
+
+%% Surgery Parameters
+% Time of surgical resection (days from enrollment)
+params.surgery_time.Value = 21;
+params.surgery_time.Units = 'day';
+params.surgery_time.Notes = 'Day of surgery. Default 21 matches NCT02451982 Whipple at ~2 weeks post-GVAX.';
+% Residual tumor fraction after R0 resection
+% R0 = negative margins; residual is microscopic disease / micrometastases
+params.residual_fraction.Value = 0.01;
+params.residual_fraction.Units = 'dimensionless';
+params.residual_fraction.Notes = 'Fraction remaining after R0 resection (~99% gross tumor removed)';
+
+%% Lethal Tumor Burden
+% Total cancer cells at which virtual patient is considered dead
+% ~1e10 cells corresponds to ~1 kg tumor mass
+params.lethal_tumor_burden.Value = 1e10;
+params.lethal_tumor_burden.Units = 'cell';
+params.lethal_tumor_burden.Notes = 'Lethal tumor burden (~1 kg). Used by OS test statistics, not a model event.';
+

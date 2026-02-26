@@ -1,0 +1,109 @@
+calibration_target_id: median_dfs_gvax_nivo
+cancer_type: PDAC
+tags:
+- manual
+- population-level
+- survival
+
+study_interpretation: |
+  Heumann et al. (2023) reported median DFS for Arm B (Cy-GVAX + nivolumab)
+  of the NCT02451982 trial in resectable PDAC. n=14 patients, 13 DFS events.
+
+key_assumptions:
+- |
+  DFS measured from date of first neoadjuvant study treatment.
+- |
+  Population-level target: compare median across virtual population to clinical median.
+- |
+  Cy component included in treatment but may worsen outcomes vs GVAX alone.
+
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        """Per-patient DFS: time from surgery to tumor regrowth past 1 cm."""
+        import numpy as np
+        vt = species_dict['V_T']
+        time_days = time.to(ureg.day).magnitude
+        vt_ml = vt.to(ureg.milliliter).magnitude
+        surgery_day = 21.0
+        recurrence_vol_ml = (4.0/3.0) * np.pi * (0.5)**3
+        for i in range(len(time_days)):
+            if time_days[i] > surgery_day and vt_ml[i] >= recurrence_vol_ml:
+                return (time_days[i] / 30.44) * ureg.month
+        return (time_days[-1] / 30.44) * ureg.month
+  units: month
+  species:
+  - V_T
+  constants: []
+  inputs: []
+  support: positive
+  mapping_rationale: |
+    DFS approximated by time to tumor volume exceeding 1 cm diameter post-surgery.
+
+experimental_context:
+  species: human
+  system: clinical.adjuvant
+  indication: PDAC
+  treatment:
+    status: post_treatment
+    specifier: |
+      Neoadjuvant Cy-GVAX + nivolumab → Whipple → adjuvant gemcitabine → GVAX boosters.
+      Arm B of NCT02451982 (Heumann 2023).
+  stage:
+    extent: resectable
+    burden: moderate
+
+scenario:
+  description: |
+    Adjuvant Cy-GVAX + nivolumab in resectable PDAC.
+  interventions:
+  - intervention_description: |
+      Cyclophosphamide + GVAX + nivolumab neoadjuvant, followed by adjuvant gemcitabine and GVAX boosters.
+
+empirical_data:
+  median:
+  - 14.98
+  ci95:
+  - - 7.95
+    - 44.09
+  units: month
+  sample_size: 14
+  sample_size_rationale: |
+    n=14, Arm B (Cy-GVAX + nivolumab) of NCT02451982. 13 DFS events.
+  inputs:
+  - name: median_dfs_months
+    value: 14.98
+    units: month
+    description: Median disease-free survival
+    source_ref: Heumann2023_NatCommun_GVAX
+    value_location: Table 2, Arm B
+    value_snippet: "14.98 (7.95, 44.09)"
+    input_type: reported_statistic
+    source_type: table
+    extraction_method: manual
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        return {
+            'median_obs': 14.98 * ureg.month,
+            'ci95_lower': 7.95 * ureg.month,
+            'ci95_upper': 44.09 * ureg.month,
+        }
+
+primary_data_source:
+  source_tag: Heumann2023_NatCommun_GVAX
+  title: |
+    A platform trial of neoadjuvant and adjuvant antitumor vaccination alone
+    or in combination with PD-1 antagonist and CD137 agonist antibodies in
+    patients with resectable pancreatic adenocarcinoma
+  first_author: Heumann
+  year: 2023
+  doi: 10.1038/s41467-023-39196-9
+secondary_data_sources: []
+
+extraction_model: claude-opus-4-6
+extraction_reasoning_effort: high
+source_relevance:
+  indication_match: exact
+  species_source: human
+  species_target: human
+  source_quality: primary_human_clinical

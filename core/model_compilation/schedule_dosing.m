@@ -62,6 +62,12 @@ addParameter(in,'GVAX_schedule',[14,21,6]); % Prime at day 14, boost every 21 da
 % Cyclophosphamide (low-dose for Treg depletion)
 addParameter(in,'Cy_dose',200); % 200 mg/m2 (typical low-dose for Treg depletion)
 addParameter(in,'Cy_schedule',[13,21,6]); % Day 13 (1 day before GVAX), every 21 days, 6 doses
+% GVAX adjuvant (post-surgery boosters, separate from neoadjuvant GVAX)
+addParameter(in,'GVAX_adjuvant_dose',5e8); % 5e8 cells per vaccination
+addParameter(in,'GVAX_adjuvant_schedule',[112,28,5]); % Start ~3 mo post-surgery, q28d, 5 doses
+% Gemcitabine (adjuvant chemotherapy)
+addParameter(in,'gemcitabine_dose',1000); % 1000 mg/m2
+addParameter(in,'gemcitabine_schedule',[42,28,6]); % Start 3 weeks post-surgery, 6 cycles
 % Patient Weight
 addParameter(in,'patientWeight',80);
 % Patient Body Surface area
@@ -104,6 +110,12 @@ schedule_GVAX = in.Results.GVAX_schedule;
 % Cyclophosphamide
 dose_Cy = in.Results.Cy_dose;
 schedule_Cy = in.Results.Cy_schedule;
+% GVAX adjuvant
+dose_GVAX_adj = in.Results.GVAX_adjuvant_dose;
+schedule_GVAX_adj = in.Results.GVAX_adjuvant_schedule;
+% Gemcitabine
+dose_gem = in.Results.gemcitabine_dose;
+schedule_gem = in.Results.gemcitabine_schedule;
 % Patient Weight
 patient_weight = in.Results.patientWeight;
 % Patient BSA
@@ -262,6 +274,43 @@ doseObj_Cy.TimeUnits = 'day';
 doseObj_Cy.RepeatCount = schedule_Cy(3);
 doseObj_Cy.Active = true;
 
+% GVAX adjuvant (post-surgery boosters)
+doseObj_GVAX_adj = sbiodose('GVAX_adj','Amount',dose_GVAX_adj,'AmountUnits','cell','TargetName','V_ID.GVAX_cells');
+doseObj_GVAX_adj.StartTime = schedule_GVAX_adj(1);
+doseObj_GVAX_adj.Interval = schedule_GVAX_adj(2);
+doseObj_GVAX_adj.TimeUnits = 'day';
+doseObj_GVAX_adj.RepeatCount = schedule_GVAX_adj(3);
+doseObj_GVAX_adj.Active = true;
+
+% Gemcitabine (adjuvant chemo, days 1/8/15 of 28-day cycle)
+% Day 1 of each cycle
+doseObj_gem_1 = sbiodose('gem_1','Amount',dose_gem*patient_BSA,'AmountUnits','milligram','TargetName','V_gem_c.Gem');
+doseObj_gem_1.Rate = doseObj_gem_1.Amount/30;
+doseObj_gem_1.RateUnits = 'milligram/minute';
+doseObj_gem_1.StartTime = schedule_gem(1);
+doseObj_gem_1.Interval = schedule_gem(2);
+doseObj_gem_1.TimeUnits = 'day';
+doseObj_gem_1.RepeatCount = schedule_gem(3);
+doseObj_gem_1.Active = true;
+% Day 8 of each cycle
+doseObj_gem_2 = sbiodose('gem_2','Amount',dose_gem*patient_BSA,'AmountUnits','milligram','TargetName','V_gem_c.Gem');
+doseObj_gem_2.Rate = doseObj_gem_2.Amount/30;
+doseObj_gem_2.RateUnits = 'milligram/minute';
+doseObj_gem_2.StartTime = schedule_gem(1)+7;
+doseObj_gem_2.Interval = schedule_gem(2);
+doseObj_gem_2.TimeUnits = 'day';
+doseObj_gem_2.RepeatCount = schedule_gem(3);
+doseObj_gem_2.Active = true;
+% Day 15 of each cycle
+doseObj_gem_3 = sbiodose('gem_3','Amount',dose_gem*patient_BSA,'AmountUnits','milligram','TargetName','V_gem_c.Gem');
+doseObj_gem_3.Rate = doseObj_gem_3.Amount/30;
+doseObj_gem_3.RateUnits = 'milligram/minute';
+doseObj_gem_3.StartTime = schedule_gem(1)+14;
+doseObj_gem_3.Interval = schedule_gem(2);
+doseObj_gem_3.TimeUnits = 'day';
+doseObj_gem_3.RepeatCount = schedule_gem(3);
+doseObj_gem_3.Active = true;
+
 % Dose Schedule Array
 dose_schedule(N) = sbiodose('empty'); % preallocate array
 for i = 1:N
@@ -290,6 +339,10 @@ for i = 1:N
             dose_schedule(i) = doseObj_GVAX;
         case {'Cy','cyclophosphamide','Cyclophosphamide'}
             dose_schedule(i) = doseObj_Cy;
+        case 'GVAX_adjuvant'
+            dose_schedule(i) = doseObj_GVAX_adj;
+        case 'gemcitabine'
+            dose_schedule(i) = doseObj_gem_1;
         otherwise
             error('No match for drug name');
     end
@@ -304,5 +357,8 @@ for i = 1:N
             dose_schedule(end+1) = doseObj_ENT_2;
         case 'cabozantinib'
             dose_schedule(end+1) = doseObj_cabo_2;
+        case 'gemcitabine'
+            dose_schedule(end+1) = doseObj_gem_2;
+            dose_schedule(end+1) = doseObj_gem_3;
     end
 end

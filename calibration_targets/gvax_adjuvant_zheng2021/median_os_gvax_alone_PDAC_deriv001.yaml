@@ -1,0 +1,110 @@
+calibration_target_id: median_os_gvax_alone
+cancer_type: PDAC
+tags:
+- manual
+- population-level
+- survival
+
+study_interpretation: |
+  Zheng et al. (2021) reported median OS for Arm A (GVAX alone, no cyclophosphamide)
+  of the NCT02451982 trial in resectable PDAC. n=29 patients, 23 OS events.
+
+key_assumptions:
+- |
+  OS measured from date of first neoadjuvant study treatment.
+- |
+  In model: time until C_total >= lethal_tumor_burden (1e10 cells, ~1 kg).
+- |
+  Population-level target: compare median across virtual population to clinical median.
+
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        """Per-patient OS: time from day 0 to lethal tumor burden.
+        Returns OS in months."""
+        import numpy as np
+        c1 = species_dict['V_T.C1']
+        time_days = time.to(ureg.day).magnitude
+        c1_vals = c1.to(ureg.cell).magnitude
+        lethal_burden = 1e10  # cells
+        for i in range(len(time_days)):
+            if c1_vals[i] >= lethal_burden:
+                return (time_days[i] / 30.44) * ureg.month
+        return (time_days[-1] / 30.44) * ureg.month
+  units: month
+  species:
+  - V_T.C1
+  constants: []
+  inputs: []
+  support: positive
+  mapping_rationale: |
+    OS approximated by time to lethal tumor burden (1e10 cells ~1 kg).
+    C1 is the only cancer clone (no C2 resistance clone).
+
+experimental_context:
+  species: human
+  system: clinical.adjuvant
+  indication: PDAC
+  treatment:
+    status: post_treatment
+    specifier: |
+      Neoadjuvant GVAX alone → Whipple → adjuvant gemcitabine → GVAX boosters.
+      Arm A of NCT02451982.
+  stage:
+    extent: resectable
+    burden: moderate
+
+scenario:
+  description: |
+    Adjuvant GVAX alone in resectable PDAC.
+  interventions:
+  - intervention_description: |
+      GVAX pancreatic cancer vaccine without cyclophosphamide.
+
+empirical_data:
+  median:
+  - 34.2
+  ci95:
+  - - 21.6
+    - 45.7
+  units: month
+  sample_size: 29
+  sample_size_rationale: |
+    n=29, Arm A (GVAX alone) of NCT02451982. 23 OS events.
+  inputs:
+  - name: median_os_months
+    value: 34.2
+    units: month
+    description: Median overall survival
+    source_ref: Zheng2021_ClinCancerRes_GVAX
+    value_location: Table 2, Arm A
+    value_snippet: "34.2 (21.6, 45.7)"
+    input_type: reported_statistic
+    source_type: table
+    extraction_method: manual
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        return {
+            'median_obs': 34.2 * ureg.month,
+            'ci95_lower': 21.6 * ureg.month,
+            'ci95_upper': 45.7 * ureg.month,
+        }
+
+primary_data_source:
+  source_tag: Zheng2021_ClinCancerRes_GVAX
+  title: |
+    Vaccine-induced intratumoral lymphoid aggregates correlate with survival
+    following treatment with a neoadjuvant and adjuvant vaccine in patients
+    with resectable pancreatic adenocarcinoma
+  first_author: Zheng
+  year: 2021
+  doi: 10.1158/1078-0432.CCR-20-2974
+secondary_data_sources: []
+
+extraction_model: claude-opus-4-6
+extraction_reasoning_effort: high
+source_relevance:
+  indication_match: exact
+  species_source: human
+  species_target: human
+  source_quality: primary_human_clinical

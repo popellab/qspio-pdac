@@ -1,0 +1,120 @@
+calibration_target_id: median_dfs_gvax_alone
+cancer_type: PDAC
+tags:
+- manual
+- population-level
+- survival
+
+study_interpretation: |
+  Zheng et al. (2021) reported median DFS for Arm A (GVAX alone, no cyclophosphamide)
+  of the NCT02451982 trial in resectable PDAC. n=29 patients (all randomized), 24 DFS events.
+  This is the cleanest GVAX-only arm — Cy was detrimental in Arms B/C.
+
+key_assumptions:
+- |
+  DFS measured from date of first neoadjuvant study treatment (day 0 = enrollment).
+- |
+  Population-level target: run N virtual patients, compute DFS per patient,
+  compare median across virtual population to clinical median.
+- |
+  DFS defined as time from enrollment to first radiographic recurrence or death.
+  In model: time until tumor diameter returns to ~1 cm post-surgery.
+
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        """Median DFS requires population-level computation.
+        Per-patient: time from surgery to tumor regrowth past 1 cm diameter.
+        Returns DFS in months for a single virtual patient."""
+        import numpy as np
+        vt = species_dict['V_T']
+        time_days = time.to(ureg.day).magnitude
+        vt_ml = vt.to(ureg.milliliter).magnitude
+        surgery_day = 21.0  # days
+        recurrence_vol_ml = (4.0/3.0) * np.pi * (0.5)**3  # 1 cm diameter sphere in mL
+        # Find first time after surgery where V_T exceeds recurrence volume
+        for i in range(len(time_days)):
+            if time_days[i] > surgery_day and vt_ml[i] >= recurrence_vol_ml:
+                dfs_days = time_days[i]
+                return (dfs_days / 30.44) * ureg.month  # convert to months
+        # No recurrence: censored at end of simulation
+        return (time_days[-1] / 30.44) * ureg.month
+  units: month
+  species:
+  - V_T
+  constants: []
+  inputs: []
+  support: positive
+  mapping_rationale: |
+    DFS approximated by time from enrollment to tumor volume exceeding 1 cm diameter
+    (radiographic detection threshold). V_T tracks tumor compartment volume.
+  experimental_denominator: N/A (time-to-event endpoint)
+
+experimental_context:
+  species: human
+  system: clinical.adjuvant
+  indication: PDAC
+  treatment:
+    status: post_treatment
+    specifier: |
+      Neoadjuvant GVAX alone (no Cy) → Whipple → adjuvant gemcitabine → GVAX boosters.
+      Arm A of NCT02451982.
+  stage:
+    extent: resectable
+    burden: moderate
+
+scenario:
+  description: |
+    Adjuvant GVAX alone in resectable PDAC. Neoadjuvant priming → surgery →
+    adjuvant chemo → GVAX boosters → long-term follow-up.
+  interventions:
+  - intervention_description: |
+      GVAX pancreatic cancer vaccine without cyclophosphamide.
+
+empirical_data:
+  median:
+  - 18.92
+  ci95:
+  - - 13.87
+    - 34.1
+  units: month
+  sample_size: 29
+  sample_size_rationale: |
+    n=29, Arm A (GVAX alone) of NCT02451982. All randomized patients. 24 DFS events.
+  inputs:
+  - name: median_dfs_months
+    value: 18.92
+    units: month
+    description: Median disease-free survival
+    source_ref: Zheng2021_ClinCancerRes_GVAX
+    value_location: Table 2, Arm A
+    value_snippet: "18.92 (13.87, 34.1)"
+    input_type: reported_statistic
+    source_type: table
+    extraction_method: manual
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        return {
+            'median_obs': 18.92 * ureg.month,
+            'ci95_lower': 13.87 * ureg.month,
+            'ci95_upper': 34.1 * ureg.month,
+        }
+
+primary_data_source:
+  source_tag: Zheng2021_ClinCancerRes_GVAX
+  title: |
+    Vaccine-induced intratumoral lymphoid aggregates correlate with survival
+    following treatment with a neoadjuvant and adjuvant vaccine in patients
+    with resectable pancreatic adenocarcinoma
+  first_author: Zheng
+  year: 2021
+  doi: 10.1158/1078-0432.CCR-20-2974
+secondary_data_sources: []
+
+extraction_model: claude-opus-4-6
+extraction_reasoning_effort: high
+source_relevance:
+  indication_match: exact
+  species_source: human
+  species_target: human
+  source_quality: primary_human_clinical
