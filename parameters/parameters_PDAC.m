@@ -2009,9 +2009,9 @@ params.k_Treg_pro_tumor.Units = '1/day';
 params.k_Treg_pro_tumor.Notes = 'Tumor-local Treg proliferation rate. Tregs are highly proliferative in PDAC TME (Ki67+ 30-60%, implying 0.2-0.5/day). Logistic carrying capacity (rho_Treg_max * V_T) prevents unbounded growth. PMID: 28007400 (Balli 2017), PMID: 29089587 (Plitas 2016).';
 params.k_Treg_pro_tumor.derivedFrom = {'PMID: 28007400', 'PMID: 29089587'};
 % Maximum Treg density in tumor (carrying capacity for tumor-local proliferation)
-params.rho_Treg_max.Value = 1e7;
+params.rho_Treg_max.Value = 2e7;
 params.rho_Treg_max.Units = 'cell/milliliter';
-params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Logistic carrying capacity K = rho_Treg_max * V_T (density-limited, grows with tumor). Estimated from IHC Treg densities in PDAC (50-500 cells/HPF, volumetric ~3e6-3e7 cells/mL).';
+params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Logistic carrying capacity K = rho_Treg_max * V_T (density-limited, grows with tumor). Estimated from IHC Treg densities in PDAC (50-500 cells/HPF, volumetric ~3e6-3e7 cells/mL). Increased from 1e7 to 2e7 to match Golesworthy 2022 CD8:Treg ratio ~3 in HR/MMR-intact PDAC.';
 params.rho_Treg_max.derivedFrom = {};
 % Fraction of naturally-occurring Tregs
 params.f_nTreg.Value = 0.7;

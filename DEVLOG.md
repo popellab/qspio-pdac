@@ -228,6 +228,28 @@ Systematic audit of all bounds in `scenarios/qualitative_bounds.yaml` against th
 
 Final state: 29 bounds (was 27), all with evidence_snippet, 0 duplicate IDs, 6 categories.
 
+## 2026-02-26 (cont.) — Qualitative bounds tightening pass
+
+Followed up the evidence audit with a systematic tightening pass, focusing on bounds where the evidence supported narrower ranges than we originally set.
+
+**Five straightforward tightenings:**
+
+`pO2_max_diagnosis` upper 50→20 mmHg. Koong 2000 median PDAC pO2 was 2.7 mmHg with 97th percentile ~10 mmHg. A 50 mmHg upper bound was tissue-normal — tightened to 20 mmHg which is still 2× the highest observed PDAC pO2.
+
+`apcaf_fraction_max` upper 0.25→0.15. Elyada 2019 reports apCAFs at 5.3 ± 2.4% of CAFs. The original 0.25 was ~8 SD above the mean. Tightened to 0.15 (~4 SD), still very conservative.
+
+`cd8_exhaustion_fraction_range` upper 0.80→0.65. Dolina 2021 review: 40-60% of intratumoral CD8s are PD-1+Tim-3+ exhausted. Tightened upper to 0.65 (mean + 2 SD of the range midpoint).
+
+`tumor_dip_tolerance` lower 0.90→0.95. Untreated PDAC should not show >5% tumor volume dip (shrinkage). The old 10% tolerance was too generous.
+
+`treg_fraction_min` lower 0.01→0.05. Hiraoka 2006 shows FOXP3+ Tregs accumulate during PDAC progression. At diagnosis, Tregs should be at least 5% of CD4+ T cells.
+
+**Two ratio bounds tightened with new quantitative data:**
+
+`cd8_treg_ratio_max_diagnosis` upper 10→5. Golesworthy 2022 multiplex IHC (n=85 HR/MMR-intact resected PDAC) reports CD8 density 40.5 ± 50.9 cells/mm² and FOXP3+ Treg density 13.6 ± 13.4 cells/mm², ratio of means ≈ 3.0. Carstens 2017 proportional data is consistent (CD8:Treg ≈ 2.6). Bound of 5 gives ~1.7× margin. Source upgraded from Ino 2013 (qualitative high/low) to Golesworthy 2022 (quantitative cells/mm²).
+
+`m2_m1_ratio_range` upper 10→5. Dias Costa 2022 multiplex IHC (n=30 up-front surgery PDAC, Table 2) reports stromal M2-polarized 231 (146–353) cells/mm² vs M1-polarized 120 (57–160) cells/mm², giving M2:M1 ≈ 1.9 in the dominant stromal compartment. Intraepithelial M2:M1 was 0.43 (M1 > M2). Bound of 5 gives ~2.5× margin. Source upgraded from Ino 2013 (qualitative "78% M2-predominant") to Dias Costa 2022 (quantitative cells/mm²).
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.

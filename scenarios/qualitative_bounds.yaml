@@ -43,24 +43,34 @@ bounds:
     description: >
       Maximum CD8:Treg ratio at PDAC diagnosis.
       Low ratio is a hallmark of immunosuppressive PDAC TME.
-    upper: 10.0
+    upper: 5.0
     units: dimensionless
     rationale: >
-      Ino 2013 (n=212 resected PDCs): high %Treg (FOXP3+CD4+/CD4+T)
-      associated with shorter survival; CD8high/%Treglow was the only
-      combination with long survival. Threshold of 10 is structurally
-      conservative; SBI calibration targets the tighter clinical range.
+      Golesworthy 2022 multiplex IHC (n=85 HR/MMR-intact resected PDAC):
+      intratumoral CD8+ density 40.5 ± 50.9 cells/mm², FOXP3+ Treg density
+      13.6 ± 13.4 cells/mm², giving a ratio of mean densities of 3.0.
+      Carstens 2017 (n=56 PDAC, 8-marker multiplex) reports CD8 = 47% vs
+      CD4 = 36% of CD3+ T cells, consistent with CD8:Treg ~ 2.6. Bound of
+      5 allows ~1.7× margin above the mean; higher values would indicate an
+      immunologically hot phenotype atypical of PDAC.
     evidence_snippet: >
-      higher levels of tumour-infiltrating %Treg were significantly
-      associated with shorter survival, whereas higher levels of
-      tumour-infiltrating CD4+T, CD8+T were significantly associated
-      with longer survival
+      HR-d tumors had a higher CD8+ T-cell intra-tumoral density compared
+      to the HR/MMR-intact group (131.1 ± 154.9 cells/mm² versus
+      40.5 ± 50.9 cells/mm², p<0.0001). FOXP3+ Tregs density was higher
+      in the intra-tumoral region of HR-d versus HR/MMR-intact tumors
+      (25.5 ± 27.3 cells/mm² versus 13.6 ± 13.4 cells/mm², p=0.049).
     primary_data_source:
-      source_tag: Ino2013
-      title: "Immune cell infiltration as an indicator of the immune microenvironment of pancreatic cancer"
-      first_author: Ino
-      year: 2013
-      doi: "10.1038/bjc.2013.32"
+      source_tag: Golesworthy2022
+      title: "Intra-Tumoral CD8+ T-Cell Infiltration and PD-L1 Positivity in Homologous Recombination Deficient Pancreatic Ductal Adenocarcinoma"
+      first_author: Golesworthy
+      year: 2022
+      doi: "10.3389/fonc.2022.860767"
+    secondary_data_sources:
+      - source_tag: Carstens2017
+        title: "Spatial computation of intratumoral T cells correlates with survival of patients with pancreatic cancer"
+        first_author: Carstens
+        year: 2017
+        doi: "10.1038/ncomms15095"
     category: baseline_tme
     tags: [cd8, treg, ratio]
 
@@ -115,12 +125,13 @@ bounds:
     description: >
       Maximum tumor pO2 at PDAC diagnosis.
       PDAC is among the most hypoxic solid tumors.
-    upper: 50.0
+    upper: 20.0
     units: mmHg
     rationale: >
       Koong 2000 (n=7, Eppendorf electrode): median tumor pO2 ranged
       0-5.3 mmHg vs normal pancreas 24.3-92.7 mmHg. Upper bound of
-      50 mmHg (approx normal pancreas median) catches broken hypoxia.
+      20 mmHg is well above all measured tumor values but below normal
+      pancreas, catching a model that fails to produce hypoxia.
     evidence_snippet: >
       The median pO2 values for the tumor ranged between 0 and 5.3
       mm Hg and the median values for the normal pancreas ranged
@@ -164,7 +175,7 @@ bounds:
     lower: 1000.0
     units: uM
     rationale: >
-      Halbrook 2018 (HR-MAS NMR, human PDAC tissue): lactate rose to
+      Wang 2014 (HR-MAS NMR, human PDAC tissue): lactate rose to
       244 +/- 155% of healthy tissue (p=0.02). Walenta 2000 (cervical
       cancers): absolute tissue lactate 6.3-10.0 umol/g. A floor of
       1 mM (1000 uM) is very conservative given 2.4x elevation above
@@ -173,11 +184,11 @@ bounds:
       In a global analysis of all patient samples, lactate levels rose
       to 244 ± 155% of healthy tissue (p = 0.02)
     primary_data_source:
-      source_tag: Halbrook2018
+      source_tag: Wang2014
       title: "HR-MAS MRS of the pancreas reveals reduced lipid and elevated lactate and taurine associated with early pancreatic cancer"
-      first_author: Halbrook
-      year: 2018
-      doi: "10.1002/jmri.24611"
+      first_author: Wang
+      year: 2014
+      doi: "10.1002/nbm.3198"
     category: baseline_tme
     tags: [lactate, warburg, metabolism]
 
@@ -214,7 +225,7 @@ bounds:
     units: pg/mL
     rationale: >
       Hogendorf 2014: PDAC portal blood VEGF-A 80-185 pg/mL by grade.
-      Holm 2016 (ovarian TIF): VEGF-A in tumor interstitial fluid was
+      Haslene-Hox 2014 (ovarian TIF): VEGF-A in tumor interstitial fluid was
       3300-1,023,000 pg/mL, with TIF-to-plasma ratio 2-1040 (median 59).
       Applying median ratio to PDAC serum ~500 pg/mL gives ~30,000 pg/mL
       compartment estimate. Range 1000-200,000 spans low-to-high TIF.
@@ -222,11 +233,11 @@ bounds:
       VEGF-A had TIF-to-plasma ratios ranging from 2 to 1040 with a
       median of 59
     primary_data_source:
-      source_tag: Holm2016
+      source_tag: HasleneHox2014
       title: "Quantification of the concentration gradient of biomarkers between ovarian carcinoma interstitial fluid and blood"
-      first_author: Holm
-      year: 2016
-      doi: "10.1002/bmc.3640"
+      first_author: Haslene-Hox
+      year: 2014
+      doi: "10.1016/j.bbacli.2014.08.002"
     secondary_data_source:
       source_tag: Hogendorf2014
       title: "Pancreatic head carcinoma and vascular endothelial growth factor (VEGF-A) concentration in portal blood"
@@ -243,22 +254,22 @@ bounds:
     upper: 40000.0
     units: uM
     rationale: >
-      Halbrook 2018 (HR-MAS NMR, human PDAC): lactate 244 +/- 155% of
+      Wang 2014 (HR-MAS NMR, human PDAC): lactate 244 +/- 155% of
       healthy tissue. With normal pancreas lactate ~1-2 mM, this implies
       PDAC lactate ~2.4-8 mM at diagnosis. Walenta 2004 (cross-tumor
       bioluminescence): lactate up to 40 umol/g in aggressive tumors.
       Range 2-40 mM spans early PDAC (~2.4 mM) to highly glycolytic
       advanced tumors. Lower bound reduced from 5 to 2 mM to accommodate
-      the PDAC-specific Halbrook data showing wide variance (155% SD).
+      the PDAC-specific Wang data showing wide variance (155% SD).
     evidence_snippet: >
       In a global analysis of all patient samples, lactate levels rose
       to 244 ± 155% of healthy tissue (p = 0.02)
     primary_data_source:
-      source_tag: Halbrook2018
+      source_tag: Wang2014
       title: "HR-MAS MRS of the pancreas reveals reduced lipid and elevated lactate and taurine associated with early pancreatic cancer"
-      first_author: Halbrook
-      year: 2018
-      doi: "10.1002/jmri.24611"
+      first_author: Wang
+      year: 2014
+      doi: "10.1002/nbm.3198"
     secondary_data_source:
       source_tag: Walenta2004
       title: "Lactate in solid malignant tumors: potential basis of a metabolic classification in clinical oncology"
@@ -348,7 +359,7 @@ bounds:
       title: "Cross-Species Single-Cell Analysis of Pancreatic Ductal Adenocarcinoma Reveals Antigen-Presenting Cancer-Associated Fibroblasts"
       first_author: Elyada
       year: 2019
-      doi: "10.1158/2159-8290.CD-19-0528"
+      doi: "10.1158/2159-8290.CD-19-0094"
     category: cell_composition
     tags: [mycaf, caf, stroma]
 
@@ -373,7 +384,7 @@ bounds:
       title: "Cross-Species Single-Cell Analysis of Pancreatic Ductal Adenocarcinoma Reveals Antigen-Presenting Cancer-Associated Fibroblasts"
       first_author: Elyada
       year: 2019
-      doi: "10.1158/2159-8290.CD-19-0528"
+      doi: "10.1158/2159-8290.CD-19-0094"
     category: cell_composition
     tags: [icaf, caf, stroma]
 
@@ -381,13 +392,13 @@ bounds:
     description: >
       Maximum apCAF fraction of total activated CAFs at diagnosis.
       apCAFs are a minority subtype.
-    upper: 0.25
+    upper: 0.15
     units: dimensionless
     rationale: >
       Elyada 2019 (KPC model, flow cytometry, n=20): apCAFs were
       10.3 +/- 1.25% of PDPN+ CAFs, the smallest subtype. A ceiling
-      of 25% ensures apCAFs remain a minority. Values above this
-      would indicate an unrealistic apCAF expansion.
+      of 15% (~4 SD above the mean) ensures apCAFs remain a minority
+      while allowing for inter-patient variability.
     evidence_snippet: >
       In KPC tumors, proportions of CAF subtypes from the PDPN-positive
       population, as measured by flow cytometry analysis (n=20), were:
@@ -397,7 +408,7 @@ bounds:
       title: "Cross-Species Single-Cell Analysis of Pancreatic Ductal Adenocarcinoma Reveals Antigen-Presenting Cancer-Associated Fibroblasts"
       first_author: Elyada
       year: 2019
-      doi: "10.1158/2159-8290.CD-19-0528"
+      doi: "10.1158/2159-8290.CD-19-0094"
     category: cell_composition
     tags: [apcaf, caf, stroma]
 
@@ -405,23 +416,35 @@ bounds:
     description: >
       M2:M1 macrophage ratio at PDAC diagnosis.
     lower: 1.0
-    upper: 10.0
+    upper: 5.0
     units: dimensionless
     rationale: >
-      Ino 2013 (n=212 resected PDCs): IHC for CD68/HLA-DR (M1) and
-      CD163/CD204 (M2). M2 predominant in 78% of cases; M1 predominant
-      only in non-cancerous inflammatory regions. A ratio < 1 would
-      indicate an immunologically hot tumor.
+      Dias Costa 2022 multiplex IHC (n=30 up-front surgery PDAC): stromal
+      M2-polarized macrophages 231 (146–353) cells/mm², M1-polarized
+      120 (57–160) cells/mm², giving M2:M1 ≈ 1.9 in the dominant stromal
+      compartment. Intraepithelial M2:M1 was 0.43 (M1 > M2), but stroma
+      is >80% of PDAC volume. Ino 2013 reported M2 predominant in 78% of
+      212 resected cases. Bound of 5 allows ~2.5× margin above typical
+      stromal ratio; values >5 would imply extreme M2 polarization beyond
+      what is observed.
     evidence_snippet: >
-      In 78% of the cases, M2 were predominant among tumour-infiltrating
-      macrophages. In contrast, M1 infiltrated chronic pancreatitis
-      (non-cancerous pancreas) predominantly.
+      M1-polarized macrophages 120 (57–160) cells/mm², M2-polarized
+      macrophages 231 (146–353) cells/mm² in stromal regions of up-front
+      surgery PDAC (n=30). Neoadjuvant therapy shifted the balance of M1
+      and M2 polarized macrophages towards an M1 phenotype, as reflected
+      by a significantly higher M1:M2 density ratio.
     primary_data_source:
-      source_tag: Ino2013
-      title: "Immune cell infiltration as an indicator of the immune microenvironment of pancreatic cancer"
-      first_author: Ino
-      year: 2013
-      doi: "10.1038/bjc.2013.32"
+      source_tag: DiasCosta2022
+      title: "Neoadjuvant chemotherapy is associated with altered immune cell infiltration and an anti-tumorigenic microenvironment in resected pancreatic cancer"
+      first_author: Dias Costa
+      year: 2022
+      doi: "10.1158/1078-0432.CCR-22-1125"
+    secondary_data_sources:
+      - source_tag: Ino2013
+        title: "Immune cell infiltration as an indicator of the immune microenvironment of pancreatic cancer"
+        first_author: Ino
+        year: 2013
+        doi: "10.1038/bjc.2013.32"
     category: cell_composition
     tags: [macrophage, m1, m2, polarization]
 
@@ -429,12 +452,13 @@ bounds:
     description: >
       Range of CD8 exhaustion fraction at PDAC diagnosis.
     lower: 0.10
-    upper: 0.80
+    upper: 0.65
     units: dimensionless
     rationale: >
       Shen 2017 (n=94 resected PDACs): PD-1+ fraction of CD8+ TILs
       mean 30.62 +/- 16.80% (range across patients ~14-47% at +/-1 SD).
-      Widened to 10-80% for structural flexibility across the population.
+      Upper bound of 65% is approximately mean + 2 SD, accommodating
+      highly exhausted tumors while flagging implausible values.
     evidence_snippet: >
       the level of PD-1 expression on CD8+ cells (mean ± SD %) was
       30.62 ± 16.80% in tumour tissues and 9.35 ± 6.60% in adjacent
@@ -451,12 +475,14 @@ bounds:
   - bound_id: treg_fraction_min
     description: >
       Minimum Treg fraction of total T cells at PDAC diagnosis.
-    lower: 0.01
+    lower: 0.05
     units: dimensionless
     rationale: >
       Hiraoka 2006 (n=198 PDACs): average FOXP3+ TR prevalence in
-      CD4+ T cells was 34.6%. Floor of 1% of all T cells is very
-      conservative.
+      CD4+ T cells was 34.6%. Even if CD4s are only 30% of total T
+      cells, Tregs would be ~10% of all T cells. A floor of 5% is
+      conservative but catches models that fail to generate Treg
+      infiltration.
     evidence_snippet: >
       Patients with pancreatic cancers were divided into two groups of
       high TR (n = 94) and low TR (n = 104), representing higher and
@@ -500,12 +526,14 @@ bounds:
     description: >
       Maximum fractional dip in C1 during untreated progression.
       Tumor should grow monotonically; small numerical dips tolerated.
-    lower: 0.9
+    lower: 0.95
     units: dimensionless
     rationale: >
       Haeno 2012 established PDAC growth is exponential from initiation
-      to clinical detection with no spontaneous regression. A dip > 10%
+      to clinical detection with no spontaneous regression. A dip > 5%
       below starting value indicates an unphysical transient regression.
+      Tightened from 10% to 5% since exponential growth should be
+      monotonic; 5% already provides generous solver tolerance.
     evidence_snippet: >
       We found that pancreatic cancer growth is initially exponential.
       The exponential model had a better fit than the linear model in
@@ -551,7 +579,7 @@ bounds:
     lower: 1000.0
     units: uM
     rationale: >
-      Halbrook 2018 (HR-MAS NMR, human PDAC tissue): lactate elevated to
+      Wang 2014 (HR-MAS NMR, human PDAC tissue): lactate elevated to
       244 +/- 155% of healthy tissue. Even at the low end of that range
       (~90% elevation), PDAC lactate remains well above normal tissue
       (~1-2 mM). Tumor lactate should remain elevated during progression
@@ -560,11 +588,11 @@ bounds:
       In a global analysis of all patient samples, lactate levels rose
       to 244 ± 155% of healthy tissue (p = 0.02)
     primary_data_source:
-      source_tag: Halbrook2018
+      source_tag: Wang2014
       title: "HR-MAS MRS of the pancreas reveals reduced lipid and elevated lactate and taurine associated with early pancreatic cancer"
-      first_author: Halbrook
-      year: 2018
-      doi: "10.1002/jmri.24611"
+      first_author: Wang
+      year: 2014
+      doi: "10.1002/nbm.3198"
     category: temporal_dynamics
     tags: [lactate, progression]
 
