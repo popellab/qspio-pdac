@@ -294,6 +294,9 @@ prior_lognormal = load_prior(PRIORS_CSV)
 prior_normal = transform_lognormal_prior_to_normal(prior_lognormal)
 print(f"  Prior: {len(prior_normal.dists)} dimensions (log-Normal space)")
 
+# Pre-compute prior variance (avoids repeated expensive sampling from truncated prior)
+prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
+
 print(f"\n  Training data:")
 print(f"    theta: {theta_train.shape} ({num_params}D parameters)")
 print(f"    x:     {x_train.shape} ({num_observables}D observables)")
@@ -323,25 +326,15 @@ with torch.no_grad():
     )
 print(f"  Samples shape: {samples.shape}")
 
-# Run diagnostics on all parameters (numerical results)
-print("\n  Computing diagnostics on all parameters...")
-fig_recovery_all, _, r2_values = sbi_recovery(
-    samples, theta_test, param_names
+# Compute R² recovery for all parameters (numerical only, no plotting)
+print("\n  Computing R² recovery on all parameters...")
+_, _, r2_values = sbi_recovery(
+    samples, theta_test, param_names, plot=False
 )
-plt.close(fig_recovery_all)
-
-fig_zscore_all, _, z_scores, contractions = sbi_z_score_contraction(
-    samples, theta_test, prior_normal, param_names
-)
-plt.close(fig_zscore_all)
-
-fig_calib_all, _, ranks, ks_stats = sbi_calibration_ecdf(
-    samples, theta_test, param_names, difference=True
-)
-plt.close(fig_calib_all)
 
 # Select top params by R² recovery for diagnostic plots
-r2_ranking = np.argsort(r2_values)[::-1]  # descending
+r2_array = np.array([r2_values[name] for name in param_names])
+r2_ranking = np.argsort(r2_array)[::-1]  # descending
 plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
 top_param_names = [param_names[i] for i in plot_indices]
 print(f"  Top {N_PLOT_PARAMS} params by R² recovery: {top_param_names[:5]}...")
@@ -358,7 +351,7 @@ print(f"  Saved to {SAVE_DIR}/recovery.png")
 # Z-score contraction plot (subset)
 print("  Creating z-score contraction plot...")
 fig_zscore, _, _, _ = sbi_z_score_contraction(
-    samples, theta_test, prior_normal, param_names, param_indices=plot_indices
+    samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
 )
 fig_zscore.savefig(SAVE_DIR / 'z_score_contraction.png', dpi=150, bbox_inches='tight')
 plt.close(fig_zscore)
@@ -542,6 +535,55 @@ if len(ppc_failures) > 0:
               f"p={row['ppc_p_value']:.4f}")
 
 # ============================================================================
+# 10b'. Prior vs Posterior Predictive p-value Comparison
+# ============================================================================
+print("\n" + "=" * 80)
+print("10b'. PRIOR vs POSTERIOR PREDICTIVE P-VALUES")
+print("=" * 80)
+
+# Merge prior and posterior p-values for comparison
+comparison_df = prior_pval_df[['observable', 'p_value']].rename(columns={'p_value': 'prior_p'})
+comparison_df = comparison_df.merge(
+    ppc_df[['observable', 'ppc_p_value']].rename(columns={'ppc_p_value': 'posterior_p'}),
+    on='observable'
+)
+comparison_df = comparison_df.sort_values('prior_p')
+
+# Plot side-by-side
+fig_pcomp, ax_pcomp = plt.subplots(figsize=(10, max(6, 0.3 * len(comparison_df))))
+y_pos = np.arange(len(comparison_df))
+ax_pcomp.barh(y_pos + 0.15, comparison_df['prior_p'], height=0.3, label='Prior predictive', color='steelblue', alpha=0.7)
+ax_pcomp.barh(y_pos - 0.15, comparison_df['posterior_p'], height=0.3, label='Posterior predictive', color='darkorange', alpha=0.7)
+ax_pcomp.axvline(0.05, color='red', linestyle='--', lw=1, alpha=0.6, label='p=0.05')
+ax_pcomp.set_yticks(y_pos)
+ax_pcomp.set_yticklabels(comparison_df['observable'], fontsize=7)
+ax_pcomp.set_xlabel('Two-sided p-value')
+ax_pcomp.set_title('Prior vs Posterior Predictive p-values')
+ax_pcomp.legend(fontsize=8)
+ax_pcomp.invert_yaxis()
+plt.tight_layout()
+fig_pcomp.savefig(SAVE_DIR / 'prior_vs_posterior_pvalues.png', dpi=150, bbox_inches='tight')
+plt.close(fig_pcomp)
+print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_pvalues.png")
+
+# Summary: which observables improved / worsened
+n_improved = int((comparison_df['posterior_p'] > comparison_df['prior_p']).sum())
+n_worsened = int((comparison_df['posterior_p'] < comparison_df['prior_p']).sum())
+print(f"  {n_improved}/{len(comparison_df)} observables improved (higher p), "
+      f"{n_worsened} worsened")
+
+prior_fail = set(comparison_df.loc[comparison_df['prior_p'] < 0.05, 'observable'])
+post_fail = set(comparison_df.loc[comparison_df['posterior_p'] < 0.05, 'observable'])
+resolved = prior_fail - post_fail
+new_fail = post_fail - prior_fail
+if resolved:
+    print(f"  Resolved (prior p<0.05 → posterior p>=0.05): {sorted(resolved)}")
+if new_fail:
+    print(f"  New failures (posterior p<0.05): {sorted(new_fail)}")
+if not resolved and not new_fail:
+    print(f"  No changes in p<0.05 status")
+
+# ============================================================================
 # 10c. Posterior Correlations
 # ============================================================================
 print("\n" + "=" * 80)
@@ -661,6 +703,15 @@ print(f"  Saved {len(posterior_df)} posterior samples to {SAVE_DIR}/posterior_sa
 post_summary = posterior_df.describe(percentiles=[0.025, 0.25, 0.5, 0.75, 0.975]).T
 post_summary.to_csv(SAVE_DIR / 'posterior_summary.csv')
 print(f"  Saved posterior summary to {SAVE_DIR}/posterior_summary.csv")
+
+# Compute remaining all-parameter diagnostics for saving
+print("  Computing z-score contraction and calibration ECDF...")
+_, _, z_scores, contractions = sbi_z_score_contraction(
+    samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
+)
+_, _, ranks, ks_stats = sbi_calibration_ecdf(
+    samples, theta_test, param_names, difference=True, plot=False
+)
 
 # Save all diagnostics to disk
 diagnostics_dir = SAVE_DIR / 'diagnostics'
