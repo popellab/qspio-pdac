@@ -258,6 +258,16 @@ Post-tightening test run (`04aa160`) revealed two issues: 7 DOI validation failu
 
 **rho_Treg_max 1e7 → 2e7.** The cd8_treg_ratio bound was tightened to 5.0 based on Golesworthy 2022 data (clinical mean ~3.0), but the model produced 7.6. Key insight: `run_median_simulation` loads parameters from the priors CSV, not `parameters_PDAC.m` — so the `.m` file change alone had no effect. Updated all 3 priors CSVs plus the parameter file. The new value (2e7 cells/mL) is within the documented IHC density range (3e6–3e7). Result: CD8:Treg ratio dropped from 7.6 to 3.8, and as a bonus the IFNg progression xfail resolved (IFNg now increases during progression). Two borderline H_TGFb Hill function xfails appeared (0.778 vs 0.75 ceiling) — expected, SBI will tune the TGFb EC50s. Final suite: 154 passed, 1 skipped, 3 xfailed.
 
+## 2026-02-26 (cont.) — Qualitative bounds → calibration targets, overlap audit
+
+**Qual bounds → cal targets (8 of 12 converted).** Systematically converted qualitative bounds from `qualitative_bounds.yaml` into proper `CalibrationTarget` YAMLs (tagged `from-qualitative-bound`, `extraction_method: manual`). Completed 8: cd8_exhausted_fraction (Shen 2017, n=94), cd8_treg_ratio (Golesworthy 2022, n=166 per-patient ratio), iCAF fraction (Elyada 2019), apCAF fraction (Elyada 2019), M2 predominance rate (Ino 2013, response_rate aggregation), Treg fraction of CD4 (Hiraoka 2006, n=198), absolute lactate (Battini 2017, nmol/mg→µM), tumor diameter (Tran 2022, n=315). Skipped 4 (glucose, VEGF, HIF, CAF:cancer ratio) due to insufficient quantitative data or redundancy. Key lesson: ratio of means ≠ mean of ratios (Golesworthy per-patient CD8:Treg = 9.8±23.8 vs ratio of mean densities = 3.0). Full details in `notes/qual_bounds_to_cal_targets_progress.md`.
+
+**Calibration target overlap audit (51 active targets).** Found 5 observables with 2 derivations each. Four have overlapping CIs (no conflict): cd8_treg_ratio, apcaf_fraction, icaf_fraction, treg_fraction_cd4. One genuine conflict: cd8_exhausted_fraction — deriv001 (Shibuya 2014, flow cytometry, n≈15, mixed treatment, 72.8% PD-1+) vs deriv002 (Shen 2017, double IF on FFPE, n=94, treatment-naive, 30.62%). Chose Shen 2017: 6× larger cohort, treatment-naive only, text-reported values, PD-1 on FFPE better approximates model's CD8_exh than PD-1 on fresh tissue. Moved deriv001 to `excluded/`.
+
+Checked conceptual overlaps (algebraically related targets): M1/M2 ratio + M2 predominance rate are consistent (ratio 0.518 → implied M2 frac 0.659 vs measured 0.610). CAF subtype fractions sum to ~1.06 (deriv001s) — close enough. CD8 density + Treg density → implied ratio ~10, CIs overlap with measured 4-5. No hard conflicts found.
+
+**SBI strategy decision.** Will skip sensitivity analysis and submit all ~184 parameters to neural SBI directly. Non-identifiable parameters simply return wide posteriors. Overlapping targets with consistent CIs provide complementary information (different patient cohorts, methods) and don't need deduplication — the SBI loss function will naturally weigh them.
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.
