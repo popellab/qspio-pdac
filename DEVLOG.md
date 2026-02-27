@@ -6,6 +6,10 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-02-24 — Devlog initialized
+
+Set up DEVLOG.md and `/devlog` slash command for quick session logging.
+
 ## 2026-01-04 — Natural history workflow: evolve_to_diagnosis
 
 The model previously started simulations from arbitrary initial conditions (C1=1 cell), which meant the first ~year of simulation time was just growing a tumor to a plausible size before any immunology mattered. Created `evolve_to_diagnosis` (`3515cf8`) — evolves from healthy tissue state to a target tumor diameter, then uses that as the IC for treatment scenarios. This is critical because the immune TME composition at diagnosis depends on the tumor's growth history (stroma remodeling, immune evasion, metabolic changes all happen during growth). Also configured the baseline scenario to use `stop_time=1` day since we only need the diagnosis snapshot for calibration.
@@ -268,6 +272,13 @@ Checked conceptual overlaps (algebraically related targets): M1/M2 ratio + M2 pr
 
 **SBI strategy decision.** Will skip sensitivity analysis and submit all ~184 parameters to neural SBI directly. Non-identifiable parameters simply return wide posteriors. Overlapping targets with consistent CIs provide complementary information (different patient cohorts, methods) and don't need deduplication — the SBI loss function will naturally weigh them.
 
-## 2026-02-24 — Devlog initialized
+## 2026-02-27 — SBI workflow overhaul: all-params, observation noise, ECM concentration fix
 
-Set up DEVLOG.md and `/devlog` slash command for quick session logging.
+Three connected changes to prepare the SBI pipeline for a proper calibration run.
+
+**SBI workflow: drop SA pre-filtering, use all 193 parameters** (`3a00eb8`). The previous workflow used sensitivity analysis to select 97 significant parameters, then a top-13 subset for visualization. This added complexity and a brittle dependency on SA rankings. Replaced with a simpler approach: submit all 193 prior parameters directly to NPE. Non-identifiable parameters return wide posteriors — that's fine, it's information. Diagnostic plots now select the top N parameters by R² recovery (computed after training) instead of SA ranking. Removed the dimensionality sweep and PRCC heatmap sections that depended on SA. Also added 9 missing priors for parameters from newer modules (NK, chemotaxis, apCAF, ECM motility) that were in `parameters_PDAC.m` but not in `pdac_priors.csv`.
+
+**Observation noise injection** (`f8a5754`). The SBI workflow was calibrating simulator outputs against point-estimate medians, ignoring measurement uncertainty. This means a target with CI95 = [100, 110] constrains the posterior just as much as one with CI95 = [10, 1000] — clearly wrong. Added `add_observation_noise()` to `qsp-sbi` (reusable function in `data_processing.py`) that injects per-observable noise into training data based on calibration target CI95s. For each observable, auto-selects lognormal (multiplicative) or Gaussian (additive) noise by comparing CI95 asymmetry in log-space vs linear space. ~25 of 35 baseline targets are lognormal (positive quantities with scale-dependent uncertainty), ~10 are Gaussian (fractions/rates with symmetric CIs). Noise only applied to training data; test data and coverage checks use raw simulator outputs. The NPE learns that observations are noisy measurements, so targets with wide CIs naturally constrain posteriors less.
+
+**ECM fold-change observable: concentration, not total mass** (`f8a5754`). The `collagen1_protein_level` calibration target was computing ECM fold-change as `total_ECM_mass / (10mL_reference × collagen_fraction)`. Two bugs: (1) the Imamura 1995 collagen content (5 µg/mg) is per mg *dry* tissue, but was used as if it were wet-weight — inflating the denominator ~5x; (2) using total mass with a fixed 10 mL reference volume means the fold-change depends on tumor size, but Xu 2017's SHG/TPEF pixel density ratio is a *concentration* measurement. Fixed by using `ECM_level` (= V_T.ECM / V_T, mg/mL) divided by normal pancreas ECM concentration (5 µg/mg dry × 0.22 dry fraction × 1.04 g/mL density ≈ 1.14 mg/mL). Added `pancreas_dry_weight_fraction` (0.22) to reference_values.yaml. Also added `ecm_fold_change_range_diagnosis` qualitative bound (5-20x, Xu 2017) with snapshot checker — now 20 of 30 bounds are endpoint-evaluable.
+
