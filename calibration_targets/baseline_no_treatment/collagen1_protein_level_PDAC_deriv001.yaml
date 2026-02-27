@@ -1,5 +1,5 @@
 study_interpretation: |
-  Xu et al. (2017) used label-free multiphoton microscopy on fresh frozen pancreatic neck margin specimens from 8 patients undergoing pancreaticoduodenectomy for ductal adenocarcinoma in the pancreatic head. Second harmonic generation (SHG) and two-photon excited fluorescence (TPEF) signals were used to visualize collagen fibers and tissue architecture. They quantified the pixel density of collagen (D_collagen = A_collagen / A_total) in regions classified as normal pancreatic tissue versus ductal adenocarcinoma. The mean pixel density was 2.09 ± 0.26 in normal pancreas and 20.85 ± 4.50 in PDAC (n = 8 for each), indicating a roughly 10-fold increase in collagen content in tumor relative to normal tissue. We interpret D_collagen as proportional to collagen (and thus ECM) volume and mass fraction, and use the tumor-to-normal ratio as a calibration target for ECM accumulation in human PDAC. The observable maps model ECM mass (V_T.ECM) to an ECM fold-change relative to normal pancreas by dividing by the ECM mass that would be present in an equivalent tissue volume with normal pancreas collagen content, using curated reference values for normal collagen content and pancreatic tissue density.
+  Xu et al. (2017) used label-free multiphoton microscopy on fresh frozen pancreatic neck margin specimens from 8 patients undergoing pancreaticoduodenectomy for ductal adenocarcinoma in the pancreatic head. Second harmonic generation (SHG) and two-photon excited fluorescence (TPEF) signals were used to visualize collagen fibers and tissue architecture. They quantified the pixel density of collagen (D_collagen = A_collagen / A_total) in regions classified as normal pancreatic tissue versus ductal adenocarcinoma. The mean pixel density was 2.09 ± 0.26 in normal pancreas and 20.85 ± 4.50 in PDAC (n = 8 for each), indicating a roughly 10-fold increase in collagen content in tumor relative to normal tissue. We interpret D_collagen as proportional to collagen (and thus ECM) volume and mass fraction, and use the tumor-to-normal ratio as a calibration target for ECM accumulation in human PDAC. The observable maps model ECM concentration (ECM_level = V_T.ECM/V_T, mg/mL) to an ECM fold-change relative to normal pancreas collagen concentration, using curated reference values for normal collagen content (dry weight, converted to wet-tissue concentration) and pancreatic tissue density.
 
 key_assumptions:
 - |
@@ -13,9 +13,9 @@ key_assumptions:
 - |
   Both normal and tumor collagen pixel densities are modeled as lognormally distributed positive quantities, which is appropriate for positive, right-skewed structural measurements; using a normal distribution would permit non-physical negative values, even if rare.
 - |
-  Pancreas tissue density (1.04 g/cm^3) from ICRU soft-tissue data is assumed to apply to both normal pancreas and PDAC tissue when converting the reference tumor volume to tissue mass; differences between normal and tumor tissue density are neglected.
+  Pancreas tissue density (1.04 g/cm^3) from ICRU soft-tissue data is assumed to apply to normal pancreas when converting collagen mass fraction to volumetric concentration; differences between normal and tumor tissue density are neglected.
 - |
-  The reference resectable tumor volume (10 mL) from the curated PDAC reference database is assumed representative of the tumors in the Xu et al. cohort; the ECM fold-change calibration depends only on the ratio of modeled ECM mass to the normal-pancreas expectation for this volume, not on absolute tumor volume.
+  Pancreas dry weight fraction (0.22) is used to convert Imamura 1995 dry-weight collagen content (5 µg/mg dry) to wet-tissue basis (~1.1 µg/mg wet) for comparison with model ECM concentration. This assumes typical pancreas water content of ~78%.
 - |
   We assume that neoadjuvant therapy was not systematically applied in this small cohort or that any such treatment did not dramatically alter collagen content at the pancreatic neck margin; the paper does not provide detailed neoadjuvant treatment information, so potential heterogeneity is acknowledged as a limitation.
 
@@ -34,54 +34,49 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        # ECM fold-change in PDAC tumor relative to normal pancreas, using collagen fraction as proxy
-        ecm = species_dict['V_T.ECM']  # total ECM mass in tumor compartment
+        # ECM concentration fold-change in PDAC tumor relative to normal pancreas
+        # Uses ECM_level (mg/mL concentration) to match Xu et al. pixel density ratio
+        ecm_level = species_dict['ECM_level']  # ECM concentration in tumor (mg/mL)
 
-        tumor_vol = constants['pdac_tumor_volume_resectable']  # reference resectable PDAC tumor volume
-        tissue_density = constants['pancreas_tissue_density']  # pancreas tissue density (mass/volume)
-        normal_collagen = constants['normal_pancreas_collagen']  # collagen mass per unit tissue mass in normal pancreas
+        normal_collagen_dry = constants['normal_pancreas_collagen']  # collagen per mg dry tissue
+        dry_fraction = constants['pancreas_dry_weight_fraction']  # dry/wet mass ratio
+        tissue_density = constants['pancreas_tissue_density']  # g/cm³ = g/mL
 
-        # Tumor tissue mass corresponding to reference resectable tumor volume
-        tumor_mass = (tumor_vol.to('centimeter**3') * tissue_density).to('gram')
+        # Normal pancreas ECM concentration (wet tissue basis):
+        # collagen_per_dry * dry_fraction = collagen mass fraction per wet tissue (g/g)
+        # * tissue_density = collagen concentration (g/mL -> mg/mL)
+        normal_ecm_conc = (normal_collagen_dry * dry_fraction * tissue_density).to('milligram/milliliter')
 
-        # Convert normal pancreas collagen content to a mass fraction (g collagen / g tissue)
-        normal_collagen_frac = normal_collagen.to('gram/gram')
-
-        # Expected ECM (collagen-dominated) mass in a normal pancreas volume equal to the reference tumor volume
-        normal_ecm_mass = (tumor_mass * normal_collagen_frac).to('milligram')
-
-        ecm_mass = ecm.to('milligram')
-
-        fold_change = (ecm_mass / normal_ecm_mass).to('dimensionless')
+        fold_change = (ecm_level / normal_ecm_conc).to('dimensionless')
 
         return fold_change
   units: dimensionless
   species:
-  - V_T.ECM
+  - ECM_level
   constants:
   - name: normal_pancreas_collagen
     value: 5.0
     units: microgram / milligram
     biological_basis: |
-      From curated reference DB entry 'normal_pancreas_collagen': collagen content of normal human pancreas is 5 micrograms of collagen per milligram of wet tissue (5 µg/mg). Used here as collagen mass fraction in normal pancreas to compute the expected ECM mass for a tumor-sized volume of normal pancreas.
+      From curated reference DB entry 'normal_pancreas_collagen': collagen content of normal human pancreas is 5 micrograms of collagen per milligram of DRY tissue (5 µg/mg dry wt). Imamura 1995 measured hydroxyproline in lyophilized pancreas and converted to collagen. Must be multiplied by dry weight fraction to get wet-tissue basis.
     source_type: reference_db
     reference_db_name: normal_pancreas_collagen
     reference_db_names:
     source_tag:
-  - name: pdac_tumor_volume_resectable
-    value: 10.0
-    units: milliliter
+  - name: pancreas_dry_weight_fraction
+    value: 0.22
+    units: dimensionless
     biological_basis: |
-      From curated reference DB entry 'pdac_tumor_volume_resectable': typical primary tumor volume at surgical resection for resectable PDAC is approximately 10 mL. Used as a reference volume to map model ECM mass to a clinically relevant tumor size.
+      From curated reference DB entry 'pancreas_dry_weight_fraction': human pancreas is ~75-80% water, giving dry weight fraction ~0.20-0.25. Value of 0.22 from ICRP/Noblet 2018 tissue composition data. Converts dry-weight collagen content to wet-weight basis.
     source_type: reference_db
-    reference_db_name: pdac_tumor_volume_resectable
+    reference_db_name: pancreas_dry_weight_fraction
     reference_db_names:
     source_tag:
   - name: pancreas_tissue_density
     value: 1.04
     units: gram / centimeter**3
     biological_basis: |
-      Pancreas physical density reported as 1.04 g/cm^3 in ICRU soft-tissue data, as summarized in Table 1 of Noblet et al., "A new tissue segmentation method to calculate 3D dose in small animal radiation therapy" (Radiat Oncol 13:32, 2018). This density converts the reference pancreatic tumor volume into tissue mass for applying the normal pancreas collagen mass fraction.
+      Pancreas physical density reported as 1.04 g/cm^3 in ICRU soft-tissue data, as summarized in Table 1 of Noblet et al., "A new tissue segmentation method to calculate 3D dose in small animal radiation therapy" (Radiat Oncol 13:32, 2018). Converts collagen mass fraction to volumetric concentration (mg/mL) for comparison with model ECM_level.
     source_type: literature
     reference_db_name:
     reference_db_names:
@@ -89,7 +84,7 @@ observable:
   inputs: []
   support: positive_unbounded
   mapping_rationale: |
-    The observable computes the ratio of modeled ECM mass in the PDAC tumor compartment (V_T.ECM) to the ECM mass that would be present if the same tissue volume had the collagen content of normal pancreas. Collagen I dominates PDAC desmoplasia, so the tumor-to-normal collagen fraction is used as a proxy for total ECM fold-change, calibrated against SHG/TPEF-measured collagen area fraction in human pancreatic head PDAC versus normal pancreas.
+    The observable computes the ratio of modeled ECM concentration (ECM_level = V_T.ECM/V_T, mg/mL) to the collagen concentration in normal pancreas. This matches the Xu et al. measurement, which is a ratio of collagen pixel densities (area fractions) — a concentration fold-change, not a total mass fold-change. The previous version incorrectly (1) treated Imamura 1995 dry-weight collagen as wet-weight (5x denominator inflation) and (2) compared total ECM mass to a fixed 10 mL reference volume instead of using concentration.
   experimental_denominator:
   model_denominator_species:
   unmodeled_denominator_components: |

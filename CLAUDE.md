@@ -199,7 +199,7 @@ run scripts/PSA_analyze_patients
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
 - `scenarios/calibration_targets/pdac_calibration_targets.csv` - Main calibration target input CSV for `qsp-extract` (42 targets: cell densities, ratios, stromal, metabolic, clinical)
 - `scenarios/calibration_targets/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
-- `scenarios/qualitative_bounds.yaml` - 29 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
+- `scenarios/qualitative_bounds.yaml` - 30 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
   - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
@@ -233,6 +233,8 @@ run scripts/PSA_analyze_patients
 3. Run SBI training: `python workflows/sbi_workflow.py`
 4. Uses `metadata/qsp_simulator.py` to interface Python SBI with MATLAB QSP models
 5. Leverages `metadata/run_sbi_prior_simulations.m` for batch simulation execution
+
+**Observation noise injection**: The SBI workflow adds per-observable measurement noise to training data via `add_observation_noise()` (from `qsp-sbi`). For each observable, the function auto-selects lognormal (multiplicative) or Gaussian (additive) noise based on CI95 asymmetry from calibration target YAMLs. This teaches the NPE that observations are noisy measurements, so targets with wide CIs constrain posteriors less than precise ones. Noise is only applied to training data; test data and coverage checks use raw simulator outputs.
 
 ### Calibration Targets
 Calibration targets are extracted via `qsp-llm-workflows` with full provenance (DOI, value_snippet, experimental context). Two types:
@@ -282,13 +284,13 @@ Qualitative bounds (`scenarios/qualitative_bounds.yaml`) encode literature-backe
 
 **Provenance validation** (`validate_provenance()`): DOI-first via CrossRef, PMID-fallback via NCBI E-utilities, warning if neither. Checks year and first-author fuzzy match.
 
-**Snapshot bounds checker** (`check_snapshot_bounds()`, `is_valid_snapshot()`, `filter_valid_snapshots()`): 19 of 29 bounds can be evaluated from a single species dict (endpoint values at diagnosis). The `SNAPSHOT_OBSERVABLES` registry maps `bound_id` → compute function. The remaining 10 bounds require temporal/perturbation/QSS data and are only checked in the MATLAB-driven test suite. These snapshot checker functions are primarily used in tests for structural model validation during development; the same literature evidence may also be expressed as calibration targets for SBI.
+**Snapshot bounds checker** (`check_snapshot_bounds()`, `is_valid_snapshot()`, `filter_valid_snapshots()`): 20 of 30 bounds can be evaluated from a single species dict (endpoint values at diagnosis). The `SNAPSHOT_OBSERVABLES` registry maps `bound_id` → compute function. The remaining 10 bounds require temporal/perturbation/QSS data and are only checked in the MATLAB-driven test suite. These snapshot checker functions are primarily used in tests for structural model validation during development; the same literature evidence may also be expressed as calibration targets for SBI.
 
 **Testing**:
 - `tests/test_qualitative_bounds.py` — 45 tests: 8 fast schema + 11 snapshot checker + 22 DOI + 4 PMID validation
 - `tests/scenarios/test_qualitative_behaviors.py` — 124 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`, plus 3 snapshot checker regression tests
 
-**Current coverage**: 29 bounds across 6 categories, all with evidence snippets and provenance.
+**Current coverage**: 30 bounds across 6 categories, all with evidence snippets and provenance.
 
 ### Simulation Pooling for SBI/BayesFlow
 

@@ -660,7 +660,7 @@ values:
     Note: PMID 28366159 was a duplicate entry deleted from PubMed; use 28298227.
 
 - name: normal_pancreas_collagen
-  display_name: Normal pancreas collagen content
+  display_name: Normal pancreas collagen content (dry weight)
   value: 5.0
   units: microgram / milligram
   category: tissue_composition
@@ -676,7 +676,28 @@ values:
     year: 1995
   typical_range: [3.0, 8.0]
   notes: |
-    Use as denominator for collagen1_protein_level fold-change targets.
+    Per mg DRY tissue. Multiply by pancreas_dry_weight_fraction (~0.22)
+    to get per mg wet tissue (~1.1 ug/mg). Use as denominator for
+    collagen1_protein_level fold-change targets.
+
+- name: pancreas_dry_weight_fraction
+  display_name: Pancreas dry weight fraction
+  value: 0.22
+  units: dimensionless
+  category: tissue_composition
+  species: human
+  source:
+    description: |
+      Human pancreas water content ~75-80%, giving dry weight fraction
+      ~0.20-0.25. Value of 0.22 from Noblet 2018 tissue composition data
+      and consistent with ICRP Reference Man soft tissue values.
+    doi: "10.1186/s13014-018-0971-8"
+    authors: Noblet et al.
+    year: 2018
+  typical_range: [0.20, 0.25]
+  notes: |
+    Use to convert dry-weight collagen content (Imamura 1995) to wet-weight
+    basis for comparison with model ECM concentrations (mg/mL).
 
 # =============================================================================
 # CIRCULATING CELL COUNTS (additional)

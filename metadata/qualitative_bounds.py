@@ -307,6 +307,20 @@ def _compute_stromal_fraction(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> floa
     return 1.0 - c1 * vol_cell_mL / v_t
 
 
+#: Normal pancreas ECM concentration (mg/mL, wet-tissue basis).
+#: = 5.0 µg/mg dry (Imamura 1995) × 0.22 dry fraction × 1.04 g/mL density
+_NORMAL_ECM_CONC_MG_ML = 5.0e-3 * 0.22 * 1.04 * 1e3  # ≈ 1.144 mg/mL
+
+
+def _compute_ecm_fold_change(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
+    ecm = _get(s, "ECM")  # total ECM mass in mg
+    v_t = _get(s, "V_T")  # tumor volume in mL
+    if v_t <= 0:
+        return float("nan")
+    ecm_level = ecm / v_t  # mg/mL
+    return ecm_level / _NORMAL_ECM_CONC_MG_ML
+
+
 def _compute_apc_maturation(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
     cdc1 = _get(s, "cDC1")
     cdc2 = _get(s, "cDC2")
@@ -386,6 +400,7 @@ _REQUIRED_SPECIES: dict[str, list[str]] = {
     "cd8_exhaustion_fraction_min_diagnosis": ["CD8", "CD8_exh"],
     "cd8_treg_ratio_max_diagnosis": ["CD8", "Treg"],
     "stromal_fraction_min_diagnosis": ["C1", "V_T"],
+    "ecm_fold_change_range_diagnosis": ["ECM", "V_T"],
     "apc_maturation_max_diagnosis": ["cDC1", "cDC2", "mcDC1", "mcDC2"],
     "pO2_max_diagnosis": ["pO2"],
     "glucose_max_diagnosis": ["glc"],
@@ -410,6 +425,7 @@ SNAPSHOT_OBSERVABLES: dict[str, Callable[[dict, float], float]] = {
     "cd8_exhaustion_fraction_min_diagnosis": _compute_cd8_exh_fraction,
     "cd8_treg_ratio_max_diagnosis": _compute_cd8_treg_ratio,
     "stromal_fraction_min_diagnosis": _compute_stromal_fraction,
+    "ecm_fold_change_range_diagnosis": _compute_ecm_fold_change,
     "apc_maturation_max_diagnosis": _compute_apc_maturation,
     "pO2_max_diagnosis": _compute_pO2,
     "glucose_max_diagnosis": _compute_glc,

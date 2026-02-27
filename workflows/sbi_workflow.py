@@ -8,7 +8,7 @@ analysis pre-filtering. Non-identifiable parameters return wide posteriors.
 
 Pipeline:
 1. Load simulations from pool via QSPSimulator
-2. Filter NaNs, split train/test, Gaussian copula + log transform
+2. Filter NaNs, split train/test, add observation noise, Gaussian copula + log transform
 3. Train NPE to learn p(theta | x)
 4. Run diagnostics (recovery, z-score contraction, calibration ECDF)
 5. Sample posterior conditioned on observed data
@@ -51,7 +51,7 @@ from qsp_sbi.inference import (
     sbi_seed_stability,
     save_diagnostics,
 )
-from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data
+from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data, add_observation_noise
 from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 
 # ============================================================================
@@ -70,7 +70,7 @@ CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 
 # --- Simulation Configuration ---
-NUM_TOTAL_SIMULATIONS = 100
+NUM_TOTAL_SIMULATIONS = 2500
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025
@@ -165,6 +165,15 @@ theta_train_np, theta_test_np, x_train_np, x_test_np = _split_data(
 
 # Save raw training data for coverage checks before transformation
 x_train_raw = x_train_np.copy()
+
+# Add observation noise to training data (teaches NPE about measurement uncertainty)
+x_train_np = add_observation_noise(
+    x_train_np,
+    ci95_lower=target_df['ci95_lower'].values,
+    ci95_upper=target_df['ci95_upper'].values,
+    medians=target_df['median'].values,
+    seed=SEED + 1,
+)
 
 # Transform (Gaussian copula on x, log on theta, convert to float32 tensors)
 theta_train, x_train, theta_test, x_test, obs_quantiles = _transform_data(

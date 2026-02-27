@@ -96,6 +96,35 @@ bounds:
     category: baseline_tme
     tags: [stroma, desmoplasia]
 
+  - bound_id: ecm_fold_change_range_diagnosis
+    description: >
+      ECM concentration fold-change (tumor vs normal pancreas) at PDAC diagnosis.
+      Xu 2017 SHG/TPEF collagen pixel density ratio: 20.85/2.09 ≈ 10x.
+    lower: 5.0
+    upper: 20.0
+    units: dimensionless
+    rationale: >
+      Xu 2017 measured collagen pixel density in PDAC vs adjacent normal
+      pancreas (n=8): mean 20.85 ± 4.50 vs 2.09 ± 0.26, giving ~10x
+      fold-change. Lower bound 5x is conservative for inter-patient
+      variability (ratio at ~2 SD below mean). Upper bound 20x covers
+      heavily desmoplastic cases (ratio at ~2 SD above mean).
+    evidence_snippet: >
+      The measurement results showed (see Fig. 5) that the pixel density
+      of the collagen in normal pancreatic tissues was 2.09 ± 0.26 (n = 8)
+      and that in ductal adenocarcinoma of the pancreatic head was 20.85 ±
+      4.50 (n = 8), clearly revealing that the collagen content in ductal
+      adenocarcinoma of the pancreatic head was significantly higher than
+      that in normal pancreatic tissue.
+    primary_data_source:
+      source_tag: Xu2017_MPM_PDAC
+      title: "Identifying the neck margin status of ductal adenocarcinoma in the pancreatic head by multiphoton microscopy"
+      first_author: Xu
+      year: 2017
+      doi: "10.1038/s41598-017-04771-w"
+    category: baseline_tme
+    tags: [ecm, stroma, desmoplasia, collagen]
+
   - bound_id: apc_maturation_max_diagnosis
     description: >
       Maximum APC maturation ratio (mature / total) at PDAC diagnosis.
