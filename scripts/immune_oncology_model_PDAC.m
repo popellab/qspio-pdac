@@ -102,10 +102,6 @@ model = chemotaxis_module(model, params_out);
 model = fibroblast_module_enhanced(model,params_out);
 
 model = gvax_module(model, params_out, 'add_cyclophosphamide', true);
-% Gemcitabine Module (adjuvant chemotherapy, MDSC depletion)
-model = gemcitabine_module(model, params_out);
-% Surgery Module (Whipple debulking event)
-model = surgery_module(model, params_out);
 
 %% Baseline Populations
 % Note: set_baseline_populations() is called in initial_conditions() after
