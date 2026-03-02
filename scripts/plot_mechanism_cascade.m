@@ -7,7 +7,7 @@ function figs = plot_mechanism_cascade(simBaseline, simScenario, scenario_id, va
 %
 % The cascade follows: Drug Input → APC Activation → T Cell Priming →
 %   Effector Response → Checkpoint/Suppression → CAF Subtypes/Desmoplasia →
-%   Hypoxia/Metabolism → NK/Innate Bridge → Chemokine Trafficking
+%   Chemokine Trafficking
 %
 % Inputs:
 %   simBaseline - Baseline (no treatment) simulation results
@@ -318,107 +318,11 @@ plot_species_comparison(simBaseline, simScenario, time, 'Treg', 'V_T', ...
 
 % Title omitted - provided by presentation slide
 
-%% Figure 6: Hypoxia & Metabolic TME (Panels 1-8)
-% Shows O2/glucose depletion -> HIF -> VEGF feedback -> lactate -> immune impairment
-fig6 = figure('Position', [300, 300, 1400, 900], 'Color', 'white');
-figs(end+1) = fig6;
-tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-
-% Panel 1: pO2 (Tumor Oxygen)
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'pO2', ...
-    colors, '1. pO2 (Tumor Oxygen)', 'pO2 (mmHg)', time_label);
-
-% Panel 2: HIF-1a Activity
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'HIF', ...
-    colors, '2. HIF-1\alpha Activity', 'HIF (0-1)', time_label);
-
-% Panel 3: VEGF (HIF Feedback)
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'VEGF', 'V_T', ...
-    colors, '3. VEGF (HIF Feedback)', 'VEGF (pg/mL)', time_label, false);
-
-% Panel 4: Glucose Depletion
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'glc', ...
-    colors, '4. Glucose Depletion', 'Glucose (a.u.)', time_label);
-
-% Panel 5: T Cell Metabolic Fitness
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_glc_Teff', ...
-    colors, '5. T Cell Metabolic Fitness', 'H_{glc} (0-1)', time_label);
-
-% Panel 6: Lactate Accumulation
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'lactate', 'V_T', ...
-    colors, '6. Lactate Accumulation', 'Lactate (\muM)', time_label, false);
-
-% Panel 7: Lactate -> M2 Drive
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_lac_M2', ...
-    colors, '7. Lactate \rightarrow M2 Drive', 'H_{lac,M2} (0-1)', time_label);
-
-% Panel 8: Lactate -> T/NK Suppression
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_lac_Teff', ...
-    colors, '8. Lactate \rightarrow T/NK Suppression', 'H_{lac,Teff} (0-1)', time_label);
-
-% Title omitted - provided by presentation slide
-
-%% Figure 7: NK Cells & Innate-Adaptive Bridge (Panels 1-8)
-% Shows NK -> killing + XCL1 -> cDC1 -> IL-12 -> NK positive feedback loop
-fig7 = figure('Position', [350, 350, 1400, 900], 'Color', 'white');
-figs(end+1) = fig7;
-tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-
-% Panel 1: NK Cells in Tumor
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'NK', 'V_T', ...
-    colors, '1. NK Cells (Tumor)', 'NK (cells)', time_label, true);
-
-% Panel 2: IFNg (NK + T cell)
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'IFNg', 'V_T', ...
-    colors, '2. IFN\gamma (NK + T cell)', 'IFN\gamma (nM)', time_label, false);
-
-% Panel 3: XCL1 (NK -> cDC1 Signal)
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'XCL1', 'V_T', ...
-    colors, '3. XCL1 (NK \rightarrow cDC1 Signal)', 'XCL1 (nM)', time_label, false);
-
-% Panel 4: XCL1 -> cDC1 Recruitment
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_XCL1_cDC1', ...
-    colors, '4. XCL1 \rightarrow cDC1 Recruitment', 'H_{XCL1} (0-1)', time_label);
-
-% Panel 5: cDC1 in Tumor
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'cDC1', 'V_T', ...
-    colors, '5. cDC1 in Tumor', 'cDC1 (cells)', time_label, true);
-
-% Panel 6: IL-12 (from mcDC1)
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'IL12', 'V_T', ...
-    colors, '6. IL-12 (from mcDC1)', 'IL-12 (nM)', time_label, false);
-
-% Panel 7: IL-12 -> NK Activation
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_IL12_NK', ...
-    colors, '7. IL-12 \rightarrow NK Activation', 'H_{IL12,NK} (0-1)', time_label);
-
-% Panel 8: TGFb -> NK Suppression
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_TGFb_NK', ...
-    colors, '8. TGF\beta \rightarrow NK Suppression', 'H_{TGF\beta,NK} (0-1)', time_label);
-
-% Title omitted - provided by presentation slide
-
-%% Figure 8: Chemokine Networks & Immune Trafficking (Panels 1-8)
+%% Figure 6: Chemokine Networks & Immune Trafficking (Panels 1-6)
 % Shows chemokines controlling immune cell infiltration vs exclusion
-fig8 = figure('Position', [400, 400, 1400, 900], 'Color', 'white');
-figs(end+1) = fig8;
-tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+fig6 = figure('Position', [300, 300, 1400, 700], 'Color', 'white');
+figs(end+1) = fig6;
+tiledlayout(3, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 % Panel 1: CCL5 (Treg Chemoattractant)
 nexttile; hold on; box on;
@@ -430,35 +334,25 @@ nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_CCL5_Treg', ...
     colors, '2. CCL5 \rightarrow Treg Recruitment', 'H_{CCL5} (0-1)', time_label);
 
-% Panel 3: CXCL9 (CD8/NK Recruitment)
-nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'CXCL9', 'V_T', ...
-    colors, '3. CXCL9 (CD8/NK Recruitment)', 'CXCL9 (nM)', time_label, false);
-
-% Panel 4: CXCL9 -> T/NK Recruitment
-nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_CXCL9_Trec', ...
-    colors, '4. CXCL9 \rightarrow T/NK Recruitment', 'H_{CXCL9} (0-1)', time_label);
-
-% Panel 5: CXCL12 (T Cell Exclusion)
+% Panel 3: CXCL12 (T Cell Exclusion)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CXCL12', 'V_T', ...
-    colors, '5. CXCL12 (T Cell Exclusion)', 'CXCL12 (nM)', time_label, false);
+    colors, '3. CXCL12 (T Cell Exclusion)', 'CXCL12 (nM)', time_label, false);
 
-% Panel 6: CXCL12 -> T Exclusion
+% Panel 4: CXCL12 -> T Exclusion
 nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_CXCL12_Texcl', ...
-    colors, '6. CXCL12 \rightarrow T Exclusion', 'H_{CXCL12} (0-1)', time_label);
+    colors, '4. CXCL12 \rightarrow T Exclusion', 'H_{CXCL12} (0-1)', time_label);
 
-% Panel 7: ECM -> APC Migration Block
+% Panel 5: ECM -> APC Migration Block
 nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_ECM_APC_mig', ...
-    colors, '7. ECM \rightarrow APC Migration Block', 'H_{ECM,APC} (0-1)', time_label);
+    colors, '5. ECM \rightarrow APC Migration Block', 'H_{ECM,APC} (0-1)', time_label);
 
-% Panel 8: DAMP -> APC Maturation
+% Panel 6: DAMP -> APC Maturation
 nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_DAMP', ...
-    colors, '8. DAMP \rightarrow APC Maturation', 'H_{DAMP} (0-1)', time_label);
+    colors, '6. DAMP \rightarrow APC Maturation', 'H_{DAMP} (0-1)', time_label);
 
 % Title omitted - provided by presentation slide
 
@@ -469,8 +363,7 @@ if save_plots
     end
 
     fig_names = {'cascade_input_apc', 'cascade_tcell_activation', 'cascade_tcell_killing', ...
-                 'cascade_checkpoint', 'cascade_caf_subtypes', 'cascade_hypoxia_metabolism', ...
-                 'cascade_nk_innate', 'cascade_chemokine_trafficking'};
+                 'cascade_checkpoint', 'cascade_caf_subtypes', 'cascade_chemokine_trafficking'};
     for i = 1:length(figs)
         filename = sprintf('%s/%s_%s.png', output_dir, scenario_id, fig_names{i});
         saveas(figs(i), filename, 'png');

@@ -392,64 +392,6 @@ class TestBaselineTME:
             f"PDAC TME suppresses DC maturation."
         )
 
-    def test_tumor_hypoxia(self, base):
-        """Tumor pO2 should be below normal pancreas (~50 mmHg).
-
-        PDAC is among the most hypoxic solid tumors (median ~2.7 mmHg).
-        Ref: Koong 2000 (PMID: 11040270), Vaupel 2007 (PMID: 17440854)
-        """
-        pO2 = base.get("pO2", float("nan"))
-        _skip_if_nan(pO2)
-        threshold = BOUNDS["pO2_max_diagnosis"].upper
-        assert pO2 < threshold, (
-            f"Tumor pO2 ({pO2:.1f} mmHg) should be < {threshold} mmHg (normal pancreas). "
-            f"PDAC is severely hypoxic."
-        )
-
-    def test_glucose_depletion(self, base):
-        """Intratumoral glucose should be below normal tissue level (1225 uM).
-
-        Warburg effect: cancer cells consume glucose faster than vasculature delivers.
-        Ref: Warburg 1956, Kamphorst 2015 (PMID: 25738459)
-        """
-        glc = base.get("glc", float("nan"))
-        _skip_if_nan(glc)
-        threshold = BOUNDS["glucose_max_diagnosis"].upper
-        assert glc < threshold, (
-            f"Tumor glucose ({glc:.0f} uM) should be < {threshold} uM (normal tissue). "
-            f"Warburg effect depletes intratumoral glucose."
-        )
-
-    def test_cxcl12_dominates_cxcl9(self, base):
-        """CXCL12 (exclusion) should exceed CXCL9 (recruitment) at baseline.
-
-        PDAC is immunologically "cold" — T cell exclusion signals from CAFs
-        dominate over recruitment signals. This balance makes PDAC resistant
-        to checkpoint immunotherapy.
-        Ref: Feig 2013 (PMID: 24101459), Vonderheide 2020 (PMID: 33033096)
-        """
-        cxcl12 = base.get("CXCL12", float("nan"))
-        cxcl9 = base.get("CXCL9", float("nan"))
-        _skip_if_nan(cxcl12, cxcl9)
-        assert cxcl12 > cxcl9, (
-            f"CXCL12 ({cxcl12:.4e}) should exceed CXCL9 ({cxcl9:.4e}). "
-            f"T cell exclusion dominates recruitment in untreated PDAC."
-        )
-
-    def test_lactate_elevated(self, base):
-        """Intratumoral lactate should be elevated above normal tissue.
-
-        Warburg metabolism produces excess lactate, suppressing T cell function.
-        Normal tissue ~1-2 mM; tumors typically 5-40 mM.
-        Ref: Walenta 2000 (PMID: 10861475), Brand 2016 (PMID: 27166189)
-        """
-        lactate = base.get("lactate", float("nan"))
-        _skip_if_nan(lactate)
-        threshold = BOUNDS["lactate_min_diagnosis"].lower
-        assert lactate > threshold, (
-            f"Tumor lactate ({lactate:.0f} uM) should be > {threshold} uM. "
-            f"Warburg effect elevates intratumoral lactate."
-        )
 
 
 # ===========================================================================
@@ -518,23 +460,6 @@ class TestTemporalDynamics:
         assert frac_d90 >= frac_d0 - tol, (
             f"Exhaustion should not improve: d0={frac_d0:.2f}, d90={frac_d90:.2f}. "
             f"Chronic antigen drives progressive dysfunction."
-        )
-
-    def test_lactate_stays_elevated(self, prog_d0, prog_d90):
-        """Lactate should remain elevated throughout progression.
-
-        Lactate may not strictly increase — glucose substrate depletion can
-        limit production even as clearance worsens. But it should stay well
-        above normal tissue levels (~1-2 mM = 1000-2000 uM).
-        Ref: Walenta 2000 (PMID: 10861475)
-        """
-        lac_d0 = prog_d0.get("lactate", float("nan"))
-        lac_d90 = prog_d90.get("lactate", float("nan"))
-        _skip_if_nan(lac_d0, lac_d90)
-        threshold = BOUNDS["lactate_floor_progression"].lower
-        assert lac_d90 > threshold, (
-            f"Lactate at d90 ({lac_d90:.0f} uM) should remain > {threshold} uM. "
-            f"Tumor lactate should stay elevated even as glucose depletes."
         )
 
 
@@ -709,116 +634,10 @@ class TestDirectionalPerturbations:
             f"ref={ref_ecm:.4e}, perturbed={pert_ecm:.4e}"
         )
 
-    def test_nk_removal_reduces_cdc1_maturation(self, sim_outputs):
-        """Removing NK cells should reduce cDC1 maturation.
-
-        NK cells secrete XCL1, which recruits cDC1s. They also produce IFNg
-        which feeds into the IL-12/cDC1 amplification loop.
-        Ref: Bottcher 2018 (PMID: 30413264), Barry 2018 (PMID: 30413263)
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_nk", {})
-        if not ref or not pert:
-            pytest.skip("NK perturbation data not available")
-
-        ref_mcdc1 = ref.get("mcDC1", float("nan"))
-        pert_mcdc1 = pert.get("mcDC1", float("nan"))
-        _skip_if_nan(ref_mcdc1, pert_mcdc1)
-        assert pert_mcdc1 < ref_mcdc1, (
-            f"NK removal should reduce mature cDC1: "
-            f"ref={ref_mcdc1:.4e}, perturbed={pert_mcdc1:.4e}"
-        )
-
-    def test_hif_blockade_reduces_lactate(self, sim_outputs):
-        """Blocking HIF should reduce lactate production.
-
-        HIF amplifies glycolysis via the factor (1 + f_HIF_glycolysis * HIF)
-        in the lactate production rate. Zeroing HIF removes the hypoxia-driven
-        glycolytic boost, so lactate should decrease.
-        Ref: Semenza 2010 (PMID: 20371158), Kamphorst 2015 (PMID: 25738459)
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_hif", {})
-        if not ref or not pert:
-            pytest.skip("HIF perturbation data not available")
-
-        ref_lac = ref.get("lactate", float("nan"))
-        pert_lac = pert.get("lactate", float("nan"))
-        _skip_if_nan(ref_lac, pert_lac)
-        assert pert_lac < ref_lac, (
-            f"HIF blockade should reduce lactate: "
-            f"ref={ref_lac:.0f}, perturbed={pert_lac:.0f}"
-        )
-
-    def test_hif_blockade_improves_m1_m2(self, sim_outputs):
-        """Blocking HIF should increase the M1/M2 ratio.
-
-        The hypoxia module appends *(1-HIF) to the M1->M2 polarization OR
-        logic at assembly time. When HIF is active, it promotes M2 polarization.
-        Zeroing HIF removes this pro-M2 drive.
-        Ref: Colegio 2014 (PMID: 25242043), Noman 2015 (PMID: 25594174)
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_hif", {})
-        if not ref or not pert:
-            pytest.skip("HIF perturbation data not available")
-
-        ref_ratio = ref.get("Mac_M1", float("nan")) / max(ref.get("Mac_M2", 1), 1)
-        pert_ratio = pert.get("Mac_M1", float("nan")) / max(pert.get("Mac_M2", 1), 1)
-        _skip_if_nan(ref_ratio, pert_ratio)
-        assert pert_ratio > ref_ratio, (
-            f"HIF blockade should increase M1/M2: "
-            f"ref={ref_ratio:.3f}, perturbed={pert_ratio:.3f}"
-        )
-
-    def test_lactate_blockade_reduces_tumor(self, sim_outputs):
-        """Blocking lactate production should slow tumor growth.
-
-        The metabolism module appends * H_glc_Teff * (1-H_lac_Teff) to the
-        T cell killing efficacy rule (k_C_Tcell_eff) and *(1-H_lac_Teff)
-        to NK killing at assembly time. Without lactate, T cell and NK killing
-        are no longer metabolically impaired, so tumor growth should slow.
-        Ref: Brand 2016 (PMID: 27166189), Fischer 2007 (PMID: 17473215)
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_lactate", {})
-        if not ref or not pert:
-            pytest.skip("Lactate perturbation data not available")
-
-        ref_c1 = ref.get("C1", float("nan"))
-        pert_c1 = pert.get("C1", float("nan"))
-        _skip_if_nan(ref_c1, pert_c1)
-        assert pert_c1 < ref_c1, (
-            f"Lactate blockade should slow tumor growth: "
-            f"ref={ref_c1:.2e}, perturbed={pert_c1:.2e}"
-        )
-
-    def test_lactate_blockade_clears_lactate(self, sim_outputs):
-        """Blocking lactate production should result in low lactate.
-
-        With k_lac_Csec = 0, the main lactate source is eliminated. Clearance
-        is impaired by VEGF-driven vascular dysfunction (factor of ~24x with
-        VEGF/VEGF_norm_50 ≈ 23), so residual lactate in the low mM range
-        is expected even without production.
-        """
-        pert = sim_outputs.get("pert_lactate", {})
-        if not pert:
-            pytest.skip("Lactate perturbation data not available")
-
-        pert_lac = pert.get("lactate", float("nan"))
-        _skip_if_nan(pert_lac)
-        base_lac = sim_outputs.get("base", {}).get("lactate", float("nan"))
-        clearance_frac = BOUNDS["lactate_blockade_clearance_fraction"].upper
-        assert pert_lac < base_lac * clearance_frac, (
-            f"Lactate should drop >{(1-clearance_frac):.0%} without production: "
-            f"perturbed={pert_lac:.0f} uM, baseline={base_lac:.0f} uM "
-            f"(ratio={pert_lac/base_lac:.2%})"
-        )
-
     def test_ifng_blockade_shifts_macrophages_to_m2(self, sim_outputs):
         """Blocking IFNg should decrease the M1/M2 ratio.
 
-        IFNg from CD8 T cells, Th cells, and NK cells drives M2->M1
+        IFNg from CD8 T cells and Th cells drives M2->M1
         repolarization via the macrophage module. Without IFNg, macrophages
         should remain M2-skewed.
         Ref: Mills 2000 (PMID: 10684856), Murray 2014 (PMID: 25060299)
@@ -836,27 +655,6 @@ class TestDirectionalPerturbations:
             f"ref={ref_ratio:.3f}, perturbed={pert_ratio:.3f}"
         )
 
-    def test_ifng_blockade_reduces_cxcl9(self, sim_outputs):
-        """Blocking IFNg should reduce CXCL9 production.
-
-        The chemotaxis module produces CXCL9 via H_IFNg_CXCL9 (IFNg-dependent
-        Hill function). CXCL9 is secreted by M1 macrophages, mcDC1s, and
-        cancer cells, all modulated by IFNg. Without IFNg, this axis collapses.
-        Ref: Tokunaga 2018 (PMID: 29361538), Mikucki 2015 (PMID: 26201680)
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_ifng", {})
-        if not ref or not pert:
-            pytest.skip("IFNg perturbation data not available")
-
-        ref_cxcl9 = ref.get("CXCL9", float("nan"))
-        pert_cxcl9 = pert.get("CXCL9", float("nan"))
-        _skip_if_nan(ref_cxcl9, pert_cxcl9)
-        assert pert_cxcl9 < ref_cxcl9, (
-            f"IFNg blockade should reduce CXCL9: "
-            f"ref={ref_cxcl9:.4e}, perturbed={pert_cxcl9:.4e}"
-        )
-
 
 # ===========================================================================
 # TIER 5: Hill function sensitivity audit
@@ -865,14 +663,13 @@ class TestDirectionalPerturbations:
 # Each Hill function is categorized by its expected role at baseline:
 #   'graded'      — rheostat; should be in n-dependent sensitive range
 #   'switch_high' — biological switch expected ON in PDAC (H > 0.5)
-#   'switch_low'  — reserve/inactive at baseline (H < 0.5), OK near 0
 #
 # Graded modulators at extremes indicate the EC50 is in the wrong decade
 # relative to the ligand concentration, making the parameter insensitive
 # (and the pathway effectively a constant).
 #
-# The 'n' field is the Hill coefficient. Most are n=1; HIF and H_glc_Teff
-# use n=2. The sensitive range depends on n: for n=1 it's [0.250, 0.750],
+# The 'n' field is the Hill coefficient. All remaining are n=1.
+# The sensitive range depends on n: for n=1 it's [0.250, 0.750],
 # for n=2 it's [0.100, 0.900].
 
 
@@ -898,18 +695,12 @@ HILL_AUDIT: dict[str, dict] = {
                         "axis": "TGFb -> Teff inhibition"},
     "H_TGFb_APC":     {"cat": "graded", "n": 1,
                         "axis": "TGFb -> APC maturation suppression"},
-    "H_TGFb_NK":      {"cat": "graded", "n": 1,
-                        "axis": "TGFb -> NK suppression"},
     # --- IL-10 axis ---
     "H_IL10":         {"cat": "graded", "n": 1,
                         "axis": "IL-10 -> M2/immune suppression"},
-    "H_IL10_NK":      {"cat": "graded", "n": 1,
-                        "axis": "IL-10 -> NK suppression"},
     # --- IL-12 axis ---
     "H_IL12":         {"cat": "graded", "n": 1,
                         "axis": "IL-12 -> M1 activation"},
-    "H_IL12_NK":      {"cat": "switch_low", "n": 1,
-                        "axis": "IL-12 -> NK activation (dormant; mcDC1 scarce in PDAC)"},
     # --- IL-6 axis ---
     "H_IL6_iCAF":     {"cat": "graded", "n": 1,
                         "axis": "IL-6 -> iCAF autocrine feedback"},
@@ -918,25 +709,10 @@ HILL_AUDIT: dict[str, dict] = {
     "H_IL6_MDSC":     {"cat": "graded", "n": 1,
                         "axis": "IL-6 -> MDSC recruitment"},
     # --- Chemokine/cytokine axes ---
-    "H_IFNg_CXCL9":  {"cat": "switch_low", "n": 1,
-                        "axis": "IFNg -> CXCL9 production (dormant; effector cytokines suppressed)"},
     "H_CCL5_Treg":    {"cat": "graded", "n": 1,
                         "axis": "CCL5 -> Treg recruitment via CCR5"},
     "H_CXCL12_Texcl": {"cat": "graded", "n": 1,
                         "axis": "CXCL12 -> T cell exclusion"},
-    "H_CXCL9_Trec":   {"cat": "switch_low", "n": 1,
-                        "axis": "CXCL9 -> T cell/NK recruitment (treatment-reserve)"},
-    "H_XCL1_cDC1":    {"cat": "switch_low", "n": 1,
-                        "axis": "XCL1 -> cDC1 recruitment (treatment-reserve)"},
-    # --- Metabolic axes ---
-    "H_glc_Teff":     {"cat": "graded", "n": 2,
-                        "axis": "Glucose -> T cell function (positive)"},
-    "H_glc_C":        {"cat": "graded", "n": 1,
-                        "axis": "Glucose -> cancer proliferation"},
-    "H_lac_Teff":     {"cat": "graded", "n": 1,
-                        "axis": "Lactate -> T cell suppression"},
-    "H_lac_M2":       {"cat": "graded", "n": 1,
-                        "axis": "Lactate -> M2 polarization"},
     # --- ECM/stroma axes ---
     "H_ECM_APC_mig":  {"cat": "graded", "n": 1,
                         "axis": "ECM -> APC migration inhibition"},
@@ -949,9 +725,6 @@ HILL_AUDIT: dict[str, dict] = {
                         "axis": "NO -> T cell dysfunction"},
     "H_ArgI_Teff":    {"cat": "graded", "n": 1,
                         "axis": "Arginase I -> T cell suppression"},
-    # --- Hypoxia ---
-    "HIF":            {"cat": "switch_high", "n": 2,
-                        "axis": "Hypoxia response (PDAC median pO2 ~2.7 mmHg)"},
     # --- APC maturation ---
     "H_DAMP":         {"cat": "switch_high", "n": 1,
                         "axis": "DAMP -> APC maturation (active killing in tumor)"},
@@ -988,7 +761,6 @@ def _make_parametrize_list(cat: str) -> list:
 
 _GRADED = _make_parametrize_list("graded")
 _SWITCH_HIGH = _make_parametrize_list("switch_high")
-_SWITCH_LOW = _make_parametrize_list("switch_low")
 
 
 @pytest.mark.slow
@@ -1005,7 +777,7 @@ class TestHillFunctionAudit:
     decade — the parameter is insensitive and the pathway is effectively
     a constant.
 
-    Biological switches (HIF, DAMP) are expected near saturation in PDAC.
+    Biological switches (DAMP, P1_apCAF) are expected near saturation in PDAC.
     """
 
     @pytest.fixture
@@ -1039,16 +811,6 @@ class TestHillFunctionAudit:
             f"Axis: {axis}"
         )
 
-    @pytest.mark.parametrize("hill_name,axis,n", _SWITCH_LOW)
-    def test_switch_low_inactive(self, hill, hill_name, axis, n):
-        """Treatment-reserve axis should be inactive (< 0.5) at baseline."""
-        val = hill.get(hill_name, float("nan"))
-        _skip_if_nan(val)
-        assert val < 0.5, (
-            f"{hill_name} = {val:.3f} should be < 0.5 at baseline. "
-            f"Axis: {axis}"
-        )
-
     def test_hill_audit_summary(self, hill):
         """Print summary table of all Hill function operating points."""
         if not hill:
@@ -1079,8 +841,6 @@ class TestHillFunctionAudit:
                     status = "ok"
             elif cat == "switch_high":
                 status = "ok" if val > 0.5 else "UNEXPECTED"
-            elif cat == "switch_low":
-                status = "ok" if val < 0.5 else "UNEXPECTED"
             else:
                 status = "ok"
 
@@ -1116,35 +876,6 @@ class TestTreatmentHillFunctions:
     def tx_d21_hill(self, sim_outputs):
         """Hill function values at treatment d21 (post-GVAX+nivo)."""
         return sim_outputs.get("tx_d21_hill", {})
-
-    def test_cxcl9_recruitment_activates(self, tx_d0_hill, tx_d21_hill):
-        """CXCR3-mediated recruitment should increase under treatment.
-
-        GVAX primes T cells -> more IFNg -> more CXCL9 -> higher H_CXCL9_Trec.
-        This is the key treatment-reserve axis for T cell recruitment.
-        """
-        d0 = tx_d0_hill.get("H_CXCL9_Trec", float("nan"))
-        d21 = tx_d21_hill.get("H_CXCL9_Trec", float("nan"))
-        _skip_if_nan(d0, d21)
-        assert d21 > d0, (
-            f"H_CXCL9_Trec should increase under treatment: "
-            f"d0={d0:.4f}, d21={d21:.4f}. "
-            f"GVAX -> IFNg -> CXCL9 -> T cell recruitment."
-        )
-
-    def test_xcl1_cdc1_loop_engages(self, tx_d0_hill, tx_d21_hill):
-        """NK->XCL1->cDC1 loop should engage under treatment.
-
-        Treatment activates NK cells -> XCL1 secretion -> cDC1 recruitment.
-        """
-        d0 = tx_d0_hill.get("H_XCL1_cDC1", float("nan"))
-        d21 = tx_d21_hill.get("H_XCL1_cDC1", float("nan"))
-        _skip_if_nan(d0, d21)
-        assert d21 > d0, (
-            f"H_XCL1_cDC1 should increase under treatment: "
-            f"d0={d0:.4f}, d21={d21:.4f}. "
-            f"NK activation -> XCL1 -> cDC1 recruitment."
-        )
 
     def test_treatment_hill_comparison_summary(self, sim_outputs):
         """Print baseline vs treatment comparison for all Hill functions."""
@@ -1192,29 +923,18 @@ HILL_EC50_MAP: dict[str, dict] = {
     "H_TGFb":         {"ec50_param": "TGFb_50",        "n": 1, "inverse": False},
     "H_TGFb_Teff":    {"ec50_param": "TGFb_50_Teff",   "n": 1, "inverse": False},
     "H_TGFb_APC":     {"ec50_param": "TGFb_50_APC",    "n": 1, "inverse": False},
-    "H_TGFb_NK":      {"ec50_param": "TGFb_50_NK",     "n": 1, "inverse": False},
     "H_IL10":         {"ec50_param": "IL10_50",         "n": 1, "inverse": False},
-    "H_IL10_NK":      {"ec50_param": "IL10_50_NK",      "n": 1, "inverse": False},
     "H_IL12":         {"ec50_param": "IL12_50",         "n": 1, "inverse": False},
-    "H_IL12_NK":      {"ec50_param": "IL12_50_NK",      "n": 1, "inverse": False},
     "H_IL6_iCAF":     {"ec50_param": "IL6_50_iCAF",     "n": 1, "inverse": False},
     "H_IL6_M2":       {"ec50_param": "IL6_50_M2",       "n": 1, "inverse": False},
     "H_IL6_MDSC":     {"ec50_param": "IL6_50_MDSC",     "n": 1, "inverse": False},
-    "H_IFNg_CXCL9":  {"ec50_param": "IFNg_50_CXCL9",  "n": 1, "inverse": False},
     "H_CCL5_Treg":    {"ec50_param": "CCL5_50_Treg",    "n": 1, "inverse": False},
     "H_CXCL12_Texcl": {"ec50_param": "CXCL12_50_Texcl", "n": 1, "inverse": False},
-    "H_CXCL9_Trec":   {"ec50_param": "CXCL9_50_Trec",  "n": 1, "inverse": False},
-    "H_XCL1_cDC1":    {"ec50_param": "XCL1_50_cDC1",   "n": 1, "inverse": False},
-    "H_glc_Teff":     {"ec50_param": "glc_50_Teff",     "n": 2, "inverse": False},
-    "H_glc_C":        {"ec50_param": "glc_50_C",        "n": 1, "inverse": False},
-    "H_lac_Teff":     {"ec50_param": "lac_50_Teff",     "n": 1, "inverse": False},
-    "H_lac_M2":       {"ec50_param": "lac_50_M2",       "n": 1, "inverse": False},
     "H_ECM_APC_mig":  {"ec50_param": "f_ECM_50_APC_mig", "n": 1, "inverse": False},
     "H_ECM_T_mot":    {"ec50_param": "f_ECM_50_T_mot",  "n": 1, "inverse": False},
     "H_ECM_T_exh":    {"ec50_param": "f_ECM_50_T_exh",  "n": 1, "inverse": False},
     "H_NO":           {"ec50_param": "NO_50_Teff",       "n": 1, "inverse": False},
     "H_ArgI_Teff":    {"ec50_param": "ArgI_50_Teff",     "n": 1, "inverse": False},
-    "HIF":            {"ec50_param": "pO2_50",           "n": 2, "inverse": True},
 }
 # Note: H_DAMP and H_P1_apCAF are omitted — their EC50s (DAMP_50, P1 antigen)
 # don't have simple lognormal priors on the EC50 alone.
@@ -1380,10 +1100,7 @@ class TestHillFunctionIQR:
 # Clinical ranges derived from BOUNDS YAML.
 # Maps species name -> bound_id for the clinical range.
 _CLINICAL_RANGE_MAP: dict[str, str] = {
-    "pO2": "clinical_pO2_range",
     "VEGF": "clinical_vegf_range",
-    "lactate": "clinical_lactate_range",
-    "HIF": "clinical_hif_range",
 }
 
 CLINICAL_RANGES: dict[str, dict] = {}
@@ -1408,10 +1125,7 @@ class TestClinicalSpeciesRanges:
     """
 
     @pytest.mark.parametrize("species,info", [
-        pytest.param("pO2", CLINICAL_RANGES["pO2"], id="pO2"),
         pytest.param("VEGF", CLINICAL_RANGES["VEGF"], id="VEGF"),
-        pytest.param("lactate", CLINICAL_RANGES["lactate"], id="lactate"),
-        pytest.param("HIF", CLINICAL_RANGES["HIF"], id="HIF"),
     ])
     def test_species_in_clinical_range(self, sim_outputs, species, info):
         """Species at baseline should be within literature-based clinical range."""
@@ -1427,106 +1141,6 @@ class TestClinicalSpeciesRanges:
         )
 
 
-# ===========================================================================
-# TIER 9: QSS round-trip consistency tests
-# ===========================================================================
-
-@pytest.mark.slow
-class TestQSSConsistency:
-    """Verify QSS algebraic equations are self-consistent.
-
-    The model has quasi-steady-state (QSS) equations for pO2 and glucose
-    that compute their values from cell counts and parameters. These tests
-    recompute the QSS values from the simulation outputs and compare them
-    to the values SimBiology produced, catching formula transcription errors.
-
-    pO2 = pO2_normal * K / (K + k_O2_demand * cell_demand * (1 + VEGF/VEGF_norm_50))
-    where cell_demand = C_total + T_total + M_total + aPSC_total + MDSC
-    """
-
-    def test_pO2_round_trip(self, sim_outputs):
-        """Recompute pO2 from QSS equation inputs and compare to output."""
-        base = sim_outputs.get("base", {})
-        qss = sim_outputs.get("qss_param", {})
-        if not base or not qss:
-            pytest.skip("Baseline or QSS parameter data not available")
-
-        # QSS parameters
-        pO2_normal = qss.get("pO2_normal", float("nan"))
-        k_O2_demand = qss.get("k_O2_demand", float("nan"))
-        VEGF_norm_50 = qss.get("VEGF_norm_50", float("nan"))
-        _skip_if_nan(pO2_normal, k_O2_demand, VEGF_norm_50)
-
-        # Simulation outputs
-        K = base.get("K", float("nan"))
-        C_total = base.get("C_total", float("nan"))
-        T_total = base.get("T_total", float("nan"))
-        M_total = base.get("M_total", float("nan"))
-        aPSC_total = base.get("aPSC_total", float("nan"))
-        MDSC = base.get("MDSC", float("nan"))
-        VEGF = base.get("VEGF", float("nan"))
-        pO2_sim = base.get("pO2", float("nan"))
-        _skip_if_nan(K, C_total, T_total, M_total, aPSC_total, MDSC, VEGF, pO2_sim)
-
-        # Recompute from QSS equation (hypoxia_module.m line 74-76)
-        cell_demand = C_total + T_total + M_total + aPSC_total + MDSC
-        vascular_quality = 1.0 + VEGF / VEGF_norm_50
-        pO2_calc = pO2_normal * K / (K + k_O2_demand * cell_demand * vascular_quality)
-
-        rel_err = abs(pO2_calc - pO2_sim) / max(abs(pO2_sim), 1e-30)
-        tol = BOUNDS["pO2_round_trip_tolerance"].upper
-        assert rel_err < tol, (
-            f"pO2 QSS round-trip error: calc={pO2_calc:.4f}, sim={pO2_sim:.4f}, "
-            f"rel_err={rel_err:.4e}. "
-            f"Inputs: K={K:.2e}, cell_demand={cell_demand:.2e}, "
-            f"VEGF={VEGF:.0f}, VEGF_norm_50={VEGF_norm_50:.0f}"
-        )
-
-    def test_glucose_round_trip(self, sim_outputs):
-        """Recompute glucose from QSS equation inputs and compare to output."""
-        base = sim_outputs.get("base", {})
-        qss = sim_outputs.get("qss_param", {})
-        if not base or not qss:
-            pytest.skip("Baseline or QSS parameter data not available")
-
-        # QSS parameters
-        glc_normal = qss.get("glc_normal", float("nan"))
-        k_glc_tumor = qss.get("k_glc_tumor", float("nan"))
-        k_glc_immune = qss.get("k_glc_immune", float("nan"))
-        _skip_if_nan(glc_normal, k_glc_tumor, k_glc_immune)
-
-        # Simulation outputs
-        K = base.get("K", float("nan"))
-        C_total = base.get("C_total", float("nan"))
-        T_total = base.get("T_total", float("nan"))
-        M_total = base.get("M_total", float("nan"))
-        glc_sim = base.get("glc", float("nan"))
-        _skip_if_nan(K, C_total, T_total, M_total, glc_sim)
-
-        # Get HIF from simulation for glycolytic switch
-        HIF = base.get("HIF", float("nan"))
-        _skip_if_nan(HIF)
-
-        # Recompute from QSS equation
-        # glc = glc_normal * K / (K + k_glc_tumor * C_total * (1 + f_HIF_glycolysis*HIF) + k_glc_immune * (T_total + M_total))
-        # We need f_HIF_glycolysis — use HIF contribution from simulation ratio
-        # Since we don't have f_HIF_glycolysis directly, test with a tolerance
-        # that accounts for the HIF term uncertainty
-        glc_no_hif = glc_normal * K / (
-            K + k_glc_tumor * C_total + k_glc_immune * (T_total + M_total)
-        )
-
-        # glc_sim should be <= glc_no_hif (HIF amplifies consumption)
-        # and both should be in the same order of magnitude
-        ratio = glc_sim / glc_no_hif if glc_no_hif > 0 else float("nan")
-        _skip_if_nan(ratio)
-        glc_bounds = BOUNDS["glucose_ratio_range"]
-        assert glc_bounds.lower < ratio <= glc_bounds.upper, (
-            f"Glucose QSS sanity check: sim={glc_sim:.1f}, no_HIF={glc_no_hif:.1f}, "
-            f"ratio={ratio:.3f}. Expected ratio in ({glc_bounds.lower}, {glc_bounds.upper}] — "
-            f"HIF amplifies consumption so sim <= no_HIF."
-        )
-
 
 # ===========================================================================
 # TIER 10: Cascade coherence tests
@@ -1541,45 +1155,6 @@ class TestCascadeCoherence:
     species should change in the expected direction. Incoherence
     indicates a broken coupling or calibration error.
     """
-
-    def test_hif_lactate_coupling(self, sim_outputs):
-        """HIF blockade should reduce lactate.
-
-        HIF drives the glycolytic switch: more HIF -> more anaerobic glycolysis
-        -> more lactate. The metabolism module amplifies lactate production by
-        (1 + f_HIF_glycolysis * HIF). With HIF->0 (pert_hif), lactate should drop.
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_hif", {})
-        if not ref or not pert:
-            pytest.skip("HIF perturbation data not available")
-
-        ref_lac = ref.get("lactate", float("nan"))
-        pert_lac = pert.get("lactate", float("nan"))
-        _skip_if_nan(ref_lac, pert_lac)
-        assert pert_lac < ref_lac, (
-            f"HIF blockade should reduce lactate: "
-            f"ref={ref_lac:.0f}, perturbed={pert_lac:.0f} uM"
-        )
-
-    def test_hif_vegf_coupling(self, sim_outputs):
-        """HIF blockade should reduce VEGF.
-
-        HIF upregulates VEGF transcription. The hypoxia module includes
-        HIF-driven VEGF production. With HIF->0, VEGF should decrease.
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_hif", {})
-        if not ref or not pert:
-            pytest.skip("HIF perturbation data not available")
-
-        ref_vegf = ref.get("VEGF", float("nan"))
-        pert_vegf = pert.get("VEGF", float("nan"))
-        _skip_if_nan(ref_vegf, pert_vegf)
-        assert pert_vegf < ref_vegf, (
-            f"HIF blockade should reduce VEGF: "
-            f"ref={ref_vegf:.0f}, perturbed={pert_vegf:.0f} pg/mL"
-        )
 
     def test_ecm_tgfb_coupling(self, sim_outputs):
         """TGFb blockade should reduce ECM.
@@ -1672,44 +1247,6 @@ class TestParameterSensitivity:
     moves in the expected direction. A failure means the parameter has
     no effect on its target, indicating a broken coupling.
     """
-
-    def test_k_O2_demand_2x_reduces_pO2(self, sim_outputs):
-        """Doubling k_O2_demand should reduce pO2.
-
-        The pO2 QSS equation has k_O2_demand in the denominator:
-        pO2 = pO2_normal * K / (K + k_O2_demand * cell_demand * ...)
-        Doubling it should reduce pO2 and increase HIF.
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_o2demand", {})
-        if not ref or not pert:
-            pytest.skip("k_O2_demand perturbation data not available")
-
-        ref_pO2 = ref.get("pO2", float("nan"))
-        pert_pO2 = pert.get("pO2", float("nan"))
-        _skip_if_nan(ref_pO2, pert_pO2)
-        assert pert_pO2 < ref_pO2, (
-            f"Doubling k_O2_demand should reduce pO2: "
-            f"ref={ref_pO2:.2f}, perturbed={pert_pO2:.2f} mmHg"
-        )
-
-    def test_k_O2_demand_2x_increases_hif(self, sim_outputs):
-        """Doubling k_O2_demand should increase HIF.
-
-        Lower pO2 -> higher HIF (inverse Hill: HIF = pO2_50^n / (pO2^n + pO2_50^n)).
-        """
-        ref = sim_outputs.get("prog_d30", {})
-        pert = sim_outputs.get("pert_o2demand", {})
-        if not ref or not pert:
-            pytest.skip("k_O2_demand perturbation data not available")
-
-        ref_hif = ref.get("HIF", float("nan"))
-        pert_hif = pert.get("HIF", float("nan"))
-        _skip_if_nan(ref_hif, pert_hif)
-        assert pert_hif > ref_hif, (
-            f"Doubling k_O2_demand should increase HIF: "
-            f"ref={ref_hif:.4f}, perturbed={pert_hif:.4f}"
-        )
 
     def test_ecm_blockade_improves_apc_migration(self, sim_outputs):
         """Blocking ECM should reduce H_ECM_APC_mig (less migration inhibition).
@@ -1906,25 +1443,6 @@ class TestProgressionDirection:
             f"(change: {(v90-v0)/v0:+.1%})"
         )
 
-    def test_pO2_decreases_with_progression(self, sim_outputs):
-        """pO2 should decrease as tumor grows (worsening hypoxia).
-
-        Larger tumors outgrow their blood supply. pO2 should drop from
-        d0 to d90 as C_total increases and outpaces vasculature.
-        """
-        d0 = sim_outputs.get("prog_d0", {})
-        d90 = sim_outputs.get("prog_d90", {})
-        if not d0 or not d90:
-            pytest.skip("Progression data not available")
-
-        pO2_0 = d0.get("pO2", float("nan"))
-        pO2_90 = d90.get("pO2", float("nan"))
-        _skip_if_nan(pO2_0, pO2_90)
-        assert pO2_90 < pO2_0, (
-            f"pO2 should decrease with progression: "
-            f"d0={pO2_0:.2f}, d90={pO2_90:.2f} mmHg"
-        )
-
     def test_no_tumor_regression_without_treatment(self, sim_outputs):
         """Tumor should never shrink without treatment.
 
@@ -2066,14 +1584,11 @@ class TestProgressionTimeSeries:
     """Verify additional species move in the correct direction during progression.
 
     Extends Tier 13 with species not yet covered: immune cells, cytokines,
-    CAF subtypes, metabolic markers. Also includes known bugs (xfail) for
-    lactate and VEGF which unexpectedly decrease during progression.
+    CAF subtypes.
     """
 
     @pytest.mark.parametrize("species,label", [
-        pytest.param("HIF", "Worsening hypoxia", id="HIF"),
         pytest.param("CD8", "Immune infiltration", id="CD8"),
-        pytest.param("NK", "Innate recruitment", id="NK"),
         pytest.param("Mac_M1", "Macrophage accumulation", id="Mac_M1"),
         pytest.param("IFNg", "Effector cytokine", id="IFNg"),
         pytest.param("iCAF", "Inflammatory CAFs", id="iCAF"),
@@ -2092,70 +1607,6 @@ class TestProgressionTimeSeries:
         assert v90 > v0, (
             f"{label}: {species} should increase d0->d90: "
             f"d0={v0:.2e}, d90={v90:.2e} (change: {(v90-v0)/v0:+.1%})"
-        )
-
-    def test_glucose_decreases_d0_to_d90(self, sim_outputs):
-        """Glucose should decrease during progression (metabolic depletion).
-
-        Growing tumor consumes more glucose via Warburg effect.
-        Ref: Kamphorst 2015 (PMID: 25738459)
-        """
-        d0 = sim_outputs.get("prog_d0", {})
-        d90 = sim_outputs.get("prog_d90", {})
-        if not d0 or not d90:
-            pytest.skip("Progression data not available")
-
-        g0 = d0.get("glc", float("nan"))
-        g90 = d90.get("glc", float("nan"))
-        _skip_if_nan(g0, g90)
-        assert g90 < g0, (
-            f"Glucose should decrease d0->d90: "
-            f"d0={g0:.1f}, d90={g90:.1f} uM (change: {(g90-g0)/g0:+.1%})"
-        )
-
-    def test_lactate_increases_d0_to_d90(self, sim_outputs):
-        """Lactate should increase during progression (Warburg effect).
-
-        Clearance scales with pO2/pO2_normal (vascular quality), so as tumor
-        grows and becomes more hypovascular, clearance drops and lactate
-        accumulates.
-        """
-        d0 = sim_outputs.get("prog_d0", {})
-        d90 = sim_outputs.get("prog_d90", {})
-        if not d0 or not d90:
-            pytest.skip("Progression data not available")
-
-        l0 = d0.get("lactate", float("nan"))
-        l90 = d90.get("lactate", float("nan"))
-        _skip_if_nan(l0, l90)
-        assert l90 > l0, (
-            f"Lactate should increase d0->d90: "
-            f"d0={l0:.0f}, d90={l90:.0f} uM (change: {(l90-l0)/l0:+.1%})"
-        )
-
-    @pytest.mark.xfail(
-        reason="Known bug: VEGF decreases -3% during progression due to "
-               "V_T dilution and stale k_VEGF_HIF parameterization",
-        strict=False,
-    )
-    def test_vegf_increases_d0_to_d90(self, sim_outputs):
-        """VEGF should increase during progression (hypoxia-driven angiogenesis).
-
-        KNOWN BUG: VEGF actually decreases ~3% (12531->12170) because V_T
-        volume growth dilutes the concentration faster than HIF-driven
-        production compensates.
-        """
-        d0 = sim_outputs.get("prog_d0", {})
-        d90 = sim_outputs.get("prog_d90", {})
-        if not d0 or not d90:
-            pytest.skip("Progression data not available")
-
-        v0 = d0.get("VEGF", float("nan"))
-        v90 = d90.get("VEGF", float("nan"))
-        _skip_if_nan(v0, v90)
-        assert v90 > v0, (
-            f"VEGF should increase d0->d90: "
-            f"d0={v0:.0f}, d90={v90:.0f} (change: {(v90-v0)/v0:+.1%})"
         )
 
     def test_mycaf_dominates_icaf_at_d0(self, sim_outputs):
@@ -2311,7 +1762,7 @@ class TestTreatmentCascadeOrdering:
     def test_ifng_increases_by_d14(self, sim_outputs):
         """IFNg should increase by d14 under treatment.
 
-        Reactivated CD8 T cells and NK cells secrete IFNg, driving
+        Reactivated CD8 T cells secrete IFNg, driving
         the effector cascade.
         """
         d0 = sim_outputs.get("tx_d0", {})

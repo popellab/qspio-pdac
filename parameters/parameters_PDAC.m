@@ -127,10 +127,6 @@ params.MDSC_density_initial.Notes = 'Baseline MDSC density (varied). From mdsc_d
 params.TAM_density_initial.Value = 8747;
 params.TAM_density_initial.Units = 'cell/millimeter^3';
 params.TAM_density_initial.Notes = 'Baseline TAM density (varied). From tam_density_baseline test statistic. Split by m1_m2_ratio_initial.';
-% NK Cell Density at Baseline
-params.NK_density_initial.Value = 5000;
-params.NK_density_initial.Units = 'cell/millimeter^3';
-params.NK_density_initial.Notes = 'Baseline NK cell density (varied). NK cells are sparse in PDAC (~5-15% of TILs, Lim 2017 PMID: 28424325).';
 % M1/M2 Macrophage Ratio at Baseline
 params.m1_m2_ratio_initial.Value = 0.756;
 params.m1_m2_ratio_initial.Units = 'dimensionless';
@@ -519,19 +515,6 @@ params.k_APC_mat_cDC2.Value = 1.5;
 params.k_APC_mat_cDC2.Units = '1/day';
 params.k_APC_mat_cDC2.Notes = 'cDC2 maturation rate; same as prior generic rate (Chen 2014, PMID: 25184733)';
 params.k_APC_mat_cDC2.derivedFrom = {};
-% NK-XCL1-cDC1 recruitment axis parameters
-params.k_XCL1_NK.Value = 5e-12;
-params.k_XCL1_NK.Units = 'nanomole/cell/day';
-params.k_XCL1_NK.Notes = 'XCL1 secretion rate by NK cells (Bottcher 2018, PMID: 30185328)';
-params.k_XCL1_NK.derivedFrom = {};
-params.k_XCL1_deg.Value = 2.0;
-params.k_XCL1_deg.Units = '1/day';
-params.k_XCL1_deg.Notes = 'XCL1 degradation rate (~8h half-life, estimated from chemokine biology)';
-params.k_XCL1_deg.derivedFrom = {};
-params.XCL1_50_cDC1.Value = 0.1;
-params.XCL1_50_cDC1.Units = 'nanomolarity';
-params.XCL1_50_cDC1.Notes = 'XCL1 EC50 for cDC1 recruitment (estimated, Bottcher 2018)';
-params.XCL1_50_cDC1.derivedFrom = {};
 % Rate of APC Migration
 params.k_APC_mig.Value = 4.0;
 params.k_APC_mig.Units = '1/day';
@@ -1425,7 +1408,7 @@ params.IL13_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 % Half-maximal IL-12 level for M2 to M1 polarization
 params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM saturated at any measurable IL-12
 params.IL12_50.Units = 'picomolarity'; % pM
-params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Compare IL12_50_NK=50 pM. Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
+params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
 % Half-maximal IFNg level for M2 to M1 polarization
 params.IFNg_50.Value = 2.9;
 params.IFNg_50.Units = 'picomolarity'; % pM
@@ -1476,69 +1459,6 @@ params.vol_Mcell.Units = 'micrometer^3/cell';
 params.vol_Mcell.Notes = ['Volume of a macrophage calculated based on the average macrophage diameter ' params.D_Mcell.Notes];
 params.vol_Mcell.Factors = ["D_Mcell", "cell"];
 params.vol_Mcell.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
-
-
-%% NK Cell Module
-% NK cell recruitment rate to tumor (lower than macrophage: NK cells are less abundant in PDAC)
-params.k_NK_rec.Value = 1e4;
-params.k_NK_rec.Units = 'cell/(milliliter*day)';
-params.k_NK_rec.Notes = '(estimated, ~50x lower than macrophage recruitment to reflect low NK infiltration in PDAC)';
-params.k_NK_rec.derivedFrom = {};
-% NK cell death/turnover rate in tumor
-params.k_NK_death.Value = 0.05;
-params.k_NK_death.Units = '1/day';
-params.k_NK_death.Notes = '(estimated, similar to macrophage turnover; half-life ~35 days)';
-params.k_NK_death.derivedFrom = {};
-% NK cell killing rate of tumor cells
-params.k_NK_kill.Value = 0.15;
-params.k_NK_kill.Units = '1/day';
-params.k_NK_kill.Notes = '(estimated, lower than M1 phagocytosis; NK killing less efficient in solid tumors)';
-params.k_NK_kill.derivedFrom = {};
-% NK-tumor association coefficient (saturation term in killing)
-params.K_NK_C.Value = 2.0;
-params.K_NK_C.Units = 'dimensionless';
-params.K_NK_C.Notes = '(estimated, similar to K_Mac_C)';
-params.K_NK_C.derivedFrom = {};
-% IFNg secretion rate by NK cells
-params.k_IFNg_NK_sec.Value = 2e-12;
-params.k_IFNg_NK_sec.Units = 'nanomole/(cell*day)';
-params.k_IFNg_NK_sec.Notes = '(estimated, similar order to k_IFNg_Tsec; NK cells are major IFNg producers)';
-params.k_IFNg_NK_sec.derivedFrom = {};
-% IL-10 EC50 for NK suppression
-params.IL10_50_NK.Value = 0.01;
-params.IL10_50_NK.Units = 'nanomolarity';
-params.IL10_50_NK.Notes = 'NK cells express IL-10R1 (Kd 50-200 pM), same receptor as macrophages (IL10_50=8 pM). Set to 10 pM. Previous value (5 nM) was 625x too high.';
-params.IL10_50_NK.derivedFrom = {};
-% TGFb EC50 for NK suppression
-params.TGFb_50_NK.Value = 0.1;
-params.TGFb_50_NK.Units = 'nanomolarity';
-params.TGFb_50_NK.Notes = '(estimated, similar to TGFb_50_Teff; NK cells highly sensitive to TGFb, Viel 2016 PMID: 27903500)';
-params.TGFb_50_NK.derivedFrom = {};
-% IL-12 EC50 for NK activation (killing, IFNg, XCL1 enhancement)
-params.IL12_50_NK.Value = 0.05;
-params.IL12_50_NK.Units = 'nanomolarity';
-params.IL12_50_NK.Notes = '(estimated, NK cells are highly sensitive to IL-12; Trinchieri 2003 PMID: 14668803)';
-params.IL12_50_NK.derivedFrom = {};
-% NK peripheral homeostasis rate
-params.q_NK_P_in.Value = 0.1;
-params.q_NK_P_in.Units = '1/day';
-params.q_NK_P_in.Notes = '(estimated, relaxation rate for peripheral NK pool maintenance)';
-params.q_NK_P_in.derivedFrom = {};
-% Peripheral NK steady-state count
-params.NK_P_steady.Value = 2e8;
-params.NK_P_steady.Units = 'cell';
-params.NK_P_steady.Notes = '(estimated from ~200 NK/uL blood, ~5-15% of lymphocytes; Caligiuri 2008 PMID: 18063780)';
-params.NK_P_steady.derivedFrom = {};
-% NK cell diameter
-params.D_NK.Value = 12;
-params.D_NK.Units = 'micrometer';
-params.D_NK.Notes = '(Cichocki 2019 PMID: 31209234; NK cells 10-15 um)';
-% Volume of a single NK cell (derived from diameter)
-params.vol_NK.Value = [];
-params.vol_NK.Units = 'micrometer^3/cell';
-params.vol_NK.Notes = ['Volume of an NK cell calculated from average NK diameter ' params.D_NK.Notes];
-params.vol_NK.Factors = ["D_NK", "cell"];
-params.vol_NK.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
 
 
 %% Phagocytosis Module
@@ -2203,189 +2123,6 @@ params.P1_50_apCAF.Value = 1e-12;
 params.P1_50_apCAF.Units = 'molarity';
 params.P1_50_apCAF.Notes = 'EC50 for antigen-dependent Treg induction by apCAFs.';
 params.P1_50_apCAF.derivedFrom = {'estimated'};
-
-%% Hypoxia-HIF-VEGF Feedback Parameters
-% PDAC is among the most hypoxic solid tumors (median pO2 ~2.7 mmHg).
-% These parameters control the hypoxia-HIF-VEGF positive feedback loop
-% and downstream immunosuppressive effects (PD-L1, M2 polarization).
-
-% Normal tissue pO2 (mmHg, stored dimensionless)
-params.pO2_normal.Value = 50;
-params.pO2_normal.Units = 'millimeter_mercury';
-params.pO2_normal.Notes = 'Normal tissue oxygen partial pressure (~50 mmHg). Fixed reference value.';
-params.pO2_normal.derivedFrom = {'Vaupel 2007 PMID: 17440854'};
-
-% O2 demand per cell (calibrated so baseline pO2 ≈ 2.7 mmHg)
-params.k_O2_demand.Value = 0.29;
-params.k_O2_demand.Units = 'dimensionless';
-params.k_O2_demand.Notes = 'O2 consumption coefficient per metabolically active cell. Recalibrated: with K~5e8, cell_demand~4.9e9, VEGF~2700, VEGF_norm_50=500 -> pO2 ≈ 2.7 mmHg. Previous value (0.12) was calibrated assuming VEGF=1e5 pg/mL but model produces ~2700.';
-params.k_O2_demand.derivedFrom = {'calibrated to Koong 2000 PMID: 11072146'};
-
-% VEGF level for half-max vascular aberration
-params.VEGF_norm_50.Value = 500;
-params.VEGF_norm_50.Units = 'picogram/milliliter';
-params.VEGF_norm_50.Notes = 'VEGF concentration at which vascular quality is 50% degraded. Reduced from 5000 to 500: model tracks compartment-average VEGF (~2700 pg/mL) but local peri-vascular concentrations are 10-100x higher due to VEGF-A165 binding to ECM heparan sulfate. Lowering VEGF_norm_50 corrects this scale mismatch so VEGF functionally drives vascular dysfunction. Appears in pO2, glucose, and lactate clearance equations.';
-params.VEGF_norm_50.derivedFrom = {'Jain 2005 PMID: 15706353'};
-
-% pO2 for half-max HIF activation
-params.pO2_50.Value = 7;
-params.pO2_50.Units = 'millimeter_mercury';
-params.pO2_50.Notes = 'pO2 at which HIF-1alpha is half-maximally active. HIF stabilization begins ~10 mmHg, half-max ~5-10 mmHg.';
-params.pO2_50.derivedFrom = {'Jiang 1996 PMID: 8665852'};
-
-% Hill coefficient for HIF switch
-params.n_HIF.Value = 2;
-params.n_HIF.Units = 'dimensionless';
-params.n_HIF.Notes = 'Hill coefficient for HIF-1alpha inverse Hill function. Moderate cooperativity.';
-params.n_HIF.derivedFrom = {'estimated'};
-
-% HIF-driven VEGF secretion rate (~3x basal k_vas_Csec)
-params.k_VEGF_HIF.Value = 3.3e-4;
-params.k_VEGF_HIF.Units = 'picogram/(cell*day)';
-params.k_VEGF_HIF.Notes = 'HIF-driven VEGF secretion rate per cancer cell. ~3x basal k_vas_Csec (1.1e-4). Creates positive feedback: low pO2 -> HIF -> more VEGF -> aberrant vasculature -> lower pO2.';
-params.k_VEGF_HIF.derivedFrom = {'Forsythe 1996 PMID: 8599938'};
-
-% HIF-driven PD-L1 upregulation rate
-params.k_PDL1_HIF.Value = 2.5e4;
-params.k_PDL1_HIF.Units = 'molecule/day';
-params.k_PDL1_HIF.Notes = 'HIF-driven PD-L1 synthesis rate on cancer cells. ~50% of IFNg-driven k_out_PDL1. Constitutive (IFNg-independent), persists under anti-PD-1.';
-params.k_PDL1_HIF.derivedFrom = {'Barsoum 2014 PMID: 25378023', 'Noman 2014 PMID: 25428506'};
-
-% Max fold-increase PD-L1 from HIF
-params.r_PDL1_HIF.Value = 3;
-params.r_PDL1_HIF.Units = 'dimensionless';
-params.r_PDL1_HIF.Notes = 'Maximum fold-increase of PD-L1 from HIF-driven upregulation (ceiling). Lower than IFNg ceiling (r_PDL1_IFNg=6) since HIF is constitutive.';
-params.r_PDL1_HIF.derivedFrom = {'Barsoum 2014 PMID: 25378023'};
-
-%% Metabolic Competition (Glucose/Lactate) Parameters
-
-% Normal tissue glucose concentration (micromolarity)
-params.glc_normal.Value = 1225;
-params.glc_normal.Units = 'micromolarity';
-params.glc_normal.Notes = 'Normal pancreas tissue glucose concentration (1225 uM = 1.225 mM). From Battini 2017 HR-MAS NMR: PP glucose = 1.2247 nmol/mg, assuming tissue density ~1 g/mL.';
-params.glc_normal.derivedFrom = {'Battini 2017 PMID: 28366159'};
-
-% Glucose consumption coefficient per cancer cell
-params.k_glc_tumor.Value = 0.15;
-params.k_glc_tumor.Units = 'dimensionless';
-params.k_glc_tumor.Notes = 'Glucose consumption coefficient per cancer cell. PDAC cells consume ~10x more glucose than normal cells (Warburg effect). Calibrated so that C_total~5e4 depletes glucose to ~0.3 (moderate depletion).';
-params.k_glc_tumor.derivedFrom = {'Vander Heiden 2009 PMID: 19460998'};
-
-% Glucose consumption coefficient per immune cell
-params.k_glc_immune.Value = 0.02;
-params.k_glc_immune.Units = 'dimensionless';
-params.k_glc_immune.Notes = 'Glucose consumption coefficient per immune/stromal cell. ~7x lower than tumor cells: activated T cells are glycolytic but less so than cancer cells.';
-params.k_glc_immune.derivedFrom = {'Chang 2013 PMID: 23890059'};
-
-% Glucose level for half-max T cell effector function
-params.glc_50_Teff.Value = 500;
-params.glc_50_Teff.Units = 'micromolarity';
-params.glc_50_Teff.Notes = 'Tissue glucose for half-max T cell impairment (500 uM ~ 40% of normal tissue glucose 1225 uM). T cells require ~1 mM glucose for optimal IFNg production.';
-params.glc_50_Teff.derivedFrom = {'Chang 2015 PMID: 26073943', 'Battini 2017 PMID: 28366159'};
-
-% Hill coefficient for glucose-T cell function
-params.n_glc_Teff.Value = 2;
-params.n_glc_Teff.Units = 'dimensionless';
-params.n_glc_Teff.Notes = 'Hill coefficient for glucose dependence of T cell function. Moderate cooperativity — sharper threshold than n=1.';
-params.n_glc_Teff.derivedFrom = {'estimated'};
-
-% Glucose EC50 for cancer cell proliferation (Warburg-adapted)
-% Lower than glc_50_Teff (500 µM) because cancer cells express GLUT1, HK2
-% At normal glucose (1225 µM): H_glc_C = 1225/(250+1225) = 0.83 (minimal limitation)
-% At 50% depletion (612 µM): H_glc_C = 612/(250+612) = 0.71 (modest limitation)
-% At severe depletion (100 µM): H_glc_C = 100/(250+100) = 0.29 (strong limitation)
-params.glc_50_C.Value = 250;
-params.glc_50_C.Units = 'micromolarity';
-params.glc_50_C.Notes = 'Glucose EC50 for cancer cell proliferation. Lower than glc_50_Teff (500 uM) reflecting Warburg adaptation (GLUT1 overexpression).';
-params.glc_50_C.derivedFrom = {'Hay 2016 PMID: 27903985', 'Halbrook 2019 PMID: 31039303'};
-
-% Lactate secretion rate per cancer cell
-% PDAC cells produce ~20.8 fmol/cell/hr (Daemen 2015)
-% = 20.8e-9 µmol/cell/hr × 24 hr/day = 5e-7 µmol/cell/day
-% Previous value 5e-4 was 1000x too high (unit conversion error: fmol vs pmol)
-params.k_lac_Csec.Value = 5e-7;
-params.k_lac_Csec.Units = 'micromole/cell/day';
-params.k_lac_Csec.Notes = 'Lactate production rate per cancer cell (Warburg metabolism). PDAC cells produce ~20.8 fmol/cell/hr lactate = 5e-7 umol/(cell*day).';
-params.k_lac_Csec.derivedFrom = {'Daemen 2015 PMID: 26258849'};
-
-% Lactate clearance rate (well-perfused reference, modulated by pO2/pO2_normal)
-% Effective clearance = k_lac_clear * pO2/pO2_normal. At diagnosis pO2/pO2_normal
-% ~0.05, giving effective rate ~0.6/day (half-life ~27h in hypoxic PDAC TME).
-% In normal tissue (pO2/pO2_normal=1), half-life ~1.3h. Previous value 3.0/day
-% used a separate VEGF impairment factor (f_VEGF_lac); now unified via pO2
-% which captures K, demand, and VEGF.
-params.k_lac_clear.Value = 12.5;
-params.k_lac_clear.Units = '1/day';
-params.k_lac_clear.Notes = 'Lactate clearance rate (well-perfused reference). Effective = k_lac_clear * pO2/pO2_normal (~0.6/day at diagnosis).';
-params.k_lac_clear.derivedFrom = {};
-
-% Lactate concentration for half-max M2 polarization drive
-params.lac_50_M2.Value = 16000;
-params.lac_50_M2.Units = 'micromolarity';
-params.lac_50_M2.Notes = 'Total tissue lactate for half-max M2 polarization (16 mM = 11 mM baseline + 5 mM in vitro EC50). V_T.lactate represents total tissue lactate (baseline ~11 mM, Battini 2017), so EC50 is shifted up from the in vitro value.';
-params.lac_50_M2.derivedFrom = {'Colegio 2014 PMID: 25329566', 'Battini 2017 PMID: 28366159'};
-
-% Lactate concentration for half-max T cell suppression
-params.lac_50_Teff.Value = 21000;
-params.lac_50_Teff.Units = 'micromolarity';
-params.lac_50_Teff.Notes = 'Total tissue lactate for half-max T cell and NK suppression (21 mM = 11 mM baseline + 10 mM in vitro EC50). V_T.lactate represents total tissue lactate, so EC50 is shifted up from the in vitro value.';
-params.lac_50_Teff.derivedFrom = {'Brand 2016 PMID: 27001314', 'Battini 2017 PMID: 28366159'};
-
-% HIF-driven glycolysis amplification
-params.f_HIF_glycolysis.Value = 2.0;
-params.f_HIF_glycolysis.Units = 'dimensionless';
-params.f_HIF_glycolysis.Notes = 'Fold-increase in glycolytic rate (and lactate production) from HIF-1a activation. HIF upregulates LDHA, HK2, GLUT1. PDAC cells show 2-5x increase in glycolysis under hypoxia.';
-params.f_HIF_glycolysis.derivedFrom = {'Semenza 2010 PMID: 20144953', 'Halbrook 2023 PMID: 36807465'};
-%% CXCL9/10 Chemotaxis Parameters
-% IFNg-induced CXCR3 ligands (CXCL9/CXCL10 lumped) drive T cell and NK
-% recruitment to inflamed tumors. Creates trafficking-level positive feedback:
-% T cells -> IFNg -> CXCL9/10 -> CXCR3 recruitment -> more T cells.
-
-% CXCL9/10 secretion rate per producing cell (tumor, M1, cDC1)
-params.k_CXCL9_sec.Value = 5e-12;
-params.k_CXCL9_sec.Units = 'nanomole/cell/day';
-params.k_CXCL9_sec.Notes = 'CXCL9/10 secretion rate. Similar magnitude to k_CCL5_sec (2e-12) and k_CCL2_sec (1.7e-12); CXC chemokines secreted at comparable rates.';
-params.k_CXCL9_sec.derivedFrom = {};
-
-% CXCL9/10 degradation rate
-% CXC chemokine half-life ~4 hours (Proudfoot 2003 PMID: 12646643)
-params.k_CXCL9_deg.Value = 4.0;
-params.k_CXCL9_deg.Units = '1/day';
-params.k_CXCL9_deg.Notes = 'CXCL9/10 degradation rate. CXC chemokine half-life ~4h (Proudfoot 2003 PMID: 12646643).';
-params.k_CXCL9_deg.derivedFrom = {'Proudfoot 2003 PMID: 12646643'};
-
-% IFNg EC50 for CXCL9/10 induction via JAK-STAT1
-params.IFNg_50_CXCL9.Value = 0.05;
-params.IFNg_50_CXCL9.Units = 'nanomolarity';
-params.IFNg_50_CXCL9.Notes = 'IFNg EC50 for CXCL9/10 induction. Higher than IFNg_50 (2.9 pM for macrophage effects); CXCL9 requires strong JAK-STAT1 signaling.';
-params.IFNg_50_CXCL9.derivedFrom = {};
-
-% CXCR3 Kd for CXCL9 binding (~1-10 nM)
-params.CXCL9_50_Trec.Value = 1.0;
-params.CXCL9_50_Trec.Units = 'nanomolarity';
-params.CXCL9_50_Trec.Notes = 'Half-maximal CXCL9/10 for CXCR3-mediated recruitment. CXCR3 Kd ~1-10 nM (Mikucki 2015 PMID: 26056112).';
-params.CXCL9_50_Trec.derivedFrom = {'Mikucki 2015 PMID: 26056112'};
-
-% CXCR3-dependent CD8 T cell recruitment rate (additive to baseline q_CD8_T_in)
-% ~0.5x q_CD8_T_in (5.8e-05); CXCL9 roughly doubles recruitment at saturation
-params.k_CXCR3_rec.Value = 3e-05;
-params.k_CXCR3_rec.Units = '1/(centimeter^3*minute)';
-params.k_CXCR3_rec.Notes = 'CXCR3-dependent CD8 T cell recruitment rate. ~0.5x q_CD8_T_in; CXCL9 roughly doubles CD8 recruitment at saturation.';
-params.k_CXCR3_rec.derivedFrom = {};
-
-% CXCR3-dependent NK cell recruitment rate (additive to baseline k_NK_rec)
-% ~0.5x k_NK_rec (1e4); NK cells also express CXCR3
-params.k_CXCR3_NK_rec.Value = 1e4;
-params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
-params.k_CXCR3_NK_rec.Notes = 'CXCR3-dependent NK recruitment rate. ~1x k_NK_rec (1e4); NK CXCR3 boost at CXCL9 saturation.';
-params.k_CXCR3_NK_rec.derivedFrom = {};
-
-% CXCR3-dependent Th1 cell recruitment rate (additive to baseline Th transport)
-% ~0.5x k_CXCR3_rec (3e-05); Th1 cells express CXCR3 but at lower density than CD8
-params.k_CXCR3_Th_rec.Value = 1.5e-05;
-params.k_CXCR3_Th_rec.Units = '1/(centimeter^3*minute)';
-params.k_CXCR3_Th_rec.Notes = 'CXCR3-dependent Th1 recruitment rate. ~0.5x CD8 CXCR3 rate (3e-05); Th1 cells express CXCR3 but at lower surface density than CD8 effectors.';
-params.k_CXCR3_Th_rec.derivedFrom = {};
 
 %% Th Tumor-Local Proliferation Parameters
 % Tumor-local Th proliferation rate

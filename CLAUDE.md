@@ -127,21 +127,13 @@ The macrophage module (`macrophage_module.m`) modifies reactions from earlier mo
 - **Appends** `*H_IL10` to Treg-mediated CD8 exhaustion reaction rate
 - Creates IL-12, IL-10, IFNg species and Hill functions used by APC_module's maturation formula
 
-The APC module (`APC_module.m`) splits dendritic cells into two subtypes: **cDC1** (BATF3+, cross-presenting, primes CD8 via MHC-I) and **cDC2** (IRF4+, MHC-II presenting, primes CD4 Th/Treg). Species: `cDC1`, `cDC2`, `mcDC1`, `mcDC2` in both V_T and V_LN (8 total). Homeostatic densities are **independently parameterized** per subtype and compartment (`APC0_cDC1_T`, `APC0_cDC2_T`, `APC0_cDC1_LN`, `APC0_cDC2_LN`) — the old `f_cDC1 × APC0_T` parameterization was replaced because the locked ratio prevented SBI from matching both densities simultaneously (LOO D² dominated by the cDC1/cDC2 pair). Hill function routing: `H_mAPC` uses `V_LN.mcDC1` (CD8 priming), `H_APC` and `H_APCh` use `V_LN.mcDC2` (Treg/Th priming). cDC1 recruitment is boosted by `H_XCL1_cDC1` (forward reference from `simbio_init.m`, set by `NK_module.m`). GVAX-matured APCs route to `V_LN.mcDC2` (GM-CSF recruits cDC2/moDCs). Aggregate alias rules (`APC_total_T`, `mAPC_total_T`, `mAPC_total_LN`) sum subtypes for backward compatibility. IL-12 secretion uses `V_T.mcDC1` (not total mAPC). Antigen uptake uses `APC_total_T` (all immature DCs).
+The APC module (`APC_module.m`) splits dendritic cells into two subtypes: **cDC1** (BATF3+, cross-presenting, primes CD8 via MHC-I) and **cDC2** (IRF4+, MHC-II presenting, primes CD4 Th/Treg). Species: `cDC1`, `cDC2`, `mcDC1`, `mcDC2` in both V_T and V_LN (8 total). Homeostatic densities are **independently parameterized** per subtype and compartment (`APC0_cDC1_T`, `APC0_cDC2_T`, `APC0_cDC1_LN`, `APC0_cDC2_LN`) — the old `f_cDC1 × APC0_T` parameterization was replaced because the locked ratio prevented SBI from matching both densities simultaneously (LOO D² dominated by the cDC1/cDC2 pair). Hill function routing: `H_mAPC` uses `V_LN.mcDC1` (CD8 priming), `H_APC` and `H_APCh` use `V_LN.mcDC2` (Treg/Th priming). GVAX-matured APCs route to `V_LN.mcDC2` (GM-CSF recruits cDC2/moDCs). Aggregate alias rules (`APC_total_T`, `mAPC_total_T`, `mAPC_total_LN`) sum subtypes for backward compatibility. IL-12 secretion uses `V_T.mcDC1` (not total mAPC). Antigen uptake uses `APC_total_T` (all immature DCs).
 
 APC maturation logic (DAMP+IL-12 OR, IL-10+TGFb inhibition) is self-contained in `APC_module.m` with subtype-specific rates (`k_APC_mat_cDC1`, `k_APC_mat_cDC2`). The macrophage module provides the cytokine Hill functions (`H_IL12`, `H_IL10`) that appear in both cDC1 and cDC2 maturation rate expressions, but does not modify them.
 
 The APC module creates `H_ECM_APC_mig` (ECM inhibition of APC migration/recruitment) which depends on `ECM_level` and `ECM_50_APC_mig` from `fibroblast_module_enhanced.m`. Since APC_module is called before fibroblast_module_enhanced in model assembly, these are forward references resolved at simulation time by SimBiology.
 
 The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes ECM/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module).
-
-The NK module (`NK_module.m`) adds antigen-independent innate killing of tumor cells. NK function is suppressed by IL-10, TGFb, and MDSCs, and enhanced by IL-12 (`H_IL12_NK`). NK-derived IFNg feeds into existing M2→M1 polarization. NK cells also secrete XCL1 (`V_T.XCL1`), which boosts cDC1 recruitment via `H_XCL1_cDC1` (overwrites simbio_init default). IL-12 enhancement of NK killing, IFNg, and XCL1 secretion closes the innate amplification loop: NK → XCL1 → cDC1 → IL-12 → NK activation. Assembly order: after macrophage_module, before hypoxia_module. Uses `H_CXCL12_Texcl` (forward reference from fibroblast_module) and `H_MDSC` (from MDSC_module). Updates Rule 1 (tumor volume) and Rule 5 (antigen release rate).
-
-The hypoxia module (`hypoxia_module.m`) modifies the M1→M2 polarization reaction at assembly time, appending `*(1-HIF)` to the OR logic (same string-replacement pattern as macrophage_module). It also adds `pO2` and `HIF` as algebraic parameters (repeated assignment rules, not ODE species) and forward-references `aPSC_total` from `fibroblast_module_enhanced.m`. Assembly order: after macrophage_module, before fibroblast_module_enhanced.
-
-The metabolism module (`metabolism_module.m`) adds glucose depletion and lactate accumulation. Glucose (`glc`) is a QSS algebraic parameter (same `repeatedAssignment` pattern as `pO2`), not an ODE species. Lactate (`V_T.lactate`) is an ODE species with HIF-amplified, glucose-dependent production (`k_lac_Csec * C_total * glc / glc_normal * (1 + f_HIF_glycolysis * HIF)`). Lactate clearance scales with vascular quality (`* pO2 / pO2_normal`), so clearance decreases as tumor becomes more hypovascular during progression. At assembly time, the module appends `* H_glc_Teff * (1-H_lac_Teff)` to the `k_C_Tcell_eff` rule (T cell killing impairment) and to CD8/Th IFNg secretion reactions, appends `*(1-H_lac_M2)` to the M1→M2 polarization OR logic (after `*(1-HIF)`), and appends `*(1-H_lac_Teff)` to NK killing and NK IFNg secretion reactions. Assembly order: after hypoxia_module and NK_module, before fibroblast_module_enhanced. Reuses `VEGF_norm_50` from hypoxia_module. Forward-references `aPSC_total` from fibroblast_module_enhanced.
-
-The chemotaxis module (`chemotaxis_module.m`) adds IFNg-driven CXCL9/10 production and CXCR3-mediated recruitment of CD8 T cells, Th1 cells, and NK cells. Species: `V_T.CXCL9` (lumped CXCR3 ligands). CXCL9 production depends on IFNg via `H_IFNg_CXCL9` and is secreted by tumor cells, M1 macrophages, and mcDC1s. T cell, Th1, and NK recruitment reactions are additive (separate from baseline `q_CD8_T_in`, `q_Treg_T_in` for Th, and `k_NK_rec`), modulated by `H_CXCL9_Trec` and opposed by `H_CXCL12_Texcl`. Tregs are NOT recruited via CXCR3 (they lack the receptor; Treg recruitment uses CCL5/CCR5). **Important**: The CXCR3 CD8 recruitment reaction uses species name `CD8` (not `T`) since Teff_module renames `T` to `CD8` before this module runs; Th1 recruitment uses `Th` (post-rename by Th_module). No assembly-time modifications — all reactions are purely additive. Assembly order: after metabolism_module, before fibroblast_module_enhanced. Uses `Mac_M1`, `mcDC1` (from macrophage/APC modules), `NK`/`NK_P_steady` (from NK_module), `Th` (from Th_module), and `H_CXCL12_Texcl` (forward reference from fibroblast_module_enhanced).
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 
@@ -207,9 +199,9 @@ run scripts/PSA_analyze_patients
   - `baseline_no_treatment.csv` - 31 baseline TME metrics at diagnosis (day 0)
   - `gvax_nivo_neoadjuvant_zheng2022.csv` - 6 GVAX+nivo endpoints at day 21 (Zheng 2022)
   - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
-- `scenarios/calibration_targets/pdac_calibration_targets.csv` - Main calibration target input CSV for `qsp-extract` (42 targets: cell densities, ratios, stromal, metabolic, clinical)
+- `scenarios/calibration_targets/pdac_calibration_targets.csv` - Main calibration target input CSV for `qsp-extract` (33 targets: cell densities, ratios, stromal, clinical)
 - `scenarios/calibration_targets/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
-- `scenarios/qualitative_bounds.yaml` - 30 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
+- `scenarios/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
   - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
@@ -254,8 +246,8 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 - **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
 
 **Target input CSVs:** Two CSVs in `scenarios/calibration_targets/`, split by mapping feasibility:
-- `pdac_calibration_targets.csv` — Main targets (42 rows) with clean model mappings: cell densities, ratios/fractions, stromal metrics, metabolites, and clinical outcomes. These map directly to model species counts, ratios, or population-level response rates.
-- `pdac_cytokine_chemokine_targets.csv` — Deferred targets (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL9, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets in the main CSV.
+- `pdac_calibration_targets.csv` — Main targets (33 rows) with clean model mappings: cell densities, ratios/fractions, stromal metrics, and clinical outcomes. These map directly to model species counts, ratios, or population-level response rates.
+- `pdac_cytokine_chemokine_targets.csv` — Deferred targets (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets in the main CSV.
 
 **Extraction workflow:**
 1. Edit the appropriate CSV in `scenarios/calibration_targets/` to add/modify targets
@@ -292,17 +284,17 @@ Qualitative bounds (`scenarios/qualitative_bounds.yaml`) encode literature-backe
 - `evidence_snippet`: Required verbatim quote from source supporting the threshold
 - `pmid`: PubMed ID (fallback when DOI is null for pre-DOI-era journals)
 - `primary_data_source`: Source provenance (same schema as calibration targets)
-- `category`: One of `baseline_tme`, `clinical_range`, `cell_composition`, `temporal_dynamics`, `treatment_response`, `qss_consistency`
+- `category`: One of `baseline_tme`, `clinical_range`, `cell_composition`, `temporal_dynamics`, `treatment_response`
 
 **Provenance validation** (`validate_provenance()`): DOI-first via CrossRef, PMID-fallback via NCBI E-utilities, warning if neither. Checks year and first-author fuzzy match.
 
-**Snapshot bounds checker** (`check_snapshot_bounds()`, `is_valid_snapshot()`, `filter_valid_snapshots()`): 20 of 30 bounds can be evaluated from a single species dict (endpoint values at diagnosis). The `SNAPSHOT_OBSERVABLES` registry maps `bound_id` → compute function. The remaining 10 bounds require temporal/perturbation/QSS data and are only checked in the MATLAB-driven test suite. These snapshot checker functions are primarily used in tests for structural model validation during development; the same literature evidence may also be expressed as calibration targets for SBI.
+**Snapshot bounds checker** (`check_snapshot_bounds()`, `is_valid_snapshot()`, `filter_valid_snapshots()`): 14 of 20 bounds can be evaluated from a single species dict (endpoint values at diagnosis). The `SNAPSHOT_OBSERVABLES` registry maps `bound_id` → compute function. The remaining 6 bounds require temporal/perturbation data and are only checked in the MATLAB-driven test suite. These snapshot checker functions are primarily used in tests for structural model validation during development; the same literature evidence may also be expressed as calibration targets for SBI.
 
 **Testing**:
-- `tests/test_qualitative_bounds.py` — 45 tests: 8 fast schema + 11 snapshot checker + 22 DOI + 4 PMID validation
-- `tests/scenarios/test_qualitative_behaviors.py` — 124 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`, plus 3 snapshot checker regression tests
+- `tests/test_qualitative_bounds.py` — fast schema, snapshot checker, DOI and PMID validation tests
+- `tests/scenarios/test_qualitative_behaviors.py` — ~85 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`, plus snapshot checker regression tests
 
-**Current coverage**: 30 bounds across 6 categories, all with evidence snippets and provenance.
+**Current coverage**: 20 bounds across 5 categories, all with evidence snippets and provenance.
 
 ### Simulation Pooling for SBI/BayesFlow
 

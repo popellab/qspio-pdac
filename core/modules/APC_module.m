@@ -9,7 +9,6 @@
 % OR logic, inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by
 % macrophage_module; H_DAMP and H_TGFb_APC are created here with rules.
 %
-% cDC1 recruitment is boosted by XCL1 (from NK cells via NK_module).
 % GVAX-matured APCs route to cDC2 (GM-CSF recruits cDC2/moDCs).
 %
 % Hill function routing:
@@ -38,9 +37,6 @@
 %
 % Requires from fibroblast_module_enhanced:
 %   ECM_level, ECM_50_APC_mig -- for H_ECM_APC_mig Hill function
-%
-% Requires from simbio_init (forward reference):
-%   H_XCL1_cDC1 -- XCL1-mediated cDC1 recruitment boost (set by NK_module)
 %
 % Outputs: model -- SimBiology model object with new APC module
 
@@ -127,10 +123,10 @@ addrule(model,'mAPC_total_LN = V_LN.mcDC1 + V_LN.mcDC2','repeatedAssignment');
 % cDC1 Reactions (BATF3+ cross-presenting DCs)
 % =========================================================================
 
-% cDC1 recruitment into tumor (boosted by XCL1 from NK cells, impeded by ECM)
+% cDC1 recruitment into tumor (impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC1');
-    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_T*V_T*(1-H_ECM_APC_mig)*(1+H_XCL1_cDC1)');
-    set(reaction,'Notes','cDC1 recruitment into tumor (XCL1-boosted, ECM-impeded)');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_T*V_T*(1-H_ECM_APC_mig)');
+    set(reaction,'Notes','cDC1 recruitment into tumor (ECM-impeded)');
 % cDC1 death in tumor
 reaction = addreaction(model,'V_T.cDC1 -> null');
     set(reaction,'ReactionRate','k_APC_death*V_T.cDC1');

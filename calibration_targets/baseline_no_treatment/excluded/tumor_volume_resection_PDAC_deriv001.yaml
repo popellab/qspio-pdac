@@ -45,7 +45,6 @@ observable:
         CD8 = species_dict['V_T.CD8'].to('cell').magnitude
         Th = species_dict['V_T.Th'].to('cell').magnitude
         Treg = species_dict['V_T.Treg'].to('cell').magnitude
-        NK = species_dict['V_T.NK'].to('cell').magnitude
         MDSC = species_dict['V_T.MDSC'].to('cell').magnitude
         cDC1 = species_dict['V_T.cDC1'].to('cell').magnitude
         cDC2 = species_dict['V_T.cDC2'].to('cell').magnitude
@@ -67,7 +66,7 @@ observable:
         # Volume contributions (mL = cm³)
         cancer_vol = C1 * vol_cancer
         caf_vol = (iCAF + myCAF + apCAF) * vol_caf
-        lymph_vol = (CD8 + Th + Treg + NK + MDSC + cDC1 + cDC2) * vol_lymph
+        lymph_vol = (CD8 + Th + Treg + MDSC + cDC1 + cDC2) * vol_lymph
         mac_vol = (Mac_M1 + Mac_M2) * vol_mac
         ecm_vol = ECM / ecm_density
 
@@ -82,7 +81,6 @@ observable:
   - V_T.CD8
   - V_T.Th
   - V_T.Treg
-  - V_T.NK
   - V_T.MDSC
   - V_T.cDC1
   - V_T.cDC2

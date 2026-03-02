@@ -73,8 +73,6 @@ Th_density = 30;       % cells/mm³ (low)
 MDSC_density = 5;      % cells/mm³ (minimal)
 TAM_density = 100;     % cells/mm³ (tissue-resident macrophages)
 m1_m2_ratio = 1.5;     % M1-skewed (healthy, not M2-polarized)
-NK_density = 20;       % cells/mm³ (low baseline, Lim 2017)
-
 % Stromal cells: mostly quiescent PSCs, minimal CAF activation
 iCAF_density = 3.5;    % cells/mm³ (minimal activation)
 myCAF_density = 6.0;   % cells/mm³ (minimal activation)
@@ -99,7 +97,6 @@ Treg_count = Treg_density * V_tumor_mm3;
 Th_count = Th_density * V_tumor_mm3;
 MDSC_count = MDSC_density * V_tumor_mm3;
 TAM_total = TAM_density * V_tumor_mm3;
-NK_count = NK_density * V_tumor_mm3;
 iCAF_count = iCAF_density * V_tumor_mm3;
 myCAF_count = myCAF_density * V_tumor_mm3;
 apCAF_count = apCAF_density * V_tumor_mm3;
@@ -134,7 +131,6 @@ cell_species = {
     'MDSC',            MDSC_count,   'MDSCs';
     'Mac_M1',          Mac_M1_count, 'M1 macrophages';
     'Mac_M2',          Mac_M2_count, 'M2 macrophages';
-    'NK',              NK_count,     'NK cells';
     'iCAF',            iCAF_count,   'iCAFs (inflammatory)';
     'myCAF',           myCAF_count,  'myCAFs (myofibroblastic)';
     'apCAF',           apCAF_count,  'apCAFs (antigen-presenting)';
@@ -196,14 +192,10 @@ if verbose
     fprintf('\nCytokine concentrations:\n');
 end
 
-% Metabolites: normal tissue levels
-lactate_conc = 11000;  % µM (normal pancreas tissue, Battini 2017: 11.0 nmol/mg)
-
 cytokine_species = {
     'CCL2',    CCL2_conc,    'CCL2 (basal)',         'nM';
     'TGFb',    TGFb_conc,    'TGF-β (basal)',        'nM';
     'VEGF',    VEGF_conc,    'VEGF (normal)',         'pg/mL';
-    'lactate', lactate_conc, 'Lactate (normal tissue)', 'µM';
 };
 
 for i = 1:size(cytokine_species, 1)
@@ -226,40 +218,7 @@ for i = 1:size(cytokine_species, 1)
 end
 
 % =========================================================================
-% STEP 5b: Set algebraic parameter initial values (repeatedAssignment)
-% =========================================================================
-% pO2 and HIF are repeatedAssignment parameters (not species). Their rules
-% overwrite these values at t=0, but physiologically sensible defaults
-% avoid a misleading 0 mmHg / 0 HIF stored value.
-if verbose
-    fprintf('\nAlgebraic parameters (repeatedAssignment):\n');
-end
-
-alg_params = {
-    'pO2', 50,   'pO2 (normal tissue)';    % mmHg, overwritten by rule
-    'HIF', 0.02, 'HIF (≈ HIF at pO2=50)';  % 1/(1+(50/7)^2) ≈ 0.019
-};
-
-for i = 1:size(alg_params, 1)
-    param_name = alg_params{i, 1};
-    param_val = alg_params{i, 2};
-    display_name = alg_params{i, 3};
-
-    param_obj = sbioselect(model, 'Type', 'parameter', 'Name', param_name);
-    if ~isempty(param_obj)
-        param_obj(1).Value = param_val;
-        if verbose
-            fprintf('  %-25s = %.3e\n', display_name, param_val);
-        end
-    else
-        if verbose
-            fprintf('  %-25s = PARAMETER NOT FOUND\n', display_name);
-        end
-    end
-end
-
-% =========================================================================
-% STEP 6: Zero out treatment-specific and dynamic species
+% STEP 5b: Zero out treatment-specific and dynamic species
 % =========================================================================
 % These will naturally evolve during healthy→diagnosis simulation
 % Exhaustion markers, checkpoint molecules (set by rules), GVAX-specific, dynamic species

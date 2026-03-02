@@ -36,7 +36,6 @@ observable:
         th_exh = species_dict['V_T.Th_exh']
         mac_m1 = species_dict['V_T.Mac_M1']
         mac_m2 = species_dict['V_T.Mac_M2']
-        nk = species_dict['V_T.NK']
         cdc1 = species_dict['V_T.cDC1']
         cdc2 = species_dict['V_T.cDC2']
         mcdc1 = species_dict['V_T.mcDC1']
@@ -44,7 +43,7 @@ observable:
         mdsc = species_dict['V_T.MDSC']
 
         total_immune = (treg + cd8 + th + cd8_exh + th_exh
-                        + mac_m1 + mac_m2 + nk
+                        + mac_m1 + mac_m2
                         + cdc1 + cdc2 + mcdc1 + mcdc2 + mdsc)
         frac = (treg / total_immune).to('dimensionless')
         return frac
@@ -57,7 +56,6 @@ observable:
   - V_T.Th_exh
   - V_T.Mac_M1
   - V_T.Mac_M2
-  - V_T.NK
   - V_T.cDC1
   - V_T.cDC2
   - V_T.mcDC1
@@ -77,7 +75,6 @@ observable:
   - V_T.Th_exh
   - V_T.Mac_M1
   - V_T.Mac_M2
-  - V_T.NK
   - V_T.cDC1
   - V_T.cDC2
   - V_T.mcDC1

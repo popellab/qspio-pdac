@@ -331,24 +331,8 @@ def _compute_apc_maturation(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
     return mature / total if total > 0 else float("nan")
 
 
-def _compute_pO2(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
-    return _get(s, "pO2")
-
-
-def _compute_glc(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
-    return _get(s, "glc")
-
-
-def _compute_lactate(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
-    return _get(s, "lactate")
-
-
 def _compute_VEGF(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
     return _get(s, "VEGF")
-
-
-def _compute_HIF(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
-    return _get(s, "HIF")
 
 
 def _compute_caf_cancer_ratio(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
@@ -402,13 +386,7 @@ _REQUIRED_SPECIES: dict[str, list[str]] = {
     "stromal_fraction_min_diagnosis": ["C1", "V_T"],
     "ecm_fold_change_range_diagnosis": ["ECM", "V_T"],
     "apc_maturation_max_diagnosis": ["cDC1", "cDC2", "mcDC1", "mcDC2"],
-    "pO2_max_diagnosis": ["pO2"],
-    "glucose_max_diagnosis": ["glc"],
-    "lactate_min_diagnosis": ["lactate"],
-    "clinical_pO2_range": ["pO2"],
     "clinical_vegf_range": ["VEGF"],
-    "clinical_lactate_range": ["lactate"],
-    "clinical_hif_range": ["HIF"],
     "caf_cancer_ratio_range": ["aPSC_total", "C_total"],
     "mycaf_fraction_min": ["myCAF", "aPSC_total"],
     "icaf_fraction_range": ["iCAF", "myCAF"],
@@ -427,13 +405,7 @@ SNAPSHOT_OBSERVABLES: dict[str, Callable[[dict, float], float]] = {
     "stromal_fraction_min_diagnosis": _compute_stromal_fraction,
     "ecm_fold_change_range_diagnosis": _compute_ecm_fold_change,
     "apc_maturation_max_diagnosis": _compute_apc_maturation,
-    "pO2_max_diagnosis": _compute_pO2,
-    "glucose_max_diagnosis": _compute_glc,
-    "lactate_min_diagnosis": _compute_lactate,
-    "clinical_pO2_range": _compute_pO2,
     "clinical_vegf_range": _compute_VEGF,
-    "clinical_lactate_range": _compute_lactate,
-    "clinical_hif_range": _compute_HIF,
     "caf_cancer_ratio_range": _compute_caf_cancer_ratio,
     "mycaf_fraction_min": _compute_mycaf_fraction,
     "icaf_fraction_range": _compute_icaf_fraction,
@@ -530,7 +502,7 @@ def check_snapshot_bounds(
     bounds: dict[str, QualitativeBound] | None = None,
     vol_cell_mL: float = VOL_CELL_ML,
 ) -> list[BoundCheckResult]:
-    """Evaluate all 19 snapshot bounds against a species dict.
+    """Evaluate all snapshot bounds against a species dict.
 
     Args:
         species_dict: Maps species name -> numeric value (e.g. from sim_outputs["base"]).
