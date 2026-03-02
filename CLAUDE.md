@@ -54,7 +54,7 @@ source .venv/bin/activate  # Activate virtual environment
 - `scenarios/` - Scenario configurations
   - `priors/` - Prior distributions for different scenarios
   - `test_statistics/` - Observables for different treatment scenarios (legacy, provenance unverified)
-  - `calibration_targets/` - Calibration target input CSVs for `qsp-llm-workflows` extraction
+  - `calibration_targets/` - Calibration target input CSVs for `maple` extraction
   - YAML files defining treatment scenarios
 - `batch_jobs/` - SSH cluster processing workflows
 - `metadata/` - Reusable utilities for metadata and workflows
@@ -141,7 +141,7 @@ The hypoxia module (`hypoxia_module.m`) modifies the M1→M2 polarization reacti
 
 The metabolism module (`metabolism_module.m`) adds glucose depletion and lactate accumulation. Glucose (`glc`) is a QSS algebraic parameter (same `repeatedAssignment` pattern as `pO2`), not an ODE species. Lactate (`V_T.lactate`) is an ODE species with HIF-amplified, glucose-dependent production (`k_lac_Csec * C_total * glc / glc_normal * (1 + f_HIF_glycolysis * HIF)`). Lactate clearance scales with vascular quality (`* pO2 / pO2_normal`), so clearance decreases as tumor becomes more hypovascular during progression. At assembly time, the module appends `* H_glc_Teff * (1-H_lac_Teff)` to the `k_C_Tcell_eff` rule (T cell killing impairment) and to CD8/Th IFNg secretion reactions, appends `*(1-H_lac_M2)` to the M1→M2 polarization OR logic (after `*(1-HIF)`), and appends `*(1-H_lac_Teff)` to NK killing and NK IFNg secretion reactions. Assembly order: after hypoxia_module and NK_module, before fibroblast_module_enhanced. Reuses `VEGF_norm_50` from hypoxia_module. Forward-references `aPSC_total` from fibroblast_module_enhanced.
 
-The chemotaxis module (`chemotaxis_module.m`) adds IFNg-driven CXCL9/10 production and CXCR3-mediated recruitment of CD8 T cells and NK cells. Species: `V_T.CXCL9` (lumped CXCR3 ligands). CXCL9 production depends on IFNg via `H_IFNg_CXCL9` and is secreted by tumor cells, M1 macrophages, and mcDC1s. T cell and NK recruitment reactions are additive (separate from baseline `q_CD8_T_in` and `k_NK_rec`), modulated by `H_CXCL9_Trec` and opposed by `H_CXCL12_Texcl`. Tregs are NOT recruited via CXCR3 (they lack the receptor; Treg recruitment uses CCL5/CCR5). **Important**: The CXCR3 CD8 recruitment reaction uses species name `CD8` (not `T`) since Teff_module renames `T` to `CD8` before this module runs. No assembly-time modifications — all reactions are purely additive. Assembly order: after metabolism_module, before fibroblast_module_enhanced. Uses `Mac_M1`, `mcDC1` (from macrophage/APC modules), `NK`/`NK_P_steady` (from NK_module), and `H_CXCL12_Texcl` (forward reference from fibroblast_module_enhanced).
+The chemotaxis module (`chemotaxis_module.m`) adds IFNg-driven CXCL9/10 production and CXCR3-mediated recruitment of CD8 T cells, Th1 cells, and NK cells. Species: `V_T.CXCL9` (lumped CXCR3 ligands). CXCL9 production depends on IFNg via `H_IFNg_CXCL9` and is secreted by tumor cells, M1 macrophages, and mcDC1s. T cell, Th1, and NK recruitment reactions are additive (separate from baseline `q_CD8_T_in`, `q_Treg_T_in` for Th, and `k_NK_rec`), modulated by `H_CXCL9_Trec` and opposed by `H_CXCL12_Texcl`. Tregs are NOT recruited via CXCR3 (they lack the receptor; Treg recruitment uses CCL5/CCR5). **Important**: The CXCR3 CD8 recruitment reaction uses species name `CD8` (not `T`) since Teff_module renames `T` to `CD8` before this module runs; Th1 recruitment uses `Th` (post-rename by Th_module). No assembly-time modifications — all reactions are purely additive. Assembly order: after metabolism_module, before fibroblast_module_enhanced. Uses `Mac_M1`, `mcDC1` (from macrophage/APC modules), `NK`/`NK_P_steady` (from NK_module), `Th` (from Th_module), and `H_CXCL12_Texcl` (forward reference from fibroblast_module_enhanced).
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 
@@ -249,7 +249,7 @@ run scripts/PSA_analyze_patients
 **Observation noise injection**: The SBI workflow adds per-observable measurement noise to training data via `add_observation_noise()` (from `qsp-sbi`). For each observable, the function auto-selects lognormal (multiplicative) or Gaussian (additive) noise based on CI95 asymmetry from calibration target YAMLs. This teaches the NPE that observations are noisy measurements, so targets with wide CIs constrain posteriors less than precise ones. Noise is only applied to training data; test data and coverage checks use raw simulator outputs.
 
 ### Calibration Targets
-Calibration targets are extracted via `qsp-llm-workflows` with full provenance (DOI, value_snippet, experimental context). Two types:
+Calibration targets are extracted via `maple` with full provenance (DOI, value_snippet, experimental context). Two types:
 - **CalibrationTarget**: Full-model observables (IHC densities, cytokine concentrations, clinical outcomes)
 - **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
 
@@ -259,7 +259,7 @@ Calibration targets are extracted via `qsp-llm-workflows` with full provenance (
 
 **Extraction workflow:**
 1. Edit the appropriate CSV in `scenarios/calibration_targets/` to add/modify targets
-2. Run `qsp-extract` from `qsp-llm-workflows` with `--output-dir` pointing to this repo
+2. Run `qsp-extract` from `maple` with `--output-dir` pointing to this repo
 3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
 4. Approved targets are moved to `calibration_targets/` for SBI calibration
 

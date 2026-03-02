@@ -15,7 +15,7 @@
 %
 % Dependencies: macrophage_module (Mac_M1), APC_module (mcDC1),
 %               NK_module (NK, NK_P_steady), Teff_module (H_CXCL12_Texcl),
-%               fibroblast_module_enhanced (H_CXCL12_Texcl rule)
+%               Th_module (Th species), fibroblast_module_enhanced (H_CXCL12_Texcl rule)
 %
 % Assembly order: after metabolism_module, before fibroblast_module_enhanced
 %
@@ -94,6 +94,17 @@ set(reaction, 'Notes', 'CXCL9/10 degradation in tumor compartment');
 reaction = addreaction(model, 'V_C.CD8 -> V_T.CD8');
 set(reaction, 'ReactionRate', 'k_CXCR3_rec*V_T*V_C.CD8*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
 set(reaction, 'Notes', 'CXCR3-dependent CD8 T cell recruitment (additive, CXCL9-driven, CXCL12-opposed)');
+
+% CXCR3-dependent Th1 cell recruitment (additive to baseline Th transport)
+% Th1 cells express CXCR3; uses 'Th' since Th_module runs before this module
+p = addparameter(model, 'k_CXCR3_Th_rec', params.k_CXCR3_Th_rec.Value, 'ValueUnits', params.k_CXCR3_Th_rec.Units);
+set(p, 'Notes', 'CXCR3-dependent Th1 cell recruitment rate (additive to baseline q_Treg_T_in for Th)');
+p.UserData.Source = params.k_CXCR3_Th_rec.Notes;
+p.UserData.derivedFrom = params.k_CXCR3_Th_rec.derivedFrom;
+
+reaction = addreaction(model, 'V_C.Th -> V_T.Th');
+set(reaction, 'ReactionRate', 'k_CXCR3_Th_rec*V_T*V_C.Th*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
+set(reaction, 'Notes', 'CXCR3-dependent Th1 recruitment (additive, CXCL9-driven, CXCL12-opposed)');
 
 % CXCR3-dependent NK cell recruitment (additive to baseline k_NK_rec)
 reaction = addreaction(model, 'null -> V_T.NK');

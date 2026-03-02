@@ -34,6 +34,7 @@ from qsp_hpc import QSPSimulator
 from qsp_sbi.inference import (
     get_observed_data,
     convert_posterior_samples_to_original_space,
+    plot_posterior_vs_prior_marginals,
     sbi_recovery,
     sbi_z_score_contraction,
     sbi_loo_predictive_check,
@@ -87,8 +88,8 @@ SPLIT_SEED = 2027
 N_PLOT_PARAMS = 20
 N_POSTERIOR_SIMS = 500
 
-NPE_HIDDEN_FEATURES = 64
-NPE_NUM_TRANSFORMS = 5
+NPE_HIDDEN_FEATURES = 32
+NPE_NUM_TRANSFORMS = 3
 NPE_NUM_BINS = 10
 NPE_TRAINING_BATCH_SIZE = 128
 NPE_MAX_EPOCHS = 500
@@ -379,6 +380,21 @@ for i in r2_ranking[:5]:
     row = post_df_summary.loc[name]
     print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
 
+# Prior vs posterior marginals (top N by R²)
+print(f"\n  Plotting posterior vs prior marginals (top {N_PLOT_PARAMS} params by R²)...")
+fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
+    post_samples_dict,
+    priors_csv=PRIORS_CSV,
+    param_names=param_names,
+    n_prior_samples=5000,
+    log_transform=True,
+    figsize=(20, 16),
+    param_indices=plot_indices,
+)
+fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
+plt.close(fig_vs_prior)
+print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
+
 # ============================================================================
 # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
 # ============================================================================
@@ -433,6 +449,190 @@ print(f"  {n_in_ci}/{num_observables} observables within 90% posterior predictiv
 for _, row in coverage_df[~coverage_df['in_90ci']].iterrows():
     print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
           f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
+
+# --- 7b'. Prior vs posterior predictive histograms ---
+print("\n  Plotting prior vs posterior predictive histograms...")
+n_obs = len(observable_names)
+ncols = 6
+nrows = int(np.ceil(n_obs / ncols))
+fig_pp, axes_pp = plt.subplots(nrows, ncols, figsize=(ncols * 3.5, nrows * 2.8))
+axes_pp = axes_pp.flatten()
+
+for k in range(n_obs):
+    ax = axes_pp[k]
+    prior_vals = x_train_raw[:, k]
+    post_vals = x_posterior_pred_clean[:, k]
+    obs_val = float(np.squeeze(obs_original[observable_names[k]]))
+
+    # Use log scale if values span > 2 orders of magnitude
+    all_vals = np.concatenate([prior_vals[np.isfinite(prior_vals)],
+                               post_vals[np.isfinite(post_vals)]])
+    use_log = (all_vals.max() / max(all_vals.min(), 1e-30)) > 100
+
+    if use_log:
+        prior_vals = np.log10(np.clip(prior_vals, 1e-30, None))
+        post_vals = np.log10(np.clip(post_vals, 1e-30, None))
+        obs_val = np.log10(max(obs_val, 1e-30))
+
+    bins = np.linspace(
+        min(np.nanquantile(prior_vals, 0.01), np.nanquantile(post_vals, 0.01)),
+        max(np.nanquantile(prior_vals, 0.99), np.nanquantile(post_vals, 0.99)),
+        40,
+    )
+
+    ax.hist(prior_vals, bins=bins, alpha=0.4, density=True, color='steelblue', label='Prior')
+    ax.hist(post_vals, bins=bins, alpha=0.6, density=True, color='coral', label='Posterior')
+    ax.axvline(obs_val, color='black', linewidth=1.5, linestyle='--', label='Observed')
+    name = observable_names[k]
+    ax.set_title(name[:30], fontsize=7)
+    ax.tick_params(labelsize=6)
+    if use_log:
+        ax.set_xlabel('log₁₀', fontsize=6)
+
+# Hide unused axes
+for k in range(n_obs, len(axes_pp)):
+    axes_pp[k].set_visible(False)
+
+# Single legend
+handles, labels = axes_pp[0].get_legend_handles_labels()
+fig_pp.legend(handles, labels, loc='upper right', fontsize=9)
+fig_pp.suptitle('Prior vs Posterior Predictive', fontsize=13)
+fig_pp.tight_layout(rect=[0, 0, 1, 0.96])
+fig_pp.savefig(SAVE_DIR / 'prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
+plt.close(fig_pp)
+print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_predictive.png")
+
+# --- 7b''. Prior vs posterior predictive in TRANSFORMED (copula) space ---
+print("\n  Plotting prior vs posterior predictive in transformed space...")
+# Transform prior predictive (raw training data before noise) and posterior predictive
+x_prior_transformed = transform_to_normal_from_array(x_train_raw, obs_quantiles)
+x_post_transformed = transform_to_normal_from_array(x_posterior_pred_clean, obs_quantiles)
+
+fig_pp_t, axes_pp_t = plt.subplots(nrows, ncols, figsize=(ncols * 3.5, nrows * 2.8))
+axes_pp_t = axes_pp_t.flatten()
+
+for k in range(n_obs):
+    ax = axes_pp_t[k]
+    prior_t = x_prior_transformed[:, k]
+    post_t = x_post_transformed[:, k]
+    obs_t = obs_transformed[k]
+
+    # Filter non-finite
+    prior_t = prior_t[np.isfinite(prior_t)]
+    post_t = post_t[np.isfinite(post_t)]
+
+    if len(prior_t) == 0:
+        ax.set_title(observable_names[k][:30] + ' (empty)', fontsize=7)
+        continue
+
+    bins_t = np.linspace(
+        min(np.quantile(prior_t, 0.01), np.quantile(post_t, 0.01) if len(post_t) > 0 else 0),
+        max(np.quantile(prior_t, 0.99), np.quantile(post_t, 0.99) if len(post_t) > 0 else 0),
+        40,
+    )
+
+    ax.hist(prior_t, bins=bins_t, alpha=0.4, density=True, color='steelblue', label='Prior')
+    if len(post_t) > 0:
+        ax.hist(post_t, bins=bins_t, alpha=0.6, density=True, color='coral', label='Posterior')
+    ax.axvline(obs_t, color='black', linewidth=1.5, linestyle='--', label='Observed')
+    ax.set_title(observable_names[k][:30], fontsize=7)
+    ax.tick_params(labelsize=6)
+    ax.set_xlabel('z-score', fontsize=6)
+
+for k in range(n_obs, len(axes_pp_t)):
+    axes_pp_t[k].set_visible(False)
+
+handles_t, labels_t = axes_pp_t[0].get_legend_handles_labels()
+fig_pp_t.legend(handles_t, labels_t, loc='upper right', fontsize=9)
+fig_pp_t.suptitle('Prior vs Posterior Predictive (Copula-Transformed Space)', fontsize=13)
+fig_pp_t.tight_layout(rect=[0, 0, 1, 0.96])
+fig_pp_t.savefig(SAVE_DIR / 'prior_vs_posterior_predictive_transformed.png', dpi=150, bbox_inches='tight')
+plt.close(fig_pp_t)
+print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_predictive_transformed.png")
+
+# --- 7b'''. Numerical summary: per-observable predictive stats in both spaces ---
+print("\n  Per-observable predictive summary (raw + transformed spaces):")
+pred_summary_rows = []
+for k in range(n_obs):
+    name = observable_names[k]
+    obs_val = float(np.squeeze(obs_original[name]))
+
+    # Raw space
+    prior_raw_k = x_train_raw[:, k]
+    post_raw_k = x_posterior_pred_clean[:, k]
+    prior_raw_k = prior_raw_k[np.isfinite(prior_raw_k)]
+    post_raw_k = post_raw_k[np.isfinite(post_raw_k)]
+
+    # Transformed space
+    prior_t_k = x_prior_transformed[:, k]
+    post_t_k = x_post_transformed[:, k]
+    obs_t_k = obs_transformed[k]
+    prior_t_k = prior_t_k[np.isfinite(prior_t_k)]
+    post_t_k = post_t_k[np.isfinite(post_t_k)]
+
+    # Boundary pile-up: fraction of prior sims at mode (within 1% of range)
+    if len(prior_raw_k) > 0:
+        raw_range = np.ptp(prior_raw_k) if np.ptp(prior_raw_k) > 0 else 1.0
+        mode_bin_width = raw_range * 0.01
+        hist_counts, hist_edges = np.histogram(prior_raw_k, bins=100)
+        pileup_frac = float(hist_counts.max() / len(prior_raw_k))
+    else:
+        pileup_frac = np.nan
+
+    # KL-like shift: difference in medians (transformed space, in σ units)
+    prior_t_med = float(np.median(prior_t_k)) if len(prior_t_k) > 0 else np.nan
+    post_t_med = float(np.median(post_t_k)) if len(post_t_k) > 0 else np.nan
+    shift_sigma = post_t_med - prior_t_med
+
+    # Posterior narrowing: ratio of IQRs
+    prior_t_iqr = float(np.subtract(*np.percentile(prior_t_k, [75, 25]))) if len(prior_t_k) > 1 else np.nan
+    post_t_iqr = float(np.subtract(*np.percentile(post_t_k, [75, 25]))) if len(post_t_k) > 1 else np.nan
+    iqr_ratio = post_t_iqr / prior_t_iqr if prior_t_iqr > 0 else np.nan
+
+    pred_summary_rows.append({
+        'observable': name,
+        'obs_raw': obs_val,
+        'prior_med_raw': float(np.median(prior_raw_k)) if len(prior_raw_k) > 0 else np.nan,
+        'post_med_raw': float(np.median(post_raw_k)) if len(post_raw_k) > 0 else np.nan,
+        'prior_q05_raw': float(np.percentile(prior_raw_k, 5)) if len(prior_raw_k) > 0 else np.nan,
+        'prior_q95_raw': float(np.percentile(prior_raw_k, 95)) if len(prior_raw_k) > 0 else np.nan,
+        'post_q05_raw': float(np.percentile(post_raw_k, 5)) if len(post_raw_k) > 0 else np.nan,
+        'post_q95_raw': float(np.percentile(post_raw_k, 95)) if len(post_raw_k) > 0 else np.nan,
+        'obs_z': obs_t_k,
+        'prior_med_z': prior_t_med,
+        'post_med_z': post_t_med,
+        'shift_sigma': shift_sigma,
+        'iqr_ratio': iqr_ratio,
+        'pileup_frac': pileup_frac,
+        'n_prior_valid': len(prior_raw_k),
+        'n_post_valid': len(post_raw_k),
+    })
+
+pred_summary_df = pd.DataFrame(pred_summary_rows)
+pred_summary_df.to_csv(SAVE_DIR / 'predictive_summary.csv', index=False)
+
+# Print compact table
+print(f"\n  {'Observable':<40s} {'obs_z':>6s} {'shift':>6s} {'IQR↓':>6s} {'pile%':>6s} {'obs_raw':>12s} {'post_med':>12s}")
+print(f"  {'─'*40} {'─'*6} {'─'*6} {'─'*6} {'─'*6} {'─'*12} {'─'*12}")
+for _, r in pred_summary_df.sort_values('pileup_frac', ascending=False).iterrows():
+    print(f"  {r['observable']:<40s} {r['obs_z']:>6.2f} {r['shift_sigma']:>+6.2f} "
+          f"{r['iqr_ratio']:>6.2f} {r['pileup_frac']:>5.1%} "
+          f"{r['obs_raw']:>12.3g} {r['post_med_raw']:>12.3g}")
+
+# Flag boundary issues
+bad_pileup = pred_summary_df[pred_summary_df['pileup_frac'] > 0.3]
+if len(bad_pileup) > 0:
+    print(f"\n  WARNING: {len(bad_pileup)} observables have >30% pile-up at boundary:")
+    for _, r in bad_pileup.iterrows():
+        print(f"    {r['observable']}: {r['pileup_frac']:.0%} pile-up")
+
+extreme_obs = pred_summary_df[pred_summary_df['obs_z'].abs() > 2.0]
+if len(extreme_obs) > 0:
+    print(f"\n  WARNING: {len(extreme_obs)} observables have observed z-score > 2σ from prior median:")
+    for _, r in extreme_obs.iterrows():
+        print(f"    {r['observable']}: obs_z = {r['obs_z']:+.2f}")
+
+print(f"\n  Full table saved to {SAVE_DIR}/predictive_summary.csv")
 
 # --- 7c. Posterior predictive LOO (calibration quality) ---
 print("\n  Posterior predictive LOO decomposition...")

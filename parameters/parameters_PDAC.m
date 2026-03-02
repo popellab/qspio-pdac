@@ -2380,3 +2380,23 @@ params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
 params.k_CXCR3_NK_rec.Notes = 'CXCR3-dependent NK recruitment rate. ~1x k_NK_rec (1e4); NK CXCR3 boost at CXCL9 saturation.';
 params.k_CXCR3_NK_rec.derivedFrom = {};
 
+% CXCR3-dependent Th1 cell recruitment rate (additive to baseline Th transport)
+% ~0.5x k_CXCR3_rec (3e-05); Th1 cells express CXCR3 but at lower density than CD8
+params.k_CXCR3_Th_rec.Value = 1.5e-05;
+params.k_CXCR3_Th_rec.Units = '1/(centimeter^3*minute)';
+params.k_CXCR3_Th_rec.Notes = 'CXCR3-dependent Th1 recruitment rate. ~0.5x CD8 CXCR3 rate (3e-05); Th1 cells express CXCR3 but at lower surface density than CD8 effectors.';
+params.k_CXCR3_Th_rec.derivedFrom = {};
+
+%% Th Tumor-Local Proliferation Parameters
+% Tumor-local Th proliferation rate
+% Th1 cells show moderate Ki67+ (20-30%) in PDAC TME, lower than Tregs (30-60%)
+params.k_Th_pro_tumor.Value = 0.15;
+params.k_Th_pro_tumor.Units = '1/day';
+params.k_Th_pro_tumor.Notes = 'Tumor-local Th proliferation rate. ~0.5x Treg rate (0.3/day). Th1 Ki67+ fraction is lower than Treg in TME.';
+params.k_Th_pro_tumor.derivedFrom = {};
+% Maximum Th density in tumor (carrying capacity for tumor-local proliferation)
+params.rho_Th_max.Value = 5e6;
+params.rho_Th_max.Units = 'cell/milliliter';
+params.rho_Th_max.Notes = 'Maximum Th density in tumor. Lower than Treg carrying capacity (2e7) reflecting that Th cells are less abundant than Tregs in PDAC TME. Estimated from IHC Th densities (50-200 cells/mm^2 ~ 1e6-1e7 cells/mL volumetrically).';
+params.rho_Th_max.derivedFrom = {};
+

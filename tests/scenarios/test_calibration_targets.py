@@ -20,7 +20,7 @@ SPECIES_UNITS_FILE = REPO_ROOT / "batch_jobs" / "input_data" / "species_units.js
 
 
 try:
-    from qsp_llm_workflows.core.calibration import CalibrationTarget
+    from maple.core.calibration import CalibrationTarget
 
     HAS_QSP_LLM = True
 except ImportError:

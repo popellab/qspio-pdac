@@ -66,7 +66,7 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 - NK cell innate killing: antigen-independent tumor killing suppressed by IL-10/TGFb/MDSCs, NK-derived IFNg drives M1 macrophage polarization, XCL1 secretion recruits cDC1 (positive feedback loop)
 - Hypoxia-HIF-VEGF positive feedback: pO2/HIF algebraic rules drive VEGF amplification, constitutive PD-L1 upregulation, and M2 macrophage polarization
 - Metabolic competition: tumor glucose consumption (Warburg effect) impairs T cell killing and IFNg production; glucose-dependent lactate production creates negative feedback (more glucose → more lactate → M2 macrophage polarization)
-- CXCL9/10 chemotaxis: IFNg-driven CXCR3 ligand production creates trafficking-level positive feedback (T cells → IFNg → CXCL9/10 → more T cell/NK recruitment); CXCL9 vs CXCL12 balance determines immune-hot vs immune-cold phenotype
+- CXCL9/10 chemotaxis: IFNg-driven CXCR3 ligand production creates trafficking-level positive feedback (T cells → IFNg → CXCL9/10 → more CD8/Th1/NK recruitment); CXCL9 vs CXCL12 balance determines immune-hot vs immune-cold phenotype
 - CCL2-driven APC recruitment: M1 macrophage CCL2 secretion recruits cDC1/cDC2 via CCR2, making DC dynamics inflammation-dependent rather than purely homeostatic
 - T cell exhaustion dynamics with exhausted population turnover
 - PDAC-specific pharmacokinetic/pharmacodynamic parameters
@@ -146,7 +146,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
 - **Qualitative Bounds**: 30 literature-backed structural bounds on TME observables (cell composition, hypoxia, metabolism, treatment response) with verbatim evidence snippets and DOI/PMID provenance validation — reusable snapshot checker for 20 endpoint-evaluable bounds, 124 behavioral tests verify model satisfies these bounds
-- **Calibration Targets**: 60 extracted calibration target YAMLs across 3 scenarios (40 baseline TME, 18 GVAX+nivo treatment response, 1 clinical progression, 1 GVAX+nivo+SBRT) with full provenance — each validated against the `CalibrationTarget` pydantic schema from `qsp-llm-workflows`
+- **Calibration Targets**: 60 extracted calibration target YAMLs across 3 scenarios (40 baseline TME, 18 GVAX+nivo treatment response, 1 clinical progression, 1 GVAX+nivo+SBRT) with full provenance — each validated against the `CalibrationTarget` pydantic schema from `maple`
 - **PRCC Sensitivity Analysis**: Permutation-based PRCC ranking of 194 parameters across 35 observables, identifying 111 FDR-significant parameters in 3 tiers for SBI parameter selection
 
 ## Prior Distributions for SBI
@@ -161,7 +161,7 @@ The priors use narrower distributions (σ=0.5) for well-characterized parameters
 
 ## Calibration Targets
 
-Calibration targets are extracted from literature via [`qsp-llm-workflows`](https://github.com/popellab/qsp-llm-workflows) with full provenance (DOI, value snippets, experimental context).
+Calibration targets are extracted from literature via [`maple`](https://github.com/popellab/maple) with full provenance (DOI, value snippets, experimental context).
 
 The target input CSV is at `scenarios/calibration_targets/pdac_calibration_targets.csv` (53 targets):
 

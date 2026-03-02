@@ -24,13 +24,13 @@ import requests
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
-from qsp_llm_workflows.core.calibration.shared_models import (
+from maple.core.calibration.shared_models import (
     EstimateInput,
     SecondarySource,
     Source,
     SourceRelevanceAssessment,
 )
-from qsp_llm_workflows.core.calibration.validators import (
+from maple.core.calibration.validators import (
     fuzzy_match,
     resolve_doi,
 )

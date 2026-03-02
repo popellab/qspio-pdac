@@ -74,19 +74,19 @@ def generate_julia_script(target_dir: Path, output_path: Path) -> str:
 
     Returns the Julia code as a string and writes it to output_path.
     """
-    # Import JointInferenceBuilder from qsp-llm-workflows
-    qsp_llm_path = PROJECT_ROOT.parent / 'qsp-llm-workflows' / 'src'
-    if qsp_llm_path.exists() and str(qsp_llm_path) not in sys.path:
-        sys.path.insert(0, str(qsp_llm_path))
+    # Import JointInferenceBuilder from maple
+    maple_path = PROJECT_ROOT.parent / 'maple' / 'src'
+    if maple_path.exists() and str(maple_path) not in sys.path:
+        sys.path.insert(0, str(maple_path))
 
     try:
-        from qsp_llm_workflows.core.calibration.julia_translator import (
+        from maple.core.calibration.julia_translator import (
             JointInferenceBuilder,
         )
     except ImportError:
         print("ERROR: Cannot import JointInferenceBuilder.")
-        print(f"  Searched: {qsp_llm_path}")
-        print("  Install qsp-llm-workflows or ensure ../qsp-llm-workflows exists.")
+        print(f"  Searched: {maple_path}")
+        print("  Install maple or ensure ../maple exists.")
         sys.exit(1)
 
     # Discover all YAML targets

@@ -139,6 +139,25 @@ reaction = addreaction(model,'V_LN.T -> V_C.T');
     set(reaction,'ReactionRate','q_Treg_LN_out*V_LN.T');
     set(reaction,'Notes','T cell transport out of the lymph node compartment');
 
+% Tumor-local Th proliferation (PDAC TME-driven)
+% Th1 cells are Ki67+ 20-30% in TME (lower than Treg 30-60%)
+% Logistic carrying capacity: K = rho_Th_max * V_T (density-limited)
+k_Th_pro_tumor = addparameter(model,'k_Th_pro_tumor',params.k_Th_pro_tumor.Value,...
+    'ValueUnits',params.k_Th_pro_tumor.Units,...
+    'Notes', 'Tumor-local Th proliferation rate (Ki67+ 20-30% in PDAC TME)');
+k_Th_pro_tumor.UserData.Source = params.k_Th_pro_tumor.Notes;
+    k_Th_pro_tumor.UserData.derivedFrom = params.k_Th_pro_tumor.derivedFrom;
+rho_Th_max = addparameter(model,'rho_Th_max',params.rho_Th_max.Value,...
+    'ValueUnits',params.rho_Th_max.Units,...
+    'Notes', 'Max Th density in tumor (carrying capacity for local proliferation)');
+rho_Th_max.UserData.Source = params.rho_Th_max.Notes;
+    rho_Th_max.UserData.derivedFrom = params.rho_Th_max.derivedFrom;
+
+reaction = addreaction(model,'null -> V_T.T');
+    set(reaction,'ReactionRate',...
+        'k_Th_pro_tumor*V_T.T*(1 - V_T.T/(rho_Th_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Th proliferation with density-limited carrying capacity');
+
 % IL2 Reactions
 % IL2 Secretion by Activated T Cells
 reaction = addreaction(model,'null -> V_LN.IL2');
