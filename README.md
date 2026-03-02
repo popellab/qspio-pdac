@@ -118,7 +118,7 @@ test_nivolumab_module
 │   └── single_patient_validation.m
 ├── parameters/         # PDAC parameter files and distributions
 ├── scenarios/          # Scenario configs, priors, calibration targets, test statistics
-├── workflows/          # Python SBI/inference workflows
+├── workflows/          # Python SBI/inference, sensitivity, and diagnostic workflows
 ├── metadata/           # Reusable utilities (simulation pooling, parameter management)
 ├── metadata-storage/   # Calibration targets (YAMLs + derived CSVs)
 ├── notes/              # Working notes, changelog, and planning documents
@@ -146,7 +146,8 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
 - **Qualitative Bounds**: 30 literature-backed structural bounds on TME observables (cell composition, hypoxia, metabolism, treatment response) with verbatim evidence snippets and DOI/PMID provenance validation — reusable snapshot checker for 20 endpoint-evaluable bounds, 124 behavioral tests verify model satisfies these bounds
-- **Calibration Targets**: 37 extracted calibration target YAMLs for baseline TME at diagnosis (cell densities, immune ratios, CAF subtypes, metabolites, tumor diameter) with full provenance — each validated against the `CalibrationTarget` pydantic schema from `qsp-llm-workflows`
+- **Calibration Targets**: 60 extracted calibration target YAMLs across 3 scenarios (40 baseline TME, 18 GVAX+nivo treatment response, 1 clinical progression, 1 GVAX+nivo+SBRT) with full provenance — each validated against the `CalibrationTarget` pydantic schema from `qsp-llm-workflows`
+- **PRCC Sensitivity Analysis**: Permutation-based PRCC ranking of 194 parameters across 35 observables, identifying 111 FDR-significant parameters in 3 tiers for SBI parameter selection
 
 ## Prior Distributions for SBI
 

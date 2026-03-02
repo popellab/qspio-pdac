@@ -2,18 +2,17 @@
 """
 SBI Workflow for PDAC QSP Model — Baseline Scenario (All Parameters)
 
-Performs simulation-based inference (SBI) using neural posterior estimation (NPE) for the
-baseline (no treatment) PDAC scenario. Uses all prior parameters directly — no sensitivity
-analysis pre-filtering. Non-identifiable parameters return wide posteriors.
+Clean pipeline: simulate → prior predictive → train NPE → posterior → posterior predictive.
 
-Pipeline:
-1. Load simulations from pool via QSPSimulator
-2. Filter NaNs, split train/test, add observation noise, Gaussian copula + log transform
-3. Train NPE to learn p(theta | x)
-4. Run diagnostics (recovery, z-score contraction, calibration ECDF)
-5. Sample posterior conditioned on observed data
-6. Plot posterior marginals, check for boundary-piling
-7. Misspecification test (MMD)
+Sections:
+1. Config + setup
+2. Load & process simulations
+3. Prior predictive check (structural misspecification)
+4. Train NPE
+5. Evaluate NPE (θ-space)
+6. Posterior from observed data
+7. Posterior predictive check (actual simulations)
+8. Save
 
 Usage:
     python workflows/sbi_workflow.py
@@ -26,83 +25,91 @@ import numpy as np
 import torch
 import pandas as pd
 import matplotlib.pyplot as plt
+from scipy import stats as sp_stats
 
 from sbi.inference import NPE
+from sbi.neural_nets import posterior_nn
 
 from qsp_hpc import QSPSimulator
-from qsp_sbi.data import plot_processed_data_normality
 from qsp_sbi.inference import (
     get_observed_data,
-    plot_posterior_marginals,
-    plot_posterior_pairs,
-    plot_posterior_vs_prior_marginals,
     convert_posterior_samples_to_original_space,
     sbi_recovery,
     sbi_z_score_contraction,
-    sbi_calibration_ecdf,
-    sbi_coverage_check,
-    sbi_boundary_piling,
-    sbi_mmd_misspecification,
-    sbi_prior_predictive_pvalues,
     sbi_loo_predictive_check,
-    sbi_posterior_predictive_check,
-    sbi_posterior_correlations,
-    sbi_learning_curve,
-    sbi_seed_stability,
+    sbi_posterior_predictive_coverage,
     save_diagnostics,
 )
 from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data, add_observation_noise
+from qsp_sbi.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 
+
+def participation_ratio(X):
+    """Participation ratio of covariance eigenvalue spectrum.
+
+    k_eff = (sum lambda_i)^2 / sum(lambda_i^2)
+
+    Equals n if all eigenvalues equal, <n if correlated. Estimates effective
+    degrees of freedom for chi^2 reference distribution of Mahalanobis D^2.
+    """
+    cov = np.cov(X, rowvar=False)
+    eigenvalues = np.linalg.eigvalsh(cov)
+    eigenvalues = eigenvalues[eigenvalues > 0]
+    k_eff = float(np.sum(eigenvalues)**2 / np.sum(eigenvalues**2))
+    return k_eff, eigenvalues
+
+
 # ============================================================================
-# CONFIGURATION
+# 1. CONFIG + SETUP
 # ============================================================================
 
-# --- Model Configuration ---
-MODEL_VERSION = 'baseline_allparams_v1'
+MODEL_VERSION = 'baseline_allparams_v2'
 MODEL_DESCRIPTION = 'PDAC baseline SBI: all params, calibration targets from YAMLs'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'
 
-# --- File Paths ---
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 
-# --- Simulation Configuration ---
-NUM_TOTAL_SIMULATIONS = 2500
+# Parameter selection via PRCC tiers (None = use all parameters from priors CSV)
+PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
+PRCC_TIER = 1   # 1=top30, 2=top70, 3=all-significant, None=all
+TIER_CUTOFFS = {1: 30, 2: 70, 3: 112}  # cumulative rank thresholds
+
+NUM_TOTAL_SIMULATIONS = 1e4
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025
+SPLIT_SEED = 2027
 
-# --- Seeds ---
-SPLIT_SEED = 2027  # Fixed seed for reproducible train/test splits
+N_PLOT_PARAMS = 20
+N_POSTERIOR_SIMS = 500
 
-# --- Plot Toggles ---
-PLOT_NORMALITY_CHECKS = False
-N_PLOT_PARAMS = 20  # Number of top params (by R² recovery) to show in diagnostic plots
+NPE_HIDDEN_FEATURES = 64
+NPE_NUM_TRANSFORMS = 5
+NPE_NUM_BINS = 10
+NPE_TRAINING_BATCH_SIZE = 128
+NPE_MAX_EPOCHS = 500
 
-# --- Moderate-Cost Diagnostics (require retraining, ~5-10 min each) ---
-RUN_LEARNING_CURVE = True   # Train at 10%-100% fractions, plot R² vs N
-RUN_SEED_STABILITY = True   # Retrain with 5 seeds, compare posteriors
-
-# --- Output ---
-SAVE_DIR = Path('figures/sbi_baseline_allparams')
+tier_suffix = f'_tier{PRCC_TIER}' if PRCC_TIER is not None else ''
+SAVE_DIR = Path(f'figures/sbi_baseline{tier_suffix}')
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
 print("=" * 80)
-print("SBI WORKFLOW: BASELINE SCENARIO — ALL PARAMETERS")
+
+tier_label = f"PRCC TIER {PRCC_TIER} ({TIER_CUTOFFS[PRCC_TIER]} PARAMS)" if PRCC_TIER is not None else "ALL PARAMETERS"
+print(f"SBI WORKFLOW: BASELINE SCENARIO — {tier_label}")
 print("=" * 80)
 
 # ============================================================================
-# 1. Load Simulations from Pool
+# 2. LOAD & PROCESS SIMULATIONS
 # ============================================================================
 print("\n" + "=" * 80)
-print("1. LOADING SIMULATIONS FROM POOL")
+print("2. LOAD & PROCESS SIMULATIONS")
 print("=" * 80)
 
-# Create QSPSimulator
-print(f"\n  Setting up QSPSimulator (scenario: {SCENARIO})...")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
     calibration_targets=CALIBRATION_TARGETS_DIR,
@@ -118,602 +125,359 @@ sim = QSPSimulator(
     cache_sampling_seed=CACHE_SAMPLING_SEED,
 )
 
-# Load simulations from pool
-print(f"\n  Loading {NUM_TOTAL_SIMULATIONS} simulations from pool...")
 theta, x_raw = sim(NUM_TOTAL_SIMULATIONS)
 print(f"  Loaded: theta {theta.shape}, x {x_raw.shape}")
 
-# Get observable names and medians from the simulator's internal test stats
 target_df = sim._test_stats_df.copy()
 observable_names = target_df['test_statistic_id'].tolist()
 num_observables = len(observable_names)
 
-# Save as summary CSV for observed data loading later
+# Save summary CSV for observed data loading
 Path('cache').mkdir(exist_ok=True)
 summary_csv_path = 'cache/baseline_calibration_targets_summary.csv'
 target_df.to_csv(summary_csv_path, index=False)
-print(f"  Saved observable summary to {summary_csv_path}")
 
-# Get parameter names from priors CSV
 priors_df = pd.read_csv(PRIORS_CSV)
 param_names = priors_df['name'].tolist()
-num_params = len(param_names)
+num_params_full = len(param_names)
 
-print(f"  Parameters: {num_params}")
-print(f"  Observables: {num_observables}")
+# PRCC tier filtering: select parameter subset for NPE training
+if PRCC_TIER is not None:
+    ranking_df = pd.read_csv(PRCC_RANKING_CSV)
+    n_keep = TIER_CUTOFFS[PRCC_TIER]
+    selected_params = set(ranking_df[ranking_df['rank_prcc'] <= n_keep]['parameter'].tolist())
+    param_indices = [i for i, n in enumerate(param_names) if n in selected_params]
+    param_names_full = param_names
+    param_names = [param_names[i] for i in param_indices]
+    num_params = len(param_names)
+    # Subset theta columns (simulator returns all params; keep only selected)
+    theta = theta[:, param_indices]
+    print(f"  PRCC tier {PRCC_TIER}: {num_params}/{num_params_full} parameters (rank <= {n_keep})")
+    print(f"  Top 5: {', '.join(param_names[:5])}")
+else:
+    param_indices = None
+    param_names_full = param_names
+    num_params = num_params_full
 
-# Replace inf with NaN before filtering
+print(f"  Parameters: {num_params}, Observables: {num_observables}")
+
+# Replace inf with NaN
 n_inf = np.isinf(x_raw).sum()
 if n_inf > 0:
     print(f"  Replacing {n_inf} inf values with NaN")
     x_raw[np.isinf(x_raw)] = np.nan
 
-# ============================================================================
-# 2. Process Data (NaN filter, split, transform)
-# ============================================================================
-print("\n" + "=" * 80)
-print("2. PROCESSING DATA")
-print("=" * 80)
-
 # Filter NaN rows
 theta_clean, x_clean = _filter_nans(theta, x_raw)
+n_survived = len(theta_clean)
+print(f"  After NaN filter: {n_survived}/{len(theta)} survived ({n_survived/len(theta):.0%})")
 
-# Split train/test
+# Train/test split
 theta_train_np, theta_test_np, x_train_np, x_test_np = _split_data(
     theta_clean, x_clean, test_fraction=0.1, seed=SPLIT_SEED
 )
-
-# Save raw training data for coverage checks before transformation
 x_train_raw = x_train_np.copy()
 
-# Add observation noise to training data (teaches NPE about measurement uncertainty)
+# Add observation noise (SEM-scaled: population CI / sqrt(n))
 x_train_np = add_observation_noise(
     x_train_np,
     ci95_lower=target_df['ci95_lower'].values,
     ci95_upper=target_df['ci95_upper'].values,
     medians=target_df['median'].values,
     seed=SEED + 1,
+    sample_sizes=target_df['sample_size'].values,
 )
 
-# Transform (Gaussian copula on x, log on theta, convert to float32 tensors)
+# Gaussian copula + log transform
 theta_train, x_train, theta_test, x_test, obs_quantiles = _transform_data(
     theta_train_np, x_train_np, theta_test_np, x_test_np
 )
+print(f"  Train: theta {theta_train.shape}, x {x_train.shape}")
+print(f"  Test:  theta {theta_test.shape}, x {x_test.shape}")
 
-print(f"\n  Processed data:")
-print(f"    theta_train: {theta_train.shape}, x_train: {x_train.shape}")
-print(f"    theta_test:  {theta_test.shape}, x_test:  {x_test.shape}")
-
-# ============================================================================
-# 2b. Observed Data Coverage Check
-# ============================================================================
-print("\n" + "=" * 80)
-print("2b. OBSERVED DATA vs TRAINING DATA COVERAGE")
-print("=" * 80)
-print("  Checking if observed values fall within training simulation range...")
-print("  (Values outside range may cause posterior sampling issues)\n")
-
-obs_data = get_observed_data(summary_csv_path, value_column='median')
-coverage_df = sbi_coverage_check(x_train_raw, obs_data, observable_names)
-
-for _, row in coverage_df.iterrows():
-    status = "OK" if row['in_range'] else "OUT OF RANGE"
-    print(f"  {row['observable']}: obs={row['obs_value']:.3g}, "
-          f"range=[{row['train_min']:.3g}, {row['train_max']:.3g}], "
-          f"z={row['z_score']:+.1f} {status}")
-
-n_out = int((~coverage_df['in_range']).sum())
-if n_out > 0:
-    print(f"\n  WARNING: {n_out} observables outside training range!")
-    for _, row in coverage_df[~coverage_df['in_range']].iterrows():
-        print(f"    {row['observable']}: obs={row['obs_value']:.3g} "
-              f"vs [{row['train_min']:.3g}, {row['train_max']:.3g}]")
-else:
-    print(f"\n  All {num_observables} observed values within training data range.")
+# Load observed data (needed for prior predictive check and later posterior sampling)
+obs_original = get_observed_data(summary_csv_path, value_column='median')
+obs_values = np.array([np.squeeze(obs_original[name]) for name in observable_names])
+obs_transformed = transform_to_normal_from_array(obs_values[np.newaxis, :], obs_quantiles)[0]
+obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
+print(f"  Observed data: {num_observables} observables loaded")
 
 # ============================================================================
-# 2c. Prior Predictive p-values
+# 3. PRIOR PREDICTIVE CHECK (structural misspecification)
 # ============================================================================
 print("\n" + "=" * 80)
-print("2c. PRIOR PREDICTIVE P-VALUES")
+print("3. PRIOR PREDICTIVE CHECK")
 print("=" * 80)
-print("  Per-observable two-sided p-values from prior predictive distribution...")
-print("  (Small p-value = observation unlikely under the model prior)\n")
+print("  LOO decomposition of Mahalanobis D² — identifies which observables")
+print("  the model structurally cannot match (before any training)...\n")
 
-prior_pval_df, fig_prior_pval = sbi_prior_predictive_pvalues(
-    x_train_raw, obs_data, observable_names
+x_train_copula = x_train.numpy() if torch.is_tensor(x_train) else x_train
+
+loo_prior_df, fig_loo_prior = sbi_loo_predictive_check(
+    x_train_copula, obs_transformed, observable_names,
 )
-fig_prior_pval.savefig(SAVE_DIR / 'prior_predictive_pvalues.png', dpi=150, bbox_inches='tight')
-plt.close(fig_prior_pval)
-print(f"  Saved to {SAVE_DIR}/prior_predictive_pvalues.png")
+fig_loo_prior.savefig(SAVE_DIR / 'loo_prior_predictive.png', dpi=150, bbox_inches='tight')
+plt.close(fig_loo_prior)
 
-n_sig = int((prior_pval_df['p_value'] < 0.05).sum())
-n_warn = int(((prior_pval_df['p_value'] >= 0.05) & (prior_pval_df['p_value'] < 0.10)).sum())
-if n_sig > 0:
-    print(f"\n  FAILING: {n_sig} observables with p < 0.05:")
-    for _, row in prior_pval_df[prior_pval_df['p_value'] < 0.05].iterrows():
-        print(f"    {row['observable']}: p={row['p_value']:.4f} ({row['tail']} tail)")
-if n_warn > 0:
-    print(f"\n  WARNING: {n_warn} observables with 0.05 <= p < 0.10:")
-    for _, row in prior_pval_df[(prior_pval_df['p_value'] >= 0.05) & (prior_pval_df['p_value'] < 0.10)].iterrows():
-        print(f"    {row['observable']}: p={row['p_value']:.4f} ({row['tail']} tail)")
-if n_sig == 0 and n_warn == 0:
-    print(f"\n  All {num_observables} observables consistent with prior predictive (p >= 0.10).")
+k_eff_prior, _ = participation_ratio(x_train_copula)
+d2_prior = loo_prior_df['d_full'].iloc[0]
+chi2_p_prior = 1 - sp_stats.chi2.cdf(d2_prior, df=k_eff_prior)
+d2_z_prior = (d2_prior - k_eff_prior) / np.sqrt(2 * k_eff_prior)
 
-# Prior predictive histograms (same layout as posterior predictive check)
-print("  Generating prior predictive histograms...")
-obs_arr = np.array([np.squeeze(obs_data[name]) for name in observable_names])
-n_cols_pp = min(4, num_observables)
-n_rows_pp = int(np.ceil(num_observables / n_cols_pp))
-fig_pp_hist, axes_pp = plt.subplots(n_rows_pp, n_cols_pp, figsize=(4 * n_cols_pp, 3 * n_rows_pp))
-axes_pp = np.atleast_1d(axes_pp).flatten()
-for i, name in enumerate(observable_names):
-    ax = axes_pp[i]
-    sims = x_train_raw[:, i]
-    valid = sims[~np.isnan(sims)]
-    if len(valid) > 0:
-        ax.hist(valid, bins=30, density=True, alpha=0.7, color='steelblue')
-    ax.axvline(obs_arr[i], color='red', linewidth=2, label='Observed')
-    p_val = prior_pval_df.loc[prior_pval_df['observable'] == name, 'p_value']
-    p_str = f"p={float(p_val.iloc[0]):.3f}" if len(p_val) > 0 else ""
-    ax.set_title(f"{name}\n{p_str}", fontsize=7)
-    if i == 0:
-        ax.legend(fontsize=7)
-for i in range(num_observables, len(axes_pp)):
-    axes_pp[i].axis('off')
-fig_pp_hist.suptitle('Prior Predictive Distributions vs Observed', fontsize=12)
-plt.tight_layout()
-fig_pp_hist.savefig(SAVE_DIR / 'prior_predictive_histograms.png', dpi=150, bbox_inches='tight')
-plt.close(fig_pp_hist)
-print(f"  Saved to {SAVE_DIR}/prior_predictive_histograms.png")
+print(f"  D² = {d2_prior:.1f}, k_eff = {k_eff_prior:.1f}/{num_observables}, "
+      f"χ²(k_eff) p = {chi2_p_prior:.3f} ({d2_z_prior:+.1f}σ)")
+
+print(f"\n  Top 5 structural misspecification drivers:")
+for _, row in loo_prior_df.head(5).iterrows():
+    print(f"    {row['observable']}: influence = {row['influence']:.1f}")
+
+# Per-observable prior predictive histograms (raw simulator outputs vs observed)
+print("\n  Per-observable prior predictive coverage:")
+prior_pred_df, fig_prior_pred = sbi_posterior_predictive_coverage(
+    x_train_raw, obs_original, observable_names, log_scale=True
+)
+fig_prior_pred.suptitle('Prior predictive coverage', fontsize=14)
+fig_prior_pred.savefig(SAVE_DIR / 'prior_predictive_coverage.png', dpi=150, bbox_inches='tight')
+plt.close(fig_prior_pred)
+
+n_prior_in_ci = int(prior_pred_df['in_90ci'].sum())
+print(f"  {n_prior_in_ci}/{num_observables} observables within 90% prior predictive CI")
+for _, row in prior_pred_df[~prior_pred_df['in_90ci']].iterrows():
+    print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
+          f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
 
 # ============================================================================
-# 3. Check Normality (Optional)
-# ============================================================================
-if PLOT_NORMALITY_CHECKS:
-    print("\n" + "=" * 80)
-    print("3. CHECKING NORMALITY OF PROCESSED DATA")
-    print("=" * 80)
-
-    plot_processed_data_normality(
-        theta_train, x_train,
-        param_names, observable_names,
-        max_params=12
-    )
-
-# ============================================================================
-# 4. Set up SBI Prior and Train NPE
+# 4. TRAIN NPE
 # ============================================================================
 print("\n" + "=" * 80)
-print("4. SETTING UP SBI INFERENCE")
+print("4. TRAIN NPE")
 print("=" * 80)
 
-# Load prior
-print(f"\n  Loading {num_params}-parameter prior from priors CSV...")
-prior_lognormal = load_prior(PRIORS_CSV)
+prior_lognormal_full = load_prior(PRIORS_CSV)
+if param_indices is not None:
+    from sbi.utils import MultipleIndependent
+    prior_lognormal = MultipleIndependent([prior_lognormal_full.dists[i] for i in param_indices])
+else:
+    prior_lognormal = prior_lognormal_full
 prior_normal = transform_lognormal_prior_to_normal(prior_lognormal)
-print(f"  Prior: {len(prior_normal.dists)} dimensions (log-Normal space)")
-
-# Pre-compute prior variance (avoids repeated expensive sampling from truncated prior)
 prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
+print(f"  Prior: {len(prior_normal.dists)}D (log-Normal space)")
 
-print(f"\n  Training data:")
-print(f"    theta: {theta_train.shape} ({num_params}D parameters)")
-print(f"    x:     {x_train.shape} ({num_observables}D observables)")
+density_estimator = posterior_nn(
+    model='nsf',
+    hidden_features=NPE_HIDDEN_FEATURES,
+    num_transforms=NPE_NUM_TRANSFORMS,
+    num_bins=NPE_NUM_BINS,
+)
+print(f"  NSF: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden, {NPE_NUM_BINS} bins")
 
-# Train NPE
-print("\n" + "=" * 80)
-print("5. TRAINING NEURAL POSTERIOR ESTIMATOR")
-print("=" * 80)
-
-inference = NPE(prior=prior_normal)
+inference = NPE(prior=prior_normal, density_estimator=density_estimator)
 inference = inference.append_simulations(theta_train, x_train)
-estimator = inference.train()
+estimator = inference.train(
+    training_batch_size=NPE_TRAINING_BATCH_SIZE,
+    max_num_epochs=NPE_MAX_EPOCHS,
+    show_train_summary=True,
+)
 posterior = inference.build_posterior()
-print(f"  Posterior: {posterior}")
+
+# Learning curve diagnostics
+train_losses = inference._summary['training_loss']
+val_losses = inference._summary['validation_loss']
+n_epochs = len(train_losses)
+best_val_loss = inference._summary['best_validation_loss'][-1]
+n_nn_params = sum(p.numel() for p in estimator.parameters())
+print(f"  Training complete: {n_epochs} epochs, best val loss = {best_val_loss:.4f}")
+print(f"  NN parameters: {n_nn_params:,}")
+
+# Check for underfitting: val loss still decreasing at end
+if n_epochs >= NPE_MAX_EPOCHS:
+    print(f"  WARNING: hit max_epochs ({NPE_MAX_EPOCHS}) — training may not have converged")
+    recent_val = val_losses[-5:]
+    if len(recent_val) >= 5 and recent_val[-1] < recent_val[0]:
+        print(f"  WARNING: val loss still decreasing ({recent_val[0]:.4f} → {recent_val[-1]:.4f})")
+
+# Save learning curve
+lc_df = pd.DataFrame({
+    'epoch': range(1, n_epochs + 1),
+    'train_loss': train_losses,
+    'val_loss': val_losses,
+})
+lc_df.to_csv(SAVE_DIR / 'learning_curve.csv', index=False)
+
+# Plot learning curve
+fig_lc, ax_lc = plt.subplots(figsize=(8, 4))
+ax_lc.plot(lc_df['epoch'], lc_df['train_loss'], label='Train', alpha=0.8)
+ax_lc.plot(lc_df['epoch'], lc_df['val_loss'], label='Validation', alpha=0.8)
+ax_lc.axhline(best_val_loss, color='gray', linestyle='--', linewidth=0.8, label=f'Best val: {best_val_loss:.4f}')
+ax_lc.set_xlabel('Epoch')
+ax_lc.set_ylabel('Loss')
+ax_lc.set_title(f'NPE training ({num_params} params, {n_nn_params:,} NN params)')
+ax_lc.legend()
+fig_lc.tight_layout()
+fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
+plt.close(fig_lc)
 
 # ============================================================================
-# 6. Diagnostics (Recovery, Z-Score Contraction, Calibration)
+# 5. EVALUATE NPE (θ-space)
 # ============================================================================
 print("\n" + "=" * 80)
-print("6. POSTERIOR DIAGNOSTICS (SIMULATION-BASED)")
+print("5. EVALUATE NPE (θ-SPACE)")
 print("=" * 80)
 
-print("\n  Sampling from posterior (200 samples per test observation)...")
+print("  Sampling posterior for test observations (200 samples each)...")
 with torch.no_grad():
     samples = posterior.posterior_estimator.sample(
         torch.Size([200]), condition=x_test
     )
-print(f"  Samples shape: {samples.shape}")
 
-# Compute R² recovery for all parameters (numerical only, no plotting)
-print("\n  Computing R² recovery on all parameters...")
-_, _, r2_values = sbi_recovery(
-    samples, theta_test, param_names, plot=False
-)
-
-# Select top params by R² recovery for diagnostic plots
+# R² recovery
+_, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
 r2_array = np.array([r2_values[name] for name in param_names])
-r2_ranking = np.argsort(r2_array)[::-1]  # descending
+r2_ranking = np.argsort(r2_array)[::-1]
 plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
-top_param_names = [param_names[i] for i in plot_indices]
-print(f"  Top {N_PLOT_PARAMS} params by R² recovery: {top_param_names[:5]}...")
 
-# Recovery plot (subset)
-print("\n  Creating recovery plot...")
-fig_recovery, _ , _ = sbi_recovery(
-    samples, theta_test, param_names, param_indices=plot_indices
-)
+print(f"\n  R² recovery — top 5:")
+for i in r2_ranking[:5]:
+    print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+print(f"  R² recovery — bottom 5:")
+for i in r2_ranking[-5:]:
+    print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+
+fig_recovery, _, _ = sbi_recovery(samples, theta_test, param_names, param_indices=plot_indices)
 fig_recovery.savefig(SAVE_DIR / 'recovery.png', dpi=150, bbox_inches='tight')
 plt.close(fig_recovery)
-print(f"  Saved to {SAVE_DIR}/recovery.png")
 
-# Z-score contraction plot (subset)
-print("  Creating z-score contraction plot...")
-fig_zscore, _, _, _ = sbi_z_score_contraction(
+# Z-score contraction
+_, _, z_scores, contractions = sbi_z_score_contraction(
     samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
 )
-fig_zscore.savefig(SAVE_DIR / 'z_score_contraction.png', dpi=150, bbox_inches='tight')
-plt.close(fig_zscore)
-print(f"  Saved to {SAVE_DIR}/z_score_contraction.png")
-
-# Calibration ECDF plot (subset)
-print("  Creating calibration ECDF plot...")
-fig_calib, _, _, _ = sbi_calibration_ecdf(
-    samples, theta_test, param_names, difference=True, param_indices=plot_indices
-)
-fig_calib.savefig(SAVE_DIR / 'calibration_ecdf.png', dpi=150, bbox_inches='tight')
-plt.close(fig_calib)
-print(f"  Saved to {SAVE_DIR}/calibration_ecdf.png")
-
-print("\n  Diagnostics complete")
+median_contraction = float(np.median(contractions))
+print(f"\n  Median z-score contraction: {median_contraction:.3f}")
+print(f"  (1.0 = no learning, 0.0 = perfect recovery)")
 
 # ============================================================================
-# 7. Load Observed Data and Sample Posterior
+# 6. POSTERIOR FROM OBSERVED DATA
 # ============================================================================
 print("\n" + "=" * 80)
-print("7. POSTERIOR CONDITIONED ON OBSERVED DATA")
+print("6. POSTERIOR FROM OBSERVED DATA")
 print("=" * 80)
 
-# Load observed medians from calibration targets
-from qsp_sbi.inference.gaussian_copula_transform import transform_to_normal_from_array
-
-obs_original = get_observed_data(summary_csv_path, value_column='median')
-obs_values = np.array([np.squeeze(obs_original[name]) for name in observable_names])
-
-# Transform to copula space (same transform as training data)
-obs_transformed = transform_to_normal_from_array(obs_values[np.newaxis, :], obs_quantiles)[0]
-obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
-print(f"  Observed data: {len(observable_names)} observables")
-
-# Sample posterior
-print(f"  Sampling 2000 posterior samples conditioned on observed data...")
-# post_samples = posterior.sample((2000,), x=obs_transformed_tensor)
+print(f"  Sampling 2000 posterior draws conditioned on observed data...")
 with torch.no_grad():
     post_samples = posterior.posterior_estimator.sample(
-          torch.Size([2000]),condition=obs_transformed_tensor
-      ).squeeze(1)
+        torch.Size([2000]), condition=obs_transformed_tensor
+    ).squeeze(1)
+
+post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
 print(f"  Posterior samples: {post_samples.shape}")
 
-# Convert to original parameter space
-post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
+# Quick summary
+post_df_summary = pd.DataFrame(post_samples_dict).describe(percentiles=[0.05, 0.5, 0.95]).T
+print(f"  Posterior summary (top 5 by R²):")
+for i in r2_ranking[:5]:
+    name = param_names[i]
+    row = post_df_summary.loc[name]
+    print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
 
 # ============================================================================
-# 8. Posterior Visualization
-# ============================================================================
-print("\n" + "=" * 80)
-print("8. POSTERIOR VISUALIZATION")
-print("=" * 80)
-
-# Posterior marginals (top N by R² recovery)
-print(f"\n  Plotting posterior marginals (top {N_PLOT_PARAMS} params by R²)...")
-fig_post, axes_post = plot_posterior_marginals(
-    post_samples_dict,
-    log_transform=True,
-    priors_csv=PRIORS_CSV,
-    credible_intervals=[0.95],
-    figsize=(20, 16),
-    param_indices=plot_indices
-)
-fig_post.savefig(SAVE_DIR / 'posterior_marginals.png', dpi=150, bbox_inches='tight')
-plt.close(fig_post)
-print(f"  Saved to {SAVE_DIR}/posterior_marginals.png")
-
-# Posterior vs prior comparison
-print(f"  Plotting posterior vs prior comparison (top {N_PLOT_PARAMS} params by R²)...")
-fig_vs_prior, axes_vs_prior = plot_posterior_vs_prior_marginals(
-    post_samples_dict,
-    priors_csv=PRIORS_CSV,
-    param_names=param_names,
-    n_prior_samples=5000,
-    log_transform=True,
-    figsize=(20, 16),
-    param_indices=plot_indices
-)
-fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
-plt.close(fig_vs_prior)
-print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
-
-# Pairs plot (top 6 by R² recovery)
-print(f"  Creating pairs plot (top 6 params by R²)...")
-top_6_r2 = [param_names[i] for i in r2_ranking[:6]]
-fig_pairs, axes_pairs = plot_posterior_pairs(
-    post_samples_dict,
-    param_names_subset=top_6_r2,
-    all_param_names=param_names,
-    priors_csv=PRIORS_CSV,
-    log_transform=False,
-    credible_intervals=[0.95],
-    contour_levels=[0.68, 0.95]
-)
-fig_pairs.savefig(SAVE_DIR / 'posterior_pairs_top6.png', dpi=150, bbox_inches='tight')
-plt.close(fig_pairs)
-print(f"  Saved to {SAVE_DIR}/posterior_pairs_top6.png")
-
-# ============================================================================
-# 9. Boundary-Piling Diagnostic
+# 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
 # ============================================================================
 print("\n" + "=" * 80)
-print("9. BOUNDARY-PILING DIAGNOSTIC")
+print("7. POSTERIOR PREDICTIVE CHECK (ACTUAL SIMULATIONS)")
 print("=" * 80)
-print("  Checking if posteriors pile up against prior boundaries...")
-print("  (Indicates potential prior misspecification — center too far from truth)\n")
 
-piling_df = sbi_boundary_piling(post_samples_dict, priors_df)
-flagged = piling_df[piling_df['flagged']]
+# --- 7a. Run posterior predictive simulations ---
+print(f"\n  Subsampling {N_POSTERIOR_SIMS} posterior draws for simulation...")
+rng = np.random.default_rng(SEED)
+idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
+theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
 
-if len(flagged) > 0:
-    print(f"  WARNING: {len(flagged)} parameters show boundary piling:")
-    for _, row in flagged.iterrows():
-        print(f"    {row['parameter']}: {row['fraction']:.0%} of posterior near {row['side']} bound")
-    print("\n  Consider: widening priors, re-centering, or checking literature.")
+# Convert from log-space to original parameter space for simulation
+# If using tier subset, embed posterior draws back into full param space
+if param_indices is not None:
+    prior_normal_full = transform_lognormal_prior_to_normal(prior_lognormal_full)
+    n_post = theta_posterior.shape[0]
+    # Sample non-selected params from full prior (log-space)
+    torch.manual_seed(SEED + 42)
+    prior_fill = prior_normal_full.sample((n_post,)).numpy()
+    theta_posterior_full = prior_fill.copy()
+    # Overwrite selected columns with posterior draws
+    for j_sub, j_full in enumerate(param_indices):
+        theta_posterior_full[:, j_full] = theta_posterior[:, j_sub]
+    theta_posterior_orig = np.exp(theta_posterior_full)
+    print(f"  Embedded {num_params} posterior params into {num_params_full}-dim space (rest from prior)")
 else:
-    print("  No boundary piling detected. Prior ranges appear adequate.")
+    theta_posterior_orig = np.exp(theta_posterior)
 
-# ============================================================================
-# 10. Misspecification Test
-# ============================================================================
-print("\n" + "=" * 80)
-print("10. MISSPECIFICATION TEST")
-print("=" * 80)
+print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations...")
+t0 = time.time()
+x_posterior_pred = sim.simulate_with_parameters(theta_posterior_orig)
+elapsed = time.time() - t0
+print(f"  Simulations complete in {elapsed:.0f}s")
 
-mmd_results = sbi_mmd_misspecification(obs_transformed_tensor, x_train, inference)
-print(f"  MMD misspecification p-value: {mmd_results['p_value']:.4f}")
-if mmd_results['misspecified']:
-    print("  WARNING: p < 0.05 suggests model misspecification")
-    print("  (observed data unlikely under model prior predictive distribution)")
-else:
-    print("  OK: No significant evidence of misspecification")
+# Filter NaN rows
+valid_mask = np.all(np.isfinite(x_posterior_pred), axis=1)
+x_posterior_pred_clean = x_posterior_pred[valid_mask]
+print(f"  Valid posterior predictive sims: {valid_mask.sum()}/{N_POSTERIOR_SIMS}")
 
-# ============================================================================
-# 10a. LOO Predictive Check (Misspecification Decomposition)
-# ============================================================================
-print("\n" + "=" * 80)
-print("10a. LOO PREDICTIVE CHECK")
-print("=" * 80)
-print("  Decomposing Mahalanobis distance to identify which observables")
-print("  drive joint misspecification...\n")
-
-loo_df, fig_loo = sbi_loo_predictive_check(
-    x_train.numpy() if torch.is_tensor(x_train) else x_train,
-    obs_transformed,
-    observable_names,
+# --- 7b. Per-observable coverage ---
+print("\n  Per-observable posterior predictive coverage:")
+coverage_df, fig_coverage = sbi_posterior_predictive_coverage(
+    x_posterior_pred_clean, obs_original, observable_names, log_scale=True
 )
-fig_loo.savefig(SAVE_DIR / 'loo_predictive.png', dpi=150, bbox_inches='tight')
-plt.close(fig_loo)
-print(f"  Saved to {SAVE_DIR}/loo_predictive.png")
+fig_coverage.savefig(SAVE_DIR / 'posterior_predictive_coverage.png', dpi=150, bbox_inches='tight')
+plt.close(fig_coverage)
 
-print(f"\n  Top 5 misspecification drivers:")
-for _, row in loo_df.head(5).iterrows():
+n_in_ci = int(coverage_df['in_90ci'].sum())
+print(f"  {n_in_ci}/{num_observables} observables within 90% posterior predictive CI")
+for _, row in coverage_df[~coverage_df['in_90ci']].iterrows():
+    print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
+          f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
+
+# --- 7c. Posterior predictive LOO (calibration quality) ---
+print("\n  Posterior predictive LOO decomposition...")
+x_pp_copula = transform_to_normal_from_array(x_posterior_pred_clean, obs_quantiles)
+valid_copula = np.all(np.isfinite(x_pp_copula), axis=1)
+x_pp_copula = x_pp_copula[valid_copula]
+print(f"  Copula-transformed posterior predictive: {x_pp_copula.shape[0]} valid samples")
+
+loo_post_df, fig_loo_post = sbi_loo_predictive_check(
+    x_pp_copula, obs_transformed, observable_names,
+)
+fig_loo_post.savefig(SAVE_DIR / 'loo_posterior_predictive.png', dpi=150, bbox_inches='tight')
+plt.close(fig_loo_post)
+
+k_eff_post, _ = participation_ratio(x_pp_copula)
+d2_post = loo_post_df['d_full'].iloc[0]
+chi2_p_post = 1 - sp_stats.chi2.cdf(d2_post, df=k_eff_post)
+
+# --- 7d. Summary table ---
+print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D²':>7s} {'χ² p':>8s}")
+print(f"  {'-'*35} {'-'*6} {'-'*7} {'-'*8}")
+print(f"  {'Prior predictive':<35s} {k_eff_prior:6.1f} {d2_prior:7.1f} {chi2_p_prior:8.3f}")
+print(f"  {'Posterior predictive (actual sims)':<35s} {k_eff_post:6.1f} {d2_post:7.1f} {chi2_p_post:8.3f}")
+
+print(f"\n  Top 5 posterior misfit drivers:")
+for _, row in loo_post_df.head(5).iterrows():
     print(f"    {row['observable']}: influence = {row['influence']:.1f}")
 
 # ============================================================================
-# 10b. Approximate Posterior Predictive Check
+# 8. SAVE
 # ============================================================================
 print("\n" + "=" * 80)
-print("10b. APPROXIMATE POSTERIOR PREDICTIVE CHECK")
-print("=" * 80)
-print("  Using k-NN proxy to approximate posterior predictive distribution...")
-print("  (No new simulations required)\n")
-
-ppc_df, fig_ppc = sbi_posterior_predictive_check(
-    theta_train, x_train_raw, post_samples, obs_data,
-    observable_names, k=10,
-)
-fig_ppc.savefig(SAVE_DIR / 'posterior_predictive_check.png', dpi=150, bbox_inches='tight')
-plt.close(fig_ppc)
-print(f"  Saved to {SAVE_DIR}/posterior_predictive_check.png")
-
-n_in_ci = int(ppc_df['obs_in_90ci'].sum())
-print(f"\n  {n_in_ci}/{len(ppc_df)} observables within approximate 90% PPC interval")
-ppc_failures = ppc_df[~ppc_df['obs_in_90ci']]
-if len(ppc_failures) > 0:
-    print(f"  Observables outside 90% CI:")
-    for _, row in ppc_failures.iterrows():
-        print(f"    {row['observable']}: obs={row['obs_value']:.3g}, "
-              f"90%CI=[{row['ppc_q05']:.3g}, {row['ppc_q95']:.3g}], "
-              f"p={row['ppc_p_value']:.4f}")
-
-# ============================================================================
-# 10b'. Prior vs Posterior Predictive p-value Comparison
-# ============================================================================
-print("\n" + "=" * 80)
-print("10b'. PRIOR vs POSTERIOR PREDICTIVE P-VALUES")
+print("8. SAVE RESULTS")
 print("=" * 80)
 
-# Merge prior and posterior p-values for comparison
-comparison_df = prior_pval_df[['observable', 'p_value']].rename(columns={'p_value': 'prior_p'})
-comparison_df = comparison_df.merge(
-    ppc_df[['observable', 'ppc_p_value']].rename(columns={'ppc_p_value': 'posterior_p'}),
-    on='observable'
-)
-comparison_df = comparison_df.sort_values('prior_p')
-
-# Plot side-by-side
-fig_pcomp, ax_pcomp = plt.subplots(figsize=(10, max(6, 0.3 * len(comparison_df))))
-y_pos = np.arange(len(comparison_df))
-ax_pcomp.barh(y_pos + 0.15, comparison_df['prior_p'], height=0.3, label='Prior predictive', color='steelblue', alpha=0.7)
-ax_pcomp.barh(y_pos - 0.15, comparison_df['posterior_p'], height=0.3, label='Posterior predictive', color='darkorange', alpha=0.7)
-ax_pcomp.axvline(0.05, color='red', linestyle='--', lw=1, alpha=0.6, label='p=0.05')
-ax_pcomp.set_yticks(y_pos)
-ax_pcomp.set_yticklabels(comparison_df['observable'], fontsize=7)
-ax_pcomp.set_xlabel('Two-sided p-value')
-ax_pcomp.set_title('Prior vs Posterior Predictive p-values')
-ax_pcomp.legend(fontsize=8)
-ax_pcomp.invert_yaxis()
-plt.tight_layout()
-fig_pcomp.savefig(SAVE_DIR / 'prior_vs_posterior_pvalues.png', dpi=150, bbox_inches='tight')
-plt.close(fig_pcomp)
-print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_pvalues.png")
-
-# Summary: which observables improved / worsened
-n_improved = int((comparison_df['posterior_p'] > comparison_df['prior_p']).sum())
-n_worsened = int((comparison_df['posterior_p'] < comparison_df['prior_p']).sum())
-print(f"  {n_improved}/{len(comparison_df)} observables improved (higher p), "
-      f"{n_worsened} worsened")
-
-prior_fail = set(comparison_df.loc[comparison_df['prior_p'] < 0.05, 'observable'])
-post_fail = set(comparison_df.loc[comparison_df['posterior_p'] < 0.05, 'observable'])
-resolved = prior_fail - post_fail
-new_fail = post_fail - prior_fail
-if resolved:
-    print(f"  Resolved (prior p<0.05 → posterior p>=0.05): {sorted(resolved)}")
-if new_fail:
-    print(f"  New failures (posterior p<0.05): {sorted(new_fail)}")
-if not resolved and not new_fail:
-    print(f"  No changes in p<0.05 status")
-
-# ============================================================================
-# 10c. Posterior Correlations
-# ============================================================================
-print("\n" + "=" * 80)
-print("10c. POSTERIOR CORRELATIONS")
-print("=" * 80)
-print("  Computing pairwise posterior correlations...")
-
-corr_df, corr_strong_pairs, fig_corr = sbi_posterior_correlations(
-    post_samples_dict, param_names, threshold=0.5
-)
-fig_corr.savefig(SAVE_DIR / 'posterior_correlations.png', dpi=150, bbox_inches='tight')
-plt.close(fig_corr)
-print(f"  Saved to {SAVE_DIR}/posterior_correlations.png")
-
-if len(corr_strong_pairs) > 0:
-    print(f"\n  {len(corr_strong_pairs)} parameter pairs with |r| > 0.5:")
-    for _, row in corr_strong_pairs.head(10).iterrows():
-        print(f"    {row['param_1']} <-> {row['param_2']}: r = {row['correlation']:+.3f}")
-else:
-    print("\n  No parameter pairs with |r| > 0.5")
-
-# ============================================================================
-# 10d. Learning Curve (Optional — requires retraining)
-# ============================================================================
-learning_curve_df = None
-if RUN_LEARNING_CURVE:
-    print("\n" + "=" * 80)
-    print("10d. LEARNING CURVE (SAMPLE SIZE SCALING)")
-    print("=" * 80)
-    print("  Retraining NPE at varying fractions of training data...")
-
-    def _train_and_sample(theta_sub, x_sub, seed):
-        """Train NPE on subset and sample posterior for test observations."""
-        torch.manual_seed(seed)
-        inf = NPE(prior=prior_normal)
-        inf = inf.append_simulations(theta_sub, x_sub)
-        inf.train()
-        post = inf.build_posterior()
-        with torch.no_grad():
-            s = post.posterior_estimator.sample(
-                torch.Size([200]), condition=x_test
-            )
-        return s
-
-    learning_curve_df, fig_lc = sbi_learning_curve(
-        theta_train, x_train, theta_test,
-        _train_and_sample,
-        param_names,
-        fractions=(0.1, 0.2, 0.4, 0.6, 0.8, 1.0),
-        seed=SPLIT_SEED,
-    )
-    fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_lc)
-    print(f"  Saved to {SAVE_DIR}/learning_curve.png")
-
-    for _, row in learning_curve_df.iterrows():
-        print(f"    N={int(row['n_train']):5d} ({row['fraction']:.0%}): "
-              f"median R²={row['r2_median']:.3f}, "
-              f"R²>0.5: {int(row['n_r2_above_0.5'])}")
-else:
-    print("\n  [Skipping learning curve — set RUN_LEARNING_CURVE=True to enable]")
-
-# ============================================================================
-# 10e. Seed Stability (Optional — requires retraining)
-# ============================================================================
-seed_stability_summary_df = None
-if RUN_SEED_STABILITY:
-    print("\n" + "=" * 80)
-    print("10e. SEED STABILITY")
-    print("=" * 80)
-    print("  Retraining NPE with different random seeds...")
-
-    def _train_and_sample_seed(theta, x, seed):
-        """Train NPE with given seed and sample posterior for test observations."""
-        torch.manual_seed(seed)
-        inf = NPE(prior=prior_normal)
-        inf = inf.append_simulations(theta, x)
-        inf.train()
-        post = inf.build_posterior()
-        with torch.no_grad():
-            s = post.posterior_estimator.sample(
-                torch.Size([200]), condition=x_test
-            )
-        return s
-
-    stability_df, seed_stability_summary_df, fig_seed = sbi_seed_stability(
-        theta_train, x_train, theta_test,
-        _train_and_sample_seed,
-        param_names,
-        seeds=(42, 123, 456, 789, 1234),
-    )
-    fig_seed.savefig(SAVE_DIR / 'seed_stability.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_seed)
-    print(f"  Saved to {SAVE_DIR}/seed_stability.png")
-
-    print(f"\n  Median R² std across seeds: "
-          f"{seed_stability_summary_df['r2_std'].median():.4f}")
-    print(f"  Top 5 most stable parameters:")
-    for _, row in seed_stability_summary_df.head(5).iterrows():
-        print(f"    {row['parameter']}: R²={row['r2_mean']:.3f} ± {row['r2_std']:.3f}")
-else:
-    print("\n  [Skipping seed stability — set RUN_SEED_STABILITY=True to enable]")
-
-# ============================================================================
-# 11. Save Results
-# ============================================================================
-print("\n" + "=" * 80)
-print("11. SAVING RESULTS")
-print("=" * 80)
-
-# Save posterior samples
+# Posterior samples
 posterior_df = pd.DataFrame(post_samples_dict)
 posterior_df.to_csv(SAVE_DIR / 'posterior_samples.csv', index=False)
-print(f"  Saved {len(posterior_df)} posterior samples to {SAVE_DIR}/posterior_samples.csv")
+print(f"  Posterior samples: {SAVE_DIR}/posterior_samples.csv")
 
-# Save posterior summary statistics
+# Posterior summary
 post_summary = posterior_df.describe(percentiles=[0.025, 0.25, 0.5, 0.75, 0.975]).T
 post_summary.to_csv(SAVE_DIR / 'posterior_summary.csv')
-print(f"  Saved posterior summary to {SAVE_DIR}/posterior_summary.csv")
 
-# Compute remaining all-parameter diagnostics for saving
-print("  Computing z-score contraction and calibration ECDF...")
-_, _, z_scores, contractions = sbi_z_score_contraction(
-    samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
-)
-_, _, ranks, ks_stats = sbi_calibration_ecdf(
-    samples, theta_test, param_names, difference=True, plot=False
-)
-
-# Save all diagnostics to disk
+# Diagnostics
 diagnostics_dir = SAVE_DIR / 'diagnostics'
 written = save_diagnostics(
     diagnostics_dir,
@@ -721,29 +485,43 @@ written = save_diagnostics(
     z_scores=z_scores,
     contractions=contractions,
     param_names=param_names,
-    ks_stats=ks_stats,
-    coverage_df=coverage_df,
-    piling_df=piling_df,
-    mmd_p_value=mmd_results['p_value'],
-    prior_predictive_pval_df=prior_pval_df,
-    loo_df=loo_df,
-    ppc_df=ppc_df,
-    corr_strong_pairs=corr_strong_pairs,
-    learning_curve_df=learning_curve_df,
-    seed_stability_summary_df=seed_stability_summary_df,
+    loo_df=loo_prior_df,
+    ppc_df=coverage_df,
     training_metadata={
         'n_train': int(theta_train.shape[0]),
         'n_test': int(theta_test.shape[0]),
         'n_params': num_params,
+        'n_params_full': num_params_full,
         'n_observables': num_observables,
         'n_raw_sims': NUM_TOTAL_SIMULATIONS,
+        'n_posterior_sims': N_POSTERIOR_SIMS,
         'model_version': MODEL_VERSION,
         'scenario': SCENARIO,
+        'npe_hidden_features': NPE_HIDDEN_FEATURES,
+        'npe_num_transforms': NPE_NUM_TRANSFORMS,
+        'npe_num_bins': NPE_NUM_BINS,
+        'n_nn_params': n_nn_params,
+        'n_epochs': n_epochs,
+        'best_val_loss': float(best_val_loss),
+        'prcc_tier': PRCC_TIER,
+        'prcc_tier_cutoff': TIER_CUTOFFS.get(PRCC_TIER) if PRCC_TIER is not None else None,
     },
 )
-print(f"\n  Diagnostics saved to {diagnostics_dir}/:")
+
+# Additional LOO outputs
+loo_post_df.to_csv(diagnostics_dir / 'loo_posterior_predictive.csv', index=False)
+coverage_df.to_csv(diagnostics_dir / 'posterior_predictive_coverage.csv', index=False)
+prior_pred_df.to_csv(diagnostics_dir / 'prior_predictive_coverage.csv', index=False)
+
+effective_dof_df = pd.DataFrame([
+    {'distribution': 'prior', 'k_eff': k_eff_prior, 'd2': d2_prior, 'chi2_p': chi2_p_prior},
+    {'distribution': 'posterior_actual', 'k_eff': k_eff_post, 'd2': d2_post, 'chi2_p': chi2_p_post},
+])
+effective_dof_df.to_csv(diagnostics_dir / 'effective_dof.csv', index=False)
+
+print(f"  Diagnostics: {diagnostics_dir}/")
 for key, path in written.items():
-    print(f"    {key}: {path}")
+    print(f"    {key}")
 
 print("\n" + "=" * 80)
 print("SBI WORKFLOW COMPLETE")

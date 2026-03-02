@@ -552,6 +552,24 @@ params.APC0_T.Notes = '(Lavin 2017, PMID: 28475900)';
 params.APC0_LN.Value = 1.2e6;
 params.APC0_LN.Units = 'cell/milliliter';
 params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
+% Independent DC subtype homeostatic densities (decouples cDC1/cDC2 for SBI)
+% Default values preserve f_cDC1=0.2 split: cDC1=20%, cDC2=80% of total
+params.APC0_cDC1_T.Value = 5.4e5;   % = 0.2 * 2.7e6
+params.APC0_cDC1_T.Units = 'cell/milliliter';
+params.APC0_cDC1_T.Notes = 'cDC1 homeostatic density in tumor (Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165)';
+params.APC0_cDC1_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
+params.APC0_cDC2_T.Value = 2.16e6;  % = 0.8 * 2.7e6
+params.APC0_cDC2_T.Units = 'cell/milliliter';
+params.APC0_cDC2_T.Notes = 'cDC2 homeostatic density in tumor (Lavin 2017 PMID: 28475900)';
+params.APC0_cDC2_T.derivedFrom = {'Lavin 2017 PMID: 28475900'};
+params.APC0_cDC1_LN.Value = 2.4e5;  % = 0.2 * 1.2e6
+params.APC0_cDC1_LN.Units = 'cell/milliliter';
+params.APC0_cDC1_LN.Notes = 'cDC1 homeostatic density in LN (Catron 2004 PMID: 15357945)';
+params.APC0_cDC1_LN.derivedFrom = {'Catron 2004 PMID: 15357945'};
+params.APC0_cDC2_LN.Value = 9.6e5;  % = 0.8 * 1.2e6
+params.APC0_cDC2_LN.Units = 'cell/milliliter';
+params.APC0_cDC2_LN.Notes = 'cDC2 homeostatic density in LN (Catron 2004 PMID: 15357945)';
+params.APC0_cDC2_LN.derivedFrom = {'Catron 2004 PMID: 15357945'};
 % Half-maximal tumor death rate for DAMP-mediated APC maturation
 % At baseline: ~1e6 cells * 0.01/day death rate = 1e4 cells/day
 % DAMP_50 set to baseline death rate so DAMPs provide moderate signal at steady state

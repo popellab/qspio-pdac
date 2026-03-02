@@ -24,14 +24,15 @@
 %
 % Inputs: model        -- simbio model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes:
-%                         - f_cDC1--cDC1 fraction of total DCs
+%                         - APC0_cDC1_T--cDC1 homeostatic density in tumour
+%                         - APC0_cDC2_T--cDC2 homeostatic density in tumour
+%                         - APC0_cDC1_LN--cDC1 homeostatic density in LN
+%                         - APC0_cDC2_LN--cDC2 homeostatic density in LN
 %                         - k_APC_mat_cDC1--rate of cDC1 maturation
 %                         - k_APC_mat_cDC2--rate of cDC2 maturation
 %                         - k_APC_mig--rate of APC migration
 %                         - k_APC_death--rate of APC death
 %                         - k_mAPC_death--rate of mAPC death
-%                         - APC0_T--baseline APC density in tumour
-%                         - APC0_LN--baseline APC density in LN
 %                         - DAMP_50--half-max death rate for DAMP-mediated maturation
 %                         - TGFb_50_APC--half-max TGFb for APC maturation inhibition
 %
@@ -59,11 +60,6 @@ addspecies(model.Compartment(4),'mcDC1',0,'InitialAmountUnits','cell', 'Notes', 
 addspecies(model.Compartment(4),'mcDC2',0,'InitialAmountUnits','cell', 'Notes', 'Mature cDC2 (CD83+CD80+CD86+CD1c+IRF4+CCR7+) in lymph node');
 
 % Add Parameters
-% DC subtype fraction
-p = addparameter(model,'f_cDC1',params.f_cDC1.Value,'ValueUnits',params.f_cDC1.Units, 'Notes', 'Fraction of DCs that are cDC1 (BATF3+)');
-p.UserData.Source = params.f_cDC1.Notes;
-    p.UserData.derivedFrom = params.f_cDC1.derivedFrom;
-
 % Subtype-specific maturation rates
 p = addparameter(model,'k_APC_mat_cDC1',params.k_APC_mat_cDC1.Value,'ValueUnits',params.k_APC_mat_cDC1.Units, 'Notes', 'Rate of cDC1 maturation (BATF3 program)');
 p.UserData.Source = params.k_APC_mat_cDC1.Notes;
@@ -82,8 +78,19 @@ p.UserData.Source = params.k_APC_death.Notes;
 p = addparameter(model,'k_mAPC_death',params.k_mAPC_death.Value,'ValueUnits',params.k_mAPC_death.Units, 'Notes', 'Rate of mAPC death');
 p.UserData.Source = params.k_mAPC_death.Notes;
     if isfield(params.k_mAPC_death, 'derivedFrom'), p.UserData.derivedFrom = params.k_mAPC_death.derivedFrom; end
-APC0_T = addparameter(model,'APC0_T',params.APC0_T.Value,'ValueUnits',params.APC0_T.Units, 'Notes', 'Steady state density of DCs in the tumor');
-APC0_LN = addparameter(model,'APC0_LN',params.APC0_LN.Value,'ValueUnits',params.APC0_LN.Units, 'Notes', 'Steady state density of DCs in the LN');
+% Independent DC subtype homeostatic densities (decoupled for SBI calibration)
+p = addparameter(model,'APC0_cDC1_T',params.APC0_cDC1_T.Value,'ValueUnits',params.APC0_cDC1_T.Units, 'Notes', 'cDC1 homeostatic density in tumor');
+p.UserData.Source = params.APC0_cDC1_T.Notes;
+    p.UserData.derivedFrom = params.APC0_cDC1_T.derivedFrom;
+p = addparameter(model,'APC0_cDC2_T',params.APC0_cDC2_T.Value,'ValueUnits',params.APC0_cDC2_T.Units, 'Notes', 'cDC2 homeostatic density in tumor');
+p.UserData.Source = params.APC0_cDC2_T.Notes;
+    p.UserData.derivedFrom = params.APC0_cDC2_T.derivedFrom;
+p = addparameter(model,'APC0_cDC1_LN',params.APC0_cDC1_LN.Value,'ValueUnits',params.APC0_cDC1_LN.Units, 'Notes', 'cDC1 homeostatic density in LN');
+p.UserData.Source = params.APC0_cDC1_LN.Notes;
+    p.UserData.derivedFrom = params.APC0_cDC1_LN.derivedFrom;
+p = addparameter(model,'APC0_cDC2_LN',params.APC0_cDC2_LN.Value,'ValueUnits',params.APC0_cDC2_LN.Units, 'Notes', 'cDC2 homeostatic density in LN');
+p.UserData.Source = params.APC0_cDC2_LN.Notes;
+    p.UserData.derivedFrom = params.APC0_cDC2_LN.derivedFrom;
 p = addparameter(model,'n_sites_APC',params.n_sites_APC.Value,'ValueUnits',params.n_sites_APC.Units, 'Notes', 'Maximum number of T Cells an APC can interact with');
 p.UserData.Source = params.n_sites_APC.Notes;
     if isfield(params.n_sites_APC, 'derivedFrom'), p.UserData.derivedFrom = params.n_sites_APC.derivedFrom; end
@@ -122,7 +129,7 @@ addrule(model,'mAPC_total_LN = V_LN.mcDC1 + V_LN.mcDC2','repeatedAssignment');
 
 % cDC1 recruitment into tumor (boosted by XCL1 from NK cells, impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC1');
-    set(reaction,'ReactionRate','k_APC_death*f_cDC1*APC0_T*V_T*(1-H_ECM_APC_mig)*(1+H_XCL1_cDC1)');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_T*V_T*(1-H_ECM_APC_mig)*(1+H_XCL1_cDC1)');
     set(reaction,'Notes','cDC1 recruitment into tumor (XCL1-boosted, ECM-impeded)');
 % cDC1 death in tumor
 reaction = addreaction(model,'V_T.cDC1 -> null');
@@ -130,7 +137,7 @@ reaction = addreaction(model,'V_T.cDC1 -> null');
     set(reaction,'Notes','cDC1 death/turnover in tumor');
 % cDC1 recruitment/death in LN
 reaction = addreaction(model,'null -> V_LN.cDC1');
-    set(reaction,'ReactionRate','k_APC_death*(f_cDC1*APC0_LN*V_LN-V_LN.cDC1)');
+    set(reaction,'ReactionRate','k_APC_death*(APC0_cDC1_LN*V_LN-V_LN.cDC1)');
     set(reaction,'Notes','cDC1 recruitment/death in LN');
 % cDC1 maturation (DAMP+IL12 OR logic, inhibited by IL10+TGFb)
 reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
@@ -155,7 +162,7 @@ reaction = addreaction(model,'V_LN.mcDC1 -> null');
 
 % cDC2 recruitment into tumor (no XCL1 boost, impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC2');
-    set(reaction,'ReactionRate','k_APC_death*(1-f_cDC1)*APC0_T*V_T*(1-H_ECM_APC_mig)');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC2_T*V_T*(1-H_ECM_APC_mig)');
     set(reaction,'Notes','cDC2 recruitment into tumor (ECM-impeded)');
 % cDC2 death in tumor
 reaction = addreaction(model,'V_T.cDC2 -> null');
@@ -163,7 +170,7 @@ reaction = addreaction(model,'V_T.cDC2 -> null');
     set(reaction,'Notes','cDC2 death/turnover in tumor');
 % cDC2 recruitment/death in LN
 reaction = addreaction(model,'null -> V_LN.cDC2');
-    set(reaction,'ReactionRate','k_APC_death*((1-f_cDC1)*APC0_LN*V_LN-V_LN.cDC2)');
+    set(reaction,'ReactionRate','k_APC_death*(APC0_cDC2_LN*V_LN-V_LN.cDC2)');
     set(reaction,'Notes','cDC2 recruitment/death in LN');
 % cDC2 maturation (same OR logic as cDC1, with cDC2-specific rate)
 reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');

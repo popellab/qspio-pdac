@@ -54,10 +54,10 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Reuse the restriction estimator's cached simulation pool.
 # This must match the MODEL_VERSION in restriction_estimator.py.
-MODEL_VERSION = 'surrogate_v1'
+MODEL_VERSION = 'baseline_allparams_v2'
 MODEL_DESCRIPTION = 'Surrogate sensitivity: reuse restriction estimator simulations'
 
-N_SIMULATIONS = 250
+N_SIMULATIONS = 5e3
 OVERSAMPLE_FACTOR = 2         # Generate 2x sims to compensate for ~43% NaN rate
 MIN_SAMPLES_PER_TARGET = 10   # Skip targets with fewer valid samples
 MAX_TASKS = 40
