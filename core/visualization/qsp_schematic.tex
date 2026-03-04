@@ -8,12 +8,12 @@
 \usetikzlibrary{arrows.meta,positioning,fit,calc,decorations.pathmorphing,backgrounds,shapes.arrows}
 
 % ======= CANVAS SIZE (cm) =======
-\newcommand*\CANVASW{23}
-\newcommand*\CANVASH{17}
+\newcommand*\CANVASW{26.5}
+\newcommand*\CANVASH{20}
 
 % ======= GLOBAL GRID CONFIGURATION =======
-\newcommand*\GRIDROWS{17}    % Total rows in the global grid
-\newcommand*\GRIDCOLS{20}    % Total columns in the global grid
+\newcommand*\GRIDROWS{20}    % Total rows in the global grid
+\newcommand*\GRIDCOLS{23}    % Total columns in the global grid
 \newcommand*\SHOWGRID{0}     % Toggle: 1=show grid lines and coords, 0=hide
 \newcommand*\SHOWRELATIVECOORDS{1}  % Toggle: 1=show relative compartment coords, 0=show absolute coords
 \newcommand*\SHOWANTIBODIES{0}  % Toggle: 1=show antibodies (red Y), 0=hide
@@ -27,7 +27,7 @@
 % Define each compartment by its grid boundaries [col_start, col_end, row_start, row_end]
 % Peripheral band (top)
 \newcommand*\PERICOLSTART{0}
-\newcommand*\PERICOLEND{20}
+\newcommand*\PERICOLEND{23}
 \newcommand*\PERIROWSTART{0}
 \newcommand*\PERIROWEND{2}
 
@@ -35,7 +35,7 @@
 \newcommand*\DLNCOLSTART{0}
 \newcommand*\DLNCOLEND{5}
 \newcommand*\DLNROWSTART{2}
-\newcommand*\DLNROWEND{14}
+\newcommand*\DLNROWEND{17}
 
 % Central (middle, below peripheral)
 \newcommand*\CENTCOLSTART{5}
@@ -45,15 +45,15 @@
 
 % Tumor (right side, below peripheral)
 \newcommand*\TUMCOLSTART{10}
-\newcommand*\TUMCOLEND{20}
+\newcommand*\TUMCOLEND{23}
 \newcommand*\TUMROWSTART{2}
-\newcommand*\TUMROWEND{14}
+\newcommand*\TUMROWEND{17}
 
 % Intradermal injection site (bottom left, below dLNs and Central)
 \newcommand*\IDCOLSTART{0}
 \newcommand*\IDCOLEND{10}
-\newcommand*\IDROWSTART{14}
-\newcommand*\IDROWEND{17}
+\newcommand*\IDROWSTART{17}
+\newcommand*\IDROWEND{20}
 
 % ======= HELPER MACRO: Convert grid coords to canvas coords =======
 % Usage: \gridtocanvas{col}{row} gives position at grid line intersection
@@ -108,14 +108,16 @@
   % Node styles
   pop/.style={draw,rounded corners,fill=white,minimum width={0.8*\CELLWIDTH cm},minimum height={0.7*\CELLHEIGHT cm},inner sep=1pt,font=\small},
   mol/.style={draw,circle,fill=white,minimum size={0.6*\CELLWIDTH cm},inner sep=0pt,font=\scriptsize},
-  % Edge styles
-  act/.style={->,thick},
-  line/.style={thick},   % Line with no arrow
-  red_act/.style={->,thick,draw=red!70},
-  bidir/.style={<->,thick,draw=black!70},
-  red_bidir/.style={<->,thick,draw=red!70},
-  branch/.style={-{Circle[open]},thick},   % Branch ending with open circle
-  inhib/.style={-|,thick},   % Inhibition ending with blunt/bar
+  % Edge styles (color-coded by interaction type, visual hierarchy via weight)
+  act/.style={->,thick,draw=blue!60!black},                    % Activation: blue, thick
+  line/.style={semithick,draw=gray!60},                        % Passive connection: gray, thin
+  red_act/.style={->,thick,draw=red!70},                       % Drug action: red
+  bidir/.style={<->,semithick,draw=violet!60!black},           % Bidirectional: purple, medium
+  red_bidir/.style={<->,semithick,draw=red!70},
+  branch/.style={-{Circle[open]},thin,draw=teal!60!black},    % Modulation: teal, thin
+  inhib/.style={-|,semithick,draw=red!70!black},               % Inhibition: red, medium
+  % Crossing gap: draw under-edge with white to create visible gap (no arrow on white layer)
+  xgap/.style={preaction={draw=white,line width=4pt,-}},
 ]
 
 % ================= BACKGROUND: Draw compartments =================
@@ -144,7 +146,7 @@
         minimum width={2.8*\CELLHEIGHT cm},
         minimum height={5*\CELLWIDTH cm},
         shape border rotate=180,
-        anchor=east] at ({\CENTCOLEND*\CELLWIDTH},{(\GRIDROWS-12-0.5)*\CELLHEIGHT}) {};
+        anchor=east] at ({\CENTCOLEND*\CELLWIDTH},{(\GRIDROWS-15-0.5)*\CELLHEIGHT}) {};
 
   % Compartment labels
   \compartmentlabel{gray}{Peripheral}{\PERICOLEND}{\PERIROWEND}
@@ -154,7 +156,7 @@
   \compartmentlabel{cyan}{Intradermal Injection Site}{\IDCOLEND}{\IDROWEND}
 
   % Lymphatic compartment label (in lower half of arrow)
-  \node[fill=purple!30,draw=purple!70!black,rounded corners,inner sep=2pt,font=\bfseries\small,text=purple!80!black] at ({(\CENTCOLSTART+\CENTCOLEND)*0.5*\CELLWIDTH},{(\GRIDROWS-13)*\CELLHEIGHT}) {Transport through lymphatics};
+  \node[fill=purple!30,draw=purple!70!black,rounded corners,inner sep=2pt,font=\bfseries\small,text=purple!80!black] at ({(\CENTCOLSTART+\CENTCOLEND)*0.5*\CELLWIDTH},{(\GRIDROWS-16)*\CELLHEIGHT}) {Transport through lymphatics};
 
 \end{pgfonlayer}
 
@@ -162,10 +164,10 @@
 \begin{pgfonlayer}{foreground}
   % PERIPHERAL cells (relative to PERICOLSTART, PERIROWSTART)
   \node[pop] (p_nCD4) at \gridcenterrel{6}{0}{\PERICOLSTART}{\PERIROWSTART} {nTCD4};
-  \node[pop] (p_Th) at \gridcenterrel{8}{1}{\PERICOLSTART}{\PERIROWSTART} {Th};
+  \node[pop] (p_Th) at \gridcenterrel{8}{0}{\PERICOLSTART}{\PERIROWSTART} {Th};
   \node[pop] (p_nCD8) at \gridcenterrel{5}{1}{\PERICOLSTART}{\PERIROWSTART} {nTCD8};
   \node[pop] (p_Teff) at \gridcenterrel{7}{1}{\PERICOLSTART}{\PERIROWSTART} {Teff};
-  \node[pop] (p_Treg) at \gridcenterrel{8}{1}{\PERICOLSTART}{\PERIROWSTART} {Treg};
+  \node[pop] (p_Treg) at \gridcenterrel{9}{0}{\PERICOLSTART}{\PERIROWSTART} {Treg};
 
   % CENTRAL cells (relative to CENTCOLSTART, CENTROWSTART)
   \node[pop] (c_nCD8) at \gridcenterrel{0}{0}{\CENTCOLSTART}{\CENTROWSTART} {nTCD8};
@@ -185,7 +187,8 @@
   \node[mol] (d_IL2) at \gridcenterrel{3}{4}{\DLNCOLSTART}{\DLNROWSTART} {IL-2};
   \node[pop] (d_Treg) at \gridcenterrel{4}{3}{\DLNCOLSTART}{\DLNROWSTART} {Treg};
   \node[pop] (d_Th) at \gridcenterrel{4}{2}{\DLNCOLSTART}{\DLNROWSTART} {Th};
-  \node[pop] (d_mAPC) at \gridcenterrel{1}{10}{\DLNCOLSTART}{\DLNROWSTART} {mAPC};
+  \node[pop] (d_mcDC1) at \gridcenterrel{3}{13}{\DLNCOLSTART}{\DLNROWSTART} {mcDC1};
+  \node[pop] (d_mcDC2) at \gridcenterrel{1}{14}{\DLNCOLSTART}{\DLNROWSTART} {mcDC2};
 
   % tumor species (relative to TUMCOLSTART, TUMROWSTART)
   % Top row
@@ -200,33 +203,46 @@
   \node[pop] (t_Treg_entry) at \gridcenterrel{1}{3}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
   \node[pop] (t_Teff_entry) at \gridcenterrel{1}{5}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
   \node[mol] (t_IL12_m1) at \gridcenterrel{0}{4}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
-  \node[pop] (t_m1) at \gridcenterrel{2}{4}{\TUMCOLSTART}{\TUMROWSTART} {M1 Mac};
-  \node[pop] (t_mdsc) at \gridcenterrel{5}{3}{\TUMCOLSTART}{\TUMROWSTART} {MDSC};
+  \node[pop] (t_m1) at \gridcenterrel{2}{3}{\TUMCOLSTART}{\TUMROWSTART} {M1 Mac};
+  \node[pop] (t_mdsc) at \gridcenterrel{6}{4}{\TUMCOLSTART}{\TUMROWSTART} {MDSC};
 
   % Middle: Cancer and immune cells
-  \node[pop] (t_cancer) at \gridcenterrel{2}{7}{\TUMCOLSTART}{\TUMROWSTART} {Cancer};
-  \node[mol] (t_ccl2) at \gridcenterrel{4}{5}{\TUMCOLSTART}{\TUMROWSTART} {CCL2};
-  \node[mol] (t_no) at \gridcenterrel{6}{3}{\TUMCOLSTART}{\TUMROWSTART} {NO};
-  \node[mol] (t_argi) at \gridcenterrel{6}{4}{\TUMCOLSTART}{\TUMROWSTART} {ArgI};
-  \node[pop] (t_Th) at \gridcenterrel{8}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
-  \node[pop] (t_Treg) at \gridcenterrel{8}{4}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
-  \node[pop] (t_Teff) at \gridcenterrel{6}{7}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
+  % Clone marker style: dark band at bottom (SBGN convention)
+  \node[pop,path picture={\fill[black!30] (path picture bounding box.south west) rectangle ([yshift=2.5pt]path picture bounding box.south east);}] (t_cancer) at \gridcenterrel{2}{7}{\TUMCOLSTART}{\TUMROWSTART} {Cancer};
+  \node[pop,path picture={\fill[black!30] (path picture bounding box.south west) rectangle ([yshift=2.5pt]path picture bounding box.south east);}] (t_cancer2) at \gridcenterrel{8}{9}{\TUMCOLSTART}{\TUMROWSTART} {Cancer};
+  \node[mol,path picture={\fill[black!30] (path picture bounding box.south west) rectangle ([yshift=2pt]path picture bounding box.south east);}] (t_ccl2) at \gridcenterrel{4}{5}{\TUMCOLSTART}{\TUMROWSTART} {CCL2};
+  % CCL2 clone near stroma (iCAF source)
+  \node[mol,path picture={\fill[black!30] (path picture bounding box.south west) rectangle ([yshift=2pt]path picture bounding box.south east);}] (t_ccl2_clone) at \gridcenterrel{8}{14}{\TUMCOLSTART}{\TUMROWSTART} {CCL2};
+  \node[mol] (t_no) at \gridcenterrel{8}{3}{\TUMCOLSTART}{\TUMROWSTART} {NO};
+  \node[mol] (t_argi) at \gridcenterrel{8}{4}{\TUMCOLSTART}{\TUMROWSTART} {ArgI};
+  \node[pop] (t_Th) at \gridcenterrel{10}{2}{\TUMCOLSTART}{\TUMROWSTART} {Th};
+  \node[pop] (t_Treg) at \gridcenterrel{11}{5}{\TUMCOLSTART}{\TUMROWSTART} {Treg};
+  \node[pop] (t_Teff) at \gridcenterrel{8}{7}{\TUMCOLSTART}{\TUMROWSTART} {Teff};
 
-  % Lower-middle: Debris and APC
-  \node[mol] (t_debris) at \gridcenterrel{2}{8}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
-  \node[pop] (t_mapc) at \gridcenterrel{2}{10}{\TUMCOLSTART}{\TUMROWSTART} {mAPC};
-  \node[mol] (t_il12_mapc) at \gridcenterrel{4}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
-  \node[mol] (t_il10_mapc) at \gridcenterrel{5}{9}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
-  \node[mol] (t_tgfb_treg) at \gridcenterrel{6}{5}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
-  \node[pop] (t_Texh) at \gridcenterrel{9}{7}{\TUMCOLSTART}{\TUMROWSTART} {Texh};
+  % Lower-middle: Debris and signaling
+  \node[mol] (t_debris) at \gridcenterrel{2}{9}{\TUMCOLSTART}{\TUMROWSTART} {Debris};
+  \node[mol] (t_il12_mapc) at \gridcenterrel{4}{10}{\TUMCOLSTART}{\TUMROWSTART} {IL-12};
+  \node[mol] (t_il10_mapc) at \gridcenterrel{4}{11}{\TUMCOLSTART}{\TUMROWSTART} {IL-10};
+  \node[mol] (t_tgfb_treg) at \gridcenterrel{9}{5}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[pop] (t_Texh) at \gridcenterrel{10}{7}{\TUMCOLSTART}{\TUMROWSTART} {Texh};
+  \node[mol] (t_ccl5) at \gridcenterrel{3}{6}{\TUMCOLSTART}{\TUMROWSTART} {CCL5};
 
-  % Bottom: Stroma
-  \node[mol] (t_ecm) at \gridcenterrel{7}{8}{\TUMCOLSTART}{\TUMROWSTART} {ECM};
-  \node[pop] (t_caf) at \gridcenterrel{7}{9}{\TUMCOLSTART}{\TUMROWSTART} {CAF};
-  \node[pop] (t_fib) at \gridcenterrel{9}{9}{\TUMCOLSTART}{\TUMROWSTART} {Fib};
-  \node[mol] (t_tgfb_fib) at \gridcenterrel{8}{8}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  % Stroma (CAF subtypes) - spread across rows 10-14
+  \node[mol] (t_pdgf) at \gridcenterrel{8}{10}{\TUMCOLSTART}{\TUMROWSTART} {PDGF};
+  \node[mol] (t_ecm) at \gridcenterrel{11}{11}{\TUMCOLSTART}{\TUMROWSTART} {ECM};
+  \node[mol] (t_tgfb_fib) at \gridcenterrel{11}{12}{\TUMCOLSTART}{\TUMROWSTART} {TGF-$\beta$};
+  \node[mol] (t_cxcl12) at \gridcenterrel{11}{14}{\TUMCOLSTART}{\TUMROWSTART} {CXCL12};
+  \node[mol] (t_il6) at \gridcenterrel{11}{13}{\TUMCOLSTART}{\TUMROWSTART} {IL-6};
+  \node[pop] (t_mycaf) at \gridcenterrel{9}{12}{\TUMCOLSTART}{\TUMROWSTART} {myCAF};
+  \node[pop] (t_icaf) at \gridcenterrel{9}{13}{\TUMCOLSTART}{\TUMROWSTART} {iCAF};
+  \node[pop] (t_qpsc) at \gridcenterrel{9}{11}{\TUMCOLSTART}{\TUMROWSTART} {qPSC};
+  \node[pop] (t_apcaf) at \gridcenterrel{12}{3}{\TUMCOLSTART}{\TUMROWSTART} {apCAF};
 
-  \node[pop] (t_apc) at \gridcenterrel{6}{10}{\TUMCOLSTART}{\TUMROWSTART} {APC};
+  % DCs (cDC1/cDC2 subtypes) - stacked vertically
+  \node[pop] (t_cdc1) at \gridcenterrel{5}{10}{\TUMCOLSTART}{\TUMROWSTART} {cDC1};
+  \node[pop] (t_cdc2) at \gridcenterrel{5}{11}{\TUMCOLSTART}{\TUMROWSTART} {cDC2};
+  \node[pop] (t_mcdc1) at \gridcenterrel{2}{10}{\TUMCOLSTART}{\TUMROWSTART} {mcDC1};
+  \node[pop] (t_mcdc2) at \gridcenterrel{2}{11}{\TUMCOLSTART}{\TUMROWSTART} {mcDC2};
 
   % Intradermal injection site species (relative to IDCOLSTART, IDROWSTART)
   % Top row: GVAX cells and products
@@ -272,19 +288,14 @@
 \draw[bidir] (p_nCD8) -- \gridcenterrel{0}{1}{\PERICOLSTART}{\PERIROWSTART} -- (d_nCD8);
 
 
-% mAPC connections - two separate lines from left and right halves of top
-% Create coordinates on the arrows between cells (where lines will connect)
+% DC connections - mcDC1 primes CD8 (cross-presentation), mcDC2 primes CD4 (MHC-II)
 \coordinate (branch_to_nCD4) at ($(d_nCD4)!0.4!(d_aCD4)$);
 \coordinate (branch_to_nCD8) at ($(d_nCD8)!0.6!(d_aCD8)$);
 
-% Create start points on left and right halves of mAPC top edge
-\coordinate (mAPC_left) at ($(d_mAPC.north west)!0.33!(d_mAPC.north east)$);
-\coordinate (mAPC_right) at ($(d_mAPC.north west)!0.67!(d_mAPC.north east)$);
-
-% Draw line from left half of mAPC top to nCD4-aCD4 arrow with open circle
-\draw[branch] (mAPC_left) -- (branch_to_nCD4);
-% Draw line from right half of mAPC top to nCD8-aCD8 arrow with open circle
-\draw[branch] (mAPC_right) -- (branch_to_nCD8);
+% mcDC2 branches to nCD4-aCD4 activation arrow
+\draw[branch] (d_mcDC2) -- (branch_to_nCD4);
+% mcDC1 branches to nCD8-aCD8 activation arrow
+\draw[branch] (d_mcDC1) -- (branch_to_nCD8);
 
 % dLN connections (drawn after branches so arrows are on top)
 \draw[act] (d_nCD8) -- (d_aCD8);
@@ -324,8 +335,9 @@
 \draw[act] (c_Treg) -- (t_Treg_entry);
 \draw[act] (c_Teff) -- (t_Teff_entry);
 
-% Cyclophosphamide Treg depletion (via waypoint in tumor)
-\draw[inhib,draw=red!70] (c_Cy) -- \gridcenterrel{6}{0}{\TUMCOLSTART}{\TUMROWSTART} -- (t_Treg);
+% Cyclophosphamide Treg depletion — route right along peripheral row then down to Treg
+\coordinate (cy_top_right) at \gridcenterrel{11}{0}{\TUMCOLSTART}{\TUMROWSTART};
+\draw[inhib,draw=red!70,xgap] (c_Cy) -- (cy_top_right) -- (t_Treg);
 
 % M1 macrophage connections
 \draw[act] (t_m1) -- (t_IL12_m1);
@@ -333,9 +345,10 @@
 \draw[bidir] (t_m1) -- (t_m2);
 
 % MDSC connections
+% MDSC -> NO: same row, horizontal
 \draw[act] (t_mdsc) -- (t_no);
-\draw[act] (t_mdsc) |- (t_argi);
-\draw[act] (t_ccl2) |- (t_mdsc);
+\draw[act] (t_mdsc) -- (t_argi);
+\draw[act] (t_ccl2) -- (t_mdsc);
 
 \draw[line] (t_no) -- (t_argi);
 \draw[line] (t_argi) -- (t_tgfb_treg);
@@ -343,19 +356,24 @@
 % Cancer cell connections
 \draw[act] (t_cancer) -- (t_ccl2);
 \draw[inhib] (t_m1) -- (t_cancer);
-\draw[inhib] (t_Teff) -- (t_cancer);
+\draw[inhib] (t_Teff) -- (t_cancer2);
 \draw[act] (t_cancer) -- (t_debris);
 \selfloop{t_cancer}
 
 % Th entry and IFNγ
+% Th entry -> IFNg
 \draw[act] (t_Th_entry) -- (t_ifng);
 
-% Debris to mAPC
-\draw[act] (t_debris) -- (t_mapc);
+% Debris to immature DCs (antigen uptake)
+\draw[act] (t_debris) -- (t_cdc1);
 
-% mAPC to cytokines
-\draw[act] (t_apc) -- (t_mapc);
-\draw[act] (t_mapc) -- (d_mAPC);
+% DC maturation: cDC1 -> mcDC1, cDC2 -> mcDC2
+\draw[act] (t_cdc1) -- (t_mcdc1);
+\draw[act] (t_cdc2) -- (t_mcdc2);
+
+% Mature DCs migrate to dLN
+\draw[act] (t_mcdc1) -- (d_mcDC1);
+\draw[act] (t_mcdc2) -- (d_mcDC2);
 
 % Treg connections
 \draw[act] (t_Th) -- (t_Treg);
@@ -365,29 +383,64 @@
 % Teff to Texh
 \draw[act] (t_Teff) -- (t_Texh);
 
-% Stroma connections
-\draw[act] (t_caf) -- (t_ecm);
-\draw[act] (t_fib) -- (t_caf);
-\coordinate (t_fib_caf) at ($(t_fib)!0.5!(t_caf)$);
-\draw[act] (t_tgfb_fib) -- (t_fib_caf);
+% Stroma connections (CAF subtypes)
+% PSC activation: qPSC -> myCAF/iCAF driven by TGF-b and PDGF
+\draw[act] (t_qpsc) -- (t_icaf);
+\draw[act] (t_qpsc) -- (t_mycaf);
+\coordinate (t_qpsc_mycaf) at ($(t_qpsc)!0.5!(t_mycaf)$);
+\draw[branch] (t_tgfb_fib) -- (t_qpsc_mycaf);
+% cancer clone -> PDGF
+\draw[act] (t_cancer2) -- (t_pdgf);
+\coordinate (t_qpsc_icaf) at ($(t_qpsc)!0.5!(t_icaf)$);
+\draw[branch] (t_pdgf) -- (t_qpsc_icaf);
 
-\coordinate (t_il12_apc_mapc) at ($(t_apc)!0.5!(t_mapc)$);
-\draw[branch] (t_il12_mapc) -- (t_il12_apc_mapc);
+% myCAF -> ECM, CXCL12, TGF-b
+\draw[act] (t_mycaf) -- (t_ecm);
+\draw[act] (t_mycaf) -- (t_cxcl12);
+% iCAF -> IL-6
+\draw[act] (t_icaf) -- (t_il6);
+% Cancer + iCAF -> CCL5 (iCAF label only, no long line)
+% cancer -> CCL5
+\draw[act] (t_cancer) -- (t_ccl5);
+% CCL5 -> Treg recruitment
+\draw[branch] (t_ccl5) -- (t_Treg_entry);
+% CXCL12 inhibits T cell entry — route along right wall of tumor then left
+% Corner point at far right of tumor, at same row as Teff_entry
+\coordinate (cxcl12_corner) at \gridcenterrel{12}{7}{\TUMCOLSTART}{\TUMROWSTART};
+\draw[inhib,xgap] (t_cxcl12.east) -| (cxcl12_corner) -- (t_Teff_entry);
 
-\coordinate (t_il10_apc_mapc) at ($(t_apc)!0.25!(t_mapc)$);
-\draw[inhib] (t_il10_mapc) -- (t_il10_apc_mapc);
+% iCAF <-> myCAF interconversion
+\draw[bidir] (t_icaf) -- (t_mycaf);
+
+% apCAF promotes Treg expansion (MHC-II antigen presentation)
+\draw[act] (t_apcaf) -- (t_Treg);
+% iCAF -> CCL2 clone (monocyte recruitment)
+\draw[act] (t_icaf) -- (t_ccl2_clone);
+% myCAF -> TGF-b secretion
+\draw[act] (t_mycaf) -- (t_tgfb_fib);
+% IL-6 promotes cancer survival
+\draw[act] (t_il6) -- (t_cancer2);
+
+% IL-12/IL-10 influence on DC maturation
+\coordinate (t_cdc1_mcdc1) at ($(t_cdc1)!0.5!(t_mcdc1)$);
+\draw[branch] (t_il12_mapc) -- (t_cdc1_mcdc1);
+\coordinate (t_cdc2_mcdc2) at ($(t_cdc2)!0.5!(t_mcdc2)$);
+\draw[inhib] (t_il10_mapc) -- (t_cdc2_mcdc2);
 
 \coordinate (t_teff_texh) at ($(t_Teff)!0.67!(t_Texh)$);
-\draw[inhib] (t_Treg) -- (t_teff_texh);
+% Treg inhibits Teff->Texh: down then left (go vertical first to row of Teff, then horizontal)
+\draw[inhib,xgap] (t_Treg) -| (t_teff_texh);
 
-\coordinate (t_teff_cancer) at ($(t_Teff)!0.5!(t_cancer)$);
-\draw[inhib] (t_ecm) -| (t_teff_cancer);
-% \draw[inhib] (t_tgfb_treg) -| (t_teff_cancer);
+\coordinate (t_teff_cancer2) at ($(t_Teff)!0.5!(t_cancer2)$);
+% ECM inhibits Teff killing
+\draw[inhib,xgap] (t_ecm) -- (t_teff_cancer2);
 
-\draw[inhib] (t_tgfb_treg) -- ($(t_tgfb_treg)+(0,-1)$) -- ($(t_teff_cancer)+(0,1)$) -- (t_teff_cancer);
+% TGFb inhibits Teff killing
+\draw[inhib,xgap] (t_tgfb_treg) -- (t_teff_cancer2);
 
-\coordinate (t_teff_texh_ecm) at ($(t_Teff)!0.33!(t_Texh)$);
-\draw[inhib] (t_ecm) -- (t_teff_texh_ecm);
+\coordinate (t_teff_texh_ecm) at ($(t_Teff)!0.25!(t_Texh)$);
+% ECM inhibits Teff->Texh: up then left
+\draw[inhib,xgap] (t_ecm.north west) |- (t_teff_texh_ecm);
 
 % ================= ANTIBODY NODES AND CONNECTIONS =================
 \ifnum\SHOWANTIBODIES=1
@@ -427,7 +480,19 @@
 \draw[branch] (id_P1) -- (id_APC_mAPC_mid);
 
 % Migration to dLNs (upward connection to dLN compartment)
-\draw[act] (id_mAPC) -- (d_mAPC);
+\draw[act] (id_mAPC) -- (d_mcDC1);
+
+% ================= LEGEND =================
+% {
+%   \edef\LX{\fpeval{18*\CELLWIDTH}}
+%   \edef\LY{\fpeval{(\GRIDROWS-15)*\CELLHEIGHT}}
+%   \node[anchor=north west,font=\small\bfseries] at (\LX,\LY) {Legend};
+%   \draw[act]    (\LX,\LY-0.4) -- ++(\CELLWIDTH,0) node[right,font=\scriptsize,black] {Activation};
+%   \draw[inhib]  (\LX,\LY-0.9) -- ++(\CELLWIDTH,0) node[right,font=\scriptsize,black] {Inhibition};
+%   \draw[bidir]  (\LX,\LY-1.4) -- ++(\CELLWIDTH,0) node[right,font=\scriptsize,black] {Bidirectional};
+%   \draw[branch] (\LX,\LY-1.9) -- ++(\CELLWIDTH,0) node[right,font=\scriptsize,black] {Modulation};
+%   \draw[line]   (\LX,\LY-2.4) -- ++(\CELLWIDTH,0) node[right,font=\scriptsize,black] {Connection};
+% }
 
 % ================= FOREGROUND: Draw grid lines and coordinates on top =================
 \ifnum\SHOWGRID=1
