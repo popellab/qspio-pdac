@@ -371,3 +371,13 @@ Three prior corrections targeting the top LOO structural misfits from the post-s
 
 **Next steps.** Fix 3 from the original plan (nTh species + H_APCh correction for Treg/CD4 fraction) remains. Then re-run SBI to validate all three fixes reduce D².
 
+## 2026-03-04 — Fix Th/Treg priming: H_APCh clone count bug + f_nTreg recalibration
+
+**The bug.** `H_APCh` in `APC_module.m:196` used `n_CD8_clones` (120, tumor-antigen clones) instead of `n_Treg_clones` (100, self-antigen clones) in the denominator. This is CD4 priming via cDC2 — the clone count should match `H_APC` (Treg priming), not `H_mAPC` (CD8 priming). Fix: `n_CD8_clones` → `n_Treg_clones`.
+
+**Shared naive pool is intentional.** Initially considered creating a separate `nTh` species, but the Robertson-Tessi design shares a single naive CD4 pool (`nTreg`) for both Th and Treg activation. This is biologically defensible — naive CD4+ T cells are uncommitted until activation context (cytokine milieu) determines lineage fate. The split is controlled by `f_nTreg` (fraction becoming constitutive Tregs) vs `(1-f_nTreg)` (antigen-dependent activation, feeding both induced Tregs and Th cells).
+
+**f_nTreg recalibration (0.7 → 0.25).** The 0.7 default made 70% of CD4 activation constitutive Tregs, structurally guaranteeing ~96% Treg fraction regardless of other parameters. Literature: nTregs are ~5-15% of peripheral CD4+ T cells (Sakaguchi 2008). Added to SBI priors with σ=0.7, bounds [0.01, 0.95] so SBI can explore the full range.
+
+**Combined effect with apCAF/ECM fixes.** All three structural misfits from the D²=375.1 LOO analysis are now addressed: apCAF fraction (proliferation), ECM/collagen (degradation kinetics), Treg/CD4 fraction (H_APCh + f_nTreg). Next step: re-run SBI to validate D² reduction.
+
