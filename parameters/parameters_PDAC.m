@@ -1833,19 +1833,19 @@ params.ECM_MW.Value = 3e5;
 params.ECM_MW.Units = 'gram/mole';
 params.ECM_MW.Notes = 'Effective MW for ECM (primarily collagen type I). For new code, use params.MW_ECM (in kDa). 3e5 g/mole = 300 kDa';
 params.ECM_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
-% Effective ECM hydrogel density for volume calculation
-% NOT pure collagen density (1.2 g/mL). This is the effective density such that
-% V_T.ECM/ECM_density gives the total extracellular volume (interstitial fluid +
-% collagen network). Represents the collagen protein concentration within the
-% hydrated extracellular space. Cancerous tissue interstitium: 9-45 mg/mL
-% (Antoine 2014 review); CT-derived ECV in PDAC F3 fibrosis ~42.5% (Kai 2023).
-% ECM_density = ECM_level / ECV => ~10 / 0.42 => ~24 mg/mL = 0.024 g/mL.
-% Previous value (0.012) created asymptotic ceiling on ECM_level at 12 mg/mL
-% (fold-change ~10.5), preventing collagen calibration target match.
+% Collagen protein concentration within the extracellular space (NOT bulk
+% hydrated ECM tissue density, which is ~150 mg/mL — see ecm_tissue_density
+% in reference_values.yaml). V_T.ECM/ECM_density gives the extracellular
+% volume occupied by ECM. ECM_level converges asymptotically to ECM_density
+% as ECM dominates V_T, so this parameter sets the ceiling on ECM_level.
+% Antoine 2014: cancerous tissue interstitium 9-45 mg/mL (geometric mean ~20).
+% Kai 2023: CT-derived ECV in PDAC F3 fibrosis ~42.5%.
+% At 0.025 g/mL, ceiling fold-change = 25/1.144 = ~21.9 (ample headroom).
+% Previous value (0.012) created ceiling at fold-change ~10.5.
 % See calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml.
 params.ECM_density.Value = 0.025;
 params.ECM_density.Units = 'gram/milliliter';
-params.ECM_density.Notes = 'Effective hydrated ECM density: collagen concentration within extracellular space. Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Previous 0.012 caused ceiling on ECM_level.';
+params.ECM_density.Notes = 'Collagen concentration within extracellular space (not bulk ECM tissue density). Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Sets asymptotic ceiling on ECM_level.';
 % Exhaustion rate of T cell due to binding with ECM
 params.k_Tcell_ECM.Value = 0.02;
 params.k_Tcell_ECM.Units = '1/day';

@@ -565,9 +565,11 @@ values:
     year: 2012
   typical_range: [100.0, 200.0]
   notes: |
-    This is not the density of pure collagen but the effective density
-    of ECM-rich tissue including bound water. Higher values (200 mg/mL)
-    for densely packed collagen; lower (100 mg/mL) for looser stroma.
+    This is the BULK density of hydrated ECM gel (mass per volume of gel),
+    NOT the collagen protein concentration within extracellular space
+    (~20 mg/mL, used as the model parameter ECM_density in parameters_PDAC.m).
+    Higher values (200 mg/mL) for densely packed collagen; lower (100 mg/mL)
+    for looser stroma.
 
 # =============================================================================
 # PDAC TISSUE COMPOSITION
