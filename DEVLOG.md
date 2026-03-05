@@ -381,3 +381,16 @@ Three prior corrections targeting the top LOO structural misfits from the post-s
 
 **Combined effect with apCAF/ECM fixes.** All three structural misfits from the D²=375.1 LOO analysis are now addressed: apCAF fraction (proliferation), ECM/collagen (degradation kinetics), Treg/CD4 fraction (H_APCh + f_nTreg). Next step: re-run SBI to validate D² reduction.
 
+**Prior predictive validation (v4, 500 sims).** D² dropped from 375.1 → 55.7 (~6.7x reduction). 27/29 observables within 90% prior predictive CI. Two remaining outside: `collagen1_protein_level` (obs=9.84, CI=[0.229, 9.01]) and `treg_fraction_cd4` (obs=0.111, CI=[0.139, 1.0], p=0.056 — borderline). Top LOO drivers are now cdc2_density, apc_maturation_ratio, cancer_cell_density, collagen, m2_predominance — all parameter tuning issues, not structural misfits.
+
+## 2026-03-04 (cont.) — Rename CD4/Th/Treg species for clarity + second clone count bug
+
+**Rename.** The shared naive CD4+ pool was named `nTreg` after Treg_module's rename step, which made Th_module's `V_LN.nTreg` consumption deeply confusing — it reads like "Th activation consumes naive Tregs." Similarly, `n_Treg_clones` (self-antigen clone diversity) and `H_APC`/`H_APCh` (Treg/Th priming Hill functions) had unclear names. Renamed across 13 files:
+
+- `nTreg` → `nCD4` (shared naive CD4+ pool)
+- `n_Treg_clones` / `n_clones_slf` → `n_CD4_clones` (self-antigen clone diversity)
+- `H_APC` → `H_APC_Treg` (Treg priming Hill function via cDC2)
+- `H_APCh` → `H_APC_Th` (Th priming Hill function via cDC2)
+
+**Second bug found.** `Th_module.m:91` used `n_CD8_clones` (120, tumor antigens) for the Th clonal expansion factor in the activation reaction rate. The H_APCh fix in the previous commit only corrected the Hill function denominator in APC_module — the Th activation reaction itself also had the wrong clone count. Now uses `n_CD4_clones` (100).
+

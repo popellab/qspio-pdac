@@ -12,9 +12,9 @@
 % GVAX-matured APCs route to cDC2 (GM-CSF recruits cDC2/moDCs).
 %
 % Hill function routing:
-%   H_mAPC (CD8 priming)  -> uses V_LN.mcDC1
-%   H_APC  (Treg priming) -> uses V_LN.mcDC2
-%   H_APCh (Th priming)   -> uses V_LN.mcDC2
+%   H_mAPC     (CD8 priming)  -> uses V_LN.mcDC1
+%   H_APC_Treg (Treg priming) -> uses V_LN.mcDC2
+%   H_APC_Th   (Th priming)   -> uses V_LN.mcDC2
 %
 % Aggregate aliases (repeatedAssignment rules for backward compatibility):
 %   APC_total_T  = V_T.cDC1 + V_T.cDC2   (used by antigen_module)
@@ -188,9 +188,10 @@ reaction = addreaction(model,'V_LN.mcDC2 -> null');
 % =========================================================================
 % Hill Functions for APC-driven T cell priming (subtype-specific routing)
 % =========================================================================
-% H_APC (Treg priming): cDC2 drives Treg activation via MHC-II
-addrule(model,'H_APC = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');
+% H_APC_Treg (Treg priming): cDC2 drives Treg activation via MHC-II
+% nCD4 = shared naive CD4+ pool; n_CD4_clones = self-antigen clone diversity
+addrule(model,'H_APC_Treg = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nCD4*n_CD4_clones+cell)','repeatedAssignment');
 % H_mAPC (CD8 priming): cDC1 drives CD8 activation via cross-presentation
 addrule(model,'H_mAPC = n_sites_APC*V_LN.mcDC1/(n_sites_APC*V_LN.mcDC1+V_LN.nCD8*n_CD8_clones+cell)','repeatedAssignment');
-% H_APCh (Th priming): cDC2 drives Th activation via MHC-II
-addrule(model,'H_APCh = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');
+% H_APC_Th (Th priming): cDC2 drives Th activation via MHC-II
+addrule(model,'H_APC_Th = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nCD4*n_CD4_clones+cell)','repeatedAssignment');

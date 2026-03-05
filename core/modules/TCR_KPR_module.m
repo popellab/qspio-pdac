@@ -46,7 +46,7 @@ pTCR_MHC_tot = addparameter(model,'pTCR_MHC_tot',0,'ValueUnits',params.TCR_tot.U
 % This only works with 1 MHC at the moment
 % Map T-cell names to correct clone parameter names
 if strcmp(Tcell_name, 'T0')
-    clone_param = 'n_Treg_clones';
+    clone_param = 'n_CD4_clones';
 elseif strcmp(Tcell_name, 'T1')
     clone_param = 'n_CD8_clones';
 else

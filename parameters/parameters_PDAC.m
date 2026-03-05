@@ -181,7 +181,7 @@ params.n_clones_tum.Notes = '(Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 3
 % Self-antigen-specific T cell clone number
 params.n_clones_slf.Value = 100;
 params.n_clones_slf.Units = 'dimensionless';
-params.n_clones_slf.Notes = '(estimated)';
+params.n_clones_slf.Notes = 'Number of self-antigen-specific CD4 T cell clones (estimated). Renamed to n_CD4_clones at assembly.';
 % Maximum Rate of CD8+ T Cell Activation by mAPCs
 params.k_nCD8_act.Value = 23;
 params.k_nCD8_act.Units = '1/day';

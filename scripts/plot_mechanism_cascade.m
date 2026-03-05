@@ -108,10 +108,10 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'mcDC2', 'V_LN', ...
     colors, '7. mcDC2 Migration to LN', 'mcDC2 (V_{LN})', time_label, true);
 
-% Panel 8: H_APC (Antigen-driven APC Activation)
+% Panel 8: H_APC_Treg (Antigen-driven APC Activation for Treg priming)
 nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_APC', ...
-    colors, '8. APC Activation Signal', 'H_{APC} (0-1)', time_label);
+plot_observable_comparison(simBaseline, simScenario, time, 'H_APC_Treg', ...
+    colors, '8. APC Activation Signal', 'H_{APC\_Treg} (0-1)', time_label);
 
 % Title omitted - provided by presentation slide
 

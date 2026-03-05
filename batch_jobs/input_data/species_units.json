@@ -707,17 +707,17 @@
     "units": "cell",
     "description": "Total number of Tregs in tumor compartment (V_T.Treg)"
   },
-  "H_APC": {
+  "H_APC_Treg": {
     "units": "dimensionless",
-    "description": "Hill function of mAPC for self-antigen-specific Treg activation"
+    "description": "Hill function of cDC2 for Treg activation (shared nCD4 pool)"
   },
   "H_mAPC": {
     "units": "dimensionless",
-    "description": "Hill function of mAPC for CD8 T cell activation"
+    "description": "Hill function of cDC1 for CD8 T cell activation"
   },
-  "H_APCh": {
+  "H_APC_Th": {
     "units": "dimensionless",
-    "description": "Hill function of mAPC for neoantigen-specific helper T cell activation"
+    "description": "Hill function of cDC2 for Th activation (shared nCD4 pool)"
   },
   "H_PD1_C1": {
     "units": "dimensionless",
@@ -783,9 +783,9 @@
     "units": "dimensionless",
     "description": "T Cell Diversity "
   },
-  "n_Treg_clones": {
+  "n_CD4_clones": {
     "units": "dimensionless",
-    "description": "Number of self-antigen-specific T cell clones "
+    "description": "Number of self-antigen-specific CD4 T cell clones"
   },
   "q_nTreg_LN_in": {
     "units": "1/day",

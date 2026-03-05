@@ -41,7 +41,7 @@ for i = 1:length(C)
 end
 % Map antigen ID to the new parameter naming convention
 if strcmp(ID, '0')
-    n_clones_param = 'n_Treg_clones';  % self-antigens (renamed from n_clones_slf)
+    n_clones_param = 'n_CD4_clones';  % self-antigen clone diversity (shared CD4 pool)
 elseif strcmp(ID, '1')  
     n_clones_param = 'n_CD8_clones';  % tumor antigens (renamed from n_clones_tum)
 else

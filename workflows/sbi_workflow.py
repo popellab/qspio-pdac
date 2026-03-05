@@ -65,7 +65,7 @@ def participation_ratio(X):
 # 1. CONFIG + SETUP
 # ============================================================================
 
-MODEL_VERSION = 'baseline_allparams_v2'
+MODEL_VERSION = 'baseline_allparams_v4'
 MODEL_DESCRIPTION = 'PDAC baseline SBI: all params, calibration targets from YAMLs'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'
@@ -79,7 +79,7 @@ PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
 PRCC_TIER = 1   # 1=top30, 2=top70, 3=all-significant, None=all
 TIER_CUTOFFS = {1: 30, 2: 70, 3: 112}  # cumulative rank thresholds
 
-NUM_TOTAL_SIMULATIONS = 3e2
+NUM_TOTAL_SIMULATIONS = 5e2
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025

@@ -10,7 +10,7 @@
 
 function model = Th_module(model,params)
 
-% nTreg is naive CD4+, Treg is CD4+/Treg
+% nCD4 is the shared naive CD4+ pool (consumed by both Th and Treg activation)
 species_name = ['Th'];
 
 % Add Species
@@ -32,7 +32,7 @@ catch
 end
 
 % Add Hill Functions for APC/mAPC
-H_APC = 'H_APCh';
+H_APC = 'H_APC_Th';
 
 % Add Parameters
 k_Th_act = addparameter(model,'k_Th_act',params.k_Th_act.Value,'ValueUnits',params.k_Th_act.Units, 'Notes', 'Rate of T helper cell activation ');
@@ -84,12 +84,12 @@ addrule(model,'H_TGFb_Teff = V_T.TGFb/(V_T.TGFb+TGFb_50_Teff)','repeatedAssignme
 
 % Add Reactions
 % Naive T cell activation
-reaction = addreaction(model,'V_LN.nTreg -> null');
-    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nTreg']);
-    set(reaction,'Notes','Naive T cell activation');
+reaction = addreaction(model,'V_LN.nCD4 -> null');
+    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nCD4']);
+    set(reaction,'Notes','Naive CD4 activation to Th (antigen-dependent)');
 reaction = addreaction(model,'null -> V_LN.aT');
-    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nTreg*n_CD8_clones']);
-    set(reaction,'Notes','Naive T cell activation');
+    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nCD4*n_CD4_clones']);
+    set(reaction,'Notes','Naive CD4 activation to Th (antigen-dependent, clonal expansion)');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aT -> null');
     set(reaction,'ReactionRate','(k_CD4_pro/N_aTh)*V_LN.aT');

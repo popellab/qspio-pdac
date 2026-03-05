@@ -44,7 +44,7 @@ catch
     % IL2 already added by another module - this is expected
 end
 % Add Hill Functions for APC/mAPC
-H_APC = 'H_APC';
+H_APC = 'H_APC_Treg';
 % Add Treg Variable
 addrule(model,'Tregs_ = V_T.Treg','repeatedAssignment');
 
@@ -326,11 +326,11 @@ set(Tcell_rule,'Rule',[rule '+V_LN.' species_name]);
 
 % Rename Objects with 'species_name'
 rename(nCD4_div,['div_' species_name]);
-rename(n_clones_slf,['n_' species_name '_clones']);
-rename(nCD4_C,['n' species_name]);
-rename(nCD4_P,['n' species_name]);
-% rename(nCD4_T,['n' species_name]);
-rename(nCD4_LN,['n' species_name]);
+rename(n_clones_slf,'n_CD4_clones');
+rename(nCD4_C,'nCD4');
+rename(nCD4_P,'nCD4');
+% rename(nCD4_T,'nCD4');
+rename(nCD4_LN,'nCD4');
 rename(aT,['a' species_name]);
 % rename(aT_T,['a' species_name]);
 rename(T_C,species_name);

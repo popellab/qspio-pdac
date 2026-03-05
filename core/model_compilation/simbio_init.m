@@ -160,17 +160,17 @@ addrule(model,'R_Tcell = 0*cell/day','repeatedAssignment');
 p = addparameter(model,'Tregs_',0,'ValueUnits','cell','ConstantValue',false);
     set(p,'Notes','Total number of Tregs in tumor compartment (V_T.Treg)');
 
-% Set Default Hill Function for APCs
-p = addparameter(model,'H_APC',0.5,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of mAPC for self-antigen-specific Treg activation');
+% Set Default Hill Function for APCs (Treg priming via cDC2)
+p = addparameter(model,'H_APC_Treg',0.5,'ValueUnits','dimensionless','ConstantValue',false);
+    set(p,'Notes','Hill function of cDC2 for Treg activation (shared nCD4 pool, self-antigen)');
 
-% Set Default Hill Function for mAPCs
+% Set Default Hill Function for mAPCs (CD8 priming via cDC1)
 p = addparameter(model,'H_mAPC',1,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of mAPC for CD8 T cell activation');
+    set(p,'Notes','Hill function of cDC1 for CD8 T cell activation');
 
-% Set Default Hill Function for mAPCs
-p = addparameter(model,'H_APCh',1,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of mAPC for neoantigen-specific helper T cell activation');
+% Set Default Hill Function for APCs (Th priming via cDC2)
+p = addparameter(model,'H_APC_Th',1,'ValueUnits','dimensionless','ConstantValue',false);
+    set(p,'Notes','Hill function of cDC2 for Th activation (shared nCD4 pool, tumor antigen)');
 
 % Set Default Hill Function for PD1 Checkpoint
 p = addparameter(model,'H_PD1_C1',0.90,'ValueUnits','dimensionless','ConstantValue',false);
