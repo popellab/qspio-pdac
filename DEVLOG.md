@@ -341,3 +341,33 @@ The no-learning cluster (iqr_ratio > 0.9) spans all cell density observables: CD
 
 **Verification.** All 51 fast tests pass. All 83 qualitative behavior tests pass (2 xfailed: H_TGFb and H_TGFb_APC borderline sensitivity, pre-existing). The model compiles and evolves to diagnosis successfully — `set_healthy_populations.m` output confirms clean initialization without NK/lactate/pO2/HIF species. The 48 pre-existing failures in `test_calibration_targets.py` (schema validation for `q_Treg_T_in` deriv003/004 and duplicate IDs in `_original.yaml` files) are unrelated. Simulation pool caches will need invalidation before the next SBI run since the model equations changed.
 
+## 2026-03-02 (cont.) — Post-strip SBI run: structural misfit diagnosis
+
+Upgraded sbi 0.22→0.25.0 (installed with `--no-deps` to bypass the `torch<2.6.0` cap — torch 2.10.0 works fine), downgraded arviz 1.0→0.23.4 (arviz 1.0 removed the `arviz.data` submodule that sbi imports at init), installed new sbi 0.25 dependencies (zuko, pymc). Bumped MODEL_VERSION to `baseline_allparams_v3` and reduced NUM_TOTAL_SIMULATIONS to 5k for faster iteration.
+
+**Excluded stale calibration targets.** The first run produced all-NaN in column 28 (`tumor_lactate_fold_change`) — it references `V_T.lactate` which was removed with the metabolism module. Moved to `excluded/`. The previous run's predictive summary also included 5 other targets from stripped modules (hif1a_positivity_rate, nk_fraction_of_tils, tumor_glucose_ratio, tumor_lactate_absolute, tumor_pO2_baseline) — these were already excluded from the YAML directory but appeared in the old cached results. Clean re-run with 29 observables.
+
+**LOO prior predictive results (D²=375.1, 29 obs).** Three structural misfits dominate:
+
+1. **apCAF fraction** (ΔD² ~270 each, two targets). obs=6.4%/10.3%, prior median=0.24%, prior 95th=3.6%. Root cause: apCAF has no proliferation (iCAF/myCAF proliferate at 0.10–0.15/day), constitutive activation at 0.01/day (40x slower than myCAF), 1.5x higher death rate, and no interconversion from other CAF subtypes. As the tumor grows, iCAF/myCAF expand via proliferation while apCAF fraction crashes from the ~5% initial condition to ~0.2%. SBI can increase k_psc_activation_apCAF ~10x but this can't compete with proliferative expansion of the other subtypes. Fix: add apCAF proliferation reaction.
+
+2. **Treg fraction of CD4** (obs_z = -1.77). obs=11%/34%, prior median=96%, 40% pile-up near 1.0. Commit `5331e8f` added compensatory Th proliferation and recruitment but didn't fix the upstream priming bug: H_APCh in APC_module.m uses `V_LN.nTreg` (Treg naive pool) and `n_CD8_clones` instead of a Th-specific naive pool and clone count. No `nTh` species exists — Th_module only creates `aTh → Th`, missing the naive stage. The activation reaction consumes nTreg as a workaround. The compensatory parameters (k_Th_pro_tumor, k_CXCR3_Th_rec) bypass broken LN priming by creating Th cells directly in the tumor, but the structural asymmetry persists. Fix: create nTh species, n_Th_clones parameter, correct H_APCh.
+
+3. **Collagen protein level** (ΔD² ~18). obs=9.84x fold-change, prior 95th=8.07. ECM production kinetics are ~100x too slow: with typical myCAF counts (~10^7) and k_ECM_myCAF_sec=5e-9 mg/cell/day, steady-state ECM_level ≈ 0.09 mg/mL vs required 11.3 mg/mL. The ECM_max ceiling (100 mg/mL) isn't limiting — the production rate simply can't fill the pool against degradation (k_ECM_deg=0.035/day, 20-day half-life; literature for fibrotic tissue suggests 60-100+ days). Fix: increase production rates ~10x and reduce degradation to ~0.01/day.
+
+**Redundant target inflation.** Five observable pairs measure the same biology twice from different sources: apCAF fraction (×2), M2 fraction (×2), iCAF fraction (×2), CD8:Treg ratio (×2), Treg/CD4 fraction (×2). These double-count misfits in D² without adding information. Not urgent to fix (consistent CIs provide complementary evidence) but worth noting for D² interpretation.
+
+**Next steps.** Fix Th/Treg priming pathway (nTh species, H_APCh correction) and ECM production kinetics. apCAF proliferation deferred — straightforward addition once the higher-priority structural fixes are validated.
+
+## 2026-03-02 (cont.) — Fix apCAF fraction, ECM kinetics, and apCAF proliferation
+
+Three prior corrections targeting the top LOO structural misfits from the post-strip run (D²=375.1):
+
+**Fix 1 — k_apCAF_death alignment (0.025 → 0.0165/day).** The apCAF death rate was 1.5x higher than iCAF/myCAF (both 0.0165) with no biological justification — all CAF subtypes share similar baseline turnover. Aligning this alone was insufficient: LOO influence for apCAF fraction remained at 77+76 because the structural bottleneck is proliferative, not death-rate-driven.
+
+**Fix 2 — k_ECM_deg literature correction (0.035 → 0.007/day).** Previous 20-day collagen half-life was too fast for desmoplastic PDAC stroma. Literature supports 60-100+ day half-life in fibrotic tissue; 0.007/day gives ~100-day half-life. This should allow ECM to accumulate to the observed ~10x fold-change over normal pancreas without needing to inflate production rates. Left k_ECM_myCAF_sec and k_ECM_qpsc_sec unchanged — let SBI adjust them.
+
+**Fix 3 — apCAF proliferation (new k_apCAF_prolif = 0.05/day).** This was the critical structural fix. Steady-state analysis showed apCAF fraction was structurally capped at ~1-2% because iCAF/myCAF have PDGF-driven proliferative self-renewal (0.10, 0.15/day) while apCAF had none — only constitutive activation at 0.01/day. As the tumor grows and proliferation amplifies iCAF/myCAF, apCAF gets squeezed regardless of activation rate or death rate. Added apCAF proliferation with the same PDGF-driven logistic pattern (shared carrying capacity via aPSC_total), at a lower rate (0.05/day) reflecting less mitogenic phenotype. Prior σ=1.0 gives SBI room to adjust from ~0.007 to 0.37/day. This gives a proper lever to reach the observed 6-10% (Elyada 2019).
+
+**Next steps.** Fix 3 from the original plan (nTh species + H_APCh correction for Treg/CD4 fraction) remains. Then re-run SBI to validate all three fixes reduce D².
+
