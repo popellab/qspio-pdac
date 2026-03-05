@@ -6,6 +6,69 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-05 — ECM_density structural ceiling on collagen fold-change
+
+### Problem
+
+The `sbi_baseline_tier1` posterior predictive could not match the `collagen1_protein_level` calibration target (median 9.84, CI95 6.07-16.0). The prior predictive 95th percentile was only 9.32 — the simulator itself could barely reach the target, regardless of what the NPE did. The posterior piled up against this ceiling (posterior 95th = 9.67).
+
+Initial hypothesis was `ECM_max` (carrying capacity for ECM production), but PRCC of ECM_max on collagen was only +0.02 — negligible. The saturation term `(ECM_max - ECM_level)/ECM_max` evaluates to 0.89 at the target ECM level of ~11 mg/mL, barely constraining.
+
+### Root cause: ECM_density asymptotic ceiling
+
+Traced through the V_T rule (assembled across multiple modules):
+
+```
+V_T = (cancer cells + T cells)/Ve_T + macrophages + CAFs + V_T.ECM/ECM_density
+```
+
+The last term (`V_T.ECM/ECM_density`) converts ECM mass to volume. Since `ECM_level = V_T.ECM / V_T`, as ECM mass grows it inflates V_T through this term, creating a self-limiting feedback. The maximum possible ECM_level converges asymptotically to **ECM_density** itself:
+
+```
+lim(ECM→∞) ECM_level = lim(ECM→∞) ECM / (V_cells + ECM/ECM_density) = ECM_density
+```
+
+With `ECM_density = 0.012 g/mL = 12 mg/mL`, the max fold-change was `12 / 1.144 = 10.49`. Observed max across 5000 prior sims: **10.31** — right at this theoretical ceiling. The top 20 sims all clustered tightly at 10.0-10.3 despite wildly different ECM_max values (33-293 mg/mL), confirming ECM_max was irrelevant.
+
+### Diagnostic evidence
+
+- Max collagen fold-change across 5000 sims: 10.31 (theoretical ceiling: 10.49)
+- Top collagen sims had ECM_level/ECM_max = 0.02-0.49 (not saturated)
+- Top collagen sims had stromal_fraction ~0.92 (ECM dominating V_T)
+- Distribution showed sharp right edge at ~10.3, then zero above 10.4
+- All top PRCC drivers (k_ECM_myCAF_sec, k_ECM_deg, TGFb_50, k_iCAF_to_myCAF) were already in tier 1
+
+### Fix: ECM_density 0.012 → 0.025 g/mL
+
+The key relationship: `ECM_level = ECV × ECM_density`, where ECV is the extracellular volume fraction.
+
+**Literature evidence:**
+- CT-derived ECV in pancreatic tissue with advanced fibrosis (F3): 42.5 ± 12.3% (Kai et al. 2023, DOI: 10.2169/internalmedicine.0410-22)
+- Cancerous tissue interstitial collagen: 9-45 mg/mL (Antoine et al. 2014, DOI: 10.1089/ten.teb.2014.0086)
+- Pure hydrated collagen density: ~1.19 g/cm³ (vs current effective 0.012)
+
+ECM_density physically represents collagen protein concentration within the hydrated extracellular space. At 0.025 g/mL (25 mg/mL):
+- Ceiling fold-change = 25/1.144 = **21.9** (was 10.5) — ample headroom
+- At target ECM_level ~11 mg/mL: ECV = 11/25 = 44% — matches MRI data
+- At median ECM_level ~6 mg/mL: ECV = 6/25 = 24% — reasonable
+
+Previous value (0.012) implied ECV = 10/12 = 83% at target ECM level — unrealistically high.
+
+### Files changed
+- `parameters/parameters_PDAC.m`: ECM_density 0.012 → 0.025 g/mL
+- `calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml`: New submodel target constraining ECM_density via algebraic model (ECV = C_tissue / ECM_density), validated against maple SubmodelTarget schema
+
+### Impact
+This changes V_T (tumor volume) via reduced ECM volumetric contribution, which affects:
+1. Tumor diameter in `evolve_to_diagnosis` — tumors may take slightly longer to reach target diameter
+2. All concentration-based species (ECM_level, cytokines) — denominator V_T changes
+3. Cell densities (cells/V_T) — will shift
+4. **Simulation pool must be regenerated** — all cached sims are invalid after this change
+
+### What NOT to do
+- Do NOT add ECM_density to SBI priors — it's a physical constant (tissue property), not a biological rate that varies between patients
+- Do NOT increase ECM_max — it was never the bottleneck (PRCC = 0.02)
+
 ## 2026-02-24 — Devlog initialized
 
 Set up DEVLOG.md and `/devlog` slash command for quick session logging.

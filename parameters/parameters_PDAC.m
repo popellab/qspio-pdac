@@ -1836,12 +1836,16 @@ params.ECM_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
 % Effective ECM hydrogel density for volume calculation
 % NOT pure collagen density (1.2 g/mL). This is the effective density such that
 % V_T.ECM/ECM_density gives the total extracellular volume (interstitial fluid +
-% collagen network). If ECM at ~10 mg/mL fills ~80% of tumor volume:
-% effective_density = 10 mg/mL / 0.8 = 12.5 mg/mL = 0.0125 g/mL.
-% This makes the ECM term account for the non-cellular volume fraction.
-params.ECM_density.Value = 0.012;
+% collagen network). Represents the collagen protein concentration within the
+% hydrated extracellular space. Cancerous tissue interstitium: 9-45 mg/mL
+% (Antoine 2014 review); CT-derived ECV in PDAC F3 fibrosis ~42.5% (Kai 2023).
+% ECM_density = ECM_level / ECV => ~10 / 0.42 => ~24 mg/mL = 0.024 g/mL.
+% Previous value (0.012) created asymptotic ceiling on ECM_level at 12 mg/mL
+% (fold-change ~10.5), preventing collagen calibration target match.
+% See calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml.
+params.ECM_density.Value = 0.025;
 params.ECM_density.Units = 'gram/milliliter';
-params.ECM_density.Notes = 'Effective hydrated ECM density (not pure collagen). ECM term in V_T accounts for extracellular volume.';
+params.ECM_density.Notes = 'Effective hydrated ECM density: collagen concentration within extracellular space. Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Previous 0.012 caused ceiling on ECM_level.';
 % Exhaustion rate of T cell due to binding with ECM
 params.k_Tcell_ECM.Value = 0.02;
 params.k_Tcell_ECM.Units = '1/day';
