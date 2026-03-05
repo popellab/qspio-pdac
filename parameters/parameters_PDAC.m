@@ -1957,7 +1957,7 @@ params.rho_Treg_max.Units = 'cell/milliliter';
 params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Logistic carrying capacity K = rho_Treg_max * V_T (density-limited, grows with tumor). Estimated from IHC Treg densities in PDAC (50-500 cells/HPF, volumetric ~3e6-3e7 cells/mL). Increased from 1e7 to 2e7 to match Golesworthy 2022 CD8:Treg ratio ~3 in HR/MMR-intact PDAC.';
 params.rho_Treg_max.derivedFrom = {};
 % Fraction of naturally-occurring Tregs
-params.f_nTreg.Value = 0.7;
+params.f_nTreg.Value = 0.25;
 params.f_nTreg.Units = 'dimensionless';
 params.f_nTreg.Notes = 'Fraction of Tregs that are naturally-occurring (antigen-independent) vs induced (antigen-dependent)';
 

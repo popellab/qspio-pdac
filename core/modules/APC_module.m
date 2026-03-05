@@ -193,4 +193,4 @@ addrule(model,'H_APC = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg
 % H_mAPC (CD8 priming): cDC1 drives CD8 activation via cross-presentation
 addrule(model,'H_mAPC = n_sites_APC*V_LN.mcDC1/(n_sites_APC*V_LN.mcDC1+V_LN.nCD8*n_CD8_clones+cell)','repeatedAssignment');
 % H_APCh (Th priming): cDC2 drives Th activation via MHC-II
-addrule(model,'H_APCh = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg*n_CD8_clones+cell)','repeatedAssignment');
+addrule(model,'H_APCh = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nTreg*n_Treg_clones+cell)','repeatedAssignment');
