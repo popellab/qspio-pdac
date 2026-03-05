@@ -148,6 +148,7 @@ central.Teff -> tumor.Teff: {style.stroke: "#3366cc"}
 # ========= TUMOR: Immune signaling =========
 tumor.IFNg -> tumor.PDL1: {style.stroke: "#3366cc"}
 tumor.Th -> tumor.IFNg: {style.stroke: "#3366cc"}
+tumor.Teff -> tumor.IFNg: {style.stroke: "#3366cc"}
 # CXCL12 inhibits T cell entry
 tumor.CXCL12 -> tumor.Teff: {
   style.stroke: "#cc3333"
@@ -158,13 +159,12 @@ tumor.CXCL12 -> tumor.Teff: {
 tumor.M2 -> tumor.IL10: {style.stroke: "#3366cc"}
 tumor.M2 -> tumor.TGFb: {style.stroke: "#3366cc"}
 tumor.M1 -> tumor.IL12: {style.stroke: "#3366cc"}
-tumor.CCL2 -> tumor.M1: {style.stroke: "#3366cc"}
+tumor.mcDC1 -> tumor.IL12: {style.stroke: "#3366cc"}
+tumor.CCL2 -> tumor.M1: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.M1 <-> tumor.M2: {style.stroke: "#9933cc"}
 tumor.MDSC -> tumor.NO: {style.stroke: "#3366cc"}
 tumor.MDSC -> tumor.ArgI: {style.stroke: "#3366cc"}
-tumor.CCL2 -> tumor.MDSC: {style.stroke: "#3366cc"}
-tumor.NO -- tumor.ArgI: {style.stroke: "#999999"}
-tumor.ArgI -- tumor.TGFb: {style.stroke: "#999999"}
+tumor.CCL2 -> tumor.MDSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 
 # ========= TUMOR: Cancer =========
 tumor.Cancer -> tumor.CCL2: {style.stroke: "#3366cc"}
@@ -205,7 +205,7 @@ tumor.TGFb -> tumor.Teff: {
 }
 
 # ========= TUMOR: DCs =========
-tumor.Debris -> tumor.cDC1: {style.stroke: "#3366cc"}
+tumor.Debris -> tumor.cDC1: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.cDC1 -> tumor.mcDC1: {style.stroke: "#3366cc"}
 tumor.cDC2 -> tumor.mcDC2: {style.stroke: "#3366cc"}
 tumor.mcDC1 -> dln.mcDC1: {style.stroke: "#3366cc"}
@@ -219,6 +219,7 @@ tumor.IL10 -> tumor.cDC2: {
 # ========= TUMOR: Stroma/CAFs =========
 tumor.qPSC -> tumor.myCAF: {style.stroke: "#3366cc"}
 tumor.qPSC -> tumor.iCAF: {style.stroke: "#3366cc"}
+tumor.qPSC -> tumor.apCAF: {style.stroke: "#3366cc"}
 tumor.TGFb -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.PDGF -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.myCAF -> tumor.ECM: {style.stroke: "#3366cc"}
