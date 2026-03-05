@@ -79,7 +79,7 @@ PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
 PRCC_TIER = 1   # 1=top30, 2=top70, 3=all-significant, None=all
 TIER_CUTOFFS = {1: 30, 2: 70, 3: 112}  # cumulative rank thresholds
 
-NUM_TOTAL_SIMULATIONS = 1e4
+NUM_TOTAL_SIMULATIONS = 3e2
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025
@@ -201,6 +201,8 @@ obs_original = get_observed_data(summary_csv_path, value_column='median')
 obs_values = np.array([np.squeeze(obs_original[name]) for name in observable_names])
 obs_transformed = transform_to_normal_from_array(obs_values[np.newaxis, :], obs_quantiles)[0]
 obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
+
+
 print(f"  Observed data: {num_observables} observables loaded")
 
 # ============================================================================
@@ -455,7 +457,7 @@ print("\n  Plotting prior vs posterior predictive histograms...")
 n_obs = len(observable_names)
 ncols = 6
 nrows = int(np.ceil(n_obs / ncols))
-fig_pp, axes_pp = plt.subplots(nrows, ncols, figsize=(ncols * 3.5, nrows * 2.8))
+fig_pp, axes_pp = plt.subplots(nrows, ncols, figsize=(ncols * 4.5, nrows * 3.5))
 axes_pp = axes_pp.flatten()
 
 for k in range(n_obs):
@@ -484,10 +486,10 @@ for k in range(n_obs):
     ax.hist(post_vals, bins=bins, alpha=0.6, density=True, color='coral', label='Posterior')
     ax.axvline(obs_val, color='black', linewidth=1.5, linestyle='--', label='Observed')
     name = observable_names[k]
-    ax.set_title(name[:30], fontsize=7)
-    ax.tick_params(labelsize=6)
+    ax.set_title(name[:30], fontsize=12)
+    ax.tick_params(labelsize=10)
     if use_log:
-        ax.set_xlabel('log₁₀', fontsize=6)
+        ax.set_xlabel('log₁₀', fontsize=10)
 
 # Hide unused axes
 for k in range(n_obs, len(axes_pp)):
@@ -495,8 +497,8 @@ for k in range(n_obs, len(axes_pp)):
 
 # Single legend
 handles, labels = axes_pp[0].get_legend_handles_labels()
-fig_pp.legend(handles, labels, loc='upper right', fontsize=9)
-fig_pp.suptitle('Prior vs Posterior Predictive', fontsize=13)
+fig_pp.legend(handles, labels, loc='upper right', fontsize=13)
+fig_pp.suptitle('Prior vs Posterior Predictive', fontsize=18)
 fig_pp.tight_layout(rect=[0, 0, 1, 0.96])
 fig_pp.savefig(SAVE_DIR / 'prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
 plt.close(fig_pp)
@@ -508,7 +510,7 @@ print("\n  Plotting prior vs posterior predictive in transformed space...")
 x_prior_transformed = transform_to_normal_from_array(x_train_raw, obs_quantiles)
 x_post_transformed = transform_to_normal_from_array(x_posterior_pred_clean, obs_quantiles)
 
-fig_pp_t, axes_pp_t = plt.subplots(nrows, ncols, figsize=(ncols * 3.5, nrows * 2.8))
+fig_pp_t, axes_pp_t = plt.subplots(nrows, ncols, figsize=(ncols * 4.5, nrows * 3.5))
 axes_pp_t = axes_pp_t.flatten()
 
 for k in range(n_obs):
@@ -522,7 +524,7 @@ for k in range(n_obs):
     post_t = post_t[np.isfinite(post_t)]
 
     if len(prior_t) == 0:
-        ax.set_title(observable_names[k][:30] + ' (empty)', fontsize=7)
+        ax.set_title(observable_names[k][:30] + ' (empty)', fontsize=12)
         continue
 
     bins_t = np.linspace(
@@ -535,16 +537,16 @@ for k in range(n_obs):
     if len(post_t) > 0:
         ax.hist(post_t, bins=bins_t, alpha=0.6, density=True, color='coral', label='Posterior')
     ax.axvline(obs_t, color='black', linewidth=1.5, linestyle='--', label='Observed')
-    ax.set_title(observable_names[k][:30], fontsize=7)
-    ax.tick_params(labelsize=6)
-    ax.set_xlabel('z-score', fontsize=6)
+    ax.set_title(observable_names[k][:30], fontsize=12)
+    ax.tick_params(labelsize=10)
+    ax.set_xlabel('z-score', fontsize=10)
 
 for k in range(n_obs, len(axes_pp_t)):
     axes_pp_t[k].set_visible(False)
 
 handles_t, labels_t = axes_pp_t[0].get_legend_handles_labels()
-fig_pp_t.legend(handles_t, labels_t, loc='upper right', fontsize=9)
-fig_pp_t.suptitle('Prior vs Posterior Predictive (Copula-Transformed Space)', fontsize=13)
+fig_pp_t.legend(handles_t, labels_t, loc='upper right', fontsize=13)
+fig_pp_t.suptitle('Prior vs Posterior Predictive (Copula-Transformed Space)', fontsize=18)
 fig_pp_t.tight_layout(rect=[0, 0, 1, 0.96])
 fig_pp_t.savefig(SAVE_DIR / 'prior_vs_posterior_predictive_transformed.png', dpi=150, bbox_inches='tight')
 plt.close(fig_pp_t)
