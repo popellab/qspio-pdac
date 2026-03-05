@@ -116,9 +116,10 @@ peripheral.Th <-> central.Th: {style.stroke: "#9933cc"}
 peripheral.Treg <-> central.Treg: {style.stroke: "#9933cc"}
 peripheral.Teff <-> central.Teff: {style.stroke: "#9933cc"}
 
-# ========= PERIPHERAL <-> dLN =========
-peripheral.nTCD4 <-> dln.nTCD4: {style.stroke: "#9933cc"}
-peripheral.nTCD8 <-> dln.nTCD8: {style.stroke: "#9933cc"}
+# ========= CENTRAL <-> dLN =========
+# Naive T cells route central <-> dLN (not peripheral <-> dLN)
+central.nTCD4 <-> dln.nTCD4: {style.stroke: "#9933cc"}
+central.nTCD8 <-> dln.nTCD8: {style.stroke: "#9933cc"}
 
 # ========= dLN INTERNAL =========
 dln.nTCD8 -> dln.aCD8: {style.stroke: "#3366cc"}
@@ -221,12 +222,14 @@ tumor.qPSC -> tumor.iCAF: {style.stroke: "#3366cc"}
 tumor.TGFb -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.PDGF -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.myCAF -> tumor.ECM: {style.stroke: "#3366cc"}
-tumor.myCAF -> tumor.CXCL12: {style.stroke: "#3366cc"}
+tumor.iCAF -> tumor.CXCL12: {style.stroke: "#3366cc"}
 tumor.myCAF -> tumor.TGFb: {style.stroke: "#3366cc"}
 tumor.iCAF -> tumor.IL6: {style.stroke: "#3366cc"}
-tumor.iCAF -> tumor.CCL2: {style.stroke: "#3366cc"}
+# Cancer produces CCL2 (not iCAF) — already shown on line 169
 tumor.iCAF <-> tumor.myCAF: {style.stroke: "#9933cc"}
-tumor.IL6 -> tumor.Cancer: {style.stroke: "#3366cc"}
+# IL-6 modulates MDSC recruitment, M1->M2 polarization, and iCAF differentiation (not cancer directly)
+tumor.IL6 -> tumor.MDSC: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.IL6 -> tumor.M2: {style.stroke: "#009688"; style.stroke-dash: 3}
 
 # ========= CYCLOPHOSPHAMIDE =========
 central.Cy -> tumor.Treg: {
@@ -241,7 +244,7 @@ injection.APC -> injection.mAPC: {style.stroke: "#3366cc"}
 injection.GMCSF -> injection.APC: {style.stroke: "#009688"; style.stroke-dash: 3}
 injection.GMCSF -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
 injection.P1 -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
-injection.mAPC -> dln.mcDC1: {style.stroke: "#3366cc"}
+injection.mAPC -> dln.mcDC2: {style.stroke: "#3366cc"}
 
 # ========= LEGEND =========
 legend: Legend {
