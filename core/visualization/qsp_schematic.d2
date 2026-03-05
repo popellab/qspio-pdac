@@ -1,0 +1,290 @@
+direction: right
+
+# ========= GLOBAL STYLES =========
+**.style.font-size: 24
+
+# ========= COMPARTMENTS AS CONTAINERS =========
+
+peripheral: Peripheral {
+  style.fill: "#e8e8e8"
+  style.stroke: "#999999"
+  direction: right
+
+  nTCD8: nTCD8
+  nTCD4: nTCD4
+  Teff: Teff
+  Th: Th
+  Treg: Treg
+}
+
+central: Central {
+  style.fill: "#fce8e8"
+  style.stroke: "#cc4444"
+  direction: right
+
+  nTCD8: nTCD8
+  nTCD4: nTCD4
+  Th: Th
+  Treg: Treg
+  Teff: Teff
+  Cy: Cy {style.fill: "#ffcccc"}
+}
+
+dln: Primary dLNs {
+  style.fill: "#fff3e0"
+  style.stroke: "#cc8833"
+  direction: down
+
+  nTCD8: nTCD8
+  aCD8: aTCD8
+  Teff: Teff
+  nTCD4: nTCD4
+  aCD4: aTCD4
+  Treg: Treg
+  Th: Th
+  IL2: IL-2 {shape: circle}
+  mcDC1: mcDC1
+  mcDC2: mcDC2
+}
+
+tumor: Primary Tumor {
+  style.fill: "#e8f5e9"
+  style.stroke: "#44aa44"
+  direction: down
+
+  # === T cells (single instance each) ===
+  Th: Th
+  Treg: Treg
+  Teff: Teff
+  Texh: Texh
+
+  # === Signaling molecules (single instance each) ===
+  PDL1: PD-L1 {shape: circle}
+  IFNg: IFNγ {shape: circle}
+  IL12: IL-12 {shape: circle}
+  IL10: IL-10 {shape: circle}
+  TGFb: TGF-β {shape: circle}
+  CCL2: CCL2 {shape: circle}
+  CCL5: CCL5 {shape: circle}
+  CXCL12: CXCL12 {shape: circle}
+  NO: NO {shape: circle}
+  ArgI: ArgI {shape: circle}
+  ECM: ECM {shape: circle}
+  PDGF: PDGF {shape: circle}
+  IL6: IL-6 {shape: circle}
+
+  # === Myeloid ===
+  M1: M1 Mac
+  M2: M2 Mac
+  MDSC: MDSC
+
+  # === Cancer ===
+  Cancer: Cancer {
+    style.fill: "#ffe0e0"
+  }
+  Debris: Debris {shape: circle}
+
+  # === DCs ===
+  cDC1: cDC1
+  cDC2: cDC2
+  mcDC1: mcDC1
+  mcDC2: mcDC2
+
+  # === Stroma/CAFs ===
+  qPSC: qPSC
+  myCAF: myCAF
+  iCAF: iCAF
+  apCAF: apCAF
+}
+
+injection: Intradermal Injection {
+  style.fill: "#e0f7fa"
+  style.stroke: "#00838f"
+  direction: down
+
+  GVAX: GVAX {style.fill: "#b2ebf2"}
+  GMCSF: GM-CSF {shape: circle}
+  P1: Debris {shape: circle}
+  APC: APC
+  mAPC: mAPC
+}
+
+# ========= PERIPHERAL <-> CENTRAL =========
+peripheral.nTCD8 <-> central.nTCD8: {style.stroke: "#9933cc"}
+peripheral.nTCD4 <-> central.nTCD4: {style.stroke: "#9933cc"}
+peripheral.Th <-> central.Th: {style.stroke: "#9933cc"}
+peripheral.Treg <-> central.Treg: {style.stroke: "#9933cc"}
+peripheral.Teff <-> central.Teff: {style.stroke: "#9933cc"}
+
+# ========= PERIPHERAL <-> dLN =========
+peripheral.nTCD4 <-> dln.nTCD4: {style.stroke: "#9933cc"}
+peripheral.nTCD8 <-> dln.nTCD8: {style.stroke: "#9933cc"}
+
+# ========= dLN INTERNAL =========
+dln.nTCD8 -> dln.aCD8: {style.stroke: "#3366cc"}
+dln.aCD8 -> dln.Teff: {style.stroke: "#3366cc"}
+dln.nTCD4 -> dln.aCD4: {style.stroke: "#3366cc"}
+dln.aCD4 -> dln.Treg: {style.stroke: "#3366cc"}
+dln.aCD4 -> dln.Th: {style.stroke: "#3366cc"}
+dln.aCD4 -> dln.IL2: {style.stroke: "#3366cc"}
+# IL-2 modulates T cell expansion
+dln.IL2 -> dln.Treg: {style.stroke: "#009688"; style.stroke-dash: 3}
+dln.IL2 -> dln.Teff: {style.stroke: "#009688"; style.stroke-dash: 3}
+# DC priming
+dln.mcDC1 -> dln.nTCD8: {style.stroke: "#009688"; style.stroke-dash: 3}
+dln.mcDC2 -> dln.nTCD4: {style.stroke: "#009688"; style.stroke-dash: 3}
+
+# ========= dLN -> CENTRAL =========
+dln.Teff -> central.Teff: {style.stroke: "#3366cc"}
+dln.Treg -> central.Treg: {style.stroke: "#3366cc"}
+dln.Th -> central.Th: {style.stroke: "#3366cc"}
+
+# ========= CENTRAL -> TUMOR =========
+central.Th -> tumor.Th: {style.stroke: "#3366cc"}
+central.Treg -> tumor.Treg: {style.stroke: "#3366cc"}
+central.Teff -> tumor.Teff: {style.stroke: "#3366cc"}
+
+# ========= TUMOR: Immune signaling =========
+tumor.IFNg -> tumor.PDL1: {style.stroke: "#3366cc"}
+tumor.Th -> tumor.IFNg: {style.stroke: "#3366cc"}
+# CXCL12 inhibits T cell entry
+tumor.CXCL12 -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+
+# ========= TUMOR: Myeloid =========
+tumor.M2 -> tumor.IL10: {style.stroke: "#3366cc"}
+tumor.M2 -> tumor.TGFb: {style.stroke: "#3366cc"}
+tumor.M1 -> tumor.IL12: {style.stroke: "#3366cc"}
+tumor.CCL2 -> tumor.M1: {style.stroke: "#3366cc"}
+tumor.M1 <-> tumor.M2: {style.stroke: "#9933cc"}
+tumor.MDSC -> tumor.NO: {style.stroke: "#3366cc"}
+tumor.MDSC -> tumor.ArgI: {style.stroke: "#3366cc"}
+tumor.CCL2 -> tumor.MDSC: {style.stroke: "#3366cc"}
+tumor.NO -- tumor.ArgI: {style.stroke: "#999999"}
+tumor.ArgI -- tumor.TGFb: {style.stroke: "#999999"}
+
+# ========= TUMOR: Cancer =========
+tumor.Cancer -> tumor.CCL2: {style.stroke: "#3366cc"}
+tumor.Cancer -> tumor.CCL5: {style.stroke: "#3366cc"}
+tumor.Cancer -> tumor.Debris: {style.stroke: "#3366cc"}
+tumor.Cancer -> tumor.PDGF: {style.stroke: "#3366cc"}
+tumor.M1 -> tumor.Cancer: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+tumor.Teff -> tumor.Cancer: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+
+# ========= TUMOR: T cell effector =========
+tumor.Th -> tumor.Treg: {style.stroke: "#3366cc"}
+tumor.Treg -> tumor.TGFb: {style.stroke: "#3366cc"}
+tumor.Th -> tumor.Texh: {style.stroke: "#3366cc"}
+tumor.Teff -> tumor.Texh: {style.stroke: "#3366cc"}
+tumor.Treg -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+tumor.apCAF -> tumor.Treg: {style.stroke: "#3366cc"}
+
+# CCL5 recruits Tregs
+tumor.CCL5 -> tumor.Treg: {style.stroke: "#009688"; style.stroke-dash: 3}
+
+# ECM/TGFb inhibitions
+tumor.ECM -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+tumor.TGFb -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+
+# ========= TUMOR: DCs =========
+tumor.Debris -> tumor.cDC1: {style.stroke: "#3366cc"}
+tumor.cDC1 -> tumor.mcDC1: {style.stroke: "#3366cc"}
+tumor.cDC2 -> tumor.mcDC2: {style.stroke: "#3366cc"}
+tumor.mcDC1 -> dln.mcDC1: {style.stroke: "#3366cc"}
+tumor.mcDC2 -> dln.mcDC2: {style.stroke: "#3366cc"}
+tumor.IL12 -> tumor.cDC1: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.IL10 -> tumor.cDC2: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+
+# ========= TUMOR: Stroma/CAFs =========
+tumor.qPSC -> tumor.myCAF: {style.stroke: "#3366cc"}
+tumor.qPSC -> tumor.iCAF: {style.stroke: "#3366cc"}
+tumor.TGFb -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.PDGF -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.myCAF -> tumor.ECM: {style.stroke: "#3366cc"}
+tumor.myCAF -> tumor.CXCL12: {style.stroke: "#3366cc"}
+tumor.myCAF -> tumor.TGFb: {style.stroke: "#3366cc"}
+tumor.iCAF -> tumor.IL6: {style.stroke: "#3366cc"}
+tumor.iCAF -> tumor.CCL2: {style.stroke: "#3366cc"}
+tumor.iCAF <-> tumor.myCAF: {style.stroke: "#9933cc"}
+tumor.IL6 -> tumor.Cancer: {style.stroke: "#3366cc"}
+
+# ========= CYCLOPHOSPHAMIDE =========
+central.Cy -> tumor.Treg: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+
+# ========= INJECTION SITE =========
+injection.GVAX -> injection.GMCSF: {style.stroke: "#3366cc"}
+injection.GVAX -> injection.P1: {style.stroke: "#3366cc"}
+injection.APC -> injection.mAPC: {style.stroke: "#3366cc"}
+injection.GMCSF -> injection.APC: {style.stroke: "#009688"; style.stroke-dash: 3}
+injection.GMCSF -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
+injection.P1 -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
+injection.mAPC -> dln.mcDC1: {style.stroke: "#3366cc"}
+
+# ========= LEGEND =========
+legend: Legend {
+  style.fill: "#f9f9f9"
+  style.stroke: "#cccccc"
+  direction: right
+
+  node_shapes: Node Shapes {
+    style.fill: "#f0f0f0"
+    style.stroke: "#cccccc"
+    direction: down
+
+    rect_example: Cell Population {
+      style.fill: "#ffffff"
+      style.stroke: "#555555"
+    }
+    circle_example: Signaling Molecule {
+      shape: circle
+      style.fill: "#ffffff"
+      style.stroke: "#555555"
+    }
+  }
+
+  edge_types: Edge Colors {
+    style.fill: "#f0f0f0"
+    style.stroke: "#cccccc"
+    direction: down
+
+    act_src: Activation (→) {style.fill: "#ddeeff"; style.stroke: "#3366cc"}
+    act_dst: (blue) {style.fill: "#ddeeff"; style.stroke: "#3366cc"}
+    inh_src: Inhibition (⊣) {style.fill: "#ffdddd"; style.stroke: "#cc3333"}
+    inh_dst: (red) {style.fill: "#ffdddd"; style.stroke: "#cc3333"}
+    bidir_src: Bidirectional (↔) {style.fill: "#eeddff"; style.stroke: "#9933cc"}
+    bidir_dst: (purple) {style.fill: "#eeddff"; style.stroke: "#9933cc"}
+    mod_src: Modulation (○) {style.fill: "#ddf5f3"; style.stroke: "#009688"}
+    mod_dst: (teal dashed) {style.fill: "#ddf5f3"; style.stroke: "#009688"}
+    pass_src: Passive (—) {style.fill: "#eeeeee"; style.stroke: "#999999"}
+    pass_dst: (gray) {style.fill: "#eeeeee"; style.stroke: "#999999"}
+  }
+
+  edge_types.act_src -> edge_types.act_dst: {style.stroke: "#3366cc"}
+  edge_types.inh_src -> edge_types.inh_dst: {style.stroke: "#cc3333"; target-arrowhead.shape: cf-one}
+  edge_types.bidir_src <-> edge_types.bidir_dst: {style.stroke: "#9933cc"}
+  edge_types.mod_src -> edge_types.mod_dst: {style.stroke: "#009688"; style.stroke-dash: 3}
+  edge_types.pass_src -- edge_types.pass_dst: {style.stroke: "#999999"}
+}
