@@ -1685,10 +1685,10 @@ params.k_myCAF_death.Units = '1/day';
 params.k_myCAF_death.Notes = 'myCAF death rate, inherits from k_apsc_death (Hao 2015, PMID: 25225370).';
 params.k_myCAF_death.derivedFrom = {'Hao 2015, PMID: 25225370'};
 
-params.k_apCAF_death.Value = 0.025;
+params.k_apCAF_death.Value = 0.0165;
 params.k_apCAF_death.Units = '1/day';
-params.k_apCAF_death.Notes = 'apCAF death rate. Higher turnover for rare subtype (estimated).';
-params.k_apCAF_death.derivedFrom = {'estimated'};
+params.k_apCAF_death.Notes = 'apCAF death rate. Aligned with iCAF/myCAF — no biological justification for differential CAF subtype turnover.';
+params.k_apCAF_death.derivedFrom = {};
 
 %% CAF Subtype Proliferation Rates
 params.k_myCAF_prolif.Value = 0.15;
@@ -1700,6 +1700,11 @@ params.k_iCAF_prolif.Value = 0.10;
 params.k_iCAF_prolif.Units = '1/day';
 params.k_iCAF_prolif.Notes = 'iCAF proliferation rate. Slightly lower than myCAF (less mitogenic). NEEDS CALIBRATION.';
 params.k_iCAF_prolif.derivedFrom = {};
+
+params.k_apCAF_prolif.Value = 0.05;
+params.k_apCAF_prolif.Units = '1/day';
+params.k_apCAF_prolif.Notes = 'apCAF proliferation rate. Lower than iCAF/myCAF — apCAFs are less mitogenic but require self-renewal to maintain 6-10% fraction (Elyada 2019 PMID: 31197017). NEEDS CALIBRATION.';
+params.k_apCAF_prolif.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 % Maximum CAF-to-cancer ratio (shared carrying capacity for all CAF subtypes)
 params.f_stroma_max.Value = 3.0;
@@ -1745,9 +1750,9 @@ params.k_ECM_myCAF_sec.Units = 'milligram/(cell*day)';
 params.k_ECM_myCAF_sec.Notes = "ECM secretion by myCAFs (~5 pg/cell/day). Dominant source of desmoplastic ECM. Calibrated to give ECM_level ~6-15 mg/mL at diagnosis (~3x normal pancreas collagen). Previous value (1.035e-6) from fabricated reference produced ECM_level ~835 mg/mL (50-100x too high).";
 params.k_ECM_myCAF_sec.derivedFrom = {};
 % Degradation rate of ECM in tumor compartment 1/day
-params.k_ECM_deg.Value = 0.035;
+params.k_ECM_deg.Value = 0.007;
 params.k_ECM_deg.Units = '1/day';
-params.k_ECM_deg.Notes = "ECM turnover rate (~20 day half-life). Reasonable for collagen in desmoplastic tissue. Previously attributed to Hao et al. (renal fibrosis paper, not PDAC).";
+params.k_ECM_deg.Notes = "ECM turnover rate (~100 day half-life). Collagen half-life in fibrotic/desmoplastic tissue is 60-100+ days. Previous value (0.035, 20-day t½) too fast for PDAC stroma.";
 params.k_ECM_deg.derivedFrom = {};
 % Current level of ECM density in the tumor
 params.ECM_level.Value = 3;
