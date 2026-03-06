@@ -122,8 +122,9 @@ empirical_data:
   sample_size_rationale: |
     Arm B (GVAX + nivolumab) post-treatment resection specimens with evaluable multiplex IHC in lymphoid aggregates; Figure 2A caption states 'arm A (n =9) versus arm B (n=10) patients.'
   index_values:
-  index_unit:
-  index_type:
+  - 21.0
+  index_unit: day
+  index_type: time
   inputs:
   - name: treg_fraction_mean
     value: 0.08

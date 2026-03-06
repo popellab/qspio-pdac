@@ -206,24 +206,12 @@ function buildElkGraph(compartments, edges) {
       edges: [],
     };
 
-    // Peripheral: 2 rows, 3 columns
-    if (cid === "peripheral") {
-      compNode.layoutOptions["elk.algorithm"] = "rectpacking";
-      compNode.layoutOptions["elk.aspectRatio"] = "2.5";
-      compNode.layoutOptions["elk.spacing.nodeNode"] = "12";
-      delete compNode.layoutOptions["elk.direction"];
-      delete compNode.layoutOptions["elk.layered.spacing.nodeNodeBetweenLayers"];
-      delete compNode.layoutOptions["elk.layered.crossingMinimization.strategy"];
-    }
-
-    // Central: 2 rows, 3 columns
-    if (cid === "central") {
-      compNode.layoutOptions["elk.algorithm"] = "rectpacking";
-      compNode.layoutOptions["elk.aspectRatio"] = "2.5";
-      compNode.layoutOptions["elk.spacing.nodeNode"] = "12";
-      delete compNode.layoutOptions["elk.direction"];
-      delete compNode.layoutOptions["elk.layered.spacing.nodeNodeBetweenLayers"];
-      delete compNode.layoutOptions["elk.layered.crossingMinimization.strategy"];
+    // Blood: layered RIGHT with orthogonal routing
+    if (cid === "blood") {
+      compNode.layoutOptions["elk.direction"] = "RIGHT";
+      compNode.layoutOptions["elk.layered.edgeRouting"] = "ORTHOGONAL";
+      compNode.layoutOptions["elk.layered.spacing.nodeNodeBetweenLayers"] = "30";
+      compNode.layoutOptions["elk.spacing.nodeNode"] = "15";
     }
 
     // dLN: spread edges apart to reduce overlap
@@ -362,46 +350,14 @@ function renderSvg(layoutGraph, compartments, edges) {
     const cx = (comp.x || 0) + pad;
     const cy = (comp.y || 0) + pad;
     const cd = compartments[comp.id];
+    parts.push(`<g id="comp-${comp.id}">`);
     parts.push(
       `<rect x="${cx}" y="${cy}" width="${comp.width}" height="${comp.height}" rx="12" ry="12" fill="${cd.fill}" stroke="${cd.stroke}" stroke-width="2" opacity="0.8"/>`
     );
     parts.push(
       `<text x="${cx + 12}" y="${cy + 22}" font-size="15" font-weight="bold" fill="${cd.stroke}">${escapeXml(cd.label)}</text>`
     );
-  }
-
-  // Draw nodes (before edges so edges pass over)
-  for (const comp of layoutGraph.children) {
-    const cx = (comp.x || 0) + pad;
-    const cy = (comp.y || 0) + pad;
-    const cd = compartments[comp.id];
-    if (!comp.children) continue;
-    for (const n of comp.children) {
-      const nx = cx + (n.x || 0);
-      const ny = cy + (n.y || 0);
-      const nid = n.id.split(".")[1];
-      const nodeData = cd.nodes[nid];
-      const isCircle = nodeData && nodeData.shape === "circle";
-      const fill = (nodeData && nodeData.fill) || "#ffffff";
-      const label = n.labels?.[0]?.text || nid;
-
-      if (isCircle) {
-        const r = n.width / 2;
-        parts.push(
-          `<circle cx="${nx + r}" cy="${ny + r}" r="${r}" fill="${fill}" stroke="#666" stroke-width="1.5"/>`
-        );
-        parts.push(
-          `<text x="${nx + r}" y="${ny + r + 4}" text-anchor="middle" font-size="11" fill="#333">${escapeXml(label)}</text>`
-        );
-      } else {
-        parts.push(
-          `<rect x="${nx}" y="${ny}" width="${n.width}" height="${n.height}" rx="6" ry="6" fill="${fill}" stroke="#666" stroke-width="1.5"/>`
-        );
-        parts.push(
-          `<text x="${nx + n.width / 2}" y="${ny + n.height / 2 + 4}" text-anchor="middle" font-size="12" fill="#333">${escapeXml(label)}</text>`
-        );
-      }
-    }
+    parts.push(`</g>`);
   }
 
   // Pre-group cross-compartment edges by compartment pair for fanning
@@ -449,6 +405,7 @@ function renderSvg(layoutGraph, compartments, edges) {
 
     const dashAttr = e.dash ? ' stroke-dasharray="6 4"' : "";
 
+    parts.push(`<g id="edge-${e.src}-to-${e.tgt}">`);
     const elkEdge = findElkEdge(layoutGraph, `e${i}`);
     if (elkEdge && elkEdge.sections && elkEdge.sections.length > 0) {
       for (const section of elkEdge.sections) {
@@ -481,6 +438,43 @@ function renderSvg(layoutGraph, compartments, edges) {
           `<line x1="${sx}" y1="${sy}" x2="${tx}" y2="${ty}" stroke="${color}" stroke-width="${sw}"${dashAttr}${markerStart}${markerEnd}/>`
         );
       }
+    }
+    parts.push(`</g>`);
+  }
+
+  // Draw nodes (on top of edges)
+  for (const comp of layoutGraph.children) {
+    const cx = (comp.x || 0) + pad;
+    const cy = (comp.y || 0) + pad;
+    const cd = compartments[comp.id];
+    if (!comp.children) continue;
+    for (const n of comp.children) {
+      const nx = cx + (n.x || 0);
+      const ny = cy + (n.y || 0);
+      const nid = n.id.split(".")[1];
+      const nodeData = cd.nodes[nid];
+      const isCircle = nodeData && nodeData.shape === "circle";
+      const fill = (nodeData && nodeData.fill) || "#ffffff";
+      const label = n.labels?.[0]?.text || nid;
+
+      parts.push(`<g id="node-${n.id}">`);
+      if (isCircle) {
+        const r = n.width / 2;
+        parts.push(
+          `<circle cx="${nx + r}" cy="${ny + r}" r="${r}" fill="${fill}" stroke="#666" stroke-width="1.5"/>`
+        );
+        parts.push(
+          `<text x="${nx + r}" y="${ny + r + 4}" text-anchor="middle" font-size="11" fill="#333">${escapeXml(label)}</text>`
+        );
+      } else {
+        parts.push(
+          `<rect x="${nx}" y="${ny}" width="${n.width}" height="${n.height}" rx="6" ry="6" fill="${fill}" stroke="#666" stroke-width="1.5"/>`
+        );
+        parts.push(
+          `<text x="${nx + n.width / 2}" y="${ny + n.height / 2 + 4}" text-anchor="middle" font-size="12" fill="#333">${escapeXml(label)}</text>`
+        );
+      }
+      parts.push(`</g>`);
     }
   }
 
@@ -549,14 +543,12 @@ function repositionCompartments(layoutGraph) {
   if (byId.dln) { byId.dln.x = injW + gap; byId.dln.y = 0; }
   if (byId.tumor) { byId.tumor.x = injW + gap + dlnW + gap; byId.tumor.y = 0; }
 
-  // Row 2: peripheral and central stacked vertically below dln, left of tumor
+  // Row 2: blood below dln, left of tumor
   const dlnH = byId.dln ? byId.dln.height || 0 : 0;
   const row2Y = dlnH + gap;
 
   const dlnLeft = byId.dln ? byId.dln.x : 0;
-  if (byId.peripheral) { byId.peripheral.x = dlnLeft; byId.peripheral.y = row2Y; }
-  const periH = byId.peripheral ? byId.peripheral.height || 0 : 0;
-  if (byId.central) { byId.central.x = dlnLeft; byId.central.y = row2Y + periH + gap; }
+  if (byId.blood) { byId.blood.x = dlnLeft; byId.blood.y = row2Y; }
 }
 
 // ─── Orthogonal edge routing for cross-compartment edges ──────────────────────
@@ -590,11 +582,12 @@ function borderAnchor(node, targetX, targetY, isCircle) {
 }
 
 /**
- * Route an edge orthogonally between two nodes that are in different
- * compartments. Returns an SVG path `d` attribute.
+ * Route an edge orthogonally (Manhattan-style) between two nodes in different
+ * compartments. Fans edges apart using perpendicular offsets so parallel
+ * edges between the same compartment pair don't overlap.
  */
 function routeOrthogonal(src, tgt, srcIsCircle, tgtIsCircle, fanIdx = 0, fanCount = 1) {
-  const EDGE_FAN_SPACING = 8;
+  const EDGE_FAN_SPACING = 12;
   const fanOffset = (fanIdx - (fanCount - 1) / 2) * EDGE_FAN_SPACING;
 
   const scx = src.x + src.w / 2;
@@ -608,12 +601,14 @@ function routeOrthogonal(src, tgt, srcIsCircle, tgtIsCircle, fanIdx = 0, fanCoun
 
   let points;
   if (verticalFirst) {
+    // Primary travel is vertical — fan by offsetting X (perpendicular)
     const exitY = dy > 0 ? src.y + src.h : src.y;
     const enterY = dy > 0 ? tgt.y : tgt.y + tgt.h;
-    const midY = (exitY + enterY) / 2 + fanOffset;
+    const midY = (exitY + enterY) / 2;
+    const fanX = fanOffset; // shift horizontally
 
-    const srcAnchor = borderAnchor(src, scx, midY, srcIsCircle);
-    const tgtAnchor = borderAnchor(tgt, tcx, midY, tgtIsCircle);
+    const srcAnchor = borderAnchor(src, scx + fanX, midY, srcIsCircle);
+    const tgtAnchor = borderAnchor(tgt, tcx + fanX, midY, tgtIsCircle);
     points = [
       srcAnchor,
       { x: srcAnchor.x, y: midY },
@@ -621,12 +616,14 @@ function routeOrthogonal(src, tgt, srcIsCircle, tgtIsCircle, fanIdx = 0, fanCoun
       tgtAnchor,
     ];
   } else {
+    // Primary travel is horizontal — fan by offsetting Y (perpendicular)
     const exitX = dx > 0 ? src.x + src.w : src.x;
     const enterX = dx > 0 ? tgt.x : tgt.x + tgt.w;
-    const midX = (exitX + enterX) / 2 + fanOffset;
+    const midX = (exitX + enterX) / 2;
+    const fanY = fanOffset; // shift vertically
 
-    const srcAnchor = borderAnchor(src, midX, scy, srcIsCircle);
-    const tgtAnchor = borderAnchor(tgt, midX, tcy, tgtIsCircle);
+    const srcAnchor = borderAnchor(src, midX, scy + fanY, srcIsCircle);
+    const tgtAnchor = borderAnchor(tgt, midX, tcy + fanY, tgtIsCircle);
     points = [
       srcAnchor,
       { x: midX, y: srcAnchor.y },
@@ -679,6 +676,142 @@ async function main() {
 
   writeFileSync(outPath, svg);
   console.log(`Written: ${outPath} (${(svg.length / 1024).toFixed(1)} KB)`);
+
+  // Also export draw.io XML
+  const drawioPath = outPath.replace(/\.svg$/, '.drawio');
+  const drawioXml = renderDrawio(laid, compartments, edges);
+  writeFileSync(drawioPath, drawioXml);
+  console.log(`Written: ${drawioPath} (${(drawioXml.length / 1024).toFixed(1)} KB)`);
+}
+
+// ─── Draw.io (mxGraph XML) exporter ──────────────────────────────────────────
+
+function renderDrawio(layoutGraph, compartments, edges) {
+  const pad = 40;
+  let cellId = 2; // 0 and 1 are reserved for root and default parent
+
+  const nodePos = {};
+  const nodeCellIds = {};
+
+  const cells = [];
+
+  // Compartment backgrounds as parent containers
+  const compCellIds = {};
+  for (const comp of layoutGraph.children) {
+    const cx = (comp.x || 0) + pad;
+    const cy = (comp.y || 0) + pad;
+    const cd = compartments[comp.id];
+    const id = cellId++;
+    compCellIds[comp.id] = id;
+    cells.push(
+      `      <mxCell id="${id}" value="${escapeXml(cd.label)}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=${cd.fill};strokeColor=${cd.stroke};opacity=80;verticalAlign=top;fontStyle=1;fontSize=13;spacingTop=2;arcSize=8;" vertex="1" parent="1">` +
+      `\n        <mxGeometry x="${cx}" y="${cy}" width="${comp.width}" height="${comp.height}" as="geometry"/>` +
+      `\n      </mxCell>`
+    );
+  }
+
+  // Nodes
+  for (const comp of layoutGraph.children) {
+    const cx = (comp.x || 0) + pad;
+    const cy = (comp.y || 0) + pad;
+    const cd = compartments[comp.id];
+    if (!comp.children) continue;
+    for (const n of comp.children) {
+      const nx = cx + (n.x || 0);
+      const ny = cy + (n.y || 0);
+      const nid = n.id.split(".")[1];
+      const nodeData = cd.nodes[nid];
+      const isCircle = nodeData && nodeData.shape === "circle";
+      const fill = (nodeData && nodeData.fill) || "#ffffff";
+      const label = n.labels?.[0]?.text || nid;
+      const id = cellId++;
+      nodeCellIds[n.id] = id;
+      nodePos[n.id] = { x: nx, y: ny, w: n.width, h: n.height };
+
+      let style;
+      if (isCircle) {
+        style = `ellipse;whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=#666666;fontSize=11;`;
+      } else {
+        style = `rounded=1;whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=#666666;fontSize=12;arcSize=20;`;
+      }
+      cells.push(
+        `      <mxCell id="${id}" value="${escapeXml(label)}" style="${style}" vertex="1" parent="1">` +
+        `\n        <mxGeometry x="${nx}" y="${ny}" width="${n.width}" height="${n.height}" as="geometry"/>` +
+        `\n      </mxCell>`
+      );
+    }
+  }
+
+  // Build circle lookup
+  const isCircleNode = {};
+  for (const [cid, comp] of Object.entries(compartments)) {
+    for (const [nid, node] of Object.entries(comp.nodes)) {
+      isCircleNode[`${cid}.${nid}`] = node.shape === "circle";
+    }
+  }
+
+  // Pre-group cross-compartment edges for fanning
+  const crossCompGroups = {};
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    const srcComp = e.src.split(".")[0];
+    const tgtComp = e.tgt.split(".")[0];
+    if (srcComp !== tgtComp) {
+      const pairKey = [srcComp, tgtComp].sort().join("<->");
+      if (!crossCompGroups[pairKey]) crossCompGroups[pairKey] = [];
+      crossCompGroups[pairKey].push(i);
+    }
+  }
+  const crossCompFan = {};
+  for (const group of Object.values(crossCompGroups)) {
+    for (let j = 0; j < group.length; j++) {
+      crossCompFan[group[j]] = { idx: j, count: group.length };
+    }
+  }
+
+  // Edges
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    const srcId = nodeCellIds[e.src];
+    const tgtId = nodeCellIds[e.tgt];
+    if (!srcId || !tgtId) continue;
+
+    const id = cellId++;
+    const color = e.stroke;
+    let endArrow = "classic";
+    let startArrow = "none";
+    let dashed = e.dash ? "1" : "0";
+
+    if (e.arrowhead === "cf-one") {
+      endArrow = "dash"; // tee/inhibition
+    } else if (e.dash) {
+      endArrow = "oval";
+    } else if (e.bidir) {
+      endArrow = "classic";
+      startArrow = "classic";
+    }
+
+    const style = `edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=${color};strokeWidth=1.8;endArrow=${endArrow};startArrow=${startArrow};dashed=${dashed};`;
+
+    cells.push(
+      `      <mxCell id="${id}" style="${style}" edge="1" source="${srcId}" target="${tgtId}" parent="1">` +
+      `\n        <mxGeometry relative="1" as="geometry"/>` +
+      `\n      </mxCell>`
+    );
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<mxfile>
+  <diagram name="QSP Schematic">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+${cells.join("\n")}
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>`;
 }
 
 main().catch((err) => {

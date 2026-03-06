@@ -1,15 +1,20 @@
 study_interpretation: |
-  Sivagnanam et al. Table S5 reports densities of T helper subtypes (Th0, Th1, Th2, Th17) separately. The model lumps all CD4+Foxp3- T helpers into V_T.Th + V_T.Th_exh. Total Th density = Th0 (77) + Th1 (3) + Th2 (7) + Th17 (1) ≈ 88 cells/mm^2.
+  Sivagnanam et al. Table S5 reports densities of T helper subtypes separately. Th0
+  (77 cells/mm^2) is excluded because it represents undifferentiated bystander CD4+ cells
+  with no model equivalent — V_T.Th represents antigen-activated effector helpers only.
+  Functional Th density = Th1 (3) + Th2 (7) + Th17 (1) ≈ 11 cells/mm^2.
 key_assumptions:
 - |
-  Th0 + Th1 + Th2 + Th17 from mIHC correspond to V_T.Th + V_T.Th_exh (all non-Treg CD4+ T cells).
+  Th0 excluded from sum. V_T.Th + V_T.Th_exh maps to functional/differentiated Th subtypes
+  (Th1 + Th2 + Th17), not the undifferentiated Th0 bystander pool.
 - Th subtypes are sampled independently from lognormal distributions and summed.
-- |
-  Th0 dominates (~88% of total Th density), so the sum is relatively insensitive to the minor subtypes.
 key_study_limitations:
 - |
   Th17 has Q1=0 in Table S5; a floor of 0.5 cells/mm^2 was used for lognormal parameterization.
 - Some CD4+ T cells may not fit cleanly into Th0/1/2/17 categories.
+- |
+  Excluding Th0 is a modeling choice based on the absence of a bystander CD4+ species.
+  Alternative model structures with a Th0 pool would include it.
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -47,7 +52,9 @@ observable:
     source_tag:
   inputs: []
   support: positive
-  mapping_rationale: Sum of Th0+Th1+Th2+Th17 from mIHC maps to (V_T.Th + V_T.Th_exh) / tumor_area.
+  mapping_rationale: |
+    Sum of functional Th subtypes (Th1+Th2+Th17, excluding Th0 bystanders) maps to
+    (V_T.Th + V_T.Th_exh) / tumor_area. Th0 excluded — no model equivalent.
   experimental_denominator: mm^2 of tumor tissue section
   model_denominator_species:
   - V_T.C1
@@ -78,10 +85,10 @@ scenario:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
   median:
-  - 109.74
+  - 17.02
   ci95:
-  - - 22.91
-    - 649.44
+  - - 2.44
+    - 193.85
   units: cell / millimeter**2
   sample_size: 113
   sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
@@ -284,11 +291,11 @@ empirical_data:
             sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
             mu = np.log(med.magnitude)
             return rng.lognormal(mu, sigma, n) * med.units
-        th0 = sample_ln(inputs['th0_density_median'], inputs['th0_density_q1'], inputs['th0_density_q3'])
+        # Th0 excluded: bystander CD4+ with no model equivalent (V_T.Th = activated effectors only)
         th1 = sample_ln(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'])
         th2 = sample_ln(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'])
         th17 = sample_ln(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
-        total = th0 + th1 + th2 + th17
+        total = th1 + th2 + th17
         return {
             'median_obs': np.median(total),
             'ci95_lower': np.percentile(total, 2.5),

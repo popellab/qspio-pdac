@@ -6,6 +6,61 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-06 11:30 — Multi-scenario SBI: index_values bug fix, theta alignment, 1000-sim run
+
+Consolidated `sbi_workflow.py` into a proper multi-scenario joint inference pipeline. Four scenarios now share the same theta draws (baseline_no_treatment, clinical_progression, gvax_neoadjuvant_zheng2022, gvax_nivo_neoadjuvant_zheng2022) with per-scenario observables concatenated for NPE training (44 total: 28 baseline + 1 clinical + 6 GVAX + 9 GVAX+nivo).
+
+**Critical bug found and fixed**: All 14 GVAX/GVAX+nivo calibration target YAMLs had empty `index_values` fields. The wrapper code in `yaml_loader.py` defaults `_target_t = 0.0` when `index_values` is empty, so treatment observables were being evaluated at t=0 (initial conditions) instead of day 21. This made GVAX and GVAX+nivo cd4_pct values bit-for-bit identical — they were both just reading diagnosis state. Added `index_values: [21.0]`, `index_unit: day`, `index_type: time` to all 14 files. The cd8_fold_increase target already had index_values set, which is how the bug was confirmed.
+
+**Theta alignment fix**: The previous 200-sim run had 48% joint NaN rate because baseline sampled 200 from a 4000-sim pool (different theta indices) while treatment scenarios generated fresh 200 with seed=2025. Bumped MODEL_VERSION to `multi_scenario_v2` to force all pools empty, ensuring identical theta draws across scenarios. Result: NaN rate dropped to 31% (687/1000 survived), matching the expected ~28% from evolve_to_diagnosis failures.
+
+**1000-sim results**: D² = 79.1 (higher than the 200-sim D² = 30.6 — more stable prior predictive estimates reveal larger true coverage gaps). Top misspec drivers: treg_density_baseline (16.3), cd4_pct_nonLA_gvax_nivo_d21 (15.7), cd4_pct_nonLA_gvax_d21 (13.4). R² improved substantially with 619 training samples vs 94: median R² = 0.044 (was -0.14), best k_M2_pol (0.357). Local calibration analysis shows 12 params lose R² near observed data — structural identifiability, not data volume, is the bottleneck. Also fixed a brittle Parquet batch counting bug in `hpc_job_manager.py` where the HPC login wrapper's `go.sh` injected error text into stdout, breaking `isdigit()` parsing.
+
+---
+
+## 2026-03-05 17:15 — Misspecification assessment: more data, not more structure
+
+### Verdict
+
+No strong structural misspecification. 28/28 prior predictive, 26/28 posterior predictive, zero structural conflicts, zero dead targets. The two marginal misses (`cdc1_density_baseline`, `mdsc_density`) are both sensitive to parameters and not competing with other targets — addressable without model changes.
+
+The soft signals are about **identifiability**, not fidelity: effective rank 5.4/28, 13/30 sloppy directions, median R² = 0.095. The model can explain the data, but many parameter combinations explain it equally well. The 27.8% NaN rate is benign — those draws just don't evolve to tumor diameter within 10 years, not crashes.
+
+### Next step: more data, not more structure
+
+Adding mechanisms (infiltration rate rework, etc.) would increase parameter count and worsen the degeneracy. The constraint bottleneck is that all 28 current targets are baseline diagnosis snapshots — they can't distinguish parameters with similar steady-state effects but different dynamic or treatment-response signatures.
+
+Priority data sources to break degeneracies:
+1. **Multi-scenario calibration** — `gvax_nivo_neoadjuvant_zheng2022` targets constrain treatment-response parameters that are invisible at baseline. Infrastructure already exists (`multi_scenario_sbi_workflow.py`).
+2. **Temporal targets** — even 2-3 longitudinal observations (tumor growth rate, immune infiltrate kinetics) would constrain dynamics parameters (`k_C1_growth`, `k_C1_death`, infiltration rates) that are currently sloppy in a single snapshot.
+3. **Conditional/ratio targets** — observations that constrain relationships between observables under specific conditions would break the correlated degeneracies in the coupling matrix.
+
+Model structure changes should wait until multi-scenario SBI reveals genuine structural conflicts (targets that compete across scenarios).
+
+---
+
+## 2026-03-05 16:30 — SBI workflow: posterior-based misspec diagnostics + local SBC calibration
+
+### Changes
+
+Overhauled `sbi_workflow.py` diagnostics (v6 → v7). The old step 3b computed a Jacobian via OLS on *prior* samples and used unsigned cosine similarity for conflict detection — both of which are unreliable for diagnosing structural misspecification (linearization is too far from the data, and raw coupling ignores which direction each target needs to move). Replaced with:
+
+1. **Posterior Jacobian (step 7e):** Moved Jacobian estimation from prior to posterior predictive samples. The OLS is now computed in the posterior-concentrated region, giving a local linearization where it matters. Conflict detection uses residual-direction-aware cosine similarity (from `misspec_diagnostic.py`): Jacobian rows are sign-flipped by whether the posterior median overshoots or undershoots each target, so conflicts are only flagged when two targets genuinely need parameters to move in opposite directions. Dead-target threshold raised from 0.01 to 0.05.
+
+2. **Local SBC calibration (step 5b):** Standard SBC/recovery averages over the prior — but we only care about NPE accuracy near our actual observation. New section filters test observations to the closest 20% (by Euclidean distance in copula space) and re-runs R² recovery, z-score contraction, and `sbi_calibration_ecdf` on that local subset. Side-by-side comparison table flags parameters whose calibration degrades near the data.
+
+### Run results (v7, tier 1, 4000 sims → 2889 after 27.8% NaN filter)
+
+Prior predictive: 28/28 targets within 90% CI (no structural unreachability), but joint D² = 52.4 (+10.8σ) driven by `cancer_cell_density_baseline` (14.5) and `stromal_fraction` (13.5). Notably, `collagen1_protein_level` is no longer a top LOO driver — the ECM_density fix from earlier today resolved that ceiling.
+
+Posterior predictive: 26/28 in CI. Two marginal misses — `cdc1_density_baseline` (p=0.077, z=−3.11) and `mdsc_density` (p=0.056, z=−1.29). Both are MARGINAL (sensitive to params, no structural conflicts). Neither is dead or competing with other missed targets, so these are addressable through prior tuning or additional mechanism rather than fundamental model restructuring.
+
+Local vs global calibration: median R² drops slightly (0.095 → 0.046), 8 params degrade locally by >0.1 (led by `k_ECM_myCAF_sec`, `k_myCAF_prolif`). But SBC miscalibration actually *improves* locally (3 → 1 param with KS p<0.05), meaning the NPE's credible intervals are better calibrated near the real data than on average. Contraction is stable (0.136 → 0.127).
+
+Posterior Jacobian: effective rank 5.4/28, 13/30 sloppy directions. `N_IL2_CD8` dominates sensitivity for 4 of top 5 observables. The 15 boundary pile-ups (100% at boundary for `cd4_helper_density`, `cd8_treg_ratio`, etc.) indicate the copula transform struggles with the concentrated posterior — worth investigating alternative transforms.
+
+---
+
 ## 2026-03-05 — ECM_density structural ceiling on collagen fold-change
 
 ### Problem

@@ -5,25 +5,11 @@ direction: right
 
 # ========= COMPARTMENTS AS CONTAINERS =========
 
-peripheral: Peripheral {
-  style.fill: "#e8e8e8"
-  style.stroke: "#999999"
-  direction: right
-
-  nTCD8: nTCD8
-  nTCD4: nTCD4
-  Teff: Teff
-  Th: Th
-  Treg: Treg
-}
-
-central: Central {
+blood: Blood {
   style.fill: "#fce8e8"
   style.stroke: "#cc4444"
   direction: right
 
-  nTCD8: nTCD8
-  nTCD4: nTCD4
   Th: Th
   Treg: Treg
   Teff: Teff
@@ -36,10 +22,8 @@ dln: Primary dLNs {
   direction: down
 
   nTCD8: nTCD8
-  aCD8: aTCD8
   Teff: Teff
   nTCD4: nTCD4
-  aCD4: aTCD4
   Treg: Treg
   Th: Th
   IL2: IL-2 {shape: circle}
@@ -109,25 +93,23 @@ injection: Intradermal Injection {
   mAPC: mAPC
 }
 
-# ========= PERIPHERAL <-> CENTRAL =========
-peripheral.nTCD8 <-> central.nTCD8: {style.stroke: "#9933cc"}
-peripheral.nTCD4 <-> central.nTCD4: {style.stroke: "#9933cc"}
-peripheral.Th <-> central.Th: {style.stroke: "#9933cc"}
-peripheral.Treg <-> central.Treg: {style.stroke: "#9933cc"}
-peripheral.Teff <-> central.Teff: {style.stroke: "#9933cc"}
+# ========= BLOOD INTERNAL =========
+blood.Cy -> blood.Treg: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+blood.Cy -> blood.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
 
-# ========= CENTRAL <-> dLN =========
-# Naive T cells route central <-> dLN (not peripheral <-> dLN)
-central.nTCD4 <-> dln.nTCD4: {style.stroke: "#9933cc"}
-central.nTCD8 <-> dln.nTCD8: {style.stroke: "#9933cc"}
+# ========= BLOOD <-> dLN =========
 
 # ========= dLN INTERNAL =========
-dln.nTCD8 -> dln.aCD8: {style.stroke: "#3366cc"}
-dln.aCD8 -> dln.Teff: {style.stroke: "#3366cc"}
-dln.nTCD4 -> dln.aCD4: {style.stroke: "#3366cc"}
-dln.aCD4 -> dln.Treg: {style.stroke: "#3366cc"}
-dln.aCD4 -> dln.Th: {style.stroke: "#3366cc"}
-dln.aCD4 -> dln.IL2: {style.stroke: "#3366cc"}
+dln.nTCD8 -> dln.Teff: {style.stroke: "#3366cc"}
+dln.nTCD4 -> dln.Treg: {style.stroke: "#3366cc"}
+dln.nTCD4 -> dln.Th: {style.stroke: "#3366cc"}
+dln.nTCD4 -> dln.IL2: {style.stroke: "#3366cc"}
 # IL-2 modulates T cell expansion
 dln.IL2 -> dln.Treg: {style.stroke: "#009688"; style.stroke-dash: 3}
 dln.IL2 -> dln.Teff: {style.stroke: "#009688"; style.stroke-dash: 3}
@@ -135,15 +117,15 @@ dln.IL2 -> dln.Teff: {style.stroke: "#009688"; style.stroke-dash: 3}
 dln.mcDC1 -> dln.nTCD8: {style.stroke: "#009688"; style.stroke-dash: 3}
 dln.mcDC2 -> dln.nTCD4: {style.stroke: "#009688"; style.stroke-dash: 3}
 
-# ========= dLN -> CENTRAL =========
-dln.Teff -> central.Teff: {style.stroke: "#3366cc"}
-dln.Treg -> central.Treg: {style.stroke: "#3366cc"}
-dln.Th -> central.Th: {style.stroke: "#3366cc"}
+# ========= dLN -> BLOOD =========
+dln.Teff -> blood.Teff: {style.stroke: "#3366cc"}
+dln.Treg -> blood.Treg: {style.stroke: "#3366cc"}
+dln.Th -> blood.Th: {style.stroke: "#3366cc"}
 
-# ========= CENTRAL -> TUMOR =========
-central.Th -> tumor.Th: {style.stroke: "#3366cc"}
-central.Treg -> tumor.Treg: {style.stroke: "#3366cc"}
-central.Teff -> tumor.Teff: {style.stroke: "#3366cc"}
+# ========= BLOOD -> TUMOR =========
+blood.Th -> tumor.Th: {style.stroke: "#3366cc"}
+blood.Treg -> tumor.Treg: {style.stroke: "#3366cc"}
+blood.Teff -> tumor.Teff: {style.stroke: "#3366cc"}
 
 # ========= TUMOR: Immune signaling =========
 tumor.IFNg -> tumor.PDL1: {style.stroke: "#3366cc"}
@@ -233,7 +215,7 @@ tumor.IL6 -> tumor.MDSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.IL6 -> tumor.M2: {style.stroke: "#009688"; style.stroke-dash: 3}
 
 # ========= CYCLOPHOSPHAMIDE =========
-central.Cy -> tumor.Treg: {
+blood.Cy -> tumor.Treg: {
   style.stroke: "#cc3333"
   target-arrowhead.shape: cf-one
 }
@@ -246,49 +228,3 @@ injection.GMCSF -> injection.APC: {style.stroke: "#009688"; style.stroke-dash: 3
 injection.GMCSF -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
 injection.P1 -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
 injection.mAPC -> dln.mcDC2: {style.stroke: "#3366cc"}
-
-# ========= LEGEND =========
-legend: Legend {
-  style.fill: "#f9f9f9"
-  style.stroke: "#cccccc"
-  direction: right
-
-  node_shapes: Node Shapes {
-    style.fill: "#f0f0f0"
-    style.stroke: "#cccccc"
-    direction: down
-
-    rect_example: Cell Population {
-      style.fill: "#ffffff"
-      style.stroke: "#555555"
-    }
-    circle_example: Signaling Molecule {
-      shape: circle
-      style.fill: "#ffffff"
-      style.stroke: "#555555"
-    }
-  }
-
-  edge_types: Edge Colors {
-    style.fill: "#f0f0f0"
-    style.stroke: "#cccccc"
-    direction: down
-
-    act_src: Activation (→) {style.fill: "#ddeeff"; style.stroke: "#3366cc"}
-    act_dst: (blue) {style.fill: "#ddeeff"; style.stroke: "#3366cc"}
-    inh_src: Inhibition (⊣) {style.fill: "#ffdddd"; style.stroke: "#cc3333"}
-    inh_dst: (red) {style.fill: "#ffdddd"; style.stroke: "#cc3333"}
-    bidir_src: Bidirectional (↔) {style.fill: "#eeddff"; style.stroke: "#9933cc"}
-    bidir_dst: (purple) {style.fill: "#eeddff"; style.stroke: "#9933cc"}
-    mod_src: Modulation (○) {style.fill: "#ddf5f3"; style.stroke: "#009688"}
-    mod_dst: (teal dashed) {style.fill: "#ddf5f3"; style.stroke: "#009688"}
-    pass_src: Passive (—) {style.fill: "#eeeeee"; style.stroke: "#999999"}
-    pass_dst: (gray) {style.fill: "#eeeeee"; style.stroke: "#999999"}
-  }
-
-  edge_types.act_src -> edge_types.act_dst: {style.stroke: "#3366cc"}
-  edge_types.inh_src -> edge_types.inh_dst: {style.stroke: "#cc3333"; target-arrowhead.shape: cf-one}
-  edge_types.bidir_src <-> edge_types.bidir_dst: {style.stroke: "#9933cc"}
-  edge_types.mod_src -> edge_types.mod_dst: {style.stroke: "#009688"; style.stroke-dash: 3}
-  edge_types.pass_src -- edge_types.pass_dst: {style.stroke: "#999999"}
-}

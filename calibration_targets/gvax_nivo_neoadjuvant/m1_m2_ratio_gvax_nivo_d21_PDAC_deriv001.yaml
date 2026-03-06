@@ -93,8 +93,9 @@ empirical_data:
   sample_size_rationale: |
     n=10 corresponds to the GVAX+nivolumab arm (Arm B) of NCT02451982 as reported in Li et al. 2022. Data points were pooled across OS <2y (n=3) and OS >2y (n=7) subgroups.
   index_values:
-  index_unit:
-  index_type:
+  - 21.0
+  index_unit: day
+  index_type: time
   inputs:
   - name: m1_m2_ratio_median
     value: 0.3

@@ -6,7 +6,7 @@ scenario_context: |
 # Simulation configuration
 sim_config:
   start_time: 0
-  stop_time: 21  # Surgery at day 21
+  stop_time: 30  # Surgery at day 21; extended to 30 for solver stability through nivo stiff transient
   time_units: "day"
   solver: "sundials"
   abs_tolerance: 1.0e-9
@@ -18,7 +18,7 @@ sim_config:
 dosing:
   drugs: ["GVAX", "nivolumab"]
   # Override defaults from schedule_dosing.m
-  GVAX_dose: 5e8  # cells
+  GVAX_dose: 5.0e+8  # cells
   GVAX_schedule: [7, 0, 1]  # [start, interval, repeat] - single dose
   nivolumab_dose: 3.43  # mg/kg (240mg / 70kg)
   nivolumab_schedule: [7, 0, 1]  # single dose

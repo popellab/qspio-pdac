@@ -1,8 +1,8 @@
 study_interpretation: |
-  Li et al. (Cancer Cell 2022) performed mIHC on resected PDAC tumors from patients treated with neoadjuvant GVAX in a randomized platform trial (NCT02451982). Figure 2E reports CD8 T cells as percentage of all nucleated cells in non-LA tumor ROIs. Data points were digitized from the Arm A (GVAX) columns (n=9), pooling OS <2y and OS >2y subgroups.
+  Li et al. (Cancer Cell 2022) performed mIHC on resected PDAC tumors from patients treated with neoadjuvant GVAX in a randomized platform trial (NCT02451982). Figure S3H reports CD4+ T cells (all) as percentage of all nucleated cells in non-LA tumor ROIs. Data points were digitized from the Arm A (GVAX) columns (n=9), pooling OS <2y and OS >2y subgroups.
 key_assumptions:
 - |
-  mIHC CD8 T cells classification corresponds to the model species V_T.CD8, V_T.CD8_exh.
+  mIHC CD4+ T cells (all) classification corresponds to the model species V_T.Th, V_T.Th_exh, V_T.Treg.
 - |
   OS <2y and OS >2y subgroups were pooled as the QSP model does not condition on survival outcome.
 - |
@@ -17,7 +17,7 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        numerator = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
+        numerator = species_dict['V_T.Th'] + species_dict['V_T.Th_exh'] + species_dict['V_T.Treg']
         total = species_dict['V_T.C1'] + species_dict['V_T.C_x'] + species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh'] + species_dict['V_T.Th'] + species_dict['V_T.Th_exh'] + species_dict['V_T.Treg'] + species_dict['V_T.Mac_M1'] + species_dict['V_T.Mac_M2'] + species_dict['V_T.MDSC'] + species_dict['V_T.cDC1'] + species_dict['V_T.cDC2'] + species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2'] + species_dict['V_T.iCAF'] + species_dict['V_T.myCAF'] + species_dict['V_T.apCAF'] + species_dict['V_T.qPSC']
         fraction = (numerator / total).to('dimensionless')
         return fraction
@@ -45,7 +45,7 @@ observable:
   inputs: []
   support: unit_interval
   mapping_rationale: |
-    Total CD8+ T cells (effector + exhausted) as fraction of all nucleated cells in non-LA tumor. mIHC pan-CD8 staining detects both active and exhausted CD8+ T cells.
+    All CD4+ T cells (helper + exhausted helper + Treg) as fraction of all nucleated cells. mIHC CD4 staining detects all CD4+ populations.
   experimental_denominator: All nucleated cells in non-LA tumor ROI (mIHC)
   model_denominator_species:
   - V_T.C1
@@ -97,149 +97,150 @@ scenario:
       Irradiated GM-CSF-secreting allogeneic PDAC vaccine (GVAX) administered in the neoadjuvant setting, followed by pancreaticoduodenectomy approximately 2 weeks later.
 empirical_data:
   median:
-  - 0.0804
+  - 0.0549
   ci95:
-  - - 0.0207
-    - 0.1123
+  - - 0.0267
+    - 0.0658
   units: dimensionless
   sample_size: 9
   sample_size_rationale: |
     n=9 from Arm A (GVAX) of NCT02451982. Pooled across OS <2y and OS >2y subgroups.
   index_values:
-  index_unit:
-  index_type:
+  - 21.0
+  index_unit: day
+  index_type: time
   inputs:
   - name: val_01
-    value: 0.0107
+    value: 0.0219
     units: dimensionless
     description: Patient 1 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 1.07% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 2.19% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_02
-    value: 0.0207
+    value: 0.0267
     units: dimensionless
     description: Patient 2 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 2.07% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 2.67% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_03
-    value: 0.0232
+    value: 0.0432
     units: dimensionless
     description: Patient 3 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 2.32% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 4.32% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_04
-    value: 0.0795
+    value: 0.0545
     units: dimensionless
     description: Patient 4 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 7.95% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 5.45% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_05
-    value: 0.0804
+    value: 0.0549
     units: dimensionless
     description: Patient 5 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 8.04% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 5.49% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_06
-    value: 0.0838
+    value: 0.0592
     units: dimensionless
     description: Patient 6 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 8.38% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 5.92% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_07
-    value: 0.1022
+    value: 0.0609
     units: dimensionless
     description: Patient 7 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 10.22% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 6.09% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_08
-    value: 0.1123
+    value: 0.0658
     units: dimensionless
     description: Patient 8 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 11.23% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 6.58% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
     dispersion_type_rationale:
   - name: val_09
-    value: 0.1493
+    value: 0.0971
     units: dimensionless
     description: Patient 9 value (fraction of all nucleated cells)
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
-    value_location: Figure 2E, GVAX arm, non-LA tumor
-    value_snippet: CD8 T cells = 14.93% of all cells
+    value_location: Figure S3H, GVAX arm, non-LA tumor
+    value_snippet: CD4+ T cells (all) = 9.71% of all cells
     input_type: inferred_estimate
     conversion_formula:
     source_type: figure
-    figure_id: Figure 2E
+    figure_id: Figure S3H
     extraction_method: manual
     extraction_notes:
     dispersion_type:
@@ -266,7 +267,7 @@ primary_data_source:
   year: 2022
   doi: 10.1016/j.ccell.2022.10.001
 secondary_data_sources: []
-calibration_target_id: cd8_pct_nonLA_gvax_d21
+calibration_target_id: cd4_pct_nonLA_gvax_d21
 cancer_type: PDAC
 tags:
 - ai-generated

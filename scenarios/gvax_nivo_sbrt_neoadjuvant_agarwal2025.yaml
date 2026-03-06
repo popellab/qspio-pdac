@@ -22,7 +22,7 @@ dosing:
   drugs: ["GVAX", "nivolumab", "cyclophosphamide"]
   # Cycle 1: day 0 (Cy day -1, nivo day 0, GVAX day 1 — approximate as day 0)
   # Cycle 2: day 21
-  GVAX_dose: 5e8  # cells (same as Zheng 2022 protocol)
+  GVAX_dose: 5.0e+8  # cells (same as Zheng 2022 protocol)
   GVAX_schedule: [0, 21, 2]  # [start, interval, repeat] - 2 doses, 3 weeks apart
   nivolumab_dose: 3.43  # mg/kg (240mg / 70kg)
   nivolumab_schedule: [0, 21, 2]  # 2 doses, 3 weeks apart

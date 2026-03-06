@@ -8,7 +8,7 @@ scenario_context: |
 # Simulation configuration
 sim_config:
   start_time: 0
-  stop_time: 90  # 90 days to capture clinical progression endpoints
+  stop_time: 365  # 1 year to capture full natural history trajectory
   time_units: "day"
   solver: "sundials"
   abs_tolerance: 1.0e-9
@@ -29,7 +29,7 @@ test_statistics: "scenarios/test_statistics/clinical_outcomes.csv"
 # Notes
 notes: |
   Clinical progression scenario designed for DKL surrogate training and SBI.
-  Simulates 90 days to capture:
+  Simulates 365 days to capture:
   - RECIST-style response metrics (best % change, time to progression)
   - Tumor volume at multiple timepoints (d30, d60, d90)
   - Progression-free survival / tumor doubling time

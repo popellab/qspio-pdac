@@ -67,8 +67,12 @@ observable:
   - V_T.Th
   - V_T.Th_exh
   unmodeled_denominator_components: |
-    None; experimental denominator is all CD4+ T cells in tumor stroma,
-    represented by V_T.Treg + V_T.Th + V_T.Th_exh.
+    Experimental CD4+ denominator includes undifferentiated/bystander CD4+ T cells
+    (Th0-like) that have no model equivalent. Sivagnanam data suggests Th0 comprises
+    ~75% of CD4+ T cells in PDAC TME. The model denominator (V_T.Treg + V_T.Th +
+    V_T.Th_exh) only includes activated/functional CD4+ subsets, so the model's Treg
+    fraction will be systematically higher than this target. This target serves as a
+    soft lower bound rather than an exact calibration point.
   aggregation:
 
 experimental_context:

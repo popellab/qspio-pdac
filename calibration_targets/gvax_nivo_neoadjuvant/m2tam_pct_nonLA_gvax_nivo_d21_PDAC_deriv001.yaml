@@ -106,8 +106,9 @@ empirical_data:
   sample_size_rationale: |
     n=10 from Arm B (GVAX+nivolumab) of NCT02451982. Pooled across OS <2y and OS >2y subgroups.
   index_values:
-  index_unit:
-  index_type:
+  - 21.0
+  index_unit: day
+  index_type: time
   inputs:
   - name: val_01
     value: 0.0001
