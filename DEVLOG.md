@@ -6,6 +6,34 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-08 01:30 — LLM expert panel elicitation + full misspec detection run (4000 sims)
+
+### Persona-based elicitation for diverse expert estimates
+
+Initial LLM elicitations (v1, v2) were too consistent — same model, same prompt, same internalized knowledge. Created `scenarios/llm_elicitation_prompt_personas.md` with a `{PERSONA}` placeholder and explicit instructions requiring step-by-step quantitative derivation from anchor quantities. Eight personas: GI pathologist, tumor immunologist, stromal biologist, myeloid biologist, clinical oncologist, systems biologist, comparative oncologist, single-cell researcher. Each persona description emphasizes different expertise biases (e.g., "myeloid biologist who tends to estimate higher myeloid cell densities than T cell-focused researchers").
+
+Generated v3–v10 via `scripts/generate_llm_elicitations.sh`, then aggregated with `scripts/aggregate_llm_elicitations.py` — samples 10,000 from each expert's implied distribution (lognormal for positive quantities, logit-normal for fractions), pools all 100,000 draws, takes median and 2.5/97.5 percentiles. Result: `scenarios/llm_elicited_consensus.csv` with 27 observables from 10 experts. Good diversity on key quantities: e.g., single-cell researcher estimated higher cDC1/apCAF fractions than pathologist, myeloid biologist pushed TAM density higher.
+
+### Misspec detection results (4000 sims, full pipeline)
+
+Updated `sbi_workflow.py` so `MISSPEC_DETECTION_MODE=True` swaps *all* real data references — not just diagnostic comparisons but also NPE conditioning (posterior sampling). No real calibration targets appear anywhere in the pipeline.
+
+**Prior predictive**: D²=41.7, self-reference null p=0.100 — borderline. Four stromal observables flagged: `psc_activation_ratio` (p=0.007), `cancer_cell_density_baseline` (p=0.004), `stromal_fraction` (p=0.005), `mycaf_fraction_of_caf` (p=0.012). All 27 observables within 90% marginal CI — prior is wide enough individually but shows joint tension.
+
+**Posterior predictive** (conditioned on LLM consensus): D²=3951, p=0.000, D²_post/D²_prior=94.6. 19/27 observables flagged. Top two drivers: `stromal_fraction` (influence=3583) and `cancer_cell_density_baseline` (influence=3579) — together 90% of total D². The model can cover LLM targets marginally under the prior, but once the NPE picks parameters to fit some observables, it creates massive tension on the stromal compartment.
+
+**Cross-validation with CMA-ES**: The same structural bottlenecks appeared in the earlier CMA-ES point-optimization (`workflows/misspec_diagnostic.py`) against real targets — `treg_fraction_cd4`, `collagen1_protein_level`, `total_til_density`, CAF subtypes all had |z|>2 residuals. Two independent methods (NPE posterior predictive + CMA-ES best-fit) converge on the same conclusion: the stromal compartment and Treg/CD4 balance are structurally coupled in ways that prevent joint calibration. The NPE's D² magnitude (3951) is likely inflated by posterior concentration, but the direction is real.
+
+**Self-reference null behavior**: At 130 sims the null was extremely heavy-tailed (D² out to 700, p=0.508 — test had no power). At 2552 sims the null tightened substantially (median 22.5, p=0.100). The heavy tail comes from pathological prior draws; more sims give a tighter bulk. Per-observable influence p-values were more informative than the aggregate D² throughout.
+
+NPE also improved with more data: top R² went from 0.097 (200 sims) → 0.614 (2000) → 0.741 (4000). Effective Jacobian rank 6.2/27 — only ~6 independent observable directions.
+
+### Next steps
+
+Structural fixes needed in the stromal compartment — the model can't simultaneously satisfy stromal fraction, cancer cell density, myCAF fraction, and PSC activation. These are the same observables CMA-ES couldn't fit. Need to investigate the coupling between `f_stroma_max`, ECM production, and cancer cell carrying capacity.
+
+---
+
 ## 2026-03-07 — Misspecification detection framework: resolve double-dipping, self-reference null for D²
 
 ### Problem: double-dipping in prior construction

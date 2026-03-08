@@ -41,12 +41,45 @@ from qsp_sbi.inference import (
     sbi_z_score_contraction,
     sbi_calibration_ecdf,
     sbi_loo_predictive_check,
+    sbi_self_reference_null,
     sbi_posterior_predictive_coverage,
     save_diagnostics,
 )
 from qsp_sbi.inference.data_processing import add_observation_noise
 from qsp_sbi.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
+
+
+def load_llm_elicited_targets(csv_path, observable_names):
+    """Load LLM-elicited targets and remap generic names to model observable names.
+
+    The elicitation prompt uses generic names (no author suffixes) to avoid
+    hinting at specific publications. This function maps them back.
+    """
+    # Mapping from elicited (generic) names → model observable names
+    NAME_REMAP = {
+        'cd8_exhausted_fraction': 'cd8_exhausted_fraction_shen2017',
+        'cd8_treg_ratio_alt': 'cd8_treg_ratio_golesworthy2022',
+        'treg_fraction_cd4_alt': 'treg_fraction_cd4_hiraoka2006',
+        'apcaf_fraction_of_caf_alt': 'apcaf_fraction_of_caf_elyada2019',
+    }
+    df = pd.read_csv(csv_path)
+    df['observable'] = df['observable'].replace(NAME_REMAP)
+
+    # Build dict keyed by observable name → estimate value
+    elicited = {}
+    for _, row in df.iterrows():
+        name = row['observable']
+        if name in observable_names:
+            elicited[name] = float(row['estimate'])
+
+    # Warn about missing observables
+    missing = set(observable_names) - set(elicited.keys())
+    if missing:
+        print(f"  WARNING: {len(missing)} observables not in LLM-elicited CSV: {missing}")
+
+    # Return as array in same order as observable_names
+    return np.array([elicited.get(name, np.nan) for name in observable_names])
 
 
 def participation_ratio(X):
@@ -99,16 +132,23 @@ PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
 PRCC_TIER = 1   # 1=top30, 2=top70, 3=all-significant, None=all
 TIER_CUTOFFS = {1: 30, 2: 70, 3: 112}  # cumulative rank thresholds
 
-NUM_TOTAL_SIMULATIONS = 200
+NUM_TOTAL_SIMULATIONS = 4000
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025
 SPLIT_SEED = 2027
 
-RUN_POSTERIOR_PREDICTIVE = False
+RUN_POSTERIOR_PREDICTIVE = True
+
+# Misspecification detection mode: use LLM-elicited targets instead of real data
+# for D² and LOO diagnostics. Real calibration targets are still used for NPE
+# training/test splits. This flag only swaps the "observed" reference point for
+# prior/posterior predictive checks, avoiding double-dipping.
+MISSPEC_DETECTION_MODE = True
+LLM_ELICITED_TARGETS_CSV = 'scenarios/llm_elicited_consensus.csv'
 
 N_PLOT_PARAMS = 20
-N_POSTERIOR_SIMS = 50
+N_POSTERIOR_SIMS = 500
 
 NPE_HIDDEN_FEATURES = 32
 NPE_NUM_TRANSFORMS = 3
@@ -348,6 +388,42 @@ obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsq
 obs_original = obs_original_all
 x_train_raw = x_train_raw_cat
 
+# --- Misspecification detection mode: swap diagnostic reference to LLM-elicited targets ---
+if MISSPEC_DETECTION_MODE:
+    print(f"\n  MISSPEC DETECTION MODE: using LLM-elicited targets for diagnostics")
+    # Strip scenario prefixes for lookup (multi-scenario uses 'scenario/observable')
+    obs_names_stripped = [n.split('/')[-1] for n in observable_names]
+    obs_llm_raw = load_llm_elicited_targets(LLM_ELICITED_TARGETS_CSV, obs_names_stripped)
+
+    # Copula-transform LLM values using the same per-scenario quantiles
+    obs_llm_transformed_parts = []
+    offset = 0
+    for scen_name in scenario_names:
+        meta = scenario_meta[scen_name]
+        n_obs_scen = len(meta['observable_names'])
+        llm_vals_scen = obs_llm_raw[offset:offset + n_obs_scen]
+        llm_transformed_scen = transform_to_normal_from_array(
+            llm_vals_scen[np.newaxis, :], meta['quantiles']
+        )[0]
+        obs_llm_transformed_parts.append(llm_transformed_scen)
+        offset += n_obs_scen
+    obs_diag_transformed = np.concatenate(obs_llm_transformed_parts)
+    obs_diag_raw = obs_llm_raw
+    obs_diag_original = {name: obs_llm_raw[i] for i, name in enumerate(observable_names)}
+
+    # In misspec mode, NPE conditioning also uses LLM targets (no real data at all)
+    obs_transformed = obs_diag_transformed
+    obs_transformed_tensor = torch.tensor(obs_diag_transformed, dtype=torch.float32).unsqueeze(0)
+
+    # Show comparison
+    print(f"  LLM-elicited vs real targets (first 5):")
+    for i in range(min(5, num_observables)):
+        print(f"    {observable_names[i]}: LLM={obs_llm_raw[i]:.3g}, real={obs_values_cat[i]:.3g}")
+else:
+    obs_diag_transformed = obs_transformed
+    obs_diag_raw = obs_values_cat
+    obs_diag_original = obs_original
+
 print(f"\n  Concatenated: {num_observables} observables across {n_scenarios} scenarios")
 print(f"  Parameters: {num_params}, Observables: {num_observables}")
 print(f"  Train: theta {theta_train.shape}, x {x_train.shape}")
@@ -365,7 +441,7 @@ print("  (Jacobian + misspec assessment uses posterior samples in step 7e.)\n")
 x_train_copula = x_train.numpy() if torch.is_tensor(x_train) else x_train
 
 loo_prior_df, fig_loo_prior = sbi_loo_predictive_check(
-    x_train_copula, obs_transformed, observable_names,
+    x_train_copula, obs_diag_transformed, observable_names,
 )
 fig_loo_prior.savefig(SAVE_DIR / 'loo_prior_predictive.png', dpi=150, bbox_inches='tight')
 plt.close(fig_loo_prior)
@@ -385,7 +461,7 @@ for _, row in loo_prior_df.head(5).iterrows():
 # Per-observable prior predictive histograms (raw simulator outputs vs observed)
 print("\n  Per-observable prior predictive coverage:")
 prior_pred_df, fig_prior_pred = sbi_posterior_predictive_coverage(
-    x_train_raw, obs_original, observable_names, log_scale=True
+    x_train_raw, obs_diag_original, observable_names, log_scale=True
 )
 fig_prior_pred.suptitle('Prior predictive coverage', fontsize=14)
 fig_prior_pred.savefig(SAVE_DIR / 'prior_predictive_coverage.png', dpi=150, bbox_inches='tight')
@@ -396,6 +472,28 @@ print(f"  {n_prior_in_ci}/{num_observables} observables within 90% prior predict
 for _, row in prior_pred_df[~prior_pred_df['in_90ci']].iterrows():
     print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
           f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
+
+# Self-reference null for prior predictive D²
+(SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
+print("\n  Self-reference null (no distributional assumptions):")
+sr_prior, fig_sr_prior = sbi_self_reference_null(
+    x_train_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
+)
+fig_sr_prior.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_prior.png',
+                     dpi=150, bbox_inches='tight')
+plt.close(fig_sr_prior)
+print(f"  D²_obs = {sr_prior['d2_obs']:.1f}, "
+      f"null median = {np.median(sr_prior['d2_null']):.1f}, "
+      f"empirical p = {sr_prior['p_value']:.3f}")
+n_flagged = int((sr_prior['influence_p_values']['p_value'] < 0.05).sum())
+if n_flagged > 0:
+    print(f"  {n_flagged} observables with influence exceeding null 95th pctl:")
+    for _, row in sr_prior['influence_p_values'].iterrows():
+        if row['p_value'] < 0.05:
+            print(f"    {row['observable']}: influence p = {row['p_value']:.3f}")
+sr_prior['influence_null'].to_csv(
+    SAVE_DIR / 'diagnostics' / 'self_reference_null_prior.csv', index=False
+)
 
 # ============================================================================
 # 4. TRAIN NPE
@@ -715,7 +813,7 @@ else:
     # --- 7b. Per-observable coverage ---
     print("\n  Per-observable posterior predictive coverage:")
     coverage_df, fig_coverage = sbi_posterior_predictive_coverage(
-        x_posterior_pred_clean, obs_original, observable_names, log_scale=True
+        x_posterior_pred_clean, obs_diag_original, observable_names, log_scale=True
     )
     fig_coverage.savefig(SAVE_DIR / 'posterior_predictive_coverage.png', dpi=150, bbox_inches='tight')
     plt.close(fig_coverage)
@@ -797,7 +895,7 @@ else:
         ax = axes_pp_t[k]
         prior_t = x_prior_transformed[:, k]
         post_t = x_post_transformed[:, k]
-        obs_t = obs_transformed[k]
+        obs_t = obs_diag_transformed[k]
 
         # Filter non-finite
         prior_t = prior_t[np.isfinite(prior_t)]
@@ -848,7 +946,7 @@ else:
         # Transformed space
         prior_t_k = x_prior_transformed[:, k]
         post_t_k = x_post_transformed[:, k]
-        obs_t_k = obs_transformed[k]
+        obs_t_k = obs_diag_transformed[k]
         prior_t_k = prior_t_k[np.isfinite(prior_t_k)]
         post_t_k = post_t_k[np.isfinite(post_t_k)]
 
@@ -914,7 +1012,7 @@ else:
     print(f"  Copula-transformed posterior predictive: {x_pp_copula.shape[0]} valid samples")
 
     loo_post_df, fig_loo_post = sbi_loo_predictive_check(
-        x_pp_copula, obs_transformed, observable_names,
+        x_pp_copula, obs_diag_transformed, observable_names,
     )
     fig_loo_post.savefig(SAVE_DIR / 'loo_posterior_predictive.png', dpi=150, bbox_inches='tight')
     plt.close(fig_loo_post)
@@ -923,15 +1021,44 @@ else:
     d2_post = loo_post_df['d_full'].iloc[0]
     chi2_p_post = 1 - sp_stats.chi2.cdf(d2_post, df=k_eff_post)
 
-    # --- 7d. Summary table ---
-    print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D\u00b2':>7s} {'\u03c7\u00b2 p':>8s}")
-    print(f"  {'-'*35} {'-'*6} {'-'*7} {'-'*8}")
-    print(f"  {'Prior predictive':<35s} {k_eff_prior:6.1f} {d2_prior:7.1f} {chi2_p_prior:8.3f}")
-    print(f"  {'Posterior predictive (actual sims)':<35s} {k_eff_post:6.1f} {d2_post:7.1f} {chi2_p_post:8.3f}")
-
     print(f"\n  Top 5 posterior misfit drivers:")
     for _, row in loo_post_df.head(5).iterrows():
         print(f"    {row['observable']}: influence = {row['influence']:.1f}")
+
+    # Self-reference null for posterior predictive D²
+    print("\n  Self-reference null (posterior predictive):")
+    sr_post, fig_sr_post = sbi_self_reference_null(
+        x_pp_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
+    )
+    fig_sr_post.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.png',
+                        dpi=150, bbox_inches='tight')
+    plt.close(fig_sr_post)
+    print(f"  D²_obs = {sr_post['d2_obs']:.1f}, "
+          f"null median = {np.median(sr_post['d2_null']):.1f}, "
+          f"empirical p = {sr_post['p_value']:.3f}")
+
+    # --- 7d. Summary table ---
+    print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D\u00b2':>7s} {'\u03c7\u00b2 p':>8s} {'emp. p':>8s}")
+    print(f"  {'-'*35} {'-'*6} {'-'*7} {'-'*8} {'-'*8}")
+    print(f"  {'Prior predictive':<35s} {k_eff_prior:6.1f} {d2_prior:7.1f} {chi2_p_prior:8.3f} {sr_prior['p_value']:8.3f}")
+    print(f"  {'Posterior predictive (actual sims)':<35s} {k_eff_post:6.1f} {d2_post:7.1f} {chi2_p_post:8.3f} {sr_post['p_value']:8.3f}")
+
+    # D² ratio: structural fraction of prior misfit
+    d2_ratio = d2_post / d2_prior if d2_prior > 0 else np.nan
+    print(f"  D²_post/D²_prior = {d2_ratio:.3f} "
+          f"({'mostly structural' if d2_ratio > 0.5 else 'mostly parametric'})")
+
+    n_flagged_post = int((sr_post['influence_p_values']['p_value'] < 0.05).sum())
+    if n_flagged_post > 0:
+        print(f"  {n_flagged_post} observables with influence exceeding null 95th pctl:")
+        for _, row in sr_post['influence_p_values'].iterrows():
+            if row['p_value'] < 0.05:
+                print(f"    {row['observable']}: influence p = {row['p_value']:.3f}")
+    else:
+        print("  No observables exceed null 95th pctl — no structural misspecification detected")
+    sr_post['influence_null'].to_csv(
+        SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.csv', index=False
+    )
 
     # --- 7e. POSTERIOR JACOBIAN + MISSPECIFICATION ASSESSMENT ---
     print("\n  " + "-" * 70)
