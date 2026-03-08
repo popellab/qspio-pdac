@@ -6,6 +6,91 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-07 — Misspecification detection framework: resolve double-dipping, self-reference null for D²
+
+### Problem: double-dipping in prior construction
+
+The Treg/Th fix (previous entry) exposed a fundamental workflow issue: we used prior predictive diagnostics to identify the Treg imbalance, tuned 5 parameters until the prior predictive looked good, then reported prior predictive coverage as if it validated the priors. This is textbook empirical Bayes — using the data twice. Betancourt: *"Allowing comparisons between the prior predictive distribution and any observed data to influence the development of the prior model is a form of empirical Bayes that uses the data twice."* Consequences: posterior credible intervals become too narrow (double-counting data influence), coverage degrades, and SBC can't detect it (our 0/30 miscalibrated result is meaningless if the prior was shaped by the same data).
+
+### Solution: LLM expert elicitation + posterior predictive D²
+
+Designed a three-phase workflow that cleanly separates domain knowledge from calibration data. **Phase 1** (structure validation): elicit hypothetical data and priors from an LLM expert panel (SHELF protocol via LLMs — reproducible, scalable, auditable). Use this synthetic data to detect and fix misspecification via posterior predictive D². No real data touched. **Phase 2**: calibrate to real data (first and only use). **Phase 3**: validate on held-out treatment targets (e.g., GVAX+nivo Zheng 2022).
+
+Key insight: **posterior predictive D²** (after calibrating to LLM-elicited data) is fundamentally stronger than prior predictive D² for misspecification detection. The posterior has used up parameter flexibility — any remaining discrepancy is unambiguously structural. LOO influence on posterior predictive identifies observables the model is actively trading off against each other, not just "hard to cover under the prior."
+
+### Self-reference null distribution (zero extra simulations)
+
+Instead of comparing D² to χ²(k_eff) (assumes normality, approximate k_eff), use the posterior predictive samples themselves as the null. Each x_i is what x_obs "would look like" if the model were correct. Compute D²_i for each, compare D²_obs to the distribution — pure empirical p-value, no distributional assumptions. Handles over-parameterization naturally: if excess parameters allow overfitting, both D²_obs and the null shift together, keeping the p-value calibrated. LOO bias correction via leave-one-out mean/covariance (still no extra simulations).
+
+### iCAF data conflict resolution
+
+Dropped Elyada 2019 iCAF fraction target (0.4435, scRNA-seq, n=6) in favor of Ogawa 2021 (0.284, protein IHC, n=215). Moved YAML to `calibration_targets/baseline_no_treatment/excluded/`. Reverted MODEL_VERSION from v4 back to v3 — the version bump was unnecessary since the config hash already changes with test stats CSV content. Reran 200-sim baseline: D² dropped 39.8 → 25.4, iCAF pair no longer dominates LOO. New top drivers: cDC1 density (5.2), CD8:Treg ratio (4.6), stromal fraction (4.2), MDSC density (4.2).
+
+Full framework documented in `notes/misspecification_detection_framework.md`.
+
+---
+
+## 2026-03-06 — Fix structural Treg/Th imbalance: apCAF conversion + proliferation asymmetry
+
+### Problem
+
+Treg/CD4+ fraction was ~0.97 in prior predictive (target: 0.34–0.44 from Hiraoka 2006 and Sivagnanam 2021). Tregs consumed nearly all CD4+ space, and `treg_density_baseline` was the #1 LOO influence driver (11.3), dominating the entire NPE. The model was structurally misspecified for Treg homeostasis.
+
+### Root cause analysis
+
+Traced Th cell scarcity through the full Th budget in the TME. Identified two compounding issues:
+
+1. **apCAF-mediated Th→Treg conversion was massively overpowered.** Three estimated parameters with no literature backing created an always-on, fast drain:
+   - `k_apCAF_Treg = 0.5/day` — 3.3× Th proliferation rate (0.15/day), 23× the TGFβ conversion rate (0.022/day). Elyada 2019 (the cited source) provides no rate constant.
+   - `K_apCAF_Treg = 1e6 cells` — saturated with modest apCAF counts
+   - `P1_50_apCAF = 1e-12 M` — effectively zero, reaction always on
+
+2. **Unjustified Treg proliferative advantage.** Treg had 8× the proliferative capacity of Th (rate × carrying capacity: 0.3×2e7 vs 0.15×5e6). Ki67+ data supports only ~1.3× rate difference.
+
+### Fixes applied
+
+**apCAF parameters** (all three were estimates with `derivedFrom: estimated`):
+- `k_apCAF_Treg`: 0.5 → 0.03/day (~1.5× TGFβ pathway, reflecting that apCAFs lack costimulatory molecules)
+- `K_apCAF_Treg`: 1e6 → 1e7 cells (Hill term saturates only when apCAFs are substantial)
+- `P1_50_apCAF`: 1e-12 → 1e-9 M (requires meaningful antigen for activation)
+
+**Treg proliferation** (Option 1 from earlier analysis):
+- `k_Treg_pro_tumor`: 0.3 → 0.2/day (Ki67+ supports ~1.3× Th, not 2×)
+- `rho_Treg_max`: 2e7 → 1e7 cells/mL (2× Th cap, not 4×)
+
+Updated `pdac_priors.csv` to match (new log-means for all five parameters).
+
+### Results — median simulation
+
+| Metric | Before | After apCAF fix | + Prolif fix | Target |
+|---|---|---|---|---|
+| Treg/CD4+ | ~0.97 | 0.82 | **0.63** | 0.34–0.44 |
+| Treg/CD3+ | ~0.24 | 0.18 | **0.075** | 0.05 |
+| CD8:Treg | ~2.2 | 4.3 | **11.8** | 3.7–5.4 |
+
+### Results — 200-sim prior predictive (baseline only, tier 1)
+
+**27/28 observables within 90% CI** (1 marginal miss: cdc1_density_baseline).
+
+Key improvements in prior predictive:
+- `treg_fraction_cd4` median: 0.97 → **0.51** (target 0.44)
+- `treg_density_baseline` median: 109 → **31.7** cells/mm² (target 13.9)
+- `cd4_helper_density` median: 1.2 → **27.0** cells/mm² (target 17.0)
+
+**LOO influence**: `treg_density_baseline` dropped from **#1 (11.3) → #17 (1.3)**. No longer dominates the NPE. New top tensions are cDC1 density (10.8) and iCAF fraction data conflict (10.7, two sources disagree: 28% vs 44%).
+
+### Literature review context
+
+Reviewed mechanisms for Treg homeostasis in PDAC TME. Key findings that informed the approach:
+- IFNg-driven Treg fragility (Overacre-Delgoffe 2017) — well-established but in melanoma (hot tumor); PDAC is IFNg-poor, so likely weak at baseline
+- IL-6 antagonism of Th→Treg (Kimura 2010) — would require Th17 species since Th17 is pro-tumorigenic in PDAC
+- Treg depletion paradoxically accelerates PDAC carcinogenesis (Zhang 2020, Cancer Discovery) — high Tregs may be partially correct for PDAC
+- apCAF-mediated conversion is a real but recently discovered mechanism; no quantitative rate data exists
+
+Decided against adding new mechanisms (Options 2-5) in favor of fixing clearly wrong parameter values first. The structural imbalance was dominated by three estimated parameters with no literature support, not missing biology.
+
+---
+
 ## 2026-03-06 11:30 — Multi-scenario SBI: index_values bug fix, theta alignment, 1000-sim run
 
 Consolidated `sbi_workflow.py` into a proper multi-scenario joint inference pipeline. Four scenarios now share the same theta draws (baseline_no_treatment, clinical_progression, gvax_neoadjuvant_zheng2022, gvax_nivo_neoadjuvant_zheng2022) with per-scenario observables concatenated for NPE training (44 total: 28 baseline + 1 clinical + 6 GVAX + 9 GVAX+nivo).

@@ -68,7 +68,7 @@ def participation_ratio(X):
 # 1. CONFIG + SETUP
 # ============================================================================
 
-MODEL_VERSION = 'multi_scenario_v2'
+MODEL_VERSION = 'multi_scenario_v3_apCAF_treg_fix'
 MODEL_DESCRIPTION = 'PDAC multi-scenario SBI: joint inference across N scenarios'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
@@ -80,15 +80,15 @@ SCENARIOS = {
     'baseline_no_treatment': {
         'calibration_targets': 'calibration_targets/baseline_no_treatment',
     },
-    'clinical_progression': {
-        'calibration_targets': 'calibration_targets/clinical_progression',
-    },
-    'gvax_neoadjuvant_zheng2022': {
-        'calibration_targets': 'calibration_targets/gvax_neoadjuvant',
-    },
-    'gvax_nivo_neoadjuvant_zheng2022': {
-        'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
-    },
+    # 'clinical_progression': {
+    #     'calibration_targets': 'calibration_targets/clinical_progression',
+    # },
+    # 'gvax_neoadjuvant_zheng2022': {
+    #     'calibration_targets': 'calibration_targets/gvax_neoadjuvant',
+    # },
+    # 'gvax_nivo_neoadjuvant_zheng2022': {
+    #     'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
+    # },
 }
 
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
@@ -99,7 +99,7 @@ PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
 PRCC_TIER = 1   # 1=top30, 2=top70, 3=all-significant, None=all
 TIER_CUTOFFS = {1: 30, 2: 70, 3: 112}  # cumulative rank thresholds
 
-NUM_TOTAL_SIMULATIONS = 1000
+NUM_TOTAL_SIMULATIONS = 200
 MAX_TASKS = 40
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025

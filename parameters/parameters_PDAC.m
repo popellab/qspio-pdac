@@ -1951,14 +1951,14 @@ params.k_Treg_death.Units = '1/day';
 params.k_Treg_death.Notes = 'Treg death rate - similar to conventional CD4+ for balanced homeostasis';
 params.k_Treg_death.derivedFrom = {};
 % Tumor-local Treg proliferation rate
-params.k_Treg_pro_tumor.Value = 0.3;
+params.k_Treg_pro_tumor.Value = 0.2;
 params.k_Treg_pro_tumor.Units = '1/day';
-params.k_Treg_pro_tumor.Notes = 'Tumor-local Treg proliferation rate. Tregs are highly proliferative in PDAC TME (Ki67+ 30-60%, implying 0.2-0.5/day). Logistic carrying capacity (rho_Treg_max * V_T) prevents unbounded growth. PMID: 28007400 (Balli 2017), PMID: 29089587 (Plitas 2016).';
+params.k_Treg_pro_tumor.Notes = 'Tumor-local Treg proliferation rate. Reduced from 0.3 to 0.2; Ki67+ data supports ~1.3x Th rate (Treg 30-60% vs Th 20-30%), not the previous 2x. PMID: 28007400 (Balli 2017), PMID: 29089587 (Plitas 2016).';
 params.k_Treg_pro_tumor.derivedFrom = {'PMID: 28007400', 'PMID: 29089587'};
 % Maximum Treg density in tumor (carrying capacity for tumor-local proliferation)
-params.rho_Treg_max.Value = 2e7;
+params.rho_Treg_max.Value = 1e7;
 params.rho_Treg_max.Units = 'cell/milliliter';
-params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Logistic carrying capacity K = rho_Treg_max * V_T (density-limited, grows with tumor). Estimated from IHC Treg densities in PDAC (50-500 cells/HPF, volumetric ~3e6-3e7 cells/mL). Increased from 1e7 to 2e7 to match Golesworthy 2022 CD8:Treg ratio ~3 in HR/MMR-intact PDAC.';
+params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Reduced from 2e7 to 1e7; no lit justification for 4x Th carrying capacity (5e6). 2x asymmetry retained since Tregs are modestly more abundant than effector Th in PDAC IHC data.';
 params.rho_Treg_max.derivedFrom = {};
 % Fraction of naturally-occurring Tregs
 params.f_nTreg.Value = 0.25;
@@ -2118,19 +2118,19 @@ params.k_P1_up_apCAF.Units = '1/(cell*day)';
 params.k_P1_up_apCAF.Notes = 'Antigen uptake rate by apCAFs. ~0.1x of k_up (14.4); less efficient than professional APCs (Elyada 2019 PMID: 31197017).';
 params.k_P1_up_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
-params.k_apCAF_Treg.Value = 0.5;
+params.k_apCAF_Treg.Value = 0.03;
 params.k_apCAF_Treg.Units = '1/day';
-params.k_apCAF_Treg.Notes = 'Max Th-to-Treg conversion rate via apCAF tolerogenic presentation (Elyada 2019 PMID: 31197017).';
+params.k_apCAF_Treg.Notes = 'Max Th-to-Treg conversion rate via apCAF tolerogenic presentation. Reduced from 0.5 to 0.03 (~1.5x TGFb pathway rate 0.022/day); apCAFs lack costimulatory molecules and are less efficient than professional APCs. Original 0.5 had no lit backing (Elyada 2019 PMID: 31197017).';
 params.k_apCAF_Treg.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
-params.K_apCAF_Treg.Value = 1e6;
+params.K_apCAF_Treg.Value = 1e7;
 params.K_apCAF_Treg.Units = 'cell';
-params.K_apCAF_Treg.Notes = 'Half-max apCAF count for saturation of tolerogenic Treg induction.';
+params.K_apCAF_Treg.Notes = 'Half-max apCAF count for saturation of tolerogenic Treg induction. Raised from 1e6 to 1e7 so Hill term only saturates when apCAFs are a substantial fraction of total CAFs (~1e7-1e8).';
 params.K_apCAF_Treg.derivedFrom = {'estimated'};
 
-params.P1_50_apCAF.Value = 1e-12;
+params.P1_50_apCAF.Value = 1e-9;
 params.P1_50_apCAF.Units = 'molarity';
-params.P1_50_apCAF.Notes = 'EC50 for antigen-dependent Treg induction by apCAFs.';
+params.P1_50_apCAF.Notes = 'EC50 for antigen-dependent Treg induction by apCAFs. Raised from 1e-12 to 1e-9 M; 1e-12 was effectively zero (always-on). 1e-9 M requires meaningful antigen levels for activation.';
 params.P1_50_apCAF.derivedFrom = {'estimated'};
 
 %% Th Tumor-Local Proliferation Parameters
