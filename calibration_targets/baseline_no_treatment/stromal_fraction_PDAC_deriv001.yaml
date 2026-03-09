@@ -26,146 +26,52 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        """Compute tumor stromal volume fraction from model species.
+        """Compute tumor stromal volume fraction using the model's own V_T.
 
-        Stromal fraction = (CAF volume + immune cell volume + ECM volume)
-                         / (cancer cell volume + CAF volume + immune volume + ECM volume)
+        Stromal fraction = 1 - cellularity = 1 - (cancer cell volume / V_T)
 
-        Cell volumes derived from spherical geometry using reference diameters.
-        ECM volume from ECM mass (mg) divided by hydrated tissue density (mg/mL).
+        Uses the model's V_T directly rather than reconstructing tumor volume
+        from species. This ensures the observable and model agree on tumor
+        volume — no separate ECM-to-volume conversion that could drift from
+        the V_T rule. The model's V_T already accounts for all cells, ECM
+        scaffold, and structured interstitium via its assembled volume rule.
         """
         import numpy as np
 
-        # Cancer cells
         C1 = species_dict['V_T.C1'].to('cell').magnitude
-
-        # CAF subtypes
-        iCAF = species_dict['V_T.iCAF'].to('cell').magnitude
-        myCAF = species_dict['V_T.myCAF'].to('cell').magnitude
-        apCAF = species_dict['V_T.apCAF'].to('cell').magnitude
-
-        # Lymphocyte-sized immune cells
-        CD8 = species_dict['V_T.CD8'].to('cell').magnitude
-        Th = species_dict['V_T.Th'].to('cell').magnitude
-        Treg = species_dict['V_T.Treg'].to('cell').magnitude
-        MDSC = species_dict['V_T.MDSC'].to('cell').magnitude
-        cDC1 = species_dict['V_T.cDC1'].to('cell').magnitude
-        cDC2 = species_dict['V_T.cDC2'].to('cell').magnitude
-
-        # Macrophages (larger)
-        Mac_M1 = species_dict['V_T.Mac_M1'].to('cell').magnitude
-        Mac_M2 = species_dict['V_T.Mac_M2'].to('cell').magnitude
-
-        # ECM mass
-        ECM = species_dict['V_T.ECM'].to('milligram').magnitude
-
-        # Cell volumes in mL (from constants, converted from µm³)
+        V_T = species_dict['V_T'].to('milliliter').magnitude
         vol_cancer = constants['vol_cancer_cell'].to('milliliter / cell').magnitude
-        vol_caf = constants['vol_CAF'].to('milliliter / cell').magnitude
-        vol_lymph = constants['vol_lymphocyte'].to('milliliter / cell').magnitude
-        vol_mac = constants['vol_macrophage'].to('milliliter / cell').magnitude
-        ecm_density = constants['ecm_tissue_density'].to('milligram / milliliter').magnitude
 
-        # Volume contributions (mL)
         cancer_vol = C1 * vol_cancer
-        caf_vol = (iCAF + myCAF + apCAF) * vol_caf
-        lymph_vol = (CD8 + Th + Treg + MDSC + cDC1 + cDC2) * vol_lymph
-        mac_vol = (Mac_M1 + Mac_M2) * vol_mac
-        ecm_vol = ECM / ecm_density
+        cellularity = np.where(V_T > 0, cancer_vol / V_T, np.nan)
+        stromal_frac = 1.0 - cellularity
 
-        stromal_vol = caf_vol + lymph_vol + mac_vol + ecm_vol
-        total_vol = cancer_vol + stromal_vol
-
-        stromal_frac = np.where(total_vol > 0, stromal_vol / total_vol, np.nan)
         return stromal_frac * ureg.dimensionless
   units: dimensionless
   species:
   - V_T.C1
-  - V_T.iCAF
-  - V_T.myCAF
-  - V_T.apCAF
-  - V_T.CD8
-  - V_T.Th
-  - V_T.Treg
-  - V_T.MDSC
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.Mac_M1
-  - V_T.Mac_M2
-  - V_T.ECM
+  - V_T
   constants:
   - name: vol_cancer_cell
     value: 2.572e-09
     units: milliliter / cell
     biological_basis: |
-      Spherical volume from pdac_cancer_cell_diameter = 17 µm: V = π/6 × (17e-4 cm)³ = 2.572e-9 cm³ = 2.572e-9 mL.
+      Spherical volume from pdac_cancer_cell_diameter = 17 µm: V = π/6 × (17e-4 cm)³ = 2.572e-9 mL.
     source_type: derived_from_reference_db
     reference_db_name:
     reference_db_names:
     - pdac_cancer_cell_diameter
     source_tag:
-  - name: vol_CAF
-    value: 1.767e-09
-    units: milliliter / cell
-    biological_basis: |
-      Spherical volume from fibroblast_diameter = 15 µm: V = π/6 × (15e-4 cm)³ = 1.767e-9 mL. CAFs in PDAC are elongated stellate-shaped cells; spherical approximation gives effective packing volume.
-    source_type: derived_from_reference_db
-    reference_db_name:
-    reference_db_names:
-    - fibroblast_diameter
-    source_tag:
-  - name: vol_lymphocyte
-    value: 1.796e-10
-    units: milliliter / cell
-    biological_basis: |
-      Spherical volume from t_cell_diameter = 7 µm: V = π/6 × (7e-4 cm)³ = 1.796e-10 mL. Used for CD8, Th, Treg, NK, MDSC, cDC1, cDC2 as first approximation (DCs are larger in reality but few in number).
-    source_type: derived_from_reference_db
-    reference_db_name:
-    reference_db_names:
-    - t_cell_diameter
-    source_tag:
-  - name: vol_macrophage
-    value: 4.189e-09
-    units: milliliter / cell
-    biological_basis: |
-      Spherical volume from macrophage_diameter = 20 µm: V = π/6 × (20e-4 cm)³ = 4.189e-9 mL. Tissue macrophages are among the largest immune cells in the TME.
-    source_type: derived_from_reference_db
-    reference_db_name:
-    reference_db_names:
-    - macrophage_diameter
-    source_tag:
-  - name: ecm_tissue_density
-    value: 150.0
-    units: milligram / milliliter
-    biological_basis: |
-      Effective density of hydrated desmoplastic ECM in PDAC tissue. Dense collagen networks in PDAC contain ~10-20% dry collagen by weight (dry collagen density ~1300 mg/mL) with the remainder being interstitial water and proteoglycans. An effective tissue density of 100-200 mg/mL reflects the high collagen content characteristic of PDAC desmoplasia.
-    source_type: reference_db
-    reference_db_name: ecm_tissue_density
-    reference_db_names:
-    - ecm_tissue_density
-    source_tag:
   inputs: []
   support: unit_interval
   mapping_rationale: |
-    The experimental tumor stroma percentage (TSP) is the area fraction of CA19-9-negative tissue (stroma) relative to total tumor tissue area. By the Delesse principle, area fraction equals volume fraction for isotropic random sections. The observable computes the model-predicted stromal volume fraction from explicit species: cancer cell volume (V_T.C1 × vol_cancer_cell), CAF volume (iCAF + myCAF + apCAF × vol_CAF), immune cell volume (lymphocytes × vol_lymphocyte + macrophages × vol_macrophage), and ECM volume (V_T.ECM / ecm_tissue_density). Stromal fraction = (CAF + immune + ECM volume) / (cancer + CAF + immune + ECM volume). This makes the target sensitive to the dynamic balance between tumor growth, CAF activation, immune infiltration, and ECM deposition.
+    The experimental tumor stroma percentage (TSP) is the area fraction of CA19-9-negative tissue (stroma) relative to total tumor tissue area. By the Delesse principle, area fraction equals volume fraction for isotropic random sections. The observable uses the model's V_T directly as the total tumor volume — this is the same V_T computed by the assembled volume rule (cells + ECM/ECM_density), ensuring perfect consistency between model dynamics and observable calculation. Stromal fraction = 1 − cellularity = 1 − (C1 × vol_cancer_cell / V_T). This makes the target sensitive to the cancer-to-stroma balance without introducing a separate volume reconstruction.
   experimental_denominator: |
     Total tumor tissue area (CA19-9-positive epithelial islands + CA19-9-negative stroma).
   model_denominator_species:
-  - V_T.C1
-  - V_T.iCAF
-  - V_T.myCAF
-  - V_T.apCAF
-  - V_T.CD8
-  - V_T.Th
-  - V_T.Treg
-  - V_T.MDSC
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.Mac_M1
-  - V_T.Mac_M2
-  - V_T.ECM
+  - V_T
   unmodeled_denominator_components: |
-    Histologic stroma includes endothelial cells, pericytes, and neural elements not explicitly modeled. Their combined volume contribution is assumed small relative to ECM and CAFs. Vascular lumen volume is also excluded.
+    V_T includes all modeled cells and ECM scaffold volume. Endothelial cells, pericytes, neural elements, and vascular lumen are not modeled but assumed small relative to the dominant contributors (cancer cells, CAFs, ECM).
   aggregation:
 
 experimental_context:

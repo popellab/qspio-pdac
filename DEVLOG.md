@@ -6,6 +6,18 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-09 10:30 — Resolve stromal/cancer density target conflict, drop cancer_cell_density
+
+Diagnosed why the tier-1 SBI run (D=30, N=2601) had posterior predictive D²=4100: `stromal_fraction` and `cancer_cell_density_baseline` were accounting for 86% of the total misfit (LOO influence 3525 each). Both observables measure cellularity through the same `(C1, V_T)` pair, but the target *values* are numerically inconsistent. Back-solving: `stromal_fraction` target (66.8% stroma, Bengtsson n=142) implies cellularity=33.2% → density=1463 cells/mm², but the `cancer_cell_density` target (996 cells/mm², Sivagnanam n=113) implies cellularity=22.6% → stroma=77.4%. The 10.6pp gap in cellularity comes from the geometric bridge `area_per_cell=0.000227 mm²/cell` (17µm sphere cross-section). Reconciling would require ~20.6µm effective diameter — plausible for sectioned tissue but fragile.
+
+Dropped `cancer_cell_density_baseline` (moved to `excluded/`) and kept `stromal_fraction` as the cleaner constraint (direct area measurement, larger cohort, no geometric conversion). Also simplified both observables to use V_T directly rather than reconstructing tumor volume from species, eliminating a second source of definitional inconsistency.
+
+Re-ran tier-1 SBI: D² dropped from 4100 → 449 (9.1× reduction), exactly as LOO predicted. `stromal_fraction` influence dropped from 3525 → 12.3. Recovery R² essentially unchanged (median 0.095→0.100, same 3 params above 0.5). New top misfit drivers: `psc_activation_ratio` (398) and `mycaf_fraction_of_caf` (393) — the CAF activation/subtype balance is the next structural tension to address. Only 1/26 observables outside 90% posterior predictive CI (`mdsc_density`, marginal at p=0.05). Effective Jacobian rank improved from 5.4→6.4.
+
+Also reverted the ECM_density bump (0.012→0.025) from the working tree — keeping it at 0.012 for now to evaluate the collagen ceiling issue separately from the target set change.
+
+---
+
 ## 2026-03-08 01:30 — LLM expert panel elicitation + full misspec detection run (4000 sims)
 
 ### Persona-based elicitation for diverse expert estimates

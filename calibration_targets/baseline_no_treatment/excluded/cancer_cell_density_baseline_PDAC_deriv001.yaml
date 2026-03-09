@@ -14,77 +14,28 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        """Compute cancer cell density (cells/mm^2) using dynamic cellularity.
+        """Compute cancer cell density (cells/mm^2) using the model's own V_T.
 
-        The denominator (tumor tissue area) is derived from the total tissue
-        volume of all modeled species, not from C1 alone. This avoids the
-        tautology that arises when tumor_area = C1 * area_per_cell / cellularity
-        (which simplifies to the constant cellularity / area_per_cell).
-
-        Dynamic cellularity = cancer_vol / total_tissue_vol, which varies
-        across simulations as the cancer-to-stroma ratio changes.
+        Uses V_T directly as the total tumor volume rather than reconstructing
+        it from individual species. This ensures the observable and model agree
+        on tumor volume. Cancer cell density = cellularity / area_per_cell,
+        where cellularity = cancer_vol / V_T.
         """
-        # Cancer cells
         C1 = species_dict['V_T.C1']
+        V_T = species_dict['V_T']
 
-        # CAF subtypes
-        iCAF = species_dict['V_T.iCAF']
-        myCAF = species_dict['V_T.myCAF']
-        apCAF = species_dict['V_T.apCAF']
-
-        # Lymphocyte-sized immune cells
-        CD8 = species_dict['V_T.CD8']
-        Th = species_dict['V_T.Th']
-        Treg = species_dict['V_T.Treg']
-        MDSC = species_dict['V_T.MDSC']
-        cDC1 = species_dict['V_T.cDC1']
-        cDC2 = species_dict['V_T.cDC2']
-
-        # Macrophages
-        Mac_M1 = species_dict['V_T.Mac_M1']
-        Mac_M2 = species_dict['V_T.Mac_M2']
-
-        # ECM
-        ECM = species_dict['V_T.ECM']
-
-        # Cell volumes and ECM density
         vol_cancer = constants['vol_cancer_cell']
-        vol_caf = constants['vol_CAF']
-        vol_lymph = constants['vol_lymphocyte']
-        vol_mac = constants['vol_macrophage']
-        ecm_density = constants['ecm_tissue_density']
         area_per_cell = constants['pdac_cancer_cell_cross_section']
 
-        # Volume contributions
         cancer_vol = C1 * vol_cancer
-        caf_vol = (iCAF + myCAF + apCAF) * vol_caf
-        lymph_vol = (CD8 + Th + Treg + MDSC + cDC1 + cDC2) * vol_lymph
-        mac_vol = (Mac_M1 + Mac_M2) * vol_mac
-        ecm_vol = ECM / ecm_density
-        total_vol = cancer_vol + caf_vol + lymph_vol + mac_vol + ecm_vol
+        cellularity = (cancer_vol / V_T).to('dimensionless')
 
-        # Dynamic cellularity (cancer volume fraction of total tissue)
-        dynamic_cellularity = (cancer_vol / total_vol).to('dimensionless')
-
-        # Cancer cell density = dynamic_cellularity / area_per_cell
-        # = C1 * vol_cancer / (total_vol * area_per_cell)
-        density = dynamic_cellularity / area_per_cell
+        density = cellularity / area_per_cell
         return density.to('cell/mm**2')
   units: cell / millimeter**2
   species:
   - V_T.C1
-  - V_T.iCAF
-  - V_T.myCAF
-  - V_T.apCAF
-  - V_T.CD8
-  - V_T.Th
-  - V_T.Treg
-  - V_T.MDSC
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.Mac_M1
-  - V_T.Mac_M2
-  - V_T.ECM
+  - V_T
   constants:
   - name: pdac_cancer_cell_cross_section
     value: 0.000227
@@ -105,62 +56,18 @@ observable:
     reference_db_names:
     - pdac_cancer_cell_diameter
     source_tag:
-  - name: vol_CAF
-    value: 1.767e-09
-    units: milliliter / cell
-    biological_basis: |
-      Spherical volume from fibroblast_diameter = 15 um: V = pi/6 * (15e-4 cm)^3 = 1.767e-9 mL.
-    source_type: derived_from_reference_db
-    reference_db_name:
-    reference_db_names:
-    - fibroblast_diameter
-    source_tag:
-  - name: vol_lymphocyte
-    value: 1.796e-10
-    units: milliliter / cell
-    biological_basis: |
-      Spherical volume from t_cell_diameter = 7 um: V = pi/6 * (7e-4 cm)^3 = 1.796e-10 mL.
-    source_type: derived_from_reference_db
-    reference_db_name:
-    reference_db_names:
-    - t_cell_diameter
-    source_tag:
-  - name: vol_macrophage
-    value: 4.189e-09
-    units: milliliter / cell
-    biological_basis: |
-      Spherical volume from macrophage_diameter = 20 um: V = pi/6 * (20e-4 cm)^3 = 4.189e-9 mL.
-    source_type: derived_from_reference_db
-    reference_db_name:
-    reference_db_names:
-    - macrophage_diameter
-    source_tag:
-  - name: ecm_tissue_density
-    value: 150.0
-    units: milligram / milliliter
-    biological_basis: |
-      Effective density of hydrated desmoplastic ECM in PDAC tissue (100-200 mg/mL).
-    source_type: reference_db
-    reference_db_name: ecm_tissue_density
-    reference_db_names:
-    - ecm_tissue_density
-    source_tag:
   inputs: []
   support: positive
   mapping_rationale: |
-    PanCK+ density maps to C1 / tumor_area, where tumor_area is derived from the
-    total tissue volume of all modeled species (cancer cells, CAFs, immune cells, ECM)
-    using dynamic cellularity = cancer_vol / total_vol. This avoids the tautology of
-    the previous formula (where tumor_area was derived from C1 alone, making density
-    a constant = cellularity / area_per_cell). The dynamic formulation means cancer
-    cell density increases when cancer cells are a larger fraction of the tumor tissue
-    (high cellularity) and decreases when stroma dominates (low cellularity), matching
-    the biological reality that desmoplastic PDACs have lower cancer cell density on IHC.
-    Uses the same cell volume and ECM density constants as the stromal_fraction and
-    tumor_volume_resection targets for internal consistency.
+    PanCK+ density maps to C1 / tumor_area. Uses the model's V_T directly as
+    total tumor volume, ensuring perfect consistency between model dynamics and
+    observable calculation. Cellularity = C1 * vol_cancer / V_T. Cancer cell
+    density = cellularity / area_per_cell. Desmoplastic PDACs have lower cancer
+    cell density because V_T includes substantial stromal volume (CAFs, ECM
+    scaffold + interstitium), diluting the cancer cell fraction.
   experimental_denominator: mm^2 of tumor tissue section
   model_denominator_species:
-  - V_T.C1
+  - V_T
   - V_T.iCAF
   - V_T.myCAF
   - V_T.apCAF
