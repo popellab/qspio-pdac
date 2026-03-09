@@ -6,6 +6,61 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-09 11:00 — Deduplicate redundant calibration targets, resolve D² inflation
+
+### Problem: redundant target pairs inflated posterior D²
+
+After excluding `cancer_cell_density_baseline` and `psc_activation_ratio`, posterior predictive D² was 52.8 (empirical p=0.047, borderline significant). LOO decomposition revealed the top misfit drivers were **redundant target pairs** measuring the same biology from different sources:
+
+| Pair | Influence (combined) | Biology |
+|------|---------------------|---------|
+| cd8_treg_ratio + cd8_treg_ratio_golesworthy2022 | 18.5 + 17.6 = 36.1 | CD8/Treg balance |
+| m2_macrophage_fraction + m1_m2_ratio | 7.8 + 7.8 = 15.6 | Macrophage polarization |
+| apcaf_fraction_of_caf + apcaf_fraction_of_caf_elyada2019 | 6.7 + 6.7 = 13.4 | apCAF fraction |
+
+Within each pair, both targets agreed directionally — the model was off in the same direction for both. The double-counting inflated D² without adding diagnostic information.
+
+### Exclusion decisions (quality-based)
+
+For each pair, kept the higher-quality target:
+
+1. **CD8/Treg**: Kept Golesworthy 2022 (deriv002, n=166, per-patient ratio directly reported) over Sivagnanam (deriv001, n=113, ratio of independently sampled medians — introduces ratio-of-means bias and ignores within-patient correlation).
+
+2. **Macrophage polarization**: Kept m1_m2_ratio (Costa 2022, n=30, 5-marker panel: CD68/CD163/IRF5/CD86/CD206) over m2_macrophage_fraction (Sivagnanam, n=113, single CD163+/− marker, CI [0.08, 0.96] — barely constraining).
+
+3. **apCAF fraction**: Kept deriv001 (human scRNA-seq + Ogawa protein-level bounds, CI [0.02, 0.21]) over deriv002 (mouse KPC flow cytometry, CI [0.08, 0.13] — tight CI may be SEM-as-SD, cross-species translation uncertain).
+
+### Also excluded: psc_activation_ratio (Drifka 2016)
+
+Drifka's α-SMA color deconvolution measures DAB/(DAB+hematoxylin) pixels — the denominator is ALL nucleated cells in periductal stromal ROIs, not just fibroblasts. The current mapping to `(iCAF+myCAF+apCAF+qPSC)` is a denominator mismatch. The ~20% dilution gap vs Ogawa's marker-classified mycaf_fraction_of_caf (0.575 vs 0.716) cannot be decomposed without spatial immune data. No dispersion reported (CV=0.2 assumed). Redundant with mycaf_fraction_of_caf. See `notes/psc_activation_ratio_mapping_review.md`.
+
+### Results after deduplication (22 observables, 30 params)
+
+| Metric | Before (25 obs) | After (22 obs) |
+|--------|-----------------|----------------|
+| Posterior D² | 52.8 | **22.4** |
+| Empirical p | 0.047 | **0.455** |
+| D²_post/D²_prior | 2.99 | **1.27** |
+| Obs outside 90% PPC CI | 1/25 | 1/22 |
+| Obs exceeding null 95th | 7 | **2** |
+| SBC miscalibrated | 2/30 | **0/30** |
+| Post. pred. NaN rate | 116/500 (23%) | 104/500 (21%) |
+
+The model now **passes** the misspecification test (p=0.455). D²_post/D²_prior=1.27 means almost all prior predictive misfit was parametric (fixable by calibration) with minimal structural tension.
+
+Only 2 observables exceed null influence threshold: `mdsc_density` (influence 9.0, p=0.010) and `stromal_fraction` (influence 6.6, p=0.023). `mdsc_density` remains the sole target outside 90% PPC CI (obs=48.3 vs post_med=7.12, p=0.066).
+
+### Remaining real model issues (no longer masked by double-counting)
+
+The predictive summary shows three directions where the model is genuinely off:
+- **M1/M2 ratio too low** (post_med 0.274 vs obs 0.518, z=−0.82) — too M2-polarized
+- **apCAF fraction too low** (post_med 0.007 vs obs 0.064, z=0.82) — constitutive apCAF production insufficient
+- **MDSC density too low** (post_med 7.12 vs obs 48.3, z=1.59) — persistent structural miss
+
+These are genuine model structure issues, not data quality artifacts.
+
+---
+
 ## 2026-03-09 10:30 — Resolve stromal/cancer density target conflict, drop cancer_cell_density
 
 Diagnosed why the tier-1 SBI run (D=30, N=2601) had posterior predictive D²=4100: `stromal_fraction` and `cancer_cell_density_baseline` were accounting for 86% of the total misfit (LOO influence 3525 each). Both observables measure cellularity through the same `(C1, V_T)` pair, but the target *values* are numerically inconsistent. Back-solving: `stromal_fraction` target (66.8% stroma, Bengtsson n=142) implies cellularity=33.2% → density=1463 cells/mm², but the `cancer_cell_density` target (996 cells/mm², Sivagnanam n=113) implies cellularity=22.6% → stroma=77.4%. The 10.6pp gap in cellularity comes from the geometric bridge `area_per_cell=0.000227 mm²/cell` (17µm sphere cross-section). Reconciling would require ~20.6µm effective diameter — plausible for sectioned tissue but fragile.

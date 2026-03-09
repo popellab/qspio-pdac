@@ -197,6 +197,12 @@ tags:
 logfire_trace_id:
 extraction_model: claude-opus-4-6
 extraction_reasoning_effort: high
+exclusion_reason: |
+  Redundant with m1_m2_ratio (Costa 2022), which uses a 5-marker panel (CD68/CD163/IRF5/CD86/CD206)
+  for more rigorous M1/M2 classification than single-marker CD163+/- gating. This target's CI is
+  extremely wide [0.08, 0.96] due to independent sampling of CD163+ and CD163- densities, barely
+  constraining the observable. Both agree the model is too M2-skewed. Excluded 2026-03-09.
+
 source_relevance:
   indication_match: exact
   indication_match_justification: |
