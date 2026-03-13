@@ -76,14 +76,19 @@ def sample_expert(row, n=N_SAMPLES_PER_EXPERT):
 
 
 def main():
-    csv_files = sorted(glob.glob('scenarios/llm_elicited_targets_v*.csv'))
-    # Also include the original if it exists
-    original = 'scenarios/llm_elicited_targets.csv'
+    # Baseline elicitations
+    baseline_files = sorted(glob.glob('scenarios/llm_elicited_targets_v*.csv'))
     import os
-    if os.path.exists(original) and original not in csv_files:
-        csv_files.insert(0, original)
+    original = 'scenarios/llm_elicited_targets.csv'
+    if os.path.exists(original) and original not in baseline_files:
+        baseline_files.insert(0, original)
 
-    print(f"Found {len(csv_files)} elicitation files:")
+    # Treatment elicitations
+    treatment_files = sorted(glob.glob('scenarios/llm_elicited_treatment_v*.csv'))
+
+    csv_files = baseline_files + treatment_files
+
+    print(f"Found {len(baseline_files)} baseline + {len(treatment_files)} treatment elicitation files:")
     for f in csv_files:
         print(f"  {f}")
 
