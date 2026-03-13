@@ -6,6 +6,172 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-12 — OBED iteration 2: IQR-based dispersion fix + re-ranking
+
+Re-ran OBED with two fixes: (1) replaced `np.var` with IQR-based dispersion `(IQR/1.349)^2` in prior tightening (step 5) and observable augmentation (step 4), and (2) updated priors from 4 SubmodelTarget YAMLs merged into pdac_priors.csv.
+
+**Why the fix matters.** The outcome distribution (log tumor fold-change) has kurtosis=48.8 — ~30 extreme sims dominate `np.var`. Any 50% subsample that randomly excludes a few outliers shows large spurious "variance reduction," making irrelevant parameters (including stripped-module noise like k_NK_kill) appear in the top 5. IQR-based dispersion equals variance for Gaussian data but is robust to heavy tails.
+
+**Key ranking shifts (prior tightening):**
+- k_NK_kill: #5 (ΔVar=+37%) → rank ~97 (ΔDisp=+2.4%) — confirmed artifact, stripped module
+- k_Th_pro_tumor: #1 (ΔVar=+46%) → #37 (ΔDisp=+15.7%) — still relevant, not dominant
+- k_APC_mature_ID: #2 (ΔVar=+46%) → negative ΔDisp — literature prior already well-constrained
+- **New top 3:** v_T_search_volume (+33.4%), k_K_g (+31.4%), k_IL2_sec (+30.1%) — tumor-immune encounter mechanics and IL-2 signaling
+
+**MI sweep unchanged.** KSG mutual information is rank-based (robust to heavy tails), so cached MI results are valid. Top species: k_C_Tcell_eff (MI=0.44), V_T.CCL2 (0.34), V_T.IFNg (0.22) — same biological themes as 2026-03-10.
+
+**Step 4 (observable augmentation) ΔDisp still unreliable.** Values like -42662% arise from noisy IQR estimation in small bins (~140 sims per outcome decile). MI rankings from step 3 remain the reliable observable importance measure. Fixing step 4 requires either larger simulation grids or a different binning strategy.
+
+**Stripped-module parameters still in priors CSV.** Parameters from NK, hypoxia, metabolism, chemotaxis modules appear in prior tightening as low-level noise (ΔDisp ≤ +24.5%). With the IQR fix they no longer dominate rankings, so cleanup is not urgent.
+
+**Next targets for SubmodelTarget extraction:** k_IL2_sec (IL-2 secretion ELISA), Q_nTreg_thym (thymic output TREC assays), TGFb axis (k_TGFb_Tsec + TGFb_50_APC), PD1_50 (pharmaceutical dose-response). See `notes/obed_literature_priorities.md` for full updated search strategy.
+
+## 2026-03-12 — OBED→literature loop: prior updates shift medians 2–170x
+
+Completed the first full OBED→literature→prior iteration loop. The OBED MI sweep (2026-03-10) identified high-MI parameters; we extracted SubmodelTarget YAMLs for 4 of them from primary literature; and the resulting priors reveal that hand-tuned CSV values were systematically wrong — not just imprecise, but centered in the wrong part of parameter space.
+
+**Prior comparison (yaml_to_prior.py vs pdac_priors.csv):**
+
+| Parameter | CSV median | Literature median | Shift | Interpretation |
+|---|---|---|---|---|
+| EC50_GMCSF | 0.5 nM | 0.003 nM | 170x lower | CSV guess; actual EC50 is picomolar (Guthridge2006 TF-1 dose-response) |
+| k_APC_mature_ID | 0.7/day | 2.73/day | 4x higher | DC maturation completes in ~8h (Han2009 CD80 kinetics) |
+| k_IL2_deg | 0.2/min | 0.091/min | 2x lower | Roughly right; Lotze1985/Konrad1990 PK data |
+| k_NK_kill | 0.15/day | 5.5/day | 37x higher | CSV was heavily conservative; Bhat2007 shows ~6 kills/NK/day |
+
+**Key insight:** OBED flagged these parameters as high-value for variance reduction in predicted tumor volume. But the actual information gained was median correction, not variance reduction. The model was operating in a biologically implausible regime — GM-CSF barely activating DCs (EC50 too high), NK cells barely killing (rate too low). No amount of SBI posterior shrinkage can fix priors centered in the wrong place.
+
+**Implication for the iteration loop:** MI rankings were computed under the old (wrong) priors. At the corrected operating point, the parameter sensitivity landscape may be different. Re-running OBED with updated priors is needed before selecting the next batch of extraction targets.
+
+### yaml_to_prior.py — automated prior generation pipeline
+
+Built `metadata/yaml_to_prior.py` to convert SubmodelTarget YAMLs into SBI-ready prior rows:
+
+1. Load YAML, run observation_code bootstrap → 10K parameter samples (via forward model inversion)
+2. Fit candidate distributions (lognormal, gamma, inverse-gamma), select best by AIC
+3. Anderson-Darling absolute GOF test (N=2000 subsample, Stephens 1986 critical values)
+4. Apply 8-axis translation sigma inflation rubric from source_relevance fields
+5. Output lognormal prior rows (translation inflation always in log-space)
+
+**Multi-distribution fitting:** k_NK_kill is gamma-distributed (dAIC=+437 over lognormal) due to the gamma bootstrap in observation_code; other 3 are lognormal. All priors are expressed as lognormal after inflation (equivalent median + inflated sigma).
+
+**Diagnostic plots** (`--plot` flag): histogram of inverted parameter samples with overlaid fitted PDFs for all candidates plus the inflated prior. Saved to `figures/yaml_to_prior/yaml_to_prior_fits.png`.
+
+### 8-axis translation sigma rubric
+
+Replaced the removed `estimated_translation_uncertainty_fold` (subjective per-target guess) with a deterministic, auditable rubric computed from structured source_relevance enum fields. Components add in quadrature with a floor of 0.15.
+
+**Original 5 axes:** indication_match, species, source_quality, perturbation_type, tme_compatibility
+
+**3 new axes added to schema (maple SourceRelevanceAssessment):**
+- `measurement_directness` — inferential steps between measurement and parameter (direct / single_inversion / steady_state_inversion / proxy_observable)
+- `temporal_resolution` — data structure constraining the parameter (timecourse / endpoint_pair / snapshot_or_equilibrium)
+- `experimental_system` — biological fidelity of the experimental system (clinical_in_vivo / animal_in_vivo / ex_vivo / in_vitro_coculture / in_vitro_primary / in_vitro_cell_line)
+
+**Rubric refinements:** pathological_state→0.0 (was 0.1; it's the most relevant perturbation for a disease model), physiological_baseline→0.1, pharmacological→0.25 (was 0.3), tme:moderate→0.15 (was 0.2), floor=0.15 (was 0.0).
+
+The new axes now differentiate targets that previously collapsed (e.g., EC50_GMCSF gets in_vitro_cell_line penalty=0.30 vs k_APC_mature_ID's in_vitro_primary=0.20; k_IL2_deg gets timecourse=0.0 + clinical_in_vivo=0.0, making it the tightest prior).
+
+**Publishability note:** The specific sigma values are not empirically calibrated — they're structured expert judgment. Defensible as a principled default (cite toxicology uncertainty factor precedent), but proper calibration would be a methods paper on its own (cross-validation on multi-derivation parameters).
+
+### Schema and test changes (maple)
+
+- Added `MeasurementDirectness`, `TemporalResolution`, `ExperimentalSystem` enums to `enums.py`
+- All 3 new fields + `perturbation_relevance`, `tme_compatibility`, `tme_compatibility_notes` made required on `SourceRelevanceAssessment`
+- Test DI improved: `DEFAULT_SOURCE_RELEVANCE` dict + `make_source_relevance(**overrides)` factory in test file — future schema field additions need only one dict updated (was 10 inline copies)
+- 46/46 submodel target tests pass, 185/185 maple core tests pass
+
+### Full iteration loop
+
+The validated workflow is now:
+1. **OBED** — MI sweep identifies high-value parameters
+2. **Literature extraction** — SubmodelTarget YAMLs with full provenance
+3. **yaml_to_prior** — automated prior generation with multi-dist fitting + translation inflation
+4. **Structural validation** — qualitative bounds tests + LLM-elicited prior predictive checks
+5. **If fail** → fix model structure (add/modify modules)
+6. **If pass** → SBI posterior inference
+7. **Repeat** from 1 with updated priors
+
+**Next:** Update pdac_priors.csv with the 4 literature-grounded priors, run prior predictive simulations with the new priors, check qualitative bounds and LLM-elicited targets. If structural validation passes, proceed to SBI. If not, the shifted operating point has exposed model deficiencies that need fixing.
+
+---
+
+## 2026-03-10 14:30 — OBED infrastructure: MI sweep over trajectory grids
+
+Built out the full OBED (Optimal Bayesian Experimental Design) workflow for identifying which additional literature data would most reduce uncertainty in treatment response prediction. The plan (`notes/obed_plan.md`) uses mutual information between dense species×time trajectory grids and a continuous tumor outcome to rank observables by information value.
+
+**Key design pivot — binary→continuous outcome.** Initially classified response as binary (MPR via viable tumor fraction ≤35%, or RECIST categories), but prior predictive sims produced 0% MPR across all scenarios — the prior is too diffuse to generate responders. Switched to `log(V_final/V_baseline)` as a continuous outcome, which preserves full variance information and avoids the degenerate-binary problem. This also lets us use the KSG continuous-continuous MI estimator (`mi_ksg`) rather than the less powerful continuous-binary version.
+
+**Infrastructure built across three repos:**
+- *qsp-hpc-tools*: Added `extract_trajectory_grid()` to `QSPSimulator` wrapping the HPC pipeline (pool path resolution → submit → wait → download). Also added `derive_trajectory_grid_worker.py` for server-side Parquet extraction.
+- *qsp-sbi*: Added `mi_sweep_continuous()` with progress logging (rate + ETA every ~5%), `generate_tightened_theta_sets()` for prior tightening analysis (clamp or filter methods). Both exported from `qsp_sbi.inference.obed`.
+- *pdac-build*: `workflows/obed_workflow.py` (602 lines) orchestrates the full pipeline with MI result caching, composite feature discovery (disabled by default — too slow for marginal gain), LOO observable decomposition (requires SBI artifacts), and prior tightening candidate selection (LOO impact × PRCC sensitivity scoring).
+
+**MI sweep results for gvax_nivo_neoadjuvant (2814/4000 valid sims):** Top TME features after filtering out PK species, V_T, and synapse bookkeeping: `k_C_Tcell_eff` (MI=0.83, day 14) — T cell killing rate is the single most informative non-PK species; `V_T.CCL2` (MI=0.74, day 30) — macrophage recruitment chemokine; `V_T.IFNg` (MI=0.60, day 9) — early immune activation; `V_T.PDGF` (MI=0.60, day 30) — stromal remodeling. Full results in `notes/obed_mi_results.md`. These point to CD8 killing efficacy data, CCL2 tumor concentrations, and early IFNg as the highest-value literature search targets.
+
+**Debugging notes:** Pool hash mismatch (OBED simulator didn't include `model_script` → different hash than sbi_workflow). Stale cached grids from wrong pool persisted after fix — had to delete `cache/trajectory_grids/`. Baseline scenario had `stop_time=1` day, causing all-NaN beyond t=1 — added auto-detection of last valid timepoint. MI sweep takes ~10 min per scenario (8K columns × KSG estimator) — added caching to `figures/obed/mi_heatmap_{scenario}.csv`.
+
+**Next steps:** Run MI sweep for remaining 3 scenarios. Map features to actionable literature search targets. Run forward sims for prior tightening once LOO identifies candidates (requires SBI artifact saving in sbi_workflow.py). 25 OBED unit tests passing in `tests/test_obed_utils.py`.
+
+---
+
+## 2026-03-09 16:30 — Betancourt workflow review + calibration strategy
+
+Reviewed Betancourt's "Towards A Principled Bayesian Workflow" (`notes/principled_bayesian_workflow.Rmd`) to clarify what's valid for iterative model fixing. Key takeaways for our workflow:
+
+**Prior predictive checks** must compare to domain expertise only, never observed data (lines 616-624). Using calibration targets in prior predictive checks = empirical Bayes = double-dipping. Our LLM-elicited targets serve this role correctly. The model passes (D²=27.4, p=0.591 against LLM targets).
+
+**Posterior retrodictive checks** explicitly use the same data that informed the posterior (lines 1930-1935). This is the standard approach — Betancourt acknowledges it "assess[es] only the self-consistency of the model at that particular observation" but doesn't require new data.
+
+**Between iterations** (lines 2669-2677): "we want the *qualitative failure* of a posterior retrodictive check to motivate model expansion, not the *quantitative features of the observed data itself*." The posterior retrodictive failure triggers domain expertise; domain expertise drives the fix. Carry the pattern ("MDSCs too low") not the number ("should be 48.3").
+
+**Vigilance warning** (lines 2625-2628): "Once we consider the observed data we introduce a vulnerability to overfitting and so we must be extremely vigilant in how we further develop our model in subsequent iterations." This isn't a clean firewall — it's a discipline.
+
+**Held-out data** (lines 1937-1946) is presented as an optional upgrade for stronger validation, not a requirement. The standard workflow refits on the same data across iterations.
+
+**Practical implication**: We can proceed to calibrate with the current model (which passes prior predictive against domain expertise). Posterior predictive failures will motivate the next iteration's model changes — but those changes must be biologically motivated, not numerically targeted. The 3 known misfits (M1/M2, apCAF, MDSC) visible from peeking at real data should NOT drive pre-calibration fixes; they may resolve through calibration (parametric) or persist (structural), and only the posterior predictive can tell us which.
+
+---
+
+## 2026-03-09 15:00 — Multi-scenario SBI + LLM elicitation for treatment targets
+
+### Multi-scenario joint SBI (4 scenarios, 2000 sims)
+
+Enabled all 4 scenarios for joint NPE training: baseline_no_treatment (22 obs), clinical_progression (1 obs), gvax_neoadjuvant (6 obs), gvax_nivo_neoadjuvant (9 obs) — 38 total observables, 30 PRCC Tier-1 parameters. The config hash handles scenario selection so no model version bump needed.
+
+**Prior predictive D² comparison (self-reference null):**
+
+| Configuration | D²_obs | Null median | Empirical p |
+|---|---|---|---|
+| Baseline only (22 obs, 4000 sims) | 17.6 | 19.6 | 0.585 |
+| All 4 scenarios (38 obs, 2000 sims, real targets) | 69.8 | 30.2 | 0.078 |
+| All 4 scenarios (38 obs, LLM-elicited targets) | 27.4 | 30.2 | 0.591 |
+| Treatment only (16 obs, LLM-elicited targets) | 4.4 | 11.6 | 0.951 |
+
+The model passes misspec detection against LLM-elicited targets (p=0.591) but is borderline against real targets (p=0.078). This gap is expected — the LLM panel produces wider, more centrist estimates that are easier to satisfy. The real targets are more precise and create genuine tensions the model must resolve through calibration, but p=0.078 doesn't indicate structural misspecification at α=0.05. Treatment scenarios alone (16 obs) are too sparse to constrain the model.
+
+R² recovery dropped modestly (median 0.100→0.061) but is confounded by half the training data (1287 vs 2552 valid sims). Top identified params stable: k_M2_pol (0.63), k_Mac_rec (0.53), k_Treg_death (0.42). k_Treg_death and k_C1_growth *improved* with treatment data — the GVAX scenarios provide signal for tumor growth and Treg dynamics that baseline alone cannot.
+
+### LLM expert panel elicitation for treatment scenarios
+
+Extended the LLM expert elicitation framework to cover treatment observables (16 targets across clinical_progression, gvax_neoadjuvant, gvax_nivo_neoadjuvant). Created `scenarios/llm_elicitation_prompt_treatment_personas.md` with 10 expert personas. Key prompt design decisions:
+
+1. **Denominator clarification was essential**: The original prompt didn't emphasize that mIHC cell percentages use ALL nucleated cells as denominator (not just immune cells). This caused systematic overestimation of macrophage/DC fractions (LLM estimated ~5% M2 TAMs vs real ~0.6%).
+2. **Minimal anchoring to avoid data leakage**: Initially added quantitative anchors (baseline ranges, effect sizes) but these essentially told the LLMs the answer. Stripped back to only: (a) denominator definition, (b) immune sum <15% constraint, (c) PD-1 staining artifact note.
+3. **Persistent systematic bias**: Even with corrected prompts, the LLM panel underestimates GVAX's T cell infiltration effect by ~3× (LLM: 2-3% CD8, real: 8%) and overestimates M2 TAMs. This is likely a genuine knowledge gap — the magnitude of GVAX priming in surgical specimens is surprisingly large.
+
+Updated `scripts/aggregate_llm_elicitations.py` to combine both baseline (v1-v10) and treatment (v1-v3) elicitation files. Consensus CSV at `scenarios/llm_elicited_consensus.csv` now has 43 targets (27 baseline + 16 treatment).
+
+### Predictive output targets ideation
+
+Wrote `notes/predictive_output_targets.md` cataloging clinically relevant endpoints the model should predict but currently doesn't constrain well. Top priorities: ORR and OS across treatment arms (data available from O'Reilly 2019, Le 2013/2015, Zheng 2022). These require population-level aggregation (simulate N VPs, compute response rates or KM curves).
+
+### Open question
+
+The model is structurally sound but under-constrained for predictive outputs. Before adding more calibration targets, need to think about principled model fixing — using degrees of freedom on structural corrections (M1/M2 ratio, apCAF, MDSC) rather than exhausting them on calibration.
+
+---
+
 ## 2026-03-09 11:00 — Deduplicate redundant calibration targets, resolve D² inflation
 
 ### Problem: redundant target pairs inflated posterior D²
