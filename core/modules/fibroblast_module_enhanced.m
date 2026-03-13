@@ -329,44 +329,8 @@ p.UserData.Source = params.P1_50_apCAF.Notes;
 aPSC_total = addparameter(model,'aPSC_total',0,'ValueUnits','cell','ConstantValue',false, ...
     'Notes', 'Total activated PSC count (iCAF+myCAF+apCAF). Backward compatibility for test statistics.');
 
-%% TGF-β (try to add, may already exist from other modules)
-first_call = true;
-try
-    % TGFb in tumor
-    s = addspecies(model.Compartment(3),'TGFb',0,'InitialAmountUnits','nanomolarity', 'Notes', ['TGFb in tumor compartment']);
-    % TGFb Parameters
-    p = addparameter(model,'k_TGFb_Tsec',params.k_TGFb_Tsec.Value,'ValueUnits',params.k_TGFb_Tsec.Units, 'Notes', 'TGFb secretion rate by Treg');
-    p.UserData.Source = params.k_TGFb_Tsec.Notes;
-        p.UserData.derivedFrom = params.k_TGFb_Tsec.derivedFrom;
-    p = addparameter(model,'k_TGFb_deg',params.k_TGFb_deg.Value,'ValueUnits',params.k_TGFb_deg.Units, 'Notes', 'TGFb degradation rate');
-    p.UserData.Source = params.k_TGFb_deg.Notes;
-        p.UserData.derivedFrom = params.k_TGFb_deg.derivedFrom;
-    p = addparameter(model,'k_TGFb_Msec',params.k_TGFb_Msec.Value,'ValueUnits',params.k_TGFb_Msec.Units, 'Notes', 'Secretion rate of TGFb by macrophage');
-    p.UserData.Source = params.k_TGFb_Msec.Notes;
-        p.UserData.derivedFrom = params.k_TGFb_Msec.derivedFrom;
-    p = addparameter(model,'TGFbase',params.TGFbase.Value,'ValueUnits',params.TGFbase.Units, 'Notes', 'Baseline TGFb level in PDAC');
-    p.UserData.Source = params.TGFbase.Notes;
-        p.UserData.derivedFrom = params.TGFbase.derivedFrom;
-    p = addparameter(model,'TGFb_50',params.TGFb_50.Value,'ValueUnits',params.TGFb_50.Units, 'Notes', 'EC50 for TGFb effects');
-    p.UserData.Source = params.TGFb_50.Notes;
-        p.UserData.derivedFrom = params.TGFb_50.derivedFrom;
-
-    % TGFb secretion and consumption by cancer cells
-    reaction = addreaction(model,'null -> V_T.TGFb');
-        set(reaction,'ReactionRate','k_TGFb_deg*(TGFbase - V_T.TGFb)*V_T');
-        set(reaction,'Notes','TGFb secretion by cancer cells (drives towards baseline)');
-    % TGFb Secretion by Activated Treg Cells
-    reaction = addreaction(model,'null -> V_T.TGFb');
-       set(reaction,'ReactionRate','k_TGFb_Tsec*V_T.Treg');
-       set(reaction,'Notes','TGFb secretion from activated Tregs in tumor');
-    % Secretion of TGFb by M2 macrophages
-    reaction = addreaction(model,'null -> V_T.TGFb');
-        set(reaction,'ReactionRate','k_TGFb_Msec*V_T.Mac_M2');
-        set(reaction,'Notes','Secretion of TGFb by M2 macrophages in tumor');
-catch
-    first_call = false;
-    % TGFb already added by another module - this is expected
-end
+% TGFb species, parameters, and base reactions are in cytokine_tcell_module.
+% M2 macrophage TGFb secretion is in macrophage_module.
 
 % TGF-β secretion by myCAFs (major source in PDAC)
 try

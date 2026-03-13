@@ -86,6 +86,7 @@ model = checkpoint_module(model,params_out,'CD8','APC');
 
 % QSPIO-HCC Modules
 model = Th_module(model,params_out);
+model = cytokine_tcell_module(model, params_out);  % Centralized T-cell cytokine reactions (IL2, IFNg, TGFb)
 model = MDSC_module(model,params_out,{'C1'},'inostat',0,'drugName','entinostat');
 % model = nabpaclitaxel_module(model,params_out);
 % model = cabozantinib_module(model,params_out); % Disabled due to numerical instability

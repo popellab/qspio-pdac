@@ -331,7 +331,7 @@ params.k_CD8_exh_death.derivedFrom = {'estimated'};
 
 %% IL2 Parameters
 % Degradation Rate
-params.k_IL2_deg.Value = 0.2;
+params.k_IL2_deg.Value = 0.09079844885257181;
 params.k_IL2_deg.Units = '1/minute';
 params.k_IL2_deg.Notes = '(Lotze 1985, PMID: 3871099)';
 % Maximum Consumption Rate by T Cells
@@ -1989,7 +1989,7 @@ params.k_GMCSF_deg.Units = '1/day';
 params.k_GMCSF_deg.Notes = 'GM-CSF degradation/clearance rate (half-life ~3 hours)';
 
 % GM-CSF EC50 (still used for injection site effects)
-params.EC50_GMCSF.Value = 0.5;
+params.EC50_GMCSF.Value = 0.0029400504281744564;
 params.EC50_GMCSF.Units = 'nanomolarity';
 params.EC50_GMCSF.Notes = 'EC50 for GM-CSF-mediated APC recruitment and maturation';
 
@@ -1999,7 +1999,7 @@ params.k_APC_recruit_ID.Units = 'cell/day';
 params.k_APC_recruit_ID.Notes = 'APC recruitment rate to intradermal injection site';
 
 % APC maturation at injection site
-params.k_APC_mature_ID.Value = 0.7;
+params.k_APC_mature_ID.Value = 2.7280598629067656;
 params.k_APC_mature_ID.Units = '1/day';
 params.k_APC_mature_ID.Notes = 'APC maturation rate at injection site';
 
