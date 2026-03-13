@@ -21,6 +21,7 @@ Usage:
     python workflows/sbi_workflow.py
 """
 
+import json
 import time
 from pathlib import Path
 import numpy as np
@@ -48,6 +49,9 @@ from qsp_sbi.inference import (
 from qsp_sbi.inference.data_processing import add_observation_noise
 from qsp_sbi.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from metadata.yaml_to_prior import sync_submodel_priors
 
 
 def load_llm_elicited_targets(csv_path, observable_names):
@@ -101,7 +105,7 @@ def participation_ratio(X):
 # 1. CONFIG + SETUP
 # ============================================================================
 
-MODEL_VERSION = 'multi_scenario_v3_apCAF_treg_fix'
+MODEL_VERSION = 'multi_scenario_v4_all_scenarios'  # Don't bump — config hash handles scenario changes
 MODEL_DESCRIPTION = 'PDAC multi-scenario SBI: joint inference across N scenarios'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
@@ -110,18 +114,18 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 # The workflow simulates each scenario independently (same theta via cache_sampling_seed),
 # then concatenates transformed observables for joint NPE training.
 SCENARIOS = {
-    'baseline_no_treatment': {
-        'calibration_targets': 'calibration_targets/baseline_no_treatment',
-    },
+    # 'baseline_no_treatment': {
+    #     'calibration_targets': 'calibration_targets/baseline_no_treatment',
+    # },
     # 'clinical_progression': {
     #     'calibration_targets': 'calibration_targets/clinical_progression',
     # },
     # 'gvax_neoadjuvant_zheng2022': {
     #     'calibration_targets': 'calibration_targets/gvax_neoadjuvant',
     # },
-    # 'gvax_nivo_neoadjuvant_zheng2022': {
-    #     'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
-    # },
+    'gvax_nivo_neoadjuvant_zheng2022': {
+        'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
+    },
 }
 
 PRIORS_CSV = 'scenarios/pdac_priors.csv'
@@ -132,8 +136,8 @@ PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
 PRCC_TIER = 1   # 1=top30, 2=top70, 3=all-significant, None=all
 TIER_CUTOFFS = {1: 30, 2: 70, 3: 112}  # cumulative rank thresholds
 
-NUM_TOTAL_SIMULATIONS = 4000
-MAX_TASKS = 40
+NUM_TOTAL_SIMULATIONS = 2000
+MAX_TASKS = 35
 SEED = 2025
 CACHE_SAMPLING_SEED = 2025
 SPLIT_SEED = 2027
@@ -144,7 +148,7 @@ RUN_POSTERIOR_PREDICTIVE = True
 # for D² and LOO diagnostics. Real calibration targets are still used for NPE
 # training/test splits. This flag only swaps the "observed" reference point for
 # prior/posterior predictive checks, avoiding double-dipping.
-MISSPEC_DETECTION_MODE = True
+MISSPEC_DETECTION_MODE = False
 LLM_ELICITED_TARGETS_CSV = 'scenarios/llm_elicited_consensus.csv'
 
 N_PLOT_PARAMS = 20
@@ -176,6 +180,11 @@ tier_label = f"PRCC TIER {PRCC_TIER} ({TIER_CUTOFFS[PRCC_TIER]} PARAMS)" if PRCC
 scenario_label = ' + '.join(scenario_names)
 print(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
 print("=" * 80)
+
+# ============================================================================
+# 1b. AUTO-MERGE SUBMODEL-TARGET PRIORS INTO PRIORS CSV
+# ============================================================================
+sync_submodel_priors(priors_csv=Path(PRIORS_CSV))
 
 # ============================================================================
 # 2. LOAD & PROCESS SIMULATIONS
@@ -565,6 +574,26 @@ ax_lc.legend()
 fig_lc.tight_layout()
 fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
 plt.close(fig_lc)
+
+# Save training artifacts for downstream OBED workflow
+artifacts_dir = SAVE_DIR / 'artifacts'
+artifacts_dir.mkdir(exist_ok=True)
+torch.save(theta_train, artifacts_dir / 'theta_train.pt')
+torch.save(x_train, artifacts_dir / 'x_train.pt')
+np.save(artifacts_dir / 'obs_transformed.npy', obs_diag_transformed)
+with open(artifacts_dir / 'observable_names.json', 'w') as _f:
+    json.dump(observable_names, _f)
+with open(artifacts_dir / 'param_names.json', 'w') as _f:
+    json.dump(param_names, _f)
+with open(artifacts_dir / 'npe_config.json', 'w') as _f:
+    json.dump({
+        'hidden_features': NPE_HIDDEN_FEATURES,
+        'num_transforms': NPE_NUM_TRANSFORMS,
+        'num_bins': NPE_NUM_BINS,
+        'batch_size': NPE_TRAINING_BATCH_SIZE,
+        'max_epochs': NPE_MAX_EPOCHS,
+    }, _f)
+print(f"  Saved training artifacts to {artifacts_dir}/")
 
 # ============================================================================
 # 5. EVALUATE NPE (θ-space)
