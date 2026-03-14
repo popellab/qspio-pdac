@@ -99,7 +99,7 @@ class ProvenanceResult:
     warnings: list[str] = field(default_factory=list)
 
 # Default YAML location (relative to repo root).
-_DEFAULT_YAML = Path(__file__).resolve().parent.parent / "tests" / "qualitative_bounds.yaml"
+_DEFAULT_YAML = Path(__file__).resolve().parent / "qualitative_bounds.yaml"
 
 
 class QualitativeBound(BaseModel):

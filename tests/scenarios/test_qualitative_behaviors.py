@@ -34,7 +34,7 @@ REPO_ROOT = Path(__file__).parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from metadata.qualitative_bounds import (  # noqa: E402
+from tests.qualitative_bounds import (  # noqa: E402
     load_bounds,
     check_snapshot_bounds,
     SNAPSHOT_OBSERVABLES,

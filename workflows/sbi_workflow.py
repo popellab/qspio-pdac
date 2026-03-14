@@ -51,7 +51,7 @@ from qsp_sbi.inference.gaussian_copula_transform import compute_quantiles_from_a
 from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from metadata.yaml_to_prior import sync_submodel_priors
+from maple.core.calibration.yaml_to_prior import sync_submodel_priors
 
 
 def load_llm_elicited_targets(csv_path, observable_names):
@@ -184,7 +184,7 @@ print("=" * 80)
 # ============================================================================
 # 1b. AUTO-MERGE SUBMODEL-TARGET PRIORS INTO PRIORS CSV
 # ============================================================================
-sync_submodel_priors(priors_csv=Path(PRIORS_CSV))
+sync_submodel_priors(submodel_dir=Path("calibration_targets/submodel_targets"), priors_csv=Path(PRIORS_CSV), glob_pattern="*_PDAC_deriv*.yaml")
 
 # ============================================================================
 # 2. LOAD & PROCESS SIMULATIONS
