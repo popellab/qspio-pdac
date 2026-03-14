@@ -83,14 +83,14 @@ These are the observables for which we need LLM-elicited values:
 The elicitation is implemented as a structured prompt → response → parse pipeline:
 
 1. Single comprehensive prompt with all 27 observables
-2. Response parsed into a CSV: `scenarios/llm_elicited_targets.csv`
+2. Response parsed into a CSV: `notes/inference/llm_elicitation/llm_elicited_targets.csv`
 3. CSV format matches calibration target structure for direct use in `sbi_loo_predictive_check`
 
 ## Usage in Workflow
 
 ```python
 # Load LLM-elicited targets instead of real calibration targets
-obs_llm = load_llm_elicited_targets('scenarios/llm_elicited_targets.csv')
+obs_llm = load_llm_elicited_targets('notes/inference/llm_elicitation/llm_elicited_targets.csv')
 
 # Prior predictive D² against LLM-elicited data (no real data touched)
 sr_prior, fig = sbi_self_reference_null(x_train_copula, obs_llm, observable_names)

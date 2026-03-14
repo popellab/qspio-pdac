@@ -6,8 +6,8 @@
 
 set -e
 
-PROMPT_FILE="scenarios/llm_elicitation_prompt_treatment_personas.md"
-OUTPUT_DIR="scenarios"
+PROMPT_FILE="notes/inference/llm_elicitation/llm_elicitation_prompt_treatment_personas.md"
+OUTPUT_DIR="notes/inference/llm_elicitation"
 
 PERSONAS=(
   "a senior pancreatic surgical oncologist who has operated on over 500 PDAC patients and routinely reviews their pathology slides and mIHC panels"

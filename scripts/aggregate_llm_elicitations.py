@@ -10,8 +10,8 @@ percentiles as the consensus CI95.
 Usage:
     python scripts/aggregate_llm_elicitations.py
 
-Reads:  scenarios/llm_elicited_targets_v*.csv
-Writes: scenarios/llm_elicited_consensus.csv
+Reads:  notes/inference/llm_elicitation/llm_elicited_targets_v*.csv
+Writes: notes/inference/llm_elicitation/llm_elicited_consensus.csv
 """
 
 import glob
@@ -77,14 +77,14 @@ def sample_expert(row, n=N_SAMPLES_PER_EXPERT):
 
 def main():
     # Baseline elicitations
-    baseline_files = sorted(glob.glob('scenarios/llm_elicited_targets_v*.csv'))
+    baseline_files = sorted(glob.glob('notes/inference/llm_elicitation/llm_elicited_targets_v*.csv'))
     import os
-    original = 'scenarios/llm_elicited_targets.csv'
+    original = 'notes/inference/llm_elicitation/llm_elicited_targets.csv'
     if os.path.exists(original) and original not in baseline_files:
         baseline_files.insert(0, original)
 
     # Treatment elicitations
-    treatment_files = sorted(glob.glob('scenarios/llm_elicited_treatment_v*.csv'))
+    treatment_files = sorted(glob.glob('notes/inference/llm_elicitation/llm_elicited_treatment_v*.csv'))
 
     csv_files = baseline_files + treatment_files
 
@@ -95,8 +95,8 @@ def main():
     if len(csv_files) < 2:
         print("\nWARNING: Only 1 elicitation found. Generate more with:")
         print('  for i in $(seq 1 10); do')
-        print('    claude --allowedTools "" --print "$(cat scenarios/llm_elicitation_prompt.md)" \\')
-        print('      > scenarios/llm_elicited_targets_v${i}.csv')
+        print('    claude --allowedTools "" --print "$(cat notes/inference/llm_elicitation/llm_elicitation_prompt.md)" \\')
+        print('      > notes/inference/llm_elicitation/llm_elicited_targets_v${i}.csv')
         print('  done')
 
     # Load all expert DataFrames
@@ -155,7 +155,7 @@ def main():
         })
 
     consensus_df = pd.DataFrame(records)
-    out_path = 'scenarios/llm_elicited_consensus.csv'
+    out_path = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
     consensus_df.to_csv(out_path, index=False)
     print(f"\nWrote {len(consensus_df)} consensus targets to {out_path}")
 

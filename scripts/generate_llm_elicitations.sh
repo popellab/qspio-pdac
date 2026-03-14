@@ -5,8 +5,8 @@
 
 set -euo pipefail
 
-PROMPT_TEMPLATE="scenarios/llm_elicitation_prompt_personas.md"
-OUTDIR="scenarios"
+PROMPT_TEMPLATE="notes/inference/llm_elicitation/llm_elicitation_prompt_personas.md"
+OUTDIR="notes/inference/llm_elicitation"
 
 PERSONAS=(
   "a senior GI pathologist with 20 years of experience reading PDAC resections. You have personally reviewed thousands of H&E and IHC-stained slides from pancreatic tumor specimens. Your estimates are grounded in what you actually see under the microscope — cell morphology, staining patterns, and spatial distributions in tissue sections."

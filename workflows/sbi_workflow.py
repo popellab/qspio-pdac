@@ -149,7 +149,7 @@ RUN_POSTERIOR_PREDICTIVE = True
 # training/test splits. This flag only swaps the "observed" reference point for
 # prior/posterior predictive checks, avoiding double-dipping.
 MISSPEC_DETECTION_MODE = False
-LLM_ELICITED_TARGETS_CSV = 'scenarios/llm_elicited_consensus.csv'
+LLM_ELICITED_TARGETS_CSV = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
 
 N_PLOT_PARAMS = 20
 N_POSTERIOR_SIMS = 500
