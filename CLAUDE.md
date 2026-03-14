@@ -80,7 +80,7 @@ source .venv/bin/activate  # Activate virtual environment
 2. Update `core/modules/gvax_module.m` for PDAC-specific implementations
 3. Follow existing module naming conventions
 4. Add appropriate tests in `scripts/test_*.m`
-5. Document mechanism in `notes/mechanism_changelog.md`
+5. Document mechanism in `notes/model/pdac_changelog.md`
 
 ### Adding New Mechanistic Modules
 When adding new biological mechanisms (e.g., chemokine pathways, cell recruitment):
@@ -88,7 +88,7 @@ When adding new biological mechanisms (e.g., chemokine pathways, cell recruitmen
 2. Add parameters to `parameters/parameters_PDAC.m` with `.derivedFrom = {}`
 3. Add module call in `scripts/immune_oncology_model_PDAC.m`
 4. Add parameters to priors CSV if they should be varied in SBI
-5. Document in `notes/mechanism_changelog.md` with literature references
+5. Document in `notes/model/pdac_changelog.md` with literature references
 
 ### Extending PDAC Analysis
 - Add visualization functions in `core/visualization/`
@@ -145,9 +145,9 @@ The antigen release function (`antigen_rate.m`) searches for killing reactions b
 
 **Calibration target `index_values` for temporal observables**: When a calibration target YAML has empty `index_values`, the wrapper in `yaml_loader.py` defaults `_target_t = 0.0`, evaluating the observable at t=0 (initial conditions) instead of the intended time point. For any treatment scenario where observables measure post-treatment endpoints (e.g., day 21 mIHC), `index_values` MUST be populated (e.g., `index_values: [21.0]`, `index_unit: day`, `index_type: time`). Missing this causes treatment observables to silently return diagnosis-state values.
 
-See `notes/model_additions_ranked.md` (Implementation Audit section) for full details.
+See `notes/model/model_additions_ranked.md` (Implementation Audit section) for full details.
 
-See `notes/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add.
+See `notes/calibration/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add.
 
 ## PDAC Model Integration
 
@@ -259,13 +259,13 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
 4. Approved targets are moved to `calibration_targets/` for SBI calibration
 
-**Manual targets from qualitative bounds:** 8 calibration targets in `calibration_targets/baseline_no_treatment/` were manually created from qualitative bounds sources (tagged `from-qualitative-bound`). These use the same `CalibrationTarget` schema but have `extraction_method: manual` and derive distributions from reported mean±SD or median(IQR). See `notes/qual_bounds_to_cal_targets_progress.md` for provenance details.
+**Manual targets from qualitative bounds:** 8 calibration targets in `calibration_targets/baseline_no_treatment/` were manually created from qualitative bounds sources (tagged `from-qualitative-bound`). These use the same `CalibrationTarget` schema but have `extraction_method: manual` and derive distributions from reported mean±SD or median(IQR). See `notes/calibration/qual_bounds_to_cal_targets_progress.md` for provenance details.
 
 **Validator gotcha — keep inputs in paper units:** The `CalibrationTarget` validator checks that each input's `value` appears in its `value_snippet`. When unit conversion is needed (e.g., nmol/mg → µM, mm → cm), keep inputs in original paper units and convert in `distribution_code`. Otherwise validation fails because the converted value doesn't match the snippet.
 
 **Legacy test statistics:** The CSVs in `scenarios/test_statistics/` have unverified provenance and are being replaced by properly extracted calibration targets. They can serve as rough cross-checks but should not be trusted as ground truth.
 
-See `notes/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
+See `notes/calibration/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
 
 **YAML Schema:**
 - `parameters`: Root-level field listing QSP model parameters constrained by this target

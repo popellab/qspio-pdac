@@ -143,7 +143,7 @@ Run the expanded target CSVs through `qsp-llm-workflows`:
 - **97/177 parameters significant** at FDR < 0.05
 - 80 parameters non-significant → fix at prior medians for baseline SBI
 - Top 13 parameters dominate: fibroblast/stroma (5), tumor intrinsic (2), CD8 trafficking (3), immune regulation (3)
-- Full results: `results/surrogate_sensitivity/REPORT.md`, `notes/sensitivity_analysis_biological_interpretation.md`
+- Full results: `results/surrogate_sensitivity/REPORT.md`, `notes/diagnostics/sensitivity_analysis_biological_interpretation.md`
 
 **Key biological findings:**
 - Stroma dominance: the full CAF plasticity circuit (iCAF↔myCAF, PSC activation, ECM dynamics) is significant

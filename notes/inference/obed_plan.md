@@ -121,5 +121,5 @@ Using existing scenarios, no new scenario YAMLs needed:
 ## Relation to other workflows
 
 - **PRCC sensitivity** (`workflows/prcc_sensitivity.py`): Tells you which parameters influence which observables. Complementary — PRCC ranks parameters by influence on existing test statistics; OBED ranks *observations* by influence on decision outputs.
-- **Decision-driven outputs** (`notes/decision_driven_outputs.md`): ORR is output #9 from that note; treatment effect deltas (#6) are a secondary y_decision candidate.
-- **Calibration strategy** (`notes/calibration_strategy.md`): OBED results feed directly into the "what to extract next" prioritization.
+- **Decision-driven outputs** (`notes/calibration/decision_driven_outputs.md`): ORR is output #9 from that note; treatment effect deltas (#6) are a secondary y_decision candidate.
+- **Calibration strategy** (`notes/calibration/calibration_strategy.md`): OBED results feed directly into the "what to extract next" prioritization.

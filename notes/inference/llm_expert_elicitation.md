@@ -111,4 +111,4 @@ sr_post, fig = sbi_self_reference_null(x_pp_copula, obs_llm, observable_names)
 
 - O'Hagan, A. et al. (2006). Uncertain Judgements: Eliciting Experts' Probabilities. Wiley. (SHELF protocol)
 - Gelman, A. et al. (2020). Bayesian Workflow. arXiv:2011.01808
-- See `notes/misspecification_detection_framework.md` for the full three-phase workflow
+- See `notes/diagnostics/misspecification_detection_framework.md` for the full three-phase workflow
