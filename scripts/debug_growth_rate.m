@@ -3,7 +3,7 @@ cd('/Users/joeleliason/Projects/pdac-build');
 startup;
 immune_oncology_model_PDAC;
 
-priors = readtable('scenarios/pdac_priors.csv');
+priors = readtable('parameters/pdac_priors.csv');
 for i = 1:height(priors)
     pname = priors.name{i};
     mval = exp(priors.dist_param1(i));

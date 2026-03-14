@@ -667,7 +667,7 @@ Created `core/modules/metabolism_module.m` (~120 lines) — models tumor glucose
 
 ## Qualitative Bounds Evidence Audit (Feb 2026)
 
-Systematic audit and update of `scenarios/qualitative_bounds.yaml` — the file encoding literature-backed biological thresholds for structural model validation. Every bound now carries a required `evidence_snippet` field with a verbatim quote from the cited source.
+Systematic audit and update of `tests/qualitative_bounds.yaml` — the file encoding literature-backed biological thresholds for structural model validation. Every bound now carries a required `evidence_snippet` field with a verbatim quote from the cited source.
 
 ### Schema change (metadata/qualitative_bounds.py)
 `evidence_snippet` changed from `Optional[str]` (default `None`) to required `str`. All bounds must now carry a verbatim quote from the primary source.

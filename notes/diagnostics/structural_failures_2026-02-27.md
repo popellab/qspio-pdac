@@ -249,5 +249,5 @@ The collagen, glucose, and apCAF observables all come from modules added in the 
 | `calibration_targets/baseline_no_treatment/collagen1_protein_level_PDAC_deriv001.yaml` | Collagen calibration target |
 | `calibration_targets/baseline_no_treatment/tumor_glucose_ratio_PDAC_deriv001.yaml` | Glucose ratio calibration target |
 | `calibration_targets/baseline_no_treatment/apcaf_fraction_of_caf_PDAC_deriv001.yaml` | apCAF fraction calibration target |
-| `scenarios/qualitative_bounds.yaml` | Qualitative bounds definitions |
+| `tests/qualitative_bounds.yaml` | Qualitative bounds definitions |
 | `figures/sbi_baseline_allparams/diagnostics/loo_predictive.csv` | LOO misspecification decomposition |

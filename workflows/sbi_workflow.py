@@ -128,7 +128,7 @@ SCENARIOS = {
     },
 }
 
-PRIORS_CSV = 'scenarios/pdac_priors.csv'
+PRIORS_CSV = 'parameters/pdac_priors.csv'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 
 # Parameter selection via PRCC tiers (None = use all parameters from priors CSV)

@@ -2,7 +2,7 @@
 
 ## Context
 
-Converting qualitative bounds from `scenarios/qualitative_bounds.yaml` into proper calibration target YAMLs in `calibration_targets/baseline_no_treatment/`. Each YAML is validated against the `CalibrationTarget` pydantic model from `qsp-llm-workflows`.
+Converting qualitative bounds from `tests/qualitative_bounds.yaml` into proper calibration target YAMLs in `calibration_targets/baseline_no_treatment/`. Each YAML is validated against the `CalibrationTarget` pydantic model from `qsp-llm-workflows`.
 
 ## Completed (8 of 12)
 

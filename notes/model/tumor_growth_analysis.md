@@ -13,7 +13,7 @@ All five root causes identified below have been addressed:
 | **K0 fix** | `set_healthy_populations.m` | K = tumor_cells at init |
 | **ECM-C_max moved + stromal support** | `gvax_module.m` (removed), `fibroblast_module_enhanced.m` (added) | `C_max = (K + k_stroma_support * aPSC_total) * (1 - ECM/(ECM + ECM_50_Kmax))` |
 | **Glucose-dependent cancer proliferation** | `metabolism_module.m` | `H_glc_C = glc / (glc_50_C + glc)`, appended to growth reaction |
-| **Parameter adjustments** | `parameters_PDAC.m`, `scenarios/pdac_priors.csv` | k_C1_growth: 0.0066→0.012, f_ECM_50_Kmax: 0.2→0.5, new: glc_50_C=250 µM, k_stroma_support=1.0 |
+| **Parameter adjustments** | `parameters_PDAC.m`, `parameters/pdac_priors.csv` | k_C1_growth: 0.0066→0.012, f_ECM_50_Kmax: 0.2→0.5, new: glc_50_C=250 µM, k_stroma_support=1.0 |
 
 **New files:**
 - `scripts/smoke_test_growth.m` — Diagnostic script: applies median priors, runs evolve_to_diagnosis, plots 6 panels
@@ -694,7 +694,7 @@ Eliminates the unphysical C >> K initial transient (was C/K ≈ 97).
 
 ### Change 6: Adjust k_C1_growth ✅
 
-**Files**: `parameters_PDAC.m`, `scenarios/pdac_priors.csv`
+**Files**: `parameters_PDAC.m`, `parameters/pdac_priors.csv`
 
 k_C1_growth: 0.0066→0.012/day (also k_C2_growth updated to match).
 

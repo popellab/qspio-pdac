@@ -60,7 +60,7 @@ SPECIES_LIST = "all"  # or list of species names
 TIME_GRID = "daily"  # or list of floats
 
 # Must match sbi_workflow.py for correct pool path resolution
-PRIORS_CSV = "scenarios/pdac_priors.csv"
+PRIORS_CSV = "parameters/pdac_priors.csv"
 MODEL_VERSION = "multi_scenario_v4_all_scenarios"
 MODEL_SCRIPT = "immune_oncology_model_PDAC"
 

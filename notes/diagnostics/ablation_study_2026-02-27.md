@@ -115,5 +115,5 @@ During this investigation, truncation bounds were removed from all 193 parameter
 | `figures/ablation_study/ablation_summary.csv` | Summary table (4 rows × 15 metrics) |
 | `figures/ablation_study/recovery_r2_*.csv` | Per-parameter R² for each config |
 | `workflows/ablation_study.py` | Ablation script |
-| `scenarios/pdac_priors.csv` | Updated priors (no truncation) |
+| `parameters/pdac_priors.csv` | Updated priors (no truncation) |
 | `scenarios/pdac_priors_bounded.csv` | Original priors (with truncation, for pool compatibility) |

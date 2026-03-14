@@ -9,7 +9,7 @@ immune_oncology_model_PDAC;
 
 %% Apply median prior values
 fprintf('=== Applying median prior values ===\n');
-priors = readtable('scenarios/pdac_priors.csv');
+priors = readtable('parameters/pdac_priors.csv');
 for i = 1:height(priors)
     pname = priors.name{i};
     mval = priors.median(i);  % Use median directly (CSV stores median, not log-median)

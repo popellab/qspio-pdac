@@ -1,7 +1,7 @@
 OK, here's my audit based on background knowledge. I'll organize by concern level.
 
   ---
-  Prior Distribution Audit — scenarios/pdac_priors.csv
+  Prior Distribution Audit — parameters/pdac_priors.csv
 
   175 parameters total. I'll focus on the ones where medians or ranges look off from published biology, grouping by severity.
 

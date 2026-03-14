@@ -7,7 +7,7 @@ function [simData, model, scenario] = run_median_simulation(scenario_yaml, varar
 % Inputs:
 %   scenario_yaml - Path to scenario YAML file, or 'baseline' for no treatment
 %   varargin      - Optional name-value pairs:
-%                   'priors_csv'  - Path to priors CSV (default: 'scenarios/pdac_priors.csv')
+%                   'priors_csv'  - Path to priors CSV (default: 'parameters/pdac_priors.csv')
 %                   'sim_time'    - Simulation time vector (default: from scenario or 0:0.5:100)
 %                   'verbose'     - Print progress messages (default: true)
 %
@@ -29,7 +29,7 @@ function [simData, model, scenario] = run_median_simulation(scenario_yaml, varar
 %% Parse inputs
 p = inputParser;
 addRequired(p, 'scenario_yaml', @ischar);
-addParameter(p, 'priors_csv', 'scenarios/pdac_priors.csv', @ischar);
+addParameter(p, 'priors_csv', 'parameters/pdac_priors.csv', @ischar);
 addParameter(p, 'sim_time', [], @isnumeric);
 addParameter(p, 'verbose', true, @islogical);
 parse(p, scenario_yaml, varargin{:});

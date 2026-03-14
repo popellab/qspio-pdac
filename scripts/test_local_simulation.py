@@ -20,7 +20,7 @@ from qsp_hpc import QSPSimulator
 # Configuration
 # ============================================================================
 
-PRIORS_CSV = 'scenarios/pdac_priors.csv'
+PRIORS_CSV = 'parameters/pdac_priors.csv'
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 SCENARIO = 'baseline_no_treatment'

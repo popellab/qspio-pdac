@@ -43,7 +43,7 @@ MODEL_DESCRIPTION = 'PDAC baseline SBI: all params, calibration targets from YAM
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'
 
-PRIORS_CSV = 'scenarios/pdac_priors.csv'
+PRIORS_CSV = 'parameters/pdac_priors.csv'
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
 

@@ -195,15 +195,10 @@ run scripts/PSA_analyze_patients
 
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `scenarios/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
-- `scenarios/priors/*.csv` - Scenario-specific prior distributions
-- `scenarios/test_statistics/*.csv` - Observables for different scenarios (legacy, provenance unverified — being replaced by calibration targets)
-  - `baseline_no_treatment.csv` - 31 baseline TME metrics at diagnosis (day 0)
-  - `gvax_nivo_neoadjuvant_zheng2022.csv` - 6 GVAX+nivo endpoints at day 21 (Zheng 2022)
-  - `clinical_outcomes.csv` - 15 clinical endpoints over 90 days (RECIST, PFS, biomarkers)
-- `scenarios/calibration_targets/pdac_calibration_targets.csv` - Main calibration target input CSV for `qsp-extract` (33 targets: cell densities, ratios, stromal, clinical)
-- `scenarios/calibration_targets/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
-- `scenarios/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
+- `parameters/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
+- `calibration_targets/reference_values.yaml` - Shared physical constants (cell diameters, molecular weights, tissue densities) for calibration target unit conversions
+- `notes/calibration/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
+- `tests/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
   - `gvax_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX monotherapy (stop_time=21, evolve_to_diagnosis)
@@ -249,12 +244,10 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 - **CalibrationTarget**: Full-model observables (IHC densities, cytokine concentrations, clinical outcomes)
 - **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
 
-**Target input CSVs:** Two CSVs in `scenarios/calibration_targets/`, split by mapping feasibility:
-- `pdac_calibration_targets.csv` — Main targets (33 rows) with clean model mappings: cell densities, ratios/fractions, stromal metrics, and clinical outcomes. These map directly to model species counts, ratios, or population-level response rates.
-- `pdac_cytokine_chemokine_targets.csv` — Deferred targets (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets in the main CSV.
+**Deferred cytokine targets:** `notes/calibration/pdac_cytokine_chemokine_targets.csv` (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets.
 
 **Extraction workflow:**
-1. Edit the appropriate CSV in `scenarios/calibration_targets/` to add/modify targets
+1. Prepare calibration target input CSVs
 2. Run `qsp-extract` from `maple` with `--output-dir` pointing to this repo
 3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
 4. Approved targets are moved to `calibration_targets/` for SBI calibration
@@ -278,7 +271,7 @@ See `notes/calibration/calibration_strategy.md` for the full calibration workflo
 
 ### Qualitative Bounds
 
-Qualitative bounds (`scenarios/qualitative_bounds.yaml`) encode literature-backed thresholds and ranges that the model must satisfy structurally. These are "sanity checks" — if the model violates any, no amount of SBI calibration will fix it.
+Qualitative bounds (`tests/qualitative_bounds.yaml`) encode literature-backed thresholds and ranges that the model must satisfy structurally. These are "sanity checks" — if the model violates any, no amount of SBI calibration will fix it.
 
 **Schema** (`metadata/qualitative_bounds.py`):
 - `bound_id`: Unique identifier (e.g., `cd8_exhaustion_fraction_min_diagnosis`)

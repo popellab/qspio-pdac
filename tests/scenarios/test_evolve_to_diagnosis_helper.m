@@ -10,7 +10,7 @@ function test_evolve_to_diagnosis_helper()
 immune_oncology_model_PDAC;
 
 %% Apply median parameters from priors
-priors = readtable('scenarios/pdac_priors.csv');
+priors = readtable('parameters/pdac_priors.csv');
 for i = 1:height(priors)
     pname = priors.name{i};
     mval = exp(priors.dist_param1(i));
