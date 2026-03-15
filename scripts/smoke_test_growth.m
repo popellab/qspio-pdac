@@ -165,20 +165,20 @@ xlabel('Time (days)');
 title('Hypoxia');
 grid on;
 
-%% Plot 5: Stromal dynamics (ECM)
+%% Plot 5: Stromal dynamics (collagen)
 subplot(2,3,6);
-ECM_idx = flex_find(names, 'ECM');
-ECM_level_idx = flex_find(names, 'ECM_level');
-if ~isempty(ECM_level_idx)
-    plot(time, simData.Data(tr, ECM_level_idx), 'k-', 'LineWidth', 2);
-    ylabel('ECM level (mg/mL)');
-elseif ~isempty(ECM_idx)
-    plot(time, simData.Data(tr, ECM_idx), 'k-', 'LineWidth', 2);
-    ylabel('ECM (mg)');
+phi_col_idx = flex_find(names, 'phi_collagen');
+col_idx = flex_find(names, 'collagen');
+if ~isempty(phi_col_idx)
+    plot(time, simData.Data(tr, phi_col_idx), 'k-', 'LineWidth', 2);
+    ylabel('\phi_{collagen}');
+elseif ~isempty(col_idx)
+    plot(time, simData.Data(tr, col_idx), 'k-', 'LineWidth', 2);
+    ylabel('Collagen (mg)');
 end
 xline(diag_day, 'k--');
 xlabel('Time (days)');
-title('ECM Level');
+title('Collagen Volume Fraction');
 grid on;
 
 sgtitle(sprintf('Smoke Test: Gompertzian Growth (success=%d, diagnosis day %.0f)', success, diag_day));

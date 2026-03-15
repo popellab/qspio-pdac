@@ -6,6 +6,50 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2025-03-15 — ECM module redesign: collagen, pore size, stiffness, immune-dependent degradation
+
+Rewrote the ECM subsystem to replace the generic bulk-concentration approach with mechanistic derived quantities. The old model had a redundant dual-ceiling (ECM_max=100 mg/mL vs ECM_density=25 mg/mL) where Hill functions operated in ranges they could never fully explore, and a single `ECM_level` (mg/mL) variable driving all immunosuppressive effects regardless of mechanism.
+
+**What changed structurally:**
+
+1. **Species rename: ECM → collagen.** The model now tracks fibrillar collagen (types I/III) explicitly rather than a generic "ECM" species.
+
+2. **phi_collagen replaces ECM_level.** Dimensionless collagen volume fraction (0–1), computed as `V_T.collagen / (V_T × rho_collagen)`. Single physical ceiling via volume feedback — no more ECM_max. Secretion saturation is now `(1 - phi_collagen)` which actually engages as collagen fills the available volume.
+
+3. **Pore-size-based immune exclusion replaces ad-hoc Hill functions.** `d_pore = d_pore_ref × (phi_col_ref / phi_collagen)^0.5` gives pore diameter in micrometers, which feeds into `H_pore_T = 1/(1+(d_pore/d_crit_T)^n_pore)` for T cells and `H_pore_APC` for APCs. Parameters calibrated from Wolf 2013 (J Cell Biol): T cell arrest at pore cross-section 4 μm² → d_crit_T = 2.3 μm. Key insight: 7 μm was the tumor cell value, not T cells. DCs tolerate smaller pores (MMP/podosome migration) → d_crit_APC = 2.1 μm.
+
+4. **Stiffness-based T cell exhaustion replaces H_ECM_T_exh.** `stiffness = E_ref × (phi_collagen/phi_col_ref)^n_stiff` (power law, n≈1.8 from collagen gel literature). Exhaustion: `H_stiff_Texh = stiffness/(E_50_Texh + stiffness)`. Also adds `H_stiff_fib` for fibroblast mechanotransduction.
+
+5. **Stiffness-dependent CAF niche.** CAF carrying capacity was purely cancer-cell-coupled (`f_stroma_max × C_total`). Now includes `K_stiff_niche × H_stiff_fib` — stiff ECM sustains CAFs via YAP/TAZ even without cancer cells. Enables fibrotic scar persistence post-therapy.
+
+6. **Immune-dependent collagen degradation.** Added `k_MMP_M1 × V_T.Mac_M1 / V_T` term alongside constitutive `k_col_deg`. GVAX-induced M1 polarization can now open the stroma, enabling T cell infiltration.
+
+**Key feedback loops enabled:**
+- Stiffness → fibroblast activation → more collagen → stiffer (positive, bounded by secretion saturation)
+- Therapy → M1 macrophages → MMP → collagen degradation → pore size ↑ → T cell infiltration ↑
+
+**Calibration implications:** The design doc (`notes/model/ecm_formulation_review.md`) includes a multi-level calibration strategy. Priority submodel targets: Wolf 2013 (pore size arrest), Sapudom 2021 (CTL migration+killing vs collagen density), Rubiano 2018 (stiffness-collagen relationship), Erstad 2020 (collagen time course in KPC mice). These constrain the new constitutive relationships jointly rather than parameter-by-parameter.
+
+**Files touched:** 19 files across 4 core modules, parameters, priors CSV, 7 scripts, 3 test files, 1 postprocessing utility. All 72 relevant MATLAB-backed behavior tests pass; 3 pre-existing failures unrelated to ECM. Also fixed stale priors path in test_simulate_scenario_median.py.
+
+**TODO from this work:**
+- [ ] Decompose k_C_Tcell_eff into infiltration flux × contact rate × per-contact kill probability (pore exclusion conflated with killing rate)
+- [ ] Extract submodel targets from Wolf 2013, Sapudom 2021, Rubiano 2018
+- [ ] Add HA species + IFP when modeling systemic drug delivery
+- [ ] Add TGFb sequestration (latent/active pools) if treatment dynamics require it
+
+---
+
+## 2026-03-13 19:30 — rho_Th_max submodel target + prior comparison tooling
+
+Extracted `rho_Th_max` submodel target from Carstens 2017 IHC data (`rho_Th_max_PDAC_deriv001.yaml`). The old prior was a vague lognormal (median 5M cells/mL, σ=0.80) inherited from the generic QSPIO framework. The Carstens data — CD4+FoxP3- densities across 109 PDAC specimens — gives a much tighter constraint: median 26.7M cells/mL, σ=0.31. This was rolled into `pdac_priors.csv` as part of the repo reorganization (`accbb21`).
+
+Built a prior comparison script (`scripts/compare_prior_update.py`) to visualize the impact of prior changes on simulation outputs. Key design decisions: (1) **controlled comparison** — unchanged parameters get identical draws across old/new conditions, so any trajectory difference is attributable solely to the changed parameter; (2) **delegates simulation to `qsp-hpc` batch_runner** — started with a pure MATLAB version but it hung on `readtable`/`git show` I/O; Python handles orchestration cleanly while MATLAB just runs sims; (3) **content-addressed caching** in `cache/prior_comparison/` so plotting iterations don't re-run MATLAB (~90s per 20-sim batch). Supports `--replot` and `--clear-cache` flags.
+
+Results from the 20-sample comparison (`d0ea59e`): the rho_Th_max shift has modest impact on the six tracked observables (tumor volume, CD8, Treg, CD8/Treg ratio, ECM, mAPC). Treg density shows the most visible separation. The 40% IC failure rate (tumors not reaching 3.2cm diagnosis diameter) is consistent across both conditions, confirming this is a prior-width issue on growth-related params rather than a rho_Th_max effect. Also reorganized repo: moved priors to `parameters/`, qualitative bounds to `tests/`, reference values to `calibration_targets/`, updated all path references (`accbb21`, `8a63e8b`, `d0d6e07`).
+
+---
+
 ## 2026-03-12 — OBED iteration 2: IQR-based dispersion fix + re-ranking
 
 Re-ran OBED with two fixes: (1) replaced `np.var` with IQR-based dispersion `(IQR/1.349)^2` in prior tightening (step 5) and observable augmentation (step 4), and (2) updated priors from 4 SubmodelTarget YAMLs merged into pdac_priors.csv.

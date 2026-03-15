@@ -434,8 +434,8 @@ class TestTemporalDynamics:
         Desmoplasia is progressive in PDAC; ECM deposition outpaces degradation.
         Ref: Erkan 2012 (PMID: 22285813)
         """
-        ecm_d0 = prog_d0.get("ECM", float("nan"))
-        ecm_d90 = prog_d90.get("ECM", float("nan"))
+        ecm_d0 = prog_d0.get("collagen", float("nan"))
+        ecm_d90 = prog_d90.get("collagen", float("nan"))
         _skip_if_nan(ecm_d0, ecm_d90)
         assert ecm_d90 > ecm_d0, (
             f"ECM should increase: d0={ecm_d0:.4e}, d90={ecm_d90:.4e}. "
@@ -626,8 +626,8 @@ class TestDirectionalPerturbations:
         if not ref or not pert:
             pytest.skip("ECM perturbation data not available")
 
-        ref_ecm = ref.get("ECM", float("nan"))
-        pert_ecm = pert.get("ECM", float("nan"))
+        ref_ecm = ref.get("collagen", float("nan"))
+        pert_ecm = pert.get("collagen", float("nan"))
         _skip_if_nan(ref_ecm, pert_ecm)
         assert pert_ecm < ref_ecm, (
             f"ECM blockade should reduce ECM: "
@@ -714,11 +714,11 @@ HILL_AUDIT: dict[str, dict] = {
     "H_CXCL12_Texcl": {"cat": "graded", "n": 1,
                         "axis": "CXCL12 -> T cell exclusion"},
     # --- ECM/stroma axes ---
-    "H_ECM_APC_mig":  {"cat": "graded", "n": 1,
+    "H_pore_APC":  {"cat": "graded", "n": 1,
                         "axis": "ECM -> APC migration inhibition"},
-    "H_ECM_T_mot":    {"cat": "graded", "n": 1,
+    "H_pore_T":    {"cat": "graded", "n": 1,
                         "axis": "ECM -> T cell motility inhibition"},
-    "H_ECM_T_exh":    {"cat": "graded", "n": 1,
+    "H_stiff_Texh":    {"cat": "graded", "n": 1,
                         "axis": "ECM -> T cell exhaustion"},
     # --- MDSC axes ---
     "H_NO":           {"cat": "graded", "n": 1,
@@ -930,9 +930,9 @@ HILL_EC50_MAP: dict[str, dict] = {
     "H_IL6_MDSC":     {"ec50_param": "IL6_50_MDSC",     "n": 1, "inverse": False},
     "H_CCL5_Treg":    {"ec50_param": "CCL5_50_Treg",    "n": 1, "inverse": False},
     "H_CXCL12_Texcl": {"ec50_param": "CXCL12_50_Texcl", "n": 1, "inverse": False},
-    "H_ECM_APC_mig":  {"ec50_param": "f_ECM_50_APC_mig", "n": 1, "inverse": False},
-    "H_ECM_T_mot":    {"ec50_param": "f_ECM_50_T_mot",  "n": 1, "inverse": False},
-    "H_ECM_T_exh":    {"ec50_param": "f_ECM_50_T_exh",  "n": 1, "inverse": False},
+    "H_pore_APC":  {"ec50_param": "d_crit_APC", "n": 1, "inverse": False},
+    "H_pore_T":    {"ec50_param": "d_crit_T",  "n": 1, "inverse": False},
+    "H_stiff_Texh":    {"ec50_param": "E_50_Texh",  "n": 1, "inverse": False},
     "H_NO":           {"ec50_param": "NO_50_Teff",       "n": 1, "inverse": False},
     "H_ArgI_Teff":    {"ec50_param": "ArgI_50_Teff",     "n": 1, "inverse": False},
 }
@@ -1168,8 +1168,8 @@ class TestCascadeCoherence:
         if not ref or not pert:
             pytest.skip("TGFb perturbation data not available")
 
-        ref_ecm = ref.get("ECM", float("nan"))
-        pert_ecm = pert.get("ECM", float("nan"))
+        ref_ecm = ref.get("collagen", float("nan"))
+        pert_ecm = pert.get("collagen", float("nan"))
         _skip_if_nan(ref_ecm, pert_ecm)
         assert pert_ecm < ref_ecm, (
             f"TGFb blockade should reduce ECM: "
@@ -1260,8 +1260,8 @@ class TestParameterSensitivity:
         if not ref or not pert:
             pytest.skip("ECM perturbation data not available")
 
-        ref_ecm = ref.get("ECM", float("nan"))
-        pert_ecm = pert.get("ECM", float("nan"))
+        ref_ecm = ref.get("collagen", float("nan"))
+        pert_ecm = pert.get("collagen", float("nan"))
         _skip_if_nan(ref_ecm, pert_ecm)
         assert pert_ecm < ref_ecm, (
             f"ECM blockade should reduce ECM: "
@@ -1423,7 +1423,7 @@ class TestProgressionDirection:
     @pytest.mark.parametrize("species,direction,label", [
         ("C_total", "increase", "Tumor cells should grow"),
         ("V_T", "increase", "Tumor volume should grow"),
-        ("ECM", "increase", "ECM should accumulate (fibrosis)"),
+        ("collagen", "increase", "ECM should accumulate (fibrosis)"),
         ("Treg", "increase", "Tregs should accumulate"),
         ("Mac_M2", "increase", "M2 macrophages should increase"),
         ("MDSC", "increase", "MDSCs should increase"),
@@ -1564,8 +1564,8 @@ class TestTreatmentVsUntreated:
         if not tx or not prog:
             pytest.skip("Treatment comparison data not available")
 
-        ecm_tx = tx.get("ECM", float("nan"))
-        ecm_prog = prog.get("ECM", float("nan"))
+        ecm_tx = tx.get("collagen", float("nan"))
+        ecm_prog = prog.get("collagen", float("nan"))
         _skip_if_nan(ecm_tx, ecm_prog)
         ecm_tol = BOUNDS["ecm_treatment_tolerance"].upper
         assert ecm_tx < ecm_tol * ecm_prog, (
@@ -1638,8 +1638,8 @@ class TestProgressionTimeSeries:
         if not d0 or not d90:
             pytest.skip("Progression data not available")
 
-        ecm0 = d0.get("ECM", float("nan"))
-        ecm90 = d90.get("ECM", float("nan"))
+        ecm0 = d0.get("collagen", float("nan"))
+        ecm90 = d90.get("collagen", float("nan"))
         vt0 = d0.get("V_T", float("nan"))
         vt90 = d90.get("V_T", float("nan"))
         _skip_if_nan(ecm0, ecm90, vt0, vt90)

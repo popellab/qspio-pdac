@@ -36,7 +36,7 @@
 %                         - TGFb_50_APC--half-max TGFb for APC maturation inhibition
 %
 % Requires from fibroblast_module_enhanced:
-%   ECM_level, ECM_50_APC_mig -- for H_ECM_APC_mig Hill function
+%   H_pore_APC -- pore-size-based APC exclusion (from fibroblast_module_enhanced)
 %
 % Outputs: model -- SimBiology model object with new APC module
 
@@ -103,13 +103,11 @@ p.UserData.Source = params.TGFb_50_APC.Notes;
     p.UserData.derivedFrom = params.TGFb_50_APC.derivedFrom;
 H_TGFb_APC = addparameter(model,'H_TGFb_APC',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for TGFb inhibition of APC maturation');
 
-% ECM inhibition of APC migration/recruitment
-H_ECM_APC_mig = addparameter(model,'H_ECM_APC_mig',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ECM inhibition of APC migration and recruitment');
+% H_pore_APC is defined in fibroblast_module_enhanced.m (forward reference)
 
-% Rules for DAMP, TGFb, and ECM Hill functions
+% Rules for DAMP and TGFb Hill functions
 addrule(model,'H_DAMP = R_Tcell/(R_Tcell+DAMP_50)','repeatedAssignment');
 addrule(model,'H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)','repeatedAssignment');
-addrule(model,'H_ECM_APC_mig = ECM_level/(ECM_50_APC_mig+ECM_level)','repeatedAssignment');
 
 % Aggregate alias rules (backward compatibility for downstream modules)
 addparameter(model,'APC_total_T',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total immature DCs in tumor (cDC1+cDC2; CD11c+CD83-)');
@@ -125,7 +123,7 @@ addrule(model,'mAPC_total_LN = V_LN.mcDC1 + V_LN.mcDC2','repeatedAssignment');
 
 % cDC1 recruitment into tumor (impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC1');
-    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_T*V_T*(1-H_ECM_APC_mig)');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_T*V_T*(1-H_pore_APC)');
     set(reaction,'Notes','cDC1 recruitment into tumor (ECM-impeded)');
 % cDC1 death in tumor
 reaction = addreaction(model,'V_T.cDC1 -> null');
@@ -141,7 +139,7 @@ reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
     set(reaction,'Notes','cDC1 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % cDC1 migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mcDC1 -> V_LN.mcDC1');
-    set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC1*(1-H_ECM_APC_mig)');
+    set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC1*(1-H_pore_APC)');
     set(reaction,'Notes','mcDC1 migration to lymph node (ECM-impeded)');
 % mcDC1 death in tumor
 reaction = addreaction(model,'V_T.mcDC1 -> null');
@@ -158,7 +156,7 @@ reaction = addreaction(model,'V_LN.mcDC1 -> null');
 
 % cDC2 recruitment into tumor (no XCL1 boost, impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC2');
-    set(reaction,'ReactionRate','k_APC_death*APC0_cDC2_T*V_T*(1-H_ECM_APC_mig)');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC2_T*V_T*(1-H_pore_APC)');
     set(reaction,'Notes','cDC2 recruitment into tumor (ECM-impeded)');
 % cDC2 death in tumor
 reaction = addreaction(model,'V_T.cDC2 -> null');
@@ -174,7 +172,7 @@ reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');
     set(reaction,'Notes','cDC2 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % cDC2 migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mcDC2 -> V_LN.mcDC2');
-    set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC2*(1-H_ECM_APC_mig)');
+    set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC2*(1-H_pore_APC)');
     set(reaction,'Notes','mcDC2 migration to lymph node (ECM-impeded)');
 % mcDC2 death in tumor
 reaction = addreaction(model,'V_T.mcDC2 -> null');

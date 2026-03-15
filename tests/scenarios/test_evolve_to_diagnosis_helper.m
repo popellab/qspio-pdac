@@ -75,7 +75,7 @@ if success
     Treg_val = get_vt_val(model_out, simData, idx, 'Treg');
     M1_val  = get_vt_val(model_out, simData, idx, 'Mac_M1');
     M2_val  = get_vt_val(model_out, simData, idx, 'Mac_M2');
-    ECM_val = get_vt_val(model_out, simData, idx, 'ECM');
+    ECM_val = get_vt_val(model_out, simData, idx, 'collagen');
 
     if ~isnan(C1_val)
         fprintf('TEST_OUTPUT:C1_diagnosis=%.6e\n', C1_val);
@@ -100,7 +100,7 @@ if success
     end
 
     if ~isnan(ECM_val)
-        fprintf('TEST_OUTPUT:ECM_diagnosis_mg=%.6e\n', ECM_val);
+        fprintf('TEST_OUTPUT:collagen_diagnosis_mg=%.6e\n', ECM_val);
     end
 end
 

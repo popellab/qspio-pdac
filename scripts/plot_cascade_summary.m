@@ -95,11 +95,11 @@ title('Immune Balance', 'FontWeight', 'bold', 'FontSize', TITLE_SIZE);
 set(gca, 'FontSize', TICK_SIZE, 'LineWidth', 1.5);
 grid on; set(gca, 'GridAlpha', 0.3);
 
-%% Panel 5: Stromal Barrier (ECM)
+%% Panel 5: Stromal Barrier (collagen)
 nexttile; hold on; box on;
-data_base = select(simBaseline, {'Name', 'ECM', 'Compartment', 'V_T'});
-data_tx = select(simScenario, {'Name', 'ECM', 'Compartment', 'V_T'});
-plot_panel(time_base, time_tx, data_base, data_tx, colors, 'Stromal Barrier', 'ECM (nmol)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
+data_base = select(simBaseline, {'Name', 'collagen', 'Compartment', 'V_T'});
+data_tx = select(simScenario, {'Name', 'collagen', 'Compartment', 'V_T'});
+plot_panel(time_base, time_tx, data_base, data_tx, colors, 'Stromal Barrier', 'collagen (mg)', time_label, true, LW, TITLE_SIZE, LABEL_SIZE, TICK_SIZE);
 
 %% Panel 6: Tumor Outcome
 nexttile; hold on; box on;

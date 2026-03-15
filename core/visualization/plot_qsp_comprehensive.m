@@ -193,24 +193,24 @@ if ismember('tumor', plot_selection)
         % If grid alpha fails, just use basic grid
     end
     
-    % ECM and fibrosis
+    % Collagen and fibrosis
     subplot(2,3,6); hold on; box on;
-    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'ECM'});
-    ECM = selected_data.Data;
+    selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'collagen'});
+    col_data = selected_data.Data;
     selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'Fib'});
     Fib = selected_data.Data;
     selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_T', 'Name', 'CAF'});
     CAF = selected_data.Data;
-    
-    % Plot ECM, CAFs, and Fibroblasts directly
-    plot(time_data, ECM, 'Color', [0.7, 0.5, 0.3], 'LineWidth', 2);
+
+    % Plot collagen, CAFs, and Fibroblasts directly
+    plot(time_data, col_data, 'Color', [0.7, 0.5, 0.3], 'LineWidth', 2);
     plot(time_data, Fib, 'Color', [0.5, 0.7, 0.3], 'LineWidth', 2);
     plot(time_data, CAF, 'Color', [0.3, 0.5, 0.7], 'LineWidth', 2);
-    
+
     xlabel(sprintf('Time (%s)', time_units));
     ylabel('Count');
     set(gca, 'YScale', 'log');
-    legend('ECM', 'Fibroblasts', 'CAFs', 'Location', 'best');
+    legend('Collagen', 'Fibroblasts', 'CAFs', 'Location', 'best');
     title('Fibrotic Tissue Composition');
     grid on; 
     try

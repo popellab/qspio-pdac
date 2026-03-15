@@ -159,7 +159,7 @@ if ~isempty(target_diameter)
     end
 
     if ~isempty(C1_idx)
-        % Use V_T from simulation (total tumor volume: cancer + immune + stromal + ECM)
+        % Use V_T from simulation (total tumor volume: cancer + immune + stromal + collagen)
         % This matches what imaging measures (total tumor mass)
         V_T_idx_diam = find(strcmp(simData.DataNames, 'V_T'));
         if ~isempty(V_T_idx_diam)
@@ -307,13 +307,13 @@ if Debug
         fprintf('MDSCs: %.3e\n', simData.Data(idx, MDSC_idx));
     end
 
-    % ECM
-    ECM_idx = find(strcmp(simData.DataNames, 'ECM'));
-    if ~isempty(ECM_idx) && ~isempty(V_T_idx)
-        ECM_mass = simData.Data(idx, ECM_idx);
+    % Collagen
+    col_idx = find(strcmp(simData.DataNames, 'collagen'));
+    if ~isempty(col_idx) && ~isempty(V_T_idx)
+        col_mass = simData.Data(idx, col_idx);
         V_mL = simData.Data(idx, V_T_idx);
-        ECM_frac = ECM_mass / (V_mL * 1400);  % Assuming collagen density 1400 mg/mL
-        fprintf('ECM: %.3e mg (%.1f%% volume fraction)\n', ECM_mass, ECM_frac * 100);
+        col_frac = col_mass / (V_mL * 1400);  % Assuming collagen density 1400 mg/mL
+        fprintf('Collagen: %.3e mg (%.1f%% volume fraction)\n', col_mass, col_frac * 100);
     end
 
     % Cytokines

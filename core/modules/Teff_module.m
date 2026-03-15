@@ -101,9 +101,9 @@ k_C_CD8 = addparameter(model,'k_C_CD8',params.k_C_Tcell.Value,'ValueUnits',param
 k_C_CD8.UserData.Source = params.k_C_Tcell.Notes;
     k_C_CD8.UserData.derivedFrom = params.k_C_Tcell.derivedFrom;
 
-p = addparameter(model,'k_Tcell_ECM',params.k_Tcell_ECM.Value,'ValueUnits',params.k_Tcell_ECM.Units, 'Notes', 'Rate of T cell exhaustion by ECM');
-p.UserData.Source = params.k_Tcell_ECM.Notes;
-    p.UserData.derivedFrom = params.k_Tcell_ECM.derivedFrom;
+p = addparameter(model,'k_Tcell_col',params.k_Tcell_col.Value,'ValueUnits',params.k_Tcell_col.Units, 'Notes', 'Rate of stiffness-mediated T cell exhaustion');
+p.UserData.Source = params.k_Tcell_col.Notes;
+    p.UserData.derivedFrom = params.k_Tcell_col.derivedFrom;
 % Baseline exhaustion parameters (chronic antigen exposure)
 p = addparameter(model,'k_CD8_basal_exh',params.k_CD8_basal_exh.Value,'ValueUnits',params.k_CD8_basal_exh.Units, 'Notes', 'Baseline exhaustion rate from chronic TCR stimulation');
 p.UserData.Source = params.k_CD8_basal_exh.Notes;
@@ -115,11 +115,8 @@ p.UserData.Source = params.K_C_exh.Notes;
 p = addparameter(model,'k_CD8_exh_death',params.k_CD8_exh_death.Value,'ValueUnits',params.k_CD8_exh_death.Units, 'Notes', 'Death rate of exhausted CD8 T cells');
 p.UserData.Source = params.k_CD8_exh_death.Notes;
     p.UserData.derivedFrom = params.k_CD8_exh_death.derivedFrom;
-H_ECM_T_mot = addparameter(model,'H_ECM_T_mot',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for reduced cancer killing due to decreased T cell motility ');
-H_ECM_T_exh = addparameter(model,'H_ECM_T_exh',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for ECM mediated T cell exhaustion');
-
-addrule(model,'H_ECM_T_exh = ECM_level/(ECM_50_T_exh+ECM_level)','repeatedAssignment');
-addrule(model,'H_ECM_T_mot = ECM_level/(ECM_50_T_mot+ECM_level)','repeatedAssignment');
+% H_pore_T and H_stiff_Texh are defined in fibroblast_module_enhanced.m
+% (forward references resolved by SimBiology at simulation time)
 
 % CXCL12-mediated T cell exclusion (PDAC-specific)
 H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for CXCL12-mediated T cell exclusion');
@@ -214,7 +211,7 @@ reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
     set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated)');
 % T cell exhaustion from ECM (desmoplasia-induced)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_Tcell_ECM*V_T.CD8*H_ECM_T_exh');
+    set(reaction,'ReactionRate','k_Tcell_col*V_T.CD8*H_stiff_Texh');
     set(reaction,'Notes','T cell exhaustion from ECM');
 
 % Exhausted T cell death (prevents indefinite accumulation)
@@ -278,7 +275,10 @@ p.UserData.Source = params.p_T_kill_per_contact.Notes;
 k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false, 'Notes', 'Effective T cell killing rate including all inhibition factors');
 
 % Add repeated assignment rule for effective T cell killing rate
-tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.CD8 / V_T / cell * (1-H_ECM_T_mot) * V_T.CD8/(V_T.CD8+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff)';
+% TODO: k_C_Tcell_eff conflates spatial access (pore exclusion), functional state
+% (Treg/TGFb suppression), and synapse-level inhibition (PD-1) into one rate.
+% Future: decompose into infiltration flux × contact rate × per-contact kill probability.
+tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.CD8 / V_T / cell * (1-H_pore_T) * V_T.CD8/(V_T.CD8+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff)';
 
 % Get existing rules to check for duplicates
 R = sbioselect(model,'Type','rule');

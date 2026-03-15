@@ -44,10 +44,10 @@ apCAF = addspecies(model.Compartment(3),'apCAF',0,'InitialAmountUnits','cell');
         'Express MHC-II, present tumor antigen tolerogenically -> Treg induction. ' ...
         'Rarest subtype ~2-5% of CAFs (Elyada 2019).']);
 
-ECM = addspecies(model.Compartment(3),'ECM',0,'InitialAmountUnits','milligram');
-    set(ECM,'Notes',['Extracellular matrix (collagen, fibronectin, hyaluronic acid) in tumor (total mass in mg). ' ...
-        'Drives desmoplastic reaction, impairs T cell motility, induces T cell exhaustion. ' ...
-        'Effective MW ~300 kDa (collagen type I).']);
+collagen = addspecies(model.Compartment(3),'collagen',0,'InitialAmountUnits','milligram');
+    set(collagen,'Notes',['Fibrillar collagen (types I/III) in tumor (total mass in mg). ' ...
+        'Primary structural ECM component driving desmoplasia. ' ...
+        'Determines pore size (immune exclusion) and stiffness (mechanotransduction).']);
 
 PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','nanomolarity');
     set(PDGF,'Notes','Platelet-derived growth factor in tumor compartment. Key activator of PSCs and driver of CAF proliferation.');
@@ -107,38 +107,38 @@ p = addparameter(model,'f_stroma_max',params.f_stroma_max.Value,'ValueUnits',par
 p.UserData.Source = params.f_stroma_max.Notes;
     p.UserData.derivedFrom = params.f_stroma_max.derivedFrom;
 
-% ECM parameters
-k_ECM_qpsc_sec = addparameter(model,'k_ECM_qpsc_sec',params.k_ECM_qpsc_sec.Value,'ValueUnits',params.k_ECM_qpsc_sec.Units, 'Notes', 'ECM secretion rate by quiescent PSCs');
-k_ECM_qpsc_sec.UserData.Source = params.k_ECM_qpsc_sec.Notes;
-    k_ECM_qpsc_sec.UserData.derivedFrom = params.k_ECM_qpsc_sec.derivedFrom;
+% Collagen parameters
+p = addparameter(model,'k_col_qpsc_sec',params.k_col_qpsc_sec.Value,'ValueUnits',params.k_col_qpsc_sec.Units, 'Notes', 'Collagen secretion rate by quiescent PSCs');
+p.UserData.Source = params.k_col_qpsc_sec.Notes;
+    p.UserData.derivedFrom = params.k_col_qpsc_sec.derivedFrom;
 
-p = addparameter(model,'k_ECM_myCAF_sec',params.k_ECM_myCAF_sec.Value,'ValueUnits',params.k_ECM_myCAF_sec.Units, 'Notes', 'ECM secretion rate by myCAFs');
-p.UserData.Source = params.k_ECM_myCAF_sec.Notes;
-    p.UserData.derivedFrom = params.k_ECM_myCAF_sec.derivedFrom;
+p = addparameter(model,'k_col_myCAF_sec',params.k_col_myCAF_sec.Value,'ValueUnits',params.k_col_myCAF_sec.Units, 'Notes', 'Collagen secretion rate by myCAFs');
+p.UserData.Source = params.k_col_myCAF_sec.Notes;
+    p.UserData.derivedFrom = params.k_col_myCAF_sec.derivedFrom;
 
-k_ECM_deg = addparameter(model,'k_ECM_deg',params.k_ECM_deg.Value,'ValueUnits',params.k_ECM_deg.Units, 'Notes', 'ECM degradation rate (homeostatic turnover)');
-k_ECM_deg.UserData.Source = params.k_ECM_deg.Notes;
-    k_ECM_deg.UserData.derivedFrom = params.k_ECM_deg.derivedFrom;
+p = addparameter(model,'k_col_deg',params.k_col_deg.Value,'ValueUnits',params.k_col_deg.Units, 'Notes', 'Constitutive collagen degradation rate');
+p.UserData.Source = params.k_col_deg.Notes;
+    p.UserData.derivedFrom = params.k_col_deg.derivedFrom;
 
-ECM_base = addparameter(model,'ECM_base',params.ECM_base.Value,'ValueUnits',params.ECM_base.Units, 'Notes', 'Baseline ECM level in normal pancreas');
-ECM_base.UserData.Source = params.ECM_base.Notes;
-    ECM_base.UserData.derivedFrom = params.ECM_base.derivedFrom;
+p = addparameter(model,'k_MMP_M1',params.k_MMP_M1.Value,'ValueUnits',params.k_MMP_M1.Units, 'Notes', 'M1 macrophage MMP-mediated collagen degradation');
+p.UserData.Source = params.k_MMP_M1.Notes;
+    p.UserData.derivedFrom = params.k_MMP_M1.derivedFrom;
 
-ECM_max = addparameter(model,'ECM_max',params.ECM_max.Value,'ValueUnits',params.ECM_max.Units, 'Notes', 'Maximum ECM level (saturation)');
-ECM_max.UserData.Source = params.ECM_max.Notes;
-    ECM_max.UserData.derivedFrom = params.ECM_max.derivedFrom;
+p = addparameter(model,'collagen_base',params.collagen_base.Value,'ValueUnits',params.collagen_base.Units, 'Notes', 'Baseline collagen in normal pancreas');
+p.UserData.Source = params.collagen_base.Notes;
+    p.UserData.derivedFrom = params.collagen_base.derivedFrom;
 
-ECM_level = addparameter(model,'ECM_level',params.ECM_level.Value,'ValueUnits',params.ECM_level.Units,'ConstantValue',false, 'Notes', 'Current ECM concentration (computed)');
-ECM_level.UserData.Source = params.ECM_level.Notes;
-    ECM_level.UserData.derivedFrom = params.ECM_level.derivedFrom;
+p = addparameter(model,'collagen_MW',params.collagen_MW.Value,'ValueUnits',params.collagen_MW.Units, 'Notes', 'Collagen molecular weight');
+p.UserData.Source = params.collagen_MW.Notes;
+    p.UserData.derivedFrom = params.collagen_MW.derivedFrom;
 
-ECM_MW = addparameter(model,'ECM_MW',params.ECM_MW.Value,'ValueUnits',params.ECM_MW.Units, 'Notes', 'Average ECM molecular weight');
-ECM_MW.UserData.Source = params.ECM_MW.Notes;
-    ECM_MW.UserData.derivedFrom = params.ECM_MW.derivedFrom;
+p = addparameter(model,'rho_collagen',params.rho_collagen.Value,'ValueUnits',params.rho_collagen.Units, 'Notes', 'Collagen packing density (material constant)');
+p.UserData.Source = params.rho_collagen.Notes;
 
-ECM_density = addparameter(model,'ECM_density',params.ECM_density.Value,'ValueUnits',params.ECM_density.Units, 'Notes', 'ECM mass density for volume calculation');
-ECM_density.UserData.Source = params.ECM_density.Notes;
-    ECM_density.UserData.derivedFrom = params.ECM_density.derivedFrom;
+% phi_collagen: collagen volume fraction (primary ECM state variable)
+phi_collagen = addparameter(model,'phi_collagen',params.phi_collagen.Value,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Collagen volume fraction (0-1). Primary input for all ECM Hill functions.');
+addrule(model, 'phi_collagen = V_T.collagen / (V_T * rho_collagen)', 'repeatedAssignment');
 
 % Death rates
 k_qpsc_death = addparameter(model,'k_qpsc_death',params.k_qpsc_death.Value,'ValueUnits',params.k_qpsc_death.Units, 'Notes', 'Death rate of quiescent PSCs');
@@ -157,50 +157,86 @@ p = addparameter(model,'k_apCAF_death',params.k_apCAF_death.Value,'ValueUnits',p
 p.UserData.Source = params.k_apCAF_death.Notes;
     p.UserData.derivedFrom = params.k_apCAF_death.derivedFrom;
 
-% ECM effects on T cells - fraction-based parameterization (calibratable)
-f_ECM_50_T_exh = addparameter(model,'f_ECM_50_T_exh',params.f_ECM_50_T_exh.Value,'ValueUnits',params.f_ECM_50_T_exh.Units, 'Notes', 'Desmoplasia severity (ECM/ECM_max) for 50% T cell exhaustion');
-f_ECM_50_T_exh.UserData.Source = params.f_ECM_50_T_exh.Notes;
-    f_ECM_50_T_exh.UserData.derivedFrom = {params.f_ECM_50_T_exh.Notes};
+%% Pore size — immune cell exclusion (replaces f_ECM_50_T_mot, f_ECM_50_APC_mig)
+% d_pore = d_pore_ref * (phi_col_ref / phi_collagen)^0.5
+% Exclusion: H_pore = 1 / (1 + (d_pore/d_nuc)^n_pore)
 
-f_ECM_50_T_mot = addparameter(model,'f_ECM_50_T_mot',params.f_ECM_50_T_mot.Value,'ValueUnits',params.f_ECM_50_T_mot.Units, 'Notes', 'Desmoplasia severity (ECM/ECM_max) for 50% T cell motility inhibition');
-f_ECM_50_T_mot.UserData.Source = params.f_ECM_50_T_mot.Notes;
-    f_ECM_50_T_mot.UserData.derivedFrom = {params.f_ECM_50_T_mot.Notes};
+p = addparameter(model,'d_pore_ref',params.d_pore_ref.Value,'ValueUnits',params.d_pore_ref.Units, ...
+    'Notes', 'Reference pore size in normal pancreas (Wolf 2013)');
+p.UserData.Source = params.d_pore_ref.Notes;
 
-f_ECM_50_APC_mig = addparameter(model,'f_ECM_50_APC_mig',params.f_ECM_50_APC_mig.Value,'ValueUnits',params.f_ECM_50_APC_mig.Units, 'Notes', 'Desmoplasia severity (ECM/ECM_max) for 50% APC migration inhibition');
-f_ECM_50_APC_mig.UserData.Source = params.f_ECM_50_APC_mig.Notes;
-    f_ECM_50_APC_mig.UserData.derivedFrom = {params.f_ECM_50_APC_mig.Notes};
+p = addparameter(model,'phi_col_ref',params.phi_col_ref.Value,'ValueUnits',params.phi_col_ref.Units, ...
+    'Notes', 'Collagen volume fraction in normal pancreas (reference)');
+p.UserData.Source = params.phi_col_ref.Notes;
 
-% ECM_50 values computed from fractions
-ECM_50_T_exh = addparameter(model,'ECM_50_T_exh',params.ECM_50_T_exh.Value,'ValueUnits',params.ECM_50_T_exh.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM exhaustion (derived: f_ECM_50_T_exh * ECM_max)');
-ECM_50_T_exh.UserData.Source = params.ECM_50_T_exh.Notes;
-    ECM_50_T_exh.UserData.derivedFrom = params.ECM_50_T_exh.derivedFrom;
+p = addparameter(model,'d_crit_T',params.d_crit_T.Value,'ValueUnits',params.d_crit_T.Units, ...
+    'Notes', 'Critical pore diameter for T cell migration arrest (Wolf 2013)');
+p.UserData.Source = params.d_crit_T.Notes;
 
-ECM_50_T_mot = addparameter(model,'ECM_50_T_mot',params.ECM_50_T_mot.Value,'ValueUnits',params.ECM_50_T_mot.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM motility (derived: f_ECM_50_T_mot * ECM_max)');
-ECM_50_T_mot.UserData.Source = params.ECM_50_T_mot.Notes;
-    ECM_50_T_mot.UserData.derivedFrom = params.ECM_50_T_mot.derivedFrom;
+p = addparameter(model,'d_crit_APC',params.d_crit_APC.Value,'ValueUnits',params.d_crit_APC.Units, ...
+    'Notes', 'Critical pore diameter for APC migration arrest (podosome/MMP migration)');
+p.UserData.Source = params.d_crit_APC.Notes;
 
-ECM_50_APC_mig = addparameter(model,'ECM_50_APC_mig',params.ECM_50_APC_mig.Value,'ValueUnits',params.ECM_50_APC_mig.Units,'ConstantValue',false, 'Notes', 'EC50 for ECM APC migration inhibition (derived: f_ECM_50_APC_mig * ECM_max)');
-ECM_50_APC_mig.UserData.Source = params.ECM_50_APC_mig.Notes;
-    ECM_50_APC_mig.UserData.derivedFrom = params.ECM_50_APC_mig.derivedFrom;
+p = addparameter(model,'n_pore',params.n_pore.Value,'ValueUnits',params.n_pore.Units, ...
+    'Notes', 'Hill coefficient for pore-size exclusion sharpness');
+p.UserData.Source = params.n_pore.Notes;
 
-% Rules to compute ECM_50 from fractions
-addrule(model, 'ECM_50_T_exh = f_ECM_50_T_exh * ECM_max', 'repeatedAssignment');
-addrule(model, 'ECM_50_T_mot = f_ECM_50_T_mot * ECM_max', 'repeatedAssignment');
-addrule(model, 'ECM_50_APC_mig = f_ECM_50_APC_mig * ECM_max', 'repeatedAssignment');
+d_pore = addparameter(model,'d_pore',3.5,'ValueUnits','micrometer','ConstantValue',false, ...
+    'Notes', 'Pore size between collagen fibers (decreases with density)');
+addrule(model, 'd_pore = d_pore_ref * (phi_col_ref / (phi_collagen + 1e-6))^0.5', 'repeatedAssignment');
 
-% ECM_50 for carrying capacity (stromal constraint on cancer growth)
-f_ECM_50_Kmax = addparameter(model,'f_ECM_50_Kmax',params.f_ECM_50_Kmax.Value,...
-    'ValueUnits',params.f_ECM_50_Kmax.Units,...
-    'Notes',params.f_ECM_50_Kmax.Notes);
-f_ECM_50_Kmax.UserData.Source = params.f_ECM_50_Kmax.Notes;
+H_pore_T = addparameter(model,'H_pore_T',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Pore-size-based T cell exclusion. 1=fully excluded, 0=free migration.');
+addrule(model, 'H_pore_T = 1 / (1 + (d_pore / d_crit_T)^n_pore)', 'repeatedAssignment');
 
-ECM_50_Kmax = sbioselect(model,'Type','parameter','Name','ECM_50_Kmax');
-if isempty(ECM_50_Kmax)
-    ECM_50_Kmax = addparameter(model,'ECM_50_Kmax',params.ECM_50_Kmax.Value,...
-        'ValueUnits',params.ECM_50_Kmax.Units,'ConstantValue',false);
-end
-set(ECM_50_Kmax, 'Notes', params.ECM_50_Kmax.Notes);
-addrule(model, 'ECM_50_Kmax = f_ECM_50_Kmax * ECM_max', 'repeatedAssignment');
+H_pore_APC = addparameter(model,'H_pore_APC',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Pore-size-based APC exclusion. DCs more deformable than T cells.');
+addrule(model, 'H_pore_APC = 1 / (1 + (d_pore / d_crit_APC)^n_pore)', 'repeatedAssignment');
+
+%% Stiffness — mechanotransduction (replaces f_ECM_50_T_exh)
+% stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff
+% Exhaustion: H_stiff_Texh = stiffness / (E_50_Texh + stiffness)
+% Fibroblast activation: H_stiff_fib = stiffness / (E_50_fib + stiffness)
+
+p = addparameter(model,'E_ref',params.E_ref.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Reference stiffness at phi_col_ref (~1 kPa, dimensionless)');
+p.UserData.Source = params.E_ref.Notes;
+
+p = addparameter(model,'n_stiff',params.n_stiff.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Power law exponent for stiffness-collagen relationship');
+p.UserData.Source = params.n_stiff.Notes;
+
+p = addparameter(model,'E_50_Texh',params.E_50_Texh.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Half-max stiffness for T cell exhaustion');
+p.UserData.Source = params.E_50_Texh.Notes;
+
+p = addparameter(model,'E_50_fib',params.E_50_fib.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Half-max stiffness for fibroblast mechanotransduction');
+p.UserData.Source = params.E_50_fib.Notes;
+
+stiffness = addparameter(model,'stiffness',1.0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Tissue stiffness (kPa-scaled, dimensionless). Power law of collagen density.');
+addrule(model, 'stiffness = E_ref * (phi_collagen / (phi_col_ref + 1e-6))^n_stiff', 'repeatedAssignment');
+
+H_stiff_Texh = addparameter(model,'H_stiff_Texh',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Stiffness-mediated T cell exhaustion (chronic mechanosensing, PD-L1)');
+addrule(model, 'H_stiff_Texh = stiffness / (E_50_Texh + stiffness)', 'repeatedAssignment');
+
+H_stiff_fib = addparameter(model,'H_stiff_fib',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)');
+addrule(model, 'H_stiff_fib = stiffness / (E_50_fib + stiffness)', 'repeatedAssignment');
+
+% phi_col_50_Kmax: carrying capacity ECM barrier
+p = addparameter(model,'phi_col_50_Kmax',params.phi_col_50_Kmax.Value,...
+    'ValueUnits',params.phi_col_50_Kmax.Units,...
+    'Notes',params.phi_col_50_Kmax.Notes);
+p.UserData.Source = params.phi_col_50_Kmax.Notes;
+
+% K_stiff_niche: stiffness-dependent CAF niche capacity
+p = addparameter(model,'K_stiff_niche',params.K_stiff_niche.Value,...
+    'ValueUnits',params.K_stiff_niche.Units,...
+    'Notes',params.K_stiff_niche.Notes);
+p.UserData.Source = params.K_stiff_niche.Notes;
 
 % Stromal support of carrying capacity
 k_stroma_support = addparameter(model,'k_stroma_support',params.k_stroma_support.Value,...
@@ -209,10 +245,10 @@ k_stroma_support = addparameter(model,'k_stroma_support',params.k_stroma_support
 k_stroma_support.UserData.Source = params.k_stroma_support.Notes;
 k_stroma_support.UserData.derivedFrom = params.k_stroma_support.derivedFrom;
 
-% Restructure C_max: vasculature + stromal support, minus ECM barrier
+% Restructure C_max: vasculature + stromal support, minus collagen barrier
 % CAFs provide nutrients/growth factors that partially compensate for poor vasculature
-% ECM barrier is capped — stroma depletion worsens PDAC (Rhim 2014, Ozdemir 2014)
-cmaxRuleTxt = 'C_max = (V_T.K + k_stroma_support * aPSC_total) * (1 - ECM_level/(ECM_level + ECM_50_Kmax))';
+% Collagen barrier is intentionally weak — stroma depletion worsens PDAC (Rhim 2014, Ozdemir 2014)
+cmaxRuleTxt = 'C_max = (V_T.K + k_stroma_support * aPSC_total) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
 R = sbioselect(model,'Type','rule');
 didReplaceCmax = false;
 for k = 1:numel(R)
@@ -392,20 +428,20 @@ reaction = addreaction(model,'V_T.myCAF -> V_T.iCAF');
 % All CAF subtypes (aPSC_total = iCAF + myCAF + apCAF) compete for the same niche.
 % Scales with cancer cell count — stroma exists because cancer cells recruit it.
 
-% myCAF proliferation
+% myCAF proliferation (carrying capacity = cancer-dependent + stiffness-dependent niche)
 reaction = addreaction(model,'null -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + cell))');
-    set(reaction,'Notes','myCAF proliferation driven by PDGF, logistic carrying capacity (CAF:cancer ratio)');
+    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
+    set(reaction,'Notes','myCAF proliferation: PDGF-driven, logistic capacity = cancer paracrine + stiffness niche');
 
 % iCAF proliferation
 reaction = addreaction(model,'null -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + cell))');
-    set(reaction,'Notes','iCAF proliferation driven by PDGF, logistic carrying capacity (CAF:cancer ratio)');
+    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
+    set(reaction,'Notes','iCAF proliferation: PDGF-driven, logistic capacity = cancer paracrine + stiffness niche');
 
-% apCAF proliferation (lower rate than iCAF/myCAF, same PDGF-driven logistic pattern)
+% apCAF proliferation (lower rate)
 reaction = addreaction(model,'null -> V_T.apCAF');
-    set(reaction,'ReactionRate','k_apCAF_prolif*V_T.apCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + cell))');
-    set(reaction,'Notes','apCAF proliferation driven by PDGF, logistic carrying capacity (lower rate, Elyada 2019)');
+    set(reaction,'ReactionRate','k_apCAF_prolif*V_T.apCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
+    set(reaction,'Notes','apCAF proliferation: PDGF-driven, logistic capacity = cancer paracrine + stiffness niche (Elyada 2019)');
 
 %% Death reactions
 
@@ -451,22 +487,21 @@ reaction = addreaction(model,'V_T.apCAF -> null');
 
 %% ECM Dynamics
 
-% ECM secretion by qPSC (basal + TGF-β enhanced)
-reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_qpsc_sec*((ECM_max-ECM_level)/ECM_max)*V_T.qPSC*(0.1 + 0.9*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','ECM secretion by qPSCs (10% basal + 90% TGF-β-dependent)');
+% Collagen secretion by qPSC (basal + TGF-β enhanced)
+% Saturation: (1 - phi_collagen) → production stops as collagen fills volume
+reaction = addreaction(model,'null -> V_T.collagen');
+    set(reaction,'ReactionRate','k_col_qpsc_sec*(1 - phi_collagen)*V_T.qPSC*(0.1 + 0.9*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
+    set(reaction,'Notes','Collagen secretion by qPSCs (10% basal + 90% TGF-β-dependent)');
 
-% ECM secretion by myCAF (30% basal + 70% TGF-β enhanced)
-% myCAFs are committed to the myofibroblastic program and produce ECM
-% constitutively, with TGFb further enhancing production
-reaction = addreaction(model,'null -> V_T.ECM');
-    set(reaction,'ReactionRate','k_ECM_myCAF_sec*((ECM_max-ECM_level)/ECM_max)*V_T.myCAF*(0.3 + 0.7*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','ECM secretion by myCAFs (30% basal + 70% TGF-β-dependent)');
+% Collagen secretion by myCAF (30% basal + 70% TGF-β enhanced)
+reaction = addreaction(model,'null -> V_T.collagen');
+    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(0.3 + 0.7*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
+    set(reaction,'Notes','Collagen secretion by myCAFs (30% basal + 70% TGF-β-dependent)');
 
-% ECM degradation (first-order turnover)
-reaction = addreaction(model,'V_T.ECM -> null');
-    set(reaction,'ReactionRate','k_ECM_deg*V_T.ECM');
-    set(reaction,'Notes','ECM degradation (first-order turnover by MMPs)');
+% Collagen degradation (constitutive + M1 macrophage MMP-dependent)
+reaction = addreaction(model,'V_T.collagen -> null');
+    set(reaction,'ReactionRate','(k_col_deg + k_MMP_M1 * V_T.Mac_M1 / V_T) * V_T.collagen');
+    set(reaction,'Notes','Collagen degradation: constitutive turnover + M1 macrophage MMP activity');
 
 %% PDGF Dynamics
 
@@ -593,8 +628,7 @@ end
 
 %% Rules
 
-% ECM concentration level (mg/mL)
-addrule(model,'ECM_level = V_T.ECM/V_T','repeatedAssignment');
+% phi_collagen rule is defined above (near parameter declaration)
 
 % aPSC_total backward compatibility (sum of all CAF subtypes)
 addrule(model,'aPSC_total = V_T.iCAF + V_T.myCAF + V_T.apCAF','repeatedAssignment');
@@ -603,7 +637,7 @@ addrule(model,'aPSC_total = V_T.iCAF + V_T.myCAF + V_T.apCAF','repeatedAssignmen
 model_rules = get(model,'Rules');
 volume_rule = model_rules(1);
 rule = get(volume_rule,'Rule');
-set(volume_rule,'Rule',[rule '+V_T.qPSC*vol_qPSCcell/Ve_T+V_T.iCAF*vol_iCAFcell/Ve_T+V_T.myCAF*vol_myCAFcell/Ve_T+V_T.apCAF*vol_apCAFcell/Ve_T+V_T.ECM/ECM_density']);
+set(volume_rule,'Rule',[rule '+V_T.qPSC*vol_qPSCcell/Ve_T+V_T.iCAF*vol_iCAFcell/Ve_T+V_T.myCAF*vol_myCAFcell/Ve_T+V_T.apCAF*vol_apCAFcell/Ve_T+V_T.collagen/rho_collagen']);
 
 %% Clean up legacy parameters (if present)
 idx = [];

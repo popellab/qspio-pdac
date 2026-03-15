@@ -22,7 +22,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent.parent
 SCENARIO_YAML = REPO_ROOT / "scenarios" / "gvax_nivo_neoadjuvant_zheng2022.yaml"
-PRIORS_CSV = REPO_ROOT / "scenarios" / "pdac_priors.csv"
+PRIORS_CSV = REPO_ROOT / "parameters" / "pdac_priors.csv"
 
 
 class TestSimulateScenarioMedianPrereqs:

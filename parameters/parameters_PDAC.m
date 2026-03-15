@@ -1739,117 +1739,132 @@ params.MW_ECM.Units = 'kilodalton';
 params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used for unit conversions.";
 params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
 
-% Secretion rate of ECM by qPSC in tumor compartment
-params.k_ECM_qpsc_sec.Value = 1e-9;
-params.k_ECM_qpsc_sec.Units = 'milligram/(cell*day)';
-params.k_ECM_qpsc_sec.Notes = "ECM remodeling by quiescent PSCs (~1 pg/cell/day). qPSCs contribute <1% of total ECM production (myCAFs dominate). Calibrated to give ECM_level ~6-15 mg/mL at diagnosis (~3x normal pancreas collagen). Previous value (3.45e-7) from fabricated reference (Kim et al. PMID: 22205943).";
-params.k_ECM_qpsc_sec.derivedFrom = {};
-% Secretion rate of ECM by myCAFs in tumor compartment (was k_ECM_apsc_sec)
-params.k_ECM_myCAF_sec.Value = 5e-9;
-params.k_ECM_myCAF_sec.Units = 'milligram/(cell*day)';
-params.k_ECM_myCAF_sec.Notes = "ECM secretion by myCAFs (~5 pg/cell/day). Dominant source of desmoplastic ECM. Calibrated to give ECM_level ~6-15 mg/mL at diagnosis (~3x normal pancreas collagen). Previous value (1.035e-6) from fabricated reference produced ECM_level ~835 mg/mL (50-100x too high).";
-params.k_ECM_myCAF_sec.derivedFrom = {};
-% Degradation rate of ECM in tumor compartment 1/day
-params.k_ECM_deg.Value = 0.007;
-params.k_ECM_deg.Units = '1/day';
-params.k_ECM_deg.Notes = "ECM turnover rate (~100 day half-life). Collagen half-life in fibrotic/desmoplastic tissue is 60-100+ days. Previous value (0.035, 20-day t½) too fast for PDAC stroma.";
-params.k_ECM_deg.derivedFrom = {};
-% Current level of ECM density in the tumor
-params.ECM_level.Value = 3;
-params.ECM_level.Units = 'milligram/milliliter';
-params.ECM_level.Notes = "Initially assigned as ECM base level (normal pancreas ~1-5 mg/mL). Model evolves ECM during evolve_to_diagnosis.";
+% Collagen secretion rate by qPSCs
+params.k_col_qpsc_sec.Value = 1e-9;
+params.k_col_qpsc_sec.Units = 'milligram/(cell*day)';
+params.k_col_qpsc_sec.Notes = "Collagen remodeling by quiescent PSCs (~1 pg/cell/day). qPSCs contribute <1% of total collagen production (myCAFs dominate). Calibrated to give phi_collagen ~0.3-0.5 at diagnosis.";
+params.k_col_qpsc_sec.derivedFrom = {};
+% Collagen secretion rate by myCAFs (dominant source)
+params.k_col_myCAF_sec.Value = 5e-9;
+params.k_col_myCAF_sec.Units = 'milligram/(cell*day)';
+params.k_col_myCAF_sec.Notes = "Collagen secretion by myCAFs (~5 pg/cell/day). Dominant source of desmoplastic collagen. Calibrated to give phi_collagen ~0.3-0.5 at diagnosis.";
+params.k_col_myCAF_sec.derivedFrom = {};
+% Constitutive collagen degradation rate
+params.k_col_deg.Value = 0.007;
+params.k_col_deg.Units = '1/day';
+params.k_col_deg.Notes = "Constitutive collagen turnover rate (~100 day half-life). Collagen half-life in fibrotic/desmoplastic tissue is 60-100+ days.";
+params.k_col_deg.derivedFrom = {};
+% M1 macrophage MMP-mediated collagen degradation rate
+params.k_MMP_M1.Value = 1e-8;
+params.k_MMP_M1.Units = 'milliliter/(cell*day)';
+params.k_MMP_M1.Notes = "M1 macrophage MMP-mediated collagen degradation. Enables therapy-induced (e.g. GVAX) stroma remodeling via M1 polarization.";
+params.k_MMP_M1.derivedFrom = {};
 
-% Base level of ECM density in the tumor
-params.ECM_base.Value = 3;
-params.ECM_base.Units = 'milligram/milliliter';
-params.ECM_base.Notes = "Normal pancreas collagen content ~1-5 mg/mL. Previous value (60) was 18x inflated; Hao et al. reference was renal fibrosis, not PDAC.";
-params.ECM_base.derivedFrom = {};
+% Base level of collagen in normal pancreas
+params.collagen_base.Value = 3;
+params.collagen_base.Units = 'milligram/milliliter';
+params.collagen_base.Notes = "Normal pancreas collagen content ~1-5 mg/mL.";
+params.collagen_base.derivedFrom = {};
 
-% Maximum level of ECM density in the tumor
-params.ECM_max.Value = 100;
-params.ECM_max.Units = 'milligram/milliliter';
-params.ECM_max.Notes = "Maximum ECM density for severe desmoplasia saturation. Normal pancreas ~3 mg/mL, PDAC diagnosis ~6-15 mg/mL. Previous value (1500) was 50x inflated.";
-params.ECM_max.derivedFrom = {};
+% phi_collagen: collagen volume fraction (PRIMARY ECM state variable)
+% phi_collagen = V_T.collagen / (V_T * rho_collagen), dimensionless 0-1
+% At diagnosis: ~0.3-0.5. Normal pancreas: ~0.12.
+params.phi_collagen.Value = 0.12;
+params.phi_collagen.Units = 'dimensionless';
+params.phi_collagen.Notes = 'Collagen volume fraction (computed: V_T.collagen / (V_T * rho_collagen)). Primary input for all ECM-dependent Hill functions.';
 
-% ECM FRACTION parameters (PRIMARY - directly comparable to histological stromal fraction)
-% f_ECM = ECM_level / ECM_max represents desmoplasia severity (0=none, 1=max)
-% Literature reports stromal fraction 50-80% in PDAC; this maps to f_ECM ~ 0.5-0.8
-
-% Fraction of max ECM for 50% carrying capacity inhibition
-params.f_ECM_50_Kmax.Value = 0.5;  % 50% of max desmoplasia
-params.f_ECM_50_Kmax.Units = 'dimensionless';
-params.f_ECM_50_Kmax.Notes = 'Desmoplasia severity (fraction of ECM_max) for 50% carrying capacity reduction. 0.5 = consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014).';
-% Derived: ECM_50_Kmax = f_ECM_50_Kmax * ECM_max (computed in module)
-params.ECM_50_Kmax.Value = [];
-params.ECM_50_Kmax.Units = 'milligram/milliliter';
-params.ECM_50_Kmax.Notes = '(derived: f_ECM_50_Kmax * ECM_max)';
-params.ECM_50_Kmax.Factors = ["f_ECM_50_Kmax", "ECM_max"];
-params.ECM_50_Kmax.Equation = 'p(1)*p(2)';
+% phi_col_50_Kmax: collagen volume fraction for 50% carrying capacity inhibition
+params.phi_col_50_Kmax.Value = 2.0;  % >1 means ECM barrier is intentionally weak (stroma-depletion paradox)
+params.phi_col_50_Kmax.Units = 'dimensionless';
+params.phi_col_50_Kmax.Notes = 'phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014).';
 
 % Stromal support of carrying capacity
-% CAFs provide nutrients (glutamine, lipids), growth factors (HGF, FGF, IGF)
-% k_stroma_support = 1.0: each CAF adds 1 cell to carrying capacity
-% With ~1e6 CAFs at diagnosis, this adds ~1e6 to C_max (comparable to K)
 params.k_stroma_support.Value = 1.0;
 params.k_stroma_support.Units = 'dimensionless';
 params.k_stroma_support.Notes = 'Stromal contribution to cancer carrying capacity. Each CAF adds k_stroma_support cells of carrying capacity via nutrient/growth factor provision.';
 params.k_stroma_support.derivedFrom = {'Rhim 2014 PMID: 25171127', 'Ozdemir 2014 PMID: 25417103'};
 
-% Fraction of max ECM for 50% T cell exhaustion
-params.f_ECM_50_T_exh.Value = 0.186;  % 18.6% of max → ECM_50=18.6 mg/mL
-params.f_ECM_50_T_exh.Units = 'dimensionless';
-params.f_ECM_50_T_exh.Notes = 'Desmoplasia severity for 50% T cell exhaustion. At diagnosis ECM ~9.5 mg/mL, gives H ~0.34 (moderate effect).';
-% Derived: ECM_50_T_exh = f_ECM_50_T_exh * ECM_max
-params.ECM_50_T_exh.Value = [];
-params.ECM_50_T_exh.Units = 'milligram/milliliter';
-params.ECM_50_T_exh.Notes = '(derived: f_ECM_50_T_exh * ECM_max)';
-params.ECM_50_T_exh.Factors = ["f_ECM_50_T_exh", "ECM_max"];
-params.ECM_50_T_exh.Equation = 'p(1)*p(2)';
+% Stiffness-dependent CAF niche capacity
+params.K_stiff_niche.Value = 1e5;
+params.K_stiff_niche.Units = 'cell';
+params.K_stiff_niche.Notes = 'Max CAF population sustained by stiff ECM alone (mechanotransduction niche via YAP/TAZ). Allows fibrotic scar persistence post-therapy.';
+params.K_stiff_niche.derivedFrom = {};
 
-% Fraction of max ECM for 50% T cell motility reduction
-params.f_ECM_50_T_mot.Value = 0.10;  % 10% of max → ECM_50=10 mg/mL
-params.f_ECM_50_T_mot.Units = 'dimensionless';
-params.f_ECM_50_T_mot.Notes = 'Desmoplasia severity for 50% T cell motility inhibition. At diagnosis ECM ~9.5 mg/mL, gives H ~0.49 (near midpoint). T cells more sensitive to ECM barriers than APCs.';
-% Derived: ECM_50_T_mot = f_ECM_50_T_mot * ECM_max
-params.ECM_50_T_mot.Value = [];
-params.ECM_50_T_mot.Units = 'milligram/milliliter';
-params.ECM_50_T_mot.Notes = '(derived: f_ECM_50_T_mot * ECM_max)';
-params.ECM_50_T_mot.Factors = ["f_ECM_50_T_mot", "ECM_max"];
-params.ECM_50_T_mot.Equation = 'p(1)*p(2)';
-% Fraction of max ECM for 50% APC migration inhibition
-params.f_ECM_50_APC_mig.Value = 0.15;  % 15% of max → ECM_50=15 mg/mL
-params.f_ECM_50_APC_mig.Units = 'dimensionless';
-params.f_ECM_50_APC_mig.Notes = 'Desmoplasia severity for 50% APC migration inhibition. At diagnosis ECM ~9.5 mg/mL, gives H ~0.39. Higher EC50 than T cells because DCs use podosome/MMP-dependent migration.';
-params.f_ECM_50_APC_mig.derivedFrom = {};
-% Derived: ECM_50_APC_mig = f_ECM_50_APC_mig * ECM_max
-params.ECM_50_APC_mig.Value = [];
-params.ECM_50_APC_mig.Units = 'milligram/milliliter';
-params.ECM_50_APC_mig.Notes = '(derived: f_ECM_50_APC_mig * ECM_max)';
-params.ECM_50_APC_mig.Factors = ["f_ECM_50_APC_mig", "ECM_max"];
-params.ECM_50_APC_mig.Equation = 'p(1)*p(2)';
+%% Pore size parameters (immune cell exclusion)
+% d_pore = d_pore_ref * (phi_col_ref / phi_collagen)^0.5
+% T cell exclusion: H_pore_T = 1 / (1 + (d_pore/d_Tcell_nuc)^n_pore)
+% APC exclusion: H_pore_APC = 1 / (1 + (d_pore/d_APC_nuc)^n_pore)
 
-% Molecular weight of collagen (legacy parameter, use MW_ECM for new code)
-params.ECM_MW.Value = 3e5;
-params.ECM_MW.Units = 'gram/mole';
-params.ECM_MW.Notes = 'Effective MW for ECM (primarily collagen type I). For new code, use params.MW_ECM (in kDa). 3e5 g/mole = 300 kDa';
-params.ECM_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
-% Collagen protein concentration within the extracellular space (NOT bulk
+params.d_pore_ref.Value = 3.5;
+params.d_pore_ref.Units = 'micrometer';
+params.d_pore_ref.Notes = 'Effective pore size in normal pancreas at phi_col_ref. In vivo pores are larger than in vitro gels (1-3 um at 1-3 mg/mL) due to tissue architecture (channels, fiber bundle gaps).';
+params.d_pore_ref.derivedFrom = {};
+
+params.phi_col_ref.Value = 0.12;
+params.phi_col_ref.Units = 'dimensionless';
+params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas. Reference point for pore size and stiffness scaling.';
+params.phi_col_ref.derivedFrom = {};
+
+params.d_crit_T.Value = 2.3;
+params.d_crit_T.Units = 'micrometer';
+params.d_crit_T.Notes = 'Critical pore diameter for T cell migration arrest. From Wolf 2013: arrest at pore cross-section 4 um^2 -> effective diameter ~2.3 um.';
+params.d_crit_T.derivedFrom = {'Wolf 2013 DOI: 10.1083/jcb.201210152'};
+
+params.d_crit_APC.Value = 2.1;
+params.d_crit_APC.Units = 'micrometer';
+params.d_crit_APC.Notes = 'Critical pore diameter for APC migration arrest. DCs tolerate smaller pores than T cells via podosome/MMP-dependent migration.';
+params.d_crit_APC.derivedFrom = {};
+
+params.n_pore.Value = 4;
+params.n_pore.Units = 'dimensionless';
+params.n_pore.Notes = 'Hill coefficient for pore-size exclusion. n=4 gives gradual transition around d_pore = d_nuc.';
+params.n_pore.derivedFrom = {};
+
+%% Stiffness parameters (mechanotransduction)
+% stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff
+% Normal pancreas ~1 kPa, PDAC ~2-10 kPa (Rubiano 2018)
+% Units: dimensionless (kPa-scaled, avoids SimBiology unit registration issues)
+
+params.E_ref.Value = 1.0;
+params.E_ref.Units = 'dimensionless';
+params.E_ref.Notes = 'Reference tissue stiffness at phi_col_ref (normal pancreas ~1 kPa). Dimensionless, kPa-scaled.';
+params.E_ref.derivedFrom = {'Rubiano 2018 DOI: 10.1016/j.actbio.2018.04.025'};
+
+params.n_stiff.Value = 1.8;
+params.n_stiff.Units = 'dimensionless';
+params.n_stiff.Notes = 'Power law exponent for stiffness-collagen relationship. E ~ c^n, n=1.5-2.0 for collagen gels (Latinovic 2010, Motte & Bhatt 2013).';
+params.n_stiff.derivedFrom = {};
+
+params.E_50_Texh.Value = 4.0;
+params.E_50_Texh.Units = 'dimensionless';
+params.E_50_Texh.Notes = 'Half-max stiffness for T cell exhaustion via chronic mechanosensing and PD-L1 upregulation. ~4 kPa = moderate PDAC stiffness.';
+params.E_50_Texh.derivedFrom = {};
+
+params.E_50_fib.Value = 5.0;
+params.E_50_fib.Units = 'dimensionless';
+params.E_50_fib.Notes = 'Half-max stiffness for fibroblast activation via YAP/TAZ mechanotransduction (Liu 2015). ~5 kPa threshold.';
+params.E_50_fib.derivedFrom = {};
+
+% Collagen molecular weight (legacy)
+params.collagen_MW.Value = 3e5;
+params.collagen_MW.Units = 'gram/mole';
+params.collagen_MW.Notes = 'Effective MW for collagen (type I). 3e5 g/mole = 300 kDa.';
+params.collagen_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 kDa)';
+% Collagen protein packing density within the extracellular space (NOT bulk
 % hydrated ECM tissue density, which is ~150 mg/mL — see ecm_tissue_density
-% in reference_values.yaml). V_T.ECM/ECM_density gives the extracellular
-% volume occupied by ECM. ECM_level converges asymptotically to ECM_density
-% as ECM dominates V_T, so this parameter sets the ceiling on ECM_level.
+% in reference_values.yaml). V_T.collagen/rho_collagen gives the extracellular
+% volume occupied by collagen. phi_collagen converges asymptotically to 1
+% as collagen dominates V_T.
 % Antoine 2014: cancerous tissue interstitium 9-45 mg/mL (geometric mean ~20).
 % Kai 2023: CT-derived ECV in PDAC F3 fibrosis ~42.5%.
-% At 0.025 g/mL, ceiling fold-change = 25/1.144 = ~21.9 (ample headroom).
-% Previous value (0.012) created ceiling at fold-change ~10.5.
 % See calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml.
-params.ECM_density.Value = 0.025;
-params.ECM_density.Units = 'gram/milliliter';
-params.ECM_density.Notes = 'Collagen concentration within extracellular space (not bulk ECM tissue density). Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Sets asymptotic ceiling on ECM_level.';
-% Exhaustion rate of T cell due to binding with ECM
-params.k_Tcell_ECM.Value = 0.02;
-params.k_Tcell_ECM.Units = '1/day';
-params.k_Tcell_ECM.Notes = '(Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell)';
+params.rho_collagen.Value = 0.025;
+params.rho_collagen.Units = 'gram/milliliter';
+params.rho_collagen.Notes = 'Collagen protein packing density within extracellular space. Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Sets asymptotic ceiling on collagen concentration.';
+% Stiffness-mediated T cell exhaustion rate
+params.k_Tcell_col.Value = 0.02;
+params.k_Tcell_col.Units = '1/day';
+params.k_Tcell_col.Notes = 'Rate of T cell exhaustion driven by stiff collagen matrix (Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell).';
 % vol_qPSC_cell
 params.vol_qPSCcell.Value = 1600;
 params.vol_qPSCcell.Units = 'micrometer^3/cell';

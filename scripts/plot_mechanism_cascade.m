@@ -191,16 +191,16 @@ nexttile; hold on; box on;
 plot_tcell_density(simBaseline, simScenario, time, colors, time_label, ...
     '19. T Cell Density (T/V_T)');
 
-% Panel 20: ECM Level (motility barrier)
+% Panel 20: Collagen (pore size barrier)
 nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'ECM', 'V_T', ...
-    colors, '20. ECM Level (Motility Barrier)', 'ECM (V_T)', time_label, true);
+plot_species_comparison(simBaseline, simScenario, time, 'collagen', 'V_T', ...
+    colors, '20. Collagen (Pore Barrier)', 'collagen (V_T)', time_label, true);
 
-% Panel 21: H_ECM_T_mot (ECM-mediated motility reduction)
+% Panel 21: H_pore_T (pore-size T cell exclusion)
 nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_ECM_T_mot', ...
-    colors, '21. ECM Motility Inhibition', 'H_{ECM,mot} (0-1)', time_label);
-text(0.02, 0.15, '(1 - H_{ECM}) in k_{eff}', 'Units', 'normalized', ...
+plot_observable_comparison(simBaseline, simScenario, time, 'H_pore_T', ...
+    colors, '21. Pore-Size T Cell Exclusion', 'H_{pore,T} (0-1)', time_label);
+text(0.02, 0.15, '(1 - H_{pore}) in k_{eff}', 'Units', 'normalized', ...
     'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
 % Panel 22: Tregs in Tumor (suppression factor)
@@ -296,20 +296,20 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'apCAF', 'V_T', ...
     colors, '4. apCAFs (Tolerogenic)', 'apCAF (cells)', time_label, true);
 
-% Panel 5: ECM Accumulation (myCAF product)
+% Panel 5: Collagen Accumulation (myCAF product)
 nexttile; hold on; box on;
-plot_species_comparison(simBaseline, simScenario, time, 'ECM', 'V_T', ...
-    colors, '5. ECM Accumulation (myCAF)', 'ECM (mg)', time_label, true);
+plot_species_comparison(simBaseline, simScenario, time, 'collagen', 'V_T', ...
+    colors, '5. Collagen (myCAF)', 'collagen (mg)', time_label, true);
 
-% Panel 6: ECM Concentration (normalized)
+% Panel 6: Collagen Volume Fraction
 nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'ECM_level', ...
-    colors, '6. ECM Concentration', 'ECM (mg/mL)', time_label);
+plot_observable_comparison(simBaseline, simScenario, time, 'phi_collagen', ...
+    colors, '6. Collagen Volume Fraction', '\phi_{col}', time_label);
 
-% Panel 7: ECM -> T Cell Motility Block
+% Panel 7: Pore Size -> T Cell Exclusion
 nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_ECM_T_mot', ...
-    colors, '7. ECM \rightarrow T Cell Motility Block', 'H_{ECM,mot} (0-1)', time_label);
+plot_observable_comparison(simBaseline, simScenario, time, 'H_pore_T', ...
+    colors, '7. Pore \rightarrow T Cell Exclusion', 'H_{pore,T} (0-1)', time_label);
 
 % Panel 8: Tregs (apCAF-induced)
 nexttile; hold on; box on;
@@ -344,10 +344,10 @@ nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_CXCL12_Texcl', ...
     colors, '4. CXCL12 \rightarrow T Exclusion', 'H_{CXCL12} (0-1)', time_label);
 
-% Panel 5: ECM -> APC Migration Block
+% Panel 5: Pore Size -> APC Migration Block
 nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_ECM_APC_mig', ...
-    colors, '5. ECM \rightarrow APC Migration Block', 'H_{ECM,APC} (0-1)', time_label);
+plot_observable_comparison(simBaseline, simScenario, time, 'H_pore_APC', ...
+    colors, '5. Pore \rightarrow APC Migration Block', 'H_{pore,APC} (0-1)', time_label);
 
 % Panel 6: DAMP -> APC Maturation
 nexttile; hold on; box on;

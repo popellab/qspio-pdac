@@ -82,8 +82,8 @@ APC_density = 50;      % cells/mm³ (dendritic cells, cDC1+cDC2)
 f_cDC1 = 0.6;          % cDC1 fraction (BATF3+ cross-presenting)
 apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
 
-% ECM and cytokines: minimal fibrosis, basal levels
-ECM_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
+% Collagen and cytokines: minimal fibrosis, basal levels
+collagen_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
 CCL2_conc = 0.1;       % nM (basal)
 TGFb_conc = 0.016;     % nM (basal, from TGFbase parameter)
 VEGF_conc = 10;       % pg/mL (normal vasculature)
@@ -113,9 +113,9 @@ cDC2_count = (1 - f_cDC1) * (1 - apc_mat_ratio) * APC_total;
 mcDC1_count = f_cDC1 * apc_mat_ratio * APC_total;
 mcDC2_count = (1 - f_cDC1) * apc_mat_ratio * APC_total;
 
-% ECM mass
-COLLAGEN_DENSITY = 1400;  % mg/mL
-ECM_mass = ECM_fraction * V_tumor_mL * COLLAGEN_DENSITY;  % mg
+% Collagen mass
+COLLAGEN_DENSITY = 1400;  % mg/mL (hydrated tissue density)
+collagen_mass = collagen_fraction * V_tumor_mL * COLLAGEN_DENSITY;  % mg
 
 % =========================================================================
 % STEP 4: Set species initial amounts in model
@@ -176,12 +176,12 @@ if ~isempty(K_obj)
     end
 end
 
-% Set ECM
-ECM_species = sbioselect(model, 'Type', 'species', 'Name', 'ECM');
-if ~isempty(ECM_species)
-    ECM_species(1).InitialAmount = ECM_mass;
+% Set collagen
+col_species = sbioselect(model, 'Type', 'species', 'Name', 'collagen');
+if ~isempty(col_species)
+    col_species(1).InitialAmount = collagen_mass;
     if verbose
-        fprintf('  %-25s = %.3e mg (%.1f%% volume)\n', 'ECM', ECM_mass, ECM_fraction * 100);
+        fprintf('  %-25s = %.3e mg (%.1f%% volume)\n', 'collagen', collagen_mass, collagen_fraction * 100);
     end
 end
 

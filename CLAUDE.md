@@ -51,11 +51,14 @@ source .venv/bin/activate  # Activate virtual environment
   - npe_capacity_sweep.py - NSF architecture search for NPE diagnostics
   - ablation_study.py - Noise vs parameter count ablation
 - `parameters/` - PDAC-specific parameter files
-- `scenarios/` - Scenario configurations
-  - `priors/` - Prior distributions for different scenarios
-  - `test_statistics/` - Observables for different treatment scenarios (legacy, provenance unverified)
-  - `calibration_targets/` - Calibration target input CSVs for `maple` extraction
-  - YAML files defining treatment scenarios
+- `scenarios/` - Treatment scenario YAML configurations
+- `calibration_targets/` - Extracted calibration target YAMLs organized by scenario
+  - `baseline_no_treatment/` - Diagnosis-state TME targets (23 targets)
+  - `gvax_nivo_neoadjuvant/` - GVAX+nivo treatment response targets (10 targets)
+  - `gvax_neoadjuvant/` - GVAX monotherapy targets (6 targets)
+  - `clinical_progression/` - Clinical outcome targets (1 target)
+  - `submodel_targets/` - IsolatedSystemTarget YAMLs constraining individual parameters (8 targets)
+  - `reference_values.yaml` - Shared physical constants for unit conversions
 - `batch_jobs/` - SSH cluster processing workflows
 - `tests/qualitative_bounds.py` - Pydantic model, loader, provenance validation (DOI/PMID), and snapshot bounds checker for qualitative bounds
 - `notes/` - Working notes and planning documents
@@ -127,9 +130,18 @@ The APC module (`APC_module.m`) splits dendritic cells into two subtypes: **cDC1
 
 APC maturation logic (DAMP+IL-12 OR, IL-10+TGFb inhibition) is self-contained in `APC_module.m` with subtype-specific rates (`k_APC_mat_cDC1`, `k_APC_mat_cDC2`). The macrophage module provides the cytokine Hill functions (`H_IL12`, `H_IL10`) that appear in both cDC1 and cDC2 maturation rate expressions, but does not modify them.
 
-The APC module creates `H_ECM_APC_mig` (ECM inhibition of APC migration/recruitment) which depends on `ECM_level` and `ECM_50_APC_mig` from `fibroblast_module_enhanced.m`. Since APC_module is called before fibroblast_module_enhanced in model assembly, these are forward references resolved at simulation time by SimBiology.
+The APC module uses `H_pore_APC` (pore-size-based APC exclusion) defined in `fibroblast_module_enhanced.m`. Since APC_module is called before fibroblast_module_enhanced in model assembly, this is a forward reference resolved at simulation time by SimBiology.
 
-The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes ECM/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module). The fibroblast module also appends `+V_T.ECM/ECM_density` to the V_T rule, converting ECM mass to the extracellular volume it occupies. **This creates an asymptotic ceiling**: `ECM_level = V_T.ECM/V_T` converges to `ECM_density` as ECM dominates tumor volume. With `ECM_density = 0.025 g/mL`, the max fold-change ceiling is ~21.9. The parameter represents collagen protein concentration within the hydrated extracellular space (literature: 9-45 mg/mL for cancerous tissue interstitium). See `calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml` for provenance.
+The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes collagen/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module). The module tracks `V_T.collagen` (mass in mg) and derives `phi_collagen = V_T.collagen / (V_T × rho_collagen)` — the collagen volume fraction (dimensionless, 0–1). `phi_collagen` is the primary input for all ECM-dependent Hill functions. The volume rule appends `+V_T.collagen/rho_collagen` to V_T, creating a self-limiting ceiling as collagen fills the available volume. Secretion saturation uses `(1 - phi_collagen)` which engages as collagen approaches physical packing limits. See `notes/model/ecm_formulation_review.md` for the full ECM module design rationale.
+
+**ECM-derived quantities** (all defined in `fibroblast_module_enhanced.m`):
+- `d_pore = d_pore_ref × (phi_col_ref / phi_collagen)^0.5` — pore size between collagen fibers (μm)
+- `stiffness = E_ref × (phi_collagen / phi_col_ref)^n_stiff` — tissue stiffness (dimensionless, kPa-scaled)
+- `H_pore_T`, `H_pore_APC` — pore-size-based immune cell exclusion (replaces old H_ECM_T_mot, H_ECM_APC_mig)
+- `H_stiff_Texh` — stiffness-mediated T cell exhaustion (replaces old H_ECM_T_exh)
+- `H_stiff_fib` — stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)
+
+**CAF carrying capacity** has two terms: `f_stroma_max × C_total` (cancer paracrine) + `K_stiff_niche × H_stiff_fib` (stiffness-dependent niche). The stiffness term allows CAFs to persist in stiff ECM even without cancer cells (post-therapy fibrotic scar). Collagen degradation includes both constitutive (`k_col_deg`) and immune-dependent (`k_MMP_M1 × V_T.Mac_M1 / V_T`) terms, enabling therapy-induced stroma remodeling.
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 
@@ -193,6 +205,7 @@ run scripts/PSA_analyze_patients
 - `parameters/*.m` - PDAC parameter files
 - `parameters/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
 - `calibration_targets/reference_values.yaml` - Shared physical constants (cell diameters, molecular weights, tissue densities) for calibration target unit conversions
+- `calibration_targets/submodel_targets/*.yaml` - IsolatedSystemTarget YAMLs (8 targets: EC50_GMCSF, k_APC_mature_ID, k_IL2_deg, k_NK_kill, rho_Th_max, ECM_density, APC0_cDC1_T, TGFb_50_APC, f_stroma_max)
 - `notes/calibration/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
 - `tests/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations
@@ -250,7 +263,7 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 
 **Validator gotcha — keep inputs in paper units:** The `CalibrationTarget` validator checks that each input's `value` appears in its `value_snippet`. When unit conversion is needed (e.g., nmol/mg → µM, mm → cm), keep inputs in original paper units and convert in `distribution_code`. Otherwise validation fails because the converted value doesn't match the snippet.
 
-**Legacy test statistics:** The CSVs in `scenarios/test_statistics/` have unverified provenance and are being replaced by properly extracted calibration targets. They can serve as rough cross-checks but should not be trusted as ground truth.
+**Legacy test statistics:** The old CSVs in `scenarios/test_statistics/` (now deleted) had unverified provenance and have been replaced by properly extracted calibration targets in `calibration_targets/`.
 
 See `notes/calibration/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
 
