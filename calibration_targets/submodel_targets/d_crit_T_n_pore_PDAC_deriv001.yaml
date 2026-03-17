@@ -179,7 +179,6 @@ calibration:
     formula: "transmigration = (d_pore / d_crit_T)^n_pore / (1 + (d_pore / d_crit_T)^n_pore)"
     code: |
       def compute(params, inputs):
-          import numpy as np
           d_crit = params['d_crit_T']
           n = params['n_pore']
           norm = inputs['normalization_factor']

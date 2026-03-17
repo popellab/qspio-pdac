@@ -181,6 +181,15 @@ inputs:
     source_location: "N/A"
     value_snippet: "Increasing the concentration of bovine dermal collagen from 1.7 to 15 mg/ml"
 
+  - name: phi_at_6p6
+    value: 0.264
+    units: dimensionless
+    input_type: unit_conversion
+    rationale: "Volume fraction phi = c / rho_collagen = 6.6 / 25.0 = 0.264."
+    source_ref: Wolf2013
+    source_location: "Derived from Figure 1D"
+    value_snippet: "shown for a bovine lattice of 6.6 mg/ml"
+
 calibration:
   parameters:
     - name: d_pore_ref
@@ -190,39 +199,28 @@ calibration:
       units: dimensionless
 
   forward_model:
-    type: algebraic
-    formula: >
-      d_pore = d_pore_ref * (phi_col_ref / phi_collagen)^0.5.
-      Since phi = c / rho_collagen, this is equivalent to
-      d_pore = d_pore_ref * (c_ref / c)^0.5, a power law with exponent -0.5.
+    type: power_law
+    coefficient: d_pore_ref
+    reference_x: phi_col_ref
+    exponent: "-0.5"
     data_rationale: >
       Confocal reflection microscopy pore cross-sections in bovine dermal
       collagen at 4 concentrations (Fig 1D). Pore size scales as c^-0.5
-      from fiber network theory.
+      from fiber network theory. phi_at_6p6 input pre-converts collagen
+      concentration to volume fraction for direct use with phi_col_ref.
     submodel_rationale: >
       The QSP model uses d_pore = d_pore_ref * (phi_col_ref/phi_collagen)^0.5.
-      Since phi = c/rho_collagen, this is equivalent to d_pore = d_pore_ref *
-      (c_ref/c)^0.5, a power law with exponent -0.5.
-    code: |
-      def compute(params, inputs):
-          import numpy as np
-          d_pore_ref = params['d_pore_ref']
-          phi_col_ref = params['phi_col_ref']
-          rho = inputs['rho_collagen_mgml']
-          c = inputs['collagen_conc_6p6']
-          phi = c / rho
-          d_pore = d_pore_ref * (phi_col_ref / phi) ** 0.5
-          # Convert diameter to cross-section area (um^2)
-          return np.pi / 4 * d_pore ** 2
+      The power_law formula y = coefficient * (x/reference_x)^exponent gives
+      d_pore = d_pore_ref * (phi/phi_col_ref)^(-0.5) = d_pore_ref *
+      (phi_col_ref/phi)^0.5, matching the model equation exactly.
 
   error_model:
-    - name: pore_cs_at_6p6_mgml
-      units: micrometer^2
+    - name: pore_diameter_at_6p6_mgml
+      units: micrometer
+      x_input: phi_at_6p6
       uses_inputs:
         - pore_cs_at_6p6
         - pore_cs_at_6p6_log_sd
-        - collagen_conc_6p6
-        - rho_collagen_mgml
         - n_measurements
       sample_size_input: n_measurements
       observation_code: |
@@ -231,7 +229,7 @@ calibration:
             median_cs = inputs['pore_cs_at_6p6']
             log_sd = inputs['pore_cs_at_6p6_log_sd']
             n = int(inputs['n_measurements'])
-            # Bootstrap pore CS from lognormal, convert each to diameter
+            # Bootstrap pore CS from lognormal, convert to diameter
             # CS = pi/4 * d^2, so d = 2*sqrt(CS/pi)
             bootstrap = np.zeros(n_bootstrap)
             for i in range(n_bootstrap):

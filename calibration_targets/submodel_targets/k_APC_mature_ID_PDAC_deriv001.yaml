@@ -198,7 +198,6 @@ calibration:
     formula: CD80_pct(t) = baseline + (max - baseline) * (1 - exp(-k * t))
     code: |
       def compute(params, inputs):
-          import numpy as np
           k = params['k_APC_mature_ID']  # 1/day
           baseline = inputs['cd80_baseline_pct'] / inputs['cd86_24h_pct']
           t_days = inputs['maturation_duration_h'] / 24.0
