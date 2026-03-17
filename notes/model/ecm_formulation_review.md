@@ -356,18 +356,18 @@ The multi-parameter level fills the gap between individual parameters and full-m
 
 #### Target 1: Pore size → immune cell exclusion
 
-**Data:** Wolf et al. 2013 (J Cell Biol) — T cell migration speed at 1.7, 3.0, 4.6 mg/mL collagen in 3D gels.
+**Status: EXTRACTED (partially).** Two SubmodelTargets from Wolf 2013:
+- `d_pore_ref_phi_col_ref` — 4-point power-law fit (bovine dermal, Fig 1D). d_pore_ref contraction=0.48, phi_col_ref=-0.13 (degenerate).
+- `d_crit_T_n_pore` — 3-point Hill fit (polycarbonate filters, Fig 7A). d_crit_T contraction=0.97, n_pore=0.86.
 
-**Submodel:**
-```
-phi = c_collagen / rho_collagen
-d_pore = d_pore_ref × (phi_col_ref / phi)^0.5
-migration_speed = v_max × (1 - 1/(1 + (d_pore/d_Tcell_nuc)^n_pore))
-```
+**NOT extracted:** T cell migration speed in 3D collagen gels (Fig 5D/6A). This was originally planned to jointly constrain d_pore_ref, phi_col_ref, n_pore, but analysis showed:
+- T blast speed data is in **rat tail** collagen (Fig 5D), which has a different pore-size vs concentration relationship than the bovine dermal collagen used in the pore-size target
+- Fig 6A consolidates speed vs **pore cross-section** (not concentration), which constrains d_crit_T/n_pore (already well-constrained) but bypasses d_pore_ref/phi_col_ref
+- Bovine dermal speed data (Fig 2A) is for HT/MT1 tumor cells, not T cells
 
-**Parameters constrained:** `d_pore_ref`, `phi_col_ref`, `n_pore` (jointly)
-
-**Why multi-parameter:** The pore-size model has three coupled parameters; the three concentration points from Wolf give exactly the right number of constraints. Individual fits would be degenerate.
+**phi_col_ref remains weakly constrained.** Breaking this degeneracy requires data linking collagen *concentration* to a functional outcome through the d_pore_ref/phi_col_ref power law in a single collagen type. Candidates:
+- PDAC tissue measurements mapping collagen volume fraction to measured pore sizes
+- Stiffness vs collagen data (Target 2 below) which shares phi_col_ref
 
 #### Target 2: Stiffness vs collagen concentration (constitutive relationship)
 
