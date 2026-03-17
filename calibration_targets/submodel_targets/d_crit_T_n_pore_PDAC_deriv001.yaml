@@ -166,6 +166,7 @@ inputs:
     value_snippet: "n = 3-5"
     rationale: "Conservative lower bound of reported range (3-5 independent experiments)."
 
+
 calibration:
   parameters:
     - name: d_crit_T
@@ -182,7 +183,7 @@ calibration:
           d_crit = params['d_crit_T']
           n = params['n_pore']
           norm = inputs['normalization_factor']
-          d_pore = inputs['pore_diameter_3um']
+          d_pore = inputs['_x']  # injected per error model entry via x_input
           ratio = d_pore / d_crit
           transmigration = ratio**n / (1.0 + ratio**n)
           return transmigration * norm
@@ -200,8 +201,27 @@ calibration:
       lower values reflecting pore size heterogeneity in real tissue.
 
   error_model:
+    - name: transmigration_at_5um
+      units: percent
+      x_input: pore_diameter_5um
+      uses_inputs:
+        - transmigration_5um
+        - transmigration_5um_sd
+        - normalization_factor
+        - n_experiments
+      sample_size_input: n_experiments
+      observation_code: |
+        def derive_observation(inputs, sample_size, rng, n_bootstrap):
+            import numpy as np
+            mean = inputs['transmigration_5um']
+            sd = inputs['transmigration_5um_sd']
+            n = int(inputs['n_experiments'])
+            # Bootstrap: 5 um is the normalization reference (100 +/- 15%)
+            return rng.normal(mean, sd / np.sqrt(n), size=n_bootstrap)
+
     - name: transmigration_at_3um
       units: percent
+      x_input: pore_diameter_3um
       uses_inputs:
         - transmigration_3um
         - transmigration_3um_sd
@@ -214,7 +234,6 @@ calibration:
       observation_code: |
         def derive_observation(inputs, sample_size, rng, n_bootstrap):
             import numpy as np
-
             mean_3um = inputs['transmigration_3um']
             sd_3um = inputs['transmigration_3um_sd']
             mean_5um = inputs['transmigration_5um']
@@ -222,25 +241,37 @@ calibration:
             norm = inputs['normalization_factor']
             floor = inputs['detection_floor']
             n = int(inputs['n_experiments'])
-
             # Bootstrap: resample normalized transmigration at 3 um
-            # The 3 um measurement is ratio: (count at 3um)/(count at 5um) * norm
-            # Both numerator and denominator have uncertainty
             bootstrap = np.zeros(n_bootstrap)
             for i in range(n_bootstrap):
                 ref = rng.normal(mean_5um, sd_5um / np.sqrt(n))
                 obs = rng.normal(mean_3um, sd_3um / np.sqrt(n))
                 bootstrap[i] = max(obs / ref * norm, floor)
-
             return bootstrap
 
+    - name: transmigration_at_1um
+      units: percent
+      x_input: pore_diameter_1um
+      uses_inputs:
+        - transmigration_1um
+        - detection_floor
+        - n_experiments
+      sample_size_input: n_experiments
+      observation_code: |
+        def derive_observation(inputs, sample_size, rng, n_bootstrap):
+            import numpy as np
+            floor = inputs['detection_floor']
+            # Censored observation: signal at/below detection limit
+            # Uniform [0, 2*floor] — only constraint is "near zero"
+            return rng.uniform(0, 2 * floor, size=n_bootstrap)
+
   identifiability_notes: >
-    With the 3 um data point (transition region) and 2 parameters (d_crit_T, n_pore),
-    the system is underdetermined from this single target alone. d_crit_T and n_pore are
-    correlated: higher d_crit with lower n can produce similar transmigration at 3 um.
-    Joint calibration with collagen gel data (Wolf Fig 6A, Sapudom 2021) provides
-    additional constraints. The 5 um (100%) and 1 um (~0%) points bracket the transition
-    but are saturated and less informative for parameter separation.
+    All 3 pore sizes (5, 3, 1 um) are used as error model entries. The 3 um point
+    (transition region) is most informative for the d_crit_T/n_pore tradeoff. The
+    5 um point (100% reference) anchors the upper asymptote. The 1 um point (~0%)
+    constrains the lower tail and prevents n_pore from being too low. Together they
+    over-determine the 2-parameter Hill function, breaking the d_crit/n_pore
+    degeneracy that exists with a single point.
 
 source_relevance:
   indication_match: proxy
