@@ -181,6 +181,28 @@ inputs:
     source_location: "N/A"
     value_snippet: "Increasing the concentration of bovine dermal collagen from 1.7 to 15 mg/ml"
 
+  - name: phi_at_15
+    value: 0.6
+    units: dimensionless
+    input_type: unit_conversion
+    rationale: "Volume fraction phi = c / rho_collagen = 15.0 / 25.0 = 0.6."
+    source_ref: Wolf2013
+    source_location: "Derived from Figure 1D"
+    value_snippet: "Increasing the concentration of bovine dermal collagen from 1.7 to 15 mg/ml"
+
+  - name: phi_at_10
+    value: 0.4
+    units: dimensionless
+    input_type: unit_conversion
+    rationale: "Volume fraction phi = c / rho_collagen = 10.0 / 25.0 = 0.4."
+    source_ref: Wolf2013
+    source_location: "Derived from Figure 1D"
+    figure_excerpt:
+      figure_id: "Figure 1D"
+      description: "Pore cross sections of bovine dermal collagen at varying concentrations"
+      value: "10"
+      context: "Collagen concentration on x-axis, between 6.6 and 15 mg/mL."
+
   - name: phi_at_6p6
     value: 0.264
     units: dimensionless
@@ -189,6 +211,15 @@ inputs:
     source_ref: Wolf2013
     source_location: "Derived from Figure 1D"
     value_snippet: "shown for a bovine lattice of 6.6 mg/ml"
+
+  - name: phi_at_1p7
+    value: 0.068
+    units: dimensionless
+    input_type: unit_conversion
+    rationale: "Volume fraction phi = c / rho_collagen = 1.7 / 25.0 = 0.068."
+    source_ref: Wolf2013
+    source_location: "Derived from Figure 1D"
+    value_snippet: "Increasing the concentration of bovine dermal collagen from 1.7 to 15 mg/ml"
 
 calibration:
   parameters:
@@ -205,8 +236,9 @@ calibration:
     exponent: "-0.5"
     data_rationale: >
       Confocal reflection microscopy pore cross-sections in bovine dermal
-      collagen at 4 concentrations (Fig 1D). Pore size scales as c^-0.5
-      from fiber network theory. phi_at_6p6 input pre-converts collagen
+      collagen at 4 concentrations (1.7, 6.6, 10, 15 mg/mL; Fig 1D).
+      All 4 points are used as error model entries. Pore size scales as
+      c^-0.5 from fiber network theory. Phi inputs pre-convert collagen
       concentration to volume fraction for direct use with phi_col_ref.
     submodel_rationale: >
       The QSP model uses d_pore = d_pore_ref * (phi_col_ref/phi_collagen)^0.5.
@@ -215,6 +247,46 @@ calibration:
       (phi_col_ref/phi)^0.5, matching the model equation exactly.
 
   error_model:
+    - name: pore_diameter_at_15_mgml
+      units: micrometer
+      x_input: phi_at_15
+      uses_inputs:
+        - pore_cs_at_15
+        - pore_cs_at_15_log_sd
+        - n_measurements
+      sample_size_input: n_measurements
+      observation_code: |
+        def derive_observation(inputs, sample_size, rng, n_bootstrap):
+            import numpy as np
+            median_cs = inputs['pore_cs_at_15']
+            log_sd = inputs['pore_cs_at_15_log_sd']
+            n = int(inputs['n_measurements'])
+            bootstrap = np.zeros(n_bootstrap)
+            for i in range(n_bootstrap):
+                cs_sample = np.exp(rng.normal(np.log(median_cs), log_sd / np.sqrt(n)))
+                bootstrap[i] = 2 * np.sqrt(cs_sample / np.pi)
+            return bootstrap
+
+    - name: pore_diameter_at_10_mgml
+      units: micrometer
+      x_input: phi_at_10
+      uses_inputs:
+        - pore_cs_at_10
+        - pore_cs_at_10_log_sd
+        - n_measurements
+      sample_size_input: n_measurements
+      observation_code: |
+        def derive_observation(inputs, sample_size, rng, n_bootstrap):
+            import numpy as np
+            median_cs = inputs['pore_cs_at_10']
+            log_sd = inputs['pore_cs_at_10_log_sd']
+            n = int(inputs['n_measurements'])
+            bootstrap = np.zeros(n_bootstrap)
+            for i in range(n_bootstrap):
+                cs_sample = np.exp(rng.normal(np.log(median_cs), log_sd / np.sqrt(n)))
+                bootstrap[i] = 2 * np.sqrt(cs_sample / np.pi)
+            return bootstrap
+
     - name: pore_diameter_at_6p6_mgml
       units: micrometer
       x_input: phi_at_6p6
@@ -229,8 +301,26 @@ calibration:
             median_cs = inputs['pore_cs_at_6p6']
             log_sd = inputs['pore_cs_at_6p6_log_sd']
             n = int(inputs['n_measurements'])
-            # Bootstrap pore CS from lognormal, convert to diameter
-            # CS = pi/4 * d^2, so d = 2*sqrt(CS/pi)
+            bootstrap = np.zeros(n_bootstrap)
+            for i in range(n_bootstrap):
+                cs_sample = np.exp(rng.normal(np.log(median_cs), log_sd / np.sqrt(n)))
+                bootstrap[i] = 2 * np.sqrt(cs_sample / np.pi)
+            return bootstrap
+
+    - name: pore_diameter_at_1p7_mgml
+      units: micrometer
+      x_input: phi_at_1p7
+      uses_inputs:
+        - pore_cs_at_1p7
+        - pore_cs_at_1p7_log_sd
+        - n_measurements
+      sample_size_input: n_measurements
+      observation_code: |
+        def derive_observation(inputs, sample_size, rng, n_bootstrap):
+            import numpy as np
+            median_cs = inputs['pore_cs_at_1p7']
+            log_sd = inputs['pore_cs_at_1p7_log_sd']
+            n = int(inputs['n_measurements'])
             bootstrap = np.zeros(n_bootstrap)
             for i in range(n_bootstrap):
                 cs_sample = np.exp(rng.normal(np.log(median_cs), log_sd / np.sqrt(n)))
@@ -240,8 +330,10 @@ calibration:
   identifiability_notes: >
     2 parameters (d_pore_ref, phi_col_ref) with a degeneracy in the power law:
     doubling d_pore_ref while quadrupling phi_col_ref gives the same prediction.
-    The 4 concentration points partially break this. Prior information on
-    phi_col_ref (~0.12, normal pancreas) from pdac_priors.csv helps resolve it.
+    All 4 concentration points (1.7, 6.6, 10, 15 mg/mL) are included as
+    separate error model entries to maximally constrain the power-law fit.
+    Prior information on phi_col_ref (~0.12, normal pancreas) from
+    pdac_priors.csv helps resolve the remaining degeneracy.
 
 source_relevance:
   indication_match: proxy
