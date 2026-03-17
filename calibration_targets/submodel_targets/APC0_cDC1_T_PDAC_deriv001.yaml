@@ -115,8 +115,6 @@ inputs:
   value: 9.84
   units: cell / millimeter**2
   input_type: direct_measurement
-  role: target
-  extraction_method: manual
   source_ref: Plesca2022
   source_location: "Results, Section 3.1, paragraph 1"
   value_snippet: |
@@ -127,14 +125,12 @@ inputs:
   value: 1.16
   units: cell / millimeter**2
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: manual
   source_ref: Plesca2022
   source_location: "Results, Section 3.1, paragraph 1"
   value_snippet: |
     cDC1s were the most abundant DC subset in the WTA
     (9.84 +/- 1.16 cDC1s/mm2)
-  notes: |
+  rationale: |
     SEM reported (see Statistical Analysis: "results are presented as mean
     value +/- the standard error of the mean"). SD = SEM * sqrt(40) = 7.33.
 
@@ -142,8 +138,6 @@ inputs:
   value: 40
   units: dimensionless
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: manual
   source_ref: Plesca2022
   source_location: "Methods, Section 2.3"
   value_snippet: |
@@ -154,8 +148,6 @@ inputs:
   value: 3.0
   units: micrometer
   input_type: direct_measurement
-  role: fixed_parameter
-  extraction_method: manual
   source_ref: Plesca2022
   source_location: "Methods, Section 2.2"
   value_snippet: |
@@ -165,8 +157,6 @@ inputs:
   value: 5.0
   units: micrometer
   input_type: direct_measurement
-  role: fixed_parameter
-  extraction_method: manual
   source_ref: Plesca2022
   source_location: "Methods, Section 2.2"
   value_snippet: |
@@ -181,8 +171,6 @@ inputs:
     Abercrombie overcounting correction: IHC sections thinner than the cell
     diameter overcount cells whose bodies span the section boundary.
     Correction factor = t / (t + d). Source: standard cell biology reference.
-  role: fixed_parameter
-  extraction_method: manual
   source_ref: Plesca2022
   source_location: "Standard reference"
   value_snippet: |
@@ -232,7 +220,6 @@ calibration:
     - section_thickness_low
     - section_thickness_high
     - dc_diameter
-    sample_size: 40
     sample_size_input: n_mihc_patients
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -288,4 +275,3 @@ source_relevance:
   measurement_directness: single_inversion
   temporal_resolution: snapshot_or_equilibrium
   experimental_system: clinical_in_vivo
-  estimated_translation_uncertainty_fold: 2.0

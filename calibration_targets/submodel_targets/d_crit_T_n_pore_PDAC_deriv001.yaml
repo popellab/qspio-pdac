@@ -51,8 +51,6 @@ inputs:
     value: 5.0
     units: micrometer
     input_type: direct_measurement
-    role: fixed_parameter
-    extraction_method: manual
     source_ref: Wolf2013
     source_location: "Materials and methods, Filter transmigration assay"
     value_snippet: "Transwell chambers with polycarbonate filters containing 5-, 3-, 1-, and 0.45-um diameter pore sizes"
@@ -61,8 +59,6 @@ inputs:
     value: 3.0
     units: micrometer
     input_type: direct_measurement
-    role: fixed_parameter
-    extraction_method: manual
     source_ref: Wolf2013
     source_location: "Materials and methods, Filter transmigration assay"
     value_snippet: "Transwell chambers with polycarbonate filters containing 5-, 3-, 1-, and 0.45-um diameter pore sizes"
@@ -71,8 +67,6 @@ inputs:
     value: 1.0
     units: micrometer
     input_type: direct_measurement
-    role: fixed_parameter
-    extraction_method: manual
     source_ref: Wolf2013
     source_location: "Materials and methods, Filter transmigration assay"
     value_snippet: "Transwell chambers with polycarbonate filters containing 5-, 3-, 1-, and 0.45-um diameter pore sizes"
@@ -81,91 +75,74 @@ inputs:
     value: 100.0
     units: percent
     input_type: direct_measurement
-    role: target
-    extraction_method: webplotdigitizer
     source_ref: Wolf2013
     source_location: "Figure 7A"
     value_snippet: "The cell number in the bottom compartment was normalized to transmigration through 5-um pores as 100% reference"
-    notes: "Reference point (100% by normalization)."
 
   - name: transmigration_5um_sd
     value: 15.0
     units: percent
     input_type: direct_measurement
-    role: auxiliary
-    extraction_method: webplotdigitizer
     source_ref: Wolf2013
     source_location: "Figure 7A"
     figure_excerpt:
       figure_id: "Figure 7A"
       description: "Transmigration of different cell types through polycarbonate membranes"
-      series: "T blasts, pore diameter 5 um"
       value: "15"
       context: >
+        Series: T blasts, pore diameter 5 um.
         SD estimated from error bar: lower bar reaches ~85% from mean of 100%.
         SD = 100 - 85 = 15%.
-    notes: "SD ~15% from lower error bar reaching ~85% on the 5 um reference bar."
 
   - name: transmigration_3um
     value: 9.0
     units: percent
     input_type: direct_measurement
-    role: target
-    extraction_method: webplotdigitizer
     source_ref: Wolf2013
     source_location: "Figure 7A"
     figure_excerpt:
       figure_id: "Figure 7A"
       description: "Transmigration of different cell types through polycarbonate membranes"
-      series: "T blasts, pore diameter 3 um"
       value: "9"
       context: >
+        Series: T blasts, pore diameter 3 um.
         T blast transmigration at 3 um pore, normalized to 5 um = 100%.
         Log-scale y-axis. n=3-5.
-    notes: "9% transmigration at 3 um pore (7.07 um^2 cross-section)."
 
   - name: transmigration_3um_sd
     value: 1.0
     units: percent
     input_type: direct_measurement
-    role: auxiliary
-    extraction_method: webplotdigitizer
     source_ref: Wolf2013
     source_location: "Figure 7A"
     figure_excerpt:
       figure_id: "Figure 7A"
       description: "Transmigration of different cell types through polycarbonate membranes"
-      series: "T blasts, pore diameter 3 um"
       value: "1"
       context: >
+        Series: T blasts, pore diameter 3 um.
         SD estimated from error bar: lower bar reaches ~8% from mean of 9%.
         SD = 9 - 8 = 1%.
-    notes: "SD ~1% from lower error bar reaching ~8%."
 
   - name: transmigration_1um
     value: 0.001
     units: percent
     input_type: direct_measurement
-    role: target
-    extraction_method: webplotdigitizer
     source_ref: Wolf2013
     source_location: "Figure 7A"
     figure_excerpt:
       figure_id: "Figure 7A"
       description: "Transmigration of different cell types through polycarbonate membranes"
-      series: "T blasts, pore diameter 1 um"
       value: "0.001"
       context: >
+        Series: T blasts, pore diameter 1 um.
         T blast transmigration at 1 um pore, at or below detection limit.
         No discernible error bar. Log-scale y-axis.
-    notes: "At or below detection limit. No discernible uncertainty."
 
   - name: normalization_factor
     value: 100.0
     units: percent
     input_type: unit_conversion
-    role: fixed_parameter
-    extraction_method: manual
     source_ref: Wolf2013
     source_location: "Figure 7A legend"
     value_snippet: "The cell number in the bottom compartment was normalized to transmigration through 5-um pores as 100% reference"
@@ -175,8 +152,6 @@ inputs:
     value: 0.001
     units: percent
     input_type: reference_value
-    role: fixed_parameter
-    extraction_method: manual
     source_ref: Wolf2013
     source_location: "Figure 7A"
     value_snippet: "The cell number in the bottom compartment was normalized to transmigration through 5-um pores as 100% reference"
@@ -186,12 +161,10 @@ inputs:
     value: 3.0
     units: dimensionless
     input_type: direct_measurement
-    role: auxiliary
-    extraction_method: manual
     source_ref: Wolf2013
     source_location: "Figure 7A legend"
     value_snippet: "n = 3-5"
-    notes: "Conservative lower bound of reported range (3-5 independent experiments)."
+    rationale: "Conservative lower bound of reported range (3-5 independent experiments)."
 
 calibration:
   parameters:
@@ -238,7 +211,6 @@ calibration:
         - normalization_factor
         - detection_floor
         - n_experiments
-      sample_size: 3
       sample_size_input: n_experiments
       observation_code: |
         def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -262,7 +234,7 @@ calibration:
                 bootstrap[i] = max(obs / ref * norm, floor)
 
             return bootstrap
-  
+
   identifiability_notes: >
     With the 3 um data point (transition region) and 2 parameters (d_crit_T, n_pore),
     the system is underdetermined from this single target alone. d_crit_T and n_pore are
@@ -298,4 +270,3 @@ source_relevance:
     cell interactions). The physical arrest threshold is expected to be
     conserved but the effective transition sharpness in heterogeneous
     collagen may differ (n_pore lower in vivo than in filter assay).
-  estimated_translation_uncertainty_fold: 3.0

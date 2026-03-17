@@ -111,34 +111,28 @@ inputs:
   value: 0.0008
   units: nanomolarity
   input_type: direct_measurement
-  role: fixed_parameter
-  extraction_method: manual
   source_ref: FogelPetrovic2007
   source_location: "Methods, Section 2.2, paragraph 1"
   value_snippet: "0.02 ng/ml (8 x 10^-13 M)"
-  notes: "0.02 ng/mL TGFbeta1 = 8e-13 M = 0.0008 nM"
+  rationale: "0.02 ng/mL TGFbeta1 = 8e-13 M = 0.0008 nM"
 
 - name: tgfb_conc_mid_nM
   value: 0.008
   units: nanomolarity
   input_type: direct_measurement
-  role: fixed_parameter
-  extraction_method: manual
   source_ref: FogelPetrovic2007
   source_location: "Methods, Section 2.2, paragraph 1"
   value_snippet: "0.2 ng/ml (8 x 10^-12 M)"
-  notes: "0.2 ng/mL TGFbeta1 = 8e-12 M = 0.008 nM"
+  rationale: "0.2 ng/mL TGFbeta1 = 8e-12 M = 0.008 nM"
 
 - name: tgfb_conc_high_nM
   value: 0.08
   units: nanomolarity
   input_type: direct_measurement
-  role: fixed_parameter
-  extraction_method: manual
   source_ref: FogelPetrovic2007
   source_location: "Methods, Section 2.2, paragraph 1"
   value_snippet: "2 ng/ml (8 x 10^-11 M)"
-  notes: "2 ng/mL TGFbeta1 = 8e-11 M = 0.08 nM"
+  rationale: "2 ng/mL TGFbeta1 = 8e-11 M = 0.08 nM"
 
 # IL-12p70 dose-response from Figure 3a (digitized bar heights + error bars)
 # 8-day TGFbeta1 exposure, LPS+IFNg stimulation, n=4 independent experiments
@@ -147,17 +141,14 @@ inputs:
   value: 520.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: target
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "0 ng/mL TGFbeta1, LPS+IFNg"
     value: "520"
     context: |
+      Series: 0 ng/mL TGFbeta1, LPS+IFNg.
       IL-12p70 production (pg/mL) in hMo-DC cultured without TGFbeta1
       and stimulated with LPS+IFNg for 12h. Control bar, n=4.
 
@@ -165,17 +156,14 @@ inputs:
   value: 60.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "0 ng/mL TGFbeta1, LPS+IFNg"
     value: "60"
     context: |
+      Series: 0 ng/mL TGFbeta1, LPS+IFNg.
       SEM error bar height (upper bar 580 - mean 520 = 60).
       SD = SEM * sqrt(n) = 60 * sqrt(4) = 120.
 
@@ -183,17 +171,14 @@ inputs:
   value: 500.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: target
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "0.02 ng/mL TGFbeta1, LPS+IFNg"
     value: "500"
     context: |
+      Series: 0.02 ng/mL TGFbeta1, LPS+IFNg.
       IL-12p70 production at 0.02 ng/mL TGFbeta1 (8-day exposure).
       Not significantly different from control. n=4.
 
@@ -201,17 +186,14 @@ inputs:
   value: 100.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "0.02 ng/mL TGFbeta1, LPS+IFNg"
     value: "100"
     context: |
+      Series: 0.02 ng/mL TGFbeta1, LPS+IFNg.
       SEM error bar (upper bar 600 - mean 500 = 100).
       SD = 100 * sqrt(4) = 200.
 
@@ -219,17 +201,14 @@ inputs:
   value: 100.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: target
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "0.2 ng/mL TGFbeta1, LPS+IFNg"
     value: "100"
     context: |
+      Series: 0.2 ng/mL TGFbeta1, LPS+IFNg.
       IL-12p70 production at 0.2 ng/mL TGFbeta1 (8-day exposure).
       Significantly decreased (*P=0.001). n=4.
 
@@ -237,17 +216,14 @@ inputs:
   value: 5.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "0.2 ng/mL TGFbeta1, LPS+IFNg"
     value: "5"
     context: |
+      Series: 0.2 ng/mL TGFbeta1, LPS+IFNg.
       SEM error bar (upper bar 105 - mean 100 = 5).
       SD = 5 * sqrt(4) = 10.
 
@@ -255,17 +231,14 @@ inputs:
   value: 5.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: target
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "2 ng/mL TGFbeta1, LPS+IFNg"
     value: "5"
     context: |
+      Series: 2 ng/mL TGFbeta1, LPS+IFNg.
       IL-12p70 production at 2 ng/mL TGFbeta1 (8-day exposure).
       Completely suppressed (**P=0.0001). n=4.
 
@@ -273,17 +246,14 @@ inputs:
   value: 1.0
   units: picogram/milliliter
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: digitizer
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a"
   figure_excerpt:
     figure_id: "Figure 3a"
     description: "IL-12p70 production (pg/mL) vs TGFbeta1 concentration, bar chart"
-    panel: a
-    series: "2 ng/mL TGFbeta1, LPS+IFNg"
     value: "1"
     context: |
+      Series: 2 ng/mL TGFbeta1, LPS+IFNg.
       SEM error bar (upper bar 6 - mean 5 = 1).
       SD = 1 * sqrt(4) = 2.
 
@@ -291,8 +261,6 @@ inputs:
   value: 4
   units: dimensionless
   input_type: direct_measurement
-  role: auxiliary
-  extraction_method: manual
   source_ref: FogelPetrovic2007
   source_location: "Figure 3a legend"
   value_snippet: "(n=4)"
@@ -316,7 +284,7 @@ calibration:
       (n=1) gating APC maturation rate for both cDC1 and cDC2. TGFb_50_APC is the
       EC50 of this inhibitory function. The dose-response data directly constrains
       this parameter: at each known TGFb concentration, the fractional IL-12p70
-      remaining is predicted by IC50/(c + IC50), allowing IC50 to be estimated from
+      remaining is predicted by IC50/(c+IC50), allowing IC50 to be estimated from
       the observed fractions.
     code: |
       def compute(params, inputs):
@@ -338,7 +306,6 @@ calibration:
     - tgfb_conc_mid_nM
     - tgfb_conc_high_nM
     - n_il12p70_experiments
-    sample_size: 4
     sample_size_input: n_il12p70_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -420,4 +387,3 @@ source_relevance:
   measurement_directness: single_inversion
   temporal_resolution: endpoint_pair
   experimental_system: in_vitro_primary
-  estimated_translation_uncertainty_fold: 3.0
