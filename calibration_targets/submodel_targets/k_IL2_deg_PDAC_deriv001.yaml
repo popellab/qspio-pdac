@@ -176,11 +176,6 @@ calibration:
           k = params['k_IL2_deg']  # 1/minute
           t_half_min = np.log(2) / k
           return t_half_min
-    code_julia: |
-      function compute(params, inputs)
-          k = params["k_IL2_deg"]  # 1/minute
-          return log(2) / k  # half-life in minutes
-      end
   error_model:
   - name: il2_halflife_lotze1985
     observable:
@@ -205,12 +200,6 @@ calibration:
           mu = np.mean(log_vals)
           sigma = np.std(log_vals, ddof=1)
           return rng.lognormal(mean=mu, sigma=sigma, size=n_bootstrap)
-    likelihood:
-      distribution: lognormal
-      rationale: |
-        Half-life values are positive and typically lognormally distributed. The two independent
-        studies (Lotze1985: 6 min, Konrad1990: 12.9 min) provide a range that captures both
-        inter-study and biological variability.
   identifiability_notes: |
     k_IL2_deg is structurally identifiable from half-life data under first-order decay kinetics.
     In the full model, k_IL2_deg and k_IL2_cons both contribute to IL-2 disappearance, but

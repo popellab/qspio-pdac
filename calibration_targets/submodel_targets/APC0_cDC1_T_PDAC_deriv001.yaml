@@ -192,13 +192,6 @@ calibration:
   parameters:
   - name: APC0_cDC1_T
     units: cell/milliliter
-    prior:
-      distribution: lognormal
-      mu: 13.2
-      sigma: 0.7
-      rationale: |
-        Current model value 5.4e5 cell/mL (ln(5.4e5) = 13.2). Sigma 0.7
-        from existing prior. Lognormal because cell density is positive.
 
   forward_model:
     type: algebraic
@@ -228,13 +221,6 @@ calibration:
           d = inputs['dc_diameter']
           svf = (t + d) / 1e6
           return params['APC0_cDC1_T'] * svf
-    code_julia: |
-      function compute(params, inputs)
-          t = (inputs["section_thickness_low"] + inputs["section_thickness_high"]) / 2
-          d = inputs["dc_diameter"]
-          svf = (t + d) / 1e6
-          return params["APC0_cDC1_T"] * svf
-      end
 
   error_model:
   - name: cdc1_density_plesca2022
@@ -269,13 +255,6 @@ calibration:
           samples = rng.lognormal(mu_ln, sigma_ln, size=n_bootstrap)
 
           return samples
-    likelihood:
-      distribution: lognormal
-      rationale: |
-        Cell density is positive-valued with right-skewed inter-patient
-        variability. SD ~7.33 (from SEM * sqrt(40)) on a mean of 9.84
-        gives CV ~0.74, consistent with high biological variability in
-        immune cell infiltration across PDAC patients.
 
   identifiability_notes: |
     APC0_cDC1_T is partially confounded with f_ECM_50_APC_mig in the full

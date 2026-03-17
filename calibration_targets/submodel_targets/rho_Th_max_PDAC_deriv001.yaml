@@ -318,12 +318,6 @@ calibration:
           f_occupancy = 0.5  # steady-state fraction of carrying capacity
           # Return volumetric Th density in cell/mL
           return rho * f_occupancy
-    code_julia: |
-      function compute(params, inputs)
-          rho = params["rho_Th_max"]  # cell/mL
-          f_occupancy = 0.5
-          return rho * f_occupancy
-      end
   error_model:
   - name: th_density_karakhanova2015
     observable:
@@ -393,14 +387,6 @@ calibration:
           th_vol_corrected = th_vol * abercrombie
 
           return th_vol_corrected
-    likelihood:
-      distribution: lognormal
-      rationale: |
-        Th volumetric density is positive-valued with uncertainty arising from
-        subtype-level Teff/Treg ratio heterogeneity (0.9 to 5.5 across subtypes).
-        The bootstrap draws subtypes proportionally and applies the Abercrombie
-        stereological correction. Lognormal is the natural distribution for
-        positive cell densities with multiplicative uncertainty sources.
   identifiability_notes: |
     rho_Th_max is partially confounded with k_Th_pro_tumor (proliferation rate) and
     k_CD4_death (death rate) in determining the equilibrium Th density. At steady state,

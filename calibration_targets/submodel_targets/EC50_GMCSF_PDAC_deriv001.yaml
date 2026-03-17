@@ -151,10 +151,6 @@ calibration:
     code: |
       def compute(params, inputs):
           return params['EC50_GMCSF']  # nM, compared to observed EC50
-    code_julia: |
-      function compute(params, inputs)
-          return params["EC50_GMCSF"]  # nM
-      end
   error_model:
   - name: ec50_gmcsf_guthridge2006
     observable:
@@ -178,13 +174,6 @@ calibration:
           mu = np.mean(log_vals)
           sigma = np.std(log_vals, ddof=1)
           return rng.lognormal(mean=mu, sigma=sigma, size=n_bootstrap)
-    likelihood:
-      distribution: lognormal
-      rationale: |
-        EC50 values are positive and typically lognormally distributed. The log-space SD is
-        derived from two independent myeloid activation EC50 measurements in the same paper:
-        TF-1 proliferation (5.5 pM) and neutrophil CD11b activation (1.6 pM). The spread
-        between cell types captures inter-cell-type variability in GM-CSF responsiveness.
   identifiability_notes: |
     EC50_GMCSF is structurally identifiable from dose-response data as the half-maximal
     concentration in a simple Hill function. The main uncertainty is translational: the

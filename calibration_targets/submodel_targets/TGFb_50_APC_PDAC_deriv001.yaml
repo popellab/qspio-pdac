@@ -301,15 +301,6 @@ calibration:
   parameters:
   - name: TGFb_50_APC
     units: nanomolarity
-    prior:
-      distribution: lognormal
-      mu: -2.66
-      sigma: 1.0
-      rationale: |
-        Current model value 0.07 nM (ln(0.07) = -2.66). Prior sigma widened
-        to 1.0 from 0.7 to accommodate potential downward shift suggested by
-        dose-response data. Lognormal because EC50 is positive and spans
-        orders of magnitude.
 
   forward_model:
     type: algebraic
@@ -330,10 +321,6 @@ calibration:
     code: |
       def compute(params, inputs):
           return params['TGFb_50_APC']
-    code_julia: |
-      function compute(params, inputs)
-          return params["TGFb_50_APC"]
-      end
 
   error_model:
   - name: il12p70_dose_response_ic50
@@ -396,14 +383,6 @@ calibration:
               )
 
           return bootstrap_ic50
-    likelihood:
-      distribution: lognormal
-      rationale: |
-        EC50 values are positive and naturally log-distributed. The log-space SD
-        (~1.3) captures: (1) Hill coefficient mismatch (model n=1 vs observed n~2,
-        causing per-point IC50 estimates to span ~10x), (2) figure-reading
-        imprecision (~10-20%), and (3) inter-experiment variability (n=4, SEM).
-        sd_uncertain=True allows inference to further adjust the noise scale.
 
   identifiability_notes: |
     TGFb_50_APC is constrained by 3 dose-response points spanning no effect (0.0008 nM)

@@ -155,13 +155,6 @@ calibration:
   parameters:
   - name: f_stroma_max
     units: dimensionless
-    prior:
-      distribution: lognormal
-      mu: 1.10
-      sigma: 0.7
-      rationale: |
-        Current model value 3.0 (ln(3.0) = 1.10). Sigma 0.7 from existing
-        prior. Lognormal because ratio is positive.
 
   forward_model:
     type: algebraic
@@ -184,10 +177,6 @@ calibration:
     code: |
       def compute(params, inputs):
           return params['f_stroma_max']
-    code_julia: |
-      function compute(params, inputs)
-          return params["f_stroma_max"]
-      end
 
   error_model:
   - name: stroma_ratio_torphy2018
@@ -224,13 +213,6 @@ calibration:
           ratio_samples = np.exp(logit_samples)  # exp(logit(TSD)) = TSD/(1-TSD)
 
           return ratio_samples
-    likelihood:
-      distribution: lognormal
-      rationale: |
-        Stroma:epithelium ratio is positive-valued and right-skewed (TSD range
-        0.09-0.95 maps to ratio range 0.10-19). The logit-normal model for TSD
-        translates to a lognormal-like distribution for the ratio. Lognormal
-        likelihood matches this natural distribution.
 
   identifiability_notes: |
     f_stroma_max is well-identified from the TSD distribution if we assume the

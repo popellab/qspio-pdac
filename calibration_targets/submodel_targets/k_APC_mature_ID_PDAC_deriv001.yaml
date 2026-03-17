@@ -207,14 +207,6 @@ calibration:
           # Map to CD80 percentage
           cd80_predicted = (baseline + (1.0 - baseline) * fraction_mature) * inputs['cd86_24h_pct']
           return cd80_predicted
-    code_julia: |
-      function compute(params, inputs)
-          k = params["k_APC_mature_ID"]  # 1/day
-          baseline = inputs["cd80_baseline_pct"] / inputs["cd86_24h_pct"]
-          t_days = inputs["maturation_duration_h"] / 24.0
-          fraction_mature = 1.0 - exp(-k * t_days)
-          return (baseline + (1.0 - baseline) * fraction_mature) * inputs["cd86_24h_pct"]
-      end
   error_model:
   - name: cd80_maturation_han2009
     observable:
@@ -239,12 +231,6 @@ calibration:
           alpha = mu * (mu * (1 - mu) / var - 1)
           beta_param = (1 - mu) * (mu * (1 - mu) / var - 1)
           return rng.beta(alpha, beta_param, size=n_bootstrap) * ceiling
-    likelihood:
-      distribution: normal
-      rationale: |
-        CD80 percentage at 24h is 90±8% from n=6 donors. Normal distribution is appropriate
-        as the data is well away from the 0% boundary, and the SD of 8% places negligible
-        probability mass above 100%. The SD is directly reported from the study, not estimated.
   identifiability_notes: |
     k_APC_mature_ID is structurally identifiable from the CD80 maturation data: given the
     baseline (29%) and 24h value (90%), the first-order rate constant is uniquely determined.

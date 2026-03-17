@@ -168,11 +168,6 @@ calibration:
           # kill rate ≈ k_NK_kill. Convert to kills per 16h for comparison.
           k = params['k_NK_kill']  # 1/day
           return k * (16.0 / 24.0)  # kills per 16h
-    code_julia: |
-      function compute(params, inputs)
-          k = params["k_NK_kill"]  # 1/day
-          return k * (16.0 / 24.0)  # kills per 16h
-      end
   error_model:
   - name: serial_killing_bhat2007
     observable:
@@ -189,14 +184,6 @@ calibration:
           # Gamma bootstrap: continuous, positive, Poisson-like variance
           mean_kills = inputs['kills_per_nk_16h']
           return rng.gamma(shape=mean_kills, scale=1.0, size=n_bootstrap)
-    likelihood:
-      distribution: normal
-      rationale: |
-        Killing frequency (counts per cell per 16h) from n=4 independent donors. Normal
-        distribution is appropriate for count data with mean ~4 and moderate spread.
-        SD is estimated from the range of individual donor values visible in Figure 1C
-        (approximately 2 to 5 kills per NK cell per 16h) using the d2 range-to-SD
-        conversion for n=4.
   identifiability_notes: |
     k_NK_kill is partially confounded with K_NK_C (half-maximal target density) in the
     Michaelis-Menten killing term. Serial killing assays at saturating E:T ratios constrain
