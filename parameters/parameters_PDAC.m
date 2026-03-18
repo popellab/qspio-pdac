@@ -1759,6 +1759,26 @@ params.TGFb_50_col_sec.Value = 0.07;
 params.TGFb_50_col_sec.Units = 'nanomolarity';
 params.TGFb_50_col_sec.Notes = "TGFb EC50 for collagen secretion by myCAFs. Initially set equal to TGFb_50; Illsley 2000 fold-change data may constrain independently.";
 params.TGFb_50_col_sec.derivedFrom = {};
+% TGFb EC50 for antagonism of IL-1R1 expression (SMAD3-mediated transcriptional repression)
+params.TGFb_50_IL1R1.Value = 0.07;
+params.TGFb_50_IL1R1.Units = 'nanomolarity';
+params.TGFb_50_IL1R1.Notes = "TGFb EC50 for IL-1R1 downregulation. TGFb antagonizes iCAF formation by repressing IL-1R1 via SMAD3 (Biffi 2019, PMID: 30366930). Initially set equal to TGFb_50.";
+params.TGFb_50_IL1R1.derivedFrom = {};
+% IL-1alpha secretion rate by cancer cells
+params.k_IL1_sec.Value = 1e-12;
+params.k_IL1_sec.Units = 'nanomole/(cell*day)';
+params.k_IL1_sec.Notes = "IL-1alpha secretion rate by PDAC cancer cells. IL-1alpha is tumor-derived and initiates iCAF program via NF-kB -> LIF -> JAK/STAT3 (Biffi 2019, PMID: 30366930).";
+params.k_IL1_sec.derivedFrom = {};
+% IL-1alpha degradation rate
+params.k_IL1_deg.Value = 6.93;
+params.k_IL1_deg.Units = '1/day';
+params.k_IL1_deg.Notes = "IL-1alpha degradation rate. Half-life ~2.4h (t1/2 = ln2/k_deg). Similar to other pro-inflammatory cytokines.";
+params.k_IL1_deg.derivedFrom = {};
+% IL-1 EC50 for iCAF induction
+params.IL1_50.Value = 0.01;
+params.IL1_50.Units = 'nanomolarity';
+params.IL1_50.Notes = "Basal EC50 for IL-1-driven iCAF formation. Effective EC50 is IL1_50*(1 + TGFb/TGFb_50_IL1R1) to capture TGFb antagonism of IL-1R1 (Biffi 2019).";
+params.IL1_50.derivedFrom = {};
 % Constitutive collagen degradation rate
 params.k_col_deg.Value = 0.007;
 params.k_col_deg.Units = '1/day';

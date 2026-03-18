@@ -423,48 +423,24 @@ See above. k_col_myCAF_sec and f_col_basal extracted from Illsley 2000.
 FSR 0.2-0.6%/day. Prior derivation: median=0.0038/day (t_half ~181 days), contraction=0.99.
 Pulls model from 0.007 toward 0.004/day — collagen turns over slower than originally parameterized.
 
-#### Target 3c: CAF subtype ratios — BLOCKED on model change
+#### Target 3c: CAF subtype ratios — UNBLOCKED (2025-03-18)
 
 **Data:** Elyada 2019 — flow cytometry of KPC tumors. iCAF:myCAF:apCAF = 44:45:10. PDF needed.
 
-**BLOCKED:** The current iCAF↔myCAF interconversion equations use `(1-H_TGFb)` as a proxy
-for IL-1-driven iCAF formation, which is mechanistically incorrect. In the PDAC TME where
-TGFb is high, `(1-H_TGFb) ≈ 0`, forcing near-zero myCAF→iCAF conversion — inconsistent
-with the observed ~1:1 iCAF:myCAF ratio. Extracting the Elyada ratio target against the
-current model structure would produce misleading parameter estimates.
+**Previously blocked** on `(1-H_TGFb)` proxy for iCAF formation, which forced near-zero
+myCAF→iCAF conversion when TGFb is high. Now resolved:
 
-**Required model change: Add IL-1 as a species.**
+**Model change implemented:** IL-1alpha added as explicit species (`V_T.IL1`). iCAF formation
+driven by `H_IL1_eff = IL1 / (IL1_50 * (1 + TGFb/TGFb_50_IL1R1) + IL1)`, where TGFb
+antagonizes by shifting EC50 rightward (IL-1R1 downregulation). Replaces `(1-H_TGFb)` in
+qPSC→iCAF activation and myCAF→iCAF interconversion.
 
-Biffi 2019 showed that iCAF formation is driven by tumor-secreted IL-1alpha acting through
-NF-kB → LIF → JAK/STAT3. TGFb antagonizes this by downregulating IL-1R1 expression
-(SMAD3-mediated transcriptional repression), not by directly suppressing the iCAF program.
+**TGFb_50 split completed.** Generic TGFb_50 fully replaced in fibroblast module:
+- `TGFb_50_CAF_act`: PSC activation + interconversion
+- `TGFb_50_col_sec`: Collagen secretion
+- `TGFb_50_IL1R1`: TGFb antagonism of IL-1R1
 
-Proposed new equations:
-```
-% IL-1 dynamics
-null -> V_T.IL1: k_IL1_sec * C_total          (cancer cells secrete IL-1alpha)
-V_T.IL1 -> null: k_IL1_deg * V_T.IL1          (degradation)
-
-% Effective IL-1 signaling (TGFb reduces IL-1R1 expression)
-H_IL1_eff = IL1 / (IL1_50_eff + IL1)
-where IL1_50_eff = IL1_50 * (1 + TGFb/TGFb_50_IL1R1)
-
-% Updated interconversion
-iCAF -> myCAF: k_iCAF_to_myCAF * iCAF * H_TGFb_CAF     (TGFb drives myCAF)
-myCAF -> iCAF: k_myCAF_to_iCAF * myCAF * H_IL1_eff * (1 + f_IL6 * H_IL6)  (IL-1 drives iCAF)
-```
-
-New parameters: k_IL1_sec, k_IL1_deg, IL1_50, TGFb_50_IL1R1.
-This replaces the `(1-H_TGFb)` proxy with the actual IL-1 mechanism.
-
-**Also split TGFb_50 for fibroblast module:** The generic TGFb_50 (0.07 nM) was used for
-5 different biological processes in the fibroblast module (PSC activation ×2, interconversion
-×2, collagen secretion ×1). These should have separate EC50s:
-- TGFb_50_CAF_act: PSC activation and interconversion (SMAD-driven lineage)
-- TGFb_50_col_sec: Collagen secretion enhancement
-- TGFb_50_IL1R1: TGFb antagonism of IL-1R1 (new, part of IL-1 addition)
-Parameters added to parameters_PDAC.m; module partially updated (activation reaction only).
-Remaining reactions need update after IL-1 addition.
+**Next step:** Extract Elyada 2019 ratio target. Need PDF.
 
 #### Target 4: Stromal fraction distribution at diagnosis (equilibrium constraint)
 

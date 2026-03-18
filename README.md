@@ -60,7 +60,7 @@ The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph N
 - PDAC tumor microenvironment modeling
 - Pancreatic cancer immune cell dynamics
 - Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion, CCL2 for APC recruitment)
-- CAF subtype heterogeneity: iCAF (inflammatory), myCAF (myofibroblastic), apCAF (antigen-presenting) with interconversion, subtype-specific secretion, and tolerogenic Treg induction
+- CAF subtype heterogeneity: iCAF (IL-1-driven inflammatory), myCAF (TGFb-driven myofibroblastic), apCAF (antigen-presenting) with IL-1/TGFb-mediated interconversion, subtype-specific secretion, and tolerogenic Treg induction
 - Mechanistic ECM module: collagen volume fraction (phi_collagen) drives pore-size-based immune exclusion, stiffness-based mechanotransduction (fibroblast activation, T cell exhaustion), and immune-dependent degradation (M1 macrophage MMPs)
 - cDC1/cDC2 dendritic cell subtypes: cDC1 (BATF3+) cross-presents to CD8 T cells, cDC2 (IRF4+) primes CD4 Th/Treg via MHC-II; cDC1 scarcity creates a cross-presentation bottleneck in PDAC
 - CCL2-driven APC recruitment: M1 macrophage CCL2 secretion recruits cDC1/cDC2 via CCR2, making DC dynamics inflammation-dependent rather than purely homeostatic
@@ -166,7 +166,7 @@ Extracted target YAMLs are organized under `calibration_targets/` by scenario:
 | GVAX+nivo treatment response | 10 | CD8 fold change, M1/M2 shift, exhaustion, Treg fraction (Zheng 2022, Blair 2023) |
 | GVAX monotherapy | 6 | Cell composition changes at day 21 |
 | Clinical progression | 1 | Tumor doubling time |
-| Submodel targets | 8 | EC50_GMCSF, k_APC_mature_ID, k_IL2_deg, k_NK_kill, rho_Th_max, ECM_density, APC0_cDC1_T, TGFb_50_APC, f_stroma_max |
+| Submodel targets | 18 | ECM constitutive relations (Wolf 2013, Rubiano 2018), collagen dynamics (Illsley 2000, Decaris 2015), stromal fraction (Torphy 2018), APC/immune params, tumor growth |
 
 See `notes/calibration/calibration_strategy.md` for the full calibration workflow.
 

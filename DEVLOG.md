@@ -6,6 +6,42 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2025-03-18 — IL-1 species addition + fibroblast module audit
+
+Added IL-1alpha as an explicit species to replace the `(1-H_TGFb)` proxy for iCAF formation. The old formulation was mechanistically wrong: in the PDAC TME where TGFb is high, `(1-H_TGFb) ≈ 0`, forcing near-zero myCAF→iCAF conversion — inconsistent with the observed ~1:1 iCAF:myCAF ratio (Elyada 2019). The proxy conflated "low TGFb" with "IL-1 signaling present", but these are independent axes.
+
+**IL-1 mechanism (Biffi 2019):** Tumor-secreted IL-1alpha drives iCAF formation via NF-kB → LIF → JAK/STAT3. TGFb antagonizes this not by directly suppressing the iCAF program, but by downregulating IL-1R1 expression (SMAD3-mediated transcriptional repression). This means iCAF formation depends on the *ratio* of IL-1 to TGFb-suppressed receptor availability, not on the *absence* of TGFb.
+
+**New species:** `V_T.IL1` (nanomolarity) — IL-1alpha in tumor compartment.
+
+**New parameters:** `k_IL1_sec` (cancer cell secretion), `k_IL1_deg` (degradation, t_half ~2.4h), `IL1_50` (basal EC50 for iCAF formation), `TGFb_50_IL1R1` (TGFb EC50 for IL-1R1 downregulation).
+
+**New Hill function:** `H_IL1_eff = IL1 / (IL1_50 * (1 + TGFb/TGFb_50_IL1R1) + IL1)`. The effective EC50 shifts rightward with TGFb — more IL-1 needed to drive iCAF when TGFb is high. This captures the receptor-level antagonism cleanly.
+
+**Reactions updated:**
+- qPSC→iCAF activation: `(1 - H_TGFb) * PDGF * IL6` → `H_IL1_eff * PDGF * IL6`
+- myCAF→iCAF interconversion: `(1 - H_TGFb) * IL6` → `H_IL1_eff * IL6`
+- iCAF→myCAF interconversion: `TGFb_50` → `TGFb_50_CAF_act`
+- Collagen secretion: `TGFb_50` → `TGFb_50_col_sec`
+
+**TGFb_50 split completed.** The generic TGFb_50 (0.07 nM) was used for 5 different biological processes in the fibroblast module. Now fully split:
+- `TGFb_50_CAF_act`: PSC activation to myCAF + iCAF↔myCAF interconversion (SMAD-driven lineage)
+- `TGFb_50_col_sec`: Collagen secretion enhancement by myCAFs
+- `TGFb_50_IL1R1`: TGFb antagonism of IL-1R1 expression (new, part of IL-1 addition)
+No remaining generic `TGFb_50` references in the fibroblast module.
+
+**Audit findings fixed:**
+1. *Stale notes:* iCAF species notes, `k_psc_activation_iCAF`, `k_myCAF_to_iCAF` all said "low TGFb" — updated to IL-1-driven.
+2. *Dead parameters removed:* `collagen_base` and `collagen_MW` were registered in the model but never used in any reaction, rule, or downstream code. Removed from model registration (still in `parameters_PDAC.m` if needed).
+3. *Unnecessary guard:* Stiffness rule had `(phi_col_ref + 1e-6)` guard on a constant (0.12). Removed.
+4. *Clearance/niche tension resolved:* All CAF subtypes had `k_cell_clear` tumor-eradication clearance, which contradicted the `K_stiff_niche * H_stiff_fib` carrying capacity term designed to sustain CAFs in stiff ECM post-therapy. Fix: CAF clearance reactions now modulated by `(1 - H_stiff_fib)` — in stiff ECM, clearance is suppressed. qPSC clearance left unchanged (resident cells that revert with tumor regression).
+
+**Unblocked:** Elyada 2019 CAF subtype ratio target (iCAF:myCAF:apCAF = 44:45:10) can now be extracted — the model structure correctly represents competing IL-1 vs TGFb signaling axes.
+
+**Files touched:** `core/modules/fibroblast_module_enhanced.m`, `parameters/parameters_PDAC.m`
+
+---
+
 ## 2025-03-15 — ECM module redesign: collagen, pore size, stiffness, immune-dependent degradation
 
 Rewrote the ECM subsystem to replace the generic bulk-concentration approach with mechanistic derived quantities. The old model had a redundant dual-ceiling (ECM_max=100 mg/mL vs ECM_density=25 mg/mL) where Hill functions operated in ranges they could never fully explore, and a single `ECM_level` (mg/mL) variable driving all immunosuppressive effects regardless of mechanism.

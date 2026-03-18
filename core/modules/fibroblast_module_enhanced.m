@@ -10,9 +10,9 @@
 %
 % KEY FEATURES:
 % 1. PSC nomenclature: qPSC (quiescent) -> iCAF/myCAF/apCAF (activated subtypes)
-% 2. TGFb-dependent lineage commitment: high TGFb -> myCAF, low TGFb -> iCAF
-% 3. IL-6/JAK/STAT3 autocrine feedback promotes iCAF phenotype (Biffi 2019)
-% 4. iCAF/myCAF interconversion (Biffi 2019 plasticity)
+% 2. IL-1-driven iCAF formation (TGFb antagonizes via IL-1R1 downregulation)
+% 3. TGFb-driven myCAF formation; IL-6 autocrine feedback promotes iCAF phenotype
+% 4. iCAF/myCAF interconversion (phenotypic plasticity)
 % 5. Redistributed cytokine production by subtype
 % 6. apCAF tolerogenic antigen presentation (Elyada 2019)
 % 7. aPSC_total backward-compatibility parameter (sum of all subtypes)
@@ -32,7 +32,7 @@ qPSC = addspecies(model.Compartment(3),'qPSC',0,'InitialAmountUnits','cell');
 iCAF = addspecies(model.Compartment(3),'iCAF',0,'InitialAmountUnits','cell');
     set(iCAF,'Notes',['Inflammatory cancer-associated fibroblasts. ' ...
         'Secrete IL-6 and CCL5, driving MDSC recruitment and M2 polarization. ' ...
-        'Favored when TGFb is low (Biffi 2019, Elyada 2019).']);
+        'Driven by tumor-derived IL-1alpha; TGFb antagonizes via IL-1R1 repression.']);
 
 myCAF = addspecies(model.Compartment(3),'myCAF',0,'InitialAmountUnits','cell');
     set(myCAF,'Notes',['Myofibroblastic cancer-associated fibroblasts. ' ...
@@ -58,6 +58,11 @@ CXCL12 = addspecies(model.Compartment(3),'CXCL12',0,'InitialAmountUnits','nanomo
 IL6 = addspecies(model.Compartment(3),'IL6',0,'InitialAmountUnits','nanomolarity');
     set(IL6,'Notes','Interleukin-6 inflammatory cytokine secreted by iCAFs. Promotes MDSC recruitment, M2 polarization, tumor progression.');
 
+IL1 = addspecies(model.Compartment(3),'IL1',0,'InitialAmountUnits','nanomolarity');
+    set(IL1,'Notes',['Interleukin-1alpha in tumor compartment. ' ...
+        'Tumor-derived; drives iCAF formation via NF-kB/LIF/JAK-STAT3. ' ...
+        'TGFb antagonizes signaling by downregulating IL-1R1.']);
+
 %% Add Parameters - PSC Dynamics
 k_psc_encounter = addparameter(model,'k_psc_encounter',params.k_psc_encounter.Value,'ValueUnits',params.k_psc_encounter.Units, 'Notes', 'Rate of encountering resident PSCs as tumor expands into pancreas');
 k_psc_encounter.UserData.Source = params.k_psc_encounter.Notes;
@@ -72,7 +77,7 @@ p = addparameter(model,'k_psc_activation_myCAF',params.k_psc_activation_myCAF.Va
 p.UserData.Source = params.k_psc_activation_myCAF.Notes;
     p.UserData.derivedFrom = params.k_psc_activation_myCAF.derivedFrom;
 
-p = addparameter(model,'k_psc_activation_iCAF',params.k_psc_activation_iCAF.Value,'ValueUnits',params.k_psc_activation_iCAF.Units, 'Notes', 'qPSC->iCAF activation rate (low TGFb)');
+p = addparameter(model,'k_psc_activation_iCAF',params.k_psc_activation_iCAF.Value,'ValueUnits',params.k_psc_activation_iCAF.Units, 'Notes', 'qPSC->iCAF activation rate (IL-1-driven)');
 p.UserData.Source = params.k_psc_activation_iCAF.Notes;
     p.UserData.derivedFrom = params.k_psc_activation_iCAF.derivedFrom;
 
@@ -85,7 +90,7 @@ p = addparameter(model,'k_iCAF_to_myCAF',params.k_iCAF_to_myCAF.Value,'ValueUnit
 p.UserData.Source = params.k_iCAF_to_myCAF.Notes;
     p.UserData.derivedFrom = params.k_iCAF_to_myCAF.derivedFrom;
 
-p = addparameter(model,'k_myCAF_to_iCAF',params.k_myCAF_to_iCAF.Value,'ValueUnits',params.k_myCAF_to_iCAF.Units, 'Notes', 'myCAF->iCAF interconversion (low TGFb)');
+p = addparameter(model,'k_myCAF_to_iCAF',params.k_myCAF_to_iCAF.Value,'ValueUnits',params.k_myCAF_to_iCAF.Units, 'Notes', 'myCAF->iCAF interconversion (IL-1-driven)');
 p.UserData.Source = params.k_myCAF_to_iCAF.Notes;
     p.UserData.derivedFrom = params.k_myCAF_to_iCAF.derivedFrom;
 
@@ -131,14 +136,6 @@ p.UserData.Source = params.k_col_deg.Notes;
 p = addparameter(model,'k_MMP_M1',params.k_MMP_M1.Value,'ValueUnits',params.k_MMP_M1.Units, 'Notes', 'M1 macrophage MMP-mediated collagen degradation');
 p.UserData.Source = params.k_MMP_M1.Notes;
     p.UserData.derivedFrom = params.k_MMP_M1.derivedFrom;
-
-p = addparameter(model,'collagen_base',params.collagen_base.Value,'ValueUnits',params.collagen_base.Units, 'Notes', 'Baseline collagen in normal pancreas');
-p.UserData.Source = params.collagen_base.Notes;
-    p.UserData.derivedFrom = params.collagen_base.derivedFrom;
-
-p = addparameter(model,'collagen_MW',params.collagen_MW.Value,'ValueUnits',params.collagen_MW.Units, 'Notes', 'Collagen molecular weight');
-p.UserData.Source = params.collagen_MW.Notes;
-    p.UserData.derivedFrom = params.collagen_MW.derivedFrom;
 
 p = addparameter(model,'rho_collagen',params.rho_collagen.Value,'ValueUnits',params.rho_collagen.Units, 'Notes', 'Collagen packing density (material constant)');
 p.UserData.Source = params.rho_collagen.Notes;
@@ -224,7 +221,7 @@ p.UserData.Source = params.E_50_fib.Notes;
 
 stiffness = addparameter(model,'stiffness',1.0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Tissue stiffness (kPa-scaled, dimensionless). Power law of collagen density.');
-addrule(model, 'stiffness = E_ref * (phi_collagen / (phi_col_ref + 1e-6))^n_stiff', 'repeatedAssignment');
+addrule(model, 'stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff', 'repeatedAssignment');
 
 H_stiff_Texh = addparameter(model,'H_stiff_Texh',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Stiffness-mediated T cell exhaustion (chronic mechanosensing, PD-L1)');
@@ -345,7 +342,30 @@ p.UserData.Source = params.f_IL6_iCAF.Notes;
     p.UserData.derivedFrom = params.f_IL6_iCAF.derivedFrom;
 
 H_IL6_iCAF = addparameter(model,'H_IL6_iCAF',0,'ValueUnits','dimensionless','ConstantValue',false, ...
-    'Notes', 'Hill function for IL-6 autocrine feedback on iCAF phenotype (Biffi 2019)');
+    'Notes', 'Hill function for IL-6 autocrine feedback on iCAF phenotype');
+
+% IL-1 parameters (tumor-derived, drives iCAF program)
+p = addparameter(model,'k_IL1_sec',params.k_IL1_sec.Value,'ValueUnits',params.k_IL1_sec.Units, 'Notes', 'IL-1alpha secretion rate by cancer cells');
+p.UserData.Source = params.k_IL1_sec.Notes;
+    p.UserData.derivedFrom = params.k_IL1_sec.derivedFrom;
+
+p = addparameter(model,'k_IL1_deg',params.k_IL1_deg.Value,'ValueUnits',params.k_IL1_deg.Units, 'Notes', 'IL-1alpha degradation rate');
+p.UserData.Source = params.k_IL1_deg.Notes;
+    p.UserData.derivedFrom = params.k_IL1_deg.derivedFrom;
+
+p = addparameter(model,'IL1_50',params.IL1_50.Value,'ValueUnits',params.IL1_50.Units, 'Notes', 'Basal EC50 for IL-1-driven iCAF formation');
+p.UserData.Source = params.IL1_50.Notes;
+    p.UserData.derivedFrom = params.IL1_50.derivedFrom;
+
+p = addparameter(model,'TGFb_50_IL1R1',params.TGFb_50_IL1R1.Value,'ValueUnits',params.TGFb_50_IL1R1.Units, 'Notes', 'TGFb EC50 for IL-1R1 downregulation');
+p.UserData.Source = params.TGFb_50_IL1R1.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_IL1R1.derivedFrom;
+
+% H_IL1_eff: effective IL-1 signaling (TGFb shifts EC50 rightward by reducing IL-1R1)
+% IL1_50_eff = IL1_50 * (1 + TGFb/TGFb_50_IL1R1)
+H_IL1_eff = addparameter(model,'H_IL1_eff',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+    'Notes', 'Effective IL-1 Hill function. TGFb antagonizes by increasing effective EC50 via IL-1R1 repression.');
+addrule(model, 'H_IL1_eff = V_T.IL1 / (IL1_50 * (1 + V_T.TGFb/TGFb_50_IL1R1) + V_T.IL1)', 'repeatedAssignment');
 
 % Angiogenic factor contribution (myCAF-derived)
 p = addparameter(model,'k_vas_myCAF_sec',params.k_vas_myCAF_sec.Value,'ValueUnits',params.k_vas_myCAF_sec.Units, 'Notes', 'Angiogenic factor secretion rate by myCAFs');
@@ -399,20 +419,20 @@ reaction = addreaction(model,'null -> V_T.qPSC');
     set(reaction,'ReactionRate','k_psc_encounter*V_T*((k_psc_const-(V_T.qPSC/V_T))/k_psc_const)');
     set(reaction,'Notes','Encounter resident PSCs as tumor expands into pancreas');
 
-%% Activation: qPSC -> iCAF/myCAF/apCAF (TGFb-dependent lineage commitment)
-% H_TGFb_act: high TGFb favors myCAF, (1-H_TGFb_act) favors iCAF
-% H_PDGF: PDGF required for both myCAF and iCAF activation
-% apCAF activation is constitutive (not dependent on TGFb/PDGF)
+%% Activation: qPSC -> iCAF/myCAF/apCAF
+% TGFb drives myCAF; IL-1 (from cancer cells) drives iCAF
+% PDGF required for both myCAF and iCAF activation
+% apCAF activation is constitutive (not dependent on TGFb/PDGF/IL-1)
 
 % qPSC -> myCAF (TGFb-driven, Biffi 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.myCAF');
     set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
     set(reaction,'Notes','PSC activation to myCAF (TGFb + PDGF driven, Biffi 2019)');
 
-% qPSC -> iCAF (favored when TGFb low, enhanced by IL-6 autocrine feedback, Biffi 2019)
+% qPSC -> iCAF (IL-1-driven, enhanced by IL-6 autocrine feedback)
 reaction = addreaction(model,'V_T.qPSC -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
-    set(reaction,'Notes','PSC activation to iCAF (low TGFb + PDGF + IL-6 feedback, Biffi 2019)');
+    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*H_IL1_eff*(V_T.PDGF/(PDGF_50 + V_T.PDGF))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
+    set(reaction,'Notes','PSC activation to iCAF (IL-1-driven + PDGF + IL-6 feedback)');
 
 % qPSC -> apCAF (constitutive low rate, Elyada 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.apCAF');
@@ -423,13 +443,13 @@ reaction = addreaction(model,'V_T.qPSC -> V_T.apCAF');
 
 % iCAF -> myCAF (TGFb-driven)
 reaction = addreaction(model,'V_T.iCAF -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_iCAF_to_myCAF*V_T.iCAF*(V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','iCAF->myCAF interconversion (TGFb-driven plasticity, Biffi 2019)');
+    set(reaction,'ReactionRate','k_iCAF_to_myCAF*V_T.iCAF*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))');
+    set(reaction,'Notes','iCAF->myCAF interconversion (TGFb-driven plasticity)');
 
-% myCAF -> iCAF (favored when TGFb drops, enhanced by IL-6 autocrine feedback)
+% myCAF -> iCAF (IL-1-driven, enhanced by IL-6 autocrine feedback)
 reaction = addreaction(model,'V_T.myCAF -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_myCAF_to_iCAF*V_T.myCAF*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
-    set(reaction,'Notes','myCAF->iCAF interconversion (low TGFb + IL-6 feedback, Biffi 2019)');
+    set(reaction,'ReactionRate','k_myCAF_to_iCAF*V_T.myCAF*H_IL1_eff*(1 + f_IL6_iCAF*H_IL6_iCAF)');
+    set(reaction,'Notes','myCAF->iCAF interconversion (IL-1-driven + IL-6 feedback)');
 
 %% Proliferation (PDGF-driven, logistic, shared carrying capacity)
 % Shared stromal carrying capacity: K_stroma = f_stroma_max * C_total
@@ -458,20 +478,20 @@ reaction = addreaction(model,'V_T.qPSC -> null');
     set(reaction,'ReactionRate','k_cell_clear*V_T.qPSC*(Kc_rec/(C_total^2 + Kc_rec))');
     set(reaction,'Notes','qPSC clearance upon tumor eradication');
 
-% iCAF death upon tumor eradication
+% Activated CAF clearance upon tumor eradication
+% Modulated by (1-H_stiff_fib): stiff ECM sustains CAFs via mechanotransduction
+% niche even when cancer cells are gone (fibrotic scar persistence)
 reaction = addreaction(model,'V_T.iCAF -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.iCAF*(Kc_rec/(C_total^2 + Kc_rec))');
-    set(reaction,'Notes','iCAF clearance upon tumor eradication');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.iCAF*(Kc_rec/(C_total^2 + Kc_rec))*(1 - H_stiff_fib)');
+    set(reaction,'Notes','iCAF clearance upon tumor eradication (suppressed by stiff ECM niche)');
 
-% myCAF death upon tumor eradication
 reaction = addreaction(model,'V_T.myCAF -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.myCAF*(Kc_rec/(C_total^2 + Kc_rec))');
-    set(reaction,'Notes','myCAF clearance upon tumor eradication');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.myCAF*(Kc_rec/(C_total^2 + Kc_rec))*(1 - H_stiff_fib)');
+    set(reaction,'Notes','myCAF clearance upon tumor eradication (suppressed by stiff ECM niche)');
 
-% apCAF death upon tumor eradication
 reaction = addreaction(model,'V_T.apCAF -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.apCAF*(Kc_rec/(C_total^2 + Kc_rec))');
-    set(reaction,'Notes','apCAF clearance upon tumor eradication');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.apCAF*(Kc_rec/(C_total^2 + Kc_rec))*(1 - H_stiff_fib)');
+    set(reaction,'Notes','apCAF clearance upon tumor eradication (suppressed by stiff ECM niche)');
 
 % Constitutive death of qPSC
 reaction = addreaction(model,'V_T.qPSC -> null');
@@ -499,8 +519,8 @@ reaction = addreaction(model,'V_T.apCAF -> null');
 % Basal fraction f_col_basal is TGFb-independent; remainder is TGFb-driven
 % Saturation: (1 - phi_collagen) → production stops as collagen fills volume
 reaction = addreaction(model,'null -> V_T.collagen');
-    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','Collagen secretion by myCAFs (f_col_basal + (1-f_col_basal)*H_TGFb)');
+    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
+    set(reaction,'Notes','Collagen secretion by myCAFs (f_col_basal + (1-f_col_basal)*H_TGFb_col)');
 
 % Collagen degradation (constitutive + M1 macrophage MMP-dependent)
 reaction = addreaction(model,'V_T.collagen -> null');
@@ -552,6 +572,18 @@ reaction = addreaction(model,'null -> V_T.IL6');
 reaction = addreaction(model,'V_T.IL6 -> null');
     set(reaction,'ReactionRate','k_IL6_deg*V_T.IL6*V_T');
     set(reaction,'Notes','IL-6 degradation in tumor');
+
+%% IL-1 Dynamics (tumor-derived, drives iCAF program)
+
+% IL-1alpha secretion by cancer cells
+reaction = addreaction(model,'null -> V_T.IL1');
+    set(reaction,'ReactionRate','k_IL1_sec*C_total');
+    set(reaction,'Notes','IL-1alpha secretion by cancer cells');
+
+% IL-1alpha degradation
+reaction = addreaction(model,'V_T.IL1 -> null');
+    set(reaction,'ReactionRate','k_IL1_deg*V_T.IL1*V_T');
+    set(reaction,'Notes','IL-1alpha degradation in tumor');
 
 %% CCL5 Secretion by iCAFs (moved from CCL5_Treg_module)
 % CCL5 is inflammatory -> attributed to iCAFs
@@ -616,10 +648,10 @@ try
 catch
 end
 
-% IL-6 autocrine feedback on iCAF phenotype (Biffi 2019)
-% IL-1a from tumor cells initiates NF-kB -> IL-6 -> JAK/STAT3 -> iCAF program
-% IL-1 initiation is implicit (tumor cells always present); this captures the
-% downstream autocrine loop where iCAF-derived IL-6 reinforces iCAF identity
+% IL-6 autocrine feedback on iCAF phenotype
+% IL-1 from tumor cells initiates NF-kB -> IL-6 -> JAK/STAT3 -> iCAF program
+% IL-1 is explicit (V_T.IL1 species); this captures the downstream autocrine
+% loop where iCAF-derived IL-6 reinforces iCAF identity
 addrule(model,'H_IL6_iCAF = V_T.IL6/(IL6_50_iCAF + V_T.IL6)','repeatedAssignment');
 
 %% VEGF Contribution (myCAF-derived)

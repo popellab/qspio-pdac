@@ -134,6 +134,10 @@ The APC module uses `H_pore_APC` (pore-size-based APC exclusion) defined in `fib
 
 The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes collagen/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module). The module tracks `V_T.collagen` (mass in mg) and derives `phi_collagen = V_T.collagen / (V_T × rho_collagen)` — the collagen volume fraction (dimensionless, 0–1). `phi_collagen` is the primary input for all ECM-dependent Hill functions. The volume rule appends `+V_T.collagen/rho_collagen` to V_T, creating a self-limiting ceiling as collagen fills the available volume. Secretion saturation uses `(1 - phi_collagen)` which engages as collagen approaches physical packing limits. See `notes/model/ecm_formulation_review.md` for the full ECM module design rationale.
 
+**IL-1 / iCAF mechanism:** `V_T.IL1` (IL-1alpha, nM) is secreted by cancer cells and drives iCAF formation via `H_IL1_eff = IL1 / (IL1_50 * (1 + TGFb/TGFb_50_IL1R1) + IL1)`. TGFb antagonizes IL-1 signaling by shifting the effective EC50 rightward (IL-1R1 downregulation), not by directly suppressing the iCAF program. This replaces the old `(1-H_TGFb)` proxy which was mechanistically incorrect. The fibroblast module uses three separate TGFb EC50s: `TGFb_50_CAF_act` (activation/interconversion), `TGFb_50_col_sec` (collagen secretion), `TGFb_50_IL1R1` (IL-1R1 repression) — no remaining generic `TGFb_50` references.
+
+**CAF clearance and stiffness niche:** Activated CAF (iCAF/myCAF/apCAF) tumor-eradication clearance is modulated by `(1 - H_stiff_fib)` — stiff ECM suppresses clearance, allowing fibrotic scar persistence post-therapy. This is consistent with `K_stiff_niche × H_stiff_fib` in the carrying capacity.
+
 **ECM-derived quantities** (all defined in `fibroblast_module_enhanced.m`):
 - `d_pore = d_pore_ref × (phi_col_ref / phi_collagen)^0.5` — pore size between collagen fibers (μm)
 - `stiffness = E_ref × (phi_collagen / phi_col_ref)^n_stiff` — tissue stiffness (dimensionless, kPa-scaled)
@@ -155,7 +159,7 @@ The antigen release function (`antigen_rate.m`) searches for killing reactions b
 
 See `notes/model/model_additions_ranked.md` (Implementation Audit section) for full details.
 
-See `notes/calibration/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add.
+See `notes/calibration/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add. See `notes/calibration/fibroblast_param_audit.md` for complete fibroblast module parameter coverage (10/61 have submodel targets, all 49 non-computed params in priors).
 
 ## PDAC Model Integration
 
@@ -203,7 +207,7 @@ run scripts/PSA_analyze_patients
 
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `parameters/pdac_priors.csv` - Prior distributions for SBI with parameter-specific σ values
+- `parameters/pdac_priors.csv` - Base prior distributions for SBI (read-only master — matches `parameters_PDAC.m` defaults; submodel target posteriors are composed at runtime, not baked in)
 - `calibration_targets/reference_values.yaml` - Shared physical constants (cell diameters, molecular weights, tissue densities) for calibration target unit conversions
 - `calibration_targets/submodel_targets/*.yaml` - IsolatedSystemTarget YAMLs (8 targets: EC50_GMCSF, k_APC_mature_ID, k_IL2_deg, k_NK_kill, rho_Th_max, ECM_density, APC0_cDC1_T, TGFb_50_APC, f_stroma_max)
 - `notes/calibration/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter

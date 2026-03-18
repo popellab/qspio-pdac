@@ -17,7 +17,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent.parent
 PRIORS_FILES = [
-    REPO_ROOT / "scenarios" / "pdac_priors.csv",
+    REPO_ROOT / "parameters" / "pdac_priors.csv",
 ]
 PARAMS_FILE = REPO_ROOT / "parameters" / "parameters_PDAC.m"
 

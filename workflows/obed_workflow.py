@@ -41,7 +41,7 @@ from qsp_sbi.inference.obed import (
 )
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from maple.core.calibration.yaml_to_prior import sync_submodel_priors
+
 
 # ============================================================================
 # 1. CONFIG
@@ -106,11 +106,6 @@ TIGHTENING_QUANTILE = 0.25  # keep inner 50% (25th–75th percentile)
 # Output
 SAVE_DIR = Path("figures/obed")
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
-
-# ============================================================================
-# 1b. AUTO-MERGE SUBMODEL-TARGET PRIORS
-# ============================================================================
-sync_submodel_priors(submodel_dir=Path("calibration_targets/submodel_targets"), priors_csv=Path(PRIORS_CSV), glob_pattern="*_PDAC_deriv*.yaml")
 
 # ============================================================================
 # 2. LOAD TRAJECTORY GRIDS
