@@ -10,7 +10,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 
 ---
 
-## Parameters WITH Submodel Targets (10 params, all DONE)
+## Parameters WITH Submodel Targets (14 params)
 
 | Parameter | Value | Units | Target Source | Contraction |
 |-----------|-------|-------|---------------|-------------|
@@ -24,6 +24,10 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `f_col_basal` | 0.5→0.566 | dimensionless | Illsley 2000 (TGFb fold-change) | 0.34 |
 | `k_col_deg` | 0.007→0.0038 | 1/day | Decaris 2015 (hepatic collagen FSR) | 0.99 |
 | `f_stroma_max` | 3.0→1.44 | dimensionless | Torphy 2018 (autopsy stromal fraction) | 0.80 |
+| `k_psc_activation_myCAF` | 0.4 | 1/day | Bachem 1993 Fig 4a (joint ODE w/ k_myCAF_prolif) | pending |
+| `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a | pending |
+| `k_myCAF_death` | 0.0165 | 1/day | Kisseleva 2012 (in vivo recovery) | ~0 |
+| `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | pending |
 
 ---
 
@@ -37,11 +41,13 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 |-----------|-------|-------|---|-------|
 | `k_iCAF_to_myCAF` | 0.1 | 1/day | 1.0 | Biffi 2019 qualitative only. ~24-48h myofibroblast timescale. |
 | `k_myCAF_to_iCAF` | 0.05 | 1/day | 0.7 | Biffi 2019 qualitative only. |
-| `k_psc_activation_myCAF` | 0.4 | 1/day | 1.0 | Fitted heuristically. |
-| `k_psc_activation_iCAF` | 0.2 | 1/day | 1.0 | Base rate before IL-6 amplification. |
+| `k_psc_activation_myCAF` | 0.4 | 1/day | 1.0 | **HAS TARGET** — Bachem 1993 Fig 4a (joint ODE). Also Apte 1998 (deriv001, in to-review/). |
+| `k_psc_activation_iCAF` | 0.2 | 1/day | 1.0 | Base rate before IL-6 amplification. No direct constraint yet. |
 | `k_psc_activation_apCAF` | 0.01 | 1/day | 1.0 | Elyada 2019 apCAF ~2-5%. |
 
-**Target data:** Elyada 2019 KPC flow cytometry iCAF:myCAF:apCAF = 44:45:10. Constrains steady-state ratios jointly. Need PDF.
+**Calibration target coverage:** Elyada 2019 KPC flow cytometry ratios (44:45:10) already extracted as calibration targets (Ogawa 2021 primary, `baseline_no_treatment/`). These constrain the steady-state equilibrium of all activation/interconversion/death rates jointly via the full model. `k_psc_activation_myCAF` additionally constrained by Bachem 1993 submodel target.
+
+**Remaining gaps:** `k_iCAF_to_myCAF`, `k_myCAF_to_iCAF` have no direct kinetic data — Biffi 2019 shows 24h reversion with JAK inhibitor but no rate constants. `k_psc_activation_iCAF` has no direct constraint (no IL-1-driven activation assay with time course). These are constrained indirectly via the CAF ratio calibration targets.
 
 ### Priority 2: Coupled equilibrium params
 
@@ -65,11 +71,11 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_myCAF_prolif` | 0.15 | 1/day | 1.0 | Inherited from k_apsc_prolif. No subtype-specific data. |
-| `k_iCAF_prolif` | 0.10 | 1/day | 1.0 | Set slightly lower than myCAF. |
+| `k_myCAF_prolif` | 0.15 | 1/day | 1.0 | **HAS TARGET** — Bachem 1992 Table I (BrdU, 4 FCS conditions) + Bachem 1993 Fig 4a (joint ODE). Data suggests 0.24-0.92/day depending on growth factor level. |
+| `k_iCAF_prolif` | 0.10 | 1/day | 1.0 | Set slightly lower than myCAF. No direct data. |
 | `k_apCAF_prolif` | 0.05 | 1/day | 1.0 | Elyada 2019 apCAF fraction maintained by low proliferation. |
 
-**Target data:** Stellate cell / fibroblast proliferation assays (BrdU/Ki67). Haber 1999 PSC proliferation with PDGF. Ki67 staining in KPC tumors by CAF subtype.
+**Target data found:** Bachem 1992 Table I gives BrdU% for MFBLC at 0/0.5/2/10% FCS (21-60%, mean+/-SD). Bachem 1993 Fig 4a gives cell count time course during activation. Both constrain k_myCAF_prolif. **Next:** Bachem 1993 Fig 7 has PDGF dose-response on MFBLC proliferation → could constrain `PDGF_50_prolif` (needs digitization).
 
 ### Priority 5: Mechanosensing thresholds
 
@@ -95,10 +101,10 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 |-----------|-------|-------|---|-------|
 | `k_qpsc_death` | 0.0165 | 1/day | 0.5 | Hao 2015 PMID: 25225370 |
 | `k_iCAF_death` | 0.0165 | 1/day | 0.5 | Same source, all subtypes identical. |
-| `k_myCAF_death` | 0.0165 | 1/day | 0.5 | Same source. |
+| `k_myCAF_death` | 0.0165 | 1/day | 0.5 | **HAS TARGET** — Kisseleva 2012 in vivo recovery. Derived prior median=0.0168/day, confirms current value. |
 | `k_apCAF_death` | 0.0165 | 1/day | 0.5 | No source — aligned with others. |
 
-**Target data:** Hao 2015 has fibroblast apoptosis data. Subtype-specific death rates unlikely to be available.
+**Target data found:** Kisseleva 2012 tracks MFB disappearance during 30-day recovery from CCl4 fibrosis. Alpha-SMA+ cells go from 8+/-1.5% to ~0%. Total HSC from 14.3+/-1.5% to 5.6+/-1.8%. Derived prior confirms current value. **Also available:** apoptosis snapshot (2.6+/-0.7% caspase-3+ at day 7) could provide independent constraint.
 
 ### Priority 8: Cytokine dynamics (secretion + EC50s)
 
@@ -114,7 +120,7 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 | `IL6_50_M2` | 0.2 | nM | 0.7 | Recalibrated to match model IL-6 range. |
 | `IL6_50_iCAF` | 0.1 | nM | 0.7 | Autocrine feedback. |
 | `f_IL6_iCAF` | 3.0 | dimensionless | 0.7 | 4x fold-enhancement at saturating IL-6. |
-| `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | 1.0 | Calon 2015, Pickup 2013. |
+| `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | 1.0 | **HAS TARGET** — Bachem 1992 Table II. MFBLC produce 0.20 fmol/cell/d TGFb1. Derived prior median=1e-9 (~50x shift up). |
 | `k_vas_myCAF_sec` | 8.5e-6 | pg/(cell·day) | 1.0 | ~50% of M2 macrophage VEGF rate. |
 | `k_CCL5_sec_iCAF` | 1e-12 | nmol/(cell·day) | 0.7 | Estimated. |
 
@@ -182,10 +188,10 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | ECM constitutive relations | 6 | 6 (100%) | 0 | 0 |
 | Collagen dynamics | 4 | 3 (75%) | 1 | 0 |
 | CAF carrying capacity | 4 | 1 (25%) | 3 | 0 |
-| CAF activation/interconversion | 7 | 0 (0%) | 5 | 2 |
-| CAF proliferation | 3 | 0 (0%) | 3 | 0 |
-| CAF death | 4 | 0 (0%) | 4 | 0 |
-| Cytokine secretion/EC50 | 13 | 0 (0%) | 13 | 0 |
+| CAF activation/interconversion | 7 | 1 (14%) | 4 | 2 |
+| CAF proliferation | 3 | 1 (33%) | 2 | 0 |
+| CAF death | 4 | 1 (25%) | 3 | 0 |
+| Cytokine secretion/EC50 | 13 | 1 (8%) | 12 | 0 |
 | IL-1 pathway | 4 | 0 (0%) | 4 | 0 |
 | TGFb EC50 split | 2 | 0 (0%) | 2 | 0 |
 | Mechanosensing thresholds | 2 | 0 (0%) | 2 | 0 |
@@ -193,31 +199,41 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | apCAF presentation | 4 | 0 (0%) | 4 | 0 |
 | Cell volumes | 4 | 0 (0%) | 4 | 0 |
 | Pore/stiffness (misc) | 2 | 0 (0%) | 2 | 0 |
-| **Total** | **61** | **10 (16%)** | **49 (80%)** | **2 (3%)** |
+| **Total** | **61** | **14 (23%)** | **45 (74%)** | **2 (3%)** |
 
 All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category no longer exists — previously-fixed params were added with tight σ (0.3–0.5).
+
+**New submodel targets added 2026-03-18:**
+- `k_psc_activation_myCAF` + `k_myCAF_prolif` (joint) — Bachem 1993 Fig 4a activation time course
+- `k_myCAF_death` — Kisseleva 2012 in vivo recovery dynamics
+- `k_myCAF_prolif` — Bachem 1992 Table I BrdU incorporation
+- `k_TGFb_sec_myCAF` — Bachem 1992 Table II TGFbeta1 production rate
 
 ---
 
 ## Next Steps: Literature Targets to Find
 
-### Tier 1 — High impact, data likely exists
+### Tier 1 — High impact, data available or in hand
 
-1. **Elyada 2019 CAF ratios** → constrains activation rates + interconversion jointly. PDF needed.
+1. ~~**Elyada 2019 CAF ratios**~~ DONE — active calibration targets in `baseline_no_treatment/` (Ogawa 2021 primary).
 2. **Biffi 2019 organoid IL-1alpha concentration** → constrains IL1_50 (20 ng/mL = ~1.2 nM used in assays).
 3. **Liu 2015 / Dupont 2011 YAP nuclear translocation vs stiffness** → constrains E_50_fib.
 4. **Saitakis 2017 T cell activation vs substrate stiffness** → constrains E_50_Texh.
-5. **PSC proliferation with PDGF** (Haber 1999, Jaster 2003) → constrains k_myCAF_prolif, PDGF_50_prolif.
+5. ~~**PSC proliferation with PDGF**~~ DONE (Bachem 1992 Table I → k_myCAF_prolif). **Next:** Bachem 1993 Fig 7 PDGF dose-response → `PDGF_50_prolif` (needs digitization).
+6. **Bachem 1993 Fig 7 — PDGF dose-response on MFBLC** → `PDGF_50_prolif`. PDGF(BB) at 2/10/20 ng/ml. Direct Hill fit. Paper in hand, needs digitization.
+7. **Bachem 1992 Fig 7b — TGFb1-accelerated activation** → `TGFb_50_CAF_act`. Three-condition alpha-SMA time course (control vs TGFb1 vs aMFBcM). Paper in hand, needs digitization.
 
 ### Tier 2 — Moderate impact, data may exist
 
-6. **PDGF secretion by PDAC cell lines** (ELISA) → constrains k_PDGF_sec.
-7. **CXCL12 ELISA in PDAC conditioned media** → constrains k_CXCL12_sec_iCAF.
-8. **IL-1alpha ELISA from PDAC cell lines** → constrains k_IL1_sec.
-9. **Pre/post neoadjuvant therapy stromal fraction** → constrains k_MMP_M1 jointly with k_col_deg.
+8. **PDGF secretion by PDAC cell lines** (ELISA) → constrains k_PDGF_sec.
+9. **CXCL12 ELISA in PDAC conditioned media** → constrains k_CXCL12_sec_iCAF.
+10. **IL-1alpha ELISA from PDAC cell lines** → constrains k_IL1_sec.
+11. **Pre/post neoadjuvant therapy stromal fraction** → constrains k_MMP_M1 jointly with k_col_deg.
+12. **Kisseleva 2012 apoptosis snapshot** (2.6+/-0.7% caspase-3+) → independent `k_myCAF_death` constraint.
+13. **Kisseleva 2012 adoptive transfer** (38x reactivation of iHSCs vs qHSCs) → ratio constraint on activation rates.
 
 ### Tier 3 — Low impact or thin literature
 
-10. **DC migration in 3D collagen** → constrains d_crit_APC. Wolf 2013 only did T cells.
-11. **apCAF co-culture Treg conversion** → constrains k_apCAF_Treg, K_apCAF_Treg.
-12. **TGFb dose-response on SMAD activation in PSCs** → constrains TGFb_50_CAF_act.
+14. **DC migration in 3D collagen** → constrains d_crit_APC. Wolf 2013 only did T cells.
+15. **apCAF co-culture Treg conversion** → constrains k_apCAF_Treg, K_apCAF_Treg.
+16. **Bachem 1993 Table 1 — TGFb1 differential proliferation** → qualitative bound on TGFb-proliferation interaction.
