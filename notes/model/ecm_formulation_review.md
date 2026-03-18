@@ -386,32 +386,40 @@ Papers reviewed:
 - **Shek 2002** (DOI: 10.1016/S0002-9440(10)61125-X): TGFb increases PSC collagen synthesis by 34%; neutralizing TGFb drops to 44% of baseline. Data in % of control (³H-proline incorporation), not absolute rates. Constrains TGFb-dependent fraction (model uses 30% basal / 70% TGFb; data suggests 44% basal / 56% TGFb).
 - **Rolfs 2021** (DOI: 10.1038/s41467-021-26842-3): Protein turnover atlas — no pancreas tissue. Not useful for k_col_deg directly.
 
-**Collagen secretion rate (k_col_myCAF_sec):**
-- Clark & Hilderbran 1984 (DOI: 10.1016/0003-2697(84)90197-0): Fetal rat fibroblasts synthesize ~1.7 pg collagen/cell/day (absolute, via ³H-hydroxyproline).
-- LeRoy 1974 (DOI: 10.1172/JCI107827): Scleroderma (activated) fibroblasts produce 4× more → ~7 pg/cell/day.
-- Model value (5 pg/cell/day) is well within the 1.7-7 pg/cell/day literature range.
-- **No PDAC-specific absolute secretion rate found.** Available data is from fetal rat or scleroderma skin fibroblasts. A target could be constructed from Clark 1984 + LeRoy 1974 with large translation sigma.
+**Collagen secretion rate (k_col_myCAF_sec) and basal fraction (f_col_basal):**
+
+**Status: EXTRACTED.** Two SubmodelTargets from Illsley 2000 (DOI: 10.1054/bjoc.2000.1321):
+- `k_col_myCAF_sec`: Human dermal fibroblasts, HPLC OHpro, 39.78 pmol/1e5 cells/h basal rate. Joint inference median = 11.6 pg/cell/day (pulled up from prior 5 pg). Contraction=0.68.
+- `f_col_basal`: TGFb fold-change 1.31-1.91x constrains 1/f_basal. Joint inference median = 0.60 (vs old hardcoded 0.30). Contraction=0.34.
+
+Model changes: Removed qPSC secretion (negligible). Replaced hardcoded 0.3/0.7 with new parameter f_col_basal. Added f_col_basal to pdac_priors.csv.
+
+Additional papers reviewed but not extracted:
+- Schwarz 1985 (DOI: JBC 260:3045): Procollagen secretion t_half = 20 min (fast) / 120 min (slow). Mechanistic detail on secretion pathway but no absolute per-cell rates.
+- Schwarz 2015 (DOI: 10.1016/j.bbrep.2015.07.007): Review — PAT cells produce >50% of protein as procollagen when fully induced, ~10% for average fibroblast. No absolute pg/cell/day.
+- Frahs 2018 (DOI: 10.1007/s10439-018-2064-0): NIH-3T3 in 3D collagen, mass spec distinguishes new vs old collagen. Time course at 1/2/3 weeks. Could give absolute rate if Fig 7A digitized.
+- Clark & Hilderbran 1984: ~1.7 pg/cell/day (fetal rat). LeRoy 1974: scleroderma 4x. Both superseded by Illsley.
 
 **Collagen degradation rate (k_col_deg):**
-- Decaris 2015 (DOI: 10.1371/journal.pone.0123311): Hepatic collagen FSR 0.2-0.6%/day → t_half 120-350 days → k_deg 0.002-0.006/day. Best available quantitative data but liver, not pancreas.
-- In vitro MMP-1 kcat = 0.08/s, but in vivo effective rate is orders of magnitude slower due to TIMP regulation and collagen accessibility.
-- Model value (0.007/day) is at the fast end of the liver range, appropriate for active PDAC remodeling.
-- **Paper in hand:** Decaris 2015 PDF available. Extractable as proxy target with translation sigma for liver→PDAC.
+- Decaris 2015 (DOI: 10.1371/journal.pone.0123311): Hepatic collagen FSR 0.2-0.6%/day → t_half 120-350 days → k_deg 0.002-0.006/day. Human, in vivo, stable isotope labeling. Best available. PDF in hand.
+- Model value (0.007/day) is at the fast end of the liver range. Appropriate for PDAC with active remodeling.
+- **NEXT PRIORITY: Extract from Decaris 2015.** Forward model: identity (FSR = k_col_deg at steady state). Translation sigma for liver→pancreas, normal→PDAC.
 
 **CAF interconversion rates (k_iCAF_to_myCAF, k_myCAF_to_iCAF):**
-- Biffi 2019: iCAF markers upregulated within 1 hour of IL-1 (transcriptional, not phenotypic). General fibroblast literature: myofibroblast αSMA detectable at 24h, pronounced at 48h under TGFb.
-- Elyada 2019 (DOI: 10.1158/2159-8290.CD-19-0094): KPC tumors iCAF 44.4±3.9%, myCAF 45.3±4.1%, apCAF 10.3±1.25% by flow cytometry. Would constrain the steady-state ratio (not individual rates).
-- **Strategy to break degeneracy:** (1) Elyada 2019 for steady-state ratio, (2) general differentiation timescale (~24-48h) for absolute rate. Together these pin both interconversion rates.
+- Biffi 2019: Qualitative only. No extractable kinetics.
+- Elyada 2019 (DOI: 10.1158/2159-8290.CD-19-0094): KPC tumors iCAF 44.4±3.9%, myCAF 45.3±4.1%, apCAF 10.3±1.25%. Would constrain steady-state ratio.
+- General fibroblast literature: myofibroblast differentiation timescale ~24-48h under TGFb.
+- **Strategy:** Elyada for ratio + differentiation timescale for absolute rate. Need Elyada PDF.
 
-**Key insight:** Many model parameters (interconversion rates, collagen secretion/degradation) don't match the kind of data that actually exists. The literature reports fold-changes, endpoint fractions, and marker expression — not direct rate constants. Future model refinements should consider reparameterizing in terms of quantities that are directly measurable (e.g., EC50s for cytokine-driven switching, steady-state fractions, differentiation timescales).
+**Key insight:** Reparameterizing from hardcoded splits to explicit parameters (f_col_basal) enabled direct calibration from literature. The same approach should be applied to other hardcoded values in the model.
 
-#### Target 3a: Collagen secretion (single-parameter, deferred)
+#### Target 3a: Collagen secretion — DONE
 
-**Next steps:** Obtain Clark & Hilderbran 1984 and LeRoy 1974 PDFs. Extract absolute secretion rate from Clark (1.7 pg/cell/day baseline) with myofibroblast scaling from LeRoy (4×). Large translation sigma (fetal rat / scleroderma skin → PDAC myCAF).
+See above. k_col_myCAF_sec and f_col_basal extracted from Illsley 2000.
 
-#### Target 3b: Collagen degradation (single-parameter, ready to extract)
+#### Target 3b: Collagen degradation — NEXT PRIORITY
 
-**Data:** Decaris 2015 — hepatic collagen type I/III FSR in human chronic liver disease (n=24). FSR 0.2-0.6%/day. PDF in hand.
+**Data:** Decaris 2015 — hepatic collagen type I/III FSR in human chronic liver disease (n=8). FSR 0.2-0.6%/day. PDF in hand.
 
 **Forward model:** `k_col_deg = FSR` (at steady state, FSR = degradation rate).
 
@@ -459,8 +467,9 @@ d_collagen/dt = secretion - (k_col_deg + k_MMP_M1 × M1/V_T) × collagen
    └─ Stiffness: Rubiano 2018 → E_ref (0.80), n_stiff (0.34), phi_col_ref (shared, 0.69)
 
 3. Dynamic rates — IN PROGRESS
-   ├─ k_col_deg: Decaris 2015 hepatic FSR (PDF in hand, ready to extract)
-   ├─ k_col_myCAF_sec: Clark 1984 + LeRoy 1974 (need PDFs)
+   ├─ k_col_myCAF_sec: DONE (Illsley 2000, 11.6 pg/cell/day, contraction 0.68)
+   ├─ f_col_basal: DONE (Illsley 2000 TGFb fold-change, median 0.60, contraction 0.34)
+   ├─ k_col_deg: NEXT (Decaris 2015 hepatic FSR, PDF in hand)
    └─ CAF interconversion: Elyada 2019 ratio + differentiation timescale (need PDF)
 
 4. Coupled equilibrium — NOT STARTED
