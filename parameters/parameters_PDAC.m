@@ -1749,6 +1749,16 @@ params.f_col_basal.Value = 0.5;
 params.f_col_basal.Units = 'dimensionless';
 params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Range 0.4-0.65.";
 params.f_col_basal.derivedFrom = {};
+% TGFb EC50 for CAF activation and iCAF/myCAF interconversion (SMAD-driven lineage)
+params.TGFb_50_CAF_act.Value = 0.07;
+params.TGFb_50_CAF_act.Units = 'nanomolarity';
+params.TGFb_50_CAF_act.Notes = "TGFb EC50 for PSC activation to myCAF and iCAF<->myCAF interconversion. Initially set equal to TGFb_50; should be independently calibrated.";
+params.TGFb_50_CAF_act.derivedFrom = {};
+% TGFb EC50 for collagen secretion enhancement
+params.TGFb_50_col_sec.Value = 0.07;
+params.TGFb_50_col_sec.Units = 'nanomolarity';
+params.TGFb_50_col_sec.Notes = "TGFb EC50 for collagen secretion by myCAFs. Initially set equal to TGFb_50; Illsley 2000 fold-change data may constrain independently.";
+params.TGFb_50_col_sec.derivedFrom = {};
 % Constitutive collagen degradation rate
 params.k_col_deg.Value = 0.007;
 params.k_col_deg.Units = '1/day';

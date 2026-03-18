@@ -116,6 +116,14 @@ p = addparameter(model,'f_col_basal',params.f_col_basal.Value,'ValueUnits','dime
 p.UserData.Source = params.f_col_basal.Notes;
     p.UserData.derivedFrom = params.f_col_basal.derivedFrom;
 
+p = addparameter(model,'TGFb_50_CAF_act',params.TGFb_50_CAF_act.Value,'ValueUnits',params.TGFb_50_CAF_act.Units, 'Notes', 'TGFb EC50 for CAF activation and interconversion');
+p.UserData.Source = params.TGFb_50_CAF_act.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_CAF_act.derivedFrom;
+
+p = addparameter(model,'TGFb_50_col_sec',params.TGFb_50_col_sec.Value,'ValueUnits',params.TGFb_50_col_sec.Units, 'Notes', 'TGFb EC50 for collagen secretion');
+p.UserData.Source = params.TGFb_50_col_sec.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_col_sec.derivedFrom;
+
 p = addparameter(model,'k_col_deg',params.k_col_deg.Value,'ValueUnits',params.k_col_deg.Units, 'Notes', 'Constitutive collagen degradation rate');
 p.UserData.Source = params.k_col_deg.Notes;
     p.UserData.derivedFrom = params.k_col_deg.derivedFrom;
@@ -398,7 +406,7 @@ reaction = addreaction(model,'null -> V_T.qPSC');
 
 % qPSC -> myCAF (TGFb-driven, Biffi 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
+    set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
     set(reaction,'Notes','PSC activation to myCAF (TGFb + PDGF driven, Biffi 2019)');
 
 % qPSC -> iCAF (favored when TGFb low, enhanced by IL-6 autocrine feedback, Biffi 2019)
