@@ -129,45 +129,85 @@ Existing submodel target in to-review/:
 
 ## Planned submodel targets
 
-### Target 1: Stellate cell activation time course
+### Target 1: Stellate cell activation time course — DONE
 - **Source:** Bachem 1993 Fig 4a
 - **Parameters:** `k_psc_activation_myCAF`, `k_myCAF_prolif` (joint)
-- **Forward model:** `custom_ode` — quiescent -> activated with proliferation
-- **Data:** alpha-SMA% + cell count at days 2, 4, 7, 10, 12, 14 (mean+/-SD, n=3)
-- **Needs:** Figure digitization (user)
-- **Species:** rat liver HSC -> proxy for human PDAC PSC
+- **Forward model:** `custom_ode` — Q (quiescent) + A (activated) with logistic proliferation
+- **Data:** alpha-SMA% + cell count at days 2, 4, 6, 10, 16 (mean+/-SD, n=3). Digitized.
+- **File:** `calibration_targets/submodel_targets/k_psc_activation_PDAC_deriv002.yaml`
+- **Validation:** Schema+snippets pass. Prior derivation awaits custom_ode inference support.
+- **10 error model entries** (5 time points x 2 observables: alpha-SMA fraction + cell count)
 
-### Target 2: In vivo HSC dynamics during fibrosis recovery
+### Target 2: In vivo HSC dynamics during fibrosis recovery — DONE
 - **Source:** Kisseleva 2012 (text-reported values)
-- **Parameters:** `k_myCAF_death`, `k_qpsc_death`, inactivation fraction (joint)
-- **Forward model:** `custom_ode` — qHSC/aHSC/iHSC states with activation + death + inactivation
-- **Data:** Total HSC%, alpha-SMA%, iHSC% at baseline/fibrosis/recovery (all with +/-SD)
-- **Needs:** No digitization (text values sufficient)
-- **Species:** mouse liver HSC -> proxy for human PDAC PSC
+- **Parameters:** `k_myCAF_death`
+- **Forward model:** `algebraic` — MFB exponential decay during 30-day recovery
+- **Data:** Total HSC% at fibrosis (14.3+/-1.5%) and recovery (5.6+/-1.8%), alpha-SMA at fibrosis (8+/-1.5%)
+- **File:** `calibration_targets/submodel_targets/k_myCAF_death_PDAC_deriv001.yaml`
+- **Validation:** All pass. Derived prior median=0.0168/day, confirms current value (0.0165/day).
 
-### Target 3: Stellate cell proliferation by activation state
+### Target 3: Stellate cell proliferation by activation state — DONE
 - **Source:** Bachem 1992 Table I
-- **Parameters:** `k_myCAF_prolif` (independently from Target 1)
-- **Forward model:** `algebraic` or `steady_state_proliferation_index` — BrdU fraction -> proliferation rate
-- **Data:** BrdU% for PL-3d, PL-7d, MFBLC at 4 FCS concentrations (mean+/-SD, n=3-4)
-- **Needs:** No digitization (table data)
-- **Species:** rat liver HSC
+- **Parameters:** `k_myCAF_prolif`
+- **Forward model:** `algebraic` — BrdU fraction = 1 - exp(-k * t_label)
+- **Data:** BrdU% for MFBLC at 4 FCS concentrations (21-60%, mean+/-SD). Bootstrap across conditions.
+- **File:** `calibration_targets/submodel_targets/k_myCAF_prolif_PDAC_deriv001.yaml`
+- **Validation:** Schema+snippets pass. Prior derivation has JAX tracer issue to debug.
 
-### Target 4: TGFbeta1 secretion rate by stellate cells
+### Target 4: TGFbeta1 secretion rate by stellate cells — DONE
 - **Source:** Bachem 1992 Table II
 - **Parameters:** `k_TGFb_sec_myCAF`
-- **Forward model:** `batch_accumulation` — secretion rate x cells x time -> concentration
-- **Data:** TGFbeta1 production: n.d. (PL-3d) -> 0.02 (PL-6d) -> 0.13 (TC-10d) -> 0.20 (MFBLC) fmol/cell/d
-- **Needs:** No digitization (table data)
-- **Species:** rat liver HSC
+- **Forward model:** `algebraic` — convert parameter units to fmol/cell/d
+- **Data:** TGFbeta1 production: 0.02 (PL-6d), 0.13 (TC-10d), 0.20 (MFBLC) fmol/cell/d
+- **File:** `calibration_targets/submodel_targets/k_TGFb_sec_myCAF_PDAC_deriv001.yaml`
+- **Validation:** All pass. Derived prior median=1e-9, ~50x shift from current 2e-11.
 
-### Possible additional targets (lower priority)
+### Next priority targets
 
-5. **Bachem 1992 Fig 7b** — alpha-SMA% time course with TGFbeta1 stimulation vs control. Could constrain the TGFbeta acceleration of activation (relevant to `TGFb_50_CAF_act`). Needs digitization.
+5. **Bachem 1993 Fig 7 — PDGF dose-response on MFBLC proliferation** → `PDGF_50_prolif`
+  - PDGF(BB) at 2, 10, 20 ng/ml (~0.08, 0.4, 0.8 nM; PDGF-BB MW ~25 kDa) stimulates
+    MFBLC thymidine incorporation. Bars with significance markers, n=3.
+  - Forward model: `direct_fit` Hill curve. f_prolif = baseline + (max-baseline)/(1+(PDGF/EC50)^n).
+  - Current `PDGF_50_prolif = 0.2 nM` has no source. This is a direct dose-response
+    constraining the EC50.
+  - Text also reports: "PDGF(AB) acted as a mitogen for MFBLC cultured in fetal calf
+    serum deficient (<0.5%) medium only" and "10 ng/ml PDGF(AB) produced a 1.5-fold
+    increase" in thymidine incorporation.
+  - **Needs digitization** of Fig 7b bars (PDGF panel).
 
-6. **Kisseleva 2012 Fig 3C** — Adoptive transfer reactivation (40x advantage of iHSCs). Could constrain the ratio `k_psc_activation_iCAF` / `k_psc_activation_myCAF` for pre-activated cells. Text-reported values.
+6. **Bachem 1992 Fig 7b — TGFbeta1-accelerated activation** → `TGFb_50_CAF_act`
+  - alpha-SMA% time course at days 4, 7, 11, 16 with three conditions:
+    control (10% FCS alone), 1 ng/ml TGFbeta1 (~0.04 nM), and 20% acidified MFBcM.
+  - Mean+/-SD, n=3 per condition. TGFbeta1 and aMFBcM accelerate activation vs control.
+  - Forward model options: (a) ratio of activation rates at known TGFbeta concentration
+    → algebraic constraint on TGFb_50_CAF_act; (b) paired ODE fits with/without TGFbeta.
+  - The TGFbeta1 concentration (0.04 nM) relative to TGFb_50_CAF_act (0.07 nM) gives
+    Hill occupancy ~36%. If TGFbeta1 doubles the activation rate, this constrains the EC50.
+  - **Needs digitization** of Fig 7b (all three conditions).
 
-7. **Bachem 1993 Table 1** — TGFbeta1 differential effects on PL vs MFBLC proliferation. Constrains how TGFbeta modulates proliferation differently by activation state.
+### Lower priority targets
+
+7. **Kisseleva 2012 apoptosis snapshot** → independent `k_myCAF_death` constraint
+  - 2.6+/-0.7% caspase-3+ MFBs at day 7 post-CCl4 cessation (text-reported, n not stated).
+  - Forward model: fraction_apoptotic = k_death x tau_apoptosis (snapshot relationship).
+  - Requires knowing apoptosis clearance time (tau ~6-12h typical), which is not reported.
+    Could use literature value for tau as a fixed parameter.
+  - Complementary to existing k_myCAF_death target (population decline vs instantaneous
+    apoptotic fraction — different systematic errors).
+
+8. **Kisseleva 2012 Fig 3C — Adoptive transfer reactivation ratio**
+  - iHSCs engraft at 19+/-2.3% vs qHSCs at 0.5+/-0.2% (text-reported, n not stated).
+  - 38x reactivation advantage for pre-activated cells.
+  - Could constrain ratio k_psc_activation_iCAF / k_psc_activation_myCAF, interpreting
+    iHSC reactivation as analogous to re-engagement of the iCAF activation pathway.
+  - Mapping is indirect: adoptive transfer engraftment != activation rate. The 38x
+    includes homing, survival, and proliferation advantages, not just activation kinetics.
+
+9. **Bachem 1993 Table 1 — TGFbeta1 differential proliferation effects**
+  - TGFbeta1 inhibits PL proliferation (0.2+/-0.1x at 5 ng/ml) but has no effect on
+    MFBLC (1.08+/-0.1x). TGFalpha stimulates PL (2.6+/-0.2x) but not MFBLC.
+  - Interesting biology but doesn't map to a single model parameter cleanly.
+  - Could inform a qualitative bound on TGFbeta-proliferation interaction.
 
 ## Key biological insights for parameter interpretation
 
