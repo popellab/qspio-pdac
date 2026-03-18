@@ -399,7 +399,7 @@ calibration:
     independent_variable:
       name: time
       units: day
-      span: [2, 16]
+      span: [0, 16]
 
   error_model:
   # alpha-SMA fraction at 5 time points
