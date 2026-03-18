@@ -371,36 +371,57 @@ The multi-parameter level fills the gap between individual parameters and full-m
 
 #### Target 2: Stiffness vs collagen concentration (constitutive relationship)
 
-**Data:** Rubiano et al. 2018 (Acta Biomaterialia) — paired stiffness + collagen content in normal vs PDAC human pancreas tissue (n ≈ 10-20 samples across a range of collagen densities).
+**Status: EXTRACTED.** Two SubmodelTargets from Rubiano 2018 (DOI: 10.1016/j.actbio.2017.11.037):
+- `stiffness_collagen_power_law` — power-law fit using collagen-only gel SSM (0.8 kPa at 3 mg/mL). Jointly constrains E_ref, n_stiff, phi_col_ref.
+- `E_ref` — identity target from normal pancreas SSM (1.06 ± 0.25 kPa). Contraction=0.80.
 
-**Submodel:**
-```
-stiffness = E_ref × (phi_collagen / phi_col_ref)^n_stiff
-```
+Joint inference (12 targets, 14 params): phi_col_ref contraction improved from -0.13 to 0.69 by sharing across pore-size and stiffness targets. E_ref contraction=0.80, n_stiff=0.34.
 
-**Parameters constrained:** `E_ref`, `n_stiff` (jointly)
+#### Target 3: CAF + collagen coupled dynamics
 
-**Why multi-parameter:** Power-law fit to stiffness-concentration data. `E_ref` and `n_stiff` are perfectly correlated in a single-point fit but jointly identifiable across the concentration range.
+**Status: LITERATURE REVIEWED, NOT YET EXTRACTABLE.**
 
-#### Target 3: CAF + collagen coupled dynamics (time course)
+Papers reviewed:
+- **Biffi 2019** (DOI: 10.1158/2159-8290.CD-18-0710): Defines iCAF/myCAF biology and TGFb/IL-1 antagonism. Data is almost entirely qualitative (qPCR fold-changes, Western blots). No quantitative kinetics extractable for rate constants. Best used as mechanistic justification for model structure.
+- **Shek 2002** (DOI: 10.1016/S0002-9440(10)61125-X): TGFb increases PSC collagen synthesis by 34%; neutralizing TGFb drops to 44% of baseline. Data in % of control (³H-proline incorporation), not absolute rates. Constrains TGFb-dependent fraction (model uses 30% basal / 70% TGFb; data suggests 44% basal / 56% TGFb).
+- **Rolfs 2021** (DOI: 10.1038/s41467-021-26842-3): Protein turnover atlas — no pancreas tissue. Not useful for k_col_deg directly.
 
-**Data options (pick best available):**
-- Erstad et al. 2020 — hydroxyproline at days 7, 14, 21, 28 in KPC mice (collagen time course)
-- Helms et al. 2022 — PSC-PDAC organoid co-culture: ECM deposition + alpha-SMA + stiffness over time
-- Biffi et al. 2019 — TGFb dose × time: iCAF fraction, myCAF fraction, IL-6 at each dose/timepoint
+**Collagen secretion rate (k_col_myCAF_sec):**
+- Clark & Hilderbran 1984 (DOI: 10.1016/0003-2697(84)90197-0): Fetal rat fibroblasts synthesize ~1.7 pg collagen/cell/day (absolute, via ³H-hydroxyproline).
+- LeRoy 1974 (DOI: 10.1172/JCI107827): Scleroderma (activated) fibroblasts produce 4× more → ~7 pg/cell/day.
+- Model value (5 pg/cell/day) is well within the 1.7-7 pg/cell/day literature range.
+- **No PDAC-specific absolute secretion rate found.** Available data is from fetal rat or scleroderma skin fibroblasts. A target could be constructed from Clark 1984 + LeRoy 1974 with large translation sigma.
 
-**Submodel (Erstad example):**
-```
-d_myCAF/dt = k_myCAF_prolif × myCAF × H_PDGF × (1 - aPSC_total/K_stroma) - k_myCAF_death × myCAF
-d_collagen/dt = k_col_myCAF_sec × myCAF × (1 - phi_collagen) × H_TGFb - k_col_deg × collagen
-phi_collagen = collagen / (V × rho_collagen)
+**Collagen degradation rate (k_col_deg):**
+- Decaris 2015 (DOI: 10.1371/journal.pone.0123311): Hepatic collagen FSR 0.2-0.6%/day → t_half 120-350 days → k_deg 0.002-0.006/day. Best available quantitative data but liver, not pancreas.
+- In vitro MMP-1 kcat = 0.08/s, but in vivo effective rate is orders of magnitude slower due to TIMP regulation and collagen accessibility.
+- Model value (0.007/day) is at the fast end of the liver range, appropriate for active PDAC remodeling.
+- **Paper in hand:** Decaris 2015 PDF available. Extractable as proxy target with translation sigma for liver→PDAC.
 
-outputs: collagen_mg_per_mL at [7, 14, 21, 28] days
-```
+**CAF interconversion rates (k_iCAF_to_myCAF, k_myCAF_to_iCAF):**
+- Biffi 2019: iCAF markers upregulated within 1 hour of IL-1 (transcriptional, not phenotypic). General fibroblast literature: myofibroblast αSMA detectable at 24h, pronounced at 48h under TGFb.
+- Elyada 2019 (DOI: 10.1158/2159-8290.CD-19-0094): KPC tumors iCAF 44.4±3.9%, myCAF 45.3±4.1%, apCAF 10.3±1.25% by flow cytometry. Would constrain the steady-state ratio (not individual rates).
+- **Strategy to break degeneracy:** (1) Elyada 2019 for steady-state ratio, (2) general differentiation timescale (~24-48h) for absolute rate. Together these pin both interconversion rates.
 
-**Parameters constrained:** `k_col_myCAF_sec`, `k_col_deg`, and indirectly `k_myCAF_prolif` (3-4 parameters jointly)
+**Key insight:** Many model parameters (interconversion rates, collagen secretion/degradation) don't match the kind of data that actually exists. The literature reports fold-changes, endpoint fractions, and marker expression — not direct rate constants. Future model refinements should consider reparameterizing in terms of quantities that are directly measurable (e.g., EC50s for cytokine-driven switching, steady-state fractions, differentiation timescales).
 
-**Why multi-parameter:** Secretion rate and degradation rate are individually unidentifiable from endpoint collagen data — only their ratio determines steady-state. The time course breaks this degeneracy because the transient dynamics depend on both rates independently.
+#### Target 3a: Collagen secretion (single-parameter, deferred)
+
+**Next steps:** Obtain Clark & Hilderbran 1984 and LeRoy 1974 PDFs. Extract absolute secretion rate from Clark (1.7 pg/cell/day baseline) with myofibroblast scaling from LeRoy (4×). Large translation sigma (fetal rat / scleroderma skin → PDAC myCAF).
+
+#### Target 3b: Collagen degradation (single-parameter, ready to extract)
+
+**Data:** Decaris 2015 — hepatic collagen type I/III FSR in human chronic liver disease (n=24). FSR 0.2-0.6%/day. PDF in hand.
+
+**Forward model:** `k_col_deg = FSR` (at steady state, FSR = degradation rate).
+
+#### Target 3c: CAF subtype ratios (deferred)
+
+**Data:** Elyada 2019 — flow cytometry of KPC tumors. iCAF:myCAF:apCAF = 44:45:10.
+
+**Forward model:** `steady_state_ratio` or `steady_state_fraction` type. Would constrain ratios of (proliferation + switching + death) across subtypes.
+
+#### Target 4: Stromal fraction distribution at diagnosis (equilibrium constraint)
 
 #### Target 4: Stromal fraction distribution at diagnosis (equilibrium constraint)
 
@@ -430,40 +451,46 @@ d_collagen/dt = secretion - (k_col_deg + k_MMP_M1 × M1/V_T) × collagen
 ### 10.3 Calibration sequence
 
 ```
-1. Material constants (single-param SubmodelTargets)
-   └─ rho_collagen (from ECM_density target, already extracted)
+1. Material constants — DONE
+   └─ rho_collagen = 25 mg/mL (fixed conversion constant, not estimated)
 
-2. Constitutive relationships (multi-param SubmodelTargets)
-   ├─ Pore size model: Wolf 2013 → d_pore_ref, phi_col_ref, n_pore
-   └─ Stiffness model: Rubiano 2018 → E_ref, n_stiff
+2. Constitutive relationships — DONE (7 params, contraction 0.34-0.97)
+   ├─ Pore size: Wolf 2013 → d_pore_ref (0.53), phi_col_ref (0.69), d_crit_T (0.97), n_pore (0.85)
+   └─ Stiffness: Rubiano 2018 → E_ref (0.80), n_stiff (0.34), phi_col_ref (shared, 0.69)
 
-3. Dynamic rates (multi-param SubmodelTargets)
-   ├─ Collagen dynamics: Erstad 2020 → k_col_myCAF_sec, k_col_deg
-   └─ CAF dynamics: Biffi 2019 → activation/interconversion rates
+3. Dynamic rates — IN PROGRESS
+   ├─ k_col_deg: Decaris 2015 hepatic FSR (PDF in hand, ready to extract)
+   ├─ k_col_myCAF_sec: Clark 1984 + LeRoy 1974 (need PDFs)
+   └─ CAF interconversion: Elyada 2019 ratio + differentiation timescale (need PDF)
 
-4. Coupled equilibrium (multi-param SubmodelTarget)
-   └─ Stromal fraction at diagnosis: Torphy/Vendittelli → f_stroma_max, phi_col_50_Kmax
+4. Coupled equilibrium — NOT STARTED
+   └─ Stromal fraction: Torphy 2018 f_stroma_max already extracted (contraction 0.80)
+   └─ Remaining: phi_col_50_Kmax, K_stiff_niche (need equilibrium target)
 
-5. Treatment perturbation (multi-param SubmodelTarget, if data available)
-   └─ Post-therapy delta: → k_MMP_M1
+5. Treatment perturbation — NOT STARTED
+   └─ k_MMP_M1: needs pre/post therapy collagen data
 
-6. Full-model CalibrationTargets (existing)
-   └─ CD8 density, Treg fraction, etc. at diagnosis and post-treatment
+6. Full-model CalibrationTargets — existing (23 baseline + 10 treatment)
 ```
 
-Each level uses posteriors from the previous level as priors, progressively constraining the parameter space before the expensive full-model SBI.
+Each level uses posteriors from the previous level as priors. Joint inference across all submodel targets (currently 15 targets, 16 params) provides cross-parameter constraints through shared parameters like phi_col_ref.
 
 ### 10.4 Papers to obtain
 
-| Priority | Paper | Data type | Parameters |
-|----------|-------|-----------|------------|
-| 1 | Wolf et al. 2013 (J Cell Biol, DOI: 10.1083/jcb.201210152) | T cell migration arrest vs pore size; critical pore area 4 μm² for T cells | d_pore_ref, d_crit_T, n_pore |
-| 2 | Sapudom et al. 2021 (bioRxiv, DOI: 10.1101/2021.03.16.435689) | CTL migration speed + killing efficiency vs collagen conc (2, 4, 5 mg/mL); motility impaired but killing machinery intact | d_pore_ref, d_crit_T + pore→killing link |
-| 3 | Salmon et al. 2019 (JITC, DOI: 10.1186/s40425-019-0556-6) | TIL killing capacity after culture in high vs low collagen density; 51Cr-release assay | Functional validation of pore exclusion model |
-| 4 | Rubiano et al. 2018 (Acta Biomaterialia) | Stiffness vs collagen in human pancreas | E_ref, n_stiff |
-| 5 | Erstad et al. 2020 | Hydroxyproline time course in KPC mice | k_col_myCAF_sec, k_col_deg |
-| 6 | Biffi et al. 2019 (Cancer Discovery) | TGFb dose × time: iCAF/myCAF fractions | Activation/interconversion rates |
-| 7 | Helms et al. 2022 (Cancer Res) | PSC-PDAC co-culture multi-output time course | Joint CAF + collagen dynamics |
+| Priority | Paper | Status | Data type | Parameters |
+|:---:|-------|:---:|-----------|------------|
+| 1 | Wolf et al. 2013 (DOI: 10.1083/jcb.201210152) | DONE | Pore CS (Fig 1D), filter transmigration (Fig 7A) | d_pore_ref, phi_col_ref, d_crit_T, n_pore |
+| 2 | Rubiano et al. 2018 (DOI: 10.1016/j.actbio.2017.11.037) | DONE | Normal pancreas SSM, collagen gel SSM | E_ref, n_stiff, phi_col_ref |
+| 3 | Decaris et al. 2015 (DOI: 10.1371/journal.pone.0123311) | PDF IN HAND | Hepatic collagen FSR 0.2-0.6%/day | k_col_deg |
+| 4 | Clark & Hilderbran 1984 (DOI: 10.1016/0003-2697(84)90197-0) | NEED PDF | Absolute collagen synthesis ~1.7 pg/cell/day | k_col_myCAF_sec |
+| 5 | LeRoy 1974 (DOI: 10.1172/JCI107827) | NEED PDF | Scleroderma fibroblast 4× collagen | k_col_myCAF_sec (scaling) |
+| 6 | Elyada et al. 2019 (DOI: 10.1158/2159-8290.CD-19-0094) | NEED PDF | KPC iCAF:myCAF:apCAF = 44:45:10 | CAF subtype ratios |
+| 7 | Biffi et al. 2019 (DOI: 10.1158/2159-8290.CD-18-0710) | REVIEWED | Qualitative only — no extractable kinetics | Model topology validation |
+| 8 | Shek et al. 2002 (DOI: 10.1016/S0002-9440(10)61125-X) | REVIEWED | TGFb fold-change on collagen synthesis | Basal/TGFb fraction (0.44 vs 0.30) |
+| — | Sapudom et al. 2021 | DEFERRED | CTL migration in collagen | Functional validation |
+| — | Salmon et al. 2019 | DEFERRED | TIL killing vs collagen | Functional validation |
+| — | Erstad et al. 2020 | NOT FOUND | Could not locate DOI | k_col_myCAF_sec, k_col_deg |
+| — | Helms et al. 2022 | DEFERRED | PSC-PDAC co-culture | Joint CAF + collagen |
 
 ---
 
