@@ -1739,16 +1739,16 @@ params.MW_ECM.Units = 'kilodalton';
 params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used for unit conversions.";
 params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
 
-% Collagen secretion rate by qPSCs
-params.k_col_qpsc_sec.Value = 1e-9;
-params.k_col_qpsc_sec.Units = 'milligram/(cell*day)';
-params.k_col_qpsc_sec.Notes = "Collagen remodeling by quiescent PSCs (~1 pg/cell/day). qPSCs contribute <1% of total collagen production (myCAFs dominate). Calibrated to give phi_collagen ~0.3-0.5 at diagnosis.";
-params.k_col_qpsc_sec.derivedFrom = {};
-% Collagen secretion rate by myCAFs (dominant source)
+% Collagen secretion rate by myCAFs (qPSC secretion removed as negligible <1%)
 params.k_col_myCAF_sec.Value = 5e-9;
 params.k_col_myCAF_sec.Units = 'milligram/(cell*day)';
-params.k_col_myCAF_sec.Notes = "Collagen secretion by myCAFs (~5 pg/cell/day). Dominant source of desmoplastic collagen. Calibrated to give phi_collagen ~0.3-0.5 at diagnosis.";
+params.k_col_myCAF_sec.Notes = "Collagen secretion by myCAFs (~5 pg/cell/day). Literature range 1.7-9.3 pg/cell/day.";
 params.k_col_myCAF_sec.derivedFrom = {};
+% Basal fraction of collagen secretion (TGFb-independent)
+params.f_col_basal.Value = 0.5;
+params.f_col_basal.Units = 'dimensionless';
+params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Range 0.4-0.65.";
+params.f_col_basal.derivedFrom = {};
 % Constitutive collagen degradation rate
 params.k_col_deg.Value = 0.007;
 params.k_col_deg.Units = '1/day';

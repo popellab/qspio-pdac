@@ -107,14 +107,14 @@ p = addparameter(model,'f_stroma_max',params.f_stroma_max.Value,'ValueUnits',par
 p.UserData.Source = params.f_stroma_max.Notes;
     p.UserData.derivedFrom = params.f_stroma_max.derivedFrom;
 
-% Collagen parameters
-p = addparameter(model,'k_col_qpsc_sec',params.k_col_qpsc_sec.Value,'ValueUnits',params.k_col_qpsc_sec.Units, 'Notes', 'Collagen secretion rate by quiescent PSCs');
-p.UserData.Source = params.k_col_qpsc_sec.Notes;
-    p.UserData.derivedFrom = params.k_col_qpsc_sec.derivedFrom;
-
+% Collagen parameters (qPSC secretion removed as negligible)
 p = addparameter(model,'k_col_myCAF_sec',params.k_col_myCAF_sec.Value,'ValueUnits',params.k_col_myCAF_sec.Units, 'Notes', 'Collagen secretion rate by myCAFs');
 p.UserData.Source = params.k_col_myCAF_sec.Notes;
     p.UserData.derivedFrom = params.k_col_myCAF_sec.derivedFrom;
+
+p = addparameter(model,'f_col_basal',params.f_col_basal.Value,'ValueUnits','dimensionless', 'Notes', 'Basal fraction of collagen secretion (TGFb-independent)');
+p.UserData.Source = params.f_col_basal.Notes;
+    p.UserData.derivedFrom = params.f_col_basal.derivedFrom;
 
 p = addparameter(model,'k_col_deg',params.k_col_deg.Value,'ValueUnits',params.k_col_deg.Units, 'Notes', 'Constitutive collagen degradation rate');
 p.UserData.Source = params.k_col_deg.Notes;
@@ -487,16 +487,12 @@ reaction = addreaction(model,'V_T.apCAF -> null');
 
 %% ECM Dynamics
 
-% Collagen secretion by qPSC (basal + TGF-β enhanced)
+% Collagen secretion by myCAFs (qPSC secretion removed as negligible <1%)
+% Basal fraction f_col_basal is TGFb-independent; remainder is TGFb-driven
 % Saturation: (1 - phi_collagen) → production stops as collagen fills volume
 reaction = addreaction(model,'null -> V_T.collagen');
-    set(reaction,'ReactionRate','k_col_qpsc_sec*(1 - phi_collagen)*V_T.qPSC*(0.1 + 0.9*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','Collagen secretion by qPSCs (10% basal + 90% TGF-β-dependent)');
-
-% Collagen secretion by myCAF (30% basal + 70% TGF-β enhanced)
-reaction = addreaction(model,'null -> V_T.collagen');
-    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(0.3 + 0.7*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
-    set(reaction,'Notes','Collagen secretion by myCAFs (30% basal + 70% TGF-β-dependent)');
+    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50 + V_T.TGFb))');
+    set(reaction,'Notes','Collagen secretion by myCAFs (f_col_basal + (1-f_col_basal)*H_TGFb)');
 
 % Collagen degradation (constitutive + M1 macrophage MMP-dependent)
 reaction = addreaction(model,'V_T.collagen -> null');
