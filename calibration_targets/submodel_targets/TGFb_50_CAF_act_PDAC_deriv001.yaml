@@ -322,6 +322,11 @@ calibration:
     units: nanomolarity
   - name: tgfb_basal_culture
     units: nanomolarity
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: -6.9
+      sigma: 1.5
 
   forward_model:
     type: custom_ode
