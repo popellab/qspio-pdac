@@ -156,9 +156,10 @@ calibration:
           # k_sec in mg/cell/day, f_basal dimensionless
           basal_mg_per_cell_per_day = k_sec * f_basal
           # mg collagen -> mg OHpro
-          mg_ohpro = basal_mg_per_cell_per_day * ohpro_frac
-          # mg -> pmol: divide by (MW * 1e-12 mg/pmol)
-          pmol_per_cell_per_day = mg_ohpro / (ohpro_mw * 1e-12)
+          mg_ohpro_per_cell_per_day = basal_mg_per_cell_per_day * ohpro_frac
+          # mg -> g: /1000, g -> mol: /MW, mol -> pmol: *1e12
+          # combined: mg * 1e12 / (1000 * MW) = mg * 1e9 / MW
+          pmol_per_cell_per_day = mg_ohpro_per_cell_per_day * 1e9 / ohpro_mw
           # per cell per day -> per 1e5 cells per hour
           pmol_per_1e5_per_h = pmol_per_cell_per_day * n_cells / 24
           return pmol_per_1e5_per_h
