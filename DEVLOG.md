@@ -6,6 +6,31 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-18 — Fibroblast parameter lit search + 6 new submodel targets
+
+Systematic literature search for quantitative kinetic data on CAF activation, interconversion, death, proliferation, and cytokine secretion rates. The existing sources (Biffi 2019, Elyada 2019) provide mechanism and steady-state ratios but no rate constants. Searched for papers with actual time-course or dose-response data, found three primary sources: Bachem 1992 (JCI), Bachem 1993 (J Hepatology), and Kisseleva 2012 (PNAS). Also reviewed Lee 2025 (npj Syst Bio ODE model — not useful, static CAF fractions), Bougueon 2024 (PLoS Comp Bio HSC model — useful as computational reference pointing to primary data), and Ohlund 2017 (JEM — qualitative switching data only).
+
+**Six submodel targets extracted and validated** (52b64af through 00daa23), bringing coverage from 10/61 (16%) to 16/61 (26%):
+
+1. `k_TGFb_sec_myCAF` — Bachem 1992 Table II. TGFb1 production 0.20 fmol/cell/d in MFBLC. **50× shift up** from current 2e-11 to 1e-9 nmol/(cell·d). The heuristic was way too low.
+2. `k_myCAF_prolif` — Bachem 1992 Table I. BrdU incorporation across 4 FCS conditions (21-60%). Bootstrap across conditions captures uncertainty about in vivo growth factor levels. Median 0.24/day (current 0.15).
+3. `k_myCAF_death` — Kisseleva 2012 in vivo recovery. Total HSC fraction drops from 14.3% to 5.6% over 30 days post-CCl4. **Confirms current value** (0.017 vs 0.0165/day).
+4. `k_psc_activation_myCAF` + `k_myCAF_prolif` — Bachem 1993 Fig 4a. custom_ode with digitized alpha-SMA% + cell count time course. Joint 2-parameter target initially, expanded to 7 parameters (5 QSP + 2 nuisance) to match the full model's Hill function structure.
+5. `PDGF_50_prolif` — Bachem 1993 Fig 7b. direct_fit Hill curve from PDGF dose-response on MFBLC thymidine incorporation. **Confirms current value** (0.18 vs 0.2 nM).
+6. `TGFb_50_CAF_act` + `k_psc_activation_myCAF` + `PDGF_50` — Bachem 1992 Fig 7b. Paired custom_ode (control vs +1ng/ml TGFb1) with 5 params (3 QSP + 2 nuisance). TGFb_50_CAF_act median 0.05 nM (down from 0.07).
+
+**Key architectural insight:** The activation rate `k_psc_activation_myCAF` initially showed a 15× discrepancy between targets (0.065 vs 1.0/day). This was because the Bachem 1993 ODE had no Hill functions — `k_act` absorbed the basal TGFb/PDGF Hill terms. After adding Hill gating to match the QSP model's reaction structure (`k_act × TGFb/(EC50+TGFb) × PDGF/(EC50+PDGF)`), both targets agree on ~0.9/day intrinsic rate. Lesson: **submodel forward models must replicate the QSP model's parameterization**, not simplify it. Include as many QSP parameters as mechanistically relevant, using nuisance parameters for experimental conditions (basal cytokine levels in culture).
+
+**Nuisance parameter support added to maple** (same session). Two nuisance parameters (`tgfb_basal_culture`, `pdgf_basal_culture`) represent basal cytokine levels in 10% FCS culture. Shared by name across both Bachem targets. Marginalized out of output priors. Identified the need for explicit nuisance parameter merging in joint inference (currently by naming convention).
+
+**Joint inference across all 22 targets** (run_joint_inference) shows clean MCMC (zero divergences, r_hat ~1.0) with notable correlations: d_crit_T/n_pore (r=-0.75), E_ref/phi_col_ref (r=+0.49), f_col_basal/k_col_myCAF_sec (r=-0.45), k_myCAF_prolif/k_psc_activation_myCAF (r=-0.12).
+
+**Next targets identified:** Bachem 1993 Fig 7 PDGF dose-response (done), Bachem 1992 Fig 7b TGFb-accelerated activation (done). Remaining: Kisseleva 2012 apoptosis snapshot and adoptive transfer reactivation ratio (lower priority). See `notes/calibration/fibroblast_lit_search_summary.md` for full inventory.
+
+**Files:** `calibration_targets/submodel_targets/` (6 new YAMLs + 3 digitized CSVs), `notes/calibration/fibroblast_lit_search_summary.md`, `notes/calibration/fibroblast_param_audit.md` (updated).
+
+---
+
 ## 2025-03-18 — IL-1 species addition + fibroblast module audit
 
 Added IL-1alpha as an explicit species to replace the `(1-H_TGFb)` proxy for iCAF formation. The old formulation was mechanistically wrong: in the PDAC TME where TGFb is high, `(1-H_TGFb) ≈ 0`, forcing near-zero myCAF→iCAF conversion — inconsistent with the observed ~1:1 iCAF:myCAF ratio (Elyada 2019). The proxy conflated "low TGFb" with "IL-1 signaling present", but these are independent axes.
