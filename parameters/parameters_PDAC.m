@@ -1779,6 +1779,12 @@ params.IL1_50.Value = 0.01;
 params.IL1_50.Units = 'nanomolarity';
 params.IL1_50.Notes = "Basal EC50 for IL-1-driven iCAF formation. Effective EC50 is IL1_50*(1 + TGFb/TGFb_50_IL1R1) to capture TGFb antagonism of IL-1R1 (Biffi 2019).";
 params.IL1_50.derivedFrom = {};
+
+params.n_IL1.Value = 1.0;
+params.n_IL1.Units = 'dimensionless';
+params.n_IL1.Notes = 'Hill coefficient for IL-1-driven iCAF formation. Ciminieri 2023 IL-6/CXCL8 dose-response in MRC-5 lung fibroblasts.';
+params.n_IL1.derivedFrom = {};
+
 % Constitutive collagen degradation rate
 params.k_col_deg.Value = 0.007;
 params.k_col_deg.Units = '1/day';

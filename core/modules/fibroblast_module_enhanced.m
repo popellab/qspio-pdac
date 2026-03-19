@@ -365,6 +365,10 @@ p = addparameter(model,'IL1_50',params.IL1_50.Value,'ValueUnits',params.IL1_50.U
 p.UserData.Source = params.IL1_50.Notes;
     p.UserData.derivedFrom = params.IL1_50.derivedFrom;
 
+p = addparameter(model,'n_IL1',params.n_IL1.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Hill coefficient for IL-1-driven iCAF formation');
+p.UserData.Source = params.n_IL1.Notes;
+
 p = addparameter(model,'TGFb_50_IL1R1',params.TGFb_50_IL1R1.Value,'ValueUnits',params.TGFb_50_IL1R1.Units, 'Notes', 'TGFb EC50 for IL-1R1 downregulation');
 p.UserData.Source = params.TGFb_50_IL1R1.Notes;
     p.UserData.derivedFrom = params.TGFb_50_IL1R1.derivedFrom;
@@ -373,7 +377,7 @@ p.UserData.Source = params.TGFb_50_IL1R1.Notes;
 % IL1_50_eff = IL1_50 * (1 + TGFb/TGFb_50_IL1R1)
 H_IL1_eff = addparameter(model,'H_IL1_eff',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Effective IL-1 Hill function. TGFb antagonizes by increasing effective EC50 via IL-1R1 repression.');
-addrule(model, 'H_IL1_eff = V_T.IL1 / (IL1_50 * (1 + V_T.TGFb/TGFb_50_IL1R1) + V_T.IL1)', 'repeatedAssignment');
+addrule(model, 'H_IL1_eff = V_T.IL1^n_IL1 / ((IL1_50 * (1 + V_T.TGFb/TGFb_50_IL1R1))^n_IL1 + V_T.IL1^n_IL1)', 'repeatedAssignment');
 
 % Angiogenic factor contribution (myCAF-derived)
 p = addparameter(model,'k_vas_myCAF_sec',params.k_vas_myCAF_sec.Value,'ValueUnits',params.k_vas_myCAF_sec.Units, 'Notes', 'Angiogenic factor secretion rate by myCAFs');
