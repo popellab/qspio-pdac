@@ -200,7 +200,7 @@ addrule(model, 'H_pore_APC = 1 / (1 + (d_pore / d_crit_APC)^n_pore)', 'repeatedA
 
 %% Stiffness — mechanotransduction (replaces f_ECM_50_T_exh)
 % stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff
-% Exhaustion: H_stiff_Texh = stiffness / (E_50_Texh + stiffness)
+% Exhaustion: H_stiff_Texh = stiffness^n_Texh / (E_50_Texh^n_Texh + stiffness^n_Texh)
 % Fibroblast activation: H_stiff_fib = stiffness / (E_50_fib + stiffness)
 
 p = addparameter(model,'E_ref',params.E_ref.Value,'ValueUnits','dimensionless', ...
@@ -215,6 +215,10 @@ p = addparameter(model,'E_50_Texh',params.E_50_Texh.Value,'ValueUnits','dimensio
     'Notes', 'Half-max stiffness for T cell exhaustion');
 p.UserData.Source = params.E_50_Texh.Notes;
 
+p = addparameter(model,'n_Texh',params.n_Texh.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Hill coefficient for stiffness-mediated T cell exhaustion');
+p.UserData.Source = params.n_Texh.Notes;
+
 p = addparameter(model,'E_50_fib',params.E_50_fib.Value,'ValueUnits','dimensionless', ...
     'Notes', 'Half-max stiffness for fibroblast mechanotransduction');
 p.UserData.Source = params.E_50_fib.Notes;
@@ -225,7 +229,7 @@ addrule(model, 'stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff', 'repe
 
 H_stiff_Texh = addparameter(model,'H_stiff_Texh',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Stiffness-mediated T cell exhaustion (chronic mechanosensing, PD-L1)');
-addrule(model, 'H_stiff_Texh = stiffness / (E_50_Texh + stiffness)', 'repeatedAssignment');
+addrule(model, 'H_stiff_Texh = stiffness^n_Texh / (E_50_Texh^n_Texh + stiffness^n_Texh)', 'repeatedAssignment');
 
 H_stiff_fib = addparameter(model,'H_stiff_fib',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)');

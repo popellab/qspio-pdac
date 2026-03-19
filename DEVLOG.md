@@ -6,6 +6,16 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-19 15:30 — E_50_Texh submodel targets from Saitakis 2017 + new n_Texh parameter
+
+Extracted two submodel targets constraining the T cell mechanosensing Hill function (`H_stiff_Texh`) from Saitakis et al. 2017 (eLife). The paper measures IFNγ and TNFα production by human CD4+ T lymphoblasts on PA-gels of 3 stiffnesses (0.5, 6.4, 100 kPa) with TCR stimulation. Both cytokines show a graded dose-response — exactly the kind of data needed for a Hill function EC50.
+
+The key finding: the mechanosensing response is strongly sub-linear. A joint Hill fit gives EC50 ≈ 177 kPa with n ≈ 0.48, meaning the response hasn't saturated anywhere near the PDAC-relevant stiffness range (5–20 kPa). The Bayesian inference (via maple validate) confirms n_Texh posterior median ≈ 0.33 with contraction 0.98 — the data very strongly favors n < 1. E_50_Texh stays near its prior (median 4.5, z_score 0.13) because the high translation sigma (0.79, driven by proxy indication + low TME compatibility) keeps the prior dominant. This makes sense: the EC50 estimate from 3 in vitro stiffness points with healthy donor CD4 T cells shouldn't override the prior too aggressively.
+
+Added `n_Texh` as a new QSP parameter (default 1.0 for backward compatibility). Updated `fibroblast_module_enhanced.m` to use `stiffness^n_Texh / (E_50_Texh^n_Texh + stiffness^n_Texh)` instead of the old n=1 form. The model default (n=1) gives `H_stiff = 0.56` at 5 kPa; the data-informed n=0.33 gives `H_stiff ≈ 0.15` — the model was overstating stiffness-mediated exhaustion by ~4×. This is a biologically meaningful correction: stiffness acts as a gentle rheostat, not a binary switch. Used WebPlotDigitizer for figure digitization (individual donor dots) — much more practical than manual reading. Assessed Biffi 2019 for IL1_50 but it only has 2 IL-1α concentrations (no dose-response). Liu 2015 for E_50_fib may be hallucinated — needs verification.
+
+---
+
 ## 2026-03-18 — Fibroblast parameter lit search + 6 new submodel targets
 
 Systematic literature search for quantitative kinetic data on CAF activation, interconversion, death, proliferation, and cytokine secretion rates. The existing sources (Biffi 2019, Elyada 2019) provide mechanism and steady-state ratios but no rate constants. Searched for papers with actual time-course or dose-response data, found three primary sources: Bachem 1992 (JCI), Bachem 1993 (J Hepatology), and Kisseleva 2012 (PNAS). Also reviewed Lee 2025 (npj Syst Bio ODE model — not useful, static CAF fractions), Bougueon 2024 (PLoS Comp Bio HSC model — useful as computational reference pointing to primary data), and Ohlund 2017 (JEM — qualitative switching data only).

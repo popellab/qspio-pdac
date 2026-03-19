@@ -1870,6 +1870,11 @@ params.E_50_Texh.Units = 'dimensionless';
 params.E_50_Texh.Notes = 'Half-max stiffness for T cell exhaustion via chronic mechanosensing and PD-L1 upregulation. ~4 kPa = moderate PDAC stiffness.';
 params.E_50_Texh.derivedFrom = {};
 
+params.n_Texh.Value = 1.0;
+params.n_Texh.Units = 'dimensionless';
+params.n_Texh.Notes = 'Hill coefficient for stiffness-mediated T cell exhaustion. Saitakis 2017 cytokine dose-response suggests n~0.3-0.5 (sub-linear, rheostat-like).';
+params.n_Texh.derivedFrom = {};
+
 params.E_50_fib.Value = 5.0;
 params.E_50_fib.Units = 'dimensionless';
 params.E_50_fib.Notes = 'Half-max stiffness for fibroblast activation via YAP/TAZ mechanotransduction (Liu 2015). ~5 kPa threshold.';
