@@ -1,6 +1,6 @@
 # Fibroblast Module Parameter Audit
 
-Date: 2025-03-18
+Date: 2026-03-18 (updated 2026-03-19)
 
 Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For each: current value, whether it has a submodel target, whether it's in `pdac_priors.csv`, and calibration status.
 
@@ -10,7 +10,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 
 ---
 
-## Parameters WITH Submodel Targets (20 params)
+## Parameters WITH Submodel Targets (22 params)
 
 | Parameter | Value | Units | Target Source | Contraction |
 |-----------|-------|-------|---------------|-------------|
@@ -28,6 +28,8 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a | pending |
 | `k_myCAF_death` | 0.0165 | 1/day | Kisseleva 2012 (in vivo recovery) | ~0 |
 | `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | pending |
+| `PDGF_50_prolif` | 0.2→0.18 | nM | Bachem 1993 Fig 7b (PDGF dose-response on MFBLC) | confirms |
+| `TGFb_50_CAF_act` | 0.07→0.05 | nM | Bachem 1992 Fig 7b (paired +/-TGFb1 activation ODE) | pending |
 | `E_50_Texh` | 4.0→4.5 | dimensionless | Saitakis 2017 (IFNg+TNFa vs stiffness, CD4 T cells) | -0.14 |
 | `n_Texh` | **1.0→0.33** | dimensionless | Saitakis 2017 (shared w/ E_50_Texh). **NEW PARAM** | 0.98 |
 | `E_50_fib` | 5.0→7.1 | dimensionless | Chang 2025 (YAP nuc/cyt in PDAC CAFs vs stiffness) | -0.75 |
@@ -47,11 +49,10 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 |-----------|-------|-------|---|-------|
 | `k_iCAF_to_myCAF` | 0.1 | 1/day | 1.0 | Biffi 2019 qualitative only. ~24-48h myofibroblast timescale. |
 | `k_myCAF_to_iCAF` | 0.05 | 1/day | 0.7 | Biffi 2019 qualitative only. |
-| `k_psc_activation_myCAF` | 0.4 | 1/day | 1.0 | **HAS TARGET** — Bachem 1993 Fig 4a (joint ODE). Also Apte 1998 (deriv001, in to-review/). |
 | `k_psc_activation_iCAF` | 0.2 | 1/day | 1.0 | Base rate before IL-6 amplification. No direct constraint yet. |
 | `k_psc_activation_apCAF` | 0.01 | 1/day | 1.0 | Elyada 2019 apCAF ~2-5%. |
 
-**Calibration target coverage:** Elyada 2019 KPC flow cytometry ratios (44:45:10) already extracted as calibration targets (Ogawa 2021 primary, `baseline_no_treatment/`). These constrain the steady-state equilibrium of all activation/interconversion/death rates jointly via the full model. `k_psc_activation_myCAF` additionally constrained by Bachem 1993 submodel target.
+**Calibration target coverage:** Elyada 2019 KPC flow cytometry ratios (44:45:10) already extracted as calibration targets (Ogawa 2021 primary, `baseline_no_treatment/`). These constrain the steady-state equilibrium of all activation/interconversion/death rates jointly via the full model. `k_psc_activation_myCAF` additionally constrained by Bachem 1993 submodel target (see WITH table).
 
 **Remaining gaps:** `k_iCAF_to_myCAF`, `k_myCAF_to_iCAF` have no direct kinetic data — Biffi 2019 shows 24h reversion with JAK inhibitor but no rate constants. `k_psc_activation_iCAF` has no direct constraint (no IL-1-driven activation assay with time course). These are constrained indirectly via the CAF ratio calibration targets.
 
@@ -77,11 +78,10 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_myCAF_prolif` | 0.15 | 1/day | 1.0 | **HAS TARGET** — Bachem 1992 Table I (BrdU, 4 FCS conditions) + Bachem 1993 Fig 4a (joint ODE). Data suggests 0.24-0.92/day depending on growth factor level. |
 | `k_iCAF_prolif` | 0.10 | 1/day | 1.0 | Set slightly lower than myCAF. No direct data. |
 | `k_apCAF_prolif` | 0.05 | 1/day | 1.0 | Elyada 2019 apCAF fraction maintained by low proliferation. |
 
-**Target data found:** Bachem 1992 Table I gives BrdU% for MFBLC at 0/0.5/2/10% FCS (21-60%, mean+/-SD). Bachem 1993 Fig 4a gives cell count time course during activation. Both constrain k_myCAF_prolif. **Next:** Bachem 1993 Fig 7 has PDGF dose-response on MFBLC proliferation → could constrain `PDGF_50_prolif` (needs digitization).
+`k_myCAF_prolif` now has submodel targets (see WITH table). `PDGF_50_prolif` also extracted (Bachem 1993 Fig 7).
 
 ### ~~Priority 5: Mechanosensing thresholds~~ DONE
 
@@ -121,7 +121,6 @@ All mechanosensing parameters now have submodel targets. Three new Hill coeffici
 | `IL6_50_M2` | 0.2 | nM | 0.7 | Recalibrated to match model IL-6 range. |
 | `IL6_50_iCAF` | 0.1 | nM | 0.7 | Autocrine feedback. |
 | `f_IL6_iCAF` | 3.0 | dimensionless | 0.7 | 4x fold-enhancement at saturating IL-6. |
-| `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | 1.0 | **HAS TARGET** — Bachem 1992 Table II. MFBLC produce 0.20 fmol/cell/d TGFb1. Derived prior median=1e-9 (~50x shift up). |
 | `k_vas_myCAF_sec` | 8.5e-6 | pg/(cell·day) | 1.0 | ~50% of M2 macrophage VEGF rate. |
 | `k_CCL5_sec_iCAF` | 1e-12 | nmol/(cell·day) | 0.7 | Estimated. |
 
@@ -161,7 +160,7 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | `k_PDGF_deg` | 5.0 | 1/day | 0.5 | PMID: 2167330 (t½ ~2-5h). |
 | `k_CXCL12_deg` | 2.0 | 1/day | 0.5 | Chemokine t½ 4-12h. |
 | `k_IL6_deg` | 10.0 | 1/day | 0.5 | Castell 1988 (t½ ~100 min). |
-| `PDGF_50_prolif` | 0.2 | nM | 0.7 | Set 2× PDGF_50; no source. |
+| `PDGF_50_prolif` | 0.2 | nM | 0.7 | **HAS TARGET** — Bachem 1993 Fig 7b. Confirms current value (~0.18 nM). |
 | `d_crit_APC` | 2.1 | μm | 0.5 | DCs more deformable; no arrest data. |
 
 ### IL-1 pathway (σ=0.5–1.0)
@@ -170,15 +169,15 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 |-----------|-------|-------|---|-------|
 | `k_IL1_sec` | 1e-12 | nmol/(cell·day) | 1.0 | Placeholder. Need PDAC cell line IL-1alpha ELISA. |
 | `k_IL1_deg` | 6.93 | 1/day | 0.5 | t½ ~2.4h; typical pro-inflammatory cytokine. |
-| `IL1_50` | 0.01 | nM | 1.0 | **HAS TARGET** — Ciminieri 2023 IL-6+CXCL8 dose-response. Posterior ~0.02 nM (20 pM). |
-| `n_IL1` | 1.0 | dimensionless | 0.7 | **NEW PARAM + HAS TARGET** — Ciminieri 2023. Posterior ~0.5 (sub-linear). |
 | `TGFb_50_IL1R1` | 0.07 | nM | 0.7 | Set equal to TGFb_50; needs independent constraint. |
+
+`IL1_50` and `n_IL1` now have submodel targets (see WITH table). `k_IL1_sec` and `k_IL1_deg` remain unconstrained.
 
 ### TGFb_50 split params (σ=0.7)
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `TGFb_50_CAF_act` | 0.07 | nM | 0.7 | SMAD activation dose-response needed. |
+| `TGFb_50_CAF_act` | 0.07 | nM | 0.7 | **HAS TARGET** — Bachem 1992 Fig 7b. Posterior ~0.05 nM. |
 | `TGFb_50_col_sec` | 0.07 | nM | 0.7 | Illsley 2000 fold-change may constrain. |
 
 ---
@@ -190,18 +189,19 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | ECM constitutive relations | 6 | 6 (100%) | 0 | 0 |
 | Collagen dynamics | 4 | 3 (75%) | 1 | 0 |
 | CAF carrying capacity | 4 | 1 (25%) | 3 | 0 |
-| CAF activation/interconversion | 7 | 1 (14%) | 4 | 2 |
-| CAF proliferation | 3 | 1 (33%) | 2 | 0 |
+| CAF activation/interconversion | 6 | 1 (17%) | 3 | 2 |
+| CAF proliferation | 3 | 2 (67%) | 1 | 0 |
 | CAF death | 4 | 1 (25%) | 3 | 0 |
-| Cytokine secretion/EC50 | 13 | 1 (8%) | 12 | 0 |
+| Cytokine secretion/EC50 | 12 | 1 (8%) | 11 | 0 |
 | IL-1 pathway | 5 | 2 (40%) | 3 | 0 |
-| TGFb EC50 split | 2 | 0 (0%) | 2 | 0 |
+| TGFb EC50 split | 2 | 1 (50%) | 1 | 0 |
 | Mechanosensing thresholds | 4 | 4 (100%) | 0 | 0 |
 | PSC encounter | 2 | 0 (0%) | 2 | 0 |
 | apCAF presentation | 4 | 0 (0%) | 4 | 0 |
 | Cell volumes | 4 | 0 (0%) | 4 | 0 |
-| Pore/stiffness (misc) | 2 | 0 (0%) | 2 | 0 |
-| **Total** | **64** | **20 (31%)** | **42 (66%)** | **2 (3%)** |
+| Degradation rates/EC50s (prev. fixed) | 5 | 1 (20%) | 4 | 0 |
+| Pore/stiffness (prev. fixed) | 2 | 0 (0%) | 2 | 0 |
+| **Total** | **67** | **22 (33%)** | **43 (64%)** | **2 (3%)** |
 
 All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category no longer exists — previously-fixed params were added with tight σ (0.3–0.5).
 
