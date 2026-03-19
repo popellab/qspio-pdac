@@ -6,6 +6,16 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-19 17:00 — IL1_50 submodel targets + full mechanosensing session wrap-up
+
+Extracted IL1_50 + n_IL1 targets from Ciminieri 2023 (Am J Respir Cell Mol Biol). MRC-5 lung fibroblasts treated with IL-1beta at 0.01, 0.1, 1 ng/mL (0.6, 5.7, 57 pM). Figure 2I qRT-PCR shows IL-6 saturates by 5.7 pM while CXCL8 still increases from 854→1250 fold between 5.7 and 57 pM — different apparent gene sensitivities but shared receptor EC50. Both targets give IL1_50 ~18-22 pM (current model: 10 pM), confirming the model is in the right ballpark. n_IL1 ~0.45-0.60 (sub-linear, like n_Texh and n_fib).
+
+Finding the right IL-1 dose-response paper took significant searching. Biffi 2019 only used 2 concentrations (no dose-response). Son 2021 (Sci Signal) studies NF-kB as a dose differentiator — fascinating but measures response to concentration *changes*, not absolute levels, making it incompatible with the model's static Hill function. Ciminieri 2023 was the right fit: 3 IL-1beta concentrations spanning the receptor Kd range with quantitative qRT-PCR readout. Broken y-axis in Figure 2I complicated digitization but the data is usable.
+
+**Full session summary:** 7 submodel targets extracted across 3 papers, constraining 6 QSP parameters (3 new Hill coefficients). Key finding: all three mechanosensing/signaling Hill functions (T cell stiffness, fibroblast stiffness, IL-1 signaling) show sub-linear Hill coefficients (n=0.3-0.6), meaning these pathways act as gradual rheostats rather than binary switches. This is a biologically meaningful correction — the previous n=1 default overstated the sharpness of all three responses. Also contributed a `derived_arithmetic` input type to the maple schema for traceable unit conversions.
+
+---
+
 ## 2026-03-19 15:30 — E_50_Texh submodel targets from Saitakis 2017 + new n_Texh parameter
 
 Extracted two submodel targets constraining the T cell mechanosensing Hill function (`H_stiff_Texh`) from Saitakis et al. 2017 (eLife). The paper measures IFNγ and TNFα production by human CD4+ T lymphoblasts on PA-gels of 3 stiffnesses (0.5, 6.4, 100 kPa) with TCR stimulation. Both cytokines show a graded dose-response — exactly the kind of data needed for a Hill function EC50.
