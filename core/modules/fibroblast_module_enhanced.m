@@ -201,7 +201,7 @@ addrule(model, 'H_pore_APC = 1 / (1 + (d_pore / d_crit_APC)^n_pore)', 'repeatedA
 %% Stiffness — mechanotransduction (replaces f_ECM_50_T_exh)
 % stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff
 % Exhaustion: H_stiff_Texh = stiffness^n_Texh / (E_50_Texh^n_Texh + stiffness^n_Texh)
-% Fibroblast activation: H_stiff_fib = stiffness / (E_50_fib + stiffness)
+% Fibroblast activation: H_stiff_fib = stiffness^n_fib / (E_50_fib^n_fib + stiffness^n_fib)
 
 p = addparameter(model,'E_ref',params.E_ref.Value,'ValueUnits','dimensionless', ...
     'Notes', 'Reference stiffness at phi_col_ref (~1 kPa, dimensionless)');
@@ -223,6 +223,10 @@ p = addparameter(model,'E_50_fib',params.E_50_fib.Value,'ValueUnits','dimensionl
     'Notes', 'Half-max stiffness for fibroblast mechanotransduction');
 p.UserData.Source = params.E_50_fib.Notes;
 
+p = addparameter(model,'n_fib',params.n_fib.Value,'ValueUnits','dimensionless', ...
+    'Notes', 'Hill coefficient for stiffness-mediated fibroblast activation');
+p.UserData.Source = params.n_fib.Notes;
+
 stiffness = addparameter(model,'stiffness',1.0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Tissue stiffness (kPa-scaled, dimensionless). Power law of collagen density.');
 addrule(model, 'stiffness = E_ref * (phi_collagen / phi_col_ref)^n_stiff', 'repeatedAssignment');
@@ -233,7 +237,7 @@ addrule(model, 'H_stiff_Texh = stiffness^n_Texh / (E_50_Texh^n_Texh + stiffness^
 
 H_stiff_fib = addparameter(model,'H_stiff_fib',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)');
-addrule(model, 'H_stiff_fib = stiffness / (E_50_fib + stiffness)', 'repeatedAssignment');
+addrule(model, 'H_stiff_fib = stiffness^n_fib / (E_50_fib^n_fib + stiffness^n_fib)', 'repeatedAssignment');
 
 % phi_col_50_Kmax: carrying capacity ECM barrier
 p = addparameter(model,'phi_col_50_Kmax',params.phi_col_50_Kmax.Value,...

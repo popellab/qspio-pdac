@@ -1877,8 +1877,13 @@ params.n_Texh.derivedFrom = {};
 
 params.E_50_fib.Value = 5.0;
 params.E_50_fib.Units = 'dimensionless';
-params.E_50_fib.Notes = 'Half-max stiffness for fibroblast activation via YAP/TAZ mechanotransduction (Liu 2015). ~5 kPa threshold.';
+params.E_50_fib.Notes = 'Half-max stiffness for fibroblast activation via YAP/TAZ mechanotransduction. Chang 2025 PDAC CAF YAP dose-response.';
 params.E_50_fib.derivedFrom = {};
+
+params.n_fib.Value = 1.0;
+params.n_fib.Units = 'dimensionless';
+params.n_fib.Notes = 'Hill coefficient for stiffness-mediated fibroblast activation (YAP/TAZ). Chang 2025 PDAC CAF data.';
+params.n_fib.derivedFrom = {};
 
 % Collagen molecular weight (legacy)
 params.collagen_MW.Value = 3e5;
