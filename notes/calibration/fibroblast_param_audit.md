@@ -10,7 +10,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 
 ---
 
-## Parameters WITH Submodel Targets (14 params)
+## Parameters WITH Submodel Targets (20 params)
 
 | Parameter | Value | Units | Target Source | Contraction |
 |-----------|-------|-------|---------------|-------------|
@@ -28,6 +28,12 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a | pending |
 | `k_myCAF_death` | 0.0165 | 1/day | Kisseleva 2012 (in vivo recovery) | ~0 |
 | `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | pending |
+| `E_50_Texh` | 4.0→4.5 | dimensionless | Saitakis 2017 (IFNg+TNFa vs stiffness, CD4 T cells) | -0.14 |
+| `n_Texh` | **1.0→0.33** | dimensionless | Saitakis 2017 (shared w/ E_50_Texh). **NEW PARAM** | 0.98 |
+| `E_50_fib` | 5.0→7.1 | dimensionless | Chang 2025 (YAP nuc/cyt in PDAC CAFs vs stiffness) | -0.75 |
+| `n_fib` | **1.0→0.33** | dimensionless | Chang 2025 (shared w/ E_50_fib). **NEW PARAM** | 0.98 |
+| `IL1_50` | 0.01→0.02 | nM | Ciminieri 2023 (IL-6+CXCL8 fold-change vs IL-1beta) | -2.9 |
+| `n_IL1` | **1.0→0.5** | dimensionless | Ciminieri 2023 (shared w/ IL1_50). **NEW PARAM** | 0.74–0.83 |
 
 ---
 
@@ -77,14 +83,9 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 **Target data found:** Bachem 1992 Table I gives BrdU% for MFBLC at 0/0.5/2/10% FCS (21-60%, mean+/-SD). Bachem 1993 Fig 4a gives cell count time course during activation. Both constrain k_myCAF_prolif. **Next:** Bachem 1993 Fig 7 has PDGF dose-response on MFBLC proliferation → could constrain `PDGF_50_prolif` (needs digitization).
 
-### Priority 5: Mechanosensing thresholds
+### ~~Priority 5: Mechanosensing thresholds~~ DONE
 
-| Parameter | Value | Units | σ | Notes |
-|-----------|-------|-------|---|-------|
-| `E_50_Texh` | 4.0 | dimensionless | 0.7 | T cell exhaustion vs substrate stiffness. No direct data. |
-| `E_50_fib` | 5.0 | dimensionless | 0.7 | YAP/TAZ activation threshold. Liu 2015 candidate. |
-
-**Target data:** Liu 2015 (YAP nuclear translocation vs stiffness in fibroblasts). Dupont 2011 (YAP/TAZ as mechanotransducers). For T cells: Saitakis 2017 (T cell activation vs substrate stiffness).
+All mechanosensing parameters now have submodel targets. Three new Hill coefficient parameters (n_Texh, n_fib, n_IL1) were added to the model — all show sub-linear response (n=0.3-0.6), meaning mechanosensing acts as a rheostat, not a binary switch. "Liu 2015" reference for E_50_fib was hallucinated; replaced with Chang 2025 (PDAC CAFs, exact indication match).
 
 ### Priority 6: PSC encounter / homeostasis
 
@@ -169,7 +170,8 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 |-----------|-------|-------|---|-------|
 | `k_IL1_sec` | 1e-12 | nmol/(cell·day) | 1.0 | Placeholder. Need PDAC cell line IL-1alpha ELISA. |
 | `k_IL1_deg` | 6.93 | 1/day | 0.5 | t½ ~2.4h; typical pro-inflammatory cytokine. |
-| `IL1_50` | 0.01 | nM | 1.0 | Basal EC50. Biffi 2019 used 20 ng/mL (~1.2 nM) in organoid assays. |
+| `IL1_50` | 0.01 | nM | 1.0 | **HAS TARGET** — Ciminieri 2023 IL-6+CXCL8 dose-response. Posterior ~0.02 nM (20 pM). |
+| `n_IL1` | 1.0 | dimensionless | 0.7 | **NEW PARAM + HAS TARGET** — Ciminieri 2023. Posterior ~0.5 (sub-linear). |
 | `TGFb_50_IL1R1` | 0.07 | nM | 0.7 | Set equal to TGFb_50; needs independent constraint. |
 
 ### TGFb_50 split params (σ=0.7)
@@ -192,14 +194,14 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | CAF proliferation | 3 | 1 (33%) | 2 | 0 |
 | CAF death | 4 | 1 (25%) | 3 | 0 |
 | Cytokine secretion/EC50 | 13 | 1 (8%) | 12 | 0 |
-| IL-1 pathway | 4 | 0 (0%) | 4 | 0 |
+| IL-1 pathway | 5 | 2 (40%) | 3 | 0 |
 | TGFb EC50 split | 2 | 0 (0%) | 2 | 0 |
-| Mechanosensing thresholds | 2 | 0 (0%) | 2 | 0 |
+| Mechanosensing thresholds | 4 | 4 (100%) | 0 | 0 |
 | PSC encounter | 2 | 0 (0%) | 2 | 0 |
 | apCAF presentation | 4 | 0 (0%) | 4 | 0 |
 | Cell volumes | 4 | 0 (0%) | 4 | 0 |
 | Pore/stiffness (misc) | 2 | 0 (0%) | 2 | 0 |
-| **Total** | **61** | **14 (23%)** | **45 (74%)** | **2 (3%)** |
+| **Total** | **64** | **20 (31%)** | **42 (66%)** | **2 (3%)** |
 
 All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category no longer exists — previously-fixed params were added with tight σ (0.3–0.5).
 
@@ -209,6 +211,12 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 - `k_myCAF_prolif` — Bachem 1992 Table I BrdU incorporation
 - `k_TGFb_sec_myCAF` — Bachem 1992 Table II TGFbeta1 production rate
 
+**New submodel targets added 2026-03-19:**
+- `E_50_Texh` + `n_Texh` (new param) — Saitakis 2017 IFNg + TNFa vs stiffness in CD4 T cells
+- `E_50_fib` + `n_fib` (new param) — Chang 2025 YAP nuc/cyt in PDAC CAFs vs stiffness
+- `IL1_50` + `n_IL1` (new param) — Ciminieri 2023 IL-6 + CXCL8 fold-change vs IL-1beta in MRC-5
+- All three Hill coefficients are sub-linear (n=0.3-0.6): mechanosensing is rheostat-like, not switch-like
+
 ---
 
 ## Next Steps: Literature Targets to Find
@@ -216,9 +224,9 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 ### Tier 1 — High impact, data available or in hand
 
 1. ~~**Elyada 2019 CAF ratios**~~ DONE — active calibration targets in `baseline_no_treatment/` (Ogawa 2021 primary).
-2. **Biffi 2019 organoid IL-1alpha concentration** → constrains IL1_50 (20 ng/mL = ~1.2 nM used in assays).
-3. **Liu 2015 / Dupont 2011 YAP nuclear translocation vs stiffness** → constrains E_50_fib.
-4. **Saitakis 2017 T cell activation vs substrate stiffness** → constrains E_50_Texh.
+2. ~~**Biffi 2019 organoid IL-1alpha concentration**~~ Biffi only has 2 concentrations (no dose-response). IL1_50 constrained instead by Ciminieri 2023.
+3. ~~**Liu 2015 / Dupont 2011 YAP nuclear translocation vs stiffness**~~ "Liu 2015" was hallucinated. E_50_fib constrained by Chang 2025 (PDAC CAFs).
+4. ~~**Saitakis 2017 T cell activation vs substrate stiffness**~~ DONE — E_50_Texh + n_Texh from IFNg/TNFa dose-response.
 5. ~~**PSC proliferation with PDGF**~~ DONE (Bachem 1992 Table I → k_myCAF_prolif). **Next:** Bachem 1993 Fig 7 PDGF dose-response → `PDGF_50_prolif` (needs digitization).
 6. **Bachem 1993 Fig 7 — PDGF dose-response on MFBLC** → `PDGF_50_prolif`. PDGF(BB) at 2/10/20 ng/ml. Direct Hill fit. Paper in hand, needs digitization.
 7. **Bachem 1992 Fig 7b — TGFb1-accelerated activation** → `TGFb_50_CAF_act`. Three-condition alpha-SMA time course (control vs TGFb1 vs aMFBcM). Paper in hand, needs digitization.
