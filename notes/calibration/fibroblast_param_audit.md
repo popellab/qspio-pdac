@@ -227,9 +227,9 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 2. ~~**Biffi 2019 organoid IL-1alpha concentration**~~ Biffi only has 2 concentrations (no dose-response). IL1_50 constrained instead by Ciminieri 2023.
 3. ~~**Liu 2015 / Dupont 2011 YAP nuclear translocation vs stiffness**~~ "Liu 2015" was hallucinated. E_50_fib constrained by Chang 2025 (PDAC CAFs).
 4. ~~**Saitakis 2017 T cell activation vs substrate stiffness**~~ DONE — E_50_Texh + n_Texh from IFNg/TNFa dose-response.
-5. ~~**PSC proliferation with PDGF**~~ DONE (Bachem 1992 Table I → k_myCAF_prolif). **Next:** Bachem 1993 Fig 7 PDGF dose-response → `PDGF_50_prolif` (needs digitization).
-6. **Bachem 1993 Fig 7 — PDGF dose-response on MFBLC** → `PDGF_50_prolif`. PDGF(BB) at 2/10/20 ng/ml. Direct Hill fit. Paper in hand, needs digitization.
-7. **Bachem 1992 Fig 7b — TGFb1-accelerated activation** → `TGFb_50_CAF_act`. Three-condition alpha-SMA time course (control vs TGFb1 vs aMFBcM). Paper in hand, needs digitization.
+5. ~~**PSC proliferation with PDGF**~~ DONE (Bachem 1992 Table I → k_myCAF_prolif).
+6. ~~**Bachem 1993 Fig 7 — PDGF dose-response on MFBLC**~~ DONE → `PDGF_50_prolif` extracted and validated.
+7. ~~**Bachem 1992 Fig 7b — TGFb1-accelerated activation**~~ DONE → `TGFb_50_CAF_act` extracted and validated.
 
 ### Tier 2 — Moderate impact, data may exist
 
