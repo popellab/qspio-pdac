@@ -1625,13 +1625,6 @@ params.gamma_T_cabozantinib.Notes = "PMID: 29687244,PMID: 27139820 (estimated)";
 params.gamma_LN_cabozantinib.Value = 0.0024;
 params.gamma_LN_cabozantinib.Units = "dimensionless";
 params.gamma_LN_cabozantinib.Notes = "Estimated";
-%% PDGF module
-% Degradation rate of PDGF
-params.k_PDGF_deg.Value = 3.84;
-params.k_PDGF_deg.Units = '1/day';
-params.k_PDGF_deg.Notes = 'Hao et al. 10.1073/pnas.1413970111';
-% NOTE: PDGF_50 is defined in the enhanced fibroblast module section (~line 1776)
-% Old Hao et al. value of 0.6 nM removed to avoid silent overwrite.
 %% fibroblast module
 % fibroblast recruitment due to tumor expansion in the tumor compartment
 params.k_psc_encounter.Value = 1e6;
@@ -1712,23 +1705,11 @@ params.f_stroma_max.Units = 'dimensionless';
 params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Logistic term: (1 - aPSC_total/(f_stroma_max*C_total)). At f=3, allows up to 3:1 CAF:cancer ratio. PDAC stroma 50-80% by volume; typical CAF:cancer ratio 1-5:1.';
 params.f_stroma_max.derivedFrom = {};
 
-% PDGF secretion by cancer cells (PSC activator)
-params.k_PDGF_sec.Value = 2e-11;
-params.k_PDGF_sec.Units = 'nanomolarity*liter/(cell*day)';
-params.k_PDGF_sec.Notes = 'Estimated from typical growth factor secretion rates. Cancer cells are major PDGF source in PDAC.';
-% PDGF degradation/clearance rate
-params.k_PDGF_deg.Value = 5.0;
-params.k_PDGF_deg.Units = '1/day';
-params.k_PDGF_deg.Notes = 'Based on PDGF-BB half-life ~2-5 hours in plasma (PMID: 2167330).';
-% EC50 for PDGF-driven PSC activation
-params.PDGF_50.Value = 0.1;
-params.PDGF_50.Units = 'nanomolarity';
-params.PDGF_50.Notes = 'Typical PDGFR signaling EC50. Synergizes with TGF-beta for PSC activation. NEEDS CALIBRATION.';
-% EC50 for PDGF-driven aPSC proliferation
-params.PDGF_50_prolif.Value = 0.2;
-params.PDGF_50_prolif.Units = 'nanomolarity';
-params.PDGF_50_prolif.Notes = 'May require higher PDGF concentration for proliferation vs activation. NEEDS CALIBRATION.';
-% TGF-β secretion by myCAFs (major source in PDAC, creates positive feedback loop)
+% PDGF parameters removed — PDGF species eliminated from model.
+% PDGF-BB is matrix-bound (retention motif) and constitutively present
+% in PDAC TME. See DEVLOG 2026-03-20 for rationale.
+
+% TGF-beta secretion by myCAFs (major source in PDAC, creates positive feedback loop)
 params.k_TGFb_sec_myCAF.Value = 2e-11;
 params.k_TGFb_sec_myCAF.Units = 'nanomolarity*liter/(cell*day)';
 params.k_TGFb_sec_myCAF.Notes = 'TGF-β secretion by myCAFs. myCAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Was k_TGFb_sec_apsc. (Calon 2015 PMID: 25957691; Pickup 2013 PMID: 24060861). NEEDS CALIBRATION.';

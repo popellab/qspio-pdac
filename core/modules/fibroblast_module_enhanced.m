@@ -49,8 +49,11 @@ collagen = addspecies(model.Compartment(3),'collagen',0,'InitialAmountUnits','mi
         'Primary structural ECM component driving desmoplasia. ' ...
         'Determines pore size (immune exclusion) and stiffness (mechanotransduction).']);
 
-PDGF = addspecies(model.Compartment(3),'PDGF',0,'InitialAmountUnits','nanomolarity');
-    set(PDGF,'Notes','Platelet-derived growth factor in tumor compartment. Key activator of PSCs and driver of CAF proliferation.');
+% PDGF species removed: PDGF-BB is matrix-bound (retention motif) and acts
+% as a local paracrine signal, not a freely diffusing cytokine. The Hill
+% functions H_PDGF were removed from activation and proliferation reactions
+% because PDGF is constitutively present in the PDAC TME at saturating
+% levels. See DEVLOG 2026-03-20 for rationale.
 
 CXCL12 = addspecies(model.Compartment(3),'CXCL12',0,'InitialAmountUnits','nanomolarity');
     set(CXCL12,'Notes','CXCL12/SDF-1 chemokine secreted by iCAFs. Major T cell exclusion mechanism in PDAC via CXCR4 signaling (Elyada 2019, Ogawa 2021).');
@@ -293,22 +296,8 @@ p = addparameter(model,'vol_apCAFcell',params.vol_apCAFcell.Value,'ValueUnits',p
 p.UserData.Source = params.vol_apCAFcell.Notes;
     p.UserData.derivedFrom = params.vol_apCAFcell.derivedFrom;
 
-% PDGF parameters
-k_PDGF_sec = addparameter(model,'k_PDGF_sec',params.k_PDGF_sec.Value,'ValueUnits',params.k_PDGF_sec.Units, 'Notes', 'PDGF secretion rate by cancer cells');
-k_PDGF_sec.UserData.Source = params.k_PDGF_sec.Notes;
-    k_PDGF_sec.UserData.derivedFrom = params.k_PDGF_sec.derivedFrom;
-
-k_PDGF_deg = addparameter(model,'k_PDGF_deg',params.k_PDGF_deg.Value,'ValueUnits',params.k_PDGF_deg.Units, 'Notes', 'PDGF degradation rate');
-k_PDGF_deg.UserData.Source = params.k_PDGF_deg.Notes;
-    k_PDGF_deg.UserData.derivedFrom = params.k_PDGF_deg.derivedFrom;
-
-PDGF_50 = addparameter(model,'PDGF_50',params.PDGF_50.Value,'ValueUnits',params.PDGF_50.Units, 'Notes', 'EC50 for PDGF-driven PSC activation');
-PDGF_50.UserData.Source = params.PDGF_50.Notes;
-    PDGF_50.UserData.derivedFrom = params.PDGF_50.derivedFrom;
-
-PDGF_50_prolif = addparameter(model,'PDGF_50_prolif',params.PDGF_50_prolif.Value,'ValueUnits',params.PDGF_50_prolif.Units, 'Notes', 'EC50 for PDGF-driven CAF proliferation');
-PDGF_50_prolif.UserData.Source = params.PDGF_50_prolif.Notes;
-    PDGF_50_prolif.UserData.derivedFrom = params.PDGF_50_prolif.derivedFrom;
+% PDGF parameters removed (species, secretion, degradation, EC50s).
+% See DEVLOG 2026-03-20 for rationale.
 
 % CXCL12 parameters (iCAF-derived, Elyada 2019, Ogawa 2021)
 p = addparameter(model,'k_CXCL12_sec_iCAF',params.k_CXCL12_sec_iCAF.Value,'ValueUnits',params.k_CXCL12_sec_iCAF.Units, 'Notes', 'CXCL12 secretion rate by iCAFs');
@@ -433,18 +422,18 @@ reaction = addreaction(model,'null -> V_T.qPSC');
 
 %% Activation: qPSC -> iCAF/myCAF/apCAF
 % TGFb drives myCAF; IL-1 (from cancer cells) drives iCAF
-% PDGF required for both myCAF and iCAF activation
-% apCAF activation is constitutive (not dependent on TGFb/PDGF/IL-1)
+% PDGF assumed constitutively saturating in PDAC TME (matrix-bound, see DEVLOG)
+% apCAF activation is constitutive (not dependent on TGFb/IL-1)
 
 % qPSC -> myCAF (TGFb-driven, Biffi 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))');
-    set(reaction,'Notes','PSC activation to myCAF (TGFb + PDGF driven, Biffi 2019)');
+    set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))');
+    set(reaction,'Notes','PSC activation to myCAF (TGFb-driven, Biffi 2019)');
 
 % qPSC -> iCAF (IL-1-driven, enhanced by IL-6 autocrine feedback)
 reaction = addreaction(model,'V_T.qPSC -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*H_IL1_eff*(V_T.PDGF/(PDGF_50 + V_T.PDGF))*(1 + f_IL6_iCAF*H_IL6_iCAF)');
-    set(reaction,'Notes','PSC activation to iCAF (IL-1-driven + PDGF + IL-6 feedback)');
+    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*H_IL1_eff*(1 + f_IL6_iCAF*H_IL6_iCAF)');
+    set(reaction,'Notes','PSC activation to iCAF (IL-1-driven + IL-6 feedback)');
 
 % qPSC -> apCAF (constitutive low rate, Elyada 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.apCAF');
@@ -463,25 +452,27 @@ reaction = addreaction(model,'V_T.myCAF -> V_T.iCAF');
     set(reaction,'ReactionRate','k_myCAF_to_iCAF*V_T.myCAF*H_IL1_eff*(1 + f_IL6_iCAF*H_IL6_iCAF)');
     set(reaction,'Notes','myCAF->iCAF interconversion (IL-1-driven + IL-6 feedback)');
 
-%% Proliferation (PDGF-driven, logistic, shared carrying capacity)
+%% Proliferation (logistic, shared carrying capacity)
 % Shared stromal carrying capacity: K_stroma = f_stroma_max * C_total
 % All CAF subtypes (aPSC_total = iCAF + myCAF + apCAF) compete for the same niche.
 % Scales with cancer cell count — stroma exists because cancer cells recruit it.
+% PDGF Hill function removed — proliferation rates represent effective in vivo rates
+% at physiological PDGF levels (which are constitutively saturating in PDAC TME).
 
 % myCAF proliferation (carrying capacity = cancer-dependent + stiffness-dependent niche)
 reaction = addreaction(model,'null -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
-    set(reaction,'Notes','myCAF proliferation: PDGF-driven, logistic capacity = cancer paracrine + stiffness niche');
+    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
+    set(reaction,'Notes','myCAF proliferation: logistic capacity = cancer paracrine + stiffness niche');
 
 % iCAF proliferation
 reaction = addreaction(model,'null -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
-    set(reaction,'Notes','iCAF proliferation: PDGF-driven, logistic capacity = cancer paracrine + stiffness niche');
+    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
+    set(reaction,'Notes','iCAF proliferation: logistic capacity = cancer paracrine + stiffness niche');
 
 % apCAF proliferation (lower rate)
 reaction = addreaction(model,'null -> V_T.apCAF');
-    set(reaction,'ReactionRate','k_apCAF_prolif*V_T.apCAF*(V_T.PDGF/(PDGF_50_prolif + V_T.PDGF))*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
-    set(reaction,'Notes','apCAF proliferation: PDGF-driven, logistic capacity = cancer paracrine + stiffness niche (Elyada 2019)');
+    set(reaction,'ReactionRate','k_apCAF_prolif*V_T.apCAF*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))');
+    set(reaction,'Notes','apCAF proliferation: logistic capacity = cancer paracrine + stiffness niche (Elyada 2019)');
 
 %% Death reactions
 
@@ -539,17 +530,7 @@ reaction = addreaction(model,'V_T.collagen -> null');
     set(reaction,'ReactionRate','(k_col_deg + k_MMP_M1 * V_T.Mac_M1 / V_T) * V_T.collagen');
     set(reaction,'Notes','Collagen degradation: constitutive turnover + M1 macrophage MMP activity');
 
-%% PDGF Dynamics
-
-% PDGF secretion by cancer cells
-reaction = addreaction(model,'null -> V_T.PDGF');
-    set(reaction,'ReactionRate','k_PDGF_sec*C_total');
-    set(reaction,'Notes','PDGF secretion by cancer cells');
-
-% PDGF degradation
-reaction = addreaction(model,'V_T.PDGF -> null');
-    set(reaction,'ReactionRate','k_PDGF_deg*V_T.PDGF*V_T');
-    set(reaction,'Notes','PDGF degradation in tumor');
+% PDGF dynamics removed (species not modeled, see DEVLOG 2026-03-20)
 
 %% CXCL12 Dynamics (T cell exclusion, iCAF-derived per Elyada 2019/Ogawa 2021)
 

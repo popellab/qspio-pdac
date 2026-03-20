@@ -10,7 +10,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 
 ---
 
-## Parameters WITH Submodel Targets (22 params)
+## Parameters WITH Submodel Targets (24 params, excluding 1 removed)
 
 | Parameter | Value | Units | Target Source | Contraction |
 |-----------|-------|-------|---------------|-------------|
@@ -28,7 +28,9 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a | pending |
 | `k_myCAF_death` | 0.0165 | 1/day | Kisseleva 2012 (in vivo recovery) | ~0 |
 | `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | pending |
-| `PDGF_50_prolif` | 0.2→0.18 | nM | Bachem 1993 Fig 7b (PDGF dose-response on MFBLC) | confirms |
+| ~~`PDGF_50_prolif`~~ | ~~0.2→0.18~~ | ~~nM~~ | ~~Bachem 1993 Fig 7b~~ | **REMOVED** — PDGF species eliminated from model |
+| `k_CXCL12_sec_iCAF` | 1e-10→6.3e-10 | nM·L/(cell·day) | Saiman 2013 + Ene-Obong 2013 (2 targets) | -3.9 |
+| `k_IL1_sec` | 1e-12→4.2e-11 | nmol/(cell·day) | Tjomsland 2013 (PC013 ELISA) | -254 |
 | `TGFb_50_CAF_act` | 0.07→0.05 | nM | Bachem 1992 Fig 7b (paired +/-TGFb1 activation ODE) | pending |
 | `E_50_Texh` | 4.0→4.5 | dimensionless | Saitakis 2017 (IFNg+TNFa vs stiffness, CD4 T cells) | -0.14 |
 | `n_Texh` | **1.0→0.33** | dimensionless | Saitakis 2017 (shared w/ E_50_Texh). **NEW PARAM** | 0.98 |
@@ -111,9 +113,9 @@ All mechanosensing parameters now have submodel targets. Three new Hill coeffici
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_PDGF_sec` | 2e-11 | nM·L/(cell·day) | 1.0 | Estimated, no source. |
-| `PDGF_50` | 0.1 | nM | 1.2 | PDGFR activation EC50. |
-| `k_CXCL12_sec_iCAF` | 1e-10 | nM·L/(cell·day) | 1.2 | Elyada 2019, Ogawa 2021. |
+| ~~`k_PDGF_sec`~~ | — | — | — | **REMOVED** — PDGF species eliminated. Matrix-bound, not freely diffusing. See DEVLOG 2026-03-20. |
+| ~~`PDGF_50`~~ | — | — | — | **REMOVED** — PDGF Hill function removed from activation reactions. |
+| `k_CXCL12_sec_iCAF` | 1e-10 | nM·L/(cell·day) | 1.2 | **HAS 2 TARGETS** — Saiman 2013 (proxy, median=2.3e-9) + Ene-Obong 2013 (exact, median=6.3e-10). Both >current. |
 | `k_CXCL12_sec_cancer` | 5e-11 | nM·L/(cell·day) | 1.2 | Feig 2013. |
 | `CXCL12_50_Texcl` | 2.0 | nM | 1.2 | Critical for immune desert phenotype. |
 | `k_IL6_sec_iCAF` | 4e-11 | nM·L/(cell·day) | 0.7 | Elyada 2019, Mace 2018. |
@@ -167,7 +169,7 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_IL1_sec` | 1e-12 | nmol/(cell·day) | 1.0 | Placeholder. Need PDAC cell line IL-1alpha ELISA. |
+| `k_IL1_sec` | 1e-12 | nmol/(cell·day) | 1.0 | **HAS TARGET** — Tjomsland 2013 PC013 supernatant ELISA. Posterior median=4.2e-11, ~42x higher. |
 | `k_IL1_deg` | 6.93 | 1/day | 0.5 | t½ ~2.4h; typical pro-inflammatory cytokine. |
 | `TGFb_50_IL1R1` | 0.07 | nM | 0.7 | Set equal to TGFb_50; needs independent constraint. |
 
@@ -192,16 +194,16 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | CAF activation/interconversion | 6 | 1 (17%) | 3 | 2 |
 | CAF proliferation | 3 | 2 (67%) | 1 | 0 |
 | CAF death | 4 | 1 (25%) | 3 | 0 |
-| Cytokine secretion/EC50 | 12 | 1 (8%) | 11 | 0 |
-| IL-1 pathway | 5 | 2 (40%) | 3 | 0 |
+| Cytokine secretion/EC50 | 10 | 2 (20%) | 8 | 0 |
+| IL-1 pathway | 5 | 3 (60%) | 2 | 0 |
 | TGFb EC50 split | 2 | 1 (50%) | 1 | 0 |
 | Mechanosensing thresholds | 4 | 4 (100%) | 0 | 0 |
 | PSC encounter | 2 | 0 (0%) | 2 | 0 |
 | apCAF presentation | 4 | 0 (0%) | 4 | 0 |
 | Cell volumes | 4 | 0 (0%) | 4 | 0 |
-| Degradation rates/EC50s (prev. fixed) | 5 | 1 (20%) | 4 | 0 |
+| Degradation rates/EC50s (prev. fixed) | 3 | 0 (0%) | 3 | 0 |
 | Pore/stiffness (prev. fixed) | 2 | 0 (0%) | 2 | 0 |
-| **Total** | **67** | **22 (33%)** | **43 (64%)** | **2 (3%)** |
+| **Total** | **63** | **24 (38%)** | **37 (59%)** | **2 (3%)** |
 
 All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category no longer exists — previously-fixed params were added with tight σ (0.3–0.5).
 
@@ -210,6 +212,11 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 - `k_myCAF_death` — Kisseleva 2012 in vivo recovery dynamics
 - `k_myCAF_prolif` — Bachem 1992 Table I BrdU incorporation
 - `k_TGFb_sec_myCAF` — Bachem 1992 Table II TGFbeta1 production rate
+
+**New submodel targets added 2026-03-20:**
+- `k_CXCL12_sec_iCAF` (deriv001) — Saiman 2013 JS1 hepatic stellate cell CXCL12 ELISA time course (0-96h). Posterior median=2.34e-9 nM·L/(cell·day), 23x higher than current 1e-10. Also constrains `k_CXCL12_deg` (posterior 1.33/day vs prior 2.0/day).
+- `k_CXCL12_sec_iCAF` (deriv002) — Ene-Obong 2013 primary PDAC aPSC CXCL12 ELISA (n=7 patients, exact indication). Posterior median=6.29e-10, 6.3x higher than current. Cell count/volume as nuisance params. Joint inference with deriv001 will compose the two estimates.
+- `k_IL1_sec` — Tjomsland 2013 PC013 human PDAC supernatant IL-1alpha ELISA (48h steady-state). Posterior median=4.2e-11 nmol/(cell·day), 42x higher than placeholder 1e-12. Also constrains `k_IL1_deg` (posterior 2.59/day vs prior 6.93/day). Exact indication match, low translation sigma (0.38).
 
 **New submodel targets added 2026-03-19:**
 - `E_50_Texh` + `n_Texh` (new param) — Saitakis 2017 IFNg + TNFa vs stiffness in CD4 T cells
@@ -234,8 +241,8 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 ### Tier 2 — Moderate impact, data may exist
 
 8. **PDGF secretion by PDAC cell lines** (ELISA) → constrains k_PDGF_sec.
-9. **CXCL12 ELISA in PDAC conditioned media** → constrains k_CXCL12_sec_iCAF.
-10. **IL-1alpha ELISA from PDAC cell lines** → constrains k_IL1_sec.
+9. ~~**CXCL12 ELISA in PDAC conditioned media**~~ DONE — Saiman 2013 JS1 HSC time course (proxy: hepatic stellate). Posterior median 2.34e-9, 23× higher than current 1e-10.
+10. ~~**IL-1alpha ELISA from PDAC cell lines**~~ DONE — Tjomsland 2013 PC013 supernatant (exact indication, human primary). Posterior median 4.2e-11, 42x higher than placeholder 1e-12.
 11. **Pre/post neoadjuvant therapy stromal fraction** → constrains k_MMP_M1 jointly with k_col_deg.
 12. **Kisseleva 2012 apoptosis snapshot** (2.6+/-0.7% caspase-3+) → independent `k_myCAF_death` constraint.
 13. **Kisseleva 2012 adoptive transfer** (38x reactivation of iHSCs vs qHSCs) → ratio constraint on activation rates.
