@@ -1665,22 +1665,23 @@ params.k_myCAF_to_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 % death rate of normal fibroblast in tumor compartment
 params.k_qpsc_death.Value = 0.0165;
 params.k_qpsc_death.Units = '1/day';
-params.k_qpsc_death.Notes = '(Hao 2015, PMID: 25225370)';
+params.k_qpsc_death.Notes = 'qPSC death rate. Constrained via hierarchical group (partial pooling from Kisseleva 2012 k_myCAF_death target).';
+params.k_qpsc_death.derivedFrom = {};
 
 %% CAF Subtype Death Rates
 params.k_iCAF_death.Value = 0.0165;
 params.k_iCAF_death.Units = '1/day';
-params.k_iCAF_death.Notes = 'iCAF death rate, inherits from k_apsc_death (Hao 2015, PMID: 25225370).';
-params.k_iCAF_death.derivedFrom = {'Hao 2015, PMID: 25225370'};
+params.k_iCAF_death.Notes = 'iCAF death rate. Constrained via hierarchical group (partial pooling from Kisseleva 2012 k_myCAF_death target).';
+params.k_iCAF_death.derivedFrom = {};
 
 params.k_myCAF_death.Value = 0.0165;
 params.k_myCAF_death.Units = '1/day';
-params.k_myCAF_death.Notes = 'myCAF death rate, inherits from k_apsc_death (Hao 2015, PMID: 25225370).';
-params.k_myCAF_death.derivedFrom = {'Hao 2015, PMID: 25225370'};
+params.k_myCAF_death.Notes = 'myCAF death rate. Kisseleva 2012 (10.1073/pnas.1201840109) HSC recovery from CCl4 fibrosis.';
+params.k_myCAF_death.derivedFrom = {'Kisseleva 2012, DOI: 10.1073/pnas.1201840109'};
 
 params.k_apCAF_death.Value = 0.0165;
 params.k_apCAF_death.Units = '1/day';
-params.k_apCAF_death.Notes = 'apCAF death rate. Aligned with iCAF/myCAF — no biological justification for differential CAF subtype turnover.';
+params.k_apCAF_death.Notes = 'apCAF death rate. Constrained via hierarchical group (partial pooling from Kisseleva 2012 k_myCAF_death target).';
 params.k_apCAF_death.derivedFrom = {};
 
 %% CAF Subtype Proliferation Rates

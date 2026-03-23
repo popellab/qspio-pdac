@@ -1,6 +1,6 @@
 # Fibroblast Module Parameter Audit
 
-Date: 2026-03-18 (updated 2026-03-23)
+Date: 2026-03-18 (updated 2026-03-24)
 
 Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For each: current value, whether it has a submodel target, whether it's in `pdac_priors.csv`, and calibration status.
 
@@ -77,13 +77,13 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 **Target data:** Needs paired pre/post therapy biopsy collagen + immune infiltration data. FOLFIRINOX pre/post most available; Zheng 2022 if stromal fraction measured.
 
-### Priority 4: CAF proliferation rates
+### Priority 4: CAF proliferation rates — partially addressed
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_apCAF_prolif` | 0.05 | 1/day | 1.0 | Elyada 2019 apCAF fraction maintained by low proliferation. |
+| `k_apCAF_prolif` | 0.05 | 1/day | 1.0 | Elyada 2019 apCAF fraction maintained by low proliferation. Now in hierarchical group `CAF_prolif_rates` (delta_mu=-0.4, biased lower). |
 
-`k_myCAF_prolif` and `k_iCAF_prolif` now have submodel targets (see WITH table). `PDGF_50_prolif` was removed with PDGF species.
+`k_myCAF_prolif` and `k_iCAF_prolif` now have submodel targets (see WITH table). `k_apCAF_prolif` has no direct target but benefits from partial pooling via the `CAF_prolif_rates` hierarchical group. `PDGF_50_prolif` was removed with PDGF species.
 
 ### ~~Priority 5: Mechanosensing thresholds~~ DONE
 
@@ -98,16 +98,16 @@ All mechanosensing parameters now have submodel targets. Three new Hill coeffici
 
 **Target data:** Sudo 2009 (PMID: 19289585) PSC density in normal vs chronic pancreatitis pancreas. Could extract as SubmodelTarget if quantitative density data available.
 
-### Priority 7: CAF death rates
+### ~~Priority 7: CAF death rates~~ ADDRESSED (hierarchical group)
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_qpsc_death` | 0.0165 | 1/day | 0.5 | Hao 2015 PMID: 25225370 |
-| `k_iCAF_death` | 0.0165 | 1/day | 0.5 | Same source, all subtypes identical. |
+| `k_qpsc_death` | 0.0165 | 1/day | 0.5 | ~~Hao 2015 PMID: 25225370~~ **Citation invalid** — paper is a renal fibrosis math model, not pancreatic biology. Now constrained via hierarchical group. |
+| `k_iCAF_death` | 0.0165 | 1/day | 0.5 | Hierarchical group (partial pooling from k_myCAF_death target). |
 | `k_myCAF_death` | 0.0165 | 1/day | 0.5 | **HAS TARGET** — Kisseleva 2012 in vivo recovery. Derived prior median=0.0168/day, confirms current value. |
-| `k_apCAF_death` | 0.0165 | 1/day | 0.5 | No source — aligned with others. |
+| `k_apCAF_death` | 0.0165 | 1/day | 0.5 | Hierarchical group (partial pooling from k_myCAF_death target). |
 
-**Target data found:** Kisseleva 2012 tracks MFB disappearance during 30-day recovery from CCl4 fibrosis. Alpha-SMA+ cells go from 8+/-1.5% to ~0%. Total HSC from 14.3+/-1.5% to 5.6+/-1.8%. Derived prior confirms current value. **Also available:** apoptosis snapshot (2.6+/-0.7% caspase-3+ at day 7) could provide independent constraint.
+**Resolved via hierarchical parameter group** (`parameter_groups.yaml`, group `CAF_death_rates`). All four death rates share a latent base rate with per-member deviations. The Kisseleva 2012 target anchors k_myCAF_death; the other three shrink toward the group mean via partial pooling. Biological ordering encoded in delta priors: qPSC biased lower (quiescent cells are long-lived, delta_mu=-0.5), myCAF biased slightly lower (apoptosis-resistant via BCL-XL/XIAP, delta_mu=-0.2), iCAF and apCAF centered on group mean. The Hao 2015 citation (PMID: 25225370) was found to be invalid — it's a mathematical model of renal interstitial fibrosis, not pancreatic biology.
 
 ### Priority 8: Cytokine dynamics (secretion + EC50s)
 
