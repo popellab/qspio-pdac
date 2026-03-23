@@ -320,21 +320,12 @@ calibration:
     units: 1/day
   - name: TGFb_50_CAF_act
     units: nanomolarity
-  - name: PDGF_50
-    units: nanomolarity
   - name: tgfb_basal_culture
     units: nanomolarity
     nuisance: true
     prior:
       distribution: lognormal
       mu: -6.9
-      sigma: 1.5
-  - name: pdgf_basal_culture
-    units: nanomolarity
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: -4.6
       sigma: 1.5
 
   forward_model:
@@ -347,30 +338,25 @@ calibration:
       constrains TGFb_50_CAF_act (fold-acceleration from exogenous TGFbeta1).
     submodel_rationale: |
       Matches the full QSP model's activation reaction:
-      rate = k_act * TGFb/(TGFb_50_CAF_act + TGFb) * PDGF/(PDGF_50 + PDGF)
-      Both conditions share the same PDGF Hill (no exogenous PDGF added).
-      Basal TGFb and PDGF in 10% FCS are nuisance parameters shared with
-      the Bachem 1993 activation target (same culture system).
+      rate = k_act * TGFb/(TGFb_50_CAF_act + TGFb)
+      PDGF was removed from the model (matrix-bound, not freely diffusing;
+      see DEVLOG 2026-03-20). Basal TGFb in 10% FCS is a nuisance parameter.
     code: |
       def ode(t, y, params, inputs):
           Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
           k_act = params['k_psc_activation_myCAF']
           ec50_tgfb = params['TGFb_50_CAF_act']
-          ec50_pdgf = params['PDGF_50']
           tgfb_basal = params['tgfb_basal_culture']
-          pdgf = params['pdgf_basal_culture']
           tgfb_exog = inputs['tgfb1_conc_exogenous']
-          # PDGF Hill (same for both conditions)
-          h_pdgf = pdgf / (ec50_pdgf + pdgf)
           # TGFb Hill for control vs +TGFbeta1
           h_tgfb_ctrl = tgfb_basal / (ec50_tgfb + tgfb_basal)
           h_tgfb_treat = (tgfb_basal + tgfb_exog) / (ec50_tgfb + tgfb_basal + tgfb_exog)
           # Control condition
-          dQ_ctrl = -k_act * h_tgfb_ctrl * h_pdgf * Q_ctrl
-          dA_ctrl = k_act * h_tgfb_ctrl * h_pdgf * Q_ctrl
+          dQ_ctrl = -k_act * h_tgfb_ctrl * Q_ctrl
+          dA_ctrl = k_act * h_tgfb_ctrl * Q_ctrl
           # TGFbeta1 condition
-          dQ_tgfb = -k_act * h_tgfb_treat * h_pdgf * Q_tgfb
-          dA_tgfb = k_act * h_tgfb_treat * h_pdgf * Q_tgfb
+          dQ_tgfb = -k_act * h_tgfb_treat * Q_tgfb
+          dA_tgfb = k_act * h_tgfb_treat * Q_tgfb
           return [dQ_ctrl, dA_ctrl, dQ_tgfb, dA_tgfb]
     state_variables:
     - name: Q_ctrl

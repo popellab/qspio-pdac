@@ -6,6 +6,20 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-23 23:30 — Hierarchical parameter groups + inference pipeline fixes
+
+Added hierarchical parameter groups to maple's submodel inference pipeline. The motivation: many QSP parameters represent "the same biological process in different cell types" (e.g., CAF subtype death rates, TGFb EC50s across cell types) but have no individual literature constraints. Instead of leaving them fully independent, partial pooling via a random-effects structure lets data-rich parameters inform data-poor siblings.
+
+**Implementation (maple):** New `parameter_groups.py` schema — `ParameterGroupsConfig` with `ParameterGroup` objects declaring members, between-member SD (tau), and optional per-member delta priors for biological ordering. The NumPyro model samples `k_base ~ LogNormal(mu, sigma)`, `tau ~ HalfNormal(sigma_tau)`, `delta_i ~ Normal(mu_i, sigma_i)`, then `k_i = k_base * exp(delta_i)`. Key design decision: `base_prior` is optional in the YAML — when omitted, it's derived at runtime from the CSV priors of the group members (mean of log-space mu, max of sigma). This keeps `pdac_priors.csv` as the single source of truth. Groups live in `parameter_groups.yaml` alongside the submodel targets, not inside target YAMLs, because groupings are prior structure (not likelihood) and can include parameters with no targets at all.
+
+**7 groups defined (21 params):** CAF death rates (4, with qPSC biased lower and myCAF slightly lower for apoptosis resistance), CAF proliferation rates (3), TGFb EC50 fibroblast (3, tight tau=0.25 — same receptor on same cell), TGFb EC50 immune (4), IL-6 EC50s (3), naive T death rates (2, very tight tau=0.2), CXCL12 secretion rates (2). 15 tests (13 schema + 2 integration with JAX/NumPyro MCMC), all passing.
+
+**Bug fixes along the way:** (1) Removed stale PDGF_50 references from `TGFb_50_CAF_act_PDAC_deriv001` and `k_psc_activation_PDAC_deriv002` — PDGF was removed from the model in the 2026-03-20 commit but these target forward models still had PDGF Hill functions. (2) Discovered that `Hao 2015 (PMID: 25225370)`, cited as the source for all CAF death rates, is actually a renal fibrosis mathematical model paper — not pancreatic biology at all. The 0.0165/day value was transplanted from a kidney fibroblast turnover parameter. The hierarchical group structure now provides the appropriate constraint instead. (3) Fixed JAX `pmap` + diffrax closure conversion bug (`RESULTS<traced>` vs `RESULTS<unknown>`) by switching to `chain_method="vectorized"` (uses vmap instead of pmap). This is specific to Apple Silicon virtual CPU devices. (4) Added JAX persistent compilation cache (`~/.cache/maple/jax_compilation_cache/`), reduced diffrax `max_steps` 16384→512, and enabled `dense_mass=True` for NUTS to reduce leapfrog steps in the correlated 65-parameter space.
+
+**Inference comparison run:** Joint inference with 34 targets, 65 params (21 in 7 hierarchical groups), 98 likelihood terms runs successfully. Compilation takes ~4 min on first run (cached thereafter), sampling at ~1-2 it/s with 31-63 leapfrog steps. The 6 custom_ode targets using diffrax dominate the per-step cost. Future optimization: 3 of the 6 ODE targets have analytical solutions (TGFb_50_CAF_act is pure first-order Q→A, CXCL12 secretion is exponential growth + linear accumulation, CAF proliferation is Richards logistic). Converting these to algebraic forward models would halve the diffrax calls. This requires either splitting multi-condition targets into separate YAMLs or adding an `entry_inputs` mechanism to the error model schema — deferred for now.
+
+---
+
 ## 2026-03-23 18:00 — CAF proliferation + interconversion submodel targets from Biffi 2019
 
 Shifted strategy from single-parameter algebraic targets to time-course ODE targets using digitized proliferation curves from Biffi et al. 2019 (Cancer Discov). This paper is the primary reference for our iCAF/myCAF interconversion model but was previously annotated as "qualitative only" — turns out the CellTiter-Glo proliferation assays contain rich kinetic data when modeled properly.

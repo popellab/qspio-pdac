@@ -114,7 +114,7 @@ test_nivolumab_module
 │   └── single_patient_validation.m
 ├── parameters/         # PDAC parameter files and distributions
 ├── scenarios/          # Treatment scenario YAML configurations
-├── calibration_targets/ # Extracted calibration target YAMLs by scenario + submodel targets
+├── calibration_targets/ # Calibration target YAMLs by scenario + submodel targets + parameter groups
 ├── workflows/          # Python SBI/inference, sensitivity, and diagnostic workflows
 ├── notes/              # Working notes, changelog, and planning documents
 ├── presentations/      # Marp markdown slides for lab meetings

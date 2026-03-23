@@ -209,7 +209,8 @@ run scripts/PSA_analyze_patients
 - `parameters/*.m` - PDAC parameter files
 - `parameters/pdac_priors.csv` - Base prior distributions for SBI (read-only master — matches `parameters_PDAC.m` defaults; submodel target posteriors are composed at runtime, not baked in)
 - `calibration_targets/reference_values.yaml` - Shared physical constants (cell diameters, molecular weights, tissue densities) for calibration target unit conversions
-- `calibration_targets/submodel_targets/*.yaml` - IsolatedSystemTarget YAMLs (8 targets: EC50_GMCSF, k_APC_mature_ID, k_IL2_deg, k_NK_kill, rho_Th_max, ECM_density, APC0_cDC1_T, TGFb_50_APC, f_stroma_max)
+- `calibration_targets/submodel_targets/*.yaml` - SubmodelTarget YAMLs (34 targets) constraining individual QSP parameters via in vitro/ex vivo data
+- `calibration_targets/submodel_targets/parameter_groups.yaml` - Hierarchical parameter groups for partial pooling in Bayesian inference (7 groups, 21 params). Groups of related parameters (e.g., CAF subtype death rates) share a latent base rate with per-member deviations. Members with submodel target data get pulled by observations; members without data shrink toward the group mean. `base_prior` is optional — when omitted, derived at runtime from CSV priors (recommended to avoid duplication).
 - `notes/calibration/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
 - `tests/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations

@@ -358,23 +358,12 @@ calibration:
     units: 1/day
   - name: TGFb_50_CAF_act
     units: nanomolarity
-  - name: PDGF_50
-    units: nanomolarity
-  - name: PDGF_50_prolif
-    units: nanomolarity
   - name: tgfb_basal_culture
     units: nanomolarity
     nuisance: true
     prior:
       distribution: lognormal
       mu: -6.9
-      sigma: 1.5
-  - name: pdgf_basal_culture
-    units: nanomolarity
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: -4.6
       sigma: 1.5
 
   forward_model:
@@ -386,27 +375,23 @@ calibration:
       concurrent proliferation, matching both observables simultaneously.
     submodel_rationale: |
       Matches the full QSP model's activation and proliferation reactions:
-      activation = k_act * TGFb/(TGFb_50_CAF_act + TGFb) * PDGF/(PDGF_50 + PDGF)
-      proliferation = k_pro * PDGF/(PDGF_50_prolif + PDGF) * logistic
-      Basal TGFb and PDGF in 10% FCS culture are nuisance parameters.
+      activation = k_act * TGFb/(TGFb_50_CAF_act + TGFb)
+      proliferation = k_pro * A * (1 - total/K)
+      PDGF was removed from the model (matrix-bound, not freely diffusing;
+      see DEVLOG 2026-03-20). Basal TGFb in 10% FCS culture is a nuisance parameter.
     code: |
       def ode(t, y, params, inputs):
           Q, A = y
           k_act = params['k_psc_activation_myCAF']
           k_pro = params['k_myCAF_prolif']
           ec50_tgfb = params['TGFb_50_CAF_act']
-          ec50_pdgf_act = params['PDGF_50']
-          ec50_pdgf_pro = params['PDGF_50_prolif']
           tgfb = params['tgfb_basal_culture']
-          pdgf = params['pdgf_basal_culture']
           K = inputs['carrying_capacity']
           h_tgfb = tgfb / (ec50_tgfb + tgfb)
-          h_pdgf_act = pdgf / (ec50_pdgf_act + pdgf)
-          h_pdgf_pro = pdgf / (ec50_pdgf_pro + pdgf)
           total = Q + A
           logistic = 1 - total / K
-          dQ = -k_act * h_tgfb * h_pdgf_act * Q
-          dA = k_act * h_tgfb * h_pdgf_act * Q + k_pro * h_pdgf_pro * A * logistic
+          dQ = -k_act * h_tgfb * Q
+          dA = k_act * h_tgfb * Q + k_pro * A * logistic
           return [dQ, dA]
     state_variables:
     - name: Q
@@ -618,16 +603,15 @@ calibration:
       state_variables: [Q, A]
 
   identifiability_notes: |
-    Seven parameters (5 QSP + 2 nuisance) from 10 observations. The intrinsic
+    Four parameters (3 QSP + 1 nuisance) from 10 observations. The intrinsic
     rates k_psc_activation_myCAF and k_myCAF_prolif are identified from the
-    time course shapes, while the Hill EC50s (TGFb_50_CAF_act, PDGF_50,
-    PDGF_50_prolif) modulate the effective rates via the nuisance basal
-    concentrations. Individual EC50s are weakly identified from this single-
-    condition experiment but are strongly constrained by their own dedicated
-    targets (Bachem 1992 Fig 7b for TGFb_50, Bachem 1993 Fig 7 for PDGF_50_prolif).
-    Joint inference across all targets resolves the degeneracies. The nuisance
-    parameters (tgfb_basal_culture, pdgf_basal_culture) are shared by name
-    with the Bachem 1992 TGFb_50_CAF_act target (same 10% FCS culture system).
+    time course shapes, while TGFb_50_CAF_act modulates the effective
+    activation rate via the nuisance basal TGFb concentration. TGFb_50_CAF_act
+    is weakly identified from this single-condition experiment but is strongly
+    constrained by its own dedicated target (Bachem 1992 Fig 7b). Joint
+    inference across all targets resolves the degeneracies. The nuisance
+    parameter tgfb_basal_culture is shared by name with the Bachem 1992
+    TGFb_50_CAF_act target (same 10% FCS culture system).
 
 source_relevance:
   indication_match: proxy
