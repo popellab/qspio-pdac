@@ -159,7 +159,7 @@ The antigen release function (`antigen_rate.m`) searches for killing reactions b
 
 See `notes/model/model_additions_ranked.md` (Implementation Audit section) for full details.
 
-See `notes/calibration/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add. See `notes/calibration/fibroblast_param_audit.md` for complete fibroblast module parameter coverage (10/61 have submodel targets, all 49 non-computed params in priors).
+See `notes/calibration/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add. See `notes/calibration/fibroblast_param_audit.md` for complete fibroblast module parameter coverage (27/63 have submodel targets, all non-computed params in priors).
 
 ## PDAC Model Integration
 

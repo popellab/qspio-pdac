@@ -1,0 +1,12 @@
+## Figure 5H: Proliferation of PSCs in Matrigel +/- organoid CM +/- TGFb
+## Source: Biffi et al. 2019, Figure 5H (main paper, page 32)
+## Y-axis: cell viability (arbitrary luminescence units)
+## X-axis: days
+## Error bars: mean +/- SD, n=5 technical replicates
+## Digitized via WebPlotDigitizer
+day,ctrl_mean,ctrl_sd,CM_mean,CM_sd,CM_TGFb_mean,CM_TGFb_sd
+1,63636,3788,65909,12879,63636,6061
+2,68939,5303,97727,8333,128788,3788
+3,78030,3788,155303,32576,203030,22727
+4,66667,4545,167424,3788,237121,6818
+5,83333,5303,281818,15909,401515,16667

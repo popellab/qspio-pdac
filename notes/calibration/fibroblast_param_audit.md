@@ -1,6 +1,6 @@
 # Fibroblast Module Parameter Audit
 
-Date: 2026-03-18 (updated 2026-03-19)
+Date: 2026-03-18 (updated 2026-03-23)
 
 Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For each: current value, whether it has a submodel target, whether it's in `pdac_priors.csv`, and calibration status.
 
@@ -10,7 +10,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 
 ---
 
-## Parameters WITH Submodel Targets (24 params, excluding 1 removed)
+## Parameters WITH Submodel Targets (27 params, excluding 1 removed)
 
 | Parameter | Value | Units | Target Source | Contraction |
 |-----------|-------|-------|---------------|-------------|
@@ -38,6 +38,9 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `n_fib` | **1.0→0.33** | dimensionless | Chang 2025 (shared w/ E_50_fib). **NEW PARAM** | 0.98 |
 | `IL1_50` | 0.01→0.02 | nM | Ciminieri 2023 (IL-6+CXCL8 fold-change vs IL-1beta) | -2.9 |
 | `n_IL1` | **1.0→0.5** | dimensionless | Ciminieri 2023 (shared w/ IL1_50). **NEW PARAM** | 0.74–0.83 |
+| `k_iCAF_prolif` | 0.10 | 1/day | Biffi 2019 Fig S6K (CellTiter-Glo 5-day time course) | 0.10 |
+| `k_iCAF_to_myCAF` | 0.1 | 1/day | Biffi 2019 Fig 5H (two-state iCAF↔myCAF ODE) | -0.18 |
+| `k_myCAF_to_iCAF` | 0.05 | 1/day | Biffi 2019 Fig 5H (shared, weakly constrained) | 0.10 |
 
 ---
 
@@ -49,14 +52,12 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_iCAF_to_myCAF` | 0.1 | 1/day | 1.0 | Biffi 2019 qualitative only. ~24-48h myofibroblast timescale. |
-| `k_myCAF_to_iCAF` | 0.05 | 1/day | 0.7 | Biffi 2019 qualitative only. |
 | `k_psc_activation_iCAF` | 0.2 | 1/day | 1.0 | Base rate before IL-6 amplification. No direct constraint yet. |
 | `k_psc_activation_apCAF` | 0.01 | 1/day | 1.0 | Elyada 2019 apCAF ~2-5%. |
 
 **Calibration target coverage:** Elyada 2019 KPC flow cytometry ratios (44:45:10) already extracted as calibration targets (Ogawa 2021 primary, `baseline_no_treatment/`). These constrain the steady-state equilibrium of all activation/interconversion/death rates jointly via the full model. `k_psc_activation_myCAF` additionally constrained by Bachem 1993 submodel target (see WITH table).
 
-**Remaining gaps:** `k_iCAF_to_myCAF`, `k_myCAF_to_iCAF` have no direct kinetic data — Biffi 2019 shows 24h reversion with JAK inhibitor but no rate constants. `k_psc_activation_iCAF` has no direct constraint (no IL-1-driven activation assay with time course). These are constrained indirectly via the CAF ratio calibration targets.
+**Remaining gaps:** `k_psc_activation_iCAF` has no direct constraint (no IL-1-driven activation assay with time course). `k_psc_activation_apCAF` likewise unconstrained. Both are constrained indirectly via the CAF ratio calibration targets. `k_iCAF_to_myCAF` and `k_myCAF_to_iCAF` now have submodel targets from Biffi 2019 Fig 5H (two-state ODE).
 
 ### Priority 2: Coupled equilibrium params
 
@@ -80,10 +81,9 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_iCAF_prolif` | 0.10 | 1/day | 1.0 | Set slightly lower than myCAF. No direct data. |
 | `k_apCAF_prolif` | 0.05 | 1/day | 1.0 | Elyada 2019 apCAF fraction maintained by low proliferation. |
 
-`k_myCAF_prolif` now has submodel targets (see WITH table). `PDGF_50_prolif` also extracted (Bachem 1993 Fig 7).
+`k_myCAF_prolif` and `k_iCAF_prolif` now have submodel targets (see WITH table). `PDGF_50_prolif` was removed with PDGF species.
 
 ### ~~Priority 5: Mechanosensing thresholds~~ DONE
 
@@ -180,7 +180,7 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
 | `TGFb_50_CAF_act` | 0.07 | nM | 0.7 | **HAS TARGET** — Bachem 1992 Fig 7b. Posterior ~0.05 nM. |
-| `TGFb_50_col_sec` | 0.07 | nM | 0.7 | Illsley 2000 fold-change may constrain. |
+| `TGFb_50_col_sec` | 0.07 | nM | 0.7 | Illsley 2000 has only 1 TGFb concentration (1 ng/mL) — cannot determine EC50 from single dose. Need TGFb dose-response on collagen secretion (McAnulty 1991?). |
 
 ---
 
@@ -244,8 +244,8 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 9. ~~**CXCL12 ELISA in PDAC conditioned media**~~ DONE — Saiman 2013 JS1 HSC time course (proxy: hepatic stellate). Posterior median 2.34e-9, 23× higher than current 1e-10.
 10. ~~**IL-1alpha ELISA from PDAC cell lines**~~ DONE — Tjomsland 2013 PC013 supernatant (exact indication, human primary). Posterior median 4.2e-11, 42x higher than placeholder 1e-12.
 11. **Pre/post neoadjuvant therapy stromal fraction** → constrains k_MMP_M1 jointly with k_col_deg.
-12. **Kisseleva 2012 apoptosis snapshot** (2.6+/-0.7% caspase-3+) → independent `k_myCAF_death` constraint.
-13. **Kisseleva 2012 adoptive transfer** (38x reactivation of iHSCs vs qHSCs) → ratio constraint on activation rates.
+12. ~~**Kisseleva 2012 apoptosis snapshot**~~ SKIP — 2.6+/-0.7% caspase-3+ at day 7 measures transient immune-mediated killing during fibrosis resolution, not constitutive k_myCAF_death. Would conflict with deriv001 (full 30-day recovery trajectory).
+13. ~~**Kisseleva 2012 adoptive transfer**~~ SKIP — 38x iHSC vs qHSC reactivation requires an iHSC/iCAF compartment not in current model. Valuable for future model extension (CAF reversion/memory).
 
 ### Tier 3 — Low impact or thin literature
 
