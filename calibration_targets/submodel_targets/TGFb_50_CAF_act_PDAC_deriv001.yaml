@@ -329,70 +329,45 @@ calibration:
       sigma: 1.5
 
   forward_model:
-    type: custom_ode
+    type: algebraic
+    formula: |
+      alpha_SMA_fraction(t, condition) = 1 - exp(-k_act * H_TGFb(condition) * t)
+      where H_TGFb = TGFb / (EC50 + TGFb), with TGFb = basal (ctrl) or basal + exogenous (treat).
+      Analytical solution of dQ/dt = -k*H*Q with Q+A = const (no death/proliferation).
     data_rationale: |
       Paired time courses (control vs +TGFbeta1) of alpha-SMA% during stellate
-      cell activation. The same ODE is run for both conditions; the TGFbeta
-      concentration differs. The control condition constrains k_psc_activation_myCAF
-      (base rate modulated by basal TGFbeta and PDGF). The TGFbeta1 condition
-      constrains TGFb_50_CAF_act (fold-acceleration from exogenous TGFbeta1).
+      cell activation. Pure first-order Q->A conversion: the activated fraction
+      is 1 - exp(-k*H*t). Analytical solution replaces the ODE for faster inference.
     submodel_rationale: |
       Matches the full QSP model's activation reaction:
       rate = k_act * TGFb/(TGFb_50_CAF_act + TGFb)
       PDGF was removed from the model (matrix-bound, not freely diffusing;
       see DEVLOG 2026-03-20). Basal TGFb in 10% FCS is a nuisance parameter.
     code: |
-      def ode(t, y, params, inputs):
-          Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
+      def compute(params, inputs):
           k_act = params['k_psc_activation_myCAF']
-          ec50_tgfb = params['TGFb_50_CAF_act']
+          ec50 = params['TGFb_50_CAF_act']
           tgfb_basal = params['tgfb_basal_culture']
           tgfb_exog = inputs['tgfb1_conc_exogenous']
-          # TGFb Hill for control vs +TGFbeta1
-          h_tgfb_ctrl = tgfb_basal / (ec50_tgfb + tgfb_basal)
-          h_tgfb_treat = (tgfb_basal + tgfb_exog) / (ec50_tgfb + tgfb_basal + tgfb_exog)
-          # Control condition
-          dQ_ctrl = -k_act * h_tgfb_ctrl * Q_ctrl
-          dA_ctrl = k_act * h_tgfb_ctrl * Q_ctrl
-          # TGFbeta1 condition
-          dQ_tgfb = -k_act * h_tgfb_treat * Q_tgfb
-          dA_tgfb = k_act * h_tgfb_treat * Q_tgfb
-          return [dQ_ctrl, dA_ctrl, dQ_tgfb, dA_tgfb]
-    state_variables:
-    - name: Q_ctrl
-      units: dimensionless
-      initial_condition:
-        input_ref: seeding_density_e5_per_cm2
-        rationale: |
-          Initial quiescent cells. Value is 0.08 (x10^5 cells/cm^2).
-          The ODE operates in these raw units; observables are fractions
-          so the absolute scale cancels out.
-    - name: A_ctrl
-      units: dimensionless
-      initial_condition:
-        value: 0.0
-        rationale: "No activated cells at t=0."
-    - name: Q_tgfb
-      units: dimensionless
-      initial_condition:
-        input_ref: seeding_density_e5_per_cm2
-        rationale: "Same starting population in TGFbeta1 condition."
-    - name: A_tgfb
-      units: dimensionless
-      initial_condition:
-        value: 0.0
-        rationale: "No activated cells at t=0."
-    independent_variable:
-      name: time
-      units: day
-      span: [0, 16]
+          h_ctrl = tgfb_basal / (ec50 + tgfb_basal)
+          h_treat = (tgfb_basal + tgfb_exog) / (ec50 + tgfb_basal + tgfb_exog)
+          # Return all 8 predictions as a dict keyed by condition_day
+          return {
+              'ctrl_4': 1 - np.exp(-k_act * h_ctrl * 4),
+              'ctrl_7': 1 - np.exp(-k_act * h_ctrl * 7),
+              'ctrl_11': 1 - np.exp(-k_act * h_ctrl * 11),
+              'ctrl_16': 1 - np.exp(-k_act * h_ctrl * 16),
+              'treat_4': 1 - np.exp(-k_act * h_treat * 4),
+              'treat_7': 1 - np.exp(-k_act * h_treat * 7),
+              'treat_11': 1 - np.exp(-k_act * h_treat * 11),
+              'treat_16': 1 - np.exp(-k_act * h_treat * 16),
+          }
 
   error_model:
   # Control alpha-SMA fraction at 4 time points
   - name: ctrl_asma_day4
     units: dimensionless
     uses_inputs: [ctrl_asma_day4_mean, ctrl_asma_day4_sd, n_experiments]
-    evaluation_points: [4]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -403,15 +378,11 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            total = Q_ctrl + A_ctrl
-            return A_ctrl / total
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['ctrl_4']
 
   - name: ctrl_asma_day7
     units: dimensionless
     uses_inputs: [ctrl_asma_day7_mean, ctrl_asma_day7_sd, n_experiments]
-    evaluation_points: [7]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -422,14 +393,11 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_ctrl / (Q_ctrl + A_ctrl)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['ctrl_7']
 
   - name: ctrl_asma_day11
     units: dimensionless
     uses_inputs: [ctrl_asma_day11_mean, ctrl_asma_day11_sd, n_experiments]
-    evaluation_points: [11]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -440,14 +408,11 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_ctrl / (Q_ctrl + A_ctrl)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['ctrl_11']
 
   - name: ctrl_asma_day16
     units: dimensionless
     uses_inputs: [ctrl_asma_day16_mean, ctrl_asma_day16_sd, n_experiments]
-    evaluation_points: [16]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -458,15 +423,12 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_ctrl / (Q_ctrl + A_ctrl)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['ctrl_16']
 
   # TGFbeta1 alpha-SMA fraction at 4 time points
   - name: tgfb_asma_day4
     units: dimensionless
     uses_inputs: [tgfb_asma_day4_mean, tgfb_asma_day4_sd, n_experiments]
-    evaluation_points: [4]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -477,14 +439,11 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_tgfb / (Q_tgfb + A_tgfb)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['treat_4']
 
   - name: tgfb_asma_day7
     units: dimensionless
     uses_inputs: [tgfb_asma_day7_mean, tgfb_asma_day7_sd, n_experiments]
-    evaluation_points: [7]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -495,14 +454,11 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_tgfb / (Q_tgfb + A_tgfb)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['treat_7']
 
   - name: tgfb_asma_day11
     units: dimensionless
     uses_inputs: [tgfb_asma_day11_mean, tgfb_asma_day11_sd, n_experiments]
-    evaluation_points: [11]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -513,14 +469,11 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_tgfb / (Q_tgfb + A_tgfb)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['treat_11']
 
   - name: tgfb_asma_day16
     units: dimensionless
     uses_inputs: [tgfb_asma_day16_mean, tgfb_asma_day16_sd, n_experiments]
-    evaluation_points: [16]
     sample_size_input: n_experiments
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -531,9 +484,7 @@ calibration:
       type: custom
       code: |
         def compute(t, y, y_start):
-            Q_ctrl, A_ctrl, Q_tgfb, A_tgfb = y
-            return A_tgfb / (Q_tgfb + A_tgfb)
-      state_variables: [Q_ctrl, A_ctrl, Q_tgfb, A_tgfb]
+            return y['treat_16']
 
   identifiability_notes: |
     Two parameters jointly identified from 8 observations (4 time points x 2
