@@ -1,0 +1,13 @@
+## Figure S6B: Proliferation of PSCs in Matrigel +/- TGFb
+## Source: Biffi et al. 2019, Supplementary Figure S6B
+## Y-axis: cell viability (arbitrary luminescence units)
+## X-axis: days
+## Error bars: mean +/- SD, n=5 technical replicates
+## Digitized via WebPlotDigitizer
+day,no_tgfb_mean,no_tgfb_sd,with_tgfb_mean,with_tgfb_sd
+1,85326,2717,85870,6522
+2,81522,10326,97283,10326
+3,83696,1087,120652,4348
+4,79891,5435,160326,11957
+5,94565,11413,232609,19022
+6,105435,12500,271739,27717

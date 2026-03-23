@@ -24,14 +24,14 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `f_col_basal` | 0.5→0.566 | dimensionless | Illsley 2000 (TGFb fold-change) | 0.34 |
 | `k_col_deg` | 0.007→0.0038 | 1/day | Decaris 2015 (hepatic collagen FSR) | 0.99 |
 | `f_stroma_max` | 3.0→1.44 | dimensionless | Torphy 2018 (autopsy stromal fraction) | 0.80 |
-| `k_psc_activation_myCAF` | 0.4 | 1/day | Bachem 1993 Fig 4a (joint ODE w/ k_myCAF_prolif) | pending |
-| `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a | pending |
+| `k_psc_activation_myCAF` | 0.4 | 1/day | Bachem 1993 Fig 4a + Biffi 2019 Fig S6B (qPSC+TGFb activation ODE) | 0.23 |
+| `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a + Biffi 2019 S6K+5H+S6B (3 targets) | 0.40–0.64 |
 | `k_myCAF_death` | 0.0165 | 1/day | Kisseleva 2012 (in vivo recovery) | ~0 |
-| `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | pending |
+| `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | validated |
 | ~~`PDGF_50_prolif`~~ | ~~0.2→0.18~~ | ~~nM~~ | ~~Bachem 1993 Fig 7b~~ | **REMOVED** — PDGF species eliminated from model |
 | `k_CXCL12_sec_iCAF` | 1e-10→6.3e-10 | nM·L/(cell·day) | Saiman 2013 + Ene-Obong 2013 (2 targets) | -3.9 |
 | `k_IL1_sec` | 1e-12→4.2e-11 | nmol/(cell·day) | Tjomsland 2013 (PC013 ELISA) | -254 |
-| `TGFb_50_CAF_act` | 0.07→0.05 | nM | Bachem 1992 Fig 7b (paired +/-TGFb1 activation ODE) | pending |
+| `TGFb_50_CAF_act` | 0.07→0.05 | nM | Bachem 1992 Fig 7b + Biffi 2019 5H+S6B (shared, weakly constrained) | validated |
 | `E_50_Texh` | 4.0→4.5 | dimensionless | Saitakis 2017 (IFNg+TNFa vs stiffness, CD4 T cells) | -0.14 |
 | `n_Texh` | **1.0→0.33** | dimensionless | Saitakis 2017 (shared w/ E_50_Texh). **NEW PARAM** | 0.98 |
 | `E_50_fib` | 5.0→7.1 | dimensionless | Chang 2025 (YAP nuc/cyt in PDAC CAFs vs stiffness) | -0.75 |
