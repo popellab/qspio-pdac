@@ -486,13 +486,16 @@ calibration:
       sigma: 0.5
 
   forward_model:
-    type: custom_ode
+    type: algebraic
+    formula: |
+      Richards logistic: x(t) = K / (1 + ((K/x0)^n - 1) * exp(-k*n*(t-t0)))^(1/n)
+      Three independent subtypes evaluated at days 2-5 (t0=1).
     data_rationale: |
       CellTiter-Glo proliferation time courses over 5 days for three distinct
       CAF phenotypes cultured in isolation. Each population grows independently
       under its own conditions with no interconversion between states. The
       logistic saturation visible in the myCAF curve at day 5 constrains the
-      well carrying capacity.
+      well carrying capacity. Analytical Richards logistic solution replaces ODE.
     submodel_rationale: |
       In the full QSP model, k_iCAF_prolif and k_myCAF_prolif are the maximal
       proliferation rate constants for each CAF subtype, gated by a shared
@@ -504,44 +507,34 @@ calibration:
       determines steady-state CAF subtype composition independently of in vivo
       carrying capacity.
     code: |
-      def ode(t, y, params, inputs):
-          q, i, m = y
+      def compute(params, inputs):
           k_q = params['k_qPSC_prolif']
           k_i = params['k_iCAF_prolif']
           k_m = params['k_myCAF_prolif']
           K = params['K_well']
           n = params['n_logistic']
-          dq = k_q * q * (1 - (q / K) ** n)
-          di = k_i * i * (1 - (i / K) ** n)
-          dm = k_m * m * (1 - (m / K) ** n)
-          return [dq, di, dm]
-    state_variables:
-    - name: q
-      units: dimensionless
-      initial_condition:
-        input_ref: qPSC_day1_mean
-        rationale: "Day 1 CellTiter-Glo luminescence for quiescent PSCs"
-    - name: i
-      units: dimensionless
-      initial_condition:
-        input_ref: iCAF_day1_mean
-        rationale: "Day 1 CellTiter-Glo luminescence for iCAFs"
-    - name: m
-      units: dimensionless
-      initial_condition:
-        input_ref: myCAF_day1_mean
-        rationale: "Day 1 CellTiter-Glo luminescence for myCAFs"
-    independent_variable:
-      name: time
-      units: day
-      span: [1, 5]
+          q0 = inputs['qPSC_day1_mean']
+          i0 = inputs['iCAF_day1_mean']
+          m0 = inputs['myCAF_day1_mean']
+
+          def richards(x0, k, t):
+              # x(t) = K / (1 + ((K/x0)^n - 1) * exp(-k*n*t))^(1/n)
+              ratio = (K / x0) ** n
+              return K / (1 + (ratio - 1) * np.exp(-k * n * t)) ** (1 / n)
+
+          # t is days since day 1 (t0=1)
+          result = {}
+          for dt, day in [(1, 2), (2, 3), (3, 4), (4, 5)]:
+              result[f'q_{day}'] = richards(q0, k_q, dt)
+              result[f'i_{day}'] = richards(i0, k_i, dt)
+              result[f'm_{day}'] = richards(m0, k_m, dt)
+          return result
 
   error_model:
   # ---- qPSC timepoints ----
   - name: qPSC_day2
     units: dimensionless
     uses_inputs: [qPSC_day2_mean, qPSC_day2_sd, n_tech_replicates]
-    evaluation_points: [2]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -550,13 +543,14 @@ calibration:
           sd = inputs['qPSC_day2_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [q]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['q_2']
 
   - name: qPSC_day3
     units: dimensionless
     uses_inputs: [qPSC_day3_mean, qPSC_day3_sd, n_tech_replicates]
-    evaluation_points: [3]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -565,13 +559,14 @@ calibration:
           sd = inputs['qPSC_day3_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [q]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['q_3']
 
   - name: qPSC_day4
     units: dimensionless
     uses_inputs: [qPSC_day4_mean, qPSC_day4_sd, n_tech_replicates]
-    evaluation_points: [4]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -580,13 +575,14 @@ calibration:
           sd = inputs['qPSC_day4_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [q]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['q_4']
 
   - name: qPSC_day5
     units: dimensionless
     uses_inputs: [qPSC_day5_mean, qPSC_day5_sd, n_tech_replicates]
-    evaluation_points: [5]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -595,14 +591,15 @@ calibration:
           sd = inputs['qPSC_day5_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [q]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['q_5']
 
   # ---- iCAF timepoints ----
   - name: iCAF_day2
     units: dimensionless
     uses_inputs: [iCAF_day2_mean, iCAF_day2_sd, n_tech_replicates]
-    evaluation_points: [2]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -611,13 +608,14 @@ calibration:
           sd = inputs['iCAF_day2_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [i]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['i_2']
 
   - name: iCAF_day3
     units: dimensionless
     uses_inputs: [iCAF_day3_mean, iCAF_day3_sd, n_tech_replicates]
-    evaluation_points: [3]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -626,13 +624,14 @@ calibration:
           sd = inputs['iCAF_day3_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [i]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['i_3']
 
   - name: iCAF_day4
     units: dimensionless
     uses_inputs: [iCAF_day4_mean, iCAF_day4_sd, n_tech_replicates]
-    evaluation_points: [4]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -641,13 +640,14 @@ calibration:
           sd = inputs['iCAF_day4_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [i]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['i_4']
 
   - name: iCAF_day5
     units: dimensionless
     uses_inputs: [iCAF_day5_mean, iCAF_day5_sd, n_tech_replicates]
-    evaluation_points: [5]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -656,14 +656,15 @@ calibration:
           sd = inputs['iCAF_day5_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [i]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['i_5']
 
   # ---- myCAF timepoints ----
   - name: myCAF_day2
     units: dimensionless
     uses_inputs: [myCAF_day2_mean, myCAF_day2_sd, n_tech_replicates]
-    evaluation_points: [2]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -672,13 +673,14 @@ calibration:
           sd = inputs['myCAF_day2_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [m]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['m_2']
 
   - name: myCAF_day3
     units: dimensionless
     uses_inputs: [myCAF_day3_mean, myCAF_day3_sd, n_tech_replicates]
-    evaluation_points: [3]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -687,13 +689,14 @@ calibration:
           sd = inputs['myCAF_day3_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [m]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['m_3']
 
   - name: myCAF_day4
     units: dimensionless
     uses_inputs: [myCAF_day4_mean, myCAF_day4_sd, n_tech_replicates]
-    evaluation_points: [4]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -702,13 +705,14 @@ calibration:
           sd = inputs['myCAF_day4_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [m]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['m_4']
 
   - name: myCAF_day5
     units: dimensionless
     uses_inputs: [myCAF_day5_mean, myCAF_day5_sd, n_tech_replicates]
-    evaluation_points: [5]
     sample_size_input: n_tech_replicates
     observation_code: |
       def derive_observation(inputs, sample_size, rng, n_bootstrap):
@@ -717,8 +721,10 @@ calibration:
           sd = inputs['myCAF_day5_sd']
           return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size), n_bootstrap)
     observable:
-      type: identity
-      state_variables: [m]
+      type: custom
+      code: |
+        def compute(t, y, y_start):
+            return y['m_5']
 
   identifiability_notes: |
     k_iCAF_prolif and k_myCAF_prolif are well-identified from the exponential
