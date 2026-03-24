@@ -123,7 +123,7 @@ All mechanosensing parameters now have submodel targets. Three new Hill coeffici
 | `IL6_50_M2` | 0.2 | nM | 0.7 | Recalibrated to match model IL-6 range. |
 | `IL6_50_iCAF` | 0.1 | nM | 0.7 | IL-6 proxy for LIF/JAK/STAT3 feedback (Biffi 2019 S4B-D: IL-6 KO no effect; LIF is actual mediator). Not extractable as submodel target. |
 | `f_IL6_iCAF` | 3.0 | dimensionless | 0.7 | 4x fold at saturating signal. IL-6 proxy for LIF. Constrained indirectly by iCAF density targets. |
-| `k_vas_myCAF_sec` | 8.5e-6 | pg/(cell·day) | 1.0 | ~50% of M2 macrophage VEGF rate. |
+| `k_vas_myCAF_sec` | 8.5e-6 | pg/(cell·day) | 1.0 | **HAS TARGET** — Erkan 2009 Fig 4C PSC VEGF ELISA. Posterior median=0.00145, ~170x higher. |
 | `k_CCL5_sec_iCAF` | 1e-12 | nmol/(cell·day) | 0.7 | **HAS TARGET** — Kawka 2014 HPFB TNF-alpha time course (6-96h, n=6). Posterior median=2.84e-10, **284× current**. Original value was "estimated" with no source — genuinely too low. |
 
 **Note:** Cytokine secretion/EC50 params are listed in `notes/calibration/pdac_cytokine_chemokine_targets.csv` as deferred targets. Strategy: constrain indirectly through cell density targets first, then extract submodel targets for cytokines that drive clinically relevant outputs (per PRCC ranking).
@@ -194,7 +194,7 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | CAF activation/interconversion | 6 | 1 (17%) | 3 | 2 |
 | CAF proliferation | 3 | 2 (67%) | 1 | 0 |
 | CAF death | 4 | 1 (25%) | 3 | 0 |
-| Cytokine secretion/EC50 | 10 | 2 (20%) | 8 | 0 |
+| Cytokine secretion/EC50 | 10 | 3 (30%) | 7 | 0 |
 | IL-1 pathway | 5 | 3 (60%) | 2 | 0 |
 | TGFb EC50 split | 2 | 1 (50%) | 1 | 0 |
 | Mechanosensing thresholds | 4 | 4 (100%) | 0 | 0 |
@@ -203,7 +203,7 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 | Cell volumes | 4 | 0 (0%) | 4 | 0 |
 | Degradation rates/EC50s (prev. fixed) | 3 | 0 (0%) | 3 | 0 |
 | Pore/stiffness (prev. fixed) | 2 | 0 (0%) | 2 | 0 |
-| **Total** | **63** | **24 (38%)** | **37 (59%)** | **2 (3%)** |
+| **Total** | **63** | **25 (40%)** | **36 (57%)** | **2 (3%)** |
 
 All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category no longer exists — previously-fixed params were added with tight σ (0.3–0.5).
 
@@ -223,6 +223,11 @@ All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category n
 - `E_50_fib` + `n_fib` (new param) — Chang 2025 YAP nuc/cyt in PDAC CAFs vs stiffness
 - `IL1_50` + `n_IL1` (new param) — Ciminieri 2023 IL-6 + CXCL8 fold-change vs IL-1beta in MRC-5
 - All three Hill coefficients are sub-linear (n=0.3-0.6): mechanosensing is rheostat-like, not switch-like
+
+**New submodel targets added 2026-03-25:**
+- `k_vas_myCAF_sec` — Erkan 2009 Fig 4C PSC VEGF ELISA (primary human PSCs, PDAC tissue). Posterior median=0.00145 pg/cell/day, 170x higher than current 8.5e-6 placeholder. Normoxia only (model has no hypoxia-VEGF modifier on CAFs).
+- `IL6_50_M2` (macrophage module, not fibroblast) — Fernando 2014 Fig 2A, 5-point IL-6 dose-response on BMDM arginase activity. Posterior median=0.223 nM, validates current 0.20 nM. Anchors IL6_EC50s hierarchical group.
+- `f_IL6_iCAF` / `IL6_50_iCAF` — NOT extractable. Biffi 2019 S4B-D shows IL-6 KO has no effect on iCAF markers; actual mediator is LIF. Parameter notes updated to document proxy interpretation.
 
 ---
 

@@ -6,6 +6,18 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-25 14:00 — IL-6/LIF proxy clarification + VEGF secretion + IL6_50_M2 dose-response
+
+Three parameters investigated for submodel target extraction; two extracted, one flagged as not extractable.
+
+**f_IL6_iCAF — LIF proxy, not extractable.** Literature search revealed that Biffi 2019 (the parameter's own citation) explicitly shows IL-6 neutralization and IL-6 KO have no effect on iCAF formation (Supp Fig S4B-D). The actual autocrine mediator is LIF, not IL-6. The pathway is IL-1alpha → NF-kB → LIF → JAK/STAT3 → iCAF program. IL-6 is a downstream output, not a driver. Evaluated reparameterizing to LIF as a separate species but rejected: would replace 2 params with 5+ poorly-constrained ones (no PSC/CAF LIF dose-response, no secretion rate, only systemic half-life data). The current IL-6 proxy is defensible since both IL-6 and LIF signal through gp130/JAK/STAT3. Updated parameter notes in parameters_PDAC.m and fibroblast_param_audit.md to document the proxy interpretation.
+
+**k_vas_myCAF_sec — Erkan 2009 PSC VEGF ELISA.** Primary human PSCs from resected PDAC tissue, 200,000 cells/well in six-well plates, 24h serum-free, VEGF normalized to 100,000 cells. Digitized Figure 4C: normoxia 346.6±144.9 (SEM) pg/mL per 100k cells. Batch accumulation model gives posterior median 0.00145 pg/cell/day — **170× higher** than the current 8.5e-6 placeholder (which was just "~50% of M2 rate" with no literature). This is a large correction that will significantly increase model VEGF production from myCAFs. Hypoxia data (946 pg/mL, 175% increase) not used since the model has no hypoxia-VEGF modifier on CAFs — the normoxic rate is a conservative lower bound.
+
+**IL6_50_M2 — Fernando 2014 arginase dose-response.** 5-point IL-6 titration (0, 0.01, 0.1, 1, 10 ng/mL) on mouse BMDM arginase activity with IL-4+IL-13 co-stimulation, n=4. Used algebraic multi-output model (not direct_fit, which only supports inhibitory Hill). Posterior median 0.223 nM — essentially validates the current 0.20 nM value. Translation sigma is high (0.811) due to mouse→human proxy, but this anchors the IL6_EC50s hierarchical group (3 members, previously zero targets). IL6_50_MDSC had no extractable data (the MDSC field uniformly uses single fixed IL-6 doses).
+
+---
+
 ## 2026-03-24 22:00 — Cytokine secretion targets + ODE→algebraic conversions + MCP workflow tools
 
 Extracted two new cytokine secretion submodel targets, both finding the current model values are substantially wrong:
