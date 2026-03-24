@@ -10,7 +10,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 
 ---
 
-## Parameters WITH Submodel Targets (27 params, excluding 1 removed)
+## Parameters WITH Submodel Targets (30 params, excluding 1 removed)
 
 | Parameter | Value | Units | Target Source | Contraction |
 |-----------|-------|-------|---------------|-------------|
@@ -117,14 +117,14 @@ All mechanosensing parameters now have submodel targets. Three new Hill coeffici
 | ~~`PDGF_50`~~ | — | — | — | **REMOVED** — PDGF Hill function removed from activation reactions. |
 | `k_CXCL12_sec_iCAF` | 1e-10 | nM·L/(cell·day) | 1.2 | **HAS 2 TARGETS** — Saiman 2013 (proxy, median=2.3e-9) + Ene-Obong 2013 (exact, median=6.3e-10). Both >current. |
 | `k_CXCL12_sec_cancer` | 5e-11 | nM·L/(cell·day) | 1.2 | Feig 2013. |
-| `CXCL12_50_Texcl` | 2.0 | nM | 1.2 | Critical for immune desert phenotype. |
-| `k_IL6_sec_iCAF` | 4e-11 | nM·L/(cell·day) | 0.7 | Elyada 2019, Mace 2018. |
+| `CXCL12_50_Texcl` | 2.0 | nM | 1.2 | **HAS TARGET** — CXCL12 dose-response on T cell migration. |
+| `k_IL6_sec_iCAF` | 4e-11 | nM·L/(cell·day) | 0.7 | **HAS TARGET** — Saga 2018 LX-2 ELISA (ctrl 65 pg/mL, TNF-activated 243 pg/mL). Posterior median=7.0e-10, ~18× current. Elyada 2019 citation invalid (RNA only), Mace 2018 PMID wrong. |
 | `IL6_50_MDSC` | 0.06 | nM | 0.7 | Recalibrated to avoid baseline saturation. |
 | `IL6_50_M2` | 0.2 | nM | 0.7 | Recalibrated to match model IL-6 range. |
-| `IL6_50_iCAF` | 0.1 | nM | 0.7 | Autocrine feedback. |
-| `f_IL6_iCAF` | 3.0 | dimensionless | 0.7 | 4x fold-enhancement at saturating IL-6. |
+| `IL6_50_iCAF` | 0.1 | nM | 0.7 | IL-6 proxy for LIF/JAK/STAT3 feedback (Biffi 2019 S4B-D: IL-6 KO no effect; LIF is actual mediator). Not extractable as submodel target. |
+| `f_IL6_iCAF` | 3.0 | dimensionless | 0.7 | 4x fold at saturating signal. IL-6 proxy for LIF. Constrained indirectly by iCAF density targets. |
 | `k_vas_myCAF_sec` | 8.5e-6 | pg/(cell·day) | 1.0 | ~50% of M2 macrophage VEGF rate. |
-| `k_CCL5_sec_iCAF` | 1e-12 | nmol/(cell·day) | 0.7 | Estimated. |
+| `k_CCL5_sec_iCAF` | 1e-12 | nmol/(cell·day) | 0.7 | **HAS TARGET** — Kawka 2014 HPFB TNF-alpha time course (6-96h, n=6). Posterior median=2.84e-10, **284× current**. Original value was "estimated" with no source — genuinely too low. |
 
 **Note:** Cytokine secretion/EC50 params are listed in `notes/calibration/pdac_cytokine_chemokine_targets.csv` as deferred targets. Strategy: constrain indirectly through cell density targets first, then extract submodel targets for cytokines that drive clinically relevant outputs (per PRCC ranking).
 

@@ -1957,14 +1957,21 @@ params.IL6_50_M2.Units = 'nanomolarity';
 params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. Least sensitive of the three IL-6 targets (M2 polarization primarily driven by IL-10/TGFb; IL-6 is secondary). Lowered from 1.0 to match model IL-6 range.';
 params.IL6_50_M2.derivedFrom = {};
 % EC50 for IL-6 autocrine feedback on iCAF phenotype
+% NOTE: IL-6 is used as a proxy for LIF (leukemia inhibitory factor), the
+% actual autocrine mediator of iCAF phenotype maintenance. Biffi 2019 showed
+% IL-6 neutralization and IL-6 KO had no effect on iCAF markers (Supp Fig
+% S4B-D), while LIF neutralization significantly reduced them (Fig 3E). Both
+% IL-6 and LIF signal through gp130/JAK/STAT3, so IL-6 serves as a surrogate
+% for the lumped JAK/STAT3 ligand signal. EC50 tuned to model IL-6 levels.
 params.IL6_50_iCAF.Value = 0.10;
 params.IL6_50_iCAF.Units = 'nanomolarity';
-params.IL6_50_iCAF.Notes = 'EC50 for IL-6/JAK/STAT3 autocrine feedback promoting iCAF phenotype. Lowered from 0.3 (which assumed IL-6 0.5-2 nM) to match actual model IL-6 ~0.09 nM after stromal recalibration.';
-params.IL6_50_iCAF.derivedFrom = {};
-% Fold-enhancement of iCAF activation/interconversion by IL-6
+params.IL6_50_iCAF.Notes = 'EC50 for JAK/STAT3 autocrine feedback promoting iCAF phenotype. IL-6 is a proxy for LIF — the actual mediator (Biffi 2019 Supp Fig S4B-D). Tuned to match model IL-6 ~0.09 nM.';
+params.IL6_50_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+% Fold-enhancement of iCAF activation/interconversion by JAK/STAT3 feedback
+% See IL6_50_iCAF comment above — IL-6 is a proxy for LIF/JAK/STAT3 signaling.
 params.f_IL6_iCAF.Value = 3.0;
 params.f_IL6_iCAF.Units = 'dimensionless';
-params.f_IL6_iCAF.Notes = 'Max fold-enhancement of iCAF formation by IL-6 autocrine feedback. At saturating IL-6, rate is (1+f_IL6_iCAF)=4x baseline (Biffi 2019 PMID: 30366930).';
+params.f_IL6_iCAF.Notes = 'Max fold-enhancement of iCAF formation by JAK/STAT3 autocrine feedback (IL-6 as proxy for LIF). At saturating signal, rate is (1+f_IL6_iCAF)=4x baseline. Constrained indirectly by full-model iCAF density targets.';
 params.f_IL6_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
 %% Angiogenic Factor Production by myCAFs

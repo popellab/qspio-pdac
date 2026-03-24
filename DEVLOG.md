@@ -6,6 +6,22 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-24 22:00 — Cytokine secretion targets + ODE→algebraic conversions + MCP workflow tools
+
+Extracted two new cytokine secretion submodel targets, both finding the current model values are substantially wrong:
+
+**k_IL6_sec_iCAF (Saga 2018, LX-2 ELISA).** Steady-state IL-6 in conditioned media from human hepatic stellate cells: control 65.3±4.0 pg/mL, TNF-alpha activated 243±29.8 pg/mL. Uses the multi-output algebraic + observable pattern — compute() returns both conditions, per-entry observables select. Posterior median = 7.0e-10 nM·L/(cell·day), ~18× higher than the current 4e-11. Also found that both cited sources in parameters_PDAC.m are wrong: Elyada 2019 has no IL-6 protein data (RNA only), and Mace 2018 PMID 29196415 points to an unrelated esophageal microbiome paper.
+
+**k_CCL5_sec_iCAF (Kawka 2014, HPFB time course).** 6-point TNF-alpha time course (6-96h, n=6 donors) of CCL5 accumulation in pg/10^4 cells from human peritoneal fibroblasts. Digitized with WebPlotDigitizer. Analytical secretion+degradation saturation model: C(t) = k_sec/k_deg * (1 - exp(-k_deg*t)). Posterior median = 2.84e-10 nmol/(cell·day), **284× higher** than the current 1e-12. Unit conversion verified: the current value predicts 0.1 pg/10^4 cells at steady state vs data plateau of 230. The original value was genuinely just a guess ("estimated" with no source).
+
+**ODE→algebraic conversions.** Converted 3 of 6 custom_ode targets to algebraic forward models with analytical solutions, eliminating 23 diffrax ODE solves from the joint inference model: (1) TGFb_50_CAF_act — pure first-order Q→A has fraction = 1-exp(-k*H*t); (2) k_CXCL12_sec_iCAF — exponential growth + linear accumulation closed form; (3) caf_prolif_rates — Richards logistic. All use the new multi-output algebraic pattern with per-entry observables selecting from a compute() dict. Added Observable.state_variables as optional for algebraic models (required for ODE only).
+
+**MCP workflow tools.** Added verify_dois (CrossRef resolution + directory creation) and fetch_papers_from_zotero (copies PDFs from local Zotero storage to paper directories) to streamline the extraction workflow. The fetch tool's author matching needs refinement (substring match grabbed "Sunnaker" for "Sun").
+
+**CXCL12_50_Texcl** also extracted in a parallel session — now at 37 total submodel targets, 30/63 fibroblast params covered.
+
+---
+
 ## 2026-03-23 23:30 — Hierarchical parameter groups + inference pipeline fixes
 
 Added hierarchical parameter groups to maple's submodel inference pipeline. The motivation: many QSP parameters represent "the same biological process in different cell types" (e.g., CAF subtype death rates, TGFb EC50s across cell types) but have no individual literature constraints. Instead of leaving them fully independent, partial pooling via a random-effects structure lets data-rich parameters inform data-poor siblings.
