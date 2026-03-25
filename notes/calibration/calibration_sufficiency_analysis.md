@@ -10,7 +10,7 @@ When is parameter calibration "enough" for a QSP paper? Do we have sufficient su
 
 ## Current State (as of 2026-03-25)
 
-### Active Calibration Targets: ~80
+### Active Calibration Targets: 83 (updated 2026-03-25)
 
 | Scenario | Count | Type |
 |----------|-------|------|
@@ -18,30 +18,30 @@ When is parameter calibration "enough" for a QSP paper? Do we have sufficient su
 | GVAX monotherapy (day 21) | 6 | Full-model (treatment response) |
 | GVAX+nivo (day 21) | 9 | Full-model (treatment response) |
 | Clinical progression (90d) | 1 | Full-model (tumor doubling time) |
-| Submodel targets | 42 | Isolated-system (in vitro/ex vivo) |
+| Submodel targets | 45 | Isolated-system (in vitro/ex vivo + clinical IHC) |
 
 ### Parameter Coverage: 217 total params in priors
 
 | Category | Count | % |
 |----------|-------|---|
-| With submodel targets | 39 | 18% |
+| With submodel targets | 45 | 21% |
 | In hierarchical groups | 21 | 10% |
-| **Total directly/indirectly constrained** | **~51** | **~24%** |
-| Unconstrained (SBI with broad priors) | 166 | 76% |
+| **Total directly/indirectly constrained** | **~57** | **~26%** |
+| Unconstrained (SBI with broad priors) | 160 | 74% |
 
-### Module Coverage
+### Module Coverage (updated 2026-03-25)
 
-| Module | Params | With targets | % |
-|--------|--------|-------------|---|
-| Fibroblast/CAF | 63 | 19 + 8 in groups | 43% |
-| T cell | 23 | 2 | 9% |
-| Macrophage | 14 | 0 | 0% |
-| APC/DC | 13 | 2 | 15% |
-| NK cells | 6 | 0 | 0% |
-| GVAX | 5 | 1 | 20% |
-| Checkpoint | 4 | 0 | 0% |
-| Metabolism | 9 | 0 | 0% |
-| CXCL9/recruitment | 7 | 0 | 0% |
+| Module | Params | With targets | % | Notes |
+|--------|--------|-------------|---|-------|
+| Fibroblast/CAF | 63 | 19 + 8 in groups | 43% | Best-covered module |
+| T cell | 23 | 4 (n_CD8_clones, k_C1_growth, q_CD8_T_in, N_IL2_CD8) | 17% | Trafficking + IL-2 division now covered |
+| Macrophage | 14 | 4 (k_M1_pol, k_M2_pol, k_Mac_death, k_Mac_rec) | 29% | Was 0%, now well-covered |
+| MDSC | 7 | 2 (k_MDSC_rec, k_MDSC_death) | 29% | Was 0% |
+| APC/DC | 13 | 2 | 15% | |
+| NK cells | 6 | 0 | 0% | Low priority (small effect in PDAC) |
+| GVAX | 5 | 1 | 20% | |
+| Checkpoint | 4 | 0 | 0% | Treatment-mechanism; constrained by treatment-response targets |
+| CXCL9/recruitment | 7 | 0 | 0% | Treatment-mechanism; IFNg-CXCL9 loop dormant at baseline, activated by immunotherapy. Constrained by GVAX+nivo treatment-response targets in SBI |
 
 ---
 
