@@ -141,7 +141,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
 - **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
 - **Qualitative Bounds**: 20 literature-backed structural bounds on TME observables (cell composition, treatment response) with verbatim evidence snippets and DOI/PMID provenance validation — reusable snapshot checker for 14 endpoint-evaluable bounds, 83 behavioral tests verify model satisfies these bounds
-- **Calibration Targets**: 46 active calibration target YAMLs across 5 categories (23 baseline TME, 10 GVAX+nivo, 6 GVAX mono, 1 clinical progression, 8 submodel/IsolatedSystemTargets) with full provenance — each validated against the `CalibrationTarget` or `IsolatedSystemTarget` pydantic schema from `maple`
+- **Calibration Targets**: 84 active calibration target YAMLs — 38 full-model targets across 4 scenarios (22 baseline TME, 9 GVAX+nivo, 6 GVAX mono, 1 clinical progression) plus 44 SubmodelTargets constraining individual QSP parameters via in vitro/ex vivo data (fibroblast/ECM, macrophage polarization and recruitment, T cell trafficking, IL-2 division destiny, cytokine EC50s). All targets validated against the `CalibrationTarget` or `SubmodelTarget` pydantic schema from `maple` with full provenance (DOI, value_snippet/table_excerpt/figure_excerpt verification against source PDFs)
 - **PRCC Sensitivity Analysis**: Permutation-based PRCC ranking of 194 parameters across 35 observables, identifying 111 FDR-significant parameters in 3 tiers for SBI parameter selection
 
 ## Prior Distributions for SBI

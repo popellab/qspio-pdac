@@ -6,6 +6,26 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-25 22:00 — Macrophage + T cell submodel targets: 5 new targets from 5 papers
+
+Major extraction session targeting the macrophage module (previously 0% coverage) and T cell trafficking/IL-2 parameters. All 5 targets pass schema validation, prior derivation, and snippet verification.
+
+**Calibration sufficiency analysis.** Before extracting, benchmarked our target counts against published QSP-IO models (Wang 2023, Arulraj 2023, Milberg 2019). With ~80 targets for 217 parameters, we're at the upper end of the field (~0.4:1 ratio). No published Popel lab model has submodel-level parameter constraints. Documented in `notes/calibration/calibration_sufficiency_analysis.md` including the three-paper strategy (MAPLE methods, PDAC application, clinical/translational) and a reviewable rationale for submodel target selection (novel module first, extractability, PRCC sensitivity).
+
+**Macrophage M2:M1 ratio targets (k_M1_pol_PDAC_deriv001, deriv002).** Two independent PDAC cohorts: Gu 2023 (CD86/CD163, n=42, ratio 2.3:1) and De Simoni 2023 (iNOS/CD163, n=38, ratio 18:1). The 8x difference in ratios reflects the stricter M1 marker (iNOS vs CD86), absorbed by nuisance Hill terms. Forward model: steady-state M2/M1 = (k_M2_pol * H_anti) / (k_M1_pol * H_pro + k_Mac_death). Each target constrains 4 QSP params + 2 nuisance. De Simoni figure 5A was digitized with WPD for individual iNOS patient scatter data (n=43 points, mean 6.6, SD 6.1). k_M2_pol contraction 0.89 (Gu) — strong.
+
+**Macrophage recruitment density (k_Mac_rec_PDAC_deriv001).** Chen 2015 CD68+ TAM counts in peripheral PDAC (median 71.5/HPF, range 13-198, n=70). Forward model: total_Mac = k_Mac_rec * H_CCL2 / k_Mac_death, converted via HPF area and section thickness. k_Mac_death contraction 0.93 — pulled from 0.02 to 0.009/day (longer macrophage residence). Complements the ratio targets: ratios set M1/M2 balance, density sets absolute scale.
+
+**CD8 T cell trafficking (q_CD8_T_in_PDAC_deriv001).** Boissonnas 2007 OT1-GFP infiltration into EG7 thymoma. Two time points from digitized Figure 1B (early day 3-4: 102+/-32; late day 5-6: 327+/-50 cells/mm2). Saturation ODE model: dN/dt = q*CD8_C - k_death*N. Also digitized Figure 6B (depth-resolved density) but discovered a 10.8x methodological discrepancy between Figures 1B and 6B — likely different detection sensitivity. Used Figure 1B (whole-tumor average, text-confirmed values) as the more appropriate match for the well-mixed QSP model.
+
+**IL-2 division destiny (N_IL2_CD8_PDAC_deriv001).** Castro 2012 IL-2/anti-IL-2 complex experiment. Digitized Figure 2A: OT-I cell numbers for both IL2-IC and control conditions. Fold ratios at day 10 (39.7x) and day 30 (70.2x) match text exactly. Forward model: fold = 2^N_IL2_CD8. Posterior median 5.9 (prior was 11.0), contraction 0.98 — very strong. The data says ~6 extra divisions, not 11.
+
+**MAPLE tool updates.** Updated `mcp_server.py` and `submodel_target_prompt.md` in the maple repo with three workflow improvements: (1) use WPD directly instead of CSV templates, (2) strong preference for `direct_measurement` input types over `reference_value`, (3) always prefer figure digitization when richer data exists.
+
+Skipped targets: Gett 1998 (N_IL2_CD4) — only a CFSE detection limit (7-8 divisions), not a clean measurement. Kai 2023 (ECM_density) — phi_collagen is a full-model equilibrium, not a submodel target. Bachem 1993 (PDGF_50_prolif) — PDGF removed from model.
+
+---
+
 ## 2026-03-25 14:00 — IL-6/LIF proxy clarification + VEGF secretion + IL6_50_M2 dose-response
 
 Three parameters investigated for submodel target extraction; two extracted, one flagged as not extractable.
