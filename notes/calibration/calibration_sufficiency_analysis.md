@@ -244,13 +244,77 @@ These have published citations in parameters_PDAC.m but the values were set by r
 
 **Note:** IL6_50_MDSC and IL6_50_iCAF are in the IL6_EC50s hierarchical group anchored by IL6_50_M2 (already constrained from Fernando 2014). Extracting one more member would strengthen the group.
 
+### Unconstrained cytokine secretion rates (high-impact non-EC50s)
+
+These are the cytokine production rates that feed the macrophage polarization OR-gates and the CXCL9 feedback loop. All have sigma > 25 (essentially unconstrained) and are measurable via standard ELISA on activated immune cell cultures (`batch_accumulation` forward model).
+
+| Parameter | Current value | Units | Sigma | What it feeds |
+|-----------|-------------|-------|-------|---------------|
+| `k_IFNg_Tsec` | 4e-12 | nmol/cell/day | 26.2 | M2→M1 polarization (via IFNg_50), CXCL9 production (via IFNg_50_CXCL9), PD-L1 upregulation |
+| `k_IL10_sec` | 3e-12 | nmol/cell/day | 26.5 | M1→M2 polarization (via IL10_50), immunosuppression |
+| `k_IL12_sec` | 8.5e-12 | nmol/cell/day | 25.5 | M2→M1 polarization (via IL12_50), NK activation |
+| `k_IL12_Msec` | 5e-13 | nmol/cell/day | 28.3 | Same as above, macrophage source (vs cDC1 source) |
+| `k_TGFb_Tsec` | 1.2e-10 | nmol/cell/day | 22.8 | M1→M2 polarization, T cell suppression, CAF activation |
+| `k_TGFb_Msec` | 2e-11 | nmol/cell/day | 24.6 | Same, macrophage source |
+
+**Why these matter:** IFNg, IL-10, IL-12, and TGFb are the four cytokines that drive macrophage polarization (the OR-gate Hill functions). Their secretion rates set the steady-state cytokine concentrations, which determine the effective Hill terms. Constraining these rates from ELISA data means the Hill terms are no longer nuisance parameters — they become predictions.
+
+**Literature availability:** All of these have published ELISA data from activated immune cell cultures:
+- k_IFNg_Tsec: anti-CD3/CD28 activated CD8+ T cells, 24h supernatant ELISA (many papers)
+- k_IL10_sec: M2-polarized macrophage cultures (IL-4/IL-13 treated), 24h ELISA
+- k_IL12_sec: LPS/IFNg-activated cDC1 or BMDM cultures, 24h ELISA
+- k_TGFb_Tsec/Msec: Activated T cell or macrophage cultures, TGFb ELISA
+
+### Other high-value non-EC50 targets
+
+| Parameter | Sigma | Why extract |
+|-----------|-------|------------|
+| `APC0_cDC2_T` | 14.6 | cDC2 density in tumor. APC0_cDC1_T already constrained; same mIF papers likely have cDC2 data |
+| `q_Treg_T_in` | 9.8 | Treg trafficking. Skipped weak MRI target; better adoptive transfer data may exist |
+| `k_CCR5_Treg_rec` | 9.2 | CCL5/CCR5 Treg chemotaxis. Standard Transwell data available |
+| `k_MMP_M1` | 18.4 | M1-mediated collagen degradation. Pre/post therapy biopsy data would be ideal but rare |
+
 ### Prioritized extraction plan
 
-1. **IFNg_50_CXCL9** — search for IFNg dose-response on CXCL9/CXCL10 production (ELISA readout)
-2. **CXCL9_50_Trec** — search for CXCL9/10 chemotaxis dose-response (Transwell migration)
-3. **IL2_50** — extract from Marchingo 2014 (already cited, likely has CFSE dilution vs IL-2 dose)
-4. **TGFb_50_Teff** — TGFb suppression of T cell proliferation/function dose-response
+**Round 1 — EC50s (direct_fit Hill, cleanest targets):**
+1. **IFNg_50_CXCL9** — IFNg dose-response on CXCL9/CXCL10 production (ELISA readout)
+2. **CXCL9_50_Trec** — CXCL9/10 chemotaxis dose-response (Transwell migration)
+3. **IL2_50** — extract from Marchingo 2014 (already cited, likely has CFSE vs IL-2 dose)
+4. **TGFb_50_Teff** — TGFb suppression of T cell proliferation/function
 5. **IL12_50** — verify the manual 15 pM override with actual dose-response data
-6. **CCL2_50** — monocyte/MDSC chemotaxis dose-response (standard Transwell data)
+6. **CCL2_50** — monocyte/MDSC chemotaxis dose-response
 
-All of these use `direct_fit` Hill models — the cleanest submodel target type. Expected effort: ~1-2 hours per target (literature search + WPD digitization + YAML + validation).
+**Round 2 — Cytokine secretion rates (batch_accumulation, well-characterized):**
+7. **k_IFNg_Tsec** — activated CD8+ T cell IFNg ELISA. **Most impactful unconstrained rate.**
+8. **k_IL10_sec** — M2 macrophage IL-10 ELISA
+9. **k_IL12_sec** — activated DC IL-12p70 ELISA
+10. **k_TGFb_Tsec** — activated T cell TGFb ELISA
+
+**Round 3 — Cell densities and trafficking:**
+11. **APC0_cDC2_T** — cDC2 density from same mIF papers as cDC1
+12. **q_Treg_T_in** — Treg adoptive transfer kinetics
+13. **k_CCR5_Treg_rec** — CCL5 Transwell chemotaxis
+
+All EC50 targets use `direct_fit` Hill models. All secretion rates use `batch_accumulation`. Expected effort: ~1-2 hours per target.
+
+---
+
+## When to stop extracting submodel targets
+
+There is no natural stopping point — every parameter *could* have a submodel target. The question is diminishing returns vs. opportunity cost.
+
+**Arguments to keep extracting:**
+- Each submodel target reduces the burden on full-model calibration targets during SBI
+- EC50s and secretion rates are low-effort extractions (~1-2 hours each with MAPLE)
+- Tighter priors mean faster SBI convergence and more interpretable posteriors
+- The cytokine secretion rates (sigma > 25) are essentially free parameters right now
+
+**Arguments to run inference first:**
+- PRCC sensitivity analysis identifies which parameters actually matter for model outputs
+- Posterior predictive checks reveal which observables are poorly covered
+- Some parameters may be structurally non-identifiable regardless of prior width
+- Running inference generates the figures and results needed for the paper
+
+**Recommended approach:** Run SBI inference with current targets (83 total). Use posterior predictive checks to identify which parameters have the widest posteriors or worst predictive coverage. Extract submodel targets for *those* parameters specifically. This is data-driven prioritization rather than exhaustive extraction.
+
+The 13-target extraction plan above is a hedge — it addresses the parameters most likely to matter (cytokine axes, treatment-mechanism EC50s) based on mechanistic reasoning. If inference reveals that other parameters dominate, pivot to those instead.
