@@ -131,10 +131,13 @@ Ve_T = addparameter(model,'Ve_T',params.Ve_T.Value,'ValueUnits',params.Ve_T.Unit
 % p = addparameter(model,'VEGF_conc_initial',params.VEGF_conc_initial.Value,'ValueUnits',params.VEGF_conc_initial.Units);
 %     set(p,'Notes',params.VEGF_conc_initial.Notes);
 
+% Minimum tumor volume (cancer-free baseline, prevents 1/V_T singularity)
+p = addparameter(model,'V_Tmin',params.V_Tmin.Value,'ValueUnits',params.V_Tmin.Units);
+    set(p,'Notes','Minimum tumor compartment volume (cancer-free baseline)');
+
 % Set Tumour Volume (Rule 1)
-% addrule(model,'V_T = (C_x+C_total)*vol_cell/Ve_T','repeatedAssignment');
-addrule(model,'V_T = ((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell)/Ve_T','repeatedAssignment'); % total cells in tumor / constant cellular volume fraction
-% addrule(model,'V_T = (C_x+C_total+CD8_exh+Th_exh+T_total)/rho_cell','repeatedAssignment'); % total cells in tumor / constant cellular density in the tumor
+% V_Tmin floor ensures V_T > 0 even when cell counts are near zero
+addrule(model,'V_T = V_Tmin + ((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell)/Ve_T','repeatedAssignment');
 
 % Set Total Number of Cancer Cells (Rule 2)
 p = addparameter(model,'C_total',0,'ValueUnits','cell','ConstantValue',false);
