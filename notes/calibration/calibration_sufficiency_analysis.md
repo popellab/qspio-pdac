@@ -191,3 +191,66 @@ Old schema → current schema differences:
 - `batch_accumulation` forward model type: may need conversion to `algebraic`
 - `observable` blocks inside error_model: restructured in current schema
 - Missing `empirical_data` top-level field in some old targets
+
+---
+
+## Unconstrained EC50 / Cytokine Parameter Audit
+
+Date: 2026-03-25
+
+34 EC50/Hill parameters and 18 cytokine secretion/degradation rates remain unconstrained by submodel targets. Many EC50s are biophysical receptor-ligand constants with published dose-response data that has never been formally extracted through the MAPLE pipeline. The existing default values were set from reading papers (citations in parameter notes) but lack provenance-tracked submodel targets.
+
+EC50s are ideal submodel targets: each maps to a `direct_fit` Hill curve from a single dose-response experiment. Extracting these is low-hanging fruit.
+
+### Tier 1 — CXCL9 axis (treatment-critical, currently no citations)
+
+These control the IFNg→CXCL9→CXCR3 positive feedback loop that drives immune "hot" tumor phenotype. The loop is dormant at baseline PDAC but activates under immunotherapy (GVAX+nivo). Currently set as educated guesses with no literature citations.
+
+| Parameter | Current value | Units | What it controls |
+|-----------|-------------|-------|------------------|
+| `IFNg_50_CXCL9` | 0.05 | nM | IFNg EC50 for CXCL9/10 induction (JAK-STAT1) |
+| `CXCL9_50_Trec` | 1.0 | nM | CXCL9 EC50 for CXCR3-mediated T cell/NK recruitment |
+
+**Literature:** Mikucki 2015 (cited in chemotaxis_module.m), Chow 2019. IFNg dose-response on CXCL9 production by tumor cells/macrophages. CXCL9 chemotaxis dose-response on T cell migration.
+
+### Tier 2 — Core immune EC50s (have citations but no formal extraction)
+
+These have published citations in parameters_PDAC.m but the values were set by reading papers, not by fitting dose-response data. Formally extracting them would verify the defaults and provide proper uncertainty.
+
+| Parameter | Current value | Units | Citation | What it controls |
+|-----------|-------------|-------|----------|------------------|
+| `IL2_50` | 0.32 | nM | Marchingo 2014 | IL-2 EC50 for T cell proliferation |
+| `IL2_50_Treg` | 0.32 | nM | (same as IL2_50) | IL-2 EC50 for Treg proliferation |
+| `IFNg_50` | 2.9 | pM | Altan-Bonnet 2019 | IFNg EC50 for M2→M1 polarization |
+| `IL10_50` | 8.0 | pM | Altan-Bonnet 2019 | IL-10 EC50 for M1→M2 polarization |
+| `IL12_50` | 15 | pM | Altan-Bonnet 2019 (modified) | IL-12 EC50 for M2→M1 / NK activation |
+| `TGFb_50` | 0.07 | nM | Robertson-Tessi 2012 | Generic TGFb EC50 (multiple contexts) |
+| `TGFb_50_Teff` | 0.14 | nM | (not cited) | TGFb inhibition of T cell function |
+| `TGFb_50_NK` | 0.1 | nM | (not cited) | TGFb inhibition of NK function |
+
+**Note:** IL12_50 was manually increased from 0.14 pM (Altan-Bonnet) to 15 pM because the original value made IL-12 always-on. A proper dose-response extraction would resolve whether 15 pM is correct.
+
+### Tier 3 — Chemokine EC50s and niche parameters
+
+| Parameter | Current value | Units | What it controls |
+|-----------|-------------|-------|------------------|
+| `CCL2_50` | 0.23 | nM | CCL2 EC50 for monocyte/MDSC recruitment |
+| `CCL5_50_Treg` | 0.15 | nM | CCL5 EC50 for CCR5-mediated Treg recruitment |
+| `IL6_50_MDSC` | 0.06 | nM | IL-6 enhancement of MDSC recruitment (in IL6_EC50s group) |
+| `IL6_50_iCAF` | 0.1 | nM | IL-6 EC50 for iCAF maintenance (in IL6_EC50s group) |
+| `DAMP_50` | 10000 | cell/day | DAMP release EC50 for APC maturation |
+| `EC50_P1_mature` | 10 | nM | Antigen EC50 for APC maturation |
+| `pO2_50` | 7 | mmHg | Oxygen tension for hypoxia response |
+
+**Note:** IL6_50_MDSC and IL6_50_iCAF are in the IL6_EC50s hierarchical group anchored by IL6_50_M2 (already constrained from Fernando 2014). Extracting one more member would strengthen the group.
+
+### Prioritized extraction plan
+
+1. **IFNg_50_CXCL9** — search for IFNg dose-response on CXCL9/CXCL10 production (ELISA readout)
+2. **CXCL9_50_Trec** — search for CXCL9/10 chemotaxis dose-response (Transwell migration)
+3. **IL2_50** — extract from Marchingo 2014 (already cited, likely has CFSE dilution vs IL-2 dose)
+4. **TGFb_50_Teff** — TGFb suppression of T cell proliferation/function dose-response
+5. **IL12_50** — verify the manual 15 pM override with actual dose-response data
+6. **CCL2_50** — monocyte/MDSC chemotaxis dose-response (standard Transwell data)
+
+All of these use `direct_fit` Hill models — the cleanest submodel target type. Expected effort: ~1-2 hours per target (literature search + WPD digitization + YAML + validation).
