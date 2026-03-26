@@ -114,7 +114,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `TGFb_50` | -4% |  |
 | `k_myCAF_to_iCAF` | -4% | caf_interconversion_biffi2019 |
 | `n_stiff` | -3% | stiffness_collagen_power_law_rubiano2018 |
-| `k_M1_pol` | -2% | k_M1_pol_k_M2_pol_ratio_Gu2023_PDAC_IHC, k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC, k_Mac_rec_Chen2015_CD68_PDAC_IHC |
+| `k_M1_pol` | -2% | k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC, k_Mac_rec_Chen2015_CD68_PDAC_IHC |
 | `E_50_fib` | -1% | E_50_fib_YAP_chang2025 |
 | `E_50_Texh` | -1% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
 | `TGFb_50_Teff` | 5% |  |
@@ -265,12 +265,12 @@ Of **111 PRCC-significant** parameters, **24** have targets (22%).
 | `k_IL2_deg` | degradation | 1 |  | #165 |
 | `k_IL6_deg` | degradation | 1 |  |  |
 | `k_IL6_sec_iCAF` | secretion | 1 |  | #63 |
-| `k_M1_pol` | polarization | 3 |  | #47 |
-| `k_M2_pol` | polarization | 3 |  | #22 |
+| `k_M1_pol` | polarization | 2 |  | #47 |
+| `k_M2_pol` | polarization | 2 |  | #22 |
 | `k_MDSC_death` | death | 1 |  | #81 |
 | `k_MDSC_rec` | trafficking | 1 |  | #78 |
-| `k_Mac_death` | death | 3 |  | #19 |
-| `k_Mac_rec` | trafficking | 3 |  | #20 |
+| `k_Mac_death` | death | 2 |  | #19 |
+| `k_Mac_rec` | trafficking | 2 |  | #20 |
 | `k_NK_kill` | killing | 1 |  | #112 |
 | `k_TGFb_sec_myCAF` | secretion | 1 |  | #17 |
 | `k_col_deg` | degradation | 1 |  |  |
