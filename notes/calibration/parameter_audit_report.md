@@ -25,64 +25,64 @@ Data available: Stage 0 (targets + PRCC) | Stage 1 (submodel posteriors) | Stage
 
 ### Covered Parameters (56)
 
-| Parameter | Type | Sigma | Targets | Group | PRCC |
-|-----------|------|-------|---------|-------|------|
-| `APC0_cDC1_T` | rate | 0.70 | 1 |  | #34 |
-| `CXCL12_50_Texcl` | EC50 | 1.20 | 1 |  | #26 |
-| `CXCL9_50_Trec` | EC50 | 0.70 | 1 |  | #129 |
-| `EC50_GMCSF` | EC50 | 1.10 | 1 |  | #189 |
-| `E_50_Texh` | EC50 | 0.70 | 2 |  |  |
-| `E_50_fib` | EC50 | 0.70 | 1 |  |  |
-| `E_ref` | biophysical | 0.50 | 2 |  |  |
-| `IFNg_50_CXCL9` | EC50 | 0.70 | 1 |  | #130 |
-| `IL1_50` | EC50 | 1.00 | 3 |  |  |
-| `IL2_50` | EC50 | 0.50 | 1 |  | #142 |
-| `IL6_50_M2` | EC50 | 0.70 | 1 | IL6_EC50s | #126 |
-| `N_IL2_CD8` | count | 0.50 | 1 |  | #21 |
-| `TGFb_50_APC` | EC50 | 0.70 | 1 | TGFb_EC50_immune | #46 |
-| `TGFb_50_CAF_act` | EC50 | 0.70 | 4 | TGFb_EC50_fibroblast |  |
-| `TGFb_50_IL1R1` | EC50 | 0.70 | 1 | TGFb_EC50_fibroblast |  |
-| `d_crit_T` | biophysical | 0.50 | 1 |  |  |
-| `d_pore_ref` | biophysical | 0.50 | 1 |  |  |
-| `f_col_basal` | fraction | 0.50 | 2 |  |  |
-| `f_stroma_max` | fraction | 0.70 | 1 |  | #7 |
-| `k_APC_mature_ID` | rate | 0.85 | 1 |  | #153 |
-| `k_C1_growth` | rate | 0.70 | 2 |  | #4 |
-| `k_CCL5_sec_iCAF` | secretion | 0.70 | 1 |  | #131 |
-| `k_CXCL12_deg` | degradation | 0.50 | 2 |  |  |
-| `k_CXCL12_sec_iCAF` | secretion | 1.20 | 2 | CXCL12_secretion_rates | #57 |
-| `k_IFNg_Tsec` | secretion | 0.70 | 1 |  | #118 |
-| `k_IL1_deg` | degradation | 0.50 | 1 |  |  |
-| `k_IL1_sec` | secretion | 1.00 | 1 |  |  |
-| `k_IL2_deg` | degradation | 0.77 | 1 |  | #165 |
-| `k_IL6_deg` | degradation | 0.50 | 1 |  |  |
-| `k_IL6_sec_iCAF` | secretion | 0.70 | 1 |  | #63 |
-| `k_M1_pol` | polarization | 1.00 | 3 |  | #47 |
-| `k_M2_pol` | polarization | 1.00 | 3 |  | #22 |
-| `k_MDSC_death` | death | 0.70 | 1 |  | #81 |
-| `k_MDSC_rec` | trafficking | 0.70 | 1 |  | #78 |
-| `k_Mac_death` | death | 0.70 | 3 |  | #19 |
-| `k_Mac_rec` | trafficking | 0.70 | 3 |  | #20 |
-| `k_NK_kill` | killing | 0.93 | 1 |  | #112 |
-| `k_TGFb_sec_myCAF` | secretion | 1.00 | 1 |  | #17 |
-| `k_col_deg` | degradation | 1.20 | 1 |  |  |
-| `k_col_myCAF_sec` | secretion | 1.20 | 1 |  |  |
-| `k_iCAF_prolif` | proliferation | 1.00 | 2 | CAF_prolif_rates | #53 |
-| `k_iCAF_to_myCAF` | rate | 1.00 | 1 |  | #5 |
-| `k_myCAF_death` | death | 0.50 | 1 | CAF_death_rates | #51 |
-| `k_myCAF_prolif` | proliferation | 1.00 | 5 | CAF_prolif_rates | #14 |
-| `k_myCAF_to_iCAF` | rate | 0.70 | 1 |  | #13 |
-| `k_psc_activation_myCAF` | activation | 1.00 | 3 |  | #64 |
-| `k_vas_myCAF_sec` | secretion | 1.00 | 1 |  | #134 |
-| `n_CD8_clones` | count | 0.70 | 1 |  | #24 |
-| `n_IL1` | count | 0.70 | 2 |  |  |
-| `n_Texh` | count | 0.70 | 2 |  |  |
-| `n_fib` | count | 0.70 | 1 |  |  |
-| `n_pore` | count | 0.50 | 1 |  |  |
-| `n_stiff` | count | 0.50 | 1 |  |  |
-| `phi_col_ref` | biophysical | 0.50 | 2 |  |  |
-| `q_CD8_T_in` | trafficking | 1.20 | 1 |  | #9 |
-| `rho_Th_max` | fraction | 0.31 | 1 |  |  |
+| Parameter | Type | Targets | Group | PRCC |
+|-----------|------|:-------:|-------|-----:|
+| `APC0_cDC1_T` | rate | 1 |  | #34 |
+| `CXCL12_50_Texcl` | EC50 | 1 |  | #26 |
+| `CXCL9_50_Trec` | EC50 | 1 |  | #129 |
+| `EC50_GMCSF` | EC50 | 1 |  | #189 |
+| `E_50_Texh` | EC50 | 2 |  |  |
+| `E_50_fib` | EC50 | 1 |  |  |
+| `E_ref` | biophysical | 2 |  |  |
+| `IFNg_50_CXCL9` | EC50 | 1 |  | #130 |
+| `IL1_50` | EC50 | 3 |  |  |
+| `IL2_50` | EC50 | 1 |  | #142 |
+| `IL6_50_M2` | EC50 | 1 | IL6_EC50s | #126 |
+| `N_IL2_CD8` | count | 1 |  | #21 |
+| `TGFb_50_APC` | EC50 | 1 | TGFb_EC50_immune | #46 |
+| `TGFb_50_CAF_act` | EC50 | 4 | TGFb_EC50_fibroblast |  |
+| `TGFb_50_IL1R1` | EC50 | 1 | TGFb_EC50_fibroblast |  |
+| `d_crit_T` | biophysical | 1 |  |  |
+| `d_pore_ref` | biophysical | 1 |  |  |
+| `f_col_basal` | fraction | 2 |  |  |
+| `f_stroma_max` | fraction | 1 |  | #7 |
+| `k_APC_mature_ID` | rate | 1 |  | #153 |
+| `k_C1_growth` | rate | 2 |  | #4 |
+| `k_CCL5_sec_iCAF` | secretion | 1 |  | #131 |
+| `k_CXCL12_deg` | degradation | 2 |  |  |
+| `k_CXCL12_sec_iCAF` | secretion | 2 | CXCL12_secretion_rates | #57 |
+| `k_IFNg_Tsec` | secretion | 1 |  | #118 |
+| `k_IL1_deg` | degradation | 1 |  |  |
+| `k_IL1_sec` | secretion | 1 |  |  |
+| `k_IL2_deg` | degradation | 1 |  | #165 |
+| `k_IL6_deg` | degradation | 1 |  |  |
+| `k_IL6_sec_iCAF` | secretion | 1 |  | #63 |
+| `k_M1_pol` | polarization | 3 |  | #47 |
+| `k_M2_pol` | polarization | 3 |  | #22 |
+| `k_MDSC_death` | death | 1 |  | #81 |
+| `k_MDSC_rec` | trafficking | 1 |  | #78 |
+| `k_Mac_death` | death | 3 |  | #19 |
+| `k_Mac_rec` | trafficking | 3 |  | #20 |
+| `k_NK_kill` | killing | 1 |  | #112 |
+| `k_TGFb_sec_myCAF` | secretion | 1 |  | #17 |
+| `k_col_deg` | degradation | 1 |  |  |
+| `k_col_myCAF_sec` | secretion | 1 |  |  |
+| `k_iCAF_prolif` | proliferation | 2 | CAF_prolif_rates | #53 |
+| `k_iCAF_to_myCAF` | rate | 1 |  | #5 |
+| `k_myCAF_death` | death | 1 | CAF_death_rates | #51 |
+| `k_myCAF_prolif` | proliferation | 5 | CAF_prolif_rates | #14 |
+| `k_myCAF_to_iCAF` | rate | 1 |  | #13 |
+| `k_psc_activation_myCAF` | activation | 3 |  | #64 |
+| `k_vas_myCAF_sec` | secretion | 1 |  | #134 |
+| `n_CD8_clones` | count | 1 |  | #24 |
+| `n_IL1` | count | 2 |  |  |
+| `n_Texh` | count | 2 |  |  |
+| `n_fib` | count | 1 |  |  |
+| `n_pore` | count | 1 |  |  |
+| `n_stiff` | count | 1 |  |  |
+| `phi_col_ref` | biophysical | 2 |  |  |
+| `q_CD8_T_in` | trafficking | 1 |  | #9 |
+| `rho_Th_max` | fraction | 1 |  |  |
 
 ### Unconstrained Priority List (161 parameters)
 

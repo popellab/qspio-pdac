@@ -375,18 +375,17 @@ def generate_report(
 
     # Covered parameters (compact)
     lines.append(f"### Covered Parameters ({n_covered})\n")
-    lines.append("| Parameter | Type | Sigma | Targets | Group | PRCC |")
-    lines.append("|-----------|------|-------|---------|-------|------|")
+    lines.append("| Parameter | Type | Targets | Group | PRCC |")
+    lines.append("|-----------|------|:-------:|-------|-----:|")
     for name in sorted(targets.keys()):
         if name not in priors:
             continue
         ptype = classify_param(name)
-        sigma = priors[name]["sigma"]
         n_t = len(targets[name])
         group = groups.get(name, "")
         rank = prcc.get(name, {}).get("rank")
         rank_str = f"#{rank}" if rank else ""
-        lines.append(f"| `{name}` | {ptype} | {sigma:.2f} | {n_t} | {group} | {rank_str} |")
+        lines.append(f"| `{name}` | {ptype} | {n_t} | {group} | {rank_str} |")
     lines.append("")
 
     # Priority list
