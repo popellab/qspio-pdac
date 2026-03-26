@@ -23,7 +23,7 @@ Top unconstrained parameters ranked by impact (PRCC sensitivity x uncertainty):
 | 11 | `q_nTreg_P_out` | trafficking | 1.20 | #72 | 0.76 |
 | 12 | `k_psc_activation_apCAF` | activation | 1.00 | #49 | 0.75 |
 | 13 | `k_psc_const` | rate | 1.00 | #50 | 0.75 |
-| 14 | `k_nCD8_death` | death | 1.23 | #29 | 0.72 |
+| 14 | `k_nCD8_death` | death | 1.15 | #29 | 0.72 |
 | 15 | `q_nTreg_LN_in` | trafficking | 1.20 | #82 | 0.70 |
 | | *...146 more* | | | | |
 
@@ -73,14 +73,6 @@ Extracting one member constrains the whole group via partial pooling.
 
 These parameters get >3x different estimates from different targets. The targets may have incompatible data, missing Hill functions, or unit errors.
 
-**`k_M2_pol`** (3.8x spread)
-
-| Target | Median | Contraction |
-|--------|-------:|:-----------:|
-| k_M1_pol_k_M2_pol_ratio_Gu2023_PDAC_IHC | 0.08202 | 60% |
-| k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC | 0.3101 | 61% |
-| k_Mac_rec_Chen2015_CD68_PDAC_IHC | 0.1074 | 6% |
-
 **`k_myCAF_prolif`** (3.7x spread)
 
 | Target | Median | Contraction |
@@ -97,131 +89,114 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Parameter | Contraction | Targets |
 |-----------|:-----------:|---------|
-| `n_IL1` | -inf% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023 |
-| `k_qpsc_death` | -84% |  |
-| `IL6_50_iCAF` | -52% |  |
-| `k_apCAF_death` | -50% |  |
-| `IL6_50_MDSC` | -40% |  |
-| `k_iCAF_death` | -39% |  |
-| `IL1_50` | -35% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, caf_interconversion_biffi2019 |
-| `k_myCAF_death` | -30% | k_myCAF_death_kisseleva2012 |
-| `IL6_50_M2` | -29% | IL6_50_M2_fernando2014 |
-| `TGFb_50_CAF_act` | -19% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
-| `TGFb_50_col_sec` | -15% |  |
-| `TGFb_50_IL1R1` | -5% | caf_interconversion_biffi2019 |
-| `k_nTreg_death` | -5% |  |
-| `k_nCD8_death` | -4% |  |
-| `TGFb_50` | -4% |  |
-| `k_myCAF_to_iCAF` | -4% | caf_interconversion_biffi2019 |
-| `n_stiff` | -3% | stiffness_collagen_power_law_rubiano2018 |
-| `k_M1_pol` | -2% | k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC, k_Mac_rec_Chen2015_CD68_PDAC_IHC |
-| `E_50_fib` | -1% | E_50_fib_YAP_chang2025 |
-| `E_50_Texh` | -1% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
-| `TGFb_50_Teff` | 5% |  |
-| `k_APC_mature_ID` | 7% | k_APC_mature_ID_dc_maturation_kinetics |
-| `TGFb_50_NK` | 8% |  |
-| `k_iCAF_to_myCAF` | 10% | caf_interconversion_biffi2019 |
-| `k_MDSC_rec` | 12% | k_MDSC_rec_Hong2015_B16_MDSC_fraction |
-| `TGFb_50_APC` | 12% | TGFb_50_APC_PDAC_deriv001 |
-| `k_IL1_deg` | 16% | k_IL1_sec_PDAC_deriv001 |
-| `k_psc_activation_myCAF` | 21% | TGFb_50_CAF_act_bachem1992, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
-| `k_CXCL12_deg` | 26% | k_CXCL12_sec_iCAF_PDAC_deriv001, k_CXCL12_sec_iCAF_PDAC_deriv002 |
-| `f_stroma_max` | 26% | f_stroma_max_PDAC_deriv001 |
-| `k_MDSC_death` | 28% | k_MDSC_rec_Hong2015_B16_MDSC_fraction |
-| `k_IL6_deg` | 30% | k_IL6_sec_iCAF_saga2018 |
+| `n_IL1` | -485% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023 |
+| `k_apCAF_death` | -72% |  |
+| `k_qpsc_death` | -60% |  |
+| `k_iCAF_death` | -56% |  |
+| `IL6_50_M2` | -48% | IL6_50_M2_fernando2014 |
+| `IL6_50_iCAF` | -46% |  |
+| `IL1_50` | -42% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, caf_interconversion_biffi2019 |
+| `k_myCAF_death` | -41% | k_myCAF_death_kisseleva2012 |
+| `IL6_50_MDSC` | -39% |  |
+| `TGFb_50_NK` | -35% |  |
+| `TGFb_50` | -29% |  |
+| `TGFb_50_APC` | -11% | TGFb_50_APC_PDAC_deriv001 |
+| `TGFb_50_col_sec` | -2% |  |
+| `k_APC_mature_ID` | -0% | k_APC_mature_ID_dc_maturation_kinetics |
+| `k_iCAF_to_myCAF` | 0% | caf_interconversion_biffi2019 |
+| `TGFb_50_CAF_act` | 2% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
+| `TGFb_50_IL1R1` | 2% | caf_interconversion_biffi2019 |
+| `n_stiff` | 3% | stiffness_collagen_power_law_rubiano2018 |
+| `E_50_Texh` | 3% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
+| `k_nTreg_death` | 5% |  |
+| `TGFb_50_Teff` | 6% |  |
+| `k_myCAF_to_iCAF` | 8% | caf_interconversion_biffi2019 |
+| `k_nCD8_death` | 8% |  |
+| `E_50_fib` | 10% | E_50_fib_YAP_chang2025 |
+| `k_IL6_deg` | 22% | k_IL6_sec_iCAF_saga2018 |
+| `k_CXCL12_deg` | 23% | k_CXCL12_sec_iCAF_PDAC_deriv001, k_CXCL12_sec_iCAF_PDAC_deriv002 |
+| `k_MDSC_rec` | 26% | k_MDSC_rec_Hong2015_B16_MDSC_fraction |
+| `k_MDSC_death` | 27% | k_MDSC_rec_Hong2015_B16_MDSC_fraction |
+| `f_stroma_max` | 27% | f_stroma_max_PDAC_deriv001 |
+| `k_M1_pol` | 27% | k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC, k_Mac_rec_Chen2015_CD68_PDAC_IHC |
+| `k_IL1_deg` | 33% | k_IL1_sec_PDAC_deriv001 |
+| `k_IL6_sec_iCAF` | 36% | k_IL6_sec_iCAF_saga2018 |
 
-### MCMC issues
-
-- `IFNg_50_CXCL9`: n_eff=100, r_hat=1.0508
-- `TGFb_50_APC`: n_eff=98, r_hat=1.0033
-- `TGFb_50_CAF_act`: n_eff=41, r_hat=1.0035
-- `TGFb_50_IL1R1`: n_eff=46, r_hat=1.0033
-- `TGFb_50_col_sec`: n_eff=38, r_hat=1.0016
-- `f_stroma_max`: n_eff=77, r_hat=1.0034
-- `k_CXCL12_sec_cancer`: n_eff=92, r_hat=1.0058
-- `k_CXCL12_sec_iCAF`: n_eff=85, r_hat=1.007
-- `k_M1_pol`: n_eff=60, r_hat=1.0032
-- `k_MDSC_death`: n_eff=77, r_hat=1.027
-- `k_col_deg`: n_eff=75, r_hat=1.0189
-- `k_iCAF_to_myCAF`: n_eff=97, r_hat=1.0128
-- `k_psc_activation_myCAF`: n_eff=79, r_hat=0.998
-- `n_IL1`: n_eff=77, r_hat=0.9986
-
-> Joint MCMC had **72 divergences** — may indicate prior-model conflict.
+> Joint MCMC had **2 divergences** — may indicate prior-model conflict.
 
 ### Contraction summary
 
 | Parameter | Prior Sigma | Post Sigma | Median | Contraction |
 |-----------|:----------:|:---------:|-------:|:-----------:|
-| `d_crit_T` | 0.50 | 0.09 | 3.968 | **97%** |
-| `k_myCAF_prolif` | 1.00 | 0.20 | 0.6616 | **96%** |
-| `n_pore` | 0.50 | 0.11 | 8.331 | **96%** |
-| `k_iCAF_prolif` | 1.00 | 0.24 | 0.3757 | **94%** |
-| `N_IL2_CD8` | 0.50 | 0.16 | 5.893 | **90%** |
-| `n_CD8_clones` | 0.70 | 0.24 | 14.53 | **88%** |
-| `k_CCL5_sec_iCAF` | 0.70 | 0.27 | 2.835e-10 | **85%** |
-| `k_apCAF_prolif` | 1.00 | 0.39 | 0.2757 | **85%** |
-| `k_col_deg` | 1.20 | 0.55 | 0.004052 | **79%** |
-| `k_vas_myCAF_sec` | 1.00 | 0.50 | 0.001385 | **75%** |
-| `k_CXCL12_sec_iCAF` | 1.20 | 0.61 | 2.269e-10 | **74%** |
-| `CXCL12_50_Texcl` | 1.20 | 0.61 | 6.343 | **74%** |
-| `E_ref` | 0.50 | 0.26 | 1.016 | **74%** |
-| `k_IL1_sec` | 1.00 | 0.52 | 4.626e-11 | **72%** |
-| `n_Texh` | 0.70 | 0.37 | 0.2403 | **72%** |
-| `k_col_myCAF_sec` | 1.20 | 0.66 | 1.057e-08 | **70%** |
-| `phi_col_ref` | 0.50 | 0.28 | 0.1376 | **69%** |
-| `q_CD8_T_in` | 1.20 | 0.69 | 0.000389 | **67%** |
-| `IFNg_50_CXCL9` | 0.70 | 0.41 | 0.0005056 | **65%** |
-| `CXCL9_50_Trec` | 0.70 | 0.42 | 1.133 | **64%** |
-| `k_IFNg_Tsec` | 0.70 | 0.42 | 4.616e-12 | **64%** |
-| `k_CXCL12_sec_cancer` | 1.20 | 0.73 | 1.764e-10 | **63%** |
-| `k_M2_pol` | 1.00 | 0.61 | 0.1064 | **62%** |
-| `d_pore_ref` | 0.50 | 0.31 | 4.016 | **61%** |
-| `n_fib` | 0.70 | 0.46 | 0.3019 | **57%** |
-| `IL2_50` | 0.50 | 0.34 | 0.2992 | **55%** |
-| `EC50_GMCSF` | 1.10 | 0.74 | 0.002799 | **55%** |
-| `rho_Th_max` | 0.31 | 0.21 | 1.163e+07 | **53%** |
-| `k_C1_growth` | 0.70 | 0.49 | 0.007967 | **51%** |
-| `k_NK_kill` | 0.93 | 0.66 | 5.608 | **50%** |
-| `APC0_cDC1_T` | 0.70 | 0.50 | 5.07e+05 | 49% |
-| `k_TGFb_sec_myCAF` | 1.00 | 0.72 | 1.063e-09 | 48% |
-| `k_Mac_rec` | 0.70 | 0.51 | 9.825e+05 | 46% |
-| `f_col_basal` | 0.50 | 0.37 | 0.6386 | 45% |
-| `k_Mac_death` | 0.70 | 0.52 | 0.008601 | 45% |
-| `k_IL2_deg` | 0.77 | 0.57 | 0.08504 | 44% |
-| `k_IL6_sec_iCAF` | 0.70 | 0.56 | 6.682e-10 | 36% |
-| `k_IL6_deg` | 0.50 | 0.42 | 0.9648 | 30% |
-| `k_MDSC_death` | 0.70 | 0.59 | 0.0223 | 28% |
-| `f_stroma_max` | 0.70 | 0.60 | 2.463 | 26% |
-| `k_CXCL12_deg` | 0.50 | 0.43 | 1.781 | 26% |
-| `k_psc_activation_myCAF` | 1.00 | 0.89 | 0.2478 | 21% |
-| `k_IL1_deg` | 0.50 | 0.46 | 2.779 | ~16%~ |
-| `TGFb_50_APC` | 0.70 | 0.66 | 0.03423 | ~12%~ |
-| `k_MDSC_rec` | 0.70 | 0.66 | 1.074e+05 | ~12%~ |
-| `k_iCAF_to_myCAF` | 1.00 | 0.95 | 0.0953 | ~10%~ |
-| `TGFb_50_NK` | 0.70 | 0.67 | 0.03969 | ~8%~ |
-| `k_APC_mature_ID` | 0.85 | 0.82 | 2.843 | ~7%~ |
-| `TGFb_50_Teff` | 0.70 | 0.68 | 0.05427 | ~5%~ |
-| `E_50_Texh` | 0.70 | 0.70 | 4.591 | _-1%_ |
-| `E_50_fib` | 0.70 | 0.70 | 6.839 | _-1%_ |
-| `k_M1_pol` | 1.00 | 1.01 | 0.03742 | _-2%_ |
-| `n_stiff` | 0.50 | 0.51 | 1.528 | _-3%_ |
-| `k_myCAF_to_iCAF` | 0.70 | 0.71 | 0.05081 | _-4%_ |
-| `TGFb_50` | 0.70 | 0.71 | 0.03981 | _-4%_ |
-| `k_nCD8_death` | 1.20 | 1.23 | 0.002161 | _-4%_ |
-| `k_nTreg_death` | 1.20 | 1.23 | 0.002143 | _-5%_ |
-| `TGFb_50_IL1R1` | 0.70 | 0.72 | 0.04804 | _-5%_ |
-| `TGFb_50_col_sec` | 0.70 | 0.75 | 0.04747 | _-15%_ |
-| `TGFb_50_CAF_act` | 0.70 | 0.76 | 0.04651 | _-19%_ |
-| `IL6_50_M2` | 0.70 | 0.80 | 0.12 | _-29%_ |
-| `k_myCAF_death` | 0.50 | 0.57 | 0.01483 | _-30%_ |
-| `IL1_50` | 1.00 | 1.16 | 0.0195 | _-35%_ |
-| `k_iCAF_death` | 0.50 | 0.59 | 0.01837 | _-39%_ |
-| `IL6_50_MDSC` | 0.70 | 0.83 | 0.1117 | _-40%_ |
-| `k_apCAF_death` | 0.50 | 0.61 | 0.01734 | _-50%_ |
-| `IL6_50_iCAF` | 0.70 | 0.86 | 0.1117 | _-52%_ |
-| `k_qpsc_death` | 0.50 | 0.68 | 0.01051 | _-84%_ |
-| `n_IL1` | 0.70 | inf | 0.3248 | _-inf%_ |
+| `k_myCAF_prolif` | 1.00 | 0.19 | 0.6454 | **96%** |
+| `d_crit_T` | 0.50 | 0.10 | 3.961 | **96%** |
+| `n_pore` | 0.50 | 0.11 | 8.283 | **95%** |
+| `k_iCAF_prolif` | 1.00 | 0.24 | 0.3871 | **94%** |
+| `N_IL2_CD8` | 0.50 | 0.16 | 5.932 | **90%** |
+| `n_CD8_clones` | 0.70 | 0.25 | 14.14 | **87%** |
+| `k_CCL5_sec_iCAF` | 0.70 | 0.25 | 2.91e-10 | **87%** |
+| `k_apCAF_prolif` | 1.00 | 0.37 | 0.2772 | **87%** |
+| `k_vas_myCAF_sec` | 1.00 | 0.48 | 0.001406 | **77%** |
+| `k_CXCL12_sec_iCAF` | 1.20 | 0.60 | 2.429e-10 | **75%** |
+| `CXCL12_50_Texcl` | 1.20 | 0.63 | 6.012 | **72%** |
+| `phi_col_ref` | 0.50 | 0.26 | 0.137 | **72%** |
+| `k_IL1_sec` | 1.00 | 0.54 | 4.138e-11 | **71%** |
+| `E_ref` | 0.50 | 0.27 | 0.9993 | **70%** |
+| `k_col_myCAF_sec` | 1.20 | 0.66 | 1.192e-08 | **70%** |
+| `n_Texh` | 0.70 | 0.39 | 0.2432 | **68%** |
+| `q_CD8_T_in` | 1.20 | 0.69 | 0.0003719 | **67%** |
+| `k_IFNg_Tsec` | 0.70 | 0.40 | 4.587e-12 | **67%** |
+| `k_col_deg` | 1.20 | 0.72 | 0.003696 | **64%** |
+| `d_pore_ref` | 0.50 | 0.32 | 3.997 | **60%** |
+| `k_M2_pol` | 1.00 | 0.65 | 0.2439 | **58%** |
+| `k_CXCL12_sec_cancer` | 1.20 | 0.78 | 1.808e-10 | **58%** |
+| `IL2_50` | 0.50 | 0.33 | 0.301 | **57%** |
+| `k_C1_growth` | 0.70 | 0.46 | 0.008077 | **57%** |
+| `CXCL9_50_Trec` | 0.70 | 0.47 | 1.132 | **55%** |
+| `EC50_GMCSF` | 1.10 | 0.75 | 0.002823 | **54%** |
+| `k_IL2_deg` | 0.77 | 0.53 | 0.09127 | **52%** |
+| `rho_Th_max` | 0.31 | 0.21 | 1.158e+07 | **52%** |
+| `n_fib` | 0.70 | 0.49 | 0.3157 | **51%** |
+| `k_NK_kill` | 0.93 | 0.65 | 5.689 | **51%** |
+| `IFNg_50_CXCL9` | 0.70 | 0.50 | 5.683e-05 | 49% |
+| `APC0_cDC1_T` | 0.70 | 0.50 | 4.892e+05 | 48% |
+| `f_col_basal` | 0.50 | 0.36 | 0.59 | 48% |
+| `k_TGFb_sec_myCAF` | 1.00 | 0.73 | 1.037e-09 | 47% |
+| `k_Mac_death` | 0.70 | 0.52 | 0.007844 | 44% |
+| `k_Mac_rec` | 0.70 | 0.53 | 9.177e+05 | 43% |
+| `k_psc_activation_myCAF` | 1.00 | 0.80 | 0.252 | 37% |
+| `k_IL6_sec_iCAF` | 0.70 | 0.56 | 6.446e-10 | 36% |
+| `k_IL1_deg` | 0.50 | 0.41 | 2.642 | 33% |
+| `k_M1_pol` | 1.00 | 0.85 | 0.03754 | 27% |
+| `f_stroma_max` | 0.70 | 0.60 | 2.486 | 27% |
+| `k_MDSC_death` | 0.70 | 0.60 | 0.02184 | 27% |
+| `k_MDSC_rec` | 0.70 | 0.60 | 9.93e+04 | 26% |
+| `k_CXCL12_deg` | 0.50 | 0.44 | 1.728 | 23% |
+| `k_IL6_deg` | 0.50 | 0.44 | 0.9086 | 22% |
+| `E_50_fib` | 0.70 | 0.67 | 7.582 | ~10%~ |
+| `k_nCD8_death` | 1.20 | 1.15 | 0.002077 | ~8%~ |
+| `k_myCAF_to_iCAF` | 0.70 | 0.67 | 0.04705 | ~8%~ |
+| `TGFb_50_Teff` | 0.70 | 0.68 | 0.05456 | ~6%~ |
+| `k_nTreg_death` | 1.20 | 1.17 | 0.002111 | ~5%~ |
+| `E_50_Texh` | 0.70 | 0.69 | 4.54 | ~3%~ |
+| `n_stiff` | 0.50 | 0.49 | 1.607 | ~3%~ |
+| `TGFb_50_IL1R1` | 0.70 | 0.69 | 0.04921 | ~2%~ |
+| `TGFb_50_CAF_act` | 0.70 | 0.69 | 0.04792 | ~2%~ |
+| `k_iCAF_to_myCAF` | 1.00 | 1.00 | 0.1115 | ~0%~ |
+| `k_APC_mature_ID` | 0.85 | 0.85 | 2.98 | _-0%_ |
+| `TGFb_50_col_sec` | 0.70 | 0.71 | 0.04882 | _-2%_ |
+| `TGFb_50_APC` | 0.70 | 0.74 | 0.02901 | _-11%_ |
+| `TGFb_50` | 0.70 | 0.80 | 0.04298 | _-29%_ |
+| `TGFb_50_NK` | 0.70 | 0.81 | 0.04147 | _-35%_ |
+| `IL6_50_MDSC` | 0.70 | 0.82 | 0.1377 | _-39%_ |
+| `k_myCAF_death` | 0.50 | 0.59 | 0.01511 | _-41%_ |
+| `IL1_50` | 1.00 | 1.19 | 0.01924 | _-42%_ |
+| `IL6_50_iCAF` | 0.70 | 0.85 | 0.1327 | _-46%_ |
+| `IL6_50_M2` | 0.70 | 0.85 | 0.1366 | _-48%_ |
+| `k_iCAF_death` | 0.50 | 0.62 | 0.01726 | _-56%_ |
+| `k_qpsc_death` | 0.50 | 0.63 | 0.01059 | _-60%_ |
+| `k_apCAF_death` | 0.50 | 0.66 | 0.01649 | _-72%_ |
+| `n_IL1` | 0.70 | 1.69 | 0.3583 | _-485%_ |
 
 ---
 

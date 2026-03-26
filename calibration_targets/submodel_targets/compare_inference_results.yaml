@@ -1,0 +1,1600 @@
+metadata:
+  timestamp: '2026-03-26T23:46:45.054879+00:00'
+  n_targets: 48
+  n_parameters: 69
+  num_warmup: 200
+  num_samples: 500
+  num_chains: 1
+  num_divergences: 2
+parameters:
+  APC0_cDC1_T:
+    prior:
+      median: 539999.9999999995
+      sigma: 0.7
+    joint:
+      median: 489160.40625
+      sigma: 0.5024529099464417
+      cv: 0.535897970199585
+      contraction: 0.4848
+      z_score: 0.1413
+      distribution: lognormal
+    single_targets:
+    - target_id: APC0_cDC1_T_PDAC_deriv001
+      median: 507515.90625
+      sigma: 0.5112835168838501
+      cv: 0.5465904474258423
+      contraction: 0.4665
+      z_score: 0.0886
+    mcmc_diagnostics:
+      n_eff: 433
+      r_hat: 0.998
+  CXCL12_50_Texcl:
+    prior:
+      median: 2.0
+      sigma: 1.2
+    joint:
+      median: 6.012430667877197
+      sigma: 0.6303539276123047
+      cv: 0.6984775066375732
+      contraction: 0.7241
+      z_score: 0.9172
+      distribution: lognormal
+    single_targets:
+    - target_id: CXCL12_50_Texcl_PDAC_deriv001
+      median: 5.986698150634766
+      sigma: 0.6404510736465454
+      cv: 0.7120993137359619
+      contraction: 0.7152
+      z_score: 0.9137
+    mcmc_diagnostics:
+      n_eff: 303
+      r_hat: 0.9996
+  CXCL9_50_Trec:
+    prior:
+      median: 1.0
+      sigma: 0.7
+    joint:
+      median: 1.132416009902954
+      sigma: 0.4687958359718323
+      cv: 0.49577176570892334
+      contraction: 0.5515
+      z_score: 0.1776
+      distribution: lognormal
+    single_targets:
+    - target_id: cxcl9_50_trec_loetscher1998
+      median: 1.1078635454177856
+      sigma: 0.4479281008243561
+      cv: 0.47136417031288147
+      contraction: 0.5905
+      z_score: 0.1463
+    mcmc_diagnostics:
+      n_eff: 439
+      r_hat: 1.0017
+  EC50_GMCSF:
+    prior:
+      median: 0.0029400504281744564
+      sigma: 1.103171567129297
+    joint:
+      median: 0.0028227875009179115
+      sigma: 0.746012270450592
+      cv: 0.8629111647605896
+      contraction: 0.5427
+      z_score: 0.0369
+      distribution: lognormal
+    single_targets:
+    - target_id: EC50_GMCSF_guthridge2006
+      median: 0.0028431368991732597
+      sigma: 0.7602371573448181
+      cv: 0.8845335841178894
+      contraction: 0.5251
+      z_score: 0.0304
+    mcmc_diagnostics:
+      n_eff: 328
+      r_hat: 0.9985
+  E_50_Texh:
+    prior:
+      median: 4.0
+      sigma: 0.7
+    joint:
+      median: 4.540439605712891
+      sigma: 0.6877813935279846
+      cv: 0.7777343988418579
+      contraction: 0.0346
+      z_score: 0.181
+      distribution: lognormal
+    single_targets:
+    - target_id: E_50_Texh_IFNg_saitakis2017
+      median: 4.589086055755615
+      sigma: 0.6885901093482971
+      cv: 0.7788826823234558
+      contraction: 0.0323
+      z_score: 0.1963
+    - target_id: E_50_Texh_TNFa_saitakis2017
+      median: 4.3323822021484375
+      sigma: 0.7169623970985413
+      cv: 0.8197709321975708
+      contraction: -0.0491
+      z_score: 0.114
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 371
+      r_hat: 1.0049
+  E_50_fib:
+    prior:
+      median: 5.000000000000001
+      sigma: 0.7
+    joint:
+      median: 7.58195161819458
+      sigma: 0.6654549241065979
+      cv: 0.7463967204093933
+      contraction: 0.0963
+      z_score: 0.5948
+      distribution: lognormal
+    single_targets:
+    - target_id: E_50_fib_YAP_chang2025
+      median: 6.796932220458984
+      sigma: 0.7271521091461182
+      cv: 0.8347516059875488
+      contraction: -0.0791
+      z_score: 0.4386
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 287
+      r_hat: 1.0033
+  E_ref:
+    prior:
+      median: 1.0
+      sigma: 0.5
+    joint:
+      median: 0.9993137717247009
+      sigma: 0.27173739671707153
+      cv: 0.2768317759037018
+      contraction: 0.7046
+      z_score: 0.0014
+      distribution: lognormal
+    single_targets:
+    - target_id: E_ref_normal_pancreas_rubiano2018
+      median: 1.0015869140625
+      sigma: 0.2655947804450989
+      cv: 0.2703482508659363
+      contraction: 0.7178
+      z_score: 0.0032
+    - target_id: stiffness_collagen_power_law_rubiano2018
+      median: 0.9192923903465271
+      sigma: 0.413149893283844
+      cv: 0.4314236342906952
+      contraction: 0.3172
+      z_score: 0.1683
+    mcmc_diagnostics:
+      n_eff: 280
+      r_hat: 1.0005
+  IFNg_50_CXCL9:
+    prior:
+      median: 0.0005000000000000001
+      sigma: 0.7
+    joint:
+      median: 5.6831046094885096e-05
+      sigma: 0.49808651208877563
+      cv: 0.5306368470191956
+      contraction: 0.4937
+      z_score: 3.1065
+      distribution: lognormal
+    single_targets:
+    - target_id: ifng_50_cxcl9_antonelli2010
+      median: 5.670668906532228e-05
+      sigma: 0.45342397689819336
+      cv: 0.4777589440345764
+      contraction: 0.5804
+      z_score: 3.1096
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 203
+      r_hat: 0.9985
+  IL1_50:
+    prior:
+      median: 0.010000000000000005
+      sigma: 1.0
+    joint:
+      median: 0.01924436166882515
+      sigma: 1.1903811693191528
+      cv: 1.7676984071731567
+      contraction: -0.417
+      z_score: 0.6546
+      distribution: lognormal
+    single_targets:
+    - target_id: IL1_50_CXCL8_ciminieri2023
+      median: 0.015989268198609352
+      sigma: 1.0643208026885986
+      cv: 1.4506103992462158
+      contraction: -0.1328
+      z_score: 0.4693
+    - target_id: IL1_50_IL6_ciminieri2023
+      median: 0.021112486720085144
+      sigma: 0.9714125394821167
+      cv: 1.2527260780334473
+      contraction: 0.0564
+      z_score: 0.7473
+    - target_id: caf_interconversion_biffi2019
+      median: 0.010082684457302094
+      sigma: 0.9735026359558105
+      cv: 1.2568963766098022
+      contraction: 0.0523
+      z_score: 0.0082
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 441
+      r_hat: 0.9981
+  IL2_50:
+    prior:
+      median: 0.32
+      sigma: 0.5
+    joint:
+      median: 0.30099722743034363
+      sigma: 0.32622483372688293
+      cv: 0.33509987592697144
+      contraction: 0.5743
+      z_score: 0.1224
+      distribution: lognormal
+    single_targets:
+    - target_id: il2_50_dejong1998
+      median: 0.29403120279312134
+      sigma: 0.3144893944263458
+      cv: 0.32242798805236816
+      contraction: 0.6044
+      z_score: 0.1693
+    mcmc_diagnostics:
+      n_eff: 558
+      r_hat: 1.0065
+  IL6_50_M2:
+    prior:
+      median: 0.19999999999999998
+      sigma: 0.7
+    joint:
+      median: 0.13656176626682281
+      sigma: 0.8502190709114075
+      cv: 1.0297296047210693
+      contraction: -0.4752
+      z_score: 0.5451
+      distribution: lognormal
+    single_targets:
+    - target_id: IL6_50_M2_fernando2014
+      median: 0.2226809561252594
+      sigma: 0.7250577807426453
+      cv: 0.8316594362258911
+      contraction: -0.0729
+      z_score: 0.1535
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 371
+      r_hat: 0.9993
+  IL6_50_MDSC:
+    prior:
+      median: 0.06
+      sigma: 0.7
+    joint:
+      median: 0.137687087059021
+      sigma: 0.8243728280067444
+      cv: 0.9864429831504822
+      contraction: -0.3869
+      z_score: 1.1866
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 311
+      r_hat: 0.9993
+  IL6_50_iCAF:
+    prior:
+      median: 0.10000000000000002
+      sigma: 0.7
+    joint:
+      median: 0.13268601894378662
+      sigma: 0.8471153378486633
+      cv: 1.0244596004486084
+      contraction: -0.4645
+      z_score: 0.404
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 341
+      r_hat: 1.0077
+  N_IL2_CD8:
+    prior:
+      median: 11.000000000000002
+      sigma: 0.5
+    joint:
+      median: 5.931864041917918
+      sigma: 0.15621736073028153
+      cv: 0.15717530088809184
+      contraction: 0.9024
+      z_score: 1.2351
+      distribution: gamma
+    single_targets:
+    - target_id: N_IL2_CD8_Castro2012_IL2IC_OT1_fold
+      median: 5.909434012893467
+      sigma: 0.15562081978939138
+      cv: 0.15656779087553838
+      contraction: 0.9031
+      z_score: 1.2427
+    mcmc_diagnostics:
+      n_eff: 582
+      r_hat: 0.9986
+  TGFb_50:
+    prior:
+      median: 0.07
+      sigma: 0.7
+    joint:
+      median: 0.042977623641490936
+      sigma: 0.7956629395484924
+      cv: 0.9398944973945618
+      contraction: -0.292
+      z_score: 0.6969
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 368
+      r_hat: 0.9994
+  TGFb_50_APC:
+    prior:
+      median: 0.07
+      sigma: 0.7
+    joint:
+      median: 0.02901402674615383
+      sigma: 0.736100971698761
+      cv: 0.8480420112609863
+      contraction: -0.1058
+      z_score: 1.2582
+      distribution: lognormal
+    single_targets:
+    - target_id: TGFb_50_APC_PDAC_deriv001
+      median: 0.033097200095653534
+      sigma: 0.6094107627868652
+      cv: 0.6706236004829407
+      contraction: 0.2421
+      z_score: 1.0701
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 297
+      r_hat: 0.9986
+  TGFb_50_CAF_act:
+    prior:
+      median: 0.07
+      sigma: 0.7
+    joint:
+      median: 0.047921884804964066
+      sigma: 0.6938296556472778
+      cv: 0.7863446474075317
+      contraction: 0.0176
+      z_score: 0.5413
+      distribution: lognormal
+    single_targets:
+    - target_id: TGFb_50_CAF_act_bachem1992
+      median: 0.060148052871227264
+      sigma: 0.6656121015548706
+      cv: 0.746614933013916
+      contraction: 0.0958
+      z_score: 0.2167
+    - target_id: caf_interconversion_biffi2019
+      median: 0.06883888691663742
+      sigma: 0.6510468125343323
+      cv: 0.7265332937240601
+      contraction: 0.135
+      z_score: 0.0239
+    - target_id: k_psc_activation_myCAF_bachem1993
+      median: 0.05522444099187851
+      sigma: 0.6259198784828186
+      cv: 0.6925357580184937
+      contraction: 0.2005
+      z_score: 0.3387
+    - target_id: psc_activation_myCAF_biffi2019
+      median: 0.07085445523262024
+      sigma: 0.686424195766449
+      cv: 0.7758095264434814
+      contraction: 0.0384
+      z_score: 0.0173
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 310
+      r_hat: 1.0034
+  TGFb_50_IL1R1:
+    prior:
+      median: 0.07
+      sigma: 0.7
+    joint:
+      median: 0.049207113683223724
+      sigma: 0.6919101476669312
+      cv: 0.7836062908172607
+      contraction: 0.023
+      z_score: 0.5035
+      distribution: lognormal
+    single_targets:
+    - target_id: caf_interconversion_biffi2019
+      median: 0.07145656645298004
+      sigma: 0.6596693396568298
+      cv: 0.738387405872345
+      contraction: 0.1119
+      z_score: 0.0294
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 311
+      r_hat: 0.9994
+  TGFb_50_NK:
+    prior:
+      median: 0.10000000000000002
+      sigma: 0.7
+    joint:
+      median: 0.04146658629179001
+      sigma: 0.8130824565887451
+      cv: 0.9679502248764038
+      contraction: -0.3492
+      z_score: 1.2575
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 206
+      r_hat: 1.018
+  TGFb_50_Teff:
+    prior:
+      median: 0.14
+      sigma: 0.7
+    joint:
+      median: 0.05455806478857994
+      sigma: 0.6793310046195984
+      cv: 0.7657917141914368
+      contraction: 0.0582
+      z_score: 1.3463
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 309
+      r_hat: 0.9996
+  TGFb_50_col_sec:
+    prior:
+      median: 0.07
+      sigma: 0.7
+    joint:
+      median: 0.048816997557878494
+      sigma: 0.7058510184288025
+      cv: 0.8036158680915833
+      contraction: -0.0168
+      z_score: 0.5149
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 310
+      r_hat: 1.0022
+  d_crit_T:
+    prior:
+      median: 2.3
+      sigma: 0.5
+    joint:
+      median: 3.961498260498047
+      sigma: 0.09885922074317932
+      cv: 0.0991012454032898
+      contraction: 0.9609
+      z_score: 1.0874
+      distribution: lognormal
+    single_targets:
+    - target_id: d_crit_T_n_pore_PDAC_deriv001
+      median: 3.9760792375122493
+      sigma: 0.10226042555846769
+      cv: 0.1025283481871104
+      contraction: 0.9582
+      z_score: 1.0948
+    mcmc_diagnostics:
+      n_eff: 467
+      r_hat: 0.9983
+  d_pore_ref:
+    prior:
+      median: 3.5
+      sigma: 0.5
+    joint:
+      median: 3.9965295791625977
+      sigma: 0.3180471658706665
+      cv: 0.32626214623451233
+      contraction: 0.5954
+      z_score: 0.2653
+      distribution: lognormal
+    single_targets:
+    - target_id: d_pore_ref_phi_col_ref_PDAC_deriv001
+      median: 3.9045570471551714
+      sigma: 0.3679270279512153
+      cv: 0.38073702524846287
+      contraction: 0.4585
+      z_score: 0.2188
+    mcmc_diagnostics:
+      n_eff: 563
+      r_hat: 0.998
+  f_col_basal:
+    prior:
+      median: 0.5
+      sigma: 0.5
+    joint:
+      median: 0.5899842381477356
+      sigma: 0.36171653866767883
+      cv: 0.3738771080970764
+      contraction: 0.4766
+      z_score: 0.331
+      distribution: lognormal
+    single_targets:
+    - target_id: f_col_basal_tgfb_fold_illsley2000
+      median: 0.5395417213439941
+      sigma: 0.38813894987106323
+      cv: 0.403226763010025
+      contraction: 0.3974
+      z_score: 0.1522
+    - target_id: k_col_myCAF_sec_illsley2000
+      median: 0.5450436472892761
+      sigma: 0.4752132296562195
+      cv: 0.5033483505249023
+      contraction: 0.0967
+      z_score: 0.1725
+    mcmc_diagnostics:
+      n_eff: 485
+      r_hat: 1.0021
+  f_stroma_max:
+    prior:
+      median: 3.0000000000000004
+      sigma: 0.7
+    joint:
+      median: 2.4856574535369873
+      sigma: 0.5970016717910767
+      cv: 0.6543656587600708
+      contraction: 0.2726
+      z_score: 0.2687
+      distribution: lognormal
+    single_targets:
+    - target_id: f_stroma_max_PDAC_deriv001
+      median: 2.398345947265625
+      sigma: 0.5721215009689331
+      cv: 0.6222937107086182
+      contraction: 0.332
+      z_score: 0.3198
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 269
+      r_hat: 1.0027
+  k_APC_mature_ID:
+    prior:
+      median: 2.7280598629067656
+      sigma: 0.8530919080227423
+    joint:
+      median: 2.979861259460449
+      sigma: 0.8538644909858704
+      cv: 1.035944938659668
+      contraction: -0.0018
+      z_score: 0.1035
+      distribution: lognormal
+    single_targets:
+    - target_id: k_APC_mature_ID_dc_maturation_kinetics
+      median: 2.923865795135498
+      sigma: 0.8431678414344788
+      cv: 1.0177857875823975
+      contraction: 0.0231
+      z_score: 0.0813
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 249
+      r_hat: 1.0015
+  k_C1_growth:
+    prior:
+      median: 0.010000000000000005
+      sigma: 0.7
+    joint:
+      median: 0.008077120408415794
+      sigma: 0.4582309424877167
+      cv: 0.48337143659591675
+      contraction: 0.5715
+      z_score: 0.3051
+      distribution: lognormal
+    single_targets:
+    - target_id: k_C1_growth_pdac_human_vdt_ahn2017
+      median: 0.00903647392988205
+      sigma: 0.5361533164978027
+      cv: 0.5770941972732544
+      contraction: 0.4133
+      z_score: 0.1447
+    - target_id: k_C1_growth_pdac_tumor_doubling_jang2015
+      median: 0.007888137362897396
+      sigma: 0.49880853295326233
+      cv: 0.5315056443214417
+      contraction: 0.4922
+      z_score: 0.3389
+    mcmc_diagnostics:
+      n_eff: 480
+      r_hat: 0.9983
+  k_CCL5_sec_iCAF:
+    prior:
+      median: 1.000000000000001e-12
+      sigma: 0.7
+    joint:
+      median: 2.910374018635824e-10
+      sigma: 0.24949778563378794
+      cv: 0.25343136879524214
+      contraction: 0.873
+      z_score: 8.1049
+      distribution: gamma
+    single_targets:
+    - target_id: k_CCL5_sec_iCAF_kawka2014
+      median: 2.838101420543637e-10
+      sigma: 0.26844921708106995
+      cv: 0.2733590006828308
+      contraction: 0.8529
+      z_score: 8.069
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 796
+      r_hat: 0.998
+  k_CXCL12_deg:
+    prior:
+      median: 2.0
+      sigma: 0.5
+    joint:
+      median: 1.7277458906173706
+      sigma: 0.43867912888526917
+      cv: 0.46065500378608704
+      contraction: 0.2302
+      z_score: 0.2927
+      distribution: lognormal
+    single_targets:
+    - target_id: k_CXCL12_sec_iCAF_PDAC_deriv001
+      median: 1.7396888732910156
+      sigma: 0.44853475689888
+      cv: 0.4720688760280609
+      contraction: 0.1953
+      z_score: 0.2789
+    - target_id: k_CXCL12_sec_iCAF_PDAC_deriv002
+      median: 1.513690710067749
+      sigma: 0.4784936308860779
+      cv: 0.5072345733642578
+      contraction: 0.0842
+      z_score: 0.5572
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 259
+      r_hat: 0.9987
+  k_CXCL12_sec_cancer:
+    prior:
+      median: 5.0000000000000066e-11
+      sigma: 1.2
+    joint:
+      median: 1.80836845498078e-10
+      sigma: 0.7812788486480713
+      cv: 0.9171485900878906
+      contraction: 0.5761
+      z_score: 1.0713
+      distribution: lognormal
+    mcmc_diagnostics:
+      n_eff: 241
+      r_hat: 1.005
+  k_CXCL12_sec_iCAF:
+    prior:
+      median: 9.999999999999996e-11
+      sigma: 1.2
+    joint:
+      median: 2.429177969887064e-10
+      sigma: 0.5961225628852844
+      cv: 0.6532205939292908
+      contraction: 0.7532
+      z_score: 0.7396
+      distribution: lognormal
+    single_targets:
+    - target_id: k_CXCL12_sec_iCAF_PDAC_deriv001
+      median: 2.5835689143605123e-10
+      sigma: 0.6392920613288879
+      cv: 0.7105291485786438
+      contraction: 0.7162
+      z_score: 0.791
+    - target_id: k_CXCL12_sec_iCAF_PDAC_deriv002
+      median: 6.722108425449846e-10
+      sigma: 0.8139209151268005
+      cv: 0.9693151712417603
+      contraction: 0.54
+      z_score: 1.5878
+    mcmc_diagnostics:
+      n_eff: 259
+      r_hat: 0.9993
+  k_IFNg_Tsec:
+    prior:
+      median: 4.000000000000005e-12
+      sigma: 0.7
+    joint:
+      median: 4.58698747388131e-12
+      sigma: 0.40389811992645264
+      cv: 0.42094430327415466
+      contraction: 0.6671
+      z_score: 0.1956
+      distribution: lognormal
+    single_targets:
+    - target_id: k_ifng_tsec_biller2001
+      median: 4.614418656206931e-12
+      sigma: 0.4149765372276306
+      cv: 0.4334997236728668
+      contraction: 0.6486
+      z_score: 0.2041
+    mcmc_diagnostics:
+      n_eff: 458
+      r_hat: 1.001
+  k_IL1_deg:
+    prior:
+      median: 6.9300000000000015
+      sigma: 0.5
+    joint:
+      median: 2.6415752166379716
+      sigma: 0.41006574998604917
+      cv: 0.42792370984779404
+      contraction: 0.3274
+      z_score: 1.929
+      distribution: gamma
+    single_targets:
+    - target_id: k_IL1_sec_PDAC_deriv001
+      median: 2.8081583713161558
+      sigma: 0.41994686127979297
+      cv: 0.43916043338696087
+      contraction: 0.2946
+      z_score: 1.8067
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 240
+      r_hat: 0.9988
+  k_IL1_sec:
+    prior:
+      median: 1.000000000000001e-12
+      sigma: 1.0
+    joint:
+      median: 4.1379736442914705e-11
+      sigma: 0.5350152254104614
+      cv: 0.5756853818893433
+      contraction: 0.7138
+      z_score: 3.7228
+      distribution: lognormal
+    single_targets:
+    - target_id: k_IL1_sec_PDAC_deriv001
+      median: 4.655315716250996e-11
+      sigma: 0.548926591873169
+      cv: 0.5929943919181824
+      contraction: 0.6987
+      z_score: 3.8406
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 212
+      r_hat: 0.9995
+  k_IL2_deg:
+    prior:
+      median: 0.09079844885257181
+      sigma: 0.7689642851757794
+    joint:
+      median: 0.0912712886929512
+      sigma: 0.5328942537307739
+      cv: 0.5730631947517395
+      contraction: 0.5197
+      z_score: 0.0068
+      distribution: lognormal
+    single_targets:
+    - target_id: k_IL2_deg_human_pk_lotze1985
+      median: 0.08752917498350143
+      sigma: 0.5320724248886108
+      cv: 0.5720483064651489
+      contraction: 0.5212
+      z_score: 0.0477
+    mcmc_diagnostics:
+      n_eff: 470
+      r_hat: 0.9981
+  k_IL6_deg:
+    prior:
+      median: 10.000000000000002
+      sigma: 0.5
+    joint:
+      median: 0.9086092114448547
+      sigma: 0.4421635568141937
+      cv: 0.4646818935871124
+      contraction: 0.218
+      z_score: 4.7969
+      distribution: lognormal
+    single_targets:
+    - target_id: k_IL6_sec_iCAF_saga2018
+      median: 0.8078672289848328
+      sigma: 0.44458386301994324
+      cv: 0.4674844741821289
+      contraction: 0.2094
+      z_score: 5.0319
+    flags:
+    - weak_contraction
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 310
+      r_hat: 1.0003
+  k_IL6_sec_iCAF:
+    prior:
+      median: 3.9999999999999946e-11
+      sigma: 0.7
+    joint:
+      median: 6.445615707839636e-10
+      sigma: 0.5607673525810242
+      cv: 0.6078812479972839
+      contraction: 0.3582
+      z_score: 3.971
+      distribution: lognormal
+    single_targets:
+    - target_id: k_IL6_sec_iCAF_saga2018
+      median: 7.024167358871125e-10
+      sigma: 0.5350611209869385
+      cv: 0.5757421851158142
+      contraction: 0.4157
+      z_score: 4.0938
+    flags:
+    - weak_contraction
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 190
+      r_hat: 0.9982
+  k_M1_pol:
+    prior:
+      median: 0.045000000000000005
+      sigma: 1.0
+    joint:
+      median: 0.037539951503276825
+      sigma: 0.8521685600280762
+      cv: 1.0330500602722168
+      contraction: 0.2738
+      z_score: 0.1813
+      distribution: lognormal
+    single_targets:
+    - target_id: k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC
+      median: 0.033757105469703674
+      sigma: 0.8457490801811218
+      cv: 1.0221461057662964
+      contraction: 0.2847
+      z_score: 0.2875
+    - target_id: k_Mac_rec_Chen2015_CD68_PDAC_IHC
+      median: 0.044550925493240356
+      sigma: 0.9805067181587219
+      cv: 1.270959496498108
+      contraction: 0.0386
+      z_score: 0.01
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 252
+      r_hat: 0.9997
+  k_M2_pol:
+    prior:
+      median: 0.10000000000000002
+      sigma: 1.0
+    joint:
+      median: 0.24388094246387482
+      sigma: 0.6490896940231323
+      cv: 0.7238563299179077
+      contraction: 0.5787
+      z_score: 0.8915
+      distribution: lognormal
+    single_targets:
+    - target_id: k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC
+      median: 0.31005677580833435
+      sigma: 0.6260870099067688
+      cv: 0.6927592754364014
+      contraction: 0.608
+      z_score: 1.1316
+    - target_id: k_Mac_rec_Chen2015_CD68_PDAC_IHC
+      median: 0.10741881281137466
+      sigma: 0.969315230846405
+      cv: 1.2485536336898804
+      contraction: 0.0604
+      z_score: 0.0716
+    mcmc_diagnostics:
+      n_eff: 295
+      r_hat: 0.9991
+  k_MDSC_death:
+    prior:
+      median: 0.07
+      sigma: 0.7
+    joint:
+      median: 0.02184375561773777
+      sigma: 0.5981147289276123
+      cv: 0.6558167338371277
+      contraction: 0.2699
+      z_score: 1.6637
+      distribution: lognormal
+    single_targets:
+    - target_id: k_MDSC_rec_Hong2015_B16_MDSC_fraction
+      median: 0.022216590121388435
+      sigma: 0.612513542175293
+      cv: 0.6747169494628906
+      contraction: 0.2343
+      z_score: 1.6395
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 207
+      r_hat: 0.9982
+  k_MDSC_rec:
+    prior:
+      median: 34999.99999999997
+      sigma: 0.7
+    joint:
+      median: 99298.625
+      sigma: 0.6016365885734558
+      cv: 0.6604171991348267
+      contraction: 0.2613
+      z_score: 1.4897
+      distribution: lognormal
+    single_targets:
+    - target_id: k_MDSC_rec_Hong2015_B16_MDSC_fraction
+      median: 106358.796875
+      sigma: 0.5962259769439697
+      cv: 0.6533552408218384
+      contraction: 0.2745
+      z_score: 1.5878
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 301
+      r_hat: 0.9983
+  k_Mac_death:
+    prior:
+      median: 0.02
+      sigma: 0.7
+    joint:
+      median: 0.007844303734600544
+      sigma: 0.523963212966919
+      cv: 0.562069296836853
+      contraction: 0.4397
+      z_score: 1.3371
+      distribution: lognormal
+    single_targets:
+    - target_id: k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC
+      median: 0.013001278042793274
+      sigma: 0.5820488929748535
+      cv: 0.6350085735321045
+      contraction: 0.3086
+      z_score: 0.6153
+    - target_id: k_Mac_rec_Chen2015_CD68_PDAC_IHC
+      median: 0.00878122914582491
+      sigma: 0.5094401240348816
+      cv: 0.5443525910377502
+      contraction: 0.4703
+      z_score: 1.1759
+    mcmc_diagnostics:
+      n_eff: 188
+      r_hat: 0.9989
+  k_Mac_rec:
+    prior:
+      median: 450000.00000000035
+      sigma: 0.7
+    joint:
+      median: 917724.375
+      sigma: 0.5289106369018555
+      cv: 0.568149983882904
+      contraction: 0.4291
+      z_score: 1.0181
+      distribution: lognormal
+    single_targets:
+    - target_id: k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC
+      median: 439500.8125
+      sigma: 0.6948772072792053
+      cv: 0.7878412008285522
+      contraction: 0.0146
+      z_score: 0.0337
+    - target_id: k_Mac_rec_Chen2015_CD68_PDAC_IHC
+      median: 985859.875
+      sigma: 0.5536919236183167
+      cv: 0.5989682674407959
+      contraction: 0.3743
+      z_score: 1.1204
+    mcmc_diagnostics:
+      n_eff: 218
+      r_hat: 0.9995
+  k_NK_kill:
+    prior:
+      median: 5.53100175202729
+      sigma: 0.932194711460408
+    joint:
+      median: 5.688620567321777
+      sigma: 0.6539596915245056
+      cv: 0.7305269241333008
+      contraction: 0.5079
+      z_score: 0.0301
+      distribution: lognormal
+    single_targets:
+    - target_id: k_NK_kill_serial_killing_bhat2007
+      median: 5.462458610534668
+      sigma: 0.6439971327781677
+      cv: 0.7169137597084045
+      contraction: 0.5227
+      z_score: 0.0134
+    mcmc_diagnostics:
+      n_eff: 235
+      r_hat: 1.0006
+  k_TGFb_sec_myCAF:
+    prior:
+      median: 2.000000000000001e-11
+      sigma: 1.0
+    joint:
+      median: 1.0368995662091152e-09
+      sigma: 0.7253398299217224
+      cv: 0.8320754766464233
+      contraction: 0.4739
+      z_score: 3.9483
+      distribution: lognormal
+    single_targets:
+    - target_id: k_TGFb_sec_myCAF_bachem1992
+      median: 1.0072254141846315e-09
+      sigma: 0.7183286547660828
+      cv: 0.8217702507972717
+      contraction: 0.484
+      z_score: 3.9192
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 213
+      r_hat: 0.9991
+  k_apCAF_death:
+    prior:
+      median: 0.016499999999999994
+      sigma: 0.5
+    joint:
+      median: 0.01648644171655178
+      sigma: 0.6563263535499573
+      cv: 0.7337798476219177
+      contraction: -0.7231
+      z_score: 0.0016
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 385
+      r_hat: 1.0087
+  k_apCAF_prolif:
+    prior:
+      median: 0.05000000000000001
+      sigma: 1.0
+    joint:
+      median: 0.2772199511528015
+      sigma: 0.36667683720588684
+      cv: 0.3793541491031647
+      contraction: 0.8655
+      z_score: 1.7128
+      distribution: lognormal
+    mcmc_diagnostics:
+      n_eff: 191
+      r_hat: 0.9983
+  k_col_deg:
+    prior:
+      median: 0.007000000000000003
+      sigma: 1.2
+    joint:
+      median: 0.0036958596233852
+      sigma: 0.7214007151112823
+      cv: 0.8262763176404193
+      contraction: 0.6386
+      z_score: 0.5322
+      distribution: invgamma
+    single_targets:
+    - target_id: k_col_deg_hepatic_fsr_decaris2015
+      median: 0.0038770120590925217
+      sigma: 0.5165932178497314
+      cv: 0.5530540347099304
+      contraction: 0.8147
+      z_score: 0.4924
+    mcmc_diagnostics:
+      n_eff: 298
+      r_hat: 0.998
+  k_col_myCAF_sec:
+    prior:
+      median: 5.0000000103784e-09
+      sigma: 1.2
+    joint:
+      median: 1.1922178799750327e-08
+      sigma: 0.66044682264328
+      cv: 0.7394610643386841
+      contraction: 0.6971
+      z_score: 0.7241
+      distribution: lognormal
+    single_targets:
+    - target_id: k_col_myCAF_sec_illsley2000
+      median: 1.2958272677110472e-08
+      sigma: 0.697516918182373
+      cv: 0.7916196584701538
+      contraction: 0.6621
+      z_score: 0.7936
+    mcmc_diagnostics:
+      n_eff: 240
+      r_hat: 1.0002
+  k_iCAF_death:
+    prior:
+      median: 0.016499999999999994
+      sigma: 0.5
+    joint:
+      median: 0.017262334004044533
+      sigma: 0.6240255832672119
+      cv: 0.6900047063827515
+      contraction: -0.5576
+      z_score: 0.0903
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 177
+      r_hat: 0.9994
+  k_iCAF_prolif:
+    prior:
+      median: 0.09999999999999998
+      sigma: 1.0
+    joint:
+      median: 0.3871050218873007
+      sigma: 0.23594892968976516
+      cv: 0.23927126891768685
+      contraction: 0.9443
+      z_score: 1.3535
+      distribution: gamma
+    single_targets:
+    - target_id: caf_interconversion_biffi2019
+      median: 0.3608086083388374
+      sigma: 0.5182023243506164
+      cv: 0.555018009299472
+      contraction: 0.7315
+      z_score: 1.2832
+    - target_id: caf_prolif_rates_biffi2019
+      median: 0.2275474828057195
+      sigma: 0.47053214067344123
+      cv: 0.49781831817970484
+      contraction: 0.7786
+      z_score: 0.8222
+    mcmc_diagnostics:
+      n_eff: 370
+      r_hat: 1.0052
+  k_iCAF_to_myCAF:
+    prior:
+      median: 0.09999999999999998
+      sigma: 1.0
+    joint:
+      median: 0.11150601506233215
+      sigma: 0.9977318048477173
+      cv: 1.3061364889144897
+      contraction: 0.0045
+      z_score: 0.1089
+      distribution: lognormal
+    single_targets:
+    - target_id: caf_interconversion_biffi2019
+      median: 0.10909810662269592
+      sigma: 0.8822863698005676
+      cv: 1.0853793621063232
+      contraction: 0.2216
+      z_score: 0.0871
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 183
+      r_hat: 1.0112
+  k_myCAF_death:
+    prior:
+      median: 0.016499999999999994
+      sigma: 0.5
+    joint:
+      median: 0.015111749991774559
+      sigma: 0.5927579402923584
+      cv: 0.6488463878631592
+      contraction: -0.4054
+      z_score: 0.1758
+      distribution: lognormal
+    single_targets:
+    - target_id: k_myCAF_death_kisseleva2012
+      median: 0.016783781349658966
+      sigma: 0.5221127271652222
+      cv: 0.5598008632659912
+      contraction: -0.0904
+      z_score: 0.0341
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 224
+      r_hat: 0.998
+  k_myCAF_prolif:
+    prior:
+      median: 0.15
+      sigma: 1.0
+    joint:
+      median: 0.645404577255249
+      sigma: 0.18862806260585785
+      cv: 0.1903185397386551
+      contraction: 0.9644
+      z_score: 1.4592
+      distribution: lognormal
+    single_targets:
+    - target_id: caf_interconversion_biffi2019
+      median: 0.21261687576770782
+      sigma: 1.0844782590866089
+      cv: 1.4972255229949951
+      contraction: -0.1761
+      z_score: 0.3489
+    - target_id: caf_prolif_rates_biffi2019
+      median: 0.7772916555404663
+      sigma: 0.20106962323188782
+      cv: 0.20311912894248962
+      contraction: 0.9596
+      z_score: 1.6452
+    - target_id: k_myCAF_prolif_bachem1992
+      median: 0.24400116503238678
+      sigma: 0.7363502383232117
+      cv: 0.8484140038490295
+      contraction: 0.4578
+      z_score: 0.4865
+    - target_id: k_psc_activation_myCAF_bachem1993
+      median: 0.23102512955665588
+      sigma: 0.9488563537597656
+      cv: 1.2084746360778809
+      contraction: 0.0997
+      z_score: 0.4319
+    - target_id: psc_activation_myCAF_biffi2019
+      median: 0.21304441792235024
+      sigma: 0.636686070543767
+      cv: 0.7070050023725761
+      contraction: 0.5946
+      z_score: 0.3509
+    tension: true
+    mcmc_diagnostics:
+      n_eff: 509
+      r_hat: 0.9982
+  k_myCAF_to_iCAF:
+    prior:
+      median: 0.05000000000000001
+      sigma: 0.7
+    joint:
+      median: 0.04704967886209488
+      sigma: 0.6725062727928162
+      cv: 0.7562195062637329
+      contraction: 0.077
+      z_score: 0.0869
+      distribution: lognormal
+    single_targets:
+    - target_id: caf_interconversion_biffi2019
+      median: 0.050176799297332764
+      sigma: 0.6690816283226013
+      cv: 0.7514403462409973
+      contraction: 0.0864
+      z_score: 0.005
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 348
+      r_hat: 1.0054
+  k_nCD8_death:
+    prior:
+      median: 0.0020000000000000005
+      sigma: 1.2
+    joint:
+      median: 0.0020770474802702665
+      sigma: 1.1479727029800415
+      cv: 1.6538890600204468
+      contraction: 0.0848
+      z_score: 0.0315
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 303
+      r_hat: 0.9986
+  k_nTreg_death:
+    prior:
+      median: 0.0020000000000000005
+      sigma: 1.2
+    joint:
+      median: 0.002110825851559639
+      sigma: 1.1666055917739868
+      cv: 1.7029294967651367
+      contraction: 0.0549
+      z_score: 0.0449
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 260
+      r_hat: 1.0042
+  k_psc_activation_myCAF:
+    prior:
+      median: 0.4
+      sigma: 1.0
+    joint:
+      median: 0.25198614171833594
+      sigma: 0.7968223892678347
+      cv: 0.9417443156764264
+      contraction: 0.3651
+      z_score: 0.4621
+      distribution: invgamma
+    single_targets:
+    - target_id: TGFb_50_CAF_act_bachem1992
+      median: 0.5141614079475403
+      sigma: 0.7352918982505798
+      cv: 0.846835196018219
+      contraction: 0.4593
+      z_score: 0.2511
+    - target_id: k_psc_activation_myCAF_bachem1993
+      median: 0.5617785453796387
+      sigma: 0.8170556426048279
+      cv: 0.9744299054145813
+      contraction: 0.3324
+      z_score: 0.3396
+    - target_id: psc_activation_myCAF_biffi2019
+      median: 0.4207139313220978
+      sigma: 0.9541782140731812
+      cv: 1.2187927961349487
+      contraction: 0.0895
+      z_score: 0.0505
+    mcmc_diagnostics:
+      n_eff: 185
+      r_hat: 1.017
+  k_qpsc_death:
+    prior:
+      median: 0.016499999999999994
+      sigma: 0.5
+    joint:
+      median: 0.010587411932647228
+      sigma: 0.633159339427948
+      cv: 0.7022493481636047
+      contraction: -0.6036
+      z_score: 0.8874
+      distribution: lognormal
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 289
+      r_hat: 1.0009
+  k_vas_myCAF_sec:
+    prior:
+      median: 8.499999999999997e-06
+      sigma: 1.0
+    joint:
+      median: 0.001405704184435308
+      sigma: 0.48359087109565735
+      cv: 0.5132911205291748
+      contraction: 0.7661
+      z_score: 5.1082
+      distribution: lognormal
+    single_targets:
+    - target_id: k_vas_myCAF_sec_erkan2009
+      median: 0.0014447338180616498
+      sigma: 0.4800299406051636
+      cv: 0.5090577602386475
+      contraction: 0.7696
+      z_score: 5.1356
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 262
+      r_hat: 1.002
+  n_CD8_clones:
+    prior:
+      median: 119.99999999999997
+      sigma: 0.7
+    joint:
+      median: 14.13666820526123
+      sigma: 0.2490328848361969
+      cv: 0.25294429063796997
+      contraction: 0.8734
+      z_score: 3.0553
+      distribution: lognormal
+    single_targets:
+    - target_id: n_CD8_clones_Meng2023_PDAC
+      median: 14.0283784866333
+      sigma: 0.24891561269760132
+      cv: 0.25282150506973267
+      contraction: 0.8736
+      z_score: 3.0663
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 746
+      r_hat: 0.998
+  n_IL1:
+    prior:
+      median: 1.0
+      sigma: 0.7
+    joint:
+      median: 0.3583126204607803
+      sigma: 1.693267560843935
+      cv: 4.072703373202616
+      contraction: -4.8513
+      z_score: 1.4662
+      distribution: invgamma
+    single_targets:
+    - target_id: IL1_50_CXCL8_ciminieri2023
+      median: 0.41245379984891023
+      sigma: 0.8928825637256169
+      cv: 1.1042668563316564
+      contraction: -0.627
+      z_score: 1.2652
+    - target_id: IL1_50_IL6_ciminieri2023
+      median: 0.5783478021621704
+      sigma: 0.6621296405792236
+      cv: 0.7417877912521362
+      contraction: 0.1053
+      z_score: 0.7823
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 263
+      r_hat: 1.004
+  n_Texh:
+    prior:
+      median: 1.0
+      sigma: 0.7
+    joint:
+      median: 0.24321702886381424
+      sigma: 0.3941776253309478
+      cv: 0.4099964431701419
+      contraction: 0.6829
+      z_score: 2.0197
+      distribution: gamma
+    single_targets:
+    - target_id: E_50_Texh_IFNg_saitakis2017
+      median: 0.3419511862196553
+      sigma: 0.39456091389773085
+      cv: 0.4104269355684199
+      contraction: 0.6823
+      z_score: 1.533
+    - target_id: E_50_Texh_TNFa_saitakis2017
+      median: 0.3070368468761444
+      sigma: 0.43205833435058594
+      cv: 0.45302844047546387
+      contraction: 0.619
+      z_score: 1.6868
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 372
+      r_hat: 0.9994
+  n_fib:
+    prior:
+      median: 1.0
+      sigma: 0.7
+    joint:
+      median: 0.31566882133483887
+      sigma: 0.4892139136791229
+      cv: 0.5199980735778809
+      contraction: 0.5116
+      z_score: 1.6472
+      distribution: lognormal
+    single_targets:
+    - target_id: E_50_fib_YAP_chang2025
+      median: 0.3063799738883972
+      sigma: 0.4635263681411743
+      cv: 0.4895755648612976
+      contraction: 0.5615
+      z_score: 1.6899
+    mcmc_diagnostics:
+      n_eff: 377
+      r_hat: 1.002
+  n_pore:
+    prior:
+      median: 4.0
+      sigma: 0.5
+    joint:
+      median: 8.28333714140392
+      sigma: 0.11408164647064803
+      cv: 0.11445383723274356
+      contraction: 0.9479
+      z_score: 1.4559
+      distribution: gamma
+    single_targets:
+    - target_id: d_crit_T_n_pore_PDAC_deriv001
+      median: 8.224977145296076
+      sigma: 0.12466888335882823
+      cv: 0.1251548667848025
+      contraction: 0.9378
+      z_score: 1.4418
+    mcmc_diagnostics:
+      n_eff: 553
+      r_hat: 0.998
+  n_stiff:
+    prior:
+      median: 1.8
+      sigma: 0.5
+    joint:
+      median: 1.6073687076568604
+      sigma: 0.4922334849834442
+      cv: 0.5236110091209412
+      contraction: 0.0308
+      z_score: 0.2264
+      distribution: lognormal
+    single_targets:
+    - target_id: stiffness_collagen_power_law_rubiano2018
+      median: 1.5904295444488525
+      sigma: 0.4970267415046692
+      cv: 0.5293624997138977
+      contraction: 0.0119
+      z_score: 0.2476
+    flags:
+    - weak_contraction
+    mcmc_diagnostics:
+      n_eff: 229
+      r_hat: 1.0057
+  phi_col_ref:
+    prior:
+      median: 0.11999999999999952
+      sigma: 0.5
+    joint:
+      median: 0.13704699277877808
+      sigma: 0.2627422511577606
+      cv: 0.26734256744384766
+      contraction: 0.7239
+      z_score: 0.2657
+      distribution: lognormal
+    single_targets:
+    - target_id: d_pore_ref_phi_col_ref_PDAC_deriv001
+      median: 0.1317669153213501
+      sigma: 0.45721226930618286
+      cv: 0.48218050599098206
+      contraction: 0.1638
+      z_score: 0.1871
+    - target_id: stiffness_collagen_power_law_rubiano2018
+      median: 0.12780027928690343
+      sigma: 0.3306001321465069
+      cv: 0.3398425904722446
+      contraction: 0.5628
+      z_score: 0.126
+    mcmc_diagnostics:
+      n_eff: 587
+      r_hat: 1.001
+  q_CD8_T_in:
+    prior:
+      median: 5.799999999999996e-05
+      sigma: 1.2
+    joint:
+      median: 0.00037191371666267514
+      sigma: 0.6915992498397827
+      cv: 0.78316330909729
+      contraction: 0.6678
+      z_score: 1.5485
+      distribution: lognormal
+    single_targets:
+    - target_id: q_CD8_T_in_Boissonnas2007_OT1_EG7_timecourse
+      median: 0.0003626852703746408
+      sigma: 0.6460625529289246
+      cv: 0.719725489616394
+      contraction: 0.7101
+      z_score: 1.5276
+    mcmc_diagnostics:
+      n_eff: 190
+      r_hat: 1.0017
+  rho_Th_max:
+    prior:
+      median: 5000000.000000011
+      sigma: 0.3071244714321516
+    joint:
+      median: 11575924.541574745
+      sigma: 0.21324763628526675
+      cv: 0.2156950968726315
+      contraction: 0.5179
+      z_score: 2.7334
+      distribution: invgamma
+    single_targets:
+    - target_id: rho_Th_max_ihc_karakhanova2015
+      median: 11197437.0
+      sigma: 0.20133274793624878
+      cv: 0.20339038968086243
+      contraction: 0.5703
+      z_score: 2.6251
+    flags:
+    - high_z_score
+    mcmc_diagnostics:
+      n_eff: 634
+      r_hat: 0.9983
