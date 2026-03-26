@@ -338,7 +338,21 @@ def generate_report(
         lines.append("**Next parameters to extract** (highest priority score):\n")
         for i, s in enumerate(scored[:5], 1):
             rank_str = f"PRCC #{s['prcc_rank']}" if s['prcc_rank'] else "no PRCC"
-            lines.append(f"{i}. `{s['name']}` — {s['type']}, sigma={s['sigma']:.2f}, {rank_str}")
+            # Show post-inference sigma if available, otherwise prior
+            name = s["name"]
+            sigma_val = s["sigma"]
+            sigma_src = "prior"
+            if compare_results and name in compare_results.get("parameters", {}):
+                joint = compare_results["parameters"][name].get("joint", {})
+                if joint and joint.get("sigma") is not None:
+                    sigma_val = joint["sigma"]
+                    sigma_src = "joint"
+            elif submodel_posteriors and name in submodel_posteriors.get("parameters", {}):
+                sp_sigma = submodel_posteriors["parameters"][name].get("sigma")
+                if sp_sigma is not None:
+                    sigma_val = sp_sigma
+                    sigma_src = "post"
+            lines.append(f"{i}. `{s['name']}` — {s['type']}, sigma={sigma_val:.2f} ({sigma_src}), {rank_str}")
         lines.append("")
 
     # Tension warnings from compare_inference

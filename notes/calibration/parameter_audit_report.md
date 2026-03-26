@@ -8,11 +8,11 @@ Data available: Stage 0 (targets + PRCC) | Stage 1 (submodel posteriors) | Stage
 
 **Next parameters to extract** (highest priority score):
 
-1. `k_Treg_death` — death, sigma=1.20, PRCC #2
-2. `q_nCD8_LN_in` — trafficking, sigma=1.20, PRCC #8
-3. `q_nCD8_P_out` — trafficking, sigma=1.20, PRCC #11
-4. `k_K_g` — rate, sigma=1.00, PRCC #1
-5. `rho_Treg_max` — fraction, sigma=1.00, PRCC #10
+1. `k_Treg_death` — death, sigma=1.20 (prior), PRCC #2
+2. `q_nCD8_LN_in` — trafficking, sigma=1.20 (prior), PRCC #8
+3. `q_nCD8_P_out` — trafficking, sigma=1.20 (prior), PRCC #11
+4. `k_K_g` — rate, sigma=1.00 (prior), PRCC #1
+5. `rho_Treg_max` — fraction, sigma=1.00 (prior), PRCC #10
 
 **Inter-target tension** (2 params with >3x disagreement):
 
