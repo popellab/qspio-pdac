@@ -260,6 +260,84 @@ These parameters have submodel targets but the data barely moved the prior.
 - `k_myCAF_death` (100% of prior) — targets: k_myCAF_death_kisseleva2012
 - `n_stiff` (95% of prior) — targets: stiffness_collagen_power_law_rubiano2018
 
+## Stage 1b: Single vs Joint Inference Comparison
+
+*49 targets, 69 parameters, 72 divergences, 2026-03-26*
+
+### Inter-target Tension (single-target estimates disagree >3x)
+
+- **`k_M2_pol`** (3.8x spread):
+  - k_M1_pol_k_M2_pol_ratio_Gu2023_PDAC_IHC: median=0.08202, contraction=60%
+  - k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC: median=0.3101, contraction=61%
+  - k_Mac_rec_Chen2015_CD68_PDAC_IHC: median=0.1074, contraction=6%
+- **`k_myCAF_prolif`** (3.7x spread):
+  - caf_interconversion_biffi2019: median=0.2126, contraction=-18%
+  - caf_prolif_rates_biffi2019: median=0.7773, contraction=96%
+  - k_myCAF_prolif_bachem1992: median=0.244, contraction=46%
+  - k_psc_activation_myCAF_bachem1993: median=0.231, contraction=10%
+  - psc_activation_myCAF_biffi2019: median=0.213, contraction=59%
+
+### Flagged Parameters
+
+- `E_50_Texh`: [weak_contraction] contraction=-1%, z_score=0.20
+- `E_50_fib`: [weak_contraction] contraction=-1%, z_score=0.45
+- `IFNg_50_CXCL9`: [high_z_score] contraction=65%, z_score=6.56
+- `IL1_50`: [weak_contraction] contraction=-35%, z_score=0.67
+- `IL6_50_M2`: [weak_contraction] contraction=-29%, z_score=0.73
+- `IL6_50_MDSC`: [weak_contraction] contraction=-40%, z_score=0.89
+- `IL6_50_iCAF`: [weak_contraction] contraction=-52%, z_score=0.16
+- `TGFb_50`: [weak_contraction] contraction=-4%, z_score=0.81
+- `TGFb_50_APC`: [weak_contraction] contraction=12%, z_score=1.02
+- `TGFb_50_CAF_act`: [weak_contraction] contraction=-19%, z_score=0.58
+- `TGFb_50_IL1R1`: [weak_contraction] contraction=-5%, z_score=0.54
+- `TGFb_50_NK`: [weak_contraction] contraction=8%, z_score=1.32
+- `TGFb_50_Teff`: [weak_contraction] contraction=5%, z_score=1.35
+- `TGFb_50_col_sec`: [weak_contraction] contraction=-15%, z_score=0.55
+- `f_stroma_max`: [weak_contraction] contraction=26%, z_score=0.28
+- `k_APC_mature_ID`: [weak_contraction] contraction=7%, z_score=0.05
+- `k_CCL5_sec_iCAF`: [high_z_score] contraction=85%, z_score=8.07
+- `k_CXCL12_deg`: [weak_contraction] contraction=26%, z_score=0.23
+- `k_IL1_deg`: [weak_contraction] contraction=16%, z_score=1.83
+- `k_IL1_sec`: [high_z_score] contraction=72%, z_score=3.83
+- `k_IL6_deg`: [weak_contraction, high_z_score] contraction=30%, z_score=4.68
+- `k_IL6_sec_iCAF`: [high_z_score] contraction=36%, z_score=4.02
+- `k_M1_pol`: [weak_contraction] contraction=-2%, z_score=0.18
+- `k_MDSC_death`: [weak_contraction] contraction=28%, z_score=1.63
+- `k_MDSC_rec`: [weak_contraction] contraction=12%, z_score=1.60
+- `k_TGFb_sec_myCAF`: [high_z_score] contraction=48%, z_score=3.97
+- `k_apCAF_death`: [weak_contraction] contraction=-50%, z_score=0.10
+- `k_iCAF_death`: [weak_contraction] contraction=-39%, z_score=0.21
+- `k_iCAF_to_myCAF`: [weak_contraction] contraction=10%, z_score=0.05
+- `k_myCAF_death`: [weak_contraction] contraction=-30%, z_score=0.21
+- `k_myCAF_to_iCAF`: [weak_contraction] contraction=-4%, z_score=0.02
+- `k_nCD8_death`: [weak_contraction] contraction=-4%, z_score=0.06
+- `k_nTreg_death`: [weak_contraction] contraction=-5%, z_score=0.06
+- `k_psc_activation_myCAF`: [weak_contraction] contraction=21%, z_score=0.48
+- `k_qpsc_death`: [weak_contraction] contraction=-84%, z_score=0.90
+- `k_vas_myCAF_sec`: [high_z_score] contraction=75%, z_score=5.09
+- `n_CD8_clones`: [high_z_score] contraction=88%, z_score=3.02
+- `n_IL1`: [weak_contraction] contraction=-inf%, z_score=1.61
+- `n_Texh`: [high_z_score] contraction=72%, z_score=2.04
+- `n_stiff`: [weak_contraction] contraction=-3%, z_score=0.33
+- `rho_Th_max`: [high_z_score] contraction=53%, z_score=2.75
+
+### MCMC Diagnostic Warnings
+
+- `IFNg_50_CXCL9`: n_eff=100, r_hat=1.0508
+- `TGFb_50_APC`: n_eff=98, r_hat=1.0033
+- `TGFb_50_CAF_act`: n_eff=41, r_hat=1.0035
+- `TGFb_50_IL1R1`: n_eff=46, r_hat=1.0033
+- `TGFb_50_col_sec`: n_eff=38, r_hat=1.0016
+- `f_stroma_max`: n_eff=77, r_hat=1.0034
+- `k_CXCL12_sec_cancer`: n_eff=92, r_hat=1.0058
+- `k_CXCL12_sec_iCAF`: n_eff=85, r_hat=1.007
+- `k_M1_pol`: n_eff=60, r_hat=1.0032
+- `k_MDSC_death`: n_eff=77, r_hat=1.027
+- `k_col_deg`: n_eff=75, r_hat=1.0189
+- `k_iCAF_to_myCAF`: n_eff=97, r_hat=1.0128
+- `k_psc_activation_myCAF`: n_eff=79, r_hat=0.998
+- `n_IL1`: n_eff=77, r_hat=0.9986
+
 ## SBI Posterior Analysis
 
 ### sbi_baseline_allparams
