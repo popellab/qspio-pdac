@@ -19,19 +19,6 @@ Data available: Stage 0 (targets + PRCC) | Stage 1 (submodel posteriors) | Stage
 - `k_M2_pol` — review targets for conflicting data
 - `k_myCAF_prolif` — review targets for conflicting data
 
-**Prior-data conflict** (10 params with z-score > 2):
-
-- `k_CCL5_sec_iCAF` (z=8.1) — consider updating prior
-- `IFNg_50_CXCL9` (z=6.6) — consider updating prior
-- `k_vas_myCAF_sec` (z=5.1) — consider updating prior
-- `k_IL6_deg` (z=4.7) — consider updating prior
-- `k_IL6_sec_iCAF` (z=4.0) — consider updating prior
-- `k_TGFb_sec_myCAF` (z=4.0) — consider updating prior
-- `k_IL1_sec` (z=3.8) — consider updating prior
-- `n_CD8_clones` (z=3.0) — consider updating prior
-- `rho_Th_max` (z=2.7) — consider updating prior
-- `n_Texh` (z=2.0) — consider updating prior
-
 ---
 
 ## Stage 0: Parameter Coverage
@@ -237,23 +224,6 @@ These parameters get different estimates from different targets (>3x spread).
 | k_myCAF_prolif_bachem1992 | 0.244 | 46% |
 | k_psc_activation_myCAF_bachem1993 | 0.231 | 10% |
 | psc_activation_myCAF_biffi2019 | 0.213 | 59% |
-
-### Prior-Data Conflict (z-score > 2)
-
-The data strongly disagrees with the CSV prior. Consider updating the prior.
-
-| Parameter | z-score | Contraction | Joint Median |
-|-----------|:------:|:-----------:|------------:|
-| `k_CCL5_sec_iCAF` | 8.1 | 85% | 2.835e-10 |
-| `IFNg_50_CXCL9` | 6.6 | 65% | 0.0005056 |
-| `k_vas_myCAF_sec` | 5.1 | 75% | 0.001385 |
-| `k_IL6_deg` | 4.7 | 30% | 0.9648 |
-| `k_IL6_sec_iCAF` | 4.0 | 36% | 6.682e-10 |
-| `k_TGFb_sec_myCAF` | 4.0 | 48% | 1.063e-09 |
-| `k_IL1_sec` | 3.8 | 72% | 4.626e-11 |
-| `n_CD8_clones` | 3.0 | 88% | 14.53 |
-| `rho_Th_max` | 2.7 | 53% | 1.163e+07 |
-| `n_Texh` | 2.0 | 72% | 0.2403 |
 
 ### Weak Contraction (data barely moved the prior)
 

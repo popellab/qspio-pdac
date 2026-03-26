@@ -358,20 +358,10 @@ def generate_report(
     # Tension warnings from compare_inference
     if compare_results:
         tension = {k: v for k, v in compare_results["parameters"].items() if v.get("tension")}
-        high_z = {
-            k: v for k, v in compare_results["parameters"].items()
-            if v.get("flags") and "high_z_score" in v["flags"]
-        }
         if tension:
             lines.append(f"**Inter-target tension** ({len(tension)} params with >3x disagreement):\n")
             for pname in sorted(tension):
                 lines.append(f"- `{pname}` — review targets for conflicting data")
-            lines.append("")
-        if high_z:
-            lines.append(f"**Prior-data conflict** ({len(high_z)} params with z-score > 2):\n")
-            for pname, pdata in sorted(high_z.items(), key=lambda x: -x[1]["joint"]["z_score"]):
-                z = pdata["joint"]["z_score"]
-                lines.append(f"- `{pname}` (z={z:.1f}) — consider updating prior")
             lines.append("")
 
     if not has_prcc:
@@ -537,19 +527,6 @@ def generate_report(
             k: v for k, v in cr_params.items()
             if v.get("flags") and "high_z_score" in v["flags"]
         }
-
-        if high_z:
-            lines.append("### Prior-Data Conflict (z-score > 2)\n")
-            lines.append("The data strongly disagrees with the CSV prior. Consider updating the prior.\n")
-            lines.append("| Parameter | z-score | Contraction | Joint Median |")
-            lines.append("|-----------|:------:|:-----------:|------------:|")
-            for pname, pdata in sorted(high_z.items(), key=lambda x: -x[1]["joint"]["z_score"]):
-                j = pdata["joint"]
-                lines.append(
-                    f"| `{pname}` | {j['z_score']:.1f} | "
-                    f"{j['contraction']:.0%} | {j['median']:.4g} |"
-                )
-            lines.append("")
 
         if weak_contr:
             # Exclude ones already shown in high_z
