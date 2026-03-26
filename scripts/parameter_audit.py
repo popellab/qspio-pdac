@@ -192,18 +192,48 @@ def classify_param(name: str) -> str:
     if re.search(r"_50|EC50|ec50", name):
         return "EC50"
     if re.search(r"^k_.*sec$|^k_.*Sec$|^k_.*_sec_", name):
-        return "secretion_rate"
+        return "secretion"
     if re.search(r"^k_.*deg$|^k_.*_deg$|^k_.*clear$", name):
-        return "degradation_rate"
+        return "degradation"
     if re.search(r"^k_.*death$|^k_.*_death$", name):
-        return "death_rate"
+        return "death"
     if re.search(r"^k_.*pro$|^k_.*prolif$|^k_.*_pro_", name):
-        return "proliferation_rate"
+        return "proliferation"
     if re.search(r"^k_.*rec$|^k_.*_rec$|^q_", name):
-        return "trafficking_rate"
-    if re.search(r"^f_|^n_|^rho_|^N_|^r_", name):
-        return "dimensionless"
-    return "other"
+        return "trafficking"
+    if re.search(r"^k_.*pol$|^k_.*_pol$", name):
+        return "polarization"
+    if re.search(r"^k_.*act$|^k_.*_act$|^k_.*activation", name):
+        return "activation"
+    if re.search(r"^k_.*kill$|^k_.*phago$", name):
+        return "killing"
+    if re.search(r"^k_.*exh", name):
+        return "exhaustion"
+    if re.search(r"^f_|^rho_|^r_", name):
+        return "fraction"
+    if re.search(r"^n_|^N_|^N0$", name):
+        return "count"
+    if re.search(r"^d_|^phi_|^E_", name):
+        return "biophysical"
+    return "rate"
+
+
+def _fmt_sigma(val) -> str:
+    """Format sigma values consistently."""
+    if val is None:
+        return "---"
+    return f"{float(val):.2f}"
+
+
+def _contraction_bar(contraction: float) -> str:
+    """Visual contraction indicator."""
+    if contraction >= 0.5:
+        return f"**{contraction:.0%}**"
+    if contraction >= 0.2:
+        return f"{contraction:.0%}"
+    if contraction >= 0:
+        return f"~{contraction:.0%}~"
+    return f"_{contraction:.0%}_"
 
 
 def compute_priority(
@@ -252,268 +282,311 @@ def generate_report(
     compare_results: dict | None,
     sbi_runs: list,
 ) -> str:
-    lines = []
-    lines.append("# Parameter Coverage Audit Report\n")
+    import math
 
-    # ---- Summary stats ----
+    lines = []
     n_total = len(priors)
     n_covered = sum(1 for p in priors if p in targets)
     n_grouped = sum(1 for p in priors if p in groups)
-    n_prcc = len(prcc)
-    lines.append("## Summary\n")
-    lines.append(f"- **Total parameters:** {n_total}")
-    lines.append(f"- **With submodel targets:** {n_covered} ({100*n_covered/n_total:.0f}%)")
-    lines.append(f"- **In parameter groups:** {n_grouped}")
-    lines.append(f"- **PRCC rankings available:** {'Yes' if n_prcc else 'No (re-run prcc_sensitivity.py)'}")
-    if sbi_runs:
-        lines.append(f"- **SBI posterior runs found:** {len(sbi_runs)} ({', '.join(r['name'] for r in sbi_runs)})")
-    else:
-        lines.append("- **SBI posterior runs found:** None")
-    lines.append("")
+    has_prcc = bool(prcc)
 
-    # ---- Covered parameters ----
-    lines.append("## Parameters with Submodel Targets\n")
-    lines.append("| Parameter | Sigma | # Targets | Group | PRCC Rank |")
-    lines.append("|-----------|-------|-----------|-------|-----------|")
-    for name in sorted(targets.keys()):
-        if name not in priors:
-            continue
-        sigma = priors[name]["sigma"]
-        n_t = len(targets[name])
-        group = groups.get(name, "—")
-        rank = prcc.get(name, {}).get("rank", "—")
-        lines.append(f"| `{name}` | {sigma:.2f} | {n_t} | {group} | {rank} |")
-    lines.append("")
-
-    # ---- Priority list (unconstrained) ----
-    lines.append("## Priority Extraction List (Unconstrained Parameters)\n")
-    lines.append("Ranked by: sigma x PRCC sensitivity x (no existing targets) x (no group fallback)\n")
-
+    # Compute scored list early (used in summary and detail)
     scored = []
     for name, info in priors.items():
         if name in targets:
-            continue  # already covered
+            continue
         prcc_info = prcc.get(name, {})
         prcc_rank = prcc_info.get("rank") if prcc_info else None
-        in_group = name in groups
-        score = compute_priority(
-            info["sigma"],
-            prcc_rank,
-            0,
-            in_group,
-        )
-        ptype = classify_param(name)
-        scored.append(
-            {
-                "name": name,
-                "score": score,
-                "sigma": info["sigma"],
-                "units": info["units"],
-                "prcc_rank": prcc_rank,
-                "prcc_significant": prcc_info.get("significant", False),
-                "group": groups.get(name),
-                "type": ptype,
-            }
-        )
-
+        scored.append({
+            "name": name,
+            "score": compute_priority(info["sigma"], prcc_rank, 0, name in groups),
+            "sigma": info["sigma"],
+            "units": info["units"],
+            "prcc_rank": prcc_rank,
+            "prcc_significant": prcc_info.get("significant", False),
+            "group": groups.get(name),
+            "type": classify_param(name),
+        })
     scored.sort(key=lambda x: x["score"], reverse=True)
 
-    # Top 30
-    lines.append("### Top 30 Priority Parameters\n")
-    lines.append("| # | Parameter | Type | Sigma | PRCC Rank | Sig? | Group | Score |")
-    lines.append("|---|-----------|------|-------|-----------|------|-------|-------|")
-    for i, s in enumerate(scored[:30], 1):
-        sig = "Y" if s["prcc_significant"] else "N" if s["prcc_rank"] else "?"
-        group = s["group"] or "—"
-        rank = s["prcc_rank"] if s["prcc_rank"] is not None else "—"
-        lines.append(
-            f"| {i} | `{s['name']}` | {s['type']} | {s['sigma']:.2f} | "
-            f"{rank} | {sig} | {group} | {s['score']:.3f} |"
-        )
+    # ================================================================
+    # HEADER + EXECUTIVE SUMMARY
+    # ================================================================
+    lines.append("# Parameter Coverage Audit\n")
+
+    # Progress bar
+    pct = 100 * n_covered / n_total
+    filled = round(pct / 5)
+    bar = "=" * filled + "-" * (20 - filled)
+    lines.append(f"**Coverage: [{bar}] {n_covered}/{n_total} ({pct:.0f}%)**\n")
+
+    # Stages available
+    stages = ["Stage 0 (targets + PRCC)"]
+    if submodel_posteriors:
+        stages.append("Stage 1 (submodel posteriors)")
+    if compare_results:
+        stages.append("Stage 1b (single vs joint)")
+    if sbi_runs:
+        stages.append(f"Stage 2 ({len(sbi_runs)} SBI runs)")
+    lines.append(f"Data available: {' | '.join(stages)}\n")
+
+    # Action items
+    lines.append("### Action Items\n")
+
+    # Top 3 to extract
+    if scored:
+        lines.append("**Next parameters to extract** (highest priority score):")
+        for s in scored[:5]:
+            rank_str = f"PRCC #{s['prcc_rank']}" if s['prcc_rank'] else "no PRCC"
+            lines.append(f"  1. `{s['name']}` — {s['type']}, sigma={s['sigma']:.2f}, {rank_str}")
+        lines.append("")
+
+    # Tension warnings from compare_inference
+    if compare_results:
+        tension = {k: v for k, v in compare_results["parameters"].items() if v.get("tension")}
+        high_z = {
+            k: v for k, v in compare_results["parameters"].items()
+            if v.get("flags") and "high_z_score" in v["flags"]
+        }
+        if tension:
+            lines.append(f"**Inter-target tension** ({len(tension)} params with >3x disagreement):")
+            for pname in sorted(tension):
+                lines.append(f"  - `{pname}` — review targets for conflicting data")
+            lines.append("")
+        if high_z:
+            lines.append(f"**Prior-data conflict** ({len(high_z)} params with z-score > 2):")
+            for pname, pdata in sorted(high_z.items(), key=lambda x: -x[1]["joint"]["z_score"]):
+                z = pdata["joint"]["z_score"]
+                lines.append(f"  - `{pname}` (z={z:.1f}) — consider updating prior")
+            lines.append("")
+
+    if not has_prcc:
+        lines.append("**PRCC rankings are stale or missing.** Run `python workflows/prcc_sensitivity.py` to update.\n")
+
+    # ================================================================
+    # STAGE 0: COVERAGE
+    # ================================================================
+    lines.append("---\n")
+    lines.append("## Stage 0: Parameter Coverage\n")
+
+    # Covered parameters (compact)
+    lines.append(f"### Covered Parameters ({n_covered})\n")
+    lines.append("| Parameter | Type | Sigma | Targets | Group | PRCC |")
+    lines.append("|-----------|------|-------|---------|-------|------|")
+    for name in sorted(targets.keys()):
+        if name not in priors:
+            continue
+        ptype = classify_param(name)
+        sigma = priors[name]["sigma"]
+        n_t = len(targets[name])
+        group = groups.get(name, "")
+        rank = prcc.get(name, {}).get("rank")
+        rank_str = f"#{rank}" if rank else ""
+        lines.append(f"| `{name}` | {ptype} | {sigma:.2f} | {n_t} | {group} | {rank_str} |")
     lines.append("")
 
-    # ---- By type breakdown ----
-    lines.append("### Unconstrained by Type\n")
+    # Priority list
+    lines.append(f"### Unconstrained Priority List ({len(scored)} parameters)\n")
+    lines.append("> Score = sigma x PRCC sensitivity x coverage penalty x group discount\n")
+    lines.append("| # | Parameter | Type | Sigma | PRCC | Group | Score |")
+    lines.append("|--:|-----------|------|------:|-----:|-------|------:|")
+    for i, s in enumerate(scored[:30], 1):
+        group = s["group"] or ""
+        rank = f"#{s['prcc_rank']}" if s["prcc_rank"] is not None else ""
+        lines.append(
+            f"| {i} | `{s['name']}` | {s['type']} | {s['sigma']:.2f} | "
+            f"{rank} | {group} | {s['score']:.2f} |"
+        )
+    if len(scored) > 30:
+        lines.append(f"| | *...{len(scored) - 30} more* | | | | | |")
+    lines.append("")
+
+    # By-type summary (horizontal, compact)
     type_counts = defaultdict(int)
     for s in scored:
         type_counts[s["type"]] += 1
-    for ptype, count in sorted(type_counts.items(), key=lambda x: -x[1]):
-        lines.append(f"- **{ptype}:** {count}")
-    lines.append("")
+    type_summary = " | ".join(f"**{t}** {c}" for t, c in sorted(type_counts.items(), key=lambda x: -x[1]))
+    lines.append(f"Unconstrained by type: {type_summary}\n")
 
-    # ---- EC50s specifically (easy extraction candidates) ----
-    ec50s = [s for s in scored if s["type"] == "EC50"]
-    if ec50s:
-        lines.append("### Unconstrained EC50 Parameters (direct_fit candidates)\n")
-        lines.append("| Parameter | Sigma | PRCC Rank | Units |")
-        lines.append("|-----------|-------|-----------|-------|")
-        for s in ec50s:
-            rank = s["prcc_rank"] if s["prcc_rank"] is not None else "—"
-            lines.append(f"| `{s['name']}` | {s['sigma']:.2f} | {rank} | {s['units']} |")
+    # Easy extraction candidates (EC50s and secretion rates together)
+    easy = [s for s in scored if s["type"] in ("EC50", "secretion")]
+    if easy:
+        lines.append("### Easy Extraction Candidates\n")
+        lines.append("EC50s use `direct_fit` (Hill curve). Secretion rates use `batch_accumulation` (ELISA data).\n")
+        lines.append("| Parameter | Type | Sigma | PRCC | Units |")
+        lines.append("|-----------|------|------:|-----:|-------|")
+        for s in sorted(easy, key=lambda x: x["score"], reverse=True)[:20]:
+            rank = f"#{s['prcc_rank']}" if s["prcc_rank"] is not None else ""
+            lines.append(f"| `{s['name']}` | {s['type']} | {s['sigma']:.2f} | {rank} | {s['units']} |")
         lines.append("")
 
-    # ---- Secretion rates (batch_accumulation candidates) ----
-    sec_rates = [s for s in scored if s["type"] == "secretion_rate"]
-    if sec_rates:
-        lines.append("### Unconstrained Secretion Rates (batch_accumulation candidates)\n")
-        lines.append("| Parameter | Sigma | PRCC Rank | Units |")
-        lines.append("|-----------|-------|-----------|-------|")
-        for s in sec_rates:
-            rank = s["prcc_rank"] if s["prcc_rank"] is not None else "—"
-            lines.append(f"| `{s['name']}` | {s['sigma']:.2f} | {rank} | {s['units']} |")
-        lines.append("")
-
-    # ---- Parameter group coverage ----
+    # Parameter group coverage (compact table)
     if groups:
-        lines.append("## Parameter Group Coverage\n")
+        lines.append("### Parameter Group Coverage\n")
         group_members = defaultdict(list)
         for name, gid in groups.items():
-            covered = "covered" if name in targets else "uncovered"
-            group_members[gid].append((name, covered))
+            group_members[gid].append((name, name in targets))
+        lines.append("| Group | Coverage | Covered | Uncovered |")
+        lines.append("|-------|----------|---------|-----------|")
         for gid, members in sorted(group_members.items()):
-            n_cov = sum(1 for _, s in members if s == "covered")
-            lines.append(f"### {gid} ({n_cov}/{len(members)} covered)\n")
-            for name, status in members:
-                icon = "+" if status == "covered" else "-"
-                sigma = priors.get(name, {}).get("sigma", "?")
-                lines.append(f"  {icon} `{name}` (sigma={sigma})")
-            lines.append("")
-
-    # ---- Stage 1: Submodel posterior analysis ----
-    if submodel_posteriors:
-        meta = submodel_posteriors["metadata"]
-        sp = submodel_posteriors["parameters"]
-        lines.append("## Stage 1: Submodel Posterior Summary\n")
-        lines.append(
-            f"*Generated by `{meta.get('generated_by', '?')}` — "
-            f"{meta.get('n_targets', '?')} targets, "
-            f"{meta.get('n_parameters', '?')} parameters, "
-            f"{meta.get('n_samples', '?')} samples, "
-            f"{meta.get('timestamp', '?')[:10]}*\n"
-        )
-        lines.append("| Parameter | Prior Sigma | Post Sigma | Post Median | CV | Contraction | # Targets |")
-        lines.append("|-----------|-------------|------------|-------------|-----|-------------|-----------|")
-        for name in sorted(sp.keys()):
-            info = sp[name]
-            prior_sigma = priors.get(name, {}).get("sigma")
-            post_sigma = info.get("sigma")
-            post_median = info.get("median")
-            cv = info.get("cv")
-            n_src = len(info.get("source_targets", []))
-            if prior_sigma and post_sigma:
-                contraction = 1.0 - post_sigma / prior_sigma
-                contraction_str = f"{contraction:.0%}"
-            else:
-                contraction_str = "—"
-            ps_str = f"{post_sigma:.3f}" if post_sigma is not None else "—"
-            pm_str = f"{post_median:.4g}" if post_median is not None else "—"
-            cv_str = f"{cv:.2f}" if cv is not None else "—"
-            lines.append(
-                f"| `{name}` | {prior_sigma or '—'} | "
-                f"{ps_str} | {pm_str} | "
-                f"{cv_str} | {contraction_str} | {n_src} |"
-            )
+            n_cov = sum(1 for _, c in members if c)
+            n_tot = len(members)
+            covered = ", ".join(f"`{n}`" for n, c in members if c) or "---"
+            uncovered = ", ".join(f"`{n}`" for n, c in members if not c) or "---"
+            lines.append(f"| {gid} | {n_cov}/{n_tot} | {covered} | {uncovered} |")
         lines.append("")
 
-        # Flag params that didn't contract well
-        weak = [
-            (name, info)
-            for name, info in sp.items()
-            if info.get("sigma")
-            and priors.get(name, {}).get("sigma")
-            and info["sigma"] / priors[name]["sigma"] > 0.8
-        ]
-        if weak:
-            lines.append("### Weak contraction (post_sigma > 80% of prior_sigma)\n")
-            lines.append("These parameters have submodel targets but the data barely moved the prior.\n")
-            for name, info in sorted(weak, key=lambda x: -x[1]["sigma"]):
-                ratio = info["sigma"] / priors[name]["sigma"]
-                src = ", ".join(info.get("source_targets", []))
-                lines.append(f"- `{name}` ({ratio:.0%} of prior) — targets: {src}")
-            lines.append("")
+    # ================================================================
+    # STAGE 1: SUBMODEL POSTERIORS
+    # ================================================================
+    if submodel_posteriors:
+        sp = submodel_posteriors["parameters"]
+        meta = submodel_posteriors["metadata"]
+        lines.append("---\n")
+        lines.append("## Stage 1: Submodel Posteriors\n")
+        lines.append(
+            f"*{meta.get('n_targets', '?')} targets, "
+            f"{meta.get('n_parameters', '?')} parameters, "
+            f"{meta.get('timestamp', '?')[:10]}*\n"
+        )
 
-    # ---- Stage 1b: Compare inference (single vs joint) ----
+        # Sort by contraction (best first)
+        sp_sorted = []
+        for name, info in sp.items():
+            prior_sigma = priors.get(name, {}).get("sigma")
+            post_sigma = info.get("sigma")
+            if prior_sigma and post_sigma:
+                contr = 1.0 - post_sigma / prior_sigma
+            else:
+                contr = None
+            sp_sorted.append((name, info, contr))
+        sp_sorted.sort(key=lambda x: -(x[2] or -99))
+
+        lines.append("| Parameter | Prior Sigma | Post Sigma | Median | CV | Contraction |")
+        lines.append("|-----------|:----------:|:---------:|-------:|---:|:-----------:|")
+        for name, info, contr in sp_sorted:
+            prior_sigma = priors.get(name, {}).get("sigma")
+            ps = _fmt_sigma(info.get("sigma"))
+            pm = f"{info['median']:.4g}" if info.get("median") is not None else "---"
+            cv = f"{info['cv']:.2f}" if info.get("cv") is not None else "---"
+            contr_str = _contraction_bar(contr) if contr is not None else "---"
+            lines.append(f"| `{name}` | {_fmt_sigma(prior_sigma)} | {ps} | {pm} | {cv} | {contr_str} |")
+        lines.append("")
+
+        # Weak contraction callout
+        weak = [(n, i, c) for n, i, c in sp_sorted if c is not None and c < 0.2]
+        if weak:
+            lines.append(
+                f"> **{len(weak)} parameters with weak contraction (<20%):** "
+                + ", ".join(f"`{n}`" for n, _, _ in weak)
+                + "\n"
+            )
+
+    # ================================================================
+    # STAGE 1b: COMPARE INFERENCE
+    # ================================================================
     if compare_results:
         cr_meta = compare_results["metadata"]
         cr_params = compare_results["parameters"]
-        lines.append("## Stage 1b: Single vs Joint Inference Comparison\n")
+        lines.append("---\n")
+        lines.append("## Stage 1b: Inference Comparison\n")
+        n_div = cr_meta.get("num_divergences", 0)
+        div_warn = f" ({n_div} divergences)" if n_div > 0 else ""
         lines.append(
             f"*{cr_meta.get('n_targets', '?')} targets, "
             f"{cr_meta.get('n_parameters', '?')} parameters, "
-            f"{cr_meta.get('num_divergences', '?')} divergences, "
-            f"{cr_meta.get('timestamp', '?')[:10]}*\n"
+            f"{cr_meta.get('timestamp', '?')[:10]}{div_warn}*\n"
         )
 
-        # Tension flags
-        tension_params = {
-            k: v for k, v in cr_params.items() if v.get("tension")
-        }
+        # Tension
+        tension_params = {k: v for k, v in cr_params.items() if v.get("tension")}
         if tension_params:
-            lines.append("### Inter-target Tension (single-target estimates disagree >3x)\n")
+            lines.append("### Inter-target Tension\n")
+            lines.append("These parameters get different estimates from different targets (>3x spread).\n")
             for pname, pdata in sorted(tension_params.items()):
                 singles = pdata.get("single_targets", [])
                 medians = [s["median"] for s in singles]
                 ratio = max(medians) / min(medians) if min(medians) > 0 else float("inf")
-                lines.append(f"- **`{pname}`** ({ratio:.1f}x spread):")
+                lines.append(f"**`{pname}`** ({ratio:.1f}x spread)\n")
+                lines.append("| Target | Median | Contraction |")
+                lines.append("|--------|-------:|:-----------:|")
                 for s in singles:
-                    lines.append(f"  - {s['target_id']}: median={s['median']:.4g}, contraction={s['contraction']:.0%}")
-            lines.append("")
-        else:
-            lines.append("No inter-target tension detected (all <3x spread).\n")
+                    lines.append(f"| {s['target_id']} | {s['median']:.4g} | {s['contraction']:.0%} |")
+                lines.append("")
 
-        # Flagged parameters
-        flagged = {
-            k: v for k, v in cr_params.items() if v.get("flags")
+        # Flagged — split by category
+        weak_contr = {
+            k: v for k, v in cr_params.items()
+            if v.get("flags") and "weak_contraction" in v["flags"]
         }
-        if flagged:
-            lines.append("### Flagged Parameters\n")
-            for pname, pdata in sorted(flagged.items()):
-                flags = ", ".join(pdata["flags"])
-                joint = pdata.get("joint", {})
-                contr = joint.get("contraction", 0)
-                z = joint.get("z_score", 0)
-                lines.append(f"- `{pname}`: [{flags}] contraction={contr:.0%}, z_score={z:.2f}")
+        high_z = {
+            k: v for k, v in cr_params.items()
+            if v.get("flags") and "high_z_score" in v["flags"]
+        }
+
+        if high_z:
+            lines.append("### Prior-Data Conflict (z-score > 2)\n")
+            lines.append("The data strongly disagrees with the CSV prior. Consider updating the prior.\n")
+            lines.append("| Parameter | z-score | Contraction | Joint Median |")
+            lines.append("|-----------|:------:|:-----------:|------------:|")
+            for pname, pdata in sorted(high_z.items(), key=lambda x: -x[1]["joint"]["z_score"]):
+                j = pdata["joint"]
+                lines.append(
+                    f"| `{pname}` | {j['z_score']:.1f} | "
+                    f"{j['contraction']:.0%} | {j['median']:.4g} |"
+                )
             lines.append("")
 
-        # MCMC diagnostics warnings
-        diag_warnings = []
-        for pname, pdata in cr_params.items():
-            diag = pdata.get("mcmc_diagnostics", {})
-            if diag.get("n_eff", 999) < 100 or diag.get("r_hat", 1.0) > 1.05:
-                diag_warnings.append((pname, diag))
+        if weak_contr:
+            # Exclude ones already shown in high_z
+            weak_only = {k: v for k, v in weak_contr.items() if k not in high_z}
+            if weak_only:
+                lines.append("### Weak Contraction (data barely moved the prior)\n")
+                lines.append(
+                    "> "
+                    + ", ".join(f"`{k}`" for k in sorted(weak_only))
+                    + "\n"
+                )
+
+        # MCMC warnings
+        diag_warnings = [
+            (pname, pdata.get("mcmc_diagnostics", {}))
+            for pname, pdata in cr_params.items()
+            if pdata.get("mcmc_diagnostics", {}).get("n_eff", 999) < 100
+            or pdata.get("mcmc_diagnostics", {}).get("r_hat", 1.0) > 1.05
+        ]
         if diag_warnings:
-            lines.append("### MCMC Diagnostic Warnings\n")
+            lines.append("### MCMC Warnings\n")
             for pname, diag in diag_warnings:
                 lines.append(f"- `{pname}`: n_eff={diag.get('n_eff', '?')}, r_hat={diag.get('r_hat', '?')}")
             lines.append("")
 
-    # ---- Stage 2: SBI posterior analysis ----
+    # ================================================================
+    # STAGE 2: SBI POSTERIORS
+    # ================================================================
     if sbi_runs:
-        lines.append("## SBI Posterior Analysis\n")
+        lines.append("---\n")
+        lines.append("## Stage 2: SBI Posteriors\n")
         for run in sbi_runs:
             posteriors = load_posterior_summary(run["summary_path"])
             if not posteriors:
                 continue
             lines.append(f"### {run['name']}\n")
-            lines.append("| Parameter | Prior Median | Prior Sigma | Post Median | Post CI95 | Contracted? |")
-            lines.append("|-----------|-------------|-------------|-------------|-----------|-------------|")
+            lines.append("| Parameter | Prior | Post Median | CI95 | Contracted? |")
+            lines.append("|-----------|------:|----------:|------|:-----------:|")
             for name, post in sorted(posteriors.items()):
                 if name not in priors:
                     continue
                 prior = priors[name]
-                prior_med = prior["median"]
                 prior_sig = prior["sigma"]
                 post_med = post["median"]
-                ci_lo = post["ci_lo"]
-                ci_hi = post["ci_hi"]
-                # Simple contraction check: posterior CI95 narrower than prior?
-                import math
+                ci_lo, ci_hi = post["ci_lo"], post["ci_hi"]
                 prior_ci_width = math.exp(prior_sig * 1.96) / math.exp(-prior_sig * 1.96)
                 post_ci_width = ci_hi / max(ci_lo, 1e-30)
                 contracted = "Yes" if post_ci_width < prior_ci_width * 0.8 else "No"
                 lines.append(
-                    f"| `{name}` | {prior_med:.4g} | {prior_sig:.2f} | "
-                    f"{post_med:.4g} | [{ci_lo:.4g}, {ci_hi:.4g}] | {contracted} |"
+                    f"| `{name}` | {prior['median']:.4g} | "
+                    f"{post_med:.4g} | [{ci_lo:.3g}, {ci_hi:.3g}] | {contracted} |"
                 )
             lines.append("")
 
