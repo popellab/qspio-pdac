@@ -25,6 +25,7 @@ SUBMODEL_DIR = ROOT / "calibration_targets" / "submodel_targets"
 PARAM_GROUPS = SUBMODEL_DIR / "parameter_groups.yaml"
 PRCC_CSV = ROOT / "results" / "prcc_sensitivity" / "aggregate_parameter_ranking.csv"
 SUBMODEL_PRIORS = SUBMODEL_DIR / "submodel_priors.yaml"
+COMPARE_RESULTS = SUBMODEL_DIR / "compare_inference_results.yaml"
 SBI_DIR = ROOT / "figures"
 
 
@@ -129,6 +130,17 @@ def load_submodel_priors(path: Path) -> dict | None:
             "source_targets": p.get("source_targets", []),
         }
     return result
+
+
+def load_compare_results(path: Path) -> dict | None:
+    """Load compare_inference_results.yaml → structured comparison data."""
+    if not path.exists():
+        return None
+    with open(path) as f:
+        data = yaml.safe_load(f)
+    if not data or "parameters" not in data:
+        return None
+    return data
 
 
 def find_sbi_posteriors(sbi_dir: Path) -> list:
@@ -237,6 +249,7 @@ def generate_report(
     groups: dict,
     prcc: dict,
     submodel_posteriors: dict | None,
+    compare_results: dict | None,
     sbi_runs: list,
 ) -> str:
     lines = []
@@ -419,6 +432,61 @@ def generate_report(
                 lines.append(f"- `{name}` ({ratio:.0%} of prior) — targets: {src}")
             lines.append("")
 
+    # ---- Stage 1b: Compare inference (single vs joint) ----
+    if compare_results:
+        cr_meta = compare_results["metadata"]
+        cr_params = compare_results["parameters"]
+        lines.append("## Stage 1b: Single vs Joint Inference Comparison\n")
+        lines.append(
+            f"*{cr_meta.get('n_targets', '?')} targets, "
+            f"{cr_meta.get('n_parameters', '?')} parameters, "
+            f"{cr_meta.get('num_divergences', '?')} divergences, "
+            f"{cr_meta.get('timestamp', '?')[:10]}*\n"
+        )
+
+        # Tension flags
+        tension_params = {
+            k: v for k, v in cr_params.items() if v.get("tension")
+        }
+        if tension_params:
+            lines.append("### Inter-target Tension (single-target estimates disagree >3x)\n")
+            for pname, pdata in sorted(tension_params.items()):
+                singles = pdata.get("single_targets", [])
+                medians = [s["median"] for s in singles]
+                ratio = max(medians) / min(medians) if min(medians) > 0 else float("inf")
+                lines.append(f"- **`{pname}`** ({ratio:.1f}x spread):")
+                for s in singles:
+                    lines.append(f"  - {s['target_id']}: median={s['median']:.4g}, contraction={s['contraction']:.0%}")
+            lines.append("")
+        else:
+            lines.append("No inter-target tension detected (all <3x spread).\n")
+
+        # Flagged parameters
+        flagged = {
+            k: v for k, v in cr_params.items() if v.get("flags")
+        }
+        if flagged:
+            lines.append("### Flagged Parameters\n")
+            for pname, pdata in sorted(flagged.items()):
+                flags = ", ".join(pdata["flags"])
+                joint = pdata.get("joint", {})
+                contr = joint.get("contraction", 0)
+                z = joint.get("z_score", 0)
+                lines.append(f"- `{pname}`: [{flags}] contraction={contr:.0%}, z_score={z:.2f}")
+            lines.append("")
+
+        # MCMC diagnostics warnings
+        diag_warnings = []
+        for pname, pdata in cr_params.items():
+            diag = pdata.get("mcmc_diagnostics", {})
+            if diag.get("n_eff", 999) < 100 or diag.get("r_hat", 1.0) > 1.05:
+                diag_warnings.append((pname, diag))
+        if diag_warnings:
+            lines.append("### MCMC Diagnostic Warnings\n")
+            for pname, diag in diag_warnings:
+                lines.append(f"- `{pname}`: n_eff={diag.get('n_eff', '?')}, r_hat={diag.get('r_hat', '?')}")
+            lines.append("")
+
     # ---- Stage 2: SBI posterior analysis ----
     if sbi_runs:
         lines.append("## SBI Posterior Analysis\n")
@@ -472,9 +540,12 @@ def main():
     groups = load_parameter_groups(PARAM_GROUPS)
     prcc = load_prcc(PRCC_CSV)
     submodel_posteriors = load_submodel_priors(SUBMODEL_PRIORS)
+    compare_results = load_compare_results(COMPARE_RESULTS)
     sbi_runs = find_sbi_posteriors(SBI_DIR)
 
-    report = generate_report(priors, targets, groups, prcc, submodel_posteriors, sbi_runs)
+    report = generate_report(
+        priors, targets, groups, prcc, submodel_posteriors, compare_results, sbi_runs
+    )
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
