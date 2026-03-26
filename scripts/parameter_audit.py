@@ -335,10 +335,10 @@ def generate_report(
 
     # Top 3 to extract
     if scored:
-        lines.append("**Next parameters to extract** (highest priority score):")
-        for s in scored[:5]:
+        lines.append("**Next parameters to extract** (highest priority score):\n")
+        for i, s in enumerate(scored[:5], 1):
             rank_str = f"PRCC #{s['prcc_rank']}" if s['prcc_rank'] else "no PRCC"
-            lines.append(f"  1. `{s['name']}` — {s['type']}, sigma={s['sigma']:.2f}, {rank_str}")
+            lines.append(f"{i}. `{s['name']}` — {s['type']}, sigma={s['sigma']:.2f}, {rank_str}")
         lines.append("")
 
     # Tension warnings from compare_inference
@@ -349,15 +349,15 @@ def generate_report(
             if v.get("flags") and "high_z_score" in v["flags"]
         }
         if tension:
-            lines.append(f"**Inter-target tension** ({len(tension)} params with >3x disagreement):")
+            lines.append(f"**Inter-target tension** ({len(tension)} params with >3x disagreement):\n")
             for pname in sorted(tension):
-                lines.append(f"  - `{pname}` — review targets for conflicting data")
+                lines.append(f"- `{pname}` — review targets for conflicting data")
             lines.append("")
         if high_z:
-            lines.append(f"**Prior-data conflict** ({len(high_z)} params with z-score > 2):")
+            lines.append(f"**Prior-data conflict** ({len(high_z)} params with z-score > 2):\n")
             for pname, pdata in sorted(high_z.items(), key=lambda x: -x[1]["joint"]["z_score"]):
                 z = pdata["joint"]["z_score"]
-                lines.append(f"  - `{pname}` (z={z:.1f}) — consider updating prior")
+                lines.append(f"- `{pname}` (z={z:.1f}) — consider updating prior")
             lines.append("")
 
     if not has_prcc:

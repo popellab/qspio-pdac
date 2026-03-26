@@ -7,27 +7,30 @@ Data available: Stage 0 (targets + PRCC) | Stage 1 (submodel posteriors) | Stage
 ### Action Items
 
 **Next parameters to extract** (highest priority score):
-  1. `k_Treg_death` — death, sigma=1.20, PRCC #2
-  1. `q_nCD8_LN_in` — trafficking, sigma=1.20, PRCC #8
-  1. `q_nCD8_P_out` — trafficking, sigma=1.20, PRCC #11
-  1. `k_K_g` — rate, sigma=1.00, PRCC #1
-  1. `rho_Treg_max` — fraction, sigma=1.00, PRCC #10
+
+1. `k_Treg_death` — death, sigma=1.20, PRCC #2
+2. `q_nCD8_LN_in` — trafficking, sigma=1.20, PRCC #8
+3. `q_nCD8_P_out` — trafficking, sigma=1.20, PRCC #11
+4. `k_K_g` — rate, sigma=1.00, PRCC #1
+5. `rho_Treg_max` — fraction, sigma=1.00, PRCC #10
 
 **Inter-target tension** (2 params with >3x disagreement):
-  - `k_M2_pol` — review targets for conflicting data
-  - `k_myCAF_prolif` — review targets for conflicting data
+
+- `k_M2_pol` — review targets for conflicting data
+- `k_myCAF_prolif` — review targets for conflicting data
 
 **Prior-data conflict** (10 params with z-score > 2):
-  - `k_CCL5_sec_iCAF` (z=8.1) — consider updating prior
-  - `IFNg_50_CXCL9` (z=6.6) — consider updating prior
-  - `k_vas_myCAF_sec` (z=5.1) — consider updating prior
-  - `k_IL6_deg` (z=4.7) — consider updating prior
-  - `k_IL6_sec_iCAF` (z=4.0) — consider updating prior
-  - `k_TGFb_sec_myCAF` (z=4.0) — consider updating prior
-  - `k_IL1_sec` (z=3.8) — consider updating prior
-  - `n_CD8_clones` (z=3.0) — consider updating prior
-  - `rho_Th_max` (z=2.7) — consider updating prior
-  - `n_Texh` (z=2.0) — consider updating prior
+
+- `k_CCL5_sec_iCAF` (z=8.1) — consider updating prior
+- `IFNg_50_CXCL9` (z=6.6) — consider updating prior
+- `k_vas_myCAF_sec` (z=5.1) — consider updating prior
+- `k_IL6_deg` (z=4.7) — consider updating prior
+- `k_IL6_sec_iCAF` (z=4.0) — consider updating prior
+- `k_TGFb_sec_myCAF` (z=4.0) — consider updating prior
+- `k_IL1_sec` (z=3.8) — consider updating prior
+- `n_CD8_clones` (z=3.0) — consider updating prior
+- `rho_Th_max` (z=2.7) — consider updating prior
+- `n_Texh` (z=2.0) — consider updating prior
 
 ---
 
