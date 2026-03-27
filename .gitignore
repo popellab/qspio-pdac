@@ -56,6 +56,11 @@ figures/
 **/figures/
 presentations/slide_previews/
 
+# Quarto rendering artifacts
+**/libs/bootstrap/
+**/libs/clipboard/
+**/libs/quarto-html/
+
 .coverage
 .qsp-hpc/
 model_catalog.txt
