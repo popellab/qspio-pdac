@@ -198,6 +198,10 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_apCAF_death` | 0.50 | 0.66 | 0.01649 | _-72%_ |
 | `n_IL1` | 0.70 | 1.69 | 0.3583 | _-485%_ |
 
+### Prior vs posterior marginals
+
+![Prior vs posterior marginals](parameter_audit_report_files/prior_vs_posterior_marginals.png)
+
 ---
 
 ## What's left before stage 2?

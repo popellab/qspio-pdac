@@ -13,6 +13,7 @@ Usage:
 
 import argparse
 import csv
+import json
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -26,6 +27,7 @@ PARAM_GROUPS = SUBMODEL_DIR / "parameter_groups.yaml"
 PRCC_CSV = ROOT / "results" / "prcc_sensitivity" / "aggregate_parameter_ranking.csv"
 SUBMODEL_PRIORS = SUBMODEL_DIR / "submodel_priors.yaml"
 COMPARE_RESULTS = SUBMODEL_DIR / "compare_inference_results.yaml"
+COMPARE_CACHE = SUBMODEL_DIR / ".compare_cache"
 SBI_DIR = ROOT / "figures"
 
 
@@ -35,7 +37,7 @@ SBI_DIR = ROOT / "figures"
 
 
 def load_priors(path: Path) -> dict:
-    """Load pdac_priors.csv → {name: {median, sigma, units, distribution}}."""
+    """Load pdac_priors.csv → {name: {median, sigma, mu, units, distribution}}."""
     params = {}
     with open(path) as f:
         reader = csv.reader(f)
@@ -45,6 +47,7 @@ def load_priors(path: Path) -> dict:
             name = row[0].strip()
             try:
                 median = float(row[1])
+                mu = float(row[4])
                 sigma = float(row[5])
             except (ValueError, IndexError):
                 continue
@@ -52,6 +55,7 @@ def load_priors(path: Path) -> dict:
                 "median": median,
                 "units": row[2].strip(),
                 "distribution": row[3].strip(),
+                "mu": mu,
                 "sigma": sigma,
             }
     return params
@@ -183,6 +187,277 @@ def load_posterior_summary(path: Path) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# MCMC sample loading and plotting
+# ---------------------------------------------------------------------------
+
+
+def load_joint_samples(cache_dir: Path) -> dict | None:
+    """Load joint MCMC samples from the most recent cache file.
+
+    Returns {param_name: list[float]} or None if no samples available.
+    """
+    if not cache_dir.exists():
+        return None
+    joint_files = sorted(cache_dir.glob("joint_*.json"), key=lambda p: p.stat().st_mtime)
+    if not joint_files:
+        return None
+    # Use the most recent joint cache
+    try:
+        with open(joint_files[-1]) as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return None
+    return data.get("joint_samples")
+
+
+def load_single_target_samples(cache_dir: Path) -> dict:
+    """Load single-target MCMC samples from cache files.
+
+    Returns {param_name: {target_id: list[float]}}.
+    """
+    result: dict[str, dict[str, list]] = {}
+    if not cache_dir.exists():
+        return result
+    for path in sorted(cache_dir.glob("single_*.json"), key=lambda p: p.stat().st_mtime):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+        samples = data.get("samples", {})
+        entries = data.get("entries", [])
+        # Map param_name → target_id from entries
+        param_targets = {e["param_name"]: e["target_id"] for e in entries}
+        for pname, samps in samples.items():
+            if pname not in result:
+                result[pname] = {}
+            tid = param_targets.get(pname, path.stem)
+            result[pname][tid] = samps
+    return result
+
+
+def plot_marginals(
+    priors: dict,
+    compare_results: dict,
+    joint_samples: dict | None,
+    single_samples: dict | None,
+    output_dir: Path,
+) -> Path | None:
+    """Plot prior vs posterior marginal densities for all constrained parameters.
+
+    Returns path to saved figure, or None if no data.
+    """
+    import math
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from scipy.stats import gaussian_kde, lognorm
+
+    if not compare_results:
+        return None
+
+    params_data = compare_results.get("parameters", {})
+    # Only plot parameters that have joint posterior results
+    plot_params = sorted(
+        name for name, pdata in params_data.items()
+        if pdata.get("joint") and name in priors
+    )
+    if not plot_params:
+        return None
+
+    ncols = 6
+    nrows = math.ceil(len(plot_params) / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.2 * ncols, 2.5 * nrows))
+    axes = np.atleast_2d(axes)
+
+    for idx, pname in enumerate(plot_params):
+        row, col = divmod(idx, ncols)
+        ax = axes[row, col]
+
+        prior_info = priors[pname]
+        joint_info = params_data[pname]["joint"]
+
+        prior_mu = prior_info["mu"]
+        prior_sigma = prior_info["sigma"]
+
+        # x-range: cover prior ±3.5 sigma in log-space
+        x_lo = np.exp(prior_mu - 3.5 * prior_sigma)
+        x_hi = np.exp(prior_mu + 3.5 * prior_sigma)
+        x = np.linspace(x_lo, x_hi, 300)
+
+        # Prior density (lognormal)
+        prior_dist = lognorm(s=prior_sigma, scale=np.exp(prior_mu))
+        ax.plot(x, prior_dist.pdf(x), color="#cc4444", lw=1.5, label="Prior")
+        ax.fill_between(x, prior_dist.pdf(x), alpha=0.15, color="#cc4444")
+
+        # Joint posterior: prefer raw samples (KDE), fall back to parametric
+        plotted_posterior = False
+        if joint_samples and pname in joint_samples:
+            samps = np.array(joint_samples[pname])
+            samps = samps[np.isfinite(samps) & (samps > 0)]
+            if len(samps) > 50:
+                try:
+                    kde = gaussian_kde(samps)
+                    y_post = kde(x)
+                    ax.plot(x, y_post, color="#2266aa", lw=1.5, label="Joint post.")
+                    ax.fill_between(x, y_post, alpha=0.15, color="#2266aa")
+                    plotted_posterior = True
+                except np.linalg.LinAlgError:
+                    pass
+
+        if not plotted_posterior:
+            # Parametric fallback from fitted distribution
+            post_sigma = joint_info["sigma"]
+            post_mu = np.log(joint_info["median"])
+            post_dist = lognorm(s=post_sigma, scale=np.exp(post_mu))
+            ax.plot(x, post_dist.pdf(x), color="#2266aa", lw=1.5,
+                    label="Joint post.", ls="--")
+            ax.fill_between(x, post_dist.pdf(x), alpha=0.10, color="#2266aa")
+
+        # Single-target posteriors (lighter, thinner)
+        if single_samples and pname in single_samples:
+            for tid, samps_list in single_samples[pname].items():
+                samps = np.array(samps_list)
+                samps = samps[np.isfinite(samps) & (samps > 0)]
+                if len(samps) > 50:
+                    try:
+                        kde = gaussian_kde(samps)
+                        ax.plot(x, kde(x), color="#88aacc", lw=0.8, alpha=0.6)
+                    except np.linalg.LinAlgError:
+                        pass
+
+        contr = joint_info.get("contraction", 0)
+        ax.set_title(f"{pname}\n({contr:.0%} contr.)", fontsize=9, fontweight="bold")
+        ax.set_xscale("log")
+        ax.set_yticks([])
+        ax.tick_params(axis="x", labelsize=7)
+
+    # Legend on the first axis
+    axes[0, 0].legend(fontsize=8, loc="upper right")
+
+    # Hide unused axes
+    for idx in range(len(plot_params), nrows * ncols):
+        row, col = divmod(idx, ncols)
+        axes[row, col].set_visible(False)
+
+    fig.suptitle("Prior vs Joint Posterior Marginals", fontsize=12, y=1.01)
+    fig.tight_layout()
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out_path = output_dir / "prior_vs_posterior_marginals.png"
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_corner(
+    priors: dict,
+    compare_results: dict,
+    joint_samples: dict | None,
+    output_dir: Path,
+    max_params: int = 12,
+) -> Path | None:
+    """Plot pairwise 2D posterior marginals for the most-constrained parameters.
+
+    Returns path to saved figure, or None if insufficient data.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from scipy.stats import gaussian_kde
+
+    if not joint_samples or not compare_results:
+        return None
+
+    params_data = compare_results.get("parameters", {})
+    # Pick parameters with highest contraction that have samples
+    candidates = [
+        (name, pdata["joint"]["contraction"])
+        for name, pdata in params_data.items()
+        if pdata.get("joint") and name in joint_samples and name in priors
+    ]
+    candidates.sort(key=lambda x: -x[1])
+    corner_params = [name for name, _ in candidates[:max_params]]
+
+    if len(corner_params) < 2:
+        return None
+
+    n = len(corner_params)
+    fig, axes = plt.subplots(n, n, figsize=(2 * n, 2 * n))
+
+    # Prepare sample arrays (log-space for better visualization)
+    log_samples = {}
+    for pname in corner_params:
+        s = np.array(joint_samples[pname])
+        s = s[np.isfinite(s) & (s > 0)]
+        log_samples[pname] = np.log10(s)
+
+    for i, pi in enumerate(corner_params):
+        for j, pj in enumerate(corner_params):
+            ax = axes[i, j]
+            if j > i:
+                ax.set_visible(False)
+                continue
+
+            si = log_samples[pi]
+            sj = log_samples[pj]
+            # Use min length
+            n_samps = min(len(si), len(sj))
+            si, sj = si[:n_samps], sj[:n_samps]
+
+            if i == j:
+                # Diagonal: 1D histogram
+                ax.hist(si, bins=40, density=True, color="#2266aa", alpha=0.6,
+                        edgecolor="none")
+                # Prior density overlay
+                mu = priors[pi]["mu"] / np.log(10)  # convert ln → log10
+                sigma = priors[pi]["sigma"] / np.log(10)
+                x = np.linspace(mu - 3.5 * sigma, mu + 3.5 * sigma, 200)
+                from scipy.stats import norm
+                ax.plot(x, norm.pdf(x, mu, sigma), color="#cc4444", lw=1.2)
+            else:
+                # Off-diagonal: 2D scatter + contour
+                ax.scatter(sj, si, s=0.5, alpha=0.15, color="#2266aa",
+                           rasterized=True)
+                try:
+                    xy = np.vstack([sj, si])
+                    kde = gaussian_kde(xy)
+                    xg = np.linspace(sj.min(), sj.max(), 50)
+                    yg = np.linspace(si.min(), si.max(), 50)
+                    X, Y = np.meshgrid(xg, yg)
+                    Z = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape)
+                    ax.contour(X, Y, Z, levels=4, colors="#2266aa",
+                               linewidths=0.6, alpha=0.7)
+                except np.linalg.LinAlgError:
+                    pass
+
+            # Labels on edges only
+            if i == n - 1:
+                ax.set_xlabel(pj, fontsize=6, rotation=45, ha="right")
+            else:
+                ax.set_xticklabels([])
+            if j == 0:
+                ax.set_ylabel(pi, fontsize=6)
+            else:
+                ax.set_yticklabels([])
+            ax.tick_params(labelsize=5)
+
+    fig.suptitle(f"Joint Posterior Pairs (top {n} by contraction)", fontsize=11, y=1.01)
+    fig.tight_layout()
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out_path = output_dir / "joint_posterior_corner.png"
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+# ---------------------------------------------------------------------------
 # Priority scoring
 # ---------------------------------------------------------------------------
 
@@ -281,6 +556,9 @@ def generate_report(
     submodel_posteriors: dict | None,
     compare_results: dict | None,
     sbi_runs: list,
+    joint_samples: dict | None = None,
+    single_samples: dict | None = None,
+    output_dir: Path | None = None,
 ) -> str:
     import math
 
@@ -502,6 +780,24 @@ def generate_report(
             lines.append(f"| `{name}` | {ps_str} | {post_str} | {med_str} | {_contraction_bar(contr)} |")
         lines.append("")
 
+    # Prior vs posterior distribution plots
+    if output_dir and compare_results:
+        fig_dir = output_dir / "parameter_audit_report_files"
+
+        marginals_path = plot_marginals(
+            priors, compare_results, joint_samples, single_samples, fig_dir,
+        )
+        if marginals_path:
+            rel = marginals_path.relative_to(output_dir)
+            lines.append("### Prior vs posterior marginals\n")
+            lines.append(f"![Prior vs posterior marginals]({rel})\n")
+
+        corner_path = plot_corner(priors, compare_results, joint_samples, fig_dir)
+        if corner_path:
+            rel = corner_path.relative_to(output_dir)
+            lines.append("### Joint posterior pairs\n")
+            lines.append(f"![Joint posterior corner plot]({rel})\n")
+
     # ================================================================
     # 3. WHAT'S LEFT BEFORE STAGE 2?
     # ================================================================
@@ -570,8 +866,21 @@ def main():
     compare_results = load_compare_results(COMPARE_RESULTS)
     sbi_runs = find_sbi_posteriors(SBI_DIR)
 
+    # Load MCMC samples from compare_inference cache (if available)
+    joint_samples = load_joint_samples(COMPARE_CACHE)
+    single_samples = load_single_target_samples(COMPARE_CACHE)
+    if joint_samples:
+        print(f"Loaded joint samples for {len(joint_samples)} parameters")
+    if single_samples:
+        print(f"Loaded single-target samples for {len(single_samples)} parameters")
+
+    output_dir = args.output.parent if args.output else None
+
     report = generate_report(
-        priors, targets, groups, prcc, submodel_posteriors, compare_results, sbi_runs
+        priors, targets, groups, prcc, submodel_posteriors, compare_results, sbi_runs,
+        joint_samples=joint_samples,
+        single_samples=single_samples,
+        output_dir=output_dir,
     )
 
     if args.output:
