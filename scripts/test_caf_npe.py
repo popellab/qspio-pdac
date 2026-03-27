@@ -154,14 +154,17 @@ def main():
 
     rng = np.random.default_rng(99)
 
-    # Build numpy forward fns for test simulation
+    # Build numpy forward fns + bootstrap medians for test simulation
+    from maple.core.calibration.submodel_inference import build_target_likelihoods
+
+    target_likelihoods = build_target_likelihoods(comp_targets, comp_prior_specs)
     forward_fns = []
     obs_medians = []
-    for target in comp_targets:
+    for target, tl in zip(comp_targets, target_likelihoods):
         fns = build_numpy_forward_fns(target)
-        for fn, entry in zip(fns, target.calibration.error_model):
+        for fn, likelihood_entry in zip(fns, tl.entries):
             forward_fns.append(fn)
-            obs_medians.append(entry.fit.median)
+            obs_medians.append(float(likelihood_entry.fit.median))
 
     # Nuisance specs
     nuisance_specs = {}
