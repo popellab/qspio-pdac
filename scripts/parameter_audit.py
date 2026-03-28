@@ -318,6 +318,7 @@ def plot_marginals(
             ax.fill_between(x, post_dist.pdf(x), alpha=0.10, color="#2266aa")
 
         # Single-target posteriors (lighter, thinner)
+        plotted_singles = False
         if single_samples and pname in single_samples:
             for tid, samps_list in single_samples[pname].items():
                 samps = np.array(samps_list)
@@ -326,8 +327,20 @@ def plot_marginals(
                     try:
                         kde = gaussian_kde(samps)
                         ax.plot(x, kde(x), color="#88aacc", lw=0.8, alpha=0.6)
+                        plotted_singles = True
                     except np.linalg.LinAlgError:
                         pass
+
+        if not plotted_singles:
+            # Parametric fallback from single-target fits in compare_results
+            singles = params_data[pname].get("single_targets", [])
+            for st in singles:
+                st_sigma = st.get("sigma")
+                st_median = st.get("median")
+                if st_sigma and st_median and st_median > 0:
+                    st_dist = lognorm(s=st_sigma, scale=st_median)
+                    ax.plot(x, st_dist.pdf(x), color="#88aacc", lw=0.8,
+                            alpha=0.6, ls="--")
 
         contr = joint_info.get("contraction", 0)
         ax.set_title(f"{pname}\n({contr:.0%} contr.)", fontsize=9, fontweight="bold")
@@ -758,7 +771,7 @@ def generate_report(
             pdata = source[name]
             prior_sigma = priors.get(name, {}).get("sigma")
             if compare_results:
-                joint = pdata.get("joint", {})
+                joint = pdata.get("joint") or {}
                 post_sigma = joint.get("sigma")
                 contr = joint.get("contraction")
                 median = joint.get("median")
