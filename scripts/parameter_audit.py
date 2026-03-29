@@ -210,37 +210,11 @@ def load_joint_samples(cache_dir: Path) -> dict | None:
     return data.get("joint_samples")
 
 
-def load_single_target_samples(cache_dir: Path) -> dict:
-    """Load single-target MCMC samples from cache files.
-
-    Returns {param_name: {target_id: list[float]}}.
-    """
-    result: dict[str, dict[str, list]] = {}
-    if not cache_dir.exists():
-        return result
-    for path in sorted(cache_dir.glob("single_*.json"), key=lambda p: p.stat().st_mtime):
-        try:
-            with open(path) as f:
-                data = json.load(f)
-        except (json.JSONDecodeError, OSError):
-            continue
-        samples = data.get("samples", {})
-        entries = data.get("entries", [])
-        # Map param_name → target_id from entries
-        param_targets = {e["param_name"]: e["target_id"] for e in entries}
-        for pname, samps in samples.items():
-            if pname not in result:
-                result[pname] = {}
-            tid = param_targets.get(pname, path.stem)
-            result[pname][tid] = samps
-    return result
-
 
 def plot_marginals(
     priors: dict,
     compare_results: dict,
     joint_samples: dict | None,
-    single_samples: dict | None,
     output_dir: Path,
 ) -> Path | None:
     """Plot prior vs posterior marginal densities for all constrained parameters.
@@ -317,30 +291,6 @@ def plot_marginals(
                     label="Joint post.", ls="--")
             ax.fill_between(x, post_dist.pdf(x), alpha=0.10, color="#2266aa")
 
-        # Single-target posteriors (lighter, thinner)
-        plotted_singles = False
-        if single_samples and pname in single_samples:
-            for tid, samps_list in single_samples[pname].items():
-                samps = np.array(samps_list)
-                samps = samps[np.isfinite(samps) & (samps > 0)]
-                if len(samps) > 50:
-                    try:
-                        kde = gaussian_kde(samps)
-                        ax.plot(x, kde(x), color="#88aacc", lw=0.8, alpha=0.6)
-                        plotted_singles = True
-                    except np.linalg.LinAlgError:
-                        pass
-
-        if not plotted_singles:
-            # Parametric fallback from single-target fits in compare_results
-            singles = params_data[pname].get("single_targets", [])
-            for st in singles:
-                st_sigma = st.get("sigma")
-                st_median = st.get("median")
-                if st_sigma and st_median and st_median > 0:
-                    st_dist = lognorm(s=st_sigma, scale=st_median)
-                    ax.plot(x, st_dist.pdf(x), color="#88aacc", lw=0.8,
-                            alpha=0.6, ls="--")
 
         contr = joint_info.get("contraction", 0)
         ax.set_title(f"{pname}\n({contr:.0%} contr.)", fontsize=9, fontweight="bold")
@@ -570,7 +520,6 @@ def generate_report(
     compare_results: dict | None,
     sbi_runs: list,
     joint_samples: dict | None = None,
-    single_samples: dict | None = None,
     output_dir: Path | None = None,
 ) -> str:
     import math
@@ -798,7 +747,7 @@ def generate_report(
         fig_dir = output_dir / "parameter_audit_report_files"
 
         marginals_path = plot_marginals(
-            priors, compare_results, joint_samples, single_samples, fig_dir,
+            priors, compare_results, joint_samples, fig_dir,
         )
         if marginals_path:
             rel = marginals_path.relative_to(output_dir)
@@ -879,20 +828,16 @@ def main():
     compare_results = load_compare_results(COMPARE_RESULTS)
     sbi_runs = find_sbi_posteriors(SBI_DIR)
 
-    # Load MCMC samples from compare_inference cache (if available)
+    # Load NPE samples from compare_inference cache (if available)
     joint_samples = load_joint_samples(COMPARE_CACHE)
-    single_samples = load_single_target_samples(COMPARE_CACHE)
     if joint_samples:
         print(f"Loaded joint samples for {len(joint_samples)} parameters")
-    if single_samples:
-        print(f"Loaded single-target samples for {len(single_samples)} parameters")
 
     output_dir = args.output.parent if args.output else None
 
     report = generate_report(
         priors, targets, groups, prcc, submodel_posteriors, compare_results, sbi_runs,
         joint_samples=joint_samples,
-        single_samples=single_samples,
         output_dir=output_dir,
     )
 
