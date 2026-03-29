@@ -192,22 +192,36 @@ def load_posterior_summary(path: Path) -> dict:
 
 
 def load_joint_samples(cache_dir: Path) -> dict | None:
-    """Load joint MCMC samples from the most recent cache file.
+    """Load posterior samples from component cache files.
 
+    Merges samples across all component_*.json files.
     Returns {param_name: list[float]} or None if no samples available.
     """
     if not cache_dir.exists():
         return None
-    joint_files = sorted(cache_dir.glob("joint_*.json"), key=lambda p: p.stat().st_mtime)
-    if not joint_files:
-        return None
-    # Use the most recent joint cache
-    try:
-        with open(joint_files[-1]) as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, OSError):
-        return None
-    return data.get("joint_samples")
+    all_samples = {}
+    # Load from component caches (current format)
+    for path in sorted(cache_dir.glob("component_*.json")):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+        samples = data.get("samples", {})
+        for pname, samps in samples.items():
+            all_samples[pname] = samps
+    # Also check legacy joint_*.json format
+    for path in sorted(cache_dir.glob("joint_*.json")):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+        samples = data.get("joint_samples", {})
+        for pname, samps in samples.items():
+            if pname not in all_samples:
+                all_samples[pname] = samps
+    return all_samples if all_samples else None
 
 
 
@@ -251,51 +265,14 @@ def plot_marginals(
         row, col = divmod(idx, ncols)
         ax = axes[row, col]
 
-        prior_info = priors[pname]
-        joint_info = params_data[pname]["joint"]
-
-        prior_mu = prior_info["mu"]
-        prior_sigma = prior_info["sigma"]
-
-        # x-range: cover prior ±3.5 sigma in log-space
-        x_lo = np.exp(prior_mu - 3.5 * prior_sigma)
-        x_hi = np.exp(prior_mu + 3.5 * prior_sigma)
-        x = np.linspace(x_lo, x_hi, 300)
-
-        # Prior density (lognormal)
-        prior_dist = lognorm(s=prior_sigma, scale=np.exp(prior_mu))
-        ax.plot(x, prior_dist.pdf(x), color="#cc4444", lw=1.5, label="Prior")
-        ax.fill_between(x, prior_dist.pdf(x), alpha=0.15, color="#cc4444")
-
-        # Joint posterior: prefer raw samples (KDE), fall back to parametric
-        plotted_posterior = False
-        if joint_samples and pname in joint_samples:
-            samps = np.array(joint_samples[pname])
-            samps = samps[np.isfinite(samps) & (samps > 0)]
-            if len(samps) > 50:
-                try:
-                    kde = gaussian_kde(samps)
-                    y_post = kde(x)
-                    ax.plot(x, y_post, color="#2266aa", lw=1.5, label="Joint post.")
-                    ax.fill_between(x, y_post, alpha=0.15, color="#2266aa")
-                    plotted_posterior = True
-                except np.linalg.LinAlgError:
-                    pass
-
-        if not plotted_posterior:
-            # Parametric fallback from fitted distribution
-            post_sigma = joint_info["sigma"]
-            post_mu = np.log(joint_info["median"])
-            post_dist = lognorm(s=post_sigma, scale=np.exp(post_mu))
-            ax.plot(x, post_dist.pdf(x), color="#2266aa", lw=1.5,
-                    label="Joint post.", ls="--")
-            ax.fill_between(x, post_dist.pdf(x), alpha=0.10, color="#2266aa")
-
-
-        contr = joint_info.get("contraction", 0)
-        ax.set_title(f"{pname}\n({contr:.0%} contr.)", fontsize=9, fontweight="bold")
-        ax.set_xscale("log")
-        ax.set_yticks([])
+        try:
+            _plot_one_marginal(ax, pname, priors, params_data, joint_samples)
+        except Exception:
+            ax.clear()
+            ax.text(0.5, 0.5, f"{pname}\n(plot failed)", ha="center", va="center",
+                    fontsize=8, transform=ax.transAxes)
+            ax.set_yticks([])
+            ax.set_xticks([])
         ax.tick_params(axis="x", labelsize=7)
 
     # Legend on the first axis
@@ -306,14 +283,90 @@ def plot_marginals(
         row, col = divmod(idx, ncols)
         axes[row, col].set_visible(False)
 
-    fig.suptitle("Prior vs Joint Posterior Marginals", fontsize=12, y=1.01)
-    fig.tight_layout()
+    fig.suptitle("Prior vs Posterior Marginals", fontsize=12, y=1.01)
+    try:
+        fig.tight_layout()
+    except Exception:
+        pass  # tight_layout can fail with degenerate log-scale axes
 
     output_dir.mkdir(parents=True, exist_ok=True)
     out_path = output_dir / "prior_vs_posterior_marginals.png"
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return out_path
+
+
+def _plot_one_marginal(ax, pname, priors, params_data, joint_samples):
+    """Plot a single prior vs posterior marginal."""
+    import numpy as np
+    from scipy.stats import gaussian_kde, lognorm
+
+    prior_info = priors[pname]
+    joint_info = params_data[pname]["joint"]
+
+    prior_mu = prior_info["mu"]
+    prior_sigma = prior_info["sigma"]
+    post_sigma = joint_info.get("sigma") or prior_sigma
+    post_median = joint_info.get("median")
+    if post_median and post_median > 0:
+        post_mu = np.log(post_median)
+    else:
+        post_mu = prior_mu
+
+    # x-range: center on posterior, wide enough to show both
+    center_mu = post_mu
+    span_sigma = max(prior_sigma, post_sigma, 0.3)
+    x_lo = max(np.exp(center_mu - 4.0 * span_sigma), 1e-30)
+    x_hi = np.exp(center_mu + 4.0 * span_sigma)
+    if x_hi <= x_lo:
+        x_lo = np.exp(prior_mu - 3 * prior_sigma)
+        x_hi = np.exp(prior_mu + 3 * prior_sigma)
+    x = np.geomspace(x_lo, x_hi, 500)
+
+    # Prior density (lognormal)
+    prior_dist = lognorm(s=prior_sigma, scale=np.exp(prior_mu))
+    ax.plot(x, prior_dist.pdf(x), color="#cc4444", lw=1.5, label="Prior")
+    ax.fill_between(x, prior_dist.pdf(x), alpha=0.15, color="#cc4444")
+
+    # Joint posterior: histogram + KDE from raw samples, or parametric fallback
+    plotted_posterior = False
+    if joint_samples and pname in joint_samples:
+        samps = np.array(joint_samples[pname])
+        samps = samps[np.isfinite(samps) & (samps > 0)]
+        if len(samps) > 20:
+            # Histogram (log-spaced bins)
+            bins = np.geomspace(max(samps.min(), x_lo), min(samps.max(), x_hi), 40)
+            ax.hist(samps, bins=bins, density=True, alpha=0.25, color="#2266aa",
+                    edgecolor="none", label="Samples")
+            plotted_posterior = True
+        if len(samps) > 50:
+            try:
+                kde = gaussian_kde(np.log(samps))
+                y_post = kde(np.log(x)) / x  # transform KDE from log-space
+                ax.plot(x, y_post, color="#2266aa", lw=1.5, label="Posterior KDE")
+                plotted_posterior = True
+            except np.linalg.LinAlgError:
+                pass
+
+    if not plotted_posterior and joint_info.get("sigma") and joint_info.get("median"):
+        ps = joint_info["sigma"]
+        pm = np.log(joint_info["median"])
+        if ps > 0 and np.isfinite(pm):
+            post_dist = lognorm(s=ps, scale=np.exp(pm))
+            ax.plot(x, post_dist.pdf(x), color="#2266aa", lw=1.5, label="Posterior", ls="--")
+            ax.fill_between(x, post_dist.pdf(x), alpha=0.10, color="#2266aa")
+
+    contr = joint_info.get("contraction", 0)
+    mcmc_diag = params_data[pname].get("mcmc_diagnostics", {})
+    diag_parts = [f"{contr:.0%} contr."]
+    if mcmc_diag.get("n_eff"):
+        diag_parts.append(f"neff={mcmc_diag['n_eff']:.0f}")
+    if mcmc_diag.get("r_hat") and mcmc_diag["r_hat"] != 1.0:
+        diag_parts.append(f"rhat={mcmc_diag['r_hat']:.3f}")
+    ax.set_title(f"{pname}\n({', '.join(diag_parts)})", fontsize=8, fontweight="bold")
+    ax.set_xscale("log")
+    ax.set_xlim(x_lo, x_hi)
+    ax.set_yticks([])
 
 
 def plot_corner(
@@ -714,6 +767,39 @@ def generate_report(
         if n_div > 0:
             lines.append(f"> Joint MCMC had **{n_div} divergences** — may indicate prior-model conflict.\n")
 
+    # SBC diagnostics (NPE components)
+    if compare_results:
+        sbc_params = {
+            k: v for k, v in compare_results.get("parameters", {}).items()
+            if v.get("sbc")
+        }
+        if sbc_params:
+            sbc_fail = {k: v for k, v in sbc_params.items() if not v["sbc"]["calibrated"]}
+            sbc_pass = {k: v for k, v in sbc_params.items() if v["sbc"]["calibrated"]}
+            lines.append(f"### SBC calibration (NPE components)\n")
+            lines.append(
+                f"{len(sbc_pass)}/{len(sbc_params)} params well-calibrated (KS p > 0.01)\n"
+            )
+            if sbc_fail:
+                has_problems = True
+                lines.append("| Parameter | KS p-value | Mean Rank | Status |")
+                lines.append("|-----------|:---------:|:---------:|:------:|")
+                for pname in sorted(sbc_fail):
+                    sbc = sbc_fail[pname]["sbc"]
+                    lines.append(
+                        f"| `{pname}` | {sbc['ks_p']:.4f} | {sbc['mean_rank']:.1f} | FAIL |"
+                    )
+                lines.append("")
+
+    # PPC coverage
+    if compare_results:
+        meta = compare_results.get("metadata", {})
+        ppc_n = meta.get("ppc_n_total", 0)
+        ppc_cov = meta.get("ppc_n_covered", 0)
+        if ppc_n > 0:
+            lines.append(f"### Posterior predictive coverage\n")
+            lines.append(f"**{ppc_cov}/{ppc_n}** observables covered by 95% CI ({100*ppc_cov/ppc_n:.0f}%)\n")
+
     if not has_problems:
         lines.append("No issues detected. All targets are constraining their parameters.\n")
 
@@ -739,13 +825,18 @@ def generate_report(
             all_constrained.append((name, prior_sigma, post_sigma, median, contr))
 
         all_constrained.sort(key=lambda x: -x[4])
-        lines.append("| Parameter | Prior Sigma | Post Sigma | Median | Contraction |")
-        lines.append("|-----------|:----------:|:---------:|-------:|:-----------:|")
+        lines.append("| Parameter | Prior Sigma | Post Sigma | Median | Contraction | n_eff | r_hat |")
+        lines.append("|-----------|:----------:|:---------:|-------:|:-----------:|------:|------:|")
         for name, ps, post_s, med, contr in all_constrained:
             ps_str = _fmt_sigma(ps)
             post_str = _fmt_sigma(post_s)
             med_str = f"{med:.4g}" if med is not None else "---"
-            lines.append(f"| `{name}` | {ps_str} | {post_str} | {med_str} | {_contraction_bar(contr)} |")
+            # Get MCMC diagnostics
+            pdata = source.get(name, {})
+            mcmc = pdata.get("mcmc_diagnostics", {})
+            neff = f"{mcmc['n_eff']:.0f}" if mcmc.get("n_eff") else "---"
+            rhat = f"{mcmc['r_hat']:.3f}" if mcmc.get("r_hat") and mcmc["r_hat"] != 1.0 else "---"
+            lines.append(f"| `{name}` | {ps_str} | {post_str} | {med_str} | {_contraction_bar(contr)} | {neff} | {rhat} |")
         lines.append("")
 
     # Prior vs posterior distribution plots
