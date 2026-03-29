@@ -439,6 +439,85 @@ def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
     return out_path
 
 
+def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
+    """Plot PPC: observed vs posterior predictive CI vs prior predictive CI per observable."""
+    import math
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    # Filter to observables with data
+    valid_obs = [o for o in ppc_obs_list if o.get("post_ci95")]
+    if not valid_obs:
+        return None
+
+    n = len(valid_obs)
+    ncols = 1
+    fig_height = max(4, n * 0.35)
+    fig, ax = plt.subplots(figsize=(10, fig_height))
+
+    y_positions = np.arange(n)
+    names = []
+
+    for i, obs in enumerate(valid_obs):
+        name = obs.get("name", "?")
+        # Shorten name: take last part after __
+        short = name.split("__")[-1] if "__" in name else name[-30:]
+        target = name.split("__")[0] if "__" in name else ""
+        names.append(f"{short}\n({target[:25]})" if target else short)
+
+        observed = obs["observed"]
+        post_ci = obs["post_ci95"]
+        post_med = obs.get("post_median", (post_ci[0] + post_ci[1]) / 2)
+        covered = obs.get("covered", False)
+
+        # Posterior predictive CI (horizontal bar)
+        ax.barh(i, post_ci[1] - post_ci[0], left=post_ci[0], height=0.6,
+                color="#2266aa", alpha=0.3, edgecolor="#2266aa", linewidth=0.5)
+        ax.plot(post_med, i, "|", color="#2266aa", markersize=8, markeredgewidth=1.5)
+
+        # Prior predictive CI (if available)
+        prior_ci = obs.get("prior_ci95")
+        if prior_ci:
+            ax.barh(i, prior_ci[1] - prior_ci[0], left=prior_ci[0], height=0.3,
+                    color="#cc4444", alpha=0.15, edgecolor="#cc4444", linewidth=0.5)
+
+        # Observed value (diamond marker)
+        marker_color = "#22aa44" if covered else "#cc4444"
+        ax.plot(observed, i, "D", color=marker_color, markersize=5, zorder=5)
+
+    ax.set_yticks(y_positions)
+    ax.set_yticklabels(names, fontsize=6)
+    ax.set_xscale("log")
+    ax.set_xlabel("Value", fontsize=9)
+    ax.invert_yaxis()
+
+    # Legend
+    from matplotlib.patches import Patch
+    from matplotlib.lines import Line2D
+    legend_elements = [
+        Patch(facecolor="#2266aa", alpha=0.3, label="Posterior 95% CI"),
+        Patch(facecolor="#cc4444", alpha=0.15, label="Prior 95% CI"),
+        Line2D([0], [0], marker="D", color="w", markerfacecolor="#22aa44", markersize=5, label="Obs (covered)"),
+        Line2D([0], [0], marker="D", color="w", markerfacecolor="#cc4444", markersize=5, label="Obs (missed)"),
+    ]
+    ax.legend(handles=legend_elements, fontsize=7, loc="upper right")
+
+    ax.set_title(f"Posterior Predictive Check ({sum(1 for o in valid_obs if o.get('covered'))}/{len(valid_obs)} covered)", fontsize=10)
+    try:
+        fig.tight_layout()
+    except Exception:
+        pass
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out_path = output_dir / "ppc_coverage.png"
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def plot_corner(
     priors: dict,
     compare_results: dict,
@@ -873,40 +952,29 @@ def generate_report(
 
             # SBC ECDF plot
             if output_dir:
-                sbc_plot = _plot_sbc_ecdf(sbc_params, output_dir)
+                fig_dir = output_dir / "parameter_audit_report_files"
+                sbc_plot = _plot_sbc_ecdf(sbc_params, fig_dir)
                 if sbc_plot:
-                    rel = sbc_plot.relative_to(output_dir.parent) if output_dir else sbc_plot
+                    rel = sbc_plot.relative_to(output_dir)
                     lines.append(f"![SBC Rank ECDF]({rel})\n")
 
-    # PPC table
+    # PPC
     if compare_results:
-        ppc_obs = compare_results.get("ppc_observables", [])
+        ppc_obs_list = compare_results.get("ppc_observables", [])
         meta = compare_results.get("metadata", {})
         ppc_n = meta.get("ppc_n_total", 0)
         ppc_cov = meta.get("ppc_n_covered", 0)
-        if ppc_obs:
-            lines.append(f"### Posterior predictive check\n")
-            lines.append(f"**{ppc_cov}/{ppc_n}** observables covered by 95% CI ({100*ppc_cov/ppc_n:.0f}%)\n")
-            lines.append("| Observable | Observed | Post Median | Post 95% CI | Covered |")
-            lines.append("|------------|--------:|-----------:|-------------|:-------:|")
-            for obs in ppc_obs:
-                obs_val = obs.get("observed", 0)
-                post_med = obs.get("post_median")
-                ci = obs.get("post_ci95")
-                covered = obs.get("covered")
-                name = obs.get("name", "?")[-50:]
-                if post_med is not None and ci:
-                    cov_str = "YES" if covered else "no"
-                    lines.append(
-                        f"| {name} | {obs_val:.4g} | {post_med:.4g} | "
-                        f"[{ci[0]:.4g}, {ci[1]:.4g}] | {cov_str} |"
-                    )
-                else:
-                    lines.append(f"| {name} | {obs_val:.4g} | --- | --- | --- |")
-            lines.append("")
-        elif ppc_n > 0:
+        if ppc_n > 0:
             lines.append(f"### Posterior predictive coverage\n")
             lines.append(f"**{ppc_cov}/{ppc_n}** observables covered by 95% CI ({100*ppc_cov/ppc_n:.0f}%)\n")
+
+            # PPC histogram plot
+            if output_dir and ppc_obs_list:
+                fig_dir = output_dir / "parameter_audit_report_files"
+                ppc_plot = _plot_ppc_histograms(ppc_obs_list, fig_dir)
+                if ppc_plot:
+                    rel = ppc_plot.relative_to(output_dir)
+                    lines.append(f"![PPC Histograms]({rel})\n")
 
     if not has_problems:
         lines.append("No issues detected. All targets are constraining their parameters.\n")

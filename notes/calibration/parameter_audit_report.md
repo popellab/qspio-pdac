@@ -26,10 +26,10 @@ Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak cont
 | 14 | `k_nCD8_death` | death | 1.20 | #29 | --- | 0.72 |
 | 15 | `q_nTreg_LN_in` | trafficking | 1.20 | #82 | --- | 0.70 |
 | 16 | `k_psc_encounter` | rate | 1.00 | #60 | --- | 0.70 |
-| 17 | `k_Treg_pro_tumor` | proliferation | 0.70 | #15 | --- | 0.65 |
-| 18 | `k_K_d` | rate | 0.70 | #16 | --- | 0.65 |
-| 19 | `k_C1_death` | death | 0.70 | #23 | --- | 0.62 |
-| 20 | `k_apCAF_Treg` | rate | 1.00 | #76 | --- | 0.61 |
+| 17 | `k_iCAF_to_myCAF` | rate | 1.36 (npe) | #5 | 1 | 0.66 |
+| 18 | `k_Treg_pro_tumor` | proliferation | 0.70 | #15 | --- | 0.65 |
+| 19 | `k_K_d` | rate | 0.70 | #16 | --- | 0.65 |
+| 20 | `k_C1_death` | death | 0.70 | #23 | --- | 0.62 |
 | | *...197 more* | | | | | |
 
 ### Low-hanging fruit
@@ -80,22 +80,25 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Parameter | Contraction | Targets |
 |-----------|:-----------:|---------|
+| `k_psc_activation_myCAF` | -inf% | TGFb_50_CAF_act_bachem1992, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
+| `TGFb_50_CAF_act` | -704% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
+| `n_IL1` | -700% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023 |
+| `TGFb_50_IL1R1` | -367% | caf_interconversion_biffi2019 |
+| `TGFb_50_col_sec` | -358% |  |
+| `k_myCAF_to_iCAF` | -84% | caf_interconversion_biffi2019 |
+| `k_iCAF_to_myCAF` | -84% | caf_interconversion_biffi2019 |
 | `k_myCAF_death` | -9% | k_myCAF_death_kisseleva2012 |
-| `TGFb_50_IL1R1` | -8% | caf_interconversion_biffi2019 |
 | `E_50_fib` | -8% | E_50_fib_YAP_chang2025 |
 | `IL6_50_M2` | -7% | IL6_50_M2_fernando2014 |
 | `E_50_Texh` | -7% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
-| `TGFb_50_col_sec` | -1% |  |
 | `k_CXCL12_deg` | 2% | k_CXCL12_sec_iCAF_PDAC_deriv001, k_CXCL12_sec_iCAF_PDAC_deriv002 |
 | `k_APC_mature_ID` | 2% | k_APC_mature_ID_dc_maturation_kinetics |
-| `TGFb_50_CAF_act` | 3% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
 | `n_stiff` | 10% | stiffness_collagen_power_law_rubiano2018 |
-| `k_iCAF_to_myCAF` | 15% | caf_interconversion_biffi2019 |
-| `k_myCAF_to_iCAF` | 18% | caf_interconversion_biffi2019 |
 | `k_IL6_deg` | 21% | k_IL6_sec_iCAF_saga2018 |
 | `k_M1_pol` | 23% | k_M1_pol_k_M2_pol_ratio_DeSimoni2023_PDAC_IHC, k_Mac_rec_Chen2015_CD68_PDAC_IHC |
 | `k_MDSC_death` | 23% | k_MDSC_rec_Hong2015_B16_MDSC_fraction |
 | `TGFb_50_APC` | 24% | TGFb_50_APC_PDAC_deriv001 |
+| `k_apCAF_prolif` | 26% |  |
 | `k_MDSC_rec` | 27% | k_MDSC_rec_Hong2015_B16_MDSC_fraction |
 | `k_IL1_deg` | 29% | k_IL1_sec_PDAC_deriv001 |
 | `f_stroma_max` | 33% | f_stroma_max_PDAC_deriv001 |
@@ -106,43 +109,43 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Parameter | KS p-value | Mean Rank | Issue |
 |-----------|:---------:|:---------:|-------|
-| `IL1_50` | 0.0000 | 91.2 | --- |
-| `TGFb_50_CAF_act` | 0.8494 | 99.0 | --- |
-| `TGFb_50_IL1R1` | 0.7473 | 99.0 | --- |
-| `TGFb_50_col_sec` | 0.7473 | 98.2 | --- |
-| `k_apCAF_prolif` | 0.3903 | 102.2 | --- |
-| `k_iCAF_prolif` | 0.0000 | 98.8 | --- |
-| `k_iCAF_to_myCAF` | 0.6352 | 101.0 | --- |
-| `k_myCAF_prolif` | 0.0000 | 61.8 | --- |
-| `k_myCAF_to_iCAF` | 0.9056 | 100.4 | --- |
-| `k_psc_activation_myCAF` | 0.8173 | 99.1 | --- |
-| `n_IL1` | 0.0000 | 97.7 | --- |
+| `IL1_50` | 0.0000 | 102.8 | underconfident (too wide) |
+| `TGFb_50_CAF_act` | 0.1433 | 95.1 | --- |
+| `TGFb_50_IL1R1` | 0.1163 | 96.5 | --- |
+| `TGFb_50_col_sec` | 0.4547 | 98.4 | --- |
+| `k_apCAF_prolif` | 0.8173 | 99.6 | --- |
+| `k_iCAF_prolif` | 0.0000 | 97.0 | underconfident (too wide) |
+| `k_iCAF_to_myCAF` | 0.0464 | 103.6 | --- |
+| `k_myCAF_prolif` | 0.0000 | 89.1 | posterior biased high |
+| `k_myCAF_to_iCAF` | 0.6730 | 101.8 | --- |
+| `k_psc_activation_myCAF` | 0.1044 | 94.8 | --- |
+| `n_IL1` | 0.0000 | 116.1 | posterior biased low |
+
+![SBC Rank ECDF](parameter_audit_report_files/sbc_rank_ecdf.png)
 
 ### Posterior predictive coverage
 
-**93/140** observables covered by 95% CI (66%)
+**100/140** observables covered by 95% CI (71%)
+
+![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
 ### Contraction summary
 
 | Parameter | Prior Sigma | Post Sigma | Median | Contraction | n_eff | r_hat |
 |-----------|:----------:|:---------:|-------:|:-----------:|------:|------:|
-| `k_myCAF_prolif` | 1.00 | 0.02 | 0.5784 | **100%** | 4000 | --- |
-| `k_iCAF_prolif` | 1.00 | 0.02 | 0.2936 | **100%** | 4000 | --- |
-| `IL1_50` | 1.00 | 0.16 | 1.274 | **98%** | 4000 | --- |
+| `k_myCAF_prolif` | 1.00 | 0.08 | 0.6179 | **99%** | 4000 | --- |
+| `k_iCAF_prolif` | 1.00 | 0.18 | 0.3203 | **97%** | 4000 | --- |
 | `d_crit_T` | 0.50 | 0.10 | 3.976 | **96%** | 391 | 0.998 |
 | `n_pore` | 0.50 | 0.12 | 8.225 | **94%** | 397 | 0.999 |
 | `N_IL2_CD8` | 0.50 | 0.16 | 5.909 | **90%** | 196 | 1.008 |
 | `n_CD8_clones` | 0.70 | 0.25 | 14.03 | **87%** | 165 | 1.000 |
-| `k_apCAF_prolif` | 1.00 | 0.37 | 0.2147 | **86%** | 4000 | --- |
 | `k_CCL5_sec_iCAF` | 0.70 | 0.27 | 2.838e-10 | **85%** | 394 | 1.002 |
-| `k_psc_activation_myCAF` | 1.00 | 0.38 | 0.3139 | **85%** | 4000 | --- |
 | `k_col_deg` | 1.20 | 0.52 | 0.003877 | **81%** | 200 | 0.999 |
 | `k_vas_myCAF_sec` | 1.00 | 0.48 | 0.001445 | **77%** | 327 | 1.000 |
 | `k_CXCL12_sec_iCAF` | 1.20 | 0.59 | 3.972e-10 | **75%** | 3771 | 1.003 |
 | `E_ref` | 0.50 | 0.26 | 1.009 | **73%** | 3256 | 1.000 |
 | `phi_col_ref` | 0.50 | 0.27 | 0.1379 | **72%** | 1908 | 1.000 |
 | `CXCL12_50_Texcl` | 1.20 | 0.64 | 5.987 | **72%** | 221 | 0.999 |
-| `n_IL1` | 0.70 | 0.38 | 0.4179 | **71%** | 4000 | --- |
 | `q_CD8_T_in` | 1.20 | 0.65 | 0.0003627 | **71%** | 489 | 0.998 |
 | `k_col_myCAF_sec` | 1.20 | 0.65 | 1.198e-08 | **71%** | 2743 | 1.000 |
 | `k_IL1_sec` | 1.00 | 0.55 | 4.655e-11 | **70%** | 318 | 0.999 |
@@ -165,26 +168,30 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_Mac_death` | 0.70 | 0.52 | 0.007504 | 46% | 5019 | 1.000 |
 | `f_col_basal` | 0.50 | 0.38 | 0.5948 | 42% | 3366 | 1.000 |
 | `k_IL6_sec_iCAF` | 0.70 | 0.54 | 7.024e-10 | 42% | 262 | 1.000 |
+| `IL1_50` | 1.00 | 0.77 | 0.5356 | 40% | 4000 | --- |
 | `k_Mac_rec` | 0.70 | 0.54 | 8.938e+05 | 39% | 5332 | 1.000 |
 | `f_stroma_max` | 0.70 | 0.57 | 2.398 | 33% | 236 | 0.998 |
 | `k_IL1_deg` | 0.50 | 0.42 | 2.808 | 29% | 449 | 0.998 |
 | `k_MDSC_rec` | 0.70 | 0.60 | 1.064e+05 | 27% | 488 | 1.000 |
+| `k_apCAF_prolif` | 1.00 | 0.86 | 0.2282 | 26% | 4000 | --- |
 | `TGFb_50_APC` | 0.70 | 0.61 | 0.0331 | 24% | 234 | 0.998 |
 | `k_MDSC_death` | 0.70 | 0.61 | 0.02222 | 23% | 524 | 0.998 |
 | `k_M1_pol` | 1.00 | 0.88 | 0.03284 | 23% | 3632 | 1.000 |
 | `k_IL6_deg` | 0.50 | 0.44 | 0.8079 | 21% | 283 | 0.999 |
-| `k_myCAF_to_iCAF` | 0.70 | 0.63 | 0.05377 | ~18%~ | 4000 | --- |
-| `k_iCAF_to_myCAF` | 1.00 | 0.92 | 0.08316 | ~15%~ | 4000 | --- |
 | `n_stiff` | 0.50 | 0.47 | 1.556 | ~10%~ | 2017 | 1.000 |
-| `TGFb_50_CAF_act` | 0.70 | 0.69 | 0.06212 | ~3%~ | 4000 | --- |
 | `k_APC_mature_ID` | 0.85 | 0.84 | 2.924 | ~2%~ | 260 | 1.007 |
 | `k_CXCL12_deg` | 0.50 | 0.50 | 1.495 | ~2%~ | 4092 | 1.001 |
-| `TGFb_50_col_sec` | 0.70 | 0.70 | 0.09376 | _-1%_ | 4000 | --- |
 | `E_50_Texh` | 0.70 | 0.72 | 4.549 | _-7%_ | 3303 | 1.000 |
 | `IL6_50_M2` | 0.70 | 0.73 | 0.2227 | _-7%_ | 344 | 0.999 |
 | `E_50_fib` | 0.70 | 0.73 | 6.797 | _-8%_ | 399 | 0.999 |
-| `TGFb_50_IL1R1` | 0.70 | 0.73 | 0.07329 | _-8%_ | 4000 | --- |
 | `k_myCAF_death` | 0.50 | 0.52 | 0.01678 | _-9%_ | 198 | 0.998 |
+| `k_iCAF_to_myCAF` | 1.00 | 1.36 | 0.3102 | _-84%_ | 4000 | --- |
+| `k_myCAF_to_iCAF` | 0.70 | 0.95 | 0.04351 | _-84%_ | 4000 | --- |
+| `TGFb_50_col_sec` | 0.70 | 1.50 | 0.09578 | _-358%_ | 4000 | --- |
+| `TGFb_50_IL1R1` | 0.70 | 1.51 | 0.1438 | _-367%_ | 4000 | --- |
+| `n_IL1` | 0.70 | 1.98 | 7.678e+07 | _-700%_ | 4000 | --- |
+| `TGFb_50_CAF_act` | 0.70 | 1.99 | 0.1466 | _-704%_ | 4000 | --- |
+| `k_psc_activation_myCAF` | 1.00 | inf | 0.4777 | _-inf%_ | 4000 | --- |
 
 ### Prior vs posterior marginals
 
