@@ -6,26 +6,31 @@
 
 ## What should I extract next?
 
-Top unconstrained parameters ranked by impact (PRCC sensitivity x uncertainty):
+Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak contraction also appear.
 
-| # | Parameter | Type | Sigma | PRCC | Score |
-|--:|-----------|------|------:|-----:|------:|
-| 1 | `k_Treg_death` | death | 1.20 | #2 | 1.19 |
-| 2 | `q_nCD8_LN_in` | trafficking | 1.20 | #8 | 1.16 |
-| 3 | `q_nCD8_P_out` | trafficking | 1.20 | #11 | 1.14 |
-| 4 | `k_K_g` | rate | 1.00 | #1 | 1.00 |
-| 5 | `rho_Treg_max` | fraction | 1.00 | #10 | 0.95 |
-| 6 | `VEGF_norm_50` | EC50 | 1.00 | #12 | 0.94 |
-| 7 | `k_T_activation_per_APC` | activation | 1.00 | #18 | 0.91 |
-| 8 | `k_glc_tumor` | rate | 1.00 | #31 | 0.85 |
-| 9 | `q_Treg_T_in` | trafficking | 1.20 | #61 | 0.83 |
-| 10 | `k_cell_clear` | degradation | 1.00 | #39 | 0.80 |
-| 11 | `q_nTreg_P_out` | trafficking | 1.20 | #72 | 0.76 |
-| 12 | `k_psc_activation_apCAF` | activation | 1.00 | #49 | 0.75 |
-| 13 | `k_psc_const` | rate | 1.00 | #50 | 0.75 |
-| 14 | `k_nCD8_death` | death | 1.20 | #29 | 0.72 |
-| 15 | `q_nTreg_LN_in` | trafficking | 1.20 | #82 | 0.70 |
-| | *...146 more* | | | | |
+| # | Parameter | Type | Sigma | PRCC | Targets | Score |
+|--:|-----------|------|------:|-----:|:-------:|------:|
+| 1 | `k_Treg_death` | death | 1.20 | #2 | --- | 1.19 |
+| 2 | `q_nCD8_LN_in` | trafficking | 1.20 | #8 | --- | 1.16 |
+| 3 | `q_nCD8_P_out` | trafficking | 1.20 | #11 | --- | 1.14 |
+| 4 | `k_K_g` | rate | 1.00 | #1 | --- | 1.00 |
+| 5 | `rho_Treg_max` | fraction | 1.00 | #10 | --- | 0.95 |
+| 6 | `VEGF_norm_50` | EC50 | 1.00 | #12 | --- | 0.94 |
+| 7 | `k_T_activation_per_APC` | activation | 1.00 | #18 | --- | 0.91 |
+| 8 | `k_glc_tumor` | rate | 1.00 | #31 | --- | 0.85 |
+| 9 | `q_Treg_T_in` | trafficking | 1.20 | #61 | --- | 0.83 |
+| 10 | `k_cell_clear` | degradation | 1.00 | #39 | --- | 0.80 |
+| 11 | `q_nTreg_P_out` | trafficking | 1.20 | #72 | --- | 0.76 |
+| 12 | `k_psc_activation_apCAF` | activation | 1.00 | #49 | --- | 0.75 |
+| 13 | `k_psc_const` | rate | 1.00 | #50 | --- | 0.75 |
+| 14 | `k_iCAF_to_myCAF` | rate | 1.47 (npe) | #5 | 1 | 0.72 |
+| 15 | `k_nCD8_death` | death | 1.20 | #29 | --- | 0.72 |
+| 16 | `q_nTreg_LN_in` | trafficking | 1.20 | #82 | --- | 0.70 |
+| 17 | `k_psc_encounter` | rate | 1.00 | #60 | --- | 0.70 |
+| 18 | `TGFb_50` | EC50 | 0.96 (npe) | #6 | --- | 0.66 |
+| 19 | `k_Treg_pro_tumor` | proliferation | 0.70 | #15 | --- | 0.65 |
+| 20 | `k_K_d` | rate | 0.70 | #16 | --- | 0.65 |
+| | *...197 more* | | | | | |
 
 ### Low-hanging fruit
 
@@ -34,13 +39,13 @@ EC50s → `direct_fit` (Hill curve from dose-response). Secretion rates → `bat
 | Parameter | Type | Sigma | PRCC | Units |
 |-----------|------|------:|-----:|-------|
 | `VEGF_norm_50` | EC50 | 1.00 | #12 | picogram/milliliter |
-| `k_CXCL12_sec_cancer` | secretion | 1.20 | #54 | nanomolarity*liter/(cell*day) |
+| `TGFb_50` | EC50 | 0.96 | #6 | nanomolarity |
 | `k_IL2_sec` | secretion | 0.70 | #28 | nanomole/cell/hour |
 | `k_vas_Csec` | secretion | 0.70 | #35 | picogram/cell/day |
 | `k_TGFb_Tsec` | secretion | 0.70 | #43 | nanomole/cell/day |
+| `IL6_50_iCAF` | EC50 | 1.18 | #75 | nanomolarity |
 | `CD28_CD8X_50` | EC50 | 1.00 | #99 | molecule/micrometer^2 |
 | `k_lac_Csec` | secretion | 0.70 | #62 | micromole/cell/day |
-| `TGFb_50` | EC50 | 0.70 | #6 | nanomolarity |
 | `IL10_50` | EC50 | 0.70 | #66 | picomolarity |
 | `k_IL10_sec` | secretion | 0.70 | #67 | nanomole/cell/day |
 | `DAMP_50` | EC50 | 1.00 | #106 | cell/day |
@@ -63,7 +68,7 @@ Extracting one member constrains the whole group via partial pooling.
 | TGFb_EC50_immune | 1/4 | `TGFb_50`, `TGFb_50_Teff`, `TGFb_50_NK` |
 | naive_T_death_rates | 0/2 | `k_nCD8_death`, `k_nTreg_death` |
 
-*Remaining by type: **rate** 54 | **EC50** 31 | **secretion** 16 | **death** 13 | **trafficking** 11 | **degradation** 10 | **fraction** 7 | **proliferation** 6 | **activation** 5 | **count** 5 | **exhaustion** 1 | **killing** 1 | **biophysical** 1*
+*Remaining by type: **rate** 59 | **EC50** 43 | **secretion** 24 | **death** 16 | **degradation** 15 | **trafficking** 14 | **count** 12 | **fraction** 10 | **proliferation** 8 | **activation** 6 | **biophysical** 5 | **killing** 2 | **polarization** 2 | **exhaustion** 1*
 
 ---
 

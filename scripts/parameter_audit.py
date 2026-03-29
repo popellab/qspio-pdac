@@ -530,37 +530,40 @@ def generate_report(
     n_grouped = sum(1 for p in priors if p in groups)
     has_prcc = bool(prcc)
 
-    # Compute scored list early (used in summary and detail)
+    # Compute scored list for ALL params (covered and uncovered)
     scored = []
     for name, info in priors.items():
-        if name in targets:
-            continue
         prcc_info = prcc.get(name, {})
         prcc_rank = prcc_info.get("rank") if prcc_info else None
+        n_tgt = len(targets.get(name, []))
+
+        # Use posterior sigma if available, otherwise prior
+        sigma_val = info["sigma"]
+        sigma_src = "prior"
+        if compare_results and name in compare_results.get("parameters", {}):
+            joint = compare_results["parameters"][name].get("joint") or {}
+            if joint.get("sigma") is not None:
+                sigma_val = float(joint["sigma"])
+                sigma_src = "npe"
+        elif submodel_posteriors and name in submodel_posteriors.get("parameters", {}):
+            sp_sigma = submodel_posteriors["parameters"][name].get("sigma")
+            if sp_sigma is not None:
+                sigma_val = float(sp_sigma)
+                sigma_src = "post"
+
         scored.append({
             "name": name,
-            "score": compute_priority(info["sigma"], prcc_rank, 0, name in groups),
-            "sigma": info["sigma"],
+            "score": compute_priority(sigma_val, prcc_rank, n_tgt, name in groups),
+            "sigma": sigma_val,
+            "sigma_src": sigma_src,
             "units": info["units"],
             "prcc_rank": prcc_rank,
             "prcc_significant": prcc_info.get("significant", False),
             "group": groups.get(name),
             "type": classify_param(name),
+            "n_targets": n_tgt,
         })
     scored.sort(key=lambda x: x["score"], reverse=True)
-
-    # Helper: get best available sigma for a parameter
-    def _best_sigma(name: str) -> tuple[float, str]:
-        """Return (sigma, source) using best available data."""
-        if compare_results and name in compare_results.get("parameters", {}):
-            joint = compare_results["parameters"][name].get("joint", {})
-            if joint and joint.get("sigma") is not None:
-                return float(joint["sigma"]), "joint"
-        if submodel_posteriors and name in submodel_posteriors.get("parameters", {}):
-            sp_sigma = submodel_posteriors["parameters"][name].get("sigma")
-            if sp_sigma is not None:
-                return float(sp_sigma), "post"
-        return priors[name]["sigma"], "prior"
 
     # ================================================================
     # HEADER
@@ -581,22 +584,25 @@ def generate_report(
     lines.append("## What should I extract next?\n")
 
     if scored:
-        lines.append("Top unconstrained parameters ranked by impact (PRCC sensitivity x uncertainty):\n")
-        lines.append("| # | Parameter | Type | Sigma | PRCC | Score |")
-        lines.append("|--:|-----------|------|------:|-----:|------:|")
-        for i, s in enumerate(scored[:15], 1):
-            sigma_val, sigma_src = _best_sigma(s["name"])
+        lines.append("Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak contraction also appear.\n")
+        lines.append("| # | Parameter | Type | Sigma | PRCC | Targets | Score |")
+        lines.append("|--:|-----------|------|------:|-----:|:-------:|------:|")
+        for i, s in enumerate(scored[:20], 1):
             rank = f"#{s['prcc_rank']}" if s["prcc_rank"] is not None else ""
+            sigma_str = f"{s['sigma']:.2f}"
+            if s["sigma_src"] != "prior":
+                sigma_str += f" ({s['sigma_src']})"
+            tgt_str = str(s["n_targets"]) if s["n_targets"] > 0 else "---"
             lines.append(
                 f"| {i} | `{s['name']}` | {s['type']} | "
-                f"{sigma_val:.2f} | {rank} | {s['score']:.2f} |"
+                f"{sigma_str} | {rank} | {tgt_str} | {s['score']:.2f} |"
             )
-        if len(scored) > 15:
-            lines.append(f"| | *...{len(scored) - 15} more* | | | | |")
+        if len(scored) > 20:
+            lines.append(f"| | *...{len(scored) - 20} more* | | | | | |")
         lines.append("")
 
-    # Easy extraction candidates
-    easy = [s for s in scored if s["type"] in ("EC50", "secretion")]
+    # Easy extraction candidates (uncovered or poorly constrained)
+    easy = [s for s in scored if s["type"] in ("EC50", "secretion") and s["sigma"] > 0.4]
     if easy:
         lines.append("### Low-hanging fruit\n")
         lines.append("EC50s → `direct_fit` (Hill curve from dose-response). Secretion rates → `batch_accumulation` (ELISA).\n")
