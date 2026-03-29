@@ -369,6 +369,76 @@ def _plot_one_marginal(ax, pname, priors, params_data, joint_samples):
     ax.set_yticks([])
 
 
+def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
+    """Plot SBC rank ECDFs for NPE-inferred parameters."""
+    import math
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    params_with_ranks = {
+        k: v for k, v in sbc_params.items()
+        if v.get("sbc", {}).get("ranks")
+    }
+    if not params_with_ranks:
+        return None
+
+    n_params = len(params_with_ranks)
+    ncols = 4
+    nrows = math.ceil(n_params / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.5 * ncols, 2.5 * nrows))
+    axes = np.atleast_2d(axes)
+
+    for idx, (pname, pdata) in enumerate(sorted(params_with_ranks.items())):
+        row, col = divmod(idx, ncols)
+        ax = axes[row, col]
+
+        sbc = pdata["sbc"]
+        ranks = np.array(sbc["ranks"])
+        n_sbc_posterior = int(sbc.get("expected_rank", 100) * 2)
+        normalized = np.sort(ranks / n_sbc_posterior)
+
+        # Plot ECDF
+        ecdf_y = np.arange(1, len(normalized) + 1) / len(normalized)
+        ax.step(normalized, ecdf_y, color="#2266aa", lw=1.5, where="post")
+
+        # Uniform reference (diagonal)
+        ax.plot([0, 1], [0, 1], color="#999999", ls="--", lw=0.8)
+
+        # 95% confidence band for uniform
+        n = len(normalized)
+        ks_crit = 1.36 / np.sqrt(n)  # approximate 95% KS band
+        ax.fill_between([0, 1], [0 - ks_crit, 1 - ks_crit], [0 + ks_crit, 1 + ks_crit],
+                        alpha=0.1, color="#999999")
+
+        issue = sbc.get("issue", "ok")
+        ks_p = sbc.get("ks_p", 0)
+        color = "#22aa44" if issue == "ok" else "#cc4444"
+        ax.set_title(f"{pname}\n({issue}, p={ks_p:.3f})", fontsize=7, color=color)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.set_aspect("equal")
+        ax.tick_params(labelsize=6)
+
+    for idx in range(n_params, nrows * ncols):
+        row, col = divmod(idx, ncols)
+        axes[row, col].set_visible(False)
+
+    fig.suptitle("SBC Rank ECDFs", fontsize=11, y=1.01)
+    try:
+        fig.tight_layout()
+    except Exception:
+        pass
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out_path = output_dir / "sbc_rank_ecdf.png"
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def plot_corner(
     priors: dict,
     compare_results: dict,
@@ -776,27 +846,65 @@ def generate_report(
         if sbc_params:
             sbc_fail = {k: v for k, v in sbc_params.items() if not v["sbc"]["calibrated"]}
             sbc_pass = {k: v for k, v in sbc_params.items() if v["sbc"]["calibrated"]}
+            n_sbc = len(sbc_params)
             lines.append(f"### SBC calibration (NPE components)\n")
             lines.append(
-                f"{len(sbc_pass)}/{len(sbc_params)} params well-calibrated (KS p > 0.01)\n"
+                f"{len(sbc_pass)}/{n_sbc} params well-calibrated (KS p > 0.01)\n"
             )
+            lines.append("| Parameter | KS p-value | Mean Rank | Issue |")
+            lines.append("|-----------|:---------:|:---------:|-------|")
+            for pname in sorted(sbc_params):
+                sbc = sbc_params[pname]["sbc"]
+                issue = sbc.get("issue", "ok")
+                issue_label = {
+                    "ok": "---",
+                    "biased_low": "posterior biased low",
+                    "biased_high": "posterior biased high",
+                    "overconfident": "overconfident (too narrow)",
+                    "underconfident": "underconfident (too wide)",
+                    "miscalibrated": "miscalibrated",
+                }.get(issue, issue)
+                lines.append(
+                    f"| `{pname}` | {sbc['ks_p']:.4f} | {sbc['mean_rank']:.1f} | {issue_label} |"
+                )
+            lines.append("")
             if sbc_fail:
                 has_problems = True
-                lines.append("| Parameter | KS p-value | Mean Rank | Status |")
-                lines.append("|-----------|:---------:|:---------:|:------:|")
-                for pname in sorted(sbc_fail):
-                    sbc = sbc_fail[pname]["sbc"]
-                    lines.append(
-                        f"| `{pname}` | {sbc['ks_p']:.4f} | {sbc['mean_rank']:.1f} | FAIL |"
-                    )
-                lines.append("")
 
-    # PPC coverage
+            # SBC ECDF plot
+            if output_dir:
+                sbc_plot = _plot_sbc_ecdf(sbc_params, output_dir)
+                if sbc_plot:
+                    rel = sbc_plot.relative_to(output_dir.parent) if output_dir else sbc_plot
+                    lines.append(f"![SBC Rank ECDF]({rel})\n")
+
+    # PPC table
     if compare_results:
+        ppc_obs = compare_results.get("ppc_observables", [])
         meta = compare_results.get("metadata", {})
         ppc_n = meta.get("ppc_n_total", 0)
         ppc_cov = meta.get("ppc_n_covered", 0)
-        if ppc_n > 0:
+        if ppc_obs:
+            lines.append(f"### Posterior predictive check\n")
+            lines.append(f"**{ppc_cov}/{ppc_n}** observables covered by 95% CI ({100*ppc_cov/ppc_n:.0f}%)\n")
+            lines.append("| Observable | Observed | Post Median | Post 95% CI | Covered |")
+            lines.append("|------------|--------:|-----------:|-------------|:-------:|")
+            for obs in ppc_obs:
+                obs_val = obs.get("observed", 0)
+                post_med = obs.get("post_median")
+                ci = obs.get("post_ci95")
+                covered = obs.get("covered")
+                name = obs.get("name", "?")[-50:]
+                if post_med is not None and ci:
+                    cov_str = "YES" if covered else "no"
+                    lines.append(
+                        f"| {name} | {obs_val:.4g} | {post_med:.4g} | "
+                        f"[{ci[0]:.4g}, {ci[1]:.4g}] | {cov_str} |"
+                    )
+                else:
+                    lines.append(f"| {name} | {obs_val:.4g} | --- | --- | --- |")
+            lines.append("")
+        elif ppc_n > 0:
             lines.append(f"### Posterior predictive coverage\n")
             lines.append(f"**{ppc_cov}/{ppc_n}** observables covered by 95% CI ({100*ppc_cov/ppc_n:.0f}%)\n")
 
