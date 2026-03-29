@@ -440,72 +440,92 @@ def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
 
 
 def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
-    """Plot PPC: observed vs posterior predictive CI vs prior predictive CI per observable."""
+    """Plot PPC forest plot grouped by target (one panel per target)."""
     import math
+    from collections import OrderedDict
 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
 
-    # Filter to observables with data
     valid_obs = [o for o in ppc_obs_list if o.get("post_ci95")]
     if not valid_obs:
         return None
 
-    n = len(valid_obs)
-    ncols = 1
-    fig_height = max(4, n * 0.35)
-    fig, ax = plt.subplots(figsize=(10, fig_height))
-
-    y_positions = np.arange(n)
-    names = []
-
-    for i, obs in enumerate(valid_obs):
+    # Group by target (part before __)
+    by_target = OrderedDict()
+    for obs in valid_obs:
         name = obs.get("name", "?")
-        # Shorten name: take last part after __
-        short = name.split("__")[-1] if "__" in name else name[-30:]
-        target = name.split("__")[0] if "__" in name else ""
-        names.append(f"{short}\n({target[:25]})" if target else short)
+        target = name.split("__")[0] if "__" in name else "unknown"
+        if target not in by_target:
+            by_target[target] = []
+        by_target[target].append(obs)
 
-        observed = obs["observed"]
-        post_ci = obs["post_ci95"]
-        post_med = obs.get("post_median", (post_ci[0] + post_ci[1]) / 2)
-        covered = obs.get("covered", False)
+    n_targets = len(by_target)
+    ncols = min(3, n_targets)
+    nrows = math.ceil(n_targets / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(5 * ncols, max(3, max(len(v) for v in by_target.values()) * 0.4 + 1) * nrows))
+    if n_targets == 1:
+        axes = np.array([[axes]])
+    axes = np.atleast_2d(axes)
 
-        # Posterior predictive CI (horizontal bar)
-        ax.barh(i, post_ci[1] - post_ci[0], left=post_ci[0], height=0.6,
-                color="#2266aa", alpha=0.3, edgecolor="#2266aa", linewidth=0.5)
-        ax.plot(post_med, i, "|", color="#2266aa", markersize=8, markeredgewidth=1.5)
+    for tidx, (target_name, obs_list) in enumerate(by_target.items()):
+        row, col = divmod(tidx, ncols)
+        ax = axes[row, col]
 
-        # Prior predictive CI (if available)
-        prior_ci = obs.get("prior_ci95")
-        if prior_ci:
-            ax.barh(i, prior_ci[1] - prior_ci[0], left=prior_ci[0], height=0.3,
-                    color="#cc4444", alpha=0.15, edgecolor="#cc4444", linewidth=0.5)
+        n_obs = len(obs_list)
+        for i, obs in enumerate(obs_list):
+            name = obs.get("name", "?")
+            short = name.split("__")[-1] if "__" in name else name[-25:]
 
-        # Observed value (diamond marker)
-        marker_color = "#22aa44" if covered else "#cc4444"
-        ax.plot(observed, i, "D", color=marker_color, markersize=5, zorder=5)
+            observed = obs["observed"]
+            post_ci = obs["post_ci95"]
+            post_med = obs.get("post_median", (post_ci[0] + post_ci[1]) / 2)
+            covered = obs.get("covered", False)
 
-    ax.set_yticks(y_positions)
-    ax.set_yticklabels(names, fontsize=6)
-    ax.set_xscale("log")
-    ax.set_xlabel("Value", fontsize=9)
-    ax.invert_yaxis()
+            # Posterior predictive CI
+            ax.barh(i, post_ci[1] - post_ci[0], left=post_ci[0], height=0.6,
+                    color="#2266aa", alpha=0.3, edgecolor="#2266aa", linewidth=0.5)
+            ax.plot(post_med, i, "|", color="#2266aa", markersize=8, markeredgewidth=1.5)
 
-    # Legend
-    from matplotlib.patches import Patch
-    from matplotlib.lines import Line2D
+            # Prior predictive CI
+            prior_ci = obs.get("prior_ci95")
+            if prior_ci:
+                ax.barh(i, prior_ci[1] - prior_ci[0], left=prior_ci[0], height=0.25,
+                        color="#cc4444", alpha=0.15, edgecolor="#cc4444", linewidth=0.5)
+
+            # Observed
+            marker_color = "#22aa44" if covered else "#cc4444"
+            ax.plot(observed, i, "D", color=marker_color, markersize=5, zorder=5)
+
+        ax.set_yticks(range(n_obs))
+        ax.set_yticklabels([o.get("name", "?").split("__")[-1] for o in obs_list], fontsize=7)
+        ax.set_xscale("log")
+        ax.invert_yaxis()
+
+        n_cov = sum(1 for o in obs_list if o.get("covered"))
+        ax.set_title(f"{target_name}\n({n_cov}/{n_obs} covered)", fontsize=8, fontweight="bold")
+        ax.tick_params(axis="x", labelsize=7)
+
+    # Hide unused
+    for tidx in range(n_targets, nrows * ncols):
+        row, col = divmod(tidx, ncols)
+        axes[row, col].set_visible(False)
+
+    # Shared legend on first axis
     legend_elements = [
         Patch(facecolor="#2266aa", alpha=0.3, label="Posterior 95% CI"),
         Patch(facecolor="#cc4444", alpha=0.15, label="Prior 95% CI"),
         Line2D([0], [0], marker="D", color="w", markerfacecolor="#22aa44", markersize=5, label="Obs (covered)"),
         Line2D([0], [0], marker="D", color="w", markerfacecolor="#cc4444", markersize=5, label="Obs (missed)"),
     ]
-    ax.legend(handles=legend_elements, fontsize=7, loc="upper right")
+    axes[0, 0].legend(handles=legend_elements, fontsize=6, loc="lower right")
 
-    ax.set_title(f"Posterior Predictive Check ({sum(1 for o in valid_obs if o.get('covered'))}/{len(valid_obs)} covered)", fontsize=10)
+    total_cov = sum(1 for o in valid_obs if o.get("covered"))
+    fig.suptitle(f"Posterior Predictive Check ({total_cov}/{len(valid_obs)} covered)", fontsize=11, y=1.01)
     try:
         fig.tight_layout()
     except Exception:
