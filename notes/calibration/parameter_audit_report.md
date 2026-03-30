@@ -105,8 +105,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 6/11 params well-calibrated (KS p > 0.01)
 
-> **Rubric:** Mean rank > expected+10 = *biased low* (posterior underestimates). Mean rank < expected-10 = *biased high* (posterior overestimates). KS fails but mean rank OK + high rank variance = *overconfident* (CI too narrow). Low rank variance = *underconfident* (CI too wide). ECDF plot: flat line at 0 = well-calibrated; positive bump = biased low; negative dip = biased high; S-shape = over/underconfident.
-
 | Parameter | KS p-value | Mean Rank | Issue |
 |-----------|:---------:|:---------:|-------|
 | `IL1_50` | 0.0000 | 103.9 | underconfident (too wide) |
@@ -120,6 +118,15 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_myCAF_to_iCAF` | 0.8790 | 101.0 | --- |
 | `k_psc_activation_myCAF` | 0.9288 | 99.7 | --- |
 | `n_IL1` | 0.0000 | 102.9 | underconfident (too wide) |
+
+**Reading the ECDF plots** (deviation from uniform):
+
+- Flat line at 0 = well-calibrated
+- Positive bump = posterior biased low (underestimates)
+- Negative dip = posterior biased high (overestimates)
+- S-shape = overconfident (posterior too narrow)
+- Inverted S = underconfident (posterior too wide)
+- Grey band = 95% KS confidence region
 
 ![SBC Rank ECDF](parameter_audit_report_files/sbc_rank_ecdf.png)
 

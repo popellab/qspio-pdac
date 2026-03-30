@@ -978,14 +978,6 @@ def generate_report(
             lines.append(
                 f"{len(sbc_pass)}/{n_sbc} params well-calibrated (KS p > 0.01)\n"
             )
-            lines.append(
-                "> **Rubric:** Mean rank > expected+10 = *biased low* (posterior underestimates). "
-                "Mean rank < expected-10 = *biased high* (posterior overestimates). "
-                "KS fails but mean rank OK + high rank variance = *overconfident* (CI too narrow). "
-                "Low rank variance = *underconfident* (CI too wide). "
-                "ECDF plot: flat line at 0 = well-calibrated; positive bump = biased low; "
-                "negative dip = biased high; S-shape = over/underconfident.\n"
-            )
             lines.append("| Parameter | KS p-value | Mean Rank | Issue |")
             lines.append("|-----------|:---------:|:---------:|-------|")
             for pname in sorted(sbc_params):
@@ -1006,8 +998,16 @@ def generate_report(
             if sbc_fail:
                 has_problems = True
 
-            # SBC ECDF plot
+            # SBC ECDF plot with rubric
             if output_dir:
+                lines.append("**Reading the ECDF plots** (deviation from uniform):\n")
+                lines.append("- Flat line at 0 = well-calibrated")
+                lines.append("- Positive bump = posterior biased low (underestimates)")
+                lines.append("- Negative dip = posterior biased high (overestimates)")
+                lines.append("- S-shape = overconfident (posterior too narrow)")
+                lines.append("- Inverted S = underconfident (posterior too wide)")
+                lines.append("- Grey band = 95% KS confidence region\n")
+
                 fig_dir = output_dir / "parameter_audit_report_files"
                 sbc_plot = _plot_sbc_ecdf(sbc_params, fig_dir)
                 if sbc_plot:
