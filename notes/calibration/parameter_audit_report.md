@@ -105,30 +105,21 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 6/11 params well-calibrated (KS p > 0.01)
 
-| Parameter | KS p-value | Mean Rank | Issue |
-|-----------|:---------:|:---------:|-------|
-| `IL1_50` | 0.0000 | 103.9 | underconfident (too wide) |
-| `TGFb_50_CAF_act` | 0.8494 | 99.7 | --- |
-| `TGFb_50_IL1R1` | 0.5242 | 99.1 | --- |
-| `TGFb_50_col_sec` | 0.5242 | 96.8 | --- |
-| `k_apCAF_prolif` | 0.4547 | 101.8 | --- |
-| `k_iCAF_prolif` | 0.0000 | 91.9 | underconfident (too wide) |
-| `k_iCAF_to_myCAF` | 0.0000 | 94.2 | underconfident (too wide) |
-| `k_myCAF_prolif` | 0.0000 | 109.0 | underconfident (too wide) |
-| `k_myCAF_to_iCAF` | 0.8790 | 101.0 | --- |
-| `k_psc_activation_myCAF` | 0.9288 | 99.7 | --- |
-| `n_IL1` | 0.0000 | 102.9 | underconfident (too wide) |
+| Parameter | KS p | Bias | Dispersion | Interpretation |
+|-----------|:----:|:----:|:----------:|----------------|
+| `IL1_50` | 0.0000 | +3.9% | 0.79 | underconfident |
+| `TGFb_50_CAF_act` | 0.8494 | -0.3% | 0.99 | OK |
+| `TGFb_50_IL1R1` | 0.5242 | -0.9% | 0.98 | OK |
+| `TGFb_50_col_sec` | 0.5242 | -3.2% | 0.99 | OK |
+| `k_apCAF_prolif` | 0.4547 | +1.8% | 0.99 | OK |
+| `k_iCAF_prolif` | 0.0000 | -8.1% | 0.75 | biased high, underconfident |
+| `k_iCAF_to_myCAF` | 0.0000 | -5.8% | 0.87 | biased high |
+| `k_myCAF_prolif` | 0.0000 | +9.0% | 0.82 | biased low, underconfident |
+| `k_myCAF_to_iCAF` | 0.8790 | +1.0% | 1.02 | OK |
+| `k_psc_activation_myCAF` | 0.9288 | -0.3% | 1.00 | OK |
+| `n_IL1` | 0.0000 | +2.9% | 0.76 | underconfident |
 
-**Reading the ECDF plots** (ECDF minus uniform diagonal):
-
-- Flat at 0 = well-calibrated
-- Shifted positive = posterior biased low (underestimates true values)
-- Shifted negative = posterior biased high (overestimates true values)
-- Hump in middle = overconfident (posterior too narrow, ranks at extremes)
-- Valley in middle = underconfident (posterior too wide, ranks cluster centrally)
-- Grey band = 95% KS confidence region
-
-![SBC Rank ECDF](parameter_audit_report_files/sbc_rank_ecdf.png)
+> **Bias**: (mean_rank - expected) / expected. Positive = posterior biased low. **Dispersion**: std(ranks) / std(uniform). >1 = overconfident (too narrow), <1 = underconfident (too wide).
 
 ### Posterior predictive coverage
 

@@ -978,41 +978,57 @@ def generate_report(
             lines.append(
                 f"{len(sbc_pass)}/{n_sbc} params well-calibrated (KS p > 0.01)\n"
             )
-            lines.append("| Parameter | KS p-value | Mean Rank | Issue |")
-            lines.append("|-----------|:---------:|:---------:|-------|")
+            import math
+            lines.append("| Parameter | KS p | Bias | Dispersion | Interpretation |")
+            lines.append("|-----------|:----:|:----:|:----------:|----------------|")
             for pname in sorted(sbc_params):
                 sbc = sbc_params[pname]["sbc"]
-                issue = sbc.get("issue", "ok")
-                issue_label = {
-                    "ok": "---",
-                    "biased_low": "posterior biased low",
-                    "biased_high": "posterior biased high",
-                    "overconfident": "overconfident (too narrow)",
-                    "underconfident": "underconfident (too wide)",
-                    "miscalibrated": "miscalibrated",
-                }.get(issue, issue)
+                ranks = sbc.get("ranks", [])
+                expected = sbc.get("expected_rank", 100)
+                mean_rank = sbc.get("mean_rank", expected)
+                ks_p = sbc.get("ks_p", 1.0)
+
+                # Bias: (mean - expected) / expected as percentage
+                bias_pct = (mean_rank - expected) / expected * 100
+
+                # Dispersion: std(ranks) / std(uniform)
+                # Uniform on [0, N] has std = N / sqrt(12)
+                n_post = int(expected * 2)
+                uniform_std = n_post / math.sqrt(12)
+                if ranks:
+                    import numpy as _np
+                    rank_std = float(_np.std(ranks))
+                    dispersion = rank_std / uniform_std
+                else:
+                    dispersion = 1.0
+
+                # Interpretation
+                parts = []
+                if abs(bias_pct) > 5:
+                    parts.append("biased " + ("low" if bias_pct > 0 else "high"))
+                if dispersion > 1.15:
+                    parts.append("overconfident")
+                elif dispersion < 0.85:
+                    parts.append("underconfident")
+                if not parts:
+                    interp = "OK" if ks_p > 0.01 else "marginal"
+                else:
+                    interp = ", ".join(parts)
+
+                bias_str = f"{bias_pct:+.1f}%"
+                disp_str = f"{dispersion:.2f}"
                 lines.append(
-                    f"| `{pname}` | {sbc['ks_p']:.4f} | {sbc['mean_rank']:.1f} | {issue_label} |"
+                    f"| `{pname}` | {ks_p:.4f} | {bias_str} | {disp_str} | {interp} |"
                 )
             lines.append("")
+            lines.append(
+                "> **Bias**: (mean_rank - expected) / expected. "
+                "Positive = posterior biased low. "
+                "**Dispersion**: std(ranks) / std(uniform). "
+                ">1 = overconfident (too narrow), <1 = underconfident (too wide).\n"
+            )
             if sbc_fail:
                 has_problems = True
-
-            # SBC ECDF plot with rubric
-            if output_dir:
-                lines.append("**Reading the ECDF plots** (ECDF minus uniform diagonal):\n")
-                lines.append("- Flat at 0 = well-calibrated")
-                lines.append("- Shifted positive = posterior biased low (underestimates true values)")
-                lines.append("- Shifted negative = posterior biased high (overestimates true values)")
-                lines.append("- Hump in middle = overconfident (posterior too narrow, ranks at extremes)")
-                lines.append("- Valley in middle = underconfident (posterior too wide, ranks cluster centrally)")
-                lines.append("- Grey band = 95% KS confidence region\n")
-
-                fig_dir = output_dir / "parameter_audit_report_files"
-                sbc_plot = _plot_sbc_ecdf(sbc_params, fig_dir)
-                if sbc_plot:
-                    rel = sbc_plot.relative_to(output_dir)
-                    lines.append(f"![SBC Rank ECDF]({rel})\n")
 
     # PPC
     if compare_results:
