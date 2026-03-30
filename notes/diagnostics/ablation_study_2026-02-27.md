@@ -84,7 +84,7 @@ These don't respond to any training configuration change. They are structural ce
 
 2. **tumor_glucose_ratio**: The metabolism module (metabolism_module.m) depletes glucose too aggressively. Observed tumor/normal glucose ratio is 0.92, but the model median is ~0.33. The glucose QSS formula or the consumption rate parameters (k_glc_tumor, k_glc_immune) may need recalibration.
 
-3. **apcaf_fraction_of_caf_elyada2019**: The fibroblast module underproduces antigen-presenting CAFs relative to the Elyada 2019 benchmark of 10.3%. Model median is ~1.4%. The k_psc_activation_apCAF rate or apCAF death rate may be miscalibrated.
+3. **apcaf_fraction_of_caf_elyada2019**: The fibroblast module underproduces antigen-presenting CAFs relative to the Elyada 2019 benchmark of 10.3%. Model median is ~1.4%. The k_PSC_to_apCAF rate or apCAF death rate may be miscalibrated.
 
 ### Production/degradation non-identifiabilities are real
 

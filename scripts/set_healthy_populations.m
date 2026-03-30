@@ -85,7 +85,7 @@ apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
 % Collagen and cytokines: minimal fibrosis, basal levels
 collagen_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
 CCL2_conc = 0.1;       % nM (basal)
-TGFb_conc = 0.016;     % nM (basal, from TGFbase parameter)
+TGFb_conc = 0.016;     % nM (basal, from TGFb_baseline parameter)
 VEGF_conc = 10;       % pg/mL (normal vasculature)
 
 % =========================================================================

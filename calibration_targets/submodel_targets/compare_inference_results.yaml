@@ -5416,7 +5416,7 @@ parameters:
       median: 0.0020000000000000005
       sigma: 1.2
     joint: null
-  k_psc_activation_myCAF:
+  k_PSC_to_myCAF:
     prior:
       median: 0.4
       sigma: 1.0

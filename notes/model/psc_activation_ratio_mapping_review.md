@@ -69,7 +69,7 @@ The denominator currently includes only fibroblast-lineage cells (iCAF, myCAF, a
 ## Model Dynamics (Why qPSC Depletes)
 
 From fibroblast_module_enhanced.m:
-- **Supply:** `k_psc_encounter * V_T * ((k_psc_const - qPSC/V_T) / k_psc_const)` — logistic encounter as tumor grows
+- **Supply:** `k_CAF_encounter * V_T * ((k_CAF_const - qPSC/V_T) / k_CAF_const)` — logistic encounter as tumor grows
 - **Depletion:** TGFb/PDGF-gated activation to myCAF/iCAF + constitutive activation to apCAF + death
 - At diagnosis: PDGF is very low (H_PDGF ≈ 0.003), heavily suppressing activation
 - The steady-state qPSC pool is small because encounter rate and activation balance at a low level

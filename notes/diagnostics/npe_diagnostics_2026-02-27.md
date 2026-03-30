@@ -42,7 +42,7 @@ Only **1 of 193 parameters** has R² > 0.5 — a dramatic collapse from the SA97
 | 2 | k_cell_clear | 0.498 | 0.742 | Dead cell clearance |
 | 3 | k_Mac_rec | 0.347 | 0.571 | Macrophage recruitment |
 | 4 | APC0_T | 0.338 | 0.618 | Baseline APC density in tumor |
-| 5 | k_K_g | 0.316 | — | Tumor growth rate |
+| 5 | k_vas_growth | 0.316 | — | Tumor growth rate |
 | 6 | k_Treg_death | 0.283 | 0.550 | Treg death rate |
 | 7 | k_lac_clear | 0.271 | — | Lactate clearance rate |
 | 8 | k_O2_demand | 0.263 | — | Oxygen demand (hypoxia threshold) |
@@ -52,9 +52,9 @@ Only **1 of 193 parameters** has R² > 0.5 — a dramatic collapse from the SA97
 **Notable changes from SA97:**
 - k_M2_pol improved slightly (0.726 → 0.762) and is now the only R² > 0.5 parameter
 - pO2_50 collapsed from 0.967 → 0.012 — was the best-recovered parameter in SA97
-- k_psc_activation_apCAF dropped from 0.835 → 0.241
+- k_PSC_to_apCAF dropped from 0.835 → 0.241
 - k_ECM_myCAF_sec dropped from 0.534 → 0.062
-- Several new parameters (k_K_g, k_lac_clear, k_lac_Csec, k_iCAF_to_myCAF) appeared in the top 10, all with moderate R²
+- Several new parameters (k_vas_growth, k_lac_clear, k_lac_Csec, k_iCAF_to_myCAF) appeared in the top 10, all with moderate R²
 
 ### Bottom parameters (R² < -0.10)
 
@@ -87,8 +87,8 @@ However, this is an improvement in one key way: by including all parameters, we 
 | k_stroma_support | 0.143 | 0.012 |
 | k_CXCL9_sec | 0.142 | 0.012 |
 | k_cell_clear | 0.140 | 0.014 |
-| k_Treg | 0.140 | 0.015 |
-| N0 | 0.145 | 0.010 |
+| k_Treg_CD8_exh | 0.140 | 0.015 |
+| N_div_base | 0.145 | 0.010 |
 | k_APC_mat_cDC1 | 0.138 | 0.016 |
 | k_CCL5_sec_iCAF | 0.129 | 0.030 |
 
@@ -128,12 +128,12 @@ Only **4 parameters** show >20% piling (vs 10 in SA97):
 |---|-----------|-----------|----------|-------------------------------|
 | 1 | VEGF_norm_50 | upper | 33.6% | [254.7, **500**, 981.5] |
 | 2 | k_O2_demand | upper | 26.8% | [0.181, **0.29**, 0.465] |
-| 3 | k_psc_activation_apCAF | upper | 22.4% | [0.0014, **0.01**, 0.074] |
+| 3 | k_PSC_to_apCAF | upper | 22.4% | [0.0014, **0.01**, 0.074] |
 | 4 | k_ECM_myCAF_sec | upper | 20.5% | [1.2e-9, **5e-9**, 2.0e-8] |
 
 **All 4 pile at the upper bound.** The biological interpretation:
 - **VEGF_norm_50 and k_O2_demand**: Model wants deeper hypoxia / higher VEGF baseline — consistent with SA97 findings
-- **k_psc_activation_apCAF**: More apCAF activation — model needs to produce more apCAFs
+- **k_PSC_to_apCAF**: More apCAF activation — model needs to produce more apCAFs
 - **k_ECM_myCAF_sec**: More ECM production by myCAFs
 
 The dramatic reduction from 10 → 4 boundary-piling parameters is partly because the wider all-parameter prior space provides more room for the posterior. The SA97 run's extreme f_cDC1 piling (93.7%) and cDC maturation pilings (>84%) are absent here because those priors were likely widened or the additional parameters provide compensatory degrees of freedom.
@@ -259,13 +259,13 @@ Top 10 most stable parameters:
 | k_M2_pol | 0.740 ± 0.034 |
 | k_cell_clear | 0.582 ± 0.031 |
 | APC0_T | 0.352 ± 0.074 |
-| k_K_g | 0.315 ± 0.037 |
+| k_vas_growth | 0.315 ± 0.037 |
 | k_Treg_death | 0.305 ± 0.034 |
 | k_lac_Csec | 0.292 ± 0.018 |
 | k_O2_demand | 0.281 ± 0.016 |
 | k_iCAF_to_myCAF | 0.263 ± 0.023 |
 | k_lac_clear | 0.249 ± 0.051 |
-| k_psc_activation_apCAF | 0.249 ± 0.013 |
+| k_PSC_to_apCAF | 0.249 ± 0.013 |
 
 k_M2_pol and k_cell_clear are the most robust — stable across both runs and seeds. APC0_T has the highest variability (std = 0.074) among the top 10, suggesting its recovery depends on which training samples are included.
 
@@ -299,7 +299,7 @@ The z-score vs contraction plot reveals which parameters the NPE actually learne
 | VEGF_norm_50 | -3.65 | +0.01 | Posterior expands vs prior (negative = inflated) |
 | k_O2_demand | -3.59 | -0.003 | Posterior expands vs prior |
 | k_M2_pol | **+0.637** | -0.04 | Strong narrowing, well-centered |
-| k_psc_activation_apCAF | +0.323 | -0.11 | Moderate narrowing |
+| k_PSC_to_apCAF | +0.323 | -0.11 | Moderate narrowing |
 | k_Treg_pro | -0.372 | +0.19 | Slight expansion |
 
 The large negative contraction for VEGF_norm_50 and k_O2_demand means the NPE is producing *wider* posteriors than priors for these parameters — a sign of prior-posterior mismatch where the NPE can't reconcile the prior constraint with the training data (consistent with boundary piling). k_M2_pol has the strongest positive contraction (+0.637), meaning the posterior concentrates to ~36% of the prior width.

@@ -74,20 +74,20 @@ function model = cancer_module(model, species_name, params, varargin)
 
 		% Add vasculature only on first call
 		if first_call
-				% Add K0 as a parameter for calibration
-				p = addparameter(model, 'K0', params.K0.Value, 'ValueUnits', params.K0.Units, 'ConstantValue', true, 'Notes', 'Initial tumor carrying capacity');
-				p.UserData.Source = params.K0.Notes;
-				p.UserData.derivedFrom = params.K0.derivedFrom;
+				% Add K_initial as a parameter for calibration
+				p = addparameter(model, 'K_initial', params.K_initial.Value, 'ValueUnits', params.K_initial.Units, 'ConstantValue', true, 'Notes', 'Initial tumor carrying capacity');
+				p.UserData.Source = params.K_initial.Notes;
+				p.UserData.derivedFrom = params.K_initial.derivedFrom;
 
-				addspecies(comp, 'K', params.K0.Value, 'InitialAmountUnits', params.K0.Units, 'Notes', 'Tumor carrying capacity (vasculature-dependent)');
+				addspecies(comp, 'K', params.K_initial.Value, 'InitialAmountUnits', params.K_initial.Units, 'Notes', 'Tumor carrying capacity (vasculature-dependent)');
 				addspecies(comp, 'VEGF', 0, 'InitialAmountUnits', 'picogram/milliliter', 'Notes', 'VEGF concentration in tumor');
 
-				p = addparameter(model, 'k_K_g', params.k_K_g.Value, 'ValueUnits', params.k_K_g.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature growth rate');
-				p.UserData.Source = params.k_K_g.Notes;
-				p.UserData.derivedFrom = params.k_K_g.derivedFrom;
-				p = addparameter(model, 'k_K_d', params.k_K_d.Value, 'ValueUnits', params.k_K_d.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature inhibition rate');
-				p.UserData.Source = params.k_K_d.Notes;
-				p.UserData.derivedFrom = params.k_K_d.derivedFrom;
+				p = addparameter(model, 'k_vas_growth', params.k_vas_growth.Value, 'ValueUnits', params.k_vas_growth.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature growth rate');
+				p.UserData.Source = params.k_vas_growth.Notes;
+				p.UserData.derivedFrom = params.k_vas_growth.derivedFrom;
+				p = addparameter(model, 'k_vas_decay', params.k_vas_decay.Value, 'ValueUnits', params.k_vas_decay.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature inhibition rate');
+				p.UserData.Source = params.k_vas_decay.Notes;
+				p.UserData.derivedFrom = params.k_vas_decay.derivedFrom;
 				p = addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', true, 'Notes', 'Angiogenic factor secretion rate');
 				p.UserData.Source = params.k_vas_Csec.Notes;
 				p.UserData.derivedFrom = params.k_vas_Csec.derivedFrom;
@@ -101,8 +101,8 @@ function model = cancer_module(model, species_name, params, varargin)
 				addrule(model, 'C_max = V_T.K', 'repeatedAssignment');
 				addreaction(model, 'null -> V_T.VEGF', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'VEGF secretion by cancer cells');
 				addreaction(model, 'V_T.VEGF -> null', 'ReactionRate', 'k_vas_deg*V_T.VEGF', 'Notes', 'VEGF degradation');
-				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_K_g*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
-				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_K_d*V_T.K*(max(C_total,0)/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
+				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
+				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_vas_decay*V_T.K*(max(C_total,0)/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
 				addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
 		end
 

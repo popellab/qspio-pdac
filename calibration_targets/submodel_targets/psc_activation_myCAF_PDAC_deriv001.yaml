@@ -18,11 +18,11 @@ study_interpretation: |
   reflects PSCs activating to myCAFs, which proliferate faster. Early timepoints
   are dominated by qPSC growth (most cells still quiescent); later timepoints
   by myCAF growth (most cells have converted). The transition timescale directly
-  constrains k_psc_activation_myCAF.
+  constrains k_PSC_to_myCAF.
 
   Importantly, this uses control media (no organoid CM), so there is no IL-1
   present. The activation is purely TGFb-driven, matching the QSP model reaction:
-  qPSC -> myCAF at rate k_psc_activation_myCAF * qPSC * TGFb/(TGFb_50_CAF_act + TGFb).
+  qPSC -> myCAF at rate k_PSC_to_myCAF * qPSC * TGFb/(TGFb_50_CAF_act + TGFb).
 
 key_assumptions:
 - |
@@ -393,7 +393,7 @@ inputs:
 calibration:
   parameters:
   # QSP parameters (4)
-  - name: k_psc_activation_myCAF
+  - name: k_PSC_to_myCAF
     units: 1/day
   - name: TGFb_50_CAF_act
     units: nanomolarity
@@ -429,12 +429,12 @@ calibration:
       Without TGFb, PSCs remain quiescent and barely grow. With TGFb, PSCs
       activate to myCAFs which proliferate faster. The accelerating growth
       curve in the TGFb condition directly constrains the activation rate
-      k_psc_activation_myCAF: early timepoints reflect qPSC growth (most
+      k_PSC_to_myCAF: early timepoints reflect qPSC growth (most
       cells still quiescent), later timepoints reflect myCAF growth (most
       cells converted).
     submodel_rationale: |
       Replicates the QSP model reaction:
-        qPSC -> myCAF at rate k_psc_activation_myCAF * qPSC * TGFb/(TGFb_50_CAF_act + TGFb)
+        qPSC -> myCAF at rate k_PSC_to_myCAF * qPSC * TGFb/(TGFb_50_CAF_act + TGFb)
       In control media with no organoid CM, there is no IL-1, so no iCAF
       formation occurs. The activation is purely TGFb-driven (confirmed by
       S6A qPCR). No reverse conversion is modeled since TGFb is continuously
@@ -443,7 +443,7 @@ calibration:
       def ode(t, y, params, inputs):
           q_ctrl, q_act, m_act = y
           k_q = params['k_qPSC_prolif']
-          k_act = params['k_psc_activation_myCAF']
+          k_act = params['k_PSC_to_myCAF']
           k_m = params['k_myCAF_prolif']
           ec50 = params['TGFb_50_CAF_act']
           K = params['K_well']
@@ -644,11 +644,11 @@ calibration:
       state_variables: [q_act, m_act]
 
   identifiability_notes: |
-    k_psc_activation_myCAF is the primary target, constrained by the divergence
+    k_PSC_to_myCAF is the primary target, constrained by the divergence
     between control and TGFb curves. The activation rate determines the timescale
     of the qPSC->myCAF transition: fast activation gives early divergence, slow
     activation gives late divergence. At 0.8 nM TGFb (H_TGFb ~ 0.92), the
-    effective activation rate is approximately k_psc_activation_myCAF * 0.92.
+    effective activation rate is approximately k_PSC_to_myCAF * 0.92.
 
     TGFb_50_CAF_act is weakly constrained (same issue as Fig 5H — TGFb is
     near-saturating). Shared with the interconversion target for joint constraint.

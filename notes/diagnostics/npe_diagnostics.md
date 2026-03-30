@@ -38,7 +38,7 @@ Recovery R² measures how well the NPE can recover true parameter values from si
 | Parameter | R² | Role |
 |-----------|-----|------|
 | pO2_50 | 0.967 | O2 half-saturation — controls hypoxia threshold |
-| k_psc_activation_apCAF | 0.835 | apCAF activation rate |
+| k_PSC_to_apCAF | 0.835 | apCAF activation rate |
 | k_cell_clear | 0.742 | Dead cell clearance rate |
 | k_M2_pol | 0.726 | M1→M2 polarization rate |
 | APC0_T | 0.618 | Baseline APC density in tumor |
@@ -107,7 +107,7 @@ Parameters where >20% of posterior mass concentrates in the outer 5% of prior ra
 | 3 | `k_APC_mat_cDC1` | lower | 84.8% | [0.493, **2.0**, 8.110] 1/day | Slower cDC1 maturation |
 | 4 | `k_O2_demand` | upper | 73.3% | [0.030, **0.12**, 0.487] | Deeper tumor hypoxia |
 | 5 | `k_glc_immune` | lower | 35.0% | [0.005, **0.02**, 0.081] | Less immune glucose consumption |
-| 6 | `k_psc_const` | upper | 30.6% | [2.7e5, **2e6**, 1.5e7] | Higher constitutive PSC activation |
+| 6 | `k_CAF_const` | upper | 30.6% | [2.7e5, **2e6**, 1.5e7] | Higher constitutive PSC activation |
 | 7 | `k_cell_clear` | lower | 26.5% | [0.014, **0.1**, 0.739] 1/day | Slower clearance (inert at diagnosis) |
 | 8 | `k_APC_mig` | upper | 24.1% | [0.986, **4.0**, 16.22] 1/day | Faster APC migration to LN |
 | 9 | `k_MDSC_rec` | upper | 22.4% | [8631, **35000**, 141932] | More MDSC recruitment |
@@ -218,7 +218,7 @@ These largely overlap with the prior predictive failures — the posterior hasn'
 | k_M2_pol | k_M1_pol | +0.693 | M1↔M2 balance — only ratio identified, not absolute rates |
 | k_Treg_death | k_apCAF_Treg | +0.674 | apCAF-Treg induction vs Treg death — net Treg density identified |
 | k_MDSC_rec | k_MDSC_death | +0.644 | MDSC recruitment/death — only steady-state density identified |
-| k_psc_activation_apCAF | k_apCAF_death | +0.556 | apCAF activation/death — net apCAF density identified |
+| k_PSC_to_apCAF | k_apCAF_death | +0.556 | apCAF activation/death — net apCAF density identified |
 | k_Mac_rec | k_Mac_death | +0.531 | Macrophage recruitment/death — net TAM density identified |
 
 All correlations are **positive** — when one rate goes up, the paired rate goes up to compensate. This is the classic signature of production/degradation non-identifiability: the observables constrain the steady-state *level* (ratio of rates) but not the absolute *turnover* (product of rates).
@@ -263,7 +263,7 @@ Top 10 most stable parameters:
 | Parameter | R² (mean ± std) |
 |-----------|-----------------|
 | pO2_50 | 0.923 ± 0.045 |
-| k_psc_activation_apCAF | 0.826 ± 0.003 |
+| k_PSC_to_apCAF | 0.826 ± 0.003 |
 | k_cell_clear | 0.737 ± 0.008 |
 | k_M2_pol | 0.719 ± 0.003 |
 | APC0_T | 0.595 ± 0.013 |
@@ -286,7 +286,7 @@ The PRCC matrix from surrogate sensitivity analysis reveals which observables co
 | Parameter | R² | Observables (|PRCC| > 0.3) | PRCC |
 |-----------|-----|---------------------------|------|
 | pO2_50 | 0.953 | hif1a_positivity_rate | +0.60 |
-| k_psc_activation_apCAF | 0.821 | apcaf_fraction_of_caf, psc_activation_ratio, treg_fraction_cd4 | +0.79, -0.32, +0.32 |
+| k_PSC_to_apCAF | 0.821 | apcaf_fraction_of_caf, psc_activation_ratio, treg_fraction_cd4 | +0.79, -0.32, +0.32 |
 | k_cell_clear | 0.744 | th_exhausted_fraction, cd8_exhausted_fraction, treg_fraction_cd4 | -0.96, -0.54, +0.51 |
 | k_M2_pol | 0.732 | m1_m2_ratio, m2_macrophage_fraction | -0.95, +0.95 |
 | APC0_T | 0.583 | tam_to_cdc1_ratio, cdc1_density_baseline | -0.75, +0.66 |
@@ -348,7 +348,7 @@ Some parameters are pulled in opposite directions by different observables. We c
 | k_C1_growth | 0.232 | 1.61 | stromal_fraction (z=-6.4), collagen1 (z=-2.8) | psc_activation_ratio (z=-6.4), apcaf_fraction (z=+2.2) |
 | k_ECM_deg | 0.129 | 1.19 | collagen1 (z=-2.8) | psc_activation_ratio (z=-6.4) |
 | k_APC_mat_cDC2 | 0.468 | 0.78 | cdc1_fraction_of_dc (z=+5.6) | apc_maturation_ratio (z=-1.2) |
-| k_K_g | 0.463 | 0.70 | stromal_fraction (z=-6.4), tumor_glucose_ratio (z=+1.3) | tumor_pO2 (z=-1.0), hif1a_positivity (z=+0.9) |
+| k_vas_growth | 0.463 | 0.70 | stromal_fraction (z=-6.4), tumor_glucose_ratio (z=+1.3) | tumor_pO2 (z=-1.0), hif1a_positivity (z=+0.9) |
 
 **Worked example — k_ECM_myCAF_sec:**
 - `stromal_fraction`: PRCC = +0.33, z = -6.4. The model's simulations are biased high for stroma (observed 0.668 vs model mean ~0.98). Higher ECM secretion → more stroma. To bring simulations closer to the real value: want ECM secretion **lower**.
@@ -358,13 +358,13 @@ Both observables are off by ~6 standard deviations, but they pull k_ECM_myCAF_se
 
 **The stroma observables are the main source of conflict.** `stromal_fraction` and `psc_activation_ratio` both have extreme z-scores (~-6.4) and appear on opposite sides for the top 3 conflicted parameters (k_ECM_myCAF_sec, k_C1_growth, k_ECM_deg). The model's stroma module simultaneously over-produces stroma fraction and over-activates PSCs, but these two features have opposite parameter dependencies — fixing one makes the other worse.
 
-**Metabolism creates a secondary conflict for k_K_g:** tumor_glucose_ratio wants faster vascular growth (more glucose delivery), but tumor_pO2 and HIF want slower growth (more hypoxia). The model ties vascularization to both oxygen and glucose delivery, but the calibration targets suggest they should be partially decoupled.
+**Metabolism creates a secondary conflict for k_vas_growth:** tumor_glucose_ratio wants faster vascular growth (more glucose delivery), but tumor_pO2 and HIF want slower growth (more hypoxia). The model ties vascularization to both oxygen and glucose delivery, but the calibration targets suggest they should be partially decoupled.
 
 Conflict strength is quantified as min(max |PRCC × z| from each side) — limited by the weaker side of the tug-of-war.
 
 ### Implications for calibration strategy
 
-1. **treg_fraction_cd4** is the most multi-informative observable for the well-recovered set — it constrains 3 of the 8 (k_psc_activation_apCAF, k_cell_clear, k_Treg_death). This makes it a critical calibration target.
+1. **treg_fraction_cd4** is the most multi-informative observable for the well-recovered set — it constrains 3 of the 8 (k_PSC_to_apCAF, k_cell_clear, k_Treg_death). This makes it a critical calibration target.
 2. **k_ECM_myCAF_sec** has the broadest footprint (7 observables), reflecting ECM secretion's downstream effects on collagen, tumor volume, stromal fraction, and CAF composition.
 3. The 12 observables that don't constrain any well-recovered parameter (cd8_density_baseline, tumor_glucose_ratio, tumor_pO2_baseline, etc.) still carry information about parameters in the unidentified tail — they would become useful if we added perturbation data or reduced dimensionality.
 4. **Resolving the stroma conflict** (k_ECM_myCAF_sec, k_C1_growth, k_ECM_deg) should be a priority — these are the most conflicted parameters and the stroma observables are the most mismatched. Either the stroma module structure or the calibration targets need revisiting.

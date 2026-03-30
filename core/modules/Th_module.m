@@ -29,18 +29,18 @@ H_APC = 'H_APC_Th';
 p = addparameter(model,'k_Th_act',params.k_Th_act.Value,'ValueUnits',params.k_Th_act.Units, 'Notes', 'Rate of T helper cell activation ');
 p.UserData.Source = params.k_Th_act.Notes;
     p.UserData.derivedFrom = params.k_Th_act.derivedFrom;
-p = addparameter(model,'k_Th_Treg',params.k_Th_Treg.Value,'ValueUnits',params.k_Th_Treg.Units, 'Notes', [species_name ' differentiation rate to Treg']);
-p.UserData.Source = params.k_Th_Treg.Notes;
-    p.UserData.derivedFrom = params.k_Th_Treg.derivedFrom;
+p = addparameter(model,'k_Th_to_Treg',params.k_Th_to_Treg.Value,'ValueUnits',params.k_Th_to_Treg.Units, 'Notes', [species_name ' differentiation rate to Treg']);
+p.UserData.Source = params.k_Th_to_Treg.Notes;
+    p.UserData.derivedFrom = params.k_Th_to_Treg.derivedFrom;
 p = addparameter(model,'k_CD4_pro',params.k_CD4_pro.Value,'ValueUnits',params.k_CD4_pro.Units, 'Notes', 'CD4 proliferation rate');
 p.UserData.Source = params.k_CD4_pro.Notes;
     p.UserData.derivedFrom = params.k_CD4_pro.derivedFrom;
 p = addparameter(model,'k_CD4_death',params.k_CD4_death.Value,'ValueUnits',params.k_CD4_death.Units, 'Notes', 'CD4 death rate');
 p.UserData.Source = params.k_CD4_death.Notes;
     p.UserData.derivedFrom = params.k_CD4_death.derivedFrom;
-Kc_rec = addparameter(model,'Kc_rec',params.Kc_rec.Value,'ValueUnits',params.Kc_rec.Units, 'Notes', 'Half-Maximal cancer cell number for T cell recruitment ');
-Kc_rec.UserData.Source = params.Kc_rec.Notes;
-    Kc_rec.UserData.derivedFrom = params.Kc_rec.derivedFrom;
+K_C2_recruit = addparameter(model,'K_C2_recruit',params.K_C2_recruit.Value,'ValueUnits',params.K_C2_recruit.Units, 'Notes', 'Half-Maximal cancer cell number for T cell recruitment ');
+K_C2_recruit.UserData.Source = params.K_C2_recruit.Notes;
+    K_C2_recruit.UserData.derivedFrom = params.K_C2_recruit.derivedFrom;
 
 % Add Reactions
 % Naive T cell activation
@@ -59,7 +59,7 @@ reaction = addreaction(model,'null -> V_LN.Th');
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 % Differentiation between Treg and Th Cells
 reaction = addreaction(model,'V_T.Th -> V_T.Treg');
-    set(reaction,'ReactionRate','k_Th_Treg*V_T.Th*H_TGFb');
+    set(reaction,'ReactionRate','k_Th_to_Treg*V_T.Th*H_TGFb');
     set(reaction,'Notes','Differentiation between Treg and Th Cells');
 
 % T cell Death
@@ -78,7 +78,7 @@ reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
 
 % T cell clearance upon Ag clearance
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','T cell clearance upon antigen clearance');
 
 % T cell transport
@@ -92,7 +92,7 @@ reaction = addreaction(model,'V_P.Th -> V_C.Th');
 
 % Central & tumor (with CXCL12-mediated exclusion for PDAC, same as CD8)
 reaction = addreaction(model,'V_C.Th -> V_T.Th');
-    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2 + Kc_rec))*(1-H_CXCL12_Texcl)');
+    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)');
     set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion)');
 % Central & LN
 reaction = addreaction(model,'V_LN.Th -> V_C.Th');

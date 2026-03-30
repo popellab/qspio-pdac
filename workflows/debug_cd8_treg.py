@@ -95,7 +95,7 @@ print("KEY PARAMETER VALUES (from priors)")
 print("=" * 60)
 
 priors_df = pd.read_csv(PRIORS_CSV)
-key_params = ['q_CD8_T_in', 'q_Treg_T_in', 'k_CCR5_Treg_rec', 'k_CD8', 'k_Treg_death']
+key_params = ['q_CD8_T_in', 'q_Treg_T_in', 'k_CCR5_Treg_rec', 'k_C_CD8_exh', 'k_Treg_death']
 
 for param in key_params:
     if param in priors_df['name'].values:

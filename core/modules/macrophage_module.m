@@ -120,10 +120,10 @@ reaction = addreaction(model,'null -> V_T.Mac_M1');
     set(reaction,'Notes','Recruitment of pro-inflammatory M1 macrophage to tumor');
 % Macrophage death upon tumor eradication
 reaction = addreaction(model,'V_T.Mac_M1 -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.Mac_M1*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.Mac_M1*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','Macrophage death upon tumor eradication');
 reaction = addreaction(model,'V_T.Mac_M2 -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.Mac_M2*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.Mac_M2*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','Macrophage death upon tumor eradication');
 
 % Death of macrophage
@@ -178,9 +178,9 @@ model = phagocytosis_module(model,params,'aCD47',antiCD47);
 IL10_50_phago = addparameter(model,'IL10_50_phago',params.IL10_50_phago.Value,'ValueUnits',params.IL10_50_phago.Units, 'Notes', 'Half-maximal IL-10 level for phagocytosis by macrophage ');
 IL10_50_phago.UserData.Source = params.IL10_50_phago.Notes;
     IL10_50_phago.UserData.derivedFrom = params.IL10_50_phago.derivedFrom;
-K_Mac_C = addparameter(model,'K_Mac_C',params.K_Mac_C.Value,'ValueUnits',params.K_Mac_C.Units, 'Notes', 'Association coefficient for macrophage and cancer cell ');
-K_Mac_C.UserData.Source = params.K_Mac_C.Notes;
-    K_Mac_C.UserData.derivedFrom = params.K_Mac_C.derivedFrom;
+K_M1_phago = addparameter(model,'K_M1_phago',params.K_M1_phago.Value,'ValueUnits',params.K_M1_phago.Units, 'Notes', 'Association coefficient for macrophage and cancer cell ');
+K_M1_phago.UserData.Source = params.K_M1_phago.Notes;
+    K_M1_phago.UserData.derivedFrom = params.K_M1_phago.derivedFrom;
 
 M_total = addparameter(model,'M_total',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total number of macrophages ');
 H_IL10 = addparameter(model,'H_IL10',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL10-mediated M2-like macrophage polarization / Treg functionality / inhibition on Ag presentaion ');
@@ -209,19 +209,19 @@ set(volume_rule,'Rule',[rule '+M_total*vol_Mcell/Ve_T']); % 4990 µm^3/cell
 if (exist('cancer_types','var'))
     for i = 1:length(cancer_types)
         reaction = addreaction(model, ['V_T.' cancer_types{i} ' -> V_T.C_x']);
-            % set(reaction,'ReactionRate',['k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*V_T.' cancer_types{i} '+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
-            set(reaction,'ReactionRate',['k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
+            % set(reaction,'ReactionRate',['k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*V_T.' cancer_types{i} '+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
+            set(reaction,'ReactionRate',['k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
             set(reaction,'Notes','M1 macrophage-mediated killing of cancer cell');
         % Update antigen release rate (Rule 5)
         rule = get(model_rules(5),'Rule');
-           % set(model_rules(5),'Rule',[rule,'+k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*V_T.' cancer_types{i} '+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
-            set(model_rules(5),'Rule',[rule,'+k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
+           % set(model_rules(5),'Rule',[rule,'+k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*V_T.' cancer_types{i} '+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
+            set(model_rules(5),'Rule',[rule,'+k_M1_phago*V_T.' cancer_types{i} '*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)']);
     end
 end
 
 % Update Treg-mediated Teff exhaustion (IL-10 amplifies Treg suppression)
 for i = 1:length(model.reaction)
-    if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg'))
+    if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg_CD8_exh'))
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10'];
     end
 end

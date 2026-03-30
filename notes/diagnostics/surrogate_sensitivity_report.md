@@ -36,7 +36,7 @@ These 13 parameters dominate both methods:
 | 2 | 1 | `k_myCAF_prolif` | 0.286 | 0.048 | Fibroblast (myCAF proliferation) |
 | 3 | 10 | `k_C1_growth` | 0.225 | 0.023 | Cancer (tumor growth rate) |
 | 4 | 17 | `k_ECM_myCAF_sec` | 0.204 | 0.018 | Fibroblast (ECM secretion by myCAFs) |
-| 5 | 4 | `k_K_g` | 0.183 | 0.031 | Cancer (vascular growth) |
+| 5 | 4 | `k_vas_growth` | 0.183 | 0.031 | Cancer (vascular growth) |
 | 6 | 8 | `k_TGFb_sec_myCAF` | 0.178 | 0.025 | Fibroblast (TGFb secretion by myCAFs) |
 | 7 | 5 | `q_nCD8_P_out` | 0.160 | 0.027 | T cell (naive CD8 peripheral exit) |
 | 8 | 12 | `q_CD8_T_in` | 0.156 | 0.020 | T cell (CD8 tumor infiltration) |
@@ -54,7 +54,7 @@ These 13 parameters dominate both methods:
 
 - **Fibroblast/stroma (5 params):** `k_PDGF_sec`, `k_myCAF_prolif`, `k_ECM_myCAF_sec`, `k_TGFb_sec_myCAF`, `k_myCAF_to_iCAF` — These control myCAF dynamics and ECM deposition. myCAF proliferation and PDGF-driven activation are the top two parameters overall.
 
-- **Tumor intrinsic (2 params):** `k_C1_growth`, `k_K_g` — Cancer growth rate and vascular-carrying-capacity growth. These determine whether the tumor can reach the diagnosis threshold.
+- **Tumor intrinsic (2 params):** `k_C1_growth`, `k_vas_growth` — Cancer growth rate and vascular-carrying-capacity growth. These determine whether the tumor can reach the diagnosis threshold.
 
 - **CD8 T cell trafficking (3 params):** `q_nCD8_P_out`, `q_CD8_T_in`, `q_nCD8_LN_in` — The full CD8 trafficking chain from thymic output to LN entry to tumor infiltration. This confirms T cell supply to the tumor is a key bottleneck.
 
@@ -81,7 +81,7 @@ Several parameters that might be expected to matter are surprisingly low-ranked:
 | `PD1_50` | 83 | 134 | PD-1 checkpoint has minimal effect at diagnosis (no treatment) |
 | `p_T_kill_per_contact` | 171 | 138 | T cell killing rate itself is low-impact (trafficking is the bottleneck) |
 | `k_NK_kill` | 91 | 80 | NK killing is secondary to stromal/T cell effects |
-| `K_Mac_C` | 85 | 144 | Macrophage carrying capacity is insensitive |
+| `K_M1_phago` | 85 | 144 | Macrophage carrying capacity is insensitive |
 
 `k_C1_death` at rank 45/99 is particularly notable — it means that for viable simulations (where the tumor reached diagnosis), the death rate barely matters. This is consistent with the restriction estimator finding that the valid/invalid boundary depends on growth-vs-death, but once past that threshold, growth dominates.
 
@@ -106,7 +106,7 @@ The boundary is clean — there is a sharp 2x jump in FDR at the cutoff:
 | 93 | `IL12_50` | 0.003 | 0.006 | Yes |
 | 94 | `k_NK_death` | 0.006 | 0.011 | Yes |
 | 95 | `f_HIF_glycolysis` | 0.008 | 0.015 | Yes |
-| 96 | `k_Treg` | 0.020 | 0.037 | Yes |
+| 96 | `k_Treg_CD8_exh` | 0.020 | 0.037 | Yes |
 | **97** | **`k_TGFb_Msec`** | **0.027** | **0.049** | **Yes** |
 | 98 | `IL12_50_NK` | 0.057 | 0.101 | No |
 | 99 | `glc_50_Teff` | 0.050 | 0.089 | No |

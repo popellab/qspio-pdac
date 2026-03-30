@@ -699,7 +699,7 @@ def classify_param(name: str) -> str:
         return "exhaustion"
     if re.search(r"^f_|^rho_|^r_", name):
         return "fraction"
-    if re.search(r"^n_|^N_|^N0$", name):
+    if re.search(r"^n_|^N_|^N_div_base$", name):
         return "count"
     if re.search(r"^d_|^phi_|^E_", name):
         return "biophysical"

@@ -159,7 +159,7 @@ Method: filter to inner 50% of each parameter's marginal prior, measure IQR-disp
 | Rank | Parameter | ΔDisp | Prior CV | σ |
 |------|-----------|-------|----------|---|
 | 1 | v_T_search_volume | +33.4% | 131% | 1.0 |
-| 2 | k_K_g | +31.4% | 131% | 1.0 |
+| 2 | k_vas_growth | +31.4% | 131% | 1.0 |
 | 3 | k_IL2_sec | +30.1% | 80% | 0.7 |
 | 4 | Q_nTreg_thym | +28.6% | 131% | 1.0 |
 | 5 | k_vas_Csec | +28.0% | 80% | 0.7 |
@@ -191,7 +191,7 @@ Method: filter to inner 50% of each parameter's marginal prior, measure IQR-disp
 **Prior tightening — key shifts after IQR fix:**
 - k_NK_kill dropped from #5 (ΔVar=+37%) to rank ~97 (ΔDisp=+2.4%) — was an artifact of heavy-tailed variance; NK module is stripped, parameter is noise
 - k_Th_pro_tumor dropped from #1 (ΔVar=+46%) to rank ~37 (ΔDisp=+15.7%) — still relevant but less dominant under robust dispersion
-- v_T_search_volume, k_K_g, k_IL2_sec emerged as top 3 — these reflect tumor-immune encounter mechanics and IL-2 signaling as core uncertainty axes
+- v_T_search_volume, k_vas_growth, k_IL2_sec emerged as top 3 — these reflect tumor-immune encounter mechanics and IL-2 signaling as core uncertainty axes
 - f_HIF_glycolysis at #12 (ΔDisp=+24.5%) — from a stripped module; parameter has no effect on simulation, appearing here due to random subsample noise. Similar for k_lac_clear (#31), k_glc_tumor, pO2_50, lac_50_* etc.
 
 ### Notes

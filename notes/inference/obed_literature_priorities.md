@@ -13,13 +13,13 @@ These have high ΔVar, uninformed priors (σ≥0.8), and abundant basic science 
 | 1 | k_Th_pro_tumor | 46% | 95% | 0.8 | CD4 T cell proliferation rate in TME | Ki67/BrdU assays, CFSE dilution |
 | 2 | k_APC_mature_ID | 46% | 131% | 1.0 | DC maturation rate (GM-CSF-driven) | In vitro DC culture kinetics |
 | 5 | k_NK_kill | 37% | 80% | 0.7 | NK cell killing rate | Chromium release / impedance assays |
-| 6 | k_K_d | 35% | 80% | 0.7 | Cancer cell death rate (natural) | Growth/death kinetic measurements |
+| 6 | k_vas_decay | 35% | 80% | 0.7 | Cancer cell death rate (natural) | Growth/death kinetic measurements |
 | 7 | k_CD8_basal_exh | 34% | 131% | 1.0 | CD8 basal exhaustion rate | PD-1/TIM-3/LAG-3 kinetic studies |
 | 8 | k_IL10_sec | 34% | 80% | 0.7 | IL-10 secretion rate | ELISA from sorted cell populations |
-| 9 | k_K_g | 33% | 131% | 1.0 | Cancer growth rate | PDAC doubling time data |
+| 9 | k_vas_growth | 33% | 131% | 1.0 | Cancer growth rate | PDAC doubling time data |
 | 13 | k_IL2_deg | 32% | 53% | 0.5 | IL-2 degradation rate | Protein half-life (very well characterized) |
 | 14 | k_IL2_cons | 30% | 80% | 0.7 | IL-2 consumption rate | Receptor binding / consumption kinetics |
-| 15 | k_CD8 | 30% | 131% | 1.0 | CD8 T cell killing rate | Killing assay literature |
+| 15 | k_C_CD8_exh | 30% | 131% | 1.0 | CD8 T cell killing rate | Killing assay literature |
 
 ## Tier B — Constrainable from PDAC IHC/flow or in vitro dose-response
 
@@ -50,9 +50,9 @@ These have high ΔVar, uninformed priors (σ≥0.8), and abundant basic science 
 Highest bang-for-buck targets (high ΔVar + uninformed prior + accessible data):
 
 1. **k_IL2_deg** (ΔVar=32%, σ=0.5) — IL-2 half-life is one of the most measured cytokine parameters. σ could drop to ~0.2.
-2. **k_K_g** (ΔVar=33%, σ=1.0) — PDAC doubling time is clinically reported. σ=1.0 is very uninformed for a well-studied cancer.
+2. **k_vas_growth** (ΔVar=33%, σ=1.0) — PDAC doubling time is clinically reported. σ=1.0 is very uninformed for a well-studied cancer.
 3. **EC50_GMCSF** (ΔVar=29%, σ=1.0) — Pharmaceutical-grade dose-response data exists (sargramostim).
-4. **k_NK_kill** / **k_CD8** (ΔVar=37%/30%) — Killing assay data is abundant across cancer types.
+4. **k_NK_kill** / **k_C_CD8_exh** (ΔVar=37%/30%) — Killing assay data is abundant across cancer types.
 5. **k_APC_mature_ID** (ΔVar=46%, σ=1.0) — In vitro DC maturation with GM-CSF is a standard protocol.
 6. **k_Th_pro_tumor** (ΔVar=46%, σ=0.8) — CD4 Ki67+ data in solid tumors constrains this.
 7. **IL10_50_NK** (ΔVar=40%, σ=1.0) — IL-10 dose-response on NK function is published.
@@ -68,10 +68,10 @@ Highest bang-for-buck targets (high ΔVar + uninformed prior + accessible data):
 - **SubmodelTarget**: `k_IL2_deg_PDAC_deriv001.yaml`
 - **Citations**: Lotze1985 (PMID:3871099), Konrad1990 (PMID:2317789), Konrad1994 (PMID:7955769)
 
-### k_K_g (ΔVar=33%) — NOT directly constrainable
-- **k_K_g is vasculature carrying capacity growth rate**, not cancer cell growth rate
+### k_vas_growth (ΔVar=33%) — NOT directly constrainable
+- **k_vas_growth is vasculature carrying capacity growth rate**, not cancer cell growth rate
 - PDAC doubling time data constrains k_C1_growth (already has SubmodelTarget from Jang2015)
-- k_K_g lacks direct clinical measurements; PDAC is hypovascular
+- k_vas_growth lacks direct clinical measurements; PDAC is hypovascular
 - No SubmodelTarget written — keep σ=1.0 or look for angiogenesis kinetic data
 
 ### EC50_GMCSF (ΔVar=29%) — DONE, SubmodelTarget written
@@ -100,7 +100,7 @@ Highest bang-for-buck targets (high ΔVar + uninformed prior + accessible data):
 - **Current**: 0.05/day, σ=1.0
 - Baseline exhaustion from chronic TCR stimulation. Look for: PD-1/TIM-3/LAG-3 upregulation kinetics on chronically stimulated CD8 T cells. In vitro chronic stimulation → exhaustion timecourse data.
 
-### k_CD8 (ΔVar=30%) — TODO
+### k_C_CD8_exh (ΔVar=30%) — TODO
 - **Current**: 0.1/day, σ=1.0
 - This is T cell exhaustion rate by cancer cells (not killing rate). Related to tumor-induced T cell dysfunction kinetics. Different literature than killing assays.
 
@@ -136,7 +136,7 @@ The variance→IQR fix and prior updates (4 SubmodelTarget parameters merged) re
 | Rank | Parameter | ΔDisp | Prior CV | σ | What it is | Search feasibility |
 |------|-----------|-------|----------|---|-----------|-------------------|
 | 1 | v_T_search_volume | +33.4% | 131% | 1.0 | Tumor volume searched per T cell per unit time | Hard — biophysical parameter, needs motility + scanning data |
-| 2 | k_K_g | +31.4% | 131% | 1.0 | Vasculature carrying capacity growth rate | Moderate — angiogenesis kinetics, but not directly clinical |
+| 2 | k_vas_growth | +31.4% | 131% | 1.0 | Vasculature carrying capacity growth rate | Moderate — angiogenesis kinetics, but not directly clinical |
 | 3 | k_IL2_sec | +30.1% | 80% | 0.7 | IL-2 secretion rate by T cells | Good — ELISA from stimulated T cell cultures |
 | 4 | Q_nTreg_thym | +28.6% | 131% | 1.0 | Thymic output of naive CD4 (nTreg) | Good — TREC assays, age-dependent thymic output literature |
 | 5 | k_vas_Csec | +28.0% | 80% | 0.7 | Cancer cell VEGF secretion rate | Moderate — VEGF ELISA from tumor cell lines |

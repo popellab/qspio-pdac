@@ -93,7 +93,7 @@ Both use volume-based formulas with consistent cell diameter constants (cancer 1
 
 **Data source:** Elyada 2019 (n=6 tumors, 962 CAFs) reports 20.9% at transcript level (scRNA-seq), but the YAML correctly notes that protein-level apCAFs are ~2-5% (Ogawa 2021, n=215). The calibration target uses a log-normal spanning 2% to 21% (median ~6.4%). This is well-constructed uncertainty propagation.
 
-The model underproduces apCAFs. Given that apCAF activation is constitutive (`k_psc_activation_apCAF * V_T.qPSC`), the issue is likely coupled to the PSC activation problem: if nearly all qPSCs are activated to iCAF/myCAF (the dominant TGFb+PDGF-driven pathways), there are too few qPSC remaining to feed the constitutive apCAF pathway.
+The model underproduces apCAFs. Given that apCAF activation is constitutive (`k_PSC_to_apCAF * V_T.qPSC`), the issue is likely coupled to the PSC activation problem: if nearly all qPSCs are activated to iCAF/myCAF (the dominant TGFb+PDGF-driven pathways), there are too few qPSC remaining to feed the constitutive apCAF pathway.
 
 ---
 
@@ -105,20 +105,20 @@ The model underproduces apCAFs. Given that apCAF activation is constitutive (`k_
 
 | Process | Rate expression | Notes |
 |---------|----------------|-------|
-| qPSC → myCAF | `k_psc_activation_myCAF * qPSC * H_TGFb * H_PDGF` | TGFb + PDGF required |
-| qPSC → iCAF | `k_psc_activation_iCAF * qPSC * (1-H_TGFb) * H_PDGF` | No TGFb, PDGF required |
-| qPSC → apCAF | `k_psc_activation_apCAF * qPSC` | Constitutive |
+| qPSC → myCAF | `k_PSC_to_myCAF * qPSC * H_TGFb * H_PDGF` | TGFb + PDGF required |
+| qPSC → iCAF | `k_PSC_to_iCAF * qPSC * (1-H_TGFb) * H_PDGF` | No TGFb, PDGF required |
+| qPSC → apCAF | `k_PSC_to_apCAF * qPSC` | Constitutive |
 | iCAF → myCAF | `k_iCAF_to_myCAF * iCAF * H_TGFb` | TGFb-driven |
 | myCAF → iCAF | `k_myCAF_to_iCAF * myCAF * (1-H_TGFb)` | TGFb withdrawal |
 | ECM secretion (myCAF) | `k_ECM_myCAF_sec * ((ECM_max-ECM_level)/ECM_max) * myCAF * (0.3+0.7*H_TGFb)` | Saturating, TGFb-enhanced |
 | ECM secretion (qPSC) | `k_ECM_qpsc_sec * ((ECM_max-ECM_level)/ECM_max) * qPSC * (0.1+0.9*H_TGFb)` | Low basal |
 | ECM degradation | `k_ECM_deg * V_T.ECM` | First-order only |
 | Carrying capacity | `C_max = (K + k_stroma_support * aPSC_total) * (1 - ECM_level/(ECM_level + ECM_50_Kmax))` | CAFs increase, ECM decreases |
-| qPSC supply | `k_psc_const` (constitutive) | Boundary piles upper |
+| qPSC supply | `k_CAF_const` (constitutive) | Boundary piles upper |
 
 **Root cause analysis:**
 
-The model produces psc_activation ~0.97 because activation is fast and partially irreversible — qPSC → myCAF/iCAF is driven by PDGF (which is abundant because myCAFs proliferate and secrete more PDGF in a positive feedback loop), and while myCAF ↔ iCAF interconversion exists, there is no CAF → qPSC reversion pathway. The constitutive supply `k_psc_const` only partially compensates.
+The model produces psc_activation ~0.97 because activation is fast and partially irreversible — qPSC → myCAF/iCAF is driven by PDGF (which is abundant because myCAFs proliferate and secrete more PDGF in a positive feedback loop), and while myCAF ↔ iCAF interconversion exists, there is no CAF → qPSC reversion pathway. The constitutive supply `k_CAF_const` only partially compensates.
 
 ECM is overproduced because myCAF secretion is strong, the only degradation is first-order (no enzyme-mediated degradation), and the ECM_max saturation is apparently not restrictive enough at the current parameter values.
 
@@ -477,7 +477,7 @@ The two pathways are mutually antagonistic: TGFb → SMAD2/3 → myCAF vs IL-1α
 
 ```matlab
 % qPSC → iCAF (line 384): only "not-TGFb + PDGF"
-k_psc_activation_iCAF * qPSC * (1 - H_TGFb) * H_PDGF
+k_PSC_to_iCAF * qPSC * (1 - H_TGFb) * H_PDGF
 
 % myCAF → iCAF interconversion (line 401): only "not-TGFb"
 k_myCAF_to_iCAF * myCAF * (1 - H_TGFb)
@@ -503,8 +503,8 @@ Since `V_T.IL6` and its degradation kinetics already exist, the change requires 
 H_IL6_iCAF = V_T.IL6 / (IL6_50_iCAF + V_T.IL6)    % new param: IL6_50_iCAF
 
 % Modified qPSC → iCAF activation (add IL-6 boost)
-% Old: k_psc_activation_iCAF * qPSC * (1-H_TGFb) * H_PDGF
-% New: k_psc_activation_iCAF * qPSC * (1-H_TGFb) * H_PDGF * (1 + f_IL6_iCAF * H_IL6_iCAF)
+% Old: k_PSC_to_iCAF * qPSC * (1-H_TGFb) * H_PDGF
+% New: k_PSC_to_iCAF * qPSC * (1-H_TGFb) * H_PDGF * (1 + f_IL6_iCAF * H_IL6_iCAF)
 %   f_IL6_iCAF: fold-increase in iCAF activation when IL-6 is saturating (~2-5x)
 
 % Modified myCAF → iCAF interconversion (IL-6 promotes reversion)
@@ -604,7 +604,7 @@ Additional targets considered but deferred:
   2. CD8s have clonal expansion burst that Tregs lack — n_T_expansion_burst (~120x) in Teff_module.m has no equivalent in Treg_module.m.
 
   Secondary bottlenecks:
-  - TGFb too low for Th→Treg conversion — TGFbase = 0.016 nM, with TGFb_50 = 0.07 nM, so H_TGFb ≈ 0.19 (only 19% conversion efficiency)
+  - TGFb too low for Th→Treg conversion — TGFb_baseline = 0.016 nM, with TGFb_50 = 0.07 nM, so H_TGFb ≈ 0.19 (only 19% conversion efficiency)
   - CCL5 production too weak — steady-state ~0.04 nM vs CCL5_50_Treg = 0.3 nM (only 12% Hill saturation)
 
   These compound to produce the ~200x CD8 enrichment we observe. The question is which to fix — this is structural (missing Treg expansion mechanism) not just

@@ -15,10 +15,10 @@ end
 
 k_g = sbioselect(model, 'Name', 'k_C1_growth', 'Type', 'parameter');
 k_d = sbioselect(model, 'Name', 'k_C1_death', 'Type', 'parameter');
-K_K = sbioselect(model, 'Name', 'k_K_g', 'Type', 'parameter');
+K_K = sbioselect(model, 'Name', 'k_vas_growth', 'Type', 'parameter');
 fprintf('DIAG:k_C1_growth=%.6e\n', k_g.Value);
 fprintf('DIAG:k_C1_death=%.6e\n', k_d.Value);
-fprintf('DIAG:k_K_g=%.6e\n', K_K.Value);
+fprintf('DIAG:k_vas_growth=%.6e\n', K_K.Value);
 net = k_g.Value - k_d.Value;
 fprintf('DIAG:net_growth=%.6e per day\n', net);
 if net > 0

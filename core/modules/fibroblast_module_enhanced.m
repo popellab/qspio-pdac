@@ -67,26 +67,26 @@ IL1 = addspecies(model.Compartment(3),'IL1',0,'InitialAmountUnits','nanomolarity
         'TGFb antagonizes signaling by downregulating IL-1R1.']);
 
 %% Add Parameters - PSC Dynamics
-k_psc_encounter = addparameter(model,'k_psc_encounter',params.k_psc_encounter.Value,'ValueUnits',params.k_psc_encounter.Units, 'Notes', 'Rate of encountering resident PSCs as tumor expands into pancreas');
-k_psc_encounter.UserData.Source = params.k_psc_encounter.Notes;
-    k_psc_encounter.UserData.derivedFrom = params.k_psc_encounter.derivedFrom;
+k_CAF_encounter = addparameter(model,'k_CAF_encounter',params.k_CAF_encounter.Value,'ValueUnits',params.k_CAF_encounter.Units, 'Notes', 'Rate of encountering resident PSCs as tumor expands into pancreas');
+k_CAF_encounter.UserData.Source = params.k_CAF_encounter.Notes;
+    k_CAF_encounter.UserData.derivedFrom = params.k_CAF_encounter.derivedFrom;
 
-k_psc_const = addparameter(model,'k_psc_const',params.k_psc_const.Value,'ValueUnits',params.k_psc_const.Units, 'Notes', 'Constitutive PSC density in pancreatic tissue');
-k_psc_const.UserData.Source = params.k_psc_const.Notes;
-    k_psc_const.UserData.derivedFrom = params.k_psc_const.derivedFrom;
+k_CAF_const = addparameter(model,'k_CAF_const',params.k_CAF_const.Value,'ValueUnits',params.k_CAF_const.Units, 'Notes', 'Constitutive PSC density in pancreatic tissue');
+k_CAF_const.UserData.Source = params.k_CAF_const.Notes;
+    k_CAF_const.UserData.derivedFrom = params.k_CAF_const.derivedFrom;
 
 % CAF subtype activation rates
-p = addparameter(model,'k_psc_activation_myCAF',params.k_psc_activation_myCAF.Value,'ValueUnits',params.k_psc_activation_myCAF.Units, 'Notes', 'qPSC->myCAF activation rate (TGFb-driven)');
-p.UserData.Source = params.k_psc_activation_myCAF.Notes;
-    p.UserData.derivedFrom = params.k_psc_activation_myCAF.derivedFrom;
+p = addparameter(model,'k_PSC_to_myCAF',params.k_PSC_to_myCAF.Value,'ValueUnits',params.k_PSC_to_myCAF.Units, 'Notes', 'qPSC->myCAF activation rate (TGFb-driven)');
+p.UserData.Source = params.k_PSC_to_myCAF.Notes;
+    p.UserData.derivedFrom = params.k_PSC_to_myCAF.derivedFrom;
 
-p = addparameter(model,'k_psc_activation_iCAF',params.k_psc_activation_iCAF.Value,'ValueUnits',params.k_psc_activation_iCAF.Units, 'Notes', 'qPSC->iCAF activation rate (IL-1-driven)');
-p.UserData.Source = params.k_psc_activation_iCAF.Notes;
-    p.UserData.derivedFrom = params.k_psc_activation_iCAF.derivedFrom;
+p = addparameter(model,'k_PSC_to_iCAF',params.k_PSC_to_iCAF.Value,'ValueUnits',params.k_PSC_to_iCAF.Units, 'Notes', 'qPSC->iCAF activation rate (IL-1-driven)');
+p.UserData.Source = params.k_PSC_to_iCAF.Notes;
+    p.UserData.derivedFrom = params.k_PSC_to_iCAF.derivedFrom;
 
-p = addparameter(model,'k_psc_activation_apCAF',params.k_psc_activation_apCAF.Value,'ValueUnits',params.k_psc_activation_apCAF.Units, 'Notes', 'qPSC->apCAF activation rate (constitutive low)');
-p.UserData.Source = params.k_psc_activation_apCAF.Notes;
-    p.UserData.derivedFrom = params.k_psc_activation_apCAF.derivedFrom;
+p = addparameter(model,'k_PSC_to_apCAF',params.k_PSC_to_apCAF.Value,'ValueUnits',params.k_PSC_to_apCAF.Units, 'Notes', 'qPSC->apCAF activation rate (constitutive low)');
+p.UserData.Source = params.k_PSC_to_apCAF.Notes;
+    p.UserData.derivedFrom = params.k_PSC_to_apCAF.derivedFrom;
 
 % Interconversion rates
 p = addparameter(model,'k_iCAF_to_myCAF',params.k_iCAF_to_myCAF.Value,'ValueUnits',params.k_iCAF_to_myCAF.Units, 'Notes', 'iCAF->myCAF interconversion (TGFb-driven)');
@@ -422,7 +422,7 @@ reaction = addreaction(model,'null -> V_T.TGFb');
 
 % Encounter resident PSCs as tumor expands into pancreatic tissue
 reaction = addreaction(model,'null -> V_T.qPSC');
-    set(reaction,'ReactionRate','k_psc_encounter*V_T*((k_psc_const-(V_T.qPSC/V_T))/k_psc_const)');
+    set(reaction,'ReactionRate','k_CAF_encounter*V_T*((k_CAF_const-(V_T.qPSC/V_T))/k_CAF_const)');
     set(reaction,'Notes','Encounter resident PSCs as tumor expands into pancreas');
 
 %% Activation: qPSC -> iCAF/myCAF/apCAF
@@ -432,17 +432,17 @@ reaction = addreaction(model,'null -> V_T.qPSC');
 
 % qPSC -> myCAF (TGFb-driven, Biffi 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))');
+    set(reaction,'ReactionRate','k_PSC_to_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))');
     set(reaction,'Notes','PSC activation to myCAF (TGFb-driven, Biffi 2019)');
 
 % qPSC -> iCAF (IL-1-driven, enhanced by IL-6 autocrine feedback)
 reaction = addreaction(model,'V_T.qPSC -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_psc_activation_iCAF*V_T.qPSC*H_IL1_eff*(1 + f_IL6_iCAF*H_IL6_iCAF)');
+    set(reaction,'ReactionRate','k_PSC_to_iCAF*V_T.qPSC*H_IL1_eff*(1 + f_IL6_iCAF*H_IL6_iCAF)');
     set(reaction,'Notes','PSC activation to iCAF (IL-1-driven + IL-6 feedback)');
 
 % qPSC -> apCAF (constitutive low rate, Elyada 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.apCAF');
-    set(reaction,'ReactionRate','k_psc_activation_apCAF*V_T.qPSC');
+    set(reaction,'ReactionRate','k_PSC_to_apCAF*V_T.qPSC');
     set(reaction,'Notes','PSC activation to apCAF (constitutive low rate, Elyada 2019)');
 
 %% Interconversion (iCAF <-> myCAF plasticity, Biffi 2019)
@@ -483,22 +483,22 @@ reaction = addreaction(model,'null -> V_T.apCAF');
 
 % qPSC death upon tumor eradication
 reaction = addreaction(model,'V_T.qPSC -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.qPSC*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.qPSC*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','qPSC clearance upon tumor eradication');
 
 % Activated CAF clearance upon tumor eradication
 % Modulated by (1-H_stiff_fib): stiff ECM sustains CAFs via mechanotransduction
 % niche even when cancer cells are gone (fibrotic scar persistence)
 reaction = addreaction(model,'V_T.iCAF -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.iCAF*(Kc_rec/(C_total^2 + Kc_rec))*(1 - H_stiff_fib)');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.iCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))*(1 - H_stiff_fib)');
     set(reaction,'Notes','iCAF clearance upon tumor eradication (suppressed by stiff ECM niche)');
 
 reaction = addreaction(model,'V_T.myCAF -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.myCAF*(Kc_rec/(C_total^2 + Kc_rec))*(1 - H_stiff_fib)');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.myCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))*(1 - H_stiff_fib)');
     set(reaction,'Notes','myCAF clearance upon tumor eradication (suppressed by stiff ECM niche)');
 
 reaction = addreaction(model,'V_T.apCAF -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.apCAF*(Kc_rec/(C_total^2 + Kc_rec))*(1 - H_stiff_fib)');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.apCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))*(1 - H_stiff_fib)');
     set(reaction,'Notes','apCAF clearance upon tumor eradication (suppressed by stiff ECM niche)');
 
 % Constitutive death of qPSC

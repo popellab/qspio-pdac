@@ -24,7 +24,7 @@ Comprehensive audit of all parameters in `fibroblast_module_enhanced.m`. For eac
 | `f_col_basal` | 0.5→0.566 | dimensionless | Illsley 2000 (TGFb fold-change) | 0.34 |
 | `k_col_deg` | 0.007→0.0038 | 1/day | Decaris 2015 (hepatic collagen FSR) | 0.99 |
 | `f_stroma_max` | 3.0→1.44 | dimensionless | Torphy 2018 (autopsy stromal fraction) | 0.80 |
-| `k_psc_activation_myCAF` | 0.4 | 1/day | Bachem 1993 Fig 4a + Biffi 2019 Fig S6B (qPSC+TGFb activation ODE) | 0.23 |
+| `k_PSC_to_myCAF` | 0.4 | 1/day | Bachem 1993 Fig 4a + Biffi 2019 Fig S6B (qPSC+TGFb activation ODE) | 0.23 |
 | `k_myCAF_prolif` | 0.15 | 1/day | Bachem 1992 Table I (BrdU) + Bachem 1993 Fig 4a + Biffi 2019 S6K+5H+S6B (3 targets) | 0.40–0.64 |
 | `k_myCAF_death` | 0.0165 | 1/day | Kisseleva 2012 (in vivo recovery) | ~0 |
 | `k_TGFb_sec_myCAF` | 2e-11 | nM·L/(cell·day) | Bachem 1992 Table II (TGFb1 ELISA) | validated |
@@ -52,12 +52,12 @@ These are varied by SBI but have no literature-derived submodel constraint. Orde
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_psc_activation_iCAF` | 0.2 | 1/day | 1.0 | Base rate before IL-6 amplification. No direct constraint yet. |
-| `k_psc_activation_apCAF` | 0.01 | 1/day | 1.0 | Elyada 2019 apCAF ~2-5%. |
+| `k_PSC_to_iCAF` | 0.2 | 1/day | 1.0 | Base rate before IL-6 amplification. No direct constraint yet. |
+| `k_PSC_to_apCAF` | 0.01 | 1/day | 1.0 | Elyada 2019 apCAF ~2-5%. |
 
-**Calibration target coverage:** Elyada 2019 KPC flow cytometry ratios (44:45:10) already extracted as calibration targets (Ogawa 2021 primary, `baseline_no_treatment/`). These constrain the steady-state equilibrium of all activation/interconversion/death rates jointly via the full model. `k_psc_activation_myCAF` additionally constrained by Bachem 1993 submodel target (see WITH table).
+**Calibration target coverage:** Elyada 2019 KPC flow cytometry ratios (44:45:10) already extracted as calibration targets (Ogawa 2021 primary, `baseline_no_treatment/`). These constrain the steady-state equilibrium of all activation/interconversion/death rates jointly via the full model. `k_PSC_to_myCAF` additionally constrained by Bachem 1993 submodel target (see WITH table).
 
-**Remaining gaps:** `k_psc_activation_iCAF` has no direct constraint (no IL-1-driven activation assay with time course). `k_psc_activation_apCAF` likewise unconstrained. Both are constrained indirectly via the CAF ratio calibration targets. `k_iCAF_to_myCAF` and `k_myCAF_to_iCAF` now have submodel targets from Biffi 2019 Fig 5H (two-state ODE).
+**Remaining gaps:** `k_PSC_to_iCAF` has no direct constraint (no IL-1-driven activation assay with time course). `k_PSC_to_apCAF` likewise unconstrained. Both are constrained indirectly via the CAF ratio calibration targets. `k_iCAF_to_myCAF` and `k_myCAF_to_iCAF` now have submodel targets from Biffi 2019 Fig 5H (two-state ODE).
 
 ### Priority 2: Coupled equilibrium params
 
@@ -93,8 +93,8 @@ All mechanosensing parameters now have submodel targets. Three new Hill coeffici
 
 | Parameter | Value | Units | σ | Notes |
 |-----------|-------|-------|---|-------|
-| `k_psc_encounter` | 1e6 | cell/(mL·day) | 1.0 | Sudo 2009 PSC density 145±9.38 cells/0.785mm². |
-| `k_psc_const` | 2e6 | cell/mL | 1.0 | Normal pancreas PSC density. |
+| `k_CAF_encounter` | 1e6 | cell/(mL·day) | 1.0 | Sudo 2009 PSC density 145±9.38 cells/0.785mm². |
+| `k_CAF_const` | 2e6 | cell/mL | 1.0 | Normal pancreas PSC density. |
 
 **Target data:** Sudo 2009 (PMID: 19289585) PSC density in normal vs chronic pancreatitis pancreas. Could extract as SubmodelTarget if quantitative density data available.
 
@@ -208,7 +208,7 @@ All 16 previously-fixed params were added to `pdac_priors.csv` with conservative
 All non-computed parameters are now in `pdac_priors.csv`. The "Fixed" category no longer exists — previously-fixed params were added with tight σ (0.3–0.5).
 
 **New submodel targets added 2026-03-18:**
-- `k_psc_activation_myCAF` + `k_myCAF_prolif` (joint) — Bachem 1993 Fig 4a activation time course
+- `k_PSC_to_myCAF` + `k_myCAF_prolif` (joint) — Bachem 1993 Fig 4a activation time course
 - `k_myCAF_death` — Kisseleva 2012 in vivo recovery dynamics
 - `k_myCAF_prolif` — Bachem 1992 Table I BrdU incorporation
 - `k_TGFb_sec_myCAF` — Bachem 1992 Table II TGFbeta1 production rate

@@ -16,7 +16,7 @@ Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak cont
 | 4 | `k_MMP_M1` | rate | 1.20 | #13 | --- | 1.13 |
 | 5 | `k_cell_clear` | degradation | 1.00 | #9 | --- | 0.96 |
 | 6 | `rho_Treg_max` | fraction | 1.00 | #11 | --- | 0.95 |
-| 7 | `k_K_g` | rate | 1.00 | #21 | --- | 0.90 |
+| 7 | `k_vas_growth` | rate | 1.00 | #21 | --- | 0.90 |
 | 8 | `k_T_activation_per_APC` | activation | 1.00 | #26 | --- | 0.87 |
 | 9 | `n_CD4_clones` | count | 1.20 | #69 | --- | 0.78 |
 | 10 | `q_Treg_T_in` | trafficking | 1.20 | #74 | --- | 0.75 |
@@ -24,11 +24,11 @@ Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak cont
 | 12 | `k_nCD8_death` | death | 1.20 | #28 | --- | 0.72 |
 | 13 | `k_CD8_basal_exh` | exhaustion | 1.00 | #61 | --- | 0.69 |
 | 14 | `k_Th_pro_tumor` | proliferation | 0.80 | #29 | --- | 0.68 |
-| 15 | `k_psc_activation_apCAF` | activation | 1.00 | #63 | --- | 0.68 |
+| 15 | `k_PSC_to_apCAF` | activation | 1.00 | #63 | --- | 0.68 |
 | 16 | `k_Treg_pro_tumor` | proliferation | 0.70 | #7 | --- | 0.68 |
-| 17 | `k_CD8` | rate | 1.00 | #66 | --- | 0.66 |
+| 17 | `k_C_CD8_exh` | rate | 1.00 | #66 | --- | 0.66 |
 | 18 | `n_T_expansion_burst` | count | 0.70 | #27 | --- | 0.61 |
-| 19 | `k_psc_encounter` | rate | 1.00 | #78 | --- | 0.60 |
+| 19 | `k_CAF_encounter` | rate | 1.00 | #78 | --- | 0.60 |
 | 20 | `k_IL2_sec` | secretion | 0.70 | #30 | --- | 0.60 |
 | | *...197 more* | | | | | |
 
@@ -127,7 +127,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_iCAF_to_myCAF` | 0.5977 | -1.0% | 0.99 | OK |
 | `k_myCAF_prolif` | 0.0000 | +42.8% | 0.70 | biased low, underconfident |
 | `k_myCAF_to_iCAF` | 0.8790 | +0.6% | 1.02 | OK |
-| `k_psc_activation_myCAF` | 0.5242 | -1.5% | 0.96 | OK |
+| `k_PSC_to_myCAF` | 0.5242 | -1.5% | 0.96 | OK |
 | `n_IL1` | 0.0000 | -5.3% | 0.70 | biased high, underconfident |
 
 > **Bias**: (mean_rank - expected) / expected. Positive = posterior biased low. **Dispersion**: std(ranks) / std(uniform). >1 = overconfident (too narrow), <1 = underconfident (too wide).
@@ -149,7 +149,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `N_IL2_CD8` | 0.50 | 0.16 | 5.902 | **90%** | 1165 | 1.000 |
 | `n_CD8_clones` | 0.70 | 0.25 | 14.23 | **87%** | 1616 | 1.000 |
 | `k_CCL5_sec_iCAF` | 0.70 | 0.26 | 2.872e-10 | **86%** | 2439 | 1.000 |
-| `k_psc_activation_myCAF` | 1.00 | 0.43 | 0.4517 | **82%** | 4000 | --- |
+| `k_PSC_to_myCAF` | 1.00 | 0.43 | 0.4517 | **82%** | 4000 | --- |
 | `k_col_deg` | 1.20 | 0.54 | 0.004023 | **80%** | 1505 | 1.000 |
 | `k_vas_myCAF_sec` | 1.00 | 0.49 | 0.001423 | **76%** | 3341 | 1.000 |
 | `k_CXCL12_sec_iCAF` | 1.20 | 0.60 | 3.936e-10 | **75%** | 3660 | 1.000 |
@@ -275,7 +275,7 @@ Of **113 PRCC-significant** parameters, **39** have targets (35%).
 | `k_myCAF_death` | death | 1 | CAF_death_rates | #59 |
 | `k_myCAF_prolif` | proliferation | 5 | CAF_prolif_rates | #5 |
 | `k_myCAF_to_iCAF` | rate | 1 |  | #37 |
-| `k_psc_activation_myCAF` | activation | 3 |  | #85 |
+| `k_PSC_to_myCAF` | activation | 3 |  | #85 |
 | `k_vas_myCAF_sec` | secretion | 1 |  | #155 |
 | `n_CD8_clones` | count | 1 |  | #32 |
 | `n_IL1` | count | 2 |  | #40 |

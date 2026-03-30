@@ -92,7 +92,7 @@ Created `core/modules/fibroblast_module_enhanced.m` (375 lines) — pancreatic s
 **New species:** `qPSC` (quiescent), `aPSC` (activated), `ECM`, `PDGF`, `CXCL12`, `IL6`
 
 **PSC dynamics:**
-- Encounter/recruitment of resident qPSCs: `k_psc_encounter * V_T * ((k_psc_const - V_T.qPSC/V_T) / k_psc_const)`
+- Encounter/recruitment of resident qPSCs: `k_CAF_encounter * V_T * ((k_CAF_const - V_T.qPSC/V_T) / k_CAF_const)`
 - Activation (AND logic, both signals required): `k_psc_activation * V_T.qPSC * H_TGFb * H_PDGF`
 - aPSC proliferation (PDGF-driven): `k_apsc_prolif * V_T.aPSC * H_PDGF`
 - Death reactions for both qPSC and aPSC (constitutive + clearance)
@@ -147,7 +147,7 @@ Extended IC preservation to Tregs using an exclusion list approach — species o
 Extended GVAX module with metronomic cyclophosphamide (CY) dosing for selective Treg depletion, supporting the GVAX + CY + nivolumab triple therapy combination. Added CY dosing to `schedule_dosing.m`.
 
 ### GVAX phenomenological calibration (5beca07, Nov 14)
-Calibrated GVAX parameters for triple therapy simulation: adjusted `n_sites_APC`, `K_mig`, `K_T_C`, `ECM_50_T_mot` in parameter files.
+Calibrated GVAX parameters for triple therapy simulation: adjusted `n_sites_APC`, `K_APC_mig`, `K_T_C`, `ECM_50_T_mot` in parameter files.
 
 ### Density-based initial conditions (e8d602c, Dec 16)
 Major rewrite of `core/model_compilation/initial_conditions.m`:
@@ -353,8 +353,8 @@ New parameter: `k_CXCL12_sec_cancer = 5e-11 nM·L/(cell·day)` (~0.5x aPSC per-c
 - `k_GMCSF_mature` — GM-CSF-enhanced APC maturation rate
 
 ### fibroblast_module_enhanced.m
-- `k_psc_encounter` — qPSC encounter/recruitment rate
-- `k_psc_const` — Resident qPSC density constant
+- `k_CAF_encounter` — qPSC encounter/recruitment rate
+- `k_CAF_const` — Resident qPSC density constant
 - `k_psc_activation` — TGFb/PDGF-dependent PSC activation rate
 - `k_apsc_prolif` — aPSC proliferation rate (PDGF-driven)
 - `k_qpsc_death`, `k_apsc_death` — PSC death rates
@@ -425,7 +425,7 @@ Replaced the single `aPSC` (activated pancreatic stellate cell) species with thr
 **Removed** (11 old aPSC params): `k_apsc_prolif`, `k_apsc_death`, `vol_aPSCcell`, `k_ECM_apsc_sec`, `k_CXCL12_sec`, `k_IL6_sec_apsc`, `k_TGFb_sec_apsc`, `k_vas_apsc_sec`, `k_CCL5_sec_apsc`, `k_psc_activation`
 
 **Added** (~22 new params):
-- Activation: `k_psc_activation_myCAF` (0.6), `k_psc_activation_iCAF` (0.4), `k_psc_activation_apCAF` (0.01)
+- Activation: `k_PSC_to_myCAF` (0.6), `k_PSC_to_iCAF` (0.4), `k_PSC_to_apCAF` (0.01)
 - Interconversion: `k_iCAF_to_myCAF` (0.1), `k_myCAF_to_iCAF` (0.05) — TGFb-driven plasticity (Biffi 2019)
 - Proliferation: `k_myCAF_prolif` (0.15), `k_iCAF_prolif` (0.10)
 - Death: `k_iCAF_death` (0.0165), `k_myCAF_death` (0.0165), `k_apCAF_death` (0.025)
@@ -538,7 +538,7 @@ Created `core/modules/NK_module.m` (~100 lines) — antigen-independent innate k
 2. **Peripheral NK turnover**: `V_P.NK -> null` at rate `q_NK_P_in * V_P.NK` (first-order, steady state at NK_P_steady)
 3. **NK recruitment to tumor**: `null -> V_T.NK` at rate `k_NK_rec * V_T * (V_P.NK/(NK_P_steady+cell)) * (1-H_CXCL12_Texcl)` (scaled by peripheral pool, CXCL12 exclusion)
 4. **NK death in tumor**: `V_T.NK -> null` at rate `k_NK_death * V_T.NK`
-5. **NK clearance on tumor eradication**: `V_T.NK -> null` at rate `k_cell_clear * V_T.NK * (Kc_rec/(C_total^2+Kc_rec))`
+5. **NK clearance on tumor eradication**: `V_T.NK -> null` at rate `k_cell_clear * V_T.NK * (K_C2_recruit/(C_total^2+K_C2_recruit))`
 6. **NK killing of C1**: `V_T.C1 -> V_T.C_x` at rate `k_NK_kill * V_T.C1 * V_T.NK/(V_T.NK+K_NK_C*C_total+cell) * (1-H_IL10_NK) * (1-H_TGFb_NK) * (1-H_MDSC)`
 7. **NK-derived IFNg**: `null -> V_T.IFNg` at rate `k_IFNg_NK_sec * V_T.NK * (1-H_TGFb_NK)`
 
@@ -553,7 +553,7 @@ Created `core/modules/NK_module.m` (~100 lines) — antigen-independent innate k
 | `k_NK_rec` | 1e4 | cell/(mL*day) | Yes | ~50x lower than macrophage recruitment |
 | `k_NK_death` | 0.02 | 1/day | Yes | Similar to macrophage turnover |
 | `k_NK_kill` | 0.15 | 1/day | Yes | Lower than M1 phagocytosis (0.33) |
-| `K_NK_C` | 2.0 | dimensionless | Yes | Same as K_Mac_C |
+| `K_NK_C` | 2.0 | dimensionless | Yes | Same as K_M1_phago |
 | `k_IFNg_NK_sec` | 2e-12 | nmol/(cell*day) | Yes | Similar to k_IFNg_Tsec |
 | `IL10_50_NK` | 5.0 | nM | Yes | Moderate IL-10 sensitivity |
 | `TGFb_50_NK` | 0.1 | nM | Yes | High TGFb sensitivity (Viel 2016) |
@@ -566,7 +566,7 @@ Created `core/modules/NK_module.m` (~100 lines) — antigen-independent innate k
 - `NK_density_initial` = 5000 cell/mm^3 (diagnosis state, Lim 2017 PMID: 28424325)
 - Healthy state: 20 cell/mm^3 (set_healthy_populations.m)
 
-**Assembly order**: After macrophage_module, before hypoxia_module. Requires IL-10, TGFb, IFNg species (from Th_module/macrophage_module), H_CXCL12_Texcl (Teff_module placeholder, rule from fibroblast_module — forward reference), H_MDSC (from MDSC_module), C_total/Kc_rec/k_cell_clear (from simbio_init/cancer_module).
+**Assembly order**: After macrophage_module, before hypoxia_module. Requires IL-10, TGFb, IFNg species (from Th_module/macrophage_module), H_CXCL12_Texcl (Teff_module placeholder, rule from fibroblast_module — forward reference), H_MDSC (from MDSC_module), C_total/K_C2_recruit/k_cell_clear (from simbio_init/cancer_module).
 
 **What this does NOT include:**
 - No NKG2D ligand / MHC-I explicit modeling (future work)

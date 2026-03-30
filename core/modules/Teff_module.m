@@ -94,16 +94,16 @@ p = addparameter(model,'k_nCD8_death',params.k_nT_death.Value,'ValueUnits',param
 p.UserData.Source = params.k_nT_death.Notes;
     p.UserData.derivedFrom = params.k_nT_death.derivedFrom;
 
-k_CD8 = addparameter(model,'k_CD8',params.k_Tcell.Value,'ValueUnits',params.k_Tcell.Units, 'Notes', 'Rate of T cell exhaustion by cancer cells ');
-k_CD8.UserData.Source = params.k_Tcell.Notes;
-    k_CD8.UserData.derivedFrom = params.k_Tcell.derivedFrom;
+k_C_CD8_exh = addparameter(model,'k_C_CD8_exh',params.k_Tcell.Value,'ValueUnits',params.k_Tcell.Units, 'Notes', 'Rate of T cell exhaustion by cancer cells ');
+k_C_CD8_exh.UserData.Source = params.k_Tcell.Notes;
+    k_C_CD8_exh.UserData.derivedFrom = params.k_Tcell.derivedFrom;
 k_C_CD8 = addparameter(model,'k_C_CD8',params.k_C_Tcell.Value,'ValueUnits',params.k_C_Tcell.Units, 'Notes', 'Rate of cancer cell death by T cells ');
 k_C_CD8.UserData.Source = params.k_C_Tcell.Notes;
     k_C_CD8.UserData.derivedFrom = params.k_C_Tcell.derivedFrom;
 
-p = addparameter(model,'k_Tcell_col',params.k_Tcell_col.Value,'ValueUnits',params.k_Tcell_col.Units, 'Notes', 'Rate of stiffness-mediated T cell exhaustion');
-p.UserData.Source = params.k_Tcell_col.Notes;
-    p.UserData.derivedFrom = params.k_Tcell_col.derivedFrom;
+p = addparameter(model,'k_stiff_CD8_exh',params.k_stiff_CD8_exh.Value,'ValueUnits',params.k_stiff_CD8_exh.Units, 'Notes', 'Rate of stiffness-mediated T cell exhaustion');
+p.UserData.Source = params.k_stiff_CD8_exh.Notes;
+    p.UserData.derivedFrom = params.k_stiff_CD8_exh.derivedFrom;
 % Baseline exhaustion parameters (chronic antigen exposure)
 p = addparameter(model,'k_CD8_basal_exh',params.k_CD8_basal_exh.Value,'ValueUnits',params.k_CD8_basal_exh.Units, 'Notes', 'Baseline exhaustion rate from chronic TCR stimulation');
 p.UserData.Source = params.k_CD8_basal_exh.Notes;
@@ -121,7 +121,7 @@ p.UserData.Source = params.k_CD8_exh_death.Notes;
 % CXCL12-mediated T cell exclusion (PDAC-specific)
 H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for CXCL12-mediated T cell exclusion');
 
-% k_Treg is already in the model (created by Treg_module)
+% k_Treg_CD8_exh is already in the model (created by Treg_module)
 
 % Antigen Default Hill Function
 p = addparameter(model,['H_' antigen],1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen ' antigen]);
@@ -198,20 +198,20 @@ reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
 
 % T cell clearance upon Ag clearance
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.CD8*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.CD8*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','T cell clearance upon antigen clearance');
 
 % T cell exhaustion from Treg (Treg-mediated suppression -> exhausted phenotype)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_Treg*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)');
+    set(reaction,'ReactionRate','k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)');
     set(reaction,'Notes','T cell exhaustion from Tregs');
 % T cell exhaustion from cancer (PD-1/PD-L1 mediated)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_CD8*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1');
+    set(reaction,'ReactionRate','k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1');
     set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated)');
 % T cell exhaustion from ECM (desmoplasia-induced)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_Tcell_col*V_T.CD8*H_stiff_Texh');
+    set(reaction,'ReactionRate','k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh');
     set(reaction,'Notes','T cell exhaustion from ECM');
 
 % Exhausted T cell death (prevents indefinite accumulation)
@@ -229,7 +229,7 @@ reaction = addreaction(model,'V_P.CD8 -> V_C.CD8');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
 % Central & tumor (with CXCL12-mediated exclusion for PDAC)
 reaction = addreaction(model,'V_C.CD8 -> V_T.CD8');
-    set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + Kc_rec))*(1-H_CXCL12_Texcl)');
+    set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)');
     set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion)');
 % Central & LN
 reaction = addreaction(model,'V_LN.CD8 -> V_C.CD8');

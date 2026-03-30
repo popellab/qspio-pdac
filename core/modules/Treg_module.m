@@ -101,9 +101,9 @@ p = addparameter(model,'f_nTreg',params.f_nTreg.Value,'ValueUnits',params.f_nTre
 p.UserData.Source = params.f_nTreg.Notes;
     p.UserData.derivedFrom = params.f_nTreg.derivedFrom;
 
-k_Treg = addparameter(model,'k_Treg',params.k_Treg.Value,'ValueUnits',params.k_Treg.Units, 'Notes', params.k_Treg.Notes);
-k_Treg.UserData.Source = params.k_Treg.Notes;
-    k_Treg.UserData.derivedFrom = params.k_Treg.derivedFrom;
+k_Treg_CD8_exh = addparameter(model,'k_Treg_CD8_exh',params.k_Treg_CD8_exh.Value,'ValueUnits',params.k_Treg_CD8_exh.Units, 'Notes', params.k_Treg_CD8_exh.Notes);
+k_Treg_CD8_exh.UserData.Source = params.k_Treg_CD8_exh.Notes;
+    k_Treg_CD8_exh.UserData.derivedFrom = params.k_Treg_CD8_exh.derivedFrom;
 
 % Antigen Default Hill Function
 p = addparameter(model,['H_' antigen],1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen' antigen]);
@@ -183,7 +183,7 @@ reaction = addreaction(model,'V_T.Treg -> null');
 
 % T cell clearance upon Ag clearance (only induced Tregs, not nTregs)
 reaction = addreaction(model,'V_T.Treg -> null');
-    set(reaction,'ReactionRate','(1-f_nTreg)*k_cell_clear*V_T.Treg*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','(1-f_nTreg)*k_cell_clear*V_T.Treg*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','Induced Treg clearance upon antigen clearance (nTregs persist)');
 
 % Tumor-local Treg proliferation (PDAC TME-driven)
@@ -202,7 +202,7 @@ reaction = addreaction(model,'V_P.Treg -> V_C.Treg');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
 % Central & tumor
 reaction = addreaction(model,'V_C.Treg -> V_T.Treg');
-    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','T cell transport into the tumor compartment');
 % Central & LN
 reaction = addreaction(model,'V_LN.Treg -> V_C.Treg');

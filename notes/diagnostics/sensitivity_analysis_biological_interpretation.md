@@ -12,7 +12,7 @@ Not just myCAF proliferation and ECM secretion — all three interconversion pat
 
 ### apCAF→Treg induction axis made the cut
 
-`k_apCAF_Treg` (rank 42) and `k_psc_activation_apCAF` (rank 46) are both significant. This is Elyada 2019's mechanism — apCAFs presenting antigen on MHC-II to induce Tregs rather than activate effectors. The fact that it's detectable at diagnosis (no treatment) means it's not just a theoretical add-on — apCAF-driven Treg induction contributes measurably to the baseline immunosuppressive TME.
+`k_apCAF_Treg` (rank 42) and `k_PSC_to_apCAF` (rank 46) are both significant. This is Elyada 2019's mechanism — apCAFs presenting antigen on MHC-II to induce Tregs rather than activate effectors. The fact that it's detectable at diagnosis (no treatment) means it's not just a theoretical add-on — apCAF-driven Treg induction contributes measurably to the baseline immunosuppressive TME.
 
 ### Every step of the CD8 trafficking chain is significant
 

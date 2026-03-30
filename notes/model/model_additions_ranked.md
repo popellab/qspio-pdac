@@ -233,7 +233,7 @@ Split `APC/mAPC` into `cDC1/cDC2` with distinct functions:
 
 ## Rank 6b: IFNg-Driven T Cell Chemotaxis — CXCL9/CXCL10 Loop [IMPLEMENTED]
 
-**What's missing.** T cell recruitment to the tumor is currently driven purely by tumor size (`C_total^2/(C_total^2 + Kc_rec)`) and modulated negatively by CXCL12 exclusion. There is no positive, inflammation-dependent signal for T cell trafficking. In reality, the distinction between "immune-hot" and "immune-cold" tumors — the single most important predictor of immunotherapy response — is largely driven by IFNg-induced chemokines:
+**What's missing.** T cell recruitment to the tumor is currently driven purely by tumor size (`C_total^2/(C_total^2 + K_C2_recruit)`) and modulated negatively by CXCL12 exclusion. There is no positive, inflammation-dependent signal for T cell trafficking. In reality, the distinction between "immune-hot" and "immune-cold" tumors — the single most important predictor of immunotherapy response — is largely driven by IFNg-induced chemokines:
 
 - **CXCL9 (MIG) and CXCL10 (IP-10):** Produced by tumor cells, macrophages, and stromal cells in response to IFNg (via JAK-STAT1). These are the dominant CXCR3 ligands that recruit activated CD8 T cells and NK cells to the tumor.
 - **Positive feedback loop:** T cells → IFNg → CXCL9/10 → CXCR3-mediated T cell recruitment → more T cells → more IFNg. This makes immune infiltration self-reinforcing once it begins.
