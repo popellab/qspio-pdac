@@ -1,0 +1,12 @@
+# Saitakis et al. 2017, Figure 4B
+# TNFa production (ELISA, pg/mL) by CD4+ T lymphoblasts on PA-gels of varying stiffness
+# 24h culture, +aCD3 condition only
+# n_Donors = 10 per condition
+# Error bars are SEM (caption: "Mean values with standard error")
+# Convention: report mean and mean_plus_sem (upper error bar), I will compute SD = SEM * sqrt(n)
+#
+# Read from the +aCD3 panel (right side of Figure 4B)
+stiffness_kPa,mean_TNFa_pg_mL,mean_plus_sem_TNFa_pg_mL
+0.5,,
+6.4,,
+100,,

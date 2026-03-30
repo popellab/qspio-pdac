@@ -46,7 +46,7 @@ TCR_MHC_tot = addparameter(model,'TCR_MHC_tot',0,'ValueUnits',params.TCR_tot.Uni
 % This only works with 1 MHC at the moment
 P_T = ['A_s.' Mp '/' 'n_' Tcell_name '_clones'];
 K_D = ['k_TCR_off/k_TCR_on'];
-addrule(model,['TCR_MHC_tot = 0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot)) '],'repeatedAssignment');
+addrule(model,['TCR_MHC_tot = 0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(max(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot, 0)) )'],'repeatedAssignment');
 % C_T = 0.5*(P_T + T_T + K_D - sqrt((P_T + T_T + K_D)^2 -4*P_T*T_T));
 
 alpha = ['(k_TCR_p /( k_TCR_off + k_TCR_p))'];

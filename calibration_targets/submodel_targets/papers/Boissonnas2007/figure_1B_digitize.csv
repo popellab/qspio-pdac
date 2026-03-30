@@ -1,0 +1,33 @@
+# Boissonnas 2007, Figure 1B
+# OT1-GFP cell density (cells/mm^2) in EG7 and EL4 tumors
+# Scatter plot on LOG scale (y-axis: 10, 100, 1000)
+# Each row = one data point visible in the scatter plot
+# Early phase = day 3-4, Late phase = day 5-6
+# n = 5 independent experiments per condition
+#
+# Instructions: Read each data point from the scatter plot.
+# The y-axis is logarithmic (cells/mm^2). Estimate values carefully.
+# The text confirms: EG7 late = 327 +/- 50 (mean +/- SD)
+#                     EL4 late = 27 +/- 2
+#
+tumor,phase,density_cells_per_mm2
+EG7,Early,
+EG7,Early,
+EG7,Early,
+EG7,Early,
+EG7,Early,
+EG7,Late,
+EG7,Late,
+EG7,Late,
+EG7,Late,
+EG7,Late,
+EL4,Early,
+EL4,Early,
+EL4,Early,
+EL4,Early,
+EL4,Early,
+EL4,Late,
+EL4,Late,
+EL4,Late,
+EL4,Late,
+EL4,Late,

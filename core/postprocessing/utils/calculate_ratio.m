@@ -102,11 +102,10 @@ for i = 1:n_PSA
     % Calculate fibroblast density and fibrotic region
     [~,Fib,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.Fib']);
     [~,CAF,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.CAF']);
-    [~,ECM,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.ECM']);
-    [~,ECM_level,~] = selectbyname(simDataPSA(index(i)).simData, 'ECM_level');
-    % ECM * 1e-9 M/nanomolarity * MW(3e5 g/mole) * VT / (2g/cm^3) * 1000cm^3/L
-    ECM_density = ECM_level;
-    fibrotic_fraction = (ECM*1e-9*3e5./1.2+Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
+    [~,col_mass,~] = selectbyname(simDataPSA(index(i)).simData, ['V_T.collagen']);
+    [~,phi_col,~] = selectbyname(simDataPSA(index(i)).simData, 'phi_collagen');
+    col_conc = col_mass ./ V_T;  % collagen concentration (mg/mL)
+    fibrotic_fraction = (col_mass*1e-9*3e5./1.2+Fib*1.6e-9 + CAF*2.4e-9) ./ V_T;
     %disp(fibrotic_fraction(0));
     Fibroblast_density = Fib./ V_T;
     CAF_density = CAF./V_T;
@@ -157,8 +156,8 @@ for i = 1:n_PSA
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , M_ratio];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'fibrotic_fraction'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , fibrotic_fraction];
-    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'ECM_density'}];
-    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , ECM_density];
+    simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'collagen_conc'}];
+    simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , col_conc];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'Fibroblast_density'}];
     simDataPSAout(index(i)).simData.Data      = [simDataPSAout(index(i)).simData.Data     , Fibroblast_density];
     simDataPSAout(index(i)).simData.DataNames = [simDataPSAout(index(i)).simData.DataNames; {'CAF_density'}];

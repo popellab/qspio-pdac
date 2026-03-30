@@ -1,0 +1,15 @@
+# Chang & Lin 2025, Figure 3C
+# YAP nuclear/cytoplasmic ratio in CAF3 cells on PEG hydrogels of varying stiffness
+# D7 time point only (quasi-equilibrium)
+# Stiffness reported as storage modulus G' (kPa); convert to Young's modulus E = 3*G' for model
+# Error bars are SEM (Methods section). n = 4 per condition (2 ROIs x 2 gels)
+#
+# Four conditions: Soft (G'~1 kPa), Medium (G'~5 kPa), Stiff (G'~17 kPa), Glass (G'>>GPa)
+# Use WebPlotDigitizer on the D7 bars (rightmost bar in each stiffness group)
+# Report individual dots if visible, otherwise mean and mean_plus_sem
+#
+# Digitize the D7 bar for each stiffness condition:
+condition,G_prime_kPa,mean_YAP_nuc_cyt,mean_plus_sem_YAP_nuc_cyt
+Soft,1,,
+Medium,5,,
+Stiff,17,,

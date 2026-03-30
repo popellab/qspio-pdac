@@ -1,5 +1,11 @@
 # Python requirements for QSPIO-PDAC project
 
+# QSP HPC Tools (simulation pooling and HPC job management)
+qsp-hpc-tools>=0.1.0
+
+# QSP SBI (Simulation-Based Inference tools and diagnostics)
+qsp-sbi>=0.1.0
+
 # Parameter JSON generation
 PyYAML>=6.0
 
@@ -13,6 +19,9 @@ openpyxl>=3.0.0
 
 # OpenAI API for LLM batch processing
 openai>=1.0.0
+
+# Sensitivity analysis
+SALib>=1.4.0
 
 # Simulation-Based Inference (SBI) and deep learning
 torch>=2.0.0

@@ -10,11 +10,11 @@ QSPIO PDAC is a quantitative systems pharmacology (QSP) modeling framework speci
 
 ### Testing
 ```bash
-# Run MATLAB test suite
-matlab -batch "run_tests"
-
 # Run Python tests (use .venv)
-.venv/bin/python tests/test_qsp_simulator.py
+.venv/bin/pytest tests/
+
+# Run slow tests (includes MATLAB simulations)
+.venv/bin/pytest tests/ -m slow
 ```
 
 ### Setup
@@ -32,48 +32,73 @@ source .venv/bin/activate  # Activate virtual environment
 ## Project Structure
 
 - `core/` - Core MATLAB functionality (shared framework)
-  - `modules/` - SimBiology model modules for different therapies
+  - `modules/` - SimBiology model modules for different therapies (including GVAX)
   - `visualization/` - Plotting and analysis functions
   - `postprocessing/` - Analysis workflows
   - `model_compilation/` - Model compilation utilities
   - `utils/` - Helper functions
-- `projects/` - Cancer-specific implementations
-  - `pdac_2025/` - PDAC-specific models and analysis
-    - `parameters/` - PDAC-specific parameter files
-    - `batch_jobs/` - SSH cluster processing workflows
-    - Main analysis scripts (PSA, visualization, validation)
-- `metadata/` - Reusable utilities for metadata and workflows
-  - Python utilities for SBI workflows
-  - MATLAB utilities for parameter management
-  - Prior generation and loading functions
-- `tests/` - Test suite
-- `startup.m` - Environment setup
-- `run_tests.m` - Test runner
+- `scripts/` - PDAC analysis scripts
+  - PSA analysis scripts (PSA_script_PDAC.m, PSA_visualize_results.m, PSA_analyze_patients.m)
+  - Model validation scripts (single_patient_validation.m)
+  - Module testing scripts (test_*.m)
+  - Main model file (immune_oncology_model_PDAC.m)
+- `workflows/` - Python SBI/inference workflows
+  - sbi_workflow.py - Single-scenario SBI workflow (with PRCC tier filtering)
+  - multi_scenario_sbi_workflow.py - Multi-scenario SBI workflow
+  - sequential_sbi_workflow.py - SNPE-C multi-round focused inference
+  - hierarchical_sbi_workflow.py - Hierarchical SBI for virtual patient generation
+  - prcc_sensitivity.py - PRCC sensitivity analysis (parameter ranking)
+  - npe_capacity_sweep.py - NSF architecture search for NPE diagnostics
+  - ablation_study.py - Noise vs parameter count ablation
+- `parameters/` - PDAC-specific parameter files
+- `scenarios/` - Treatment scenario YAML configurations
+- `calibration_targets/` - Extracted calibration target YAMLs organized by scenario
+  - `baseline_no_treatment/` - Diagnosis-state TME targets (23 targets)
+  - `gvax_nivo_neoadjuvant/` - GVAX+nivo treatment response targets (10 targets)
+  - `gvax_neoadjuvant/` - GVAX monotherapy targets (6 targets)
+  - `clinical_progression/` - Clinical outcome targets (1 target)
+  - `submodel_targets/` - SubmodelTarget YAMLs constraining individual QSP parameters (44 targets across fibroblast, macrophage, T cell, ECM, and cytokine modules)
+  - `reference_values.yaml` - Shared physical constants for unit conversions
+- `batch_jobs/` - SSH cluster processing workflows
+- `tests/qualitative_bounds.py` - Pydantic model, loader, provenance validation (DOI/PMID), and snapshot bounds checker for qualitative bounds
+- `notes/` - Working notes and planning documents
+- `presentations/` - Marp markdown slides (build with `npx @marp-team/marp-cli --no-stdin`)
+- `tests/` - Python test suite (pytest)
+- `startup.m` - MATLAB environment setup
 
 ## Common Development Tasks
 
 ### PDAC-Specific Model Development
-1. Modify PDAC parameters in `projects/pdac_2025/parameters/`
-2. Update PDAC model configuration in `immune_oncology_model_PDAC.m`
-3. Test changes with `single_patient_validation.m`
-4. Run population analysis with `PSA_script_PDAC.m`
+1. Modify PDAC parameters in `parameters/`
+2. Update PDAC model configuration in `scripts/immune_oncology_model_PDAC.m`
+3. Test changes with `scripts/single_patient_validation.m`
+4. Run population analysis with `scripts/PSA_script_PDAC.m`
 
 ### Adding New Therapy Modules
-1. Create new module in `core/modules/` or extend existing PDAC modules
-2. Update `projects/pdac_2025/gvax_module.m` for PDAC-specific implementations
+1. Create new module in `core/modules/`
+2. Update `core/modules/gvax_module.m` for PDAC-specific implementations
 3. Follow existing module naming conventions
-4. Add appropriate tests in `projects/pdac_2025/test_*.m`
+4. Add appropriate tests in `scripts/test_*.m`
+5. Document mechanism in `notes/model/pdac_changelog.md`
+
+### Adding New Mechanistic Modules
+When adding new biological mechanisms (e.g., chemokine pathways, cell recruitment):
+1. Create module in `core/modules/` (e.g., `CCL5_Treg_module.m`)
+2. Add parameters to `parameters/parameters_PDAC.m` with `.derivedFrom = {}`
+3. Add module call in `scripts/immune_oncology_model_PDAC.m`
+4. Add parameters to priors CSV if they should be varied in SBI
+5. Document in `notes/model/pdac_changelog.md` with literature references
 
 ### Extending PDAC Analysis
 - Add visualization functions in `core/visualization/`
-- Implement PDAC-specific analysis in `projects/pdac_2025/PSA_*.m`
+- Implement PDAC-specific analysis scripts in `scripts/PSA_*.m`
 - Create utility functions in `core/utils/`
-- Update batch processing workflows in `projects/pdac_2025/batch_jobs/`
+- Update batch processing workflows in `batch_jobs/`
 
 ### Visualization and Analysis
 - Core plotting functions in `core/visualization/`
-- PDAC-specific visualizations in `projects/pdac_2025/PSA_visualize_results.m`
-- Patient trajectory analysis in `projects/pdac_2025/PSA_analyze_patients.m`
+- PDAC-specific visualizations in `scripts/PSA_visualize_results.m`
+- Patient trajectory analysis in `scripts/PSA_analyze_patients.m`
 - RECIST response evaluation tools
 - Survival analysis capabilities
 
@@ -86,7 +111,7 @@ source .venv/bin/activate  # Activate virtual environment
 - Design for reusability across cancer types
 
 ### Testing
-- Run `run_tests` before committing changes
+- Run `pytest tests/` before committing changes
 - Test module integration with core framework
 - Verify compatibility with existing modules
 
@@ -96,21 +121,61 @@ source .venv/bin/activate  # Activate virtual environment
 - Document module interfaces and dependencies
 - Ensure compatibility with existing PDAC parameters
 
+### Module Assembly Caveats
+The macrophage module (`macrophage_module.m`) modifies reactions from earlier modules at assembly time:
+- **Appends** `*H_IL10` to Treg-mediated CD8 exhaustion reaction rate
+- Creates IL-12, IL-10, IFNg species and Hill functions used by APC_module's maturation formula
+
+The APC module (`APC_module.m`) splits dendritic cells into two subtypes: **cDC1** (BATF3+, cross-presenting, primes CD8 via MHC-I) and **cDC2** (IRF4+, MHC-II presenting, primes CD4 Th/Treg). Species: `cDC1`, `cDC2`, `mcDC1`, `mcDC2` in both V_T and V_LN (8 total). Homeostatic densities are **independently parameterized** per subtype and compartment (`APC0_cDC1_T`, `APC0_cDC2_T`, `APC0_cDC1_LN`, `APC0_cDC2_LN`) — the old `f_cDC1 × APC0_T` parameterization was replaced because the locked ratio prevented SBI from matching both densities simultaneously (LOO D² dominated by the cDC1/cDC2 pair). Hill function routing: `H_mAPC` uses `V_LN.mcDC1` (CD8 priming), `H_APC_Treg` and `H_APC_Th` use `V_LN.mcDC2` (Treg/Th priming). Both CD4 Hill functions use `V_LN.nCD4` (shared naive CD4+ pool) and `n_CD4_clones` (self-antigen clone diversity) in their denominators. GVAX-matured APCs route to `V_LN.mcDC2` (GM-CSF recruits cDC2/moDCs). Aggregate alias rules (`APC_total_T`, `mAPC_total_T`, `mAPC_total_LN`) sum subtypes for backward compatibility. IL-12 secretion uses `V_T.mcDC1` (not total mAPC). Antigen uptake uses `APC_total_T` (all immature DCs).
+
+APC maturation logic (DAMP+IL-12 OR, IL-10+TGFb inhibition) is self-contained in `APC_module.m` with subtype-specific rates (`k_APC_mat_cDC1`, `k_APC_mat_cDC2`). The macrophage module provides the cytokine Hill functions (`H_IL12`, `H_IL10`) that appear in both cDC1 and cDC2 maturation rate expressions, but does not modify them.
+
+The APC module uses `H_pore_APC` (pore-size-based APC exclusion) defined in `fibroblast_module_enhanced.m`. Since APC_module is called before fibroblast_module_enhanced in model assembly, this is a forward reference resolved at simulation time by SimBiology.
+
+The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtypes: `iCAF` (inflammatory, secretes IL-6/CCL5), `myCAF` (myofibroblastic, secretes collagen/CXCL12/TGFb/VEGF), and `apCAF` (antigen-presenting, sequesters P1 and induces Tregs). The old single `aPSC` species no longer exists. CCL5 secretion by CAFs is handled in the fibroblast module (not CCL5_Treg_module). The module tracks `V_T.collagen` (mass in mg) and derives `phi_collagen = V_T.collagen / (V_T × rho_collagen)` — the collagen volume fraction (dimensionless, 0–1). `phi_collagen` is the primary input for all ECM-dependent Hill functions. The volume rule appends `+V_T.collagen/rho_collagen` to V_T, creating a self-limiting ceiling as collagen fills the available volume. Secretion saturation uses `(1 - phi_collagen)` which engages as collagen approaches physical packing limits. See `notes/model/ecm_formulation_review.md` for the full ECM module design rationale.
+
+**IL-1 / iCAF mechanism:** `V_T.IL1` (IL-1alpha, nM) is secreted by cancer cells and drives iCAF formation via `H_IL1_eff = IL1 / (IL1_50 * (1 + TGFb/TGFb_50_IL1R1) + IL1)`. TGFb antagonizes IL-1 signaling by shifting the effective EC50 rightward (IL-1R1 downregulation), not by directly suppressing the iCAF program. This replaces the old `(1-H_TGFb)` proxy which was mechanistically incorrect. The fibroblast module uses three separate TGFb EC50s: `TGFb_50_CAF_act` (activation/interconversion), `TGFb_50_col_sec` (collagen secretion), `TGFb_50_IL1R1` (IL-1R1 repression) — no remaining generic `TGFb_50` references.
+
+**CAF clearance and stiffness niche:** Activated CAF (iCAF/myCAF/apCAF) tumor-eradication clearance is modulated by `(1 - H_stiff_fib)` — stiff ECM suppresses clearance, allowing fibrotic scar persistence post-therapy. This is consistent with `K_stiff_niche × H_stiff_fib` in the carrying capacity.
+
+**ECM-derived quantities** (all defined in `fibroblast_module_enhanced.m`):
+- `d_pore = d_pore_ref × (phi_col_ref / phi_collagen)^0.5` — pore size between collagen fibers (μm)
+- `stiffness = E_ref × (phi_collagen / phi_col_ref)^n_stiff` — tissue stiffness (dimensionless, kPa-scaled)
+- `H_pore_T`, `H_pore_APC` — pore-size-based immune cell exclusion (replaces old H_ECM_T_mot, H_ECM_APC_mig)
+- `H_stiff_Texh` — stiffness-mediated T cell exhaustion (replaces old H_ECM_T_exh)
+- `H_stiff_fib` — stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)
+
+**CAF carrying capacity** has two terms: `f_stroma_max × C_total` (cancer paracrine) + `K_stiff_niche × H_stiff_fib` (stiffness-dependent niche). The stiffness term allows CAFs to persist in stiff ECM even without cancer cells (post-therapy fibrotic scar). Collagen degradation includes both constitutive (`k_col_deg`) and immune-dependent (`k_MMP_M1 × V_T.Mac_M1 / V_T`) terms, enabling therapy-induced stroma remodeling.
+
+The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
+
+The antigen release function (`antigen_rate.m`) searches for killing reactions by string-matching parameter names in reaction rates. If killing parameters are renamed, the search string must be updated or the killing-dependent antigen release term silently evaluates to zero.
+
+**Scenario YAML requirements**: All scenario YAMLs that simulate from diagnosis must include `initialization_function: 'evolve_to_diagnosis'` in their `sim_config` section. Without this, `batch_worker.m` starts from default initial conditions (C1=1 cell) instead of diagnosis state, producing near-zero values. The `evolve_to_diagnosis` function evolves the model from healthy state to a target tumor diameter (extracted from the variant's `initial_tumour_diameter` parameter).
+
+**Test statistics function signature**: All test statistics in `scenarios/test_statistics/*.csv` must use the 3-argument Pint-aware signature: `compute_test_statistic(time, species_dict, ureg)`. The `species_dict` values are Pint Quantities with units from `batch_jobs/input_data/species_units.json`. Functions returning dimensionless values should return `value * ureg.dimensionless`. The old 2-argument signature `(time, species_dict)` without Pint will silently produce NaN.
+
+**Calibration target `index_values` for temporal observables**: When a calibration target YAML has empty `index_values`, the wrapper in `yaml_loader.py` defaults `_target_t = 0.0`, evaluating the observable at t=0 (initial conditions) instead of the intended time point. For any treatment scenario where observables measure post-treatment endpoints (e.g., day 21 mIHC), `index_values` MUST be populated (e.g., `index_values: [21.0]`, `index_unit: day`, `index_type: time`). Missing this causes treatment observables to silently return diagnosis-state values.
+
+See `notes/model/model_additions_ranked.md` (Implementation Audit section) for full details.
+
+See `notes/calibration/calibration_strategy.md` for calibration workflow, target coverage analysis, and priority targets to add. See `notes/calibration/fibroblast_param_audit.md` for fibroblast module parameter coverage. See `notes/calibration/calibration_sufficiency_analysis.md` for calibration norms benchmarking (vs published QSP-IO models), submodel target selection rationale, and audit of `to-review/` old-schema targets.
+
 ## PDAC Model Integration
 
 ### Running PDAC Analysis
 ```matlab
 % Full population analysis (50 patients)
-PSA_script_PDAC
+run scripts/PSA_script_PDAC
 
 % Single patient validation
-single_patient_validation
+run scripts/single_patient_validation
 
 % Create comprehensive visualizations
-PSA_visualize_results
+run scripts/PSA_visualize_results
 
 % Analyze individual patient trajectories
-PSA_analyze_patients
+run scripts/PSA_analyze_patients
 ```
 
 ### PDAC Module Types
@@ -121,44 +186,124 @@ PSA_analyze_patients
 
 ## Useful File Patterns
 
-### PDAC-Specific Files
-- `projects/pdac_2025/PSA_*.m` - PDAC population analysis scripts
-- `projects/pdac_2025/*_module.m` - PDAC-specific therapy modules
-- `projects/pdac_2025/parameters/*.m` - PDAC parameter files
-- `projects/pdac_2025/test_*.m` - PDAC module testing scripts
-- `projects/pdac_2025/single_patient_validation.m` - Individual patient validation
+### PDAC Analysis Scripts
+- `scripts/PSA_*.m` - PDAC population analysis scripts
+- `scripts/test_*.m` - PDAC module testing scripts
+- `scripts/single_patient_validation.m` - Individual patient validation
+- `scripts/immune_oncology_model_PDAC.m` - Main PDAC model file
+- `scripts/debug_*.m` - Debugging and visualization scripts
+
+### Therapy Modules
+- `core/modules/*_module.m` - Therapy-specific modules (GVAX, checkpoint inhibitors, etc.)
+
+### Python Workflows
+- `workflows/sbi_workflow.py` - Multi-scenario joint SBI workflow (with PRCC tier filtering)
+- `workflows/multi_scenario_sbi_workflow.py` - Legacy multi-scenario SBI workflow (superseded by sbi_workflow.py)
+- `workflows/sequential_sbi_workflow.py` - SNPE-C multi-round focused inference
+- `workflows/hierarchical_sbi_workflow.py` - Hierarchical SBI (infer population μ + ω)
+- `workflows/prcc_sensitivity.py` - PRCC sensitivity analysis → `results/prcc_sensitivity/`
+- `workflows/npe_capacity_sweep.py` - NSF architecture search → `figures/npe_capacity_sweep/`
+- `workflows/ablation_study.py` - Noise vs parameter count ablation
+
+### Configuration Files
+- `parameters/*.m` - PDAC parameter files
+- `parameters/pdac_priors.csv` - Base prior distributions for SBI (read-only master — matches `parameters_PDAC.m` defaults; submodel target posteriors are composed at runtime, not baked in)
+- `calibration_targets/reference_values.yaml` - Shared physical constants (cell diameters, molecular weights, tissue densities) for calibration target unit conversions
+- `calibration_targets/submodel_targets/*.yaml` - SubmodelTarget YAMLs (44 targets) constraining individual QSP parameters via in vitro/ex vivo data. Covers fibroblast/ECM (24), macrophage (4), T cell trafficking (1), IL-2 division destiny (1), cytokine EC50s (5), and others
+- `calibration_targets/submodel_targets/parameter_groups.yaml` - Hierarchical parameter groups for partial pooling in Bayesian inference (7 groups, 21 params). Groups of related parameters (e.g., CAF subtype death rates) share a latent base rate with per-member deviations. Members with submodel target data get pulled by observations; members without data shrink toward the group mean. `base_prior` is optional — when omitted, derived at runtime from CSV priors (recommended to avoid duplication).
+- `notes/calibration/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
+- `tests/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
+- `scenarios/*.yaml` - Treatment scenario configurations
+  - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
+  - `gvax_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX monotherapy (stop_time=21, evolve_to_diagnosis)
+  - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
+  - `clinical_progression.yaml` - 90-day progression for clinical outcome calibration
+- `batch_jobs/input_data/species_units.json` - Species-to-unit mapping for Pint conversions in test statistics
 
 ### Core Framework Files
-- `*_module.m` - Therapy-specific modules in `core/modules/`
 - `PSA_*.m` - Analysis functions in `core/postprocessing/` and `core/visualization/`
 - `*_plot*.m` - Visualization functions in `core/visualization/`
 - `simbio_*.m` - Model compilation utilities
-
-### Core Functions
 - `startup.m` - Environment configuration
-- `run_tests.m` - Test suite runner
 - Functions in `core/utils/` - General utilities
 
 ## PDAC-Specific Workflows
 
 ### Parameter Sensitivity Analysis
-1. Configure parameters in `projects/pdac_2025/parameters/PSA_param_in_PDAC.m`
-2. Run analysis with `projects/pdac_2025/PSA_script_PDAC.m`
-3. Visualize results with `projects/pdac_2025/PSA_visualize_results.m`
-4. Analyze patient trajectories with `projects/pdac_2025/PSA_analyze_patients.m`
+1. Configure parameters in `parameters/PSA_param_in_PDAC.m`
+2. Run analysis with `scripts/PSA_script_PDAC.m`
+3. Visualize results with `scripts/PSA_visualize_results.m`
+4. Analyze patient trajectories with `scripts/PSA_analyze_patients.m`
 
 ### Batch Processing
-- SSH cluster integration in `projects/pdac_2025/batch_jobs/`
+- SSH cluster integration in `batch_jobs/`
 - Input chunking for parallel processing
 - Job script generation and management
 - Output aggregation and analysis
 
 ### Simulation-Based Inference (SBI)
-1. Generate prior distributions: `python metadata/generate_sbi_priors.py`
-2. Configure workflow in `projects/pdac_2025/sbi_workflow.py` or `bayesflow_workflow.py`
-3. Run SBI training: `python projects/pdac_2025/sbi_workflow.py`
-4. Uses `metadata/qsp_simulator.py` to interface Python SBI with MATLAB QSP models
-5. Leverages `metadata/run_sbi_prior_simulations.m` for batch simulation execution
+1. Configure scenarios in `workflows/sbi_workflow.py` (SCENARIOS dict maps scenario names → calibration target directories)
+2. Run SBI training: `python workflows/sbi_workflow.py`
+3. Simulation and prior management provided by the `maple` package
+6. Multi-scenario: simulates each scenario with the same theta draws (via `cache_sampling_seed`), applies joint NaN filter, then concatenates transformed observables for NPE training
+
+**PRCC tier filtering**: `sbi_workflow.py` supports PRCC-based parameter subsetting via `PRCC_TIER` config (1=top 30, 2=top 70, 3=all 112 significant, None=all 194). PRCC rankings from `results/prcc_sensitivity/aggregate_parameter_ranking.csv` (generated by `workflows/prcc_sensitivity.py`). The simulator still runs with all parameters from the pool — theta columns are subsetted for NPE training, and posterior predictive simulations embed the subset back into the full parameter space (non-selected params filled from prior). An NPE capacity sweep (`workflows/npe_capacity_sweep.py`) showed R² is flat across 15× NN capacity range, confirming the bottleneck is parameter degeneracy (correlated effects on shared observables), not network expressivity.
+
+**Observation noise injection**: The SBI workflow adds per-observable measurement noise to training data via `add_observation_noise()` (from `qsp-sbi`). For each observable, the function auto-selects lognormal (multiplicative) or Gaussian (additive) noise based on CI95 asymmetry from calibration target YAMLs. This teaches the NPE that observations are noisy measurements, so targets with wide CIs constrain posteriors less than precise ones. Noise is only applied to training data; test data and coverage checks use raw simulator outputs.
+
+### Calibration Targets
+Calibration targets are extracted via `maple` with full provenance (DOI, value_snippet, experimental context). Two types:
+- **CalibrationTarget**: Full-model observables (IHC densities, cytokine concentrations, clinical outcomes)
+- **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
+
+**Deferred cytokine targets:** `notes/calibration/pdac_cytokine_chemokine_targets.csv` (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets.
+
+**Extraction workflow:**
+1. Prepare calibration target input CSVs
+2. Run `qsp-extract` from `maple` with `--output-dir` pointing to this repo
+3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
+4. Approved targets are moved to `calibration_targets/` for SBI calibration
+
+**Manual targets from qualitative bounds:** 8 calibration targets in `calibration_targets/baseline_no_treatment/` were manually created from qualitative bounds sources (tagged `from-qualitative-bound`). These use the same `CalibrationTarget` schema but have `extraction_method: manual` and derive distributions from reported mean±SD or median(IQR). See `notes/calibration/qual_bounds_to_cal_targets_progress.md` for provenance details.
+
+**Validator gotcha — keep inputs in paper units:** The `CalibrationTarget` validator checks that each input's `value` appears in its `value_snippet`. When unit conversion is needed (e.g., nmol/mg → µM, mm → cm), keep inputs in original paper units and convert in `distribution_code`. Otherwise validation fails because the converted value doesn't match the snippet.
+
+**Legacy test statistics:** The old CSVs in `scenarios/test_statistics/` (now deleted) had unverified provenance and have been replaced by properly extracted calibration targets in `calibration_targets/`.
+
+See `notes/calibration/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
+
+**YAML Schema:**
+- `parameters`: Root-level field listing QSP model parameters constrained by this target
+- `submodel`: Optional ODE specification for submodel-based calibration
+- `empirical_data`: Observed data with median, CI95, units
+
+**Two calibration modes:**
+1. **Submodel mode** (`submodel.code` present): ODE-based calibration where parameters influence simulated dynamics
+2. **Direct mode** (no `submodel.code`): Empirical data directly constrains parameter values (e.g., EC50 measurements)
+
+### Qualitative Bounds
+
+Qualitative bounds (`tests/qualitative_bounds.yaml`) encode literature-backed thresholds and ranges that the model must satisfy structurally. These are "sanity checks" — if the model violates any, no amount of SBI calibration will fix it.
+
+**Schema** (`tests/qualitative_bounds.py`):
+- `bound_id`: Unique identifier (e.g., `cd8_exhaustion_fraction_min_diagnosis`)
+- `lower`/`upper`: Inclusive bounds (at least one required)
+- `units`: Pint-parseable (e.g., `mmHg`, `dimensionless`, `uM`)
+- `rationale`: Why this value/range was chosen
+- `evidence_snippet`: Required verbatim quote from source supporting the threshold
+- `pmid`: PubMed ID (fallback when DOI is null for pre-DOI-era journals)
+- `primary_data_source`: Source provenance (same schema as calibration targets)
+- `category`: One of `baseline_tme`, `clinical_range`, `cell_composition`, `temporal_dynamics`, `treatment_response`
+
+**Provenance validation** (`validate_provenance()`): DOI-first via CrossRef, PMID-fallback via NCBI E-utilities, warning if neither. Checks year and first-author fuzzy match.
+
+**Snapshot bounds checker** (`check_snapshot_bounds()`, `is_valid_snapshot()`, `filter_valid_snapshots()`): 14 of 20 bounds can be evaluated from a single species dict (endpoint values at diagnosis). The `SNAPSHOT_OBSERVABLES` registry maps `bound_id` → compute function. The remaining 6 bounds require temporal/perturbation data and are only checked in the MATLAB-driven test suite. These snapshot checker functions are primarily used in tests for structural model validation during development; the same literature evidence may also be expressed as calibration targets for SBI.
+
+**Testing**:
+- `tests/test_qualitative_bounds.py` — fast schema, snapshot checker, DOI and PMID validation tests
+- `tests/scenarios/test_qualitative_behaviors.py` — ~85 tests: behavior tests pull thresholds from the YAML (not hardcoded) via `load_bounds()`, plus snapshot checker regression tests
+
+**Current coverage**: 20 bounds across 5 categories, all with evidence snippets and provenance.
 
 ### Simulation Pooling for SBI/BayesFlow
 
@@ -167,7 +312,7 @@ The repository implements simulation pooling to accumulate and reuse expensive Q
 #### Architecture
 
 ```
-projects/pdac_2025/cache/sbi_simulations/
+cache/sbi_simulations/
 └── {model_version}_{config_hash}/
     ├── manifest.json          # Pool metadata + batch registry
     ├── batch_YYYYMMDD_HHMMSS_Nsims_seedN.mat
@@ -203,14 +348,14 @@ NUM_TOTAL_SIMULATIONS = 5000  # Will accumulate/reuse from pool
 **Running workflows:**
 ```bash
 # First run: generates 2000 new simulations
-python projects/pdac_2025/bayesflow_workflow.py
+python workflows/sbi_workflow.py
 
 # Second run with same version: reuses all 2000 simulations
-python projects/pdac_2025/bayesflow_workflow.py
+python workflows/sbi_workflow.py
 
 # Third run requesting more: reuses 2000, generates 3000 new
 # (Edit NUM_TOTAL_SIMULATIONS = 5000 first)
-python projects/pdac_2025/bayesflow_workflow.py
+python workflows/sbi_workflow.py
 ```
 
 #### How It Works
@@ -234,7 +379,8 @@ python projects/pdac_2025/bayesflow_workflow.py
 
 #### Implementation Files
 
-- `metadata/simulation/simulation_pool.py` - Core pool management class
-- `metadata/simulation/qsp_simulator.py` - Simulator with pool integration
-- `projects/pdac_2025/bayesflow_workflow.py` - Example workflow with pooling
-- `projects/pdac_2025/sbi_workflow.py` - Example workflow with pooling
+- Simulation pooling and QSP simulator provided by the `maple` package
+- `workflows/sbi_workflow.py` - Single-scenario SBI workflow with pooling
+- `workflows/multi_scenario_sbi_workflow.py` - Multi-scenario SBI workflow with pooling
+
+**Posterior predictive caching**: `simulate_with_parameters()` also caches results in suffix pools keyed by a hash of the theta matrix (`posterior_predictive_{hash}`). Repeated calls with the same posterior draws hit the cache instantly, avoiding redundant MATLAB runs during iterative development.

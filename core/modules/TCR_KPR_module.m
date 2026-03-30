@@ -46,7 +46,7 @@ pTCR_MHC_tot = addparameter(model,'pTCR_MHC_tot',0,'ValueUnits',params.TCR_tot.U
 % This only works with 1 MHC at the moment
 % Map T-cell names to correct clone parameter names
 if strcmp(Tcell_name, 'T0')
-    clone_param = 'n_Treg_clones';
+    clone_param = 'n_CD4_clones';
 elseif strcmp(Tcell_name, 'T1')
     clone_param = 'n_CD8_clones';
 else
@@ -54,7 +54,7 @@ else
 end
 P_T = ['A_s.' Mp '/' clone_param];
 K_D = ['k_TCR_off/k_TCR_on'];
-C_T   = ['(0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot)) )'];
+C_T   = ['(0.5 * (' P_T ' + TCR_tot + ' K_D ' - TCR_tot * sqrt(max(( (' P_T ' + TCR_tot + ' K_D ')/TCR_tot)^2 - 4*' P_T '/TCR_tot, 0)) ))'];
 alpha = ['(k_TCR_p /( k_TCR_off + k_TCR_p))'];
 beta  = ['k_TCR_off /( k_TCR_off + phi_TCR)'];
 

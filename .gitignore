@@ -3,6 +3,7 @@
 *.asv
 startup.m
 *.mat
+.sim_outputs.json
 
 # Python virtual environment
 venv/
@@ -42,35 +43,40 @@ sources
 *.fdb_latexmk
 *.synctex.gz
 
-# PSA cache and temporary files
-projects/*/cache/
-projects/*/slurm_jobs/
-projects/*/batch_jobs/
-
-# LLM extracted parameters (working directory)
-to-review/
-
-# Sensitive configuration files
-**/batch_credentials.yaml
-**/slurm_config.yaml
-
-# Parameter extraction workflow files (working copies)
-parameters/parameter_description.md
-parameters/model_context.md
-parameters/current_study_files
-
-parameters/**/parameter_description.md
-parameters/**/model_context.md
-
 scratch
+batch_jobs
+cache
 
 sbi-logs
+morris-cache
+results/
 
-# Generated figures
+# Generated figures and slide previews
 figures/
 **/figures/
+presentations/slide_previews/
 
-# Model-specific context files (use .template files instead)
-metadata/model/model_context.txt
+# Quarto rendering artifacts
+**/libs/bootstrap/
+**/libs/clipboard/
+**/libs/quarto-html/
 
 .coverage
+.qsp-hpc/
+model_catalog.txt
+workflows/local_test.py
+
+validation-outputs
+notes/priors/
+metadata-storage/to-review/
+
+jobs
+to-review
+
+.mcp.json
+
+# Submodel comparison cache
+calibration_targets/submodel_targets/.compare_cache/
+
+# Office temp files
+~$*

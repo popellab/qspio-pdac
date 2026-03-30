@@ -1,0 +1,9 @@
+day,condition,asma_pct_mean,asma_pct_mean_minus_sd
+4,control,15,6
+7,control,18,17
+11,control,23,19
+16,control,45,38
+4,TGFb1_1ngml,36,42
+7,TGFb1_1ngml,50,57
+11,TGFb1_1ngml,80,83
+16,TGFb1_1ngml,85,90

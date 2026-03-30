@@ -106,9 +106,9 @@ catch
     first_call = false;
 end
 
-if ~isempty(sbioselect(model, 'Name', 'c_vas'))
+if ~isempty(sbioselect(model, 'Name', 'VEGF'))
     % Secretion of angiogenic factor
-    reaction = addreaction(model,'null -> V_T.c_vas');
+    reaction = addreaction(model,'null -> V_T.VEGF');
         set(reaction,'ReactionRate','k_vas_Msec*V_T.Mac_M2');
         set(reaction,'Notes','Secretion of angiogenic factor by macrophage in tumor');
 end
@@ -136,8 +136,8 @@ reaction = addreaction(model,'V_T.Mac_M2 -> null');
 
 % Secretion of IL-12 by mAPC in the tumor
 reaction = addreaction(model,'null -> V_T.IL12');
-    set(reaction,'ReactionRate','k_IL12_sec*V_T.mAPC');
-    set(reaction,'Notes','Secretion of IL-12 by APC in the tumor');
+    set(reaction,'ReactionRate','k_IL12_sec*V_T.mcDC1');
+    set(reaction,'Notes','Secretion of IL-12 by mature cDC1 in the tumor');
 % Secretion of IL-12 by M1 macrophage
 reaction = addreaction(model,'null -> V_T.IL12');
     set(reaction,'ReactionRate','k_IL12_Msec*V_T.Mac_M1');
@@ -161,13 +161,17 @@ reaction = addreaction(model,'V_T.IL10 -> null');
     set(reaction,'Notes','Degradation of IL-10 in tumor');
 
 % M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6)
+% Uses "OR" logic: any cytokine can drive polarization, combined effect ≤ 1
+% H_M2_combined = 1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6)
 reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)');
-    set(reaction,'Notes','M1 to M2 macrophage polarization in tumor (TGF-β, IL-10, and IL-6 driven)');
-% M2 to M1 polarization
+    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(1 - (1-V_T.TGFb/(V_T.TGFb+TGFb_50))*(1-V_T.IL10/(V_T.IL10+IL10_50))*(1-H_IL6_M2))');
+    set(reaction,'Notes','M1 to M2 macrophage polarization in tumor (TGF-β, IL-10, IL-6 - OR logic, max rate capped at k_M2_pol)');
+% M2 to M1 polarization (driven by IL-12 and IFN-γ)
+% Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1
+% H_M1_combined = 1 - (1-H_IL12)*(1-H_IFNg)
 reaction = addreaction(model,'V_T.Mac_M2 -> V_T.Mac_M1');
-    set(reaction,'ReactionRate','k_M1_pol*V_T.Mac_M2*(V_T.IL12/(V_T.IL12+IL12_50) + V_T.IFNg/(V_T.IFNg+IFNg_50))');
-    set(reaction,'Notes','M2 to M1 macrophage polarization in tumor');
+    set(reaction,'ReactionRate','k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*(1-V_T.IFNg/(V_T.IFNg+IFNg_50)))');
+    set(reaction,'Notes','M2 to M1 macrophage polarization in tumor (IL-12, IFN-γ - OR logic, max rate capped at k_M1_pol)');
 
 model = phagocytosis_module(model,params,'aCD47',antiCD47);
 
@@ -215,37 +219,9 @@ if (exist('cancer_types','var'))
     end
 end
 
-% Update Treg-mediated Teff exhaustion and APC maturation
-idx = [];
+% Update Treg-mediated Teff exhaustion (IL-10 amplifies Treg suppression)
 for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg'))
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10'];
-    elseif strcmp(model.reaction(i).reaction, 'V_T.APC -> V_T.mAPC') && ~isempty(strfind(model.reaction(i).ReactionRate, 'c/(c+c50)'))
-        model.reaction(i).ReactionRate = 'k_APC_mat*V_T.APC*H_IL12*(1-H_IL10)';
-    elseif strcmp(model.reaction(i).reaction, 'null -> V_T.c')
-        idx = [idx i];
     end
 end
-delete(model.reaction(idx))
-
-idx = [];
-for i = 1:length(model.parameters)
-    if strcmp(model.parameters(i).Name, 'k_c')
-        idx = [idx i];
-    elseif strcmp(model.parameters(i).Name, 'DAMPs')
-        idx = [idx i];
-    elseif strcmp(model.parameters(i).Name, 'c50')
-        idx = [idx i];
-    elseif strcmp(model.parameters(i).Name, 'c0')
-        idx = [idx i];
-    end
-end
-delete(model.parameters(idx))
-
-idx = [];
-for i = 1:length(model.species)
-    if strcmp(model.species(i).Name, 'c')
-        idx = [idx i];
-    end
-end
-delete(model.species(idx))

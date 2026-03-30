@@ -113,8 +113,8 @@ reaction = addreaction(model,'V_T.P -> null');
     set(reaction,'Notes','Free antigen degradation');
 % Antigen Uptake by mAPCs
 reaction = addreaction(model,'V_T.P -> null');
-    set(reaction,'ReactionRate','k_up*V_T.APC*V_T.P*V_T');
-    set(reaction,'Notes','Antigen uptake by mature antigen presenting cells');
+    set(reaction,'ReactionRate','k_up*APC_total_T*V_T.P*V_T');
+    set(reaction,'Notes','Antigen uptake by all DC subtypes (cDC1+cDC2)');
 reaction = addreaction(model,'null -> V_e.P');
     set(reaction,'ReactionRate','k_up*cell*V_T.P*V_e');
     set(reaction,'Notes','Antigen uptake by mature antigen presenting cells');

@@ -170,7 +170,7 @@ p.UserData.Source = params.k_K_nabp.Notes;
 
     p.UserData.derivedFrom = params.k_K_nabp.derivedFrom;
 
-reaction = addreaction(model,'null -> V_T.c_vas');
+reaction = addreaction(model,'null -> V_T.VEGF');
     set(reaction,'ReactionRate','k_vas_nabp*C_total*V_T.NabP/(V_T.NabP+IC50_nabp_vas)');
     set(reaction,'Notes','Angiogenic factor release in response to nab-paclitaxel ');
 reaction = addreaction(model,'V_T.K -> null');
