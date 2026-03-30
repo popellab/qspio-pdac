@@ -34,25 +34,28 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        # ECM concentration fold-change in PDAC tumor relative to normal pancreas
-        # Uses ECM_level (mg/mL concentration) to match Xu et al. pixel density ratio
-        ecm_level = species_dict['ECM_level']  # ECM concentration in tumor (mg/mL)
+        # Collagen volume-fraction fold-change in PDAC tumor relative to normal pancreas
+        # phi_collagen = V_T.collagen / (V_T * rho_collagen), dimensionless 0-1
+        phi_collagen = species_dict['phi_collagen']  # tumor collagen volume fraction
+        rho_collagen = species_dict['rho_collagen']  # collagen packing density (g/mL)
 
         normal_collagen_dry = constants['normal_pancreas_collagen']  # collagen per mg dry tissue
         dry_fraction = constants['pancreas_dry_weight_fraction']  # dry/wet mass ratio
         tissue_density = constants['pancreas_tissue_density']  # g/cm³ = g/mL
 
-        # Normal pancreas ECM concentration (wet tissue basis):
-        # collagen_per_dry * dry_fraction = collagen mass fraction per wet tissue (g/g)
-        # * tissue_density = collagen concentration (g/mL -> mg/mL)
-        normal_ecm_conc = (normal_collagen_dry * dry_fraction * tissue_density).to('milligram/milliliter')
+        # Normal pancreas collagen concentration (wet tissue basis):
+        normal_conc = (normal_collagen_dry * dry_fraction * tissue_density).to('milligram/milliliter')
 
-        fold_change = (ecm_level / normal_ecm_conc).to('dimensionless')
+        # Normal collagen volume fraction: concentration / packing density
+        phi_normal = (normal_conc / rho_collagen).to('dimensionless')
+
+        fold_change = (phi_collagen / phi_normal).to('dimensionless')
 
         return fold_change
   units: dimensionless
   species:
-  - ECM_level
+  - phi_collagen
+  - rho_collagen
   constants:
   - name: normal_pancreas_collagen
     value: 5.0
