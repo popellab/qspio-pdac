@@ -105,6 +105,8 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 6/11 params well-calibrated (KS p > 0.01)
 
+> **Rubric:** Mean rank > expected+10 = *biased low* (posterior underestimates). Mean rank < expected-10 = *biased high* (posterior overestimates). KS fails but mean rank OK + high rank variance = *overconfident* (CI too narrow). Low rank variance = *underconfident* (CI too wide). ECDF plot: flat line at 0 = well-calibrated; positive bump = biased low; negative dip = biased high; S-shape = over/underconfident.
+
 | Parameter | KS p-value | Mean Rank | Issue |
 |-----------|:---------:|:---------:|-------|
 | `IL1_50` | 0.0000 | 103.9 | underconfident (too wide) |

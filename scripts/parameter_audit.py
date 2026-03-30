@@ -400,17 +400,18 @@ def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
         n_sbc_posterior = int(sbc.get("expected_rank", 100) * 2)
         normalized = np.sort(ranks / n_sbc_posterior)
 
-        # Plot ECDF
+        # Difference ECDF: subtract uniform diagonal so perfect = flat at 0
         ecdf_y = np.arange(1, len(normalized) + 1) / len(normalized)
-        ax.step(normalized, ecdf_y, color="#2266aa", lw=1.5, where="post")
+        diff = ecdf_y - normalized  # positive = biased low, negative = biased high
+        ax.step(normalized, diff, color="#2266aa", lw=1.5, where="post")
 
-        # Uniform reference (diagonal)
-        ax.plot([0, 1], [0, 1], color="#999999", ls="--", lw=0.8)
+        # Zero reference line
+        ax.axhline(0, color="#999999", ls="--", lw=0.8)
 
-        # 95% confidence band for uniform
+        # 95% KS confidence band
         n = len(normalized)
-        ks_crit = 1.36 / np.sqrt(n)  # approximate 95% KS band
-        ax.fill_between([0, 1], [0 - ks_crit, 1 - ks_crit], [0 + ks_crit, 1 + ks_crit],
+        ks_crit = 1.36 / np.sqrt(n)
+        ax.fill_between([0, 1], [-ks_crit, -ks_crit], [ks_crit, ks_crit],
                         alpha=0.1, color="#999999")
 
         issue = sbc.get("issue", "ok")
@@ -418,8 +419,7 @@ def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
         color = "#22aa44" if issue == "ok" else "#cc4444"
         ax.set_title(f"{pname}\n({issue}, p={ks_p:.3f})", fontsize=7, color=color)
         ax.set_xlim(0, 1)
-        ax.set_ylim(0, 1)
-        ax.set_aspect("equal")
+        ax.set_ylim(-0.3, 0.3)
         ax.tick_params(labelsize=6)
 
     for idx in range(n_params, nrows * ncols):
@@ -487,11 +487,14 @@ def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
 
             def _ci_to_lognorm(med, ci):
                 """Fit lognormal from median + CI95."""
-                if med <= 0 or ci[0] <= 0 or ci[1] <= 0:
+                if med <= 0 or ci[1] <= 0:
                     return None
+                # Clamp lower bound to positive for log transform
+                ci_lo = max(ci[0], med * 0.01)
+                ci_hi = ci[1]
                 mu = np.log(med)
-                sigma = (np.log(ci[1]) - np.log(ci[0])) / (2 * 1.96)
-                if sigma <= 0:
+                sigma = (np.log(ci_hi) - np.log(ci_lo)) / (2 * 1.96)
+                if sigma <= 0.001:
                     sigma = 0.01
                 return lognorm(s=sigma, scale=np.exp(mu))
 
@@ -974,6 +977,14 @@ def generate_report(
             lines.append(f"### SBC calibration (NPE components)\n")
             lines.append(
                 f"{len(sbc_pass)}/{n_sbc} params well-calibrated (KS p > 0.01)\n"
+            )
+            lines.append(
+                "> **Rubric:** Mean rank > expected+10 = *biased low* (posterior underestimates). "
+                "Mean rank < expected-10 = *biased high* (posterior overestimates). "
+                "KS fails but mean rank OK + high rank variance = *overconfident* (CI too narrow). "
+                "Low rank variance = *underconfident* (CI too wide). "
+                "ECDF plot: flat line at 0 = well-calibrated; positive bump = biased low; "
+                "negative dip = biased high; S-shape = over/underconfident.\n"
             )
             lines.append("| Parameter | KS p-value | Mean Rank | Issue |")
             lines.append("|-----------|:---------:|:---------:|-------|")
