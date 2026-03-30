@@ -1000,12 +1000,12 @@ def generate_report(
 
             # SBC ECDF plot with rubric
             if output_dir:
-                lines.append("**Reading the ECDF plots** (deviation from uniform):\n")
-                lines.append("- Flat line at 0 = well-calibrated")
-                lines.append("- Positive bump = posterior biased low (underestimates)")
-                lines.append("- Negative dip = posterior biased high (overestimates)")
-                lines.append("- S-shape = overconfident (posterior too narrow)")
-                lines.append("- Inverted S = underconfident (posterior too wide)")
+                lines.append("**Reading the ECDF plots** (ECDF minus uniform diagonal):\n")
+                lines.append("- Flat at 0 = well-calibrated")
+                lines.append("- Shifted positive = posterior biased low (underestimates true values)")
+                lines.append("- Shifted negative = posterior biased high (overestimates true values)")
+                lines.append("- Hump in middle = overconfident (posterior too narrow, ranks at extremes)")
+                lines.append("- Valley in middle = underconfident (posterior too wide, ranks cluster centrally)")
                 lines.append("- Grey band = 95% KS confidence region\n")
 
                 fig_dir = output_dir / "parameter_audit_report_files"

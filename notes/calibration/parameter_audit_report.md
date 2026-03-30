@@ -119,13 +119,13 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_psc_activation_myCAF` | 0.9288 | 99.7 | --- |
 | `n_IL1` | 0.0000 | 102.9 | underconfident (too wide) |
 
-**Reading the ECDF plots** (deviation from uniform):
+**Reading the ECDF plots** (ECDF minus uniform diagonal):
 
-- Flat line at 0 = well-calibrated
-- Positive bump = posterior biased low (underestimates)
-- Negative dip = posterior biased high (overestimates)
-- S-shape = overconfident (posterior too narrow)
-- Inverted S = underconfident (posterior too wide)
+- Flat at 0 = well-calibrated
+- Shifted positive = posterior biased low (underestimates true values)
+- Shifted negative = posterior biased high (overestimates true values)
+- Hump in middle = overconfident (posterior too narrow, ranks at extremes)
+- Valley in middle = underconfident (posterior too wide, ranks cluster centrally)
 - Grey band = 95% KS confidence region
 
 ![SBC Rank ECDF](parameter_audit_report_files/sbc_rank_ecdf.png)
