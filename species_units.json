@@ -1,5 +1,5 @@
 {
-  "V_C.nTreg": {
+  "V_C.nCD4": {
     "units": "cell",
     "description": "Number of naive Treg cells in the central compartment"
   },
@@ -35,7 +35,7 @@
     "units": "milligram",
     "description": "Cyclophosphamide for Treg depletion (low-dose immunomodulatory)"
   },
-  "V_P.nTreg": {
+  "V_P.nCD4": {
     "units": "cell",
     "description": "Number of naive Treg cells in the peripheral compartment"
   },
@@ -66,10 +66,6 @@
   "V_P.Th": {
     "units": "cell",
     "description": "Number of Th cells in the peripheral compartment"
-  },
-  "V_P.NK": {
-    "units": "cell",
-    "description": "Number of NK cells in the peripheral compartment"
   },
   "V_T.C_x": {
     "units": "cell",
@@ -106,10 +102,6 @@
   "V_T.CD8": {
     "units": "cell",
     "description": "Number of CD8 cells in the tumor compartment"
-  },
-  "V_T.IFNg": {
-    "units": "nanomolarity",
-    "description": "IFNg in the tumor comparment"
   },
   "V_T.cDC1": {
     "units": "cell",
@@ -151,9 +143,13 @@
     "units": "cell",
     "description": "Number of Th cells in the tumor compartment"
   },
+  "V_T.IFNg": {
+    "units": "nanomolarity",
+    "description": "IFNg in the tumor compartment"
+  },
   "V_T.TGFb": {
     "units": "nanomolarity",
-    "description": "TGFb in the tumor comparment"
+    "description": "TGFb in the tumor compartment"
   },
   "V_T.MDSC": {
     "units": "cell",
@@ -187,29 +183,13 @@
     "units": "nanomolarity",
     "description": "Concentration of IL-10 in tumor"
   },
-  "V_T.NK": {
-    "units": "cell",
-    "description": "Number of NK cells in the tumor compartment"
-  },
-  "V_T.XCL1": {
-    "units": "nanomolarity",
-    "description": ""
-  },
-  "V_T.lactate": {
-    "units": "micromolarity",
-    "description": "Tumor lactate concentration from Warburg metabolism (micromolarity)"
-  },
-  "V_T.CXCL9": {
-    "units": "nanomolarity",
-    "description": "Concentration of CXCL9/10 (lumped CXCR3 ligands) in the tumor compartment"
-  },
   "V_T.qPSC": {
     "units": "cell",
     "description": "Quiescent pancreatic stellate cells in tumor compartment. In normal pancreas, PSCs store vitamin A and maintain stromal homeostasis."
   },
   "V_T.iCAF": {
     "units": "cell",
-    "description": "Inflammatory cancer-associated fibroblasts. Secrete IL-6 and CCL5, driving MDSC recruitment and M2 polarization. Favored when TGFb is low (Biffi 2019, Elyada 2019)."
+    "description": "Inflammatory cancer-associated fibroblasts. Secrete IL-6 and CCL5, driving MDSC recruitment and M2 polarization. Driven by tumor-derived IL-1alpha; TGFb antagonizes via IL-1R1 repression."
   },
   "V_T.myCAF": {
     "units": "cell",
@@ -219,23 +199,23 @@
     "units": "cell",
     "description": "Antigen-presenting cancer-associated fibroblasts. Express MHC-II, present tumor antigen tolerogenically -> Treg induction. Rarest subtype ~2-5% of CAFs (Elyada 2019)."
   },
-  "V_T.ECM": {
+  "V_T.collagen": {
     "units": "milligram",
-    "description": "Extracellular matrix (collagen, fibronectin, hyaluronic acid) in tumor (total mass in mg). Drives desmoplastic reaction, impairs T cell motility, induces T cell exhaustion. Effective MW ~300 kDa (collagen type I)."
-  },
-  "V_T.PDGF": {
-    "units": "nanomolarity",
-    "description": "Platelet-derived growth factor in tumor compartment. Key activator of PSCs and driver of CAF proliferation."
+    "description": "Fibrillar collagen (types I/III) in tumor (total mass in mg). Primary structural ECM component driving desmoplasia. Determines pore size (immune exclusion) and stiffness (mechanotransduction)."
   },
   "V_T.CXCL12": {
     "units": "nanomolarity",
-    "description": "CXCL12/SDF-1 chemokine secreted by myCAFs. Major T cell exclusion mechanism in PDAC via CXCR4 signaling."
+    "description": "CXCL12/SDF-1 chemokine secreted by iCAFs. Major T cell exclusion mechanism in PDAC via CXCR4 signaling (Elyada 2019, Ogawa 2021)."
   },
   "V_T.IL6": {
     "units": "nanomolarity",
     "description": "Interleukin-6 inflammatory cytokine secreted by iCAFs. Promotes MDSC recruitment, M2 polarization, tumor progression."
   },
-  "V_LN.nTreg": {
+  "V_T.IL1": {
+    "units": "nanomolarity",
+    "description": "Interleukin-1alpha in tumor compartment. Tumor-derived; drives iCAF formation via NF-kB/LIF/JAK-STAT3. TGFb antagonizes signaling by downregulating IL-1R1."
+  },
+  "V_LN.nCD4": {
     "units": "cell",
     "description": "Number of naive Treg cells in the lymph node"
   },
@@ -246,10 +226,6 @@
   "V_LN.Treg": {
     "units": "cell",
     "description": "Number of Treg cells in the lymph node compartment"
-  },
-  "V_LN.IL2": {
-    "units": "nanomolarity",
-    "description": ""
   },
   "V_LN.nCD8": {
     "units": "cell",
@@ -298,6 +274,10 @@
   "V_LN.Th": {
     "units": "cell",
     "description": "Number of Th cells in the lymph node compartment"
+  },
+  "V_LN.IL2": {
+    "units": "nanomolarity",
+    "description": "Concentration of IL2 in the lymph node compartment"
   },
   "V_e.P0": {
     "units": "molarity",
@@ -703,6 +683,10 @@
     "units": "dimensionless",
     "description": "Intracellular fraction of the tumor"
   },
+  "V_Tmin": {
+    "units": "milliliter",
+    "description": "Minimum tumor compartment volume (cancer-free baseline)"
+  },
   "C_total": {
     "units": "cell",
     "description": "Total number of cancer cells"
@@ -723,17 +707,17 @@
     "units": "cell",
     "description": "Total number of Tregs in tumor compartment (V_T.Treg)"
   },
-  "H_APC": {
+  "H_APC_Treg": {
     "units": "dimensionless",
-    "description": "Hill function of mAPC for self-antigen-specific Treg activation"
+    "description": "Hill function of cDC2 for Treg activation (shared nCD4 pool, self-antigen)"
   },
   "H_mAPC": {
     "units": "dimensionless",
-    "description": "Hill function of mAPC for CD8 T cell activation"
+    "description": "Hill function of cDC1 for CD8 T cell activation"
   },
-  "H_APCh": {
+  "H_APC_Th": {
     "units": "dimensionless",
-    "description": "Hill function of mAPC for neoantigen-specific helper T cell activation"
+    "description": "Hill function of cDC2 for Th activation (shared nCD4 pool, tumor antigen)"
   },
   "H_PD1_C1": {
     "units": "dimensionless",
@@ -750,10 +734,6 @@
   "H_CD28_APC": {
     "units": "dimensionless",
     "description": "Hill function of CD28 on APCs for T cell activation"
-  },
-  "H_XCL1_cDC1": {
-    "units": "dimensionless",
-    "description": "Hill function for XCL1-mediated cDC1 recruitment (set by NK_module)"
   },
   "k_C1_growth": {
     "units": "1/day",
@@ -803,11 +783,11 @@
     "units": "dimensionless",
     "description": "T Cell Diversity "
   },
-  "n_Treg_clones": {
+  "n_CD4_clones": {
     "units": "dimensionless",
     "description": "Number of self-antigen-specific T cell clones "
   },
-  "q_nTreg_LN_in": {
+  "q_nCD4_LN_in": {
     "units": "1/day",
     "description": "Rate of naive T cell transport into the LN "
   },
@@ -815,7 +795,7 @@
     "units": "1/day",
     "description": "Rate of activated T cell transport out of the LN "
   },
-  "q_nTreg_LN_out": {
+  "q_nCD4_LN_out": {
     "units": "1/day",
     "description": "Rate of naive T cell transport out of the LN "
   },
@@ -831,6 +811,14 @@
     "units": "1/day",
     "description": "Treg death rate"
   },
+  "k_Treg_pro_tumor": {
+    "units": "1/day",
+    "description": "Tumor-local Treg proliferation rate (Ki67+ 30-60% in PDAC TME)"
+  },
+  "rho_Treg_max": {
+    "units": "cell/milliliter",
+    "description": "Max Treg density in tumor (carrying capacity for local proliferation)"
+  },
   "q_Treg_P_in": {
     "units": "1/minute",
     "description": "rate of Treg transport into the peripheral compartment "
@@ -843,25 +831,25 @@
     "units": "1/(centimeter^3*minute)",
     "description": "rate of Treg transport into the tumor compartment "
   },
-  "q_nTreg_P_in": {
+  "q_nCD4_P_in": {
     "units": "1/minute",
     "description": "rate of naive Treg transport into the peripheral compartment "
   },
-  "q_nTreg_P_out": {
+  "q_nCD4_P_out": {
     "units": "1/day",
     "description": "rate of naive Treg transport out of the peripheral compartment"
   },
-  "Q_nTreg_thym": {
+  "Q_nCD4_thym": {
     "units": "cell/day",
     "description": "Thymic output of naive Treg cells"
   },
-  "k_nTreg_pro": {
+  "k_nCD4_pro": {
     "units": "cell/day",
     "description": "rate of naive Treg proliferation "
   },
   "K_nTreg_pro": {
     "units": "cell",
-    "description": "half-maximal peripheral proliferation of of naive Treg"
+    "description": "half-maximal peripheral proliferation of naive Treg"
   },
   "k_nTreg_death": {
     "units": "1/day",
@@ -871,50 +859,6 @@
     "units": "dimensionless",
     "description": "Fraction of naturally-occurring Tregs"
   },
-  "k_IL2_deg": {
-    "units": "1/minute",
-    "description": "rate of IL2 degradation "
-  },
-  "k_IL2_cons": {
-    "units": "nanomole/cell/hour",
-    "description": "rate of IL2 consumption by T cells "
-  },
-  "k_IL2_sec": {
-    "units": "nanomole/cell/hour",
-    "description": "rate of IL2 secretion from T cells "
-  },
-  "IL2_50": {
-    "units": "nanomolarity",
-    "description": "T cell activation half-maximal IL2 concentration "
-  },
-  "IL2_50_Treg": {
-    "units": "nanomolarity",
-    "description": "Treg activation half-maximal IL2 concentration "
-  },
-  "w_IL2_CD8": {
-    "units": "dimensionless",
-    "description": "Relative fraction of IL2 that mature CD8+ T cells consume "
-  },
-  "w_IL2_Treg": {
-    "units": "dimensionless",
-    "description": "Relative fraction of IL2 that Tregs consume "
-  },
-  "N0": {
-    "units": "dimensionless",
-    "description": "numer of activated T cell generation by TCR signaling only"
-  },
-  "N_costim": {
-    "units": "dimensionless",
-    "description": "numer of activated T cell generation by co-stimulatory signaling only "
-  },
-  "N_IL2_CD8": {
-    "units": "dimensionless",
-    "description": "maximum number of activated T cell generations due to IL2 "
-  },
-  "N_IL2_CD4": {
-    "units": "dimensionless",
-    "description": "maximum number of activated T cell generations due to IL2 "
-  },
   "k_Treg": {
     "units": "1/day",
     "description": "Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio"
@@ -922,14 +866,6 @@
   "H_P0": {
     "units": "dimensionless",
     "description": "Hill function of tumor antigenP0"
-  },
-  "N_aT": {
-    "units": "dimensionless",
-    "description": "Number of Activated CD8+ T Cell Generations"
-  },
-  "N_aT0": {
-    "units": "dimensionless",
-    "description": "Number of Activated Treg Generations"
   },
   "k_CCL5_sec": {
     "units": "nanomole/cell/day",
@@ -1021,7 +957,7 @@
   },
   "K_nCD8_pro": {
     "units": "cell",
-    "description": "half-maximal peripheral proliferation of of naive CD8+ T cells"
+    "description": "half-maximal peripheral proliferation of naive CD8+ T cells"
   },
   "k_nCD8_death": {
     "units": "1/day",
@@ -1035,9 +971,9 @@
     "units": "1/day",
     "description": "Rate of cancer cell death by T cells "
   },
-  "k_Tcell_ECM": {
+  "k_Tcell_col": {
     "units": "1/day",
-    "description": "Rate of T cell exhaustion by ECM"
+    "description": "Rate of stiffness-mediated T cell exhaustion"
   },
   "k_CD8_basal_exh": {
     "units": "1/day",
@@ -1051,21 +987,9 @@
     "units": "1/day",
     "description": "Death rate of exhausted CD8 T cells"
   },
-  "H_ECM_T_mot": {
-    "units": "dimensionless",
-    "description": "Hill function for reduced cancer killing due to decreased T cell motility "
-  },
-  "H_ECM_T_exh": {
-    "units": "dimensionless",
-    "description": "Hill function for ECM mediated T cell exhaustion"
-  },
   "H_CXCL12_Texcl": {
     "units": "dimensionless",
     "description": "Hill function for CXCL12-mediated T cell exclusion"
-  },
-  "k_IFNg_Tsec": {
-    "units": "nanomole/cell/day",
-    "description": "rate of IFNg secretion from CD8 T cells "
   },
   "H_P1": {
     "units": "dimensionless",
@@ -1095,10 +1019,6 @@
     "units": "1/day",
     "description": "Effective T cell killing rate including all inhibition factors"
   },
-  "f_cDC1": {
-    "units": "dimensionless",
-    "description": "Fraction of DCs that are cDC1 (BATF3+)"
-  },
   "k_APC_mat_cDC1": {
     "units": "1/day",
     "description": "Rate of cDC1 maturation (BATF3 program)"
@@ -1119,13 +1039,21 @@
     "units": "1/day",
     "description": "Rate of mAPC death"
   },
-  "APC0_T": {
+  "APC0_cDC1_T": {
     "units": "cell/milliliter",
-    "description": "Steady state density of DCs in the tumor"
+    "description": "cDC1 homeostatic density in tumor"
   },
-  "APC0_LN": {
+  "APC0_cDC2_T": {
     "units": "cell/milliliter",
-    "description": "Steady state density of DCs in the LN"
+    "description": "cDC2 homeostatic density in tumor"
+  },
+  "APC0_cDC1_LN": {
+    "units": "cell/milliliter",
+    "description": "cDC1 homeostatic density in LN"
+  },
+  "APC0_cDC2_LN": {
+    "units": "cell/milliliter",
+    "description": "cDC2 homeostatic density in LN"
   },
   "n_sites_APC": {
     "units": "dimensionless",
@@ -1146,10 +1074,6 @@
   "H_TGFb_APC": {
     "units": "dimensionless",
     "description": "Hill function for TGFb inhibition of APC maturation"
-  },
-  "H_ECM_APC_mig": {
-    "units": "dimensionless",
-    "description": "Hill function for ECM inhibition of APC migration and recruitment"
   },
   "APC_total_T": {
     "units": "cell",
@@ -1623,14 +1547,6 @@
     "units": "1/day",
     "description": "Th differentiation rate to Treg"
   },
-  "k_TGFb_Tsec": {
-    "units": "nanomole/cell/day",
-    "description": "TGFb secretion rate by Treg"
-  },
-  "k_TGFb_deg": {
-    "units": "1/day",
-    "description": "TGF degradtion rate "
-  },
   "k_CD4_pro": {
     "units": "1/day",
     "description": "CD4 proliferation rate"
@@ -1639,25 +1555,69 @@
     "units": "1/day",
     "description": "CD4 death rate"
   },
-  "TGFb_50": {
-    "units": "nanomolarity",
-    "description": "Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization "
-  },
-  "TGFb_50_Teff": {
-    "units": "nanomolarity",
-    "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
-  },
   "Kc_rec": {
     "units": "cell^2",
     "description": "Half-Maximal cancer cell number for T cell recruitment "
   },
-  "TGFbase": {
+  "k_Th_pro_tumor": {
+    "units": "1/day",
+    "description": "Tumor-local Th proliferation rate (Ki67+ 20-30% in PDAC TME)"
+  },
+  "rho_Th_max": {
+    "units": "cell/milliliter",
+    "description": "Max Th density in tumor (carrying capacity for local proliferation)"
+  },
+  "k_IL2_deg": {
+    "units": "1/minute",
+    "description": "rate of IL2 degradation "
+  },
+  "k_IL2_sec": {
+    "units": "nanomole/cell/hour",
+    "description": "rate of IL2 secretion per activated T cell "
+  },
+  "k_IL2_cons": {
+    "units": "nanomole/cell/hour",
+    "description": "rate of IL2 consumption per T cell (all clones) "
+  },
+  "IL2_50": {
     "units": "nanomolarity",
-    "description": "Baseline TGFb level in PDAC tumor "
+    "description": "T cell activation half-maximal IL2 concentration "
+  },
+  "IL2_50_Treg": {
+    "units": "nanomolarity",
+    "description": "Treg activation half-maximal IL2 concentration "
+  },
+  "w_IL2_CD8": {
+    "units": "dimensionless",
+    "description": "IL-2 consumption weight for CD8 cells "
+  },
+  "w_IL2_Treg": {
+    "units": "dimensionless",
+    "description": "IL-2 consumption weight for Treg cells "
+  },
+  "N0": {
+    "units": "dimensionless",
+    "description": "number of activated T cell generations by TCR signaling only"
+  },
+  "N_costim": {
+    "units": "dimensionless",
+    "description": "number of activated T cell generations by co-stimulatory signaling only "
+  },
+  "N_IL2_CD8": {
+    "units": "dimensionless",
+    "description": "maximum number of activated T cell generations due to IL2 (CD8) "
+  },
+  "N_IL2_CD4": {
+    "units": "dimensionless",
+    "description": "maximum number of activated T cell generations due to IL2 (CD4) "
+  },
+  "k_IFNg_Tsec": {
+    "units": "nanomole/cell/day",
+    "description": "rate of IFNg secretion per CD8 T cell in tumor "
   },
   "k_IFNg_Thsec": {
     "units": "1/day",
-    "description": "IFNg secretion rate by T helper cell "
+    "description": "rate of IFNg secretion per Th cell in tumor "
   },
   "k_IFNg_deg": {
     "units": "1/day",
@@ -1667,6 +1627,38 @@
     "units": "picomolarity",
     "description": "Half-Maximal IFNg level for PD-L1 induction "
   },
+  "k_TGFb_Tsec": {
+    "units": "nanomole/cell/day",
+    "description": "TGFb secretion rate per Treg cell (all clones) "
+  },
+  "k_TGFb_deg": {
+    "units": "1/day",
+    "description": "TGFb degradation rate "
+  },
+  "TGFbase": {
+    "units": "nanomolarity",
+    "description": "Baseline TGFb level in PDAC tumor "
+  },
+  "TGFb_50": {
+    "units": "nanomolarity",
+    "description": "Half-Maximal TGFb level for Th-to-Treg differentiation / M1-to-M2 polarization "
+  },
+  "TGFb_50_Teff": {
+    "units": "nanomolarity",
+    "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
+  },
+  "N_aT": {
+    "units": "dimensionless",
+    "description": "Number of Activated CD8+ T Cell Generations (see Rules)"
+  },
+  "N_aT0": {
+    "units": "dimensionless",
+    "description": "Number of Activated Treg Generations"
+  },
+  "N_aTh": {
+    "units": "dimensionless",
+    "description": "Number of Activated T Helper Cell Generations (see Rules)"
+  },
   "H_TGFb": {
     "units": "dimensionless",
     "description": "Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization"
@@ -1674,10 +1666,6 @@
   "H_TGFb_Teff": {
     "units": "dimensionless",
     "description": "Hill function of TGFb for Teff inhibition and chemoresistance development"
-  },
-  "N_aTh": {
-    "units": "dimensionless",
-    "description": "Number of Activated T Helper Cell Generations (see Rules)"
   },
   "k_CCL2_sec": {
     "units": "nanomole/cell/day",
@@ -1883,202 +1871,6 @@
     "units": "dimensionless",
     "description": "Hill function for IL-6 promotion of M2 macrophage polarization"
   },
-  "k_NK_rec": {
-    "units": "cell/(milliliter*day)",
-    "description": "NK cell recruitment rate to tumor"
-  },
-  "k_NK_death": {
-    "units": "1/day",
-    "description": "NK cell death/turnover rate"
-  },
-  "k_NK_kill": {
-    "units": "1/day",
-    "description": "NK cell killing rate of tumor cells"
-  },
-  "K_NK_C": {
-    "units": "dimensionless",
-    "description": "NK-tumor association coefficient"
-  },
-  "k_IFNg_NK_sec": {
-    "units": "nanomole/(cell*day)",
-    "description": "IFNg secretion rate by NK cells"
-  },
-  "IL10_50_NK": {
-    "units": "nanomolarity",
-    "description": "IL-10 EC50 for NK suppression"
-  },
-  "TGFb_50_NK": {
-    "units": "nanomolarity",
-    "description": "TGFb EC50 for NK suppression"
-  },
-  "IL12_50_NK": {
-    "units": "nanomolarity",
-    "description": "IL-12 EC50 for NK activation"
-  },
-  "q_NK_P_in": {
-    "units": "1/day",
-    "description": "NK peripheral homeostasis rate"
-  },
-  "NK_P_steady": {
-    "units": "cell",
-    "description": "Peripheral NK steady-state count"
-  },
-  "vol_NK": {
-    "units": "micrometer^3/cell",
-    "description": "Volume of a single NK cell"
-  },
-  "H_IL10_NK": {
-    "units": "dimensionless",
-    "description": "Hill function for IL-10 suppression of NK function"
-  },
-  "H_TGFb_NK": {
-    "units": "dimensionless",
-    "description": "Hill function for TGFb suppression of NK function"
-  },
-  "H_IL12_NK": {
-    "units": "dimensionless",
-    "description": "Hill function for IL-12 activation of NK function"
-  },
-  "k_XCL1_NK": {
-    "units": "nanomole/cell/day",
-    "description": "XCL1 secretion rate by NK cells"
-  },
-  "k_XCL1_deg": {
-    "units": "1/day",
-    "description": "XCL1 degradation rate"
-  },
-  "XCL1_50_cDC1": {
-    "units": "nanomolarity",
-    "description": "XCL1 EC50 for cDC1 recruitment"
-  },
-  "pO2_normal": {
-    "units": "dimensionless",
-    "description": "Normal tissue pO2 (mmHg)"
-  },
-  "k_O2_demand": {
-    "units": "dimensionless",
-    "description": "O2 demand coefficient per metabolically active cell"
-  },
-  "VEGF_norm_50": {
-    "units": "picogram/milliliter",
-    "description": "VEGF level for half-max vascular aberration"
-  },
-  "pO2_50": {
-    "units": "dimensionless",
-    "description": "pO2 for half-max HIF activation (mmHg)"
-  },
-  "n_HIF": {
-    "units": "dimensionless",
-    "description": "Hill coefficient for HIF activation"
-  },
-  "k_VEGF_HIF": {
-    "units": "picogram/(cell*day)",
-    "description": "HIF-driven VEGF secretion rate per cancer cell"
-  },
-  "k_PDL1_HIF": {
-    "units": "molecule/day",
-    "description": "HIF-driven PD-L1 synthesis rate on cancer cells"
-  },
-  "r_PDL1_HIF": {
-    "units": "dimensionless",
-    "description": "Max fold-increase PD-L1 from HIF"
-  },
-  "pO2": {
-    "units": "dimensionless",
-    "description": "Tumor oxygen partial pressure (mmHg, dimensionless). Quasi-steady-state."
-  },
-  "HIF": {
-    "units": "dimensionless",
-    "description": "HIF-1alpha activity (0-1). Inverse Hill function of pO2."
-  },
-  "glc_normal": {
-    "units": "dimensionless",
-    "description": "Normal tissue glucose level (dimensionless, ~5 mM)"
-  },
-  "k_glc_tumor": {
-    "units": "dimensionless",
-    "description": "Glucose consumption coefficient per cancer cell"
-  },
-  "k_glc_immune": {
-    "units": "dimensionless",
-    "description": "Glucose consumption coefficient per immune cell"
-  },
-  "glc_50_Teff": {
-    "units": "dimensionless",
-    "description": "Glucose level for half-max T cell effector function"
-  },
-  "n_glc_Teff": {
-    "units": "dimensionless",
-    "description": "Hill coefficient for glucose-T cell function"
-  },
-  "k_lac_Csec": {
-    "units": "micromole/cell/day",
-    "description": "Lactate secretion rate per cancer cell (Warburg)"
-  },
-  "k_lac_clear": {
-    "units": "1/day",
-    "description": "Lactate clearance rate"
-  },
-  "lac_50_M2": {
-    "units": "micromolarity",
-    "description": "Lactate concentration for half-max M2 polarization drive"
-  },
-  "lac_50_Teff": {
-    "units": "micromolarity",
-    "description": "Lactate concentration for half-max T cell and NK suppression"
-  },
-  "f_HIF_glycolysis": {
-    "units": "dimensionless",
-    "description": "Fold-increase in glycolytic rate from HIF activation"
-  },
-  "glc": {
-    "units": "dimensionless",
-    "description": "Tumor glucose level (dimensionless, normalized to ~mM). Quasi-steady-state."
-  },
-  "H_glc_Teff": {
-    "units": "dimensionless",
-    "description": "Glucose availability for T cell effector function (1=full, 0=impaired). Positive Hill."
-  },
-  "H_lac_M2": {
-    "units": "dimensionless",
-    "description": "Lactate-driven M2 polarization (0=none, 1=maximal)."
-  },
-  "H_lac_Teff": {
-    "units": "dimensionless",
-    "description": "Lactate-driven suppression of T cell and NK effector function (0=none, 1=maximal)."
-  },
-  "k_CXCL9_sec": {
-    "units": "nanomole/cell/day",
-    "description": "CXCL9/10 secretion rate by tumor cells, M1 macrophages, and cDC1s (IFNg-dependent)"
-  },
-  "k_CXCL9_deg": {
-    "units": "1/day",
-    "description": "CXCL9/10 degradation rate"
-  },
-  "IFNg_50_CXCL9": {
-    "units": "nanomolarity",
-    "description": "IFNg EC50 for CXCL9/10 induction (JAK-STAT1 dependent)"
-  },
-  "CXCL9_50_Trec": {
-    "units": "nanomolarity",
-    "description": "Half-maximal CXCL9/10 concentration for CXCR3-mediated recruitment"
-  },
-  "k_CXCR3_rec": {
-    "units": "1/(centimeter^3*minute)",
-    "description": "CXCR3-dependent CD8 T cell recruitment rate (additive to baseline q_CD8_T_in)"
-  },
-  "k_CXCR3_NK_rec": {
-    "units": "cell/(milliliter*day)",
-    "description": "CXCR3-dependent NK cell recruitment rate (additive to baseline k_NK_rec)"
-  },
-  "H_IFNg_CXCL9": {
-    "units": "dimensionless",
-    "description": "Hill function for IFNg induction of CXCL9/10 (JAK-STAT1)"
-  },
-  "H_CXCL9_Trec": {
-    "units": "dimensionless",
-    "description": "Hill function for CXCR3-mediated T cell/NK recruitment"
-  },
   "k_psc_encounter": {
     "units": "cell/(milliliter*day)",
     "description": "Rate of encountering resident PSCs as tumor expands into pancreas"
@@ -2093,7 +1885,7 @@
   },
   "k_psc_activation_iCAF": {
     "units": "1/day",
-    "description": "qPSC->iCAF activation rate (low TGFb)"
+    "description": "qPSC->iCAF activation rate (IL-1-driven)"
   },
   "k_psc_activation_apCAF": {
     "units": "1/day",
@@ -2105,7 +1897,7 @@
   },
   "k_myCAF_to_iCAF": {
     "units": "1/day",
-    "description": "myCAF->iCAF interconversion (low TGFb)"
+    "description": "myCAF->iCAF interconversion (IL-1-driven)"
   },
   "k_myCAF_prolif": {
     "units": "1/day",
@@ -2115,37 +1907,45 @@
     "units": "1/day",
     "description": "iCAF proliferation rate"
   },
-  "k_ECM_qpsc_sec": {
-    "units": "milligram/(cell*day)",
-    "description": "ECM secretion rate by quiescent PSCs"
-  },
-  "k_ECM_myCAF_sec": {
-    "units": "milligram/(cell*day)",
-    "description": "ECM secretion rate by myCAFs"
-  },
-  "k_ECM_deg": {
+  "k_apCAF_prolif": {
     "units": "1/day",
-    "description": "ECM degradation rate (homeostatic turnover)"
+    "description": "apCAF proliferation rate (lower than iCAF/myCAF)"
   },
-  "ECM_base": {
-    "units": "milligram/milliliter",
-    "description": "Baseline ECM level in normal pancreas"
+  "f_stroma_max": {
+    "units": "dimensionless",
+    "description": "Max CAF:cancer ratio \u2014 logistic carrying capacity for stromal cells"
   },
-  "ECM_max": {
-    "units": "milligram/milliliter",
-    "description": "Maximum ECM level (saturation)"
+  "k_col_myCAF_sec": {
+    "units": "milligram/(cell*day)",
+    "description": "Collagen secretion rate by myCAFs"
   },
-  "ECM_level": {
-    "units": "milligram/milliliter",
-    "description": "Current ECM concentration (computed)"
+  "f_col_basal": {
+    "units": "dimensionless",
+    "description": "Basal fraction of collagen secretion (TGFb-independent)"
   },
-  "ECM_MW": {
-    "units": "gram/mole",
-    "description": "Average ECM molecular weight"
+  "TGFb_50_CAF_act": {
+    "units": "nanomolarity",
+    "description": "TGFb EC50 for CAF activation and interconversion"
   },
-  "ECM_density": {
+  "TGFb_50_col_sec": {
+    "units": "nanomolarity",
+    "description": "TGFb EC50 for collagen secretion"
+  },
+  "k_col_deg": {
+    "units": "1/day",
+    "description": "Constitutive collagen degradation rate"
+  },
+  "k_MMP_M1": {
+    "units": "milliliter/(cell*day)",
+    "description": "M1 macrophage MMP-mediated collagen degradation"
+  },
+  "rho_collagen": {
     "units": "gram/milliliter",
-    "description": "ECM mass density for volume calculation"
+    "description": "Collagen packing density (material constant)"
+  },
+  "phi_collagen": {
+    "units": "dimensionless",
+    "description": "Collagen volume fraction (0-1). Primary input for all ECM Hill functions."
   },
   "k_qpsc_death": {
     "units": "1/day",
@@ -2163,29 +1963,85 @@
     "units": "1/day",
     "description": "Death rate of apCAFs"
   },
-  "f_ECM_50_T_exh": {
+  "d_pore_ref": {
+    "units": "micrometer",
+    "description": "Reference pore size in normal pancreas (Wolf 2013)"
+  },
+  "phi_col_ref": {
     "units": "dimensionless",
-    "description": "Desmoplasia severity (ECM/ECM_max) for 50% T cell exhaustion"
+    "description": "Collagen volume fraction in normal pancreas (reference)"
   },
-  "f_ECM_50_T_mot": {
+  "d_crit_T": {
+    "units": "micrometer",
+    "description": "Critical pore diameter for T cell migration arrest (Wolf 2013)"
+  },
+  "d_crit_APC": {
+    "units": "micrometer",
+    "description": "Critical pore diameter for APC migration arrest (podosome/MMP migration)"
+  },
+  "n_pore": {
     "units": "dimensionless",
-    "description": "Desmoplasia severity (ECM/ECM_max) for 50% T cell motility inhibition"
+    "description": "Hill coefficient for pore-size exclusion sharpness"
   },
-  "f_ECM_50_APC_mig": {
+  "d_pore": {
+    "units": "micrometer",
+    "description": "Pore size between collagen fibers (decreases with density)"
+  },
+  "H_pore_T": {
     "units": "dimensionless",
-    "description": "Desmoplasia severity (ECM/ECM_max) for 50% APC migration inhibition"
+    "description": "Pore-size-based T cell exclusion. 1=fully excluded, 0=free migration."
   },
-  "ECM_50_T_exh": {
-    "units": "milligram/millilitre",
-    "description": "EC50 for ECM exhaustion (derived: f_ECM_50_T_exh * ECM_max)"
+  "H_pore_APC": {
+    "units": "dimensionless",
+    "description": "Pore-size-based APC exclusion. DCs more deformable than T cells."
   },
-  "ECM_50_T_mot": {
-    "units": "milligram/millilitre",
-    "description": "EC50 for ECM motility (derived: f_ECM_50_T_mot * ECM_max)"
+  "E_ref": {
+    "units": "dimensionless",
+    "description": "Reference stiffness at phi_col_ref (~1 kPa, dimensionless)"
   },
-  "ECM_50_APC_mig": {
-    "units": "milligram/millilitre",
-    "description": "EC50 for ECM APC migration inhibition (derived: f_ECM_50_APC_mig * ECM_max)"
+  "n_stiff": {
+    "units": "dimensionless",
+    "description": "Power law exponent for stiffness-collagen relationship"
+  },
+  "E_50_Texh": {
+    "units": "dimensionless",
+    "description": "Half-max stiffness for T cell exhaustion"
+  },
+  "n_Texh": {
+    "units": "dimensionless",
+    "description": "Hill coefficient for stiffness-mediated T cell exhaustion"
+  },
+  "E_50_fib": {
+    "units": "dimensionless",
+    "description": "Half-max stiffness for fibroblast mechanotransduction"
+  },
+  "n_fib": {
+    "units": "dimensionless",
+    "description": "Hill coefficient for stiffness-mediated fibroblast activation"
+  },
+  "stiffness": {
+    "units": "dimensionless",
+    "description": "Tissue stiffness (kPa-scaled, dimensionless). Power law of collagen density."
+  },
+  "H_stiff_Texh": {
+    "units": "dimensionless",
+    "description": "Stiffness-mediated T cell exhaustion (chronic mechanosensing, PD-L1)"
+  },
+  "H_stiff_fib": {
+    "units": "dimensionless",
+    "description": "Stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)"
+  },
+  "phi_col_50_Kmax": {
+    "units": "dimensionless",
+    "description": "phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014)."
+  },
+  "K_stiff_niche": {
+    "units": "cell",
+    "description": "Max CAF population sustained by stiff ECM alone (mechanotransduction niche via YAP/TAZ). Allows fibrotic scar persistence post-therapy."
+  },
+  "k_stroma_support": {
+    "units": "dimensionless",
+    "description": "Stromal contribution to cancer carrying capacity. Each CAF adds k_stroma_support cells of carrying capacity via nutrient/growth factor provision."
   },
   "vol_qPSCcell": {
     "units": "micrometer^3/cell",
@@ -2203,25 +2059,9 @@
     "units": "micrometer^3/cell",
     "description": "Volume of apCAF"
   },
-  "k_PDGF_sec": {
+  "k_CXCL12_sec_iCAF": {
     "units": "nanomolarity*liter/(cell*day)",
-    "description": "PDGF secretion rate by cancer cells"
-  },
-  "k_PDGF_deg": {
-    "units": "1/day",
-    "description": "PDGF degradation rate"
-  },
-  "PDGF_50": {
-    "units": "nanomolarity",
-    "description": "EC50 for PDGF-driven PSC activation"
-  },
-  "PDGF_50_prolif": {
-    "units": "nanomolarity",
-    "description": "EC50 for PDGF-driven CAF proliferation"
-  },
-  "k_CXCL12_sec_myCAF": {
-    "units": "nanomolarity*liter/(cell*day)",
-    "description": "CXCL12 secretion rate by myCAFs"
+    "description": "CXCL12 secretion rate by iCAFs"
   },
   "k_CXCL12_deg": {
     "units": "1/day",
@@ -2246,6 +2086,46 @@
   "IL6_50_M2": {
     "units": "nanomolarity",
     "description": "EC50 for IL-6 promotion of M2 polarization"
+  },
+  "IL6_50_iCAF": {
+    "units": "nanomolarity",
+    "description": "EC50 for IL-6 autocrine feedback promoting iCAF phenotype"
+  },
+  "f_IL6_iCAF": {
+    "units": "dimensionless",
+    "description": "Fold-enhancement of iCAF formation by IL-6 feedback"
+  },
+  "H_IL6_iCAF": {
+    "units": "dimensionless",
+    "description": "Hill function for IL-6 autocrine feedback on iCAF phenotype"
+  },
+  "k_IL1_sec": {
+    "units": "nanomole/(cell*day)",
+    "description": "IL-1alpha secretion rate by cancer cells"
+  },
+  "k_IL1_deg": {
+    "units": "1/day",
+    "description": "IL-1alpha degradation rate"
+  },
+  "IL1_50": {
+    "units": "nanomolarity",
+    "description": "Basal EC50 for IL-1-driven iCAF formation"
+  },
+  "n_IL1": {
+    "units": "dimensionless",
+    "description": "Hill coefficient for IL-1-driven iCAF formation"
+  },
+  "TGFb_50_IL1R1": {
+    "units": "nanomolarity",
+    "description": "TGFb EC50 for IL-1R1 downregulation"
+  },
+  "IL1_ratio": {
+    "units": "dimensionless",
+    "description": "Dimensionless IL-1 ratio: IL1 / effective EC50"
+  },
+  "H_IL1_eff": {
+    "units": "dimensionless",
+    "description": "Effective IL-1 Hill function. TGFb antagonizes by increasing effective EC50 via IL-1R1 repression."
   },
   "k_vas_myCAF_sec": {
     "units": "picogram/(cell*day)",
@@ -2273,7 +2153,7 @@
   },
   "k_TGFb_sec_myCAF": {
     "units": "nanomolarity*liter/(cell*day)",
-    "description": "TGF-β secretion rate by myCAFs"
+    "description": "TGF-\u03b2 secretion rate by myCAFs"
   },
   "k_CXCL12_sec_cancer": {
     "units": "nanomolarity*liter/(cell*day)",
@@ -2343,10 +2223,6 @@
     "units": "1/day",
     "description": ""
   },
-  "ECM_50_Kmax": {
-    "units": "milligram/millilitre",
-    "description": "(derived: f_ECM_50_Kmax * ECM_max)"
-  },
   "y_Ag_per_cell": {
     "units": "nanomole/cell",
     "description": ""
@@ -2378,49 +2254,5 @@
   "Cy_50_Treg": {
     "units": "milligram",
     "description": "Cyclophosphamide concentration for 50% Treg depletion"
-  },
-  "V_C": {
-    "units": "liter",
-    "description": "Central compartment (C) volume"
-  },
-  "V_P": {
-    "units": "liter",
-    "description": "Peripheral compartment (P) volume"
-  },
-  "V_T": {
-    "units": "milliliter",
-    "description": "Tumor compartment (T) volume"
-  },
-  "V_LN": {
-    "units": "millimeter^3",
-    "description": "Lymph node (LN) compartment volume"
-  },
-  "V_e": {
-    "units": "litre",
-    "description": "APC endosomal compartment"
-  },
-  "A_e": {
-    "units": "micrometer^2",
-    "description": "APC endosomal surface compartment"
-  },
-  "A_s": {
-    "units": "micrometer^2",
-    "description": "APC surface compartment"
-  },
-  "syn_CD8_C1": {
-    "units": "micrometer^2",
-    "description": "synapse compartment between CD8 and C1"
-  },
-  "syn_CD8_APC": {
-    "units": "micrometer^2",
-    "description": "synapse compartment between CD8 and APC"
-  },
-  "syn_M_C": {
-    "units": "micrometer^2",
-    "description": "synapse compartment between macrophage and cancer cell"
-  },
-  "V_ID": {
-    "units": "liter",
-    "description": "Intradermal injection site compartment"
   }
 }

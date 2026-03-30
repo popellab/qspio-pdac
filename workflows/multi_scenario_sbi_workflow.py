@@ -72,7 +72,7 @@ TEST_STATS_CSVS = {
 EXCLUDE_OBSERVABLES = ['il2_concentration_baseline']
 
 # Species units file (maps species names to unit strings for Pint)
-SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
+SPECIES_UNITS_FILE = 'species_units.json'
 
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 

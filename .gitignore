@@ -74,3 +74,9 @@ jobs
 to-review
 
 .mcp.json
+
+# Submodel comparison cache
+calibration_targets/submodel_targets/.compare_cache/
+
+# Office temp files
+~$*

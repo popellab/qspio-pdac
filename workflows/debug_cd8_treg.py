@@ -10,7 +10,7 @@ from qsp_hpc import QSPSimulator
 NUM_SIMS = 5  # Small number for debugging
 PRIORS_CSV = 'scenarios/pdac_priors_tuned.csv'
 TEST_STATS_CSV = 'metadata-storage/calibration_targets_derived.csv'
-SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
+SPECIES_UNITS_FILE = 'species_units.json'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
 

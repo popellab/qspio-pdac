@@ -49,7 +49,7 @@ if __name__ == "__main__":
 
     PRIORS_CSV = 'parameters/pdac_priors.csv'
     CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
-    SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
+    SPECIES_UNITS_FILE = 'species_units.json'
 
     # Execution mode
     LOCAL_MODE = True        # True = run MATLAB locally, False = use HPC

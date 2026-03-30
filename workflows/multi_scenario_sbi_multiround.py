@@ -73,7 +73,7 @@ TEST_STATS_CSVS = {
     'baseline_no_treatment': 'metadata-storage/calibration_targets_derived.csv',
 }
 
-SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
+SPECIES_UNITS_FILE = 'species_units.json'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIOS = list(TEST_STATS_CSVS.keys())
 

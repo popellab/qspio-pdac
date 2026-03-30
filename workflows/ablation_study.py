@@ -51,7 +51,7 @@ SCENARIO = 'baseline_no_treatment'
 
 PRIORS_CSV = 'scenarios/pdac_priors_bounded.csv'  # matches existing pool hash
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
-SPECIES_UNITS_FILE = 'batch_jobs/input_data/species_units.json'
+SPECIES_UNITS_FILE = 'species_units.json'
 
 NUM_TOTAL_SIMULATIONS = 2500
 MAX_TASKS = 40
