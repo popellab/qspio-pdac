@@ -4,240 +4,134 @@
 [![codecov](https://codecov.io/gh/jeliason/qspio-pdac/branch/main/graph/badge.svg)](https://codecov.io/gh/jeliason/qspio-pdac)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-A quantitative systems pharmacology (QSP) modeling framework specifically designed for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation and analysis.
+A quantitative systems pharmacology (QSP) modeling framework for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation, calibration, and analysis.
 
 ## Overview
 
-This MATLAB/SimBiology framework provides a specialized platform for simulating immune responses to PDAC therapies. Built on the core QSPIO framework, this repository contains PDAC-specific implementations, parameters, and analysis workflows. The model includes PDAC tumor dynamics, immune cell populations, and pharmacokinetic/pharmacodynamic relationships optimized for pancreatic cancer immunotherapy research.
+This MATLAB/SimBiology + Python framework provides a platform for simulating immune responses to PDAC therapies. Built on the core QSPIO framework, this repository contains PDAC-specific model modules, literature-derived calibration targets, and simulation-based inference (SBI) workflows. The model captures PDAC tumor dynamics, immune cell populations (T cells, macrophages, DCs, MDSCs), fibroblast/ECM biology, and pharmacokinetics for immunotherapy combinations.
 
 ## Quick Start
 
-1. **Setup Environment**:
-   ```matlab
-   startup  % Add paths and configure environment
-   ```
+### MATLAB (model simulation)
 
-2. **Run Tests**:
-   ```matlab
-   run_tests  % Execute test suite
-   ```
-
-3. **PDAC Analysis Workflows**:
-   ```matlab
-   % Single patient validation
-   run scripts/single_patient_validation
-
-   % Full population analysis (50 patients)
-   run scripts/PSA_script_PDAC
-
-   % Create comprehensive visualizations
-   run scripts/PSA_visualize_results
-
-   % Analyze individual patient trajectories
-   run scripts/PSA_analyze_patients
-   ```
-
-## PDAC-Specific Components
-
-This repository provides specialized components for PDAC research:
-- **PDAC Tumor Models**: Pancreatic cancer-specific growth dynamics and microenvironment
-- **GVAX Immunotherapy**: Granulocyte-macrophage colony-stimulating factor vaccine modeling
-- **Checkpoint Inhibitors**: PD-1/PD-L1 therapy models optimized for PDAC
-- **PDAC Parameters**: Disease-specific parameter distributions and patient populations
-- **Batch Processing**: SSH cluster integration for large-scale parameter sensitivity analysis
-- **Visualization Tools**: PDAC-specific plotting and analysis functions
-
-## Architecture
-
-The framework uses a four-compartment model (Central, Peripheral, Tumor, Lymph Node) with PDAC-specific therapy components:
-
-### PDAC Therapy Modules
-- **GVAX**: Pancreatic cancer vaccine therapy (`core/modules/gvax_module.m`)
-- **Checkpoint inhibitors**: PD-1/PD-L1 optimized for PDAC microenvironment
-- **Combination protocols**: GVAX + checkpoint inhibitor combinations
-
-### PDAC-Specific Components
-- PDAC tumor microenvironment modeling
-- Pancreatic cancer immune cell dynamics
-- Chemokine-mediated immune cell recruitment (CCL5/CCR5 for Tregs, CXCL12 for T cell exclusion, CCL2 for APC recruitment)
-- CAF subtype heterogeneity: iCAF (IL-1-driven inflammatory), myCAF (TGFb-driven myofibroblastic), apCAF (antigen-presenting) with IL-1/TGFb-mediated interconversion, subtype-specific secretion, and tolerogenic Treg induction
-- Mechanistic ECM module: collagen volume fraction (phi_collagen) drives pore-size-based immune exclusion, stiffness-based mechanotransduction (fibroblast activation, T cell exhaustion), and immune-dependent degradation (M1 macrophage MMPs)
-- cDC1/cDC2 dendritic cell subtypes: cDC1 (BATF3+) cross-presents to CD8 T cells, cDC2 (IRF4+) primes CD4 Th/Treg via MHC-II; cDC1 scarcity creates a cross-presentation bottleneck in PDAC
-- CCL2-driven APC recruitment: M1 macrophage CCL2 secretion recruits cDC1/cDC2 via CCR2, making DC dynamics inflammation-dependent rather than purely homeostatic
-- T cell exhaustion dynamics with exhausted population turnover
-- PDAC-specific pharmacokinetic/pharmacodynamic parameters
-- Biomarker simulation for PDAC immunotherapy
-- Patient stratification and response prediction
-
-## PDAC Analysis Workflows
-
-This repository contains complete PDAC-specific analysis pipelines:
-
-### Parameter Sensitivity Analysis
 ```matlab
-% Configure virtual patient population
-edit parameters/PSA_param_in_PDAC.m
+startup  % Add paths and configure environment
 
-% Run population analysis
-run scripts/PSA_script_PDAC  % Analyzes 50 virtual PDAC patients
+% Build the compiled SimBiology model (creates model object in workspace)
+run scripts/immune_oncology_model_PDAC
 
-% Visualize population results
-run scripts/PSA_visualize_results  % Creates comprehensive plots
-
-% Analyze individual trajectories
-run scripts/PSA_analyze_patients  % Patient-level response analysis
+% Run baseline vs treatment comparison (builds model, simulates, plots)
+run scripts/cascade_figures
 ```
 
-### Model Validation
-```matlab
-% Single patient simulation with median parameters
-single_patient_validation
+### Python (inference and analysis)
 
-% Module-specific testing
-test_GVAX_module
-test_nivolumab_module
+```bash
+source .venv/bin/activate  # or use .venv/bin/python directly
+
+# Run tests
+pytest tests/ -m "not slow"   # Fast tests (~0.3s)
+pytest tests/ -m slow          # Includes MATLAB simulations
+
+# PRCC sensitivity analysis
+python workflows/prcc_sensitivity.py
+
+# SBI calibration
+python workflows/sbi_workflow.py
 ```
+
+## Model Components
+
+The model uses a four-compartment architecture (Central, Peripheral, Tumor, Lymph Node) with modular biology:
+
+- **Tumor dynamics**: PDAC growth, antigen release, immune evasion
+- **T cells**: CD8 effector/exhausted, CD4 Th, Treg (naive/effector), trafficking between compartments
+- **Dendritic cells**: cDC1 (BATF3+, cross-presentation to CD8) and cDC2 (IRF4+, CD4 Th/Treg priming) with subtype-specific maturation
+- **Macrophages**: M1/M2 polarization, recruitment, cytokine secretion
+- **MDSCs**: Immunosuppression and recruitment
+- **Fibroblasts/ECM**: Three CAF subtypes (iCAF, myCAF, apCAF) with IL-1/TGFb-driven interconversion, collagen volume fraction (phi_collagen) driving pore-size immune exclusion and stiffness mechanotransduction
+- **Chemokines**: CCL5/CCR5 (Treg recruitment), CXCL12 (T cell exclusion), CCL2 (APC recruitment), IL-1/IL-6/IL-10/IL-12/TGFb/IFNg/VEGF
+- **Therapies**: GVAX vaccine, nivolumab (anti-PD-1), combination protocols
+
+## Calibration
+
+Calibration targets are extracted from literature via [`maple`](https://github.com/popellab/maple) with full provenance (DOI, value snippets, experimental context).
+
+| Category | Count | Description |
+|----------|------:|-------------|
+| Baseline TME (diagnosis) | 22 | Cell densities, cytokines, immune ratios, ECM, DC subtypes |
+| GVAX+nivo neoadjuvant | 9 | CD8 fold change, M1/M2 shift, Treg fraction (Zheng 2022, Blair 2023) |
+| GVAX monotherapy | 6 | Cell composition changes at day 21 |
+| Clinical progression | 1 | Tumor doubling time |
+| Submodel targets | 48 | In vitro/ex vivo data constraining individual parameters (fibroblast/ECM, macrophage, T cell, cytokine EC50s) |
+| Qualitative bounds | 20 | Literature-backed structural bounds with provenance validation |
+
+Prior distributions for SBI are in `parameters/pdac_priors.csv` (194 parameters, log-normal with sigma 0.5-1.2 based on parameter-specific uncertainty).
+
+### SBI Workflow
+
+1. **Sensitivity screening**: PRCC ranks 194 parameters across 35 observables (111 FDR-significant, 3 tiers)
+2. **Submodel calibration**: Component-wise Bayesian inference on 48 isolated-system targets
+3. **Joint NPE training**: Multi-scenario neural posterior estimation with PRCC tier filtering
+4. **Validation**: SBC rank diagnostics, posterior predictive checks, qualitative bounds
+
+Simulation pools (`cache/sbi_simulations/`) accumulate expensive QSP runs across training iterations. See `notes/calibration/calibration_strategy.md` for the full workflow.
 
 ## File Structure
 
 ```
-├── core/               # Core MATLAB functionality (shared framework)
-│   ├── modules/        # SimBiology therapy modules (GVAX, checkpoint, fibroblast, etc.)
-│   ├── visualization/  # Plotting and analysis functions
-│   ├── model_compilation/ # Model building utilities (simbio_init, initial_conditions)
-│   ├── postprocessing/ # Analysis workflows
-│   └── utils/          # Helper functions
-├── scripts/            # PDAC analysis and model scripts
-│   ├── immune_oncology_model_PDAC.m  # Main model assembly
-│   ├── PSA_*.m         # Population analysis scripts
-│   ├── test_*.m        # Module testing
-│   └── single_patient_validation.m
-├── parameters/         # PDAC parameter files and distributions
-├── scenarios/          # Treatment scenario YAML configurations
-├── calibration_targets/ # Calibration target YAMLs by scenario + submodel targets + parameter groups
-├── workflows/          # Python SBI/inference, sensitivity, and diagnostic workflows
-├── notes/              # Working notes, changelog, and planning documents
-├── presentations/      # Marp markdown slides for lab meetings
-├── tests/              # Python test suite (pytest)
-├── startup.m           # Environment setup
-└── CLAUDE.md           # Development guide
+core/                    # Core MATLAB framework
+  modules/               # SimBiology modules (GVAX, fibroblast, macrophage, APC, etc.)
+  visualization/         # Plotting functions
+  model_compilation/     # Model building utilities
+  postprocessing/        # Analysis workflows
+  utils/                 # Helpers
+scripts/                 # PDAC model scripts
+  immune_oncology_model_PDAC.m   # Main model assembly
+  cascade_figures.m      # Baseline vs treatment comparison plots
+  export_sbml.m          # SBML export
+  test_*.m               # Module testing
+parameters/              # Parameter files and prior distributions
+  parameters_PDAC.m      # Master parameter definitions
+  pdac_priors.csv        # SBI prior distributions
+scenarios/               # Treatment scenario YAML configurations
+calibration_targets/     # Calibration target YAMLs by scenario
+  baseline_no_treatment/ # Diagnosis-state TME targets
+  gvax_nivo_neoadjuvant/ # GVAX+nivo treatment response targets
+  gvax_neoadjuvant/      # GVAX monotherapy targets
+  clinical_progression/  # Clinical outcome targets
+  submodel_targets/      # IsolatedSystemTarget YAMLs (in vitro/ex vivo)
+  reference_values.yaml  # Shared physical constants for unit conversions
+workflows/               # Python inference and analysis
+  sbi_workflow.py        # Multi-scenario joint SBI (primary)
+  prcc_sensitivity.py    # PRCC sensitivity analysis
+  sequential_sbi_workflow.py     # SNPE-C multi-round inference
+  hierarchical_sbi_workflow.py   # Hierarchical SBI (population mu+omega)
+  npe_capacity_sweep.py  # NSF architecture search
+  ablation_study.py      # Noise vs parameter count ablation
+  morris_sensitivity.py  # Morris screening
+  surrogate_sensitivity.py       # GP surrogate sensitivity
+  restriction_estimator.py       # Prior restriction diagnostics
+  misspec_diagnostic.py  # Model misspecification checks
+tests/                   # Python test suite (pytest)
+  qualitative_bounds.yaml        # 20 structural bounds with evidence snippets
+notes/                   # Working notes and planning documents
+presentations/           # Marp markdown slides
+hooks/                   # Git hooks (SBML auto-export on model changes)
+species_units.json       # Species-to-unit mapping for Pint conversions
+model_structure.json     # Exported model structure (parameters, species, rules)
+PDAC_model.sbml          # SBML export of compiled model
 ```
 
 ## Requirements
 
-- MATLAB R2020b or later
-- SimBiology Toolbox
-- Statistics and Machine Learning Toolbox
+- MATLAB R2020b+ with SimBiology and Statistics toolboxes
+- Python 3.10+ (see `requirements.txt`)
+  - `qsp-hpc-tools`, `qsp-sbi` (simulation pooling, SBI utilities)
+  - `sbi`, `torch` (neural posterior estimation)
+  - `SALib` (sensitivity analysis)
+  - `pandas`, `numpy`, `scipy`, `PyYAML`
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.
-
-## PDAC-Specific Features
-
-- **Virtual Patient Population**: 50 PDAC patients with realistic parameter distributions
-- **GVAX Modeling**: Comprehensive granulocyte-macrophage colony-stimulating factor vaccine simulation
-- **Combination Therapy**: GVAX + checkpoint inhibitor protocols
-- **Clinical Endpoints**: RECIST response, progression-free survival, overall survival
-- **Biomarker Analysis**: Immune cell populations, cytokine profiles, tumor markers
-- **Batch Processing**: Parallel simulation on SSH clusters for large-scale analysis
-- **Qualitative Bounds**: 20 literature-backed structural bounds on TME observables (cell composition, treatment response) with verbatim evidence snippets and DOI/PMID provenance validation — reusable snapshot checker for 14 endpoint-evaluable bounds, 83 behavioral tests verify model satisfies these bounds
-- **Calibration Targets**: 84 active calibration target YAMLs — 38 full-model targets across 4 scenarios (22 baseline TME, 9 GVAX+nivo, 6 GVAX mono, 1 clinical progression) plus 44 SubmodelTargets constraining individual QSP parameters via in vitro/ex vivo data (fibroblast/ECM, macrophage polarization and recruitment, T cell trafficking, IL-2 division destiny, cytokine EC50s). All targets validated against the `CalibrationTarget` or `SubmodelTarget` pydantic schema from `maple` with full provenance (DOI, value_snippet/table_excerpt/figure_excerpt verification against source PDFs)
-- **PRCC Sensitivity Analysis**: Permutation-based PRCC ranking of 194 parameters across 35 observables, identifying 111 FDR-significant parameters in 3 tiers for SBI parameter selection
-
-## Prior Distributions for SBI
-
-The `scenarios/` directory contains prior distribution files for simulation-based inference:
-
-| File | Description | Use Case |
-|------|-------------|----------|
-| `pdac_priors.csv` | Parameter-specific σ values (0.5-1.2) | Production inference with biologically-informed uncertainty |
-
-The priors use narrower distributions (σ=0.5) for well-characterized parameters (e.g., cytokine degradation rates) and wider distributions (σ=1.0-1.2) for PDAC-specific parameters with higher uncertainty (e.g., T cell clonal diversity, tumor diameter at diagnosis).
-
-## Calibration Targets
-
-Calibration targets are extracted from literature via [`maple`](https://github.com/popellab/maple) with full provenance (DOI, value snippets, experimental context).
-
-Extracted target YAMLs are organized under `calibration_targets/` by scenario:
-
-| Category | Count | Examples |
-|----------|-------|---------|
-| Baseline TME (diagnosis) | 23 | Cell densities, cytokines, ratios, ECM, DC subtypes |
-| GVAX+nivo treatment response | 10 | CD8 fold change, M1/M2 shift, exhaustion, Treg fraction (Zheng 2022, Blair 2023) |
-| GVAX monotherapy | 6 | Cell composition changes at day 21 |
-| Clinical progression | 1 | Tumor doubling time |
-| Submodel targets | 18 | ECM constitutive relations (Wolf 2013, Rubiano 2018), collagen dynamics (Illsley 2000, Decaris 2015), stromal fraction (Torphy 2018), APC/immune params, tumor growth |
-
-See `notes/calibration/calibration_strategy.md` for the full calibration workflow.
-
-## HPC Batch Processing
-
-The framework supports high-performance computing (HPC) cluster integration for large-scale simulations via SSH.
-
-### SSH Configuration Setup
-
-Configure SSH access using `~/.ssh/config` for simplified connections:
-
-```bash
-# Edit ~/.ssh/config
-Host hpc
-    HostName login.rockfish.jhu.edu
-    User your_username
-    IdentityFile ~/.ssh/id_rsa
-    ServerAliveInterval 60
-    ServerAliveCountMax 10
-```
-
-### HPC Python Environment Setup
-
-The HPC cluster requires a Python virtual environment with numpy, pandas, pyarrow, and scipy for Parquet I/O and test statistics derivation. The environment is automatically created on first use, or can be set up manually:
-
-```bash
-# SSH to HPC
-ssh hpc
-
-# Run setup script (one-time)
-bash metadata/hpc-setup/setup_hpc_venv.sh
-```
-
-For detailed setup instructions, troubleshooting, and architecture details, see [`metadata/hpc-setup/README.md`](metadata/hpc-setup/README.md).
-
-### Batch Credentials Configuration
-
-1. Copy the template (if not already present):
-   ```bash
-   cp batch_credentials.yaml.template batch_credentials.yaml
-   ```
-
-2. Edit `batch_credentials.yaml`:
-   ```yaml
-   ssh:
-     host: 'hpc'  # SSH config alias from ~/.ssh/config
-     user: ''     # Leave empty when using SSH config
-     key: ''      # Leave empty if specified in SSH config
-     remote_project_path: '/path/to/remote/project'
-
-   cluster:
-     account: 'your_account'
-     matlab_module: 'matlab/R2024a'
-   ```
-
-### Running Batch Simulations
-
-Python workflows in `workflows/` support HPC batch processing:
-
-```python
-# Example: SBI workflow with HPC
-from metadata.qsp_simulator import QPSSimulator
-
-simulator = QPSSimulator(
-    model_script='immune_oncology_model_PDAC',
-    use_hpc=True  # Enable HPC batch processing
-)
-```
-
-**Note**: `batch_credentials.yaml` is excluded from version control for security.
-
-## Citation
-
-This model builds upon published work in computational immunology and quantitative systems pharmacology, with PDAC-specific implementations and parameters. See `changelog.md` for publication history and PDAC-specific model development.
