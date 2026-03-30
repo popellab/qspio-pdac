@@ -121,6 +121,7 @@ print(f"   Any-NaN rows:               {any_nan_mask.sum()}/{len(any_nan_mask)} 
 
 # Keep rows that have at least one valid target
 valid_rows = ~all_nan_mask
+
 theta = theta_raw[valid_rows]
 x = x_raw[valid_rows]
 print(f"   Valid rows after filtering: {len(theta)}")

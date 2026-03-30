@@ -2254,5 +2254,49 @@
   "Cy_50_Treg": {
     "units": "milligram",
     "description": "Cyclophosphamide concentration for 50% Treg depletion"
+  },
+  "V_C": {
+    "units": "liter",
+    "description": "Central compartment (C) volume"
+  },
+  "V_P": {
+    "units": "liter",
+    "description": "Peripheral compartment (P) volume"
+  },
+  "V_T": {
+    "units": "milliliter",
+    "description": "Tumor compartment (T) volume"
+  },
+  "V_LN": {
+    "units": "millimeter^3",
+    "description": "Lymph node (LN) compartment volume"
+  },
+  "V_e": {
+    "units": "litre",
+    "description": "APC endosomal compartment"
+  },
+  "A_e": {
+    "units": "micrometer^2",
+    "description": "APC endosomal surface compartment"
+  },
+  "A_s": {
+    "units": "micrometer^2",
+    "description": "APC surface compartment"
+  },
+  "syn_CD8_C1": {
+    "units": "micrometer^2",
+    "description": "synapse compartment between CD8 and C1"
+  },
+  "syn_CD8_APC": {
+    "units": "micrometer^2",
+    "description": "synapse compartment between CD8 and APC"
+  },
+  "syn_M_C": {
+    "units": "micrometer^2",
+    "description": "synapse compartment between macrophage and cancer cell"
+  },
+  "V_ID": {
+    "units": "liter",
+    "description": "Intradermal injection site compartment"
   }
 }
