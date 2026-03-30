@@ -27,6 +27,7 @@ Parameters in `pdac_priors.csv` that have **neither** a submodel target **nor** 
 | `P1_50_apCAF` | molarity | Fibroblast | Antigen EC50 for apCAF uptake |
 
 **Extractability notes:**
+
 - `k_Treg_pro` / `k_Treg_death`: In vitro Treg proliferation/survival data exists (CFSE assays, IL-2 withdrawal). Reasonable candidates.
 - `q_CD8_T_in` / `q_Treg_T_in`: Hard — requires in vivo imaging or adoptive transfer kinetics. Best constrained indirectly via full-model T cell density targets.
 - Trafficking rates (`q_nCD8_*`, `q_nTreg_*`): Same — in vivo kinetics, difficult to extract as submodel targets.
