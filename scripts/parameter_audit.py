@@ -440,92 +440,117 @@ def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
 
 
 def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
-    """Plot PPC forest plot grouped by target (one panel per target)."""
+    """Plot PPC: one panel per observable with prior, observed, posterior as overlaid lognormals."""
     import math
-    from collections import OrderedDict
 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import numpy as np
-    from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
+    from scipy.stats import lognorm
 
     valid_obs = [o for o in ppc_obs_list if o.get("post_ci95")]
     if not valid_obs:
         return None
 
-    # Group by target (part before __)
-    by_target = OrderedDict()
-    for obs in valid_obs:
-        name = obs.get("name", "?")
-        target = name.split("__")[0] if "__" in name else "unknown"
-        if target not in by_target:
-            by_target[target] = []
-        by_target[target].append(obs)
-
-    n_targets = len(by_target)
-    ncols = min(3, n_targets)
-    nrows = math.ceil(n_targets / ncols)
-    fig, axes = plt.subplots(nrows, ncols, figsize=(5 * ncols, max(3, max(len(v) for v in by_target.values()) * 0.4 + 1) * nrows))
-    if n_targets == 1:
-        axes = np.array([[axes]])
+    n = len(valid_obs)
+    ncols = 6
+    nrows = math.ceil(n / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(2.5 * ncols, 2 * nrows))
     axes = np.atleast_2d(axes)
 
-    for tidx, (target_name, obs_list) in enumerate(by_target.items()):
-        row, col = divmod(tidx, ncols)
+    for idx, obs in enumerate(valid_obs):
+        row, col = divmod(idx, ncols)
         ax = axes[row, col]
 
-        n_obs = len(obs_list)
-        for i, obs in enumerate(obs_list):
-            name = obs.get("name", "?")
-            short = name.split("__")[-1] if "__" in name else name[-25:]
-
+        try:
             observed = obs["observed"]
             post_ci = obs["post_ci95"]
             post_med = obs.get("post_median", (post_ci[0] + post_ci[1]) / 2)
-            covered = obs.get("covered", False)
 
-            # Posterior predictive CI
-            ax.barh(i, post_ci[1] - post_ci[0], left=post_ci[0], height=0.6,
-                    color="#2266aa", alpha=0.3, edgecolor="#2266aa", linewidth=0.5)
-            ax.plot(post_med, i, "|", color="#2266aa", markersize=8, markeredgewidth=1.5)
-
-            # Prior predictive CI
+            # Determine x range covering all distributions
+            all_bounds = [post_ci[0], post_ci[1], observed]
             prior_ci = obs.get("prior_ci95")
             if prior_ci:
-                ax.barh(i, prior_ci[1] - prior_ci[0], left=prior_ci[0], height=0.25,
-                        color="#cc4444", alpha=0.15, edgecolor="#cc4444", linewidth=0.5)
+                all_bounds.extend(prior_ci)
+            obs_ci = obs.get("obs_ci95")
+            if obs_ci:
+                all_bounds.extend(obs_ci)
+            all_bounds = [b for b in all_bounds if b and b > 0]
+            if not all_bounds:
+                ax.set_visible(False)
+                continue
 
-            # Observed
-            marker_color = "#22aa44" if covered else "#cc4444"
-            ax.plot(observed, i, "D", color=marker_color, markersize=5, zorder=5)
+            x_lo = min(all_bounds) * 0.3
+            x_hi = max(all_bounds) * 3
+            x = np.geomspace(max(x_lo, 1e-30), x_hi, 200)
 
-        ax.set_yticks(range(n_obs))
-        ax.set_yticklabels([o.get("name", "?").split("__")[-1] for o in obs_list], fontsize=7)
-        ax.set_xscale("log")
-        ax.invert_yaxis()
+            def _ci_to_lognorm(med, ci):
+                """Fit lognormal from median + CI95."""
+                if med <= 0 or ci[0] <= 0 or ci[1] <= 0:
+                    return None
+                mu = np.log(med)
+                sigma = (np.log(ci[1]) - np.log(ci[0])) / (2 * 1.96)
+                if sigma <= 0:
+                    sigma = 0.01
+                return lognorm(s=sigma, scale=np.exp(mu))
 
-        n_cov = sum(1 for o in obs_list if o.get("covered"))
-        ax.set_title(f"{target_name}\n({n_cov}/{n_obs} covered)", fontsize=8, fontweight="bold")
-        ax.tick_params(axis="x", labelsize=7)
+            # Prior predictive (red)
+            if prior_ci:
+                prior_med = obs.get("prior_median", (prior_ci[0] + prior_ci[1]) / 2)
+                d = _ci_to_lognorm(prior_med, prior_ci)
+                if d:
+                    ax.fill_between(x, d.pdf(x), alpha=0.15, color="#cc4444")
+                    ax.plot(x, d.pdf(x), color="#cc4444", lw=0.8, alpha=0.7)
+
+            # Observed bootstrap (green)
+            if obs_ci:
+                d = _ci_to_lognorm(observed, obs_ci)
+                if d:
+                    ax.fill_between(x, d.pdf(x), alpha=0.25, color="#22aa44")
+                    ax.plot(x, d.pdf(x), color="#22aa44", lw=1.0)
+            ax.axvline(observed, color="#22aa44", lw=0.8, ls="--", alpha=0.7)
+
+            # Posterior predictive (blue)
+            d = _ci_to_lognorm(post_med, post_ci)
+            if d:
+                ax.fill_between(x, d.pdf(x), alpha=0.2, color="#2266aa")
+                ax.plot(x, d.pdf(x), color="#2266aa", lw=1.0)
+
+            ax.set_xscale("log")
+            ax.set_yticks([])
+
+            name = obs.get("name", "?")
+            short = name.split("__")[-1] if "__" in name else name[-20:]
+            covered = obs.get("covered", False)
+            color = "#222222" if covered else "#cc4444"
+            ax.set_title(short, fontsize=6, color=color, fontweight="bold")
+            ax.tick_params(axis="x", labelsize=5)
+
+        except Exception:
+            ax.set_title("error", fontsize=6)
 
     # Hide unused
-    for tidx in range(n_targets, nrows * ncols):
-        row, col = divmod(tidx, ncols)
+    for idx in range(n, nrows * ncols):
+        row, col = divmod(idx, ncols)
         axes[row, col].set_visible(False)
 
-    # Shared legend on first axis
-    legend_elements = [
-        Patch(facecolor="#2266aa", alpha=0.3, label="Posterior 95% CI"),
-        Patch(facecolor="#cc4444", alpha=0.15, label="Prior 95% CI"),
-        Line2D([0], [0], marker="D", color="w", markerfacecolor="#22aa44", markersize=5, label="Obs (covered)"),
-        Line2D([0], [0], marker="D", color="w", markerfacecolor="#cc4444", markersize=5, label="Obs (missed)"),
-    ]
-    axes[0, 0].legend(handles=legend_elements, fontsize=6, loc="lower right")
+    # Legend on first axis
+    from matplotlib.patches import Patch
+    axes[0, 0].legend(
+        handles=[
+            Patch(facecolor="#cc4444", alpha=0.15, label="Prior pred."),
+            Patch(facecolor="#22aa44", alpha=0.25, label="Observed"),
+            Patch(facecolor="#2266aa", alpha=0.2, label="Posterior pred."),
+        ],
+        fontsize=5, loc="upper right",
+    )
 
     total_cov = sum(1 for o in valid_obs if o.get("covered"))
-    fig.suptitle(f"Posterior Predictive Check ({total_cov}/{len(valid_obs)} covered)", fontsize=11, y=1.01)
+    fig.suptitle(
+        f"Posterior Predictive Check ({total_cov}/{n} covered)",
+        fontsize=10, y=1.01,
+    )
     try:
         fig.tight_layout()
     except Exception:
