@@ -146,8 +146,8 @@ calibration:
   forward_model:
     type: algebraic
     formula: |
-      N(t) = N0 * exp(k_prolif * t / 24)  (exponential growth, time in hours, rate in 1/day)
-      C(t) = rate * N0 / (k_prolif - k_deg) * (exp(k_prolif*t/24) - exp(-k_deg*t/24))
+      N(t) = N_div_base * exp(k_prolif * t / 24)  (exponential growth, time in hours, rate in 1/day)
+      C(t) = rate * N_div_base / (k_prolif - k_deg) * (exp(k_prolif*t/24) - exp(-k_deg*t/24))
       where rate = k_sec * MW * 1e3 / (V_uL / 1e3)  (nmol/cell/day -> pg/mL/cell/day)
     data_rationale: "Time-course ELISA data from conditioned media. Analytical solution of dN/dt = k_prolif*N (exponential growth) + dC/dt = rate*N - k_deg*C (linear secretion/degradation). C(0)=0."
     submodel_rationale: "Maps directly to the CXCL12 secretion reaction in fibroblast_module_enhanced.m: null -> V_T.CXCL12 with rate k_CXCL12_sec_iCAF * iCAF. In the in vitro system, iCAF count is replaced by JS1 cell count (proliferating), and degradation occurs simultaneously."
@@ -158,7 +158,7 @@ calibration:
           k_prolif = params['k_prolif_JS1']
           MW = inputs['CXCL12_MW_Da']
           V_uL = inputs['media_volume_uL']
-          N0 = inputs['n_cells_seeded']
+          N_div_base = inputs['n_cells_seeded']
 
           # Convert k_sec from nmol/(cell*day) to pg/mL/(cell*day)
           pg_per_nmol = MW * 1e3
@@ -169,14 +169,14 @@ calibration:
           kp = k_prolif / 24
           kd = k_deg / 24
 
-          # Analytical solution: C(t) = rate*N0/(kp-kd) * (exp(kp*t) - exp(-kd*t))
-          # with C(0)=0, N(t)=N0*exp(kp*t)
+          # Analytical solution: C(t) = rate*N_div_base/(kp-kd) * (exp(kp*t) - exp(-kd*t))
+          # with C(0)=0, N(t)=N_div_base*exp(kp*t)
           # Use safe division to handle kp ≈ kd edge case
           denom = kp + kd  # kp - (-kd) since dC = rate*N - kd*C
           return {
-              'C_48': rate * N0 / denom * (np.exp(kp * 48) - np.exp(-kd * 48)),
-              'C_72': rate * N0 / denom * (np.exp(kp * 72) - np.exp(-kd * 72)),
-              'C_96': rate * N0 / denom * (np.exp(kp * 96) - np.exp(-kd * 96)),
+              'C_48': rate * N_div_base / denom * (np.exp(kp * 48) - np.exp(-kd * 48)),
+              'C_72': rate * N_div_base / denom * (np.exp(kp * 72) - np.exp(-kd * 72)),
+              'C_96': rate * N_div_base / denom * (np.exp(kp * 96) - np.exp(-kd * 96)),
           }
 
   error_model:

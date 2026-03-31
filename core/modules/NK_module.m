@@ -87,7 +87,7 @@ reaction = addreaction(model, 'V_T.NK -> null');
 
 % NK clearance upon tumor eradication
 reaction = addreaction(model, 'V_T.NK -> null');
-    set(reaction, 'ReactionRate', 'k_cell_clear*V_T.NK*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction, 'ReactionRate', 'k_cell_clear*V_T.NK*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction, 'Notes', 'NK cell clearance upon tumor eradication');
 
 % NK-derived IFNg secretion (suppressed by TGFb, enhanced by IL-12)

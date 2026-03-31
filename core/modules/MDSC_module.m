@@ -120,7 +120,7 @@ reaction = addreaction(model,'V_T.MDSC -> null');
     set(reaction,'Notes','MDSC death in the tumor compartment');
 % MDSC death upon tumor eradication
 reaction = addreaction(model,'V_T.MDSC -> null');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.MDSC*(Kc_rec/(C_total^2 + Kc_rec))');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.MDSC*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
     set(reaction,'Notes','MDSC death upon tumor eradication');
 
 % NO Degradation

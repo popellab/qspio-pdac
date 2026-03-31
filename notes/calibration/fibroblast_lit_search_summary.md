@@ -13,9 +13,9 @@ no quantitative kinetic data for rate constants.
 
 | Parameter | Current value | Units | Current source | Gap |
 |-----------|-------------|-------|---------------|-----|
-| `k_psc_activation_myCAF` | 0.4 | 1/day | Biffi 2019 (qualitative) | No rate data |
-| `k_psc_activation_iCAF` | 0.2 | 1/day | Biffi 2019 (qualitative) | No rate data |
-| `k_psc_activation_apCAF` | 0.01 | 1/day | Elyada 2019 (~2-5%) | No rate data |
+| `k_PSC_to_myCAF` | 0.4 | 1/day | Biffi 2019 (qualitative) | No rate data |
+| `k_PSC_to_iCAF` | 0.2 | 1/day | Biffi 2019 (qualitative) | No rate data |
+| `k_PSC_to_apCAF` | 0.01 | 1/day | Elyada 2019 (~2-5%) | No rate data |
 | `k_iCAF_to_myCAF` | 0.1 | 1/day | Biffi 2019 (qualitative) | No rate data |
 | `k_myCAF_to_iCAF` | 0.05 | 1/day | Biffi 2019 (qualitative) | No rate data |
 | `k_myCAF_death` | 0.0165 | 1/day | Hao 2015 | Generic fibroblast |
@@ -131,7 +131,7 @@ Existing submodel target in to-review/:
 
 ### Target 1: Stellate cell activation time course — DONE
 - **Source:** Bachem 1993 Fig 4a
-- **Parameters:** `k_psc_activation_myCAF`, `k_myCAF_prolif` (joint)
+- **Parameters:** `k_PSC_to_myCAF`, `k_myCAF_prolif` (joint)
 - **Forward model:** `custom_ode` — Q (quiescent) + A (activated) with logistic proliferation
 - **Data:** alpha-SMA% + cell count at days 2, 4, 6, 10, 16 (mean+/-SD, n=3). Digitized.
 - **File:** `calibration_targets/submodel_targets/k_psc_activation_PDAC_deriv002.yaml`
@@ -198,7 +198,7 @@ Existing submodel target in to-review/:
 8. **Kisseleva 2012 Fig 3C — Adoptive transfer reactivation ratio**
   - iHSCs engraft at 19+/-2.3% vs qHSCs at 0.5+/-0.2% (text-reported, n not stated).
   - 38x reactivation advantage for pre-activated cells.
-  - Could constrain ratio k_psc_activation_iCAF / k_psc_activation_myCAF, interpreting
+  - Could constrain ratio k_PSC_to_iCAF / k_PSC_to_myCAF, interpreting
     iHSC reactivation as analogous to re-engagement of the iCAF activation pathway.
   - Mapping is indirect: adoptive transfer engraftment != activation rate. The 38x
     includes homing, survival, and proliferation advantages, not just activation kinetics.
@@ -217,7 +217,7 @@ Existing submodel target in to-review/:
 
 3. **MFB elimination is fast post-stimulus.** Kisseleva 2012: alpha-SMA+ cells disappear within 1 month of CCl4 cessation. Our `k_myCAF_death = 0.0165/day` (t_half = 42 days) may be too slow; Bougueon calibrated `MFB_half_life = 3.54 days`.
 
-4. **Inactivated cells are NOT quiescent.** Kisseleva 2012: iHSCs reactivate 40x faster than qHSCs. This supports our model having separate `k_psc_activation_iCAF` > `k_psc_activation_myCAF` for pre-activated cells.
+4. **Inactivated cells are NOT quiescent.** Kisseleva 2012: iHSCs reactivate 40x faster than qHSCs. This supports our model having separate `k_PSC_to_iCAF` > `k_PSC_to_myCAF` for pre-activated cells.
 
 5. **TGFbeta1 secretion increases with activation.** Bachem 1992 Table II: 0 -> 0.20 fmol/cell/d. This is a positive feedback loop (activated cells produce TGFbeta which activates more cells), consistent with our model's `k_TGFb_sec_myCAF` parameter.
 

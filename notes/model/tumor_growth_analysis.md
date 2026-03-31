@@ -10,7 +10,7 @@ All five root causes identified below have been addressed:
 | Change | Files Modified | Key Values |
 |--------|---------------|------------|
 | **Gompertzian growth** | `immune_oncology_model_PDAC.m:62` | `'model_type','Gompertzian'` |
-| **K0 fix** | `set_healthy_populations.m` | K = tumor_cells at init |
+| **K_initial fix** | `set_healthy_populations.m` | K = tumor_cells at init |
 | **ECM-C_max moved + stromal support** | `gvax_module.m` (removed), `fibroblast_module_enhanced.m` (added) | `C_max = (K + k_stroma_support * aPSC_total) * (1 - ECM/(ECM + ECM_50_Kmax))` |
 | **Glucose-dependent cancer proliferation** | `metabolism_module.m` | `H_glc_C = glc / (glc_50_C + glc)`, appended to growth reaction |
 | **Parameter adjustments** | `parameters_PDAC.m`, `parameters/pdac_priors.csv` | k_C1_growth: 0.0066→0.012, f_ECM_50_Kmax: 0.2→0.5, new: glc_50_C=250 µM, k_stroma_support=1.0 |
@@ -46,7 +46,7 @@ Diagnostic output (`scripts/debug_growth_rate.m`):
 ```
 k_C1_growth = 6.60e-3 /day
 k_C1_death  = 3.00e-3 /day
-k_K_g       = 7.37 /day
+k_vas_growth       = 7.37 /day
 net_growth   = 3.6e-3 /day  (doubling time = 193 days)
 Max diameter reached in 10 years: 0.76 cm
 ```
@@ -93,8 +93,8 @@ clinical evidence that stroma depletion worsens PDAC.
 ### 1.3 Vasculature Dynamics
 
 ```
-dK/dt = k_K_g * C * VEGF/(VEGF + VEGF_50)           [growth]
-      - k_K_d * K * (C * 2.57e-6)^(2/3)              [surface-area degradation]
+dK/dt = k_vas_growth * C * VEGF/(VEGF + VEGF_50)           [growth]
+      - k_vas_decay * K * (C * 2.57e-6)^(2/3)              [surface-area degradation]
 ```
 
 VEGF at quasi-steady state:
@@ -239,7 +239,7 @@ k_growth ≈ 0.015-0.020/day    (net = 0.005-0.010)
 | Species | Initial Value | Source |
 |---------|--------------|--------|
 | C1 (cancer cells) | 1e6 cells | `set_healthy_populations` |
-| K (vasculature) | 1.03e4 cells | K0 in `parameters_PDAC.m:1262` |
+| K (vasculature) | 1.03e4 cells | K_initial in `parameters_PDAC.m:1262` |
 
 At t=0, C/K ≈ 97. The logistic term `(1 - C/K) ≈ -96`, meaning the growth rate
 is massively negative. Cancer cells crash rapidly until K catches up.
@@ -249,8 +249,8 @@ but C may drop by an order of magnitude before recovering. This wastes simulatio
 time and sets the tumor back.
 
 **This is unphysical**: if 1e6 cells exist, the vasculature must already support
-them. K0 should be at least as large as the initial cancer cell count, or the
-initial C should be reduced to match K0.
+them. K_initial should be at least as large as the initial cancer cell count, or the
+initial C should be reduced to match K_initial.
 
 ### 3.2 Bottleneck 2: Insufficient Headroom in Net Growth
 
@@ -298,9 +298,9 @@ effective growth rate.
 |-----------|-------|-------------|-------------------|-------|
 | k_C1_growth | 0.0066/day | Ryu 2014 (PMID 24895040), Desai 2006 (PMID 16489089) | **Breast cancer** (Ryu); nab-paclitaxel PK in lung/breast/ovarian/prostate/colon xenografts (Desai) | Neither paper is PDAC-specific |
 | k_C1_death | 0.003/day | Palsson 2013 (PMID 24074340) | **Generic** (FIRM model) | General immune response model, not cancer-type-specific |
-| k_K_g | 7.37/day | Xiang 2014 (PMID 24700742) | **Hepatocellular carcinoma** | HCC is hyper-vascular (MVD ratio 1.4); PDAC is hypo-vascular (MVD ratio 0.28) |
-| k_K_d | 4e-5/day | Xiang 2014 | HCC | Same concern |
-| K0 | 1.03e4 cells | Xiang 2014 | HCC | Calibrated for HCC xenografts |
+| k_vas_growth | 7.37/day | Xiang 2014 (PMID 24700742) | **Hepatocellular carcinoma** | HCC is hyper-vascular (MVD ratio 1.4); PDAC is hypo-vascular (MVD ratio 0.28) |
+| k_vas_decay | 4e-5/day | Xiang 2014 | HCC | Same concern |
+| K_initial | 1.03e4 cells | Xiang 2014 | HCC | Calibrated for HCC xenografts |
 | C_max | 2.7e4 cells | Desai 2006 | Mixed xenografts | Not PDAC |
 
 **PDAC vs. HCC vasculature — opposite biology:**
@@ -373,12 +373,12 @@ killing relative to background death.
 becomes a smaller fraction of total death, potentially reducing treatment effect
 sizes. Need to verify stability of the ODE system with faster dynamics.
 
-### Option C: Fix K0 to Match Initial Cancer Cells
+### Option C: Fix K_initial to Match Initial Cancer Cells
 
-**Change**: Set K0 to match initial C (currently 1e6 cells).
+**Change**: Set K_initial to match initial C (currently 1e6 cells).
 
 **Biological basis**: A small established tumor (1e6 cells) must have vascular
-supply already supporting it. Setting K0 = 1.03e4 while C0 = 1e6 is
+supply already supporting it. Setting K_initial = 1.03e4 while C0 = 1e6 is
 self-contradictory — it implies the tumor is 97x above carrying capacity, which
 would have already caused massive necrosis.
 
@@ -386,7 +386,7 @@ would have already caused massive necrosis.
 ```
 K_init = initial_tumor_cells * safety_factor  (e.g., 1.5x)
 ```
-Or in `parameters_PDAC.m`, set `K0 = 1e6`.
+Or in `parameters_PDAC.m`, set `K_initial = 1e6`.
 
 **Pro**: Necessary regardless of other changes. The initial state must be
 self-consistent.
@@ -439,7 +439,7 @@ need adjustment.
 
 ### Option E: Re-Calibrate Vasculature Parameters for PDAC
 
-**Change**: Re-derive k_K_g, k_K_d, K0 from PDAC-specific data.
+**Change**: Re-derive k_vas_growth, k_vas_decay, K_initial from PDAC-specific data.
 
 **Biological basis**: Current values from HCC (Xiang 2014) are inappropriate.
 PDAC-specific constraints:
@@ -535,7 +535,7 @@ gvax_module.m:     C_max = K * (1 - ECM/(ECM + ECM_50))   (overrides default)
 
 K is driven by VEGF-dependent angiogenesis:
 ```
-dK/dt = k_K_g * C * VEGF/(VEGF+VEGF_50) - k_K_d * K * (C*vol_cell)^(2/3)
+dK/dt = k_vas_growth * C * VEGF/(VEGF+VEGF_50) - k_vas_decay * K * (C*vol_cell)^(2/3)
 ```
 
 **This is a reasonable model for angiogenesis-dependent tumors** (HCC, RCC) where:
@@ -546,7 +546,7 @@ dK/dt = k_K_g * C * VEGF/(VEGF+VEGF_50) - k_K_d * K * (C*vol_cell)^(2/3)
 - Tumors are hypo-vascular (MVD 0.28x normal; Ueda 2002, PMID 11836587)
 - Anti-VEGF therapy provides no survival benefit
 - Growth depends on metabolic adaptation + stromal co-option, not angiogenesis
-- The parameters (k_K_g, k_K_d, K0) come from HCC data (Xiang 2014)
+- The parameters (k_vas_growth, k_vas_decay, K_initial) come from HCC data (Xiang 2014)
 
 However, K serves a necessary **mathematical** role: without it (or a substitute),
 cancer growth is unbounded. The question is not whether to have a carrying
@@ -681,7 +681,7 @@ Weakened ECM penalty: f_ECM_50_Kmax 0.2→0.5 (ECM_50_Kmax = 750 vs. old 300 mg/
 Prior changed from direct `ECM_50_Kmax` to `f_ECM_50_Kmax` since the parameter is
 now computed by a repeatedAssignment rule and can't be set via variant.
 
-### Change 5: Fix K0 Initial Condition ✅
+### Change 5: Fix K_initial Initial Condition ✅
 
 **File**: `scripts/set_healthy_populations.m`
 
@@ -710,7 +710,7 @@ Late-stage VDT matches PDAC literature (100-200 days). Prior σ kept at 0.7.
 
 1. ✅ **Parameters** — Added glc_50_C, k_stroma_support; updated f_ECM_50_Kmax, k_C1_growth
 2. ✅ **Gompertzian growth** — Flag change in immune_oncology_model_PDAC.m
-3. ✅ **K0 fix** — set_healthy_populations.m
+3. ✅ **K_initial fix** — set_healthy_populations.m
 4. ✅ **Move ECM rule + stromal support** — gvax_module.m → fibroblast_module_enhanced.m
 5. ✅ **Glucose-dependent cancer growth** — metabolism_module.m
 6. ✅ **Update priors CSV** — pdac_priors.csv

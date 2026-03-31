@@ -46,13 +46,13 @@ Parameters in `pdac_priors.csv` that have **neither** a submodel target **nor** 
 |-----------|-------|-------|
 | `k_CD8_pro` | 1/day | CD8 T cell proliferation |
 | `k_CD8_death` | 1/day | CD8 death in tumor |
-| `k_Tcell_col` | 1/day | T cell collagen interaction rate |
+| `k_stiff_CD8_exh` | 1/day | T cell collagen interaction rate |
 | `k_CD8_mig` | 1/day | CD8 migration rate |
 | `k_CD8_act` | 1/day | CD8 activation rate |
 | `k_exh` | 1/day | T cell exhaustion rate |
 | `K_C_exh` | cell | Cancer cell threshold for exhaustion |
-| `Kc_rec` | cell | T cell recruitment carrying capacity |
-| `K_mig` | cell | Migration carrying capacity |
+| `K_C2_recruit` | cell | T cell recruitment carrying capacity |
+| `K_APC_mig` | cell | Migration carrying capacity |
 | `Q_nCD8_thym` | cell/day | Naive CD8 thymic output |
 | `Q_nTreg_thym` | cell/day | Naive Treg thymic output |
 | `CD28_CD8X_50` | dimensionless | CD28 co-stimulation EC50 |
@@ -69,7 +69,7 @@ Parameters in `pdac_priors.csv` that have **neither** a submodel target **nor** 
 | `k_M1_death` | 1/day | M1 death rate |
 | `k_M2_death` | 1/day | M2 death rate |
 | `k_Mac_rec` | cell/(mL*day) | Macrophage recruitment |
-| `K_Mac_C` | cell | Mac carrying capacity |
+| `K_M1_phago` | cell | Mac carrying capacity |
 | `k_Mac_C_kill` | 1/day | Mac cancer cell killing |
 | `IL10_50` | nanomolarity | IL-10 EC50 for M2 polarization |
 | `k_IL10_sec_M2` | nM*L/(cell*day) | M2 IL-10 secretion |
@@ -115,11 +115,11 @@ Parameters in `pdac_priors.csv` that have **neither** a submodel target **nor** 
 
 | Parameter | Units | Module | Notes |
 |-----------|-------|--------|-------|
-| `k_psc_activation_iCAF` | 1/day | Fibroblast | Base iCAF activation rate |
-| `k_psc_activation_apCAF` | 1/day | Fibroblast | apCAF activation rate |
+| `k_PSC_to_iCAF` | 1/day | Fibroblast | Base iCAF activation rate |
+| `k_PSC_to_apCAF` | 1/day | Fibroblast | apCAF activation rate |
 | `K_stiff_niche` | cell | Fibroblast | Stiffness-dependent CAF niche |
-| `k_psc_encounter` | cell/(mL*day) | Fibroblast | PSC encounter rate |
-| `k_psc_const` | cell/mL | Fibroblast | Normal pancreas PSC density |
+| `k_CAF_encounter` | cell/(mL*day) | Fibroblast | PSC encounter rate |
+| `k_CAF_const` | cell/mL | Fibroblast | Normal pancreas PSC density |
 | `k_apCAF_Treg` | 1/day | Fibroblast | apCAF Treg induction rate |
 | `k_NK_act` | 1/day | NK | NK activation rate |
 | `k_NK_death` | 1/day | NK | NK death rate |
@@ -130,7 +130,7 @@ Parameters in `pdac_priors.csv` that have **neither** a submodel target **nor** 
 | `k_GMCSF_prod` | nM/cell/day | GVAX | GM-CSF production |
 | `k_GMCSF_deg` | 1/day | GVAX | GM-CSF degradation |
 | `VEGF_norm_50` | dimensionless | Angiogenesis | VEGF EC50 for vascular normalization |
-| `C1_PDL1_base` | dimensionless | Checkpoint | Baseline PD-L1 on cancer |
+| `PDL1_C1_baseline` | dimensionless | Checkpoint | Baseline PD-L1 on cancer |
 
 ---
 
@@ -169,11 +169,11 @@ From `notes/calibration/fibroblast_param_audit.md`. The fibroblast module has th
 
 | Parameter | Value | Units | sigma | Priority | Notes |
 |-----------|-------|-------|-------|----------|-------|
-| `k_psc_activation_iCAF` | 0.2 | 1/day | 1.0 | High | Base iCAF activation rate. No IL-1-driven activation assay with time course. Constrained indirectly by CAF ratio calibration targets. |
-| `k_psc_activation_apCAF` | 0.01 | 1/day | 1.0 | High | apCAF activation. Elyada 2019 apCAF ~2-5%. Thin literature. |
+| `k_PSC_to_iCAF` | 0.2 | 1/day | 1.0 | High | Base iCAF activation rate. No IL-1-driven activation assay with time course. Constrained indirectly by CAF ratio calibration targets. |
+| `k_PSC_to_apCAF` | 0.01 | 1/day | 1.0 | High | apCAF activation. Elyada 2019 apCAF ~2-5%. Thin literature. |
 | `K_stiff_niche` | 1e5 | cell | 1.0 | Medium | Max CAFs sustained by stiff ECM alone. Theoretical, no direct data. |
-| `k_psc_encounter` | 1e6 | cell/(mL*day) | 1.0 | Low | PSC encounter rate. Sudo 2009 has density data. |
-| `k_psc_const` | 2e6 | cell/mL | 1.0 | Low | Normal pancreas PSC density. |
+| `k_CAF_encounter` | 1e6 | cell/(mL*day) | 1.0 | Low | PSC encounter rate. Sudo 2009 has density data. |
+| `k_CAF_const` | 2e6 | cell/mL | 1.0 | Low | Normal pancreas PSC density. |
 | `k_apCAF_Treg` | 0.03 | 1/day | 1.0 | Low | apCAF Treg induction. No literature backing. |
 | `k_MMP_M1` | 1e-8 | mL/(cell*day) | 1.2 | Medium | Immune ECM degradation. Needs pre/post therapy collagen + M1 data. |
 | `K_apCAF_Treg` | 1e7 | cell | 1.2 | Low | Estimated. |

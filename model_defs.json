@@ -18,7 +18,7 @@
           "reactions_and_rules": [
             {
               "reaction": "V_T.CD8 -> V_T.CD8_exh",
-              "reaction_rate": "k_cell_clear*V_T.CD8*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.CD8*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -27,7 +27,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -82,7 +82,7 @@
             },
             {
               "reaction": "V_T.MDSC -> null",
-              "reaction_rate": "k_cell_clear*V_T.MDSC*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.MDSC*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -91,7 +91,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -108,7 +108,7 @@
             },
             {
               "reaction": "V_T.Mac_M1 -> null",
-              "reaction_rate": "k_cell_clear*V_T.Mac_M1*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.Mac_M1*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -117,7 +117,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -134,7 +134,7 @@
             },
             {
               "reaction": "V_T.Mac_M2 -> null",
-              "reaction_rate": "k_cell_clear*V_T.Mac_M2*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.Mac_M2*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -143,7 +143,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -160,7 +160,7 @@
             },
             {
               "reaction": "V_T.NK -> null",
-              "reaction_rate": "k_cell_clear*V_T.NK*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.NK*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -169,7 +169,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -186,7 +186,7 @@
             },
             {
               "reaction": "V_T.Th -> V_T.Th_exh",
-              "reaction_rate": "k_cell_clear*V_T.Th*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -195,7 +195,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -233,7 +233,7 @@
             },
             {
               "reaction": "V_T.Treg -> null",
-              "reaction_rate": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -246,7 +246,7 @@
                   "description": "Fraction of naturally-occurring Tregs"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -263,7 +263,7 @@
             },
             {
               "reaction": "V_T.apCAF -> null",
-              "reaction_rate": "k_cell_clear*V_T.apCAF*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.apCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -272,7 +272,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -289,7 +289,7 @@
             },
             {
               "reaction": "V_T.iCAF -> null",
-              "reaction_rate": "k_cell_clear*V_T.iCAF*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.iCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -298,7 +298,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -315,7 +315,7 @@
             },
             {
               "reaction": "V_T.myCAF -> null",
-              "reaction_rate": "k_cell_clear*V_T.myCAF*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.myCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -324,7 +324,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -341,7 +341,7 @@
             },
             {
               "reaction": "V_T.qPSC -> null",
-              "reaction_rate": "k_cell_clear*V_T.qPSC*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.qPSC*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -350,7 +350,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -514,7 +514,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -554,7 +554,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -721,7 +721,7 @@
             },
             {
               "reaction": "V_T.C1 -> V_T.C_x",
-              "reaction_rate": "k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)",
+              "reaction_rate": "k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -738,7 +738,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -825,7 +825,7 @@
             },
             {
               "reaction": "V_T.CD8 -> V_T.CD8_exh",
-              "reaction_rate": "k_CD8*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1",
+              "reaction_rate": "k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -838,7 +838,7 @@
                   "description": "Hill function of PDL1 on chemotherapy-sensitive tumor cells for T cell exhaustion"
                 },
                 {
-                  "name": "k_CD8",
+                  "name": "k_C_CD8_exh",
                   "description": "Rate of T cell exhaustion by cancer cells "
                 }
               ],
@@ -893,7 +893,7 @@
             },
             {
               "reaction": "V_T.CD8 -> V_T.CD8_exh",
-              "reaction_rate": "k_Treg*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10",
+              "reaction_rate": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -902,7 +902,7 @@
                   "description": "Total number of Tregs in tumor compartment (V_T.Treg)"
                 },
                 {
-                  "name": "k_Treg",
+                  "name": "k_Treg_CD8_exh",
                   "description": "Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio"
                 },
                 {
@@ -927,7 +927,7 @@
             },
             {
               "reaction": "V_T.K -> null",
-              "reaction_rate": "k_K_d*V_T.K*(C_total/cell*2.57e-6)^(2/3)",
+              "reaction_rate": "k_vas_decay*V_T.K*(C_total/cell*2.57e-6)^(2/3)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -936,7 +936,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "k_K_d",
+                  "name": "k_vas_decay",
                   "description": "Tumor vasculature inhibition rate"
                 }
               ],
@@ -1116,7 +1116,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -1156,7 +1156,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -1670,7 +1670,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -1710,7 +1710,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -1880,19 +1880,19 @@
       }
     }
   },
-  "K0": {
+  "K_initial": {
     "definition": {
       "parameter_definition": {
-        "name": "K0",
+        "name": "K_initial",
         "units": "cell",
         "description": "Initial tumor carrying capacity",
         "derived_from": [
-          "K0"
+          "K_initial"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "K0",
+              "name": "K_initial",
               "description": "Initial tumor carrying capacity"
             }
           ],
@@ -1901,26 +1901,26 @@
       }
     }
   },
-  "k_K_g": {
+  "k_vas_growth": {
     "definition": {
       "parameter_definition": {
-        "name": "k_K_g",
+        "name": "k_vas_growth",
         "units": "1/day",
         "description": "Tumor vasculature growth rate",
         "derived_from": [
-          "k_K_g"
+          "k_vas_growth"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_K_g",
+              "name": "k_vas_growth",
               "description": "Tumor vasculature growth rate"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "null -> V_T.K",
-              "reaction_rate": "k_K_g*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)",
+              "reaction_rate": "k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -1953,26 +1953,26 @@
       }
     }
   },
-  "k_K_d": {
+  "k_vas_decay": {
     "definition": {
       "parameter_definition": {
-        "name": "k_K_d",
+        "name": "k_vas_decay",
         "units": "1/day",
         "description": "Tumor vasculature inhibition rate",
         "derived_from": [
-          "k_K_d"
+          "k_vas_decay"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_K_d",
+              "name": "k_vas_decay",
               "description": "Tumor vasculature inhibition rate"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.K -> null",
-              "reaction_rate": "k_K_d*V_T.K*(C_total/cell*2.57e-6)^(2/3)",
+              "reaction_rate": "k_vas_decay*V_T.K*(C_total/cell*2.57e-6)^(2/3)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -2103,7 +2103,7 @@
           "reactions_and_rules": [
             {
               "reaction": "null -> V_T.K",
-              "reaction_rate": "k_K_g*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)",
+              "reaction_rate": "k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -2112,7 +2112,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "k_K_g",
+                  "name": "k_vas_growth",
                   "description": "Tumor vasculature growth rate"
                 }
               ],
@@ -3073,7 +3073,7 @@
           "reactions_and_rules": [
             {
               "reaction": "V_C.Th -> V_T.Th",
-              "reaction_rate": "q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2+Kc_rec))*(1-H_CXCL12_Texcl)",
+              "reaction_rate": "q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2+K_C2_recruit))*(1-H_CXCL12_Texcl)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -3086,7 +3086,7 @@
                   "description": "Hill function for CXCL12-mediated T cell exclusion"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -3111,7 +3111,7 @@
             },
             {
               "reaction": "V_C.Treg -> V_T.Treg",
-              "reaction_rate": "q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2+Kc_rec))",
+              "reaction_rate": "q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -3120,7 +3120,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -3582,7 +3582,7 @@
             },
             {
               "reaction": "V_T.Treg -> null",
-              "reaction_rate": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -3595,7 +3595,7 @@
                   "description": "Total number of cancer cells"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -3892,7 +3892,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -3900,11 +3900,11 @@
                   "description": "Hill function of CD28 on APCs for T cell activation"
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -3930,7 +3930,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT0 = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -3938,11 +3938,11 @@
                   "description": "Hill function of CD28 on APCs for T cell activation"
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -3968,7 +3968,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aTh = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -3976,11 +3976,11 @@
                   "description": "Hill function of CD28 on APCs for T cell activation"
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4194,19 +4194,19 @@
       }
     }
   },
-  "N0": {
+  "N_div_base": {
     "definition": {
       "parameter_definition": {
-        "name": "N0",
+        "name": "N_div_base",
         "units": "dimensionless",
         "description": "numer of activated T cell generation by TCR signaling only",
         "derived_from": [
-          "N0"
+          "N_div_base"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "N0",
+              "name": "N_div_base",
               "description": "numer of activated T cell generation by TCR signaling only"
             }
           ],
@@ -4214,7 +4214,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4226,7 +4226,7 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4252,7 +4252,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT0 = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4264,7 +4264,7 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4290,7 +4290,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aTh = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4302,7 +4302,7 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4330,19 +4330,19 @@
       }
     }
   },
-  "N_costim": {
+  "N_div_costim": {
     "definition": {
       "parameter_definition": {
-        "name": "N_costim",
+        "name": "N_div_costim",
         "units": "dimensionless",
         "description": "numer of activated T cell generation by co-stimulatory signaling only ",
         "derived_from": [
-          "N_costim"
+          "N_div_costim"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "N_costim",
+              "name": "N_div_costim",
               "description": "numer of activated T cell generation by co-stimulatory signaling only "
             }
           ],
@@ -4350,7 +4350,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4362,7 +4362,7 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
@@ -4388,7 +4388,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT0 = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4400,7 +4400,7 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
@@ -4426,7 +4426,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aTh = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4438,7 +4438,7 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
@@ -4486,7 +4486,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4498,11 +4498,11 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4546,7 +4546,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aT0 = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4558,11 +4558,11 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4584,7 +4584,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "N_aTh = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
+              "rule": "N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -4596,11 +4596,11 @@
                   "description": "T cell activation half-maximal IL2 concentration "
                 },
                 {
-                  "name": "N0",
+                  "name": "N_div_base",
                   "description": "numer of activated T cell generation by TCR signaling only"
                 },
                 {
-                  "name": "N_costim",
+                  "name": "N_div_costim",
                   "description": "numer of activated T cell generation by co-stimulatory signaling only "
                 },
                 {
@@ -4624,26 +4624,26 @@
       }
     }
   },
-  "k_Treg": {
+  "k_Treg_CD8_exh": {
     "definition": {
       "parameter_definition": {
-        "name": "k_Treg",
+        "name": "k_Treg_CD8_exh",
         "units": "1/day",
         "description": "Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio",
         "derived_from": [
-          "k_Treg"
+          "k_Treg_CD8_exh"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_Treg",
+              "name": "k_Treg_CD8_exh",
               "description": "Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.CD8 -> V_T.CD8_exh",
-              "reaction_rate": "k_Treg*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10",
+              "reaction_rate": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -5782,7 +5782,7 @@
           "reactions_and_rules": [
             {
               "reaction": "V_C.CD8 -> V_T.CD8",
-              "reaction_rate": "q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2+Kc_rec))*(1-H_CXCL12_Texcl)",
+              "reaction_rate": "q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2+K_C2_recruit))*(1-H_CXCL12_Texcl)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -5795,7 +5795,7 @@
                   "description": "Hill function for CXCL12-mediated T cell exclusion"
                 },
                 {
-                  "name": "Kc_rec",
+                  "name": "K_C2_recruit",
                   "description": "Half-Maximal cancer cell number for T cell recruitment "
                 }
               ],
@@ -6182,26 +6182,26 @@
       }
     }
   },
-  "k_CD8": {
+  "k_C_CD8_exh": {
     "definition": {
       "parameter_definition": {
-        "name": "k_CD8",
+        "name": "k_C_CD8_exh",
         "units": "1/day",
         "description": "Rate of T cell exhaustion by cancer cells ",
         "derived_from": [
-          "k_CD8"
+          "k_C_CD8_exh"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_CD8",
+              "name": "k_C_CD8_exh",
               "description": "Rate of T cell exhaustion by cancer cells "
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.CD8 -> V_T.CD8_exh",
-              "reaction_rate": "k_CD8*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1",
+              "reaction_rate": "k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -8619,11 +8619,11 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_CD8_C1.PDL1 = C1_PDL1_base /A_cell",
+              "rule": "syn_CD8_C1.PDL1 = PDL1_C1_baseline /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -8641,11 +8641,11 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_CD8_C1.PDL2 = C1_PDL1_base*r_PDL2C1 /A_cell",
+              "rule": "syn_CD8_C1.PDL2 = PDL1_C1_baseline*r_PDL2C1 /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -8689,11 +8689,11 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_M_C.PDL1 = C1_PDL1_base /A_cell",
+              "rule": "syn_M_C.PDL1 = PDL1_C1_baseline /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -8711,11 +8711,11 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_M_C.PDL2 = C1_PDL1_base*r_PDL2C1 /A_cell",
+              "rule": "syn_M_C.PDL2 = PDL1_C1_baseline*r_PDL2C1 /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -8896,12 +8896,12 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_HIF/A_cell))",
+              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_HIF/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -8934,7 +8934,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell-syn_CD8_C1_PDL1_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell-syn_CD8_C1_PDL1_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -8943,7 +8943,7 @@
                   "description": "Degradation rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -8964,7 +8964,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -8977,7 +8977,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -9010,7 +9010,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -9019,7 +9019,7 @@
                   "description": "Degradation rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -9044,7 +9044,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -9057,7 +9057,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -9094,7 +9094,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell-syn_M_C.PDL1_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell-syn_M_C.PDL1_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -9103,7 +9103,7 @@
                   "description": "Degradation rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -9124,7 +9124,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -9137,7 +9137,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -9170,7 +9170,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -9179,7 +9179,7 @@
                   "description": "Degradation rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -9204,7 +9204,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -9217,7 +9217,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13316,7 +13316,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13329,7 +13329,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13362,7 +13362,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13375,7 +13375,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13412,7 +13412,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13425,7 +13425,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13458,7 +13458,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13471,7 +13471,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13594,7 +13594,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell-syn_CD8_C1_PDL1_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell-syn_CD8_C1_PDL1_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13603,7 +13603,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13624,7 +13624,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13633,7 +13633,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13658,7 +13658,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell-syn_M_C.PDL1_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell-syn_M_C.PDL1_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13667,7 +13667,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -13688,7 +13688,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13697,7 +13697,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13840,7 +13840,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13853,7 +13853,7 @@
                   "description": "Expression rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13886,7 +13886,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13899,7 +13899,7 @@
                   "description": "Expression rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13936,7 +13936,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13949,7 +13949,7 @@
                   "description": "Expression rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -13982,7 +13982,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -13995,7 +13995,7 @@
                   "description": "Expression rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -19073,19 +19073,19 @@
       }
     }
   },
-  "C1_PDL1_base": {
+  "PDL1_C1_baseline": {
     "definition": {
       "parameter_definition": {
-        "name": "C1_PDL1_base",
+        "name": "PDL1_C1_baseline",
         "units": "molecule",
         "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)",
         "derived_from": [
-          "C1_PDL1_base"
+          "PDL1_C1_baseline"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "C1_PDL1_base",
+              "name": "PDL1_C1_baseline",
               "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
             }
           ],
@@ -19093,7 +19093,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_CD8_C1.PDL1 = C1_PDL1_base /A_cell",
+              "rule": "syn_CD8_C1.PDL1 = PDL1_C1_baseline /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
@@ -19115,7 +19115,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_CD8_C1.PDL2 = C1_PDL1_base*r_PDL2C1 /A_cell",
+              "rule": "syn_CD8_C1.PDL2 = PDL1_C1_baseline*r_PDL2C1 /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
@@ -19141,7 +19141,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_M_C.PDL1 = C1_PDL1_base /A_cell",
+              "rule": "syn_M_C.PDL1 = PDL1_C1_baseline /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
@@ -19163,7 +19163,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_M_C.PDL2 = C1_PDL1_base*r_PDL2C1 /A_cell",
+              "rule": "syn_M_C.PDL2 = PDL1_C1_baseline*r_PDL2C1 /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
@@ -19188,7 +19188,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_HIF/A_cell))",
+              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_HIF/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19226,7 +19226,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell-syn_CD8_C1_PDL1_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell-syn_CD8_C1_PDL1_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19256,7 +19256,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19302,7 +19302,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19336,7 +19336,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19386,7 +19386,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell-syn_M_C.PDL1_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell-syn_M_C.PDL1_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19416,7 +19416,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19462,7 +19462,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19496,7 +19496,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19569,7 +19569,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_CD8_C1.PDL2 = C1_PDL1_base*r_PDL2C1 /A_cell",
+              "rule": "syn_CD8_C1.PDL2 = PDL1_C1_baseline*r_PDL2C1 /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
@@ -19577,7 +19577,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -19595,7 +19595,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "syn_M_C.PDL2 = C1_PDL1_base*r_PDL2C1 /A_cell",
+              "rule": "syn_M_C.PDL2 = PDL1_C1_baseline*r_PDL2C1 /A_cell",
               "rule_type": "initialAssignment",
               "other_parameters": [
                 {
@@ -19603,7 +19603,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -19620,7 +19620,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_CD8_C1_PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19633,7 +19633,7 @@
                   "description": "Degradation rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -19654,7 +19654,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19671,7 +19671,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -19704,7 +19704,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_in_PDL1*(C1_PDL1_base/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
+              "reaction_rate": "k_in_PDL1*(PDL1_C1_baseline/A_cell*r_PDL2C1-syn_M_C.PDL2_total)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19717,7 +19717,7 @@
                   "description": "Degradation rate of PDL1 on tumor cells"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -19738,7 +19738,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -19755,7 +19755,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -20433,26 +20433,26 @@
       }
     }
   },
-  "k_Th_Treg": {
+  "k_Th_to_Treg": {
     "definition": {
       "parameter_definition": {
-        "name": "k_Th_Treg",
+        "name": "k_Th_to_Treg",
         "units": "1/day",
         "description": "Th differentiation rate to Treg",
         "derived_from": [
-          "k_Th_Treg"
+          "k_Th_to_Treg"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_Th_Treg",
+              "name": "k_Th_to_Treg",
               "description": "Th differentiation rate to Treg"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.Th -> V_T.Treg",
-              "reaction_rate": "k_Th_Treg*V_T.Th*H_TGFb*H_ArgI_Treg",
+              "reaction_rate": "k_Th_to_Treg*V_T.Th*H_TGFb*H_ArgI_Treg",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -20547,12 +20547,12 @@
           "reactions_and_rules": [
             {
               "reaction": "null -> V_T.TGFb",
-              "reaction_rate": "k_TGFb_deg*(TGFbase - V_T.TGFb)*V_T",
+              "reaction_rate": "k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "TGFbase",
+                  "name": "TGFb_baseline",
                   "description": "Baseline TGFb level in PDAC tumor "
                 }
               ],
@@ -20887,12 +20887,12 @@
             },
             {
               "reaction": "V_T.qPSC -> V_T.iCAF",
-              "reaction_rate": "k_psc_activation_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
+              "reaction_rate": "k_PSC_to_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "k_psc_activation_iCAF",
+                  "name": "k_PSC_to_iCAF",
                   "description": "qPSC->iCAF activation rate (low TGFb)"
                 },
                 {
@@ -20925,12 +20925,12 @@
             },
             {
               "reaction": "V_T.qPSC -> V_T.myCAF",
-              "reaction_rate": "k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
+              "reaction_rate": "k_PSC_to_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "k_psc_activation_myCAF",
+                  "name": "k_PSC_to_myCAF",
                   "description": "qPSC->myCAF activation rate (TGFb-driven)"
                 },
                 {
@@ -21086,26 +21086,26 @@
       }
     }
   },
-  "Kc_rec": {
+  "K_C2_recruit": {
     "definition": {
       "parameter_definition": {
-        "name": "Kc_rec",
+        "name": "K_C2_recruit",
         "units": "cell^2",
         "description": "Half-Maximal cancer cell number for T cell recruitment ",
         "derived_from": [
-          "Kc_rec"
+          "K_C2_recruit"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "Kc_rec",
+              "name": "K_C2_recruit",
               "description": "Half-Maximal cancer cell number for T cell recruitment "
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_C.CD8 -> V_T.CD8",
-              "reaction_rate": "q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2+Kc_rec))*(1-H_CXCL12_Texcl)",
+              "reaction_rate": "q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2+K_C2_recruit))*(1-H_CXCL12_Texcl)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21143,7 +21143,7 @@
             },
             {
               "reaction": "V_C.Th -> V_T.Th",
-              "reaction_rate": "q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2+Kc_rec))*(1-H_CXCL12_Texcl)",
+              "reaction_rate": "q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2+K_C2_recruit))*(1-H_CXCL12_Texcl)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21181,7 +21181,7 @@
             },
             {
               "reaction": "V_C.Treg -> V_T.Treg",
-              "reaction_rate": "q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2+Kc_rec))",
+              "reaction_rate": "q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21215,7 +21215,7 @@
             },
             {
               "reaction": "V_T.CD8 -> V_T.CD8_exh",
-              "reaction_rate": "k_cell_clear*V_T.CD8*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.CD8*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21245,7 +21245,7 @@
             },
             {
               "reaction": "V_T.MDSC -> null",
-              "reaction_rate": "k_cell_clear*V_T.MDSC*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.MDSC*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21271,7 +21271,7 @@
             },
             {
               "reaction": "V_T.Mac_M1 -> null",
-              "reaction_rate": "k_cell_clear*V_T.Mac_M1*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.Mac_M1*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21297,7 +21297,7 @@
             },
             {
               "reaction": "V_T.Mac_M2 -> null",
-              "reaction_rate": "k_cell_clear*V_T.Mac_M2*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.Mac_M2*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21323,7 +21323,7 @@
             },
             {
               "reaction": "V_T.NK -> null",
-              "reaction_rate": "k_cell_clear*V_T.NK*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.NK*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21349,7 +21349,7 @@
             },
             {
               "reaction": "V_T.Th -> V_T.Th_exh",
-              "reaction_rate": "k_cell_clear*V_T.Th*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21379,7 +21379,7 @@
             },
             {
               "reaction": "V_T.Treg -> null",
-              "reaction_rate": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(Kc_rec/(C_total^2+Kc_rec))",
+              "reaction_rate": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(K_C2_recruit/(C_total^2+K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21409,7 +21409,7 @@
             },
             {
               "reaction": "V_T.apCAF -> null",
-              "reaction_rate": "k_cell_clear*V_T.apCAF*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.apCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21435,7 +21435,7 @@
             },
             {
               "reaction": "V_T.iCAF -> null",
-              "reaction_rate": "k_cell_clear*V_T.iCAF*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.iCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21461,7 +21461,7 @@
             },
             {
               "reaction": "V_T.myCAF -> null",
-              "reaction_rate": "k_cell_clear*V_T.myCAF*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.myCAF*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21487,7 +21487,7 @@
             },
             {
               "reaction": "V_T.qPSC -> null",
-              "reaction_rate": "k_cell_clear*V_T.qPSC*(Kc_rec/(C_total^2 + Kc_rec))",
+              "reaction_rate": "k_cell_clear*V_T.qPSC*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21516,26 +21516,26 @@
       }
     }
   },
-  "TGFbase": {
+  "TGFb_baseline": {
     "definition": {
       "parameter_definition": {
-        "name": "TGFbase",
+        "name": "TGFb_baseline",
         "units": "nanomolarity",
         "description": "Baseline TGFb level in PDAC tumor ",
         "derived_from": [
-          "TGFbase"
+          "TGFb_baseline"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "TGFbase",
+              "name": "TGFb_baseline",
               "description": "Baseline TGFb level in PDAC tumor "
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "null -> V_T.TGFb",
-              "reaction_rate": "k_TGFb_deg*(TGFbase - V_T.TGFb)*V_T",
+              "reaction_rate": "k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21766,7 +21766,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21783,7 +21783,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -21812,7 +21812,7 @@
             },
             {
               "reaction": "null -> syn_CD8_C1.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21829,7 +21829,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -21862,7 +21862,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL1",
-              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+              "reaction_rate": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL1_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21879,7 +21879,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 }
               ],
@@ -21908,7 +21908,7 @@
             },
             {
               "reaction": "null -> syn_M_C.PDL2",
-              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+              "reaction_rate": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_M_C.PDL2_total/(PDL1_C1_baseline*r_PDL1_IFNg/A_cell*r_PDL2C1))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -21925,7 +21925,7 @@
                   "description": "Number of folds increase of PDL1 expression by IFNg"
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -23294,7 +23294,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -23334,7 +23334,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -23383,7 +23383,7 @@
             },
             {
               "reaction": "V_T.C1 -> V_T.C_x",
-              "reaction_rate": "k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)",
+              "reaction_rate": "k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -23400,7 +23400,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -23962,19 +23962,19 @@
       }
     }
   },
-  "K_Mac_C": {
+  "K_M1_phago": {
     "definition": {
       "parameter_definition": {
-        "name": "K_Mac_C",
+        "name": "K_M1_phago",
         "units": "dimensionless",
         "description": "Association coefficient for macrophage and cancer cell ",
         "derived_from": [
-          "K_Mac_C"
+          "K_M1_phago"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "K_Mac_C",
+              "name": "K_M1_phago",
               "description": "Association coefficient for macrophage and cancer cell "
             }
           ],
@@ -23982,7 +23982,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -24071,7 +24071,7 @@
             },
             {
               "reaction": "V_T.C1 -> V_T.C_x",
-              "reaction_rate": "k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)",
+              "reaction_rate": "k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -24239,7 +24239,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -24283,7 +24283,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -24409,7 +24409,7 @@
             {
               "reaction": "",
               "reaction_rate": "",
-              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_Mac_C*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
+              "rule": "R_Tcell = 0*cell/day+(k_C1_death+k_C1_therapy)*V_T.C1+k_C_Tcell_eff*V_T.C1+k_M1_phago*V_T.C1*V_T.Mac_M1/(V_T.Mac_M1+K_M1_phago*C_total+cell)*(1-H_Mac_C)*(1-H_IL10_phago)+k_NK_kill*V_T.C1*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)",
               "rule_type": "repeatedAssignment",
               "other_parameters": [
                 {
@@ -24453,7 +24453,7 @@
                   "description": "Hill function for overall checkpoint inhibition on phagocytosis of cancer cell by macrophage "
                 },
                 {
-                  "name": "K_Mac_C",
+                  "name": "K_M1_phago",
                   "description": "Association coefficient for macrophage and cancer cell "
                 },
                 {
@@ -25656,7 +25656,7 @@
           "reactions_and_rules": [
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_HIF/A_cell))",
+              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_HIF/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -25665,7 +25665,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -25716,7 +25716,7 @@
           "reactions_and_rules": [
             {
               "reaction": "null -> syn_CD8_C1.PDL1",
-              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_HIF/A_cell))",
+              "reaction_rate": "k_PDL1_HIF*HIF*(1 - syn_CD8_C1_PDL1_total/(PDL1_C1_baseline*r_PDL1_HIF/A_cell))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -25725,7 +25725,7 @@
                   "description": "Surface area of the Cancer cell "
                 },
                 {
-                  "name": "C1_PDL1_base",
+                  "name": "PDL1_C1_baseline",
                   "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
                 },
                 {
@@ -26692,31 +26692,31 @@
       }
     }
   },
-  "k_psc_encounter": {
+  "k_CAF_encounter": {
     "definition": {
       "parameter_definition": {
-        "name": "k_psc_encounter",
+        "name": "k_CAF_encounter",
         "units": "cell/(milliliter*day)",
         "description": "Rate of encountering resident PSCs as tumor expands into pancreas",
         "derived_from": [
-          "k_psc_encounter"
+          "k_CAF_encounter"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_psc_encounter",
+              "name": "k_CAF_encounter",
               "description": "Rate of encountering resident PSCs as tumor expands into pancreas"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "null -> V_T.qPSC",
-              "reaction_rate": "k_psc_encounter*V_T*((k_psc_const-(V_T.qPSC/V_T))/k_psc_const)",
+              "reaction_rate": "k_CAF_encounter*V_T*((k_CAF_const-(V_T.qPSC/V_T))/k_CAF_const)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "k_psc_const",
+                  "name": "k_CAF_const",
                   "description": "Constitutive PSC density in pancreatic tissue"
                 }
               ],
@@ -26736,31 +26736,31 @@
       }
     }
   },
-  "k_psc_const": {
+  "k_CAF_const": {
     "definition": {
       "parameter_definition": {
-        "name": "k_psc_const",
+        "name": "k_CAF_const",
         "units": "cell/milliliter",
         "description": "Constitutive PSC density in pancreatic tissue",
         "derived_from": [
-          "k_psc_const"
+          "k_CAF_const"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_psc_const",
+              "name": "k_CAF_const",
               "description": "Constitutive PSC density in pancreatic tissue"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "null -> V_T.qPSC",
-              "reaction_rate": "k_psc_encounter*V_T*((k_psc_const-(V_T.qPSC/V_T))/k_psc_const)",
+              "reaction_rate": "k_CAF_encounter*V_T*((k_CAF_const-(V_T.qPSC/V_T))/k_CAF_const)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "k_psc_encounter",
+                  "name": "k_CAF_encounter",
                   "description": "Rate of encountering resident PSCs as tumor expands into pancreas"
                 }
               ],
@@ -26780,26 +26780,26 @@
       }
     }
   },
-  "k_psc_activation_myCAF": {
+  "k_PSC_to_myCAF": {
     "definition": {
       "parameter_definition": {
-        "name": "k_psc_activation_myCAF",
+        "name": "k_PSC_to_myCAF",
         "units": "1/day",
         "description": "qPSC->myCAF activation rate (TGFb-driven)",
         "derived_from": [
-          "k_psc_activation_myCAF"
+          "k_PSC_to_myCAF"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_psc_activation_myCAF",
+              "name": "k_PSC_to_myCAF",
               "description": "qPSC->myCAF activation rate (TGFb-driven)"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.qPSC -> V_T.myCAF",
-              "reaction_rate": "k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
+              "reaction_rate": "k_PSC_to_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -26840,26 +26840,26 @@
       }
     }
   },
-  "k_psc_activation_iCAF": {
+  "k_PSC_to_iCAF": {
     "definition": {
       "parameter_definition": {
-        "name": "k_psc_activation_iCAF",
+        "name": "k_PSC_to_iCAF",
         "units": "1/day",
         "description": "qPSC->iCAF activation rate (low TGFb)",
         "derived_from": [
-          "k_psc_activation_iCAF"
+          "k_PSC_to_iCAF"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_psc_activation_iCAF",
+              "name": "k_PSC_to_iCAF",
               "description": "qPSC->iCAF activation rate (low TGFb)"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.qPSC -> V_T.iCAF",
-              "reaction_rate": "k_psc_activation_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
+              "reaction_rate": "k_PSC_to_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -26900,26 +26900,26 @@
       }
     }
   },
-  "k_psc_activation_apCAF": {
+  "k_PSC_to_apCAF": {
     "definition": {
       "parameter_definition": {
-        "name": "k_psc_activation_apCAF",
+        "name": "k_PSC_to_apCAF",
         "units": "1/day",
         "description": "qPSC->apCAF activation rate (constitutive low)",
         "derived_from": [
-          "k_psc_activation_apCAF"
+          "k_PSC_to_apCAF"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "k_psc_activation_apCAF",
+              "name": "k_PSC_to_apCAF",
               "description": "qPSC->apCAF activation rate (constitutive low)"
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_T.qPSC -> V_T.apCAF",
-              "reaction_rate": "k_psc_activation_apCAF*V_T.qPSC",
+              "reaction_rate": "k_PSC_to_apCAF*V_T.qPSC",
               "rule": "",
               "rule_type": "",
               "other_parameters": [],
@@ -28468,7 +28468,7 @@
           "reactions_and_rules": [
             {
               "reaction": "V_T.qPSC -> V_T.iCAF",
-              "reaction_rate": "k_psc_activation_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
+              "reaction_rate": "k_PSC_to_iCAF*V_T.qPSC*(1 - V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -28477,7 +28477,7 @@
                   "description": "Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization "
                 },
                 {
-                  "name": "k_psc_activation_iCAF",
+                  "name": "k_PSC_to_iCAF",
                   "description": "qPSC->iCAF activation rate (low TGFb)"
                 }
               ],
@@ -28506,7 +28506,7 @@
             },
             {
               "reaction": "V_T.qPSC -> V_T.myCAF",
-              "reaction_rate": "k_psc_activation_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
+              "reaction_rate": "k_PSC_to_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50 + V_T.TGFb))*(V_T.PDGF/(PDGF_50 + V_T.PDGF))",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
@@ -28515,7 +28515,7 @@
                   "description": "Half-Maximal TGFb level for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization "
                 },
                 {
-                  "name": "k_psc_activation_myCAF",
+                  "name": "k_PSC_to_myCAF",
                   "description": "qPSC->myCAF activation rate (TGFb-driven)"
                 }
               ],
@@ -29632,12 +29632,12 @@
           "reactions_and_rules": [
             {
               "reaction": "V_ID.mAPC -> V_LN.mcDC2",
-              "reaction_rate": "k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_mig)",
+              "reaction_rate": "k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [
                 {
-                  "name": "K_mig",
+                  "name": "K_APC_mig",
                   "description": ""
                 }
               ],
@@ -30090,26 +30090,26 @@
       }
     }
   },
-  "K_mig": {
+  "K_APC_mig": {
     "definition": {
       "parameter_definition": {
-        "name": "K_mig",
+        "name": "K_APC_mig",
         "units": "cell",
         "description": "",
         "derived_from": [
-          "K_mig"
+          "K_APC_mig"
         ],
         "model_context": {
           "derived_from_context": [
             {
-              "name": "K_mig",
+              "name": "K_APC_mig",
               "description": ""
             }
           ],
           "reactions_and_rules": [
             {
               "reaction": "V_ID.mAPC -> V_LN.mcDC2",
-              "reaction_rate": "k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_mig)",
+              "reaction_rate": "k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)",
               "rule": "",
               "rule_type": "",
               "other_parameters": [

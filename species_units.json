@@ -755,15 +755,15 @@
     "units": "centimeter",
     "description": "Pre-treatment tumor diameter"
   },
-  "K0": {
+  "K_initial": {
     "units": "cell",
     "description": "Initial tumor carrying capacity"
   },
-  "k_K_g": {
+  "k_vas_growth": {
     "units": "1/day",
     "description": "Tumor vasculature growth rate"
   },
-  "k_K_d": {
+  "k_vas_decay": {
     "units": "1/day",
     "description": "Tumor vasculature inhibition rate"
   },
@@ -859,7 +859,7 @@
     "units": "dimensionless",
     "description": "Fraction of naturally-occurring Tregs"
   },
-  "k_Treg": {
+  "k_Treg_CD8_exh": {
     "units": "1/day",
     "description": "Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio"
   },
@@ -963,7 +963,7 @@
     "units": "1/day",
     "description": "rate of naive CD8+ T cell death "
   },
-  "k_CD8": {
+  "k_C_CD8_exh": {
     "units": "1/day",
     "description": "Rate of T cell exhaustion by cancer cells "
   },
@@ -971,7 +971,7 @@
     "units": "1/day",
     "description": "Rate of cancer cell death by T cells "
   },
-  "k_Tcell_col": {
+  "k_stiff_CD8_exh": {
     "units": "1/day",
     "description": "Rate of stiffness-mediated T cell exhaustion"
   },
@@ -1491,7 +1491,7 @@
     "units": "molecule",
     "description": "concentration of PDL1 on CD8 cells "
   },
-  "C1_PDL1_base": {
+  "PDL1_C1_baseline": {
     "units": "molecule",
     "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
   },
@@ -1543,7 +1543,7 @@
     "units": "1/day",
     "description": "Rate of T helper cell activation "
   },
-  "k_Th_Treg": {
+  "k_Th_to_Treg": {
     "units": "1/day",
     "description": "Th differentiation rate to Treg"
   },
@@ -1555,7 +1555,7 @@
     "units": "1/day",
     "description": "CD4 death rate"
   },
-  "Kc_rec": {
+  "K_C2_recruit": {
     "units": "cell^2",
     "description": "Half-Maximal cancer cell number for T cell recruitment "
   },
@@ -1595,11 +1595,11 @@
     "units": "dimensionless",
     "description": "IL-2 consumption weight for Treg cells "
   },
-  "N0": {
+  "N_div_base": {
     "units": "dimensionless",
     "description": "number of activated T cell generations by TCR signaling only"
   },
-  "N_costim": {
+  "N_div_costim": {
     "units": "dimensionless",
     "description": "number of activated T cell generations by co-stimulatory signaling only "
   },
@@ -1635,7 +1635,7 @@
     "units": "1/day",
     "description": "TGFb degradation rate "
   },
-  "TGFbase": {
+  "TGFb_baseline": {
     "units": "nanomolarity",
     "description": "Baseline TGFb level in PDAC tumor "
   },
@@ -1847,7 +1847,7 @@
     "units": "picomolarity",
     "description": "Half-maximal IL-10 level for phagocytosis by macrophage "
   },
-  "K_Mac_C": {
+  "K_M1_phago": {
     "units": "dimensionless",
     "description": "Association coefficient for macrophage and cancer cell "
   },
@@ -1871,23 +1871,23 @@
     "units": "dimensionless",
     "description": "Hill function for IL-6 promotion of M2 macrophage polarization"
   },
-  "k_psc_encounter": {
+  "k_CAF_encounter": {
     "units": "cell/(milliliter*day)",
     "description": "Rate of encountering resident PSCs as tumor expands into pancreas"
   },
-  "k_psc_const": {
+  "k_CAF_const": {
     "units": "cell/milliliter",
     "description": "Constitutive PSC density in pancreatic tissue"
   },
-  "k_psc_activation_myCAF": {
+  "k_PSC_to_myCAF": {
     "units": "1/day",
     "description": "qPSC->myCAF activation rate (TGFb-driven)"
   },
-  "k_psc_activation_iCAF": {
+  "k_PSC_to_iCAF": {
     "units": "1/day",
     "description": "qPSC->iCAF activation rate (IL-1-driven)"
   },
-  "k_psc_activation_apCAF": {
+  "k_PSC_to_apCAF": {
     "units": "1/day",
     "description": "qPSC->apCAF activation rate (constitutive low)"
   },
@@ -2231,7 +2231,7 @@
     "units": "1/day",
     "description": ""
   },
-  "K_mig": {
+  "K_APC_mig": {
     "units": "cell",
     "description": ""
   },
@@ -2254,5 +2254,49 @@
   "Cy_50_Treg": {
     "units": "milligram",
     "description": "Cyclophosphamide concentration for 50% Treg depletion"
+  },
+  "V_C": {
+    "units": "liter",
+    "description": "Central compartment (C) volume"
+  },
+  "V_P": {
+    "units": "liter",
+    "description": "Peripheral compartment (P) volume"
+  },
+  "V_T": {
+    "units": "milliliter",
+    "description": "Tumor compartment (T) volume"
+  },
+  "V_LN": {
+    "units": "millimeter^3",
+    "description": "Lymph node (LN) compartment volume"
+  },
+  "V_e": {
+    "units": "litre",
+    "description": "APC endosomal compartment"
+  },
+  "A_e": {
+    "units": "micrometer^2",
+    "description": "APC endosomal surface compartment"
+  },
+  "A_s": {
+    "units": "micrometer^2",
+    "description": "APC surface compartment"
+  },
+  "syn_CD8_C1": {
+    "units": "micrometer^2",
+    "description": "synapse compartment between CD8 and C1"
+  },
+  "syn_CD8_APC": {
+    "units": "micrometer^2",
+    "description": "synapse compartment between CD8 and APC"
+  },
+  "syn_M_C": {
+    "units": "micrometer^2",
+    "description": "synapse compartment between macrophage and cancer cell"
+  },
+  "V_ID": {
+    "units": "liter",
+    "description": "Intradermal injection site compartment"
   }
 }

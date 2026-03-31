@@ -55,12 +55,12 @@ p = addparameter(model, 'w_IL2_Treg', params.w_IL2_Treg.Value, 'ValueUnits', par
     p.UserData.derivedFrom = params.w_IL2_Treg.derivedFrom;
 
 %% Parameters — Activation generations
-p = addparameter(model, 'N0', params.N0.Value, 'ValueUnits', params.N0.Units, 'Notes', 'number of activated T cell generations by TCR signaling only');
-p.UserData.Source = params.N0.Notes;
-    p.UserData.derivedFrom = params.N0.derivedFrom;
-p = addparameter(model, 'N_costim', params.N_costim.Value, 'ValueUnits', params.N_costim.Units, 'Notes', 'number of activated T cell generations by co-stimulatory signaling only ');
-p.UserData.Source = params.N_costim.Notes;
-    p.UserData.derivedFrom = params.N_costim.derivedFrom;
+p = addparameter(model, 'N_div_base', params.N_div_base.Value, 'ValueUnits', params.N_div_base.Units, 'Notes', 'number of activated T cell generations by TCR signaling only');
+p.UserData.Source = params.N_div_base.Notes;
+    p.UserData.derivedFrom = params.N_div_base.derivedFrom;
+p = addparameter(model, 'N_div_costim', params.N_div_costim.Value, 'ValueUnits', params.N_div_costim.Units, 'Notes', 'number of activated T cell generations by co-stimulatory signaling only ');
+p.UserData.Source = params.N_div_costim.Notes;
+    p.UserData.derivedFrom = params.N_div_costim.derivedFrom;
 p = addparameter(model, 'N_IL2_CD8', params.N_IL2_CD8.Value, 'ValueUnits', params.N_IL2_CD8.Units, 'Notes', 'maximum number of activated T cell generations due to IL2 (CD8) ');
 p.UserData.Source = params.N_IL2_CD8.Notes;
     p.UserData.derivedFrom = params.N_IL2_CD8.derivedFrom;
@@ -89,9 +89,9 @@ p.UserData.Source = params.k_TGFb_Tsec.Notes;
 p = addparameter(model, 'k_TGFb_deg', params.k_TGFb_deg.Value, 'ValueUnits', params.k_TGFb_deg.Units, 'Notes', 'TGFb degradation rate ');
 p.UserData.Source = params.k_TGFb_deg.Notes;
     p.UserData.derivedFrom = params.k_TGFb_deg.derivedFrom;
-p = addparameter(model, 'TGFbase', params.TGFbase.Value, 'ValueUnits', params.TGFbase.Units, 'Notes', 'Baseline TGFb level in PDAC tumor ');
-p.UserData.Source = params.TGFbase.Notes;
-    p.UserData.derivedFrom = params.TGFbase.derivedFrom;
+p = addparameter(model, 'TGFb_baseline', params.TGFb_baseline.Value, 'ValueUnits', params.TGFb_baseline.Units, 'Notes', 'Baseline TGFb level in PDAC tumor ');
+p.UserData.Source = params.TGFb_baseline.Notes;
+    p.UserData.derivedFrom = params.TGFb_baseline.derivedFrom;
 p = addparameter(model, 'TGFb_50', params.TGFb_50.Value, 'ValueUnits', params.TGFb_50.Units, 'Notes', 'Half-Maximal TGFb level for Th-to-Treg differentiation / M1-to-M2 polarization ');
 p.UserData.Source = params.TGFb_50.Notes;
     p.UserData.derivedFrom = params.TGFb_50.derivedFrom;
@@ -101,13 +101,13 @@ p.UserData.Source = params.TGFb_50_Teff.Notes;
 
 %% Rules — Activation generations
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N0 + N_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aT0', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated Treg Generations');
-addrule(model, 'N_aT0 = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aT0 = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
-addrule(model, 'N_aTh = N0 + N_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
 p = addparameter(model, 'H_TGFb', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization');
@@ -170,9 +170,9 @@ reaction = addreaction(model, 'V_T.IFNg -> null');
     set(reaction, 'ReactionRate', 'k_IFNg_deg*V_T.IFNg');
     set(reaction, 'Notes', 'IFNg degradation in tumor');
 
-% TGFb baseline production by cancer cells (drives towards TGFbase)
+% TGFb baseline production by cancer cells (drives towards TGFb_baseline)
 reaction = addreaction(model, 'null -> V_T.TGFb');
-    set(reaction, 'ReactionRate', 'k_TGFb_deg*(TGFbase - V_T.TGFb)*V_T');
+    set(reaction, 'ReactionRate', 'k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T');
     set(reaction, 'Notes', 'TGFb secretion by PDAC cancer cells');
 % TGFb secretion by Tregs
 reaction = addreaction(model, 'null -> V_T.TGFb');

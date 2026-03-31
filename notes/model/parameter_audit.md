@@ -70,14 +70,14 @@ OK, here's my audit based on background knowledge. I'll organize by concern leve
   k_Treg_act = 5.0/day (σ=1.0, upper bound 37/day)
   This is a fast activation rate, and the upper bound allows unrealistically fast Treg activation. Likely acceptable if modulated by antigen/APC availability.
 
-  k_K_g = 7.37/day (σ=1.0, upper bound 54.5/day)
+  k_vas_growth = 7.37/day (σ=1.0, upper bound 54.5/day)
   This appears to be an antigen/growth-related rate. Upper bound seems very high.
 
   ---
   LOOKS GOOD — Major Categories Passing Audit
 
   - Cancer growth: k_C1_growth = 0.0066/day (~105 day doubling time) — reasonable for PDAC
-  - TGF-beta axis: TGFb_50 = 0.07 nM, TGFbase = 0.016 nM — consistent with active TGF-beta biology
+  - TGF-beta axis: TGFb_50 = 0.07 nM, TGFb_baseline = 0.016 nM — consistent with active TGF-beta biology
   - IFN-gamma degradation: k_IFNg_deg = 7.68/day (~2.2 hr half-life) — matches in vivo data
   - VEGF axis: k_vas_Csec, k_vas_deg = 16.6/day (~1 hr half-life), VEGF_50 = 2410 pg/mL — all reasonable
   - Macrophage dynamics: k_M2_pol, k_M1_pol (M2-skewed), k_Mac_death = 0.02/day — appropriate for PDAC TME
@@ -86,7 +86,7 @@ OK, here's my audit based on background knowledge. I'll organize by concern leve
   - ECM dynamics: k_ECM_deg = 0.035/day, ECM_base = 60 mg/mL — fits PDAC desmoplasia
   - CCL2/CCL5: Degradation rates, EC50 values — reasonable
   - Hypoxia: pO2_50 = 7 mmHg for HIF stabilization — correct range
-  - PD-L1: C1_PDL1_base = 120,000 molecules/cell, r_PDL1_IFNg = 6x — both in literature range
+  - PD-L1: PDL1_C1_baseline = 120,000 molecules/cell, r_PDL1_IFNg = 6x — both in literature range
   - Lactate: lac_50_M2 = 16 mM — matches functional threshold data
   - GM-CSF: k_GMCSF_deg = 5/day (~3.3 hr half-life), EC50_GMCSF = 0.5 nM — reasonable
   - IL-2 signaling: IL2_50 = 0.32 nM — appropriate for mixed high/low affinity receptor

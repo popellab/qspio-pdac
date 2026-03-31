@@ -173,7 +173,7 @@ apCAF dynamics (fibroblast_module_enhanced.m):
 
 ```matlab
 % Production — constitutive qPSC activation (lines 405-408):
-rate = 'k_psc_activation_apCAF * V_T.qPSC'
+rate = 'k_PSC_to_apCAF * V_T.qPSC'
 
 % Death — constitutive (lines 474-477):
 rate = 'k_apCAF_death * V_T.apCAF'
@@ -183,19 +183,19 @@ Compare to iCAF and myCAF, which have regulated activation:
 
 ```matlab
 % iCAF: TGFb-inhibited, PDGF-dependent, IL-6 feedback
-rate = 'k_psc_activation_iCAF * V_T.qPSC * (1 - TGFb_Hill) * PDGF_Hill * IL6_feedback'
+rate = 'k_PSC_to_iCAF * V_T.qPSC * (1 - TGFb_Hill) * PDGF_Hill * IL6_feedback'
 
 % myCAF: TGFb-dependent, PDGF-dependent
-rate = 'k_psc_activation_myCAF * V_T.qPSC * TGFb_Hill * PDGF_Hill'
+rate = 'k_PSC_to_myCAF * V_T.qPSC * TGFb_Hill * PDGF_Hill'
 ```
 
 ### Root cause: constitutive low activation with no regulatory feedback
 
 Three problems compound:
 
-1. **No regulation**: apCAF activation is purely constitutive (`k_psc_activation_apCAF * qPSC`), unlike iCAF/myCAF which are TGFb/PDGF/IL-6 regulated. There is no mechanism for the TME to upregulate apCAF production.
+1. **No regulation**: apCAF activation is purely constitutive (`k_PSC_to_apCAF * qPSC`), unlike iCAF/myCAF which are TGFb/PDGF/IL-6 regulated. There is no mechanism for the TME to upregulate apCAF production.
 
-2. **High death:activation ratio**: k_apCAF_death (0.025/day) / k_psc_activation_apCAF (0.01/day) = 2.5. At steady state, apCAF = 0.4 × qPSC. But qPSC is being rapidly drained by iCAF/myCAF activation (which have higher regulated rates in the TGFb/PDGF-rich TME), leaving little substrate.
+2. **High death:activation ratio**: k_apCAF_death (0.025/day) / k_PSC_to_apCAF (0.01/day) = 2.5. At steady state, apCAF = 0.4 × qPSC. But qPSC is being rapidly drained by iCAF/myCAF activation (which have higher regulated rates in the TGFb/PDGF-rich TME), leaving little substrate.
 
 3. **No plasticity**: iCAF and myCAF interconvert (k_iCAF_to_myCAF, k_myCAF_to_iCAF), but there is no pathway from iCAF or myCAF to apCAF. The one-way qPSC→apCAF path is the only source.
 
@@ -203,23 +203,23 @@ Three problems compound:
 
 | Parameter | Value | Role |
 |-----------|-------|------|
-| k_psc_activation_apCAF | 0.01 /day | Only source of apCAF production |
+| k_PSC_to_apCAF | 0.01 /day | Only source of apCAF production |
 | k_apCAF_death | 0.025 /day | Constitutive death |
-| k_psc_activation_iCAF | 0.2 /day | Competing qPSC drain (20x faster) |
-| k_psc_activation_myCAF | 0.4 /day | Competing qPSC drain (40x faster) |
+| k_PSC_to_iCAF | 0.2 /day | Competing qPSC drain (20x faster) |
+| k_PSC_to_myCAF | 0.4 /day | Competing qPSC drain (40x faster) |
 
 ### Boundary piling evidence
 
-k_psc_activation_apCAF shows 22.4% upper-bound piling — the model wants faster apCAF activation than the prior allows. With truncation removed, this may partially resolve.
+k_PSC_to_apCAF shows 22.4% upper-bound piling — the model wants faster apCAF activation than the prior allows. With truncation removed, this may partially resolve.
 
 ### Fix options
 
-1. **Parameter adjustment**: Increase k_psc_activation_apCAF and/or decrease k_apCAF_death. With truncation removed, the posterior can explore this direction.
-2. **Structural change — add regulation**: Make apCAF activation depend on antigen availability or IFNg (evidence suggests MHC-II expression is IFNg-inducible). E.g., `k_psc_activation_apCAF * qPSC * H_IFNg_apCAF`.
+1. **Parameter adjustment**: Increase k_PSC_to_apCAF and/or decrease k_apCAF_death. With truncation removed, the posterior can explore this direction.
+2. **Structural change — add regulation**: Make apCAF activation depend on antigen availability or IFNg (evidence suggests MHC-II expression is IFNg-inducible). E.g., `k_PSC_to_apCAF * qPSC * H_IFNg_apCAF`.
 3. **Structural change — add plasticity**: Add iCAF→apCAF or myCAF→apCAF conversion pathway. There is some evidence (Hutton 2021) that mesenchymal-to-immune CAF transitions occur.
 4. **Simplest structural fix**: Just increase the constitutive rate. The parameter is currently 0.01/day vs 0.2–0.4/day for iCAF/myCAF. Increasing to 0.05/day and reducing k_apCAF_death to 0.015/day would give apCAF_ss ≈ 3.3 × qPSC, likely bringing the fraction into the target range.
 
-**Assessment:** Primarily a parameter problem, but the lack of regulation is a structural limitation that prevents the TME from driving apCAF production in response to immune signals. Parameter adjustment (removing truncation on k_psc_activation_apCAF) may be sufficient in the short term, but adding IFNg-dependent regulation would be more mechanistically grounded.
+**Assessment:** Primarily a parameter problem, but the lack of regulation is a structural limitation that prevents the TME from driving apCAF production in response to immune signals. Parameter adjustment (removing truncation on k_PSC_to_apCAF) may be sufficient in the short term, but adding IFNg-dependent regulation would be more mechanistically grounded.
 
 ---
 
@@ -231,7 +231,7 @@ The two worst LOO observables — cdc1_density and cdc2_density — don't fail t
 
 ### Removing prior truncation may resolve 2 of 3 failures
 
-The boundary piling evidence shows the model was already trying to push in the right direction for collagen (k_ECM_myCAF_sec upper, k_ECM_deg lower) and apCAF fraction (k_psc_activation_apCAF upper). With truncation removed from pdac_priors.csv, the next SBI run should test whether the model can now reach these targets. The glucose ratio is more likely to need a structural fix (VEGF amplification term is too aggressive).
+The boundary piling evidence shows the model was already trying to push in the right direction for collagen (k_ECM_myCAF_sec upper, k_ECM_deg lower) and apCAF fraction (k_PSC_to_apCAF upper). With truncation removed from pdac_priors.csv, the next SBI run should test whether the model can now reach these targets. The glucose ratio is more likely to need a structural fix (VEGF amplification term is too aggressive).
 
 ### All 3 failures are in newer modules
 

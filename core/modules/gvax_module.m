@@ -134,8 +134,8 @@ k_P1_deg_ID = sbioselect(model,'Type','parameter','Name','k_P1_deg_ID');
 if isempty(k_P1_deg_ID), k_P1_deg_ID = addparameter(model,'k_P1_deg_ID',params.k_P1_deg_ID.Value,'ValueUnits',params.k_P1_deg_ID.Units); end
 
 % APC migration saturation
-K_mig = sbioselect(model,'Type','parameter','Name','K_mig');
-if isempty(K_mig), K_mig = addparameter(model,'K_mig',params.K_mig.Value,'ValueUnits',params.K_mig.Units); end
+K_APC_mig = sbioselect(model,'Type','parameter','Name','K_APC_mig');
+if isempty(K_APC_mig), K_APC_mig = addparameter(model,'K_APC_mig',params.K_APC_mig.Value,'ValueUnits',params.K_APC_mig.Units); end
 
 %% ---- Add Hill function for GM-CSF effects at injection site ----
 % Hill function for GM-CSF effects (normalized to [0,1])
@@ -276,7 +276,7 @@ if ~isempty(V_LN)
       set(apcMigrationRxn,'Name','mAPC_migration_ID_LN');
   end
   set(apcMigrationRxn,'ReactionRate',...
-      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_mig)');
+      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
 end
 
 %% ---- Optional: Cyclophosphamide for Treg depletion ----

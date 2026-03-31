@@ -165,7 +165,7 @@ parameters:
   source_targets:
   - k_myCAF_prolif_bachem1992
   - k_psc_activation_myCAF_bachem1993
-- name: k_psc_activation_myCAF
+- name: k_PSC_to_myCAF
   marginal:
     distribution: invgamma
     shape: 2.79265
@@ -229,7 +229,7 @@ copula:
   - f_col_basal
   - k_col_myCAF_sec
   - k_myCAF_prolif
-  - k_psc_activation_myCAF
+  - k_PSC_to_myCAF
   - n_pore
   - n_stiff
   - phi_col_ref

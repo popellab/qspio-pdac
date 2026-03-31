@@ -309,9 +309,9 @@ params.k_Tcell.Value = 0.1;
 params.k_Tcell.Units = '1/day';
 params.k_Tcell.Notes = '(estimated)';
 % Rate of Treg-mediated CD8 T cell exhaustion (CD8 -> CD8_exh transition)
-params.k_Treg.Value = 0.1;
-params.k_Treg.Units = '1/day';
-params.k_Treg.Notes = 'Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio';
+params.k_Treg_CD8_exh.Value = 0.1;
+params.k_Treg_CD8_exh.Units = '1/day';
+params.k_Treg_CD8_exh.Notes = 'Maximal rate of Treg-mediated CD8 exhaustion under saturating IL-10 and Treg:CD8 ratio';
 % Baseline exhaustion rate from chronic antigen exposure
 params.k_CD8_basal_exh.Value = 0.05;
 params.k_CD8_basal_exh.Units = '1/day';
@@ -351,13 +351,13 @@ params.IL2_50_Treg.Value = 0.32; % 0.0032
 params.IL2_50_Treg.Units = 'nanomolarity';
 params.IL2_50_Treg.Notes = '(Wang and Smith 1987, PMID: 3116143)';
 % Baseline Number of Activated T Cell Generations
-params.N0.Value = 2;
-params.N0.Units = 'dimensionless';
-params.N0.Notes = '(Marchingo 2014, PMID: 25430770)';
+params.N_div_base.Value = 2;
+params.N_div_base.Units = 'dimensionless';
+params.N_div_base.Notes = '(Marchingo 2014, PMID: 25430770)';
 % Baseline Number of Activated T Cell Generations for co-stimulation
-params.N_costim.Value = 3;
-params.N_costim.Units = 'dimensionless';
-params.N_costim.Notes = '(Marchingo 2014, PMID: 25430770)';
+params.N_div_costim.Value = 3;
+params.N_div_costim.Units = 'dimensionless';
+params.N_div_costim.Notes = '(Marchingo 2014, PMID: 25430770)';
 % Additional Number of Activated CD8+ T Cell Generations Due to IL2
 params.N_IL2_CD8.Value = 11;
 params.N_IL2_CD8.Units = 'dimensionless';
@@ -1151,9 +1151,9 @@ params.k_Th_act.Value = 10;
 params.k_Th_act.Units = '1/day';
 params.k_Th_act.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Th differentiation rate to Treg
-params.k_Th_Treg.Value = 0.022;
-params.k_Th_Treg.Units = '1/day';
-params.k_Th_Treg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+params.k_Th_to_Treg.Value = 0.022;
+params.k_Th_to_Treg.Units = '1/day';
+params.k_Th_to_Treg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Secretion rate of TGFb by Treg
 params.k_TGFb_Tsec.Value = 1.2e-10;
 params.k_TGFb_Tsec.Units = 'nanomole/cell/day';
@@ -1172,13 +1172,13 @@ params.TGFb_50_Teff.Value = 0.14;
 params.TGFb_50_Teff.Units = 'nanomolarity';
 params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Half-Maximal cancer cell number for T cell recruitment
-params.Kc_rec.Value = 2.02e7;
-params.Kc_rec.Units = 'cell^2';
-params.Kc_rec.Notes = '(Phillis 2006, PMID: 16153659)';
+params.K_C2_recruit.Value = 2.02e7;
+params.K_C2_recruit.Units = 'cell^2';
+params.K_C2_recruit.Notes = '(Phillis 2006, PMID: 16153659)';
 % Baseline TGFb level
-params.TGFbase.Value = 0.016;
-params.TGFbase.Units = 'nanomolarity';
-params.TGFbase.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
+params.TGFb_baseline.Value = 0.016;
+params.TGFb_baseline.Units = 'nanomolarity';
+params.TGFb_baseline.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
 % IFNg secretion rate by cytotoxic CD8 T cell
 params.k_IFNg_Tsec.Value = 4e-12;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';
@@ -1260,21 +1260,21 @@ params.r_resist.Notes = '(Nemcova-Furstova 2016, PMID: 27664577)';
 
 %% vascular module
 % Initial Tumor Capacity
-params.K0.Value = 1.03e4;
-params.K0.Units = 'cell';
-params.K0.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
+params.K_initial.Value = 1.03e4;
+params.K_initial.Units = 'cell';
+params.K_initial.Notes = '(Xiang 2014, https://doi.org/10.1158/1078-0432.CCR-13-2620)';
 % Tumour vasculature growth rate
 % Original HCC value: 7.37 (Xiang 2014). PDAC is hypo-vascular (MVD ~30-60/mm²
 % vs HCC ~150-300/mm²) with dense stroma compressing vessels (Olive 2009, Provenzano 2012).
-params.k_K_g.Value = 0.15;
-params.k_K_g.Units = '1/day';
-params.k_K_g.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC hypo-vascularity. PDAC MVD 5-10x lower than HCC.';
+params.k_vas_growth.Value = 0.15;
+params.k_vas_growth.Units = '1/day';
+params.k_vas_growth.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC hypo-vascularity. PDAC MVD 5-10x lower than HCC.';
 % Tumour vasculature inhibition rate
 % Original HCC value: 4e-5 (Xiang 2014). Increased for PDAC where desmoplastic
 % stroma compresses vessels, increasing vascular regression (Provenzano 2012, Jacobetz 2013).
-params.k_K_d.Value = 4e-4;
-params.k_K_d.Units = '1/day';
-params.k_K_d.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
+params.k_vas_decay.Value = 4e-4;
+params.k_vas_decay.Units = '1/day';
+params.k_vas_decay.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
 params.k_vas_nabp.Value = 2.8e-4;
 params.k_vas_nabp.Units = 'picogram/cell/day';
@@ -1422,9 +1422,9 @@ params.IL10_50_phago.Value = 270;
 params.IL10_50_phago.Units = 'picomolarity';
 params.IL10_50_phago.Notes = '(Bian 2016, PMID: 27578867)';
 % Dependence of phagocytosis rate on M1/C ratio
-params.K_Mac_C.Value = 2;
-params.K_Mac_C.Units = 'dimensionless';
-params.K_Mac_C.Notes = '(estimated)'; % Gardner 2020, PMID: 33209523
+params.K_M1_phago.Value = 2;
+params.K_M1_phago.Units = 'dimensionless';
+params.K_M1_phago.Notes = '(estimated)'; % Gardner 2020, PMID: 33209523
 % Dependence of Teff killing rate on Teff/C ratio
 params.K_T_C.Value = 1.2;
 params.K_T_C.Units = 'dimensionless';
@@ -1627,29 +1627,29 @@ params.gamma_LN_cabozantinib.Units = "dimensionless";
 params.gamma_LN_cabozantinib.Notes = "Estimated";
 %% fibroblast module
 % fibroblast recruitment due to tumor expansion in the tumor compartment
-params.k_psc_encounter.Value = 1e6;
-params.k_psc_encounter.Units = "cell/(milliliter*day)";
-params.k_psc_encounter.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
+params.k_CAF_encounter.Value = 1e6;
+params.k_CAF_encounter.Units = "cell/(milliliter*day)";
+params.k_CAF_encounter.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 % fibroblast recruitment due to tumor expansion in the tumor compartment
-params.k_psc_const.Value = 2e6;
-params.k_psc_const.Units = "cell/milliliter";
-params.k_psc_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
+params.k_CAF_const.Value = 2e6;
+params.k_CAF_const.Units = "cell/milliliter";
+params.k_CAF_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 %% CAF Subtype Activation Rates (qPSC -> iCAF/myCAF/apCAF)
 % TGFb favors myCAF; low TGFb favors iCAF (Biffi 2019 Cancer Discovery PMID: 30366930)
-params.k_psc_activation_myCAF.Value = 0.4;
-params.k_psc_activation_myCAF.Units = '1/day';
-params.k_psc_activation_myCAF.Notes = 'qPSC->myCAF activation rate. TGFb-driven (Biffi 2019 PMID: 30366930). Reduced from 0.6 to maintain ~2:1 ratio with iCAF base rate.';
-params.k_psc_activation_myCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+params.k_PSC_to_myCAF.Value = 0.4;
+params.k_PSC_to_myCAF.Units = '1/day';
+params.k_PSC_to_myCAF.Notes = 'qPSC->myCAF activation rate. TGFb-driven (Biffi 2019 PMID: 30366930). Reduced from 0.6 to maintain ~2:1 ratio with iCAF base rate.';
+params.k_PSC_to_myCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
-params.k_psc_activation_iCAF.Value = 0.2;
-params.k_psc_activation_iCAF.Units = '1/day';
-params.k_psc_activation_iCAF.Notes = 'qPSC->iCAF BASE activation rate (before IL-6 amplification). Reduced from 0.4 to account for IL-6 feedback (Biffi 2019 PMID: 30366930).';
-params.k_psc_activation_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
+params.k_PSC_to_iCAF.Value = 0.2;
+params.k_PSC_to_iCAF.Units = '1/day';
+params.k_PSC_to_iCAF.Notes = 'qPSC->iCAF BASE activation rate (before IL-6 amplification). Reduced from 0.4 to account for IL-6 feedback (Biffi 2019 PMID: 30366930).';
+params.k_PSC_to_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
-params.k_psc_activation_apCAF.Value = 0.01;
-params.k_psc_activation_apCAF.Units = '1/day';
-params.k_psc_activation_apCAF.Notes = 'qPSC->apCAF activation rate. Constitutive low rate; apCAFs are rarest subtype ~2-5% of CAFs (Elyada 2019 PMID: 31197017).';
-params.k_psc_activation_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+params.k_PSC_to_apCAF.Value = 0.01;
+params.k_PSC_to_apCAF.Units = '1/day';
+params.k_PSC_to_apCAF.Notes = 'qPSC->apCAF activation rate. Constitutive low rate; apCAFs are rarest subtype ~2-5% of CAFs (Elyada 2019 PMID: 31197017).';
+params.k_PSC_to_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 %% CAF Subtype Interconversion
 params.k_iCAF_to_myCAF.Value = 0.1;
@@ -1890,9 +1890,9 @@ params.rho_collagen.Value = 0.025;
 params.rho_collagen.Units = 'gram/milliliter';
 params.rho_collagen.Notes = 'Collagen protein packing density within extracellular space. Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Sets asymptotic ceiling on collagen concentration.';
 % Stiffness-mediated T cell exhaustion rate
-params.k_Tcell_col.Value = 0.02;
-params.k_Tcell_col.Units = '1/day';
-params.k_Tcell_col.Notes = 'Rate of T cell exhaustion driven by stiff collagen matrix (Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell).';
+params.k_stiff_CD8_exh.Value = 0.02;
+params.k_stiff_CD8_exh.Units = '1/day';
+params.k_stiff_CD8_exh.Notes = 'Rate of T cell exhaustion driven by stiff collagen matrix (Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell).';
 % vol_qPSC_cell
 params.vol_qPSCcell.Value = 1600;
 params.vol_qPSCcell.Units = 'micrometer^3/cell';
@@ -2102,9 +2102,9 @@ params.k_P1_deg_ID.Units = '1/day';
 params.k_P1_deg_ID.Notes = 'Antigen degradation/drainage rate at injection site';
 
 % APC migration saturation parameter
-params.K_mig.Value = 1e5;
-params.K_mig.Units = 'cell';
-params.K_mig.Notes = 'Saturation constant for APC migration to lymph nodes';
+params.K_APC_mig.Value = 1e5;
+params.K_APC_mig.Units = 'cell';
+params.K_APC_mig.Notes = 'Saturation constant for APC migration to lymph nodes';
 
 % Cyclophosphamide parameters (low-dose for Treg depletion)
 params.k_Cy_clear.Value = 0.5;  % 1/day (Cy half-life ~12-24 hours)

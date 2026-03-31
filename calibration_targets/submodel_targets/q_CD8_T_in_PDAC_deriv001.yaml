@@ -27,7 +27,7 @@ key_assumptions:
   day 3, and the effective pool is a nuisance parameter.
 - |
   In EG7 with large cancer burden and no CXCL12 barrier, the recruitment
-  Hill term C^2/(C^2+Kc_rec) is approximately 1 and CXCL12 exclusion
+  Hill term C^2/(C^2+K_C2_recruit) is approximately 1 and CXCL12 exclusion
   (1-H_CXCL12_Texcl) is approximately 1.
 - |
   2D density from 5 um sections converts to 3D density by dividing by
@@ -307,7 +307,7 @@ calibration:
       single equilibrium measurement.
     submodel_rationale: |
       In the full QSP model, CD8 flux into tumor is:
-        rate = q_CD8_T_in * V_T * V_C.CD8 * (C^2/(C^2+Kc_rec)) * (1-H_CXCL12)
+        rate = q_CD8_T_in * V_T * V_C.CD8 * (C^2/(C^2+K_C2_recruit)) * (1-H_CXCL12)
       For EG7 (large tumor, no CXCL12), simplifies to q * V_T * CD8_C.
       The per-volume accumulation follows dN_3d/dt = q*CD8_C - k_death*N_3d,
       a saturation ODE with analytical solution.

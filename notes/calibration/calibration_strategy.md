@@ -180,7 +180,7 @@ The full parameter set (even post-screening) is too large for joint SBI. But the
 
 | Block | Parameters | Key Targets | Coupling to Other Blocks |
 |---|---|---|---|
-| 1. Tumor growth | ~5 (k_C1_growth, K0, initial_tumour_diameter, ...) | Tumor volume, doubling time | Weak (tumor is source term for everything) |
+| 1. Tumor growth | ~5 (k_C1_growth, K_initial, initial_tumour_diameter, ...) | Tumor volume, doubling time | Weak (tumor is source term for everything) |
 | 2. Fibroblast/ECM | ~15 (PSC activation, ECM secretion/degradation, CAF fractions) | Stromal fraction, ECM density, CAF proportions, αSMA area | Moderate (ECM → immune migration Hill functions) |
 | 3. Macrophage polarization | ~10 (M1/M2 rates, cytokine secretion) | M1/M2 ratio, TAM density, M2 fraction, CCL2, post-treatment M1/M2 | Moderate (cytokine Hill functions) |
 | 4. T cell trafficking & killing | ~15 (recruitment, exhaustion, killing, checkpoint) | CD8 density, CD8/Treg ratio, exhaustion fraction, GrB+ CD8, CD8 fold change | Strong (depends on APC, cytokines, ECM) |
@@ -195,7 +195,7 @@ The full parameter set (even post-screening) is too large for joint SBI. But the
 3. Fix those, calibrate remaining blocks (T cell, NK, APC/DC)
 4. Each block: ~5-15 parameters, ~5-15 matched targets → tractable for SBI
 
-**Risk:** Modular calibration loses joint uncertainty. If ECM_50_T_mot and k_CD8 are actually correlated in the true posterior (they trade off in determining intratumoral CD8 density), modular calibration can't capture that.
+**Risk:** Modular calibration loses joint uncertainty. If ECM_50_T_mot and k_C_CD8_exh are actually correlated in the true posterior (they trade off in determining intratumoral CD8 density), modular calibration can't capture that.
 
 **Mitigation:** Final joint refinement round (Phase 5) on the ~30-40 most sensitive parameters using modular posteriors as priors.
 

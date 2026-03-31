@@ -24,7 +24,7 @@ key_assumptions:
   alpha-SMA+ fraction at each time point reflects the cumulative proportion
   of cells that have transitioned from quiescent to activated state. The
   forward model treats this as a first-order transition (qPSC -> myCAF) with
-  rate k_psc_activation_myCAF.
+  rate k_PSC_to_myCAF.
 - |
   Cell number increase during days 4-7 is driven primarily by proliferation
   of activating/activated cells. The forward model includes logistic growth
@@ -33,7 +33,7 @@ key_assumptions:
   Culture on rigid plastic with 10% FCS provides strong activation signals
   (TGFbeta, PDGF, mechanical cues) such that the Hill-type signaling terms
   in the full model are near-saturating. The observed rates approximate
-  k_psc_activation_myCAF and k_myCAF_prolif at maximal stimulation.
+  k_PSC_to_myCAF and k_myCAF_prolif at maximal stimulation.
 - |
   Rat hepatic stellate cell activation kinetics are representative of
   pancreatic stellate cell activation in the PDAC tumor microenvironment.
@@ -352,7 +352,7 @@ inputs:
 
 calibration:
   parameters:
-  - name: k_psc_activation_myCAF
+  - name: k_PSC_to_myCAF
     units: 1/day
   - name: k_myCAF_prolif
     units: 1/day
@@ -382,7 +382,7 @@ calibration:
     code: |
       def ode(t, y, params, inputs):
           Q, A = y
-          k_act = params['k_psc_activation_myCAF']
+          k_act = params['k_PSC_to_myCAF']
           k_pro = params['k_myCAF_prolif']
           ec50_tgfb = params['TGFb_50_CAF_act']
           tgfb = params['tgfb_basal_culture']
@@ -604,7 +604,7 @@ calibration:
 
   identifiability_notes: |
     Four parameters (3 QSP + 1 nuisance) from 10 observations. The intrinsic
-    rates k_psc_activation_myCAF and k_myCAF_prolif are identified from the
+    rates k_PSC_to_myCAF and k_myCAF_prolif are identified from the
     time course shapes, while TGFb_50_CAF_act modulates the effective
     activation rate via the nuisance basal TGFb concentration. TGFb_50_CAF_act
     is weakly identified from this single-condition experiment but is strongly

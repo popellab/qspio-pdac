@@ -15,7 +15,7 @@ study_interpretation: |
   cells were alpha-SMA+ versus 23% in controls. At day 16, 85% vs 45%.
 
   The paired time courses (control vs +TGFbeta1) jointly constrain
-  k_psc_activation_myCAF (base activation rate from the control curve) and
+  k_PSC_to_myCAF (base activation rate from the control curve) and
   TGFb_50_CAF_act (EC50 for TGFbeta-driven activation from the fold-
   acceleration in the TGFbeta1 condition). The forward model runs the same
   ODE for both conditions, with TGFbeta modulating the activation rate via
@@ -23,7 +23,7 @@ study_interpretation: |
 
 key_assumptions:
 - |
-  The activation rate in the model is k_psc_activation_myCAF * TGFb/(TGFb_50_CAF_act + TGFb).
+  The activation rate in the model is k_PSC_to_myCAF * TGFb/(TGFb_50_CAF_act + TGFb).
   In the control condition, basal TGFbeta from serum and autocrine production
   provides a non-zero Hill function value. In the +TGFbeta1 condition, the
   exogenous 1 ng/ml adds to this baseline.
@@ -316,7 +316,7 @@ inputs:
 
 calibration:
   parameters:
-  - name: k_psc_activation_myCAF
+  - name: k_PSC_to_myCAF
     units: 1/day
   - name: TGFb_50_CAF_act
     units: nanomolarity
@@ -345,7 +345,7 @@ calibration:
       see DEVLOG 2026-03-20). Basal TGFb in 10% FCS is a nuisance parameter.
     code: |
       def compute(params, inputs):
-          k_act = params['k_psc_activation_myCAF']
+          k_act = params['k_PSC_to_myCAF']
           ec50 = params['TGFb_50_CAF_act']
           tgfb_basal = params['tgfb_basal_culture']
           tgfb_exog = inputs['tgfb1_conc_exogenous']
@@ -488,7 +488,7 @@ calibration:
 
   identifiability_notes: |
     Two parameters jointly identified from 8 observations (4 time points x 2
-    conditions). k_psc_activation_myCAF is primarily constrained by the control
+    conditions). k_PSC_to_myCAF is primarily constrained by the control
     curve shape (activation rate under basal TGFbeta). TGFb_50_CAF_act is
     constrained by the fold-acceleration in the TGFbeta1 condition — the ratio
     of Hill(basal+0.04)/Hill(basal) determines how much faster activation
