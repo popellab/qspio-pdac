@@ -6,6 +6,20 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-03-31 02:30 — Staged extraction pipeline + per-source translation sigma design
+
+Built an end-to-end pipeline for automated submodel target extraction (`scripts/staged_extraction.py`) using pydantic-ai agents against the OpenAI Responses API (gpt-5.1). The pipeline has four stages: (1) literature search with web search tool + DOI validation via CrossRef, (2) paper assessment from PDFs with digitization flagging, (3) SubmodelTarget assembly with schema validation + retries, (3b) post-hoc validation including MCMC prior derivation, unit checking against model_structure.json, and snippet-in-PDF verification. All stages cache to JSON — re-running skips completed work. Batch processing loops over a configurable `TARGET_RANGE` with parallel agent calls per stage via `asyncio.as_completed` (same pattern as maple's `immediate_processor.py`, avoids logfire issues with `asyncio.gather`).
+
+**First automated extraction: k_Treg_death** (`c031ad6`). The pipeline autonomously chose VukmanovicStejic2006 (human deuterium-labeling study, Table 1: d*=6.58%/day, SD=3.83, n=8) over the digitized Kolodin2015 mouse BrdU data — defensible since the human study had direct table values. Prior derivation: lognormal median=0.070/day (t½≈10d), CV=0.56, contraction=0.98. All snippet validations pass at 1.00 against the PDF after fixing two table_excerpt column headers that the LLM had paraphrased rather than copied verbatim.
+
+**Digitization workflow.** Papers and digitized data organized into `<source_tag>/` subdirectories (e.g., `papers/Kolodin2015/`, `digitized/Kolodin2015/`). Stage 2 auto-generates per-source README templates with WPD format documentation and figure-specific digitization hints from the assessment. User drops raw WPD CSV exports (no header changes needed), README provides the LLM context about what each file contains.
+
+**Per-source translation sigma design** (documented in `notes/calibration/per_source_translation_sigma.md`). Triggered by `q_nCD8_LN_in` — a derived parameter where the entry rate comes from a steady-state constraint combining mouse LN exit rates (Mandl 2012) with human blood counts (Autissier 2010). The current single `source_relevance` can't express different translation quality per source. Design decision: move `source_relevance` from `SubmodelTarget` onto `PrimaryDataSource`/`SecondaryDataSource`. Each measurement's translation sigma is computed by deduplicating its inputs' `source_ref`s, computing per-source sigma, and combining in quadrature (independent translation gaps from different sources compound; same-source inputs share a correlated gap and count once). The sigma gets applied at the likelihood level per `ErrorModelEntry`, not per target — so precise human inputs contribute less noise than rough mouse proxies, and the NPE learns this from the training data noise structure. No forward model differentiation needed.
+
+Also added cross-model parameter comparison to the audit report (`8f66d56`) showing how PDAC parameter values compare across QSPIO cancer models (TNBC, CRC, UM, NSCLC, HCC), and renamed 19 cryptic parameters to descriptive names (`091eb8b`).
+
+---
+
 ## 2026-03-25 22:00 — Macrophage + T cell submodel targets: 5 new targets from 5 papers
 
 Major extraction session targeting the macrophage module (previously 0% coverage) and T cell trafficking/IL-2 parameters. All 5 targets pass schema validation, prior derivation, and snippet verification.
