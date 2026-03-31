@@ -306,13 +306,31 @@ def plot_marginals(
         return None
 
     ncols = 6
-    nrows = math.ceil(len(plot_params) / ncols)
-    fig, axes = plt.subplots(nrows, ncols, figsize=(3.2 * ncols, 2.5 * nrows))
+    # Extra row at top for legend
+    nrows = math.ceil(len(plot_params) / ncols) + 1
+    fig, axes = plt.subplots(
+        nrows, ncols, figsize=(3.2 * ncols, 2.5 * nrows),
+        gridspec_kw={"height_ratios": [0.4] + [1] * (nrows - 1)},
+    )
     axes = np.atleast_2d(axes)
+
+    # Legend panel in top row
+    from matplotlib.patches import Patch
+    for c in range(ncols):
+        axes[0, c].set_visible(False)
+    legend_ax = fig.add_subplot(nrows, 1, 1)
+    legend_ax.axis("off")
+    legend_ax.legend(
+        handles=[
+            Patch(facecolor="#cc4444", alpha=0.25, label="Prior"),
+            Patch(facecolor="#2266aa", alpha=0.25, label="Posterior (samples + KDE)"),
+        ],
+        fontsize=11, loc="center", ncol=2, frameon=True,
+    )
 
     for idx, pname in enumerate(plot_params):
         row, col = divmod(idx, ncols)
-        ax = axes[row, col]
+        ax = axes[row + 1, col]  # +1 to skip legend row
 
         try:
             _plot_one_marginal(ax, pname, priors, params_data, joint_samples)
@@ -324,13 +342,10 @@ def plot_marginals(
             ax.set_xticks([])
         ax.tick_params(axis="x", labelsize=7)
 
-    # Legend on the first axis
-    axes[0, 0].legend(fontsize=8, loc="upper right")
-
-    # Hide unused axes
-    for idx in range(len(plot_params), nrows * ncols):
+    # Hide unused axes (skip legend row)
+    for idx in range(len(plot_params), (nrows - 1) * ncols):
         row, col = divmod(idx, ncols)
-        axes[row, col].set_visible(False)
+        axes[row + 1, col].set_visible(False)
 
     fig.suptitle("Prior vs Posterior Marginals", fontsize=12, y=1.01)
     try:
@@ -405,14 +420,7 @@ def _plot_one_marginal(ax, pname, priors, params_data, joint_samples):
             ax.plot(x, post_dist.pdf(x), color="#2266aa", lw=1.5, label="Posterior", ls="--")
             ax.fill_between(x, post_dist.pdf(x), alpha=0.10, color="#2266aa")
 
-    contr = joint_info.get("contraction", 0)
-    mcmc_diag = params_data[pname].get("mcmc_diagnostics", {})
-    diag_parts = [f"{contr:.0%} contr."]
-    if mcmc_diag.get("n_eff"):
-        diag_parts.append(f"neff={mcmc_diag['n_eff']:.0f}")
-    if mcmc_diag.get("r_hat") and mcmc_diag["r_hat"] != 1.0:
-        diag_parts.append(f"rhat={mcmc_diag['r_hat']:.3f}")
-    ax.set_title(f"{pname}\n({', '.join(diag_parts)})", fontsize=8, fontweight="bold")
+    ax.set_title(pname, fontsize=12, fontweight="bold")
     ax.set_xscale("log")
     ax.set_xlim(x_lo, x_hi)
     ax.set_yticks([])
@@ -489,14 +497,14 @@ def _plot_sbc_ecdf(sbc_params: dict, output_dir: Path) -> Path | None:
 
 
 def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
-    """Plot PPC: one panel per observable with prior, observed, posterior as overlaid lognormals."""
+    """Plot PPC: one panel per observable with prior, observed, posterior as histograms + KDEs."""
     import math
 
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import numpy as np
-    from scipy.stats import lognorm
+    from scipy.stats import gaussian_kde, lognorm
 
     valid_obs = [o for o in ppc_obs_list if o.get("post_ci95")]
     if not valid_obs:
@@ -504,70 +512,104 @@ def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
 
     n = len(valid_obs)
     ncols = 6
-    nrows = math.ceil(n / ncols)
-    fig, axes = plt.subplots(nrows, ncols, figsize=(2.5 * ncols, 2 * nrows))
+    # Extra row at top for legend
+    nrows = math.ceil(n / ncols) + 1
+    fig, axes = plt.subplots(
+        nrows, ncols, figsize=(2.5 * ncols, 2.5 * nrows),
+        gridspec_kw={"height_ratios": [0.4] + [1] * (nrows - 1)},
+    )
     axes = np.atleast_2d(axes)
+
+    # Legend panel in top row
+    from matplotlib.patches import Patch
+    for c in range(ncols):
+        axes[0, c].set_visible(False)
+    legend_ax = fig.add_subplot(nrows, 1, 1)
+    legend_ax.axis("off")
+    legend_ax.legend(
+        handles=[
+            Patch(facecolor="#cc4444", alpha=0.15, label="Prior pred."),
+            Patch(facecolor="#22aa44", alpha=0.25, label="Observed"),
+            Patch(facecolor="#2266aa", alpha=0.2, label="Posterior pred."),
+        ],
+        fontsize=11, loc="center", ncol=3, frameon=True,
+    )
+
+    def _hist_kde(ax, samples, color, alpha_hist, alpha_kde, label, lw=1.0):
+        """Plot histogram + KDE from raw samples in log space."""
+        samps = np.array(samples)
+        samps = samps[np.isfinite(samps) & (samps > 0)]
+        if len(samps) < 5:
+            return
+        lo, hi = samps.min() * 0.5, samps.max() * 2
+        bins = np.geomspace(max(lo, 1e-30), hi, 30)
+        ax.hist(samps, bins=bins, density=True, alpha=alpha_hist, color=color,
+                edgecolor="none", label=label)
+        if len(samps) >= 20:
+            try:
+                kde = gaussian_kde(np.log(samps))
+                x = np.geomspace(max(lo, 1e-30), hi, 200)
+                y = kde(np.log(x)) / x
+                ax.plot(x, y, color=color, lw=lw, alpha=alpha_kde)
+            except np.linalg.LinAlgError:
+                pass
+
+    def _ci_to_lognorm(med, ci):
+        """Fit lognormal from median + CI95 (fallback when no samples)."""
+        if med <= 0 or ci[1] <= 0:
+            return None
+        ci_lo = max(ci[0], med * 0.01)
+        sigma = (np.log(ci[1]) - np.log(ci_lo)) / (2 * 1.96)
+        if sigma <= 0.001:
+            sigma = 0.01
+        return lognorm(s=sigma, scale=med)
 
     for idx, obs in enumerate(valid_obs):
         row, col = divmod(idx, ncols)
-        ax = axes[row, col]
+        ax = axes[row + 1, col]  # +1 to skip legend row
 
         try:
             observed = obs["observed"]
-            post_ci = obs["post_ci95"]
-            post_med = obs.get("post_median", (post_ci[0] + post_ci[1]) / 2)
+            has_prior_samples = obs.get("prior_samples") and len(obs["prior_samples"]) >= 5
+            has_post_samples = obs.get("post_samples") and len(obs["post_samples"]) >= 5
+            has_obs_samples = obs.get("obs_samples") and len(obs["obs_samples"]) >= 5
 
-            # Determine x range covering all distributions
-            all_bounds = [post_ci[0], post_ci[1], observed]
-            prior_ci = obs.get("prior_ci95")
-            if prior_ci:
-                all_bounds.extend(prior_ci)
-            obs_ci = obs.get("obs_ci95")
-            if obs_ci:
-                all_bounds.extend(obs_ci)
-            all_bounds = [b for b in all_bounds if b and b > 0]
-            if not all_bounds:
-                ax.set_visible(False)
-                continue
-
-            x_lo = min(all_bounds) * 0.3
-            x_hi = max(all_bounds) * 3
-            x = np.geomspace(max(x_lo, 1e-30), x_hi, 200)
-
-            def _ci_to_lognorm(med, ci):
-                """Fit lognormal from median + CI95."""
-                if med <= 0 or ci[1] <= 0:
-                    return None
-                # Clamp lower bound to positive for log transform
-                ci_lo = max(ci[0], med * 0.01)
-                ci_hi = ci[1]
-                mu = np.log(med)
-                sigma = (np.log(ci_hi) - np.log(ci_lo)) / (2 * 1.96)
-                if sigma <= 0.001:
-                    sigma = 0.01
-                return lognorm(s=sigma, scale=np.exp(mu))
-
-            # Prior predictive (red)
-            if prior_ci:
-                prior_med = obs.get("prior_median", (prior_ci[0] + prior_ci[1]) / 2)
-                d = _ci_to_lognorm(prior_med, prior_ci)
+            # Prior predictive (red) — histogram + KDE from samples, fallback to analytical
+            if has_prior_samples:
+                _hist_kde(ax, obs["prior_samples"], "#cc4444", 0.12, 0.7, "Prior pred.")
+            elif obs.get("prior_ci95"):
+                prior_med = obs.get("prior_median", (obs["prior_ci95"][0] + obs["prior_ci95"][1]) / 2)
+                d = _ci_to_lognorm(prior_med, obs["prior_ci95"])
                 if d:
-                    ax.fill_between(x, d.pdf(x), alpha=0.15, color="#cc4444")
+                    all_bounds = [b for b in [*obs.get("prior_ci95", []), *obs.get("post_ci95", []), observed] if b and b > 0]
+                    x = np.geomspace(min(all_bounds) * 0.3, max(all_bounds) * 3, 200)
+                    ax.fill_between(x, d.pdf(x), alpha=0.12, color="#cc4444")
                     ax.plot(x, d.pdf(x), color="#cc4444", lw=0.8, alpha=0.7)
 
             # Observed bootstrap (green)
-            if obs_ci:
-                d = _ci_to_lognorm(observed, obs_ci)
+            if has_obs_samples:
+                _hist_kde(ax, obs["obs_samples"], "#22aa44", 0.2, 0.9, "Observed")
+            elif obs.get("obs_ci95"):
+                d = _ci_to_lognorm(observed, obs["obs_ci95"])
                 if d:
-                    ax.fill_between(x, d.pdf(x), alpha=0.25, color="#22aa44")
+                    all_bounds = [b for b in [*obs.get("obs_ci95", []), *obs.get("post_ci95", []), observed] if b and b > 0]
+                    x = np.geomspace(min(all_bounds) * 0.3, max(all_bounds) * 3, 200)
+                    ax.fill_between(x, d.pdf(x), alpha=0.2, color="#22aa44")
                     ax.plot(x, d.pdf(x), color="#22aa44", lw=1.0)
             ax.axvline(observed, color="#22aa44", lw=0.8, ls="--", alpha=0.7)
 
             # Posterior predictive (blue)
-            d = _ci_to_lognorm(post_med, post_ci)
-            if d:
-                ax.fill_between(x, d.pdf(x), alpha=0.2, color="#2266aa")
-                ax.plot(x, d.pdf(x), color="#2266aa", lw=1.0)
+            if has_post_samples:
+                _hist_kde(ax, obs["post_samples"], "#2266aa", 0.18, 0.9, "Posterior pred.")
+            else:
+                post_ci = obs["post_ci95"]
+                post_med = obs.get("post_median", (post_ci[0] + post_ci[1]) / 2)
+                d = _ci_to_lognorm(post_med, post_ci)
+                if d:
+                    all_bounds = [b for b in [*post_ci, observed] if b and b > 0]
+                    x = np.geomspace(min(all_bounds) * 0.3, max(all_bounds) * 3, 200)
+                    ax.fill_between(x, d.pdf(x), alpha=0.18, color="#2266aa")
+                    ax.plot(x, d.pdf(x), color="#2266aa", lw=1.0)
 
             ax.set_xscale("log")
             ax.set_yticks([])
@@ -576,27 +618,16 @@ def _plot_ppc_histograms(ppc_obs_list: list, output_dir: Path) -> Path | None:
             short = name.split("__")[-1] if "__" in name else name[-20:]
             covered = obs.get("covered", False)
             color = "#222222" if covered else "#cc4444"
-            ax.set_title(short, fontsize=6, color=color, fontweight="bold")
+            ax.set_title(short, fontsize=10, color=color, fontweight="bold")
             ax.tick_params(axis="x", labelsize=5)
 
         except Exception:
-            ax.set_title("error", fontsize=6)
+            ax.set_title("error", fontsize=10)
 
-    # Hide unused
-    for idx in range(n, nrows * ncols):
+    # Hide unused (skip legend row)
+    for idx in range(n, (nrows - 1) * ncols):
         row, col = divmod(idx, ncols)
-        axes[row, col].set_visible(False)
-
-    # Legend on first axis
-    from matplotlib.patches import Patch
-    axes[0, 0].legend(
-        handles=[
-            Patch(facecolor="#cc4444", alpha=0.15, label="Prior pred."),
-            Patch(facecolor="#22aa44", alpha=0.25, label="Observed"),
-            Patch(facecolor="#2266aa", alpha=0.2, label="Posterior pred."),
-        ],
-        fontsize=5, loc="upper right",
-    )
+        axes[row + 1, col].set_visible(False)
 
     total_cov = sum(1 for o in valid_obs if o.get("covered"))
     fig.suptitle(
@@ -1164,11 +1195,12 @@ def generate_report(
             lines.append("### Prior vs posterior marginals\n")
             lines.append(f"![Prior vs posterior marginals]({rel})\n")
 
-        corner_path = plot_corner(priors, compare_results, joint_samples, fig_dir)
-        if corner_path:
-            rel = corner_path.relative_to(output_dir)
-            lines.append("### Joint posterior pairs\n")
-            lines.append(f"![Joint posterior corner plot]({rel})\n")
+        # Corner plot disabled for now
+        # corner_path = plot_corner(priors, compare_results, joint_samples, fig_dir)
+        # if corner_path:
+        #     rel = corner_path.relative_to(output_dir)
+        #     lines.append("### Joint posterior pairs\n")
+        #     lines.append(f"![Joint posterior corner plot]({rel})\n")
 
     # ================================================================
     # 3. WHAT'S LEFT BEFORE STAGE 2?

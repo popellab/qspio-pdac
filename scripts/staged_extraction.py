@@ -49,7 +49,7 @@ ZOTERO_STORAGE = Path("~/Zotero/storage").expanduser()
 PRIORS_CSV = Path("parameters/pdac_priors.csv")
 MODEL = "gpt-5.1"
 MAX_RETRIES = 3
-TARGET_RANGE = (0, 1)  # (start, end) indices from targets CSV — set end=None for all
+TARGET_RANGE = (1, 2)  # (start, end) indices from targets CSV — set end=None for all
 
 
 # ===========================================================================
@@ -494,7 +494,7 @@ with open(TARGETS_CSV, encoding="utf-8") as f:
 
 start, end = TARGET_RANGE
 batch = all_targets[start:end]
-print(f"Batch: {len(batch)} targets (indices {start}–{(end or len(all_targets)) - 1})\n")
+print(f"Batch: {len(batch)} targets (indices {start}–{(end or len(all_targets)) - 1})")
 
 targets = []
 for i, row in enumerate(batch, start=start):
@@ -508,6 +508,8 @@ for i, row in enumerate(batch, start=start):
     t["dir"] = WORK_DIR / t["target_id"]
     t["dir"].mkdir(parents=True, exist_ok=True)
     targets.append(t)
+    print(f"  [{i}] {t['target_id']} ({t['parameters']})")
+print()
 
 
 # ===========================================================================
