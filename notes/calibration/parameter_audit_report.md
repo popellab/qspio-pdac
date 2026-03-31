@@ -8,29 +8,29 @@
 
 Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak contraction also appear.
 
-| # | Parameter | Type | Sigma | PRCC | Targets | Score |
-|--:|-----------|------|------:|-----:|:-------:|------:|
-| 1 | `k_Treg_death` | death | 1.20 | #2 | --- | 1.19 |
-| 2 | `q_nCD8_LN_in` | trafficking | 1.20 | #8 | --- | 1.16 |
-| 3 | `q_nCD8_P_out` | trafficking | 1.20 | #10 | --- | 1.14 |
-| 4 | `k_MMP_M1` | rate | 1.20 | #13 | --- | 1.13 |
-| 5 | `k_cell_clear` | degradation | 1.00 | #9 | --- | 0.96 |
-| 6 | `rho_Treg_max` | fraction | 1.00 | #11 | --- | 0.95 |
-| 7 | `k_vas_growth` | rate | 1.00 | #21 | --- | 0.90 |
-| 8 | `k_T_activation_per_APC` | activation | 1.00 | #26 | --- | 0.87 |
-| 9 | `n_CD4_clones` | count | 1.20 | #69 | --- | 0.78 |
-| 10 | `q_Treg_T_in` | trafficking | 1.20 | #74 | --- | 0.75 |
-| 11 | `k_CD8_exh_death` | death | 1.00 | #53 | --- | 0.73 |
-| 12 | `k_nCD8_death` | death | 1.20 | #28 | --- | 0.72 |
-| 13 | `k_CD8_basal_exh` | exhaustion | 1.00 | #61 | --- | 0.69 |
-| 14 | `k_Th_pro_tumor` | proliferation | 0.80 | #29 | --- | 0.68 |
-| 15 | `k_PSC_to_apCAF` | activation | 1.00 | #63 | --- | 0.68 |
-| 16 | `k_Treg_pro_tumor` | proliferation | 0.70 | #7 | --- | 0.68 |
-| 17 | `k_C_CD8_exh` | rate | 1.00 | #66 | --- | 0.66 |
-| 18 | `n_T_expansion_burst` | count | 0.70 | #27 | --- | 0.61 |
-| 19 | `k_CAF_encounter` | rate | 1.00 | #78 | --- | 0.60 |
-| 20 | `k_IL2_sec` | secretion | 0.70 | #30 | --- | 0.60 |
-| | *...197 more* | | | | | |
+| # | Parameter | Type | Sigma | PRCC | Targets | Score | Models |
+|--:|-----------|------|------:|-----:|:-------:|------:|-------:|
+| 1 | `k_Treg_death` | death | 1.20 | #2 | --- | 1.19 | --- |
+| 2 | `q_nCD8_LN_in` | trafficking | 1.20 | #8 | --- | 1.16 | --- |
+| 3 | `q_nCD8_P_out` | trafficking | 1.20 | #10 | --- | 1.14 | --- |
+| 4 | `k_MMP_M1` | rate | 1.20 | #13 | --- | 1.13 | --- |
+| 5 | `k_cell_clear` | degradation | 1.00 | #9 | --- | 0.96 | --- |
+| 6 | `rho_Treg_max` | fraction | 1.00 | #11 | --- | 0.95 | --- |
+| 7 | `k_vas_growth` | rate | 1.00 | #21 | --- | 0.90 | --- |
+| 8 | `k_T_activation_per_APC` | activation | 1.00 | #26 | --- | 0.87 | --- |
+| 9 | `n_CD4_clones` | count | 1.20 | #69 | --- | 0.78 | 6/6 |
+| 10 | `q_Treg_T_in` | trafficking | 1.20 | #74 | --- | 0.75 | 6/6 |
+| 11 | `k_CD8_exh_death` | death | 1.00 | #53 | --- | 0.73 | --- |
+| 12 | `k_nCD8_death` | death | 1.20 | #28 | --- | 0.72 | --- |
+| 13 | `k_CD8_basal_exh` | exhaustion | 1.00 | #61 | --- | 0.69 | --- |
+| 14 | `k_Th_pro_tumor` | proliferation | 0.80 | #29 | --- | 0.68 | --- |
+| 15 | `k_PSC_to_apCAF` | rate | 1.00 | #63 | --- | 0.68 | --- |
+| 16 | `k_Treg_pro_tumor` | proliferation | 0.70 | #7 | --- | 0.68 | --- |
+| 17 | `k_C_CD8_exh` | exhaustion | 1.00 | #66 | --- | 0.66 | --- |
+| 18 | `n_T_expansion_burst` | count | 0.70 | #27 | --- | 0.61 | --- |
+| 19 | `k_CAF_encounter` | rate | 1.00 | #78 | --- | 0.60 | 1/6 |
+| 20 | `k_IL2_sec` | secretion | 0.70 | #30 | --- | 0.60 | --- |
+| | *...197 more* | | | | | | |
 
 ### Low-hanging fruit
 
@@ -68,7 +68,7 @@ Extracting one member constrains the whole group via partial pooling.
 | TGFb_EC50_immune | 1/4 | `TGFb_50`, `TGFb_50_Teff`, `TGFb_50_NK` |
 | naive_T_death_rates | 0/2 | `k_nCD8_death`, `k_nTreg_death` |
 
-*Remaining by type: **rate** 59 | **EC50** 43 | **secretion** 24 | **death** 16 | **degradation** 15 | **trafficking** 14 | **count** 12 | **fraction** 10 | **proliferation** 8 | **activation** 6 | **biophysical** 5 | **polarization** 2 | **killing** 2 | **exhaustion** 1*
+*Remaining by type: **rate** 59 | **EC50** 43 | **secretion** 24 | **death** 16 | **degradation** 15 | **trafficking** 14 | **count** 12 | **fraction** 10 | **proliferation** 8 | **biophysical** 5 | **exhaustion** 4 | **activation** 3 | **polarization** 2 | **killing** 2*
 
 ---
 
@@ -122,12 +122,12 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `TGFb_50_CAF_act` | 0.4218 | -0.5% | 0.97 | OK |
 | `TGFb_50_IL1R1` | 0.1587 | -3.4% | 0.95 | OK |
 | `TGFb_50_col_sec` | 0.3318 | -2.0% | 0.97 | OK |
+| `k_PSC_to_myCAF` | 0.5242 | -1.5% | 0.96 | OK |
 | `k_apCAF_prolif` | 0.6352 | +2.0% | 0.99 | OK |
 | `k_iCAF_prolif` | 0.0000 | -8.6% | 0.81 | biased high, underconfident |
 | `k_iCAF_to_myCAF` | 0.5977 | -1.0% | 0.99 | OK |
 | `k_myCAF_prolif` | 0.0000 | +42.8% | 0.70 | biased low, underconfident |
 | `k_myCAF_to_iCAF` | 0.8790 | +0.6% | 1.02 | OK |
-| `k_PSC_to_myCAF` | 0.5242 | -1.5% | 0.96 | OK |
 | `n_IL1` | 0.0000 | -5.3% | 0.70 | biased high, underconfident |
 
 > **Bias**: (mean_rank - expected) / expected. Positive = posterior biased low. **Dispersion**: std(ranks) / std(uniform). >1 = overconfident (too narrow), <1 = underconfident (too wide).
@@ -267,6 +267,7 @@ Of **113 PRCC-significant** parameters, **39** have targets (35%).
 | `k_Mac_death` | death | 2 |  | #14 |
 | `k_Mac_rec` | trafficking | 2 |  | #12 |
 | `k_NK_kill` | killing | 1 |  | #142 |
+| `k_PSC_to_myCAF` | rate | 3 |  | #85 |
 | `k_TGFb_sec_myCAF` | secretion | 1 |  | #18 |
 | `k_col_deg` | degradation | 1 |  | #73 |
 | `k_col_myCAF_sec` | secretion | 1 |  | #4 |
@@ -275,7 +276,6 @@ Of **113 PRCC-significant** parameters, **39** have targets (35%).
 | `k_myCAF_death` | death | 1 | CAF_death_rates | #59 |
 | `k_myCAF_prolif` | proliferation | 5 | CAF_prolif_rates | #5 |
 | `k_myCAF_to_iCAF` | rate | 1 |  | #37 |
-| `k_PSC_to_myCAF` | activation | 3 |  | #85 |
 | `k_vas_myCAF_sec` | secretion | 1 |  | #155 |
 | `n_CD8_clones` | count | 1 |  | #32 |
 | `n_IL1` | count | 2 |  | #40 |
@@ -295,3 +295,95 @@ Of **113 PRCC-significant** parameters, **39** have targets (35%).
 - **sbi_baseline_tier1** — 30 parameters
 - **sbi_gvax_neoadjuvant_zheng2022_tier1** — 30 parameters
 - **sbi_multi_tier1** — 30 parameters
+
+---
+
+## Appendix: Cross-model parameter comparison
+
+Values used for the same parameter across QSPIO cancer models (TNBC, CRC, UM, NSCLC, HCC, PDAC). Parameters where our PDAC value differs substantially from other models may warrant validation.
+
+| Parameter | Ref name | TNBC | CRC | UM | NSCLC | HCC | PDAC (ref) | PDAC (current) | Unit |
+|-----------|----------|------|-----|-----|-------|-----|------------|:--------------:|------|
+| `E_50_Texh` | `ECM_50_T_exh` | --- | --- | --- | --- | 1000000 | --- | **4.535** | nanomolarity |
+| `N_IL2_CD4` |  | 7 - 10 | 8 | 8 | 5 - 11 | 8 | 7 - 10 | 8.5 | dimensionless |
+| `N_IL2_CD8` |  | 10 - 12 | 11 | 11 | 9 - 13 | 8 | 10 - 12 | **5.902** | dimensionless |
+| `PDL1_C1_baseline` | `C1_PDL1_base` | 5e4 - 2.7e5 | 180000 | 180000 | 5e4 - 2.7e5 | 5e4 - 2.7e5 | 5e4 - 2.7e5 | 1.2e+05 | molecule |
+| `TGFb_baseline` | `TGFbase` | 0.016 | 0.02 | 0.016 | 0.016 | 0.016 | 0.016 | 0.016 | nanomolarity |
+| `k_ArgI_sec` |  | 0.014 | 0.014 | 0.014 | 0.014 | 0.014 | 0.014 | 1.1e-10 | (mU*microliter)/cell/day |
+| `k_C1_growth` |  | 0.0075 (Gompertzia | 0.005 (Logistic) | 0.002 (Logistic) | 0.013 | 0.012 | 0.0066 3 | **0.008138** | 1/day |
+| `k_CAF_const` | `k_fib_const` | --- | --- | --- | --- | 2000000 | --- | 2e+06 | cell/milliliter |
+| `k_CAF_encounter` | `k_fib_rec` | --- | --- | --- | --- | 1000000 | --- | 1e+06 | cell/(milliliter*day) |
+| `k_CCL2_sec` |  | 1.7e-12 | 1.5e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | 2e-10 | nanomole/cell/day |
+| `k_IFNg_Tsec` |  | 4e-13 | NA | NA | 4e-13 | 4e-13 | 4e-13 | **4.575e-12** | nanomole/cell/day |
+| `k_IL10_sec` |  | 3e-12 | NA | 3e-12 | 3e-12 | 3e-12 | 3e-12 | 3e-12 | nanomole/cell/day |
+| `k_IL12_Msec` |  | 5e-13 | NA | 5e-13 | 5e-13 | 5e-13 | 5e-13 | 5e-13 | nanomole/cell/day |
+| `k_IL12_sec` |  | 8.5e-12 | NA | 8.5e-12 | 8.5e-12 | 8.5e-12 | 8.5e-12 | 8.5e-12 | nanomole/cell/day |
+| `k_M1_pol` |  | 0.045 | NA | 0.001 | 0.02 | 0.02 | 0.05 18 | **0.03375** | 1/day |
+| `k_MDSC_rec` | `k_MDSC_mig` | 11000 | 1.2 (1/day) | 11000 | 2000 | 25000 | 21000 11 | **1.072e+05** | cell/(milliliter*day) |
+| `k_Mac_rec` | `k_Mac_mig` | 170000 | NA | 170000 | 200000 | 170000 | 175000 17 | **8.96e+05** | cell/(milliliter*day) |
+| `k_NO_sec` |  | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | nanomole/cell/day |
+| `k_TGFb_Msec` |  | 2e-11 | NA | 2e-11 | 2e-11 | 2e-11 | 2e-11 | 2e-11 | nanomole/cell/day |
+| `k_TGFb_Tsec` |  | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | nanomole/cell/day |
+| `k_Th_to_Treg` | `k_Th_Treg` | 0.022 | 0.022 | 0.022 | 0.022 | 0.022 | 0.022 | 0.022 | 1/day |
+| `k_col_deg` | `k_ECM_deg` | --- | --- | --- | --- | 0.035 | --- | **0.004023** | 1/day |
+| `k_col_myCAF_sec` | `k_ECM_CAF_sec` | --- | --- | --- | --- | 3.45e-06 | --- | **1.198e-08** | nanomole/cell/day |
+| `k_myCAF_death` | `k_CAF_death` | --- | --- | --- | --- | 0.0165 | --- | **0.01464** | 1/day |
+| `k_qpsc_death` | `k_fib_death` | --- | --- | --- | --- | 0.0165 | --- | 0.0165 | 1/day |
+| `k_vas_Msec` |  | 1.7e-05 | NA | 1.7e-05 | 1.7e-05 | 1.7e-05 | 1.7e-05 | 1.7e-05 | picogram/cell/day |
+| `n_CD4_clones` | `n_T1_clones` | 63 | 63 | 17 | 92 | 100 | 21-208 16 | 100 | dimensionless |
+| `n_CD8_clones` | `n_T0_clones` | 63 | 63 | 17 | 100 | 100 | 63 9 | **14.23** | dimensionless |
+| `q_CD8_T_in` | `q_T0_T_in` | 5.8e-05 | 5.8e-05 | 0.000145 | 0.000145 | 0.00069 | 2.5-6.5% 14 | **0.0003883** | 1/(centimeter^3*minute) |
+| `q_Treg_T_in` | `q_T1_T_in` | 5.8e-05 | 5.8e-05 | 0.000145 | 0.000145 | 0.0005973 | 0.0001305 | 5.8e-05 | 1/(centimeter^3*minute) |
+| `vol_myCAFcell` | `vol_CAFcell` | --- | --- | --- | --- | 1600 | --- | 1600 | micrometer^3/cell |
+| `vol_qPSCcell` | `vol_Fibcell` | --- | --- | --- | --- | 1600 | --- | 1600 | micrometer^3/cell |
+
+> **Bold** PDAC (current) values are posterior medians from submodel inference; plain values are prior medians.
+
+### Fixed / derived parameters
+
+Cancer-type-specific parameters not varied in SBI (constants, PK params, or derived quantities).
+
+| Parameter | TNBC | CRC | UM | NSCLC | HCC | PDAC (ref) | Unit |
+|-----------|------|-----|-----|-------|-----|------------|------|
+| `APC_PDL1_base` | 5e4 - 2.7e5 | 270000 | 180000 | 5e4 - 2.7e5 | --- | 0-10e4 15 | molecule |
+| `A_cell` | 907.9202768874502 | 907.9202768874502 | 907.9202768874502 | 897.2702777917808 | 500 | 572.555 | micrometer^2 |
+| `C1_CD80_total` | 80000 | NA | 80000 | 80000 | 80000 | 80000 | molecule |
+| `C1_CD86_total` | 860000 | NA | 860000 | 860000 | 860000 | 860000 | molecule |
+| `C_CD47` | 100 - 700 | NA | 500 | 50 - 150 | 400 | 147-665 20 | molecule/micrometer^2 |
+| `C_max` | 27000 (Gompertzian | NA | NA | 150000000000 | 250000000000 | 1e10 13 | cell |
+| `ECM_50_T_mot` | --- | --- | --- | --- | 500000 | --- | nanomolarity |
+| `ECM_MW` | --- | --- | --- | --- | 300000 | --- | gram/mole |
+| `ECM_base` | --- | --- | --- | --- | 200000 | --- | nanomolarity |
+| `ECM_density` | --- | --- | --- | --- | 1.2 | --- | gram/milliliter |
+| `ECM_level` | --- | --- | --- | --- | 200000 | --- | nanomolarity |
+| `ECM_max` | --- | --- | --- | --- | 5000000 | --- | nanomolarity |
+| `M_PD1_total` | 1.5e3 - 6.2e4 | NA | 12500 | 1.5e3 - 6.2e4 | 1.5e3 - 6.2e4 | 1.5e3 - 6.2e4 | molecule |
+| `T_CD28_total` | 184000 | 184000 | 184000 | 184000 | 184000 | 184000 | molecule |
+| `T_CTLA4_syn` | 8000 | 8000 | 8000 | 8000 | 8000 | 8000 | molecule |
+| `T_PD1_total` | 1.2e4 - 6.2e4 | 62000 | 62000 | 1.2e4 - 6.2e4 | 1.2e4 - 6.2e4 | 0-400 19 | molecule |
+| `T_PDL1_total` | 79980 | 186000 | 186000 | 79980 | 79980 | 79980 | molecule |
+| `V_LN` | 1112.647398 | 1112.647398 | 1112.647398 | 1374.4467859455344 | 50000 | 916.2979-1357.58 6 | millimeter^3 |
+| `Ve_T` | 0.37 | 0.37 | 0.37 | 0.75 | 1 | 0.017-0.529 | dimensionless |
+| `gamma_T_TCE` | NA | 0.522 | 0.522 | --- | --- | --- | dimensionless |
+| `gamma_T_aCTLA4` | 0.522 | NA | NA | 0.2 | 0.718 | 0.446-0.918 | dimensionless |
+| `gamma_T_aPD1` | 0.522 | NA | NA | 0.2 | 0.718 | 0.446-0.918 | dimensionless |
+| `gamma_T_aPDL1` | 0.522 | 0.522 | NA | 0.2 | 0.718 | 0.446-0.918 | dimensionless |
+| `initial_tumour_diameter` | 2.5 | 2 | 1.1 | 2.64 | 5 | 1.43-3.03 9 | centimeter |
+| `k_ECM_fib_sec` | --- | --- | --- | --- | 1.15e-06 | --- | nanomole/cell/day |
+| `k_IFNg_Thsec` | 80.29521142666667 | 4E-13 (nanomole/ce | 5E-13 (nanomole/ce | 80.29521142666667 | 80.29521142666667 | 80.29521142666667 | 1/day |
+| `k_P0_d1` | 1e-07 | 1e-07 | 1e-07 | 1e-07 | --- | 1e-07 | molarity |
+| `k_P1_d1` | 27 | 10 | 10 | 40 | 40 | 100 8 | nanomolarity |
+| `k_caf_tran` | --- | --- | --- | --- | 0.2 | --- | 1/day |
+| `k_in_PDL1` | 1 | 1 | 1 | 1 | 1 | 1 | 1/day |
+| `k_out_PDL1` | 50000 | 50000 | 50000 | 50000 | 50000 | 50000 | molecule/day |
+| `q_P_TCE` | NA | fitted | fitted | --- | --- | --- | liter/second |
+| `q_P_aCTLA4` | fitted | NA | NA | --- | 1.74e-7 | --- | liter/second |
+| `q_P_aPD1` | fitted | NA | NA | --- | 0.000000173655 | --- | liter/second |
+| `q_P_aPDL1` | fitted | fitted | NA | --- | 0.000000173655 | --- | liter/second |
+| `q_T_TCE` | NA | 8.52e-06 | 0.001 | --- | --- | --- | 1/second |
+| `q_T_aCTLA4` | assumed to be cons | NA | NA | --- | 8.52e-6 | --- | milliliter/second |
+| `q_T_aPD1` | assumed to be cons | NA | NA | --- | 8.52e-06 | --- | milliliter/second |
+| `q_T_aPDL1` | assumed to be cons | 8.52e-05 | NA | --- | 8.52e-06 | --- | milliliter/second |
+| `r_PDL2APC` | 0.07 | 0.07 | 0.07 | 0.07 | 0.025 | 0.07 | dimensionless |
+| `r_PDL2C1` | 0.07 | 0.07 | 0.07 | 0.07 | 0.07 | 0.07 | dimensionless |
+| `vol_cell` | 2572.4407845144424 | 2572.4407845144424 | 2572.4407845144424 | 2527.3112824468485 | 2325 | 2642.08 | micrometer^3/cell |

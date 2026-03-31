@@ -1228,14 +1228,59 @@ def generate_report(
                 "may warrant validation.\n"
             )
             lines.append(
+                "| Parameter | Ref name | TNBC | CRC | UM | NSCLC | HCC | PDAC (ref) | PDAC (current) | Unit |"
+            )
+            lines.append(
+                "|-----------|----------|------|-----|-----|-------|-----|------------|:--------------:|------|"
+            )
+            for name, xm in matched:
+                ref_name = xm.get("ref_name", name)
+                alias_col = f"`{ref_name}`" if ref_name != name else ""
+                cols = [xm.get(m, "") or "---" for m in ["TNBC", "CRC", "UM", "NSCLC", "HCC"]]
+                # Truncate long value strings for readability
+                cols = [c[:18] if len(c) > 18 else c for c in cols]
+                pdac_ref = xm.get("PDAC", "") or "---"
+                if len(pdac_ref) > 18:
+                    pdac_ref = pdac_ref[:18]
+                # Use posterior median if submodel target exists, else prior
+                has_target = name in targets
+                post_median = None
+                if has_target and compare_results and name in compare_results.get("parameters", {}):
+                    joint = compare_results["parameters"][name].get("joint") or {}
+                    post_median = joint.get("median")
+                elif has_target and submodel_posteriors and name in submodel_posteriors.get("parameters", {}):
+                    post_median = submodel_posteriors["parameters"][name].get("median")
+                if post_median is not None:
+                    current_str = f"**{post_median:.4g}**"
+                else:
+                    current_str = f"{priors[name]['median']:.4g}"
+                unit = xm.get("unit", "")
+                lines.append(
+                    f"| `{name}` | {alias_col} | {cols[0]} | {cols[1]} | {cols[2]} | "
+                    f"{cols[3]} | {cols[4]} | {pdac_ref} | {current_str} | {unit} |"
+                )
+            lines.append("")
+            lines.append(
+                "> **Bold** PDAC (current) values are posterior medians from submodel inference; "
+                "plain values are prior medians.\n"
+            )
+
+        # Fixed parameters: in cross-model CSV but not in priors
+        fixed = [(name, cross_model[name]) for name in sorted(cross_model) if name not in priors]
+        if fixed:
+            lines.append("### Fixed / derived parameters\n")
+            lines.append(
+                "Cancer-type-specific parameters not varied in SBI "
+                "(constants, PK params, or derived quantities).\n"
+            )
+            lines.append(
                 "| Parameter | TNBC | CRC | UM | NSCLC | HCC | PDAC (ref) | Unit |"
             )
             lines.append(
                 "|-----------|------|-----|-----|-------|-----|------------|------|"
             )
-            for name, xm in matched:
+            for name, xm in fixed:
                 cols = [xm.get(m, "") or "---" for m in ["TNBC", "CRC", "UM", "NSCLC", "HCC"]]
-                # Truncate long value strings for readability
                 cols = [c[:18] if len(c) > 18 else c for c in cols]
                 pdac_ref = xm.get("PDAC", "") or "---"
                 if len(pdac_ref) > 18:
