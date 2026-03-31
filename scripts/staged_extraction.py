@@ -46,7 +46,6 @@ MODEL_STRUCTURE = Path("model_structure.json")
 MODEL_CONTEXT = Path("model_context.txt")
 WORK_DIR = Path("work/staged_extraction")
 ZOTERO_STORAGE = Path("~/Zotero/storage").expanduser()
-OUTPUT_DIR = WORK_DIR / "output"
 PRIORS_CSV = Path("parameters/pdac_priors.csv")
 MODEL = "gpt-5.1"
 MAX_RETRIES = 3
@@ -483,7 +482,6 @@ if not Path.exists(TARGETS_CSV):
     sys.exit(1)
 
 WORK_DIR.mkdir(parents=True, exist_ok=True)
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 model_context = MODEL_CONTEXT.read_text().strip()
 
@@ -681,7 +679,7 @@ print("Stage 3: Assemble SubmodelTarget YAMLs")
 print("=" * 60)
 
 assessment_path = target_dir / "assessment.json"
-output_file = OUTPUT_DIR / f"{target_id}_{cancer_type}_deriv001.yaml"
+output_file = target_dir / f"{target_id}_{cancer_type}_deriv001.yaml"
 if output_file.exists():
     print(f"  CACHED: {output_file} exists, skipping")
 elif not assessment_path.exists():
@@ -789,4 +787,4 @@ else:
             f.write("(error during validation)\n")
     print(f"\n  wrote {val_report}")
 
-print(f"\nDone. Output in {OUTPUT_DIR}/")
+print(f"\nDone. Output in {target_dir}/")
