@@ -23,10 +23,15 @@ import sys
 from pathlib import Path
 from typing import Literal
 
+import yaml
+
 import logfire
 from pydantic import BaseModel, Field, model_validator
 from pydantic_ai import Agent, BinaryContent, WebSearchTool
 from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
+
+from maple.core.calibration.submodel_target import SubmodelTarget
+from maple.core.model_structure import ModelStructure
 
 logfire.configure()
 logfire.instrument_pydantic_ai()
@@ -42,6 +47,7 @@ MODEL_CONTEXT = Path("model_context.txt")
 WORK_DIR = Path("work/staged_extraction")
 ZOTERO_STORAGE = Path("~/Zotero/storage").expanduser()
 OUTPUT_DIR = WORK_DIR / "output"
+PRIORS_CSV = Path("parameters/pdac_priors.csv")
 MODEL = "gpt-5.1"
 MAX_RETRIES = 3
 TARGET_IDX = 0  # Which row from targets CSV to process
@@ -125,11 +131,6 @@ class AssessmentResult(BaseModel):
     overall_notes: str = Field(default="", description="Any cross-paper observations or combined extraction strategy")
 
 
-# -- Stage 3: Completion --
-
-class CompletedYaml(BaseModel):
-    yaml_content: str = Field(description="Complete SubmodelTarget YAML content (no code fences)")
-
 
 # ===========================================================================
 # Helpers
@@ -157,7 +158,7 @@ def collect_papers(papers_dir: Path) -> tuple[list[BinaryContent], list[str]]:
         return [], []
 
     file_parts = []
-    for pdf in sorted(papers_dir.glob("*.pdf")):
+    for pdf in sorted(papers_dir.glob("**/*.pdf")):
         size_mb = pdf.stat().st_size / (1024 * 1024)
         if size_mb > 45:
             print(f"    Warning: {pdf.name} is {size_mb:.1f}MB, skipping (>45MB)")
@@ -172,13 +173,98 @@ def collect_papers(papers_dir: Path) -> tuple[list[BinaryContent], list[str]]:
     return file_parts, text_parts
 
 
+WPD_FORMAT_HEADER = """\
+## WPD Export Format
+Columns: x, y, point_id, trace_type (mean or mean_plus_error)
+mean_plus_error rows give the y-coordinate of the error bar tip, not the error magnitude.
+For bar charts, x values cluster around discrete integers (category indices).
+"""
+
+
 def read_digitized_data(digitized_dir: Path) -> str:
     if not digitized_dir.exists():
         return ""
     parts = []
-    for csv_file in sorted(digitized_dir.glob("*.csv")):
-        parts.append(f"--- Digitized: {csv_file.name} ---\n{csv_file.read_text()}\n")
+    # Walk source_tag subdirectories
+    for subdir in sorted(digitized_dir.iterdir()):
+        if not subdir.is_dir():
+            continue
+        tag = subdir.name
+        # README first for context
+        readme = subdir / "README.md"
+        if readme.exists():
+            parts.append(f"--- {tag}/README.md ---\n{readme.read_text()}\n")
+        # Then CSVs
+        for csv_file in sorted(subdir.glob("*.csv")):
+            parts.append(f"--- {tag}/{csv_file.name} ---\n{csv_file.read_text()}\n")
     return "\n\n".join(parts) if parts else ""
+
+
+def generate_digitization_readme(assessment: dict, digitized_dir: Path) -> None:
+    """Generate per-source_tag README templates from assessment digitization hints."""
+    digitized_dir.mkdir(parents=True, exist_ok=True)
+
+    for p in assessment.get("papers", []):
+        dig_items = [d for d in p.get("data", []) if d.get("needs_digitization")]
+        if not dig_items:
+            continue
+
+        tag = p["source_tag"]
+        tag_dir = digitized_dir / tag
+        tag_dir.mkdir(exist_ok=True)
+
+        readme_path = tag_dir / "README.md"
+        if readme_path.exists():
+            continue  # don't overwrite user edits
+
+        lines = [f"# {tag}\n"]
+        lines.append(WPD_FORMAT_HEADER)
+        for d in dig_items:
+            lines.append(f"## {d['location']}")
+            lines.append(f"- {d['description']}")
+            if d.get("digitization_hints"):
+                lines.append(f"- {d['digitization_hints']}")
+            lines.append("")
+
+        readme_path.write_text("\n".join(lines))
+        print(f"  wrote {readme_path}")
+
+
+def validate_prior_derivation(yaml_path: Path, priors_csv: Path) -> tuple[bool, str]:
+    """Run MCMC prior derivation on a SubmodelTarget YAML. Returns (success, report)."""
+    from maple.core.calibration.yaml_to_prior import format_report, process_yaml
+
+    results = process_yaml(yaml_path, priors_csv=priors_csv)
+    errors = [r for r in results if "error" in r]
+    successes = [r for r in results if "error" not in r]
+
+    lines = []
+    for result in results:
+        lines.append(format_report(result))
+    report = "\n".join(lines)
+
+    return (len(errors) == 0 and len(successes) > 0), report
+
+
+def validate_snippets(yaml_path: Path, papers_dir: Path | None) -> tuple[bool, str]:
+    """Run snippet-in-paper validation. Returns (success, report)."""
+    from maple.core.calibration.snippet_validator import validate_snippets_in_file
+
+    success, errors, skipped, passed, manual_review = validate_snippets_in_file(
+        yaml_path, papers_dir
+    )
+
+    lines = []
+    for p in passed:
+        lines.append(f"  OK: {p}")
+    for s in skipped:
+        lines.append(f"  SKIP: {s}")
+    for e in errors:
+        lines.append(f"  FAIL: {e}")
+    for mr in manual_review:
+        lines.append(f"  MANUAL: {mr}")
+
+    return success, "\n".join(lines)
 
 
 def show_dois(results_path: Path) -> list[dict]:
@@ -207,6 +293,8 @@ def fetch_pdfs(candidates: list[dict], papers_dir: Path) -> None:
             author = c.get("title", "").split(",")[0].split()[0].lower()
 
         # Scan Zotero storage for matching PDF
+        tag_dir = papers_dir / tag if tag else papers_dir
+        tag_dir.mkdir(parents=True, exist_ok=True)
         found = False
         for key_dir in ZOTERO_STORAGE.iterdir():
             if not key_dir.is_dir():
@@ -214,12 +302,12 @@ def fetch_pdfs(candidates: list[dict], papers_dir: Path) -> None:
             for pdf in key_dir.glob("*.pdf"):
                 name_lower = pdf.name.lower()
                 if author in name_lower and str(year) in name_lower:
-                    dest = papers_dir / pdf.name
+                    dest = tag_dir / pdf.name
                     if not dest.exists():
                         shutil.copy2(pdf, dest)
-                        print(f"  [{c['rank']}] COPIED: {pdf.name}")
+                        print(f"  [{c['rank']}] COPIED: {tag}/{pdf.name}")
                     else:
-                        print(f"  [{c['rank']}] SKIP: already have {pdf.name}")
+                        print(f"  [{c['rank']}] SKIP: already have {tag}/{pdf.name}")
                     found = True
                     break
             if found:
@@ -347,11 +435,12 @@ Pick the best paper for extraction in `best_paper`.
 
 
 COMPLETE_PROMPT = """\
-You are a QSP model calibration expert. Convert extracted data into a complete SubmodelTarget YAML.
+You are a QSP model calibration expert. Convert extracted data into a complete SubmodelTarget.
 
 ## Task
 
-Using the extracted inputs and paper metadata below, produce a complete SubmodelTarget YAML file.
+Using the extracted inputs and paper metadata below, produce a complete SubmodelTarget.
+The output schema will be validated automatically — pay close attention to field names and types.
 
 **Parameters:** {parameters}
 **Cancer type:** {cancer_type}
@@ -365,89 +454,23 @@ Using the extracted inputs and paper metadata below, produce a complete Submodel
 
 {parameter_context}
 
-## Extracted Data
+## Paper Assessment
 
-{extraction_json}
+{assessment_json}
 {digitized_data_section}
-
-## SubmodelTarget Schema Requirements
-
-The YAML must follow this structure:
-
-```yaml
-study_interpretation: |
-  <1-2 paragraph narrative of what was measured and how it constrains the parameter>
-
-key_assumptions:
-  - <assumption 1>
-  - <assumption 2>
-
-key_study_limitations:
-  - <limitation 1>
-
-inputs:
-  - name: <snake_case>
-    value: <number>
-    units: <valid Pint units>
-    input_type: direct_measurement
-    input_role: <target | initial_condition | fixed_parameter | auxiliary>
-    source_ref: <Author2023>
-    source_location: "<Table 2>"
-    value_snippet: "<exact quote>"
-    rationale: "<why relevant>"
-
-calibration:
-  parameters:
-    - name: <param_name>
-      units: <units>
-
-  forward_model:
-    type: <exponential_growth | first_order_decay | algebraic | ...>
-    # type-specific fields
-
-  error_model:
-    - name: <observable_name>
-      units: <units>
-      uses_inputs: [<input names used>]
-      sample_size_input: <n_samples input name>
-      observation_code: |
-        def derive_observation(inputs, sample_size, rng, n_bootstrap):
-            import numpy as np
-            mean = inputs['obs_mean']
-            sd = inputs['obs_sd']
-            return rng.lognormal(np.log(mean), sd / np.sqrt(sample_size), n_bootstrap)
-
-primary_data_source:
-  doi: "<doi>"
-  title: "<title>"
-  year: <year>
-  source_tag: "<Author2023>"
-
-source_relevance:
-  indication_match: <exact | related | proxy | unrelated>
-  indication_match_justification: "<why>"
-  species_source: <human | mouse | rat>
-  species_target: human
-  source_quality: <primary_human_clinical | primary_animal_in_vivo | primary_animal_in_vitro | ...>
-  perturbation_type: <physiological_baseline | pathological_state | pharmacological | genetic | ...>
-  tme_compatibility: <high | moderate | low>
-  tme_compatibility_notes: "<notes>"
-  measurement_directness: <direct | derived_simple | proxy_observable>
-  temporal_resolution: <time_course | endpoint_pair | single_snapshot>
-  experimental_system: <in_vitro_cell_line | in_vitro_primary | in_vivo_xenograft | ex_vivo_tissue | clinical_sample>
-```
 
 ## Key Rules
 
 - observation_code must use ONLY numpy (no scipy, no ureg, no branching on params)
 - observation_code must return a 1D numpy array of `n_bootstrap` samples
-- All input references in uses_inputs, sample_size_input must match input names
+- All input references in uses_inputs, sample_size_input must match input names exactly
 - Forward model code must use only np.* functions (mapped to jax.numpy at inference time)
 - No invented uncertainties — every numeric value in observation_code must trace to a named input
 - The only allowed bare constants are: 0, 1, 2, 1.96
 - source_ref must match a source_tag from primary_data_source or secondary_data_sources
+- input_type must be "direct_measurement" for values from the paper (not "unit_conversion")
 
-Return the complete YAML in the `yaml_content` field (no code fences, no commentary).
+Return a complete SubmodelTarget. All fields will be validated against the schema.
 """
 
 
@@ -505,7 +528,7 @@ assess_agent = Agent(
 
 complete_agent = Agent(
     openai_model,
-    output_type=CompletedYaml,
+    output_type=SubmodelTarget,
     model_settings=settings,
     retries=MAX_RETRIES,
 )
@@ -519,21 +542,27 @@ print("=" * 60)
 print("Stage 1: Literature Search")
 print("=" * 60)
 
-parameter_context = build_parameter_context(parameters)
-notes_section = f"## Additional Notes\n\n{notes}" if notes else ""
+lit_search_path = target_dir / "lit_search_results.json"
+if lit_search_path.exists():
+    print(f"  CACHED: {lit_search_path} exists, loading")
+    with open(lit_search_path) as f:
+        result_dict = json.load(f)
+else:
+    parameter_context = build_parameter_context(parameters)
+    notes_section = f"## Additional Notes\n\n{notes}" if notes else ""
 
-prompt = LIT_SEARCH_PROMPT.format(
-    parameters=parameters,
-    model_context=model_context,
-    parameter_context=parameter_context,
-    notes_section=notes_section,
-)
+    prompt = LIT_SEARCH_PROMPT.format(
+        parameters=parameters,
+        model_context=model_context,
+        parameter_context=parameter_context,
+        notes_section=notes_section,
+    )
 
-result = await lit_search_agent.run(prompt)
-result_dict = result.output.model_dump()
+    result = await lit_search_agent.run(prompt)
+    result_dict = result.output.model_dump()
 
-with open(target_dir / "lit_search_results.json", "w") as f:
-    json.dump(result_dict, f, indent=2)
+    with open(lit_search_path, "w") as f:
+        json.dump(result_dict, f, indent=2)
 
 print(f"  found {len(result_dict.get('candidates', []))} candidates\n")
 
@@ -580,41 +609,65 @@ print("=" * 60)
 print("Stage 2: Assess Papers")
 print("=" * 60)
 
-file_parts, text_parts = collect_papers(target_dir / "papers")
-print(f"  {len(file_parts)} PDFs, {len(text_parts)} text files")
+assessment_path = target_dir / "assessment.json"
+if assessment_path.exists():
+    print(f"  CACHED: {assessment_path} exists, loading")
+    with open(assessment_path) as f:
+        assessment = json.load(f)
+else:
+    file_parts, text_parts = collect_papers(target_dir / "papers")
+    print(f"  {len(file_parts)} PDFs, {len(text_parts)} text files")
 
-parameter_context = build_parameter_context(parameters)
+    parameter_context = build_parameter_context(parameters)
 
-paper_text_section = ""
-if text_parts:
-    paper_text_section = "## Paper Content (text)\n\n" + "\n\n".join(text_parts)
+    paper_text_section = ""
+    if text_parts:
+        paper_text_section = "## Paper Content (text)\n\n" + "\n\n".join(text_parts)
 
-prompt = ASSESS_PROMPT.format(
-    parameters=parameters,
-    cancer_type=cancer_type,
-    model_context=model_context,
-    parameter_context=parameter_context,
-    paper_text_section=paper_text_section,
-)
+    prompt = ASSESS_PROMPT.format(
+        parameters=parameters,
+        cancer_type=cancer_type,
+        model_context=model_context,
+        parameter_context=parameter_context,
+        paper_text_section=paper_text_section,
+    )
 
-user_prompt: list = list(file_parts) + [prompt]
+    user_prompt: list = list(file_parts) + [prompt]
 
-result = await assess_agent.run(user_prompt)
-assessment = result.output.model_dump()
+    result = await assess_agent.run(user_prompt)
+    assessment = result.output.model_dump()
 
-with open(target_dir / "assessment.json", "w") as f:
-    json.dump(assessment, f, indent=2)
+    with open(assessment_path, "w") as f:
+        json.dump(assessment, f, indent=2)
 
+lines = [f"# Paper Assessment: {target_id}\n"]
 for p in assessment["papers"]:
     status = "USABLE" if p["usable"] else "SKIP"
-    dig_count = sum(1 for d in p.get("data", []) if d.get("needs_digitization"))
-    print(f"  [{status}] {p['source_tag']}: {p['summary']}", end="")
-    if dig_count:
-        print(f" ({dig_count} figure(s) to digitize)")
-    else:
-        print()
+    lines.append(f"## [{status}] {p['source_tag']}")
+    lines.append(f"- DOI: {p['doi']}")
+    lines.append(f"- {p['summary']}")
+    if p.get("mapping_concerns"):
+        lines.append(f"- **Concerns:** {p['mapping_concerns']}")
+    if p.get("forward_model_suggestion"):
+        lines.append(f"- **Forward model:** {p['forward_model_suggestion']}")
+    for d in p.get("data", []):
+        if d.get("needs_digitization"):
+            lines.append(f"- **DIGITIZE {d['location']}:** {d['description']}")
+            if d.get("digitization_hints"):
+                lines.append(f"  - {d['digitization_hints']}")
+        else:
+            lines.append(f"- {d['location']} ({d['data_type']}): {d['description']}")
+    lines.append("")
 
-print(f"  Best paper: {assessment['best_paper']}")
+lines.append(f"**Best paper:** {assessment['best_paper']}")
+if assessment.get("overall_notes"):
+    lines.append(f"\n{assessment['overall_notes']}")
+
+report_path = target_dir / "assessment.md"
+report_path.write_text("\n".join(lines))
+print(f"  wrote {report_path}")
+
+generate_digitization_readme(assessment, target_dir / "digitized")
 
 print()
 
@@ -627,17 +680,25 @@ print("=" * 60)
 print("Stage 3: Assemble SubmodelTarget YAMLs")
 print("=" * 60)
 
-extraction_path = target_dir / "extraction.json"
-if not extraction_path.exists():
-    print(f"  no extraction.json found, skipping")
+assessment_path = target_dir / "assessment.json"
+output_file = OUTPUT_DIR / f"{target_id}_{cancer_type}_deriv001.yaml"
+if output_file.exists():
+    print(f"  CACHED: {output_file} exists, skipping")
+elif not assessment_path.exists():
+    print(f"  no assessment.json found, skipping")
 else:
-    with open(extraction_path) as f:
-        extraction = json.load(f)
+    with open(assessment_path) as f:
+        assessment_data = json.load(f)
 
     parameter_context = build_parameter_context(parameters)
 
     digitized_data = read_digitized_data(target_dir / "digitized")
     digitized_section = f"\n## Digitized Figure Data\n\n{digitized_data}" if digitized_data else ""
+
+    file_parts, text_parts = collect_papers(target_dir / "papers")
+    paper_text_section = ""
+    if text_parts:
+        paper_text_section = "\n## Paper Content (text)\n\n" + "\n\n".join(text_parts)
 
     prompt = COMPLETE_PROMPT.format(
         parameters=parameters,
@@ -645,13 +706,87 @@ else:
         target_id=target_id,
         model_context=model_context,
         parameter_context=parameter_context,
-        extraction_json=json.dumps(extraction, indent=2),
-        digitized_data_section=digitized_section,
+        assessment_json=json.dumps(assessment_data, indent=2),
+        digitized_data_section=digitized_section + paper_text_section,
     )
 
-    result = await complete_agent.run(prompt)
-    output_file = OUTPUT_DIR / f"{target_id}_{cancer_type}_deriv001.yaml"
-    output_file.write_text(result.output.yaml_content)
+    user_prompt: list = list(file_parts) + [prompt]
+    result = await complete_agent.run(user_prompt)
+
+    # Re-validate with model_structure context for unit checking
+    target_data = result.output.model_dump(mode="json", exclude_none=True)
+    model_structure = ModelStructure.from_json(MODEL_STRUCTURE)
+    SubmodelTarget.model_validate(target_data, context={"model_structure": model_structure})
+
+    with open(output_file, "w") as f:
+        yaml.dump(target_data, f, default_flow_style=False, sort_keys=False)
     print(f"  -> {output_file}")
+
+
+# ===========================================================================
+# 3b. Validate — Prior derivation + snippet checking
+# ===========================================================================
+
+print("=" * 60)
+print("Stage 3b: Validate SubmodelTarget")
+print("=" * 60)
+
+if not output_file.exists():
+    print("  no output YAML to validate, skipping")
+else:
+    # Unit validation (re-validate with model_structure context)
+    print("  Running unit validation...")
+    try:
+        model_structure = ModelStructure.from_json(MODEL_STRUCTURE)
+        with open(output_file) as f:
+            data = yaml.safe_load(f)
+        SubmodelTarget.model_validate(data, context={"model_structure": model_structure})
+        print("  Unit validation: PASS")
+        unit_ok = True
+    except Exception as e:
+        print(f"  Unit validation: FAIL\n  {e}")
+        unit_ok = False
+
+    # Prior derivation
+    print("  Running prior derivation...")
+    try:
+        prior_ok, prior_report = validate_prior_derivation(output_file, PRIORS_CSV)
+        status = "PASS" if prior_ok else "FAIL"
+        print(f"  Prior derivation: {status}")
+        print(prior_report)
+    except Exception as e:
+        print(f"  Prior derivation ERROR: {e}")
+        prior_ok = False
+
+    # Snippet validation
+    print("\n  Running snippet validation...")
+    try:
+        snippet_ok, snippet_report = validate_snippets(
+            output_file, target_dir / "papers"
+        )
+        status = "PASS" if snippet_ok else "FAIL"
+        print(f"  Snippet validation: {status}")
+        print(snippet_report)
+    except Exception as e:
+        print(f"  Snippet validation ERROR: {e}")
+        snippet_ok = False
+
+    # Write validation report
+    val_report = target_dir / "validation_report.txt"
+    with open(val_report, "w") as f:
+        f.write(f"Target: {target_id}\n")
+        f.write(f"Output: {output_file}\n\n")
+        f.write(f"Unit validation: {'PASS' if unit_ok else 'FAIL'}\n\n")
+        f.write(f"Prior derivation: {'PASS' if prior_ok else 'FAIL'}\n")
+        try:
+            f.write(prior_report + "\n\n")
+        except NameError:
+            f.write("(error during derivation)\n\n")
+        f.write(f"Snippet validation: {'PASS' if snippet_ok else 'FAIL'}\n")
+        try:
+            f.write(snippet_report + "\n")
+        except NameError:
+            f.write("(error during validation)\n")
+    print(f"\n  wrote {val_report}")
 
 print(f"\nDone. Output in {OUTPUT_DIR}/")

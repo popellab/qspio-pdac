@@ -22,6 +22,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIORS_CSV = ROOT / "parameters" / "pdac_priors.csv"
+CROSS_MODEL_CSV = ROOT / "parameters" / "cross_model_parameters.csv"
 SUBMODEL_DIR = ROOT / "calibration_targets" / "submodel_targets"
 PARAM_GROUPS = SUBMODEL_DIR / "parameter_groups.yaml"
 PRCC_CSV = ROOT / "results" / "prcc_sensitivity" / "aggregate_parameter_ranking.csv"
@@ -111,6 +112,54 @@ def load_prcc(path: Path) -> dict:
                 "significant": row.get("significant", "").lower() == "true",
             }
     return rankings
+
+
+def load_cross_model(path: Path) -> dict:
+    """Load cross_model_parameters.csv → {prior_name: {TNBC, CRC, ..., ref_name}}.
+
+    Uses the ``alias`` column to map xlsx parameter names to pdac_priors.csv
+    names.  When an alias is present the entry is keyed by the alias (i.e. the
+    current prior name); the original xlsx name is stored as ``ref_name``.
+    """
+    if not path.exists():
+        return {}
+    models = ["TNBC", "CRC", "UM", "NSCLC", "HCC", "PDAC"]
+    result = {}
+    with open(path) as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            raw_name = row.get("name", "").strip()
+            if not raw_name:
+                continue
+            alias = row.get("alias", "").strip()
+            key = alias if alias else raw_name
+            values = {"ref_name": raw_name}
+            n_present = 0
+            for m in models:
+                v = row.get(m, "").strip()
+                values[m] = v
+                if v and v.upper() != "NA":
+                    n_present += 1
+            values["unit"] = row.get("unit", "")
+            values["description"] = row.get("description", "")
+            values["n_models"] = n_present
+            result[key] = values
+    return result
+
+
+def _cross_model_summary(cross_entry: dict) -> str:
+    """One-line summary of cross-model values for a parameter."""
+    models = ["TNBC", "CRC", "UM", "NSCLC", "HCC"]
+    vals = []
+    for m in models:
+        v = cross_entry.get(m, "")
+        if v and v.upper() != "NA":
+            # Truncate long annotations
+            short = v.split("(")[0].strip()[:12]
+            vals.append(f"{m}:{short}")
+    if not vals:
+        return ""
+    return ", ".join(vals)
 
 
 def load_submodel_priors(path: Path) -> dict | None:
@@ -771,6 +820,7 @@ def generate_report(
     sbi_runs: list,
     joint_samples: dict | None = None,
     output_dir: Path | None = None,
+    cross_model: dict | None = None,
 ) -> str:
     import math
 
@@ -801,6 +851,7 @@ def generate_report(
                 sigma_val = float(sp_sigma)
                 sigma_src = "post"
 
+        xmodel = (cross_model or {}).get(name)
         scored.append({
             "name": name,
             "score": compute_priority(sigma_val, prcc_rank, n_tgt, name in groups),
@@ -812,6 +863,8 @@ def generate_report(
             "group": groups.get(name),
             "type": classify_param(name),
             "n_targets": n_tgt,
+            "cross_model": _cross_model_summary(xmodel) if xmodel else "",
+            "cross_n_models": xmodel["n_models"] if xmodel else 0,
         })
     scored.sort(key=lambda x: x["score"], reverse=True)
 
@@ -835,20 +888,32 @@ def generate_report(
 
     if scored:
         lines.append("Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak contraction also appear.\n")
-        lines.append("| # | Parameter | Type | Sigma | PRCC | Targets | Score |")
-        lines.append("|--:|-----------|------|------:|-----:|:-------:|------:|")
+        has_xmodel = cross_model and any(s["cross_n_models"] > 0 for s in scored[:20])
+        hdr = "| # | Parameter | Type | Sigma | PRCC | Targets | Score |"
+        sep = "|--:|-----------|------|------:|-----:|:-------:|------:|"
+        if has_xmodel:
+            hdr += " Models |"
+            sep += "-------:|"
+        lines.append(hdr)
+        lines.append(sep)
         for i, s in enumerate(scored[:20], 1):
             rank = f"#{s['prcc_rank']}" if s["prcc_rank"] is not None else ""
             sigma_str = f"{s['sigma']:.2f}"
             if s["sigma_src"] != "prior":
                 sigma_str += f" ({s['sigma_src']})"
             tgt_str = str(s["n_targets"]) if s["n_targets"] > 0 else "---"
-            lines.append(
+            row = (
                 f"| {i} | `{s['name']}` | {s['type']} | "
                 f"{sigma_str} | {rank} | {tgt_str} | {s['score']:.2f} |"
             )
+            if has_xmodel:
+                row += f" {s['cross_n_models']}/6 |" if s["cross_n_models"] else " --- |"
+            lines.append(row)
         if len(scored) > 20:
-            lines.append(f"| | *...{len(scored) - 20} more* | | | | | |")
+            tail = f"| | *...{len(scored) - 20} more* | | | | | |"
+            if has_xmodel:
+                tail += " |"
+            lines.append(tail)
         lines.append("")
 
     # Easy extraction candidates (uncovered or poorly constrained)
@@ -1147,6 +1212,41 @@ def generate_report(
             lines.append(f"- **{run['name']}** — {n_post} parameters")
         lines.append("")
 
+    # ================================================================
+    # APPENDIX: Cross-model parameter comparison
+    # ================================================================
+    if cross_model:
+        # Find params in our priors that have cross-model data
+        matched = [(name, cross_model[name]) for name in sorted(priors) if name in cross_model]
+        if matched:
+            lines.append("---\n")
+            lines.append("## Appendix: Cross-model parameter comparison\n")
+            lines.append(
+                "Values used for the same parameter across QSPIO cancer models "
+                "(TNBC, CRC, UM, NSCLC, HCC, PDAC). "
+                "Parameters where our PDAC value differs substantially from other models "
+                "may warrant validation.\n"
+            )
+            lines.append(
+                "| Parameter | TNBC | CRC | UM | NSCLC | HCC | PDAC (ref) | Unit |"
+            )
+            lines.append(
+                "|-----------|------|-----|-----|-------|-----|------------|------|"
+            )
+            for name, xm in matched:
+                cols = [xm.get(m, "") or "---" for m in ["TNBC", "CRC", "UM", "NSCLC", "HCC"]]
+                # Truncate long value strings for readability
+                cols = [c[:18] if len(c) > 18 else c for c in cols]
+                pdac_ref = xm.get("PDAC", "") or "---"
+                if len(pdac_ref) > 18:
+                    pdac_ref = pdac_ref[:18]
+                unit = xm.get("unit", "")
+                lines.append(
+                    f"| `{name}` | {cols[0]} | {cols[1]} | {cols[2]} | "
+                    f"{cols[3]} | {cols[4]} | {pdac_ref} | {unit} |"
+                )
+            lines.append("")
+
     return "\n".join(lines)
 
 
@@ -1169,6 +1269,7 @@ def main():
     targets = load_submodel_targets(SUBMODEL_DIR)
     groups = load_parameter_groups(PARAM_GROUPS)
     prcc = load_prcc(PRCC_CSV)
+    cross_model = load_cross_model(CROSS_MODEL_CSV)
     submodel_posteriors = load_submodel_priors(SUBMODEL_PRIORS)
     compare_results = load_compare_results(COMPARE_RESULTS)
     sbi_runs = find_sbi_posteriors(SBI_DIR)
@@ -1184,6 +1285,7 @@ def main():
         priors, targets, groups, prcc, submodel_posteriors, compare_results, sbi_runs,
         joint_samples=joint_samples,
         output_dir=output_dir,
+        cross_model=cross_model,
     )
 
     if args.output:
