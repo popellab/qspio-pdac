@@ -49,7 +49,7 @@ ZOTERO_STORAGE = Path("~/Zotero/storage").expanduser()
 PRIORS_CSV = Path("parameters/pdac_priors.csv")
 MODEL = "gpt-5.1"
 MAX_RETRIES = 3
-TARGET_IDX = 0  # Which row from targets CSV to process
+TARGET_RANGE = (0, 1)  # (start, end) indices from targets CSV — set end=None for all
 
 
 # ===========================================================================
@@ -477,6 +477,8 @@ Return a complete SubmodelTarget. All fields will be validated against the schem
 # 0. Setup
 # ===========================================================================
 
+import asyncio
+
 if not Path.exists(TARGETS_CSV):
     print(f"Error: {TARGETS_CSV} not found", file=sys.stderr)
     sys.exit(1)
@@ -490,16 +492,22 @@ with open(TARGETS_CSV, encoding="utf-8") as f:
     for row in csv.DictReader(f):
         all_targets.append(row)
 
-row = all_targets[TARGET_IDX]
-target_id = row["target_id"]
-parameters = row["parameters"]
-notes = row.get("notes", "")
-cancer_type = row.get("cancer_type", "")
+start, end = TARGET_RANGE
+batch = all_targets[start:end]
+print(f"Batch: {len(batch)} targets (indices {start}–{(end or len(all_targets)) - 1})\n")
 
-target_dir = WORK_DIR / target_id
-target_dir.mkdir(parents=True, exist_ok=True)
-
-print(f"Target {TARGET_IDX}/{len(all_targets)}: {target_id} ({parameters})\n")
+targets = []
+for i, row in enumerate(batch, start=start):
+    t = {
+        "idx": i,
+        "target_id": row["target_id"],
+        "parameters": row["parameters"],
+        "notes": row.get("notes", ""),
+        "cancer_type": row.get("cancer_type", ""),
+    }
+    t["dir"] = WORK_DIR / t["target_id"]
+    t["dir"].mkdir(parents=True, exist_ok=True)
+    targets.append(t)
 
 
 # ===========================================================================
@@ -533,24 +541,24 @@ complete_agent = Agent(
 
 
 # ===========================================================================
-# 1. Literature Search
+# Stage functions (one target each)
 # ===========================================================================
 
-print("=" * 60)
-print("Stage 1: Literature Search")
-print("=" * 60)
+async def run_lit_search(t: dict) -> dict:
+    """Stage 1: Literature search for one target."""
+    target_dir = t["dir"]
+    lit_search_path = target_dir / "lit_search_results.json"
 
-lit_search_path = target_dir / "lit_search_results.json"
-if lit_search_path.exists():
-    print(f"  CACHED: {lit_search_path} exists, loading")
-    with open(lit_search_path) as f:
-        result_dict = json.load(f)
-else:
-    parameter_context = build_parameter_context(parameters)
-    notes_section = f"## Additional Notes\n\n{notes}" if notes else ""
+    if lit_search_path.exists():
+        print(f"  [{t['target_id']}] CACHED lit search")
+        with open(lit_search_path) as f:
+            return json.load(f)
+
+    parameter_context = build_parameter_context(t["parameters"])
+    notes_section = f"## Additional Notes\n\n{t['notes']}" if t["notes"] else ""
 
     prompt = LIT_SEARCH_PROMPT.format(
-        parameters=parameters,
+        parameters=t["parameters"],
         model_context=model_context,
         parameter_context=parameter_context,
         notes_section=notes_section,
@@ -562,133 +570,67 @@ else:
     with open(lit_search_path, "w") as f:
         json.dump(result_dict, f, indent=2)
 
-print(f"  found {len(result_dict.get('candidates', []))} candidates\n")
+    n = len(result_dict.get("candidates", []))
+    print(f"  [{t['target_id']}] {n} candidates")
+    return result_dict
 
 
-# ===========================================================================
-# 1b. Show DOIs — click to add to Zotero
-# ===========================================================================
+async def run_assess(t: dict) -> dict | None:
+    """Stage 2: Assess papers for one target."""
+    target_dir = t["dir"]
+    assessment_path = target_dir / "assessment.json"
 
-print("=" * 60)
-print("Stage 1b: DOIs for Zotero")
-print("=" * 60)
+    if assessment_path.exists():
+        print(f"  [{t['target_id']}] CACHED assessment")
+        with open(assessment_path) as f:
+            return json.load(f)
 
-candidates = show_dois(target_dir / "lit_search_results.json")
-lines = [f"# Lit Search Results\n"]
-for c in candidates:
-    clean = "clean" if c.get("mapping_clean") else "needs mapping"
-    lines.append(f"- [{c['title']}](https://doi.org/{c['doi']}) ({clean})")
-    if c.get("mapping_concerns"):
-        lines.append(f"  - {c['mapping_concerns']}")
-
-dois_md = WORK_DIR / "dois.md"
-dois_md.write_text("\n".join(lines))
-print(f"  wrote {dois_md} ({len(candidates)} candidates)")
-print()
-
-
-# ===========================================================================
-# 1c. Fetch PDFs from Zotero storage
-# ===========================================================================
-
-print("=" * 60)
-print("Stage 1c: Fetch PDFs from Zotero")
-print("=" * 60)
-
-fetch_pdfs(candidates, target_dir / "papers")
-print()
-
-
-# ===========================================================================
-# 2. Extract from Papers
-# ===========================================================================
-
-print("=" * 60)
-print("Stage 2: Assess Papers")
-print("=" * 60)
-
-assessment_path = target_dir / "assessment.json"
-if assessment_path.exists():
-    print(f"  CACHED: {assessment_path} exists, loading")
-    with open(assessment_path) as f:
-        assessment = json.load(f)
-else:
     file_parts, text_parts = collect_papers(target_dir / "papers")
-    print(f"  {len(file_parts)} PDFs, {len(text_parts)} text files")
+    if not file_parts and not text_parts:
+        print(f"  [{t['target_id']}] no papers, skipping")
+        return None
 
-    parameter_context = build_parameter_context(parameters)
-
+    parameter_context = build_parameter_context(t["parameters"])
     paper_text_section = ""
     if text_parts:
         paper_text_section = "## Paper Content (text)\n\n" + "\n\n".join(text_parts)
 
     prompt = ASSESS_PROMPT.format(
-        parameters=parameters,
-        cancer_type=cancer_type,
+        parameters=t["parameters"],
+        cancer_type=t["cancer_type"],
         model_context=model_context,
         parameter_context=parameter_context,
         paper_text_section=paper_text_section,
     )
 
     user_prompt: list = list(file_parts) + [prompt]
-
     result = await assess_agent.run(user_prompt)
     assessment = result.output.model_dump()
 
     with open(assessment_path, "w") as f:
         json.dump(assessment, f, indent=2)
 
-lines = [f"# Paper Assessment: {target_id}\n"]
-for p in assessment["papers"]:
-    status = "USABLE" if p["usable"] else "SKIP"
-    lines.append(f"## [{status}] {p['source_tag']}")
-    lines.append(f"- DOI: {p['doi']}")
-    lines.append(f"- {p['summary']}")
-    if p.get("mapping_concerns"):
-        lines.append(f"- **Concerns:** {p['mapping_concerns']}")
-    if p.get("forward_model_suggestion"):
-        lines.append(f"- **Forward model:** {p['forward_model_suggestion']}")
-    for d in p.get("data", []):
-        if d.get("needs_digitization"):
-            lines.append(f"- **DIGITIZE {d['location']}:** {d['description']}")
-            if d.get("digitization_hints"):
-                lines.append(f"  - {d['digitization_hints']}")
-        else:
-            lines.append(f"- {d['location']} ({d['data_type']}): {d['description']}")
-    lines.append("")
-
-lines.append(f"**Best paper:** {assessment['best_paper']}")
-if assessment.get("overall_notes"):
-    lines.append(f"\n{assessment['overall_notes']}")
-
-report_path = target_dir / "assessment.md"
-report_path.write_text("\n".join(lines))
-print(f"  wrote {report_path}")
-
-generate_digitization_readme(assessment, target_dir / "digitized")
-
-print()
+    print(f"  [{t['target_id']}] assessed {len(assessment.get('papers', []))} papers")
+    return assessment
 
 
-# ===========================================================================
-# 3. Complete — Assemble SubmodelTarget YAMLs
-# ===========================================================================
+async def run_complete(t: dict) -> Path | None:
+    """Stage 3: Assemble SubmodelTarget YAML."""
+    target_dir = t["dir"]
+    output_file = target_dir / f"{t['target_id']}_{t['cancer_type']}_deriv001.yaml"
+    assessment_path = target_dir / "assessment.json"
 
-print("=" * 60)
-print("Stage 3: Assemble SubmodelTarget YAMLs")
-print("=" * 60)
+    if output_file.exists():
+        print(f"  [{t['target_id']}] CACHED deriv YAML")
+        return output_file
+    if not assessment_path.exists():
+        print(f"  [{t['target_id']}] no assessment, skipping")
+        return None
 
-assessment_path = target_dir / "assessment.json"
-output_file = target_dir / f"{target_id}_{cancer_type}_deriv001.yaml"
-if output_file.exists():
-    print(f"  CACHED: {output_file} exists, skipping")
-elif not assessment_path.exists():
-    print(f"  no assessment.json found, skipping")
-else:
     with open(assessment_path) as f:
         assessment_data = json.load(f)
 
-    parameter_context = build_parameter_context(parameters)
+    parameter_context = build_parameter_context(t["parameters"])
 
     digitized_data = read_digitized_data(target_dir / "digitized")
     digitized_section = f"\n## Digitized Figure Data\n\n{digitized_data}" if digitized_data else ""
@@ -699,9 +641,9 @@ else:
         paper_text_section = "\n## Paper Content (text)\n\n" + "\n\n".join(text_parts)
 
     prompt = COMPLETE_PROMPT.format(
-        parameters=parameters,
-        cancer_type=cancer_type,
-        target_id=target_id,
+        parameters=t["parameters"],
+        cancer_type=t["cancer_type"],
+        target_id=t["target_id"],
         model_context=model_context,
         parameter_context=parameter_context,
         assessment_json=json.dumps(assessment_data, indent=2),
@@ -711,80 +653,169 @@ else:
     user_prompt: list = list(file_parts) + [prompt]
     result = await complete_agent.run(user_prompt)
 
-    # Re-validate with model_structure context for unit checking
     target_data = result.output.model_dump(mode="json", exclude_none=True)
-    model_structure = ModelStructure.from_json(MODEL_STRUCTURE)
-    SubmodelTarget.model_validate(target_data, context={"model_structure": model_structure})
+    ms = ModelStructure.from_json(MODEL_STRUCTURE)
+    SubmodelTarget.model_validate(target_data, context={"model_structure": ms})
 
     with open(output_file, "w") as f:
         yaml.dump(target_data, f, default_flow_style=False, sort_keys=False)
-    print(f"  -> {output_file}")
+
+    print(f"  [{t['target_id']}] -> {output_file.name}")
+    return output_file
 
 
-# ===========================================================================
-# 3b. Validate — Prior derivation + snippet checking
-# ===========================================================================
+def run_validate(t: dict) -> None:
+    """Stage 3b: Validate a completed SubmodelTarget (synchronous — MCMC is CPU-bound)."""
+    target_dir = t["dir"]
+    output_file = target_dir / f"{t['target_id']}_{t['cancer_type']}_deriv001.yaml"
 
-print("=" * 60)
-print("Stage 3b: Validate SubmodelTarget")
-print("=" * 60)
+    if not output_file.exists():
+        return
 
-if not output_file.exists():
-    print("  no output YAML to validate, skipping")
-else:
-    # Unit validation (re-validate with model_structure context)
-    print("  Running unit validation...")
+    # Unit validation
     try:
-        model_structure = ModelStructure.from_json(MODEL_STRUCTURE)
+        ms = ModelStructure.from_json(MODEL_STRUCTURE)
         with open(output_file) as f:
             data = yaml.safe_load(f)
-        SubmodelTarget.model_validate(data, context={"model_structure": model_structure})
-        print("  Unit validation: PASS")
+        SubmodelTarget.model_validate(data, context={"model_structure": ms})
         unit_ok = True
     except Exception as e:
-        print(f"  Unit validation: FAIL\n  {e}")
+        print(f"  [{t['target_id']}] Unit FAIL: {e}")
         unit_ok = False
 
     # Prior derivation
-    print("  Running prior derivation...")
     try:
         prior_ok, prior_report = validate_prior_derivation(output_file, PRIORS_CSV)
-        status = "PASS" if prior_ok else "FAIL"
-        print(f"  Prior derivation: {status}")
-        print(prior_report)
     except Exception as e:
-        print(f"  Prior derivation ERROR: {e}")
-        prior_ok = False
+        print(f"  [{t['target_id']}] Prior ERROR: {e}")
+        prior_ok, prior_report = False, str(e)
 
     # Snippet validation
-    print("\n  Running snippet validation...")
     try:
-        snippet_ok, snippet_report = validate_snippets(
-            output_file, target_dir / "papers"
-        )
-        status = "PASS" if snippet_ok else "FAIL"
-        print(f"  Snippet validation: {status}")
-        print(snippet_report)
+        snippet_ok, snippet_report = validate_snippets(output_file, target_dir / "papers")
     except Exception as e:
-        print(f"  Snippet validation ERROR: {e}")
-        snippet_ok = False
+        print(f"  [{t['target_id']}] Snippet ERROR: {e}")
+        snippet_ok, snippet_report = False, str(e)
 
-    # Write validation report
+    status = "PASS" if (unit_ok and prior_ok and snippet_ok) else "FAIL"
+    print(f"  [{t['target_id']}] {status} (unit={'OK' if unit_ok else 'FAIL'} prior={'OK' if prior_ok else 'FAIL'} snippet={'OK' if snippet_ok else 'FAIL'})")
+
     val_report = target_dir / "validation_report.txt"
     with open(val_report, "w") as f:
-        f.write(f"Target: {target_id}\n")
-        f.write(f"Output: {output_file}\n\n")
+        f.write(f"Target: {t['target_id']}\nOutput: {output_file}\n\n")
         f.write(f"Unit validation: {'PASS' if unit_ok else 'FAIL'}\n\n")
-        f.write(f"Prior derivation: {'PASS' if prior_ok else 'FAIL'}\n")
-        try:
-            f.write(prior_report + "\n\n")
-        except NameError:
-            f.write("(error during derivation)\n\n")
-        f.write(f"Snippet validation: {'PASS' if snippet_ok else 'FAIL'}\n")
-        try:
-            f.write(snippet_report + "\n")
-        except NameError:
-            f.write("(error during validation)\n")
-    print(f"\n  wrote {val_report}")
+        f.write(f"Prior derivation: {'PASS' if prior_ok else 'FAIL'}\n{prior_report}\n\n")
+        f.write(f"Snippet validation: {'PASS' if snippet_ok else 'FAIL'}\n{snippet_report}\n")
 
-print(f"\nDone. Output in {target_dir}/")
+
+def write_assessment_report(t: dict, assessment: dict) -> None:
+    """Write assessment.md and digitization READMEs for one target."""
+    target_dir = t["dir"]
+    lines = [f"# Paper Assessment: {t['target_id']}\n"]
+    for p in assessment["papers"]:
+        status = "USABLE" if p["usable"] else "SKIP"
+        lines.append(f"## [{status}] {p['source_tag']}")
+        lines.append(f"- DOI: {p['doi']}")
+        lines.append(f"- {p['summary']}")
+        if p.get("mapping_concerns"):
+            lines.append(f"- **Concerns:** {p['mapping_concerns']}")
+        if p.get("forward_model_suggestion"):
+            lines.append(f"- **Forward model:** {p['forward_model_suggestion']}")
+        for d in p.get("data", []):
+            if d.get("needs_digitization"):
+                lines.append(f"- **DIGITIZE {d['location']}:** {d['description']}")
+                if d.get("digitization_hints"):
+                    lines.append(f"  - {d['digitization_hints']}")
+            else:
+                lines.append(f"- {d['location']} ({d['data_type']}): {d['description']}")
+        lines.append("")
+    lines.append(f"**Best paper:** {assessment['best_paper']}")
+    if assessment.get("overall_notes"):
+        lines.append(f"\n{assessment['overall_notes']}")
+    (target_dir / "assessment.md").write_text("\n".join(lines))
+    generate_digitization_readme(assessment, target_dir / "digitized")
+
+
+# ===========================================================================
+# Run pipeline — stages in sequence, targets in parallel via as_completed
+# ===========================================================================
+
+async def run_stage(stage_fn, targets_list, label):
+    """Run an async stage function across targets using as_completed."""
+    tasks = [stage_fn(t) for t in targets_list]
+    results = []
+    for coro in asyncio.as_completed(tasks):
+        results.append(await coro)
+    return results
+
+
+# Stage 1: Literature search (parallel)
+print("=" * 60)
+print(f"Stage 1: Literature Search ({len(targets)} targets)")
+print("=" * 60)
+
+lit_results_unordered = await run_stage(run_lit_search, targets, "lit search")
+
+# as_completed returns in completion order — re-associate by re-reading from disk
+lit_results = []
+for t in targets:
+    with open(t["dir"] / "lit_search_results.json") as f:
+        lit_results.append(json.load(f))
+
+# Stage 1b: Write combined DOIs file
+print("\n" + "=" * 60)
+print("Stage 1b: DOIs for Zotero")
+print("=" * 60)
+
+doi_lines = ["# Lit Search Results\n"]
+for t, lr in zip(targets, lit_results):
+    doi_lines.append(f"## {t['target_id']}\n")
+    for c in lr.get("candidates", []):
+        clean = "clean" if c.get("mapping_clean") else "needs mapping"
+        doi_lines.append(f"- [{c['title']}](https://doi.org/{c['doi']}) ({clean})")
+        if c.get("mapping_concerns"):
+            doi_lines.append(f"  - {c['mapping_concerns']}")
+    doi_lines.append("")
+
+dois_md = WORK_DIR / "dois.md"
+dois_md.write_text("\n".join(doi_lines))
+print(f"  wrote {dois_md}")
+
+# Stage 1c: Fetch PDFs from Zotero
+print("\n" + "=" * 60)
+print("Stage 1c: Fetch PDFs from Zotero")
+print("=" * 60)
+
+for t, lr in zip(targets, lit_results):
+    fetch_pdfs(lr.get("candidates", []), t["dir"] / "papers")
+
+# Stage 2: Assess papers (parallel)
+print("\n" + "=" * 60)
+print(f"Stage 2: Assess Papers ({len(targets)} targets)")
+print("=" * 60)
+
+await run_stage(run_assess, targets, "assess")
+
+# Write assessment reports + digitization READMEs
+for t in targets:
+    ap = t["dir"] / "assessment.json"
+    if ap.exists():
+        with open(ap) as f:
+            write_assessment_report(t, json.load(f))
+
+# Stage 3: Assemble SubmodelTarget YAMLs (parallel)
+print("\n" + "=" * 60)
+print(f"Stage 3: Assemble SubmodelTarget YAMLs ({len(targets)} targets)")
+print("=" * 60)
+
+await run_stage(run_complete, targets, "complete")
+
+# Stage 3b: Validate (sequential — MCMC is CPU-bound)
+print("\n" + "=" * 60)
+print("Stage 3b: Validate SubmodelTargets")
+print("=" * 60)
+
+for t in targets:
+    run_validate(t)
+
+print(f"\nDone. {len(targets)} targets processed.")

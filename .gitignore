@@ -80,3 +80,6 @@ calibration_targets/submodel_targets/.compare_cache/
 
 # Office temp files
 ~$*
+
+# Staged extraction working directory
+work/
