@@ -101,6 +101,7 @@ class LitSearchCandidate(BaseModel):
 class LitSearchResult(BaseModel):
     candidates: list[LitSearchCandidate]
     parameters_analyzed: str = Field(description="Summary of what the parameter(s) represent mechanistically and what data is needed")
+    derivation_strategy: str = Field(default="", description="For multi-paper derivations: explain the algebraic/steady-state relationship and what each paper contributes. Empty if a single paper suffices.")
     unmappable_notes: str = Field(default="", description="If data doesn't map to model parameterization, explain why")
 
 
@@ -383,6 +384,20 @@ A dimensionless fraction needs different literature than an absolute concentrati
 6. **Every value must be traceable** — prefer papers where numbers appear in text, tables,
    or figure legends (not buried in inaccessible supplementary material)
 
+## Multi-paper derivations
+
+If no single paper directly reports the parameter value, it is valid to propose a
+**multi-paper derivation** where different papers each contribute one piece of data
+to an algebraic or steady-state constraint. For example, a trafficking rate might be
+derived from an exit rate (paper A) combined with compartment cell counts (paper B)
+via a steady-state equation. When proposing this:
+- Still prefer a single paper if one exists with all needed data
+- Explain the derivation strategy in `parameters_analyzed`
+- For each candidate, note what specific piece it contributes (in `model_role_mapping`)
+- The downstream extraction will combine inputs from multiple papers into one
+  SubmodelTarget using `primary_data_source` and `secondary_data_sources`, each
+  with their own `source_relevance` assessment
+
 ## Important
 
 If the literature data does not map cleanly to the model's parameterization, say so
@@ -433,44 +448,32 @@ Pick the best paper for extraction in `best_paper`.
 """
 
 
-COMPLETE_PROMPT = """\
-You are a QSP model calibration expert. Convert extracted data into a complete SubmodelTarget.
+def build_complete_prompt(
+    parameters: str,
+    cancer_type: str,
+    target_id: str,
+    model_context: str,
+    parameter_context: str,
+    assessment_json: str,
+    digitized_data_section: str,
+) -> str:
+    """Build stage 3 prompt using the canonical maple submodel target prompt."""
+    from maple.core.prompts import build_submodel_target_prompt
 
-## Task
+    # Use maple's canonical extraction prompt as the base
+    base_prompt = build_submodel_target_prompt(
+        parameters=parameters,
+        model_context=model_context,
+        parameter_context=parameter_context,
+        notes=f"Target ID: {target_id}\nCancer type: {cancer_type}",
+    )
 
-Using the extracted inputs and paper metadata below, produce a complete SubmodelTarget.
-The output schema will be validated automatically — pay close attention to field names and types.
+    # Append assessment and digitized data as additional context
+    extra = f"\n\n## Paper Assessment (from prior stage)\n\n{assessment_json}"
+    if digitized_data_section:
+        extra += f"\n{digitized_data_section}"
 
-**Parameters:** {parameters}
-**Cancer type:** {cancer_type}
-**Target ID:** {target_id}
-
-## Model Context
-
-{model_context}
-
-## Parameter Context
-
-{parameter_context}
-
-## Paper Assessment
-
-{assessment_json}
-{digitized_data_section}
-
-## Key Rules
-
-- observation_code must use ONLY numpy (no scipy, no ureg, no branching on params)
-- observation_code must return a 1D numpy array of `n_bootstrap` samples
-- All input references in uses_inputs, sample_size_input must match input names exactly
-- Forward model code must use only np.* functions (mapped to jax.numpy at inference time)
-- No invented uncertainties — every numeric value in observation_code must trace to a named input
-- The only allowed bare constants are: 0, 1, 2, 1.96
-- source_ref must match a source_tag from primary_data_source or secondary_data_sources
-- input_type must be "direct_measurement" for values from the paper (not "unit_conversion")
-
-Return a complete SubmodelTarget. All fields will be validated against the schema.
-"""
+    return base_prompt + extra
 
 
 # ===========================================================================
@@ -642,7 +645,7 @@ async def run_complete(t: dict) -> Path | None:
     if text_parts:
         paper_text_section = "\n## Paper Content (text)\n\n" + "\n\n".join(text_parts)
 
-    prompt = COMPLETE_PROMPT.format(
+    prompt = build_complete_prompt(
         parameters=t["parameters"],
         cancer_type=t["cancer_type"],
         target_id=t["target_id"],
