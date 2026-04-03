@@ -1,23 +1,20 @@
 target_id,parameters,cancer_type,notes
-k_Treg_death,k_Treg_death,PDAC,Treg death rate in tumor. Annexin V / Ki67 turnover assays.
-q_nCD8_LN_in,q_nCD8_LN_in,PDAC,Naive CD8 trafficking into lymph node.
-q_nCD8_P_out,q_nCD8_P_out,PDAC,Naive CD8 egress from peripheral blood.
-k_MMP_M1,k_MMP_M1,PDAC,M1 macrophage MMP-driven collagen degradation rate.
+k_MMP_M2,k_MMP_M2,PDAC,"M2 macrophage MMP/MR-mediated collagen degradation rate. RERUN: Search specifically for: (1) quantitative radiolabeled or fluorescent collagen uptake/degradation assays in primary human or murine macrophages/TAMs where ligand concentration, incubation time, and per-well cell counts are given (keywords: ""macrophage"", ""tumor-associated macrophage"", ""mannose receptor"", ""MRC1"", ""collagen internalization"", ""radiolabeled collagen"", ""degradation rate"", ""per cell""); (2) PDAC or pancreatic tumor models reporting collagen or total ECM half-life/turnover rates in vivo (keywords: ""pancreatic ductal adenocarcinoma"", ""collagen turnover"", ""ECM degradation"", ""fibrosis regression""); (3) any studies that give absolute collagen mass fluxes (e.g., ng collagen degraded per 10^5 macrophages per hour) that could be scaled to TAMs, even if not PDAC-specific."
 k_cell_clear,k_cell_clear,PDAC,Dead cell clearance (efferocytosis) rate.
 rho_Treg_max,rho_Treg_max,PDAC,Max Treg density in tumor. mIHC FoxP3+ counts.
-k_vas_growth,k_vas_growth,PDAC,VEGF-driven angiogenesis rate.
-k_T_activation_per_APC,k_T_activation_per_APC,PDAC,T cell activation rate per mature APC encounter.
-n_CD4_clones,n_CD4_clones,PDAC,Self-antigen CD4 clone diversity. TCR repertoire sequencing.
+k_vas_growth,k_vas_growth,PDAC,"Rate law: dK/dt = k_vas_growth * C_total * VEGF/(VEGF+VEGF_50) where K is vascular carrying capacity (cell). Search for: tumor microvessel density (MVD) growth kinetics, VEGF-dependent vessel sprouting rates, tumor angiogenesis temporal data in xenograft or KPC models, vascular doubling times."
+k_T_activation_per_APC,k_T_activation_per_APC,PDAC,"Per-APC activation rate. Rate law: k * mcDC1 * H_P1 * nCD8. Search for: DC-T cell conjugate formation kinetics, in vitro DC:T co-culture dose-response (activation vs DC number), antigen presentation efficiency per dendritic cell."
+n_CD4_clones,n_CD4_clones,PDAC,"Multiplicative factor in CD4 activation rates: k * H_APC * nCD4 * n_CD4_clones. Represents number of naive CD4 clones recognizing self/tumor antigens. Search for: CD4 T cell precursor frequency for self-antigens, tumor-reactive CD4 clone counts, naive T cell repertoire diversity estimates, tetramer+ naive CD4 frequencies."
 k_CD8_exh_death,k_CD8_exh_death,PDAC,Exhausted CD8 T cell death rate.
 k_nCD8_death,"k_nCD8_death,k_Treg_death",PDAC,Naive CD8 death rate.
 k_Th_pro_tumor,k_Th_pro_tumor,PDAC,Tumor-local Th proliferation rate. Ki67+ in CD4+FoxP3- T cells.
-k_PSC_to_apCAF,k_PSC_to_apCAF,PDAC,PSC to apCAF activation rate.
+k_PSC_to_apCAF,k_PSC_to_apCAF,PDAC,"Constitutive rate: k * qPSC. apCAFs are MHC-II+ antigen-presenting CAFs identified via scRNA-seq. Search for: apCAF differentiation fraction from PSCs, MHC-II+ fibroblast frequency in PDAC, scRNA-seq trajectory or lineage tracing PSC-to-apCAF."
 k_Treg_pro_tumor,k_Treg_pro_tumor,PDAC,Tumor-local Treg proliferation. Ki67+ Tregs in PDAC TME.
 n_T_expansion_burst,n_T_expansion_burst,PDAC,Clonal expansion burst size. CFSE dilution or barcode tracking.
-k_CAF_encounter,k_CAF_encounter,PDAC,CAF-T cell encounter rate.
-k_IL2_sec,k_IL2_sec,PDAC,T cell IL-2 secretion. WARNING: diversity scaling artifact — may need structural fix first.
-IL10_50,IL10_50,PDAC,IL-10 EC50 for immunosuppression.
-CD28_CD8X_50,CD28_CD8X_50,PDAC,CD28 surface density EC50 for CD8 co-stimulation.
+k_CAF_encounter,k_CAF_encounter,PDAC,"Rate at which expanding tumor encounters resident quiescent PSCs. Rate law: k_CAF_encounter * V_T * ((k_CAF_const - qPSC/V_T) / k_CAF_const). Jointly constrainable with k_CAF_const (steady-state PSC density). Search for: quiescent PSC density in normal pancreas parenchyma, stellate cell fraction vs tumor volume, PSC activation kinetics during tumor invasion, time-course data of PSC depletion around growing PDAC. RERUN: Search specifically for in vivo PDAC or chronic pancreatitis models that quantify temporal changes in CAF/PSC numbers or densities (e.g., PDGFRα+, αSMA+, desmin+ cells per mm² or per mm³) as lesions progress, including serial histology, lineage tracing, or intravital imaging. Use terms like ""pancreatic stellate cell recruitment kinetics"", ""CAF accumulation over time"", ""time course of stromal reaction in PDAC"", and ""intravital imaging fibroblast migration pancreatic cancer""; prioritize studies that report cell densities or counts at multiple time points in primary pancreatic tumors rather than metastases or in vitro migration assays."
+k_IL2_sec,k_IL2_sec,PDAC,"Per-cell IL-2 secretion rate (nmol/cell/hr). Rate law: k_IL2_sec * aCD8 (and * aTh). NOTE: secretion is clone-specific but consumption uses total CD8/Treg populations — structural asymmetry exists but the per-cell rate is independently measurable. Search for: ELISA IL-2 secretion per activated T cell, single-cell IL-2 production rates."
+IL10_50,IL10_50,PDAC,"IL-10 EC50 (picomolarity) for immunosuppression. Used in Hill function H_IL10 that modulates APC maturation inhibition and M1-to-M2 polarization. Search for: IL-10 dose-response on macrophage polarization (M1 marker suppression), IL-10 dose-response on DC maturation inhibition, IL-10 concentration vs TNF-alpha suppression with explicit ng/mL or pM units and multiple doses (not single-concentration studies)."
+CD28_CD8X_50,CD28_CD8X_50,PDAC,"Units: molecule/micrometer^2 (surface density). EC50 for CD28-mediated co-stimulation of CD8 T cells. Used in Hill function H_CD28_APC that modulates division destiny (N_aT). Jointly constrainable with N_div_costim (max additional divisions from co-stimulation). Search for: CD80/CD86 surface density titration vs T cell proliferation, supported lipid bilayer dose-response (CD80 density vs divisions or IL-2), flow cytometry CD80/CD86 molecules per APC in tumor-draining LN."
 k_vas_Csec,k_vas_Csec,PDAC,Cancer cell VEGF secretion rate.
 k_IL10_sec,k_IL10_sec,PDAC,IL-10 secretion rate by Tregs/M2.
 k_CXCL12_sec_cancer,k_CXCL12_sec_cancer,PDAC,Cancer cell CXCL12 secretion.
