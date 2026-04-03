@@ -145,7 +145,7 @@ The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtype
 - `H_stiff_Texh` — stiffness-mediated T cell exhaustion (replaces old H_ECM_T_exh)
 - `H_stiff_fib` — stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)
 
-**CAF carrying capacity** has two terms: `f_stroma_max × C_total` (cancer paracrine) + `K_stiff_niche × H_stiff_fib` (stiffness-dependent niche). The stiffness term allows CAFs to persist in stiff ECM even without cancer cells (post-therapy fibrotic scar). Collagen degradation includes both constitutive (`k_col_deg`) and immune-dependent (`k_MMP_M1 × V_T.Mac_M1 / V_T`) terms, enabling therapy-induced stroma remodeling.
+**CAF carrying capacity** has two terms: `f_stroma_max × C_total` (cancer paracrine) + `K_stiff_niche × H_stiff_fib` (stiffness-dependent niche). The stiffness term allows CAFs to persist in stiff ECM even without cancer cells (post-therapy fibrotic scar). Collagen degradation includes both constitutive (`k_col_deg`) and M2 macrophage-dependent (`k_MMP_M2 × V_T.Mac_M2 / V_T`) terms. M2-like TAMs are the dominant collagen degraders via MR endocytosis and MMP-13 (Madsen 2013, LaRue 2022).
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 
@@ -259,10 +259,10 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 **Deferred cytokine targets:** `notes/calibration/pdac_cytokine_chemokine_targets.csv` (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets.
 
 **Extraction workflow:**
-1. Prepare calibration target input CSVs
-2. Run `qsp-extract` from `maple` with `--output-dir` pointing to this repo
-3. Review extracted YAMLs in `to-review/` for provenance (DOI validity, snippet fidelity, observable mapping correctness, denominator audit)
-4. Approved targets are moved to `calibration_targets/` for SBI calibration
+1. Prepare targets CSV (`notes/targets.csv`) with parameter IDs, cancer type, and search guidance notes
+2. Run the staged extraction pipeline (`scripts/staged_extraction.py`) which uses `maple.extraction`
+3. Pipeline stages: lit search → PDF fetch → assessment → plan review → digitization → extraction → derivation review → validation
+4. Passing targets are automatically copied to `calibration_targets/submodel_targets/`
 
 **Manual targets from qualitative bounds:** 8 calibration targets in `calibration_targets/baseline_no_treatment/` were manually created from qualitative bounds sources (tagged `from-qualitative-bound`). These use the same `CalibrationTarget` schema but have `extraction_method: manual` and derive distributions from reported mean±SD or median(IQR). See `notes/calibration/qual_bounds_to_cal_targets_progress.md` for provenance details.
 

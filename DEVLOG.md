@@ -6,6 +6,12 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-04-01 — Rename k_MMP_M1 → k_MMP_M2 (M2 macrophages are the dominant collagen degraders)
+
+Lit search for `k_MMP_M1` found 4 papers — all consistently show M2-like macrophages, not M1, are the primary collagen degraders (via mannose receptor endocytosis and MMP-13). Assessment marked all 4 papers `usable: false` for M1 parameterization. Switched the collagen degradation rate law from `k_MMP_M1 * Mac_M1 / V_T` to `k_MMP_M2 * Mac_M2 / V_T`. Key refs: Madsen 2013 (M2 internalize collagen at 2.5x M1 rate), LaRue 2022 (MRC1-high TAMs dominate collagen uptake in KPC tumors). Same prior value/sigma retained — the papers that were unusable for M1 now become candidate submodel targets for M2.
+
+---
+
 ## 2026-03-31 02:30 — Staged extraction pipeline + per-source translation sigma design
 
 Built an end-to-end pipeline for automated submodel target extraction (`scripts/staged_extraction.py`) using pydantic-ai agents against the OpenAI Responses API (gpt-5.1). The pipeline has four stages: (1) literature search with web search tool + DOI validation via CrossRef, (2) paper assessment from PDFs with digitization flagging, (3) SubmodelTarget assembly with schema validation + retries, (3b) post-hoc validation including MCMC prior derivation, unit checking against model_structure.json, and snippet-in-PDF verification. All stages cache to JSON — re-running skips completed work. Batch processing loops over a configurable `TARGET_RANGE` with parallel agent calls per stage via `asyncio.as_completed` (same pattern as maple's `immediate_processor.py`, avoids logfire issues with `asyncio.gather`).

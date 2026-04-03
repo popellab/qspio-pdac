@@ -1935,9 +1935,9 @@
     "units": "1/day",
     "description": "Constitutive collagen degradation rate"
   },
-  "k_MMP_M1": {
+  "k_MMP_M2": {
     "units": "milliliter/(cell*day)",
-    "description": "M1 macrophage MMP-mediated collagen degradation"
+    "description": "M2 macrophage MMP/MR-mediated collagen degradation"
   },
   "rho_collagen": {
     "units": "gram/milliliter",

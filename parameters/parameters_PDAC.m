@@ -1772,11 +1772,11 @@ params.k_col_deg.Value = 0.007;
 params.k_col_deg.Units = '1/day';
 params.k_col_deg.Notes = "Constitutive collagen turnover rate (~100 day half-life). Collagen half-life in fibrotic/desmoplastic tissue is 60-100+ days.";
 params.k_col_deg.derivedFrom = {};
-% M1 macrophage MMP-mediated collagen degradation rate
-params.k_MMP_M1.Value = 1e-8;
-params.k_MMP_M1.Units = 'milliliter/(cell*day)';
-params.k_MMP_M1.Notes = "M1 macrophage MMP-mediated collagen degradation. Enables therapy-induced (e.g. GVAX) stroma remodeling via M1 polarization.";
-params.k_MMP_M1.derivedFrom = {};
+% M2 macrophage MMP-mediated collagen degradation rate
+params.k_MMP_M2.Value = 1e-8;
+params.k_MMP_M2.Units = 'milliliter/(cell*day)';
+params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis and MMP-13 (Madsen 2013, LaRue 2022).";
+params.k_MMP_M2.derivedFrom = {};
 
 % Base level of collagen in normal pancreas
 params.collagen_base.Value = 3;

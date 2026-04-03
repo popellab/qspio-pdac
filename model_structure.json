@@ -3139,10 +3139,10 @@
       "description": "Constitutive collagen degradation rate"
     },
     {
-      "name": "k_MMP_M1",
+      "name": "k_MMP_M2",
       "value": 1E-8,
       "units": "milliliter/(cell*day)",
-      "description": "M1 macrophage MMP-mediated collagen degradation"
+      "description": "M2 macrophage MMP/MR-mediated collagen degradation"
     },
     {
       "name": "rho_collagen",
@@ -7095,10 +7095,10 @@
         "V_T.collagen"
       ],
       "products": [],
-      "rate_law": "(k_col_deg + k_MMP_M1 * V_T.Mac_M1 / V_T) * V_T.collagen",
+      "rate_law": "(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T) * V_T.collagen",
       "parameters": [
         "k_col_deg",
-        "k_MMP_M1"
+        "k_MMP_M2"
       ]
     },
     {
