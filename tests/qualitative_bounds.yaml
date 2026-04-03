@@ -70,7 +70,7 @@ bounds:
         title: "Spatial computation of intratumoral T cells correlates with survival of patients with pancreatic cancer"
         first_author: Carstens
         year: 2017
-        doi: "10.1038/ncomms15095"
+        doi_or_url: "10.1038/ncomms15095"
     category: baseline_tme
     tags: [cd8, treg, ratio]
 
@@ -314,7 +314,7 @@ bounds:
         title: "Immune cell infiltration as an indicator of the immune microenvironment of pancreatic cancer"
         first_author: Ino
         year: 2013
-        doi: "10.1038/bjc.2013.32"
+        doi_or_url: "10.1038/bjc.2013.32"
     category: cell_composition
     tags: [macrophage, m1, m2, polarization]
 
