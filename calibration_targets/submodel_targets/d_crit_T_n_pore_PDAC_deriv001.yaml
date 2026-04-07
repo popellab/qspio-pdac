@@ -162,7 +162,19 @@ inputs:
   source_ref: Wolf2013
   source_location: Figure 7A
   value_snippet: The cell number in the bottom compartment was normalized to transmigration through 5-um pores as 100% reference
-  rationale: Floor value for bootstrap resampling to prevent log(0). Set to 0.001% (below detection limit of the assay).
+  rationale: Floor value for bootstrap resampling of the 3 um ratio to prevent log(0)
+    when the resampled reference is near zero.
+- name: censored_obs_sd_pct
+  value: 1.0
+  units: percent
+  input_type: reference_value
+  source_ref: Wolf2013
+  source_location: Figure 7A
+  value_snippet: The cell number in the bottom compartment was normalized to transmigration through 5-um pores as 100% reference
+  rationale: SD for half-normal observation model at 1 um pore where transmigration is
+    at or below detection limit. Set to 1% to encode a gentle constraint that
+    transmigration should be low without imposing unrealistic precision on a
+    censored measurement.
 - name: n_experiments
   value: 3.0
   units: dimensionless
@@ -180,9 +192,12 @@ calibration:
   forward_model:
     type: algebraic
     formula: transmigration = (d_pore / d_crit_T)^n_pore / (1 + (d_pore / d_crit_T)^n_pore)
-    code: "def compute(params, inputs):\n    d_crit = params['d_crit_T']\n    n = params['n_pore']\n    norm = inputs['normalization_factor']\n\
-      \    d_pore = inputs['_x']  # injected per error model entry via x_input\n    ratio = d_pore / d_crit\n    transmigration\
-      \ = ratio**n / (1.0 + ratio**n)\n    return transmigration * norm\n"
+    code: "def compute(params, inputs):\n    d_crit = params['d_crit_T']\n    n = params['n_pore']\n\
+      \    norm = inputs['normalization_factor']\n    d_pore = inputs['_x']  # injected\
+      \ per error model entry via x_input\n    # Numerically stable sigmoid: avoids overflow\
+      \ in ratio**n for large n\n    log_ratio_n = n * np.log(d_pore / d_crit)\n    #\
+      \ sigmoid(x) = 1/(1+exp(-x)), stable for all x\n    transmigration = 1.0 / (1.0\
+      \ + np.exp(-log_ratio_n))\n    return transmigration * norm\n"
     data_rationale: 'Transwell filter transmigration assay with precisely manufactured polycarbonate pores (5, 3, 1, 0.45
       um diameter). CD4+ T blasts stimulated with concanavalin A. Transmigration normalized to 5 um pores as 100%. n=3-5 independent
       experiments per condition.
@@ -231,12 +246,13 @@ calibration:
     x_input: pore_diameter_1um
     uses_inputs:
     - transmigration_1um
-    - detection_floor
+    - censored_obs_sd_pct
     - n_experiments
     sample_size_input: n_experiments
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    floor =\
-      \ inputs['detection_floor']\n    # Censored observation: signal at/below detection limit\n    # Uniform [0, 2*floor]\
-      \ — only constraint is \"near zero\"\n    return rng.uniform(0, 2 * floor, size=n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n\
+      \    sd = inputs['censored_obs_sd_pct']\n\
+      \    # Censored: signal at/below detection. Half-normal centered at 0\n\
+      \    return np.abs(rng.normal(0, sd, size=n_bootstrap))\n"
   identifiability_notes: 'All 3 pore sizes (5, 3, 1 um) are used as error model entries. The 3 um point (transition region)
     is most informative for the d_crit_T/n_pore tradeoff. The 5 um point (100% reference) anchors the upper asymptote. The
     1 um point (~0%) constrains the lower tail and prevents n_pore from being too low. Together they over-determine the 2-parameter
