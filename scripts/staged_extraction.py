@@ -35,7 +35,6 @@ Usage:
     python scripts/staged_extraction.py
 """
 
-import asyncio
 import csv
 import json
 import sys
