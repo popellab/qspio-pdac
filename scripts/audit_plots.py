@@ -378,23 +378,52 @@ def plot_inference_dag(
                 style="invis", weight="50",
             )
 
+    # ── Load inference results for cascade edge annotations ──
+    compare_results_path = submodel_dir / "compare_inference_results.yaml"
+    cascade_fit_labels = {}
+    if compare_results_path.exists():
+        with open(compare_results_path) as f:
+            cr = _yaml.safe_load(f)
+        for param_name in cascade_edges:
+            pdata = cr.get("parameters", {}).get(param_name, {})
+            joint = pdata.get("joint", {})
+            dist = joint.get("distribution", "?")
+            median = joint.get("median")
+            sigma = joint.get("sigma")
+            if median is not None and sigma is not None:
+                cascade_fit_labels[param_name] = (
+                    f"{dist}(med={median:.3g}, σ={sigma:.2g})"
+                )
+
     # ── Cascade edges (red, bold) — skip if no downstream ──
     for param_name, edge_info in cascade_edges.items():
         uci = edge_info["upstream_comp"]
         for dci in edge_info["downstream_comps"]:
+            fit_str = cascade_fit_labels.get(param_name, "")
+            label = f" {param_name} "
+            if fit_str:
+                label += f"\n{fit_str} "
             dot.edge(
                 _param_node_id(uci, param_name),
                 _param_node_id(dci, param_name),
-                label=f"  {param_name}  ",
+                label=label,
                 color="#d32f2f", fontcolor="#d32f2f",
                 style="bold", penwidth="2.0",
             )
 
     # ── Parameter group edges (purple, dotted) ──
+    # Build group_id → between_member_sd for labels
+    group_tau = {}
+    if param_groups.groups:
+        for group in param_groups.groups:
+            group_tau[group.group_id] = group.between_member_sd.sigma
+
     seen_group_edges = set()
     if param_groups.groups:
         for group in param_groups.groups:
             members = sorted(m.name for m in group.members)
+            tau = group_tau.get(group.group_id)
+            tau_str = f" (τ={tau:.2g})" if tau is not None else ""
             member_locs = []
             for ci, comp in enumerate(active):
                 for m in members:
@@ -408,9 +437,10 @@ def plot_inference_dag(
                     if key in seen_group_edges:
                         continue
                     seen_group_edges.add(key)
+                    edge_label = f" {group.group_id}{tau_str} " if i == 0 and j == 1 else ""
                     dot.edge(
                         _param_node_id(ci_a, m_a), _param_node_id(ci_b, m_b),
-                        label=f" {group.group_id} " if i == 0 and j == 1 else "",
+                        label=edge_label,
                         color="#7e57c2", fontcolor="#7e57c2",
                         style="dotted", dir="none", penwidth="1.0", fontsize="6",
                     )
