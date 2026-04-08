@@ -67,6 +67,10 @@ model_catalog.txt
 workflows/local_test.py
 
 validation-outputs
+
+# Audit report generated images
+notes/calibration/parameter_audit_report_files/*.png
+notes/calibration/parameter_audit_report_files/*.svg
 notes/priors/
 metadata-storage/to-review/
 

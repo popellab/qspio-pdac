@@ -183,16 +183,6 @@ inputs:
     value: ~0.78 (relative Foxp3/HPRT)
     description: Height of Foxp3/HPRT bar at 20 ng/ml TGF-beta1 (plateau)
     context: Digitized from bar chart; arbitrary units relative to HPRT
-- name: Chen2003_Foxp3_rel_expr_varfactor
-  value: 0.3
-  units: dimensionless
-  input_type: reference_value
-  rationale: Figure 4D presents representative bar plots of relative Foxp3/HPRT without
-    numerical SD or SEM. A variability factor of 0.3 is introduced to approximate
-    typical coefficient of variation for qRT-PCR-based relative expression across
-    experiments, used only in the parametric bootstrap error model.
-  source_ref: Chen2003
-  source_location: Figure 4D
 - name: Chen2003_n_observations_Foxp3
   value: 1.0
   units: dimensionless
@@ -221,13 +211,6 @@ calibration:
       distribution: lognormal
       mu: -0.3
       sigma: 0.7
-  - name: n_TGFb_Foxp3
-    units: dimensionless
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: 0.0
-      sigma: 0.7
   forward_model:
     data_rationale: Chen2003 Figure 4D reports a graded TGF-beta1 dose-response for
       Foxp3/HPRT mRNA expression in murine CD4+CD25- naive T cells stimulated with
@@ -243,7 +226,7 @@ calibration:
     type: direct_fit
     curve: hill
     ec50: TGFb_50
-    n_hill: n_TGFb_Foxp3
+    n_hill: '1.0'
     baseline: Foxp3_baseline
     maximum: Foxp3_max
     intercept: '0.0'
@@ -252,89 +235,70 @@ calibration:
     units: dimensionless
     uses_inputs:
     - Chen2003_Foxp3_rel_expr_TGFb0
-    - Chen2003_Foxp3_rel_expr_varfactor
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose0_nM
     sample_size_input: Chen2003_n_observations_Foxp3
+    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb0']\n\
-      \    varfactor = inputs['Chen2003_Foxp3_rel_expr_varfactor']\n    sd = mean\
-      \ * varfactor\n    cv_eff = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv_eff**2))\n\
-      \    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
-      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+      \    return np.full(n_bootstrap, mean)\n"
     n_bootstrap: 10000
   - name: Foxp3_TGFb0p02
     units: dimensionless
     uses_inputs:
     - Chen2003_Foxp3_rel_expr_TGFb0p02
-    - Chen2003_Foxp3_rel_expr_varfactor
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose1_nM
     sample_size_input: Chen2003_n_observations_Foxp3
+    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb0p02']\n\
-      \    varfactor = inputs['Chen2003_Foxp3_rel_expr_varfactor']\n    sd = mean\
-      \ * varfactor\n    cv_eff = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv_eff**2))\n\
-      \    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
-      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+      \    return np.full(n_bootstrap, mean)\n"
     n_bootstrap: 10000
   - name: Foxp3_TGFb0p2
     units: dimensionless
     uses_inputs:
     - Chen2003_Foxp3_rel_expr_TGFb0p2
-    - Chen2003_Foxp3_rel_expr_varfactor
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose2_nM
     sample_size_input: Chen2003_n_observations_Foxp3
+    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb0p2']\n\
-      \    varfactor = inputs['Chen2003_Foxp3_rel_expr_varfactor']\n    sd = mean\
-      \ * varfactor\n    cv_eff = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv_eff**2))\n\
-      \    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
-      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+      \    return np.full(n_bootstrap, mean)\n"
     n_bootstrap: 10000
   - name: Foxp3_TGFb2
     units: dimensionless
     uses_inputs:
     - Chen2003_Foxp3_rel_expr_TGFb2
-    - Chen2003_Foxp3_rel_expr_varfactor
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose3_nM
     sample_size_input: Chen2003_n_observations_Foxp3
+    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb2']\n\
-      \    varfactor = inputs['Chen2003_Foxp3_rel_expr_varfactor']\n    sd = mean\
-      \ * varfactor\n    cv_eff = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv_eff**2))\n\
-      \    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
-      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+      \    return np.full(n_bootstrap, mean)\n"
     n_bootstrap: 10000
   - name: Foxp3_TGFb20
     units: dimensionless
     uses_inputs:
     - Chen2003_Foxp3_rel_expr_TGFb20
-    - Chen2003_Foxp3_rel_expr_varfactor
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose4_nM
     sample_size_input: Chen2003_n_observations_Foxp3
+    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb20']\n\
-      \    varfactor = inputs['Chen2003_Foxp3_rel_expr_varfactor']\n    sd = mean\
-      \ * varfactor\n    cv_eff = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv_eff**2))\n\
-      \    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
-      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+      \    return np.full(n_bootstrap, mean)\n"
     n_bootstrap: 10000
   identifiability_notes: "The Hill-type direct_fit model uses five data points (Foxp3/HPRT\
-    \ at 0, 0.0008, 0.008, 0.08, and 0.8 nM TGF-beta1) to constrain four parameters:\
-    \ TGFb_50 (shared with the full QSP model) and three nuisance parameters (Foxp3_baseline,\
-    \ Foxp3_max, n_TGFb_Foxp3). The EC50 TGFb_50 is primarily constrained by the strong\
-    \ increase between 0.0008 and 0.08 nM and the near-plateau at 0.08\u20130.8 nM.\
-    \ Baseline and maximum are determined by the 0 nM and high-dose data, respectively,\
-    \ and will be correlated with the inferred Hill coefficient. Because uncertainty\
-    \ is approximated via an introduced variability factor and there is only a single\
-    \ digitized value per dose, parameter posteriors will be moderately broad, but\
-    \ the EC50 scale (order of 10^-2\u201310^-1 nM) should be well identified. The\
-    \ Hill coefficient may be weakly constrained and correlated with TGFb_50; it is\
-    \ treated as a nuisance parameter and excluded from the global QSP parameter set."
+    \ at 0, 0.0008, 0.008, 0.08, and 0.8 nM TGF-beta1) to constrain three parameters:\
+    \ TGFb_50 (shared with the full QSP model) and two nuisance parameters (Foxp3_baseline,\
+    \ Foxp3_max). Hill coefficient is fixed at 1.0 (single TGFbRII binding site, no\
+    \ cooperativity). The EC50 is primarily constrained by the strong increase between\
+    \ 0.0008 and 0.08 nM and the near-plateau at 0.08\u20130.8 nM. No replicate-level\
+    \ uncertainty is reported; observation noise is handled by translation sigma in\
+    \ the inference framework."
 experimental_context:
   species: mouse
   system: in_vitro_primary_cells
