@@ -214,8 +214,8 @@ def load_compare_results(cache_dir: Path) -> dict:
                     "median": fit.get("median"),
                     "sigma": fit.get("sigma"),
                     "cv": fit.get("cv"),
-                    "contraction": pp.get("contraction", fit.get("contraction")),
-                    "z_score": pp.get("z_score", fit.get("z_score")),
+                    "contraction": pp.get("contraction"),
+                    "z_score": pp.get("z_score"),
                     "distribution": fit.get("dist"),
                 },
                 "mcmc_diagnostics": {
