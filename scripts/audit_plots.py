@@ -210,8 +210,13 @@ def plot_inference_dag(
     def _target_node_id(ci, tid):
         return f"t_{ci}_{tid}"
 
+    # Only mark cascade params red if they actually have downstream components
+    active_cascade_params = {
+        p for p, info in cascade_edges.items() if info["downstream_comps"]
+    }
+
     def _param_color(param):
-        if param in cascade_cut_params:
+        if param in active_cascade_params:
             return "#ffcdd2", "#c62828"
         if param in param_to_group:
             return "#e8eaf6", "#3949ab"
@@ -235,245 +240,151 @@ def plot_inference_dag(
         has_ode = any(fname_to_type.get(fn, "?") == "custom_ode" for fn in comp["target_filenames"])
         return "NPE" if has_ode else "NUTS"
 
-    def _render_stage_graph(sx, stage_cis):
-        """Render a single stage as its own graphviz graph → PNG bytes."""
-        involved = [ci for ci in stage_cis if ci in cascade_involved]
-        independent = [ci for ci in stage_cis if ci not in cascade_involved]
+    # Single graphviz graph — invisible anchors enforce TB stage ordering,
+    # cascade edges connect specific param nodes across stages naturally.
+    dot = graphviz.Digraph(
+        "inference_dag",
+        graph_attr={
+            "rankdir": "LR", "fontname": "Helvetica", "fontsize": "11",
+            "bgcolor": "white", "nodesep": "0.15", "ranksep": "0.6",
+            "compound": "true", "newrank": "true",
+        },
+        node_attr={"fontname": "Helvetica", "fontsize": "7"},
+        edge_attr={"fontname": "Helvetica", "fontsize": "6"},
+    )
 
-        g = graphviz.Digraph(
-            f"stage_{sx}",
-            graph_attr={
-                "rankdir": "TB", "fontname": "Helvetica", "fontsize": "11",
-                "bgcolor": "transparent", "nodesep": "0.2", "ranksep": "0.4",
-                "label": f"Stage {sx}", "labelloc": "t", "labeljust": "l",
-                "fontcolor": "#555555", "fontname": "Helvetica Bold",
-            },
-            node_attr={"fontname": "Helvetica", "fontsize": "8"},
-            edge_attr={"fontname": "Helvetica", "fontsize": "7"},
-        )
+    # ── Legend (as an HTML table node, compact) ──
+    dot.node(
+        "legend",
+        shape="plaintext",
+        label=(
+            '<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" '
+            'BGCOLOR="white" COLOR="#cccccc">'
+            '<TR><TD COLSPAN="2"><B>Legend</B></TD></TR>'
+            '<TR><TD BGCOLOR="#ffffff" BORDER="1" STYLE="rounded">&nbsp;</TD>'
+            '<TD ALIGN="LEFT"><FONT POINT-SIZE="7">parameter</FONT></TD></TR>'
+            '<TR><TD BGCOLOR="#ffcdd2" BORDER="1">&nbsp;</TD>'
+            '<TD ALIGN="LEFT"><FONT POINT-SIZE="7">cascade bridge</FONT></TD></TR>'
+            '<TR><TD BGCOLOR="#e8eaf6" BORDER="1">&nbsp;</TD>'
+            '<TD ALIGN="LEFT"><FONT POINT-SIZE="7">grouped param</FONT></TD></TR>'
+            '<TR><TD BGCOLOR="#fff9c4" BORDER="1" STYLE="rounded">&nbsp;</TD>'
+            '<TD ALIGN="LEFT"><FONT POINT-SIZE="7">target</FONT></TD></TR>'
+            '<TR><TD BGCOLOR="#e8f5e9" BORDER="1">&nbsp;</TD>'
+            '<TD ALIGN="LEFT"><FONT POINT-SIZE="7" COLOR="#388e3c">NUTS component</FONT></TD></TR>'
+            '<TR><TD BGCOLOR="#e3f2fd" BORDER="1">&nbsp;</TD>'
+            '<TD ALIGN="LEFT"><FONT POINT-SIZE="7" COLOR="#1565c0">NPE component</FONT></TD></TR>'
+            '<TR><TD COLSPAN="2"><FONT POINT-SIZE="7" COLOR="#d32f2f">'
+            '<B>&#x2501;&#x25B6;</B> cascade flow</FONT></TD></TR>'
+            '<TR><TD COLSPAN="2"><FONT POINT-SIZE="7" COLOR="#7e57c2">'
+            '&#x2504;&#x2504; parameter group</FONT></TD></TR>'
+            '<TR><TD COLSPAN="2"><FONT POINT-SIZE="7" COLOR="#bdbdbd">'
+            '&#x2500;&#x25B8; target constrains param</FONT></TD></TR>'
+            "</TABLE>>"
+        ),
+    )
 
-        # Cascade-involved components
-        for ci in involved:
-            comp = active[ci]
-            method = _comp_method(comp)
-            mbg, mborder = method_colors[method]
-            with g.subgraph(name=f"cluster_comp{ci}") as csg:
-                csg.attr(label="", style="rounded,filled", fillcolor=mbg, color=mborder)
-                for param in sorted(comp["params"]):
-                    bg, border = _param_color(param)
-                    csg.node(
-                        _param_node_id(ci, param), label=param, shape="box",
-                        style="rounded,filled", fillcolor=bg, color=border,
-                        fontsize="7", fontcolor="#222222",
-                        width="0", height="0", margin="0.05,0.02",
-                    )
-                for fn in comp["target_filenames"]:
-                    tid = fname_to_tid.get(fn, fn)
-                    fm = type_short.get(fname_to_type.get(fn, "?"), "?")
-                    csg.node(
-                        _target_node_id(ci, tid),
-                        label=f"{_short_tid(tid)}\n[{fm}]",
-                        shape="ellipse", style="filled",
-                        fillcolor="#fff9c4", color="#f9a825",
-                        fontsize="6", fontcolor="#555555",
-                        width="0", height="0", margin="0.04,0.02",
-                    )
-                for fn in comp["target_filenames"]:
-                    tid = fname_to_tid.get(fn, fn)
-                    for param in fname_to_params.get(fn, set()):
-                        if param in comp["params"]:
-                            csg.edge(
-                                _target_node_id(ci, tid), _param_node_id(ci, param),
-                                color="#bdbdbd", style="solid",
-                                penwidth="0.5", arrowsize="0.4",
-                            )
-
-        # Group edges within this stage
-        if param_groups.groups:
-            stage_comp_set = set(stage_cis)
-            for group in param_groups.groups:
-                members = sorted(m.name for m in group.members)
-                locs = []
-                for ci in stage_cis:
-                    if ci not in cascade_involved:
-                        continue
-                    for m in members:
-                        if m in active[ci]["params"]:
-                            locs.append((ci, m))
-                seen = set()
-                for i in range(len(locs)):
-                    for j in range(i + 1, len(locs)):
-                        ci_a, m_a = locs[i]
-                        ci_b, m_b = locs[j]
-                        key = tuple(sorted([(ci_a, m_a), (ci_b, m_b)]))
-                        if key in seen:
-                            continue
-                        seen.add(key)
-                        g.edge(
-                            _param_node_id(ci_a, m_a), _param_node_id(ci_b, m_b),
-                            label=f" {group.group_id} " if i == 0 and j == 1 else "",
-                            color="#7e57c2", fontcolor="#7e57c2",
-                            style="dotted", dir="none", penwidth="1.0", fontsize="6",
+    def _render_comp(parent_sg, ci):
+        """Render a single component cluster with param + target nodes."""
+        comp = active[ci]
+        method = _comp_method(comp)
+        mbg, mborder = method_colors[method]
+        with parent_sg.subgraph(name=f"cluster_comp{ci}") as csg:
+            csg.attr(label="", style="rounded,filled", fillcolor=mbg, color=mborder)
+            for param in sorted(comp["params"]):
+                bg, border = _param_color(param)
+                csg.node(
+                    _param_node_id(ci, param), label=param, shape="box",
+                    style="rounded,filled", fillcolor=bg, color=border,
+                    fontsize="7", fontcolor="#222222",
+                    width="0", height="0", margin="0.05,0.02",
+                )
+            for fn in comp["target_filenames"]:
+                tid = fname_to_tid.get(fn, fn)
+                fm = type_short.get(fname_to_type.get(fn, "?"), "?")
+                csg.node(
+                    _target_node_id(ci, tid),
+                    label=f"{_short_tid(tid)}\n[{fm}]",
+                    shape="ellipse", style="filled",
+                    fillcolor="#fff9c4", color="#f9a825",
+                    fontsize="5", fontcolor="#555555",
+                    width="0", height="0", margin="0.03,0.02",
+                )
+            for fn in comp["target_filenames"]:
+                tid = fname_to_tid.get(fn, fn)
+                for param in fname_to_params.get(fn, set()):
+                    if param in comp["params"]:
+                        csg.edge(
+                            _target_node_id(ci, tid), _param_node_id(ci, param),
+                            color="#bdbdbd", style="solid",
+                            penwidth="0.5", arrowsize="0.3",
                         )
 
-        # Independent components as HTML grid
-        if independent:
-            ncols = 6
-            rows_html = []
-            for idx in range(0, len(independent), ncols):
-                chunk = independent[idx:idx + ncols]
-                cells = []
-                for ci in chunk:
-                    comp = active[ci]
-                    method = _comp_method(comp)
-                    cell_bg = method_colors[method][0]
-                    params = sorted(comp["params"])
-                    tids = [fname_to_tid.get(fn, fn) for fn in comp["target_filenames"]]
-                    param_lines = "".join(f'<FONT POINT-SIZE="6">{p}</FONT><BR/>' for p in params)
-                    target_lines = "".join(
-                        f'<FONT POINT-SIZE="5" COLOR="#888"><I>{_short_tid(t)}</I></FONT><BR/>'
-                        for t in tids
-                    )
-                    cells.append(
-                        f'<TD BGCOLOR="{cell_bg}" BORDER="1" CELLPADDING="3" ALIGN="LEFT">'
-                        f"{param_lines}{target_lines}</TD>"
-                    )
-                while len(cells) < ncols:
-                    cells.append('<TD BORDER="0"></TD>')
-                rows_html.append("<TR>" + "".join(cells) + "</TR>")
-
-            table_html = (
-                f'<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2" CELLPADDING="0">'
-                f'<TR><TD COLSPAN="{ncols}" BGCOLOR="#757575" BORDER="1" CELLPADDING="3">'
-                f'<FONT COLOR="white" POINT-SIZE="8"><B>'
-                f"{len(independent)} independent components"
-                f"</B></FONT></TD></TR>"
-                + "".join(rows_html) + "</TABLE>>"
-            )
-            g.node("indep_grid", label=table_html, shape="plaintext")
-
-        return g.pipe(format="png")
-
-    # ── Render each stage, then compose vertically with matplotlib ──
-    from io import BytesIO
-    from PIL import Image
-
-    stage_imgs = []
+    # ── Render all components by stage ──
     for sx, stage_cis in enumerate(stages):
-        png_bytes = _render_stage_graph(sx, stage_cis)
-        stage_imgs.append(Image.open(BytesIO(png_bytes)))
+        with dot.subgraph(name=f"cluster_stage{sx}") as stage_sg:
+            stage_sg.attr(
+                label=f"Stage {sx}",
+                style="dashed,rounded",
+                color="#999999",
+                fontcolor="#555555",
+                fontsize="9",
+                fontname="Helvetica Bold",
+                labeljust="l",
+            )
+            # Invisible anchor for stage ordering
+            stage_sg.node(f"_anchor_{sx}", label="", shape="point",
+                          width="0", height="0", style="invis")
 
-    # Build cascade arrow labels for between-stage annotations
-    cascade_labels = {}
+            for ci in stage_cis:
+                _render_comp(stage_sg, ci)
+
+    # ── Invisible anchor chain to force TB stage ordering ──
+    for sx in range(len(stages) - 1):
+        dot.edge(f"_anchor_{sx}", f"_anchor_{sx + 1}",
+                 style="invis", weight="100")
+
+    # ── Cascade edges (red, bold) — skip if no downstream ──
     for param_name, edge_info in cascade_edges.items():
         uci = edge_info["upstream_comp"]
         for dci in edge_info["downstream_comps"]:
-            # Find which stage transition this crosses
-            for sx, scis in enumerate(stages):
-                if uci in scis:
-                    src_stage = sx
-                if dci in scis:
-                    dst_stage = sx
-            key = (src_stage, dst_stage)
-            cascade_labels.setdefault(key, []).append(param_name)
+            dot.edge(
+                _param_node_id(uci, param_name),
+                _param_node_id(dci, param_name),
+                label=f"  {param_name}  ",
+                color="#d32f2f", fontcolor="#d32f2f",
+                style="bold", penwidth="2.0",
+            )
 
-    # Compose: stages stacked vertically with cascade arrows between them
-    arrow_gap = 60  # pixels for arrow annotation between stages
-    total_w = max(img.width for img in stage_imgs)
-    total_h = sum(img.height for img in stage_imgs) + arrow_gap * (len(stage_imgs) - 1)
+    # ── Parameter group edges (purple, dotted) ──
+    seen_group_edges = set()
+    if param_groups.groups:
+        for group in param_groups.groups:
+            members = sorted(m.name for m in group.members)
+            member_locs = []
+            for ci, comp in enumerate(active):
+                for m in members:
+                    if m in comp["params"]:
+                        member_locs.append((ci, m))
+            for i in range(len(member_locs)):
+                for j in range(i + 1, len(member_locs)):
+                    ci_a, m_a = member_locs[i]
+                    ci_b, m_b = member_locs[j]
+                    key = tuple(sorted([(ci_a, m_a), (ci_b, m_b)]))
+                    if key in seen_group_edges:
+                        continue
+                    seen_group_edges.add(key)
+                    dot.edge(
+                        _param_node_id(ci_a, m_a), _param_node_id(ci_b, m_b),
+                        label=f" {group.group_id} " if i == 0 and j == 1 else "",
+                        color="#7e57c2", fontcolor="#7e57c2",
+                        style="dotted", dir="none", penwidth="1.0", fontsize="6",
+                    )
 
-    # Add space for legend on the right
-    legend_w = 220
-    fig_w = total_w + legend_w
-    dpi = 150
-    fig, ax = plt.subplots(1, 1, figsize=(fig_w / dpi, total_h / dpi), dpi=dpi)
-    ax.set_xlim(0, fig_w)
-    ax.set_ylim(total_h, 0)
-    ax.axis("off")
-
-    y_offset = 0
-    stage_y_centers = []
-    for i, img in enumerate(stage_imgs):
-        # Center horizontally
-        x_offset = (total_w - img.width) // 2
-        ax.imshow(np.array(img), extent=[x_offset, x_offset + img.width,
-                                          y_offset + img.height, y_offset],
-                  aspect="auto")
-        stage_y_centers.append(y_offset + img.height)
-        y_offset += img.height + arrow_gap
-
-    # Draw cascade arrows between stages
-    for (src_s, dst_s), params in cascade_labels.items():
-        if src_s >= len(stage_y_centers) or dst_s < 1:
-            continue
-        y_start = stage_y_centers[src_s]
-        y_end = y_start + arrow_gap
-        x_mid = total_w / 2
-        ax.annotate(
-            "", xy=(x_mid, y_end - 5), xytext=(x_mid, y_start + 5),
-            arrowprops=dict(arrowstyle="-|>", color="#d32f2f", lw=2.5),
-        )
-        label = ", ".join(params)
-        ax.text(x_mid + 10, (y_start + y_end) / 2, label,
-                fontsize=7, color="#d32f2f", fontstyle="italic",
-                va="center", ha="left")
-
-    # Legend on the right side
-    leg_x = total_w + 15
-    leg_y = 30
-    ax.text(leg_x, leg_y, "Legend", fontsize=9, fontweight="bold", color="#555", va="top")
-    leg_y += 22
-
-    legend_items = [
-        ("box", "#ffffff", "#888888", "parameter"),
-        ("box", "#ffcdd2", "#c62828", "cascade bridge"),
-        ("box", "#e8eaf6", "#3949ab", "grouped param"),
-        ("ellipse", "#fff9c4", "#f9a825", "target"),
-        ("box", "#e8f5e9", "#388e3c", "NUTS component"),
-        ("box", "#e3f2fd", "#1565c0", "NPE component"),
-    ]
-    for shape, fc, ec, label in legend_items:
-        from matplotlib.patches import FancyBboxPatch
-        if shape == "ellipse":
-            p = plt.Circle((leg_x + 8, leg_y + 5), 6, facecolor=fc, edgecolor=ec, lw=1)
-        else:
-            p = FancyBboxPatch((leg_x, leg_y), 16, 10, boxstyle="round,pad=1",
-                               facecolor=fc, edgecolor=ec, lw=1)
-        ax.add_patch(p)
-        ax.text(leg_x + 22, leg_y + 5, label, fontsize=6.5, va="center", color="#333")
-        leg_y += 18
-
-    leg_y += 8
-    edge_legends = [
-        ("#d32f2f", "solid", 2.0, "cascade flow"),
-        ("#7e57c2", "dotted", 1.0, "parameter group"),
-        ("#bdbdbd", "solid", 0.5, "target → param"),
-    ]
-    ls_map = {"solid": "-", "dotted": ":"}
-    for color, ls, lw, label in edge_legends:
-        ax.plot([leg_x, leg_x + 18], [leg_y + 5, leg_y + 5],
-                color=color, linestyle=ls_map.get(ls, "-"), linewidth=lw)
-        ax.text(leg_x + 22, leg_y + 5, label, fontsize=6.5, va="center", color="#333")
-        leg_y += 16
-
-    plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
     output_dir.mkdir(parents=True, exist_ok=True)
-    out_path = output_dir / "inference_dag.png"
-    fig.savefig(out_path, dpi=dpi, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-
-    # Also save SVG of the full graph (single graphviz render for interactivity)
-    full_dot = graphviz.Digraph(
-        "inference_dag_full",
-        graph_attr={"rankdir": "TB", "fontname": "Helvetica", "bgcolor": "white",
-                    "nodesep": "0.2", "ranksep": "0.4"},
-    )
-    full_dot.node("note", label="See inference_dag.png for the composed view",
-                  shape="note", fontsize="10")
-    svg_path = output_dir / "inference_dag"
-    full_dot.render(svg_path, format="svg", cleanup=True)
-
-    return out_path
+    out_path = output_dir / "inference_dag"
+    dot.render(out_path, format="svg", cleanup=True)
+    dot.render(out_path, format="png", cleanup=True)
+    return Path(f"{out_path}.svg")
 
 
 # ---------------------------------------------------------------------------
