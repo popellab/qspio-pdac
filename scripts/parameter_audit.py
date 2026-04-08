@@ -13,6 +13,10 @@ Usage:
 
 import argparse
 import csv
+import warnings
+
+warnings.filterwarnings("ignore", category=UserWarning, module=r"maple\.core\.calibration")
+warnings.filterwarnings("ignore", category=UserWarning, module=r"pydantic")
 import json
 import re
 from collections import defaultdict
@@ -20,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from audit_plots import plot_marginals, plot_ppc_histograms
+from audit_plots import plot_inference_dag, plot_marginals, plot_ppc_histograms
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIORS_CSV = ROOT / "parameters" / "pdac_priors.csv"
@@ -235,7 +239,7 @@ def load_joint_samples(cache_dir: Path) -> dict | None:
         return None
     all_samples = {}
     # Load from component caches (current format)
-    for path in sorted(cache_dir.glob("component_*.json")):
+    for path in sorted(cache_dir.glob("comp_*.json")):
         try:
             with open(path) as f:
                 data = json.load(f)
@@ -471,6 +475,16 @@ def _section_target_health(priors, targets, compare_results, output_dir, joint_s
     import math
 
     lines = ["---\n", "## Are my existing targets working?\n"]
+
+    # Inference DAG
+    if output_dir:
+        fig_dir = output_dir / "parameter_audit_report_files"
+        dag_path = plot_inference_dag(SUBMODEL_DIR, fig_dir)
+        if dag_path:
+            rel = dag_path.relative_to(output_dir)
+            lines.append("### Inference DAG\n")
+            lines.append(f"![Inference DAG]({rel})\n")
+
     has_problems = False
     cr_params = compare_results["parameters"]
 
@@ -782,17 +796,20 @@ def generate_report(
 # ---------------------------------------------------------------------------
 
 
-def _run_inference():
+def _run_inference(invalidate_params=None):
     """Run maple compare_inference to generate/update results YAML."""
     from maple.mcp_server import compare_inference
 
+    if invalidate_params:
+        print(f"Invalidating components containing: {invalidate_params}")
     print("Running compare_inference...")
-    result = compare_inference(
+    compare_inference(
         priors_csv=str(PRIORS_CSV),
         submodel_dir=str(SUBMODEL_DIR),
         num_samples=4000,
+        invalidate_params=invalidate_params,
     )
-    print(result)
+    print("Done.")
 
 
 def main():
@@ -804,14 +821,14 @@ def main():
         help="Output markdown file (default: print to stdout)",
     )
     parser.add_argument(
-        "--run-inference",
-        action="store_true",
-        help="Run compare_inference before generating the report",
+        "--invalidate",
+        nargs="+",
+        metavar="PARAM",
+        help="Invalidate cached components containing these parameters before re-running inference",
     )
     args = parser.parse_args()
 
-    if args.run_inference:
-        _run_inference()
+    _run_inference(invalidate_params=args.invalidate)
 
     priors = load_priors(PRIORS_CSV)
     targets = load_submodel_targets(SUBMODEL_DIR)
