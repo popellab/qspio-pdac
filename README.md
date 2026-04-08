@@ -127,7 +127,9 @@ PDAC_model.sbml          # SBML export of compiled model
 
 - MATLAB R2020b+ with SimBiology and Statistics toolboxes
 - Python 3.10+ (see `requirements.txt`)
-  - `qsp-hpc-tools`, `qsp-sbi` (simulation pooling, SBI utilities)
+  - [`qsp-inference`](https://github.com/jeliason/qsp-inference) (submodel MCMC, SBI diagnostics, parameter audit)
+  - [`maple`](https://github.com/popellab/maple) (calibration target schemas, extraction)
+  - `qsp-hpc-tools` (simulation pooling, HPC batch jobs)
   - `sbi`, `torch` (neural posterior estimation)
   - `SALib` (sensitivity analysis)
   - `pandas`, `numpy`, `scipy`, `PyYAML`
