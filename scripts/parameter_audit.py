@@ -797,13 +797,13 @@ def generate_report(
 
 
 def _run_inference(invalidate_params=None):
-    """Run maple compare_inference to generate/update results YAML."""
-    from maple.mcp_server import compare_inference
+    """Run maple run_comparison to generate/update results YAML."""
+    from maple.core.calibration.inference_comparison import run_comparison
 
     if invalidate_params:
         print(f"Invalidating components containing: {invalidate_params}")
-    print("Running compare_inference...")
-    compare_inference(
+    print("Running inference comparison...")
+    run_comparison(
         priors_csv=str(PRIORS_CSV),
         submodel_dir=str(SUBMODEL_DIR),
         num_samples=4000,
