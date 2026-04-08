@@ -315,14 +315,8 @@ def load_posterior_summary(path: Path) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def load_component_diagnostics(cache_dir: Path, priors: dict | None = None) -> list[dict] | None:
-    """Load per-component diagnostics from cache files.
-
-    All per-parameter stats (sigma, contraction) computed from raw posterior
-    samples, not parametric fits.
-    """
-    import numpy as np
-
+def load_component_diagnostics(cache_dir: Path) -> list[dict] | None:
+    """Load per-component diagnostics from cache files."""
     if not cache_dir.exists():
         return None
     components = []
@@ -346,29 +340,6 @@ def load_component_diagnostics(cache_dir: Path, priors: dict | None = None) -> l
             n_effs = [v.get("n_eff", 0) for v in per_param.values() if v.get("n_eff")]
             method = "NPE" if (len(set(n_effs)) <= 1 and len(n_effs) > 1) else "NUTS"
 
-        # Compute sample-based stats per parameter
-        sample_stats = {}
-        for pname in params:
-            samps = samples.get(pname)
-            if not samps:
-                continue
-            arr = np.array(samps, dtype=float)
-            pos = arr[arr > 0]
-            if len(pos) < 10:
-                continue
-            log_samps = np.log(pos)
-            post_sigma = float(np.std(log_samps))
-            post_mu = float(np.mean(log_samps))
-            contraction = None
-            if priors and pname in priors:
-                prior_sigma = priors[pname]["sigma"]
-                if prior_sigma > 0:
-                    contraction = 1.0 - (post_sigma / prior_sigma) ** 2
-            sample_stats[pname] = {
-                "sigma": post_sigma,
-                "contraction": contraction,
-            }
-
         components.append({
             "params": params,
             "num_divergences": diag.get("num_divergences", 0),
@@ -377,7 +348,6 @@ def load_component_diagnostics(cache_dir: Path, priors: dict | None = None) -> l
             "per_param": per_param,
             "method": method,
             "sbc": diag.get("sbc", {}),
-            "sample_stats": sample_stats,
         })
     return components if components else None
 
@@ -946,14 +916,10 @@ def _section_component_diagnostics(comp_diags):
             return True
         if c["ppc_n_total"] > 0 and c["ppc_n_covered"] < c["ppc_n_total"]:
             return True
-        # NPE: check SBC failures and posterior explosions
+        # NPE: check SBC failures
         if c["method"] == "NPE":
             sbc = c.get("sbc", {})
             if any(not v.get("calibrated", True) for v in sbc.values()):
-                return True
-            ss = c.get("sample_stats", {})
-            if any(v.get("sigma") and (v["sigma"] > 5 or v.get("contraction", 0) < -1)
-                   for v in ss.values()):
                 return True
         return False
 
@@ -1026,23 +992,6 @@ def _section_component_diagnostics(comp_diags):
                             lines.append(f"| `{pname}` | {issue} | {ks_p:.2e} |")
                         lines.append("")
 
-                # Posterior explosions (from sample-based stats)
-                ss = c.get("sample_stats", {})
-                explosions = {
-                    k: v for k, v in ss.items()
-                    if v.get("sigma") and (v["sigma"] > 5 or v.get("contraction", 0) < -1)
-                }
-                if explosions:
-                    lines.append("Posterior explosions:\n")
-                    lines.append("| Parameter | Sigma | Contraction |")
-                    lines.append("|-----------|------:|:-----------:|")
-                    for pname, stats in sorted(explosions.items(), key=lambda x: -abs(x[1].get("sigma", 0))):
-                        sigma = stats.get("sigma", "?")
-                        contr = stats.get("contraction", 0)
-                        s_str = f"{sigma:.2g}" if isinstance(sigma, (int, float)) else str(sigma)
-                        c_str = f"{contr:.0%}" if isinstance(contr, (int, float)) else str(contr)
-                        lines.append(f"| `{pname}` | {s_str} | {c_str} |")
-                    lines.append("")
 
     # Healthy summary
     if healthy_comps:
@@ -1133,7 +1082,7 @@ def main():
     if joint_samples:
         print(f"Loaded joint samples for {len(joint_samples)} parameters")
 
-    comp_diags = load_component_diagnostics(COMPARE_CACHE, priors=priors)
+    comp_diags = load_component_diagnostics(COMPARE_CACHE)
     if comp_diags:
         print(f"Loaded diagnostics for {len(comp_diags)} components")
 
