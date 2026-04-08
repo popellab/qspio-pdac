@@ -168,21 +168,83 @@ def _cross_model_summary(cross_entry: dict) -> str:
 
 
 
-def load_compare_results(path: Path) -> dict:
-    """Load compare_inference_results.yaml → structured comparison data.
+def load_compare_results(cache_dir: Path) -> dict:
+    """Build compare_results directly from component cache files.
 
-    Raises FileNotFoundError if the file doesn't exist — run inference first.
+    This is the single source of truth — no intermediate YAML that can
+    go stale. Aggregates fits, diagnostics, and PPC across all components.
     """
-    if not path.exists():
+    if not cache_dir.exists():
         raise FileNotFoundError(
-            f"{path} not found. Run inference first:\n"
-            f"  python scripts/parameter_audit.py --run-inference"
+            f"{cache_dir} not found. Run inference first:\n"
+            f"  python scripts/parameter_audit.py"
         )
-    with open(path) as f:
-        data = yaml.safe_load(f)
-    if not data or "parameters" not in data:
-        raise ValueError(f"{path} is empty or missing 'parameters' key")
-    return data
+
+    parameters = {}
+    total_divergences = 0
+    ppc_observables = []
+    ppc_n_total = 0
+    ppc_n_covered = 0
+
+    for path in sorted(cache_dir.glob("comp_*.json")):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+
+        fits = data.get("fits", {})
+        diag = data.get("diag", {})
+        per_param = diag.get("per_param", {})
+
+        total_divergences += diag.get("num_divergences", 0)
+        ppc_n_total += diag.get("ppc_n_total", 0)
+        ppc_n_covered += diag.get("ppc_n_covered", 0)
+        if "ppc_observables" in diag:
+            ppc_observables.extend(diag["ppc_observables"])
+
+        for pname, fit in fits.items():
+            pp = per_param.get(pname, {})
+            # Use per_param contraction (from raw sample SD) — more reliable
+            # than parametric fit contraction which can produce inf when the
+            # fit distribution has unbounded variance.
+            # Keep fit.sigma for the sigma column (parametric estimate).
+            entry = {
+                "joint": {
+                    "median": fit.get("median"),
+                    "sigma": fit.get("sigma"),
+                    "cv": fit.get("cv"),
+                    "contraction": pp.get("contraction", fit.get("contraction")),
+                    "z_score": pp.get("z_score", fit.get("z_score")),
+                    "distribution": fit.get("dist"),
+                },
+                "mcmc_diagnostics": {
+                    "n_eff": pp.get("n_eff"),
+                    "r_hat": pp.get("r_hat"),
+                },
+            }
+            # Flags
+            flags = []
+            contr = entry["joint"]["contraction"]
+            if contr is not None and contr < 0.1:
+                flags.append("weak_contraction")
+            z = entry["joint"]["z_score"]
+            if z is not None and z > 2:
+                flags.append("high_z_score")
+            if flags:
+                entry["flags"] = flags
+
+            parameters[pname] = entry
+
+    return {
+        "metadata": {
+            "num_divergences": total_divergences,
+            "ppc_n_total": ppc_n_total,
+            "ppc_n_covered": ppc_n_covered,
+        },
+        "parameters": parameters,
+        "ppc_observables": ppc_observables,
+    }
 
 
 def find_sbi_posteriors(sbi_dir: Path) -> list:
@@ -564,8 +626,8 @@ def _section_target_health(priors, targets, compare_results, output_dir, joint_s
     diag_warnings = [
         (pname, pdata.get("mcmc_diagnostics", {}))
         for pname, pdata in cr_params.items()
-        if pdata.get("mcmc_diagnostics", {}).get("n_eff", 999) < 100
-        or pdata.get("mcmc_diagnostics", {}).get("r_hat", 1.0) > 1.05
+        if (pdata.get("mcmc_diagnostics", {}).get("n_eff") or 999) < 100
+        or (pdata.get("mcmc_diagnostics", {}).get("r_hat") or 1.0) > 1.05
     ]
     if diag_warnings:
         has_problems = True
@@ -1010,7 +1072,7 @@ def main():
     groups = load_parameter_groups(PARAM_GROUPS)
     prcc = load_prcc(PRCC_CSV)
     cross_model = load_cross_model(CROSS_MODEL_CSV)
-    compare_results = load_compare_results(COMPARE_RESULTS)
+    compare_results = load_compare_results(COMPARE_CACHE)
     sbi_runs = find_sbi_posteriors(SBI_DIR)
 
     joint_samples = load_joint_samples(COMPARE_CACHE)
