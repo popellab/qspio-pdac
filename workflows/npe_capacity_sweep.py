@@ -25,14 +25,14 @@ from sbi.neural_nets import posterior_nn
 from sbi.utils import MultipleIndependent
 
 from qsp_hpc import QSPSimulator
-from qsp_sbi.inference import (
+from qsp_inference.inference import (
     get_observed_data,
     sbi_recovery,
     sbi_z_score_contraction,
 )
-from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data, add_observation_noise
-from qsp_sbi.inference.gaussian_copula_transform import transform_to_normal_from_array
-from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
+from qsp_inference.inference.data_processing import _filter_nans, _split_data, _transform_data, add_observation_noise
+from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
+from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
 
 # ============================================================================
 # CONFIG

@@ -31,8 +31,8 @@ from sbi.inference import NPE
 from sbi.inference import NRE
 
 from qsp_hpc import QSPSimulator
-from qsp_sbi.data import plot_processed_data_normality
-from qsp_sbi.inference import (
+from qsp_inference.data import plot_processed_data_normality
+from qsp_inference.inference import (
     get_observed_data,
     generate_prior_predictive_checks,
     generate_posterior_predictive_checks,
@@ -49,7 +49,7 @@ from qsp_sbi.inference import (
     sbi_z_score_contraction,
     sbi_calibration_ecdf
 )
-from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
+from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
 
 # ============================================================================
 # CONFIGURATION
