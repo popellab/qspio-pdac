@@ -400,13 +400,13 @@ calibration:
   - name: k_M1_phago
     units: 1/day
     nuisance: false
-  - name: H_Mac_C
+  - name: logit_H_Mac_C
     units: dimensionless
     nuisance: true
     prior:
-      distribution: lognormal
-      mu: 0.0
-      sigma: 0.7
+      distribution: normal
+      mu: 0.3
+      sigma: 1.0
   - name: beta_pdac_phago
     units: dimensionless
     nuisance: true
@@ -427,7 +427,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: 0.0
-      sigma: 1.0
+      sigma: 0.5
   forward_model:
     data_rationale: Ma2025 reports CCK-8-based killing ratios (%) of carcinoma cells
       by macrophages over 24 h at multiple effector:target ratios (1:1, 3:1, 5:1).
@@ -450,9 +450,12 @@ calibration:
     type: algebraic
     formula: 'Killing over 24h: kill_frac = 1 - exp(-k_M1_phago * r/(r + K_M1_phago)
       * T_24h). PDAC phagocytic index ~ beta_pdac_phago * (1 - H_Mac_C) with anti-CD47
-      setting H_Mac_C -> 0.'
+      setting H_Mac_C -> 0. H_Mac_C = sigmoid(logit_H_Mac_C) to ensure H in (0,1).'
     code: "def compute(params, inputs):\n    import numpy as np\n    k = params['k_M1_phago']\n\
-      \    K = params['K_M1_phago']\n    H = params['H_Mac_C']\n    beta = params['beta_pdac_phago']\n\
+      \    K = params['K_M1_phago']\n    # Logit-normal reparameterization: H_Mac_C = sigmoid(logit_H_Mac_C)\n\
+      \    # Ensures H in (0,1), eliminating the likelihood cliff at H=1\n\
+      \    # that caused 2094 MCMC divergences with the old lognormal(0,0.7) prior.\n\
+      \    H = 1.0 / (1.0 + np.exp(-params['logit_H_Mac_C']))\n    beta = params['beta_pdac_phago']\n\
       \    a_hepa = params['alpha_Hepa']\n    a_huh7 = params['alpha_Huh7']\n\
       \    # Effector:target ratios\n    r1 = inputs['ET_1_1']\n    r3 = inputs['ET_3_1']\n\
       \    r5 = inputs['ET_5_1']\n    T24 = inputs['T_24h_unit']\n\n    def kill24(r, alpha=1.0):\n\

@@ -124,11 +124,11 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 - `CXCL8_fold_max`: n_eff=89.84378688882906, r_hat=1.0097343921661377
 
-> Joint MCMC had **2655 divergences** — may indicate prior-model conflict.
+> Joint MCMC had **561 divergences** — may indicate prior-model conflict.
 
 ### Posterior predictive coverage
 
-**187/290** observables covered by 95% CI (64%)
+**186/290** observables covered by 95% CI (64%)
 
 ![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
@@ -173,10 +173,10 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `q_Treg_T_in` | 1.20 | 0.73 | 0.0001131 | **63%** | 2816 | 1.000 |
 | `k_PSC_to_iCAF` | 1.00 | 0.62 | 0.06968 | **62%** | 7160 | 1.000 |
 | `IL2_50` | 0.50 | 0.31 | 0.308 | **60%** | 2584 | 1.000 |
+| `k_M1_phago` | 0.70 | 0.44 | 0.4691 | **60%** | 8165 | 1.000 |
 | `CXCL9_50_Trec` | 0.70 | 0.44 | 1.245 | **60%** | 6879 | 1.000 |
 | `k_M2_pol` | 1.00 | 0.64 | 0.2333 | **59%** | 7565 | 1.000 |
 | `k_C1_growth` | 0.70 | 0.45 | 0.008104 | **58%** | 2687 | 1.001 |
-| `k_M1_phago` | 0.70 | 0.45 | 0.4294 | **58%** | 3099 | 1.000 |
 | `d_pore_ref` | 0.50 | 0.33 | 4.045 | **57%** | 8427 | 1.000 |
 | `phi_col_50_Kmax` | 0.70 | 0.46 | 1.578 | **57%** | 1100 | 1.000 |
 | `k_TGFb_Tsec` | 0.70 | 0.46 | 1.168e-11 | **56%** | 1501 | 1.000 |
@@ -203,8 +203,8 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_IL10_sec` | 0.70 | 0.55 | 7.628e-12 | 37% | 1468 | 1.000 |
 | `k_CD8_pro` | 0.50 | 0.40 | 1.137 | 37% | 5617 | 1.001 |
 | `k_IL6_sec_iCAF` | 0.70 | 0.56 | 7.509e-10 | 36% | 7527 | 1.000 |
-| `K_M1_phago` | 1.00 | 0.80 | 1.723 | 35% | 3096 | 1.000 |
 | `k_IL2_sec` | 0.70 | 0.56 | 2.233e-07 | 35% | 1487 | 1.000 |
+| `K_M1_phago` | 1.00 | 0.82 | 1.58 | 33% | 7971 | 1.000 |
 | `k_vas_growth` | 1.00 | 0.82 | 0.1347 | 33% | 1289 | 1.003 |
 | `f_IL6_iCAF` | 0.70 | 0.57 | 1.597 | 33% | 2772 | 1.002 |
 | `f_stroma_max` | 0.70 | 0.58 | 2.417 | 31% | 1506 | 1.000 |
@@ -266,7 +266,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ## Component diagnostics
 
-**79 components** (77 NUTS, 2 NPE) — **2655 total divergences** — **187/290** PPC observables covered
+**79 components** (77 NUTS, 2 NPE) — **561 total divergences** — **186/290** PPC observables covered
 
 ### Components with issues
 
@@ -274,7 +274,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Params | Divergences | PPC | Parameters |
 |:------:|:-----------:|:---:|-----------|
-| 6 | **2094** | 10/11 | `H_Mac_C`, `K_M1_phago`, `alpha_Hepa`, `alpha_Huh7`, `beta_pdac_phago`, `k_M1_phago` |
 | 4 | **542** | 5/6 | `CXCL8_fold_max`, `IL1_50`, `IL6_fold_max`, `n_IL1` |
 | 3 | **16** | 3/3 | `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh` |
 | 4 | **2** | 4/6 | `E_50_Texh`, `IFNg_max`, `TNFa_max`, `n_Texh` |
@@ -307,24 +306,12 @@ These have submodel targets but the data barely moved the prior. The target may 
 | 1 | 0 | 0/1 | `k_cell_clear` |
 | 9 | 0 | 3/5 | `CXCL12_secretion_rates__base`, `k_CXCL12_deg`, `k_CXCL12_sec_cancer`, `k_CXCL12_sec_cancer__z`, `k_CXCL12_sec_iCAF`, `k_CXCL12_sec_iCAF__z`, +3 more |
 | 4 | 0 | 5/8 | `IL10_50_NK`, `NK_IFNg_max_foldchange`, `NK_cytotox_max_foldchange`, `n_IL10_NK` |
+| 6 | 0 | 9/11 | `K_M1_phago`, `alpha_Hepa`, `alpha_Huh7`, `beta_pdac_phago`, `k_M1_phago`, `logit_H_Mac_C` |
 | 3 | 0 | 2/3 | `E_50_fib`, `YAP_max`, `n_fib` |
 | 4 | 0 | 0/8 | `IFNg_50_CXCL9`, `cxcl10_maximum`, `cxcl9_maximum`, `ifng_specific_activity` |
 | 1 | 0 | 0/1 | `k_IL10_sec` |
 | 1 | 0 | 0/1 | `rho_Th_max` |
 | 2 | 0 | 2/4 | `k_APC_mig`, `k_mAPC_death` |
-
-<details><summary><b>2094 divergences</b> — `H_Mac_C`, `K_M1_phago`, `alpha_Hepa`, `alpha_Huh7`, ...</summary>
-
-| Parameter | n_eff | r_hat | Contraction | z_score |
-|-----------|------:|------:|:-----------:|--------:|
-| `H_Mac_C` | 1392 | 1.0001 | 96% | 0.60 |
-| `K_M1_phago` | 3096 | 1.0003 | 79% | 0.24 |
-| `alpha_Hepa` | 3766 | 1.0008 | 32% | 0.02 |
-| `alpha_Huh7` | 3521 | 0.9999 | -23% | 0.66 |
-| `beta_pdac_phago` | 2156 | 0.9998 | 99% | 0.60 |
-| `k_M1_phago` | 3099 | 1.0000 | 43% | 0.19 |
-
-</details>
 
 <details><summary><b>542 divergences</b> — `CXCL8_fold_max`, `IL1_50`, `IL6_fold_max`, `n_IL1`</summary>
 
