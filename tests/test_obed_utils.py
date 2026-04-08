@@ -1,9 +1,9 @@
-"""Tests for OBED utility functions (from qsp_sbi.inference.obed)."""
+"""Tests for OBED utility functions (from qsp_inference.inference.obed)."""
 
 import numpy as np
 import pytest
 
-from qsp_sbi.inference.obed import (
+from qsp_inference.inference.obed import (
     classify_mpr,
     classify_recist,
     compute_orr,

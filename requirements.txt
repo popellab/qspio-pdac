@@ -1,10 +1,13 @@
 # Python requirements for QSPIO-PDAC project
 
-# QSP HPC Tools (simulation pooling and HPC job management)
-qsp-hpc-tools>=0.1.0
+# Maple (calibration target extraction and validation)
+maple @ git+https://github.com/popellab/maple.git@main
 
-# QSP SBI (Simulation-Based Inference tools and diagnostics)
-qsp-sbi>=0.1.0
+# QSP HPC Tools (simulation pooling and HPC job management)
+qsp-hpc-tools @ git+https://github.com/jeliason/qsp-hpc-tools.git@main
+
+# QSP Inference (Bayesian inference tools, OBED, diagnostics — replaces qsp-sbi)
+qsp-inference @ git+https://github.com/jeliason/qsp-inference.git@main
 
 # Parameter JSON generation
 PyYAML>=6.0
@@ -13,6 +16,12 @@ PyYAML>=6.0
 pandas>=1.5.0
 numpy>=1.20.0
 scipy>=1.7.0
+
+# Unit handling
+pint>=0.23
+
+# HTTP requests (for provenance validation)
+requests>=2.28.0
 
 # Excel file handling (for parameter extraction from Excel)
 openpyxl>=3.0.0
