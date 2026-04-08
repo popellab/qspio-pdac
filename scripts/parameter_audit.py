@@ -229,6 +229,44 @@ def load_posterior_summary(path: Path) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def load_component_diagnostics(cache_dir: Path) -> list[dict] | None:
+    """Load per-component diagnostics from cache files.
+
+    Returns list of dicts, each with: params, num_divergences, ppc_n_covered,
+    ppc_n_total, per_param, method (inferred from n_eff uniformity).
+    """
+    if not cache_dir.exists():
+        return None
+    components = []
+    for path in sorted(cache_dir.glob("comp_*.json")):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+        diag = data.get("diag", {})
+        params = sorted(data.get("fits", {}).keys())
+        if not params:
+            continue
+        per_param = diag.get("per_param", {})
+        # Detect method: NPE caches include 'method' key; fall back to n_eff heuristic
+        method = (diag.get("method") or "").upper()
+        if not method:
+            n_effs = [v.get("n_eff", 0) for v in per_param.values() if v.get("n_eff")]
+            method = "NPE" if (len(set(n_effs)) <= 1 and len(n_effs) > 1) else "NUTS"
+        components.append({
+            "params": params,
+            "num_divergences": diag.get("num_divergences", 0),
+            "ppc_n_covered": diag.get("ppc_n_covered", 0),
+            "ppc_n_total": diag.get("ppc_n_total", 0),
+            "per_param": per_param,
+            "method": method,
+            "sbc": diag.get("sbc", {}),
+            "fits": data.get("fits", {}),
+        })
+    return components if components else None
+
+
 def load_joint_samples(cache_dir: Path) -> dict | None:
     """Load posterior samples from component cache files.
 
@@ -767,6 +805,141 @@ def _section_cross_model(priors, targets, compare_results, cross_model):
 # ---------------------------------------------------------------------------
 
 
+def _section_component_diagnostics(comp_diags):
+    """Section: Per-component inference diagnostics."""
+    if not comp_diags:
+        return []
+
+    lines = ["---\n", "## Component diagnostics\n"]
+
+    # Summary
+    n_comps = len(comp_diags)
+    n_nuts = sum(1 for c in comp_diags if c["method"] == "NUTS")
+    n_npe = n_comps - n_nuts
+    total_div = sum(c["num_divergences"] for c in comp_diags)
+    total_ppc_cov = sum(c["ppc_n_covered"] for c in comp_diags)
+    total_ppc_tot = sum(c["ppc_n_total"] for c in comp_diags)
+    lines.append(
+        f"**{n_comps} components** ({n_nuts} NUTS, {n_npe} NPE) — "
+        f"**{total_div} total divergences** — "
+        f"**{total_ppc_cov}/{total_ppc_tot}** PPC observables covered\n"
+    )
+
+    # Classify components by health status
+    def _has_issues(c):
+        if c["num_divergences"] > 0:
+            return True
+        if c["ppc_n_total"] > 0 and c["ppc_n_covered"] < c["ppc_n_total"]:
+            return True
+        # NPE: check SBC failures and posterior explosions
+        if c["method"] == "NPE":
+            sbc = c.get("sbc", {})
+            if any(not v.get("calibrated", True) for v in sbc.values()):
+                return True
+            if any(v.get("sigma") and (v["sigma"] > 5 or v.get("contraction", 0) < -1)
+                   for v in c.get("fits", {}).values()):
+                return True
+        return False
+
+    problem_comps = [c for c in comp_diags if _has_issues(c)]
+    healthy_comps = [c for c in comp_diags if not _has_issues(c)]
+
+    if problem_comps:
+        lines.append("### Components with issues\n")
+
+        # NUTS problems
+        nuts_problems = [c for c in problem_comps if c["method"] == "NUTS"]
+        if nuts_problems:
+            lines.append("**NUTS components:**\n")
+            lines.append("| Params | Divergences | PPC | Parameters |")
+            lines.append("|:------:|:-----------:|:---:|-----------|")
+            for c in sorted(nuts_problems, key=lambda x: -x["num_divergences"]):
+                ppc = f"{c['ppc_n_covered']}/{c['ppc_n_total']}" if c["ppc_n_total"] else "---"
+                param_str = ", ".join(f"`{p}`" for p in c["params"][:6])
+                if len(c["params"]) > 6:
+                    param_str += f", +{len(c['params']) - 6} more"
+                div_str = f"**{c['num_divergences']}**" if c["num_divergences"] > 0 else "0"
+                lines.append(f"| {len(c['params'])} | {div_str} | {ppc} | {param_str} |")
+            lines.append("")
+
+            # Detail tables for NUTS components with divergences
+            for c in sorted(nuts_problems, key=lambda x: -x["num_divergences"]):
+                if c["num_divergences"] == 0 or not c["per_param"]:
+                    continue
+                param_list = ", ".join(f"`{p}`" for p in c["params"][:4])
+                if len(c["params"]) > 4:
+                    param_list += ", ..."
+                lines.append(f"<details><summary><b>{c['num_divergences']} divergences</b> — {param_list}</summary>\n")
+                lines.append("| Parameter | n_eff | r_hat | Contraction | z_score |")
+                lines.append("|-----------|------:|------:|:-----------:|--------:|")
+                for pname in c["params"]:
+                    pp = c["per_param"].get(pname, {})
+                    n_eff = pp.get("n_eff")
+                    r_hat = pp.get("r_hat")
+                    contr = pp.get("contraction")
+                    z = pp.get("z_score")
+                    n_eff_str = f"{n_eff:.0f}" if n_eff else "---"
+                    r_hat_str = f"{r_hat:.4f}" if r_hat else "---"
+                    contr_str = f"{contr:.0%}" if contr is not None else "---"
+                    z_str = f"{z:.2f}" if z is not None else "---"
+                    lines.append(f"| `{pname}` | {n_eff_str} | {r_hat_str} | {contr_str} | {z_str} |")
+                lines.append("\n</details>\n")
+
+        # NPE problems
+        npe_problems = [c for c in problem_comps if c["method"] == "NPE"]
+        if npe_problems:
+            lines.append("**NPE components:**\n")
+            for c in npe_problems:
+                param_list = ", ".join(f"`{p}`" for p in c["params"][:6])
+                if len(c["params"]) > 6:
+                    param_list += f", +{len(c['params']) - 6} more"
+                ppc = f"{c['ppc_n_covered']}/{c['ppc_n_total']}" if c["ppc_n_total"] else "---"
+                lines.append(f"**{len(c['params'])} params** ({param_list}) — PPC {ppc}\n")
+
+                # SBC results
+                sbc = c.get("sbc", {})
+                if sbc:
+                    failed_sbc = {k: v for k, v in sbc.items() if not v.get("calibrated", True)}
+                    if failed_sbc:
+                        lines.append("SBC failures:\n")
+                        lines.append("| Parameter | Issue | KS p-value |")
+                        lines.append("|-----------|-------|:----------:|")
+                        for pname, sv in sorted(failed_sbc.items()):
+                            issue = sv.get("issue", "?")
+                            ks_p = sv.get("ks_p", 0)
+                            lines.append(f"| `{pname}` | {issue} | {ks_p:.2e} |")
+                        lines.append("")
+
+                # Posterior explosions
+                fits = c.get("fits", {})
+                explosions = {
+                    k: v for k, v in fits.items()
+                    if v.get("sigma") and (v["sigma"] > 5 or v.get("contraction", 0) < -1)
+                }
+                if explosions:
+                    lines.append("Posterior explosions:\n")
+                    lines.append("| Parameter | Sigma | Contraction |")
+                    lines.append("|-----------|------:|:-----------:|")
+                    for pname, fit in sorted(explosions.items(), key=lambda x: -abs(x[1].get("sigma", 0))):
+                        sigma = fit.get("sigma", "?")
+                        contr = fit.get("contraction", 0)
+                        s_str = f"{sigma:.2g}" if isinstance(sigma, (int, float)) else str(sigma)
+                        c_str = f"{contr:.0%}" if isinstance(contr, (int, float)) else str(contr)
+                        lines.append(f"| `{pname}` | {s_str} | {c_str} |")
+                    lines.append("")
+
+    # Healthy summary
+    if healthy_comps:
+        lines.append(f"### Healthy components ({len(healthy_comps)})\n")
+        lines.append(
+            f"{len(healthy_comps)} components with 0 divergences, full PPC coverage"
+            + (", and passing SBC." if any(c["method"] == "NPE" for c in healthy_comps) else ".")
+            + "\n"
+        )
+
+    return lines
+
+
 def generate_report(
     priors: dict,
     targets: dict,
@@ -775,6 +948,7 @@ def generate_report(
     compare_results: dict,
     sbi_runs: list,
     joint_samples: dict | None = None,
+    comp_diags: list | None = None,
     output_dir: Path | None = None,
     cross_model: dict | None = None,
 ) -> str:
@@ -786,6 +960,7 @@ def generate_report(
     lines.extend(_section_header(n_covered, n_total, bool(prcc)))
     lines.extend(_section_extraction_priority(scored, groups, targets, cross_model))
     lines.extend(_section_target_health(priors, targets, compare_results, output_dir, joint_samples))
+    lines.extend(_section_component_diagnostics(comp_diags))
     lines.extend(_section_whats_left(priors, targets, groups, prcc, sbi_runs))
     lines.extend(_section_cross_model(priors, targets, compare_results, cross_model))
     return "\n".join(lines)
@@ -842,11 +1017,16 @@ def main():
     if joint_samples:
         print(f"Loaded joint samples for {len(joint_samples)} parameters")
 
+    comp_diags = load_component_diagnostics(COMPARE_CACHE)
+    if comp_diags:
+        print(f"Loaded diagnostics for {len(comp_diags)} components")
+
     output_dir = args.output.parent if args.output else None
 
     report = generate_report(
         priors, targets, groups, prcc, compare_results, sbi_runs,
         joint_samples=joint_samples,
+        comp_diags=comp_diags,
         output_dir=output_dir,
         cross_model=cross_model,
     )
