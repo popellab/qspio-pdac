@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from qsp_hpc.simulation.qsp_simulator import QSPSimulator
-from qsp_sbi.inference.obed import (
+from qsp_inference.inference.obed import (
     mi_ksg,
     mi_sweep_continuous,
 )

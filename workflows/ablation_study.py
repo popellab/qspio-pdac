@@ -26,7 +26,7 @@ import pandas as pd
 from sbi.inference import NPE
 
 from qsp_hpc import QSPSimulator
-from qsp_sbi.inference import (
+from qsp_inference.inference import (
     get_observed_data,
     sbi_recovery,
     sbi_mmd_misspecification,
@@ -36,9 +36,9 @@ from qsp_sbi.inference import (
     sbi_posterior_correlations,
     save_diagnostics,
 )
-from qsp_sbi.inference.data_processing import _filter_nans, _split_data, _transform_data, add_observation_noise
-from qsp_sbi.inference.gaussian_copula_transform import transform_to_normal_from_array
-from qsp_sbi.priors import load_prior, transform_lognormal_prior_to_normal
+from qsp_inference.inference.data_processing import _filter_nans, _split_data, _transform_data, add_observation_noise
+from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
+from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
 
 # ============================================================================
 # CONFIGURATION
@@ -241,7 +241,7 @@ for config_name, cfg in configs.items():
             torch.Size([2000]), condition=obs_tensor
         ).squeeze(1)
 
-    from qsp_sbi.inference import convert_posterior_samples_to_original_space
+    from qsp_inference.inference import convert_posterior_samples_to_original_space
     post_dict = convert_posterior_samples_to_original_space(post_samples_obs, pnames)
 
     ppc_df, fig_ppc = sbi_posterior_predictive_check(

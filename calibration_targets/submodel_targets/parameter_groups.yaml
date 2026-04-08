@@ -80,12 +80,14 @@ groups:
       TGFb half-maximal concentrations for fibroblast-specific processes.
       Same ligand (TGFb) binding the same receptor (TGFbRI/II) on PSCs/CAFs,
       but gating different downstream programs: activation/interconversion,
-      collagen secretion, and IL-1R1 repression. Very tightly related —
-      receptor binding affinity is shared, downstream coupling may differ.
+      collagen secretion, and IL-1R1 repression. Receptor binding affinity
+      is shared, but downstream coupling differs substantially — and the
+      Fine1987 collagen data implies EC50 ~10x below the other members'
+      prior, causing funnel geometry divergences when pooling is tight.
 
     between_member_sd:
       distribution: half_normal
-      sigma: 0.25  # tight — same receptor on same cell type
+      sigma: 0.7  # loosened from 0.25 — downstream programs differ enough to warrant wider pooling
 
     members:
       - name: TGFb_50_CAF_act
@@ -106,7 +108,7 @@ groups:
 
     between_member_sd:
       distribution: half_normal
-      sigma: 0.4  # wider — different cell types
+      sigma: 0.7  # loosened from 0.4 — different cell types with different TGFbRII expression
 
     members:
       - name: TGFb_50
@@ -186,3 +188,30 @@ groups:
 
       - name: k_CXCL12_sec_cancer
         units: nanomolarity*liter/(cell*day)
+
+cascade_cuts:
+  - parameter: IL1_50
+    upstream:
+      - IL1_50_CXCL8_ciminieri2023
+      - IL1_50_IL6_ciminieri2023
+    reason: >
+      Direct dose-response Hill fit cleanly constrains IL1_50 and n_IL1
+      via NUTS. The Biffi ODE only sees IL1_50 through a nested Hill
+      with TGFb antagonism — weak and confounded. Cutting this bridge
+      also frees n_IL1 from NPE approximation.
+
+  - parameter: k_iCAF_to_myCAF
+    upstream:
+      - k_myCAF_to_iCAF
+    reason: >
+      Zhang2025 steady-state iCAF fractions under 3 conditions directly
+      measure the forward/reverse interconversion ratio.
+
+  - parameter: k_PSC_to_myCAF
+    upstream:
+      - TGFb_50_CAF_act_bachem1992
+      - k_psc_activation_myCAF_bachem1993
+      - psc_activation_myCAF_biffi2019
+    reason: >
+      Time-course activation experiments are primary evidence for this
+      rate. Huang2022 branching ratio is a downstream consumer.

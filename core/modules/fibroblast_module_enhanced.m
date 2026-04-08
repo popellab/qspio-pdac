@@ -136,9 +136,9 @@ p = addparameter(model,'k_col_deg',params.k_col_deg.Value,'ValueUnits',params.k_
 p.UserData.Source = params.k_col_deg.Notes;
     p.UserData.derivedFrom = params.k_col_deg.derivedFrom;
 
-p = addparameter(model,'k_MMP_M1',params.k_MMP_M1.Value,'ValueUnits',params.k_MMP_M1.Units, 'Notes', 'M1 macrophage MMP-mediated collagen degradation');
-p.UserData.Source = params.k_MMP_M1.Notes;
-    p.UserData.derivedFrom = params.k_MMP_M1.derivedFrom;
+p = addparameter(model,'k_MMP_M2',params.k_MMP_M2.Value,'ValueUnits',params.k_MMP_M2.Units, 'Notes', 'M2 macrophage MMP-mediated collagen degradation');
+p.UserData.Source = params.k_MMP_M2.Notes;
+    p.UserData.derivedFrom = params.k_MMP_M2.derivedFrom;
 
 p = addparameter(model,'rho_collagen',params.rho_collagen.Value,'ValueUnits',params.rho_collagen.Units, 'Notes', 'Collagen packing density (material constant)');
 p.UserData.Source = params.rho_collagen.Notes;
@@ -530,10 +530,10 @@ reaction = addreaction(model,'null -> V_T.collagen');
     set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
     set(reaction,'Notes','Collagen secretion by myCAFs (f_col_basal + (1-f_col_basal)*H_TGFb_col)');
 
-% Collagen degradation (constitutive + M1 macrophage MMP-dependent)
+% Collagen degradation (constitutive + M2 macrophage MMP-dependent)
 reaction = addreaction(model,'V_T.collagen -> null');
-    set(reaction,'ReactionRate','(k_col_deg + k_MMP_M1 * V_T.Mac_M1 / V_T) * V_T.collagen');
-    set(reaction,'Notes','Collagen degradation: constitutive turnover + M1 macrophage MMP activity');
+    set(reaction,'ReactionRate','(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T) * V_T.collagen');
+    set(reaction,'Notes','Collagen degradation: constitutive turnover + M2 macrophage MMP activity');
 
 % PDGF dynamics removed (species not modeled, see DEVLOG 2026-03-20)
 

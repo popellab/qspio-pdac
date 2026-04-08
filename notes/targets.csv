@@ -1,36 +1,39 @@
 target_id,parameters,cancer_type,notes
-k_Treg_death,k_Treg_death,PDAC,Treg death rate in tumor. Annexin V / Ki67 turnover assays.
-q_nCD8_LN_in,q_nCD8_LN_in,PDAC,Naive CD8 trafficking into lymph node.
-q_nCD8_P_out,q_nCD8_P_out,PDAC,Naive CD8 egress from peripheral blood.
-k_MMP_M1,k_MMP_M1,PDAC,M1 macrophage MMP-driven collagen degradation rate.
-k_cell_clear,k_cell_clear,PDAC,Dead cell clearance (efferocytosis) rate.
-rho_Treg_max,rho_Treg_max,PDAC,Max Treg density in tumor. mIHC FoxP3+ counts.
-k_vas_growth,k_vas_growth,PDAC,VEGF-driven angiogenesis rate.
-k_T_activation_per_APC,k_T_activation_per_APC,PDAC,T cell activation rate per mature APC encounter.
-n_CD4_clones,n_CD4_clones,PDAC,Self-antigen CD4 clone diversity. TCR repertoire sequencing.
-k_CD8_exh_death,k_CD8_exh_death,PDAC,Exhausted CD8 T cell death rate.
-k_nCD8_death,"k_nCD8_death,k_Treg_death",PDAC,Naive CD8 death rate.
-k_Th_pro_tumor,k_Th_pro_tumor,PDAC,Tumor-local Th proliferation rate. Ki67+ in CD4+FoxP3- T cells.
-k_PSC_to_apCAF,k_PSC_to_apCAF,PDAC,PSC to apCAF activation rate.
-k_Treg_pro_tumor,k_Treg_pro_tumor,PDAC,Tumor-local Treg proliferation. Ki67+ Tregs in PDAC TME.
-n_T_expansion_burst,n_T_expansion_burst,PDAC,Clonal expansion burst size. CFSE dilution or barcode tracking.
-k_CAF_encounter,k_CAF_encounter,PDAC,CAF-T cell encounter rate.
-k_IL2_sec,k_IL2_sec,PDAC,T cell IL-2 secretion. WARNING: diversity scaling artifact — may need structural fix first.
-IL10_50,IL10_50,PDAC,IL-10 EC50 for immunosuppression.
-CD28_CD8X_50,CD28_CD8X_50,PDAC,CD28 surface density EC50 for CD8 co-stimulation.
-k_vas_Csec,k_vas_Csec,PDAC,Cancer cell VEGF secretion rate.
-k_IL10_sec,k_IL10_sec,PDAC,IL-10 secretion rate by Tregs/M2.
-k_CXCL12_sec_cancer,k_CXCL12_sec_cancer,PDAC,Cancer cell CXCL12 secretion.
-VEGF_50,VEGF_50,PDAC,VEGF EC50 for angiogenesis.
 k_TGFb_sec_myCAF,k_TGFb_sec_myCAF,PDAC,myCAF TGFb secretion rate.
-k_col_myCAF_sec,k_col_myCAF_sec,PDAC,myCAF collagen secretion rate.
-ArgI_50_Treg,ArgI_50_Treg,PDAC,Arginase I EC50 for Treg immunosuppression.
-k_qpsc_death,k_qpsc_death,PDAC,Quiescent PSC death rate.
-k_iCAF_death,k_iCAF_death,PDAC,iCAF death rate.
-k_apCAF_death,k_apCAF_death,PDAC,apCAF death rate.
+k_col_myCAF_sec,k_col_myCAF_sec,PDAC,"myCAF collagen secretion rate (mg/cell/day). Rate law: k * myCAF * (f_col_basal + (1-f_col_basal)*H_TGFb). Search for: collagen secretion per fibroblast or PSC (hydroxyproline assay, Sircol assay), pancreatic stellate cell collagen production rates in vitro, TGFb-stimulated vs basal collagen output per cell, 3D gel contraction assays with collagen quantification."
+ArgI_50_Treg,ArgI_50_Treg,PDAC,"Two-step submodel: ArgI depletes arginine (Michaelis-Menten Km ~2-5 mM), then low arginine suppresses T cell proliferation. Compose: [Arg] = [Arg]_basal / (1 + ArgI/Km_ArgI), then suppression = 1 - [Arg]/([Arg]+Arg_50_Tcell). Use Km_ArgI and Arg_50_Tcell as nuisance params. Search for: (1) L-arginine concentration vs T cell proliferation dose-response (Rodriguez2007, VandeVelde2017 have this); (2) arginase-1 Km for L-arginine (textbook enzymology, ~2-5 mM). The QSP ArgI_50_Treg emerges as an effective EC50 from composing both steps."
 IL6_50_MDSC,IL6_50_MDSC,PDAC,IL-6 EC50 for MDSC expansion.
 IL6_50_iCAF,IL6_50_iCAF,PDAC,IL-6 EC50 for iCAF autocrine maintenance.
 TGFb_50_col_sec,TGFb_50_col_sec,PDAC,TGFb EC50 for collagen secretion.
 TGFb_50,TGFb_50,PDAC,TGFb EC50 for immune suppression.
 TGFb_50_Teff,TGFb_50_Teff,PDAC,TGFb EC50 for effector T cell suppression.
 TGFb_50_NK,TGFb_50_NK,PDAC,TGFb EC50 for NK cell suppression.
+q_Treg_T_in,q_Treg_T_in,PDAC,"Treg infiltration rate into tumor. Rate law: q_Treg_T_in * Treg_C * V_T. Treg homing/extravasation kinetics. RERUN: Search for in vivo Treg trafficking kinetics into solid tumors (especially PDAC) using adoptive transfer of labeled Tregs or intravital imaging—terms like ""regulatory T cell homing kinetics tumor"", ""Treg trafficking rate pancreatic cancer"", and ""serial biopsy Treg infiltration"". Also look for models that separately quantify proliferation vs influx of Tregs (e.g., using Ki-67 plus BrdU/EdU) to indirectly infer chemokine-independent entry rates."
+k_CD8_basal_exh,k_CD8_basal_exh,PDAC,Constitutive CD8 exhaustion from chronic TCR stimulation. Independent of Treg or tumor PD-L1.
+k_C_CD8_exh,k_C_CD8_exh,PDAC,Tumor PD-L1-driven CD8 exhaustion rate. Rate law: k * C_total * CD8 * H_PD1. PD-L1 density on cancer cells.
+k_myCAF_to_iCAF,"k_myCAF_to_iCAF,k_iCAF_to_myCAF",PDAC,Joint: bidirectional CAF interconversion rates. IL-1/TGFb-regulated plasticity between iCAF and myCAF states.
+k_stroma_support,k_stroma_support,PDAC,Per-CAF contribution to cancer carrying capacity. Rate law: f_stroma_max * C_total where f_stroma_max depends on total CAFs.
+k_mAPC_death,k_mAPC_death,PDAC,Mature dendritic cell death rate (1/day). Higher than immature APC; determines antigen presentation duration in LN.
+k_IL2_cons,k_IL2_cons,PDAC,IL-2 consumption rate by T cells. Rate law: k_IL2_cons * (aCD8 + Treg) * IL2. Joint with k_IL2_sec for IL-2 dynamics.
+k_C1_death,k_C1_death,PDAC,"Baseline cancer cell death rate (non-immune). Low value ~0.001/day; determines intrinsic tumor doubling time. RERUN: Search for PDAC-specific measurements of spontaneous apoptosis or basal apoptotic rate, e.g., ""pancreatic ductal adenocarcinoma basal apoptosis"", ""M30 Apoptosense PDAC"", ""TUNEL Ki-67 PDAC quantitative"", and ""apoptotic index pancreatic cancer"" where both proliferation and apoptosis are quantified and can be related to tumor growth; also consider xenograft or organoid systems with time-resolved viability and caspase activation under control conditions."
+k_APC_death,k_APC_death,PDAC,Immature DC death rate. Determines steady-state DC density in tumor and LN.
+k_vas_decay,k_vas_decay,PDAC,"Vascular regression/decay rate (1/day). Rate law: -k_vas_decay * K. Counterbalances k_vas_growth for steady-state vessel density. Search for: tumor vessel regression rates after anti-VEGF, microvessel density half-life in untreated tumors, vascular pruning kinetics in PDAC or xenograft models, vessel dropout rates from intravital imaging."
+k_Treg_CD8_exh,k_Treg_CD8_exh,PDAC,Treg-mediated CD8 exhaustion. Rate law: k * Treg * CD8 * H_IL10. Saturates with IL-10 and Treg:CD8 ratio.
+APC0_cDC2_T,APC0_cDC2_T,PDAC,Homeostatic cDC2 density in tumor. Set from tissue DC subset frequencies by mIHC or flow.
+f_IL6_iCAF,f_IL6_iCAF,PDAC,IL-6 autocrine fold-enhancement of iCAF proliferation at saturation. Constrained by iCAF density.
+k_APC_mat_cDC1,k_APC_mat_cDC1,PDAC,cDC1 maturation rate. DAMP/IL-12-driven. Controls cross-presentation efficiency for CD8 priming.
+K_M1_phago,K_M1_phago,PDAC,Half-maximal cancer cell density for M1 phagocytosis. Hill function in M1 killing term.
+k_APC_mig,k_APC_mig,PDAC,DC migration rate from tumor to draining LN. Rate law: k * mcDC * H_pore_APC. Key for adaptive priming.
+k_stiff_CD8_exh,k_stiff_CD8_exh,PDAC,Stiffness-driven CD8 exhaustion coefficient. Mechanotransduction via ECM rigidity sensing.
+VEGF_norm_50,VEGF_norm_50,PDAC,VEGF EC50 for vascular normalization. Controls transition from abnormal to functional vasculature.
+k_TGFb_Tsec,k_TGFb_Tsec,PDAC,T cell TGFb secretion rate. Contributes to immunosuppressive cytokine milieu.
+phi_col_50_Kmax,phi_col_50_Kmax,PDAC,Collagen volume fraction at half-maximal growth suppression. Encodes stroma barrier effect on tumor expansion.
+IL10_50_NK,IL10_50_NK,PDAC,IL-10 EC50 for NK cell suppression. Hill function modulating NK cytotoxicity.
+IFNg_50,IFNg_50,PDAC,IFNg EC50 for macrophage M1 polarization. Hill function in M1/M2 balance.
+IL12_50,IL12_50,PDAC,IL-12 EC50 for DC maturation and T cell activation. Hill function in APC maturation.
+CXCL12_50_Texcl,CXCL12_50_Texcl,PDAC,CXCL12 EC50 for T cell exclusion from tumor. Critical for immune desert phenotype.
+k_IL12_sec,k_IL12_sec,PDAC,IL-12 secretion rate by mature cDC1. Rate law: k * mcDC1. Key driver of Th1/CTL responses.
+IL1_50,IL1_50,PDAC,IL-1 EC50 for iCAF induction. Effective EC50 includes TGFb antagonism: IL1/(IL1_50*(1+TGFb/TGFb_50_IL1R1)+IL1).
+k_CCL2_sec,k_CCL2_sec,PDAC,CCL2 secretion rate by cancer cells. Drives monocyte/macrophage recruitment to tumor.
+k_nTreg_death,k_nTreg_death,PDAC,Naive Treg death rate. Slower than effector Treg. Partial pooling with k_nCD8_death via naive_T_death_rates group.
+k_apCAF_prolif,k_apCAF_prolif,PDAC,apCAF proliferation rate. Lower than iCAF/myCAF. Partial pooling via CAF_prolif_rates group.

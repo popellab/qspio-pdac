@@ -45,7 +45,7 @@ from sbi.neural_nets import posterior_nn
 from sbi.utils import MultipleIndependent
 
 from qsp_hpc import QSPSimulator
-from qsp_sbi.inference import (
+from qsp_inference.inference import (
     get_observed_data,
     sbi_recovery,
     sbi_z_score_contraction,
@@ -53,8 +53,8 @@ from qsp_sbi.inference import (
     sbi_posterior_predictive_coverage,
     save_diagnostics,
 )
-from qsp_sbi.inference.data_processing import _filter_nans
-from qsp_sbi.inference.gaussian_copula_transform import (
+from qsp_inference.inference.data_processing import _filter_nans
+from qsp_inference.inference.gaussian_copula_transform import (
     compute_quantiles_from_array,
     transform_to_normal_from_array,
 )

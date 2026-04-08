@@ -43,7 +43,7 @@ from sklearn.model_selection import cross_val_score
 from sbi.utils import RestrictionEstimator
 
 from qsp_hpc import QSPSimulator
-from qsp_sbi.priors import load_prior
+from qsp_inference.priors import load_prior
 
 # ============================================================================
 # CONFIGURATION
