@@ -168,12 +168,20 @@ def _cross_model_summary(cross_entry: dict) -> str:
 
 
 
-def load_compare_results(cache_dir: Path) -> dict:
+def load_compare_results(cache_dir: Path, priors: dict | None = None) -> dict:
     """Build compare_results directly from component cache files.
 
-    This is the single source of truth — no intermediate YAML that can
-    go stale. Aggregates fits, diagnostics, and PPC across all components.
+    All statistics (sigma, contraction, z_score, median, cv) are computed
+    from raw posterior samples — no parametric fits involved. This avoids
+    pathological values (inf sigma, -inf contraction) from failed fits.
+
+    Args:
+        cache_dir: Path to .compare_cache/ directory.
+        priors: Prior dict from load_priors(). Needed for contraction and
+            z_score computation. If None, contraction/z_score are omitted.
     """
+    import numpy as np
+
     if not cache_dir.exists():
         raise FileNotFoundError(
             f"{cache_dir} not found. Run inference first:\n"
@@ -193,7 +201,7 @@ def load_compare_results(cache_dir: Path) -> dict:
         except (json.JSONDecodeError, OSError):
             continue
 
-        fits = data.get("fits", {})
+        samples = data.get("samples", {})
         diag = data.get("diag", {})
         per_param = diag.get("per_param", {})
 
@@ -203,33 +211,49 @@ def load_compare_results(cache_dir: Path) -> dict:
         if "ppc_observables" in diag:
             ppc_observables.extend(diag["ppc_observables"])
 
-        for pname, fit in fits.items():
+        for pname, samps in samples.items():
+            arr = np.array(samps, dtype=float)
+            pos = arr[arr > 0]
+            if len(pos) < 10:
+                continue
+
+            # All stats from raw samples
+            median = float(np.median(pos))
+            log_samps = np.log(pos)
+            post_sigma = float(np.std(log_samps))
+            post_mu = float(np.mean(log_samps))
+            mean = float(np.mean(pos))
+            cv = float(np.std(pos) / mean) if mean > 0 else None
+
+            # Contraction and z_score require prior info
+            contraction = None
+            z_score = None
+            if priors and pname in priors:
+                prior_sigma = priors[pname]["sigma"]
+                prior_mu = priors[pname]["mu"]
+                if prior_sigma > 0:
+                    contraction = 1.0 - (post_sigma / prior_sigma) ** 2
+                    z_score = abs(post_mu - prior_mu) / prior_sigma
+
             pp = per_param.get(pname, {})
-            # Use per_param contraction (from raw sample SD) — more reliable
-            # than parametric fit contraction which can produce inf when the
-            # fit distribution has unbounded variance.
-            # Keep fit.sigma for the sigma column (parametric estimate).
             entry = {
                 "joint": {
-                    "median": fit.get("median"),
-                    "sigma": fit.get("sigma"),
-                    "cv": fit.get("cv"),
-                    "contraction": pp.get("contraction"),
-                    "z_score": pp.get("z_score"),
-                    "distribution": fit.get("dist"),
+                    "median": median,
+                    "sigma": post_sigma,
+                    "cv": cv,
+                    "contraction": contraction,
+                    "z_score": z_score,
                 },
                 "mcmc_diagnostics": {
                     "n_eff": pp.get("n_eff"),
                     "r_hat": pp.get("r_hat"),
                 },
             }
-            # Flags
+
             flags = []
-            contr = entry["joint"]["contraction"]
-            if contr is not None and contr < 0.1:
+            if contraction is not None and contraction < 0.1:
                 flags.append("weak_contraction")
-            z = entry["joint"]["z_score"]
-            if z is not None and z > 2:
+            if z_score is not None and z_score > 2:
                 flags.append("high_z_score")
             if flags:
                 entry["flags"] = flags
@@ -291,12 +315,14 @@ def load_posterior_summary(path: Path) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def load_component_diagnostics(cache_dir: Path) -> list[dict] | None:
+def load_component_diagnostics(cache_dir: Path, priors: dict | None = None) -> list[dict] | None:
     """Load per-component diagnostics from cache files.
 
-    Returns list of dicts, each with: params, num_divergences, ppc_n_covered,
-    ppc_n_total, per_param, method (inferred from n_eff uniformity).
+    All per-parameter stats (sigma, contraction) computed from raw posterior
+    samples, not parametric fits.
     """
+    import numpy as np
+
     if not cache_dir.exists():
         return None
     components = []
@@ -307,15 +333,42 @@ def load_component_diagnostics(cache_dir: Path) -> list[dict] | None:
         except (json.JSONDecodeError, OSError):
             continue
         diag = data.get("diag", {})
-        params = sorted(data.get("fits", {}).keys())
+        samples = data.get("samples", {})
+        params = sorted(samples.keys())
+        if not params:
+            params = sorted(data.get("fits", {}).keys())
         if not params:
             continue
         per_param = diag.get("per_param", {})
-        # Detect method: NPE caches include 'method' key; fall back to n_eff heuristic
+        # Detect method
         method = (diag.get("method") or "").upper()
         if not method:
             n_effs = [v.get("n_eff", 0) for v in per_param.values() if v.get("n_eff")]
             method = "NPE" if (len(set(n_effs)) <= 1 and len(n_effs) > 1) else "NUTS"
+
+        # Compute sample-based stats per parameter
+        sample_stats = {}
+        for pname in params:
+            samps = samples.get(pname)
+            if not samps:
+                continue
+            arr = np.array(samps, dtype=float)
+            pos = arr[arr > 0]
+            if len(pos) < 10:
+                continue
+            log_samps = np.log(pos)
+            post_sigma = float(np.std(log_samps))
+            post_mu = float(np.mean(log_samps))
+            contraction = None
+            if priors and pname in priors:
+                prior_sigma = priors[pname]["sigma"]
+                if prior_sigma > 0:
+                    contraction = 1.0 - (post_sigma / prior_sigma) ** 2
+            sample_stats[pname] = {
+                "sigma": post_sigma,
+                "contraction": contraction,
+            }
+
         components.append({
             "params": params,
             "num_divergences": diag.get("num_divergences", 0),
@@ -324,7 +377,7 @@ def load_component_diagnostics(cache_dir: Path) -> list[dict] | None:
             "per_param": per_param,
             "method": method,
             "sbc": diag.get("sbc", {}),
-            "fits": data.get("fits", {}),
+            "sample_stats": sample_stats,
         })
     return components if components else None
 
@@ -898,8 +951,9 @@ def _section_component_diagnostics(comp_diags):
             sbc = c.get("sbc", {})
             if any(not v.get("calibrated", True) for v in sbc.values()):
                 return True
+            ss = c.get("sample_stats", {})
             if any(v.get("sigma") and (v["sigma"] > 5 or v.get("contraction", 0) < -1)
-                   for v in c.get("fits", {}).values()):
+                   for v in ss.values()):
                 return True
         return False
 
@@ -972,19 +1026,19 @@ def _section_component_diagnostics(comp_diags):
                             lines.append(f"| `{pname}` | {issue} | {ks_p:.2e} |")
                         lines.append("")
 
-                # Posterior explosions
-                fits = c.get("fits", {})
+                # Posterior explosions (from sample-based stats)
+                ss = c.get("sample_stats", {})
                 explosions = {
-                    k: v for k, v in fits.items()
+                    k: v for k, v in ss.items()
                     if v.get("sigma") and (v["sigma"] > 5 or v.get("contraction", 0) < -1)
                 }
                 if explosions:
                     lines.append("Posterior explosions:\n")
                     lines.append("| Parameter | Sigma | Contraction |")
                     lines.append("|-----------|------:|:-----------:|")
-                    for pname, fit in sorted(explosions.items(), key=lambda x: -abs(x[1].get("sigma", 0))):
-                        sigma = fit.get("sigma", "?")
-                        contr = fit.get("contraction", 0)
+                    for pname, stats in sorted(explosions.items(), key=lambda x: -abs(x[1].get("sigma", 0))):
+                        sigma = stats.get("sigma", "?")
+                        contr = stats.get("contraction", 0)
                         s_str = f"{sigma:.2g}" if isinstance(sigma, (int, float)) else str(sigma)
                         c_str = f"{contr:.0%}" if isinstance(contr, (int, float)) else str(contr)
                         lines.append(f"| `{pname}` | {s_str} | {c_str} |")
@@ -1072,14 +1126,14 @@ def main():
     groups = load_parameter_groups(PARAM_GROUPS)
     prcc = load_prcc(PRCC_CSV)
     cross_model = load_cross_model(CROSS_MODEL_CSV)
-    compare_results = load_compare_results(COMPARE_CACHE)
+    compare_results = load_compare_results(COMPARE_CACHE, priors=priors)
     sbi_runs = find_sbi_posteriors(SBI_DIR)
 
     joint_samples = load_joint_samples(COMPARE_CACHE)
     if joint_samples:
         print(f"Loaded joint samples for {len(joint_samples)} parameters")
 
-    comp_diags = load_component_diagnostics(COMPARE_CACHE)
+    comp_diags = load_component_diagnostics(COMPARE_CACHE, priors=priors)
     if comp_diags:
         print(f"Loaded diagnostics for {len(comp_diags)} components")
 
