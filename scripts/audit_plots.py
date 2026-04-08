@@ -320,7 +320,15 @@ def plot_inference_dag(
                         )
 
     # ── Render all components by stage ──
+    # Sort so cascade-involved components render last within each stage.
+    # In LR layout, later-declared nodes go lower — placing cascade
+    # components near the boundary with the next stage, shortening the
+    # cross-stage cascade edges.
     for sx, stage_cis in enumerate(stages):
+        independent = [ci for ci in stage_cis if ci not in cascade_involved]
+        involved = [ci for ci in stage_cis if ci in cascade_involved]
+        ordered_cis = independent + involved
+
         with dot.subgraph(name=f"cluster_stage{sx}") as stage_sg:
             stage_sg.attr(
                 label=f"Stage {sx}",
@@ -335,13 +343,40 @@ def plot_inference_dag(
             stage_sg.node(f"_anchor_{sx}", label="", shape="point",
                           width="0", height="0", style="invis")
 
-            for ci in stage_cis:
+            for ci in ordered_cis:
                 _render_comp(stage_sg, ci)
 
-    # ── Invisible anchor chain to force TB stage ordering ──
+            # Invisible chain from last independent → first cascade-involved
+            # to keep them vertically adjacent (minimizes cascade edge length)
+            if independent and involved:
+                last_indep = independent[-1]
+                first_involved = involved[0]
+                # Pick representative nodes from each
+                last_p = sorted(active[last_indep]["params"])[0]
+                first_p = sorted(active[first_involved]["params"])[0]
+                stage_sg.edge(
+                    _param_node_id(last_indep, last_p),
+                    _param_node_id(first_involved, first_p),
+                    style="invis", weight="10",
+                )
+
+    # ── Invisible anchor chain to force stage ordering ──
     for sx in range(len(stages) - 1):
         dot.edge(f"_anchor_{sx}", f"_anchor_{sx + 1}",
                  style="invis", weight="100")
+
+    # ── Invisible alignment edges to pull cascade nodes toward stage boundaries ──
+    # For each cascade edge, add a high-weight invisible edge between the
+    # upstream param node and the downstream param node. dot uses edge weight
+    # to minimize vertical distance, pulling connected nodes together.
+    for param_name, edge_info in cascade_edges.items():
+        uci = edge_info["upstream_comp"]
+        for dci in edge_info["downstream_comps"]:
+            dot.edge(
+                _param_node_id(uci, param_name),
+                _param_node_id(dci, param_name),
+                style="invis", weight="50",
+            )
 
     # ── Cascade edges (red, bold) — skip if no downstream ──
     for param_name, edge_info in cascade_edges.items():
