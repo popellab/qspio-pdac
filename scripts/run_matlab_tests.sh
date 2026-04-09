@@ -26,53 +26,47 @@ TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "Running MATLAB tests at commit ${COMMIT_SHA:0:8}..."
 echo ""
 
-# Run matlab-marked tests, capture JSON report
-REPORT_FILE="$(mktemp)"
-"$VENV/pytest" tests/ -m matlab -v --tb=short \
-    --json-report --json-report-file="$REPORT_FILE" 2>&1 || true
+# Run matlab-marked tests, capture output
+OUTPUT=$("$VENV/pytest" tests/ -m matlab -v --tb=short 2>&1) || true
+echo "$OUTPUT"
 
-# Parse results — fall back to pytest exit code if no json-report plugin
-if [ -f "$REPORT_FILE" ] && python3 -c "import json; json.load(open('$REPORT_FILE'))" 2>/dev/null; then
-    PASSED=$(python3 -c "import json; r=json.load(open('$REPORT_FILE')); print(r['summary'].get('passed', 0))")
-    FAILED=$(python3 -c "import json; r=json.load(open('$REPORT_FILE')); print(r['summary'].get('failed', 0))")
-    SKIPPED=$(python3 -c "import json; r=json.load(open('$REPORT_FILE')); print(r['summary'].get('skipped', 0))")
-    ERRORS=$(python3 -c "import json; r=json.load(open('$REPORT_FILE')); print(r['summary'].get('error', 0))")
-else
-    # No json-report plugin — run again and parse output
-    OUTPUT=$("$VENV/pytest" tests/ -m matlab -v --tb=no 2>&1 || true)
-    PASSED=$(echo "$OUTPUT" | grep -oP '\d+ passed' | grep -oP '\d+' || echo 0)
-    FAILED=$(echo "$OUTPUT" | grep -oP '\d+ failed' | grep -oP '\d+' || echo 0)
-    SKIPPED=$(echo "$OUTPUT" | grep -oP '\d+ skipped' | grep -oP '\d+' || echo 0)
-    ERRORS=0
-fi
+# Parse results with Python (portable, no grep -P)
+"$VENV/python" - "$OUTPUT" "$COMMIT_SHA" "$TIMESTAMP" "$RECEIPT" <<'PYEOF'
+import json, re, sys
 
-rm -f "$REPORT_FILE"
+output = sys.argv[1]
+commit_sha = sys.argv[2]
+timestamp = sys.argv[3]
+receipt_path = sys.argv[4]
 
-# Write receipt
-python3 -c "
-import json
+def extract_count(pattern, text):
+    m = re.search(pattern, text)
+    return int(m.group(1)) if m else 0
+
+passed = extract_count(r'(\d+) passed', output)
+failed = extract_count(r'(\d+) failed', output)
+skipped = extract_count(r'(\d+) skipped', output)
+errors = extract_count(r'(\d+) error', output)
+
 receipt = {
-    'commit_sha': '$COMMIT_SHA',
-    'timestamp': '$TIMESTAMP',
-    'tests_passed': int('$PASSED'),
-    'tests_failed': int('$FAILED'),
-    'tests_skipped': int('$SKIPPED'),
-    'tests_errored': int('$ERRORS'),
+    'commit_sha': commit_sha,
+    'timestamp': timestamp,
+    'tests_passed': passed,
+    'tests_failed': failed,
+    'tests_skipped': skipped,
+    'tests_errored': errors,
 }
-with open('$RECEIPT', 'w') as f:
+with open(receipt_path, 'w') as f:
     json.dump(receipt, f, indent=2)
     f.write('\n')
-"
 
-echo ""
-echo "Receipt written to .matlab_test_receipt.json"
-echo "  Commit:  ${COMMIT_SHA:0:8}"
-echo "  Passed:  $PASSED"
-echo "  Failed:  $FAILED"
-echo "  Skipped: $SKIPPED"
+print(f'\nReceipt written to .matlab_test_receipt.json')
+print(f'  Commit:  {commit_sha[:8]}')
+print(f'  Passed:  {passed}')
+print(f'  Failed:  {failed}')
+print(f'  Skipped: {skipped}')
 
-if [ "$FAILED" -gt 0 ] || [ "$ERRORS" -gt 0 ]; then
-    echo ""
-    echo "MATLAB tests had failures — fix before merging."
-    exit 1
-fi
+if failed > 0 or errors > 0:
+    print('\nMATLAB tests had failures — fix before merging.')
+    sys.exit(1)
+PYEOF
