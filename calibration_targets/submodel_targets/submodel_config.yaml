@@ -215,3 +215,11 @@ cascade_cuts:
     reason: >
       Time-course activation experiments are primary evidence for this
       rate. Huang2022 branching ratio is a downstream consumer.
+
+component_overrides:
+  - target_id: k_CD8_basal_exh
+    inference_method: nuts
+    reason: >
+      2-param linear ODE with 4 data points is trivial for NUTS but
+      NPE struggles (biased SBC, 0% PPC). Forcing NUTS via JAX
+      autodiff of the ODE is more reliable for small components.

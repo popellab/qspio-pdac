@@ -33,7 +33,7 @@ def main():
     # ── Load everything ──
     print("Loading targets...")
     csv_priors = load_priors_from_csv(PRIORS_CSV)
-    groups_config = load_parameter_groups(SUBMODEL_DIR / "parameter_groups.yaml")
+    groups_config = load_parameter_groups(SUBMODEL_DIR / "submodel_config.yaml")
 
     targets = []
     for yf in sorted(SUBMODEL_DIR.glob("*_deriv*.yaml")):

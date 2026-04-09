@@ -18,7 +18,7 @@ def find_ode_component():
     from maple.core.calibration.parameter_groups import load_parameter_groups
     from maple.core.calibration.submodel_target import SubmodelTarget
 
-    groups_config = load_parameter_groups(SUBMODEL_DIR / "parameter_groups.yaml")
+    groups_config = load_parameter_groups(SUBMODEL_DIR / "submodel_config.yaml")
     group_edges = defaultdict(set)
     if groups_config:
         for g in groups_config.groups:
