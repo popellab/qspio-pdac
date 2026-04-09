@@ -44,9 +44,23 @@ jobs:
             print('ERROR: No MATLAB test receipt found.')
             print('Run ./scripts/run_matlab_tests.sh locally and commit the receipt.')
             sys.exit(1)
-        head = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
-        if receipt.get('commit_sha') != head:
-            print(f'ERROR: MATLAB test receipt is for commit {receipt[\"commit_sha\"][:8]}, but HEAD is {head[:8]}.')
+        receipt_sha = receipt.get('commit_sha', '')
+        # Check that the receipt SHA is an ancestor of HEAD (the receipt commit
+        # itself changes the SHA, so exact match is impossible)
+        rc = subprocess.call(['git', 'merge-base', '--is-ancestor', receipt_sha, 'HEAD'])
+        if rc != 0:
+            print(f'ERROR: Receipt SHA {receipt_sha[:8]} is not an ancestor of HEAD.')
+            print('Re-run ./scripts/run_matlab_tests.sh and commit the updated receipt.')
+            sys.exit(1)
+        # Check that only the receipt file changed since the tested commit
+        changed = subprocess.check_output(
+            ['git', 'diff', '--name-only', receipt_sha, 'HEAD']
+        ).decode().strip().split('\n')
+        changed = [f for f in changed if f and f != '.matlab_test_receipt.json']
+        if changed:
+            print(f'ERROR: Files changed since receipt commit {receipt_sha[:8]}:')
+            for f in changed:
+                print(f'  {f}')
             print('Re-run ./scripts/run_matlab_tests.sh and commit the updated receipt.')
             sys.exit(1)
         passed = receipt.get('tests_passed', 0)
