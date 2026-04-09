@@ -355,26 +355,32 @@ calibration:
       distribution: lognormal
       mu: 0.2
       sigma: 0.5
+  - name: n_IL6_M2
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.0
+      sigma: 0.5
   forward_model:
     type: algebraic
-    formula: arginase = baseline + (max - baseline) * IL6_nM / (EC50 + IL6_nM)
+    formula: arginase = baseline + (max - baseline) * IL6_nM^n / (EC50^n + IL6_nM^n)
     data_rationale: 'Five-point IL-6 dose-response on arginase activity in IL-4+IL-13-treated
-
-      BMDMs. The sigmoidal curve directly constrains the EC50 for IL-6 enhancement
-
-      of M2 macrophage polarization.
-
+      BMDMs. The steep transition between 0.1 and 1 ng/mL (0.287 to 0.703)
+      requires a Hill coefficient n > 1 to capture the threshold-like response.
+      The sigmoidal curve constrains EC50, and the Hill coefficient absorbs
+      the steepness of the dose-response.
       '
-    submodel_rationale: "The QSP model uses H_IL6_M2 = IL6/(IL6_50_M2 + IL6) as one of three\nOR-gate factors in M1->M2 polarization:\n\
+    submodel_rationale: "The QSP model uses H_IL6_M2 = IL6/(IL6_50_M2 + IL6) (n=1) as one of three\nOR-gate factors in M1->M2 polarization:\n\
       \  rate = k_M2_pol * Mac_M1 * (1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6_M2))\nThe in vitro arginase readout at fixed IL-4+IL-13\
-      \ with varying IL-6 directly\nprobes the IL-6 Hill function component. The baseline (arginase without IL-6)\ncaptures\
-      \ the IL-4+IL-13-driven polarization; the IL-6 enhancement maps to\n(max - baseline) * H_IL6_M2.\n"
+      \ with varying IL-6 directly\nprobes the IL-6 Hill function component. The nuisance Hill coefficient\nn_IL6_M2 absorbs\
+      \ the steepness difference between the in vitro dose-response\nand the n=1 QSP model; EC50 remains the primary constrained parameter.\n"
     code: "def compute(params, inputs):\n    import numpy as np\n    ec50 = params['IL6_50_M2']\n    baseline = params['baseline_arginase']\n\
-      \    maximum = params['max_arginase']\n    mw = inputs['IL6_MW_Da']\n    doses = {\n        'dose_0': inputs['IL6_dose_0'],\n\
-      \        'dose_001': inputs['IL6_dose_001'],\n        'dose_01': inputs['IL6_dose_01'],\n        'dose_1': inputs['IL6_dose_1'],\n\
-      \        'dose_10': inputs['IL6_dose_10'],\n    }\n    results = {}\n    for key, d_ng in doses.items():\n        d_nM\
-      \ = d_ng / mw * 1e6\n        h = d_nM / (ec50 + d_nM) if d_nM > 0 else 0.0\n        results[key] = baseline + (maximum\
-      \ - baseline) * h\n    return results\n"
+      \    maximum = params['max_arginase']\n    n = params['n_IL6_M2']\n    mw = inputs['IL6_MW_Da']\n    doses = {\n        'dose_0':\
+      \ inputs['IL6_dose_0'],\n        'dose_001': inputs['IL6_dose_001'],\n        'dose_01': inputs['IL6_dose_01'],\n       \
+      \ 'dose_1': inputs['IL6_dose_1'],\n        'dose_10': inputs['IL6_dose_10'],\n    }\n    results = {}\n    for key, d_ng\
+      \ in doses.items():\n        d_nM = d_ng / mw * 1e6\n        h = d_nM**n / (ec50**n + d_nM**n) if d_nM > 0 else 0.0\n\
+      \        results[key] = baseline + (maximum - baseline) * h\n    return results\n"
   error_model:
   - name: arginase_at_0
     units: dimensionless

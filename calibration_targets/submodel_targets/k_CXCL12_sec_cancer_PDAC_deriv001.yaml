@@ -88,27 +88,26 @@ calibration:
   - name: k_CXCL12_sec_cancer
     units: nanomolarity*liter/(cell*day)
     nuisance: false
+  - name: k_CXCL12_deg
+    units: 1/day
   forward_model:
     data_rationale: Xu2015 measured CXCL12 accumulation in conditioned medium from
       MiaPaCa-2 pancreatic cancer cells over a fixed 72 h incubation using ELISA.
-      Over this time frame in static culture, CXCL12 dynamics are well-approximated
-      as linear accumulation driven by a constant per-cell secretion rate.
+      With CXCL12 half-life ~8h (k_deg ~2/day), degradation is substantial over 72h
+      and must be included. The steady-state-approach formula C(t) = (k_sec*N*MW*UCF)/(k_deg*V)
+      * (1 - exp(-k_deg*t)) accounts for both secretion and degradation.
     submodel_rationale: In the full PDAC QSP model, k_CXCL12_sec_cancer multiplies
       the total cancer cell number to generate a CXCL12 production flux into the tumor
-      compartment. The batch accumulation model replicates this usage by letting the
-      same per-cell secretion rate drive accumulation of CXCL12 in a well-mixed culture
-      volume over 72 h.
-    type: batch_accumulation
-    secretion_rate: k_CXCL12_sec_cancer
-    cell_count:
-      input_ref: MiaPaCa2_cell_count_elisa
-    incubation_time:
-      input_ref: incubation_time_72h_days
-    molecular_weight:
-      input_ref: CXCL12_MW_g_per_mol
-    medium_volume:
-      input_ref: elisa_medium_volume_mL
-    unit_conversion_factor: '1000.0'
+      compartment, balanced by k_CXCL12_deg degradation. The secretion-with-degradation
+      model replicates both terms.
+    type: algebraic
+    formula: C(t) = k_sec * N * MW * UCF / (k_deg * V) * (1 - exp(-k_deg * t))
+    code: "def compute(params, inputs):\n    import numpy as np\n    k_sec = params['k_CXCL12_sec_cancer']\n\
+      \    k_deg = params['k_CXCL12_deg']\n    N = inputs['MiaPaCa2_cell_count_elisa']\n\
+      \    t = inputs['incubation_time_72h_days']\n    MW = inputs['CXCL12_MW_g_per_mol']\n\
+      \    V_mL = inputs['elisa_medium_volume_mL']\n    UCF = 1000.0\n\n    # C(t) = (k_sec * N * MW * UCF) / (k_deg * V_mL) * (1 - exp(-k_deg * t))\n\
+      \    # Units: [nM*L/(cell*day)] * [cell] * [g/mol] * [1000] / ([1/day] * [mL]) = pg/mL\n\
+      \    ss = k_sec * N * MW * UCF / (k_deg * V_mL)\n    return ss * (1 - np.exp(-k_deg * t))\n"
   error_model:
   - name: CXCL12_MiaPaCa2_72h
     units: pg/mL
@@ -123,16 +122,15 @@ calibration:
       \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(n),\
       \ n_bootstrap)"
     n_bootstrap: 10000
-  identifiability_notes: This target primarily constrains k_CXCL12_sec_cancer as an
-    upper bound, since MiaPaCa-2 is among the higher-secreting PDAC lines in Xu2015
-    yet still produces very low CXCL12 concentrations (~0.02 nM) over 72 h. The inference
-    assumes approximate values for cell count and medium volume (typical for 6-well
-    ELISA assays); uncertainties in these nuisance quantities broaden the posterior
-    but do not change the conclusion that tumor-cell CXCL12 secretion is orders of
-    magnitude lower than stromal sources (Schwann cells, DRGs). With a single concentration
-    timepoint, secretion and degradation cannot be separated; we assume negligible
-    CXCL12 degradation over 72 h relative to secretion, so the effective rate reflects
-    net accumulation.
+  identifiability_notes: >
+    k_CXCL12_sec_cancer and k_CXCL12_deg are jointly constrained by the single
+    72h concentration measurement. With CXCL12 half-life ~8h (k_deg ~2/day from
+    the priors CSV), the system is near steady state at 72h, so the measurement
+    constrains k_sec/k_deg rather than k_sec alone. k_CXCL12_deg is shared with
+    the iCAF secretion targets (deriv001, deriv002), providing cross-target
+    constraint. MiaPaCa-2 is among the higher-secreting PDAC lines in Xu2015
+    yet still produces very low CXCL12 (~0.02 nM), confirming that tumor-cell
+    secretion is orders of magnitude lower than stromal sources.
 experimental_context:
   species: human
   system: in_vitro_cell_line
