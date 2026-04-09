@@ -122,7 +122,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ### Posterior predictive coverage
 
-**236/282** observables covered by 95% CI (84%)
+**240/282** observables covered by 95% CI (85%)
 
 ![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
@@ -133,9 +133,10 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_PSC_to_apCAF` | 1.00 | 0.02 | 0.05123 | **100%** | --- | --- |
 | `k_PSC_to_myCAF` | 1.00 | 0.14 | 0.1118 | **98%** | --- | --- |
 | `k_myCAF_prolif` | 1.00 | 0.21 | 0.7714 | **95%** | 4243 | 1.000 |
-| `k_CCL5_sec_iCAF` | 1.20 | 0.30 | 6.616e-10 | **94%** | 4712 | 1.000 |
+| `k_CCL5_sec_iCAF` | 1.20 | 0.27 | 5.579e-10 | **95%** | 4865 | 1.000 |
 | `N_IL2_CD8` | 0.50 | 0.16 | 5.98 | **90%** | 2657 | 1.000 |
 | `APC0_cDC2_T` | 0.70 | 0.24 | 5.539e+05 | **88%** | 1623 | 1.000 |
+| `k_mAPC_death` | 1.20 | 0.42 | 1 | **88%** | 4910 | 1.001 |
 | `k_APC_death` | 0.70 | 0.25 | 0.1913 | **87%** | --- | --- |
 | `n_CD8_clones` | 0.70 | 0.25 | 14.22 | **87%** | 2771 | 1.001 |
 | `k_vas_Csec` | 0.70 | 0.28 | 0.002171 | **84%** | 1532 | 1.000 |
@@ -151,7 +152,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_C_CD8_exh` | 1.00 | 0.50 | 0.02779 | **75%** | 1277 | 1.001 |
 | `E_ref` | 0.50 | 0.26 | 0.9988 | **74%** | 7202 | 1.001 |
 | `phi_col_ref` | 0.50 | 0.26 | 0.1377 | **73%** | 4969 | 1.000 |
-| `k_mAPC_death` | 0.70 | 0.37 | 0.7898 | **72%** | 2922 | 1.000 |
 | `VEGF_norm_50` | 1.00 | 0.53 | 2.609e+04 | **72%** | 2513 | 1.000 |
 | `CXCL12_50_Texcl` | 1.20 | 0.64 | 6.183 | **71%** | 1652 | 1.002 |
 | `k_col_myCAF_sec` | 1.20 | 0.65 | 1.187e-08 | **70%** | 4821 | 1.001 |
@@ -173,6 +173,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_M2_pol` | 1.00 | 0.64 | 0.2333 | **59%** | 7565 | 1.000 |
 | `k_C1_growth` | 0.70 | 0.45 | 0.008104 | **58%** | 2687 | 1.001 |
 | `k_IL10_sec` | 1.00 | 0.65 | 1.158e-11 | **58%** | 2469 | 1.000 |
+| `k_APC_mig` | 1.20 | 0.79 | 1.311 | **57%** | 4906 | 1.000 |
 | `d_pore_ref` | 0.50 | 0.33 | 4.045 | **57%** | 8427 | 1.000 |
 | `phi_col_50_Kmax` | 0.70 | 0.46 | 1.578 | **57%** | 1100 | 1.000 |
 | `k_TGFb_Tsec` | 0.70 | 0.46 | 1.168e-11 | **56%** | 1501 | 1.000 |
@@ -201,7 +202,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_vas_growth` | 1.00 | 0.82 | 0.1347 | 33% | 1289 | 1.003 |
 | `f_IL6_iCAF` | 0.70 | 0.57 | 1.597 | 33% | 2772 | 1.002 |
 | `f_stroma_max` | 0.70 | 0.58 | 2.417 | 31% | 1506 | 1.000 |
-| `k_APC_mig` | 0.70 | 0.59 | 2.176 | 29% | 2750 | 1.000 |
 | `n_fib` | 0.70 | 0.59 | 0.4787 | 29% | 4318 | 1.001 |
 | `k_IL6_deg` | 0.50 | 0.43 | 5.036 | 26% | 7868 | 1.000 |
 | `k_MDSC_rec` | 0.70 | 0.61 | 9.865e+04 | 23% | 10274 | 1.000 |
@@ -260,7 +260,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ## Component diagnostics
 
-**85 components** (81 NUTS, 4 NPE) — **25 total divergences** — **236/282** PPC observables covered
+**85 components** (81 NUTS, 4 NPE) — **25 total divergences** — **240/282** PPC observables covered
 
 ### Components with issues
 
@@ -273,7 +273,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | 4 | **2** | 4/6 | `E_50_Texh`, `IFNg_max`, `TNFa_max`, `n_Texh` |
 | 4 | **1** | 6/6 | `E_ref`, `d_pore_ref`, `n_stiff`, `phi_col_ref` |
 | 13 | **1** | 6/8 | `Emax_IL6_MDSC`, `IL6_50_M2`, `IL6_50_M2__z`, `IL6_50_MDSC`, `IL6_50_MDSC__z`, `IL6_50_iCAF`, +7 more |
-| 2 | 0 | 3/6 | `k_CCL5_deg_invitro`, `k_CCL5_sec_iCAF` |
+| 2 | 0 | 5/6 | `k_CCL5_deg_invitro`, `k_CCL5_sec_iCAF` |
 | 6 | 0 | 0/2 | `H_CCL2_MDSC_eff`, `H_IL6_MDSC_eff`, `k_MDSC_death`, `k_MDSC_rec`, `r_LLC_B16`, `total_cell_density` |
 | 2 | 0 | 2/3 | `d_crit_T`, `n_pore` |
 | 1 | 0 | 0/1 | `k_IL12_sec` |
@@ -293,7 +293,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 | 3 | 0 | 2/3 | `E_50_fib`, `YAP_max`, `n_fib` |
 | 2 | 0 | 2/3 | `k_iCAF_to_myCAF`, `k_myCAF_to_iCAF` |
 | 4 | 0 | 5/8 | `IFNg_50_CXCL9`, `cxcl10_maximum`, `cxcl9_maximum`, `ifng_specific_activity` |
-| 2 | 0 | 2/4 | `k_APC_mig`, `k_mAPC_death` |
 
 <details><summary><b>16 divergences</b> — `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh`</summary>
 
@@ -383,9 +382,9 @@ SBC failures:
 | `k_iCAF_to_myCAF` | miscalibrated | 3.23e-06 |
 | `k_myCAF_prolif` | miscalibrated | 3.67e-05 |
 
-### Healthy components (56)
+### Healthy components (57)
 
-56 components with 0 divergences, full PPC coverage, and passing SBC.
+57 components with 0 divergences, full PPC coverage, and passing SBC.
 
 ---
 

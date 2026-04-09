@@ -312,7 +312,7 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: 0.4
+      mu: -2.0
       sigma: 1.0
   forward_model:
     type: algebraic
