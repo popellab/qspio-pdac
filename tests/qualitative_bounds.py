@@ -28,7 +28,6 @@ from maple.core.calibration.shared_models import (
     EstimateInput,
     SecondarySource,
     Source,
-    SourceRelevanceAssessment,
 )
 from maple.core.calibration.validators import (
     fuzzy_match,
@@ -123,7 +122,7 @@ class QualitativeBound(BaseModel):
     inputs: list[EstimateInput] = Field(default_factory=list)
     primary_data_source: Optional[Source] = None
     secondary_data_sources: list[SecondarySource] = Field(default_factory=list)
-    source_relevance: Optional[SourceRelevanceAssessment] = None
+    # source_relevance now lives inside primary_data_source / secondary_data_sources
 
     # --- Category ---
     category: str = Field(
