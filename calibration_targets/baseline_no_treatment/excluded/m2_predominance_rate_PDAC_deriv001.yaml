@@ -5,7 +5,6 @@ study_interpretation: |
   cases. Higher M2 infiltration was significantly associated with shorter survival.
   This provides a population-level constraint on the M2:M1 balance complementary
   to the continuous M1/M2 ratio target from Dias Costa 2022 (deriv001).
-
 key_assumptions:
 - |
   "M2 predominant" is interpreted as M2 count > M1 count per tumor, corresponding
@@ -19,7 +18,6 @@ key_assumptions:
 - |
   The response rate is modeled as a Beta posterior with uniform prior:
   Beta(166, 48), yielding median 0.777, CI95 [0.718, 0.829].
-
 key_study_limitations:
 - |
   Single-center Japanese cohort (n=212); generalizability to other populations
@@ -31,7 +29,6 @@ key_study_limitations:
 - |
   Macrophage polarization assessed by limited IHC markers may not capture the
   full continuum of TAM phenotypes.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -52,8 +49,8 @@ observable:
       M2 predominance defined as M2 fraction of total macrophages > 50%, i.e.,
       more M2 than M1 macrophages in the tumor.
     source_type: literature
-    reference_db_name:
-    reference_db_names:
+    reference_db_name: null
+    reference_db_names: null
     source_tag: Ino2013_MacrophagePDAC
   inputs: []
   support: unit_interval
@@ -67,7 +64,7 @@ observable:
   model_denominator_species:
   - V_T.Mac_M1
   - V_T.Mac_M2
-  unmodeled_denominator_components:
+  unmodeled_denominator_components: null
   aggregation:
     type: response_rate
     threshold_code: |
@@ -91,17 +88,16 @@ observable:
           frac_m2 = (M2_val / total).to('dimensionless')
           threshold = constants['m2_predominance_threshold']
           return bool(frac_m2 >= threshold)
-    time_point:
-    time_unit:
+    time_point: null
+    time_unit: null
     rationale: |
       The clinical observable is the proportion of PDAC tumors with M2-predominant
       macrophage infiltration (78% of 212 cases). This is a population summary
       requiring response-rate aggregation across virtual patients.
-
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -113,15 +109,14 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Formalin-fixed, paraffin-embedded primary pancreatic ductal carcinoma from
     surgical resection specimens.
   assay_type: |
     Immunohistochemistry for CD68 (pan-macrophage), HLA-DR+CD68+ (M1), CD163
     and CD204 (M2) with semi-quantitative scoring.
-
 scenario:
   description: |
     Baseline macrophage polarization in primary PDAC tumors at surgical resection.
@@ -129,7 +124,6 @@ scenario:
   interventions:
   - intervention_description: |
       No specific intervention; observational measurement on resected tumor tissue.
-
 empirical_data:
   median:
   - 0.7767
@@ -141,9 +135,9 @@ empirical_data:
   sample_size_rationale: |
     n=212 resected pancreatic ductal carcinomas from Ino et al. 2013, with
     macrophage polarization assessed by IHC.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: n_m2_predominant
     value: 165.0
@@ -159,13 +153,13 @@ empirical_data:
     input_type: inferred_estimate
     conversion_formula: round(0.78 * 212) = 165
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
     extraction_notes: |
       Exact count not stated; derived from reported percentage (78%) and
       sample size (212).
-    dispersion_type:
-    dispersion_type_rationale:
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: n_total
     value: 212.0
     units: dimensionless
@@ -176,13 +170,13 @@ empirical_data:
     value_snippet: |
       tumour-infiltrating immune/inflammatory cells in 212 cases
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
@@ -200,7 +194,6 @@ empirical_data:
             'ci95_lower': ci95_lower * ureg.dimensionless,
             'ci95_upper': ci95_upper * ureg.dimensionless,
         }
-
 primary_data_source:
   source_tag: Ino2013_MacrophagePDAC
   title: |
@@ -209,30 +202,23 @@ primary_data_source:
   first_author: Ino
   year: 2013
   doi: 10.1038/bjc.2013.32
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      212 resected pancreatic ductal carcinomas, directly matching the PDAC indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: |
+      Large cohort (n=212) with detailed macrophage polarization phenotyping.
+    validation_warnings:
+    - Exact count of M2-predominant cases inferred from percentage (78% of 212).
 secondary_data_sources: []
-
 calibration_target_id: m2_predominance_rate_ino2013
-
 cancer_type: PDAC
-
 tags:
 - manual
 - from-qualitative-bound
-
-source_relevance:
-  indication_match: exact
-  indication_match_justification: |
-    212 resected pancreatic ductal carcinomas, directly matching the PDAC indication.
-  species_source: human
-  species_target: human
-  source_quality: primary_human_clinical
-  perturbation_type: physiological_baseline
-  perturbation_relevance:
-  tme_compatibility: high
-  tme_compatibility_notes: |
-    Large cohort (n=212) with detailed macrophage polarization phenotyping.
-  estimated_translation_uncertainty_fold: 1.5
-  validation_warnings:
-  - |
-    Exact count of M2-predominant cases inferred from percentage (78% of 212).

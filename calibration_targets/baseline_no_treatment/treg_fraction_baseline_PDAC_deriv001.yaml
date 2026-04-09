@@ -1,6 +1,5 @@
 study_interpretation: |
   Kiryu et al. (BMC Cancer 2021) analyzed immune-cell infiltrates in the tumor microenvironment of 85 patients with pancreatic ductal adenocarcinoma who underwent R0 surgical resection. Formalin-fixed, paraffin-embedded primary tumor specimens were sectioned at 4 micrometers and stained by single-plex chromogenic immunohistochemistry for CD3, CD4, CD8, PD-1, and Foxp3. The authors report median densities from 10 random tumor fields at 400x: CD3+ = 942.5 cells/mm^2, CD4+ = 153.1 cells/mm^2, CD8+ = 111.2 cells/mm^2, and Foxp3+ = 48.5 cells/mm^2. For calibration, we derive the Foxp3+ fraction among all T cells as Foxp3+/CD3+ = 48.5/942.5 = 0.0515. Using this ratio rather than absolute density avoids the need to estimate tumor tissue area (and its dominant stromal component in PDAC), since the area factor cancels in the ratio. Both densities come from the same cohort and tissue sections, ensuring internal consistency.
-
 key_assumptions:
 - |
   The Foxp3+/CD3+ ratio (48.5/942.5 = 0.0515) is derived from paper-reported median densities measured on serial sections from the same cohort. Because both numerator and denominator are expressed as cells/mm^2 of tumor area, the tissue area cancels, eliminating any dependence on stromal fraction or cellularity.
@@ -12,7 +11,6 @@ key_assumptions:
   Because the study reports only median densities without any dispersion metric (no SD, SEM, or IQR), a coefficient of variation of 1.0 (100%) is assumed for the ratio to construct a lognormal uncertainty distribution. This is a conservative estimate; the true CV of the ratio may be lower since both numerator and denominator are measured on the same sections (positive correlation reduces ratio variance).
 - |
   Patients are treated as systemically treatment-naive at the time of tissue sampling because the study does not report any neoadjuvant chemotherapy or radiotherapy; chemotherapy was administered to 80% of patients only upon recurrence after surgery.
-
 key_study_limitations:
 - |
   Single-center retrospective cohort from a Japanese institution (n=85), which may limit generalizability to broader PDAC populations and different treatment settings.
@@ -24,7 +22,6 @@ key_study_limitations:
   Single-marker Foxp3 IHC cannot fully distinguish suppressive Tregs from transiently Foxp3-expressing effector CD4+ T cells, potentially biasing the estimated Treg fraction upward.
 - |
   CD4+ (153.1) + CD8+ (111.2) = 264.3 cells/mm^2 is substantially less than CD3+ (942.5 cells/mm^2), suggesting that single-marker CD4/CD8 IHC underdetects T cell subsets relative to the pan-T-cell CD3 marker. This discrepancy does not affect the Foxp3+/CD3+ ratio but indicates variable staining sensitivity across markers.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -58,12 +55,11 @@ observable:
   - V_T.Th
   - V_T.CD8_exh
   - V_T.Th_exh
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -71,33 +67,31 @@ experimental_context:
     status: off_treatment
     specifier: |
       Patients underwent R0 surgical resection for PDAC with no neoadjuvant systemic therapy reported; 80% later received chemotherapy only after recurrence, so tumors at the time of resection are treated as treatment-naive for systemic therapy.
-  stage:
-  cell_lines:
-  culture_conditions:
+  stage: null
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Formalin-fixed, paraffin-embedded primary PDAC tumor tissue from R0 surgical resections.
   assay_type: Single-plex chromogenic immunohistochemistry for Foxp3 and CD3 on serial 4-micrometer sections.
-
 scenario:
   description: |
     Untreated primary PDAC tumor at the time of R0 surgical resection, before any adjuvant or recurrence-directed systemic therapy.
   interventions:
   - intervention_description: |
       No systemic anti-cancer therapy prior to surgery; patients underwent standard R0 pancreatic resection as initial treatment, and tumor tissue obtained at surgery was used for immunohistochemistry.
-
 empirical_data:
   median:
   - 0.0515
   ci95:
   - - 0.01008
-    - 0.2630
+    - 0.263
   units: dimensionless
   sample_size: 85
   sample_size_rationale: |
     n=85 consecutive PDAC patients who underwent R0 resection between January 2005 and March 2019 and had both Foxp3+ and CD3+ T cell densities assessed on resected tumor tissue.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: foxp3_density_median
     value: 48.5
@@ -110,13 +104,13 @@ empirical_data:
     value_snippet: |
       The average of Foxp3+ T cell numbers from 10 random tumor areas was 48.5 /mm^{2}.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: cd3_density_median
     value: 942.5
     units: cell / millimeter**2
@@ -128,13 +122,13 @@ empirical_data:
     value_snippet: |
       The average of CD3+ T cell numbers from 10 random tumor areas was 942.5 /mm^{2}.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: assumed_cv_fraction
     value: 1.0
     units: dimensionless
@@ -146,13 +140,13 @@ empirical_data:
     value_snippet: |
       Neither standard deviation nor interquartile range was reported for any immune cell density measurement; CV assumed at 1.0 as a conservative estimate.
     input_type: inferred_estimate
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   assumptions:
   - name: assumed_cv_fraction
     value: 1.0
@@ -187,7 +181,6 @@ empirical_data:
             'ci95_lower': lower * ureg.dimensionless,
             'ci95_upper': upper * ureg.dimensionless,
         }
-
 primary_data_source:
   source_tag: Kiryu2021_Foxp3_Treg_PDAC
   title: |
@@ -195,21 +188,24 @@ primary_data_source:
   first_author: Kiryu
   year: 2021
   doi: 10.1186/s12885-021-08911-4
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication and disease context.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens with characteristic desmoplastic, immune-excluded TME matching model
+      assumptions.
+    validation_warnings: []
 secondary_data_sources: []
-
 calibration_target_id: treg_fraction_baseline
-
 cancer_type: PDAC
-
 tags:
 - ai-generated
 - human-curated
-
 logfire_trace_id: 019c683eb4f589714ad01f91ac3c523b
-
 extraction_model: gpt-5.1
-
 extraction_reasoning_effort: medium
-
-source_relevance:

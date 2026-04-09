@@ -1,6 +1,5 @@
 study_interpretation: |
   This calibration target is based on a neoadjuvant platform trial in which patients with resectable pancreatic ductal adenocarcinoma (PDAC) received GVAX vaccine alone (arm A) or GVAX plus nivolumab (arm B) prior to surgery. The paper prospectively collected paired pre-treatment core biopsies and post-treatment surgical resection specimens from 19 patients whose tumors were suitable for multiplex immunohistochemistry (mIHC). In Figures 1F and 1G, the authors quantified the densities of multiple immune cell subsets in non-lymphoid aggregate (non-LA) tumor areas before and after treatment for each patient, expressing density as the percentage of all nucleated cells within annotated ROIs. For arm B (GVAX + nivolumab, n = 10), CD8+ T cell density in non-LA tumor areas increased substantially between baseline biopsy and post-treatment resection. We interpret this as a treatment-induced fold-increase in intratumoral CD8+ T cell density over approximately 2 weeks of neoadjuvant therapy. To align with the QSP model, we map the experimental percentage-based densities to a dimensionless fold-change in the total number of CD8+ T cells in the primary tumor compartment from baseline (pre-immunotherapy) to day 21 (approximate time of resection), using CD8(t)/CD8(t0) as the model observable. The magnitude and uncertainty of this fold-change are derived from approximate mean ± SD values for pre- and post-treatment CD8+ T cell fractions read from Figure 1G and propagated via a lognormal Monte Carlo model.
-
 key_assumptions:
 - |
   Intratumoral CD8+ T cell "density" measured in the paper is calculated as the percentage of all nucleated cells within multiplex IHC ROIs in non-LA tumor areas. We assume this percentage is proportional to the true volumetric CD8+ T cell density in the primary tumor and that proportionality constants (e.g., section thickness, tumor cellularity) cancel when computing the pre/post fold-change.
@@ -12,7 +11,6 @@ key_assumptions:
   The Monte Carlo procedure treats pre- and post-treatment CD8+ T cell fractions as independent across patients when computing the distribution of post/pre fold-change because the paper reports only group-level means and SDs and not the covariance structure of paired measurements. This likely overestimates the variance of the fold-change observable by neglecting within-patient correlation but preserves the central tendency implied by the reported means.
 - |
   We approximate the time between baseline biopsy and post-treatment resection as 21 days (2 weeks after one neoadjuvant treatment cycle) for mapping to the QSP model timeline, consistent with the text stating that surgical resection occurred 2 weeks after one treatment; this is close to the requested day 21 calibration time point.
-
 key_study_limitations:
 - |
   CD8+ T cell densities are reported as percentages of all nucleated cells in ROIs rather than as absolute cells per unit area or volume; while appropriate for a fold-change observable, this limits direct comparison to absolute density predictions and assumes that total cell density and ROI sampling are comparable between baseline biopsies and post-treatment resections.
@@ -24,7 +22,6 @@ key_study_limitations:
   Pre-treatment biopsy specimens did not contain lymphoid aggregates (LAs), so pre/post comparisons are limited to non-LA tumor areas; the calibrated fold-change therefore reflects changes in CD8+ T cells in non-LA tumor regions only and may underestimate or overestimate whole-tumor average changes if LAs contribute substantially to overall CD8+ T cell burden.
 - |
   The article does not provide exact dosing (mg/kg) and scheduling details for GVAX and nivolumab within this specific arm, relying instead on reference to the clinical trial (NCT02451982). As a result, the pharmacokinetic exposure underlying the observed fold-change is not fully specified within this source and must be approximated from external protocol information if needed for mechanistic PK/PD modeling.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -56,12 +53,11 @@ observable:
   support: positive_unbounded
   mapping_rationale: |
     The paper quantifies CD8+ T cell "density" in non-LA tumor areas as the percentage of all nucleated cells within multiplex IHC regions of interest (ROIs). For the QSP model, we map this to the fold-change in the absolute number of CD8+ T cells in the primary tumor compartment (V_T.CD8) relative to the baseline value prior to treatment. Because both the experimental quantity and the model quantity are proportional to the underlying CD8+ T cell density in the tumor (up to a constant factor that cancels in the ratio), using CD8(t)/CD8(t0) provides a consistent dimensionless fold-change observable that reflects treatment-induced changes in intratumoral CD8+ T cell infiltration.
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -72,13 +68,12 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Primary PDAC tumor (non-lymphoid aggregates [non-LA] tumor areas) from pre-treatment endoscopic biopsy and matched post-treatment surgical resection specimens.
   assay_type: |
     Multiplex immunohistochemistry with quantitative cell segmentation and phenotyping.
-
 scenario:
   description: |
     Neoadjuvant GVAX plus nivolumab immunotherapy in patients with resectable PDAC, with paired pre-treatment biopsy and post-treatment resection specimens analyzed by multiplex immunohistochemistry to quantify intratumoral immune cell subsets in non-lymphoid aggregate (non-LA) tumor areas.
@@ -89,7 +84,6 @@ scenario:
       Neoadjuvant treatment with GVAX (granulocyte-macrophage colony-stimulating factor-secreting allogeneic PDAC vaccine) plus nivolumab (anti-PD-1 antibody) in arm B of the platform trial. Patients were randomized to receive GVAX alone (arm A) or GVAX + nivolumab (arm B) as neoadjuvant therapy and subsequently underwent surgical resection 2 weeks after one treatment. Exact GVAX cell dose and nivolumab mg/kg dosing are described in the clinical trial protocol (NCT02451982) but not numerically specified in this article.
   - intervention_description: |
       Surgical resection of the primary PDAC tumor approximately 2 weeks after the neoadjuvant GVAX + nivolumab treatment, with multiple ROIs selected from FFPE sections of the resected tumor for multiplex immunohistochemistry analysis of immune cell subsets in LA and non-LA tumor areas.
-
 empirical_data:
   median:
   - 3.028
@@ -115,7 +109,7 @@ empirical_data:
     value_snippet: |
       (F and G) Summary of the density of all immune cell subtypes analyzed as indicated in the paired pre-treatment versus post-treatment non-LA tumor areas from the same arm A patients (F, n = 6) and arm B patients (G, n = 10). Data shown as the mean ± SD; comparison by paired t test; *p < 0.05, **p < 0.01, ***p < 0.001; all others, not significant.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: figure
     figure_id: Figure 1G
     extraction_method: manual
@@ -131,7 +125,7 @@ empirical_data:
     value_snippet: |
       Data shown as the mean ± SD; comparison by paired t test; *p < 0.05, **p < 0.01, ***p < 0.001; all others, not significant.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: figure
     figure_id: Figure 1G
     extraction_method: manual
@@ -150,7 +144,7 @@ empirical_data:
     value_snippet: |
       (F and G) Summary of the density of all immune cell subtypes analyzed as indicated in the paired pre-treatment versus post-treatment non-LA tumor areas from the same arm A patients (F, n = 6) and arm B patients (G, n = 10). Data shown as the mean ± SD; comparison by paired t test; *p < 0.05, **p < 0.01, ***p < 0.001; all others, not significant.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: figure
     figure_id: Figure 1G
     extraction_method: manual
@@ -166,7 +160,7 @@ empirical_data:
     value_snippet: |
       Data shown as the mean ± SD; comparison by paired t test; *p < 0.05, **p < 0.01, ***p < 0.001; all others, not significant.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: figure
     figure_id: Figure 1G
     extraction_method: manual
@@ -247,7 +241,6 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
-
 primary_data_source:
   source_tag: Li2022_CancerCell_PDAC_AntiPD1
   title: |
@@ -255,20 +248,27 @@ primary_data_source:
   first_author: Li
   year: 2022
   doi: 10.1016/j.ccell.2022.10.001
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      Primary study cohort consists of human resectable PDAC patients treated with neoadjuvant GVAX, matching the model indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pharmacological
+    perturbation_relevance: |
+      GVAX neoadjuvant immunotherapy.
+    tme_compatibility: high
+    tme_compatibility_notes: |
+      Resected PDAC tumors post-immunotherapy. Non-LA tumor areas represent the bulk desmoplastic TME.
+    validation_warnings:
+    - |
+      Values digitized from scatter plots, not tabulated data. Reading precision ±0.1-0.5%.
 secondary_data_sources: []
-
 calibration_target_id: cd8_fold_increase_gvax_nivo_d21
-
 cancer_type: PDAC
-
 tags:
 - ai-generated
-
 logfire_trace_id: 019c68166f0b34e3f0a6abfd50279f89
-
 extraction_model: gpt-5.1
-
 extraction_reasoning_effort: medium
-
-source_relevance:

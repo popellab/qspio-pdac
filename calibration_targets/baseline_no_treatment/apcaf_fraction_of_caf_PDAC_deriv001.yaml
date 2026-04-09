@@ -2,7 +2,6 @@ study_interpretation: |
   This study used single-cell RNA sequencing of dissociated cells from six resected, untreated human PDAC tumors to characterize the composition and transcriptional states of tumor and stromal cell populations. Within the CAF compartment, cells expressing pan-fibroblast markers were clustered into myCAF and iCAF subpopulations, analogous to previous work, and a subset of CAFs co-expressing MHC class II genes (HLA-DRA, HLA-DPA1, HLA-DQA1) and CD74 was identified. These MHC-II+ CD74+ CAFs correspond to antigen-presenting CAFs (apCAFs). Quantification of the human CAF dataset showed that 20.9% of CAFs co-expressed HLA-DRA and CD74 at the transcript level.
 
   IMPORTANT: This 20.9% is a transcriptomic (mRNA) upper bound, not a protein-level measurement. Ogawa et al. (CCR 2021, n=215 treatment-naive PDACs) found protein-level apCAFs to be "extremely limited in number" using multiplex IHC, consistent with the broader literature consensus of ~2-5% functional apCAFs. MHC-II transcript expression does not guarantee functional protein assembly and surface presentation. The calibration target therefore uses 20.9% as an upper bound and ~2% (protein-level) as a lower bound, with a log-normal distribution spanning this range (median ~6.5%).
-
 key_assumptions:
 - |
   The fraction of CAFs that co-express HLA-DRA and CD74 in the single-cell RNA-seq dataset is representative of the in vivo fraction of apCAFs among all CAFs in untreated primary PDAC at the time of resection.
@@ -14,7 +13,6 @@ key_assumptions:
   Fibroblast-like populations not captured in the CAF gate (e.g., perivascular fibroblasts or lipofibroblasts) make a negligible contribution to the overall CAF count relevant for apCAF fraction, and therefore can be ignored in the denominator of the observable.
 - |
   The 20.9% transcriptomic estimate represents an upper bound on functional apCAF fraction. Protein-level IHC data (Ogawa 2021) and literature consensus place functional apCAFs at ~2-5% of CAFs. Uncertainty is modeled as a log-normal spanning from the protein-level lower bound (~2%) to the transcriptomic upper bound (~21%), reflecting genuine biological uncertainty about what fraction of MHC-II-transcribing CAFs are functionally antigen-presenting.
-
 key_study_limitations:
 - |
   The CAF measurement is based on transcriptomic markers (HLA-DRA and CD74 co-expression) from dissociated single cells rather than direct protein quantification by flow cytometry or imaging, so it may not perfectly reflect functional MHC-II protein expression at the protein level.
@@ -26,7 +24,6 @@ key_study_limitations:
   Clinical staging information beyond being resected, untreated primary PDAC is not fully specified, so residual heterogeneity in disease stage and tumor burden may influence CAF composition.
 - |
   The analysis does not explicitly segregate CAFs originating from tumor core versus invasive front or peritumoral stroma, so spatial heterogeneity in apCAF distribution is not captured.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -63,12 +60,11 @@ observable:
   - V_T.myCAF
   unmodeled_denominator_components: |
     Other rare fibroblast-like stromal populations (e.g., lipofibroblasts) are not explicitly represented in the model and are assumed to contribute negligibly to the total CAF count for this observable.
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -78,31 +74,29 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: Primary PDAC tumor resections from untreated patients.
   assay_type: Single-cell RNA sequencing (10x Genomics) of dissociated tumor samples.
-
 scenario:
   description: |
     Untreated primary PDAC tumors were surgically resected from six patients. Tumor specimens were enzymatically dissociated, and viable cells were sorted by FACS to enrich for fibroblasts (CD45−, CD31−, EpCAM−). Single cells were captured using a droplet-based 10x Genomics protocol and subjected to scRNA-seq. Fibroblasts were identified bioinformatically, and the fraction of CAFs co-expressing HLA-DRA and CD74 (apCAF signature) among all CAFs was computed.
   interventions:
   - intervention_description: |
       No systemic anti-cancer therapy prior to surgery (untreated/treatment-naive PDAC). Surgical resection of the primary pancreatic tumor was performed for standard-of-care management, and tumor tissue at resection was used for downstream single-cell RNA sequencing and CAF subtype analysis.
-
 empirical_data:
   median:
   - 0.0643
   ci95:
-  - - 0.020
-    - 0.210
+  - - 0.02
+    - 0.21
   units: dimensionless
   sample_size: 962
   sample_size_rationale: |
     A total of 962 fibroblasts (CAFs) from six untreated human PDAC resections were analyzed in the human CAF single-cell dataset used to compute the apCAF fraction. However, the CI here is NOT derived from this sample size alone; it is widened to span from the protein-level estimate (~2%, Ogawa 2021 n=215) to the transcriptomic estimate (~21%, Elyada 2019 n=6), reflecting the transcript-vs-protein uncertainty.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: apcaf_fraction_point
     value: 0.209
@@ -114,13 +108,13 @@ empirical_data:
     value_snippet: |
       We detected subsets of human CAFs expressing modest levels of the human leukocyte antigen (HLA) genes that encode MHC class II chains (HLA-DRA, HLA-DPA1 and HLA-DQA1) (Fig. 6A). These subsets also expressed CD74, which encodes the invariant chain, and SLPI, which is one of the prominent apCAF markers in mouse PDAC tumors (Fig. 6A). We found that 20.9% of the human CAFs co-expressed HLA-DRA and CD74, implying a capacity to generate a functional MHC class II structure in some CAFs (Fig. 6B and C).
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: n_cells
     value: 962.0
     units: dimensionless
@@ -132,13 +126,13 @@ empirical_data:
     value_snippet: |
       Using this approach, we were able to isolate a fibroblast-enriched fraction from sample hT137 (hT137 FE). These cells were combined with the fibroblasts digitally extracted from the viable cell fraction of all other tumors, and all of these cells were analyzed together (Supplementary Table S11). A total of 962 fibroblasts were analyzed, which formed two distinct sub-clusters with unique gene signatures upon t-SNE analysis (Fig. 3A and B; Supplementary Table S12).
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   assumptions:
   - name: n_mc_samples
     value: 10000.0
@@ -179,7 +173,6 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
-
 primary_data_source:
   source_tag: Elyada2019_apCAF
   title: |
@@ -187,7 +180,21 @@ primary_data_source:
   first_author: Elyada
   year: 2019
   doi: 10.1158/2159-8290.CD-19-0094
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      KPC is the gold-standard autochthonous mouse model of PDAC.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: moderate
+    tme_compatibility_notes: |
+      KPC CAF subtypes are functionally conserved with human PDAC but exact
+      proportions may differ (deriv001 human data shows ~6.5% vs 10.3% here).
+    validation_warnings:
+    - Mouse (KPC) data; apCAF proportions may differ in human PDAC.
 secondary_data_sources:
 - source_tag: Ogawa2021_CCR_StromaTypes
   title: |
@@ -195,19 +202,22 @@ secondary_data_sources:
   first_author: Ogawa
   year: 2021
   doi_or_url: 10.1158/1078-0432.CCR-20-2298
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC or pancreatic tissue data used as supporting reference for the primary measurement.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Secondary reference providing supporting context or normalization values; no experimental perturbation.
+    tme_compatibility: high
+    tme_compatibility_notes: Human pancreatic tissue data consistent with PDAC model assumptions.
+    validation_warnings: []
 calibration_target_id: apcaf_fraction_of_caf
-
 cancer_type: PDAC
-
 tags:
 - ai-generated
 - human-verified
-
 logfire_trace_id: 019c6db4547dc8e2ea9faafefec63bec
-
 extraction_model: gpt-5.1
-
 extraction_reasoning_effort: medium
-
-source_relevance:

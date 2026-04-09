@@ -1,6 +1,5 @@
 study_interpretation: |
   This study digitally quantified the tumor stroma percentage (TSP) in resected primary human PDAC using CA19-9-immunolabeled tissue microarray cores and ImageJ-based color deconvolution. For each of 142 treatment-naive, surgically resected PDAC cases, up to four tumor regions were analyzed and the stromal area (CA19-9-negative) was divided by total tumor tissue area to obtain TSP. The cohort-level distribution of TSP had a median of 66.1% (range 27.8–99.9%), confirming that resectable PDAC is typically highly desmoplastic. In the QSP model, this observable is computed from the modeled cellular and ECM species: cancer cells (V_T.C1), CAFs (iCAF, myCAF, apCAF), immune cells (CD8, Th, Treg, NK, MDSC, Mac_M1, Mac_M2, cDC1, cDC2), and extracellular matrix (V_T.ECM), using cell-type-specific volumes and ECM tissue density to reconstruct the stromal volume fraction dynamically.
-
 key_assumptions:
 - |
   The reported median tumor stroma percentage (66.1%) across 142 resected PDAC specimens is representative of the broader population of resectable, treatment-naive primary PDAC tumors targeted by the QSP model.
@@ -12,7 +11,6 @@ key_assumptions:
   Cell volumes are approximated as spheres using reference diameters: cancer cells 17 µm, CAFs 15 µm, macrophages 20 µm, lymphocytes/DCs/MDSCs 7 µm. ECM volume is estimated from ECM mass and hydrated tissue density (~150 mg/mL). These geometric assumptions introduce systematic uncertainty but the dominant contributor (ECM) is well constrained.
 - |
   The empirical distribution of TSP across 142 patients is modeled as a beta distribution fit by method of moments to the reported median (66.1%) and SD estimated from the reported range (27.8–99.9%), capturing the substantial inter-patient variability in stromal content.
-
 key_study_limitations:
 - |
   Stromal quantification was performed on tissue microarray cores rather than whole-slide sections, so the measured tumor stroma percentage may not fully capture spatial heterogeneity of stroma within the entire tumor mass.
@@ -22,7 +20,6 @@ key_study_limitations:
   The cohort consists of consecutive patients undergoing pancreatic resection with curative intent at a single Swedish tertiary center between 1995 and 2017; findings may not generalize to unresectable or metastatic PDAC, or to institutions with different patient selection criteria and pathology workflows.
 - |
   Only the cohort-level median and range of TSP (27.8–99.9%) are reported, not the full distribution or interquartile range. The beta distribution used for calibration is fit from the median and an SD estimated from the range, which introduces approximation error in the tails.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -58,10 +55,10 @@ observable:
     biological_basis: |
       Spherical volume from pdac_cancer_cell_diameter = 17 µm: V = π/6 × (17e-4 cm)³ = 2.572e-9 mL.
     source_type: derived_from_reference_db
-    reference_db_name:
+    reference_db_name: null
     reference_db_names:
     - pdac_cancer_cell_diameter
-    source_tag:
+    source_tag: null
   inputs: []
   support: unit_interval
   mapping_rationale: |
@@ -72,12 +69,11 @@ observable:
   - V_T
   unmodeled_denominator_components: |
     V_T includes all modeled cells and ECM scaffold volume. Endothelial cells, pericytes, neural elements, and vascular lumen are not modeled but assumed small relative to the dominant contributors (cancer cells, CAFs, ECM).
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -88,13 +84,12 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Primary PDAC resection specimens (pancreatic head and body/tail) from pancreatectomy procedures performed with curative intent.
   assay_type: |
     Digital histopathology of CA19-9-immunolabeled tissue microarray cores with ImageJ-based color deconvolution to quantify tumor stroma percentage.
-
 scenario:
   description: |
     Natural progression of resectable primary PDAC followed by pancreatic resection with curative intent; tumor stroma percentage is measured on the resected primary tumor at the time of surgery using digital image analysis of CA19-9-immunolabeled TMA cores.
@@ -103,7 +98,6 @@ scenario:
       No systemic anticancer therapy prior to surgery (no neoadjuvant chemotherapy or radiotherapy); patients underwent a surgery-first approach for resectable PDAC.
   - intervention_description: |
       Pancreatic resection with curative intent at the time of diagnosis (pancreatoduodenectomy or distal pancreatectomy as appropriate); the primary PDAC tumor and surrounding stroma were excised, formalin-fixed, paraffin-embedded, and sampled into tissue microarrays for digital quantification of tumor stroma percentage.
-
 empirical_data:
   median:
   - 0.668
@@ -114,9 +108,9 @@ empirical_data:
   sample_size: 142
   sample_size_rationale: |
     n=142 resected PDAC specimens described in the Materials and methods (Data source) section: "Tissue microarrays (TMAs) were constructed from resected PDAC specimens (n = 142)."
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: tsp_median_percent
     value: 66.1
@@ -128,13 +122,13 @@ empirical_data:
     value_snippet: |
       The distribution of TSP among patients is shown in Fig. 2. The median TSP was 66.1%, ranging from 27.8% to 99.9%.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: tsp_min_percent
     value: 27.8
     units: percent
@@ -145,13 +139,13 @@ empirical_data:
     value_snippet: |
       The distribution of TSP among patients is shown in Fig. 2. The median TSP was 66.1%, ranging from 27.8% to 99.9%.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: tsp_max_percent
     value: 99.9
     units: percent
@@ -162,13 +156,13 @@ empirical_data:
     value_snippet: |
       The distribution of TSP among patients is shown in Fig. 2. The median TSP was 66.1%, ranging from 27.8% to 99.9%.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   assumptions:
   - name: n_mc_samples
     value: 100000.0
@@ -237,7 +231,6 @@ empirical_data:
             'ci95_lower': ci95_lower * ureg.dimensionless,
             'ci95_upper': ci95_upper * ureg.dimensionless,
         }
-
 primary_data_source:
   source_tag: Bengtsson2026_TSP
   title: |
@@ -245,26 +238,40 @@ primary_data_source:
   first_author: Bengtsson
   year: 2026
   doi: 10.1016/j.sopen.2026.01.002
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication and disease context.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens with characteristic desmoplastic, immune-excluded TME matching model
+      assumptions.
+    validation_warnings: []
 secondary_data_sources:
 - source_tag: PDAC_Reference_CellDiameters
   title: |
     Curated reference values for cell diameters (cancer 17 µm, T cell 7 µm, macrophage 20 µm) used to compute cell volumes
   first_author: ReferenceDB
   year: 2024
-  doi_or_url:
-
+  doi_or_url: null
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Curated reference values specific to PDAC tumor geometry and cellular composition.
+    species_source: human
+    species_target: human
+    source_quality: review_article
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Reference constants for unit conversions and normalization; no perturbation context.
+    tme_compatibility: high
+    tme_compatibility_notes: PDAC-specific reference values curated from primary literature.
+    validation_warnings: []
 calibration_target_id: stromal_fraction
-
 cancer_type: PDAC
-
 tags:
 - ai-generated
-
 logfire_trace_id: 019c6ef12afbb4c79cec37790cabe3b5
-
 extraction_model: gpt-5.1
-
 extraction_reasoning_effort: medium
-
-source_relevance:

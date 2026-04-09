@@ -5,7 +5,6 @@ study_interpretation: |
   comprised 44.4 ± 3.9% of PDPN+ CAFs. This provides an independent constraint
   from a different species (mouse KPC model) and assay (flow cytometry) compared
   to the existing deriv001 target (Ogawa 2021, human mIHC, n=215).
-
 key_assumptions:
 - |
   PDPN+ CAFs in the KPC mouse model map to the total activated CAF population
@@ -18,7 +17,6 @@ key_assumptions:
 - |
   The mean ± SD (44.4 ± 3.9%) from n=20 tumors is modeled as a Beta distribution
   on [0, 1], which is appropriate for a fraction with low CV (~8.8%).
-
 key_study_limitations:
 - |
   Mouse (KPC) data, not human. CAF subtype proportions may differ between
@@ -29,7 +27,6 @@ key_study_limitations:
   biases (e.g., myCAFs in dense ECM may be harder to dissociate).
 - |
   Single mouse model (KPC); other PDAC GEMMs may show different CAF proportions.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -53,9 +50,8 @@ observable:
   - V_T.iCAF
   - V_T.myCAF
   - V_T.apCAF
-  unmodeled_denominator_components:
-  aggregation:
-
+  unmodeled_denominator_components: null
+  aggregation: null
 experimental_context:
   species: mouse
   system: animal_in_vivo.GEM
@@ -71,15 +67,14 @@ experimental_context:
   stage:
     extent: locally_advanced
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Primary pancreatic tumors from KPC mice, enzymatically dissociated for
     flow cytometry analysis.
   assay_type: |
     Flow cytometry on dissociated tumor cells, gating on PDPN+ CAFs and
     subtyping into iCAF, myCAF, and apCAF populations.
-
 scenario:
   description: |
     CAF subtype composition in established KPC pancreatic tumors. Flow cytometry
@@ -87,21 +82,20 @@ scenario:
   interventions:
   - intervention_description: |
       No intervention; observational measurement on harvested tumor tissue.
-
 empirical_data:
   median:
   - 0.4435
   ci95:
   - - 0.3687
-    - 0.5210
+    - 0.521
   units: dimensionless
   sample_size: 20
   sample_size_rationale: |
     n=20 KPC tumors with flow cytometry analysis for PDPN+ CAF subtype
     proportions, as stated in Elyada et al. 2019.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: icaf_fraction_mean
     value: 0.444
@@ -115,11 +109,11 @@ empirical_data:
       population, as measured by flow cytometry analysis (n=20), were:
       iCAFs 44.4 +/- 3.9%, apCAFs 10.3 +/- 1.25%, myCAFs 45.3 +/- 4.1%
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       Paper reports mean ± SD (or SEM; n=20).
@@ -133,9 +127,9 @@ empirical_data:
     value_snippet: |
       iCAFs 44.4 +/- 3.9%
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
     extraction_notes: |
       The ± value could be SD or SEM; with n=20 the distinction matters
@@ -165,7 +159,6 @@ empirical_data:
             'ci95_lower': np.percentile(samples, 2.5),
             'ci95_upper': np.percentile(samples, 97.5),
         }
-
 primary_data_source:
   source_tag: Elyada2019_apCAF
   title: |
@@ -174,35 +167,28 @@ primary_data_source:
   first_author: Elyada
   year: 2019
   doi: 10.1158/2159-8290.CD-19-0094
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      KPC is the gold-standard autochthonous mouse model of PDAC, recapitulating
+      desmoplastic stroma, immune exclusion, and CAF heterogeneity.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: moderate
+    tme_compatibility_notes: |
+      KPC CAF subtypes are functionally conserved with human PDAC (Elyada 2019
+      performed cross-species validation), but exact proportions may differ.
+    validation_warnings:
+    - |
+      Mouse (KPC) data; CAF subtype proportions may not directly match human PDAC.
+    - Dispersion (±3.9%) may be SEM rather than SD; if SEM, true variability is wider.
 secondary_data_sources: []
-
 calibration_target_id: icaf_fraction_of_caf_elyada2019
-
 cancer_type: PDAC
-
 tags:
 - manual
 - from-qualitative-bound
 - mouse-data
-
-source_relevance:
-  indication_match: exact
-  indication_match_justification: |
-    KPC is the gold-standard autochthonous mouse model of PDAC, recapitulating
-    desmoplastic stroma, immune exclusion, and CAF heterogeneity.
-  species_source: mouse
-  species_target: human
-  source_quality: primary_animal_in_vivo
-  perturbation_type: physiological_baseline
-  perturbation_relevance:
-  tme_compatibility: moderate
-  tme_compatibility_notes: |
-    KPC CAF subtypes are functionally conserved with human PDAC (Elyada 2019
-    performed cross-species validation), but exact proportions may differ.
-  estimated_translation_uncertainty_fold: 2.0
-  validation_warnings:
-  - |
-    Mouse (KPC) data; CAF subtype proportions may not directly match human PDAC.
-  - |
-    Dispersion (±3.9%) may be SEM rather than SD; if SEM, true variability is wider.

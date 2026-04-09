@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Run MATLAB and slow (network-dependent) tests, generate a receipt for CI.
+# Run slow tests (MATLAB, DOI/PMID validation, schema validation), generate a receipt for CI.
 #
 # Usage:
-#   ./scripts/run_matlab_tests.sh
+#   ./scripts/run_slow_tests.sh
 #
-# Runs tests marked @matlab or @slow (DOI/PMID validation, etc.).
-# The receipt (.matlab_test_receipt.json) records the commit SHA, timestamp,
+# Runs tests marked @matlab or @slow (DOI/PMID validation, schema validation, etc.).
+# The receipt (.slow_test_receipt.json) records the commit SHA, timestamp,
 # and pass/fail counts. CI checks this receipt to verify these tests were
 # run against the current code before merging.
 
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-RECEIPT="$REPO_ROOT/.matlab_test_receipt.json"
+RECEIPT="$REPO_ROOT/.slow_test_receipt.json"
 VENV="$REPO_ROOT/.venv/bin"
 
 # Check for uncommitted changes that would make the receipt misleading
@@ -61,7 +61,7 @@ with open(receipt_path, 'w') as f:
     json.dump(receipt, f, indent=2)
     f.write('\n')
 
-print(f'\nReceipt written to .matlab_test_receipt.json')
+print(f'\nReceipt written to .slow_test_receipt.json')
 print(f'  Commit:  {commit_sha[:8]}')
 print(f'  Passed:  {passed}')
 print(f'  Failed:  {failed}')

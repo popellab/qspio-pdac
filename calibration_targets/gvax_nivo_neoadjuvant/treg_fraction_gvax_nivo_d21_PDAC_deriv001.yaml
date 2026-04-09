@@ -1,6 +1,5 @@
 study_interpretation: |
   Li et al. (Cancer Cell 2022) performed multi-omic profiling of tumor specimens from a platform trial in resectable PDAC in which patients received neoadjuvant GVAX alone (arm A) or GVAX plus nivolumab (arm B) followed by surgical resection. Multiplex IHC was used to quantify CD4+ and CD8+ T cell subsets, including FoxP3+ regulatory T cells (Tregs), in intratumoral tertiary lymphoid aggregate (LA) regions and non-LA tumor areas. Figure 2A reports post-treatment densities (percentage of all cells in the region of interest) of multiple immune cell subtypes in LAs for arm A and arm B. We extract the mean and standard deviation of the fraction of FoxP3+ Tregs among all cells in post-treatment LAs in arm B as a proxy for the regulatory T cell fraction in the tumor after neoadjuvant GVAX + nivolumab.
-
 key_assumptions:
 - |
   The visually estimated Treg mean (0.08) and SD (0.04) from Figure 2A reasonably approximate the true values; uncertainty from manual figure reading is smaller than biological between-patient variability.
@@ -10,7 +9,6 @@ key_assumptions:
   The experimental measurement (FoxP3+ Tregs as percentage of all cells in LA ROIs) is approximated by the fraction of Tregs among all modeled immune cells in V_T. This is a better match than T-cells-only because LAs contain macrophages, DCs, and other myeloid cells alongside lymphocytes. The main unmodeled component is B cells, which constitute 50-70% of tertiary lymphoid structure cellularity; their absence from the denominator makes the model prediction systematically higher than the experimental value by an estimated 2-3x.
 - |
   A beta distribution is an appropriate approximation for the sampling distribution of a bounded fraction (Treg proportion), using parameters inferred from the mean and SD extracted from the figure.
-
 key_study_limitations:
 - |
   Treg fractions and other immune cell densities are estimated from figure panels rather than numeric tables, introducing additional measurement uncertainty beyond the reported SDs.
@@ -20,7 +18,6 @@ key_study_limitations:
   The clinical trial sample size is small (n=10 for arm B with evaluable LAs in Figure 2A), so estimates of between-patient variability for Treg fractions are imprecise.
 - |
   B cells, which constitute 50-70% of cells in tertiary lymphoid structures, are not modeled. Their absence from the observable denominator means the model-predicted Treg fraction will be systematically higher than the experimental value by an estimated 2-3x. This systematic bias should be considered when interpreting calibration fit.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -66,7 +63,8 @@ observable:
   support: unit_interval
   mapping_rationale: |
     Multiplex IHC in Li et al. (Cancer Cell 2022) quantifies FoxP3+ CD4+ Tregs as a percentage of all cells in ROIs within intratumoral lymphoid aggregates (LAs) after neoadjuvant GVAX + nivolumab. The experimental denominator includes all nucleated cells in the ROI (T cells, B cells, macrophages, DCs, myeloid cells, and some stromal/tumor cells). To approximate this, the model observable uses Tregs divided by all modeled immune cells in V_T: T cell subsets (CD8, Th, Treg, and exhausted variants), macrophages (M1, M2), NK cells, DCs (cDC1, cDC2, mcDC1, mcDC2), and MDSCs. The principal unmodeled component is B cells, which are abundant in LAs (50-70% of cells in tertiary lymphoid structures). Their absence makes the model denominator smaller than the true experimental denominator, so the predicted Treg fraction will be systematically higher than the measured value.
-  experimental_denominator: all cells in ROI within intratumoral lymphoid aggregates (all nucleated cells including T cells, B cells, macrophages, DCs, myeloid cells, stromal cells)
+  experimental_denominator: all cells in ROI within intratumoral lymphoid aggregates (all nucleated cells including T cells,
+    B cells, macrophages, DCs, myeloid cells, stromal cells)
   model_denominator_species:
   - V_T.Treg
   - V_T.CD8
@@ -82,12 +80,11 @@ observable:
   - V_T.MDSC
   unmodeled_denominator_components: |
     B cells (50-70% of cells in tertiary lymphoid structures) are not modeled. Their absence makes the model denominator smaller than the true experimental denominator, so the predicted Treg fraction will be systematically ~2-3x higher than the measured value. Non-immune cells (endothelial, stromal) in LAs are also unmodeled but are a minor fraction.
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -97,20 +94,18 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Resected primary pancreatic ductal adenocarcinoma after neoadjuvant GVAX ± nivolumab.
   assay_type: |
     Multiplex immunohistochemistry (mIHC) with sequential staining and stripping in FFPE sections.
-
 scenario:
   description: |
     Resectable PDAC patients randomized to neoadjuvant GVAX alone (arm A) or GVAX plus nivolumab (arm B) followed by surgical resection approximately 2 weeks after one treatment; multiplex IHC performed on post-treatment resection specimens to quantify immune cell subsets in tumor lymphoid aggregates (LAs) and non-LA tumor areas.
   interventions:
   - intervention_description: |
       Neoadjuvant GVAX (GM-CSF–secreting allogeneic pancreatic tumor cell vaccine) plus nivolumab (anti–PD-1 antibody) administered as per trial protocol in arm B, followed by surgical resection 2 weeks after initiation of therapy.
-
 empirical_data:
   median:
   - 0.07442
@@ -136,14 +131,14 @@ empirical_data:
     value_snippet: |
       Figure 2. Multiplex IHC of CD8+ or CD4+ T subtypes and their correlation with OS. (A and B) Summary of the density of all immune cell subtypes analyzed as indicated in LA (A) and non-LA tumor areas (B) in arm A (n =9) versus arm B (n=10) patients.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: figure
     figure_id: Figure 2A
     extraction_method: manual
     extraction_notes: |
       Mean height of the Treg bar for arm B (GVAX+Nivo, red) in post-treatment LAs visually estimated from the y-axis (% of all cells in ROI) and converted to a fraction (0.08).
-    dispersion_type:
-    dispersion_type_rationale:
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: treg_fraction_sd
     value: 0.04
     units: dimensionless
@@ -154,7 +149,7 @@ empirical_data:
     value_snippet: |
       All data shown as the mean ± SD; all comparisons by t test; *p < 0.05; **p < 0.01; ***p < 0.001; NS, not significant; all others, not significant.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: figure
     figure_id: Figure 2A
     extraction_method: manual
@@ -201,7 +196,6 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
-
 primary_data_source:
   source_tag: Li2022_CancerCell
   title: |
@@ -209,20 +203,23 @@ primary_data_source:
   first_author: Li
   year: 2022
   doi: 10.1016/j.ccell.2022.10.001
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication and disease context.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pathological_state
+    perturbation_relevance: Neoadjuvant immunotherapy treatment response measured in resected PDAC specimens.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens with characteristic desmoplastic, immune-excluded TME matching model
+      assumptions.
+    validation_warnings: []
 secondary_data_sources: []
-
 calibration_target_id: treg_fraction_gvax_nivo_d21
-
 cancer_type: PDAC
-
 tags:
 - ai-generated
-
 logfire_trace_id: 019c683eb509d34931aa8144efd57c5c
-
 extraction_model: gpt-5.1
-
 extraction_reasoning_effort: medium
-
-source_relevance:
