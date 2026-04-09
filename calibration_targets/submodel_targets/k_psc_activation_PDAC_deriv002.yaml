@@ -542,23 +542,8 @@ calibration:
       state_variables:
       - Q
       - A
-  - name: cell_count_day2
-    units: dimensionless
-    uses_inputs:
-    - cell_count_day2_mean
-    - cell_count_day2_sd
-    - n_experiments
-    evaluation_points:
-    - 2
-    sample_size_input: n_experiments
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    m = inputs['cell_count_day2_mean']\n\
-      \    s = inputs['cell_count_day2_sd']\n    return rng.normal(m, s, size=n_bootstrap)\n"
-    observable:
-      type: custom
-      code: "def compute(t, y, y_start):\n    Q, A = y\n    return Q + A\n"
-      state_variables:
-      - Q
-      - A
+  # cell_count_day2 removed: IC is day 2 (120k), so model output at t=2 has
+  # zero variance — PPC always fails for any noisy observation.
   - name: cell_count_day4
     units: dimensionless
     uses_inputs:

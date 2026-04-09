@@ -48,8 +48,8 @@ EC50s → `direct_fit` (Hill curve from dose-response). Secretion rates → `bat
 | `k_lac_Csec` | secretion | 0.70 | #117 | micromole/cell/day |
 | `DAMP_50` | EC50 | 1.00 | #141 | cell/day |
 | `k_TGFb_Msec` | secretion | 0.70 | #118 | nanomole/cell/day |
-| `TGFb_50_IL1R1` | EC50 | 0.85 | #72 | nanomolarity |
 | `k_ArgI_sec` | secretion | 0.70 | #123 | nanomole/cell/day |
+| `TGFb_50_IL1R1` | EC50 | 0.80 | #72 | nanomolarity |
 | `TGFb_50_APC` | EC50 | 0.88 | #41 | nanomolarity |
 | `k_IL12_Msec` | secretion | 0.70 | #130 | nanomole/cell/day |
 | `k_IFNg_NK_sec` | secretion | 0.70 | #131 | nanomole/(cell*day) |
@@ -81,18 +81,16 @@ These have submodel targets but the data barely moved the prior. The target may 
 |-----------|:-----------:|---------|
 | `k_iCAF_death` | -440% |  |
 | `k_apCAF_death` | -429% |  |
+| `TGFb_50_CAF_act` | -348% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
 | `k_qpsc_death` | -313% |  |
 | `TGFb_50` | -153% | TGFb_50 |
-| `k_PSC_to_iCAF` | -142% | k_PSC_to_apCAF |
 | `TGFb_50_NK` | -88% | TGFb_50_NK |
-| `TGFb_50_CAF_act` | -87% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
-| `IL1_50` | -78% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, IL1_50, caf_interconversion_biffi2019 |
 | `k_CD8_death` | -60% | k_CD8_basal_exh |
 | `TGFb_50_APC` | -59% | TGFb_50_APC_PDAC_deriv001 |
 | `IL6_50_M2` | -50% | IL6_50_M2_fernando2014 |
-| `TGFb_50_IL1R1` | -48% | caf_interconversion_biffi2019 |
 | `IL6_50_MDSC` | -42% | IL6_50_MDSC |
 | `IL6_50_iCAF` | -42% |  |
+| `TGFb_50_IL1R1` | -30% | caf_interconversion_biffi2019 |
 | `n_IL1` | -26% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023 |
 | `k_myCAF_death` | -24% | k_myCAF_death_kisseleva2012 |
 | `E_50_Texh` | -15% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
@@ -108,6 +106,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `IFNg_50_CXCL9` | -0% | ifng_50_cxcl9_antonelli2010 |
 | `n_T_expansion_burst` | 1% | n_T_expansion_burst_Butz1998 |
 | `k_MMP_M2` | 1% | k_MMP_M2 |
+| `IL1_50` | 1% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, IL1_50, caf_interconversion_biffi2019 |
 | `k_CD8_basal_exh` | 3% | k_CD8_basal_exh |
 | `k_stroma_support` | 4% | k_stroma_support |
 | `k_iCAF_to_myCAF` | 4% | caf_interconversion_biffi2019, k_myCAF_to_iCAF |
@@ -122,7 +121,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ### Posterior predictive coverage
 
-**229/287** observables covered by 95% CI (80%)
+**235/282** observables covered by 95% CI (83%)
 
 ![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
@@ -130,14 +129,14 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Parameter | Prior Sigma | Post Sigma | Median | Contraction | n_eff | r_hat |
 |-----------|:----------:|:---------:|-------:|:-----------:|------:|------:|
-| `k_PSC_to_apCAF` | 1.00 | 0.06 | 0.05716 | **100%** | --- | --- |
-| `k_PSC_to_myCAF` | 1.00 | 0.16 | 0.1323 | **97%** | --- | --- |
+| `k_PSC_to_apCAF` | 1.00 | 0.02 | 0.05123 | **100%** | --- | --- |
+| `k_PSC_to_myCAF` | 1.00 | 0.14 | 0.1118 | **98%** | --- | --- |
 | `k_myCAF_prolif` | 1.00 | 0.21 | 0.7714 | **95%** | 4243 | 1.000 |
-| `k_APC_death` | 0.70 | 0.16 | 0.3305 | **95%** | 1603 | 1.000 |
 | `k_CCL5_sec_iCAF` | 1.20 | 0.30 | 6.616e-10 | **94%** | 4712 | 1.000 |
 | `k_CXCL12_sec_cancer` | 1.20 | 0.37 | 2.247e-11 | **91%** | 5264 | 1.000 |
 | `N_IL2_CD8` | 0.50 | 0.16 | 5.98 | **90%** | 2657 | 1.000 |
 | `APC0_cDC2_T` | 0.70 | 0.24 | 5.539e+05 | **88%** | 1623 | 1.000 |
+| `k_APC_death` | 0.70 | 0.25 | 0.1913 | **87%** | --- | --- |
 | `n_CD8_clones` | 0.70 | 0.25 | 14.22 | **87%** | 2771 | 1.001 |
 | `k_CXCL12_sec_iCAF` | 1.20 | 0.46 | 1.117e-10 | **86%** | 4367 | 1.001 |
 | `k_vas_Csec` | 0.70 | 0.28 | 0.002171 | **84%** | 1532 | 1.000 |
@@ -161,6 +160,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_IL2_cons` | 1.50 | 0.84 | 2.999e-11 | **68%** | 4390 | 1.000 |
 | `k_IL1_sec` | 1.00 | 0.56 | 4.396e-11 | **68%** | 3755 | 1.000 |
 | `q_CD8_T_in` | 1.20 | 0.68 | 0.0003946 | **68%** | 6140 | 1.000 |
+| `k_PSC_to_iCAF` | 1.00 | 0.57 | 0.02388 | **68%** | --- | --- |
 | `k_TGFb_sec_myCAF` | 1.50 | 0.87 | 2.057e-08 | **66%** | 2576 | 1.001 |
 | `k_iCAF_prolif` | 1.00 | 0.58 | 0.2384 | **66%** | 6238 | 1.000 |
 | `rho_Treg_max` | 1.00 | 0.59 | 2.645e+07 | **65%** | 1477 | 1.000 |
@@ -222,6 +222,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_iCAF_to_myCAF` | 1.00 | 0.98 | 0.09895 | ~4%~ | 5200 | 1.000 |
 | `k_stroma_support` | 0.70 | 0.69 | 1.006 | ~4%~ | 2612 | 1.000 |
 | `k_CD8_basal_exh` | 1.00 | 0.98 | 0.05061 | ~3%~ | 4895 | 1.000 |
+| `IL1_50` | 1.00 | 0.99 | 0.01711 | ~1%~ | --- | --- |
 | `k_MMP_M2` | 1.20 | 1.20 | 1.078e-08 | ~1%~ | 6008 | 1.000 |
 | `n_T_expansion_burst` | 0.70 | 0.70 | 799.3 | ~1%~ | 6111 | 1.000 |
 | `IFNg_50_CXCL9` | 0.70 | 0.70 | 0.000498 | _-0%_ | 7374 | 1.000 |
@@ -237,18 +238,16 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `E_50_Texh` | 0.70 | 0.75 | 3.334 | _-15%_ | 6586 | 1.000 |
 | `k_myCAF_death` | 1.00 | 1.11 | 0.03246 | _-24%_ | 6363 | 1.000 |
 | `n_IL1` | 0.70 | 0.79 | 0.3135 | _-26%_ | 1928 | 1.000 |
+| `TGFb_50_IL1R1` | 0.70 | 0.80 | 0.08345 | _-30%_ | --- | --- |
 | `IL6_50_iCAF` | 0.70 | 0.83 | 0.1198 | _-42%_ | 6606 | 1.001 |
 | `IL6_50_MDSC` | 0.70 | 0.83 | 0.1216 | _-42%_ | 6957 | 1.001 |
-| `TGFb_50_IL1R1` | 0.70 | 0.85 | 0.05622 | _-48%_ | --- | --- |
 | `IL6_50_M2` | 0.70 | 0.86 | 0.1241 | _-50%_ | 5472 | 1.001 |
 | `TGFb_50_APC` | 0.70 | 0.88 | 0.01836 | _-59%_ | 6791 | 1.000 |
 | `k_CD8_death` | 0.50 | 0.63 | 0.1713 | _-60%_ | 6654 | 1.000 |
-| `IL1_50` | 1.00 | 1.33 | 0.0189 | _-78%_ | --- | --- |
-| `TGFb_50_CAF_act` | 0.70 | 0.96 | 0.004959 | _-87%_ | --- | --- |
 | `TGFb_50_NK` | 0.70 | 0.96 | 0.02044 | _-88%_ | 7164 | 1.000 |
-| `k_PSC_to_iCAF` | 1.00 | 1.56 | 0.00306 | _-142%_ | --- | --- |
 | `TGFb_50` | 0.70 | 1.11 | 0.03103 | _-153%_ | 5569 | 1.000 |
 | `k_qpsc_death` | 0.50 | 1.02 | 0.01542 | _-313%_ | 5501 | 1.000 |
+| `TGFb_50_CAF_act` | 0.70 | 1.48 | 0.002345 | _-348%_ | --- | --- |
 | `k_apCAF_death` | 0.50 | 1.15 | 0.02524 | _-429%_ | 6567 | 1.000 |
 | `k_iCAF_death` | 0.50 | 1.16 | 0.02543 | _-440%_ | 7384 | 1.000 |
 
@@ -260,7 +259,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ## Component diagnostics
 
-**85 components** (82 NUTS, 3 NPE) — **24 total divergences** — **229/287** PPC observables covered
+**85 components** (81 NUTS, 4 NPE) — **24 total divergences** — **235/282** PPC observables covered
 
 ### Components with issues
 
@@ -278,7 +277,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 | 1 | 0 | 0/1 | `k_IL12_sec` |
 | 4 | 0 | 1/2 | `k_IL6_deg`, `k_IL6_sec_basal`, `k_IL6_sec_iCAF`, `v_media_mL` |
 | 1 | 0 | 0/1 | `k_TGFb_Tsec` |
-| 1 | 0 | 6/12 | `k_APC_death` |
 | 10 | 0 | 0/1 | `CAF_death_rates__base`, `CAF_death_rates__tau`, `k_apCAF_death`, `k_apCAF_death__z`, `k_iCAF_death`, `k_iCAF_death__z`, +4 more |
 | 3 | 0 | 2/3 | `IL1_50`, `max_iCAF_induction`, `n_IL1_iCAF` |
 | 12 | 0 | 6/8 | `Emax_IL6_MDSC`, `IL6_50_M2`, `IL6_50_M2__z`, `IL6_50_MDSC`, `IL6_50_MDSC__z`, `IL6_50_iCAF`, +6 more |
@@ -342,22 +340,27 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 **NPE components:**
 
-**5 params** (`TGFb_50_CAF_act`, `k_PSC_to_apCAF`, `k_PSC_to_iCAF`, `k_PSC_to_myCAF`, `k_myCAF_prolif`) — PPC 18/30
+**1 params** (`k_APC_death`) — PPC 11/12
+
+**5 params** (`TGFb_50_CAF_act`, `k_PSC_to_apCAF`, `k_PSC_to_iCAF`, `k_PSC_to_myCAF`, `k_myCAF_prolif`) — PPC 19/26
 
 SBC failures:
 
 | Parameter | Issue | KS p-value |
 |-----------|-------|:----------:|
-| `k_PSC_to_apCAF` | underconfident | 7.75e-07 |
-| `k_myCAF_prolif` | biased_low | 9.13e-21 |
+| `k_PSC_to_apCAF` | underconfident | 5.21e-20 |
+| `k_PSC_to_iCAF` | miscalibrated | 4.30e-03 |
+| `k_myCAF_prolif` | biased_low | 2.42e-21 |
 
-**7 params** (`IL1_50`, `TGFb_50_CAF_act`, `TGFb_50_IL1R1`, `k_iCAF_prolif`, `k_iCAF_to_myCAF`, `k_myCAF_prolif`, +1 more) — PPC 11/12
+**7 params** (`IL1_50`, `TGFb_50_CAF_act`, `TGFb_50_IL1R1`, `k_iCAF_prolif`, `k_iCAF_to_myCAF`, `k_myCAF_prolif`, +1 more) — PPC 11/11
 
 SBC failures:
 
 | Parameter | Issue | KS p-value |
 |-----------|-------|:----------:|
-| `k_iCAF_prolif` | miscalibrated | 7.93e-03 |
+| `k_iCAF_prolif` | miscalibrated | 2.20e-09 |
+| `k_iCAF_to_myCAF` | miscalibrated | 3.23e-06 |
+| `k_myCAF_prolif` | miscalibrated | 3.67e-05 |
 
 ### Healthy components (56)
 
