@@ -270,9 +270,9 @@ calibration:
       '
     code: "def compute(params, inputs):\n    ec50 = params['IFNg_50_CXCL9']\n    sa = params['ifng_specific_activity']\n \
       \   cxcl9_max = params['cxcl9_maximum']\n    cxcl10_max = params['cxcl10_maximum']\n\n    # Convert U/mL to nM: (U/mL)\
-      \ / (U/mg) * 1e6 (ng/mg) / MW(ng/nmol)\n    # MW of IFNg monomer = 17 kDa = 17000 g/mol\n    # so U/mL -> nM = dose\
-      \ / sa * 1e6 / 17000 = dose / (sa * 0.017)\n    mw_ifng_kda = 17.0\n\n    def dose_to_nM(dose_u_per_ml):\n        return\
-      \ dose_u_per_ml / (sa * mw_ifng_kda)\n\n    def hill(dose_u_per_ml, maximum):\n        conc_nM = dose_to_nM(dose_u_per_ml)\n\
+      \ / (U/mg) = mg/mL = g/L; then / MW(g/mol) = mol/L; * 1e9 = nM\n    # Equivalently: nM = dose / (sa * MW_kDa) * 1e6\n\
+      \    mw_ifng_kda = 17.0\n\n    def dose_to_nM(dose_u_per_ml):\n        return\
+      \ dose_u_per_ml / (sa * mw_ifng_kda) * 1e6\n\n    def hill(dose_u_per_ml, maximum):\n        conc_nM = dose_to_nM(dose_u_per_ml)\n\
       \        return maximum * conc_nM / (ec50 + conc_nM)\n\n    return {\n        'cxcl9_dose1': hill(inputs['ifng_dose_1'],\
       \ cxcl9_max),\n        'cxcl9_dose2': hill(inputs['ifng_dose_2'], cxcl9_max),\n        'cxcl9_dose3': hill(inputs['ifng_dose_3'],\
       \ cxcl9_max),\n        'cxcl9_dose4': hill(inputs['ifng_dose_4'], cxcl9_max),\n        'cxcl10_dose1': hill(inputs['ifng_dose_1'],\
