@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Run MATLAB-dependent tests and generate a receipt for CI verification.
+# Run MATLAB and slow (network-dependent) tests, generate a receipt for CI.
 #
 # Usage:
 #   ./scripts/run_matlab_tests.sh
 #
+# Runs tests marked @matlab or @slow (DOI/PMID validation, etc.).
 # The receipt (.matlab_test_receipt.json) records the commit SHA, timestamp,
-# and pass/fail counts. CI checks this receipt to verify MATLAB tests were
+# and pass/fail counts. CI checks this receipt to verify these tests were
 # run against the current code before merging.
 
 set -euo pipefail
@@ -23,11 +24,11 @@ fi
 COMMIT_SHA="$(git rev-parse HEAD)"
 TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-echo "Running MATLAB tests at commit ${COMMIT_SHA:0:8}..."
+echo "Running MATLAB + slow tests at commit ${COMMIT_SHA:0:8}..."
 echo ""
 
-# Run matlab-marked tests, capture output
-OUTPUT=$("$VENV/pytest" tests/ -m matlab -v --tb=short 2>&1) || true
+# Run matlab and slow tests
+OUTPUT=$("$VENV/pytest" tests/ -m "matlab or slow" -v --tb=short 2>&1) || true
 echo "$OUTPUT"
 
 # Parse results with Python (portable, no grep -P)
@@ -67,6 +68,6 @@ print(f'  Failed:  {failed}')
 print(f'  Skipped: {skipped}')
 
 if failed > 0 or errors > 0:
-    print('\nMATLAB tests had failures — fix before merging.')
+    print('\nTests had failures — fix before merging.')
     sys.exit(1)
 PYEOF

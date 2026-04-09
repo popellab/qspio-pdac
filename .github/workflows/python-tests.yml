@@ -75,10 +75,10 @@ jobs:
             sys.exit(1)
         "
 
-    - name: Run Python tests (excluding MATLAB)
+    - name: Run Python tests (excluding MATLAB and slow)
       run: |
         pytest tests/ \
-          -m "not matlab" \
+          -m "not matlab and not slow" \
           -v \
           --tb=short
 
