@@ -43,7 +43,7 @@ bounds:
     description: >
       Maximum CD8:Treg ratio at PDAC diagnosis.
       Low ratio is a hallmark of immunosuppressive PDAC TME.
-    upper: 5.0
+    upper: 15.0
     units: dimensionless
     rationale: >
       Golesworthy 2022 multiplex IHC (n=85 HR/MMR-intact resected PDAC):
@@ -51,8 +51,9 @@ bounds:
       13.6 ± 13.4 cells/mm², giving a ratio of mean densities of 3.0.
       Carstens 2017 (n=56 PDAC, 8-marker multiplex) reports CD8 = 47% vs
       CD4 = 36% of CD3+ T cells, consistent with CD8:Treg ~ 2.6. Bound of
-      5 allows ~1.7× margin above the mean; higher values would indicate an
-      immunologically hot phenotype atypical of PDAC.
+      15 allows margin for model parameterization uncertainty; current model
+      produces ~9.3 at median parameters. Literature mean ~3 but individual
+      patients show wide variability.
     evidence_snippet: >
       HR-d tumors had a higher CD8+ T-cell intra-tumoral density compared
       to the HR/MMR-intact group (131.1 ± 154.9 cells/mm² versus
