@@ -68,6 +68,8 @@ class TestCalibrationTargetSchema:
             pytest.skip(f"model_structure.json not found: {MODEL_STRUCTURE_FILE}")
         return ModelStructure.from_json(MODEL_STRUCTURE_FILE)
 
+
+    @pytest.mark.slow
     @pytest.mark.parametrize(
         "yaml_file",
         _get_calibration_target_files(),
@@ -78,6 +80,7 @@ class TestCalibrationTargetSchema:
         data = yaml.safe_load(yaml_file.read_text())
         CalibrationTarget.model_validate(data, context={"model_structure": model_structure})
 
+    @pytest.mark.slow
     @pytest.mark.parametrize(
         "yaml_file",
         _get_submodel_target_files(),
