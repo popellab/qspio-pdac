@@ -197,7 +197,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: 0.47
-      sigma: 0.19
+      sigma: 0.5
   forward_model:
     data_rationale: Feinerman2010 measured IL-2 depletion from 4 pM starting concentration
       in 150 µL cultures containing known numbers of mouse Treg cells with either high

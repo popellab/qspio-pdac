@@ -526,8 +526,8 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: 13.5
-      sigma: 0.5
+      mu: 14.0
+      sigma: 1.0
   - name: n_logistic
     units: dimensionless
     nuisance: true

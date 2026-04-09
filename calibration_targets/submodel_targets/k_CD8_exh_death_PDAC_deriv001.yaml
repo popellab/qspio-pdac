@@ -75,7 +75,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: -1.1
-      sigma: 0.2
+      sigma: 0.5
   forward_model:
     data_rationale: "Miller2019 quantified the fraction of Annexin-V+ cells among\
       \ progenitor (Slamf6+Tim-3\u2212) and terminally exhausted (Slamf6\u2212Tim-3+)\

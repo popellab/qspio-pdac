@@ -214,7 +214,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: 0.693
-      sigma: 0.2
+      sigma: 0.5
   forward_model:
     type: algebraic
     formula: VEGF_norm = k_sec * cells_norm * time_days / V_well

@@ -66,8 +66,8 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: -2.30258509299
-      sigma: 1.0
+      mu: -6.9078
+      sigma: 1.5
   forward_model:
     data_rationale: Sawant2019 reports, at day 14 in B16 tumors, the percentage of
       CD8+ tumor-infiltrating lymphocytes in the PD-1hi TIM3+ quadrant for wild-type

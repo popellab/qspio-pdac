@@ -270,6 +270,10 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 
 **Legacy test statistics:** The old CSVs in `scenarios/test_statistics/` (now deleted) had unverified provenance and have been replaced by properly extracted calibration targets in `calibration_targets/`.
 
+**Unit conversion gotcha in forward models:** When converting between molar and mass concentrations in custom `code` fields, use MW in Daltons (Da), not kDa. The correct identities are: `1 nM × MW_Da = pg/mL` (equivalently `nM × MW_kDa = ng/mL`, NOT pg/mL). For the reverse: `ng/mL ÷ MW_kDa = nM` and `pg/mL ÷ MW_kDa = pM`. LLM-generated targets have historically confused ng/mL and pg/mL in this conversion. Prefer storing MW inputs in Da to avoid the ambiguity.
+
+**Parameter audit:** Run `python scripts/parameter_audit.py` to generate `notes/calibration/parameter_audit_report.md`. Use `--invalidate PARAM [PARAM ...]` to re-run inference for components containing those parameters. The audit reports posterior predictive coverage (PPC) — observables where the posterior 95% CI covers the observed data. Common PPC failure causes: (1) wrong prior scale for QSP parameters, (2) overly tight nuisance priors (sigma ≤ 0.2 effectively pins the parameter), (3) competing constraints in multi-target NPE components, (4) unit conversion bugs in forward model code.
+
 See `notes/calibration/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
 
 **YAML Schema:**
