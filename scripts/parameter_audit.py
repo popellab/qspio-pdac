@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Thin wrapper around qsp_inference.audit.report for pdac-build."""
+"""PDAC parameter coverage audit."""
 
 import sys
 from pathlib import Path
@@ -7,6 +7,7 @@ from pathlib import Path
 from qsp_inference.audit.report import AuditConfig, run_audit
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_OUTPUT = ROOT / "notes" / "calibration" / "parameter_audit_report.md"
 
 if __name__ == "__main__":
     import argparse
@@ -15,7 +16,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--output",
         type=Path,
-        default=ROOT / "notes" / "calibration" / "parameter_audit_report.md",
+        default=DEFAULT_OUTPUT,
     )
     parser.add_argument(
         "--invalidate",

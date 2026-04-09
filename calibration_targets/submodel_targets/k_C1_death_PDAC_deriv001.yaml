@@ -54,8 +54,8 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: -2.0794415416798357
-      sigma: 0.4
+      mu: 0.0
+      sigma: 0.7
   forward_model:
     data_rationale: Sarela2002 reports a single-timepoint apoptotic index (AI, TUNEL-positive
       tumor cells as % of all tumor cells) in treatment-naive resected PDAC. Under

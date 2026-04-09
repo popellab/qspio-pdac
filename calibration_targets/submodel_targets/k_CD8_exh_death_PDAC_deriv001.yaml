@@ -75,7 +75,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: -1.1
-      sigma: 0.5
+      sigma: 1.5
   forward_model:
     data_rationale: "Miller2019 quantified the fraction of Annexin-V+ cells among\
       \ progenitor (Slamf6+Tim-3\u2212) and terminally exhausted (Slamf6\u2212Tim-3+)\
@@ -94,10 +94,11 @@ calibration:
       \ while introducing a nuisance parameter for the apoptotic-phase duration reflecting\
       \ general T cell biology (on the order of 6\u201312 hours)."
     type: algebraic
-    formula: f_apop = k_CD8_exh_death * tau_CD8_exh_apop
+    formula: f_apop = 1 - exp(-k_CD8_exh_death * tau_CD8_exh_apop)
     code: "def compute(params, inputs):\n    import numpy as np\n    k = params['k_CD8_exh_death']\
       \      # 1/day\n    tau = params['tau_CD8_exh_apop']  # day\n    # Fraction\
-      \ of exhausted CD8 T cells in Annexin-V+ apoptotic state\n    f_apop = k * tau\n\
+      \ of exhausted CD8 T cells in Annexin-V+ apoptotic state\n    # Saturating form:\
+      \ approaches 1 as k*tau grows large\n    f_apop = 1.0 - np.exp(-k * tau)\n\
       \    return f_apop\n"
   error_model:
   - name: f_apop_terminal_melanoma

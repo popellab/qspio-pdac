@@ -11,7 +11,7 @@ groups:
 
     between_member_sd:
       distribution: half_normal
-      sigma: 0.4  # allows ~1.5x fold differences between subtypes (exp(0.4))
+      sigma: 0.7  # allows ~2x fold differences between subtypes (exp(0.7))
 
     members:
       - name: k_qpsc_death
@@ -43,37 +43,15 @@ groups:
         # No informative delta — insufficient literature to bias.
         # Will shrink toward the group mean by default.
 
-  - group_id: CAF_prolif_rates
-    description: >-
-      Proliferation rates for CAF subtypes. All derive from stellate cell
-      division but differ by activation program. myCAFs proliferate fastest
-      (TGFb-driven mitogenic signaling), apCAFs slowest (small, MHC-II+
-      population with lower Ki-67).
-
-    between_member_sd:
-      distribution: half_normal
-      sigma: 0.5  # wider than death rates — more biological basis for differences
-
-    members:
-      - name: k_myCAF_prolif
-        units: 1/day
-        delta_prior:
-          # myCAFs are the most proliferative CAF subtype (TGFb-driven)
-          distribution: normal
-          mu: 0.3  # ~1.35x the group mean
-          sigma: 0.3
-
-      - name: k_iCAF_prolif
-        units: 1/day
-        # Centered — iCAFs are the intermediate proliferating subtype
-
-      - name: k_apCAF_prolif
-        units: 1/day
-        delta_prior:
-          # apCAFs are a small population with lower proliferation
-          distribution: normal
-          mu: -0.4  # ~0.67x the group mean
-          sigma: 0.3
+  # CAF_prolif_rates group dissolved — k_myCAF_prolif and k_iCAF_prolif are
+  # now cascade-cut upstream from caf_prolif_rates_biffi2019 (algebraic, NUTS).
+  # The group caused all 3 prolif rates + k_apCAF_prolif target to merge into
+  # the interconversion/activation NPE component, which showed SBC bias
+  # (k_iCAF_prolif biased_high, k_myCAF_prolif biased_low, k_myCAF_to_iCAF
+  # biased_low). Each prolif rate is directly constrained by its own data:
+  # k_myCAF_prolif and k_iCAF_prolif by Biffi2019 growth curves,
+  # k_apCAF_prolif by its own senescence target. Partial pooling was doing
+  # more harm than good via NPE misspecification.
 
   - group_id: TGFb_EC50_fibroblast
     description: >-
@@ -199,6 +177,25 @@ cascade_cuts:
       via NUTS. The Biffi ODE only sees IL1_50 through a nested Hill
       with TGFb antagonism — weak and confounded. Cutting this bridge
       also frees n_IL1 from NPE approximation.
+
+  - parameter: k_myCAF_prolif
+    upstream:
+      - caf_prolif_rates_biffi2019
+    reason: >
+      Richards logistic growth curves (Biffi2019) directly constrain
+      proliferation rates via an algebraic model (NUTS-solvable). Cutting
+      prevents this well-identified rate from inflating the downstream
+      interconversion/activation NPE component. The NPE showed SBC bias
+      (k_myCAF_prolif biased_low) when jointly estimated with 10+ params.
+
+  - parameter: k_iCAF_prolif
+    upstream:
+      - caf_prolif_rates_biffi2019
+    reason: >
+      Same rationale as k_myCAF_prolif. The NPE showed SBC bias
+      (k_iCAF_prolif biased_high) when jointly estimated. Decoupling
+      from the ODE-based interconversion dynamics lets NUTS exactly
+      infer these rates from the algebraic growth model.
 
   - parameter: k_iCAF_to_myCAF
     upstream:
