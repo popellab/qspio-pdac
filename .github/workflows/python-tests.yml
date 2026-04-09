@@ -17,6 +17,9 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        ref: ${{ github.head_ref || github.ref }}
+        fetch-depth: 0
 
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -45,20 +48,21 @@ jobs:
             print('Run ./scripts/run_matlab_tests.sh locally and commit the receipt.')
             sys.exit(1)
         receipt_sha = receipt.get('commit_sha', '')
-        # Check that the receipt SHA is an ancestor of HEAD (the receipt commit
-        # itself changes the SHA, so exact match is impossible)
-        rc = subprocess.call(['git', 'merge-base', '--is-ancestor', receipt_sha, 'HEAD'])
-        if rc != 0:
-            print(f'ERROR: Receipt SHA {receipt_sha[:8]} is not an ancestor of HEAD.')
-            print('Re-run ./scripts/run_matlab_tests.sh and commit the updated receipt.')
+        # Check that no code changed since the receipt was generated.
+        # The receipt commit itself changes the SHA, so we just diff
+        # the receipt SHA against HEAD and verify only the receipt changed.
+        try:
+            changed = subprocess.check_output(
+                ['git', 'diff', '--name-only', receipt_sha, 'HEAD'],
+                stderr=subprocess.STDOUT,
+            ).decode().strip().split('\n')
+        except subprocess.CalledProcessError:
+            print(f'ERROR: Receipt SHA {receipt_sha[:8]} not found in git history.')
+            print('Re-run ./scripts/run_matlab_tests.sh and commit the receipt.')
             sys.exit(1)
-        # Check that only the receipt file changed since the tested commit
-        changed = subprocess.check_output(
-            ['git', 'diff', '--name-only', receipt_sha, 'HEAD']
-        ).decode().strip().split('\n')
         changed = [f for f in changed if f and f != '.matlab_test_receipt.json']
         if changed:
-            print(f'ERROR: Files changed since receipt commit {receipt_sha[:8]}:')
+            print(f'ERROR: Code changed since MATLAB tests were run at {receipt_sha[:8]}:')
             for f in changed:
                 print(f'  {f}')
             print('Re-run ./scripts/run_matlab_tests.sh and commit the updated receipt.')
