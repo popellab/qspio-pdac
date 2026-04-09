@@ -33,17 +33,35 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run Python tests
+    - name: Verify MATLAB test receipt
+      run: |
+        python -c "
+        import json, subprocess, sys
+        try:
+            with open('.matlab_test_receipt.json') as f:
+                receipt = json.load(f)
+        except FileNotFoundError:
+            print('WARNING: No MATLAB test receipt found. MATLAB tests have not been verified locally.')
+            sys.exit(0)
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
+        if receipt.get('commit_sha') != head:
+            print(f'WARNING: MATLAB test receipt is for commit {receipt[\"commit_sha\"][:8]}, but HEAD is {head[:8]}.')
+            print('MATLAB tests may not reflect current code. Re-run: ./scripts/run_matlab_tests.sh')
+        else:
+            passed = receipt.get('tests_passed', 0)
+            failed = receipt.get('tests_failed', 0)
+            print(f'MATLAB test receipt verified: {passed} passed, {failed} failed at {receipt[\"timestamp\"]}')
+            if failed > 0:
+                print('ERROR: MATLAB tests had failures.')
+                sys.exit(1)
+        "
+
+    - name: Run Python tests (excluding MATLAB)
       run: |
         pytest tests/ \
-          --ignore=tests/setupTestEnv.m \
-          --ignore=tests/TestCancerModule.m \
+          -m "not matlab" \
           -v \
-          --tb=short \
-          --cov=metadata \
-          --cov=core/batch \
-          --cov-report=xml \
-          --cov-report=term-missing
+          --tb=short
 
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4

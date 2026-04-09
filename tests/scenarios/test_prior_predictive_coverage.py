@@ -63,7 +63,7 @@ def coverage_result(request):
     return scenario_name, coverage_df
 
 
-@pytest.mark.slow
+@pytest.mark.matlab
 class TestPriorPredictiveCoverage:
     """Test that 95% CI from prior predictive simulations covers observed values."""
 

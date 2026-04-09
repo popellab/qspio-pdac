@@ -4,10 +4,10 @@
 maple @ git+https://github.com/popellab/maple.git@main
 
 # QSP HPC Tools (simulation pooling and HPC job management)
-qsp-hpc-tools @ git+https://github.com/jeliason/qsp-hpc-tools.git@main
+qsp-hpc-tools @ git+ssh://git@github.com/jeliason/qsp-hpc-tools.git@main
 
 # QSP Inference (Bayesian inference tools, OBED, diagnostics — replaces qsp-sbi)
-qsp-inference @ git+https://github.com/jeliason/qsp-inference.git@main
+qsp-inference @ git+ssh://git@github.com/jeliason/qsp-inference.git@main
 
 # Parameter JSON generation
 PyYAML>=6.0
