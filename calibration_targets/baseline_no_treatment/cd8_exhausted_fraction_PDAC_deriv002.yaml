@@ -7,7 +7,6 @@ study_interpretation: |
   with a larger cohort and a different assay methodology (IF vs flow cytometry).
   The lower mean (31% vs 70%) likely reflects differences in PD-1 detection
   sensitivity between IF on FFPE sections and flow cytometry on fresh tissue.
-
 key_assumptions:
 - |
   PD-1 expression on CD8+ TILs measured by double immunofluorescence is used as a
@@ -21,7 +20,6 @@ key_assumptions:
   All 94 patients had resectable PDAC and underwent surgical resection. The study
   does not report neoadjuvant therapy status, so these are treated as representative
   of the PDAC TME at diagnosis.
-
 key_study_limitations:
 - |
   Single-center Chinese cohort (n=94); ethnic and treatment practice differences may
@@ -36,7 +34,6 @@ key_study_limitations:
 - |
   Large inter-patient variability (CV ~55%) reflects genuine biological heterogeneity
   across 94 resected PDAC tumors, spanning a wide range of immune infiltration states.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -68,12 +65,11 @@ observable:
   unmodeled_denominator_components: |
     None; experimental denominator is all CD8+ T cells in tumor, represented by
     V_T.CD8 + V_T.CD8_exh.
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -85,15 +81,14 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Formalin-fixed, paraffin-embedded primary PDAC tumor tissue from surgical
     resection specimens.
   assay_type: |
     Double immunofluorescence staining for CD8 and PD-1 on 4-micrometer FFPE
     tumor sections, with digital image analysis.
-
 scenario:
   description: |
     Baseline immune state in primary PDAC tumors at surgical resection. CD8+ T cell
@@ -101,7 +96,6 @@ scenario:
   interventions:
   - intervention_description: |
       No specific intervention; observational measurement on resected tumor tissue.
-
 empirical_data:
   median:
   - 0.2856
@@ -113,9 +107,9 @@ empirical_data:
   sample_size_rationale: |
     n=94 resected PDAC patients with double immunofluorescence analysis for PD-1
     on CD8+ TILs, as stated in the paper methods and results.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: mean_pd1_fraction
     value: 0.3062
@@ -130,16 +124,16 @@ empirical_data:
       30.62 ± 16.80% in tumour tissues and 9.35 ± 6.60% in adjacent
       non-tumour tissues
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       The paper reports mean ± SD explicitly in the text.
   - name: sd_pd1_fraction
-    value: 0.1680
+    value: 0.168
     units: dimensionless
     description: |
       Standard deviation of PD-1+ fraction of CD8+ TILs across 94 PDAC patients.
@@ -149,11 +143,11 @@ empirical_data:
       the level of PD-1 expression on CD8+ cells (mean ± SD %) was
       30.62 ± 16.80% in tumour tissues
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       Explicitly reported as SD in the paper text.
@@ -177,7 +171,6 @@ empirical_data:
             'ci95_lower': np.percentile(samples, 2.5),
             'ci95_upper': np.percentile(samples, 97.5),
         }
-
 primary_data_source:
   source_tag: Shen2017_PD1_CD8
   title: |
@@ -186,13 +179,21 @@ primary_data_source:
   first_author: Shen
   year: 2017
   doi: 10.1038/s41598-017-08479-9
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication and disease context.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens with characteristic desmoplastic, immune-excluded TME matching model
+      assumptions.
+    validation_warnings: []
 secondary_data_sources: []
-
 calibration_target_id: cd8_exhausted_fraction_shen2017
-
 cancer_type: PDAC
-
 tags:
 - manual
 - from-qualitative-bound

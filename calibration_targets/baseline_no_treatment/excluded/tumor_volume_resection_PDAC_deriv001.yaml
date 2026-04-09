@@ -1,6 +1,5 @@
 study_interpretation: |
   Tran et al. measured tumor size (largest macroscopic diameter) on resection specimens from 315 consecutive treatment-naive patients with surgically resected PDAC at Oslo University Hospital (2015–2020). Neoadjuvantly treated tumors were excluded. Using the standard 2D-macro pathology approach, the cohort had a mean diameter of 30 ± 10 mm (median 30 mm, IQR 23–35 mm, range 9–110 mm). T-stage distribution was T1 12%, T2 73%, T3 15% (AJCC 8th edition). We model the diameter distribution as lognormal (matching reported mean and SD) and convert to tumor volume assuming spherical geometry, yielding a median volume of ~12 cm³ (95% CI ~1.8–82 cm³). The observable computes total tumor tissue volume from all modeled species (cancer cells, CAFs, immune cells, ECM) using the same cell volumes and ECM density as the stromal_fraction target, ensuring internal consistency between the two targets.
-
 key_assumptions:
 - |
   Tumor diameter reported as the largest macroscopic dimension on the resection specimen (2D-macro approach) is used as the primary measurement. The study also reports a more comprehensive 3D-micro approach (median 36 mm) but we use 2D-macro as it reflects standard clinical pathology practice.
@@ -10,7 +9,6 @@ key_assumptions:
   The distribution of tumor diameters across patients is modeled as lognormal, consistent with strictly positive, right-skewed size data. Lognormal parameters are derived from the reported mean and SD.
 - |
   The reported ±10 mm is a standard deviation based on the study's reporting conventions for continuous variables (mean ± SD).
-
 key_study_limitations:
 - |
   Single-center study from Oslo University Hospital. While the cohort is large (n=315) and consecutive, generalizability to other populations or institutions may vary.
@@ -20,7 +18,6 @@ key_study_limitations:
   Tumor shape is assumed spherical for volume conversion, whereas PDAC tumors are often irregular and infiltrative within a desmoplastic stroma, introducing systematic uncertainty in absolute volume estimates.
 - |
   The total tumor tissue volume is computed from the same cell-volume and ECM-density constants as the stromal_fraction target. The same geometric assumptions (spherical cells, 150 mg/mL ECM density) apply. Unmodeled stromal components (endothelial cells, pericytes, nerves, vascular lumen) are excluded, so the computed volume is a lower bound on true tissue volume.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -94,40 +91,40 @@ observable:
     biological_basis: |
       Spherical volume from pdac_cancer_cell_diameter = 17 µm: V = π/6 × (17e-4 cm)³ = 2.572e-9 mL.
     source_type: derived_from_reference_db
-    reference_db_name:
+    reference_db_name: null
     reference_db_names:
     - pdac_cancer_cell_diameter
-    source_tag:
+    source_tag: null
   - name: vol_CAF
     value: 1.767e-09
     units: milliliter / cell
     biological_basis: |
       Spherical volume from fibroblast_diameter = 15 µm: V = π/6 × (15e-4 cm)³ = 1.767e-9 mL.
     source_type: derived_from_reference_db
-    reference_db_name:
+    reference_db_name: null
     reference_db_names:
     - fibroblast_diameter
-    source_tag:
+    source_tag: null
   - name: vol_lymphocyte
     value: 1.796e-10
     units: milliliter / cell
     biological_basis: |
       Spherical volume from t_cell_diameter = 7 µm: V = π/6 × (7e-4 cm)³ = 1.796e-10 mL. Used for CD8, Th, Treg, NK, MDSC, cDC1, cDC2.
     source_type: derived_from_reference_db
-    reference_db_name:
+    reference_db_name: null
     reference_db_names:
     - t_cell_diameter
-    source_tag:
+    source_tag: null
   - name: vol_macrophage
     value: 4.189e-09
     units: milliliter / cell
     biological_basis: |
       Spherical volume from macrophage_diameter = 20 µm: V = π/6 × (20e-4 cm)³ = 4.189e-9 mL.
     source_type: derived_from_reference_db
-    reference_db_name:
+    reference_db_name: null
     reference_db_names:
     - macrophage_diameter
-    source_tag:
+    source_tag: null
   - name: ecm_tissue_density
     value: 150.0
     units: milligram / milliliter
@@ -137,21 +134,20 @@ observable:
     reference_db_name: ecm_tissue_density
     reference_db_names:
     - ecm_tissue_density
-    source_tag:
+    source_tag: null
   inputs: []
   support: positive
   mapping_rationale: |
     Clinical tumor volume is the total tissue volume of the resected mass, including cancer cells, stroma (CAFs, ECM), and immune infiltrate. The observable reconstructs this total tissue volume from all modeled species using the same cell-volume and ECM-density constants as the stromal_fraction target. This ensures the two targets are internally consistent: if the model predicts the right stromal fraction AND the right total volume, it necessarily has the right cancer cell count. Unmodeled components (endothelial cells, nerves, vascular lumen) are excluded, making the computed volume a slight underestimate.
-  experimental_denominator:
-  model_denominator_species:
+  experimental_denominator: null
+  model_denominator_species: null
   unmodeled_denominator_components: |
     Endothelial cells, pericytes, neural elements, and vascular lumen volume are not modeled. Their combined contribution is assumed small relative to ECM + cancer cells + CAFs.
-  aggregation:
-
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -162,20 +158,18 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Primary PDAC resection specimens from pancreatoduodenectomy (72%), distal pancreatectomy (27%), or total pancreatectomy (1%).
   assay_type: |
     Gross pathology measurement of largest tumor diameter (2D-macro approach) on formalin-fixed resection specimens, with AJCC 8th edition T-staging.
-
 scenario:
   description: |
     Consecutive treatment-naive patients with surgically resected PDAC at Oslo University Hospital (2015–2020). Tumor size was measured as the largest macroscopic diameter on the resection specimen using standard pathology examination (2D-macro approach).
   interventions:
   - intervention_description: |
       Surgical resection of primary PDAC via pancreatoduodenectomy (n=227, 72%), distal pancreatectomy (n=84, 27%), or total pancreatectomy (n=4, 1%). No neoadjuvant therapy was administered; neoadjuvantly treated patients were excluded.
-
 empirical_data:
   median:
   - 11.97
@@ -186,9 +180,9 @@ empirical_data:
   sample_size: 315
   sample_size_rationale: |
     315 consecutive resected PDAC cases from Oslo University Hospital (2015–2020). Neoadjuvantly treated tumors were excluded. All 315 were histologically confirmed ductal adenocarcinoma.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: mean_tumor_diameter
     value: 30.0
@@ -200,13 +194,13 @@ empirical_data:
     value_snippet: |
       2D-macro: Mean (SD) 30 (10) mm, Median (IQR) 30 (23-35) mm, Range 9-110 mm.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: sd_tumor_diameter
     value: 10.0
     units: millimeter
@@ -217,11 +211,11 @@ empirical_data:
     value_snippet: |
       2D-macro: Mean (SD) 30 (10) mm, Median (IQR) 30 (23-35) mm, Range 9-110 mm.
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
-    extraction_method:
-    extraction_notes:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       The study reports values as "Mean (SD)" throughout tables. The ±10 mm is explicitly labeled as SD.
@@ -272,7 +266,6 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
-
 primary_data_source:
   source_tag: Tran2022_TumorSize
   title: |
@@ -280,40 +273,43 @@ primary_data_source:
   first_author: Tran
   year: 2022
   doi: 10.3390/cancers14102471
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      The source cohort consists exclusively of patients with pathologically confirmed PDAC undergoing surgical resection at a single high-volume center. All patients were treatment-naive (neoadjuvant excluded). Tumor size is measured on the primary pancreatic tumor resection specimen, matching the target indication (PDAC) and compartment (primary tumor) exactly.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pathological_state
+    perturbation_relevance: |
+      Tumor size is measured in established PDAC at the time of resection, in a pathological disease state. This is appropriate because the calibration target is tumor burden at surgical resection.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens with standard pathological volume assessment, directly applicable to
+      model tumor volume.
+    validation_warnings: null
 secondary_data_sources:
 - source_tag: PDAC_Reference_CellDiameters
   title: |
     Curated reference values for cell diameters (cancer 17 µm, T cell 7 µm, fibroblast 15 µm, macrophage 20 µm) and ECM tissue density (150 mg/mL)
   first_author: ReferenceDB
   year: 2024
-  doi_or_url:
-
+  doi_or_url: null
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Curated reference values specific to PDAC tumor geometry and cellular composition.
+    species_source: human
+    species_target: human
+    source_quality: review_article
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Reference constants for unit conversions and normalization; no perturbation context.
+    tme_compatibility: high
+    tme_compatibility_notes: PDAC-specific reference values curated from primary literature.
+    validation_warnings: []
 calibration_target_id: tumor_volume_resection
-
 cancer_type: PDAC
-
 tags:
 - ai-generated
 - human-reviewed
-
 logfire_trace_id: 019c6ef12aeb0392e3f735971ec68c6a
-
 extraction_model: gpt-5.1
-
 extraction_reasoning_effort: medium
-
-source_relevance:
-  indication_match: exact
-  indication_match_justification: |
-    The source cohort consists exclusively of patients with pathologically confirmed PDAC undergoing surgical resection at a single high-volume center. All patients were treatment-naive (neoadjuvant excluded). Tumor size is measured on the primary pancreatic tumor resection specimen, matching the target indication (PDAC) and compartment (primary tumor) exactly.
-  species_source: human
-  species_target: human
-  source_quality: primary_human_clinical
-  perturbation_type: pathological_state
-  perturbation_relevance: |
-    Tumor size is measured in established PDAC at the time of resection, in a pathological disease state. This is appropriate because the calibration target is tumor burden at surgical resection.
-  tme_compatibility:
-  tme_compatibility_notes:
-  estimated_translation_uncertainty_fold: 1.5
-  validation_warnings:

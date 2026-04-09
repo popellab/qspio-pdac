@@ -28,7 +28,7 @@ except ImportError:
 
 SUBMODEL_DIR = CAL_TARGETS_DIR / "submodel_targets"
 SKIP_FILES = {"reference_values.yaml", "parameter_groups.yaml", "submodel_priors.yaml"}
-SKIP_DIRS = {"papers", "retired"}
+SKIP_DIRS = {"papers", "retired", "excluded"}
 
 
 def _get_calibration_target_files():
@@ -40,6 +40,8 @@ def _get_calibration_target_files():
         if f.name in SKIP_FILES:
             continue
         if SUBMODEL_DIR.exists() and f.is_relative_to(SUBMODEL_DIR):
+            continue
+        if any(d in f.parts for d in SKIP_DIRS):
             continue
         files.append(f)
     return files
@@ -66,7 +68,6 @@ class TestCalibrationTargetSchema:
             pytest.skip(f"model_structure.json not found: {MODEL_STRUCTURE_FILE}")
         return ModelStructure.from_json(MODEL_STRUCTURE_FILE)
 
-    @pytest.mark.skip(reason="CalibrationTarget schema needs updating to match current YAML fields")
     @pytest.mark.parametrize(
         "yaml_file",
         _get_calibration_target_files(),

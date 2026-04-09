@@ -1,34 +1,31 @@
-study_interpretation: 'Sivagnanam et al. Table S5 reports densities of T helper subtypes separately. Th0
-
+study_interpretation: |
+  Sivagnanam et al. Table S5 reports densities of T helper subtypes separately. Th0
   (77 cells/mm^2) is excluded because it represents undifferentiated bystander CD4+ cells
-
   with no model equivalent — V_T.Th represents antigen-activated effector helpers only.
-
   Functional Th density = Th1 (3) + Th2 (7) + Th17 (1) ≈ 11 cells/mm^2.
-
-  '
 key_assumptions:
-- 'Th0 excluded from sum. V_T.Th + V_T.Th_exh maps to functional/differentiated Th subtypes
-
+- |
+  Th0 excluded from sum. V_T.Th + V_T.Th_exh maps to functional/differentiated Th subtypes
   (Th1 + Th2 + Th17), not the undifferentiated Th0 bystander pool.
-
-  '
 - Th subtypes are sampled independently from lognormal distributions and summed.
 key_study_limitations:
-- 'Th17 has Q1=0 in Table S5; a floor of 0.5 cells/mm^2 was used for lognormal parameterization.
-
-  '
+- |
+  Th17 has Q1=0 in Table S5; a floor of 0.5 cells/mm^2 was used for lognormal parameterization.
 - Some CD4+ T cells may not fit cleanly into Th0/1/2/17 categories.
-- 'Excluding Th0 is a modeling choice based on the absence of a bystander CD4+ species.
-
+- |
+  Excluding Th0 is a modeling choice based on the absence of a bystander CD4+ species.
   Alternative model structures with a Th0 pool would include it.
-
-  '
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    th = species_dict['V_T.Th']\n    th_exh = species_dict['V_T.Th_exh']\n\
-    \    c_cells = species_dict['V_T.C1']\n    area_per_cell = constants['pdac_cancer_cell_cross_section']\n    cellularity\
-    \ = constants['pdac_cellularity_fraction']\n    tumor_area = c_cells * area_per_cell / cellularity\n    density = (th\
-    \ + th_exh) / tumor_area\n    return density.to('cell/mm**2')\n"
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        th = species_dict['V_T.Th']
+        th_exh = species_dict['V_T.Th_exh']
+        c_cells = species_dict['V_T.C1']
+        area_per_cell = constants['pdac_cancer_cell_cross_section']
+        cellularity = constants['pdac_cellularity_fraction']
+        tumor_area = c_cells * area_per_cell / cellularity
+        density = (th + th_exh) / tumor_area
+        return density.to('cell/mm**2')
   units: cell / millimeter**2
   species:
   - V_T.Th
@@ -38,9 +35,8 @@ observable:
   - name: pdac_cancer_cell_cross_section
     value: 0.000227
     units: millimeter**2 / cell
-    biological_basis: 'Cross-sectional area of a typical PDAC cancer cell (~17 um diameter, area ~2.27e-4 mm^2).
-
-      '
+    biological_basis: |
+      Cross-sectional area of a typical PDAC cancer cell (~17 um diameter, area ~2.27e-4 mm^2).
     source_type: reference_db
     reference_db_name: pdac_cancer_cell_cross_section
     reference_db_names: null
@@ -48,20 +44,17 @@ observable:
   - name: pdac_cellularity_fraction
     value: 0.15
     units: dimensionless
-    biological_basis: 'Fraction of PDAC tumor area occupied by cancer cells (~15%), remainder is stroma.
-
-      '
+    biological_basis: |
+      Fraction of PDAC tumor area occupied by cancer cells (~15%), remainder is stroma.
     source_type: reference_db
     reference_db_name: pdac_cellularity_fraction
     reference_db_names: null
     source_tag: null
   inputs: []
   support: positive
-  mapping_rationale: 'Sum of functional Th subtypes (Th1+Th2+Th17, excluding Th0 bystanders) maps to
-
+  mapping_rationale: |
+    Sum of functional Th subtypes (Th1+Th2+Th17, excluding Th0 bystanders) maps to
     (V_T.Th + V_T.Th_exh) / tumor_area. Th0 excluded — no model equivalent.
-
-    '
   experimental_denominator: mm^2 of tumor tissue section
   model_denominator_species:
   - V_T.C1
@@ -82,15 +75,12 @@ experimental_context:
     burden: moderate
   cell_lines: null
   culture_conditions: null
-  tissue_source: 'Primary PDAC resection specimens (FFPE), treatment-naive, from Sivagnanam et al. 2021 (n=113). Cell densities
-    from Supplementary Table S5, Tumor (T) region.
-
-    '
+  tissue_source: |
+    Primary PDAC resection specimens (FFPE), treatment-naive, from Sivagnanam et al. 2021 (n=113). Cell densities from Supplementary Table S5, Tumor (T) region.
   assay_type: Multiplex immunohistochemistry (mIHC) with digital image analysis.
 scenario:
-  description: 'Baseline tumor immune microenvironment in treatment-naive resectable PDAC at surgical resection.
-
-    '
+  description: |
+    Baseline tumor immune microenvironment in treatment-naive resectable PDAC at surgical resection.
   interventions:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
@@ -292,37 +282,43 @@ empirical_data:
     units: dimensionless
     description: Number of Monte Carlo samples for uncertainty propagation.
     rationale: 100,000 samples provide stable median and 95% CI estimates.
-  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    rng = np.random.default_rng(42)\n\
-    \    z_q = 0.67448975\n    def sample_ln(med, q1, q3, n=100000):\n        sigma = np.log(q3.magnitude / max(q1.magnitude,\
-    \ 0.5)) / (2.0 * z_q)\n        mu = np.log(med.magnitude)\n        return rng.lognormal(mu, sigma, n) * med.units\n  \
-    \  # Th0 excluded: bystander CD4+ with no model equivalent (V_T.Th = activated effectors only)\n    th1 = sample_ln(inputs['th1_density_median'],\
-    \ inputs['th1_density_q1'], inputs['th1_density_q3'])\n    th2 = sample_ln(inputs['th2_density_median'], inputs['th2_density_q1'],\
-    \ inputs['th2_density_q3'])\n    th17 = sample_ln(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])\n\
-    \    total = th1 + th2 + th17\n    return {\n        'median_obs': np.median(total),\n        'ci95_lower': np.percentile(total,\
-    \ 2.5),\n        'ci95_upper': np.percentile(total, 97.5),\n    }\n"
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+        z_q = 0.67448975
+        def sample_ln(med, q1, q3, n=100000):
+            sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
+            mu = np.log(med.magnitude)
+            return rng.lognormal(mu, sigma, n) * med.units
+        # Th0 excluded: bystander CD4+ with no model equivalent (V_T.Th = activated effectors only)
+        th1 = sample_ln(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'])
+        th2 = sample_ln(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'])
+        th17 = sample_ln(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
+        total = th1 + th2 + th17
+        return {
+            'median_obs': np.median(total),
+            'ci95_lower': np.percentile(total, 2.5),
+            'ci95_upper': np.percentile(total, 97.5),
+        }
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
-  title: 'Leukocyte Heterogeneity in Pancreatic Ductal Adenocarcinoma: Phenotypic and Spatial Features Associated with Clinical
-    Outcome
-
-    '
+  title: |
+    Leukocyte Heterogeneity in Pancreatic Ductal Adenocarcinoma: Phenotypic and Spatial Features Associated with Clinical Outcome
   first_author: Liudahl
   year: 2021
   doi: 10.1158/2159-8290.CD-20-0841
   source_relevance:
     indication_match: exact
-    indication_match_justification: 'Treatment-naive human PDAC resection specimens with quantitative mIHC, exactly matching
-      the model indication.
-
-      '
+    indication_match_justification: |
+      Treatment-naive human PDAC resection specimens with quantitative mIHC, exactly matching the model indication.
     species_source: human
     species_target: human
     source_quality: primary_human_clinical
     perturbation_type: physiological_baseline
-    perturbation_relevance: null
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
     tme_compatibility: high
     tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME.
-    estimated_translation_uncertainty_fold: 1.5
     validation_warnings:
     - Values from Supplementary Table S5 (Tumor region), n=113 specimens.
 secondary_data_sources: []
