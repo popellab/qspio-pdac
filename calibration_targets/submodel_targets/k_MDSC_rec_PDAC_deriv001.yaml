@@ -235,18 +235,21 @@ calibration:
       distribution: lognormal
       mu: 20.72
       sigma: 0.7
+  - name: r_LLC_B16
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.55
+      sigma: 0.3
   forward_model:
     type: algebraic
-    formula: 'MDSC_fraction = k_MDSC_rec * H_CCL2 * (1 + H_IL6) / (k_MDSC_death * total_cell_density) * 100
-
-      '
-    code: "def compute(params, inputs):\n    \"\"\"\n    Predict MDSC fraction (% of total viable cells) at steady state.\n\
-      \n    At steady state in the tumor:\n      k_MDSC_rec * V_T * H_CCL2 * (1 + H_IL6) = k_MDSC_death * MDSC\n      MDSC\
-      \ / V_T = k_MDSC_rec * H_CCL2 * (1 + H_IL6) / k_MDSC_death\n      fraction = MDSC_density / total_cell_density * 100\n\
-      \n    Units: k_MDSC_rec is cell/(mL*day) = cell/(cm^3*day)\n    So k_MDSC_rec / k_MDSC_death = cells/cm^3 (when H terms\
-      \ = 1)\n    \"\"\"\n    k_rec = params['k_MDSC_rec']\n    k_death = params['k_MDSC_death']\n    H_CCL2 = params['H_CCL2_MDSC_eff']\n\
-      \    H_IL6 = params['H_IL6_MDSC_eff']\n    rho_total = params['total_cell_density']\n\n    mdsc_density = k_rec * H_CCL2\
-      \ * (1 + H_IL6) / k_death\n    fraction_pct = mdsc_density / rho_total * 100\n    return fraction_pct\n"
+    formula: 'B16: MDSC_frac = k_rec * H_CCL2 * (1+H_IL6) / (k_death * rho) * 100;
+      LLC: same * r_LLC_B16'
+    code: "def compute(params, inputs):\n    k_rec = params['k_MDSC_rec']\n    k_death = params['k_MDSC_death']\n\
+      \    H_CCL2 = params['H_CCL2_MDSC_eff']\n    H_IL6 = params['H_IL6_MDSC_eff']\n    rho_total = params['total_cell_density']\n\
+      \    r_llc = params['r_LLC_B16']\n\n    mdsc_density = k_rec * H_CCL2 * (1 + H_IL6) / k_death\n    frac_b16 = mdsc_density\
+      \ / rho_total * 100\n    return {'b16': frac_b16, 'llc': frac_b16 * r_llc}\n"
     data_rationale: 'Hong et al. report 8.1% +/- 2.4% Gr1+/CD11b+ MDSCs in control B16
 
       tumors (n=10-15, mean +/- SD by flow cytometry). LLC tumors show
@@ -267,12 +270,13 @@ calibration:
     - mdsc_fraction_b16_sd
     - n_b16_control
     sample_size_input: n_b16_control
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    \"\"\"\n    Bootstrap MDSC fraction\
-      \ from B16 control tumors.\n    Use both B16 (8.1%) and LLC (14.1%) as a population of\n    solid tumor MDSC fractions\
-      \ to capture cross-tumor variability.\n    \"\"\"\n    import numpy as np\n    b16_mean = inputs['mdsc_fraction_b16_control']\n\
-      \    b16_sd = inputs['mdsc_fraction_b16_sd']\n    n = int(inputs['n_b16_control'])\n\n    # Lognormal bootstrap (positive\
-      \ fractions)\n    cv = b16_sd / b16_mean\n    return rng.lognormal(\n        np.log(b16_mean),\n        cv / np.sqrt(n),\n\
-      \        n_bootstrap\n    )\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    b16_mean\
+      \ = inputs['mdsc_fraction_b16_control']\n    b16_sd = inputs['mdsc_fraction_b16_sd']\n    n = int(inputs['n_b16_control'])\n\
+      \    cv = b16_sd / b16_mean\n    return rng.lognormal(\n        np.log(b16_mean),\n        cv / np.sqrt(n),\n        n_bootstrap\n\
+      \    )\n"
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['b16']\n"
   - name: mdsc_fraction_llc
     units: percent
     uses_inputs:
@@ -280,10 +284,13 @@ calibration:
     - mdsc_fraction_llc_sd
     - n_b16_control
     sample_size_input: n_b16_control
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    \"\"\"Bootstrap MDSC fraction from\
-      \ LLC control tumors.\"\"\"\n    import numpy as np\n    llc_mean = inputs['mdsc_fraction_llc_control']\n    llc_sd\
-      \ = inputs['mdsc_fraction_llc_sd']\n    n = int(inputs['n_b16_control'])\n\n    cv = llc_sd / llc_mean\n    return rng.lognormal(\n\
-      \        np.log(llc_mean),\n        cv / np.sqrt(n),\n        n_bootstrap\n    )\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    llc_mean\
+      \ = inputs['mdsc_fraction_llc_control']\n    llc_sd = inputs['mdsc_fraction_llc_sd']\n    n = int(inputs['n_b16_control'])\n\
+      \    cv = llc_sd / llc_mean\n    return rng.lognormal(\n        np.log(llc_mean),\n        cv / np.sqrt(n),\n        n_bootstrap\n\
+      \    )\n"
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['llc']\n"
   identifiability_notes: 'The MDSC fraction constrains k_MDSC_rec / (k_MDSC_death *
 
     total_cell_density). With total_cell_density as nuisance (broad prior)

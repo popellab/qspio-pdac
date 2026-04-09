@@ -176,8 +176,9 @@ calibration:
     - n_replicates
     sample_size_input: n_replicates
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['IL6_fold_low_mean']\n    sd = inputs['IL6_fold_low_sd']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
+      \ inputs['IL6_fold_low_mean']\n    sd = inputs['IL6_fold_low_sd']\n    cv = sd / mean\n\
+      \    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2\
+      \ / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
   - name: IL6_at_mid
     units: dimensionless
     x_input: IL1b_conc_mid_nM
@@ -187,8 +188,9 @@ calibration:
     - n_replicates
     sample_size_input: n_replicates
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['IL6_fold_mid_mean']\n    sd = inputs['IL6_fold_mid_sd']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
+      \ inputs['IL6_fold_mid_mean']\n    sd = inputs['IL6_fold_mid_sd']\n    cv = sd / mean\n\
+      \    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2\
+      \ / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
   - name: IL6_at_high
     units: dimensionless
     x_input: IL1b_conc_high_nM
@@ -198,8 +200,9 @@ calibration:
     - n_replicates
     sample_size_input: n_replicates
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['IL6_fold_high_mean']\n    sd = inputs['IL6_fold_high_sd']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
+      \ inputs['IL6_fold_high_mean']\n    sd = inputs['IL6_fold_high_sd']\n    cv = sd / mean\n\
+      \    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2\
+      \ / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
   identifiability_notes: 'IL1_50 is constrained by the transition from baseline (~4.5x at 0.6 pM) to saturated (~109x at 5.7
     pM). The response is nearly saturated by 5.7 pM, placing IL1_50 well below this concentration. n_IL1 and IL6_fold_max
     trade off with each other but the saturation plateau (0.1 vs 1 ng/mL being similar) pins IL6_fold_max. The CXCL8 target

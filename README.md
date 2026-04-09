@@ -63,7 +63,7 @@ Calibration targets are extracted from literature via [`maple`](https://github.c
 | GVAX+nivo neoadjuvant | 9 | CD8 fold change, M1/M2 shift, Treg fraction (Zheng 2022, Blair 2023) |
 | GVAX monotherapy | 6 | Cell composition changes at day 21 |
 | Clinical progression | 1 | Tumor doubling time |
-| Submodel targets | 48 | In vitro/ex vivo data constraining individual parameters (fibroblast/ECM, macrophage, T cell, cytokine EC50s) |
+| Submodel targets | 106 | In vitro/ex vivo data constraining individual parameters (fibroblast/ECM, macrophage, T cell, cytokine EC50s) |
 | Qualitative bounds | 20 | Literature-backed structural bounds with provenance validation |
 
 Prior distributions for SBI are in `parameters/pdac_priors.csv` (194 parameters, log-normal with sigma 0.5-1.2 based on parameter-specific uncertainty).
@@ -71,9 +71,9 @@ Prior distributions for SBI are in `parameters/pdac_priors.csv` (194 parameters,
 ### SBI Workflow
 
 1. **Sensitivity screening**: PRCC ranks 194 parameters across 35 observables (111 FDR-significant, 3 tiers)
-2. **Submodel calibration**: Component-wise Bayesian inference on 48 isolated-system targets
+2. **Submodel calibration**: Component-wise Bayesian inference on 106 isolated-system targets (`python scripts/parameter_audit.py`)
 3. **Joint NPE training**: Multi-scenario neural posterior estimation with PRCC tier filtering
-4. **Validation**: SBC rank diagnostics, posterior predictive checks, qualitative bounds
+4. **Validation**: SBC rank diagnostics, posterior predictive checks (PPC), qualitative bounds
 
 Simulation pools (`cache/sbi_simulations/`) accumulate expensive QSP runs across training iterations. See `notes/calibration/calibration_strategy.md` for the full workflow.
 

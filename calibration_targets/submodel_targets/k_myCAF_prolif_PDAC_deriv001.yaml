@@ -363,15 +363,11 @@ calibration:
     - pct_to_frac
     sample_size_input: n_squares_per_culture
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    pct = inputs['pct_to_frac']\n\
-      \    # Four FCS conditions for MFBLC, each with mean and SD\n    means = np.array([\n        inputs['brdu_mfblc_0fcs_mean'],\n\
-      \        inputs['brdu_mfblc_05fcs_mean'],\n        inputs['brdu_mfblc_2fcs_mean'],\n        inputs['brdu_mfblc_10fcs_mean'],\n\
-      \    ])\n    sds = np.array([\n        inputs['brdu_mfblc_0fcs_sd'],\n        inputs['brdu_mfblc_05fcs_sd'],\n     \
-      \   inputs['brdu_mfblc_2fcs_sd'],\n        inputs['brdu_mfblc_10fcs_sd'],\n    ])\n    # Bootstrap: for each sample,\
-      \ draw a random FCS condition,\n    # then draw from Beta(a, b) for that condition.\n    # This captures both inter-condition\
-      \ variability (which FCS\n    # level best represents in vivo PDGF) and within-condition\n    # measurement uncertainty.\
-      \ Beta is appropriate for [0,1] fractions.\n    idx = rng.integers(0, len(means), size=n_bootstrap)\n    m = means[idx]\
-      \ / pct\n    s = sds[idx] / pct\n    var = s ** 2\n    common = m * (1 - m) / var - 1\n    a = np.maximum(m * common,\
-      \ 1)\n    b = np.maximum((1 - m) * common, 1)\n    samples = rng.beta(a, b) * pct\n    return samples\n"
+      \    # Use only 10% FCS condition — the forward model predicts maximal\n    # proliferation rate (k_myCAF_prolif with\
+      \ Hill term ~ 1), which\n    # corresponds to saturating growth factor stimulation.\n    # Sub-saturating FCS conditions\
+      \ would need Hill gating in the\n    # forward model to compare properly.\n    m = inputs['brdu_mfblc_10fcs_mean'] /\
+      \ pct\n    s = inputs['brdu_mfblc_10fcs_sd'] / pct\n    var = s ** 2\n    common = m * (1 - m) / var - 1\n    a = max(m\
+      \ * common, 1)\n    b = max((1 - m) * common, 1)\n    samples = rng.beta(a, b, size=n_bootstrap) * pct\n    return samples\n"
   identifiability_notes: 'k_myCAF_prolif is identifiable from the BrdU fraction via the exponential
 
     relationship. The main uncertainty is which FCS condition best represents

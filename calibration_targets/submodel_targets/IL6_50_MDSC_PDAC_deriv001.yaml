@@ -125,8 +125,8 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: 0.0
-      sigma: 1.0
+      mu: 10.49
+      sigma: 0.5
   forward_model:
     data_rationale: Hsieh2019 cultured murine bone marrow cells with GM-CSF (8 ng/mL)
       for 5 days in the absence or presence of recombinant mouse IL-6 (10 ng/mL) and

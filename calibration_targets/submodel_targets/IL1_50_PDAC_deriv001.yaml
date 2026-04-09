@@ -250,7 +250,7 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: 0.0
+      mu: 3.0
       sigma: 0.7
   forward_model:
     data_rationale: Both Tjomsland2011 (human CAFs) and Biffi2019 (mouse PSCs) report

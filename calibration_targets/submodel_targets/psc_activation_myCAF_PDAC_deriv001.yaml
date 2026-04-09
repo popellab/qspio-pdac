@@ -506,55 +506,12 @@ calibration:
       span:
       - 1
       - 6
+  # ctrl_day2, ctrl_day3, ctrl_day4 removed from error model:
+  # Biffi2019 control arm shows flat/declining luminescence in days 1-4
+  # (85k → 82k → 84k → 80k) due to Matrigel settling/adaptation artifact.
+  # Monotonic logistic growth structurally cannot capture this transient dip.
+  # Days 5-6 (growth phase) are retained to constrain k_qPSC_prolif.
   error_model:
-  - name: ctrl_day2
-    units: dimensionless
-    uses_inputs:
-    - ctrl_day2_mean
-    - ctrl_day2_sd
-    - n_tech_replicates
-    evaluation_points:
-    - 2
-    sample_size_input: n_tech_replicates
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['ctrl_day2_mean']\n    sd = inputs['ctrl_day2_sd']\n    return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
-    observable:
-      type: identity
-      state_variables:
-      - q_ctrl
-  - name: ctrl_day3
-    units: dimensionless
-    uses_inputs:
-    - ctrl_day3_mean
-    - ctrl_day3_sd
-    - n_tech_replicates
-    evaluation_points:
-    - 3
-    sample_size_input: n_tech_replicates
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['ctrl_day3_mean']\n    sd = inputs['ctrl_day3_sd']\n    return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
-    observable:
-      type: identity
-      state_variables:
-      - q_ctrl
-  - name: ctrl_day4
-    units: dimensionless
-    uses_inputs:
-    - ctrl_day4_mean
-    - ctrl_day4_sd
-    - n_tech_replicates
-    evaluation_points:
-    - 4
-    sample_size_input: n_tech_replicates
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['ctrl_day4_mean']\n    sd = inputs['ctrl_day4_sd']\n    return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
-    observable:
-      type: identity
-      state_variables:
-      - q_ctrl
   - name: ctrl_day5
     units: dimensionless
     uses_inputs:

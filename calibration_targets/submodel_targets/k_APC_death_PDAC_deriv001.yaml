@@ -582,20 +582,31 @@ calibration:
   - name: k_APC_death
     units: 1/day
     nuisance: false
+  - name: r_cDC1_turnover
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.64
+      sigma: 0.3
   forward_model:
     data_rationale: Kamath2002 measured BrdU-labeling kinetics of nondividing dendritic
       cell subtypes in spleen and mesenteric lymph nodes of healthy mice under continuous
       BrdU administration. In steady state, mature DCs are continually lost and replaced
       from BrdU-labeled precursors, so the fraction of unlabeled DCs decays approximately
       exponentially with an organ- and subtype-specific first-order turnover rate.
+      CD8+ DEC-205+ DCs (cDC1-like) turn over ~1.9x faster than CD8- DEC-205+
+      DCs (cDC2-like) across both tissues. A nuisance ratio parameter r_cDC1_turnover
+      absorbs this subtype difference, allowing k_APC_death to represent the
+      cDC2 baseline rate while cDC1 observables see k_APC_death * r_cDC1_turnover.
     submodel_rationale: In the QSP PDAC model, k_APC_death is the first-order death/removal
       rate constant for immature cDC1 and cDC2 in tumor and lymph node compartments,
       with matching source terms that maintain a homeostatic density. Under continuous
       labeling of upstream precursors, the same first-order death/turnover process
-      governs the decay of the unlabeled DC fraction in lymphoid organs. Modeling
-      the unlabeled fraction U(t) with dU/dt = -k_APC_death * U thus directly mirrors
-      the use of k_APC_death in the full model without absorbing additional biology
-      into an effective rate.
+      governs the decay of the unlabeled DC fraction in lymphoid organs. The two
+      state variables (U_cd8p, U_cd8m) track unlabeled fractions for each DC subtype
+      independently, with k_APC_death * r_cDC1_turnover governing cDC1 decay and
+      k_APC_death governing cDC2 decay.
     independent_variable:
       name: time
       units: day
@@ -603,20 +614,26 @@ calibration:
       - 0.0
       - 7.0
     state_variables:
-    - name: U_unlabeled_pct
+    - name: U_cd8p
       units: percent
       initial_condition:
         input_ref: Kamath02_unlabeled_initial_pct
-        rationale: Before BrdU administration, essentially all DCs are unlabeled;
-          we approximate the starting unlabeled fraction as 100%.
-    type: first_order_decay
-    rate_constant: k_APC_death
+        rationale: Before BrdU administration, essentially all CD8+ DCs are unlabeled.
+    - name: U_cd8m
+      units: percent
+      initial_condition:
+        input_ref: Kamath02_unlabeled_initial_pct
+        rationale: Before BrdU administration, essentially all CD8- DCs are unlabeled.
+    type: custom_ode
+    code: "def ode(t, y, params, inputs):\n    U_cd8p, U_cd8m = y\n    k = params['k_APC_death']\n\
+      \    r = params['r_cDC1_turnover']\n    dU_cd8p = -k * r * U_cd8p\n    dU_cd8m\
+      \ = -k * U_cd8m\n    return [dU_cd8p, dU_cd8m]\n"
   error_model:
   - name: Kamath02_spleen_cd8p_t1_unlabeled
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8p
     units: percent
     uses_inputs:
     - Kamath02_spleen_cd8p_t1_unlabel_pct_mean
@@ -635,7 +652,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8p
     units: percent
     uses_inputs:
     - Kamath02_spleen_cd8p_t3_unlabel_pct_mean
@@ -654,7 +671,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8p
     units: percent
     uses_inputs:
     - Kamath02_spleen_cd8p_t5_unlabel_pct_mean
@@ -673,7 +690,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8m
     units: percent
     uses_inputs:
     - Kamath02_spleen_cd8m_t1_unlabel_pct_mean
@@ -692,7 +709,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8m
     units: percent
     uses_inputs:
     - Kamath02_spleen_cd8m_t3_unlabel_pct_mean
@@ -711,7 +728,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8m
     units: percent
     uses_inputs:
     - Kamath02_spleen_cd8m_t5_unlabel_pct_mean
@@ -730,7 +747,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8p
     units: percent
     uses_inputs:
     - Kamath02_mesLN_cd8p_t1_unlabel_pct_mean
@@ -749,7 +766,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8p
     units: percent
     uses_inputs:
     - Kamath02_mesLN_cd8p_t3_unlabel_pct_mean
@@ -768,7 +785,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8p
     units: percent
     uses_inputs:
     - Kamath02_mesLN_cd8p_t5_unlabel_pct_mean
@@ -787,7 +804,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8m
     units: percent
     uses_inputs:
     - Kamath02_mesLN_cd8m_t1_unlabel_pct_mean
@@ -806,7 +823,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8m
     units: percent
     uses_inputs:
     - Kamath02_mesLN_cd8m_t3_unlabel_pct_mean
@@ -825,7 +842,7 @@ calibration:
     observable:
       type: identity
       state_variables:
-      - U_unlabeled_pct
+      - U_cd8m
     units: percent
     uses_inputs:
     - Kamath02_mesLN_cd8m_t5_unlabel_pct_mean
@@ -840,19 +857,18 @@ calibration:
       \    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2\
       \ / 2\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
     n_bootstrap: 10000
-  identifiability_notes: This target constrains a single QSP parameter, k_APC_death,
-    using 12 time points across four DC subtypes (CD8+ DEC-205+ and CD8- DEC-205+
-    in spleen and mesenteric LNs). Under the assumption that these subsets share a
-    common first-order death/turnover rate in vivo (even though Kamath2002 reports
-    somewhat different apparent half-lives), the shared k_APC_death is strongly identified
-    from the combined time course data. Residual subtype and organ differences are
-    absorbed into observational noise; the model does not attempt to fit separate
-    death rates for cDC1- versus cDC2-like cells or spleen versus LN. Consequently,
-    posterior credible intervals for k_APC_death reflect both measurement uncertainty
-    and biological heterogeneity. Additional targets that distinguish tumor-resident
-    versus LN-resident DC lifespans, or that directly measure PDAC patient LN DC turnover,
-    would be required to resolve any true compartment-specific differences and to
-    refine translation to human PDAC.
+  identifiability_notes: >
+    k_APC_death is the primary QSP parameter, representing the cDC2 (CD8-) baseline
+    turnover rate. The nuisance parameter r_cDC1_turnover absorbs the ~1.9x faster
+    turnover of cDC1 (CD8+) DCs documented by Kamath2002 (half-life ~1.5d for CD8+
+    vs ~3d for CD8- in spleen). With 6 CD8+ and 6 CD8- time points across two
+    tissues, both parameters are well-identified. Residual tissue differences
+    (spleen vs mesLN) are absorbed into observational noise — adding a tissue
+    nuisance parameter would leave only 3 points per group, risking overfitting.
+    The QSP model uses a single k_APC_death for both cDC1 and cDC2; the posterior
+    for k_APC_death from this target should be interpreted as the cDC2-anchored
+    rate, with cDC1 turnover implicitly ~1.9x faster in the data but not
+    distinguished in the QSP model.
 experimental_context:
   species: mouse
   system: animal_in_vivo
@@ -888,10 +904,10 @@ key_assumptions:
 - BrdU-labeled precursors supply new DCs rapidly relative to the DC lifespan, so the
   inflow of new DCs can be treated as fully labeled and the unlabeled fraction of
   mature DCs decays approximately exponentially.
-- A single common k_APC_death governs the turnover of CD8+ DEC-205+ (cDC1-like) and
-  CD8- DEC-205+ (cDC2-like) DCs and is also shared between spleen and mesenteric LN
-  in the QSP model, even though Kamath2002 reports modest subtype- and organ-specific
-  differences.
+- CD8+ DEC-205+ (cDC1-like) DCs turn over faster than CD8- DEC-205+ (cDC2-like) DCs
+  by a factor of ~1.9x (Kamath2002). The nuisance parameter r_cDC1_turnover absorbs
+  this subtype difference. Tissue-specific differences (spleen vs mesLN) are absorbed
+  by observational noise. The QSP model uses a single k_APC_death for both subtypes.
 - "Error bars in Figure 4 are treated as approximations to standard deviations rather\
   \ than standard errors; an effective sample size of 6 mice per time point is assumed\
   \ based on the reported range of 4\u20138 animals per group."

@@ -526,8 +526,8 @@ calibration:
     nuisance: true
     prior:
       distribution: lognormal
-      mu: 13.5
-      sigma: 0.5
+      mu: 14.0
+      sigma: 1.0
   - name: n_logistic
     units: dimensionless
     nuisance: true
@@ -633,22 +633,8 @@ calibration:
       type: identity
       state_variables:
       - q
-  - name: ctrl_day4
-    units: dimensionless
-    uses_inputs:
-    - ctrl_day4_mean
-    - ctrl_day4_sd
-    - n_tech_replicates
-    evaluation_points:
-    - 4
-    sample_size_input: n_tech_replicates
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean =\
-      \ inputs['ctrl_day4_mean']\n    sd = inputs['ctrl_day4_sd']\n    return rng.lognormal(np.log(mean), sd / mean / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
-    observable:
-      type: identity
-      state_variables:
-      - q
+  # ctrl_day4 removed: same Matrigel settling dip as psc_activation target
+  # (66.6k < day 3's 78k). Monotonic logistic cannot capture transient decline.
   - name: ctrl_day5
     units: dimensionless
     uses_inputs:

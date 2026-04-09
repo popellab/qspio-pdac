@@ -243,10 +243,14 @@ calibration:
     data_rationale: Bucks2009 reports a time course of virus-specific OT-I CD8+ T
       cell numbers in spleen from day 7 to day 30 for single-primed vs chronically
       antigen-stimulated mice. After the primary peak around day 7, both groups undergo
-      contraction that is well described by first-order loss dynamics. The additional
-      loss in the chronically stimulated group beyond the normal contraction in single-primed
-      controls can be captured as an extra first-order process acting on functional
-      CD8+ T cells.
+      contraction that is well described by first-order loss dynamics. The chronically
+      stimulated group shows rapid early loss (day 7-14) followed by a plateau/partial
+      recovery (day 14-30) that reflects exhausted progenitor T cell self-renewal —
+      biology not represented in the QSP model. Only the early contraction phase
+      (day 7-14 for chronic, day 7-30 for single) is used, where first-order decay
+      is a valid approximation. The chronic day 21 and day 30 data are excluded
+      because the non-monotonic recovery requires Tex progenitor dynamics absent
+      from the submodel.
     submodel_rationale: In the full PDAC QSP model, functional intratumoral CD8+ T
       cells are lost by baseline death at rate k_CD8_death and by conversion to an
       exhausted state at a basal TCR-driven rate k_CD8_basal_exh that is active under
@@ -362,57 +366,15 @@ calibration:
       \ = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
       \    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
     n_bootstrap: 10000
-  - name: chronic_day21_count
-    observable:
-      type: identity
-      state_variables:
-      - CD8_chronic
-    units: cell
-    uses_inputs:
-    - cd8_chronic_day21_mean_cells
-    - cd8_chronic_day21_sd_cells
-    - n_mice_timecourse
-    evaluation_points:
-    - 21.0
-    sample_size_input: n_mice_timecourse
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['cd8_chronic_day21_mean_cells']\n\
-      \    sd = inputs['cd8_chronic_day21_sd_cells']\n    cv = sd / mean\n    sigma_ln\
-      \ = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
-      \    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
-    n_bootstrap: 10000
-  - name: chronic_day30_count
-    observable:
-      type: identity
-      state_variables:
-      - CD8_chronic
-    units: cell
-    uses_inputs:
-    - cd8_chronic_day30_mean_cells
-    - cd8_chronic_day30_sd_cells
-    - n_mice_chronic_day30
-    evaluation_points:
-    - 30.0
-    sample_size_input: n_mice_chronic_day30
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['cd8_chronic_day30_mean_cells']\n\
-      \    sd = inputs['cd8_chronic_day30_sd_cells']\n    cv = sd / mean\n    sigma_ln\
-      \ = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
-      \    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
-    n_bootstrap: 10000
-  identifiability_notes: The data provide three nontrivial timepoints (days 14, 21,
-    30) for each of two conditions (single vs chronic stimulation) over a 23-day contraction
-    window starting at day 7. Under the assumption that single-primed OT-I CD8+ T
-    cells experience only baseline death (no ongoing antigen-driven exhaustion) while
-    chronically stimulated cells experience both baseline death and basal TCR-driven
-    exhaustion at saturated antigen, the slopes of the log-linear decline in each
-    group constrain k_CD8_death (single) and k_CD8_death + k_CD8_basal_exh (chronic).
-    Their difference identifies k_CD8_basal_exh. However, the rates are partially
-    correlated because experimental noise and slight non-monotonicity (day 21 vs day
-    30) reduce the precision of each slope estimate. The model does not separately
-    constrain the fate of exhausted cells (e.g., k_CD8_exh_death) or the Hill parameter
-    K_C_exh because exhausted cells and antigen levels are not directly observed;
-    those parameters must be informed by other targets or priors.
+  identifiability_notes: The single-prime arm provides three timepoints (days 14,
+    21, 30) constraining k_CD8_death via log-linear contraction slope. The chronic
+    arm at day 14 constrains the sum k_CD8_death + k_CD8_basal_exh via the ~20-fold
+    gap between single and chronic counts at the same timepoint. Their difference
+    identifies k_CD8_basal_exh. Chronic days 21 and 30 are excluded because the
+    observed recovery (61k → 136k → 154k) reflects Tex progenitor self-renewal
+    dynamics not represented in the first-order loss submodel, causing structural
+    model misspecification if included. The Hill parameter K_C_exh is not constrained
+    here because antigen levels are not directly observed.
 experimental_context:
   species: mouse
   system: animal_in_vivo
