@@ -33,10 +33,11 @@ groups:
         delta_prior:
           # Myofibroblasts are apoptosis-resistant (BCL-XL/XIAP upregulation
           # from ECM stiffness and TGFb, per Hinz & Lagares 2020).
-          # Bias slightly lower than group mean.
+          # Centered (was mu=-0.2) but group base rate anchors too low for
+          # Kisseleva data — accepted miss (1 obs, group pooling tension).
           distribution: normal
-          mu: -0.2  # ~0.8x the group mean
-          sigma: 0.3
+          mu: 0.0
+          sigma: 0.5
 
       - name: k_apCAF_death
         units: 1/day
@@ -53,29 +54,14 @@ groups:
   # k_apCAF_prolif by its own senescence target. Partial pooling was doing
   # more harm than good via NPE misspecification.
 
-  - group_id: TGFb_EC50_fibroblast
-    description: >-
-      TGFb half-maximal concentrations for fibroblast-specific processes.
-      Same ligand (TGFb) binding the same receptor (TGFbRI/II) on PSCs/CAFs,
-      but gating different downstream programs: activation/interconversion,
-      collagen secretion, and IL-1R1 repression. Receptor binding affinity
-      is shared, but downstream coupling differs substantially — and the
-      Fine1987 collagen data implies EC50 ~10x below the other members'
-      prior, causing funnel geometry divergences when pooling is tight.
-
-    between_member_sd:
-      distribution: half_normal
-      sigma: 0.7  # loosened from 0.25 — downstream programs differ enough to warrant wider pooling
-
-    members:
-      - name: TGFb_50_CAF_act
-        units: nanomolarity
-
-      - name: TGFb_50_col_sec
-        units: nanomolarity
-
-      - name: TGFb_50_IL1R1
-        units: nanomolarity
+  # TGFb_EC50_fibroblast group dissolved — TGFb_50_CAF_act is now cascade-cut
+  # upstream from TGFb_50_CAF_act_bachem1992 (algebraic dose-response, NUTS).
+  # The group caused TGFb_50_CAF_act to bridge the Bachem dose-response into
+  # the interconversion/activation NPE component. With the group dissolved
+  # and TGFb_50_CAF_act cut, the NPE shrinks to 2 free params (TGFb_50_IL1R1,
+  # TGFb_50_col_sec). The remaining two EC50s don't warrant partial pooling —
+  # they gate different downstream programs (IL-1R1 repression vs collagen
+  # secretion) and Fine1987 collagen data implies EC50 ~10x below the others.
 
   - group_id: TGFb_EC50_immune
     description: >-
@@ -197,6 +183,15 @@ cascade_cuts:
       from the ODE-based interconversion dynamics lets NUTS exactly
       infer these rates from the algebraic growth model.
 
+  - parameter: TGFb_50_CAF_act
+    upstream:
+      - TGFb_50_CAF_act_bachem1992
+    reason: >
+      Bachem1992 dose-response directly constrains TGFb_50_CAF_act via
+      algebraic model (NUTS). Cutting reduces the downstream NPE to 2
+      free params (TGFb_50_IL1R1, TGFb_50_col_sec), improving NPE
+      calibration quality (was 5/9 SBC, biased on cascade params).
+
   - parameter: k_myCAF_to_iCAF
     upstream:
       - k_myCAF_to_iCAF
@@ -213,14 +208,10 @@ cascade_cuts:
       Zhang2025 steady-state iCAF fractions under 3 conditions directly
       measure the forward/reverse interconversion ratio.
 
-  - parameter: k_PSC_to_myCAF
-    upstream:
-      - TGFb_50_CAF_act_bachem1992
-      - k_psc_activation_myCAF_bachem1993
-      - psc_activation_myCAF_biffi2019
-    reason: >
-      Time-course activation experiments are primary evidence for this
-      rate. Huang2022 branching ratio is a downstream consumer.
+  # k_PSC_to_myCAF cascade cut removed — with TGFb_50_CAF_act now cascade-cut,
+  # the activation targets would become all-cascade orphans that can't merge.
+  # Instead, k_PSC_to_myCAF stays free and naturally merges the activation
+  # targets with k_PSC_to_apCAF into one component (3 free params).
 
 component_overrides:
   - target_id: k_CD8_basal_exh

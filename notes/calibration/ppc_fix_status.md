@@ -1,6 +1,6 @@
 # PPC Fix Status
 
-**Current: 227/287 (79%)** posterior predictive observables covered (up from 186/284 = 65%)
+**Current: 229/287 (80%)** posterior predictive observables covered (up from 186/284 = 65%)
 
 ## Fixes applied (branch: fix/submodel-inference-issues)
 
@@ -60,9 +60,20 @@ Dissolved `CAF_prolif_rates` group and added cascade cuts to break the 10-param 
 | `k_myCAF_to_iCAF` | k_myCAF_to_iCAF (Zhang2025) | NUTS (algebraic) | 11% contraction, 2/3 PPC |
 | `k_iCAF_to_myCAF` | k_myCAF_to_iCAF (Zhang2025) | NUTS (algebraic) | 4% contraction, 2/3 PPC |
 
-NPE core improved: 24/48 (50%) → 33/44 (75%). SBC failures: 6 → 3. (+8 obs)
+NPE core improved: 24/48 (50%) → 33/44 (75%) → 11/12 (92%). SBC failures: 6 → 3 → 1.
 
-Also fixed two bugs in qsp-inference:
+Further decomposition: dissolved TGFb_EC50_fibroblast group, cascade-cut TGFb_50_CAF_act
+from Bachem1992 dose-response, removed k_PSC_to_myCAF cascade cut (activation targets
+became orphans). Result: interconversion NPE reduced to 1 free param (TGFb_50_IL1R1),
+activation+apCAF forms new 3-param NPE (18/30 PPC). (+2 obs)
+
+### Orphan forward model fixes
+| Target | Fix | Result |
+|--------|-----|--------|
+| `IL1_50` (iCAF induction) | `max_iCAF_induction` prior mu: 0.0 → 3.0 (median 1→20) | Was predicting fold-change=1 at all doses |
+| `k_myCAF_prolif` (Bachem BrdU) | Error model: all-FCS bootstrap → 10% FCS only | Forward model predicts saturating rate, was averaging sub-saturating conditions |
+
+### qsp-inference bug fixes
 - Orphan rescue: targets with all-cascade QSP params were silently dropped from inference
 - Duplicate-edge in_degree: two cascade cuts sharing the same upstream→downstream pair caused false cycle detection
 
