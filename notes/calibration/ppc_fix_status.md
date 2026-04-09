@@ -1,6 +1,6 @@
 # PPC Fix Status
 
-**Current: 216/284 (76%)** posterior predictive observables covered (up from 186/284 = 65%)
+**Current: 227/287 (79%)** posterior predictive observables covered (up from 186/284 = 65%)
 
 ## Fixes applied (branch: fix/submodel-inference-issues)
 
@@ -50,10 +50,26 @@
 |-------|--------|-----------|
 | `CAF_death_rates` | between_member_sd 0.4 → 0.7 | Allow ~2x fold differences between subtypes |
 
-## Remaining failures (68 uncovered observables)
+### NPE decomposition via cascade cuts
+Dissolved `CAF_prolif_rates` group and added cascade cuts to break the 10-param NPE mega-component:
 
-### NPE component (50/74) — 24 uncovered
-Dominated by CAF time-course undershoot (structural — competing constraints from 73 other observables):
+| Cascade cut | Upstream target | Method | Result |
+|-------------|----------------|--------|--------|
+| `k_myCAF_prolif` | caf_prolif_rates_biffi2019 | NUTS (algebraic) | 96% contraction, 12/12 PPC |
+| `k_iCAF_prolif` | caf_prolif_rates_biffi2019 | NUTS (algebraic) | 65% contraction, 12/12 PPC |
+| `k_myCAF_to_iCAF` | k_myCAF_to_iCAF (Zhang2025) | NUTS (algebraic) | 11% contraction, 2/3 PPC |
+| `k_iCAF_to_myCAF` | k_myCAF_to_iCAF (Zhang2025) | NUTS (algebraic) | 4% contraction, 2/3 PPC |
+
+NPE core improved: 24/48 (50%) → 33/44 (75%). SBC failures: 6 → 3. (+8 obs)
+
+Also fixed two bugs in qsp-inference:
+- Orphan rescue: targets with all-cascade QSP params were silently dropped from inference
+- Duplicate-edge in_degree: two cascade cuts sharing the same upstream→downstream pair caused false cycle detection
+
+## Remaining failures (60 uncovered observables)
+
+### NPE component (33/44) — 11 uncovered
+Dominated by CAF time-course undershoot (structural — competing constraints from other observables):
 - **myCAF proliferation (Biffi2019)**: days 2-5 are 2-9x under
 - **CAF interconversion (Biffi2019 CMT)**: 1.6-3.5x under at days 2-5
 - **PSC activation (Bachem1993)**: cell counts undershoot at later days

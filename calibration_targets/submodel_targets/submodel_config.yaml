@@ -197,6 +197,15 @@ cascade_cuts:
       from the ODE-based interconversion dynamics lets NUTS exactly
       infer these rates from the algebraic growth model.
 
+  - parameter: k_myCAF_to_iCAF
+    upstream:
+      - k_myCAF_to_iCAF
+    reason: >
+      Zhang2025 steady-state iCAF fractions under 3 conditions directly
+      constrain k_myCAF_to_iCAF via an algebraic two-state model (NUTS).
+      The NPE showed biased_high SBC on this parameter (-4695% contraction)
+      when jointly estimated with interconversion ODE dynamics.
+
   - parameter: k_iCAF_to_myCAF
     upstream:
       - k_myCAF_to_iCAF
@@ -220,3 +229,4 @@ component_overrides:
       2-param linear ODE with 4 data points is trivial for NUTS but
       NPE struggles (biased SBC, 0% PPC). Forcing NUTS via JAX
       autodiff of the ODE is more reliable for small components.
+
