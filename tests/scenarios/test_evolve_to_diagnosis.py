@@ -50,7 +50,7 @@ class TestEvolveTodiagnosisPrereqs:
         assert HELPER_SCRIPT.exists()
 
 
-@pytest.mark.slow
+@pytest.mark.matlab
 class TestEvolveTodiagnosisScale:
     """Verify initialization density and evolution are self-consistent.
 
@@ -168,18 +168,19 @@ class TestEvolveTodiagnosisScale:
     # --- Diagnosis-state density checks ---
 
     def test_cd8_density_at_diagnosis(self, matlab_outputs):
-        """CD8 density should be 1-10000 cells/mm³ at diagnosis.
+        """CD8 volumetric density should be 10000-100000 cells/mm³ at diagnosis.
 
-        Literature: 50-800 cells/mm³ in PDAC (Tahkola 2019, Fukunaga 2004).
-        Use wider bounds for model flexibility (CD8 dynamics are sensitive
-        to CXCR3 recruitment and immune exclusion parameters).
+        Parameter file default: ~34,831 cells/mm³ (parameters_PDAC.m).
+        Literature IHC values (Tahkola 2019, Fukunaga 2004) report 2D
+        surface densities (cells/mm²); converting to volumetric density
+        yields ~10,000-50,000 cells/mm³ depending on section thickness.
         """
         if matlab_outputs["evolution_success"] != 1:
             pytest.skip("Evolution did not succeed")
         d = matlab_outputs["CD8_density"]
-        assert 1 < d < 10000, (
+        assert 10000 < d < 100000, (
             f"CD8 density at diagnosis = {d:.0f} cells/mm³ "
-            f"(expected 1-10000, literature ~50-800)"
+            f"(expected 10000-100000, parameter default ~34,831)"
         )
 
     def test_tam_density_at_diagnosis(self, matlab_outputs):

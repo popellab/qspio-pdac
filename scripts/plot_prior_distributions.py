@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from qsp_sbi.priors import load_prior
+from qsp_inference.priors import load_prior
 
 PRIORS_CSV = 'parameters/pdac_priors.csv'
 OUTPUT_FILE = 'figures/prior_distributions.png'
