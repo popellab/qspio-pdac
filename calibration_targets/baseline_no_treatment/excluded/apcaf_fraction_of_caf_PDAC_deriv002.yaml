@@ -6,7 +6,6 @@ study_interpretation: |
   deriv001 target (Elyada 2019 human scRNA-seq + Ogawa 2021 protein-level IHC).
   The flow cytometry measurement on intact cells is more quantitative than
   transcriptomic co-expression analysis used in deriv001.
-
 key_assumptions:
 - |
   PDPN+ CAFs in the KPC mouse model map to the total activated CAF population
@@ -18,7 +17,6 @@ key_assumptions:
 - |
   The mean ± SD (10.3 ± 1.25%) from n=20 tumors is modeled as a Beta distribution
   on [0, 1], appropriate for a fraction with low CV (~12%).
-
 key_study_limitations:
 - |
   Mouse (KPC) data, not human. The deriv001 target (human scRNA-seq) found 20.9%
@@ -30,7 +28,6 @@ key_study_limitations:
   Dispersion (±1.25%) may be SEM rather than SD; with n=20 isogenic mice, tight
   reproducibility is plausible but true inter-patient variability in humans would
   be wider.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -62,9 +59,8 @@ observable:
   - V_T.apCAF
   - V_T.iCAF
   - V_T.myCAF
-  unmodeled_denominator_components:
-  aggregation:
-
+  unmodeled_denominator_components: null
+  aggregation: null
 experimental_context:
   species: mouse
   system: animal_in_vivo.GEM
@@ -79,22 +75,20 @@ experimental_context:
   stage:
     extent: locally_advanced
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Primary pancreatic tumors from KPC mice, enzymatically dissociated for
     flow cytometry analysis.
   assay_type: |
     Flow cytometry on dissociated tumor cells, gating on PDPN+ CAFs and
     subtyping into iCAF, myCAF, and apCAF populations.
-
 scenario:
   description: |
     CAF subtype composition in established KPC pancreatic tumors.
   interventions:
   - intervention_description: |
       No intervention; observational measurement on harvested tumor tissue.
-
 empirical_data:
   median:
   - 0.1026
@@ -106,9 +100,9 @@ empirical_data:
   sample_size_rationale: |
     n=20 KPC tumors with flow cytometry analysis for PDPN+ CAF subtype
     proportions, as stated in Elyada et al. 2019.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: apcaf_fraction_mean
     value: 0.103
@@ -122,11 +116,11 @@ empirical_data:
       population, as measured by flow cytometry analysis (n=20), were:
       iCAFs 44.4 +/- 3.9%, apCAFs 10.3 +/- 1.25%, myCAFs 45.3 +/- 4.1%
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       Assumed SD based on isogenic GEMM reproducibility.
@@ -140,11 +134,11 @@ empirical_data:
     value_snippet: |
       apCAFs 10.3 +/- 1.25%
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: text
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       Assumed SD. If SEM, true SD would be ~5.6%.
@@ -167,7 +161,6 @@ empirical_data:
             'ci95_lower': np.percentile(samples, 2.5),
             'ci95_upper': np.percentile(samples, 97.5),
         }
-
 primary_data_source:
   source_tag: Elyada2019_apCAF
   title: |
@@ -176,38 +169,30 @@ primary_data_source:
   first_author: Elyada
   year: 2019
   doi: 10.1158/2159-8290.CD-19-0094
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      KPC is the gold-standard autochthonous mouse model of PDAC.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: moderate
+    tme_compatibility_notes: |
+      KPC CAF subtypes are functionally conserved with human PDAC but exact
+      proportions may differ (deriv001 human data shows ~6.5% vs 10.3% here).
+    validation_warnings:
+    - Mouse (KPC) data; apCAF proportions may differ in human PDAC.
 secondary_data_sources: []
-
 calibration_target_id: apcaf_fraction_of_caf_elyada2019
-
 cancer_type: PDAC
-
 tags:
 - manual
 - from-qualitative-bound
 - mouse-data
-
 exclusion_reason: |
   Redundant with apcaf_fraction_of_caf (deriv001, human scRNA-seq). Mouse KPC data with
   potentially-SEM-as-SD tight CI [0.08, 0.13] gives false precision that may not translate
   across species. deriv001 uses human data with honest transcript-vs-protein uncertainty
   [0.02, 0.21]. Both agree model apCAF fraction (0.7%) is ~10x too low. Excluded 2026-03-09.
-
-source_relevance:
-  indication_match: exact
-  indication_match_justification: |
-    KPC is the gold-standard autochthonous mouse model of PDAC.
-  species_source: mouse
-  species_target: human
-  source_quality: primary_animal_in_vivo
-  perturbation_type: physiological_baseline
-  perturbation_relevance:
-  tme_compatibility: moderate
-  tme_compatibility_notes: |
-    KPC CAF subtypes are functionally conserved with human PDAC but exact
-    proportions may differ (deriv001 human data shows ~6.5% vs 10.3% here).
-  estimated_translation_uncertainty_fold: 2.0
-  validation_warnings:
-  - |
-    Mouse (KPC) data; apCAF proportions may differ in human PDAC.

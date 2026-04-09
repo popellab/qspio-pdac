@@ -297,9 +297,16 @@ if Debug
     end
 
     % Key immune populations
+    compartment_labels = {'V_C', 'V_P', 'V_T', 'V_LN'};
     CD8_idx = find(strcmp(simData.DataNames, 'CD8'));
     if ~isempty(CD8_idx)
-        fprintf('CD8+ T cells: %.3e\n', simData.Data(idx, CD8_idx));
+        for ci = 1:length(CD8_idx)
+            if ci <= length(compartment_labels)
+                fprintf('CD8+ T cells (%s): %.3e\n', compartment_labels{ci}, simData.Data(idx, CD8_idx(ci)));
+            else
+                fprintf('CD8+ T cells (?): %.3e\n', simData.Data(idx, CD8_idx(ci)));
+            end
+        end
     end
 
     MDSC_idx = find(strcmp(simData.DataNames, 'MDSC'));

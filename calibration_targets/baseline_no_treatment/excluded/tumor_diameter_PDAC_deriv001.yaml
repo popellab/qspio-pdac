@@ -8,7 +8,6 @@ study_interpretation: |
   continuous tumor size distribution available for resected PDAC. T-stage
   distribution: T1c 3%, T2 60%, T3 37%, consistent with AJCC 8th edition
   staging.
-
 key_assumptions:
 - |
   The 2D macroscopic measurement (standard pathology approach) is used as
@@ -25,7 +24,6 @@ key_assumptions:
   The distribution is modeled as lognormal, parameterized from the reported
   median and IQR, which naturally captures the positive support and right
   skew observed in the data (range 9-110 mm).
-
 key_study_limitations:
 - |
   Single-center Norwegian cohort (n=315); demographics and stage
@@ -37,7 +35,6 @@ key_study_limitations:
   Body/tail tumors (n=84, 27%) have larger mean size (31mm 2D-macro)
   than head tumors (n=231, 73%, mean 30mm), reflecting earlier
   symptomatic presentation of head tumors due to bile duct obstruction.
-
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -58,15 +55,14 @@ observable:
     compartment V_T represents tumor volume in mL (= cm^3). Assuming
     spherical geometry, diameter = 2 * (3*V/(4*pi))^(1/3). This is
     the standard mapping used for RECIST-like diameter calculations.
-  experimental_denominator:
-  model_denominator_species:
-  unmodeled_denominator_components:
-  aggregation:
-
+  experimental_denominator: null
+  model_denominator_species: null
+  unmodeled_denominator_components: null
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -79,15 +75,14 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Pancreatic cancer resection specimens (n=315) from Oslo University
     Hospital (2009-2019). Head of pancreas n=231, body/tail n=84.
   assay_type: |
     Standard 2D macroscopic measurement of greatest tumor dimension
     on fresh resection specimens by pathologist.
-
 scenario:
   description: |
     Tumor diameter at surgical resection in resectable PDAC, representing
@@ -96,7 +91,6 @@ scenario:
   - intervention_description: |
       No specific intervention; observational measurement on resected
       tumor specimens.
-
 empirical_data:
   median:
   - 3.0
@@ -108,9 +102,9 @@ empirical_data:
   sample_size_rationale: |
     n=315 consecutive pancreatic cancer resection specimens from Tran et al.
     2022 Table 2, entire series, 2D-macro measurement.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: median_diameter
     value: 30.0
@@ -122,11 +116,11 @@ empirical_data:
     value_location: Table 2, 2D-macro row, Entire Series column.
     value_snippet: 2D-macro Median (IQR) 30 (23-35) mm
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: iqr
     dispersion_type_rationale: |
       Table 2 reports median with IQR in parentheses.
@@ -139,11 +133,11 @@ empirical_data:
     value_location: Table 2, 2D-macro row, Entire Series column.
     value_snippet: 2D-macro Median (IQR) 30 (23-35) mm
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: iqr
     dispersion_type_rationale: |
       Lower bound of IQR from Table 2.
@@ -156,11 +150,11 @@ empirical_data:
     value_location: Table 2, 2D-macro row, Entire Series column.
     value_snippet: 2D-macro Median (IQR) 30 (23-35) mm
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: iqr
     dispersion_type_rationale: |
       Upper bound of IQR from Table 2.
@@ -173,11 +167,11 @@ empirical_data:
     value_location: Table 2, 2D-macro row, Entire Series column.
     value_snippet: 2D-macro Mean (SD) 30 (10) mm
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       Table 2 reports mean with SD in parentheses.
@@ -190,11 +184,11 @@ empirical_data:
     value_location: Table 2, 2D-macro row, Entire Series column.
     value_snippet: 2D-macro Mean (SD) 30 (10) mm
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
+    figure_id: null
     extraction_method: manual
-    extraction_notes:
+    extraction_notes: null
     dispersion_type: sd
     dispersion_type_rationale: |
       Reported as SD alongside the mean.
@@ -220,7 +214,6 @@ empirical_data:
             'ci95_lower': np.percentile(samples, 2.5),
             'ci95_upper': np.percentile(samples, 97.5),
         }
-
 primary_data_source:
   source_tag: Tran2022_TumourSize
   title: |
@@ -229,42 +222,47 @@ primary_data_source:
   first_author: Tran
   year: 2022
   doi: 10.3390/cancers14102471
-
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      Resected pancreatic cancer specimens with systematic pathologic
+      measurement of tumor diameter, matching the model indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: |
+      Tumor diameter at resection reflects size at diagnosis for the
+      resectable PDAC population the model targets.
+    validation_warnings:
+    - |
+      Resected specimens only (~15-20% of all PDAC). Unresectable tumors
+      are typically larger at diagnosis.
+    - |-
+      Single-center Norwegian cohort (2009-2019); may differ from other
+      populations.
 secondary_data_sources:
 - source_tag: Takahashi2018
   title: |
     Correlation of tumor size and survival in pancreatic cancer
   first_author: Takahashi
   year: 2018
-  doi: 10.21037/jgo.2018.08.06
-
+  doi_or_url: '10.21037/jgo.2018.08.06'
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC or pancreatic tissue data used as supporting reference for the primary measurement.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Secondary reference providing supporting context or normalization values; no experimental perturbation.
+    tme_compatibility: high
+    tme_compatibility_notes: Human pancreatic tissue data consistent with PDAC model assumptions.
+    validation_warnings: []
 calibration_target_id: tumor_diameter_at_diagnosis
-
 cancer_type: PDAC
-
 tags:
 - manual
 - from-qualitative-bound
-
-source_relevance:
-  indication_match: exact
-  indication_match_justification: |
-    Resected pancreatic cancer specimens with systematic pathologic
-    measurement of tumor diameter, matching the model indication.
-  species_source: human
-  species_target: human
-  source_quality: primary_human_clinical
-  perturbation_type: physiological_baseline
-  perturbation_relevance:
-  tme_compatibility: high
-  tme_compatibility_notes: |
-    Tumor diameter at resection reflects size at diagnosis for the
-    resectable PDAC population the model targets.
-  estimated_translation_uncertainty_fold: 1.2
-  validation_warnings:
-  - |
-    Resected specimens only (~15-20% of all PDAC). Unresectable tumors
-    are typically larger at diagnosis.
-  - |
-    Single-center Norwegian cohort (2009-2019); may differ from other
-    populations.

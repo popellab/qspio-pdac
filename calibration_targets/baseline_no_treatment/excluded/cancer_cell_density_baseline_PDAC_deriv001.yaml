@@ -44,18 +44,18 @@ observable:
       Cross-sectional area of a typical PDAC cancer cell (~17 um diameter, area ~2.27e-4 mm^2).
     source_type: reference_db
     reference_db_name: pdac_cancer_cell_cross_section
-    reference_db_names:
-    source_tag:
+    reference_db_names: null
+    source_tag: null
   - name: vol_cancer_cell
     value: 2.572e-09
     units: milliliter / cell
     biological_basis: |
       Spherical volume from pdac_cancer_cell_diameter = 17 um: V = pi/6 * (17e-4 cm)^3 = 2.572e-9 mL.
     source_type: derived_from_reference_db
-    reference_db_name:
+    reference_db_name: null
     reference_db_names:
     - pdac_cancer_cell_diameter
-    source_tag:
+    source_tag: null
   inputs: []
   support: positive
   mapping_rationale: |
@@ -85,11 +85,11 @@ observable:
     not modeled. Their exclusion means total_vol is a lower bound, so dynamic
     cellularity is an upper bound, and cancer cell density may be slightly
     overestimated.
-  aggregation:
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
-  mouse_subspecifier:
+  mouse_subspecifier: null
   indication: PDAC
   treatment:
     history:
@@ -99,8 +99,8 @@ experimental_context:
   stage:
     extent: resectable
     burden: moderate
-  cell_lines:
-  culture_conditions:
+  cell_lines: null
+  culture_conditions: null
   tissue_source: |
     Primary PDAC resection specimens (FFPE), treatment-naive, from Sivagnanam et al. 2021 (n=113). Cell densities from Supplementary Table S5, Tumor (T) region.
   assay_type: Multiplex immunohistochemistry (mIHC) with digital image analysis.
@@ -118,9 +118,9 @@ empirical_data:
   units: cell / millimeter**2
   sample_size: 113
   sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
-  index_values:
-  index_unit:
-  index_type:
+  index_values: null
+  index_unit: null
+  index_type: null
   inputs:
   - name: panck_density_median
     value: 995.0
@@ -130,13 +130,13 @@ empirical_data:
     value_location: Supplementary Table S5, Cell Density section, Tumor (T) column
     value_snippet: PanCK+ 995 (660-1526)
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: panck_density_q1
     value: 660.0
     units: cell / millimeter**2
@@ -145,13 +145,13 @@ empirical_data:
     value_location: Supplementary Table S5, Cell Density section, Tumor (T) column
     value_snippet: PanCK+ 995 (660-1526)
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   - name: panck_density_q3
     value: 1526.0
     units: cell / millimeter**2
@@ -160,13 +160,13 @@ empirical_data:
     value_location: Supplementary Table S5, Cell Density section, Tumor (T) column
     value_snippet: PanCK+ 995 (660-1526)
     input_type: direct_parameter
-    conversion_formula:
+    conversion_formula: null
     source_type: table
-    figure_id:
-    extraction_method:
-    extraction_notes:
-    dispersion_type:
-    dispersion_type_rationale:
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
   assumptions:
   - name: n_mc_samples
     value: 100000.0
@@ -196,6 +196,19 @@ primary_data_source:
   first_author: Liudahl
   year: 2021
   doi: 10.1158/2159-8290.CD-20-0841
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      Treatment-naive human PDAC resection specimens with quantitative mIHC, exactly matching the model indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME.
+    validation_warnings:
+    - Values from Supplementary Table S5 (Tumor region), n=113 specimens.
 secondary_data_sources: []
 calibration_target_id: cancer_cell_density_baseline
 cancer_type: PDAC
@@ -203,20 +216,6 @@ tags:
 - ai-generated
 - table-extracted
 - human-verified
-logfire_trace_id:
+logfire_trace_id: null
 extraction_model: claude-opus-4-6
 extraction_reasoning_effort: high
-source_relevance:
-  indication_match: exact
-  indication_match_justification: |
-    Treatment-naive human PDAC resection specimens with quantitative mIHC, exactly matching the model indication.
-  species_source: human
-  species_target: human
-  source_quality: primary_human_clinical
-  perturbation_type: physiological_baseline
-  perturbation_relevance:
-  tme_compatibility: high
-  tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME.
-  estimated_translation_uncertainty_fold: 1.5
-  validation_warnings:
-  - Values from Supplementary Table S5 (Tumor region), n=113 specimens.

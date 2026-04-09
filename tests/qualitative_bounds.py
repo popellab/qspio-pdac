@@ -28,7 +28,6 @@ from maple.core.calibration.shared_models import (
     EstimateInput,
     SecondarySource,
     Source,
-    SourceRelevanceAssessment,
 )
 from maple.core.calibration.validators import (
     fuzzy_match,
@@ -123,7 +122,7 @@ class QualitativeBound(BaseModel):
     inputs: list[EstimateInput] = Field(default_factory=list)
     primary_data_source: Optional[Source] = None
     secondary_data_sources: list[SecondarySource] = Field(default_factory=list)
-    source_relevance: Optional[SourceRelevanceAssessment] = None
+    # source_relevance now lives inside primary_data_source / secondary_data_sources
 
     # --- Category ---
     category: str = Field(
@@ -313,7 +312,7 @@ _NORMAL_ECM_CONC_MG_ML = 5.0e-3 * 0.22 * 1.04 * 1e3  # ≈ 1.144 mg/mL
 
 
 def _compute_ecm_fold_change(s: dict, vol_cell_mL: float = VOL_CELL_ML) -> float:
-    ecm = _get(s, "ECM")  # total ECM mass in mg
+    ecm = _get(s, "collagen")  # total collagen mass in mg
     v_t = _get(s, "V_T")  # tumor volume in mL
     if v_t <= 0:
         return float("nan")
@@ -384,7 +383,7 @@ _REQUIRED_SPECIES: dict[str, list[str]] = {
     "cd8_exhaustion_fraction_min_diagnosis": ["CD8", "CD8_exh"],
     "cd8_treg_ratio_max_diagnosis": ["CD8", "Treg"],
     "stromal_fraction_min_diagnosis": ["C1", "V_T"],
-    "ecm_fold_change_range_diagnosis": ["ECM", "V_T"],
+    "ecm_fold_change_range_diagnosis": ["collagen", "V_T"],
     "apc_maturation_max_diagnosis": ["cDC1", "cDC2", "mcDC1", "mcDC2"],
     "clinical_vegf_range": ["VEGF"],
     "caf_cancer_ratio_range": ["aPSC_total", "C_total"],

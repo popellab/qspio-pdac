@@ -238,7 +238,6 @@ calibration:
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose0_nM
     sample_size_input: Chen2003_n_observations_Foxp3
-    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb0']\n\
       \    return np.full(n_bootstrap, mean)\n"
@@ -250,7 +249,6 @@ calibration:
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose1_nM
     sample_size_input: Chen2003_n_observations_Foxp3
-    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb0p02']\n\
       \    return np.full(n_bootstrap, mean)\n"
@@ -262,7 +260,6 @@ calibration:
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose2_nM
     sample_size_input: Chen2003_n_observations_Foxp3
-    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb0p2']\n\
       \    return np.full(n_bootstrap, mean)\n"
@@ -274,7 +271,6 @@ calibration:
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose3_nM
     sample_size_input: Chen2003_n_observations_Foxp3
-    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb2']\n\
       \    return np.full(n_bootstrap, mean)\n"
@@ -286,7 +282,6 @@ calibration:
     - Chen2003_n_observations_Foxp3
     x_input: Chen2003_TGFb_dose4_nM
     sample_size_input: Chen2003_n_observations_Foxp3
-    uncertainty_source: none
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['Chen2003_Foxp3_rel_expr_TGFb20']\n\
       \    return np.full(n_bootstrap, mean)\n"

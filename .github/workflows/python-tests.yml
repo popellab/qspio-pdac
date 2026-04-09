@@ -17,6 +17,9 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        ref: ${{ github.head_ref || github.ref }}
+        fetch-depth: 0
 
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -24,22 +27,60 @@ jobs:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
 
+    - name: Configure git for private dependencies
+      run: |
+        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/".insteadOf "ssh://git@github.com/"
+
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run Python tests
+    - name: Verify slow test receipt
+      run: |
+        python -c "
+        import json, subprocess, sys
+        try:
+            with open('.slow_test_receipt.json') as f:
+                receipt = json.load(f)
+        except FileNotFoundError:
+            print('ERROR: No Slow test receipt found.')
+            print('Run ./scripts/run_slow_tests.sh locally and commit the receipt.')
+            sys.exit(1)
+        receipt_sha = receipt.get('commit_sha', '')
+        # Check that no code changed since the receipt was generated.
+        # The receipt commit itself changes the SHA, so we just diff
+        # the receipt SHA against HEAD and verify only the receipt changed.
+        try:
+            changed = subprocess.check_output(
+                ['git', 'diff', '--name-only', receipt_sha, 'HEAD'],
+                stderr=subprocess.STDOUT,
+            ).decode().strip().split('\n')
+        except subprocess.CalledProcessError:
+            print(f'ERROR: Receipt SHA {receipt_sha[:8]} not found in git history.')
+            print('Re-run ./scripts/run_slow_tests.sh and commit the receipt.')
+            sys.exit(1)
+        changed = [f for f in changed if f and f != '.slow_test_receipt.json']
+        if changed:
+            print(f'ERROR: Code changed since MATLAB tests were run at {receipt_sha[:8]}:')
+            for f in changed:
+                print(f'  {f}')
+            print('Re-run ./scripts/run_slow_tests.sh and commit the updated receipt.')
+            sys.exit(1)
+        passed = receipt.get('tests_passed', 0)
+        failed = receipt.get('tests_failed', 0)
+        print(f'Slow test receipt verified: {passed} passed, {failed} failed at {receipt[\"timestamp\"]}')
+        if failed > 0:
+            print('ERROR: MATLAB tests had failures.')
+            sys.exit(1)
+        "
+
+    - name: Run Python tests (excluding MATLAB and slow)
       run: |
         pytest tests/ \
-          --ignore=tests/setupTestEnv.m \
-          --ignore=tests/TestCancerModule.m \
+          -m "not matlab and not slow" \
           -v \
-          --tb=short \
-          --cov=metadata \
-          --cov=core/batch \
-          --cov-report=xml \
-          --cov-report=term-missing
+          --tb=short
 
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4
