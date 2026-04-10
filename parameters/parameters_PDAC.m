@@ -1947,12 +1947,12 @@ params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minute
 % All three IL-6 EC50s harmonized to 3.3x total spread (was 50x).
 % IL-6R/gp130/STAT3 Kd ~1 nM, functional EC50 0.01-0.1 nM due to
 % receptor clustering. MDSCs most sensitive (high gp130 expression).
-params.IL6_50_MDSC.Value = 0.06;
+params.IL6_50_MDSC.Value = 0.015;
 params.IL6_50_MDSC.Units = 'nanomolarity';
 params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment. MDSCs are most IL-6-sensitive. Raised from 0.02 to 0.06 to avoid permanent saturation at baseline IL-6 ~0.09 nM.';
 params.IL6_50_MDSC.derivedFrom = {};
 % EC50 for IL-6 promotion of M2 macrophage polarization
-params.IL6_50_M2.Value = 0.20;
+params.IL6_50_M2.Value = 0.015;
 params.IL6_50_M2.Units = 'nanomolarity';
 params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. Least sensitive of the three IL-6 targets (M2 polarization primarily driven by IL-10/TGFb; IL-6 is secondary). Lowered from 1.0 to match model IL-6 range.';
 params.IL6_50_M2.derivedFrom = {};
@@ -1963,7 +1963,7 @@ params.IL6_50_M2.derivedFrom = {};
 % S4B-D), while LIF neutralization significantly reduced them (Fig 3E). Both
 % IL-6 and LIF signal through gp130/JAK/STAT3, so IL-6 serves as a surrogate
 % for the lumped JAK/STAT3 ligand signal. EC50 tuned to model IL-6 levels.
-params.IL6_50_iCAF.Value = 0.10;
+params.IL6_50_iCAF.Value = 0.015;
 params.IL6_50_iCAF.Units = 'nanomolarity';
 params.IL6_50_iCAF.Notes = 'EC50 for JAK/STAT3 autocrine feedback promoting iCAF phenotype. IL-6 is a proxy for LIF — the actual mediator (Biffi 2019 Supp Fig S4B-D). Tuned to match model IL-6 ~0.09 nM.';
 params.IL6_50_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
