@@ -32,13 +32,40 @@ OUTPUT=$("$VENV/pytest" tests/ -m "matlab or slow" -v --tb=short 2>&1) || true
 echo "$OUTPUT"
 
 # Parse results with Python (portable, no grep -P)
-"$VENV/python" - "$OUTPUT" "$COMMIT_SHA" "$TIMESTAMP" "$RECEIPT" <<'PYEOF'
-import json, re, sys
+"$VENV/python" - "$OUTPUT" "$COMMIT_SHA" "$TIMESTAMP" "$RECEIPT" "$REPO_ROOT" <<'PYEOF'
+import hashlib, json, pathlib, re, sys
 
 output = sys.argv[1]
 commit_sha = sys.argv[2]
 timestamp = sys.argv[3]
 receipt_path = sys.argv[4]
+repo_root = pathlib.Path(sys.argv[5])
+
+# Must match WATCHED_PATTERNS in .github/workflows/python-tests.yml
+WATCHED_PATTERNS = [
+    'parameters/',
+    'calibration_targets/',
+    'tests/',
+    'core/',
+    'scripts/immune_oncology_model_PDAC.m',
+    'scripts/evolve_to_diagnosis.m',
+    'scenarios/',
+]
+
+def content_hash():
+    h = hashlib.sha256()
+    files = []
+    for pat in WATCHED_PATTERNS:
+        p = repo_root / pat
+        if p.is_dir():
+            files.extend(sorted(p.rglob('*')))
+        elif p.is_file():
+            files.append(p)
+    for f in sorted(set(files)):
+        if f.is_file() and '.slow_test_receipt' not in f.name:
+            h.update(str(f.relative_to(repo_root)).encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()[:16]
 
 def extract_count(pattern, text):
     m = re.search(pattern, text)
@@ -51,6 +78,7 @@ errors = extract_count(r'(\d+) error', output)
 
 receipt = {
     'commit_sha': commit_sha,
+    'content_hash': content_hash(),
     'timestamp': timestamp,
     'tests_passed': passed,
     'tests_failed': failed,
@@ -63,6 +91,7 @@ with open(receipt_path, 'w') as f:
 
 print(f'\nReceipt written to .slow_test_receipt.json')
 print(f'  Commit:  {commit_sha[:8]}')
+print(f'  Hash:    {receipt["content_hash"]}')
 print(f'  Passed:  {passed}')
 print(f'  Failed:  {failed}')
 print(f'  Skipped: {skipped}')

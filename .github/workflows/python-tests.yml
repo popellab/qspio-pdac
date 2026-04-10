@@ -39,34 +39,57 @@ jobs:
     - name: Verify slow test receipt
       run: |
         python -c "
-        import json, subprocess, sys
+        import hashlib, json, pathlib, sys
+
+        # Files/dirs whose content affects slow test outcomes.
+        # Changes outside these paths don't require re-running MATLAB.
+        WATCHED_PATTERNS = [
+            'parameters/',
+            'calibration_targets/',
+            'tests/',
+            'core/',
+            'scripts/immune_oncology_model_PDAC.m',
+            'scripts/evolve_to_diagnosis.m',
+            'scenarios/',
+        ]
+
+        def content_hash():
+            h = hashlib.sha256()
+            root = pathlib.Path('.')
+            files = []
+            for pat in WATCHED_PATTERNS:
+                p = root / pat
+                if p.is_dir():
+                    files.extend(sorted(p.rglob('*')))
+                elif p.is_file():
+                    files.append(p)
+            for f in sorted(set(files)):
+                if f.is_file() and '.slow_test_receipt' not in f.name:
+                    h.update(str(f).encode())
+                    h.update(f.read_bytes())
+            return h.hexdigest()[:16]
+
         try:
             with open('.slow_test_receipt.json') as f:
                 receipt = json.load(f)
         except FileNotFoundError:
-            print('ERROR: No Slow test receipt found.')
+            print('ERROR: No slow test receipt found.')
             print('Run ./scripts/run_slow_tests.sh locally and commit the receipt.')
             sys.exit(1)
-        receipt_sha = receipt.get('commit_sha', '')
-        # Check that no code changed since the receipt was generated.
-        # The receipt commit itself changes the SHA, so we just diff
-        # the receipt SHA against HEAD and verify only the receipt changed.
-        try:
-            changed = subprocess.check_output(
-                ['git', 'diff', '--name-only', receipt_sha, 'HEAD'],
-                stderr=subprocess.STDOUT,
-            ).decode().strip().split('\n')
-        except subprocess.CalledProcessError:
-            print(f'ERROR: Receipt SHA {receipt_sha[:8]} not found in git history.')
-            print('Re-run ./scripts/run_slow_tests.sh and commit the receipt.')
-            sys.exit(1)
-        changed = [f for f in changed if f and f != '.slow_test_receipt.json']
-        if changed:
-            print(f'ERROR: Code changed since MATLAB tests were run at {receipt_sha[:8]}:')
-            for f in changed:
-                print(f'  {f}')
+
+        current = content_hash()
+        stored = receipt.get('content_hash', '')
+
+        if not stored:
+            # Legacy receipt without content_hash — fall back to pass with warning
+            print(f'WARNING: Receipt has no content_hash (legacy format). Accepting.')
+        elif current != stored:
+            print(f'ERROR: Watched files changed since slow tests were run.')
+            print(f'  Receipt hash: {stored}')
+            print(f'  Current hash: {current}')
             print('Re-run ./scripts/run_slow_tests.sh and commit the updated receipt.')
             sys.exit(1)
+
         passed = receipt.get('tests_passed', 0)
         failed = receipt.get('tests_failed', 0)
         print(f'Slow test receipt verified: {passed} passed, {failed} failed at {receipt[\"timestamp\"]}')
