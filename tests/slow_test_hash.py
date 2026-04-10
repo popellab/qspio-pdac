@@ -25,9 +25,20 @@ _SKIP_SUBSTRINGS = {"__pycache__", ".pyc", ".pyo", ".pytest_cache", ".sim_output
 
 
 def content_hash(repo_root: pathlib.Path | str = ".") -> str:
-    """Hash watched source files, returning a 16-char hex digest."""
+    """Hash watched git-tracked files, returning a 16-char hex digest."""
+    import subprocess
+
     root = pathlib.Path(repo_root)
     h = hashlib.sha256()
+
+    # Only hash files that are tracked by git — avoids local-only PDFs,
+    # caches, node_modules, build artifacts, etc.
+    tracked = set(
+        subprocess.check_output(
+            ["git", "ls-files"], cwd=root, text=True
+        ).strip().split("\n")
+    )
+
     files: list[pathlib.Path] = []
     for pat in WATCHED_PATTERNS:
         p = root / pat
@@ -40,7 +51,7 @@ def content_hash(repo_root: pathlib.Path | str = ".") -> str:
         if not f.is_file():
             continue
         rel = str(f.relative_to(root))
-        if any(s in rel for s in _SKIP_SUBSTRINGS):
+        if rel not in tracked:
             continue
         if ".slow_test_receipt" in f.name:
             continue
