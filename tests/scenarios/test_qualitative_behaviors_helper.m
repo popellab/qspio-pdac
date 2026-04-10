@@ -145,6 +145,34 @@ try
         end
     end
 
+    % Overlay posterior medians (if file exists)
+    post_json_path = 'parameters/posterior_medians.json';
+    if isfile(post_json_path)
+        post_text = fileread(post_json_path);
+        post_data = jsondecode(post_text);
+        post_medians = post_data.medians;
+        post_names = fieldnames(post_medians);
+        n_post = 0;
+        for i = 1:length(post_names)
+            pname = post_names{i};
+            pval = post_medians.(pname);
+            pobj = sbioselect(model, 'Name', pname, 'Type', 'parameter');
+            if ~isempty(pobj)
+                set(pobj, 'Value', pval);
+                n_post = n_post + 1;
+            else
+                sobj = sbioselect(model, 'Name', pname, 'Type', 'species');
+                if ~isempty(sobj)
+                    for s = 1:length(sobj)
+                        sobj(s).InitialAmount = pval;
+                    end
+                    n_post = n_post + 1;
+                end
+            end
+        end
+        fprintf('  Applied %d posterior medians from %s\n', n_post, post_json_path);
+    end
+
     [model, pert_success, ~] = evolve_to_diagnosis(model, 'Debug', false);
     if ~pert_success
         error('evolve_to_diagnosis failed for perturbation model');

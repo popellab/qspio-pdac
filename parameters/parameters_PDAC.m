@@ -205,7 +205,7 @@ params.k_CD8_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC
-params.k_T_activation_per_APC.Value = 5e-7;  % Calibrated: 5× from baseline (1e-7)
+params.k_T_activation_per_APC.Value =  1e-04;  % Calibrated: 5× from baseline (1e-7)
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
 params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
@@ -335,11 +335,11 @@ params.k_IL2_deg.Value = 0.09079844885257181;
 params.k_IL2_deg.Units = '1/minute';
 params.k_IL2_deg.Notes = '(Lotze 1985, PMID: 3871099)';
 % Maximum Consumption Rate by T Cells
-params.k_IL2_cons.Value = 6.0e-6;
+params.k_IL2_cons.Value =  5e-11;
 params.k_IL2_cons.Units = 'nanomole/cell/hour';
 params.k_IL2_cons.Notes = '(Lotze 1985, PMID: 3871099)';
 % Secretion Rate from Activated T Cells
-params.k_IL2_sec.Value = 3.0e-5;
+params.k_IL2_sec.Value =  1e-11;
 params.k_IL2_sec.Units = 'nanomole/cell/hour';
 params.k_IL2_sec.Notes = '(Han 2012, PMID: 22160692; Thurley 2015, PMID: 25923703; Liu 2001)';
 % IL2 Concentration for Half-Maximal T Cell Proliferation
@@ -1272,7 +1272,7 @@ params.k_vas_growth.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC h
 % Tumour vasculature inhibition rate
 % Original HCC value: 4e-5 (Xiang 2014). Increased for PDAC where desmoplastic
 % stroma compresses vessels, increasing vascular regression (Provenzano 2012, Jacobetz 2013).
-params.k_vas_decay.Value = 4e-4;
+params.k_vas_decay.Value =  0.004;
 params.k_vas_decay.Units = '1/day';
 params.k_vas_decay.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
@@ -1410,7 +1410,7 @@ params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM satur
 params.IL12_50.Units = 'picomolarity'; % pM
 params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
 % Half-maximal IFNg level for M2 to M1 polarization
-params.IFNg_50.Value = 2.9;
+params.IFNg_50.Value =  1000;
 params.IFNg_50.Units = 'picomolarity'; % pM
 params.IFNg_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 % M1-mediated cancer killing rate
@@ -1711,7 +1711,7 @@ params.f_stroma_max.derivedFrom = {};
 % in PDAC TME. See DEVLOG 2026-03-20 for rationale.
 
 % TGF-beta secretion by myCAFs (major source in PDAC, creates positive feedback loop)
-params.k_TGFb_sec_myCAF.Value = 2e-11;
+params.k_TGFb_sec_myCAF.Value =  1e-09;
 params.k_TGFb_sec_myCAF.Units = 'nanomolarity*liter/(cell*day)';
 params.k_TGFb_sec_myCAF.Notes = 'TGF-β secretion by myCAFs. myCAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Was k_TGFb_sec_apsc. (Calon 2015 PMID: 25957691; Pickup 2013 PMID: 24060861). NEEDS CALIBRATION.';
 params.k_TGFb_sec_myCAF.derivedFrom = {'Calon 2015 PMID: 25957691', 'Pickup 2013 PMID: 24060861'};
@@ -1746,6 +1746,11 @@ params.TGFb_50_IL1R1.Value = 0.07;
 params.TGFb_50_IL1R1.Units = 'nanomolarity';
 params.TGFb_50_IL1R1.Notes = "TGFb EC50 for IL-1R1 downregulation. TGFb antagonizes iCAF formation by repressing IL-1R1 via SMAD3 (Biffi 2019, PMID: 30366930). Initially set equal to TGFb_50.";
 params.TGFb_50_IL1R1.derivedFrom = {};
+% Maximum fold-shift of IL-1 EC50 by TGFb-mediated IL-1R1 repression
+params.Emax_IL1R1.Value = 9;
+params.Emax_IL1R1.Units = 'dimensionless';
+params.Emax_IL1R1.Notes = "Max fold-increase in effective IL-1 EC50 from TGFb-driven IL-1R1 downregulation. Caps the shift at 10x (1+Emax) so even saturating TGFb cannot fully abolish IL-1 signaling. Biffi 2019 shows iCAFs persist in TGFb-rich PDAC tumors.";
+params.Emax_IL1R1.derivedFrom = {};
 % IL-1alpha secretion rate by cancer cells
 params.k_IL1_sec.Value = 1e-12;
 params.k_IL1_sec.Units = 'nanomole/(cell*day)';
@@ -1947,12 +1952,12 @@ params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minute
 % All three IL-6 EC50s harmonized to 3.3x total spread (was 50x).
 % IL-6R/gp130/STAT3 Kd ~1 nM, functional EC50 0.01-0.1 nM due to
 % receptor clustering. MDSCs most sensitive (high gp130 expression).
-params.IL6_50_MDSC.Value = 0.06;
+params.IL6_50_MDSC.Value = 0.015;
 params.IL6_50_MDSC.Units = 'nanomolarity';
 params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment. MDSCs are most IL-6-sensitive. Raised from 0.02 to 0.06 to avoid permanent saturation at baseline IL-6 ~0.09 nM.';
 params.IL6_50_MDSC.derivedFrom = {};
 % EC50 for IL-6 promotion of M2 macrophage polarization
-params.IL6_50_M2.Value = 0.20;
+params.IL6_50_M2.Value = 0.015;
 params.IL6_50_M2.Units = 'nanomolarity';
 params.IL6_50_M2.Notes = 'STAT3 activation via IL-6 promoting M2 polarization. Least sensitive of the three IL-6 targets (M2 polarization primarily driven by IL-10/TGFb; IL-6 is secondary). Lowered from 1.0 to match model IL-6 range.';
 params.IL6_50_M2.derivedFrom = {};
@@ -1963,7 +1968,7 @@ params.IL6_50_M2.derivedFrom = {};
 % S4B-D), while LIF neutralization significantly reduced them (Fig 3E). Both
 % IL-6 and LIF signal through gp130/JAK/STAT3, so IL-6 serves as a surrogate
 % for the lumped JAK/STAT3 ligand signal. EC50 tuned to model IL-6 levels.
-params.IL6_50_iCAF.Value = 0.10;
+params.IL6_50_iCAF.Value = 0.015;
 params.IL6_50_iCAF.Units = 'nanomolarity';
 params.IL6_50_iCAF.Notes = 'EC50 for JAK/STAT3 autocrine feedback promoting iCAF phenotype. IL-6 is a proxy for LIF — the actual mediator (Biffi 2019 Supp Fig S4B-D). Tuned to match model IL-6 ~0.09 nM.';
 params.IL6_50_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
@@ -1976,7 +1981,7 @@ params.f_IL6_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
 %% Angiogenic Factor Production by myCAFs
 % VEGF secretion by myCAFs (was k_vas_apsc_sec)
-params.k_vas_myCAF_sec.Value = 8.5e-6;
+params.k_vas_myCAF_sec.Value =  0.005;
 params.k_vas_myCAF_sec.Units = 'picogram/(cell*day)';
 params.k_vas_myCAF_sec.Notes = 'Angiogenic factor (VEGF) secretion by myCAFs. Was k_vas_apsc_sec. ~50% of M2 macrophage rate (k_vas_Msec = 1.7e-5).';
 params.k_vas_myCAF_sec.derivedFrom = {};
@@ -2156,7 +2161,7 @@ params.k_CCR5_Treg_rec.derivedFrom = {};
 
 % CCL5 secretion rate by iCAFs (was k_CCL5_sec_apsc)
 % iCAFs secrete CCL5 in addition to cancer cells, contributing to Treg recruitment
-params.k_CCL5_sec_iCAF.Value = 1e-12;
+params.k_CCL5_sec_iCAF.Value =  1e-10;
 params.k_CCL5_sec_iCAF.Units = 'nanomole/cell/day';
 params.k_CCL5_sec_iCAF.Notes = 'CCL5 secretion rate by iCAFs. Was k_CCL5_sec_apsc. CCL5 is inflammatory -> iCAF attribution.';
 params.k_CCL5_sec_iCAF.derivedFrom = {'estimated'};

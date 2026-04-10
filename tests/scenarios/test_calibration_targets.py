@@ -27,7 +27,7 @@ except ImportError:
     HAS_MAPLE = False
 
 SUBMODEL_DIR = CAL_TARGETS_DIR / "submodel_targets"
-SKIP_FILES = {"reference_values.yaml", "parameter_groups.yaml", "submodel_priors.yaml"}
+SKIP_FILES = {"reference_values.yaml", "parameter_groups.yaml", "submodel_config.yaml", "submodel_priors.yaml"}
 SKIP_DIRS = {"papers", "retired", "excluded"}
 
 

@@ -27,13 +27,25 @@ TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "Running MATLAB + slow tests at commit ${COMMIT_SHA:0:8}..."
 echo ""
 
+# Refresh posterior medians from cached submodel inference (if available)
+CACHE_DIR="$REPO_ROOT/calibration_targets/submodel_targets/.compare_cache"
+if [ -d "$CACHE_DIR" ]; then
+    echo "Exporting posterior medians from submodel cache..."
+    "$VENV/python" "$REPO_ROOT/scripts/export_posterior_medians.py" || echo "WARNING: Posterior export failed. Using prior medians only."
+    echo ""
+fi
+
 # Run matlab and slow tests
 OUTPUT=$("$VENV/pytest" tests/ -m "matlab or slow" -v --tb=short 2>&1) || true
 echo "$OUTPUT"
 
 # Parse results with Python (portable, no grep -P)
-"$VENV/python" - "$OUTPUT" "$COMMIT_SHA" "$TIMESTAMP" "$RECEIPT" <<'PYEOF'
-import json, re, sys
+"$VENV/python" - "$OUTPUT" "$COMMIT_SHA" "$TIMESTAMP" "$RECEIPT" "$REPO_ROOT" <<'PYEOF'
+import json, re, sys, pathlib
+
+repo_root = pathlib.Path(sys.argv[5])
+sys.path.insert(0, str(repo_root / 'tests'))
+from slow_test_hash import content_hash
 
 output = sys.argv[1]
 commit_sha = sys.argv[2]
@@ -51,6 +63,7 @@ errors = extract_count(r'(\d+) error', output)
 
 receipt = {
     'commit_sha': commit_sha,
+    'content_hash': content_hash(repo_root),
     'timestamp': timestamp,
     'tests_passed': passed,
     'tests_failed': failed,
@@ -63,6 +76,7 @@ with open(receipt_path, 'w') as f:
 
 print(f'\nReceipt written to .slow_test_receipt.json')
 print(f'  Commit:  {commit_sha[:8]}')
+print(f'  Hash:    {receipt["content_hash"]}')
 print(f'  Passed:  {passed}')
 print(f'  Failed:  {failed}')
 print(f'  Skipped: {skipped}')
