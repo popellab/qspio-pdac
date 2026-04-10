@@ -362,15 +362,20 @@ p = addparameter(model,'TGFb_50_IL1R1',params.TGFb_50_IL1R1.Value,'ValueUnits',p
 p.UserData.Source = params.TGFb_50_IL1R1.Notes;
     p.UserData.derivedFrom = params.TGFb_50_IL1R1.derivedFrom;
 
+p = addparameter(model,'Emax_IL1R1',params.Emax_IL1R1.Value,'ValueUnits','dimensionless', 'Notes', 'Max fold-shift of IL-1 EC50 by TGFb-driven IL-1R1 repression');
+p.UserData.Source = params.Emax_IL1R1.Notes;
+    p.UserData.derivedFrom = params.Emax_IL1R1.derivedFrom;
+
 % H_IL1_eff: effective IL-1 signaling (TGFb shifts EC50 rightward by reducing IL-1R1)
-% IL1_50_eff = IL1_50 * (1 + TGFb/TGFb_50_IL1R1)
+% IL1_50_eff = IL1_50 * (1 + Emax_IL1R1 * TGFb/(TGFb_50_IL1R1 + TGFb))
+% Saturating form: max shift capped at (1 + Emax_IL1R1)-fold even at extreme TGFb
 % Use dimensionless ratio form to avoid SimBiology dimensional analysis error with ^n_IL1
 IL1_ratio = addparameter(model,'IL1_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Dimensionless IL-1 ratio: IL1 / effective EC50');
-addrule(model, 'IL1_ratio = V_T.IL1 / (IL1_50 * (1 + V_T.TGFb/TGFb_50_IL1R1))', 'repeatedAssignment');
+addrule(model, 'IL1_ratio = V_T.IL1 / (IL1_50 * (1 + Emax_IL1R1 * V_T.TGFb/(TGFb_50_IL1R1 + V_T.TGFb)))', 'repeatedAssignment');
 
 H_IL1_eff = addparameter(model,'H_IL1_eff',0,'ValueUnits','dimensionless','ConstantValue',false, ...
-    'Notes', 'Effective IL-1 Hill function. TGFb antagonizes by increasing effective EC50 via IL-1R1 repression.');
+    'Notes', 'Effective IL-1 Hill function. TGFb antagonizes by increasing effective EC50 via IL-1R1 repression (saturating).');
 addrule(model, 'H_IL1_eff = IL1_ratio^n_IL1 / (1 + IL1_ratio^n_IL1)', 'repeatedAssignment');
 
 % Angiogenic factor contribution (myCAF-derived)

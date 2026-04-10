@@ -27,6 +27,14 @@ TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "Running MATLAB + slow tests at commit ${COMMIT_SHA:0:8}..."
 echo ""
 
+# Refresh posterior medians from cached submodel inference (if available)
+CACHE_DIR="$REPO_ROOT/calibration_targets/submodel_targets/.compare_cache"
+if [ -d "$CACHE_DIR" ]; then
+    echo "Exporting posterior medians from submodel cache..."
+    "$VENV/python" "$REPO_ROOT/scripts/export_posterior_medians.py" || echo "WARNING: Posterior export failed. Using prior medians only."
+    echo ""
+fi
+
 # Run matlab and slow tests
 OUTPUT=$("$VENV/pytest" tests/ -m "matlab or slow" -v --tb=short 2>&1) || true
 echo "$OUTPUT"

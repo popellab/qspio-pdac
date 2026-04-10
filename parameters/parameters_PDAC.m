@@ -1746,6 +1746,11 @@ params.TGFb_50_IL1R1.Value = 0.07;
 params.TGFb_50_IL1R1.Units = 'nanomolarity';
 params.TGFb_50_IL1R1.Notes = "TGFb EC50 for IL-1R1 downregulation. TGFb antagonizes iCAF formation by repressing IL-1R1 via SMAD3 (Biffi 2019, PMID: 30366930). Initially set equal to TGFb_50.";
 params.TGFb_50_IL1R1.derivedFrom = {};
+% Maximum fold-shift of IL-1 EC50 by TGFb-mediated IL-1R1 repression
+params.Emax_IL1R1.Value = 9;
+params.Emax_IL1R1.Units = 'dimensionless';
+params.Emax_IL1R1.Notes = "Max fold-increase in effective IL-1 EC50 from TGFb-driven IL-1R1 downregulation. Caps the shift at 10x (1+Emax) so even saturating TGFb cannot fully abolish IL-1 signaling. Biffi 2019 shows iCAFs persist in TGFb-rich PDAC tumors.";
+params.Emax_IL1R1.derivedFrom = {};
 % IL-1alpha secretion rate by cancer cells
 params.k_IL1_sec.Value = 1e-12;
 params.k_IL1_sec.Units = 'nanomole/(cell*day)';
