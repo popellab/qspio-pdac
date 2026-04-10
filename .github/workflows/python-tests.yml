@@ -39,35 +39,9 @@ jobs:
     - name: Verify slow test receipt
       run: |
         python -c "
-        import hashlib, json, pathlib, sys
-
-        # Files/dirs whose content affects slow test outcomes.
-        # Changes outside these paths don't require re-running MATLAB.
-        WATCHED_PATTERNS = [
-            'parameters/',
-            'calibration_targets/',
-            'tests/',
-            'core/',
-            'scripts/immune_oncology_model_PDAC.m',
-            'scripts/evolve_to_diagnosis.m',
-            'scenarios/',
-        ]
-
-        def content_hash():
-            h = hashlib.sha256()
-            root = pathlib.Path('.')
-            files = []
-            for pat in WATCHED_PATTERNS:
-                p = root / pat
-                if p.is_dir():
-                    files.extend(sorted(p.rglob('*')))
-                elif p.is_file():
-                    files.append(p)
-            for f in sorted(set(files)):
-                if f.is_file() and '.slow_test_receipt' not in f.name:
-                    h.update(str(f).encode())
-                    h.update(f.read_bytes())
-            return h.hexdigest()[:16]
+        import json, sys
+        sys.path.insert(0, 'tests')
+        from slow_test_hash import content_hash
 
         try:
             with open('.slow_test_receipt.json') as f:
@@ -81,10 +55,9 @@ jobs:
         stored = receipt.get('content_hash', '')
 
         if not stored:
-            # Legacy receipt without content_hash — fall back to pass with warning
-            print(f'WARNING: Receipt has no content_hash (legacy format). Accepting.')
+            print('WARNING: Receipt has no content_hash (legacy format). Accepting.')
         elif current != stored:
-            print(f'ERROR: Watched files changed since slow tests were run.')
+            print('ERROR: Watched files changed since slow tests were run.')
             print(f'  Receipt hash: {stored}')
             print(f'  Current hash: {current}')
             print('Re-run ./scripts/run_slow_tests.sh and commit the updated receipt.')
@@ -92,7 +65,7 @@ jobs:
 
         passed = receipt.get('tests_passed', 0)
         failed = receipt.get('tests_failed', 0)
-        print(f'Slow test receipt verified: {passed} passed, {failed} failed at {receipt[\"timestamp\"]}')
+        print(f'Slow test receipt verified: {passed} passed, {failed} failed at {receipt.get(\"timestamp\", \"unknown\")}')
         if failed > 0:
             print('ERROR: MATLAB tests had failures.')
             sys.exit(1)
