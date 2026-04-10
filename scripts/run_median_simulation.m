@@ -30,11 +30,13 @@ function [simData, model, scenario] = run_median_simulation(scenario_yaml, varar
 p = inputParser;
 addRequired(p, 'scenario_yaml', @ischar);
 addParameter(p, 'priors_csv', 'parameters/pdac_priors.csv', @ischar);
+addParameter(p, 'posterior_json', 'parameters/posterior_medians.json', @ischar);
 addParameter(p, 'sim_time', [], @isnumeric);
 addParameter(p, 'verbose', true, @islogical);
 parse(p, scenario_yaml, varargin{:});
 
 priors_csv = p.Results.priors_csv;
+posterior_json = p.Results.posterior_json;
 sim_time_input = p.Results.sim_time;
 verbose = p.Results.verbose;
 
@@ -139,6 +141,35 @@ if verbose
         for i = 1:length(not_found)
             fprintf('    - %s\n', not_found{i});
         end
+    end
+end
+
+%% Overlay posterior medians (if file exists)
+if ~isempty(posterior_json) && isfile(posterior_json)
+    post_text = fileread(posterior_json);
+    post_data = jsondecode(post_text);
+    post_medians = post_data.medians;
+    post_names = fieldnames(post_medians);
+    n_post_applied = 0;
+    for i = 1:length(post_names)
+        pname = post_names{i};
+        pval = post_medians.(pname);
+        param_obj = sbioselect(model, 'Name', pname, 'Type', 'parameter');
+        if ~isempty(param_obj)
+            set(param_obj, 'Value', pval);
+            n_post_applied = n_post_applied + 1;
+        else
+            species_obj = sbioselect(model, 'Name', pname, 'Type', 'species');
+            if ~isempty(species_obj)
+                for s = 1:length(species_obj)
+                    species_obj(s).InitialAmount = pval;
+                end
+                n_post_applied = n_post_applied + 1;
+            end
+        end
+    end
+    if verbose
+        fprintf('Overlaid %d posterior medians from %s\n', n_post_applied, posterior_json);
     end
 end
 
