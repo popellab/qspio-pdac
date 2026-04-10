@@ -21,24 +21,9 @@ jobs:
         ref: ${{ github.head_ref || github.ref }}
         fetch-depth: 0
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
-        cache: 'pip'
-
-    - name: Configure git for private dependencies
-      run: |
-        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/".insteadOf "ssh://git@github.com/"
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-
     - name: Verify slow test receipt
       run: |
-        python -c "
+        python3 -c "
         import json, sys
         sys.path.insert(0, 'tests')
         from slow_test_hash import content_hash
@@ -60,6 +45,29 @@ jobs:
             print('ERROR: Watched files changed since slow tests were run.')
             print(f'  Receipt hash: {stored}')
             print(f'  Current hash: {current}')
+            print(f'  Files hashed: {len(list(open(\"/dev/null\")))}')
+            # Debug: list files to diagnose
+            from slow_test_hash import WATCHED_PATTERNS, _SKIP_SUBSTRINGS
+            import pathlib
+            root = pathlib.Path('.')
+            all_f = []
+            for pat in WATCHED_PATTERNS:
+                p = root / pat
+                if p.is_dir(): all_f.extend(p.rglob('*'))
+                elif p.is_file(): all_f.append(p)
+            counted = sorted(str(f) for f in set(all_f)
+                           if f.is_file()
+                           and not any(s in str(f) for s in _SKIP_SUBSTRINGS)
+                           and '.slow_test_receipt' not in f.name)
+            print(f'  {len(counted)} files in hash')
+            # Show files not in git (untracked/generated)
+            import subprocess
+            git_files = set(subprocess.check_output(['git', 'ls-files']).decode().strip().split('\n'))
+            extra = [f for f in counted if f not in git_files]
+            if extra:
+                print(f'  {len(extra)} untracked files in hash:')
+                for f in extra[:10]:
+                    print(f'    {f}')
             print('Re-run ./scripts/run_slow_tests.sh and commit the updated receipt.')
             sys.exit(1)
 
@@ -70,6 +78,21 @@ jobs:
             print('ERROR: MATLAB tests had failures.')
             sys.exit(1)
         "
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Configure git for private dependencies
+      run: |
+        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/".insteadOf "ssh://git@github.com/"
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
 
     - name: Run Python tests (excluding MATLAB and slow)
       run: |
