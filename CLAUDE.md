@@ -153,7 +153,7 @@ The antigen release function (`antigen_rate.m`) searches for killing reactions b
 
 **Scenario YAML requirements**: All scenario YAMLs that simulate from diagnosis must include `initialization_function: 'evolve_to_diagnosis'` in their `sim_config` section. Without this, `batch_worker.m` starts from default initial conditions (C1=1 cell) instead of diagnosis state, producing near-zero values. The `evolve_to_diagnosis` function evolves the model from healthy state to a target tumor diameter (extracted from the variant's `initial_tumour_diameter` parameter).
 
-**Test statistics function signature**: All test statistics in `scenarios/test_statistics/*.csv` must use the 3-argument Pint-aware signature: `compute_test_statistic(time, species_dict, ureg)`. The `species_dict` values are Pint Quantities with units from `batch_jobs/input_data/species_units.json`. Functions returning dimensionless values should return `value * ureg.dimensionless`. The old 2-argument signature `(time, species_dict)` without Pint will silently produce NaN.
+**Test statistics function signature**: All test statistics in `scenarios/test_statistics/*.csv` must use the 3-argument Pint-aware signature: `compute_test_statistic(time, species_dict, ureg)`. The `species_dict` values are Pint Quantities with units from `model_structure.json`. Functions returning dimensionless values should return `value * ureg.dimensionless`. The old 2-argument signature `(time, species_dict)` without Pint will silently produce NaN.
 
 **Calibration target `index_values` for temporal observables**: When a calibration target YAML has empty `index_values`, the wrapper in `yaml_loader.py` defaults `_target_t = 0.0`, evaluating the observable at t=0 (initial conditions) instead of the intended time point. For any treatment scenario where observables measure post-treatment endpoints (e.g., day 21 mIHC), `index_values` MUST be populated (e.g., `index_values: [21.0]`, `index_unit: day`, `index_type: time`). Missing this causes treatment observables to silently return diagnosis-state values.
 
@@ -218,7 +218,7 @@ run scripts/PSA_analyze_patients
   - `gvax_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX monotherapy (stop_time=21, evolve_to_diagnosis)
   - `gvax_nivo_neoadjuvant_zheng2022.yaml` - Neoadjuvant GVAX+nivo (stop_time=21, evolve_to_diagnosis)
   - `clinical_progression.yaml` - 90-day progression for clinical outcome calibration
-- `batch_jobs/input_data/species_units.json` - Species-to-unit mapping for Pint conversions in test statistics
+- `model_structure.json` - Species metadata (names, compartments, units) for Pint conversions in test statistics
 
 ### Core Framework Files
 - `PSA_*.m` - Analysis functions in `core/postprocessing/` and `core/visualization/`

@@ -10,7 +10,7 @@ from qsp_hpc import QSPSimulator
 NUM_SIMS = 5  # Small number for debugging
 PRIORS_CSV = 'scenarios/pdac_priors_tuned.csv'
 TEST_STATS_CSV = 'metadata-storage/calibration_targets_derived.csv'
-SPECIES_UNITS_FILE = 'species_units.json'
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 LOCAL_MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
 
@@ -22,7 +22,7 @@ print("=" * 60)
 print("\n📊 Creating simulator...")
 simulator = QSPSimulator(
     test_stats_csv=TEST_STATS_CSV,
-    species_units_file=SPECIES_UNITS_FILE,
+    model_structure_file=MODEL_STRUCTURE_FILE,
     priors_csv=PRIORS_CSV,
     model_script=MODEL_SCRIPT,
     model_version='debug_cd8_treg',

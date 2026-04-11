@@ -49,8 +49,6 @@ from qsp_inference.inference import (
 from qsp_inference.inference.data_processing import add_observation_noise
 from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from qsp_inference.submodel.prior import sync_submodel_priors
 
 
@@ -129,7 +127,7 @@ SCENARIOS = {
 }
 
 PRIORS_CSV = 'parameters/pdac_priors.csv'
-SPECIES_UNITS_FILE = 'species_units.json'
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 
 # Parameter selection via PRCC tiers (None = use all parameters from priors CSV)
 PRCC_RANKING_CSV = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
@@ -205,7 +203,7 @@ for scen_name in scenario_names:
     sim = QSPSimulator(
         priors_csv=PRIORS_CSV,
         calibration_targets=scen_cfg['calibration_targets'],
-        species_units_file=SPECIES_UNITS_FILE,
+        model_structure_file=MODEL_STRUCTURE_FILE,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,
         model_description=MODEL_DESCRIPTION,

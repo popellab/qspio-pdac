@@ -22,7 +22,7 @@ from qsp_hpc import QSPSimulator
 
 PRIORS_CSV = 'parameters/pdac_priors.csv'
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
-SPECIES_UNITS_FILE = 'species_units.json'
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 MATLAB_PATH = '/Applications/MATLAB_R2024b.app/bin/matlab'
@@ -48,7 +48,7 @@ print(f"Seed:         {SEED}")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
     calibration_targets=CALIBRATION_TARGETS_DIR,
-    species_units_file=SPECIES_UNITS_FILE,
+    model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version='local_test',
     model_description='Local smoke test',

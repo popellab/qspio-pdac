@@ -71,8 +71,8 @@ TEST_STATS_CSVS = {
 # Observables to exclude from training (e.g., zero values cause log transform issues)
 EXCLUDE_OBSERVABLES = ['il2_concentration_baseline']
 
-# Species units file (maps species names to unit strings for Pint)
-SPECIES_UNITS_FILE = 'species_units.json'
+# Model structure file (species metadata with units for Pint)
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
@@ -148,7 +148,7 @@ for scenario in SCENARIOS:
     print(f"   Test stats CSV: {FILTERED_TEST_STATS_CSVS[scenario]}")
     simulators[scenario] = QSPSimulator(
         test_stats_csv=FILTERED_TEST_STATS_CSVS[scenario],  # Filtered test stats (excludes IL-2, etc.)
-        species_units_file=SPECIES_UNITS_FILE,  # For Pint unit handling
+        model_structure_file=MODEL_STRUCTURE_FILE,  # For Pint unit handling
         priors_csv=PRIORS_CSV,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,

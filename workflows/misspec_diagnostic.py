@@ -49,7 +49,7 @@ if __name__ == "__main__":
 
     PRIORS_CSV = 'parameters/pdac_priors.csv'
     CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
-    SPECIES_UNITS_FILE = 'species_units.json'
+    MODEL_STRUCTURE_FILE = 'model_structure.json'
 
     # Execution mode
     LOCAL_MODE = True        # True = run MATLAB locally, False = use HPC
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     sim = QSPSimulator(
         priors_csv=PRIORS_CSV,
         calibration_targets=CALIBRATION_TARGETS_DIR,
-        species_units_file=SPECIES_UNITS_FILE,
+        model_structure_file=MODEL_STRUCTURE_FILE,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,
         model_description=MODEL_DESCRIPTION,

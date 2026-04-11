@@ -51,7 +51,7 @@ from qsp_inference.priors import load_prior
 
 PRIORS_CSV = 'parameters/pdac_priors.csv'
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
-SPECIES_UNITS_FILE = 'species_units.json'
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 MODEL_VERSION = 'restriction_estimator_v4'
@@ -86,7 +86,7 @@ print(f"\n   Setting up QSPSimulator for scenario: {SCENARIO}")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
     calibration_targets=CALIBRATION_TARGETS_DIR,
-    species_units_file=SPECIES_UNITS_FILE,
+    model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
     model_description=MODEL_DESCRIPTION,

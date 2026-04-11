@@ -89,7 +89,7 @@ SCENARIO = 'baseline_no_treatment'
 
 PRIORS_CSV = 'parameters/pdac_priors.csv'
 CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
-SPECIES_UNITS_FILE = 'species_units.json'
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 
 N_COHORT = 10               # patients per cohort
 N_TRAINING_COHORTS = 2500    # number of (φ, x_summary) training pairs
@@ -166,7 +166,7 @@ print("=" * 80)
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
     calibration_targets=CALIBRATION_TARGETS_DIR,
-    species_units_file=SPECIES_UNITS_FILE,
+    model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
     model_description=MODEL_DESCRIPTION,
