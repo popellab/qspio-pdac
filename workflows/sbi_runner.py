@@ -1,0 +1,1579 @@
+#!/usr/bin/env python3
+"""
+SBI Workflow for PDAC QSP Model — Multi-Scenario Joint Inference
+
+Clean pipeline: simulate → prior predictive → train NPE → posterior → posterior predictive.
+Supports N scenarios with shared parameters and per-scenario observables.
+
+Sections:
+1. Config + setup
+2. Load & process simulations (per-scenario simulate, joint NaN filter, copula, concatenate)
+3. Prior predictive check (quick sanity gate)
+4. Train NPE
+5. Evaluate NPE (θ-space)
+   5b. Local calibration (near observed data)
+6. Posterior from observed data
+7. Posterior predictive check (actual simulations)
+   7e. Posterior Jacobian + misspecification assessment
+8. Save
+
+Usage:
+    python workflows/sbi_workflow.py
+"""
+
+import json
+import time
+from pathlib import Path
+import numpy as np
+import torch
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats as sp_stats
+
+from sbi.inference import NPE
+from sbi.neural_nets import posterior_nn
+
+from qsp_hpc import QSPSimulator
+from qsp_inference.inference import (
+    get_observed_data,
+    convert_posterior_samples_to_original_space,
+    plot_posterior_vs_prior_marginals,
+    sbi_recovery,
+    sbi_z_score_contraction,
+    sbi_calibration_ecdf,
+    sbi_loo_predictive_check,
+    sbi_self_reference_null,
+    sbi_posterior_predictive_coverage,
+    save_diagnostics,
+)
+from qsp_inference.inference.data_processing import add_observation_noise
+from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
+from qsp_inference.priors.copula_prior import load_composite_prior_log
+
+
+def load_llm_elicited_targets(csv_path, observable_names):
+    """Load LLM-elicited targets and remap generic names to model observable names.
+
+    The elicitation prompt uses generic names (no author suffixes) to avoid
+    hinting at specific publications. This function maps them back.
+    """
+    # Mapping from elicited (generic) names → model observable names
+    NAME_REMAP = {
+        'cd8_exhausted_fraction': 'cd8_exhausted_fraction_shen2017',
+        'cd8_treg_ratio_alt': 'cd8_treg_ratio_golesworthy2022',
+        'treg_fraction_cd4_alt': 'treg_fraction_cd4_hiraoka2006',
+        'apcaf_fraction_of_caf_alt': 'apcaf_fraction_of_caf_elyada2019',
+    }
+    df = pd.read_csv(csv_path)
+    df['observable'] = df['observable'].replace(NAME_REMAP)
+
+    # Build dict keyed by observable name → estimate value
+    elicited = {}
+    for _, row in df.iterrows():
+        name = row['observable']
+        if name in observable_names:
+            elicited[name] = float(row['estimate'])
+
+    # Warn about missing observables
+    missing = set(observable_names) - set(elicited.keys())
+    if missing:
+        print(f"  WARNING: {len(missing)} observables not in LLM-elicited CSV: {missing}")
+
+    # Return as array in same order as observable_names
+    return np.array([elicited.get(name, np.nan) for name in observable_names])
+
+
+def participation_ratio(X):
+    """Participation ratio of covariance eigenvalue spectrum.
+
+    k_eff = (sum lambda_i)^2 / sum(lambda_i^2)
+
+    Equals n if all eigenvalues equal, <n if correlated. Estimates effective
+    degrees of freedom for chi^2 reference distribution of Mahalanobis D^2.
+    """
+    cov = np.cov(X, rowvar=False)
+    eigenvalues = np.linalg.eigvalsh(cov)
+    eigenvalues = eigenvalues[eigenvalues > 0]
+    k_eff = float(np.sum(eigenvalues)**2 / np.sum(eigenvalues**2))
+    return k_eff, eigenvalues
+
+# ============================================================================
+# RUN CONFIG
+# ============================================================================
+
+from dataclasses import dataclass, field, asdict
+from typing import Optional
+
+
+DEFAULT_SCENARIOS = {
+    'baseline_no_treatment': {
+        'calibration_targets': 'calibration_targets/baseline_no_treatment',
+    },
+    'clinical_progression': {
+        'calibration_targets': 'calibration_targets/clinical_progression',
+    },
+    'gvax_neoadjuvant_zheng2022': {
+        'calibration_targets': 'calibration_targets/gvax_neoadjuvant',
+    },
+    'gvax_nivo_neoadjuvant_zheng2022': {
+        'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
+    },
+}
+
+DEFAULT_TIER_CUTOFFS = {1: 30, 2: 70, 3: 117}
+
+
+@dataclass
+class RunConfig:
+    """Configuration for a single SBI inference run.
+
+    All fields default to the historical sbi_workflow.py values, so
+    `run_inference(RunConfig())` reproduces the original script's behavior.
+
+    Sweep axes (most common overrides):
+        seed, prcc_tier, npe_hidden_features, npe_num_transforms,
+        num_total_simulations, n_train_subsample.
+    """
+    # --- sweep axes ---
+    seed: int = 2025
+    prcc_tier: Optional[int] = None
+    npe_hidden_features: int = 192
+    npe_num_transforms: int = 9
+    num_total_simulations: int = 5000
+    n_train_subsample: Optional[int] = None  # None = use all valid train rows
+
+    # --- seeds (don't change casually) ---
+    cache_sampling_seed: int = 2025
+    split_seed: int = 2027
+
+    # --- NPE training ---
+    npe_num_bins: int = 10
+    npe_training_batch_size: int = 128
+    npe_max_epochs: int = 500
+
+    # --- model + priors ---
+    model_version: str = 'multi_scenario_v4_all_scenarios'
+    model_description: str = 'PDAC multi-scenario SBI: joint inference across N scenarios'
+    model_script: str = 'immune_oncology_model_PDAC'
+    priors_csv: str = 'parameters/pdac_priors.csv'
+    model_structure_file: str = 'model_structure.json'
+    submodel_priors_yaml: str = 'calibration_targets/submodel_targets/submodel_priors.yaml'
+
+    # --- scenarios ---
+    scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
+
+    # --- PRCC tiers ---
+    prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
+    tier_cutoffs: dict = field(default_factory=lambda: dict(DEFAULT_TIER_CUTOFFS))
+
+    # --- execution ---
+    max_tasks: int = 35
+    run_posterior_predictive: bool = False
+    misspec_detection_mode: bool = False
+    llm_elicited_targets_csv: str = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
+
+    # --- diagnostics ---
+    n_plot_params: int = 20
+    n_posterior_sims: int = 500
+
+    # --- output ---
+    save_dir: Optional[Path] = None  # auto-derived from scenarios + tier if None
+
+
+def run_inference(cfg: RunConfig) -> dict:
+    """Run the full multi-scenario SBI pipeline for a single config.
+
+    Returns a metrics dict with training + diagnostic summary statistics.
+    All intermediate artifacts (diagnostics CSVs, figures, posterior samples)
+    are written to cfg.save_dir (auto-derived from scenarios + prcc_tier if None).
+    """
+    # --- unpack config into local aliases matching the original script ---
+    MODEL_VERSION = cfg.model_version
+    MODEL_DESCRIPTION = cfg.model_description
+    MODEL_SCRIPT = cfg.model_script
+    SCENARIOS = cfg.scenarios
+    PRIORS_CSV = cfg.priors_csv
+    MODEL_STRUCTURE_FILE = cfg.model_structure_file
+    PRCC_RANKING_CSV = cfg.prcc_ranking_csv
+    PRCC_TIER = cfg.prcc_tier
+    TIER_CUTOFFS = cfg.tier_cutoffs
+    NUM_TOTAL_SIMULATIONS = cfg.num_total_simulations
+    MAX_TASKS = cfg.max_tasks
+    SEED = cfg.seed
+    CACHE_SAMPLING_SEED = cfg.cache_sampling_seed
+    SPLIT_SEED = cfg.split_seed
+    RUN_POSTERIOR_PREDICTIVE = cfg.run_posterior_predictive
+    MISSPEC_DETECTION_MODE = cfg.misspec_detection_mode
+    LLM_ELICITED_TARGETS_CSV = cfg.llm_elicited_targets_csv
+    N_PLOT_PARAMS = cfg.n_plot_params
+    N_POSTERIOR_SIMS = cfg.n_posterior_sims
+    NPE_HIDDEN_FEATURES = cfg.npe_hidden_features
+    NPE_NUM_TRANSFORMS = cfg.npe_num_transforms
+    NPE_NUM_BINS = cfg.npe_num_bins
+    NPE_TRAINING_BATCH_SIZE = cfg.npe_training_batch_size
+    NPE_MAX_EPOCHS = cfg.npe_max_epochs
+    SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
+    N_TRAIN_SUBSAMPLE = cfg.n_train_subsample
+    # Global seed for full reproducibility (NPE training, posterior sampling, etc.)
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+
+    scenario_names = list(SCENARIOS.keys())
+    n_scenarios = len(scenario_names)
+    is_multi = n_scenarios > 1
+
+    tier_suffix = f'_tier{PRCC_TIER}' if PRCC_TIER is not None else ''
+    if cfg.save_dir is not None:
+        SAVE_DIR = Path(cfg.save_dir)
+    elif is_multi:
+        SAVE_DIR = Path(f'figures/sbi_multi{tier_suffix}')
+    else:
+        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{tier_suffix}')
+    SAVE_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("=" * 80)
+    tier_label = f"PRCC TIER {PRCC_TIER} ({TIER_CUTOFFS[PRCC_TIER]} PARAMS)" if PRCC_TIER is not None else "ALL PARAMETERS"
+    scenario_label = ' + '.join(scenario_names)
+    print(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
+    print("=" * 80)
+
+    # ============================================================================
+    # 1b. LOAD COMPOSITE PRIOR (submodel YAML + CSV fallback)
+    # ============================================================================
+    SUBMODEL_PRIORS_YAML = "calibration_targets/submodel_targets/submodel_priors.yaml"
+    prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
+    print(f"  Composite prior: {len(prior_param_names)} params")
+
+    # ============================================================================
+    # 2. LOAD & PROCESS SIMULATIONS
+    # ============================================================================
+    print("\n" + "=" * 80)
+    print("2. LOAD & PROCESS SIMULATIONS")
+    print("=" * 80)
+
+    # --- 2a. Create per-scenario simulators and run simulations ---
+    # Each scenario gets its own QSPSimulator (same priors, different calibration targets).
+    # cache_sampling_seed ensures identical theta draws across scenarios.
+    scenario_meta = {}  # stores per-scenario data for downstream steps
+    Path('cache').mkdir(exist_ok=True)
+
+    for scen_name in scenario_names:
+        scen_cfg = SCENARIOS[scen_name]
+        print(f"\n  --- Scenario: {scen_name} ---")
+        sim = QSPSimulator(
+            priors_csv=PRIORS_CSV,
+            submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
+            calibration_targets=scen_cfg['calibration_targets'],
+            model_structure_file=MODEL_STRUCTURE_FILE,
+            model_script=MODEL_SCRIPT,
+            model_version=MODEL_VERSION,
+            model_description=MODEL_DESCRIPTION,
+            scenario=scen_name,
+            project_root=Path('.').resolve(),
+            max_tasks=MAX_TASKS,
+            verbose=True,
+            seed=SEED,
+            cache_sampling_seed=CACHE_SAMPLING_SEED,
+        )
+
+        theta_scen, x_scen = sim(NUM_TOTAL_SIMULATIONS)
+        print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
+
+        target_df_scen = sim._test_stats_df.copy()
+        obs_names_scen = target_df_scen['test_statistic_id'].tolist()
+
+        # Save summary CSV
+        csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
+        target_df_scen.to_csv(csv_path, index=False)
+
+        # Replace inf with NaN
+        n_inf = np.isinf(x_scen).sum()
+        if n_inf > 0:
+            print(f"  Replacing {n_inf} inf values with NaN")
+            x_scen[np.isinf(x_scen)] = np.nan
+
+        scenario_meta[scen_name] = {
+            'simulator': sim,
+            'theta': theta_scen,
+            'x_raw': x_scen,
+            'target_df': target_df_scen,
+            'observable_names': obs_names_scen,
+            'summary_csv': csv_path,
+        }
+
+    # --- 2b. Joint NaN filter across all scenarios ---
+    # A simulation row is valid only if it is NaN-free in ALL scenarios.
+    # theta should be identical across scenarios (cache_sampling_seed), so use first.
+    theta_raw = scenario_meta[scenario_names[0]]['theta']
+    n_sims = theta_raw.shape[0]
+
+    valid_mask_all = np.ones(n_sims, dtype=bool)
+    for scen_name in scenario_names:
+        x_scen = scenario_meta[scen_name]['x_raw']
+        valid_mask_all &= np.all(np.isfinite(x_scen), axis=1)
+
+    theta_clean = theta_raw[valid_mask_all]
+    n_survived = len(theta_clean)
+    print(f"\n  Joint NaN filter: {n_survived}/{n_sims} survived ({n_survived/n_sims:.0%})")
+
+    for scen_name in scenario_names:
+        scenario_meta[scen_name]['x_clean'] = scenario_meta[scen_name]['x_raw'][valid_mask_all]
+
+    # --- 2c. Parameter setup + PRCC tier filtering ---
+    priors_df = pd.read_csv(PRIORS_CSV)
+    param_names = priors_df['name'].tolist()
+    num_params_full = len(param_names)
+
+    if PRCC_TIER is not None:
+        ranking_df = pd.read_csv(PRCC_RANKING_CSV)
+        n_keep = TIER_CUTOFFS[PRCC_TIER]
+        selected_params = set(ranking_df[ranking_df['rank_prcc'] <= n_keep]['parameter'].tolist())
+        param_indices = [i for i, n in enumerate(param_names) if n in selected_params]
+        param_names_full = param_names
+        param_names = [param_names[i] for i in param_indices]
+        num_params = len(param_names)
+        theta_clean = theta_clean[:, param_indices]
+        print(f"  PRCC tier {PRCC_TIER}: {num_params}/{num_params_full} parameters (rank <= {n_keep})")
+        print(f"  Top 5: {', '.join(param_names[:5])}")
+    else:
+        param_indices = None
+        param_names_full = param_names
+        num_params = num_params_full
+
+    # --- 2d. Shared train/test split ---
+    # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
+    np.random.seed(SPLIT_SEED)
+    n_total = len(theta_clean)
+    split_indices = np.random.permutation(n_total)
+    n_test = int(n_total * 0.1)
+    n_train = n_total - n_test
+    train_idx = split_indices[:n_train]
+    test_idx = split_indices[n_train:]
+    print(f"  Train/test split: {n_train} train (90%), {n_test} test (10%)")
+
+    if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < n_train:
+        rng_sub = np.random.default_rng(SPLIT_SEED + 1)
+        keep = rng_sub.choice(n_train, size=N_TRAIN_SUBSAMPLE, replace=False)
+        train_idx = train_idx[keep]
+        n_train = N_TRAIN_SUBSAMPLE
+        print(f'  Train subsample: {n_train} rows (seed {SPLIT_SEED + 1})')
+
+    theta_train_np = theta_clean[train_idx]
+    theta_test_np = theta_clean[test_idx]
+
+    # --- 2e. Per-scenario: noise injection, copula transform, obs data ---
+    # Each scenario gets its own copula quantiles (different distributions).
+    # Final training data is concatenated across scenarios in copula space.
+    x_train_parts = []
+    x_test_parts = []
+    x_train_raw_parts = []
+    observable_names_all = []
+    target_df_parts = []
+    obs_original_all = {}
+    obs_values_parts = []
+
+    for scen_name in scenario_names:
+        meta = scenario_meta[scen_name]
+        x_clean_scen = meta['x_clean']
+        target_df_scen = meta['target_df']
+        obs_names_scen = meta['observable_names']
+
+        x_train_scen = x_clean_scen[train_idx]
+        x_test_scen = x_clean_scen[test_idx]
+        x_train_raw_scen = x_train_scen.copy()
+
+        # Add observation noise
+        x_train_noisy = add_observation_noise(
+            x_train_scen,
+            ci95_lower=target_df_scen['ci95_lower'].values,
+            ci95_upper=target_df_scen['ci95_upper'].values,
+            medians=target_df_scen['median'].values,
+            seed=SEED + 1,
+            sample_sizes=target_df_scen['sample_size'].values,
+        )
+
+        # Compute per-scenario copula quantiles from noisy training data
+        quantiles_scen = compute_quantiles_from_array(x_train_noisy, n_quantiles=1000)
+        x_train_t = transform_to_normal_from_array(x_train_noisy, quantiles_scen)
+        x_test_t = transform_to_normal_from_array(x_test_scen, quantiles_scen)
+
+        # Load observed data for this scenario
+        obs_scen = get_observed_data(meta['summary_csv'], value_column='median')
+        obs_vals_scen = np.array([np.squeeze(obs_scen[name]) for name in obs_names_scen])
+        obs_transformed_scen = transform_to_normal_from_array(
+            obs_vals_scen[np.newaxis, :], quantiles_scen
+        )[0]
+
+        # Prefix observable names for multi-scenario to avoid collisions
+        if is_multi:
+            prefixed_names = [f'{scen_name}/{name}' for name in obs_names_scen]
+        else:
+            prefixed_names = obs_names_scen
+
+        # Store
+        meta['quantiles'] = quantiles_scen
+        meta['x_train_raw'] = x_train_raw_scen
+        meta['x_train_transformed'] = x_train_t
+        meta['x_test_transformed'] = x_test_t
+        meta['obs_original'] = obs_scen
+        meta['obs_values'] = obs_vals_scen
+        meta['obs_transformed'] = obs_transformed_scen
+        meta['prefixed_names'] = prefixed_names
+
+        x_train_parts.append(x_train_t)
+        x_test_parts.append(x_test_t)
+        x_train_raw_parts.append(x_train_raw_scen)
+        observable_names_all.extend(prefixed_names)
+        obs_values_parts.append(obs_vals_scen)
+        obs_original_all.update({
+            (f'{scen_name}/{k}' if is_multi else k): v
+            for k, v in obs_scen.items()
+        })
+
+        # Build combined target_df with scenario prefix
+        tdf = target_df_scen.copy()
+        if is_multi:
+            tdf['test_statistic_id'] = tdf['test_statistic_id'].apply(lambda n: f'{scen_name}/{n}')
+        target_df_parts.append(tdf)
+
+        print(f"  {scen_name}: {len(obs_names_scen)} observables, "
+              f"train {x_train_t.shape}, test {x_test_t.shape}")
+
+    # Concatenate across scenarios
+    x_train_cat = np.concatenate(x_train_parts, axis=1)
+    x_test_cat = np.concatenate(x_test_parts, axis=1)
+    x_train_raw_cat = np.concatenate(x_train_raw_parts, axis=1)
+    obs_values_cat = np.concatenate(obs_values_parts)
+    obs_transformed_cat = np.concatenate([meta['obs_transformed'] for meta in scenario_meta.values()])
+
+    # Combined target_df
+    target_df = pd.concat(target_df_parts, ignore_index=True)
+    observable_names = observable_names_all
+    num_observables = len(observable_names)
+
+    # Convert to tensors
+    theta_train = torch.tensor(np.log(theta_train_np), dtype=torch.float32)
+    theta_test = torch.tensor(np.log(theta_test_np), dtype=torch.float32)
+    x_train = torch.tensor(x_train_cat, dtype=torch.float32)
+    x_test = torch.tensor(x_test_cat, dtype=torch.float32)
+    obs_transformed = obs_transformed_cat
+    obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
+
+    # Convenience aliases
+    obs_original = obs_original_all
+    x_train_raw = x_train_raw_cat
+
+    # --- Misspecification detection mode: swap diagnostic reference to LLM-elicited targets ---
+    if MISSPEC_DETECTION_MODE:
+        print(f"\n  MISSPEC DETECTION MODE: using LLM-elicited targets for diagnostics")
+        # Strip scenario prefixes for lookup (multi-scenario uses 'scenario/observable')
+        obs_names_stripped = [n.split('/')[-1] for n in observable_names]
+        obs_llm_raw = load_llm_elicited_targets(LLM_ELICITED_TARGETS_CSV, obs_names_stripped)
+
+        # Copula-transform LLM values using the same per-scenario quantiles
+        obs_llm_transformed_parts = []
+        offset = 0
+        for scen_name in scenario_names:
+            meta = scenario_meta[scen_name]
+            n_obs_scen = len(meta['observable_names'])
+            llm_vals_scen = obs_llm_raw[offset:offset + n_obs_scen]
+            llm_transformed_scen = transform_to_normal_from_array(
+                llm_vals_scen[np.newaxis, :], meta['quantiles']
+            )[0]
+            obs_llm_transformed_parts.append(llm_transformed_scen)
+            offset += n_obs_scen
+        obs_diag_transformed = np.concatenate(obs_llm_transformed_parts)
+        obs_diag_raw = obs_llm_raw
+        obs_diag_original = {name: obs_llm_raw[i] for i, name in enumerate(observable_names)}
+
+        # In misspec mode, NPE conditioning also uses LLM targets (no real data at all)
+        obs_transformed = obs_diag_transformed
+        obs_transformed_tensor = torch.tensor(obs_diag_transformed, dtype=torch.float32).unsqueeze(0)
+
+        # Show comparison
+        print(f"  LLM-elicited vs real targets (first 5):")
+        for i in range(min(5, num_observables)):
+            print(f"    {observable_names[i]}: LLM={obs_llm_raw[i]:.3g}, real={obs_values_cat[i]:.3g}")
+    else:
+        obs_diag_transformed = obs_transformed
+        obs_diag_raw = obs_values_cat
+        obs_diag_original = obs_original
+
+    print(f"\n  Concatenated: {num_observables} observables across {n_scenarios} scenarios")
+    print(f"  Parameters: {num_params}, Observables: {num_observables}")
+    print(f"  Train: theta {theta_train.shape}, x {x_train.shape}")
+    print(f"  Test:  theta {theta_test.shape}, x {x_test.shape}")
+
+    # ============================================================================
+    # 3. PRIOR PREDICTIVE CHECK (quick sanity gate)
+    # ============================================================================
+    print("\n" + "=" * 80)
+    print("3. PRIOR PREDICTIVE CHECK")
+    print("=" * 80)
+    print("  LOO decomposition of Mahalanobis D² — quick sanity check before training.")
+    print("  (Jacobian + misspec assessment uses posterior samples in step 7e.)\n")
+
+    x_train_copula = x_train.numpy() if torch.is_tensor(x_train) else x_train
+
+    loo_prior_df, fig_loo_prior = sbi_loo_predictive_check(
+        x_train_copula, obs_diag_transformed, observable_names,
+    )
+    fig_loo_prior.savefig(SAVE_DIR / 'loo_prior_predictive.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_loo_prior)
+
+    k_eff_prior, _ = participation_ratio(x_train_copula)
+    d2_prior = loo_prior_df['d_full'].iloc[0]
+    chi2_p_prior = 1 - sp_stats.chi2.cdf(d2_prior, df=k_eff_prior)
+    d2_z_prior = (d2_prior - k_eff_prior) / np.sqrt(2 * k_eff_prior)
+
+    print(f"  D² = {d2_prior:.1f}, k_eff = {k_eff_prior:.1f}/{num_observables}, "
+          f"χ²(k_eff) p = {chi2_p_prior:.3f} ({d2_z_prior:+.1f}σ)")
+
+    print(f"\n  Top 5 structural misspecification drivers:")
+    for _, row in loo_prior_df.head(5).iterrows():
+        print(f"    {row['observable']}: influence = {row['influence']:.1f}")
+
+    # Per-observable prior predictive histograms (raw simulator outputs vs observed)
+    print("\n  Per-observable prior predictive coverage:")
+    prior_pred_df, fig_prior_pred = sbi_posterior_predictive_coverage(
+        x_train_raw, obs_diag_original, observable_names, log_scale=True
+    )
+    fig_prior_pred.suptitle('Prior predictive coverage', fontsize=14)
+    fig_prior_pred.savefig(SAVE_DIR / 'prior_predictive_coverage.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_prior_pred)
+
+    n_prior_in_ci = int(prior_pred_df['in_90ci'].sum())
+    print(f"  {n_prior_in_ci}/{num_observables} observables within 90% prior predictive CI")
+    for _, row in prior_pred_df[~prior_pred_df['in_90ci']].iterrows():
+        print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
+              f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
+
+    # Self-reference null for prior predictive D²
+    (SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
+    print("\n  Self-reference null (no distributional assumptions):")
+    sr_prior, fig_sr_prior = sbi_self_reference_null(
+        x_train_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
+    )
+    fig_sr_prior.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_prior.png',
+                         dpi=150, bbox_inches='tight')
+    plt.close(fig_sr_prior)
+    print(f"  D²_obs = {sr_prior['d2_obs']:.1f}, "
+          f"null median = {np.median(sr_prior['d2_null']):.1f}, "
+          f"empirical p = {sr_prior['p_value']:.3f}")
+    n_flagged = int((sr_prior['influence_p_values']['p_value'] < 0.05).sum())
+    if n_flagged > 0:
+        print(f"  {n_flagged} observables with influence exceeding null 95th pctl:")
+        for _, row in sr_prior['influence_p_values'].iterrows():
+            if row['p_value'] < 0.05:
+                print(f"    {row['observable']}: influence p = {row['p_value']:.3f}")
+    sr_prior['influence_null'].to_csv(
+        SAVE_DIR / 'diagnostics' / 'self_reference_null_prior.csv', index=False
+    )
+
+    # ============================================================================
+    # 4. TRAIN NPE
+    # ============================================================================
+    print("\n" + "=" * 80)
+    print("4. TRAIN NPE")
+    print("=" * 80)
+
+    if param_indices is not None:
+        prior_normal = prior_log_full.subset(param_indices)
+    else:
+        prior_normal = prior_log_full
+    prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
+    print(f"  Prior: {prior_normal.event_shape[0]}D (log-Normal space)")
+
+    density_estimator = posterior_nn(
+        model='nsf',
+        hidden_features=NPE_HIDDEN_FEATURES,
+        num_transforms=NPE_NUM_TRANSFORMS,
+        num_bins=NPE_NUM_BINS,
+    )
+    print(f"  NSF: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden, {NPE_NUM_BINS} bins")
+
+    inference = NPE(prior=prior_normal, density_estimator=density_estimator)
+    inference = inference.append_simulations(theta_train, x_train)
+    estimator = inference.train(
+        training_batch_size=NPE_TRAINING_BATCH_SIZE,
+        max_num_epochs=NPE_MAX_EPOCHS,
+        show_train_summary=True,
+    )
+    posterior = inference.build_posterior()
+
+    # Learning curve diagnostics
+    train_losses = inference._summary['training_loss']
+    val_losses = inference._summary['validation_loss']
+    n_epochs = len(train_losses)
+    best_val_loss = inference._summary['best_validation_loss'][-1]
+    n_nn_params = sum(p.numel() for p in estimator.parameters())
+    print(f"  Training complete: {n_epochs} epochs, best val loss = {best_val_loss:.4f}")
+    print(f"  NN parameters: {n_nn_params:,}")
+
+    # Check for underfitting: val loss still decreasing at end
+    if n_epochs >= NPE_MAX_EPOCHS:
+        print(f"  WARNING: hit max_epochs ({NPE_MAX_EPOCHS}) — training may not have converged")
+        recent_val = val_losses[-5:]
+        if len(recent_val) >= 5 and recent_val[-1] < recent_val[0]:
+            print(f"  WARNING: val loss still decreasing ({recent_val[0]:.4f} → {recent_val[-1]:.4f})")
+
+    # Save learning curve
+    lc_df = pd.DataFrame({
+        'epoch': range(1, n_epochs + 1),
+        'train_loss': train_losses,
+        'val_loss': val_losses,
+    })
+    lc_df.to_csv(SAVE_DIR / 'learning_curve.csv', index=False)
+
+    # Plot learning curve
+    fig_lc, ax_lc = plt.subplots(figsize=(8, 4))
+    ax_lc.plot(lc_df['epoch'], lc_df['train_loss'], label='Train', alpha=0.8)
+    ax_lc.plot(lc_df['epoch'], lc_df['val_loss'], label='Validation', alpha=0.8)
+    ax_lc.axhline(best_val_loss, color='gray', linestyle='--', linewidth=0.8, label=f'Best val: {best_val_loss:.4f}')
+    ax_lc.set_xlabel('Epoch')
+    ax_lc.set_ylabel('Loss')
+    ax_lc.set_title(f'NPE training ({num_params} params, {n_nn_params:,} NN params)')
+    ax_lc.legend()
+    fig_lc.tight_layout()
+    fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_lc)
+
+    # Save training artifacts for downstream OBED workflow
+    artifacts_dir = SAVE_DIR / 'artifacts'
+    artifacts_dir.mkdir(exist_ok=True)
+    torch.save(theta_train, artifacts_dir / 'theta_train.pt')
+    torch.save(x_train, artifacts_dir / 'x_train.pt')
+    np.save(artifacts_dir / 'obs_transformed.npy', obs_diag_transformed)
+    with open(artifacts_dir / 'observable_names.json', 'w') as _f:
+        json.dump(observable_names, _f)
+    with open(artifacts_dir / 'param_names.json', 'w') as _f:
+        json.dump(param_names, _f)
+    with open(artifacts_dir / 'npe_config.json', 'w') as _f:
+        json.dump({
+            'hidden_features': NPE_HIDDEN_FEATURES,
+            'num_transforms': NPE_NUM_TRANSFORMS,
+            'num_bins': NPE_NUM_BINS,
+            'batch_size': NPE_TRAINING_BATCH_SIZE,
+            'max_epochs': NPE_MAX_EPOCHS,
+        }, _f)
+    print(f"  Saved training artifacts to {artifacts_dir}/")
+
+    # ============================================================================
+    # 5. EVALUATE NPE (θ-space)
+    # ============================================================================
+    print("\n" + "=" * 80)
+    print("5. EVALUATE NPE (θ-SPACE)")
+    print("=" * 80)
+
+    print("  Sampling posterior for test observations (200 samples each)...")
+    with torch.no_grad():
+        samples = posterior.posterior_estimator.sample(
+            torch.Size([200]), condition=x_test
+        )
+
+    # R² recovery
+    _, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
+    r2_array = np.array([r2_values[name] for name in param_names])
+    r2_ranking = np.argsort(r2_array)[::-1]
+    plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
+
+    print(f"\n  R² recovery — top 5:")
+    for i in r2_ranking[:5]:
+        print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+    print(f"  R² recovery — bottom 5:")
+    for i in r2_ranking[-5:]:
+        print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+
+    fig_recovery, _, _ = sbi_recovery(samples, theta_test, param_names, param_indices=plot_indices)
+    fig_recovery.savefig(SAVE_DIR / 'recovery.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_recovery)
+
+    # Z-score contraction (all params for save_diagnostics)
+    _, _, z_scores, contractions = sbi_z_score_contraction(
+        samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
+    )
+    # Plot subset
+    sbi_z_score_contraction(
+        samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
+    )
+    median_contraction = float(np.median(contractions))
+    print(f"\n  Median z-score contraction: {median_contraction:.3f}")
+    print(f"  (1.0 = no learning, 0.0 = perfect recovery)")
+
+    # SBC calibration ECDF (global) — compute for all params, plot top N
+    _, _, ranks_global, ks_global = sbi_calibration_ecdf(
+        samples, theta_test, param_names, plot=False,
+    )
+    fig_ecdf, _, _, _ = sbi_calibration_ecdf(
+        samples, theta_test, param_names, param_indices=plot_indices, difference=True,
+    )
+    fig_ecdf.suptitle('SBC calibration ECDF (global)', fontsize=14)
+    fig_ecdf.savefig(SAVE_DIR / 'sbc_ecdf_global.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_ecdf)
+
+    ks_pvals_global = np.array([ks_global[name]['ks_p_value'] for name in param_names])
+    n_miscal_global = int((ks_pvals_global < 0.05).sum())
+    print(f"\n  SBC ECDF: {n_miscal_global}/{num_params} params with KS p < 0.05 (miscalibrated)")
+    if n_miscal_global > 0:
+        worst = np.argsort(ks_pvals_global)[:5]
+        for i in worst:
+            if ks_pvals_global[i] < 0.05:
+                print(f"    {param_names[i]}: KS p = {ks_pvals_global[i]:.4f}")
+
+    # --- 5b. LOCAL CALIBRATION (near observed data) ---
+    # Standard SBC averages over the prior. Local SBC restricts to test observations
+    # near the actual data, testing NPE calibration where it matters most.
+    print("\n  " + "-" * 70)
+    print("  5b. LOCAL CALIBRATION (near observed data)")
+    print("  " + "-" * 70)
+
+    LOCAL_FRACTION = 0.2  # closest 20% of test observations
+
+    x_test_np = x_test.numpy() if torch.is_tensor(x_test) else x_test
+    obs_ref = obs_transformed[np.newaxis, :]  # (1, n_obs)
+    dists = np.linalg.norm(x_test_np - obs_ref, axis=1)
+    n_local = max(10, int(LOCAL_FRACTION * len(dists)))
+    local_idx = np.argsort(dists)[:n_local]
+
+    print(f"  {n_local}/{len(dists)} test observations within distance "
+          f"<= {dists[local_idx[-1]]:.2f} of observed data (copula space)")
+
+    # Local R² recovery
+    samples_local = samples[:, local_idx]
+    theta_test_local = theta_test[local_idx]
+
+    _, _, r2_local = sbi_recovery(samples_local, theta_test_local, param_names, plot=False)
+    r2_local_array = np.array([r2_local[name] for name in param_names])
+
+    # Local z-score contraction
+    _, _, z_scores_local, contractions_local = sbi_z_score_contraction(
+        samples_local, theta_test_local, prior_normal, param_names, plot=False, prior_var=prior_var
+    )
+    median_contraction_local = float(np.median(contractions_local))
+
+    # Local SBC calibration ECDF — compute for all params, plot top N
+    _, _, ranks_local, ks_local = sbi_calibration_ecdf(
+        samples_local, theta_test_local, param_names, plot=False,
+    )
+    fig_ecdf_local, _, _, _ = sbi_calibration_ecdf(
+        samples_local, theta_test_local, param_names, param_indices=plot_indices, difference=True,
+    )
+    fig_ecdf_local.suptitle('SBC calibration ECDF (local — near observed data)', fontsize=14)
+    fig_ecdf_local.savefig(SAVE_DIR / 'sbc_ecdf_local.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_ecdf_local)
+
+    ks_pvals_local = np.array([ks_local[name]['ks_p_value'] for name in param_names])
+    n_miscal_local = int((ks_pvals_local < 0.05).sum())
+
+    # Compare global vs local
+    r2_diff = r2_local_array - r2_array
+    print(f"\n  Global vs local calibration:")
+    print(f"  {'Metric':<30s} {'Global':>8s} {'Local':>8s} {'Δ':>8s}")
+    print(f"  {'-'*30} {'-'*8} {'-'*8} {'-'*8}")
+    print(f"  {'Median R²':<30s} {np.median(r2_array):8.3f} {np.median(r2_local_array):8.3f} "
+          f"{np.median(r2_local_array) - np.median(r2_array):+8.3f}")
+    print(f"  {'Median contraction':<30s} {median_contraction:8.3f} {median_contraction_local:8.3f} "
+          f"{median_contraction_local - median_contraction:+8.3f}")
+    print(f"  {'SBC miscalibrated (KS p<.05)':<30s} {n_miscal_global:8d} {n_miscal_local:8d} "
+          f"{n_miscal_local - n_miscal_global:+8d}")
+
+    # Flag parameters with big local-vs-global R² drops (unreliable near your data)
+    degraded = np.where(r2_diff < -0.1)[0]
+    if len(degraded) > 0:
+        print(f"\n  WARNING: {len(degraded)} params with local R² drop > 0.1 (unreliable near observed data):")
+        for i in sorted(degraded, key=lambda i: r2_diff[i]):
+            print(f"    {param_names[i]}: R² {r2_array[i]:.3f} → {r2_local_array[i]:.3f} ({r2_diff[i]:+.3f})")
+
+    improved = np.where(r2_diff > 0.1)[0]
+    if len(improved) > 0:
+        print(f"\n  {len(improved)} params with local R² gain > 0.1 (better identified near observed data):")
+        for i in sorted(improved, key=lambda i: -r2_diff[i]):
+            print(f"    {param_names[i]}: R² {r2_array[i]:.3f} → {r2_local_array[i]:.3f} ({r2_diff[i]:+.3f})")
+
+    # Save local calibration summary
+    local_cal_df = pd.DataFrame({
+        'parameter': param_names,
+        'r2_global': r2_array,
+        'r2_local': r2_local_array,
+        'r2_diff': r2_diff,
+        'contraction_global': np.median(contractions, axis=0),
+        'contraction_local': np.median(contractions_local, axis=0),
+        'ks_pval_global': ks_pvals_global,
+        'ks_pval_local': ks_pvals_local,
+    }).sort_values('r2_diff')
+    local_cal_df.to_csv(SAVE_DIR / 'local_calibration.csv', index=False)
+    print(f"\n  Saved to {SAVE_DIR}/local_calibration.csv")
+
+    # ============================================================================
+    # 6. POSTERIOR FROM OBSERVED DATA
+    # ============================================================================
+    print("\n" + "=" * 80)
+    print("6. POSTERIOR FROM OBSERVED DATA")
+    print("=" * 80)
+
+    print(f"  Sampling 2000 posterior draws conditioned on observed data...")
+    torch.manual_seed(SEED)  # Fix seed so posterior samples are deterministic (enables cache hits)
+    with torch.no_grad():
+        post_samples = posterior.posterior_estimator.sample(
+            torch.Size([2000]), condition=obs_transformed_tensor
+        ).squeeze(1)
+
+    post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
+    print(f"  Posterior samples: {post_samples.shape}")
+
+    # Quick summary
+    post_df_summary = pd.DataFrame(post_samples_dict).describe(percentiles=[0.05, 0.5, 0.95]).T
+    print(f"  Posterior summary (top 5 by R²):")
+    for i in r2_ranking[:5]:
+        name = param_names[i]
+        row = post_df_summary.loc[name]
+        print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
+
+    # Prior vs posterior marginals (top N by R²)
+    print(f"\n  Plotting posterior vs prior marginals (top {N_PLOT_PARAMS} params by R²)...")
+    fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
+        post_samples_dict,
+        priors_csv=PRIORS_CSV,
+        param_names=param_names,
+        n_prior_samples=5000,
+        log_transform=True,
+        figsize=(20, 16),
+        param_indices=plot_indices,
+    )
+    fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
+    plt.close(fig_vs_prior)
+    print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
+
+    # ============================================================================
+    # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
+    # ============================================================================
+    if not RUN_POSTERIOR_PREDICTIVE:
+        print("\n" + "=" * 80)
+        print("7. POSTERIOR PREDICTIVE CHECK — SKIPPED (RUN_POSTERIOR_PREDICTIVE = False)")
+        print("=" * 80)
+    else:
+        print("\n" + "=" * 80)
+        print("7. POSTERIOR PREDICTIVE CHECK (ACTUAL SIMULATIONS)")
+        print("=" * 80)
+
+        # --- 7a. Run posterior predictive simulations (per-scenario, joint NaN filter) ---
+        print(f"\n  Subsampling {N_POSTERIOR_SIMS} posterior draws for simulation...")
+        rng = np.random.default_rng(SEED)
+        idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
+        theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
+
+        # Convert from log-space to original parameter space for simulation
+        # If using tier subset, embed posterior draws back into full param space
+        if param_indices is not None:
+            n_post = theta_posterior.shape[0]
+            torch.manual_seed(SEED + 42)
+            prior_fill = prior_log_full.sample((n_post,)).numpy()
+            theta_posterior_full = prior_fill.copy()
+            for j_sub, j_full in enumerate(param_indices):
+                theta_posterior_full[:, j_full] = theta_posterior[:, j_sub]
+            theta_posterior_orig = np.exp(theta_posterior_full)
+            print(f"  Embedded {num_params} posterior params into {num_params_full}-dim space (rest from prior)")
+        else:
+            theta_posterior_orig = np.exp(theta_posterior)
+
+        # Simulate each scenario and collect per-scenario posterior predictive outputs
+        print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations across {n_scenarios} scenarios...")
+        t0 = time.time()
+        pp_raw_per_scenario = {}
+        for scen_name in scenario_names:
+            sim_scen = scenario_meta[scen_name]['simulator']
+            pp_raw_per_scenario[scen_name] = sim_scen.simulate_with_parameters(theta_posterior_orig)
+            print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
+        elapsed = time.time() - t0
+        print(f"  All scenarios complete in {elapsed:.0f}s")
+
+        # Joint NaN filter across all scenarios
+        valid_mask = np.ones(N_POSTERIOR_SIMS, dtype=bool)
+        for scen_name in scenario_names:
+            valid_mask &= np.all(np.isfinite(pp_raw_per_scenario[scen_name]), axis=1)
+
+        for scen_name in scenario_names:
+            scenario_meta[scen_name]['pp_raw_clean'] = pp_raw_per_scenario[scen_name][valid_mask]
+
+        # Concatenate raw posterior predictive across scenarios
+        x_posterior_pred_clean = np.concatenate(
+            [scenario_meta[s]['pp_raw_clean'] for s in scenario_names], axis=1
+        )
+        print(f"  Valid posterior predictive sims: {valid_mask.sum()}/{N_POSTERIOR_SIMS}")
+
+        # --- 7b. Per-observable coverage ---
+        print("\n  Per-observable posterior predictive coverage:")
+        coverage_df, fig_coverage = sbi_posterior_predictive_coverage(
+            x_posterior_pred_clean, obs_diag_original, observable_names, log_scale=True
+        )
+        fig_coverage.savefig(SAVE_DIR / 'posterior_predictive_coverage.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_coverage)
+
+        n_in_ci = int(coverage_df['in_90ci'].sum())
+        print(f"  {n_in_ci}/{num_observables} observables within 90% posterior predictive CI")
+        for _, row in coverage_df[~coverage_df['in_90ci']].iterrows():
+            print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
+                  f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
+
+        # --- 7b'. Prior vs posterior predictive histograms ---
+        print("\n  Plotting prior vs posterior predictive histograms...")
+        n_obs = len(observable_names)
+        ncols = 6
+        nrows = int(np.ceil(n_obs / ncols))
+        fig_pp, axes_pp = plt.subplots(nrows, ncols, figsize=(ncols * 4.5, nrows * 3.5))
+        axes_pp = axes_pp.flatten()
+
+        for k in range(n_obs):
+            ax = axes_pp[k]
+            prior_vals = x_train_raw[:, k]
+            post_vals = x_posterior_pred_clean[:, k]
+            obs_val = float(np.squeeze(obs_original[observable_names[k]]))
+
+            # Use log scale if values span > 2 orders of magnitude
+            all_vals = np.concatenate([prior_vals[np.isfinite(prior_vals)],
+                                       post_vals[np.isfinite(post_vals)]])
+            use_log = (all_vals.max() / max(all_vals.min(), 1e-30)) > 100
+
+            if use_log:
+                prior_vals = np.log10(np.clip(prior_vals, 1e-30, None))
+                post_vals = np.log10(np.clip(post_vals, 1e-30, None))
+                obs_val = np.log10(max(obs_val, 1e-30))
+
+            bins = np.linspace(
+                min(np.nanquantile(prior_vals, 0.01), np.nanquantile(post_vals, 0.01)),
+                max(np.nanquantile(prior_vals, 0.99), np.nanquantile(post_vals, 0.99)),
+                40,
+            )
+
+            ax.hist(prior_vals, bins=bins, alpha=0.4, density=True, color='steelblue', label='Prior')
+            ax.hist(post_vals, bins=bins, alpha=0.6, density=True, color='coral', label='Posterior')
+            ax.axvline(obs_val, color='black', linewidth=1.5, linestyle='--', label='Observed')
+            name = observable_names[k]
+            ax.set_title(name[:30], fontsize=12)
+            ax.tick_params(labelsize=10)
+            if use_log:
+                ax.set_xlabel('log\u2081\u2080', fontsize=10)
+
+        # Hide unused axes
+        for k in range(n_obs, len(axes_pp)):
+            axes_pp[k].set_visible(False)
+
+        # Single legend
+        handles, labels = axes_pp[0].get_legend_handles_labels()
+        fig_pp.legend(handles, labels, loc='upper right', fontsize=13)
+        fig_pp.suptitle('Prior vs Posterior Predictive', fontsize=18)
+        fig_pp.tight_layout(rect=[0, 0, 1, 0.96])
+        fig_pp.savefig(SAVE_DIR / 'prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_pp)
+        print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_predictive.png")
+
+        # --- 7b''. Prior vs posterior predictive in TRANSFORMED (copula) space ---
+        print("\n  Plotting prior vs posterior predictive in transformed space...")
+        # Per-scenario copula transform using stored quantiles, then concatenate
+        x_prior_t_parts, x_post_t_parts = [], []
+        for scen_name in scenario_names:
+            meta = scenario_meta[scen_name]
+            q = meta['quantiles']
+            x_prior_t_parts.append(transform_to_normal_from_array(meta['x_train_raw'], q))
+            x_post_t_parts.append(transform_to_normal_from_array(meta['pp_raw_clean'], q))
+        x_prior_transformed = np.concatenate(x_prior_t_parts, axis=1)
+        x_post_transformed = np.concatenate(x_post_t_parts, axis=1)
+
+        fig_pp_t, axes_pp_t = plt.subplots(nrows, ncols, figsize=(ncols * 4.5, nrows * 3.5))
+        axes_pp_t = axes_pp_t.flatten()
+
+        for k in range(n_obs):
+            ax = axes_pp_t[k]
+            prior_t = x_prior_transformed[:, k]
+            post_t = x_post_transformed[:, k]
+            obs_t = obs_diag_transformed[k]
+
+            # Filter non-finite
+            prior_t = prior_t[np.isfinite(prior_t)]
+            post_t = post_t[np.isfinite(post_t)]
+
+            if len(prior_t) == 0:
+                ax.set_title(observable_names[k][:30] + ' (empty)', fontsize=12)
+                continue
+
+            bins_t = np.linspace(
+                min(np.quantile(prior_t, 0.01), np.quantile(post_t, 0.01) if len(post_t) > 0 else 0),
+                max(np.quantile(prior_t, 0.99), np.quantile(post_t, 0.99) if len(post_t) > 0 else 0),
+                40,
+            )
+
+            ax.hist(prior_t, bins=bins_t, alpha=0.4, density=True, color='steelblue', label='Prior')
+            if len(post_t) > 0:
+                ax.hist(post_t, bins=bins_t, alpha=0.6, density=True, color='coral', label='Posterior')
+            ax.axvline(obs_t, color='black', linewidth=1.5, linestyle='--', label='Observed')
+            ax.set_title(observable_names[k][:30], fontsize=12)
+            ax.tick_params(labelsize=10)
+            ax.set_xlabel('z-score', fontsize=10)
+
+        for k in range(n_obs, len(axes_pp_t)):
+            axes_pp_t[k].set_visible(False)
+
+        handles_t, labels_t = axes_pp_t[0].get_legend_handles_labels()
+        fig_pp_t.legend(handles_t, labels_t, loc='upper right', fontsize=13)
+        fig_pp_t.suptitle('Prior vs Posterior Predictive (Copula-Transformed Space)', fontsize=18)
+        fig_pp_t.tight_layout(rect=[0, 0, 1, 0.96])
+        fig_pp_t.savefig(SAVE_DIR / 'prior_vs_posterior_predictive_transformed.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_pp_t)
+        print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_predictive_transformed.png")
+
+        # --- 7b'''. Numerical summary: per-observable predictive stats in both spaces ---
+        print("\n  Per-observable predictive summary (raw + transformed spaces):")
+        pred_summary_rows = []
+        for k in range(n_obs):
+            name = observable_names[k]
+            obs_val = float(np.squeeze(obs_original[name]))
+
+            # Raw space
+            prior_raw_k = x_train_raw[:, k]
+            post_raw_k = x_posterior_pred_clean[:, k]
+            prior_raw_k = prior_raw_k[np.isfinite(prior_raw_k)]
+            post_raw_k = post_raw_k[np.isfinite(post_raw_k)]
+
+            # Transformed space
+            prior_t_k = x_prior_transformed[:, k]
+            post_t_k = x_post_transformed[:, k]
+            obs_t_k = obs_diag_transformed[k]
+            prior_t_k = prior_t_k[np.isfinite(prior_t_k)]
+            post_t_k = post_t_k[np.isfinite(post_t_k)]
+
+            # KL-like shift: difference in medians (transformed space, in sigma units)
+            prior_t_med = float(np.median(prior_t_k)) if len(prior_t_k) > 0 else np.nan
+            post_t_med = float(np.median(post_t_k)) if len(post_t_k) > 0 else np.nan
+            shift_sigma = post_t_med - prior_t_med
+
+            # Posterior narrowing: ratio of IQRs
+            prior_t_iqr = float(np.subtract(*np.percentile(prior_t_k, [75, 25]))) if len(prior_t_k) > 1 else np.nan
+            post_t_iqr = float(np.subtract(*np.percentile(post_t_k, [75, 25]))) if len(post_t_k) > 1 else np.nan
+            iqr_ratio = post_t_iqr / prior_t_iqr if prior_t_iqr > 0 else np.nan
+
+            pred_summary_rows.append({
+                'observable': name,
+                'obs_raw': obs_val,
+                'prior_med_raw': float(np.median(prior_raw_k)) if len(prior_raw_k) > 0 else np.nan,
+                'post_med_raw': float(np.median(post_raw_k)) if len(post_raw_k) > 0 else np.nan,
+                'prior_q05_raw': float(np.percentile(prior_raw_k, 5)) if len(prior_raw_k) > 0 else np.nan,
+                'prior_q95_raw': float(np.percentile(prior_raw_k, 95)) if len(prior_raw_k) > 0 else np.nan,
+                'post_q05_raw': float(np.percentile(post_raw_k, 5)) if len(post_raw_k) > 0 else np.nan,
+                'post_q95_raw': float(np.percentile(post_raw_k, 95)) if len(post_raw_k) > 0 else np.nan,
+                'obs_z': obs_t_k,
+                'prior_med_z': prior_t_med,
+                'post_med_z': post_t_med,
+                'shift_sigma': shift_sigma,
+                'iqr_ratio': iqr_ratio,
+                'n_prior_valid': len(prior_raw_k),
+                'n_post_valid': len(post_raw_k),
+            })
+
+        pred_summary_df = pd.DataFrame(pred_summary_rows)
+        pred_summary_df.to_csv(SAVE_DIR / 'predictive_summary.csv', index=False)
+
+        # Print compact table
+        print(f"\n  {'Observable':<40s} {'obs_z':>6s} {'shift':>6s} {'IQR\u2193':>6s} {'obs_raw':>12s} {'post_med':>12s}")
+        print(f"  {'\u2500'*40} {'\u2500'*6} {'\u2500'*6} {'\u2500'*6} {'\u2500'*12} {'\u2500'*12}")
+        for _, r in pred_summary_df.sort_values('obs_z', key=abs, ascending=False).iterrows():
+            print(f"  {r['observable']:<40s} {r['obs_z']:>6.2f} {r['shift_sigma']:>+6.2f} "
+                  f"{r['iqr_ratio']:>6.2f} "
+                  f"{r['obs_raw']:>12.3g} {r['post_med_raw']:>12.3g}")
+
+        extreme_obs = pred_summary_df[pred_summary_df['obs_z'].abs() > 2.0]
+        if len(extreme_obs) > 0:
+            print(f"\n  WARNING: {len(extreme_obs)} observables have observed z-score > 2\u03c3 from prior median:")
+            for _, r in extreme_obs.iterrows():
+                print(f"    {r['observable']}: obs_z = {r['obs_z']:+.2f}")
+
+        print(f"\n  Full table saved to {SAVE_DIR}/predictive_summary.csv")
+
+        # --- 7c. Posterior predictive LOO (calibration quality) ---
+        print("\n  Posterior predictive LOO decomposition...")
+        # Per-scenario copula transform, then concatenate
+        x_pp_copula_parts = []
+        for scen_name in scenario_names:
+            meta = scenario_meta[scen_name]
+            x_pp_copula_parts.append(
+                transform_to_normal_from_array(meta['pp_raw_clean'], meta['quantiles'])
+            )
+        x_pp_copula = np.concatenate(x_pp_copula_parts, axis=1)
+        valid_copula = np.all(np.isfinite(x_pp_copula), axis=1)
+        x_pp_copula = x_pp_copula[valid_copula]
+        print(f"  Copula-transformed posterior predictive: {x_pp_copula.shape[0]} valid samples")
+
+        loo_post_df, fig_loo_post = sbi_loo_predictive_check(
+            x_pp_copula, obs_diag_transformed, observable_names,
+        )
+        fig_loo_post.savefig(SAVE_DIR / 'loo_posterior_predictive.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_loo_post)
+
+        k_eff_post, _ = participation_ratio(x_pp_copula)
+        d2_post = loo_post_df['d_full'].iloc[0]
+        chi2_p_post = 1 - sp_stats.chi2.cdf(d2_post, df=k_eff_post)
+
+        print(f"\n  Top 5 posterior misfit drivers:")
+        for _, row in loo_post_df.head(5).iterrows():
+            print(f"    {row['observable']}: influence = {row['influence']:.1f}")
+
+        # Self-reference null for posterior predictive D²
+        print("\n  Self-reference null (posterior predictive):")
+        sr_post, fig_sr_post = sbi_self_reference_null(
+            x_pp_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
+        )
+        fig_sr_post.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.png',
+                            dpi=150, bbox_inches='tight')
+        plt.close(fig_sr_post)
+        print(f"  D²_obs = {sr_post['d2_obs']:.1f}, "
+              f"null median = {np.median(sr_post['d2_null']):.1f}, "
+              f"empirical p = {sr_post['p_value']:.3f}")
+
+        # --- 7d. Summary table ---
+        print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D\u00b2':>7s} {'\u03c7\u00b2 p':>8s} {'emp. p':>8s}")
+        print(f"  {'-'*35} {'-'*6} {'-'*7} {'-'*8} {'-'*8}")
+        print(f"  {'Prior predictive':<35s} {k_eff_prior:6.1f} {d2_prior:7.1f} {chi2_p_prior:8.3f} {sr_prior['p_value']:8.3f}")
+        print(f"  {'Posterior predictive (actual sims)':<35s} {k_eff_post:6.1f} {d2_post:7.1f} {chi2_p_post:8.3f} {sr_post['p_value']:8.3f}")
+
+        # D² ratio: structural fraction of prior misfit
+        d2_ratio = d2_post / d2_prior if d2_prior > 0 else np.nan
+        print(f"  D²_post/D²_prior = {d2_ratio:.3f} "
+              f"({'mostly structural' if d2_ratio > 0.5 else 'mostly parametric'})")
+
+        n_flagged_post = int((sr_post['influence_p_values']['p_value'] < 0.05).sum())
+        if n_flagged_post > 0:
+            print(f"  {n_flagged_post} observables with influence exceeding null 95th pctl:")
+            for _, row in sr_post['influence_p_values'].iterrows():
+                if row['p_value'] < 0.05:
+                    print(f"    {row['observable']}: influence p = {row['p_value']:.3f}")
+        else:
+            print("  No observables exceed null 95th pctl — no structural misspecification detected")
+        sr_post['influence_null'].to_csv(
+            SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.csv', index=False
+        )
+
+        # --- 7e. POSTERIOR JACOBIAN + MISSPECIFICATION ASSESSMENT ---
+        print("\n  " + "-" * 70)
+        print("  7e. POSTERIOR JACOBIAN + MISSPECIFICATION ASSESSMENT")
+        print("  " + "-" * 70)
+        print("  Estimating Jacobian d(log x)/d(log theta) from posterior samples...")
+
+        # Use posterior theta (log-space) and posterior predictive x, filtered to valid rows
+        theta_post_log = theta_posterior[valid_mask]  # (n_valid, num_params), already log-space
+        log_x_post = np.log(np.clip(x_posterior_pred_clean, 1e-30, None))
+
+        # Center for regression
+        log_theta_c = theta_post_log - theta_post_log.mean(axis=0)
+        log_x_c = log_x_post - log_x_post.mean(axis=0)
+
+        # OLS Jacobian: J = (X^T X)^{-1} X^T Y
+        XtX = log_theta_c.T @ log_theta_c
+        try:
+            XtX_inv = np.linalg.inv(XtX + 1e-8 * np.eye(XtX.shape[0]))
+            jacobian = (XtX_inv @ (log_theta_c.T @ log_x_c)).T  # (n_obs, n_params)
+        except np.linalg.LinAlgError:
+            print("  WARNING: Jacobian estimation failed (singular matrix). Skipping.")
+            jacobian = None
+
+        if jacobian is not None:
+            from matplotlib.colors import TwoSlopeNorm
+
+            jac_dir = SAVE_DIR / 'jacobian'
+            jac_dir.mkdir(parents=True, exist_ok=True)
+
+            jac_df = pd.DataFrame(jacobian, index=observable_names, columns=param_names)
+            jac_df.to_csv(jac_dir / 'jacobian.csv')
+
+            # Per-observable sensitivity summary
+            max_sens = np.max(np.abs(jacobian), axis=1)
+            sens_df = pd.DataFrame({
+                'observable': observable_names,
+                'max_abs_elasticity': max_sens,
+                'top_param': [
+                    param_names[np.argmax(np.abs(jacobian[i]))]
+                    for i in range(num_observables)
+                ],
+                'top_param_elasticity': [
+                    float(jacobian[i, np.argmax(np.abs(jacobian[i]))])
+                    for i in range(num_observables)
+                ],
+                'n_params_above_01': [
+                    int(np.sum(np.abs(jacobian[i]) > 0.1))
+                    for i in range(num_observables)
+                ],
+            }).sort_values('max_abs_elasticity', ascending=True)
+            sens_df.to_csv(jac_dir / 'sensitivity_summary.csv', index=False)
+
+            n_dead = int((max_sens < 0.05).sum())
+            if n_dead > 0:
+                print(f"  WARNING: {n_dead} targets insensitive to all params (max |elasticity| < 0.05)")
+            print(f"  Top 5 most sensitive observables:")
+            for _, row in sens_df.tail(5).iloc[::-1].iterrows():
+                print(f"    {row['observable']}: |elasticity|={row['max_abs_elasticity']:.2f} "
+                      f"(top: {row['top_param']})")
+
+            # SVD of CI-weighted Jacobian
+            target_log_scale = np.zeros(num_observables)
+            for i in range(num_observables):
+                lo = target_df['ci95_lower'].values[i]
+                hi = target_df['ci95_upper'].values[i]
+                if lo > 0 and hi > 0:
+                    target_log_scale[i] = (np.log(hi) - np.log(lo)) / (2 * 1.96)
+                else:
+                    target_log_scale[i] = 1.0
+
+            J_weighted = jacobian / target_log_scale[:, np.newaxis]
+            U, S, Vt = np.linalg.svd(J_weighted, full_matrices=False)
+            n_eff_jac = float(np.sum(S) ** 2 / np.sum(S ** 2))
+
+            print(f"\n  Jacobian SVD: effective rank = {n_eff_jac:.1f}/{min(num_params, num_observables)}")
+            print(f"  Top 5 singular values: {', '.join(f'{s:.2f}' for s in S[:5])}")
+
+            svd_df = pd.DataFrame({
+                'index': range(len(S)),
+                'singular_value': S,
+                'cumulative_variance_frac': np.cumsum(S ** 2) / np.sum(S ** 2),
+            })
+            svd_df.to_csv(jac_dir / 'svd_spectrum.csv', index=False)
+
+            # Sloppy params
+            sloppy_threshold = S[0] * 0.01
+            n_sloppy = int(np.sum(S < sloppy_threshold))
+            if n_sloppy > 0:
+                sloppy_directions = Vt[-n_sloppy:]
+                sloppy_loading = np.sum(sloppy_directions ** 2, axis=0)
+                sloppy_df = pd.DataFrame({
+                    'parameter': param_names,
+                    'sloppy_loading': sloppy_loading,
+                }).sort_values('sloppy_loading', ascending=False)
+                sloppy_df.to_csv(jac_dir / 'sloppy_params.csv', index=False)
+                print(f"  {n_sloppy}/{num_params} sloppy directions (SV < {sloppy_threshold:.3g})")
+                print(f"  Top 3 sloppy params: {', '.join(sloppy_df.head(3)['parameter'])}")
+
+            # --- Residual-direction-aware misspecification verdict ---
+            # Compute per-observable residuals: posterior median vs target
+            target_medians = target_df['median'].values
+            post_medians = np.median(x_posterior_pred_clean, axis=0)
+            residuals = np.zeros(num_observables)
+            for i in range(num_observables):
+                s, t = post_medians[i], target_medians[i]
+                if s > 0 and t > 0:
+                    residuals[i] = (np.log(s) - np.log(t)) / target_log_scale[i]
+
+            # Desired correction direction per target (sign-flip Jacobian row by residual)
+            desired_direction = np.zeros_like(jacobian)
+            for i in range(num_observables):
+                if residuals[i] > 0:  # sim > target, want decrease
+                    desired_direction[i] = -jacobian[i]
+                else:  # sim < target, want increase
+                    desired_direction[i] = jacobian[i]
+
+            dd_norms = np.linalg.norm(desired_direction, axis=1, keepdims=True)
+            dd_norms = np.clip(dd_norms, 1e-10, None)
+            desired_normed = desired_direction / dd_norms
+
+            # Coupling matrix from desired correction directions
+            coupling_matrix = desired_normed @ desired_normed.T
+
+            # Identify targets outside posterior predictive 90% CI
+            outside_ci_mask = ~coverage_df.set_index('observable').loc[observable_names, 'in_90ci'].values
+            outside_idx = np.where(outside_ci_mask)[0]
+
+            # Check conflicts among outside-CI targets
+            conflict_pairs = []
+            if len(outside_idx) >= 2:
+                for ii, i in enumerate(outside_idx):
+                    for jj in range(ii + 1, len(outside_idx)):
+                        j = outside_idx[jj]
+                        cos_sim = float(desired_normed[i] @ desired_normed[j])
+                        if cos_sim < -0.3:
+                            conflict_pairs.append({
+                                'target_a': observable_names[i],
+                                'target_b': observable_names[j],
+                                'cosine_similarity': cos_sim,
+                                'z_a': float(residuals[i]),
+                                'z_b': float(residuals[j]),
+                            })
+
+            if conflict_pairs:
+                cp_df = pd.DataFrame(conflict_pairs).sort_values('cosine_similarity')
+                cp_df.to_csv(jac_dir / 'target_conflicts.csv', index=False)
+
+            if len(outside_idx) >= 1:
+                outside_ci_names = {observable_names[i] for i in outside_idx}
+                print(f"\n  MISSPECIFICATION ASSESSMENT (posterior-based):")
+                print(f"  {len(outside_idx)} targets outside 90% posterior predictive CI: "
+                      f"{', '.join(outside_ci_names)}")
+
+                if conflict_pairs:
+                    print(f"\n  {len(conflict_pairs)} conflicting target pairs:")
+                    for _, row in cp_df.head(5).iterrows():
+                        print(f"    {row['target_a']} vs {row['target_b']}: "
+                              f"cos={row['cosine_similarity']:.2f}")
+
+                misspec_verdicts = []
+                for i in outside_idx:
+                    obs_name = observable_names[i]
+                    reasons = []
+
+                    # Check if dead (insensitive)
+                    if max_sens[i] < 0.05:
+                        reasons.append(
+                            f"insensitive (max |elasticity|={max_sens[i]:.4f})"
+                        )
+
+                    # Check if in conflict with another outside-CI target
+                    for pair in conflict_pairs:
+                        other = None
+                        if pair['target_a'] == obs_name:
+                            other = pair['target_b']
+                        elif pair['target_b'] == obs_name:
+                            other = pair['target_a']
+                        if other:
+                            reasons.append(
+                                f"conflicts with {other} (cos={pair['cosine_similarity']:.2f})"
+                            )
+
+                    p_val = float(
+                        coverage_df.set_index('observable').loc[obs_name, 'p_value']
+                    )
+
+                    if reasons:
+                        verdict = 'LIKELY MISSPECIFIED'
+                        reason_str = '; '.join(reasons)
+                    else:
+                        top_p = param_names[np.argmax(np.abs(jacobian[i]))]
+                        verdict = 'MARGINAL — sensitive, no conflicts'
+                        reason_str = f'sensitive to params (top: {top_p}), no competing targets outside CI'
+
+                    misspec_verdicts.append({
+                        'observable': obs_name,
+                        'verdict': verdict,
+                        'reasons': reason_str,
+                        'p_value': p_val,
+                        'z_residual': float(residuals[i]),
+                        'max_abs_elasticity': float(max_sens[i]),
+                        'top_param': param_names[np.argmax(np.abs(jacobian[i]))],
+                    })
+                    print(f"    {obs_name}: {verdict} (p={p_val:.4f}, z={residuals[i]:+.2f})")
+                    print(f"      {reason_str}")
+
+                misspec_df = pd.DataFrame(misspec_verdicts)
+                misspec_df.to_csv(jac_dir / 'misspec_verdicts.csv', index=False)
+            else:
+                print("\n  All targets within 90% posterior predictive CI — no misspecification flags.")
+
+            # --- Figures ---
+            # Jacobian heatmap
+            fig_jac, ax_jac = plt.subplots(
+                figsize=(max(10, num_params * 0.4), max(6, num_observables * 0.35))
+            )
+            vmax = np.percentile(np.abs(jacobian), 95)
+            if vmax < 1e-10:
+                vmax = 1.0
+            jac_norm = TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
+            im = ax_jac.imshow(jacobian, aspect='auto', cmap='RdBu_r', norm=jac_norm)
+            ax_jac.set_xticks(range(num_params))
+            ax_jac.set_xticklabels(param_names, rotation=90, fontsize=6)
+            ax_jac.set_yticks(range(num_observables))
+            ax_jac.set_yticklabels(observable_names, fontsize=7)
+            ax_jac.set_title('Posterior Jacobian: d(log observable) / d(log parameter)')
+            fig_jac.colorbar(im, ax=ax_jac, shrink=0.8, label='Elasticity')
+            fig_jac.tight_layout()
+            fig_jac.savefig(SAVE_DIR / 'jacobian_heatmap.png', dpi=150, bbox_inches='tight')
+            plt.close(fig_jac)
+
+            # SVD spectrum
+            fig_svd, ax_svd = plt.subplots(figsize=(8, 4))
+            ax_svd.semilogy(range(len(S)), S, 'o-', markersize=4)
+            ax_svd.axhline(sloppy_threshold, color='red', linestyle='--', alpha=0.5,
+                           label=f'1% of max ({sloppy_threshold:.2g})')
+            ax_svd.set_xlabel('Singular value index')
+            ax_svd.set_ylabel('Singular value')
+            ax_svd.set_title(f'Posterior Jacobian SVD (eff. rank = {n_eff_jac:.1f})')
+            ax_svd.legend()
+            fig_svd.tight_layout()
+            fig_svd.savefig(SAVE_DIR / 'svd_spectrum.png', dpi=150, bbox_inches='tight')
+            plt.close(fig_svd)
+
+            # Target coupling heatmap (desired correction directions)
+            fig_coup, ax_coup = plt.subplots(
+                figsize=(max(8, num_observables * 0.4), max(8, num_observables * 0.4))
+            )
+            coup_norm = TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1)
+            im2 = ax_coup.imshow(coupling_matrix, aspect='auto', cmap='RdBu_r',
+                                 norm=coup_norm)
+            ax_coup.set_xticks(range(num_observables))
+            ax_coup.set_xticklabels(observable_names, rotation=90, fontsize=7)
+            ax_coup.set_yticks(range(num_observables))
+            ax_coup.set_yticklabels(observable_names, fontsize=7)
+            ax_coup.set_title('Target coupling (desired correction cosine similarity)')
+            fig_coup.colorbar(im2, ax=ax_coup, shrink=0.8, label='Cosine similarity')
+            fig_coup.tight_layout()
+            fig_coup.savefig(SAVE_DIR / 'target_coupling_heatmap.png', dpi=150,
+                             bbox_inches='tight')
+            plt.close(fig_coup)
+
+            print(f"\n  Saved: jacobian_heatmap.png, svd_spectrum.png, target_coupling_heatmap.png")
+
+    # ============================================================================
+    # 8. SAVE
+    # ============================================================================
+    print("\n" + "=" * 80)
+    print("8. SAVE RESULTS")
+    print("=" * 80)
+
+    # Posterior samples
+    posterior_df = pd.DataFrame(post_samples_dict)
+    posterior_df.to_csv(SAVE_DIR / 'posterior_samples.csv', index=False)
+    print(f"  Posterior samples: {SAVE_DIR}/posterior_samples.csv")
+
+    # Posterior summary
+    post_summary = posterior_df.describe(percentiles=[0.025, 0.25, 0.5, 0.75, 0.975]).T
+    post_summary.to_csv(SAVE_DIR / 'posterior_summary.csv')
+
+    # Diagnostics
+    diagnostics_dir = SAVE_DIR / 'diagnostics'
+    written = save_diagnostics(
+        diagnostics_dir,
+        r2_values=r2_values,
+        z_scores=z_scores,
+        contractions=contractions,
+        param_names=param_names,
+        loo_df=loo_prior_df,
+        ppc_df=coverage_df if RUN_POSTERIOR_PREDICTIVE else None,
+        training_metadata={
+            'n_train': int(theta_train.shape[0]),
+            'n_test': int(theta_test.shape[0]),
+            'n_params': num_params,
+            'n_params_full': num_params_full,
+            'n_observables': num_observables,
+            'n_raw_sims': NUM_TOTAL_SIMULATIONS,
+            'n_posterior_sims': N_POSTERIOR_SIMS if RUN_POSTERIOR_PREDICTIVE else 0,
+            'model_version': MODEL_VERSION,
+            'scenarios': scenario_names,
+            'npe_hidden_features': NPE_HIDDEN_FEATURES,
+            'npe_num_transforms': NPE_NUM_TRANSFORMS,
+            'npe_num_bins': NPE_NUM_BINS,
+            'n_nn_params': n_nn_params,
+            'n_epochs': n_epochs,
+            'best_val_loss': float(best_val_loss),
+            'prcc_tier': PRCC_TIER,
+            'prcc_tier_cutoff': TIER_CUTOFFS.get(PRCC_TIER) if PRCC_TIER is not None else None,
+        },
+    )
+
+    prior_pred_df.to_csv(diagnostics_dir / 'prior_predictive_coverage.csv', index=False)
+
+    if RUN_POSTERIOR_PREDICTIVE:
+        loo_post_df.to_csv(diagnostics_dir / 'loo_posterior_predictive.csv', index=False)
+        coverage_df.to_csv(diagnostics_dir / 'posterior_predictive_coverage.csv', index=False)
+
+        effective_dof_df = pd.DataFrame([
+            {'distribution': 'prior', 'k_eff': k_eff_prior, 'd2': d2_prior, 'chi2_p': chi2_p_prior},
+            {'distribution': 'posterior_actual', 'k_eff': k_eff_post, 'd2': d2_post, 'chi2_p': chi2_p_post},
+        ])
+    else:
+        effective_dof_df = pd.DataFrame([
+            {'distribution': 'prior', 'k_eff': k_eff_prior, 'd2': d2_prior, 'chi2_p': chi2_p_prior},
+        ])
+    effective_dof_df.to_csv(diagnostics_dir / 'effective_dof.csv', index=False)
+
+    print(f"  Diagnostics: {diagnostics_dir}/")
+    for key, path in written.items():
+        print(f"    {key}")
+
+    print("\n" + "=" * 80)
+    print("SBI WORKFLOW COMPLETE")
+    print("=" * 80)
+
+    metrics = {
+        'save_dir': str(SAVE_DIR),
+        'n_train': int(theta_train.shape[0]),
+        'n_test': int(theta_test.shape[0]),
+        'n_params': num_params,
+        'n_params_full': num_params_full,
+        'n_observables': num_observables,
+        'n_raw_sims': NUM_TOTAL_SIMULATIONS,
+        'n_nn_params': int(n_nn_params),
+        'n_epochs': int(n_epochs),
+        'best_val_loss': float(best_val_loss),
+        'median_r2_global': float(np.median(r2_array)),
+        'median_r2_local': float(np.median(r2_local_array)),
+        'median_contraction_global': float(median_contraction),
+        'median_contraction_local': float(median_contraction_local),
+        'n_miscal_global': int(n_miscal_global),
+        'n_miscal_local': int(n_miscal_local),
+        'seed': SEED,
+        'prcc_tier': PRCC_TIER,
+        'npe_hidden_features': NPE_HIDDEN_FEATURES,
+        'npe_num_transforms': NPE_NUM_TRANSFORMS,
+        'n_train_subsample': N_TRAIN_SUBSAMPLE,
+    }
+    with open(SAVE_DIR / 'run_metrics.json', 'w') as _f:
+        json.dump(metrics, _f, indent=2)
+    with open(SAVE_DIR / 'run_config.json', 'w') as _f:
+        cfg_dict = asdict(cfg)
+        cfg_dict['save_dir'] = str(cfg_dict['save_dir']) if cfg_dict['save_dir'] else None
+        json.dump(cfg_dict, _f, indent=2)
+    return metrics
+
+
+# ============================================================================
+# CLI
+# ============================================================================
+
+def _build_cli_parser():
+    import argparse
+    p = argparse.ArgumentParser(description='Multi-scenario SBI runner for PDAC')
+    p.add_argument('--config-json', type=Path, default=None,
+                   help='Path to JSON file with RunConfig fields (overrides CLI flags below)')
+    p.add_argument('--seed', type=int, default=None)
+    p.add_argument('--prcc-tier', type=int, default=None)
+    p.add_argument('--no-prcc-tier', action='store_true',
+                   help='Force prcc_tier=None (use all params)')
+    p.add_argument('--hidden-features', type=int, default=None)
+    p.add_argument('--num-transforms', type=int, default=None)
+    p.add_argument('--num-bins', type=int, default=None)
+    p.add_argument('--num-total-simulations', type=int, default=None)
+    p.add_argument('--n-train-subsample', type=int, default=None)
+    p.add_argument('--save-dir', type=Path, default=None)
+    p.add_argument('--run-posterior-predictive', action='store_true')
+    return p
+
+
+def _cfg_from_cli(args) -> RunConfig:
+    if args.config_json is not None:
+        with open(args.config_json) as f:
+            data = json.load(f)
+        if data.get('save_dir'):
+            data['save_dir'] = Path(data['save_dir'])
+        return RunConfig(**data)
+    kwargs = {}
+    if args.seed is not None:
+        kwargs['seed'] = args.seed
+    if args.no_prcc_tier:
+        kwargs['prcc_tier'] = None
+    elif args.prcc_tier is not None:
+        kwargs['prcc_tier'] = args.prcc_tier
+    if args.hidden_features is not None:
+        kwargs['npe_hidden_features'] = args.hidden_features
+    if args.num_transforms is not None:
+        kwargs['npe_num_transforms'] = args.num_transforms
+    if args.num_bins is not None:
+        kwargs['npe_num_bins'] = args.num_bins
+    if args.num_total_simulations is not None:
+        kwargs['num_total_simulations'] = args.num_total_simulations
+    if args.n_train_subsample is not None:
+        kwargs['n_train_subsample'] = args.n_train_subsample
+    if args.save_dir is not None:
+        kwargs['save_dir'] = args.save_dir
+    if args.run_posterior_predictive:
+        kwargs['run_posterior_predictive'] = True
+    return RunConfig(**kwargs)
+
+
+if __name__ == '__main__':
+    parser = _build_cli_parser()
+    args = parser.parse_args()
+    cfg = _cfg_from_cli(args)
+    run_inference(cfg)
