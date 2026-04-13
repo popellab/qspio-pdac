@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate sweep configs + sbatch scripts and (optionally) submit to SLURM.
+"""Generate sweep configs + a single SLURM array sbatch, and optionally submit.
 
 Reads a YAML sweep spec, expands the Cartesian product of axes, writes one
-RunConfig JSON + one sbatch script per cell, and submits via `sbatch`.
+RunConfig JSON per cell plus one `sweep.sbatch` array script that covers all
+cells (indexed by $SLURM_ARRAY_TASK_ID via config_list.txt).
 
 Spec format:
 
@@ -63,21 +64,26 @@ DEFAULT_SBATCH = {
 }
 
 
-SBATCH_TEMPLATE = """#!/bin/bash
-#SBATCH --job-name=sbi-{job_hash}
+ARRAY_SBATCH_TEMPLATE = """#!/bin/bash
+#SBATCH --job-name={sweep_name}
 #SBATCH --partition={partition}
 #SBATCH --time={time}
 #SBATCH --cpus-per-task={cpus_per_task}
 #SBATCH --mem={mem}
-#SBATCH --output={log_dir}/{job_hash}-%j.out
-#SBATCH --error={log_dir}/{job_hash}-%j.err
+#SBATCH --array=0-{n_last}{concurrency_suffix}
+#SBATCH --output={log_dir}/%A_%a.out
+#SBATCH --error={log_dir}/%A_%a.err
 
 set -euo pipefail
 
 cd {project_root}
 source {venv_activate}
 
-python -m workflows.sweep_run_one {config_json}
+# Pick the config for this array index from the ordered list.
+CONFIG=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" {config_list})
+echo "[array $SLURM_ARRAY_TASK_ID] config=$CONFIG"
+
+python -m workflows.sweep_run_one "$CONFIG"
 """
 
 
@@ -124,37 +130,45 @@ def expand_cells(spec: dict) -> list[dict]:
     return cells
 
 
-def write_cell(
-    cell: dict,
-    sweep_dir: Path,
-    sbatch_params: dict,
-    project_root: Path,
-    venv_activate: str,
-) -> tuple[str, Path, Path]:
+def write_cell_config(cell: dict, sweep_dir: Path) -> tuple[str, Path]:
     job_hash = _cell_hash(cell)
     cfg = dict(cell)
     save_dir = sweep_dir / "runs" / job_hash
     cfg["save_dir"] = str(save_dir)
-
     cfg_path = sweep_dir / "configs" / f"{job_hash}.json"
     cfg_path.write_text(json.dumps(cfg, indent=2, default=str))
+    return job_hash, cfg_path
 
-    sbatch_path = sweep_dir / "sbatch" / f"{job_hash}.sbatch"
+
+def write_array_sbatch(
+    sweep_dir: Path,
+    sweep_name: str,
+    config_list_path: Path,
+    n_cells: int,
+    sbatch_params: dict,
+    project_root: Path,
+    venv_activate: str,
+    max_concurrent: int | None,
+) -> Path:
+    concurrency_suffix = f"%{max_concurrent}" if max_concurrent else ""
+    sbatch_path = sweep_dir / "sweep.sbatch"
     sbatch_path.write_text(
-        SBATCH_TEMPLATE.format(
-            job_hash=job_hash,
+        ARRAY_SBATCH_TEMPLATE.format(
+            sweep_name=sweep_name,
+            n_last=n_cells - 1,
+            concurrency_suffix=concurrency_suffix,
             log_dir=sweep_dir / "logs",
             project_root=project_root,
             venv_activate=venv_activate,
-            config_json=cfg_path,
+            config_list=config_list_path,
             **sbatch_params,
         )
     )
-    return job_hash, cfg_path, sbatch_path
+    return sbatch_path
 
 
-def submit(sbatch_path: Path) -> str:
-    """Submit an sbatch; return the job id."""
+def submit_array(sbatch_path: Path) -> str:
+    """Submit array sbatch; return the job id."""
     result = subprocess.run(
         ["sbatch", str(sbatch_path)],
         capture_output=True,
@@ -193,6 +207,12 @@ def main() -> None:
         action="store_true",
         help="Delete sweep_dir if it already exists.",
     )
+    parser.add_argument(
+        "--max-concurrent",
+        type=int,
+        default=None,
+        help="Cap simultaneous array tasks (SLURM --array=0-N%%K). Default: no cap.",
+    )
     args = parser.parse_args()
 
     spec = yaml.safe_load(args.spec_yaml.read_text())
@@ -218,39 +238,49 @@ def main() -> None:
             print(f"ERROR: {sweep_dir} exists. Pass --overwrite or pick a new sweep_name.")
             sys.exit(1)
 
-    for sub in ("configs", "sbatch", "logs", "runs"):
+    for sub in ("configs", "logs", "runs"):
         (sweep_dir / sub).mkdir(parents=True)
 
     project_root = Path(args.project_root).resolve() if args.project_root else _ROOT
 
+    # Write one config per cell; record ordered list for array indexing.
     manifest: list[dict[str, Any]] = []
-    job_ids: dict[str, str] = {}
-    for cell in cells:
-        job_hash, cfg_path, sbatch_path = write_cell(
-            cell, sweep_dir, sbatch_params, project_root, args.venv_activate
-        )
-        entry = {
-            "job_hash": job_hash,
-            "overrides": cell,
-            "config_json": str(cfg_path),
-            "sbatch_path": str(sbatch_path),
-        }
-        if not args.no_submit:
-            try:
-                job_id = submit(sbatch_path)
-                entry["job_id"] = job_id
-                job_ids[job_hash] = job_id
-                print(f"  {job_hash}: job {job_id}")
-            except subprocess.CalledProcessError as exc:
-                entry["submit_error"] = exc.stderr
-                print(f"  {job_hash}: SUBMIT FAILED — {exc.stderr.strip()}")
-            except FileNotFoundError:
-                # No `sbatch` on this machine (running locally).
-                print(
-                    f"  {job_hash}: WROTE (no sbatch on PATH — run --no-submit to suppress this)"
-                )
-                entry["submit_error"] = "sbatch not found"
-        manifest.append(entry)
+    config_list_path = sweep_dir / "config_list.txt"
+    with open(config_list_path, "w") as f:
+        for array_idx, cell in enumerate(cells):
+            job_hash, cfg_path = write_cell_config(cell, sweep_dir)
+            f.write(f"{cfg_path}\n")
+            manifest.append(
+                {
+                    "array_idx": array_idx,
+                    "job_hash": job_hash,
+                    "overrides": cell,
+                    "config_json": str(cfg_path),
+                }
+            )
+
+    sbatch_path = write_array_sbatch(
+        sweep_dir=sweep_dir,
+        sweep_name=sweep_name,
+        config_list_path=config_list_path,
+        n_cells=len(cells),
+        sbatch_params=sbatch_params,
+        project_root=project_root,
+        venv_activate=args.venv_activate,
+        max_concurrent=args.max_concurrent,
+    )
+    print(f"Wrote array sbatch: {sbatch_path}")
+
+    array_job_id: str | None = None
+    if not args.no_submit:
+        try:
+            array_job_id = submit_array(sbatch_path)
+            print(f"Submitted array job {array_job_id} ({len(cells)} tasks)")
+        except subprocess.CalledProcessError as exc:
+            print(f"SUBMIT FAILED: {exc.stderr.strip()}")
+        except FileNotFoundError:
+            print("sbatch not found on PATH — write only; submit on the cluster with:")
+            print(f"  sbatch {sbatch_path}")
 
     manifest_path = sweep_dir / "manifest.json"
     manifest_path.write_text(
@@ -261,6 +291,9 @@ def main() -> None:
                 "spec": spec,
                 "project_root": str(project_root),
                 "venv_activate": args.venv_activate,
+                "array_job_id": array_job_id,
+                "sbatch_path": str(sbatch_path),
+                "config_list": str(config_list_path),
                 "cells": manifest,
             },
             indent=2,
@@ -271,7 +304,7 @@ def main() -> None:
 
     if args.no_submit:
         print(f"\nTo submit on the cluster:")
-        print(f"  for f in {sweep_dir}/sbatch/*.sbatch; do sbatch $f; done")
+        print(f"  sbatch {sbatch_path}")
 
 
 if __name__ == "__main__":
