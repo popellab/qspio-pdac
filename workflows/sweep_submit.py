@@ -189,8 +189,9 @@ def main() -> None:
     )
     parser.add_argument(
         "--venv-activate",
-        default="$HOME/.venv/hpc-qsp/bin/activate",
-        help="Path to `source`-able venv activate script on the cluster.",
+        default=None,
+        help="Path to `source`-able venv activate script on the cluster. "
+        "Defaults to <project_root>/.venv/bin/activate.",
     )
     parser.add_argument(
         "--dry-run",
@@ -242,6 +243,7 @@ def main() -> None:
         (sweep_dir / sub).mkdir(parents=True)
 
     project_root = Path(args.project_root).resolve() if args.project_root else _ROOT
+    venv_activate = venv_activate or str(project_root / ".venv" / "bin" / "activate")
 
     # Write one config per cell; record ordered list for array indexing.
     manifest: list[dict[str, Any]] = []
@@ -266,7 +268,7 @@ def main() -> None:
         n_cells=len(cells),
         sbatch_params=sbatch_params,
         project_root=project_root,
-        venv_activate=args.venv_activate,
+        venv_activate=venv_activate,
         max_concurrent=args.max_concurrent,
     )
     print(f"Wrote array sbatch: {sbatch_path}")
@@ -290,7 +292,7 @@ def main() -> None:
                 "n_cells": len(cells),
                 "spec": spec,
                 "project_root": str(project_root),
-                "venv_activate": args.venv_activate,
+                "venv_activate": venv_activate,
                 "array_job_id": array_job_id,
                 "sbatch_path": str(sbatch_path),
                 "config_list": str(config_list_path),
