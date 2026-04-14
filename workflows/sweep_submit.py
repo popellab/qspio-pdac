@@ -79,6 +79,17 @@ set -euo pipefail
 cd {project_root}
 source {venv_activate}
 
+# Pull latest qsp-hpc-tools and qsp-inference from main BEFORE any Python imports,
+# so sweep cells always run against merged-to-main code. Must happen outside
+# Python: once Python has imported a module, later pip upgrades don't affect it.
+if [[ "${{SKIP_SWEEP_UPGRADE:-0}}" != "1" ]]; then
+    echo "[sbatch] Upgrading qsp-hpc-tools + qsp-inference from main..."
+    uv pip install --quiet --upgrade \\
+        "qsp-hpc-tools @ git+ssh://git@github.com/jeliason/qsp-hpc-tools.git@main" \\
+        "qsp-inference @ git+ssh://git@github.com/jeliason/qsp-inference.git@main" || \\
+        echo "[sbatch] WARNING: dep upgrade failed; continuing with current venv"
+fi
+
 # Pick the config for this array index from the ordered list.
 CONFIG=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" {config_list})
 echo "[array $SLURM_ARRAY_TASK_ID] config=$CONFIG"
