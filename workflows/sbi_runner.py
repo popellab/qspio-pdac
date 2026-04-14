@@ -289,6 +289,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 model_version=MODEL_VERSION,
                 model_script=MODEL_SCRIPT,
                 scenario=scen_name,
+                submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
             )
             theta_scen, x_scen = loader.load(NUM_TOTAL_SIMULATIONS)
             print(f"  Loaded via QSPResultLoader (read combined files directly)")
