@@ -276,7 +276,26 @@ def run_inference(cfg: RunConfig) -> dict:
             cache_sampling_seed=CACHE_SAMPLING_SEED,
         )
 
-        theta_scen, x_scen = sim(NUM_TOTAL_SIMULATIONS)
+        # Fast path: read pre-combined files directly via QSPResultLoader.
+        # Skips QSPSimulator's SSH/SCP + concurrent _combine_chunks_on_hpc
+        # races. Falls back to full sim() when files are missing or short.
+        from qsp_hpc.simulation.result_loader import QSPResultLoader  # noqa: E402
+        theta_scen = x_scen = None
+        try:
+            loader = QSPResultLoader(
+                pool_root=sim.job_manager.config.simulation_pool_path,
+                priors_csv=PRIORS_CSV,
+                test_stats_csv=sim.test_stats_csv,
+                model_version=MODEL_VERSION,
+                model_script=MODEL_SCRIPT,
+                scenario=scen_name,
+            )
+            theta_scen, x_scen = loader.load(NUM_TOTAL_SIMULATIONS)
+            print(f"  Loaded via QSPResultLoader (read combined files directly)")
+        except (FileNotFoundError, ValueError) as load_err:
+            print(f"  QSPResultLoader fell back ({type(load_err).__name__}: {load_err})")
+            print(f"  Routing to QSPSimulator (will derive/orchestrate as needed)")
+            theta_scen, x_scen = sim(NUM_TOTAL_SIMULATIONS)
         print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
 
         target_df_scen = sim._test_stats_df.copy()
