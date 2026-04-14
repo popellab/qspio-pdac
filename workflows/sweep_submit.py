@@ -243,7 +243,7 @@ def main() -> None:
         (sweep_dir / sub).mkdir(parents=True)
 
     project_root = Path(args.project_root).resolve() if args.project_root else _ROOT
-    venv_activate = venv_activate or str(project_root / ".venv" / "bin" / "activate")
+    venv_activate = args.venv_activate or str(project_root / ".venv" / "bin" / "activate")
 
     # Write one config per cell; record ordered list for array indexing.
     manifest: list[dict[str, Any]] = []
