@@ -280,7 +280,6 @@ def run_inference(cfg: RunConfig) -> dict:
         # Skips QSPSimulator's SSH/SCP + concurrent _combine_chunks_on_hpc
         # races. Falls back to full sim() when files are missing or short.
         from qsp_hpc.simulation.result_loader import QSPResultLoader  # noqa: E402
-        theta_scen = x_scen = None
         try:
             loader = QSPResultLoader(
                 pool_root=sim.job_manager.config.simulation_pool_path,
@@ -291,12 +290,13 @@ def run_inference(cfg: RunConfig) -> dict:
                 scenario=scen_name,
                 submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
             )
-            theta_scen, x_scen = loader.load(NUM_TOTAL_SIMULATIONS)
+            theta_scen, x_scen, sample_index_scen = loader.load(NUM_TOTAL_SIMULATIONS)
             print(f"  Loaded via QSPResultLoader (read combined files directly)")
         except (FileNotFoundError, ValueError) as load_err:
             print(f"  QSPResultLoader fell back ({type(load_err).__name__}: {load_err})")
             print(f"  Routing to QSPSimulator (will derive/orchestrate as needed)")
             theta_scen, x_scen = sim(NUM_TOTAL_SIMULATIONS)
+            sample_index_scen = np.arange(len(theta_scen), dtype=np.int64)
         print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
 
         target_df_scen = sim._test_stats_df.copy()
@@ -316,6 +316,7 @@ def run_inference(cfg: RunConfig) -> dict:
             'simulator': sim,
             'theta': theta_scen,
             'x_raw': x_scen,
+            'sample_index': sample_index_scen,
             'target_df': target_df_scen,
             'observable_names': obs_names_scen,
             'summary_csv': csv_path,
@@ -338,10 +339,40 @@ def run_inference(cfg: RunConfig) -> dict:
     pd.DataFrame(nan_audit_rows).to_csv('cache/nan_audit.csv', index=False)
     print("  Wrote cache/nan_audit.csv")
 
-    # --- 2c. Joint NaN filter across all scenarios ---
-    # A simulation row is valid only if it is NaN-free in ALL scenarios.
-    # theta should be identical across scenarios (cache_sampling_seed), so use first.
-    theta_raw = scenario_meta[scenario_names[0]]['theta']
+    # --- 2c. Align scenarios by sample_index before joint NaN filter ---
+    # Scenarios may have different on-disk row orderings even when they share
+    # the same theta pool. Intersect on sample_index so each retained row is
+    # the same theta across all scenarios (structurally required for joint
+    # inference). Rebases scenario_meta[*]['x_raw'] and ['theta'] to the
+    # shared-index view.
+    shared_idx = None
+    for scen_name in scenario_names:
+        idx = scenario_meta[scen_name]['sample_index']
+        s = set(idx.tolist())
+        shared_idx = s if shared_idx is None else (shared_idx & s)
+    shared_arr = np.array(sorted(shared_idx), dtype=np.int64)
+    print(f"\n  Shared sample_indices across scenarios: {len(shared_arr)}")
+
+    theta_ref = None
+    for scen_name in scenario_names:
+        idx = scenario_meta[scen_name]['sample_index']
+        order = pd.Series(np.arange(len(idx)), index=idx).reindex(shared_arr).to_numpy().astype(np.int64)
+        theta_aligned = scenario_meta[scen_name]['theta'][order]
+        x_aligned = scenario_meta[scen_name]['x_raw'][order]
+        if theta_ref is None:
+            theta_ref = theta_aligned
+        elif not np.allclose(theta_ref, theta_aligned, equal_nan=True):
+            raise RuntimeError(
+                f"Theta mismatch between scenarios at shared sample_indices "
+                f"(scenario={scen_name}). Pools disagree on what theta a given "
+                f"sample_index represents — likely a stale pre-theta-pool parquet."
+            )
+        scenario_meta[scen_name]['theta'] = theta_aligned
+        scenario_meta[scen_name]['x_raw'] = x_aligned
+        scenario_meta[scen_name]['sample_index'] = shared_arr
+
+    # --- 2d. Joint NaN filter across all scenarios ---
+    theta_raw = theta_ref
     n_sims = theta_raw.shape[0]
 
     valid_mask_all = np.ones(n_sims, dtype=bool)
