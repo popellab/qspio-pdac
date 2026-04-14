@@ -320,7 +320,24 @@ def run_inference(cfg: RunConfig) -> dict:
             'summary_csv': csv_path,
         }
 
-    # --- 2b. Joint NaN filter across all scenarios ---
+    # --- 2b. Per-observable NaN audit (diagnostic) ---
+    print("\n  Per-observable NaN rates (obs with >5% NaN shown):")
+    nan_audit_rows = []
+    for scen_name in scenario_names:
+        x_scen = scenario_meta[scen_name]['x_raw']
+        obs_names = scenario_meta[scen_name]['observable_names']
+        nan_frac = np.mean(~np.isfinite(x_scen), axis=0)
+        any_nan = np.mean(~np.all(np.isfinite(x_scen), axis=1))
+        print(f"  [{scen_name}] row-level NaN-any rate: {any_nan:.1%}")
+        ranked = sorted(enumerate(nan_frac), key=lambda t: -t[1])
+        for i, frac in ranked:
+            nan_audit_rows.append({'scenario': scen_name, 'observable': obs_names[i], 'nan_frac': frac})
+            if frac > 0.05:
+                print(f"    {obs_names[i]}: {frac:.1%}")
+    pd.DataFrame(nan_audit_rows).to_csv('cache/nan_audit.csv', index=False)
+    print("  Wrote cache/nan_audit.csv")
+
+    # --- 2c. Joint NaN filter across all scenarios ---
     # A simulation row is valid only if it is NaN-free in ALL scenarios.
     # theta should be identical across scenarios (cache_sampling_seed), so use first.
     theta_raw = scenario_meta[scenario_names[0]]['theta']
