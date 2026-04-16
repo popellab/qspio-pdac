@@ -35,13 +35,17 @@ function [model_out, success, simData] = evolve_to_diagnosis(model_in, varargin)
 %
 % See also: set_healthy_populations, initial_conditions
 
+% Load shared healthy_state.yaml (same file the C++ side reads). Thresholds
+% and default tumor cell count come from here so MATLAB and C++ never drift.
+hs = spqsp_yaml_read(spqsp_resource('healthy_state.yaml'));
+
 % Parse optional inputs
 p = inputParser;
-addParameter(p, 'EvolutionDays', 365);  % Default: 1 year evolution
-addParameter(p, 'TumorCells', 1e6);     % Initial tumor size
-addParameter(p, 'Variant', []);         % Optional variant for rate parameters
+addParameter(p, 'EvolutionDays', 365);          % Default: 1 year evolution
+addParameter(p, 'TumorCells', hs.default_tumor_cells);
+addParameter(p, 'Variant', []);                 % Optional variant for rate parameters
 addParameter(p, 'Debug', false);
-addParameter(p, 'TargetDiameter', []); % Optional: stop at specific tumor size
+addParameter(p, 'TargetDiameter', []);          % Optional: stop at specific tumor size
 parse(p, varargin{:});
 
 evolution_days = p.Results.EvolutionDays;
@@ -49,6 +53,11 @@ tumor_cells = p.Results.TumorCells;
 Variant = p.Results.Variant;
 Debug = p.Results.Debug;
 target_diameter = p.Results.TargetDiameter;
+
+% Evolution-time guards live in the shared YAML (same values the C++
+% evolve_to_diagnosis uses).
+min_evolution_days = hs.evolve.min_days;
+max_evolution_years_days = hs.evolve.max_days;
 
 % Auto-extract TargetDiameter from variant if not explicitly provided
 if isempty(target_diameter) && ~isempty(Variant)
@@ -119,7 +128,7 @@ user_max_step = config.SolverOptions.MaxStep;
 % Configure for natural history simulation
 % If TargetDiameter specified, evolve for longer to ensure we reach it
 if ~isempty(target_diameter)
-    max_evolution_time = 7300;  % 20 years max (PDAC natural history can span 10-20 years)
+    max_evolution_time = max_evolution_years_days;  % from healthy_state.yaml
 else
     max_evolution_time = evolution_days;
 end
@@ -184,10 +193,10 @@ if ~isempty(target_diameter)
             return
         end
 
-        % Check minimum evolution time (biologically implausible if too fast)
+        % Check minimum evolution time (biologically implausible if too fast).
         % PDAC doubling times are 26-500+ days; ~12 doublings from 1e6 cells
-        % to 3.2 cm means <120 days is not biologically plausible
-        min_evolution_days = 120;  % 4 months minimum
+        % to 3.2 cm means the configured minimum is not biologically plausible.
+        % min_evolution_days comes from healthy_state.yaml (shared with C++).
         if simData.Time(idx) < min_evolution_days
             fprintf('DEBUG: Target diameter reached too quickly (day %.1f < %d) - REJECTING simulation\n', ...
                 simData.Time(idx), min_evolution_days);

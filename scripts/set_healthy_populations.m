@@ -1,9 +1,15 @@
 function model = set_healthy_populations(model, varargin)
 % SET_HEALTHY_POPULATIONS Initialize populations for early microinvasive PDAC
 %
-% Sets initial conditions representing an early microinvasive PDAC with homeostatic
-% stroma (~1e6 cells, ~1.7 mm diameter). This provides a starting point for
-% natural history simulations that evolve from early → diagnosis states.
+% Sets initial conditions representing an early microinvasive PDAC with
+% homeostatic stroma (~1e6 cells, ~1.7 mm diameter). This provides a
+% starting point for natural history simulations that evolve from
+% early → diagnosis states.
+%
+% All density/ratio/cytokine/threshold numbers are read from the shared
+% YAML at SPQSP_PDAC/PDAC/sim/resource/healthy_state.yaml (resolved via
+% spqsp_resource). The C++ set_healthy_populations reads the same file,
+% so changes to the biology propagate to both sides.
 %
 % Volume is computed from the model's own D_cell parameter (cell diameter)
 % to stay consistent with the V_T rule in simbio_init.m.
@@ -11,120 +17,87 @@ function model = set_healthy_populations(model, varargin)
 % Inputs:
 %   model    - SimBiology model object
 %   varargin - Optional parameters:
-%              'TumorCells': initial tumor cell count (default: 1e6)
+%              'TumorCells': initial tumor cell count (default: from YAML)
 %              'CancerSpeciesName': cancer species name (default: 'C1')
 %              'Verbose': print debug info (default: true)
 %
 % Output:
-%   model - Model with early microinvasive populations
-%
-% Initialization assumptions:
-%   - Small tumor: 1e6 cells (diameter ~1.7 mm using vol_cell from D_cell)
-%   - Low immune infiltration: homeostatic tissue levels
-%   - Minimal fibrosis: ECM ~5% volume fraction
-%   - Mostly quiescent PSCs (10:1 quiescent:activated ratio)
-%   - M1-skewed macrophages (1.5:1 ratio, healthy phenotype)
-%   - Basal cytokine levels
+%   model - Model with early microinvasive populations set.
 
-% Parse optional inputs
 p = inputParser;
-addParameter(p, 'TumorCells', 1e6);
+addParameter(p, 'TumorCells', []);
 addParameter(p, 'CancerSpeciesName', 'C1');
 addParameter(p, 'Verbose', true);
 parse(p, varargin{:});
-tumor_cells = p.Results.TumorCells;
 CancerSpeciesName = p.Results.CancerSpeciesName;
 verbose = p.Results.Verbose;
+
+% Load shared spec
+hs = spqsp_yaml_read(spqsp_resource('healthy_state.yaml'));
+
+if isempty(p.Results.TumorCells)
+    tumor_cells = hs.default_tumor_cells;
+else
+    tumor_cells = p.Results.TumorCells;
+end
 
 % =========================================================================
 % STEP 1: Calculate tumor volume from cell count using model's cell volume
 % =========================================================================
-% Read D_cell from model (set in parameters_PDAC.m, typically 17 µm)
 D_cell_obj = sbioselect(model, 'Type', 'parameter', 'Name', 'D_cell');
-D_cell_um = D_cell_obj.Value;  % micrometers
-vol_cell_um3 = 4/3 * pi * (D_cell_um/2)^3;  % µm³/cell
-
-% Convert to mL: 1 mL = 1e12 µm³
-vol_cell_mL = vol_cell_um3 / 1e12;  % mL/cell
-
-% Tumor volume from cancer cells (immune/stromal cells are negligible at this stage)
-V_tumor_mL = tumor_cells * vol_cell_mL;  % mL
-V_tumor_mm3 = V_tumor_mL * 1000;  % mm³
-diameter_mm = 2 * (3 * V_tumor_mm3 / (4 * pi))^(1/3);  % mm
-diameter_cm = diameter_mm / 10;  % cm
+D_cell_um = D_cell_obj.Value;
+vol_cell_um3 = 4/3 * pi * (D_cell_um/2)^3;
+vol_cell_mL = vol_cell_um3 / 1e12;
+V_tumor_mL = tumor_cells * vol_cell_mL;
+V_tumor_mm3 = V_tumor_mL * 1000;
 
 if verbose
-    fprintf('=== Setting Early Microinvasive Populations ===\n');
+    fprintf('=== Setting Early Microinvasive Populations (YAML-driven) ===\n');
     fprintf('Target tumor cells: %.2e\n', tumor_cells);
-    fprintf('D_cell: %.1f µm → vol_cell: %.0f µm³ (%.2e mL)\n', ...
+    fprintf('D_cell: %.1f um -> vol_cell: %.0f um^3 (%.2e mL)\n', ...
         D_cell_um, vol_cell_um3, vol_cell_mL);
-    fprintf('Tumor volume: %.2f mm³ (%.4f mL)\n', V_tumor_mm3, V_tumor_mL);
-    fprintf('Tumor diameter: %.2f mm (%.3f cm)\n', diameter_mm, diameter_cm);
+    fprintf('Tumor volume: %.2f mm^3 (%.4f mL)\n', V_tumor_mm3, V_tumor_mL);
     fprintf('\n');
 end
 
 % =========================================================================
-% STEP 2: Define healthy cell densities (homeostatic/low inflammation)
+% STEP 2: Convert YAML densities to absolute counts
 % =========================================================================
-% Immune cells: normal pancreatic tissue levels (much lower than PDAC)
-CD8_density = 50;      % cells/mm³ (low baseline)
-Treg_density = 20;     % cells/mm³ (low)
-Th_density = 30;       % cells/mm³ (low)
-MDSC_density = 5;      % cells/mm³ (minimal)
-TAM_density = 100;     % cells/mm³ (tissue-resident macrophages)
-m1_m2_ratio = 1.5;     % M1-skewed (healthy, not M2-polarized)
-% Stromal cells: mostly quiescent PSCs, minimal CAF activation
-iCAF_density = 3.5;    % cells/mm³ (minimal activation)
-myCAF_density = 6.0;   % cells/mm³ (minimal activation)
-apCAF_density = 0.5;   % cells/mm³ (rarest subtype)
-qPSC_density = 200;    % cells/mm³ (abundant quiescent)
-APC_density = 50;      % cells/mm³ (dendritic cells, cDC1+cDC2)
-f_cDC1 = 0.6;          % cDC1 fraction (BATF3+ cross-presenting)
-apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
+d = hs.cell_densities_per_mm3;
+r = hs.ratios;
 
-% Collagen and cytokines: minimal fibrosis, basal levels
-collagen_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
-CCL2_conc = 0.1;       % nM (basal)
-TGFb_conc = 0.016;     % nM (basal, from TGFb_baseline parameter)
-VEGF_conc = 10;       % pg/mL (normal vasculature)
-
-% =========================================================================
-% STEP 3: Convert densities to absolute counts
-% =========================================================================
-C1_count = tumor_cells;
-CD8_count = CD8_density * V_tumor_mm3;
-Treg_count = Treg_density * V_tumor_mm3;
-Th_count = Th_density * V_tumor_mm3;
-MDSC_count = MDSC_density * V_tumor_mm3;
-TAM_total = TAM_density * V_tumor_mm3;
-iCAF_count = iCAF_density * V_tumor_mm3;
-myCAF_count = myCAF_density * V_tumor_mm3;
-apCAF_count = apCAF_density * V_tumor_mm3;
-qPSC_count = qPSC_density * V_tumor_mm3;
-APC_total = APC_density * V_tumor_mm3;
+CD8_count    = d.CD8    * V_tumor_mm3;
+Treg_count   = d.Treg   * V_tumor_mm3;
+Th_count     = d.Th     * V_tumor_mm3;
+MDSC_count   = d.MDSC   * V_tumor_mm3;
+TAM_total    = d.TAM_total * V_tumor_mm3;
+iCAF_count   = d.iCAF   * V_tumor_mm3;
+myCAF_count  = d.myCAF  * V_tumor_mm3;
+apCAF_count  = d.apCAF  * V_tumor_mm3;
+qPSC_count   = d.qPSC   * V_tumor_mm3;
+APC_total    = d.APC_total * V_tumor_mm3;
 
 % Split TAM into M1/M2
-Mac_M2_count = TAM_total / (1 + m1_m2_ratio);
-Mac_M1_count = m1_m2_ratio * Mac_M2_count;
+Mac_M2_count = TAM_total / (1 + r.m1_m2);
+Mac_M1_count = r.m1_m2 * Mac_M2_count;
 
-% Split APC into cDC1/cDC2 subtypes, then mature/immature
-cDC1_count = f_cDC1 * (1 - apc_mat_ratio) * APC_total;
-cDC2_count = (1 - f_cDC1) * (1 - apc_mat_ratio) * APC_total;
-mcDC1_count = f_cDC1 * apc_mat_ratio * APC_total;
-mcDC2_count = (1 - f_cDC1) * apc_mat_ratio * APC_total;
+% Split APC into cDC1/cDC2 and mature/immature
+cDC1_count  = r.f_cDC1       * (1 - r.apc_mat) * APC_total;
+cDC2_count  = (1 - r.f_cDC1) * (1 - r.apc_mat) * APC_total;
+mcDC1_count = r.f_cDC1       * r.apc_mat       * APC_total;
+mcDC2_count = (1 - r.f_cDC1) * r.apc_mat       * APC_total;
 
 % Collagen mass
-COLLAGEN_DENSITY = 1400;  % mg/mL (hydrated tissue density)
-collagen_mass = collagen_fraction * V_tumor_mL * COLLAGEN_DENSITY;  % mg
+collagen_mass = hs.collagen.volume_fraction * V_tumor_mL ...
+              * hs.collagen.density_mg_per_mL;
 
 % =========================================================================
-% STEP 4: Set species initial amounts in model
+% STEP 3: Set species initial amounts in model
 % =========================================================================
 V_T_comp = sbioselect(model, 'Type', 'compartment', 'Name', 'V_T');
 
-% Cell populations
 cell_species = {
-    CancerSpeciesName, C1_count,     'Cancer cells (C1)';
+    CancerSpeciesName, tumor_cells,  'Cancer cells (C1)';
     'CD8',             CD8_count,    'CD8+ T cells';
     'Treg',            Treg_count,   'Tregs';
     'Th',              Th_count,     'CD4+ helper T cells';
@@ -147,7 +120,7 @@ end
 
 for i = 1:size(cell_species, 1)
     species_name = cell_species{i, 1};
-    count_val = cell_species{i, 2};
+    count_val    = cell_species{i, 2};
     display_name = cell_species{i, 3};
 
     species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name, 'Parent', V_T_comp);
@@ -160,14 +133,12 @@ for i = 1:size(cell_species, 1)
         if verbose
             fprintf('  %-25s = %.3e cells\n', display_name, count_val);
         end
-    else
-        if verbose
-            fprintf('  %-25s = SPECIES NOT FOUND\n', display_name);
-        end
+    elseif verbose
+        fprintf('  %-25s = SPECIES NOT FOUND\n', display_name);
     end
 end
 
-% Set vasculature to support initial tumor cells (K = C at initialization)
+% Vasculature (K = tumor_cells at start)
 K_obj = sbioselect(model, 'Type', 'species', 'Name', 'K', 'Parent', V_T_comp);
 if ~isempty(K_obj)
     K_obj(1).InitialAmount = tumor_cells;
@@ -176,33 +147,35 @@ if ~isempty(K_obj)
     end
 end
 
-% Set collagen
+% Collagen
 col_species = sbioselect(model, 'Type', 'species', 'Name', 'collagen');
 if ~isempty(col_species)
     col_species(1).InitialAmount = collagen_mass;
     if verbose
-        fprintf('  %-25s = %.3e mg (%.1f%% volume)\n', 'collagen', collagen_mass, collagen_fraction * 100);
+        fprintf('  %-25s = %.3e mg (%.1f%% volume)\n', ...
+            'collagen', collagen_mass, hs.collagen.volume_fraction * 100);
     end
 end
 
 % =========================================================================
-% STEP 5: Set cytokine concentrations
+% STEP 4: Set cytokine concentrations
 % =========================================================================
 if verbose
     fprintf('\nCytokine concentrations:\n');
 end
 
+c = hs.basal_cytokines;
 cytokine_species = {
-    'CCL2',    CCL2_conc,    'CCL2 (basal)',         'nM';
-    'TGFb',    TGFb_conc,    'TGF-β (basal)',        'nM';
-    'VEGF',    VEGF_conc,    'VEGF (normal)',         'pg/mL';
+    'CCL2',    c.CCL2_nM,          'CCL2 (basal)',  'nM';
+    'TGFb',    c.TGFb_nM,          'TGF-beta',      'nM';
+    'VEGF',    c.VEGF_pg_per_mL,   'VEGF (normal)', 'pg/mL';
 };
 
 for i = 1:size(cytokine_species, 1)
     species_name = cytokine_species{i, 1};
-    conc_val = cytokine_species{i, 2};
+    conc_val     = cytokine_species{i, 2};
     display_name = cytokine_species{i, 3};
-    unit_str = cytokine_species{i, 4};
+    unit_str     = cytokine_species{i, 4};
 
     species_obj = sbioselect(model, 'Type', 'species', 'Name', species_name, 'Parent', V_T_comp);
     if ~isempty(species_obj)
@@ -210,24 +183,20 @@ for i = 1:size(cytokine_species, 1)
         if verbose
             fprintf('  %-25s = %.3e %s\n', display_name, conc_val, unit_str);
         end
-    else
-        if verbose
-            fprintf('  %-25s = SPECIES NOT FOUND\n', display_name);
-        end
+    elseif verbose
+        fprintf('  %-25s = SPECIES NOT FOUND\n', display_name);
     end
 end
 
 % =========================================================================
-% STEP 5b: Zero out treatment-specific and dynamic species
+% STEP 5: Zero out treatment-specific and dynamic species
 % =========================================================================
-% These will naturally evolve during healthy→diagnosis simulation
-% Exhaustion markers, checkpoint molecules (set by rules), GVAX-specific, dynamic species
-zero_species = {'C_x', 'T_exh', 'CD8_exh', 'C1_PDL1', 'APC_PDL1', ...
-                'CD8_PD1', 'Treg_PD1', 'P1_ID', 'GMCSF_ID', 'C_dead', 'C1_b'};
-
 if verbose
     fprintf('\nZeroing treatment/dynamic species:\n');
 end
+
+zero_species = hs.zero_species;
+if ~iscell(zero_species); zero_species = {zero_species}; end
 
 for i = 1:length(zero_species)
     species_name = zero_species{i};
@@ -246,7 +215,7 @@ end
 
 if verbose
     fprintf('\nEarly microinvasive populations set.\n');
-    fprintf('Ready for natural history evolution (early → diagnosis).\n');
+    fprintf('Ready for natural history evolution (early -> diagnosis).\n');
     fprintf('=========================================\n');
 end
 
