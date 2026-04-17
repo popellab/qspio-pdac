@@ -33,7 +33,8 @@ from scipy import stats as sp_stats
 from sbi.inference import NPE
 from sbi.neural_nets import posterior_nn
 
-from qsp_hpc import QSPSimulator
+from qsp_hpc.batch.hpc_job_manager import HPCJobManager
+from qsp_hpc.simulation.cpp_simulator import CppSimulator
 from qsp_inference.inference import (
     get_observed_data,
     convert_posterior_samples_to_original_space,
@@ -108,6 +109,8 @@ from typing import Optional
 DEFAULT_SCENARIOS = {
     'baseline_no_treatment': {
         'calibration_targets': 'calibration_targets/baseline_no_treatment',
+        # scenario_yaml auto-derives to f'{cfg.scenarios_dir}/{scen_name}.yaml'
+        # if omitted (which is the convention in pdac-build/scenarios/).
     },
     'clinical_progression': {
         'calibration_targets': 'calibration_targets/clinical_progression',
@@ -119,6 +122,11 @@ DEFAULT_SCENARIOS = {
         'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
     },
 }
+
+# Default paths into the sibling SPQSP_PDAC checkout for the C++ backend.
+# Override on a per-environment basis via RunConfig.cpp_*  fields or the
+# --config-json CLI flag.
+_SPQSP_ROOT = Path('/Users/joeleliason/Projects/SPQSP_PDAC')
 
 DEFAULT_TIER_CUTOFFS = {1: 30, 2: 70, 3: 117}
 
@@ -154,13 +162,33 @@ class RunConfig:
     # --- model + priors ---
     model_version: str = 'multi_scenario_v4_all_scenarios'
     model_description: str = 'PDAC multi-scenario SBI: joint inference across N scenarios'
-    model_script: str = 'immune_oncology_model_PDAC'
+    model_script: str = 'immune_oncology_model_PDAC'  # legacy MATLAB tag; kept for run metadata only
     priors_csv: str = 'parameters/pdac_priors.csv'
     model_structure_file: str = 'model_structure.json'
     submodel_priors_yaml: str = 'calibration_targets/submodel_targets/submodel_priors.yaml'
 
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
+    # Where per-scenario YAMLs live (used to auto-derive the scenario_yaml
+    # path when a scenario dict in `scenarios` doesn't set one explicitly).
+    scenarios_dir: str = 'scenarios'
+
+    # --- C++ backend (qsp_sim) ---
+    # qsp_sim binary + template XML on the local filesystem. Used for the
+    # binary-aware config_hash CppSimulator computes; the actual sims run
+    # on HPC via job_manager. Build with:
+    #   cd $SPQSP_PDAC/PDAC/qsp/sim && mkdir -p build && cd build && cmake .. && cmake --build . --target qsp_sim
+    cpp_binary_path: str = str(_SPQSP_ROOT / 'PDAC/qsp/sim/build/qsp_sim')
+    cpp_template_xml: str = str(_SPQSP_ROOT / 'PDAC/sim/resource/param_all.xml')
+    cpp_subtree: str = 'QSP'
+    # Resource YAMLs that are constant across scenarios.
+    cpp_drug_metadata_yaml: str = str(_SPQSP_ROOT / 'PDAC/sim/resource/drug_metadata.yaml')
+    cpp_healthy_state_yaml: str = str(_SPQSP_ROOT / 'PDAC/sim/resource/healthy_state.yaml')
+    # qsp_sim reads stop_time from the scenario YAML when present and
+    # overrides --t-end-days, so this is a fallback only. dt_days controls
+    # the output sampling step (not the integrator step).
+    cpp_t_end_days: float = 1.0
+    cpp_dt_days: float = 0.5
 
     # --- PRCC tiers ---
     prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
@@ -214,6 +242,15 @@ def run_inference(cfg: RunConfig) -> dict:
     NPE_MAX_EPOCHS = cfg.npe_max_epochs
     SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
     N_TRAIN_SUBSAMPLE = cfg.n_train_subsample
+    # C++ backend config
+    SCENARIOS_DIR = cfg.scenarios_dir
+    CPP_BINARY_PATH = cfg.cpp_binary_path
+    CPP_TEMPLATE_XML = cfg.cpp_template_xml
+    CPP_SUBTREE = cfg.cpp_subtree
+    CPP_DRUG_METADATA_YAML = cfg.cpp_drug_metadata_yaml
+    CPP_HEALTHY_STATE_YAML = cfg.cpp_healthy_state_yaml
+    CPP_T_END_DAYS = cfg.cpp_t_end_days
+    CPP_DT_DAYS = cfg.cpp_dt_days
     # Global seed for full reproducibility (NPE training, posterior sampling, etc.)
     torch.manual_seed(SEED)
     np.random.seed(SEED)
@@ -252,54 +289,68 @@ def run_inference(cfg: RunConfig) -> dict:
     print("=" * 80)
 
     # --- 2a. Create per-scenario simulators and run simulations ---
-    # Each scenario gets its own QSPSimulator (same priors, different calibration targets).
-    # cache_sampling_seed ensures identical theta draws across scenarios.
+    # Each scenario gets its own CppSimulator (same priors + binary, different
+    # calibration targets + scenario YAML). One shared HPCJobManager so
+    # scenarios reuse the SSH transport and venv-bootstrap probe.
+    # cache_sampling_seed isn't directly threaded (CppSimulator's theta
+    # pool is deterministic on `seed` alone), but identical theta draws
+    # across scenarios still hold because the same seed produces the
+    # same first N draws from theta_pool.
     scenario_meta = {}  # stores per-scenario data for downstream steps
     Path('cache').mkdir(exist_ok=True)
+
+    job_manager = HPCJobManager(verbose=True)
 
     for scen_name in scenario_names:
         scen_cfg = SCENARIOS[scen_name]
         print(f"\n  --- Scenario: {scen_name} ---")
-        sim = QSPSimulator(
+        # scenario_yaml: explicit per-scenario override wins; otherwise
+        # convention is f'{SCENARIOS_DIR}/{scen_name}.yaml'.
+        scenario_yaml = scen_cfg.get(
+            'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
+        )
+        sim = CppSimulator(
             priors_csv=PRIORS_CSV,
+            binary_path=CPP_BINARY_PATH,
+            template_xml=CPP_TEMPLATE_XML,
+            subtree=CPP_SUBTREE,
+            model_version=MODEL_VERSION,
+            scenario=scen_name,
             submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
+            scenario_yaml=scenario_yaml,
+            drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
+            healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
             calibration_targets=scen_cfg['calibration_targets'],
             model_structure_file=MODEL_STRUCTURE_FILE,
-            model_script=MODEL_SCRIPT,
-            model_version=MODEL_VERSION,
-            model_description=MODEL_DESCRIPTION,
-            scenario=scen_name,
-            project_root=Path('.').resolve(),
-            max_tasks=MAX_TASKS,
-            verbose=True,
+            job_manager=job_manager,
+            t_end_days=CPP_T_END_DAYS,
+            dt_days=CPP_DT_DAYS,
             seed=SEED,
-            cache_sampling_seed=CACHE_SAMPLING_SEED,
+            verbose=True,
         )
-
-        # Fast path: read pre-combined files directly via QSPResultLoader.
-        # Skips QSPSimulator's SSH/SCP + concurrent _combine_chunks_on_hpc
-        # races. Falls back to full sim() when files are missing or short.
-        from qsp_hpc.simulation.result_loader import QSPResultLoader  # noqa: E402
-        try:
-            loader = QSPResultLoader(
-                pool_root=sim.job_manager.config.simulation_pool_path,
-                priors_csv=PRIORS_CSV,
-                test_stats_csv=sim.test_stats_csv,
-                model_version=MODEL_VERSION,
-                model_script=MODEL_SCRIPT,
-                scenario=scen_name,
-                submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
-            )
-            theta_scen, x_scen, sample_index_scen = loader.load(NUM_TOTAL_SIMULATIONS)
-            print(f"  Loaded via QSPResultLoader (read combined files directly)")
-        except (FileNotFoundError, ValueError) as load_err:
-            print(f"  QSPResultLoader fell back ({type(load_err).__name__}: {load_err})")
-            print(f"  Routing to QSPSimulator (will derive/orchestrate as needed)")
-            theta_scen, x_scen = sim(NUM_TOTAL_SIMULATIONS)
+        # CppSimulator's run_hpc handles the full 3-tier cache walk:
+        # local test-stats cache → HPC test stats → HPC sims+derive →
+        # fresh sweep + chained derivation. No QSPResultLoader fast path
+        # needed: the local cache at {pool_dir}/test_stats/{hash}/ is
+        # populated on every successful download.
+        theta_scen, x_scen = sim.run_hpc(NUM_TOTAL_SIMULATIONS)
+        # Prefer the global theta-pool indices stamped on the parquet by
+        # cpp_batch_worker / batch_runner — these are identical across
+        # scenarios for a given draw, so the downstream joint filter can
+        # intersect on sample_index rather than row position. Positional
+        # fallback (np.arange) is only correct when all scenarios happen
+        # to have the same row ordering, which breaks whenever combine
+        # order or per-scenario dropout differs.
+        if getattr(sim, 'last_sample_index', None) is not None and len(sim.last_sample_index) == len(theta_scen):
+            sample_index_scen = sim.last_sample_index.astype(np.int64)
+        else:
+            print(f"  WARNING: {scen_name} pool has no sample_index column — "
+                  f"falling back to positional index (cross-scenario alignment "
+                  f"may fail)")
             sample_index_scen = np.arange(len(theta_scen), dtype=np.int64)
         print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
 
-        target_df_scen = sim._test_stats_df.copy()
+        target_df_scen = pd.read_csv(sim.test_stats_csv)
         obs_names_scen = target_df_scen['test_statistic_id'].tolist()
 
         # Save summary CSV
@@ -950,6 +1001,20 @@ def run_inference(cfg: RunConfig) -> dict:
         pp_raw_per_scenario = {}
         for scen_name in scenario_names:
             sim_scen = scenario_meta[scen_name]['simulator']
+            # CppSimulator doesn't yet expose simulate_with_parameters; the
+            # equivalent would need a theta-hashed suffix pool + chained
+            # derivation. Surface a clear message instead of an
+            # AttributeError-into-traceback when RUN_POSTERIOR_PREDICTIVE is
+            # turned on.
+            if not hasattr(sim_scen, 'simulate_with_parameters'):
+                raise NotImplementedError(
+                    "RUN_POSTERIOR_PREDICTIVE is not supported on the C++ "
+                    "backend yet — CppSimulator needs a "
+                    "simulate_with_parameters(theta) method (theta-hashed "
+                    "suffix pool + chained derivation, mirroring "
+                    "QSPSimulator.simulate_with_parameters). Re-run with "
+                    "run_posterior_predictive=False to skip section 7."
+                )
             pp_raw_per_scenario[scen_name] = sim_scen.simulate_with_parameters(theta_posterior_orig)
             print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
         elapsed = time.time() - t0
@@ -1603,6 +1668,8 @@ def _build_cli_parser():
     p.add_argument('--num-transforms', type=int, default=None)
     p.add_argument('--num-bins', type=int, default=None)
     p.add_argument('--num-total-simulations', type=int, default=None)
+    p.add_argument('--model-version', type=str, default=None,
+                   help='Override model_version (changes config_hash, invalidates caches)')
     p.add_argument('--n-train-subsample', type=int, default=None)
     p.add_argument('--save-dir', type=Path, default=None)
     p.add_argument('--run-posterior-predictive', action='store_true')
@@ -1631,6 +1698,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['npe_num_bins'] = args.num_bins
     if args.num_total_simulations is not None:
         kwargs['num_total_simulations'] = args.num_total_simulations
+    if args.model_version is not None:
+        kwargs['model_version'] = args.model_version
     if args.n_train_subsample is not None:
         kwargs['n_train_subsample'] = args.n_train_subsample
     if args.save_dir is not None:
