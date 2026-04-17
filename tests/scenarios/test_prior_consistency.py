@@ -20,6 +20,7 @@ PRIORS_FILES = [
     REPO_ROOT / "parameters" / "pdac_priors.csv",
 ]
 PARAMS_FILE = REPO_ROOT / "parameters" / "parameters_PDAC.m"
+SBML_FILE = REPO_ROOT / "PDAC_model.sbml"
 
 
 def parse_parameters_pdac_values(filepath: Path) -> dict[str, float]:
@@ -39,6 +40,29 @@ def parse_parameters_pdac_values(filepath: Path) -> dict[str, float]:
         except ValueError:
             continue
     return params
+
+
+def parse_sbml_parameter_names(filepath: Path) -> set[str]:
+    """Return the set of SBML <parameter name="..."> names (both top-level
+    and reaction-local). SimBiology writes opaque ``id`` attributes
+    (e.g. ``mw93db...``) and puts the human-readable name on ``name``,
+    so we key on ``name``. These names are what flow into qsp_codegen.py
+    and become the tag set of ``param_all.xml``; any prior row whose name
+    isn't here triggers a ParamNotFoundError on the C++ worker.
+
+    The SBML is parsed as XML so we don't rely on libsbml being available.
+    """
+    import xml.etree.ElementTree as ET
+    tree = ET.parse(filepath)
+    root = tree.getroot()
+    names: set[str] = set()
+    for elem in root.iter():
+        tag = elem.tag.rpartition("}")[2]  # strip namespace
+        if tag == "parameter":
+            n = elem.get("name") or elem.get("id")
+            if n:
+                names.add(n)
+    return names
 
 
 def parse_parameters_pdac_units(filepath: Path) -> dict[str, str]:
@@ -136,6 +160,34 @@ class TestPriorConsistency:
                 f"parameters_PDAC.m defaults (>1% relative error):\n\n"
                 f"{details.to_string(index=False)}\n\n"
                 f"Update either the CSV median or the .m Value to keep them in sync."
+            )
+
+    def test_prior_names_in_sbml(self, priors_df: pd.DataFrame):
+        """Every prior row must correspond to an SBML parameter id.
+
+        The SBML export is what flows into qsp_codegen.py → param_all.xml →
+        the C++ worker. Prior rows whose names aren't in the SBML come from
+        MATLAB-side parameters whose module has been removed (but the decl
+        left in parameters_PDAC.m is dead code and therefore not exported).
+
+        Checking against SBML (not parameters_PDAC.m) is stricter and
+        matches what actually propagates to the simulator.
+        """
+        if not SBML_FILE.exists():
+            pytest.skip(f"SBML not found: {SBML_FILE}")
+
+        sbml_names = parse_sbml_parameter_names(SBML_FILE)
+        orphans = sorted(set(priors_df["name"]) - sbml_names)
+        if orphans:
+            pytest.fail(
+                f"\n{len(orphans)} prior row(s) not present as <parameter id> "
+                f"in {SBML_FILE.name}:\n\n"
+                f"  {orphans[:20]}{'...' if len(orphans) > 20 else ''}\n\n"
+                f"These priors reference MATLAB parameters whose module has "
+                f"been removed from the SimBiology model (the decl in "
+                f"parameters_PDAC.m is dead code, not exported). Either "
+                f"re-add the module + re-export SBML, or drop the rows "
+                f"from pdac_priors.csv."
             )
 
     def test_prior_units_match_parameters_pdac(self, priors_df: pd.DataFrame):

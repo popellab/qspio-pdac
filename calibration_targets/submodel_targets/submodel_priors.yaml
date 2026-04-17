@@ -110,15 +110,6 @@ parameters:
     cv: 0.585306
   source_targets:
   - k_IL2_deg_human_pk_lotze1985
-- name: k_NK_kill
-  marginal:
-    distribution: lognormal
-    mu: 1.71536
-    sigma: 0.658714
-    median: 5.558676
-    cv: 0.73707
-  source_targets:
-  - k_NK_kill_serial_killing_bhat2007
 - name: k_TGFb_sec_myCAF
   marginal:
     distribution: lognormal
@@ -467,17 +458,6 @@ translation_sigma:
       directness: 0.15
       temporal: 0.0
       system: 0.0
-  k_NK_kill_serial_killing_bhat2007:
-    total: 0.8031189202104505
-    breakdown:
-      indication: 0.5
-      species: 0.0
-      quality: 0.1
-      tme: 0.5
-      perturbation: 0.25
-      directness: 0.15
-      temporal: 0.1
-      system: 0.2
   k_TGFb_sec_myCAF_bachem1992:
     total: 0.7826237921249264
     breakdown:
