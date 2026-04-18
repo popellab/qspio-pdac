@@ -207,6 +207,16 @@ class RunConfig:
     # --- output ---
     save_dir: Optional[Path] = None  # auto-derived from scenarios + tier if None
 
+    # --- HPC branch overrides (laptop-side, applied after HPCJobManager
+    # loads credentials.yaml; None = use whatever credentials set) ---
+    # cpp_branch pins the SPQSP_PDAC branch qsp_sim is built from on HPC
+    # (cred default: cpp-sweep-binary-io). tools_branch pins the
+    # qsp-hpc-tools pip install ref (cred default whatever the
+    # @<ref> suffix on package.qsp_hpc_tools_source is). Useful when
+    # the feature branches aren't yet merged to credentials defaults.
+    cpp_branch: Optional[str] = None
+    tools_branch: Optional[str] = None
+
 
 def run_inference(cfg: RunConfig) -> dict:
     """Run the full multi-scenario SBI pipeline for a single config.
@@ -300,6 +310,23 @@ def run_inference(cfg: RunConfig) -> dict:
     Path('cache').mkdir(exist_ok=True)
 
     job_manager = HPCJobManager(verbose=True)
+
+    # Branch overrides applied in-place on the loaded credentials. Same
+    # pattern as scripts/smoke_sbi_hpc.py in qsp-hpc-tools.
+    if cfg.cpp_branch:
+        job_manager.config.cpp_branch = cfg.cpp_branch
+    if cfg.tools_branch:
+        src = job_manager.config.qsp_hpc_tools_source
+        if '.git' in src:
+            head, _sep, _tail = src.partition('.git')
+            job_manager.config.qsp_hpc_tools_source = f'{head}.git@{cfg.tools_branch}'
+        else:
+            job_manager.config.qsp_hpc_tools_source = f'{src}@{cfg.tools_branch}'
+    if cfg.cpp_branch or cfg.tools_branch:
+        print(
+            f'  Overriding refs: cpp_branch={job_manager.config.cpp_branch}, '
+            f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}'
+        )
 
     for scen_name in scenario_names:
         scen_cfg = SCENARIOS[scen_name]
@@ -1673,6 +1700,10 @@ def _build_cli_parser():
     p.add_argument('--n-train-subsample', type=int, default=None)
     p.add_argument('--save-dir', type=Path, default=None)
     p.add_argument('--run-posterior-predictive', action='store_true')
+    p.add_argument('--cpp-branch', type=str, default=None,
+                   help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
+    p.add_argument('--tools-branch', type=str, default=None,
+                   help='qsp-hpc-tools pip ref (overrides the @<ref> suffix of package.qsp_hpc_tools_source)')
     return p
 
 
@@ -1706,6 +1737,10 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['save_dir'] = args.save_dir
     if args.run_posterior_predictive:
         kwargs['run_posterior_predictive'] = True
+    if args.cpp_branch is not None:
+        kwargs['cpp_branch'] = args.cpp_branch
+    if args.tools_branch is not None:
+        kwargs['tools_branch'] = args.tools_branch
     return RunConfig(**kwargs)
 
 
