@@ -216,6 +216,13 @@ class RunConfig:
     # the feature branches aren't yet merged to credentials defaults.
     cpp_branch: Optional[str] = None
     tools_branch: Optional[str] = None
+    # Sims per SLURM array task. None = credentials default (currently
+    # 20). For N=10k runs, 100 is about right: 100 array tasks × ~100s
+    # compute/task works well within Rockfish shared's ~48-concurrent
+    # cap while keeping per-task overhead (venv activate, upload, etc)
+    # amortized. Too small (<20) spends more time on overhead than work;
+    # too large (>500) underfills the partition.
+    cpp_jobs_per_chunk: Optional[int] = None
 
 
 def run_inference(cfg: RunConfig) -> dict:
@@ -327,6 +334,9 @@ def run_inference(cfg: RunConfig) -> dict:
             f'  Overriding refs: cpp_branch={job_manager.config.cpp_branch}, '
             f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}'
         )
+    if cfg.cpp_jobs_per_chunk is not None:
+        job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
+        print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
 
     for scen_name in scenario_names:
         scen_cfg = SCENARIOS[scen_name]
@@ -1704,6 +1714,9 @@ def _build_cli_parser():
                    help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
     p.add_argument('--tools-branch', type=str, default=None,
                    help='qsp-hpc-tools pip ref (overrides the @<ref> suffix of package.qsp_hpc_tools_source)')
+    p.add_argument('--cpp-jobs-per-chunk', type=int, default=None,
+                   help='Sims per SLURM array task (overrides credentials slurm.jobs_per_chunk; '
+                        '100 is a good starting point for N=10k runs)')
     return p
 
 
@@ -1741,6 +1754,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['cpp_branch'] = args.cpp_branch
     if args.tools_branch is not None:
         kwargs['tools_branch'] = args.tools_branch
+    if args.cpp_jobs_per_chunk is not None:
+        kwargs['cpp_jobs_per_chunk'] = args.cpp_jobs_per_chunk
     return RunConfig(**kwargs)
 
 
