@@ -6,31 +6,56 @@
 
 ## What should I extract next?
 
-Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak contraction also appear.
+Ranked by impact (sigma × PRCC × effective-coverage). **#obs** = count of observables where this param is PRCC-significant (informs where to look for constraining data). **S1 eff** = how much submodel inference actually contracted the posterior from the prior; low values mean the existing target is ineffective and the param re-enters the priority list.
 
-| # | Parameter | Type | Sigma | PRCC | Targets | Score | Models |
-|--:|-----------|------|------:|-----:|:-------:|------:|-------:|
-| 1 | `q_nTreg_P_out` | trafficking | 1.20 | #120 | --- | 0.46 | --- |
-| 2 | `k_APC_mat_cDC2` | rate | 0.69 (S2) | #70 | --- | 0.45 | --- |
-| 3 | `K_C_exh` | rate | 0.97 (S2) | #106 | --- | 0.44 | --- |
-| 4 | `k_Treg_act` | activation | 1.00 | #109 | --- | 0.44 | --- |
-| 5 | `k_P1_up_apCAF` | rate | 1.00 | #111 | --- | 0.43 | --- |
-| 6 | `P1_50_apCAF` | EC50 | 1.19 (S2) | #125 | --- | 0.43 | --- |
-| 7 | `k_T_activation_per_APC` | activation | 0.94 (S1) | #26 | 1 | 0.41 | --- |
-| 8 | `k_Cy_Treg_deplete` | rate | 1.00 | #116 | --- | 0.41 | --- |
-| 9 | `N_IL2_CD4` | count | 0.50 | #38 | --- | 0.40 | 6/6 |
-| 10 | `q_nCD8_LN_in` | trafficking | 0.83 (S1) | #8 | 1 | 0.40 | --- |
-| 11 | `k_TGFb_sec_myCAF` | secretion | 0.87 (S1) | #18 | 1 | 0.40 | --- |
-| 12 | `k_apCAF_prolif` | proliferation | 0.87 (S2) | #17 | 1 | 0.40 | --- |
-| 13 | `k_Th_to_Treg` | rate | 0.69 (S2) | #88 | --- | 0.38 | 6/6 |
-| 14 | `K_apCAF_Treg` | rate | 1.20 | #134 | --- | 0.38 | --- |
-| 15 | `d_crit_APC` | biophysical | 0.41 (S2) | #15 | --- | 0.38 | --- |
-| 16 | `k_CD4_death` | death | 0.42 (S2) | #25 | --- | 0.37 | --- |
-| 17 | `k_vas_growth` | rate | 0.82 (S1) | #21 | 1 | 0.37 | --- |
-| 18 | `PDL1_C1_baseline` | rate | 1.00 | #124 | --- | 0.37 | 6/6 |
-| 19 | `k_PDL1_HIF` | rate | 0.70 | #94 | --- | 0.36 | --- |
-| 20 | `TGFb_baseline` | rate | 0.70 | #95 | --- | 0.36 | 6/6 |
-| | *...197 more* | | | | | | |
+### New target — literature extraction
+
+| # | Parameter | Type | Sigma | PRCC | #obs | Targets | Score | Models |
+|--:|-----------|------|------:|-----:|----:|:-------:|------:|-------:|
+| 1 | `q_nTreg_P_out` | trafficking | 1.20 | #120 | 4 | --- | 0.46 | --- |
+| 2 | `k_APC_mat_cDC2` | rate | 0.69 (S2) | #70 | 2 | --- | 0.45 | --- |
+| 3 | `K_C_exh` | rate | 0.97 (S2) | #106 | 6 | --- | 0.44 | --- |
+| 4 | `k_Treg_act` | activation | 1.00 | #109 | 5 | --- | 0.44 | --- |
+| 5 | `k_P1_up_apCAF` | rate | 1.00 | #111 | 5 | --- | 0.43 | --- |
+| 6 | `P1_50_apCAF` | EC50 | 1.19 (S2) | #125 | 7 | --- | 0.43 | --- |
+| 7 | `k_Cy_Treg_deplete` | rate | 1.00 | #116 | 3 | --- | 0.41 | --- |
+| 8 | `N_IL2_CD4` | count | 0.50 | #38 | 8 | --- | 0.40 | 6/6 |
+| 9 | `k_Th_to_Treg` | rate | 0.69 (S2) | #88 | 6 | --- | 0.38 | 6/6 |
+| 10 | `K_apCAF_Treg` | rate | 1.20 | #134 | 2 | --- | 0.38 | --- |
+| 11 | `d_crit_APC` | biophysical | 0.41 (S2) | #15 | 15 | --- | 0.38 | --- |
+| 12 | `k_CD4_death` | death | 0.42 (S2) | #25 | 10 | --- | 0.37 | --- |
+| 13 | `PDL1_C1_baseline` | rate | 1.00 | #124 | 3 | --- | 0.37 | 6/6 |
+| 14 | `k_PDL1_HIF` | rate | 0.70 | #94 | 7 | --- | 0.36 | --- |
+| 15 | `TGFb_baseline` | rate | 0.70 | #95 | 6 | --- | 0.36 | 6/6 |
+| 16 | `N_div_costim` | count | 0.48 (S2) | #50 | 15 | --- | 0.36 | --- |
+| 17 | `k_Th_act` | activation | 0.69 (S2) | #99 | 5 | --- | 0.34 | --- |
+| 18 | `q_NK_P_in` | trafficking | 1.00 | #132 | --- | --- | 0.32 | --- |
+| 19 | `N_div_base` | count | 0.50 | #71 | 14 | --- | 0.32 | --- |
+| 20 | `y_Ag_per_cell` | rate | 1.00 | #135 | 2 | --- | 0.31 | --- |
+| | *...80 more* | | | | | |
+
+### Improve existing — ineffective target (S1 eff < 30%)
+
+These params have at least one submodel target, but stage-1 inference barely moved the posterior. Likely causes: target is wrong, forward-model code is wrong, or the prior needs widening. Extract new data, re-audit existing target, or widen the prior — not the same action as the *new target* list above.
+
+| # | Parameter | Type | Sigma | PRCC | #obs | Targets | S1 eff | Score | Models |
+|--:|-----------|------|------:|-----:|----:|:-------:|-----:|------:|-------:|
+| 1 | `k_CAF_encounter` | rate | 0.95 (S2) | #78 | 13 | 1 | 0% | 0.57 | 1/6 |
+| 2 | `k_CD8_exh_death` | death | 0.77 (S2) | #53 | 6 | 1 | 0% | 0.56 | --- |
+| 3 | `ArgI_50_Treg` | EC50 | 1.00 (S2) | #86 | 7 | 1 | 0% | 0.56 | --- |
+| 4 | `k_cell_clear` | degradation | 0.52 (S2) | #9 | 16 | 1 | 0% | 0.50 | --- |
+| 5 | `n_IL1` | count | 0.61 (S2) | #40 | 13 | 2 | 0% | 0.49 | --- |
+| 6 | `k_myCAF_death` | death | 0.99 (S2) | #59 | 13 | 1 | 0% | 0.49 | 1/6 |
+| 7 | `TGFb_50_IL1R1` | EC50 | 0.70 (S2) | #72 | 12 | 1 | 0% | 0.44 | --- |
+| 8 | `TGFb_50_CAF_act` | EC50 | 0.69 (S2) | #81 | 8 | 4 | 0% | 0.40 | --- |
+| 9 | `k_CD8_death` | death | 0.47 (S2) | #31 | 18 | 1 | 0% | 0.40 | --- |
+| 10 | `rho_Th_max` | fraction | 0.69 (S2) | #84 | 8 | 1 | 0% | 0.40 | --- |
+| 11 | `TGFb_50_APC` | EC50 | 0.65 (S2) | #41 | 12 | 1 | 0% | 0.36 | --- |
+| 12 | `IL10_50_NK` | EC50 | 1.00 (S1) | #129 | 2 | 1 | 0% | 0.34 | --- |
+| 13 | `IL12_50` | EC50 | 0.71 (S1) | #108 | 5 | 1 | 0% | 0.32 | --- |
+| 14 | `TGFb_50` | EC50 | 0.71 (S2) | #90 | 6 | 1 | 0% | 0.27 | --- |
+| 15 | `E_50_Texh` | EC50 | 0.71 (S2) | #122 | 4 | 2 | 0% | 0.27 | 1/6 |
+| | *...30 more* | | | | | |
 
 ### Low-hanging fruit
 
@@ -38,21 +63,21 @@ EC50s → `direct_fit` (Hill curve from dose-response). Secretion rates → `bat
 
 | Parameter | Type | Sigma | PRCC | Units |
 |-----------|------|------:|-----:|-------|
-| `P1_50_apCAF` | EC50 | 1.19 | #125 | molarity |
-| `k_TGFb_sec_myCAF` | secretion | 0.87 | #18 | nanomolarity*liter/(cell*day) |
-| `k_col_myCAF_sec` | secretion | 0.65 | #4 | milligram/(cell*day) |
-| `CXCL12_50_Texcl` | EC50 | 0.64 | #16 | nanomolarity |
-| `k_IL2_sec` | secretion | 0.66 | #30 | nanomole/cell/hour |
-| `k_lac_Csec` | secretion | 0.70 | #117 | micromole/cell/day |
+| `IL1_50` | EC50 | 0.93 | #42 | nanomolarity |
 | `ArgI_50_Treg` | EC50 | 1.00 | #86 | nanomolarity |
+| `k_TGFb_sec_myCAF` | secretion | 0.87 | #18 | nanomolarity*liter/(cell*day) |
+| `TGFb_50_IL1R1` | EC50 | 0.70 | #72 | nanomolarity |
+| `P1_50_apCAF` | EC50 | 1.19 | #125 | molarity |
+| `TGFb_50_CAF_act` | EC50 | 0.69 | #81 | nanomolarity |
+| `k_col_myCAF_sec` | secretion | 0.65 | #4 | milligram/(cell*day) |
+| `TGFb_50_APC` | EC50 | 0.65 | #41 | nanomolarity |
+| `k_IL2_sec` | secretion | 0.66 | #30 | nanomole/cell/hour |
+| `CXCL12_50_Texcl` | EC50 | 0.64 | #16 | nanomolarity |
+| `IL10_50_NK` | EC50 | 1.00 | #129 | nanomolarity |
+| `IL12_50` | EC50 | 0.71 | #108 | picomolarity |
+| `k_lac_Csec` | secretion | 0.70 | #117 | micromole/cell/day |
 | `DAMP_50` | EC50 | 1.00 | #141 | cell/day |
 | `k_TGFb_Msec` | secretion | 0.70 | #118 | nanomole/cell/day |
-| `k_ArgI_sec` | secretion | 0.70 | #123 | nanomole/cell/day |
-| `IL6_50_iCAF` | EC50 | 0.69 | #100 | nanomolarity |
-| `k_IL12_Msec` | secretion | 0.70 | #130 | nanomole/cell/day |
-| `k_IFNg_NK_sec` | secretion | 0.70 | #131 | nanomole/(cell*day) |
-| `k_IL1_sec` | secretion | 0.56 | #39 | nanomole/(cell*day) |
-| `TGFb_50_IL1R1` | EC50 | 0.70 | #72 | nanomolarity |
 
 ### Parameter group gaps
 
