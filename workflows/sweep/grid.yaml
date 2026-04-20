@@ -15,7 +15,7 @@ fixed:
 axes:
   hidden_features: [128, 256, 512]
   num_transforms: [5, 9]
-  n_train_subsample: [25000, 100000]
+  n_train_subsample: [10000, 25000, 50000, 100000]
 
 # Suffix convention for tag names:
 #   h{hidden_features}_t{num_transforms}_s{n_train_subsample_shortened}
