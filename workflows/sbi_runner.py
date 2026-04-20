@@ -482,15 +482,14 @@ def run_inference(cfg: RunConfig) -> dict:
             job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
             print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
 
+        # Phase 1: build all CppSimulators (fast — no HPC calls).
+        sims = {}
         for scen_name in scenario_names:
             scen_cfg = SCENARIOS[scen_name]
-            print(f"\n  --- Scenario: {scen_name} ---")
-            # scenario_yaml: explicit per-scenario override wins; otherwise
-            # convention is f'{SCENARIOS_DIR}/{scen_name}.yaml'.
             scenario_yaml = scen_cfg.get(
                 'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
             )
-            sim = CppSimulator(
+            sims[scen_name] = CppSimulator(
                 priors_csv=PRIORS_CSV,
                 binary_path=CPP_BINARY_PATH,
                 template_xml=CPP_TEMPLATE_XML,
@@ -511,19 +510,39 @@ def run_inference(cfg: RunConfig) -> dict:
                 restriction_threshold=RESTRICTION_THRESHOLD,
                 verbose=True,
             )
-            # CppSimulator's run_hpc handles the full 3-tier cache walk:
-            # local test-stats cache → HPC test stats → HPC sims+derive →
-            # fresh sweep + chained derivation. No QSPResultLoader fast path
-            # needed: the local cache at {pool_dir}/test_stats/{hash}/ is
-            # populated on every successful download.
-            theta_scen, x_scen = sim.run_hpc(NUM_TOTAL_SIMULATIONS)
-            # Prefer the global theta-pool indices stamped on the parquet by
-            # cpp_batch_worker / batch_runner — these are identical across
-            # scenarios for a given draw, so the downstream joint filter can
-            # intersect on sample_index rather than row position. Positional
-            # fallback (np.arange) is only correct when all scenarios happen
-            # to have the same row ordering, which breaks whenever combine
-            # order or per-scenario dropout differs.
+
+        # Phase 2: HPC fan-out. First scenario synchronous to populate the
+        # evolve-to-diagnosis cache (~95% of per-sim cost; shared across
+        # scenarios for the same theta via evolve_cache_root), then
+        # remaining scenarios in parallel threads so they submit sbatch
+        # jobs concurrently and benefit from the warm evolve cache.
+        first_scen = scenario_names[0]
+        rest_scens = scenario_names[1:]
+        run_results = {}  # scen_name -> (theta, x)
+
+        print(f"\n  --- Scenario: {first_scen} (sequential — populates evolve cache) ---")
+        run_results[first_scen] = sims[first_scen].run_hpc(NUM_TOTAL_SIMULATIONS)
+
+        if rest_scens:
+            from concurrent.futures import ThreadPoolExecutor, as_completed
+            print(f"\n  --- Scenarios (parallel, {len(rest_scens)} threads): "
+                  f"{', '.join(rest_scens)} ---")
+            with ThreadPoolExecutor(max_workers=len(rest_scens)) as executor:
+                futures = {
+                    executor.submit(sims[s].run_hpc, NUM_TOTAL_SIMULATIONS): s
+                    for s in rest_scens
+                }
+                for future in as_completed(futures):
+                    s = futures[future]
+                    run_results[s] = future.result()
+                    print(f"  [parallel] {s} complete")
+
+        # Phase 3: post-process (fast, serial). Extract sample_index, load
+        # target_df, replace inf with NaN, and populate scenario_meta in
+        # the canonical scenario_names order.
+        for scen_name in scenario_names:
+            sim = sims[scen_name]
+            theta_scen, x_scen = run_results[scen_name]
             if getattr(sim, 'last_sample_index', None) is not None and len(sim.last_sample_index) == len(theta_scen):
                 sample_index_scen = sim.last_sample_index.astype(np.int64)
             else:
@@ -531,19 +550,17 @@ def run_inference(cfg: RunConfig) -> dict:
                       f"falling back to positional index (cross-scenario alignment "
                       f"may fail)")
                 sample_index_scen = np.arange(len(theta_scen), dtype=np.int64)
-            print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
+            print(f"  {scen_name}: theta {theta_scen.shape}, x {x_scen.shape}")
 
             target_df_scen = pd.read_csv(sim.test_stats_csv)
             obs_names_scen = target_df_scen['test_statistic_id'].tolist()
 
-            # Save summary CSV
             csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
             target_df_scen.to_csv(csv_path, index=False)
 
-            # Replace inf with NaN
             n_inf = np.isinf(x_scen).sum()
             if n_inf > 0:
-                print(f"  Replacing {n_inf} inf values with NaN")
+                print(f"  Replacing {n_inf} inf values with NaN in {scen_name}")
                 x_scen[np.isinf(x_scen)] = np.nan
 
             scenario_meta[scen_name] = {
