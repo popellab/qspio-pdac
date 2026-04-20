@@ -26,6 +26,13 @@ NUM_TOTAL_SIMULATIONS="${NUM_TOTAL_SIMULATIONS:-100000}"
 CPP_BRANCH="${CPP_BRANCH:-cpp-sweep-binary-io}"
 TOOLS_BRANCH="${TOOLS_BRANCH:-cpp-backend-v1}"
 CPP_JOBS_PER_CHUNK="${CPP_JOBS_PER_CHUNK:-400}"
+# Max concurrent ssh multiplexed sessions. OpenSSH server's MaxSessions
+# default is ~10; each run_delta_*.sh makes several ssh calls (upload,
+# sbatch, poll, download), so keep this well below 10.
+MAX_PARALLEL="${MAX_PARALLEL:-6}"
+# Optional: restrict to a space-separated subset of tags (e.g. to re-run
+# only cells that failed previously). Empty = all tags in _tags.txt.
+ONLY_TAGS="${ONLY_TAGS:-}"
 
 DRY_RUN=0
 if [ "${1:-}" = "--dry-run" ]; then
@@ -47,6 +54,17 @@ TAGS=()
 while IFS= read -r line; do
   [ -n "$line" ] && TAGS+=("$line")
 done < "$TAGS_FILE"
+if [ -n "$ONLY_TAGS" ]; then
+  # Filter to the ONLY_TAGS subset (preserve original order).
+  FILTERED=()
+  for tag in "${TAGS[@]}"; do
+    for keep in $ONLY_TAGS; do
+      if [ "$tag" = "$keep" ]; then FILTERED+=("$tag"); break; fi
+    done
+  done
+  TAGS=("${FILTERED[@]}")
+  echo "[sweep] ONLY_TAGS filter: ${#TAGS[@]} cells kept"
+fi
 echo "[sweep] ${#TAGS[@]} cells:" "${TAGS[@]}"
 
 # Shared staging root per cell. sbi_runner writes
@@ -68,17 +86,21 @@ for tag in "${TAGS[@]}"; do
   nt=$(extract "$cfg" num_transforms)
   sub=$(extract "$cfg" n_train_subsample)
   stage_dir="$SWEEP_ROOT/stage/$tag"
-  cmd="$PY -u workflows/sbi_runner.py
-    --cpp-jobs-per-chunk $CPP_JOBS_PER_CHUNK
-    --num-total-simulations $NUM_TOTAL_SIMULATIONS
-    --cpp-branch $CPP_BRANCH --tools-branch $TOOLS_BRANCH
-    --hidden-features $hf --num-transforms $nt
-    --n-train-subsample $sub
+  # Build args as an array so the shell doesn't split/reparse a multi-line
+  # string (which was silently dropping all but the first argv element).
+  args=(
+    -u workflows/sbi_runner.py
+    --cpp-jobs-per-chunk "$CPP_JOBS_PER_CHUNK"
+    --num-total-simulations "$NUM_TOTAL_SIMULATIONS"
+    --cpp-branch "$CPP_BRANCH" --tools-branch "$TOOLS_BRANCH"
+    --hidden-features "$hf" --num-transforms "$nt"
+    --n-train-subsample "$sub"
     --cache-processed-tensors --stage-artifacts-only
-    --save-dir $stage_dir"
+    --save-dir "$stage_dir"
+  )
   echo "[sweep][stage] $tag  (hf=$hf nt=$nt sub=$sub)"
-  if [ "$DRY_RUN" = 1 ]; then echo "  $cmd"; continue; fi
-  eval "$cmd"
+  if [ "$DRY_RUN" = 1 ]; then echo "  $PY ${args[*]}"; continue; fi
+  "$PY" "${args[@]}"
 
   # Override batch_size / max_epochs / num_bins in the staged npe_config.json
   # with the grid-level settings (sbi_runner's defaults are the single-run
@@ -103,10 +125,12 @@ fi
 
 # ==== 2. TRAIN (parallel on Delta) ====
 echo ""
-echo "[sweep] kicking off Delta training jobs (parallel)..."
+echo "[sweep] kicking off Delta training jobs (up to $MAX_PARALLEL parallel)..."
 declare -a TRAIN_PIDS=()
 mkdir -p "$SWEEP_ROOT/logs"
 for tag in "${TAGS[@]}"; do
+  # Semaphore: block until fewer than MAX_PARALLEL children are running.
+  while [ "$(jobs -r -p | wc -l)" -ge "$MAX_PARALLEL" ]; do sleep 2; done
   stage_dir="$SWEEP_ROOT/stage/$tag"
   delta_out="$SWEEP_ROOT/delta_out/$tag"
   log="$SWEEP_ROOT/logs/train_$tag.log"
@@ -126,9 +150,10 @@ fi
 
 # ==== 3. ANALYZE (parallel on Delta + local) ====
 echo ""
-echo "[sweep] kicking off analysis jobs (parallel)..."
+echo "[sweep] kicking off analysis jobs (up to $MAX_PARALLEL parallel)..."
 declare -a ANALYZE_PIDS=()
 for tag in "${TAGS[@]}"; do
+  while [ "$(jobs -r -p | wc -l)" -ge "$MAX_PARALLEL" ]; do sleep 2; done
   cfg="$CONFIGS_DIR/$tag.json"
   hf=$(extract "$cfg" hidden_features)
   nt=$(extract "$cfg" num_transforms)
@@ -141,15 +166,17 @@ for tag in "${TAGS[@]}"; do
     continue
   fi
   echo "[sweep][analyze] $tag -> log=$log"
-  ( $PY -u workflows/sbi_runner.py \
-      --cpp-jobs-per-chunk $CPP_JOBS_PER_CHUNK \
-      --num-total-simulations $NUM_TOTAL_SIMULATIONS \
-      --cpp-branch $CPP_BRANCH --tools-branch $TOOLS_BRANCH \
-      --hidden-features $hf --num-transforms $nt \
-      --n-train-subsample $sub \
+  (
+    "$PY" -u workflows/sbi_runner.py \
+      --cpp-jobs-per-chunk "$CPP_JOBS_PER_CHUNK" \
+      --num-total-simulations "$NUM_TOTAL_SIMULATIONS" \
+      --cpp-branch "$CPP_BRANCH" --tools-branch "$TOOLS_BRANCH" \
+      --hidden-features "$hf" --num-transforms "$nt" \
+      --n-train-subsample "$sub" \
       --cache-processed-tensors \
       --pretrained-dir "$delta_out" --sample-on-delta \
-      --save-dir "$run_dir" ) >"$log" 2>&1 &
+      --save-dir "$run_dir"
+  ) >"$log" 2>&1 &
   ANALYZE_PIDS+=($!)
 done
 echo "[sweep] waiting for ${#ANALYZE_PIDS[@]} analysis jobs..."
