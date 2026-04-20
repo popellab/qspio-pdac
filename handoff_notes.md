@@ -173,35 +173,62 @@ At τ=0.5: accept 54.8% of prior, 94.6% of accepted survive → 0.52 usable per 
 
 Needed sims for 50k usable: baseline 92k → τ=0.5 53k (**43% fewer sims**). Top drivers of failure: `k_stroma_support`, `f_stroma_max`, `k_C1_death`, `k_C1_growth`, `k_vas_growth`, `k_vas_decay`. Expected — all are evolve-to-diagnosis gating.
 
-### Launch attempt and hang — PICK UP HERE
+### Launch attempt died to lid-close — PICK UP HERE
 
-Command:
+Ran the first launch at 2026-04-20 02:45. Local theta-pool generation succeeded (110k × 177 accepted thetas at `cache/sbi_simulations/theta_pools/theta_pool_96eb89c0ae22759b_n110000_restricted.npy`). HPC pool dirs created with restricted config hashes: `d986ecc8`, `3e28df15`, `112b4dbb`, `2c632a12`. qsp_sim binary rebuilt on Rockfish at 02:46:17. Then user closed the laptop lid — ControlMaster to `hpc` died, subsequent SSH calls hung waiting for Duo re-auth, sbatch never submitted. **Not a bug**, just the laptop going to sleep.
+
+The stuck process was killed, all prepared artifacts are intact. Relaunch should pick up instantly because the theta pool + HPC scenarios dirs already exist.
+
+### Step-by-step relaunch
 
 ```
-.venv/bin/python -u workflows/sbi_runner.py \
+# 0. Sanity: ControlMaster to Rockfish alive + keyed, Duo push accepted
+ssh hpc "squeue -u \$USER -o '%.10i %.14j %.8T %.10M' | head -5"
+
+# 1. (Already done this session) Train classifier — skip unless retraining
+#    python workflows/restrict_prior_train.py
+#    → cache/restriction_classifier/{classifier.pkl,metadata.json}, CV AUC 0.989
+
+# 2. LAUNCH the restricted 110k sim job. Use the pdac-build primary venv;
+#    this worktree (sweep/npe-training-grid) has no .venv of its own.
+#    Run from repo root (pdac-build-npe-sweep/).
+/Users/joeleliason/Projects/pdac-build/.venv/bin/python -u workflows/sbi_runner.py \
   --cpp-jobs-per-chunk 400 --num-total-simulations 110000 \
   --cpp-branch cpp-sweep-binary-io \
   --restriction-classifier-dir cache/restriction_classifier \
   --restriction-threshold 0.5 \
   --cache-processed-tensors --stage-artifacts-only \
-  --save-dir figures/sbi_multi/sweep/restricted_stage
+  --save-dir figures/sbi_multi/sweep/restricted_stage \
+  2>&1 | tee figures/sbi_multi/sweep/restricted_stage/sim.log
 ```
 
-Ran at 2026-04-20 02:45. Local theta-pool generation succeeded (110k × 177 accepted thetas saved at `cache/sbi_simulations/theta_pools/theta_pool_96eb89c0ae22759b_n110000_restricted.npy`). HPC pool dirs created with restricted config hashes: `d986ecc8`, `3e28df15`, `112b4dbb`, `2c632a12`. qsp_sim binary rebuilt on Rockfish at 02:46:17. **Then the process hung for ~6.5 hours** — no sbatch was ever submitted (verified via `sacct`, queue empty). Last log line: `✓ qsp_sim binary ready …`. Process at PID 47562 was idle (45s total CPU, no growth) — almost certainly an SSH/ControlMaster nap after the cmake step stalled the subsequent theta-CSV upload.
+Run with `run_in_background: true` + a Monitor on the log filtering for `^  --- Scenario|pool id:|HPC request|No pre-derived|submitting fresh|job_id|Submitted|Joint NaN filter|Saved processed bundle|STAGE-ARTIFACTS|Traceback|refused by peer`.
 
-**I killed the stuck process but left the prepared pool dirs + theta pool file intact.** Next session:
+Expected flow (no changes needed to any code):
 
-1. **Verify ControlMaster to `hpc` is alive**: `ssh -O check hpc` or just `ssh hpc "squeue -u \$USER"` — it may need a fresh Duo push.
-2. **Re-launch the same command.** The classifier-restricted theta pool is cached on disk (`theta_pool_96eb89c0ae22759b_…`) so step-2 prior generation is instant; sbi_runner goes straight to sbatch. The existing HPC pool dirs for the restricted hashes are empty, so a fresh 110k sweep will be submitted for scenario 1 sequentially, scenarios 2-4 in parallel after.
-3. **Expected result**: ~100k joint-valid sims when the dust settles. The processed-tensor bundle at `cache/sbi_processed/...__suball__split2027__s2025.pkl` will be a *different key* from the unrestricted version (because `model_version` hash differs — actually no, only priors-csv hash changes. Hmm, the `_processed_cache_path` key does NOT include classifier identity — **that's a latent bug**; if the user runs with/without restriction at the same `num_total_simulations` and `n_train_subsample=None`, the bundle collides. Fix before next restricted run: add classifier fingerprint to `_processed_cache_path`).
-4. **Then** re-run the sweep grid against the restricted pool to see whether the identified-param count rises beyond 9.
+1. Classifier-restricted theta pool loads from disk cache (instant).
+2. **Scenario 1 (`baseline_no_treatment`) runs sbatch synchronously** on Rockfish (~275 array tasks × ~400 sims each → 110k sims total). Populates the `evolve_cache` on HPC as it runs.
+3. **Scenarios 2-4 (`clinical_progression`, `gvax_neoadjuvant_zheng2022`, `gvax_nivo_neoadjuvant_zheng2022`) launch in parallel** via `ThreadPoolExecutor` after scenario 1 completes. They submit their own sbatch arrays concurrently. Should hit the warm evolve cache so each per-sim is ~20× faster.
+4. After all 4 scenarios download: joint NaN filter → ~100k survivors.
+5. Processed bundle written to `cache/sbi_processed/..._restr2adbb9b075.pkl` (restriction-classifier-keyed — fixed 2026-04-20; see `_processed_cache_path` in `sbi_runner.py`).
+6. Staged artifacts written to `figures/sbi_multi/sweep/restricted_stage/artifacts/`.
+7. Script exits (stage-artifacts-only).
 
-### Known open issues / next-session TODO
+Wall time estimate: ~2-4 hours for the HPC sims + ~5 min for download + processing. Dominated by scenario 1.
 
-- **`cache_processed_tensors` key collision risk** (above). Before re-launching, patch `_processed_cache_path` in `workflows/sbi_runner.py` to include classifier dir + threshold in the filename key.
-- **Carry-over from unrestricted pool** — user asked, we decided against (Option 1 in discussion). The 54k existing valid sims are "wasted" by doing a fresh 100k restricted pool. If HPC cost becomes a concern, revisit Option 2 (multi-pool support in sbi_runner) — ~60-80 lines.
-- **Delta sweep scripts carry pre-existing debt**: 24-cell sweep runs but the driver is best-effort against MaxSessions. Monitor stage transitions + retry with `ONLY_TAGS` if jobs fail.
-- **sbi-based truncated SNPE** — the more sophisticated path (sequential rounds + restriction) is out of scope for this session but is the logical next step once single-round restricted gets us past 9 identified.
+### After the sims finish — sweep against the restricted pool
+
+The existing `run_sweep.sh` driver doesn't know about the classifier. Two options:
+
+- **Option A (quick)**: add `--restriction-classifier-dir cache/restriction_classifier --restriction-threshold 0.5` to both sbi_runner invocations in `workflows/sweep/run_sweep.sh` (the stage call at L56 and the analyze call at L127). Regenerate `workflows/sweep/configs/*.json` if the grid needs updating, otherwise reuse the 24-cell grid. Run with throttle: `MAX_PARALLEL=6 PY=/…/.venv/bin/python bash workflows/sweep/run_sweep.sh`.
+- **Option B (cleaner)**: add a `restriction_classifier_dir` field to `grid.yaml`, have `generate_configs.py` emit it into the per-cell JSONs, and have `run_sweep.sh` read it out. ~20 line change across three files, but the grid spec becomes self-describing.
+
+Either way, after the sweep completes, `sweep_by_param.csv` / `sweep_summary.csv` will show the identified-param distribution at the new effective training size of ~95k (up from 48k). If the 9-param ceiling rises, parameter identifiability really was data-starved. If it doesn't rise, the true bottleneck is observation degeneracy (same obs signature → different thetas) and next move is more / better observables or sequential SNPE.
+
+### Known open issues / future work
+
+- **Carry-over from unrestricted pool** — we decided against (the 54k existing valid sims are "wasted" by doing a fresh 100k restricted pool). If HPC cost matters, revisit Option 2 from the session (multi-pool support in sbi_runner) — ~60-80 lines in step 2 to concat two pools per scenario.
+- **sbi-based truncated SNPE** — sequential rounds + restriction is the principled next step once we see what the single-round restricted gains. `workflows/sequential_sbi_workflow.py` is the existing skeleton.
 
 ### File map
 

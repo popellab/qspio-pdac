@@ -104,17 +104,30 @@ def _processed_cache_path(cfg) -> Path:
     """Path of the processed-tensors cache bundle for the given config.
 
     Keyed by the fields that determine the step-2 output: model version,
-    scenarios, PRCC tier, train-subsample, and both seeds that affect theta
-    draws and the train/test split. A change to any of these invalidates the
-    cache. Priors CSV content is intentionally NOT hashed here — use
-    ``model_version`` to bump.
+    scenarios, PRCC tier, train-subsample, both seeds that affect theta
+    draws and the train/test split, AND the restriction classifier
+    fingerprint when set (so restricted + unrestricted bundles don't
+    collide at the same n_train_subsample). Priors CSV content is
+    intentionally NOT hashed here — use ``model_version`` to bump.
     """
     scen_key = '-'.join(sorted(cfg.scenarios.keys()))
     tier_key = str(cfg.prcc_tier) if cfg.prcc_tier is not None else 'none'
     sub_key = str(cfg.n_train_subsample) if cfg.n_train_subsample else 'all'
+    if cfg.restriction_classifier_dir is not None:
+        import hashlib
+        cdir = Path(cfg.restriction_classifier_dir)
+        h = hashlib.sha256()
+        for fname in ('classifier.pkl', 'metadata.json'):
+            f = cdir / fname
+            if f.exists():
+                h.update(f.read_bytes())
+        h.update(f"|tau={cfg.restriction_threshold:.6f}".encode())
+        restrict_key = f"__restr{h.hexdigest()[:10]}"
+    else:
+        restrict_key = ""
     tag = (
         f"{cfg.model_version}__{scen_key}__tier{tier_key}__sub{sub_key}"
-        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}"
+        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}{restrict_key}"
     )
     return Path('cache/sbi_processed') / f"{tag}.pkl"
 
@@ -506,6 +519,10 @@ def run_inference(cfg: RunConfig) -> dict:
                 t_end_days=CPP_T_END_DAYS,
                 dt_days=CPP_DT_DAYS,
                 seed=SEED,
+                # Size the theta pool to the request — CppSimulator defaults
+                # to 100k which mis-matches any NUM_TOTAL_SIMULATIONS > 100k
+                # and blows up inside theta_for_indices with IndexError.
+                theta_pool_size=max(NUM_TOTAL_SIMULATIONS, 100_000),
                 restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
                 restriction_threshold=RESTRICTION_THRESHOLD,
                 verbose=True,
