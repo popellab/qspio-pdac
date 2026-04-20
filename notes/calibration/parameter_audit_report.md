@@ -10,26 +10,26 @@ Ranked by impact (PRCC sensitivity x uncertainty). Covered params with weak cont
 
 | # | Parameter | Type | Sigma | PRCC | Targets | Score | Models |
 |--:|-----------|------|------:|-----:|:-------:|------:|-------:|
-| 1 | `k_cell_clear` | degradation | 1.01 (post) | #9 | 1 | 0.49 | --- |
-| 2 | `k_apCAF_death` | death | 1.15 (post) | #80 | --- | 0.48 | --- |
-| 3 | `d_crit_APC` | biophysical | 0.50 | #15 | --- | 0.46 | --- |
-| 4 | `q_nTreg_P_out` | trafficking | 1.20 | #120 | --- | 0.46 | --- |
-| 5 | `K_C_exh` | rate | 1.00 | #106 | --- | 0.46 | --- |
-| 6 | `k_APC_mat_cDC2` | rate | 0.70 | #70 | --- | 0.45 | --- |
-| 7 | `k_Treg_act` | activation | 1.00 | #109 | --- | 0.44 | --- |
-| 8 | `k_CD4_death` | death | 0.50 | #25 | --- | 0.44 | --- |
-| 9 | `k_apCAF_prolif` | proliferation | 0.95 (post) | #17 | 1 | 0.44 | --- |
-| 10 | `k_iCAF_death` | death | 1.16 (post) | #91 | --- | 0.44 | --- |
-| 11 | `P1_50_apCAF` | EC50 | 1.20 | #125 | --- | 0.43 | --- |
-| 12 | `k_P1_up_apCAF` | rate | 1.00 | #111 | --- | 0.43 | --- |
-| 13 | `k_T_activation_per_APC` | activation | 0.94 (post) | #26 | 1 | 0.41 | --- |
-| 14 | `k_Cy_Treg_deplete` | rate | 1.00 | #116 | --- | 0.41 | --- |
-| 15 | `N_IL2_CD4` | count | 0.50 | #38 | --- | 0.40 | 6/6 |
-| 16 | `q_nCD8_LN_in` | trafficking | 0.83 (post) | #8 | 1 | 0.40 | --- |
-| 17 | `k_TGFb_sec_myCAF` | secretion | 0.87 (post) | #18 | 1 | 0.40 | --- |
-| 18 | `k_Th_to_Treg` | rate | 0.70 | #88 | --- | 0.39 | 6/6 |
-| 19 | `K_apCAF_Treg` | rate | 1.20 | #134 | --- | 0.38 | --- |
-| 20 | `N_div_costim` | count | 0.50 | #50 | --- | 0.37 | --- |
+| 1 | `q_nTreg_P_out` | trafficking | 1.20 | #120 | --- | 0.46 | --- |
+| 2 | `k_APC_mat_cDC2` | rate | 0.69 (S2) | #70 | --- | 0.45 | --- |
+| 3 | `K_C_exh` | rate | 0.97 (S2) | #106 | --- | 0.44 | --- |
+| 4 | `k_Treg_act` | activation | 1.00 | #109 | --- | 0.44 | --- |
+| 5 | `k_P1_up_apCAF` | rate | 1.00 | #111 | --- | 0.43 | --- |
+| 6 | `P1_50_apCAF` | EC50 | 1.19 (S2) | #125 | --- | 0.43 | --- |
+| 7 | `k_T_activation_per_APC` | activation | 0.94 (S1) | #26 | 1 | 0.41 | --- |
+| 8 | `k_Cy_Treg_deplete` | rate | 1.00 | #116 | --- | 0.41 | --- |
+| 9 | `N_IL2_CD4` | count | 0.50 | #38 | --- | 0.40 | 6/6 |
+| 10 | `q_nCD8_LN_in` | trafficking | 0.83 (S1) | #8 | 1 | 0.40 | --- |
+| 11 | `k_TGFb_sec_myCAF` | secretion | 0.87 (S1) | #18 | 1 | 0.40 | --- |
+| 12 | `k_apCAF_prolif` | proliferation | 0.87 (S2) | #17 | 1 | 0.40 | --- |
+| 13 | `k_Th_to_Treg` | rate | 0.69 (S2) | #88 | --- | 0.38 | 6/6 |
+| 14 | `K_apCAF_Treg` | rate | 1.20 | #134 | --- | 0.38 | --- |
+| 15 | `d_crit_APC` | biophysical | 0.41 (S2) | #15 | --- | 0.38 | --- |
+| 16 | `k_CD4_death` | death | 0.42 (S2) | #25 | --- | 0.37 | --- |
+| 17 | `k_vas_growth` | rate | 0.82 (S1) | #21 | 1 | 0.37 | --- |
+| 18 | `PDL1_C1_baseline` | rate | 1.00 | #124 | --- | 0.37 | 6/6 |
+| 19 | `k_PDL1_HIF` | rate | 0.70 | #94 | --- | 0.36 | --- |
+| 20 | `TGFb_baseline` | rate | 0.70 | #95 | --- | 0.36 | 6/6 |
 | | *...197 more* | | | | | | |
 
 ### Low-hanging fruit
@@ -38,21 +38,21 @@ EC50s → `direct_fit` (Hill curve from dose-response). Secretion rates → `bat
 
 | Parameter | Type | Sigma | PRCC | Units |
 |-----------|------|------:|-----:|-------|
-| `P1_50_apCAF` | EC50 | 1.20 | #125 | molarity |
+| `P1_50_apCAF` | EC50 | 1.19 | #125 | molarity |
 | `k_TGFb_sec_myCAF` | secretion | 0.87 | #18 | nanomolarity*liter/(cell*day) |
 | `k_col_myCAF_sec` | secretion | 0.65 | #4 | milligram/(cell*day) |
 | `CXCL12_50_Texcl` | EC50 | 0.64 | #16 | nanomolarity |
-| `IL6_50_iCAF` | EC50 | 0.84 | #100 | nanomolarity |
-| `ArgI_50_Treg` | EC50 | 1.02 | #86 | nanomolarity |
 | `k_IL2_sec` | secretion | 0.66 | #30 | nanomole/cell/hour |
 | `k_lac_Csec` | secretion | 0.70 | #117 | micromole/cell/day |
+| `ArgI_50_Treg` | EC50 | 1.00 | #86 | nanomolarity |
 | `DAMP_50` | EC50 | 1.00 | #141 | cell/day |
 | `k_TGFb_Msec` | secretion | 0.70 | #118 | nanomole/cell/day |
 | `k_ArgI_sec` | secretion | 0.70 | #123 | nanomole/cell/day |
-| `TGFb_50_IL1R1` | EC50 | 0.80 | #72 | nanomolarity |
-| `TGFb_50_APC` | EC50 | 0.88 | #41 | nanomolarity |
+| `IL6_50_iCAF` | EC50 | 0.69 | #100 | nanomolarity |
 | `k_IL12_Msec` | secretion | 0.70 | #130 | nanomole/cell/day |
 | `k_IFNg_NK_sec` | secretion | 0.70 | #131 | nanomole/(cell*day) |
+| `k_IL1_sec` | secretion | 0.56 | #39 | nanomole/(cell*day) |
+| `TGFb_50_IL1R1` | EC50 | 0.70 | #72 | nanomolarity |
 
 ### Parameter group gaps
 
