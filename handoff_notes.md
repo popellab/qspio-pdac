@@ -94,13 +94,44 @@ Known friction for a real sweep, fix before running many configs:
 
 ---
 
-## Next session: set up NPE training-settings sweep
+## NPE training-settings sweep — implemented 2026-04-19
 
-User wants to sweep over NPE training knobs using the Delta train + sample-on-delta pipeline above. The minimal sketch is in the "Grid of training settings" section; before coding, decide:
+Lives in `workflows/sweep/`:
 
-1. **Quick path vs. proper path** — quick = just `sweep.sh` per the sketch (~10 min to wire up, ~8–12 min wall per config serially, Duo re-auths if ControlMaster dies). Proper = also fix the four friction items above: dedicated `figures/sbi_multi/sweep/configs/` dir so configs don't race the step-4 write, cached post-copula `theta_{train,test}.pt`/`x_{train,test}.pt` to skip ~3–4 min sim rehydration, parallel sbatch fan-out, and run inside tmux on Delta to dodge Duo. Proper path is worth it if grid is more than ~5 configs.
-2. **Grid size** — how many configs total?
-3. **Which knobs** — `hidden_features`, `num_transforms`, `num_bins`, `batch_size`, `max_epochs`, or a subset? Full cartesian or a hand-picked list?
-4. **Success metric for collation** — the sketch uses `median_r2_global`, `median_contraction_local`, `n_miscal_local` from `run_metrics.json`. Any others to surface?
+| file | role |
+|---|---|
+| `grid.yaml` | 3-axis spec: `hidden_features` × `num_transforms` × `n_train_subsample`. 12 cells total. |
+| `generate_configs.py` | Expands `grid.yaml` → `configs/{h{hf}_t{nt}_s{sub}}.json` + `configs/_tags.txt`. |
+| `run_sweep.sh` | Full driver: serial stage → parallel train → parallel analyze → collate. |
+| `collate_sweep.py` | Reads per-cell `local_calibration.csv` + `run_metrics.json` → `sweep_by_param.csv` (long form) + `sweep_summary.csv` (per-cell aggregates, gain/loss vs reference cell). |
 
-Recommendation: if grid > 5 configs, do at minimum the dedicated-config-dir fix (trivial) + the post-copula tensor cache (one new flag on `sbi_runner.py`, saves ~3 min × N configs) before the first sweep. Parallel fan-out and tmux are worth it for grids > 10.
+Three new `sbi_runner.py` flags built for the sweep:
+
+- `--cache-processed-tensors` — caches post-step-2 state (train/test tensors, copula quantiles, target_df, …) to `cache/sbi_processed/{key}.pkl`. Key = `{model_version}__{scenarios}__tier{n}__sub{N}__split{n}__s{n}`. Second hit = ~10s instead of 3–4 min. **Incompatible with** `--run-posterior-predictive` or `misspec_detection_mode` (scenario_meta['simulator'] isn't cached).
+- `--stage-artifacts-only` — runs through step 2 + artifact writing, then exits. Used by the sweep driver so Delta does the actual training.
+- (Already existed) `--pretrained-dir`, `--sample-on-delta`.
+
+Artifact-writing moved to end of step 2 (was after training) so `--stage-artifacts-only` can skip everything after.
+
+Per-param metrics in `local_calibration.csv` now include `zscore_mean_local`, `zscore_std_local`, `coverage95_local`, `post_sd_log_local` — from `qsp_inference.inference.compute_per_param_calibration` (added on `qsp-inference` branch `npe/per-param-calibration`, 4 pytest cases).
+
+`run_delta_training.sh` now honors `ARTIFACTS` / `LOCAL_OUT` env vars so parallel cells don't race on `figures/sbi_multi/artifacts/`.
+
+### Running the sweep
+
+1. Merge `qsp-inference` `npe/per-param-calibration` → main and reinstall locally + rsync + reinstall on Delta.
+2. `workflows/sweep/generate_configs.py` (already run — regenerate if grid changes).
+3. `PY=/path/to/venv/bin/python bash workflows/sweep/run_sweep.sh`
+4. Outputs in `figures/sbi_multi/sweep/`:
+   - `runs/{tag}/` per cell (local_calibration.csv, recovery.png, posterior_samples.csv, …)
+   - `delta_out/{tag}/` per cell (density_estimator.pt, learning_curve.csv, metrics.json)
+   - `logs/train_{tag}.log`, `logs/analyze_{tag}.log`
+   - `sweep_by_param.csv`, `sweep_summary.csv` (top-level)
+
+Stage is serial (shares the processed-tensor cache — 2 unique keys across 12 cells, first hit ~4 min, rest cache-free). Train + analyze run 12 concurrent `run_delta_training.sh` / `sbi_runner` invocations; SLURM queues them; ControlMaster keeps SSH warm.
+
+### Collation primary columns (`sweep_by_param.csv`)
+
+`cell_tag, hidden_features, num_transforms, n_train_subsample, parameter, r2_global, r2_local, contraction_global, contraction_local, ks_pval_global, ks_pval_local, zscore_mean_local, zscore_std_local, coverage95_local, post_sd_log_local, is_miscal_local, is_identified_local`
+
+Per-cell summary carries `n_identified_local`, `n_calibrated_local`, plus `n_newly_identified_vs_ref` / `n_lost_identified_vs_ref` / `n_newly_calibrated_vs_ref` / `n_broke_calibration_vs_ref` / `n_contraction_gain_0p1_vs_ref` computed against `ref_tag` (default: first row of `_tags.txt`, i.e. smallest cell).
