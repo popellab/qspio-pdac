@@ -1,0 +1,65 @@
+#!/usr/bin/env python
+"""Train and persist the restriction classifier used to reject evolve-to-diagnosis
+failures before simulation.
+
+Loads (theta, valid_mask) from the 4 scenario test_stats parquets, fits the
+classifier via qsp_inference.inference.train_restriction_classifier, saves to
+``cache/restriction_classifier/``.
+"""
+from __future__ import annotations
+
+import glob
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from qsp_inference.inference import train_restriction_classifier
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT_DIR = ROOT / "cache" / "restriction_classifier"
+
+POOLS = {
+    "baseline_no_treatment":          "cache/sbi_simulations/multi_scenario_v4_all_scenarios_9cfdff18_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "clinical_progression":           "cache/sbi_simulations/multi_scenario_v4_all_scenarios_03246360_clinical_progression/test_stats/*/test_stats.parquet",
+    "gvax_neoadjuvant_zheng2022":     "cache/sbi_simulations/multi_scenario_v4_all_scenarios_4fb91adf_gvax_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
+    "gvax_nivo_neoadjuvant_zheng2022":"cache/sbi_simulations/multi_scenario_v4_all_scenarios_4dae3a3e_gvax_nivo_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
+}
+
+
+def load_theta_and_valid_mask():
+    theta = None
+    valid = None
+    names = None
+    for scen, pattern in POOLS.items():
+        paths = glob.glob(str(ROOT / pattern))
+        df = pd.read_parquet(paths[0]).sort_values("sample_index").reset_index(drop=True)
+        param_cols = [c for c in df.columns if c.startswith("param:")]
+        x_cols = [c for c in df.columns if c != "sample_index" and not c.startswith("param:")]
+        if theta is None:
+            theta = df[param_cols].to_numpy()
+            names = [c[len("param:"):] for c in param_cols]
+        v = np.all(np.isfinite(df[x_cols].to_numpy()), axis=1)
+        valid = v if valid is None else (valid & v)
+    return theta, valid, names
+
+
+def main() -> None:
+    theta, valid, names = load_theta_and_valid_mask()
+    print(f"Pool: {theta.shape[0]} theta × {theta.shape[1]} params")
+    print(f"Joint survival: {valid.sum()}/{len(valid)} ({valid.mean():.1%})")
+
+    clf = train_restriction_classifier(
+        theta=theta, valid_mask=valid, feature_order=names,
+        input_transform="log", default_threshold=0.5, cv_folds=5,
+    )
+    print(f"5-fold CV AUC: {clf.cv_auc:.4f}")
+    print(f"In-sample AUC: {clf.in_sample_auc:.4f}")
+    print(f"Threshold curve: {clf.threshold_curve}")
+
+    clf.save(OUT_DIR)
+    print(f"\nSaved to {OUT_DIR}/")
+
+
+if __name__ == "__main__":
+    main()

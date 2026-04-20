@@ -281,6 +281,15 @@ class RunConfig:
     cpp_t_end_days: float = 1.0
     cpp_dt_days: float = 0.5
 
+    # --- Classifier-based prior restriction ---
+    # Path to a RestrictionClassifier serialization dir (classifier.pkl +
+    # metadata.json). When set, the theta pool is rejection-sampled against
+    # the classifier so only thetas with p(valid) >= restriction_threshold
+    # are drawn. Produced by workflows/restrict_prior_train.py. Yields a
+    # different pool cache key → does NOT collide with unrestricted pools.
+    restriction_classifier_dir: Optional[str] = None
+    restriction_threshold: float = 0.5
+
     # --- PRCC tiers ---
     prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
     tier_cutoffs: dict = field(default_factory=lambda: dict(DEFAULT_TIER_CUTOFFS))
@@ -363,6 +372,8 @@ def run_inference(cfg: RunConfig) -> dict:
     CPP_HEALTHY_STATE_YAML = cfg.cpp_healthy_state_yaml
     CPP_T_END_DAYS = cfg.cpp_t_end_days
     CPP_DT_DAYS = cfg.cpp_dt_days
+    RESTRICTION_CLASSIFIER_DIR = cfg.restriction_classifier_dir
+    RESTRICTION_THRESHOLD = cfg.restriction_threshold
     # Global seed for full reproducibility (NPE training, posterior sampling, etc.)
     torch.manual_seed(SEED)
     np.random.seed(SEED)
@@ -496,6 +507,8 @@ def run_inference(cfg: RunConfig) -> dict:
                 t_end_days=CPP_T_END_DAYS,
                 dt_days=CPP_DT_DAYS,
                 seed=SEED,
+                restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
+                restriction_threshold=RESTRICTION_THRESHOLD,
                 verbose=True,
             )
             # CppSimulator's run_hpc handles the full 3-tier cache walk:
@@ -2039,6 +2052,14 @@ def _build_cli_parser():
                    help='Stop after step 2 + artifact write (theta_train.pt, '
                         'x_train.pt, npe_config.json, etc.). Skips training + '
                         'diagnostics. Intended for sweep drivers that train on Delta.')
+    p.add_argument('--restriction-classifier-dir', type=str, default=None,
+                   help='Path to a RestrictionClassifier dir (classifier.pkl + '
+                        'metadata.json) produced by workflows/restrict_prior_train.py. '
+                        'When set, the theta pool is rejection-sampled against the '
+                        'classifier (new pool cache key — does not overwrite the '
+                        'unrestricted pool).')
+    p.add_argument('--restriction-threshold', type=float, default=None,
+                   help='p(valid) threshold for classifier acceptance (default 0.5).')
     return p
 
 
@@ -2086,6 +2107,10 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['cache_processed_tensors'] = True
     if args.stage_artifacts_only:
         kwargs['stage_artifacts_only'] = True
+    if args.restriction_classifier_dir is not None:
+        kwargs['restriction_classifier_dir'] = args.restriction_classifier_dir
+    if args.restriction_threshold is not None:
+        kwargs['restriction_threshold'] = args.restriction_threshold
     return RunConfig(**kwargs)
 
 
