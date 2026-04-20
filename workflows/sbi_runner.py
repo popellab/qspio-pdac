@@ -245,6 +245,10 @@ class RunConfig:
     # with misspec_detection_mode and run_posterior_predictive (those
     # paths need scenario_meta['simulator'] which isn't cached).
     cache_processed_tensors: bool = False
+    # If True, stop after step 2 + artifact writing; skip training, diagnostics,
+    # posterior sampling, etc. Intended for the sweep driver to stage
+    # artifacts for Delta GPU training. Exits with a small metrics dict.
+    stage_artifacts_only: bool = False
 
     # --- model + priors ---
     model_version: str = 'multi_scenario_v4_all_scenarios'
@@ -347,6 +351,7 @@ def run_inference(cfg: RunConfig) -> dict:
     PRETRAINED_DIR = cfg.pretrained_dir
     SAMPLE_ON_DELTA = cfg.sample_on_delta
     CACHE_PROCESSED_TENSORS = cfg.cache_processed_tensors
+    STAGE_ARTIFACTS_ONLY = cfg.stage_artifacts_only
     SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
     N_TRAIN_SUBSAMPLE = cfg.n_train_subsample
     # C++ backend config
@@ -829,6 +834,41 @@ def run_inference(cfg: RunConfig) -> dict:
     print(f"  Train: theta {theta_train.shape}, x {x_train.shape}")
     print(f"  Test:  theta {theta_test.shape}, x {x_test.shape}")
 
+    # --- Write training artifacts early (enables --stage-artifacts-only and
+    # Delta GPU training before the local process moves on to steps 3-7). ---
+    artifacts_dir = SAVE_DIR / 'artifacts'
+    artifacts_dir.mkdir(exist_ok=True)
+    torch.save(theta_train, artifacts_dir / 'theta_train.pt')
+    torch.save(x_train, artifacts_dir / 'x_train.pt')
+    np.save(artifacts_dir / 'obs_transformed.npy', obs_diag_transformed)
+    with open(artifacts_dir / 'observable_names.json', 'w') as _f:
+        json.dump(observable_names, _f)
+    with open(artifacts_dir / 'param_names.json', 'w') as _f:
+        json.dump(param_names, _f)
+    with open(artifacts_dir / 'npe_config.json', 'w') as _f:
+        json.dump({
+            'hidden_features': NPE_HIDDEN_FEATURES,
+            'num_transforms': NPE_NUM_TRANSFORMS,
+            'num_bins': NPE_NUM_BINS,
+            'batch_size': NPE_TRAINING_BATCH_SIZE,
+            'max_epochs': NPE_MAX_EPOCHS,
+        }, _f)
+    print(f"  Saved training artifacts to {artifacts_dir}/")
+
+    if STAGE_ARTIFACTS_ONLY:
+        print("\n" + "=" * 80)
+        print("STAGE-ARTIFACTS-ONLY: exiting after step 2 (training + diagnostics skipped)")
+        print("=" * 80)
+        return {
+            'save_dir': str(SAVE_DIR),
+            'artifacts_dir': str(artifacts_dir),
+            'n_train': int(theta_train.shape[0]),
+            'n_test': int(theta_test.shape[0]),
+            'n_params': num_params,
+            'n_observables': num_observables,
+            'stage_artifacts_only': True,
+        }
+
     # ============================================================================
     # 3. PRIOR PREDICTIVE CHECK (quick sanity gate)
     # ============================================================================
@@ -996,25 +1036,8 @@ def run_inference(cfg: RunConfig) -> dict:
     fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
     plt.close(fig_lc)
 
-    # Save training artifacts for downstream OBED workflow
-    artifacts_dir = SAVE_DIR / 'artifacts'
-    artifacts_dir.mkdir(exist_ok=True)
-    torch.save(theta_train, artifacts_dir / 'theta_train.pt')
-    torch.save(x_train, artifacts_dir / 'x_train.pt')
-    np.save(artifacts_dir / 'obs_transformed.npy', obs_diag_transformed)
-    with open(artifacts_dir / 'observable_names.json', 'w') as _f:
-        json.dump(observable_names, _f)
-    with open(artifacts_dir / 'param_names.json', 'w') as _f:
-        json.dump(param_names, _f)
-    with open(artifacts_dir / 'npe_config.json', 'w') as _f:
-        json.dump({
-            'hidden_features': NPE_HIDDEN_FEATURES,
-            'num_transforms': NPE_NUM_TRANSFORMS,
-            'num_bins': NPE_NUM_BINS,
-            'batch_size': NPE_TRAINING_BATCH_SIZE,
-            'max_epochs': NPE_MAX_EPOCHS,
-        }, _f)
-    print(f"  Saved training artifacts to {artifacts_dir}/")
+    # Artifacts were already written before training (moved to end of step 2
+    # so the staging path can invoke --stage-artifacts-only without training).
 
     if SAMPLE_ON_DELTA:
         if PRETRAINED_DIR is None:
@@ -2012,6 +2035,10 @@ def _build_cli_parser():
                    help='Cache post-step-2 processed tensors to cache/sbi_processed/ '
                         'so subsequent runs skip ~3-4 min sim rehydration. Incompatible '
                         'with --run-posterior-predictive or misspec_detection_mode.')
+    p.add_argument('--stage-artifacts-only', action='store_true',
+                   help='Stop after step 2 + artifact write (theta_train.pt, '
+                        'x_train.pt, npe_config.json, etc.). Skips training + '
+                        'diagnostics. Intended for sweep drivers that train on Delta.')
     return p
 
 
@@ -2057,6 +2084,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['sample_on_delta'] = True
     if args.cache_processed_tensors:
         kwargs['cache_processed_tensors'] = True
+    if args.stage_artifacts_only:
+        kwargs['stage_artifacts_only'] = True
     return RunConfig(**kwargs)
 
 

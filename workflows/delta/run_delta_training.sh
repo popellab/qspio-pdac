@@ -7,8 +7,10 @@ set -euo pipefail
 
 TAG="${1:-$(date +%Y%m%d_%H%M%S)}"
 REMOTE="delta"
-ARTIFACTS="figures/sbi_multi/artifacts"
-LOCAL_OUT="figures/sbi_multi/delta_out/${TAG}"
+# ARTIFACTS / LOCAL_OUT default to the single-run layout; sweep driver can
+# override them per-cell (via env vars) to avoid races.
+ARTIFACTS="${ARTIFACTS:-figures/sbi_multi/artifacts}"
+LOCAL_OUT="${LOCAL_OUT:-figures/sbi_multi/delta_out/${TAG}}"
 REMOTE_BASE="sbi_runs/${TAG}"
 
 for f in theta_train.pt x_train.pt npe_config.json; do
