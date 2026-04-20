@@ -22,6 +22,7 @@ Usage:
 """
 
 import json
+import threading
 import time
 from pathlib import Path
 import numpy as np
@@ -37,6 +38,7 @@ from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
 from qsp_inference.inference import (
     get_observed_data,
+    compute_per_param_calibration,
     convert_posterior_samples_to_original_space,
     plot_posterior_vs_prior_marginals,
     sbi_recovery,
@@ -98,6 +100,76 @@ def participation_ratio(X):
     k_eff = float(np.sum(eigenvalues)**2 / np.sum(eigenvalues**2))
     return k_eff, eigenvalues
 
+def _processed_cache_path(cfg) -> Path:
+    """Path of the processed-tensors cache bundle for the given config.
+
+    Keyed by the fields that determine the step-2 output: model version,
+    scenarios, PRCC tier, train-subsample, and both seeds that affect theta
+    draws and the train/test split. A change to any of these invalidates the
+    cache. Priors CSV content is intentionally NOT hashed here — use
+    ``model_version`` to bump.
+    """
+    scen_key = '-'.join(sorted(cfg.scenarios.keys()))
+    tier_key = str(cfg.prcc_tier) if cfg.prcc_tier is not None else 'none'
+    sub_key = str(cfg.n_train_subsample) if cfg.n_train_subsample else 'all'
+    tag = (
+        f"{cfg.model_version}__{scen_key}__tier{tier_key}__sub{sub_key}"
+        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}"
+    )
+    return Path('cache/sbi_processed') / f"{tag}.pkl"
+
+
+def _save_processed_bundle(path: Path, state: dict) -> None:
+    import pickle
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, 'wb') as f:
+        pickle.dump(state, f)
+
+
+def _load_processed_bundle(path: Path) -> dict:
+    import pickle
+    with open(path, 'rb') as f:
+        return pickle.load(f)
+
+
+def _analyze_on_delta(inputs: dict, stage_dir: Path, tag: str) -> Path:
+    """Run NPE evaluation + posterior analysis (steps 5/5b/6) fully on Delta.
+
+    `inputs` is a dict of file-name → payload:
+      - '*.pt'   → torch.Tensor
+      - '*.npy'  → np.ndarray
+      - '*.json' → jsonable object
+      - '*.csv'  → source Path (file is copied)
+      - other files → source Path (copied)
+
+    Writes the bundle into `stage_dir/input/`, invokes
+    workflows/delta/run_delta_analysis.sh, and returns the local path to the
+    downloaded `output/` directory (CSVs, PNGs, run_metrics.json).
+    """
+    import shutil
+    import subprocess
+
+    stage_dir = Path(stage_dir)
+    in_dir = stage_dir / 'input'
+    in_dir.mkdir(parents=True, exist_ok=True)
+
+    for name, payload in inputs.items():
+        dst = in_dir / name
+        if name.endswith('.pt'):
+            torch.save(payload, dst)
+        elif name.endswith('.npy'):
+            np.save(dst, payload)
+        elif name.endswith('.json'):
+            dst.write_text(json.dumps(payload, indent=2))
+        else:
+            shutil.copy(payload, dst)
+
+    script = Path(__file__).parent / 'delta' / 'run_delta_analysis.sh'
+    print(f"  [delta] invoking {script.name} (stage={stage_dir})", flush=True)
+    subprocess.run([str(script), str(stage_dir), tag], check=True)
+    return stage_dir / 'output'
+
+
 # ============================================================================
 # RUN CONFIG
 # ============================================================================
@@ -158,6 +230,21 @@ class RunConfig:
     npe_num_bins: int = 10
     npe_training_batch_size: int = 128
     npe_max_epochs: int = 500
+    # If set, skip training and load a pretrained density_estimator.pt from
+    # this directory. Expects density_estimator.pt + learning_curve.csv +
+    # metrics.json (written by workflows/delta/train_npe_delta.py).
+    pretrained_dir: Optional[Path] = None
+    # If True, offload NPE posterior sampling (test-obs + observed-data) to
+    # Delta GPU in a single batched round-trip via workflows/delta/
+    # run_delta_sampling.sh. Requires pretrained_dir to be set.
+    sample_on_delta: bool = False
+    # If True, cache the post–step-2 processed tensors (theta/x train+test,
+    # copula-transformed observed, etc.) to cache/sbi_processed/<key>.pkl
+    # so subsequent runs with the same model_version / scenarios / tier /
+    # subsample / seeds skip the ~3-4 min sim rehydration. Incompatible
+    # with misspec_detection_mode and run_posterior_predictive (those
+    # paths need scenario_meta['simulator'] which isn't cached).
+    cache_processed_tensors: bool = False
 
     # --- model + priors ---
     model_version: str = 'multi_scenario_v4_all_scenarios'
@@ -257,6 +344,9 @@ def run_inference(cfg: RunConfig) -> dict:
     NPE_NUM_BINS = cfg.npe_num_bins
     NPE_TRAINING_BATCH_SIZE = cfg.npe_training_batch_size
     NPE_MAX_EPOCHS = cfg.npe_max_epochs
+    PRETRAINED_DIR = cfg.pretrained_dir
+    SAMPLE_ON_DELTA = cfg.sample_on_delta
+    CACHE_PROCESSED_TENSORS = cfg.cache_processed_tensors
     SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
     N_TRAIN_SUBSAMPLE = cfg.n_train_subsample
     # C++ backend config
@@ -305,355 +395,434 @@ def run_inference(cfg: RunConfig) -> dict:
     print("2. LOAD & PROCESS SIMULATIONS")
     print("=" * 80)
 
-    # --- 2a. Create per-scenario simulators and run simulations ---
-    # Each scenario gets its own CppSimulator (same priors + binary, different
-    # calibration targets + scenario YAML). One shared HPCJobManager so
-    # scenarios reuse the SSH transport and venv-bootstrap probe.
-    # cache_sampling_seed isn't directly threaded (CppSimulator's theta
-    # pool is deterministic on `seed` alone), but identical theta draws
-    # across scenarios still hold because the same seed produces the
-    # same first N draws from theta_pool.
-    scenario_meta = {}  # stores per-scenario data for downstream steps
-    Path('cache').mkdir(exist_ok=True)
-
-    job_manager = HPCJobManager(verbose=True)
-
-    # Branch overrides applied in-place on the loaded credentials. Same
-    # pattern as scripts/smoke_sbi_hpc.py in qsp-hpc-tools.
-    if cfg.cpp_branch:
-        job_manager.config.cpp_branch = cfg.cpp_branch
-    if cfg.tools_branch:
-        src = job_manager.config.qsp_hpc_tools_source
-        if '.git' in src:
-            head, _sep, _tail = src.partition('.git')
-            job_manager.config.qsp_hpc_tools_source = f'{head}.git@{cfg.tools_branch}'
-        else:
-            job_manager.config.qsp_hpc_tools_source = f'{src}@{cfg.tools_branch}'
-    if cfg.cpp_branch or cfg.tools_branch:
-        print(
-            f'  Overriding refs: cpp_branch={job_manager.config.cpp_branch}, '
-            f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}'
-        )
-    if cfg.cpp_jobs_per_chunk is not None:
-        job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
-        print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
-
-    for scen_name in scenario_names:
-        scen_cfg = SCENARIOS[scen_name]
-        print(f"\n  --- Scenario: {scen_name} ---")
-        # scenario_yaml: explicit per-scenario override wins; otherwise
-        # convention is f'{SCENARIOS_DIR}/{scen_name}.yaml'.
-        scenario_yaml = scen_cfg.get(
-            'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
-        )
-        sim = CppSimulator(
-            priors_csv=PRIORS_CSV,
-            binary_path=CPP_BINARY_PATH,
-            template_xml=CPP_TEMPLATE_XML,
-            subtree=CPP_SUBTREE,
-            model_version=MODEL_VERSION,
-            scenario=scen_name,
-            submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
-            scenario_yaml=scenario_yaml,
-            drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
-            healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
-            calibration_targets=scen_cfg['calibration_targets'],
-            model_structure_file=MODEL_STRUCTURE_FILE,
-            job_manager=job_manager,
-            t_end_days=CPP_T_END_DAYS,
-            dt_days=CPP_DT_DAYS,
-            seed=SEED,
-            verbose=True,
-        )
-        # CppSimulator's run_hpc handles the full 3-tier cache walk:
-        # local test-stats cache → HPC test stats → HPC sims+derive →
-        # fresh sweep + chained derivation. No QSPResultLoader fast path
-        # needed: the local cache at {pool_dir}/test_stats/{hash}/ is
-        # populated on every successful download.
-        theta_scen, x_scen = sim.run_hpc(NUM_TOTAL_SIMULATIONS)
-        # Prefer the global theta-pool indices stamped on the parquet by
-        # cpp_batch_worker / batch_runner — these are identical across
-        # scenarios for a given draw, so the downstream joint filter can
-        # intersect on sample_index rather than row position. Positional
-        # fallback (np.arange) is only correct when all scenarios happen
-        # to have the same row ordering, which breaks whenever combine
-        # order or per-scenario dropout differs.
-        if getattr(sim, 'last_sample_index', None) is not None and len(sim.last_sample_index) == len(theta_scen):
-            sample_index_scen = sim.last_sample_index.astype(np.int64)
-        else:
-            print(f"  WARNING: {scen_name} pool has no sample_index column — "
-                  f"falling back to positional index (cross-scenario alignment "
-                  f"may fail)")
-            sample_index_scen = np.arange(len(theta_scen), dtype=np.int64)
-        print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
-
-        target_df_scen = pd.read_csv(sim.test_stats_csv)
-        obs_names_scen = target_df_scen['test_statistic_id'].tolist()
-
-        # Save summary CSV
-        csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
-        target_df_scen.to_csv(csv_path, index=False)
-
-        # Replace inf with NaN
-        n_inf = np.isinf(x_scen).sum()
-        if n_inf > 0:
-            print(f"  Replacing {n_inf} inf values with NaN")
-            x_scen[np.isinf(x_scen)] = np.nan
-
-        scenario_meta[scen_name] = {
-            'simulator': sim,
-            'theta': theta_scen,
-            'x_raw': x_scen,
-            'sample_index': sample_index_scen,
-            'target_df': target_df_scen,
-            'observable_names': obs_names_scen,
-            'summary_csv': csv_path,
-        }
-
-    # --- 2b. Per-observable NaN audit (diagnostic) ---
-    print("\n  Per-observable NaN rates (obs with >5% NaN shown):")
-    nan_audit_rows = []
-    for scen_name in scenario_names:
-        x_scen = scenario_meta[scen_name]['x_raw']
-        obs_names = scenario_meta[scen_name]['observable_names']
-        nan_frac = np.mean(~np.isfinite(x_scen), axis=0)
-        any_nan = np.mean(~np.all(np.isfinite(x_scen), axis=1))
-        print(f"  [{scen_name}] row-level NaN-any rate: {any_nan:.1%}")
-        ranked = sorted(enumerate(nan_frac), key=lambda t: -t[1])
-        for i, frac in ranked:
-            nan_audit_rows.append({'scenario': scen_name, 'observable': obs_names[i], 'nan_frac': frac})
-            if frac > 0.05:
-                print(f"    {obs_names[i]}: {frac:.1%}")
-    pd.DataFrame(nan_audit_rows).to_csv('cache/nan_audit.csv', index=False)
-    print("  Wrote cache/nan_audit.csv")
-
-    # --- 2c. Align scenarios by sample_index before joint NaN filter ---
-    # Scenarios may have different on-disk row orderings even when they share
-    # the same theta pool. Intersect on sample_index so each retained row is
-    # the same theta across all scenarios (structurally required for joint
-    # inference). Rebases scenario_meta[*]['x_raw'] and ['theta'] to the
-    # shared-index view.
-    shared_idx = None
-    for scen_name in scenario_names:
-        idx = scenario_meta[scen_name]['sample_index']
-        s = set(idx.tolist())
-        shared_idx = s if shared_idx is None else (shared_idx & s)
-    shared_arr = np.array(sorted(shared_idx), dtype=np.int64)
-    print(f"\n  Shared sample_indices across scenarios: {len(shared_arr)}")
-
-    theta_ref = None
-    for scen_name in scenario_names:
-        idx = scenario_meta[scen_name]['sample_index']
-        order = pd.Series(np.arange(len(idx)), index=idx).reindex(shared_arr).to_numpy().astype(np.int64)
-        theta_aligned = scenario_meta[scen_name]['theta'][order]
-        x_aligned = scenario_meta[scen_name]['x_raw'][order]
-        if theta_ref is None:
-            theta_ref = theta_aligned
-        elif not np.allclose(theta_ref, theta_aligned, equal_nan=True):
-            raise RuntimeError(
-                f"Theta mismatch between scenarios at shared sample_indices "
-                f"(scenario={scen_name}). Pools disagree on what theta a given "
-                f"sample_index represents — likely a stale pre-theta-pool parquet."
+    # --- Load cached processed tensors if available ---
+    _step2_cache_path = _processed_cache_path(cfg) if CACHE_PROCESSED_TENSORS else None
+    _step2_loaded = False
+    if CACHE_PROCESSED_TENSORS:
+        if MISSPEC_DETECTION_MODE or RUN_POSTERIOR_PREDICTIVE:
+            raise ValueError(
+                "--cache-processed-tensors is incompatible with "
+                "misspec_detection_mode or run_posterior_predictive "
+                "(scenario_meta['simulator'] is not cached)."
             )
-        scenario_meta[scen_name]['theta'] = theta_aligned
-        scenario_meta[scen_name]['x_raw'] = x_aligned
-        scenario_meta[scen_name]['sample_index'] = shared_arr
+        if _step2_cache_path.exists():
+            print(f"  Loading processed bundle from {_step2_cache_path}")
+            _bundle = _load_processed_bundle(_step2_cache_path)
+            theta_train = _bundle['theta_train']
+            theta_test = _bundle['theta_test']
+            x_train = _bundle['x_train']
+            x_test = _bundle['x_test']
+            x_train_raw = _bundle['x_train_raw']
+            obs_transformed = _bundle['obs_transformed']
+            obs_transformed_tensor = _bundle['obs_transformed_tensor']
+            obs_original = _bundle['obs_original']
+            obs_values_cat = _bundle['obs_values_cat']
+            observable_names = _bundle['observable_names']
+            num_observables = _bundle['num_observables']
+            target_df = _bundle['target_df']
+            param_names = _bundle['param_names']
+            param_names_full = _bundle['param_names_full']
+            num_params = _bundle['num_params']
+            num_params_full = _bundle['num_params_full']
+            param_indices = _bundle['param_indices']
+            scenario_meta = _bundle['scenario_meta']
+            obs_diag_transformed = _bundle['obs_diag_transformed']
+            obs_diag_raw = _bundle['obs_diag_raw']
+            obs_diag_original = _bundle['obs_diag_original']
+            priors_df = _bundle['priors_df']
+            _step2_loaded = True
 
-    # --- 2d. Joint NaN filter across all scenarios ---
-    theta_raw = theta_ref
-    n_sims = theta_raw.shape[0]
+    if not _step2_loaded:
+        # --- 2a. Create per-scenario simulators and run simulations ---
+        # Each scenario gets its own CppSimulator (same priors + binary, different
+        # calibration targets + scenario YAML). One shared HPCJobManager so
+        # scenarios reuse the SSH transport and venv-bootstrap probe.
+        # cache_sampling_seed isn't directly threaded (CppSimulator's theta
+        # pool is deterministic on `seed` alone), but identical theta draws
+        # across scenarios still hold because the same seed produces the
+        # same first N draws from theta_pool.
+        scenario_meta = {}  # stores per-scenario data for downstream steps
+        Path('cache').mkdir(exist_ok=True)
 
-    valid_mask_all = np.ones(n_sims, dtype=bool)
-    for scen_name in scenario_names:
-        x_scen = scenario_meta[scen_name]['x_raw']
-        valid_mask_all &= np.all(np.isfinite(x_scen), axis=1)
+        job_manager = HPCJobManager(verbose=True)
 
-    theta_clean = theta_raw[valid_mask_all]
-    n_survived = len(theta_clean)
-    print(f"\n  Joint NaN filter: {n_survived}/{n_sims} survived ({n_survived/n_sims:.0%})")
+        # Branch overrides applied in-place on the loaded credentials. Same
+        # pattern as scripts/smoke_sbi_hpc.py in qsp-hpc-tools.
+        if cfg.cpp_branch:
+            job_manager.config.cpp_branch = cfg.cpp_branch
+        if cfg.tools_branch:
+            src = job_manager.config.qsp_hpc_tools_source
+            if '.git' in src:
+                head, _sep, _tail = src.partition('.git')
+                job_manager.config.qsp_hpc_tools_source = f'{head}.git@{cfg.tools_branch}'
+            else:
+                job_manager.config.qsp_hpc_tools_source = f'{src}@{cfg.tools_branch}'
+        if cfg.cpp_branch or cfg.tools_branch:
+            print(
+                f'  Overriding refs: cpp_branch={job_manager.config.cpp_branch}, '
+                f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}'
+            )
+        if cfg.cpp_jobs_per_chunk is not None:
+            job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
+            print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
 
-    for scen_name in scenario_names:
-        scenario_meta[scen_name]['x_clean'] = scenario_meta[scen_name]['x_raw'][valid_mask_all]
+        for scen_name in scenario_names:
+            scen_cfg = SCENARIOS[scen_name]
+            print(f"\n  --- Scenario: {scen_name} ---")
+            # scenario_yaml: explicit per-scenario override wins; otherwise
+            # convention is f'{SCENARIOS_DIR}/{scen_name}.yaml'.
+            scenario_yaml = scen_cfg.get(
+                'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
+            )
+            sim = CppSimulator(
+                priors_csv=PRIORS_CSV,
+                binary_path=CPP_BINARY_PATH,
+                template_xml=CPP_TEMPLATE_XML,
+                subtree=CPP_SUBTREE,
+                model_version=MODEL_VERSION,
+                scenario=scen_name,
+                submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
+                scenario_yaml=scenario_yaml,
+                drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
+                healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
+                calibration_targets=scen_cfg['calibration_targets'],
+                model_structure_file=MODEL_STRUCTURE_FILE,
+                job_manager=job_manager,
+                t_end_days=CPP_T_END_DAYS,
+                dt_days=CPP_DT_DAYS,
+                seed=SEED,
+                verbose=True,
+            )
+            # CppSimulator's run_hpc handles the full 3-tier cache walk:
+            # local test-stats cache → HPC test stats → HPC sims+derive →
+            # fresh sweep + chained derivation. No QSPResultLoader fast path
+            # needed: the local cache at {pool_dir}/test_stats/{hash}/ is
+            # populated on every successful download.
+            theta_scen, x_scen = sim.run_hpc(NUM_TOTAL_SIMULATIONS)
+            # Prefer the global theta-pool indices stamped on the parquet by
+            # cpp_batch_worker / batch_runner — these are identical across
+            # scenarios for a given draw, so the downstream joint filter can
+            # intersect on sample_index rather than row position. Positional
+            # fallback (np.arange) is only correct when all scenarios happen
+            # to have the same row ordering, which breaks whenever combine
+            # order or per-scenario dropout differs.
+            if getattr(sim, 'last_sample_index', None) is not None and len(sim.last_sample_index) == len(theta_scen):
+                sample_index_scen = sim.last_sample_index.astype(np.int64)
+            else:
+                print(f"  WARNING: {scen_name} pool has no sample_index column — "
+                      f"falling back to positional index (cross-scenario alignment "
+                      f"may fail)")
+                sample_index_scen = np.arange(len(theta_scen), dtype=np.int64)
+            print(f"  Loaded: theta {theta_scen.shape}, x {x_scen.shape}")
 
-    # --- 2c. Parameter setup + PRCC tier filtering ---
-    priors_df = pd.read_csv(PRIORS_CSV)
-    param_names = priors_df['name'].tolist()
-    num_params_full = len(param_names)
+            target_df_scen = pd.read_csv(sim.test_stats_csv)
+            obs_names_scen = target_df_scen['test_statistic_id'].tolist()
 
-    if PRCC_TIER is not None:
-        ranking_df = pd.read_csv(PRCC_RANKING_CSV)
-        n_keep = TIER_CUTOFFS[PRCC_TIER]
-        selected_params = set(ranking_df[ranking_df['rank_prcc'] <= n_keep]['parameter'].tolist())
-        param_indices = [i for i, n in enumerate(param_names) if n in selected_params]
-        param_names_full = param_names
-        param_names = [param_names[i] for i in param_indices]
-        num_params = len(param_names)
-        theta_clean = theta_clean[:, param_indices]
-        print(f"  PRCC tier {PRCC_TIER}: {num_params}/{num_params_full} parameters (rank <= {n_keep})")
-        print(f"  Top 5: {', '.join(param_names[:5])}")
-    else:
-        param_indices = None
-        param_names_full = param_names
-        num_params = num_params_full
+            # Save summary CSV
+            csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
+            target_df_scen.to_csv(csv_path, index=False)
 
-    # --- 2d. Shared train/test split ---
-    # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
-    np.random.seed(SPLIT_SEED)
-    n_total = len(theta_clean)
-    split_indices = np.random.permutation(n_total)
-    n_test = int(n_total * 0.1)
-    n_train = n_total - n_test
-    train_idx = split_indices[:n_train]
-    test_idx = split_indices[n_train:]
-    print(f"  Train/test split: {n_train} train (90%), {n_test} test (10%)")
+            # Replace inf with NaN
+            n_inf = np.isinf(x_scen).sum()
+            if n_inf > 0:
+                print(f"  Replacing {n_inf} inf values with NaN")
+                x_scen[np.isinf(x_scen)] = np.nan
 
-    if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < n_train:
-        rng_sub = np.random.default_rng(SPLIT_SEED + 1)
-        keep = rng_sub.choice(n_train, size=N_TRAIN_SUBSAMPLE, replace=False)
-        train_idx = train_idx[keep]
-        n_train = N_TRAIN_SUBSAMPLE
-        print(f'  Train subsample: {n_train} rows (seed {SPLIT_SEED + 1})')
+            scenario_meta[scen_name] = {
+                'simulator': sim,
+                'theta': theta_scen,
+                'x_raw': x_scen,
+                'sample_index': sample_index_scen,
+                'target_df': target_df_scen,
+                'observable_names': obs_names_scen,
+                'summary_csv': csv_path,
+            }
 
-    theta_train_np = theta_clean[train_idx]
-    theta_test_np = theta_clean[test_idx]
+        # --- 2b. Per-observable NaN audit (diagnostic) ---
+        print("\n  Per-observable NaN rates (obs with >5% NaN shown):")
+        nan_audit_rows = []
+        for scen_name in scenario_names:
+            x_scen = scenario_meta[scen_name]['x_raw']
+            obs_names = scenario_meta[scen_name]['observable_names']
+            nan_frac = np.mean(~np.isfinite(x_scen), axis=0)
+            any_nan = np.mean(~np.all(np.isfinite(x_scen), axis=1))
+            print(f"  [{scen_name}] row-level NaN-any rate: {any_nan:.1%}")
+            ranked = sorted(enumerate(nan_frac), key=lambda t: -t[1])
+            for i, frac in ranked:
+                nan_audit_rows.append({'scenario': scen_name, 'observable': obs_names[i], 'nan_frac': frac})
+                if frac > 0.05:
+                    print(f"    {obs_names[i]}: {frac:.1%}")
+        pd.DataFrame(nan_audit_rows).to_csv('cache/nan_audit.csv', index=False)
+        print("  Wrote cache/nan_audit.csv")
 
-    # --- 2e. Per-scenario: noise injection, copula transform, obs data ---
-    # Each scenario gets its own copula quantiles (different distributions).
-    # Final training data is concatenated across scenarios in copula space.
-    x_train_parts = []
-    x_test_parts = []
-    x_train_raw_parts = []
-    observable_names_all = []
-    target_df_parts = []
-    obs_original_all = {}
-    obs_values_parts = []
+        # --- 2c. Align scenarios by sample_index before joint NaN filter ---
+        # Scenarios may have different on-disk row orderings even when they share
+        # the same theta pool. Intersect on sample_index so each retained row is
+        # the same theta across all scenarios (structurally required for joint
+        # inference). Rebases scenario_meta[*]['x_raw'] and ['theta'] to the
+        # shared-index view.
+        shared_idx = None
+        for scen_name in scenario_names:
+            idx = scenario_meta[scen_name]['sample_index']
+            s = set(idx.tolist())
+            shared_idx = s if shared_idx is None else (shared_idx & s)
+        shared_arr = np.array(sorted(shared_idx), dtype=np.int64)
+        print(f"\n  Shared sample_indices across scenarios: {len(shared_arr)}")
 
-    for scen_name in scenario_names:
-        meta = scenario_meta[scen_name]
-        x_clean_scen = meta['x_clean']
-        target_df_scen = meta['target_df']
-        obs_names_scen = meta['observable_names']
+        theta_ref = None
+        for scen_name in scenario_names:
+            idx = scenario_meta[scen_name]['sample_index']
+            order = pd.Series(np.arange(len(idx)), index=idx).reindex(shared_arr).to_numpy().astype(np.int64)
+            theta_aligned = scenario_meta[scen_name]['theta'][order]
+            x_aligned = scenario_meta[scen_name]['x_raw'][order]
+            if theta_ref is None:
+                theta_ref = theta_aligned
+            elif not np.allclose(theta_ref, theta_aligned, equal_nan=True):
+                raise RuntimeError(
+                    f"Theta mismatch between scenarios at shared sample_indices "
+                    f"(scenario={scen_name}). Pools disagree on what theta a given "
+                    f"sample_index represents — likely a stale pre-theta-pool parquet."
+                )
+            scenario_meta[scen_name]['theta'] = theta_aligned
+            scenario_meta[scen_name]['x_raw'] = x_aligned
+            scenario_meta[scen_name]['sample_index'] = shared_arr
 
-        x_train_scen = x_clean_scen[train_idx]
-        x_test_scen = x_clean_scen[test_idx]
-        x_train_raw_scen = x_train_scen.copy()
+        # --- 2d. Joint NaN filter across all scenarios ---
+        theta_raw = theta_ref
+        n_sims = theta_raw.shape[0]
 
-        # Add observation noise
-        x_train_noisy = add_observation_noise(
-            x_train_scen,
-            ci95_lower=target_df_scen['ci95_lower'].values,
-            ci95_upper=target_df_scen['ci95_upper'].values,
-            medians=target_df_scen['median'].values,
-            seed=SEED + 1,
-            sample_sizes=target_df_scen['sample_size'].values,
-        )
+        valid_mask_all = np.ones(n_sims, dtype=bool)
+        for scen_name in scenario_names:
+            x_scen = scenario_meta[scen_name]['x_raw']
+            valid_mask_all &= np.all(np.isfinite(x_scen), axis=1)
 
-        # Compute per-scenario copula quantiles from noisy training data
-        quantiles_scen = compute_quantiles_from_array(x_train_noisy, n_quantiles=1000)
-        x_train_t = transform_to_normal_from_array(x_train_noisy, quantiles_scen)
-        x_test_t = transform_to_normal_from_array(x_test_scen, quantiles_scen)
+        theta_clean = theta_raw[valid_mask_all]
+        n_survived = len(theta_clean)
+        print(f"\n  Joint NaN filter: {n_survived}/{n_sims} survived ({n_survived/n_sims:.0%})")
 
-        # Load observed data for this scenario
-        obs_scen = get_observed_data(meta['summary_csv'], value_column='median')
-        obs_vals_scen = np.array([np.squeeze(obs_scen[name]) for name in obs_names_scen])
-        obs_transformed_scen = transform_to_normal_from_array(
-            obs_vals_scen[np.newaxis, :], quantiles_scen
-        )[0]
+        for scen_name in scenario_names:
+            scenario_meta[scen_name]['x_clean'] = scenario_meta[scen_name]['x_raw'][valid_mask_all]
 
-        # Prefix observable names for multi-scenario to avoid collisions
-        if is_multi:
-            prefixed_names = [f'{scen_name}/{name}' for name in obs_names_scen]
+        # --- 2c. Parameter setup + PRCC tier filtering ---
+        priors_df = pd.read_csv(PRIORS_CSV)
+        param_names = priors_df['name'].tolist()
+        num_params_full = len(param_names)
+
+        if PRCC_TIER is not None:
+            ranking_df = pd.read_csv(PRCC_RANKING_CSV)
+            n_keep = TIER_CUTOFFS[PRCC_TIER]
+            selected_params = set(ranking_df[ranking_df['rank_prcc'] <= n_keep]['parameter'].tolist())
+            param_indices = [i for i, n in enumerate(param_names) if n in selected_params]
+            param_names_full = param_names
+            param_names = [param_names[i] for i in param_indices]
+            num_params = len(param_names)
+            theta_clean = theta_clean[:, param_indices]
+            print(f"  PRCC tier {PRCC_TIER}: {num_params}/{num_params_full} parameters (rank <= {n_keep})")
+            print(f"  Top 5: {', '.join(param_names[:5])}")
         else:
-            prefixed_names = obs_names_scen
+            param_indices = None
+            param_names_full = param_names
+            num_params = num_params_full
 
-        # Store
-        meta['quantiles'] = quantiles_scen
-        meta['x_train_raw'] = x_train_raw_scen
-        meta['x_train_transformed'] = x_train_t
-        meta['x_test_transformed'] = x_test_t
-        meta['obs_original'] = obs_scen
-        meta['obs_values'] = obs_vals_scen
-        meta['obs_transformed'] = obs_transformed_scen
-        meta['prefixed_names'] = prefixed_names
+        # --- 2d. Shared train/test split ---
+        # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
+        np.random.seed(SPLIT_SEED)
+        n_total = len(theta_clean)
+        split_indices = np.random.permutation(n_total)
+        n_test = int(n_total * 0.1)
+        n_train = n_total - n_test
+        train_idx = split_indices[:n_train]
+        test_idx = split_indices[n_train:]
+        print(f"  Train/test split: {n_train} train (90%), {n_test} test (10%)")
 
-        x_train_parts.append(x_train_t)
-        x_test_parts.append(x_test_t)
-        x_train_raw_parts.append(x_train_raw_scen)
-        observable_names_all.extend(prefixed_names)
-        obs_values_parts.append(obs_vals_scen)
-        obs_original_all.update({
-            (f'{scen_name}/{k}' if is_multi else k): v
-            for k, v in obs_scen.items()
-        })
+        if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < n_train:
+            rng_sub = np.random.default_rng(SPLIT_SEED + 1)
+            keep = rng_sub.choice(n_train, size=N_TRAIN_SUBSAMPLE, replace=False)
+            train_idx = train_idx[keep]
+            n_train = N_TRAIN_SUBSAMPLE
+            print(f'  Train subsample: {n_train} rows (seed {SPLIT_SEED + 1})')
 
-        # Build combined target_df with scenario prefix
-        tdf = target_df_scen.copy()
-        if is_multi:
-            tdf['test_statistic_id'] = tdf['test_statistic_id'].apply(lambda n: f'{scen_name}/{n}')
-        target_df_parts.append(tdf)
+        theta_train_np = theta_clean[train_idx]
+        theta_test_np = theta_clean[test_idx]
 
-        print(f"  {scen_name}: {len(obs_names_scen)} observables, "
-              f"train {x_train_t.shape}, test {x_test_t.shape}")
+        # --- 2e. Per-scenario: noise injection, copula transform, obs data ---
+        # Each scenario gets its own copula quantiles (different distributions).
+        # Final training data is concatenated across scenarios in copula space.
+        x_train_parts = []
+        x_test_parts = []
+        x_train_raw_parts = []
+        observable_names_all = []
+        target_df_parts = []
+        obs_original_all = {}
+        obs_values_parts = []
 
-    # Concatenate across scenarios
-    x_train_cat = np.concatenate(x_train_parts, axis=1)
-    x_test_cat = np.concatenate(x_test_parts, axis=1)
-    x_train_raw_cat = np.concatenate(x_train_raw_parts, axis=1)
-    obs_values_cat = np.concatenate(obs_values_parts)
-    obs_transformed_cat = np.concatenate([meta['obs_transformed'] for meta in scenario_meta.values()])
-
-    # Combined target_df
-    target_df = pd.concat(target_df_parts, ignore_index=True)
-    observable_names = observable_names_all
-    num_observables = len(observable_names)
-
-    # Convert to tensors
-    theta_train = torch.tensor(np.log(theta_train_np), dtype=torch.float32)
-    theta_test = torch.tensor(np.log(theta_test_np), dtype=torch.float32)
-    x_train = torch.tensor(x_train_cat, dtype=torch.float32)
-    x_test = torch.tensor(x_test_cat, dtype=torch.float32)
-    obs_transformed = obs_transformed_cat
-    obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
-
-    # Convenience aliases
-    obs_original = obs_original_all
-    x_train_raw = x_train_raw_cat
-
-    # --- Misspecification detection mode: swap diagnostic reference to LLM-elicited targets ---
-    if MISSPEC_DETECTION_MODE:
-        print(f"\n  MISSPEC DETECTION MODE: using LLM-elicited targets for diagnostics")
-        # Strip scenario prefixes for lookup (multi-scenario uses 'scenario/observable')
-        obs_names_stripped = [n.split('/')[-1] for n in observable_names]
-        obs_llm_raw = load_llm_elicited_targets(LLM_ELICITED_TARGETS_CSV, obs_names_stripped)
-
-        # Copula-transform LLM values using the same per-scenario quantiles
-        obs_llm_transformed_parts = []
-        offset = 0
         for scen_name in scenario_names:
             meta = scenario_meta[scen_name]
-            n_obs_scen = len(meta['observable_names'])
-            llm_vals_scen = obs_llm_raw[offset:offset + n_obs_scen]
-            llm_transformed_scen = transform_to_normal_from_array(
-                llm_vals_scen[np.newaxis, :], meta['quantiles']
+            x_clean_scen = meta['x_clean']
+            target_df_scen = meta['target_df']
+            obs_names_scen = meta['observable_names']
+
+            x_train_scen = x_clean_scen[train_idx]
+            x_test_scen = x_clean_scen[test_idx]
+            x_train_raw_scen = x_train_scen.copy()
+
+            # Add observation noise
+            x_train_noisy = add_observation_noise(
+                x_train_scen,
+                ci95_lower=target_df_scen['ci95_lower'].values,
+                ci95_upper=target_df_scen['ci95_upper'].values,
+                medians=target_df_scen['median'].values,
+                seed=SEED + 1,
+                sample_sizes=target_df_scen['sample_size'].values,
+            )
+
+            # Compute per-scenario copula quantiles from noisy training data
+            quantiles_scen = compute_quantiles_from_array(x_train_noisy, n_quantiles=1000)
+            x_train_t = transform_to_normal_from_array(x_train_noisy, quantiles_scen)
+            x_test_t = transform_to_normal_from_array(x_test_scen, quantiles_scen)
+
+            # Load observed data for this scenario
+            obs_scen = get_observed_data(meta['summary_csv'], value_column='median')
+            obs_vals_scen = np.array([np.squeeze(obs_scen[name]) for name in obs_names_scen])
+            obs_transformed_scen = transform_to_normal_from_array(
+                obs_vals_scen[np.newaxis, :], quantiles_scen
             )[0]
-            obs_llm_transformed_parts.append(llm_transformed_scen)
-            offset += n_obs_scen
-        obs_diag_transformed = np.concatenate(obs_llm_transformed_parts)
-        obs_diag_raw = obs_llm_raw
-        obs_diag_original = {name: obs_llm_raw[i] for i, name in enumerate(observable_names)}
 
-        # In misspec mode, NPE conditioning also uses LLM targets (no real data at all)
-        obs_transformed = obs_diag_transformed
-        obs_transformed_tensor = torch.tensor(obs_diag_transformed, dtype=torch.float32).unsqueeze(0)
+            # Prefix observable names for multi-scenario to avoid collisions
+            if is_multi:
+                prefixed_names = [f'{scen_name}/{name}' for name in obs_names_scen]
+            else:
+                prefixed_names = obs_names_scen
 
-        # Show comparison
-        print(f"  LLM-elicited vs real targets (first 5):")
-        for i in range(min(5, num_observables)):
-            print(f"    {observable_names[i]}: LLM={obs_llm_raw[i]:.3g}, real={obs_values_cat[i]:.3g}")
-    else:
-        obs_diag_transformed = obs_transformed
-        obs_diag_raw = obs_values_cat
-        obs_diag_original = obs_original
+            # Store
+            meta['quantiles'] = quantiles_scen
+            meta['x_train_raw'] = x_train_raw_scen
+            meta['x_train_transformed'] = x_train_t
+            meta['x_test_transformed'] = x_test_t
+            meta['obs_original'] = obs_scen
+            meta['obs_values'] = obs_vals_scen
+            meta['obs_transformed'] = obs_transformed_scen
+            meta['prefixed_names'] = prefixed_names
+
+            x_train_parts.append(x_train_t)
+            x_test_parts.append(x_test_t)
+            x_train_raw_parts.append(x_train_raw_scen)
+            observable_names_all.extend(prefixed_names)
+            obs_values_parts.append(obs_vals_scen)
+            obs_original_all.update({
+                (f'{scen_name}/{k}' if is_multi else k): v
+                for k, v in obs_scen.items()
+            })
+
+            # Build combined target_df with scenario prefix
+            tdf = target_df_scen.copy()
+            if is_multi:
+                tdf['test_statistic_id'] = tdf['test_statistic_id'].apply(lambda n: f'{scen_name}/{n}')
+            target_df_parts.append(tdf)
+
+            print(f"  {scen_name}: {len(obs_names_scen)} observables, "
+                  f"train {x_train_t.shape}, test {x_test_t.shape}")
+
+        # Concatenate across scenarios
+        x_train_cat = np.concatenate(x_train_parts, axis=1)
+        x_test_cat = np.concatenate(x_test_parts, axis=1)
+        x_train_raw_cat = np.concatenate(x_train_raw_parts, axis=1)
+        obs_values_cat = np.concatenate(obs_values_parts)
+        obs_transformed_cat = np.concatenate([meta['obs_transformed'] for meta in scenario_meta.values()])
+
+        # Combined target_df
+        target_df = pd.concat(target_df_parts, ignore_index=True)
+        observable_names = observable_names_all
+        num_observables = len(observable_names)
+
+        # Convert to tensors
+        theta_train = torch.tensor(np.log(theta_train_np), dtype=torch.float32)
+        theta_test = torch.tensor(np.log(theta_test_np), dtype=torch.float32)
+        x_train = torch.tensor(x_train_cat, dtype=torch.float32)
+        x_test = torch.tensor(x_test_cat, dtype=torch.float32)
+        obs_transformed = obs_transformed_cat
+        obs_transformed_tensor = torch.tensor(obs_transformed, dtype=torch.float32).unsqueeze(0)
+
+        # Convenience aliases
+        obs_original = obs_original_all
+        x_train_raw = x_train_raw_cat
+
+        # --- Misspecification detection mode: swap diagnostic reference to LLM-elicited targets ---
+        if MISSPEC_DETECTION_MODE:
+            print(f"\n  MISSPEC DETECTION MODE: using LLM-elicited targets for diagnostics")
+            # Strip scenario prefixes for lookup (multi-scenario uses 'scenario/observable')
+            obs_names_stripped = [n.split('/')[-1] for n in observable_names]
+            obs_llm_raw = load_llm_elicited_targets(LLM_ELICITED_TARGETS_CSV, obs_names_stripped)
+
+            # Copula-transform LLM values using the same per-scenario quantiles
+            obs_llm_transformed_parts = []
+            offset = 0
+            for scen_name in scenario_names:
+                meta = scenario_meta[scen_name]
+                n_obs_scen = len(meta['observable_names'])
+                llm_vals_scen = obs_llm_raw[offset:offset + n_obs_scen]
+                llm_transformed_scen = transform_to_normal_from_array(
+                    llm_vals_scen[np.newaxis, :], meta['quantiles']
+                )[0]
+                obs_llm_transformed_parts.append(llm_transformed_scen)
+                offset += n_obs_scen
+            obs_diag_transformed = np.concatenate(obs_llm_transformed_parts)
+            obs_diag_raw = obs_llm_raw
+            obs_diag_original = {name: obs_llm_raw[i] for i, name in enumerate(observable_names)}
+
+            # In misspec mode, NPE conditioning also uses LLM targets (no real data at all)
+            obs_transformed = obs_diag_transformed
+            obs_transformed_tensor = torch.tensor(obs_diag_transformed, dtype=torch.float32).unsqueeze(0)
+
+            # Show comparison
+            print(f"  LLM-elicited vs real targets (first 5):")
+            for i in range(min(5, num_observables)):
+                print(f"    {observable_names[i]}: LLM={obs_llm_raw[i]:.3g}, real={obs_values_cat[i]:.3g}")
+        else:
+            obs_diag_transformed = obs_transformed
+            obs_diag_raw = obs_values_cat
+            obs_diag_original = obs_original
+
+        # --- Save processed bundle for reuse across sweep cells ---
+        if CACHE_PROCESSED_TENSORS:
+            _bundle = {
+                'theta_train': theta_train,
+                'theta_test': theta_test,
+                'x_train': x_train,
+                'x_test': x_test,
+                'x_train_raw': x_train_raw,
+                'obs_transformed': obs_transformed,
+                'obs_transformed_tensor': obs_transformed_tensor,
+                'obs_original': obs_original,
+                'obs_values_cat': obs_values_cat,
+                'observable_names': observable_names,
+                'num_observables': num_observables,
+                'target_df': target_df,
+                'param_names': param_names,
+                'param_names_full': param_names_full,
+                'num_params': num_params,
+                'num_params_full': num_params_full,
+                'param_indices': param_indices,
+                'obs_diag_transformed': obs_diag_transformed,
+                'obs_diag_raw': obs_diag_raw,
+                'obs_diag_original': obs_diag_original,
+                'priors_df': priors_df,
+                # Reduced scenario_meta: drop simulator (unpicklable) and
+                # intermediate arrays; keep fields downstream non-PP /
+                # non-misspec code paths read.
+                'scenario_meta': {
+                    name: {
+                        'quantiles': meta['quantiles'],
+                        'x_train_raw': meta['x_train_raw'],
+                        'obs_transformed': meta['obs_transformed'],
+                        'observable_names': meta['observable_names'],
+                        'prefixed_names': meta['prefixed_names'],
+                    }
+                    for name, meta in scenario_meta.items()
+                },
+            }
+            _save_processed_bundle(_step2_cache_path, _bundle)
+            print(f"  Saved processed bundle to {_step2_cache_path}")
 
     print(f"\n  Concatenated: {num_observables} observables across {n_scenarios} scenarios")
     print(f"  Parameters: {num_params}, Observables: {num_observables}")
@@ -750,28 +919,61 @@ def run_inference(cfg: RunConfig) -> dict:
 
     inference = NPE(prior=prior_normal, density_estimator=density_estimator)
     inference = inference.append_simulations(theta_train, x_train)
-    estimator = inference.train(
-        training_batch_size=NPE_TRAINING_BATCH_SIZE,
-        max_num_epochs=NPE_MAX_EPOCHS,
-        show_train_summary=True,
-    )
-    posterior = inference.build_posterior()
 
-    # Learning curve diagnostics
-    train_losses = inference._summary['training_loss']
-    val_losses = inference._summary['validation_loss']
-    n_epochs = len(train_losses)
-    best_val_loss = inference._summary['best_validation_loss'][-1]
-    n_nn_params = sum(p.numel() for p in estimator.parameters())
-    print(f"  Training complete: {n_epochs} epochs, best val loss = {best_val_loss:.4f}")
-    print(f"  NN parameters: {n_nn_params:,}")
+    if PRETRAINED_DIR is not None:
+        pre = Path(PRETRAINED_DIR)
+        print(f"  Loading pretrained density_estimator from {pre}/")
+        estimator = torch.load(pre / 'density_estimator.pt', weights_only=False)
+        posterior = inference.build_posterior(density_estimator=estimator)
+        lc_df_loaded = pd.read_csv(pre / 'learning_curve.csv')
+        train_losses = lc_df_loaded['train_loss'].tolist()
+        val_losses = lc_df_loaded['val_loss'].tolist()
+        n_epochs = len(train_losses)
+        pre_metrics = json.loads((pre / 'metrics.json').read_text())
+        best_val_loss = float(pre_metrics.get('best_val_loss', min(val_losses)))
+        n_nn_params = sum(p.numel() for p in estimator.parameters())
+        print(f"  Loaded pretrained: {n_epochs} epochs, best val loss = {best_val_loss:.4f} "
+              f"(trained on {pre_metrics.get('device', '?')} / {pre_metrics.get('gpu_name') or 'cpu'})")
+        print(f"  NN parameters: {n_nn_params:,}")
+    else:
+        stop_event = threading.Event()
+        def _progress_poll():
+            t0 = time.time()
+            last_epoch = 0
+            while not stop_event.wait(10.0):
+                tl = inference._summary.get('training_loss', [])
+                vl = inference._summary.get('validation_loss', [])
+                n = len(tl)
+                if n > last_epoch:
+                    last_epoch = n
+                    tloss = tl[-1] if tl else float('nan')
+                    vloss = vl[-1] if vl else float('nan')
+                    print(f"  [train] epoch {n}/{NPE_MAX_EPOCHS}  train={tloss:.4f}  val={vloss:.4f}  elapsed={time.time()-t0:.1f}s", flush=True)
+        progress_thread = threading.Thread(target=_progress_poll, daemon=True)
+        progress_thread.start()
+        try:
+            estimator = inference.train(
+                training_batch_size=NPE_TRAINING_BATCH_SIZE,
+                max_num_epochs=NPE_MAX_EPOCHS,
+                show_train_summary=True,
+            )
+        finally:
+            stop_event.set()
+        posterior = inference.build_posterior()
 
-    # Check for underfitting: val loss still decreasing at end
-    if n_epochs >= NPE_MAX_EPOCHS:
-        print(f"  WARNING: hit max_epochs ({NPE_MAX_EPOCHS}) — training may not have converged")
-        recent_val = val_losses[-5:]
-        if len(recent_val) >= 5 and recent_val[-1] < recent_val[0]:
-            print(f"  WARNING: val loss still decreasing ({recent_val[0]:.4f} → {recent_val[-1]:.4f})")
+        train_losses = inference._summary['training_loss']
+        val_losses = inference._summary['validation_loss']
+        n_epochs = len(train_losses)
+        best_val_loss = inference._summary['best_validation_loss'][-1]
+        n_nn_params = sum(p.numel() for p in estimator.parameters())
+        print(f"  Training complete: {n_epochs} epochs, best val loss = {best_val_loss:.4f}")
+        print(f"  NN parameters: {n_nn_params:,}")
+
+        if n_epochs >= NPE_MAX_EPOCHS:
+            print(f"  WARNING: hit max_epochs ({NPE_MAX_EPOCHS}) — training may not have converged")
+            recent_val = val_losses[-5:]
+            if len(recent_val) >= 5 and recent_val[-1] < recent_val[0]:
+                print(f"  WARNING: val loss still decreasing ({recent_val[0]:.4f} → {recent_val[-1]:.4f})")
 
     # Save learning curve
     lc_df = pd.DataFrame({
@@ -814,191 +1016,273 @@ def run_inference(cfg: RunConfig) -> dict:
         }, _f)
     print(f"  Saved training artifacts to {artifacts_dir}/")
 
-    # ============================================================================
-    # 5. EVALUATE NPE (θ-space)
-    # ============================================================================
-    print("\n" + "=" * 80)
-    print("5. EVALUATE NPE (θ-SPACE)")
-    print("=" * 80)
-
-    print("  Sampling posterior for test observations (200 samples each)...")
-    with torch.no_grad():
-        samples = posterior.posterior_estimator.sample(
-            torch.Size([200]), condition=x_test
+    if SAMPLE_ON_DELTA:
+        if PRETRAINED_DIR is None:
+            raise ValueError("--sample-on-delta requires --pretrained-dir")
+        print("\n" + "=" * 80)
+        print("5 + 5b + 6.  EVALUATE NPE + POSTERIOR (offloaded to Delta GPU)")
+        print("=" * 80)
+        import shutil
+        output_dir = _analyze_on_delta(
+            inputs={
+                'density_estimator.pt': torch.load(Path(PRETRAINED_DIR) / 'density_estimator.pt', weights_only=False),
+                'theta_test.pt': theta_test,
+                'x_test.pt': x_test,
+                'obs_transformed_tensor.pt': obs_transformed_tensor,
+                'obs_transformed.npy': obs_transformed.astype(np.float32),
+                'prior_var.npy': prior_var.astype(np.float32),
+                'param_names.json': param_names,
+                'pdac_priors.csv': Path(PRIORS_CSV),
+                'config.json': {
+                    'seed': SEED,
+                    'n_plot_params': N_PLOT_PARAMS,
+                    'n_test_samples': 200,
+                    'n_post_samples': 2000,
+                    'local_fraction': 0.2,
+                    'chunk_size': 256,
+                },
+            },
+            stage_dir=SAVE_DIR / 'delta_analysis',
+            tag=f"sbi_{int(time.time())}",
         )
+        # Copy Delta outputs into SAVE_DIR
+        for fname in ['recovery.png', 'sbc_ecdf_global.png', 'sbc_ecdf_local.png',
+                      'local_calibration.csv', 'posterior_samples.csv',
+                      'posterior_summary.csv', 'posterior_vs_prior.png']:
+            src = output_dir / fname
+            if src.exists():
+                shutil.copy(src, SAVE_DIR / fname)
+        delta_metrics = json.loads((output_dir / 'run_metrics.json').read_text())
+        r2_array = np.array([delta_metrics['r2_per_param'][n] for n in param_names])
+        r2_ranking = np.argsort(r2_array)[::-1]
+        plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
+        local_cal_df = pd.read_csv(SAVE_DIR / 'local_calibration.csv').set_index('parameter')
+        r2_local_array = local_cal_df.loc[param_names, 'r2_local'].values
+        ks_pvals_global = local_cal_df.loc[param_names, 'ks_pval_global'].values
+        ks_pvals_local = local_cal_df.loc[param_names, 'ks_pval_local'].values
+        median_contraction = float(delta_metrics['contraction_global_median'])
+        median_contraction_local = float(delta_metrics['contraction_local_median'])
+        n_miscal_global = int(delta_metrics['n_miscal_global'])
+        n_miscal_local = int(delta_metrics['n_miscal_local'])
+        # Per-condition z-score / contraction / rank matrices aren't round-tripped from Delta
+        # (they'd add ~20 MB). save_diagnostics skips their CSVs when these are None; the
+        # per-param medians are already in local_calibration.csv.
+        z_scores = None
+        contractions = None
+        z_scores_local = None
+        contractions_local = None
+        ranks_global = None
+        ranks_local = None
+        # Reconstruct post_samples (log-space tensor) + post_samples_dict from the CSV
+        post_df_orig = pd.read_csv(SAVE_DIR / 'posterior_samples.csv')
+        post_samples = torch.tensor(np.log(post_df_orig[param_names].values), dtype=torch.float32)
+        post_samples_dict = {name: post_df_orig[name].values for name in param_names}
+        r2_values = {n: float(r2_array[i]) for i, n in enumerate(param_names)}
+        r2_local = {n: float(r2_local_array[i]) for i, n in enumerate(param_names)}
+        ks_global = {n: {'ks_p_value': float(ks_pvals_global[i]),
+                         'ks_statistic': float('nan')} for i, n in enumerate(param_names)}
+        ks_local = {n: {'ks_p_value': float(ks_pvals_local[i]),
+                        'ks_statistic': float('nan')} for i, n in enumerate(param_names)}
+        print(f"  R² recovery — top 5:")
+        for i in r2_ranking[:5]:
+            print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+        print(f"  Median contraction: global={median_contraction:.3f}  local={median_contraction_local:.3f}")
+        print(f"  SBC miscalibrated: global={n_miscal_global}/{num_params}  local={n_miscal_local}/{num_params}")
+        print(f"  Delta artifacts copied to {SAVE_DIR}/")
+    else:
+        # ========================================================================
+        # 5. EVALUATE NPE (θ-space)
+        # ========================================================================
+        print("\n" + "=" * 80)
+        print("5. EVALUATE NPE (θ-SPACE)")
+        print("=" * 80)
 
-    # R² recovery
-    _, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
-    r2_array = np.array([r2_values[name] for name in param_names])
-    r2_ranking = np.argsort(r2_array)[::-1]
-    plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
+        print("  Sampling posterior for test observations (200 samples each)...")
+        with torch.no_grad():
+            samples = posterior.posterior_estimator.sample(
+                torch.Size([200]), condition=x_test
+            )
 
-    print(f"\n  R² recovery — top 5:")
-    for i in r2_ranking[:5]:
-        print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
-    print(f"  R² recovery — bottom 5:")
-    for i in r2_ranking[-5:]:
-        print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+        # R² recovery
+        _, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
+        r2_array = np.array([r2_values[name] for name in param_names])
+        r2_ranking = np.argsort(r2_array)[::-1]
+        plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
 
-    fig_recovery, _, _ = sbi_recovery(samples, theta_test, param_names, param_indices=plot_indices)
-    fig_recovery.savefig(SAVE_DIR / 'recovery.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_recovery)
+        print(f"\n  R² recovery — top 5:")
+        for i in r2_ranking[:5]:
+            print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
+        print(f"  R² recovery — bottom 5:")
+        for i in r2_ranking[-5:]:
+            print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
 
-    # Z-score contraction (all params for save_diagnostics)
-    _, _, z_scores, contractions = sbi_z_score_contraction(
-        samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
-    )
-    # Plot subset
-    sbi_z_score_contraction(
-        samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
-    )
-    median_contraction = float(np.median(contractions))
-    print(f"\n  Median z-score contraction: {median_contraction:.3f}")
-    print(f"  (1.0 = no learning, 0.0 = perfect recovery)")
+        fig_recovery, _, _ = sbi_recovery(samples, theta_test, param_names, param_indices=plot_indices)
+        fig_recovery.savefig(SAVE_DIR / 'recovery.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_recovery)
 
-    # SBC calibration ECDF (global) — compute for all params, plot top N
-    _, _, ranks_global, ks_global = sbi_calibration_ecdf(
-        samples, theta_test, param_names, plot=False,
-    )
-    fig_ecdf, _, _, _ = sbi_calibration_ecdf(
-        samples, theta_test, param_names, param_indices=plot_indices, difference=True,
-    )
-    fig_ecdf.suptitle('SBC calibration ECDF (global)', fontsize=14)
-    fig_ecdf.savefig(SAVE_DIR / 'sbc_ecdf_global.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_ecdf)
+        # Z-score contraction (all params for save_diagnostics)
+        _, _, z_scores, contractions = sbi_z_score_contraction(
+            samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
+        )
+        # Plot subset
+        sbi_z_score_contraction(
+            samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
+        )
+        median_contraction = float(np.median(contractions))
+        print(f"\n  Median z-score contraction: {median_contraction:.3f}")
+        print(f"  (1.0 = no learning, 0.0 = perfect recovery)")
 
-    ks_pvals_global = np.array([ks_global[name]['ks_p_value'] for name in param_names])
-    n_miscal_global = int((ks_pvals_global < 0.05).sum())
-    print(f"\n  SBC ECDF: {n_miscal_global}/{num_params} params with KS p < 0.05 (miscalibrated)")
-    if n_miscal_global > 0:
-        worst = np.argsort(ks_pvals_global)[:5]
-        for i in worst:
-            if ks_pvals_global[i] < 0.05:
-                print(f"    {param_names[i]}: KS p = {ks_pvals_global[i]:.4f}")
+        # SBC calibration ECDF (global) — compute for all params, plot top N
+        _, _, ranks_global, ks_global = sbi_calibration_ecdf(
+            samples, theta_test, param_names, plot=False,
+        )
+        fig_ecdf, _, _, _ = sbi_calibration_ecdf(
+            samples, theta_test, param_names, param_indices=plot_indices, difference=True,
+        )
+        fig_ecdf.suptitle('SBC calibration ECDF (global)', fontsize=14)
+        fig_ecdf.savefig(SAVE_DIR / 'sbc_ecdf_global.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_ecdf)
 
-    # --- 5b. LOCAL CALIBRATION (near observed data) ---
-    # Standard SBC averages over the prior. Local SBC restricts to test observations
-    # near the actual data, testing NPE calibration where it matters most.
-    print("\n  " + "-" * 70)
-    print("  5b. LOCAL CALIBRATION (near observed data)")
-    print("  " + "-" * 70)
+        ks_pvals_global = np.array([ks_global[name]['ks_p_value'] for name in param_names])
+        n_miscal_global = int((ks_pvals_global < 0.05).sum())
+        print(f"\n  SBC ECDF: {n_miscal_global}/{num_params} params with KS p < 0.05 (miscalibrated)")
+        if n_miscal_global > 0:
+            worst = np.argsort(ks_pvals_global)[:5]
+            for i in worst:
+                if ks_pvals_global[i] < 0.05:
+                    print(f"    {param_names[i]}: KS p = {ks_pvals_global[i]:.4f}")
 
-    LOCAL_FRACTION = 0.2  # closest 20% of test observations
+        # --- 5b. LOCAL CALIBRATION (near observed data) ---
+        # Standard SBC averages over the prior. Local SBC restricts to test observations
+        # near the actual data, testing NPE calibration where it matters most.
+        print("\n  " + "-" * 70)
+        print("  5b. LOCAL CALIBRATION (near observed data)")
+        print("  " + "-" * 70)
 
-    x_test_np = x_test.numpy() if torch.is_tensor(x_test) else x_test
-    obs_ref = obs_transformed[np.newaxis, :]  # (1, n_obs)
-    dists = np.linalg.norm(x_test_np - obs_ref, axis=1)
-    n_local = max(10, int(LOCAL_FRACTION * len(dists)))
-    local_idx = np.argsort(dists)[:n_local]
+        LOCAL_FRACTION = 0.2  # closest 20% of test observations
 
-    print(f"  {n_local}/{len(dists)} test observations within distance "
-          f"<= {dists[local_idx[-1]]:.2f} of observed data (copula space)")
+        x_test_np = x_test.numpy() if torch.is_tensor(x_test) else x_test
+        obs_ref = obs_transformed[np.newaxis, :]  # (1, n_obs)
+        dists = np.linalg.norm(x_test_np - obs_ref, axis=1)
+        n_local = max(10, int(LOCAL_FRACTION * len(dists)))
+        local_idx = np.argsort(dists)[:n_local]
 
-    # Local R² recovery
-    samples_local = samples[:, local_idx]
-    theta_test_local = theta_test[local_idx]
+        print(f"  {n_local}/{len(dists)} test observations within distance "
+              f"<= {dists[local_idx[-1]]:.2f} of observed data (copula space)")
 
-    _, _, r2_local = sbi_recovery(samples_local, theta_test_local, param_names, plot=False)
-    r2_local_array = np.array([r2_local[name] for name in param_names])
+        # Local R² recovery
+        samples_local = samples[:, local_idx]
+        theta_test_local = theta_test[local_idx]
 
-    # Local z-score contraction
-    _, _, z_scores_local, contractions_local = sbi_z_score_contraction(
-        samples_local, theta_test_local, prior_normal, param_names, plot=False, prior_var=prior_var
-    )
-    median_contraction_local = float(np.median(contractions_local))
+        _, _, r2_local = sbi_recovery(samples_local, theta_test_local, param_names, plot=False)
+        r2_local_array = np.array([r2_local[name] for name in param_names])
 
-    # Local SBC calibration ECDF — compute for all params, plot top N
-    _, _, ranks_local, ks_local = sbi_calibration_ecdf(
-        samples_local, theta_test_local, param_names, plot=False,
-    )
-    fig_ecdf_local, _, _, _ = sbi_calibration_ecdf(
-        samples_local, theta_test_local, param_names, param_indices=plot_indices, difference=True,
-    )
-    fig_ecdf_local.suptitle('SBC calibration ECDF (local — near observed data)', fontsize=14)
-    fig_ecdf_local.savefig(SAVE_DIR / 'sbc_ecdf_local.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_ecdf_local)
+        # Local z-score contraction
+        _, _, z_scores_local, contractions_local = sbi_z_score_contraction(
+            samples_local, theta_test_local, prior_normal, param_names, plot=False, prior_var=prior_var
+        )
+        median_contraction_local = float(np.median(contractions_local))
 
-    ks_pvals_local = np.array([ks_local[name]['ks_p_value'] for name in param_names])
-    n_miscal_local = int((ks_pvals_local < 0.05).sum())
+        # Local SBC calibration ECDF — compute for all params, plot top N
+        _, _, ranks_local, ks_local = sbi_calibration_ecdf(
+            samples_local, theta_test_local, param_names, plot=False,
+        )
+        fig_ecdf_local, _, _, _ = sbi_calibration_ecdf(
+            samples_local, theta_test_local, param_names, param_indices=plot_indices, difference=True,
+        )
+        fig_ecdf_local.suptitle('SBC calibration ECDF (local — near observed data)', fontsize=14)
+        fig_ecdf_local.savefig(SAVE_DIR / 'sbc_ecdf_local.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_ecdf_local)
 
-    # Compare global vs local
-    r2_diff = r2_local_array - r2_array
-    print(f"\n  Global vs local calibration:")
-    print(f"  {'Metric':<30s} {'Global':>8s} {'Local':>8s} {'Δ':>8s}")
-    print(f"  {'-'*30} {'-'*8} {'-'*8} {'-'*8}")
-    print(f"  {'Median R²':<30s} {np.median(r2_array):8.3f} {np.median(r2_local_array):8.3f} "
-          f"{np.median(r2_local_array) - np.median(r2_array):+8.3f}")
-    print(f"  {'Median contraction':<30s} {median_contraction:8.3f} {median_contraction_local:8.3f} "
-          f"{median_contraction_local - median_contraction:+8.3f}")
-    print(f"  {'SBC miscalibrated (KS p<.05)':<30s} {n_miscal_global:8d} {n_miscal_local:8d} "
-          f"{n_miscal_local - n_miscal_global:+8d}")
+        ks_pvals_local = np.array([ks_local[name]['ks_p_value'] for name in param_names])
+        n_miscal_local = int((ks_pvals_local < 0.05).sum())
 
-    # Flag parameters with big local-vs-global R² drops (unreliable near your data)
-    degraded = np.where(r2_diff < -0.1)[0]
-    if len(degraded) > 0:
-        print(f"\n  WARNING: {len(degraded)} params with local R² drop > 0.1 (unreliable near observed data):")
-        for i in sorted(degraded, key=lambda i: r2_diff[i]):
-            print(f"    {param_names[i]}: R² {r2_array[i]:.3f} → {r2_local_array[i]:.3f} ({r2_diff[i]:+.3f})")
+        # Compare global vs local
+        r2_diff = r2_local_array - r2_array
+        print(f"\n  Global vs local calibration:")
+        print(f"  {'Metric':<30s} {'Global':>8s} {'Local':>8s} {'Δ':>8s}")
+        print(f"  {'-'*30} {'-'*8} {'-'*8} {'-'*8}")
+        print(f"  {'Median R²':<30s} {np.median(r2_array):8.3f} {np.median(r2_local_array):8.3f} "
+              f"{np.median(r2_local_array) - np.median(r2_array):+8.3f}")
+        print(f"  {'Median contraction':<30s} {median_contraction:8.3f} {median_contraction_local:8.3f} "
+              f"{median_contraction_local - median_contraction:+8.3f}")
+        print(f"  {'SBC miscalibrated (KS p<.05)':<30s} {n_miscal_global:8d} {n_miscal_local:8d} "
+              f"{n_miscal_local - n_miscal_global:+8d}")
 
-    improved = np.where(r2_diff > 0.1)[0]
-    if len(improved) > 0:
-        print(f"\n  {len(improved)} params with local R² gain > 0.1 (better identified near observed data):")
-        for i in sorted(improved, key=lambda i: -r2_diff[i]):
-            print(f"    {param_names[i]}: R² {r2_array[i]:.3f} → {r2_local_array[i]:.3f} ({r2_diff[i]:+.3f})")
+        # Flag parameters with big local-vs-global R² drops (unreliable near your data)
+        degraded = np.where(r2_diff < -0.1)[0]
+        if len(degraded) > 0:
+            print(f"\n  WARNING: {len(degraded)} params with local R² drop > 0.1 (unreliable near observed data):")
+            for i in sorted(degraded, key=lambda i: r2_diff[i]):
+                print(f"    {param_names[i]}: R² {r2_array[i]:.3f} → {r2_local_array[i]:.3f} ({r2_diff[i]:+.3f})")
 
-    # Save local calibration summary
-    local_cal_df = pd.DataFrame({
-        'parameter': param_names,
-        'r2_global': r2_array,
-        'r2_local': r2_local_array,
-        'r2_diff': r2_diff,
-        'contraction_global': np.median(contractions, axis=0),
-        'contraction_local': np.median(contractions_local, axis=0),
-        'ks_pval_global': ks_pvals_global,
-        'ks_pval_local': ks_pvals_local,
-    }).sort_values('r2_diff')
-    local_cal_df.to_csv(SAVE_DIR / 'local_calibration.csv', index=False)
-    print(f"\n  Saved to {SAVE_DIR}/local_calibration.csv")
+        improved = np.where(r2_diff > 0.1)[0]
+        if len(improved) > 0:
+            print(f"\n  {len(improved)} params with local R² gain > 0.1 (better identified near observed data):")
+            for i in sorted(improved, key=lambda i: -r2_diff[i]):
+                print(f"    {param_names[i]}: R² {r2_array[i]:.3f} → {r2_local_array[i]:.3f} ({r2_diff[i]:+.3f})")
 
-    # ============================================================================
-    # 6. POSTERIOR FROM OBSERVED DATA
-    # ============================================================================
-    print("\n" + "=" * 80)
-    print("6. POSTERIOR FROM OBSERVED DATA")
-    print("=" * 80)
+        # Per-param metrics beyond r2/ks/contraction (local subset). samples_local
+        # is log-space (theta_train was log-transformed upstream).
+        pp = compute_per_param_calibration(samples_local, theta_test_local, z_scores=z_scores_local)
 
-    print(f"  Sampling 2000 posterior draws conditioned on observed data...")
-    torch.manual_seed(SEED)  # Fix seed so posterior samples are deterministic (enables cache hits)
-    with torch.no_grad():
-        post_samples = posterior.posterior_estimator.sample(
-            torch.Size([2000]), condition=obs_transformed_tensor
-        ).squeeze(1)
+        # Save local calibration summary
+        local_cal_df = pd.DataFrame({
+            'parameter': param_names,
+            'r2_global': r2_array,
+            'r2_local': r2_local_array,
+            'r2_diff': r2_diff,
+            'contraction_global': np.median(contractions, axis=0),
+            'contraction_local': np.median(contractions_local, axis=0),
+            'ks_pval_global': ks_pvals_global,
+            'ks_pval_local': ks_pvals_local,
+            'zscore_mean_local': pp['zscore_mean'],
+            'zscore_std_local': pp['zscore_std'],
+            'coverage95_local': pp['coverage95'],
+            'post_sd_log_local': pp['post_sd'],
+        }).sort_values('r2_diff')
+        local_cal_df.to_csv(SAVE_DIR / 'local_calibration.csv', index=False)
+        print(f"\n  Saved to {SAVE_DIR}/local_calibration.csv")
 
-    post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
-    print(f"  Posterior samples: {post_samples.shape}")
+        # ========================================================================
+        # 6. POSTERIOR FROM OBSERVED DATA
+        # ========================================================================
+        print("\n" + "=" * 80)
+        print("6. POSTERIOR FROM OBSERVED DATA")
+        print("=" * 80)
 
-    # Quick summary
-    post_df_summary = pd.DataFrame(post_samples_dict).describe(percentiles=[0.05, 0.5, 0.95]).T
-    print(f"  Posterior summary (top 5 by R²):")
-    for i in r2_ranking[:5]:
-        name = param_names[i]
-        row = post_df_summary.loc[name]
-        print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
+        print(f"  Sampling 2000 posterior draws conditioned on observed data...")
+        torch.manual_seed(SEED)  # Fix seed so posterior samples are deterministic (enables cache hits)
+        with torch.no_grad():
+            post_samples = posterior.posterior_estimator.sample(
+                torch.Size([2000]), condition=obs_transformed_tensor
+            ).squeeze(1)
 
-    # Prior vs posterior marginals (top N by R²)
-    print(f"\n  Plotting posterior vs prior marginals (top {N_PLOT_PARAMS} params by R²)...")
-    fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
-        post_samples_dict,
-        priors_csv=PRIORS_CSV,
-        param_names=param_names,
-        n_prior_samples=5000,
-        log_transform=True,
-        figsize=(20, 16),
-        param_indices=plot_indices,
-    )
-    fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_vs_prior)
-    print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
+        post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
+        print(f"  Posterior samples: {post_samples.shape}")
+
+        # Quick summary
+        post_df_summary = pd.DataFrame(post_samples_dict).describe(percentiles=[0.05, 0.5, 0.95]).T
+        print(f"  Posterior summary (top 5 by R²):")
+        for i in r2_ranking[:5]:
+            name = param_names[i]
+            row = post_df_summary.loc[name]
+            print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
+
+        # Prior vs posterior marginals (top N by R²)
+        print(f"\n  Plotting posterior vs prior marginals (top {N_PLOT_PARAMS} params by R²)...")
+        fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
+            post_samples_dict,
+            priors_csv=PRIORS_CSV,
+            param_names=param_names,
+            n_prior_samples=5000,
+            log_transform=True,
+            figsize=(20, 16),
+            param_indices=plot_indices,
+        )
+        fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
+        plt.close(fig_vs_prior)
+        print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
 
     # ============================================================================
     # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
@@ -1683,7 +1967,7 @@ def run_inference(cfg: RunConfig) -> dict:
         json.dump(metrics, _f, indent=2)
     with open(SAVE_DIR / 'run_config.json', 'w') as _f:
         cfg_dict = asdict(cfg)
-        cfg_dict['save_dir'] = str(cfg_dict['save_dir']) if cfg_dict['save_dir'] else None
+        cfg_dict = {k: (str(v) if isinstance(v, Path) else v) for k, v in cfg_dict.items()}
         json.dump(cfg_dict, _f, indent=2)
     return metrics
 
@@ -1717,6 +2001,17 @@ def _build_cli_parser():
     p.add_argument('--cpp-jobs-per-chunk', type=int, default=None,
                    help='Sims per SLURM array task (overrides credentials slurm.jobs_per_chunk; '
                         '100 is a good starting point for N=10k runs)')
+    p.add_argument('--pretrained-dir', type=Path, default=None,
+                   help='Load a pretrained density_estimator.pt from this dir (e.g. Delta GPU '
+                        'output) instead of training locally. Expects learning_curve.csv + '
+                        'metrics.json alongside it.')
+    p.add_argument('--sample-on-delta', action='store_true',
+                   help='Offload NPE sampling to Delta GPU in one batched round-trip '
+                        '(requires --pretrained-dir).')
+    p.add_argument('--cache-processed-tensors', action='store_true',
+                   help='Cache post-step-2 processed tensors to cache/sbi_processed/ '
+                        'so subsequent runs skip ~3-4 min sim rehydration. Incompatible '
+                        'with --run-posterior-predictive or misspec_detection_mode.')
     return p
 
 
@@ -1756,6 +2051,12 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['tools_branch'] = args.tools_branch
     if args.cpp_jobs_per_chunk is not None:
         kwargs['cpp_jobs_per_chunk'] = args.cpp_jobs_per_chunk
+    if args.pretrained_dir is not None:
+        kwargs['pretrained_dir'] = args.pretrained_dir
+    if args.sample_on_delta:
+        kwargs['sample_on_delta'] = True
+    if args.cache_processed_tensors:
+        kwargs['cache_processed_tensors'] = True
     return RunConfig(**kwargs)
 
 
