@@ -1,0 +1,60 @@
+prediction_target_id: os_at_36mo
+description: Overall survival at 36 months (long-term outcome).
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        import math
+        from typing import Mapping
+
+        import numpy as np
+        import pint
+
+        N_C_LETHAL_DEFAULT = 100000000000.0
+        PROGRESSION_INCREASE_DEFAULT = 0.2
+        RESPONSE_DECREASE_DEFAULT = 0.3
+        CR_DIAMETER_CM_DEFAULT = 0.1
+
+        def _get_magnitude(qty: pint.Quantity, target_unit: str) -> np.ndarray:
+            """Convert ``qty`` to ``target_unit`` and return the bare numpy array."""
+            return np.asarray(qty.to(target_unit).magnitude, dtype=float)
+
+        def os_at_landmark(
+            time: pint.Quantity,
+            species_dict: Mapping[str, pint.Quantity],
+            ureg: pint.UnitRegistry,
+            *,
+            landmark_days: float,
+            n_c_lethal: float = N_C_LETHAL_DEFAULT,
+        ) -> pint.Quantity:
+            """Return 1.0 (alive) or 0.0 (dead) at ``landmark_days``.
+
+            Dead := ``V_T.C1`` exceeds ``n_c_lethal`` at any t ≤ landmark. Evaluated
+            on the time grid, not interpolated — monotonicity of tumor burden over a
+            simulation interval is not guaranteed, so "dead by landmark" is the
+            maximum-over-trajectory criterion. Returns NaN when the simulation did
+            not reach the landmark.
+            """
+            t = _get_magnitude(time, "day")
+            c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
+            if t.size == 0 or landmark_days > float(t[-1]):
+                value = float("nan")
+            else:
+                mask = t <= landmark_days
+                value = 0.0 if (c1[mask].max() >= n_c_lethal) else 1.0
+            return np.full_like(t, value) * ureg.dimensionless
+
+        return os_at_landmark(time, species_dict, ureg, landmark_days=1095.0, n_c_lethal=100000000000.0)
+  units: dimensionless
+  species:
+  - V_T.C1
+  constants: []
+scenario: gvax_neoadjuvant_longterm
+index_values:
+- 1095.0
+index_unit: day
+index_type: time
+rationale: '3-year OS is the published durable-benefit landmark for PDAC immunotherapy (Zheng 2021 OS>2y
+  subset). Scenario: neoadjuvant GVAX alone (no surgery/adjuvant modeled).'
+tags:
+- ai-generated
+- codegen

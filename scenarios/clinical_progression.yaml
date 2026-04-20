@@ -1,14 +1,16 @@
 scenario_id: "clinical_progression"
 
 scenario_context: |
-  Clinical progression scenario for PDAC - simulates 90 days of disease progression
-  to capture clinical endpoints (RECIST response, PFS, biomarkers). No therapeutic
-  intervention. Patient parameters: 70 kg body weight, 1.9 m² body surface area.
+  Clinical progression scenario for PDAC — simulates 3 years of untreated
+  disease progression to capture long-horizon clinical endpoints (OS/DFS
+  landmarks at 12/24/36 mo, RECIST response, PFS, tumor diameter trajectory,
+  biomarkers). No therapeutic intervention. Patient parameters: 70 kg body
+  weight, 1.9 m² body surface area.
 
 # Simulation configuration
 sim_config:
   start_time: 0
-  stop_time: 365  # 1 year to capture full natural history trajectory
+  stop_time: 1095  # 3 years — supports 12/24/36 mo OS + 24 mo DFS landmarks
   time_units: "day"
   solver: "sundials"
   abs_tolerance: 1.0e-9
@@ -28,12 +30,16 @@ test_statistics: "scenarios/test_statistics/clinical_outcomes.csv"
 
 # Notes
 notes: |
-  Clinical progression scenario designed for DKL surrogate training and SBI.
-  Simulates 365 days to capture:
-  - RECIST-style response metrics (best % change, time to progression)
-  - Tumor volume at multiple timepoints (d30, d60, d90)
-  - Progression-free survival / tumor doubling time
-  - Immune biomarkers (CD8 infiltration, CD8/Treg ratio, exhaustion)
-  - Stromal barrier dynamics
+  Clinical progression scenario designed for SBI and OBED posterior-predictive
+  analysis. Simulates 1095 days (3 years) to capture:
+  - OS landmarks at 12 / 24 / 36 months (alive = V_T.C1 < N_C_lethal)
+  - DFS landmarks at 12 / 24 months (alive + no RECIST PD from nadir)
+  - Tumor diameter trajectory at day 365 / 730
+  - Time to progression (RECIST 1.1 PD)
+  - Tumor volume doubling time
 
-  Use with clinical_outcomes.csv test statistics.
+  Prediction-only endpoints are defined in
+  ``calibration_targets/predictions/*.yaml``; calibration-fit targets live in
+  ``calibration_targets/clinical_progression/*.yaml``. The ``test_statistics``
+  CSV reference below is legacy and ignored by the C++ backend — targets are
+  discovered from the calibration_targets directory.
