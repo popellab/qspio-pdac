@@ -274,6 +274,14 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 
 **Parameter audit:** Run `python scripts/parameter_audit.py` to generate `notes/calibration/parameter_audit_report.md`. Use `--invalidate PARAM [PARAM ...]` to re-run inference for components containing those parameters. The audit reports posterior predictive coverage (PPC) — observables where the posterior 95% CI covers the observed data. Common PPC failure causes: (1) wrong prior scale for QSP parameters, (2) overly tight nuisance priors (sigma ≤ 0.2 effectively pins the parameter), (3) competing constraints in multi-target NPE components, (4) unit conversion bugs in forward model code.
 
+**Stage-2 (joint NPE) integration into the audit.** The audit also emits a "Stage 2: NPE posterior shifts" section when a stage-2 run is promoted. Workflow:
+
+1. Run a joint-NPE workflow (e.g., `workflows/delta/run_delta_analysis.sh`) — produces a run directory containing `posterior_samples.csv`, `local_calibration.csv`, `diagnostics/summary.json` (plus the usual plots / extra CSVs).
+2. Promote the run: `python scripts/promote_sbi_stage2.py <run_dir>` for a single run, or `python scripts/promote_sbi_stage2.py --scan <parent_dir>` to auto-pick the best cell of a sweep by `n_identified_local` (count of params with `contraction_local ≥ 0.5`) tie-broken by `best_val_loss`. Promotion creates a symlink at `figures/sbi_stage2_current` and writes provenance + selector stats to `figures/sbi_stage2_current.json`.
+3. Re-run `python scripts/parameter_audit.py` — the stage-2 section picks up the promoted run automatically. Use `--sbi-run-path <dir>` to override without changing the cache, or `scripts/promote_sbi_stage2.py --show` to inspect the current promotion.
+
+The stage-2 table is sorted by `contraction_local_shell` (mean contraction across a shell of test observations near x_obs — the trustworthy SBC-style metric). Rows flagged `artifact` have a tight single-point posterior at x_obs (`contraction_pre ≥ 50%`) that does not hold up under shell averaging (`contraction_local_shell < 20%`) — NPE over-concentration at the observation, not genuine identification. The extraction-priority cohort is rows with `contraction_local_shell < 10%` that are PRCC-significant and lack a submodel target.
+
 See `notes/calibration/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
 
 **YAML Schema:**
