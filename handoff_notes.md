@@ -135,3 +135,79 @@ Stage is serial (shares the processed-tensor cache — 2 unique keys across 12 c
 `cell_tag, hidden_features, num_transforms, n_train_subsample, parameter, r2_global, r2_local, contraction_global, contraction_local, ks_pval_global, ks_pval_local, zscore_mean_local, zscore_std_local, coverage95_local, post_sd_log_local, is_miscal_local, is_identified_local`
 
 Per-cell summary carries `n_identified_local`, `n_calibrated_local`, plus `n_newly_identified_vs_ref` / `n_lost_identified_vs_ref` / `n_newly_calibrated_vs_ref` / `n_broke_calibration_vs_ref` / `n_contraction_gain_0p1_vs_ref` computed against `ref_tag` (default: first row of `_tags.txt`, i.e. smallest cell).
+
+---
+
+## Sweep 1 completed (2026-04-20)
+
+24 cells: `{128,256,512} × {5,9} × {10k,25k,50k,100k}`. Bugs hit + fixed during the run: multi-line `cmd=` in `run_sweep.sh` was eating CLI args (→ sbi_runner used defaults, 5000 sims); MaxSessions (~10) saturated on first 24-parallel fan-out (16 cells failed `Session open refused by peer`). Fixed both: driver uses bash arrays + `MAX_PARALLEL=6` throttle + `ONLY_TAGS` filter for retrying failures.
+
+**Findings (24/24 collated in `figures/sbi_multi/sweep/sweep_summary.csv`):**
+
+| sub | identified (mean, range) | calibrated | val_loss |
+|---|---|---|---|
+| 10k | 0.7 (0–2) | 142 | 194 |
+| 25k | 5.0 (3–6) | 148 | 182 |
+| 50k | 8.3 (7–9) | 153 | 173 |
+| 100k | 8.3 (7–9) | 153 | 173 |
+
+Data size dominates. 50k ≈ 100k because the joint-NaN-filter cap is ~48,880 survivors (54% of 100k). Capacity axes (width/depth) barely move the needle; high-capacity + low-data combinations OVERFIT (0 identified). **9 params total ever cross `contraction_local > 0.5`**, at most. Bottleneck is theta yield / parameter degeneracy, not network size.
+
+Identified-when-enough-data: `k_M2_pol`, `k_cell_clear`, `k_C_CD8_exh`, `f_stroma_max`, `k_Mac_rec`, `APC0_cDC2_T`, `k_Th_pro_tumor`, `APC0_cDC1_T`, `k_MMP_M2`.
+
+---
+
+## Classifier-restricted prior (merged 2026-04-20, launch blocked)
+
+Built to address the "yield ceiling" — 46% of prior draws fail `evolve_to_diagnosis`, so 100k sims → only 54k usable. Train a classifier on `(theta, is_valid_joint_across_scenarios)` from the existing pool, reject low-`p(valid)` thetas before simulating.
+
+### Components (merged to main)
+
+- **`qsp-inference`** — `compute_per_param_calibration` (PR #12), `RestrictionClassifier` + `train_restriction_classifier` + `sample_restricted` (PR #13). `scikit-learn` promoted to core dep.
+- **`qsp-hpc-tools`** — PR #44 (theta_pool.py rejection-sampling against a classifier) + PR #45 (fix `_compute_config_hash` to include classifier bytes + threshold so restricted/unrestricted pools get distinct on-disk dirs).
+- **`pdac-build`** (on `sweep/npe-training-grid` branch) — `workflows/restrict_prior_train.py` writes `cache/restriction_classifier/{classifier.pkl,metadata.json}`; `sbi_runner.py` CLI gains `--restriction-classifier-dir` / `--restriction-threshold`; passes `theta_pool_size=max(N_total,100k)` through to CppSimulator to avoid `IndexError` when `N_total > 100_000`. Also: parallel scenario fan-out in step 2 — scenario 1 serial (populates evolve cache), scenarios 2–N parallel via ThreadPoolExecutor.
+
+### Classifier quality (CV AUC 0.989)
+
+At τ=0.5: accept 54.8% of prior, 94.6% of accepted survive → 0.52 usable per prior draw (vs 0.54 baseline). At τ=0.8: accept 45%, 99% survive.
+
+Needed sims for 50k usable: baseline 92k → τ=0.5 53k (**43% fewer sims**). Top drivers of failure: `k_stroma_support`, `f_stroma_max`, `k_C1_death`, `k_C1_growth`, `k_vas_growth`, `k_vas_decay`. Expected — all are evolve-to-diagnosis gating.
+
+### Launch attempt and hang — PICK UP HERE
+
+Command:
+
+```
+.venv/bin/python -u workflows/sbi_runner.py \
+  --cpp-jobs-per-chunk 400 --num-total-simulations 110000 \
+  --cpp-branch cpp-sweep-binary-io \
+  --restriction-classifier-dir cache/restriction_classifier \
+  --restriction-threshold 0.5 \
+  --cache-processed-tensors --stage-artifacts-only \
+  --save-dir figures/sbi_multi/sweep/restricted_stage
+```
+
+Ran at 2026-04-20 02:45. Local theta-pool generation succeeded (110k × 177 accepted thetas saved at `cache/sbi_simulations/theta_pools/theta_pool_96eb89c0ae22759b_n110000_restricted.npy`). HPC pool dirs created with restricted config hashes: `d986ecc8`, `3e28df15`, `112b4dbb`, `2c632a12`. qsp_sim binary rebuilt on Rockfish at 02:46:17. **Then the process hung for ~6.5 hours** — no sbatch was ever submitted (verified via `sacct`, queue empty). Last log line: `✓ qsp_sim binary ready …`. Process at PID 47562 was idle (45s total CPU, no growth) — almost certainly an SSH/ControlMaster nap after the cmake step stalled the subsequent theta-CSV upload.
+
+**I killed the stuck process but left the prepared pool dirs + theta pool file intact.** Next session:
+
+1. **Verify ControlMaster to `hpc` is alive**: `ssh -O check hpc` or just `ssh hpc "squeue -u \$USER"` — it may need a fresh Duo push.
+2. **Re-launch the same command.** The classifier-restricted theta pool is cached on disk (`theta_pool_96eb89c0ae22759b_…`) so step-2 prior generation is instant; sbi_runner goes straight to sbatch. The existing HPC pool dirs for the restricted hashes are empty, so a fresh 110k sweep will be submitted for scenario 1 sequentially, scenarios 2-4 in parallel after.
+3. **Expected result**: ~100k joint-valid sims when the dust settles. The processed-tensor bundle at `cache/sbi_processed/...__suball__split2027__s2025.pkl` will be a *different key* from the unrestricted version (because `model_version` hash differs — actually no, only priors-csv hash changes. Hmm, the `_processed_cache_path` key does NOT include classifier identity — **that's a latent bug**; if the user runs with/without restriction at the same `num_total_simulations` and `n_train_subsample=None`, the bundle collides. Fix before next restricted run: add classifier fingerprint to `_processed_cache_path`).
+4. **Then** re-run the sweep grid against the restricted pool to see whether the identified-param count rises beyond 9.
+
+### Known open issues / next-session TODO
+
+- **`cache_processed_tensors` key collision risk** (above). Before re-launching, patch `_processed_cache_path` in `workflows/sbi_runner.py` to include classifier dir + threshold in the filename key.
+- **Carry-over from unrestricted pool** — user asked, we decided against (Option 1 in discussion). The 54k existing valid sims are "wasted" by doing a fresh 100k restricted pool. If HPC cost becomes a concern, revisit Option 2 (multi-pool support in sbi_runner) — ~60-80 lines.
+- **Delta sweep scripts carry pre-existing debt**: 24-cell sweep runs but the driver is best-effort against MaxSessions. Monitor stage transitions + retry with `ONLY_TAGS` if jobs fail.
+- **sbi-based truncated SNPE** — the more sophisticated path (sequential rounds + restriction) is out of scope for this session but is the logical next step once single-round restricted gets us past 9 identified.
+
+### File map
+
+- `cache/restriction_classifier/{classifier.pkl,metadata.json}` — trained classifier, CV AUC 0.989.
+- `cache/sbi_simulations/theta_pools/theta_pool_96eb89c0ae22759b_n110000_restricted.npy` — rejection-sampled 110k pool ready for upload.
+- `cache/sbi_simulations/multi_scenario_v4_all_scenarios_{d986ecc8,3e28df15,112b4dbb,2c632a12}_*` — empty pool dirs awaiting sim output.
+- `workflows/restrict_prior_train.py` — retrains the classifier from the unrestricted pool's parquets. Run once per model_version or priors update.
+- `workflows/restrict_prior_experiment.py` — standalone yield-diagnosis (threshold vs accept_frac vs survival table).
+- `figures/sbi_multi/sweep/restricted_stage/sim.log` — 112-line log of the hung launch, useful for diffing against the next attempt.
