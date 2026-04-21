@@ -399,3 +399,69 @@ Local `cache/sbi_processed/*.pkl` is now valid for the 41-obs bundle (`...__rest
 2. **Identifiability is observation-degenerate, not data-starved.** The >0.5 ceiling at 11 across 75k vs 100k vs +3 fold-change targets argues the remaining params are correlated under the current observables. Options: (a) sequential SNPE-C multi-round focused inference (existing `workflows/sequential_sbi_workflow.py` skeleton), (b) new non-redundant observable extraction (spatial mIHC patterning, TCR repertoire overlap, flow-sorted cytokine panels) — consult the priority list in `notes/calibration/calibration_strategy.md`. (c) Drop non-identifiable params from the SBI pool and treat them as nuisance — but that doesn't help the calibrated-count metric.
 3. **Stage 2 of the param audit.** PPC audit was at 240/282 = 85% after the fix branch (see memory). With the restricted+fold-change bundle we probably want to re-score. Not urgent.
 4. **Longterm scenarios.** `scenarios/{clinical_progression,gvax_neoadjuvant,gvax_nivo_neoadjuvant}_longterm.yaml` are now wired to the prediction-target YAMLs. Next session could run the OBED PPC workflow on a trained posterior — `workflows/run_ppc_clinical.py` is the entry point, needs the posterior .pt + the longterm sim pools (which don't exist yet; would be ~15–25 min of HPC fresh sims × 3 scenarios).
+
+---
+
+## 2026-04-21 PM — capacity sweep at fixed n=100k (observable-degeneracy confirmation)
+
+PR #24 merged the scenario split to main. Then ran a dedicated NN-capacity grid at
+fixed `n_train_subsample=100000` against the restricted + fold-change bundle to test
+whether a larger flow could still extract gains from the current 41-observable set.
+
+Grid: `hidden_features ∈ {256, 512, 1024}` × `num_transforms ∈ {5, 9, 13}` (9 cells,
+`batch_size=2048`, `max_epochs=80`, `num_bins=10`). Configs at
+`workflows/sweep/configs_capacity/`, outputs at `figures/sbi_multi/sweep_capacity/`.
+Wall: ~40 min end-to-end (stage hit processed-tensor cache → instant; 2 waves of Delta
+training; 9 parallel analyze jobs).
+
+### Results (`sweep_summary.csv`)
+
+| cell | n_identified (>0.5) | n_calibrated | best_val_loss | nn_params |
+|---|---|---|---|---|
+| **h256_t5** (ref) | **11** | 134 | **162.48** | 5.0M |
+| h256_t9 | 11 | 133 | 165.55 | 9.1M |
+| h256_t13 | 11 | 133 | 167.85 | 13.1M |
+| h512_t5 | 11 | 136 | 164.80 | 12.6M |
+| h512_t9 | 10 | 139 | 167.23 | 22.6M |
+| h512_t13 | 10 | 139 | 169.09 | 32.6M |
+| h1024_t5 | 8 | 139 | 166.12 | 35.4M |
+| h1024_t9 | 9 | 137 | 168.74 | 63.7M |
+| h1024_t13 | 10 | 125 | 170.68 | 92.1M |
+
+### Takeaways
+
+- **Capacity axis is flat / slightly harmful.** Scaling NN up to 92M params (18×
+  baseline) does not raise the `contraction_local > 0.5` count above 11, and both
+  `val_loss` and identified-count trend monotonically worse with width (clear overfit
+  signal — early-stopped epochs drop from 81 at h256_t5 to 34 at h1024_t13).
+- **`h256_t5` is Pareto-best** on (identification, val_loss, epochs_used). Keep it as
+  the default training config going forward.
+- **Confirms the sweep v2 conclusion**: the bottleneck is observable degeneracy, not
+  network expressivity. Identifiability of the remaining ~160 params is observation-
+  limited under the current 41-observable bundle.
+
+### Implications for next steps
+
+1. Stop investing in NN capacity. 256/5 is sufficient.
+2. The real moves are (a) sequential SNPE-C (focuses density near `x_obs`, may convert
+   some of the currently-degenerate params), or (b) extracting non-redundant
+   observables (spatial mIHC, TCR overlap, cytokine panels).
+3. If pursuing (a), `workflows/sequential_sbi_workflow.py` exists as a skeleton but
+   needs to be wired to the restriction-classifier pool + fold-change obs set. Expect
+   the effective gain cap from sequential rounds alone to be small (~2–4 more params)
+   given how degenerate the current Jacobian rows are.
+4. The `calibrated` count drops ~10 between the ref and the two 1024-wide cells with
+   t≥9, but rises on the smaller-depth 1024 / 512 cells. The calibration metric
+   tolerates some width at low depth; it's the deep+wide combos that miscalibrate. Not
+   worth chasing — same net message.
+
+### Commits on `sweep/npe-training-grid`
+
+- `sweep: 3x3 capacity grid at fixed n_train=100k` (configs + `generate_configs.py`
+  arg flags). Main-side PR not planned — this is research tooling local to the branch.
+
+### File map additions
+
+- `workflows/sweep/grid_capacity.yaml`, `workflows/sweep/configs_capacity/*.json`
+- `figures/sbi_multi/sweep_capacity/{sweep_summary.csv, sweep_by_param.csv, runs/,
+  delta_out/, logs/, stage/}`
