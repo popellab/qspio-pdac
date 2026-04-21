@@ -540,19 +540,22 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"\n  --- Scenario: {first_scen} (sequential — populates evolve cache) ---")
         run_results[first_scen] = sims[first_scen].run_hpc(NUM_TOTAL_SIMULATIONS)
 
+        # qsp-hpc-tools PRs #49/#50 (merged 2026-04-20) made the HPC
+        # upload paths pool-scoped and added a flock around
+        # ensure_cpp_binary, so concurrent run_hpc() calls no longer
+        # race on shared remote paths or .git/index.lock. However,
+        # three-way concurrent SSH from the laptop still saturates
+        # Rockfish's login-node sshd (observed: rc=255 "Connection
+        # closed by 162.129.223.61 port 22" + kex_exchange_identification
+        # retry storms). Until either (a) the ssh transport serializes
+        # ensure_cpp_binary client-side, or (b) we switch to a single
+        # ControlMaster'd connection for the whole run, keep scenarios
+        # 2..N sequential. Warm evolve cache makes each ~3-5 min.
         if rest_scens:
-            from concurrent.futures import ThreadPoolExecutor, as_completed
-            print(f"\n  --- Scenarios (parallel, {len(rest_scens)} threads): "
-                  f"{', '.join(rest_scens)} ---")
-            with ThreadPoolExecutor(max_workers=len(rest_scens)) as executor:
-                futures = {
-                    executor.submit(sims[s].run_hpc, NUM_TOTAL_SIMULATIONS): s
-                    for s in rest_scens
-                }
-                for future in as_completed(futures):
-                    s = futures[future]
-                    run_results[s] = future.result()
-                    print(f"  [parallel] {s} complete")
+            print(f"\n  --- Scenarios (sequential): {', '.join(rest_scens)} ---")
+            for s in rest_scens:
+                print(f"\n  --- Scenario: {s} ---")
+                run_results[s] = sims[s].run_hpc(NUM_TOTAL_SIMULATIONS)
 
         # Phase 3: post-process (fast, serial). Extract sample_index, load
         # target_df, replace inf with NaN, and populate scenario_meta in
@@ -624,7 +627,16 @@ def run_inference(cfg: RunConfig) -> dict:
         theta_ref = None
         for scen_name in scenario_names:
             idx = scenario_meta[scen_name]['sample_index']
-            order = pd.Series(np.arange(len(idx)), index=idx).reindex(shared_arr).to_numpy().astype(np.int64)
+            # Pool may carry duplicate sample_indices (e.g. a top-up batch that
+            # overlapped with existing chunks, or a smoke batch left in the pool).
+            # The set-based shared_arr already collapses within-scenario dupes;
+            # mirror that by keeping the first occurrence here.
+            pos = pd.Series(np.arange(len(idx)), index=idx)
+            if pos.index.has_duplicates:
+                n_dup = int(pos.index.duplicated().sum())
+                print(f"  [{scen_name}] dropping {n_dup} duplicate sample_index rows (keeping first)")
+                pos = pos[~pos.index.duplicated(keep='first')]
+            order = pos.reindex(shared_arr).to_numpy().astype(np.int64)
             theta_aligned = scenario_meta[scen_name]['theta'][order]
             x_aligned = scenario_meta[scen_name]['x_raw'][order]
             if theta_ref is None:

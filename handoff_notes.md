@@ -238,3 +238,100 @@ Either way, after the sweep completes, `sweep_by_param.csv` / `sweep_summary.csv
 - `workflows/restrict_prior_train.py` — retrains the classifier from the unrestricted pool's parquets. Run once per model_version or priors update.
 - `workflows/restrict_prior_experiment.py` — standalone yield-diagnosis (threshold vs accept_frac vs survival table).
 - `figures/sbi_multi/sweep/restricted_stage/sim.log` — 112-line log of the hung launch, useful for diffing against the next attempt.
+
+---
+
+## 2026-04-20 PM — concurrency fixes landed + 120k sim remainder
+
+Today's session unblocked the restricted 110k run and fixed four qsp-hpc-tools bugs that the scenario fan-out exposed. We're left with **~120k HPC sim work** across two scenarios, all serialized. Next session: just relaunch.
+
+### qsp-hpc-tools PRs merged today (all on main)
+
+| # | title | what it does |
+|---|---|---|
+| 46 | bump derive SLURM time limit 15m → 45m | 110k-pool derive was timing out at the 15m wall |
+| 47 | derive: hoist Pint unit parsing + swap loop order | ~10× speedup on derive (~23 min → ~5 min for 110k). Plan phase pre-parses units once per batch, pre-wraps template_defaults, materialises sim_df cols as numpy arrays. Sim outer, test-stat inner. |
+| 49 | pool-scope HPC upload paths + flock ensure_cpp_binary | `batch_jobs/input/<pool_id>/*.{json,yaml,csv}` instead of shared paths; `qsp_cpp_batch_job_<pool_id>.sh`; `flock -x -w 600 ~/.qsp_ensure_cpp_binary_<md5>.lock` around git-pull + cmake. Closes #48. |
+| 50 | drop setup_remote_directories call that wiped pool inputs | Follow-up to #49 — the `rm -rf batch_jobs/input && mkdir -p` at submit start was a TOCTOU that erased pool-scoped subdirs sibling threads had just uploaded to. |
+
+HPC venv on Rockfish is now at commit `b77166f` (main with all four PRs).
+
+### Laptop-side changes in pdac-build (working tree, not committed)
+
+- `workflows/sbi_runner.py` fan-out **reverted to sequential** (see comment block around L543): even with #49/#50 eliminating the HPC upload race, Rockfish's login-node sshd rate-limits three concurrent SSH exec streams from the laptop (observed: `rc=255 Connection closed by 162.129.223.61 port 22` + `kex_exchange_identification: Connection reset by peer` retry storms). Warm evolve cache keeps each serial scenario at ~3-5 min of sim time, so the loss is ~5-10 min wall vs a risky parallel path. Follow-up if you want parallelism back: serialize just `ensure_cpp_binary` via a Python-side `threading.Lock` in qsp-hpc-tools (or switch to a ControlMaster multiplexed SSH connection).
+- `workflows/smoke_parallel_hpc_fanout.py` (new): minimal 2-scenario `ThreadPoolExecutor` reproducer that was used to verify pool-scoped uploads land distinctly. Pass/fail evidence lives in `figures/sbi_multi/smoke/parallel_fanout.log`.
+
+### Current HPC + local state (2026-04-20 late PM)
+
+| scenario | pool id | HPC state | local cache | work remaining |
+|---|---|---|---|---|
+| baseline_no_treatment | `d986ecc8` | 275 chunks, derive done | full 110k test stats | **none — local cache hit** |
+| clinical_progression | `3e28df15` | 250 chunks (~100k sims, 25 tasks failed) | empty | **10k top-up + derive** |
+| gvax_neoadjuvant_zheng2022 | `112b4dbb` | empty pool dir (failed array) | empty | **fresh 110k + derive** |
+| gvax_nivo_neoadjuvant_zheng2022 | `2c632a12` | 2 batch dirs (800 smoke + 110k), derive done | partial 800 | **download + combine only** |
+
+`count_pool_simulations` correctly reports `100000` for clinical from the laptop — so `run_hpc` will take the partial-pool branch and submit only 10k new sims (indices 100_000..109_999). No counter-bug fix needed.
+
+### Residual failure we did NOT root-cause — quota on apopel1
+
+The 25 failed clinical array tasks all died with:
+
+```
+File "qsp_hpc/cpp/param_xml.py", line 181, in render_to_file
+    out.write_bytes(self.render(params))
+  File ".../pathlib.py", line 1067, in write_bytes
+OSError: [Errno 122] Disk quota exceeded
+```
+
+writing a small XML file to the per-task `.workdir_chunk_NNN/` under the pool dir. Standard `quota` / `df -h` / `df -i` show no limit hit (`/data` is 74% full with 1.4 PB free, user usage 260 GB, inodes at 31%). Likely a GPFS fileset-level quota on `/data/apopel1` that's only visible through Rockfish-specific tooling (`mmlsquota`, admin tooling). Could also have been a transient spike from 276 tasks × 400 sims all writing XML concurrently. **Probably worth a quick check with the cluster's quota tool before relaunching** — otherwise we'll likely see the same ~9% task-failure rate on the next clinical submission.
+
+### Next-session relaunch
+
+```
+# 0. Verify Rockfish SSH is alive
+ssh hpc "squeue -u \$USER -o '%.10i %.14j %.8T %.10M' | head -5"
+
+# 1. (Optional) Sanity-check apopel1 fileset quota with Rockfish's quota tool
+#    (mmlsquota, mmrepquota, or whatever your admin docs point to)
+
+# 2. Relaunch — same command as before; sequential fan-out is now in-tree
+/Users/joeleliason/Projects/pdac-build/.venv/bin/python -u workflows/sbi_runner.py \
+  --cpp-jobs-per-chunk 400 --num-total-simulations 110000 \
+  --cpp-branch cpp-sweep-binary-io \
+  --restriction-classifier-dir cache/restriction_classifier \
+  --restriction-threshold 0.5 \
+  --cache-processed-tensors --stage-artifacts-only \
+  --save-dir figures/sbi_multi/sweep/restricted_stage \
+  2>&1 | tee figures/sbi_multi/sweep/restricted_stage/sim.log
+```
+
+Expected flow:
+
+1. **baseline**: local test-stats cache hit (110k) — instant return (~3s).
+2. **clinical_progression**: pool has 100k → top-up 10k → sbatch array (~25 tasks × 400 sims) → derive (~2m with refactor) → download. ~6-8 min total.
+3. **gvax_neoadjuvant_zheng2022**: pool empty → fresh 110k → sbatch array (~275 tasks, warm evolve cache → ~3-5 min sim) → derive (~5 min) → download. ~12-15 min total.
+4. **gvax_nivo_neoadjuvant_zheng2022**: HPC pool has 110k + 800 smoke sims + derive already done (from earlier in today's session) → just download + combine. ~1-2 min.
+5. Joint NaN filter + processed bundle + staged artifacts → exit.
+
+**Total estimate: ~25 min wall.** Dominated by gvax_neoadjuvant's fresh 110k.
+
+### If the quota bug bites again
+
+If clinical or gvax_neoadjuvant come back with `Errno 122 Disk quota exceeded` task failures:
+
+- Array job will show some `COMPLETED`, some `FAILED` in `sacct -j <id> --format=State --noheader | sort -u`.
+- Derive (`afterok:<array>`) will stick in PENDING forever because afterok requires all tasks to succeed.
+- Scan/cancel the stuck derive and kill the orchestrator Python process.
+- The `retry_missing_chunks` kwarg on `submit_cpp_jobs` exists (in qsp-hpc-tools `hpc_job_manager.py`) for submitting a sparse array of just the failed task indices — but sbi_runner doesn't plumb it through yet (default 0). Adding a CLI flag `--retry-missing-chunks N` and threading it down through `CppSimulator.run_hpc` → `job_manager.submit_cpp_jobs(retry_missing_chunks=N)` is a ~10-line change if we want automatic retry.
+
+### Residual counter bug (benign, can ignore)
+
+`count_pool_simulations` in qsp-hpc-tools' `result_collector.py` triggers a `ValueError: invalid literal for int() with base 10: ''` warning when it's asked about a **truly empty** pool dir — the shell falls through to the MAT fallback which `awk`s over zero input and emits `N_SIMS:` with no value. The error is caught and `n_available` defaults to 0, which is the correct answer for an empty pool, so nothing downstream is broken. Harmless noise in the log. Could be cleaned up by making the shell's MAT fallback print `N_SIMS:0` explicitly, but not blocking.
+
+### File map additions from today
+
+- `cache/sbi_simulations/multi_scenario_v4_all_scenarios_2c632a12_gvax_nivo_neoadjuvant_zheng2022/` — has the 800-smoke batch + 110k-restricted batch + completed derive.
+- `cache/sbi_simulations/multi_scenario_v4_all_scenarios_3e28df15_clinical_progression/batch_20260420_143721_028430_clinical_progression_seed2025/` — 250 good chunks from the PM run; 10k top-up will add chunks 250..274.
+- `/Users/joeleliason/Projects/qsp-hpc-tools` — now on main with PRs #46/47/49/50 merged; commit `b77166f` installed on HPC venv.
+- `~/.qsp_ensure_cpp_binary_<md5>.lock` on HPC — new flock lockfile, md5 of repo path (`/home/jeliaso2/SPQSP_PDAC`).
+- `workflows/smoke_parallel_hpc_fanout.py` — kept around for future concurrency regression tests.
