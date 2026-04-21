@@ -112,12 +112,12 @@ class TestObservableExecution:
 class TestEndpointSemantics:
     """Sanity checks on specific endpoints to catch unit / landmark bugs.
 
-    These read from the ``clinical_progression`` scenario — the endpoint
-    function bodies are identical across scenarios (only kwargs differ), so
-    one scenario's worth of semantic checks is sufficient.
+    These read from the ``clinical_progression_longterm`` scenario — the
+    endpoint function bodies are identical across scenarios (only kwargs
+    differ), so one scenario's worth of semantic checks is sufficient.
     """
 
-    SCENARIO = "clinical_progression"
+    SCENARIO = "clinical_progression_longterm"
 
     def _run(self, ureg, species, t, endpoint: str) -> pint.Quantity:
         path = PRED_DIR / self.SCENARIO / f"{endpoint}.yaml"

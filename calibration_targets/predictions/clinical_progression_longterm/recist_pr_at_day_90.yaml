@@ -1,5 +1,5 @@
-prediction_target_id: recist_pd_at_day_90
-description: RECIST 1.1 Progressive Disease indicator at day 90 (≥20% increase from nadir AND ≥5 mm absolute).
+prediction_target_id: recist_pr_at_day_90
+description: RECIST 1.1 Partial Response indicator at day 90 (≥30% diameter decrease from baseline).
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -126,19 +126,19 @@ observable:
             return {k: np.full_like(t, v) * ureg.dimensionless for k, v in cats.items()}
 
         _result = recist_category_at_day(time, species_dict, ureg, landmark_days=90.0, baseline_day=0.0, progression_increase=0.2, response_decrease=0.3, cr_diameter_cm=0.1, min_absolute_increase_cm=0.5)
-        return _result['PD']
+        return _result['PR']
   units: dimensionless
   species:
   - V_T.C1
   - V_T
   constants: []
-scenario: clinical_progression
+scenario: clinical_progression_longterm
 index_values:
 - 90.0
 index_unit: day
 index_type: time
-rationale: 'PD fraction at day 90 — dominant outcome for natural-history cohort; informative for treatment
-  failure. Scenario: untreated natural-history cohort.'
+rationale: 'PR fraction is the primary objective response rate metric; most informative for treatment
+  arms. Scenario: untreated natural-history cohort.'
 tags:
 - ai-generated
 - codegen

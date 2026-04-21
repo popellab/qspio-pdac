@@ -1,6 +1,5 @@
-prediction_target_id: tumor_diameter_day_730
-description: Tumor diameter (cm) at day 730, linearly interpolated. NaN when V_T.C1 ≥ 1e+11 cells before
-  day 730.
+prediction_target_id: dfs_at_24mo
+description: Disease-free survival at 24 months. Same progression rules as dfs_at_12mo.
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -62,65 +61,66 @@ observable:
             v_cm3 = np.clip(c1, 0.0, None) / cells_per_cm3
             return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
 
-        def _interp_at(
-            time_days: np.ndarray,
-            values: np.ndarray,
-            landmark_days: float,
-        ) -> float:
-            """Linear-interpolate ``values`` at ``landmark_days``.
-
-            Returns ``nan`` when the landmark exceeds the simulated time range (the
-            caller decides how to treat that — typically NaN endpoint).
-            """
-            if time_days.size == 0:
-                return float("nan")
-            if landmark_days < time_days[0] or landmark_days > time_days[-1]:
-                return float("nan")
-            return float(np.interp(landmark_days, time_days, values))
-
-        def tumor_diameter_at_day(
+        def dfs_at_landmark(
             time: pint.Quantity,
             species_dict: Mapping[str, pint.Quantity],
             ureg: pint.UnitRegistry,
             *,
             landmark_days: float,
             n_c_lethal: float = N_C_LETHAL_DEFAULT,
+            progression_increase: float = PROGRESSION_INCREASE_DEFAULT,
+            min_absolute_increase_cm: float = 0.5,
         ) -> pint.Quantity:
-            """Tumor diameter (cm) at ``landmark_days``, linearly interpolated.
+            """Disease-free survival at ``landmark_days``.
 
-            Returns NaN when the patient is already dead at ``landmark_days`` —
-            ``V_T.C1`` crossed ``n_c_lethal`` at any t ≤ ``landmark_days``. Diameter
-            values past death are mathematically valid simulator outputs but
-            biologically meaningless (no one is measuring the tumor of a dead
-            patient), and letting them through inflates posterior-predictive CI95
-            tails to anatomically impossible values (e.g. 50+ cm). The uncensored
-            trajectory is still available on the raw simulator output if a caller
-            needs it.
+            Returns 1.0 when the patient is alive AND has not progressed from the
+            post-treatment nadir by the landmark, else 0.0.
+
+            Progression follows RECIST 1.1: both ``diameter ≥ nadir · (1 +
+            progression_increase)`` AND ``diameter − nadir ≥ min_absolute_increase_cm``
+            must hold. The absolute-increase gate guards against spurious PD calls on
+            small absolute diameters where percentage-only thresholds trigger easily.
+
+            NaN when the simulation does not cover the landmark.
             """
             t = _get_magnitude(time, "day")
-            diameter = _diameter_from_species(species_dict, ureg)
+            c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
             if t.size == 0 or landmark_days > float(t[-1]):
-                value = float("nan")
-            else:
-                c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
-                mask = t <= landmark_days
-                dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)
-                value = float("nan") if dead_before else _interp_at(t, diameter, landmark_days)
-            return np.full_like(t, value) * ureg.centimeter
+                return np.full_like(t, float("nan")) * ureg.dimensionless
 
-        return tumor_diameter_at_day(time, species_dict, ureg, landmark_days=730.0, n_c_lethal=100000000000.0)
-  units: centimeter
+            alive_mask = t <= landmark_days
+            dead_by_landmark = bool((c1[alive_mask] >= n_c_lethal).any())
+            if dead_by_landmark:
+                return np.full_like(t, 0.0) * ureg.dimensionless
+
+            diameter = _diameter_from_species(species_dict, ureg)
+            d_upto = diameter[alive_mask]
+            if d_upto.size < 2:
+                return np.full_like(t, 1.0) * ureg.dimensionless
+            nadir = float(d_upto.min())
+            if nadir <= 0:
+                return np.full_like(t, 1.0) * ureg.dimensionless
+            progressed = bool(
+                (
+                    (d_upto >= nadir * (1.0 + progression_increase))
+                    & (d_upto - nadir >= min_absolute_increase_cm)
+                ).any()
+            )
+            return np.full_like(t, 0.0 if progressed else 1.0) * ureg.dimensionless
+
+        return dfs_at_landmark(time, species_dict, ureg, landmark_days=730.0, n_c_lethal=100000000000.0, progression_increase=0.2, min_absolute_increase_cm=0.5)
+  units: dimensionless
   species:
   - V_T.C1
   - V_T
   constants: []
-scenario: clinical_progression
+scenario: clinical_progression_longterm
 index_values:
 - 730.0
 index_unit: day
 index_type: time
-rationale: 'Late-horizon diameter captures long-term growth/regression dynamics. Scenario: untreated natural-history
-  cohort.'
+rationale: '2-year DFS captures durable-response fraction and approximates ''cure'' in resectable PDAC.
+  Scenario: untreated natural-history cohort.'
 tags:
 - ai-generated
 - codegen

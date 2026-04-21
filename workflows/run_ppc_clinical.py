@@ -34,10 +34,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # from the short-horizon arms (same biology — only stop_time differs) so
 # the simulator has something to derive; prediction targets live alongside.
 LONGHORIZON_SCENARIOS = {
-    "clinical_progression": {
-        "scenario_yaml": "scenarios/clinical_progression.yaml",
+    "clinical_progression_longterm": {
+        "scenario_yaml": "scenarios/clinical_progression_longterm.yaml",
         "calibration_targets": "calibration_targets/clinical_progression",
-        "prediction_targets": "calibration_targets/predictions/clinical_progression",
+        "prediction_targets": "calibration_targets/predictions/clinical_progression_longterm",
     },
     "gvax_neoadjuvant_longterm": {
         "scenario_yaml": "scenarios/gvax_neoadjuvant_longterm.yaml",
