@@ -49,7 +49,7 @@ observable:
   species:
   - V_T.C1
   constants: []
-scenario: clinical_progression
+scenario: clinical_progression_longterm
 index_values:
 - 365.0
 index_unit: day

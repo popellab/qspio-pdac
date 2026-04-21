@@ -63,7 +63,7 @@ yaml.add_representer(str, _str_representer)
 
 SCENARIOS: list[dict] = [
     {
-        "name": "clinical_progression",
+        "name": "clinical_progression_longterm",
         "stop_time": 1095.0,
         "context": "untreated natural-history cohort",
     },

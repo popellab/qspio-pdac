@@ -159,7 +159,7 @@ observable:
   - V_T.C1
   - V_T
   constants: []
-scenario: clinical_progression
+scenario: clinical_progression_longterm
 index_values:
 - 1095.0
 index_unit: day
