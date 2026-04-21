@@ -465,3 +465,130 @@ training; 9 parallel analyze jobs).
 - `workflows/sweep/grid_capacity.yaml`, `workflows/sweep/configs_capacity/*.json`
 - `figures/sbi_multi/sweep_capacity/{sweep_summary.csv, sweep_by_param.csv, runs/,
   delta_out/, logs/, stage/}`
+
+---
+
+## Sequential SNPE-C — kickoff plan (2026-04-21)
+
+Decision: capacity is exhausted; the next lever is focusing density around `x_obs`
+via SNPE-C (APT; Greenberg et al., 2019). Goal: lift the `contraction_local > 0.5`
+count from 11 toward 15–20 on the current 41-observable bundle by concentrating
+simulation effort where the posterior actually lives.
+
+**Budget prior.** The remaining ~160 unidentified parameters have degenerate rows
+in the observation Jacobian, so don't expect sequential to move the ceiling by more
+than ~3–6 params on its own. If it does less, the observation degeneracy argument
+is fully closed and the only remaining move is new observables. Either outcome is
+a useful answer.
+
+### Reuse strategy: start from round 1 already done
+
+Round 1 of an SNPE-C run is "sample prior → simulate → train NPE" — which is
+exactly what we already have. So:
+
+- **Round-1 training data** = the 90,919-row processed bundle at
+  `cache/sbi_processed/multi_scenario_v4_all_scenarios__…__restr2adbb9b075.pkl`
+  (4 scenarios concatenated, joint NaN-filtered, copula-transformed, post-
+  restriction-classifier).
+- **Round-1 NPE** = the trained flow at
+  `figures/sbi_multi/sweep_capacity/delta_out/h256_t5/density_estimator.pt`
+  (h256_t5 — Pareto-best from the capacity sweep, 5.0M params, val_loss 162.48).
+- **Round-1 copula quantiles + x_obs** = pulled from the same processed bundle
+  (`obs_quantiles`, `obs_transformed`, `obs_tensor` in sbi_runner's step 2).
+
+That cuts the first ~25 minutes off every sequential run. Rounds 2+ are the new
+work.
+
+### What has to be built
+
+The existing skeleton at `workflows/sequential_sbi_workflow.py` (683 lines) is
+~6 months stale and is **not** a drop-in starting point. Substantive gaps:
+
+| gap | what it assumes | what we need |
+|---|---|---|
+| single scenario | `SCENARIO = 'baseline_no_treatment'` | 4-scenario concat w/ joint NaN filter, mirroring `sbi_runner.py` step 2 |
+| no restriction classifier | raw prior sampler | round-2+ theta proposals should be rejection-sampled against the classifier before sim — posterior may still propose thetas that fail `evolve_to_diagnosis` |
+| no fold-change targets | `calibration_targets/baseline_no_treatment/` only | 41-obs bundle including the 4 `cd8_fc_nonLA` / `cd8gzmb_fc_nonLA` targets |
+| QSPSimulator (MATLAB) | `sim(n)` → MATLAB local | `CppSimulator` + `simulate_with_parameters(theta)` (PR #51 added this) for HPC dispatch of round-2+ batches |
+| stale hyperparams | `hidden_features=50, max_epochs=500, batch_size=128` | match `h256_t5`: hf=256, t=5, bins=10, max_epochs=80, batch=2048 |
+| no Delta offload | trains NPE locally | piggyback on `workflows/delta/run_delta_training.sh` each round (training tensors ship, estimator ships back) |
+
+Cleanest path: **write a new `workflows/sequential_runner.py`** modeled on
+`sbi_runner.py`, rather than retrofit the skeleton. Keep
+`sequential_sbi_workflow.py` as reference / delete later once the new runner is
+validated.
+
+### Round-2+ loop — concrete
+
+Per round (after loading round-1 state):
+
+1. **Sample proposals.** `theta_log = posterior.sample((N,), x=x_obs_tensor)`;
+   `theta_orig = exp(theta_log)`.
+2. **Reject via classifier.** Score with
+   `cache/restriction_classifier/classifier.pkl` at τ=0.5; keep accepted.
+   Expect ~95% acceptance if round-1 posterior is already well-constrained.
+3. **HPC fan-out.** For each of the 4 scenarios, call
+   `CppSimulator.simulate_with_parameters(accepted_theta)` — submits a fresh
+   sbatch array keyed by a new theta-hash suffix pool
+   (`cache/sbi_simulations/posterior_predictive_<hash>/`). This DOES NOT reuse
+   the restricted 110k pool — the whole point is new samples near the posterior.
+   Expected: ~500 sims × 4 scenarios at ~20× warm-cache speedup ≈ 10–15 min/round.
+4. **Concat + NaN filter** across the 4 scenarios, same as sbi_runner step 2.
+5. **Copula-transform** using the *round-1* quantiles (don't re-fit the copula
+   — rounds must share a common latent space or the density estimator breaks).
+6. **Append + retrain** with atomic loss:
+   `inference.append_simulations(theta_log, x_transformed, proposal=posterior)
+    .train(...)`. Retraining from scratch per round is the sbi convention for
+   SNPE-C; ship training tensors to Delta and reuse
+   `run_delta_training.sh`.
+7. **Rebuild posterior** conditioned on `x_obs`, compute Wasserstein vs previous
+   round's posterior samples. Stop when max-axis W < 0.01 σ_prior OR round ≥ 10.
+
+### Budget
+
+- Round 1: 0 min (reuse).
+- Rounds 2–N: ~15 min HPC + ~8 min Delta train = ~25 min/round.
+- Plus ~5 min overhead per round (upload/download, retrain warmup).
+- 5 rounds total ≈ 2.5 hours wall. 10 rounds ≈ 5 hours.
+
+Worth front-loading simulations in round 2 (e.g., N=1000 or 2000) to stabilize
+the posterior fast, then taper (500/round). Greenberg 2019 shows diminishing
+returns past ~5 rounds.
+
+### Things to decide before launching
+
+1. **Round budget.** Start with 5 rounds × 500 sims? Or 3 rounds × 2000?
+2. **Classifier threshold for round-2+.** Keep τ=0.5, tighten to 0.8, or drop
+   entirely? Classifier is prior-conditional — may over-reject posterior-region
+   thetas. Worth a quick sanity check: score h256_t5's posterior samples and
+   see what fraction would be rejected.
+3. **Training-from-scratch vs warm-start.** sbi's `NPE.train(retrain_from_scratch=True)`
+   is the safe default. Warm-starting from round-1 weights could speed up each
+   round but isn't standard SNPE-C.
+4. **Where the round-2+ HPC pools live.** Under
+   `cache/sbi_simulations/posterior_predictive_<theta_hash>/` (PR #51 convention)
+   per-scenario, with the simulator's existing caching. Each round produces its
+   own hash; no manual cleanup needed.
+
+### Known risks
+
+- **Proposal collapse.** If round-1 posterior is already too broad (median
+  contraction was 0.028 on h256_t5), round-2 proposals spread nearly back to
+  prior and sequential gives nothing. This would confirm observation-degeneracy.
+- **Copula drift.** If round-2+ theta lives in a region where the round-1
+  copula fit is poor (marginal quantile tails), x_transformed becomes
+  ill-conditioned. Mitigation: sanity-check that round-2 x_copula values stay
+  within round-1's observed range; if they drift, refit copula globally and
+  retrain round 1 — more expensive but safer.
+- **HPC queue contention.** Sequential has hard round-to-round dependencies —
+  can't parallelize across rounds the way the capacity sweep could. Worst case
+  is a stalled sbatch job blocking the whole run.
+
+### File map — anticipated
+
+- `workflows/sequential_runner.py` (new)
+- `cache/sbi_simulations/posterior_predictive_<hash>_*` (per-round, per-scenario)
+- `figures/sbi_sequential/rounds/<round_idx>/{density_estimator.pt,
+  posterior_samples.csv, local_calibration.csv, ...}`
+- `figures/sbi_sequential/convergence.csv` (Wasserstein + R²/cell trajectory
+  across rounds)
