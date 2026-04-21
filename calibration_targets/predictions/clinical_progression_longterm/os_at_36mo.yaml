@@ -1,5 +1,5 @@
-prediction_target_id: os_at_24mo
-description: Overall survival at 24 months. Same death threshold as os_at_12mo.
+prediction_target_id: os_at_36mo
+description: Overall survival at 36 months (long-term outcome).
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -43,18 +43,18 @@ observable:
                 value = 0.0 if (c1[mask].max() >= n_c_lethal) else 1.0
             return np.full_like(t, value) * ureg.dimensionless
 
-        return os_at_landmark(time, species_dict, ureg, landmark_days=730.0, n_c_lethal=100000000000.0)
+        return os_at_landmark(time, species_dict, ureg, landmark_days=1095.0, n_c_lethal=100000000000.0)
   units: dimensionless
   species:
   - V_T.C1
   constants: []
-scenario: clinical_progression
+scenario: clinical_progression_longterm
 index_values:
-- 730.0
+- 1095.0
 index_unit: day
 index_type: time
-rationale: '24-month OS captures late-event separation across PDAC treatment arms. Scenario: untreated
-  natural-history cohort.'
+rationale: '3-year OS is the published durable-benefit landmark for PDAC immunotherapy (Zheng 2021 OS>2y
+  subset). Scenario: untreated natural-history cohort.'
 tags:
 - ai-generated
 - codegen

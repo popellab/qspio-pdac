@@ -1,5 +1,5 @@
-prediction_target_id: recist_pr_at_day_90
-description: RECIST 1.1 Partial Response indicator at day 90 (≥30% diameter decrease from baseline).
+prediction_target_id: recist_cr_at_day_90
+description: RECIST 1.1 Complete Response indicator at day 90 (1.0 if CR, else 0.0).
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -126,19 +126,19 @@ observable:
             return {k: np.full_like(t, v) * ureg.dimensionless for k, v in cats.items()}
 
         _result = recist_category_at_day(time, species_dict, ureg, landmark_days=90.0, baseline_day=0.0, progression_increase=0.2, response_decrease=0.3, cr_diameter_cm=0.1, min_absolute_increase_cm=0.5)
-        return _result['PR']
+        return _result['CR']
   units: dimensionless
   species:
   - V_T.C1
   - V_T
   constants: []
-scenario: clinical_progression
+scenario: clinical_progression_longterm
 index_values:
 - 90.0
 index_unit: day
 index_type: time
-rationale: 'PR fraction is the primary objective response rate metric; most informative for treatment
-  arms. Scenario: untreated natural-history cohort.'
+rationale: 'CR fraction at day-90 landmark — most meaningful for treatment scenarios; near-zero for untreated
+  natural history. Scenario: untreated natural-history cohort.'
 tags:
 - ai-generated
 - codegen

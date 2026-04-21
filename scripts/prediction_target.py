@@ -75,7 +75,7 @@ class PredictionTarget(BaseModel):
     observable: Observable
     scenario: str = Field(
         min_length=1,
-        description="Scenario name this prediction is defined for (e.g. 'clinical_progression').",
+        description="Scenario name this prediction is defined for (e.g. 'clinical_progression_longterm').",
     )
     index_values: list[float] | None = None
     index_unit: str | None = None
