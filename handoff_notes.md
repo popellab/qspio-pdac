@@ -335,3 +335,67 @@ If clinical or gvax_neoadjuvant come back with `Errno 122 Disk quota exceeded` t
 - `/Users/joeleliason/Projects/qsp-hpc-tools` — now on main with PRs #46/47/49/50 merged; commit `b77166f` installed on HPC venv.
 - `~/.qsp_ensure_cpp_binary_<md5>.lock` on HPC — new flock lockfile, md5 of repo path (`/home/jeliaso2/SPQSP_PDAC`).
 - `workflows/smoke_parallel_hpc_fanout.py` — kept around for future concurrency regression tests.
+
+---
+
+## 2026-04-21 — restricted sweep v1+v2 landed; fold-change targets merged; scenario split
+
+Picked up the `sweep/npe-training-grid` branch and drove the restricted-pool workflow end-to-end twice (once on the original 38-observable set, once after pulling in 4 new fold-change targets from main). The answer is pretty clear: **the `>0.5 contraction_local` ceiling is ~11 identified params, robust across 75k–100k training size and across the fold-change additions**. Next bottleneck is observable degeneracy, not data.
+
+### What was done
+
+1. **Freed HPC space.** `/data/apopel1` was filling up. `du` was too slow on GPFS so we inventoried `qsp_simulations/` by dir name + mtime and nuked 117 stale pool dirs (everything not in `{d986ecc8, 3e28df15, 112b4dbb, 2c632a12}` + `evolve_cache` + `theta_pools`). Confirmed with user before `rm -rf`.
+2. **Relaunched the restricted 110k stage.** Hit a `ValueError: cannot reindex on an axis with duplicate labels` in `sbi_runner.py` step 2c: clinical had 3600 duplicate sample_indices (top-up batch re-ran indices that the Apr 20 batch had partially written), and gvax_nivo had 800 (residual smoke batch). Fixed by deduping `pos.index.duplicated(keep='first')` before reindexing, mirroring the set-based shared_arr collapse. Committed as `e67c4fa`. Also cleaned up the 800-sim smoke batch + stale derived test_stats for gvax_nivo on HPC before re-deriving.
+3. **Sweep v1 (38 obs, no fold-change).** 5-cell 1D sweep over `n_train_subsample ∈ {10k, 25k, 50k, 75k, 100k}` with fixed `hidden_features=256, num_transforms=5`. Ceiling at 11 identified at `>0.5` (s75k = s100k). Grid YAML + driver thread `--restriction-classifier-dir` / `--restriction-threshold` via new `RESTRICT_DIR` / `RESTRICT_THRESHOLD` env vars. Committed as `94c1d85`.
+4. **Pulled main → sweep branch.** Brought in 4 new fold-change calibration targets (cd8_fc_nonLA + cd8gzmb_fc_nonLA for both gvax_neoadjuvant and gvax_nivo), 2 new submodel targets (CXCL9_50_Trec, k_NK_kill), OBED Phase 2/4 machinery (predictions dir, longterm scenarios, run_ppc_clinical.py), and the PR #51 qsp-hpc-tools update (simulate_with_parameters). Old `cd8_fold_increase_gvax_nivo_d21` target moved to `excluded/`.
+5. **Scenario split.** The merge bumped `scenarios/clinical_progression.yaml` stop_time 365 → 1095, which mutated its pool config hash from `3e28df15` → `67512b03` and orphaned the 110k sims on disk. Reverted clinical_progression.yaml back to 365, moved the 1095-day version to a new `scenarios/clinical_progression_longterm.yaml` (mirroring the `gvax_*_longterm` pattern), renamed `calibration_targets/predictions/clinical_progression → .../clinical_progression_longterm/`, updated scenario field inside each of the 12 prediction YAMLs, and updated `scripts/generate_prediction_yamls.py` + `scripts/prediction_target.py` + `tests/test_prediction_targets.py` + `workflows/run_ppc_clinical.py` to the new name. 148/148 prediction-target tests pass. Committed as `46da8c2`.
+6. **Sweep v2 (41 obs, with fold-change).** Same grid, fresh processed bundle after merge. Results basically overlap v1.
+
+### Sweep v1 (38 obs) — threshold table
+
+| cell | n_train | >0.1 | >0.2 | >0.3 | >0.4 | >0.5 | >0.6 | >0.7 |
+|---|---|---|---|---|---|---|---|---|
+| s10k | 10k | 31 | 9 | 3 | 1 | 0 | 0 | 0 |
+| s25k | 25k | 37 | 23 | 15 | 8 | 5 | 2 | 0 |
+| s50k | 50k | 42 | 28 | 22 | 14 | 9 | 7 | 3 |
+| s75k | 75k | 44 | 28 | 24 | 17 | **11** | 7 | 5 |
+| s100k | 100k | 44 | 28 | 24 | 17 | **11** | 7 | 6 |
+
+### Sweep v2 (41 obs, +3 fold-change) — threshold table
+
+| cell | n_train | >0.1 | >0.2 | >0.3 | >0.4 | >0.5 | >0.6 | >0.7 |
+|---|---|---|---|---|---|---|---|---|
+| s10k | 10k | 29 | 9 | 3 | 1 | 0 | 0 | 0 |
+| s25k | 25k | 38 | 23 | 15 | 8 | 6 | 3 | 2 |
+| s50k | 50k | 45 | 29 | 21 | 13 | 8 | 7 | 3 |
+| s75k | 75k | 46 | 30 | 23 | 18 | **11** | 7 | 6 |
+| s100k | 100k | 46 | 29 | 23 | 18 | **11** | 8 | 6 |
+
+Delta vs v1: `>0.5` ceiling identical; `>0.4` up by +1; `>0.7` at s25k up from 0 → 2 (fold-change helps a bit at small n). Best val loss at s100k improved 163.7 → 162.5.
+
+### Pool state after today
+
+All four `multi_scenario_v4_all_scenarios_*` pool dirs on HPC hold 110k restricted sims. Clinical pool (`3e28df15`) now also carries a 2026-04-21 AM top-up batch (25 chunks) on top of the original 250 — total 275 chunks — but 9 chunks from the first batch wrote sample_indices that overlap with the top-up, producing 3600 duplicate sample_indices when derived. Dedupe patch in `sbi_runner.py` handles this on read; no plan to clean up on HPC.
+
+Local `cache/sbi_processed/*.pkl` is now valid for the 41-obs bundle (`...__restr2adbb9b075.pkl`). Delta artifacts for sweep v2 at `figures/sbi_multi/sweep/{delta_out,runs,logs}/s{10,25,50,75,100}k/`, collated to `sweep_summary.csv` + `sweep_by_param.csv` at `figures/sbi_multi/sweep/`.
+
+### Friction notes
+
+- Delta SSH ControlMaster died twice during the session (macOS lid close or 6–8h Duo re-auth window). Each time all 5 training jobs failed with `ssh_askpass: ... No such file`, `Permission denied (gssapi-with-mic,password)`. Workaround: re-auth manually via `ssh delta` + Duo push, then relaunch. Before relaunching, **wipe stale `density_estimator.pt` / `learning_curve.csv` / `metrics.json` out of `figures/sbi_multi/sweep/delta_out/s*/`** — otherwise the analyze step falls through to the old estimator (wrong obs dim if the bundle changed) and silently runs to completion against the wrong flow.
+- `count_pool_simulations` in qsp-hpc-tools reads file-metadata correctly (verified manually), so the "HPC pool empty" branch today was purely a scenario-YAML-hash drift, not a pool-counting bug.
+- The 5-minute ControlMaster persist doesn't cover the whole ~15 min sweep window. User mentioned simplifying qsp-hpc-tools — a standing followup would be a single tmux-on-jumphost pattern or a persistent ControlMaster on an always-on box.
+- Processed-bundle cache key (`restr2adbb9b075` suffix) fingerprints priors + pool config, NOT calibration target YAMLs. So changing YAMLs doesn't invalidate the processed cache — have to `rm -f cache/sbi_processed/*.pkl` manually. This bit us once after the merge; kept as-is because the downstream per-scenario `test_stats_hash` DOES include target content (so HPC re-derives correctly) and the processed bundle is cheap to rebuild once the per-scenario caches repopulate.
+
+### Commits on `sweep/npe-training-grid` today
+
+- `e67c4fa` sbi_runner: dedupe sample_index in cross-scenario alignment
+- `94c1d85` sweep: 1D over n_train_subsample; fix capacity; add restriction flags
+- `eacf434` Merge branch 'main' into sweep/npe-training-grid
+- `46da8c2` scenarios: split clinical_progression into short (365d) + longterm (1095d)
+
+### Suggested next steps
+
+1. **Publish the scenario split.** The `clinical_progression → clinical_progression_longterm` rename + predictions dir move is branch-local right now. It's a pure refactor (tests pass, no new sims needed for short-horizon) and would unblock anyone who pulls main + wants to run sweeps without the same revert dance. PR opportunity.
+2. **Identifiability is observation-degenerate, not data-starved.** The >0.5 ceiling at 11 across 75k vs 100k vs +3 fold-change targets argues the remaining params are correlated under the current observables. Options: (a) sequential SNPE-C multi-round focused inference (existing `workflows/sequential_sbi_workflow.py` skeleton), (b) new non-redundant observable extraction (spatial mIHC patterning, TCR repertoire overlap, flow-sorted cytokine panels) — consult the priority list in `notes/calibration/calibration_strategy.md`. (c) Drop non-identifiable params from the SBI pool and treat them as nuisance — but that doesn't help the calibrated-count metric.
+3. **Stage 2 of the param audit.** PPC audit was at 240/282 = 85% after the fix branch (see memory). With the restricted+fold-change bundle we probably want to re-score. Not urgent.
+4. **Longterm scenarios.** `scenarios/{clinical_progression,gvax_neoadjuvant,gvax_nivo_neoadjuvant}_longterm.yaml` are now wired to the prediction-target YAMLs. Next session could run the OBED PPC workflow on a trained posterior — `workflows/run_ppc_clinical.py` is the entry point, needs the posterior .pt + the longterm sim pools (which don't exist yet; would be ~15–25 min of HPC fresh sims × 3 scenarios).
