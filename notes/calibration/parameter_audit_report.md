@@ -779,8 +779,8 @@ Inputs: 2000 posterior draws · 3 scenarios (`clinical_progression`, `gvax_neoad
 | `clinical_progression` | `recist_pr_at_day_90` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `clinical_progression` | `recist_sd_at_day_90` | 1974 | 0 | 0 | 1 | 1 | --- |
 | `clinical_progression` | `time_to_progression` | 1974 | 39.39 | 73.85 | 163.7 | 124.3 | 168% |
-| `clinical_progression` | `tumor_diameter_day_365` | 1974 | 4.615 | 7.436 | 13.68 | 9.067 | 122% |
-| `clinical_progression` | `tumor_diameter_day_730` | 1974 | 6.093 | 16.09 | 53.91 | 47.81 | 297% |
+| `clinical_progression` | `tumor_diameter_day_365` | 1772 | 4.544 | 7.187 | 10.22 | 5.673 | 79% |
+| `clinical_progression` | `tumor_diameter_day_730` | 528 | 4.3 | 8.539 | 11.35 | 7.05 | 83% |
 | `gvax_neoadjuvant_longterm` | `dfs_at_12mo` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `gvax_neoadjuvant_longterm` | `dfs_at_24mo` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `gvax_neoadjuvant_longterm` | `os_at_12mo` | 1974 | 0 | 1 | 1 | 1 | 100% |
@@ -791,8 +791,8 @@ Inputs: 2000 posterior draws · 3 scenarios (`clinical_progression`, `gvax_neoad
 | `gvax_neoadjuvant_longterm` | `recist_pr_at_day_90` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `gvax_neoadjuvant_longterm` | `recist_sd_at_day_90` | 1974 | 0 | 0 | 1 | 1 | --- |
 | `gvax_neoadjuvant_longterm` | `time_to_progression` | 1974 | 39.39 | 73.85 | 163.7 | 124.3 | 168% |
-| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_365` | 1974 | 4.615 | 7.436 | 13.68 | 9.067 | 122% |
-| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_730` | 1974 | 6.093 | 16.09 | 53.91 | 47.81 | 297% |
+| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_365` | 1772 | 4.544 | 7.187 | 10.22 | 5.673 | 79% |
+| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_730` | 528 | 4.3 | 8.539 | 11.35 | 7.05 | 83% |
 | `gvax_nivo_neoadjuvant_longterm` | `dfs_at_12mo` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `gvax_nivo_neoadjuvant_longterm` | `dfs_at_24mo` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `gvax_nivo_neoadjuvant_longterm` | `os_at_12mo` | 1974 | 0 | 1 | 1 | 1 | 100% |
@@ -803,8 +803,8 @@ Inputs: 2000 posterior draws · 3 scenarios (`clinical_progression`, `gvax_neoad
 | `gvax_nivo_neoadjuvant_longterm` | `recist_pr_at_day_90` | 1974 | 0 | 0 | 0 | 0 | --- |
 | `gvax_nivo_neoadjuvant_longterm` | `recist_sd_at_day_90` | 1974 | 0 | 0 | 1 | 1 | --- |
 | `gvax_nivo_neoadjuvant_longterm` | `time_to_progression` | 1974 | 40.23 | 77.34 | 256.1 | 215.9 | 279% |
-| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_365` | 1974 | 4.201 | 7.167 | 13.19 | 8.986 | 125% |
-| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_730` | 1974 | 5.485 | 15.44 | 52.24 | 46.75 | 303% |
+| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_365` | 1792 | 4.113 | 6.933 | 10.03 | 5.916 | 85% |
+| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_730` | 578 | 3.766 | 8.418 | 11.31 | 7.547 | 90% |
 
 
 ### Driver attribution (top 5 PRCC-significant drivers per endpoint)
@@ -819,8 +819,8 @@ Inputs: 2000 posterior draws · 3 scenarios (`clinical_progression`, `gvax_neoad
 | `clinical_progression` | `recist_pd_at_day_90` | `f_stroma_max` (+0.20) · `k_C1_death` (+0.11) · `k_stroma_support` (+0.09) · `k_myCAF_prolif` (+0.08) · `rho_collagen` (+0.08) |
 | `clinical_progression` | `recist_sd_at_day_90` | `f_stroma_max` (-0.20) · `k_C1_death` (-0.11) · `k_stroma_support` (-0.09) · `k_myCAF_prolif` (-0.08) · `rho_collagen` (-0.08) |
 | `clinical_progression` | `time_to_progression` | `f_stroma_max` (-0.23) · `k_C1_death` (-0.17) · `k_C1_growth` (-0.12) · `k_stroma_support` (-0.10) · `k_vas_decay` (+0.09) |
-| `clinical_progression` | `tumor_diameter_day_365` | `f_stroma_max` (+0.30) · `k_stroma_support` (+0.22) · `k_C1_death` (+0.17) · `vol_myCAFcell` (-0.11) · `rho_collagen` (+0.11) |
-| `clinical_progression` | `tumor_diameter_day_730` | `f_stroma_max` (+0.32) · `k_stroma_support` (+0.28) · `k_vas_growth` (-0.18) · `k_vas_decay` (+0.17) · `k_C1_death` (+0.16) |
+| `clinical_progression` | `tumor_diameter_day_365` | `f_stroma_max` (+0.28) · `k_stroma_support` (+0.16) · `k_C1_death` (+0.13) · `vol_myCAFcell` (-0.10) · `rho_collagen` (+0.10) |
+| `clinical_progression` | `tumor_diameter_day_730` | `k_stroma_support` (+0.38) · `k_C1_growth` (-0.27) · `phi_col_50_Kmax` (+0.13) · `k_myCAF_death` (-0.11) · `k_C1_death` (+0.11) |
 | `gvax_neoadjuvant_longterm` | `dfs_at_12mo` | `k_stroma_support` (-0.14) · `k_C1_growth` (+0.09) · `CD28_CD8X_50` (+0.07) · `f_stroma_max` (-0.06) · `k_APC_mig` (+0.05) |
 | `gvax_neoadjuvant_longterm` | `dfs_at_24mo` | `k_stroma_support` (-0.12) · `k_C1_growth` (+0.07) · `k_IL10_sec` (-0.06) · `k_IL2_sec` (+0.05) · `CD28_CD8X_50` (+0.05) |
 | `gvax_neoadjuvant_longterm` | `os_at_12mo` | `k_stroma_support` (-0.17) · `k_vas_growth` (+0.14) · `f_stroma_max` (-0.14) · `k_C1_death` (-0.12) · `k_C1_growth` (-0.10) |
@@ -829,8 +829,8 @@ Inputs: 2000 posterior draws · 3 scenarios (`clinical_progression`, `gvax_neoad
 | `gvax_neoadjuvant_longterm` | `recist_pd_at_day_90` | `f_stroma_max` (+0.20) · `k_C1_death` (+0.11) · `k_stroma_support` (+0.09) · `k_myCAF_prolif` (+0.08) · `rho_collagen` (+0.08) |
 | `gvax_neoadjuvant_longterm` | `recist_sd_at_day_90` | `f_stroma_max` (-0.20) · `k_C1_death` (-0.11) · `k_stroma_support` (-0.09) · `k_myCAF_prolif` (-0.08) · `rho_collagen` (-0.08) |
 | `gvax_neoadjuvant_longterm` | `time_to_progression` | `f_stroma_max` (-0.23) · `k_C1_death` (-0.17) · `k_C1_growth` (-0.12) · `k_stroma_support` (-0.10) · `k_vas_decay` (+0.09) |
-| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_365` | `f_stroma_max` (+0.30) · `k_stroma_support` (+0.22) · `k_C1_death` (+0.17) · `vol_myCAFcell` (-0.11) · `rho_collagen` (+0.11) |
-| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_730` | `f_stroma_max` (+0.32) · `k_stroma_support` (+0.28) · `k_vas_growth` (-0.18) · `k_vas_decay` (+0.17) · `k_C1_death` (+0.16) |
+| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_365` | `f_stroma_max` (+0.28) · `k_stroma_support` (+0.16) · `k_C1_death` (+0.13) · `vol_myCAFcell` (-0.10) · `rho_collagen` (+0.10) |
+| `gvax_neoadjuvant_longterm` | `tumor_diameter_day_730` | `k_stroma_support` (+0.38) · `k_C1_growth` (-0.27) · `phi_col_50_Kmax` (+0.13) · `k_myCAF_death` (-0.11) · `k_C1_death` (+0.11) |
 | `gvax_nivo_neoadjuvant_longterm` | `dfs_at_12mo` | `k_stroma_support` (-0.13) · `k_C1_growth` (+0.07) · `k_C1_death` (-0.06) · `K_M1_phago` (-0.06) · `k_PSC_to_iCAF` (-0.04) |
 | `gvax_nivo_neoadjuvant_longterm` | `dfs_at_24mo` | `k_stroma_support` (-0.11) · `k_C1_growth` (+0.07) · `k_C1_death` (-0.06) · `k_IL10_sec` (-0.05) · `CD28_CD8X_50` (+0.05) |
 | `gvax_nivo_neoadjuvant_longterm` | `os_at_12mo` | `k_stroma_support` (-0.17) · `f_stroma_max` (-0.13) · `k_vas_growth` (+0.13) · `k_C1_death` (-0.11) · `k_C1_growth` (-0.09) |
@@ -840,8 +840,8 @@ Inputs: 2000 posterior draws · 3 scenarios (`clinical_progression`, `gvax_neoad
 | `gvax_nivo_neoadjuvant_longterm` | `recist_pr_at_day_90` | `rho_Th_max` (+0.05) · `k_iCAF_to_myCAF` (-0.05) · `N_IL2_CD8` (+0.05) · `APC0_cDC2_T` (+0.05) · `k_mAPC_death` (+0.05) |
 | `gvax_nivo_neoadjuvant_longterm` | `recist_sd_at_day_90` | `f_stroma_max` (-0.19) · `k_C1_death` (-0.12) · `rho_collagen` (-0.09) · `k_stroma_support` (-0.08) · `K_M1_phago` (-0.07) |
 | `gvax_nivo_neoadjuvant_longterm` | `time_to_progression` | `f_stroma_max` (-0.22) · `k_C1_death` (-0.17) · `k_C1_growth` (-0.11) · `k_stroma_support` (-0.09) · `rho_collagen` (-0.09) |
-| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_365` | `f_stroma_max` (+0.28) · `k_stroma_support` (+0.20) · `k_C1_death` (+0.17) · `rho_collagen` (+0.12) · `vol_myCAFcell` (-0.10) |
-| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_730` | `f_stroma_max` (+0.31) · `k_stroma_support` (+0.27) · `k_vas_growth` (-0.17) · `k_C1_death` (+0.16) · `k_vas_decay` (+0.16) |
+| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_365` | `f_stroma_max` (+0.26) · `k_stroma_support` (+0.15) · `k_C1_death` (+0.13) · `rho_collagen` (+0.11) · `vol_myCAFcell` (-0.08) |
+| `gvax_nivo_neoadjuvant_longterm` | `tumor_diameter_day_730` | `k_stroma_support` (+0.33) · `k_C1_growth` (-0.24) · `phi_col_50_Kmax` (+0.12) · `k_myCAF_death` (-0.12) · `k_IL1_deg` (+0.11) |
 
 > CSV artifacts: `ppc_endpoint_ci.csv` (CI stats) · `ppc_endpoint_correlations.csv` (per-(endpoint, param) Spearman). Paths relative to the report's output dir.
 

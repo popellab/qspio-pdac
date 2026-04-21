@@ -196,6 +196,32 @@ class TestTumorDiameterAtDay:
         ).magnitude
         assert result[0] == pytest.approx(2.0, rel=1e-2)
 
+    def test_nan_when_dead_before_landmark(self, ureg):
+        """Crossing n_c_lethal before the landmark censors the diameter to NaN
+        — the simulator keeps integrating past 'death', and the uncensored
+        values show up as anatomically impossible 50+ cm tails in the CI95."""
+        t = np.array([0.0, 200.0, 365.0, 730.0])
+        # C1 crosses 1e11 at t=365; patient is "dead" by day 730.
+        c1 = np.array([1e9, 1e10, 1e11, 5e12])
+        v_t_uL = np.array([0.5236e3, 4.188e3, 33.51e3, 1e6])  # 1, 2, 4, ~120 cm
+        time, sp = _trajectory(ureg, t, c1_cells=c1, v_t_uL=v_t_uL)
+        result = tumor_diameter_at_day(
+            time, sp, ureg, landmark_days=730.0, n_c_lethal=1e11
+        ).to("centimeter").magnitude
+        assert np.isnan(result[0])
+
+    def test_returns_value_when_alive_at_landmark(self, ureg):
+        """Dead-before-landmark censoring does NOT fire when the patient
+        hasn't crossed n_c_lethal by the landmark day."""
+        t = np.array([0.0, 100.0, 200.0])
+        c1 = np.array([1e9, 1e10, 5e10])  # stays below 1e11
+        v_t_uL = np.array([0.5236e3, 4.188e3, 14.137e3])  # 1, 2, 3 cm
+        time, sp = _trajectory(ureg, t, c1_cells=c1, v_t_uL=v_t_uL)
+        result = tumor_diameter_at_day(
+            time, sp, ureg, landmark_days=200.0, n_c_lethal=1e11
+        ).to("centimeter").magnitude
+        assert result[0] == pytest.approx(3.0, rel=1e-2)
+
 
 # ---------------------------------------------------------------------------
 # RECIST
