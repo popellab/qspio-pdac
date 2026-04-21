@@ -1,6 +1,7 @@
 prediction_target_id: tumor_diameter_day_365
 description: Tumor diameter (cm) at day 365, linearly interpolated from the simulator trajectory. Sphere-equivalent
-  from V_T volume when available, else cell-count-derived.
+  from V_T volume when available, else cell-count-derived. NaN when V_T.C1 ≥ 1e+11 cells before day 365
+  (patient dead; diameter not measurable).
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -84,14 +85,31 @@ observable:
             ureg: pint.UnitRegistry,
             *,
             landmark_days: float,
+            n_c_lethal: float = N_C_LETHAL_DEFAULT,
         ) -> pint.Quantity:
-            """Tumor diameter (cm) at ``landmark_days``, linearly interpolated."""
+            """Tumor diameter (cm) at ``landmark_days``, linearly interpolated.
+
+            Returns NaN when the patient is already dead at ``landmark_days`` —
+            ``V_T.C1`` crossed ``n_c_lethal`` at any t ≤ ``landmark_days``. Diameter
+            values past death are mathematically valid simulator outputs but
+            biologically meaningless (no one is measuring the tumor of a dead
+            patient), and letting them through inflates posterior-predictive CI95
+            tails to anatomically impossible values (e.g. 50+ cm). The uncensored
+            trajectory is still available on the raw simulator output if a caller
+            needs it.
+            """
             t = _get_magnitude(time, "day")
             diameter = _diameter_from_species(species_dict, ureg)
-            value = _interp_at(t, diameter, landmark_days)
+            if t.size == 0 or landmark_days > float(t[-1]):
+                value = float("nan")
+            else:
+                c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
+                mask = t <= landmark_days
+                dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)
+                value = float("nan") if dead_before else _interp_at(t, diameter, landmark_days)
             return np.full_like(t, value) * ureg.centimeter
 
-        return tumor_diameter_at_day(time, species_dict, ureg, landmark_days=365.0)
+        return tumor_diameter_at_day(time, species_dict, ureg, landmark_days=365.0, n_c_lethal=100000000000.0)
   units: centimeter
   species:
   - V_T.C1

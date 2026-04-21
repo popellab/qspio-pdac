@@ -185,19 +185,22 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "description": "Disease-free survival at 24 months. Same progression rules as dfs_at_12mo.",
         "rationale": "2-year DFS captures durable-response fraction and approximates 'cure' in resectable PDAC.",
     },
-    # Tumor diameter landmarks
+    # Tumor diameter landmarks — NaN-censored when the patient has already
+    # crossed the lethal-burden threshold before the landmark.
     {
         "id": "tumor_diameter_day_365",
         "fn": ce.tumor_diameter_at_day,
         "helpers": _INTERP_HELPERS,
-        "kwargs": {"landmark_days": 365.0},
+        "kwargs": {"landmark_days": 365.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "centimeter",
         "species": ["V_T.C1", "V_T"],
         "index_values": [365.0],
         "description": (
             "Tumor diameter (cm) at day 365, linearly interpolated from the "
             "simulator trajectory. Sphere-equivalent from V_T volume when "
-            "available, else cell-count-derived."
+            "available, else cell-count-derived. NaN when V_T.C1 ≥ "
+            f"{ce.N_C_LETHAL_DEFAULT:.0e} cells before day 365 (patient dead; "
+            "diameter not measurable)."
         ),
         "rationale": "Continuous diameter landmark supports downstream response-binning and feeds tumor-burden OBED.",
     },
@@ -205,11 +208,14 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "id": "tumor_diameter_day_730",
         "fn": ce.tumor_diameter_at_day,
         "helpers": _INTERP_HELPERS,
-        "kwargs": {"landmark_days": 730.0},
+        "kwargs": {"landmark_days": 730.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "centimeter",
         "species": ["V_T.C1", "V_T"],
         "index_values": [730.0],
-        "description": "Tumor diameter (cm) at day 730, linearly interpolated.",
+        "description": (
+            "Tumor diameter (cm) at day 730, linearly interpolated. NaN when "
+            f"V_T.C1 ≥ {ce.N_C_LETHAL_DEFAULT:.0e} cells before day 730."
+        ),
         "rationale": "Late-horizon diameter captures long-term growth/regression dynamics.",
     },
     # Time to progression
