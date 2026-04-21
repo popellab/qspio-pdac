@@ -282,7 +282,21 @@ Calibration targets are extracted via `maple` with full provenance (DOI, value_s
 
 The stage-2 table is sorted by `contraction_local_shell` (mean contraction across a shell of test observations near x_obs — the trustworthy SBC-style metric). Rows flagged `artifact` have a tight single-point posterior at x_obs (`contraction_pre ≥ 50%`) that does not hold up under shell averaging (`contraction_local_shell < 20%`) — NPE over-concentration at the observation, not genuine identification. The extraction-priority cohort is rows with `contraction_local_shell < 10%` that are PRCC-significant and lack a submodel target.
 
-See `notes/calibration/calibration_strategy.md` for the full calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation).
+**Clinical predictive uncertainty (OBED-upstream) integration into the audit.** After promotion, predictive uncertainty for the 12 clinical endpoints per long-horizon scenario can be computed and attributed back to parameters. Workflow:
+
+1. Kick off the PPC run: `python workflows/run_ppc_clinical.py`
+   - Loads `figures/sbi_stage2_current/posterior_samples.csv` (2000 θ), runs a CppSimulator locally for each of `clinical_progression`, `gvax_neoadjuvant_longterm`, `gvax_nivo_neoadjuvant_longterm` at `t_end_days=1095`, and writes `figures/sbi_stage2_current/posterior_predictive_clinical.csv` in long format (`sample_index, status, scenario, endpoint, value`).
+   - Uses the training-time snapshot priors CSV under `delta_analysis/input/` — the live `parameters/pdac_priors.csv` carries 40 rows not yet in the C++ XML template and would fail simulator validation.
+   - Results are cached in a theta-hashed suffix pool under `cache/ppc_clinical/`; repeat runs hit the cache instantly.
+
+2. Re-run `python scripts/parameter_audit.py` — the "Clinical predictive uncertainty" section (qsp-inference `_section_predictive_uncertainty`) picks up `posterior_predictive_clinical.csv` automatically and emits:
+   - A CI95 table per (scenario, endpoint): p05/median/p95, CI95 width, CI95 / |median|.
+   - A driver-attribution table: top-5 PRCC-significant parameters by |Spearman(posterior, endpoint)| per (scenario, endpoint).
+   - Side artifacts next to the report: `ppc_endpoint_ci.csv` and `ppc_endpoint_correlations.csv`.
+
+The section is silently skipped when `posterior_predictive_clinical.csv` is absent, so older stage-2 promotions render without it.
+
+See `notes/calibration/obed_integration_handoff.md` for the full 5-phase OBED plan and `notes/calibration/calibration_strategy.md` for the broader calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation → predictive uncertainty).
 
 **YAML Schema:**
 - `parameters`: Root-level field listing QSP model parameters constrained by this target
