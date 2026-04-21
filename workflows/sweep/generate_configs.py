@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Generate per-cell JSON configs from grid.yaml for the NPE sweep driver."""
+import argparse
 import itertools
 import json
 from pathlib import Path
@@ -15,12 +16,17 @@ def _short_k(n: int) -> str:
 
 def main() -> None:
     root = Path(__file__).parent
-    grid = yaml.safe_load((root / "grid.yaml").read_text())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--grid", default=str(root / "grid.yaml"))
+    parser.add_argument("--out-dir", default=str(root / "configs"))
+    args = parser.parse_args()
+
+    grid = yaml.safe_load(Path(args.grid).read_text())
     fixed = grid["fixed"]
     axes = grid["axes"]
 
-    configs_dir = root / "configs"
-    configs_dir.mkdir(exist_ok=True)
+    configs_dir = Path(args.out_dir)
+    configs_dir.mkdir(exist_ok=True, parents=True)
 
     keys = list(axes.keys())
     # Short-name prefix per grid axis — extend when new axes are introduced.
