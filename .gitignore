@@ -81,6 +81,11 @@ to-review
 
 # Submodel comparison cache
 calibration_targets/submodel_targets/.compare_cache/
+# Aggregate inference output written by qsp-inference's run_comparison()
+# into the same dir as schema-validated submodel targets — ignore locally
+# so the SubmodelTarget schema validator doesn't try to parse it (scope
+# creep to move it in qsp-inference; safe to ignore here).
+calibration_targets/submodel_targets/compare_inference_results.yaml
 
 # Office temp files
 ~$*
