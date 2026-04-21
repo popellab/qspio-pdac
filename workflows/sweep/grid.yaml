@@ -1,23 +1,23 @@
-sweep_id: npe_capacity_subsample_2026-04
+sweep_id: npe_subsample_restricted_2026-04
 description: |
-  Hand-picked 3-axis grid over NPE width × depth × training data size.
-  Goal: identify which PDAC model parameters gain identifiability
-  (higher contraction_local, coverage95_local near 0.95, zscore_std ~ 1)
-  as NN capacity and training-set size scale. All other NPE knobs fixed.
+  Single-axis sweep over training-set size only. NN capacity fixed at
+  reasonable mid-range values (Sweep-1 showed hidden_features / num_transforms
+  barely move identifiability). Runs against the restriction-classifier-gated
+  theta pool so effective survivor count is ~101k instead of ~49k.
 
 # Fixed across all cells
 fixed:
+  hidden_features: 256
+  num_transforms: 5
   num_bins: 10
   batch_size: 2048
   max_epochs: 80
 
-# 3D grid axes
+# 1D grid axis
 axes:
-  hidden_features: [128, 256, 512]
-  num_transforms: [5, 9]
-  n_train_subsample: [10000, 25000, 50000, 100000]
+  n_train_subsample: [10000, 25000, 50000, 75000, 100000]
 
 # Suffix convention for tag names:
-#   h{hidden_features}_t{num_transforms}_s{n_train_subsample_shortened}
-# e.g. h128_t5_s25k, h512_t9_s100k
+#   s{n_train_subsample_shortened}
+# e.g. s10k, s25k, s100k
 # Configs live in configs/ with matching filenames (auto-generated).

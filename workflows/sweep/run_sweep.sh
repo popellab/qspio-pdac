@@ -26,6 +26,10 @@ NUM_TOTAL_SIMULATIONS="${NUM_TOTAL_SIMULATIONS:-100000}"
 CPP_BRANCH="${CPP_BRANCH:-cpp-sweep-binary-io}"
 TOOLS_BRANCH="${TOOLS_BRANCH:-cpp-backend-v1}"
 CPP_JOBS_PER_CHUNK="${CPP_JOBS_PER_CHUNK:-400}"
+# Restriction classifier (rejection-sample low-validity thetas before sim).
+# Leave RESTRICT_DIR empty to run against the unrestricted pool.
+RESTRICT_DIR="${RESTRICT_DIR:-cache/restriction_classifier}"
+RESTRICT_THRESHOLD="${RESTRICT_THRESHOLD:-0.5}"
 # Max concurrent ssh multiplexed sessions. OpenSSH server's MaxSessions
 # default is ~10; each run_delta_*.sh makes several ssh calls (upload,
 # sbatch, poll, download), so keep this well below 10.
@@ -98,6 +102,9 @@ for tag in "${TAGS[@]}"; do
     --cache-processed-tensors --stage-artifacts-only
     --save-dir "$stage_dir"
   )
+  if [ -n "$RESTRICT_DIR" ]; then
+    args+=(--restriction-classifier-dir "$RESTRICT_DIR" --restriction-threshold "$RESTRICT_THRESHOLD")
+  fi
   echo "[sweep][stage] $tag  (hf=$hf nt=$nt sub=$sub)"
   if [ "$DRY_RUN" = 1 ]; then echo "  $PY ${args[*]}"; continue; fi
   "$PY" "${args[@]}"
@@ -166,17 +173,21 @@ for tag in "${TAGS[@]}"; do
     continue
   fi
   echo "[sweep][analyze] $tag -> log=$log"
-  (
-    "$PY" -u workflows/sbi_runner.py \
-      --cpp-jobs-per-chunk "$CPP_JOBS_PER_CHUNK" \
-      --num-total-simulations "$NUM_TOTAL_SIMULATIONS" \
-      --cpp-branch "$CPP_BRANCH" --tools-branch "$TOOLS_BRANCH" \
-      --hidden-features "$hf" --num-transforms "$nt" \
-      --n-train-subsample "$sub" \
-      --cache-processed-tensors \
-      --pretrained-dir "$delta_out" --sample-on-delta \
-      --save-dir "$run_dir"
-  ) >"$log" 2>&1 &
+  analyze_args=(
+    -u workflows/sbi_runner.py
+    --cpp-jobs-per-chunk "$CPP_JOBS_PER_CHUNK"
+    --num-total-simulations "$NUM_TOTAL_SIMULATIONS"
+    --cpp-branch "$CPP_BRANCH" --tools-branch "$TOOLS_BRANCH"
+    --hidden-features "$hf" --num-transforms "$nt"
+    --n-train-subsample "$sub"
+    --cache-processed-tensors
+    --pretrained-dir "$delta_out" --sample-on-delta
+    --save-dir "$run_dir"
+  )
+  if [ -n "$RESTRICT_DIR" ]; then
+    analyze_args+=(--restriction-classifier-dir "$RESTRICT_DIR" --restriction-threshold "$RESTRICT_THRESHOLD")
+  fi
+  ( "$PY" "${analyze_args[@]}" ) >"$log" 2>&1 &
   ANALYZE_PIDS+=($!)
 done
 echo "[sweep] waiting for ${#ANALYZE_PIDS[@]} analysis jobs..."

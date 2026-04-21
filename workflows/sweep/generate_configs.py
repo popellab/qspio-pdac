@@ -23,14 +23,21 @@ def main() -> None:
     configs_dir.mkdir(exist_ok=True)
 
     keys = list(axes.keys())
+    # Short-name prefix per grid axis — extend when new axes are introduced.
+    tag_prefix = {
+        'hidden_features': 'h',
+        'num_transforms': 't',
+        'n_train_subsample': 's',
+    }
     written = []
     for values in itertools.product(*(axes[k] for k in keys)):
         cell = dict(zip(keys, values))
-        tag = (
-            f"h{cell['hidden_features']}"
-            f"_t{cell['num_transforms']}"
-            f"_s{_short_k(cell['n_train_subsample'])}"
-        )
+        parts = []
+        for k in keys:
+            v = cell[k]
+            prefix = tag_prefix.get(k, k + '_')
+            parts.append(f"{prefix}{_short_k(v) if isinstance(v, int) and k == 'n_train_subsample' else v}")
+        tag = '_'.join(parts)
         payload = {**fixed, **cell}
         (configs_dir / f"{tag}.json").write_text(json.dumps(payload, indent=2) + "\n")
         written.append(tag)
