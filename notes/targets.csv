@@ -29,7 +29,7 @@ VEGF_norm_50,VEGF_norm_50,PDAC,VEGF EC50 for vascular normalization. Controls tr
 k_TGFb_Tsec,k_TGFb_Tsec,PDAC,T cell TGFb secretion rate. Contributes to immunosuppressive cytokine milieu.
 phi_col_50_Kmax,phi_col_50_Kmax,PDAC,Collagen volume fraction at half-maximal growth suppression. Encodes stroma barrier effect on tumor expansion.
 IL10_50_NK,IL10_50_NK,PDAC,IL-10 EC50 for NK cell suppression. Hill function modulating NK cytotoxicity.
-IFNg_50,IFNg_50,PDAC,IFNg EC50 for macrophage M1 polarization. Hill function in M1/M2 balance.
+k_IFNg_response,k_IFNg_response,PDAC,"RETIRED EXTRACTION CANDIDATE. Parameter replaces IFNg_50 (2026-04-22). Linear sub-saturating slope of IFNg on M2->M1 polarization; no primary dose-response paper resolves the tissue-concentration regime. Default 0.2/pM from in-vivo sub-nM IFNg signaling literature (Oyler-Yaniv 2017 / Centofanti 2023 / Ivashkiv 2018). Constrained indirectly via M1/M2 ratio targets; no submodel target planned."
 IL12_50,IL12_50,PDAC,IL-12 EC50 for DC maturation and T cell activation. Hill function in APC maturation.
 CXCL12_50_Texcl,CXCL12_50_Texcl,PDAC,CXCL12 EC50 for T cell exclusion from tumor. Critical for immune desert phenotype.
 k_IL12_sec,k_IL12_sec,PDAC,IL-12 secretion rate by mature cDC1. Rate law: k * mcDC1. Key driver of Th1/CTL responses.

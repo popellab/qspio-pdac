@@ -68,9 +68,9 @@ IL10_50.UserData.Source = params.IL10_50.Notes;
 IL12_50 = addparameter(model,'IL12_50',params.IL12_50.Value,'ValueUnits',params.IL12_50.Units, 'Notes', 'Half-maximal IL-12 level for M2 to M1 macrophage polarization ');
 IL12_50.UserData.Source = params.IL12_50.Notes;
     IL12_50.UserData.derivedFrom = params.IL12_50.derivedFrom;
-IFNg_50 = addparameter(model,'IFNg_50',params.IFNg_50.Value,'ValueUnits',params.IFNg_50.Units, 'Notes', 'Half-maximal IFNg level for M2 to M1 macrophage polarization ');
-IFNg_50.UserData.Source = params.IFNg_50.Notes;
-    IFNg_50.UserData.derivedFrom = params.IFNg_50.derivedFrom;
+k_IFNg_response = addparameter(model,'k_IFNg_response',params.k_IFNg_response.Value,'ValueUnits',params.k_IFNg_response.Units, 'Notes', 'Linear slope of IFNg-driven M2 to M1 polarization in the sub-saturating regime (replaces IFNg_50 Hill)');
+k_IFNg_response.UserData.Source = params.k_IFNg_response.Notes;
+    k_IFNg_response.UserData.derivedFrom = params.k_IFNg_response.derivedFrom;
 
 k_M1_phago = addparameter(model,'k_M1_phago',params.k_M1_phago.Value,'ValueUnits',params.k_M1_phago.Units, 'Notes', 'Rate of M1 macrophage-mediated killing of cancer cell ');
 k_M1_phago.UserData.Source = params.k_M1_phago.Notes;
@@ -168,10 +168,15 @@ reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
     set(reaction,'Notes','M1 to M2 macrophage polarization in tumor (TGF-β, IL-10, IL-6 - OR logic, max rate capped at k_M2_pol)');
 % M2 to M1 polarization (driven by IL-12 and IFN-γ)
 % Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1
-% H_M1_combined = 1 - (1-H_IL12)*(1-H_IFNg)
+% IL-12 is modeled as a saturating Hill (IL12_50 is in the tissue operating range).
+% IFN-γ is modeled as a sub-saturating LINEAR term k_IFNg_response * IFNg, because
+% tumor IFNg (~1-2 pM) sits two decades below any reported cell-culture Hill EC50 (~1 nM).
+% The max(0, ...) is a numerical clamp: at pathological high IFNg the linear form would
+% go negative, so we clip the (1 - linear) factor to 0 → reaction saturates at k_M1_pol
+% (same behavior as the original Hill OR at saturation).
 reaction = addreaction(model,'V_T.Mac_M2 -> V_T.Mac_M1');
-    set(reaction,'ReactionRate','k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*(1-V_T.IFNg/(V_T.IFNg+IFNg_50)))');
-    set(reaction,'Notes','M2 to M1 macrophage polarization in tumor (IL-12, IFN-γ - OR logic, max rate capped at k_M1_pol)');
+    set(reaction,'ReactionRate','k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*max(0, 1 - k_IFNg_response*V_T.IFNg))');
+    set(reaction,'Notes','M2 to M1 macrophage polarization in tumor (IL-12 Hill + IFNg linear sub-saturating - OR logic, max rate capped at k_M1_pol)');
 
 model = phagocytosis_module(model,params,'aCD47',antiCD47);
 

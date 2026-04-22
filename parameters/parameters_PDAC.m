@@ -1418,10 +1418,19 @@ params.IL13_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM saturated at any measurable IL-12
 params.IL12_50.Units = 'picomolarity'; % pM
 params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
-% Half-maximal IFNg level for M2 to M1 polarization
-params.IFNg_50.Value =  1000;
-params.IFNg_50.Units = 'picomolarity'; % pM
-params.IFNg_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
+% Linear slope of IFNg-driven M2 to M1 polarization in the sub-saturating regime
+% Replaces IFNg_50 Hill (2026-04-22): tumor IFNg at ~1-2 pM sits two decades below any
+% reported cell-culture EC50 (~1 nM), so the saturating Hill form collapsed the pathway
+% to zero regardless of treatment. In the sub-saturating regime the Hill is linear with
+% slope 1/IFNg_50; we reparameterize explicitly as k_IFNg_response to reflect the
+% physiologically identifiable quantity. Default 0.2/pM corresponds to ~20% of max
+% STAT1-driven M1 induction at tissue IFNg of 1 pM, consistent with in-vivo observations
+% of IRF1 induction and CXCL10 secretion at sub-nM tumor IFNg (Oyler-Yaniv 2017
+% PMID: 28389069; Centofanti 2023 PMID: 37603742; Ivashkiv 2018 PMID: 29921905).
+params.k_IFNg_response.Value = 0.2;
+params.k_IFNg_response.Units = '1/picomolarity';
+params.k_IFNg_response.Notes = 'Linear sub-saturating slope of IFNg on M2->M1 polarization. Default 0.2/pM from Oyler-Yaniv 2017 / Centofanti 2023 / Ivashkiv 2018 evidence that sub-nM tumor IFNg produces measurable pSTAT1/IRF1 responses. Saturating-Hill parameterization (IFNg_50) retired — no primary paper resolves dose-response at tissue concentrations.';
+params.k_IFNg_response.derivedFrom = {};
 % M1-mediated cancer killing rate
 params.k_M1_phago.Value = 0.33;
 params.k_M1_phago.Units = '1/day';

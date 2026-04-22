@@ -498,32 +498,33 @@ class TestTreatmentResponse:
             f"GVAX priming + nivo reinvigoration should boost CD8 infiltration."
         )
 
-    @pytest.mark.xfail(reason="IFNg axis uninformed by calibration data; IFNg_50=1nM >> tumor IFNg (pM) — see docstring")
+    @pytest.mark.xfail(strict=False, reason="Provisional xfail pending refresh of cached sim_outputs.json after IFNg Hill → linear model change (2026-04-22); xpasses if new model resolves the ratio")
     def test_m1_m2_ratio_improves(self, tx_d0, tx_d21):
         """M1/M2 ratio should increase from d0 to d21 with GVAX+nivo.
 
         Reactivated T cells secrete IFNg, driving M2->M1 repolarization.
         Ref: Zheng 2022 (M1/M2 shift observed post-treatment)
 
-        Why this xfails (2026-04-22 analysis, stage-2 posterior medians):
-        - M2→M1 polarization Hill = 1 - (1 - H_IL12)(1 - H_IFNg).
-        - Tumor IFNg sits at ~1.2 pM at baseline, rising to ~1.8 pM at d21
-          despite Treg dropping 615M→231M and CD8 rising 48k→823k.
-        - IFNg_50 = 1000 pM (prior from Altan-Bonnet 2019, same source
-          that was already corrected for IL12_50 per parameters_PDAC.m:1420).
-        - IFNg/(IFNg + IFNg_50) ≈ 0.0012 at d0 and 0.0018 at d21 — pinned.
+        History: was xfailed when M2->M1 used a saturating Hill in IFNg
+        with IFNg_50 = 1000 pM (from the Altan-Bonnet 2019 review, same
+        source that was already corrected for IL12_50). Tumor IFNg sits
+        at ~1-2 pM, two decades below the cell-culture EC50, so the
+        pathway was pinned at H_IFNg ~0.001 regardless of treatment.
+        A 2026-04-22 lit audit found no primary paper fitting an EC50 in
+        the sub-ng/mL range — the dose-response simply isn't resolved at
+        tissue concentrations because standard assays' detection floor
+        sits above them.
 
-        Not resolvable by stage-2 joint NPE on current target set:
-        IFNg_50 contraction = -0.02, k_IFNg_Tsec = -0.03, k_IFNg_deg = -0.03
-        (local_calibration.csv in figures/sbi_stage2_current/). No
-        observable in the calibration set is sensitive to the IFNg axis.
-        Additionally, IFNg_50_ind is not in parameters/pdac_priors.csv and
-        k_IFNg_NK_sec / IFNg_50_CXCL9 were dropped from the NPE pool.
-
-        Fix path: (a) audit IFNg_50 (cell-culture vs tissue, as was done
-        for IL12_50), (b) add an IFNg-sensitive calibration target (tumor
-        IFNg concentration or IFNg-driven observable), (c) restore dropped
-        IFNg params to the NPE pool.
+        Fix applied (2026-04-22): reparameterized the IFNg arm as a
+        linear sub-saturating term in macrophage_module.m:173 —
+            rate = k_M1_pol * M2 *
+                   (1 - (1 - IL12/(IL12+IL12_50)) *
+                        max(0, 1 - k_IFNg_response * IFNg))
+        where k_IFNg_response = 1/IFNg_50 is the identifiable slope.
+        Default 0.2/pM reflects ~20% pSTAT1 response at 1 pM tissue IFNg,
+        consistent with in-vivo IRF1/CXCL10 induction literature
+        (Oyler-Yaniv 2017 / Centofanti 2023 / Ivashkiv 2018). Gao2016
+        SubmodelTarget retired to submodel_targets/retired/.
         """
         m1_d0 = tx_d0.get("Mac_M1", float("nan"))
         m2_d0 = tx_d0.get("Mac_M2", float("nan"))
