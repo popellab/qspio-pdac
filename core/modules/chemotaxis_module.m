@@ -1,5 +1,17 @@
 % CXCL9/10 Chemotaxis Module
 %
+% NOT ASSEMBLED: this module is not called from
+% scripts/immune_oncology_model_PDAC.m in the current build. Its parameters
+% (IFNg_50_CXCL9, k_CXCL9_sec) are therefore NOT defined in
+% parameters/parameters_PDAC.m and would raise a struct-field error if the
+% module were invoked without restoring them. The CXCR3 trafficking axis
+% (IFNg -> CXCL9/10 -> CD8/NK recruitment) is currently absent from the
+% PDAC model, so IFNg-dependent T-cell chemotaxis is uncoupled. Reactivate
+% by (a) defining IFNg_50_CXCL9 and k_CXCL9_sec in parameters_PDAC.m,
+% (b) adding a chemotaxis_module(model, params, cancer_types) call in the
+% main assembly script, and (c) adding the params to pdac_priors.csv if
+% they should be varied in SBI.
+%
 % Models IFNg-induced CXCL9/10 production and CXCR3-mediated recruitment
 % of CD8 T cells and NK cells to the tumor. Creates the trafficking-level
 % positive feedback loop: T cells -> IFNg -> CXCL9/10 -> more T cell

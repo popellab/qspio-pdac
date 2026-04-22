@@ -1803,9 +1803,9 @@
     "units": "picomolarity",
     "description": "Half-maximal IL-12 level for M2 to M1 macrophage polarization "
   },
-  "IFNg_50": {
-    "units": "picomolarity",
-    "description": "Half-maximal IFNg level for M2 to M1 macrophage polarization "
+  "k_IFNg_response": {
+    "units": "1/picomolarity",
+    "description": "Linear slope of IFNg-driven M2 to M1 polarization in the sub-saturating regime (replaces IFNg_50 Hill)"
   },
   "k_M1_phago": {
     "units": "1/day",

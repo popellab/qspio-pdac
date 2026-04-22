@@ -1418,10 +1418,32 @@ params.IL13_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM saturated at any measurable IL-12
 params.IL12_50.Units = 'picomolarity'; % pM
 params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
-% Half-maximal IFNg level for M2 to M1 polarization
-params.IFNg_50.Value =  1000;
-params.IFNg_50.Units = 'picomolarity'; % pM
-params.IFNg_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
+% Population-averaged slope of IFNg-driven M2 to M1 polarization vs bulk tumor IFNg.
+% Replaces IFNg_50 Hill (2026-04-22). Rationale: individual macrophages respond to IFNg
+% with a saturating Hill at single-cell EC50 ~1 nM (cell-culture literature), but IFNg
+% signaling in tumors is spatially confined to ~30-40 um around producing T cells
+% (Centofanti 2023 PMID: 37603742). Bulk V_T.IFNg and M2 are both well-mixed in the
+% QSP model, so the relevant population-level quantity is the fraction of macrophages
+% within signaling range of a TIL — which scales approximately linearly with TIL density
+% and therefore with bulk IFNg. The Hill saturating form at bulk concentration drops to
+% zero (since bulk IFNg ~1 pM << 1 nM EC50); the linear form correctly represents the
+% population-averaged polarization drive as a spatial-coverage proxy.
+%
+% IMPORTANT: k_IFNg_response is NOT a receptor EC50. It is a lumped parameter bundling
+% (a) IFNg diffusion length ~35 um, (b) TIL spatial distribution, (c) local macrophage
+% density. Its physical interpretation is d(near-TIL fraction) / d([IFNg]_bulk).
+%
+% Default 0.2 /pM is an engineering estimate: at bulk IFNg = 1 pM, ~20% of macrophages
+% are assumed to be within a TIL signaling zone, consistent with order-of-magnitude
+% TIL-density calculations from Centofanti's ~35 um signaling radius and typical PDAC
+% TIL densities. NOT calibrated against any primary EC50 measurement — dose-response
+% data at sub-ng/mL tissue concentrations does not exist. To be constrained by SBI via
+% covariance with TIL-density-sensitive observables (M1/M2 ratios across tumor cohorts);
+% prior kept wide (sigma=1.5).
+params.k_IFNg_response.Value = 0.2;
+params.k_IFNg_response.Units = '1/picomolarity';
+params.k_IFNg_response.Notes = 'Population-averaged slope of M2->M1 polarization vs bulk tumor IFNg (spatial-averaging proxy, not a receptor EC50). Default 0.2/pM is an engineering estimate based on IFNg-signaling spatial confinement (Centofanti 2023 PMID: 37603742) — cell-culture single-cell EC50 literature does not apply to the bulk/well-mixed observable in the QSP model.';
+params.k_IFNg_response.derivedFrom = {};
 % M1-mediated cancer killing rate
 params.k_M1_phago.Value = 0.33;
 params.k_M1_phago.Units = '1/day';
