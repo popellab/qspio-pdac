@@ -109,7 +109,16 @@ class SeqConfig:
     npe_num_bins: int = 10
     npe_batch_size: int = 2048
     npe_max_epochs: int = 80
+    npe_num_atoms: int = 5  # SNPE-C atomic-loss inner-loop size (sbi default 10)
     sample_chunk: int = 200  # how many posterior draws per .sample() call
+    # Warm-start: skip retraining round 1 from scratch on Delta and use the
+    # cached h256_t5 estimator as the network's initial weights for all
+    # subsequent rounds. Round 1's data is still recorded in the manifest
+    # (for the throwaway MVN prior fit) but no append_simulations / train
+    # pass runs for it. Each later round trains with retrain_from_scratch
+    # =False on its own (small) data only — atomic loss runs on ~300 rows
+    # × num_atoms instead of ~91k × num_atoms, ~30x speedup.
+    warm_start_round1: bool = True
 
 
 def _build_simulators(cfg: SeqConfig, job_manager: Optional[HPCJobManager]) -> dict:
@@ -506,6 +515,7 @@ def main() -> None:
                 'num_bins': cfg.npe_num_bins,
                 'batch_size': cfg.npe_batch_size,
                 'max_epochs': cfg.npe_max_epochs,
+                'num_atoms': cfg.npe_num_atoms,
             },
             'rounds': [
                 {'theta_file': f'theta_r{k}.pt', 'x_file': f'x_r{k}.pt',
@@ -513,6 +523,22 @@ def main() -> None:
                 for k in range(1, r + 1)
             ],
         }
+        if cfg.warm_start_round1:
+            # Stage the round-1 estimator alongside the tensors so the Delta
+            # trainer can load it as the initial weights instead of training
+            # round 1 from scratch. Filename is referenced by manifest so
+            # the run-driver shell uploads it without special-casing.
+            shutil.copy(
+                cfg.round1_dir / 'density_estimator.pt',
+                staging / 'density_estimator_round1.pt',
+            )
+            # Carry the round-1 metrics too so the trainer can report
+            # best_val_loss for round 1 in metrics.json without retraining.
+            shutil.copy(
+                cfg.round1_dir / 'metrics.json',
+                staging / 'metrics.json',
+            )
+            manifest['warm_start_from'] = 'density_estimator_round1.pt'
         delta_out = round_dir / 'delta_out'
         run_tag_round = f"{cfg.run_tag}_r{r}"
         _ship_to_delta(staging, manifest, run_tag_round, delta_out)

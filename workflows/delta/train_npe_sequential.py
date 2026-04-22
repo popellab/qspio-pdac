@@ -51,6 +51,20 @@ def main() -> None:
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--device", default=None)
     ap.add_argument("--seed", type=int, default=2025)
+    ap.add_argument(
+        "--warm-start-from", default=None,
+        help=(
+            "Path to a pretrained density_estimator.pt to use as the round-1 "
+            "weights (skips re-training round 1 from scratch). Round 1's "
+            "theta/x are still loaded — only to moment-match the throwaway "
+            "MVN prior — but no append_simulations / train pass runs for "
+            "round 1. Subsequent rounds train with retrain_from_scratch=False, "
+            "so their atomic loss only operates on the new round's data and "
+            "fine-tunes the existing weights. Drops per-round wall from "
+            "~50 min (cumulative retrain at 11x atomic-loss cost) to ~1-2 min "
+            "for typical sequential refinement (300-row rounds vs 90k-row r1)."
+        ),
+    )
     args = ap.parse_args()
 
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -68,10 +82,20 @@ def main() -> None:
 
     cfg = manifest["npe_config"]
     max_epochs = int(cfg.get("max_epochs", 80))
+    # Atomic-loss inner-loop size. sbi default is 10; lowering to 5 halves
+    # per-epoch cost in rounds 2+ at a modest precision tradeoff. Plumb through
+    # the manifest so callers can tune without editing this script.
+    num_atoms = int(cfg.get("num_atoms", 10))
     obs_vec = torch.tensor(manifest["obs_transformed"], dtype=torch.float32).to(device)
     obs_for_posterior = obs_vec.unsqueeze(0)  # (1, n_obs) for set_default_x
 
-    print(f"[train] device={device}  rounds={num_rounds}", flush=True)
+    warm_start_path = args.warm_start_from
+    if warm_start_path is None and manifest.get("warm_start_from"):
+        warm_start_path = str(in_dir / manifest["warm_start_from"])
+    warm_start = warm_start_path is not None
+
+    print(f"[train] device={device}  rounds={num_rounds}  num_atoms={num_atoms}  "
+          f"warm_start={warm_start}", flush=True)
     if device == "cuda":
         props = torch.cuda.get_device_properties(0)
         print(f"[train] gpu: {torch.cuda.get_device_name(0)}  vram={props.total_memory/1e9:.1f}GB",
@@ -83,24 +107,71 @@ def main() -> None:
     theta_r1 = torch.load(in_dir / rounds[0]["theta_file"], weights_only=False)
     prior = _fit_mvn_prior(theta_r1, device)
 
-    de = posterior_nn(
-        model="nsf",
-        hidden_features=int(cfg["hidden_features"]),
-        num_transforms=int(cfg["num_transforms"]),
-        num_bins=int(cfg["num_bins"]),
-    )
-    inference = NPE(prior=prior, density_estimator=de, device=device)
+    if warm_start:
+        # Skip the round-1 retrain entirely: build the network shape via
+        # sbi's posterior_nn factory (using a 2-row dummy from round-1 data
+        # to determine in/out dims), then overwrite the weights with the
+        # pretrained estimator's state_dict. Round-1 data is NOT appended
+        # to the inference object — that's the whole point of warm-start.
+        # Each subsequent round trains atomic-loss on its own (small) data
+        # with retrain_from_scratch=False, fine-tuning the loaded weights.
+        print(f"[train] warm-start: loading {warm_start_path}", flush=True)
+        loaded_estimator = torch.load(warm_start_path, weights_only=False)
+        de_factory = posterior_nn(
+            model="nsf",
+            hidden_features=int(cfg["hidden_features"]),
+            num_transforms=int(cfg["num_transforms"]),
+            num_bins=int(cfg["num_bins"]),
+        )
+        inference = NPE(prior=prior, density_estimator=de_factory, device=device)
+        # Build the net shape with a 2-row dummy from round-1 — sbi's
+        # _build_neural_net needs a (theta, x) batch to infer dims.
+        x_r1_dummy = torch.load(in_dir / rounds[0]["x_file"], weights_only=False)[:2]
+        built_net = inference._build_neural_net(theta_r1[:2].to("cpu"), x_r1_dummy.to("cpu"))
+        built_net.load_state_dict(loaded_estimator.state_dict())
+        inference._neural_net = built_net.to(device)
+        prev_posterior = inference.build_posterior(density_estimator=inference._neural_net)
+        # Snapshot the warm-start as round-1 outputs so downstream tooling
+        # (per-round estimator browser, sequential_runner) doesn't have to
+        # special-case the warm-start path.
+        cpu_est = inference._neural_net.to("cpu")
+        torch.save(cpu_est, out / "density_estimator.pt")
+        torch.save(cpu_est, out / "density_estimator_r1.pt")
+        inference._neural_net.to(device)
+        # Round 1 isn't trained here; we still need a placeholder for the
+        # metrics block. Read best_val_loss from the warm-start metrics.json
+        # if it sits next to the .pt; otherwise NaN.
+        warm_metrics_path = Path(warm_start_path).with_name("metrics.json")
+        warm_best_val = float("nan")
+        if warm_metrics_path.exists():
+            try:
+                warm_best_val = float(json.loads(warm_metrics_path.read_text()).get(
+                    "best_val_loss", float("nan")))
+            except Exception:
+                pass
+        per_round_epochs_init: list[int] = [0]
+        per_round_best_val_init: list[float] = [warm_best_val]
+        round_wall_init: list[float] = [0.0]
+        rounds_to_iter = list(enumerate(rounds, start=1))[1:]  # skip round 1
+    else:
+        de = posterior_nn(
+            model="nsf",
+            hidden_features=int(cfg["hidden_features"]),
+            num_transforms=int(cfg["num_transforms"]),
+            num_bins=int(cfg["num_bins"]),
+        )
+        inference = NPE(prior=prior, density_estimator=de, device=device)
+        prev_posterior = None
+        per_round_epochs_init = []
+        per_round_best_val_init = []
+        round_wall_init = []
+        rounds_to_iter = list(enumerate(rounds, start=1))
 
-    # Build an internal registry of estimators-by-round so "posterior_from_round_K"
-    # proposals can be constructed lazily. Only the *previous* round's estimator
-    # is used as proposal for round K; earlier ones are recorded for provenance.
-    prev_posterior = None
+    round_wall: list[float] = list(round_wall_init)
+    per_round_epochs: list[int] = list(per_round_epochs_init)
+    per_round_best_val: list[float] = list(per_round_best_val_init)
 
-    round_wall: list[float] = []
-    per_round_epochs: list[int] = []
-    per_round_best_val: list[float] = []
-
-    for k, rd in enumerate(rounds, start=1):
+    for k, rd in rounds_to_iter:
         theta_k = torch.load(in_dir / rd["theta_file"], weights_only=False)
         x_k = torch.load(in_dir / rd["x_file"], weights_only=False)
         prop_tag = rd.get("proposal", "prior")
@@ -145,11 +216,23 @@ def main() -> None:
         t.start()
         t_start = time.time()
         try:
-            estimator = inference.train(
+            train_kwargs = dict(
                 training_batch_size=int(cfg["batch_size"]),
                 max_num_epochs=max_epochs,
                 show_train_summary=True,
             )
+            # Atomic loss only runs when proposal != prior — only forward
+            # num_atoms then to avoid sbi warning about unused kwarg in NPE-A
+            # round-1-from-scratch mode.
+            if prop_tag.startswith("posterior_from_round_"):
+                train_kwargs["num_atoms"] = num_atoms
+            # Warm-start mode: every post-warm round fine-tunes the existing
+            # weights instead of reinitializing. retrain_from_scratch=False
+            # keeps the loaded estimator across train() calls; True (default)
+            # would discard our warm start on the first call.
+            if warm_start:
+                train_kwargs["retrain_from_scratch"] = False
+            estimator = inference.train(**train_kwargs)
         finally:
             stop.set()
         wall = time.time() - t_start

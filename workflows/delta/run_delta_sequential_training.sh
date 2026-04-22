@@ -38,6 +38,23 @@ SCP_ARGS=("$ARTIFACTS/manifest.json" "$ARTIFACTS/npe_config.json")
 for f in $ROUND_FILES; do
   SCP_ARGS+=("$ARTIFACTS/$f")
 done
+
+# Warm-start mode: upload the pretrained estimator (and its metrics.json,
+# if present) so the trainer can load it as initial weights instead of
+# training round 1 from scratch. The trainer figures out warm-start from
+# the manifest's "warm_start_from" key — no extra CLI flag needed.
+WARM_FILE=$(/usr/bin/python3 -c '
+import json, sys
+m = json.load(open(sys.argv[1]))
+print(m.get("warm_start_from") or "")
+' "$ARTIFACTS/manifest.json")
+if [ -n "$WARM_FILE" ] && [ -f "$ARTIFACTS/$WARM_FILE" ]; then
+  SCP_ARGS+=("$ARTIFACTS/$WARM_FILE")
+  if [ -f "$ARTIFACTS/metrics.json" ]; then
+    SCP_ARGS+=("$ARTIFACTS/metrics.json")
+  fi
+fi
+
 scp -q "${SCP_ARGS[@]}" \
     workflows/delta/train_npe_sequential.py \
     workflows/delta/train_npe_sequential.sbatch \
