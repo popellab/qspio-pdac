@@ -1,7 +1,11 @@
 scenario_id: "gvax_neoadjuvant_zheng2022"
 
 scenario_context: |
-  Neoadjuvant GVAX alone in resectable PDAC (NCT02451982, Zheng/Li et al. Cancer Cell 2022, Arm A). Single dose of GVAX at day 7, surgical resection at day 21. Same trial as gvax_nivo_neoadjuvant but without nivolumab.
+  Neoadjuvant GVAX + low-dose cyclophosphamide in resectable PDAC
+  (NCT02451982 Arm A, Zheng/Li et al. Cancer Cell 2022; platform-trial write-up
+  Nat Commun 2023 PMID: 37316592). Cy day 6, GVAX day 7, surgical resection
+  day 21. Same trial as gvax_nivo_neoadjuvant but without nivolumab. Cy is
+  part of every arm of NCT02451982, not optional.
 
 # Simulation configuration
 sim_config:
@@ -16,10 +20,12 @@ sim_config:
 
 # Dosing configuration - passed to schedule_dosing()
 dosing:
-  drugs: ["GVAX"]
+  drugs: ["GVAX", "cyclophosphamide"]
   # Override defaults from schedule_dosing.m
   GVAX_dose: 5.0e+8  # cells
   GVAX_schedule: [7, 0, 1]  # [start, interval, repeat] - single dose
+  cyclophosphamide_dose: 380  # mg (200 mg/m^2 × 1.9 m^2 BSA; low-dose immunomodulatory)
+  cyclophosphamide_schedule: [6, 0, 1]  # day 6 — one day before GVAX
   patientWeight: 70
   patientBSA: 1.9
 
@@ -32,3 +38,5 @@ notes: |
   Calibration targets are immune cell fractions in non-LA tumor areas at day 21 (resection).
   Comparison of GVAX-alone vs GVAX+nivo arms tests whether the model correctly predicts
   the additive effect of checkpoint blockade on top of vaccine priming.
+
+  Cy added 2026-04-21: matches NCT02451982 protocol (Cy is in every arm, Arms A/B/C).

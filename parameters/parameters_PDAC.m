@@ -527,6 +527,15 @@ params.k_APC_death.Notes = '(Marino and Kirschner 2004, PMID: 15038983)';
 params.k_mAPC_death.Value = 0.3;
 params.k_mAPC_death.Units = '1/day';
 params.k_mAPC_death.Notes = '(Marino and Kirschner 2004, PMID: 15038983)';
+% Rate of antigen transfer from migratory (GVAX-derived) mcDC2 to LN-resident cDC1
+% Drives V_LN.cDC1 -> V_LN.mcDC1 at rate k * V_LN.cDC1 * V_LN.mcDC2 (bimolecular).
+% Baseline flux (V_LN.mcDC2 ~ 27 cell, V_LN.cDC1 ~ 2.4e5*V_LN cell) is negligible;
+% under GVAX (V_LN.mcDC2 ~ 3.6e4) flux grows 1e3x and drives CD8 cross-priming via
+% the canonical migratory-DC -> resident-cDC1 antigen handoff (Route B).
+params.k_cDC1_Ag_transfer.Value = 1e-7;
+params.k_cDC1_Ag_transfer.Units = '1/(cell*day)';
+params.k_cDC1_Ag_transfer.Notes = 'Antigen-transfer rate constant: migratory mcDC2 -> resident cDC1 cross-licensing (Ferris 2022 PMID: 35648641; Mueller 2017 Eur J Immunol)';
+params.k_cDC1_Ag_transfer.derivedFrom = {'Ferris 2022 PMID: 35648641'};
 % APC Density in Tumour
 params.APC0_T.Value = 2.7e6;
 params.APC0_T.Units = 'cell/milliliter';
@@ -2074,9 +2083,9 @@ params.sigma_P1_per_mAPC.Units = 'nanomole/cell';
 params.sigma_P1_per_mAPC.Notes = 'Antigen consumed per APC maturation event at injection site';
 
 % EC50 for antigen-dependent APC maturation
-params.EC50_P1_mature.Value = 10.0;
+params.EC50_P1_mature.Value = 0.1;
 params.EC50_P1_mature.Units = 'nanomolarity';
-params.EC50_P1_mature.Notes = 'EC50 for antigen-dependent APC maturation';
+params.EC50_P1_mature.Notes = 'EC50 for antigen-dependent APC maturation. Lowered from 10 nM to 0.1 nM on 2026-04-21 (Fix 3): with the 10 nM value, V_ID.P1_GVAX (~0.009 nM steady state) produced a Hill factor of ~0.0009 in J_mature_ID, so GVAX-derived antigen was never a meaningful contributor to APC maturation — maturation proceeded almost entirely via the GMCSF + baseline APC terms. Bhatia 2014 J Allergy Clin Immunol reports antigen-dependent APC maturation EC50s of 0.01-1 nM; 0.1 nM is mid-range.';
 
 % Injection site volume
 params.V_ID_volume.Value = 1e-4;
@@ -2200,4 +2209,44 @@ params.rho_Th_max.Value = 5e6;
 params.rho_Th_max.Units = 'cell/milliliter';
 params.rho_Th_max.Notes = 'Maximum Th density in tumor. Lower than Treg carrying capacity (2e7) reflecting that Th cells are less abundant than Tregs in PDAC TME. Estimated from IHC Th densities (50-200 cells/mm^2 ~ 1e6-1e7 cells/mL volumetrically).';
 params.rho_Th_max.derivedFrom = {};
+
+%% Inflammation-scaled carrying capacity (Fix 2)
+% The logistic caps on V_T.Th and V_T.Treg are scaled by niche-specific
+% inflammation Hills, selected so each pool's cap follows its mechanistic
+% support signal (and decouples from circular feedback loops):
+%
+%   V_T.Th cap  *= (1 + alpha_Th_cap   * H_CD8_Tcap)   with H_CD8_Tcap   = V_T.CD8/(V_T.CD8 + CD8_50_Tcap)
+%   V_T.Treg cap *= (1 + alpha_Treg_cap * H_apCAF_Tcap) with H_apCAF_Tcap = V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)
+%
+% Th cap scales with effector CD8 infiltration (T-cell-inflamed TME →
+%   chemokine/adhesion-molecule upregulation → higher effector Th density;
+%   Peng 2012 PMID: 22437871, Spranger 2015 Nature PMID: 25970248). CD8 is
+%   not dominated by the Th pool itself, so this avoids a circular
+%   Th → IFNg → Th-cap coupling.
+%
+% Treg cap scales with apCAF density (antigen-presenting CAFs are the
+%   dedicated Treg-inducing fibroblast subtype in PDAC — Elyada 2019 Cancer
+%   Discov PMID: 31197017, Huang 2022 Cancer Cell PMID: 35181260). apCAF
+%   activation is itself TGFb-driven via CAF interconversion in
+%   fibroblast_module_enhanced, so TGFb blockade correctly shrinks the Treg
+%   cap (apCAF ↓ → H_apCAF_Tcap ↓ → Treg cap ↓), keeping the direct TGFb
+%   blockade effect (fewer Th → Treg conversions) unopposed. Using CD8 for
+%   Treg cap produced a pathological "TGFb blockade → more CD8 → higher Treg
+%   cap → more Treg" loop that inverted the expected perturbation response.
+params.alpha_Th_cap.Value = 5;
+params.alpha_Th_cap.Units = 'dimensionless';
+params.alpha_Th_cap.Notes = 'Max fold-increase of Th carrying cap under full CD8 saturation. Supports ~6x baseline cap when tumor is fully T-cell-inflamed.';
+params.alpha_Th_cap.derivedFrom = {};
+params.alpha_Treg_cap.Value = 2;
+params.alpha_Treg_cap.Units = 'dimensionless';
+params.alpha_Treg_cap.Notes = 'Max fold-increase of Treg cap under apCAF saturation. Treg-specific niche signal: apCAFs are the dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). Decoupled from CD8 to avoid TGFb-blockade feedback inversion.';
+params.alpha_Treg_cap.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Huang 2022 PMID: 35181260'};
+params.CD8_50_Tcap.Value = 1e5;
+params.CD8_50_Tcap.Units = 'cell';
+params.CD8_50_Tcap.Notes = 'Half-maximal V_T.CD8 count for scaling Th carrying capacity. Chosen between baseline (~5e4) and GVAX-driven (~8e5) values so Hill is responsive in the treatment regime.';
+params.CD8_50_Tcap.derivedFrom = {};
+params.apCAF_50_Tcap.Value = 5e6;
+params.apCAF_50_Tcap.Units = 'cell';
+params.apCAF_50_Tcap.Notes = 'Half-maximal V_T.apCAF count for scaling Treg carrying capacity. Chosen near baseline apCAF pool (~9e6) so the Hill is responsive in both directions (apCAF depletion under TGFb blockade shrinks cap; apCAF expansion under fibrosis raises cap).';
+params.apCAF_50_Tcap.derivedFrom = {};
 

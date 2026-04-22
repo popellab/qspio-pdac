@@ -6,6 +6,107 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-04-21 — GVAX cascade structural fixes: mcDC2→cDC1 antigen transfer + CD8-scaled Th/Treg cap
+
+Diagnostics on `gvax_nivo_neoadjuvant_zheng2022` showed the stage-2 NPE posterior
+couldn't identify any of the 12 GVAX-axis parameters: `V_T.CD8` rose only 1.10×
+and `V_T.Th`/`V_T.Treg` 1.03–1.04× at tx_d21 despite a 54× rise in `V_C.Th`
+and a 1300× rise in `V_LN.mcDC2`. Cascade audit (notes/calibration/gvax_cascade_bottleneck_handoff.md)
+traced it to two structural breakdowns that priors could not fix.
+
+**Fix 1: LN-resident cDC1 antigen transfer (`gvax_module.m`, `parameters_PDAC.m`).**
+GVAX routes all maturing ID-derived mAPCs to `V_LN.mcDC2`, so the CD8 priming
+Hill `H_mAPC` (which uses `V_LN.mcDC1`) couldn't respond. Original framing
+proposed "mcDC2 licenses mcDC1 via CD40L/IL-12" but that conflates T-cell help
+with antigen handoff. Lit check confirmed the dominant mechanism for GM-CSF-
+recruited DC vaccines is actually **antigen transfer from migratory cDC2/GMDC
+to LN-resident Batf3⁺ cDC1**: Ferris 2022 *Cancer Immunol Res* (PMC9357132)
+showed GMDC vaccines fail completely in `Irf8+32⁻/⁻` cDC1-null mice. Route A
+(direct migratory cDC1) exists but is weak because GM-CSF poorly expands cDC1.
+Added reaction `V_LN.cDC1 → V_LN.mcDC1` at rate `k_cDC1_Ag_transfer × V_LN.cDC1 × V_LN.mcDC2`
+(bimolecular, k default 1e-7 /(cell·day)). Impact: `V_LN.mcDC1` 1.03× → 18.5×,
+`V_T.CD8` 1.10× → 17.5×, `k_C_Tcell_eff` up 10⁵×.
+
+**Fix 2: niche-scaled logistic carrying caps (`Th_module.m`, `Treg_module.m`, `parameters_PDAC.m`).**
+After Fix 1, V_T.Th/V_T.Treg were still stuck at 1.04× / 1.03×. The bottleneck
+is the fixed logistic cap `rho_X_max × V_T` in the local proliferation rate:
+baseline V_T.Th ≈ cap, so any V_C-driven influx is drained by the negative
+logistic term. Replaced the fixed caps with niche-specific inflammation-scaled
+caps, `rho_X_max × V_T × (1 + α_X × H_niche_X)`:
+
+- **Th cap**: `H_CD8_Tcap = V_T.CD8/(V_T.CD8 + CD8_50_Tcap)` — effector CD8
+  infiltration = T-cell-inflamed TME → chemokines/adhesion molecules sustain
+  higher Th density (Spranger 2015 PMID: 25970248, Peng 2012 PMID: 22437871).
+  Chose CD8 over IFNg because V_T.IFNg is dominated by Th-secreted IFNg, which
+  would create a circular Th → IFNg → Th-cap loop.
+
+- **Treg cap**: `H_apCAF_Tcap = V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)` — apCAFs
+  are the dedicated Treg-inducing CAF subtype (Elyada 2019 PMID: 31197017,
+  Huang 2022 PMID: 35181260). *Decoupled from CD8* after an earlier
+  CD8-scaled attempt created a pathological "TGFb blockade → more CD8 →
+  higher Treg cap → more Treg" loop that inverted the TGFb-blockade-reduces-
+  Tregs behavior test. apCAF activation is TGFb-dependent via CAF
+  interconversion, so TGFb blockade correctly shrinks the Treg cap.
+
+Defaults: `alpha_Th_cap=5`, `alpha_Treg_cap=2`, `CD8_50_Tcap=1e5`,
+`apCAF_50_Tcap=5e6`. All tunable by SBI.
+
+Impact at default priors (GVAX+Cy+nivo scenario, tx_d0 → tx_d21):
+- V_T.Th 1.04× → **1.47×** (up, inflammation-responsive)
+- V_T.Treg 1.03× → **0.38×** (down, Cy depletion dominates — matches
+  Zheng 2022 reported Treg reduction)
+- V_T.CD8 preserved at 17× (Fix 1)
+- Th/Treg ratio rises as expected under successful immunotherapy
+
+No local proliferation added to CD8 itself: intentional. LN-side clonal
+expansion (`k_CD8_pro × 2^N_aT` in Teff_module) already amplifies primed
+CD8, and adding a tumor-local cap would recreate the Fix-2 bottleneck on CD8.
+
+**Scenario correction (2026-04-21).** Both Zheng 2022 scenarios (arm A GVAX-
+mono, arm B GVAX+nivo) were missing low-dose cyclophosphamide (200 mg/m² day
+6). Cy is part of every arm of NCT02451982 — standard Hopkins GVAX
+preparation since Laheru 2008. Added to both YAMLs. Without Cy the Treg
+depletion mechanism isn't engaged and the qualitative-behavior tests for
+GVAX-reduces-Tregs failed, even after Fix 2.
+
+**CD8 local proliferation decision.** Considered but rejected. LN-side
+clonal expansion already amplifies primed CD8 pre-trafficking. Adding tumor-
+local CD8 prolif would require a cap (to prevent blow-up) that would become
+the new rate-limiter — identical bottleneck to Th/Treg. Ki67+ CD8 TIL is not
+currently a calibration target.
+
+**Fix 3: lower `EC50_P1_mature` from 10 nM to 0.1 nM.** Single-parameter change
+in `parameters_PDAC.m`. With the old value, `V_ID.P1_GVAX` (steady state
+~0.009 nM concentration at the injection site) produced a Hill factor of
+~9e-4 in `J_mature_ID` — antigen-dependent APC maturation was numerically
+dead, and maturation proceeded almost entirely via the GM-CSF + baseline APC
+terms. Bhatia 2014 J Allergy Clin Immunol reports antigen-dependent APC
+maturation EC50s of 0.01–1 nM; 0.1 nM is mid-range.
+
+Impact on the cascade is modest because V_ID.mAPC steady-state is already
+rate-limited by death/migration, so a 92× bump in `J_mature_ID` (Hill 0.0009
+→ 0.083) barely moves V_ID.mAPC, V_LN.mcDC2, or V_T.CD8 — Fix 1 already
+reached saturation for those pools. The value of Fix 3 is mechanistic
+correctness (antigen-gating is no longer vestigial) and sensible behavior
+under prior draws that lower the mAPC pool upstream.
+
+We chose the minimal option (EC50 shift) over the more invasive
+mAPC-carried-antigen-transport reaction (`V_ID.P1_GVAX → V_LN.P1`) because
+(a) `V_LN.P1` does not exist as a species in the current model — antigens
+live in V_T and travel via APC endocytosis only; adding a new LN-resident
+antigen pool would require re-plumbing the TCR-KPR cascade in V_LN, and
+(b) Fix 1 already captures the biologically correct outcome (antigen-loaded
+migratory DCs license LN-resident cDC1 to cross-prime) via the
+`V_LN.cDC1 → V_LN.mcDC1` antigen-transfer reaction, without needing to track
+the antigen molecules themselves.
+
+**Post-model-change propagation.** See `notes/model/post_change_checklist.md`
+for the full list of downstream artifacts that must be updated
+(pdac_priors.csv, targets.csv, model_structure.json/model_defs.json, SBI
+caches, etc.) whenever parameters or reactions are added.
+
+---
+
 ## 2026-04-01 — Rename k_MMP_M1 → k_MMP_M2 (M2 macrophages are the dominant collagen degraders)
 
 Lit search for `k_MMP_M1` found 4 papers — all consistently show M2-like macrophages, not M1, are the primary collagen degraders (via mannose receptor endocytosis and MMP-13). Assessment marked all 4 papers `usable: false` for M1 parameterization. Switched the collagen degradation rate law from `k_MMP_M1 * Mac_M1 / V_T` to `k_MMP_M2 * Mac_M2 / V_T`. Key refs: Madsen 2013 (M2 internalize collagen at 2.5x M1 rate), LaRue 2022 (MRC1-high TAMs dominate collagen uptake in KPC tumors). Same prior value/sigma retained — the papers that were unusable for M1 now become candidate submodel targets for M2.
