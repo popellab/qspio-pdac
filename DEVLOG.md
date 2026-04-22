@@ -80,8 +80,11 @@ in `parameters_PDAC.m`. With the old value, `V_ID.P1_GVAX` (steady state
 ~0.009 nM concentration at the injection site) produced a Hill factor of
 ~9e-4 in `J_mature_ID` — antigen-dependent APC maturation was numerically
 dead, and maturation proceeded almost entirely via the GM-CSF + baseline APC
-terms. Bhatia 2014 J Allergy Clin Immunol reports antigen-dependent APC
-maturation EC50s of 0.01–1 nM; 0.1 nM is mid-range.
+terms. 0.1 nM is an **estimated value** in the nanomolar-affinity range
+typical for peptide-receptor interactions; not anchored to a specific
+primary source. (An earlier draft of this note cited "Bhatia 2014 JACI" —
+that reference is fabricated and has been removed; the parameter is a
+candidate for submodel-target literature extraction before Stage-2 SBI.)
 
 Impact on the cascade is modest because V_ID.mAPC steady-state is already
 rate-limited by death/migration, so a 92× bump in `J_mature_ID` (Hill 0.0009

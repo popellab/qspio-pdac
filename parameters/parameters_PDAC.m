@@ -2085,7 +2085,7 @@ params.sigma_P1_per_mAPC.Notes = 'Antigen consumed per APC maturation event at i
 % EC50 for antigen-dependent APC maturation
 params.EC50_P1_mature.Value = 0.1;
 params.EC50_P1_mature.Units = 'nanomolarity';
-params.EC50_P1_mature.Notes = 'EC50 for antigen-dependent APC maturation. Lowered from 10 nM to 0.1 nM on 2026-04-21 (Fix 3): with the 10 nM value, V_ID.P1_GVAX (~0.009 nM steady state) produced a Hill factor of ~0.0009 in J_mature_ID, so GVAX-derived antigen was never a meaningful contributor to APC maturation — maturation proceeded almost entirely via the GMCSF + baseline APC terms. Bhatia 2014 J Allergy Clin Immunol reports antigen-dependent APC maturation EC50s of 0.01-1 nM; 0.1 nM is mid-range.';
+params.EC50_P1_mature.Notes = 'EC50 for antigen-dependent APC maturation. Lowered from 10 nM to 0.1 nM on 2026-04-21 (Fix 3): with the 10 nM value, V_ID.P1_GVAX (~0.009 nM steady state) produced a Hill factor of ~0.0009 in J_mature_ID, so GVAX-derived antigen was never a meaningful contributor to APC maturation — maturation proceeded almost entirely via the GMCSF + baseline APC terms. 0.1 nM is an estimated value in the nanomolar-affinity range typical of peptide/antigen-receptor interactions; not anchored to a specific primary source. Candidate for submodel-target extraction.';
 
 % Injection site volume
 params.V_ID_volume.Value = 1e-4;

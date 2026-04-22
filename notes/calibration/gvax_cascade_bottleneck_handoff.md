@@ -228,7 +228,8 @@ change under GVAX).
 
 - *Lower EC50_P1_mature* by 2–3 decades (currently 10 nM; move to
   0.01–0.1 nM). Needs a literature check — antigen-dependent APC
-  maturation EC50s are typically 0.01–1 nM (Bhatia 2014 *JACI*), so
+  maturation EC50s are typically 0.01–1 nM (estimated range; no primary
+  source verified), so
   10 nM is likely too high.
 - *Increase y_Ag_per_cell* (`1.7e-8 nmol/cell`) — e.g., if PDAC tumor
   antigen yield per lysed GVAX cell is higher than generic protein yield,
