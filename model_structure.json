@@ -2941,10 +2941,10 @@
       "description": "Half-maximal IL-12 level for M2 to M1 macrophage polarization "
     },
     {
-      "name": "IFNg_50",
-      "value": 1000,
-      "units": "picomolarity",
-      "description": "Half-maximal IFNg level for M2 to M1 macrophage polarization "
+      "name": "k_IFNg_response",
+      "value": 0.2,
+      "units": "1/picomolarity",
+      "description": "Linear slope of IFNg-driven M2 to M1 polarization in the sub-saturating regime (replaces IFNg_50 Hill)"
     },
     {
       "name": "k_M1_phago",
@@ -6649,11 +6649,11 @@
       "products": [
         "V_T.Mac_M1"
       ],
-      "rate_law": "k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*(1-V_T.IFNg/(V_T.IFNg+IFNg_50)))",
+      "rate_law": "k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*max(0, 1 - k_IFNg_response*V_T.IFNg))",
       "parameters": [
         "k_M1_pol",
         "IL12_50",
-        "IFNg_50"
+        "k_IFNg_response"
       ]
     },
     {
