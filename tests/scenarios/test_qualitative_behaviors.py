@@ -498,12 +498,32 @@ class TestTreatmentResponse:
             f"GVAX priming + nivo reinvigoration should boost CD8 infiltration."
         )
 
-    @pytest.mark.xfail(reason="Model tuning: M1/M2 ratio essentially flat (0.739→0.738)")
+    @pytest.mark.xfail(reason="IFNg axis uninformed by calibration data; IFNg_50=1nM >> tumor IFNg (pM) — see docstring")
     def test_m1_m2_ratio_improves(self, tx_d0, tx_d21):
         """M1/M2 ratio should increase from d0 to d21 with GVAX+nivo.
 
         Reactivated T cells secrete IFNg, driving M2->M1 repolarization.
         Ref: Zheng 2022 (M1/M2 shift observed post-treatment)
+
+        Why this xfails (2026-04-22 analysis, stage-2 posterior medians):
+        - M2→M1 polarization Hill = 1 - (1 - H_IL12)(1 - H_IFNg).
+        - Tumor IFNg sits at ~1.2 pM at baseline, rising to ~1.8 pM at d21
+          despite Treg dropping 615M→231M and CD8 rising 48k→823k.
+        - IFNg_50 = 1000 pM (prior from Altan-Bonnet 2019, same source
+          that was already corrected for IL12_50 per parameters_PDAC.m:1420).
+        - IFNg/(IFNg + IFNg_50) ≈ 0.0012 at d0 and 0.0018 at d21 — pinned.
+
+        Not resolvable by stage-2 joint NPE on current target set:
+        IFNg_50 contraction = -0.02, k_IFNg_Tsec = -0.03, k_IFNg_deg = -0.03
+        (local_calibration.csv in figures/sbi_stage2_current/). No
+        observable in the calibration set is sensitive to the IFNg axis.
+        Additionally, IFNg_50_ind is not in parameters/pdac_priors.csv and
+        k_IFNg_NK_sec / IFNg_50_CXCL9 were dropped from the NPE pool.
+
+        Fix path: (a) audit IFNg_50 (cell-culture vs tissue, as was done
+        for IL12_50), (b) add an IFNg-sensitive calibration target (tumor
+        IFNg concentration or IFNg-driven observable), (c) restore dropped
+        IFNg params to the NPE pool.
         """
         m1_d0 = tx_d0.get("Mac_M1", float("nan"))
         m2_d0 = tx_d0.get("Mac_M2", float("nan"))
@@ -1486,13 +1506,37 @@ class TestCellComposition:
             f"myCAF={mycaf:.2e}, total CAF={total:.2e}"
         )
 
-    @pytest.mark.xfail(reason="Model tuning: M2:M1=11.6 at posterior medians, needs joint calibration")
+    @pytest.mark.xfail(reason="M2:M1=11.6 at posterior medians; submodel target / qualitative bound marker mismatch — see docstring")
     def test_m2_polarized(self, sim_outputs):
         """M2:M1 ratio should be >1 (M2-skewed) in PDAC.
 
         PDAC TME is immunosuppressive with M2-polarized macrophages.
         IHC studies report M2:M1 ratios of 1.5-10:1. A ratio <1 would
         indicate an immunologically "hot" tumor inconsistent with PDAC.
+
+        Why this xfails (2026-04-22 analysis):
+        Stage-1 submodel pulls k_M2_pol up 2.3× (0.1 → 0.233) to hit the
+        active target k_M1_pol_PDAC_deriv002 (DeSimoni 2023, CD163:iNOS =
+        18:1). iNOS is a stricter M1 marker than CD86; the retired
+        k_M1_pol_PDAC_deriv001 (Gu 2023, CD163:CD86 = 2.3:1) sits within
+        the 1–5 qualitative bound range. The DeSimoni target's nuisance
+        Hill priors (H_anti_inflam_eff mu=-0.36 sigma=0.5,
+        H_pro_inflam_eff mu=-2.3 sigma=0.7) give ~5× span each — not
+        enough to fully absorb the ~8× marker bias, so k_M2_pol absorbs
+        the residual.
+
+        Stage-2 joint NPE fights the submodel (contraction 0.76 — most-
+        informed of the polarization/ECM cluster) and pulls k_M2_pol
+        back to 0.134 (median), p05=0.049. This is a direct stage-1 vs.
+        stage-2 conflict that the joint run resolves toward the bound.
+
+        Fix options, increasing cost:
+        1. Widen H_anti_inflam_eff / H_pro_inflam_eff priors in
+           k_M1_pol_PDAC_deriv002 so the nuisance terms can absorb the
+           iNOS-vs-CD86 marker gap.
+        2. Retire DeSimoni and restore Gu (flips the 001/002 decision).
+        3. Add a third-cohort M2:M1 IHC ratio target with a looser M1
+           marker to let the data arbitrate across markers.
         """
         base = sim_outputs.get("base", {})
         if not base:
@@ -2065,9 +2109,35 @@ class TestSnapshotBoundsChecker:
             pytest.skip("No 'base' section in cached sim outputs")
         return base
 
-    @pytest.mark.xfail(reason="Model tuning: ecm_fold_change and m2_m1_ratio out of range at posterior medians")
+    @pytest.mark.xfail(reason="ecm_fold_change + m2_m1_ratio fail; coupled to k_MMP_M2 / M2 density — see docstring")
     def test_all_snapshot_bounds_pass(self, cached_base):
-        """All 19 snapshot bounds should pass on cached baseline data."""
+        """All 19 snapshot bounds should pass on cached baseline data.
+
+        Known failures at stage-1 posterior medians (2026-04-22 analysis):
+
+        - m2_m1_ratio (observed 11.6, bound 1–5): see test_m2_polarized
+          docstring. Root cause is the DeSimoni-vs-Gu submodel target
+          marker mismatch.
+
+        - ecm_fold_change (observed 0.99× normal pancreas, bound 5–20×):
+          Collagen balance at stage-1 is secretion ~8 mg/day vs
+          degradation ~18 mg/day, with k_MMP_M2·M2/V_T = 0.9/day dwarfing
+          k_col_deg = 0.007/day by ~130×. Half-life of ~0.8 day
+          contradicts the parameter's own note (60–100 day fibrotic
+          tissue half-life).
+
+        Stage-2 partially self-corrects: k_MMP_M2 contraction = 0.53 and
+        its median drops from 1.08e-8 → 4.86e-9 (half the prior). Back-
+        of-envelope with stage-2 medians puts collagen at ~3 mg/mL
+        (~2.7× normal) before the M2-density feedback, touching but not
+        clearing the 5× lower bound. Re-running the cached sim_outputs
+        with stage-2 medians overlaid is the cheapest diagnostic.
+
+        Independent of stage-2: k_MMP_M2 = 1e-8 mL/(cell·day) implies
+        ~1-day tissue collagen half-life at PDAC M2 densities, which is
+        inconsistent with its own source note. Worth a Madsen 2013 /
+        LaRue 2022 re-derivation regardless of SBI status.
+        """
         results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
         failures = [r for r in results if not r.passed]
         assert not failures, (
