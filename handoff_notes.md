@@ -592,3 +592,130 @@ returns past ~5 rounds.
   posterior_samples.csv, local_calibration.csv, ...}`
 - `figures/sbi_sequential/convergence.csv` (Wasserstein + R²/cell trajectory
   across rounds)
+
+---
+
+## 2026-04-21 PM — sequential runner built + tested end-to-end
+
+### What landed on this branch
+
+- `workflows/sequential_runner.py` — round-loop orchestrator.
+- `workflows/delta/{train_npe_sequential.py, train_npe_sequential.sbatch,
+  run_delta_sequential_training.sh}` — multi-round SNPE-C trainer + driver.
+- Warm-start mode (`cfg.warm_start_round1=True` by default). Round 1 is
+  NOT appended to sbi; the h256_t5 estimator is loaded as initial
+  weights, and round K trains atomic-loss only on round-K's ~300 rows
+  with `retrain_from_scratch=False`. Cuts ~50 min/round → ~1–2 min/round.
+- `cfg.npe_num_atoms=5` default (sbi default 10, overkill for small
+  round sizes).
+
+Upstream dependencies (both merged to `main`):
+
+- **qsp-hpc-tools PR #52** — `CppSimulator.simulate_with_parameters(backend="local"|"hpc")`. HPC submits the user theta as its own suffix-pool, chains derivation, downloads, reshapes to the same pa.Table schema the local path emits.
+- **qsp-hpc-tools PR #53** — race-recovery in `submit_derivation_job`:
+  small arrays (N=300 at 20/task = 15 tasks, ~20s wall) complete
+  before the laptop submits chained derivation. sbatch rejects the
+  `afterok:<jid>` dependency with "Job dependency problem" even though
+  the parent succeeded. Fix: when sacct confirms the parent is
+  COMPLETED, retry derivation without the dependency. Tight scope —
+  only afterok:, only that exact error message, only all-COMPLETED.
+
+### What was validated in this session
+
+- Full end-to-end run with N=300 thetas × 4 scenarios (HPC backend):
+  classifier kept 295/300 (98%, mean p_valid=0.934 — posterior in the
+  valid region vs prior baseline ~55%). All 4 HPC sims ran ~2.5 min
+  each. Joint NaN filter: 294/295 survived (≥99%).
+- Delta sequential trainer **cold mode** ran round 1 (391s on 90,919
+  rows, best_val=162.48 — matches the reference h256_t5 exactly, so
+  the bundle replays correctly) and started round 2 at ~40s/epoch
+  (that's 91,213 rows × 11 atoms per epoch — expected but painful).
+  Cancelled before finishing.
+- Warm-start smoke on synthetic data: round 1 skipped (epochs=0,
+  wall=0s), round 2 atomic-loss runs in 0.3s on 100 rows.
+
+### What will need re-running after model updates
+
+If any of the following change in pdac-build:
+
+- `parameters/pdac_priors.csv` (rows, columns, or distribution params)
+- `scenarios/*.yaml` (stop_time, initialization function, dosing, etc.)
+- `calibration_targets/**` (adding/removing observables, unit conversions,
+  code changes in observable functions)
+- `model_structure.json` (species units)
+- `SPQSP_PDAC` C++ source (model equations, parameter XML template)
+
+...then:
+
+1. **Priors / pool-config changes** → bump `MODEL_VERSION` in
+   `sbi_runner.py` (currently `multi_scenario_v4_all_scenarios`).
+   This invalidates the processed bundle + all HPC pools for the new
+   version, forcing a fresh round-1 simulation pass.
+2. **Scenario YAML changes** → pool config hashes shift (the `_____`
+   hex prefix on the pool dirs). Drop the affected `cache/sbi_simulations/*`
+   dirs or let them age out on HPC. The orphaned suffix pools on the
+   laptop don't hurt; just consume disk.
+3. **Calibration target changes** → `test_stats_hash` changes. HPC
+   derivation reruns automatically, but the **round-1 processed
+   bundle** at `cache/sbi_processed/*__restr2adbb9b075.pkl` is NOT
+   invalidated by cal-target edits (keyed on priors+pool+sub+seed,
+   not on target content). Manually `rm -f cache/sbi_processed/*.pkl`
+   to rebuild.
+4. **Observable count changes** → the h256_t5 estimator is tied to
+   41 observables. Changing the bundle's obs dim invalidates the
+   warm-start estimator. Need to re-run the capacity sweep (or at
+   least a fresh single-cell sbi_runner on the new obs set) to get
+   a new round-1 estimator before sequential makes sense.
+5. **C++ binary rebuild** (any SPQSP_PDAC branch change that rebuilds
+   `PDAC/qsp/sim/build/qsp_sim`) → CppSimulator's `config_hash` changes
+   because it hashes the local binary bytes, invalidating ALL
+   `cache/sbi_simulations/*` suffix pools even though the HPC backend
+   never executes the local binary. This bit us on 2026-04-21 when a
+   side cmake build at 20:35 invalidated the sequential-round-2 sim
+   caches. No fix yet (see "Known quirks" below).
+
+### Known quirks
+
+- **Local-binary hash over-invalidates HPC-backend caches.** CppSimulator
+  doesn't know which backend will be used, so it hashes the local binary
+  into `config_hash`. For HPC-only sequential runs, the local binary
+  bytes are irrelevant — but rebuilding invalidates everything. Possible
+  fix: add `hash_local_binary=False` flag to CppSimulator, or split
+  config_hash into local-only + remote-only components. Not blocking.
+- **Delta ControlMaster TTL is 6–8h (Duo re-auth window).** Mid-run
+  deaths require a manual `ssh delta` + Duo accept, then relaunching
+  the runner with the **same** `--run-tag` (the theta hash is
+  deterministic; local suffix-pool caches hit in <1s per scenario on
+  resume). Using a new tag regenerates the `sequential_round{r}_<tag>`
+  suffix-pool dir name and misses the cache.
+- **Cumulative-retrain SNPE-C is wrong for asymmetric rounds.** Don't
+  flip `warm_start_round1=False` unless you truly want to retrain
+  round 1 from scratch each iteration. At 300x data asymmetry the
+  atomic-loss per epoch is 11× the original NPE cost for no good
+  reason — the round-K gradient gets drowned out.
+
+### Suggested relaunch after model updates
+
+```bash
+# After bumping MODEL_VERSION / updating priors / etc., re-run the
+# capacity-sweep reference cell to produce a fresh h256_t5 estimator
+# + processed bundle. This is the one expensive step (~6 hrs wall
+# for 100k fresh sims + ~7 min Delta train).
+#
+# Then:
+.venv/bin/python -u workflows/sequential_runner.py \
+  --num-rounds 3 --n-per-round 500 --backend hpc \
+  --cpp-branch cpp-sweep-binary-io \
+  --run-tag seq_$(date +%Y%m%d_%H%M%S) \
+  2>&1 | tee figures/sbi_sequential/runs/$(ls -t figures/sbi_sequential/runs/ | head -1)/run.log
+```
+
+Per-round wall with warm-start + N=500: ~12 min HPC sims + ~2 min
+Delta atomic-loss train = ~14 min/round. 3 rounds ≈ 45 min wall.
+
+### Files to keep in mind
+
+- `cache/sbi_processed/multi_scenario_v4_all_scenarios__...__restr2adbb9b075.pkl` — round-1 bundle (tied to model_version + priors + restriction classifier).
+- `figures/sbi_multi/sweep_capacity/delta_out/h256_t5/density_estimator.pt` — round-1 warm-start source.
+- `cache/restriction_classifier/{classifier.pkl, metadata.json}` — CV AUC 0.989 (tied to priors CSV; retrain via `workflows/restrict_prior_train.py` after prior changes).
+- `cache/sbi_simulations/multi_scenario_v4_all_scenarios_{9cfdff18, 03246360, 4fb91adf, 4dae3a3e}_*` — round-1 HPC pool results (tied to MODEL_VERSION).
