@@ -169,11 +169,15 @@ reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
 % M2 to M1 polarization (driven by IL-12 and IFN-γ)
 % Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1
 % IL-12 is modeled as a saturating Hill (IL12_50 is in the tissue operating range).
-% IFN-γ is modeled as a sub-saturating LINEAR term k_IFNg_response * IFNg, because
-% tumor IFNg (~1-2 pM) sits two decades below any reported cell-culture Hill EC50 (~1 nM).
-% The max(0, ...) is a numerical clamp: at pathological high IFNg the linear form would
-% go negative, so we clip the (1 - linear) factor to 0 → reaction saturates at k_M1_pol
-% (same behavior as the original Hill OR at saturation).
+% IFN-γ is modeled as a LINEAR term k_IFNg_response * IFNg. Rationale: individual
+% macrophages respond to IFNg with a ~1-nM single-cell Hill EC50, but IFNg signaling
+% is spatially confined to ~30-40 um around producing TILs (Centofanti 2023 PMID
+% 37603742). Since V_T.IFNg and V_T.Mac_M2 are both well-mixed compartments here, the
+% population-level polarization drive tracks the fraction of macrophages within a TIL
+% signaling zone, which scales linearly with bulk IFNg (not with the single-cell Hill).
+% k_IFNg_response is therefore a spatial-coverage slope, not a receptor EC50.
+% max(0, ...) clamps the (1 - linear) factor at 0 to avoid negative contributions at
+% pathological high bulk IFNg (reaction saturates at k_M1_pol, matching the old Hill OR).
 reaction = addreaction(model,'V_T.Mac_M2 -> V_T.Mac_M1');
     set(reaction,'ReactionRate','k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*max(0, 1 - k_IFNg_response*V_T.IFNg))');
     set(reaction,'Notes','M2 to M1 macrophage polarization in tumor (IL-12 Hill + IFNg linear sub-saturating - OR logic, max rate capped at k_M1_pol)');

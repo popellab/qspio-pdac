@@ -515,14 +515,18 @@ class TestTreatmentResponse:
         sits above them.
 
         Fix applied (2026-04-22): reparameterized the IFNg arm as a
-        linear sub-saturating term in macrophage_module.m:173 —
+        linear term in macrophage_module.m:173 —
             rate = k_M1_pol * M2 *
                    (1 - (1 - IL12/(IL12+IL12_50)) *
                         max(0, 1 - k_IFNg_response * IFNg))
-        where k_IFNg_response = 1/IFNg_50 is the identifiable slope.
-        Default 0.2/pM reflects ~20% pSTAT1 response at 1 pM tissue IFNg,
-        consistent with in-vivo IRF1/CXCL10 induction literature
-        (Oyler-Yaniv 2017 / Centofanti 2023 / Ivashkiv 2018). Gao2016
+        k_IFNg_response is a population-averaged spatial-coverage slope,
+        NOT a receptor EC50: individual macrophages do have a ~1-nM
+        saturating Hill (cell-culture literature), but IFNg is spatially
+        confined to ~30-40 um around TILs (Centofanti 2023 PMID
+        37603742), so bulk well-mixed V_T.IFNg and V_T.Mac_M2 couple
+        via near-TIL macrophage fraction — approximately linear in bulk
+        IFNg. Default 0.2/pM is an engineering estimate (not a
+        lit-cited EC50); see parameters_PDAC.m notes. Gao2016
         SubmodelTarget retired to submodel_targets/retired/.
         """
         m1_d0 = tx_d0.get("Mac_M1", float("nan"))
