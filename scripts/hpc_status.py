@@ -5,7 +5,7 @@ Compares:
 - remote git state for the configured SPQSP_PDAC checkout on HPC
 - installed package versions in the HPC venv
 
-Flags discrepancies. No SSH credentials are read directly; the HpcJobManager
+Flags discrepancies. No SSH credentials are read directly; the HPCJobManager
 library handles config loading and transport.
 
 Exit 0 clean, 1 on any FAIL-level discrepancy. Prints warnings for drift that
@@ -59,8 +59,8 @@ def local_state(path: Path) -> dict:
 
 def hpc_remote_state(cfg) -> dict:
     """One SSH call: fetch SPQSP branch/SHA and pip versions in the HPC venv."""
-    from qsp_hpc.batch.hpc_job_manager import HpcJobManager  # noqa: E402
-    mgr = HpcJobManager(config=cfg, verbose=False)
+    from qsp_hpc.batch.hpc_job_manager import HPCJobManager  # noqa: E402
+    mgr = HPCJobManager(config=cfg, verbose=False)
     cpp_repo = cfg.cpp_repo_path or ""
     if not cpp_repo and cfg.cpp_binary_path:
         parts = Path(cfg.cpp_binary_path).parents
@@ -75,10 +75,15 @@ if [ -n "{cpp_repo}" ] && [ -d "{cpp_repo}/.git" ]; then
   echo "CPP_DIRTY:$(git -C '{cpp_repo}' status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
 fi
 if [ -x "{venv_py}" ]; then
-  for pkg in qsp-hpc-tools qsp-inference maple; do
-    v=$({venv_py} -m pip show $pkg 2>/dev/null | awk '/^Version:/{{print $2}}')
-    echo "PIP:$pkg=$v"
-  done
+  # importlib.metadata is stdlib and works regardless of whether pip/uv
+  # are exposed in the venv — PEP 566. Distribution names use hyphens.
+  {venv_py} -c "
+import importlib.metadata as im
+for dist in ('qsp-hpc-tools','qsp-inference','maple'):
+    try: v = im.version(dist)
+    except Exception: v = ''
+    print(f'PIP:{{dist}}={{v}}')
+" 2>/dev/null
 fi
 """
     status, output = mgr.transport.exec(cmd, timeout=60)
@@ -92,13 +97,13 @@ fi
 
 def main() -> int:
     try:
-        from qsp_hpc.batch.hpc_job_manager import HpcJobManager
+        from qsp_hpc.batch.hpc_job_manager import HPCJobManager
     except ImportError:
         print("qsp-hpc-tools not importable; is the local venv active?")
         return 1
 
     # Load config via the library (no direct credentials read).
-    mgr = HpcJobManager(verbose=False)
+    mgr = HPCJobManager(verbose=False)
     cfg = mgr.config
 
     print("=" * 72)
@@ -159,9 +164,10 @@ def main() -> int:
             name_ver = line[4:]
             if "=" in name_ver:
                 n, v = name_ver.split("=", 1)
-                pkg_versions[n] = v or "(unknown)"
+                pkg_versions[n] = v.strip()
     for pkg in ("qsp-hpc-tools", "qsp-inference", "maple"):
-        print(f"  {pkg:16s} @ HPC : {pkg_versions.get(pkg, '(not installed)')}")
+        v = pkg_versions.get(pkg, "").strip() or "(not installed)"
+        print(f"  {pkg:16s} @ HPC : {v}")
 
     print()
     print("=" * 72)

@@ -160,7 +160,6 @@ k_Th_pro_tumor,0.15,1/day,lognormal,-1.8971199848858813,0.8,,
 rho_Th_max,5000000.0,cell/milliliter,lognormal,15.424948470398375,0.7,,
 K_apCAF_Treg,10000000.0,cell,lognormal,16.11809565095832,1.2,,
 P1_50_apCAF,1e-09,molarity,lognormal,-20.72326583694641,1.2,,
-v_T_motility,10.0,micrometer/minute,lognormal,2.302585092994046,0.5,,
 f_nTreg,0.25,dimensionless,lognormal,-1.3862943611198906,0.7,0.01,0.95
 rho_collagen,0.025,gram/milliliter,lognormal,-3.688879454113936,0.3,,
 vol_qPSCcell,1600.0,micrometer^3/cell,lognormal,7.377758908227872,0.3,,

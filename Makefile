@@ -118,22 +118,24 @@ refresh-cpp:
 	  echo "SPQSP_PDAC checkout not found at $(SPQSP). Override: make refresh-cpp SPQSP=/path"; \
 	  exit 1; \
 	fi
-	@echo ">> [$(SPQSP)] SBML re-export (MATLAB)..."
-	cd $(SPQSP) && bash PDAC/codegen/reexport_sbml.sh
+	@# Export PDAC_BUILD_DIR so codegen + sync scripts target THIS checkout
+	@# (worktree) rather than the default sibling pdac-build/.
+	@echo ">> [$(SPQSP)] SBML re-export (MATLAB) from $(CURDIR)..."
+	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) bash PDAC/codegen/reexport_sbml.sh
 	@echo ">> [$(SPQSP)] C++ ODE codegen from SBML..."
-	cd $(SPQSP) && $(PY) PDAC/codegen/qsp_codegen.py
+	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PY) PDAC/codegen/qsp_codegen.py
 	@echo ">> [$(SPQSP)] refresh param_all.xml..."
-	cd $(SPQSP) && $(PY) PDAC/codegen/refresh_param_xml.py
-	@echo ">> [$(SPQSP)] build qsp_sim..."
-	cd $(SPQSP) && bash PDAC/sim/build.sh
+	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PY) PDAC/codegen/refresh_param_xml.py
+	@echo ">> [$(SPQSP)] build qsp_sim (CPU ODE target; skips FLAME GPU build.sh)..."
+	cd $(SPQSP)/PDAC/qsp/sim/build && cmake --build . --target qsp_sim -j 4
 	@echo ">> [$(SPQSP)] sync-checks..."
-	cd $(SPQSP) && $(PY) PDAC/codegen/check_sync.py
+	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PY) PDAC/codegen/check_sync.py
 	@echo
 	@echo "== refresh-cpp done. REMINDER: commit+push in $(SPQSP) so HPC sees changes."
 
 cpp-equivalence:
 	@if [ ! -d "$(SPQSP)" ]; then echo "SPQSP_PDAC not at $(SPQSP)"; exit 1; fi
-	cd $(SPQSP) && $(PYTEST) PDAC/sim/tests/test_ode_vs_matlab.py -v --run-matlab
+	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PYTEST) PDAC/sim/tests/test_ode_vs_matlab.py -v --run-matlab
 
 hpc-status:
 	@$(PY) scripts/hpc_status.py
