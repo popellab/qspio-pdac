@@ -69,6 +69,26 @@ p = addparameter(model,'rho_Treg_max',params.rho_Treg_max.Value,...
     'Notes', 'Max Treg density in tumor (carrying capacity for local proliferation)');
 p.UserData.Source = params.rho_Treg_max.Notes;
     p.UserData.derivedFrom = params.rho_Treg_max.derivedFrom;
+
+% Inflammation-scaled carrying-capacity parameters (Fix 2).
+% CD8_50_Tcap is shared with Th_module; register here since Treg_module runs first.
+% apCAF_50_Tcap is Treg-specific (apCAFs are the dedicated Treg-inducing CAF
+% subtype; Elyada 2019 PMID: 31197017, Huang 2022 PMID: 35181260).
+p = addparameter(model,'CD8_50_Tcap',params.CD8_50_Tcap.Value,...
+    'ValueUnits',params.CD8_50_Tcap.Units,...
+    'Notes','Half-maximal V_T.CD8 for Th-cap inflammation Hill');
+p.UserData.Source = params.CD8_50_Tcap.Notes;
+    p.UserData.derivedFrom = params.CD8_50_Tcap.derivedFrom;
+p = addparameter(model,'apCAF_50_Tcap',params.apCAF_50_Tcap.Value,...
+    'ValueUnits',params.apCAF_50_Tcap.Units,...
+    'Notes','Half-maximal V_T.apCAF for Treg-cap niche Hill');
+p.UserData.Source = params.apCAF_50_Tcap.Notes;
+    p.UserData.derivedFrom = params.apCAF_50_Tcap.derivedFrom;
+p = addparameter(model,'alpha_Treg_cap',params.alpha_Treg_cap.Value,...
+    'ValueUnits',params.alpha_Treg_cap.Units,...
+    'Notes','Max fold-increase of Treg cap under apCAF saturation');
+p.UserData.Source = params.alpha_Treg_cap.Notes;
+    p.UserData.derivedFrom = params.alpha_Treg_cap.derivedFrom;
 p = addparameter(model,'q_Treg_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', 'rate of Treg transport into the peripheral compartment ');
 p.UserData.Source = params.q_CD4_P_in.Notes;
     p.UserData.derivedFrom = params.q_CD4_P_in.derivedFrom;
@@ -187,10 +207,17 @@ reaction = addreaction(model,'V_T.Treg -> null');
     set(reaction,'Notes','Induced Treg clearance upon antigen clearance (nTregs persist)');
 
 % Tumor-local Treg proliferation (PDAC TME-driven)
+% Carrying capacity scales with apCAF density (Fix 2): apCAFs are the
+% dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). This
+% decouples Treg cap from the effector CD8 pool so that TGFb blockade
+% → fewer iCAF->apCAF conversions → apCAF ↓ → Treg cap ↓ (correct
+% direction), instead of TGFb blockade → more CD8 → higher Treg cap.
+% V_T.apCAF is a forward reference to fibroblast_module_enhanced;
+% SimBiology resolves it at simulation time.
 reaction = addreaction(model,'null -> V_T.Treg');
     set(reaction,'ReactionRate',...
-        'k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Treg proliferation with density-limited carrying capacity');
+        'k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T*(1 + alpha_Treg_cap*V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)) + cell))');
+    set(reaction,'Notes','Tumor-local Treg proliferation with apCAF-scaled carrying capacity');
 
 % T cell transport
 % Central & Peripheral
