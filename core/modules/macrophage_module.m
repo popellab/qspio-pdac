@@ -146,10 +146,11 @@ reaction = addreaction(model,'null -> V_T.IL12');
 reaction = addreaction(model,'V_T.IL12 -> null');
     set(reaction,'ReactionRate','k_IL12_deg*V_T.IL12');
     set(reaction,'Notes','Degradation of IL-12 in tumor');
-% Secretion of TGFb
+% Secretion of TGFb by M2 macrophages (bioactive fraction of total Matsuo
+% 2000 rate; see cytokine_tcell_module notes on f_active_TGFb semantics).
 reaction = addreaction(model,'null -> V_T.TGFb');
-    set(reaction,'ReactionRate','k_TGFb_Msec*V_T.Mac_M2');
-    set(reaction,'Notes','Secretion of TGFb by macrophage in tumor');
+    set(reaction,'ReactionRate','f_active_TGFb*k_TGFb_Msec*V_T.Mac_M2');
+    set(reaction,'Notes','Bioactive TGFb secretion by M2 macrophages (scaled by f_active_TGFb).');
 
 % Secretion of IL-10
 reaction = addreaction(model,'null -> V_T.IL10');
@@ -161,11 +162,21 @@ reaction = addreaction(model,'V_T.IL10 -> null');
     set(reaction,'Notes','Degradation of IL-10 in tumor');
 
 % M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6)
-% Uses "OR" logic: any cytokine can drive polarization, combined effect ≤ 1
-% H_M2_combined = 1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6)
+% Averaged Hill logic: each cytokine contributes a weighted share of the
+% polarization rate. Replaces the earlier OR-gate
+%   1 - (1-H_TGFb)(1-H_IL10)(1-H_IL6_M2)
+% which numerically saturates to 1.0 as soon as any two of the three Hills
+% sit near their EC50 plateau — producing a "constitutively-maximal"
+% polarization rate in PDAC where TGFb, IL-10, and IL-6 are all chronically
+% above their bioactive EC50s. Averaging preserves the monotone structure
+% (H -> 1 on saturation, H -> 0 when all axes absent), lets each axis
+% contribute a 1/3 fractional lever, and matches the multi-subtype biology
+% where IL-10, TGFb, and IL-6 drive distinct M2 polarization programs that
+% sum rather than short-circuit. See notes/calibration/suspicious_quals_
+% diagnostic.md (OR-gate critique) for the rationale.
 reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(1 - (1-V_T.TGFb/(V_T.TGFb+TGFb_50))*(1-V_T.IL10/(V_T.IL10+IL10_50))*(1-H_IL6_M2))');
-    set(reaction,'Notes','M1 to M2 macrophage polarization in tumor (TGF-β, IL-10, IL-6 - OR logic, max rate capped at k_M2_pol)');
+    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)/3');
+    set(reaction,'Notes','M1 to M2 macrophage polarization (averaged Hill logic over TGFb, IL-10, IL-6 — max rate at k_M2_pol when all three are saturated).');
 % M2 to M1 polarization (driven by IL-12 and IFN-γ)
 % Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1
 % H_M1_combined = 1 - (1-H_IL12)*(1-H_IFNg)

@@ -246,5 +246,5 @@ class TestSnapshotChecker:
         assert isinstance(r.message, str)
 
     def test_snapshot_observables_count(self):
-        """Registry should have exactly 14 entries."""
-        assert len(SNAPSHOT_OBSERVABLES) == 14
+        """Registry should have exactly 17 entries (added min-side bounds for CD8:Treg, APC maturation, Treg fraction in the f_active_TGFb + polarization PR)."""
+        assert len(SNAPSHOT_OBSERVABLES) == 17

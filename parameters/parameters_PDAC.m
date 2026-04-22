@@ -1175,10 +1175,29 @@ params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.K_C2_recruit.Value = 2.02e7;
 params.K_C2_recruit.Units = 'cell^2';
 params.K_C2_recruit.Notes = '(Phillis 2006, PMID: 16153659)';
-% Baseline TGFb level
+% Baseline TGFb level (interpreted as total — paper sources report total
+% TGFb from tissue IHC/ELISA. In the model, V_T.TGFb represents the
+% bioactive-equivalent fraction, so the baseline is scaled by f_active_TGFb
+% in the cancer-cell baseline production reaction.)
 params.TGFb_baseline.Value = 0.016;
 params.TGFb_baseline.Units = 'nanomolarity';
 params.TGFb_baseline.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
+% Bioactive fraction of secreted TGFb.
+% Literature sources that anchor k_TGFb_sec_myCAF (Bachem 1992), k_TGFb_Tsec
+% (Yang 2013/Liyanage 2002), k_TGFb_Msec (Matsuo 2000) and TGFb_baseline
+% (Ivanović 2003 etc.) all measure total TGFb (acid-activated or ELISA on
+% tissue lysate). The EC50 family (TGFb_50, TGFb_50_Teff, TGFb_50_APC,
+% TGFb_50_NK, TGFb_50_CAF_act, TGFb_50_col_sec, TGFb_50_IL1R1) is calibrated
+% against bioactive recombinant TGFb (Robertson-Tessi 2012). f_active_TGFb
+% scales total secretion into the bioactive pool represented by V_T.TGFb.
+% In vivo latent-to-active fractions vary: Annes 2004 reports basal ~0.1-1%
+% in healthy tissue; integrin-dense desmoplastic tumors 1-20% (Wipff 2007).
+% Default 0.1 sits at the mid-to-upper end; wide lognormal prior (sigma=1.5)
+% lets joint NPE explore 3 decades.
+params.f_active_TGFb.Value = 0.1;
+params.f_active_TGFb.Units = 'dimensionless';
+params.f_active_TGFb.Notes = 'Bioactive fraction of secreted TGFb (integrin/MMP-activated). Reconciles total-TGFb literature secretion rates with bioactive EC50 family. Annes 2004 PMID 15286164 (basal ~0.1-1%), Wipff 2007 PMID 17353357 (desmoplastic up to 25%).';
+params.f_active_TGFb.derivedFrom = {'Annes 2004 PMID: 15286164', 'Wipff 2007 PMID: 17353357'};
 % IFNg secretion rate by cytotoxic CD8 T cell
 params.k_IFNg_Tsec.Value = 4e-12;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';

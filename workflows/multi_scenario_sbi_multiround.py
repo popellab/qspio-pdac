@@ -61,7 +61,7 @@ from qsp_inference.inference import compute_quantiles_from_array, transform_to_n
 # CONFIGURATION
 # ============================================================================
 
-MODEL_VERSION = 'pdac_multi_scenario_multiround_v2'
+MODEL_VERSION = 'pdac_multi_scenario_multiround_v2_fActiveTGFb'  # Bumped for f_active_TGFb + polarization refactor
 MODEL_DESCRIPTION = 'PDAC multi-scenario multi-round: iterative posterior refinement'
 PRIORS_CSV = 'scenarios/pdac_priors_tuned.csv'
 

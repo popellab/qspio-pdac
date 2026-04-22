@@ -418,10 +418,11 @@ catch
     % Parameter may already exist
 end
 
-% TGF-β secretion reaction by myCAFs
+% TGF-β secretion by myCAFs — bioactive fraction of Bachem 1992 total rate.
+% See cytokine_tcell_module notes on f_active_TGFb semantics.
 reaction = addreaction(model,'null -> V_T.TGFb');
-    set(reaction,'ReactionRate','k_TGFb_sec_myCAF*V_T.myCAF');
-    set(reaction,'Notes','TGF-β secretion by myCAFs (major source in PDAC, creates positive feedback loop)');
+    set(reaction,'ReactionRate','f_active_TGFb*k_TGFb_sec_myCAF*V_T.myCAF');
+    set(reaction,'Notes','Bioactive TGFb secretion by myCAFs (scaled by f_active_TGFb).');
 
 %% Add Reactions - PSC Dynamics
 
