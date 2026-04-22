@@ -91,8 +91,8 @@ groups:
           mu: 0.3
           sigma: 0.3
 
-      - name: TGFb_50_NK
-        units: nanomolarity
+      # TGFb_50_NK removed 2026-04-21 — NK_module is not wired into the active
+      # PDAC model. Source YAML moved to excluded/TGFb_50_NK_PDAC_deriv001.yaml.
 
   - group_id: IL6_EC50s
     description: >-

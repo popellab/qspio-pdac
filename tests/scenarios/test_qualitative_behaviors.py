@@ -442,12 +442,14 @@ class TestTemporalDynamics:
             f"Desmoplasia is progressive in PDAC."
         )
 
-    @pytest.mark.xfail(reason="Model tuning: exhaustion drops slightly over 90d (0.33→0.28)")
     def test_worsening_exhaustion(self, prog_d0, prog_d90):
         """CD8 exhaustion fraction should not decrease over 90 days.
 
         Chronic antigen exposure drives progressive T cell dysfunction.
         Ref: Wherry 2011 (PMID: 21690321)
+
+        Note: xfail removed 2026-04-21 after Fix 1+2 — test now consistently passes.
+        Exhaustion fraction now rises (or holds) over the 90d progression window.
         """
         cd8_d0 = prog_d0.get("CD8", float("nan"))
         exh_d0 = prog_d0.get("CD8_exh", float("nan"))
@@ -496,12 +498,32 @@ class TestTreatmentResponse:
             f"GVAX priming + nivo reinvigoration should boost CD8 infiltration."
         )
 
-    @pytest.mark.xfail(reason="Model tuning: M1/M2 ratio essentially flat (0.739→0.738)")
+    @pytest.mark.xfail(reason="IFNg axis uninformed by calibration data; IFNg_50=1nM >> tumor IFNg (pM) — see docstring")
     def test_m1_m2_ratio_improves(self, tx_d0, tx_d21):
         """M1/M2 ratio should increase from d0 to d21 with GVAX+nivo.
 
         Reactivated T cells secrete IFNg, driving M2->M1 repolarization.
         Ref: Zheng 2022 (M1/M2 shift observed post-treatment)
+
+        Why this xfails (2026-04-22 analysis, stage-2 posterior medians):
+        - M2→M1 polarization Hill = 1 - (1 - H_IL12)(1 - H_IFNg).
+        - Tumor IFNg sits at ~1.2 pM at baseline, rising to ~1.8 pM at d21
+          despite Treg dropping 615M→231M and CD8 rising 48k→823k.
+        - IFNg_50 = 1000 pM (prior from Altan-Bonnet 2019, same source
+          that was already corrected for IL12_50 per parameters_PDAC.m:1420).
+        - IFNg/(IFNg + IFNg_50) ≈ 0.0012 at d0 and 0.0018 at d21 — pinned.
+
+        Not resolvable by stage-2 joint NPE on current target set:
+        IFNg_50 contraction = -0.02, k_IFNg_Tsec = -0.03, k_IFNg_deg = -0.03
+        (local_calibration.csv in figures/sbi_stage2_current/). No
+        observable in the calibration set is sensitive to the IFNg axis.
+        Additionally, IFNg_50_ind is not in parameters/pdac_priors.csv and
+        k_IFNg_NK_sec / IFNg_50_CXCL9 were dropped from the NPE pool.
+
+        Fix path: (a) audit IFNg_50 (cell-culture vs tissue, as was done
+        for IL12_50), (b) add an IFNg-sensitive calibration target (tumor
+        IFNg concentration or IFNg-driven observable), (c) restore dropped
+        IFNg params to the NPE pool.
         """
         m1_d0 = tx_d0.get("Mac_M1", float("nan"))
         m2_d0 = tx_d0.get("Mac_M2", float("nan"))
@@ -533,6 +555,142 @@ class TestTreatmentResponse:
         assert frac_d21 < frac_d0, (
             f"Exhaustion fraction should decrease: d0={frac_d0:.2f}, d21={frac_d21:.2f}. "
             f"Anti-PD1 should reinvigorate exhausted T cells."
+        )
+
+
+# ===========================================================================
+# GVAX cascade structural fixes (2026-04-21): regression guards for the
+# two module-level changes documented in DEVLOG.md under
+# "GVAX cascade structural fixes" — these tests lock in the expected
+# qualitative responses so a future simplification doesn't silently re-break
+# the cascade.
+# ===========================================================================
+
+@pytest.mark.matlab
+class TestGvaxCascadeFixes:
+    """Regression guards for Fix 1 (cDC1 antigen transfer), Fix 2 (niche-scaled
+    T-cell caps), and the Zheng 2022 scenario Cy correction."""
+
+    # Fix 1 — antigen transfer fires the cDC1 / CD8 arm under GVAX.
+    def test_fix1_gvax_drives_mcDC1(self, tx_d0, tx_d21):
+        """V_LN.mcDC1 should rise >=10x under GVAX (antigen-transfer reaction).
+
+        Baseline mcDC1 is very low (~55 cells); GVAX drives cDC2→mcDC2 flooding
+        in the LN, which transfers antigen onto resident cDC1 → mcDC1 → CD8
+        priming. Pre-Fix-1 ratio was 1.03x (CD8 arm structurally dead).
+        """
+        mcDC1_d0 = tx_d0.get("VLN_mcDC1", float("nan"))
+        mcDC1_d21 = tx_d21.get("VLN_mcDC1", float("nan"))
+        _skip_if_nan(mcDC1_d0, mcDC1_d21)
+        assert mcDC1_d21 / max(mcDC1_d0, 1e-12) >= 10.0, (
+            f"V_LN.mcDC1 should rise >=10x under GVAX: "
+            f"d0={mcDC1_d0:.2f}, d21={mcDC1_d21:.2f}, "
+            f"ratio={mcDC1_d21 / max(mcDC1_d0, 1e-12):.2f}x. "
+            f"Failure means the cDC1 antigen-transfer reaction is not firing."
+        )
+
+    def test_fix1_gvax_drives_cd8_infiltration(self, tx_d0, tx_d21):
+        """V_T.CD8 should rise >=5x under GVAX+Cy+nivo (Fix 1 downstream).
+
+        Post-Fix-1 the priming cascade reaches V_T.CD8 via the LN → V_C → V_T
+        trafficking chain. Pre-Fix-1 ratio was 1.10x (CD8 passive trafficking
+        only). Threshold conservative (5x) because SBI may retune priors.
+        """
+        cd8_d0 = tx_d0.get("CD8", float("nan"))
+        cd8_d21 = tx_d21.get("CD8", float("nan"))
+        _skip_if_nan(cd8_d0, cd8_d21)
+        assert cd8_d21 / max(cd8_d0, 1e-12) >= 5.0, (
+            f"V_T.CD8 should rise >=5x under GVAX+Cy+nivo: "
+            f"d0={cd8_d0:.2f}, d21={cd8_d21:.2f}, "
+            f"ratio={cd8_d21 / max(cd8_d0, 1e-12):.2f}x. "
+            f"Failure means the GVAX → cDC1 → CD8 cascade is not propagating."
+        )
+
+    # Fix 2 — niche-scaled caps produce pool-level responses.
+    def test_fix2_gvax_expands_Th_pool(self, tx_d0, tx_d21):
+        """V_T.Th should rise >=20% under GVAX (CD8-scaled Th cap).
+
+        Pre-Fix-2 the Th pool was clamped at rho_Th_max × V_T and showed
+        only 1.04x under GVAX. After Fix 2 the cap expands with CD8
+        infiltration, letting Th grow. Default expectation ~1.47x; 20%
+        floor is conservative for prior-tuning variance.
+        """
+        th_d0 = tx_d0.get("Th", float("nan"))
+        th_d21 = tx_d21.get("Th", float("nan"))
+        _skip_if_nan(th_d0, th_d21)
+        assert th_d21 / max(th_d0, 1e-12) >= 1.20, (
+            f"V_T.Th should rise >=1.20x under GVAX: "
+            f"d0={th_d0:.2e}, d21={th_d21:.2e}, "
+            f"ratio={th_d21 / max(th_d0, 1e-12):.2f}x. "
+            f"Failure means the CD8-scaled Th cap isn't responding."
+        )
+
+    # Cy correction — Treg depletion is engaged.
+    def test_cy_depletes_tregs_under_gvax(self, tx_d0, tx_d21):
+        """V_T.Treg should fall by >=20% under GVAX+Cy+nivo (Cy depletion).
+
+        NCT02451982 Arm B includes low-dose cyclophosphamide (200 mg/m² day
+        6) which is the Treg-depleting component. Omitting Cy from the
+        scenario produces Treg rising instead of falling. Observed ratio
+        with Cy in scenario: 0.38x (62% reduction).
+        """
+        treg_d0 = tx_d0.get("Treg", float("nan"))
+        treg_d21 = tx_d21.get("Treg", float("nan"))
+        _skip_if_nan(treg_d0, treg_d21)
+        assert treg_d21 / max(treg_d0, 1e-12) <= 0.80, (
+            f"V_T.Treg should fall to <=0.80x under GVAX+Cy+nivo: "
+            f"d0={treg_d0:.2e}, d21={treg_d21:.2e}, "
+            f"ratio={treg_d21 / max(treg_d0, 1e-12):.2f}x. "
+            f"Failure suggests Cy dosing is missing from the scenario YAML "
+            f"or the Cy_Treg_depletion reaction is disabled."
+        )
+
+    def test_th_treg_ratio_rises_under_treatment(self, tx_d0, tx_d21):
+        """Th/Treg ratio should rise under GVAX+Cy+nivo.
+
+        Combined effect of: CD8-scaled Th cap expansion (Fix 2, Th up) plus
+        Cy-mediated Treg depletion. The Th/Treg ratio rising is the headline
+        immunologic signature reported in Zheng Cancer Cell 2022 for the
+        Arm B GVAX+nivo+Cy protocol.
+        """
+        th_d0 = tx_d0.get("Th", float("nan"))
+        tr_d0 = tx_d0.get("Treg", float("nan"))
+        th_d21 = tx_d21.get("Th", float("nan"))
+        tr_d21 = tx_d21.get("Treg", float("nan"))
+        _skip_if_nan(th_d0, tr_d0, th_d21, tr_d21)
+        ratio_d0 = th_d0 / max(tr_d0, 1e-12)
+        ratio_d21 = th_d21 / max(tr_d21, 1e-12)
+        assert ratio_d21 > ratio_d0, (
+            f"Th/Treg ratio should rise under treatment: "
+            f"d0={ratio_d0:.3f}, d21={ratio_d21:.3f}. "
+            f"Ref: Zheng 2022 Arm B (GVAX+Cy+nivo) — elevated Th/Treg post-treatment."
+        )
+
+    # Structural coupling check — Treg cap is apCAF-driven, not CD8-driven.
+    def test_fix2_treg_cap_decoupled_from_cd8(self, sim_outputs):
+        """Under TGFb blockade, CD8 may rise but Treg should not rise in lockstep.
+
+        If the Treg cap were scaled by V_T.CD8 (as it was in an earlier iteration
+        of Fix 2), TGFb blockade would paradoxically expand Tregs — the logic
+        being: less TGFb → less Treg suppression of CD8 → CD8 up → Treg cap up
+        → Treg up, despite the direct TGFb effect (fewer Th→Treg conversions).
+        The apCAF-scaled Treg cap breaks this loop because apCAF activation is
+        itself TGFb-dependent.
+        """
+        base = sim_outputs.get("base", {})
+        pert = sim_outputs.get("pert_tgfb", {})
+        if not base or not pert:
+            pytest.skip("base or pert_tgfb snapshot missing from sim_outputs cache")
+        cd8_ratio = pert.get("CD8", float("nan")) / max(base.get("CD8", float("nan")), 1e-12)
+        treg_ratio = pert.get("Treg", float("nan")) / max(base.get("Treg", float("nan")), 1e-12)
+        _skip_if_nan(cd8_ratio, treg_ratio)
+        # Treg should not rise more than CD8 under TGFb blockade.
+        # (Tolerates small rises in both, but flags the pathological runaway.)
+        assert treg_ratio <= cd8_ratio + 0.1, (
+            f"TGFb blockade should not grow Treg faster than CD8: "
+            f"CD8 {cd8_ratio:.2f}x, Treg {treg_ratio:.2f}x. "
+            f"Violation indicates circular CD8-Treg-cap coupling — the Treg "
+            f"cap should depend on apCAF (TGFb-shrinking niche), not CD8."
         )
 
 
@@ -1348,13 +1506,37 @@ class TestCellComposition:
             f"myCAF={mycaf:.2e}, total CAF={total:.2e}"
         )
 
-    @pytest.mark.xfail(reason="Model tuning: M2:M1=11.6 at posterior medians, needs joint calibration")
+    @pytest.mark.xfail(reason="M2:M1=11.6 at posterior medians; submodel target / qualitative bound marker mismatch — see docstring")
     def test_m2_polarized(self, sim_outputs):
         """M2:M1 ratio should be >1 (M2-skewed) in PDAC.
 
         PDAC TME is immunosuppressive with M2-polarized macrophages.
         IHC studies report M2:M1 ratios of 1.5-10:1. A ratio <1 would
         indicate an immunologically "hot" tumor inconsistent with PDAC.
+
+        Why this xfails (2026-04-22 analysis):
+        Stage-1 submodel pulls k_M2_pol up 2.3× (0.1 → 0.233) to hit the
+        active target k_M1_pol_PDAC_deriv002 (DeSimoni 2023, CD163:iNOS =
+        18:1). iNOS is a stricter M1 marker than CD86; the retired
+        k_M1_pol_PDAC_deriv001 (Gu 2023, CD163:CD86 = 2.3:1) sits within
+        the 1–5 qualitative bound range. The DeSimoni target's nuisance
+        Hill priors (H_anti_inflam_eff mu=-0.36 sigma=0.5,
+        H_pro_inflam_eff mu=-2.3 sigma=0.7) give ~5× span each — not
+        enough to fully absorb the ~8× marker bias, so k_M2_pol absorbs
+        the residual.
+
+        Stage-2 joint NPE fights the submodel (contraction 0.76 — most-
+        informed of the polarization/ECM cluster) and pulls k_M2_pol
+        back to 0.134 (median), p05=0.049. This is a direct stage-1 vs.
+        stage-2 conflict that the joint run resolves toward the bound.
+
+        Fix options, increasing cost:
+        1. Widen H_anti_inflam_eff / H_pro_inflam_eff priors in
+           k_M1_pol_PDAC_deriv002 so the nuisance terms can absorb the
+           iNOS-vs-CD86 marker gap.
+        2. Retire DeSimoni and restore Gu (flips the 001/002 decision).
+        3. Add a third-cohort M2:M1 IHC ratio target with a looser M1
+           marker to let the data arbitrate across markers.
         """
         base = sim_outputs.get("base", {})
         if not base:
@@ -1927,9 +2109,35 @@ class TestSnapshotBoundsChecker:
             pytest.skip("No 'base' section in cached sim outputs")
         return base
 
-    @pytest.mark.xfail(reason="Model tuning: ecm_fold_change and m2_m1_ratio out of range at posterior medians")
+    @pytest.mark.xfail(reason="ecm_fold_change + m2_m1_ratio fail; coupled to k_MMP_M2 / M2 density — see docstring")
     def test_all_snapshot_bounds_pass(self, cached_base):
-        """All 19 snapshot bounds should pass on cached baseline data."""
+        """All 19 snapshot bounds should pass on cached baseline data.
+
+        Known failures at stage-1 posterior medians (2026-04-22 analysis):
+
+        - m2_m1_ratio (observed 11.6, bound 1–5): see test_m2_polarized
+          docstring. Root cause is the DeSimoni-vs-Gu submodel target
+          marker mismatch.
+
+        - ecm_fold_change (observed 0.99× normal pancreas, bound 5–20×):
+          Collagen balance at stage-1 is secretion ~8 mg/day vs
+          degradation ~18 mg/day, with k_MMP_M2·M2/V_T = 0.9/day dwarfing
+          k_col_deg = 0.007/day by ~130×. Half-life of ~0.8 day
+          contradicts the parameter's own note (60–100 day fibrotic
+          tissue half-life).
+
+        Stage-2 partially self-corrects: k_MMP_M2 contraction = 0.53 and
+        its median drops from 1.08e-8 → 4.86e-9 (half the prior). Back-
+        of-envelope with stage-2 medians puts collagen at ~3 mg/mL
+        (~2.7× normal) before the M2-density feedback, touching but not
+        clearing the 5× lower bound. Re-running the cached sim_outputs
+        with stage-2 medians overlaid is the cheapest diagnostic.
+
+        Independent of stage-2: k_MMP_M2 = 1e-8 mL/(cell·day) implies
+        ~1-day tissue collagen half-life at PDAC M2 densities, which is
+        inconsistent with its own source note. Worth a Madsen 2013 /
+        LaRue 2022 re-derivation regardless of SBI status.
+        """
         results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
         failures = [r for r in results if not r.passed]
         assert not failures, (

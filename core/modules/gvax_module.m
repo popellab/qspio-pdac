@@ -137,6 +137,11 @@ if isempty(k_P1_deg_ID), k_P1_deg_ID = addparameter(model,'k_P1_deg_ID',params.k
 K_APC_mig = sbioselect(model,'Type','parameter','Name','K_APC_mig');
 if isempty(K_APC_mig), K_APC_mig = addparameter(model,'K_APC_mig',params.K_APC_mig.Value,'ValueUnits',params.K_APC_mig.Units); end
 
+% Antigen-transfer rate: migratory mcDC2 -> resident cDC1 cross-licensing in LN
+k_cDC1_Ag_transfer = sbioselect(model,'Type','parameter','Name','k_cDC1_Ag_transfer');
+if isempty(k_cDC1_Ag_transfer), k_cDC1_Ag_transfer = addparameter(model,'k_cDC1_Ag_transfer',params.k_cDC1_Ag_transfer.Value,'ValueUnits',params.k_cDC1_Ag_transfer.Units); end
+set(k_cDC1_Ag_transfer, 'Notes', params.k_cDC1_Ag_transfer.Notes);
+
 %% ---- Add Hill function for GM-CSF effects at injection site ----
 % Hill function for GM-CSF effects (normalized to [0,1])
 H_GMCSF_ID = sbioselect(model,'Type','parameter','Name','H_GMCSF_ID');
@@ -277,6 +282,21 @@ if ~isempty(V_LN)
   end
   set(apcMigrationRxn,'ReactionRate',...
       'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
+
+  %% ---- Antigen transfer: migratory mcDC2 -> LN-resident cDC1 cross-licensing ----
+  % GM-CSF-derived DC vaccines (GVAX) prime CD8 predominantly via antigen
+  % handoff to LN-resident Batf3+ cDC1, not by direct cross-presentation
+  % (Ferris 2022 PMID: 35648641). GMDC vaccines fail in Irf8+32-/- mice
+  % lacking host cDC1. This reaction captures that route: antigen-loaded
+  % mcDC2 arriving in LN drives resident cDC1 -> mcDC1 maturation.
+  cDC1TransferRxn = sbioselect(model,'Type','reaction','Name','cDC1_Ag_transfer_LN');
+  if isempty(cDC1TransferRxn)
+      cDC1TransferRxn = addreaction(model,'V_LN.cDC1 -> V_LN.mcDC1');
+      set(cDC1TransferRxn,'Name','cDC1_Ag_transfer_LN');
+      set(cDC1TransferRxn,'Notes','Antigen transfer from GVAX-derived mcDC2 to LN-resident cDC1 (Ferris 2022)');
+  end
+  set(cDC1TransferRxn,'ReactionRate',...
+      'k_cDC1_Ag_transfer * V_LN.cDC1 * V_LN.mcDC2');
 end
 
 %% ---- Optional: Cyclophosphamide for Treg depletion ----

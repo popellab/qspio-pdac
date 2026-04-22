@@ -111,10 +111,22 @@ rho_Th_max = addparameter(model,'rho_Th_max',params.rho_Th_max.Value,...
 rho_Th_max.UserData.Source = params.rho_Th_max.Notes;
     rho_Th_max.UserData.derivedFrom = params.rho_Th_max.derivedFrom;
 
+% Inflammation-scaled carrying-capacity parameter (Fix 2).
+% CD8_50_Tcap is already registered by Treg_module (runs earlier).
+alpha_Th_cap = addparameter(model,'alpha_Th_cap',params.alpha_Th_cap.Value,...
+    'ValueUnits',params.alpha_Th_cap.Units,...
+    'Notes','Max fold-increase of Th cap under CD8 inflammation');
+alpha_Th_cap.UserData.Source = params.alpha_Th_cap.Notes;
+    alpha_Th_cap.UserData.derivedFrom = params.alpha_Th_cap.derivedFrom;
+
+% Carrying capacity scales with CD8 infiltration (Fix 2): inflamed tumors
+% sustain higher T-cell densities. CD8 is used (not IFNg) to avoid a
+% circular Th->IFNg->Th-cap coupling: the Th pool dominates IFNg production,
+% so an IFNg-scaled cap cannot respond to GVAX when Th itself is capped.
 reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
-        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Th proliferation with density-limited carrying capacity');
+        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))');
+    set(reaction,'Notes','Tumor-local Th proliferation with CD8-scaled carrying capacity');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');
