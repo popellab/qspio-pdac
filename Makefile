@@ -16,7 +16,7 @@ SPQSP        ?= $(HOME)/Projects/SPQSP_PDAC
         model-structure audit test-fast test-slow \
         check-priors-sync check-submodel-sync \
         refresh-submodel-priors validate-cal-targets \
-        refresh-cpp cpp-equivalence hpc-status \
+        export-sbml refresh-cpp cpp-equivalence hpc-status \
         sim-cache-sentinel
 
 help:
@@ -39,6 +39,7 @@ help:
 	@echo "    make validate-cal-targets     -- pytest tests/scenarios/test_calibration_targets.py"
 	@echo
 	@echo "  Layer 3 (C++ / HPC)"
+	@echo "    make export-sbml              -- regenerate PDAC_model.sbml (MATLAB) in this repo"
 	@echo "    make refresh-cpp              -- SBML+codegen+param XML+build (in \$$SPQSP)"
 	@echo "    make cpp-equivalence          -- pytest MATLAB-vs-C++ ODE equivalence"
 	@echo "    make hpc-status               -- list repos/branches HPC points at, flag drift"
@@ -113,25 +114,39 @@ validate-cal-targets: $(STRUCTURE)
 
 # ---------------- Layer 3 ----------------
 
-refresh-cpp:
+export-sbml: PDAC_model.sbml
+
+PDAC_model.sbml: $(MATLAB_MODEL) $(wildcard core/modules/*.m) parameters/parameters_PDAC.m
+	@echo ">> Regenerating PDAC_model.sbml via MATLAB..."
+	matlab -batch "run('scripts/export_sbml.m')"
+	@echo ">> PDAC_model.sbml refreshed."
+
+SPQSP_ODE_DIR  := $(SPQSP)/PDAC/qsp/ode
+SPQSP_PARAM_XML := $(SPQSP)/PDAC/sim/resource/param_all.xml
+SPQSP_PARAM_TEST_XML := $(SPQSP)/PDAC/sim/resource/param_all_test.xml
+QSP_CODEGEN    := .venv/bin/qsp-codegen
+QSP_REFRESH_XML := .venv/bin/qsp-refresh-param-xml
+
+refresh-cpp: export-sbml
 	@if [ ! -d "$(SPQSP)" ]; then \
 	  echo "SPQSP_PDAC checkout not found at $(SPQSP). Override: make refresh-cpp SPQSP=/path"; \
 	  exit 1; \
 	fi
-	@# Export PDAC_BUILD_DIR so codegen + sync scripts target THIS checkout
-	@# (worktree) rather than the default sibling pdac-build/.
-	@echo ">> [$(SPQSP)] SBML re-export (MATLAB) from $(CURDIR)..."
-	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) bash PDAC/codegen/reexport_sbml.sh
-	@echo ">> [$(SPQSP)] C++ ODE codegen from SBML..."
-	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PY) PDAC/codegen/qsp_codegen.py
-	@echo ">> [$(SPQSP)] refresh param_all.xml..."
-	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PY) PDAC/codegen/refresh_param_xml.py
+	@# SBML lives in pdac-build (producer); qsp-codegen reads it from here
+	@# and writes generated C++ into SPQSP's ode/ dir. No SBML copy into
+	@# SPQSP. qsp-codegen is a pinned sibling tool (pip install -e if editing).
+	@echo ">> qsp-codegen: $(CURDIR)/PDAC_model.sbml -> $(SPQSP_ODE_DIR) ..."
+	$(QSP_CODEGEN) --sbml $(CURDIR)/PDAC_model.sbml --out-dir $(SPQSP_ODE_DIR)
+	@echo ">> qsp-refresh-param-xml: $(SPQSP_ODE_DIR)/qsp_params_xml_snippet.xml -> param_all{,_test}.xml ..."
+	$(QSP_REFRESH_XML) \
+	    --snippet $(SPQSP_ODE_DIR)/qsp_params_xml_snippet.xml \
+	    --xml $(SPQSP_PARAM_XML) \
+	    --xml $(SPQSP_PARAM_TEST_XML)
 	@echo ">> [$(SPQSP)] build qsp_sim (CPU ODE target; skips FLAME GPU build.sh)..."
 	cd $(SPQSP)/PDAC/qsp/sim/build && cmake --build . --target qsp_sim -j 4
-	@echo ">> [$(SPQSP)] sync-checks..."
-	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PY) PDAC/codegen/check_sync.py
 	@echo
-	@echo "== refresh-cpp done. REMINDER: commit+push in $(SPQSP) so HPC sees changes."
+	@echo "== refresh-cpp done. Consumer-side sync-checks live in SPQSP's own Makefile."
+	@echo "== REMINDER: commit+push in $(SPQSP) so HPC sees changes."
 
 cpp-equivalence:
 	@if [ ! -d "$(SPQSP)" ]; then echo "SPQSP_PDAC not at $(SPQSP)"; exit 1; fi

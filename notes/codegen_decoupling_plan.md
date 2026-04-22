@@ -1,7 +1,7 @@
 # Codegen decoupling + cross-repo simplification plan
 
-**Status:** planning, 2026-04-21
-**Related:** `notes/calibration/gvax_cascade_fixes_session_handoff.md` (open issue #1: C++ equivalence failures)
+**Status:** planning, 2026-04-21 (updated 2026-04-22: gating step 1 resolved)
+**Related:** `notes/calibration/gvax_cascade_fixes_session_handoff.md` (§1 RESOLVED: C++ equivalence failures were a test-harness misconfig in `test_ode_vs_matlab.py`, not a codegen bug — hard-coded `~/Projects/pdac-build/` path compared main-branch MATLAB against worktree C++. Fixed by env-var override with fallback. Remaining `PDL1_total`/`PDL2_total` divergence is pre-existing and deferred — not codegen-related.)
 
 ## Goal
 
@@ -75,13 +75,13 @@ boundary, consumers already have refresh infrastructure (Makefile,
 
 ## Execution order
 
-1. **Fix C++ equivalence bug in place in SPQSP_PDAC** (on current
-   `fix/gvax-cascade-bottleneck` branch). Smallest surface; gets us to a
-   green baseline before any restructuring. Hypothesis: forward-ref rate
-   laws in Fix 2's T-cell cap reactions (`V_T.CD8` / `V_T.apCAF` referenced
-   by modules that run before CD8/apCAF modules in assembly). SimBiology
-   resolves at simulation time; SBML export → C++ codegen chain may emit
-   unresolved identifier or zero.
+1. ~~**Fix C++ equivalence bug in SPQSP_PDAC**~~ — **RESOLVED 2026-04-22.**
+   Diagnosis was not a codegen forward-ref bug as hypothesized; it was
+   `test_ode_vs_matlab.py` hard-coding `~/Projects/pdac-build/` so the
+   worktree's `make cpp-equivalence` compared main-branch MATLAB to
+   worktree C++. Fix landed on `fix/gvax-cascade-bottleneck` (env-var
+   override with sibling fallback). Orthogonal to the decoupling plan —
+   clears the gate.
 2. **`make export-sbml` in pdac-build**; delete `reexport_sbml.sh` from
    SPQSP. Trivial.
 3. **Extract `qsp-codegen`** repo with CLI. Port `qsp_codegen.py` +
