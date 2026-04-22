@@ -142,34 +142,50 @@ now consistently passes post-Fix-1/2 baseline shift.
 
 ## Open issues to pick up
 
-### 1. C++ equivalence failures (highest priority to investigate)
+### 1. ~~C++ equivalence failures~~ — RESOLVED (2026-04-22)
 
-`make cpp-equivalence` reports 4 failures:
-- `test_evolved_initial_conditions_match` — V_T.Th MATLAB 1.8e7 vs C++
-  1.05e8 (5.8× off); V_T.Treg MATLAB 8.4e7 vs C++ 2.05e8 (2.4× off).
-- Other PDL1/PDL2 synapse species are near-zero in C++, nonzero in
-  MATLAB.
+**What looked like a forward-reference codegen bug was actually a
+test-harness misconfiguration.** `test_ode_vs_matlab.py` hard-coded
+`PDAC_BUILD = REPO_ROOT.parent / "pdac-build"` → the MATLAB side
+always drove from the `main` pdac-build checkout regardless of which
+worktree invoked `make cpp-equivalence`. The C++ side was built from
+whichever worktree ran `make refresh-cpp`. So MATLAB was simulating
+main's pre-Fix-1/2/3 model while C++ simulated the worktree's Fix-1/2/3
+SBML — 5.8× cap divergence, 2.4× Treg divergence, etc. were the real
+model response to Fix 2, not a bug.
 
-Hypothesis: codegen may not resolve forward-referenced species
-consistently between the two implementations. Fix 2's cap rate-laws
-reference `V_T.CD8` and `V_T.apCAF` as forward references (those species
-are registered by modules that run AFTER Treg_module / Th_module in
-assembly). SimBiology resolves such references at simulation time, but
-the SBML export + C++ codegen chain may not.
+Fix landed: `test_ode_vs_matlab.py` now reads `PDAC_BUILD_DIR` env var
+with fallback to sibling `pdac-build/`. `make cpp-equivalence` in the
+pdac-build Makefile already exports `PDAC_BUILD_DIR=$(CURDIR)`, so a
+worktree at the root of `make` invocation is authoritative.
 
-Action items to investigate:
-- Diff C++ evolved ICs *before* Fix 2 (e.g., against commit 943f121 main
-  head) against the current to isolate whether this is a new regression
-  or pre-existing.
-- Check if `V_T.CD8` and `V_T.apCAF` appear in the generated
-  `ODE_system.cpp` rate laws for the `null -> V_T.Th` and `null ->
-  V_T.Treg` reactions.
-- If pre-existing, it's not a blocker for SBI (Matlab is the primary
-  simulator for Stage-1 runs). If new, either fix the codegen or
-  reorder modules so V_T.CD8/V_T.apCAF are defined before they're
-  referenced.
+**Remaining equivalence failures (2 species, pre-existing):**
+- `syn_M_C.PDL1_total`: MATLAB≈460, C++≈7.6e-10
+- `syn_M_C.PDL2_total`: MATLAB≈32, C++≈5.3e-11
 
-Not blocking SBI, but blocking clinical-PPC runs via `CppSimulator`.
+These are NOT Fix-1/2/3 regressions — they fail identically on main.
+Likely a real codegen bug in how the macrophage-cancer synapse
+repeatedAssignment rule for `PDL1_total` / `PDL2_total` is emitted to
+C++. Not blocking SBI. Deferred.
+
+**Investigation artifacts** (left in `scripts/debug_*.{m,py}` in the
+gvax-cascade worktree, can be removed or kept as templates):
+- `debug_cpp_vs_matlab_evolved_ic.py` — dumps all species at t=0 from
+  the most-recent pytest run, sorts by rdiff, spotlights Fix-2 Hill
+  inputs.
+- `debug_dump_th_treg_reactions.m` — lists all reactions producing
+  V_T.Th / V_T.Treg from the live MATLAB model.
+- `debug_mathml_to_infix.py` — reconstructs a reaction's SBML MathML
+  kineticLaw as infix, resolving species IDs to compartment.species.
+- `debug_matlab_flux.m` — computes Reaction_192 / Reaction_31 fluxes
+  at post-evolve state and cross-checks against SimBiology's
+  evaluation.
+- `debug_matlab_csv_mapping.m`, `debug_matlab_exactly_like_test.m` —
+  replicate the CSV-export column mapping.
+
+The handoff-harness diagnosis path is summarized in
+`notes/codegen_decoupling_plan.md`; the harness fix is orthogonal to
+the codegen split but discovered during it.
 
 ### 2. SPQSP_PDAC commit / push
 

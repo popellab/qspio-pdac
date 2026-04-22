@@ -135,6 +135,10 @@ refresh-cpp:
 
 cpp-equivalence:
 	@if [ ! -d "$(SPQSP)" ]; then echo "SPQSP_PDAC not at $(SPQSP)"; exit 1; fi
+	@# PDAC_BUILD_DIR makes the test's MATLAB side read .m modules from THIS
+	@# worktree, matching the branch whose SBML was exported. Without it the
+	@# test silently compares main-branch MATLAB to worktree C++ (seen
+	@# 2026-04-21: spurious 5.8× Fix-2 cap divergence).
 	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PYTEST) PDAC/sim/tests/test_ode_vs_matlab.py -v --run-matlab
 
 hpc-status:
