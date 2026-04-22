@@ -14,10 +14,12 @@ Addresses the `ecm_fold_change` half of the `test_all_snapshot_bounds_pass` xfai
 
 **Fix.** Added `f_nascent = phi_cross_50/(phi_cross_50 + phi_collagen)` Hill shield on the M2 MMP term. Only the non-crosslinked (nascent) collagen fraction is susceptible; at high phi the M2 contribution self-limits. Preserves the in-vitro submodel target (phi≈0 → f_nascent≈1, fresh gels degrade freely).
 
-- New parameter: `phi_cross_50 = 0.02` (lognormal prior, σ=1.2). Small value reflects early LOX engagement.
+- New parameter: `phi_cross_50 = 0.03` (lognormal prior, σ=1.2). Small value reflects early LOX engagement.
 - Reaction in `fibroblast_module_enhanced.m`: `(k_col_deg + k_MMP_M2 * Mac_M2/V_T * f_nascent) * collagen`
 
-**Result.** ECM fold-change: 0.47× → **4.61×**. `phi_collagen ≈ 0.21` at diagnosis, collagen t½ ≈ 7d. Decided not to push `phi_cross_50` lower: 0.015 destabilized `evolve_to_diagnosis` (collagen volume crowded cancer cells out via the volume rule, tumor stalled at 2.94 cm vs 3.2 cm target).
+**Result.** ECM fold-change: 0.47× → **3.4×** at `phi_cross_50 = 0.03`. `phi_collagen ≈ 0.17` at diagnosis, collagen t½ ≈ 11d. Tumor reaches 3.20 cm target diameter. Initial iterations tried `phi_cross_50 = 0.02` (4.6× fold) but the combination with main's PR #27 IFNg reparameterization ate the carrying-capacity margin and `evolve_to_diagnosis` asymptoted at 3.17 cm. Bumped to 0.03 to coexist — still well inside the [2, 12] bound; SBI can pull it lower if the data wants.
+
+**V_T/rho_collagen semantic issue noted** (deferred to separate PR). The volume rule `+V_T.collagen/rho_collagen` grows V_T as collagen accumulates, which (a) inflates cytokine distribution volume in the wrong direction (real biology: collagen crowds interstitium, *concentrating* cytokines), and (b) can make `C_max` net-increase with collagen due to V_T scaling outrunning phi-suppression. `rho_collagen = 0.025 g/mL` is also semantically overloaded — used both as a phi-scaling reference (25 mg/mL saturation convention) and as a material packing density (physically more like 0.1-0.3 g/mL). Tracking in a GH issue.
 
 **Bound revision.** The pre-existing bound `[5, 20]×` was derived solely from Xu 2017 SHG/TPEF pixel density — a method that preferentially detects aligned crosslinked fibrils enriched in desmoplasia. Mass-basis measurements (hydroxyproline, TMT proteomics), which match the model's mass/volume `phi_collagen`, consistently report 2-3×:
 - Tian 2019 TMT proteomics: 2.6× (range 2.2-3.0)

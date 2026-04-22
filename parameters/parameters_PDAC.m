@@ -1821,7 +1821,7 @@ params.k_MMP_M2.derivedFrom = {};
 % Small phi_cross_50 (~0.01-0.05) means crosslinking engages early; this reconciles
 % in vitro fresh-gel MMP rates (Zhu 2001, phi~0) with 60-100d fibrotic collagen
 % half-life in vivo (phi~0.1-0.5).
-params.phi_cross_50.Value = 0.02;
+params.phi_cross_50.Value = 0.03;
 params.phi_cross_50.Units = 'dimensionless';
 params.phi_cross_50.Notes = 'Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield on M2 MMP degradation). Small value reflects early engagement of LOX-mediated collagen maturation.';
 params.phi_cross_50.derivedFrom = {};
