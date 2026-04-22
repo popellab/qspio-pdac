@@ -498,7 +498,6 @@ class TestTreatmentResponse:
             f"GVAX priming + nivo reinvigoration should boost CD8 infiltration."
         )
 
-    @pytest.mark.xfail(strict=False, reason="Provisional xfail pending refresh of cached sim_outputs.json after IFNg Hill → linear model change (2026-04-22); xpasses if new model resolves the ratio")
     def test_m1_m2_ratio_improves(self, tx_d0, tx_d21):
         """M1/M2 ratio should increase from d0 to d21 with GVAX+nivo.
 
