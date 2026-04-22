@@ -107,30 +107,75 @@ bounds:
   - desmoplasia
 - bound_id: ecm_fold_change_range_diagnosis
   description: |
-    ECM concentration fold-change (tumor vs normal pancreas) at PDAC diagnosis. Xu 2017 SHG/TPEF collagen pixel density ratio: 20.85/2.09 ≈ 10x.
-  lower: 5.0
-  upper: 20.0
+    Total collagen mass fold-change (tumor vs normal pancreas) at PDAC diagnosis.
+    Mass/volume-basis measurements (hydroxyproline, TMT proteomics) consistently
+    report 2-3x increase. SHG pixel-density ratios (~10x) are higher because SHG
+    preferentially detects aligned crosslinked fibrils enriched in desmoplasia;
+    they are not directly comparable to mass-basis model quantities. The model's
+    `phi_collagen` is a mass/volume fraction, so the bound uses mass-basis
+    literature as the primary anchor and widens upward to cover method variance
+    and heavily desmoplastic cases.
+  lower: 2.0
+  upper: 12.0
   units: dimensionless
   rationale: |
-    Xu 2017 measured collagen pixel density in PDAC vs adjacent normal pancreas (n=8): mean 20.85 ± 4.50 vs 2.09 ± 0.26, giving ~10x fold-change. Lower bound 5x is conservative for inter-patient variability (ratio at ~2 SD below mean). Upper bound 20x covers heavily desmoplastic cases (ratio at ~2 SD above mean).
+    Tian 2019 TMT proteomics (human, normal → PDAC): fibrillar collagens (COL1A1,
+    COL1A2, COL3A1 — >90% of collagen mass) increase 2.6-fold (range 2.2-3.0).
+    Imamura 1995 hydroxyproline (n=14 human PDAC): ~3-fold mean increase.
+    Kersten 2017 orthotopic mouse hydroxyproline: 2.3-fold. Xu 2017 SHG/TPEF
+    pixel density: ~10-fold (method-biased toward aligned fibrils). Lower bound
+    2.0 sits at Tian's lower range minus small variability. Upper bound 12.0
+    covers the SHG upper range and heavily desmoplastic cases without making
+    the SHG outlier the population norm.
   evidence_snippet: |
-    The measurement results showed (see Fig. 5) that the pixel density of the collagen in normal pancreatic tissues was 2.09 ± 0.26 (n = 8) and that in ductal adenocarcinoma of the pancreatic head was 20.85 ± 4.50 (n = 8), clearly revealing that the collagen content in ductal adenocarcinoma of the pancreatic head was significantly higher than that in normal pancreatic tissue.
+    Fibrillar collagens COL1A1, 1A2, and 3A1 are the major collagens that contribute over 90% of all collagen mass in samples across all stages in the pancreas and increase 2.6-fold (range, 2.2 to 3.0) during progression from normal pancreas to PDAC
   primary_data_source:
-    source_tag: Xu2017_MPM_PDAC
-    title: Identifying the neck margin status of ductal adenocarcinoma in the pancreatic head by multiphoton microscopy
-    first_author: Xu
-    year: 2017
-    doi: 10.1038/s41598-017-04771-w
+    source_tag: Tian2019_ECM_proteomics
+    title: Proteomic analyses of ECM during pancreatic ductal adenocarcinoma progression reveal different contributions by tumor and stromal cells
+    first_author: Tian
+    year: 2019
+    doi: 10.1073/pnas.1908626116
     source_relevance:
       indication_match: exact
-      indication_match_justification: Human PDAC clinical data directly matching the model indication and disease context.
+      indication_match_justification: Human PDAC proteomic study directly matching the model indication. Mass-spec quantification is mass-basis, matching the model's mass/volume phi_collagen definition.
       species_source: human
       species_target: human
       source_quality: primary_human_clinical
       perturbation_type: physiological_baseline
-      perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+      perturbation_relevance: Observational proteomic profiling across disease progression stages (normal, PanIN, PDAC); no experimental perturbation.
       tme_compatibility: high
       tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME matching model assumptions.
+  secondary_data_sources:
+  - source_tag: Imamura1995_hydroxyproline
+    title: Quantitative analysis of collagen and collagen subtypes I, III, and V in human pancreatic cancer, tumor-associated chronic pancreatitis, and alcoholic chronic pancreatitis
+    first_author: Imamura
+    year: 1995
+    doi_or_url: 10.1097/00006676-199511000-00007
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Human PDAC hydroxyproline quantification — directly mass-basis, matches model units. Same paper already used as the source for normal-pancreas collagen concentration in the SNAPSHOT_OBSERVABLES computation.
+      species_source: human
+      species_target: human
+      source_quality: primary_human_clinical
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Observational measurement of treatment-naive PDAC specimens (n=14); no experimental perturbation.
+      tme_compatibility: high
+      tme_compatibility_notes: Treatment-naive PDAC matching model assumptions.
+  - source_tag: Xu2017_MPM_PDAC
+    title: Identifying the neck margin status of ductal adenocarcinoma in the pancreatic head by multiphoton microscopy
+    first_author: Xu
+    year: 2017
+    doi_or_url: 10.1038/s41598-017-04771-w
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Human PDAC SHG/TPEF pixel-density measurement. Method-biased toward aligned crosslinked fibrils, so reports higher fold-change (~10x) than mass-basis assays. Retained as a secondary source to anchor the upper bound and document the method spread.
+      species_source: human
+      species_target: human
+      source_quality: primary_human_clinical
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Observational measurement of treatment-naive PDAC specimens (n=8); no experimental perturbation.
+      tme_compatibility: high
+      tme_compatibility_notes: Treatment-naive PDAC matching model assumptions.
   category: baseline_tme
   tags:
   - ecm

@@ -1811,8 +1811,20 @@ params.k_col_deg.derivedFrom = {};
 % M2 macrophage MMP-mediated collagen degradation rate
 params.k_MMP_M2.Value = 1e-8;
 params.k_MMP_M2.Units = 'milliliter/(cell*day)';
-params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis and MMP-13 (Madsen 2013, LaRue 2022).";
+params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis and MMP-13 (Madsen 2013, LaRue 2022). Effective rate is gated by f_nascent (LOX-crosslinking shield) to reconcile fresh-gel in vitro assays (Zhu 2001) with in vivo fibrotic collagen persistence.";
 params.k_MMP_M2.derivedFrom = {};
+
+% phi_cross_50: collagen volume fraction at 50% MMP-susceptibility
+% LOX-mediated crosslinking of mature collagen I fibrils makes them MMP-resistant.
+% f_nascent = phi_cross_50 / (phi_cross_50 + phi_collagen) — only the non-crosslinked
+% (nascent) fraction is susceptible to M2 MMP/MR-mediated degradation.
+% Small phi_cross_50 (~0.01-0.05) means crosslinking engages early; this reconciles
+% in vitro fresh-gel MMP rates (Zhu 2001, phi~0) with 60-100d fibrotic collagen
+% half-life in vivo (phi~0.1-0.5).
+params.phi_cross_50.Value = 0.02;
+params.phi_cross_50.Units = 'dimensionless';
+params.phi_cross_50.Notes = 'Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield on M2 MMP degradation). Small value reflects early engagement of LOX-mediated collagen maturation.';
+params.phi_cross_50.derivedFrom = {};
 
 % Base level of collagen in normal pancreas
 params.collagen_base.Value = 3;
