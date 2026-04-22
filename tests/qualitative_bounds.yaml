@@ -122,11 +122,12 @@ bounds:
     Tian 2019 TMT proteomics (human, normal → PDAC): fibrillar collagens (COL1A1,
     COL1A2, COL3A1 — >90% of collagen mass) increase 2.6-fold (range 2.2-3.0).
     Imamura 1995 hydroxyproline (n=14 human PDAC): ~3-fold mean increase.
-    Kersten 2017 orthotopic mouse hydroxyproline: 2.3-fold. Xu 2017 SHG/TPEF
-    pixel density: ~10-fold (method-biased toward aligned fibrils). Lower bound
-    2.0 sits at Tian's lower range minus small variability. Upper bound 12.0
-    covers the SHG upper range and heavily desmoplastic cases without making
-    the SHG outlier the population norm.
+    Polasek 2017 orthotopic mouse hydroxyproline (n=18 tumor vs n=5 sham):
+    2.3-fold (1224±111 vs 523±14 µg/g). Xu 2017 SHG/TPEF pixel density:
+    ~10-fold (method-biased toward aligned fibrils). Lower bound 2.0 sits
+    at Tian's lower range minus small variability. Upper bound 12.0 covers
+    the SHG upper range and heavily desmoplastic cases without making the
+    SHG outlier the population norm.
   evidence_snippet: |
     Fibrillar collagens COL1A1, 1A2, and 3A1 are the major collagens that contribute over 90% of all collagen mass in samples across all stages in the pancreas and increase 2.6-fold (range, 2.2 to 3.0) during progression from normal pancreas to PDAC
   primary_data_source:
@@ -161,6 +162,21 @@ bounds:
       perturbation_relevance: Observational measurement of treatment-naive PDAC specimens (n=14); no experimental perturbation.
       tme_compatibility: high
       tme_compatibility_notes: Treatment-naive PDAC matching model assumptions.
+  - source_tag: Polasek2017_MR_fibrosis
+    title: Molecular MR imaging of fibrosis in a mouse model of pancreatic cancer
+    first_author: Polasek
+    year: 2017
+    doi_or_url: 10.1038/s41598-017-08838-6
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Orthotopic syngeneic mouse PDAC model; hydroxyproline quantification is mass-basis and matches the model's phi_collagen definition. Mouse vs human species gap noted but indication-match is exact.
+      species_source: mouse
+      species_target: human
+      source_quality: primary_animal_in_vivo
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Observational hydroxyproline measurement in orthotopic tumors vs sham controls; no experimental perturbation.
+      tme_compatibility: moderate
+      tme_compatibility_notes: Orthotopic syngeneic model reproduces desmoplastic stroma, though less extreme than human PDAC.
   - source_tag: Xu2017_MPM_PDAC
     title: Identifying the neck margin status of ductal adenocarcinoma in the pancreatic head by multiphoton microscopy
     first_author: Xu

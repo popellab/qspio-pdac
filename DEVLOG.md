@@ -22,7 +22,7 @@ Addresses the `ecm_fold_change` half of the `test_all_snapshot_bounds_pass` xfai
 **Bound revision.** The pre-existing bound `[5, 20]×` was derived solely from Xu 2017 SHG/TPEF pixel density — a method that preferentially detects aligned crosslinked fibrils enriched in desmoplasia. Mass-basis measurements (hydroxyproline, TMT proteomics), which match the model's mass/volume `phi_collagen`, consistently report 2-3×:
 - Tian 2019 TMT proteomics: 2.6× (range 2.2-3.0)
 - Imamura 1995 hydroxyproline (n=14 human): ~3×
-- Kersten 2017 orthotopic mouse hydroxyproline: 2.3×
+- Polasek 2017 orthotopic mouse hydroxyproline: 2.3× (1224±111 vs 523±14 µg/g, n=18 tumor vs n=5 sham)
 Revised bound to `[2, 12]×` with Tian 2019 as primary source and Imamura 1995 + Xu 2017 as secondary. Upper bound 12× covers the SHG upper range without making it the norm. Post-revision, the 4.61× state is comfortably in range; bound ceases to xfail.
 
 **Test split.** `test_all_snapshot_bounds_pass` bundled 19 bounds into one assertion — one failing bound masked 18 passing. Split into `test_snapshot_bound_passes` parametrized per bound, with per-bound xfail reasons via `_SNAPSHOT_BOUND_XFAIL_REASONS` (same pattern as `_XFAIL_REASONS` in `TestHillFunctionAudit`).
