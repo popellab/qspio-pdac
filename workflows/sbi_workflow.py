@@ -105,7 +105,7 @@ def participation_ratio(X):
 # 1. CONFIG + SETUP
 # ============================================================================
 
-MODEL_VERSION = 'multi_scenario_v4_all_scenarios'  # Don't bump — config hash handles scenario changes
+MODEL_VERSION = 'multi_scenario_v4_all_scenarios_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'PDAC multi-scenario SBI: joint inference across N scenarios'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 

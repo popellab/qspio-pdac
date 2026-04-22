@@ -44,7 +44,7 @@ CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 SPECIES_UNITS_FILE = 'species_units.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-MODEL_VERSION = 'morris_screening_v2'
+MODEL_VERSION = 'morris_screening_v2_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'Morris screening: 175 params, 31 calibration targets, baseline scenario'
 
 N_TRAJECTORIES = 4        # How many to simulate THIS run (increase progressively: 2 → 5 → 20 → 50)

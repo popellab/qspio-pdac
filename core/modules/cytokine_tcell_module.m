@@ -30,8 +30,15 @@ IL2 = addspecies(model.Compartment(4), 'IL2', 1.9e-4, 'InitialAmountUnits', 'nan
     set(IL2, 'Notes', 'Concentration of IL2 in the lymph node compartment');
 IFNg = addspecies(model.Compartment(3), 'IFNg', 0, 'InitialAmountUnits', 'nanomolarity');
     set(IFNg, 'Notes', 'IFNg in the tumor compartment');
-TGFb = addspecies(model.Compartment(3), 'TGFb', 0, 'InitialAmountUnits', 'nanomolarity');
-    set(TGFb, 'Notes', 'TGFb in the tumor compartment');
+% TGFb is split into latent (secreted, inactive LAP-TGFb) and active
+% (receptor-competent, bioactive) pools. Consumers of the legacy "V_T.TGFb"
+% species were repointed to V_T.TGFb_active; producers write to
+% V_T.TGFb_latent. Activation of latent -> active is driven by myCAF
+% integrins (alpha_v beta_6 / alpha_v beta_8) and M1 macrophage MMPs.
+TGFb_latent = addspecies(model.Compartment(3), 'TGFb_latent', 0, 'InitialAmountUnits', 'nanomolarity');
+    set(TGFb_latent, 'Notes', 'Latent (LAP-bound) TGFb pool in the tumor compartment. Written by all secretion reactions (cancer cells, Tregs, M2 macrophages, myCAFs). Not recognized by TGFb receptors.');
+TGFb_active = addspecies(model.Compartment(3), 'TGFb_active', 0, 'InitialAmountUnits', 'nanomolarity');
+    set(TGFb_active, 'Notes', 'Active (bioactive) TGFb pool in the tumor compartment. Produced from latent TGFb by myCAF integrins (alpha_v beta_6/beta_8) and M1 macrophage MMP-9. Substrate for all H_TGFb* Hill functions; EC50 family (TGFb_50, TGFb_50_Teff, TGFb_50_APC, TGFb_50_NK, TGFb_50_CAF_act, TGFb_50_col_sec, TGFb_50_IL1R1) is calibrated against bioactive recombinant TGFb and therefore consumes this species, not the latent pool.');
 
 %% Parameters — IL2
 p = addparameter(model, 'k_IL2_deg', params.k_IL2_deg.Value, 'ValueUnits', params.k_IL2_deg.Units, 'Notes', 'rate of IL2 degradation ');
@@ -99,6 +106,20 @@ p = addparameter(model, 'TGFb_50_Teff', params.TGFb_50_Teff.Value, 'ValueUnits',
 p.UserData.Source = params.TGFb_50_Teff.Notes;
     p.UserData.derivedFrom = params.TGFb_50_Teff.derivedFrom;
 
+% Latent -> active TGFb activation kinetics
+p = addparameter(model, 'k_TGFb_activate_basal', params.k_TGFb_activate_basal.Value, 'ValueUnits', params.k_TGFb_activate_basal.Units, 'Notes', 'Basal latent->active TGFb conversion rate (thrombospondin, acidosis, residual proteases)');
+p.UserData.Source = params.k_TGFb_activate_basal.Notes;
+    p.UserData.derivedFrom = params.k_TGFb_activate_basal.derivedFrom;
+p = addparameter(model, 'k_TGFb_activate_myCAF', params.k_TGFb_activate_myCAF.Value, 'ValueUnits', params.k_TGFb_activate_myCAF.Units, 'Notes', 'Per-myCAF latent TGFb activation rate (alpha_v beta_6/beta_8 integrins)');
+p.UserData.Source = params.k_TGFb_activate_myCAF.Notes;
+    p.UserData.derivedFrom = params.k_TGFb_activate_myCAF.derivedFrom;
+p = addparameter(model, 'k_TGFb_activate_M1', params.k_TGFb_activate_M1.Value, 'ValueUnits', params.k_TGFb_activate_M1.Units, 'Notes', 'Per-M1-macrophage latent TGFb activation rate (MMP-9 LAP cleavage)');
+p.UserData.Source = params.k_TGFb_activate_M1.Notes;
+    p.UserData.derivedFrom = params.k_TGFb_activate_M1.derivedFrom;
+p = addparameter(model, 'k_TGFb_deg_active', params.k_TGFb_deg_active.Value, 'ValueUnits', params.k_TGFb_deg_active.Units, 'Notes', 'Active TGFb clearance rate (receptor internalization + proteolysis)');
+p.UserData.Source = params.k_TGFb_deg_active.Notes;
+    p.UserData.derivedFrom = params.k_TGFb_deg_active.derivedFrom;
+
 %% Rules — Activation generations
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
 addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
@@ -110,11 +131,15 @@ p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValu
 addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
-p = addparameter(model, 'H_TGFb', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization');
-addrule(model, 'H_TGFb = V_T.TGFb/(V_T.TGFb+TGFb_50)', 'repeatedAssignment');
+% Hill functions consume V_T.TGFb_active (bioactive pool), because the EC50
+% family (TGFb_50, TGFb_50_Teff) is calibrated against recombinant
+% bioactive TGFb in the literature. The latent pool is invisible to
+% receptors.
+p = addparameter(model, 'H_TGFb', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of active TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization');
+addrule(model, 'H_TGFb = V_T.TGFb_active/(V_T.TGFb_active+TGFb_50)', 'repeatedAssignment');
 
-p = addparameter(model, 'H_TGFb_Teff', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Teff inhibition and chemoresistance development');
-addrule(model, 'H_TGFb_Teff = V_T.TGFb/(V_T.TGFb+TGFb_50_Teff)', 'repeatedAssignment');
+p = addparameter(model, 'H_TGFb_Teff', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of active TGFb for Teff inhibition and chemoresistance development');
+addrule(model, 'H_TGFb_Teff = V_T.TGFb_active/(V_T.TGFb_active+TGFb_50_Teff)', 'repeatedAssignment');
 
 %% ========================================================================
 %  CLONE-SPECIFIC REACTIONS
@@ -170,13 +195,31 @@ reaction = addreaction(model, 'V_T.IFNg -> null');
     set(reaction, 'ReactionRate', 'k_IFNg_deg*V_T.IFNg');
     set(reaction, 'Notes', 'IFNg degradation in tumor');
 
-% TGFb baseline production by cancer cells (drives towards TGFb_baseline)
-reaction = addreaction(model, 'null -> V_T.TGFb');
-    set(reaction, 'ReactionRate', 'k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T');
-    set(reaction, 'Notes', 'TGFb secretion by PDAC cancer cells');
-% TGFb secretion by Tregs
-reaction = addreaction(model, 'null -> V_T.TGFb');
+% Latent TGFb baseline production by cancer cells (drives toward TGFb_baseline)
+% Retargeted to V_T.TGFb_latent: TGFb_baseline was sourced from tumor-tissue
+% IHC/ELISA measurements that capture total TGFb, and >80% of tissue TGFb is
+% latent LAP-TGFb, so reinterpreting TGFb_baseline as latent is close to
+% self-consistent.
+reaction = addreaction(model, 'null -> V_T.TGFb_latent');
+    set(reaction, 'ReactionRate', 'k_TGFb_deg*(TGFb_baseline - V_T.TGFb_latent)*V_T');
+    set(reaction, 'Notes', 'Latent TGFb secretion by PDAC cancer cells (drives V_T.TGFb_latent toward TGFb_baseline).');
+% Latent TGFb secretion by Tregs
+reaction = addreaction(model, 'null -> V_T.TGFb_latent');
     set(reaction, 'ReactionRate', 'k_TGFb_Tsec*V_T.Treg');
-    set(reaction, 'Notes', 'TGFb secretion from Tregs in tumor');
+    set(reaction, 'Notes', 'Latent TGFb secretion from Tregs in tumor.');
+
+% Latent -> active activation. Rate = k_activate_eff * TGFb_latent * V_T,
+% where k_activate_eff = k_basal + k_myCAF*myCAF + k_M1*Mac_M1. The basal
+% term captures thrombospondin, acidosis, and residual protease activation;
+% the myCAF and M1 terms capture integrin alpha_v beta_6/beta_8 and MMP-9
+% cleavage of LAP, respectively.
+reaction = addreaction(model, 'V_T.TGFb_latent -> V_T.TGFb_active');
+    set(reaction, 'ReactionRate', '(k_TGFb_activate_basal + k_TGFb_activate_myCAF*V_T.myCAF + k_TGFb_activate_M1*V_T.Mac_M1)*V_T.TGFb_latent*V_T');
+    set(reaction, 'Notes', 'Latent-to-active TGFb activation by myCAF integrins and M1 macrophage MMPs, plus basal activation.');
+
+% Active TGFb clearance (receptor internalization + proteolysis)
+reaction = addreaction(model, 'V_T.TGFb_active -> null');
+    set(reaction, 'ReactionRate', 'k_TGFb_deg_active*V_T.TGFb_active*V_T');
+    set(reaction, 'Notes', 'Active TGFb clearance (receptor internalization + proteolysis).');
 
 end

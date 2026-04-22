@@ -372,7 +372,7 @@ p.UserData.Source = params.Emax_IL1R1.Notes;
 % Use dimensionless ratio form to avoid SimBiology dimensional analysis error with ^n_IL1
 IL1_ratio = addparameter(model,'IL1_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Dimensionless IL-1 ratio: IL1 / effective EC50');
-addrule(model, 'IL1_ratio = V_T.IL1 / (IL1_50 * (1 + Emax_IL1R1 * V_T.TGFb/(TGFb_50_IL1R1 + V_T.TGFb)))', 'repeatedAssignment');
+addrule(model, 'IL1_ratio = V_T.IL1 / (IL1_50 * (1 + Emax_IL1R1 * V_T.TGFb_active/(TGFb_50_IL1R1 + V_T.TGFb_active)))', 'repeatedAssignment');
 
 H_IL1_eff = addparameter(model,'H_IL1_eff',0,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Effective IL-1 Hill function. TGFb antagonizes by increasing effective EC50 via IL-1R1 repression (saturating).');
@@ -418,10 +418,12 @@ catch
     % Parameter may already exist
 end
 
-% TGF-β secretion reaction by myCAFs
-reaction = addreaction(model,'null -> V_T.TGFb');
+% Latent TGF-β secretion by myCAFs (post-split: myCAFs secrete LAP-TGFb
+% which is then activated locally by their own integrins alpha_v beta_6 /
+% beta_8 in the cytokine_tcell activation reaction).
+reaction = addreaction(model,'null -> V_T.TGFb_latent');
     set(reaction,'ReactionRate','k_TGFb_sec_myCAF*V_T.myCAF');
-    set(reaction,'Notes','TGF-β secretion by myCAFs (major source in PDAC, creates positive feedback loop)');
+    set(reaction,'Notes','Latent TGFb secretion by myCAFs (major source in PDAC; creates positive feedback via integrin-mediated activation).');
 
 %% Add Reactions - PSC Dynamics
 
@@ -437,7 +439,7 @@ reaction = addreaction(model,'null -> V_T.qPSC');
 
 % qPSC -> myCAF (TGFb-driven, Biffi 2019)
 reaction = addreaction(model,'V_T.qPSC -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_PSC_to_myCAF*V_T.qPSC*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))');
+    set(reaction,'ReactionRate','k_PSC_to_myCAF*V_T.qPSC*(V_T.TGFb_active/(TGFb_50_CAF_act + V_T.TGFb_active))');
     set(reaction,'Notes','PSC activation to myCAF (TGFb-driven, Biffi 2019)');
 
 % qPSC -> iCAF (IL-1-driven, enhanced by IL-6 autocrine feedback)
@@ -454,7 +456,7 @@ reaction = addreaction(model,'V_T.qPSC -> V_T.apCAF');
 
 % iCAF -> myCAF (TGFb-driven)
 reaction = addreaction(model,'V_T.iCAF -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_iCAF_to_myCAF*V_T.iCAF*(V_T.TGFb/(TGFb_50_CAF_act + V_T.TGFb))');
+    set(reaction,'ReactionRate','k_iCAF_to_myCAF*V_T.iCAF*(V_T.TGFb_active/(TGFb_50_CAF_act + V_T.TGFb_active))');
     set(reaction,'Notes','iCAF->myCAF interconversion (TGFb-driven plasticity)');
 
 % myCAF -> iCAF (IL-1-driven, enhanced by IL-6 autocrine feedback)
@@ -532,7 +534,7 @@ reaction = addreaction(model,'V_T.apCAF -> null');
 % Basal fraction f_col_basal is TGFb-independent; remainder is TGFb-driven
 % Saturation: (1 - phi_collagen) → production stops as collagen fills volume
 reaction = addreaction(model,'null -> V_T.collagen');
-    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
+    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb_active/(TGFb_50_col_sec + V_T.TGFb_active))');
     set(reaction,'Notes','Collagen secretion by myCAFs (f_col_basal + (1-f_col_basal)*H_TGFb_col)');
 
 % Collagen degradation (constitutive + M2 macrophage MMP-dependent)

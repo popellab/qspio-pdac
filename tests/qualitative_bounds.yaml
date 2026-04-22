@@ -646,3 +646,111 @@ bounds:
   - nivolumab
   - checkpoint
   - killing
+- bound_id: treg_fraction_max_diagnosis
+  description: |
+    Maximum Treg fraction of total T cells at PDAC diagnosis. Paired with `treg_fraction_min` (>= 0.05) to form a two-sided band. Catches the pathology of nearly-all-Treg CD4 compartments produced when TGFb Hill functions are fully saturated.
+  upper: 0.5
+  units: dimensionless
+  rationale: |
+    Hiraoka 2006 (n=198 PDACs): FOXP3+ fraction of CD4+ T cells averaged 34.6 +/- 10.9 percent. Assuming CD4 makes up 30-60 percent of total T cells, Tregs as a fraction of total T cells are bounded near 0.10-0.25 at the mean and 0.35 at the high-Treg tail. An upper bound of 0.5 permits the high-Treg tail plus margin for inter-patient variability and CD8-depleted patients, while flagging models where Tregs dominate the T cell compartment by >50% — a hallmark of runaway TGFb-driven conversion that does not match PDAC histology.
+  evidence_snippet: |
+    Patients with pancreatic cancers were divided into two groups of high TR (n = 94) and low TR (n = 104), representing higher and lower than average (34.6%) prevalence of TR in CD4+ T cells
+  primary_data_source:
+    source_tag: Hiraoka2006
+    title: Prevalence of FOXP3+ Regulatory T Cells Increases During the Progression of Pancreatic Ductal Adenocarcinoma and
+      Its Premalignant Lesions
+    first_author: Hiraoka
+    year: 2006
+    doi: 10.1158/1078-0432.CCR-06-0369
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Human PDAC clinical data directly matching the model indication and disease context.
+      species_source: human
+      species_target: human
+      source_quality: primary_human_clinical
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+      tme_compatibility: high
+      tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME matching model assumptions.
+  category: cell_composition
+  tags:
+  - treg
+  - t_cell
+- bound_id: cd8_treg_ratio_min_diagnosis
+  description: |
+    Minimum CD8:Treg ratio at PDAC diagnosis. Paired with `cd8_treg_ratio_max_diagnosis` (<= 15) to form a two-sided band. Catches the pathology of collapsed CD8 compartments produced when TGFb-mediated effector suppression is fully saturating.
+  lower: 0.3
+  units: dimensionless
+  rationale: |
+    Golesworthy 2022 multiplex IHC (n=85 HR/MMR-intact resected PDAC) gives CD8/Treg ratio of mean densities = 40.5 / 13.6 ~ 3.0. Carstens 2017 (n=56 PDAC, 8-marker multiplex) reports CD8 = 47% vs CD4 = 36% of CD3+, consistent with CD8/Treg ~ 2-3. A lower bound of 0.3 is a full order of magnitude below the lit mean and flags models that fail to generate ANY meaningful CD8 infiltration even at a patient-to-patient low-CD8 extreme.
+  evidence_snippet: |
+    HR-d tumors had a higher CD8+ T-cell intra-tumoral density compared to the HR/MMR-intact group (131.1 ± 154.9 cells/mm² versus 40.5 ± 50.9 cells/mm², p<0.0001). FOXP3+ Tregs density was higher in the intra-tumoral region of HR-d versus HR/MMR-intact tumors (25.5 ± 27.3 cells/mm² versus 13.6 ± 13.4 cells/mm², p=0.049).
+  primary_data_source:
+    source_tag: Golesworthy2022
+    title: Intra-Tumoral CD8+ T-Cell Infiltration and PD-L1 Positivity in Homologous Recombination Deficient Pancreatic Ductal
+      Adenocarcinoma
+    first_author: Golesworthy
+    year: 2022
+    doi: 10.3389/fonc.2022.860767
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Human PDAC clinical data directly matching the model indication and disease context.
+      species_source: human
+      species_target: human
+      source_quality: primary_human_clinical
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+      tme_compatibility: high
+      tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME matching model assumptions.
+  secondary_data_sources:
+  - source_tag: Carstens2017
+    title: Spatial computation of intratumoral T cells correlates with survival of patients with pancreatic cancer
+    first_author: Carstens
+    year: 2017
+    doi_or_url: 10.1038/ncomms15095
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Human PDAC clinical data directly matching the model indication and disease context.
+      species_source: human
+      species_target: human
+      source_quality: review_article
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Review synthesizing published observations; no direct experimental perturbation.
+      tme_compatibility: high
+      tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME matching model assumptions.
+  category: baseline_tme
+  tags:
+  - cd8
+  - treg
+  - ratio
+- bound_id: apc_maturation_min_diagnosis
+  description: |
+    Minimum APC maturation ratio (mature / total) at PDAC diagnosis. Paired with `apc_maturation_max_diagnosis` (<= 0.5) to form a two-sided band. DCs are dysfunctional in PDAC but not absent; >= 1e-3 mature-fraction catches models where APC maturation collapses to ~0 due to fully saturating TGFb/IL-10 inhibition.
+  lower: 0.001
+  units: dimensionless
+  rationale: |
+    Hegde 2020: PDAC DCs are numerically scarce and functionally impaired, with reduced co-stimulatory markers compared to lung adenocarcinoma DCs. However, DC maturation is not zero — tumor-draining LN and intratumoral LAMP3+ DCs have been documented in PDAC (Hiraoka 2011, Suzuki 2014). A floor of 0.001 (0.1%) is conservative — two orders of magnitude below the `apc_maturation_max_diagnosis` upper bound of 0.5, and flags models where every TGFb/IL-10 Hill is saturated to the point of effectively zero APC maturation.
+  evidence_snippet: |
+    In early premalignant stages, we observed CD103+ CD24hi cDC1s were 10-fold fewer and CD172a+ CD11b+ cDC2s were 4-fold fewer in the pancreas when compared to lung. The disparity in cDC1s was magnified at later stages, with cDC1s in PDAC being 79-fold less than in counterpart lung adenocarcinomas
+  primary_data_source:
+    source_tag: Hegde2020
+    title: Dendritic Cell Paucity Leads to Dysfunctional Immune Surveillance in Pancreatic Cancer
+    first_author: Hegde
+    year: 2020
+    doi: 10.1016/j.ccell.2020.02.008
+    source_relevance:
+      indication_match: exact
+      indication_match_justification: Human PDAC clinical data directly matching the model indication and disease context.
+      species_source: human
+      species_target: human
+      source_quality: primary_human_clinical
+      perturbation_type: physiological_baseline
+      perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+      tme_compatibility: high
+      tme_compatibility_notes: Treatment-naive PDAC with characteristic desmoplastic, immune-excluded TME matching model assumptions.
+  category: baseline_tme
+  tags:
+  - apc
+  - dc
+  - maturation
+

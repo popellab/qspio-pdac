@@ -42,9 +42,23 @@ key_assumptions:
   TGFbeta1-driven activation biology and autocrine TGFbeta1 production.
 
   '
-- 'The measurement captures total active TGFbeta1 (acid-activated from latent
+- 'The acid-activation step in the Bachem protocol converts latent LAP-TGFbeta1
 
-  form). In vivo, only a fraction of secreted TGFbeta1 may be activated.
+  to a radioligand-detectable form, so the measurement reports the total amount
+
+  of TGFbeta1 secreted (overwhelmingly latent LAP-TGFb, with negligible already-
+
+  active TGFb). Post-2026-04 the QSP model splits TGFb into V_T.TGFb_latent
+
+  (secreted, LAP-bound) and V_T.TGFb_active (integrin/MMP-activated,
+
+  receptor-competent), and k_TGFb_sec_myCAF governs the myCAF ->
+
+  V_T.TGFb_latent reaction. Since freshly secreted TGFbeta1 is ~100% latent,
+
+  the Bachem per-cell rate is a direct measurement of latent secretion — no
+
+  active-fraction rescaling is needed.
 
   '
 - 'The per-cell production rate in fmol/cell/d maps directly to the model

@@ -46,7 +46,7 @@ SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
 # Reuse the restriction estimator's cached simulation pool.
-MODEL_VERSION = 'baseline_allparams_v3'
+MODEL_VERSION = 'baseline_allparams_v3_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'PRCC sensitivity: reuse restriction estimator simulations'
 
 N_SIMULATIONS = 5e3

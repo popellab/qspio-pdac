@@ -82,7 +82,7 @@ print("=" * 80)
 print("HIERARCHICAL SBI WORKFLOW: BASELINE SCENARIO — ALL PARAMETERS")
 print("=" * 80)
 
-MODEL_VERSION = 'hierarchical_baseline_v1'
+MODEL_VERSION = 'hierarchical_baseline_v1_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'PDAC hierarchical SBI: infer (μ, ω) per parameter from cohort summaries'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'

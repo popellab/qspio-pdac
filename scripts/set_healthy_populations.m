@@ -85,7 +85,10 @@ apc_mat_ratio = 0.1;   % Mostly immature (low maturation)
 % Collagen and cytokines: minimal fibrosis, basal levels
 collagen_fraction = 0.05;   % 5% volume (healthy pancreas, minimal fibrosis)
 CCL2_conc = 0.1;       % nM (basal)
-TGFb_conc = 0.016;     % nM (basal, from TGFb_baseline parameter)
+TGFb_latent_conc = 0.016;  % nM (basal latent TGFb, from TGFb_baseline parameter)
+% Healthy-state active TGFb: no myCAFs, no significant M1 -> k_activate_eff ~ k_basal (1/day).
+% Quasi-steady-state active / latent = k_basal / k_deg_active = 1.0 / 100 = 0.01.
+TGFb_active_conc = TGFb_latent_conc * 0.01;  % nM (basal active, ~1% of latent at healthy steady state)
 VEGF_conc = 10;       % pg/mL (normal vasculature)
 
 % =========================================================================
@@ -193,9 +196,10 @@ if verbose
 end
 
 cytokine_species = {
-    'CCL2',    CCL2_conc,    'CCL2 (basal)',         'nM';
-    'TGFb',    TGFb_conc,    'TGF-β (basal)',        'nM';
-    'VEGF',    VEGF_conc,    'VEGF (normal)',         'pg/mL';
+    'CCL2',        CCL2_conc,         'CCL2 (basal)',              'nM';
+    'TGFb_latent', TGFb_latent_conc,  'TGF-β latent (basal)',      'nM';
+    'TGFb_active', TGFb_active_conc,  'TGF-β active (basal)',      'nM';
+    'VEGF',        VEGF_conc,         'VEGF (normal)',             'pg/mL';
 };
 
 for i = 1:size(cytokine_species, 1)

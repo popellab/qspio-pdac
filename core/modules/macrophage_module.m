@@ -146,10 +146,12 @@ reaction = addreaction(model,'null -> V_T.IL12');
 reaction = addreaction(model,'V_T.IL12 -> null');
     set(reaction,'ReactionRate','k_IL12_deg*V_T.IL12');
     set(reaction,'Notes','Degradation of IL-12 in tumor');
-% Secretion of TGFb
-reaction = addreaction(model,'null -> V_T.TGFb');
+% Secretion of latent TGFb by M2 macrophages (post-split: M2 secretes
+% LAP-TGFb which is activated by myCAF integrins / M1 MMPs in the
+% cytokine_tcell activation reaction).
+reaction = addreaction(model,'null -> V_T.TGFb_latent');
     set(reaction,'ReactionRate','k_TGFb_Msec*V_T.Mac_M2');
-    set(reaction,'Notes','Secretion of TGFb by macrophage in tumor');
+    set(reaction,'Notes','Latent TGFb secretion by M2 macrophages in tumor.');
 
 % Secretion of IL-10
 reaction = addreaction(model,'null -> V_T.IL10');
@@ -164,7 +166,7 @@ reaction = addreaction(model,'V_T.IL10 -> null');
 % Uses "OR" logic: any cytokine can drive polarization, combined effect ≤ 1
 % H_M2_combined = 1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6)
 reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(1 - (1-V_T.TGFb/(V_T.TGFb+TGFb_50))*(1-V_T.IL10/(V_T.IL10+IL10_50))*(1-H_IL6_M2))');
+    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(1 - (1-V_T.TGFb_active/(V_T.TGFb_active+TGFb_50))*(1-V_T.IL10/(V_T.IL10+IL10_50))*(1-H_IL6_M2))');
     set(reaction,'Notes','M1 to M2 macrophage polarization in tumor (TGF-β, IL-10, IL-6 - OR logic, max rate capped at k_M2_pol)');
 % M2 to M1 polarization (driven by IL-12 and IFN-γ)
 % Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1

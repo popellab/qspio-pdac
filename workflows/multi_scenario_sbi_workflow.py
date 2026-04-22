@@ -56,7 +56,7 @@ from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
 # ============================================================================
 
 # --- Model Configuration ---
-MODEL_VERSION = 'pdac_multi_scenario_v4'  # Descriptive version name (bump when model changes)
+MODEL_VERSION = 'pdac_multi_scenario_v4_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'PDAC multi-scenario: 119 params, scenario-specific observables (control, GVAX, GVAX+anti-PD1)'
 PRIORS_CSV = 'parameters/pdac_priors.csv'
 

@@ -107,7 +107,7 @@ H_TGFb_APC = addparameter(model,'H_TGFb_APC',0,'ValueUnits','dimensionless','Con
 
 % Rules for DAMP and TGFb Hill functions
 addrule(model,'H_DAMP = R_Tcell/(R_Tcell+DAMP_50)','repeatedAssignment');
-addrule(model,'H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)','repeatedAssignment');
+addrule(model,'H_TGFb_APC = V_T.TGFb_active/(V_T.TGFb_active+TGFb_50_APC)','repeatedAssignment');
 
 % Aggregate alias rules (backward compatibility for downstream modules)
 addparameter(model,'APC_total_T',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total immature DCs in tumor (cDC1+cDC2; CD11c+CD83-)');

@@ -84,12 +84,19 @@ calibration:
       this is well-approximated as batch accumulation of secreted TGF-b over a fixed
       incubation period in a known medium volume.
     submodel_rationale: 'In the full QSPIO-PDAC model, k_TGFb_Tsec controls the per-cell
-      secretion rate of TGF-b by Treg cells in the tumor compartment. The batch_accumulation
-      model directly mirrors this usage: total TGF-b secreted equals secretion rate
-      per T cell multiplied by the number of intratumoral T cells and culture duration,
-      divided by culture volume and converted to pg/mL via molecular weight. Degradation
-      during the short in vitro assay is neglected, consistent with the core model
-      which treats k_TGFb_Tsec as a net secretion rate parameter.'
+      secretion rate of TGF-b by Treg cells in the tumor compartment. Post-2026-04
+      the model distinguishes V_T.TGFb_latent (secreted, LAP-bound) from
+      V_T.TGFb_active (integrin/MMP-activated); k_TGFb_Tsec now governs the
+      Treg -> V_T.TGFb_latent reaction. The Yang 2013 supernatant ELISA detects
+      total TGF-b (predominantly latent LAP-TGFb with negligible already-active
+      TGFb at the time of secretion), so the measurement still directly
+      constrains the latent secretion rate — no rescaling is required. The
+      batch_accumulation model mirrors this usage: total TGF-b secreted equals
+      secretion rate per T cell multiplied by the number of intratumoral T cells
+      and culture duration, divided by culture volume and converted to pg/mL via
+      molecular weight. Degradation during the short in vitro assay is neglected,
+      consistent with the core model which treats k_TGFb_Tsec as a net
+      latent-secretion rate parameter.'
     type: batch_accumulation
     secretion_rate: k_TGFb_Tsec
     cell_count:

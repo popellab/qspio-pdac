@@ -1175,10 +1175,43 @@ params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.K_C2_recruit.Value = 2.02e7;
 params.K_C2_recruit.Units = 'cell^2';
 params.K_C2_recruit.Notes = '(Phillis 2006, PMID: 16153659)';
-% Baseline TGFb level
+% Baseline TGFb level (latent pool in post-split model; historical sources
+% measured total TGFb — reinterpreted here as latent since >80% of secreted
+% TGFb is latent LAP-TGFb prior to integrin/MMP activation)
 params.TGFb_baseline.Value = 0.016;
 params.TGFb_baseline.Units = 'nanomolarity';
 params.TGFb_baseline.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
+% --- Latent -> active TGFb activation (PR: feat/tgfb-latent-active) ---
+% Targets f_active ~ 5-20% at desmoplastic steady-state. Activation is
+% dominated in vivo by myCAF integrins (alpha_v beta_6 / beta_8) and
+% M1 macrophage MMP-9 (LAP proteolysis). See notes/calibration/
+% suspicious_quals_diagnostic.md for the root-cause write-up.
+% Basal activation (thrombospondin, pH, residual proteases)
+params.k_TGFb_activate_basal.Value = 1.0;
+params.k_TGFb_activate_basal.Units = '1/day';
+params.k_TGFb_activate_basal.Notes = 'Basal latent->active TGFb conversion (thrombospondin/acidosis/residual proteases). Estimated to deliver ~10% floor on f_active in absence of CAF/M1.';
+params.k_TGFb_activate_basal.derivedFrom = {'estimated'};
+% myCAF-integrin-mediated activation (alpha_v beta_6 / alpha_v beta_8)
+% Target myCAF contribution ~ 5/day at posterior-median myCAF density 1.2e9
+%   -> 5 / 1.2e9 ~ 4e-9 per cell per day
+params.k_TGFb_activate_myCAF.Value = 4e-9;
+params.k_TGFb_activate_myCAF.Units = '1/(cell*day)';
+params.k_TGFb_activate_myCAF.Notes = 'Per-myCAF latent TGFb activation rate (integrin alpha_v beta_6/beta_8). Estimated so that at posterior-median myCAF density (~1.2e9 cells/V_T) the myCAF term contributes ~5/day to k_activate_eff.';
+params.k_TGFb_activate_myCAF.derivedFrom = {'estimated'};
+% M1-macrophage-MMP-mediated activation (MMP-9 LAP cleavage)
+% Target M1 contribution ~ 4/day at posterior-median M1 density 1.9e8
+%   -> 4 / 1.9e8 ~ 2e-8 per cell per day
+params.k_TGFb_activate_M1.Value = 2e-8;
+params.k_TGFb_activate_M1.Units = '1/(cell*day)';
+params.k_TGFb_activate_M1.Notes = 'Per-M1-macrophage latent TGFb activation rate (MMP-9 LAP proteolysis). Estimated so that at posterior-median Mac_M1 density (~1.9e8 cells/V_T) the M1 term contributes ~4/day to k_activate_eff.';
+params.k_TGFb_activate_M1.derivedFrom = {'estimated'};
+% Active TGFb clearance (receptor internalization + proteolysis)
+% Bioactive TGFb half-life is minute-scale in vivo; default chosen such that
+% at k_activate_eff ~ 10/day the steady-state active:latent ratio is ~0.1
+params.k_TGFb_deg_active.Value = 100;
+params.k_TGFb_deg_active.Units = '1/day';
+params.k_TGFb_deg_active.Notes = 'Active TGFb clearance (receptor internalization + proteolysis). Bioactive TGFb half-life is minute-scale in vivo; wide prior expected.';
+params.k_TGFb_deg_active.derivedFrom = {'estimated'};
 % IFNg secretion rate by cytotoxic CD8 T cell
 params.k_IFNg_Tsec.Value = 4e-12;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';

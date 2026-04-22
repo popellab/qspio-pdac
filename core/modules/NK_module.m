@@ -63,7 +63,7 @@ H_IL12_NK = addparameter(model, 'H_IL12_NK', 0, 'ValueUnits', 'dimensionless', '
     'Notes', 'Hill function for IL-12 activation of NK function');
 
 addrule(model, 'H_IL10_NK = V_T.IL10/(IL10_50_NK + V_T.IL10)', 'repeatedAssignment');
-addrule(model, 'H_TGFb_NK = V_T.TGFb/(TGFb_50_NK + V_T.TGFb)', 'repeatedAssignment');
+addrule(model, 'H_TGFb_NK = V_T.TGFb_active/(TGFb_50_NK + V_T.TGFb_active)', 'repeatedAssignment');
 addrule(model, 'H_IL12_NK = V_T.IL12/(IL12_50_NK + V_T.IL12)', 'repeatedAssignment');
 
 % Reactions

@@ -76,7 +76,7 @@ print("=" * 80)
 print("SEQUENTIAL NPE (SNPE-C) WORKFLOW: BASELINE SCENARIO")
 print("=" * 80)
 
-MODEL_VERSION = 'baseline_allparams_v2'
+MODEL_VERSION = 'baseline_allparams_v2_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'PDAC sequential NPE (SNPE-C): multi-round focused inference'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'

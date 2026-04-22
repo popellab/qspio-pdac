@@ -38,7 +38,7 @@ from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
 # CONFIG
 # ============================================================================
 
-MODEL_VERSION = 'baseline_allparams_v2'
+MODEL_VERSION = 'baseline_allparams_v2_tgfbsplit'  # Bumped for TGFb latent/active split
 MODEL_DESCRIPTION = 'PDAC baseline SBI: all params, calibration targets from YAMLs'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'
