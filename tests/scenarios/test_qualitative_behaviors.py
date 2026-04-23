@@ -19,6 +19,7 @@ Usage:
 """
 
 import json
+import os
 import re
 import csv
 import math
@@ -104,7 +105,35 @@ class TestQualitativeBehaviorPrereqs:
 
 @pytest.fixture(scope="module")
 def sim_outputs():
-    """Run the MATLAB helper once and return parsed outputs for all tiers."""
+    """Run simulations for all tiers and return parsed outputs.
+
+    Backend selection via ``QUAL_TESTS_BACKEND`` env var:
+        - ``cpp`` (default): run the C++ simulator via _cpp_helper — no
+          MATLAB required, works in CI.
+        - ``matlab``: shell out to the .m helper (legacy path).
+    """
+    backend = os.environ.get("QUAL_TESTS_BACKEND", "cpp").lower()
+    if backend == "cpp":
+        from tests.scenarios._cpp_helper import build_sim_outputs
+
+        # Treatment scenario (gvax_nivo_neoadjuvant_zheng2022) lists
+        # cyclophosphamide in its drugs list, but the C++ drug_metadata.yaml
+        # doesn't yet include it — Phase 3 of the MATLAB→C++ port handles
+        # that. Until then, Tier-3 tests fall back to NaN/skip when tx_dN
+        # sections are absent.
+        include_tx = os.environ.get("QUAL_TESTS_INCLUDE_TX", "0") == "1"
+        outputs = build_sim_outputs(include_treatment=include_tx)
+        try:
+            SIM_OUTPUT_CACHE.write_text(
+                json.dumps(outputs, indent=2, sort_keys=True, default=float)
+            )
+        except OSError:
+            pass
+        return outputs
+
+    if backend != "matlab":
+        pytest.fail(f"Unknown QUAL_TESTS_BACKEND={backend!r} (expected 'cpp' or 'matlab')")
+
     if not HELPER_SCRIPT.exists():
         pytest.skip(f"Helper script not found: {HELPER_SCRIPT}")
 
