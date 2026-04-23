@@ -111,7 +111,22 @@ def _priors_csv() -> Path:
 
 
 def _run_cfg() -> dict:
-    return json.loads((_resolve_stage2_dir() / "run_config.json").read_text())
+    """Merge run_config.json with in-repo C++ resources.
+
+    The three config-file paths (``param_all.xml``, ``drug_metadata.yaml``,
+    ``healthy_state.yaml``) live under ``resources/cpp/`` in this repo;
+    the promoted stage-2 run still supplies the ``qsp_sim`` binary path
+    and ``model_version``.
+    """
+    cfg = dict(json.loads((_resolve_stage2_dir() / "run_config.json").read_text()))
+    res = REPO_ROOT / "resources/cpp"
+    cfg["cpp_template_xml"] = str(res / "param_all.xml")
+    cfg["cpp_drug_metadata_yaml"] = str(res / "drug_metadata.yaml")
+    cfg["cpp_healthy_state_yaml"] = str(res / "healthy_state.yaml")
+    local_bin = REPO_ROOT / "cpp/sim/build/qsp_sim"
+    if local_bin.exists():
+        cfg["cpp_binary_path"] = str(local_bin)
+    return cfg
 
 
 @lru_cache(maxsize=1)
