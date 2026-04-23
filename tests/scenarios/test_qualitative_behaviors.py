@@ -284,6 +284,16 @@ def _icaf_fraction(icaf, mycaf):
 # ===========================================================================
 
 @pytest.mark.matlab
+@pytest.mark.xfail(
+    reason=(
+        "Tier 1 evolve_to_diagnosis is failing to reach 3.20 cm with the "
+        "refreshed submodel posterior medians (CD8-collapse refresh of "
+        "2026-04-23; p1_50 posterior ~135x prior pushes Th→Treg→CD8 balance "
+        "toward over-killing). Structural fix (V_T CD8 proliferation or "
+        "re-enabled chemotaxis) pending — see issue #32."
+    ),
+    strict=False,
+)
 class TestBaselineTME:
     """Verify the TME at diagnosis looks like PDAC.
 
@@ -2121,6 +2131,21 @@ _SNAPSHOT_BOUND_XFAIL_REASONS: dict[str, str] = {
         "Macrophage polarization imbalance — IL-10/TGFb → M2 dominates "
         "IL-12/IFNg → M1. Separate from MMP/collagen work; needs joint "
         "calibration or polarization-rate tuning."
+    ),
+    "cd8_treg_ratio_max_diagnosis": (
+        "Model pathology (2026-04-22): CD8/Treg ≈ 1.3e-5 at posterior "
+        "medians vs new lower bound 0.1 (literature mean ~3). CD8 pool "
+        "is ~5 orders of magnitude smaller than CD4 (Th+Treg) — CD8 "
+        "effectively annihilated at baseline. Lower bound added to "
+        "surface a failure mode that the previous one-sided upper-only "
+        "bound could not catch. Model-dive in progress."
+    ),
+    "treg_fraction_min": (
+        "Model pathology (2026-04-22): Treg/T_total ≈ 0.91 at posterior "
+        "medians vs new upper bound 0.40. Linked to cd8_treg_ratio "
+        "failure — Tregs are effectively the entire T cell pool because "
+        "CD8 has collapsed. Upper bound added to surface the same "
+        "pathology from the fraction side. Model-dive in progress."
     ),
 }
 

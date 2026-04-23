@@ -38,6 +38,8 @@ Usage:
 import csv
 import json
 import sys
+from dotenv import load_dotenv                                                                                                                                        
+load_dotenv(override=True) 
 from pathlib import Path
 from functools import partial
 
@@ -58,7 +60,7 @@ from maple.extraction import (
     run_lit_search,
     run_plan_review,
     run_stage,
-    run_validate,
+    run_validate_all,
     summarize_digitizations,
     write_assessment_report,
     write_dois_md,
@@ -76,7 +78,7 @@ WORK_DIR = Path("work/staged_extraction")      # All intermediate files go here 
 ZOTERO_STORAGE = Path("~/Zotero/storage").expanduser()
 PRIORS_CSV = Path("parameters/pdac_priors.csv")
 MODEL = "gpt-5.1"
-MAX_RETRIES = 3
+MAX_RETRIES = 7
 TARGET_RANGE = (0, None)  # (start, end) indices from targets CSV — set end=None for all
 
 
@@ -250,7 +252,4 @@ print("\n" + "=" * 60)
 print("Stage 3c: Validate SubmodelTargets")
 print("=" * 60)
 
-for t in targets:
-    run_validate(t, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV)
-
-print(f"\nDone. {len(targets)} targets processed.")
+run_validate_all(targets, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV)

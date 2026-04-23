@@ -31,11 +31,12 @@ bounds:
   - pd1
 - bound_id: cd8_treg_ratio_max_diagnosis
   description: |
-    Maximum CD8:Treg ratio at PDAC diagnosis. Low ratio is a hallmark of immunosuppressive PDAC TME.
+    CD8:Treg ratio at PDAC diagnosis. Low ratio is a hallmark of immunosuppressive PDAC TME, but CD8 is not annihilated — a lower bound guards against CD4-dominated models where CD8 collapses near zero.
+  lower: 0.1
   upper: 15.0
   units: dimensionless
   rationale: |
-    Golesworthy 2022 multiplex IHC (n=85 HR/MMR-intact resected PDAC): intratumoral CD8+ density 40.5 ± 50.9 cells/mm², FOXP3+ Treg density 13.6 ± 13.4 cells/mm², giving a ratio of mean densities of 3.0. Carstens 2017 (n=56 PDAC, 8-marker multiplex) reports CD8 = 47% vs CD4 = 36% of CD3+ T cells, consistent with CD8:Treg ~ 2.6. Bound of 15 allows margin for model parameterization uncertainty; current model produces ~9.3 at median parameters. Literature mean ~3 but individual patients show wide variability.
+    Golesworthy 2022 multiplex IHC (n=85 HR/MMR-intact resected PDAC): intratumoral CD8+ density 40.5 ± 50.9 cells/mm², FOXP3+ Treg density 13.6 ± 13.4 cells/mm², giving a ratio of mean densities of 3.0. Carstens 2017 (n=56 PDAC, 8-marker multiplex) reports CD8 = 47% vs CD4 = 36% of CD3+ T cells, consistent with CD8:Treg ~ 2.6. Upper bound of 15 allows margin for model parameterization uncertainty; literature mean ~3 but individual patients show wide variability. Lower bound of 0.1 is ~30× below literature mean — it does not attempt to match the expected ratio (calibration targets do that), only to catch models where CD8 is effectively annihilated. Golesworthy's mean - 1 SD still gives CD8/Treg ~ 0.4, so 0.1 is a conservative floor.
   evidence_snippet: |
     HR-d tumors had a higher CD8+ T-cell intra-tumoral density compared to the HR/MMR-intact group (131.1 ± 154.9 cells/mm² versus 40.5 ± 50.9 cells/mm², p<0.0001). FOXP3+ Tregs density was higher in the intra-tumoral region of HR-d versus HR/MMR-intact tumors (25.5 ± 27.3 cells/mm² versus 13.6 ± 13.4 cells/mm², p=0.049).
   primary_data_source:
@@ -469,11 +470,12 @@ bounds:
   - exhaustion
 - bound_id: treg_fraction_min
   description: |
-    Minimum Treg fraction of total T cells at PDAC diagnosis.
+    Treg fraction of total T cells at PDAC diagnosis. Lower bound catches missing Treg infiltration; upper bound catches pathological Treg dominance (Tregs should not be the entire T cell pool).
   lower: 0.05
+  upper: 0.40
   units: dimensionless
   rationale: |
-    Hiraoka 2006 (n=198 PDACs): average FOXP3+ TR prevalence in CD4+ T cells was 34.6%. Even if CD4s are only 30% of total T cells, Tregs would be ~10% of all T cells. A floor of 5% is conservative but catches models that fail to generate Treg infiltration.
+    Hiraoka 2006 (n=198 PDACs): average FOXP3+ TR prevalence in CD4+ T cells was 34.6%. Even if CD4s are only 30% of total T cells, Tregs would be ~10% of all T cells. A floor of 5% is conservative but catches models that fail to generate Treg infiltration. Upper bound derived as follows: Hiraoka's reported max Treg prevalence in CD4+ is ~60-70%; if CD4s are at most ~55% of CD3+ (Carstens 2017), then Tregs cap at roughly 0.70 × 0.55 = 0.38 of CD3+. A ceiling of 0.40 permits the full physiological envelope while failing models where Tregs approach 100% of the T cell pool — which would indicate CD8 annihilation rather than PDAC immunosuppression.
   evidence_snippet: |
     Patients with pancreatic cancers were divided into two groups of high TR (n = 94) and low TR (n = 104), representing higher and lower than average (34.6%) prevalence of TR in CD4+ T cells
   primary_data_source:
