@@ -2134,18 +2134,23 @@ _SNAPSHOT_BOUND_XFAIL_REASONS: dict[str, str] = {
     ),
     "cd8_treg_ratio_max_diagnosis": (
         "Model pathology (2026-04-22): CD8/Treg ≈ 1.3e-5 at posterior "
-        "medians vs new lower bound 0.1 (literature mean ~3). CD8 pool "
+        "medians vs lower bound 0.3 (literature mean ~3). CD8 pool "
         "is ~5 orders of magnitude smaller than CD4 (Th+Treg) — CD8 "
-        "effectively annihilated at baseline. Lower bound added to "
-        "surface a failure mode that the previous one-sided upper-only "
-        "bound could not catch. Model-dive in progress."
+        "effectively annihilated at baseline. Two-sided bound surfaces "
+        "a failure mode the previous upper-only bound could not catch. "
+        "Tracked in #38; resolves with #33 items 3+4."
     ),
-    "treg_fraction_min": (
-        "Model pathology (2026-04-22): Treg/T_total ≈ 0.91 at posterior "
-        "medians vs new upper bound 0.40. Linked to cd8_treg_ratio "
-        "failure — Tregs are effectively the entire T cell pool because "
-        "CD8 has collapsed. Upper bound added to surface the same "
-        "pathology from the fraction side. Model-dive in progress."
+    "treg_fraction_max_diagnosis": (
+        "Model pathology (2026-04-23): Treg/T_total ≈ 0.85 at posterior "
+        "medians vs upper bound 0.5. Runaway TGFb-driven conversion — "
+        "Tregs dominate the T cell compartment because CD8 has collapsed. "
+        "Tracked in #38; resolves with #33 items 3+4."
+    ),
+    "apc_maturation_min_diagnosis": (
+        "Model pathology (2026-04-23): mcDC/(cDC+mcDC) ≈ 3.5e-6 at "
+        "posterior medians vs lower bound 1e-3. APC maturation "
+        "essentially zero — fully saturating TGFb/IL-10 Hills inhibit "
+        "cDC1/cDC2 maturation. Tracked in #38; resolves with #33 items 3+4."
     ),
 }
 

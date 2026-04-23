@@ -385,6 +385,7 @@ _REQUIRED_SPECIES: dict[str, list[str]] = {
     "stromal_fraction_min_diagnosis": ["C1", "V_T"],
     "ecm_fold_change_range_diagnosis": ["collagen", "V_T"],
     "apc_maturation_max_diagnosis": ["cDC1", "cDC2", "mcDC1", "mcDC2"],
+    "apc_maturation_min_diagnosis": ["cDC1", "cDC2", "mcDC1", "mcDC2"],
     "clinical_vegf_range": ["VEGF"],
     "caf_cancer_ratio_range": ["aPSC_total", "C_total"],
     "mycaf_fraction_min": ["myCAF", "aPSC_total"],
@@ -393,6 +394,7 @@ _REQUIRED_SPECIES: dict[str, list[str]] = {
     "m2_m1_ratio_range": ["Mac_M1", "Mac_M2"],
     "cd8_exhaustion_fraction_range": ["CD8", "CD8_exh"],
     "treg_fraction_min": ["Treg", "T_total"],
+    "treg_fraction_max_diagnosis": ["Treg", "T_total"],
     "tumor_diameter_range": ["V_T"],
 }
 
@@ -404,6 +406,7 @@ SNAPSHOT_OBSERVABLES: dict[str, Callable[[dict, float], float]] = {
     "stromal_fraction_min_diagnosis": _compute_stromal_fraction,
     "ecm_fold_change_range_diagnosis": _compute_ecm_fold_change,
     "apc_maturation_max_diagnosis": _compute_apc_maturation,
+    "apc_maturation_min_diagnosis": _compute_apc_maturation,
     "clinical_vegf_range": _compute_VEGF,
     "caf_cancer_ratio_range": _compute_caf_cancer_ratio,
     "mycaf_fraction_min": _compute_mycaf_fraction,
@@ -412,6 +415,7 @@ SNAPSHOT_OBSERVABLES: dict[str, Callable[[dict, float], float]] = {
     "m2_m1_ratio_range": _compute_m2_m1_ratio,
     "cd8_exhaustion_fraction_range": _compute_cd8_exh_fraction,
     "treg_fraction_min": _compute_treg_fraction,
+    "treg_fraction_max_diagnosis": _compute_treg_fraction,
     "tumor_diameter_range": _compute_tumor_diameter,
 }
 
