@@ -481,7 +481,7 @@
       <k_M1_pol>0.045</k_M1_pol>
       <IL10_50>8.0</IL10_50>
       <IL12_50>15.0</IL12_50>
-      <IFNg_50>1000.0</IFNg_50>
+      <k_IFNg_response>0.2</k_IFNg_response>
       <k_M1_phago>0.33</k_M1_phago>
       <vol_Mcell>4849.04826081585</vol_Mcell>
       <kon_CD47_SIRPa>0.0625</kon_CD47_SIRPa>
@@ -519,6 +519,8 @@
       <TGFb_50_col_sec>0.07</TGFb_50_col_sec>
       <k_col_deg>0.007</k_col_deg>
       <k_MMP_M2>1e-08</k_MMP_M2>
+      <phi_cross_50>0.03</phi_cross_50>
+      <f_nascent>1.0</f_nascent>
       <rho_collagen>0.025</rho_collagen>
       <phi_collagen>0.12</phi_collagen>
       <k_qpsc_death>0.0165</k_qpsc_death>

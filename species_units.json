@@ -1987,6 +1987,10 @@
     "units": "dimensionless",
     "description": "Collagen volume fraction in normal pancreas (reference)"
   },
+  "phi_cross_50": {
+    "units": "dimensionless",
+    "description": "Collagen volume fraction at 50% MMP-susceptibility (crosslinking EC50)"
+  },
   "d_crit_T": {
     "units": "micrometer",
     "description": "Critical pore diameter for T cell migration arrest (Wolf 2013)"

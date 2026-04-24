@@ -107,7 +107,11 @@ TX_SCENARIO = "gvax_nivo_neoadjuvant_zheng2022"
 
 
 def _priors_csv() -> Path:
-    return _resolve_stage2_dir() / "delta_analysis/input/pdac_priors.csv"
+    # Use the live priors CSV, not the stage-2 snapshot. The snapshot is
+    # frozen at NPE-training time to keep the trained posterior valid for
+    # PPC; the qual tests just want the current prior-median theta and
+    # must stay in lockstep with the freshly regenerated cpp XML.
+    return REPO_ROOT / "parameters/pdac_priors.csv"
 
 
 def _run_cfg() -> dict:
@@ -145,6 +149,25 @@ def _median_theta() -> tuple[np.ndarray, list[str], dict[str, float]]:
             values[i] = math.exp(float(row["dist_param1"]))
         else:
             values[i] = float(row["median"])
+
+    # Fail fast if the priors drift past the regenerated XML — otherwise
+    # every test in the suite crashes inside the XML renderer with an
+    # opaque ParamNotFoundError. tests/test_cpp_xml_sync.py guards the
+    # same invariant at collection time.
+    import xml.etree.ElementTree as _ET
+    xml_path = REPO_ROOT / "resources/cpp/param_all.xml"
+    xml_names: set[str] = set()
+    for e in _ET.parse(xml_path).iter():
+        xml_names.add(e.tag)
+        if "name" in e.attrib:
+            xml_names.add(e.attrib["name"])
+    missing = sorted(set(names) - xml_names)
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} prior(s) not in {xml_path.relative_to(REPO_ROOT)}: "
+            f"{missing[:10]}. Run `make refresh-cpp` or prune the CSV."
+        )
+
     return values[None, :], names, dict(zip(names, values.tolist()))
 
 

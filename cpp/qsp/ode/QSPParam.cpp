@@ -472,7 +472,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.k_M1_pol",
     "Param.QSP.init_value.Parameter.IL10_50",
     "Param.QSP.init_value.Parameter.IL12_50",
-    "Param.QSP.init_value.Parameter.IFNg_50",
+    "Param.QSP.init_value.Parameter.k_IFNg_response",
     "Param.QSP.init_value.Parameter.k_M1_phago",
     "Param.QSP.init_value.Parameter.vol_Mcell",
     "Param.QSP.init_value.Parameter.kon_CD47_SIRPa",
@@ -510,6 +510,8 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.TGFb_50_col_sec",
     "Param.QSP.init_value.Parameter.k_col_deg",
     "Param.QSP.init_value.Parameter.k_MMP_M2",
+    "Param.QSP.init_value.Parameter.phi_cross_50",
+    "Param.QSP.init_value.Parameter.f_nascent",
     "Param.QSP.init_value.Parameter.rho_collagen",
     "Param.QSP.init_value.Parameter.phi_collagen",
     "Param.QSP.init_value.Parameter.k_qpsc_death",
@@ -593,7 +595,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.Cy_50_Treg",
 };
 
-QSPParam::QSPParam() :_param(581, 0) {}
+QSPParam::QSPParam() :_param(583, 0) {}
 
 double QSPParam::getVal(int n) const { return _param[n]; }
 
@@ -601,7 +603,7 @@ void QSPParam::_readParameters(const std::string& filename){
     namespace pt = boost::property_tree;
     pt::ptree tree;
     pt::read_xml(filename, tree, pt::xml_parser::trim_whitespace);
-    for (int i = 0; i < 581; i++){
+    for (int i = 0; i < 583; i++){
         try { _param[i] = tree.get<double>(_xml_paths[i]); }
         catch (const pt::ptree_bad_path&) {
             std::cerr << "WARNING: QSP param not found: "
@@ -611,7 +613,7 @@ void QSPParam::_readParameters(const std::string& filename){
 }
 
 void QSPParam::printParam(void) const {
-    for (int i = 0; i < 581; i++)
+    for (int i = 0; i < 583; i++)
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 
