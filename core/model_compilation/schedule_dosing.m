@@ -62,9 +62,9 @@ addParameter(in,'GVAX_schedule',[14,21,6]); % Prime at day 14, boost every 21 da
 % Cyclophosphamide (low-dose for Treg depletion). Both names are accepted
 % so scenario YAMLs can use the unambiguous 'cyclophosphamide_*' form
 % (matching the drug name in drug_metadata.yaml / the C++ side).
-addParameter(in,'Cy_dose',200); % 200 mg/m2 (typical low-dose for Treg depletion)
+addParameter(in,'Cy_dose',380); % mg (final dose, already BSA-multiplied — e.g. 200 mg/m² × 1.9 m² BSA)
 addParameter(in,'Cy_schedule',[13,21,6]); % Day 13 (1 day before GVAX), every 21 days, 6 doses
-addParameter(in,'cyclophosphamide_dose',200);  % alias for Cy_dose
+addParameter(in,'cyclophosphamide_dose',380);  % alias for Cy_dose
 addParameter(in,'cyclophosphamide_schedule',[13,21,6]);  % alias for Cy_schedule
 % Patient Weight
 addParameter(in,'patientWeight',80);
@@ -270,8 +270,11 @@ doseObj_GVAX.TimeUnits = 'day';
 doseObj_GVAX.RepeatCount = schedule_GVAX(3);
 doseObj_GVAX.Active = true;
 
-% Cyclophosphamide (low-dose for Treg depletion)
-doseObj_Cy = sbiodose('Cy','Amount',dose_Cy*patient_BSA,'AmountUnits','milligram','TargetName','V_C.Cy');
+% Cyclophosphamide (low-dose for Treg depletion). dose_Cy is the final
+% dose in mg — scenario YAMLs already pre-multiply by BSA (see
+% drug_metadata.yaml, dose_basis: direct). Do not multiply by patient_BSA
+% again here or the infusion is ~2× too large.
+doseObj_Cy = sbiodose('Cy','Amount',dose_Cy,'AmountUnits','milligram','TargetName','V_C.Cy');
 doseObj_Cy.StartTime = schedule_Cy(1);
 doseObj_Cy.Interval = schedule_Cy(2);
 doseObj_Cy.TimeUnits = 'day';
