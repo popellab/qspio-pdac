@@ -52,7 +52,6 @@ class TestEvolveTodiagnosisPrereqs:
         assert HELPER_SCRIPT.exists()
 
 
-@pytest.mark.matlab
 class TestEvolveTodiagnosisScale:
     """Verify initialization density and evolution are self-consistent.
 
