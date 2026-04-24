@@ -1955,6 +1955,14 @@
     "units": "milliliter/(cell*day)",
     "description": "M2 macrophage MMP-mediated collagen degradation"
   },
+  "phi_cross_50": {
+    "units": "dimensionless",
+    "description": "Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield)"
+  },
+  "f_nascent": {
+    "units": "dimensionless",
+    "description": "Fraction of collagen susceptible to M2 MMP degradation (non-crosslinked)"
+  },
   "rho_collagen": {
     "units": "gram/milliliter",
     "description": "Collagen packing density (material constant)"

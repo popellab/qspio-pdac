@@ -98,6 +98,13 @@ p.UserData.Source = params.TGFb_50.Notes;
 p = addparameter(model, 'TGFb_50_Teff', params.TGFb_50_Teff.Value, 'ValueUnits', params.TGFb_50_Teff.Units, 'Notes', 'Half-Maximal TGFb level for CD8 T cell inhibition ');
 p.UserData.Source = params.TGFb_50_Teff.Notes;
     p.UserData.derivedFrom = params.TGFb_50_Teff.derivedFrom;
+% Bioactive fraction scalar: scales every total-TGFb secretion rate into the
+% bioactive pool represented by V_T.TGFb. Lets the EC50 family (calibrated
+% against bioactive recombinant TGFb) act consistently on the V_T.TGFb
+% species without renaming or splitting.
+p = addparameter(model, 'f_active_TGFb', params.f_active_TGFb.Value, 'ValueUnits', params.f_active_TGFb.Units, 'Notes', 'Bioactive fraction of secreted TGFb');
+p.UserData.Source = params.f_active_TGFb.Notes;
+    p.UserData.derivedFrom = params.f_active_TGFb.derivedFrom;
 
 %% Rules — Activation generations
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
@@ -170,13 +177,21 @@ reaction = addreaction(model, 'V_T.IFNg -> null');
     set(reaction, 'ReactionRate', 'k_IFNg_deg*V_T.IFNg');
     set(reaction, 'Notes', 'IFNg degradation in tumor');
 
-% TGFb baseline production by cancer cells (drives towards TGFb_baseline)
+% V_T.TGFb represents the bioactive-equivalent TGFb pool. Every
+% secretion-rate parameter anchored to total-TGFb measurements (Ivanović
+% 2003, Liyanage 2002 via Yang 2013, Matsuo 2000, Bachem 1992) is scaled
+% by f_active_TGFb so the EC50 family (calibrated against bioactive
+% recombinant TGFb) acts on a physically consistent species.
+
+% TGFb baseline bioactive production by cancer cells (drives V_T.TGFb
+% toward f_active_TGFb * TGFb_baseline). TGFb_baseline is the literature
+% total; scaling by f_active converts to bioactive-equivalent baseline.
 reaction = addreaction(model, 'null -> V_T.TGFb');
-    set(reaction, 'ReactionRate', 'k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T');
-    set(reaction, 'Notes', 'TGFb secretion by PDAC cancer cells');
-% TGFb secretion by Tregs
+    set(reaction, 'ReactionRate', 'k_TGFb_deg*(f_active_TGFb*TGFb_baseline - V_T.TGFb)*V_T');
+    set(reaction, 'Notes', 'Bioactive TGFb baseline production by PDAC cancer cells (scaled by f_active_TGFb).');
+% TGFb secretion by Tregs (bioactive fraction of total Liyanage 2002 rate)
 reaction = addreaction(model, 'null -> V_T.TGFb');
-    set(reaction, 'ReactionRate', 'k_TGFb_Tsec*V_T.Treg');
-    set(reaction, 'Notes', 'TGFb secretion from Tregs in tumor');
+    set(reaction, 'ReactionRate', 'f_active_TGFb*k_TGFb_Tsec*V_T.Treg');
+    set(reaction, 'Notes', 'Bioactive TGFb secretion by Tregs in tumor (scaled by f_active_TGFb).');
 
 end
