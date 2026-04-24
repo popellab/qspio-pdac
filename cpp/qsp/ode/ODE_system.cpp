@@ -875,7 +875,6 @@ void ODE_system::setupVariables(void){
     _species_other = std::vector<realtype>(0, 0);
 }
 
-void ODE_system::update_y_other(void){ }
 void ODE_system::adjust_hybrid_variables(void){ }
 void ODE_system::setupEvents(void){
     _nevent = 2;
@@ -1632,14 +1631,6 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_H_MDSC = (1.0 - ((1.0 - AUX_VAR_H_NO)) * ((1.0 - AUX_VAR_H_ArgI_Teff)));
         return AUX_VAR_H_MDSC / 1;
     }
-    if (name == "syn_M_C.PDL1_total") {
-        realtype AUX_VAR_syn_M_C_PDL1_total = (_species_var[SP_syn_M_C_PDL1] / PARAM(P_syn_M_C)) + (_species_var[SP_syn_M_C_PD1_PDL1] / PARAM(P_syn_M_C)) + (_species_var[SP_syn_M_C_PDL1_aPDL1] / PARAM(P_syn_M_C)) + 2.0 * (_species_var[SP_syn_M_C_PDL1_aPDL1_PDL1] / PARAM(P_syn_M_C)) + (_species_var[SP_syn_M_C_PDL1_CD80] / PARAM(P_syn_M_C));
-        return AUX_VAR_syn_M_C_PDL1_total / 1;
-    }
-    if (name == "syn_M_C.PDL2_total") {
-        realtype AUX_VAR_syn_M_C_PDL2_total = (_species_var[SP_syn_M_C_PD1_PDL2] / PARAM(P_syn_M_C)) + (_species_var[SP_syn_M_C_PDL2] / PARAM(P_syn_M_C));
-        return AUX_VAR_syn_M_C_PDL2_total / 1;
-    }
     if (name == "H_SIRPa") {
         realtype AUX_VAR_H_SIRPa = std::pow((_species_var[SP_syn_M_C_CD47_SIRPa] / PARAM(P_syn_M_C)) / PARAM(P_SIRPa_50), PARAM(P_n_SIRPa)) / (std::pow((_species_var[SP_syn_M_C_CD47_SIRPa] / PARAM(P_syn_M_C)) / PARAM(P_SIRPa_50), PARAM(P_n_SIRPa)) + 1.0);
         return AUX_VAR_H_SIRPa / 1;
@@ -1887,8 +1878,6 @@ std::vector<std::string> ODE_system::getAssignmentRuleNames() {
         "H_ArgI_Teff",
         "H_ArgI_Treg",
         "H_MDSC",
-        "syn_M_C.PDL1_total",
-        "syn_M_C.PDL2_total",
         "H_SIRPa",
         "H_PD1_M",
         "H_Mac_C",
@@ -2324,6 +2313,17 @@ void ODE_system::eval_init_assignment(void){
     NV_DATA_S(_y)[SP_syn_M_C_CD47] = _species_var[SP_syn_M_C_CD47];
 
     // Evaluate assignment-rule species so _species_var is correct at step 0
+    realtype AUX_VAR_syn_M_C_PDL1_total = (_species_var[SP_syn_M_C_PDL1] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PD1_PDL1] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PDL1_aPDL1] / _class_parameter[P_syn_M_C]) + 2.0 * (_species_var[SP_syn_M_C_PDL1_aPDL1_PDL1] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PDL1_CD80] / _class_parameter[P_syn_M_C]);
+    _species_var[SP_syn_M_C_PDL1_total] = AUX_VAR_syn_M_C_PDL1_total * _class_parameter[P_syn_M_C];
+    NV_DATA_S(_y)[SP_syn_M_C_PDL1_total] = _species_var[SP_syn_M_C_PDL1_total];
+    realtype AUX_VAR_syn_M_C_PDL2_total = (_species_var[SP_syn_M_C_PD1_PDL2] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PDL2] / _class_parameter[P_syn_M_C]);
+    _species_var[SP_syn_M_C_PDL2_total] = AUX_VAR_syn_M_C_PDL2_total * _class_parameter[P_syn_M_C];
+    NV_DATA_S(_y)[SP_syn_M_C_PDL2_total] = _species_var[SP_syn_M_C_PDL2_total];
+}
+
+void ODE_system::update_y_other(void){
+
+    // Re-evaluate assignment-rule species after save_y() overwrote them
     realtype AUX_VAR_syn_M_C_PDL1_total = (_species_var[SP_syn_M_C_PDL1] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PD1_PDL1] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PDL1_aPDL1] / _class_parameter[P_syn_M_C]) + 2.0 * (_species_var[SP_syn_M_C_PDL1_aPDL1_PDL1] / _class_parameter[P_syn_M_C]) + (_species_var[SP_syn_M_C_PDL1_CD80] / _class_parameter[P_syn_M_C]);
     _species_var[SP_syn_M_C_PDL1_total] = AUX_VAR_syn_M_C_PDL1_total * _class_parameter[P_syn_M_C];
     NV_DATA_S(_y)[SP_syn_M_C_PDL1_total] = _species_var[SP_syn_M_C_PDL1_total];

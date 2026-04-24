@@ -15,14 +15,11 @@ CPP_PARAM_XML := resources/cpp/param_all.xml
 CPP_SIM_DIR   := cpp/sim
 CPP_BUILD_DIR := $(CPP_SIM_DIR)/build
 
-# Sibling SPQSP_PDAC checkout (only used by legacy cpp-equivalence target).
-SPQSP        ?= $(HOME)/Projects/SPQSP_PDAC
-
 .PHONY: help refresh-all refresh-model-artifacts \
         model-structure audit test-fast test-slow \
         check-priors-sync check-cpp-sync check-submodel-sync \
         refresh-submodel-priors validate-cal-targets \
-        export-sbml refresh-cpp cpp-equivalence hpc-status \
+        export-sbml refresh-cpp parity hpc-status \
         sim-cache-sentinel
 
 help:
@@ -48,13 +45,11 @@ help:
 	@echo "    make export-sbml              -- regenerate PDAC_model.sbml (MATLAB) in this repo"
 	@echo "    make refresh-cpp              -- SBML+codegen+param XML+build (in-repo cpp/)"
 	@echo "    make check-cpp-sync           -- verify priors CSV <-> cpp XML <-> species_units.json"
-	@echo "    make cpp-equivalence          -- pytest MATLAB-vs-C++ ODE equivalence (needs \$$SPQSP)"
+	@echo "    make parity                   -- 365-day MATLAB <-> C++ trajectory parity (needs MATLAB)"
 	@echo "    make hpc-status               -- list repos/branches HPC points at, flag drift"
 	@echo
 	@echo "  Utility"
 	@echo "    make sim-cache-sentinel       -- list SBI pools"
-	@echo
-	@echo "SPQSP = $(SPQSP)"
 
 # ---------------- Orchestrators ----------------
 
@@ -63,7 +58,7 @@ refresh-model-artifacts: check-priors-sync model-structure audit test-fast
 	@echo "== Python-side refresh complete =="
 
 refresh-all: refresh-model-artifacts check-submodel-sync validate-cal-targets \
-             refresh-cpp check-cpp-sync cpp-equivalence hpc-status
+             refresh-cpp check-cpp-sync hpc-status
 	@echo
 	@echo "=============================================================="
 	@echo "== FULL REFRESH COMPLETE =="
@@ -154,13 +149,8 @@ refresh-cpp: export-sbml
 check-cpp-sync:
 	$(PYTEST) tests/test_cpp_xml_sync.py -q
 
-cpp-equivalence:
-	@if [ ! -d "$(SPQSP)" ]; then echo "SPQSP_PDAC not at $(SPQSP)"; exit 1; fi
-	@# PDAC_BUILD_DIR makes the test's MATLAB side read .m modules from THIS
-	@# worktree, matching the branch whose SBML was exported. Without it the
-	@# test silently compares main-branch MATLAB to worktree C++ (seen
-	@# 2026-04-21: spurious 5.8× Fix-2 cap divergence).
-	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PYTEST) PDAC/sim/tests/test_ode_vs_matlab.py -v --run-matlab
+parity:
+	$(PYTEST) tests/test_cpp_matlab_parity.py -v -m slow
 
 hpc-status:
 	@$(PY) scripts/hpc_status.py
