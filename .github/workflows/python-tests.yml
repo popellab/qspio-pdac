@@ -44,6 +44,21 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
+    # Skip the calibration-target schema/provenance validator when neither
+    # the targets nor the test/deps have changed — it's ~1 min on ~150
+    # YAMLs and is entirely deterministic given fixed inputs. PRs that
+    # don't touch these paths get the speedup; merges to main always run
+    # the full suite (path filter is per-PR-diff vs main).
+    - name: Detect changed paths
+      id: changed
+      uses: dorny/paths-filter@v3
+      with:
+        filters: |
+          cal_targets:
+            - 'calibration_targets/**'
+            - 'tests/scenarios/test_calibration_targets.py'
+            - 'requirements.txt'
+
     # sundials + yaml-cpp are FetchContent'd by cpp/sim/CMakeLists.txt, but
     # Boost.Serialization (used by CVODEBase for state save/restore) is a
     # system dep.
@@ -64,4 +79,10 @@ jobs:
     # default to the C++ backend via QUAL_TESTS_BACKEND=cpp.
     - name: Run Python tests
       run: |
-        pytest tests/ -v --tb=short
+        # Skip calibration-target validator if no target/dep changes this PR
+        IGNORE=""
+        if [ "${{ steps.changed.outputs.cal_targets }}" != "true" ]; then
+          IGNORE="--ignore=tests/scenarios/test_calibration_targets.py"
+          echo "::notice::Skipping test_calibration_targets.py (no changes to calibration_targets/, the validator, or requirements.txt)"
+        fi
+        pytest tests/ -v --tb=short $IGNORE
