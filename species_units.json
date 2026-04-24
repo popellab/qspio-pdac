@@ -1663,6 +1663,10 @@
     "units": "nanomolarity",
     "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
   },
+  "f_active_TGFb": {
+    "units": "dimensionless",
+    "description": "Bioactive fraction of secreted TGFb"
+  },
   "N_aT": {
     "units": "dimensionless",
     "description": "Number of Activated CD8+ T Cell Generations (see Rules)"
@@ -1994,10 +1998,6 @@
   "phi_col_ref": {
     "units": "dimensionless",
     "description": "Collagen volume fraction in normal pancreas (reference)"
-  },
-  "phi_cross_50": {
-    "units": "dimensionless",
-    "description": "Collagen volume fraction at 50% MMP-susceptibility (crosslinking EC50)"
   },
   "d_crit_T": {
     "units": "micrometer",

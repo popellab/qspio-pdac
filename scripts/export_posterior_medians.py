@@ -4,9 +4,9 @@
 Skips the write when the on-disk file's ``_meta.source_hash`` already matches
 the freshly-computed value. ``source_hash`` is a deterministic fingerprint of
 the submodel cache content, so a match means nothing substantive changed and
-the only diff would be the ``_meta.generated_at`` timestamp. Bumping that
-timestamp every invocation thrashes the slow_test_hash receipt and breaks CI
-verification, so we avoid unnecessary writes.
+the only diff would be the ``_meta.generated_at`` timestamp. Writing
+unconditionally would produce a spurious file-modified diff on every run, so
+we avoid unnecessary writes.
 """
 
 import json

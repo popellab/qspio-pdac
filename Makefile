@@ -127,7 +127,7 @@ PDAC_model.sbml: $(MATLAB_MODEL) $(wildcard core/modules/*.m) parameters/paramet
 QSP_CODEGEN    := .venv/bin/qsp-codegen
 QSP_REFRESH_XML := .venv/bin/qsp-refresh-param-xml
 
-refresh-cpp: export-sbml
+refresh-cpp: export-sbml model-structure
 	@# SBML lives in pdac-build (producer); qsp-codegen reads it from here
 	@# and writes generated C++ into the in-repo $(CPP_ODE_DIR). qsp-codegen
 	@# is a pinned sibling tool (pip install -e if editing).

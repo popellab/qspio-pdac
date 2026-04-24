@@ -2731,6 +2731,12 @@
       "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
     },
     {
+      "name": "f_active_TGFb",
+      "value": 0.1,
+      "units": "dimensionless",
+      "description": "Bioactive fraction of secreted TGFb"
+    },
+    {
       "name": "N_aT",
       "value": 1,
       "units": "dimensionless",
@@ -6379,10 +6385,11 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T",
+      "rate_law": "k_TGFb_deg*(f_active_TGFb*TGFb_baseline - V_T.TGFb)*V_T",
       "parameters": [
         "k_TGFb_deg",
-        "TGFb_baseline"
+        "TGFb_baseline",
+        "f_active_TGFb"
       ]
     },
     {
@@ -6391,9 +6398,10 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_Tsec*V_T.Treg",
+      "rate_law": "f_active_TGFb*k_TGFb_Tsec*V_T.Treg",
       "parameters": [
-        "k_TGFb_Tsec"
+        "k_TGFb_Tsec",
+        "f_active_TGFb"
       ]
     },
     {
@@ -6610,8 +6618,9 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_Msec*V_T.Mac_M2",
+      "rate_law": "f_active_TGFb*k_TGFb_Msec*V_T.Mac_M2",
       "parameters": [
+        "f_active_TGFb",
         "k_TGFb_Msec"
       ]
     },
@@ -6645,7 +6654,7 @@
       "products": [
         "V_T.Mac_M2"
       ],
-      "rate_law": "k_M2_pol*V_T.Mac_M1*(1 - (1-V_T.TGFb/(V_T.TGFb+TGFb_50))*(1-V_T.IL10/(V_T.IL10+IL10_50))*(1-H_IL6_M2))",
+      "rate_law": "k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)/3",
       "parameters": [
         "TGFb_50",
         "k_M2_pol",
@@ -6887,8 +6896,9 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_sec_myCAF*V_T.myCAF",
+      "rate_law": "f_active_TGFb*k_TGFb_sec_myCAF*V_T.myCAF",
       "parameters": [
+        "f_active_TGFb",
         "k_TGFb_sec_myCAF"
       ]
     },
