@@ -945,10 +945,11 @@ HILL_AUDIT: dict[str, dict] = {
                         "axis": "ECM -> T cell motility inhibition"},
     "H_stiff_Texh":    {"cat": "graded", "n": 1,
                         "axis": "ECM -> T cell exhaustion"},
-    # --- MDSC axes (constitutively saturated — chronic MDSC metabolism) ---
-    "H_NO":           {"cat": "constitutive_pdac", "n": 1,
+    # --- MDSC axes (graded — EC50s deliberately tuned for the sensitive
+    # range at PDAC baseline; see parameters_PDAC.m NO_50_Teff notes) ---
+    "H_NO":           {"cat": "graded", "n": 1,
                         "axis": "NO -> T cell dysfunction"},
-    "H_ArgI_Teff":    {"cat": "constitutive_pdac", "n": 1,
+    "H_ArgI_Teff":    {"cat": "graded", "n": 1,
                         "axis": "Arginase I -> T cell suppression"},
     # --- APC maturation ---
     "H_DAMP":         {"cat": "switch_high", "n": 1,
@@ -968,9 +969,12 @@ HILL_AUDIT: dict[str, dict] = {
 # category asserts saturation, not graded responsiveness.
 
 # Known issues: xfail entries for axes that fail their category check at
-# posterior medians. TGFb / IL-10 / IL-6 / CCL5 / MDSC-metabolic saturations
-# are no longer xfailed — they have moved to the constitutive_pdac category,
-# which expects saturation and tests for it positively.
+# posterior medians. TGFb saturations are no longer xfailed — they have
+# moved to the constitutive_pdac category, which expects saturation and
+# tests for it positively. MDSC NO/Arg-I remain graded (their EC50s are
+# tuned for the sensitive range at PDAC baseline); recategorizing them
+# as saturated in 2cb274f contradicted the parameter-tuning intent in
+# parameters_PDAC.m:1147.
 _XFAIL_REASONS: dict[str, str] = {}
 
 
