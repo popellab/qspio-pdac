@@ -59,9 +59,13 @@ addParameter(in,'aCD47_schedule',[0,7,57]);
 % GVAX
 addParameter(in,'GVAX_dose',5e8); % 5e8 cells per vaccination (typical clinical dose)
 addParameter(in,'GVAX_schedule',[14,21,6]); % Prime at day 14, boost every 21 days, 6 total doses
-% Cyclophosphamide (low-dose for Treg depletion)
+% Cyclophosphamide (low-dose for Treg depletion). Both names are accepted
+% so scenario YAMLs can use the unambiguous 'cyclophosphamide_*' form
+% (matching the drug name in drug_metadata.yaml / the C++ side).
 addParameter(in,'Cy_dose',200); % 200 mg/m2 (typical low-dose for Treg depletion)
 addParameter(in,'Cy_schedule',[13,21,6]); % Day 13 (1 day before GVAX), every 21 days, 6 doses
+addParameter(in,'cyclophosphamide_dose',200);  % alias for Cy_dose
+addParameter(in,'cyclophosphamide_schedule',[13,21,6]);  % alias for Cy_schedule
 % Patient Weight
 addParameter(in,'patientWeight',80);
 % Patient Body Surface area
@@ -101,9 +105,21 @@ schedule_aCD47 = in.Results.aCD47_schedule;
 % GVAX
 dose_GVAX = in.Results.GVAX_dose;
 schedule_GVAX = in.Results.GVAX_schedule;
-% Cyclophosphamide
-dose_Cy = in.Results.Cy_dose;
-schedule_Cy = in.Results.Cy_schedule;
+% Cyclophosphamide — prefer the explicit cyclophosphamide_* name if the
+% caller provided it (scenario YAMLs use this form), otherwise fall back
+% to the legacy Cy_* name. `UsingDefaults` lists any parameter left at
+% its default so this check distinguishes "caller set cyclophosphamide"
+% from "caller set Cy".
+if any(strcmp(in.UsingDefaults, 'cyclophosphamide_dose'))
+    dose_Cy = in.Results.Cy_dose;
+else
+    dose_Cy = in.Results.cyclophosphamide_dose;
+end
+if any(strcmp(in.UsingDefaults, 'cyclophosphamide_schedule'))
+    schedule_Cy = in.Results.Cy_schedule;
+else
+    schedule_Cy = in.Results.cyclophosphamide_schedule;
+end
 % Patient Weight
 patient_weight = in.Results.patientWeight;
 % Patient BSA
