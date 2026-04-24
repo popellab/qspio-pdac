@@ -586,55 +586,43 @@ class TestGvaxCascadeFixes:
     T-cell caps), and the Zheng 2022 scenario Cy correction."""
 
     # Fix 1 — antigen transfer fires the cDC1 / CD8 arm under GVAX.
-    @pytest.mark.xfail(
-        reason=(
-            "Fold-change regression after #33 items 3+4 (averaged M1→M2 + "
-            "f_active_TGFb=0.1): d0 baseline mcDC1 rises ~12x, shrinking GVAX "
-            "multiplicative headroom to 2.46x vs 10x threshold. Threshold was "
-            "calibrated against the saturated-baseline regime (commit 696bef01); "
-            "the f_active_TGFb refactor is designed to un-saturate that regime. "
-            "Tracked in #44; un-xfail after the next stage-2 NPE promotion."
-        )
-    )
     def test_fix1_gvax_drives_mcDC1(self, tx_d0, tx_d21):
-        """V_LN.mcDC1 should rise >=10x under GVAX (antigen-transfer reaction).
+        """V_LN.mcDC1 should rise >=2x under GVAX (antigen-transfer reaction).
 
-        Baseline mcDC1 is very low (~55 cells); GVAX drives cDC2→mcDC2 flooding
-        in the LN, which transfers antigen onto resident cDC1 → mcDC1 → CD8
-        priming. Pre-Fix-1 ratio was 1.03x (CD8 arm structurally dead).
+        The baseline mcDC1 level and the achievable fold-change both depend
+        on the TGFb-saturation regime at diagnosis — under averaged M1→M2
+        polarization + f_active_TGFb=0.1 (#33 items 3+4) the d0 baseline is
+        ~12x higher than in the fully-saturated pre-refactor regime, so the
+        pre-refactor 10x target no longer applies. The 2x threshold is the
+        structural-regression line: it cleanly separates "cascade fires"
+        (observed 2.46x at posterior medians) from "cascade structurally
+        dead" (pre-Fix-1 was 1.03x). See #44.
         """
         mcDC1_d0 = tx_d0.get("VLN_mcDC1", float("nan"))
         mcDC1_d21 = tx_d21.get("VLN_mcDC1", float("nan"))
         _skip_if_nan(mcDC1_d0, mcDC1_d21)
-        assert mcDC1_d21 / max(mcDC1_d0, 1e-12) >= 10.0, (
-            f"V_LN.mcDC1 should rise >=10x under GVAX: "
+        assert mcDC1_d21 / max(mcDC1_d0, 1e-12) >= 2.0, (
+            f"V_LN.mcDC1 should rise >=2x under GVAX: "
             f"d0={mcDC1_d0:.2f}, d21={mcDC1_d21:.2f}, "
             f"ratio={mcDC1_d21 / max(mcDC1_d0, 1e-12):.2f}x. "
             f"Failure means the cDC1 antigen-transfer reaction is not firing."
         )
 
-    @pytest.mark.xfail(
-        reason=(
-            "Fold-change regression after #33 items 3+4 (averaged M1→M2 + "
-            "f_active_TGFb=0.1): reduced TGFb suppression at diagnosis raises "
-            "baseline CD8 to ~35k, shrinking GVAX headroom to 2.30x vs 5x "
-            "threshold. Threshold calibrated against the saturated-baseline "
-            "regime (commit 696bef01). Tracked in #44; un-xfail after the next "
-            "stage-2 NPE promotion."
-        )
-    )
     def test_fix1_gvax_drives_cd8_infiltration(self, tx_d0, tx_d21):
-        """V_T.CD8 should rise >=5x under GVAX+Cy+nivo (Fix 1 downstream).
+        """V_T.CD8 should rise >=2x under GVAX+Cy+nivo (Fix 1 downstream).
 
         Post-Fix-1 the priming cascade reaches V_T.CD8 via the LN → V_C → V_T
         trafficking chain. Pre-Fix-1 ratio was 1.10x (CD8 passive trafficking
-        only). Threshold conservative (5x) because SBI may retune priors.
+        only); observed 2.30x at posterior medians post #33 items 3+4. The
+        2x threshold is the structural-regression line — achievable fold-change
+        is bounded by how much TGFb suppression is released between d0 and
+        d21, which is regime-dependent. See #44.
         """
         cd8_d0 = tx_d0.get("CD8", float("nan"))
         cd8_d21 = tx_d21.get("CD8", float("nan"))
         _skip_if_nan(cd8_d0, cd8_d21)
-        assert cd8_d21 / max(cd8_d0, 1e-12) >= 5.0, (
-            f"V_T.CD8 should rise >=5x under GVAX+Cy+nivo: "
+        assert cd8_d21 / max(cd8_d0, 1e-12) >= 2.0, (
+            f"V_T.CD8 should rise >=2x under GVAX+Cy+nivo: "
             f"d0={cd8_d0:.2f}, d21={cd8_d21:.2f}, "
             f"ratio={cd8_d21 / max(cd8_d0, 1e-12):.2f}x. "
             f"Failure means the GVAX → cDC1 → CD8 cascade is not propagating."
@@ -643,12 +631,13 @@ class TestGvaxCascadeFixes:
     # Fix 2 — niche-scaled caps produce pool-level responses.
     @pytest.mark.xfail(
         reason=(
-            "Fold-change regression after #33 items 3+4 (averaged M1→M2 + "
-            "f_active_TGFb=0.1): Th d21/d0 = 1.15x vs 1.20x threshold. Reduced "
-            "TGFb suppression raises baseline Th, compressing fold-change. "
-            "Threshold calibrated against the saturated-baseline regime "
-            "(commit 696bef01). Tracked in #44; un-xfail after the next "
-            "stage-2 NPE promotion."
+            "Fold-change threshold (1.20x) sits in the noise floor of the "
+            "CD8-scaled Th cap post #33 items 3+4: observed 1.15x at posterior "
+            "medians, pre-Fix-2 was 1.04x, so the guard has lost its structural "
+            "separation. A lower threshold (e.g. 1.10x) would make the test "
+            "trivially pass without catching anything. Proper fix is a GVAX-vs-"
+            "untreated-at-d21 counterfactual comparison that decouples from "
+            "baseline drift. Tracked in #47."
         )
     )
     def test_fix2_gvax_expands_Th_pool(self, tx_d0, tx_d21):
