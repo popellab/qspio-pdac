@@ -3169,6 +3169,18 @@
       "description": "M2 macrophage MMP-mediated collagen degradation"
     },
     {
+      "name": "phi_cross_50",
+      "value": 0.03,
+      "units": "dimensionless",
+      "description": "Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield)"
+    },
+    {
+      "name": "f_nascent",
+      "value": 1,
+      "units": "dimensionless",
+      "description": "Fraction of collagen susceptible to M2 MMP degradation (non-crosslinked)"
+    },
+    {
       "name": "rho_collagen",
       "value": 0.025,
       "units": "gram/milliliter",
@@ -7135,10 +7147,11 @@
         "V_T.collagen"
       ],
       "products": [],
-      "rate_law": "(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T) * V_T.collagen",
+      "rate_law": "(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T * f_nascent) * V_T.collagen",
       "parameters": [
         "k_col_deg",
-        "k_MMP_M2"
+        "k_MMP_M2",
+        "f_nascent"
       ]
     },
     {
