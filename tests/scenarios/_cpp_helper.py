@@ -36,19 +36,12 @@ import pyarrow.parquet as pq
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _resolve_stage2_dir() -> Path:
-    """Return the stage-2 snapshot dir. Worktrees don't have figures/ on disk."""
-    local = REPO_ROOT / "figures/sbi_stage2_current"
-    if local.exists():
-        return local
-    fallback = Path.home() / "Projects/pdac-build/figures/sbi_stage2_current"
-    if fallback.exists():
-        return fallback
-    raise FileNotFoundError(
-        "No stage-2 promoted run found. Expected one of:\n"
-        f"  {local}\n  {fallback}\n"
-        "Run scripts/promote_sbi_stage2.py first, or skip C++ tests."
-    )
+# Historical note: this fixture used to read a stage-2 promotion's
+# run_config.json for things like cpp_binary_path/cpp_template_xml. After the
+# in-repo C++ port (driver + resources landed under cpp/ and resources/cpp/),
+# every consumed key is either overridden by _run_cfg below or has a default,
+# so the stage-2 dependency was vestigial — removed so CI and fresh worktrees
+# (which don't have a promoted symlink) can run the C++ qual fixture.
 
 
 # V_T species → bare key (matches MATLAB helper's `strrep(name, 'V_T.', '')`)
@@ -115,22 +108,31 @@ def _priors_csv() -> Path:
 
 
 def _run_cfg() -> dict:
-    """Merge run_config.json with in-repo C++ resources.
+    """Return the C++ fixture config.
 
-    The three config-file paths (``param_all.xml``, ``drug_metadata.yaml``,
-    ``healthy_state.yaml``) live under ``resources/cpp/`` in this repo;
-    the promoted stage-2 run still supplies the ``qsp_sim`` binary path
-    and ``model_version``.
+    All four paths are repo-local: the three resource files live under
+    ``resources/cpp/`` and the binary is built by ``make refresh-cpp``
+    (or the CI workflow) into ``cpp/sim/build/qsp_sim``. Consumers treat
+    a missing binary as a pytest skip via ``_require_qsp_sim``.
     """
-    cfg = dict(json.loads((_resolve_stage2_dir() / "run_config.json").read_text()))
     res = REPO_ROOT / "resources/cpp"
-    cfg["cpp_template_xml"] = str(res / "param_all.xml")
-    cfg["cpp_drug_metadata_yaml"] = str(res / "drug_metadata.yaml")
-    cfg["cpp_healthy_state_yaml"] = str(res / "healthy_state.yaml")
-    local_bin = REPO_ROOT / "cpp/sim/build/qsp_sim"
-    if local_bin.exists():
-        cfg["cpp_binary_path"] = str(local_bin)
-    return cfg
+    return {
+        "cpp_binary_path": str(REPO_ROOT / "cpp/sim/build/qsp_sim"),
+        "cpp_template_xml": str(res / "param_all.xml"),
+        "cpp_drug_metadata_yaml": str(res / "drug_metadata.yaml"),
+        "cpp_healthy_state_yaml": str(res / "healthy_state.yaml"),
+    }
+
+
+def _require_qsp_sim() -> None:
+    """Skip the current test if the qsp_sim binary hasn't been built."""
+    binary = Path(_run_cfg()["cpp_binary_path"])
+    if not binary.exists():
+        import pytest
+        pytest.skip(
+            f"qsp_sim binary not built at {binary}. "
+            "Run `make refresh-cpp` (or the CI build step) first."
+        )
 
 
 @lru_cache(maxsize=1)
@@ -265,6 +267,7 @@ def build_sim_outputs(*, include_treatment: bool = True) -> dict:
     MATLAB helper: nested sections for `base`, `prog_dN`, `tx_dN`, plus
     flat scalars for `vol_cell_mL` and `evolve_success`.
     """
+    _require_qsp_sim()
     _, _, param_map = _median_theta()
     D_cell_um = param_map.get("D_cell")
     if D_cell_um is None:
@@ -369,6 +372,7 @@ def build_evolve_outputs() -> dict:
     from qsp_hpc.cpp.runner import CppRunner
     import yaml
 
+    _require_qsp_sim()
     out: dict = {}
     cfg = _run_cfg()
 
