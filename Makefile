@@ -9,14 +9,17 @@ EXPORT_MODEL := .venv/bin/qsp-export-model
 MATLAB_MODEL := scripts/immune_oncology_model_PDAC.m
 STRUCTURE    := model_structure.json
 
-# Sibling SPQSP_PDAC checkout. Override: `make refresh-cpp SPQSP=/path/to/SPQSP_PDAC`
-SPQSP        ?= $(HOME)/Projects/SPQSP_PDAC
+# In-repo C++ layout (port from SPQSP_PDAC, see notes/calibration/cpp_qual_slow_tests_handoff.md).
+CPP_ODE_DIR   := cpp/qsp/ode
+CPP_PARAM_XML := resources/cpp/param_all.xml
+CPP_SIM_DIR   := cpp/sim
+CPP_BUILD_DIR := $(CPP_SIM_DIR)/build
 
 .PHONY: help refresh-all refresh-model-artifacts \
         model-structure audit test-fast test-slow \
-        check-priors-sync check-submodel-sync \
+        check-priors-sync check-cpp-sync check-submodel-sync \
         refresh-submodel-priors validate-cal-targets \
-        export-sbml refresh-cpp cpp-equivalence hpc-status \
+        export-sbml refresh-cpp parity hpc-status \
         sim-cache-sentinel
 
 help:
@@ -40,14 +43,13 @@ help:
 	@echo
 	@echo "  Layer 3 (C++ / HPC)"
 	@echo "    make export-sbml              -- regenerate PDAC_model.sbml (MATLAB) in this repo"
-	@echo "    make refresh-cpp              -- SBML+codegen+param XML+build (in \$$SPQSP)"
-	@echo "    make cpp-equivalence          -- pytest MATLAB-vs-C++ ODE equivalence"
+	@echo "    make refresh-cpp              -- SBML+codegen+param XML+build (in-repo cpp/)"
+	@echo "    make check-cpp-sync           -- verify priors CSV <-> cpp XML <-> species_units.json"
+	@echo "    make parity                   -- 365-day MATLAB <-> C++ trajectory parity (needs MATLAB)"
 	@echo "    make hpc-status               -- list repos/branches HPC points at, flag drift"
 	@echo
 	@echo "  Utility"
 	@echo "    make sim-cache-sentinel       -- list SBI pools"
-	@echo
-	@echo "SPQSP = $(SPQSP)"
 
 # ---------------- Orchestrators ----------------
 
@@ -56,16 +58,17 @@ refresh-model-artifacts: check-priors-sync model-structure audit test-fast
 	@echo "== Python-side refresh complete =="
 
 refresh-all: refresh-model-artifacts check-submodel-sync validate-cal-targets \
-             refresh-cpp cpp-equivalence hpc-status
+             refresh-cpp check-cpp-sync hpc-status
 	@echo
 	@echo "=============================================================="
 	@echo "== FULL REFRESH COMPLETE =="
 	@echo "=============================================================="
 	@echo "Reminders before running Stage-2 SBI:"
 	@echo "  1. If you changed core/modules/*.m, commit+push pdac-build."
-	@echo "  2. If refresh-cpp regenerated SBML or C++: commit+push in"
-	@echo "     \$$SPQSP. ensure_cpp_binary() on HPC pulls the configured"
-	@echo "     branch, so unpushed commits are invisible to the cluster."
+	@echo "  2. If refresh-cpp regenerated SBML or C++: commit+push pdac-build"
+	@echo "     (generated files under cpp/qsp/ode/ + resources/cpp/param_all.xml)."
+	@echo "     ensure_cpp_binary() on HPC pulls the configured branch, so"
+	@echo "     unpushed commits are invisible to the cluster."
 	@echo "  3. Verify make hpc-status shows no FAILs."
 	@echo "  4. If new params were added: consider make refresh-submodel-priors"
 	@echo "     (skipped above — it runs MCMC and takes hours)."
@@ -121,40 +124,33 @@ PDAC_model.sbml: $(MATLAB_MODEL) $(wildcard core/modules/*.m) parameters/paramet
 	matlab -batch "run('scripts/export_sbml.m')"
 	@echo ">> PDAC_model.sbml refreshed."
 
-SPQSP_ODE_DIR  := $(SPQSP)/PDAC/qsp/ode
-SPQSP_PARAM_XML := $(SPQSP)/PDAC/sim/resource/param_all.xml
-SPQSP_PARAM_TEST_XML := $(SPQSP)/PDAC/sim/resource/param_all_test.xml
 QSP_CODEGEN    := .venv/bin/qsp-codegen
 QSP_REFRESH_XML := .venv/bin/qsp-refresh-param-xml
 
-refresh-cpp: export-sbml
-	@if [ ! -d "$(SPQSP)" ]; then \
-	  echo "SPQSP_PDAC checkout not found at $(SPQSP). Override: make refresh-cpp SPQSP=/path"; \
-	  exit 1; \
-	fi
+refresh-cpp: export-sbml model-structure
 	@# SBML lives in pdac-build (producer); qsp-codegen reads it from here
-	@# and writes generated C++ into SPQSP's ode/ dir. No SBML copy into
-	@# SPQSP. qsp-codegen is a pinned sibling tool (pip install -e if editing).
-	@echo ">> qsp-codegen: $(CURDIR)/PDAC_model.sbml -> $(SPQSP_ODE_DIR) ..."
-	$(QSP_CODEGEN) --sbml $(CURDIR)/PDAC_model.sbml --out-dir $(SPQSP_ODE_DIR)
-	@echo ">> qsp-refresh-param-xml: $(SPQSP_ODE_DIR)/qsp_params_xml_snippet.xml -> param_all{,_test}.xml ..."
+	@# and writes generated C++ into the in-repo $(CPP_ODE_DIR). qsp-codegen
+	@# is a pinned sibling tool (pip install -e if editing).
+	@echo ">> qsp-codegen: $(CURDIR)/PDAC_model.sbml -> $(CPP_ODE_DIR) ..."
+	$(QSP_CODEGEN) --sbml $(CURDIR)/PDAC_model.sbml --out-dir $(CPP_ODE_DIR)
+	@echo ">> qsp-refresh-param-xml: $(CPP_ODE_DIR)/qsp_params_xml_snippet.xml -> $(CPP_PARAM_XML) ..."
 	$(QSP_REFRESH_XML) \
-	    --snippet $(SPQSP_ODE_DIR)/qsp_params_xml_snippet.xml \
-	    --xml $(SPQSP_PARAM_XML) \
-	    --xml $(SPQSP_PARAM_TEST_XML)
-	@echo ">> [$(SPQSP)] build qsp_sim (CPU ODE target; skips FLAME GPU build.sh)..."
-	cd $(SPQSP)/PDAC/qsp/sim/build && cmake --build . --target qsp_sim -j 4
+	    --snippet $(CPP_ODE_DIR)/qsp_params_xml_snippet.xml \
+	    --xml $(CPP_PARAM_XML)
+	@echo ">> configure+build qsp_sim (CPU ODE target)..."
+	@if [ ! -f "$(CPP_BUILD_DIR)/CMakeCache.txt" ]; then \
+	  mkdir -p $(CPP_BUILD_DIR) && cd $(CPP_BUILD_DIR) && cmake .. -DCMAKE_BUILD_TYPE=Release; \
+	fi
+	cd $(CPP_BUILD_DIR) && cmake --build . --target qsp_sim -j 4
 	@echo
-	@echo "== refresh-cpp done. Consumer-side sync-checks live in SPQSP's own Makefile."
-	@echo "== REMINDER: commit+push in $(SPQSP) so HPC sees changes."
+	@echo "== refresh-cpp done. Binary: $(CPP_BUILD_DIR)/qsp_sim"
+	@echo "== REMINDER: commit generated files under $(CPP_ODE_DIR)/ and $(CPP_PARAM_XML)."
 
-cpp-equivalence:
-	@if [ ! -d "$(SPQSP)" ]; then echo "SPQSP_PDAC not at $(SPQSP)"; exit 1; fi
-	@# PDAC_BUILD_DIR makes the test's MATLAB side read .m modules from THIS
-	@# worktree, matching the branch whose SBML was exported. Without it the
-	@# test silently compares main-branch MATLAB to worktree C++ (seen
-	@# 2026-04-21: spurious 5.8× Fix-2 cap divergence).
-	cd $(SPQSP) && PDAC_BUILD_DIR=$(CURDIR) $(PYTEST) PDAC/sim/tests/test_ode_vs_matlab.py -v --run-matlab
+check-cpp-sync:
+	$(PYTEST) tests/test_cpp_xml_sync.py -q
+
+parity:
+	$(PYTEST) tests/test_cpp_matlab_parity.py -v -m slow
 
 hpc-status:
 	@$(PY) scripts/hpc_status.py

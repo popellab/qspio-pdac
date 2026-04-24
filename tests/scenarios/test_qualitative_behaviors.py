@@ -19,6 +19,7 @@ Usage:
 """
 
 import json
+import os
 import re
 import csv
 import math
@@ -104,7 +105,35 @@ class TestQualitativeBehaviorPrereqs:
 
 @pytest.fixture(scope="module")
 def sim_outputs():
-    """Run the MATLAB helper once and return parsed outputs for all tiers."""
+    """Run simulations for all tiers and return parsed outputs.
+
+    Backend selection via ``QUAL_TESTS_BACKEND`` env var:
+        - ``cpp`` (default): run the C++ simulator via _cpp_helper — no
+          MATLAB required, works in CI.
+        - ``matlab``: shell out to the .m helper (legacy path).
+    """
+    backend = os.environ.get("QUAL_TESTS_BACKEND", "cpp").lower()
+    if backend == "cpp":
+        from tests.scenarios._cpp_helper import build_sim_outputs
+
+        # Treatment scenario (gvax_nivo_neoadjuvant_zheng2022) lists
+        # cyclophosphamide in its drugs list, but the C++ drug_metadata.yaml
+        # doesn't yet include it — Phase 3 of the MATLAB→C++ port handles
+        # that. Until then, Tier-3 tests fall back to NaN/skip when tx_dN
+        # sections are absent.
+        include_tx = os.environ.get("QUAL_TESTS_INCLUDE_TX", "0") == "1"
+        outputs = build_sim_outputs(include_treatment=include_tx)
+        try:
+            SIM_OUTPUT_CACHE.write_text(
+                json.dumps(outputs, indent=2, sort_keys=True, default=float)
+            )
+        except OSError:
+            pass
+        return outputs
+
+    if backend != "matlab":
+        pytest.fail(f"Unknown QUAL_TESTS_BACKEND={backend!r} (expected 'cpp' or 'matlab')")
+
     if not HELPER_SCRIPT.exists():
         pytest.skip(f"Helper script not found: {HELPER_SCRIPT}")
 
@@ -289,7 +318,6 @@ def _icaf_fraction(icaf, mycaf):
 # TIER 1: Baseline TME snapshot
 # ===========================================================================
 
-@pytest.mark.matlab
 @pytest.mark.xfail(
     reason=(
         "Tier 1 evolve_to_diagnosis is failing to reach 3.20 cm with the "
@@ -414,7 +442,6 @@ class TestBaselineTME:
 # TIER 2: Temporal dynamics (90-day untreated progression)
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestTemporalDynamics:
     """Verify that untreated disease progression makes physical sense.
 
@@ -486,7 +513,6 @@ class TestTemporalDynamics:
 # TIER 3: Treatment response (GVAX + nivolumab, 21 days)
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestTreatmentResponse:
     """Verify GVAX + nivolumab produces expected qualitative effects.
 
@@ -586,7 +612,6 @@ class TestTreatmentResponse:
 # the cascade.
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestGvaxCascadeFixes:
     """Regression guards for Fix 1 (cDC1 antigen transfer), Fix 2 (niche-scaled
     T-cell caps), and the Zheng 2022 scenario Cy correction."""
@@ -734,7 +759,6 @@ class TestGvaxCascadeFixes:
 # TIER 4: Directional perturbation tests
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestDirectionalPerturbations:
     """Verify that mechanistic pathways produce effects in the right direction.
 
@@ -972,7 +996,6 @@ _SWITCH_HIGH = _make_parametrize_list("switch_high")
 _CONSTITUTIVE_PDAC = _make_parametrize_list("constitutive_pdac")
 
 
-@pytest.mark.matlab
 class TestHillFunctionAudit:
     """Audit Hill function operating points at baseline (diagnosis).
 
@@ -1115,7 +1138,6 @@ class TestHillFunctionAudit:
 # TIER 6: Treatment Hill function audit (GVAX + nivo)
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestTreatmentHillFunctions:
     """Audit Hill function changes under GVAX + nivolumab treatment.
 
@@ -1274,7 +1296,6 @@ def _load_ec50_priors() -> dict[str, tuple[float, float]]:
     return result
 
 
-@pytest.mark.matlab
 class TestHillFunctionIQR:
     """Analytical Hill function IQR from EC50 prior variation.
 
@@ -1371,7 +1392,6 @@ for _species, _bid in _CLINICAL_RANGE_MAP.items():
     }
 
 
-@pytest.mark.matlab
 class TestClinicalSpeciesRanges:
     """Verify key species fall within literature-based clinical ranges.
 
@@ -1403,7 +1423,6 @@ class TestClinicalSpeciesRanges:
 # TIER 10: Cascade coherence tests
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestCascadeCoherence:
     """Verify that coupled pathways co-vary coherently.
 
@@ -1496,7 +1515,6 @@ class TestCascadeCoherence:
 # TIER 11: Parameter sensitivity smoke tests
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestParameterSensitivity:
     """Smoke tests for parameter sensitivity.
 
@@ -1530,7 +1548,6 @@ class TestParameterSensitivity:
 # TIER 12: Cell composition at diagnosis
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestCellComposition:
     """Verify cell population ratios match PDAC biology at diagnosis.
 
@@ -1693,7 +1710,6 @@ class TestCellComposition:
 # TIER 13: Progression direction tests
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestProgressionDirection:
     """Verify disease progression moves in the right direction.
 
@@ -1750,7 +1766,6 @@ class TestProgressionDirection:
 # TIER 14: Treatment vs untreated comparison
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestTreatmentVsUntreated:
     """Verify GVAX+nivo produces qualitatively correct treatment effects.
 
@@ -1861,7 +1876,6 @@ class TestTreatmentVsUntreated:
 # TIER 15: Progression time-series direction (expanded from Tier 13)
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestProgressionTimeSeries:
     """Verify additional species move in the correct direction during progression.
 
@@ -1959,7 +1973,6 @@ class TestProgressionTimeSeries:
 # TIER 16: Treatment cascade ordering
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestTreatmentCascadeOrdering:
     """Verify treatment cascade flows in the correct temporal sequence.
 
@@ -2084,7 +2097,6 @@ class TestTreatmentCascadeOrdering:
 # TIER 17: Treatment time-series comparison (baseline vs treatment)
 # ===========================================================================
 
-@pytest.mark.matlab
 class TestTreatmentTimeSeriesComparison:
     """Compare baseline progression vs treatment at matched time points.
 

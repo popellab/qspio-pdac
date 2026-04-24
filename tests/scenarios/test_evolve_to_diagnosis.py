@@ -17,7 +17,9 @@ Usage:
     pytest tests/scenarios/test_evolve_to_diagnosis.py -m "not slow"
 """
 
+import os
 import re
+import sys
 import pytest
 import subprocess
 from pathlib import Path
@@ -50,7 +52,6 @@ class TestEvolveTodiagnosisPrereqs:
         assert HELPER_SCRIPT.exists()
 
 
-@pytest.mark.matlab
 class TestEvolveTodiagnosisScale:
     """Verify initialization density and evolution are self-consistent.
 
@@ -63,7 +64,26 @@ class TestEvolveTodiagnosisScale:
 
     @pytest.fixture(scope="class")
     def matlab_outputs(self):
-        """Run the full evolve_to_diagnosis pipeline and capture outputs."""
+        """Run the full evolve_to_diagnosis pipeline and capture outputs.
+
+        Backend selection via ``QUAL_TESTS_BACKEND`` (same switch as
+        test_qualitative_behaviors.py):
+            - ``cpp`` (default): run via the C++ helper — builds an evolve
+              blob, reads t_diagnosis from the QSTH header, and runs the
+              baseline scenario for diagnosis-state species densities.
+            - ``matlab``: shell out to the .m helper (legacy path).
+        """
+        backend = os.environ.get("QUAL_TESTS_BACKEND", "cpp").lower()
+        if backend == "cpp":
+            if str(REPO_ROOT) not in sys.path:
+                sys.path.insert(0, str(REPO_ROOT))
+            from tests.scenarios._cpp_helper import build_evolve_outputs
+
+            return build_evolve_outputs()
+
+        if backend != "matlab":
+            pytest.fail(f"Unknown QUAL_TESTS_BACKEND={backend!r} (expected 'cpp' or 'matlab')")
+
         matlab_cmd = (
             f"cd('{REPO_ROOT}'); "
             f"startup; "

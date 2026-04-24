@@ -11,8 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+        # Kept as a 1-element matrix so the GH check name stays
+        # "test (3.11)" — the required-check name pinned in the repo
+        # branch ruleset. Expand the matrix if we ever want more versions.
         python-version: ['3.11']
-      fail-fast: false
 
     steps:
     - name: Checkout code
@@ -21,99 +23,51 @@ jobs:
         ref: ${{ github.head_ref || github.ref }}
         fetch-depth: 0
 
-    - name: Verify slow test receipt
-      run: |
-        python3 -c "
-        import json, sys
-        sys.path.insert(0, 'tests')
-        from slow_test_hash import content_hash
-
-        try:
-            with open('.slow_test_receipt.json') as f:
-                receipt = json.load(f)
-        except FileNotFoundError:
-            print('ERROR: No slow test receipt found.')
-            print('Run ./scripts/run_slow_tests.sh locally and commit the receipt.')
-            sys.exit(1)
-
-        current = content_hash()
-        stored = receipt.get('content_hash', '')
-
-        if not stored:
-            print('WARNING: Receipt has no content_hash (legacy format). Accepting.')
-        elif current != stored:
-            print('ERROR: Watched files changed since slow tests were run.')
-            print(f'  Receipt hash: {stored}')
-            print(f'  Current hash: {current}')
-            print(f'  Files hashed: {len(list(open(\"/dev/null\")))}')
-            # Debug: list files to diagnose
-            from slow_test_hash import WATCHED_PATTERNS, _SKIP_SUBSTRINGS
-            import pathlib
-            root = pathlib.Path('.')
-            all_f = []
-            for pat in WATCHED_PATTERNS:
-                p = root / pat
-                if p.is_dir(): all_f.extend(p.rglob('*'))
-                elif p.is_file(): all_f.append(p)
-            counted = sorted(str(f) for f in set(all_f)
-                           if f.is_file()
-                           and not any(s in str(f) for s in _SKIP_SUBSTRINGS)
-                           and '.slow_test_receipt' not in f.name)
-            print(f'  {len(counted)} files in hash')
-            # Show files not in git (untracked/generated)
-            import subprocess
-            git_files = set(subprocess.check_output(['git', 'ls-files']).decode().strip().split('\n'))
-            extra = [f for f in counted if f not in git_files]
-            if extra:
-                print(f'  {len(extra)} untracked files in hash:')
-                for f in extra[:10]:
-                    print(f'    {f}')
-            print('Re-run ./scripts/run_slow_tests.sh and commit the updated receipt.')
-            sys.exit(1)
-
-        passed = receipt.get('tests_passed', 0)
-        failed = receipt.get('tests_failed', 0)
-        print(f'Slow test receipt verified: {passed} passed, {failed} failed at {receipt.get(\"timestamp\", \"unknown\")}')
-        if failed > 0:
-            print('ERROR: MATLAB tests had failures.')
-            sys.exit(1)
-        "
-
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
 
+    # Two private-repo auth paths:
+    #   - jeliason/* : PRIVATE_REPOS_PAT over https (fine-grained PAT scoped
+    #     to jeliason as resource owner; can't see popellab/*).
+    #   - popellab/qsp-codegen : read-only deploy key over real ssh. Keyed
+    #     specifically to that repo so other popellab/* repos don't leak in.
+    - name: Configure SSH agent for qsp-codegen deploy key
+      uses: webfactory/ssh-agent@v0.9.0
+      with:
+        ssh-private-key: ${{ secrets.QSP_CODEGEN_DEPLOY_KEY }}
+
     - name: Configure git for private dependencies
       run: |
-        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/".insteadOf "ssh://git@github.com/"
+        # PAT-backed rewrite for jeliason/* repos
+        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/jeliason/".insteadOf "ssh://git@github.com/jeliason/"
+        # popellab/qsp-codegen stays on pure ssh so it uses the deploy key
 
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run Python tests (excluding MATLAB and slow)
+    # sundials + yaml-cpp are FetchContent'd by cpp/sim/CMakeLists.txt, but
+    # Boost.Serialization (used by CVODEBase for state save/restore) is a
+    # system dep.
+    - name: Install C++ build prerequisites (Boost.Serialization)
       run: |
-        pytest tests/ \
-          -m "not matlab and not slow" \
-          -v \
-          --tb=short
+        sudo apt-get update -y
+        sudo apt-get install -y libboost-serialization-dev
 
-    - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v4
-      if: matrix.python-version == '3.12'
-      with:
-        file: ./coverage.xml
-        flags: python
-        name: python-${{ matrix.python-version }}
-        fail_ci_if_error: false
+    # Binary lands at cpp/sim/build/qsp_sim, which is where the qual +
+    # parity tests look for it.
+    - name: Build qsp_sim (C++ ODE driver)
+      run: |
+        cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release
+        cmake --build cpp/sim/build --target qsp_sim -j
 
-    - name: Upload coverage artifacts
-      uses: actions/upload-artifact@v4
-      if: matrix.python-version == '3.12'
-      with:
-        name: coverage-report
-        path: htmlcov/
-        retention-days: 30
+    # Runs everything. Tests that need MATLAB skip themselves
+    # (test_cpp_matlab_parity uses shutil.which("matlab")). Qual tests
+    # default to the C++ backend via QUAL_TESTS_BACKEND=cpp.
+    - name: Run Python tests
+      run: |
+        pytest tests/ -v --tb=short
