@@ -2,6 +2,8 @@
 
 Status as of 2026-04-24. Tracked in #40 (port) and #42 (driver-library extraction). PR #43 up for review.
 
+Worktree: `.claude/worktrees/explore+cpp-qual-slow-tests` on branch `worktree-explore+cpp-qual-slow-tests`.
+
 ## TL;DR
 
 - Slow MATLAB-driven tests (`test_qualitative_behaviors.py`, `test_evolve_to_diagnosis.py`) now run under the C++ simulator in ~5 s total instead of minutes via MATLAB.
