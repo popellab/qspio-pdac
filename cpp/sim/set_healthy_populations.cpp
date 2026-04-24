@@ -8,8 +8,8 @@
 
 #include <yaml-cpp/yaml.h>
 
-#include "qsp/ode/ODE_system.h"
-#include "qsp/ode/QSP_enum.h"
+#include "ODE_system.h"
+#include "QSP_enum.h"
 
 namespace CancerVCT {
 namespace {

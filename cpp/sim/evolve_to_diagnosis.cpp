@@ -1,4 +1,4 @@
-#include "evolve_to_diagnosis.h"
+#include "qsp_sim_core/model_hooks.h"
 #include "set_healthy_populations.h"
 
 #include <cmath>
@@ -9,12 +9,12 @@
 
 #include <yaml-cpp/yaml.h>
 
-#include "qsp/ode/ODE_system.h"
-#include "qsp/ode/QSP_enum.h"
+#include "ODE_system.h"
+#include "QSP_enum.h"
 
 namespace CancerVCT {
 
-double current_vt_diameter_cm(const ODE_system& ode) {
+static double current_vt_diameter_cm(const ODE_system& ode) {
     const double V_T_mL = ode.get_compartment_volume("V_T");  // mL = cm³
     return 2.0 * std::cbrt(3.0 * V_T_mL / (4.0 * M_PI));
 }

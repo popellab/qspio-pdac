@@ -18,8 +18,8 @@
 #include <iostream>
 #include <vector>
 
-#include "qsp/ode/ODE_system.h"
-#include "qsp/ode/QSPParam.h"
+#include "ODE_system.h"
+#include "QSPParam.h"
 
 using namespace CancerVCT;
 
