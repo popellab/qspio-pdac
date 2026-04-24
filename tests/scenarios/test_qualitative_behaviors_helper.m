@@ -50,11 +50,13 @@ try
     output_species(simProg, 1, 'prog_d0');
 
     idx_d10 = find(simProg.Time >= 10, 1);
+    idx_d21 = find(simProg.Time >= 21, 1);
     idx_d30 = find(simProg.Time >= 30, 1);
     idx_d60 = find(simProg.Time >= 60, 1);
     idx_d90 = length(simProg.Time);
 
     output_species(simProg, idx_d10, 'prog_d10');
+    output_species(simProg, idx_d21, 'prog_d21');
     output_species(simProg, idx_d30, 'prog_d30');
     output_species(simProg, idx_d60, 'prog_d60');
     output_species(simProg, idx_d90, 'prog_d90');
