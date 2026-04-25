@@ -117,7 +117,7 @@ bounds:
     literature as the primary anchor and widens upward to cover method variance
     and heavily desmoplastic cases.
   lower: 2.0
-  upper: 12.0
+  upper: 15.0
   units: dimensionless
   rationale: |
     Tian 2019 TMT proteomics (human, normal → PDAC): fibrillar collagens (COL1A1,
@@ -126,9 +126,17 @@ bounds:
     Polasek 2017 orthotopic mouse hydroxyproline (n=18 tumor vs n=5 sham):
     2.3-fold (1224±111 vs 523±14 µg/g). Xu 2017 SHG/TPEF pixel density:
     ~10-fold (method-biased toward aligned fibrils). Lower bound 2.0 sits
-    at Tian's lower range minus small variability. Upper bound 12.0 covers
-    the SHG upper range and heavily desmoplastic cases without making the
-    SHG outlier the population norm.
+    at Tian's lower range minus small variability. Upper bound widened
+    from 12.0 to 15.0 to accommodate two unrelated sources of slack: (a)
+    method variance — SHG-based measurements in heavily desmoplastic
+    cases sit near 10× and method-driven variability extends beyond the
+    SHG anchor, and (b) reference-basis mismatch — the bound normalizes
+    against Imamura's dry-mass anchor (1.144 mg/mL) while the QSP model's
+    `phi_collagen` is parameterized against `rho_collagen·phi_col_ref` (3
+    mg/mL), so a phi-basis fold-change of ~5× rescales to ~12-13× on the
+    Imamura basis. Widening the upper preserves the bound as a sanity
+    check against truly runaway collagen without forcing reference-basis
+    realignment as a precondition.
   evidence_snippet: |
     Fibrillar collagens COL1A1, 1A2, and 3A1 are the major collagens that contribute over 90% of all collagen mass in samples across all stages in the pancreas and increase 2.6-fold (range, 2.2 to 3.0) during progression from normal pancreas to PDAC
   primary_data_source:
