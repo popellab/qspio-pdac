@@ -472,7 +472,7 @@ def build_evolve_outputs() -> dict:
 
 # DRIFT WATCH: this is a checked-in trained ML model and decays as priors
 # evolve. Recall under the live prior must stay >= 0.95 — re-probe with
-# workflows/probe_restriction_drift.py and regen per
+# tests/fixtures/restriction_classifier/probe_drift.py and regen per
 # tests/fixtures/restriction_classifier/README.md if it slips.
 # Trained on 100k draws. AUC=0.989, recall=0.982, precision=0.884 at the
 # last drift probe (N=200, 2026-04-24).

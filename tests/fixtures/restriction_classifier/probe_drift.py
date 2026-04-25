@@ -1,20 +1,21 @@
 """Empirical drift check on the cached restriction classifier (gh #57 sub-task).
 
-Loads the 177-feature HistGBM classifier from
-``pdac-build-npe-sweep/cache/restriction_classifier/`` and asks two questions:
+Loads the 177-feature HistGBM classifier checked in alongside this script
+and asks two questions:
 
 1. **Drift impact** — does it still produce high-precision acceptance on the
-   current 186-param priors? We project current theta to the classifier's
-   feature order (drop the 10 new params, fill the retired ``IFNg_50`` with
-   its prior median), score N=200 samples, and compare predicted-valid to
-   actual evolve-success from a real baseline_no_treatment batch.
+   current priors? Projects current theta to the classifier's feature order
+   (drops new params, fills any retired params with their old prior median),
+   scores N samples, and compares predicted-valid to actual evolve-success
+   from a real baseline_no_treatment batch. Recall must stay >= 0.95 — see
+   ``README.md::DRIFT WATCH``.
 
 2. **Low-d structure** — permutation importance on a held-out subsample to
    see whether the decision collapses to a handful of dominant features
    (which would suggest we could cast the classifier as simple rules).
 
 Usage:
-    .venv/bin/python workflows/probe_restriction_drift.py [--n 200]
+    .venv/bin/python tests/fixtures/restriction_classifier/probe_drift.py [--n 200]
 """
 from __future__ import annotations
 
@@ -34,10 +35,8 @@ import torch
 from qsp_hpc.cpp.batch_runner import CppBatchRunner
 from qsp_inference.priors import load_prior
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-CLF_DIR = Path(
-    "/Users/joeleliason/Projects/pdac-build-npe-sweep/cache/restriction_classifier"
-)
+REPO_ROOT = Path(__file__).resolve().parents[3]
+CLF_DIR = Path(__file__).resolve().parent
 SCENARIO = "baseline_no_treatment"
 
 

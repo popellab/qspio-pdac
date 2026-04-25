@@ -1,6 +1,6 @@
 # Restriction classifier (test fixture)
 
-> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python workflows/probe_restriction_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last verified: 2026-04-24 (recall = 0.982, precision = 0.884 at N=200). See "When to regenerate" below.
+> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last verified: 2026-04-24 (recall = 0.982, precision = 0.884 at N=200). See "When to regenerate" below.
 
 Cached `HistGradientBoostingClassifier` used by `tests/scenarios/test_qualitative_coverage.py` to filter prior draws to thetas likely to evolve to diagnosis successfully. Without this filter, ~46% of prior draws fail evolution and per-bound coverage estimates get noisy.
 
@@ -12,7 +12,7 @@ Loaded by `_load_restriction_classifier()` in `tests/scenarios/_cpp_helper.py` v
 - Model: `sklearn.ensemble.HistGradientBoostingClassifier`, log input transform, default threshold 0.5.
 - 5-fold CV AUC = 0.989 ± 0.001; in-sample AUC = 0.996.
 - Feature order (177 params) and threshold curve are recorded in `metadata.json`.
-- Pre-drift snapshot: under the current 186-param prior, recall = 0.982 / precision = 0.884 (probed at N=200, 2026-04-24, via `workflows/probe_restriction_drift.py`).
+- Pre-drift snapshot: under the current 186-param prior, recall = 0.982 / precision = 0.884 (probed at N=200, 2026-04-24, via `tests/fixtures/restriction_classifier/probe_drift.py`).
 
 ## Drift behavior
 
@@ -20,7 +20,7 @@ Newer params introduced after training are dropped at projection time; the retir
 
 ## When to regenerate
 
-- Recall under the live prior drops below ~0.95 (rerun `workflows/probe_restriction_drift.py` to check).
+- Recall under the live prior drops below ~0.95 (rerun `tests/fixtures/restriction_classifier/probe_drift.py` to check).
 - The dominant top-15 features by permutation importance change (e.g., a major param-set overhaul, not a single addition).
 - `pickle.loads(classifier.pkl)` errors out under the current `scikit-learn` pin.
 
