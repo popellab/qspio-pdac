@@ -459,3 +459,394 @@ def build_evolve_outputs() -> dict:
     out["fallback_V_T_mL"] = out["V_T_diagnosis_mL"]
 
     return out
+
+
+# ===========================================================================
+# Coverage outputs (gh #57): run scenarios across N theta draws so qualitative
+# bounds tests can be expressed as coverage checks rather than single-point
+# assertions. Reuses the existing 177-feature restriction classifier from
+# pdac-build-npe-sweep (drift-tolerant: top features are tumor-evolution
+# params, the 10 newer priors live outside the dominant decision subspace).
+# ===========================================================================
+
+
+# Classifier path: trained pre-drift in the npe-sweep worktree. AUC=0.989,
+# precision under current drifted priors = 0.884 / recall = 0.982 (probed
+# at N=200, 2026-04-24). See workflows/probe_restriction_drift.py.
+_RESTRICTION_CLASSIFIER_DIR = Path(
+    "/Users/joeleliason/Projects/pdac-build-npe-sweep/cache/restriction_classifier"
+)
+# Linear-space prior median for IFNg_50 (retired in c06e381). The classifier
+# was trained when this prior existed; we fill it with its old median so the
+# remaining 176 overlapping features carry the decision. Drift testing showed
+# IFNg_50 is not in the top-15 features by permutation importance, so this
+# fill barely matters quantitatively.
+_IFNG50_FILL = 1000.0
+_COVERAGE_CACHE_DIR = REPO_ROOT / "cache/qual_coverage"
+
+
+@lru_cache(maxsize=1)
+def _load_restriction_classifier():
+    """Load the cached HistGBM classifier; returns ``(clf, feature_order)``."""
+    from qsp_inference.inference.restriction import RestrictionClassifier
+
+    clf = RestrictionClassifier.load(_RESTRICTION_CLASSIFIER_DIR)
+    return clf, list(clf.feature_order)
+
+
+def _project_to_classifier_features(
+    theta_full: np.ndarray, full_names: list[str]
+) -> np.ndarray:
+    """Reorder/drop columns of ``theta_full`` to match the classifier's
+    feature_order. Live-only params are dropped; classifier-only params (just
+    ``IFNg_50`` today) are filled with their pre-retirement prior median."""
+    _, clf_features = _load_restriction_classifier()
+    name_to_col = {n: i for i, n in enumerate(full_names)}
+    out = np.empty((theta_full.shape[0], len(clf_features)), dtype=np.float64)
+    for j, feat in enumerate(clf_features):
+        if feat in name_to_col:
+            out[:, j] = theta_full[:, name_to_col[feat]]
+        elif feat == "IFNg_50":
+            out[:, j] = _IFNG50_FILL
+        else:
+            raise RuntimeError(
+                f"Classifier feature {feat!r} not present in live priors and "
+                "no fill value defined. Update _project_to_classifier_features."
+            )
+    return out
+
+
+def _sample_filtered_thetas(
+    n_target: int,
+    *,
+    seed: int = 2025,
+    use_restriction: bool = True,
+    oversample_factor: float = 1.6,
+    max_attempts: int = 6,
+) -> tuple[np.ndarray, list[str]]:
+    """Sample ``n_target`` thetas from the live prior, optionally filtered
+    through the restriction classifier so almost all draws will evolve to
+    diagnosis successfully.
+
+    Returns ``(theta, names)`` where ``theta`` has shape ``(n_target, P)``
+    in the live priors-CSV column order.
+    """
+    import torch
+    from qsp_inference.priors import load_prior
+
+    csv = _priors_csv()
+    full_names = pd.read_csv(csv)["name"].tolist()
+    prior = load_prior(csv)
+
+    if not use_restriction:
+        torch.manual_seed(seed)
+        theta = prior.sample((n_target,)).numpy().astype(np.float64)
+        return theta, full_names
+
+    clf, _ = _load_restriction_classifier()
+    accepted: list[np.ndarray] = []
+    n_accepted = 0
+    factor = float(oversample_factor)
+    for attempt in range(max_attempts):
+        batch_n = max(int(factor * (n_target - n_accepted)), 64)
+        torch.manual_seed(seed + attempt)
+        batch_full = prior.sample((batch_n,)).numpy().astype(np.float64)
+        batch_clf = _project_to_classifier_features(batch_full, full_names)
+        keep = clf.accept(batch_clf)
+        if int(keep.sum()) > 0:
+            accepted.append(batch_full[keep])
+            n_accepted += int(keep.sum())
+        if n_accepted >= n_target:
+            break
+        factor *= 1.5
+    if n_accepted < n_target:
+        raise RuntimeError(
+            f"_sample_filtered_thetas: got {n_accepted}/{n_target} after "
+            f"{max_attempts} attempts; classifier may be misaligned with priors"
+        )
+    theta = np.concatenate(accepted, axis=0)[:n_target]
+    return theta, full_names
+
+
+def _run_scenario_batch(
+    scenario: str,
+    theta: np.ndarray,
+    names: list[str],
+    *,
+    evolve_cache_root: Path,
+    dt_days: float = 1.0,
+) -> pd.DataFrame:
+    """Run ``scenario`` for N theta in a single batched CppBatchRunner call,
+    sharing an evolve cache so evolve-to-diagnosis runs once per (theta,
+    healthy-state-relevant-params) tuple instead of once per scenario."""
+    from qsp_hpc.cpp.batch_runner import CppBatchRunner
+
+    cfg = _run_cfg()
+    t_end = _load_scenario_stop_time(scenario)
+    runner = CppBatchRunner(
+        binary_path=cfg["cpp_binary_path"],
+        template_path=cfg["cpp_template_xml"],
+        subtree=cfg.get("cpp_subtree", "QSP"),
+        scenario_yaml=_scenario_yaml(scenario),
+        drug_metadata_yaml=cfg["cpp_drug_metadata_yaml"],
+        healthy_state_yaml=cfg["cpp_healthy_state_yaml"],
+        evolve_cache_root=str(evolve_cache_root),
+    )
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / f"{scenario}.parquet"
+        runner.run(
+            theta_matrix=theta,
+            param_names=names,
+            t_end_days=t_end,
+            dt_days=dt_days,
+            output_path=out,
+            scenario=scenario,
+            seed=0,
+        )
+        return pq.read_table(str(out)).to_pandas()
+
+
+def _coverage_cache_key(theta: np.ndarray, *, include_treatment: bool) -> str:
+    """Stable hash for caching the dict-of-arrays result on disk. Keyed by
+    theta-bytes + qsp_sim mtime + scenario set."""
+    import hashlib
+
+    binary = Path(_run_cfg()["cpp_binary_path"])
+    binary_mtime = binary.stat().st_mtime_ns if binary.exists() else 0
+    h = hashlib.sha256()
+    h.update(theta.tobytes())
+    h.update(str(binary_mtime).encode())
+    h.update(b"|tx" if include_treatment else b"|notx")
+    return h.hexdigest()[:16]
+
+
+def build_coverage_outputs(
+    *,
+    n_draws: int = 100,
+    seed: int = 2025,
+    use_restriction: bool = True,
+    include_treatment: bool = True,
+    cache: bool = True,
+) -> dict:
+    """N-draw analogue of ``build_sim_outputs``.
+
+    Same key layout as ``build_sim_outputs`` but every leaf scalar becomes a
+    1-D float array of length ``n_valid`` (only thetas where all requested
+    scenarios returned ``status == 0``). Tests then compute coverage as
+    ``(arr satisfies bound).mean()`` and assert ``>= threshold``.
+
+    Top-level metadata keys:
+        ``n_draws_requested``: ``n_draws``
+        ``n_valid``: count of thetas surviving every scenario (so coverage
+            denominators are trustworthy)
+        ``vol_cell_mL``: same scalar as build_sim_outputs (D_cell is fixed)
+
+    Caches the resulting dict-of-arrays at
+    ``cache/qual_coverage/runs/<theta_hash>.npz`` so repeat sessions hit
+    the cache in O(read).
+    """
+    _require_qsp_sim()
+
+    theta, names = _sample_filtered_thetas(
+        n_draws, seed=seed, use_restriction=use_restriction
+    )
+    cache_key = _coverage_cache_key(theta, include_treatment=include_treatment)
+    cache_path = _COVERAGE_CACHE_DIR / "runs" / f"{cache_key}.npz"
+    if cache and cache_path.exists():
+        loaded = np.load(cache_path, allow_pickle=True)
+        return {k: loaded[k].item() if loaded[k].ndim == 0 else loaded[k]
+                for k in loaded.files}
+
+    # D_cell is a fixed model param (not in priors CSV) — read from template.
+    from qsp_hpc.cpp.batch_runner import CppBatchRunner
+    cfg = _run_cfg()
+    probe = CppBatchRunner(
+        binary_path=cfg["cpp_binary_path"],
+        template_path=cfg["cpp_template_xml"],
+        subtree=cfg.get("cpp_subtree", "QSP"),
+    )
+    D_cell_um = float(probe.template_defaults["D_cell"])
+    vol_cell_mL = (4.0 / 3.0) * math.pi * (D_cell_um / 2.0 * 1e-4) ** 3
+
+    evolve_cache_root = _COVERAGE_CACHE_DIR / "evolve"
+    evolve_cache_root.mkdir(parents=True, exist_ok=True)
+
+    # Run each scenario once for all N theta. Successful-row mask is the
+    # intersection across scenarios so each output array represents thetas
+    # that completed every scenario.
+    base_df = _run_scenario_batch(
+        BASELINE_SCENARIO, theta, names,
+        evolve_cache_root=evolve_cache_root, dt_days=0.5,
+    )
+    prog_df = _run_scenario_batch(
+        PROGRESSION_SCENARIO, theta, names,
+        evolve_cache_root=evolve_cache_root, dt_days=1.0,
+    )
+    scenario_dfs = {"base": base_df, "prog": prog_df}
+    if include_treatment:
+        scenario_dfs["tx"] = _run_scenario_batch(
+            TX_SCENARIO, theta, names,
+            evolve_cache_root=evolve_cache_root, dt_days=1.0,
+        )
+
+    valid_mask = np.ones(len(theta), dtype=bool)
+    for df in scenario_dfs.values():
+        # status column has one int per row; align by sample_index.
+        s = df.set_index("sample_index").reindex(np.arange(len(theta)))
+        valid_mask &= (s["status"].fillna(-1).to_numpy() == 0)
+    n_valid = int(valid_mask.sum())
+
+    out: dict = {
+        "n_draws_requested": np.asarray(n_draws),
+        "n_valid": np.asarray(n_valid),
+        "vol_cell_mL": np.asarray(vol_cell_mL),
+    }
+
+    def _gather_snapshot_arrays(df: pd.DataFrame, at: float | None) -> dict[str, np.ndarray]:
+        """Vectorized analogue of _snapshot_values across all valid rows."""
+        df = df.set_index("sample_index").reindex(np.arange(len(theta)))
+        df = df[valid_mask]
+        n = len(df)
+        snap: dict[str, np.ndarray] = {}
+        # Helper: pull col, then index at `at` per row.
+        def _take(col: str) -> np.ndarray:
+            if col not in df.columns:
+                return np.full(n, float("nan"))
+            arr = np.empty(n, dtype=np.float64)
+            for i, series in enumerate(df[col].to_numpy()):
+                if series is None:
+                    arr[i] = float("nan")
+                    continue
+                if at is None:
+                    idx = len(series) - 1
+                else:
+                    # find first time >= at
+                    times = df["time"].iloc[i]
+                    idx = next((k for k, t in enumerate(times) if t >= at),
+                               len(times) - 1)
+                try:
+                    arr[i] = float(series[idx])
+                except (IndexError, TypeError):
+                    arr[i] = float("nan")
+            return arr
+
+        for sp in VT_SPECIES:
+            snap[sp] = _take(f"V_T.{sp}")
+        for sp in VID_SPECIES:
+            snap[f"VID_{sp}"] = _take(f"V_ID.{sp}")
+        for sp in VLN_SPECIES:
+            snap[f"VLN_{sp}"] = _take(f"V_LN.{sp}")
+        for name in AGG_RULES:
+            snap[name] = _take(name)
+        for name in COMPARTMENTS:
+            snap[name] = _take(name)
+        return snap
+
+    def _gather_hill_arrays(df: pd.DataFrame, at: float | None) -> dict[str, np.ndarray]:
+        df = df.set_index("sample_index").reindex(np.arange(len(theta)))
+        df = df[valid_mask]
+        n = len(df)
+        out_h: dict[str, np.ndarray] = {}
+        for name in HILL_RULES:
+            if name not in df.columns:
+                out_h[name] = np.full(n, float("nan"))
+                continue
+            arr = np.empty(n, dtype=np.float64)
+            for i, series in enumerate(df[name].to_numpy()):
+                if series is None:
+                    arr[i] = float("nan")
+                    continue
+                if at is None:
+                    idx = len(series) - 1
+                else:
+                    times = df["time"].iloc[i]
+                    idx = next((k for k, t in enumerate(times) if t >= at),
+                               len(times) - 1)
+                try:
+                    arr[i] = float(series[idx])
+                except (IndexError, TypeError):
+                    arr[i] = float("nan")
+            out_h[name] = arr
+        return out_h
+
+    # Tier 1: baseline diagnosis snapshot
+    out["base"] = _gather_snapshot_arrays(base_df, at=None)
+    out["hill"] = _gather_hill_arrays(base_df, at=None)
+
+    # Tier 2: progression at d0/10/21/30/60/90.
+    # prog_d21 lets GVAX-vs-untreated tests compare tx_d21 to a matched-time
+    # untreated snapshot. prog_d0 also carries TX_OBSERVABLES so
+    # checkpoint-fold tests can compare tx_d14 / prog_d0 (the legacy pattern
+    # in build_sim_outputs).
+    for key, at in [("prog_d0", 0.0), ("prog_d10", 10.0),
+                    ("prog_d21", 21.0),
+                    ("prog_d30", 30.0), ("prog_d60", 60.0),
+                    ("prog_d90", 90.0)]:
+        out[key] = _gather_snapshot_arrays(prog_df, at=at)
+        if key == "prog_d0":
+            sub = prog_df.set_index("sample_index").reindex(np.arange(len(theta)))
+            sub = sub[valid_mask]
+            for obs in TX_OBSERVABLES:
+                if obs not in sub.columns:
+                    out[key][obs] = np.full(int(valid_mask.sum()), float("nan"))
+                    continue
+                arr = np.empty(int(valid_mask.sum()), dtype=np.float64)
+                for i, series in enumerate(sub[obs].to_numpy()):
+                    if series is None:
+                        arr[i] = float("nan")
+                        continue
+                    times = sub["time"].iloc[i]
+                    idx = next((k for k, t in enumerate(times) if t >= at),
+                               len(times) - 1)
+                    try:
+                        arr[i] = float(series[idx])
+                    except (IndexError, TypeError):
+                        arr[i] = float("nan")
+                out[key][obs] = arr
+
+    # progression-min C1 (monotonicity test)
+    sub = prog_df.set_index("sample_index").reindex(np.arange(len(theta)))
+    sub = sub[valid_mask]
+    c1_mins = np.array(
+        [float(min(s)) if s is not None else float("nan")
+         for s in sub["V_T.C1"].to_numpy()]
+    )
+    out["prog"] = {"C1_min": c1_mins}
+
+    # Tier 3: GVAX+nivo at d0/3/7/14/21
+    if include_treatment:
+        tx_df = scenario_dfs["tx"]
+        for key, at in [("tx_d0", 0.0), ("tx_d3", 3.0), ("tx_d7", 7.0),
+                        ("tx_d14", 14.0), ("tx_d21", 21.0)]:
+            snap = _gather_snapshot_arrays(tx_df, at=at)
+            for obs in TX_OBSERVABLES:
+                # bare repeatedAssignment columns
+                t_df = tx_df.set_index("sample_index").reindex(np.arange(len(theta)))
+                t_df = t_df[valid_mask]
+                arr = np.empty(int(valid_mask.sum()), dtype=np.float64)
+                for i, series in enumerate(t_df[obs].to_numpy() if obs in t_df.columns else [None] * len(t_df)):
+                    if series is None:
+                        arr[i] = float("nan")
+                        continue
+                    times = t_df["time"].iloc[i]
+                    idx = next((k for k, t in enumerate(times) if t >= at),
+                               len(times) - 1)
+                    try:
+                        arr[i] = float(series[idx])
+                    except (IndexError, TypeError):
+                        arr[i] = float("nan")
+                snap[obs] = arr
+            out[key] = snap
+        out["tx_d0_hill"] = _gather_hill_arrays(tx_df, at=0.0)
+        out["tx_d21_hill"] = _gather_hill_arrays(tx_df, at=21.0)
+
+    if cache:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        # np.savez doesn't preserve nested dicts; save a flat namespace and
+        # let the loader rehydrate via dotted keys on demand. For now we
+        # pickle the whole dict via savez_compressed's allow_pickle path.
+        np.savez_compressed(cache_path, **{
+            k: np.array(v, dtype=object) if isinstance(v, dict) else np.asarray(v)
+            for k, v in out.items()
+        })
+    return out

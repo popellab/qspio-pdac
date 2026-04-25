@@ -131,12 +131,45 @@ class QualitativeBound(BaseModel):
     )
     tags: list[str] = Field(default_factory=list)
 
+    # --- Coverage-style testing (gh #57) ---
+    coverage_threshold: Optional[float] = Field(
+        default=None,
+        description="Fraction of valid posterior/prior draws that must satisfy this "
+        "bound for the test to pass. None → use the suite default. Tighter (0.95) "
+        "for hard structural constraints; looser (0.7) for soft literature ranges.",
+    )
+    kind: Optional[str] = Field(
+        default=None,
+        description="'structural' = relational/perturbation/monotonicity bound that "
+        "no single experiment quantifies (genuinely complementary to cal targets). "
+        "'quantitative-analogue' = could in principle become a calibration target "
+        "given the right extracted experiment.",
+    )
+
     # --- Validators ---
 
     @model_validator(mode="after")
     def _at_least_one_bound(self) -> "QualitativeBound":
         if self.lower is None and self.upper is None:
             raise ValueError(f"Bound '{self.bound_id}': at least one of lower/upper must be set")
+        return self
+
+    @model_validator(mode="after")
+    def _coverage_threshold_in_range(self) -> "QualitativeBound":
+        ct = self.coverage_threshold
+        if ct is not None and not (0.0 < ct <= 1.0):
+            raise ValueError(
+                f"Bound '{self.bound_id}': coverage_threshold must be in (0, 1]; got {ct}"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _kind_known(self) -> "QualitativeBound":
+        if self.kind is not None and self.kind not in {"structural", "quantitative-analogue"}:
+            raise ValueError(
+                f"Bound '{self.bound_id}': kind must be 'structural' or "
+                f"'quantitative-analogue'; got {self.kind!r}"
+            )
         return self
 
     @model_validator(mode="after")
