@@ -247,6 +247,19 @@ class TestBaselineSnapshots:
             name=b.bound_id, units=b.units,
         )
 
+    def test_clinical_vegf_range(self, coverage_outputs):
+        """V_T VEGF at diagnosis falls within compartment-average clinical range
+        (1–200 ng/mL by Haslene-Hox 2014 TIF span). Coverage form of legacy
+        TestClinicalSpeciesRanges.test_species_in_clinical_range[VEGF]."""
+        base = coverage_outputs["base"]
+        b = BOUNDS["clinical_vegf_range"]
+        assert_coverage(
+            np.asarray(base["VEGF"]),
+            lower=b.lower, upper=b.upper,
+            threshold=_resolve_threshold(b.bound_id),
+            name=b.bound_id, units=b.units,
+        )
+
 
 # ===========================================================================
 # TIER 2: Temporal monotonicity / tolerance bounds (90d untreated)
