@@ -470,12 +470,11 @@ def build_evolve_outputs() -> dict:
 # ===========================================================================
 
 
-# Classifier path: trained pre-drift in the npe-sweep worktree. AUC=0.989,
-# precision under current drifted priors = 0.884 / recall = 0.982 (probed
-# at N=200, 2026-04-24). See workflows/probe_restriction_drift.py.
-_RESTRICTION_CLASSIFIER_DIR = Path(
-    "/Users/joeleliason/Projects/pdac-build-npe-sweep/cache/restriction_classifier"
-)
+# Classifier: trained pre-drift in pdac-build-npe-sweep on 100k draws.
+# AUC=0.989, precision under current drifted priors = 0.884 / recall = 0.982
+# (probed at N=200, 2026-04-24). See workflows/probe_restriction_drift.py and
+# tests/fixtures/restriction_classifier/README.md for regen instructions.
+_RESTRICTION_CLASSIFIER_DIR = REPO_ROOT / "tests/fixtures/restriction_classifier"
 # Linear-space prior median for IFNg_50 (retired in c06e381). The classifier
 # was trained when this prior existed; we fill it with its old median so the
 # remaining 176 overlapping features carry the decision. Drift testing showed

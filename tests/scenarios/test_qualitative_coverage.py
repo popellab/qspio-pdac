@@ -60,10 +60,10 @@ def coverage_outputs():
             "until stage-2 posterior path is added in gh #58)"
         )
     if not (_RESTRICTION_CLASSIFIER_DIR / "classifier.pkl").exists():
-        pytest.skip(
-            f"restriction classifier not found at {_RESTRICTION_CLASSIFIER_DIR}; "
-            "coverage tests require the cached classifier from a sibling worktree "
-            "(see handoff for relocation plan)"
+        raise RuntimeError(
+            f"restriction classifier not found at {_RESTRICTION_CLASSIFIER_DIR}. "
+            "It should be checked into the repo as a test fixture; see "
+            "tests/fixtures/restriction_classifier/README.md for regen steps."
         )
 
     return build_coverage_outputs(
