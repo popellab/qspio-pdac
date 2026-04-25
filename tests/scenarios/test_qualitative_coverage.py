@@ -47,13 +47,23 @@ def coverage_outputs():
     All tests in this module read from the same simulation result —
     scenarios run once across N draws, never once per test.
     """
-    from tests.scenarios._cpp_helper import _require_qsp_sim, build_coverage_outputs
+    from tests.scenarios._cpp_helper import (
+        _RESTRICTION_CLASSIFIER_DIR,
+        _require_qsp_sim,
+        build_coverage_outputs,
+    )
 
     _require_qsp_sim()
     if SOURCE != "prior":
         pytest.skip(
             f"QUAL_COVERAGE_SOURCE={SOURCE} not yet wired (only 'prior' supported "
             "until stage-2 posterior path is added in gh #58)"
+        )
+    if not (_RESTRICTION_CLASSIFIER_DIR / "classifier.pkl").exists():
+        pytest.skip(
+            f"restriction classifier not found at {_RESTRICTION_CLASSIFIER_DIR}; "
+            "coverage tests require the cached classifier from a sibling worktree "
+            "(see handoff for relocation plan)"
         )
 
     return build_coverage_outputs(
