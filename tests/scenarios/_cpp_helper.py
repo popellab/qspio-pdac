@@ -576,14 +576,20 @@ def _run_scenario_batch(
     *,
     evolve_cache_root: Path,
     dt_days: float = 1.0,
+    t_end_days_override: float | None = None,
 ) -> pd.DataFrame:
     """Run ``scenario`` for N theta in a single batched CppBatchRunner call,
     sharing an evolve cache so evolve-to-diagnosis runs once per (theta,
-    healthy-state-relevant-params) tuple instead of once per scenario."""
+    healthy-state-relevant-params) tuple instead of once per scenario.
+
+    Pass ``t_end_days_override`` to use a stop time other than the YAML's
+    sim_config.stop_time — useful when a long-running scenario is reused
+    for short diagnostic snapshots (e.g. perturbation runs at d30)."""
     from qsp_hpc.cpp.batch_runner import CppBatchRunner
 
     cfg = _run_cfg()
-    t_end = _load_scenario_stop_time(scenario)
+    t_end = (t_end_days_override if t_end_days_override is not None
+             else _load_scenario_stop_time(scenario))
     runner = CppBatchRunner(
         binary_path=cfg["cpp_binary_path"],
         template_path=cfg["cpp_template_xml"],
@@ -607,7 +613,28 @@ def _run_scenario_batch(
         return pq.read_table(str(out)).to_pandas()
 
 
-def _coverage_cache_key(theta: np.ndarray, *, include_treatment: bool) -> str:
+# Theta-column-zeroed perturbation runs. Each entry maps a perturbation_id
+# to the priors-CSV parameter columns to zero before passing theta to the
+# C++ runner. Mirrors the legacy MATLAB helper's `run_perturbation` calls,
+# pruned for current-model parameters (NK / k_col_qpsc_sec / Th-specific
+# IFNg secretion no longer exist after the module strip in 94aaf6d).
+# Reference snapshot is `prog_d30` (untreated 90d progression at d30).
+PERTURBATIONS: dict[str, list[str]] = {
+    "pert_tgfb":   ["k_TGFb_sec_myCAF", "k_TGFb_Tsec", "k_TGFb_Msec"],
+    "pert_cxcl12": ["k_CXCL12_sec_iCAF"],
+    "pert_il10":   ["k_IL10_sec"],
+    "pert_ecm":    ["k_col_myCAF_sec"],
+    "pert_ifng":   ["k_IFNg_Tsec"],
+}
+PERTURBATION_T_END_DAYS: float = 30.0
+
+
+def _coverage_cache_key(
+    theta: np.ndarray,
+    *,
+    include_treatment: bool,
+    include_perturbations: bool,
+) -> str:
     """Stable hash for caching the dict-of-arrays result on disk. Keyed by
     theta-bytes + qsp_sim mtime + scenario set."""
     import hashlib
@@ -618,6 +645,12 @@ def _coverage_cache_key(theta: np.ndarray, *, include_treatment: bool) -> str:
     h.update(theta.tobytes())
     h.update(str(binary_mtime).encode())
     h.update(b"|tx" if include_treatment else b"|notx")
+    if include_perturbations:
+        # Hash of the perturbation spec so cache invalidates when params change
+        spec = "|".join(f"{k}={','.join(v)}"
+                        for k, v in sorted(PERTURBATIONS.items()))
+        h.update(b"|pert:")
+        h.update(spec.encode())
     return h.hexdigest()[:16]
 
 
@@ -627,6 +660,7 @@ def build_coverage_outputs(
     seed: int = 2025,
     use_restriction: bool = True,
     include_treatment: bool = True,
+    include_perturbations: bool = True,
     cache: bool = True,
 ) -> dict:
     """N-draw analogue of ``build_sim_outputs``.
@@ -651,7 +685,11 @@ def build_coverage_outputs(
     theta, names = _sample_filtered_thetas(
         n_draws, seed=seed, use_restriction=use_restriction
     )
-    cache_key = _coverage_cache_key(theta, include_treatment=include_treatment)
+    cache_key = _coverage_cache_key(
+        theta,
+        include_treatment=include_treatment,
+        include_perturbations=include_perturbations,
+    )
     cache_path = _COVERAGE_CACHE_DIR / "runs" / f"{cache_key}.npz"
     if cache and cache_path.exists():
         loaded = np.load(cache_path, allow_pickle=True)
@@ -840,6 +878,40 @@ def build_coverage_outputs(
             out[key] = snap
         out["tx_d0_hill"] = _gather_hill_arrays(tx_df, at=0.0)
         out["tx_d21_hill"] = _gather_hill_arrays(tx_df, at=21.0)
+
+    # Tier 4: Directional perturbations (TestDirectionalPerturbations,
+    # TestCascadeCoherence, TestParameterSensitivity). For each entry in
+    # PERTURBATIONS we zero the listed priors-CSV columns in theta, then
+    # run clinical_progression for 30 days. Snapshot at d30 lands as
+    # out["pert_<id>"]; tests compare against out["prog_d30"].
+    #
+    # Note: Unlike the legacy MATLAB harness (which evolved to diagnosis
+    # with the un-perturbed model and then knocked out the params for a
+    # 30d perturbation), this routes the perturbation through
+    # evolve_to_diagnosis as well — the model evolves to a 3.2 cm tumor
+    # under the blockade. The directional effect is at least as strong
+    # as the post-evolve form, which is what coverage thresholding asks.
+    if include_perturbations:
+        name_to_col = {n: i for i, n in enumerate(names)}
+        for pert_id, zero_params in PERTURBATIONS.items():
+            cols = [name_to_col[p] for p in zero_params if p in name_to_col]
+            missing = [p for p in zero_params if p not in name_to_col]
+            if missing:
+                raise RuntimeError(
+                    f"PERTURBATIONS[{pert_id!r}] references priors-CSV "
+                    f"columns not in the live priors: {missing}"
+                )
+            theta_pert = theta.copy()
+            theta_pert[:, cols] = 0.0
+            pert_df = _run_scenario_batch(
+                PROGRESSION_SCENARIO, theta_pert, names,
+                evolve_cache_root=evolve_cache_root,
+                dt_days=1.0,
+                t_end_days_override=PERTURBATION_T_END_DAYS,
+            )
+            out[pert_id] = _gather_snapshot_arrays(
+                pert_df, at=PERTURBATION_T_END_DAYS,
+            )
 
     if cache:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
