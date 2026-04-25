@@ -470,10 +470,12 @@ def build_evolve_outputs() -> dict:
 # ===========================================================================
 
 
-# Classifier: trained pre-drift in pdac-build-npe-sweep on 100k draws.
-# AUC=0.989, precision under current drifted priors = 0.884 / recall = 0.982
-# (probed at N=200, 2026-04-24). See workflows/probe_restriction_drift.py and
-# tests/fixtures/restriction_classifier/README.md for regen instructions.
+# DRIFT WATCH: this is a checked-in trained ML model and decays as priors
+# evolve. Recall under the live prior must stay >= 0.95 — re-probe with
+# workflows/probe_restriction_drift.py and regen per
+# tests/fixtures/restriction_classifier/README.md if it slips.
+# Trained on 100k draws. AUC=0.989, recall=0.982, precision=0.884 at the
+# last drift probe (N=200, 2026-04-24).
 _RESTRICTION_CLASSIFIER_DIR = REPO_ROOT / "tests/fixtures/restriction_classifier"
 # Linear-space prior median for IFNg_50 (retired in c06e381). The classifier
 # was trained when this prior existed; we fill it with its old median so the
