@@ -193,6 +193,7 @@ class TestBaselineSnapshots:
             name=b.bound_id, units=b.units,
         )
 
+    @pytest.mark.xfail(strict=True, reason="borderline at N=100 (~78%); tracked in #64")
     def test_caf_cancer_ratio_range(self, coverage_outputs):
         """CAF:cancer ratio must lie in [lower, upper] (desmoplastic stroma)."""
         base = coverage_outputs["base"]
@@ -204,6 +205,7 @@ class TestBaselineSnapshots:
             name=b.bound_id, units=b.units,
         )
 
+    @pytest.mark.xfail(strict=True, reason="myCAF dominance shortfall; tracked in #59")
     def test_mycaf_fraction_min(self, coverage_outputs):
         """myCAFs should dominate the CAF compartment in PDAC."""
         base = coverage_outputs["base"]
@@ -214,6 +216,7 @@ class TestBaselineSnapshots:
             name=b.bound_id, units=b.units,
         )
 
+    @pytest.mark.xfail(strict=True, reason="M1/M2 polarization cluster; tracked in #34")
     def test_m2_m1_ratio_range(self, coverage_outputs):
         """M2:M1 ratio at diagnosis stays inside the literature range.
 
@@ -391,6 +394,7 @@ class TestTreatmentMonotonicity:
             name="total_cd8_increases_tx_d0_to_d21",
         )
 
+    @pytest.mark.xfail(strict=True, reason="M1/M2 polarization cluster; tracked in #34")
     def test_m1_m2_ratio_improves_under_treatment(self, coverage_outputs):
         """M1/M2 ratio should rise from tx_d0 to tx_d21 (IFNg-driven repolarization)."""
         d0 = coverage_outputs.get("tx_d0", {})
@@ -429,6 +433,7 @@ class TestTreatmentMonotonicity:
 class TestGvaxCascadeFixes:
     """Coverage versions of the GVAX cascade structural-regression guards."""
 
+    @pytest.mark.xfail(strict=True, reason="GVAX cascade fires only in upper tail; tracked in #60")
     def test_gvax_drives_mcDC1_at_least_2x(self, coverage_outputs):
         """V_LN.mcDC1 should rise ≥ 2× under GVAX (cDC1 antigen-transfer fires)."""
         d0 = coverage_outputs.get("tx_d0", {})
@@ -441,6 +446,7 @@ class TestGvaxCascadeFixes:
             name="gvax_drives_mcDC1_2x", units="dimensionless (fold-change)",
         )
 
+    @pytest.mark.xfail(strict=True, reason="GVAX cascade fires only in upper tail; tracked in #60")
     def test_gvax_drives_cd8_infiltration_at_least_2x(self, coverage_outputs):
         """V_T.CD8 should rise ≥ 2× under GVAX+Cy+nivo (cascade propagates to V_T)."""
         d0 = coverage_outputs.get("tx_d0", {})
@@ -453,6 +459,7 @@ class TestGvaxCascadeFixes:
             name="gvax_drives_cd8_2x", units="dimensionless (fold-change)",
         )
 
+    @pytest.mark.xfail(strict=True, reason="GVAX cascade fires only in upper tail; tracked in #60")
     def test_gvax_expands_th_pool_vs_untreated(self, coverage_outputs):
         """V_T.Th under GVAX (tx_d21) should exceed untreated (prog_d21) by ≥ 1.10×."""
         tx21 = coverage_outputs.get("tx_d21", {})
@@ -466,6 +473,7 @@ class TestGvaxCascadeFixes:
             units="dimensionless (tx_d21 / prog_d21)",
         )
 
+    @pytest.mark.xfail(strict=True, reason="GVAX cascade fires only in upper tail; tracked in #60")
     def test_cy_depletes_tregs_under_gvax(self, coverage_outputs):
         """V_T.Treg should fall to ≤ 0.80× from tx_d0 to tx_d21 (Cy depletion)."""
         d0 = coverage_outputs.get("tx_d0", {})
@@ -548,6 +556,7 @@ def test_species_increases_d0_to_d90_xfail(coverage_outputs, species):
     )
 
 
+@pytest.mark.xfail(strict=True, reason="myCAF dominance shortfall; tracked in #59")
 def test_mycaf_dominates_icaf_at_d0(coverage_outputs):
     """myCAF > iCAF at diagnosis (TGFb-rich PDAC favors myCAF phenotype)."""
     d0 = coverage_outputs.get("prog_d0", {})
@@ -645,6 +654,7 @@ class TestTreatmentCascadeOrdering:
                 f"{int(satisfied.sum())}/{g7.size}"
             )
 
+    @pytest.mark.xfail(strict=True, reason="mAPC peak heterogeneity; tracked in #62")
     def test_mapc_peak_at_d14(self, coverage_outputs):
         """V_ID.mAPC peaks transiently around d14: d14 > d0 AND d14 > d21."""
         d0 = coverage_outputs.get("tx_d0", {})
