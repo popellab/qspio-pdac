@@ -166,6 +166,7 @@ def render_report(
     fail_examples: dict[str, list[float]],
     prcc_results: dict[str, dict],
     bounds_lib: dict,
+    prior_label: str = "base",
 ) -> str:
     n_valid = int(coverage["n_valid"])
     n_req = int(coverage["n_draws_requested"])
@@ -176,6 +177,7 @@ def render_report(
     lines.append("")
     lines.append(f"_Generated: {datetime.now().isoformat(timespec='seconds')}_")
     lines.append("")
+    lines.append(f"- **Prior**: `{prior_label}`")
     lines.append(f"- **N draws requested**: {n_req}")
     lines.append(f"- **N valid (post classifier + sim)**: {n_valid}")
     lines.append(f"- **Joint pass (all snapshot bounds)**: {joint_pass}/{n_valid} ({joint_pass/n_valid:.1%})")
@@ -288,18 +290,45 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=2025)
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "results" / "prior_diagnostic")
     ap.add_argument("--no-cache", action="store_true", help="Force fresh sim")
+    ap.add_argument(
+        "--prior",
+        choices=("base", "composite"),
+        default="base",
+        help="base = pdac_priors.csv only (raw prior); "
+        "composite = base CSV tightened by submodel_priors.yaml (Stage-1-calibrated, what NPE actually sees)",
+    )
+    ap.add_argument(
+        "--submodel-priors-yaml",
+        type=Path,
+        default=REPO_ROOT / "calibration_targets/submodel_targets/submodel_priors.yaml",
+    )
+    ap.add_argument(
+        "--no-restriction",
+        action="store_true",
+        help="Skip the restriction classifier (use when composite-prior samples "
+        "fall outside the classifier's training distribution)",
+    )
     args = ap.parse_args()
 
-    out_dir = args.out
+    out_dir = args.out / args.prior
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[1/5] sampling {args.n_draws} thetas (seed={args.seed}), restriction-filtered ...")
+    composite_yaml = args.submodel_priors_yaml if args.prior == "composite" else None
+    label = f"{args.prior} prior" + (f" ({composite_yaml.name})" if composite_yaml else "")
+    print(f"[1/5] sampling {args.n_draws} thetas (seed={args.seed}), restriction-filtered, {label} ...")
+    # Composite prior is harder for the classifier (trained on base) -- bump
+    # the resample budget so we don't fail to reach n_target.
+    over = 2.5 if composite_yaml else 1.6
+    attempts = 12 if composite_yaml else 6
     coverage = build_coverage_outputs(
         n_draws=args.n_draws,
         seed=args.seed,
-        use_restriction=True,
+        use_restriction=not args.no_restriction,
         include_treatment=False,
         cache=not args.no_cache,
+        composite_prior_yaml=composite_yaml,
+        sampler_oversample_factor=over,
+        sampler_max_attempts=attempts,
     )
     n_valid = int(coverage["n_valid"])
     print(f"      {n_valid}/{args.n_draws} thetas survived classifier+sim")
@@ -335,7 +364,10 @@ def main() -> None:
         }
 
     print("[4/5] writing markdown report ...")
-    report = render_report(out_dir, coverage, pass_mat, bound_ids, fail_examples, prcc_results, bounds_lib)
+    report = render_report(
+        out_dir, coverage, pass_mat, bound_ids, fail_examples, prcc_results, bounds_lib,
+        prior_label=args.prior,
+    )
     (out_dir / "report.md").write_text(report)
 
     print("[5/5] caching probe data ...")
