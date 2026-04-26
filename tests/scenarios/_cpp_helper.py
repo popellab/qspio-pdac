@@ -524,20 +524,29 @@ def _sample_filtered_thetas(
     use_restriction: bool = True,
     oversample_factor: float = 1.6,
     max_attempts: int = 6,
+    composite_prior_yaml: Path | str | None = None,
 ) -> tuple[np.ndarray, list[str]]:
     """Sample ``n_target`` thetas from the live prior, optionally filtered
     through the restriction classifier so almost all draws will evolve to
     diagnosis successfully.
 
+    If ``composite_prior_yaml`` is set, samples from the Stage-1-composed
+    prior (base CSV + submodel-target posteriors via gaussian copula)
+    instead of the base CSV prior. Use this to probe the prior actually fed
+    into Stage-2 NPE training.
+
     Returns ``(theta, names)`` where ``theta`` has shape ``(n_target, P)``
     in the live priors-CSV column order.
     """
     import torch
-    from qsp_inference.priors import load_prior
+    from qsp_inference.priors import load_composite_prior_log, load_prior
 
     csv = _priors_csv()
     full_names = pd.read_csv(csv)["name"].tolist()
-    prior = load_prior(csv)
+    if composite_prior_yaml is not None:
+        prior, _ = load_composite_prior_log(str(composite_prior_yaml), str(csv))
+    else:
+        prior = load_prior(csv)
 
     if not use_restriction:
         torch.manual_seed(seed)
@@ -628,6 +637,9 @@ def build_coverage_outputs(
     use_restriction: bool = True,
     include_treatment: bool = True,
     cache: bool = True,
+    composite_prior_yaml: Path | str | None = None,
+    sampler_oversample_factor: float = 1.6,
+    sampler_max_attempts: int = 6,
 ) -> dict:
     """N-draw analogue of ``build_sim_outputs``.
 
@@ -649,7 +661,10 @@ def build_coverage_outputs(
     _require_qsp_sim()
 
     theta, names = _sample_filtered_thetas(
-        n_draws, seed=seed, use_restriction=use_restriction
+        n_draws, seed=seed, use_restriction=use_restriction,
+        composite_prior_yaml=composite_prior_yaml,
+        oversample_factor=sampler_oversample_factor,
+        max_attempts=sampler_max_attempts,
     )
     cache_key = _coverage_cache_key(theta, include_treatment=include_treatment)
     cache_path = _COVERAGE_CACHE_DIR / "runs" / f"{cache_key}.npz"

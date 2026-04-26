@@ -288,18 +288,47 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=2025)
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "results" / "prior_diagnostic")
     ap.add_argument("--no-cache", action="store_true", help="Force fresh sim")
+    ap.add_argument(
+        "--prior",
+        choices=("base", "composite"),
+        default="base",
+        help="base = pdac_priors.csv only (raw prior); "
+        "composite = base CSV tightened by --submodel-priors-yaml (Stage-1-calibrated, what NPE actually sees)",
+    )
+    ap.add_argument(
+        "--submodel-priors-yaml",
+        type=Path,
+        default=REPO_ROOT / "notes" / "calibration" / "submodel_priors.yaml",
+        help="Composed-prior YAML produced by parameter_audit.py (default: notes/calibration/submodel_priors.yaml)",
+    )
+    ap.add_argument(
+        "--no-restriction",
+        action="store_true",
+        help="Skip the restriction classifier (use when composite-prior samples "
+        "fall outside the classifier's training distribution)",
+    )
     args = ap.parse_args()
 
-    out_dir = args.out
+    out_dir = args.out / args.prior
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[1/5] sampling {args.n_draws} thetas (seed={args.seed}), restriction-filtered ...")
+    composite_yaml = args.submodel_priors_yaml if args.prior == "composite" else None
+    label = f"{args.prior} prior" + (f" ({composite_yaml.name})" if composite_yaml else "")
+    print(f"[1/5] sampling {args.n_draws} thetas (seed={args.seed}), {label}, "
+          f"{'no classifier' if args.no_restriction else 'classifier-filtered'} ...")
+    # Composite prior is harder for the classifier (trained on base) -- bump
+    # the resample budget so we don't fail to reach n_target.
+    over = 2.5 if composite_yaml else 1.6
+    attempts = 12 if composite_yaml else 6
     coverage = build_coverage_outputs(
         n_draws=args.n_draws,
         seed=args.seed,
-        use_restriction=True,
+        use_restriction=not args.no_restriction,
         include_treatment=False,
         cache=not args.no_cache,
+        composite_prior_yaml=composite_yaml,
+        sampler_oversample_factor=over,
+        sampler_max_attempts=attempts,
     )
     n_valid = int(coverage["n_valid"])
     print(f"      {n_valid}/{args.n_draws} thetas survived classifier+sim")
