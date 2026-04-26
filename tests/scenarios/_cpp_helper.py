@@ -545,13 +545,20 @@ def _sample_filtered_thetas(
     full_names = pd.read_csv(csv)["name"].tolist()
     if composite_prior_yaml is not None:
         prior, _ = load_composite_prior_log(str(composite_prior_yaml), str(csv))
+        # load_composite_prior_log returns log-space samples by design;
+        # the C++ binary and restriction classifier consume raw-space rates.
+        log_space = True
     else:
         prior = load_prior(csv)
+        log_space = False
+
+    def _draw(n: int, sd: int) -> np.ndarray:
+        torch.manual_seed(sd)
+        s = prior.sample((n,)).numpy().astype(np.float64)
+        return np.exp(s) if log_space else s
 
     if not use_restriction:
-        torch.manual_seed(seed)
-        theta = prior.sample((n_target,)).numpy().astype(np.float64)
-        return theta, full_names
+        return _draw(n_target, seed), full_names
 
     clf, _ = _load_restriction_classifier()
     accepted: list[np.ndarray] = []
@@ -559,8 +566,7 @@ def _sample_filtered_thetas(
     factor = float(oversample_factor)
     for attempt in range(max_attempts):
         batch_n = max(int(factor * (n_target - n_accepted)), 64)
-        torch.manual_seed(seed + attempt)
-        batch_full = prior.sample((batch_n,)).numpy().astype(np.float64)
+        batch_full = _draw(batch_n, seed + attempt)
         batch_clf = _project_to_classifier_features(batch_full, full_names)
         keep = clf.accept(batch_clf)
         if int(keep.sum()) > 0:
