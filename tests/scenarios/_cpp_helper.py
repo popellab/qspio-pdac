@@ -701,6 +701,8 @@ def build_coverage_outputs(
         "n_draws_requested": np.asarray(n_draws),
         "n_valid": np.asarray(n_valid),
         "vol_cell_mL": np.asarray(vol_cell_mL),
+        "theta_valid": theta[valid_mask].astype(np.float64),
+        "param_names": np.asarray(names, dtype=object),
     }
 
     def _gather_snapshot_arrays(df: pd.DataFrame, at: float | None) -> dict[str, np.ndarray]:
