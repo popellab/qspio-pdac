@@ -600,6 +600,93 @@ The migration succeeds when all of the following hold:
 - k_PSC_to_apCAF audit overfit (parameterizer artifact case study): `notes/calibration/k_PSC_to_apCAF_audit_overfit.md`
 - Clinical-outcomes calibration scoping + surgery/FFX confound: `notes/calibration/clinical_outcomes_calibration_scoping.md`
 
+## Running stage 2 with the C++ + HPC backend
+
+The canonical stage-2 entry point is `workflows/sbi_runner.py` (CppSimulator + HPCJobManager). It uses the in-repo cpp/ tree (post-PR-#46) on HPC.
+
+### One-time setup
+
+1. **Clone pdac-build on HPC** at `cpp.repo_path` (per the project-local `.qsp-hpc/credentials.yaml` override):
+   ```bash
+   ssh hpc 'cd /home/jeliaso2/qsp-projects && \
+            git clone git@github.com:jeliason/qspio-pdac.git pdac-build'
+   ```
+2. **Authorize the HPC SSH key for the popellab GitHub org** (one-time UI step; popellab/qsp-codegen has SAML SSO enforced). Settings → SSH keys → Configure SSO → authorize popellab. Without this, `ensure_cpp_binary` fails to clone qsp-codegen during the cmake build.
+3. **Project-local credentials** at `pdac-build/.qsp-hpc/credentials.yaml` (gitignored) overrides the global config to point cpp at the in-repo layout:
+   ```yaml
+   cpp:
+     repo_path: /home/jeliaso2/qsp-projects/pdac-build
+     sim_subdir: cpp/sim
+     binary_path: /home/jeliaso2/qsp-projects/pdac-build/cpp/sim/build/qsp_sim
+     template_path: /home/jeliaso2/qsp-projects/pdac-build/resources/cpp/param_all.xml
+     branch: main
+   ```
+   These keys all default to pdac-build conventions in qsp-hpc-tools `>= main @ <PR-#58 + #59 merge>`, so the override is mostly redundant but explicit.
+
+### Pre-launch checklist
+
+Before each launch:
+
+```bash
+make hpc-status         # confirm HPC repo branch/SHA matches main, no drift warnings
+make refresh-cpp        # rebuild local cpp/sim/build/qsp_sim if model changed
+make check-cpp-sync     # priors CSV ↔ cpp XML ↔ species_units.json
+```
+
+A model edit (parameters_PDAC.m, core/modules/*.m) requires `make refresh-cpp` to regenerate cpp/qsp/ode/ + resources/cpp/param_all.xml + the local binary. Bump `MODEL_VERSION` in `sbi_runner.py` so a fresh sim pool is keyed off the new model.
+
+### Launch
+
+```bash
+# Smoke run (CSV-only prior, 100 sims, all params, fastest path)
+python -m workflows.sbi_runner \
+    --skip-submodel-sync \
+    --num-total-simulations 100 \
+    --no-prcc-tier
+
+# Production run (composite prior, 5k sims, default PRCC tier)
+python -m workflows.sbi_runner
+
+# PRCC-tiered subsetting + custom NPE capacity
+python -m workflows.sbi_runner --prcc-tier 1 --hidden-features 192 --num-transforms 9
+```
+
+Sweeps over NPE hyperparameters live under `workflows/sweep/` (scripts: `run_sweep.sh`, `generate_configs.py`, `collate_sweep.py`). Delta GPU offload for NPE training is in `workflows/delta/` (`run_delta_training.sh`, `run_delta_sampling.sh`).
+
+### What `sbi_runner` does on each launch
+
+1. Builds the prior — composite (load_composite_prior_log: submodel YAML + CSV) by default, or CSV-only with `--skip-submodel-sync`.
+2. Initializes a `CppSimulator` per scenario (4 active per `DEFAULT_SCENARIOS`: `baseline_no_treatment`, `clinical_progression`, `gvax_neoadjuvant_zheng2022`, `gvax_nivo_neoadjuvant_zheng2022`). Each scenario's cal-target dirs are now lists (literature dir + mechanistic-prior dir where present).
+3. Calls `ensure_cpp_binary` on HPC: git fetch + ff main on `cpp.repo_path`; pip-install qsp-codegen into `hpc_venv_path`; cmake configure (with `-DPython3_EXECUTABLE` pointing at the venv) + cmake build qsp_sim. First build is ~3-5 min (SUNDIALS + yaml-cpp fetch); incremental builds are ~zero cost.
+4. Submits SLURM array jobs per scenario; theta pool drawn from the prior, rejection-sampled by the restriction classifier.
+5. Aggregates per-scenario observables across the joint NaN filter, transforms via Gaussian copula, trains NPE.
+6. Writes `figures/sbi_<scenarios>_<tier>/` with diagnostics, posterior samples, and the `cfg.json` snapshot.
+
+### Stage 1 (when you want it back)
+
+`--skip-submodel-sync` bypasses the static composite prior. To use it instead, drop the flag — the workflow loads `calibration_targets/submodel_targets/submodel_priors.yaml` (the cached output of stage-1 inference). To regenerate that yaml, run `python scripts/parameter_audit.py` which invokes `qsp_inference.audit.report.run_audit → run_comparison` to do component-wise NPE inference on each submodel target.
+
+## Next steps
+
+Migration phases not yet shipped:
+
+- **Phase B** (multi-timepoint cal targets at d3/d7/d14 for GVAX/GVAX+nivo + d10/d30/d60/d90 for clinical_progression) — pending. Direct-data extraction work, mostly Heumann 2023 supplements per the priorities note. ~2-3 days authoring once papers are in hand.
+- **Phase E1** (low-confound clinical outcomes — RECIST/ORR for untreated natural history) — pending. Convert prediction-only YAMLs in `calibration_targets/predictions/clinical_progression_longterm/` to proper CalibrationTargets. ~1 week. E2 (DFS/OS for treated arms) stays gated on the clinical-backbone sprint.
+- **Phase D-2** (full retirement of the surviving qual tests) — parked. Requires (a) C++-simulator-level parameter-override support for the 5 perturbation scenarios currently as MATLAB-only runtime overrides, and (b) cross-scenario observable architecture in qsp-hpc-tools (`compute_test_statistics_batch` accepting multiple `sim_dfs`). Both ~3-4 days qsp-hpc-tools work each. Decide whether to do this when the "model wiring tests as a parallel layer" cost actually starts biting.
+- **Mechanistic targets queued for Phase D-2**: 1 cross-scenario (`ecm_treatment_tolerance`) + 5 directional-perturbation + 4 cascade-coherence targets, all currently inlined as pytest assertions. Listed in the "Mechanistic targets parked behind infrastructure" table.
+
+Infrastructure cleanups:
+
+- **`scripts/hpc_status.py`** still hardcodes the `SPQSP_PDAC` label even when `cpp.repo_path` points at pdac-build. Cosmetic; rename the display string to read from the configured path.
+- **Decommission HPC SPQSP_PDAC checkout** at `/home/jeliaso2/SPQSP_PDAC` once stage-2 runs from pdac-build's in-repo cpp/ are verified end-to-end. Free space, eliminate the legacy build path entirely.
+- **MATLAB rsync codepath** in qsp-hpc-tools (`sync_codebase`) is no longer used by C++ jobs. It still serves any remaining MATLAB workflows. Track which workflows still use it; deprecate when none remain.
+- **Binary-in-hash issue** ([qsp-hpc-tools #56](https://github.com/jeliason/qsp-hpc-tools/issues/56)) — `compute_pool_id_hash` doesn't include the C++ binary, so a model-edit-without-MODEL_VERSION-bump silently serves stale draws. Track manually for now.
+
+Calibration follow-ups:
+
+- **Wider mechanistic-prior coverage** — the 4 mechanistic targets shipped are placeholders for the Group D bounds. As the migration matures, candidates for more mechanistic priors will surface from PPC failures the literature targets can't explain.
+- **Stage-1 / submodel_priors.yaml refresh** — `submodel_priors.yaml` was generated before this migration and may not reflect the latest submodel targets. Re-run `python scripts/parameter_audit.py` (with `--invalidate <param>` if needed) when ready to update the static composite prior.
+
 ## Branch state at plan creation
 
 - Current branch: `ci/skip-slow-by-default`
