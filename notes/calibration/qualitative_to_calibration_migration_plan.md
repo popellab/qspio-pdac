@@ -24,13 +24,14 @@ methodology debates that consumed the previous ~2 weeks of work.
 The migration is phased:
 - **Phase A (1-2 days)**: drop redundant bounds; surviving bounds become cal targets. Bounds YAML retires.
 - **Phase B (2-3 days)**: treatment cascade ordering tests → multi-timepoint cal targets.
-- **Phase C (2-3 days)**: Hill function audit → restriction-phase filter module.
+- **Phase C (10 min)**: delete Hill function audit tests (no replacement). The audit was a *diagnostic* layer with `_GRADED_XFAIL`/`_SWITCH_XFAIL` carve-outs that admitted we couldn't agree on its categorical thresholds. The earlier plan to convert it into a restriction-phase filter would have *added* a fourth validation framework just as we were collapsing three into one; "saturated Hills are unidentifiable" is a training-efficiency argument, not a statistical-correctness one. Posterior + PRCC + audit `contraction_local_shell` already surface unidentifiable parameters. Drop the audit; if a Hill-activation report turns out to be useful, it becomes a PPC-adjacent script post-Phase-D.
 - **Phase D (1-3 weeks)**: counterfactual perturbations + regression guards → cross-scenario fold-change cal targets. Largest phase, highest payoff for unification.
 - **Phase E (1 week now + deferred backbone sprint)**: clinical outcomes (RECIST, ORR, natural-history tumor diameter, time-to-progression). Convert the low-confound prediction-only YAMLs into CalibrationTargets now; defer DFS/OS until the surgery+FFX clinical-backbone sprint exists.
 
 End state: ~55-70 new cal target YAMLs, ~5-10 new perturbation
-scenarios, 1 new restriction-filter module, **zero qualitative-test
-files**, **zero qual_bounds.yaml**.
+scenarios, **zero qualitative-test files**, **zero qual_bounds.yaml**,
+no new restriction-filter module (existing evolve_to_diagnosis
+classifier unchanged).
 
 ## Motivation
 
@@ -66,7 +67,7 @@ Three things remain:
 
 2. **`scripts/parameter_audit.py` PPC report** — single source of truth for "did the model match literature?" Posterior-median PPC + tier-coverage statistics.
 
-3. **`restriction_filters/` module** (new) — parameter-validity preconditions: evolve_to_diagnosis convergence (existing), Hill function operating regimes (new), other structural sanity rules. These are **hard filters** on the prior, not calibration data.
+3. **Existing `evolve_to_diagnosis` restriction classifier** (unchanged) — the only hard prior gate, and a numerical necessity (likelihood is undefined when the simulator initialization fails). No new restriction-filter module is added in this migration.
 
 Retired:
 - `tests/qualitative_bounds.yaml` and `tests/qualitative_bounds.py`
@@ -172,45 +173,46 @@ No architectural changes. Schema already supports.
 
 ≈ 31 tests retired. Test count 87 → 56.
 
-## Phase C — Hill audit as restriction filter (2-3 days)
+## Phase C — delete Hill audit tests (10 min)
 
-**Goal**: replace `TestHillFunctionAudit` (7 tests) with a structural filter on the prior parameter space. Hill saturation/dead-zone is a model-design issue (parameters become unidentifiable in those regimes), not a calibration issue, so it belongs in the restriction phase alongside `evolve_to_diagnosis`.
+**Goal**: drop the 9 Hill audit tests. No replacement.
 
-### Architecture
+### Why no filter
 
-Add `restriction_filters/hill_audit.py` to the qsp-inference (or pdac-build) package:
+The original plan called for porting the categorical predicates
+(`graded` ⇒ in [1/(1+5^n), 1−1/(1+5^n)]; `switch_high` ⇒ > 0.5;
+`constitutive_pdac` ⇒ > 0.8) into a `hill_audit_filter` and
+AND-ing it into the restriction classifier's label. Two reasons that
+plan was rejected:
 
-```python
-def hill_audit_filter(species_dict_at_diagnosis, hill_definitions) -> bool:
-    """Return True if all named Hill functions are in identifiable range
-    [0.05, 0.95] at diagnosis. False otherwise."""
-    for name, hill_value in hill_definitions.items():
-        v = compute_hill_at_diagnosis(name, species_dict_at_diagnosis)
-        if v < 0.05 or v > 0.95:
-            return False
-    return True
-```
+1. **Framework multiplication.** The migration's whole goal is
+   collapsing three validation layers (cal-target PPC + bounds YAML +
+   qual tests) into one (cal-target PPC). Adding a *fourth* layer
+   (restriction-filter categorical predicates) reintroduces the
+   problem the migration was designed to solve.
+2. **Methodological framing was wrong.** "Saturated Hills are
+   unidentifiable, so filter them out" is a training-efficiency
+   argument, not a statistical-correctness one. The posterior already
+   handles unidentifiable parameters by giving them wide marginals;
+   PRCC + the audit's `contraction_local_shell` flag them.
+   Saturation/dead-zone Hills are diagnostic information, not prior-
+   support violations.
 
-Wire it into the restriction classifier training:
-- For each prior-draw simulation, evaluate `hill_audit_filter`
-- Training data for the classifier becomes (theta, evolve_to_diagnosis_passes AND hill_audit_filter_passes)
-- Result: prior is pre-conditioned on Hill identifiability
-
-### Hill definitions inventory
-
-The existing `TestHillFunctionAudit` tests already enumerate the relevant Hill functions and their expected operating regimes. Port that list directly:
-
-- Graded modulators (n-dependent sensitive range) — should be in [0.1, 0.9]
-- Biological switches — should be > 0.5 (active)
-- Constitutive-PDAC Hills — should be > 0.8 (saturated)
-
-Plus the treatment-time variants for treated scenarios.
+The audit tests themselves were diagnostic, not load-bearing: the
+`_GRADED_XFAIL` / `_SWITCH_XFAIL` carve-outs admit we couldn't agree
+on the categorical thresholds in the first place. Better diagnostic
+in the same direction would be a single PPC-adjacent script that
+prints Hill activation values across posterior draws and flags
+saturated/dead axes — out of scope for this migration; deferrable
+to post-Phase-D.
 
 ### Tests deleted by Phase C
 
-- TestHillFunctionAudit (4 + 3 coverage)
-- TestTreatmentHillFunctions (1)
-- TestHillFunctionIQR (1)
+- `TestHillFunctionAudit` (4 single-point + 3 coverage)
+- `TestTreatmentHillFunctions` (1)
+- `TestHillFunctionIQR` (1)
+- Plus their supporting helpers (`HILL_AUDIT` registry,
+  `_sensitive_range`, EC50 prior loaders, `_HILL_COVERAGE_XFAIL`).
 
 = 9 tests retired. Test count 56 → 47.
 
