@@ -524,25 +524,41 @@ def _sample_filtered_thetas(
     use_restriction: bool = True,
     oversample_factor: float = 1.6,
     max_attempts: int = 6,
+    composite_prior_yaml: Path | str | None = None,
 ) -> tuple[np.ndarray, list[str]]:
     """Sample ``n_target`` thetas from the live prior, optionally filtered
     through the restriction classifier so almost all draws will evolve to
     diagnosis successfully.
 
+    If ``composite_prior_yaml`` is set, samples from the Stage-1-composed
+    prior (base CSV + submodel-target posteriors via gaussian copula)
+    instead of the base CSV prior. Use this to probe the prior actually fed
+    into Stage-2 NPE training.
+
     Returns ``(theta, names)`` where ``theta`` has shape ``(n_target, P)``
     in the live priors-CSV column order.
     """
     import torch
-    from qsp_inference.priors import load_prior
+    from qsp_inference.priors import load_composite_prior_log, load_prior
 
     csv = _priors_csv()
     full_names = pd.read_csv(csv)["name"].tolist()
-    prior = load_prior(csv)
+    if composite_prior_yaml is not None:
+        prior, _ = load_composite_prior_log(str(composite_prior_yaml), str(csv))
+        # load_composite_prior_log returns log-space samples by design;
+        # the C++ binary and restriction classifier consume raw-space rates.
+        log_space = True
+    else:
+        prior = load_prior(csv)
+        log_space = False
+
+    def _draw(n: int, sd: int) -> np.ndarray:
+        torch.manual_seed(sd)
+        s = prior.sample((n,)).numpy().astype(np.float64)
+        return np.exp(s) if log_space else s
 
     if not use_restriction:
-        torch.manual_seed(seed)
-        theta = prior.sample((n_target,)).numpy().astype(np.float64)
-        return theta, full_names
+        return _draw(n_target, seed), full_names
 
     clf, _ = _load_restriction_classifier()
     accepted: list[np.ndarray] = []
@@ -550,8 +566,7 @@ def _sample_filtered_thetas(
     factor = float(oversample_factor)
     for attempt in range(max_attempts):
         batch_n = max(int(factor * (n_target - n_accepted)), 64)
-        torch.manual_seed(seed + attempt)
-        batch_full = prior.sample((batch_n,)).numpy().astype(np.float64)
+        batch_full = _draw(batch_n, seed + attempt)
         batch_clf = _project_to_classifier_features(batch_full, full_names)
         keep = clf.accept(batch_clf)
         if int(keep.sum()) > 0:
@@ -628,6 +643,9 @@ def build_coverage_outputs(
     use_restriction: bool = True,
     include_treatment: bool = True,
     cache: bool = True,
+    composite_prior_yaml: Path | str | None = None,
+    sampler_oversample_factor: float = 1.6,
+    sampler_max_attempts: int = 6,
 ) -> dict:
     """N-draw analogue of ``build_sim_outputs``.
 
@@ -649,7 +667,10 @@ def build_coverage_outputs(
     _require_qsp_sim()
 
     theta, names = _sample_filtered_thetas(
-        n_draws, seed=seed, use_restriction=use_restriction
+        n_draws, seed=seed, use_restriction=use_restriction,
+        composite_prior_yaml=composite_prior_yaml,
+        oversample_factor=sampler_oversample_factor,
+        max_attempts=sampler_max_attempts,
     )
     cache_key = _coverage_cache_key(theta, include_treatment=include_treatment)
     cache_path = _COVERAGE_CACHE_DIR / "runs" / f"{cache_key}.npz"
@@ -701,6 +722,8 @@ def build_coverage_outputs(
         "n_draws_requested": np.asarray(n_draws),
         "n_valid": np.asarray(n_valid),
         "vol_cell_mL": np.asarray(vol_cell_mL),
+        "theta_valid": theta[valid_mask].astype(np.float64),
+        "param_names": np.asarray(names, dtype=object),
     }
 
     def _gather_snapshot_arrays(df: pd.DataFrame, at: float | None) -> dict[str, np.ndarray]:
