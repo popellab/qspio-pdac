@@ -250,10 +250,13 @@ DEFAULT_SCENARIOS = {
     },
 }
 
-# Default paths into the sibling SPQSP_PDAC checkout for the C++ backend.
-# Override on a per-environment basis via RunConfig.cpp_*  fields or the
-# --config-json CLI flag.
-_SPQSP_ROOT = Path('/Users/joeleliason/Projects/SPQSP_PDAC')
+# Default paths into pdac-build's in-repo C++ tree (post-PR-#46). The local
+# binary + template feed the binary-aware config_hash CppSimulator computes;
+# the actual sims run on HPC via job_manager. Build the local binary with
+# `make refresh-cpp` (writes cpp/sim/build/qsp_sim).
+# Override on a per-environment basis via RunConfig.cpp_* fields or
+# --config-json. The legacy --SPQSP_PDAC sibling-checkout layout is gone.
+_PDAC_BUILD_ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULT_TIER_CUTOFFS = {1: 30, 2: 70, 3: 117}
 
@@ -329,14 +332,16 @@ class RunConfig:
     # --- C++ backend (qsp_sim) ---
     # qsp_sim binary + template XML on the local filesystem. Used for the
     # binary-aware config_hash CppSimulator computes; the actual sims run
-    # on HPC via job_manager. Build with:
-    #   cd $SPQSP_PDAC/PDAC/qsp/sim && mkdir -p build && cd build && cmake .. && cmake --build . --target qsp_sim
-    cpp_binary_path: str = str(_SPQSP_ROOT / 'PDAC/qsp/sim/build/qsp_sim')
-    cpp_template_xml: str = str(_SPQSP_ROOT / 'PDAC/sim/resource/param_all.xml')
+    # on HPC via job_manager. Build with `make refresh-cpp` (writes
+    # cpp/sim/build/qsp_sim from the in-repo cpp/qsp/ode/ codegen + the
+    # in-repo resources/cpp/param_all.xml template).
+    cpp_binary_path: str = str(_PDAC_BUILD_ROOT / 'cpp/sim/build/qsp_sim')
+    cpp_template_xml: str = str(_PDAC_BUILD_ROOT / 'resources/cpp/param_all.xml')
     cpp_subtree: str = 'QSP'
-    # Resource YAMLs that are constant across scenarios.
-    cpp_drug_metadata_yaml: str = str(_SPQSP_ROOT / 'PDAC/sim/resource/drug_metadata.yaml')
-    cpp_healthy_state_yaml: str = str(_SPQSP_ROOT / 'PDAC/sim/resource/healthy_state.yaml')
+    # Resource YAMLs that are constant across scenarios. Live alongside the
+    # in-repo C++ template under resources/cpp/.
+    cpp_drug_metadata_yaml: str = str(_PDAC_BUILD_ROOT / 'resources/cpp/drug_metadata.yaml')
+    cpp_healthy_state_yaml: str = str(_PDAC_BUILD_ROOT / 'resources/cpp/healthy_state.yaml')
     # qsp_sim reads stop_time from the scenario YAML when present and
     # overrides --t-end-days, so this is a fallback only. dt_days controls
     # the output sampling step (not the integrator step).
