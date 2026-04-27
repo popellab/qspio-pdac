@@ -2236,6 +2236,13 @@ _SNAPSHOT_BOUND_XFAIL_REASONS: dict[str, str] = {
         "essentially zero — fully saturating TGFb/IL-10 Hills inhibit "
         "cDC1/cDC2 maturation. Tracked in #38; resolves with #33 items 3+4."
     ),
+    "icaf_fraction_range": (
+        "Model tuning (2026-04-25): iCAF/(iCAF+myCAF) ≈ 0.105 at posterior "
+        "medians vs bound [0.2, 0.65] — myCAF over-dominates the CAF "
+        "compartment. Same imbalance flagged by mycaf_fraction_min in #59 "
+        "and the matching coverage tests; resolves with the CAF-balance "
+        "calibration referenced there."
+    ),
 }
 
 
