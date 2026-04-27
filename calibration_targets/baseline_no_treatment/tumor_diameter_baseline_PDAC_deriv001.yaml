@@ -158,40 +158,6 @@ empirical_data:
     dispersion_type: iqr
     dispersion_type_rationale: |
       Upper bound of IQR from Table 2.
-  - name: mean_diameter
-    value: 30.0
-    units: millimeter
-    description: |
-      Mean tumor diameter (2D macroscopic measurement).
-    source_ref: Tran2022_TumourSize
-    value_location: Table 2, 2D-macro row, Entire Series column.
-    value_snippet: 2D-macro Mean (SD) 30 (10) mm
-    input_type: direct_parameter
-    conversion_formula: null
-    source_type: table
-    figure_id: null
-    extraction_method: manual
-    extraction_notes: null
-    dispersion_type: sd
-    dispersion_type_rationale: |
-      Table 2 reports mean with SD in parentheses.
-  - name: sd_diameter
-    value: 10.0
-    units: millimeter
-    description: |
-      Standard deviation of tumor diameter (2D macroscopic measurement).
-    source_ref: Tran2022_TumourSize
-    value_location: Table 2, 2D-macro row, Entire Series column.
-    value_snippet: 2D-macro Mean (SD) 30 (10) mm
-    input_type: direct_parameter
-    conversion_formula: null
-    source_type: table
-    figure_id: null
-    extraction_method: manual
-    extraction_notes: null
-    dispersion_type: sd
-    dispersion_type_rationale: |
-      Reported as SD alongside the mean.
   assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):

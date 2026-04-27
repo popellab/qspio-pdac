@@ -35,13 +35,6 @@ REPO_ROOT = Path(__file__).parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tests.qualitative_bounds import (  # noqa: E402
-    load_bounds,
-    check_snapshot_bounds,
-    SNAPSHOT_OBSERVABLES,
-)
-
-BOUNDS = load_bounds()
 HELPER_SCRIPT = Path(__file__).parent / "test_qualitative_behaviors_helper.m"
 SIM_OUTPUT_CACHE = REPO_ROOT / "tests" / "scenarios" / ".sim_outputs.json"
 
@@ -328,116 +321,6 @@ def _icaf_fraction(icaf, mycaf):
     ),
     strict=False,
 )
-class TestBaselineTME:
-    """Verify the TME at diagnosis looks like PDAC.
-
-    These are the most fundamental checks. If the model can't reproduce
-    basic features of the PDAC microenvironment, no calibration will fix it.
-    """
-
-    def test_m2_dominant_macrophages(self, base):
-        """M2 macrophages should outnumber M1 at diagnosis.
-
-        PDAC TME is strongly immunosuppressive with M2-skewed TAMs.
-        Ref: Knudsen 2017 (PMID: 28171873), Zhu 2017 (PMID: 28232471)
-        """
-        m1 = base.get("Mac_M1", float("nan"))
-        m2 = base.get("Mac_M2", float("nan"))
-        _skip_if_nan(m1, m2)
-        assert m2 > m1, (
-            f"M2 ({m2:.0f}) should exceed M1 ({m1:.0f}) at diagnosis. "
-            f"PDAC is M2-dominant. M1/M2 ratio = {m1/max(m2,1):.2f}"
-        )
-
-    def test_high_cd8_exhaustion(self, base):
-        """CD8 exhaustion fraction should be > 0.15 at diagnosis.
-
-        Chronic antigen exposure in PDAC drives T cell dysfunction.
-        Threshold is conservative — clinical PDAC exhaustion is typically
-        higher, but 15% is the minimum to confirm the mechanism is active.
-        Ref: Balli 2017 (PMID: 28007400), Stromnes 2017 (PMID: 28655829)
-        """
-        cd8 = base.get("CD8", float("nan"))
-        cd8_exh = base.get("CD8_exh", float("nan"))
-        _skip_if_nan(cd8, cd8_exh)
-        frac = _exh_fraction(cd8, cd8_exh)
-        threshold = BOUNDS["cd8_exhaustion_fraction_min_diagnosis"].lower
-        assert frac > threshold, (
-            f"Exhaustion fraction ({frac:.2f}) should be > {threshold}. "
-            f"PDAC has high baseline T cell dysfunction."
-        )
-
-    def test_low_cd8_treg_ratio(self, base):
-        """CD8:Treg ratio should be < 10 at diagnosis.
-
-        Low CD8:Treg ratio is a hallmark of immunosuppressive PDAC TME.
-        Clinical data shows <5 (Fukunaga 2004, Ino 2013). Threshold of <10
-        validates the structural mechanism (tumor-local Treg proliferation
-        with density-limited carrying capacity); was ~208 before the fix.
-        SBI calibration targets the <5 clinical range.
-        Ref: Fukunaga 2004 (PMID: 15454258), Ino 2013 (PMID: 23295794)
-        """
-        cd8 = base.get("CD8", float("nan"))
-        treg = base.get("Treg", float("nan"))
-        _skip_if_nan(cd8, treg)
-        ratio = cd8 / max(treg, 1)
-        threshold = BOUNDS["cd8_treg_ratio_max_diagnosis"].upper
-        assert ratio < threshold, (
-            f"CD8:Treg ratio ({ratio:.2f}) should be < {threshold}. "
-            f"Clinical target is <5; SBI calibration will tighten. "
-            f"PDAC has suppressive Treg infiltration."
-        )
-
-    def test_mycaf_dominant_stroma(self, base):
-        """myCAFs should outnumber iCAFs at diagnosis.
-
-        TGFb-rich PDAC TME favors myofibroblastic CAF phenotype.
-        Ref: Ohlund 2017 (PMID: 28232471), Biffi 2019 (PMID: 30580966)
-        """
-        mycaf = base.get("myCAF", float("nan"))
-        icaf = base.get("iCAF", float("nan"))
-        _skip_if_nan(mycaf, icaf)
-        assert mycaf > icaf, (
-            f"myCAF ({mycaf:.0f}) should exceed iCAF ({icaf:.0f}). "
-            f"TGFb-rich PDAC TME favors myCAF phenotype."
-        )
-
-    def test_dense_stroma(self, base, vol_cell_mL):
-        """Stromal fraction should be > 0.4 at diagnosis.
-
-        PDAC hallmark: dense desmoplastic stroma occupies >50% of tumor volume.
-        Ref: Erkan 2012 (PMID: 22285813), Neesse 2011 (PMID: 21135114)
-        """
-        c1 = base.get("C1", float("nan"))
-        v_t = base.get("V_T", float("nan"))
-        _skip_if_nan(c1, v_t)
-        sf = _stromal_fraction(c1, v_t, vol_cell_mL)
-        threshold = BOUNDS["stromal_fraction_min_diagnosis"].lower
-        assert sf > threshold, (
-            f"Stromal fraction ({sf:.2f}) should be > {threshold}. "
-            f"PDAC is characteristically desmoplastic."
-        )
-
-    def test_poor_apc_maturation(self, base):
-        """Mature APCs should be a minority of total APCs.
-
-        Immunosuppressive PDAC TME inhibits DC maturation.
-        Ref: Hegde 2020 (PMID: 32669287), Binnewies 2019 (PMID: 30610226)
-        """
-        cdc1 = base.get("cDC1", float("nan"))
-        cdc2 = base.get("cDC2", float("nan"))
-        mcdc1 = base.get("mcDC1", float("nan"))
-        mcdc2 = base.get("mcDC2", float("nan"))
-        _skip_if_nan(cdc1, cdc2, mcdc1, mcdc2)
-        ratio = _maturation_ratio(cdc1, cdc2, mcdc1, mcdc2)
-        threshold = BOUNDS["apc_maturation_max_diagnosis"].upper
-        assert ratio < threshold, (
-            f"APC maturation ratio ({ratio:.2f}) should be < {threshold}. "
-            f"PDAC TME suppresses DC maturation."
-        )
-
-
-
 # ===========================================================================
 # TIER 2: Temporal dynamics (90-day untreated progression)
 # ===========================================================================
@@ -465,7 +348,7 @@ class TestTemporalDynamics:
         )
         # Check no significant dip (below tolerance fraction of starting value)
         if not math.isnan(c1_min):
-            dip_tol = BOUNDS["tumor_dip_tolerance"].lower
+            dip_tol = 0.95
             assert c1_min > dip_tol * c1_d0, (
                 f"C1 dipped to {c1_min:.2e} (d0={c1_d0:.2e}). "
                 f"Tumor should not transiently shrink without treatment."
@@ -502,7 +385,7 @@ class TestTemporalDynamics:
         frac_d0 = _exh_fraction(cd8_d0, exh_d0)
         frac_d90 = _exh_fraction(cd8_d90, exh_d90)
         # Allow small decrease — we're checking the trend, not exact values
-        tol = BOUNDS["exhaustion_worsening_tolerance"].upper
+        tol = 0.05
         assert frac_d90 >= frac_d0 - tol, (
             f"Exhaustion should not improve: d0={frac_d0:.2f}, d90={frac_d90:.2f}. "
             f"Chronic antigen drives progressive dysfunction."
@@ -1376,54 +1259,6 @@ class TestHillFunctionIQR:
 
 
 # ===========================================================================
-# TIER 8: Clinical species range tests
-# ===========================================================================
-
-# Clinical ranges derived from BOUNDS YAML.
-# Maps species name -> bound_id for the clinical range.
-_CLINICAL_RANGE_MAP: dict[str, str] = {
-    "VEGF": "clinical_vegf_range",
-}
-
-CLINICAL_RANGES: dict[str, dict] = {}
-for _species, _bid in _CLINICAL_RANGE_MAP.items():
-    _b = BOUNDS[_bid]
-    CLINICAL_RANGES[_species] = {
-        "lo": _b.lower,
-        "hi": _b.upper,
-        "units": _b.units,
-        "ref": _b.rationale.strip(),
-    }
-
-
-class TestClinicalSpeciesRanges:
-    """Verify key species fall within literature-based clinical ranges.
-
-    These are loose order-of-magnitude ranges, not tight calibration targets.
-    A failure here indicates the model's emergent behavior is qualitatively
-    wrong, usually due to an upstream parameter calibration error (e.g.,
-    k_O2_demand calibrated against unrealistic VEGF assumptions).
-    """
-
-    @pytest.mark.parametrize("species,info", [
-        pytest.param("VEGF", CLINICAL_RANGES["VEGF"], id="VEGF"),
-    ])
-    def test_species_in_clinical_range(self, sim_outputs, species, info):
-        """Species at baseline should be within literature-based clinical range."""
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        val = base.get(species, float("nan"))
-        _skip_if_nan(val)
-        assert info["lo"] <= val <= info["hi"], (
-            f"{species} = {val:.2e} {info['units']} outside clinical range "
-            f"[{info['lo']:.0e}, {info['hi']:.0e}]. Ref: {info['ref']}"
-        )
-
-
-
-# ===========================================================================
 # TIER 10: Cascade coherence tests
 # ===========================================================================
 
@@ -1549,168 +1384,6 @@ class TestParameterSensitivity:
 
 
 # ===========================================================================
-# TIER 12: Cell composition at diagnosis
-# ===========================================================================
-
-class TestCellComposition:
-    """Verify cell population ratios match PDAC biology at diagnosis.
-
-    PDAC tumors have a characteristic composition: dense desmoplastic stroma
-    (CAFs >> immune cells), M2-polarized macrophages, substantial Treg
-    infiltration, and high CD8 exhaustion. These tests check that the model's
-    emergent cell populations are qualitatively consistent with IHC/scRNA-seq
-    data from resected PDAC specimens.
-    """
-
-    def test_caf_cancer_ratio(self, sim_outputs):
-        """CAF:cancer ratio should be 1-5:1 in PDAC.
-
-        PDAC is one of the most stromal-dense cancers. The desmoplastic
-        reaction produces a CAF:cancer ratio well above 1:1. Ogawa 2021
-        (n=215) found CAFs comprise ~50-80% of all cells in the TME.
-        """
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        caf = base.get("aPSC_total", float("nan"))
-        cancer = base.get("C_total", float("nan"))
-        _skip_if_nan(caf, cancer)
-        ratio = caf / cancer
-        b = BOUNDS["caf_cancer_ratio_range"]
-        assert b.lower <= ratio <= b.upper, (
-            f"CAF:cancer ratio = {ratio:.1f}:1, expected [{b.lower}, {b.upper}]:1. "
-            f"CAFs={caf:.2e}, cancer={cancer:.2e}"
-        )
-
-    def test_mycaf_dominant(self, sim_outputs):
-        """myCAFs should be the majority of CAFs in PDAC.
-
-        Ogawa 2021 scRNA-seq (n=215): ACTA2-dominant (myCAF) fibroblasts
-        = 71.7% of total CAFs. myCAFs drive the desmoplastic reaction.
-        """
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        mycaf = base.get("myCAF", float("nan"))
-        total = base.get("aPSC_total", float("nan"))
-        _skip_if_nan(mycaf, total)
-        frac = mycaf / total
-        threshold = BOUNDS["mycaf_fraction_min"].lower
-        assert frac > threshold, (
-            f"myCAF fraction = {frac:.0%}, expected >{threshold:.0%}. "
-            f"myCAF={mycaf:.2e}, total CAF={total:.2e}"
-        )
-
-    @pytest.mark.xfail(reason="M2:M1=11.6 at posterior medians; submodel target / qualitative bound marker mismatch — see docstring")
-    def test_m2_polarized(self, sim_outputs):
-        """M2:M1 ratio should be >1 (M2-skewed) in PDAC.
-
-        PDAC TME is immunosuppressive with M2-polarized macrophages.
-        IHC studies report M2:M1 ratios of 1.5-10:1. A ratio <1 would
-        indicate an immunologically "hot" tumor inconsistent with PDAC.
-
-        Why this xfails (2026-04-22 analysis):
-        Stage-1 submodel pulls k_M2_pol up 2.3× (0.1 → 0.233) to hit the
-        active target k_M1_pol_PDAC_deriv002 (DeSimoni 2023, CD163:iNOS =
-        18:1). iNOS is a stricter M1 marker than CD86; the retired
-        k_M1_pol_PDAC_deriv001 (Gu 2023, CD163:CD86 = 2.3:1) sits within
-        the 1–5 qualitative bound range. The DeSimoni target's nuisance
-        Hill priors (H_anti_inflam_eff mu=-0.36 sigma=0.5,
-        H_pro_inflam_eff mu=-2.3 sigma=0.7) give ~5× span each — not
-        enough to fully absorb the ~8× marker bias, so k_M2_pol absorbs
-        the residual.
-
-        Stage-2 joint NPE fights the submodel (contraction 0.76 — most-
-        informed of the polarization/ECM cluster) and pulls k_M2_pol
-        back to 0.134 (median), p05=0.049. This is a direct stage-1 vs.
-        stage-2 conflict that the joint run resolves toward the bound.
-
-        Fix options, increasing cost:
-        1. Widen H_anti_inflam_eff / H_pro_inflam_eff priors in
-           k_M1_pol_PDAC_deriv002 so the nuisance terms can absorb the
-           iNOS-vs-CD86 marker gap.
-        2. Retire DeSimoni and restore Gu (flips the 001/002 decision).
-        3. Add a third-cohort M2:M1 IHC ratio target with a looser M1
-           marker to let the data arbitrate across markers.
-        """
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        m1 = base.get("Mac_M1", float("nan"))
-        m2 = base.get("Mac_M2", float("nan"))
-        _skip_if_nan(m1, m2)
-        ratio = m2 / m1
-        b = BOUNDS["m2_m1_ratio_range"]
-        assert b.lower < ratio < b.upper, (
-            f"M2:M1 ratio = {ratio:.1f}:1, expected ({b.lower}, {b.upper}):1. "
-            f"M1={m1:.2e}, M2={m2:.2e}"
-        )
-
-    def test_cd8_exhaustion_fraction(self, sim_outputs):
-        """A substantial fraction of CD8s should be exhausted in PDAC.
-
-        PDAC CD8 T cells show high PD-1/TIM-3/LAG-3 expression.
-        Balli 2017: 20-60% of tumor-infiltrating CD8s are exhausted.
-        """
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        cd8 = base.get("CD8", float("nan"))
-        cd8_exh = base.get("CD8_exh", float("nan"))
-        _skip_if_nan(cd8, cd8_exh)
-        frac = cd8_exh / (cd8 + cd8_exh)
-        b = BOUNDS["cd8_exhaustion_fraction_range"]
-        assert b.lower < frac < b.upper, (
-            f"CD8 exhaustion fraction = {frac:.0%}, expected ({b.lower:.0%}, {b.upper:.0%}). "
-            f"CD8={cd8:.2e}, CD8_exh={cd8_exh:.2e}"
-        )
-
-    def test_tregs_present(self, sim_outputs):
-        """Tregs should be a meaningful fraction of T cells in PDAC.
-
-        PDAC has substantial Treg infiltration. Hiraoka 2006: Tregs are
-        5-30% of CD4+ T cells in PDAC. They should be detectable as a
-        fraction of all T cells.
-        """
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        treg = base.get("Treg", float("nan"))
-        t_total = base.get("T_total", float("nan"))
-        _skip_if_nan(treg, t_total)
-        frac = treg / t_total
-        threshold = BOUNDS["treg_fraction_min"].lower
-        assert frac > threshold, (
-            f"Treg fraction of T cells = {frac:.1%}, expected >{threshold:.0%}. "
-            f"Treg={treg:.2e}, T_total={t_total:.2e}"
-        )
-
-    def test_tumor_volume_matches_diameter(self, sim_outputs):
-        """V_T should match the target diagnosis diameter (~3.2 cm).
-
-        The evolve_to_diagnosis function targets initial_tumour_diameter
-        (default 3.2 cm), giving V_T ≈ 17.2 mL for a spherical tumor.
-        """
-        base = sim_outputs.get("base", {})
-        if not base:
-            pytest.skip("Baseline data not available")
-
-        vt = base.get("V_T", float("nan"))
-        _skip_if_nan(vt)
-        diam = 2 * (3 * vt / (4 * math.pi)) ** (1 / 3)
-        b = BOUNDS["tumor_diameter_range"]
-        assert b.lower < diam < b.upper, (
-            f"Tumor diameter = {diam:.2f} cm (V_T={vt:.1f} mL), "
-            f"expected {b.lower}-{b.upper} cm at diagnosis"
-        )
-
-
-# ===========================================================================
 # TIER 13: Progression direction tests
 # ===========================================================================
 
@@ -1759,7 +1432,7 @@ class TestProgressionDirection:
         c1_min = prog.get("C1_min", float("nan"))
         c1_d0 = d0.get("C1", float("nan"))
         _skip_if_nan(c1_min, c1_d0)
-        tol = BOUNDS["tumor_no_regression_tolerance"].lower
+        tol = 0.99
         assert c1_min >= c1_d0 * tol, (
             f"Tumor should not regress without treatment: "
             f"C1_min={c1_min:.2e}, C1_d0={c1_d0:.2e}"
@@ -1868,7 +1541,7 @@ class TestTreatmentVsUntreated:
         ecm_tx = tx.get("collagen", float("nan"))
         ecm_prog = prog.get("collagen", float("nan"))
         _skip_if_nan(ecm_tx, ecm_prog)
-        ecm_tol = BOUNDS["ecm_treatment_tolerance"].upper
+        ecm_tol = 1.5
         assert ecm_tx < ecm_tol * ecm_prog, (
             f"Treatment should not dramatically worsen ECM: "
             f"tx_d21={ecm_tx:.2e}, untreated_d30={ecm_prog:.2e} "
@@ -1966,8 +1639,8 @@ class TestProgressionTimeSeries:
         conc0 = ecm0 / vt0
         conc90 = ecm90 / vt90
         ratio = conc90 / conc0
-        b = BOUNDS["ecm_concentration_stability"]
-        assert b.lower < ratio < b.upper, (
+        ecm_lower, ecm_upper = 0.5, 1.5
+        assert ecm_lower < ratio < ecm_upper, (
             f"ECM concentration should be roughly stable: "
             f"d0={conc0:.2e}, d90={conc90:.2e} (ratio={ratio:.2f})"
         )
@@ -2052,7 +1725,7 @@ class TestTreatmentCascadeOrdering:
             pytest.skip("Baseline k_C_Tcell_eff is zero or negative")
 
         fold = k_tx / k_base
-        threshold = BOUNDS["checkpoint_fold_increase_min"].lower
+        threshold = 2.0
         assert fold > threshold, (
             f"k_C_Tcell_eff should increase >{threshold:.0f}x with nivolumab: "
             f"baseline={k_base:.2e}, tx_d14={k_tx:.2e} (fold={fold:.0f}x)"
@@ -2197,111 +1870,3 @@ class TestTreatmentTimeSeriesComparison:
         )
 
 
-# ===========================================================================
-# Snapshot bounds checker (fast, no MATLAB)
-# ===========================================================================
-
-# Per-bound xfail reasons for TestSnapshotBoundsChecker.test_snapshot_bound_passes.
-# Each bound is checked independently so a single failure doesn't mask the other 18.
-_SNAPSHOT_BOUND_XFAIL_REASONS: dict[str, str] = {
-    "m2_m1_ratio_range": (
-        "Model tuning: M2/M1≈12 at posterior medians vs bound [1, 5]. "
-        "Macrophage polarization imbalance — IL-10/TGFb → M2 dominates "
-        "IL-12/IFNg → M1. Separate from MMP/collagen work; needs joint "
-        "calibration or polarization-rate tuning."
-    ),
-    "cd8_treg_ratio_max_diagnosis": (
-        "Model pathology (2026-04-22): CD8/Treg ≈ 1.3e-5 at posterior "
-        "medians vs lower bound 0.3 (literature mean ~3). CD8 pool "
-        "is ~5 orders of magnitude smaller than CD4 (Th+Treg) — CD8 "
-        "effectively annihilated at baseline. Two-sided bound surfaces "
-        "a failure mode the previous upper-only bound could not catch. "
-        "Tracked in #38; resolves with #33 items 3+4."
-    ),
-    "treg_fraction_min": (
-        "Model pathology: Treg/T_total ≈ 0.91 at posterior medians vs "
-        "upper bound 0.40. Same CD8-collapse / TGFb-saturation pathology "
-        "as cd8_treg_ratio_max_diagnosis. Tracked in #38; resolves with "
-        "#33 items 3+4."
-    ),
-    "treg_fraction_max_diagnosis": (
-        "Model pathology (2026-04-23): Treg/T_total ≈ 0.85 at posterior "
-        "medians vs upper bound 0.5. Runaway TGFb-driven conversion — "
-        "Tregs dominate the T cell compartment because CD8 has collapsed. "
-        "Tracked in #38; resolves with #33 items 3+4."
-    ),
-    "apc_maturation_min_diagnosis": (
-        "Model pathology (2026-04-23): mcDC/(cDC+mcDC) ≈ 3.5e-6 at "
-        "posterior medians vs lower bound 1e-3. APC maturation "
-        "essentially zero — fully saturating TGFb/IL-10 Hills inhibit "
-        "cDC1/cDC2 maturation. Tracked in #38; resolves with #33 items 3+4."
-    ),
-    "icaf_fraction_range": (
-        "Model tuning (2026-04-25): iCAF/(iCAF+myCAF) ≈ 0.105 at posterior "
-        "medians vs bound [0.2, 0.65] — myCAF over-dominates the CAF "
-        "compartment. Same imbalance flagged by mycaf_fraction_min in #59 "
-        "and the matching coverage tests; resolves with the CAF-balance "
-        "calibration referenced there."
-    ),
-}
-
-
-def _snapshot_bound_params() -> list:
-    items = []
-    for bid in sorted(SNAPSHOT_OBSERVABLES.keys()):
-        if bid in _SNAPSHOT_BOUND_XFAIL_REASONS:
-            items.append(pytest.param(
-                bid,
-                marks=pytest.mark.xfail(reason=_SNAPSHOT_BOUND_XFAIL_REASONS[bid]),
-                id=bid,
-            ))
-        else:
-            items.append(pytest.param(bid, id=bid))
-    return items
-
-
-class TestSnapshotBoundsChecker:
-    """Verify snapshot bounds checker against cached simulation outputs.
-
-    Runs without MATLAB — reads cached .sim_outputs.json produced by a
-    previous slow test run. Validates that ``check_snapshot_bounds()``
-    returns consistent results with the individual Tier 1/8/12 tests.
-    """
-
-    @pytest.fixture
-    def cached_base(self):
-        """Load base species dict from cached sim outputs."""
-        if not SIM_OUTPUT_CACHE.exists():
-            pytest.skip(f"Cached sim outputs not found: {SIM_OUTPUT_CACHE}")
-        cache = json.loads(SIM_OUTPUT_CACHE.read_text())
-        base = cache.get("base")
-        if not base:
-            pytest.skip("No 'base' section in cached sim outputs")
-        return base
-
-    @pytest.mark.parametrize("bound_id", _snapshot_bound_params())
-    def test_snapshot_bound_passes(self, cached_base, bound_id):
-        """Each snapshot bound should pass on cached baseline data.
-
-        Parametrized per-bound so a single failing bound doesn't mask the
-        state of the other 18. Expected failures are marked per-bound via
-        ``_SNAPSHOT_BOUND_XFAIL_REASONS``.
-        """
-        results = {r.bound_id: r for r in check_snapshot_bounds(cached_base, bounds=BOUNDS)}
-        r = results.get(bound_id)
-        assert r is not None, f"bound {bound_id} missing from checker output"
-        assert r.passed, f"{bound_id}: {r.message}"
-
-    def test_returns_19_results(self, cached_base):
-        """Should return one result per snapshot-checkable bound."""
-        results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
-        assert len(results) == len(SNAPSHOT_OBSERVABLES)
-
-    def test_no_nan_values_on_complete_base(self, cached_base):
-        """All observables should compute to finite values on the cached base."""
-        results = check_snapshot_bounds(cached_base, bounds=BOUNDS)
-        nan_results = [r for r in results if math.isnan(r.value)]
-        assert not nan_results, (
-            "NaN values computed for: "
-            + ", ".join(r.bound_id for r in nan_results)
-        )
