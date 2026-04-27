@@ -184,6 +184,39 @@ def _analyze_on_delta(inputs: dict, stage_dir: Path, tag: str) -> Path:
 
 
 # ============================================================================
+# CSV-ONLY PRIOR HELPER
+# ============================================================================
+
+
+def _load_csv_only_prior_log(csv_path):
+    """CSV-only equivalent of load_composite_prior_log: independent normals
+    in log-space for every parameter in the CSV, no copula correlations.
+
+    Used when ``cfg.skip_submodel_sync=True`` — pdac_priors.csv as-is.
+    """
+    import csv as csv_mod
+    from qsp_inference.priors.copula_prior import GaussianCopulaPrior
+    from scipy import stats
+
+    csv_params = []
+    with open(csv_path, "r", encoding="utf-8") as f:
+        reader = csv_mod.DictReader(f)
+        for row in reader:
+            csv_params.append(
+                {
+                    "name": row["name"],
+                    "mu": float(row["dist_param1"]),
+                    "sigma": float(row["dist_param2"]),
+                }
+            )
+    param_names = [p["name"] for p in csv_params]
+    marginals = [stats.norm(loc=p["mu"], scale=p["sigma"]) for p in csv_params]
+    R = np.eye(len(param_names))
+    prior = GaussianCopulaPrior(marginals=marginals, correlation=R, param_names=param_names)
+    return prior, param_names
+
+
+# ============================================================================
 # RUN CONFIG
 # ============================================================================
 
@@ -279,6 +312,13 @@ class RunConfig:
     priors_csv: str = 'parameters/pdac_priors.csv'
     model_structure_file: str = 'model_structure.json'
     submodel_priors_yaml: str = 'calibration_targets/submodel_targets/submodel_priors.yaml'
+    # If True, build the prior from priors_csv only (independent normals per
+    # parameter, no copula correlations from submodel_priors.yaml). The
+    # simulator pool key drops submodel_priors_yaml in this mode, so the pool
+    # cache is keyed solely on the CSV. Useful when iterating on stage-2
+    # wiring or running smoke tests against deliberately wide priors that
+    # shouldn't be tightened by the static composite. CLI: --skip-submodel-sync.
+    skip_submodel_sync: bool = False
 
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
@@ -420,11 +460,18 @@ def run_inference(cfg: RunConfig) -> dict:
     print("=" * 80)
 
     # ============================================================================
-    # 1b. LOAD COMPOSITE PRIOR (submodel YAML + CSV fallback)
+    # 1b. LOAD PRIOR (composite from submodel YAML + CSV, OR CSV-only)
     # ============================================================================
-    SUBMODEL_PRIORS_YAML = "calibration_targets/submodel_targets/submodel_priors.yaml"
-    prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
-    print(f"  Composite prior: {len(prior_param_names)} params")
+    if cfg.skip_submodel_sync:
+        print("  [skip_submodel_sync=True] CSV-only prior; submodel_priors.yaml ignored.")
+        prior_log_full, prior_param_names = _load_csv_only_prior_log(PRIORS_CSV)
+        # Drop submodel_priors_yaml from the simulator pool key so a CSV-only
+        # run doesn't share a pool with composite-prior runs.
+        SUBMODEL_PRIORS_YAML = None
+    else:
+        SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
+        prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
+    print(f"  Prior: {len(prior_param_names)} params")
 
     # ============================================================================
     # 2. LOAD & PROCESS SIMULATIONS
@@ -2115,6 +2162,12 @@ def _build_cli_parser():
                         'unrestricted pool).')
     p.add_argument('--restriction-threshold', type=float, default=None,
                    help='p(valid) threshold for classifier acceptance (default 0.5).')
+    p.add_argument('--skip-submodel-sync', action='store_true',
+                   help='Use pdac_priors.csv as-is (independent normals per param). '
+                        'Skips the static composite prior loaded from '
+                        'submodel_priors.yaml. Drops submodel_priors_yaml from the '
+                        'simulator pool key so a CSV-only run does not share a pool '
+                        'with composite-prior runs.')
     return p
 
 
@@ -2166,6 +2219,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['restriction_classifier_dir'] = args.restriction_classifier_dir
     if args.restriction_threshold is not None:
         kwargs['restriction_threshold'] = args.restriction_threshold
+    if args.skip_submodel_sync:
+        kwargs['skip_submodel_sync'] = True
     return RunConfig(**kwargs)
 
 
