@@ -73,26 +73,6 @@ def parse_test_outputs(stdout: str) -> dict[str, dict[str, float] | float]:
 
 
 # ---------------------------------------------------------------------------
-# Prerequisites (fast, no MATLAB)
-# ---------------------------------------------------------------------------
-
-class TestQualitativeBehaviorPrereqs:
-    """Quick checks that prerequisite files exist (no MATLAB required)."""
-
-    def test_helper_script_exists(self):
-        assert HELPER_SCRIPT.exists(), f"Helper script not found: {HELPER_SCRIPT}"
-
-    def test_baseline_yaml_exists(self):
-        assert BASELINE_YAML.exists(), f"Scenario YAML not found: {BASELINE_YAML}"
-
-    def test_progression_yaml_exists(self):
-        assert PROGRESSION_YAML.exists(), f"Scenario YAML not found: {PROGRESSION_YAML}"
-
-    def test_gvax_nivo_yaml_exists(self):
-        assert GVAX_NIVO_YAML.exists(), f"Scenario YAML not found: {GVAX_NIVO_YAML}"
-
-
-# ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 

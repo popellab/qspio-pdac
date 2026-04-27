@@ -1,6 +1,6 @@
 ---
 date: 2026-04-27
-status: proposed; awaiting Phase A kickoff
+status: Phase A + Phase C + mechanistic-prior schema landed; Phase D scoped down (see Phase D section). Phases B and E2 still pending.
 ---
 
 # Migration plan — qualitative tests → single calibration framework
@@ -25,13 +25,25 @@ The migration is phased:
 - **Phase A (1-2 days)**: drop redundant bounds; surviving bounds become cal targets. Bounds YAML retires.
 - **Phase B (2-3 days)**: treatment cascade ordering tests → multi-timepoint cal targets.
 - **Phase C (10 min)**: delete Hill function audit tests (no replacement). The audit was a *diagnostic* layer with `_GRADED_XFAIL`/`_SWITCH_XFAIL` carve-outs that admitted we couldn't agree on its categorical thresholds. The earlier plan to convert it into a restriction-phase filter would have *added* a fourth validation framework just as we were collapsing three into one; "saturated Hills are unidentifiable" is a training-efficiency argument, not a statistical-correctness one. Posterior + PRCC + audit `contraction_local_shell` already surface unidentifiable parameters. Drop the audit; if a Hill-activation report turns out to be useful, it becomes a PPC-adjacent script post-Phase-D.
-- **Phase D (1-3 weeks)**: counterfactual perturbations + regression guards → cross-scenario fold-change cal targets. Largest phase, highest payoff for unification.
+- **Phase D (scoped down, ~1 day done; full retirement deferred)**: original plan was to migrate counterfactual perturbations + regression guards into cross-scenario fold-change cal targets, deleting all of `test_qualitative_behaviors.py` / `test_qualitative_coverage.py`. Two findings reshaped this:
+  1. The 5 perturbation scenarios (`pert_tgfb`, `pert_cxcl12`, ...) are **MATLAB-only** runtime parameter overrides in `test_qualitative_behaviors_helper.m`, not scenario YAMLs. Migrating them to cal targets requires per-scenario parameter-override support in the C++ simulator + scenario loader (qsp-hpc-tools surgery, ~3-4 days).
+  2. The cross-scenario observable architecture (Option B in design discussion) requires extending `compute_test_statistics_batch` to accept multiple sim_dfs simultaneously — another ~3-4 days of qsp-hpc-tools work.
+  Done now: delete genuinely-redundant tests (TestQualitativeBehaviorPrereqs file-existence checks), commit the mechanistic-prior schema (separately landed in maple), ship two canonical mechanistic targets. Survivors in `test_qualitative_behaviors.py` / `test_qualitative_coverage.py` are reframed as **model-wiring + regression-guard tests** (TestDirectionalPerturbations, TestCascadeCoherence, TestGvaxCascadeFixes, TestTreatmentVsUntreated, TestTreatmentMonotonicity, TestTemporalDynamics, TestTreatmentResponse, TestProgressionDirection/TimeSeries, TestTreatmentCascadeOrdering, TestTreatmentTimeSeriesComparison, TestProgressionTolerances, TestTreatmentResponseCoverage, TestParameterSensitivity). They survive as a small "model behavior unit-test" layer rather than a parallel validation framework. Full migration to cal targets is gated on the perturbation-scenario + cross-scenario-observable infrastructure work and has been parked as a future sprint (call it "Phase D-2") rather than blocking this migration.
 - **Phase E (1 week now + deferred backbone sprint)**: clinical outcomes (RECIST, ORR, natural-history tumor diameter, time-to-progression). Convert the low-confound prediction-only YAMLs into CalibrationTargets now; defer DFS/OS until the surgery+FFX clinical-backbone sprint exists.
 
-End state: ~55-70 new cal target YAMLs, ~5-10 new perturbation
-scenarios, **zero qualitative-test files**, **zero qual_bounds.yaml**,
-no new restriction-filter module (existing evolve_to_diagnosis
-classifier unchanged).
+End state (revised after Phase D scope-down): bounds YAML and bounds-style
+literature-inequality validation are retired (Phase A done). Hill audit
+is retired (Phase C done). Mechanistic-prior cal target schema landed in
+maple (epistemic_basis field). Cal-target PPC + mechanistic priors are
+the validation framework for literature/biological constraints.
+`test_qualitative_behaviors.py` + `test_qualitative_coverage.py` survive
+as model-wiring + regression-guard unit tests (perturbation responses,
+cascade coherence, treatment-cascade ordering, treatment vs untreated
+comparisons) — these aren't a "validation framework" in the same sense
+as the retired bounds YAML; they're just normal tests of model behavior.
+Phase D-2 (full retirement of those tests via perturbation-scenario +
+cross-scenario-observable infrastructure) is parked as a future sprint.
+No new restriction-filter module.
 
 ## Motivation
 
