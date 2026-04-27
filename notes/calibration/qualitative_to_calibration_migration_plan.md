@@ -102,21 +102,35 @@ Constraints that keep this honest:
   `epistemic_basis` so PPC pass/fail at literature targets can be
   read separately from mechanistic targets.
 
-Two example mechanistic targets ship with the schema extension:
-- `mechanistic/clinical_progression/tumor_no_regression_mechanistic_PDAC_deriv001.yaml`
-  — observable `min_t(C1)/C1(0)` over 90d untreated; lognormal
-  CI95 [1.0, 5.0]. Encodes the retired
-  `tumor_no_regression_tolerance` Group D bound.
-- `mechanistic/gvax_nivo_neoadjuvant/checkpoint_release_fold_mechanistic_PDAC_deriv001.yaml`
-  — observable `k_C_Tcell_eff(d14)/k_C_Tcell_eff(d0)` under nivo;
-  lognormal CI95 [2.0, 10.0]. Encodes the retired
-  `checkpoint_fold_increase_min` Group D bound.
+Mechanistic targets that ship with this migration:
 
-These also illustrate how Phase D's counterfactual perturbation
-targets land: cross-scenario fold-change observables become
-mechanistic targets with vague-but-bounded directional CIs, rather
-than constructed literature targets that would otherwise have
-required fabricated CIs.
+| Target file | Observable | CI95 | Replaces (Group D bound) |
+|---|---|---|---|
+| `mechanistic/clinical_progression/tumor_no_regression_mechanistic_PDAC_deriv001.yaml` | running `min_t(C1)/C1(0)` over 90d untreated | [1.0, 5.0] | `tumor_no_regression_tolerance` (also subsumes `tumor_dip_tolerance`, which has a looser 0.95 floor) |
+| `mechanistic/clinical_progression/exhaustion_worsens_untreated_mechanistic_PDAC_deriv001.yaml` | `frac_exh(d90)/frac_exh(d0)` over 90d untreated | [1.0, 3.0] | `exhaustion_worsening_tolerance` |
+| `mechanistic/clinical_progression/ecm_concentration_stability_mechanistic_PDAC_deriv001.yaml` | `(collagen/V_T)(d90) / (collagen/V_T)(d0)` over 90d untreated | [0.5, 1.5] | `ecm_concentration_stability` |
+| `mechanistic/gvax_nivo_neoadjuvant/checkpoint_release_fold_mechanistic_PDAC_deriv001.yaml` | `k_C_Tcell_eff(d14)/k_C_Tcell_eff(d0)` under nivo | [2.0, 10.0] | `checkpoint_fold_increase_min` |
+
+### Mechanistic targets parked behind infrastructure (not yet implemented)
+
+These bounds map naturally to mechanistic-prior cal targets *but
+require cross-scenario observable infrastructure* (Option B / Phase
+D-2 — extension of `compute_test_statistics_batch` to accept multiple
+sim_dfs and pass `reference_species_dicts` to observables). They
+remain as inlined-threshold pytest assertions in
+`test_qualitative_behaviors.py` / `test_qualitative_coverage.py`
+until that infrastructure lands.
+
+| Future target | Observable | Approx CI95 | Currently inlined as |
+|---|---|---|---|
+| `mechanistic/gvax_nivo_neoadjuvant/ecm_treatment_tolerance_mechanistic` | `(collagen/V_T)_treated(d21) / (collagen/V_T)_untreated(d30)` cross-scenario | [0.5, 1.5] | `ecm_tol = 1.5` in TestTreatmentVsUntreated (replaces `ecm_treatment_tolerance` Group D bound) |
+| `mechanistic/<perturbation_scenario>/icaf_under_tgfb_blockade_mechanistic` (and 4 sibling perturbation→downstream targets) | downstream species ratio under blockade vs baseline | wide directional priors | TestDirectionalPerturbations — additionally needs the perturbation-scenario YAML primitive (currently MATLAB-only runtime overrides) |
+| `mechanistic/<perturbation_scenario>/cascade_*` (4 targets) | coupled-pathway covariation under perturbation | wide directional priors | TestCascadeCoherence — same dependency on perturbation-scenario YAMLs |
+
+Total deferred cohort: **~10 mechanistic targets** parked behind
+Phase D-2 infrastructure. Each is identified by an inlined-threshold
+or perturbation-scenario test that survives the migration as a
+"model-wiring" assertion.
 
 ## End state vision
 
