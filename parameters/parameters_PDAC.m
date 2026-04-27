@@ -205,7 +205,7 @@ params.k_CD8_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
 
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC
-params.k_T_activation_per_APC.Value =  1e-04;  % Calibrated: 5× from baseline (1e-7)
+params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1e-7)
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
 params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
@@ -226,7 +226,7 @@ params.v_T_motility.Units = 'micrometer/minute';
 params.v_T_motility.Notes = 'Baseline T cell motility speed in tumor tissue (from intravital microscopy)';
 params.v_T_motility.derivedFrom = 'Boissonnas et al. 2007 (PMID: 17220890) - range 5-15 μm/min';
 % Volume searched by one T cell per day
-params.v_T_search_volume.Value = 1e-5;  % Calibrated: 10× from baseline (1e-6)
+params.v_T_search_volume.Value = 1e-6;  % Calibrated: 10× from baseline (1e-6)
 params.v_T_search_volume.Units = 'millimeter^3/day';
 params.v_T_search_volume.Notes = 'Volume of tumor tissue searched by one T cell per day (derived from motility and persistence time). Calibrated for PDAC (10× increase for enhanced search efficiency - accounting for chemokine-guided migration)';
 params.v_T_search_volume.derivedFrom = 'Boissonnas et al. 2007 (PMID: 17220890) - T cell motility ~10 μm/min';
@@ -318,7 +318,7 @@ params.k_CD8_basal_exh.Units = '1/day';
 params.k_CD8_basal_exh.Notes = 'Baseline T cell exhaustion rate from chronic TCR stimulation (estimated, lower than death rate)';
 params.k_CD8_basal_exh.derivedFrom = {'estimated'};
 % Cancer cell number for half-maximal exhaustion induction
-params.K_C_exh.Value = 1e6;
+params.K_C_exh.Value = 1e8;
 params.K_C_exh.Units = 'cell';
 params.K_C_exh.Notes = 'Cancer cell threshold for half-maximal exhaustion induction (estimated)';
 params.K_C_exh.derivedFrom = {'estimated'};
@@ -347,7 +347,7 @@ params.IL2_50.Value = 0.32;
 params.IL2_50.Units = 'nanomolarity';
 params.IL2_50.Notes = '(Marchingo 2014, PMID: 25430770)';
 % IL2 Concentration for Half-Maximal Treg Proliferation
-params.IL2_50_Treg.Value = 0.32; % 0.0032
+params.IL2_50_Treg.Value = 0.01; % 0.0032
 params.IL2_50_Treg.Units = 'nanomolarity';
 params.IL2_50_Treg.Notes = '(Wang and Smith 1987, PMID: 3116143)';
 % Baseline Number of Activated T Cell Generations
@@ -546,11 +546,11 @@ params.APC0_LN.Units = 'cell/milliliter';
 params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
 % Independent DC subtype homeostatic densities (decouples cDC1/cDC2 for SBI)
 % Default values preserve f_cDC1=0.2 split: cDC1=20%, cDC2=80% of total
-params.APC0_cDC1_T.Value = 5.4e5;   % = 0.2 * 2.7e6
+params.APC0_cDC1_T.Value = 5e4;   % = 0.2 * 2.7e6
 params.APC0_cDC1_T.Units = 'cell/milliliter';
 params.APC0_cDC1_T.Notes = 'cDC1 homeostatic density in tumor (Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165)';
 params.APC0_cDC1_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
-params.APC0_cDC2_T.Value = 2.16e6;  % = 0.8 * 2.7e6
+params.APC0_cDC2_T.Value = 2e5;  % = 0.8 * 2.7e6
 params.APC0_cDC2_T.Units = 'cell/milliliter';
 params.APC0_cDC2_T.Notes = 'cDC2 homeostatic density in tumor (Lavin 2017 PMID: 28475900)';
 params.APC0_cDC2_T.derivedFrom = {'Lavin 2017 PMID: 28475900'};
@@ -1208,7 +1208,7 @@ params.f_active_TGFb.Units = 'dimensionless';
 params.f_active_TGFb.Notes = 'Bioactive fraction of secreted TGFb (integrin/MMP-activated). Reconciles total-TGFb literature secretion rates with bioactive EC50 family. Annes 2004 PMID 15286164 (basal ~0.1-1%), Wipff 2007 PMID 17353357 (desmoplastic up to 25%).';
 params.f_active_TGFb.derivedFrom = {'Annes 2004 PMID: 15286164', 'Wipff 2007 PMID: 17353357'};
 % IFNg secretion rate by cytotoxic CD8 T cell
-params.k_IFNg_Tsec.Value = 4e-12;
+params.k_IFNg_Tsec.Value = 2e-13;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';
 params.k_IFNg_Tsec.Notes = '(Autenshlyus 2021, PMID: 34059727; Borj 2017, doi:10.15171/ijbms.2017.05)';
 % Ratio of IFNg secretin rate b/t CD8 and CD4 T cells
@@ -1312,7 +1312,7 @@ params.IC50_nabp_vas.Value = 5.2;
 params.IC50_nabp_vas.Units = 'nanomolarity';
 params.IC50_nabp_vas.Notes = '(Volk 2008, PMID: 18516298)';
 % Secretion rate of angiogenic factors by cancer cells
-params.k_vas_Csec.Value = 0.004;
+params.k_vas_Csec.Value = 0.1;
 params.k_vas_Csec.Units = 'picogram/cell/day';
 params.k_vas_Csec.Notes = '(Volk 2008, PMID: 18516298)';
 % Degradation rate of angiogenic factors
@@ -1366,7 +1366,7 @@ params.k_Mac_rec.Value = 4.5e5;
 params.k_Mac_rec.Units = 'cell/(milliliter*day)';
 params.k_Mac_rec.Notes = '(Ren 2017, PMID: 28656201)';
 % Death rate
-params.k_Mac_death.Value = 0.02;
+params.k_Mac_death.Value = 0.05;
 params.k_Mac_death.Units = '1/day';
 params.k_Mac_death.Notes = '(Ginhoux 2016, PMID: 26982352)';
 % Secretion rate of TGFb by M2 macrophage
@@ -1374,7 +1374,7 @@ params.k_TGFb_Msec.Value = 2e-11;
 params.k_TGFb_Msec.Units = 'nanomole/cell/day';
 params.k_TGFb_Msec.Notes = '(Matsuo 2000, PMID: 10652049)';
 % Secretion rate of angiogenic factor by M2 macrophage
-params.k_vas_Msec.Value = 1.7e-5;
+params.k_vas_Msec.Value = 0.05;
 params.k_vas_Msec.Units = 'picogram/cell/day';
 params.k_vas_Msec.Notes = '(Wu 2010, PMID: 20692534)';
 % Secretion rate of IL12 by mAPC
@@ -1686,7 +1686,7 @@ params.k_CAF_const.Units = "cell/milliliter";
 params.k_CAF_const.Notes = "Fitted to 145 +- 9.38 cells/0.785 mm^2 PMID: 19289585";
 %% CAF Subtype Activation Rates (qPSC -> iCAF/myCAF/apCAF)
 % TGFb favors myCAF; low TGFb favors iCAF (Biffi 2019 Cancer Discovery PMID: 30366930)
-params.k_PSC_to_myCAF.Value = 0.4;
+params.k_PSC_to_myCAF.Value = 0.2;
 params.k_PSC_to_myCAF.Units = '1/day';
 params.k_PSC_to_myCAF.Notes = 'qPSC->myCAF activation rate. TGFb-driven (Biffi 2019 PMID: 30366930). Reduced from 0.6 to maintain ~2:1 ratio with iCAF base rate.';
 params.k_PSC_to_myCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
@@ -1696,7 +1696,7 @@ params.k_PSC_to_iCAF.Units = '1/day';
 params.k_PSC_to_iCAF.Notes = 'qPSC->iCAF BASE activation rate (before IL-6 amplification). Reduced from 0.4 to account for IL-6 feedback (Biffi 2019 PMID: 30366930).';
 params.k_PSC_to_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
-params.k_PSC_to_apCAF.Value = 0.01;
+params.k_PSC_to_apCAF.Value = 0.05;
 params.k_PSC_to_apCAF.Units = '1/day';
 params.k_PSC_to_apCAF.Notes = 'qPSC->apCAF activation rate. Constitutive low rate; apCAFs are rarest subtype ~2-5% of CAFs (Elyada 2019 PMID: 31197017).';
 params.k_PSC_to_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
@@ -1713,23 +1713,23 @@ params.k_myCAF_to_iCAF.Notes = 'myCAF->iCAF interconversion rate. Favored when T
 params.k_myCAF_to_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
 % death rate of normal fibroblast in tumor compartment
-params.k_qpsc_death.Value = 0.0165;
+params.k_qpsc_death.Value = 0.005;
 params.k_qpsc_death.Units = '1/day';
 params.k_qpsc_death.Notes = 'qPSC death rate. Constrained via hierarchical group (partial pooling from Kisseleva 2012 k_myCAF_death target).';
 params.k_qpsc_death.derivedFrom = {};
 
 %% CAF Subtype Death Rates
-params.k_iCAF_death.Value = 0.0165;
+params.k_iCAF_death.Value = 0.05;
 params.k_iCAF_death.Units = '1/day';
 params.k_iCAF_death.Notes = 'iCAF death rate. Constrained via hierarchical group (partial pooling from Kisseleva 2012 k_myCAF_death target).';
 params.k_iCAF_death.derivedFrom = {};
 
-params.k_myCAF_death.Value = 0.0165;
+params.k_myCAF_death.Value = 0.015;
 params.k_myCAF_death.Units = '1/day';
 params.k_myCAF_death.Notes = 'myCAF death rate. Kisseleva 2012 (10.1073/pnas.1201840109) HSC recovery from CCl4 fibrosis.';
 params.k_myCAF_death.derivedFrom = {'Kisseleva 2012, DOI: 10.1073/pnas.1201840109'};
 
-params.k_apCAF_death.Value = 0.0165;
+params.k_apCAF_death.Value = 0.03;
 params.k_apCAF_death.Units = '1/day';
 params.k_apCAF_death.Notes = 'apCAF death rate. Constrained via hierarchical group (partial pooling from Kisseleva 2012 k_myCAF_death target).';
 params.k_apCAF_death.derivedFrom = {};
@@ -1751,7 +1751,7 @@ params.k_apCAF_prolif.Notes = 'apCAF proliferation rate. Lower than iCAF/myCAF �
 params.k_apCAF_prolif.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 % Maximum CAF-to-cancer ratio (shared carrying capacity for all CAF subtypes)
-params.f_stroma_max.Value = 3.0;
+params.f_stroma_max.Value = 5.0;
 params.f_stroma_max.Units = 'dimensionless';
 params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Logistic term: (1 - aPSC_total/(f_stroma_max*C_total)). At f=3, allows up to 3:1 CAF:cancer ratio. PDAC stroma 50-80% by volume; typical CAF:cancer ratio 1-5:1.';
 params.f_stroma_max.derivedFrom = {};
@@ -1761,7 +1761,7 @@ params.f_stroma_max.derivedFrom = {};
 % in PDAC TME. See DEVLOG 2026-03-20 for rationale.
 
 % TGF-beta secretion by myCAFs (major source in PDAC, creates positive feedback loop)
-params.k_TGFb_sec_myCAF.Value =  1e-09;
+params.k_TGFb_sec_myCAF.Value =  2e-10;
 params.k_TGFb_sec_myCAF.Units = 'nanomolarity*liter/(cell*day)';
 params.k_TGFb_sec_myCAF.Notes = 'TGF-β secretion by myCAFs. myCAFs are the dominant TGF-β source in PDAC, creating positive feedback (Cancer->TGF-β->PSC activation->more TGF-β). Was k_TGFb_sec_apsc. (Calon 2015 PMID: 25957691; Pickup 2013 PMID: 24060861). NEEDS CALIBRATION.';
 params.k_TGFb_sec_myCAF.derivedFrom = {'Calon 2015 PMID: 25957691', 'Pickup 2013 PMID: 24060861'};
@@ -1772,12 +1772,12 @@ params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used fo
 params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
 
 % Collagen secretion rate by myCAFs (qPSC secretion removed as negligible <1%)
-params.k_col_myCAF_sec.Value = 5e-9;
+params.k_col_myCAF_sec.Value = 5e-8;
 params.k_col_myCAF_sec.Units = 'milligram/(cell*day)';
 params.k_col_myCAF_sec.Notes = "Collagen secretion by myCAFs (~5 pg/cell/day). Literature range 1.7-9.3 pg/cell/day.";
 params.k_col_myCAF_sec.derivedFrom = {};
 % Basal fraction of collagen secretion (TGFb-independent)
-params.f_col_basal.Value = 0.5;
+params.f_col_basal.Value = 0.15;
 params.f_col_basal.Units = 'dimensionless';
 params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Range 0.4-0.65.";
 params.f_col_basal.derivedFrom = {};
@@ -1797,7 +1797,7 @@ params.TGFb_50_IL1R1.Units = 'nanomolarity';
 params.TGFb_50_IL1R1.Notes = "TGFb EC50 for IL-1R1 downregulation. TGFb antagonizes iCAF formation by repressing IL-1R1 via SMAD3 (Biffi 2019, PMID: 30366930). Initially set equal to TGFb_50.";
 params.TGFb_50_IL1R1.derivedFrom = {};
 % Maximum fold-shift of IL-1 EC50 by TGFb-mediated IL-1R1 repression
-params.Emax_IL1R1.Value = 9;
+params.Emax_IL1R1.Value = 5.0;
 params.Emax_IL1R1.Units = 'dimensionless';
 params.Emax_IL1R1.Notes = "Max fold-increase in effective IL-1 EC50 from TGFb-driven IL-1R1 downregulation. Caps the shift at 10x (1+Emax) so even saturating TGFb cannot fully abolish IL-1 signaling. Biffi 2019 shows iCAFs persist in TGFb-rich PDAC tumors.";
 params.Emax_IL1R1.derivedFrom = {};
@@ -1961,21 +1961,21 @@ params.k_stiff_CD8_exh.Value = 0.02;
 params.k_stiff_CD8_exh.Units = '1/day';
 params.k_stiff_CD8_exh.Notes = 'Rate of T cell exhaustion driven by stiff collagen matrix (Fitted to Ma 2022 single cell data Texh fraction of all CD8+ T cell).';
 % vol_qPSC_cell
-params.vol_qPSCcell.Value = 1600;
+params.vol_qPSCcell.Value = 1500;
 params.vol_qPSCcell.Units = 'micrometer^3/cell';
 params.vol_qPSCcell.Notes = 'https://doi.org/10.1016/B0-12-370879-6' ;
 % CAF subtype cell volumes (all inherit from vol_aPSCcell initially)
-params.vol_iCAFcell.Value = 1600;
+params.vol_iCAFcell.Value = 2000;
 params.vol_iCAFcell.Units = 'micrometer^3/cell';
 params.vol_iCAFcell.Notes = 'iCAF cell volume. Same as original vol_aPSCcell.';
 params.vol_iCAFcell.derivedFrom = {};
 
-params.vol_myCAFcell.Value = 1600;
+params.vol_myCAFcell.Value = 3500;
 params.vol_myCAFcell.Units = 'micrometer^3/cell';
 params.vol_myCAFcell.Notes = 'myCAF cell volume. Same as original vol_aPSCcell.';
 params.vol_myCAFcell.derivedFrom = {};
 
-params.vol_apCAFcell.Value = 1600;
+params.vol_apCAFcell.Value = 2500;
 params.vol_apCAFcell.Units = 'micrometer^3/cell';
 params.vol_apCAFcell.Notes = 'apCAF cell volume. Same as original vol_aPSCcell.';
 params.vol_apCAFcell.derivedFrom = {};
@@ -2002,12 +2002,12 @@ params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentrat
 
 %% IL-6 Module Parameters (Myeloid Immunosuppression)
 % IL-6 secretion rate by iCAFs (was k_IL6_sec_apsc)
-params.k_IL6_sec_iCAF.Value = 4e-11;
+params.k_IL6_sec_iCAF.Value = 2e-11;
 params.k_IL6_sec_iCAF.Units = 'nanomolarity*liter/(cell*day)';
 params.k_IL6_sec_iCAF.Notes = 'IL-6 secretion by iCAFs. Was k_IL6_sec_apsc. iCAFs are the major IL-6 source in PDAC (Elyada 2019 PMID: 31197017; Mace 2018 PMID: 29196415).';
 params.k_IL6_sec_iCAF.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Mace 2018 PMID: 29196415'};
 % IL-6 degradation rate
-params.k_IL6_deg.Value = 10.0;
+params.k_IL6_deg.Value = 16.0;
 params.k_IL6_deg.Units = '1/day';
 params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minutes in circulation (Castell et al. 1988 PMID: 2455694).';
 % EC50 for IL-6 enhancement of MDSC recruitment
@@ -2043,7 +2043,7 @@ params.f_IL6_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 
 %% Angiogenic Factor Production by myCAFs
 % VEGF secretion by myCAFs (was k_vas_apsc_sec)
-params.k_vas_myCAF_sec.Value =  0.005;
+params.k_vas_myCAF_sec.Value =  0.002;
 params.k_vas_myCAF_sec.Units = 'picogram/(cell*day)';
 params.k_vas_myCAF_sec.Notes = 'Angiogenic factor (VEGF) secretion by myCAFs. Was k_vas_apsc_sec. ~50% of M2 macrophage rate (k_vas_Msec = 1.7e-5).';
 params.k_vas_myCAF_sec.derivedFrom = {};
@@ -2160,7 +2160,7 @@ params.k_mAPC_death_ID.Units = '1/day';
 params.k_mAPC_death_ID.Notes = 'Mature APC death rate at injection site';
 
 % Antigen yield and degradation
-params.y_Ag_per_cell.Value = 1.7e-8;
+params.y_Ag_per_cell.Value = 1e-9;
 params.y_Ag_per_cell.Units = 'nanomole/cell';
 params.y_Ag_per_cell.Notes = 'Antigen yield per GVAX cell death';
 
@@ -2174,11 +2174,11 @@ params.K_APC_mig.Units = 'cell';
 params.K_APC_mig.Notes = 'Saturation constant for APC migration to lymph nodes';
 
 % Cyclophosphamide parameters (low-dose for Treg depletion)
-params.k_Cy_clear.Value = 0.5;  % 1/day (Cy half-life ~12-24 hours)
+params.k_Cy_clear.Value = 2.5;  % 1/day (Cy half-life ~12-24 hours)
 params.k_Cy_clear.Units = "1/day";
 params.k_Cy_clear.Notes = "Cyclophosphamide clearance rate";
 
-params.k_Cy_Treg_deplete.Value = 0.5;  % 1/day (depletion rate at saturating Cy)
+params.k_Cy_Treg_deplete.Value = 0.15;  % 1/day (depletion rate at saturating Cy)
 params.k_Cy_Treg_deplete.Units = "1/day";
 params.k_Cy_Treg_deplete.Notes = "Maximum Treg depletion rate by cyclophosphamide";
 
@@ -2194,7 +2194,7 @@ params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion
 % CCL5 secretion rate by cancer cells
 % PDAC cancer cells express FOXP3 which activates CCL5 transcription
 % Similar magnitude to CCL2 secretion (k_CCL2_sec = 1.7e-12 nanomole/cell/day)
-params.k_CCL5_sec.Value = 2e-12;
+params.k_CCL5_sec.Value = 1e-12;
 params.k_CCL5_sec.Units = 'nanomole/cell/day';
 params.k_CCL5_sec.Notes = 'CCL5 secretion rate by PDAC cancer cells. Cancer-FOXP3 activates CCL5 transcription (Tan 2017, DOI: 10.1038/onc.2016.458)';
 params.k_CCL5_sec.derivedFrom = {};
@@ -2208,7 +2208,7 @@ params.k_CCL5_deg.derivedFrom = {};
 
 % Half-maximal CCL5 concentration for CCR5-mediated Treg recruitment
 % CCR5 EC50 for CCL5 binding ~0.1-1 nM (similar to CCL2_50 = 0.23 nM)
-params.CCL5_50_Treg.Value = 0.15;
+params.CCL5_50_Treg.Value = 1.0;
 params.CCL5_50_Treg.Units = 'nanomolarity';
 params.CCL5_50_Treg.Notes = 'Half-maximal CCL5 for Treg recruitment via CCR5. CCR5-CCL5 Kd ~0.1-1 nM. Lowered from 0.3 to match model CCL5 ~0.09 nM.';
 params.CCL5_50_Treg.derivedFrom = {};
@@ -2223,7 +2223,7 @@ params.k_CCR5_Treg_rec.derivedFrom = {};
 
 % CCL5 secretion rate by iCAFs (was k_CCL5_sec_apsc)
 % iCAFs secrete CCL5 in addition to cancer cells, contributing to Treg recruitment
-params.k_CCL5_sec_iCAF.Value =  1e-10;
+params.k_CCL5_sec_iCAF.Value =  3e-11;
 params.k_CCL5_sec_iCAF.Units = 'nanomole/cell/day';
 params.k_CCL5_sec_iCAF.Notes = 'CCL5 secretion rate by iCAFs. Was k_CCL5_sec_apsc. CCL5 is inflammatory -> iCAF attribution.';
 params.k_CCL5_sec_iCAF.derivedFrom = {'estimated'};
@@ -2240,7 +2240,7 @@ params.k_apCAF_Treg.Units = '1/day';
 params.k_apCAF_Treg.Notes = 'Max Th-to-Treg conversion rate via apCAF tolerogenic presentation. Reduced from 0.5 to 0.03 (~1.5x TGFb pathway rate 0.022/day); apCAFs lack costimulatory molecules and are less efficient than professional APCs. Original 0.5 had no lit backing (Elyada 2019 PMID: 31197017).';
 params.k_apCAF_Treg.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
-params.K_apCAF_Treg.Value = 1e7;
+params.K_apCAF_Treg.Value = 1e8;
 params.K_apCAF_Treg.Units = 'cell';
 params.K_apCAF_Treg.Notes = 'Half-max apCAF count for saturation of tolerogenic Treg induction. Raised from 1e6 to 1e7 so Hill term only saturates when apCAFs are a substantial fraction of total CAFs (~1e7-1e8).';
 params.K_apCAF_Treg.derivedFrom = {'estimated'};
