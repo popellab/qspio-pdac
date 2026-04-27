@@ -53,6 +53,59 @@ suite to maintain.
 Companion methodology notes:
 - `cd8_treg_fix_proposal.md` — path A (sanity check + fix root causes) vs metric tuning
 
+## Mechanistic-prior cal targets
+
+A mid-migration scope refinement (2026-04-27): not every constraint we
+want to encode in the unified framework has a primary literature
+quantification. Many are *mechanistic invariants* — "untreated PDAC
+does not regress", "PD-1 blockade increases T-cell killing capacity",
+"TGFb blockade reduces iCAF fraction" — well-known to QSP modelers
+but not directly measured per-tumor in any published cohort.
+
+To accommodate these without forcing fabricated CIs or tangential
+citations, the `CalibrationTarget` schema in `maple` gains an
+`epistemic_basis: Literal["literature", "mechanistic"]` field
+(default `"literature"`):
+
+- **literature** (default): existing behavior. Requires
+  `primary_data_source` with DOI; `value_in_snippet` checks enforced.
+- **mechanistic**: `primary_data_source` may be null. DOI/title/
+  author/year/snippet validators skip. `key_assumptions` must
+  document the mechanistic rationale and explain the chosen
+  distribution width. Targets live in
+  `calibration_targets/mechanistic/<scenario>/` to keep them
+  visibly distinct from literature targets.
+
+Constraints that keep this honest:
+
+- **Mechanistic is not a backdoor for unverified citations.** If a
+  paper exists, use `literature`. The `feedback_no_fabricated_citations`
+  rule still binds.
+- **Distributions must be deliberately wide.** Mechanistic targets
+  nudge the posterior, not pin it. CI95 spanning ~OOM is normal.
+- **Separate directory.** `calibration_targets/mechanistic/` is the
+  canonical home, parallel to scenario directories. Reviewers can
+  see at a glance which targets are literature-grounded vs intuition.
+- **Audit visibility.** `parameter_audit.py` tags rows with
+  `epistemic_basis` so PPC pass/fail at literature targets can be
+  read separately from mechanistic targets.
+
+Two example mechanistic targets ship with the schema extension:
+- `mechanistic/clinical_progression/tumor_no_regression_mechanistic_PDAC_deriv001.yaml`
+  — observable `min_t(C1)/C1(0)` over 90d untreated; lognormal
+  CI95 [1.0, 5.0]. Encodes the retired
+  `tumor_no_regression_tolerance` Group D bound.
+- `mechanistic/gvax_nivo_neoadjuvant/checkpoint_release_fold_mechanistic_PDAC_deriv001.yaml`
+  — observable `k_C_Tcell_eff(d14)/k_C_Tcell_eff(d0)` under nivo;
+  lognormal CI95 [2.0, 10.0]. Encodes the retired
+  `checkpoint_fold_increase_min` Group D bound.
+
+These also illustrate how Phase D's counterfactual perturbation
+targets land: cross-scenario fold-change observables become
+mechanistic targets with vague-but-bounded directional CIs, rather
+than constructed literature targets that would otherwise have
+required fabricated CIs.
+
 ## End state vision
 
 Three things remain:
