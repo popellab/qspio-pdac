@@ -28,15 +28,11 @@ import os
 import numpy as np
 import pytest
 
-from tests.qualitative_bounds import load_bounds
 from tests.scenarios._coverage import (
     DEFAULT_COVERAGE_THRESHOLD,
     assert_coverage,
     assert_relational_coverage,
 )
-from tests.scenarios.test_qualitative_behaviors import HILL_AUDIT, _sensitive_range
-
-BOUNDS = load_bounds()
 N_DRAWS_DEFAULT = int(os.environ.get("QUAL_COVERAGE_N_DRAWS", "100"))
 SOURCE = os.environ.get("QUAL_COVERAGE_SOURCE", "prior")
 
@@ -76,11 +72,6 @@ def coverage_outputs():
     )
 
 
-def _resolve_threshold(bound_id: str) -> float:
-    b = BOUNDS[bound_id]
-    return b.coverage_threshold if b.coverage_threshold is not None else DEFAULT_COVERAGE_THRESHOLD
-
-
 def _safe_div(a: np.ndarray, b: np.ndarray, *, eps: float = 1e-30) -> np.ndarray:
     """Element-wise a / max(b, eps), preserving NaN."""
     a = np.asarray(a, dtype=np.float64)
@@ -113,154 +104,6 @@ def test_n_valid_meets_floor(coverage_outputs):
 # TIER 1: Baseline TME snapshots (diagnosis)
 # ===========================================================================
 
-class TestBaselineSnapshots:
-    """Coverage versions of the static-snapshot bounds at PDAC diagnosis.
-
-    All assertions ask: across N classifier-filtered prior draws, what
-    fraction satisfies the literature bound? Failures are diagnostic —
-    p05/p50/p95 in the assertion message tell you whether the prior is
-    biased on the wrong side (prior-structure) or the bound is
-    structurally unreachable (model deficiency).
-    """
-
-    def test_cd8_exhaustion_fraction_min(self, coverage_outputs):
-        """CD8 exhaustion fraction at diagnosis must exceed lower bound."""
-        base = coverage_outputs["base"]
-        frac = _exh_fraction(np.asarray(base["CD8"]), np.asarray(base["CD8_exh"]))
-        b = BOUNDS["cd8_exhaustion_fraction_min_diagnosis"]
-        assert_coverage(
-            frac, lower=b.lower, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_cd8_exhaustion_fraction_range(self, coverage_outputs):
-        """CD8 exhaustion fraction at diagnosis stays inside [lower, upper]."""
-        base = coverage_outputs["base"]
-        frac = _exh_fraction(np.asarray(base["CD8"]), np.asarray(base["CD8_exh"]))
-        b = BOUNDS["cd8_exhaustion_fraction_range"]
-        assert_coverage(
-            frac, lower=b.lower, upper=b.upper,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_cd8_treg_ratio_max(self, coverage_outputs):
-        """CD8:Treg ratio at diagnosis must stay below upper bound."""
-        base = coverage_outputs["base"]
-        ratio = _safe_div(np.asarray(base["CD8"]), np.asarray(base["Treg"]))
-        b = BOUNDS["cd8_treg_ratio_max_diagnosis"]
-        assert_coverage(
-            ratio, upper=b.upper, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_treg_fraction_min(self, coverage_outputs):
-        """Tregs must be a meaningful fraction of T cells at diagnosis."""
-        base = coverage_outputs["base"]
-        frac = _safe_div(np.asarray(base["Treg"]), np.asarray(base["T_total"]))
-        b = BOUNDS["treg_fraction_min"]
-        assert_coverage(
-            frac, lower=b.lower, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_stromal_fraction_min(self, coverage_outputs):
-        """PDAC stromal volume fraction must exceed lower bound (desmoplasia)."""
-        base = coverage_outputs["base"]
-        c1 = np.asarray(base["C1"])
-        vt = np.asarray(base["V_T"])
-        vol_cell = float(coverage_outputs["vol_cell_mL"])
-        cancer_vol = c1 * vol_cell
-        stromal_frac = np.where(vt > 0, 1.0 - cancer_vol / vt, np.nan)
-        b = BOUNDS["stromal_fraction_min_diagnosis"]
-        assert_coverage(
-            stromal_frac, lower=b.lower,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_apc_maturation_max(self, coverage_outputs):
-        """Mature APCs must be a minority of total APCs at diagnosis."""
-        base = coverage_outputs["base"]
-        cdc1 = np.asarray(base["cDC1"])
-        cdc2 = np.asarray(base["cDC2"])
-        mcdc1 = np.asarray(base["mcDC1"])
-        mcdc2 = np.asarray(base["mcDC2"])
-        total = cdc1 + cdc2 + mcdc1 + mcdc2
-        ratio = np.where(total > 0, (mcdc1 + mcdc2) / total, np.nan)
-        b = BOUNDS["apc_maturation_max_diagnosis"]
-        assert_coverage(
-            ratio, upper=b.upper, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    @pytest.mark.xfail(strict=True, reason="borderline at N=100 (~78%); tracked in #64")
-    def test_caf_cancer_ratio_range(self, coverage_outputs):
-        """CAF:cancer ratio must lie in [lower, upper] (desmoplastic stroma)."""
-        base = coverage_outputs["base"]
-        ratio = _safe_div(np.asarray(base["aPSC_total"]), np.asarray(base["C_total"]))
-        b = BOUNDS["caf_cancer_ratio_range"]
-        assert_coverage(
-            ratio, lower=b.lower, upper=b.upper,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    @pytest.mark.xfail(strict=True, reason="myCAF dominance shortfall; tracked in #59")
-    def test_mycaf_fraction_min(self, coverage_outputs):
-        """myCAFs should dominate the CAF compartment in PDAC."""
-        base = coverage_outputs["base"]
-        frac = _safe_div(np.asarray(base["myCAF"]), np.asarray(base["aPSC_total"]))
-        b = BOUNDS["mycaf_fraction_min"]
-        assert_coverage(
-            frac, lower=b.lower, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    @pytest.mark.xfail(strict=True, reason="M1/M2 polarization cluster; tracked in #34")
-    def test_m2_m1_ratio_range(self, coverage_outputs):
-        """M2:M1 ratio at diagnosis stays inside the literature range.
-
-        Legacy test xfails ('M2:M1=11.6 at posterior medians'). The
-        coverage view distinguishes prior-structure vs model deficiency:
-        if p95 reaches the bound and p50 is on the wrong side, it's prior;
-        if p95 also misses, it's structural.
-        """
-        base = coverage_outputs["base"]
-        ratio = _safe_div(np.asarray(base["Mac_M2"]), np.asarray(base["Mac_M1"]))
-        b = BOUNDS["m2_m1_ratio_range"]
-        assert_coverage(
-            ratio, lower=b.lower, upper=b.upper,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_tumor_diameter_range(self, coverage_outputs):
-        """V_T at diagnosis matches the evolve-target diameter (~3.2 cm)."""
-        base = coverage_outputs["base"]
-        vt = np.asarray(base["V_T"])
-        diam = np.where(vt > 0, 2.0 * (3.0 * vt / (4.0 * math.pi)) ** (1.0 / 3.0), np.nan)
-        b = BOUNDS["tumor_diameter_range"]
-        assert_coverage(
-            diam, lower=b.lower, upper=b.upper,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-    def test_clinical_vegf_range(self, coverage_outputs):
-        """V_T VEGF at diagnosis falls within compartment-average clinical range
-        (1–200 ng/mL by Haslene-Hox 2014 TIF span). Coverage form of legacy
-        TestClinicalSpeciesRanges.test_species_in_clinical_range[VEGF]."""
-        base = coverage_outputs["base"]
-        b = BOUNDS["clinical_vegf_range"]
-        assert_coverage(
-            np.asarray(base["VEGF"]),
-            lower=b.lower, upper=b.upper,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
-        )
-
-
 # ===========================================================================
 # TIER 2: Temporal monotonicity / tolerance bounds (90d untreated)
 # ===========================================================================
@@ -279,12 +122,10 @@ class TestProgressionTolerances:
         d0 = coverage_outputs["prog_d0"]
         c1_min = np.asarray(prog["C1_min"])
         c1_d0 = np.asarray(d0["C1"])
-        b = BOUNDS["tumor_dip_tolerance"]
-        # bound: c1_min > b.lower * c1_d0 → ratio = c1_min / c1_d0 > b.lower
         ratio = _safe_div(c1_min, c1_d0)
         assert_coverage(
-            ratio, lower=b.lower, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
+            ratio, lower=0.95, threshold=DEFAULT_COVERAGE_THRESHOLD,
+            name="tumor_dip_tolerance", units="dimensionless",
         )
 
     def test_tumor_no_regression(self, coverage_outputs):
@@ -293,11 +134,10 @@ class TestProgressionTolerances:
         d0 = coverage_outputs["prog_d0"]
         c1_min = np.asarray(prog["C1_min"])
         c1_d0 = np.asarray(d0["C1"])
-        b = BOUNDS["tumor_no_regression_tolerance"]
         ratio = _safe_div(c1_min, c1_d0)
         assert_coverage(
-            ratio, lower=b.lower, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
+            ratio, lower=0.99, threshold=DEFAULT_COVERAGE_THRESHOLD,
+            name="tumor_no_regression_tolerance", units="dimensionless",
         )
 
     def test_exhaustion_worsening_tolerance(self, coverage_outputs):
@@ -306,13 +146,10 @@ class TestProgressionTolerances:
         d90 = coverage_outputs["prog_d90"]
         frac_d0 = _exh_fraction(np.asarray(d0["CD8"]), np.asarray(d0["CD8_exh"]))
         frac_d90 = _exh_fraction(np.asarray(d90["CD8"]), np.asarray(d90["CD8_exh"]))
-        # legacy: frac_d90 >= frac_d0 - tol
-        # equivalently: (frac_d0 - frac_d90) <= tol
         delta = frac_d0 - frac_d90
-        b = BOUNDS["exhaustion_worsening_tolerance"]
         assert_coverage(
-            delta, upper=b.upper, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
+            delta, upper=0.05, threshold=DEFAULT_COVERAGE_THRESHOLD,
+            name="exhaustion_worsening_tolerance", units="dimensionless",
         )
 
     def test_ecm_concentration_stability(self, coverage_outputs):
@@ -326,11 +163,10 @@ class TestProgressionTolerances:
         conc0 = _safe_div(ecm0, vt0)
         conc90 = _safe_div(ecm90, vt90)
         ratio = _safe_div(conc90, conc0)
-        b = BOUNDS["ecm_concentration_stability"]
         assert_coverage(
-            ratio, lower=b.lower, upper=b.upper,
-            threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
+            ratio, lower=0.5, upper=1.5,
+            threshold=DEFAULT_COVERAGE_THRESHOLD,
+            name="ecm_concentration_stability", units="dimensionless",
         )
 
 
@@ -343,7 +179,7 @@ class TestTreatmentResponseCoverage:
     include_treatment=True in build_coverage_outputs."""
 
     def test_checkpoint_release_fold(self, coverage_outputs):
-        """k_C_Tcell_eff at tx_d14 must be ≥ ``lower``× prog_d0 (PD-1 release)."""
+        """k_C_Tcell_eff at tx_d14 must be ≥ 2× prog_d0 (PD-1 release)."""
         prog = coverage_outputs.get("prog_d0", {})
         tx14 = coverage_outputs.get("tx_d14", {})
         if "k_C_Tcell_eff" not in prog or "k_C_Tcell_eff" not in tx14:
@@ -351,10 +187,9 @@ class TestTreatmentResponseCoverage:
         k_base = np.asarray(prog["k_C_Tcell_eff"])
         k_tx = np.asarray(tx14["k_C_Tcell_eff"])
         fold = _safe_div(k_tx, k_base)
-        b = BOUNDS["checkpoint_fold_increase_min"]
         assert_coverage(
-            fold, lower=b.lower, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
+            fold, lower=2.0, threshold=DEFAULT_COVERAGE_THRESHOLD,
+            name="checkpoint_fold_increase_min", units="dimensionless",
         )
 
     def test_cd8_increases_d0_to_d14(self, coverage_outputs):
@@ -370,7 +205,7 @@ class TestTreatmentResponseCoverage:
         )
 
     def test_ecm_treatment_tolerance(self, coverage_outputs):
-        """ECM at tx_d21 should not exceed ``upper`` × untreated d30 ECM."""
+        """ECM at tx_d21 should not exceed 1.5× untreated d30 ECM."""
         tx21 = coverage_outputs.get("tx_d21", {})
         prog30 = coverage_outputs.get("prog_d30", {})
         if not tx21 or "collagen" not in tx21 or "collagen" not in prog30:
@@ -378,10 +213,9 @@ class TestTreatmentResponseCoverage:
         ecm_tx = np.asarray(tx21["collagen"])
         ecm_prog = np.asarray(prog30["collagen"])
         ratio = _safe_div(ecm_tx, ecm_prog)
-        b = BOUNDS["ecm_treatment_tolerance"]
         assert_coverage(
-            ratio, upper=b.upper, threshold=_resolve_threshold(b.bound_id),
-            name=b.bound_id, units=b.units,
+            ratio, upper=1.5, threshold=DEFAULT_COVERAGE_THRESHOLD,
+            name="ecm_treatment_tolerance", units="dimensionless",
         )
 
 
@@ -767,131 +601,3 @@ class TestTreatmentTimeSeriesComparison:
         )
 
 
-# ===========================================================================
-# TIER 10: Hill function audit at diagnosis. Coverage version of
-# test_qualitative_behaviors.TestHillFunctionAudit. Reuses HILL_AUDIT to
-# parametrize over the three Hill categories:
-#   - graded:           sensitive-range coverage (lo < H < hi, n-dependent)
-#   - switch_high:      H > 0.5 (biological switch active in PDAC)
-#   - constitutive_pdac: H > 0.8 (saturated by elevated upstream ligand)
-# Hills flagged in #35 are pre-marked xfail(strict=True) so a future model
-# tuning that pushes them back into range turns them green automatically.
-# ===========================================================================
-
-# Hills failing their category check across the bulk of prior draws. Sourced
-# from test_qualitative_behaviors._GRADED_XFAIL / _SWITCH_XFAIL — same
-# operating-point issues, just expressed in coverage form. Tracked in #35.
-# Two cohorts:
-#   1. Legacy median-test xfails (mirrored from test_qualitative_behaviors):
-#      H_IL10, H_IL6_*, H_CCL5_Treg, H_pore_APC, H_P1_apCAF.
-#   2. Coverage-view discoveries (legacy median was in-band, but bulk of
-#      draws is not). Expressed as wide-prior failures; the diagnostic
-#      p05/p95 in each assertion message tells the story:
-#        - graded H_IL12: median 0.18 just inside sensitive lo; bulk
-#          saturated low (PDAC has low IL-12) — likely miscategorized as
-#          graded, candidate for constitutive_low.
-#        - graded H_CXCL12_Texcl, H_pore_T, H_stiff_Texh, H_NO,
-#          H_ArgI_Teff: median in-band, p05/p95 escape both sides — wide
-#          priors on EC50 / pore-size / stiffness scaling.
-#        - constitutive_pdac H_TGFb*: medians >0.85 (saturated as
-#          intended), but ~half of draws fall below 0.8 — wide TGFb
-#          secretion / EC50 priors prevent reliable saturation across
-#          the prior support.
-_HILL_COVERAGE_XFAIL: dict[str, str] = {
-    # Cohort 1 — legacy median-test xfails
-    "H_IL10":      "IL-10 EC50 too low at posterior; tracked in #35",
-    "H_IL6_iCAF":  "IL-6 EC50 too low post-iCAF feedback; tracked in #35",
-    "H_IL6_M2":    "IL-6 EC50 too low at posterior; tracked in #35",
-    "H_IL6_MDSC":  "IL-6 EC50 too low at posterior; tracked in #35",
-    "H_CCL5_Treg": "CCL5 EC50 too low at posterior; tracked in #35",
-    "H_pore_APC":  "d_crit_APC too high (pore exclusion inactive); tracked in #35",
-    "H_P1_apCAF":  "P1_apCAF Hill near 0 at posterior; tracked in #35",
-    # Cohort 2 — coverage-view discoveries (median in-band, bulk out)
-    "H_IL12":         "graded label likely wrong: IL-12 low in PDAC, bulk saturated low; tracked in #35",
-    "H_CXCL12_Texcl": "wide CXCL12 / EC50 priors push bulk out of sensitive range; tracked in #35",
-    "H_pore_T":       "wide collagen / pore-size priors push bulk to both extremes; tracked in #35",
-    "H_stiff_Texh":   "wide stiffness scaling priors push bulk to both extremes; tracked in #35",
-    "H_NO":           "borderline at N=30 (~76%); wide NO_50 prior; tracked in #35",
-    "H_ArgI_Teff":    "borderline at N=30 (~79%); wide ArgI_50 prior; tracked in #35",
-    "H_TGFb":         "wide TGFb secretion/EC50 priors miss saturation in ~half of draws; tracked in #35",
-    "H_TGFb_Teff":    "wide TGFb secretion/EC50 priors miss saturation in ~half of draws; tracked in #35",
-    "H_TGFb_APC":     "wide TGFb secretion/EC50 priors miss saturation in ~half of draws; tracked in #35",
-}
-
-
-def _hill_params_for(category: str) -> list:
-    out = []
-    for name, info in HILL_AUDIT.items():
-        if info["cat"] != category:
-            continue
-        marks = []
-        if name in _HILL_COVERAGE_XFAIL:
-            marks.append(pytest.mark.xfail(
-                strict=True, reason=_HILL_COVERAGE_XFAIL[name],
-            ))
-        out.append(pytest.param(name, info["axis"], info["n"],
-                                marks=marks, id=name))
-    return out
-
-
-_HILL_GRADED = _hill_params_for("graded")
-_HILL_SWITCH_HIGH = _hill_params_for("switch_high")
-_HILL_CONSTITUTIVE = _hill_params_for("constitutive_pdac")
-
-
-class TestHillFunctionAudit:
-    """Coverage version of test_qualitative_behaviors.TestHillFunctionAudit.
-
-    A median-θ Hill audit collapses three failure modes into one — value
-    saturated, EC50 misaligned, or upstream species miscalibrated. The
-    coverage view distinguishes them: if p05/p95 straddle the sensitive
-    range but the bulk sits outside, the EC50 is the wrong order of
-    magnitude (prior-structure); if every draw saturates, the upstream
-    operating point is structurally off (model deficiency).
-    """
-
-    @pytest.mark.parametrize("hill_name,axis,n", _HILL_GRADED)
-    def test_graded_modulator_sensitive(self, coverage_outputs, hill_name, axis, n):
-        """Graded modulator H should sit in n-dependent sensitive range
-        (≥``threshold`` of draws), so the pathway can respond to perturbations."""
-        hill = coverage_outputs.get("hill", {})
-        if hill_name not in hill:
-            pytest.skip(f"{hill_name} unavailable")
-        lo, hi = _sensitive_range(n)
-        assert_coverage(
-            np.asarray(hill[hill_name]),
-            lower=lo, upper=hi,
-            threshold=DEFAULT_COVERAGE_THRESHOLD,
-            name=f"hill_graded_sensitive_{hill_name}",
-            units=f"dimensionless (axis: {axis})",
-        )
-
-    @pytest.mark.parametrize("hill_name,axis,n", _HILL_SWITCH_HIGH)
-    def test_switch_high_active(self, coverage_outputs, hill_name, axis, n):
-        """Biological switch H should be active (> 0.5) in PDAC."""
-        hill = coverage_outputs.get("hill", {})
-        if hill_name not in hill:
-            pytest.skip(f"{hill_name} unavailable")
-        assert_coverage(
-            np.asarray(hill[hill_name]),
-            lower=0.5,
-            threshold=DEFAULT_COVERAGE_THRESHOLD,
-            name=f"hill_switch_active_{hill_name}",
-            units=f"dimensionless (axis: {axis})",
-        )
-
-    @pytest.mark.parametrize("hill_name,axis,n", _HILL_CONSTITUTIVE)
-    def test_constitutive_pdac_saturated(self, coverage_outputs, hill_name, axis, n):
-        """Constitutively-elevated PDAC axis should saturate (H > 0.8) at
-        diagnosis. Failure means upstream ligand has dropped >5× below EC50,
-        i.e. the secretion/clearance balance is structurally broken."""
-        hill = coverage_outputs.get("hill", {})
-        if hill_name not in hill:
-            pytest.skip(f"{hill_name} unavailable")
-        assert_coverage(
-            np.asarray(hill[hill_name]),
-            lower=0.8,
-            threshold=DEFAULT_COVERAGE_THRESHOLD,
-            name=f"hill_constitutive_saturated_{hill_name}",
-            units=f"dimensionless (axis: {axis})",
-        )

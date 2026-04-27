@@ -113,18 +113,30 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 # All scenarios share the same priors/parameters; each produces its own observables.
 # The workflow simulates each scenario independently (same theta via cache_sampling_seed),
 # then concatenates transformed observables for joint NPE training.
+# Each scenario's `calibration_targets` is a list of directories. Literature
+# targets live in `calibration_targets/<scenario>/`; mechanistic-prior targets
+# live in the parallel `calibration_targets/mechanistic/<scenario>/` tree
+# (see notes/calibration/qualitative_to_calibration_migration_plan.md). The
+# loader unions them by basename with collision detection — qsp-hpc-tools
+# v.multi-dir-cal-targets (PR #55) added that support.
 SCENARIOS = {
     # 'baseline_no_treatment': {
-    #     'calibration_targets': 'calibration_targets/baseline_no_treatment',
+    #     'calibration_targets': ['calibration_targets/baseline_no_treatment'],
     # },
-    # 'clinical_progression': {
-    #     'calibration_targets': 'calibration_targets/clinical_progression',
-    # },
+    'clinical_progression': {
+        'calibration_targets': [
+            'calibration_targets/clinical_progression',
+            'calibration_targets/mechanistic/clinical_progression',
+        ],
+    },
     # 'gvax_neoadjuvant_zheng2022': {
-    #     'calibration_targets': 'calibration_targets/gvax_neoadjuvant',
+    #     'calibration_targets': ['calibration_targets/gvax_neoadjuvant'],
     # },
     'gvax_nivo_neoadjuvant_zheng2022': {
-        'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
+        'calibration_targets': [
+            'calibration_targets/gvax_nivo_neoadjuvant',
+            'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
+        ],
     },
 }
 
