@@ -73,7 +73,7 @@ TEST_STATS_CSVS = {
     'baseline_no_treatment': 'metadata-storage/calibration_targets_derived.csv',
 }
 
-SPECIES_UNITS_FILE = 'species_units.json'
+MODEL_STRUCTURE_FILE = 'model_structure.json'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIOS = list(TEST_STATS_CSVS.keys())
 
@@ -125,7 +125,7 @@ simulators = {}
 for scenario in SCENARIOS:
     simulators[scenario] = QSPSimulator(
         test_stats_csv=TEST_STATS_CSVS[scenario],
-        species_units_file=SPECIES_UNITS_FILE,
+        model_structure_file=MODEL_STRUCTURE_FILE,
         priors_csv=PRIORS_CSV,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,
@@ -291,9 +291,10 @@ def run_posterior_simulations(posterior, n_sims: int = 2000) -> tuple:
         test_stats_df = pd.read_csv(TEST_STATS_CSVS[scenario])
         test_stat_registry = build_test_stat_registry(test_stats_df)
 
-        if sim.species_units_file is not None and sim.species_units_file.exists():
-            with open(sim.species_units_file, "r") as f:
-                species_units = json.load(f)
+        if sim.model_structure_file is not None and sim.model_structure_file.exists():
+            with open(sim.model_structure_file, "r") as f:
+                data = json.load(f)
+            species_units = {s["name"]: s["units"] for s in data["species"]}
         else:
             species_units = {}
 

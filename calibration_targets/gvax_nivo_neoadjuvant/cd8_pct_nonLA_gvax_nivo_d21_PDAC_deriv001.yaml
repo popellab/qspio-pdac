@@ -18,7 +18,7 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
         numerator = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
-        total = species_dict['V_T.C1'] + species_dict['V_T.C_x'] + species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh'] + species_dict['V_T.Th'] + species_dict['V_T.Th_exh'] + species_dict['V_T.Treg'] + species_dict['V_T.Mac_M1'] + species_dict['V_T.Mac_M2'] + species_dict['V_T.MDSC'] + species_dict['V_T.cDC1'] + species_dict['V_T.cDC2'] + species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2'] + species_dict['V_T.iCAF'] + species_dict['V_T.myCAF'] + species_dict['V_T.apCAF'] + species_dict['V_T.qPSC']
+        total = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh'] + species_dict['V_T.Th'] + species_dict['V_T.Th_exh'] + species_dict['V_T.Treg'] + species_dict['V_T.Mac_M1'] + species_dict['V_T.Mac_M2'] + species_dict['V_T.MDSC'] + species_dict['V_T.cDC1'] + species_dict['V_T.cDC2'] + species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2']
         fraction = (numerator / total).to('dimensionless')
         return fraction
   units: dimensionless

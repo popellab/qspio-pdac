@@ -39,8 +39,6 @@ from qsp_inference.inference.obed import (
     mi_ksg,
     mi_sweep_continuous,
 )
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
 # ============================================================================

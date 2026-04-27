@@ -1222,3 +1222,13 @@ Three prior corrections targeting the top LOO structural misfits from the post-s
 
 **Second bug found.** `Th_module.m:91` used `n_CD8_clones` (120, tumor antigens) for the Th clonal expansion factor in the activation reaction rate. The H_APCh fix in the previous commit only corrected the Hill function denominator in APC_module — the Th activation reaction itself also had the wrong clone count. Now uses `n_CD4_clones` (100).
 
+## 2026-04-21 15:40 — Capacity sweep at n=100k: NN width/depth is not the bottleneck
+
+Ran a 3×3 NN-capacity grid (`hidden_features ∈ {256, 512, 1024}` × `num_transforms ∈ {5, 9, 13}`) at fixed training size 100k on the restricted + fold-change bundle to answer whether the sweep-v2 ceiling of 11 identified params (`contraction_local > 0.5`) could be pushed with a bigger flow. Configs under `workflows/sweep/configs_capacity/`, results at `figures/sbi_multi/sweep_capacity/` (handoff write-up in `343d38a` on `sweep/npe-training-grid`).
+
+Answer is clean: **capacity is not the bottleneck.** All three `h256_*` cells plus `h512_t5` tie at 11 identified. Scaling to 92M params (`h1024_t13`) drops identification to 10, raises best `val_loss` monotonically from 162.5 → 170.7, and early-stops 34 epochs sooner — textbook overfit on the 91k-survivor training set. `h256_t5` is Pareto-best on (n_identified, val_loss, epochs used) and should remain the default. Together with sweep-v2's flat response across 75k–100k training size and the +3 fold-change targets not moving the ceiling, this localizes the remaining ~160 params as **observation-degenerate, not data- or architecture-starved**.
+
+Also merged PR #24 earlier in the session — the `clinical_progression → clinical_progression_longterm` scenario split from the sweep branch to main, so contributors pulling main can run sweeps without the revert dance. CI initially failed on the slow-test receipt hash (expected, scenario YAMLs are watched); regenerating the receipt on the PR branch passed 238/238. One hiccup: stale `.pytest_cache/v/cache/nodeids` was parametrizing two removed submodel targets (`CXCL9_50_Trec`, `k_NK_kill`) via a phantom cache from earlier branch state — clearing it fixed the spurious failures.
+
+**Next move is not more capacity or more data.** Either (a) sequential SNPE-C via the existing `workflows/sequential_sbi_workflow.py` skeleton to focus density near `x_obs`, or (b) extract non-redundant observables per `notes/calibration/calibration_strategy.md` (spatial mIHC patterning, TCR repertoire, flow cytokine panels). Expected marginal gain from (a) alone is small given how degenerate the Jacobian rows already are; the bigger lever is (b).
+

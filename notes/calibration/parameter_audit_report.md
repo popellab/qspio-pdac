@@ -1,3 +1,11 @@
+---
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+---
+
 # Parameter Coverage Audit
 
 **[============--------] 113/184 parameters covered (61%)**
