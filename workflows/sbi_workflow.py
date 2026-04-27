@@ -105,7 +105,7 @@ def participation_ratio(X):
 # 1. CONFIG + SETUP
 # ============================================================================
 
-MODEL_VERSION = 'multi_scenario_v4_all_scenarios'  # Don't bump — config hash handles scenario changes
+MODEL_VERSION = 'multi_scenario_v5_qual_migration'  # Bumped 2026-04-27 after qual→cal migration + new mechanistic targets — fresh pool desired.
 MODEL_DESCRIPTION = 'PDAC multi-scenario SBI: joint inference across N scenarios'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 
@@ -120,18 +120,18 @@ MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 # loader unions them by basename with collision detection — qsp-hpc-tools
 # v.multi-dir-cal-targets (PR #55) added that support.
 SCENARIOS = {
-    # 'baseline_no_treatment': {
-    #     'calibration_targets': ['calibration_targets/baseline_no_treatment'],
-    # },
+    'baseline_no_treatment': {
+        'calibration_targets': ['calibration_targets/baseline_no_treatment'],
+    },
     'clinical_progression': {
         'calibration_targets': [
             'calibration_targets/clinical_progression',
             'calibration_targets/mechanistic/clinical_progression',
         ],
     },
-    # 'gvax_neoadjuvant_zheng2022': {
-    #     'calibration_targets': ['calibration_targets/gvax_neoadjuvant'],
-    # },
+    'gvax_neoadjuvant_zheng2022': {
+        'calibration_targets': ['calibration_targets/gvax_neoadjuvant'],
+    },
     'gvax_nivo_neoadjuvant_zheng2022': {
         'calibration_targets': [
             'calibration_targets/gvax_nivo_neoadjuvant',
