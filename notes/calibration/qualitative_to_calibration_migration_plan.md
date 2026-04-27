@@ -1,6 +1,6 @@
 ---
 date: 2026-04-27
-status: Phase A + Phase C + mechanistic-prior schema landed; Phase D scoped down (see Phase D section). Phases B and E2 still pending.
+status: Phase A + Phase C + mechanistic-prior schema landed; Phase B re-scoped 2026-04-27 after Heumann supp recon (see Phase B section); Phase D scoped down (see Phase D section). Phases B (revised), E1, E2 still pending.
 ---
 
 # Migration plan — qualitative tests → single calibration framework
@@ -23,7 +23,7 @@ methodology debates that consumed the previous ~2 weeks of work.
 
 The migration is phased:
 - **Phase A (1-2 days)**: drop redundant bounds; surviving bounds become cal targets. Bounds YAML retires.
-- **Phase B (2-3 days)**: treatment cascade ordering tests → multi-timepoint cal targets.
+- **Phase B (re-scoped 2× on 2026-04-27, ~half day)**: original plan was multi-timepoint d3/d7/d14 cal targets, but no PDAC trial samples patients mid-neoadjuvant. First reframe (higher-n + paired Heumann targets) also dead — Heumann mIHC is TLA-specific, not non-LA bulk tumor like Li 2022. Final scope: 3-4 mechanistic-prior cascade-ordering targets only (`epistemic_basis: mechanistic`). The Heumann mIHC sheet is parked for the future TLA / B-cell module sprint.
 - **Phase C (10 min)**: delete Hill function audit tests (no replacement). The audit was a *diagnostic* layer with `_GRADED_XFAIL`/`_SWITCH_XFAIL` carve-outs that admitted we couldn't agree on its categorical thresholds. The earlier plan to convert it into a restriction-phase filter would have *added* a fourth validation framework just as we were collapsing three into one; "saturated Hills are unidentifiable" is a training-efficiency argument, not a statistical-correctness one. Posterior + PRCC + audit `contraction_local_shell` already surface unidentifiable parameters. Drop the audit; if a Hill-activation report turns out to be useful, it becomes a PPC-adjacent script post-Phase-D.
 - **Phase D (scoped down, ~1 day done; full retirement deferred)**: original plan was to migrate counterfactual perturbations + regression guards into cross-scenario fold-change cal targets, deleting all of `test_qualitative_behaviors.py` / `test_qualitative_coverage.py`. Two findings reshaped this:
   1. The 5 perturbation scenarios (`pert_tgfb`, `pert_cxcl12`, ...) are **MATLAB-only** runtime parameter overrides in `test_qualitative_behaviors_helper.m`, not scenario YAMLs. Migrating them to cal targets requires per-scenario parameter-override support in the C++ simulator + scenario loader (qsp-hpc-tools surgery, ~3-4 days).
@@ -172,7 +172,7 @@ Disposition by category:
 |---|---:|---|
 | Bounds-infra tests | 22 | DELETE with bounds YAML (Phase A) |
 | Static-snapshot biology (TestBaselineTME, TestCellComposition, TestBaselineSnapshots) | 23 | DROP — already covered by cal target PPC (Phase A) |
-| Multi-timepoint dynamics + ordering (TestProgressionDirection, TestTreatmentCascadeOrdering, etc.) | 25 | Migrate to multi-timepoint cal targets (Phase B) |
+| Multi-timepoint dynamics + ordering (TestProgressionDirection, TestTreatmentCascadeOrdering, etc.) | 25 | Partially migrate to revised Phase B (mechanistic ordering + paired/ratio cal targets) + Phase E1; remainder reframed as model-wiring guards (no source data exists for full retirement) |
 | Hill function operating regimes (TestHillFunctionAudit + variants) | 7 | Migrate to restriction-filter module (Phase C) |
 | Counterfactual perturbations (TestDirectionalPerturbations, TestCascadeCoherence) | 9 | Migrate to cross-scenario fold-change cal targets (Phase D) |
 | Regression guards (TestGvaxCascadeFixes single-point + coverage versions) | 11 | Migrate to cross-scenario or multi-timepoint cal targets (Phase D) |
@@ -213,44 +213,58 @@ same biology).
 
 132 → 87 (45 deletions: 22 infra + 23 PPC-covered).
 
-## Phase B — multi-timepoint cal targets (2-3 days)
+## Phase B — mechanistic-prior cascade-ordering targets (~half day)
 
-**Goal**: replace temporal-dynamics + cascade-ordering tests with cal targets at multiple time points within already-existing scenarios.
+**Status**: re-scoped twice on 2026-04-27 after Heumann supp recon. Final scope is much smaller than the original plan or the first reframe.
 
-### Targets to add
+### Two failed assumptions
 
-For each treatment scenario that currently has only a d21 endpoint cal target, add intermediate timepoint targets:
+**First assumption (original plan)**: multi-timepoint d3/d7/d14 cascade-ordering targets sourced from literature. **Dead** because no PDAC immunotherapy trial samples patients between priming and surgery. All three NCT02451982 papers (Zheng 2021, Li 2022, Heumann 2023) collect mIHC at a single surgery time point (~d14). The MEMORY note "Heumann supp S3/S4/S5 paired targets" referred to per-patient paired *biomarkers* (Sup Tables 3/4/5 stratify outcomes by biomarker), not paired timepoints.
 
-- `gvax_neoadjuvant_zheng2022` (currently d21): add d3, d7, d14
-- `gvax_nivo_neoadjuvant_zheng2022` (currently d21): add d3, d7, d14
-- `clinical_progression` (currently sparse): add d10, d30, d60, d90 for tumor diameter, exhaustion fraction, and a few core species
+**Second assumption (first reframe)**: even without time-series data, Heumann's per-patient mIHC sheet would supply higher-n single-marker and paired/ratio targets (B1 + B2) at d~14. **Also dead** because Heumann's mIHC is **TLA-specific** — every column except col 14 measures cell fractions inside lymphoid aggregates. Li 2022 measured **non-LA bulk tumor** (the ~90% compartment that maps to V_T). The two studies sample different tissue compartments. Heumann's TLA data would only be calibration-relevant once a TLA / B-cell module exists in the QSP model — planned but not in this sprint.
 
-For each new timepoint, candidate observables:
-- mAPC fold change vs baseline (cascade ordering: peak at d14)
-- CD8 fold change vs baseline (cascade ordering: rise at d14-21)
-- Tumor diameter fold change vs baseline (cascade outcome: shrinkage by d21)
-- IFNg fold change (effector cytokine activation)
-- Treg fold change (Cy depletion under GVAX)
+### Final scope: B3 only (mechanistic-prior cascade-ordering)
+
+Encode the temporal-ordering claim ("mAPC peak precedes CD8 peak precedes tumor regression") under the `epistemic_basis: mechanistic` schema (no literature data, deliberately wide CIs, lives in `calibration_targets/mechanistic/`). These are the only B-phase targets that can ship today.
+
+Candidates:
+
+- `mapc_peak_before_cd8_peak_mechanistic` — observable returns `argmax_t(mAPC_total_T) - argmax_t(CD8)` over the neoadjuvant window; CI95 `[-14, -1]` days (mAPC peaks before CD8 peaks)
+- `cd8_peak_before_tumor_min_mechanistic` — `argmax(CD8) - argmin(C1)`; CI95 `[-21, -1]` days
+- (optional) `mapc_rise_precedes_cd8_rise_mechanistic` — fold-change ordering at d7 vs d14
+
+These compose with the existing GVAX / GVAX+nivo scenarios; no new scenarios, no new infra.
 
 ### Estimated work
 
-- 10-15 new cal target YAMLs
-- Each target: define observable code (already-supported pattern), pick lognormal/normal distribution from literature when available or vague-but-grounded when not
-- Most observables are simple time-series fold changes — code reuse from existing d21 fold-change targets
+~3-4 new mechanistic cal target YAMLs. ~half day. Schema already supports.
 
-No architectural changes. Schema already supports.
+### Tests retired by Phase B
 
-### Tests deleted by Phase B
+- TestTemporalDynamics (3) — covered by B3 mechanistic ordering
+- TestProgressionDirection (2) — already covered by mechanistic `tumor_no_regression` cal target shipped with Phase A
+- module-level test_species_increases_d0_to_d90 + xfail (2) — covered by mechanistic monotonicity targets
 
-- TestTemporalDynamics (3)
-- TestProgressionDirection (2)
-- TestProgressionTimeSeries (3)
+Tests that *would have been retired* by B1/B2 if the data had been usable, but instead survive as model-wiring assertions (no source data exists):
+
 - TestTreatmentCascadeOrdering (5 single-point + 3 coverage)
 - TestTreatmentTimeSeriesComparison (5 + 5 coverage)
+- TestProgressionTimeSeries (3) — folds into Phase E1 instead
 - TestTreatmentMonotonicity (3 coverage)
-- module-level test_species_increases_d0_to_d90 + xfail (2)
 
-≈ 31 tests retired. Test count 87 → 56.
+≈ 7 tests retired (vs the original 31). Test count 87 → ~80.
+
+### Heumann supp inventory (for reference)
+
+The Heumann supp PDFs/xlsx files in `notes/data-extraction/41467_2023_*` deliver:
+
+- `MOESM4 :: Efficacy Cohort` — per-patient DFS/OS, age, tumor size, adjuvant chemo regimen (n=40). **Routes to Phase E2**, gated on clinical-backbone sprint.
+- `MOESM4 :: mIHC data` — per-patient TLA-specific mIHC (n=40, 13 markers). **Not extractable today** without a TLA module.
+- `MOESM4 :: Matched Cohort` — historical-control matching for Arm C urelumab.
+- `MOESM6 :: Sup Tables 3/4/5` — biomarker stratifications of OS/DFS. **Routes to E2.**
+- `MOESM6 :: Sup Fig 3-9` — KM curve underlyings, scatter plots. **Routes to E2.**
+
+Once a TLA / B-cell module lands, the Heumann mIHC sheet becomes the high-priority data source for calibrating that compartment — flagged for the future TLA-module sprint.
 
 ## Phase C — delete Hill audit tests (10 min)
 
@@ -642,7 +656,8 @@ A model edit (parameters_PDAC.m, core/modules/*.m) requires `make refresh-cpp` t
 python -m workflows.sbi_runner \
     --skip-submodel-sync \
     --num-total-simulations 100 \
-    --no-prcc-tier
+    --no-prcc-tier \
+    --restriction-classifier-dir tests/fixtures/restriction_classifier
 
 # Production run (composite prior, 5k sims, default PRCC tier)
 python -m workflows.sbi_runner
@@ -670,7 +685,7 @@ Sweeps over NPE hyperparameters live under `workflows/sweep/` (scripts: `run_swe
 
 Migration phases not yet shipped:
 
-- **Phase B** (multi-timepoint cal targets at d3/d7/d14 for GVAX/GVAX+nivo + d10/d30/d60/d90 for clinical_progression) — pending. Direct-data extraction work, mostly Heumann 2023 supplements per the priorities note. ~2-3 days authoring once papers are in hand.
+- **Phase B (twice-revised)** — pending. Both data-bearing reframes failed (no mid-neoadjuvant time series; Heumann mIHC is TLA-specific not non-LA). Final scope: 3-4 mechanistic-prior cascade-ordering targets (`epistemic_basis: mechanistic`). ~half day authoring. The d10/d30/d60/d90 untreated `clinical_progression` portion folds into Phase E1. Heumann mIHC sheet is parked for the future TLA / B-cell module sprint.
 - **Phase E1** (low-confound clinical outcomes — RECIST/ORR for untreated natural history) — pending. Convert prediction-only YAMLs in `calibration_targets/predictions/clinical_progression_longterm/` to proper CalibrationTargets. ~1 week. E2 (DFS/OS for treated arms) stays gated on the clinical-backbone sprint.
 - **Phase D-2** (full retirement of the surviving qual tests) — parked. Requires (a) C++-simulator-level parameter-override support for the 5 perturbation scenarios currently as MATLAB-only runtime overrides, and (b) cross-scenario observable architecture in qsp-hpc-tools (`compute_test_statistics_batch` accepting multiple `sim_dfs`). Both ~3-4 days qsp-hpc-tools work each. Decide whether to do this when the "model wiring tests as a parallel layer" cost actually starts biting.
 - **Mechanistic targets queued for Phase D-2**: 1 cross-scenario (`ecm_treatment_tolerance`) + 5 directional-perturbation + 4 cascade-coherence targets, all currently inlined as pytest assertions. Listed in the "Mechanistic targets parked behind infrastructure" table.
