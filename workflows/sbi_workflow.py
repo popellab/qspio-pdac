@@ -194,9 +194,20 @@ print(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
 print("=" * 80)
 
 # ============================================================================
-# 1b. AUTO-MERGE SUBMODEL-TARGET PRIORS INTO PRIORS CSV
+# 1b. AUTO-MERGE SUBMODEL-TARGET PRIORS INTO PRIORS CSV (stage 1)
 # ============================================================================
-sync_submodel_priors(submodel_dir=Path("calibration_targets/submodel_targets"), priors_csv=Path(PRIORS_CSV), glob_pattern="*_PDAC_deriv*.yaml")
+# Set SKIP_SUBMODEL_SYNC=1 to bypass stage-1 inference and run stage 2
+# directly against the on-disk pdac_priors.csv. Useful when iterating on
+# stage-2 wiring, debugging the simulator, or running with deliberately
+# wide priors that should not be tightened by per-target submodel
+# inference.
+import os as _os
+SKIP_SUBMODEL_SYNC = _os.environ.get("SKIP_SUBMODEL_SYNC", "").lower() in ("1", "true", "yes")
+if SKIP_SUBMODEL_SYNC:
+    print("\n  [SKIP_SUBMODEL_SYNC=1] Bypassing stage-1 submodel sync — using "
+          f"pdac_priors.csv as-is.")
+else:
+    sync_submodel_priors(submodel_dir=Path("calibration_targets/submodel_targets"), priors_csv=Path(PRIORS_CSV), glob_pattern="*_PDAC_deriv*.yaml")
 
 # ============================================================================
 # 2. LOAD & PROCESS SIMULATIONS
