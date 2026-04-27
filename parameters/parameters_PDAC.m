@@ -1184,10 +1184,29 @@ params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.K_C2_recruit.Value = 2.02e7;
 params.K_C2_recruit.Units = 'cell^2';
 params.K_C2_recruit.Notes = '(Phillis 2006, PMID: 16153659)';
-% Baseline TGFb level
+% Baseline TGFb level (interpreted as total — paper sources report total
+% TGFb from tissue IHC/ELISA. In the model, V_T.TGFb represents the
+% bioactive-equivalent fraction, so the baseline is scaled by f_active_TGFb
+% in the cancer-cell baseline production reaction.)
 params.TGFb_baseline.Value = 0.016;
 params.TGFb_baseline.Units = 'nanomolarity';
 params.TGFb_baseline.Notes = '(Ivanović 2003, PMID: 12751375; Manuyakorn 2008, PMID: 19317336; Panis 2013, PMID: 23393376)';
+% Bioactive fraction of secreted TGFb.
+% Literature sources that anchor k_TGFb_sec_myCAF (Bachem 1992), k_TGFb_Tsec
+% (Yang 2013/Liyanage 2002), k_TGFb_Msec (Matsuo 2000) and TGFb_baseline
+% (Ivanović 2003 etc.) all measure total TGFb (acid-activated or ELISA on
+% tissue lysate). The EC50 family (TGFb_50, TGFb_50_Teff, TGFb_50_APC,
+% TGFb_50_NK, TGFb_50_CAF_act, TGFb_50_col_sec, TGFb_50_IL1R1) is calibrated
+% against bioactive recombinant TGFb (Robertson-Tessi 2012). f_active_TGFb
+% scales total secretion into the bioactive pool represented by V_T.TGFb.
+% In vivo latent-to-active fractions vary: Annes 2004 reports basal ~0.1-1%
+% in healthy tissue; integrin-dense desmoplastic tumors 1-20% (Wipff 2007).
+% Default 0.1 sits at the mid-to-upper end; wide lognormal prior (sigma=1.5)
+% lets joint NPE explore 3 decades.
+params.f_active_TGFb.Value = 0.1;
+params.f_active_TGFb.Units = 'dimensionless';
+params.f_active_TGFb.Notes = 'Bioactive fraction of secreted TGFb (integrin/MMP-activated). Reconciles total-TGFb literature secretion rates with bioactive EC50 family. Annes 2004 PMID 15286164 (basal ~0.1-1%), Wipff 2007 PMID 17353357 (desmoplastic up to 25%).';
+params.f_active_TGFb.derivedFrom = {'Annes 2004 PMID: 15286164', 'Wipff 2007 PMID: 17353357'};
 % IFNg secretion rate by cytotoxic CD8 T cell
 params.k_IFNg_Tsec.Value = 4e-12;
 params.k_IFNg_Tsec.Units = 'nanomole/cell/day';
@@ -1418,10 +1437,32 @@ params.IL13_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM saturated at any measurable IL-12
 params.IL12_50.Units = 'picomolarity'; % pM
 params.IL12_50.Notes = 'Increased from 0.14 pM to 15 pM so IL-12 is a graded modulator of M1 polarization (not always-on). Original 0.14 pM from Altan-Bonnet 2019 (PMID: 30770905) likely refers to a different readout.';
-% Half-maximal IFNg level for M2 to M1 polarization
-params.IFNg_50.Value =  1000;
-params.IFNg_50.Units = 'picomolarity'; % pM
-params.IFNg_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
+% Population-averaged slope of IFNg-driven M2 to M1 polarization vs bulk tumor IFNg.
+% Replaces IFNg_50 Hill (2026-04-22). Rationale: individual macrophages respond to IFNg
+% with a saturating Hill at single-cell EC50 ~1 nM (cell-culture literature), but IFNg
+% signaling in tumors is spatially confined to ~30-40 um around producing T cells
+% (Centofanti 2023 PMID: 37603742). Bulk V_T.IFNg and M2 are both well-mixed in the
+% QSP model, so the relevant population-level quantity is the fraction of macrophages
+% within signaling range of a TIL — which scales approximately linearly with TIL density
+% and therefore with bulk IFNg. The Hill saturating form at bulk concentration drops to
+% zero (since bulk IFNg ~1 pM << 1 nM EC50); the linear form correctly represents the
+% population-averaged polarization drive as a spatial-coverage proxy.
+%
+% IMPORTANT: k_IFNg_response is NOT a receptor EC50. It is a lumped parameter bundling
+% (a) IFNg diffusion length ~35 um, (b) TIL spatial distribution, (c) local macrophage
+% density. Its physical interpretation is d(near-TIL fraction) / d([IFNg]_bulk).
+%
+% Default 0.2 /pM is an engineering estimate: at bulk IFNg = 1 pM, ~20% of macrophages
+% are assumed to be within a TIL signaling zone, consistent with order-of-magnitude
+% TIL-density calculations from Centofanti's ~35 um signaling radius and typical PDAC
+% TIL densities. NOT calibrated against any primary EC50 measurement — dose-response
+% data at sub-ng/mL tissue concentrations does not exist. To be constrained by SBI via
+% covariance with TIL-density-sensitive observables (M1/M2 ratios across tumor cohorts);
+% prior kept wide (sigma=1.5).
+params.k_IFNg_response.Value = 0.2;
+params.k_IFNg_response.Units = '1/picomolarity';
+params.k_IFNg_response.Notes = 'Population-averaged slope of M2->M1 polarization vs bulk tumor IFNg (spatial-averaging proxy, not a receptor EC50). Default 0.2/pM is an engineering estimate based on IFNg-signaling spatial confinement (Centofanti 2023 PMID: 37603742) — cell-culture single-cell EC50 literature does not apply to the bulk/well-mixed observable in the QSP model.';
+params.k_IFNg_response.derivedFrom = {};
 % M1-mediated cancer killing rate
 params.k_M1_phago.Value = 0.33;
 params.k_M1_phago.Units = '1/day';
@@ -1789,8 +1830,20 @@ params.k_col_deg.derivedFrom = {};
 % M2 macrophage MMP-mediated collagen degradation rate
 params.k_MMP_M2.Value = 1e-8;
 params.k_MMP_M2.Units = 'milliliter/(cell*day)';
-params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis and MMP-13 (Madsen 2013, LaRue 2022).";
+params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis and MMP-13 (Madsen 2013, LaRue 2022). Effective rate is gated by f_nascent (LOX-crosslinking shield) to reconcile fresh-gel in vitro assays (Zhu 2001) with in vivo fibrotic collagen persistence.";
 params.k_MMP_M2.derivedFrom = {};
+
+% phi_cross_50: collagen volume fraction at 50% MMP-susceptibility
+% LOX-mediated crosslinking of mature collagen I fibrils makes them MMP-resistant.
+% f_nascent = phi_cross_50 / (phi_cross_50 + phi_collagen) — only the non-crosslinked
+% (nascent) fraction is susceptible to M2 MMP/MR-mediated degradation.
+% Small phi_cross_50 (~0.01-0.05) means crosslinking engages early; this reconciles
+% in vitro fresh-gel MMP rates (Zhu 2001, phi~0) with 60-100d fibrotic collagen
+% half-life in vivo (phi~0.1-0.5).
+params.phi_cross_50.Value = 0.03;
+params.phi_cross_50.Units = 'dimensionless';
+params.phi_cross_50.Notes = 'Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield on M2 MMP degradation). Small value reflects early engagement of LOX-mediated collagen maturation.';
+params.phi_cross_50.derivedFrom = {};
 
 % Base level of collagen in normal pancreas
 params.collagen_base.Value = 3;

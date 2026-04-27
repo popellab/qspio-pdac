@@ -2731,6 +2731,12 @@
       "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
     },
     {
+      "name": "f_active_TGFb",
+      "value": 0.1,
+      "units": "dimensionless",
+      "description": "Bioactive fraction of secreted TGFb"
+    },
+    {
       "name": "N_aT",
       "value": 1,
       "units": "dimensionless",
@@ -2941,10 +2947,10 @@
       "description": "Half-maximal IL-12 level for M2 to M1 macrophage polarization "
     },
     {
-      "name": "IFNg_50",
-      "value": 1000,
-      "units": "picomolarity",
-      "description": "Half-maximal IFNg level for M2 to M1 macrophage polarization "
+      "name": "k_IFNg_response",
+      "value": 0.2,
+      "units": "1/picomolarity",
+      "description": "Linear slope of IFNg-driven M2 to M1 polarization in the sub-saturating regime (replaces IFNg_50 Hill)"
     },
     {
       "name": "k_M1_phago",
@@ -3167,6 +3173,18 @@
       "value": 1E-8,
       "units": "milliliter/(cell*day)",
       "description": "M2 macrophage MMP-mediated collagen degradation"
+    },
+    {
+      "name": "phi_cross_50",
+      "value": 0.03,
+      "units": "dimensionless",
+      "description": "Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield)"
+    },
+    {
+      "name": "f_nascent",
+      "value": 1,
+      "units": "dimensionless",
+      "description": "Fraction of collagen susceptible to M2 MMP degradation (non-crosslinked)"
     },
     {
       "name": "rho_collagen",
@@ -6367,10 +6385,11 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_deg*(TGFb_baseline - V_T.TGFb)*V_T",
+      "rate_law": "k_TGFb_deg*(f_active_TGFb*TGFb_baseline - V_T.TGFb)*V_T",
       "parameters": [
         "k_TGFb_deg",
-        "TGFb_baseline"
+        "TGFb_baseline",
+        "f_active_TGFb"
       ]
     },
     {
@@ -6379,9 +6398,10 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_Tsec*V_T.Treg",
+      "rate_law": "f_active_TGFb*k_TGFb_Tsec*V_T.Treg",
       "parameters": [
-        "k_TGFb_Tsec"
+        "k_TGFb_Tsec",
+        "f_active_TGFb"
       ]
     },
     {
@@ -6598,8 +6618,9 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_Msec*V_T.Mac_M2",
+      "rate_law": "f_active_TGFb*k_TGFb_Msec*V_T.Mac_M2",
       "parameters": [
+        "f_active_TGFb",
         "k_TGFb_Msec"
       ]
     },
@@ -6633,7 +6654,7 @@
       "products": [
         "V_T.Mac_M2"
       ],
-      "rate_law": "k_M2_pol*V_T.Mac_M1*(1 - (1-V_T.TGFb/(V_T.TGFb+TGFb_50))*(1-V_T.IL10/(V_T.IL10+IL10_50))*(1-H_IL6_M2))",
+      "rate_law": "k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)/3",
       "parameters": [
         "TGFb_50",
         "k_M2_pol",
@@ -6649,11 +6670,11 @@
       "products": [
         "V_T.Mac_M1"
       ],
-      "rate_law": "k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*(1-V_T.IFNg/(V_T.IFNg+IFNg_50)))",
+      "rate_law": "k_M1_pol*V_T.Mac_M2*(1 - (1-V_T.IL12/(V_T.IL12+IL12_50))*max(0, 1 - k_IFNg_response*V_T.IFNg))",
       "parameters": [
         "k_M1_pol",
         "IL12_50",
-        "IFNg_50"
+        "k_IFNg_response"
       ]
     },
     {
@@ -6875,8 +6896,9 @@
       "products": [
         "V_T.TGFb"
       ],
-      "rate_law": "k_TGFb_sec_myCAF*V_T.myCAF",
+      "rate_law": "f_active_TGFb*k_TGFb_sec_myCAF*V_T.myCAF",
       "parameters": [
+        "f_active_TGFb",
         "k_TGFb_sec_myCAF"
       ]
     },
@@ -7135,10 +7157,11 @@
         "V_T.collagen"
       ],
       "products": [],
-      "rate_law": "(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T) * V_T.collagen",
+      "rate_law": "(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T * f_nascent) * V_T.collagen",
       "parameters": [
         "k_col_deg",
-        "k_MMP_M2"
+        "k_MMP_M2",
+        "f_nascent"
       ]
     },
     {

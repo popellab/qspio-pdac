@@ -1,0 +1,608 @@
+---
+date: 2026-04-27
+status: Phase A + Phase C + mechanistic-prior schema landed; Phase D scoped down (see Phase D section). Phases B and E2 still pending.
+---
+
+# Migration plan — qualitative tests → single calibration framework
+
+## TL;DR
+
+The repository currently maintains three parallel validation frameworks:
+
+1. **Calibration targets + parameter_audit PPC** (literature distribution fits)
+2. **Qualitative bounds + snapshot checker** (literature inequality thresholds)
+3. **Qualitative behavior tests + coverage tier** (structural/dynamics/ordering invariants)
+
+The goal of this migration is to **collapse all three into one
+framework** centered on calibration targets, with a small auxiliary
+restriction-phase filter for parameter-validity preconditions. The
+single framework is principled (Bayesian inference using literature as
+data, not as priors), reviewer-defensible (one canonical source of
+truth for "what should the model do"), and avoids the prior-tuning
+methodology debates that consumed the previous ~2 weeks of work.
+
+The migration is phased:
+- **Phase A (1-2 days)**: drop redundant bounds; surviving bounds become cal targets. Bounds YAML retires.
+- **Phase B (2-3 days)**: treatment cascade ordering tests → multi-timepoint cal targets.
+- **Phase C (10 min)**: delete Hill function audit tests (no replacement). The audit was a *diagnostic* layer with `_GRADED_XFAIL`/`_SWITCH_XFAIL` carve-outs that admitted we couldn't agree on its categorical thresholds. The earlier plan to convert it into a restriction-phase filter would have *added* a fourth validation framework just as we were collapsing three into one; "saturated Hills are unidentifiable" is a training-efficiency argument, not a statistical-correctness one. Posterior + PRCC + audit `contraction_local_shell` already surface unidentifiable parameters. Drop the audit; if a Hill-activation report turns out to be useful, it becomes a PPC-adjacent script post-Phase-D.
+- **Phase D (scoped down, ~1 day done; full retirement deferred)**: original plan was to migrate counterfactual perturbations + regression guards into cross-scenario fold-change cal targets, deleting all of `test_qualitative_behaviors.py` / `test_qualitative_coverage.py`. Two findings reshaped this:
+  1. The 5 perturbation scenarios (`pert_tgfb`, `pert_cxcl12`, ...) are **MATLAB-only** runtime parameter overrides in `test_qualitative_behaviors_helper.m`, not scenario YAMLs. Migrating them to cal targets requires per-scenario parameter-override support in the C++ simulator + scenario loader (qsp-hpc-tools surgery, ~3-4 days).
+  2. The cross-scenario observable architecture (Option B in design discussion) requires extending `compute_test_statistics_batch` to accept multiple sim_dfs simultaneously — another ~3-4 days of qsp-hpc-tools work.
+  Done now: delete genuinely-redundant tests (TestQualitativeBehaviorPrereqs file-existence checks), commit the mechanistic-prior schema (separately landed in maple), ship two canonical mechanistic targets. Survivors in `test_qualitative_behaviors.py` / `test_qualitative_coverage.py` are reframed as **model-wiring + regression-guard tests** (TestDirectionalPerturbations, TestCascadeCoherence, TestGvaxCascadeFixes, TestTreatmentVsUntreated, TestTreatmentMonotonicity, TestTemporalDynamics, TestTreatmentResponse, TestProgressionDirection/TimeSeries, TestTreatmentCascadeOrdering, TestTreatmentTimeSeriesComparison, TestProgressionTolerances, TestTreatmentResponseCoverage, TestParameterSensitivity). They survive as a small "model behavior unit-test" layer rather than a parallel validation framework. Full migration to cal targets is gated on the perturbation-scenario + cross-scenario-observable infrastructure work and has been parked as a future sprint (call it "Phase D-2") rather than blocking this migration.
+- **Phase E (1 week now + deferred backbone sprint)**: clinical outcomes (RECIST, ORR, natural-history tumor diameter, time-to-progression). Convert the low-confound prediction-only YAMLs into CalibrationTargets now; defer DFS/OS until the surgery+FFX clinical-backbone sprint exists.
+
+End state (revised after Phase D scope-down): bounds YAML and bounds-style
+literature-inequality validation are retired (Phase A done). Hill audit
+is retired (Phase C done). Mechanistic-prior cal target schema landed in
+maple (epistemic_basis field). Cal-target PPC + mechanistic priors are
+the validation framework for literature/biological constraints.
+`test_qualitative_behaviors.py` + `test_qualitative_coverage.py` survive
+as model-wiring + regression-guard unit tests (perturbation responses,
+cascade coherence, treatment-cascade ordering, treatment vs untreated
+comparisons) — these aren't a "validation framework" in the same sense
+as the retired bounds YAML; they're just normal tests of model behavior.
+Phase D-2 (full retirement of those tests via perturbation-scenario +
+cross-scenario-observable infrastructure) is parked as a future sprint.
+No new restriction-filter module.
+
+## Motivation
+
+The prior-tuning debate over the past sprint surfaced a structural
+issue: maintaining bounds and cal targets as separate validation roles
+creates double-dipping, Goodhart-on-coverage-metric, and OBED
+miscalibration risks. The cleanest resolution is to make every literature
+observation play exactly one statistical role — and that role should be
+calibration target / likelihood data, not prior.
+
+A second observation: the qualitative-test surface is ~5x larger than
+the bounds YAML (132 tests vs 24 bounds). Many of these tests are
+counterfactual / structural / dynamic invariants that PPC cannot replace
+but that *can* be folded into calibration as cross-scenario or
+multi-timepoint cal targets. By doing so, the model's structural
+correctness becomes part of its likelihood, not part of a separate test
+suite to maintain.
+
+Companion methodology notes:
+- `cd8_treg_fix_proposal.md` — path A (sanity check + fix root causes) vs metric tuning
+
+## Mechanistic-prior cal targets
+
+A mid-migration scope refinement (2026-04-27): not every constraint we
+want to encode in the unified framework has a primary literature
+quantification. Many are *mechanistic invariants* — "untreated PDAC
+does not regress", "PD-1 blockade increases T-cell killing capacity",
+"TGFb blockade reduces iCAF fraction" — well-known to QSP modelers
+but not directly measured per-tumor in any published cohort.
+
+To accommodate these without forcing fabricated CIs or tangential
+citations, the `CalibrationTarget` schema in `maple` gains an
+`epistemic_basis: Literal["literature", "mechanistic"]` field
+(default `"literature"`):
+
+- **literature** (default): existing behavior. Requires
+  `primary_data_source` with DOI; `value_in_snippet` checks enforced.
+- **mechanistic**: `primary_data_source` may be null. DOI/title/
+  author/year/snippet validators skip. `key_assumptions` must
+  document the mechanistic rationale and explain the chosen
+  distribution width. Targets live in
+  `calibration_targets/mechanistic/<scenario>/` to keep them
+  visibly distinct from literature targets.
+
+Constraints that keep this honest:
+
+- **Mechanistic is not a backdoor for unverified citations.** If a
+  paper exists, use `literature`. The `feedback_no_fabricated_citations`
+  rule still binds.
+- **Distributions must be deliberately wide.** Mechanistic targets
+  nudge the posterior, not pin it. CI95 spanning ~OOM is normal.
+- **Separate directory.** `calibration_targets/mechanistic/` is the
+  canonical home, parallel to scenario directories. Reviewers can
+  see at a glance which targets are literature-grounded vs intuition.
+- **Audit visibility.** `parameter_audit.py` tags rows with
+  `epistemic_basis` so PPC pass/fail at literature targets can be
+  read separately from mechanistic targets.
+
+Mechanistic targets that ship with this migration:
+
+| Target file | Observable | CI95 | Replaces (Group D bound) |
+|---|---|---|---|
+| `mechanistic/clinical_progression/tumor_no_regression_mechanistic_PDAC_deriv001.yaml` | running `min_t(C1)/C1(0)` over 90d untreated | [1.0, 5.0] | `tumor_no_regression_tolerance` (also subsumes `tumor_dip_tolerance`, which has a looser 0.95 floor) |
+| `mechanistic/clinical_progression/exhaustion_worsens_untreated_mechanistic_PDAC_deriv001.yaml` | `frac_exh(d90)/frac_exh(d0)` over 90d untreated | [1.0, 3.0] | `exhaustion_worsening_tolerance` |
+| `mechanistic/clinical_progression/ecm_concentration_stability_mechanistic_PDAC_deriv001.yaml` | `(collagen/V_T)(d90) / (collagen/V_T)(d0)` over 90d untreated | [0.5, 1.5] | `ecm_concentration_stability` |
+| `mechanistic/gvax_nivo_neoadjuvant/checkpoint_release_fold_mechanistic_PDAC_deriv001.yaml` | `k_C_Tcell_eff(d14)/k_C_Tcell_eff(d0)` under nivo | [2.0, 10.0] | `checkpoint_fold_increase_min` |
+
+### Mechanistic targets parked behind infrastructure (not yet implemented)
+
+These bounds map naturally to mechanistic-prior cal targets *but
+require cross-scenario observable infrastructure* (Option B / Phase
+D-2 — extension of `compute_test_statistics_batch` to accept multiple
+sim_dfs and pass `reference_species_dicts` to observables). They
+remain as inlined-threshold pytest assertions in
+`test_qualitative_behaviors.py` / `test_qualitative_coverage.py`
+until that infrastructure lands.
+
+| Future target | Observable | Approx CI95 | Currently inlined as |
+|---|---|---|---|
+| `mechanistic/gvax_nivo_neoadjuvant/ecm_treatment_tolerance_mechanistic` | `(collagen/V_T)_treated(d21) / (collagen/V_T)_untreated(d30)` cross-scenario | [0.5, 1.5] | `ecm_tol = 1.5` in TestTreatmentVsUntreated (replaces `ecm_treatment_tolerance` Group D bound) |
+| `mechanistic/<perturbation_scenario>/icaf_under_tgfb_blockade_mechanistic` (and 4 sibling perturbation→downstream targets) | downstream species ratio under blockade vs baseline | wide directional priors | TestDirectionalPerturbations — additionally needs the perturbation-scenario YAML primitive (currently MATLAB-only runtime overrides) |
+| `mechanistic/<perturbation_scenario>/cascade_*` (4 targets) | coupled-pathway covariation under perturbation | wide directional priors | TestCascadeCoherence — same dependency on perturbation-scenario YAMLs |
+
+Total deferred cohort: **~10 mechanistic targets** parked behind
+Phase D-2 infrastructure. Each is identified by an inlined-threshold
+or perturbation-scenario test that survives the migration as a
+"model-wiring" assertion.
+
+## End state vision
+
+Three things remain:
+
+1. **`calibration_targets/` directory** — distribution fits for literature
+   observations. Includes:
+   - Static-snapshot targets (existing) — TME densities, ratios at diagnosis
+   - Treatment-endpoint targets (existing) — d21 GVAX/nivo observables
+   - Multi-timepoint targets (new) — cascade ordering at d3/d7/d14/d21
+   - Cross-scenario fold-change targets (new) — perturbation responses
+   - Clinical-outcome targets (new) — RECIST CR/PR/SD/PD, ORR, natural-history tumor diameter, time-to-progression. DFS/OS deferred to clinical-backbone sprint (see Phase E)
+
+2. **`scripts/parameter_audit.py` PPC report** — single source of truth for "did the model match literature?" Posterior-median PPC + tier-coverage statistics.
+
+3. **Existing `evolve_to_diagnosis` restriction classifier** (unchanged) — the only hard prior gate, and a numerical necessity (likelihood is undefined when the simulator initialization fails). No new restriction-filter module is added in this migration.
+
+Retired:
+- `tests/qualitative_bounds.yaml` and `tests/qualitative_bounds.py`
+- `tests/test_qualitative_bounds.py`
+- `tests/scenarios/test_qualitative_behaviors.py`
+- `tests/scenarios/test_qualitative_coverage.py`
+- `tests/scenarios/_coverage.py` (coverage assertion helpers)
+- ~132 qualitative tests
+
+## Current state inventory
+
+132 qualitative tests across 3 files:
+
+| File | Tests | Role |
+|---|---:|---|
+| `tests/test_qualitative_bounds.py` | 19 | bounds YAML schema + snapshot checker tests |
+| `tests/scenarios/test_qualitative_behaviors.py` | 68 | single-point checks on posterior-median sim |
+| `tests/scenarios/test_qualitative_coverage.py` | 49 | coverage-tier checks on prior-predictive ensemble |
+
+Disposition by category:
+
+| Category | N | Destination |
+|---|---:|---|
+| Bounds-infra tests | 22 | DELETE with bounds YAML (Phase A) |
+| Static-snapshot biology (TestBaselineTME, TestCellComposition, TestBaselineSnapshots) | 23 | DROP — already covered by cal target PPC (Phase A) |
+| Multi-timepoint dynamics + ordering (TestProgressionDirection, TestTreatmentCascadeOrdering, etc.) | 25 | Migrate to multi-timepoint cal targets (Phase B) |
+| Hill function operating regimes (TestHillFunctionAudit + variants) | 7 | Migrate to restriction-filter module (Phase C) |
+| Counterfactual perturbations (TestDirectionalPerturbations, TestCascadeCoherence) | 9 | Migrate to cross-scenario fold-change cal targets (Phase D) |
+| Regression guards (TestGvaxCascadeFixes single-point + coverage versions) | 11 | Migrate to cross-scenario or multi-timepoint cal targets (Phase D) |
+| Treatment time series + monotonicity | 13 | Some migrate to multi-timepoint cal targets (Phase B), some to Phase D |
+| Misc independent (prereqs, parameter sensitivity smoke, VEGF clinical range) | 6 | DELETE or migrate as appropriate |
+| Treatment-vs-untreated comparisons | 17 | Multi-scenario fold-change cal targets (Phase D) |
+
+Total: 22 + 23 + 25 + 7 + 9 + 11 + 13 + 6 + 17 = 133 (rounding from earlier
+counts; minor double-counts across single-point + coverage variants of the
+same biology).
+
+## Phase A — bounds YAML retirement (1-2 days)
+
+**Status**: ready to start.
+
+### Steps
+
+1. Drop 14 Group A bounds from `tests/qualitative_bounds.yaml` (redundant with existing cal targets) plus 2 Group B bounds (`caf_cancer_ratio_range`, `tumor_diameter_range`).
+2. Promote 1 Group B cal target:
+   - `tumor_diameter_baseline_PDAC_deriv001.yaml` — observable tumor diameter at diagnosis from V_T, Tran 2022 (n=315) Table 2 direct measurements (median 30 mm, IQR 23-35 mm). Moved out of `excluded/` and renamed.
+   - `caf_cancer_ratio_range` is dropped without replacement: no primary paper directly reports per-tumor CAF:cancer-cell ratio, and `stromal_fraction_PDAC_deriv001` + the CAF subtype targets + the cellularity reference constant already implicitly constrain the ratio. Constructing a vague [1, 5] derived target would not add likelihood signal.
+3. Delete the 23 static-snapshot tests (TestBaselineTME, TestCellComposition, TestBaselineSnapshots).
+4. Inline thresholds in 25 KEEP/INLINE tests that use `BOUNDS[...]` purely as a numerical-threshold registry. (Some of these will be migrated in Phase B/D and deleted entirely; inlining is a temporary compatibility step.)
+5. Delete `tests/test_qualitative_bounds.py` and `TestSnapshotBoundsChecker`.
+6. Delete `tests/qualitative_bounds.yaml` and `tests/qualitative_bounds.py` once no test imports remain.
+7. Re-run `parameter_audit.py`; verify the 2 new Group B targets appear in PPC.
+
+### Deliverables
+
+- 16 bounds removed (14 Group A + 2 Group B)
+- 1 new cal target (tumor_diameter_baseline; promoted from excluded/)
+- 23 tests deleted
+- 22 tests deleted (bounds infra)
+- ~25 tests inlined-threshold (temporary)
+- bounds YAML + py + tests file gone
+
+### Estimated test count after Phase A
+
+132 → 87 (45 deletions: 22 infra + 23 PPC-covered).
+
+## Phase B — multi-timepoint cal targets (2-3 days)
+
+**Goal**: replace temporal-dynamics + cascade-ordering tests with cal targets at multiple time points within already-existing scenarios.
+
+### Targets to add
+
+For each treatment scenario that currently has only a d21 endpoint cal target, add intermediate timepoint targets:
+
+- `gvax_neoadjuvant_zheng2022` (currently d21): add d3, d7, d14
+- `gvax_nivo_neoadjuvant_zheng2022` (currently d21): add d3, d7, d14
+- `clinical_progression` (currently sparse): add d10, d30, d60, d90 for tumor diameter, exhaustion fraction, and a few core species
+
+For each new timepoint, candidate observables:
+- mAPC fold change vs baseline (cascade ordering: peak at d14)
+- CD8 fold change vs baseline (cascade ordering: rise at d14-21)
+- Tumor diameter fold change vs baseline (cascade outcome: shrinkage by d21)
+- IFNg fold change (effector cytokine activation)
+- Treg fold change (Cy depletion under GVAX)
+
+### Estimated work
+
+- 10-15 new cal target YAMLs
+- Each target: define observable code (already-supported pattern), pick lognormal/normal distribution from literature when available or vague-but-grounded when not
+- Most observables are simple time-series fold changes — code reuse from existing d21 fold-change targets
+
+No architectural changes. Schema already supports.
+
+### Tests deleted by Phase B
+
+- TestTemporalDynamics (3)
+- TestProgressionDirection (2)
+- TestProgressionTimeSeries (3)
+- TestTreatmentCascadeOrdering (5 single-point + 3 coverage)
+- TestTreatmentTimeSeriesComparison (5 + 5 coverage)
+- TestTreatmentMonotonicity (3 coverage)
+- module-level test_species_increases_d0_to_d90 + xfail (2)
+
+≈ 31 tests retired. Test count 87 → 56.
+
+## Phase C — delete Hill audit tests (10 min)
+
+**Goal**: drop the 9 Hill audit tests. No replacement.
+
+### Why no filter
+
+The original plan called for porting the categorical predicates
+(`graded` ⇒ in [1/(1+5^n), 1−1/(1+5^n)]; `switch_high` ⇒ > 0.5;
+`constitutive_pdac` ⇒ > 0.8) into a `hill_audit_filter` and
+AND-ing it into the restriction classifier's label. Two reasons that
+plan was rejected:
+
+1. **Framework multiplication.** The migration's whole goal is
+   collapsing three validation layers (cal-target PPC + bounds YAML +
+   qual tests) into one (cal-target PPC). Adding a *fourth* layer
+   (restriction-filter categorical predicates) reintroduces the
+   problem the migration was designed to solve.
+2. **Methodological framing was wrong.** "Saturated Hills are
+   unidentifiable, so filter them out" is a training-efficiency
+   argument, not a statistical-correctness one. The posterior already
+   handles unidentifiable parameters by giving them wide marginals;
+   PRCC + the audit's `contraction_local_shell` flag them.
+   Saturation/dead-zone Hills are diagnostic information, not prior-
+   support violations.
+
+The audit tests themselves were diagnostic, not load-bearing: the
+`_GRADED_XFAIL` / `_SWITCH_XFAIL` carve-outs admit we couldn't agree
+on the categorical thresholds in the first place. Better diagnostic
+in the same direction would be a single PPC-adjacent script that
+prints Hill activation values across posterior draws and flags
+saturated/dead axes — out of scope for this migration; deferrable
+to post-Phase-D.
+
+### Tests deleted by Phase C
+
+- `TestHillFunctionAudit` (4 single-point + 3 coverage)
+- `TestTreatmentHillFunctions` (1)
+- `TestHillFunctionIQR` (1)
+- Plus their supporting helpers (`HILL_AUDIT` registry,
+  `_sensitive_range`, EC50 prior loaders, `_HILL_COVERAGE_XFAIL`).
+
+= 9 tests retired. Test count 56 → 47.
+
+## Phase D — counterfactual + regression guards as cross-scenario cal targets (1-3 weeks)
+
+**Goal**: fold counterfactual perturbation tests (TGFb blockade, CXCL12 blockade, etc.) and historical regression guards (cDC1 antigen transfer, niche-scaled CAF carrying capacity) into the calibration target framework.
+
+### Required infrastructure
+
+#### 1. Perturbation scenario YAMLs
+
+New scenarios in `scenarios/`:
+
+- `tgfb_blockade_baseline.yaml` — sets `f_active_TGFb` (or equivalent TGFb-availability parameter) to ~0
+- `cxcl12_blockade_baseline.yaml` — disables CXCL12 secretion
+- `il10_blockade_baseline.yaml` — disables IL10 production / signaling
+- `ecm_blockade_baseline.yaml` — disables collagen secretion
+- `ifng_blockade_baseline.yaml` — disables IFNg secretion / signaling
+- (and corresponding treatment-on perturbation scenarios if regression guards require them)
+
+Each is mechanically a copy of `baseline_no_treatment.yaml` with one parameter overridden. Authoring is fast; the engineering question is whether the scenario YAML schema supports parameter overrides cleanly (it should — most scenarios already use variants).
+
+#### 2. Cross-scenario observables — DESIGN DECISION
+
+The cal target schema currently scopes one observable to one scenario.
+For "iCAF fraction with TGFb blockade / iCAF fraction baseline", we need
+an observable that composes outputs from two scenarios on the same theta.
+
+**Option D1: Simulator-side derived species.** Run a single combined
+"counterfactual" simulation that internally evaluates the model twice
+(blocked + unblocked) and emits the ratio as a derived species. The cal
+target observable is a function of one simulation as today.
+- Pros: no schema change; fits existing infrastructure
+- Cons: hacky; doubles simulation cost per "counterfactual"; harder to
+  cache and parallelize than two separate runs
+
+**Option D2: Cal target schema extension.** Extend cal target YAML to
+accept a list of scenarios and let the observable code receive a dict of
+scenario → species_dict. The simulator runs each scenario for each theta
+and the cal target composes the ratio.
+- Pros: clean architecturally; natural for cross-scenario observables;
+  reusable across all counterfactual targets
+- Cons: schema change touches yaml_loader, the multi-scenario SBI workflow,
+  the cpp simulator interface, and the audit; ~1-2 weeks engineering
+
+**Recommendation: Option D2.** The schema change is bounded and the
+result is a clean abstraction. The engineering cost is paid once and
+amortizes across all ~25-30 cross-scenario cal targets.
+
+#### 3. Cross-scenario cal target YAMLs
+
+For each counterfactual / regression guard test, author a cal target with:
+- Scenario list (e.g., `[baseline_no_treatment, tgfb_blockade_baseline]`)
+- Observable code: ratio or fold-change between the two scenarios at same time
+- Empirical data: literature-grounded vague distribution (e.g., median 2.0 with CI95 [1.2, 5.0] for "blockade increases iCAF fraction")
+- Source: literature paper for the counterfactual claim
+
+Estimate: ~25-30 new cal target YAMLs.
+
+### Tests deleted by Phase D
+
+- TestTreatmentResponse (3) — Hill function relational checks
+- TestGvaxCascadeFixes (6 + 5 coverage)
+- TestDirectionalPerturbations (5)
+- TestCascadeCoherence (4)
+- TestTreatmentVsUntreated (5 + 4 coverage)
+- TestProgressionTolerances (4 coverage)
+- TestTreatmentResponseCoverage (3 coverage)
+- TestQualitativeBehaviorPrereqs (4) — fixture file existence; no longer needed once tests file deletes
+- TestParameterSensitivity (1)
+- TestClinicalSpeciesRanges (1)
+- module-level test_n_valid_meets_floor + test_mycaf_dominates_icaf_at_d0 (2)
+
+≈ 47 tests retired. Test count 47 → 0.
+
+After Phase D: tests/scenarios/test_qualitative_behaviors.py and
+test_qualitative_coverage.py and _coverage.py all delete.
+
+## Phase E — clinical outcomes as cal targets (1 week now; rest deferred)
+
+**Goal**: convert the prediction-only YAMLs in
+`calibration_targets/predictions/<scenario>/` into proper
+CalibrationTargets so RECIST / ORR / time-to-progression / tumor
+diameter participate in the likelihood, not just PPC sanity. Bring
+clinical outcomes under the unified framework.
+
+**Constraint**: the surgery + adjuvant-FFX confound analysis in
+`notes/calibration/clinical_outcomes_calibration_scoping.md` (2026-04-22)
+stands. Fitting Heumann-style DFS/OS to the current
+`*_longterm` scenarios — which model neither resection nor adjuvant
+chemo — would force QSP immune-potency parameters to absorb survival
+benefit that mechanistically belongs to the surgery and chemo
+backbone. So Phase E is split:
+
+- **E1 (now, ~1 week)**: low-confound subset only. Untreated natural
+  history + pre-surgery RECIST windows. ~12-15 new cal targets.
+- **E2 (deferred)**: treated DFS/OS and post-surgery endpoints. Stays
+  prediction-only until the clinical-backbone sprint
+  (surgery event + lumped adjuvant FFX, ~3-4 weeks per scoping note)
+  unlocks them.
+
+### E1 — confound-light conversions (do now)
+
+#### Untreated natural-history (no confound)
+
+Scenario: `clinical_progression_longterm` (no surgery, no adjuvant — by
+design models untreated PDAC).
+
+| Prediction-only YAML | New empirical anchor | Candidate source |
+|---|---|---|
+| `recist_cr_at_day_90.yaml` | ~0% (untreated PDAC essentially never CRs at day 90) | Surveillance-window literature; van Veldhuisen 2020 staging-change cohorts |
+| `recist_pr_at_day_90.yaml` | ~0-2% | same |
+| `recist_sd_at_day_90.yaml` | majority fraction (e.g. 50-70%) | same |
+| `recist_pd_at_day_90.yaml` | substantial fraction (e.g. 25-45%) | same |
+| `tumor_diameter_day_365.yaml` | follows VDT trajectory; lognormal anchored on Ahn 2017 VDT and 90-day fraction surviving | derived from Ahn 2017 + natural-history mOS |
+| `tumor_diameter_day_730.yaml` | strongly truncated by death threshold; vague distribution | same; effectively a sanity bound on growth law |
+| `time_to_progression.yaml` | mTTP ~3-6 months for untreated locally advanced/metastatic PDAC | Conroy 2011 placebo-equivalent arms; consider untreated-cohort data |
+
+These constrain `k_C_growth`, the growth-law saturation, and the
+diameter-from-volume mapping — all already weakly constrained by Ahn
+2017 `tumor_doubling_time` (existing). Adding the RECIST distribution
+forces the natural-history trajectory to match the *category fractions*,
+not just the mean VDT.
+
+#### Pre-surgery / non-resected ORR (low confound)
+
+Treated cohorts where RECIST is read **before** surgery and **without**
+FFX — the increment can be attributed to immunotherapy:
+
+- Lutz 2011 (single-agent GVAX, unresectable) — small cohort, supports
+  vague ORR prior
+- Le 2015 (GVAX-CRS-207, metastatic PDAC, no FFX backbone) — mORR ~0%
+  but DCR meaningful
+- Wu 2024 / O'Reilly 2019 reviews of metastatic-PDAC immunotherapy
+  trials with reported ORR
+
+These convert `recist_*_at_day_90` for `gvax_neoadjuvant_longterm` and
+`gvax_nivo_neoadjuvant_longterm`. **Caveat**: published trials are
+metastatic, not neoadjuvant — the scenario nominally simulates a
+*resectable* tumor receiving immunotherapy alone (counterfactual). Use
+literature ORRs as **vague distributions** with ~OOM CI95 and large
+translation_sigma until clinical-backbone scenarios exist that match
+the actual trial designs.
+
+### E2 — survival + post-surgery endpoints (deferred)
+
+Stay prediction-only until the clinical-backbone sprint:
+
+- `os_at_{12,24,36}mo.yaml` for all three longterm scenarios
+- `dfs_at_{12,24}mo.yaml` for the two treated longterm scenarios
+- Post-surgery `time_to_progression.yaml` for treated scenarios
+
+Sources to anchor once the backbone exists:
+- PRODIGE 24 (mFFX adjuvant) — anchors `k_adjuvant_kill`
+- Heumann 2023 arms — once surgery + FFX nuisances are in the model,
+  the immunotherapy increment is identifiable
+- Zheng 2021 historical adjuvant-chemo control — cross-cohort anchor
+
+The scoping note (2026-04-22) recommends a 3-4 week clinical-backbone
+sprint covering: surgery event, lumped adjuvant FFX, neoadjuvant FFX +
+SBRT proxy, gem-nabP. Phase E2 follows that sprint.
+
+### E1 work breakdown
+
+1. Author the 7 untreated natural-history CalibrationTarget YAMLs by
+   adding `empirical_data` blocks to existing prediction observables
+   (the observable code is already written; just add literature anchors
+   + provenance + tags).
+2. Move from `calibration_targets/predictions/clinical_progression_longterm/`
+   to `calibration_targets/clinical_progression_longterm/`.
+3. Author 4-8 vague-prior treated ORR targets per scoping
+   (`gvax_neoadjuvant_longterm`, `gvax_nivo_neoadjuvant_longterm`).
+   Use lognormal with broad CI95 and high `translation_sigma` to reflect
+   metastatic→neoadjuvant translation drift.
+4. Re-run `parameter_audit.py`; verify clinical outcomes appear in PPC
+   and that the new targets don't dominate the likelihood (audit
+   per-target translation_sigma).
+5. Spot-check that the natural-history RECIST distribution at day 90 is
+   recoverable by the existing untreated trajectory — if not, that's a
+   structural bug to fix, not a calibration issue.
+
+### Tests deleted by Phase E
+
+None directly — clinical outcomes are not in the qualitative-test
+suite today (they were only ever in the prediction-only OBED pipeline).
+Phase E is net-additive to the cal target inventory.
+
+### Estimated cal targets added
+
+- E1 untreated natural-history: 7
+- E1 treated ORR (vague): 4-8
+- **E1 total: ~12-15 new cal targets**
+- E2 (deferred): ~12 additional after clinical-backbone sprint
+
+## Phase ordering and dependencies
+
+```
+Phase A (bounds) ─┐
+                  │
+                  ├─ independent of B/C/D/E1 ─→ ship first
+                  │
+Phase B (multi-tp)│ ─ no architectural change required
+                  │
+Phase C (Hill)    │ ─ touches restriction classifier; independent of B
+                  │
+Phase D (xscene)  │ ─ requires schema decision (D1 vs D2);
+                  │   also requires Phases A+B done so cal target
+                  │   inventory is stable
+                  │
+Phase E1 (clin)   │ ─ independent of A-D; can run in parallel
+                  │
+Phase E2 (surv)   │ ─ blocked on clinical-backbone sprint
+                  │   (surgery + lumped FFX modules)
+```
+
+Critical path: A → B → D. Phase C can run in parallel with B. Phase
+E1 can run in parallel with any of A-D since it operates on a separate
+scenario family. Phase E2 is gated on the clinical-backbone sprint
+(out of scope for this migration).
+
+## Open design decisions
+
+1. **D1 vs D2 (cross-scenario observable architecture)** — needs a
+   1-2 day design spike before Phase D starts. The decision affects
+   how 25-30 cal targets are authored and how the simulator
+   parallelizes.
+
+2. **Restriction filter granularity** — the Hill audit filter could be
+   binary (any saturation rejects) or graded (count of saturated Hills
+   contributes to a soft score). Binary is simpler; graded gives the
+   classifier more signal. Default to binary; revisit if the prior is
+   over-restricted post-Phase-C.
+
+3. **Translation_sigma for vague cal targets** — Phase B and Phase D
+   add many new cal targets with literature-grounded but vague
+   distributions (CI95 spans an order of magnitude or more). The
+   translation_sigma mechanism is designed for in-vitro→in-vivo drift;
+   it may need re-tuning for these "literature inequality" targets to
+   avoid them dominating the likelihood with their wide tails. Audit
+   per-source-translation-sigma after Phase B/D.
+
+4. **Should we also fold the existing submodel targets into a unified
+   cal target schema?** Out of scope for this migration but worth
+   asking: the SubmodelTarget schema is parallel to CalibrationTarget,
+   and the audit handles both. They could plausibly unify. Defer to a
+   later sprint.
+
+5. **Phase E1 untreated RECIST anchors.** The natural-history RECIST
+   category fractions at day 90 do not have a single canonical PDAC
+   source — they are inferred from surveillance-window cohorts and
+   VDT-implied progression. Whether to fit these as tight distributions
+   (forces growth law into a specific category split) or as vague
+   distributions (cheap sanity rail) is a design call. Default to
+   vague + high translation_sigma; revisit if PPC shows the natural-
+   history trajectory is misclassified at day 90.
+
+## Risks
+
+- **Phase D engineering creep**: cross-scenario observable architecture
+  could expand if it reveals issues in the cpp simulator or the audit
+  pipeline. Budget +1 week buffer.
+- **Sim cost increase**: cross-scenario cal targets multiply simulation
+  cost per theta. With ~30 perturbation cal targets and ~5 unique
+  perturbation scenarios, sim cost roughly doubles. The simulation pool
+  cache helps mitigate but expect retraining cycles to be slower.
+- **Vague-cal-target overfit**: if many new cal targets have vague CI95s
+  (~OOM), they may not constrain the posterior much but still add
+  computational overhead. Worth a sensitivity check after Phase B.
+- **Test coverage gap**: deleting all qualitative test files removes a
+  layer of CI-level model validation. Cal target PPC + restriction
+  filters are the replacement; if either fails to catch regressions
+  that the qualitative tests caught, we'd find out late. Mitigation:
+  during each phase, run `parameter_audit.py` and verify previously-flagged
+  pathologies (e.g., the M2/M1 cascade) still surface in PPC failures.
+- **Clinical-outcome confound bias (Phase E)**: even E1's vague treated-ORR
+  targets risk attributing ORR signal to the wrong QSP parameters when
+  the underlying trial design includes surgery / FFX that the scenario
+  doesn't model. Mitigation: keep treated-ORR translation_sigma high
+  in E1, treat E1 as primarily a *natural-history* fit with
+  treated-ORR as PPC-adjacent rails, and gate any tightening on the
+  clinical-backbone sprint completing.
+
+## Success criteria
+
+The migration succeeds when all of the following hold:
+
+1. `tests/qualitative_bounds.yaml` is deleted.
+2. `tests/scenarios/test_qualitative_behaviors.py` is deleted.
+3. `tests/scenarios/test_qualitative_coverage.py` is deleted.
+4. `parameter_audit.py` PPC report covers ≥ 95% of the literature
+   observations previously encoded as bounds + qualitative test
+   thresholds.
+5. The restriction classifier training accepts the new Hill audit
+   filter without unduly restricting valid prior draws (>50% acceptance
+   rate on prior).
+6. End-to-end NPE training on the unified cal target set produces a
+   posterior whose median simulations satisfy the structural-correctness
+   properties previously checked by qualitative tests (verified by
+   spot-checking ~10 randomly-selected ex-qual-test predicates).
+
+## References
+
+- Methodology debate (path A vs metric tuning): `notes/calibration/cd8_treg_fix_proposal.md`
+- Structural Treg-CD8-M2-APC vortex (motivating example): `notes/calibration/structural_treg_vortex.md`
+- Stage 1 value analysis (composite prior is net-negative): `notes/calibration/stage1_value_analysis.md`
+- k_PSC_to_apCAF audit overfit (parameterizer artifact case study): `notes/calibration/k_PSC_to_apCAF_audit_overfit.md`
+- Clinical-outcomes calibration scoping + surgery/FFX confound: `notes/calibration/clinical_outcomes_calibration_scoping.md`
+
+## Branch state at plan creation
+
+- Current branch: `ci/skip-slow-by-default`
+- Behind origin/main by 3 commits
+- Unstaged: `tests/qualitative_bounds.{py,yaml}` (the 2 added bounds — both Group A drops in Phase A)
+- This plan and the accompanying audit note are net-additive notes; safe to commit independently of the implementation work.

@@ -44,7 +44,7 @@ CALIBRATION_TARGETS_DIR = 'calibration_targets/baseline_no_treatment'
 MODEL_STRUCTURE_FILE = 'model_structure.json'
 SCENARIO = 'baseline_no_treatment'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
-MODEL_VERSION = 'morris_screening_v2'
+MODEL_VERSION = 'morris_screening_v2_fActiveTGFb'  # Bumped for f_active_TGFb + averaged polarization
 MODEL_DESCRIPTION = 'Morris screening: 175 params, 31 calibration targets, baseline scenario'
 
 N_TRAJECTORIES = 4        # How many to simulate THIS run (increase progressively: 2 → 5 → 20 → 50)

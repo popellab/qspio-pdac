@@ -105,17 +105,20 @@ for i = 1:length(model.Compartment)
 end
 
 %% Effect 3: HIF-driven M2 macrophage polarization
-% Modify existing M1->M2 reaction rate to include HIF in the OR logic
-% Before: k_M2_pol*V_T.Mac_M1*(1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6_M2))
-% After:  k_M2_pol*V_T.Mac_M1*(1 - (1-H_TGFb)*(1-H_IL10)*(1-H_IL6_M2)*(1-HIF))
-% Same string-replacement pattern used by macrophage_module for H_IL10
+% The base M1->M2 rate in macrophage_module.m uses averaged-Hill logic:
+%   k_M2_pol*Mac_M1*(H_TGFb + H_IL10 + H_IL6_M2)/3
+% Hypoxia adds HIF as a 4th averaged driver (HIF is dimensionless, saturates
+% to 1 under hypoxia) so that:
+%   k_M2_pol*Mac_M1*(H_TGFb + H_IL10 + H_IL6_M2 + HIF)/4
+% i.e. hypoxia contributes a 1/4 fractional lever in parallel with the
+% three cytokine axes. Preserves monotonicity and 0..1 range.
 
 for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.Mac_M1 -> V_T.Mac_M2')
         oldRate = model.reaction(i).ReactionRate;
-        % Replace the closing '))' of the OR logic with '*(1-HIF))')
-        % The rate ends with: ...*(1-H_IL6_M2))
-        newRate = strrep(oldRate, '*(1-H_IL6_M2))', '*(1-H_IL6_M2)*(1-HIF))');
+        % Base rate ends with: ...+ H_IL6_M2)/3
+        % Insert HIF as the 4th averaged term and divide by 4.
+        newRate = strrep(oldRate, '+ H_IL6_M2)/3', '+ H_IL6_M2 + HIF)/4');
         if ~strcmp(oldRate, newRate)
             model.reaction(i).ReactionRate = newRate;
         end

@@ -193,18 +193,27 @@ from typing import Optional
 
 DEFAULT_SCENARIOS = {
     'baseline_no_treatment': {
-        'calibration_targets': 'calibration_targets/baseline_no_treatment',
+        'calibration_targets': ['calibration_targets/baseline_no_treatment'],
         # scenario_yaml auto-derives to f'{cfg.scenarios_dir}/{scen_name}.yaml'
         # if omitted (which is the convention in pdac-build/scenarios/).
     },
     'clinical_progression': {
-        'calibration_targets': 'calibration_targets/clinical_progression',
+        # Literature dir + mechanistic-prior dir (qsp-hpc-tools >= a97c2c0
+        # accepts a list of cal-target dirs and unions YAMLs by basename
+        # with collision detection).
+        'calibration_targets': [
+            'calibration_targets/clinical_progression',
+            'calibration_targets/mechanistic/clinical_progression',
+        ],
     },
     'gvax_neoadjuvant_zheng2022': {
-        'calibration_targets': 'calibration_targets/gvax_neoadjuvant',
+        'calibration_targets': ['calibration_targets/gvax_neoadjuvant'],
     },
     'gvax_nivo_neoadjuvant_zheng2022': {
-        'calibration_targets': 'calibration_targets/gvax_nivo_neoadjuvant',
+        'calibration_targets': [
+            'calibration_targets/gvax_nivo_neoadjuvant',
+            'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
+        ],
     },
 }
 
@@ -264,7 +273,7 @@ class RunConfig:
     stage_artifacts_only: bool = False
 
     # --- model + priors ---
-    model_version: str = 'multi_scenario_v4_all_scenarios'
+    model_version: str = 'multi_scenario_v5_qual_migration'  # bumped 2026-04-27 after qual→cal migration + new mechanistic targets — fresh pool desired.
     model_description: str = 'PDAC multi-scenario SBI: joint inference across N scenarios'
     model_script: str = 'immune_oncology_model_PDAC'  # legacy MATLAB tag; kept for run metadata only
     priors_csv: str = 'parameters/pdac_priors.csv'

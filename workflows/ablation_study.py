@@ -44,7 +44,7 @@ from qsp_inference.priors import load_prior, transform_lognormal_prior_to_normal
 # CONFIGURATION
 # ============================================================================
 
-MODEL_VERSION = 'baseline_allparams_v1'
+MODEL_VERSION = 'baseline_allparams_v1_fActiveTGFb'  # Bumped for f_active_TGFb + averaged polarization
 MODEL_DESCRIPTION = 'PDAC baseline SBI: all params, calibration targets from YAMLs'
 MODEL_SCRIPT = 'immune_oncology_model_PDAC'
 SCENARIO = 'baseline_no_treatment'

@@ -140,6 +140,15 @@ p = addparameter(model,'k_MMP_M2',params.k_MMP_M2.Value,'ValueUnits',params.k_MM
 p.UserData.Source = params.k_MMP_M2.Notes;
     p.UserData.derivedFrom = params.k_MMP_M2.derivedFrom;
 
+% phi_cross_50: LOX-crosslinking shield — only nascent (uncrosslinked) collagen is MMP-susceptible.
+% f_nascent = phi_cross_50/(phi_cross_50 + phi_collagen). Reconciles fresh-gel in vitro MMP rates
+% (Zhu 2001, phi~0 → f_nascent~1) with in vivo fibrotic collagen half-life (phi~0.1-0.5 → f_nascent small).
+p = addparameter(model,'phi_cross_50',params.phi_cross_50.Value,'ValueUnits','dimensionless', 'Notes', 'Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield)');
+p.UserData.Source = params.phi_cross_50.Notes;
+    p.UserData.derivedFrom = params.phi_cross_50.derivedFrom;
+p = addparameter(model,'f_nascent',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Fraction of collagen susceptible to M2 MMP degradation (non-crosslinked)');
+addrule(model, 'f_nascent = phi_cross_50 / (phi_cross_50 + phi_collagen)', 'repeatedAssignment');
+
 p = addparameter(model,'rho_collagen',params.rho_collagen.Value,'ValueUnits',params.rho_collagen.Units, 'Notes', 'Collagen packing density (material constant)');
 p.UserData.Source = params.rho_collagen.Notes;
 
@@ -418,10 +427,11 @@ catch
     % Parameter may already exist
 end
 
-% TGF-β secretion reaction by myCAFs
+% TGF-β secretion by myCAFs — bioactive fraction of Bachem 1992 total rate.
+% See cytokine_tcell_module notes on f_active_TGFb semantics.
 reaction = addreaction(model,'null -> V_T.TGFb');
-    set(reaction,'ReactionRate','k_TGFb_sec_myCAF*V_T.myCAF');
-    set(reaction,'Notes','TGF-β secretion by myCAFs (major source in PDAC, creates positive feedback loop)');
+    set(reaction,'ReactionRate','f_active_TGFb*k_TGFb_sec_myCAF*V_T.myCAF');
+    set(reaction,'Notes','Bioactive TGFb secretion by myCAFs (scaled by f_active_TGFb).');
 
 %% Add Reactions - PSC Dynamics
 
@@ -537,8 +547,8 @@ reaction = addreaction(model,'null -> V_T.collagen');
 
 % Collagen degradation (constitutive + M2 macrophage MMP-dependent)
 reaction = addreaction(model,'V_T.collagen -> null');
-    set(reaction,'ReactionRate','(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T) * V_T.collagen');
-    set(reaction,'Notes','Collagen degradation: constitutive turnover + M2 macrophage MMP activity');
+    set(reaction,'ReactionRate','(k_col_deg + k_MMP_M2 * V_T.Mac_M2 / V_T * f_nascent) * V_T.collagen');
+    set(reaction,'Notes','Collagen degradation: constitutive turnover + M2 MMP activity gated by f_nascent (LOX-crosslinking shield)');
 
 % PDGF dynamics removed (species not modeled, see DEVLOG 2026-03-20)
 

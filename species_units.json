@@ -1663,6 +1663,10 @@
     "units": "nanomolarity",
     "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
   },
+  "f_active_TGFb": {
+    "units": "dimensionless",
+    "description": "Bioactive fraction of secreted TGFb"
+  },
   "N_aT": {
     "units": "dimensionless",
     "description": "Number of Activated CD8+ T Cell Generations (see Rules)"
@@ -1803,9 +1807,9 @@
     "units": "picomolarity",
     "description": "Half-maximal IL-12 level for M2 to M1 macrophage polarization "
   },
-  "IFNg_50": {
-    "units": "picomolarity",
-    "description": "Half-maximal IFNg level for M2 to M1 macrophage polarization "
+  "k_IFNg_response": {
+    "units": "1/picomolarity",
+    "description": "Linear slope of IFNg-driven M2 to M1 polarization in the sub-saturating regime (replaces IFNg_50 Hill)"
   },
   "k_M1_phago": {
     "units": "1/day",
@@ -1954,6 +1958,14 @@
   "k_MMP_M2": {
     "units": "milliliter/(cell*day)",
     "description": "M2 macrophage MMP-mediated collagen degradation"
+  },
+  "phi_cross_50": {
+    "units": "dimensionless",
+    "description": "Collagen volume fraction at 50% MMP-susceptibility (LOX-crosslinking shield)"
+  },
+  "f_nascent": {
+    "units": "dimensionless",
+    "description": "Fraction of collagen susceptible to M2 MMP degradation (non-crosslinked)"
   },
   "rho_collagen": {
     "units": "gram/milliliter",

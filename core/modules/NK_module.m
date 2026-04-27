@@ -1,5 +1,19 @@
 % NK Cell Module
 %
+% NOT ASSEMBLED: this module is not called from
+% scripts/immune_oncology_model_PDAC.m in the current build. Its parameters
+% (k_IFNg_NK_sec, NK recruitment/killing rates) are therefore NOT defined
+% in parameters/parameters_PDAC.m and would raise a struct-field error if
+% the module were invoked without restoring them. Consequently the NK arm
+% of M2->M1 repolarization (via NK-derived IFNg) is absent from the PDAC
+% model; all IFNg is T-cell-derived. The k_IFNg_NK_sec string-match in
+% metabolism_module.m:201 is a conditional over reaction rates, so it is
+% silently a no-op while NK_module is off. Reactivate by (a) restoring the
+% missing parameter definitions in parameters_PDAC.m, (b) adding an
+% NK_module(model, params, cancer_types) call in the main assembly script,
+% and (c) adding the params to pdac_priors.csv if they should be varied
+% in SBI.
+%
 % Models NK cell recruitment, innate killing of tumor cells, and IFNg production.
 % NK cells provide antigen-independent innate killing alongside CD8 T cells.
 % NK function is suppressed by IL-10, TGFb, and MDSCs (ArgI/NO).
