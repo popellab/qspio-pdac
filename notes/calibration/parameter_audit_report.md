@@ -56,14 +56,14 @@ These params have at least one submodel target, but stage-1 inference barely mov
 | 6 | `q_nCD8_P_out` | trafficking | 0.66 (S1) | #10 | 16 | 1 | 0% | 0.63 | --- |
 | 7 | `n_IL1` | count | 0.79 (S1) | #40 | 13 | 2 | 0% | 0.63 | --- |
 | 8 | `k_CAF_encounter` | rate | 1.03 (S1) | #78 | 13 | 1 | 0% | 0.62 | 1/6 |
-| 9 | `ArgI_50_Treg` | EC50 | 1.02 (S1) | #86 | 7 | 1 | 0% | 0.57 | --- |
-| 10 | `k_APC_mig` | rate | 0.79 (S1) | #58 | 10 | 1 | 0% | 0.55 | --- |
-| 11 | `k_myCAF_death` | death | 1.11 (S1) | #59 | 13 | 1 | 0% | 0.55 | 1/6 |
-| 12 | `k_CD8_death` | death | 0.63 (S1) | #31 | 18 | 2 | 0% | 0.53 | --- |
-| 13 | `k_Treg_death` | death | 0.54 (S1) | #2 | 17 | 2 | 0% | 0.53 | --- |
-| 14 | `TGFb_50_IL1R1` | EC50 | 0.80 (S1) | #72 | 12 | 1 | 0% | 0.51 | --- |
-| 15 | `TGFb_50_APC` | EC50 | 0.91 (S1) | #41 | 12 | 1 | 0% | 0.51 | --- |
-| | *...36 more* | | | | | |
+| 9 | `k_stroma_support` | rate | 0.70 (S1) | #33 | 17 | 2 | 0% | 0.59 | --- |
+| 10 | `ArgI_50_Treg` | EC50 | 1.02 (S1) | #86 | 7 | 1 | 0% | 0.57 | --- |
+| 11 | `k_APC_mig` | rate | 0.79 (S1) | #58 | 10 | 1 | 0% | 0.55 | --- |
+| 12 | `k_myCAF_death` | death | 1.11 (S1) | #59 | 13 | 1 | 0% | 0.55 | 1/6 |
+| 13 | `k_CD8_death` | death | 0.63 (S1) | #31 | 18 | 2 | 0% | 0.53 | --- |
+| 14 | `k_Treg_death` | death | 0.54 (S1) | #2 | 17 | 2 | 0% | 0.53 | --- |
+| 15 | `TGFb_50_IL1R1` | EC50 | 0.80 (S1) | #72 | 12 | 1 | 0% | 0.51 | --- |
+| | *...37 more* | | | | | |
 
 ### Low-hanging fruit
 
@@ -145,12 +145,12 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_cell_clear` | -3% | k_cell_clear |
 | `TGFb_50_col_sec` | -2% | TGFb_50_col_sec |
 | `IL12_50` | -2% | IL12_50 |
+| `k_stroma_support` | -1% | k_stroma_support, k_stroma_support_hwang2008_PDAC_deriv001 |
 | `K_C_exh` | -1% | K_C_exh |
 | `n_T_expansion_burst` | 1% | n_T_expansion_burst_Butz1998 |
 | `k_MMP_M2` | 1% | k_MMP_M2 |
 | `IL1_50` | 1% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, IL1_50, caf_interconversion_biffi2019 |
 | `k_CD8_basal_exh` | 3% | k_CD8_basal_exh |
-| `k_stroma_support` | 4% | k_stroma_support |
 | `k_iCAF_to_myCAF` | 4% | caf_interconversion_biffi2019, k_myCAF_to_iCAF |
 | `E_50_fib` | 5% | E_50_fib_YAP_chang2025 |
 | `k_CXCL12_deg` | 5% | k_CXCL12_sec_cancer, k_CXCL12_sec_iCAF_PDAC_deriv001, k_CXCL12_sec_iCAF_PDAC_deriv002 |
@@ -162,7 +162,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ### Posterior predictive coverage
 
-**218/263** observables covered by 95% CI (83%)
+**218/266** observables covered by 95% CI (82%)
 
 ![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
@@ -233,11 +233,11 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `K_M1_phago` | 1.00 | 0.82 | 1.58 | 33% | 7971 | 1.000 |
 | `k_vas_growth` | 1.00 | 0.82 | 0.1347 | 33% | 1289 | 1.003 |
 | `f_IL6_iCAF` | 0.70 | 0.57 | 1.597 | 33% | 2772 | 1.002 |
-| `f_stroma_max` | 0.70 | 0.58 | 2.417 | 31% | 1506 | 1.000 |
 | `k_mAPC_death` | 0.50 | 0.42 | 1 | 30% | 4910 | 1.001 |
 | `k_IL6_deg` | 0.50 | 0.43 | 5.036 | 26% | 7868 | 1.000 |
 | `k_TGFb_sec_myCAF` | 1.00 | 0.87 | 2.057e-08 | 24% | 2576 | 1.001 |
 | `k_MDSC_rec` | 0.70 | 0.61 | 9.865e+04 | 23% | 10274 | 1.000 |
+| `f_stroma_max` | 0.70 | 0.62 | 2.423 | 22% | 6466 | 1.000 |
 | `k_MDSC_death` | 0.70 | 0.62 | 0.02469 | 21% | 8561 | 1.000 |
 | `k_M1_pol` | 1.00 | 0.91 | 0.03409 | ~18%~ | 6800 | 1.001 |
 | `k_IL1_deg` | 0.50 | 0.46 | 2.679 | ~16%~ | 3755 | 1.000 |
@@ -250,12 +250,12 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_CXCL12_deg` | 0.50 | 0.49 | 1.705 | ~5%~ | 11667 | 1.000 |
 | `E_50_fib` | 0.70 | 0.68 | 5.736 | ~5%~ | 5833 | 1.000 |
 | `k_iCAF_to_myCAF` | 1.00 | 0.98 | 0.09895 | ~4%~ | 5200 | 1.000 |
-| `k_stroma_support` | 0.70 | 0.69 | 1.006 | ~4%~ | 2612 | 1.000 |
 | `k_CD8_basal_exh` | 1.00 | 0.98 | 0.05061 | ~3%~ | 4895 | 1.000 |
 | `IL1_50` | 1.00 | 0.99 | 0.01711 | ~1%~ | --- | --- |
 | `k_MMP_M2` | 1.20 | 1.20 | 1.078e-08 | ~1%~ | 6008 | 1.000 |
 | `n_T_expansion_burst` | 0.70 | 0.70 | 799.3 | ~1%~ | 6111 | 1.000 |
 | `K_C_exh` | 1.00 | 1.00 | 9.713e+07 | _-1%_ | 2533 | 1.000 |
+| `k_stroma_support` | 0.70 | 0.70 | 1.049 | _-1%_ | 5947 | 1.000 |
 | `IL12_50` | 0.70 | 0.71 | 14.76 | _-2%_ | 3517 | 1.000 |
 | `TGFb_50_col_sec` | 0.70 | 0.71 | 0.07258 | _-2%_ | 5384 | 1.000 |
 | `k_cell_clear` | 1.00 | 1.01 | 0.1034 | _-3%_ | 1337 | 1.000 |
@@ -298,7 +298,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ## Component diagnostics
 
-**83 components** (79 NUTS, 4 NPE) — **24 total divergences** — **218/263** PPC observables covered
+**83 components** (79 NUTS, 4 NPE) — **24 total divergences** — **218/266** PPC observables covered
 
 ### Components with issues
 
@@ -331,6 +331,8 @@ These have submodel targets but the data barely moved the prior. The target may 
 | 2 | 0 | 0/1 | `A_Tcell_target_contact`, `p1_50` |
 | 3 | 0 | 2/3 | `E_50_fib`, `YAP_max`, `n_fib` |
 | 2 | 0 | 2/3 | `k_iCAF_to_myCAF`, `k_myCAF_to_iCAF` |
+| 3 | 0 | 1/2 | `caf_density_per_mm2`, `cancer_density_per_mm2`, `f_stroma_max` |
+| 3 | 0 | 2/4 | `alpha_endpoint_mass`, `k_stroma_support`, `rho_C1_baseline_density` |
 | 6 | 0 | 5/8 | `E_ref`, `d_pore_ref`, `n_stiff`, `phi_col_ref`, `protein_per_wet_volume_pancreas`, `rho_collagen` |
 
 <details><summary><b>16 divergences</b> — `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh`</summary>
@@ -410,9 +412,9 @@ SBC failures:
 | `k_iCAF_to_myCAF` | miscalibrated | 3.23e-06 |
 | `k_myCAF_prolif` | miscalibrated | 3.67e-05 |
 
-### Healthy components (54)
+### Healthy components (52)
 
-54 components with 0 divergences, full PPC coverage, and passing SBC.
+52 components with 0 divergences, full PPC coverage, and passing SBC.
 
 ---
 
@@ -457,7 +459,7 @@ Of **113 PRCC-significant** parameters, **92** have targets (81%).
 | `d_pore_ref` | biophysical | 1 |  | #19 |
 | `f_IL6_iCAF` | fraction | 1 |  | #52 |
 | `f_col_basal` | fraction | 2 |  | #110 |
-| `f_stroma_max` | fraction | 1 |  | #1 |
+| `f_stroma_max` | fraction | 2 |  | #1 |
 | `k_APC_death` | death | 1 |  | #45 |
 | `k_APC_mat_cDC1` | rate | 1 |  | #54 |
 | `k_APC_mature_ID` | rate | 1 |  | #205 |
@@ -518,7 +520,7 @@ Of **113 PRCC-significant** parameters, **92** have targets (81%).
 | `k_nCD8_death` | death | 1 | naive_T_death_rates | #28 |
 | `k_nTreg_death` | death | 1 | naive_T_death_rates | #83 |
 | `k_stiff_CD8_exh` | exhaustion | 1 |  | #103 |
-| `k_stroma_support` | rate | 1 |  | #33 |
+| `k_stroma_support` | rate | 2 |  | #33 |
 | `k_vas_Csec` | secretion | 1 |  | #62 |
 | `k_vas_decay` | rate | 1 |  | #49 |
 | `k_vas_growth` | rate | 1 |  | #21 |
@@ -545,6 +547,7 @@ Of **113 PRCC-significant** parameters, **92** have targets (81%).
 ### Stage 2 runs available
 
 - **sbi_baseline_allparams** — 194 parameters
+- **sbi_baseline_no_treatment** — 188 parameters
 - **sbi_baseline_no_treatment_tier1** — 30 parameters
 - **sbi_baseline_sa97** — 97 parameters
 - **sbi_baseline_tier1** — 30 parameters

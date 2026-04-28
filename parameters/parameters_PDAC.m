@@ -1778,10 +1778,10 @@ params.k_apCAF_prolif.Notes = 'apCAF proliferation rate. Lower than iCAF/myCAF â
 params.k_apCAF_prolif.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 % Maximum CAF-to-cancer ratio (shared carrying capacity for all CAF subtypes)
-params.f_stroma_max.Value = 5.0;
+params.f_stroma_max.Value = 2.43;
 params.f_stroma_max.Units = 'dimensionless';
-params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Logistic term: (1 - aPSC_total/(f_stroma_max*C_total)). At f=3, allows up to 3:1 CAF:cancer ratio. PDAC stroma 50-80% by volume; typical CAF:cancer ratio 1-5:1.';
-params.f_stroma_max.derivedFrom = {};
+params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Joint submodel posterior median 2.43 (sigma 0.62) from Torphy 2018 + Ogawa 2021 (n=215 PDAC whole-slide ACTA2 + FAP area, with cancer/CAF nuclear-density nuisance priors). Diagnostic sweep at fs=2.4 still leaves stromal_fraction ~0.92; Bengtsson cellularity (cal target) is expected to pull this lower at SBI.';
+params.f_stroma_max.derivedFrom = {'Ogawa 2021 DOI: 10.1158/1078-0432.CCR-20-2298'};
 
 % PDGF parameters removed â€” PDGF species eliminated from model.
 % PDGF-BB is matrix-bound (retention motif) and constitutively present
@@ -1891,10 +1891,10 @@ params.phi_col_50_Kmax.Units = 'dimensionless';
 params.phi_col_50_Kmax.Notes = 'phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014).';
 
 % Stromal support of carrying capacity
-params.k_stroma_support.Value = 1.0;
+params.k_stroma_support.Value = 1.05;
 params.k_stroma_support.Units = 'dimensionless';
-params.k_stroma_support.Notes = 'Stromal contribution to cancer carrying capacity. Each CAF adds k_stroma_support cells of carrying capacity via nutrient/growth factor provision.';
-params.k_stroma_support.derivedFrom = {'Rhim 2014 PMID: 25171127', 'Ozdemir 2014 PMID: 25417103'};
+params.k_stroma_support.Notes = 'Stromal contribution to cancer carrying capacity. Joint submodel posterior median 1.05 (sigma 0.70) from Xu 2010 + Hwang 2008 (orthotopic dose-response). Hwang 1:5 vs 1:1 tumor mass scaling supports a small per-CAF contribution to cancer C_max.';
+params.k_stroma_support.derivedFrom = {'Hwang 2008 DOI: 10.1158/0008-5472.CAN-07-5714', 'Rhim 2014 PMID: 25171127', 'Ozdemir 2014 PMID: 25417103'};
 
 % Stiffness-dependent CAF niche capacity
 params.K_stiff_niche.Value = 1e5;
