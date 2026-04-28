@@ -29,11 +29,13 @@ key_assumptions:
   V_T fold-change ranges 1.1× to ~3×). Width chosen so the target
   nudges rather than dominates the likelihood.
 - |
-  Observable scaling: min_t is taken over the running minimum
-  np.minimum.accumulate(C1) so the observable is monotone non-increasing
-  over the trajectory. A trajectory that monotonically grows therefore
-  has running-min/C1(0) ≡ 1.0 at every t after t=0; only true
-  regressions push the value below 1.0.
+  Observable scaling: end fold-change C1(t) / C1(0), evaluated at
+  t=90 days via index_values. A monotonically growing trajectory
+  has fold > 1.0; values below 1.0 indicate net regression by the
+  end of the window. Earlier versions used a running-min ratio
+  (bounded in (0, 1] by construction), which made the [1, 5] CI95
+  unreachable — switching to end fold-change aligns the observable
+  with the asserted floor + 5x expansion ceiling.
 key_study_limitations:
 - |
   No primary source: this target encodes biological intuition rather
@@ -43,11 +45,10 @@ key_study_limitations:
   Its role is structural: catch trajectories that should not exist
   in the untreated regime.
 - |
-  The observable returns a vector (running min ratio at each time
-  point) but is compared elementwise to a scalar median+CI, so the
-  effective likelihood is dominated by the trajectory minimum. This
-  is intentional — the assertion is about the worst point in the
-  trajectory, not its average.
+  The observable is evaluated only at t=d90 (via index_values).
+  Brief mid-trajectory dips that recover by d90 are not penalized;
+  the older running-min variant did catch those but its (0, 1]
+  range conflicted with the [1, 5] CI95 the prior asserts.
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
@@ -55,8 +56,7 @@ observable:
         c1 = species_dict['V_T.C1'].to('cell').magnitude
         if c1.size == 0 or c1[0] <= 0:
             return np.full_like(c1, np.nan, dtype=float) * ureg.dimensionless
-        running_min = np.minimum.accumulate(c1)
-        return (running_min / c1[0]) * ureg.dimensionless
+        return (c1 / c1[0]) * ureg.dimensionless
   units: dimensionless
   species:
   - V_T.C1
@@ -64,10 +64,11 @@ observable:
   inputs: []
   support: positive_unbounded
   mapping_rationale: |
-    Running min(C1[0..t]) / C1(0) over the simulated trajectory.
-    Constant 1.0 for monotonically growing tumors; falls below 1.0
-    only on regression. Mechanistic prior asserts the observable
-    stays >=1.
+    End fold-change C1(d90) / C1(0). Greater than 1.0 for any net
+    growth; below 1.0 indicates net regression by d90. Mechanistic
+    prior asserts the observable stays in [1, 5] over 90 days
+    (no regression, up to ~5x expansion consistent with PDAC
+    volume doubling times of 60-200 days; see Ahn 2017).
   experimental_denominator: null
   model_denominator_species: null
   unmodeled_denominator_components: null
@@ -108,9 +109,10 @@ empirical_data:
     Mechanistic prior; sample size set to 1 to denote a single
     soft-prior assertion. The CI95 [1.0, 5.0] carries the
     uncertainty.
-  index_values: null
-  index_unit: null
-  index_type: null
+  index_values:
+  - 90.0
+  index_unit: day
+  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

@@ -193,11 +193,11 @@ Coverage convention: parameters covered in detail in §1–§3 are tagged `(see 
 ### 6.4 Collagen / ECM mechanical
 
 - `rho_collagen` (0.025 g/mL, 0.3) — fibrillar packing 0.02–0.03 g/mL (van der Rest 1991). **✓ OK.**
-- `k_col_myCAF_sec` (5e-9 mg/cell/day, 1.2) — Bachem 1992 (PMID 1576110): activated PSC 1–10 ng/10⁵ cells/day = 1e-8 to 1e-7 mg/cell/day. Median 2–20× low. **⚠ shift to 5e-8; σ=1.0. (M)**
+- `k_col_myCAF_sec` (5e-9 mg/cell/day, 1.2) — Bachem 1992 (PMID 1576110): activated PSC 1–10 ng/10⁵ cells/day = 1e-8 to 1e-7 mg/cell/day. Median 2–20× low. **⚠ shift to 5e-8; σ=1.0. (M)** — **BLOCKED until phi_cross_50 anchor is resolved: applied alone, this 10× bump worsens the phi_collagen attractor (already at 0.58 per `collagen_attractor_overshoot.md`).**
 - `f_col_basal` (0.5, 0.5) — Ignotz 1986 (PMID 3711287): TGFβ stim 5–10× basal → basal fraction 0.1–0.2. Median high. **⚠ shift to 0.15. (M)**
-- `k_col_deg` (0.007/day, 1.2) — collagen t½ ~100 d → k ~0.007 (Sivakumar 2008 PMID 18579773). **✓ OK.**
+- `k_col_deg` (0.007/day, 1.2) — collagen t½ ~100 d → k ~0.007 (Sivakumar 2008 PMID 18579773). **⚠ ANCHOR REVIEW (added 2026-04-27): Sivakumar 2008 measures osteoid (bone matrix), not pancreatic stromal collagen. The 100-day t½ target is what `phi_cross_50` was originally tuned against (per `parameters_PDAC.m:1840` comment), so re-anchoring `k_col_deg` would force a co-revisit of `phi_cross_50`. Pull PDAC stromal collagen turnover literature before changing either. (watch)**
 - `k_MMP_M2` (1e-8 mL/(cell·day), 1.2) — recently added; no published anchor. σ appropriate. **✓ OK.**
-- `phi_cross_50` (0.03, 1.2) — LOX-crosslinking shield EC50; model-specific. **✓ OK.**
+- `phi_cross_50` (0.03, **σ widened 1.2 → 2.0 on 2026-04-27**) — LOX-crosslinking shield EC50; model-specific. **σ widening only; median unchanged.** Empirical context (`collagen_attractor_overshoot.md`): at the current median, phi_collagen sits at 0.58 (5× normal pancreas) and drives a 6× cDC1 density gap. **Median NOT shifted** because (a) per `feedback_no_prior_tuning`, shifting requires independent biological anchor, and (b) the 0.03 was a deliberate trade-off targeting Sivakumar's 60–100d in vivo collagen t½. Widened σ (CI95 ≈ [6e-4, 1.5]) gives SBI room to navigate via the cDC1 / maturation observables that are now in the loop. Real fix is a literature-anchored re-evaluation (queued; needs maple extraction targeting MMP-13 / TAM activity on mature crosslinked collagen — references like LaRue 2022 / Madsen 2013 cited in `parameters_PDAC.m` and CLAUDE.md should be **verified independently** before being relied on). (watch)
 - `phi_col_50_Kmax` (2.0, 0.7) — by design weak barrier (see top of §6). **✓ OK; document intent. (m)**
 - `phi_col_ref` (0.12, 0.5) — normal pancreas collagen 10–15% (Apte 2004). **✓ OK.**
 - `d_pore_ref` (3.5 µm, 0.5), `n_pore` (4, 0.5) — Wolf 2013 (PMID 23509067): normal pore 2–5 µm. **✓ OK.**
