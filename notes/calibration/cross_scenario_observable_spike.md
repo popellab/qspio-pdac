@@ -4,15 +4,16 @@ date: 2026-04-27
 author: Claude (with Joel)
 owner_decision_required: yes
 supersedes_section: qualitative_to_calibration_migration_plan.md §"Phase D – Cross-scenario observables — DESIGN DECISION" (the original D1/D2 framing)
+revision: 2026-04-27 v2 — D3 extended to D3+ (timeseries-capable); owner decisions resolved; D2 rejected outright (subsumed by D3+)
 ---
 
 # Cross-scenario observable design spike
 
 ## TL;DR
 
-**Recommendation: Option D3 (post-process composer over the aligned scenario_meta dict).** D3 emerges from re-reading the actual sbi_runner code: scenarios are *already* sample_index-aligned and concatenated row-for-row before the joint NaN filter. A cross-scenario observable is therefore a function over the aligned `{scen_name: x_scen}` dict, evaluated **after** per-scenario `compute_test_statistics_batch` has run. No simulator-side change, no `compute_test_statistics_batch` signature change, no schema change to per-scenario cal targets. ~2-3 days of plumbing, fits cleanly into the existing pipeline. Detailed cost / risk comparison against D1 and D2 below.
+**Recommendation: Option D3 (post-process composer over the aligned scenario_meta dict), with a timeseries-capable variant (D3+) that handles the same use cases as D2.** D3 emerges from re-reading the actual sbi_runner code: scenarios are *already* sample_index-aligned and concatenated row-for-row before the joint NaN filter. A cross-scenario observable is therefore a function over the aligned `{scen_name: x_scen}` dict (scalar inputs) or over the aligned `{scen_name: sim_df}` dict (timeseries inputs), evaluated **after** per-scenario `compute_test_statistics_batch` has run. No simulator-side change, no per-scenario cal-target schema change. ~3-4 days of plumbing for scalar-only D3; ~5 days for the timeseries-capable D3+. Detailed cost / risk comparison against D1 and D2 below.
 
-D2 is still viable but pays a much larger engineering bill (touches `yaml_loader`, the derive worker, `CppSimulator`, the test-stats CSV cache key, the audit, and the multi-scenario workflow's joint NaN filter). The D2 cost is mostly invariant whether you have 5 cross-scenario targets or 50, so it only pencils out if the cross-scenario cohort grows past the ~25-30 estimated in the migration plan.
+D2 is rejected once D3+ is on the table: D3+ handles every observable shape D2 handles (including timeseries-level cross-scenario compositions), at a fraction of the engineering cost and without invalidating the test-stats CSV cache key or touching maple's calibration_target schema.
 
 D1 (simulator-side derived species; run blocked + unblocked inside one sim) is rejected: it doubles per-sim cost, doesn't fit cleanly into the C++ scenario-YAML model, and the "derived species" abstraction is awkward when the perturbation is a parameter override rather than a species transformation.
 
@@ -69,7 +70,7 @@ Crucially, this is a function over **already-computed scenario outputs**, not ov
 
 **Rejected.**
 
-### D2 — Schema extension: cal target receives `{scenario: species_dict}`
+### D2 — Schema extension: cal target receives `{scenario: species_dict}` (rejected; subsumed by D3+)
 
 **Idea**: Cal-target YAML grows a `scenarios: [A, B]` field. Observable signature changes to `compute_observable(time_dict, species_dict_dict, _constants, ureg)`. Test-stats CSV grows a `scenarios` column. `compute_test_statistics_batch` accepts a dict of `{scen: sim_df}`.
 
@@ -132,44 +133,97 @@ provenance: ...  # same calibration_target provenance schema
 - Maps naturally onto Phase B / E1's existing per-scenario "tumor_diameter_day_90" cal targets — they double as inputs to the cross-scenario observable.
 
 **Cons / risks**:
-- Requires that every input to a cross-scenario observable already exists as a per-scenario test_statistic_id (calibration or prediction). For perturbation scenarios specifically, this means we'd need a `tumor_diameter_day_90` etc. as a *prediction* target in the perturbation scenario, not a calibration target — which is fine since the perturbation scenario has no measurement. **Action**: spec out the prediction-target side when Phase D-2 starts.
-- Cross-scenario observables can't see the full timeseries; only the per-scenario summary. For d90 fold ratios, fine. For more elaborate temporal compositions ("time-to-50%-tumor-shrinkage with vs without GVAX"), the per-scenario observable would need to emit the time itself as a scalar test statistic first. **Action**: keep cross-scenario composers operating on scalar inputs; if a future observable needs the full per-sim timeseries from two scenarios, escalate to D2 *for that subset*.
+- Scalar-only D3 requires every input to a cross-scenario observable to already exist as a per-scenario test_statistic_id (calibration or prediction). For perturbation scenarios specifically, this means we'd need a `tumor_diameter_day_90` etc. as a *prediction* target in the perturbation scenario, not a calibration target — which is fine since the perturbation scenario has no measurement. **D3+ removes this constraint** (timeseries inputs are pulled directly from the scenario's sim_df). **Action**: spec out the prediction-target side for scalar inputs; use timeseries inputs when no natural per-scenario summary exists.
 - The YAML "calibration_target" provenance schema doesn't quite fit since the input is a derived ratio not a primary measurement. We can either (a) extend `CalibrationTarget` with an optional `composition` block (small change to maple) or (b) define a sibling `CrossScenarioCalibrationTarget` model. (b) is cleaner.
+
+### D3+ — Timeseries-capable composer (recommended for Phase D-2)
+
+**Idea**: D3 with the cross-scenario YAML schema declaring `input_kind` per input. `input_kind: test_statistic` (default) pulls a precomputed scalar from `scenario_meta[scen]['x_raw']` (scalar D3); `input_kind: timeseries` pulls the full per-scenario sim_df and exposes `{species_name: Quantity[T]}` to the composer, mirroring `compute_test_statistics_batch`'s species_dict but composed across scenarios.
+
+**Schema sketch** (extends the D3 example):
+
+```yaml
+cross_scenario_target_id: time_to_tumor_50pct_fold_gvax_vs_untreated
+inputs:
+  - scenario: clinical_progression_longterm
+    input_kind: timeseries
+    required_species: [V_T.C1, V_T]
+    role: untreated
+  - scenario: gvax_neoadjuvant_longterm
+    input_kind: timeseries
+    required_species: [V_T.C1, V_T]
+    role: treated
+observable:
+  code: |
+    def compute(inputs, ureg):
+        # inputs[role] = {'time': Quantity[T], 'V_T.C1': Quantity[T], 'V_T': Quantity[T] or scalar}
+        t_untreated = _time_to_threshold(inputs['untreated'], 0.5, ureg)
+        t_treated   = _time_to_threshold(inputs['treated'],   0.5, ureg)
+        return t_treated / t_untreated
+  units: dimensionless
+empirical_data:
+  median: [0.6]
+  ci95: [[0.3, 1.0]]
+provenance: ...
+```
+
+**Touchpoints (delta on top of scalar D3)**:
+- `cross_scenario_loader.py`: parse `input_kind`; collect per-scenario `required_species` unions; emit a `cross_scenario_df` with one row per cross-target carrying `(role, scenario, input_kind, required_species, ts_id_if_scalar)` per input.
+- `compute_cross_scenario_statistics(scenario_meta, cross_scenario_df, species_units, ureg)`: for each θ-row, build a per-scenario species_dict (timeseries inputs) and/or per-scenario scalar (test_statistic inputs), dispatch composer, write to output column. Reuse the species-resolution plan from `derive_test_stats_worker.py:194-228` directly — same `('series', 'param', 'template', 'missing')` strategies. ~80 lines.
+- `sbi_runner.py`: retain `scenario_meta[scen]['sim_df_path']` (or sim_df itself) past the per-scenario `compute_test_statistics_batch` call. One-liner change — sim_dfs are already in memory during that call; we just don't drop the reference.
+- HPC parallelism: parquets are already pool-scoped (qsp-hpc-tools PRs #46/#47); cross-scenario derive can run remote-side as an additional derive step paralleling per-scenario derive. Adds ~1 day to wire as a remote step; locally the loop is straightforward.
+
+**Cost vs scalar D3**: ~+1-2 days. Total ~5 days infra.
+
+**What D3+ buys you**:
+- Every observable shape D2 handles, including time-to-event, AUC, peak-time-shift, fold-of-derived-quantity-at-arbitrary-time. The composer has the same view of timeseries data as a per-scenario `compute_observable` does — just multiplexed across scenarios.
+- No per-scenario cal-target schema change. No maple `CalibrationTarget` schema change. No test-stats CSV cache invalidation.
+- Memory cost: the per-scenario sim_dfs are already loaded for `compute_test_statistics_batch`. Holding the references through the cross-scenario pass is free; the `process_single_batch` loop in derive_test_stats_worker.py:315 already streams batch-by-batch, so very large N stays bounded.
+
+**Cons / risks**:
+- Cross-scenario YAML schema is now non-trivial (two input_kinds, per-input required_species, role-keyed dispatch). Need a small Pydantic model + tests.
+- Composer code lives in YAML, like per-scenario observables — same gotchas (Pint discipline, NaN handling). Mitigated by reusing the existing `_generate_wrapper_code` pattern from yaml_loader.py:325.
+- Provenance: same as scalar D3 — sibling `CrossScenarioCalibrationTarget` model in maple.
 
 ## Decision matrix
 
-| Axis | D1 | D2 | D3 |
-|---|---|---|---|
-| Engineering cost | ~2 weeks (C++) | ~1-2 weeks (4 repos) | ~2-3 days (1 repo + 1 helper file) |
-| Per-sim wall-clock impact | 2× counterfactual scenarios | none | none |
-| Pool cache invalidation | yes (new scenario) | yes (test-stats CSV column set) | no |
-| Multi-repo schema migration | C++ side | maple + qsp-hpc-tools + pdac-build + audit | qsp-hpc-tools + pdac-build only |
-| Reusable for non-fold cross-scenario observables (e.g. timeseries-level) | partial | yes | only for scalar compositions |
-| Affects existing per-scenario cal targets | no | yes (schema field, even if unused) | no |
-| Time to first working cross-scenario target | ~3 weeks | ~2 weeks | ~3-4 days |
+| Axis | D1 | D2 | D3 (scalar) | D3+ (timeseries) |
+|---|---|---|---|---|
+| Engineering cost | ~2 weeks (C++) | ~1-2 weeks (4 repos) | ~3-4 days | ~5 days |
+| Per-sim wall-clock impact | 2× counterfactual scenarios | none | none | none |
+| Pool cache invalidation | yes (new scenario) | yes (test-stats CSV column set) | no | no |
+| Multi-repo schema migration | C++ side | maple + qsp-hpc-tools + pdac-build + audit | qsp-hpc-tools + pdac-build | qsp-hpc-tools + pdac-build (+ tiny maple sibling model) |
+| Timeseries-level cross-scenario composers | partial | yes | no | yes |
+| Affects existing per-scenario cal targets | no | yes (schema field, even if unused) | no | no |
+| Time to first working cross-scenario target | ~3 weeks | ~2 weeks | ~3-4 days | ~5 days |
 
-D3 dominates D1 on every axis. D3 dominates D2 except on the "timeseries-level cross-scenario composers" row, which we don't need for the Phase D-2 cohort identified in the migration plan.
+D3+ dominates D1 and D2 on every axis and dominates scalar-only D3 on the timeseries row at +1-2 days. Recommended path is D3+ directly (skip the scalar-only intermediate; the API surface is the same and the +1-2 days buys flexibility for the unknown future cross-scenario observable).
 
 ## Recommended path
 
-1. **Land D3** as a 3-4 day sprint:
-   1. Sibling YAML schema in maple (`CrossScenarioCalibrationTarget`).
-   2. `cross_scenario_loader.py` + `compute_cross_scenario_statistics` in qsp-hpc-tools (one new file, ~150 lines).
-   3. Wire into `sbi_runner.py` between alignment and concatenation (~30 lines).
-   4. Add the perturbation scenarios as **prediction-only** scenarios (the 5 already in the migration plan: tgfb, cxcl12, il10, ecm, ifng blockade); their per-scenario "calibration_targets" dirs are empty, but they emit prediction targets that feed cross-scenario observables.
-   5. Author 2-3 canonical cross-scenario cal targets to validate the wiring (e.g. iCAF fraction TGFb-blockade vs baseline, tumor diameter d90 GVAX vs untreated).
+1. **Land D3+** as a ~5-day sprint:
+   1. Sibling YAML schema in maple (`CrossScenarioCalibrationTarget`) — supports `input_kind: test_statistic | timeseries` per input.
+   2. `cross_scenario_loader.py` + `compute_cross_scenario_statistics` in qsp-hpc-tools (one new file, ~230 lines — scalar resolution + timeseries species_dict construction reusing the species_plan pattern from `derive_test_stats_worker.py:194-228`).
+   3. Wire into `sbi_runner.py` between alignment and concatenation (~30 lines), retaining sim_df references through the cross-scenario pass for timeseries inputs.
+   4. Add the perturbation scenarios as **prediction-only** scenarios (the 5 already in the migration plan: tgfb, cxcl12, il10, ecm, ifng blockade); they emit no per-scenario cal targets but their sim_dfs feed cross-scenario observables.
+   5. Author 2-3 canonical cross-scenario cal targets to validate both input kinds:
+      - Scalar: tumor diameter d90 GVAX vs untreated (composes existing per-scenario test stats).
+      - Timeseries: time-to-tumor-50% fold ratio (no natural per-scenario summary; needs full timeseries).
+      - Counterfactual: iCAF fraction TGFb-blockade vs baseline (timeseries from a perturbation scenario).
 
-2. **Defer to D2 only if** a future cross-scenario observable genuinely needs the full per-sim timeseries from both scenarios. Document the escape hatch in this note's "Cons / risks" section.
+2. **D2 is rejected**, not deferred — D3+ subsumes it.
 
-3. **Update qualitative_to_calibration_migration_plan.md** §"Phase D — Required infrastructure 2" to point at this spike, mark D2 as deferred, and re-cost Phase D-2 from "1-3 weeks" down to "1 week" (3-4 days infra + ~3 days authoring 25-30 cal targets, half of which already exist in the migration plan as inlined thresholds).
+3. **Update qualitative_to_calibration_migration_plan.md** §"Phase D — Required infrastructure 2" to point at this spike, mark D2 as superseded by D3+, and re-cost Phase D-2 from "1-3 weeks" down to "~1.5 weeks" (~5 days infra + ~3-4 days authoring 25-30 cal targets, half of which already exist in the migration plan as inlined thresholds).
 
-## Open questions for owner
+## Owner decisions (resolved 2026-04-27)
 
-1. **Provenance for cross-scenario targets**: most counterfactual claims in the literature are qualitative ("TGFb blockade increases tumor T-cell infiltration"). Translation to a vague distribution (median 1.5, CI95 [1.1, 3.0]) is the same epistemic move as the mechanistic-prior cal targets we just landed in Phase E1. Are we comfortable applying that pattern at cross-scenario scale, or do we want a tighter rule for what qualifies?
+1. **Provenance for cross-scenario targets**: ✅ Mechanistic-prior pattern (epistemic_basis=mechanistic, vague CI95) is appropriate at cross-scenario scale. Same epistemic move as the Phase E1 directional mechanistic priors.
 
-2. **Perturbation scenarios as prediction-only vs calibration**: the 5 blockade scenarios have no real-patient measurement (you can't run a TGFb-blockade-only PDAC patient). They're purely model-counterfactuals. D3 is fine with that — they're prediction-only scenarios that *participate* in cross-scenario observables but contribute no per-scenario cal targets themselves. Good with this framing?
+2. **Perturbation scenarios as prediction-only**: ✅ Blockade scenarios contribute no per-scenario cal targets; they participate in cross-scenario observables only. Their sim_dfs (timeseries inputs) and any per-scenario prediction-target test_statistics (scalar inputs) feed the composer.
 
-3. **Does the perturbation scenario count for HPC budget sizing?** Each blockade scenario is one extra `run_hpc(N)` call, sequentially, after the warm evolve cache populates. Should be a few minutes per scenario at production N. Confirm we're OK adding 5 sequential scenarios to the production SBI run when D-2 lands.
+3. **HPC budget impact of 5 sequential perturbation scenarios**: ✅ Acceptable. Warm evolve cache means each adds a few minutes at production N.
+
+4. **Scope of timeseries inputs**: ✅ Adopt D3+ (timeseries-capable) directly rather than landing scalar-only D3 first. The +1-2 days buys flexibility for unanticipated cross-scenario observable shapes.
 
 ## References
 
