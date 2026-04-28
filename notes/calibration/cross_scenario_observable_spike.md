@@ -5,6 +5,7 @@ author: Claude (with Joel)
 owner_decision_required: yes
 supersedes_section: qualitative_to_calibration_migration_plan.md §"Phase D – Cross-scenario observables — DESIGN DECISION" (the original D1/D2 framing)
 revision: 2026-04-27 v2 — D3 extended to D3+ (timeseries-capable); owner decisions resolved; D2 rejected outright (subsumed by D3+)
+implementation_status: 2026-04-27 v3 — schema (popellab/maple#26 merged) + loader+composer (jeliason/qsp-hpc-tools#62 merged) + scalar-input sbi_runner wiring + 1 canonical target shipped on pdac-build feat/cross-scenario-observables. Timeseries-input HPC plumbing (run_hpc returning sim_dfs alongside x) is the next sub-task; the composer worker fully supports timeseries inputs but sbi_runner refuses them at compose time until that bridge exists.
 ---
 
 # Cross-scenario observable design spike
