@@ -1,6 +1,6 @@
 ---
 date: 2026-04-27
-status: investigation note; no priors changed yet
+status: investigation note; phi_cross_50 σ widened 1.2 → 2.0 (median unchanged); literature anchoring deferred
 related: prior_audit_2026-04-27.md (§6.4); cdc1_density / apc_maturation cal targets
 ---
 
@@ -15,9 +15,9 @@ The attractor is set by three compounding factors in the collagen rate equation:
 2. The MMP-M2 degradation path is gated off by `f_nascent = phi_cross_50/(phi_cross_50+phi)` — at `phi_cross_50=0.03` the gate closes essentially immediately as collagen accumulates above 3% volume fraction.
 3. Constitutive `k_col_deg = 0.007/day` (~99-day half-life) is much slower than secretion.
 
-The single highest-leverage prior is **`phi_cross_50`** (gate (2)). The existing prior audit (`prior_audit_2026-04-27.md` §6.4) has `phi_cross_50 = 0.03 (σ=1.2)` flagged "✓ OK" as a model-specific EC50 with no published anchor. This note flags it for re-evaluation: the empirical attractor implies the current median holds the gate shut at fibrotic phi values where MMP-13 (LaRue 2022, Madsen 2013 — the cited sources for the M2-MMP path) is *known* to remodel mature collagen. The prior is internally inconsistent with the literature it was sourced against.
+**Action taken in this commit (and only this):** widened `phi_cross_50` σ from 1.2 → 2.0 (median unchanged at 0.03). New CI95 ≈ [6e-4, 1.5]. Per `feedback_no_prior_tuning`, shifting the median requires an independent biological anchor; the original 0.03 was a deliberate trade-off targeting Sivakumar 2008's 60-100d in vivo collagen t½ (per `parameters_PDAC.m:1840` comment). The widened σ gives SBI room to navigate via the cDC1 / maturation observables now in the loop.
 
-No priors changed by this note. Action items at end.
+**Deferred:** principled re-anchoring of `phi_cross_50` (and the partner `k_col_deg`) via maple submodel-target extraction targeting MMP-13 / TAM activity on mature crosslinked collagen and PDAC stromal collagen turnover separately from osteoid. That is the real fix; this widening is the conservative-but-honest interim move.
 
 ## Diagnostic trace
 
@@ -81,25 +81,23 @@ Net dCol/dt:     +1.00 mg/day   (small positive; tracks V_T expansion)
 
 Quasi-equilibrium (ignoring the f_nascent term and V_T expansion): solving secretion = constitutive deg gives `phi_eq ≈ 0.75`. The MMP-M2 path is what holds the attractor below 0.75 down to 0.58, but only weakly because `f_nascent` is small.
 
-## Why the LOX-shield gate (`phi_cross_50 = 0.03`) is the load-bearing wrong assumption
+## Why `phi_cross_50` is the load-bearing prior
 
 `f_nascent = phi_cross_50 / (phi_cross_50 + phi_collagen)` represents the fraction of collagen that's still "nascent" (un-crosslinked, MMP-susceptible) as a function of total phi. The biological intent: as collagen accumulates and ages, LOX cross-links protect it from MMP cleavage.
 
 The current prior median `phi_cross_50 = 0.03` puts the half-saturation at phi=0.03 — i.e., **MMP susceptibility falls below 50% as soon as collagen volume fraction exceeds 3%**. Normal pancreas reference is `phi_col_ref = 0.12`. So under the current model, MMPs are essentially shut off in ALL physiological collagen regimes (normal AND fibrotic), regardless of M2 macrophage abundance.
 
-This conflicts with the cited evidence for the M2-MMP path:
-- **Madsen 2013** (PMID 23615444): M2 macrophages with MR endocytosis and MMP-13 actively remodel collagen in fibrotic tissue. Not just nascent collagen — chronically fibrotic environments.
-- **LaRue 2022** (PMID 35256533): TAMs with elevated MMP expression are dominant collagen remodelers in PDAC, and degrade mature stromal collagen.
+**The original 0.03 was a deliberate trade-off**, not an unanchored guess: per the comment in `parameters_PDAC.m:1840`, the modeler picked it to make the f_nascent shield tight enough to reproduce a 60-100d in vivo collagen half-life target (the partner anchor for `k_col_deg = 0.007/day`). The system is internally consistent against that target. The question is whether the *target* (Sivakumar 2008's 60-100d) is the right one for PDAC stromal collagen.
 
-If MMP activity scaled with M2 abundance and *not* shut down at high phi, the model would have a working pruning mechanism in fibrotic tissue. With the current prior, M2 macrophages are biochemically present (Mac_M2 = 1.6e8 cells at baseline) but functionally inert as collagen-degraders.
+There is anecdotal/secondary evidence in CLAUDE.md and `parameters_PDAC.m` that M2 macrophages are effective remodelers of mature fibrotic collagen in PDAC ("Madsen 2013, LaRue 2022" cited in the M2-MMP comment, and "Apte 2004" cited for normal pancreas phi=0.10-0.15). **These references are propagated from existing project documentation; this note has not independently verified them.** Resolving the prior properly requires (a) verifying the source claims and (b) running maple submodel-target extraction to anchor `phi_cross_50` and `k_col_deg` against verifiable PDAC-stromal-collagen data, not osteoid.
 
-### What `phi_cross_50` should plausibly be
+### Why σ-widening is the honest interim move
 
-The literature on nascent vs cross-linked collagen ratios in fibrotic vs normal tissue is sparse and quantitatively soft (mostly described as "predominantly cross-linked" without phi-resolved measurements). Reasonable candidates:
-- **0.15-0.30**: half-saturation in the "moderate fibrosis" regime, so MMPs retain meaningful activity even at high phi. At phi=0.58, f_nascent would be 0.21-0.34, MMP deg would jump 4-7× from 1.13 to 4.7-7.7 mg/day. The attractor would drop into the 0.25-0.35 range.
-- **A different functional form entirely**: `f_nascent` based on collagen *age* (a separate state variable tracking residence time) rather than total phi. More mechanistic but introduces a new species. Defer; current Hill form is acceptable if the EC50 is right.
+Per `feedback_no_prior_tuning`: only widen, don't shift the median, until you have an independent biological anchor. The empirical trace is a strong signal that *something* is off in the {`k_col_deg`, `phi_cross_50`, secretion saturation} chain, but back-deriving a new median from "the value that makes the cDC1 cal target fit" is exactly the prior tuning the rule prohibits — even if I dress it up as forward-model fixing.
 
-The current σ=1.2 prior reaches up to ~0.32 at the 97.5th percentile, so calibration *can* technically pull `phi_cross_50` into a reasonable region — but the prior median is ~10× below where the empirical trace says it should sit, meaning the SBI is fighting the prior heavily. If the median is wrong, the right move is to fix the prior, not lean on calibration to compensate.
+What was done: `phi_cross_50` σ widened 1.2 → 2.0 (CI95 ≈ [6e-4, 1.5]). Median unchanged. SBI now has the cDC1 density and apc_maturation_ratio observables, which are sensitive to phi_collagen via H_pore_APC and the maturation Hill suppression. Calibration can pull `phi_cross_50` upward if the data warrants — and we'll learn what value the data prefers.
+
+What was *not* done: median shift. That's deferred to a literature anchoring sprint.
 
 ## Other candidate fixes (lower leverage, listed for completeness)
 
@@ -123,11 +121,25 @@ The cellularity assumption is in the cal target YAML (`calibration_targets/basel
 
 ## Action items
 
-1. **Add `phi_cross_50` to the prior audit queue** — downgrade §6.4 entry from "✓ OK" to "⚠ critical" with back-reference to this note. (Done in companion edit.)
-2. **Add `k_col_deg` to the audit watch list** — its Sivakumar 2008 anchor is for osteoid, not stromal collagen. Flag for literature pull on stromal-collagen turnover in fibrotic tissue.
-3. **Block the recommended k_col_myCAF_sec 10× bump (§6.4) until phi_cross_50 is resolved** — applying secretion bump alone makes the attractor catastrophically worse.
-4. **Defer the prior change** — the right next step is a focused literature pull on MMP-13 / TAM activity in mature fibrotic collagen to anchor a new `phi_cross_50` median (and possibly distribution shape — the (phi_cross_50 + phi) Hill form may not be the right functional form for "MMP susceptibility vs collagen maturity").
-5. **Re-run this trace after any related prior change** — same one-liner: `qsp_sim --param resources/cpp/param_all.xml --evolve-to-diagnosis resources/cpp/healthy_state.yaml --scenario scenarios/clinical_progression.yaml --t-end-days 1095 --dt-days 30 --csv-out /tmp/dc_diag/long.csv` and inspect phi_collagen, H_pore_APC at the post-evolve state. Target: phi_collagen ≤ 0.30 at PDAC baseline.
+**Done in this commit:**
+1. **Widen `phi_cross_50` σ from 1.2 → 2.0** in `pdac_priors.csv`. Median unchanged at 0.03. New CI95 ≈ [6e-4, 1.5].
+2. **Update `prior_audit_2026-04-27.md` §6.4** to record the σ widening, mark `k_col_deg` for anchor review, and document the BLOCK on the Bachem 1992 `k_col_myCAF_sec` bump until `phi_cross_50` is resolved.
+
+**Deferred (real fix):**
+3. **Verify the cited references** — LaRue 2022, Madsen 2013, Apte 2004, Sivakumar 2008 — all propagated from CLAUDE.md / existing audit / `parameters_PDAC.m` comments without independent verification in this session. Per `feedback_no_fabricated_citations`, do this before any of them is used as load-bearing for a parameter shift.
+4. **Maple extraction sprint** — submodel targets for (a) PDAC stromal collagen turnover rate (separate from osteoid), (b) MMP-13 / TAM activity on mature crosslinked collagen, (c) PDAC stromal collagen volume fraction at diagnosis (cross-check Apte 2004). With those in hand, `phi_cross_50` and `k_col_deg` can be re-anchored together.
+5. **Block the recommended `k_col_myCAF_sec` 10× bump** (audit §6.4) until phi_cross_50 is resolved. Applying secretion bump alone makes the attractor catastrophically worse.
+6. **Re-run this trace after the next SBI run** with the widened σ to see whether calibration pulls `phi_cross_50` upward and how far. That posterior is the empirical signal of where the median actually wants to sit, which guides where to focus the literature anchoring effort.
+
+**Reproducibility one-liner** (re-trace after any related change):
+```
+qsp_sim --param resources/cpp/param_all.xml \
+        --evolve-to-diagnosis resources/cpp/healthy_state.yaml \
+        --scenario scenarios/clinical_progression.yaml \
+        --t-end-days 1095 --dt-days 30 \
+        --csv-out /tmp/dc_diag/long.csv
+```
+Inspect `phi_collagen`, `H_pore_APC`, `f_nascent` at the post-evolve state. Target after literature anchoring: phi_collagen ≤ 0.30 at PDAC baseline.
 
 ## Reproducibility
 
