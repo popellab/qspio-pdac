@@ -64,10 +64,27 @@ params.vol_Tcell.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
 params.k_cell_clear.Value = 0.1;
 params.k_cell_clear.Units = '1/day';
 params.k_cell_clear.Notes = '(estimated)';
-% Tumor Cell Volume Fraction
+% Tumor Cell Volume Fraction (STRUCTURAL ANCHOR — not in pdac_priors.csv)
+% Cell-volume scaling factor: V_T contribution per cell = vol_cell / Ve_T.
+% Ve_T = 1 means each cell occupies its bare cell volume in V_T (no
+% intercellular fluid). PDAC literature range is 0.017-0.529 per
+% parameters/cross_model_parameters.csv (other indications use 0.37-0.75).
+% The value 1.0 here is at the extreme upper end and was tuned (jointly
+% with rho_collagen) to fit V_T composition under the additive volume rule;
+% with the (1-phi)^2 collagen secretion damper (commit 9d22f73) and
+% bare-volume phi_collagen (commit 0c7f799), Ve_T should be re-anchored
+% jointly with rho_collagen and phi_col_ref. Tracked as a literature
+% anchoring sprint — see related GitHub issue.
+% NOT placed in pdac_priors.csv: this is a structural calibration-domain
+% anchor, not a biological dynamic parameter. Hill function EC50s
+% (H_pore_*, H_stiff_*, C_max suppression) are anchored against the
+% (Ve_T, rho_collagen, phi_col_ref) triple; varying one in priors without
+% the others creates inconsistent calibration domains. See pdac_priors.csv
+% for the rationale and `notes/calibration/ecm_anchor_audit/` for the
+% planned audit (TBD).
 params.Ve_T.Value = 1;
 params.Ve_T.Units = 'dimensionless';
-params.Ve_T.Notes = '(Finley 2012, PMID: 22547351)';
+params.Ve_T.Notes = '(Finley 2012, PMID: 22547351). STRUCTURAL ANCHOR — see comment block.';
 
 %% Cancer Parameters
 % Chemotherapy-sensitive cancer clone parameters
@@ -1885,9 +1902,23 @@ params.d_pore_ref.Units = 'micrometer';
 params.d_pore_ref.Notes = 'Effective pore size in normal pancreas at phi_col_ref. In vivo pores are larger than in vitro gels (1-3 um at 1-3 mg/mL) due to tissue architecture (channels, fiber bundle gaps).';
 params.d_pore_ref.derivedFrom = {};
 
+% phi_col_ref (STRUCTURAL ANCHOR — not in pdac_priors.csv)
+% Reference collagen volume fraction in normal pancreas. Used as the
+% normalization point for the d_pore scaling rule
+% (d_pore = d_pore_ref * (phi_col_ref/phi_collagen)^0.5) and the stiffness
+% scaling rule (stiffness = E_ref * (phi_collagen/phi_col_ref)^n_stiff).
+% Anchored to Apte 2004 (PMID: 15247571): normal pancreas collagen volume
+% fraction 0.10-0.15. Median 0.12 chosen.
+% NOT placed in pdac_priors.csv: this is a calibration-domain anchor.
+% Every Hill function downstream of phi_collagen (H_pore_T, H_pore_APC,
+% H_stiff_fib, H_stiff_Texh, C_max suppression) interprets phi_collagen
+% values relative to phi_col_ref. Varying phi_col_ref in priors without
+% jointly re-tuning all those Hill EC50s would shift their calibration
+% domain incoherently. Re-anchoring should be a coordinated sprint with
+% rho_collagen and Ve_T. See related GitHub issue.
 params.phi_col_ref.Value = 0.12;
 params.phi_col_ref.Units = 'dimensionless';
-params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas. Reference point for pore size and stiffness scaling.';
+params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas (Apte 2004, PMID: 15247571). STRUCTURAL ANCHOR — see comment block.';
 params.phi_col_ref.derivedFrom = {};
 
 params.d_crit_T.Value = 2.3;
@@ -1953,9 +1984,24 @@ params.collagen_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 k
 % Antoine 2014: cancerous tissue interstitium 9-45 mg/mL (geometric mean ~20).
 % Kai 2023: CT-derived ECV in PDAC F3 fibrosis ~42.5%.
 % See calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml.
+%
+% rho_collagen (STRUCTURAL ANCHOR — not in pdac_priors.csv)
+% Mass-to-volume conversion for collagen contribution to V_T.
+% V_T.collagen/rho_collagen gives the V_T volume occupied by collagen.
+% Value 25 mg/mL interprets phi_collagen as "fraction of V_T that is
+% fibrillar scaffold including void spaces between fibers", consistent
+% with phi_col_ref = 0.12 implying normal pancreas collagen ~3 mg/mL.
+% Pure fibrillar density (~1340 mg/mL hydrated) would interpret phi as
+% literal fiber volume, giving phi ~ 1-3% in fibrotic PDAC; that's a
+% different calibration domain entirely.
+% NOT placed in pdac_priors.csv: this is a calibration-domain anchor.
+% Couples tightly with Ve_T (cell-volume contribution to V_T) and
+% phi_col_ref (Hill normalization). Re-anchoring should be a coordinated
+% sprint — varying rho_collagen alone breaks the V_T balance and the
+% downstream Hill calibration domain. See related GitHub issue.
 params.rho_collagen.Value = 0.025;
 params.rho_collagen.Units = 'gram/milliliter';
-params.rho_collagen.Notes = 'Collagen protein packing density within extracellular space. Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). Sets asymptotic ceiling on collagen concentration.';
+params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). STRUCTURAL ANCHOR — see comment block.';
 % Stiffness-mediated T cell exhaustion rate
 params.k_stiff_CD8_exh.Value = 0.02;
 params.k_stiff_CD8_exh.Units = '1/day';
