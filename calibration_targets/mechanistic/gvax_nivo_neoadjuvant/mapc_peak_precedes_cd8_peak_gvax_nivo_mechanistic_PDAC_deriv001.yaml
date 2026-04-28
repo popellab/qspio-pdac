@@ -1,0 +1,140 @@
+study_interpretation: |
+  Mechanistic-prior counterpart to mapc_peak_precedes_cd8_peak_gvax for
+  the GVAX+nivolumab arm (NCT02451982 Arm B). The cascade-ordering claim
+  (mAPC peak before CD8 peak in tumor) is the same canonical priming
+  cascade; nivolumab adds checkpoint release that further amplifies the
+  CD8 expansion phase but does not invert the temporal ordering — APCs
+  still mature on a faster timescale than T cell expansion.
+
+  Encoded as t_peak(CD8) - t_peak(mAPC) measured over the post-GVAX
+  window (t >= 7 d, with nivo at d7 alongside GVAX), CI95 [1, 14] days
+  lognormal. Two parallel targets (one per scenario) so the cascade
+  ordering is independently constrained in both Arm A and Arm B; this
+  also guards against degenerate parameter choices that satisfy
+  ordering in one arm by accident.
+key_assumptions:
+- |
+  Mechanistic prior identical to the gvax-only target: APC maturation
+  precedes T cell expansion timing in vaccine-driven cascades. PD-1
+  blockade modulates the magnitude of CD8 expansion but not its
+  ordering relative to APC maturation.
+- |
+  Window: t >= 7 d (post-GVAX/nivo). GVAX and nivo are both
+  administered at d7 in this scenario; the cascade signal lives in the
+  14-day post-treatment window before surgery at d21.
+- |
+  Species mapping: V_T.mcDC1 + V_T.mcDC2 for mAPC; V_T.CD8 + V_T.CD8_exh
+  for total CD8. Same as the gvax-only target.
+- |
+  Distribution width: lognormal CI95 [1.0, 14.0] day, geometric mean
+  ~3.74 d. Identical to the gvax-only target — checkpoint release
+  affects magnitude, not ordering.
+key_study_limitations:
+- |
+  Same window-bounded peak detection caveat as the gvax-only target:
+  if either species is monotonically increasing at d21, argmax pins
+  to the boundary. Both pinning yields Δt=0, outside CI95 — a
+  desirable structural penalty.
+- |
+  No direct literature anchor; this is a mechanistic translation of
+  general vaccine-immunology priors, not a measured human PDAC
+  observable.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        import numpy as np
+        t = time.to('day').magnitude
+        mapc = (species_dict['V_T.mcDC1'].to('cell').magnitude
+                + species_dict['V_T.mcDC2'].to('cell').magnitude)
+        cd8 = (species_dict['V_T.CD8'].to('cell').magnitude
+               + species_dict['V_T.CD8_exh'].to('cell').magnitude)
+        if t.size == 0 or mapc.size != t.size or cd8.size != t.size:
+            return np.full_like(t, np.nan, dtype=float) * ureg.day
+        mask = t >= 7.0
+        if not np.any(mask) or not np.all(np.isfinite(mapc[mask])) or not np.all(np.isfinite(cd8[mask])):
+            return np.full_like(t, np.nan, dtype=float) * ureg.day
+        t_post = t[mask]
+        t_peak_mapc = float(t_post[int(np.argmax(mapc[mask]))])
+        t_peak_cd8 = float(t_post[int(np.argmax(cd8[mask]))])
+        delta = t_peak_cd8 - t_peak_mapc
+        return np.full_like(t, delta, dtype=float) * ureg.day
+  units: day
+  species:
+  - V_T.mcDC1
+  - V_T.mcDC2
+  - V_T.CD8
+  - V_T.CD8_exh
+  constants: []
+  inputs: []
+  support: positive_unbounded
+  mapping_rationale: |
+    t_peak(CD8) - t_peak(mAPC) over the post-GVAX/nivo window
+    (t >= 7 d). Mechanistic prior asserts this is positive — APC peak
+    precedes CD8 peak under combined vaccination + checkpoint blockade.
+  experimental_denominator: null
+  model_denominator_species: null
+  unmodeled_denominator_components: null
+  aggregation: null
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - treatment_naive
+    status: on_treatment
+    specifier: |
+      Neoadjuvant Cy + GVAX + nivolumab (NCT02451982 Arm B). Cy d6,
+      GVAX + nivo d7, simulated surgery d21.
+  stage:
+    extent: resectable
+    burden: moderate
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: null
+  assay_type: null
+scenario:
+  description: |
+    Neoadjuvant Cy-GVAX + nivolumab scenario; mechanistic-prior target
+    on cascade-ordering of mature APCs preceding CD8 peak in tumor.
+  interventions:
+  - intervention_description: Cyclophosphamide d6, GVAX + nivolumab d7.
+empirical_data:
+  median:
+  - 3.742
+  ci95:
+  - - 1.0
+    - 14.0
+  units: day
+  sample_size: 1
+  sample_size_rationale: |
+    Mechanistic prior; sample size 1 (single soft-prior assertion).
+  index_values:
+  - 21.0
+  index_unit: day
+  index_type: time
+  inputs: []
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+        lo, hi = 1.0, 14.0
+        mu = 0.5 * (np.log(lo) + np.log(hi))
+        sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
+        samples = rng.lognormal(mu, sigma, 100000) * ureg.day
+        return {
+            'median_obs': np.median(samples),
+            'ci95_lower': np.percentile(samples, 2.5),
+            'ci95_upper': np.percentile(samples, 97.5),
+        }
+epistemic_basis: mechanistic
+primary_data_source: null
+secondary_data_sources: []
+calibration_target_id: mapc_peak_precedes_cd8_peak_gvax_nivo_mechanistic
+cancer_type: PDAC
+tags:
+- mechanistic_prior
+- cascade_ordering
+- from-qualitative-bound

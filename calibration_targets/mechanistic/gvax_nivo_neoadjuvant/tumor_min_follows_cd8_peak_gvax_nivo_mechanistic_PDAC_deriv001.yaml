@@ -1,0 +1,162 @@
+study_interpretation: |
+  Mechanistic prior on the third link of the priming cascade: under
+  effective T-cell-mediated killing, tumor cell mass should reach its
+  minimum AFTER the CD8 effector population peaks, not before. The
+  causal chain is mAPC peak → CD8 peak → cumulative killing → tumor
+  minimum, with each step lagging the previous on a days-scale
+  timescale.
+
+  This target encodes the third link as the observable
+  argmin_t(C1) - argmax_t(CD8) over the post-GVAX/nivo window
+  (t >= 7 d), with CI95 [1, 14] days lognormal. Negative or near-zero
+  Δt — tumor minimum at or before the CD8 peak — receives essentially
+  zero likelihood under the lognormal prior, penalizing models where
+  tumor regression appears unlinked to the T cell expansion timing
+  (e.g., regression driven by initial-condition artifacts, by a
+  non-T-cell-mediated mechanism, or by saturation effects that pin
+  the minimum to the boundary).
+
+  Co-located in the gvax_nivo_neoadjuvant scenario (rather than the
+  GVAX-only Arm A) because checkpoint release amplifies the T-cell
+  killing rate, giving the cleanest signal for the
+  killing-after-peak claim within the 14-day post-treatment window.
+key_assumptions:
+- |
+  Mechanistic prior: tumor regression in immunotherapy is driven by
+  the cumulative kill rate integrated over the effector phase. The
+  minimum of C1 therefore lags the CD8 peak by however long it takes
+  for accumulated killing to overtake regrowth, typically days under
+  GVAX+nivo.
+- |
+  Window: t >= 7 d (post-GVAX/nivo administration). Pre-treatment
+  dynamics include the diagnosis-state evolution which is unrelated
+  to the cascade and would confuse argmin/argmax detection.
+- |
+  C1 species: V_T.C1 (cancer cell count). Aggregating across
+  cancer subclones is unnecessary at this granularity; the cascade
+  ordering claim is about total tumor cell mass.
+- |
+  CD8 species: V_T.CD8 + V_T.CD8_exh. Same as the
+  mapc_peak_precedes_cd8_peak target — total CD8 abundance is the
+  peak-detection target.
+- |
+  Distribution width: lognormal CI95 [1.0, 14.0] day, geometric mean
+  ~3.74 d. Identical to the upstream cascade-ordering targets so
+  the three together form a coherent cascade-of-three soft prior on
+  ordering.
+key_study_limitations:
+- |
+  Boundary effects: if C1 is monotonically decreasing through the
+  window (continuing regression), argmin pins to t=21 and the lag
+  is bounded above by 21 - t_peak_CD8 — within CI95 unless
+  t_peak_CD8 is also late. If C1 is monotonically increasing
+  (model fails to control tumor), argmin pins to the early
+  boundary (t=7), giving Δt < 0 and the desired prior penalty.
+- |
+  Regrowth oscillations: a model that controls then loses control
+  could yield argmin earlier than argmax(CD8) for a non-pathological
+  reason. CI95 [1, 14] does not distinguish this case from a true
+  ordering violation; PPC inspection of trajectories is the
+  diagnostic if posterior mass concentrates at the prior boundary.
+- |
+  No literature anchor; this is a structural ordering claim
+  translated from cumulative-killing kinetics, not measured in any
+  human PDAC immunotherapy trial.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants, ureg):
+        import numpy as np
+        t = time.to('day').magnitude
+        c1 = species_dict['V_T.C1'].to('cell').magnitude
+        cd8 = (species_dict['V_T.CD8'].to('cell').magnitude
+               + species_dict['V_T.CD8_exh'].to('cell').magnitude)
+        if t.size == 0 or c1.size != t.size or cd8.size != t.size:
+            return np.full_like(t, np.nan, dtype=float) * ureg.day
+        mask = t >= 7.0
+        if not np.any(mask) or not np.all(np.isfinite(c1[mask])) or not np.all(np.isfinite(cd8[mask])):
+            return np.full_like(t, np.nan, dtype=float) * ureg.day
+        t_post = t[mask]
+        t_min_c1 = float(t_post[int(np.argmin(c1[mask]))])
+        t_peak_cd8 = float(t_post[int(np.argmax(cd8[mask]))])
+        delta = t_min_c1 - t_peak_cd8
+        return np.full_like(t, delta, dtype=float) * ureg.day
+  units: day
+  species:
+  - V_T.C1
+  - V_T.CD8
+  - V_T.CD8_exh
+  constants: []
+  inputs: []
+  support: positive_unbounded
+  mapping_rationale: |
+    argmin_t(V_T.C1) - argmax_t(V_T.CD8 + V_T.CD8_exh) over the
+    post-GVAX/nivo window (t >= 7 d). Mechanistic prior asserts
+    this is positive — tumor minimum follows CD8 peak, completing
+    the priming → killing cascade.
+  experimental_denominator: null
+  model_denominator_species: null
+  unmodeled_denominator_components: null
+  aggregation: null
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - treatment_naive
+    status: on_treatment
+    specifier: |
+      Neoadjuvant Cy + GVAX + nivolumab (NCT02451982 Arm B). Cy d6,
+      GVAX + nivo d7, simulated surgery d21.
+  stage:
+    extent: resectable
+    burden: moderate
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: null
+  assay_type: null
+scenario:
+  description: |
+    Neoadjuvant Cy-GVAX + nivolumab scenario; mechanistic-prior target
+    closing the priming cascade: tumor mass minimum follows CD8 peak.
+  interventions:
+  - intervention_description: Cyclophosphamide d6, GVAX + nivolumab d7.
+empirical_data:
+  median:
+  - 3.742
+  ci95:
+  - - 1.0
+    - 14.0
+  units: day
+  sample_size: 1
+  sample_size_rationale: |
+    Mechanistic prior; sample size 1 (single soft-prior assertion).
+  index_values:
+  - 21.0
+  index_unit: day
+  index_type: time
+  inputs: []
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+        lo, hi = 1.0, 14.0
+        mu = 0.5 * (np.log(lo) + np.log(hi))
+        sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
+        samples = rng.lognormal(mu, sigma, 100000) * ureg.day
+        return {
+            'median_obs': np.median(samples),
+            'ci95_lower': np.percentile(samples, 2.5),
+            'ci95_upper': np.percentile(samples, 97.5),
+        }
+epistemic_basis: mechanistic
+primary_data_source: null
+secondary_data_sources: []
+calibration_target_id: tumor_min_follows_cd8_peak_gvax_nivo_mechanistic
+cancer_type: PDAC
+tags:
+- mechanistic_prior
+- cascade_ordering
+- from-qualitative-bound

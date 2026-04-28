@@ -356,6 +356,12 @@ class RunConfig:
     # different pool cache key → does NOT collide with unrestricted pools.
     restriction_classifier_dir: Optional[str] = None
     restriction_threshold: float = 0.5
+    # Fills for classifier features missing from the live priors CSV (e.g. a
+    # parameter the classifier was trained on but has since been retired).
+    # Threaded into theta_pool via accept_named so a drifted prior can still
+    # use the existing classifier. ``IFNg_50: 1000.0`` covers the 2026-04
+    # retirement of the IFNg_50 Hill EC50.
+    classifier_feature_fills: dict = field(default_factory=lambda: {"IFNg_50": 1000.0})
 
     # --- PRCC tiers ---
     prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
@@ -441,6 +447,7 @@ def run_inference(cfg: RunConfig) -> dict:
     CPP_DT_DAYS = cfg.cpp_dt_days
     RESTRICTION_CLASSIFIER_DIR = cfg.restriction_classifier_dir
     RESTRICTION_THRESHOLD = cfg.restriction_threshold
+    CLASSIFIER_FEATURE_FILLS = cfg.classifier_feature_fills or None
     # Global seed for full reproducibility (NPE training, posterior sampling, etc.)
     torch.manual_seed(SEED)
     np.random.seed(SEED)
@@ -586,6 +593,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 theta_pool_size=max(NUM_TOTAL_SIMULATIONS, 100_000),
                 restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
                 restriction_threshold=RESTRICTION_THRESHOLD,
+                classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
                 verbose=True,
             )
 
