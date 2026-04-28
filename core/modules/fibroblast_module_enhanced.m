@@ -556,10 +556,15 @@ reaction = addreaction(model,'V_T.apCAF -> null');
 
 % Collagen secretion by myCAFs (qPSC secretion removed as negligible <1%)
 % Basal fraction f_col_basal is TGFb-independent; remainder is TGFb-driven
-% Saturation: (1 - phi_collagen) → production stops as collagen fills volume
+% Saturation: (1 - phi_collagen)^2 → quadratic damper for sharper cap as
+% collagen fills volume. Linear (1-phi) damping was too gentle: secretion
+% at phi=0.78 was 22% of unsaturated rate, allowing collagen to accumulate
+% to a phi_col attractor at 0.78 (notes/calibration/untreated_tension_analysis_2026-04-28.md).
+% Quadratic form drops secretion to 5% at phi=0.78 and 25% at phi=0.5,
+% targeting a more physiological phi_col attractor in the 0.4-0.5 range.
 reaction = addreaction(model,'null -> V_T.collagen');
-    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
-    set(reaction,'Notes','Collagen secretion by myCAFs (f_col_basal + (1-f_col_basal)*H_TGFb_col)');
+    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)^2*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
+    set(reaction,'Notes','Collagen secretion by myCAFs ((1-phi)^2 cap, f_col_basal + (1-f_col_basal)*H_TGFb_col)');
 
 % Collagen degradation (constitutive + M2 macrophage MMP-dependent)
 reaction = addreaction(model,'V_T.collagen -> null');
@@ -721,8 +726,7 @@ set(volume_rule, 'Rule', ...
      '((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell' ...
      '+M_total*vol_Mcell' ...
      '+V_T.qPSC*vol_qPSCcell+V_T.iCAF*vol_iCAFcell' ...
-     '+V_T.myCAF*vol_myCAFcell+V_T.apCAF*vol_apCAFcell)*' ...
-     '(1 - phi_collagen)/Ve_T + ' ...
+     '+V_T.myCAF*vol_myCAFcell+V_T.apCAF*vol_apCAFcell)/Ve_T + ' ...
      'V_T.collagen/rho_collagen']);
 
 %% Clean up legacy parameters (if present)

@@ -7143,7 +7143,7 @@
       "products": [
         "V_T.collagen"
       ],
-      "rate_law": "k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))",
+      "rate_law": "k_col_myCAF_sec*(1 - phi_collagen)^2*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))",
       "parameters": [
         "k_col_myCAF_sec",
         "f_col_basal",
