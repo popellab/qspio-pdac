@@ -367,7 +367,7 @@ class RunConfig:
     # the classifier so only thetas with p(valid) >= restriction_threshold
     # are drawn. Produced by workflows/restrict_prior_train.py. Yields a
     # different pool cache key → does NOT collide with unrestricted pools.
-    restriction_classifier_dir: Optional[str] = None
+    restriction_classifier_dir: Optional[str] = 'tests/fixtures/restriction_classifier'
     restriction_threshold: float = 0.5
     # Fills for classifier features missing from the live priors CSV (e.g. a
     # parameter the classifier was trained on but has since been retired).
@@ -2259,7 +2259,10 @@ def _build_cli_parser():
                         'metadata.json) produced by workflows/restrict_prior_train.py. '
                         'When set, the theta pool is rejection-sampled against the '
                         'classifier (new pool cache key — does not overwrite the '
-                        'unrestricted pool).')
+                        'unrestricted pool). Defaults to '
+                        'tests/fixtures/restriction_classifier.')
+    p.add_argument('--no-restriction-classifier', action='store_true',
+                   help='Force restriction_classifier_dir=None (unfiltered prior).')
     p.add_argument('--restriction-threshold', type=float, default=None,
                    help='p(valid) threshold for classifier acceptance (default 0.5).')
     p.add_argument('--skip-submodel-sync', action='store_true',
@@ -2315,7 +2318,9 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['cache_processed_tensors'] = True
     if args.stage_artifacts_only:
         kwargs['stage_artifacts_only'] = True
-    if args.restriction_classifier_dir is not None:
+    if args.no_restriction_classifier:
+        kwargs['restriction_classifier_dir'] = None
+    elif args.restriction_classifier_dir is not None:
         kwargs['restriction_classifier_dir'] = args.restriction_classifier_dir
     if args.restriction_threshold is not None:
         kwargs['restriction_threshold'] = args.restriction_threshold
