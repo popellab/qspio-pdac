@@ -4,23 +4,40 @@ status: audit + 3 submodel targets extracted and validated; SBI re-run pending
 related: collagen_attractor_overshoot.md, untreated_tension_analysis_2026-04-28.md, GitHub #93
 branches_touched: feature/option-a-collagen-damper-fix (rebased onto), feature/ecm-anchor-audit-issue-93 (this work)
 
-## Update 2026-04-28 (post-audit)
+## Update 2026-04-28 (post-audit + post-inference)
 
 - Branch `feature/ecm-anchor-audit-issue-93` rebased onto `feature/option-a-collagen-damper-fix`. All work consolidated on this branch.
 - Three submodel targets extracted and validated against source PDFs:
   - `Ve_T_PDAC_deriv001.yaml` (Wang 2023 DCE-MRI, n=14, Ve_DCE=0.61±0.11 → Ve_T=0.39±0.11). Algebraic identity Ve_T = 1 - Ve_DCE.
   - `phi_col_ref_grizzi2019_PDAC_deriv001.yaml` (Grizzi 2019 Sirius-red, n=5, 50 ROIs, 2.23±0.28%). Direct picrosirius-area anchor.
   - `rho_collagen_valderrama1991_PDAC_deriv001.yaml` (Valderrama 1991 Sirius-red colorimetry, n=11 normal pancreas, 89.1±11.6 µg/mg). Joint constraint with phi_col_ref via the product (phi × rho) / protein_per_wet.
-- Parameter changes (parameters_PDAC.m):
-  - Ve_T: 1.0 → 0.39 (Wang anchor; Finley 2012 PMID flagged as non-primary).
-  - phi_col_ref: 0.12 retained (literature spread is wide; joint inference will pull).
-  - rho_collagen: 0.025 g/mL retained pending joint inference.
-  - All three back in pdac_priors.csv (option-a removed phi_col_ref + rho_collagen; this audit re-added them so submodel inference can derive posteriors).
+
+### Joint submodel inference (parameter_audit.py --invalidate)
+
+Two MCMC components: ECM (5 targets, 6 params) + Ve_T (1 target, 1 param). NumPyro NUTS, 2 chains × 4000 samples after 2000 warmup. All converged (rhat=1.00, n_eff > 9000 for ECM, ~2700 for Ve_T). Initial run with priors inherited from main hit prior edges on rho_collagen and protein_per_wet_volume_pancreas; widened σ on rho_collagen (0.3 → 0.7) and ppwv (0.25 → 0.5) per `feedback_no_prior_tuning` (widen, don't shift). Re-run produced clean posteriors:
+
+| Param | Old default | New posterior median | New σ | Contraction |
+|---|---|---|---|---|
+| `Ve_T` | 1.0 | **0.37** | 0.32 | 60% |
+| `phi_col_ref` | 0.12 | **0.046** | 0.22 | 80% |
+| `rho_collagen` | 0.025 g/mL | **0.103 g/mL** | 0.46 | 57% |
+| `d_pore_ref` | 3.5 µm | 5.60 µm | (downstream) | 58% |
+| `E_ref` | 1.0 | 0.70 | (downstream) | 79% |
+| `n_stiff` | 1.8 | 0.72 | (downstream) | 51% |
+
+Forward-model self-consistency on Valderrama observable: predicted c_mass = phi × rho / ppwv × 1000 = 0.046 × 0.103 / 0.07 × 1000 = **67.7 µg/mg** vs observed 89.1 µg/mg (76% match). Remaining gap = cross-paper tension (Bedossa 1989 reports 26.5 ± 7.2 µg/mg vs Valderrama 89.1; primary measurements span an order of magnitude). The posterior is the right Valderrama-only fit given the joint constraints from Wolf/Rubiano/Grizzi.
+
+### Parameter / priors-CSV updates (committed)
+
+- `parameters/parameters_PDAC.m` `.Value` defaults updated to posterior medians: Ve_T 0.37, phi_col_ref 0.046, rho_collagen 0.103.
+- `parameters/pdac_priors.csv` median + mu updated to match. σ retained at widened values (Ve_T 0.5, phi_col_ref 0.5, rho_collagen 0.7) for any future re-inference. Submodel-derived posteriors (sigma 0.22 / 0.32 / 0.46) live in `notes/calibration/submodel_priors.yaml` and override at SBI runtime per CLAUDE.md.
 - Apte 2004 PMID 15247571 verified WRONG (intervertebral-disc paper); intended Apte 2004 (PMID 15367883) is a review without quantitative phi support. Anchor re-attributed to Imamura 1995 PMID 8532652 + Grizzi 2019.
-- Three other findings flagged for separate cleanup PR (per task #14):
-  - cross_model_parameters.csv labels Ve_T "Void fraction" but code uses it as intracellular fraction (opposite).
-  - cross_model_parameters.csv "0.017–0.529 PDAC" range has no traceable primary source.
-  - PMID 22547351 (Finley 2012) is verified to NOT be a Ve_T primary source.
+
+### Open items (task #14 — separate PR)
+
+- `cross_model_parameters.csv` labels Ve_T "Void fraction" but code uses it as intracellular fraction (opposite).
+- `cross_model_parameters.csv` "0.017–0.529 PDAC" range has no traceable primary source.
+- PMID 22547351 (Finley 2012) is verified to NOT be a Ve_T primary source.
 
 ---
 

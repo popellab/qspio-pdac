@@ -91,9 +91,9 @@ params.k_cell_clear.Notes = '(estimated)';
 % Now in pdac_priors.csv (lognormal median 0.39, sigma 0.5), anchored via
 % submodel inference against
 % calibration_targets/submodel_targets/Ve_T_PDAC_deriv001.yaml.
-params.Ve_T.Value = 0.39;
+params.Ve_T.Value = 0.37;
 params.Ve_T.Units = 'dimensionless';
-params.Ve_T.Notes = 'Intracellular volume fraction of the tumor (Wang 2023 DCE-MRI PDAC tumor-mass: Ve_DCE = 0.61 +/- 0.11, n=14, so Ve_T = 0.39).';
+params.Ve_T.Notes = 'Intracellular volume fraction of the tumor. Submodel posterior median 0.37 (sigma 0.32, 80% contraction) from Wang 2023 DCE-MRI PDAC tumor-mass anchor (Ve_DCE = 0.61 +/- 0.11, n=14).';
 params.Ve_T.derivedFrom = {'Wang 2023 DOI: 10.3389/fonc.2022.1007134'};
 
 %% Cancer Parameters
@@ -1944,9 +1944,9 @@ params.d_pore_ref.derivedFrom = {};
 %
 % Now in pdac_priors.csv (lognormal median 0.12, sigma 0.5), anchored via
 % submodel inference against the three targets listed above.
-params.phi_col_ref.Value = 0.12;
+params.phi_col_ref.Value = 0.046;
 params.phi_col_ref.Units = 'dimensionless';
-params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas (histological / picrosirius convention). Anchored by submodel inference against Wolf 2013 (pore size), Rubiano 2018 (stiffness), and Grizzi 2019 (direct Sirius-red area).';
+params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas (histological / picrosirius convention). Submodel posterior median 0.046 (sigma 0.22, 80% contraction) from joint inference across Wolf 2013, Rubiano 2018, Grizzi 2019, Valderrama 1991.';
 params.phi_col_ref.derivedFrom = {'Grizzi 2019 DOI: 10.1186/s12967-019-1817-3'};
 
 params.d_crit_T.Value = 2.3;
@@ -2042,9 +2042,9 @@ params.collagen_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 k
 %
 % Now in pdac_priors.csv (lognormal median 0.025, sigma 0.3) so the
 % Valderrama submodel target can pull a data-consistent posterior.
-params.rho_collagen.Value = 0.025;
+params.rho_collagen.Value = 0.103;
 params.rho_collagen.Units = 'gram/milliliter';
-params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). Anchored by submodel inference against Valderrama 1991 Sirius-red colorimetry (n=11 normal pancreas), jointly with phi_col_ref via three histological targets.';
+params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). Submodel posterior median 0.103 g/mL (sigma 0.46, 57% contraction) from joint inference jointly with phi_col_ref via Valderrama 1991 colorimetry + Wolf 2013 / Rubiano 2018 / Grizzi 2019 phi anchors.';
 % Stiffness-mediated T cell exhaustion rate
 params.k_stiff_CD8_exh.Value = 0.02;
 params.k_stiff_CD8_exh.Units = '1/day';

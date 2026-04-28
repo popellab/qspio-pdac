@@ -147,7 +147,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: -1.966112856372833
-      sigma: 0.25
+      sigma: 0.5
   forward_model:
     type: algebraic
     formula: |
