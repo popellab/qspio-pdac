@@ -193,11 +193,11 @@ Coverage convention: parameters covered in detail in §1–§3 are tagged `(see 
 ### 6.4 Collagen / ECM mechanical
 
 - `rho_collagen` (0.025 g/mL, 0.3) — fibrillar packing 0.02–0.03 g/mL (van der Rest 1991). **✓ OK.**
-- `k_col_myCAF_sec` (5e-9 mg/cell/day, 1.2) — Bachem 1992 (PMID 1576110): activated PSC 1–10 ng/10⁵ cells/day = 1e-8 to 1e-7 mg/cell/day. Median 2–20× low. **⚠ shift to 5e-8; σ=1.0. (M)**
+- `k_col_myCAF_sec` (5e-9 mg/cell/day, 1.2) — Bachem 1992 (PMID 1576110): activated PSC 1–10 ng/10⁵ cells/day = 1e-8 to 1e-7 mg/cell/day. Median 2–20× low. **⚠ shift to 5e-8; σ=1.0. (M)** — **BLOCKED: do not apply this bump until `phi_cross_50` is resolved (see `collagen_attractor_overshoot.md`); applied alone, this 10× bump pushes phi_collagen attractor from 0.58 to >0.8.**
 - `f_col_basal` (0.5, 0.5) — Ignotz 1986 (PMID 3711287): TGFβ stim 5–10× basal → basal fraction 0.1–0.2. Median high. **⚠ shift to 0.15. (M)**
-- `k_col_deg` (0.007/day, 1.2) — collagen t½ ~100 d → k ~0.007 (Sivakumar 2008 PMID 18579773). **✓ OK.**
+- `k_col_deg` (0.007/day, 1.2) — collagen t½ ~100 d → k ~0.007 (Sivakumar 2008 PMID 18579773). **⚠ DOWNGRADED 2026-04-27: Sivakumar anchor is for osteoid (bone matrix), not stromal collagen. Empirical trace (`collagen_attractor_overshoot.md`) shows constitutive deg of 1.74 mg/day vs 3.86 mg/day secretion — a faster turnover (k ≈ 0.014–0.023, t½ 30–50 d) would meaningfully lower the phi attractor. Pull stromal-collagen turnover in fibrotic tissue. (M, watch)**
 - `k_MMP_M2` (1e-8 mL/(cell·day), 1.2) — recently added; no published anchor. σ appropriate. **✓ OK.**
-- `phi_cross_50` (0.03, 1.2) — LOX-crosslinking shield EC50; model-specific. **✓ OK.**
+- `phi_cross_50` (0.03, 1.2) — LOX-crosslinking shield EC50; model-specific. **⚠ CRITICAL (DOWNGRADED 2026-04-27): empirical trace (`collagen_attractor_overshoot.md`) shows this prior holds the M2-MMP degradation gate shut at all physiological phi values, making M2 macrophages functionally inert as collagen remodelers. Contradicts LaRue 2022 / Madsen 2013 (the cited sources for the M2-MMP path) which describe TAM-driven remodeling of mature stromal collagen. Drives the cDC1 density gap (cal target 7.82 cells/mm², model 1.26) via H_pore_APC = 0.75 → blocked recruitment. Plausible re-anchor: 0.15–0.30, drops phi attractor into 0.25–0.35 range. Needs literature pull on MMP-13/TAM activity vs collagen maturity. (CRITICAL)**
 - `phi_col_50_Kmax` (2.0, 0.7) — by design weak barrier (see top of §6). **✓ OK; document intent. (m)**
 - `phi_col_ref` (0.12, 0.5) — normal pancreas collagen 10–15% (Apte 2004). **✓ OK.**
 - `d_pore_ref` (3.5 µm, 0.5), `n_pore` (4, 0.5) — Wolf 2013 (PMID 23509067): normal pore 2–5 µm. **✓ OK.**
