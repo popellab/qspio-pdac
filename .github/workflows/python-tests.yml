@@ -65,9 +65,11 @@ jobs:
         cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release
         cmake --build cpp/sim/build --target qsp_sim -j
 
-    # Runs everything. Tests that need MATLAB skip themselves
-    # (test_cpp_matlab_parity uses shutil.which("matlab")). Qual tests
-    # default to the C++ backend via QUAL_TESTS_BACKEND=cpp.
+    # Skips @pytest.mark.slow (network DOI/PMID lookups, MATLAB-dependent
+    # tests). Slow tests run in dedicated workflows (provenance-validation
+    # for DOI/PMID, gated on target-file changes). Tests that need MATLAB
+    # also skip themselves (test_cpp_matlab_parity uses shutil.which("matlab")).
+    # Qual tests default to the C++ backend via QUAL_TESTS_BACKEND=cpp.
     - name: Run Python tests
       run: |
-        pytest tests/ -v --tb=short
+        pytest tests/ -v --tb=short -m "not slow"
