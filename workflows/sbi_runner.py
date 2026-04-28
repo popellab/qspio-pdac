@@ -495,8 +495,15 @@ class RunConfig:
     # parameter the classifier was trained on but has since been retired).
     # Threaded into theta_pool via accept_named so a drifted prior can still
     # use the existing classifier. ``IFNg_50: 1000.0`` covers the 2026-04
-    # retirement of the IFNg_50 Hill EC50.
-    classifier_feature_fills: dict = field(default_factory=lambda: {"IFNg_50": 1000.0})
+    # retirement of the IFNg_50 Hill EC50. ``phi_col_ref: 0.12`` and
+    # ``rho_collagen: 0.025`` cover the 2026-04 move of those structural
+    # anchors out of the priors (issue #93) — values match
+    # parameters_PDAC.m defaults.
+    classifier_feature_fills: dict = field(default_factory=lambda: {
+        "IFNg_50": 1000.0,
+        "phi_col_ref": 0.12,
+        "rho_collagen": 0.025,
+    })
 
     # --- PRCC tiers ---
     prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
