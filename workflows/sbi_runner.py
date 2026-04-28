@@ -1764,9 +1764,13 @@ def run_inference(cfg: RunConfig) -> dict:
         pred_summary_df = pd.DataFrame(pred_summary_rows)
         pred_summary_df.to_csv(SAVE_DIR / 'predictive_summary.csv', index=False)
 
-        # Print compact table
-        print(f"\n  {'Observable':<40s} {'obs_z':>6s} {'shift':>6s} {'IQR\u2193':>6s} {'obs_raw':>12s} {'post_med':>12s}")
-        print(f"  {'\u2500'*40} {'\u2500'*6} {'\u2500'*6} {'\u2500'*6} {'\u2500'*12} {'\u2500'*12}")
+        # Print compact table. Backslash escapes in f-string expressions
+        # are a Python 3.12+ feature (PEP 701) \u2014 extract the unicode chars
+        # to locals so 3.11 CI still parses this module.
+        iqr_col = 'IQR\u2193'
+        rule = '\u2500'
+        print(f"\n  {'Observable':<40s} {'obs_z':>6s} {'shift':>6s} {iqr_col:>6s} {'obs_raw':>12s} {'post_med':>12s}")
+        print(f"  {rule*40} {rule*6} {rule*6} {rule*6} {rule*12} {rule*12}")
         for _, r in pred_summary_df.sort_values('obs_z', key=abs, ascending=False).iterrows():
             print(f"  {r['observable']:<40s} {r['obs_z']:>6.2f} {r['shift_sigma']:>+6.2f} "
                   f"{r['iqr_ratio']:>6.2f} "
