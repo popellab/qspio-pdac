@@ -329,6 +329,19 @@ class RunConfig:
     # path when a scenario dict in `scenarios` doesn't set one explicitly).
     scenarios_dir: str = 'scenarios'
 
+    # --- cross-scenario calibration targets (Phase D-2 / Option D3+) ---
+    # List of directories holding CrossScenarioCalibrationTarget YAMLs
+    # (sibling schema in maple). Empty by default — when set, the runner
+    # loads + composes after per-scenario alignment, surfacing one virtual
+    # "_cross_scenario" block that flows through joint NaN filter, noise
+    # injection, copula transform, and concatenation alongside real
+    # scenarios. Currently only `input_kind=test_statistic` (scalar
+    # composition over per-scenario test_stats matrices) is wired
+    # end-to-end — `input_kind=timeseries` requires HPC sim_df plumbing
+    # not yet in run_hpc(), and any cross-scenario YAML that references
+    # a timeseries input will raise at compose time.
+    cross_scenario_targets: list = field(default_factory=list)
+
     # --- C++ backend (qsp_sim) ---
     # qsp_sim binary + template XML on the local filesystem. Used for the
     # binary-aware config_hash CppSimulator computes; the actual sims run
@@ -719,6 +732,80 @@ def run_inference(cfg: RunConfig) -> dict:
             scenario_meta[scen_name]['theta'] = theta_aligned
             scenario_meta[scen_name]['x_raw'] = x_aligned
             scenario_meta[scen_name]['sample_index'] = shared_arr
+
+        # --- 2c.bis. Cross-scenario compose (Phase D-2 / Option D3+) ---
+        # Runs only when cfg.cross_scenario_targets is non-empty. Loads
+        # CrossScenarioCalibrationTarget YAMLs, composes them over the
+        # aligned scenario_meta, and registers the result as a virtual
+        # "_cross_scenario" entry that the downstream joint NaN filter +
+        # per-scenario noise/copula loop processes the same way as a real
+        # scenario. The dispatch is gated, so existing runs without
+        # cross-scenario YAMLs are byte-identical to pre-D3+ behavior.
+        cross_scenario_dirs = list(cfg.cross_scenario_targets or [])
+        if cross_scenario_dirs:
+            from qsp_hpc.batch.cross_scenario_worker import compute_cross_scenario_statistics
+            from qsp_hpc.calibration import load_cross_scenario_targets
+            from qsp_hpc.utils.model_structure_units import load_units_from_model_structure
+
+            cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
+            cross_df = pd.concat(cross_dfs, ignore_index=True)
+            print(f"\n  Cross-scenario targets: {len(cross_df)} from {len(cross_scenario_dirs)} dir(s)")
+
+            # Refuse timeseries inputs until run_hpc() returns sim_dfs as
+            # well as x. The cross_scenario_worker fully supports the
+            # timeseries path; the bridge from HPC parquets to a
+            # scenario_meta[*]['sim_df'] is the missing piece. Fail loudly
+            # rather than silently NaN every row.
+            import json as _json
+            for _, row in cross_df.iterrows():
+                inputs_spec = _json.loads(row['inputs_json'])
+                ts_inputs = [inp for inp in inputs_spec if inp['input_kind'] == 'timeseries']
+                if ts_inputs:
+                    raise NotImplementedError(
+                        f"Cross-scenario target '{row['cross_scenario_target_id']}' "
+                        f"declares timeseries inputs (roles: "
+                        f"{[i['role'] for i in ts_inputs]}). The composer worker "
+                        "supports them, but sbi_runner doesn't yet ferry full "
+                        "sim_dfs back from HPC — see notes/calibration/"
+                        "cross_scenario_observable_spike.md follow-ups."
+                    )
+
+            species_units = load_units_from_model_structure(MODEL_STRUCTURE_FILE)
+            cross_x = compute_cross_scenario_statistics(scenario_meta, cross_df, species_units)
+
+            # Build a target_df + summary_csv shaped like a per-scenario
+            # CalibrationTarget summary so the downstream loop body
+            # (line ~792 onward) can consume it without special-casing.
+            cross_target_df = pd.DataFrame({
+                'test_statistic_id': cross_df['cross_scenario_target_id'],
+                'required_species': '',  # cross-scenario observables don't expose required_species
+                'model_output_code': '',  # already executed; no per-row wrapper code
+                'median': cross_df['median'],
+                'ci95_lower': cross_df['ci95_lower'],
+                'ci95_upper': cross_df['ci95_upper'],
+                'units': cross_df['units'],
+                'sample_size': cross_df['sample_size'],
+            })
+            cross_csv_path = 'cache/_cross_scenario_calibration_targets_summary.csv'
+            cross_target_df.to_csv(cross_csv_path, index=False)
+
+            scenario_meta['_cross_scenario'] = {
+                'simulator': None,  # no per-scenario simulator; cross is purely derived
+                'theta': theta_ref,  # aligned theta; the joint-NaN block uses theta_ref directly
+                'x_raw': cross_x,
+                'sample_index': shared_arr,
+                'target_df': cross_target_df,
+                'observable_names': cross_df['cross_scenario_target_id'].tolist(),
+                'summary_csv': cross_csv_path,
+            }
+            scenario_names.append('_cross_scenario')
+            # Force scenario-name prefixing on observables: with a cross
+            # block, `<real_scen>/<id>` and `_cross_scenario/<id>` need to
+            # be distinguishable downstream even if the user only listed
+            # one real scenario.
+            is_multi = True
+            print(f"  Cross-scenario x: shape {cross_x.shape}, "
+                  f"finite rows {int(np.all(np.isfinite(cross_x), axis=1).sum())}/{cross_x.shape[0]}")
 
         # --- 2d. Joint NaN filter across all scenarios ---
         theta_raw = theta_ref

@@ -328,32 +328,27 @@ New scenarios in `scenarios/`:
 
 Each is mechanically a copy of `baseline_no_treatment.yaml` with one parameter overridden. Authoring is fast; the engineering question is whether the scenario YAML schema supports parameter overrides cleanly (it should — most scenarios already use variants).
 
-#### 2. Cross-scenario observables — DESIGN DECISION
+#### 2. Cross-scenario observables — RESOLVED 2026-04-27 (Option D3+)
 
-The cal target schema currently scopes one observable to one scenario.
-For "iCAF fraction with TGFb blockade / iCAF fraction baseline", we need
-an observable that composes outputs from two scenarios on the same theta.
+**Decision**: see `notes/calibration/cross_scenario_observable_spike.md`
+for the full design spike. Original D1/D2 framing was superseded by
+**Option D3+** (post-process composer over the aligned scenario_meta
+dict, with a timeseries-capable variant). D3+ avoids per-scenario
+cal-target schema changes, doesn't invalidate the test-stats CSV cache
+key, and ships in ~5 days instead of D2's ~1-2 weeks.
 
-**Option D1: Simulator-side derived species.** Run a single combined
-"counterfactual" simulation that internally evaluates the model twice
-(blocked + unblocked) and emits the ratio as a derived species. The cal
-target observable is a function of one simulation as today.
-- Pros: no schema change; fits existing infrastructure
-- Cons: hacky; doubles simulation cost per "counterfactual"; harder to
-  cache and parallelize than two separate runs
-
-**Option D2: Cal target schema extension.** Extend cal target YAML to
-accept a list of scenarios and let the observable code receive a dict of
-scenario → species_dict. The simulator runs each scenario for each theta
-and the cal target composes the ratio.
-- Pros: clean architecturally; natural for cross-scenario observables;
-  reusable across all counterfactual targets
-- Cons: schema change touches yaml_loader, the multi-scenario SBI workflow,
-  the cpp simulator interface, and the audit; ~1-2 weeks engineering
-
-**Recommendation: Option D2.** The schema change is bounded and the
-result is a clean abstraction. The engineering cost is paid once and
-amortizes across all ~25-30 cross-scenario cal targets.
+**Status (2026-04-27):**
+- ✅ maple `CrossScenarioCalibrationTarget` schema landed (popellab/maple#26)
+- ✅ qsp-hpc-tools loader + composer worker landed (jeliason/qsp-hpc-tools#62)
+- ✅ pdac-build sbi_runner wiring (scalar inputs end-to-end) — branch
+  `feat/cross-scenario-observables`
+- ✅ First canonical target: `tumor_diameter_fold_d90_gvax_vs_untreated`
+  (cross-scenario ratio of two existing within-scenario mechanistic
+  priors)
+- ⏳ Timeseries-input HPC plumbing — composer worker supports timeseries
+  inputs, sbi_runner refuses them at compose time until `run_hpc()`
+  ferries sim_dfs back alongside x. Next sub-task; doesn't block the
+  scalar cohort.
 
 #### 3. Cross-scenario cal target YAMLs
 
