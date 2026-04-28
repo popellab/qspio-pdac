@@ -21,12 +21,15 @@ key_assumptions:
   tumor growth. The collagen volume fraction (phi_collagen) is therefore
   approximately scale-invariant during the observed 90-day window.
 - |
-  Distribution width: lognormal with [0.5, 1.5] as the 95% credible
-  interval, centered at 1.0 (geometric mean ~0.866). Endpoints encode
-  ~50pct compression / ~50pct expansion as the catch-all bounds for
-  moderate remodeling; values outside this range indicate either
-  collapse (if lower) or runaway accumulation (if higher), both
-  inconsistent with PDAC histology.
+  Distribution width: lognormal anchored at the asserted center
+  conc(d90)/conc(0) = 1.0 (mu = 0 in log space), with sigma chosen
+  so 1.5 sits at the 97.5th percentile. CI95 = [0.667, 1.5]
+  (symmetric in log space). Earlier versions set the median to
+  geomean(0.5, 1.5) = 0.866 — that miscentering penalized models
+  for being correctly stable around 1.0. The lower 0.667 / upper
+  1.5 tails still encode moderate compression / expansion as soft
+  bounds; values outside indicate collapse or runaway accumulation,
+  both inconsistent with PDAC histology.
 - |
   Observable scaling: conc = collagen_mg / V_T_mL gives a mass density
   in mg/mL; the ratio is unitless. We use V_T as the denominator
@@ -95,15 +98,17 @@ scenario:
   - intervention_description: No intervention
 empirical_data:
   median:
-  - 0.866
+  - 1.0
   ci95:
-  - - 0.5
+  - - 0.667
     - 1.5
   units: dimensionless
   sample_size: 1
   sample_size_rationale: |
     Mechanistic prior; sample size set to 1 to denote a single
-    soft-prior assertion. The CI95 [0.5, 1.5] carries the uncertainty.
+    soft-prior assertion. CI95 [0.667, 1.5] is symmetric in log
+    space around the asserted "stable" center of 1.0; tails
+    correspond to ~50pct expansion / ~33pct compression.
   index_values:
   - 90.0
   index_unit: day
@@ -114,9 +119,15 @@ empirical_data:
     def derive_distribution(inputs, ureg):
         import numpy as np
         rng = np.random.default_rng(42)
-        lo, hi = 0.5, 1.5
-        mu = 0.5 * (np.log(lo) + np.log(hi))
-        sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
+        # Stability prior: anchored at conc(d90)/conc(0) = 1.0 (the
+        # asserted "roughly stable" center), with the upper tail
+        # carrying the user-specified ~50pct expansion ceiling. Sigma
+        # chosen so 1.5 sits at the 97.5th percentile in log space;
+        # the lower tail mirrors symmetrically (~0.667 at 2.5th).
+        # Earlier versions set the median to geomean(0.5, 1.5) = 0.866,
+        # which penalized models for being correctly stable.
+        mu = 0.0
+        sigma = np.log(1.5) / 1.96
         samples = rng.lognormal(mu, sigma, 100000) * ureg.dimensionless
         return {
             'median_obs': np.median(samples),
