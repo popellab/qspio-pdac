@@ -54,6 +54,128 @@ from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 
 
+def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
+    """Joint reachability: per-sample fraction of targets where the simulated
+    observable falls inside the target's empirical 95% CI.
+
+    Per-target reachability is misleading for joint inference: a wide prior can
+    cover any single target in its tail while no single draw simultaneously
+    satisfies a meaningful subset of targets. This check reports the per-sample
+    fraction of targets reached, the maximum joint reach across draws (a hard
+    ceiling on what the posterior can achieve), and the least-jointly-reachable
+    targets — the cleanest signal for structural misspec.
+
+    sim: (n_samples, n_obs) raw simulator outputs aligned with target_df rows.
+    target_df: must have columns ci95_lower, ci95_upper aligned with observable_names.
+    label: 'prior' or 'posterior' — used for output filename + console header.
+    """
+    num_obs = len(observable_names)
+    if len(target_df) != num_obs:
+        print(f"  [joint reach] target_df rows ({len(target_df)}) != n_obs ({num_obs}); skip")
+        return None
+    ci_low = pd.to_numeric(target_df['ci95_lower'], errors='coerce').values.astype(float)
+    ci_high = pd.to_numeric(target_df['ci95_upper'], errors='coerce').values.astype(float)
+    sim = np.asarray(sim, dtype=float)
+    target_valid = np.isfinite(ci_low) & np.isfinite(ci_high)
+    sim_valid = np.isfinite(sim)
+    valid = sim_valid & target_valid[None, :]
+    lo_b = np.broadcast_to(ci_low[None, :], sim.shape)
+    hi_b = np.broadcast_to(ci_high[None, :], sim.shape)
+    reachable = np.zeros_like(sim, dtype=bool)
+    reachable[valid] = (sim[valid] >= lo_b[valid]) & (sim[valid] <= hi_b[valid])
+    per_sample_n = reachable.sum(axis=1)
+    per_sample_d = valid.sum(axis=1)
+    per_target_n = reachable.sum(axis=0)
+    per_target_d = valid.sum(axis=0)
+    per_target_rate = np.divide(
+        per_target_n, np.maximum(per_target_d, 1), dtype=float
+    )
+    n_eval = int(target_valid.sum())
+
+    print(f"\n  Joint reachability ({label}, sim within target empirical CI95):")
+    print(f"    Targets evaluated: {n_eval}/{num_obs} (others have NaN CI)")
+    if per_sample_n.size > 0 and n_eval > 0:
+        ps_frac = per_sample_n / np.maximum(per_sample_d, 1)
+        print(f"    Per-sample count: median={int(np.median(per_sample_n))}/{n_eval}, "
+              f"max={int(per_sample_n.max())}, "
+              f"p95={int(np.percentile(per_sample_n,95))}, "
+              f"p99={int(np.percentile(per_sample_n,99))}")
+        print(f"    Per-sample fraction: median={np.median(ps_frac):.1%}, max={ps_frac.max():.1%}")
+        order = np.argsort(per_target_rate)
+        order = [i for i in order if target_valid[i]]
+        print(f"    Least-jointly-reachable targets (bottom 10):")
+        for i in order[:10]:
+            print(f"      {per_target_rate[i]:6.2%} "
+                  f"({per_target_n[i]:4d}/{per_target_d[i]:4d})  {observable_names[i]}")
+
+    diag_dir = save_dir / 'diagnostics'
+    diag_dir.mkdir(parents=True, exist_ok=True)
+    out = pd.DataFrame({
+        'observable': observable_names,
+        'ci95_lower': ci_low,
+        'ci95_upper': ci_high,
+        'reach_n': per_target_n,
+        'reach_d': per_target_d,
+        'reach_rate': per_target_rate,
+    })
+    out.to_csv(diag_dir / f'{label}_joint_reachability.csv', index=False)
+
+    # ---- pairwise tension (phi coefficient on per-sample reach matrix) ----
+    # Targets that are jointly reachable individually but rarely co-reachable
+    # (negative phi) reveal structural conflicts: parameter regions that
+    # satisfy one target systematically miss the other. Restrict to rows
+    # where every target is finite (the joint training set) so phi is not
+    # confounded by NaN survival.
+    joint_mask = np.all(sim_valid & target_valid[None, :], axis=1)
+    if joint_mask.sum() < 100 or n_eval < 2:
+        return out
+    R = reachable[joint_mask].astype(np.float64)  # (N_joint, n_obs)
+    Rsel = R[:, target_valid]                     # drop NaN-CI targets
+    sel_names = [observable_names[i] for i in range(num_obs) if target_valid[i]]
+    N = Rsel.shape[0]
+    P1 = Rsel.mean(axis=0)
+    P11 = (Rsel.T @ Rsel) / N
+    P00 = ((1 - Rsel).T @ (1 - Rsel)) / N
+    P10 = (Rsel.T @ (1 - Rsel)) / N
+    P01 = ((1 - Rsel).T @ Rsel) / N
+    denom = np.sqrt(P1[:, None] * P1[None, :] * (1 - P1)[:, None] * (1 - P1)[None, :])
+    denom = np.where(denom == 0, np.nan, denom)
+    phi = (P11 * P00 - P10 * P01) / denom
+    np.fill_diagonal(phi, np.nan)
+
+    rows = []
+    n_sel = len(sel_names)
+    for i in range(n_sel):
+        for j in range(i + 1, n_sel):
+            if not np.isfinite(phi[i, j]):
+                continue
+            rows.append({
+                'target_i': sel_names[i],
+                'target_j': sel_names[j],
+                'phi': phi[i, j],
+                'P_i': P1[i],
+                'P_j': P1[j],
+                'P_ij': P11[i, j],
+                'expected_indep': P1[i] * P1[j],
+                'co_reach_deficit': (
+                    (P1[i] * P1[j] - P11[i, j]) / max(P1[i] * P1[j], 1e-12)
+                ),
+            })
+    tension_df = pd.DataFrame(rows)
+    tension_df.to_csv(diag_dir / f'{label}_pairwise_tension.csv', index=False)
+
+    qual = tension_df[(tension_df['P_i'] >= 0.05) & (tension_df['P_j'] >= 0.05)]
+    qual = qual.sort_values('phi').head(15)
+    if not qual.empty:
+        print(f"\n  Pairwise tension ({label}, top 15 by negative phi, both marginals ≥ 5%):")
+        print(f"      phi    P_i    P_j   P_ij  target_i / target_j")
+        for _, r in qual.iterrows():
+            print(f"    {r['phi']:+6.3f} {r['P_i']:6.1%} {r['P_j']:6.1%} {r['P_ij']:6.1%}  "
+                  f"{r['target_i']}")
+            print(f"    {'':>6} {'':>6} {'':>6} {'':>6}     {r['target_j']}")
+    return out
+
+
 def load_llm_elicited_targets(csv_path, observable_names):
     """Load LLM-elicited targets and remap generic names to model observable names.
 
@@ -321,7 +443,7 @@ class RunConfig:
     # cache is keyed solely on the CSV. Useful when iterating on stage-2
     # wiring or running smoke tests against deliberately wide priors that
     # shouldn't be tightened by the static composite. CLI: --skip-submodel-sync.
-    skip_submodel_sync: bool = False
+    skip_submodel_sync: bool = True
 
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
@@ -1128,6 +1250,10 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
               f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
 
+    _joint_reachability_check(
+        x_train_raw, target_df, observable_names, SAVE_DIR, 'prior'
+    )
+
     # Self-reference null for prior predictive D²
     (SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
     print("\n  Self-reference null (no distributional assumptions):")
@@ -1606,6 +1732,10 @@ def run_inference(cfg: RunConfig) -> dict:
         for _, row in coverage_df[~coverage_df['in_90ci']].iterrows():
             print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
                   f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
+
+        _joint_reachability_check(
+            x_posterior_pred_clean, target_df, observable_names, SAVE_DIR, 'posterior'
+        )
 
         # --- 7b'. Prior vs posterior predictive histograms ---
         print("\n  Plotting prior vs posterior predictive histograms...")
@@ -2223,6 +2353,11 @@ def _build_cli_parser():
     p = argparse.ArgumentParser(description='Multi-scenario SBI runner for PDAC')
     p.add_argument('--config-json', type=Path, default=None,
                    help='Path to JSON file with RunConfig fields (overrides CLI flags below)')
+    p.add_argument('--scenarios', type=str, default=None,
+                   help='Comma-separated subset of scenario names from DEFAULT_SCENARIOS '
+                        '(e.g. "baseline_no_treatment,clinical_progression"). Defaults to '
+                        'all four scenarios. Changes the pool key (save dir is auto-derived '
+                        'from scenarios), so a subset run gets its own figures dir.')
     p.add_argument('--seed', type=int, default=None)
     p.add_argument('--prcc-tier', type=int, default=None)
     p.add_argument('--no-prcc-tier', action='store_true',
@@ -2274,7 +2409,11 @@ def _build_cli_parser():
                         'Skips the static composite prior loaded from '
                         'submodel_priors.yaml. Drops submodel_priors_yaml from the '
                         'simulator pool key so a CSV-only run does not share a pool '
-                        'with composite-prior runs.')
+                        'with composite-prior runs. Default since 2026-04-28.')
+    p.add_argument('--with-submodel-sync', action='store_true',
+                   help='Override the default and load the static composite prior '
+                        'from submodel_priors.yaml. Use when you want submodel-target '
+                        'posteriors composed in.')
     return p
 
 
@@ -2328,8 +2467,19 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['restriction_classifier_dir'] = args.restriction_classifier_dir
     if args.restriction_threshold is not None:
         kwargs['restriction_threshold'] = args.restriction_threshold
-    if args.skip_submodel_sync:
+    if args.with_submodel_sync:
+        kwargs['skip_submodel_sync'] = False
+    elif args.skip_submodel_sync:
         kwargs['skip_submodel_sync'] = True
+    if args.scenarios:
+        wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
+        unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]
+        if unknown:
+            raise SystemExit(
+                f"Unknown scenario(s): {unknown}. "
+                f"Known: {list(DEFAULT_SCENARIOS.keys())}"
+            )
+        kwargs['scenarios'] = {s: DEFAULT_SCENARIOS[s] for s in wanted}
     return RunConfig(**kwargs)
 
 
