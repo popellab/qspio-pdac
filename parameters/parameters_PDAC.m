@@ -64,27 +64,37 @@ params.vol_Tcell.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
 params.k_cell_clear.Value = 0.1;
 params.k_cell_clear.Units = '1/day';
 params.k_cell_clear.Notes = '(estimated)';
-% Tumor Cell Volume Fraction (STRUCTURAL ANCHOR — not in pdac_priors.csv)
-% Cell-volume scaling factor: V_T contribution per cell = vol_cell / Ve_T.
-% Ve_T = 1 means each cell occupies its bare cell volume in V_T (no
-% intercellular fluid). PDAC literature range is 0.017-0.529 per
-% parameters/cross_model_parameters.csv (other indications use 0.37-0.75).
-% The value 1.0 here is at the extreme upper end and was tuned (jointly
-% with rho_collagen) to fit V_T composition under the additive volume rule;
-% with the (1-phi)^2 collagen secretion damper (commit 9d22f73) and
-% bare-volume phi_collagen (commit 0c7f799), Ve_T should be re-anchored
-% jointly with rho_collagen and phi_col_ref. Tracked as a literature
-% anchoring sprint — see related GitHub issue.
-% NOT placed in pdac_priors.csv: this is a structural calibration-domain
-% anchor, not a biological dynamic parameter. Hill function EC50s
-% (H_pore_*, H_stiff_*, C_max suppression) are anchored against the
-% (Ve_T, rho_collagen, phi_col_ref) triple; varying one in priors without
-% the others creates inconsistent calibration domains. See pdac_priors.csv
-% for the rationale and `notes/calibration/ecm_anchor_audit/` for the
-% planned audit (TBD).
-params.Ve_T.Value = 1;
+% Tumor Cell Volume Fraction = INTRACELLULAR FRACTION (per simbio_init.m line 95)
+% V_T volume rule contribution from cells: cells*vol_cell/Ve_T. Ve_T = 0.39
+% means cells occupy 39% of V_T and the remaining 61% is interstitium / ECM.
+%
+% Structural coupling: Ve_T is part of the (Ve_T, rho_collagen, phi_col_ref)
+% triple that defines the V_T volume rule and the calibration domain for
+% every Hill function downstream of phi_collagen (H_pore_*, H_stiff_*, C_max
+% suppression). Independent priors compensate jointly; coordinated re-anchoring
+% requires keeping all three in priors with submodel-target anchors and
+% re-tuning the downstream Hill EC50s to remain coherent with their joint
+% posteriors. See notes/calibration/ecm_anchor_audit_2026-04-28.md (GitHub #93).
+%
+% Citation history: previously cited Finley 2012 PMID 22547351 — verified to
+% NOT be a primary measurement (Finley 2012 is a VEGF compartment-modeling
+% paper inheriting this value from upstream parameter tables). Re-anchored to
+% Wang 2023 (DOI 10.3389/fonc.2022.1007134), which reports extended-Tofts-
+% model DCE-MRI Ve_DCE = 0.61 +/- 0.11 in the PDAC tumor-mass ROI (n=14).
+% Ve_T (intracellular) = 1 - Ve_DCE = 0.39.
+%
+% NOTE: parameters/cross_model_parameters.csv labels this "Void fraction" and
+% lists 0.017-0.529 as the PDAC range — that label is opposite the code's
+% mechanistic use (intracellular fraction) and the 0.017-0.529 range has no
+% traceable primary source. Both flagged for cleanup in a separate PR.
+%
+% Now in pdac_priors.csv (lognormal median 0.39, sigma 0.5), anchored via
+% submodel inference against
+% calibration_targets/submodel_targets/Ve_T_PDAC_deriv001.yaml.
+params.Ve_T.Value = 0.39;
 params.Ve_T.Units = 'dimensionless';
-params.Ve_T.Notes = '(Finley 2012, PMID: 22547351). STRUCTURAL ANCHOR — see comment block.';
+params.Ve_T.Notes = 'Intracellular volume fraction of the tumor (Wang 2023 DCE-MRI PDAC tumor-mass: Ve_DCE = 0.61 +/- 0.11, n=14, so Ve_T = 0.39).';
+params.Ve_T.derivedFrom = {'Wang 2023 DOI: 10.3389/fonc.2022.1007134'};
 
 %% Cancer Parameters
 % Chemotherapy-sensitive cancer clone parameters
@@ -1902,24 +1912,42 @@ params.d_pore_ref.Units = 'micrometer';
 params.d_pore_ref.Notes = 'Effective pore size in normal pancreas at phi_col_ref. In vivo pores are larger than in vitro gels (1-3 um at 1-3 mg/mL) due to tissue architecture (channels, fiber bundle gaps).';
 params.d_pore_ref.derivedFrom = {};
 
-% phi_col_ref (STRUCTURAL ANCHOR — not in pdac_priors.csv)
-% Reference collagen volume fraction in normal pancreas. Used as the
-% normalization point for the d_pore scaling rule
-% (d_pore = d_pore_ref * (phi_col_ref/phi_collagen)^0.5) and the stiffness
-% scaling rule (stiffness = E_ref * (phi_collagen/phi_col_ref)^n_stiff).
-% Anchored to Apte 2004 (PMID: 15247571): normal pancreas collagen volume
-% fraction 0.10-0.15. Median 0.12 chosen.
-% NOT placed in pdac_priors.csv: this is a calibration-domain anchor.
-% Every Hill function downstream of phi_collagen (H_pore_T, H_pore_APC,
-% H_stiff_fib, H_stiff_Texh, C_max suppression) interprets phi_collagen
-% values relative to phi_col_ref. Varying phi_col_ref in priors without
-% jointly re-tuning all those Hill EC50s would shift their calibration
-% domain incoherently. Re-anchoring should be a coordinated sprint with
-% rho_collagen and Ve_T. See related GitHub issue.
+% phi_col_ref = reference normal-pancreas collagen volume fraction. Used as
+% the normalization point for two power-law rules:
+%   d_pore = d_pore_ref * (phi_col_ref/phi_collagen)^0.5   (pore-size scaling)
+%   stiffness = E_ref * (phi_collagen/phi_col_ref)^n_stiff (stiffness scaling)
+%
+% Structural coupling: every Hill function downstream of phi_collagen
+% (H_pore_T, H_pore_APC, H_stiff_fib, H_stiff_Texh, C_max suppression)
+% interprets phi_collagen values relative to phi_col_ref. Re-anchoring
+% phi_col_ref shifts the calibration domain for all of them; coordinated
+% submodel-target inference is the right framework. See
+% notes/calibration/ecm_anchor_audit_2026-04-28.md (GitHub #93).
+%
+% Convention: phi_col_ref is a HISTOLOGICAL convention (picrosirius/Sirius-red
+% collagen-stained area fraction in normal pancreas), NOT a literal fiber
+% volume fraction. rho_collagen below uses a fibrillar-scaffold density
+% (~25 mg/mL) tuned against in vitro Wolf 2013 collagen gels. These two
+% conventions reconcile because the downstream Hill EC50s (phi_col_50_Kmax,
+% d_pore_ref, E_ref, n_stiff) were jointly calibrated against this baseline.
+%
+% Citation history: previously cited Apte 2004 PMID 15247571 — that PMID
+% is verifiably WRONG (intervertebral-disc paper). The intended Apte 2004
+% Pancreas 29(3):179-87 (PMID 15367883) is a review that does not actually
+% report 0.10-0.15. Re-anchored to Grizzi 2019 (DOI 10.1186/s12967-019-1817-3),
+% which reports Sirius-red collagen area in normal pancreas = 2.23 +/- 0.28%
+% (n=5 cases, 50 ROIs). NOTE: 2.23% is much lower than the 0.12 default —
+% the default value is held during initial inference; the joint posterior
+% across {Wolf 2013 d_pore_ref, Rubiano 2018 E_ref+n_stiff, Grizzi 2019
+% direct picrosirius} submodel targets will pull phi_col_ref to a
+% data-consistent value.
+%
+% Now in pdac_priors.csv (lognormal median 0.12, sigma 0.5), anchored via
+% submodel inference against the three targets listed above.
 params.phi_col_ref.Value = 0.12;
 params.phi_col_ref.Units = 'dimensionless';
-params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas (Apte 2004, PMID: 15247571). STRUCTURAL ANCHOR — see comment block.';
-params.phi_col_ref.derivedFrom = {};
+params.phi_col_ref.Notes = 'Collagen volume fraction in normal pancreas (histological / picrosirius convention). Anchored by submodel inference against Wolf 2013 (pore size), Rubiano 2018 (stiffness), and Grizzi 2019 (direct Sirius-red area).';
+params.phi_col_ref.derivedFrom = {'Grizzi 2019 DOI: 10.1186/s12967-019-1817-3'};
 
 params.d_crit_T.Value = 2.3;
 params.d_crit_T.Units = 'micrometer';
@@ -1985,23 +2013,33 @@ params.collagen_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 k
 % Kai 2023: CT-derived ECV in PDAC F3 fibrosis ~42.5%.
 % See calibration_targets/submodel_targets/ECM_density_PDAC_deriv001.yaml.
 %
-% rho_collagen (STRUCTURAL ANCHOR — not in pdac_priors.csv)
-% Mass-to-volume conversion for collagen contribution to V_T.
-% V_T.collagen/rho_collagen gives the V_T volume occupied by collagen.
-% Value 25 mg/mL interprets phi_collagen as "fraction of V_T that is
-% fibrillar scaffold including void spaces between fibers", consistent
-% with phi_col_ref = 0.12 implying normal pancreas collagen ~3 mg/mL.
-% Pure fibrillar density (~1340 mg/mL hydrated) would interpret phi as
-% literal fiber volume, giving phi ~ 1-3% in fibrotic PDAC; that's a
-% different calibration domain entirely.
-% NOT placed in pdac_priors.csv: this is a calibration-domain anchor.
-% Couples tightly with Ve_T (cell-volume contribution to V_T) and
-% phi_col_ref (Hill normalization). Re-anchoring should be a coordinated
-% sprint — varying rho_collagen alone breaks the V_T balance and the
-% downstream Hill calibration domain. See related GitHub issue.
+% rho_collagen = mass-to-volume conversion for the collagen contribution to V_T.
+% V_T.collagen/rho_collagen gives the V_T volume occupied by collagen scaffold.
+% Value 25 mg/mL interprets phi_collagen as "fraction of V_T that is fibrillar
+% scaffold including void spaces between fibers", consistent with the in vitro
+% Wolf 2013 collagen-gel convention used by the d_pore_ref submodel target.
+% Pure fibrillar density (~1340 mg/mL hydrated) would interpret phi as literal
+% fiber volume (giving phi ~ 1-3% in fibrotic PDAC); a third candidate is the
+% bulk-tissue mass density (~9 mg/mL) implied by Imamura 1995 wet-tissue
+% collagen / Apte phi_col_ref pairing.
+%
+% Structural coupling: rho_collagen couples tightly with Ve_T (cell-volume
+% contribution to V_T) and phi_col_ref (Hill normalization). See
+% notes/calibration/ecm_anchor_audit_2026-04-28.md (GitHub #93). The submodel
+% target framework is the right way to anchor — varying rho_collagen alone
+% breaks the Wolf 2013 d_pore submodel target's phi-input convention.
+%
+% Anchoring path: queued submodel target via Valderrama 1991 (DOI
+% 10.1007/BF02924250), which pairs Sirius-red colorimetric collagen mass
+% (89.1 +/- 11.6 ug/mg protein) with picrosirius polarization area
+% (6.6 +/- 4.0%) on the same n=23 normal pancreas specimens. Submodel
+% target YAML pending — see GitHub #93.
+%
+% Now in pdac_priors.csv (lognormal median 0.025, sigma 0.3) so the
+% Valderrama submodel target can pull a data-consistent posterior.
 params.rho_collagen.Value = 0.025;
 params.rho_collagen.Units = 'gram/milliliter';
-params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). Antoine 2014 (9-45 mg/mL cancer interstitium), Kai 2023 (ECV F3 ~42.5%). STRUCTURAL ANCHOR — see comment block.';
+params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). In-vitro convention from Wolf 2013 / Antoine 2014; pending submodel-target anchor via Valderrama 1991 paired hydroxyproline + picrosirius area.';
 % Stiffness-mediated T cell exhaustion rate
 params.k_stiff_CD8_exh.Value = 0.02;
 params.k_stiff_CD8_exh.Units = '1/day';
