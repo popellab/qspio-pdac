@@ -683,14 +683,17 @@ A model edit (parameters_PDAC.m, core/modules/*.m) requires `make refresh-cpp` t
 
 ```bash
 # Smoke run (CSV-only prior, 100 sims, all params, fastest path)
+# (classifier filter is now on by default — see Cfg.restriction_classifier_dir)
 python -m workflows.sbi_runner \
     --skip-submodel-sync \
     --num-total-simulations 100 \
-    --no-prcc-tier \
-    --restriction-classifier-dir tests/fixtures/restriction_classifier
+    --no-prcc-tier
 
-# Production run (composite prior, 5k sims, default PRCC tier)
+# Production run (composite prior, 5k sims, default PRCC tier, classifier on)
 python -m workflows.sbi_runner
+
+# To opt out of restriction classifier (unfiltered prior — slower training, more NaNs):
+python -m workflows.sbi_runner --no-restriction-classifier
 
 # PRCC-tiered subsetting + custom NPE capacity
 python -m workflows.sbi_runner --prcc-tier 1 --hidden-features 192 --num-transforms 9
