@@ -2199,6 +2199,10 @@
     "units": "dimensionless",
     "description": "Hill function for antigen-dependent apCAF Treg induction"
   },
+  "phi_col_packing": {
+    "units": "dimensionless",
+    "description": "Collagen volume fraction normalized against bare (non-saturated) component volumes. Decoupled from V_T to avoid circular repeatedAssignment; gates cell volume contributions in V_T."
+  },
   "k_GVAX_clearance": {
     "units": "1/day",
     "description": "GVAX cell clearance rate from tumor"
