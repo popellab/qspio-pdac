@@ -1,6 +1,6 @@
 ---
 date: 2026-04-27
-status: Phase A + Phase C + mechanistic-prior schema landed; Phase B re-scoped 2026-04-27 after Heumann supp recon (see Phase B section); Phase D scoped down (see Phase D section). Phases B (revised), E1, E2 still pending.
+status: Phase A + B + C + E1 + mechanistic-prior schema landed. Phase D scoped down (see Phase D section); full retirement parked as Phase D-2. Phase E2 still gated on the clinical-backbone sprint.
 ---
 
 # Migration plan — qualitative tests → single calibration framework
@@ -430,25 +430,47 @@ diameter-from-volume mapping — all already weakly constrained by Ahn
 forces the natural-history trajectory to match the *category fractions*,
 not just the mean VDT.
 
-#### Pre-surgery / non-resected ORR (low confound)
+#### Pre-surgery / non-resected ORR — DROPPED (decision 2026-04-27)
 
-Treated cohorts where RECIST is read **before** surgery and **without**
-FFX — the increment can be attributed to immunotherapy:
+The original plan called for 4-8 vague-prior treated ORR cal targets
+on the `gvax_neoadjuvant_longterm` / `gvax_nivo_neoadjuvant_longterm`
+scenarios, anchored on Lutz 2011 / Le 2015 / Wu 2024 metastatic-PDAC
+trials with high translation_sigma. **Dropped** for two reasons:
 
-- Lutz 2011 (single-agent GVAX, unresectable) — small cohort, supports
-  vague ORR prior
-- Le 2015 (GVAX-CRS-207, metastatic PDAC, no FFX backbone) — mORR ~0%
-  but DCR meaningful
-- Wu 2024 / O'Reilly 2019 reviews of metastatic-PDAC immunotherapy
-  trials with reported ORR
+1. **Population mismatch is too large.** Available trial data is
+   metastatic, multi-line-pretreated, performance-status-degraded,
+   often combined with a chemo backbone. The simulator scenarios are
+   resectable, treatment-naive, immunotherapy-alone counterfactuals
+   that don't appear in any single trial. Cranking translation_sigma
+   wide enough to absorb that drift is just hiding the fact that the
+   literature isn't really informing the prior. No published QSP-IO
+   work I'm aware of calibrates against trial data from a
+   substantially different population this way.
+2. **The mechanistic-prior schema already covers the directional
+   claim.** "Treated d90 fold should be at most comparable to
+   untreated, not dramatically reduced (PDAC is cold)" is a
+   biological invariant, not a population estimate.
 
-These convert `recist_*_at_day_90` for `gvax_neoadjuvant_longterm` and
-`gvax_nivo_neoadjuvant_longterm`. **Caveat**: published trials are
-metastatic, not neoadjuvant — the scenario nominally simulates a
-*resectable* tumor receiving immunotherapy alone (counterfactual). Use
-literature ORRs as **vague distributions** with ~OOM CI95 and large
-translation_sigma until clinical-backbone scenarios exist that match
-the actual trial designs.
+**Replacement** (option 2 from the 2026-04-27 discussion): two
+mechanistic-prior cal targets shipped with this update, mirroring
+the within-scenario `tumor_diameter_fold_d90_untreated` target on
+each treated longterm scenario:
+
+- `mechanistic/gvax_neoadjuvant_longterm/tumor_diameter_fold_d90_gvax_mechanistic_PDAC_deriv001.yaml`
+  — median 1.05, CI95 [0.80, 1.35], directional "GVAX provides at
+  most modest growth suppression."
+- `mechanistic/gvax_nivo_neoadjuvant_longterm/tumor_diameter_fold_d90_gvax_nivo_mechanistic_PDAC_deriv001.yaml`
+  — median 1.00, CI95 [0.75, 1.30], directional "checkpoint blockade
+  adds incremental benefit on top of GVAX priming."
+
+**Prediction-only YAMLs stay where they are.** The existing
+`calibration_targets/predictions/gvax_*_longterm/recist_*.yaml` continue
+to ride the OBED prediction pipeline as PPC sanity rails. They are
+not promoted to CalibrationTargets; the audit reads them as
+"does the posterior produce sane treated-arm RECIST distributions?"
+without claiming the literature constrains the prior. Real ORR
+calibration is gated on the clinical-backbone sprint (E2) when
+scenarios actually match the published trial designs.
 
 ### E2 — survival + post-surgery endpoints (deferred)
 
@@ -468,22 +490,27 @@ The scoping note (2026-04-22) recommends a 3-4 week clinical-backbone
 sprint covering: surgery event, lumped adjuvant FFX, neoadjuvant FFX +
 SBRT proxy, gem-nabP. Phase E2 follows that sprint.
 
-### E1 work breakdown
+### E1 work breakdown — STATUS: complete (2026-04-27)
 
-1. Author the 7 untreated natural-history CalibrationTarget YAMLs by
-   adding `empirical_data` blocks to existing prediction observables
-   (the observable code is already written; just add literature anchors
-   + provenance + tags).
-2. Move from `calibration_targets/predictions/clinical_progression_longterm/`
-   to `calibration_targets/clinical_progression_longterm/`.
-3. Author 4-8 vague-prior treated ORR targets per scoping
-   (`gvax_neoadjuvant_longterm`, `gvax_nivo_neoadjuvant_longterm`).
-   Use lognormal with broad CI95 and high `translation_sigma` to reflect
-   metastatic→neoadjuvant translation drift.
-4. Re-run `parameter_audit.py`; verify clinical outcomes appear in PPC
-   and that the new targets don't dominate the likelihood (audit
-   per-target translation_sigma).
-5. Spot-check that the natural-history RECIST distribution at day 90 is
+1. ✅ Untreated natural-history mechanistic targets shipped:
+   `clinical_progression_longterm/{tumor_diameter_fold_d90_untreated,
+   tumor_diameter_day_365, tumor_diameter_day_730,
+   time_to_progression}_mechanistic_PDAC_deriv001.yaml`. The 4 binned
+   RECIST one-hot targets in the original plan were replaced by 1
+   continuous d90 diameter fold-change target (information-preserving;
+   smooth NPE observable). See PR #79.
+2. ✅ Treated directional mechanistic priors shipped on each treated
+   longterm scenario:
+   - `gvax_neoadjuvant_longterm/tumor_diameter_fold_d90_gvax_mechanistic`
+   - `gvax_nivo_neoadjuvant_longterm/tumor_diameter_fold_d90_gvax_nivo_mechanistic`
+3. ✅ Treated-ORR vague-prior cal targets dropped (see "Pre-surgery /
+   non-resected ORR" section above for rationale). Prediction-only
+   YAMLs in `calibration_targets/predictions/gvax_*_longterm/` retain
+   their PPC-rail role.
+4. Pending: re-run `parameter_audit.py` once the next stage-2 promotion
+   is ready, to verify the new targets surface in PPC and don't
+   dominate the likelihood.
+5. Pending: spot-check that the natural-history d90 distribution is
    recoverable by the existing untreated trajectory — if not, that's a
    structural bug to fix, not a calibration issue.
 
@@ -493,12 +520,16 @@ None directly — clinical outcomes are not in the qualitative-test
 suite today (they were only ever in the prediction-only OBED pipeline).
 Phase E is net-additive to the cal target inventory.
 
-### Estimated cal targets added
+### Estimated cal targets added — actual numbers
 
-- E1 untreated natural-history: 7
-- E1 treated ORR (vague): 4-8
-- **E1 total: ~12-15 new cal targets**
-- E2 (deferred): ~12 additional after clinical-backbone sprint
+- E1 untreated natural-history: 4 mechanistic-prior cal targets (the
+  4-binned-RECIST + 3-continuous projection collapsed to 1 continuous
+  fold-d90 + 2 long-horizon diameter rails + TTP).
+- E1 treated directional: 2 mechanistic-prior cal targets (1 per
+  treated longterm scenario).
+- **E1 total: 6 new cal targets** (vs the 12-15 originally projected;
+  the gap is the dropped treated-ORR vague-prior cohort).
+- E2 (deferred): ~12 additional after clinical-backbone sprint.
 
 ## Phase ordering and dependencies
 
@@ -553,14 +584,12 @@ scenario family. Phase E2 is gated on the clinical-backbone sprint
    and the audit handles both. They could plausibly unify. Defer to a
    later sprint.
 
-5. **Phase E1 untreated RECIST anchors.** The natural-history RECIST
-   category fractions at day 90 do not have a single canonical PDAC
-   source — they are inferred from surveillance-window cohorts and
-   VDT-implied progression. Whether to fit these as tight distributions
-   (forces growth law into a specific category split) or as vague
-   distributions (cheap sanity rail) is a design call. Default to
-   vague + high translation_sigma; revisit if PPC shows the natural-
-   history trajectory is misclassified at day 90.
+5. **Phase E1 untreated RECIST anchors.** ~~Original wording deprecated.~~
+   Resolved 2026-04-27: shipped as a single continuous d90 diameter
+   fold-change observable rather than 4 binned RECIST one-hot targets
+   (information-preserving; smoother NPE likelihood). CI95 derived
+   from the Ahn 2017 VDT distribution rather than RECIST category
+   fractions, since the latter has no canonical PDAC source.
 
 ## Risks
 
@@ -686,7 +715,7 @@ Sweeps over NPE hyperparameters live under `workflows/sweep/` (scripts: `run_swe
 Migration phases not yet shipped:
 
 - **Phase B (twice-revised)** — pending. Both data-bearing reframes failed (no mid-neoadjuvant time series; Heumann mIHC is TLA-specific not non-LA). Final scope: 3-4 mechanistic-prior cascade-ordering targets (`epistemic_basis: mechanistic`). ~half day authoring. The d10/d30/d60/d90 untreated `clinical_progression` portion folds into Phase E1. Heumann mIHC sheet is parked for the future TLA / B-cell module sprint.
-- **Phase E1** (low-confound clinical outcomes — RECIST/ORR for untreated natural history) — pending. Convert prediction-only YAMLs in `calibration_targets/predictions/clinical_progression_longterm/` to proper CalibrationTargets. ~1 week. E2 (DFS/OS for treated arms) stays gated on the clinical-backbone sprint.
+- **Phase E1** — DONE (2026-04-27). Shipped 4 untreated natural-history mechanistic cal targets on `clinical_progression_longterm` (PR #79) plus 2 treated directional mechanistic priors on `gvax_neoadjuvant_longterm` / `gvax_nivo_neoadjuvant_longterm`. Treated-ORR vague-prior cohort dropped (population mismatch too large for translation_sigma to honestly bridge); prediction-only YAMLs retain their PPC-rail role. E2 (DFS/OS for treated arms) stays gated on the clinical-backbone sprint.
 - **Phase D-2** (full retirement of the surviving qual tests) — parked. Requires (a) C++-simulator-level parameter-override support for the 5 perturbation scenarios currently as MATLAB-only runtime overrides, and (b) cross-scenario observable architecture in qsp-hpc-tools (`compute_test_statistics_batch` accepting multiple `sim_dfs`). Both ~3-4 days qsp-hpc-tools work each. Decide whether to do this when the "model wiring tests as a parallel layer" cost actually starts biting.
 - **Mechanistic targets queued for Phase D-2**: 1 cross-scenario (`ecm_treatment_tolerance`) + 5 directional-perturbation + 4 cascade-coherence targets, all currently inlined as pytest assertions. Listed in the "Mechanistic targets parked behind infrastructure" table.
 
