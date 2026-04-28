@@ -580,7 +580,6 @@
       <k_CXCL12_sec_cancer>5e-11</k_CXCL12_sec_cancer>
       <k_CCL5_sec_iCAF>3e-11</k_CCL5_sec_iCAF>
       <H_P1_apCAF>0.0</H_P1_apCAF>
-      <phi_col_packing>0.0</phi_col_packing>
       <k_GVAX_clearance>0.1</k_GVAX_clearance>
       <V_ID_volume>0.0001</V_ID_volume>
       <k_GMCSF_prod>1e-08</k_GMCSF_prod>

@@ -152,10 +152,26 @@ addrule(model, 'f_nascent = phi_cross_50 / (phi_cross_50 + phi_collagen)', 'repe
 p = addparameter(model,'rho_collagen',params.rho_collagen.Value,'ValueUnits',params.rho_collagen.Units, 'Notes', 'Collagen packing density (material constant)');
 p.UserData.Source = params.rho_collagen.Notes;
 
-% phi_collagen: collagen volume fraction (primary ECM state variable)
+% phi_collagen: collagen volume fraction (primary ECM state variable).
+% Defined against BARE component volumes (not V_T) so it stays stable when
+% the V_T rule applies the (1 - phi_collagen) packing-saturation factor on
+% cell contributions. Using V_T in the denominator created a circular
+% dependency once the V_T rule referenced phi_collagen, and also amplified
+% phi_collagen as V_T shrank under packing saturation — pushing all
+% downstream Hill functions (H_pore_*, H_stiff_*, C_max suppression, etc.)
+% past their original calibration domains. Computing against bare volumes
+% keeps phi_collagen at its physical value (collagen volume / total
+% non-saturated volume) regardless of how the V_T rule is structured.
 phi_collagen = addparameter(model,'phi_collagen',params.phi_collagen.Value,'ValueUnits','dimensionless','ConstantValue',false, ...
-    'Notes', 'Collagen volume fraction (0-1). Primary input for all ECM Hill functions.');
-addrule(model, 'phi_collagen = V_T.collagen / (V_T * rho_collagen)', 'repeatedAssignment');
+    'Notes', 'Collagen volume fraction (0-1). Bare-volume normalized; primary input for all ECM Hill functions.');
+addrule(model, ...
+    ['phi_collagen = (V_T.collagen/rho_collagen) / ' ...
+     '(V_T.collagen/rho_collagen + ' ...
+     '((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell' ...
+     '+M_total*vol_Mcell' ...
+     '+V_T.qPSC*vol_qPSCcell+V_T.iCAF*vol_iCAFcell' ...
+     '+V_T.myCAF*vol_myCAFcell+V_T.apCAF*vol_apCAFcell)/Ve_T + V_Tmin)'], ...
+    'repeatedAssignment');
 
 % Death rates
 k_qpsc_death = addparameter(model,'k_qpsc_death',params.k_qpsc_death.Value,'ValueUnits',params.k_qpsc_death.Units, 'Notes', 'Death rate of quiescent PSCs');
@@ -683,35 +699,21 @@ end
 addrule(model,'aPSC_total = V_T.iCAF + V_T.myCAF + V_T.apCAF','repeatedAssignment');
 
 % --- Option A: packing-saturation on cell volume contributions to V_T ---
-% Without saturation, cells and collagen accumulate independently in V_T:
+% Without saturation, cells and collagen accumulated independently in V_T:
 % V_T = V_Tmin + cell_volumes/Ve_T + V_T.collagen/rho_collagen.
-% That additive structure produces nonphysical states where the model fits
-% observed collagen mass but mismatches stromal_fraction (pp_median 0.94 vs
-% obs 0.67) — see notes/calibration/untreated_tension_analysis_2026-04-28.md.
-% The (1 - phi_col_packing) factor on cell terms models cells being squeezed
-% by collagen as it fills the tumor volume. phi_col_packing uses bare
-% volumes (no V_T denominator) to keep V_T's repeatedAssignment rule
-% acyclic; the existing phi_collagen rule (line 158) and downstream Hill
-% functions stay untouched.
-p = addparameter(model, 'phi_col_packing', 0, 'ValueUnits', 'dimensionless', ...
-    'ConstantValue', false);
-set(p, 'Notes', ['Collagen volume fraction normalized against bare ' ...
-    '(non-saturated) component volumes. Decoupled from V_T to avoid ' ...
-    'circular repeatedAssignment; gates cell volume contributions in V_T.']);
-
-addrule(model, ...
-    ['phi_col_packing = (V_T.collagen/rho_collagen) / ' ...
-     '(V_T.collagen/rho_collagen + ' ...
-     '((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell' ...
-     '+M_total*vol_Mcell' ...
-     '+V_T.qPSC*vol_qPSCcell+V_T.iCAF*vol_iCAFcell' ...
-     '+V_T.myCAF*vol_myCAFcell+V_T.apCAF*vol_apCAFcell)/Ve_T + V_Tmin)'], ...
-    'repeatedAssignment');
-
-% Update tumor Volume rule: cell terms gated by (1 - phi_col_packing).
-% Collagen contribution unchanged; V_Tmin floor preserved. This replaces
-% (rather than appends to) the assembled V_T rule from earlier modules so
-% the saturation factor applies to all cell types uniformly.
+% That additive structure produced nonphysical states where the model fit
+% observed collagen mass but mismatched stromal_fraction (pp_median 0.94
+% vs obs 0.67) — see notes/calibration/untreated_tension_analysis_2026-04-28.md.
+% The (1 - phi_collagen) factor on cell terms models cells being squeezed
+% by collagen as it fills the tumor volume. phi_collagen is now defined
+% against bare component volumes (see redefinition above), so V_T's
+% repeatedAssignment rule has no circular dependency, and the bare-volume
+% phi_collagen also stays stable when V_T shrinks — keeping all downstream
+% Hill functions (H_pore_*, H_stiff_*, C_max suppression) at their
+% calibration domain.
+%
+% Replaces (rather than appends to) the assembled V_T rule from earlier
+% modules so the saturation factor applies to all cell types uniformly.
 model_rules = get(model,'Rules');
 volume_rule = model_rules(1);
 set(volume_rule, 'Rule', ...
@@ -720,7 +722,7 @@ set(volume_rule, 'Rule', ...
      '+M_total*vol_Mcell' ...
      '+V_T.qPSC*vol_qPSCcell+V_T.iCAF*vol_iCAFcell' ...
      '+V_T.myCAF*vol_myCAFcell+V_T.apCAF*vol_apCAFcell)*' ...
-     '(1 - phi_col_packing)/Ve_T + ' ...
+     '(1 - phi_collagen)/Ve_T + ' ...
      'V_T.collagen/rho_collagen']);
 
 %% Clean up legacy parameters (if present)

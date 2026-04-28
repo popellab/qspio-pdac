@@ -3196,7 +3196,7 @@
       "name": "phi_collagen",
       "value": 0.12,
       "units": "dimensionless",
-      "description": "Collagen volume fraction (0-1). Primary input for all ECM Hill functions."
+      "description": "Collagen volume fraction (0-1). Bare-volume normalized; primary input for all ECM Hill functions."
     },
     {
       "name": "k_qpsc_death",
@@ -3533,12 +3533,6 @@
       "value": 0,
       "units": "dimensionless",
       "description": "Hill function for antigen-dependent apCAF Treg induction"
-    },
-    {
-      "name": "phi_col_packing",
-      "value": 0,
-      "units": "dimensionless",
-      "description": "Collagen volume fraction normalized against bare (non-saturated) component volumes. Decoupled from V_T to avoid circular repeatedAssignment; gates cell volume contributions in V_T."
     },
     {
       "name": "k_GVAX_clearance",
