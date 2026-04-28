@@ -2029,17 +2029,22 @@ params.collagen_MW.derivedFrom = 'Biochemistry reference (collagen type I ~300 k
 % target framework is the right way to anchor — varying rho_collagen alone
 % breaks the Wolf 2013 d_pore submodel target's phi-input convention.
 %
-% Anchoring path: queued submodel target via Valderrama 1991 (DOI
-% 10.1007/BF02924250), which pairs Sirius-red colorimetric collagen mass
-% (89.1 +/- 11.6 ug/mg protein) with picrosirius polarization area
-% (6.6 +/- 4.0%) on the same n=23 normal pancreas specimens. Submodel
-% target YAML pending — see GitHub #93.
+% Anchored to Valderrama 1991 (DOI 10.1007/BF02924250) Sirius-red
+% colorimetric collagen content in n=11 normal human pancreas:
+% 89.1 +/- 11.6 ug collagen / mg total protein. The submodel target
+% (calibration_targets/submodel_targets/rho_collagen_valderrama1991_PDAC_deriv001.yaml)
+% jointly constrains rho_collagen with phi_col_ref via the algebraic
+% identity (phi_col_ref * rho_collagen) / protein_per_wet_pancreas =
+% c_mass_per_protein. Joint inference with the three phi_col_ref-only
+% targets (Wolf 2013, Rubiano 2018, Grizzi 2019) breaks the product
+% degeneracy and yields individual posteriors on rho_collagen and
+% phi_col_ref.
 %
 % Now in pdac_priors.csv (lognormal median 0.025, sigma 0.3) so the
 % Valderrama submodel target can pull a data-consistent posterior.
 params.rho_collagen.Value = 0.025;
 params.rho_collagen.Units = 'gram/milliliter';
-params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). In-vitro convention from Wolf 2013 / Antoine 2014; pending submodel-target anchor via Valderrama 1991 paired hydroxyproline + picrosirius area.';
+params.rho_collagen.Notes = 'Collagen protein packing density (scaffold-equivalent including void spaces). Anchored by submodel inference against Valderrama 1991 Sirius-red colorimetry (n=11 normal pancreas), jointly with phi_col_ref via three histological targets.';
 % Stiffness-mediated T cell exhaustion rate
 params.k_stiff_CD8_exh.Value = 0.02;
 params.k_stiff_CD8_exh.Units = '1/day';
