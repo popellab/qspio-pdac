@@ -340,15 +340,21 @@ key, and ships in ~5 days instead of D2's ~1-2 weeks.
 **Status (2026-04-27):**
 - ✅ maple `CrossScenarioCalibrationTarget` schema landed (popellab/maple#26)
 - ✅ qsp-hpc-tools loader + composer worker landed (jeliason/qsp-hpc-tools#62)
-- ✅ pdac-build sbi_runner wiring (scalar inputs end-to-end) — branch
-  `feat/cross-scenario-observables`
-- ✅ First canonical target: `tumor_diameter_fold_d90_gvax_vs_untreated`
-  (cross-scenario ratio of two existing within-scenario mechanistic
-  priors)
-- ⏳ Timeseries-input HPC plumbing — composer worker supports timeseries
-  inputs, sbi_runner refuses them at compose time until `run_hpc()`
-  ferries sim_dfs back alongside x. Next sub-task; doesn't block the
-  scalar cohort.
+- ✅ pdac-build sbi_runner wiring (scalar inputs end-to-end) + first
+  canonical target landed (#81). `tumor_diameter_fold_d90_gvax_vs_untreated`
+  composes two existing within-scenario mechanistic priors into a
+  cross-scenario directional rail.
+- ⏳ **#82** — Timeseries-input HPC plumbing. Composer worker supports
+  timeseries; sbi_runner raises `NotImplementedError` at compose time
+  until `run_hpc()` ferries sim_dfs back alongside x. ~1-2 days, mostly
+  qsp-hpc-tools side. Doesn't block the scalar cohort.
+- ⏳ **#83** — C++ simulator parameter-override support. Unblocks the 5
+  perturbation scenarios (tgfb/cxcl12/il10/ecm/ifng blockade) and ~10
+  deferred mechanistic counterfactual targets. ~3-4 days for the
+  override mechanism + ~1-2 days authoring scenarios and cal targets.
+- ⏳ **#84** — Author additional cross-scenario cal targets. Tracking
+  issue with candidate lists across scalar (available today),
+  timeseries (gated on #82), and perturbation (gated on #83) cohorts.
 
 #### 3. Cross-scenario cal target YAMLs
 
