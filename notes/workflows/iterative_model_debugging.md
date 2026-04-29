@@ -56,6 +56,15 @@ cd "$WT" && cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release \
 #     rather than poisoning downstream).
 cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
       "$WT/calibration_targets/submodel_targets/.compare_cache"
+
+# 1c. Copy the per-repo qsp-hpc credentials override. .qsp-hpc/ is
+#     gitignored too. Without this, sbi_runner falls back to the global
+#     ~/.config/qsp-hpc/credentials.yaml which may set cpp.repo_path /
+#     hpc_venv_path / sim pool paths to defaults that don't match this
+#     project (the global default historically pointed at the legacy
+#     ~/SPQSP_PDAC checkout). Symptom: HPC git fast-forward fails on
+#     a wrong-remote / dirty checkout that you've never touched.
+cp -r "$PRIMARY/.qsp-hpc" "$WT/.qsp-hpc"
 ```
 
 Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
@@ -69,6 +78,7 @@ before removing it.
 | `cpp/sim/build/` | **Always per-worktree.** Never symlink to primary. The pool hash folds in binary bytes, so a contaminated primary build silently corrupts pool caches across every worktree that symlinks to it. |
 | `cpp/sim/build/` rebuilds | Only ever rebuild *into the worktree's own* `cpp/sim/build/`. Never run `make refresh-cpp` while a symlink to primary is in place. |
 | `.compare_cache/` | **Snapshot-at-creation, then worktree-owned.** Copy once at worktree creation; updates from the worktree's audit/regen runs accumulate locally. Don't propagate back to primary. Cache is hash-keyed, so stale entries miss safely. |
+| `.qsp-hpc/credentials.yaml` | **Copy at creation.** Gitignored; without it, the runner falls back to the global `~/.config/qsp-hpc/credentials.yaml`. Project-specific overrides (e.g., `cpp.repo_path`) silently disappear and you end up against whatever the global default points at. |
 | `notes/calibration/submodel_priors.yaml` | **Tracked file** — git handles it. Don't hand-copy across worktrees. |
 | `cache/sbi_simulations/` (HPC pool) | Hashed by config; multiple worktrees with the same priors / observable formulas hit the same HPC pool, different content yields different pools automatically. No cross-worktree action needed. |
 
