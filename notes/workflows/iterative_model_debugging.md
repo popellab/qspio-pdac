@@ -277,13 +277,50 @@ What to watch for in the log (once HPC returns):
 3. PRIOR PREDICTIVE CHECK
   Per-observable prior predictive coverage:
     OUTSIDE: <obs>: obs=..., 90%CI=[...]
+
   Joint reachability (prior, sim within target empirical CI95):
-    Least-jointly-reachable targets ...
+    Per-sample count: median=12/22, max=20, p95=15
+    Least-jointly-reachable targets (bottom 10):
+       4.27% (...) stromal_fraction
+      10.71% (...) cd8_density_baseline
+      ...
+
+  Pairwise tension (prior, top 15 by negative phi, both marginals ≥ 5%):
+      phi    P_i    P_j   P_ij  target_i / target_j
+    -0.528  37.6%  59.4%   9.8%  cdc1_density_baseline
+                                    th_exhausted_fraction
 ```
 
-`OUTSIDE` flags + reachability bottoms tell you which targets the change
-affected. Compare to the pre-change baseline log to attribute movement to
-your specific edit.
+**Joint reachability is the primary debugging signal.** Per-observable
+`OUTSIDE` flags only tell you whether the prior median is well-centered;
+the actual structural problem is when the *intersection* of CI95s across
+multiple targets is empty. Read the log in this order:
+
+1. **Per-sample reachability count** (`median=N/M`) — how many of the M
+   targets a typical prior sample satisfies. If median is well below M,
+   no theta in the prior can satisfy all targets simultaneously and
+   the model has structural tension somewhere.
+2. **Bottom-10 least-jointly-reachable targets** — these are the
+   bottlenecks. < 5% reachability means the obs is unreachable under
+   any prior draw → structural fix needed (forward-model bug, missing
+   mechanism, or genuinely incompatible target). 10–30% means the
+   posterior can pull but the prior is poorly placed.
+3. **Pairwise tension table** — the smoking gun for *why* a target is
+   bottom-10. Negative `phi` with `P_ij ≪ P_i × P_j` means the two
+   targets are mutually exclusive under the prior — sims that satisfy
+   one rarely satisfy the other. This is where you discover that
+   `cdc1_density` and `th_exhausted_fraction` are fighting over the
+   same parameters, or that `stromal_fraction` and a CAF-density
+   target can't both be high. Fixing one of the priors / formulas
+   without addressing the conflict won't move joint reachability.
+
+Per `feedback_reachability_not_prior_coverage.md`: prior-PC misses are
+OK if the obs is reachable in the tail (posterior pulls). Real failures
+are obs unreachable + tension with another target — that's the loop you
+want to close.
+
+Compare these three sections to the pre-change baseline log to attribute
+movement to your specific edit.
 
 ---
 
