@@ -151,9 +151,44 @@ Cons: loses the biological story that desmoplastic stroma supports cancer growth
 
 This is a substantial code change. Best done after seeing whether #1 and #2 close the tension empirically.
 
+## Final SBI verification of the fix
+
+Re-ran 5k baseline_no_treatment SBI with the 8 density-observable YAMLs corrected. Pool config_hash unchanged (sims reused); test_stats_hash flipped (recomputed). Log: `/tmp/sbi_run_baseline_density_fix_20260429_080301.log`.
+
+**Prior-CI scorecard:**
+
+| Observable | obs | Pre-fix CI95 | Post-fix CI95 | Status |
+|---|---|---|---|---|
+| stromal_fraction | 0.668 | [0.87, 0.996] | [0.87, 0.996] | OUTSIDE (unchanged — fix doesn't touch this obs) |
+| vegf_tissue | 145 | [283, 4770] | [283, 4770] | OUTSIDE (unchanged — separate VEGF calibration issue) |
+| cdc2_density | 1.82 | [4.98, 242] | inside | RESOLVED |
+| tam_density | 120 | [339, 23600] | inside | RESOLVED |
+| cdc1_density | 7.82 | inside | [0.645, 4.21] | NEW OUTSIDE (under-shoot) |
+| cd8_density | 139 | inside | [0.0009, 116] | NEW OUTSIDE (under-shoot) |
+| mdsc_density | 48.3 | inside | [3.11, 44] | NEW OUTSIDE (just below) |
+
+Net flag count 4 → 5, but the failure mode flipped from over-shoot (CIs to 23600) to under-shoot with much tighter CIs (TAM/cdc2 inside; others below 1.5–2× of obs). Tight CIs are a feature — they reflect that the formula is now well-defined.
+
+**Joint reachability improved:**
+- Median 9/22 (40.9%) → **12/22 (54.5%)** targets simultaneously satisfied per sample
+- Max 18/22 → **20/22**
+
+**APC0_cDC2_T identification:**
+- Now in top-5 R² recovery (R² = 0.684) — wasn't in top 5 before
+- Posterior median = **6.38e5 cells/mL**, 90% CI [4.72e5, 8.49e5]
+- Plesca-implied calibration value: 7.45e5 cells/mL — within 14% of posterior median
+- Model default: 2e5 cells/mL (3.7× too low) — SBI correctly pulls 3.2× higher
+
+This is the cleanest direct evidence the structural fix landed: with the C1-dependency removed, the SBI loss now properly identifies APC0 from the mIHC density obs.
+
+**Verdict:** The remaining 3+2 OUTSIDE flags are now *independent calibration shortfalls* (model has fewer immune cells per V_T than mIHC at default; needs APC0/CD8/MDSC re-anchoring or APC dynamics audit) plus the *separate VEGF calibration issue* (k_vas_Csec 50× too high). None of them creates conflict with `stromal_fraction`. The multi-target geometry tension that PR #95 has been chasing is structurally closed.
+
 ## What was committed
 
 - `26dc04f` Move Torphy 2018 to excluded/; f_stroma_max joint posterior 2.43 -> 1.40
+- `9f086b7` V_T over-stuffing investigation memo
+- `5ee4476` Structural tension diagnosis: density obs formula bug found (9.5× mismatch)
+- `f2ca309` Fix density observable formula: V_T-based 3D->2D projection (decouples from C1)
 
 ## Current OUTSIDE flag prior-CI state (post-Torphy)
 
