@@ -162,7 +162,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ### Posterior predictive coverage
 
-**216/267** observables covered by 95% CI (81%)
+**218/266** observables covered by 95% CI (82%)
 
 ![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
@@ -174,7 +174,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_PSC_to_myCAF` | 1.00 | 0.14 | 0.1118 | **98%** | --- | --- |
 | `k_myCAF_prolif` | 1.00 | 0.21 | 0.7714 | **95%** | 4243 | 1.000 |
 | `k_CCL5_sec_iCAF` | 1.20 | 0.27 | 5.579e-10 | **95%** | 4865 | 1.000 |
-| `k_C1_growth` | 0.70 | 0.17 | 0.1108 | **94%** | 4977 | 1.000 |
 | `n_CD8_clones` | 1.00 | 0.25 | 14.22 | **94%** | 2771 | 1.001 |
 | `N_IL2_CD8` | 0.50 | 0.16 | 5.98 | **90%** | 2657 | 1.000 |
 | `APC0_cDC2_T` | 0.70 | 0.24 | 5.539e+05 | **88%** | 1623 | 1.000 |
@@ -205,6 +204,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 | `k_M1_phago` | 0.70 | 0.44 | 0.4691 | **60%** | 8165 | 1.000 |
 | `Ve_T` | 0.50 | 0.32 | 0.3713 | **60%** | 2674 | 1.000 |
 | `k_M2_pol` | 1.00 | 0.64 | 0.2333 | **59%** | 7565 | 1.000 |
+| `k_C1_growth` | 0.70 | 0.45 | 0.008104 | **58%** | 2687 | 1.001 |
 | `d_pore_ref` | 0.50 | 0.32 | 5.595 | **58%** | 11643 | 1.000 |
 | `k_IL10_sec` | 1.00 | 0.65 | 1.158e-11 | **58%** | 2469 | 1.000 |
 | `k_col_myCAF_sec` | 1.00 | 0.65 | 1.187e-08 | **57%** | 4821 | 1.001 |
@@ -298,7 +298,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ## Component diagnostics
 
-**83 components** (79 NUTS, 4 NPE) — **24 total divergences** — **216/267** PPC observables covered
+**83 components** (79 NUTS, 4 NPE) — **24 total divergences** — **218/266** PPC observables covered
 
 ### Components with issues
 
@@ -324,7 +324,6 @@ These have submodel targets but the data barely moved the prior. The target may 
 | 3 | 0 | 3/4 | `k_CAF_const`, `k_CAF_encounter`, `psc_frac_scale` |
 | 2 | 0 | 0/3 | `F_inf`, `k_Th_to_Treg` |
 | 3 | 0 | 1/3 | `f_M2_eff`, `k_MMP_M2`, `k_col_deg` |
-| 2 | 0 | 0/3 | `k_C1_growth`, `k_death_2d_culture` |
 | 1 | 0 | 0/1 | `k_cell_clear` |
 | 4 | 0 | 4/6 | `CXCL8_fold_max`, `IL1_50`, `IL6_fold_max`, `n_IL1` |
 | 9 | 0 | 4/5 | `CXCL12_secretion_rates__base`, `k_CXCL12_deg`, `k_CXCL12_sec_cancer`, `k_CXCL12_sec_cancer__z`, `k_CXCL12_sec_iCAF`, `k_CXCL12_sec_iCAF__z`, +3 more |
@@ -413,9 +412,9 @@ SBC failures:
 | `k_iCAF_to_myCAF` | miscalibrated | 3.23e-06 |
 | `k_myCAF_prolif` | miscalibrated | 3.67e-05 |
 
-### Healthy components (51)
+### Healthy components (52)
 
-51 components with 0 divergences, full PPC coverage, and passing SBC.
+52 components with 0 divergences, full PPC coverage, and passing SBC.
 
 ---
 
@@ -466,7 +465,7 @@ Of **113 PRCC-significant** parameters, **92** have targets (81%).
 | `k_APC_mature_ID` | rate | 1 |  | #205 |
 | `k_APC_mig` | rate | 1 |  | #58 |
 | `k_C1_death` | death | 1 |  | #36 |
-| `k_C1_growth` | rate | 3 |  | #3 |
+| `k_C1_growth` | rate | 2 |  | #3 |
 | `k_CAF_const` | rate | 1 |  | #82 |
 | `k_CAF_encounter` | rate | 1 |  | #78 |
 | `k_CCL2_sec` | secretion | 1 |  | #114 |
@@ -580,7 +579,7 @@ Values used for the same parameter across QSPIO cancer models (TNBC, CRC, UM, NS
 | `Ve_T` |  | 0.37 | 0.37 | 0.37 | 0.75 | 1 | 0.017-0.529 | **0.3713** | dimensionless |
 | `initial_tumour_diameter` |  | 2.5 | 2 | 1.1 | 2.64 | 5 | 1.43-3.03 9 | 3 | centimeter |
 | `k_ArgI_sec` |  | 0.014 | 0.014 | 0.014 | 0.014 | 0.014 | 0.014 | 1.1e-10 | (mU*microliter)/cell/day |
-| `k_C1_growth` |  | 0.0075 (Gompertzia | 0.005 (Logistic) | 0.002 (Logistic) | 0.013 | 0.012 | 0.0066 3 | **0.1108** | 1/day |
+| `k_C1_growth` |  | 0.0075 (Gompertzia | 0.005 (Logistic) | 0.002 (Logistic) | 0.013 | 0.012 | 0.0066 3 | **0.008104** | 1/day |
 | `k_CAF_const` | `k_fib_const` | --- | --- | --- | --- | 2000000 | --- | **2.712e+05** | cell/milliliter |
 | `k_CAF_encounter` | `k_fib_rec` | --- | --- | --- | --- | 1000000 | --- | **1.018e+06** | cell/(milliliter*day) |
 | `k_CCL2_sec` |  | 1.7e-12 | 1.5e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | **1.287e-10** | nanomole/cell/day |
