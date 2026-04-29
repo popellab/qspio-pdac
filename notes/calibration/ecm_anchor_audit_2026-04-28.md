@@ -39,9 +39,13 @@ Forward-model self-consistency on Valderrama observable: predicted c_mass = phi 
 - `cross_model_parameters.csv` "0.017–0.529 PDAC" range has no traceable primary source.
 - PMID 22547351 (Finley 2012) is verified to NOT be a Ve_T primary source.
 
+### Follow-on investigation (next audit step)
+
+Post-anchor SBI showed `stromal_fraction` still OUTSIDE Bengtsson CI; diagnosed as CAF:cancer carrying-cap parameters (`f_stroma_max`, `k_stroma_support`), not the V_T volume rule. Continued in `caf_cancer_coupling_2026-04-28.md` (joint posterior pulls `f_stroma_max` 5.0 → 2.43; full-model SBI multi-observable tradeoffs prevent reaching the single-observable Bengtsson optimum).
+
 ---
 
-# ECM anchor audit: re-anchoring (Ve_T, rho_collagen, phi_col_ref) jointly with downstream Hill EC50s
+# ECM anchor audit: re-anchoring (Ve_T, rho_collagen, phi_col_ref) jointly with downstream Hill EC50s — 2026-04-28
 
 ## TL;DR
 
