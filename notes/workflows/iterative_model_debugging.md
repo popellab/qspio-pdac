@@ -134,16 +134,21 @@ quantity used during evolve will trip a mismatch. Without `--params-hash`
 the cache is reused silently — only valid if your sweep knob is a
 post-evolve parameter.
 
-### Multi-sim local smoke via Python (only for schema validation)
+### Schema validation: just run the test suite
+
+After calibration target / submodel target YAML edits, the schema is checked
+by the existing pytest suite — no need for a separate smoke script.
 
 ```bash
-.venv/bin/python scripts/test_local_simulation.py
+# Schema validation (Pydantic model_validate against model_structure.json):
+.venv/bin/pytest tests/scenarios/test_calibration_targets.py
+
+# Quick scope to one target while iterating:
+.venv/bin/pytest tests/scenarios/test_calibration_targets.py -k "<target_stem>"
 ```
 
-Different purpose: 3 sims via MATLAB, all observables per sim, NaN flags.
-Useful right after schema changes to verify the test-stat pipeline parses
-the new YAMLs. Not for parameter-sensitivity probes — use the binary
-directly for those.
+Use the qsp_sim binary trace pattern above for everything else (parameter
+sensitivity, sanity checks, post-edit forward-sim verification).
 
 ---
 
