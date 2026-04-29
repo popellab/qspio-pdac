@@ -249,6 +249,13 @@ in the log:
 - **`--cache-processed-tensors`** — caches post-step-2 tensors so reruns
   with the same theta pool skip ~3-4 min of sim rehydration. Incompatible
   with `--run-posterior-predictive`.
+- **Restriction classifier is on by default** — the theta pool is
+  rejection-sampled against `tests/fixtures/restriction_classifier/`
+  (the committed structural-validity classifier). Don't disable this
+  unless you have a reason; the unrestricted pool produces a high NaN
+  rate. Override with `--restriction-classifier-dir <other-dir>` if
+  you've trained a new classifier (via `workflows/restrict_prior_train.py`),
+  or pass `--no-restriction-classifier` to opt out for a sanity check.
 
 Niche flags (off by default; reach for when you need them):
 
@@ -256,8 +263,6 @@ Niche flags (off by default; reach for when you need them):
   PRCC tiers (top 30 / top 70 / all 112 significant). Default uses all 194.
 - `--hidden-features H` / `--num-transforms T` / `--num-bins B` — NSF
   architecture knobs for capacity sweeps.
-- `--restriction-classifier-dir <dir>` / `--no-restriction-classifier` —
-  rejection-sample the prior pool against a trained classifier.
 - `--pretrained-dir <dir>` `--sample-on-delta` `--stage-artifacts-only` —
   Delta-GPU offload pieces; not part of local debugging.
 
