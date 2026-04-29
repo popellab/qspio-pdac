@@ -327,8 +327,20 @@ movement to your specific edit.
 ## Pitfalls / things we keep re-learning
 
 - **Don't tune priors to match data.** See `feedback_no_prior_tuning.md`.
-  Wrong priors → widen σ or fix the forward model. Don't shift μ to
-  observed values.
+  When the model can't match a target, the legitimate responses are:
+  1. **Add a submodel/calibration target** that directly constrains the
+     parameter(s) the offending observable is sensitive to (so the prior
+     gets pulled by independent literature, not the target you can't fit).
+  2. **Fix or exclude an existing target** that's pointing the wrong way —
+     wrong-indication source, wrong forward model, wrong unit conversion,
+     misread snippet. Move it to `excluded/` with a README note.
+  3. **Fix the QSP model** — forward-model bug, missing mechanism, or
+     a structural assumption that breaks under this scenario.
+  4. **Widen σ on the prior** if the literature genuinely allows the
+     range and the current σ is too tight.
+  What's *not* on this list: shifting μ to observed values. That replaces
+  Bayesian update with hand-fitting and silently locks in whatever bias
+  the target had.
 - **Reachability ≠ prior PC.** Per `feedback_reachability_not_prior_coverage.md`,
   prior-PC misses are OK if reachable in the tail. Real failures are when
   observed data is unreachable under any prior draw.
