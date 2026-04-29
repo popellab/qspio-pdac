@@ -207,7 +207,7 @@ cd "$WT"
 TS=$(date +%Y%m%d_%H%M%S)
 LABEL=<short-label>
 
-nohup "$PRIMARY/.venv/bin/python" workflows/sbi_workflow.py \
+nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
   --scenarios baseline_no_treatment \
   --cpp-branch "$NAME" \
   > /tmp/sbi_run_${LABEL}_${TS}.log 2>&1 &
@@ -215,6 +215,11 @@ nohup "$PRIMARY/.venv/bin/python" workflows/sbi_workflow.py \
 echo "PID=$!"
 echo "Log: /tmp/sbi_run_${LABEL}_${TS}.log"
 ```
+
+Use `python -m workflows.sbi_runner`, not `workflows/sbi_workflow.py`. The
+latter is a thin backward-compat entry; `sbi_runner` is the canonical module
+and exposes the full CLI (sweep flags like `--seed`, `--hidden-features`,
+`--num-total-simulations`, etc.).
 
 Notes:
 
