@@ -56,42 +56,94 @@ before removing it.
 ## 2. Trace a single qsp-sim run with adjusted params
 
 Per `feedback_trace_before_proposing_fix.md`: run a forward sim before proposing
-a parameter shift on analytical reasoning alone. Two paths:
+a parameter shift on analytical reasoning alone. The simplest path is to invoke
+the `qsp_sim` binary directly with hand-edited param XMLs — no Python wrapping.
 
-### Multi-sim local smoke (existing, MATLAB-based)
+```text
+Usage: qsp_sim --param <xml> [--csv-out <path>]
+               [--scenario <scenario.yaml> --drug-metadata <drug_meta.yaml>]
+               [--evolve-to-diagnosis <healthy_state.yaml>]
+               [--t-end-days N] [--dt-days N]
+               [--dump-state <path> | --initial-state <path>]
+               [--params-hash <hex>]
+```
+
+### Pattern: parameter sweep over a single knob
+
+```bash
+TRACE=/tmp/<label>_trace
+PRIMARY=/Users/joeleliason/Projects/pdac-build
+mkdir -p "$TRACE"
+
+# 1. Start from the canonical template (used by the SBI runner).
+cp "$PRIMARY/resources/cpp/param_all.xml" "$TRACE/param_default.xml"
+
+# 2. Make per-value copies, edit the knob inline.
+for v in 0.025 0.050 0.075; do
+  cp "$TRACE/param_default.xml" "$TRACE/param_${v}.xml"
+  # XML edit — sed for one tag, or Python/xmllint for anything structural.
+  python3 - <<PY
+import re, pathlib
+p = pathlib.Path("$TRACE/param_${v}.xml")
+p.write_text(re.sub(r"<k_myCAF_prolif>.*?</k_myCAF_prolif>",
+                    f"<k_myCAF_prolif>$v</k_myCAF_prolif>", p.read_text()))
+PY
+done
+
+# 3. Run each (baseline scenario evolves to diagnosis first).
+for v in 0.025 0.050 0.075; do
+  "$PRIMARY/cpp/sim/build/qsp_sim" \
+    --param         "$TRACE/param_${v}.xml" \
+    --scenario      "$PRIMARY/scenarios/baseline_no_treatment.yaml" \
+    --drug-metadata "$PRIMARY/resources/cpp/drug_metadata.yaml" \
+    --evolve-to-diagnosis "$PRIMARY/resources/cpp/healthy_state.yaml" \
+    --csv-out       "$TRACE/out_${v}.csv" \
+    --t-end-days    1.0 --dt-days 0.5
+done
+```
+
+Output is a CSV with one column per species; load in pandas and compute the
+observable of interest. For repeated probes (e.g., k_myCAF_prolif sweep,
+fs/ks combo grid), keep the trace XMLs around — you can re-run them after
+forward-model edits to verify the candidate change actually closes the gap.
+
+### Faster iteration: cache the post-evolve state
+
+The baseline scenario spends most of its wall-clock evolving to diagnosis.
+If you only care about the post-diagnosis dynamics, cache the evolve once
+and re-use it across param sweeps:
+
+```bash
+"$PRIMARY/cpp/sim/build/qsp_sim" \
+  --param "$TRACE/param_default.xml" \
+  --evolve-to-diagnosis "$PRIMARY/resources/cpp/healthy_state.yaml" \
+  --dump-state "$TRACE/diagnosis_state.qsth"
+
+# Subsequent sweeps reuse the cached state.
+"$PRIMARY/cpp/sim/build/qsp_sim" \
+  --param "$TRACE/param_${v}.xml" \
+  --scenario "$PRIMARY/scenarios/baseline_no_treatment.yaml" \
+  --drug-metadata "$PRIMARY/resources/cpp/drug_metadata.yaml" \
+  --initial-state "$TRACE/diagnosis_state.qsth" \
+  --csv-out "$TRACE/out_${v}.csv"
+```
+
+The `--params-hash` flag stores a hex hash of the params at dump time and
+verifies it on `--initial-state`, so swapping in a param XML that changes a
+quantity used during evolve will trip a mismatch. Without `--params-hash`
+the cache is reused silently — only valid if your sweep knob is a
+post-evolve parameter.
+
+### Multi-sim local smoke via Python (only for schema validation)
 
 ```bash
 .venv/bin/python scripts/test_local_simulation.py
 ```
 
-Runs 3 sims locally via MATLAB, prints all observables per sim, and flags NaNs.
-Good for verifying that the test-stat pipeline is wired up after schema changes.
-
-### C++ trace with custom theta
-
-For targeted parameter probes, write a 5-line script that builds a `CppSimulator`,
-sets a single theta vector with the adjustments you want to study, and calls
-`run_local_simulation(n_sims=1)`. Pattern (from `workflows/local_test.py`):
-
-```python
-from pathlib import Path
-from qsp_hpc import QSPSimulator  # or CppSimulator depending on backend
-
-sim = QSPSimulator(
-    priors_csv='parameters/pdac_priors.csv',
-    calibration_targets='calibration_targets/baseline_no_treatment',
-    model_structure_file='model_structure.json',
-    scenario='baseline_no_treatment',
-    project_root=Path('.').resolve(),
-    verbose=True,
-    seed=42,
-)
-params, test_stats = sim.run_local_simulation(n_sims=1, seed=42)
-```
-
-To override a parameter, edit `parameters/pdac_priors.csv` (or pass an explicit
-theta) before running. Drop XML traces under `/tmp/<label>_trace/` for later
-re-runs of the same probe (see `Trace XMLs` mentioned in handoffs).
+Different purpose: 3 sims via MATLAB, all observables per sim, NaN flags.
+Useful right after schema changes to verify the test-stat pipeline parses
+the new YAMLs. Not for parameter-sensitivity probes — use the binary
+directly for those.
 
 ---
 
