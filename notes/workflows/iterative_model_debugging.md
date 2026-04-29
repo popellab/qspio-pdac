@@ -65,6 +65,23 @@ cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
 #     ~/SPQSP_PDAC checkout). Symptom: HPC git fast-forward fails on
 #     a wrong-remote / dirty checkout that you've never touched.
 cp -r "$PRIMARY/.qsp-hpc" "$WT/.qsp-hpc"
+
+# 1d. Symlink the Python venv. .venv/ is gitignored; without it,
+#     Makefile targets and helper scripts that hard-code `.venv/bin/<tool>`
+#     paths (qsp-codegen, qsp-refresh-param-xml, pytest) fail with
+#     "No such file or directory" half a workflow in. The venv contains
+#     tool installations and editable installs of sibling repos
+#     (qsp-inference, qsp-hpc-tools, maple) — all with absolute-path
+#     shebangs, so symlink is safe across worktrees. Unlike cpp/sim/build/,
+#     no pool-hash implications.
+ln -s "$PRIMARY/.venv" "$WT/.venv"
+#     Alternative: per-worktree venv via uv (~15-30s with cached wheels)
+#     when the branch needs different sibling-repo source than primary
+#     and you don't want to disturb primary's editable installs:
+#         cd "$WT" && uv venv && uv pip install -r requirements.txt \
+#           && uv pip install -e ../qsp-inference -e ../qsp-hpc-tools -e ../maple
+#     For most debugging — short-lived worktrees, shared sibling-repo
+#     sources — symlink is faster, less ceremony, and lower drift risk.
 ```
 
 Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
@@ -79,6 +96,7 @@ before removing it.
 | `cpp/sim/build/` rebuilds | Only ever rebuild *into the worktree's own* `cpp/sim/build/`. Never run `make refresh-cpp` while a symlink to primary is in place. |
 | `.compare_cache/` | **Snapshot-at-creation, then worktree-owned.** Copy once at worktree creation; updates from the worktree's audit/regen runs accumulate locally. Don't propagate back to primary. Cache is hash-keyed, so stale entries miss safely. |
 | `.qsp-hpc/credentials.yaml` | **Copy at creation.** Gitignored; without it, the runner falls back to the global `~/.config/qsp-hpc/credentials.yaml`. Project-specific overrides (e.g., `cpp.repo_path`) silently disappear and you end up against whatever the global default points at. |
+| `.venv/` | **Symlink at creation.** Gitignored; many Makefile targets and helper scripts hard-code `.venv/bin/<tool>` paths (qsp-codegen, qsp-refresh-param-xml, pytest, etc.). Symlink is safe — the venv contains tool installations with absolute-path shebangs, no pool-hash implications. Save the user from `make: .venv/bin/qsp-codegen: No such file or directory` half a workflow in. |
 | `notes/calibration/submodel_priors.yaml` | **Tracked file** — git handles it. Don't hand-copy across worktrees. |
 | `cache/sbi_simulations/` (HPC pool) | Hashed by config; multiple worktrees with the same priors / observable formulas hit the same HPC pool, different content yields different pools automatically. No cross-worktree action needed. |
 
