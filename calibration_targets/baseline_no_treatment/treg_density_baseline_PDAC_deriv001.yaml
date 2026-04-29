@@ -16,7 +16,8 @@ observable:
         treg = species_dict['V_T.Treg']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
-        density = treg / V_T * thickness
+        cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
+        density = treg / V_T * (thickness + cell_diameter)
         return density.to('cell / millimeter**2')
   units: cell / millimeter**2
   species:
@@ -31,6 +32,15 @@ observable:
       Set to 4 micrometer to match the Plesca2022 submodel target convention used for APC0 calibration.
     source_type: reference_db
     reference_db_name: ffpe_section_thickness
+    reference_db_names: null
+    source_tag: null
+  - name: cell_diameter_um
+    value: 7.0
+    units: micrometer
+    biological_basis: |
+      Resting T lymphocyte diameter ~7 micrometer (Bufi 2015). Used as Abercrombie overcounting term `d` in the 2D->3D projection: counted_cells/mm^2 = (cells/V_T) * (t + d).
+    source_type: reference_db
+    reference_db_name: t_cell_diameter
     reference_db_names: null
     source_tag: null
   inputs: []

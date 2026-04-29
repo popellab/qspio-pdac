@@ -89,6 +89,19 @@ inputs:
   source_ref: Plesca2022
   source_location: Not taken from the paper; mathematical constant for lognormal mean-bias
     correction
+- name: dc_diameter
+  value: 13.0
+  units: micrometer
+  input_type: reference_value
+  rationale: "Mature myeloid dendritic cell diameter (~12-15 micrometer; midpoint
+    13). Used as the Abercrombie overcounting term `d` in the 2D->3D projection:
+    counted_cells/mm^2 = (cells/V_T) * (t + d). Plesca2022 explicitly did not apply
+    Abercrombie or optical-disector correction to the raw mIHC counts, so the forward
+    model must add the (t + d) inflation to map the volumetric APC0_cDC2_T to the
+    reported uncorrected surface density."
+  source_ref: Plesca2022
+  source_location: Standard cell-biology reference (mature DC diameter); applied
+    here because Plesca2022 reports raw mIHC counts without overcounting correction.
 calibration:
   parameters:
   - name: APC0_cDC2_T
@@ -106,21 +119,25 @@ calibration:
       for dendritic cells, which are assumed to experience minimal pore-size exclusion
       (H_pore_APC approximately 0 in baseline PDAC), the tumor cDC2 density equals
       APC0_cDC2_T. The algebraic forward model maps this volumetric density to the
-      experimentally measured surface density by simple geometric projection through
-      the FFPE section thickness, preserving the mechanistic interpretation of APC0_cDC2_T
-      as a homeostatic tumor cDC2 density.
+      experimentally measured surface density by Abercrombie-corrected geometric
+      projection, accounting for FFPE-section overcounting of cells whose diameter
+      exceeds the section thickness (cells_per_mm^2 = APC0_cDC2_T * (t + d)). This
+      preserves the mechanistic interpretation of APC0_cDC2_T as a homeostatic tumor
+      cDC2 density and is consistent with the APC0_cDC1_T target convention.
     type: algebraic
-    formula: Observed mean cDC2 surface density in whole tumor area (cells/mm^2) equals
-      the volumetric cDC2 density APC0_cDC2_T (cells/mL) multiplied by the FFPE section
-      thickness and converted from cm^2 to mm^2.
-    code: "def compute(params, inputs):\n    import numpy as np\n    # Homeostatic\
-      \ tumor cDC2 density in the QSP model (cells per mL == cells per cm^3)\n   \
-      \ rho_cdc2 = params['APC0_cDC2_T']\n    # Mean FFPE section thickness in micrometers\
-      \ from Plesca2022\n    t_um = inputs['section_thickness_um_mean']\n    # Convert\
-      \ thickness to centimeters: 1 micrometer = 1e-4 cm\n    t_cm = t_um * 1e-4\n\
-      \    # Predicted 2D density in cells/mm^2: n_2D = rho_3D * thickness_cm / 100\
-      \ (since 1 cm^2 = 100 mm^2)\n    density_mm2 = rho_cdc2 * t_cm / 100.0\n   \
-      \ return density_mm2\n"
+    formula: 'predicted_cells_per_mm2 = APC0_cDC2_T * (t + d) / 1e6, where t is the
+      FFPE section thickness (micrometer) and d is the cDC2 cell diameter (micrometer).
+      The (t + d) factor combines the section volume (t / 1e6 mL per mm^2) with the
+      Abercrombie overcounting correction ((t + d) / t), simplifying to (t + d) / 1e6.
+      Matches the APC0_cDC1_T submodel target convention.'
+    code: "def compute(params, inputs):\n    # Homeostatic tumor cDC2 density in the\
+      \ QSP model (cells per mL == cells per cm^3)\n    rho_cdc2 = params['APC0_cDC2_T']\n\
+      \    # Mean FFPE section thickness (micrometer) and DC diameter (micrometer)\n\
+      \    t_um = inputs['section_thickness_um_mean']\n    d_um = inputs['dc_diameter']\n\
+      \    # Abercrombie-corrected 2D->3D projection: counted_cells/mm^2 =\n    #\
+      \ (cells/V_T) * (t + d), with t and d in micrometer the per-mm^2 prefactor is\n\
+      \    # 1/1e6 (since 1 mm^2 * 1 micrometer = 1e-6 cm^3 and rho is in cells/cm^3).\n\
+      \    density_mm2 = rho_cdc2 * (t_um + d_um) / 1e6\n    return density_mm2\n"
   error_model:
   - name: cDC2_WTA_density_Plesca2022
     units: cell / millimeter ** 2
@@ -173,6 +190,10 @@ key_assumptions:
 - "Thin FFPE sections have a uniform effective thickness that can be approximated\
   \ by the midpoint (4 micrometers) of the reported 3\u20135 micrometer range for\
   \ purposes of 2D-to-3D geometric conversion."
+- "Plesca2022 reports raw mIHC counts without Abercrombie or optical-disector correction;\
+  \ the forward model therefore inflates the volumetric density by (t + d) where d\
+  \ is the dendritic cell diameter (~13 micrometer), matching the APC0_cDC1_T submodel\
+  \ target convention."
 - Dendritic cells are sufficiently deformable that pore-size-based exclusion in PDAC
   (H_pore_APC) is modest at baseline; thus, the effective steady-state tumor cDC2
   density approximates APC0_cDC2_T without needing an explicit correction for stromal
