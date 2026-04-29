@@ -4,12 +4,13 @@ Reference for the recurring touchpoints we hit when adjusting parameters,
 forward models, or calibration targets. Edit freely — this is the canonical
 checklist linked from auto-memory.
 
-The four touchpoints, in the order you usually need them:
+The five touchpoints, in the order you usually need them:
 
 1. [Spin up a debugging worktree](#1-spin-up-a-debugging-worktree)
-2. [Trace a single qsp-sim run with adjusted params](#2-trace-a-single-qsp-sim-run-with-adjusted-params)
-3. [Refresh `submodel_priors.yaml` (full audit vs. priors-only)](#3-refresh-submodel_priorsyaml)
-4. [Kick off an SBI verification run from the worktree](#4-kick-off-an-sbi-verification-run-from-the-worktree)
+2. [Rebuild the C++ binary via the Makefile](#2-rebuild-the-c-binary-via-the-makefile)
+3. [Trace a single qsp-sim run with adjusted params](#3-trace-a-single-qsp-sim-run-with-adjusted-params)
+4. [Refresh `submodel_priors.yaml`](#4-refresh-submodel_priorsyaml)
+5. [Kick off an SBI verification run from the worktree](#5-kick-off-an-sbi-verification-run-from-the-worktree)
 
 ---
 
@@ -37,8 +38,8 @@ git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
 #         disagree with what HPC builds from --cpp-branch.
 #     Default (cpp/ unchanged):
 ln -s "$PRIMARY/cpp/sim/build" "$WT/cpp/sim/build"
-#     If cpp/ changed, build instead:
-#         cd "$WT/cpp/sim" && mkdir -p build && cd build && cmake .. && make
+#     If cpp/ changed, skip the symlink and run `make refresh-cpp` from
+#     the worktree (see Section 2) so the build dir is worktree-local.
 
 # 1b. Copy the audit cache so submodel-priors regen is fast and doesn't
 #     re-run every component on the next audit. .compare_cache/ is gitignored,
@@ -53,7 +54,43 @@ before removing it.
 
 ---
 
-## 2. Trace a single qsp-sim run with adjusted params
+## 2. Rebuild the C++ binary via the Makefile
+
+When you've changed something that affects the simulator, use the Makefile —
+don't hand-roll cmake invocations. `make help` lists the menu; the relevant
+targets here:
+
+| Target | When to run |
+| --- | --- |
+| `make refresh-cpp` | After editing `parameters/parameters_PDAC.m`, `core/modules/*.m`, or `scripts/immune_oncology_model_PDAC.m`. Regenerates SBML (MATLAB), runs codegen into `cpp/qsp/ode/`, refreshes `resources/cpp/param_all.xml`, and incrementally rebuilds `cpp/sim/build/qsp_sim`. **Requires MATLAB.** |
+| `cmake --build cpp/sim/build --target qsp_sim -j4` | After editing only `cpp/qsp/*` or `cpp/sim/*` source directly (no MATLAB module touched). Skip the SBML/codegen path entirely. |
+| `make check-cpp-sync` | Quick sanity: priors CSV ↔ param XML ↔ species_units.json all reference the same parameter set. Run after `refresh-cpp` or any param-rename PR. |
+| `make hpc-status` | Show which qsp-projects branch HPC is configured to pull, flag drift. Worth running before `--cpp-branch <feature>` SBI invocations to catch credential staleness. |
+| `make refresh-all` | Full sweep: model_structure → audit → tests → submodel sync → cal targets → cpp build → sync checks → hpc status. **Heavy** — use before opening a PR that changes priors, modules, or C++; not in the inner debug loop. |
+| `make parity` | 365-day MATLAB ↔ C++ trajectory parity test. Slow, MATLAB-dependent; run after a `refresh-cpp` that changed equations. |
+
+Notes:
+
+- **Don't manually `rm -rf` the build directory.** `refresh-cpp` is incremental
+  (`cmake --build` only rebuilds changed targets) and a clean from scratch
+  costs minutes. Per `feedback_cpp_local_binary_invalidates_hpc_cache.md`,
+  rebuilding `qsp_sim` orphans every pool whose hash folded in the old
+  binary bytes — treat clean rebuilds as a real cache invalidation, not a
+  reflex.
+- **In a worktree where `cpp/sim/build` is symlinked to the primary** (per
+  Section 1a), running `refresh-cpp` from the worktree will rebuild *into the
+  primary's build dir* via the symlink. That's usually fine because the
+  worktree shares the cpp/ source with main. If your branch *does* touch
+  cpp/, undo the symlink first (`rm cpp/sim/build`) and let `refresh-cpp`
+  create a worktree-local build dir.
+- `make audit` and `make refresh-submodel-priors` exist in the Makefile but
+  are user-facing. Don't reach for them from agent debugging loops — use
+  `scripts/regen_submodel_priors.py [--invalidate PARAM ...]` instead
+  (Section 4).
+
+---
+
+## 3. Trace a single qsp-sim run with adjusted params
 
 Per `feedback_trace_before_proposing_fix.md`: run a forward sim before proposing
 a parameter shift on analytical reasoning alone. The simplest path is to invoke
@@ -152,7 +189,7 @@ sensitivity, sanity checks, post-edit forward-sim verification).
 
 ---
 
-## 3. Refresh `submodel_priors.yaml`
+## 4. Refresh `submodel_priors.yaml`
 
 ### `scripts/regen_submodel_priors.py` — canonical debugging entry
 
@@ -198,7 +235,7 @@ producing it would just spend wall-clock without changing anything actionable.
 
 ---
 
-## 4. Kick off an SBI verification run from the worktree
+## 5. Kick off an SBI verification run from the worktree
 
 After model/calibration edits, the standard 5k baseline prior-PC run.
 
