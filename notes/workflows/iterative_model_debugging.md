@@ -212,8 +212,6 @@ nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
   --cpp-branch "$NAME" \
   --with-submodel-sync \
   --num-total-simulations 5000 \
-  --seed 2025 \
-  --cache-processed-tensors \
   > /tmp/sbi_run_${LABEL}_${TS}.log 2>&1 &
 
 echo "PID=$!"
@@ -244,11 +242,6 @@ in the log:
 - **`--num-total-simulations N`** — default 5000. Set lower (e.g. 500)
   for fast smoke checks of the pipeline / new observable formulas; full
   prior-PC verification needs the full 5k.
-- **`--seed N`** — default 2025. Override to spawn parallel runs without
-  pool collision.
-- **`--cache-processed-tensors`** — caches post-step-2 tensors so reruns
-  with the same theta pool skip ~3-4 min of sim rehydration. Incompatible
-  with `--run-posterior-predictive`.
 - **Restriction classifier is on by default** — the theta pool is
   rejection-sampled against `tests/fixtures/restriction_classifier/`
   (the committed structural-validity classifier). Don't disable this
@@ -257,14 +250,10 @@ in the log:
   you've trained a new classifier (via `workflows/restrict_prior_train.py`),
   or pass `--no-restriction-classifier` to opt out for a sanity check.
 
-Niche flags (off by default; reach for when you need them):
-
-- `--prcc-tier {1,2,3}` / `--no-prcc-tier` — restrict NPE training to
-  PRCC tiers (top 30 / top 70 / all 112 significant). Default uses all 194.
-- `--hidden-features H` / `--num-transforms T` / `--num-bins B` — NSF
-  architecture knobs for capacity sweeps.
-- `--pretrained-dir <dir>` `--sample-on-delta` `--stage-artifacts-only` —
-  Delta-GPU offload pieces; not part of local debugging.
+Other flags exist (`--seed`, `--cache-processed-tensors`, `--prcc-tier`,
+NSF architecture knobs, `--pretrained-dir` / `--sample-on-delta` for Delta
+offload) but aren't part of the day-to-day debugging loop. See
+`python -m workflows.sbi_runner --help` if you need them.
 
 Notes:
 
