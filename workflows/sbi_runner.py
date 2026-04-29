@@ -739,6 +739,27 @@ def run_inference(cfg: RunConfig) -> dict:
                 verbose=True,
             )
 
+        # Param-order invariant: simulator.param_names, prior_param_names,
+        # and priors_df['name'] must agree (all read the same priors CSV in
+        # row order). A divergence here scrambles every NPE training column
+        # against its label silently — guard the run before sbatch gets
+        # involved. Cheap (just list equality), runs once per workflow.
+        _csv_names = list(pd.read_csv(PRIORS_CSV)['name'])
+        for _scen, _sim in sims.items():
+            if list(_sim.param_names) != _csv_names:
+                raise RuntimeError(
+                    f"param_names order mismatch: sims['{_scen}'].param_names "
+                    f"diverges from {PRIORS_CSV} row order. Likely cause: "
+                    f"simulator and runner reading different priors files."
+                )
+        if list(prior_param_names) != _csv_names:
+            raise RuntimeError(
+                f"param_names order mismatch: prior_param_names diverges from "
+                f"{PRIORS_CSV} row order. Likely cause: composite-prior loader "
+                f"received a different CSV than the simulator did."
+            )
+        del _csv_names
+
         # Phase 2: HPC fan-out. First scenario synchronous to populate the
         # evolve-to-diagnosis cache (~95% of per-sim cost; shared across
         # scenarios for the same theta via evolve_cache_root), then
