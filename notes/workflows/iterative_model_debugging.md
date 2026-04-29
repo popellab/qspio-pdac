@@ -27,23 +27,33 @@ WT=/Users/joeleliason/Projects/pdac-build-<short-label>
 
 git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
 
-# 1a. Make the local C++ binary available. build/ is gitignored and not
-#     copied by `git worktree add`, so the worktree starts without one.
-#     Two cases:
-#       - If your branch does NOT touch cpp/: symlink to the primary's build.
-#         (Verify with: diff -rq "$PRIMARY/cpp/" "$WT/cpp/" | grep -v '^Only.*build$')
-#       - If your branch DOES touch cpp/: build the worktree's own binary,
-#         do NOT symlink — the symlink would silently use a stale binary
-#         from main and the pool hash (which folds in binary bytes) would
-#         disagree with what HPC builds from --cpp-branch.
-#     Default (cpp/ unchanged):
-ln -s "$PRIMARY/cpp/sim/build" "$WT/cpp/sim/build"
-#     If cpp/ changed, skip the symlink and run `make refresh-cpp` from
-#     the worktree (see Section 2) so the build dir is worktree-local.
+# 1a. Build the qsp_sim binary in the worktree itself. build/ is gitignored
+#     and not copied by `git worktree add`, so the worktree starts without
+#     one. ALWAYS build per-worktree — DO NOT symlink to the primary's
+#     build dir. Reasons:
+#       - The pool hash folds in binary bytes
+#         (feedback_cpp_local_binary_invalidates_hpc_cache.md). If a
+#         symlinked rebuild from one worktree pollutes the primary's
+#         binary, every other worktree symlinking in inherits a binary
+#         that doesn't match its own cpp/ source, and pool runs deposit
+#         into the wrong pool.
+#       - It costs ~1-2 min per worktree, which is cheap insurance.
+#     If cpp/ matches main exactly, the fast path is just an incremental
+#     build (no SBML/codegen needed):
+cd "$WT" && cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release \
+  && cmake --build cpp/sim/build --target qsp_sim -j 4 && cd "$PRIMARY"
+#     If cpp/ has diverged from main (MATLAB module / parameters_PDAC.m
+#     edits ahead of you), use `make refresh-cpp` from the worktree
+#     instead — see Section 2.
 
-# 1b. Copy the audit cache so submodel-priors regen is fast and doesn't
-#     re-run every component on the next audit. .compare_cache/ is gitignored,
-#     so the worktree starts empty without this step.
+# 1b. Snapshot the audit cache. .compare_cache/ is gitignored and not
+#     copied by `git worktree add`. Treat the copy as a snapshot — the
+#     worktree owns its cache after creation, and re-runs via
+#     scripts/regen_submodel_priors.py --invalidate only update the
+#     worktree's local copy. Don't symlink; primary's cache will drift
+#     behind active worktrees, which is fine because cache lookups are
+#     keyed by submodel target YAML hash (stale entries miss safely
+#     rather than poisoning downstream).
 cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
       "$WT/calibration_targets/submodel_targets/.compare_cache"
 ```
@@ -51,6 +61,20 @@ cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
 Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
 — if you `pip install -e` anything from a worktree, reinstall from the primary
 before removing it.
+
+### Cross-worktree artifact rules
+
+| Artifact | Rule |
+| --- | --- |
+| `cpp/sim/build/` | **Always per-worktree.** Never symlink to primary. The pool hash folds in binary bytes, so a contaminated primary build silently corrupts pool caches across every worktree that symlinks to it. |
+| `cpp/sim/build/` rebuilds | Only ever rebuild *into the worktree's own* `cpp/sim/build/`. Never run `make refresh-cpp` while a symlink to primary is in place. |
+| `.compare_cache/` | **Snapshot-at-creation, then worktree-owned.** Copy once at worktree creation; updates from the worktree's audit/regen runs accumulate locally. Don't propagate back to primary. Cache is hash-keyed, so stale entries miss safely. |
+| `notes/calibration/submodel_priors.yaml` | **Tracked file** — git handles it. Don't hand-copy across worktrees. |
+| `cache/sbi_simulations/` (HPC pool) | Hashed by config; multiple worktrees with the same priors / observable formulas hit the same HPC pool, different content yields different pools automatically. No cross-worktree action needed. |
+
+Time budget per worktree spin-up: ~2–3 min for the cmake build + cache copy.
+The earlier symlink shortcut (~30 sec) is faster but unsafe enough that the
+trade isn't worth it.
 
 ---
 
@@ -64,10 +88,10 @@ targets here:
 | --- | --- |
 | `make refresh-cpp` | After editing `parameters/parameters_PDAC.m`, `core/modules/*.m`, or `scripts/immune_oncology_model_PDAC.m`. Regenerates SBML (MATLAB), runs codegen into `cpp/qsp/ode/`, refreshes `resources/cpp/param_all.xml`, and incrementally rebuilds `cpp/sim/build/qsp_sim`. **Requires MATLAB.** |
 | `cmake --build cpp/sim/build --target qsp_sim -j4` | After editing only `cpp/qsp/*` or `cpp/sim/*` source directly (no MATLAB module touched). Skip the SBML/codegen path entirely. |
+| `make parity` | **Always** run after MATLAB-side simbio changes (anything that flowed through `make refresh-cpp`). 365-day MATLAB ↔ C++ trajectory parity test catches codegen / SBML drift that the unit tests can't. Slow, MATLAB-dependent — but skipping it is how you discover later that the C++ binary disagrees with the MATLAB model on day-90 dynamics. |
 | `make check-cpp-sync` | Quick sanity: priors CSV ↔ param XML ↔ species_units.json all reference the same parameter set. Run after `refresh-cpp` or any param-rename PR. |
 | `make hpc-status` | Show which qsp-projects branch HPC is configured to pull, flag drift. Worth running before `--cpp-branch <feature>` SBI invocations to catch credential staleness. |
-| `make refresh-all` | Full sweep: model_structure → audit → tests → submodel sync → cal targets → cpp build → sync checks → hpc status. **Heavy** — use before opening a PR that changes priors, modules, or C++; not in the inner debug loop. |
-| `make parity` | 365-day MATLAB ↔ C++ trajectory parity test. Slow, MATLAB-dependent; run after a `refresh-cpp` that changed equations. |
+| ~~`make refresh-all`~~ | **User-only.** Don't run this from agent debug loops — it's a heavy pre-PR sweep including the full audit. The agent should compose the individual sub-targets it actually needs. |
 
 Notes:
 
@@ -77,12 +101,10 @@ Notes:
   rebuilding `qsp_sim` orphans every pool whose hash folded in the old
   binary bytes — treat clean rebuilds as a real cache invalidation, not a
   reflex.
-- **In a worktree where `cpp/sim/build` is symlinked to the primary** (per
-  Section 1a), running `refresh-cpp` from the worktree will rebuild *into the
-  primary's build dir* via the symlink. That's usually fine because the
-  worktree shares the cpp/ source with main. If your branch *does* touch
-  cpp/, undo the symlink first (`rm cpp/sim/build`) and let `refresh-cpp`
-  create a worktree-local build dir.
+- **No symlinks across worktrees.** Per Section 1a, every worktree owns its
+  own `cpp/sim/build/`. Never run `refresh-cpp` while pointed at another
+  worktree's build dir; the resulting binary will silently disagree with
+  the source the worktree thinks it has.
 - `make audit` and `make refresh-submodel-priors` exist in the Makefile but
   are user-facing. Don't reach for them from agent debugging loops — use
   `scripts/regen_submodel_priors.py [--invalidate PARAM ...]` instead
