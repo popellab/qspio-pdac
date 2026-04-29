@@ -68,6 +68,21 @@ source .venv/bin/activate  # Activate virtual environment
 
 ## Common Development Tasks
 
+### Iterative model debugging — read the runbook first
+
+Before adjusting parameters, calibration targets, submodel targets, or kicking
+off SBI verification runs, read **`notes/workflows/iterative_model_debugging.md`**.
+It covers the recurring touchpoints (worktree setup with `cpp/sim/build` symlink
+and `.compare_cache/` copy, single-theta `qsp_sim` traces, `submodel_priors.yaml`
+refresh via `scripts/regen_submodel_priors.py [--invalidate PARAM ...]`, the
+`python -m workflows.sbi_runner --with-submodel-sync ...` invocation, and how
+to read joint reachability + pairwise tension from the prior-PC log).
+
+`scripts/parameter_audit.py` is a *user-facing* review tool — don't invoke it
+from agent debugging loops. Use `scripts/regen_submodel_priors.py` instead;
+it does the same component inference with `--invalidate` but skips the audit's
+PPC + Markdown report.
+
 ### PDAC-Specific Model Development
 1. Modify PDAC parameters in `parameters/`
 2. Update PDAC model configuration in `scripts/immune_oncology_model_PDAC.m`

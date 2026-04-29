@@ -1,0 +1,354 @@
+# Iterative model debugging runbook
+
+Reference for the recurring touchpoints we hit when adjusting parameters,
+forward models, or calibration targets. Edit freely — this is the canonical
+checklist linked from auto-memory.
+
+The four touchpoints, in the order you usually need them:
+
+1. [Spin up a debugging worktree](#1-spin-up-a-debugging-worktree)
+2. [Trace a single qsp-sim run with adjusted params](#2-trace-a-single-qsp-sim-run-with-adjusted-params)
+3. [Refresh `submodel_priors.yaml` (full audit vs. priors-only)](#3-refresh-submodel_priorsyaml)
+4. [Kick off an SBI verification run from the worktree](#4-kick-off-an-sbi-verification-run-from-the-worktree)
+
+---
+
+## 1. Spin up a debugging worktree
+
+When the change spans more than a couple of files (calibration target rewrites,
+prior re-anchoring, forward-model edits), do it in a worktree, not on a branch
+in the primary checkout. See `feedback_worktree_for_hpc_tools_features.md`.
+
+```bash
+PRIMARY=/Users/joeleliason/Projects/pdac-build
+NAME=feature/<short-label>
+WT=/Users/joeleliason/Projects/pdac-build-<short-label>
+
+git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
+
+# 1a. Make the local C++ binary available. build/ is gitignored and not
+#     copied by `git worktree add`, so the worktree starts without one.
+#     Two cases:
+#       - If your branch does NOT touch cpp/: symlink to the primary's build.
+#         (Verify with: diff -rq "$PRIMARY/cpp/" "$WT/cpp/" | grep -v '^Only.*build$')
+#       - If your branch DOES touch cpp/: build the worktree's own binary,
+#         do NOT symlink — the symlink would silently use a stale binary
+#         from main and the pool hash (which folds in binary bytes) would
+#         disagree with what HPC builds from --cpp-branch.
+#     Default (cpp/ unchanged):
+ln -s "$PRIMARY/cpp/sim/build" "$WT/cpp/sim/build"
+#     If cpp/ changed, build instead:
+#         cd "$WT/cpp/sim" && mkdir -p build && cd build && cmake .. && make
+
+# 1b. Copy the audit cache so submodel-priors regen is fast and doesn't
+#     re-run every component on the next audit. .compare_cache/ is gitignored,
+#     so the worktree starts empty without this step.
+cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
+      "$WT/calibration_targets/submodel_targets/.compare_cache"
+```
+
+Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
+— if you `pip install -e` anything from a worktree, reinstall from the primary
+before removing it.
+
+---
+
+## 2. Trace a single qsp-sim run with adjusted params
+
+Per `feedback_trace_before_proposing_fix.md`: run a forward sim before proposing
+a parameter shift on analytical reasoning alone. The simplest path is to invoke
+the `qsp_sim` binary directly with hand-edited param XMLs — no Python wrapping.
+
+```text
+Usage: qsp_sim --param <xml> [--csv-out <path>]
+               [--scenario <scenario.yaml> --drug-metadata <drug_meta.yaml>]
+               [--evolve-to-diagnosis <healthy_state.yaml>]
+               [--t-end-days N] [--dt-days N]
+               [--dump-state <path> | --initial-state <path>]
+               [--params-hash <hex>]
+```
+
+### Pattern: parameter sweep over a single knob
+
+```bash
+TRACE=/tmp/<label>_trace
+PRIMARY=/Users/joeleliason/Projects/pdac-build
+mkdir -p "$TRACE"
+
+# 1. Start from the canonical template (used by the SBI runner).
+cp "$PRIMARY/resources/cpp/param_all.xml" "$TRACE/param_default.xml"
+
+# 2. Make per-value copies, edit the knob inline.
+for v in 0.025 0.050 0.075; do
+  cp "$TRACE/param_default.xml" "$TRACE/param_${v}.xml"
+  # XML edit — sed for one tag, or Python/xmllint for anything structural.
+  python3 - <<PY
+import re, pathlib
+p = pathlib.Path("$TRACE/param_${v}.xml")
+p.write_text(re.sub(r"<k_myCAF_prolif>.*?</k_myCAF_prolif>",
+                    f"<k_myCAF_prolif>$v</k_myCAF_prolif>", p.read_text()))
+PY
+done
+
+# 3. Run each (baseline scenario evolves to diagnosis first).
+for v in 0.025 0.050 0.075; do
+  "$PRIMARY/cpp/sim/build/qsp_sim" \
+    --param         "$TRACE/param_${v}.xml" \
+    --scenario      "$PRIMARY/scenarios/baseline_no_treatment.yaml" \
+    --drug-metadata "$PRIMARY/resources/cpp/drug_metadata.yaml" \
+    --evolve-to-diagnosis "$PRIMARY/resources/cpp/healthy_state.yaml" \
+    --csv-out       "$TRACE/out_${v}.csv" \
+    --t-end-days    1.0 --dt-days 0.5
+done
+```
+
+Output is a CSV with one column per species; load in pandas and compute the
+observable of interest. For repeated probes (e.g., k_myCAF_prolif sweep,
+fs/ks combo grid), keep the trace XMLs around — you can re-run them after
+forward-model edits to verify the candidate change actually closes the gap.
+
+### Faster iteration: cache the post-evolve state
+
+The baseline scenario spends most of its wall-clock evolving to diagnosis.
+If you only care about the post-diagnosis dynamics, cache the evolve once
+and re-use it across param sweeps:
+
+```bash
+"$PRIMARY/cpp/sim/build/qsp_sim" \
+  --param "$TRACE/param_default.xml" \
+  --evolve-to-diagnosis "$PRIMARY/resources/cpp/healthy_state.yaml" \
+  --dump-state "$TRACE/diagnosis_state.qsth"
+
+# Subsequent sweeps reuse the cached state.
+"$PRIMARY/cpp/sim/build/qsp_sim" \
+  --param "$TRACE/param_${v}.xml" \
+  --scenario "$PRIMARY/scenarios/baseline_no_treatment.yaml" \
+  --drug-metadata "$PRIMARY/resources/cpp/drug_metadata.yaml" \
+  --initial-state "$TRACE/diagnosis_state.qsth" \
+  --csv-out "$TRACE/out_${v}.csv"
+```
+
+The `--params-hash` flag stores a hex hash of the params at dump time and
+verifies it on `--initial-state`, so swapping in a param XML that changes a
+quantity used during evolve will trip a mismatch. Without `--params-hash`
+the cache is reused silently — only valid if your sweep knob is a
+post-evolve parameter.
+
+### Schema validation: just run the test suite
+
+After calibration target / submodel target YAML edits, the schema is checked
+by the existing pytest suite — no need for a separate smoke script.
+
+```bash
+# Schema validation (Pydantic model_validate against model_structure.json):
+.venv/bin/pytest tests/scenarios/test_calibration_targets.py
+
+# Quick scope to one target while iterating:
+.venv/bin/pytest tests/scenarios/test_calibration_targets.py -k "<target_stem>"
+```
+
+Use the qsp_sim binary trace pattern above for everything else (parameter
+sensitivity, sanity checks, post-edit forward-sim verification).
+
+---
+
+## 3. Refresh `submodel_priors.yaml`
+
+### `scripts/regen_submodel_priors.py` — canonical debugging entry
+
+Re-runs MCMC for any components containing the `--invalidate`d params (others
+reuse their cache), then re-aggregates the joint posterior and rewrites
+`notes/calibration/submodel_priors.yaml`. **Skips PPC and the Markdown
+report** — that's what makes it usable in the tight debugging loop.
+
+```bash
+# Re-run MCMC for components touching APC0_cDC2_T (because its submodel
+# target's forward model changed); refresh submodel_priors.yaml.
+.venv/bin/python scripts/regen_submodel_priors.py --invalidate APC0_cDC2_T
+
+# Multiple at once:
+.venv/bin/python scripts/regen_submodel_priors.py --invalidate q_CD8_T_in k_Mac_rec
+
+# Cache already fresh, just re-aggregate (e.g., after copying .compare_cache/
+# into a new worktree, or after killing an audit mid-run):
+.venv/bin/python scripts/regen_submodel_priors.py
+```
+
+Pass `--invalidate <param>` whenever a submodel target YAML for that param
+changed (forward model, error model, inputs, or new target file). Otherwise
+the cached posterior is stale and the regenerated YAML will lock in the
+old result.
+
+### `scripts/parameter_audit.py` — user-facing review tool
+
+Same component-inference machinery as `regen_submodel_priors.py` plus
+posterior-predictive checks, the Markdown audit report, and the Stage-2
+cross-check section.
+
+**This is a human-facing review tool, not part of the agent debugging loop.**
+The agent should not invoke it during iterative work — `regen_submodel_priors.py`
+covers everything inference-related that the loop needs. The audit report is
+something the user reads when reviewing where calibration stands; the agent
+producing it would just spend wall-clock without changing anything actionable.
+
+```bash
+# (User-driven only.)
+.venv/bin/python scripts/parameter_audit.py --invalidate APC0_cDC2_T
+```
+
+---
+
+## 4. Kick off an SBI verification run from the worktree
+
+After model/calibration edits, the standard 5k baseline prior-PC run.
+
+```bash
+cd "$WT"
+TS=$(date +%Y%m%d_%H%M%S)
+LABEL=<short-label>
+
+nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
+  --scenarios baseline_no_treatment \
+  --cpp-branch "$NAME" \
+  --with-submodel-sync \
+  --num-total-simulations 5000 \
+  > /tmp/sbi_run_${LABEL}_${TS}.log 2>&1 &
+
+echo "PID=$!"
+echo "Log: /tmp/sbi_run_${LABEL}_${TS}.log"
+```
+
+Use `python -m workflows.sbi_runner`, not `workflows/sbi_workflow.py`. The
+latter is a thin backward-compat entry; `sbi_runner` is the canonical module
+and exposes the full CLI (sweep flags like `--seed`, `--hidden-features`,
+`--num-total-simulations`, etc.).
+
+Common flags worth setting explicitly even when they match the default —
+keeps the launch line self-documenting and makes the assumptions auditable
+in the log:
+
+- **`--scenarios <list>`** — comma-separated. Most debugging runs are
+  baseline-only. Add `clinical_progression`, `gvax_neoadjuvant_zheng2022`,
+  `gvax_nivo_neoadjuvant_zheng2022` for a full multi-scenario run. The pool
+  cache key is keyed off this list.
+- **`--cpp-branch <feature-branch>`** — explicit even when `cpp/` is
+  unchanged; keeps HPC builds traceable to the branch under test.
+- **`--with-submodel-sync`** — **important.** The CLI default since
+  2026-04-28 is `--skip-submodel-sync` (CSV-only prior, ignores
+  `submodel_priors.yaml`). Pass `--with-submodel-sync` whenever the change
+  under test is in a submodel target's forward model or in
+  `submodel_priors.yaml` itself, otherwise the composed prior shift is
+  silently dropped from the run.
+- **`--num-total-simulations N`** — default 5000. Set lower (e.g. 500)
+  for fast smoke checks of the pipeline / new observable formulas; full
+  prior-PC verification needs the full 5k.
+- **Restriction classifier is on by default** — the theta pool is
+  rejection-sampled against `tests/fixtures/restriction_classifier/`
+  (the committed structural-validity classifier). Don't disable this
+  unless you have a reason; the unrestricted pool produces a high NaN
+  rate. Override with `--restriction-classifier-dir <other-dir>` if
+  you've trained a new classifier (via `workflows/restrict_prior_train.py`),
+  or pass `--no-restriction-classifier` to opt out for a sanity check.
+
+Other flags exist (`--seed`, `--cache-processed-tensors`, `--prcc-tier`,
+NSF architecture knobs, `--pretrained-dir` / `--sample-on-delta` for Delta
+offload) but aren't part of the day-to-day debugging loop. See
+`python -m workflows.sbi_runner --help` if you need them.
+
+Notes:
+
+- **cwd = worktree** so the local Python reads the worktree's calibration target
+  YAMLs, the worktree's `submodel_priors.yaml`, and the priors CSV.
+- **`--cpp-branch <feature-branch>`** is explicit even when the C++ source is
+  unchanged — keeps HPC builds traceable to the branch under test.
+- **5000 sims is the default** (`RunConfig.num_total_simulations`); add
+  `--num-total-simulations N` to override.
+- **Pool `config_hash` flips** when `submodel_priors.yaml` or `pdac_priors.csv`
+  changes — that means a fresh HPC pool, full 5k re-simulated. (Per CLAUDE.md.)
+- **`test_stats_hash` flips** when calibration target observables change —
+  cheap recompute against the existing pool when only formulas changed.
+- Multi-scenario: `--scenarios baseline_no_treatment,gvax_neoadjuvant_zheng2022,...`.
+- **The local C++ binary is required** even when sims run on HPC — the runner
+  probes it on init. The symlink from step 1a covers this.
+
+What to watch for in the log (once HPC returns):
+
+```
+3. PRIOR PREDICTIVE CHECK
+  Per-observable prior predictive coverage:
+    OUTSIDE: <obs>: obs=..., 90%CI=[...]
+
+  Joint reachability (prior, sim within target empirical CI95):
+    Per-sample count: median=12/22, max=20, p95=15
+    Least-jointly-reachable targets (bottom 10):
+       4.27% (...) stromal_fraction
+      10.71% (...) cd8_density_baseline
+      ...
+
+  Pairwise tension (prior, top 15 by negative phi, both marginals ≥ 5%):
+      phi    P_i    P_j   P_ij  target_i / target_j
+    -0.528  37.6%  59.4%   9.8%  cdc1_density_baseline
+                                    th_exhausted_fraction
+```
+
+**Joint reachability is the primary debugging signal.** Per-observable
+`OUTSIDE` flags only tell you whether the prior median is well-centered;
+the actual structural problem is when the *intersection* of CI95s across
+multiple targets is empty. Read the log in this order:
+
+1. **Per-sample reachability count** (`median=N/M`) — how many of the M
+   targets a typical prior sample satisfies. If median is well below M,
+   no theta in the prior can satisfy all targets simultaneously and
+   the model has structural tension somewhere.
+2. **Bottom-10 least-jointly-reachable targets** — these are the
+   bottlenecks. < 5% reachability means the obs is unreachable under
+   any prior draw → structural fix needed (forward-model bug, missing
+   mechanism, or genuinely incompatible target). 10–30% means the
+   posterior can pull but the prior is poorly placed.
+3. **Pairwise tension table** — the smoking gun for *why* a target is
+   bottom-10. Negative `phi` with `P_ij ≪ P_i × P_j` means the two
+   targets are mutually exclusive under the prior — sims that satisfy
+   one rarely satisfy the other. This is where you discover that
+   `cdc1_density` and `th_exhausted_fraction` are fighting over the
+   same parameters, or that `stromal_fraction` and a CAF-density
+   target can't both be high. Fixing one of the priors / formulas
+   without addressing the conflict won't move joint reachability.
+
+Per `feedback_reachability_not_prior_coverage.md`: prior-PC misses are
+OK if the obs is reachable in the tail (posterior pulls). Real failures
+are obs unreachable + tension with another target — that's the loop you
+want to close.
+
+Compare these three sections to the pre-change baseline log to attribute
+movement to your specific edit.
+
+---
+
+## Pitfalls / things we keep re-learning
+
+- **Don't tune priors to match data.** See `feedback_no_prior_tuning.md`.
+  When the model can't match a target, the legitimate responses are:
+  1. **Add a submodel/calibration target** that directly constrains the
+     parameter(s) the offending observable is sensitive to (so the prior
+     gets pulled by independent literature, not the target you can't fit).
+  2. **Fix or exclude an existing target** that's pointing the wrong way —
+     wrong-indication source, wrong forward model, wrong unit conversion,
+     misread snippet. Move it to `excluded/` with a README note.
+  3. **Fix the QSP model** — forward-model bug, missing mechanism, or
+     a structural assumption that breaks under this scenario.
+  4. **Widen σ on the prior** if the literature genuinely allows the
+     range and the current σ is too tight.
+  What's *not* on this list: shifting μ to observed values. That replaces
+  Bayesian update with hand-fitting and silently locks in whatever bias
+  the target had.
+- **Reachability ≠ prior PC.** Per `feedback_reachability_not_prior_coverage.md`,
+  prior-PC misses are OK if reachable in the tail. Real failures are when
+  observed data is unreachable under any prior draw.
+- **Trace before recommending a fix.** Per `feedback_trace_before_proposing_fix.md`.
+  Especially for analytical SS arguments — sim it first.
+- **Worktree binary symlink invalidates pool caches if you rebuild.** The
+  pool key folds in binary bytes; rebuilding `qsp_sim` in `cpp/sim/build/`
+  orphans every pool that depended on the old binary across all worktrees.
+- **`.compare_cache/` is gitignored** and not copied by `git worktree add` —
+  copy it manually (step 1b) or accept that the next audit will re-run all
+  components.
