@@ -259,6 +259,12 @@ report** — that's what makes it usable in the tight debugging loop.
 # Cache already fresh, just re-aggregate (e.g., after copying .compare_cache/
 # into a new worktree, or after killing an audit mid-run):
 .venv/bin/python scripts/regen_submodel_priors.py
+
+# Full rebuild from scratch — wipe the cache and re-infer every component.
+# Use after `rm -rf .compare_cache/` or when you suspect cached posteriors
+# are stale (e.g., mixed sample counts, post-merge cache drift). Slow —
+# ~minutes-to-hours depending on component count.
+.venv/bin/python scripts/regen_submodel_priors.py --rebuild-all
 ```
 
 Pass `--invalidate <param>` whenever a submodel target YAML for that param
