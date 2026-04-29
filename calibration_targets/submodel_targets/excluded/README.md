@@ -37,6 +37,26 @@ Current contents — parameter-semantic mismatch (moved 2026-04-28):
   human-mitochondrial or human-cytokeratin-quantified PDX growth),
   this upper-bound 2D anchor can be re-introduced alongside it.
 
+Current contents — wrong-indication source (moved 2026-04-29):
+- `q_CD8_T_in_PDAC_deriv001.yaml` — Boissonnas 2007 reports OT1 transgenic
+  CD8 transfer kinetics in a mouse melanoma model. The cross-species
+  translation to human PDAC TIL trafficking is off by ~3 OOM (the
+  composed Boissonnas-pulled prior 95th-pct of 3.78e-4 caps `cd8_density`
+  at ~2.3 cells/mm² vs obs 139 — joint reachability 1.27% in the
+  feature/cd8-in-tumor-expansion 5k prior PC). Even after adding the
+  in-tumor TIL proliferation mechanism (k_CD8_T_pro), the trafficking
+  ceiling imposed by this submodel target is the binding constraint.
+  Action: excluded the YAML and widened the CSV-only prior on
+  q_CD8_T_in from σ_log=0.7 to σ_log=2.0 (95th-pct ratio over CSV
+  median: 4× → 50×, accommodating the 60× density gap distributed
+  across q_CD8_T_in + k_CD8_T_pro + upstream priming levers). Retained
+  for provenance — if a primary human PDAC TIL trafficking measurement
+  becomes available (intravital microscopy, adoptive transfer kinetics
+  in PDX, or quantitative migration-rate inference from spatial mIHC
+  gradients), this mouse-OT1 anchor can be re-introduced as one
+  component of a multi-source extraction with appropriate
+  translation_sigma.
+
 Current contents — parameter-semantic mismatch (moved 2026-04-29):
 - `f_stroma_max_torphy2018_PDAC_deriv001.yaml` — Torphy 2018 reports tumor
   stroma density (TSD = stromal area / total tumor area, median 0.60 in
