@@ -26,9 +26,19 @@ WT=/Users/joeleliason/Projects/pdac-build-<short-label>
 
 git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
 
-# 1a. Share the local C++ binary (cpp/ source is identical; build/ is gitignored
-#     and not copied by `git worktree add`).
+# 1a. Make the local C++ binary available. build/ is gitignored and not
+#     copied by `git worktree add`, so the worktree starts without one.
+#     Two cases:
+#       - If your branch does NOT touch cpp/: symlink to the primary's build.
+#         (Verify with: diff -rq "$PRIMARY/cpp/" "$WT/cpp/" | grep -v '^Only.*build$')
+#       - If your branch DOES touch cpp/: build the worktree's own binary,
+#         do NOT symlink — the symlink would silently use a stale binary
+#         from main and the pool hash (which folds in binary bytes) would
+#         disagree with what HPC builds from --cpp-branch.
+#     Default (cpp/ unchanged):
 ln -s "$PRIMARY/cpp/sim/build" "$WT/cpp/sim/build"
+#     If cpp/ changed, build instead:
+#         cd "$WT/cpp/sim" && mkdir -p build && cd build && cmake .. && make
 
 # 1b. Copy the audit cache so submodel-priors regen is fast and doesn't
 #     re-run every component on the next audit. .compare_cache/ is gitignored,
