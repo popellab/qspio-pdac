@@ -26,7 +26,7 @@ SCENARIOS = [
 
 COMMON = dict(
     priors_csv="parameters/pdac_priors.csv",
-    submodel_priors_yaml="calibration_targets/submodel_targets/submodel_priors.yaml",
+    submodel_priors_yaml="notes/calibration/submodel_priors.yaml",
     model_structure_file="model_structure.json",
     model_script="immune_oncology_model_PDAC",
     model_version="multi_scenario_v4_all_scenarios",

@@ -436,7 +436,7 @@ class RunConfig:
     model_script: str = 'immune_oncology_model_PDAC'  # legacy MATLAB tag; kept for run metadata only
     priors_csv: str = 'parameters/pdac_priors.csv'
     model_structure_file: str = 'model_structure.json'
-    submodel_priors_yaml: str = 'calibration_targets/submodel_targets/submodel_priors.yaml'
+    submodel_priors_yaml: str = 'notes/calibration/submodel_priors.yaml'
     # If True, build the prior from priors_csv only (independent normals per
     # parameter, no copula correlations from submodel_priors.yaml). The
     # simulator pool key drops submodel_priors_yaml in this mode, so the pool
