@@ -21,59 +21,44 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        """Compute total intratumoral CD8+ T-cell density (cells/mm^2).
+        """mIHC-equivalent CD8 density via V_T-based 3D->2D projection.
 
-        Total CD8+ cells are taken as the sum of effector (V_T.CD8)
-        and exhausted (V_T.CD8_exh) CD8 T cells in the tumor compartment.
-        Tumor area is estimated from the cancer cell count (V_T.C1),
-        a reference cross-sectional area per PDAC cancer cell, and the
-        PDAC cellularity fraction (cancer-cell area fraction of the tumor).
+        Sums effector (V_T.CD8) and exhausted (V_T.CD8_exh) CD8 T cells, divides
+        by V_T, and scales by section thickness to project the 3D volumetric
+        density into a 2D mIHC density (cells/mm^2 of section).
         """
-        cd8_eff = species_dict['V_T.CD8']       # cells
-        cd8_exh = species_dict['V_T.CD8_exh']   # cells
-        c_cells = species_dict['V_T.C1']        # cancer cells
-
-        area_per_cell = constants['pdac_cancer_cell_cross_section']  # mm^2/cell
-        cellularity = constants['pdac_cellularity_fraction']         # dimensionless
-
-        # Total tumor cross-sectional area represented by the compartment
-        tumor_area = c_cells * area_per_cell / cellularity           # mm^2
-
-        cd8_total = cd8_eff + cd8_exh                                # cells
-        density = cd8_total / tumor_area                             # cells/mm^2
-
-        return density.to('cell/mm**2')
+        cd8_eff = species_dict['V_T.CD8']
+        cd8_exh = species_dict['V_T.CD8_exh']
+        V_T = species_dict['V_T']
+        thickness = constants['section_thickness_um']
+        density = (cd8_eff + cd8_exh) / V_T * thickness
+        return density.to('cell / millimeter**2')
   units: cell / millimeter**2
   species:
   - V_T.CD8
   - V_T.CD8_exh
-  - V_T.C1
+  - V_T
   constants:
-  - name: pdac_cancer_cell_cross_section
-    value: 0.000227
-    units: millimeter**2 / cell
+  - name: section_thickness_um
+    value: 4.0
+    units: micrometer
     biological_basis: |
-      From reference DB entry 'pdac_cancer_cell_cross_section', which gives the cross-sectional area of a typical PDAC cancer cell based on an approximate diameter of 17 micrometer (area about 2.27e-4 mm^2 per cell). This is used to convert tumor cell counts to cross-sectional area in IHC sections.
+      Standard FFPE tissue section thickness for mIHC quantification (typical 3-5 micrometer).
+      Set to 4 micrometer to match the Plesca2022 submodel target convention used for APC0 calibration.
     source_type: reference_db
-    reference_db_name: pdac_cancer_cell_cross_section
-    reference_db_names: null
-    source_tag: null
-  - name: pdac_cellularity_fraction
-    value: 0.15
-    units: dimensionless
-    biological_basis: |
-      From reference DB entry 'pdac_cellularity_fraction', representing the approximate fraction of PDAC tumor volume occupied by cancer cells (~15%) versus stroma (~85%). This is used to scale from cancer-cell cross-sectional area to total tumor cross-sectional area in tissue sections.
-    source_type: reference_db
-    reference_db_name: pdac_cellularity_fraction
+    reference_db_name: ffpe_section_thickness
     reference_db_names: null
     source_tag: null
   inputs: []
   support: positive
   mapping_rationale: |
-    CD8 immunohistochemistry detects all CD8+ T cells regardless of functional or exhaustion state. The observable therefore sums effector (V_T.CD8) and exhausted (V_T.CD8_exh) CD8 T cells in the tumor compartment and divides by tumor cross-sectional area estimated from tumor cell count (V_T.C1), PDAC cancer cell cross-sectional area, and PDAC cellularity fraction to yield a surface density (cells/mm^2) comparable to the digital image analysis used in Jansen et al. 2021.
+    CD8 IHC detects all CD8+ T cells regardless of functional or exhaustion state.
+    The observable sums (V_T.CD8 + V_T.CD8_exh) and uses V_T-based projection
+    (cells / V_T * thickness) to match the cells/mm^2 of section convention used
+    in Jansen 2021 and the submodel target forward models.
   experimental_denominator: mm^2 of tumor tissue section (cancer cells + stroma, from 0.6-mm TMA cores)
   model_denominator_species:
-  - V_T.C1
+  - V_T
   aggregation: null
 experimental_context:
   species: human

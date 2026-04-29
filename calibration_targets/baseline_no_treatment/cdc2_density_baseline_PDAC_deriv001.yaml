@@ -21,61 +21,46 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
-        """Compute total cDC2 density (immature + mature) in PDAC tumor tissue.
+        """mIHC-equivalent cDC2 density via V_T-based 3D->2D projection.
 
-        This observable returns the density of CD4-priming dendritic cells
-        (cDC2s) per mm^2 of whole tumor area (intraepithelial tumor + stroma),
-        matching the CD1c+CLEC10A+ cDC2 counts reported by Plesca et al. 2022.
+        Returns total (immature + mature) cDC2 cells per mm^2 of section through
+        whole tumor area, matching Plesca2022's CD1c+CLEC10A+ cDC2 reporting and
+        the submodel target forward model convention.
         """
-        # Model species: immature and mature cDC2 in the tumor compartment
         cdc2_imm = species_dict['V_T.cDC2']
         cdc2_mat = species_dict['V_T.mcDC2']
-        tumor_cells = species_dict['V_T.C1']
-
-        # Geometric conversion: cancer cell count -> whole tumor area
-        area_per_cell = constants['cancer_cell_cross_section']  # mm^2/cell
-        cellularity = constants['cellularity_fraction']         # fraction of area composed of cancer cells
-
-        # Whole tumor area (cancer cells + stroma) in mm^2
-        tumor_area = tumor_cells * area_per_cell / cellularity
-
-        total_cdc2 = cdc2_imm + cdc2_mat
-        density = total_cdc2 / tumor_area
+        V_T = species_dict['V_T']
+        thickness = constants['section_thickness_um']
+        density = (cdc2_imm + cdc2_mat) / V_T * thickness
         return density.to('cell / millimeter**2')
   units: cell / millimeter**2
   species:
   - V_T.cDC2
   - V_T.mcDC2
-  - V_T.C1
+  - V_T
   constants:
-  - name: cancer_cell_cross_section
-    value: 0.000227
-    units: millimeter**2 / cell
+  - name: section_thickness_um
+    value: 4.0
+    units: micrometer
     biological_basis: |
-      Cross-sectional area of a typical PDAC cancer cell at the equatorial plane. Taken directly from the curated reference value pdac_cancer_cell_cross_section, which is derived from a mean PDAC cancer cell diameter of 17 µm (area ≈ π·(8.5 µm)^2 ≈ 2.27×10^-4 mm^2 per cell).
+      FFPE tissue section thickness reported by Plesca2022 (range 3-5 micrometer, midpoint 4).
+      Matches the APC0_cDC2_T submodel target convention used for cDC1/cDC2 calibration.
     source_type: reference_db
-    reference_db_name: pdac_cancer_cell_cross_section
-    reference_db_names: null
-    source_tag: null
-  - name: cellularity_fraction
-    value: 0.15
-    units: dimensionless
-    biological_basis: |
-      Fraction of PDAC tumor cross-sectional area occupied by cancer cells versus stroma and other components. Value taken directly from the curated reference value pdac_cellularity_fraction, which integrates histopathologic estimates of PDAC cellularity (~15%) in resectable tumors.
-    source_type: reference_db
-    reference_db_name: pdac_cellularity_fraction
+    reference_db_name: ffpe_section_thickness
     reference_db_names: null
     source_tag: null
   inputs: []
   support: positive
   mapping_rationale: |
-    Plesca et al. quantified tumor-infiltrating cDC2s in resected human PDAC using multiplex IHC for CD1c+CLEC10A+ (canonical human cDC2 markers). They reported mean densities per mm^2 of whole tumor area (WTA). In the QSP model, immature and mature cDC2s are represented by V_T.cDC2 and V_T.mcDC2. The observable maps to (V_T.cDC2 + V_T.mcDC2) / tumor_area, where tumor_area is derived from V_T.C1 using cancer cell cross-section and cellularity fraction, matching the experimental measurement.
+    cDC2 density = (V_T.cDC2 + V_T.mcDC2) / V_T * thickness, projecting 3D
+    volumetric density into a 2D mIHC section. Matches Plesca's cells/mm^2 of
+    whole tumor area reporting and is consistent with the submodel target
+    forward model convention (APC0_cDC2_T).
   experimental_denominator: |
     mm^2 of whole tumor tissue cross-section (intraepithelial tumor area plus tumor stroma) on resected PDAC specimens.
   model_denominator_species:
-  - V_T.C1
-  unmodeled_denominator_components: |
-    The experimental denominator (whole tumor area) includes stromal fibroblasts, vasculature, extracellular matrix, and non-malignant cells that are not explicitly modeled as area-contributing species. We approximate their contribution via a fixed PDAC cellularity fraction (0.15).
+  - V_T
+  unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
   species: human
