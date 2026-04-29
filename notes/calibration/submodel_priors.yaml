@@ -107,10 +107,10 @@ parameters:
 - name: IL1_50
   marginal:
     distribution: lognormal
-    mu: -3.900146
-    sigma: 1.051697
-    median: 0.020239
-    cv: 1.422128
+    mu: -3.242053
+    sigma: 0.952235
+    median: 0.039084
+    cv: 1.215017
   source_targets:
   - IL1_50_CXCL8_ciminieri2023
   - IL1_50_IL6_ciminieri2023
@@ -204,10 +204,10 @@ parameters:
 - name: TGFb_50_CAF_act
   marginal:
     distribution: lognormal
-    mu: -5.353405
-    sigma: 1.318046
-    median: 0.004732
-    cv: 2.163717
+    mu: -3.997601
+    sigma: 0.355646
+    median: 0.01836
+    cv: 0.367194
   source_targets:
   - TGFb_50_CAF_act_bachem1992
   - caf_interconversion_biffi2019
@@ -216,10 +216,10 @@ parameters:
 - name: TGFb_50_IL1R1
   marginal:
     distribution: lognormal
-    mu: -2.700468
-    sigma: 0.862083
-    median: 0.067174
-    cv: 1.050061
+    mu: -2.580785
+    sigma: 0.745849
+    median: 0.075715
+    cv: 0.862665
   source_targets:
   - caf_interconversion_biffi2019
 - name: TGFb_50_Teff
@@ -308,10 +308,10 @@ parameters:
 - name: k_APC_death
   marginal:
     distribution: lognormal
-    mu: -1.75826
-    sigma: 0.310291
-    median: 0.172345
-    cv: 0.317911
+    mu: -1.678753
+    sigma: 0.262057
+    median: 0.186606
+    cv: 0.266621
   source_targets:
   - k_APC_death
 - name: k_APC_mat_cDC1
@@ -644,29 +644,29 @@ parameters:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_PSC_to_apCAF
   marginal:
-    distribution: invgamma
-    shape: 39546.443749
-    scale: 2546.644809
-    median: 0.064397
-    cv: 0.005029
+    distribution: normal
+    mu: 0.055913
+    sigma: 0.000464
+    median: 0.055913
+    cv: 0.008293
   source_targets:
   - k_PSC_to_apCAF
 - name: k_PSC_to_iCAF
   marginal:
     distribution: lognormal
-    mu: -5.884969
-    sigma: 0.857611
-    median: 0.002781
-    cv: 1.042362
+    mu: -7.856927
+    sigma: 1.585074
+    median: 0.000387
+    cv: 3.366785
   source_targets:
   - k_PSC_to_apCAF
 - name: k_PSC_to_myCAF
   marginal:
-    distribution: normal
-    mu: 0.101354
-    sigma: 0.010803
-    median: 0.101354
-    cv: 0.106589
+    distribution: invgamma
+    shape: 110.279152
+    scale: 14.815258
+    median: 0.13475
+    cv: 0.096101
   source_targets:
   - TGFb_50_CAF_act_bachem1992
   - k_PSC_to_apCAF
@@ -748,10 +748,10 @@ parameters:
 - name: k_apCAF_prolif
   marginal:
     distribution: lognormal
-    mu: -2.889764
-    sigma: 1.067648
-    median: 0.055589
-    cv: 1.458207
+    mu: -2.972199
+    sigma: 1.02452
+    median: 0.051191
+    cv: 1.36258
   source_targets:
   - k_apCAF_prolif
 - name: k_cell_clear
@@ -8306,8 +8306,8 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.6602
-    - -0.7128
+    - 0.164
+    - -0.4014
     - 0.0
     - 0.0
     - 0.0
@@ -8415,9 +8415,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.6602
+    - 0.164
     - 1.0
-    - -0.8108
+    - -0.7837
     - 0.0
     - 0.0
     - 0.0
@@ -8525,8 +8525,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.7128
-    - -0.8108
+    - -0.4014
+    - -0.7837
     - 1.0
     - 0.0
     - 0.0
