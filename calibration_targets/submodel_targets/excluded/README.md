@@ -36,3 +36,23 @@ Current contents — parameter-semantic mismatch (moved 2026-04-28):
   if a PDX/in-vivo cancer-cell-only target is later extracted (e.g.,
   human-mitochondrial or human-cytokeratin-quantified PDX growth),
   this upper-bound 2D anchor can be re-introduced alongside it.
+
+Current contents — parameter-semantic mismatch (moved 2026-04-29):
+- `f_stroma_max_torphy2018_PDAC_deriv001.yaml` — Torphy 2018 reports tumor
+  stroma density (TSD = stromal area / total tumor area, median 0.60 in
+  Denmark cohort n=123). The forward model is identity:
+  `f_stroma_max = TSD/(1-TSD)` (stroma:epithelium *area* ratio). But the
+  QSP `f_stroma_max` is a CAF *count* ratio (= aPSC_total / C_total at
+  saturation). The YAML's own text correctly notes that "stroma includes
+  acellular ECM (~40-60% of stromal area in PDAC) plus immune and
+  vascular cells" and "the effective CAF:cancer ratio is roughly 0.3×
+  the stroma:epithelium ratio," but the code applies no such correction
+  and there is no implemented translation_sigma. The target therefore
+  pushed the joint Ogawa+Torphy posterior to fs ≈ 2.43 — ~8× above the
+  Ogawa-alone prior-median value (0.285) and the back-of-envelope cellular
+  count ratio derived from Bengtsson + Ogawa area data (~0.3). With
+  Ogawa2021 alone, joint NPE has the freedom to reach the single-observable
+  optimum for stromal_fraction (~0.5). Retained for provenance — if a
+  CAF-fraction-of-stroma submodel is added to apply the 0.3× correction
+  with proper uncertainty propagation, this TSD anchor can be re-introduced
+  in that revised form.
