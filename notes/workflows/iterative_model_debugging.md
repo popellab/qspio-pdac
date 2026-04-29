@@ -154,38 +154,44 @@ sensitivity, sanity checks, post-edit forward-sim verification).
 
 ## 3. Refresh `submodel_priors.yaml`
 
-Two tools, pick by need:
+### `scripts/regen_submodel_priors.py` — canonical debugging entry
 
-### `scripts/parameter_audit.py` — full audit (slow, includes PPC)
-
-Use when you've **changed a submodel target YAML** (forward model, error model,
-inputs, or new target file). The audit re-runs MCMC for affected components,
-re-runs PPC across all observables, regenerates the report, and writes
-`submodel_priors.yaml` at the end.
+Re-runs MCMC for any components containing the `--invalidate`d params (others
+reuse their cache), then re-aggregates the joint posterior and rewrites
+`notes/calibration/submodel_priors.yaml`. **Skips PPC and the Markdown
+report** — that's what makes it usable in the tight debugging loop.
 
 ```bash
-# Re-run ONLY components containing the named param(s) — others use cache.
-.venv/bin/python scripts/parameter_audit.py --invalidate APC0_cDC2_T
+# Re-run MCMC for components touching APC0_cDC2_T (because its submodel
+# target's forward model changed); refresh submodel_priors.yaml.
+.venv/bin/python scripts/regen_submodel_priors.py --invalidate APC0_cDC2_T
 
-# Several at once:
-.venv/bin/python scripts/parameter_audit.py --invalidate q_CD8_T_in k_Mac_rec
-```
+# Multiple at once:
+.venv/bin/python scripts/regen_submodel_priors.py --invalidate q_CD8_T_in k_Mac_rec
 
-Per `feedback_audit_is_cheap.md` — this is the canonical entry point; just run it.
-
-### `scripts/regen_submodel_priors.py` — priors-only regen (fast, cache-only)
-
-Use when **the cache is fresh** but `submodel_priors.yaml` is stale (e.g.,
-right after killing an audit mid-PPC, or after copying `.compare_cache/` into
-a new worktree). No MCMC, no PPC — just re-aggregate per-component samples
-and rewrite the YAML.
-
-```bash
+# Cache already fresh, just re-aggregate (e.g., after copying .compare_cache/
+# into a new worktree, or after killing an audit mid-run):
 .venv/bin/python scripts/regen_submodel_priors.py
 ```
 
-Don't use this if a submodel target's forward model changed — the cached
-posterior is stale and you need the audit's `--invalidate` to re-run.
+Pass `--invalidate <param>` whenever a submodel target YAML for that param
+changed (forward model, error model, inputs, or new target file). Otherwise
+the cached posterior is stale and the regenerated YAML will lock in the
+old result.
+
+### `scripts/parameter_audit.py` — full audit (when you need PPC + report)
+
+Same component-inference machinery, plus posterior-predictive checks across
+every full-model observable, the Markdown audit report, and the Stage-2
+cross-check section. Use this when you actually want the report — i.e.,
+before opening a PR that changes priors, after a sweep of submodel target
+edits, or when you want to see whether a fix moved PPC coverage. Per
+`feedback_audit_is_cheap.md`, it's the canonical *full-context* entry point;
+the regen script is the canonical *fast-iteration* entry point.
+
+```bash
+.venv/bin/python scripts/parameter_audit.py --invalidate APC0_cDC2_T
+```
 
 ---
 
