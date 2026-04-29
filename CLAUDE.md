@@ -73,8 +73,10 @@ source .venv/bin/activate  # Activate virtual environment
 Before adjusting parameters, calibration targets, submodel targets, or kicking
 off SBI verification runs, read **`notes/workflows/iterative_model_debugging.md`**.
 It covers the recurring touchpoints (worktree setup with `cpp/sim/build` symlink
-and `.compare_cache/` copy, single-theta `qsp_sim` traces, `submodel_priors.yaml`
-refresh via `scripts/regen_submodel_priors.py [--invalidate PARAM ...]`, the
+and `.compare_cache/` copy, C++ rebuild via `make refresh-cpp` /
+`cmake --build cpp/sim/build`, single-theta `qsp_sim` traces with hand-edited
+XMLs, `submodel_priors.yaml` refresh via
+`scripts/regen_submodel_priors.py [--invalidate PARAM ...]`, the
 `python -m workflows.sbi_runner --with-submodel-sync ...` invocation, and how
 to read joint reachability + pairwise tension from the prior-PC log).
 
