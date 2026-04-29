@@ -210,6 +210,10 @@ LABEL=<short-label>
 nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
   --scenarios baseline_no_treatment \
   --cpp-branch "$NAME" \
+  --with-submodel-sync \
+  --num-total-simulations 5000 \
+  --seed 2025 \
+  --cache-processed-tensors \
   > /tmp/sbi_run_${LABEL}_${TS}.log 2>&1 &
 
 echo "PID=$!"
@@ -220,6 +224,42 @@ Use `python -m workflows.sbi_runner`, not `workflows/sbi_workflow.py`. The
 latter is a thin backward-compat entry; `sbi_runner` is the canonical module
 and exposes the full CLI (sweep flags like `--seed`, `--hidden-features`,
 `--num-total-simulations`, etc.).
+
+Common flags worth setting explicitly even when they match the default —
+keeps the launch line self-documenting and makes the assumptions auditable
+in the log:
+
+- **`--scenarios <list>`** — comma-separated. Most debugging runs are
+  baseline-only. Add `clinical_progression`, `gvax_neoadjuvant_zheng2022`,
+  `gvax_nivo_neoadjuvant_zheng2022` for a full multi-scenario run. The pool
+  cache key is keyed off this list.
+- **`--cpp-branch <feature-branch>`** — explicit even when `cpp/` is
+  unchanged; keeps HPC builds traceable to the branch under test.
+- **`--with-submodel-sync`** — **important.** The CLI default since
+  2026-04-28 is `--skip-submodel-sync` (CSV-only prior, ignores
+  `submodel_priors.yaml`). Pass `--with-submodel-sync` whenever the change
+  under test is in a submodel target's forward model or in
+  `submodel_priors.yaml` itself, otherwise the composed prior shift is
+  silently dropped from the run.
+- **`--num-total-simulations N`** — default 5000. Set lower (e.g. 500)
+  for fast smoke checks of the pipeline / new observable formulas; full
+  prior-PC verification needs the full 5k.
+- **`--seed N`** — default 2025. Override to spawn parallel runs without
+  pool collision.
+- **`--cache-processed-tensors`** — caches post-step-2 tensors so reruns
+  with the same theta pool skip ~3-4 min of sim rehydration. Incompatible
+  with `--run-posterior-predictive`.
+
+Niche flags (off by default; reach for when you need them):
+
+- `--prcc-tier {1,2,3}` / `--no-prcc-tier` — restrict NPE training to
+  PRCC tiers (top 30 / top 70 / all 112 significant). Default uses all 194.
+- `--hidden-features H` / `--num-transforms T` / `--num-bins B` — NSF
+  architecture knobs for capacity sweeps.
+- `--restriction-classifier-dir <dir>` / `--no-restriction-classifier` —
+  rejection-sample the prior pool against a trained classifier.
+- `--pretrained-dir <dir>` `--sample-on-delta` `--stage-artifacts-only` —
+  Delta-GPU offload pieces; not part of local debugging.
 
 Notes:
 
