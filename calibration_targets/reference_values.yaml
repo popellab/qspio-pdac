@@ -533,6 +533,47 @@ values:
     year: 1997
   typical_range: [15.0, 25.0]
 
+- name: dendritic_cell_diameter
+  display_name: Dendritic cell diameter
+  value: 13.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      Mature myeloid dendritic cell diameter ~12-15 um (immature ~10-12 um,
+      activated/mature ~14-18 um with dendrites). 13 um is a midpoint used in
+      mIHC overcounting (Abercrombie) corrections for FFPE sections of CLEC9A+
+      cDC1 and CD1c+ cDC2 in PDAC tumor tissue (Plesca 2022).
+    doi: 10.3390/cancers14051216
+    authors: Plesca et al.
+    year: 2022
+  typical_range: [10.0, 15.0]
+  notes: |
+    Used as Abercrombie correction term `d` in 2D->3D conversion for cDC1/cDC2
+    densities measured by mIHC: counted_cells/mm^2 = (cells/V_T) * (t + d).
+
+- name: mdsc_diameter
+  display_name: MDSC (myeloid-derived suppressor cell) diameter
+  value: 12.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      MDSCs are heterogeneous: granulocytic/PMN-MDSCs ~10-13 um (neutrophil-like),
+      monocytic/M-MDSCs ~13-18 um (monocyte-like). 12 um is a population-weighted
+      midpoint reflecting the PDAC mix (PMN-dominant per Stromnes 2014). Bain
+      2014 reports human peripheral blood neutrophils at 9.5-12.5 um.
+    pmid: "24574412"
+    authors: Bain et al.
+    year: 2014
+  typical_range: [10.0, 15.0]
+  notes: |
+    Used as Abercrombie correction term in 2D->3D conversion for MDSC density
+    observables. Source data (Sivagnanam Neutrophil/Eosinophil mIHC) treats
+    PMN-MDSCs as a subset of the neutrophil compartment.
+
 - name: fibroblast_diameter
   display_name: Fibroblast/CAF diameter
   value: 15.0
