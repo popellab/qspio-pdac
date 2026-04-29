@@ -179,17 +179,20 @@ changed (forward model, error model, inputs, or new target file). Otherwise
 the cached posterior is stale and the regenerated YAML will lock in the
 old result.
 
-### `scripts/parameter_audit.py` — full audit (when you need PPC + report)
+### `scripts/parameter_audit.py` — user-facing review tool
 
-Same component-inference machinery, plus posterior-predictive checks across
-every full-model observable, the Markdown audit report, and the Stage-2
-cross-check section. Use this when you actually want the report — i.e.,
-before opening a PR that changes priors, after a sweep of submodel target
-edits, or when you want to see whether a fix moved PPC coverage. Per
-`feedback_audit_is_cheap.md`, it's the canonical *full-context* entry point;
-the regen script is the canonical *fast-iteration* entry point.
+Same component-inference machinery as `regen_submodel_priors.py` plus
+posterior-predictive checks, the Markdown audit report, and the Stage-2
+cross-check section.
+
+**This is a human-facing review tool, not part of the agent debugging loop.**
+The agent should not invoke it during iterative work — `regen_submodel_priors.py`
+covers everything inference-related that the loop needs. The audit report is
+something the user reads when reviewing where calibration stands; the agent
+producing it would just spend wall-clock without changing anything actionable.
 
 ```bash
+# (User-driven only.)
 .venv/bin/python scripts/parameter_audit.py --invalidate APC0_cDC2_T
 ```
 
