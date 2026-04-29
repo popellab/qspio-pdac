@@ -56,6 +56,32 @@ cd "$WT" && cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release \
 #     rather than poisoning downstream).
 cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
       "$WT/calibration_targets/submodel_targets/.compare_cache"
+
+# 1c. Copy the per-repo qsp-hpc credentials override. .qsp-hpc/ is
+#     gitignored too. Without this, sbi_runner falls back to the global
+#     ~/.config/qsp-hpc/credentials.yaml which may set cpp.repo_path /
+#     hpc_venv_path / sim pool paths to defaults that don't match this
+#     project (the global default historically pointed at the legacy
+#     ~/SPQSP_PDAC checkout). Symptom: HPC git fast-forward fails on
+#     a wrong-remote / dirty checkout that you've never touched.
+cp -r "$PRIMARY/.qsp-hpc" "$WT/.qsp-hpc"
+
+# 1d. Symlink the Python venv. .venv/ is gitignored; without it,
+#     Makefile targets and helper scripts that hard-code `.venv/bin/<tool>`
+#     paths (qsp-codegen, qsp-refresh-param-xml, pytest) fail with
+#     "No such file or directory" half a workflow in. The venv contains
+#     tool installations and editable installs of sibling repos
+#     (qsp-inference, qsp-hpc-tools, maple) — all with absolute-path
+#     shebangs, so symlink is safe across worktrees. Unlike cpp/sim/build/,
+#     no pool-hash implications.
+ln -s "$PRIMARY/.venv" "$WT/.venv"
+#     Alternative: per-worktree venv via uv (~15-30s with cached wheels)
+#     when the branch needs different sibling-repo source than primary
+#     and you don't want to disturb primary's editable installs:
+#         cd "$WT" && uv venv && uv pip install -r requirements.txt \
+#           && uv pip install -e ../qsp-inference -e ../qsp-hpc-tools -e ../maple
+#     For most debugging — short-lived worktrees, shared sibling-repo
+#     sources — symlink is faster, less ceremony, and lower drift risk.
 ```
 
 Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
@@ -69,6 +95,8 @@ before removing it.
 | `cpp/sim/build/` | **Always per-worktree.** Never symlink to primary. The pool hash folds in binary bytes, so a contaminated primary build silently corrupts pool caches across every worktree that symlinks to it. |
 | `cpp/sim/build/` rebuilds | Only ever rebuild *into the worktree's own* `cpp/sim/build/`. Never run `make refresh-cpp` while a symlink to primary is in place. |
 | `.compare_cache/` | **Snapshot-at-creation, then worktree-owned.** Copy once at worktree creation; updates from the worktree's audit/regen runs accumulate locally. Don't propagate back to primary. Cache is hash-keyed, so stale entries miss safely. |
+| `.qsp-hpc/credentials.yaml` | **Copy at creation.** Gitignored; without it, the runner falls back to the global `~/.config/qsp-hpc/credentials.yaml`. Project-specific overrides (e.g., `cpp.repo_path`) silently disappear and you end up against whatever the global default points at. |
+| `.venv/` | **Symlink at creation.** Gitignored; many Makefile targets and helper scripts hard-code `.venv/bin/<tool>` paths (qsp-codegen, qsp-refresh-param-xml, pytest, etc.). Symlink is safe — the venv contains tool installations with absolute-path shebangs, no pool-hash implications. Save the user from `make: .venv/bin/qsp-codegen: No such file or directory` half a workflow in. |
 | `notes/calibration/submodel_priors.yaml` | **Tracked file** — git handles it. Don't hand-copy across worktrees. |
 | `cache/sbi_simulations/` (HPC pool) | Hashed by config; multiple worktrees with the same priors / observable formulas hit the same HPC pool, different content yields different pools automatically. No cross-worktree action needed. |
 
@@ -231,6 +259,12 @@ report** — that's what makes it usable in the tight debugging loop.
 # Cache already fresh, just re-aggregate (e.g., after copying .compare_cache/
 # into a new worktree, or after killing an audit mid-run):
 .venv/bin/python scripts/regen_submodel_priors.py
+
+# Full rebuild from scratch — wipe the cache and re-infer every component.
+# Use after `rm -rf .compare_cache/` or when you suspect cached posteriors
+# are stale (e.g., mixed sample counts, post-merge cache drift). Slow —
+# ~minutes-to-hours depending on component count.
+.venv/bin/python scripts/regen_submodel_priors.py --rebuild-all
 ```
 
 Pass `--invalidate <param>` whenever a submodel target YAML for that param
