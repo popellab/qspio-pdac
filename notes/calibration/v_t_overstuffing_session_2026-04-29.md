@@ -61,6 +61,8 @@ The conflict isn't between fs and ks — it's between the **mathematical structu
 
 ## Three structural fixes (ranked by leverage and risk)
 
+**Rank order updated after probe analysis: #2 is now the cleanest first move because it's a bug fix that decouples density obs from C1, eliminating the bulk of the tension. #1 and #3 follow.**
+
 ### #1 — Re-anchor `k_vas_Csec` (cancer VEGF secretion rate)
 
 **Lowest risk, highest immediate leverage on VEGF tension.**
@@ -71,31 +73,59 @@ Default model gives 6980 pg/mL VEGF at fs=5/ks=1 vs obs 145 pg/mL. **50× oversh
 
 **Caveat:** if VEGF is mostly degraded fast, the steady-state concentration depends on `k_vas_sec / k_vas_deg`. Both rates need anchoring. Could be a coupled submodel target (secretion + half-life from same study).
 
-### #2 — Decouple density-observable denominator from C1
+### #2 — Fix density observable formula (bug, not redesign)
 
-**Medium risk (changes observable formulas), high leverage on density flag direction conflict.**
+**Lowest risk after better-framing: this is a bug fix, not a structural change.**
 
-Currently:
+The full-model density observables use:
 ```python
-tumor_area_section = C1 * area_per_cell / cellularity_fraction  # purely C1-derived
+tumor_area_section = C1 * area_per_cell / cellularity_fraction
 density = total_immune / tumor_area_section
 ```
 
-The implicit assumption is that the SECTION area observed in mIHC is determined by cancer cell count at fixed cellularity. That's reasonable for cancer-rich regions but wrong at the whole-tumor scale where stroma + ECM dominate area.
+The submodel calibration target forward models (e.g., `APC0_cDC2_T_PDAC_deriv001.yaml`'s Plesca2022 mapping) use:
+```python
+density_per_mm2 = APC0 * section_thickness_cm / 100  # = (cells/mL) × cm × (1 cm² / 100 mm²)
+```
 
-**Alternative formulations:**
+**These formulas disagree by 9.5× at trace medians.** The two should match at steady state when nothing perturbs.
 
-A. **V_T-derived geometric:** `tumor_area_section = (V_T × section_thickness)^(2/3)` — section area as the cube-root-power of total volume. Treats V_T as a sphere, takes cross-section at thickness slice.
+Concrete check at trace (fs=5/ks=1, V_T=17.25 mL, C1=3.01e8):
 
-B. **V_T linear:** `tumor_area_section = V_T / section_thickness` (assuming sample thickness known). For section-thickness 5 µm = 5e-4 cm and V_T 17.25 cm³: tumor_area = 17.25 / 5e-4 = 34500 cm² = 3.45e6 mm². But this is total area sliced into many sections — IHC actually samples a SUBSET. So scale by sample_fraction.
+| Variable | Value |
+|---|---|
+| Plesca-calibrated APC0_cDC2_T | 7.45e5 cells/mL |
+| Steady-state cDC2 in tumor | APC0 × V_T = 1.29e7 cells |
+| Submodel forward density | (1.29e7 / 17.25) × 4e-4 / 100 = **2.98 cells/mm²** ← matches Plesca obs ✓ |
+| Full-model observable density | 1.29e7 / (3.01e8 × 2.27e-4 / 0.15) = **28.2 cells/mm²** ← 9.5× too high |
+| Implied tumor area in full-model obs | 4555 cm² (vs sphere cross-section 8 cm²) |
 
-C. **Hybrid with explicit cellularity coupling:** `tumor_area_section = (C1 × v_c + collagen/rho_c + caf_volume + ...) / section_thickness × shape_factor`. Use the actual model V_T composition to derive a section area.
+The full-model observable's formula treats `tumor_area = C1 × area / 0.15` as if you laid out ALL C1 cells in a single 2D layer at 15% cellularity. That's a mathematical fiction, not a physical section. mIHC papers report cells/mm² of an actual section through the tumor — the submodel target's formula is correct.
 
-The cleanest option is (A) since the simulator already exposes V_T directly; section_thickness is set per source paper. Density would become V_T-derived (geometric), not C1-derived.
+**Why this is the structural-tension fix:**
 
-**Effect:** `density ∝ M0 × V_T / V_T^(2/3) = M0 × V_T^(1/3)`. With V_T fixed at diagnosis, density is constant in C1 — no C1-direction conflict with stromal_fraction.
+The full-model observable's C1-dependency is what creates the multi-target tension. With density = `(cells/V_T) × thickness / 100`:
+- V_T is fixed by `evolve_to_diagnosis`
+- Total cells in V_T = M0_calibrated × V_T (also fixed)
+- → density is INVARIANT in (fs, ks)
 
-This requires coordinated edits across all density observable YAMLs (cdc1, cdc2, cd8, treg, mdsc, tam, total_til, cd4_helper). Per memory `feedback_unit_conversion_inputs`, store thicknesses in section_thickness_um as `direct_measurement` from each paper, convert in code.
+The stromal_fraction × density observable conflict goes away because density no longer depends on C1.
+
+**Action:** rewrite all density observable YAMLs (`cdc1_density`, `cdc2_density`, `cd8_density`, `treg_density`, `mdsc_density`, `tam_density`, `total_til_density`, `cd4_helper_density`) to use:
+```python
+total_cells_in_tumor = species_dict['V_T.X'].to('cell').magnitude
+V_T_mL = species_dict['V_T'].to('milliliter').magnitude
+density_per_mm2 = (total_cells_in_tumor / V_T_mL) * (section_thickness_um * 1e-4) / 100.0
+```
+where `section_thickness_um` comes from the actual paper's Methods (Sivagnanam 5 µm, Plesca 4 µm typical, varies). Per memory `feedback_unit_conversion_inputs`, store as `direct_measurement` per source.
+
+**Cellularity reconciliation** (option a from earlier this session) becomes moot under this fix — `cellularity_fraction` is no longer used in the density observables.
+
+**Predicted effect at default trace** (V_T-based formula, model APC0 unchanged):
+- TAM: 28.3 cells/mm² (vs obs 120) — still 4× short, but a calibration question, not a multi-target tension
+- cDC2: 0.038 cells/mm² (vs obs 1.82) — 50× short
+
+These shortfalls expose a separate, simpler problem: **APC0 dynamics aren't reaching the calibrated steady state.** The Plesca-implied APC0_cDC2_T = 7.45e5 cells/mL would give 2.98 cells/mm² (matches obs). But model trace shows V_T.cDC2 / V_T = 9.6e3 cells/mL, ~80× lower than calibration. Cause: maturation + LN migration drain cDC2 below the homeostatic source-death balance. That's a separate audit (does the steady-state calibration in the submodel target need to account for maturation drain?).
 
 ### #3 — Re-think cancer carrying-capacity formula
 
