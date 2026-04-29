@@ -1973,7 +1973,7 @@
   },
   "phi_collagen": {
     "units": "dimensionless",
-    "description": "Collagen volume fraction (0-1). Primary input for all ECM Hill functions."
+    "description": "Collagen volume fraction (0-1). Bare-volume normalized; primary input for all ECM Hill functions."
   },
   "k_qpsc_death": {
     "units": "1/day",

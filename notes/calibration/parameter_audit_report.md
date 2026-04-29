@@ -8,9 +8,7 @@ format:
 
 # Parameter Coverage Audit
 
-**[============--------] 113/184 parameters covered (61%)**
-
-> PRCC rankings are stale or missing. Run `python workflows/prcc_sensitivity.py` to update.
+**[============--------] 115/188 parameters covered (61%)**
 
 ---
 
@@ -20,29 +18,29 @@ Ranked by impact (sigma × PRCC × effective-coverage). **#obs** = count of obse
 
 ### New target — literature extraction
 
-| # | Parameter | Type | Sigma | PRCC | #obs | Targets | Score |
-|--:|-----------|------|------:|-----:|----:|:-------:|------:|
-| 1 | `k_IFNg_response` | rate | 1.50 |  | --- | --- | 0.45 |
-| 2 | `k_cDC1_Ag_transfer` | rate | 1.50 |  | --- | --- | 0.45 |
-| 3 | `k_Treg_pro` | proliferation | 1.20 |  | --- | --- | 0.36 |
-| 4 | `phi_cross_50` | EC50 | 1.20 |  | --- | --- | 0.36 |
-| 5 | `k_CCR5_Treg_rec` | trafficking | 1.20 |  | --- | --- | 0.36 |
-| 6 | `K_apCAF_Treg` | rate | 1.20 |  | --- | --- | 0.36 |
-| 7 | `P1_50_apCAF` | EC50 | 1.20 |  | --- | --- | 0.36 |
-| 8 | `K_stiff_niche` | rate | 1.00 |  | --- | --- | 0.30 |
-| 9 | `R50_Treg` | rate | 1.00 |  | --- | --- | 0.30 |
-| 10 | `DAMP_50` | EC50 | 1.00 |  | --- | --- | 0.30 |
-| 11 | `k_Treg_act` | activation | 1.00 |  | --- | --- | 0.30 |
-| 12 | `Q_nCD8_thym` | rate | 1.00 |  | --- | --- | 0.30 |
-| 13 | `K_C2_recruit` | rate | 1.00 |  | --- | --- | 0.30 |
-| 14 | `k_GVAX_clearance` | rate | 1.00 |  | --- | --- | 0.30 |
-| 15 | `k_GMCSF_prod` | rate | 1.00 |  | --- | --- | 0.30 |
-| 16 | `k_APC_recruit_ID` | rate | 1.00 |  | --- | --- | 0.30 |
-| 17 | `EC50_P1_mature` | EC50 | 1.00 |  | --- | --- | 0.30 |
-| 18 | `k_APC_mig_ID_LN` | rate | 1.00 |  | --- | --- | 0.30 |
-| 19 | `K_APC_mig` | rate | 1.00 |  | --- | --- | 0.30 |
-| 20 | `y_Ag_per_cell` | rate | 1.00 |  | --- | --- | 0.30 |
-| | *...51 more* | | | | | |
+| # | Parameter | Type | Sigma | PRCC | #obs | Targets | Score | Models |
+|--:|-----------|------|------:|-----:|----:|:-------:|------:|-------:|
+| 1 | `k_P1_up_apCAF` | rate | 1.20 | #111 | 5 | --- | 0.52 | --- |
+| 2 | `k_apCAF_death` | death | 1.15 (S1) | #80 | 4 | --- | 0.48 | --- |
+| 3 | `y_Ag_per_cell` | rate | 1.50 | #135 | 2 | --- | 0.46 | --- |
+| 4 | `d_crit_APC` | biophysical | 0.50 | #15 | 15 | --- | 0.46 | --- |
+| 5 | `k_APC_mat_cDC2` | rate | 0.70 | #70 | 2 | --- | 0.45 | --- |
+| 6 | `phi_cross_50` | EC50 | 2.00 |  | --- | --- | 0.45 | --- |
+| 7 | `k_Treg_act` | activation | 1.00 | #109 | 5 | --- | 0.44 | --- |
+| 8 | `k_CD4_death` | death | 0.50 | #25 | 10 | --- | 0.44 | --- |
+| 9 | `k_iCAF_death` | death | 1.16 (S1) | #91 | 6 | --- | 0.44 | --- |
+| 10 | `P1_50_apCAF` | EC50 | 1.20 | #125 | 7 | --- | 0.43 | --- |
+| 11 | `k_Cy_Treg_deplete` | rate | 1.00 | #116 | 3 | --- | 0.41 | --- |
+| 12 | `N_IL2_CD4` | count | 0.50 | #38 | 8 | --- | 0.40 | 6/6 |
+| 13 | `N_div_costim` | count | 0.50 | #50 | 15 | --- | 0.37 | --- |
+| 14 | `TGFb_baseline` | rate | 0.70 | #95 | 6 | --- | 0.36 | 6/6 |
+| 15 | `k_Th_act` | activation | 0.70 | #99 | 5 | --- | 0.35 | --- |
+| 16 | `N_div_base` | count | 0.50 | #71 | 14 | --- | 0.32 | --- |
+| 17 | `K_apCAF_Treg` | rate | 1.00 | #134 | 2 | --- | 0.31 | --- |
+| 18 | `k_vas_deg` | degradation | 0.50 | #77 | 1 | --- | 0.30 | --- |
+| 19 | `k_apCAF_Treg` | rate | 1.00 | #136 | 3 | --- | 0.30 | --- |
+| 20 | `k_IFNg_response` | rate | 1.00 |  | --- | --- | 0.30 | --- |
+| | *...53 more* | | | | | |
 
 ### Improve existing — ineffective target (S1 eff < 30%)
 
@@ -50,22 +48,22 @@ These params have at least one submodel target, but stage-1 inference barely mov
 
 | # | Parameter | Type | Sigma | PRCC | #obs | Targets | S1 eff | Score | Models |
 |--:|-----------|------|------:|-----:|----:|:-------:|-----:|------:|-------:|
-| 1 | `IL1_50` | EC50 | 1.73 (S1) |  | --- | 4 | 0% | 0.45 | --- |
-| 2 | `k_MMP_M2` | rate | 1.20 (S1) |  | --- | 1 | 0% | 0.36 | --- |
-| 3 | `k_apCAF_prolif` | proliferation | 1.11 (S1) |  | --- | 1 | 0% | 0.33 | --- |
-| 4 | `TGFb_50_IL1R1` | EC50 | 1.05 (S1) |  | --- | 1 | 0% | 0.31 | --- |
-| 5 | `k_CD8_exh_death` | death | 1.01 (S1) |  | --- | 1 | 0% | 0.30 | --- |
-| 6 | `k_CAF_encounter` | rate | 1.00 (S1) |  | --- | 1 | 0% | 0.30 | 1/6 |
-| 7 | `ArgI_50_Treg` | EC50 | 1.00 (S1) |  | --- | 1 | 0% | 0.30 | --- |
-| 8 | `TGFb_50_CAF_act` | EC50 | 0.81 (S1) |  | --- | 4 | 0% | 0.24 | --- |
-| 9 | `n_IL1` | count | 0.79 (S1) |  | --- | 2 | 0% | 0.24 | --- |
-| 10 | `E_50_Texh` | EC50 | 0.76 (S1) |  | --- | 2 | 0% | 0.23 | 1/6 |
-| 11 | `TGFb_50` | EC50 | 1.08 (S1) |  | --- | 1 | 0% | 0.23 | --- |
-| 12 | `k_Th_to_Treg` | rate | 0.73 (S1) |  | --- | 1 | 0% | 0.22 | 6/6 |
-| 13 | `k_myCAF_death` | death | 1.04 (S1) |  | --- | 1 | 0% | 0.22 | 1/6 |
-| 14 | `rho_Th_max` | fraction | 0.71 (S1) |  | --- | 1 | 0% | 0.21 | --- |
-| 15 | `TGFb_50_col_sec` | EC50 | 0.71 (S1) |  | --- | 1 | 0% | 0.21 | --- |
-| | *...29 more* | | | | | |
+| 1 | `k_cell_clear` | degradation | 1.01 (S1) | #9 | 16 | 1 | 0% | 0.97 | --- |
+| 2 | `TGFb_50_CAF_act` | EC50 | 1.48 (S1) | #81 | 8 | 4 | 0% | 0.87 | --- |
+| 3 | `q_nCD8_LN_in` | trafficking | 0.83 (S1) | #8 | 18 | 1 | 0% | 0.80 | --- |
+| 4 | `k_CD8_exh_death` | death | 1.02 (S1) | #53 | 6 | 1 | 0% | 0.74 | --- |
+| 5 | `f_stroma_max` | fraction | 0.71 (S1) | #1 | 19 | 1 | 0% | 0.71 | --- |
+| 6 | `n_CD4_clones` | count | 1.09 (S1) | #69 | 9 | 1 | 0% | 0.71 | 6/6 |
+| 7 | `q_nCD8_P_out` | trafficking | 0.66 (S1) | #10 | 16 | 1 | 0% | 0.63 | --- |
+| 8 | `n_IL1` | count | 0.79 (S1) | #40 | 13 | 2 | 0% | 0.63 | --- |
+| 9 | `k_CAF_encounter` | rate | 1.03 (S1) | #78 | 13 | 1 | 0% | 0.62 | 1/6 |
+| 10 | `k_stroma_support` | rate | 0.70 (S1) | #33 | 17 | 2 | 0% | 0.59 | --- |
+| 11 | `ArgI_50_Treg` | EC50 | 1.02 (S1) | #86 | 7 | 1 | 0% | 0.57 | --- |
+| 12 | `k_APC_mig` | rate | 0.79 (S1) | #58 | 10 | 1 | 0% | 0.55 | --- |
+| 13 | `k_myCAF_death` | death | 1.11 (S1) | #59 | 13 | 1 | 0% | 0.55 | 1/6 |
+| 14 | `k_CD8_death` | death | 0.63 (S1) | #31 | 18 | 2 | 0% | 0.53 | --- |
+| 15 | `k_Treg_death` | death | 0.54 (S1) | #2 | 17 | 2 | 0% | 0.53 | --- |
+| | *...37 more* | | | | | |
 
 ### Low-hanging fruit
 
@@ -73,21 +71,21 @@ EC50s → `direct_fit` (Hill curve from dose-response). Secretion rates → `bat
 
 | Parameter | Type | Sigma | PRCC | Units |
 |-----------|------|------:|-----:|-------|
-| `IL1_50` | EC50 | 1.73 |  | nanomolarity |
-| `phi_cross_50` | EC50 | 1.20 |  | dimensionless |
-| `P1_50_apCAF` | EC50 | 1.20 |  | molarity |
-| `TGFb_50_IL1R1` | EC50 | 1.05 |  | nanomolarity |
-| `ArgI_50_Treg` | EC50 | 1.00 |  | nanomolarity |
-| `DAMP_50` | EC50 | 1.00 |  | cell/day |
-| `EC50_P1_mature` | EC50 | 1.00 |  | nanomolarity |
+| `TGFb_50_CAF_act` | EC50 | 1.48 | #81 | nanomolarity |
+| `IL1_50` | EC50 | 0.99 | #42 | nanomolarity |
+| `k_TGFb_sec_myCAF` | secretion | 0.87 | #18 | nanomolarity*liter/(cell*day) |
+| `ArgI_50_Treg` | EC50 | 1.02 | #86 | nanomolarity |
+| `TGFb_50_IL1R1` | EC50 | 0.80 | #72 | nanomolarity |
+| `TGFb_50_APC` | EC50 | 0.91 | #41 | nanomolarity |
+| `phi_cross_50` | EC50 | 2.00 |  | dimensionless |
+| `P1_50_apCAF` | EC50 | 1.20 | #125 | molarity |
+| `TGFb_50` | EC50 | 1.08 | #90 | nanomolarity |
+| `k_col_myCAF_sec` | secretion | 0.65 | #4 | milligram/(cell*day) |
+| `k_IL2_sec` | secretion | 0.66 | #30 | nanomole/cell/hour |
+| `CXCL12_50_Texcl` | EC50 | 0.64 | #16 | nanomolarity |
+| `IL12_50` | EC50 | 0.71 | #108 | picomolarity |
 | `CD8_50_Tcap` | EC50 | 1.00 |  | cell |
 | `apCAF_50_Tcap` | EC50 | 1.00 |  | cell |
-| `TGFb_50_CAF_act` | EC50 | 0.81 |  | nanomolarity |
-| `E_50_Texh` | EC50 | 0.76 |  | dimensionless |
-| `TGFb_50` | EC50 | 1.08 |  | nanomolarity |
-| `TGFb_50_col_sec` | EC50 | 0.71 |  | nanomolarity |
-| `CCL2_50` | EC50 | 0.70 |  | nanomolarity |
-| `k_TGFb_Msec` | secretion | 0.70 |  | nanomole/cell/day |
 
 ### Parameter group gaps
 
@@ -98,7 +96,7 @@ Extracting one member constrains the whole group via partial pooling.
 | CAF_death_rates | 1/4 | `k_qpsc_death`, `k_iCAF_death`, `k_apCAF_death` |
 | IL6_EC50s | 2/3 | `IL6_50_iCAF` |
 
-*Remaining by type: **rate** 52 | **EC50** 34 | **secretion** 21 | **death** 15 | **degradation** 12 | **count** 12 | **proliferation** 8 | **fraction** 8 | **trafficking** 7 | **biophysical** 5 | **exhaustion** 4 | **activation** 3 | **polarization** 2 | **killing** 1*
+*Remaining by type: **rate** 55 | **EC50** 34 | **secretion** 21 | **death** 15 | **degradation** 12 | **count** 12 | **fraction** 9 | **proliferation** 8 | **trafficking** 7 | **biophysical** 5 | **exhaustion** 4 | **activation** 3 | **polarization** 2 | **killing** 1*
 
 ---
 
@@ -114,50 +112,58 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Parameter | Contraction | Targets |
 |-----------|:-----------:|---------|
-| `k_apCAF_death` | -440% |  |
-| `k_iCAF_death` | -439% |  |
-| `k_qpsc_death` | -319% |  |
-| `IL1_50` | -198% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, IL1_50, caf_interconversion_biffi2019 |
+| `TGFb_50_CAF_act` | -348% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
+| `k_qpsc_death` | -313% |  |
+| `k_iCAF_death` | -176% |  |
+| `q_nCD8_LN_in` | -175% | q_nCD8_LN_in |
+| `k_apCAF_death` | -170% |  |
+| `k_myCAF_death` | -152% | k_myCAF_death_kisseleva2012 |
+| `n_IL1` | -147% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023 |
 | `TGFb_50` | -137% | TGFb_50 |
-| `TGFb_50_IL1R1` | -124% | caf_interconversion_biffi2019 |
+| `n_Texh` | -81% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
+| `q_nCD8_P_out` | -75% | q_nCD8_P_out |
 | `TGFb_50_APC` | -69% | TGFb_50_APC_PDAC_deriv001 |
-| `k_CD8_death` | -64% | k_CD8_basal_exh, k_CD8_death |
-| `IL6_50_M2` | -36% | IL6_50_M2_fernando2014 |
-| `TGFb_50_CAF_act` | -35% | TGFb_50_CAF_act_bachem1992, caf_interconversion_biffi2019, k_psc_activation_myCAF_bachem1993, psc_activation_myCAF_biffi2019 |
-| `IL6_50_iCAF` | -35% |  |
-| `IL6_50_MDSC` | -35% | IL6_50_MDSC |
-| `n_IL1` | -26% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023 |
-| `k_apCAF_prolif` | -23% | k_apCAF_prolif |
-| `E_50_Texh` | -17% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
+| `k_CD8_death` | -60% | k_CD8_basal_exh, k_CD8_death |
+| `IL6_50_M2` | -46% | IL6_50_M2_fernando2014 |
+| `IL6_50_MDSC` | -46% | IL6_50_MDSC |
+| `IL6_50_iCAF` | -42% |  |
+| `k_APC_mature_ID` | -42% | k_APC_mature_ID_dc_maturation_kinetics |
+| `n_fib` | -40% | E_50_fib_YAP_chang2025 |
+| `TGFb_50_IL1R1` | -30% | caf_interconversion_biffi2019 |
+| `k_APC_mig` | -26% | k_APC_mig |
+| `n_CD4_clones` | -19% | n_CD4_clones |
+| `EC50_GMCSF` | -19% | EC50_GMCSF_guthridge2006 |
+| `k_Treg_death` | -15% | k_Treg_death, k_nCD8_death |
+| `E_50_Texh` | -15% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
 | `k_Th_to_Treg` | -10% | k_Th_to_Treg |
-| `k_myCAF_death` | -8% | k_myCAF_death_kisseleva2012 |
+| `q_Treg_T_in` | -9% | q_Treg_T_in |
 | `TGFb_50_Teff` | -6% | TGFb_50_Teff |
+| `k_CAF_encounter` | -6% | k_CAF_encounter |
+| `f_stroma_max` | -3% | f_stroma_max_ogawa2021_PDAC_deriv001 |
 | `rho_Th_max` | -3% | rho_Th_max_ihc_karakhanova2015 |
+| `k_CD8_exh_death` | -3% | k_CD8_exh_death |
+| `ArgI_50_Treg` | -3% | ArgI_50_Treg |
+| `k_cell_clear` | -3% | k_cell_clear |
 | `TGFb_50_col_sec` | -2% | TGFb_50_col_sec |
-| `k_CD8_exh_death` | -1% | k_CD8_exh_death |
-| `k_CAF_encounter` | -1% | k_CAF_encounter |
-| `k_MMP_M2` | -1% | k_MMP_M2 |
-| `ArgI_50_Treg` | -0% | ArgI_50_Treg |
-| `k_cell_clear` | 1% | k_cell_clear |
-| `k_CD8_basal_exh` | 2% | k_CD8_basal_exh |
-| `IL12_50` | 3% | IL12_50 |
-| `n_T_expansion_burst` | 3% | n_T_expansion_burst_Butz1998 |
+| `IL12_50` | -2% | IL12_50 |
+| `k_stroma_support` | -1% | k_stroma_support, k_stroma_support_hwang2008_PDAC_deriv001 |
+| `K_C_exh` | -1% | K_C_exh |
+| `n_T_expansion_burst` | 1% | n_T_expansion_burst_Butz1998 |
+| `k_MMP_M2` | 1% | k_MMP_M2 |
+| `IL1_50` | 1% | IL1_50_CXCL8_ciminieri2023, IL1_50_IL6_ciminieri2023, IL1_50, caf_interconversion_biffi2019 |
+| `k_CD8_basal_exh` | 3% | k_CD8_basal_exh |
 | `k_iCAF_to_myCAF` | 4% | caf_interconversion_biffi2019, k_myCAF_to_iCAF |
-| `k_APC_mature_ID` | 5% | k_APC_mature_ID_dc_maturation_kinetics |
-| `n_Texh` | 5% | E_50_Texh_IFNg_saitakis2017, E_50_Texh_TNFa_saitakis2017 |
+| `E_50_fib` | 5% | E_50_fib_YAP_chang2025 |
 | `k_CXCL12_deg` | 5% | k_CXCL12_sec_cancer, k_CXCL12_sec_iCAF_PDAC_deriv001, k_CXCL12_sec_iCAF_PDAC_deriv002 |
-| `k_stroma_support` | 6% | k_stroma_support |
-| `E_50_fib` | 7% | E_50_fib_YAP_chang2025 |
-| `k_T_activation_per_APC` | 8% | k_T_activation_per_APC |
-| `K_C_exh` | 8% | K_C_exh |
-| `n_stiff` | 9% | stiffness_collagen_power_law_rubiano2018 |
-| `IL2_50_Treg` | 10% | k_IL2_cons |
+| `q_CD8_T_in` | 7% | q_CD8_T_in_Boissonnas2007_OT1_EG7_timecourse |
+| `IL2_50_Treg` | 8% | k_IL2_cons |
+| `k_apCAF_prolif` | 9% | k_apCAF_prolif |
 
-> Joint MCMC had **47 divergences** — may indicate prior-model conflict.
+> Joint MCMC had **24 divergences** — may indicate prior-model conflict.
 
 ### Posterior predictive coverage
 
-**225/277** observables covered by 95% CI (81%)
+**217/265** observables covered by 95% CI (82%)
 
 ![PPC Histograms](parameter_audit_report_files/ppc_coverage.png)
 
@@ -165,123 +171,125 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Parameter | Prior Sigma | Post Sigma | Median | Contraction | n_eff | r_hat |
 |-----------|:----------:|:---------:|-------:|:-----------:|------:|------:|
-| `k_PSC_to_apCAF` | 1.00 | 0.03 | 0.05484 | **100%** | --- | --- |
-| `k_PSC_to_myCAF` | 1.00 | 0.15 | 0.1238 | **98%** | --- | --- |
+| `k_PSC_to_apCAF` | 1.00 | 0.02 | 0.05123 | **100%** | --- | --- |
+| `k_PSC_to_myCAF` | 1.00 | 0.14 | 0.1118 | **98%** | --- | --- |
 | `k_myCAF_prolif` | 1.00 | 0.21 | 0.7714 | **95%** | 4243 | 1.000 |
 | `k_CCL5_sec_iCAF` | 1.20 | 0.27 | 5.579e-10 | **95%** | 4865 | 1.000 |
-| `k_M2_pol` | 1.00 | 0.26 | 0.5393 | **93%** | 9403 | 1.000 |
+| `n_CD8_clones` | 1.00 | 0.25 | 14.22 | **94%** | 2771 | 1.001 |
 | `N_IL2_CD8` | 0.50 | 0.16 | 5.98 | **90%** | 2657 | 1.000 |
-| `APC0_cDC2_T` | 0.70 | 0.23 | 5.544e+05 | **89%** | 2735 | 1.001 |
-| `k_mAPC_death` | 1.20 | 0.42 | 1 | **88%** | 4910 | 1.001 |
-| `n_CD8_clones` | 0.70 | 0.25 | 14.22 | **87%** | 2771 | 1.001 |
-| `k_vas_Csec` | 0.70 | 0.27 | 0.002168 | **85%** | 2535 | 1.000 |
-| `k_col_deg` | 1.20 | 0.50 | 0.004151 | **83%** | 7458 | 1.000 |
-| `n_pore` | 0.50 | 0.22 | 3.464 | **80%** | 4656 | 1.000 |
-| `k_Mac_death` | 0.70 | 0.31 | 0.02824 | **80%** | 12874 | 1.000 |
-| `k_CAF_const` | 1.00 | 0.45 | 2.723e+05 | **80%** | 7237 | 1.000 |
-| `k_stiff_CD8_exh` | 1.00 | 0.46 | 0.05293 | **79%** | 6159 | 1.000 |
-| `k_Treg_death` | 1.20 | 0.55 | 0.05693 | **79%** | 7774 | 1.000 |
+| `APC0_cDC2_T` | 0.70 | 0.24 | 5.539e+05 | **88%** | 1623 | 1.000 |
+| `k_APC_death` | 0.70 | 0.25 | 0.1913 | **87%** | --- | --- |
+| `k_vas_Csec` | 0.70 | 0.28 | 0.002171 | **84%** | 1532 | 1.000 |
+| `k_col_deg` | 1.20 | 0.50 | 0.004225 | **83%** | 6929 | 1.000 |
+| `phi_col_ref` | 0.50 | 0.22 | 0.04621 | **80%** | 11931 | 1.000 |
+| `n_pore` | 0.50 | 0.22 | 3.476 | **80%** | 3471 | 1.000 |
+| `k_stiff_CD8_exh` | 1.00 | 0.46 | 0.0526 | **79%** | 2844 | 1.000 |
+| `k_CAF_const` | 1.00 | 0.46 | 2.712e+05 | **79%** | 4599 | 1.000 |
+| `E_ref` | 0.50 | 0.23 | 0.7018 | **79%** | 12683 | 1.000 |
 | `k_CXCL12_sec_iCAF` | 1.20 | 0.56 | 2.552e-10 | **78%** | 9460 | 1.000 |
-| `d_crit_T` | 0.50 | 0.23 | 4.643 | **78%** | 4249 | 1.000 |
+| `d_crit_T` | 0.50 | 0.23 | 4.644 | **78%** | 2649 | 1.000 |
 | `k_CXCL12_sec_cancer` | 1.20 | 0.57 | 8.577e-11 | **78%** | 8781 | 1.000 |
 | `k_vas_myCAF_sec` | 1.00 | 0.49 | 0.006392 | **76%** | 4955 | 1.000 |
-| `k_C_CD8_exh` | 1.00 | 0.49 | 0.02761 | **76%** | 1984 | 1.001 |
-| `E_ref` | 0.50 | 0.25 | 0.9966 | **75%** | 7288 | 1.000 |
-| `phi_col_ref` | 0.50 | 0.26 | 0.1366 | **74%** | 4780 | 1.000 |
-| `CXCL12_50_Texcl` | 1.20 | 0.63 | 6.182 | **73%** | 2447 | 1.000 |
-| `q_nCD8_P_out` | 1.20 | 0.64 | 10.9 | **71%** | 1329 | 1.001 |
-| `k_APC_death` | 0.70 | 0.38 | 0.1619 | **71%** | --- | --- |
-| `k_col_myCAF_sec` | 1.20 | 0.65 | 1.187e-08 | **70%** | 4821 | 1.001 |
-| `k_IL2_cons` | 1.50 | 0.83 | 3.003e-11 | **70%** | 4392 | 1.000 |
-| `k_IL1_sec` | 1.00 | 0.56 | 4.461e-11 | **69%** | 4472 | 1.001 |
-| `q_CD8_T_in` | 1.20 | 0.68 | 0.0003947 | **68%** | 6422 | 1.000 |
-| `k_nCD8_death` | 1.20 | 0.68 | 0.001043 | **68%** | 7085 | 1.000 |
-| `p1_50` | 1.50 | 0.85 | 0.003593 | **68%** | 4474 | 1.001 |
-| `k_nTreg_death` | 1.20 | 0.68 | 0.001155 | **67%** | 7294 | 1.000 |
-| `rho_Treg_max` | 1.00 | 0.57 | 2.65e+07 | **67%** | 2665 | 1.000 |
-| `k_TGFb_sec_myCAF` | 1.50 | 0.87 | 2.057e-08 | **66%** | 2576 | 1.001 |
+| `k_C_CD8_exh` | 1.00 | 0.50 | 0.02779 | **75%** | 1277 | 1.001 |
+| `CXCL12_50_Texcl` | 1.20 | 0.64 | 6.183 | **71%** | 1652 | 1.002 |
+| `k_nTreg_death` | 1.20 | 0.67 | 0.001127 | **69%** | 3821 | 1.000 |
+| `k_nCD8_death` | 1.20 | 0.67 | 0.001045 | **69%** | 3709 | 1.000 |
+| `k_IL2_cons` | 1.50 | 0.84 | 2.999e-11 | **68%** | 4390 | 1.000 |
+| `k_IL1_sec` | 1.00 | 0.56 | 4.396e-11 | **68%** | 3755 | 1.000 |
+| `k_PSC_to_iCAF` | 1.00 | 0.57 | 0.02388 | **68%** | --- | --- |
 | `k_iCAF_prolif` | 1.00 | 0.58 | 0.2384 | **66%** | 6238 | 1.000 |
-| `k_PSC_to_iCAF` | 1.00 | 0.59 | 0.01267 | **65%** | --- | --- |
+| `rho_Treg_max` | 1.00 | 0.59 | 2.645e+07 | **65%** | 1477 | 1.000 |
 | `k_IFNg_Tsec` | 0.70 | 0.42 | 4.527e-12 | **65%** | 2738 | 1.001 |
-| `q_Treg_T_in` | 1.20 | 0.73 | 0.0001129 | **63%** | 4617 | 1.000 |
+| `k_T_activation_per_APC` | 1.50 | 0.94 | 0.0001241 | **61%** | 4498 | 1.000 |
 | `IL2_50` | 0.50 | 0.31 | 0.308 | **60%** | 2584 | 1.000 |
-| `k_M1_phago` | 0.70 | 0.44 | 0.472 | **60%** | 7351 | 1.000 |
-| `phi_col_50_Kmax` | 0.70 | 0.45 | 1.557 | **59%** | 2441 | 1.001 |
+| `k_M1_phago` | 0.70 | 0.44 | 0.4691 | **60%** | 8165 | 1.000 |
+| `Ve_T` | 0.50 | 0.32 | 0.3713 | **60%** | 2674 | 1.000 |
+| `k_M2_pol` | 1.00 | 0.64 | 0.2333 | **59%** | 7565 | 1.000 |
 | `k_C1_growth` | 0.70 | 0.45 | 0.008104 | **58%** | 2687 | 1.001 |
-| `d_pore_ref` | 0.50 | 0.32 | 4.047 | **58%** | 7632 | 1.000 |
+| `d_pore_ref` | 0.50 | 0.32 | 5.595 | **58%** | 11643 | 1.000 |
 | `k_IL10_sec` | 1.00 | 0.65 | 1.158e-11 | **58%** | 2469 | 1.000 |
-| `k_APC_mig` | 1.20 | 0.79 | 1.311 | **57%** | 4906 | 1.000 |
+| `k_col_myCAF_sec` | 1.00 | 0.65 | 1.187e-08 | **57%** | 4821 | 1.001 |
+| `phi_col_50_Kmax` | 0.70 | 0.46 | 1.578 | **57%** | 1100 | 1.000 |
+| `rho_collagen` | 0.70 | 0.46 | 0.1027 | **57%** | 9406 | 1.000 |
+| `k_TGFb_Tsec` | 0.70 | 0.46 | 1.168e-11 | **56%** | 1501 | 1.000 |
 | `k_IL2_sec` | 1.00 | 0.66 | 2.283e-11 | **56%** | 2643 | 1.000 |
-| `k_IL12_sec` | 0.70 | 0.47 | 7.429e-11 | **55%** | 2700 | 1.000 |
-| `k_TGFb_Tsec` | 0.70 | 0.47 | 1.169e-11 | **55%** | 2007 | 1.001 |
-| `k_Mac_rec` | 0.70 | 0.48 | 2.044e+06 | **54%** | 11507 | 1.000 |
-| `q_nCD8_LN_in` | 1.20 | 0.83 | 0.0689 | **52%** | 2477 | 1.001 |
-| `EC50_GMCSF` | 1.10 | 0.76 | 0.00299 | **52%** | 2648 | 1.000 |
-| `CD28_CD8X_50` | 1.00 | 0.70 | 160.2 | **52%** | 6925 | 1.000 |
-| `k_Th_pro_tumor` | 0.80 | 0.56 | 0.172 | **51%** | 4735 | 1.001 |
-| `APC0_cDC1_T` | 0.70 | 0.49 | 5.05e+05 | **51%** | 2727 | 1.000 |
-| `k_APC_mat_cDC1` | 0.70 | 0.51 | 3.254 | 47% | 2625 | 1.000 |
-| `VEGF_50` | 0.70 | 0.52 | 2055 | 45% | 2464 | 1.001 |
+| `k_IL12_sec` | 0.70 | 0.49 | 7.439e-11 | **52%** | 1504 | 1.000 |
+| `n_stiff` | 0.50 | 0.35 | 0.7152 | **51%** | 10685 | 1.000 |
+| `CD28_CD8X_50` | 1.00 | 0.70 | 160.4 | **51%** | 3519 | 1.000 |
+| `k_Th_pro_tumor` | 0.80 | 0.56 | 0.1744 | **50%** | 1995 | 1.000 |
+| `APC0_cDC1_T` | 0.70 | 0.50 | 5.052e+05 | 49% | 1490 | 1.000 |
+| `p1_50` | 1.00 | 0.72 | 0.0008667 | 48% | 4462 | 1.001 |
+| `k_Mac_death` | 0.70 | 0.52 | 0.007742 | 45% | 8865 | 1.000 |
 | `IL10_50` | 0.70 | 0.52 | 7.218 | 44% | 2585 | 1.000 |
+| `VEGF_50` | 0.70 | 0.52 | 2032 | 44% | 1459 | 1.001 |
+| `k_APC_mat_cDC1` | 0.70 | 0.52 | 3.255 | 44% | 1509 | 1.000 |
 | `f_col_basal` | 0.50 | 0.38 | 0.5943 | 43% | 5436 | 1.000 |
-| `k_Treg_pro_tumor` | 0.70 | 0.53 | 0.135 | 43% | 4617 | 1.000 |
-| `k_CCL2_sec` | 0.70 | 0.53 | 1.289e-10 | 43% | 2575 | 1.000 |
+| `k_Mac_rec` | 0.70 | 0.53 | 9.238e+05 | 43% | 9129 | 1.000 |
+| `k_Treg_pro_tumor` | 0.70 | 0.54 | 0.1342 | 41% | 2251 | 1.000 |
+| `k_CCL2_sec` | 0.70 | 0.54 | 1.287e-10 | 40% | 1509 | 1.000 |
 | `k_IL2_deg` | 0.77 | 0.60 | 0.0922 | 39% | 2760 | 1.001 |
 | `k_C1_death` | 0.70 | 0.55 | 0.0052 | 38% | 4878 | 1.000 |
-| `k_CD8_pro` | 0.50 | 0.40 | 1.13 | 37% | 5708 | 1.000 |
-| `f_stroma_max` | 0.70 | 0.56 | 2.415 | 36% | 2648 | 1.000 |
-| `k_IL6_sec_iCAF` | 0.70 | 0.56 | 9.362e-11 | 35% | 6760 | 1.000 |
-| `k_vas_growth` | 1.00 | 0.81 | 0.1297 | 35% | 2607 | 1.000 |
-| `K_M1_phago` | 1.00 | 0.82 | 1.581 | 33% | 7605 | 1.000 |
-| `f_IL6_iCAF` | 0.70 | 0.58 | 1.637 | 31% | 6036 | 1.000 |
-| `n_fib` | 0.70 | 0.59 | 0.4783 | 29% | 4428 | 1.001 |
-| `k_IL6_deg` | 0.50 | 0.43 | 5.065 | 26% | 8557 | 1.000 |
+| `k_CD8_pro` | 0.50 | 0.40 | 1.137 | 37% | 5617 | 1.001 |
+| `k_IL6_sec_iCAF` | 0.70 | 0.56 | 9.325e-11 | 36% | 6499 | 1.000 |
+| `K_M1_phago` | 1.00 | 0.82 | 1.58 | 33% | 7971 | 1.000 |
+| `k_vas_growth` | 1.00 | 0.82 | 0.1347 | 33% | 1289 | 1.003 |
+| `f_IL6_iCAF` | 0.70 | 0.57 | 1.597 | 33% | 2772 | 1.002 |
+| `k_mAPC_death` | 0.50 | 0.42 | 1 | 30% | 4910 | 1.001 |
+| `k_IL6_deg` | 0.50 | 0.43 | 5.036 | 26% | 7868 | 1.000 |
+| `k_TGFb_sec_myCAF` | 1.00 | 0.87 | 2.057e-08 | 24% | 2576 | 1.001 |
 | `k_MDSC_rec` | 0.70 | 0.61 | 9.865e+04 | 23% | 10274 | 1.000 |
 | `k_MDSC_death` | 0.70 | 0.62 | 0.02469 | 21% | 8561 | 1.000 |
-| `k_IL1_deg` | 0.50 | 0.45 | 2.702 | ~18%~ | 4849 | 1.001 |
-| `k_M1_pol` | 1.00 | 0.91 | 0.03667 | ~17%~ | 8118 | 1.000 |
-| `n_CD4_clones` | 1.20 | 1.10 | 161.9 | ~17%~ | 2063 | 1.000 |
+| `k_M1_pol` | 1.00 | 0.91 | 0.03409 | ~18%~ | 6800 | 1.001 |
+| `k_IL1_deg` | 0.50 | 0.46 | 2.679 | ~16%~ | 3755 | 1.000 |
+| `k_Treg_CD8_exh` | 1.00 | 0.94 | 0.08717 | ~12%~ | 2278 | 1.000 |
 | `k_myCAF_to_iCAF` | 0.70 | 0.66 | 0.04931 | ~11%~ | 4739 | 1.000 |
 | `k_vas_decay` | 1.00 | 0.95 | 0.003947 | ~10%~ | 2163 | 1.000 |
-| `k_Treg_CD8_exh` | 1.00 | 0.95 | 0.08763 | ~10%~ | 3557 | 1.000 |
-| `IL2_50_Treg` | 0.50 | 0.48 | 0.3425 | ~10%~ | 4473 | 1.000 |
-| `n_stiff` | 0.50 | 0.48 | 1.54 | ~9%~ | 4150 | 1.001 |
-| `K_C_exh` | 1.00 | 0.96 | 9.637e+05 | ~8%~ | 1418 | 1.002 |
-| `k_T_activation_per_APC` | 1.00 | 0.96 | 0.0001247 | ~8%~ | 4442 | 1.000 |
-| `E_50_fib` | 0.70 | 0.67 | 5.715 | ~7%~ | 6457 | 1.000 |
-| `k_stroma_support` | 0.70 | 0.68 | 0.996 | ~6%~ | 4873 | 1.000 |
+| `k_apCAF_prolif` | 1.00 | 0.95 | 0.04724 | ~9%~ | --- | --- |
+| `IL2_50_Treg` | 0.50 | 0.48 | 0.3415 | ~8%~ | 4974 | 1.000 |
+| `q_CD8_T_in` | 0.70 | 0.68 | 0.0003946 | ~7%~ | 6140 | 1.000 |
 | `k_CXCL12_deg` | 0.50 | 0.49 | 1.705 | ~5%~ | 11667 | 1.000 |
-| `n_Texh` | 0.70 | 0.68 | 0.4945 | ~5%~ | 5406 | 1.000 |
-| `k_APC_mature_ID` | 0.85 | 0.83 | 2.808 | ~5%~ | 2289 | 1.001 |
+| `E_50_fib` | 0.70 | 0.68 | 5.736 | ~5%~ | 5833 | 1.000 |
 | `k_iCAF_to_myCAF` | 1.00 | 0.98 | 0.09895 | ~4%~ | 5200 | 1.000 |
-| `n_T_expansion_burst` | 0.70 | 0.69 | 798.8 | ~3%~ | 6375 | 1.000 |
-| `IL12_50` | 0.70 | 0.69 | 14.39 | ~3%~ | 6395 | 1.000 |
-| `k_CD8_basal_exh` | 1.00 | 0.99 | 0.04926 | ~2%~ | 4768 | 1.000 |
-| `k_cell_clear` | 1.00 | 1.00 | 0.1032 | ~1%~ | 2500 | 1.000 |
-| `ArgI_50_Treg` | 1.00 | 1.00 | 0.3556 | _-0%_ | 6301 | 1.000 |
-| `k_MMP_M2` | 1.20 | 1.20 | 1.12e-08 | _-1%_ | 5962 | 1.000 |
-| `k_CAF_encounter` | 1.00 | 1.00 | 1.02e+06 | _-1%_ | 5926 | 1.000 |
-| `k_CD8_exh_death` | 1.00 | 1.01 | 0.1685 | _-1%_ | 4787 | 1.000 |
+| `k_CD8_basal_exh` | 1.00 | 0.98 | 0.05061 | ~3%~ | 4895 | 1.000 |
+| `IL1_50` | 1.00 | 0.99 | 0.01711 | ~1%~ | --- | --- |
+| `k_MMP_M2` | 1.20 | 1.20 | 1.078e-08 | ~1%~ | 6008 | 1.000 |
+| `n_T_expansion_burst` | 0.70 | 0.70 | 799.3 | ~1%~ | 6111 | 1.000 |
+| `K_C_exh` | 1.00 | 1.00 | 9.713e+07 | _-1%_ | 2533 | 1.000 |
+| `k_stroma_support` | 0.70 | 0.70 | 1.049 | _-1%_ | 5947 | 1.000 |
+| `IL12_50` | 0.70 | 0.71 | 14.76 | _-2%_ | 3517 | 1.000 |
 | `TGFb_50_col_sec` | 0.70 | 0.71 | 0.07258 | _-2%_ | 5384 | 1.000 |
+| `k_cell_clear` | 1.00 | 1.01 | 0.1034 | _-3%_ | 1337 | 1.000 |
+| `ArgI_50_Treg` | 1.00 | 1.02 | 0.3537 | _-3%_ | 2872 | 1.000 |
+| `k_CD8_exh_death` | 1.00 | 1.02 | 0.168 | _-3%_ | 4624 | 1.001 |
 | `rho_Th_max` | 0.70 | 0.71 | 8.851e+06 | _-3%_ | 2463 | 1.000 |
+| `f_stroma_max` | 0.70 | 0.71 | 1.403 | _-3%_ | 5642 | 1.000 |
+| `k_CAF_encounter` | 1.00 | 1.03 | 1.018e+06 | _-6%_ | 3237 | 1.000 |
 | `TGFb_50_Teff` | 0.70 | 0.72 | 0.06032 | _-6%_ | 5638 | 1.000 |
-| `k_myCAF_death` | 1.00 | 1.04 | 0.03078 | _-8%_ | 6047 | 1.000 |
+| `q_Treg_T_in` | 0.70 | 0.73 | 0.0001131 | _-9%_ | 2816 | 1.000 |
 | `k_Th_to_Treg` | 0.70 | 0.73 | 0.02568 | _-10%_ | 4455 | 1.001 |
-| `E_50_Texh` | 0.70 | 0.76 | 3.294 | _-17%_ | 6980 | 1.000 |
-| `k_apCAF_prolif` | 1.00 | 1.11 | 0.04853 | _-23%_ | --- | --- |
-| `n_IL1` | 0.70 | 0.79 | 0.3135 | _-26%_ | 1928 | 1.000 |
-| `IL6_50_MDSC` | 0.70 | 0.81 | 0.01589 | _-35%_ | 7544 | 1.000 |
-| `IL6_50_iCAF` | 0.70 | 0.81 | 0.01549 | _-35%_ | 7425 | 1.000 |
-| `TGFb_50_CAF_act` | 0.70 | 0.81 | 0.01137 | _-35%_ | --- | --- |
-| `IL6_50_M2` | 0.70 | 0.82 | 0.01565 | _-36%_ | 7548 | 1.000 |
-| `k_CD8_death` | 0.50 | 0.64 | 0.1717 | _-64%_ | 6445 | 1.000 |
+| `E_50_Texh` | 0.70 | 0.75 | 3.334 | _-15%_ | 6586 | 1.000 |
+| `k_Treg_death` | 0.50 | 0.54 | 0.05778 | _-15%_ | 4621 | 1.000 |
+| `EC50_GMCSF` | 0.70 | 0.76 | 0.00299 | _-19%_ | 2648 | 1.000 |
+| `n_CD4_clones` | 1.00 | 1.09 | 168.1 | _-19%_ | 1204 | 1.002 |
+| `k_APC_mig` | 0.70 | 0.79 | 1.311 | _-26%_ | 4906 | 1.000 |
+| `TGFb_50_IL1R1` | 0.70 | 0.80 | 0.08345 | _-30%_ | --- | --- |
+| `n_fib` | 0.50 | 0.59 | 0.4787 | _-40%_ | 4318 | 1.001 |
+| `k_APC_mature_ID` | 0.70 | 0.83 | 2.808 | _-42%_ | 2289 | 1.001 |
+| `IL6_50_iCAF` | 0.70 | 0.84 | 0.1192 | _-42%_ | 8024 | 1.000 |
+| `IL6_50_MDSC` | 0.70 | 0.85 | 0.1225 | _-46%_ | 7663 | 1.000 |
+| `IL6_50_M2` | 0.70 | 0.85 | 0.1237 | _-46%_ | 8080 | 1.000 |
+| `k_CD8_death` | 0.50 | 0.63 | 0.1713 | _-60%_ | 6654 | 1.000 |
 | `TGFb_50_APC` | 0.70 | 0.91 | 0.02381 | _-69%_ | 6728 | 1.000 |
-| `TGFb_50_IL1R1` | 0.70 | 1.05 | 0.05329 | _-124%_ | --- | --- |
+| `q_nCD8_P_out` | 0.50 | 0.66 | 10.78 | _-75%_ | 751 | 1.000 |
+| `n_Texh` | 0.50 | 0.67 | 0.4933 | _-81%_ | 5489 | 1.000 |
 | `TGFb_50` | 0.70 | 1.08 | 0.04259 | _-137%_ | 6891 | 1.000 |
-| `IL1_50` | 1.00 | 1.73 | 0.03764 | _-198%_ | --- | --- |
-| `k_qpsc_death` | 0.50 | 1.02 | 0.01619 | _-319%_ | 5560 | 1.000 |
-| `k_iCAF_death` | 0.50 | 1.16 | 0.02623 | _-439%_ | 6697 | 1.000 |
-| `k_apCAF_death` | 0.50 | 1.16 | 0.02641 | _-440%_ | 6499 | 1.000 |
+| `n_IL1` | 0.50 | 0.79 | 0.3135 | _-147%_ | 1928 | 1.000 |
+| `k_myCAF_death` | 0.70 | 1.11 | 0.03246 | _-152%_ | 6363 | 1.000 |
+| `k_apCAF_death` | 0.70 | 1.15 | 0.02524 | _-170%_ | 6567 | 1.000 |
+| `q_nCD8_LN_in` | 0.50 | 0.83 | 0.06868 | _-175%_ | 1447 | 1.000 |
+| `k_iCAF_death` | 0.70 | 1.16 | 0.02543 | _-176%_ | 7384 | 1.000 |
+| `k_qpsc_death` | 0.50 | 1.02 | 0.01542 | _-313%_ | 5501 | 1.000 |
+| `TGFb_50_CAF_act` | 0.70 | 1.48 | 0.002345 | _-348%_ | --- | --- |
 
 ### Prior vs posterior marginals
 
@@ -291,7 +299,7 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 ## Component diagnostics
 
-**82 components** (78 NUTS, 4 NPE) — **47 total divergences** — **225/277** PPC observables covered
+**83 components** (79 NUTS, 4 NPE) — **24 total divergences** — **217/265** PPC observables covered
 
 ### Components with issues
 
@@ -299,40 +307,42 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 | Params | Divergences | PPC | Parameters |
 |:------:|:-----------:|:---:|-----------|
-| 3 | **33** | 3/3 | `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh` |
+| 3 | **16** | 3/3 | `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh` |
 | 5 | **5** | 12/12 | `K_well`, `k_iCAF_prolif`, `k_myCAF_prolif`, `k_qPSC_prolif`, `n_logistic` |
-| 13 | **3** | 6/8 | `Emax_IL6_MDSC`, `IL6_50_M2`, `IL6_50_M2__z`, `IL6_50_MDSC`, `IL6_50_MDSC__z`, `IL6_50_iCAF`, +7 more |
-| 3 | **3** | 3/3 | `f_M2_eff`, `k_MMP_M2`, `k_col_deg` |
-| 4 | **1** | 6/6 | `E_ref`, `d_pore_ref`, `n_stiff`, `phi_col_ref` |
-| 1 | **1** | 1/1 | `n_CD4_clones` |
-| 4 | **1** | 3/6 | `E_50_Texh`, `IFNg_max`, `TNFa_max`, `n_Texh` |
-| 7 | 0 | 4/19 | `H_CCL2_eff`, `H_anti_inflam_eff`, `H_pro_inflam_eff`, `k_M1_pol`, `k_M2_pol`, `k_Mac_death`, +1 more |
+| 4 | **2** | 4/6 | `E_50_Texh`, `IFNg_max`, `TNFa_max`, `n_Texh` |
+| 13 | **1** | 6/8 | `Emax_IL6_MDSC`, `IL6_50_M2`, `IL6_50_M2__z`, `IL6_50_MDSC`, `IL6_50_MDSC__z`, `IL6_50_iCAF`, +7 more |
 | 2 | 0 | 5/6 | `k_CCL5_deg_invitro`, `k_CCL5_sec_iCAF` |
 | 6 | 0 | 0/2 | `H_CCL2_MDSC_eff`, `H_IL6_MDSC_eff`, `k_MDSC_death`, `k_MDSC_rec`, `r_LLC_B16`, `total_cell_density` |
 | 2 | 0 | 2/3 | `d_crit_T`, `n_pore` |
 | 1 | 0 | 0/1 | `k_IL12_sec` |
+| 4 | 0 | 1/2 | `k_IL6_deg`, `k_IL6_sec_basal`, `k_IL6_sec_iCAF`, `v_media_mL` |
 | 1 | 0 | 0/1 | `k_TGFb_Tsec` |
 | 10 | 0 | 0/1 | `CAF_death_rates__base`, `CAF_death_rates__tau`, `k_apCAF_death`, `k_apCAF_death__z`, `k_iCAF_death`, `k_iCAF_death__z`, +4 more |
 | 3 | 0 | 2/3 | `IL1_50`, `max_iCAF_induction`, `n_IL1_iCAF` |
+| 1 | 0 | 0/2 | `K_C_exh` |
 | 6 | 0 | 2/4 | `k_Treg_death`, `k_nCD8_death`, `k_nCD8_death__z`, `k_nTreg_death`, `k_nTreg_death__z`, `naive_T_death_rates__base` |
 | 10 | 0 | 4/6 | `TGFb_50`, `TGFb_50_APC`, `TGFb_50_APC__z`, `TGFb_50_Teff`, `TGFb_50_Teff__z`, `TGFb_50__z`, +4 more |
 | 3 | 0 | 3/4 | `k_CAF_const`, `k_CAF_encounter`, `psc_frac_scale` |
 | 2 | 0 | 0/3 | `F_inf`, `k_Th_to_Treg` |
+| 3 | 0 | 1/3 | `f_M2_eff`, `k_MMP_M2`, `k_col_deg` |
 | 1 | 0 | 0/1 | `k_cell_clear` |
 | 4 | 0 | 4/6 | `CXCL8_fold_max`, `IL1_50`, `IL6_fold_max`, `n_IL1` |
 | 9 | 0 | 4/5 | `CXCL12_secretion_rates__base`, `k_CXCL12_deg`, `k_CXCL12_sec_cancer`, `k_CXCL12_sec_cancer__z`, `k_CXCL12_sec_iCAF`, `k_CXCL12_sec_iCAF__z`, +3 more |
-| 6 | 0 | 10/11 | `K_M1_phago`, `alpha_Hepa`, `alpha_Huh7`, `beta_pdac_phago`, `k_M1_phago`, `logit_H_Mac_C` |
+| 6 | 0 | 9/11 | `K_M1_phago`, `alpha_Hepa`, `alpha_Huh7`, `beta_pdac_phago`, `k_M1_phago`, `logit_H_Mac_C` |
 | 2 | 0 | 0/1 | `A_Tcell_target_contact`, `p1_50` |
 | 3 | 0 | 2/3 | `E_50_fib`, `YAP_max`, `n_fib` |
 | 2 | 0 | 2/3 | `k_iCAF_to_myCAF`, `k_myCAF_to_iCAF` |
+| 3 | 0 | 0/1 | `caf_density_per_mm2`, `cancer_density_per_mm2`, `f_stroma_max` |
+| 3 | 0 | 2/4 | `alpha_endpoint_mass`, `k_stroma_support`, `rho_C1_baseline_density` |
+| 6 | 0 | 5/8 | `E_ref`, `d_pore_ref`, `n_stiff`, `phi_col_ref`, `protein_per_wet_volume_pancreas`, `rho_collagen` |
 
-<details><summary><b>33 divergences</b> — `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh`</summary>
+<details><summary><b>16 divergences</b> — `E_50_Texh`, `k_stiff_CD8_exh`, `n_Texh`</summary>
 
 | Parameter | n_eff | r_hat | Contraction | z_score |
 |-----------|------:|------:|:-----------:|--------:|
-| `E_50_Texh` | 5567 | 0.9999 | 30% | 0.06 |
-| `k_stiff_CD8_exh` | 6159 | 0.9999 | 54% | 0.61 |
-| `n_Texh` | 4763 | 1.0005 | 11% | 0.03 |
+| `E_50_Texh` | 3051 | 1.0002 | 23% | 0.05 |
+| `k_stiff_CD8_exh` | 2844 | 1.0003 | 55% | 0.61 |
+| `n_Texh` | 2645 | 1.0021 | 14% | 0.00 |
 
 </details>
 
@@ -348,75 +358,40 @@ These have submodel targets but the data barely moved the prior. The target may 
 
 </details>
 
-<details><summary><b>3 divergences</b> — `Emax_IL6_MDSC`, `IL6_50_M2`, `IL6_50_M2__z`, `IL6_50_MDSC`, ...</summary>
+<details><summary><b>2 divergences</b> — `E_50_Texh`, `IFNg_max`, `TNFa_max`, `n_Texh`</summary>
 
 | Parameter | n_eff | r_hat | Contraction | z_score |
 |-----------|------:|------:|:-----------:|--------:|
-| `Emax_IL6_MDSC` | 9360 | 0.9999 | 40% | 0.14 |
-| `IL6_50_M2` | 7548 | 0.9999 | -331% | 0.22 |
+| `E_50_Texh` | 6586 | 1.0004 | 24% | 0.20 |
+| `IFNg_max` | 8107 | 0.9999 | 99% | 1.00 |
+| `TNFa_max` | 7589 | 0.9999 | 91% | 0.69 |
+| `n_Texh` | 5489 | 0.9999 | 70% | 0.61 |
+
+</details>
+
+<details><summary><b>1 divergences</b> — `Emax_IL6_MDSC`, `IL6_50_M2`, `IL6_50_M2__z`, `IL6_50_MDSC`, ...</summary>
+
+| Parameter | n_eff | r_hat | Contraction | z_score |
+|-----------|------:|------:|:-----------:|--------:|
+| `Emax_IL6_MDSC` | 9783 | 1.0000 | 37% | 0.11 |
+| `IL6_50_M2` | 8080 | 0.9999 | -18% | 0.37 |
 | `IL6_50_M2__z` | --- | --- | --- | --- |
-| `IL6_50_MDSC` | 7544 | 1.0002 | -110% | 0.19 |
+| `IL6_50_MDSC` | 7663 | 1.0003 | -889% | 1.57 |
 | `IL6_50_MDSC__z` | --- | --- | --- | --- |
-| `IL6_50_iCAF` | 7425 | 1.0000 | -101% | 0.18 |
+| `IL6_50_iCAF` | 8024 | 1.0003 | -183% | 0.41 |
 | `IL6_50_iCAF__z` | --- | --- | --- | --- |
 | `IL6_EC50s__base` | --- | --- | --- | --- |
 | `IL6_EC50s__tau` | --- | --- | --- | --- |
-| `baseline_arginase` | 8987 | 1.0002 | 38% | 0.08 |
-| `k_MDSC_gen_baseline` | 8697 | 0.9998 | 59% | 0.09 |
-| `max_arginase` | 10616 | 0.9999 | 89% | 0.86 |
-| `n_IL6_M2` | 7385 | 0.9998 | 5% | 0.08 |
-
-</details>
-
-<details><summary><b>3 divergences</b> — `f_M2_eff`, `k_MMP_M2`, `k_col_deg`</summary>
-
-| Parameter | n_eff | r_hat | Contraction | z_score |
-|-----------|------:|------:|:-----------:|--------:|
-| `f_M2_eff` | 6789 | 1.0005 | -2% | 0.03 |
-| `k_MMP_M2` | 5962 | 1.0001 | 31% | 0.03 |
-| `k_col_deg` | 7458 | 1.0004 | 99% | 0.38 |
-
-</details>
-
-<details><summary><b>1 divergences</b> — `E_ref`, `d_pore_ref`, `n_stiff`, `phi_col_ref`</summary>
-
-| Parameter | n_eff | r_hat | Contraction | z_score |
-|-----------|------:|------:|:-----------:|--------:|
-| `E_ref` | 7288 | 1.0002 | 81% | 0.17 |
-| `d_pore_ref` | 7632 | 0.9999 | 56% | 0.14 |
-| `n_stiff` | 4150 | 1.0006 | 36% | 0.28 |
-| `phi_col_ref` | 4780 | 0.9999 | 71% | 0.10 |
-
-</details>
-
-<details><summary><b>1 divergences</b> — `n_CD4_clones`</summary>
-
-| Parameter | n_eff | r_hat | Contraction | z_score |
-|-----------|------:|------:|:-----------:|--------:|
-| `n_CD4_clones` | 2063 | 1.0005 | 64% | 0.09 |
-
-</details>
-
-<details><summary><b>1 divergences</b> — `E_50_Texh`, `IFNg_max`, `TNFa_max`, `n_Texh`</summary>
-
-| Parameter | n_eff | r_hat | Contraction | z_score |
-|-----------|------:|------:|:-----------:|--------:|
-| `E_50_Texh` | 6980 | 0.9998 | 22% | 0.19 |
-| `IFNg_max` | 8259 | 1.0000 | 99% | 1.00 |
-| `TNFa_max` | 8946 | 0.9999 | 91% | 0.69 |
-| `n_Texh` | 5406 | 1.0002 | 68% | 0.61 |
+| `baseline_arginase` | 9670 | 1.0000 | 38% | 0.11 |
+| `k_MDSC_gen_baseline` | 11656 | 0.9999 | 59% | 0.07 |
+| `max_arginase` | 11395 | 0.9998 | 87% | 0.82 |
+| `n_IL6_M2` | 8878 | 1.0000 | 11% | 0.13 |
 
 </details>
 
 **NPE components:**
 
-**1 params** (`k_APC_death`) — PPC 12/12
-
-SBC failures:
-
-| Parameter | Issue | KS p-value |
-|-----------|-------|:----------:|
-| `k_APC_death` | miscalibrated | 5.03e-03 |
+**1 params** (`k_APC_death`) — PPC 11/12
 
 **5 params** (`TGFb_50_CAF_act`, `k_PSC_to_apCAF`, `k_PSC_to_iCAF`, `k_PSC_to_myCAF`, `k_myCAF_prolif`) — PPC 19/26
 
@@ -424,149 +399,171 @@ SBC failures:
 
 | Parameter | Issue | KS p-value |
 |-----------|-------|:----------:|
-| `TGFb_50_CAF_act` | underconfident | 2.02e-06 |
-| `k_PSC_to_apCAF` | underconfident | 2.87e-07 |
-| `k_PSC_to_iCAF` | underconfident | 1.50e-10 |
-| `k_PSC_to_myCAF` | underconfident | 2.97e-05 |
-| `k_myCAF_prolif` | biased_low | 5.77e-15 |
+| `k_PSC_to_apCAF` | underconfident | 5.21e-20 |
+| `k_PSC_to_iCAF` | miscalibrated | 4.30e-03 |
+| `k_myCAF_prolif` | biased_low | 2.42e-21 |
 
-**7 params** (`IL1_50`, `TGFb_50_CAF_act`, `TGFb_50_IL1R1`, `k_iCAF_prolif`, `k_iCAF_to_myCAF`, `k_myCAF_prolif`, +1 more) — PPC 10/11
+**7 params** (`IL1_50`, `TGFb_50_CAF_act`, `TGFb_50_IL1R1`, `k_iCAF_prolif`, `k_iCAF_to_myCAF`, `k_myCAF_prolif`, +1 more) — PPC 11/11
 
 SBC failures:
 
 | Parameter | Issue | KS p-value |
 |-----------|-------|:----------:|
-| `k_iCAF_prolif` | underconfident | 2.69e-04 |
-| `k_iCAF_to_myCAF` | miscalibrated | 1.01e-05 |
-| `k_myCAF_prolif` | miscalibrated | 5.87e-03 |
+| `k_iCAF_prolif` | miscalibrated | 2.20e-09 |
+| `k_iCAF_to_myCAF` | miscalibrated | 3.23e-06 |
+| `k_myCAF_prolif` | miscalibrated | 3.67e-05 |
 
-### Healthy components (53)
+### Healthy components (52)
 
-53 components with 0 divergences, full PPC coverage, and passing SBC.
+52 components with 0 divergences, full PPC coverage, and passing SBC.
 
 ---
 
 ## What's left before stage 2?
 
-**113/184** parameters have submodel targets (61%).
+**115/188** parameters have submodel targets (61%).
 
-### Covered (113)
+Of **113 PRCC-significant** parameters, **92** have targets (81%).
+
+### Covered (115)
 
 | Parameter | Type | Targets | Group | PRCC |
 |-----------|------|:-------:|-------|-----:|
-| `APC0_cDC1_T` | rate | 1 |  |  |
-| `APC0_cDC2_T` | rate | 1 |  |  |
-| `ArgI_50_Treg` | EC50 | 1 |  |  |
-| `CD28_CD8X_50` | EC50 | 1 |  |  |
-| `CXCL12_50_Texcl` | EC50 | 1 |  |  |
-| `EC50_GMCSF` | EC50 | 1 |  |  |
-| `E_50_Texh` | EC50 | 2 |  |  |
-| `E_50_fib` | EC50 | 1 |  |  |
-| `E_ref` | biophysical | 2 |  |  |
-| `IL10_50` | EC50 | 1 |  |  |
-| `IL12_50` | EC50 | 1 |  |  |
-| `IL1_50` | EC50 | 4 |  |  |
-| `IL2_50` | EC50 | 1 |  |  |
-| `IL2_50_Treg` | EC50 | 1 |  |  |
-| `IL6_50_M2` | EC50 | 1 | IL6_EC50s |  |
-| `IL6_50_MDSC` | EC50 | 1 | IL6_EC50s |  |
-| `K_C_exh` | rate | 1 |  |  |
-| `K_M1_phago` | rate | 1 |  |  |
-| `N_IL2_CD8` | count | 1 |  |  |
-| `TGFb_50` | EC50 | 1 | TGFb_EC50_immune |  |
-| `TGFb_50_APC` | EC50 | 1 | TGFb_EC50_immune |  |
-| `TGFb_50_CAF_act` | EC50 | 4 |  |  |
-| `TGFb_50_IL1R1` | EC50 | 1 |  |  |
-| `TGFb_50_Teff` | EC50 | 1 | TGFb_EC50_immune |  |
-| `TGFb_50_col_sec` | EC50 | 1 |  |  |
-| `VEGF_50` | EC50 | 1 |  |  |
-| `d_crit_T` | biophysical | 1 |  |  |
-| `d_pore_ref` | biophysical | 1 |  |  |
-| `f_IL6_iCAF` | fraction | 1 |  |  |
-| `f_col_basal` | fraction | 2 |  |  |
-| `f_stroma_max` | fraction | 1 |  |  |
-| `k_APC_death` | death | 1 |  |  |
-| `k_APC_mat_cDC1` | rate | 1 |  |  |
-| `k_APC_mature_ID` | rate | 1 |  |  |
-| `k_APC_mig` | rate | 1 |  |  |
-| `k_C1_death` | death | 1 |  |  |
-| `k_C1_growth` | rate | 2 |  |  |
-| `k_CAF_const` | rate | 1 |  |  |
-| `k_CAF_encounter` | rate | 1 |  |  |
-| `k_CCL2_sec` | secretion | 1 |  |  |
-| `k_CCL5_sec_iCAF` | secretion | 1 |  |  |
-| `k_CD8_basal_exh` | exhaustion | 1 |  |  |
-| `k_CD8_death` | death | 2 |  |  |
-| `k_CD8_exh_death` | death | 1 |  |  |
-| `k_CD8_pro` | proliferation | 1 |  |  |
-| `k_CXCL12_deg` | degradation | 3 |  |  |
-| `k_CXCL12_sec_cancer` | secretion | 1 | CXCL12_secretion_rates |  |
-| `k_CXCL12_sec_iCAF` | secretion | 2 | CXCL12_secretion_rates |  |
-| `k_C_CD8_exh` | exhaustion | 1 |  |  |
-| `k_IFNg_Tsec` | secretion | 1 |  |  |
-| `k_IL10_sec` | secretion | 1 |  |  |
-| `k_IL12_sec` | secretion | 1 |  |  |
-| `k_IL1_deg` | degradation | 1 |  |  |
-| `k_IL1_sec` | secretion | 1 |  |  |
-| `k_IL2_cons` | rate | 1 |  |  |
-| `k_IL2_deg` | degradation | 1 |  |  |
-| `k_IL2_sec` | secretion | 1 |  |  |
-| `k_IL6_deg` | degradation | 1 |  |  |
-| `k_IL6_sec_iCAF` | secretion | 1 |  |  |
-| `k_M1_phago` | killing | 1 |  |  |
-| `k_M1_pol` | polarization | 2 |  |  |
-| `k_M2_pol` | polarization | 3 |  |  |
-| `k_MDSC_death` | death | 1 |  |  |
-| `k_MDSC_rec` | trafficking | 1 |  |  |
+| `APC0_cDC1_T` | rate | 1 |  | #24 |
+| `APC0_cDC2_T` | rate | 1 |  | #51 |
+| `ArgI_50_Treg` | EC50 | 1 |  | #86 |
+| `CD28_CD8X_50` | EC50 | 1 |  | #101 |
+| `CXCL12_50_Texcl` | EC50 | 1 |  | #16 |
+| `EC50_GMCSF` | EC50 | 1 |  | #214 |
+| `E_50_Texh` | EC50 | 2 |  | #122 |
+| `E_50_fib` | EC50 | 1 |  | #153 |
+| `E_ref` | biophysical | 2 |  | #170 |
+| `IL10_50` | EC50 | 1 |  | #57 |
+| `IL12_50` | EC50 | 1 |  | #108 |
+| `IL1_50` | EC50 | 4 |  | #42 |
+| `IL2_50` | EC50 | 1 |  | #160 |
+| `IL2_50_Treg` | EC50 | 1 |  | #164 |
+| `IL6_50_M2` | EC50 | 1 | IL6_EC50s | #147 |
+| `IL6_50_MDSC` | EC50 | 1 | IL6_EC50s | #115 |
+| `K_C_exh` | rate | 1 |  | #106 |
+| `K_M1_phago` | rate | 1 |  | #98 |
+| `N_IL2_CD8` | count | 1 |  | #22 |
+| `TGFb_50` | EC50 | 1 | TGFb_EC50_immune | #90 |
+| `TGFb_50_APC` | EC50 | 1 | TGFb_EC50_immune | #41 |
+| `TGFb_50_CAF_act` | EC50 | 4 |  | #81 |
+| `TGFb_50_IL1R1` | EC50 | 1 |  | #72 |
+| `TGFb_50_Teff` | EC50 | 1 | TGFb_EC50_immune | #204 |
+| `TGFb_50_col_sec` | EC50 | 1 |  | #178 |
+| `VEGF_50` | EC50 | 1 |  | #102 |
+| `Ve_T` | rate | 1 |  |  |
+| `d_crit_T` | biophysical | 1 |  | #167 |
+| `d_pore_ref` | biophysical | 1 |  | #19 |
+| `f_IL6_iCAF` | fraction | 1 |  | #52 |
+| `f_col_basal` | fraction | 2 |  | #110 |
+| `f_stroma_max` | fraction | 1 |  | #1 |
+| `k_APC_death` | death | 1 |  | #45 |
+| `k_APC_mat_cDC1` | rate | 1 |  | #54 |
+| `k_APC_mature_ID` | rate | 1 |  | #205 |
+| `k_APC_mig` | rate | 1 |  | #58 |
+| `k_C1_death` | death | 1 |  | #36 |
+| `k_C1_growth` | rate | 2 |  | #3 |
+| `k_CAF_const` | rate | 1 |  | #82 |
+| `k_CAF_encounter` | rate | 1 |  | #78 |
+| `k_CCL2_sec` | secretion | 1 |  | #114 |
+| `k_CCL5_sec_iCAF` | secretion | 1 |  | #179 |
+| `k_CD8_basal_exh` | exhaustion | 1 |  | #61 |
+| `k_CD8_death` | death | 2 |  | #31 |
+| `k_CD8_exh_death` | death | 1 |  | #53 |
+| `k_CD8_pro` | proliferation | 1 |  | #68 |
+| `k_CXCL12_deg` | degradation | 3 |  | #65 |
+| `k_CXCL12_sec_cancer` | secretion | 1 | CXCL12_secretion_rates | #44 |
+| `k_CXCL12_sec_iCAF` | secretion | 2 | CXCL12_secretion_rates | #60 |
+| `k_C_CD8_exh` | exhaustion | 1 |  | #66 |
+| `k_IFNg_Tsec` | secretion | 1 |  | #105 |
+| `k_IL10_sec` | secretion | 1 |  | #64 |
+| `k_IL12_sec` | secretion | 1 |  | #113 |
+| `k_IL1_deg` | degradation | 1 |  | #75 |
+| `k_IL1_sec` | secretion | 1 |  | #39 |
+| `k_IL2_cons` | rate | 1 |  | #35 |
+| `k_IL2_deg` | degradation | 1 |  | #206 |
+| `k_IL2_sec` | secretion | 1 |  | #30 |
+| `k_IL6_deg` | degradation | 1 |  | #97 |
+| `k_IL6_sec_iCAF` | secretion | 1 |  | #89 |
+| `k_M1_phago` | killing | 1 |  | #166 |
+| `k_M1_pol` | polarization | 2 |  | #46 |
+| `k_M2_pol` | polarization | 3 |  | #20 |
+| `k_MDSC_death` | death | 1 |  | #56 |
+| `k_MDSC_rec` | trafficking | 1 |  | #55 |
 | `k_MMP_M2` | rate | 1 |  |  |
-| `k_Mac_death` | death | 3 |  |  |
-| `k_Mac_rec` | trafficking | 2 |  |  |
-| `k_PSC_to_apCAF` | rate | 1 |  |  |
-| `k_PSC_to_iCAF` | rate | 1 |  |  |
-| `k_PSC_to_myCAF` | rate | 4 |  |  |
-| `k_TGFb_Tsec` | secretion | 1 |  |  |
-| `k_TGFb_sec_myCAF` | secretion | 1 |  |  |
-| `k_T_activation_per_APC` | activation | 1 |  |  |
-| `k_Th_pro_tumor` | proliferation | 1 |  |  |
-| `k_Th_to_Treg` | rate | 1 |  |  |
-| `k_Treg_CD8_exh` | exhaustion | 1 |  |  |
-| `k_Treg_death` | death | 2 |  |  |
-| `k_Treg_pro_tumor` | proliferation | 1 |  |  |
-| `k_apCAF_prolif` | proliferation | 1 |  |  |
-| `k_cell_clear` | degradation | 1 |  |  |
-| `k_col_deg` | degradation | 2 |  |  |
-| `k_col_myCAF_sec` | secretion | 1 |  |  |
-| `k_iCAF_prolif` | proliferation | 2 |  |  |
-| `k_iCAF_to_myCAF` | rate | 2 |  |  |
-| `k_mAPC_death` | death | 2 |  |  |
-| `k_myCAF_death` | death | 1 | CAF_death_rates |  |
-| `k_myCAF_prolif` | proliferation | 5 |  |  |
-| `k_myCAF_to_iCAF` | rate | 2 |  |  |
-| `k_nCD8_death` | death | 1 | naive_T_death_rates |  |
-| `k_nTreg_death` | death | 1 | naive_T_death_rates |  |
-| `k_stiff_CD8_exh` | exhaustion | 1 |  |  |
-| `k_stroma_support` | rate | 1 |  |  |
-| `k_vas_Csec` | secretion | 1 |  |  |
-| `k_vas_decay` | rate | 1 |  |  |
-| `k_vas_growth` | rate | 1 |  |  |
-| `k_vas_myCAF_sec` | secretion | 1 |  |  |
-| `n_CD4_clones` | count | 1 |  |  |
-| `n_CD8_clones` | count | 1 |  |  |
-| `n_IL1` | count | 2 |  |  |
-| `n_T_expansion_burst` | count | 1 |  |  |
-| `n_Texh` | count | 2 |  |  |
-| `n_fib` | count | 1 |  |  |
-| `n_pore` | count | 1 |  |  |
-| `n_stiff` | count | 1 |  |  |
+| `k_Mac_death` | death | 3 |  | #14 |
+| `k_Mac_rec` | trafficking | 2 |  | #12 |
+| `k_PSC_to_apCAF` | rate | 1 |  | #63 |
+| `k_PSC_to_iCAF` | rate | 1 |  | #104 |
+| `k_PSC_to_myCAF` | rate | 4 |  | #85 |
+| `k_TGFb_Tsec` | secretion | 1 |  | #87 |
+| `k_TGFb_sec_myCAF` | secretion | 1 |  | #18 |
+| `k_T_activation_per_APC` | activation | 1 |  | #26 |
+| `k_Th_pro_tumor` | proliferation | 1 |  | #29 |
+| `k_Th_to_Treg` | rate | 1 |  | #88 |
+| `k_Treg_CD8_exh` | exhaustion | 1 |  | #93 |
+| `k_Treg_death` | death | 2 |  | #2 |
+| `k_Treg_pro_tumor` | proliferation | 1 |  | #7 |
+| `k_apCAF_prolif` | proliferation | 1 |  | #17 |
+| `k_cell_clear` | degradation | 1 |  | #9 |
+| `k_col_deg` | degradation | 2 |  | #73 |
+| `k_col_myCAF_sec` | secretion | 1 |  | #4 |
+| `k_iCAF_prolif` | proliferation | 2 |  | #43 |
+| `k_iCAF_to_myCAF` | rate | 2 |  | #23 |
+| `k_mAPC_death` | death | 2 |  | #34 |
+| `k_myCAF_death` | death | 1 | CAF_death_rates | #59 |
+| `k_myCAF_prolif` | proliferation | 5 |  | #5 |
+| `k_myCAF_to_iCAF` | rate | 2 |  | #37 |
+| `k_nCD8_death` | death | 1 | naive_T_death_rates | #28 |
+| `k_nTreg_death` | death | 1 | naive_T_death_rates | #83 |
+| `k_stiff_CD8_exh` | exhaustion | 1 |  | #103 |
+| `k_stroma_support` | rate | 2 |  | #33 |
+| `k_vas_Csec` | secretion | 1 |  | #62 |
+| `k_vas_decay` | rate | 1 |  | #49 |
+| `k_vas_growth` | rate | 1 |  | #21 |
+| `k_vas_myCAF_sec` | secretion | 1 |  | #155 |
+| `n_CD4_clones` | count | 1 |  | #69 |
+| `n_CD8_clones` | count | 1 |  | #32 |
+| `n_IL1` | count | 2 |  | #40 |
+| `n_T_expansion_burst` | count | 1 |  | #27 |
+| `n_Texh` | count | 2 |  | #187 |
+| `n_fib` | count | 1 |  | #177 |
+| `n_pore` | count | 1 |  | #79 |
+| `n_stiff` | count | 1 |  | #157 |
 | `p1_50` | EC50 | 1 |  |  |
-| `phi_col_50_Kmax` | EC50 | 1 |  |  |
-| `phi_col_ref` | biophysical | 2 |  |  |
-| `q_CD8_T_in` | trafficking | 1 |  |  |
-| `q_Treg_T_in` | trafficking | 1 |  |  |
-| `q_nCD8_LN_in` | trafficking | 1 |  |  |
-| `q_nCD8_P_out` | trafficking | 1 |  |  |
-| `rho_Th_max` | fraction | 1 |  |  |
-| `rho_Treg_max` | fraction | 1 |  |  |
+| `phi_col_50_Kmax` | EC50 | 1 |  | #96 |
+| `phi_col_ref` | biophysical | 4 |  | #48 |
+| `q_CD8_T_in` | trafficking | 1 |  | #6 |
+| `q_Treg_T_in` | trafficking | 1 |  | #74 |
+| `q_nCD8_LN_in` | trafficking | 1 |  | #8 |
+| `q_nCD8_P_out` | trafficking | 1 |  | #10 |
+| `rho_Th_max` | fraction | 1 |  | #84 |
+| `rho_Treg_max` | fraction | 1 |  | #11 |
+| `rho_collagen` | fraction | 1 |  | #67 |
+
+### Stage 2 runs available
+
+- **sbi_baseline_allparams** — 194 parameters
+- **sbi_baseline_no_treatment** — 188 parameters
+- **sbi_baseline_no_treatment_tier1** — 30 parameters
+- **sbi_baseline_sa97** — 97 parameters
+- **sbi_baseline_tier1** — 30 parameters
+- **sbi_gvax_neoadjuvant_zheng2022_tier1** — 30 parameters
+- **sbi_gvax_nivo_neoadjuvant_zheng2022_tier1** — 29 parameters
+- **sbi_multi** — 188 parameters
+- **sbi_multi_128x7_s2025** — 217 parameters
+- **sbi_multi_128x7_s2029** — 217 parameters
+- **sbi_multi_192x9_s2025** — 217 parameters
+- **sbi_multi_256x11_s2025** — 217 parameters
+- **sbi_multi_64x5** — 217 parameters
+- **sbi_multi_tier1** — 29 parameters
+- **sbi_multi_tier2** — 69 parameters
+- **sbi_multi_tier3** — 116 parameters
+- **sbi_multi_tier3_smallnn** — 116 parameters
 
 ---
 
@@ -576,37 +573,39 @@ Values used for the same parameter across QSPIO cancer models (TNBC, CRC, UM, NS
 
 | Parameter | Ref name | TNBC | CRC | UM | NSCLC | HCC | PDAC (ref) | PDAC (current) | Unit |
 |-----------|----------|------|-----|-----|-------|-----|------------|:--------------:|------|
-| `E_50_Texh` | `ECM_50_T_exh` | --- | --- | --- | --- | 1000000 | --- | **3.294** | nanomolarity |
+| `E_50_Texh` | `ECM_50_T_exh` | --- | --- | --- | --- | 1000000 | --- | **3.334** | nanomolarity |
 | `N_IL2_CD4` |  | 7 - 10 | 8 | 8 | 5 - 11 | 8 | 7 - 10 | 8.5 | dimensionless |
 | `N_IL2_CD8` |  | 10 - 12 | 11 | 11 | 9 - 13 | 8 | 10 - 12 | **5.98** | dimensionless |
 | `TGFb_baseline` | `TGFbase` | 0.016 | 0.02 | 0.016 | 0.016 | 0.016 | 0.016 | 0.016 | nanomolarity |
+| `Ve_T` |  | 0.37 | 0.37 | 0.37 | 0.75 | 1 | 0.017-0.529 | **0.3713** | dimensionless |
+| `initial_tumour_diameter` |  | 2.5 | 2 | 1.1 | 2.64 | 5 | 1.43-3.03 9 | 3 | centimeter |
 | `k_ArgI_sec` |  | 0.014 | 0.014 | 0.014 | 0.014 | 0.014 | 0.014 | 1.1e-10 | (mU*microliter)/cell/day |
 | `k_C1_growth` |  | 0.0075 (Gompertzia | 0.005 (Logistic) | 0.002 (Logistic) | 0.013 | 0.012 | 0.0066 3 | **0.008104** | 1/day |
-| `k_CAF_const` | `k_fib_const` | --- | --- | --- | --- | 2000000 | --- | **2.723e+05** | cell/milliliter |
-| `k_CAF_encounter` | `k_fib_rec` | --- | --- | --- | --- | 1000000 | --- | **1.02e+06** | cell/(milliliter*day) |
-| `k_CCL2_sec` |  | 1.7e-12 | 1.5e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | **1.289e-10** | nanomole/cell/day |
+| `k_CAF_const` | `k_fib_const` | --- | --- | --- | --- | 2000000 | --- | **2.712e+05** | cell/milliliter |
+| `k_CAF_encounter` | `k_fib_rec` | --- | --- | --- | --- | 1000000 | --- | **1.018e+06** | cell/(milliliter*day) |
+| `k_CCL2_sec` |  | 1.7e-12 | 1.5e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | 1.7e-12 | **1.287e-10** | nanomole/cell/day |
 | `k_IFNg_Tsec` |  | 4e-13 | NA | NA | 4e-13 | 4e-13 | 4e-13 | **4.527e-12** | nanomole/cell/day |
 | `k_IL10_sec` |  | 3e-12 | NA | 3e-12 | 3e-12 | 3e-12 | 3e-12 | **1.158e-11** | nanomole/cell/day |
 | `k_IL12_Msec` |  | 5e-13 | NA | 5e-13 | 5e-13 | 5e-13 | 5e-13 | 5e-13 | nanomole/cell/day |
-| `k_IL12_sec` |  | 8.5e-12 | NA | 8.5e-12 | 8.5e-12 | 8.5e-12 | 8.5e-12 | **7.429e-11** | nanomole/cell/day |
-| `k_M1_pol` |  | 0.045 | NA | 0.001 | 0.02 | 0.02 | 0.05 18 | **0.03667** | 1/day |
+| `k_IL12_sec` |  | 8.5e-12 | NA | 8.5e-12 | 8.5e-12 | 8.5e-12 | 8.5e-12 | **7.439e-11** | nanomole/cell/day |
+| `k_M1_pol` |  | 0.045 | NA | 0.001 | 0.02 | 0.02 | 0.05 18 | **0.03409** | 1/day |
 | `k_MDSC_rec` | `k_MDSC_mig` | 11000 | 1.2 (1/day) | 11000 | 2000 | 25000 | 21000 11 | **9.865e+04** | cell/(milliliter*day) |
-| `k_Mac_rec` | `k_Mac_mig` | 170000 | NA | 170000 | 200000 | 170000 | 175000 17 | **2.044e+06** | cell/(milliliter*day) |
+| `k_Mac_rec` | `k_Mac_mig` | 170000 | NA | 170000 | 200000 | 170000 | 175000 17 | **9.238e+05** | cell/(milliliter*day) |
 | `k_NO_sec` |  | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | 4.8e-07 | nanomole/cell/day |
 | `k_TGFb_Msec` |  | 2e-11 | NA | 2e-11 | 2e-11 | 2e-11 | 2e-11 | 2e-11 | nanomole/cell/day |
-| `k_TGFb_Tsec` |  | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | **1.169e-11** | nanomole/cell/day |
+| `k_TGFb_Tsec` |  | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | 1.2e-10 | **1.168e-11** | nanomole/cell/day |
 | `k_Th_to_Treg` | `k_Th_Treg` | 0.022 | 0.022 | 0.022 | 0.022 | 0.022 | 0.022 | **0.02568** | 1/day |
-| `k_col_deg` | `k_ECM_deg` | --- | --- | --- | --- | 0.035 | --- | **0.004151** | 1/day |
+| `k_col_deg` | `k_ECM_deg` | --- | --- | --- | --- | 0.035 | --- | **0.004225** | 1/day |
 | `k_col_myCAF_sec` | `k_ECM_CAF_sec` | --- | --- | --- | --- | 3.45e-06 | --- | **1.187e-08** | nanomole/cell/day |
-| `k_myCAF_death` | `k_CAF_death` | --- | --- | --- | --- | 0.0165 | --- | **0.03078** | 1/day |
-| `k_qpsc_death` | `k_fib_death` | --- | --- | --- | --- | 0.0165 | --- | 0.0165 | 1/day |
-| `k_vas_Msec` |  | 1.7e-05 | NA | 1.7e-05 | 1.7e-05 | 1.7e-05 | 1.7e-05 | 1.7e-05 | picogram/cell/day |
-| `n_CD4_clones` | `n_T1_clones` | 63 | 63 | 17 | 92 | 100 | 21-208 16 | **161.9** | dimensionless |
+| `k_myCAF_death` | `k_CAF_death` | --- | --- | --- | --- | 0.0165 | --- | **0.03246** | 1/day |
+| `k_qpsc_death` | `k_fib_death` | --- | --- | --- | --- | 0.0165 | --- | 0.005 | 1/day |
+| `k_vas_Msec` |  | 1.7e-05 | NA | 1.7e-05 | 1.7e-05 | 1.7e-05 | 1.7e-05 | 0.05 | picogram/cell/day |
+| `n_CD4_clones` | `n_T1_clones` | 63 | 63 | 17 | 92 | 100 | 21-208 16 | **168.1** | dimensionless |
 | `n_CD8_clones` | `n_T0_clones` | 63 | 63 | 17 | 100 | 100 | 63 9 | **14.22** | dimensionless |
-| `q_CD8_T_in` | `q_T0_T_in` | 5.8e-05 | 5.8e-05 | 0.000145 | 0.000145 | 0.00069 | 2.5-6.5% 14 | **0.0003947** | 1/(centimeter^3*minute) |
-| `q_Treg_T_in` | `q_T1_T_in` | 5.8e-05 | 5.8e-05 | 0.000145 | 0.000145 | 0.0005973 | 0.0001305 | **0.0001129** | 1/(centimeter^3*minute) |
-| `vol_myCAFcell` | `vol_CAFcell` | --- | --- | --- | --- | 1600 | --- | 1600 | micrometer^3/cell |
-| `vol_qPSCcell` | `vol_Fibcell` | --- | --- | --- | --- | 1600 | --- | 1600 | micrometer^3/cell |
+| `q_CD8_T_in` | `q_T0_T_in` | 5.8e-05 | 5.8e-05 | 0.000145 | 0.000145 | 0.00069 | 2.5-6.5% 14 | **0.0003946** | 1/(centimeter^3*minute) |
+| `q_Treg_T_in` | `q_T1_T_in` | 5.8e-05 | 5.8e-05 | 0.000145 | 0.000145 | 0.0005973 | 0.0001305 | **0.0001131** | 1/(centimeter^3*minute) |
+| `vol_myCAFcell` | `vol_CAFcell` | --- | --- | --- | --- | 1600 | --- | 3500 | micrometer^3/cell |
+| `vol_qPSCcell` | `vol_Fibcell` | --- | --- | --- | --- | 1600 | --- | 1500 | micrometer^3/cell |
 
 > **Bold** PDAC (current) values are posterior medians from submodel inference; plain values are prior medians.
 
@@ -635,12 +634,10 @@ Cancer-type-specific parameters not varied in SBI (constants, PK params, or deri
 | `T_PD1_total` | 1.2e4 - 6.2e4 | 62000 | 62000 | 1.2e4 - 6.2e4 | 1.2e4 - 6.2e4 | 0-400 19 | molecule |
 | `T_PDL1_total` | 79980 | 186000 | 186000 | 79980 | 79980 | 79980 | molecule |
 | `V_LN` | 1112.647398 | 1112.647398 | 1112.647398 | 1374.4467859455344 | 50000 | 916.2979-1357.58 6 | millimeter^3 |
-| `Ve_T` | 0.37 | 0.37 | 0.37 | 0.75 | 1 | 0.017-0.529 | dimensionless |
 | `gamma_T_TCE` | NA | 0.522 | 0.522 | --- | --- | --- | dimensionless |
 | `gamma_T_aCTLA4` | 0.522 | NA | NA | 0.2 | 0.718 | 0.446-0.918 | dimensionless |
 | `gamma_T_aPD1` | 0.522 | NA | NA | 0.2 | 0.718 | 0.446-0.918 | dimensionless |
 | `gamma_T_aPDL1` | 0.522 | 0.522 | NA | 0.2 | 0.718 | 0.446-0.918 | dimensionless |
-| `initial_tumour_diameter` | 2.5 | 2 | 1.1 | 2.64 | 5 | 1.43-3.03 9 | centimeter |
 | `k_ECM_fib_sec` | --- | --- | --- | --- | 1.15e-06 | --- | nanomole/cell/day |
 | `k_IFNg_Thsec` | 80.29521142666667 | 4E-13 (nanomole/ce | 5E-13 (nanomole/ce | 80.29521142666667 | 80.29521142666667 | 80.29521142666667 | 1/day |
 | `k_P0_d1` | 1e-07 | 1e-07 | 1e-07 | 1e-07 | --- | 1e-07 | molarity |

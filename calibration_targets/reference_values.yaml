@@ -744,3 +744,27 @@ values:
     authors: Autissier et al.
     year: 2010
   typical_range: [1.5e+8, 5.6e+8]
+- name: ffpe_section_thickness
+  display_name: FFPE tissue section thickness for mIHC
+  value: 4.0
+  units: micrometer
+  category: geometry
+  species: human
+  source:
+    description: |
+      Standard FFPE tissue section thickness for multiplex immunohistochemistry
+      (typical 3-5 micrometer range across published studies). Set to 4 micrometer
+      midpoint to match the Plesca 2022 submodel target convention used for
+      APC0_cDC2_T calibration. Used in density observables to project the model's
+      3D volumetric density (cells/mL) into a 2D mIHC-equivalent density
+      (cells/mm^2 of section) via density_2D = (cells/V_T) * thickness.
+    doi: 10.3390/cancers14051216
+    authors: Plesca et al.
+    year: 2022
+  typical_range: [3.0, 5.0]
+  notes: |
+    Used as `section_thickness_um` in calibration_targets/baseline_no_treatment/
+    *_density_*.yaml constants block. The 25% uncertainty across the typical
+    range is dwarfed by other prior uncertainties on per-V_T cell densities;
+    future refinement could extract per-paper thicknesses from each density
+    target's source Methods section.

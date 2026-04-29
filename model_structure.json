@@ -1388,7 +1388,7 @@
     },
     {
       "name": "k_vas_Csec",
-      "value": 0.004,
+      "value": 0.1,
       "units": "picogram/cell/day",
       "description": "Angiogenic factor secretion rate"
     },
@@ -1556,7 +1556,7 @@
     },
     {
       "name": "k_CCL5_sec",
-      "value": 2E-12,
+      "value": 1E-12,
       "units": "nanomole/cell/day",
       "description": "Rate of CCL5 secretion by cancer cells (FOXP3-dependent)"
     },
@@ -1568,7 +1568,7 @@
     },
     {
       "name": "CCL5_50_Treg",
-      "value": 0.15,
+      "value": 1,
       "units": "nanomolarity",
       "description": "Half-maximal CCL5 concentration for CCR5-mediated Treg recruitment"
     },
@@ -1628,7 +1628,7 @@
     },
     {
       "name": "k_T_activation_per_APC",
-      "value": 0.0001,
+      "value": 1E-6,
       "units": "1/(day*cell)",
       "description": "Rate of naive T cell activation per mature APC"
     },
@@ -1724,7 +1724,7 @@
     },
     {
       "name": "K_C_exh",
-      "value": 1.0E+6,
+      "value": 1.0E+8,
       "units": "cell",
       "description": "Cancer cell number for half-maximal exhaustion induction"
     },
@@ -1766,7 +1766,7 @@
     },
     {
       "name": "v_T_search_volume",
-      "value": 1E-5,
+      "value": 1E-6,
       "units": "millimeter^3/day",
       "description": "Volume searched by one T cell per day"
     },
@@ -1814,13 +1814,13 @@
     },
     {
       "name": "APC0_cDC1_T",
-      "value": 540000,
+      "value": 50000,
       "units": "cell/milliliter",
       "description": "cDC1 homeostatic density in tumor"
     },
     {
       "name": "APC0_cDC2_T",
-      "value": 2.16E+6,
+      "value": 200000,
       "units": "cell/milliliter",
       "description": "cDC2 homeostatic density in tumor"
     },
@@ -2636,7 +2636,7 @@
     },
     {
       "name": "IL2_50_Treg",
-      "value": 0.32,
+      "value": 0.01,
       "units": "nanomolarity",
       "description": "Treg activation half-maximal IL2 concentration "
     },
@@ -2678,13 +2678,13 @@
     },
     {
       "name": "k_IFNg_Tsec",
-      "value": 4E-12,
+      "value": 2E-13,
       "units": "nanomole/cell/day",
       "description": "rate of IFNg secretion per CD8 T cell in tumor "
     },
     {
       "name": "k_IFNg_Thsec",
-      "value": 802.95211426666674,
+      "value": 40.147605713333334,
       "units": "1/day",
       "description": "rate of IFNg secretion per Th cell in tumor "
     },
@@ -2876,7 +2876,7 @@
     },
     {
       "name": "k_Mac_death",
-      "value": 0.02,
+      "value": 0.05,
       "units": "1/day",
       "description": "Death rate of macrophages into tumor compartment "
     },
@@ -2888,7 +2888,7 @@
     },
     {
       "name": "k_vas_Msec",
-      "value": 1.7E-5,
+      "value": 0.05,
       "units": "picogram/cell/day",
       "description": "Secretion rate of angiogenic factor by macrophage in tumor compartment "
     },
@@ -3086,7 +3086,7 @@
     },
     {
       "name": "k_PSC_to_myCAF",
-      "value": 0.4,
+      "value": 0.2,
       "units": "1/day",
       "description": "qPSC->myCAF activation rate (TGFb-driven)"
     },
@@ -3098,7 +3098,7 @@
     },
     {
       "name": "k_PSC_to_apCAF",
-      "value": 0.01,
+      "value": 0.05,
       "units": "1/day",
       "description": "qPSC->apCAF activation rate (constitutive low)"
     },
@@ -3134,19 +3134,19 @@
     },
     {
       "name": "f_stroma_max",
-      "value": 3,
+      "value": 5,
       "units": "dimensionless",
       "description": "Max CAF:cancer ratio — logistic carrying capacity for stromal cells"
     },
     {
       "name": "k_col_myCAF_sec",
-      "value": 5E-9,
+      "value": 5E-8,
       "units": "milligram/(cell*day)",
       "description": "Collagen secretion rate by myCAFs"
     },
     {
       "name": "f_col_basal",
-      "value": 0.5,
+      "value": 0.15,
       "units": "dimensionless",
       "description": "Basal fraction of collagen secretion (TGFb-independent)"
     },
@@ -3196,29 +3196,29 @@
       "name": "phi_collagen",
       "value": 0.12,
       "units": "dimensionless",
-      "description": "Collagen volume fraction (0-1). Primary input for all ECM Hill functions."
+      "description": "Collagen volume fraction (0-1). Bare-volume normalized; primary input for all ECM Hill functions."
     },
     {
       "name": "k_qpsc_death",
-      "value": 0.0165,
+      "value": 0.005,
       "units": "1/day",
       "description": "Death rate of quiescent PSCs"
     },
     {
       "name": "k_iCAF_death",
-      "value": 0.0165,
+      "value": 0.05,
       "units": "1/day",
       "description": "Death rate of iCAFs"
     },
     {
       "name": "k_myCAF_death",
-      "value": 0.0165,
+      "value": 0.015,
       "units": "1/day",
       "description": "Death rate of myCAFs"
     },
     {
       "name": "k_apCAF_death",
-      "value": 0.0165,
+      "value": 0.03,
       "units": "1/day",
       "description": "Death rate of apCAFs"
     },
@@ -3344,25 +3344,25 @@
     },
     {
       "name": "vol_qPSCcell",
-      "value": 1600,
+      "value": 1500,
       "units": "micrometer^3/cell",
       "description": "Volume of quiescent PSC"
     },
     {
       "name": "vol_iCAFcell",
-      "value": 1600,
+      "value": 2000,
       "units": "micrometer^3/cell",
       "description": "Volume of iCAF"
     },
     {
       "name": "vol_myCAFcell",
-      "value": 1600,
+      "value": 3500,
       "units": "micrometer^3/cell",
       "description": "Volume of myCAF"
     },
     {
       "name": "vol_apCAFcell",
-      "value": 1600,
+      "value": 2500,
       "units": "micrometer^3/cell",
       "description": "Volume of apCAF"
     },
@@ -3386,13 +3386,13 @@
     },
     {
       "name": "k_IL6_sec_iCAF",
-      "value": 4E-11,
+      "value": 2E-11,
       "units": "nanomolarity*liter/(cell*day)",
       "description": "IL-6 secretion rate by iCAFs"
     },
     {
       "name": "k_IL6_deg",
-      "value": 10,
+      "value": 16,
       "units": "1/day",
       "description": "IL-6 degradation rate"
     },
@@ -3458,7 +3458,7 @@
     },
     {
       "name": "Emax_IL1R1",
-      "value": 9,
+      "value": 5,
       "units": "dimensionless",
       "description": "Max fold-shift of IL-1 EC50 by TGFb-driven IL-1R1 repression"
     },
@@ -3476,7 +3476,7 @@
     },
     {
       "name": "k_vas_myCAF_sec",
-      "value": 0.005,
+      "value": 0.002,
       "units": "picogram/(cell*day)",
       "description": "Angiogenic factor secretion rate by myCAFs"
     },
@@ -3494,7 +3494,7 @@
     },
     {
       "name": "K_apCAF_Treg",
-      "value": 1.0E+7,
+      "value": 1.0E+8,
       "units": "cell",
       "description": "Half-max apCAF count for Treg induction saturation"
     },
@@ -3512,7 +3512,7 @@
     },
     {
       "name": "k_TGFb_sec_myCAF",
-      "value": 1E-9,
+      "value": 2E-10,
       "units": "nanomolarity*liter/(cell*day)",
       "description": "TGF-β secretion rate by myCAFs"
     },
@@ -3524,7 +3524,7 @@
     },
     {
       "name": "k_CCL5_sec_iCAF",
-      "value": 1E-10,
+      "value": 3E-11,
       "units": "nanomole/cell/day",
       "description": "CCL5 secretion rate by iCAFs"
     },
@@ -3620,7 +3620,7 @@
     },
     {
       "name": "y_Ag_per_cell",
-      "value": 1.7E-8,
+      "value": 1E-9,
       "units": "nanomole/cell",
       "description": ""
     },
@@ -3656,13 +3656,13 @@
     },
     {
       "name": "k_Cy_clear",
-      "value": 0.5,
+      "value": 2.5,
       "units": "1/day",
       "description": "Cyclophosphamide clearance rate"
     },
     {
       "name": "k_Cy_Treg_deplete",
-      "value": 0.5,
+      "value": 0.15,
       "units": "1/day",
       "description": "Maximum Treg depletion rate by cyclophosphamide"
     },
@@ -7143,7 +7143,7 @@
       "products": [
         "V_T.collagen"
       ],
-      "rate_law": "k_col_myCAF_sec*(1 - phi_collagen)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))",
+      "rate_law": "k_col_myCAF_sec*(1 - phi_collagen)^2*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))",
       "parameters": [
         "k_col_myCAF_sec",
         "f_col_basal",

@@ -25,7 +25,7 @@ from qsp_hpc.simulation.cpp_simulator import CppSimulator
 # Config mirrors workflows/sbi_runner.py defaults.
 PRIORS_CSV = "parameters/pdac_priors.csv"
 MODEL_STRUCTURE_FILE = "model_structure.json"
-SUBMODEL_PRIORS_YAML = "calibration_targets/submodel_targets/submodel_priors.yaml"
+SUBMODEL_PRIORS_YAML = "notes/calibration/submodel_priors.yaml"
 SCENARIOS_DIR = "scenarios"
 MODEL_VERSION = "multi_scenario_v4_all_scenarios"
 

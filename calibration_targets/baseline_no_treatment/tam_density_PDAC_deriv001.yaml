@@ -11,45 +11,42 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants, ureg):
+        """mIHC-equivalent TAM density via V_T-based 3D->2D projection.
+
+        Matches the submodel target convention: (cells / V_T) * section_thickness.
+        """
         m1 = species_dict['V_T.Mac_M1']
         m2 = species_dict['V_T.Mac_M2']
-        c_cells = species_dict['V_T.C1']
-        area_per_cell = constants['pdac_cancer_cell_cross_section']
-        cellularity = constants['pdac_cellularity_fraction']
-        tumor_area = c_cells * area_per_cell / cellularity
-        density = (m1 + m2) / tumor_area
-        return density.to('cell/mm**2')
+        V_T = species_dict['V_T']
+        thickness = constants['section_thickness_um']
+        density = (m1 + m2) / V_T * thickness
+        return density.to('cell / millimeter**2')
   units: cell / millimeter**2
   species:
   - V_T.Mac_M1
   - V_T.Mac_M2
-  - V_T.C1
+  - V_T
   constants:
-  - name: pdac_cancer_cell_cross_section
-    value: 0.000227
-    units: millimeter**2 / cell
+  - name: section_thickness_um
+    value: 4.0
+    units: micrometer
     biological_basis: |
-      Cross-sectional area of a typical PDAC cancer cell (~17 um diameter, area ~2.27e-4 mm^2).
+      Standard FFPE tissue section thickness for mIHC quantification (typical 3-5 micrometer).
+      Set to 4 micrometer to match the Plesca2022 submodel target convention used for APC0 calibration.
     source_type: reference_db
-    reference_db_name: pdac_cancer_cell_cross_section
-    reference_db_names: null
-    source_tag: null
-  - name: pdac_cellularity_fraction
-    value: 0.15
-    units: dimensionless
-    biological_basis: |
-      Fraction of PDAC tumor area occupied by cancer cells (~15%), remainder is stroma.
-    source_type: reference_db
-    reference_db_name: pdac_cellularity_fraction
+    reference_db_name: ffpe_section_thickness
     reference_db_names: null
     source_tag: null
   inputs: []
   support: positive
   mapping_rationale: |
-    Total TAM density = (V_T.Mac_M1 + V_T.Mac_M2) / tumor_area. CD163+ maps to M2, CD163- to M1.
+    Total TAM density = (V_T.Mac_M1 + V_T.Mac_M2) / V_T * thickness, projecting the
+    3D volumetric density into a 2D mIHC section. Matches Sivagnanam's reporting of
+    cells/mm^2 of whole tumor area and is consistent with the submodel target
+    forward model convention. CD163+ maps to M2, CD163- to M1.
   experimental_denominator: mm^2 of tumor tissue section
   model_denominator_species:
-  - V_T.C1
+  - V_T
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
