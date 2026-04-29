@@ -56,6 +56,13 @@ p.UserData.Source = params.k_nCD8_act.Notes;
 p = addparameter(model,'k_CD8_pro',params.k_CD8_pro.Value,'ValueUnits',params.k_CD8_pro.Units, 'Notes', [species_name ' proliferation rate']);
 p.UserData.Source = params.k_CD8_pro.Notes;
     p.UserData.derivedFrom = params.k_CD8_pro.derivedFrom;
+% Tumor-local CD8 proliferation params (antigen-driven, PD-1-suppressed)
+p = addparameter(model,'k_CD8_T_pro',params.k_CD8_T_pro.Value,'ValueUnits',params.k_CD8_T_pro.Units, 'Notes', 'Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)');
+p.UserData.Source = params.k_CD8_T_pro.Notes;
+    p.UserData.derivedFrom = params.k_CD8_T_pro.derivedFrom;
+p = addparameter(model,'rho_CD8_max',params.rho_CD8_max.Value,'ValueUnits',params.rho_CD8_max.Units, 'Notes', 'Max CD8 density in tumor (carrying capacity for local proliferation)');
+p.UserData.Source = params.rho_CD8_max.Notes;
+    p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
 % Mechanistic T cell activation parameters
 p = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
 p.UserData.Source = params.k_T_activation_per_APC.Notes;
@@ -191,6 +198,16 @@ reaction = addreaction(model,'V_LN.CD8 -> null');
 reaction = addreaction(model,'V_T.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
     set(reaction,'Notes','T cell death in the tumor compartment');
+% Tumor-local CD8 proliferation (PDAC TME-driven, antigen-gated, capped by rho_CD8_max).
+% Captures in-tumor TIL clonal expansion driven by antigen recognition.
+% Gating: V_T.CD8 here is the live (non-exhausted) pool — exhausted cells already partition
+% into V_T.CD8_exh via the existing exhaustion routes. So gating by (1-H_PD1_C1) would
+% double-count exhaustion suppression. PD-1+ TIL proliferate readily (Ki67+) — PD-1
+% suppresses effector killing, not cell division. Antigen presence (H_P1) is the
+% physiologically primary gate. TGFb/Treg suppression also act via the exhaustion routes.
+reaction = addreaction(model,'null -> V_T.CD8');
+    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*H_P1*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local CD8 proliferation (antigen-gated, carrying-cap)');
 % Baseline T cell exhaustion from chronic antigen exposure (distinct from death)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)');

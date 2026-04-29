@@ -229,6 +229,23 @@ params.k_CD4_pro.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.k_CD8_death.Value = 0.1;
 params.k_CD8_death.Units = '1/day';
 params.k_CD8_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
+% Tumor-local CD8 proliferation rate (PDAC TME-driven, antigen-gated, PD-1-suppressed).
+% PLACEHOLDER VALUE - not yet anchored on verified literature. Qualitative starting
+% value of 0.05/day chosen as analog to k_Th_pro_tumor (0.15/day) and k_Treg_pro_tumor (0.2/day),
+% reflecting that CD8 Ki67+ fraction in PDAC TIL is generally lower than CD4 Treg/Th. To be
+% replaced with a submodel target extraction (Ki67+ CD8 fraction in solid-tumor TIL) once
+% the mechanism is validated by SBI.
+params.k_CD8_T_pro.Value = 0.05;
+params.k_CD8_T_pro.Units = '1/day';
+params.k_CD8_T_pro.Notes = 'PLACEHOLDER: tumor-local CD8 proliferation rate (qualitative anchor; not yet literature-verified). Replace with submodel target after SBI confirms pathway.';
+params.k_CD8_T_pro.derivedFrom = {};
+% Maximum CD8 density in tumor (carrying capacity for in-tumor proliferation).
+% Set to match rho_Treg_max (1e7 cell/mL) as a default scale; allows inflamed-tumor TIL
+% densities of order 100-200 cells/mm^2 without unbounded growth. Not separately anchored.
+params.rho_CD8_max.Value = 1e7;
+params.rho_CD8_max.Units = 'cell/milliliter';
+params.rho_CD8_max.Notes = 'PLACEHOLDER: max CD8 density in tumor (carrying cap). Set equal to rho_Treg_max as default; not separately literature-anchored.';
+params.rho_CD8_max.derivedFrom = {};
 
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC

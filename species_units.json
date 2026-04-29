@@ -927,6 +927,14 @@
     "units": "1/day",
     "description": "CD8 proliferation rate"
   },
+  "k_CD8_T_pro": {
+    "units": "1/day",
+    "description": "Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)"
+  },
+  "rho_CD8_max": {
+    "units": "cell/milliliter",
+    "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
+  },
   "k_T_activation_per_APC": {
     "units": "1/(day*cell)",
     "description": "Rate of naive T cell activation per mature APC"
@@ -2069,7 +2077,7 @@
   },
   "k_stroma_support": {
     "units": "dimensionless",
-    "description": "Stromal contribution to cancer carrying capacity. Each CAF adds k_stroma_support cells of carrying capacity via nutrient/growth factor provision."
+    "description": "Stromal contribution to cancer carrying capacity. Joint submodel posterior median 1.05 (sigma 0.70) from Xu 2010 + Hwang 2008 (orthotopic dose-response). Hwang 1:5 vs 1:1 tumor mass scaling supports a small per-CAF contribution to cancer C_max."
   },
   "vol_qPSCcell": {
     "units": "micrometer^3/cell",

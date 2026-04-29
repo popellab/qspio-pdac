@@ -200,7 +200,7 @@
       <D_cell>17.0</D_cell>
       <vol_cell>2572.44078451444</vol_cell>
       <vol_Tcell>175.015709799539</vol_Tcell>
-      <Ve_T>1.0</Ve_T>
+      <Ve_T>0.37</Ve_T>
       <V_Tmin>1e-06</V_Tmin>
       <C_total>0.0</C_total>
       <T_total>0.0</T_total>
@@ -262,6 +262,8 @@
       <q_nCD8_LN_out>1.8</q_nCD8_LN_out>
       <k_CD8_act>23.0</k_CD8_act>
       <k_CD8_pro>1.0</k_CD8_pro>
+      <k_CD8_T_pro>0.05</k_CD8_T_pro>
+      <rho_CD8_max>10000000.0</rho_CD8_max>
       <k_T_activation_per_APC>1e-06</k_T_activation_per_APC>
       <n_T_expansion_burst>800.0</n_T_expansion_burst>
       <k_CD8_death>0.1</k_CD8_death>
@@ -513,7 +515,7 @@
       <k_myCAF_prolif>0.15</k_myCAF_prolif>
       <k_iCAF_prolif>0.1</k_iCAF_prolif>
       <k_apCAF_prolif>0.05</k_apCAF_prolif>
-      <f_stroma_max>5.0</f_stroma_max>
+      <f_stroma_max>2.43</f_stroma_max>
       <k_col_myCAF_sec>5e-08</k_col_myCAF_sec>
       <f_col_basal>0.15</f_col_basal>
       <TGFb_50_CAF_act>0.07</TGFb_50_CAF_act>
@@ -522,14 +524,14 @@
       <k_MMP_M2>1e-08</k_MMP_M2>
       <phi_cross_50>0.03</phi_cross_50>
       <f_nascent>1.0</f_nascent>
-      <rho_collagen>0.025</rho_collagen>
+      <rho_collagen>0.103</rho_collagen>
       <phi_collagen>0.12</phi_collagen>
       <k_qpsc_death>0.005</k_qpsc_death>
       <k_iCAF_death>0.05</k_iCAF_death>
       <k_myCAF_death>0.015</k_myCAF_death>
       <k_apCAF_death>0.03</k_apCAF_death>
       <d_pore_ref>3.5</d_pore_ref>
-      <phi_col_ref>0.12</phi_col_ref>
+      <phi_col_ref>0.046</phi_col_ref>
       <d_crit_T>2.3</d_crit_T>
       <d_crit_APC>2.1</d_crit_APC>
       <n_pore>4.0</n_pore>
@@ -547,7 +549,7 @@
       <H_stiff_fib>0.0</H_stiff_fib>
       <phi_col_50_Kmax>2.0</phi_col_50_Kmax>
       <K_stiff_niche>100000.0</K_stiff_niche>
-      <k_stroma_support>1.0</k_stroma_support>
+      <k_stroma_support>1.05</k_stroma_support>
       <vol_qPSCcell>1500.0</vol_qPSCcell>
       <vol_iCAFcell>2000.0</vol_iCAFcell>
       <vol_myCAFcell>3500.0</vol_myCAFcell>
