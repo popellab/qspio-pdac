@@ -7,6 +7,27 @@ project(qsp_sim CXX)
 # PDAC-specific sources: the qsp-codegen-emitted ODE/param code plus the
 # evolve-to-diagnosis override that replaces the library's default no-op.
 
+# Canonicalize embedded build paths so the binary is byte-deterministic across
+# worktrees (issue #107). Without this, __FILE__ macros and DWARF debug info
+# embed the absolute worktree path; the per-worktree string-table delta
+# cascades through PIE relocations to ~65% of binary bytes, which forces the
+# SBI pool-hash to invalidate every new worktree.
+#
+# These must be set BEFORE find_package(qsp_sim_core), because qsp_sim_core
+# pulls SUNDIALS in via FetchContent during its config step and SUNDIALS'
+# objects need the same flags so their __FILE__ macros also remap.
+get_filename_component(_pdac_root_abs "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+get_filename_component(_sim_build_abs "${CMAKE_BINARY_DIR}" ABSOLUTE)
+add_compile_options(
+    "-ffile-prefix-map=${_pdac_root_abs}=/pdac-build"
+    "-ffile-prefix-map=${_sim_build_abs}=/pdac-build/cpp/sim/build"
+)
+# Strip the Mach-O LC_UUID on macOS so two builds of the same source don't
+# differ in the random per-build UUID slot.
+if(APPLE)
+    add_link_options("-Wl,-no_uuid")
+endif()
+
 # Resolve the CMake config dir that qsp-codegen ships in its wheel. If the
 # user already set CMAKE_PREFIX_PATH to point at it, skip the lookup.
 if(NOT DEFINED QSP_SIM_CORE_PREFIX)
