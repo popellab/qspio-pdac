@@ -496,7 +496,7 @@ class RunConfig:
     # are drawn. Produced by workflows/restrict_prior_train.py. Yields a
     # different pool cache key → does NOT collide with unrestricted pools.
     restriction_classifier_dir: Optional[str] = 'tests/fixtures/restriction_classifier'
-    restriction_threshold: float = 0.5
+    restriction_threshold: float = 0.7
     # Fills for classifier features missing from the live priors CSV (e.g. a
     # parameter the classifier was trained on but has since been retired).
     # Threaded into theta_pool via accept_named so a drifted prior can still

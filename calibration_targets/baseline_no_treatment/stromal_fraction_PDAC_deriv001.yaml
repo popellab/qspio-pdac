@@ -25,22 +25,33 @@ observable:
     def compute_observable(time, species_dict, constants, ureg):
         """Compute tumor stromal volume fraction using the model's own V_T.
 
-        Stromal fraction = 1 - cellularity = 1 - (cancer cell volume / V_T)
+        Stromal fraction = 1 - cancer_epithelium_fraction
+                         = 1 - (C1 * vol_cancer / Ve_T) / V_T
 
-        Uses the model's V_T directly rather than reconstructing tumor volume
-        from species. This ensures the observable and model agree on tumor
-        volume — no separate ECM-to-volume conversion that could drift from
-        the V_T rule. The model's V_T already accounts for all cells, ECM
-        scaffold, and structured interstitium via its assembled volume rule.
+        The V_T volume rule allocates `vol_cell / Ve_T` of compartment volume
+        per cell — i.e., each cell brings its bare volume plus its share of
+        per-cell interstitial fluid / ECM. The pathology measurement (Bengtsson
+        2026) digitally segments the CA19-9+ "cancer epithelium" region using
+        Gaussian blur + particle-size filtering, which captures cancer cell
+        bodies *together with* the tight intercellular spaces between adjacent
+        cancer cells in a nest — i.e., the cancer compartment of V_T, not just
+        bare cancer cell volume.
+
+        The earlier formulation (cancer_vol / V_T, bare cancer cell volume) is
+        the wrong stereological denominator for this measurement: it allocates
+        each cancer cell's per-cell interstitial share to "stroma", inflating
+        TSP relative to pathology. Using `vol_cancer / Ve_T` per cell aligns
+        the numerator with what the digital segmentation actually captures.
         """
         import numpy as np
 
         C1 = species_dict['V_T.C1'].to('cell').magnitude
         V_T = species_dict['V_T'].to('milliliter').magnitude
+        Ve_T = constants['Ve_T'].to('dimensionless').magnitude
         vol_cancer = constants['vol_cancer_cell'].to('milliliter / cell').magnitude
 
-        cancer_vol = C1 * vol_cancer
-        cellularity = np.where(V_T > 0, cancer_vol / V_T, np.nan)
+        cancer_epithelium_vol = C1 * vol_cancer / Ve_T
+        cellularity = np.where(V_T > 0, cancer_epithelium_vol / V_T, np.nan)
         stromal_frac = 1.0 - cellularity
 
         return stromal_frac * ureg.dimensionless
@@ -59,10 +70,23 @@ observable:
     reference_db_names:
     - pdac_cancer_cell_diameter
     source_tag: null
+  - name: Ve_T
+    value: 0.37
+    units: dimensionless
+    biological_basis: |
+      Intracellular volume fraction of the PDAC tumor (cells fill Ve_T of V_T; remainder is interstitial fluid + ECM scaffold). Anchored to Wang 2023 DCE-MRI Ve_DCE = 0.61 ± 0.11 (n=14): Ve_T = 1 - Ve_DCE = 0.39, with submodel-target posterior median 0.37. Used here only as the per-cell V_T allocation factor that converts bare cancer cell volume to cancer epithelial compartment volume; not as a free parameter of the observable (the simulator's Ve_T value at each θ-draw drives V_T composition consistently).
+    source_type: literature
+    reference_db_name: null
+    reference_db_names: null
+    source_tag: Wang2023_DCE_MRI_PDAC
   inputs: []
   support: unit_interval
   mapping_rationale: |
-    The experimental tumor stroma percentage (TSP) is the area fraction of CA19-9-negative tissue (stroma) relative to total tumor tissue area. By the Delesse principle, area fraction equals volume fraction for isotropic random sections. The observable uses the model's V_T directly as the total tumor volume — this is the same V_T computed by the assembled volume rule (cells + ECM/ECM_density), ensuring perfect consistency between model dynamics and observable calculation. Stromal fraction = 1 − cellularity = 1 − (C1 × vol_cancer_cell / V_T). This makes the target sensitive to the cancer-to-stroma balance without introducing a separate volume reconstruction.
+    The experimental tumor stroma percentage (TSP) is the digitally quantified area fraction of non-cancer-epithelial tissue (CA19-9-negative regions after Gaussian blur + particle filtering) relative to total tumor tissue area. By the Delesse principle, area fraction equals volume fraction for isotropic random sections.
+
+    Bengtsson 2026's Gaussian blur + particle-size filter aggregates strong DAB-positive pixels into contiguous cancer epithelial regions that include cancer cell bodies AND the tight intercellular spaces between adjacent cancer cells in a nest. The "cancer epithelium" volume in the model is therefore C1 × vol_cancer / Ve_T (each cell brings its bare volume plus its share of per-cell interstitium, matching the V_T volume rule's allocation). The "stroma" volume is everything else in V_T (CAFs and their interstitium, immune cells and theirs, collagen, V_Tmin).
+
+    Using bare cancer cell volume `C1 × vol_cancer / V_T` would be the wrong stereological denominator for this measurement: it would allocate each cancer cell's interstitial share to "stroma", systematically inflating model TSP relative to the pathology metric. Earlier versions of this YAML used the bare-volume form; the trace at posterior median (`notes/calibration/cluster_c_ve_t_stromal_fix_2026-04-30.md`) showed it gave stromal_fraction ≈ 0.91 vs target 0.668, structurally unreachable across the prior. The cancer-epithelium form gives ~0.83 at the same posterior median, within CI95 [0.424, 0.863] and amenable to SBI pull on f_stroma_max / macrophage / Treg recruitment.
   experimental_denominator: |
     Total tumor tissue area (CA19-9-positive epithelial islands + CA19-9-negative stroma).
   model_denominator_species:
@@ -267,6 +291,23 @@ secondary_data_sources:
     perturbation_relevance: Reference constants for unit conversions and normalization; no perturbation context.
     tme_compatibility: high
     tme_compatibility_notes: PDAC-specific reference values curated from primary literature.
+    validation_warnings: []
+- source_tag: Wang2023_DCE_MRI_PDAC
+  title: |
+    Multitasking dynamic contrast enhanced magnetic resonance imaging can accurately differentiate chronic pancreatitis from pancreatic ductal adenocarcinoma
+  first_author: Wang
+  year: 2023
+  doi_or_url: 10.3389/fonc.2022.1007134
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Direct DCE-MRI measurement of EES in human PDAC tumor mass; anchors the model's intracellular volume fraction parameter used in the cancer-epithelium / V_T allocation.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Treatment-naive PDAC tumor-mass ROI; baseline tissue measurement consistent with the resectable PDAC TME the model represents.
+    tme_compatibility: high
+    tme_compatibility_notes: PDAC-specific quantitative imaging biomarker for tumor extracellular space.
     validation_warnings: []
 calibration_target_id: stromal_fraction
 cancer_type: PDAC
