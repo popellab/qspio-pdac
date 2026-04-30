@@ -92,3 +92,9 @@ calibration_targets/submodel_targets/compare_inference_results.yaml
 
 # Staged extraction working directory
 work/
+
+# Source PDFs for submodel target extraction (large, per-paper subfolders)
+calibration_targets/submodel_targets/papers/
+
+# Rendered presentation HTML (build output of marp .md sources)
+presentations/*.html
