@@ -342,6 +342,23 @@ in the log:
   rate. Override with `--restriction-classifier-dir <other-dir>` if
   you've trained a new classifier (via `workflows/restrict_prior_train.py`),
   or pass `--no-restriction-classifier` to opt out for a sanity check.
+- **`--tau-cohort <float>`** — cohort random-effect SD in copula-Gaussian
+  space (default 0.0 = off). Adds a per-cohort additive shift at training
+  time so the likelihood absorbs inter-cohort heterogeneity (e.g.,
+  Liudahl vs Golesworthy systematic offsets in PDAC TIL/Treg counts) as
+  nuisance noise rather than forcing a single θ to compromise. The
+  shift is post-load (cohort_id = `primary_data_source.source_tag`), so
+  the existing pool is reused for any τ — no re-simulation. See
+  `notes/calibration/cohort_random_effect_sweep_2026-04-30.md` for
+  empirical guidance:
+    • **τ=0.5** for default inference — minimum top-pair |φ|, k_eff
+      already at 11/22, posterior usefully wide.
+    • **τ=1.0** for *diagnostic mode* — surfaces structural-vs-cohort
+      decomposition, e.g. swaps Cluster B (`cdc1×th_exh`) into the top
+      pairwise tension as Cluster A's cohort component is absorbed.
+      Posterior too diffuse to ship; use only to rank structural fixes.
+    • τ=0.0 ships the historical "cohort-blind" fit — sims are then
+      forced to compromise across genuinely-different patient cohorts.
 
 Other flags exist (`--seed`, `--cache-processed-tensors`, `--prcc-tier`,
 NSF architecture knobs, `--pretrained-dir` / `--sample-on-delta` for Delta
@@ -442,6 +459,19 @@ movement to your specific edit.
 - **Worktree binary symlink invalidates pool caches if you rebuild.** The
   pool key folds in binary bytes; rebuilding `qsp_sim` in `cpp/sim/build/`
   orphans every pool that depended on the old binary across all worktrees.
+  See issue #107: this also means each fresh worktree gets a different
+  binary (path-cascade through `__FILE__`-based string section deltas)
+  and forces a fresh 5k pool, even on identical source. Tax to be aware
+  of, not a bug to chase from inside a debugging loop.
+- **`--tau-cohort` does NOT change the prior-PC pairwise φ table.** That
+  table reads from raw simulator outputs (joint reachability of empirical
+  CI95s), which is a property of prior+simulator+target CIs — none of
+  which τ_cohort touches. Cohort-RE acts on the *likelihood* (post-copula
+  training space). To see the cohort-RE effect on tensions, you need
+  `--run-posterior-predictive` and read the **posterior** pairwise
+  tension table (and the LOO misfit-driver influences). Don't expect
+  the prior-PC tension table to move when sweeping τ — if it did, the
+  prototype would be doing the wrong thing.
 - **`.compare_cache/` is gitignored** and not copied by `git worktree add` —
   copy it manually (step 1b) or accept that the next audit will re-run all
   components.
