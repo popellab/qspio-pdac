@@ -53,6 +53,12 @@ from qsp_inference.inference.data_processing import add_observation_noise
 from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 
+from workflows.cohort_random_effect import (
+    apply_cohort_shift,
+    attach_cohort_ids,
+    print_cohort_table,
+)
+
 
 def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
     """Joint reachability: per-sample fraction of targets where the simulated
@@ -515,6 +521,17 @@ class RunConfig:
     misspec_detection_mode: bool = False
     llm_elicited_targets_csv: str = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
 
+    # --- cohort random-effect (workflows/cohort_random_effect.py) ---
+    # Per-cohort additive Gaussian shift in copula-Gaussian space, applied
+    # at training-data assembly time. Each calibration target carries a
+    # primary_data_source.source_tag which becomes its cohort_id; observables
+    # in the same cohort share δ_c per training row, with δ_c ~ N(0, τ).
+    # Absorbs inter-cohort heterogeneity (e.g., Liudahl vs Golesworthy
+    # systematic offsets in PDAC TIL/Treg measurements) as a nuisance, so
+    # the QSP θ posterior doesn't have to compromise across cohorts. 0 = off.
+    # Try {0.3, 0.5, 0.7, 1.0} and watch the φ pairwise-tension table.
+    tau_cohort: float = 0.0
+
     # --- diagnostics ---
     n_plot_params: int = 20
     n_posterior_sims: int = 500
@@ -807,6 +824,14 @@ def run_inference(cfg: RunConfig) -> dict:
             target_df_scen = pd.read_csv(sim.test_stats_csv)
             obs_names_scen = target_df_scen['test_statistic_id'].tolist()
 
+            # Cohort random-effect: attach source_tag → cohort_id from YAMLs.
+            # Always attached (cheap), but only consumed when cfg.tau_cohort>0.
+            scen_cfg = SCENARIOS.get(scen_name, {})
+            cal_dirs = scen_cfg.get('calibration_targets', [])
+            target_df_scen = attach_cohort_ids(target_df_scen, cal_dirs)
+            if cfg.tau_cohort > 0:
+                print_cohort_table(target_df_scen, label=scen_name)
+
             csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
             target_df_scen.to_csv(csv_path, index=False)
 
@@ -1050,6 +1075,22 @@ def run_inference(cfg: RunConfig) -> dict:
             quantiles_scen = compute_quantiles_from_array(x_train_noisy, n_quantiles=1000)
             x_train_t = transform_to_normal_from_array(x_train_noisy, quantiles_scen)
             x_test_t = transform_to_normal_from_array(x_test_scen, quantiles_scen)
+
+            # Cohort random-effect: per-cohort additive shift in copula-Gauss
+            # space, applied after the copula transform so the shift is
+            # unit-agnostic. Same draw applied to train + test so they stay
+            # in the same conditional distribution. x_obs is NOT shifted —
+            # it's already one realization of cohort offsets.
+            if cfg.tau_cohort > 0:
+                cohort_ids_scen = target_df_scen['cohort_id'].values
+                x_train_t = apply_cohort_shift(
+                    x_train_t, cohort_ids_scen,
+                    cfg.tau_cohort, seed=SEED + 7,
+                )
+                x_test_t = apply_cohort_shift(
+                    x_test_t, cohort_ids_scen,
+                    cfg.tau_cohort, seed=SEED + 8,
+                )
 
             # Load observed data for this scenario
             obs_scen = get_observed_data(meta['summary_csv'], value_column='median')
@@ -2452,6 +2493,11 @@ def _build_cli_parser():
                    help='Override the default and load the static composite prior '
                         'from submodel_priors.yaml. Use when you want submodel-target '
                         'posteriors composed in.')
+    p.add_argument('--tau-cohort', type=float, default=None,
+                   help='Cohort random-effect SD in copula-Gaussian space. Adds '
+                        'a per-(row, cohort) Gaussian shift to training targets, '
+                        'where cohort_id = primary_data_source.source_tag. 0=off. '
+                        'Try 0.3, 0.5, 0.7, 1.0 and compare prior-PC pairwise φ.')
     return p
 
 
@@ -2509,6 +2555,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['skip_submodel_sync'] = False
     elif args.skip_submodel_sync:
         kwargs['skip_submodel_sync'] = True
+    if args.tau_cohort is not None:
+        kwargs['tau_cohort'] = args.tau_cohort
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]
