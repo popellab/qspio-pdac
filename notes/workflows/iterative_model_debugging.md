@@ -66,7 +66,14 @@ cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
 #     a wrong-remote / dirty checkout that you've never touched.
 cp -r "$PRIMARY/.qsp-hpc" "$WT/.qsp-hpc"
 
-# 1d. Symlink the Python venv. .venv/ is gitignored; without it,
+# 1d. Copy the .env file. .env is gitignored and holds the OpenAI API key
+#     used by maple-driven extraction (scripts/staged_extraction.py and
+#     mcp__maple__extract_target). Without it, extraction calls fail with
+#     an auth error partway through a multi-stage run. Copy is a snapshot;
+#     no syncing needed since secrets rarely change.
+cp "$PRIMARY/.env" "$WT/.env"
+
+# 1e. Symlink the Python venv. .venv/ is gitignored; without it,
 #     Makefile targets and helper scripts that hard-code `.venv/bin/<tool>`
 #     paths (qsp-codegen, qsp-refresh-param-xml, pytest) fail with
 #     "No such file or directory" half a workflow in. The venv contains
@@ -96,6 +103,7 @@ before removing it.
 | `cpp/sim/build/` rebuilds | Only ever rebuild *into the worktree's own* `cpp/sim/build/`. Never run `make refresh-cpp` while a symlink to primary is in place. |
 | `.compare_cache/` | **Snapshot-at-creation, then worktree-owned.** Copy once at worktree creation; updates from the worktree's audit/regen runs accumulate locally. Don't propagate back to primary. Cache is hash-keyed, so stale entries miss safely. |
 | `.qsp-hpc/credentials.yaml` | **Copy at creation.** Gitignored; without it, the runner falls back to the global `~/.config/qsp-hpc/credentials.yaml`. Project-specific overrides (e.g., `cpp.repo_path`) silently disappear and you end up against whatever the global default points at. |
+| `.env` | **Copy at creation.** Gitignored; holds the OpenAI API key used by maple-driven extraction. Without it, `scripts/staged_extraction.py` and the maple MCP tools fail at the LLM call. |
 | `.venv/` | **Symlink at creation.** Gitignored; many Makefile targets and helper scripts hard-code `.venv/bin/<tool>` paths (qsp-codegen, qsp-refresh-param-xml, pytest, etc.). Symlink is safe — the venv contains tool installations with absolute-path shebangs, no pool-hash implications. Save the user from `make: .venv/bin/qsp-codegen: No such file or directory` half a workflow in. |
 | `notes/calibration/submodel_priors.yaml` | **Tracked file** — git handles it. Don't hand-copy across worktrees. |
 | `cache/sbi_simulations/` (HPC pool) | Hashed by config; multiple worktrees with the same priors / observable formulas hit the same HPC pool, different content yields different pools automatically. No cross-worktree action needed. |
