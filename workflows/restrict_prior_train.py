@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
 
 from qsp_inference.inference import train_restriction_classifier
 
@@ -20,10 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
 POOLS = {
-    "baseline_no_treatment":          "cache/sbi_simulations/multi_scenario_v4_all_scenarios_9cfdff18_baseline_no_treatment/test_stats/*/test_stats.parquet",
-    "clinical_progression":           "cache/sbi_simulations/multi_scenario_v4_all_scenarios_03246360_clinical_progression/test_stats/*/test_stats.parquet",
-    "gvax_neoadjuvant_zheng2022":     "cache/sbi_simulations/multi_scenario_v4_all_scenarios_4fb91adf_gvax_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
-    "gvax_nivo_neoadjuvant_zheng2022":"cache/sbi_simulations/multi_scenario_v4_all_scenarios_4dae3a3e_gvax_nivo_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_f6cdac33_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
@@ -49,9 +47,16 @@ def main() -> None:
     print(f"Pool: {theta.shape[0]} theta × {theta.shape[1]} params")
     print(f"Joint survival: {valid.sum()}/{len(valid)} ({valid.mean():.1%})")
 
+    # deeper + l2 config selected via workflows/restrict_threshold_geometry.py
+    # sweep on the f6cdac33 50k pool: +0.014 CV AUC vs default, smallest
+    # overfit gap of the high-capacity configs.
+    model = HistGradientBoostingClassifier(
+        max_iter=1000, max_depth=8, learning_rate=0.03,
+        l2_regularization=1.0, random_state=0,
+    )
     clf = train_restriction_classifier(
         theta=theta, valid_mask=valid, feature_order=names,
-        input_transform="log", default_threshold=0.5, cv_folds=5,
+        input_transform="log", default_threshold=0.5, cv_folds=5, model=model,
     )
     print(f"5-fold CV AUC: {clf.cv_auc:.4f}")
     print(f"In-sample AUC: {clf.in_sample_auc:.4f}")

@@ -1,22 +1,23 @@
 # Restriction classifier (test fixture)
 
-> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last verified: 2026-04-24 (recall = 0.982, precision = 0.884 at N=200). See "When to regenerate" below.
+> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last regenerated: 2026-04-29 against pool `multi_scenario_v5_qual_migration_f6cdac33` (50k unfiltered baseline-only draws, 190 features). See "When to regenerate" below.
 
-Cached `HistGradientBoostingClassifier` used by `tests/scenarios/test_qualitative_coverage.py` to filter prior draws to thetas likely to evolve to diagnosis successfully. Without this filter, ~46% of prior draws fail evolution and per-bound coverage estimates get noisy.
+Cached `HistGradientBoostingClassifier` used by `tests/scenarios/test_qualitative_coverage.py` to filter prior draws to thetas likely to evolve to diagnosis successfully. Without this filter, ~55% of prior draws fail evolution and per-bound coverage estimates get noisy.
 
 Loaded by `_load_restriction_classifier()` in `tests/scenarios/_cpp_helper.py` via `qsp_inference.inference.restriction.RestrictionClassifier.load()`.
 
 ## Provenance
 
-- Trained on 100,000 prior draws (54,311 valid).
-- Model: `sklearn.ensemble.HistGradientBoostingClassifier`, log input transform, default threshold 0.5.
-- 5-fold CV AUC = 0.989 ± 0.001; in-sample AUC = 0.996.
-- Feature order (177 params) and threshold curve are recorded in `metadata.json`.
-- Pre-drift snapshot: under the current 186-param prior, recall = 0.982 / precision = 0.884 (probed at N=200, 2026-04-24, via `tests/fixtures/restriction_classifier/probe_drift.py`).
+- Trained on 50,000 unfiltered prior draws (22,412 valid; baseline-only joint mask).
+- Model: `sklearn.ensemble.HistGradientBoostingClassifier(max_iter=1000, max_depth=8, learning_rate=0.03, l2_regularization=1.0)`, log input transform, default threshold 0.5.
+- 5-fold CV AUC = 0.950; in-sample AUC = 0.988.
+- Feature order (190 params) and threshold curve are recorded in `metadata.json`.
+- Threshold geometry (per `workflows/restrict_threshold_geometry.py`): at τ=0.7 → 38% prior accepted, 97.7% sim survival, max per-param KS = 0.14 (marginals essentially intact). At τ=0.9 → 14% accepted, 99.8% survival, max KS = 0.36 (real squeezing on `k_C1_growth`, `n_CD4_clones`).
+- Hyperparameter selection: `deeper + l2` config picked from a 6-config sweep on the same 50k pool — best CV AUC (tied with `very deep`) with smaller overfit gap, ~30% faster training. AUC ceiling is bounded by the wider σ=2.0 prior on `q_CD8_T_in` introduced in `0266889`.
 
 ## Drift behavior
 
-Newer params introduced after training are dropped at projection time; the retired `IFNg_50` is filled with its old prior median (1000 pM). See `_project_to_classifier_features()` in `tests/scenarios/_cpp_helper.py`. Permutation-importance analysis confirms `IFNg_50` is not in the top-15 features, so the fill is quantitatively negligible.
+Feature order matches the live `parameters/pdac_priors.csv` at the time of training (190 params including `k_CD8_T_pro`, `rho_CD8_max`). Future param additions/removals will be handled by `_project_to_classifier_features()` in `tests/scenarios/_cpp_helper.py`: dropped at projection if absent from current prior, filled with old prior median if retired.
 
 ## When to regenerate
 
@@ -26,12 +27,17 @@ Newer params introduced after training are dropped at projection time; the retir
 
 ## How to regenerate
 
-The canonical training entrypoint is `qsp_inference.inference.restriction.train_restriction_classifier`. The recipe is:
+The canonical training entrypoint is `workflows/restrict_prior_train.py` (which calls `qsp_inference.inference.restriction.train_restriction_classifier` under the hood). Recipe:
 
-1. Load the prior from `parameters/pdac_priors.csv` (`qsp_inference.priors.load_prior`).
-2. Sample N draws (e.g., N=100k).
-3. For each scenario referenced in `_cpp_helper.py::build_coverage_outputs` (baseline + progression + treatment), run the C++ batch runner (`_run_scenario_batch`) and record `status == 0` as the validity bit. Intersect across scenarios.
-4. Call `train_restriction_classifier(theta, valid_mask, feature_order=priors_csv['name'].tolist(), input_transform='log')`.
-5. `classifier.save(tests/fixtures/restriction_classifier/)` to overwrite `classifier.pkl` and `metadata.json` here.
+1. Launch an unfiltered SBI sweep against the current priors:
+   ```
+   python -m workflows.sbi_runner --scenarios baseline_no_treatment \\
+       --no-restriction-classifier --num-total-simulations 50000 ...
+   ```
+   You can kill the runner once the HPC sweep + derivation completes — NPE training is not needed.
+2. Update the `POOLS` dict in `workflows/restrict_prior_train.py` to point at the new pool's `test_stats/<hash>/test_stats.parquet`.
+3. Run `python -m workflows.restrict_prior_train` (writes to `cache/restriction_classifier/`).
+4. Optional: inspect threshold geometry with `python -m workflows.restrict_threshold_geometry --pool <pool_dir>` to confirm marginals are preserved at the threshold you'll use (target: max KS ≤ 0.15 at τ=0.7).
+5. Promote: `cp cache/restriction_classifier/* tests/fixtures/restriction_classifier/` and update the DRIFT WATCH banner above with the regen date + pool hash.
 
 The pickle format ties to the installed `scikit-learn` version. If the load fails, regenerate against the current pin.
