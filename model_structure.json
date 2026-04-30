@@ -2605,6 +2605,18 @@
       "description": "Half-Maximal cancer cell number for T cell recruitment "
     },
     {
+      "name": "k_Th_basal_exh",
+      "value": 0.05,
+      "units": "1/day",
+      "description": "Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)"
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "value": 0.3,
+      "units": "1/day",
+      "description": "Maximal Th exhaustion rate driven by TGFβ (chronic immunosuppression)"
+    },
+    {
       "name": "k_Th_pro_tumor",
       "value": 0.15,
       "units": "1/day",
@@ -2743,6 +2755,12 @@
       "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
     },
     {
+      "name": "TGFb_50_Th_exh",
+      "value": 0.14,
+      "units": "nanomolarity",
+      "description": "Half-Maximal TGFb level for CD4 helper T cell exhaustion"
+    },
+    {
       "name": "f_active_TGFb",
       "value": 0.1,
       "units": "dimensionless",
@@ -2777,6 +2795,12 @@
       "value": 1,
       "units": "dimensionless",
       "description": "Hill function of TGFb for Teff inhibition and chemoresistance development"
+    },
+    {
+      "name": "H_TGFb_Th_exh",
+      "value": 1,
+      "units": "dimensionless",
+      "description": "Hill function of TGFb for CD4 helper T cell exhaustion (PD-1+, dysfunction)"
     },
     {
       "name": "k_CCL2_sec",
@@ -6220,9 +6244,7 @@
       "reactants": [
         "V_T.Th"
       ],
-      "products": [
-        "V_T.Th_exh"
-      ],
+      "products": [],
       "rate_law": "k_CD4_death*V_T.Th",
       "parameters": [
         "k_CD4_death"
@@ -6230,6 +6252,36 @@
     },
     {
       "name": "Reaction_188",
+      "reactants": [
+        "V_T.Th"
+      ],
+      "products": [
+        "V_T.Th_exh"
+      ],
+      "rate_law": "k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)",
+      "parameters": [
+        "cell",
+        "C_total",
+        "K_C_exh",
+        "k_Th_basal_exh"
+      ]
+    },
+    {
+      "name": "Reaction_189",
+      "reactants": [
+        "V_T.Th"
+      ],
+      "products": [
+        "V_T.Th_exh"
+      ],
+      "rate_law": "k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh",
+      "parameters": [
+        "k_TGFb_Th_exh",
+        "H_TGFb_Th_exh"
+      ]
+    },
+    {
+      "name": "Reaction_190",
       "reactants": [
         "V_T.Th"
       ],
@@ -6244,7 +6296,7 @@
       ]
     },
     {
-      "name": "Reaction_189",
+      "name": "Reaction_191",
       "reactants": [
         "V_C.Th"
       ],
@@ -6257,7 +6309,7 @@
       ]
     },
     {
-      "name": "Reaction_190",
+      "name": "Reaction_192",
       "reactants": [
         "V_P.Th"
       ],
@@ -6270,7 +6322,7 @@
       ]
     },
     {
-      "name": "Reaction_191",
+      "name": "Reaction_193",
       "reactants": [
         "V_C.Th"
       ],
@@ -6286,7 +6338,7 @@
       ]
     },
     {
-      "name": "Reaction_192",
+      "name": "Reaction_194",
       "reactants": [
         "V_LN.Th"
       ],
@@ -6299,7 +6351,7 @@
       ]
     },
     {
-      "name": "Reaction_193",
+      "name": "Reaction_195",
       "reactants": [],
       "products": [
         "V_T.Th"
@@ -6314,7 +6366,7 @@
       ]
     },
     {
-      "name": "Reaction_194",
+      "name": "Reaction_196",
       "reactants": [],
       "products": [
         "V_LN.IL2"
@@ -6325,7 +6377,7 @@
       ]
     },
     {
-      "name": "Reaction_195",
+      "name": "Reaction_197",
       "reactants": [],
       "products": [
         "V_LN.IL2"
@@ -6336,7 +6388,7 @@
       ]
     },
     {
-      "name": "Reaction_196",
+      "name": "Reaction_198",
       "reactants": [],
       "products": [
         "V_T.IFNg"
@@ -6347,7 +6399,7 @@
       ]
     },
     {
-      "name": "Reaction_197",
+      "name": "Reaction_199",
       "reactants": [],
       "products": [
         "V_T.IFNg"
@@ -6358,7 +6410,7 @@
       ]
     },
     {
-      "name": "Reaction_198",
+      "name": "Reaction_200",
       "reactants": [
         "V_LN.IL2"
       ],
@@ -6369,7 +6421,7 @@
       ]
     },
     {
-      "name": "Reaction_199",
+      "name": "Reaction_201",
       "reactants": [
         "V_LN.IL2"
       ],
@@ -6382,7 +6434,7 @@
       ]
     },
     {
-      "name": "Reaction_200",
+      "name": "Reaction_202",
       "reactants": [
         "V_LN.IL2"
       ],
@@ -6395,7 +6447,7 @@
       ]
     },
     {
-      "name": "Reaction_201",
+      "name": "Reaction_203",
       "reactants": [
         "V_T.IFNg"
       ],
@@ -6406,7 +6458,7 @@
       ]
     },
     {
-      "name": "Reaction_202",
+      "name": "Reaction_204",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -6419,7 +6471,7 @@
       ]
     },
     {
-      "name": "Reaction_203",
+      "name": "Reaction_205",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -6431,7 +6483,7 @@
       ]
     },
     {
-      "name": "Reaction_204",
+      "name": "Reaction_206",
       "reactants": [],
       "products": [
         "V_T.CCL2"
@@ -6443,7 +6495,7 @@
       ]
     },
     {
-      "name": "Reaction_205",
+      "name": "Reaction_207",
       "reactants": [
         "V_T.CCL2"
       ],
@@ -6454,7 +6506,7 @@
       ]
     },
     {
-      "name": "Reaction_206",
+      "name": "Reaction_208",
       "reactants": [],
       "products": [
         "V_T.MDSC"
@@ -6467,7 +6519,7 @@
       ]
     },
     {
-      "name": "Reaction_207",
+      "name": "Reaction_209",
       "reactants": [
         "V_T.MDSC"
       ],
@@ -6478,7 +6530,7 @@
       ]
     },
     {
-      "name": "Reaction_208",
+      "name": "Reaction_210",
       "reactants": [
         "V_T.MDSC"
       ],
@@ -6491,7 +6543,7 @@
       ]
     },
     {
-      "name": "Reaction_209",
+      "name": "Reaction_211",
       "reactants": [
         "V_T.NO"
       ],
@@ -6502,7 +6554,7 @@
       ]
     },
     {
-      "name": "Reaction_210",
+      "name": "Reaction_212",
       "reactants": [
         "V_T.ArgI"
       ],
@@ -6513,7 +6565,7 @@
       ]
     },
     {
-      "name": "Reaction_211",
+      "name": "Reaction_213",
       "reactants": [],
       "products": [
         "V_T.NO"
@@ -6524,7 +6576,7 @@
       ]
     },
     {
-      "name": "Reaction_212",
+      "name": "Reaction_214",
       "reactants": [],
       "products": [
         "V_T.ArgI"
@@ -6535,7 +6587,7 @@
       ]
     },
     {
-      "name": "Reaction_213",
+      "name": "Reaction_215",
       "reactants": [],
       "products": [
         "V_T.VEGF"
@@ -6546,7 +6598,7 @@
       ]
     },
     {
-      "name": "Reaction_214",
+      "name": "Reaction_216",
       "reactants": [],
       "products": [
         "V_T.Mac_M1"
@@ -6558,7 +6610,7 @@
       ]
     },
     {
-      "name": "Reaction_215",
+      "name": "Reaction_217",
       "reactants": [
         "V_T.Mac_M1"
       ],
@@ -6571,7 +6623,7 @@
       ]
     },
     {
-      "name": "Reaction_216",
+      "name": "Reaction_218",
       "reactants": [
         "V_T.Mac_M2"
       ],
@@ -6584,7 +6636,7 @@
       ]
     },
     {
-      "name": "Reaction_217",
+      "name": "Reaction_219",
       "reactants": [
         "V_T.Mac_M1"
       ],
@@ -6595,7 +6647,7 @@
       ]
     },
     {
-      "name": "Reaction_218",
+      "name": "Reaction_220",
       "reactants": [
         "V_T.Mac_M2"
       ],
@@ -6606,7 +6658,7 @@
       ]
     },
     {
-      "name": "Reaction_219",
+      "name": "Reaction_221",
       "reactants": [],
       "products": [
         "V_T.IL12"
@@ -6617,7 +6669,7 @@
       ]
     },
     {
-      "name": "Reaction_220",
+      "name": "Reaction_222",
       "reactants": [],
       "products": [
         "V_T.IL12"
@@ -6628,7 +6680,7 @@
       ]
     },
     {
-      "name": "Reaction_221",
+      "name": "Reaction_223",
       "reactants": [
         "V_T.IL12"
       ],
@@ -6639,7 +6691,7 @@
       ]
     },
     {
-      "name": "Reaction_222",
+      "name": "Reaction_224",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -6651,7 +6703,7 @@
       ]
     },
     {
-      "name": "Reaction_223",
+      "name": "Reaction_225",
       "reactants": [],
       "products": [
         "V_T.IL10"
@@ -6662,7 +6714,7 @@
       ]
     },
     {
-      "name": "Reaction_224",
+      "name": "Reaction_226",
       "reactants": [
         "V_T.IL10"
       ],
@@ -6673,7 +6725,7 @@
       ]
     },
     {
-      "name": "Reaction_225",
+      "name": "Reaction_227",
       "reactants": [
         "V_T.Mac_M1"
       ],
@@ -6689,7 +6741,7 @@
       ]
     },
     {
-      "name": "Reaction_226",
+      "name": "Reaction_228",
       "reactants": [
         "V_T.Mac_M2"
       ],
@@ -6704,7 +6756,7 @@
       ]
     },
     {
-      "name": "Reaction_227",
+      "name": "Reaction_229",
       "reactants": [],
       "products": [
         "syn_M_C.PDL1"
@@ -6719,7 +6771,7 @@
       ]
     },
     {
-      "name": "Reaction_228",
+      "name": "Reaction_230",
       "reactants": [],
       "products": [
         "syn_M_C.PDL2"
@@ -6735,7 +6787,7 @@
       ]
     },
     {
-      "name": "Reaction_229",
+      "name": "Reaction_231",
       "reactants": [],
       "products": [
         "syn_M_C.PDL1"
@@ -6748,7 +6800,7 @@
       ]
     },
     {
-      "name": "Reaction_230",
+      "name": "Reaction_232",
       "reactants": [],
       "products": [
         "syn_M_C.PDL2"
@@ -6762,7 +6814,7 @@
       ]
     },
     {
-      "name": "Reaction_231",
+      "name": "Reaction_233",
       "reactants": [
         "syn_M_C.CD47",
         "syn_M_C.SIRPa"
@@ -6777,7 +6829,7 @@
       ]
     },
     {
-      "name": "Reaction_232",
+      "name": "Reaction_234",
       "reactants": [
         "syn_M_C.PD1",
         "syn_M_C.PDL1"
@@ -6792,7 +6844,7 @@
       ]
     },
     {
-      "name": "Reaction_233",
+      "name": "Reaction_235",
       "reactants": [
         "syn_M_C.PD1",
         "syn_M_C.PDL2"
@@ -6807,7 +6859,7 @@
       ]
     },
     {
-      "name": "Reaction_234",
+      "name": "Reaction_236",
       "reactants": [
         "syn_M_C.PD1"
       ],
@@ -6822,7 +6874,7 @@
       ]
     },
     {
-      "name": "Reaction_235",
+      "name": "Reaction_237",
       "reactants": [
         "syn_M_C.PD1_aPD1",
         "syn_M_C.PD1"
@@ -6838,7 +6890,7 @@
       ]
     },
     {
-      "name": "Reaction_236",
+      "name": "Reaction_238",
       "reactants": [
         "syn_M_C.PDL1"
       ],
@@ -6853,7 +6905,7 @@
       ]
     },
     {
-      "name": "Reaction_237",
+      "name": "Reaction_239",
       "reactants": [
         "syn_M_C.PDL1_aPDL1",
         "syn_M_C.PDL1"
@@ -6869,7 +6921,7 @@
       ]
     },
     {
-      "name": "Reaction_238",
+      "name": "Reaction_240",
       "reactants": [
         "syn_M_C.CD80m",
         "syn_M_C.CD80m"
@@ -6884,7 +6936,7 @@
       ]
     },
     {
-      "name": "Reaction_239",
+      "name": "Reaction_241",
       "reactants": [
         "syn_M_C.CD80m",
         "syn_M_C.PDL1"
@@ -6899,7 +6951,7 @@
       ]
     },
     {
-      "name": "Reaction_240",
+      "name": "Reaction_242",
       "reactants": [
         "V_T.C1"
       ],
@@ -6917,7 +6969,7 @@
       ]
     },
     {
-      "name": "Reaction_241",
+      "name": "Reaction_243",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -6929,7 +6981,7 @@
       ]
     },
     {
-      "name": "Reaction_242",
+      "name": "Reaction_244",
       "reactants": [],
       "products": [
         "V_T.qPSC"
@@ -6941,7 +6993,7 @@
       ]
     },
     {
-      "name": "Reaction_243",
+      "name": "Reaction_245",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -6955,7 +7007,7 @@
       ]
     },
     {
-      "name": "Reaction_244",
+      "name": "Reaction_246",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -6971,7 +7023,7 @@
       ]
     },
     {
-      "name": "Reaction_245",
+      "name": "Reaction_247",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -6984,7 +7036,7 @@
       ]
     },
     {
-      "name": "Reaction_246",
+      "name": "Reaction_248",
       "reactants": [
         "V_T.iCAF"
       ],
@@ -6998,7 +7050,7 @@
       ]
     },
     {
-      "name": "Reaction_247",
+      "name": "Reaction_249",
       "reactants": [
         "V_T.myCAF"
       ],
@@ -7014,7 +7066,7 @@
       ]
     },
     {
-      "name": "Reaction_248",
+      "name": "Reaction_250",
       "reactants": [],
       "products": [
         "V_T.myCAF"
@@ -7031,7 +7083,7 @@
       ]
     },
     {
-      "name": "Reaction_249",
+      "name": "Reaction_251",
       "reactants": [],
       "products": [
         "V_T.iCAF"
@@ -7048,7 +7100,7 @@
       ]
     },
     {
-      "name": "Reaction_250",
+      "name": "Reaction_252",
       "reactants": [],
       "products": [
         "V_T.apCAF"
@@ -7065,7 +7117,7 @@
       ]
     },
     {
-      "name": "Reaction_251",
+      "name": "Reaction_253",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7078,7 +7130,7 @@
       ]
     },
     {
-      "name": "Reaction_252",
+      "name": "Reaction_254",
       "reactants": [
         "V_T.iCAF"
       ],
@@ -7092,7 +7144,7 @@
       ]
     },
     {
-      "name": "Reaction_253",
+      "name": "Reaction_255",
       "reactants": [
         "V_T.myCAF"
       ],
@@ -7106,7 +7158,7 @@
       ]
     },
     {
-      "name": "Reaction_254",
+      "name": "Reaction_256",
       "reactants": [
         "V_T.apCAF"
       ],
@@ -7120,7 +7172,7 @@
       ]
     },
     {
-      "name": "Reaction_255",
+      "name": "Reaction_257",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7131,7 +7183,7 @@
       ]
     },
     {
-      "name": "Reaction_256",
+      "name": "Reaction_258",
       "reactants": [
         "V_T.iCAF"
       ],
@@ -7142,7 +7194,7 @@
       ]
     },
     {
-      "name": "Reaction_257",
+      "name": "Reaction_259",
       "reactants": [
         "V_T.myCAF"
       ],
@@ -7153,7 +7205,7 @@
       ]
     },
     {
-      "name": "Reaction_258",
+      "name": "Reaction_260",
       "reactants": [
         "V_T.apCAF"
       ],
@@ -7164,7 +7216,7 @@
       ]
     },
     {
-      "name": "Reaction_259",
+      "name": "Reaction_261",
       "reactants": [],
       "products": [
         "V_T.collagen"
@@ -7178,7 +7230,7 @@
       ]
     },
     {
-      "name": "Reaction_260",
+      "name": "Reaction_262",
       "reactants": [
         "V_T.collagen"
       ],
@@ -7191,7 +7243,7 @@
       ]
     },
     {
-      "name": "Reaction_261",
+      "name": "Reaction_263",
       "reactants": [],
       "products": [
         "V_T.CXCL12"
@@ -7202,7 +7254,7 @@
       ]
     },
     {
-      "name": "Reaction_262",
+      "name": "Reaction_264",
       "reactants": [],
       "products": [
         "V_T.CXCL12"
@@ -7214,7 +7266,7 @@
       ]
     },
     {
-      "name": "Reaction_263",
+      "name": "Reaction_265",
       "reactants": [
         "V_T.CXCL12"
       ],
@@ -7225,7 +7277,7 @@
       ]
     },
     {
-      "name": "Reaction_264",
+      "name": "Reaction_266",
       "reactants": [],
       "products": [
         "V_T.IL6"
@@ -7236,7 +7288,7 @@
       ]
     },
     {
-      "name": "Reaction_265",
+      "name": "Reaction_267",
       "reactants": [
         "V_T.IL6"
       ],
@@ -7247,7 +7299,7 @@
       ]
     },
     {
-      "name": "Reaction_266",
+      "name": "Reaction_268",
       "reactants": [],
       "products": [
         "V_T.IL1"
@@ -7259,7 +7311,7 @@
       ]
     },
     {
-      "name": "Reaction_267",
+      "name": "Reaction_269",
       "reactants": [
         "V_T.IL1"
       ],
@@ -7270,7 +7322,7 @@
       ]
     },
     {
-      "name": "Reaction_268",
+      "name": "Reaction_270",
       "reactants": [],
       "products": [
         "V_T.CCL5"
@@ -7281,7 +7333,7 @@
       ]
     },
     {
-      "name": "Reaction_269",
+      "name": "Reaction_271",
       "reactants": [
         "V_T.P1"
       ],
@@ -7292,7 +7344,7 @@
       ]
     },
     {
-      "name": "Reaction_270",
+      "name": "Reaction_272",
       "reactants": [
         "V_T.Th"
       ],
@@ -7307,7 +7359,7 @@
       ]
     },
     {
-      "name": "Reaction_271",
+      "name": "Reaction_273",
       "reactants": [],
       "products": [
         "V_T.VEGF"

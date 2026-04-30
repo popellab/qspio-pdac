@@ -425,6 +425,8 @@
       <k_CD4_pro>1.0</k_CD4_pro>
       <k_CD4_death>0.1</k_CD4_death>
       <K_C2_recruit>20200000.0</K_C2_recruit>
+      <k_Th_basal_exh>0.05</k_Th_basal_exh>
+      <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
       <rho_Th_max>5000000.0</rho_Th_max>
       <alpha_Th_cap>5.0</alpha_Th_cap>
@@ -448,12 +450,14 @@
       <TGFb_baseline>0.016</TGFb_baseline>
       <TGFb_50>0.07</TGFb_50>
       <TGFb_50_Teff>0.14</TGFb_50_Teff>
+      <TGFb_50_Th_exh>0.14</TGFb_50_Th_exh>
       <f_active_TGFb>0.1</f_active_TGFb>
       <N_aT>1.0</N_aT>
       <N_aT0>1.0</N_aT0>
       <N_aTh>1.0</N_aTh>
       <H_TGFb>1.0</H_TGFb>
       <H_TGFb_Teff>1.0</H_TGFb_Teff>
+      <H_TGFb_Th_exh>1.0</H_TGFb_Th_exh>
       <k_CCL2_sec>2e-10</k_CCL2_sec>
       <k_CCL2_deg>0.06</k_CCL2_deg>
       <CCL2_50>0.23</CCL2_50>

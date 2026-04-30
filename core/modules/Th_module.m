@@ -72,14 +72,33 @@ reaction = addreaction(model,'V_P.Th -> null');
 reaction = addreaction(model,'V_LN.Th -> null');
     set(reaction,'ReactionRate','k_CD4_death*V_LN.Th');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
+reaction = addreaction(model,'V_T.Th -> null');
     set(reaction,'ReactionRate','k_CD4_death*V_T.Th');
-    set(reaction,'Notes','T cell death in the tumor compartment');
+    set(reaction,'Notes','Th cell death in the tumor compartment (regular turnover, not exhaustion)');
 
-% T cell clearance upon Ag clearance
+% Th exhaustion mechanisms (mirrors CD8 exhaustion routes; previously Th_exh
+% was a relabeled death pool, which made Th_exh fraction structurally tied to
+% k_CD4_death and crashed CD4 density when forced to match Shibuya 2014).
+% Baseline exhaustion from chronic antigen exposure
+p = addparameter(model,'k_Th_basal_exh',params.k_Th_basal_exh.Value,'ValueUnits',params.k_Th_basal_exh.Units, 'Notes','Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)');
+p.UserData.Source = params.k_Th_basal_exh.Notes;
+    p.UserData.derivedFrom = params.k_Th_basal_exh.derivedFrom;
+reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
+    set(reaction,'ReactionRate','k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)');
+    set(reaction,'Notes','Baseline Th exhaustion from chronic antigen exposure');
+
+% TGFβ-driven Th exhaustion (chronic immunosuppression)
+p = addparameter(model,'k_TGFb_Th_exh',params.k_TGFb_Th_exh.Value,'ValueUnits',params.k_TGFb_Th_exh.Units, 'Notes','Maximal Th exhaustion rate driven by TGFβ (chronic immunosuppression)');
+p.UserData.Source = params.k_TGFb_Th_exh.Notes;
+    p.UserData.derivedFrom = params.k_TGFb_Th_exh.derivedFrom;
+reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
+    set(reaction,'ReactionRate','k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh');
+    set(reaction,'Notes','Th exhaustion driven by TGFβ (cell-specific EC50 via H_TGFb_Th_exh)');
+
+% Th clearance upon antigen clearance (post-tumor-eradication funneling)
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
     set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
-    set(reaction,'Notes','T cell clearance upon antigen clearance');
+    set(reaction,'Notes','Th clearance upon antigen clearance');
 
 % T cell transport
 % Central & Peripheral

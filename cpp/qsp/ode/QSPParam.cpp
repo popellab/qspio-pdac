@@ -416,6 +416,8 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.k_CD4_pro",
     "Param.QSP.init_value.Parameter.k_CD4_death",
     "Param.QSP.init_value.Parameter.K_C2_recruit",
+    "Param.QSP.init_value.Parameter.k_Th_basal_exh",
+    "Param.QSP.init_value.Parameter.k_TGFb_Th_exh",
     "Param.QSP.init_value.Parameter.k_Th_pro_tumor",
     "Param.QSP.init_value.Parameter.rho_Th_max",
     "Param.QSP.init_value.Parameter.alpha_Th_cap",
@@ -439,12 +441,14 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.TGFb_baseline",
     "Param.QSP.init_value.Parameter.TGFb_50",
     "Param.QSP.init_value.Parameter.TGFb_50_Teff",
+    "Param.QSP.init_value.Parameter.TGFb_50_Th_exh",
     "Param.QSP.init_value.Parameter.f_active_TGFb",
     "Param.QSP.init_value.Parameter.N_aT",
     "Param.QSP.init_value.Parameter.N_aT0",
     "Param.QSP.init_value.Parameter.N_aTh",
     "Param.QSP.init_value.Parameter.H_TGFb",
     "Param.QSP.init_value.Parameter.H_TGFb_Teff",
+    "Param.QSP.init_value.Parameter.H_TGFb_Th_exh",
     "Param.QSP.init_value.Parameter.k_CCL2_sec",
     "Param.QSP.init_value.Parameter.k_CCL2_deg",
     "Param.QSP.init_value.Parameter.CCL2_50",
@@ -598,7 +602,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.Cy_50_Treg",
 };
 
-QSPParam::QSPParam() :_param(586, 0) {}
+QSPParam::QSPParam() :_param(590, 0) {}
 
 double QSPParam::getVal(int n) const { return _param[n]; }
 
@@ -606,7 +610,7 @@ void QSPParam::_readParameters(const std::string& filename){
     namespace pt = boost::property_tree;
     pt::ptree tree;
     pt::read_xml(filename, tree, pt::xml_parser::trim_whitespace);
-    for (int i = 0; i < 586; i++){
+    for (int i = 0; i < 590; i++){
         try { _param[i] = tree.get<double>(_xml_paths[i]); }
         catch (const pt::ptree_bad_path&) {
             std::cerr << "WARNING: QSP param not found: "
@@ -616,7 +620,7 @@ void QSPParam::_readParameters(const std::string& filename){
 }
 
 void QSPParam::printParam(void) const {
-    for (int i = 0; i < 586; i++)
+    for (int i = 0; i < 590; i++)
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 
