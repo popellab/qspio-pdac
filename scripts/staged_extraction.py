@@ -202,7 +202,7 @@ if plan_review_result:
 # ===========================================================================
 
 # Writes digitization_summary.md with pending/done status, optionally opens PDFs
-summarize_digitizations(WORK_DIR)
+summarize_digitizations(WORK_DIR, target_ids=[t["target_id"] for t in targets])
 
 # Reports which targets have pending digitizations (informational, does not block)
 report_digitization_preflight(targets)
