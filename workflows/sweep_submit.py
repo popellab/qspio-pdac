@@ -85,8 +85,8 @@ source {venv_activate}
 if [[ "${{SKIP_SWEEP_UPGRADE:-0}}" != "1" ]]; then
     echo "[sbatch] Upgrading qsp-hpc-tools + qsp-inference from main..."
     uv pip install --quiet --upgrade \\
-        "qsp-hpc-tools @ git+ssh://git@github.com/jeliason/qsp-hpc-tools.git@main" \\
-        "qsp-inference @ git+ssh://git@github.com/jeliason/qsp-inference.git@main" || \\
+        "qsp-hpc-tools @ git+ssh://git@github.com/popellab/qsp-hpc-tools.git@main" \\
+        "qsp-inference @ git+ssh://git@github.com/popellab/qsp-inference.git@main" || \\
         echo "[sbatch] WARNING: dep upgrade failed; continuing with current venv"
 fi
 

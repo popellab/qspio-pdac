@@ -4,10 +4,10 @@
 maple @ git+https://github.com/popellab/maple.git@main
 
 # QSP HPC Tools (simulation pooling and HPC job management)
-qsp-hpc-tools @ git+ssh://git@github.com/jeliason/qsp-hpc-tools.git@main
+qsp-hpc-tools @ git+ssh://git@github.com/popellab/qsp-hpc-tools.git@main
 
 # QSP Inference (Bayesian inference tools, OBED, diagnostics — replaces qsp-sbi)
-qsp-inference @ git+ssh://git@github.com/jeliason/qsp-inference.git@main
+qsp-inference @ git+ssh://git@github.com/popellab/qsp-inference.git@main
 
 # QSP Codegen (SBML→C++ ODE generator + sync_checks + parity harness;
 # used by tests/test_cpp_xml_sync.py and tests/test_cpp_matlab_parity.py)
