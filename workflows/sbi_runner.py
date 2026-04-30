@@ -1728,7 +1728,17 @@ def run_inference(cfg: RunConfig) -> dict:
                     "QSPSimulator.simulate_with_parameters). Re-run with "
                     "run_posterior_predictive=False to skip section 7."
                 )
-            pp_raw_per_scenario[scen_name] = sim_scen.simulate_with_parameters(theta_posterior_orig)
+            pp_result = sim_scen.simulate_with_parameters(theta_posterior_orig)
+            # CppSimulator returns (theta_out, pyarrow.Table) with ts:<id>
+            # columns; legacy QSPSimulator returns just an ndarray.
+            if isinstance(pp_result, tuple):
+                _, pp_table = pp_result
+                obs_names_scen = scenario_meta[scen_name]['observable_names']
+                pp_raw_per_scenario[scen_name] = np.column_stack([
+                    pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
+                ])
+            else:
+                pp_raw_per_scenario[scen_name] = pp_result
             print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
         elapsed = time.time() - t0
         print(f"  All scenarios complete in {elapsed:.0f}s")

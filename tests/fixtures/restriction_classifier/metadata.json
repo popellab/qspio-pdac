@@ -16,6 +16,7 @@
     "k_stiff_CD8_exh",
     "k_C1_growth",
     "K_initial",
+    "initial_tumour_diameter",
     "N_IL2_CD4",
     "N_IL2_CD8",
     "n_CD8_clones",
@@ -26,8 +27,9 @@
     "k_PSC_to_myCAF",
     "k_PSC_to_iCAF",
     "k_PSC_to_apCAF",
-    "d_pore_ref",
     "phi_col_ref",
+    "rho_collagen",
+    "d_pore_ref",
     "n_pore",
     "d_crit_T",
     "E_ref",
@@ -38,6 +40,7 @@
     "n_fib",
     "k_col_deg",
     "k_MMP_M2",
+    "phi_cross_50",
     "K_stiff_niche",
     "k_qpsc_death",
     "k_iCAF_death",
@@ -75,7 +78,7 @@
     "EC50_GMCSF",
     "r_PDL1_IFNg",
     "k_IFNg_deg",
-    "IFNg_50",
+    "k_IFNg_response",
     "k_IL2_sec",
     "k_IL2_deg",
     "IL2_50_Treg",
@@ -159,10 +162,11 @@
     "k_CXCL12_sec_cancer",
     "k_Th_pro_tumor",
     "rho_Th_max",
+    "k_CD8_T_pro",
+    "rho_CD8_max",
     "K_apCAF_Treg",
     "P1_50_apCAF",
     "f_nTreg",
-    "rho_collagen",
     "vol_qPSCcell",
     "vol_iCAFcell",
     "vol_myCAFcell",
@@ -175,67 +179,74 @@
     "IL1_50",
     "n_IL1",
     "TGFb_50_IL1R1",
+    "Emax_IL1R1",
     "TGFb_50_CAF_act",
-    "TGFb_50_col_sec"
+    "TGFb_50_col_sec",
+    "k_cDC1_Ag_transfer",
+    "alpha_Th_cap",
+    "alpha_Treg_cap",
+    "CD8_50_Tcap",
+    "apCAF_50_Tcap",
+    "p1_50",
+    "f_active_TGFb",
+    "Ve_T"
   ],
-  "n_features": 177,
+  "n_features": 190,
   "input_transform": "log",
-  "model_class": "sklearn.ensemble.HistGradientBoostingClassifier",
-  "cv_auc_mean": 0.9889608904081397,
-  "cv_auc_std": 0.0010460869763143426,
-  "in_sample_auc": 0.9955273097196078,
-  "n_train": 100000,
-  "n_valid": 54311,
-  "baseline_survival": 0.54311,
+  "default_threshold": 0.5,
+  "cv_auc": 0.949579508181387,
+  "in_sample_auc": 0.987610916949331,
+  "baseline_survival": 0.44824,
   "threshold_curve": [
     {
       "threshold": 0.0,
       "accept_frac": 1.0,
-      "survival": 0.54311,
-      "yield_per_draw": 0.54311
+      "survival": 0.44824,
+      "yield_per_draw": 0.44824
     },
     {
       "threshold": 0.3,
-      "accept_frac": 0.59763,
-      "survival": 0.9063467362749528,
-      "yield_per_draw": 0.54166
+      "accept_frac": 0.54924,
+      "survival": 0.8110844075449712,
+      "yield_per_draw": 0.44548
     },
     {
       "threshold": 0.4,
-      "accept_frac": 0.57175,
-      "survival": 0.9417927415828596,
-      "yield_per_draw": 0.53847
+      "accept_frac": 0.5054,
+      "survival": 0.8726553225168183,
+      "yield_per_draw": 0.44103999999999993
     },
     {
       "threshold": 0.5,
-      "accept_frac": 0.55046,
-      "survival": 0.9657014133633688,
-      "yield_per_draw": 0.5315799999999999
+      "accept_frac": 0.46748,
+      "survival": 0.9202960554462223,
+      "yield_per_draw": 0.43022
     },
     {
       "threshold": 0.6,
-      "accept_frac": 0.52816,
-      "survival": 0.9812178127840049,
-      "yield_per_draw": 0.51824
+      "accept_frac": 0.42854,
+      "survival": 0.9513697671162552,
+      "yield_per_draw": 0.4077
     },
     {
       "threshold": 0.7,
-      "accept_frac": 0.49922,
-      "survival": 0.9905652818396699,
-      "yield_per_draw": 0.49451
+      "accept_frac": 0.37368,
+      "survival": 0.9765039606080068,
+      "yield_per_draw": 0.3649
     },
     {
       "threshold": 0.8,
-      "accept_frac": 0.4596,
-      "survival": 0.9954960835509138,
-      "yield_per_draw": 0.45753
+      "accept_frac": 0.28672,
+      "survival": 0.9910016741071429,
+      "yield_per_draw": 0.28414
     },
     {
       "threshold": 0.9,
-      "accept_frac": 0.39201,
-      "survival": 0.9975510828805387,
-      "yield_per_draw": 0.39105
+      "accept_frac": 0.13912,
+      "survival": 0.9976998274870615,
+      "yield_per_draw": 0.1388
     }
   ],
-  "default_threshold": 0.5
+  "n_train": 50000,
+  "model_class": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier"
 }
