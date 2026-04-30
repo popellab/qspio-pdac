@@ -4,7 +4,7 @@ key_assumptions:
 - |
   The reported median tumor stroma percentage (66.1%) across 142 resected PDAC specimens is representative of the broader population of resectable, treatment-naive primary PDAC tumors targeted by the QSP model.
 - |
-  Tumor stroma percentage measured on CA19-9-immunolabeled 2 mm TMA cores (up to four regions per tumor) is assumed to approximate the whole-tumor stromal area fraction at resection, despite potential intratumoral heterogeneity and regional sampling bias.
+  Tumor stroma percentage measured on CA19-9-immunolabeled 2 mm TMA cores (up to four regions per tumor) is assumed to approximate the whole-tumor stromal area fraction at resection. The TMA cores were extracted from areas marked as cancer on prior H&E-stained sections (Materials and methods, Immunohistochemical staining), which selects for tumor-cell-rich regions and is expected to systematically underestimate the whole-tumor stromal fraction relative to whole-section quantification. Magnitude of this bias cannot be corrected from the literature: whole-section/whole-mount PDAC TSP studies (Wang 2016 Oncotarget, Knudsen 2017 CCR, Bever 2015 HPB, Li 2020 Front Oncol) report only categorical density bins or threshold-based dichotomies, not continuous TSP distributions usable as a comparator.
 - |
   The stromal volume fraction computed from model species (CAFs, immune cells, ECM) is assumed to approximate the histological stromal area fraction (TSP). Volume fraction and area fraction are equivalent in expectation for isotropic, randomly sectioned tissue (stereological principle of Delesse).
 - |
@@ -13,7 +13,7 @@ key_assumptions:
   The empirical distribution of TSP across 142 patients is modeled as a beta distribution fit by method of moments to the reported median (66.1%) and SD estimated from the reported range (27.8–99.9%), capturing the substantial inter-patient variability in stromal content.
 key_study_limitations:
 - |
-  Stromal quantification was performed on tissue microarray cores rather than whole-slide sections, so the measured tumor stroma percentage may not fully capture spatial heterogeneity of stroma within the entire tumor mass.
+  Stromal quantification was performed on tissue microarray cores rather than whole-slide sections, and cores were targeted at H&E-identified tumor regions, which biases sampling toward tumor-cell-rich areas. The reported median TSP of 66.1% is therefore expected to be a lower bound on the true whole-tumor stromal area fraction; the model-side reachability gap for stromal_fraction (~14% prior PC) should be interpreted with this directional bias in mind.
 - |
   TSP was derived from CA19-9-immunolabeled sections using digital thresholding and color deconvolution; cases with poor separation between labeled tumor and stroma required manual estimation by two analysts, introducing potential observer-dependent variability.
 - |
