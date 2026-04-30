@@ -98,6 +98,9 @@ p.UserData.Source = params.TGFb_50.Notes;
 p = addparameter(model, 'TGFb_50_Teff', params.TGFb_50_Teff.Value, 'ValueUnits', params.TGFb_50_Teff.Units, 'Notes', 'Half-Maximal TGFb level for CD8 T cell inhibition ');
 p.UserData.Source = params.TGFb_50_Teff.Notes;
     p.UserData.derivedFrom = params.TGFb_50_Teff.derivedFrom;
+p = addparameter(model, 'TGFb_50_Th_exh', params.TGFb_50_Th_exh.Value, 'ValueUnits', params.TGFb_50_Th_exh.Units, 'Notes', 'Half-Maximal TGFb level for CD4 helper T cell exhaustion');
+p.UserData.Source = params.TGFb_50_Th_exh.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_Th_exh.derivedFrom;
 % Bioactive fraction scalar: scales every total-TGFb secretion rate into the
 % bioactive pool represented by V_T.TGFb. Lets the EC50 family (calibrated
 % against bioactive recombinant TGFb) act consistently on the V_T.TGFb
@@ -122,6 +125,9 @@ addrule(model, 'H_TGFb = V_T.TGFb/(V_T.TGFb+TGFb_50)', 'repeatedAssignment');
 
 p = addparameter(model, 'H_TGFb_Teff', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Teff inhibition and chemoresistance development');
 addrule(model, 'H_TGFb_Teff = V_T.TGFb/(V_T.TGFb+TGFb_50_Teff)', 'repeatedAssignment');
+
+p = addparameter(model, 'H_TGFb_Th_exh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for CD4 helper T cell exhaustion (PD-1+, dysfunction)');
+addrule(model, 'H_TGFb_Th_exh = V_T.TGFb/(V_T.TGFb+TGFb_50_Th_exh)', 'repeatedAssignment');
 
 %% ========================================================================
 %  CLONE-SPECIFIC REACTIONS

@@ -373,6 +373,18 @@ params.k_CD8_exh_death.Units = '1/day';
 params.k_CD8_exh_death.Notes = 'Death rate of exhausted CD8 T cells (estimated ~1.5x functional T cell death rate)';
 params.k_CD8_exh_death.derivedFrom = {'estimated'};
 
+% Th exhaustion (mirrors CD8 routes; previously Th_exh was a relabeled death pool)
+% Baseline exhaustion from chronic antigen exposure
+params.k_Th_basal_exh.Value = 0.05;
+params.k_Th_basal_exh.Units = '1/day';
+params.k_Th_basal_exh.Notes = 'Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)';
+params.k_Th_basal_exh.derivedFrom = {'estimated'};
+% TGFβ-driven Th exhaustion (chronic immunosuppression)
+params.k_TGFb_Th_exh.Value = 0.3;
+params.k_TGFb_Th_exh.Units = '1/day';
+params.k_TGFb_Th_exh.Notes = 'Maximal Th exhaustion rate driven by TGFβ (estimated; literature anchor needed via submodel target — TGFβ chronic immunosuppression of CD4 helper compartment)';
+params.k_TGFb_Th_exh.derivedFrom = {'estimated'};
+
 %% IL2 Parameters
 % Degradation Rate
 params.k_IL2_deg.Value = 0.09079844885257181;
@@ -1224,6 +1236,15 @@ params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.TGFb_50_Teff.Value = 0.14;
 params.TGFb_50_Teff.Units = 'nanomolarity';
 params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+% Half-Maximal TGFb level for CD4 helper T cell exhaustion (PD-1+, dysfunction)
+% — separate EC50 from CD8 (TGFb_50_Teff) and from Treg differentiation (TGFb_50)
+% to allow submodel target on Th-side exhaustion to constrain Th biology
+% specifically. Default mirrors TGFb_50_Teff; literature anchor pending via
+% submodel target extraction (TGFβ + chronic TCR → CD4 dysfunction kinetics).
+params.TGFb_50_Th_exh.Value = 0.14;
+params.TGFb_50_Th_exh.Units = 'nanomolarity';
+params.TGFb_50_Th_exh.Notes = 'Estimated; mirrors TGFb_50_Teff pending submodel target anchoring';
+params.TGFb_50_Th_exh.derivedFrom = {'estimated'};
 % Half-Maximal cancer cell number for T cell recruitment
 params.K_C2_recruit.Value = 2.02e7;
 params.K_C2_recruit.Units = 'cell^2';

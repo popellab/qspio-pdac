@@ -714,3 +714,47 @@ Maximum apCAF fraction of total activated CAFs. Elyada 2019: apCAFs 10.3 ± 1.25
 
 ### Final state
 29 bounds total (was 27), all with evidence_snippet, no duplicate IDs, organized across 6 categories: baseline_tme (7), cell_composition (8), clinical_range (4), temporal_dynamics (6), treatment_response (2), qss_consistency (2).
+---
+
+## Phase 12: Th Exhaustion Decoupling (Apr 2026)
+
+### Motivation
+Cluster B (`cdc1_density × th_exhausted_fraction`, prior pairwise φ = −0.483 at τ_cohort=1.0) was identified as the top remaining structural tension after the cohort random-effect prototype (PR #108). Tracing the model with `qsp_sim` revealed two issues:
+
+1. **Th_exh fraction was structurally tied to bulk death.** The single Th→Th_exh reaction in `Th_module.m` ran at rate `k_CD4_death × V_T.Th` — i.e., all CD4 "death" was relabeled as exhaustion rather than being mechanistically driven by chronic antigen / immunosuppression. At steady state, Th_exh fraction reduced to `k_CD4_death / (k_CD4_death + k_cell_clear)` = 0.5 at default priors vs. observation 0.78.
+2. **Bifurcation at `k_CD4_death ≈ k_Th_pro_tumor`.** Forcing `k_CD4_death` upward to match the Th_exh fraction observation pushed the Th compartment past the proliferation/death bifurcation, crashing CD4 density from 213 → 0.1 cells/mm² (vs `cd4_helper_density` obs 17). No (k_CD4_death, rho_Th_max) regime simultaneously satisfied both targets.
+
+The handoff narrative attributed the tension to a cDC1 ↔ Th-priming coupling through `H_mAPC`, but the model code routes Th priming through `mcDC2` (not `mcDC1`), and Th_exh fraction at SS does not depend on APC dynamics at all. The actual mechanism was the absence of an exhaustion driver decoupled from death.
+
+### Reaction changes (`core/modules/Th_module.m`)
+Replaced the single death-relabel reaction with four parallel mechanisms mirroring `Teff_module.m`'s CD8 exhaustion routes:
+
+| Reaction | Rate | Purpose |
+|---|---|---|
+| `V_T.Th -> null` | `k_CD4_death * V_T.Th` | Regular Th cell death (no longer routed to Th_exh) |
+| `V_T.Th -> V_T.Th_exh` | `k_Th_basal_exh * V_T.Th * C_total/(C_total+K_C_exh+cell)` | Baseline exhaustion from chronic antigen |
+| `V_T.Th -> V_T.Th_exh` | `k_TGFb_Th_exh * V_T.Th * H_TGFb_Th_exh` | TGFβ-driven chronic immunosuppression (cell-specific Hill) |
+| `V_T.Th -> V_T.Th_exh` | `k_cell_clear * V_T.Th * (K_C2_recruit/(C_total^2 + K_C2_recruit))` | Antigen-clearance funneling (unchanged) |
+
+`K_C_exh` was already defined in the CD8 exhaustion block. A dedicated `H_TGFb_Th_exh = V_T.TGFb / (V_T.TGFb + TGFb_50_Th_exh)` was added to `cytokine_tcell_module.m`, following the existing per-cell-type pattern (`H_TGFb_Teff`, `H_TGFb_NK`, `H_TGFb_APC`). Reusing the generic `H_TGFb` (which is shared with Th→Treg differentiation, M1→M2 polarization, and fibroblast activation) would have created cross-effect contamination during SBI.
+
+### Parameter changes (`parameters/parameters_PDAC.m`, `pdac_priors.csv`)
+| Parameter | Default | Units | σ (lognormal) | Notes |
+|---|---|---|---|---|
+| `k_Th_basal_exh` | 0.05 | 1/day | 1.0 | Mirrors `k_CD8_basal_exh` default and prior σ |
+| `k_TGFb_Th_exh` | 0.3 | 1/day | 1.0 | Estimated; submodel target extraction pending — TGFβ-driven CD4 exhaustion / Treg-skewing rate from in vitro literature |
+| `TGFb_50_Th_exh` | 0.14 | nM | 1.0 | Cell-specific TGFβ EC50 for CD4 exhaustion. Mirrors `TGFb_50_Teff` (CD8) default. Decouples Th-side TGFβ dose-response from generic `TGFb_50`. |
+
+All three flagged `derivedFrom = {'estimated'}`. Submodel target extraction is the next step to anchor `k_TGFb_Th_exh` and `TGFb_50_Th_exh` against TGFβ in vitro Th-suppression / dysfunction kinetics.
+
+### Calibration window
+At default priors with these new parameters: Th_exh fraction 0.49 → 0.57 (target 0.78), CD4 density 213 → 0.40 (target 17). 2D feasibility grid sweeping `(k_Th_pro_tumor, k_TGFb_Th_exh)` finds a feasible point at **(0.4, 0.8) → CD4 density = 14, Th_exh frac = 0.75**, both within ~1.5σ of prior medians (`k_Th_pro_tumor` at +1.22σ, `k_TGFb_Th_exh` at +0.98σ). The proliferation/death bifurcation still produces a sharp transition along the grid, but the feasible region is now reachable from prior tail draws without extreme combinations.
+
+Compared to an alternative design that reused the shared `H_TGFb`, the dedicated EC50 makes the feasible region easier to hit because (a) SBI has two degenerate knobs (`k_TGFb_Th_exh` rate × `TGFb_50_Th_exh` EC50) instead of one shared rate, and (b) Th-side TGFβ tuning no longer drags `TGFb_50` away from its Treg / macrophage / fibroblast roles.
+
+### Files
+- `core/modules/Th_module.m`: 1 reaction split into 4, with 2 new `addparameter` calls
+- `core/modules/cytokine_tcell_module.m`: added `TGFb_50_Th_exh` parameter + `H_TGFb_Th_exh` Hill function
+- `parameters/parameters_PDAC.m`: 3 new params
+- `parameters/pdac_priors.csv`: 3 new rows
+- `cpp/qsp/ode/`, `resources/cpp/param_all.xml`: regenerated via `make refresh-cpp`; `make parity` passes (47.16s, 2/2 trajectories match within tolerance)

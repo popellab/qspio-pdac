@@ -6,6 +6,48 @@ See `notes/pdac_changelog.md` for the structured module-level changelog.
 
 ---
 
+## 2026-04-30 — Th exhaustion decoupling (Cluster B structural fix)
+
+Worktree: `../pdac-build-cluster-b`, branch `feature/cluster-b-cdc1-th-exh`. Picks up after PR #108 (cohort random-effect) flagged Cluster B (`cdc1_density × th_exhausted_fraction`, prior pairwise φ = −0.483 at τ=1.0) as the top remaining structural tension.
+
+**Diagnosis.** Per `feedback_trace_before_proposing_fix.md`, ran a single-θ qsp_sim trace at default priors before scoping a fix.
+
+The handoff hypothesis was that high cDC1 → faster Th priming via `H_mAPC` → fewer exhausted Th, so Cluster B reflected a structural cDC1 ↔ Th-exh coupling. **Both halves of that story are wrong.** From the actual model code:
+
+1. `H_APC_Th` uses `V_LN.mcDC2`, not `mcDC1` (per `core/modules/APC_module.m` comments + grep); cDC1 abundance does not enter Th priming.
+2. The single Th→Th_exh reaction in `Th_module.m` ran at rate `k_CD4_death × V_T.Th` — exhaustion was just relabeled bulk death. At steady state, `Th_exh / (Th + Th_exh) = k_CD4_death / (k_CD4_death + k_cell_clear)`, which is **decoupled from APC dynamics entirely**. Trace at default priors confirmed: 0.49 ± 0.01 across APC0_cDC1_T sweeps spanning 1000×.
+
+The actual Cluster B problem is a **k_CD4_death bifurcation in the Th compartment**:
+- Th_exh fraction = 0.78 needs `k_CD4_death ≈ 3.5 × k_cell_clear` ≈ 0.35/day
+- That's `k_CD4_death > k_Th_pro_tumor = 0.15`, pushing Th into the death-limited regime
+- CD4 density crashes from 213 → 0.1 cells/mm² (vs `cd4_helper_density` obs 17)
+- No (k_CD4_death, rho_Th_max, alpha_Th_cap) regime simultaneously satisfies both targets — verified by 4-knob combined trace
+
+**cDC1 density** (obs 7.82 cells/mm² vs default 0.026, posterior cap 3.81 from v5 PC) is **independently unreachable**, but its appearance in the τ=1.0 pairwise table is just spurious tail-tail anti-correlation: both targets demand tail draws of independent parameters, so conditioning on satisfying one shrinks the joint volume. Deferred — separate scope (likely σ-widen on `APC0_cDC1_T` per Plesca 2022 0.3–30 cells/mm² range, or revisit `H_pore_APC` for cDC1).
+
+**Fix.** Mirrored the CD8 exhaustion structure into Th. `Th_module.m` now has:
+- `V_T.Th -> null` at `k_CD4_death * Th` (regular death; no longer relabeled)
+- `V_T.Th -> V_T.Th_exh` at `k_Th_basal_exh * Th * C_total/(C_total+K_C_exh+cell)` (chronic-antigen baseline; mirrors `k_CD8_basal_exh`)
+- `V_T.Th -> V_T.Th_exh` at `k_TGFb_Th_exh * Th * H_TGFb_Th_exh` (TGFβ-driven; cell-specific Hill)
+- `V_T.Th -> V_T.Th_exh` antigen-clearance funnel (unchanged)
+
+Reuses existing `K_C_exh` (CD8 exhaustion block). Adds a dedicated `H_TGFb_Th_exh = V_T.TGFb / (V_T.TGFb + TGFb_50_Th_exh)` Hill in `cytokine_tcell_module.m`, following the existing per-cell-type pattern (`H_TGFb_Teff`, `H_TGFb_NK`, `H_TGFb_APC`). Reusing the generic `H_TGFb` would have coupled Th-exh tuning into Th→Treg differentiation, M1→M2 polarization, and fibroblast activation. Three new parameters:
+- `k_Th_basal_exh` = 0.05/day, σ=1.0 (matches `k_CD8_basal_exh`)
+- `k_TGFb_Th_exh` = 0.3/day, σ=1.0 (estimated)
+- `TGFb_50_Th_exh` = 0.14 nM, σ=1.0 (mirrors `TGFb_50_Teff`)
+
+`k_TGFb_Th_exh` and `TGFb_50_Th_exh` are both estimated; submodel target extraction is the next step.
+
+**Result.** At new defaults, Th_exh frac 0.49 → 0.57 (target 0.78), CD4 density 213 → 0.40 (target 17). 2D feasibility grid over `(k_Th_pro_tumor, k_TGFb_Th_exh)` finds a feasible cell at **(0.4, 0.8) → CD4 density = 14, Th_exh frac = 0.75**, both within +1.5σ of prior medians (`k_Th_pro_tumor` +1.22σ, `k_TGFb_Th_exh` +0.98σ). The proliferation/death bifurcation still creates a sharp transition along the grid, but the feasible region is reachable from prior tail draws without extreme combinations — SBI should land it. The dedicated `TGFb_50_Th_exh` adds a degenerate second knob (rate × EC50), making the feasible region easier to hit than a shared-Hill alternative.
+
+**Why not Fix #2 (cDC1 functional impairment via VEGF/PGE2):** doesn't address the actual Cluster B problem. The handoff suggested both fixes assumed the cDC1↔Th-priming coupling, which doesn't exist in this model. cDC1 reachability is a separate issue requiring its own scope.
+
+**Refresh + parity.** `make refresh-cpp` regenerated SBML/codegen/`param_all.xml` with the two new parameters. `make parity` passed (45.66s, both 365-day default-IC trajectory and GVAX+nivo scenario match within tolerance).
+
+**Next.** Submodel target extraction for `k_TGFb_Th_exh` — TGFβ-driven CD4 dysfunction kinetics from in vitro literature. The user took over this thread.
+
+---
+
 ## 2026-04-22 — LOX-crosslinking shield on M2 MMP degradation
 
 Addresses the `ecm_fold_change` half of the `test_all_snapshot_bounds_pass` xfail (`tests/scenarios/test_qualitative_behaviors.py:1930`). Worktree: `../pdac-build-mmp-collagen`, branch `fix/mmp-collagen-xfails`.

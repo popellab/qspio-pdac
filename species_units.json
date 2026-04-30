@@ -1579,6 +1579,14 @@
     "units": "cell^2",
     "description": "Half-Maximal cancer cell number for T cell recruitment "
   },
+  "k_Th_basal_exh": {
+    "units": "1/day",
+    "description": "Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)"
+  },
+  "k_TGFb_Th_exh": {
+    "units": "1/day",
+    "description": "Maximal Th exhaustion rate driven by TGF\u03b2 (chronic immunosuppression)"
+  },
   "k_Th_pro_tumor": {
     "units": "1/day",
     "description": "Tumor-local Th proliferation rate (Ki67+ 20-30% in PDAC TME)"
@@ -1671,6 +1679,10 @@
     "units": "nanomolarity",
     "description": "Half-Maximal TGFb level for CD8 T cell inhibition "
   },
+  "TGFb_50_Th_exh": {
+    "units": "nanomolarity",
+    "description": "Half-Maximal TGFb level for CD4 helper T cell exhaustion"
+  },
   "f_active_TGFb": {
     "units": "dimensionless",
     "description": "Bioactive fraction of secreted TGFb"
@@ -1694,6 +1706,10 @@
   "H_TGFb_Teff": {
     "units": "dimensionless",
     "description": "Hill function of TGFb for Teff inhibition and chemoresistance development"
+  },
+  "H_TGFb_Th_exh": {
+    "units": "dimensionless",
+    "description": "Hill function of TGFb for CD4 helper T cell exhaustion (PD-1+, dysfunction)"
   },
   "k_CCL2_sec": {
     "units": "nanomole/cell/day",
