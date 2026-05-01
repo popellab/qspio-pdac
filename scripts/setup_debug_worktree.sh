@@ -75,6 +75,14 @@ fi
 echo ">> Symlinking .venv -> primary..."
 ln -s "$PRIMARY/.venv" "$WT/.venv"
 
+echo ">> Configuring cpp/sim/build with cmake (generates Makefile)..."
+# `make refresh-cpp` runs `cmake --build cpp/sim/build` but does NOT
+# configure the build dir first. Seeding _deps/ alone leaves the dir
+# without a Makefile, so the subsequent build step fails with
+# "Makefile: No such file or directory". Run cmake configure here so the
+# Makefile exists by the time `make refresh-cpp` reaches its build step.
+( cd "$WT" && cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release )
+
 echo ">> Building qsp_sim via \`make -B refresh-cpp\` (forces SBML + model_structure.json regen)..."
 # -B is required because git worktree add resets all mtimes to "now," so make
 # would otherwise see source and generated files as in-sync and skip the
