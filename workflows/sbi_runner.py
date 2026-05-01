@@ -2034,7 +2034,7 @@ def run_inference(cfg: RunConfig) -> dict:
               f"empirical p = {sr_post['p_value']:.3f}")
 
         # --- 7d. Summary table ---
-        print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D\u00b2':>7s} {'\u03c7\u00b2 p':>8s} {'emp. p':>8s}")
+        print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D²':>7s} {'χ² p':>8s} {'emp. p':>8s}")
         print(f"  {'-'*35} {'-'*6} {'-'*7} {'-'*8} {'-'*8}")
         print(f"  {'Prior predictive':<35s} {k_eff_prior:6.1f} {d2_prior:7.1f} {chi2_p_prior:8.3f} {sr_prior['p_value']:8.3f}")
         print(f"  {'Posterior predictive (actual sims)':<35s} {k_eff_post:6.1f} {d2_post:7.1f} {chi2_p_post:8.3f} {sr_post['p_value']:8.3f}")

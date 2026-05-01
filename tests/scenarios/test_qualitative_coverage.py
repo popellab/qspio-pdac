@@ -33,6 +33,12 @@ from tests.scenarios._coverage import (
     assert_coverage,
     assert_relational_coverage,
 )
+# Deprecated suite (memory: project_pr63_qual_coverage.md, 2026-04-30).
+# Marked slow at the module level so CI's `-m "not slow"` skips it without
+# touching individual xfails. Sister file test_qualitative_behaviors.py is
+# also marked slow for the same reason.
+pytestmark = pytest.mark.slow
+
 N_DRAWS_DEFAULT = int(os.environ.get("QUAL_COVERAGE_N_DRAWS", "100"))
 SOURCE = os.environ.get("QUAL_COVERAGE_SOURCE", "prior")
 

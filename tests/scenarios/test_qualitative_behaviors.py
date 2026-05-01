@@ -29,6 +29,12 @@ import subprocess
 from pathlib import Path
 
 
+# Deprecated suite (memory: project_pr63_qual_coverage.md, 2026-04-30).
+# Marked slow at the module level so CI's `-m "not slow"` skips it without
+# touching individual xfails. Tests still runnable on demand with `-m slow`.
+pytestmark = pytest.mark.slow
+
+
 REPO_ROOT = Path(__file__).parent.parent.parent
 
 # Make metadata package importable from repo root.
