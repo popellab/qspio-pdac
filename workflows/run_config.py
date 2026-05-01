@@ -180,6 +180,11 @@ class RunConfig:
         # (the parameter doesn't exist in the model) and only
         # threads through the classifier's prior-rejection step.
         "alpha_Treg_cap": 2.0,
+        # apCAF_50_Tcap retired alongside the cap pathway in #128.
+        # Same logic — classifier was trained with it as a feature;
+        # fill at legacy default (5e6) keeps the classifier usable
+        # without retraining.
+        "apCAF_50_Tcap": 5e6,
     })
 
     # --- PRCC tiers ---
