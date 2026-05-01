@@ -21,82 +21,38 @@ prior re-anchoring, forward-model edits), do it in a worktree, not on a branch
 in the primary checkout. See `feedback_worktree_for_hpc_tools_features.md`.
 
 ```bash
-PRIMARY=/Users/joeleliason/Projects/pdac-build
-NAME=feature/<short-label>
-WT=/Users/joeleliason/Projects/pdac-build-<short-label>
-
-git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
-
-# 1a. Build the qsp_sim binary in the worktree itself. build/ is gitignored
-#     and not copied by `git worktree add`, so the worktree starts without
-#     one. ALWAYS build per-worktree — DO NOT symlink to the primary's
-#     build dir. Reasons:
-#       - The pool hash folds in binary bytes
-#         (feedback_cpp_local_binary_invalidates_hpc_cache.md). If a
-#         symlinked rebuild from one worktree pollutes the primary's
-#         binary, every other worktree symlinking in inherits a binary
-#         that doesn't match its own cpp/ source, and pool runs deposit
-#         into the wrong pool.
-#       - It costs ~1-2 min per worktree, which is cheap insurance.
-#     Seed _deps/ from primary first if available — SUNDIALS / yaml-cpp /
-#     etc. are pulled in via FetchContent and live inside build/_deps/, so
-#     a fresh worktree pays a 5-8 min git-clone tax on first `cmake -S`
-#     without this. The deps are static (don't depend on cpp/qsp source)
-#     so seeding is safe; only the qsp_sim binary itself needs to be
-#     per-worktree for pool-hash isolation.
-mkdir -p "$WT/cpp/sim/build"
-[ -d "$PRIMARY/cpp/sim/build/_deps" ] && \
-  cp -r "$PRIMARY/cpp/sim/build/_deps" "$WT/cpp/sim/build/_deps"
-#     Use `make refresh-cpp` from the worktree — handles the SBML export,
-#     qsp-codegen run, param XML refresh, and incremental cmake build, and
-#     passes `-DQSP_SIM_CORE_PREFIX=...` so cmake can find the sibling
-#     qsp_sim_core package. See Section 2 for details.
-cd "$WT" && make refresh-cpp && cd "$PRIMARY"
-
-# 1b. Snapshot the audit cache. .compare_cache/ is gitignored and not
-#     copied by `git worktree add`. Treat the copy as a snapshot — the
-#     worktree owns its cache after creation, and re-runs via
-#     scripts/regen_submodel_priors.py --invalidate only update the
-#     worktree's local copy. Don't symlink; primary's cache will drift
-#     behind active worktrees, which is fine because cache lookups are
-#     keyed by submodel target YAML hash (stale entries miss safely
-#     rather than poisoning downstream).
-cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
-      "$WT/calibration_targets/submodel_targets/.compare_cache"
-
-# 1c. Copy the per-repo qsp-hpc credentials override. .qsp-hpc/ is
-#     gitignored too. Without this, sbi_runner falls back to the global
-#     ~/.config/qsp-hpc/credentials.yaml which may set cpp.repo_path /
-#     hpc_venv_path / sim pool paths to defaults that don't match this
-#     project (the global default historically pointed at the legacy
-#     ~/SPQSP_PDAC checkout). Symptom: HPC git fast-forward fails on
-#     a wrong-remote / dirty checkout that you've never touched.
-cp -r "$PRIMARY/.qsp-hpc" "$WT/.qsp-hpc"
-
-# 1d. Copy the .env file. .env is gitignored and holds the OpenAI API key
-#     used by maple-driven extraction (scripts/staged_extraction.py and
-#     mcp__maple__extract_target). Without it, extraction calls fail with
-#     an auth error partway through a multi-stage run. Copy is a snapshot;
-#     no syncing needed since secrets rarely change.
-cp "$PRIMARY/.env" "$WT/.env"
-
-# 1e. Symlink the Python venv. .venv/ is gitignored; without it,
-#     Makefile targets and helper scripts that hard-code `.venv/bin/<tool>`
-#     paths (qsp-codegen, qsp-refresh-param-xml, pytest) fail with
-#     "No such file or directory" half a workflow in. The venv contains
-#     tool installations and editable installs of sibling repos
-#     (qsp-inference, qsp-hpc-tools, maple) — all with absolute-path
-#     shebangs, so symlink is safe across worktrees. Unlike cpp/sim/build/,
-#     no pool-hash implications.
-ln -s "$PRIMARY/.venv" "$WT/.venv"
-#     Alternative: per-worktree venv via uv (~15-30s with cached wheels)
-#     when the branch needs different sibling-repo source than primary
-#     and you don't want to disturb primary's editable installs:
-#         cd "$WT" && uv venv && uv pip install -r requirements.txt \
-#           && uv pip install -e ../qsp-inference -e ../qsp-hpc-tools -e ../maple
-#     For most debugging — short-lived worktrees, shared sibling-repo
-#     sources — symlink is faster, less ceremony, and lower drift risk.
+scripts/setup_debug_worktree.sh <short-label>            # forks from main
+scripts/setup_debug_worktree.sh <short-label> <base>     # fork from another branch
 ```
+
+Creates `feature/<short-label>` at `../pdac-build-<short-label>` and populates
+the gitignored bits the rest of the loop expects:
+
+- `cpp/sim/build/_deps/` seeded from primary (skips the 5-8 min SUNDIALS /
+  yaml-cpp clone — deps are static, no pool-hash implications)
+- `cpp/sim/build/qsp_sim` built via `make refresh-cpp` from the worktree
+  (per-worktree binary; never symlinked from primary — the pool hash folds
+  in binary bytes, see `feedback_cpp_local_binary_invalidates_hpc_cache.md`)
+- `.compare_cache/` snapshot (worktree-owned after copy)
+- `.qsp-hpc/` credentials override (so `sbi_runner` doesn't fall back to
+  global creds pointing at legacy paths)
+- `.env` for the OpenAI key (maple-driven extraction)
+- `.venv` symlinked to primary (safe — absolute-path shebangs, no pool-hash
+  implications)
+
+The script is the source of truth for *how*; the rules table below explains
+*why* each artifact has the policy it does. Total wall-clock: ~2-3 min.
+
+**Per-worktree venv alternative** (~15-30s with cached wheels) when the
+branch needs different sibling-repo source than primary, after running the
+setup script:
+
+```bash
+cd "$WT" && rm .venv && uv venv && uv pip install -r requirements.txt \
+  && uv pip install -e ../qsp-inference -e ../qsp-hpc-tools -e ../maple
+```
+
+For most debugging the symlink default is faster and lower drift risk.
 
 Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
 — if you `pip install -e` anything from a worktree, reinstall from the primary
