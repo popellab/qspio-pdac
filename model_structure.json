@@ -1477,10 +1477,10 @@
       "description": "Half-maximal V_T.apCAF for Treg-cap niche Hill"
     },
     {
-      "name": "alpha_Treg_cap",
-      "value": 2,
-      "units": "dimensionless",
-      "description": "Max fold-increase of Treg cap under apCAF saturation"
+      "name": "rho_Treg_apCAF_extra",
+      "value": 2.0E+7,
+      "units": "cell/milliliter",
+      "description": "Additional Treg carrying-capacity density under apCAF saturation (additive to rho_Treg_max baseline)"
     },
     {
       "name": "q_Treg_P_in",
@@ -4084,13 +4084,13 @@
       "products": [
         "V_T.Treg"
       ],
-      "rate_law": "k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T*(1 + alpha_Treg_cap*V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)) + cell))",
+      "rate_law": "k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + rho_Treg_apCAF_extra*V_T*V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap) + cell))",
       "parameters": [
         "cell",
         "k_Treg_pro_tumor",
         "rho_Treg_max",
         "apCAF_50_Tcap",
-        "alpha_Treg_cap"
+        "rho_Treg_apCAF_extra"
       ]
     },
     {

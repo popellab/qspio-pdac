@@ -235,7 +235,7 @@
       <rho_Treg_max>10000000.0</rho_Treg_max>
       <CD8_50_Tcap>100000.0</CD8_50_Tcap>
       <apCAF_50_Tcap>5000000.0</apCAF_50_Tcap>
-      <alpha_Treg_cap>2.0</alpha_Treg_cap>
+      <rho_Treg_apCAF_extra>20000000.0</rho_Treg_apCAF_extra>
       <q_Treg_P_in>2.436</q_Treg_P_in>
       <q_Treg_P_out>24.0</q_Treg_P_out>
       <q_Treg_T_in>5.8e-05</q_Treg_T_in>
