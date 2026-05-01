@@ -21,75 +21,38 @@ prior re-anchoring, forward-model edits), do it in a worktree, not on a branch
 in the primary checkout. See `feedback_worktree_for_hpc_tools_features.md`.
 
 ```bash
-PRIMARY=/Users/joeleliason/Projects/pdac-build
-NAME=feature/<short-label>
-WT=/Users/joeleliason/Projects/pdac-build-<short-label>
-
-git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
-
-# 1a. Build the qsp_sim binary in the worktree itself. build/ is gitignored
-#     and not copied by `git worktree add`, so the worktree starts without
-#     one. ALWAYS build per-worktree — DO NOT symlink to the primary's
-#     build dir. Reasons:
-#       - The pool hash folds in binary bytes
-#         (feedback_cpp_local_binary_invalidates_hpc_cache.md). If a
-#         symlinked rebuild from one worktree pollutes the primary's
-#         binary, every other worktree symlinking in inherits a binary
-#         that doesn't match its own cpp/ source, and pool runs deposit
-#         into the wrong pool.
-#       - It costs ~1-2 min per worktree, which is cheap insurance.
-#     If cpp/ matches main exactly, the fast path is just an incremental
-#     build (no SBML/codegen needed):
-cd "$WT" && cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release \
-  && cmake --build cpp/sim/build --target qsp_sim -j 4 && cd "$PRIMARY"
-#     If cpp/ has diverged from main (MATLAB module / parameters_PDAC.m
-#     edits ahead of you), use `make refresh-cpp` from the worktree
-#     instead — see Section 2.
-
-# 1b. Snapshot the audit cache. .compare_cache/ is gitignored and not
-#     copied by `git worktree add`. Treat the copy as a snapshot — the
-#     worktree owns its cache after creation, and re-runs via
-#     scripts/regen_submodel_priors.py --invalidate only update the
-#     worktree's local copy. Don't symlink; primary's cache will drift
-#     behind active worktrees, which is fine because cache lookups are
-#     keyed by submodel target YAML hash (stale entries miss safely
-#     rather than poisoning downstream).
-cp -r "$PRIMARY/calibration_targets/submodel_targets/.compare_cache" \
-      "$WT/calibration_targets/submodel_targets/.compare_cache"
-
-# 1c. Copy the per-repo qsp-hpc credentials override. .qsp-hpc/ is
-#     gitignored too. Without this, sbi_runner falls back to the global
-#     ~/.config/qsp-hpc/credentials.yaml which may set cpp.repo_path /
-#     hpc_venv_path / sim pool paths to defaults that don't match this
-#     project (the global default historically pointed at the legacy
-#     ~/SPQSP_PDAC checkout). Symptom: HPC git fast-forward fails on
-#     a wrong-remote / dirty checkout that you've never touched.
-cp -r "$PRIMARY/.qsp-hpc" "$WT/.qsp-hpc"
-
-# 1d. Copy the .env file. .env is gitignored and holds the OpenAI API key
-#     used by maple-driven extraction (scripts/staged_extraction.py and
-#     mcp__maple__extract_target). Without it, extraction calls fail with
-#     an auth error partway through a multi-stage run. Copy is a snapshot;
-#     no syncing needed since secrets rarely change.
-cp "$PRIMARY/.env" "$WT/.env"
-
-# 1e. Symlink the Python venv. .venv/ is gitignored; without it,
-#     Makefile targets and helper scripts that hard-code `.venv/bin/<tool>`
-#     paths (qsp-codegen, qsp-refresh-param-xml, pytest) fail with
-#     "No such file or directory" half a workflow in. The venv contains
-#     tool installations and editable installs of sibling repos
-#     (qsp-inference, qsp-hpc-tools, maple) — all with absolute-path
-#     shebangs, so symlink is safe across worktrees. Unlike cpp/sim/build/,
-#     no pool-hash implications.
-ln -s "$PRIMARY/.venv" "$WT/.venv"
-#     Alternative: per-worktree venv via uv (~15-30s with cached wheels)
-#     when the branch needs different sibling-repo source than primary
-#     and you don't want to disturb primary's editable installs:
-#         cd "$WT" && uv venv && uv pip install -r requirements.txt \
-#           && uv pip install -e ../qsp-inference -e ../qsp-hpc-tools -e ../maple
-#     For most debugging — short-lived worktrees, shared sibling-repo
-#     sources — symlink is faster, less ceremony, and lower drift risk.
+scripts/setup_debug_worktree.sh <short-label>            # forks from main
+scripts/setup_debug_worktree.sh <short-label> <base>     # fork from another branch
 ```
+
+Creates `feature/<short-label>` at `../pdac-build-<short-label>` and populates
+the gitignored bits the rest of the loop expects:
+
+- `cpp/sim/build/_deps/` seeded from primary (skips the 5-8 min SUNDIALS /
+  yaml-cpp clone — deps are static, no pool-hash implications)
+- `cpp/sim/build/qsp_sim` built via `make refresh-cpp` from the worktree
+  (per-worktree binary; never symlinked from primary — the pool hash folds
+  in binary bytes, see `feedback_cpp_local_binary_invalidates_hpc_cache.md`)
+- `.compare_cache/` snapshot (worktree-owned after copy)
+- `.qsp-hpc/` credentials override (so `sbi_runner` doesn't fall back to
+  global creds pointing at legacy paths)
+- `.env` for the OpenAI key (maple-driven extraction)
+- `.venv` symlinked to primary (safe — absolute-path shebangs, no pool-hash
+  implications)
+
+The script is the source of truth for *how*; the rules table below explains
+*why* each artifact has the policy it does. Total wall-clock: ~2-3 min.
+
+**Per-worktree venv alternative** (~15-30s with cached wheels) when the
+branch needs different sibling-repo source than primary, after running the
+setup script:
+
+```bash
+cd "$WT" && rm .venv && uv venv && uv pip install -r requirements.txt \
+  && uv pip install -e ../qsp-inference -e ../qsp-hpc-tools -e ../maple
+```
+
+For most debugging the symlink default is faster and lower drift risk.
 
 Tear-down at end of session: see `feedback_editable_install_after_worktree_removal.md`
 — if you `pip install -e` anything from a worktree, reinstall from the primary
@@ -131,6 +94,20 @@ targets here:
 
 Notes:
 
+- **`git checkout` / `git worktree add` resets mtimes to "now."** Make's
+  rebuild decisions are mtime-based, so right after a checkout or fresh
+  worktree the generated artifacts (`model_structure.json`,
+  `PDAC_model.sbml`) and their MATLAB sources may share an identical
+  timestamp — make will declare everything up-to-date and skip work even
+  if the artifacts on disk don't actually correspond to the current
+  source. Symmetrically, a checkout that overwrites only a single source
+  file can stamp it newer than the artifacts and trigger a rebuild that
+  isn't logically needed. When in doubt after switching branches or
+  spinning up a worktree, force: `make -B refresh-cpp` (or `-B
+  model-structure` / `-B export-sbml` for just one). Cheap insurance.
+  The `.PHONY` declarations on the alias targets don't help here — the
+  alias has no recipe of its own; the file rule below it is what gates
+  the work.
 - **Don't manually `rm -rf` the build directory.** `refresh-cpp` is incremental
   (`cmake --build` only rebuilds changed targets) and a clean from scratch
   costs minutes. Per `feedback_cpp_local_binary_invalidates_hpc_cache.md`,
