@@ -2390,17 +2390,12 @@ params.rho_Th_max.Units = 'cell/milliliter';
 params.rho_Th_max.Notes = 'Maximum Th density in tumor. Lower than Treg carrying capacity (2e7) reflecting that Th cells are less abundant than Tregs in PDAC TME. Estimated from IHC Th densities (50-200 cells/mm^2 ~ 1e6-1e7 cells/mL volumetrically).';
 params.rho_Th_max.derivedFrom = {};
 
-%% Inflammation-scaled carrying capacity (Fix 2)
-% The logistic caps on V_T.Th and V_T.Treg are scaled by niche-specific
-% inflammation Hills, selected so each pool's cap follows its mechanistic
-% support signal (and decouples from circular feedback loops):
+%% Inflammation-scaled carrying capacity
+% The logistic cap on V_T.Th is scaled by a CD8-inflammation Hill so the
+% Th pool's cap follows the T-cell-inflamed phenotype:
 %
-%   V_T.Th cap   *= (1 + alpha_Th_cap * H_CD8_Tcap)        with H_CD8_Tcap   = V_T.CD8/(V_T.CD8 + CD8_50_Tcap)
-%   V_T.Treg cap  = rho_Treg_max + rho_Treg_apCAF_extra*H_apCAF_Tcap   with H_apCAF_Tcap = V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)
-%
-% Treg cap is *additive* (not multiplicative) to keep the baseline
-% (rho_Treg_max) and apCAF-extra (rho_Treg_apCAF_extra) capacities
-% orthogonal — see the rho_Treg_apCAF_extra block below for rationale.
+%   V_T.Th cap *= (1 + alpha_Th_cap * H_CD8_Tcap)
+%       with H_CD8_Tcap = V_T.CD8 / (V_T.CD8 + CD8_50_Tcap)
 %
 % Th cap scales with effector CD8 infiltration (T-cell-inflamed TME →
 %   chemokine/adhesion-molecule upregulation → higher effector Th density;
@@ -2408,44 +2403,26 @@ params.rho_Th_max.derivedFrom = {};
 %   not dominated by the Th pool itself, so this avoids a circular
 %   Th → IFNg → Th-cap coupling.
 %
-% Treg cap scales with apCAF density (antigen-presenting CAFs are the
-%   dedicated Treg-inducing fibroblast subtype in PDAC — Elyada 2019 Cancer
-%   Discov PMID: 31197017, Huang 2022 Cancer Cell PMID: 35181260). apCAF
-%   activation is itself TGFb-driven via CAF interconversion in
-%   fibroblast_module_enhanced, so TGFb blockade correctly shrinks the Treg
-%   cap (apCAF ↓ → H_apCAF_Tcap ↓ → Treg cap ↓), keeping the direct TGFb
-%   blockade effect (fewer Th → Treg conversions) unopposed. Using CD8 for
-%   Treg cap produced a pathological "TGFb blockade → more CD8 → higher Treg
-%   cap → more Treg" loop that inverted the expected perturbation response.
+% V_T.Treg cap = rho_Treg_max * V_T (no apCAF-driven additive term).
+%   The apCAF-driven extra Treg cap (rho_Treg_apCAF_extra * H_apCAF) was
+%   retired 2026-05-01: a counterfactual SBI run pinning the parameter at
+%   ~0 produced D²_post/D²_prior = 0.85 (vs 0.91 with the pathway active),
+%   posterior reachability for treg_density_baseline rose from ~17% to
+%   53%, and cd4_helper dropped out of the LIKELY_MISSPECIFIED list. The
+%   data prefers the apCAF→Treg-cap pathway off, so the additive-cap
+%   formulation introduced in the 2026-05-01 PR was rolled back to the
+%   simpler logistic. The remaining apCAF→Treg coupling is the direct
+%   Th→Treg conversion via k_apCAF_Treg in fibroblast_module_enhanced.
 params.alpha_Th_cap.Value = 5;
 params.alpha_Th_cap.Units = 'dimensionless';
 params.alpha_Th_cap.Notes = 'Max fold-increase of Th carrying cap under full CD8 saturation. Supports ~6x baseline cap when tumor is fully T-cell-inflamed.';
 params.alpha_Th_cap.derivedFrom = {};
-% Reformulated 2026-05-01 from multiplicative `alpha_Treg_cap` (dimensionless
-% fold-increase of Treg cap under apCAF saturation) to additive
-% `rho_Treg_apCAF_extra` (cell/mL of additional Treg-cap density apCAFs add
-% on top of the baseline rho_Treg_max). The multiplicative form
-% `rho_Treg_max*(1+alpha*H_apCAF)` aliased rho_Treg_max with alpha (data
-% saw only the product), surfacing as rho_Treg_max being the top
-% sloppy-SVD direction in NPE diagnostics. The additive form
-% `rho_Treg_max + rho_Treg_apCAF_extra*H_apCAF` makes the baseline cap
-% and apCAF-extra cap orthogonal (basis (1, H_apCAF)), so both are
-% identifiable jointly when H_apCAF varies across prior draws.
-%
-% Default = 2*rho_Treg_max preserves cap=3*rho_Treg_max*V_T at apCAF
-% saturation (matches the previous alpha=2 behavior at the operating
-% point) while letting SBI separately constrain the baseline vs
-% apCAF-extra contributions.
-params.rho_Treg_apCAF_extra.Value = 2e7;
-params.rho_Treg_apCAF_extra.Units = 'cell/milliliter';
-params.rho_Treg_apCAF_extra.Notes = 'Additional Treg carrying-capacity density at apCAF saturation, additive to rho_Treg_max baseline. Treg-specific apCAF niche signal: apCAFs are the dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). Default 2*rho_Treg_max preserves the previous multiplicative-form behavior (cap = rho_Treg_max + rho_Treg_apCAF_extra = 3*rho_Treg_max at saturation = old alpha=2 case). Reformulated additive 2026-05-01 to break aliasing with rho_Treg_max.';
-params.rho_Treg_apCAF_extra.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Huang 2022 PMID: 35181260'};
 params.CD8_50_Tcap.Value = 1e5;
 params.CD8_50_Tcap.Units = 'cell';
 params.CD8_50_Tcap.Notes = 'Half-maximal V_T.CD8 count for scaling Th carrying capacity. Chosen between baseline (~5e4) and GVAX-driven (~8e5) values so Hill is responsive in the treatment regime.';
 params.CD8_50_Tcap.derivedFrom = {};
-params.apCAF_50_Tcap.Value = 5e6;
-params.apCAF_50_Tcap.Units = 'cell';
-params.apCAF_50_Tcap.Notes = 'Half-maximal V_T.apCAF count for scaling Treg carrying capacity. Chosen near baseline apCAF pool (~9e6) so the Hill is responsive in both directions (apCAF depletion under TGFb blockade shrinks cap; apCAF expansion under fibrosis raises cap).';
-params.apCAF_50_Tcap.derivedFrom = {};
+% Retired 2026-05-01: rho_Treg_apCAF_extra (additive Treg-cap apCAF
+% pathway) and apCAF_50_Tcap (Hill EC50 for that pathway) removed after
+% counterfactual SBI showed the data prefers the pathway off. See the
+% block above for the diagnostic summary.
 

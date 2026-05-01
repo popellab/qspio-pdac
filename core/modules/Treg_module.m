@@ -70,25 +70,19 @@ p = addparameter(model,'rho_Treg_max',params.rho_Treg_max.Value,...
 p.UserData.Source = params.rho_Treg_max.Notes;
     p.UserData.derivedFrom = params.rho_Treg_max.derivedFrom;
 
-% Inflammation-scaled carrying-capacity parameters (Fix 2).
+% Inflammation-scaled carrying-capacity parameters.
 % CD8_50_Tcap is shared with Th_module; register here since Treg_module runs first.
-% apCAF_50_Tcap is Treg-specific (apCAFs are the dedicated Treg-inducing CAF
-% subtype; Elyada 2019 PMID: 31197017, Huang 2022 PMID: 35181260).
+% apCAF→Treg-cap pathway retired 2026-05-01: counterfactual SBI (apCAF rate
+% pinned at ~0) showed the data prefers the apCAF-driven additional Treg
+% carrying capacity off — D²_post/D²_prior improved 0.91 → 0.85, treg_density
+% reachability rose, cd4_helper dropped out of LIKELY_MISSPECIFIED. The
+% direct Th→Treg conversion via k_apCAF_Treg (in fibroblast_module_enhanced)
+% remains and provides the small biologically-supported apCAF→Treg coupling.
 p = addparameter(model,'CD8_50_Tcap',params.CD8_50_Tcap.Value,...
     'ValueUnits',params.CD8_50_Tcap.Units,...
     'Notes','Half-maximal V_T.CD8 for Th-cap inflammation Hill');
 p.UserData.Source = params.CD8_50_Tcap.Notes;
     p.UserData.derivedFrom = params.CD8_50_Tcap.derivedFrom;
-p = addparameter(model,'apCAF_50_Tcap',params.apCAF_50_Tcap.Value,...
-    'ValueUnits',params.apCAF_50_Tcap.Units,...
-    'Notes','Half-maximal V_T.apCAF for Treg-cap niche Hill');
-p.UserData.Source = params.apCAF_50_Tcap.Notes;
-    p.UserData.derivedFrom = params.apCAF_50_Tcap.derivedFrom;
-p = addparameter(model,'rho_Treg_apCAF_extra',params.rho_Treg_apCAF_extra.Value,...
-    'ValueUnits',params.rho_Treg_apCAF_extra.Units,...
-    'Notes','Additional Treg carrying-capacity density under apCAF saturation (additive to rho_Treg_max baseline)');
-p.UserData.Source = params.rho_Treg_apCAF_extra.Notes;
-    p.UserData.derivedFrom = params.rho_Treg_apCAF_extra.derivedFrom;
 p = addparameter(model,'q_Treg_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', 'rate of Treg transport into the peripheral compartment ');
 p.UserData.Source = params.q_CD4_P_in.Notes;
     p.UserData.derivedFrom = params.q_CD4_P_in.derivedFrom;
@@ -216,8 +210,8 @@ reaction = addreaction(model,'V_T.Treg -> null');
 % SimBiology resolves it at simulation time.
 reaction = addreaction(model,'null -> V_T.Treg');
     set(reaction,'ReactionRate',...
-        'k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + rho_Treg_apCAF_extra*V_T*V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap) + cell))');
-    set(reaction,'Notes','Tumor-local Treg proliferation: baseline cap (rho_Treg_max) + additive apCAF-driven cap (rho_Treg_apCAF_extra). Additive form decouples baseline and apCAF-extra capacity, breaking the rho×alpha aliasing in the previous multiplicative form (1 + alpha*H).');
+        'k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Treg proliferation, logistic on baseline carrying capacity rho_Treg_max*V_T. The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01 after a counterfactual SBI showed the data prefers it off (Treg fits improve, cd4_helper drops out of LIKELY_MISSPECIFIED, D²_post/D²_prior improves). Direct Th→Treg conversion via apCAF (k_apCAF_Treg, in fibroblast_module_enhanced) remains as the residual apCAF→Treg coupling.');
 
 % T cell transport
 % Central & Peripheral
