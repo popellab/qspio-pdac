@@ -170,6 +170,13 @@ class RunConfig:
         "IFNg_50": 1000.0,
         "phi_col_ref": 0.12,
         "rho_collagen": 0.025,
+        # alpha_Treg_cap retired 2026-05-01: the multiplicative form
+        # `rho_Treg_max*(1+alpha*H_apCAF)` was reformulated to additive
+        # `rho_Treg_max + rho_Treg_apCAF_extra*H_apCAF` to break the
+        # rho×alpha aliasing. Fill at the legacy default (2.0) so the
+        # restriction classifier still sees a value compatible with
+        # what it was trained on.
+        "alpha_Treg_cap": 2.0,
     })
 
     # --- PRCC tiers ---
