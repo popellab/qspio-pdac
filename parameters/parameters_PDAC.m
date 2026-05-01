@@ -2395,8 +2395,12 @@ params.rho_Th_max.derivedFrom = {};
 % inflammation Hills, selected so each pool's cap follows its mechanistic
 % support signal (and decouples from circular feedback loops):
 %
-%   V_T.Th cap  *= (1 + alpha_Th_cap   * H_CD8_Tcap)   with H_CD8_Tcap   = V_T.CD8/(V_T.CD8 + CD8_50_Tcap)
-%   V_T.Treg cap *= (1 + alpha_Treg_cap * H_apCAF_Tcap) with H_apCAF_Tcap = V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)
+%   V_T.Th cap   *= (1 + alpha_Th_cap * H_CD8_Tcap)        with H_CD8_Tcap   = V_T.CD8/(V_T.CD8 + CD8_50_Tcap)
+%   V_T.Treg cap  = rho_Treg_max + rho_Treg_apCAF_extra*H_apCAF_Tcap   with H_apCAF_Tcap = V_T.apCAF/(V_T.apCAF + apCAF_50_Tcap)
+%
+% Treg cap is *additive* (not multiplicative) to keep the baseline
+% (rho_Treg_max) and apCAF-extra (rho_Treg_apCAF_extra) capacities
+% orthogonal — see the rho_Treg_apCAF_extra block below for rationale.
 %
 % Th cap scales with effector CD8 infiltration (T-cell-inflamed TME →
 %   chemokine/adhesion-molecule upregulation → higher effector Th density;
@@ -2417,10 +2421,25 @@ params.alpha_Th_cap.Value = 5;
 params.alpha_Th_cap.Units = 'dimensionless';
 params.alpha_Th_cap.Notes = 'Max fold-increase of Th carrying cap under full CD8 saturation. Supports ~6x baseline cap when tumor is fully T-cell-inflamed.';
 params.alpha_Th_cap.derivedFrom = {};
-params.alpha_Treg_cap.Value = 2;
-params.alpha_Treg_cap.Units = 'dimensionless';
-params.alpha_Treg_cap.Notes = 'Max fold-increase of Treg cap under apCAF saturation. Treg-specific niche signal: apCAFs are the dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). Decoupled from CD8 to avoid TGFb-blockade feedback inversion.';
-params.alpha_Treg_cap.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Huang 2022 PMID: 35181260'};
+% Reformulated 2026-05-01 from multiplicative `alpha_Treg_cap` (dimensionless
+% fold-increase of Treg cap under apCAF saturation) to additive
+% `rho_Treg_apCAF_extra` (cell/mL of additional Treg-cap density apCAFs add
+% on top of the baseline rho_Treg_max). The multiplicative form
+% `rho_Treg_max*(1+alpha*H_apCAF)` aliased rho_Treg_max with alpha (data
+% saw only the product), surfacing as rho_Treg_max being the top
+% sloppy-SVD direction in NPE diagnostics. The additive form
+% `rho_Treg_max + rho_Treg_apCAF_extra*H_apCAF` makes the baseline cap
+% and apCAF-extra cap orthogonal (basis (1, H_apCAF)), so both are
+% identifiable jointly when H_apCAF varies across prior draws.
+%
+% Default = 2*rho_Treg_max preserves cap=3*rho_Treg_max*V_T at apCAF
+% saturation (matches the previous alpha=2 behavior at the operating
+% point) while letting SBI separately constrain the baseline vs
+% apCAF-extra contributions.
+params.rho_Treg_apCAF_extra.Value = 2e7;
+params.rho_Treg_apCAF_extra.Units = 'cell/milliliter';
+params.rho_Treg_apCAF_extra.Notes = 'Additional Treg carrying-capacity density at apCAF saturation, additive to rho_Treg_max baseline. Treg-specific apCAF niche signal: apCAFs are the dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). Default 2*rho_Treg_max preserves the previous multiplicative-form behavior (cap = rho_Treg_max + rho_Treg_apCAF_extra = 3*rho_Treg_max at saturation = old alpha=2 case). Reformulated additive 2026-05-01 to break aliasing with rho_Treg_max.';
+params.rho_Treg_apCAF_extra.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Huang 2022 PMID: 35181260'};
 params.CD8_50_Tcap.Value = 1e5;
 params.CD8_50_Tcap.Units = 'cell';
 params.CD8_50_Tcap.Notes = 'Half-maximal V_T.CD8 count for scaling Th carrying capacity. Chosen between baseline (~5e4) and GVAX-driven (~8e5) values so Hill is responsive in the treatment regime.';

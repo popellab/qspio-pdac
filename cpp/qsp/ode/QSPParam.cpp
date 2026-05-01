@@ -228,7 +228,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.rho_Treg_max",
     "Param.QSP.init_value.Parameter.CD8_50_Tcap",
     "Param.QSP.init_value.Parameter.apCAF_50_Tcap",
-    "Param.QSP.init_value.Parameter.alpha_Treg_cap",
+    "Param.QSP.init_value.Parameter.rho_Treg_apCAF_extra",
     "Param.QSP.init_value.Parameter.q_Treg_P_in",
     "Param.QSP.init_value.Parameter.q_Treg_P_out",
     "Param.QSP.init_value.Parameter.q_Treg_T_in",
