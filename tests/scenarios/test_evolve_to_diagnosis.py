@@ -52,6 +52,7 @@ class TestEvolveTodiagnosisPrereqs:
         assert HELPER_SCRIPT.exists()
 
 
+@pytest.mark.slow
 class TestEvolveTodiagnosisScale:
     """Verify initialization density and evolution are self-consistent.
 
