@@ -75,8 +75,12 @@ fi
 echo ">> Symlinking .venv -> primary..."
 ln -s "$PRIMARY/.venv" "$WT/.venv"
 
-echo ">> Building qsp_sim via \`make refresh-cpp\` (incremental; needs MATLAB if SBML stale)..."
-( cd "$WT" && make refresh-cpp )
+echo ">> Building qsp_sim via \`make -B refresh-cpp\` (forces SBML + model_structure.json regen)..."
+# -B is required because git worktree add resets all mtimes to "now," so make
+# would otherwise see source and generated files as in-sync and skip the
+# regen. Force ensures the worktree starts with artifacts that actually
+# match its current cpp/qsp/ source. Needs MATLAB.
+( cd "$WT" && make -B refresh-cpp )
 
 cat <<EOF
 
