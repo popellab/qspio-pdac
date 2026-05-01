@@ -138,10 +138,13 @@ refresh-cpp: export-sbml model-structure
 	    --snippet $(CPP_ODE_DIR)/qsp_params_xml_snippet.xml \
 	    --xml $(CPP_PARAM_XML)
 	@echo ">> configure+build qsp_sim (CPU ODE target)..."
-	@if [ ! -f "$(CPP_BUILD_DIR)/CMakeCache.txt" ]; then \
-	  mkdir -p $(CPP_BUILD_DIR) && cd $(CPP_BUILD_DIR) && cmake .. -DCMAKE_BUILD_TYPE=Release; \
-	fi
-	cd $(CPP_BUILD_DIR) && cmake --build . --target qsp_sim -j 4
+	@# Always reconfigure — cmake is idempotent and a no-op when nothing
+	@# changed. The previous CMakeCache.txt-existence guard could skip
+	@# configure when CMakeCache.txt existed but Makefile did not (partial
+	@# build, copied artifacts, etc.), leaving the build to fail with
+	@# "Makefile: No such file or directory".
+	cmake -S $(CPP_SIM_DIR) -B $(CPP_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
+	cmake --build $(CPP_BUILD_DIR) --target qsp_sim -j 4
 	@echo
 	@echo "== refresh-cpp done. Binary: $(CPP_BUILD_DIR)/qsp_sim"
 	@echo "== REMINDER: commit generated files under $(CPP_ODE_DIR)/ and $(CPP_PARAM_XML)."
