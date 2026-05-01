@@ -38,13 +38,20 @@ git -C "$PRIMARY" worktree add -b "$NAME" "$WT" main
 #         that doesn't match its own cpp/ source, and pool runs deposit
 #         into the wrong pool.
 #       - It costs ~1-2 min per worktree, which is cheap insurance.
-#     If cpp/ matches main exactly, the fast path is just an incremental
-#     build (no SBML/codegen needed):
-cd "$WT" && cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release \
-  && cmake --build cpp/sim/build --target qsp_sim -j 4 && cd "$PRIMARY"
-#     If cpp/ has diverged from main (MATLAB module / parameters_PDAC.m
-#     edits ahead of you), use `make refresh-cpp` from the worktree
-#     instead — see Section 2.
+#     Seed _deps/ from primary first if available — SUNDIALS / yaml-cpp /
+#     etc. are pulled in via FetchContent and live inside build/_deps/, so
+#     a fresh worktree pays a 5-8 min git-clone tax on first `cmake -S`
+#     without this. The deps are static (don't depend on cpp/qsp source)
+#     so seeding is safe; only the qsp_sim binary itself needs to be
+#     per-worktree for pool-hash isolation.
+mkdir -p "$WT/cpp/sim/build"
+[ -d "$PRIMARY/cpp/sim/build/_deps" ] && \
+  cp -r "$PRIMARY/cpp/sim/build/_deps" "$WT/cpp/sim/build/_deps"
+#     Use `make refresh-cpp` from the worktree — handles the SBML export,
+#     qsp-codegen run, param XML refresh, and incremental cmake build, and
+#     passes `-DQSP_SIM_CORE_PREFIX=...` so cmake can find the sibling
+#     qsp_sim_core package. See Section 2 for details.
+cd "$WT" && make refresh-cpp && cd "$PRIMARY"
 
 # 1b. Snapshot the audit cache. .compare_cache/ is gitignored and not
 #     copied by `git worktree add`. Treat the copy as a snapshot — the
