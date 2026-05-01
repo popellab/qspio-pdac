@@ -103,7 +103,9 @@ def test_smoke_dispatch_with_synthetic_inputs(path: Path) -> None:
 def test_sbi_runner_cfg_field_default_empty() -> None:
     """RunConfig.cross_scenario_targets defaults to [] so existing
     workflows are byte-identical to pre-D3+ behavior."""
-    from workflows.sbi_runner import RunConfig
+    # Import from workflows.run_config (the heavy-import-free split) so this
+    # smoke test doesn't pull torch + sbi just to read a dataclass default.
+    from workflows.run_config import RunConfig
 
     cfg = RunConfig()
     assert cfg.cross_scenario_targets == []

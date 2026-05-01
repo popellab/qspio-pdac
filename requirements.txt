@@ -1,4 +1,9 @@
-# Python requirements for QSPIO-PDAC project
+# Python requirements for QSPIO-PDAC project — fast-tier / general dev.
+# For SBI training + diagnostics workflows you also need the heavy ML
+# stack (torch + sbi):
+#     pip install -r requirements.txt -r requirements-sbi.txt
+# CI's fast tier installs only this file so the runner doesn't pay
+# ~2 GB on every PR. See feedback_lean_ci.md in agent memory.
 
 # Maple (calibration target extraction and validation)
 maple @ git+https://github.com/popellab/maple.git@main
@@ -36,14 +41,11 @@ openai>=1.0.0
 # Sensitivity analysis
 SALib>=1.4.0
 
-# Simulation-Based Inference (SBI) and deep learning
-torch>=2.0.0
-sbi>=0.22.0
-
-# Parquet file handling (for HPC simulation storage)
+# Parquet file handling (for HPC simulation storage; transitive via qsp-hpc-tools)
 pyarrow>=10.0.0
 
 # Testing dependencies
 pytest>=7.0.0
 pytest-cov>=4.0.0
 pytest-mock>=3.10.0
+
