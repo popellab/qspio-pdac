@@ -143,7 +143,11 @@ refresh-cpp: export-sbml model-structure
 	@# configure when CMakeCache.txt existed but Makefile did not (partial
 	@# build, copied artifacts, etc.), leaving the build to fail with
 	@# "Makefile: No such file or directory".
-	cmake -S $(CPP_SIM_DIR) -B $(CPP_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
+	@# Pin Python3_EXECUTABLE to the project venv so cmake's
+	@# `python -m qsp_codegen.cmake --prefix` lookup hits the qsp-codegen
+	@# wheel installed there, not whatever system python3 is first on PATH.
+	cmake -S $(CPP_SIM_DIR) -B $(CPP_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release \
+	      -DPython3_EXECUTABLE=$(CURDIR)/.venv/bin/python
 	cmake --build $(CPP_BUILD_DIR) --target qsp_sim -j 4
 	@echo
 	@echo "== refresh-cpp done. Binary: $(CPP_BUILD_DIR)/qsp_sim"
