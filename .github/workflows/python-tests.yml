@@ -42,26 +42,11 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    # sundials + yaml-cpp are FetchContent'd by cpp/sim/CMakeLists.txt, but
-    # Boost.Serialization (used by CVODEBase for state save/restore) is a
-    # system dep.
-    - name: Install C++ build prerequisites (Boost.Serialization)
-      run: |
-        sudo apt-get update -y
-        sudo apt-get install -y libboost-serialization-dev
-
-    # Binary lands at cpp/sim/build/qsp_sim, which is where the qual +
-    # parity tests look for it.
-    - name: Build qsp_sim (C++ ODE driver)
-      run: |
-        cmake -S cpp/sim -B cpp/sim/build -DCMAKE_BUILD_TYPE=Release
-        cmake --build cpp/sim/build --target qsp_sim -j
-
-    # Skips @pytest.mark.slow (network DOI/PMID lookups, MATLAB-dependent
-    # tests). Slow tests run in dedicated workflows (provenance-validation
-    # for DOI/PMID, gated on target-file changes). Tests that need MATLAB
-    # also skip themselves (test_cpp_matlab_parity uses shutil.which("matlab")).
-    # Qual tests default to the C++ backend via QUAL_TESTS_BACKEND=cpp.
+    # The fast tier (`-m "not slow"`) is Python-only — schema validation,
+    # CSV/XML/.m sync checks, calibration-target plumbing. None of it
+    # invokes cpp/sim/build/qsp_sim. The C++ build + Boost.Serialization
+    # install used to live here for the qual tests; those are now slow and
+    # run in a separate workflow when needed.
     - name: Run Python tests
       run: |
         pytest tests/ -v --tb=short -m "not slow"
