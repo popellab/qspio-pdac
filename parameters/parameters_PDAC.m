@@ -1829,29 +1829,30 @@ params.f_stroma_max.Units = 'dimensionless';
 params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Joint submodel posterior median 2.43 (sigma 0.62) from Torphy 2018 + Ogawa 2021 (n=215 PDAC whole-slide ACTA2 + FAP area, with cancer/CAF nuclear-density nuisance priors). Diagnostic sweep at fs=2.4 still leaves stromal_fraction ~0.92; Bengtsson cellularity (cal target) is expected to pull this lower at SBI. Now partitioned among iCAF/myCAF/apCAF via f_*_share parameters (2026-05-01).';
 params.f_stroma_max.derivedFrom = {'Ogawa 2021 DOI: 10.1158/1078-0432.CCR-20-2298'};
 
-% Per-subtype shares of the total CAF carrying capacity.
-% Defaults from Elyada 2019 Fig 5D (PDAC scRNA-seq):
-%   myCAF ~70%, iCAF ~20%, apCAF ~10%
-% Each subtype's cap = f_*_share * (f_stroma_max*C_total + K_stiff_niche*H_stiff_fib).
-% Logistic saturation acts on the subtype's own count (V_T.<sub>), not on
-% aPSC_total, so adding apCAFs no longer crowds out myCAFs/iCAFs.
-% Shares are dimensionless; defaults sum to 1.0 to preserve the total
-% CAF density at the previous shared-cap calibration. Independent
-% lognormal priors (no sum-to-1 constraint enforced — SBI may infer
-% any combination compatible with subtype-fraction observables like
-% mycaf_fraction_of_caf, icaf_fraction_of_caf, apcaf_fraction_of_caf).
-params.f_myCAF_share.Value = 0.7;
-params.f_myCAF_share.Units = 'dimensionless';
-params.f_myCAF_share.Notes = 'Share of total CAF carrying capacity allocated to myCAFs. Default 0.7 from Elyada 2019 Fig 5D (myCAFs ~70% of PDAC CAFs).';
-params.f_myCAF_share.derivedFrom = {'Elyada 2019 PMID: 31197017'};
-params.f_iCAF_share.Value = 0.2;
-params.f_iCAF_share.Units = 'dimensionless';
-params.f_iCAF_share.Notes = 'Share of total CAF carrying capacity allocated to iCAFs. Default 0.2 from Elyada 2019 Fig 5D (iCAFs ~20% of PDAC CAFs).';
-params.f_iCAF_share.derivedFrom = {'Elyada 2019 PMID: 31197017'};
-params.f_apCAF_share.Value = 0.1;
-params.f_apCAF_share.Units = 'dimensionless';
-params.f_apCAF_share.Notes = 'Share of total CAF carrying capacity allocated to apCAFs. Default 0.1 from Elyada 2019 Fig 5D (apCAFs ~10% of PDAC CAFs).';
-params.f_apCAF_share.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+% CAF subtype simplex (stick-breaking parameterization).
+% Two free parameters parameterize the (apCAF, iCAF, myCAF) shares of the
+% total CAF carrying-capacity budget. Subtype caps:
+%   apCAF cap  = f_apCAF_of_total * cap_total
+%   iCAF cap   = (1 - f_apCAF_of_total) * f_iCAF_of_non_apCAF * cap_total
+%   myCAF cap  = (1 - f_apCAF_of_total) * (1 - f_iCAF_of_non_apCAF) * cap_total
+% where cap_total = f_stroma_max*C_total + K_stiff_niche*H_stiff_fib.
+% Sums to cap_total by construction, so the literature-anchored total CAF
+% density is preserved regardless of how SBI samples the simplex.
+% Defaults from Elyada 2019 Fig 5D (myCAF 0.70, iCAF 0.20, apCAF 0.10):
+%   f_apCAF_of_total = 0.10
+%   f_iCAF_of_non_apCAF = 0.222 (so iCAF = 0.9 * 0.222 = 0.20,
+%                                 myCAF = 0.9 * 0.778 = 0.70)
+% Beta priors used in pdac_priors.csv to keep both bounded in (0,1)
+% without truncation gymnastics — see comment block at f_stroma_max for
+% the structural rationale (winner-take-all → simplex partition).
+params.f_apCAF_of_total.Value = 0.1;
+params.f_apCAF_of_total.Units = 'dimensionless';
+params.f_apCAF_of_total.Notes = 'apCAF share of the total CAF carrying capacity. Default 0.1 from Elyada 2019 Fig 5D (apCAFs ~10% of PDAC CAFs). Free parameter in the stick-breaking simplex parameterization (paired with f_iCAF_of_non_apCAF).';
+params.f_apCAF_of_total.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+params.f_iCAF_of_non_apCAF.Value = 0.222;
+params.f_iCAF_of_non_apCAF.Units = 'dimensionless';
+params.f_iCAF_of_non_apCAF.Notes = 'iCAF share of the non-apCAF CAF mass (stick-breaking second step). Default 0.222 from Elyada 2019 Fig 5D — myCAF 0.7 + iCAF 0.2 of total → iCAF/(iCAF+myCAF) = 0.2/0.9 = 0.222. Free parameter in the stick-breaking simplex parameterization (paired with f_apCAF_of_total).';
+params.f_iCAF_of_non_apCAF.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 % PDGF parameters removed — PDGF species eliminated from model.
 % PDGF-BB is matrix-bound (retention motif) and constitutively present

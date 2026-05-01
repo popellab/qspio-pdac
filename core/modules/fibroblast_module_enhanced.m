@@ -115,21 +115,26 @@ p = addparameter(model,'f_stroma_max',params.f_stroma_max.Value,'ValueUnits',par
 p.UserData.Source = params.f_stroma_max.Notes;
     p.UserData.derivedFrom = params.f_stroma_max.derivedFrom;
 
-% Per-subtype shares of the total CAF carrying capacity (cancer-driven
-% f_stroma_max * C_total + stiffness-driven K_stiff_niche * H_stiff_fib).
-% Each subtype's logistic cap = share * total_cap; saturation acts on the
-% subtype's own count, eliminating the winner-take-all competition the
-% previous shared-cap formulation produced. See parameters_PDAC.m for the
-% Elyada 2019 default rationale (myCAF 0.7 / iCAF 0.2 / apCAF 0.1).
-p = addparameter(model,'f_myCAF_share',params.f_myCAF_share.Value,'ValueUnits',params.f_myCAF_share.Units, 'Notes', params.f_myCAF_share.Notes);
-p.UserData.Source = params.f_myCAF_share.Notes;
-    p.UserData.derivedFrom = params.f_myCAF_share.derivedFrom;
-p = addparameter(model,'f_iCAF_share',params.f_iCAF_share.Value,'ValueUnits',params.f_iCAF_share.Units, 'Notes', params.f_iCAF_share.Notes);
-p.UserData.Source = params.f_iCAF_share.Notes;
-    p.UserData.derivedFrom = params.f_iCAF_share.derivedFrom;
-p = addparameter(model,'f_apCAF_share',params.f_apCAF_share.Value,'ValueUnits',params.f_apCAF_share.Units, 'Notes', params.f_apCAF_share.Notes);
-p.UserData.Source = params.f_apCAF_share.Notes;
-    p.UserData.derivedFrom = params.f_apCAF_share.derivedFrom;
+% CAF subtype simplex (stick-breaking parameterization).
+% Two free parameters (f_apCAF_of_total ∈ (0,1) and
+% f_iCAF_of_non_apCAF ∈ (0,1)) parameterize the simplex (apCAF, iCAF,
+% myCAF) shares of the total CAF carrying capacity. Subtype caps:
+%   apCAF cap  = f_apCAF_of_total * cap_total
+%   iCAF cap   = (1 - f_apCAF_of_total) * f_iCAF_of_non_apCAF * cap_total
+%   myCAF cap  = (1 - f_apCAF_of_total) * (1 - f_iCAF_of_non_apCAF) * cap_total
+% where cap_total = f_stroma_max*C_total + K_stiff_niche*H_stiff_fib.
+% Sums to cap_total by construction — preserves the literature-anchored
+% total CAF density regardless of how SBI samples the two free params.
+% Defaults from Elyada 2019 Fig 5D PDAC scRNA-seq:
+%   f_apCAF_of_total = 0.10
+%   f_iCAF_of_non_apCAF = 0.222 (so iCAF = 0.9 * 0.222 = 0.20,
+%                                 myCAF = 0.9 * 0.778 = 0.70)
+p = addparameter(model,'f_apCAF_of_total',params.f_apCAF_of_total.Value,'ValueUnits',params.f_apCAF_of_total.Units, 'Notes', params.f_apCAF_of_total.Notes);
+p.UserData.Source = params.f_apCAF_of_total.Notes;
+    p.UserData.derivedFrom = params.f_apCAF_of_total.derivedFrom;
+p = addparameter(model,'f_iCAF_of_non_apCAF',params.f_iCAF_of_non_apCAF.Value,'ValueUnits',params.f_iCAF_of_non_apCAF.Units, 'Notes', params.f_iCAF_of_non_apCAF.Notes);
+p.UserData.Source = params.f_iCAF_of_non_apCAF.Notes;
+    p.UserData.derivedFrom = params.f_iCAF_of_non_apCAF.derivedFrom;
 
 % Collagen parameters (qPSC secretion removed as negligible)
 p = addparameter(model,'k_col_myCAF_sec',params.k_col_myCAF_sec.Value,'ValueUnits',params.k_col_myCAF_sec.Units, 'Notes', 'Collagen secretion rate by myCAFs');
@@ -506,28 +511,34 @@ reaction = addreaction(model,'V_T.myCAF -> V_T.iCAF');
 
 %% Proliferation (logistic, subtype-partitioned carrying capacity)
 % Total stromal carrying-capacity budget: f_stroma_max*C_total + K_stiff_niche*H_stiff_fib
-% Each subtype gets f_*_share of that total; logistic saturation acts on
-% the subtype's own count (V_T.<sub>), not on aPSC_total. This eliminates
-% the winner-take-all artifact the previous shared-cap form produced
-% (more apCAF crowdout myCAF/iCAF, ↓collagen, ↑tumor — see #129 / counter-
-% factual sweep 2026-05-01). PDGF Hill function removed — proliferation
-% rates represent effective in vivo rates at physiological PDGF levels
-% (constitutively saturating in PDAC TME).
+% Each subtype's cap = (share / sum_shares) * total_cap. Normalizing by
+% sum_shares makes the partition a simplex — total CAF cap stays at the
+% literature-anchored cap_total regardless of how independent share priors
+% sample. Without normalization, share-sums < 1 shrink total CAF biomass,
+% reducing collagen/stiffness and crashing evolve_to_diagnosis at θ where
+% myCAF can't reach the cancer carrying-capacity needed for the 3.85 cm
+% target. Logistic saturation acts on each subtype's own count (V_T.<sub>),
+% not on aPSC_total — this eliminates the winner-take-all artifact the
+% previous shared-cap form produced (more apCAF crowdout myCAF/iCAF,
+% ↓collagen, ↑tumor — see #129 / counterfactual sweep 2026-05-01).
+% PDGF Hill function removed — proliferation rates represent effective
+% in vivo rates at physiological PDGF levels (constitutively saturating
+% in PDAC TME).
 
-% myCAF proliferation
+% myCAF proliferation. Cap = (1 - f_apCAF_of_total) * (1 - f_iCAF_of_non_apCAF) * cap_total
 reaction = addreaction(model,'null -> V_T.myCAF');
-    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(1 - V_T.myCAF/(f_myCAF_share*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))');
-    set(reaction,'Notes','myCAF proliferation: logistic on subtype-partitioned cap (myCAF share of cancer paracrine + stiffness niche)');
+    set(reaction,'ReactionRate','k_myCAF_prolif*V_T.myCAF*(1 - V_T.myCAF/((1 - f_apCAF_of_total)*(1 - f_iCAF_of_non_apCAF)*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))');
+    set(reaction,'Notes','myCAF proliferation: logistic on subtype-partitioned cap (stick-breaking simplex)');
 
-% iCAF proliferation
+% iCAF proliferation. Cap = (1 - f_apCAF_of_total) * f_iCAF_of_non_apCAF * cap_total
 reaction = addreaction(model,'null -> V_T.iCAF');
-    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(1 - V_T.iCAF/(f_iCAF_share*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))');
-    set(reaction,'Notes','iCAF proliferation: logistic on subtype-partitioned cap (iCAF share of cancer paracrine + stiffness niche)');
+    set(reaction,'ReactionRate','k_iCAF_prolif*V_T.iCAF*(1 - V_T.iCAF/((1 - f_apCAF_of_total)*f_iCAF_of_non_apCAF*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))');
+    set(reaction,'Notes','iCAF proliferation: logistic on subtype-partitioned cap (stick-breaking simplex)');
 
-% apCAF proliferation (lower base rate)
+% apCAF proliferation. Cap = f_apCAF_of_total * cap_total
 reaction = addreaction(model,'null -> V_T.apCAF');
-    set(reaction,'ReactionRate','k_apCAF_prolif*V_T.apCAF*(1 - V_T.apCAF/(f_apCAF_share*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))');
-    set(reaction,'Notes','apCAF proliferation: logistic on subtype-partitioned cap (apCAF share of cancer paracrine + stiffness niche; Elyada 2019)');
+    set(reaction,'ReactionRate','k_apCAF_prolif*V_T.apCAF*(1 - V_T.apCAF/(f_apCAF_of_total*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))');
+    set(reaction,'Notes','apCAF proliferation: logistic on subtype-partitioned cap (stick-breaking simplex; Elyada 2019)');
 
 %% Death reactions
 
