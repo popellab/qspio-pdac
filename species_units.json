@@ -1949,7 +1949,15 @@
   },
   "f_stroma_max": {
     "units": "dimensionless",
-    "description": "Max CAF:cancer ratio \u2014 logistic carrying capacity for stromal cells"
+    "description": "Max CAF:cancer ratio \u2014 total carrying-capacity budget partitioned across iCAF/myCAF/apCAF"
+  },
+  "f_apCAF_of_total": {
+    "units": "dimensionless",
+    "description": "apCAF share of the total CAF carrying capacity. Default 0.1 from Elyada 2019 Fig 5D (apCAFs ~10% of PDAC CAFs). Free parameter in the stick-breaking simplex parameterization (paired with f_iCAF_of_non_apCAF)."
+  },
+  "f_iCAF_of_non_apCAF": {
+    "units": "dimensionless",
+    "description": "iCAF share of the non-apCAF CAF mass (stick-breaking second step). Default 0.222 from Elyada 2019 Fig 5D \u2014 myCAF 0.7 + iCAF 0.2 of total \u2192 iCAF/(iCAF+myCAF) = 0.2/0.9 = 0.222. Free parameter in the stick-breaking simplex parameterization (paired with f_apCAF_of_total)."
   },
   "k_col_myCAF_sec": {
     "units": "milligram/(cell*day)",

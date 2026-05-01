@@ -509,6 +509,8 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.k_iCAF_prolif",
     "Param.QSP.init_value.Parameter.k_apCAF_prolif",
     "Param.QSP.init_value.Parameter.f_stroma_max",
+    "Param.QSP.init_value.Parameter.f_apCAF_of_total",
+    "Param.QSP.init_value.Parameter.f_iCAF_of_non_apCAF",
     "Param.QSP.init_value.Parameter.k_col_myCAF_sec",
     "Param.QSP.init_value.Parameter.f_col_basal",
     "Param.QSP.init_value.Parameter.TGFb_50_CAF_act",
@@ -600,7 +602,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.Cy_50_Treg",
 };
 
-QSPParam::QSPParam() :_param(588, 0) {}
+QSPParam::QSPParam() :_param(590, 0) {}
 
 double QSPParam::getVal(int n) const { return _param[n]; }
 
@@ -608,7 +610,7 @@ void QSPParam::_readParameters(const std::string& filename){
     namespace pt = boost::property_tree;
     pt::ptree tree;
     pt::read_xml(filename, tree, pt::xml_parser::trim_whitespace);
-    for (int i = 0; i < 588; i++){
+    for (int i = 0; i < 590; i++){
         try { _param[i] = tree.get<double>(_xml_paths[i]); }
         catch (const pt::ptree_bad_path&) {
             std::cerr << "WARNING: QSP param not found: "
@@ -618,7 +620,7 @@ void QSPParam::_readParameters(const std::string& filename){
 }
 
 void QSPParam::printParam(void) const {
-    for (int i = 0; i < 588; i++)
+    for (int i = 0; i < 590; i++)
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 
