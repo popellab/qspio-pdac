@@ -29,21 +29,13 @@ jobs:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
 
-    # Two private-repo auth paths:
-    #   - jeliason/* : PRIVATE_REPOS_PAT over https (fine-grained PAT scoped
-    #     to jeliason as resource owner; can't see popellab/*).
-    #   - popellab/qsp-codegen : read-only deploy key over real ssh. Keyed
-    #     specifically to that repo so other popellab/* repos don't leak in.
+    # popellab/qsp-codegen still requires its read-only deploy key over ssh.
+    # qsp-inference, qsp-hpc-tools, and maple are public popellab repos —
+    # anonymous https from requirements.txt works without auth.
     - name: Configure SSH agent for qsp-codegen deploy key
       uses: webfactory/ssh-agent@v0.9.0
       with:
         ssh-private-key: ${{ secrets.QSP_CODEGEN_DEPLOY_KEY }}
-
-    - name: Configure git for private dependencies
-      run: |
-        # PAT-backed rewrite for jeliason/* repos
-        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/jeliason/".insteadOf "ssh://git@github.com/jeliason/"
-        # popellab/qsp-codegen stays on pure ssh so it uses the deploy key
 
     - name: Install dependencies
       run: |

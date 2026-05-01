@@ -39,10 +39,6 @@ jobs:
       with:
         ssh-private-key: ${{ secrets.QSP_CODEGEN_DEPLOY_KEY }}
 
-    - name: Configure git for private dependencies
-      run: |
-        git config --global url."https://x-access-token:${{ secrets.PRIVATE_REPOS_PAT }}@github.com/jeliason/".insteadOf "ssh://git@github.com/jeliason/"
-
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
