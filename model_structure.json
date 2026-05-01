@@ -3160,7 +3160,25 @@
       "name": "f_stroma_max",
       "value": 2.43,
       "units": "dimensionless",
-      "description": "Max CAF:cancer ratio — logistic carrying capacity for stromal cells"
+      "description": "Max CAF:cancer ratio — total carrying-capacity budget partitioned across iCAF/myCAF/apCAF"
+    },
+    {
+      "name": "f_myCAF_share",
+      "value": 0.7,
+      "units": "dimensionless",
+      "description": "Share of total CAF carrying capacity allocated to myCAFs. Default 0.7 from Elyada 2019 Fig 5D (myCAFs ~70% of PDAC CAFs)."
+    },
+    {
+      "name": "f_iCAF_share",
+      "value": 0.2,
+      "units": "dimensionless",
+      "description": "Share of total CAF carrying capacity allocated to iCAFs. Default 0.2 from Elyada 2019 Fig 5D (iCAFs ~20% of PDAC CAFs)."
+    },
+    {
+      "name": "f_apCAF_share",
+      "value": 0.1,
+      "units": "dimensionless",
+      "description": "Share of total CAF carrying capacity allocated to apCAFs. Default 0.1 from Elyada 2019 Fig 5D (apCAFs ~10% of PDAC CAFs)."
     },
     {
       "name": "k_col_myCAF_sec",
@@ -7057,15 +7075,15 @@
       "products": [
         "V_T.myCAF"
       ],
-      "rate_law": "k_myCAF_prolif*V_T.myCAF*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))",
+      "rate_law": "k_myCAF_prolif*V_T.myCAF*(1 - V_T.myCAF/(f_myCAF_share*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))",
       "parameters": [
         "cell",
         "C_total",
         "k_myCAF_prolif",
         "f_stroma_max",
+        "f_myCAF_share",
         "H_stiff_fib",
-        "K_stiff_niche",
-        "aPSC_total"
+        "K_stiff_niche"
       ]
     },
     {
@@ -7074,15 +7092,15 @@
       "products": [
         "V_T.iCAF"
       ],
-      "rate_law": "k_iCAF_prolif*V_T.iCAF*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))",
+      "rate_law": "k_iCAF_prolif*V_T.iCAF*(1 - V_T.iCAF/(f_iCAF_share*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))",
       "parameters": [
         "cell",
         "C_total",
         "k_iCAF_prolif",
         "f_stroma_max",
+        "f_iCAF_share",
         "H_stiff_fib",
-        "K_stiff_niche",
-        "aPSC_total"
+        "K_stiff_niche"
       ]
     },
     {
@@ -7091,15 +7109,15 @@
       "products": [
         "V_T.apCAF"
       ],
-      "rate_law": "k_apCAF_prolif*V_T.apCAF*(1 - aPSC_total/(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib + cell))",
+      "rate_law": "k_apCAF_prolif*V_T.apCAF*(1 - V_T.apCAF/(f_apCAF_share*(f_stroma_max*C_total + K_stiff_niche*H_stiff_fib) + cell))",
       "parameters": [
         "cell",
         "C_total",
         "k_apCAF_prolif",
         "f_stroma_max",
+        "f_apCAF_share",
         "H_stiff_fib",
-        "K_stiff_niche",
-        "aPSC_total"
+        "K_stiff_niche"
       ]
     },
     {

@@ -1815,11 +1815,43 @@ params.k_apCAF_prolif.Units = '1/day';
 params.k_apCAF_prolif.Notes = 'apCAF proliferation rate. Lower than iCAF/myCAF — apCAFs are less mitogenic but require self-renewal to maintain 6-10% fraction (Elyada 2019 PMID: 31197017). NEEDS CALIBRATION.';
 params.k_apCAF_prolif.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
-% Maximum CAF-to-cancer ratio (shared carrying capacity for all CAF subtypes)
+% Maximum CAF-to-cancer ratio (total carrying-capacity budget for the CAF
+% compartment). Reformulated 2026-05-01 from a *shared* cap (where all
+% subtypes competed for one logistic slot, producing a winner-take-all
+% artifact: more apCAF crowdout myCAF, ↓collagen, ↑tumor) to a
+% *partitioned* cap (each subtype's cap = f_*_share × total budget).
+% Subtype shares default to PDAC-observed proportions (Elyada 2019 Fig 5D:
+% ~70% myCAF, ~20% iCAF, ~10% apCAF). f_stroma_max sets the total budget
+% (preserved from the Torphy + Ogawa joint submodel inference); shares
+% partition it. See f_myCAF_share / f_iCAF_share / f_apCAF_share below.
 params.f_stroma_max.Value = 2.43;
 params.f_stroma_max.Units = 'dimensionless';
-params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Joint submodel posterior median 2.43 (sigma 0.62) from Torphy 2018 + Ogawa 2021 (n=215 PDAC whole-slide ACTA2 + FAP area, with cancer/CAF nuclear-density nuisance priors). Diagnostic sweep at fs=2.4 still leaves stromal_fraction ~0.92; Bengtsson cellularity (cal target) is expected to pull this lower at SBI.';
+params.f_stroma_max.Notes = 'Max ratio of activated CAFs (aPSC_total) to cancer cells (C_total). Joint submodel posterior median 2.43 (sigma 0.62) from Torphy 2018 + Ogawa 2021 (n=215 PDAC whole-slide ACTA2 + FAP area, with cancer/CAF nuclear-density nuisance priors). Diagnostic sweep at fs=2.4 still leaves stromal_fraction ~0.92; Bengtsson cellularity (cal target) is expected to pull this lower at SBI. Now partitioned among iCAF/myCAF/apCAF via f_*_share parameters (2026-05-01).';
 params.f_stroma_max.derivedFrom = {'Ogawa 2021 DOI: 10.1158/1078-0432.CCR-20-2298'};
+
+% Per-subtype shares of the total CAF carrying capacity.
+% Defaults from Elyada 2019 Fig 5D (PDAC scRNA-seq):
+%   myCAF ~70%, iCAF ~20%, apCAF ~10%
+% Each subtype's cap = f_*_share * (f_stroma_max*C_total + K_stiff_niche*H_stiff_fib).
+% Logistic saturation acts on the subtype's own count (V_T.<sub>), not on
+% aPSC_total, so adding apCAFs no longer crowds out myCAFs/iCAFs.
+% Shares are dimensionless; defaults sum to 1.0 to preserve the total
+% CAF density at the previous shared-cap calibration. Independent
+% lognormal priors (no sum-to-1 constraint enforced — SBI may infer
+% any combination compatible with subtype-fraction observables like
+% mycaf_fraction_of_caf, icaf_fraction_of_caf, apcaf_fraction_of_caf).
+params.f_myCAF_share.Value = 0.7;
+params.f_myCAF_share.Units = 'dimensionless';
+params.f_myCAF_share.Notes = 'Share of total CAF carrying capacity allocated to myCAFs. Default 0.7 from Elyada 2019 Fig 5D (myCAFs ~70% of PDAC CAFs).';
+params.f_myCAF_share.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+params.f_iCAF_share.Value = 0.2;
+params.f_iCAF_share.Units = 'dimensionless';
+params.f_iCAF_share.Notes = 'Share of total CAF carrying capacity allocated to iCAFs. Default 0.2 from Elyada 2019 Fig 5D (iCAFs ~20% of PDAC CAFs).';
+params.f_iCAF_share.derivedFrom = {'Elyada 2019 PMID: 31197017'};
+params.f_apCAF_share.Value = 0.1;
+params.f_apCAF_share.Units = 'dimensionless';
+params.f_apCAF_share.Notes = 'Share of total CAF carrying capacity allocated to apCAFs. Default 0.1 from Elyada 2019 Fig 5D (apCAFs ~10% of PDAC CAFs).';
+params.f_apCAF_share.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 % PDGF parameters removed — PDGF species eliminated from model.
 % PDGF-BB is matrix-bound (retention motif) and constitutively present
