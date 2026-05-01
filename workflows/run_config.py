@@ -170,12 +170,15 @@ class RunConfig:
         "IFNg_50": 1000.0,
         "phi_col_ref": 0.12,
         "rho_collagen": 0.025,
-        # alpha_Treg_cap retired 2026-05-01: the multiplicative form
-        # `rho_Treg_max*(1+alpha*H_apCAF)` was reformulated to additive
-        # `rho_Treg_max + rho_Treg_apCAF_extra*H_apCAF` to break the
-        # rho×alpha aliasing. Fill at the legacy default (2.0) so the
-        # restriction classifier still sees a value compatible with
-        # what it was trained on.
+        # alpha_Treg_cap → rho_Treg_apCAF_extra → retired entirely
+        # (2026-05-01): the apCAF→Treg-cap pathway was removed after a
+        # counterfactual SBI showed the data prefers it off. The
+        # restriction classifier was trained at α=2 (cap-pathway
+        # active), so it expects this feature in its input vector.
+        # Fill at the legacy α=2.0 to keep the classifier usable
+        # without retraining; the value is structurally inert now
+        # (the parameter doesn't exist in the model) and only
+        # threads through the classifier's prior-rejection step.
         "alpha_Treg_cap": 2.0,
     })
 
