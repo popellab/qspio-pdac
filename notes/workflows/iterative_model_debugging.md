@@ -138,6 +138,20 @@ targets here:
 
 Notes:
 
+- **`git checkout` / `git worktree add` resets mtimes to "now."** Make's
+  rebuild decisions are mtime-based, so right after a checkout or fresh
+  worktree the generated artifacts (`model_structure.json`,
+  `PDAC_model.sbml`) and their MATLAB sources may share an identical
+  timestamp — make will declare everything up-to-date and skip work even
+  if the artifacts on disk don't actually correspond to the current
+  source. Symmetrically, a checkout that overwrites only a single source
+  file can stamp it newer than the artifacts and trigger a rebuild that
+  isn't logically needed. When in doubt after switching branches or
+  spinning up a worktree, force: `make -B refresh-cpp` (or `-B
+  model-structure` / `-B export-sbml` for just one). Cheap insurance.
+  The `.PHONY` declarations on the alias targets don't help here — the
+  alias has no recipe of its own; the file rule below it is what gates
+  the work.
 - **Don't manually `rm -rf` the build directory.** `refresh-cpp` is incremental
   (`cmake --build` only rebuilds changed targets) and a clean from scratch
   costs minutes. Per `feedback_cpp_local_binary_invalidates_hpc_cache.md`,
