@@ -48,6 +48,7 @@ from qsp_inference.audit.report import (
     _run_inference,
     _write_submodel_priors,
     load_joint_samples,
+    load_joint_samples_by_component,
     load_parameter_groups,
     load_submodel_targets,
 )
@@ -129,14 +130,22 @@ def main() -> int:
         print(f"No cached joint samples in {config.compare_cache}.")
         print("Inference appears to have failed; check upstream logs.")
         return 1
+    # qsp-inference PR #23: _write_submodel_priors now expects samples
+    # grouped by component_id (dict[component_id, dict[param, samples]])
+    # so the copula is built block-diagonally per inference component.
+    joint_samples_by_component = load_joint_samples_by_component(config.compare_cache)
+    if not joint_samples_by_component:
+        print(f"No per-component samples in {config.compare_cache}.")
+        return 1
 
     targets = load_submodel_targets(config.submodel_dir)
     groups = load_parameter_groups(config.param_groups)
 
     print(f"Cache: {config.compare_cache}")
-    print(f"Loaded joint samples for {len(joint_samples)} parameters.")
+    print(f"Loaded joint samples for {len(joint_samples)} parameters "
+          f"across {len(joint_samples_by_component)} components.")
     print(f"Writing -> {output}")
-    _write_submodel_priors(joint_samples, targets, groups, output)
+    _write_submodel_priors(joint_samples_by_component, targets, groups, output)
     return 0
 
 
