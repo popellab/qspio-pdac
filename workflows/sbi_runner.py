@@ -2022,15 +2022,47 @@ def run_inference(cfg: RunConfig) -> dict:
                         print(f"    {row['target_a']} vs {row['target_b']}: "
                               f"cos={row['cosine_similarity']:.2f}")
 
+                # Per-observable predictive span (posterior-predictive reachability check).
+                # Detects the "MARGINAL with named driver but unreachable" failure mode:
+                # elasticity attribution can name a top driver even when the parameter has
+                # near-zero absolute leverage — in that case the target sits outside the
+                # 90% posterior-predictive interval and no posterior-supported θ can hit
+                # it without an extreme tail draw. Flag this as STRUCTURAL (not driver-fixable).
+                obs_pp = x_posterior_pred_clean  # (n_valid, n_obs), positive
+                obs_pp_log = np.log(np.clip(obs_pp, 1e-30, None))
+                pred_log_q05 = np.percentile(obs_pp_log, 5, axis=0)
+                pred_log_q95 = np.percentile(obs_pp_log, 95, axis=0)
+                target_log_med = np.log(np.clip(target_medians, 1e-30, None))
+                # Gap (log) and predictive 90% span (log)
+                gap_log = np.abs(target_log_med - np.log(np.clip(post_medians, 1e-30, None)))
+                span_log = pred_log_q95 - pred_log_q05
+                # Leverage = how much of the gap can the posterior 90% predictive span cover?
+                # <1 means even the bulk of the posterior can't reach the target.
+                leverage_ratio = np.where(gap_log > 1e-9, span_log / gap_log, np.inf)
+                target_unreachable = (
+                    (target_log_med < pred_log_q05) | (target_log_med > pred_log_q95)
+                )
+
                 misspec_verdicts = []
                 for i in outside_idx:
                     obs_name = observable_names[i]
                     reasons = []
 
-                    # Check if dead (insensitive)
+                    # Check if dead (insensitive — relative-elasticity floor)
                     if max_sens[i] < 0.05:
                         reasons.append(
                             f"insensitive (max |elasticity|={max_sens[i]:.4f})"
+                        )
+
+                    # Posterior-predictive reachability: target outside the span of
+                    # obs values across posterior samples means no posterior-supported θ
+                    # can hit it. The named "top driver" attribution is then an artifact
+                    # of relative-elasticity ranking under low absolute leverage.
+                    if target_unreachable[i]:
+                        reasons.append(
+                            f"target unreachable in posterior predictive "
+                            f"(span={span_log[i]:.2f}, gap={gap_log[i]:.2f}, "
+                            f"leverage={leverage_ratio[i]:.2f}; structural fix required)"
                         )
 
                     # Check if in conflict with another outside-CI target
@@ -2055,7 +2087,10 @@ def run_inference(cfg: RunConfig) -> dict:
                     else:
                         top_p = param_names[np.argmax(np.abs(jacobian[i]))]
                         verdict = 'MARGINAL — sensitive, no conflicts'
-                        reason_str = f'sensitive to params (top: {top_p}), no competing targets outside CI'
+                        reason_str = (
+                            f'sensitive to params (top: {top_p}, leverage={leverage_ratio[i]:.2f}), '
+                            'no competing targets outside CI'
+                        )
 
                     misspec_verdicts.append({
                         'observable': obs_name,
@@ -2065,6 +2100,10 @@ def run_inference(cfg: RunConfig) -> dict:
                         'z_residual': float(residuals[i]),
                         'max_abs_elasticity': float(max_sens[i]),
                         'top_param': param_names[np.argmax(np.abs(jacobian[i]))],
+                        'pred_log_span': float(span_log[i]),
+                        'gap_log': float(gap_log[i]),
+                        'leverage_ratio': float(leverage_ratio[i]),
+                        'target_unreachable': bool(target_unreachable[i]),
                     })
                     print(f"    {obs_name}: {verdict} (p={p_val:.4f}, z={residuals[i]:+.2f})")
                     print(f"      {reason_str}")
