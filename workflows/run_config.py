@@ -185,6 +185,14 @@ class RunConfig:
         # fill at legacy default (5e6) keeps the classifier usable
         # without retraining.
         "apCAF_50_Tcap": 5e6,
+        # APC0_cDC{1,2}_T renamed → cDC{1,2}_recruit_target_T on
+        # 2026-05-02 (semantic rename: parameter is a recruitment-target
+        # density, not a realized density — see notes/model/
+        # cdc1_homeostasis_vs_recruitment.md). Classifier was trained
+        # against the old names; fill at legacy default values keeps
+        # it usable until next regen.
+        "APC0_cDC1_T": 5e4,
+        "APC0_cDC2_T": 2e5,
     })
 
     # --- PRCC tiers ---

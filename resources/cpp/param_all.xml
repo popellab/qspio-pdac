@@ -293,8 +293,8 @@
       <k_APC_mig>4.0</k_APC_mig>
       <k_APC_death>0.15</k_APC_death>
       <k_mAPC_death>0.3</k_mAPC_death>
-      <APC0_cDC1_T>50000.0</APC0_cDC1_T>
-      <APC0_cDC2_T>200000.0</APC0_cDC2_T>
+      <cDC1_recruit_target_T>50000.0</cDC1_recruit_target_T>
+      <cDC2_recruit_target_T>200000.0</cDC2_recruit_target_T>
       <APC0_cDC1_LN>240000.0</APC0_cDC1_LN>
       <APC0_cDC2_LN>960000.0</APC0_cDC2_LN>
       <n_sites_APC>10.0</n_sites_APC>

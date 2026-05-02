@@ -1051,13 +1051,13 @@
     "units": "1/day",
     "description": "Rate of mAPC death"
   },
-  "APC0_cDC1_T": {
+  "cDC1_recruit_target_T": {
     "units": "cell/milliliter",
-    "description": "cDC1 homeostatic density in tumor"
+    "description": "cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death)"
   },
-  "APC0_cDC2_T": {
+  "cDC2_recruit_target_T": {
     "units": "cell/milliliter",
-    "description": "cDC2 homeostatic density in tumor"
+    "description": "cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death)"
   },
   "APC0_cDC1_LN": {
     "units": "cell/milliliter",

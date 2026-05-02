@@ -23,8 +23,8 @@
 %
 % Inputs: model        -- simbio model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes:
-%                         - APC0_cDC1_T--cDC1 homeostatic density in tumour
-%                         - APC0_cDC2_T--cDC2 homeostatic density in tumour
+%                         - cDC1_recruit_target_T--cDC1 recruitment-target density in tumour
+%                         - cDC2_recruit_target_T--cDC2 recruitment-target density in tumour
 %                         - APC0_cDC1_LN--cDC1 homeostatic density in LN
 %                         - APC0_cDC2_LN--cDC2 homeostatic density in LN
 %                         - k_APC_mat_cDC1--rate of cDC1 maturation
@@ -74,13 +74,17 @@ p.UserData.Source = params.k_APC_death.Notes;
 p = addparameter(model,'k_mAPC_death',params.k_mAPC_death.Value,'ValueUnits',params.k_mAPC_death.Units, 'Notes', 'Rate of mAPC death');
 p.UserData.Source = params.k_mAPC_death.Notes;
     if isfield(params.k_mAPC_death, 'derivedFrom'), p.UserData.derivedFrom = params.k_mAPC_death.derivedFrom; end
-% Independent DC subtype homeostatic densities (decoupled for SBI calibration)
-p = addparameter(model,'APC0_cDC1_T',params.APC0_cDC1_T.Value,'ValueUnits',params.APC0_cDC1_T.Units, 'Notes', 'cDC1 homeostatic density in tumor');
-p.UserData.Source = params.APC0_cDC1_T.Notes;
-    p.UserData.derivedFrom = params.APC0_cDC1_T.derivedFrom;
-p = addparameter(model,'APC0_cDC2_T',params.APC0_cDC2_T.Value,'ValueUnits',params.APC0_cDC2_T.Units, 'Notes', 'cDC2 homeostatic density in tumor');
-p.UserData.Source = params.APC0_cDC2_T.Notes;
-    p.UserData.derivedFrom = params.APC0_cDC2_T.derivedFrom;
+% Independent DC subtype recruitment-target densities (decoupled for SBI calibration).
+% NOTE: V_T uses recruit + first-order death (lines below); steady-state realized
+% density is attenuated by H_pore_APC and maturation drain, NOT equal to this
+% parameter. V_LN uses clean homeostatic relaxation. See
+% notes/model/cdc1_homeostasis_vs_recruitment.md for the biology rationale.
+p = addparameter(model,'cDC1_recruit_target_T',params.cDC1_recruit_target_T.Value,'ValueUnits',params.cDC1_recruit_target_T.Units, 'Notes', 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death)');
+p.UserData.Source = params.cDC1_recruit_target_T.Notes;
+    p.UserData.derivedFrom = params.cDC1_recruit_target_T.derivedFrom;
+p = addparameter(model,'cDC2_recruit_target_T',params.cDC2_recruit_target_T.Value,'ValueUnits',params.cDC2_recruit_target_T.Units, 'Notes', 'cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death)');
+p.UserData.Source = params.cDC2_recruit_target_T.Notes;
+    p.UserData.derivedFrom = params.cDC2_recruit_target_T.derivedFrom;
 p = addparameter(model,'APC0_cDC1_LN',params.APC0_cDC1_LN.Value,'ValueUnits',params.APC0_cDC1_LN.Units, 'Notes', 'cDC1 homeostatic density in LN');
 p.UserData.Source = params.APC0_cDC1_LN.Notes;
     p.UserData.derivedFrom = params.APC0_cDC1_LN.derivedFrom;
@@ -123,7 +127,7 @@ addrule(model,'mAPC_total_LN = V_LN.mcDC1 + V_LN.mcDC2','repeatedAssignment');
 
 % cDC1 recruitment into tumor (impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC1');
-    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_T*V_T*(1-H_pore_APC)');
+    set(reaction,'ReactionRate','k_APC_death*cDC1_recruit_target_T*V_T*(1-H_pore_APC)');
     set(reaction,'Notes','cDC1 recruitment into tumor (ECM-impeded)');
 % cDC1 death in tumor
 reaction = addreaction(model,'V_T.cDC1 -> null');
@@ -160,7 +164,7 @@ reaction = addreaction(model,'V_LN.mcDC1 -> null');
 
 % cDC2 recruitment into tumor (no XCL1 boost, impeded by ECM)
 reaction = addreaction(model,'null -> V_T.cDC2');
-    set(reaction,'ReactionRate','k_APC_death*APC0_cDC2_T*V_T*(1-H_pore_APC)');
+    set(reaction,'ReactionRate','k_APC_death*cDC2_recruit_target_T*V_T*(1-H_pore_APC)');
     set(reaction,'Notes','cDC2 recruitment into tumor (ECM-impeded)');
 % cDC2 death in tumor
 reaction = addreaction(model,'V_T.cDC2 -> null');

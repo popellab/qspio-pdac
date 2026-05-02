@@ -600,16 +600,23 @@ params.APC0_T.Notes = '(Lavin 2017, PMID: 28475900)';
 params.APC0_LN.Value = 1.2e6;
 params.APC0_LN.Units = 'cell/milliliter';
 params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
-% Independent DC subtype homeostatic densities (decouples cDC1/cDC2 for SBI)
-% Default values preserve f_cDC1=0.2 split: cDC1=20%, cDC2=80% of total
-params.APC0_cDC1_T.Value = 5e4;   % = 0.2 * 2.7e6
-params.APC0_cDC1_T.Units = 'cell/milliliter';
-params.APC0_cDC1_T.Notes = 'cDC1 homeostatic density in tumor (Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165)';
-params.APC0_cDC1_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
-params.APC0_cDC2_T.Value = 2e5;  % = 0.8 * 2.7e6
-params.APC0_cDC2_T.Units = 'cell/milliliter';
-params.APC0_cDC2_T.Notes = 'cDC2 homeostatic density in tumor (Lavin 2017 PMID: 28475900)';
-params.APC0_cDC2_T.derivedFrom = {'Lavin 2017 PMID: 28475900'};
+% Independent DC subtype recruitment-target densities (decouples cDC1/cDC2 for SBI)
+% NOTE: cDC{1,2}_recruit_target_T is *not* a realized tissue density — it is
+% the recruitment-rate numerator (k_recruit / k_APC_death). Steady-state realized
+% density is attenuated ~50-200× by H_pore_APC (ECM exclusion) and maturation
+% drain. Calibrate via realized-density observables (cdc{1,2}_density_baseline)
+% through SBI, not as a direct literature anchor. See
+% notes/model/cdc1_homeostasis_vs_recruitment.md for the biology rationale
+% (Hegde 2020 / Lin 2020 / Salmon 2016: tumor cDC1 are recruitment-and-apoptosis
+% dominated, not homeostatically defended).
+params.cDC1_recruit_target_T.Value = 5e4;   % = 0.2 * 2.7e6 (legacy default; σ widened in priors CSV)
+params.cDC1_recruit_target_T.Units = 'cell/milliliter';
+params.cDC1_recruit_target_T.Notes = 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165';
+params.cDC1_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
+params.cDC2_recruit_target_T.Value = 2e5;  % = 0.8 * 2.7e6
+params.cDC2_recruit_target_T.Units = 'cell/milliliter';
+params.cDC2_recruit_target_T.Notes = 'cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900';
+params.cDC2_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900'};
 params.APC0_cDC1_LN.Value = 2.4e5;  % = 0.2 * 1.2e6
 params.APC0_cDC1_LN.Units = 'cell/milliliter';
 params.APC0_cDC1_LN.Notes = 'cDC1 homeostatic density in LN (Catron 2004 PMID: 15357945)';

@@ -47,7 +47,7 @@ observable:
     units: micrometer
     biological_basis: |
       FFPE tissue section thickness reported by Plesca2022 (range 3-5 micrometer, midpoint 4).
-      Matches the APC0_cDC2_T submodel target convention used for cDC1/cDC2 calibration.
+      Matches the standard mIHC cell-density convention used in cDC1/cDC2 reporting.
     source_type: reference_db
     reference_db_name: ffpe_section_thickness
     reference_db_names: null
