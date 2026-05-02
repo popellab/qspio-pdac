@@ -94,7 +94,7 @@ def main() -> int:
     clf_features = meta["feature_order"]
     print(
         f"  classifier: {meta['model_class']}, n_features={meta['n_features']}, "
-        f"cv_auc={meta['cv_auc_mean']:.4f}, default_threshold={meta['default_threshold']}"
+        f"cv_auc={meta['cv_auc']:.4f}, default_threshold={meta['default_threshold']}"
     )
 
     print(f"\nsampling {args.n} from CURRENT live priors (seed={args.seed})")

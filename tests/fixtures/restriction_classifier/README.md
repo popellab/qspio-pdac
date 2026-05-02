@@ -1,6 +1,6 @@
 # Restriction classifier (test fixture)
 
-> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last regenerated: 2026-04-29 against pool `multi_scenario_v5_qual_migration_f6cdac33` (50k unfiltered baseline-only draws, 190 features). See "When to regenerate" below.
+> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last regenerated: 2026-05-02 against pool `multi_scenario_v5_qual_migration_d25f3a5e` (20k baseline draws under composite prior + cohort-RE, 193 features). See "When to regenerate" below.
 
 Cached `HistGradientBoostingClassifier` used by `tests/scenarios/test_qualitative_coverage.py` to filter prior draws to thetas likely to evolve to diagnosis successfully. Without this filter, ~55% of prior draws fail evolution and per-bound coverage estimates get noisy.
 
@@ -8,12 +8,12 @@ Loaded by `_load_restriction_classifier()` in `tests/scenarios/_cpp_helper.py` v
 
 ## Provenance
 
-- Trained on 50,000 unfiltered prior draws (22,412 valid; baseline-only joint mask).
+- Trained on 20,000 baseline draws under the composite prior (10,328 valid; baseline-only joint mask, 51.6% raw survival).
 - Model: `sklearn.ensemble.HistGradientBoostingClassifier(max_iter=1000, max_depth=8, learning_rate=0.03, l2_regularization=1.0)`, log input transform, default threshold 0.5.
-- 5-fold CV AUC = 0.950; in-sample AUC = 0.988.
-- Feature order (190 params) and threshold curve are recorded in `metadata.json`.
-- Threshold geometry (per `workflows/restrict_threshold_geometry.py`): at τ=0.7 → 38% prior accepted, 97.7% sim survival, max per-param KS = 0.14 (marginals essentially intact). At τ=0.9 → 14% accepted, 99.8% survival, max KS = 0.36 (real squeezing on `k_C1_growth`, `n_CD4_clones`).
-- Hyperparameter selection: `deeper + l2` config picked from a 6-config sweep on the same 50k pool — best CV AUC (tied with `very deep`) with smaller overfit gap, ~30% faster training. AUC ceiling is bounded by the wider σ=2.0 prior on `q_CD8_T_in` introduced in `0266889`.
+- 5-fold CV AUC = 0.957; in-sample AUC = 0.996.
+- Feature order (193 params) and threshold curve are recorded in `metadata.json`.
+- Threshold geometry (per `workflows/restrict_threshold_geometry.py`): at τ=0.5 → 52.4% accepted, 97.4% sim survival, max per-param KS = 0.13 (marginals essentially intact). At τ=0.9 → 33.3% accepted, 99.6% survival, max KS = 0.19 (mild squeezing on `k_vas_growth`, `k_C1_growth`, `f_stroma_max`). τ=0.5 selected as best yield/draw (0.510) with high survival.
+- Top-driver shape unchanged from prior regen: `f_stroma_max`, `k_vas_growth`, `k_C1_growth`, `initial_tumour_diameter`, `k_stroma_support` dominate (integrator-blow-up directions).
 
 ## Drift behavior
 
