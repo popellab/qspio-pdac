@@ -97,6 +97,17 @@ class RunConfig:
     # artifacts for Delta GPU training. Exits with a small metrics dict.
     stage_artifacts_only: bool = False
 
+    # --- null-shuffle diagnostic ---
+    # When True, permute x_train rows relative to theta_train just before
+    # NPE.append_simulations(). Destroys all true (theta, x) coupling, so the
+    # trained NPE has zero likelihood signal — any contraction or shift in the
+    # resulting local_calibration.csv is a per-param artifact floor for this
+    # architecture / N / hyperparameter set. Pair with a real run on the same
+    # pool to subtract the floor: real_contraction - null_contraction. See
+    # 2026-05-01 GMCSF phantom-contraction investigation. CLI: --null-shuffle.
+    null_shuffle: bool = False
+    null_shuffle_seed: int = 9999
+
     # --- model + priors ---
     model_version: str = 'multi_scenario_v5_qual_migration'  # bumped 2026-04-27 after qual→cal migration + new mechanistic targets — fresh pool desired.
     model_description: str = 'PDAC multi-scenario SBI: joint inference across N scenarios'

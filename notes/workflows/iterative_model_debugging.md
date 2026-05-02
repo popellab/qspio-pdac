@@ -495,6 +495,179 @@ movement to your specific edit.
 
 ---
 
+## 6. Null-shuffle + skip-sync diagnostics — separating real signal from prior-copula transfer
+
+Sometimes the posterior of a parameter shifts or contracts when there's no
+mechanistic reason for it to. The 2026-05-01 GMCSF investigation tracked
+this down to a specific failure mode in the composite prior, not in NPE
+itself.
+
+`EC50_GMCSF` is structurally absent from the baseline likelihood — it
+only enters via a Hill function on `V_ID.GMCSF`, which is identically zero
+when no GVAX is dosed. Its posterior should equal the prior at baseline.
+But three observations suggested otherwise:
+
+- With `--with-submodel-sync`: posterior shifted **+0.78σ** rightward,
+  σ tightened 40%.
+- Posterior correlations to `rho_Treg_max`, `k_IL2_sec`, `k_IL12_sec`,
+  `k_APC_mat_cDC1`, `n_CD8_clones`, etc. all > 0.9.
+- A null-shuffle run (training data permuted, no likelihood signal at
+  all) reproduced the **same > 0.9 correlation structure** — confirming
+  the correlations were not from the data.
+- A `--skip-submodel-sync` run (CSV-only prior, no composite copula)
+  collapsed shift to **+0.07σ**, σ ratio to 0.97, top correlation to
+  0.11. Recovery of the prior, almost exactly as predicted.
+
+The mechanism is **prior copula transfer**, not NPE flow artifact:
+
+1. The composite prior in `submodel_priors.yaml` has a Gaussian copula
+   block. When inspected, EC50_GMCSF's row had 38 entries with |r| > 0.3,
+   and several at |r| > 0.99 (rho_Treg_max 0.999, k_IL2_sec 0.998, etc.).
+2. Baseline data identifies the partners (rho_Treg_max etc. via real
+   likelihood channels), and the near-deterministic copula correlation
+   then drags EC50_GMCSF's posterior along. By prior decree, not by data.
+3. The 0.99 correlations themselves are an upstream bug in
+   `qsp-inference` (`audit/report.py:_write_submodel_priors`). The audit
+   buckets per-component posterior samples by `len(samples)` as a proxy
+   for component membership and fits a Gaussian copula to row-aligned
+   columns. When components share RNG state across NPE samplings, row
+   alignment becomes comonotonic coupling and the recovered copula goes
+   to r → 1.
+
+This is a literature-distinct failure mode from the standard NPE
+overconfidence pattern (Hermans et al. TMLR 2022) — it's a *prior*
+problem, not a posterior approximation problem. NPE is faithfully
+propagating bad prior structure.
+
+Two diagnostics now in the toolkit:
+
+**(a) `--skip-submodel-sync` confirmation run.** The single most informative
+test for "is this posterior shift driven by data or by the composite prior?"
+Drops `submodel_priors.yaml` from the pool key (so it triggers a fresh 5k
+sim — not free, but cheap relative to the diagnostic value). Trains NPE
+with the CSV-only independent-Normal prior, no copula. If a param's shift
+collapses to ≈ 0 under skip-sync, the apparent signal was prior-copula
+transfer, not data. **This is the canonical first test.**
+
+**(b) `--null-shuffle` companion run.** Same pipeline, same hyperparameters,
+same training data, except `x_train` rows are permuted relative to
+`theta_train` just before `NPE.append_simulations(...)`. By construction
+the trained NPE has zero likelihood signal. Useful as a secondary test
+that isolates *NPE flow artifact* from prior-copula transfer when run
+under `--skip-submodel-sync` (no copula in either run). Per-param
+`contraction_local` from the null run is the architectural artifact floor
+at this N / hyperparameters; subtract from real to estimate genuine
+signal contraction.
+
+(Note: running `--null-shuffle` *with* `--with-submodel-sync` does NOT
+isolate NPE flow artifact, because the composite copula prior is still in
+play and will produce non-trivial shifts even under shuffled data. If you
+want to characterize NPE bias specifically, pair `--null-shuffle` with
+`--skip-submodel-sync`.)
+
+```bash
+cd "$WT"
+TS=$(date +%Y%m%d_%H%M%S)
+LABEL=<short-label>
+
+# Pair with the real run from §5 — same flags, just append --null-shuffle.
+nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
+  --scenarios baseline_no_treatment \
+  --cpp-branch "$NAME" \
+  --with-submodel-sync \
+  --num-total-simulations 5000 \
+  --null-shuffle \
+  > /tmp/sbi_run_${LABEL}_null_${TS}.log 2>&1 &
+```
+
+`--null-shuffle` auto-suffixes the save dir with `_null` so the real run
+isn't clobbered (so for the example above outputs land in
+`figures/sbi_baseline_no_treatment_null/`). The simulator pool key is
+unchanged — null-shuffle reuses the existing pool, no re-simulation. Only
+the post-load `x_train` tensor is permuted. Cohort-RE (if `--tau-cohort >
+0`) is applied per-scenario *before* the shuffle, so cohort effects are
+also decorrelated. Posterior is still evaluated at the real `x_obs` —
+that's correct: you want to see what a trained-on-noise NPE does at the
+real observation point.
+
+Compare the two `local_calibration.csv` files:
+
+```python
+import pandas as pd
+real = pd.read_csv('figures/sbi_baseline_no_treatment/local_calibration.csv').set_index('parameter')
+null = pd.read_csv('figures/sbi_baseline_no_treatment_null/local_calibration.csv').set_index('parameter')
+df = real[['contraction_local']].join(null[['contraction_local']], rsuffix='_null')
+df['contraction_real'] = df['contraction_local'] - df['contraction_local_null']
+df.sort_values('contraction_real', ascending=False)
+```
+
+Interpretation:
+
+- `contraction_real ≳ 0.2` — likely genuine identification.
+- `contraction_real ≈ 0` (real ≈ null) — the apparent contraction is a
+  per-architecture artifact, not signal. Don't tighten the prior or
+  interpret the marginal shift; the parameter is structurally unidentified
+  by the data you have.
+- `contraction_local_null > 0.1` for any param flags that the architecture
+  has a meaningful artifact floor — useful as a sanity check on the run
+  as a whole. At 5k sims this is normal; at higher N it should shrink.
+
+Companion check, no extra training: posterior correlations to other
+identified params. Any param with high `contraction_local` *and*
+`max |corr to identified param| > 0.7` is a phantom-contraction
+candidate, and the null-shuffle run is the cheapest way to confirm.
+
+When to run these diagnostics:
+
+- Marginal posterior shift on a param that shouldn't be touchable by the
+  scenario (e.g., therapy param in baseline-only). Run `--skip-submodel-sync`
+  first. If shift collapses, it's copula transfer.
+- Suspiciously high posterior correlations between an unidentified param
+  and an identified one. Same — `--skip-submodel-sync` is the cheapest
+  isolation test.
+- Sanity check before publishing or making a parameter-update decision
+  off a marginal.
+
+When *not* to bother:
+- Multi-scenario fits where the param has a real likelihood channel from
+  at least one scenario, *and* its top copula partners are < 0.5. Real
+  signal will dominate.
+- After you've already confirmed via `--skip-submodel-sync` that the
+  shift is data-driven.
+
+Cost:
+- `--skip-submodel-sync`: triggers 5k fresh sims on HPC (different pool
+  key). ~15-30 min depending on queue.
+- `--null-shuffle`: reuses existing pool, no new sims. One extra training
+  run, ~5-10 min local.
+
+Use surgically, not as a default companion to every run.
+
+### Composite prior copula health check
+
+Before trusting any param's posterior under `--with-submodel-sync`, check
+its row in the copula:
+
+```python
+import yaml, numpy as np
+d = yaml.safe_load(open('notes/calibration/submodel_priors.yaml'))
+cop = d['copula']
+params = cop['parameters']
+corr = np.array(cop['correlation'])
+i = params.index('YOUR_PARAM')
+row = np.abs(corr[i])
+big = [(params[j], corr[i,j]) for j in np.argsort(-row)[1:11] if abs(corr[i,j]) > 0.5]
+for p, r in big: print(f'  {p:30s}  {r:+.3f}')
+```
+
+If you see entries above |r| ≈ 0.95 to params that aren't biologically
+related (e.g., GVAX param vs T cell rate), assume it's the audit's
+length-bucket bug (`qsp-inference` `audit/report.py:_write_submodel_priors`)
+and treat any posterior shift on this param as suspect until verified
+under `--skip-submodel-sync`.
+
+---
+
 ## Pitfalls / things we keep re-learning
 
 - **Don't tune priors to match data.** See `feedback_no_prior_tuning.md`.
