@@ -1813,16 +1813,16 @@
       "description": "Rate of mAPC death"
     },
     {
-      "name": "APC0_cDC1_T",
+      "name": "cDC1_recruit_target_T",
       "value": 50000,
       "units": "cell/milliliter",
-      "description": "cDC1 homeostatic density in tumor"
+      "description": "cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death)"
     },
     {
-      "name": "APC0_cDC2_T",
+      "name": "cDC2_recruit_target_T",
       "value": 200000,
       "units": "cell/milliliter",
-      "description": "cDC2 homeostatic density in tumor"
+      "description": "cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death)"
     },
     {
       "name": "APC0_cDC1_LN",
@@ -4576,10 +4576,10 @@
       "products": [
         "V_T.cDC1"
       ],
-      "rate_law": "k_APC_death*APC0_cDC1_T*V_T*(1-H_pore_APC)",
+      "rate_law": "k_APC_death*cDC1_recruit_target_T*V_T*(1-H_pore_APC)",
       "parameters": [
         "k_APC_death",
-        "APC0_cDC1_T",
+        "cDC1_recruit_target_T",
         "H_pore_APC"
       ]
     },
@@ -4654,10 +4654,10 @@
       "products": [
         "V_T.cDC2"
       ],
-      "rate_law": "k_APC_death*APC0_cDC2_T*V_T*(1-H_pore_APC)",
+      "rate_law": "k_APC_death*cDC2_recruit_target_T*V_T*(1-H_pore_APC)",
       "parameters": [
         "k_APC_death",
-        "APC0_cDC2_T",
+        "cDC2_recruit_target_T",
         "H_pore_APC"
       ]
     },

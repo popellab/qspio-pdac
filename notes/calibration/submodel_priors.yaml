@@ -1,26 +1,8 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 119
+  n_parameters: 117
   n_samples: 8000
 parameters:
-- name: APC0_cDC1_T
-  marginal:
-    distribution: lognormal
-    mu: 11.91596
-    sigma: 0.503064
-    median: 149635.926433
-    cv: 0.536636
-  source_targets:
-  - APC0_cDC1_T_PDAC_deriv001
-- name: APC0_cDC2_T
-  marginal:
-    distribution: lognormal
-    mu: 11.66937
-    sigma: 0.237417
-    median: 116934.642793
-    cv: 0.240803
-  source_targets:
-  - APC0_cDC2_T
 - name: ArgI_50_Treg
   marginal:
     distribution: lognormal

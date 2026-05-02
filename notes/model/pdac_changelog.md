@@ -758,3 +758,45 @@ Compared to an alternative design that reused the shared `H_TGFb`, the dedicated
 - `parameters/parameters_PDAC.m`: 3 new params
 - `parameters/pdac_priors.csv`: 3 new rows
 - `cpp/qsp/ode/`, `resources/cpp/param_all.xml`: regenerated via `make refresh-cpp`; `make parity` passes (47.16s, 2/2 trajectories match within tolerance)
+
+
+---
+
+## 2026-05-02: cDC1/cDC2 recruitment-target rename + prior widening
+
+### Rationale
+Local `qsp_sim` traces (sweeping `k_PSC_to_apCAF` 50× and `APC0_cDC1_T` 1800×) showed:
+- The SBI-named "top driver" `k_PSC_to_apCAF` for `cdc1_density_baseline` and `exhaustion_worsens_untreated_mechanistic` has near-zero absolute leverage (~2% on cdc1, 0.3% on exhaustion ratio) — a Jacobian aliasing artifact under low effective rank, not a real driver.
+- `cdc1_density` is in fact ~180× attenuated below `APC0_cDC1_T × V_T` because the V_T equation is **recruit + first-order death** (not homeostatic relaxation): steady-state realized density = `APC0 × V_T × (1-H_pore_APC) / (1 + maturation_drain/k_APC_death)` ≈ `APC0 × V_T × 0.02 × 0.2`. With H_pore_APC ≈ 0.98 and maturation drain ~5×, the realized density is decoupled from the "homeostatic" parameter label.
+
+Literature review (Liu 2007/2009, Salmon 2016, Böttcher 2018, Broz 2014, Hegde 2020, Lin 2020, Kamath 2002, Cytlak 2024 — full citations and synthesis in `notes/model/cdc1_homeostasis_vs_recruitment.md`) confirms tumor cDC1/cDC2 are **recruitment-and-apoptosis dominated, not homeostatically defended**. PDAC specifically (Hegde 2020 = 79× cDC1 deficit driven by IL-6-induced apoptosis and FLT3L sequestration) makes the recruit-form V_T equation biologically correct — reformulating to homeostatic relaxation would elide the central PDAC DC phenotype. The V_T-vs-V_LN asymmetry in `core/modules/APC_module.m` is appropriate.
+
+### Parameter rename
+| Old name | New name | Reason |
+|---|---|---|
+| `APC0_cDC1_T` | `cDC1_recruit_target_T` | Clarifies the parameter is a *recruitment-target density* (`k_recruit / k_APC_death` numerator), not a realized density |
+| `APC0_cDC2_T` | `cDC2_recruit_target_T` | Same |
+
+`APC0_cDC1_LN` and `APC0_cDC2_LN` retained — the V_LN equation IS homeostatic relaxation and the parameter is correctly named there.
+
+### Prior widening
+| Parameter | Median | Old σ | New σ | Why |
+|---|---|---|---|---|
+| `cDC1_recruit_target_T` | 5e4 cell/mL | 0.7 | 2.0 | Stale σ assumed parameter ≈ realized density; with the recruit-target semantic, σ must span the recruitment-rate scale that produces realized density consistent with Plesca 2022 (7.82 cells/mm²) under the model's full attenuation chain. SBI fits the recruit-target via the realized-density observable; do not re-anchor a literature prior on this. |
+| `cDC2_recruit_target_T` | 2e5 cell/mL | 0.7 | 2.0 | Same |
+
+### Submodel targets excluded
+Moved to `calibration_targets/submodel_targets/excluded/` with `parameter-semantic mismatch (moved 2026-05-02)` block in the README:
+- `APC0_cDC1_T_PDAC_deriv001.yaml` — forward model used stale `H_ECM_APC_mig` name, assumed occupancy ~0.6 (actual H_pore_APC ≈ 0.98 at default ECM); doesn't account for maturation drain.
+- `APC0_cDC2_T_PDAC_deriv001.yaml` — assumed `H_pore_APC ~ 0` at baseline; same realized-vs-recruit-target confusion.
+
+The same Plesca 2022 data is anchored correctly by the full-model targets at `calibration_targets/baseline_no_treatment/cdc{1,2}_density_baseline_PDAC_deriv001.yaml`, which evaluate against the realized-density observable through the model's full attenuation chain.
+
+### Files touched
+- `core/modules/APC_module.m`: parameter-name references in `addparameter` calls and the two recruitment ReactionRate strings; docstring updates.
+- `parameters/parameters_PDAC.m`: parameter-name updates + Notes/derivedFrom blocks.
+- `parameters/pdac_priors.csv`: rename + σ widen.
+- `calibration_targets/submodel_targets/{APC0_cDC1_T,APC0_cDC2_T}_PDAC_deriv001.yaml` → `excluded/`.
+- `calibration_targets/submodel_targets/excluded/README.md`: 2026-05-02 entry.
+- `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`, `species_units.json`: regenerated via `make refresh-cpp`.
+- New: `notes/model/cdc1_homeostasis_vs_recruitment.md` (literature review).

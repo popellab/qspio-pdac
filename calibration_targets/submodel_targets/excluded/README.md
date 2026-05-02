@@ -57,6 +57,29 @@ Current contents — wrong-indication source (moved 2026-04-29):
   component of a multi-source extraction with appropriate
   translation_sigma.
 
+Current contents — parameter-semantic mismatch (moved 2026-05-02):
+- `APC0_cDC1_T_PDAC_deriv001.yaml` and `APC0_cDC2_T_PDAC_deriv001.yaml` —
+  Plesca 2022 reports realized intratumoral cDC1/cDC2 density via mIHC. The
+  forward models in these targets equate the QSP parameter `APC0_cDC{1,2}_T`
+  directly to that realized density (cDC1 target uses a stale `H_ECM_APC_mig`
+  with assumed occupancy ~0.6; cDC2 target asserts `H_pore_APC ~ 0` at
+  baseline). At default ECM, `H_pore_APC ≈ 0.98` in the active model and
+  the maturation drain (`k_APC_mat_cDC1 = 2.0/day` vs `k_APC_death ~ 0.4/day`)
+  attenuates realized density ~50–200× below the parameter. Plus the
+  literature consensus (Hegde 2020, Lin 2020, Salmon 2016, Böttcher 2018,
+  Liu 2007/2009) is that intratumoral cDC1/cDC2 are recruitment-and-apoptosis
+  dominated, not homeostatically defended — the V_T equation form is recruit
+  + first-order death (NOT homeostatic relaxation), so the parameter is a
+  *recruitment-target density* (`k_recruit / k_APC_death` numerator), not a
+  realized density. The same Plesca data is anchored correctly by the
+  full-model calibration targets at
+  `calibration_targets/baseline_no_treatment/cdc{1,2}_density_baseline_*.yaml`,
+  which evaluate the realized-density observable against the model's full
+  attenuation chain. Renamed `APC0_cDC{1,2}_T → cDC{1,2}_recruit_target_T`
+  in the same change; widened σ from 0.7 to 2.0 to allow the prior to reach
+  Plesca-scale realized density via SBI. See
+  `notes/model/cdc1_homeostasis_vs_recruitment.md` for the biology rationale.
+
 Current contents — parameter-semantic mismatch (moved 2026-04-29):
 - `f_stroma_max_torphy2018_PDAC_deriv001.yaml` — Torphy 2018 reports tumor
   stroma density (TSD = stromal area / total tumor area, median 0.60 in
