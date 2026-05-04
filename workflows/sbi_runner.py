@@ -2281,6 +2281,7 @@ def run_inference(cfg: RunConfig) -> dict:
                         output_path=out_path,
                         ureg=ureg_traj,
                         title=f'{scen_name} — posterior burn-in trajectories',
+                        scenario_name=scen_name,
                         columns_needed=columns_needed or None,
                         sample_indices=success_indices,
                         # Default to fraction-of-evolve x-axis (same-length
@@ -2318,6 +2319,7 @@ def run_inference(cfg: RunConfig) -> dict:
                             output_path=post_out_path,
                             ureg=ureg_traj,
                             title=f'{scen_name} — posterior post-scenario trajectories',
+                            scenario_name=scen_name,
                             columns_needed=columns_needed or None,
                             sample_indices=success_indices,
                             log_y='auto',
