@@ -2189,49 +2189,69 @@ def run_inference(cfg: RunConfig) -> dict:
                 from qsp_hpc.utils.model_structure_units import (
                     load_units_from_model_structure,
                 )
-                from qsp_hpc.utils.unit_registry import build_unit_registry
+                # qsp_hpc ships a module-level ureg with PDAC custom units
+                # (cell, etc.); use that directly rather than a non-existent
+                # builder.
+                from qsp_hpc.utils.unit_registry import ureg as ureg_traj
                 from workflows.calibration_trajectory_pipeline import (
                     collect_required_trajectory_columns,
                     load_cal_targets_from_dirs,
                     run_calibration_trajectory_pipeline,
                 )
+                import pyarrow.parquet as _pq
 
-                ureg_traj = build_unit_registry()
+                from qsp_hpc.cpp.runner import read_binary_trajectory
+
                 species_units = load_units_from_model_structure(MODEL_STRUCTURE_FILE)
                 for scen_name in scenario_names:
                     sim_scen = scenario_meta[scen_name]['simulator']
-                    # The species/comp/rule names land on the runner after
-                    # the first sim in step 7a. If they're missing here the
-                    # PPC step didn't actually populate them — bail loudly
-                    # rather than silently skip.
-                    sp_names = list(getattr(sim_scen, 'species_names', None) or [])
-                    cp_names = list(getattr(sim_scen, 'compartment_names', None) or [])
-                    rl_names = list(getattr(sim_scen, 'rule_names', None) or [])
-                    if not sp_names:
-                        # Fall back to the underlying CppBatchRunner which
-                        # also caches them after first sim.
-                        runner = getattr(sim_scen, '_runner', None)
-                        if runner is not None:
-                            sp_names = list(
-                                getattr(runner, 'species_names', None) or []
-                            )
-                            cp_names = list(
-                                getattr(runner, 'compartment_names', None) or []
-                            )
-                            rl_names = list(
-                                getattr(runner, 'rule_names', None) or []
-                            )
-                    if not sp_names:
-                        print(f"    {scen_name}: no species_names cached on simulator; "
-                              f"skipping (was the PPC step run?)")
+                    traj_dir = SAVE_DIR / 'evolve_trajectories' / scen_name
+                    if not traj_dir.is_dir() or not list(traj_dir.glob('*.bin')):
+                        print(f"    {scen_name}: no trajectory binaries in {traj_dir}; "
+                              f"skipping (was the PPC step run with this flag?)")
                         continue
+
+                    # Resolve species / compartment / rule column names
+                    # from the species_parquet schema + a sample binary
+                    # header. CppBatchRunner doesn't cache names on the
+                    # instance — they only land in BatchResult — so we
+                    # read them off the suffix-pool parquet emitted by
+                    # the PPC step.
+                    suffix_glob = (
+                        sim_scen.pool_dir.parent
+                        / f"{sim_scen.pool_dir.name}_posterior_predictive_*"
+                    )
+                    species_parquets = sorted(suffix_glob.parent.glob(
+                        f"{suffix_glob.name}/species_*.parquet"
+                    ))
+                    if not species_parquets:
+                        print(f"    {scen_name}: no PPC species parquet; skipping")
+                        continue
+                    schema = _pq.read_schema(str(species_parquets[-1]))
+                    meta_cols = {"sample_index", "simulation_id", "status", "time"}
+                    data_cols = [
+                        c for c in schema.names
+                        if c not in meta_cols and not c.startswith("param:")
+                    ]
+                    sample_traj = next(traj_dir.glob('*.bin'))
+                    _, hdr = read_binary_trajectory(sample_traj)
+                    sp_names = data_cols[: hdr.n_species]
+                    cp_names = data_cols[hdr.n_species : hdr.n_species + hdr.n_compartments]
+                    rl_names = data_cols[hdr.n_species + hdr.n_compartments :]
+
                     cal_dirs = SCENARIOS.get(scen_name, {}).get('calibration_targets', [])
-                    cal_targets = load_cal_targets_from_dirs(cal_dirs)
+                    cal_targets = load_cal_targets_from_dirs(
+                        cal_dirs, model_structure=MODEL_STRUCTURE_FILE,
+                    )
                     if not cal_targets:
                         print(f"    {scen_name}: no calibration target YAMLs; skipping")
                         continue
-                    traj_dir = SAVE_DIR / 'evolve_trajectories' / scen_name
                     columns_needed = collect_required_trajectory_columns(cal_targets)
+                    # Drop columns that aren't in the trajectory (e.g.
+                    # rho_collagen lands as a model parameter, not a
+                    # species/compartment/rule, so it isn't dumped).
+                    available = set(sp_names) | set(cp_names) | set(rl_names)
+                    columns_needed = [c for c in columns_needed if c in available]
                     out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
                     run_calibration_trajectory_pipeline(
                         traj_dir=traj_dir,

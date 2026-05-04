@@ -113,10 +113,15 @@ def plot_calibration_trajectories(
 
     for i, target in enumerate(targets):
         ax = flat_axes[i]
-        obs_id = getattr(target, "observable_id", None) or getattr(target, "id", None)
+        obs_id = (
+            getattr(target, "calibration_target_id", None)
+            or getattr(target, "observable_id", None)
+            or getattr(target, "id", None)
+        )
         if obs_id is None:
             raise ValueError(
-                f"target index {i} has neither observable_id nor id attribute"
+                f"target index {i} has no id field "
+                "(checked calibration_target_id, observable_id, id)"
             )
         sub = observable_df[observable_df["observable_id"] == obs_id]
         units = _extract_units(target)
@@ -168,14 +173,25 @@ def _extract_units(target: Any) -> str:
 
 
 def _extract_empirical(target: Any) -> dict:
+    """Pull median + 95% CI off ``target.empirical_data``, supporting both
+    flat (``median``, ``ci95_lower``, ``ci95_upper``) and maple's list
+    schema (``median = [m]``, ``ci95 = [[lo, hi]]``).
+    """
     emp = getattr(target, "empirical_data", None)
     if emp is None:
         return {}
-    return {
-        "median": getattr(emp, "median", None),
-        "ci95_lower": getattr(emp, "ci95_lower", None),
-        "ci95_upper": getattr(emp, "ci95_upper", None),
-    }
+    median = getattr(emp, "median", None)
+    lo = getattr(emp, "ci95_lower", None)
+    hi = getattr(emp, "ci95_upper", None)
+    if median is not None and isinstance(median, (list, tuple)) and len(median) > 0:
+        median = median[0]
+    if lo is None and hi is None:
+        ci95 = getattr(emp, "ci95", None)
+        if isinstance(ci95, (list, tuple)) and len(ci95) > 0:
+            pair = ci95[0]
+            if isinstance(pair, (list, tuple)) and len(pair) == 2:
+                lo, hi = pair
+    return {"median": median, "ci95_lower": lo, "ci95_upper": hi}
 
 
 def _draw_trajectory_panel(
