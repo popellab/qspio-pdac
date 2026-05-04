@@ -342,7 +342,6 @@ LABEL=<short-label>
 nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
   --scenarios baseline_no_treatment \
   --cpp-branch "$NAME" \
-  --with-submodel-sync \
   --num-total-simulations 5000 \
   > /tmp/sbi_run_${LABEL}_${TS}.log 2>&1 &
 
@@ -365,12 +364,18 @@ in the log:
   cache key is keyed off this list.
 - **`--cpp-branch <feature-branch>`** — explicit even when `cpp/` is
   unchanged; keeps HPC builds traceable to the branch under test.
-- **`--with-submodel-sync`** — **important.** The CLI default since
-  2026-04-28 is `--skip-submodel-sync` (CSV-only prior, ignores
-  `submodel_priors.yaml`). Pass `--with-submodel-sync` whenever the change
-  under test is in a submodel target's forward model or in
-  `submodel_priors.yaml` itself, otherwise the composed prior shift is
-  silently dropped from the run.
+- **`--with-submodel-sync` / `--skip-submodel-sync`** — composite prior
+  (loads `submodel_priors.yaml` and composes per-component posteriors) is
+  **on by default since 2026-05-04**. `--with-submodel-sync` is now a
+  no-op kept for self-documenting launch lines. Pass `--skip-submodel-sync`
+  to fall back to CSV-only independent normals — useful for smoke tests
+  against deliberately wide priors that shouldn't be tightened by the
+  static composite, or when iterating on stage-2 wiring.
+- **`--no-posterior-predictive`** — section 7 (PPC sims + misspec verdict)
+  is **on by default since 2026-05-04**. Pass `--no-posterior-predictive`
+  for fast smoke checks where only training-time diagnostics are needed
+  (saves ~1000 posterior-draw HPC sims). Note `--cache-processed-tensors`
+  requires this flag since it's incompatible with PPC.
 - **`--num-total-simulations N`** — default 5000. Set lower (e.g. 500)
   for fast smoke checks of the pipeline / new observable formulas; full
   prior-PC verification needs the full 5k.
@@ -506,9 +511,10 @@ movement to your specific edit.
   table reads from raw simulator outputs (joint reachability of empirical
   CI95s), which is a property of prior+simulator+target CIs — none of
   which τ_cohort touches. Cohort-RE acts on the *likelihood* (post-copula
-  training space). To see the cohort-RE effect on tensions, you need
-  `--run-posterior-predictive` and read the **posterior** pairwise
-  tension table (and the LOO misfit-driver influences). Don't expect
+  training space). To see the cohort-RE effect on tensions, read the
+  **posterior** pairwise tension table from section 7 (PPC is on by
+  default; only opt out with `--no-posterior-predictive` if you need a
+  fast smoke check) and the LOO misfit-driver influences. Don't expect
   the prior-PC tension table to move when sweeping τ — if it did, the
   prototype would be doing the wrong thing.
 - **`.compare_cache/` is gitignored** and not copied by `git worktree add` —

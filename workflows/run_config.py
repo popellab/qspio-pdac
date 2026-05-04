@@ -110,7 +110,9 @@ class RunConfig:
     # cache is keyed solely on the CSV. Useful when iterating on stage-2
     # wiring or running smoke tests against deliberately wide priors that
     # shouldn't be tightened by the static composite. CLI: --skip-submodel-sync.
-    skip_submodel_sync: bool = True
+    # Default flipped to False on 2026-05-04 — composite prior is the
+    # standard debugging mode; CSV-only is opt-in.
+    skip_submodel_sync: bool = False
 
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
@@ -201,7 +203,10 @@ class RunConfig:
 
     # --- execution ---
     max_tasks: int = 35
-    run_posterior_predictive: bool = False
+    # Default flipped to True on 2026-05-04 — section 7 (PPC + misspec
+    # verdict) is the canonical debugging output; CLI opt-out is
+    # --no-posterior-predictive.
+    run_posterior_predictive: bool = True
     misspec_detection_mode: bool = False
     llm_elicited_targets_csv: str = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
 
