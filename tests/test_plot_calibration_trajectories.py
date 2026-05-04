@@ -251,7 +251,10 @@ def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
                 "observable_id": "day_28_endpoint",
                 "sample_index": sample_idx,
                 "t_to_diagnosis_days": t,
-                "value": 50.0 + 0.1 * sample_idx,
+                # Vary across time so the panel doesn't trip the
+                # scalar-detection path (which renders a histogram
+                # instead of a trajectory band + errorbar).
+                "value": 50.0 + 0.1 * sample_idx + 0.5 * t,
             })
     obs_df = pd.DataFrame(rows)
     fig = plot_calibration_trajectories(
@@ -308,7 +311,7 @@ def test_phase_post_scenario_falls_back_to_rightmost_data_point() -> None:
                 "observable_id": "end_of_scenario",
                 "sample_index": sample_idx,
                 "t_to_diagnosis_days": t,
-                "value": 1.0 + 0.01 * sample_idx,
+                "value": 1.0 + 0.01 * sample_idx + 0.005 * t,
             })
     obs_df = pd.DataFrame(rows)
     fig = plot_calibration_trajectories(
@@ -348,6 +351,44 @@ def test_phase_invalid_raises() -> None:
     obs_df = _make_observable_df(["a"])
     with pytest.raises(ValueError, match="phase"):
         plot_calibration_trajectories(obs_df, [_make_target("a")], phase="weird")
+
+
+def test_scalar_observable_renders_as_histogram() -> None:
+    """Per-sim constant values (e.g., a derived doubling time) render
+    as a histogram of per-sim values + observed CI95 vertical band,
+    not as a trajectory band."""
+    rows = []
+    for sample_idx in range(50):
+        # Constant per sim, varied across sims — the scalar signature.
+        sim_value = 60.0 + 2.0 * sample_idx
+        for t in (0.0, 30.0, 60.0, 90.0):
+            rows.append({
+                "observable_id": "doubling_time",
+                "sample_index": sample_idx,
+                "t_to_diagnosis_days": t,
+                "value": sim_value,
+            })
+    obs_df = pd.DataFrame(rows)
+    target = _make_target("doubling_time", median=120.0)
+    fig = plot_calibration_trajectories(obs_df, [target])
+    ax = next(a for a in fig.axes if a.has_data())
+    # Histogram path uses ylabel "posterior sim count" instead of units.
+    assert "sim count" in ax.get_ylabel().lower()
+    # No errorbar (no observed-CI containers); axvspan is the observed CI band.
+    has_axvspan = any(p.get_label() == "observed 95% CI" for p in ax.patches)
+    assert has_axvspan, "expected observed 95% CI axvspan on scalar panel"
+
+
+def test_scenario_per_target_appended_to_panel_title() -> None:
+    """``scenario_per_target={obs_id: scen_name}`` shows up in panel title."""
+    obs_df = _make_observable_df(["cd8_density"])
+    fig = plot_calibration_trajectories(
+        obs_df,
+        [_make_target("cd8_density")],
+        scenario_per_target={"cd8_density": "gvax_neoadjuvant_zheng2022"},
+    )
+    ax = next(a for a in fig.axes if a.has_data())
+    assert "gvax_neoadjuvant_zheng2022" in ax.get_title()
 
 
 def test_calibration_target_id_used_when_present() -> None:

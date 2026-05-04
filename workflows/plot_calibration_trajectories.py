@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Any, Iterable, Optional, Sequence
+from typing import Any, Iterable, Mapping, Optional, Sequence
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -50,6 +50,8 @@ def plot_calibration_trajectories(
     log_y_ratio_threshold: float = 10.0,
     time_axis: str = "absolute",
     phase: str = "burn_in",
+    scenario_per_target: Optional[Mapping[str, str]] = None,
+    scalar_relative_std_threshold: float = 1e-3,
     title: Optional[str] = None,
 ) -> Figure:
     """Render one panel per cal target with posterior trajectory + observed CI.
@@ -187,19 +189,39 @@ def plot_calibration_trajectories(
         else:
             panel_log_y = bool(log_y)
 
-        _draw_trajectory_panel(
-            ax=ax,
-            sub=sub,
-            empirical=empirical,
-            units=units,
-            obs_id=obs_id,
-            q_lo=q_lo,
-            q_hi=q_hi,
-            ci_level=ci_level,
-            log_y=panel_log_y,
-            time_axis=time_axis,
-            phase=phase,
+        scenario = (
+            (scenario_per_target or {}).get(obs_id) if scenario_per_target else None
         )
+        # Detect "constant-over-time" scalar observables (e.g.,
+        # tumor_doubling_time broadcasts a single VDT per sim across the
+        # time vector). For those, the trajectory band is uninformative —
+        # render a histogram of per-sim values instead.
+        if _is_scalar_observable(sub, scalar_relative_std_threshold):
+            _draw_scalar_panel(
+                ax=ax,
+                sub=sub,
+                empirical=empirical,
+                units=units,
+                obs_id=obs_id,
+                ci_level=ci_level,
+                log_y=panel_log_y,
+                scenario=scenario,
+            )
+        else:
+            _draw_trajectory_panel(
+                ax=ax,
+                sub=sub,
+                empirical=empirical,
+                units=units,
+                obs_id=obs_id,
+                q_lo=q_lo,
+                q_hi=q_hi,
+                ci_level=ci_level,
+                log_y=panel_log_y,
+                time_axis=time_axis,
+                phase=phase,
+                scenario=scenario,
+            )
 
     # Hide trailing empty axes if n_targets isn't a multiple of n_cols.
     for j in range(n_targets, len(flat_axes)):
@@ -398,6 +420,92 @@ def _quantiles_per_time(
     return grid[keep], lo[keep], median[keep], hi[keep]
 
 
+def _is_scalar_observable(sub: pd.DataFrame, rel_std_threshold: float) -> bool:
+    """Detect cal targets that return a constant value broadcast over
+    the time axis (e.g., ``tumor_doubling_time`` computes one VDT per
+    sim and fills the time vector with that scalar).
+
+    Per-sim ``std(values) / |mean(values)|`` close to 0 means flat. We
+    require ALL sims to be flat (median across per-sim relative-std
+    below the threshold) to avoid false positives on genuinely
+    near-constant trajectories.
+    """
+    grouped = sub.groupby("sample_index")["value"]
+    means = grouped.mean()
+    stds = grouped.std(ddof=0)
+    # Avoid div-by-zero; treat |mean|≈0 as scalar iff std≈0 too.
+    abs_means = means.abs().replace(0, np.nan)
+    relative = (stds / abs_means).fillna(stds)  # std-only when mean≈0
+    if relative.empty:
+        return False
+    return float(relative.median()) < rel_std_threshold
+
+
+def _draw_scalar_panel(
+    *,
+    ax: plt.Axes,
+    sub: pd.DataFrame,
+    empirical: dict,
+    units: str,
+    obs_id: str,
+    ci_level: float,
+    log_y: bool,
+    scenario: Optional[str] = None,
+) -> None:
+    """Render a histogram of per-sim values for a constant-over-time
+    cal target, plus the observed CI95 as a vertical shaded band.
+
+    Useful for scalar derived observables (overall doubling time, etc.)
+    where the trajectory band collapses to a flat stripe and you
+    actually want the cohort distribution at a single value.
+    """
+    per_sim = sub.groupby("sample_index")["value"].mean().dropna().to_numpy()
+    if len(per_sim) == 0:
+        ax.set_title(f"{obs_id}\n(no data)")
+        ax.set_axis_off()
+        return
+
+    if log_y:
+        # Log-axis histogram — bin in log space, render on linear x with
+        # log-spaced edges for readability.
+        positive = per_sim[per_sim > 0]
+        if len(positive) >= 2:
+            edges = np.geomspace(positive.min(), positive.max(), 21)
+            ax.hist(positive, bins=edges, color="C0", alpha=0.5, edgecolor="C0")
+            ax.set_xscale("log")
+        else:
+            ax.hist(per_sim, bins=20, color="C0", alpha=0.5, edgecolor="C0")
+    else:
+        ax.hist(per_sim, bins=20, color="C0", alpha=0.5, edgecolor="C0")
+
+    obs_median = empirical.get("median")
+    obs_lo = empirical.get("ci95_lower")
+    obs_hi = empirical.get("ci95_upper")
+    if obs_lo is not None and obs_hi is not None:
+        ax.axvspan(
+            float(obs_lo),
+            float(obs_hi),
+            color="C3",
+            alpha=0.15,
+            label="observed 95% CI",
+        )
+    if obs_median is not None:
+        ax.axvline(
+            float(obs_median),
+            color="C3",
+            lw=2,
+            label="observed median",
+        )
+    if units:
+        ax.set_xlabel(units)
+    ax.set_ylabel("posterior sim count")
+    title = obs_id
+    if scenario:
+        title = f"{obs_id}\n[{scenario}]"
+    ax.set_title(title, fontsize=10)
+    ax.legend(loc="best", fontsize=8, framealpha=0.9)
+
+
 def _draw_trajectory_panel(
     *,
     ax: plt.Axes,
@@ -411,6 +519,7 @@ def _draw_trajectory_panel(
     log_y: bool,
     time_axis: str = "absolute",
     phase: str = "burn_in",
+    scenario: Optional[str] = None,
 ) -> None:
     """Draw one cal-target panel: trajectory band + median + observed marker."""
     # Resolve effective time_axis per panel: post-scenario panels in
@@ -492,7 +601,10 @@ def _draw_trajectory_panel(
         ax.set_xlabel("time to diagnosis (days)")
     if units:
         ax.set_ylabel(units)
-    ax.set_title(obs_id, fontsize=10)
+    title = obs_id
+    if scenario:
+        title = f"{obs_id}\n[{scenario}]"
+    ax.set_title(title, fontsize=10)
     ax.legend(loc="best", fontsize=8, framealpha=0.9)
 
 

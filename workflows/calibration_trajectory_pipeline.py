@@ -34,6 +34,8 @@ def run_calibration_trajectory_pipeline(
     log_y: bool | str = False,
     time_axis: str = "absolute",
     phase: str = "burn_in",
+    scenario_name: Optional[str] = None,
+    scenario_per_target: Optional[Mapping[str, str]] = None,
     # Burn-in inputs (phase="burn_in"):
     traj_dir: Optional[str | Path] = None,
     species_names: Optional[list[str]] = None,
@@ -161,7 +163,17 @@ def run_calibration_trajectory_pipeline(
         obs_frames.append(eval_df)
     observable_df = pd.concat(obs_frames, ignore_index=True)
 
-    # 3. Plot.
+    # 3. Plot. If a scenario_name is given, broadcast it to every cal
+    # target so panel titles show the source scenario.
+    if scenario_per_target is None and scenario_name is not None:
+        scenario_per_target = {
+            (
+                getattr(t, "calibration_target_id", None)
+                or getattr(t, "observable_id", None)
+                or getattr(t, "id", None)
+            ): scenario_name
+            for t in calibration_targets
+        }
     fig = plot_calibration_trajectories(
         observable_df=observable_df,
         calibration_targets=list(calibration_targets),
@@ -170,6 +182,7 @@ def run_calibration_trajectory_pipeline(
         log_y=log_y,
         time_axis=time_axis,
         phase=phase,
+        scenario_per_target=scenario_per_target,
         title=title,
     )
     return fig
