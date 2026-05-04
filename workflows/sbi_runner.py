@@ -2264,6 +2264,14 @@ def run_inference(cfg: RunConfig) -> dict:
                         ureg=ureg_traj,
                         title=f'{scen_name} — posterior burn-in trajectories',
                         columns_needed=columns_needed or None,
+                        # Default to fraction-of-evolve x-axis (same-length
+                        # trajectories across draws with variable t_diag)
+                        # and auto log-y for lognormal-ish targets (CI95
+                        # ratio >= 10×). Both are documented opt-outs of
+                        # the underlying plotter for callers that prefer
+                        # absolute time / linear y.
+                        time_axis='fraction',
+                        log_y='auto',
                     )
                     print(f"    {scen_name}: wrote {out_path.name}")
             except Exception as e:

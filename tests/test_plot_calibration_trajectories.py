@@ -238,6 +238,100 @@ def test_calibration_target_id_used_when_present() -> None:
     assert "cd8_density" in ax.get_title()
 
 
+def test_time_axis_fraction_normalizes_to_unit_interval() -> None:
+    """``time_axis='fraction'`` rescales each sim's burn-in to [-1, 0]."""
+    # Hand-craft a frame with two sims that have different t_diag.
+    rows = []
+    # sim 0: t_diag = 100 → t_to_diag in {-100, -50, 0}
+    for t in (-100.0, -50.0, 0.0):
+        rows.append({"observable_id": "x", "sample_index": 0,
+                     "t_to_diagnosis_days": t, "value": 50.0 - t * 0.5})
+    # sim 1: t_diag = 500 → t_to_diag in {-500, -250, 0}
+    for t in (-500.0, -250.0, 0.0):
+        rows.append({"observable_id": "x", "sample_index": 1,
+                     "t_to_diagnosis_days": t, "value": 50.0 - t * 0.1})
+    obs_df = pd.DataFrame(rows)
+    target = _make_target("x", median=50.0)
+
+    fig = plot_calibration_trajectories(obs_df, [target], time_axis="fraction")
+    ax = next(a for a in fig.axes if a.has_data())
+    assert "fraction of evolve duration" in ax.get_xlabel().lower()
+    # x-axis should span [-1, 0] (with a little headroom from set_xlim)
+    xmin, xmax = ax.get_xlim()
+    assert xmin <= -1.0 <= xmin + 0.1
+    assert xmax >= 0.0
+
+
+def test_time_axis_invalid_raises() -> None:
+    obs_df = _make_observable_df(["a"])
+    with pytest.raises(ValueError, match="time_axis"):
+        plot_calibration_trajectories(
+            obs_df, [_make_target("a")], time_axis="weird"
+        )
+
+
+def test_log_y_auto_engages_when_ci_spans_orders_of_magnitude() -> None:
+    """``log_y='auto'`` uses log scale when ci95_upper / ci95_lower >= 10."""
+    obs_df = _make_observable_df(["lognormal_target"])
+    target = _Target(
+        observable_id="lognormal_target",
+        empirical_data=_Empirical(
+            median=100.0, ci95_lower=10.0, ci95_upper=1000.0, units="cell/mm^2"
+        ),
+    )
+    fig = plot_calibration_trajectories(obs_df, [target], log_y="auto")
+    ax = next(a for a in fig.axes if a.has_data())
+    assert ax.get_yscale() == "log"
+
+
+def test_log_y_auto_skips_when_ci_is_narrow() -> None:
+    """Narrow CI (high lo, low ratio) leaves linear y."""
+    obs_df = _make_observable_df(["narrow_target"])
+    target = _Target(
+        observable_id="narrow_target",
+        empirical_data=_Empirical(
+            median=100.0, ci95_lower=80.0, ci95_upper=120.0, units="cell/mm^2"
+        ),
+    )
+    fig = plot_calibration_trajectories(obs_df, [target], log_y="auto")
+    ax = next(a for a in fig.axes if a.has_data())
+    assert ax.get_yscale() == "linear"
+
+
+def test_log_y_auto_handles_missing_ci() -> None:
+    """When CI bounds are absent, auto falls back to linear (no crash)."""
+
+    @dataclass
+    class _NoCI:
+        median: float
+        units: str
+
+    @dataclass
+    class _BadTarget:
+        observable_id: str
+        empirical_data: _NoCI
+        observable: _Observable = field(
+            default_factory=lambda: _Observable(units="cell")
+        )
+
+    obs_df = _make_observable_df(["x"])
+    target = _BadTarget(
+        observable_id="x",
+        empirical_data=_NoCI(median=10.0, units="cell"),
+    )
+    fig = plot_calibration_trajectories(obs_df, [target], log_y="auto")
+    ax = next(a for a in fig.axes if a.has_data())
+    assert ax.get_yscale() == "linear"
+
+
+def test_log_y_invalid_string_raises() -> None:
+    obs_df = _make_observable_df(["a"])
+    with pytest.raises(ValueError, match="log_y"):
+        plot_calibration_trajectories(
+            obs_df, [_make_target("a")], log_y="lol"
+        )
+
+
 def test_maple_list_empirical_schema() -> None:
     """maple stores median as ``[m]`` and CI95 as ``[[lo, hi]]`` — the
     extractor should unwrap both correctly."""
