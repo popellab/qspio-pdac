@@ -363,6 +363,65 @@ from workflows.run_config import (
 )
 
 
+def _check_submodel_priors_freshness(
+    *,
+    yaml_path: Path,
+    submodel_dir: Path,
+    priors_csv: Path,
+    strict: bool,
+) -> None:
+    """Warn (or abort) if `submodel_priors.yaml` is stale.
+
+    Compares the per-component fingerprint manifest stored in the YAML
+    header against a freshly-recomputed manifest from the current tree.
+    Drift means the static composite prior the runner is about to consume
+    no longer reflects the current submodel target / prior CSV / config.
+    """
+    try:
+        from qsp_inference.submodel.freshness import (
+            check_submodel_priors_freshness,
+            load_stored_freshness,
+        )
+    except ImportError:
+        # Older qsp-inference without freshness support — skip silently
+        # rather than gate launches on a version bump.
+        return
+
+    if not yaml_path.exists():
+        return  # downstream loader will raise its own error
+
+    stored = load_stored_freshness(yaml_path)
+    if not stored:
+        msg = (
+            f"  [submodel-freshness] {yaml_path} has no freshness header "
+            f"(pre-fingerprint vintage). Cannot verify staleness — "
+            f"regenerate with `python scripts/regen_submodel_priors.py "
+            f"--rebuild-all` to add fingerprints."
+        )
+        if strict:
+            raise SystemExit(msg + "\n  --strict-submodel-freshness set; aborting.")
+        print(msg)
+        return
+
+    report = check_submodel_priors_freshness(yaml_path, submodel_dir, priors_csv)
+    if report.is_fresh():
+        n = len(stored)
+        print(f"  [submodel-freshness] OK ({n} component fingerprints match current tree).")
+        return
+
+    print("  [submodel-freshness] STALE:")
+    for line in report.format().splitlines():
+        print(f"    {line}")
+    print(
+        "    Regenerate with `python scripts/regen_submodel_priors.py "
+        "--invalidate <PARAM> [<PARAM> ...]` for the affected parameters, "
+        "or `--rebuild-all` for a clean slate."
+    )
+    if strict:
+        raise SystemExit(
+            "  --strict-submodel-freshness set; aborting before consuming a stale composite prior."
+        )
+
 
 def run_inference(cfg: RunConfig) -> dict:
     """Run the full multi-scenario SBI pipeline for a single config.
@@ -450,6 +509,12 @@ def run_inference(cfg: RunConfig) -> dict:
         SUBMODEL_PRIORS_YAML = None
     else:
         SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
+        _check_submodel_priors_freshness(
+            yaml_path=Path(SUBMODEL_PRIORS_YAML),
+            submodel_dir=Path('calibration_targets/submodel_targets'),
+            priors_csv=Path(PRIORS_CSV),
+            strict=cfg.strict_submodel_freshness,
+        )
         prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
     print(f"  Prior: {len(prior_param_names)} params")
 
@@ -2527,6 +2592,10 @@ def _build_cli_parser():
                    help='Explicitly load the static composite prior from '
                         'submodel_priors.yaml. Default since 2026-05-04 — kept '
                         'as a no-op flag for self-documenting launch lines.')
+    p.add_argument('--strict-submodel-freshness', action='store_true',
+                   help='Abort if submodel_priors.yaml has stale per-component '
+                        'fingerprints (or no fingerprint header). Default: warn '
+                        'and continue. Has no effect with --skip-submodel-sync.')
     p.add_argument('--tau-cohort', type=float, default=None,
                    help='Cohort random-effect SD in copula-Gaussian space. Adds '
                         'a per-(row, cohort) Gaussian shift to training targets, '
@@ -2600,6 +2669,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['skip_submodel_sync'] = False
     elif args.skip_submodel_sync:
         kwargs['skip_submodel_sync'] = True
+    if args.strict_submodel_freshness:
+        kwargs['strict_submodel_freshness'] = True
     if args.tau_cohort is not None:
         kwargs['tau_cohort'] = args.tau_cohort
     if args.scenarios:

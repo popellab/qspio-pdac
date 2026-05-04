@@ -113,6 +113,13 @@ class RunConfig:
     # Default flipped to False on 2026-05-04 — composite prior is the
     # standard debugging mode; CSV-only is opt-in.
     skip_submodel_sync: bool = False
+    # When True, abort the run if `submodel_priors.yaml` has stale
+    # per-component fingerprints (or no fingerprint header at all).
+    # Default False: warn loudly and continue, since freshness drift is
+    # not always intentional but also shouldn't block exploratory runs.
+    # CLI: --strict-submodel-freshness. Has no effect when
+    # `skip_submodel_sync=True` since the composite prior is unused then.
+    strict_submodel_freshness: bool = False
 
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))

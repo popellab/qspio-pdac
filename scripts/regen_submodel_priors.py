@@ -47,6 +47,7 @@ from qsp_inference.audit.report import (
     AuditConfig,
     _run_inference,
     _write_submodel_priors,
+    load_freshness_by_component,
     load_joint_samples,
     load_joint_samples_by_component,
     load_parameter_groups,
@@ -140,12 +141,30 @@ def main() -> int:
 
     targets = load_submodel_targets(config.submodel_dir)
     groups = load_parameter_groups(config.param_groups)
+    freshness_by_component = load_freshness_by_component(config.compare_cache)
 
     print(f"Cache: {config.compare_cache}")
     print(f"Loaded joint samples for {len(joint_samples)} parameters "
           f"across {len(joint_samples_by_component)} components.")
+    if freshness_by_component:
+        print(
+            f"Stamping content fingerprints for "
+            f"{len(freshness_by_component)} components into metadata.freshness."
+        )
+    else:
+        print(
+            "WARNING: no freshness manifests found in cache "
+            "(comp_*.json written before fingerprinting was added). "
+            "Re-run with --rebuild-all to add them."
+        )
     print(f"Writing -> {output}")
-    _write_submodel_priors(joint_samples_by_component, targets, groups, output)
+    _write_submodel_priors(
+        joint_samples_by_component,
+        targets,
+        groups,
+        output,
+        freshness_by_component=freshness_by_component,
+    )
     return 0
 
 
