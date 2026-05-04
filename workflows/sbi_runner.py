@@ -2295,7 +2295,14 @@ def _build_cli_parser():
                    help='Override model_version (changes config_hash, invalidates caches)')
     p.add_argument('--n-train-subsample', type=int, default=None)
     p.add_argument('--save-dir', type=Path, default=None)
-    p.add_argument('--run-posterior-predictive', action='store_true')
+    p.add_argument('--run-posterior-predictive', action='store_true',
+                   help='Run section 7 (posterior predictive sims + misspec '
+                        'verdict). Default since 2026-05-04 — pass '
+                        '--no-posterior-predictive to skip.')
+    p.add_argument('--no-posterior-predictive', action='store_true',
+                   help='Skip section 7 (PPC + misspec assessment). Use for '
+                        'fast smoke checks where only training-time '
+                        'diagnostics are needed.')
     p.add_argument('--cpp-branch', type=str, default=None,
                    help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
     p.add_argument('--tools-branch', type=str, default=None,
@@ -2313,7 +2320,9 @@ def _build_cli_parser():
     p.add_argument('--cache-processed-tensors', action='store_true',
                    help='Cache post-step-2 processed tensors to cache/sbi_processed/ '
                         'so subsequent runs skip ~3-4 min sim rehydration. Incompatible '
-                        'with --run-posterior-predictive or misspec_detection_mode.')
+                        'with run_posterior_predictive or misspec_detection_mode — '
+                        'pass --no-posterior-predictive alongside this flag, since '
+                        'PPC is on by default.')
     p.add_argument('--stage-artifacts-only', action='store_true',
                    help='Stop after step 2 + artifact write (theta_train.pt, '
                         'x_train.pt, npe_config.json, etc.). Skips training + '
@@ -2334,11 +2343,12 @@ def _build_cli_parser():
                         'Skips the static composite prior loaded from '
                         'submodel_priors.yaml. Drops submodel_priors_yaml from the '
                         'simulator pool key so a CSV-only run does not share a pool '
-                        'with composite-prior runs. Default since 2026-04-28.')
+                        'with composite-prior runs. CLI opt-out flag — composite '
+                        'prior is the default since 2026-05-04.')
     p.add_argument('--with-submodel-sync', action='store_true',
-                   help='Override the default and load the static composite prior '
-                        'from submodel_priors.yaml. Use when you want submodel-target '
-                        'posteriors composed in.')
+                   help='Explicitly load the static composite prior from '
+                        'submodel_priors.yaml. Default since 2026-05-04 — kept '
+                        'as a no-op flag for self-documenting launch lines.')
     p.add_argument('--tau-cohort', type=float, default=None,
                    help='Cohort random-effect SD in copula-Gaussian space. Adds '
                         'a per-(row, cohort) Gaussian shift to training targets, '
@@ -2375,7 +2385,14 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['n_train_subsample'] = args.n_train_subsample
     if args.save_dir is not None:
         kwargs['save_dir'] = args.save_dir
-    if args.run_posterior_predictive:
+    if args.no_posterior_predictive and args.run_posterior_predictive:
+        raise SystemExit(
+            "error: --no-posterior-predictive and --run-posterior-predictive "
+            "are mutually exclusive."
+        )
+    if args.no_posterior_predictive:
+        kwargs['run_posterior_predictive'] = False
+    elif args.run_posterior_predictive:
         kwargs['run_posterior_predictive'] = True
     if args.cpp_branch is not None:
         kwargs['cpp_branch'] = args.cpp_branch

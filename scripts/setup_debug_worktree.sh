@@ -92,7 +92,7 @@ Next:
    cd $WT
    # ... edit, then:
    python -m workflows.sbi_runner --scenarios baseline_no_treatment \\
-     --cpp-branch $NAME --with-submodel-sync --num-total-simulations 5000
+     --cpp-branch $NAME --num-total-simulations 5000
 
 Tear-down:
    git worktree remove $WT
