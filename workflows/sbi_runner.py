@@ -387,6 +387,8 @@ def run_inference(cfg: RunConfig) -> dict:
     CACHE_SAMPLING_SEED = cfg.cache_sampling_seed
     SPLIT_SEED = cfg.split_seed
     RUN_POSTERIOR_PREDICTIVE = cfg.run_posterior_predictive
+    SAVE_EVOLVE_TRAJECTORIES = cfg.save_evolve_trajectories
+    EVOLVE_TRAJECTORY_DT_DAYS = cfg.evolve_trajectory_dt_days
     MISSPEC_DETECTION_MODE = cfg.misspec_detection_mode
     LLM_ELICITED_TARGETS_CSV = cfg.llm_elicited_targets_csv
     N_PLOT_PARAMS = cfg.n_plot_params
@@ -1576,7 +1578,16 @@ def run_inference(cfg: RunConfig) -> dict:
                     "QSPSimulator.simulate_with_parameters). Re-run with "
                     "run_posterior_predictive=False to skip section 7."
                 )
-            pp_result = sim_scen.simulate_with_parameters(theta_posterior_orig)
+            ppc_kwargs: dict = {}
+            if SAVE_EVOLVE_TRAJECTORIES:
+                # Per-scenario per-sim trajectory binaries land here for
+                # the orchestration pipeline below to assemble + plot.
+                evolve_traj_dir = SAVE_DIR / 'evolve_trajectories' / scen_name
+                evolve_traj_dir.mkdir(parents=True, exist_ok=True)
+                ppc_kwargs['evolve_trajectory_dir'] = evolve_traj_dir
+                if EVOLVE_TRAJECTORY_DT_DAYS is not None:
+                    ppc_kwargs['evolve_trajectory_dt_days'] = EVOLVE_TRAJECTORY_DT_DAYS
+            pp_result = sim_scen.simulate_with_parameters(theta_posterior_orig, **ppc_kwargs)
             # CppSimulator returns (theta_out, pyarrow.Table) with ts:<id>
             # columns; legacy QSPSimulator returns just an ndarray.
             if isinstance(pp_result, tuple):
@@ -2166,6 +2177,83 @@ def run_inference(cfg: RunConfig) -> dict:
 
             print(f"\n  Saved: jacobian_heatmap.png, svd_spectrum.png, target_coupling_heatmap.png")
 
+        # --- 7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT ---
+        # Only when SAVE_EVOLVE_TRAJECTORIES — the per-sim binaries the
+        # plot depends on were dumped during step 7a's
+        # simulate_with_parameters call. Skipped silently otherwise.
+        if SAVE_EVOLVE_TRAJECTORIES:
+            print("\n  ----------------------------------------------------------------------")
+            print("  7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT (burn-in)")
+            print("  ----------------------------------------------------------------------")
+            try:
+                from qsp_hpc.utils.model_structure_units import (
+                    load_units_from_model_structure,
+                )
+                from qsp_hpc.utils.unit_registry import build_unit_registry
+                from workflows.calibration_trajectory_pipeline import (
+                    collect_required_trajectory_columns,
+                    load_cal_targets_from_dirs,
+                    run_calibration_trajectory_pipeline,
+                )
+
+                ureg_traj = build_unit_registry()
+                species_units = load_units_from_model_structure(MODEL_STRUCTURE_FILE)
+                for scen_name in scenario_names:
+                    sim_scen = scenario_meta[scen_name]['simulator']
+                    # The species/comp/rule names land on the runner after
+                    # the first sim in step 7a. If they're missing here the
+                    # PPC step didn't actually populate them — bail loudly
+                    # rather than silently skip.
+                    sp_names = list(getattr(sim_scen, 'species_names', None) or [])
+                    cp_names = list(getattr(sim_scen, 'compartment_names', None) or [])
+                    rl_names = list(getattr(sim_scen, 'rule_names', None) or [])
+                    if not sp_names:
+                        # Fall back to the underlying CppBatchRunner which
+                        # also caches them after first sim.
+                        runner = getattr(sim_scen, '_runner', None)
+                        if runner is not None:
+                            sp_names = list(
+                                getattr(runner, 'species_names', None) or []
+                            )
+                            cp_names = list(
+                                getattr(runner, 'compartment_names', None) or []
+                            )
+                            rl_names = list(
+                                getattr(runner, 'rule_names', None) or []
+                            )
+                    if not sp_names:
+                        print(f"    {scen_name}: no species_names cached on simulator; "
+                              f"skipping (was the PPC step run?)")
+                        continue
+                    cal_dirs = SCENARIOS.get(scen_name, {}).get('calibration_targets', [])
+                    cal_targets = load_cal_targets_from_dirs(cal_dirs)
+                    if not cal_targets:
+                        print(f"    {scen_name}: no calibration target YAMLs; skipping")
+                        continue
+                    traj_dir = SAVE_DIR / 'evolve_trajectories' / scen_name
+                    columns_needed = collect_required_trajectory_columns(cal_targets)
+                    out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
+                    run_calibration_trajectory_pipeline(
+                        traj_dir=traj_dir,
+                        species_names=sp_names,
+                        compartment_names=cp_names,
+                        rule_names=rl_names,
+                        species_units=species_units,
+                        calibration_targets=cal_targets,
+                        output_path=out_path,
+                        ureg=ureg_traj,
+                        title=f'{scen_name} — posterior burn-in trajectories',
+                        columns_needed=columns_needed or None,
+                    )
+                    print(f"    {scen_name}: wrote {out_path.name}")
+            except Exception as e:
+                # Don't let a plot-step failure poison the rest of the run.
+                # Log loudly and move on; the PPC sims + diagnostics already
+                # landed by this point.
+                print(f"    [WARNING] cal-target trajectory plot failed: {e}")
+                import traceback
+                traceback.print_exc()
+
     # ============================================================================
     # 8. SAVE
     # ============================================================================
@@ -2303,6 +2391,17 @@ def _build_cli_parser():
                    help='Skip section 7 (PPC + misspec assessment). Use for '
                         'fast smoke checks where only training-time '
                         'diagnostics are needed.')
+    p.add_argument('--save-evolve-trajectories', action='store_true',
+                   help='During PPC, dump per-sim burn-in trajectories under '
+                        'SAVE_DIR/evolve_trajectories/<scenario>/ and render '
+                        'cal_target_trajectories_<scenario>.png per scenario '
+                        '(observable posterior band + observed CI95 at t=0). '
+                        'Forces fresh sims for the PPC step (suffix-pool '
+                        'cache is bypassed for trajectory-enabled calls).')
+    p.add_argument('--evolve-trajectory-dt-days', type=float, default=None,
+                   help='Sampling interval (model-time days) for the burn-in '
+                        'trajectory dump. Default 14 (biweekly). Pass 0 or '
+                        'omit-with-default to use the evolve spec\'s step_days.')
     p.add_argument('--cpp-branch', type=str, default=None,
                    help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
     p.add_argument('--tools-branch', type=str, default=None,
@@ -2394,6 +2493,10 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['run_posterior_predictive'] = False
     elif args.run_posterior_predictive:
         kwargs['run_posterior_predictive'] = True
+    if args.save_evolve_trajectories:
+        kwargs['save_evolve_trajectories'] = True
+    if args.evolve_trajectory_dt_days is not None:
+        kwargs['evolve_trajectory_dt_days'] = args.evolve_trajectory_dt_days
     if args.cpp_branch is not None:
         kwargs['cpp_branch'] = args.cpp_branch
     if args.tools_branch is not None:
