@@ -207,6 +207,19 @@ class RunConfig:
     # verdict) is the canonical debugging output; CLI opt-out is
     # --no-posterior-predictive.
     run_posterior_predictive: bool = True
+    # When True, the PPC step also dumps per-sim burn-in trajectories
+    # under ``SAVE_DIR/evolve_trajectories/<scenario>/`` and renders one
+    # ``cal_target_trajectories_<scenario>.png`` per scenario showing
+    # each observable's posterior path from healthy → diagnosis with
+    # the observed value (95% CI) overlaid at t=0. Costs an extra full
+    # PPC round of fresh sims (the suffix-pool cache is bypassed for
+    # trajectory-enabled calls) — opt-in.
+    save_evolve_trajectories: bool = False
+    # Sampling interval (model-time days) for the burn-in trajectory
+    # dump. ``None`` lets the C++ side use the evolve spec's step_days
+    # (1 day for PDAC, ~7300 rows per sim — chunky). 14 is a reasonable
+    # biweekly default.
+    evolve_trajectory_dt_days: float | None = 14.0
     misspec_detection_mode: bool = False
     llm_elicited_targets_csv: str = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
 
