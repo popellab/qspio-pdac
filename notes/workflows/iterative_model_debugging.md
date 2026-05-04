@@ -4,6 +4,11 @@ Reference for the recurring touchpoints we hit when adjusting parameters,
 forward models, or calibration targets. Edit freely — this is the canonical
 checklist linked from auto-memory.
 
+> **Companion doc:** [`model_debugging_wisdom.md`](model_debugging_wisdom.md)
+> captures the *reasoning* lessons from past sessions (which prior is actually
+> binding, when traces mislead about SBI behavior, why structural additions
+> sometimes don't help baseline, etc.). Skim it before proposing a fix.
+
 The five touchpoints, in the order you usually need them:
 
 1. [Spin up a debugging worktree](#1-spin-up-a-debugging-worktree)
@@ -222,6 +227,31 @@ by the existing pytest suite — no need for a separate smoke script.
 Use the qsp_sim binary trace pattern above for everything else (parameter
 sensitivity, sanity checks, post-edit forward-sim verification).
 
+### Gotcha: trace baseline ≠ SBI sampling baseline
+
+`resources/cpp/param_all.xml` is populated from the CSV `value` column
+(parameter defaults). SBI does *not* sample around those defaults — for any
+parameter with an entry in `notes/calibration/submodel_priors.yaml`, the
+workflow draws from the submodel posterior median (which can be shifted off
+the CSV default) at the submodel posterior σ (which can be tighter or looser
+than the CSV σ). If you want a trace that mirrors what SBI is actually
+exploring, overlay submodel medians onto `param_all.xml` before sweeping:
+
+```python
+import yaml, pathlib, re
+sm = yaml.safe_load(open("notes/calibration/submodel_priors.yaml"))
+xml = pathlib.Path("resources/cpp/param_all.xml").read_text()
+for entry in sm["parameters"]:
+    name, med = entry["name"], entry["marginal"]["median"]
+    xml = re.sub(rf"<{name}>.*?</{name}>", f"<{name}>{med}</{name}>", xml)
+pathlib.Path("/tmp/<label>_trace/param_submodel_median.xml").write_text(xml)
+```
+
+Then sweep your knob from that XML, not from `param_all.xml`. A trace that
+shows "k_X = 2.0 reaches the target" from the CSV-default baseline does
+*not* imply SBI can reach the target — other parameters at submodel medians
+may close the path that CSV defaults left open.
+
 ---
 
 ## 4. Refresh `submodel_priors.yaml`
@@ -256,6 +286,30 @@ Pass `--invalidate <param>` whenever a submodel target YAML for that param
 changed (forward model, error model, inputs, or new target file). Otherwise
 the cached posterior is stale and the regenerated YAML will lock in the
 old result.
+
+### Gotcha: `pdac_priors.csv` σ is shadowed for params with submodel entries
+
+For any parameter that appears in `notes/calibration/submodel_priors.yaml`,
+the SBI runner samples from the **submodel posterior** (its `marginal.mu`,
+`marginal.sigma`) — the CSV `dist_param2` (σ) and `dist_param1` (μ) are
+ignored entirely. Editing the CSV row changes `config_hash` (so the pool
+key looks fresh) but `theta_train.pt` comes out bit-identical to the
+pre-edit run. The smoking gun: identical md5 on `figures/.../artifacts/theta_train.pt`
+across two runs whose CSV rows differ.
+
+If you want to widen/shift the prior for a submodel-anchored parameter, the
+options are:
+
+- **Re-source the submodel target** (edit the YAML's `marginal` or its inputs)
+  and `regen_submodel_priors.py --invalidate <param>` so the new posterior
+  flows into `submodel_priors.yaml`.
+- **Exclude the submodel target** (move to `excluded/`) so the CSV row takes
+  effect again; only valid if the submodel evidence is genuinely double-counted
+  by another observable (per `feedback_no_prior_tuning.md`, "different data
+  sources" is *not* a reason to exclude).
+- **Accept the constraint** and look for the structural fix elsewhere — if a
+  realized-density target can't be reached at the submodel-anchored rate,
+  another parameter (death rate, trafficking, recruitment) is the lever.
 
 ### `scripts/parameter_audit.py` — user-facing review tool
 

@@ -1,6 +1,6 @@
 # Restriction classifier (test fixture)
 
-> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last regenerated: 2026-05-02 against pool `multi_scenario_v5_qual_migration_d25f3a5e` (20k baseline draws under composite prior + cohort-RE, 193 features). See "When to regenerate" below.
+> **DRIFT WATCH.** This fixture is a *trained ML model* — it ages as the prior structure evolves. Run `python tests/fixtures/restriction_classifier/probe_drift.py` periodically (or before any larger prior overhaul) and regenerate if **recall under the live prior drops below 0.95** or the top-15 features change. Last regenerated: 2026-05-04 against pool `multi_scenario_v5_qual_migration_a79a5676` (10k baseline draws post-PD-L1 rebaseline + route 1 gate; 193 features; 5450 valid / 54.5% raw survival; CV AUC 0.982; drift probe recall 0.975 / precision 0.487 / yield 1.23×). See "When to regenerate" below.
 
 Cached `HistGradientBoostingClassifier` used by `tests/scenarios/test_qualitative_coverage.py` to filter prior draws to thetas likely to evolve to diagnosis successfully. Without this filter, ~55% of prior draws fail evolution and per-bound coverage estimates get noisy.
 

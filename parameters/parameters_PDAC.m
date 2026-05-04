@@ -895,14 +895,37 @@ params.T8_PD1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837
 params.T8_PDL1.Value = 9.3e3*20*.45;
 params.T8_PDL1.Units = 'molecule';
 params.T8_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Gatalica 2014, PMID: 25392179)';
-% Average Baseline PDL1 Expression on Tumor/Immune cells in tumor
-params.C_PDL1.Value = 8e4*20/6*.45;
+% Average Baseline PDL1 Expression on Tumor cells in PDAC tumor.
+% Re-anchored from generic 8e4*20/6*.45 = 1.2e5 molecules/cell (legacy QSPIO
+% melanoma anchor; PMIDs Cheng 2014 / Mkrtichyan 2012 / Shin 2017 / Gatalica
+% 2014 do not contain PDAC-specific quantitative ABC measurements).
+%
+% Derivation:
+%   per-PDL1+-cell density ~8e4 molecules/cell (legacy estimate; no PDAC
+%     primary source — treat as nuisance, widen prior in SBI).
+%   × cohort-mean PDL1+ fraction ~0.06 derived from PDAC TPS distributions:
+%     - Zhang 2022 (PMID: 35037417, n=291 resected PDAC): 30% TPS≥1%
+%     - Yu 2017 (PMID: 29378617, n=373 PDAC):
+%       8.8% TPS≥5%, 5.9% TPS≥10%, 3.2% TPS≥25%
+%     Bin-midpoint integration → mean PDL1+ fraction ≈ 5–6%.
+%
+% Sanity check (D_cell=17μm → A_cell=908μm², PD1_50=6 mol/μm²):
+%   density = 4800/908 = 5.3 mol/μm² → ratio = 0.88 → H_PD1_C1 ≈ 0.44 (n=2)
+%   leaves headroom for IFNg-driven upregulation (r_PDL1_IFNg=6) to push
+%   H_PD1_C1 toward 0.95 in active immune response — i.e. PD-1 inhibition
+%   becomes a meaningful dynamic lever instead of a saturated constant.
+%
+% No direct PDAC ABC measurement exists; SBI prior σ should be wide.
+params.C_PDL1.Value = 8e4*0.06;
 params.C_PDL1.Units = 'molecule';
-params.C_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)';
-% Average Baseline PDL1 Expression on mAPCs in TDLN
-params.APC_PDL1.Value = 8e4*20/6*.45;
+params.C_PDL1.Notes = '(Zhang 2022, PMID: 35037417; Yu 2017, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated';
+% Average Baseline PDL1 Expression on mAPCs in TDLN.
+% Decoupled from C_PDL1 because mature DCs upregulate PD-L1 uniformly (every
+% mDC is positive — no cohort-mean discount applies). No PDAC-TDLN-specific
+% quantification available; retain the legacy ~8e4 per-cell estimate.
+params.APC_PDL1.Value = 8e4;
 params.APC_PDL1.Units = 'molecule';
-params.APC_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)';
+params.APC_PDL1.Notes = 'Estimated per-mDC density; mature DCs in TDLN uniformly express PD-L1 (no PDAC-specific quantitative anchor available)';
 % PD1-PDL1 complex density for half-maximal T cell inhibition
 % MECHANISTIC INTERPRETATION: This is the synapse density of PD1:PDL1/PDL2 complexes
 % (NOT total PD-1 or PD-L1 expression) at which T cell killing is 50% inhibited.

@@ -406,13 +406,13 @@
       <CD8_CD28_total>184000.0</CD8_CD28_total>
       <CD8_CTLA4_syn>8000.0</CD8_CTLA4_syn>
       <CD8_PDL1_total>83700.0</CD8_PDL1_total>
-      <C1_PDL1_base>120000.0</C1_PDL1_base>
+      <C1_PDL1_base>4800.0</C1_PDL1_base>
       <r_PDL2C1>0.07</r_PDL2C1>
       <C1_CD80_total>80000.0</C1_CD80_total>
       <C1_CD86_total>860000.0</C1_CD86_total>
       <syn_CD8_C1_PDL1_total>0.0</syn_CD8_C1_PDL1_total>
       <syn_CD8_C1_PDL2_total>0.0</syn_CD8_C1_PDL2_total>
-      <APC_PDL1_base>120000.0</APC_PDL1_base>
+      <APC_PDL1_base>80000.0</APC_PDL1_base>
       <r_PDL2APC>0.07</r_PDL2APC>
       <APC_CD80_total>80000.0</APC_CD80_total>
       <APC_CD86_total>860000.0</APC_CD86_total>

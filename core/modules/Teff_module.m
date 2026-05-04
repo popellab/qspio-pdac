@@ -208,10 +208,16 @@ reaction = addreaction(model,'V_T.CD8 -> null');
 reaction = addreaction(model,'null -> V_T.CD8');
     set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*H_P1*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
     set(reaction,'Notes','Tumor-local CD8 proliferation (antigen-gated, carrying-cap)');
-% Baseline T cell exhaustion from chronic antigen exposure (distinct from death)
+% Baseline T cell exhaustion from chronic antigen exposure (PDL1-independent route).
+% Gated by (1-H_PD1_C1) to avoid additive double-counting with the PDL1-mediated
+% chronic-antigen exhaustion route below (k_C_CD8_exh × H_PD1_C1). Both routes
+% are driven by the same chronic-antigen pool; the PDL1-dependent mechanism
+% should *replace*, not add to, the PDL1-independent baseline as PD-1:PDL1
+% engagement increases. (Inverse of the proliferation-side reasoning at lines
+% 204-207 above, where gating by (1-H_PD1_C1) would *cause* double-counting.)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)');
-    set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure');
+    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)');
+    set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure (PDL1-indep; gated by 1-H_PD1_C1 to avoid double-counting with route 4 below)');
 
 % T cell clearance upon Ag clearance
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
