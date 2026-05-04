@@ -33,6 +33,7 @@ def run_calibration_trajectory_pipeline(
     ureg: Any,
     title: Optional[str] = None,
     columns_needed: Optional[Sequence[str]] = None,
+    sample_indices: Optional[Sequence[int]] = None,
     n_cols: int = 3,
     log_y: bool | str = False,
     time_axis: str = "absolute",
@@ -85,6 +86,7 @@ def run_calibration_trajectory_pipeline(
         compartment_names=list(compartment_names),
         rule_names=list(rule_names),
         columns=list(columns_needed) if columns_needed is not None else None,
+        sample_indices=list(sample_indices) if sample_indices is not None else None,
     )
     if traj_df.empty:
         raise ValueError(

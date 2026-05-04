@@ -266,8 +266,16 @@ def _resolve_time_column(sub: pd.DataFrame, time_axis: str) -> tuple[pd.DataFram
 _FRACTION_GRID_POINTS = 100
 
 
+_MIN_COVERAGE_FRACTION = 0.8
+
+
 def _quantiles_per_time(
-    sub: pd.DataFrame, t_col: str, q_lo: float, q_hi: float, time_axis: str
+    sub: pd.DataFrame,
+    t_col: str,
+    q_lo: float,
+    q_hi: float,
+    time_axis: str,
+    min_coverage: float = _MIN_COVERAGE_FRACTION,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Return ``(t_vals, lo, median, hi)`` for the panel.
 
@@ -277,6 +285,14 @@ def _quantiles_per_time(
     sim-specific, so a naive groupby produces single-sample bins —
     instead, interpolate every sim onto a shared grid in [-1, 0] and
     quantile across sims at each grid point.
+
+    In fraction mode, also drop grid points where fewer than
+    ``min_coverage`` × n_sims contribute. The right edge naturally has
+    lower coverage because each sim's last data row lands at
+    ``(last_dump_t − t_diag) / t_diag < 0`` (the C++ side dumps at
+    uniform intervals and doesn't capture the diagnosis row itself —
+    a follow-up); without masking, those low-coverage points show up
+    as visible transients in the median and band.
     """
     if time_axis == "absolute":
         grouped = sub.groupby(t_col)["value"]
@@ -304,10 +320,19 @@ def _quantiles_per_time(
     if not interpolated:
         return np.array([]), np.array([]), np.array([]), np.array([])
     arr = np.vstack(interpolated)  # (n_sims, n_grid)
-    median = np.nanmedian(arr, axis=0)
-    lo = np.nanquantile(arr, q_lo, axis=0)
-    hi = np.nanquantile(arr, q_hi, axis=0)
-    return grid, lo, median, hi
+    n_sims = arr.shape[0]
+    coverage = np.sum(np.isfinite(arr), axis=0)
+    keep = coverage >= max(2, int(np.ceil(min_coverage * n_sims)))
+    if not keep.any():
+        # Pathological — fall back to "drop the rightmost half" and warn.
+        keep[: len(grid) // 2] = True
+    median = np.full(len(grid), np.nan)
+    lo = np.full(len(grid), np.nan)
+    hi = np.full(len(grid), np.nan)
+    median[keep] = np.nanmedian(arr[:, keep], axis=0)
+    lo[keep] = np.nanquantile(arr[:, keep], q_lo, axis=0)
+    hi[keep] = np.nanquantile(arr[:, keep], q_hi, axis=0)
+    return grid[keep], lo[keep], median[keep], hi[keep]
 
 
 def _draw_trajectory_panel(

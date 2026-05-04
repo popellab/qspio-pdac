@@ -2239,6 +2239,23 @@ def run_inference(cfg: RunConfig) -> dict:
                     cp_names = data_cols[hdr.n_species : hdr.n_species + hdr.n_compartments]
                     rl_names = data_cols[hdr.n_species + hdr.n_compartments :]
 
+                    # Filter to successful sims only — the C++ side writes a
+                    # binary even for rejected sims (too-fast / never-reached
+                    # max_days), and mixing those into the fraction-normalized
+                    # band produces a visible 'transient' at the right edge
+                    # because rejected sims have qualitatively different
+                    # t_diag values that distort normalization.
+                    status_tbl = _pq.read_table(
+                        str(species_parquets[-1]),
+                        columns=["sample_index", "status"],
+                    ).to_pandas()
+                    success_indices = status_tbl.loc[
+                        status_tbl["status"] == 0, "sample_index"
+                    ].tolist()
+                    if not success_indices:
+                        print(f"    {scen_name}: no successful PPC sims; skipping")
+                        continue
+
                     cal_dirs = SCENARIOS.get(scen_name, {}).get('calibration_targets', [])
                     cal_targets = load_cal_targets_from_dirs(
                         cal_dirs, model_structure=MODEL_STRUCTURE_FILE,
@@ -2264,6 +2281,7 @@ def run_inference(cfg: RunConfig) -> dict:
                         ureg=ureg_traj,
                         title=f'{scen_name} — posterior burn-in trajectories',
                         columns_needed=columns_needed or None,
+                        sample_indices=success_indices,
                         # Default to fraction-of-evolve x-axis (same-length
                         # trajectories across draws with variable t_diag)
                         # and auto log-y for lognormal-ish targets (CI95
