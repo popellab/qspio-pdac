@@ -34,7 +34,8 @@ def run_calibration_trajectory_pipeline(
     title: Optional[str] = None,
     columns_needed: Optional[Sequence[str]] = None,
     n_cols: int = 3,
-    log_y: bool = False,
+    log_y: bool | str = False,
+    time_axis: str = "absolute",
 ) -> Figure:
     """Walk binaries → evaluate cal targets → plot. Returns the Figure.
 
@@ -121,6 +122,7 @@ def run_calibration_trajectory_pipeline(
         output_path=output_path,
         n_cols=n_cols,
         log_y=log_y,
+        time_axis=time_axis,
         title=title,
     )
     return fig

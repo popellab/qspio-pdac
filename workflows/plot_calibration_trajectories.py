@@ -46,7 +46,9 @@ def plot_calibration_trajectories(
     ci_level: float = 0.95,
     ci_method: str = "pointwise",
     panel_size: tuple[float, float] = (4.5, 3.5),
-    log_y: bool = False,
+    log_y: bool | str = False,
+    log_y_ratio_threshold: float = 10.0,
+    time_axis: str = "absolute",
     title: Optional[str] = None,
 ) -> Figure:
     """Render one panel per cal target with posterior trajectory + observed CI.
@@ -73,8 +75,25 @@ def plot_calibration_trajectories(
             simultaneous bands (Bonferroni / supremum bootstrap) are a
             future extension.
         panel_size: ``(width_in, height_in)`` per panel.
-        log_y: If True, y-axis on each panel uses log scale. Useful when
-            cal targets span orders of magnitude (e.g. cytokines).
+        log_y: ``True`` / ``False`` apply uniformly. ``"auto"`` decides
+            per panel: log scale when the empirical CI spans more than
+            ``log_y_ratio_threshold`` (i.e. ci95_upper / ci95_lower ≥ N),
+            which is a clean signal for lognormal-ish targets where
+            linear scale crushes the lower part of the band against
+            zero. Cytokines, cell densities, and clinical-progression
+            endpoints typically satisfy this.
+        log_y_ratio_threshold: ``ci95_upper / ci95_lower`` cutoff used
+            when ``log_y="auto"``. Default 10× — i.e. the empirical 95%
+            CI must span at least one order of magnitude before log-y
+            engages.
+        time_axis: ``"absolute"`` (default) plots ``t_to_diagnosis_days``
+            (negative, ending at 0) — variable-length trajectories
+            because each θ reaches diagnosis at a different absolute
+            time. ``"fraction"`` rescales each sim's burn-in to
+            ``[-1, 0]`` so all trajectories share the same length;
+            useful for comparing the shape of evolution rather than
+            its absolute timing. The observed marker stays at x=0 on
+            both.
         title: Optional figure-level suptitle.
 
     Returns:
@@ -87,6 +106,14 @@ def plot_calibration_trajectories(
         )
     if not (0 < ci_level < 1):
         raise ValueError(f"ci_level must be in (0, 1); got {ci_level}")
+    if time_axis not in ("absolute", "fraction"):
+        raise ValueError(
+            f"time_axis must be 'absolute' or 'fraction'; got {time_axis!r}"
+        )
+    if isinstance(log_y, str) and log_y != "auto":
+        raise ValueError(
+            f"log_y string value must be 'auto'; got {log_y!r}"
+        )
 
     required = {"observable_id", "sample_index", "t_to_diagnosis_days", "value"}
     missing = required - set(observable_df.columns)
@@ -133,6 +160,12 @@ def plot_calibration_trajectories(
             ax.set_axis_off()
             continue
 
+        # Per-panel log-y resolution.
+        if log_y == "auto":
+            panel_log_y = _auto_log_y_from_empirical(empirical, log_y_ratio_threshold)
+        else:
+            panel_log_y = bool(log_y)
+
         _draw_trajectory_panel(
             ax=ax,
             sub=sub,
@@ -142,7 +175,8 @@ def plot_calibration_trajectories(
             q_lo=q_lo,
             q_hi=q_hi,
             ci_level=ci_level,
-            log_y=log_y,
+            log_y=panel_log_y,
+            time_axis=time_axis,
         )
 
     # Hide trailing empty axes if n_targets isn't a multiple of n_cols.
@@ -194,6 +228,88 @@ def _extract_empirical(target: Any) -> dict:
     return {"median": median, "ci95_lower": lo, "ci95_upper": hi}
 
 
+def _auto_log_y_from_empirical(empirical: dict, ratio_threshold: float) -> bool:
+    """Per-panel log-y heuristic: ``ci95_upper / ci95_lower >= threshold``
+    is a clean signal for lognormal-ish targets where linear scale
+    crushes the lower part of the band against zero. Returns False
+    when CI bounds aren't available or are non-positive."""
+    lo = empirical.get("ci95_lower")
+    hi = empirical.get("ci95_upper")
+    if lo is None or hi is None:
+        return False
+    try:
+        lo_f = float(lo)
+        hi_f = float(hi)
+    except (TypeError, ValueError):
+        return False
+    if lo_f <= 0 or hi_f <= 0 or lo_f > hi_f:
+        return False
+    return (hi_f / lo_f) >= ratio_threshold
+
+
+def _resolve_time_column(sub: pd.DataFrame, time_axis: str) -> tuple[pd.DataFrame, str]:
+    """Add a ``t_fraction`` column when ``time_axis="fraction"`` and return
+    (df, x_column_name). Each sim's burn-in is rescaled to ``[-1, 0]`` by
+    dividing its ``t_to_diagnosis_days`` by its sim-specific
+    ``t_diagnosis = -min(t_to_diagnosis_days)``."""
+    if time_axis == "absolute":
+        return sub, "t_to_diagnosis_days"
+    sim_t_diag = sub.groupby("sample_index")["t_to_diagnosis_days"].transform(
+        lambda s: -float(s.min())
+    )
+    # Guard against degenerate sims (only one timepoint at t=0).
+    sim_t_diag = sim_t_diag.replace(0, np.nan)
+    sub = sub.assign(t_fraction=sub["t_to_diagnosis_days"] / sim_t_diag)
+    return sub, "t_fraction"
+
+
+_FRACTION_GRID_POINTS = 100
+
+
+def _quantiles_per_time(
+    sub: pd.DataFrame, t_col: str, q_lo: float, q_hi: float, time_axis: str
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Return ``(t_vals, lo, median, hi)`` for the panel.
+
+    For ``time_axis="absolute"`` we group on the (already-shared)
+    ``t_to_diagnosis_days`` column and quantile per group. For
+    ``time_axis="fraction"`` each sim's normalized timepoints are
+    sim-specific, so a naive groupby produces single-sample bins —
+    instead, interpolate every sim onto a shared grid in [-1, 0] and
+    quantile across sims at each grid point.
+    """
+    if time_axis == "absolute":
+        grouped = sub.groupby(t_col)["value"]
+        t_vals = np.asarray(sorted(grouped.groups.keys()), dtype=np.float64)
+        median = grouped.median().reindex(t_vals).to_numpy()
+        lo = grouped.quantile(q_lo).reindex(t_vals).to_numpy()
+        hi = grouped.quantile(q_hi).reindex(t_vals).to_numpy()
+        return t_vals, lo, median, hi
+
+    # fraction mode: interpolate per sim onto a shared grid.
+    grid = np.linspace(-1.0, 0.0, _FRACTION_GRID_POINTS, dtype=np.float64)
+    interpolated: list[np.ndarray] = []
+    for _, sim_df in sub.groupby("sample_index"):
+        sim_df = sim_df.sort_values(t_col)
+        x = sim_df[t_col].to_numpy(dtype=np.float64)
+        y = sim_df["value"].to_numpy(dtype=np.float64)
+        if len(x) < 2:
+            continue
+        # Mask grid points outside the sim's actual fraction range so we
+        # don't fabricate values where evolve never reached.
+        in_range = (grid >= x.min()) & (grid <= x.max())
+        row = np.full_like(grid, np.nan)
+        row[in_range] = np.interp(grid[in_range], x, y)
+        interpolated.append(row)
+    if not interpolated:
+        return np.array([]), np.array([]), np.array([]), np.array([])
+    arr = np.vstack(interpolated)  # (n_sims, n_grid)
+    median = np.nanmedian(arr, axis=0)
+    lo = np.nanquantile(arr, q_lo, axis=0)
+    hi = np.nanquantile(arr, q_hi, axis=0)
+    return grid, lo, median, hi
+
+
 def _draw_trajectory_panel(
     *,
     ax: plt.Axes,
@@ -205,13 +321,11 @@ def _draw_trajectory_panel(
     q_hi: float,
     ci_level: float,
     log_y: bool,
+    time_axis: str = "absolute",
 ) -> None:
     """Draw one cal-target panel: trajectory band + median + observed marker."""
-    grouped = sub.groupby("t_to_diagnosis_days")["value"]
-    t_vals = np.asarray(sorted(grouped.groups.keys()), dtype=np.float64)
-    median = grouped.median().reindex(t_vals).to_numpy()
-    lo = grouped.quantile(q_lo).reindex(t_vals).to_numpy()
-    hi = grouped.quantile(q_hi).reindex(t_vals).to_numpy()
+    sub, t_col = _resolve_time_column(sub, time_axis)
+    t_vals, lo, median, hi = _quantiles_per_time(sub, t_col, q_lo, q_hi, time_axis)
 
     band_label = f"posterior {int(round(ci_level * 100))}% (pointwise)"
     ax.fill_between(t_vals, lo, hi, color="C0", alpha=0.25, label=band_label, lw=0)
@@ -244,7 +358,11 @@ def _draw_trajectory_panel(
 
     if log_y:
         ax.set_yscale("log")
-    ax.set_xlabel("time to diagnosis (days)")
+    if time_axis == "fraction":
+        ax.set_xlabel("fraction of evolve duration (-1 = healthy IC)")
+        ax.set_xlim(-1.05, 0.05)
+    else:
+        ax.set_xlabel("time to diagnosis (days)")
     if units:
         ax.set_ylabel(units)
     ax.set_title(obs_id, fontsize=10)
