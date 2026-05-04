@@ -60,8 +60,8 @@
     "k_C1_death",
     "k_Th_to_Treg",
     "k_MDSC_death",
-    "APC0_cDC1_T",
-    "APC0_cDC2_T",
+    "cDC1_recruit_target_T",
+    "cDC2_recruit_target_T",
     "APC0_cDC1_LN",
     "APC0_cDC2_LN",
     "k_APC_mat_cDC1",
@@ -197,59 +197,59 @@
   "n_features": 193,
   "input_transform": "log",
   "default_threshold": 0.5,
-  "cv_auc": 0.9571042475574675,
-  "in_sample_auc": 0.9957377945488874,
-  "baseline_survival": 0.5164,
+  "cv_auc": 0.9815525758645023,
+  "in_sample_auc": 1.0,
+  "baseline_survival": 0.545,
   "threshold_curve": [
     {
       "threshold": 0.0,
       "accept_frac": 1.0,
-      "survival": 0.5164,
-      "yield_per_draw": 0.5164
+      "survival": 0.545,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.3,
-      "accept_frac": 0.55365,
-      "survival": 0.9293777657364761,
-      "yield_per_draw": 0.51455
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.4,
-      "accept_frac": 0.5341,
-      "survival": 0.9599325968919677,
-      "yield_per_draw": 0.5127
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.5,
-      "accept_frac": 0.5239,
-      "survival": 0.974040847489979,
-      "yield_per_draw": 0.5103
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.6,
-      "accept_frac": 0.51395,
-      "survival": 0.9830722832960405,
-      "yield_per_draw": 0.50525
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.7,
-      "accept_frac": 0.4952,
-      "survival": 0.9893982229402262,
-      "yield_per_draw": 0.48995
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.8,
-      "accept_frac": 0.445,
-      "survival": 0.9937078651685394,
-      "yield_per_draw": 0.44220000000000004
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     },
     {
       "threshold": 0.9,
-      "accept_frac": 0.3326,
-      "survival": 0.995640408899579,
-      "yield_per_draw": 0.33115
+      "accept_frac": 0.545,
+      "survival": 1.0,
+      "yield_per_draw": 0.545
     }
   ],
-  "n_train": 20000,
+  "n_train": 10000,
   "model_class": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier"
 }
