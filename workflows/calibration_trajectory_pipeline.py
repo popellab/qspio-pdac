@@ -23,10 +23,6 @@ from matplotlib.figure import Figure
 
 def run_calibration_trajectory_pipeline(
     *,
-    traj_dir: str | Path,
-    species_names: list[str],
-    compartment_names: list[str],
-    rule_names: list[str],
     species_units: Mapping[str, str],
     calibration_targets: Sequence[Any],
     output_path: Optional[str | Path] = None,
@@ -37,62 +33,110 @@ def run_calibration_trajectory_pipeline(
     n_cols: int = 3,
     log_y: bool | str = False,
     time_axis: str = "absolute",
+    phase: str = "burn_in",
+    # Burn-in inputs (phase="burn_in"):
+    traj_dir: Optional[str | Path] = None,
+    species_names: Optional[list[str]] = None,
+    compartment_names: Optional[list[str]] = None,
+    rule_names: Optional[list[str]] = None,
+    # Post-scenario inputs (phase="post_scenario"):
+    species_parquet: Optional[str | Path] = None,
 ) -> Figure:
-    """Walk binaries → evaluate cal targets → plot. Returns the Figure.
+    """Assemble trajectories → evaluate cal targets → plot. Returns the Figure.
 
     Args:
-        traj_dir: Directory of ``sim_<sample_index>.bin`` files.
-        species_names / compartment_names / rule_names: Trajectory
-            column-order metadata. Read off the simulator after PPC
-            sims have populated them (or read the species_parquet
-            column schema).
+        phase: ``"burn_in"`` (default) reads per-sim binary trajectories
+            dumped during ``evolve_to_diagnosis`` (requires ``traj_dir``
+            + ``species_names`` / ``compartment_names`` / ``rule_names``).
+            ``"post_scenario"`` pivots a CppBatchRunner species parquet
+            (requires ``species_parquet``) — use for treatment / clinical
+            scenarios where observations happen at specific
+            post-diagnosis times.
+        traj_dir: Burn-in only. Directory of ``sim_<sample_index>.bin``.
+        species_names / compartment_names / rule_names: Burn-in only.
+            Trajectory column-order metadata read off the species_parquet
+            schema (CppBatchRunner doesn't dump column names alongside
+            the binaries).
+        species_parquet: Post-scenario only. Path to the
+            ``species_*.parquet`` written by CppBatchRunner.
         species_units: Mapping of model column name → Pint unit string.
-            Typically loaded from ``model_structure.json`` via
-            ``qsp_hpc.utils.model_structure_units.load_units_from_model_structure``.
+            Typically loaded from ``model_structure.json``.
         calibration_targets: Sequence of cal-target objects (must expose
-            ``observable_id``, ``observable.code``, ``observable.units``,
-            ``observable.constants``, ``empirical_data.{median,
-            ci95_lower, ci95_upper}``).
-        output_path: Optional PNG (or other matplotlib-supported format)
-            to write the figure to. Parent dirs are created.
+            ``calibration_target_id``, ``observable.code``,
+            ``observable.units``, ``observable.constants``,
+            ``empirical_data.{median, ci95_lower, ci95_upper}``).
+        output_path: Optional PNG to write the figure to. Parent dirs
+            are created.
         ureg: Pint UnitRegistry the cal targets were authored against.
-            Pull from the same source the derive worker uses
-            (``qsp_hpc.utils.unit_registry``).
         title: Optional figure suptitle (e.g. the scenario name).
-        columns_needed: Optional explicit list of columns to load from
-            each trajectory binary. ``None`` means "load all", which is
-            simplest but pulls every species + comp + rule into memory.
-            For tight memory budgets, pre-collect the union of species
-            referenced by ``observable.species`` across all cal targets
-            (plus any compartments those observables divide by).
-        n_cols / log_y: Forwarded to :func:`plot_calibration_trajectories`.
+        columns_needed: Optional explicit list of columns to retain.
+            ``None`` keeps all non-meta columns.
+        sample_indices: Optional iterable of sample-index ints to keep.
+        n_cols / log_y / time_axis: Forwarded to
+            :func:`plot_calibration_trajectories`. Note: post-scenario
+            phase silently forces ``time_axis="absolute"`` since
+            fraction normalization assumes per-sim variable durations,
+            which post-scenario sims don't have.
 
     Returns:
         The matplotlib ``Figure``. ``output_path`` is a save convenience.
     """
-    from qsp_hpc.cpp.evolve_trajectory import assemble_evolve_trajectory_long
+    from qsp_hpc.cpp.evolve_trajectory import (
+        assemble_evolve_trajectory_long,
+        assemble_post_scenario_trajectory_long,
+    )
     from qsp_inference.inference.trajectory_eval import (
         evaluate_calibration_target_over_trajectory,
     )
 
     from workflows.plot_calibration_trajectories import plot_calibration_trajectories
 
-    traj_dir = Path(traj_dir)
-
-    # 1. Assemble per-sim binaries → long-form DataFrame.
-    traj_df = assemble_evolve_trajectory_long(
-        traj_dir,
-        species_names=list(species_names),
-        compartment_names=list(compartment_names),
-        rule_names=list(rule_names),
-        columns=list(columns_needed) if columns_needed is not None else None,
-        sample_indices=list(sample_indices) if sample_indices is not None else None,
-    )
-    if traj_df.empty:
+    if phase not in ("burn_in", "post_scenario", "auto"):
         raise ValueError(
-            f"no per-sim trajectory binaries found in {traj_dir} — "
-            "did the upstream PPC step set evolve_trajectory_dir?"
+            f"phase must be 'burn_in', 'post_scenario', or 'auto'; got {phase!r}"
         )
+
+    # 1. Assemble trajectories → long-form DataFrame, dispatching on phase.
+    if phase == "burn_in":
+        if traj_dir is None or species_names is None:
+            raise ValueError(
+                "phase='burn_in' requires traj_dir and species/comp/rule names"
+            )
+        traj_df = assemble_evolve_trajectory_long(
+            traj_dir,
+            species_names=list(species_names),
+            compartment_names=list(compartment_names) if compartment_names else [],
+            rule_names=list(rule_names) if rule_names else [],
+            columns=list(columns_needed) if columns_needed is not None else None,
+            sample_indices=list(sample_indices) if sample_indices is not None else None,
+        )
+        if traj_df.empty:
+            raise ValueError(
+                f"no per-sim trajectory binaries found in {traj_dir} — "
+                "did the upstream PPC step set evolve_trajectory_dir?"
+            )
+    else:  # phase == "post_scenario"
+        if species_parquet is None:
+            raise ValueError(
+                "phase='post_scenario' requires species_parquet (the "
+                "CppBatchRunner output containing list-typed columns)"
+            )
+        traj_df = assemble_post_scenario_trajectory_long(
+            species_parquet,
+            columns=list(columns_needed) if columns_needed is not None else None,
+            sample_indices=list(sample_indices) if sample_indices is not None else None,
+        )
+        if traj_df.empty:
+            raise ValueError(
+                f"no rows in {species_parquet} — did the upstream PPC step run?"
+            )
+        # Rename time column so the qsp-inference evaluator (which keys
+        # on t_to_diagnosis_days) accepts the post-scenario frame
+        # unchanged. The plotter sees the phase and labels appropriately.
+        traj_df = traj_df.rename(columns={"time_days": "t_to_diagnosis_days"})
+        # Post-scenario sims share a fixed time grid → fraction
+        # normalization is meaningless here; force absolute.
+        time_axis = "absolute"
 
     # 2. Evaluate each cal target's compute_observable across the trajectory.
     obs_frames: list[pd.DataFrame] = []
@@ -125,6 +169,7 @@ def run_calibration_trajectory_pipeline(
         n_cols=n_cols,
         log_y=log_y,
         time_axis=time_axis,
+        phase=phase,
         title=title,
     )
     return fig

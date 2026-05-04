@@ -49,6 +49,7 @@ def plot_calibration_trajectories(
     log_y: bool | str = False,
     log_y_ratio_threshold: float = 10.0,
     time_axis: str = "absolute",
+    phase: str = "burn_in",
     title: Optional[str] = None,
 ) -> Figure:
     """Render one panel per cal target with posterior trajectory + observed CI.
@@ -86,14 +87,23 @@ def plot_calibration_trajectories(
             when ``log_y="auto"``. Default 10× — i.e. the empirical 95%
             CI must span at least one order of magnitude before log-y
             engages.
-        time_axis: ``"absolute"`` (default) plots ``t_to_diagnosis_days``
-            (negative, ending at 0) — variable-length trajectories
-            because each θ reaches diagnosis at a different absolute
-            time. ``"fraction"`` rescales each sim's burn-in to
-            ``[-1, 0]`` so all trajectories share the same length;
-            useful for comparing the shape of evolution rather than
-            its absolute timing. The observed marker stays at x=0 on
-            both.
+        time_axis: ``"absolute"`` (default) plots
+            ``t_to_diagnosis_days`` directly (the values' sign + range
+            depend on ``phase``). ``"fraction"`` rescales each sim's
+            burn-in to ``[-1, 0]`` so variable-duration trajectories
+            share a common axis — only meaningful for ``phase="burn_in"``;
+            silently ignored otherwise.
+        phase: ``"burn_in"`` (default) treats the time column as
+            negative-leading-up-to-0 (= diagnosis), draws the observed
+            marker at ``x=0``, and labels the axis as 'time to
+            diagnosis'. ``"post_scenario"`` treats the time column as
+            non-negative (0 = scenario start = diagnosis for evolve-to-
+            diagnosis scenarios), looks up each cal target's observed
+            marker x-position from
+            ``empirical_data.index_values[0]`` (falling back to the
+            rightmost data point), and labels the axis as 'time since
+            diagnosis'. Used by sbi_runner to plot one figure per
+            scenario phase.
         title: Optional figure-level suptitle.
 
     Returns:
@@ -110,6 +120,17 @@ def plot_calibration_trajectories(
         raise ValueError(
             f"time_axis must be 'absolute' or 'fraction'; got {time_axis!r}"
         )
+    if phase not in ("burn_in", "post_scenario", "auto"):
+        raise ValueError(
+            f"phase must be 'burn_in', 'post_scenario', or 'auto'; got {phase!r}"
+        )
+    if phase == "post_scenario" and time_axis == "fraction":
+        # Post-scenario sims share a fixed time grid; fraction
+        # normalization is meaningless. Silently fall back.
+        time_axis = "absolute"
+    # Note: phase="auto" with time_axis="fraction" is allowed — the
+    # fraction mode is applied per-panel (only when panel data is pure
+    # burn-in). Post-scenario panels in the same figure get absolute.
     if isinstance(log_y, str) and log_y != "auto":
         raise ValueError(
             f"log_y string value must be 'auto'; got {log_y!r}"
@@ -177,6 +198,7 @@ def plot_calibration_trajectories(
             ci_level=ci_level,
             log_y=panel_log_y,
             time_axis=time_axis,
+            phase=phase,
         )
 
     # Hide trailing empty axes if n_targets isn't a multiple of n_cols.
@@ -207,9 +229,9 @@ def _extract_units(target: Any) -> str:
 
 
 def _extract_empirical(target: Any) -> dict:
-    """Pull median + 95% CI off ``target.empirical_data``, supporting both
-    flat (``median``, ``ci95_lower``, ``ci95_upper``) and maple's list
-    schema (``median = [m]``, ``ci95 = [[lo, hi]]``).
+    """Pull median + 95% CI + index_values off ``target.empirical_data``,
+    supporting both flat (``median``, ``ci95_lower``, ``ci95_upper``) and
+    maple's list schema (``median = [m]``, ``ci95 = [[lo, hi]]``).
     """
     emp = getattr(target, "empirical_data", None)
     if emp is None:
@@ -217,6 +239,7 @@ def _extract_empirical(target: Any) -> dict:
     median = getattr(emp, "median", None)
     lo = getattr(emp, "ci95_lower", None)
     hi = getattr(emp, "ci95_upper", None)
+    index_values = getattr(emp, "index_values", None)
     if median is not None and isinstance(median, (list, tuple)) and len(median) > 0:
         median = median[0]
     if lo is None and hi is None:
@@ -225,7 +248,12 @@ def _extract_empirical(target: Any) -> dict:
             pair = ci95[0]
             if isinstance(pair, (list, tuple)) and len(pair) == 2:
                 lo, hi = pair
-    return {"median": median, "ci95_lower": lo, "ci95_upper": hi}
+    return {
+        "median": median,
+        "ci95_lower": lo,
+        "ci95_upper": hi,
+        "index_values": index_values,
+    }
 
 
 def _auto_log_y_from_empirical(
@@ -382,27 +410,64 @@ def _draw_trajectory_panel(
     ci_level: float,
     log_y: bool,
     time_axis: str = "absolute",
+    phase: str = "burn_in",
 ) -> None:
     """Draw one cal-target panel: trajectory band + median + observed marker."""
-    sub, t_col = _resolve_time_column(sub, time_axis)
-    t_vals, lo, median, hi = _quantiles_per_time(sub, t_col, q_lo, q_hi, time_axis)
+    # Resolve effective time_axis per panel: post-scenario panels in
+    # mixed-phase figures fall back to absolute (fraction-norm is only
+    # meaningful for variable-duration burn-in trajectories). We need
+    # the panel-level phase decision before the time_axis choice, so
+    # peek at the data range first.
+    if phase == "auto":
+        t_raw = sub["t_to_diagnosis_days"].to_numpy(dtype=np.float64)
+        if len(t_raw) == 0 or t_raw.max() <= 0:
+            panel_phase = "burn_in"
+        else:
+            panel_phase = "post_scenario"
+        panel_time_axis = "absolute" if panel_phase == "post_scenario" else time_axis
+    else:
+        panel_phase = phase
+        panel_time_axis = time_axis
+
+    sub, t_col = _resolve_time_column(sub, panel_time_axis)
+    t_vals, lo, median, hi = _quantiles_per_time(
+        sub, t_col, q_lo, q_hi, panel_time_axis
+    )
 
     band_label = f"posterior {int(round(ci_level * 100))}% (pointwise)"
     ax.fill_between(t_vals, lo, hi, color="C0", alpha=0.25, label=band_label, lw=0)
     ax.plot(t_vals, median, color="C0", lw=1.5, label="posterior median")
 
-    # Observed marker at t=0 (diagnosis or measurement time). Drawn as a
-    # vertical errorbar with caps.
+    # Observed marker x-position depends on resolved phase:
+    #   burn_in       → 0.0 (diagnosis = end of burn-in)
+    #   post_scenario → cal target's index_values[0] if set, else the
+    #                   rightmost data point (end-of-scenario default).
+    if panel_phase == "post_scenario":
+        idx_vals = empirical.get("index_values")
+        if isinstance(idx_vals, (list, tuple)) and idx_vals:
+            try:
+                marker_x = float(idx_vals[0])
+            except (TypeError, ValueError):
+                marker_x = float(t_vals[-1]) if len(t_vals) else 0.0
+        else:
+            marker_x = float(t_vals[-1]) if len(t_vals) else 0.0
+    else:
+        marker_x = 0.0
+
     obs_median = empirical.get("median")
     obs_lo = empirical.get("ci95_lower")
     obs_hi = empirical.get("ci95_upper")
     if obs_median is not None:
         yerr = None
         if obs_lo is not None and obs_hi is not None:
-            yerr = np.array([[float(obs_median) - float(obs_lo)],
-                             [float(obs_hi) - float(obs_median)]])
+            yerr = np.array(
+                [
+                    [float(obs_median) - float(obs_lo)],
+                    [float(obs_hi) - float(obs_median)],
+                ]
+            )
         ax.errorbar(
-            x=[0.0],
+            x=[marker_x],
             y=[float(obs_median)],
             yerr=yerr,
             fmt="o",
@@ -414,13 +479,15 @@ def _draw_trajectory_panel(
             label="observed (95% CI)",
             zorder=5,
         )
-    ax.axvline(0.0, color="grey", linestyle=":", lw=0.8, alpha=0.7)
+    ax.axvline(marker_x, color="grey", linestyle=":", lw=0.8, alpha=0.7)
 
     if log_y:
         ax.set_yscale("log")
-    if time_axis == "fraction":
+    if panel_time_axis == "fraction":
         ax.set_xlabel("fraction of evolve duration (-1 = healthy IC)")
         ax.set_xlim(-1.05, 0.05)
+    elif panel_phase == "post_scenario":
+        ax.set_xlabel("time since diagnosis (days)")
     else:
         ax.set_xlabel("time to diagnosis (days)")
     if units:
