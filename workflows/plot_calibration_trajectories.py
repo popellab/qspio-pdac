@@ -228,11 +228,30 @@ def _extract_empirical(target: Any) -> dict:
     return {"median": median, "ci95_lower": lo, "ci95_upper": hi}
 
 
-def _auto_log_y_from_empirical(empirical: dict, ratio_threshold: float) -> bool:
-    """Per-panel log-y heuristic: ``ci95_upper / ci95_lower >= threshold``
-    is a clean signal for lognormal-ish targets where linear scale
-    crushes the lower part of the band against zero. Returns False
-    when CI bounds aren't available or are non-positive."""
+def _auto_log_y_from_empirical(
+    empirical: dict, ratio_threshold: float, log_symmetry_atol: float = 0.25
+) -> bool:
+    """Per-panel log-y heuristic.
+
+    Two ways to qualify:
+
+    1. **Log-symmetric CI95** (the canonical lognormal signature):
+       ``log(hi/median) ≈ log(median/lo)``. Tighter CIs that are
+       multiplicative around the median pass this test even when
+       ``hi/lo`` is small (e.g. Liu 2015 CD8 density: median 63,
+       CI [30, 132], ratio 4.4× — but log-arms are both 0.74, so it's
+       cleanly lognormal). The check uses the relative arm asymmetry
+       ``|log(hi/med) - log(med/lo)| / max(log(hi/med), log(med/lo))``;
+       below ``log_symmetry_atol`` (default 0.25) → lognormal-ish.
+
+    2. **Wide CI fallback**: ``hi/lo >= ratio_threshold`` (default 10×)
+       still triggers log even if the symmetry test fails — keeps the
+       old behavior for targets with very wide spans where linear
+       scale would crush the band against zero.
+
+    Returns False when CI bounds are missing or non-positive.
+    """
+    median = empirical.get("median")
     lo = empirical.get("ci95_lower")
     hi = empirical.get("ci95_upper")
     if lo is None or hi is None:
@@ -240,11 +259,27 @@ def _auto_log_y_from_empirical(empirical: dict, ratio_threshold: float) -> bool:
     try:
         lo_f = float(lo)
         hi_f = float(hi)
+        med_f = float(median) if median is not None else None
     except (TypeError, ValueError):
         return False
     if lo_f <= 0 or hi_f <= 0 or lo_f > hi_f:
         return False
-    return (hi_f / lo_f) >= ratio_threshold
+    # Wide-CI fallback (preserves old behavior for highly-uncertain targets).
+    if (hi_f / lo_f) >= ratio_threshold:
+        return True
+    # Log-symmetry test — fires for tight lognormal CIs (e.g. Liu density)
+    # that the ratio fallback misses.
+    if med_f is None or med_f <= 0 or med_f < lo_f or med_f > hi_f:
+        return False
+    upper_arm = math.log(hi_f / med_f)
+    lower_arm = math.log(med_f / lo_f)
+    if upper_arm <= 0 or lower_arm <= 0:
+        return False
+    asym = abs(upper_arm - lower_arm) / max(upper_arm, lower_arm)
+    # Also require a minimum log-span so a target with a very tight CI
+    # (both arms tiny but symmetric) doesn't switch to log gratuitously.
+    log_span = upper_arm + lower_arm  # log(hi/lo)
+    return asym <= log_symmetry_atol and log_span >= math.log(2.0)
 
 
 def _resolve_time_column(sub: pd.DataFrame, time_axis: str) -> tuple[pd.DataFrame, str]:
