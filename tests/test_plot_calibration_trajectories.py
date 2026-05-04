@@ -1,0 +1,214 @@
+"""Tests for workflows.plot_calibration_trajectories.
+
+Verifies the figure structure (axes count, labels, legend entries,
+saved file) using synthetic observable_df + duck-typed cal target
+fixtures. No SBI run / qsp_sim dependency.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import List
+
+import matplotlib
+import numpy as np
+import pandas as pd
+import pytest
+
+matplotlib.use("Agg")  # headless backend for CI
+
+from workflows.plot_calibration_trajectories import plot_calibration_trajectories
+
+
+@dataclass
+class _Empirical:
+    median: float
+    ci95_lower: float
+    ci95_upper: float
+    units: str
+
+
+@dataclass
+class _Observable:
+    units: str
+
+
+@dataclass
+class _Target:
+    observable_id: str
+    empirical_data: _Empirical
+    observable: _Observable = field(default_factory=lambda: _Observable(units=""))
+
+
+def _make_observable_df(observable_ids: List[str], n_sims: int = 50, n_t: int = 5,
+                        seed: int = 0) -> pd.DataFrame:
+    """Synthetic posterior-trajectory frame: bell-curve-ish convergence
+    toward the observed median at t=0."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for obs_id in observable_ids:
+        # Synthetic target value at t=0 is 100; trajectories noisy at -50,
+        # tighter at 0.
+        t_axis = np.linspace(-50.0, 0.0, n_t)
+        true_curve = 100.0 - 5.0 * (-t_axis)  # rises from -150 → 100
+        for i in range(n_sims):
+            noise = rng.normal(0, 5.0, n_t) * (1 + np.linspace(2, 0, n_t))
+            vals = true_curve + noise
+            for t, v in zip(t_axis, vals):
+                rows.append(
+                    {
+                        "observable_id": obs_id,
+                        "sample_index": i,
+                        "t_to_diagnosis_days": float(t),
+                        "value": float(v),
+                    }
+                )
+    return pd.DataFrame(rows)
+
+
+def _make_target(obs_id: str, median: float = 100.0) -> _Target:
+    return _Target(
+        observable_id=obs_id,
+        empirical_data=_Empirical(
+            median=median,
+            ci95_lower=median * 0.7,
+            ci95_upper=median * 1.4,
+            units="cell/mm^2",
+        ),
+        observable=_Observable(units="cell/mm^2"),
+    )
+
+
+def test_returns_figure_with_one_axis_per_target() -> None:
+    obs_df = _make_observable_df(["cd8_density", "treg_density"])
+    targets = [_make_target("cd8_density"), _make_target("treg_density")]
+    fig = plot_calibration_trajectories(obs_df, targets, n_cols=2)
+    # 1 row × 2 cols; both panels populated, no trailing axis_off needed.
+    visible = [ax for ax in fig.axes if ax.get_visible() and ax.has_data()]
+    assert len(visible) == 2
+    titles = sorted(ax.get_title().split("\n", 1)[0] for ax in visible)
+    assert titles == ["cd8_density", "treg_density"]
+
+
+def test_grid_layout_with_three_targets_two_cols() -> None:
+    """3 targets at n_cols=2 → 2 rows × 2 cols, last panel hidden."""
+    obs_ids = ["a", "b", "c"]
+    obs_df = _make_observable_df(obs_ids)
+    targets = [_make_target(o) for o in obs_ids]
+    fig = plot_calibration_trajectories(obs_df, targets, n_cols=2)
+    # 4 axes total; 3 visible-with-data, 1 axis_off.
+    assert len(fig.axes) == 4
+    populated = [ax for ax in fig.axes if ax.has_data()]
+    assert len(populated) == 3
+
+
+def test_observable_df_units_label_and_xlabel() -> None:
+    obs_df = _make_observable_df(["cd8_density"])
+    fig = plot_calibration_trajectories(obs_df, [_make_target("cd8_density")])
+    ax = next(a for a in fig.axes if a.has_data())
+    assert "time to diagnosis" in ax.get_xlabel().lower()
+    assert ax.get_ylabel() == "cell/mm^2"
+
+
+def test_observed_marker_drawn_at_t0() -> None:
+    """The observed-CI errorbar lives at x=0 (diagnosis) on each panel."""
+    obs_df = _make_observable_df(["cd8_density"])
+    target = _make_target("cd8_density", median=42.0)
+    fig = plot_calibration_trajectories(obs_df, [target])
+    ax = next(a for a in fig.axes if a.has_data())
+    # ErrorbarContainer's first child is the line collection of points.
+    found_obs_at_zero = False
+    for container in ax.containers:
+        # Errorbar containers expose .lines — look for one with x=0 marker.
+        if hasattr(container, "lines"):
+            line, _, _ = container.lines if len(container.lines) == 3 else (container.lines[0], None, None)
+            xs, ys = line.get_data()
+            if len(xs) == 1 and xs[0] == 0.0 and ys[0] == 42.0:
+                found_obs_at_zero = True
+                break
+    assert found_obs_at_zero
+
+
+def test_log_y_sets_log_scale() -> None:
+    obs_df = _make_observable_df(["cd8_density"])
+    fig = plot_calibration_trajectories(
+        obs_df, [_make_target("cd8_density")], log_y=True
+    )
+    ax = next(a for a in fig.axes if a.has_data())
+    assert ax.get_yscale() == "log"
+
+
+def test_missing_target_panel_blank_with_warning(capsys: pytest.CaptureFixture[str]) -> None:
+    """A target without rows in observable_df gets a blank panel + printed warning."""
+    obs_df = _make_observable_df(["cd8_density"])
+    # Second target has no posterior data.
+    targets = [_make_target("cd8_density"), _make_target("missing_obs")]
+    fig = plot_calibration_trajectories(obs_df, targets)
+    captured = capsys.readouterr()
+    assert "missing_obs" in captured.out
+    # First panel populated, second blank (axis_off).
+    populated = [ax for ax in fig.axes if ax.has_data()]
+    assert len(populated) == 1
+
+
+def test_save_to_path(tmp_path: Path) -> None:
+    obs_df = _make_observable_df(["cd8_density"])
+    out = tmp_path / "subdir" / "trajectories.png"
+    fig = plot_calibration_trajectories(
+        obs_df, [_make_target("cd8_density")], output_path=out
+    )
+    assert out.exists()
+    assert out.stat().st_size > 0
+
+
+def test_empty_targets_raises() -> None:
+    empty_df = pd.DataFrame(
+        columns=["observable_id", "sample_index", "t_to_diagnosis_days", "value"]
+    )
+    with pytest.raises(ValueError, match="empty"):
+        plot_calibration_trajectories(empty_df, [])
+
+
+def test_missing_observable_df_columns_raises() -> None:
+    bad = pd.DataFrame({"foo": [1.0]})
+    with pytest.raises(ValueError, match="missing required columns"):
+        plot_calibration_trajectories(bad, [_make_target("a")])
+
+
+def test_unsupported_ci_method_raises() -> None:
+    obs_df = _make_observable_df(["a"])
+    with pytest.raises(ValueError, match="ci_method"):
+        plot_calibration_trajectories(
+            obs_df, [_make_target("a")], ci_method="bonferroni"
+        )
+
+
+def test_ci_level_out_of_range_raises() -> None:
+    obs_df = _make_observable_df(["a"])
+    with pytest.raises(ValueError, match="ci_level"):
+        plot_calibration_trajectories(
+            obs_df, [_make_target("a")], ci_level=1.5
+        )
+
+
+def test_observable_id_fallback_to_id() -> None:
+    """Targets without observable_id but with an ``id`` attr still resolve."""
+
+    @dataclass
+    class _LegacyTarget:
+        id: str
+        empirical_data: _Empirical
+        observable: _Observable = field(
+            default_factory=lambda: _Observable(units="cell")
+        )
+
+    target = _LegacyTarget(
+        id="legacy_obs",
+        empirical_data=_Empirical(
+            median=10.0, ci95_lower=5.0, ci95_upper=15.0, units="cell"
+        ),
+    )
+    obs_df = _make_observable_df(["legacy_obs"])
+    fig = plot_calibration_trajectories(obs_df, [target])
+    ax = next(a for a in fig.axes if a.has_data())
+    assert "legacy_obs" in ax.get_title()
