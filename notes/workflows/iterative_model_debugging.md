@@ -376,6 +376,23 @@ in the log:
   for fast smoke checks where only training-time diagnostics are needed
   (saves ~1000 posterior-draw HPC sims). Note `--cache-processed-tensors`
   requires this flag since it's incompatible with PPC.
+- **`--save-evolve-trajectories`** — opt-in. Adds a step 7f that
+  produces per-scenario `cal_target_trajectories_<scen>.png` (burn-in)
+  and `cal_target_trajectories_<scen>_post.png` (post-scenario, when
+  `t_end_days > 7`) under the run dir. Each panel is a posterior
+  trajectory band ending at the observed value's CI95 marker, with
+  per-panel auto log-y, fraction-of-evolve x-axis for burn-in,
+  absolute-time x-axis for post-scenario. Scalar-derived endpoints
+  (e.g. `tumor_doubling_time` — one VDT per sim broadcast over time)
+  are auto-detected and rendered as histograms instead of bands. Costs
+  one extra round of fresh PPC sims (the suffix-pool cache is bypassed
+  for trajectory-enabled calls; cached test-stat parquets have no
+  trajectory data). Optional `--evolve-trajectory-dt-days N` controls
+  burn-in dump cadence; default 14 d (biweekly). Worth running once
+  per debugging cycle to eyeball whether posterior trajectories
+  actually converge to observations — see
+  `workflows/calibration_trajectory_pipeline.py` for the assembler →
+  evaluator → plotter chain.
 - **`--num-total-simulations N`** — default 5000. Set lower (e.g. 500)
   for fast smoke checks of the pipeline / new observable formulas; full
   prior-PC verification needs the full 5k.
