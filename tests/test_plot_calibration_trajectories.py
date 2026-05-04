@@ -214,6 +214,142 @@ def test_observable_id_fallback_to_id() -> None:
     assert "legacy_obs" in ax.get_title()
 
 
+def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
+    """``phase='post_scenario'`` with a target.empirical_data.index_values
+    set places the observed marker at index_values[0], not at 0."""
+
+    @dataclass
+    class _PostEmpirical:
+        median: float
+        ci95_lower: float
+        ci95_upper: float
+        units: str
+        index_values: list[float]
+
+    @dataclass
+    class _PostTarget:
+        calibration_target_id: str
+        empirical_data: _PostEmpirical
+        observable: _Observable = field(
+            default_factory=lambda: _Observable(units="day")
+        )
+
+    target = _PostTarget(
+        calibration_target_id="day_28_endpoint",
+        empirical_data=_PostEmpirical(
+            median=42.0,
+            ci95_lower=30.0,
+            ci95_upper=60.0,
+            units="day",
+            index_values=[28.0],
+        ),
+    )
+    rows = []
+    for sample_idx in range(20):
+        for t in (0.0, 14.0, 28.0, 42.0):
+            rows.append({
+                "observable_id": "day_28_endpoint",
+                "sample_index": sample_idx,
+                "t_to_diagnosis_days": t,
+                "value": 50.0 + 0.1 * sample_idx,
+            })
+    obs_df = pd.DataFrame(rows)
+    fig = plot_calibration_trajectories(
+        obs_df, [target], phase="post_scenario"
+    )
+    ax = next(a for a in fig.axes if a.has_data())
+    # Errorbar lands at x=28 (the cal target's index_values[0]).
+    found_at_28 = False
+    for c in ax.containers:
+        if hasattr(c, "lines") and c.lines:
+            xs, ys = c.lines[0].get_data()
+            if len(xs) == 1 and xs[0] == 28.0 and ys[0] == 42.0:
+                found_at_28 = True
+                break
+    assert found_at_28, "observed marker should be at x=28 (index_values[0])"
+    # x-axis label reflects phase.
+    assert "since diagnosis" in ax.get_xlabel().lower()
+
+
+def test_phase_post_scenario_falls_back_to_rightmost_data_point() -> None:
+    """When index_values is None, post-scenario marker lands at the last
+    data point (rightmost time in the sim band)."""
+
+    @dataclass
+    class _PostEmpirical:
+        median: float
+        ci95_lower: float
+        ci95_upper: float
+        units: str
+        index_values: None
+
+    @dataclass
+    class _PostTarget:
+        calibration_target_id: str
+        empirical_data: _PostEmpirical
+        observable: _Observable = field(
+            default_factory=lambda: _Observable(units="dimensionless")
+        )
+
+    target = _PostTarget(
+        calibration_target_id="end_of_scenario",
+        empirical_data=_PostEmpirical(
+            median=1.0,
+            ci95_lower=0.5,
+            ci95_upper=2.0,
+            units="dimensionless",
+            index_values=None,
+        ),
+    )
+    rows = []
+    for sample_idx in range(10):
+        for t in (0.0, 50.0, 100.0):
+            rows.append({
+                "observable_id": "end_of_scenario",
+                "sample_index": sample_idx,
+                "t_to_diagnosis_days": t,
+                "value": 1.0 + 0.01 * sample_idx,
+            })
+    obs_df = pd.DataFrame(rows)
+    fig = plot_calibration_trajectories(
+        obs_df, [target], phase="post_scenario"
+    )
+    ax = next(a for a in fig.axes if a.has_data())
+    # Errorbar lands at the rightmost time = 100.0
+    found_at_100 = False
+    for c in ax.containers:
+        if hasattr(c, "lines") and c.lines:
+            xs, _ = c.lines[0].get_data()
+            if len(xs) == 1 and xs[0] == 100.0:
+                found_at_100 = True
+                break
+    assert found_at_100, "observed marker should fall back to rightmost time"
+
+
+def test_phase_post_scenario_silently_disables_fraction() -> None:
+    """``phase='post_scenario'`` + ``time_axis='fraction'`` falls back to
+    absolute (post-scenario sims share a fixed time grid)."""
+    target = _make_target("x", median=50.0)
+    rows = [
+        {"observable_id": "x", "sample_index": s, "t_to_diagnosis_days": t,
+         "value": 50.0}
+        for s in range(5) for t in (0.0, 30.0, 60.0)
+    ]
+    obs_df = pd.DataFrame(rows)
+    fig = plot_calibration_trajectories(
+        obs_df, [target], phase="post_scenario", time_axis="fraction"
+    )
+    ax = next(a for a in fig.axes if a.has_data())
+    # xlabel should NOT be the fraction label.
+    assert "fraction of evolve" not in ax.get_xlabel().lower()
+
+
+def test_phase_invalid_raises() -> None:
+    obs_df = _make_observable_df(["a"])
+    with pytest.raises(ValueError, match="phase"):
+        plot_calibration_trajectories(obs_df, [_make_target("a")], phase="weird")
+
+
 def test_calibration_target_id_used_when_present() -> None:
     """maple's CalibrationTarget exposes ``calibration_target_id`` —
     the resolver should pick it up first."""

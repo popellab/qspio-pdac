@@ -2271,6 +2271,7 @@ def run_inference(cfg: RunConfig) -> dict:
                     columns_needed = [c for c in columns_needed if c in available]
                     out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
                     run_calibration_trajectory_pipeline(
+                        phase='burn_in',
                         traj_dir=traj_dir,
                         species_names=sp_names,
                         compartment_names=cp_names,
@@ -2292,6 +2293,36 @@ def run_inference(cfg: RunConfig) -> dict:
                         log_y='auto',
                     )
                     print(f"    {scen_name}: wrote {out_path.name}")
+
+                    # Post-scenario phase: pivot the species_parquet
+                    # (multi-timepoint cell columns) into long-form and
+                    # render a separate panel set with absolute-time
+                    # x-axis. Skip for short scenarios (t_end_days <= 7)
+                    # where the post-diagnosis dynamics aren't yet
+                    # informative — those are baseline_no_treatment-style
+                    # 1-day snapshots.
+                    t_end = float(getattr(sim_scen, 't_end_days', 0) or 0)
+                    if t_end > 7.0:
+                        post_out_path = (
+                            SAVE_DIR / f'cal_target_trajectories_{scen_name}_post.png'
+                        )
+                        # post-scenario assembler reads list-typed cols, so
+                        # restrict to species/comp/rule names actually in
+                        # the parquet schema (no rho_collagen-style param
+                        # injection yet — same caveat as burn-in).
+                        run_calibration_trajectory_pipeline(
+                            phase='post_scenario',
+                            species_parquet=species_parquets[-1],
+                            species_units=species_units,
+                            calibration_targets=cal_targets,
+                            output_path=post_out_path,
+                            ureg=ureg_traj,
+                            title=f'{scen_name} — posterior post-scenario trajectories',
+                            columns_needed=columns_needed or None,
+                            sample_indices=success_indices,
+                            log_y='auto',
+                        )
+                        print(f"    {scen_name}: wrote {post_out_path.name}")
             except Exception as e:
                 # Don't let a plot-step failure poison the rest of the run.
                 # Log loudly and move on; the PPC sims + diagnostics already
