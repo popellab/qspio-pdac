@@ -1,0 +1,238 @@
+"""Posterior-predictive trajectory plot for calibration targets.
+
+For each calibration target the model was constrained against, produces a
+panel showing how the observable evolves from healthy → diagnosis (or
+treatment-end, for treatment scenarios) under the posterior. The
+observed value with its 95% CI is overlaid at the right edge — the
+calibration target's measurement time.
+
+Inputs are pre-computed:
+
+  - ``observable_df``: long-form ``[observable_id, sample_index,
+    t_to_diagnosis_days, value]`` — produced by stacking outputs of
+    ``qsp_inference.inference.trajectory_eval.evaluate_observable_over_trajectory``
+    across cal targets.
+  - ``calibration_targets``: list of objects exposing
+    ``observable_id``, ``observable.units``, ``empirical_data.median``,
+    ``empirical_data.ci95_lower``, ``empirical_data.ci95_upper``. Any
+    duck-typed equivalent works (``maple.CalibrationTarget`` is the
+    canonical case).
+
+The pipeline upstream of this function (run posterior thetas through
+``CppSimulator(evolve_trajectory_dir=...)``, assemble per-sim binaries
+via ``qsp_hpc.cpp.evolve_trajectory.assemble_evolve_trajectory_long``,
+evaluate each cal target's observable code) lives in the workflow
+script ``run_calibration_trajectory_plot.py`` (TODO: not yet
+integrated into ``workflows/sbi_runner``; see PR description).
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Any, Iterable, Optional, Sequence
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.figure import Figure
+
+
+def plot_calibration_trajectories(
+    observable_df: pd.DataFrame,
+    calibration_targets: Sequence[Any],
+    *,
+    output_path: Optional[str | Path] = None,
+    n_cols: int = 3,
+    ci_level: float = 0.95,
+    ci_method: str = "pointwise",
+    panel_size: tuple[float, float] = (4.5, 3.5),
+    log_y: bool = False,
+    title: Optional[str] = None,
+) -> Figure:
+    """Render one panel per cal target with posterior trajectory + observed CI.
+
+    Args:
+        observable_df: Long-form DataFrame with columns
+            ``[observable_id, sample_index, t_to_diagnosis_days, value]``.
+            Values are in the cal target's ``observable.units`` (the
+            evaluator already converted). One ``observable_id`` per cal
+            target plotted; targets without rows in this frame are skipped
+            with a printed warning.
+        calibration_targets: Iterable of cal-target objects exposing
+            ``observable_id`` and an ``empirical_data`` block with
+            ``median``, ``ci95_lower``, ``ci95_upper``, and ``units``.
+            Plot order follows iteration order.
+        output_path: If set, also save the figure to this path. Parent
+            dirs are created. PNG is the canonical extension; matplotlib
+            picks the format from the suffix.
+        n_cols: Panels per row. ``n_rows = ceil(n_targets / n_cols)``.
+        ci_level: Coverage of the trajectory band. ``0.95`` → q025/q975
+            quantiles at each time. ``0.90`` → q05/q95.
+        ci_method: ``"pointwise"`` (default) computes per-time quantiles
+            independently. The label honestly reflects this — true
+            simultaneous bands (Bonferroni / supremum bootstrap) are a
+            future extension.
+        panel_size: ``(width_in, height_in)`` per panel.
+        log_y: If True, y-axis on each panel uses log scale. Useful when
+            cal targets span orders of magnitude (e.g. cytokines).
+        title: Optional figure-level suptitle.
+
+    Returns:
+        ``matplotlib.figure.Figure``. The caller may further annotate /
+        save / close as needed; ``output_path`` is a convenience.
+    """
+    if ci_method != "pointwise":
+        raise ValueError(
+            f"ci_method={ci_method!r} not yet supported (only 'pointwise')"
+        )
+    if not (0 < ci_level < 1):
+        raise ValueError(f"ci_level must be in (0, 1); got {ci_level}")
+
+    required = {"observable_id", "sample_index", "t_to_diagnosis_days", "value"}
+    missing = required - set(observable_df.columns)
+    if missing:
+        raise ValueError(f"observable_df missing required columns: {sorted(missing)}")
+
+    targets = list(calibration_targets)
+    n_targets = len(targets)
+    if n_targets == 0:
+        raise ValueError("calibration_targets is empty — nothing to plot")
+
+    n_cols = max(1, min(n_cols, n_targets))
+    n_rows = math.ceil(n_targets / n_cols)
+    fig, axes = plt.subplots(
+        n_rows,
+        n_cols,
+        figsize=(panel_size[0] * n_cols, panel_size[1] * n_rows),
+        squeeze=False,
+    )
+    flat_axes = axes.flatten()
+
+    q_lo = (1 - ci_level) / 2
+    q_hi = 1 - q_lo
+
+    for i, target in enumerate(targets):
+        ax = flat_axes[i]
+        obs_id = getattr(target, "observable_id", None) or getattr(target, "id", None)
+        if obs_id is None:
+            raise ValueError(
+                f"target index {i} has neither observable_id nor id attribute"
+            )
+        sub = observable_df[observable_df["observable_id"] == obs_id]
+        units = _extract_units(target)
+        empirical = _extract_empirical(target)
+
+        if sub.empty:
+            print(f"  [plot] no posterior trajectory rows for {obs_id}; panel left blank")
+            ax.set_title(f"{obs_id}\n(no posterior data)")
+            ax.set_axis_off()
+            continue
+
+        _draw_trajectory_panel(
+            ax=ax,
+            sub=sub,
+            empirical=empirical,
+            units=units,
+            obs_id=obs_id,
+            q_lo=q_lo,
+            q_hi=q_hi,
+            ci_level=ci_level,
+            log_y=log_y,
+        )
+
+    # Hide trailing empty axes if n_targets isn't a multiple of n_cols.
+    for j in range(n_targets, len(flat_axes)):
+        flat_axes[j].set_axis_off()
+
+    if title is not None:
+        fig.suptitle(title)
+    fig.tight_layout()
+
+    if output_path is not None:
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out, dpi=150, bbox_inches="tight")
+        print(f"  [plot] saved {out}")
+
+    return fig
+
+
+def _extract_units(target: Any) -> str:
+    obs = getattr(target, "observable", None)
+    if obs is not None and hasattr(obs, "units"):
+        return obs.units
+    emp = getattr(target, "empirical_data", None)
+    if emp is not None and hasattr(emp, "units"):
+        return emp.units
+    return ""
+
+
+def _extract_empirical(target: Any) -> dict:
+    emp = getattr(target, "empirical_data", None)
+    if emp is None:
+        return {}
+    return {
+        "median": getattr(emp, "median", None),
+        "ci95_lower": getattr(emp, "ci95_lower", None),
+        "ci95_upper": getattr(emp, "ci95_upper", None),
+    }
+
+
+def _draw_trajectory_panel(
+    *,
+    ax: plt.Axes,
+    sub: pd.DataFrame,
+    empirical: dict,
+    units: str,
+    obs_id: str,
+    q_lo: float,
+    q_hi: float,
+    ci_level: float,
+    log_y: bool,
+) -> None:
+    """Draw one cal-target panel: trajectory band + median + observed marker."""
+    grouped = sub.groupby("t_to_diagnosis_days")["value"]
+    t_vals = np.asarray(sorted(grouped.groups.keys()), dtype=np.float64)
+    median = grouped.median().reindex(t_vals).to_numpy()
+    lo = grouped.quantile(q_lo).reindex(t_vals).to_numpy()
+    hi = grouped.quantile(q_hi).reindex(t_vals).to_numpy()
+
+    band_label = f"posterior {int(round(ci_level * 100))}% (pointwise)"
+    ax.fill_between(t_vals, lo, hi, color="C0", alpha=0.25, label=band_label, lw=0)
+    ax.plot(t_vals, median, color="C0", lw=1.5, label="posterior median")
+
+    # Observed marker at t=0 (diagnosis or measurement time). Drawn as a
+    # vertical errorbar with caps.
+    obs_median = empirical.get("median")
+    obs_lo = empirical.get("ci95_lower")
+    obs_hi = empirical.get("ci95_upper")
+    if obs_median is not None:
+        yerr = None
+        if obs_lo is not None and obs_hi is not None:
+            yerr = np.array([[float(obs_median) - float(obs_lo)],
+                             [float(obs_hi) - float(obs_median)]])
+        ax.errorbar(
+            x=[0.0],
+            y=[float(obs_median)],
+            yerr=yerr,
+            fmt="o",
+            color="C3",
+            ecolor="C3",
+            elinewidth=2,
+            capsize=5,
+            markersize=7,
+            label="observed (95% CI)",
+            zorder=5,
+        )
+    ax.axvline(0.0, color="grey", linestyle=":", lw=0.8, alpha=0.7)
+
+    if log_y:
+        ax.set_yscale("log")
+    ax.set_xlabel("time to diagnosis (days)")
+    if units:
+        ax.set_ylabel(units)
+    ax.set_title(obs_id, fontsize=10)
+    ax.legend(loc="best", fontsize=8, framealpha=0.9)
+
+
+__all__ = ["plot_calibration_trajectories"]
