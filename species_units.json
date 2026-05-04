@@ -1505,7 +1505,7 @@
   },
   "C1_PDL1_base": {
     "units": "molecule",
-    "description": "baseline number of PDL1 molecules per C1 cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
+    "description": "baseline number of PDL1 molecules per C1 cell (Zhang 2022, PMID: 35037417; Yu 2017, PMID: 29378617) \u2014 PDAC cohort-averaged baseline; per-PDL1+-cell density estimated"
   },
   "r_PDL2C1": {
     "units": "dimensionless",
@@ -1529,7 +1529,7 @@
   },
   "APC_PDL1_base": {
     "units": "molecule",
-    "description": "baseline number of PDL1 molecules per APC cell (Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 22837483; Shin 2017, PMID: 27903500; Gatalica 2014, PMID: 25392179)"
+    "description": "baseline number of PDL1 molecules per APC cell Estimated per-mDC density; mature DCs in TDLN uniformly express PD-L1 (no PDAC-specific quantitative anchor available)"
   },
   "r_PDL2APC": {
     "units": "dimensionless",
