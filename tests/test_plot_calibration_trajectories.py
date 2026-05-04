@@ -285,12 +285,43 @@ def test_log_y_auto_engages_when_ci_spans_orders_of_magnitude() -> None:
 
 
 def test_log_y_auto_skips_when_ci_is_narrow() -> None:
-    """Narrow CI (high lo, low ratio) leaves linear y."""
+    """Narrow symmetric CI leaves linear y."""
     obs_df = _make_observable_df(["narrow_target"])
     target = _Target(
         observable_id="narrow_target",
         empirical_data=_Empirical(
             median=100.0, ci95_lower=80.0, ci95_upper=120.0, units="cell/mm^2"
+        ),
+    )
+    fig = plot_calibration_trajectories(obs_df, [target], log_y="auto")
+    ax = next(a for a in fig.axes if a.has_data())
+    assert ax.get_yscale() == "linear"
+
+
+def test_log_y_auto_engages_for_tight_log_symmetric_ci() -> None:
+    """Tight CI that is symmetric in log space (hallmark of lognormal)
+    triggers log even when ratio < 10×. Hits Liu et al. CD8 density
+    (median 63, CI [30, 132], ratio 4.4× — log-symmetric)."""
+    obs_df = _make_observable_df(["liu_like"])
+    target = _Target(
+        observable_id="liu_like",
+        empirical_data=_Empirical(
+            median=63.0, ci95_lower=30.0, ci95_upper=132.0, units="cell/mm^2"
+        ),
+    )
+    fig = plot_calibration_trajectories(obs_df, [target], log_y="auto")
+    ax = next(a for a in fig.axes if a.has_data())
+    assert ax.get_yscale() == "log"
+
+
+def test_log_y_auto_skips_log_asymmetric_fraction() -> None:
+    """Stromal-fraction-like CI (asymmetric in log space) stays linear
+    even though it's strictly positive."""
+    obs_df = _make_observable_df(["stromal_like"])
+    target = _Target(
+        observable_id="stromal_like",
+        empirical_data=_Empirical(
+            median=0.668, ci95_lower=0.424, ci95_upper=0.863, units="dimensionless"
         ),
     )
     fig = plot_calibration_trajectories(obs_df, [target], log_y="auto")
