@@ -2,10 +2,13 @@
 #include "set_healthy_populations.h"
 
 #include <cmath>
+#include <cstdint>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <yaml-cpp/yaml.h>
 
@@ -18,6 +21,14 @@ static double current_vt_diameter_cm(const ODE_system& ode) {
     const double V_T_mL = ode.get_compartment_volume("V_T");  // mL = cm³
     return 2.0 * std::cbrt(3.0 * V_T_mL / (4.0 * M_PI));
 }
+
+// Binary v2 layout — must match the post-scenario writer in
+// qsp_sim_main.cpp so a single reader (qsp_hpc.cpp.runner.read_binary_trajectory)
+// handles both files. Header is 56 bytes; body is n_t × n_cols doubles in
+// row-major order with cols laid out as species, compartments, rules.
+static constexpr uint32_t QSPB_MAGIC = 0x51535042u;  // "QSPB"
+static constexpr uint32_t QSPB_VERSION = 2u;
+static constexpr size_t QSPB_HEADER_SIZE = 56;
 
 EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
     EvolveResult r;
@@ -59,6 +70,75 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
     // Integrate in step_days chunks until crossing, capped at max_days.
     const double dt = step_days * opts.time_factor;
     const double t_max = max_days * opts.time_factor;
+
+    // Optional burn-in trajectory dump. When opts.trajectory_path is set,
+    // open a binary v2 file (same magic/header layout as the post-scenario
+    // --binary-out writer) and append a row of species + extra_comps +
+    // extra_rules every dump_dt_days of model time. dump_dt_days defaults
+    // to step_days when opts.trajectory_dt_days is 0.
+    std::ofstream traj;
+    const double dump_dt_days = opts.trajectory_dt_days > 0.0
+        ? opts.trajectory_dt_days : step_days;
+    const size_t n_species = static_cast<size_t>(ode.getNumOutputSpecies());
+    const size_t n_comp = opts.trajectory_extra_comps.size();
+    const size_t n_rules = opts.trajectory_extra_rules.size();
+    const size_t n_cols = n_species + n_comp + n_rules;
+    std::vector<double> traj_row;
+    uint64_t traj_n_t = 0;
+    if (!opts.trajectory_path.empty()) {
+        traj.open(opts.trajectory_path, std::ios::binary);
+        if (!traj) {
+            throw std::runtime_error(
+                "evolve_to_diagnosis: failed to open --evolve-trajectory-out "
+                "path: " + opts.trajectory_path);
+        }
+        // Header with placeholder n_t; t_end_days placeholder = max_days
+        // (patched at function exit to the actual evolve duration).
+        uint64_t n_t_placeholder = 0;
+        uint64_t n_sp64 = static_cast<uint64_t>(n_species);
+        uint64_t n_comp64 = static_cast<uint64_t>(n_comp);
+        uint64_t n_rules64 = static_cast<uint64_t>(n_rules);
+        double t_end_placeholder = max_days;
+        traj.write(reinterpret_cast<const char*>(&QSPB_MAGIC), sizeof(QSPB_MAGIC));
+        traj.write(reinterpret_cast<const char*>(&QSPB_VERSION), sizeof(QSPB_VERSION));
+        traj.write(reinterpret_cast<const char*>(&n_t_placeholder), sizeof(uint64_t));
+        traj.write(reinterpret_cast<const char*>(&n_sp64), sizeof(uint64_t));
+        traj.write(reinterpret_cast<const char*>(&n_comp64), sizeof(uint64_t));
+        traj.write(reinterpret_cast<const char*>(&n_rules64), sizeof(uint64_t));
+        traj.write(reinterpret_cast<const char*>(&dump_dt_days), sizeof(double));
+        traj.write(reinterpret_cast<const char*>(&t_end_placeholder), sizeof(double));
+        traj_row.resize(n_cols);
+    }
+    auto write_traj_row = [&](double t_now) {
+        if (!traj.is_open()) return;
+        for (size_t i = 0; i < n_species; ++i) {
+            traj_row[i] = ode.getSpeciesOutputValue(static_cast<int>(i));
+        }
+        for (size_t i = 0; i < n_comp; ++i) {
+            traj_row[n_species + i] =
+                ode.get_compartment_volume(opts.trajectory_extra_comps[i]);
+        }
+        for (size_t i = 0; i < n_rules; ++i) {
+            traj_row[n_species + n_comp + i] =
+                ode.get_assignment_rule_value(opts.trajectory_extra_rules[i]);
+        }
+        traj.write(reinterpret_cast<const char*>(traj_row.data()),
+                   sizeof(double) * n_cols);
+        ++traj_n_t;
+    };
+    auto finalize_traj = [&](double t_evolve_days) {
+        if (!traj.is_open()) return;
+        // Patch n_t (offset 8 in header) and t_end_days (offset 48).
+        traj.seekp(8, std::ios::beg);
+        traj.write(reinterpret_cast<const char*>(&traj_n_t), sizeof(uint64_t));
+        traj.seekp(48, std::ios::beg);
+        traj.write(reinterpret_cast<const char*>(&t_evolve_days), sizeof(double));
+        traj.close();
+    };
+    // Initial (healthy IC) row at t=0.
+    write_traj_row(0.0);
+    double t_next_dump = dump_dt_days;
+
     double t = 0.0;
     int steps = 0;
     double prev_d = d0;
@@ -66,9 +146,16 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
         ode.simOdeStep(t, dt);
         t += dt;
         steps++;
+        const double t_days = t / opts.time_factor;
         const double d = current_vt_diameter_cm(ode);
+        // Dump trajectory rows whenever cumulative time crosses the next
+        // multiple of dump_dt_days. Float drift is fine here — the header
+        // records the actual t_end_days at finalize.
+        while (t_days + 1e-9 >= t_next_dump) {
+            write_traj_row(t_next_dump);
+            t_next_dump += dump_dt_days;
+        }
         if (d >= target_cm) {
-            const double t_days = t / opts.time_factor;
             if (t_days < min_days) {
                 std::ostringstream os;
                 os << "target reached too fast (" << t_days << " d < "
@@ -76,6 +163,7 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
                 r.reject_reason = os.str();
                 r.diameter_cm = d;
                 r.t_diagnosis_days = t_days;
+                finalize_traj(t_days);
                 return r;
             }
             r.success = true;
@@ -85,6 +173,7 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
                 std::cerr << "[evolve] diagnosis at t=" << t_days
                           << " d; diameter=" << d << " cm\n";
             }
+            finalize_traj(t_days);
             return r;
         }
         prev_d = d;
@@ -99,6 +188,7 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
        << max_days << " d (max=" << prev_d << " cm)";
     r.reject_reason = os.str();
     r.diameter_cm = prev_d;
+    finalize_traj(max_days);
     return r;
 }
 
