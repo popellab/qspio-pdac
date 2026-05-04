@@ -94,10 +94,15 @@ def run_calibration_trajectory_pipeline(
     # 2. Evaluate each cal target's compute_observable across the trajectory.
     obs_frames: list[pd.DataFrame] = []
     for target in calibration_targets:
-        obs_id = getattr(target, "observable_id", None) or getattr(target, "id", None)
+        obs_id = (
+            getattr(target, "calibration_target_id", None)
+            or getattr(target, "observable_id", None)
+            or getattr(target, "id", None)
+        )
         if obs_id is None:
             raise ValueError(
-                f"calibration target has neither observable_id nor id: {target}"
+                f"calibration target has no id field "
+                "(checked calibration_target_id, observable_id, id)"
             )
         eval_df = evaluate_calibration_target_over_trajectory(
             target=target,
@@ -123,19 +128,24 @@ def run_calibration_trajectory_pipeline(
 
 def load_cal_targets_from_dirs(
     cal_dirs: Sequence[str | Path],
+    *,
+    model_structure: Any = None,
 ) -> list[Any]:
     """Walk one or more directories of CalibrationTarget YAMLs → list of
     pydantic ``CalibrationTarget`` objects.
 
-    Convenience for sbi_runner integration: ``CppSimulator`` accepts the
-    same list of dirs but flattens them into a test-stat DataFrame for
-    derive-side use. The trajectory pipeline needs structured objects
-    (observable.code/constants, empirical_data.{median,ci95_*}), so this
-    loads them via ``CalibrationTarget.model_validate``.
+    Args:
+        cal_dirs: Directories of ``*.yaml`` cal target files.
+        model_structure: ``maple.core.model_structure.ModelStructure``
+            instance or a path to ``model_structure.json``. Required by
+            the pydantic validator's species_units context check (since
+            maple ~2026-04). Passing a path is fine — maple resolves it
+            to a ModelStructure inside.
     """
     import yaml as _yaml
     from maple.core.calibration.calibration_target_models import CalibrationTarget
 
+    context = {"model_structure": model_structure} if model_structure is not None else None
     targets: list = []
     for d in cal_dirs:
         d = Path(d)
@@ -144,7 +154,7 @@ def load_cal_targets_from_dirs(
         for yml in sorted(d.glob("*.yaml")):
             with open(yml) as fh:
                 data = _yaml.safe_load(fh)
-            targets.append(CalibrationTarget.model_validate(data))
+            targets.append(CalibrationTarget.model_validate(data, context=context))
     return targets
 
 

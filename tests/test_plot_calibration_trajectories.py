@@ -212,3 +212,66 @@ def test_observable_id_fallback_to_id() -> None:
     fig = plot_calibration_trajectories(obs_df, [target])
     ax = next(a for a in fig.axes if a.has_data())
     assert "legacy_obs" in ax.get_title()
+
+
+def test_calibration_target_id_used_when_present() -> None:
+    """maple's CalibrationTarget exposes ``calibration_target_id`` —
+    the resolver should pick it up first."""
+
+    @dataclass
+    class _MapleTarget:
+        calibration_target_id: str
+        empirical_data: _Empirical
+        observable: _Observable = field(
+            default_factory=lambda: _Observable(units="cell/mm^2")
+        )
+
+    target = _MapleTarget(
+        calibration_target_id="cd8_density",
+        empirical_data=_Empirical(
+            median=63.0, ci95_lower=40.0, ci95_upper=100.0, units="cell/mm^2"
+        ),
+    )
+    obs_df = _make_observable_df(["cd8_density"])
+    fig = plot_calibration_trajectories(obs_df, [target])
+    ax = next(a for a in fig.axes if a.has_data())
+    assert "cd8_density" in ax.get_title()
+
+
+def test_maple_list_empirical_schema() -> None:
+    """maple stores median as ``[m]`` and CI95 as ``[[lo, hi]]`` — the
+    extractor should unwrap both correctly."""
+
+    @dataclass
+    class _MapleEmpirical:
+        median: list[float]
+        ci95: list[list[float]]
+        units: str
+
+    @dataclass
+    class _MapleTarget:
+        calibration_target_id: str
+        empirical_data: _MapleEmpirical
+        observable: _Observable = field(
+            default_factory=lambda: _Observable(units="dimensionless")
+        )
+
+    target = _MapleTarget(
+        calibration_target_id="m1_m2_ratio",
+        empirical_data=_MapleEmpirical(
+            median=[0.518], ci95=[[0.30, 0.85]], units="dimensionless"
+        ),
+    )
+    obs_df = _make_observable_df(["m1_m2_ratio"])
+    fig = plot_calibration_trajectories(obs_df, [target])
+    ax = next(a for a in fig.axes if a.has_data())
+    # Errorbar lands at obs_median=0.518 — find the marker x=0 with y=0.518.
+    found = False
+    for c in ax.containers:
+        if hasattr(c, "lines") and c.lines:
+            line = c.lines[0]
+            xs, ys = line.get_data()
+            if len(xs) == 1 and xs[0] == 0.0 and abs(ys[0] - 0.518) < 1e-9:
+                found = True
+                break
+    assert found, "observed marker at t=0 with median=0.518 not found"
