@@ -2535,13 +2535,16 @@ def _build_cli_parser():
                    help='Skip section 7 (PPC + misspec assessment). Use for '
                         'fast smoke checks where only training-time '
                         'diagnostics are needed.')
-    p.add_argument('--save-evolve-trajectories', action='store_true',
+    p.add_argument('--save-evolve-trajectories', action=argparse.BooleanOptionalAction,
+                   default=None,
                    help='During PPC, dump per-sim burn-in trajectories under '
                         'SAVE_DIR/evolve_trajectories/<scenario>/ and render '
                         'cal_target_trajectories_<scenario>.png per scenario '
                         '(observable posterior band + observed CI95 at t=0). '
                         'Forces fresh sims for the PPC step (suffix-pool '
-                        'cache is bypassed for trajectory-enabled calls).')
+                        'cache is bypassed for trajectory-enabled calls). '
+                        'Default: enabled. Use --no-save-evolve-trajectories '
+                        'to opt out.')
     p.add_argument('--evolve-trajectory-dt-days', type=float, default=None,
                    help='Sampling interval (model-time days) for the burn-in '
                         'trajectory dump. Default 14 (biweekly). Pass 0 or '
@@ -2641,8 +2644,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['run_posterior_predictive'] = False
     elif args.run_posterior_predictive:
         kwargs['run_posterior_predictive'] = True
-    if args.save_evolve_trajectories:
-        kwargs['save_evolve_trajectories'] = True
+    if args.save_evolve_trajectories is not None:
+        kwargs['save_evolve_trajectories'] = args.save_evolve_trajectories
     if args.evolve_trajectory_dt_days is not None:
         kwargs['evolve_trajectory_dt_days'] = args.evolve_trajectory_dt_days
     if args.cpp_branch is not None:
