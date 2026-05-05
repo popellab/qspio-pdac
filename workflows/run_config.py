@@ -237,9 +237,15 @@ class RunConfig:
     # in the same cohort share δ_c per training row, with δ_c ~ N(0, τ).
     # Absorbs inter-cohort heterogeneity (e.g., Liudahl vs Golesworthy
     # systematic offsets in PDAC TIL/Treg measurements) as a nuisance, so
-    # the QSP θ posterior doesn't have to compromise across cohorts. 0 = off.
-    # Try {0.3, 0.5, 0.7, 1.0} and watch the φ pairwise-tension table.
-    tau_cohort: float = 0.0
+    # the QSP θ posterior doesn't have to compromise across cohorts.
+    # Default 0.5 (per project_cohort_random_effect.md): the standard
+    # inference setting. Use --tau-cohort 0.0 for diagnostic mode (surface
+    # cohort spread as misspec) and ≥0.7 to crank latitude further.
+    # Empirical 2026-05-05: at τ=0.5 the misfit driver list strips out
+    # cohort-spread red herrings (apc_maturation_ratio, stromal_fraction,
+    # cdc2_density_baseline) and surfaces the genuine structural tensions
+    # (cd8_density_baseline + golesworthy, mycaf/apcaf/icaf composition).
+    tau_cohort: float = 0.5
 
     # --- diagnostics ---
     n_plot_params: int = 20
