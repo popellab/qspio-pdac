@@ -197,59 +197,59 @@
   "n_features": 193,
   "input_transform": "log",
   "default_threshold": 0.5,
-  "cv_auc": 0.9815525758645023,
-  "in_sample_auc": 1.0,
-  "baseline_survival": 0.545,
+  "cv_auc": 0.9033906111131824,
+  "in_sample_auc": 0.9643262791869164,
+  "baseline_survival": 0.4147,
   "threshold_curve": [
     {
       "threshold": 0.0,
       "accept_frac": 1.0,
-      "survival": 0.545,
-      "yield_per_draw": 0.545
+      "survival": 0.4147,
+      "yield_per_draw": 0.4147
     },
     {
       "threshold": 0.3,
-      "accept_frac": 0.545,
-      "survival": 1.0,
-      "yield_per_draw": 0.545
+      "accept_frac": 0.57285,
+      "survival": 0.7121410491402635,
+      "yield_per_draw": 0.40795
     },
     {
       "threshold": 0.4,
-      "accept_frac": 0.545,
-      "survival": 1.0,
-      "yield_per_draw": 0.545
+      "accept_frac": 0.4956,
+      "survival": 0.7993341404358354,
+      "yield_per_draw": 0.39615
     },
     {
       "threshold": 0.5,
-      "accept_frac": 0.545,
-      "survival": 1.0,
-      "yield_per_draw": 0.545
+      "accept_frac": 0.4233,
+      "survival": 0.8726671391448145,
+      "yield_per_draw": 0.3694
     },
     {
       "threshold": 0.6,
-      "accept_frac": 0.545,
-      "survival": 1.0,
-      "yield_per_draw": 0.545
+      "accept_frac": 0.34605,
+      "survival": 0.924432885421182,
+      "yield_per_draw": 0.3199
     },
     {
       "threshold": 0.7,
-      "accept_frac": 0.545,
-      "survival": 1.0,
-      "yield_per_draw": 0.545
+      "accept_frac": 0.24755,
+      "survival": 0.9650575641284589,
+      "yield_per_draw": 0.2389
     },
     {
       "threshold": 0.8,
-      "accept_frac": 0.545,
-      "survival": 1.0,
-      "yield_per_draw": 0.545
+      "accept_frac": 0.1149,
+      "survival": 0.9869451697127938,
+      "yield_per_draw": 0.1134
     },
     {
       "threshold": 0.9,
-      "accept_frac": 0.545,
+      "accept_frac": 0.0029,
       "survival": 1.0,
-      "yield_per_draw": 0.545
+      "yield_per_draw": 0.0029
     }
   ],
-  "n_train": 10000,
+  "n_train": 20000,
   "model_class": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier"
 }
