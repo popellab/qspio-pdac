@@ -127,6 +127,15 @@ class RunConfig:
     # path when a scenario dict in `scenarios` doesn't set one explicitly).
     scenarios_dir: str = 'scenarios'
 
+    # --- auxiliary parameters (measurement-bridging, jointly inferred) ---
+    # Path to auxiliary_config.yaml declaring hierarchical groups for
+    # measurement-bridging parameters (serum:tumor ratios, cross-species
+    # translation factors, IHC-to-concentration conversions). Members are
+    # auto-discovered by walking each scenario's calibration_target dirs at
+    # workflow start. Empty / missing config + no member declarations is a
+    # no-op (preserves pre-aux runner behavior).
+    auxiliary_config_path: str = 'auxiliary_config.yaml'
+
     # --- cross-scenario calibration targets (Phase D-2 / Option D3+) ---
     # List of directories holding CrossScenarioCalibrationTarget YAMLs
     # (sibling schema in maple). Empty by default — when set, the runner

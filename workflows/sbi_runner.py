@@ -52,6 +52,10 @@ from qsp_inference.inference import (
 from qsp_inference.inference.data_processing import add_observation_noise
 from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
+from qsp_inference.auxiliary import (
+    discover_auxiliary_members,
+    load_auxiliary_config,
+)
 
 from workflows.cohort_random_effect import (
     apply_cohort_shift,
@@ -516,7 +520,65 @@ def run_inference(cfg: RunConfig) -> dict:
             strict=cfg.strict_submodel_freshness,
         )
         prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
-    print(f"  Prior: {len(prior_param_names)} params")
+    print(f"  Prior: {len(prior_param_names)} params (QSP)")
+
+    # --- 1c. Auxiliary parameters (measurement-bridging) ---
+    # Walk every scenario's calibration_target dirs (plus cross-scenario
+    # dirs) for observable.auxiliary_parameters declarations and validate
+    # them against the structural prior in auxiliary_config.yaml. An empty
+    # registry is a no-op — preserves pre-aux runner semantics so this
+    # change is byte-equivalent for runs that don't declare any aux
+    # parameters.
+    aux_config = load_auxiliary_config(cfg.auxiliary_config_path)
+    _aux_roots: list[Path] = []
+    for _scen_cfg in SCENARIOS.values():
+        for _d in _scen_cfg.get('calibration_targets', []):
+            _aux_roots.append(Path(_d))
+    for _d in (cfg.cross_scenario_targets or []):
+        _aux_roots.append(Path(_d))
+    aux_registry = discover_auxiliary_members(_aux_roots, aux_config)
+    if not aux_registry.is_empty:
+        # The prior side composes cleanly (HierarchicalAuxiliaryPrior +
+        # qsp prior are independent block distributions) but threading the
+        # per-sim auxiliary draws into the test-statistic computation
+        # requires re-evaluating observable.code from saved trajectories
+        # (signature compute_observable(time, species_dict, constants,
+        # ureg) — auxiliary records merge into ``constants``). The HPC
+        # derive_test_stats_worker currently uses the 3-arg
+        # compute_test_statistic(time, species_dict, ureg) signature with
+        # constants baked into the wrapper code, so it has no place to
+        # accept per-sim aux draws. Until the trajectory-based eval path
+        # is wired into the SBI training data pipeline (saved evolve
+        # trajectories → evaluate_calibration_target_over_trajectory(
+        # ..., auxiliary_records=...) → x_train), refuse to run with
+        # auxiliary parameters declared on cal targets — a silent run
+        # would sample aux columns that don't influence x, leaving them
+        # unidentified.
+        n_groups = len(aux_registry.group_names)
+        n_members = len(aux_registry.member_names)
+        member_lines = []
+        for _g in aux_registry.group_names:
+            for _m in aux_registry.members_in(_g):
+                ref = _m.references[0] if _m.references else "(no ref)"
+                member_lines.append(f"      - {_m.name} (group={_m.group}, units={_m.units}) — first ref: {ref}")
+        member_summary = "\n".join(member_lines)
+        raise NotImplementedError(
+            "Auxiliary parameter members were discovered on calibration targets, "
+            "but the SBI training data path does not yet recompute observables "
+            "from saved trajectories with auxiliary draws merged into the "
+            "constants dict. The prior side composes cleanly via "
+            "HierarchicalAuxiliaryPrior(aux_registry); the missing piece is the "
+            "post-simulation observable-evaluation step that consumes "
+            "evaluate_calibration_target_over_trajectory(..., auxiliary_records=...)\n"
+            f"\n  Discovered {n_members} member(s) across {n_groups} group(s):\n"
+            f"{member_summary}\n"
+            "\n  To unblock: either (a) finish the trajectory-based observable "
+            "eval thread in sbi_runner so x_train is recomputed locally with "
+            "auxiliary draws, or (b) remove the auxiliary_parameters block from "
+            "the listed cal targets to revert to fixed-constants observables."
+        )
+    else:
+        print(f"  Auxiliary parameters: 0 members (registry empty; no joint composition)")
 
     # ============================================================================
     # 2. LOAD & PROCESS SIMULATIONS
