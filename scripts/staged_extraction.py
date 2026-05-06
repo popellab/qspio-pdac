@@ -268,7 +268,17 @@ _kind_label = "SubmodelTarget" if TARGET_KIND == "submodel" else "CalibrationTar
 print(f"Stage 3: Assemble {_kind_label} YAMLs ({len(targets)} targets)")
 print("=" * 60)
 
-_complete = partial(run_complete, complete_agent=complete_agent, model_context=model_context, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV, work_dir=WORK_DIR, target_kind=TARGET_KIND)
+_AUXILIARY_CONFIG_PATH = Path("auxiliary_config.yaml")
+_complete = partial(
+    run_complete,
+    complete_agent=complete_agent,
+    model_context=model_context,
+    model_structure_path=MODEL_STRUCTURE,
+    priors_csv=PRIORS_CSV,
+    work_dir=WORK_DIR,
+    target_kind=TARGET_KIND,
+    auxiliary_config_path=_AUXILIARY_CONFIG_PATH if _AUXILIARY_CONFIG_PATH.exists() else None,
+)
 await run_stage(_complete, targets, "complete")
 
 
