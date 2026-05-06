@@ -172,7 +172,9 @@ print("=" * 60)
 print(f"Stage 1: Literature Search ({len(targets)} targets)")
 print("=" * 60)
 
-_lit_search = partial(run_lit_search, lit_search_agent=lit_search_agent, model_context=model_context, model_structure_path=MODEL_STRUCTURE, target_kind=TARGET_KIND)
+_AUXILIARY_CONFIG_PATH = Path("auxiliary_config.yaml")
+_aux_kwargs = {"auxiliary_config_path": _AUXILIARY_CONFIG_PATH if _AUXILIARY_CONFIG_PATH.exists() else None}
+_lit_search = partial(run_lit_search, lit_search_agent=lit_search_agent, model_context=model_context, model_structure_path=MODEL_STRUCTURE, target_kind=TARGET_KIND, **_aux_kwargs)
 await run_stage(_lit_search, targets, "lit search")
 
 # Re-read from disk (as_completed returns in arbitrary order)
@@ -204,7 +206,7 @@ print("\n" + "=" * 60)
 print(f"Stage 2: Assess Papers ({len(targets)} targets)")
 print("=" * 60)
 
-_assess = partial(run_assess, assess_agent=assess_agent, model_context=model_context, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV, target_kind=TARGET_KIND)
+_assess = partial(run_assess, assess_agent=assess_agent, model_context=model_context, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV, target_kind=TARGET_KIND, **_aux_kwargs)
 await run_stage(_assess, targets, "assess")
 
 # Write human-readable assessment reports + digitization README templates
@@ -226,7 +228,7 @@ print("\n" + "=" * 60)
 print("Stage 2b: Plan Review")
 print("=" * 60)
 
-plan_review_result = await run_plan_review(targets, WORK_DIR, plan_review_agent, TARGETS_CSV, target_kind=TARGET_KIND)
+plan_review_result = await run_plan_review(targets, WORK_DIR, plan_review_agent, TARGETS_CSV, target_kind=TARGET_KIND, **_aux_kwargs)
 
 # Apply plan review side effects (explicitly separated from the review itself):
 #   apply_plan_swaps:         Modifies assessment.json for swapped targets
@@ -268,7 +270,6 @@ _kind_label = "SubmodelTarget" if TARGET_KIND == "submodel" else "CalibrationTar
 print(f"Stage 3: Assemble {_kind_label} YAMLs ({len(targets)} targets)")
 print("=" * 60)
 
-_AUXILIARY_CONFIG_PATH = Path("auxiliary_config.yaml")
 _complete = partial(
     run_complete,
     complete_agent=complete_agent,
@@ -277,7 +278,7 @@ _complete = partial(
     priors_csv=PRIORS_CSV,
     work_dir=WORK_DIR,
     target_kind=TARGET_KIND,
-    auxiliary_config_path=_AUXILIARY_CONFIG_PATH if _AUXILIARY_CONFIG_PATH.exists() else None,
+    **_aux_kwargs,
 )
 await run_stage(_complete, targets, "complete")
 
