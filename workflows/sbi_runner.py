@@ -36,6 +36,9 @@ from sbi.neural_nets import posterior_nn
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
+from qsp_hpc.simulation.hpc_session import HPCSession
+from qsp_hpc.utils.unit_registry import ureg as _ureg
+from qsp_hpc.utils.model_structure_units import load_units_from_model_structure as _load_species_units
 from qsp_inference.inference import (
     get_observed_data,
     compute_per_param_calibration,
@@ -51,8 +54,13 @@ from qsp_inference.inference import (
 )
 from qsp_inference.inference.data_processing import add_observation_noise
 from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
+from qsp_inference.inference.trajectory_eval import (
+    collect_required_trajectory_columns,
+    evaluate_targets_to_x,
+)
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
+    HierarchicalAuxiliaryPrior,
     discover_auxiliary_members,
     load_auxiliary_config,
 )
@@ -62,6 +70,104 @@ from workflows.cohort_random_effect import (
     attach_cohort_ids,
     print_cohort_table,
 )
+
+
+def _load_calibration_targets_as_objects(yaml_dirs, model_structure=None):
+    """Load duck-typed CalibrationTarget objects from one or more YAML dirs.
+
+    Returns SimpleNamespace-based shapes (not maple's pydantic models) so
+    legacy targets carrying deprecated keys like ``observable.inputs`` —
+    which the existing yaml_loader DataFrame path tolerates because it
+    plucks fields by hand — still load. The shape exposes only what
+    ``evaluate_targets_to_x`` and the cohort/target_df helpers consume:
+
+      target.calibration_target_id
+      target.observable.code / .units / .species
+      target.observable.constants[i].name / .value / .units
+      target.observable.auxiliary_parameters[i].name / .group / .units
+      target.empirical_data.median / .ci95 / .index_values / .sample_size
+      target.primary_data_source.source_tag (when present)
+
+    ``model_structure`` is accepted for parity with the maple loader
+    signature but isn't used here — the trajectory-eval helpers attach
+    units from ``species_units`` at evaluation time.
+    """
+    import yaml as _yaml
+    from types import SimpleNamespace
+
+    if isinstance(yaml_dirs, (str, Path)):
+        yaml_dirs = [yaml_dirs]
+    yaml_files: list[Path] = []
+    for d in yaml_dirs:
+        d = Path(d)
+        if not d.exists():
+            raise FileNotFoundError(f"Calibration target dir not found: {d}")
+        yaml_files.extend(sorted(d.glob('*.yaml')))
+    yaml_files.sort(key=lambda p: p.name)
+
+    def _ns(d):
+        # Recursive SimpleNamespace for dict; pass through other types.
+        if isinstance(d, dict):
+            return SimpleNamespace(**{k: _ns(v) for k, v in d.items()})
+        if isinstance(d, list):
+            return [_ns(x) for x in d]
+        return d
+
+    targets = []
+    for yf in yaml_files:
+        with open(yf) as f:
+            data = _yaml.safe_load(f)
+        obs = data.get('observable') or {}
+        emp = data.get('empirical_data') or {}
+        pds = data.get('primary_data_source')
+        target = SimpleNamespace(
+            calibration_target_id=data.get('calibration_target_id'),
+            observable=SimpleNamespace(
+                code=obs.get('code'),
+                units=obs.get('units') or '',
+                species=list(obs.get('species') or []),
+                constants=[_ns(c) for c in (obs.get('constants') or [])],
+                auxiliary_parameters=[
+                    _ns(a) for a in (obs.get('auxiliary_parameters') or [])
+                ],
+            ),
+            empirical_data=SimpleNamespace(
+                median=emp.get('median') or [],
+                ci95=emp.get('ci95') or [],
+                index_values=emp.get('index_values'),
+                sample_size=emp.get('sample_size'),
+            ),
+            primary_data_source=_ns(pds) if pds else None,
+        )
+        targets.append(target)
+    return targets
+
+
+def _target_df_from_objects(targets, source_tags=None):
+    """Build a ``test_statistic_id``-keyed DataFrame from CalibrationTarget
+    objects, mirroring ``yaml_loader.load_calibration_targets`` columns
+    (minus ``model_output_code``, which is no longer authoritative under
+    local-eval — observable evaluation runs off ``traj_df``).
+    """
+    rows = []
+    for t in targets:
+        emp = t.empirical_data
+        med = emp.median[0] if emp.median else float('nan')
+        if emp.ci95 and emp.ci95[0]:
+            lo, hi = emp.ci95[0][0], emp.ci95[0][1]
+        else:
+            lo = hi = float('nan')
+        species_list = t.observable.species or []
+        rows.append({
+            'test_statistic_id': t.calibration_target_id,
+            'required_species': ','.join(species_list),
+            'median': med,
+            'ci95_lower': lo,
+            'ci95_upper': hi,
+            'units': t.observable.units or '',
+            'sample_size': emp.sample_size if emp.sample_size is not None else float('nan'),
+        })
+    return pd.DataFrame(rows)
 
 
 def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
@@ -353,7 +459,7 @@ def _load_csv_only_prior_log(csv_path):
 # ============================================================================
 
 from dataclasses import dataclass, field, asdict
-from typing import Optional
+from typing import Any, Optional
 
 
 # RunConfig + scenario/tier defaults moved to workflows/run_config.py
@@ -537,48 +643,16 @@ def run_inference(cfg: RunConfig) -> dict:
     for _d in (cfg.cross_scenario_targets or []):
         _aux_roots.append(Path(_d))
     aux_registry = discover_auxiliary_members(_aux_roots, aux_config)
-    if not aux_registry.is_empty:
-        # The prior side composes cleanly (HierarchicalAuxiliaryPrior +
-        # qsp prior are independent block distributions) but threading the
-        # per-sim auxiliary draws into the test-statistic computation
-        # requires re-evaluating observable.code from saved trajectories
-        # (signature compute_observable(time, species_dict, constants,
-        # ureg) — auxiliary records merge into ``constants``). The HPC
-        # derive_test_stats_worker currently uses the 3-arg
-        # compute_test_statistic(time, species_dict, ureg) signature with
-        # constants baked into the wrapper code, so it has no place to
-        # accept per-sim aux draws. Until the trajectory-based eval path
-        # is wired into the SBI training data pipeline (saved evolve
-        # trajectories → evaluate_calibration_target_over_trajectory(
-        # ..., auxiliary_records=...) → x_train), refuse to run with
-        # auxiliary parameters declared on cal targets — a silent run
-        # would sample aux columns that don't influence x, leaving them
-        # unidentified.
+    # Auxiliary records are sampled per-scenario alongside the QSP theta
+    # pool (D2 in the local-eval plan) and merged into observable.code
+    # constants by ``evaluate_targets_to_x`` at the local eval step. An
+    # empty registry is a no-op.
+    if aux_registry.is_empty:
+        print("  Auxiliary parameters: 0 members (registry empty)")
+    else:
         n_groups = len(aux_registry.group_names)
         n_members = len(aux_registry.member_names)
-        member_lines = []
-        for _g in aux_registry.group_names:
-            for _m in aux_registry.members_in(_g):
-                ref = _m.references[0] if _m.references else "(no ref)"
-                member_lines.append(f"      - {_m.name} (group={_m.group}, units={_m.units}) — first ref: {ref}")
-        member_summary = "\n".join(member_lines)
-        raise NotImplementedError(
-            "Auxiliary parameter members were discovered on calibration targets, "
-            "but the SBI training data path does not yet recompute observables "
-            "from saved trajectories with auxiliary draws merged into the "
-            "constants dict. The prior side composes cleanly via "
-            "HierarchicalAuxiliaryPrior(aux_registry); the missing piece is the "
-            "post-simulation observable-evaluation step that consumes "
-            "evaluate_calibration_target_over_trajectory(..., auxiliary_records=...)\n"
-            f"\n  Discovered {n_members} member(s) across {n_groups} group(s):\n"
-            f"{member_summary}\n"
-            "\n  To unblock: either (a) finish the trajectory-based observable "
-            "eval thread in sbi_runner so x_train is recomputed locally with "
-            "auxiliary draws, or (b) remove the auxiliary_parameters block from "
-            "the listed cal targets to revert to fixed-constants observables."
-        )
-    else:
-        print(f"  Auxiliary parameters: 0 members (registry empty; no joint composition)")
+        print(f"  Auxiliary parameters: {n_members} member(s) across {n_groups} group(s)")
 
     # ============================================================================
     # 2. LOAD & PROCESS SIMULATIONS
@@ -658,110 +732,137 @@ def run_inference(cfg: RunConfig) -> dict:
             job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
             print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
 
-        # Phase 1: build all CppSimulators (fast — no HPC calls).
-        sims = {}
+        # Phase 1: load duck-typed CalibrationTarget objects per scenario.
+        # Cheap (file IO + dict→SimpleNamespace), and gives us the
+        # auxiliary_parameters declarations needed downstream for aux
+        # registry sampling.
+        cal_targets_per_scen: dict[str, list] = {}
+        traj_columns_per_scen: dict[str, list[str]] = {}
+        for scen_name in scenario_names:
+            scen_cfg = SCENARIOS[scen_name]
+            cal_targets_per_scen[scen_name] = _load_calibration_targets_as_objects(
+                scen_cfg['calibration_targets']
+            )
+            traj_columns_per_scen[scen_name] = collect_required_trajectory_columns(
+                cal_targets_per_scen[scen_name]
+            )
+            print(f"  {scen_name}: {len(cal_targets_per_scen[scen_name])} cal targets, "
+                  f"{len(traj_columns_per_scen[scen_name])} trajectory columns required")
+
+        # Param-order invariant: prior_param_names must agree with the
+        # priors CSV that HPCSession will hash + sample from. Cheap guard
+        # so a composite-prior / CSV drift isn't found mid-training.
+        _csv_names = list(pd.read_csv(PRIORS_CSV)['name'])
+        if list(prior_param_names) != _csv_names:
+            raise RuntimeError(
+                f"param_names order mismatch: prior_param_names diverges from "
+                f"{PRIORS_CSV} row order. Likely cause: composite-prior loader "
+                f"received a different CSV than the runner did."
+            )
+        del _csv_names
+
+        # Phase 2: one HPCSession (setup-once: binary upload, venv probe,
+        # priors hash snapshot). Per-scenario fan-out via run_scenario,
+        # which writes long-form trajectory parquets directly from SLURM
+        # and reads them back over sshfs (no HPC-side test-stat derivation
+        # — that's now local via evaluate_targets_to_x in Phase 3).
+        session = HPCSession(
+            binary_path=CPP_BINARY_PATH,
+            priors_csv=PRIORS_CSV,
+            submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
+            job_manager=job_manager,
+            seed=SEED,
+            theta_pool_size=max(NUM_TOTAL_SIMULATIONS, 100_000),
+            model_structure_file=MODEL_STRUCTURE_FILE,
+            restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
+            restriction_threshold=RESTRICTION_THRESHOLD,
+            classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
+            t_end_days=CPP_T_END_DAYS,
+        )
+        session.ensure_remote()
+
+        # Per-scenario sequential submit. Login-node sshd can't fan out
+        # >1 concurrent ensure_cpp_binary cleanly (PRs qsp-hpc-tools
+        # #49/#50 made paths safe but the SSH transport itself still
+        # serializes), so scenarios run back-to-back. Warm evolve cache
+        # is shared across scenarios via the same theta pool +
+        # scenario-keyed pool dirs.
+        batches: dict[str, Any] = {}
         for scen_name in scenario_names:
             scen_cfg = SCENARIOS[scen_name]
             scenario_yaml = scen_cfg.get(
                 'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
             )
-            sims[scen_name] = CppSimulator(
-                priors_csv=PRIORS_CSV,
-                binary_path=CPP_BINARY_PATH,
-                template_xml=CPP_TEMPLATE_XML,
-                subtree=CPP_SUBTREE,
-                model_version=MODEL_VERSION,
-                scenario=scen_name,
-                submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
+            print(f"\n  --- Scenario: {scen_name} ---")
+            batches[scen_name] = session.run_scenario(
                 scenario_yaml=scenario_yaml,
+                n_simulations=NUM_TOTAL_SIMULATIONS,
+                traj_columns=traj_columns_per_scen[scen_name],
+                kind="training",
                 drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
                 healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
-                calibration_targets=scen_cfg['calibration_targets'],
-                model_structure_file=MODEL_STRUCTURE_FILE,
-                job_manager=job_manager,
-                t_end_days=CPP_T_END_DAYS,
-                dt_days=CPP_DT_DAYS,
-                seed=SEED,
-                # Size the theta pool to the request — CppSimulator defaults
-                # to 100k which mis-matches any NUM_TOTAL_SIMULATIONS > 100k
-                # and blows up inside theta_for_indices with IndexError.
-                theta_pool_size=max(NUM_TOTAL_SIMULATIONS, 100_000),
-                restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
-                restriction_threshold=RESTRICTION_THRESHOLD,
-                classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
-                verbose=True,
+                scenario_name=scen_name,
             )
 
-        # Param-order invariant: simulator.param_names, prior_param_names,
-        # and priors_df['name'] must agree (all read the same priors CSV in
-        # row order). A divergence here scrambles every NPE training column
-        # against its label silently — guard the run before sbatch gets
-        # involved. Cheap (just list equality), runs once per workflow.
-        _csv_names = list(pd.read_csv(PRIORS_CSV)['name'])
-        for _scen, _sim in sims.items():
-            if list(_sim.param_names) != _csv_names:
-                raise RuntimeError(
-                    f"param_names order mismatch: sims['{_scen}'].param_names "
-                    f"diverges from {PRIORS_CSV} row order. Likely cause: "
-                    f"simulator and runner reading different priors files."
+        # Per-scenario aux record sampling (D2 in local-eval plan).
+        # Independent seeds per scenario so the auxiliary draws are not
+        # locked across scenarios — the QSP theta is shared (drives
+        # cross-scenario alignment), but aux is measurement-bridging and
+        # should vary per measurement context. Persisted to artifacts
+        # alongside theta/x for reproducibility.
+        aux_records_per_scen: dict[str, Optional[list]] = {}
+        if not aux_registry.is_empty:
+            aux_prior = HierarchicalAuxiliaryPrior(aux_registry)
+            for scen_idx, scen_name in enumerate(scenario_names):
+                aux_records_per_scen[scen_name] = aux_prior.sample_as_records(
+                    num_samples=NUM_TOTAL_SIMULATIONS, seed=SEED + scen_idx,
                 )
-        if list(prior_param_names) != _csv_names:
-            raise RuntimeError(
-                f"param_names order mismatch: prior_param_names diverges from "
-                f"{PRIORS_CSV} row order. Likely cause: composite-prior loader "
-                f"received a different CSV than the simulator did."
-            )
-        del _csv_names
+        else:
+            for scen_name in scenario_names:
+                aux_records_per_scen[scen_name] = None
 
-        # Phase 2: HPC fan-out. First scenario synchronous to populate the
-        # evolve-to-diagnosis cache (~95% of per-sim cost; shared across
-        # scenarios for the same theta via evolve_cache_root), then
-        # remaining scenarios in parallel threads so they submit sbatch
-        # jobs concurrently and benefit from the warm evolve cache.
-        first_scen = scenario_names[0]
-        rest_scens = scenario_names[1:]
-        run_results = {}  # scen_name -> (theta, x)
-
-        print(f"\n  --- Scenario: {first_scen} (sequential — populates evolve cache) ---")
-        run_results[first_scen] = sims[first_scen].run_hpc(NUM_TOTAL_SIMULATIONS)
-
-        # qsp-hpc-tools PRs #49/#50 (merged 2026-04-20) made the HPC
-        # upload paths pool-scoped and added a flock around
-        # ensure_cpp_binary, so concurrent run_hpc() calls no longer
-        # race on shared remote paths or .git/index.lock. However,
-        # three-way concurrent SSH from the laptop still saturates
-        # Rockfish's login-node sshd (observed: rc=255 "Connection
-        # closed by 162.129.223.61 port 22" + kex_exchange_identification
-        # retry storms). Until either (a) the ssh transport serializes
-        # ensure_cpp_binary client-side, or (b) we switch to a single
-        # ControlMaster'd connection for the whole run, keep scenarios
-        # 2..N sequential. Warm evolve cache makes each ~3-5 min.
-        if rest_scens:
-            print(f"\n  --- Scenarios (sequential): {', '.join(rest_scens)} ---")
-            for s in rest_scens:
-                print(f"\n  --- Scenario: {s} ---")
-                run_results[s] = sims[s].run_hpc(NUM_TOTAL_SIMULATIONS)
-
-        # Phase 3: post-process (fast, serial). Extract sample_index, load
-        # target_df, replace inf with NaN, and populate scenario_meta in
-        # the canonical scenario_names order.
+        # Phase 3: local observable evaluation + per-scenario meta.
+        # ``evaluate_targets_to_x`` reads each scenario's traj_df and
+        # computes every observable's value at its declared index_values,
+        # threading per-sim auxiliary records into observable.code
+        # constants when declared. EvalReport carries per-target failure
+        # counts (NaN, code-raised, species-missing) for log triage.
         for scen_name in scenario_names:
-            sim = sims[scen_name]
-            theta_scen, x_scen = run_results[scen_name]
-            if getattr(sim, 'last_sample_index', None) is not None and len(sim.last_sample_index) == len(theta_scen):
-                sample_index_scen = sim.last_sample_index.astype(np.int64)
-            else:
-                print(f"  WARNING: {scen_name} pool has no sample_index column — "
-                      f"falling back to positional index (cross-scenario alignment "
-                      f"may fail)")
-                sample_index_scen = np.arange(len(theta_scen), dtype=np.int64)
-            print(f"  {scen_name}: theta {theta_scen.shape}, x {x_scen.shape}")
+            batch = batches[scen_name]
+            theta_scen = batch.theta
+            sample_index_scen = batch.sample_index
+            traj_df_scen = batch.traj_df
 
-            target_df_scen = pd.read_csv(sim.test_stats_csv)
-            obs_names_scen = target_df_scen['test_statistic_id'].tolist()
+            x_scen, obs_names_scen, eval_report = evaluate_targets_to_x(
+                cal_targets_per_scen[scen_name],
+                traj_df_scen,
+                batch.species_units,
+                _ureg,
+                auxiliary_records=aux_records_per_scen[scen_name],
+            )
+            print(f"  {scen_name}: theta {theta_scen.shape}, x {x_scen.shape}")
+            n_failed_targets = sum(
+                1 for c in eval_report.per_target.values()
+                if c.get('n_nan', 0) > 0 or c.get('n_code_raised', 0) > 0
+                or c.get('n_species_missing', 0) > 0
+            )
+            if n_failed_targets:
+                print(f"  {scen_name}: {n_failed_targets} target(s) had NaN / code / "
+                      f"species-missing rows; see EvalReport summary below")
+                print(eval_report.render_summary())
+
+            target_df_scen = _target_df_from_objects(cal_targets_per_scen[scen_name])
+            # Reindex target_df to match the observable column order
+            # produced by evaluate_targets_to_x — index_values=length-1
+            # targets emit one column named by target_id, so the table
+            # rows align row-for-row with obs_names_scen.
+            target_df_scen = (
+                target_df_scen.set_index('test_statistic_id')
+                .reindex(obs_names_scen)
+                .reset_index()
+            )
 
             # Cohort random-effect: attach source_tag → cohort_id from YAMLs.
-            # Always attached (cheap), but only consumed when cfg.tau_cohort>0.
             scen_cfg = SCENARIOS.get(scen_name, {})
             cal_dirs = scen_cfg.get('calibration_targets', [])
             target_df_scen = attach_cohort_ids(target_df_scen, cal_dirs)
@@ -771,19 +872,22 @@ def run_inference(cfg: RunConfig) -> dict:
             csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
             target_df_scen.to_csv(csv_path, index=False)
 
-            n_inf = np.isinf(x_scen).sum()
+            n_inf = int(np.isinf(x_scen).sum())
             if n_inf > 0:
                 print(f"  Replacing {n_inf} inf values with NaN in {scen_name}")
                 x_scen[np.isinf(x_scen)] = np.nan
 
             scenario_meta[scen_name] = {
-                'simulator': sim,
+                'simulator': None,  # legacy CppSimulator handle no longer threaded
                 'theta': theta_scen,
                 'x_raw': x_scen,
                 'sample_index': sample_index_scen,
                 'target_df': target_df_scen,
                 'observable_names': obs_names_scen,
                 'summary_csv': csv_path,
+                'traj_df': traj_df_scen,
+                'species_units': batch.species_units,
+                'eval_report': eval_report,
             }
 
         # --- 2b. Per-observable NaN audit (diagnostic) ---
@@ -1195,6 +1299,19 @@ def run_inference(cfg: RunConfig) -> dict:
             'batch_size': NPE_TRAINING_BATCH_SIZE,
             'max_epochs': NPE_MAX_EPOCHS,
         }, _f)
+    # Persist per-scenario auxiliary records alongside training artifacts.
+    # D2 contract: aux_train_{scen}.parquet, one row per sim, columns =
+    # auxiliary member names. Skipped silently when the registry is
+    # empty or when step 2 was loaded from cache (aux records aren't
+    # part of the cached bundle yet).
+    if not _step2_loaded and not aux_registry.is_empty:
+        for scen_name in scenario_names:
+            recs = aux_records_per_scen.get(scen_name)
+            if recs is None:
+                continue
+            aux_df = pd.DataFrame(recs)
+            aux_df.to_parquet(artifacts_dir / f'aux_train_{scen_name}.parquet')
+        print(f"  Saved auxiliary records for {len(aux_records_per_scen)} scenario(s)")
     print(f"  Saved training artifacts to {artifacts_dir}/")
 
     if STAGE_ARTIFACTS_ONLY:
