@@ -36,6 +36,7 @@ from sbi.neural_nets import posterior_nn
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
+from qsp_hpc.simulation.multi_scenario_runner import MultiScenarioRunner
 from qsp_inference.inference import (
     get_observed_data,
     compute_per_param_calibration,
@@ -680,7 +681,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 model_structure_file=MODEL_STRUCTURE_FILE,
                 job_manager=job_manager,
                 t_end_days=CPP_T_END_DAYS,
-                dt_days=CPP_DT_DAYS,
+                min_cadence_hours=4.0,
                 seed=SEED,
                 # Size the theta pool to the request — CppSimulator defaults
                 # to 100k which mis-matches any NUM_TOTAL_SIMULATIONS > 100k
@@ -689,6 +690,11 @@ def run_inference(cfg: RunConfig) -> dict:
                 restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
                 restriction_threshold=RESTRICTION_THRESHOLD,
                 classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
+                # LMDB-on-NFS write-lock contention deadlocks the per-task
+                # workers at fan-out >~50; the cache only buys ~10-15%
+                # wall time at this scale, not worth the recurring hangs.
+                # Re-enable once cache moves off NFS or fan-out drops.
+                evolve_cache=False,
                 verbose=True,
             )
 
@@ -713,34 +719,14 @@ def run_inference(cfg: RunConfig) -> dict:
             )
         del _csv_names
 
-        # Phase 2: HPC fan-out. First scenario synchronous to populate the
-        # evolve-to-diagnosis cache (~95% of per-sim cost; shared across
-        # scenarios for the same theta via evolve_cache_root), then
-        # remaining scenarios in parallel threads so they submit sbatch
-        # jobs concurrently and benefit from the warm evolve cache.
-        first_scen = scenario_names[0]
-        rest_scens = scenario_names[1:]
-        run_results = {}  # scen_name -> (theta, x)
-
-        print(f"\n  --- Scenario: {first_scen} (sequential — populates evolve cache) ---")
-        run_results[first_scen] = sims[first_scen].run_hpc(NUM_TOTAL_SIMULATIONS)
-
-        # qsp-hpc-tools PRs #49/#50 (merged 2026-04-20) made the HPC
-        # upload paths pool-scoped and added a flock around
-        # ensure_cpp_binary, so concurrent run_hpc() calls no longer
-        # race on shared remote paths or .git/index.lock. However,
-        # three-way concurrent SSH from the laptop still saturates
-        # Rockfish's login-node sshd (observed: rc=255 "Connection
-        # closed by 162.129.223.61 port 22" + kex_exchange_identification
-        # retry storms). Until either (a) the ssh transport serializes
-        # ensure_cpp_binary client-side, or (b) we switch to a single
-        # ControlMaster'd connection for the whole run, keep scenarios
-        # 2..N sequential. Warm evolve cache makes each ~3-5 min.
-        if rest_scens:
-            print(f"\n  --- Scenarios (sequential): {', '.join(rest_scens)} ---")
-            for s in rest_scens:
-                print(f"\n  --- Scenario: {s} ---")
-                run_results[s] = sims[s].run_hpc(NUM_TOTAL_SIMULATIONS)
+        # Phase 2: HPC fan-out via MultiScenarioRunner. The runner hoists
+        # one upload of the shared (sample_index, theta) CSV, then submits
+        # each scenario with samples_csv_remote= pointing at it and
+        # skip_setup=True after the first. CppSimulator's existing 3-tier
+        # cache + top-up logic stays intact per scenario.
+        msr = MultiScenarioRunner(sims)
+        msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
+        run_results = {name: (r.theta, r.x) for name, r in msr_results.items()}
 
         # Phase 3: post-process (fast, serial). Extract sample_index, load
         # target_df, replace inf with NaN, and populate scenario_meta in
