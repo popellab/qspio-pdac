@@ -821,6 +821,18 @@ def run_inference(cfg: RunConfig) -> dict:
             for scen_name in scenario_names:
                 aux_records_per_scen[scen_name] = None
 
+        # Per-sim parameter units, sourced from the priors CSV. Cal
+        # targets that declare a varied parameter under
+        # ``observable.species`` (e.g. ``rho_collagen``) need both the
+        # value and the unit to attach a Pint Quantity inside
+        # ``evaluate_targets_to_x``. The values themselves come from
+        # each scenario's per-sim theta below.
+        _priors_df_for_units = pd.read_csv(PRIORS_CSV)
+        param_units_dict = dict(zip(
+            _priors_df_for_units['name'], _priors_df_for_units['units']
+        ))
+        del _priors_df_for_units
+
         # Phase 3: local observable evaluation + per-scenario meta.
         # ``evaluate_targets_to_x`` reads each scenario's traj_df and
         # computes every observable's value at its declared index_values,
@@ -853,12 +865,23 @@ def run_inference(cfg: RunConfig) -> dict:
             else:
                 aux_recs = aux_records_per_scen[scen_name]
 
+            # Build per-sim parameter records from the scenario's
+            # (post-survivor-filter) theta. evaluate_calibration_target_over_trajectory
+            # subsets per-target to params declared as observable.species,
+            # so unrelated entries don't pollute the namespace.
+            param_records = [
+                dict(zip(prior_param_names, theta_scen[i]))
+                for i in range(theta_scen.shape[0])
+            ]
+
             x_scen, obs_names_scen, eval_report = evaluate_targets_to_x(
                 cal_targets_per_scen[scen_name],
                 traj_df_scen,
                 batch.species_units,
                 _ureg,
                 auxiliary_records=aux_recs,
+                parameter_records=param_records,
+                parameter_units=param_units_dict,
             )
             print(f"  {scen_name}: theta {theta_scen.shape}, x {x_scen.shape}")
             n_failed_targets = sum(
