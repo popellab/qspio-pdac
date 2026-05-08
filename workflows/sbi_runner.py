@@ -833,12 +833,32 @@ def run_inference(cfg: RunConfig) -> dict:
             sample_index_scen = batch.sample_index
             traj_df_scen = batch.traj_df
 
+            # Failed sims (qsp_sim non-zero exit) emit zero trajectory
+            # rows on the writer side, so traj_df may carry fewer
+            # distinct sample_indices than were reserved. Subset theta,
+            # sample_index, and aux_records to the survivors so
+            # evaluate_targets_to_x's per-sim alignment contract holds.
+            present_indices = sorted({int(s) for s in traj_df_scen['sample_index'].unique()})
+            if len(present_indices) != len(sample_index_scen):
+                pos = {int(s): i for i, s in enumerate(sample_index_scen)}
+                keep = np.array([pos[s] for s in present_indices], dtype=np.int64)
+                n_dropped = len(sample_index_scen) - len(present_indices)
+                print(f"  {scen_name}: dropping {n_dropped} sim(s) with empty trajectory "
+                      f"(qsp_sim failures)")
+                theta_scen = theta_scen[keep]
+                sample_index_scen = sample_index_scen[keep]
+                aux_recs = aux_records_per_scen[scen_name]
+                if aux_recs is not None:
+                    aux_recs = [aux_recs[i] for i in keep]
+            else:
+                aux_recs = aux_records_per_scen[scen_name]
+
             x_scen, obs_names_scen, eval_report = evaluate_targets_to_x(
                 cal_targets_per_scen[scen_name],
                 traj_df_scen,
                 batch.species_units,
                 _ureg,
-                auxiliary_records=aux_records_per_scen[scen_name],
+                auxiliary_records=aux_recs,
             )
             print(f"  {scen_name}: theta {theta_scen.shape}, x {x_scen.shape}")
             n_failed_targets = sum(
@@ -2437,8 +2457,12 @@ def run_inference(cfg: RunConfig) -> dict:
                 # (cell, etc.); use that directly rather than a non-existent
                 # builder.
                 from qsp_hpc.utils.unit_registry import ureg as ureg_traj
+                # NB: import collect_required_trajectory_columns from the
+                # module-level path (above), not from
+                # workflows.calibration_trajectory_pipeline — assigning
+                # the bare name here would mark it function-local and
+                # shadow the step-2 reference (UnboundLocalError).
                 from workflows.calibration_trajectory_pipeline import (
-                    collect_required_trajectory_columns,
                     load_cal_targets_from_dirs,
                     run_calibration_trajectory_pipeline,
                 )
