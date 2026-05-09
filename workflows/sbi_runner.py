@@ -66,6 +66,76 @@ from workflows.cohort_random_effect import (
 )
 
 
+class _JointBlockPrior(torch.distributions.Distribution):
+    """Concatenate two log-space priors along the parameter axis.
+
+    Both blocks must operate in **log θ space** (samples are log values,
+    log_prob expects log values). For QSP that's the existing
+    GaussianCopulaPrior with log-marginals; for aux that's the
+    lognormal-base HierarchicalAuxiliaryPrior's underlying MVN, which
+    is itself a log-space MVN — see ``_aux_log_block_mvn`` below.
+
+    Used to give NPE a single prior over the full ``[θ_qsp, θ_aux]``
+    vector. The prior contributes structure during training (sbi
+    leashes posterior support to it) and is the sampling distribution
+    for diagnostic plots.
+    """
+
+    arg_constraints: dict = {}
+    has_rsample = False
+
+    def __init__(self, blocks):
+        # blocks: list of torch.distributions.Distribution, each with
+        # 1-D event_shape.
+        self._blocks = list(blocks)
+        sizes = [int(b.event_shape[0]) for b in self._blocks]
+        self._sizes = sizes
+        super().__init__(
+            batch_shape=torch.Size(),
+            event_shape=torch.Size([sum(sizes)]),
+            validate_args=False,
+        )
+
+    def sample(self, sample_shape=torch.Size()):
+        if not isinstance(sample_shape, torch.Size):
+            sample_shape = torch.Size(sample_shape)
+        parts = [b.sample(sample_shape) for b in self._blocks]
+        return torch.cat([p.float() for p in parts], dim=-1)
+
+    def log_prob(self, value):
+        offsets = np.cumsum([0] + self._sizes).tolist()
+        lp = None
+        for b, lo, hi in zip(self._blocks, offsets[:-1], offsets[1:]):
+            sub = value[..., lo:hi]
+            sub_lp = b.log_prob(sub.double()).float()
+            lp = sub_lp if lp is None else lp + sub_lp
+        return lp
+
+
+def _aux_log_block_mvn(aux_prior):
+    """Return a torch Distribution over ``log θ_aux`` from a HierarchicalAuxiliaryPrior.
+
+    For lognormal-base aux blocks, the underlying ``_GroupBlock.mvn`` is
+    already a log-space MVN. We expose it as a single block-diagonal
+    MVN over the concatenated log-aux vector so :class:`_JointBlockPrior`
+    can compose it with the QSP log prior without an exp/log round-trip.
+    Validated upstream: every block must be ``transform == "exp"``.
+    """
+    blocks = aux_prior._blocks
+    n = sum(int(b.mvn.event_shape[0]) for b in blocks)
+    mu = torch.zeros(n, dtype=torch.float64)
+    cov = torch.zeros((n, n), dtype=torch.float64)
+    offset = 0
+    for b in blocks:
+        k = int(b.mvn.event_shape[0])
+        mu[offset:offset + k] = b.mvn.loc.to(torch.float64)
+        cov[offset:offset + k, offset:offset + k] = b.mvn.covariance_matrix.to(
+            torch.float64
+        )
+        offset += k
+    return torch.distributions.MultivariateNormal(loc=mu, covariance_matrix=cov)
+
+
 def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
     """Joint reachability: per-sample fraction of targets where the simulated
     observable falls inside the target's empirical 95% CI.
@@ -578,12 +648,30 @@ def run_inference(cfg: RunConfig) -> dict:
         aux_csv_path.parent.mkdir(parents=True, exist_ok=True)
         aux_df.to_csv(aux_csv_path, index=False)
         print(f"  Aux samples CSV: {aux_csv_path} ({len(aux_df)} rows)")
+        # Numpy view of aux draws keyed by sample_index (row i = sim i).
+        # NPE training θ_full[i] = [θ_qsp[i], θ_aux[i]] aligned by sample_index.
+        aux_array = aux_df[aux_member_names].to_numpy(dtype=np.float64)
+        # Validate every aux block is lognormal — Phase B currently
+        # log-transforms the aux block alongside QSP for NPE training, which
+        # is exact for lognormal blocks (block.mvn already lives in log
+        # space) but invalid for normal-base blocks (negative aux values
+        # would break np.log). When a normal-base aux is needed, switch
+        # the joint prior to a mixed-space form below.
+        for _block in aux_prior._blocks:
+            if _block.transform != "exp":
+                raise NotImplementedError(
+                    f"Aux group {_block.group_name!r} has non-lognormal base "
+                    f"({_block.transform}); Phase B joint NPE currently "
+                    "supports lognormal aux only. Either restrict the registry "
+                    "to lognormal groups or extend the JointPrior wrapper."
+                )
     else:
         aux_prior = None
         aux_member_names = []
         aux_records = []
         aux_units_by_name = {}
         aux_csv_path = None
+        aux_array = None
         print(f"  Auxiliary parameters: 0 members (registry empty; no joint composition)")
 
     # ============================================================================
@@ -948,6 +1036,36 @@ def run_inference(cfg: RunConfig) -> dict:
             param_names_full = param_names
             num_params = num_params_full
 
+        # Phase B: append aux block to θ. Aux dimensions are always kept
+        # (no PRCC tier filtering of aux — measurement bridges have no
+        # PRCC ranking in the QSP-trained ranker, and dropping them would
+        # un-do the joint inference). theta_clean rows are aligned to
+        # scenario_meta[*]['sample_index'] = shared_arr after the
+        # cross-scenario alignment block; aux_array rows are indexed
+        # 0..N-1 by sample_index, so slice by shared_arr first then
+        # apply valid_mask_all to match theta_clean.
+        if aux_member_names:
+            shared_arr = scenario_meta[scenario_names[0]]['sample_index']
+            aux_clean = aux_array[shared_arr][valid_mask_all]
+            theta_clean = np.concatenate([theta_clean, aux_clean], axis=1)
+            param_names = list(param_names) + list(aux_member_names)
+            param_names_full = list(param_names_full) + list(aux_member_names)
+            if param_indices is not None:
+                # Aux dims occupy positions [num_params_full_qsp ..
+                # num_params_full_qsp + n_aux) of the full vector. The
+                # subset operation below only filters the QSP block, so
+                # extend param_indices to keep aux positions.
+                _n_qsp_full = num_params_full
+                param_indices = list(param_indices) + list(
+                    range(_n_qsp_full, _n_qsp_full + len(aux_member_names))
+                )
+            num_params = len(param_names)
+            num_params_full = len(param_names_full)
+            print(
+                f"  Joint θ: {num_params} params total "
+                f"({num_params - len(aux_member_names)} QSP + {len(aux_member_names)} aux)"
+            )
+
         # --- 2d. Shared train/test split ---
         # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
         np.random.seed(SPLIT_SEED)
@@ -1282,9 +1400,23 @@ def run_inference(cfg: RunConfig) -> dict:
     print("=" * 80)
 
     if param_indices is not None:
-        prior_normal = prior_log_full.subset(param_indices)
+        # When aux dims were appended, param_indices includes positions
+        # past the QSP block — drop those before subsetting the QSP-only
+        # prior_log_full, then re-attach the aux block as a separate
+        # prior block via _JointBlockPrior below.
+        n_qsp_full = prior_log_full.event_shape[0]
+        qsp_indices = [i for i in param_indices if i < n_qsp_full]
+        prior_qsp = prior_log_full.subset(qsp_indices)
     else:
-        prior_normal = prior_log_full
+        prior_qsp = prior_log_full
+
+    if aux_member_names:
+        # Aux samples in log space (block-diagonal MVN). Compose with QSP
+        # log prior so the SBI prior matches theta_train = log([qsp ⊕ aux]).
+        aux_log_mvn = _aux_log_block_mvn(aux_prior)
+        prior_normal = _JointBlockPrior([prior_qsp, aux_log_mvn])
+    else:
+        prior_normal = prior_qsp
     prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
     print(f"  Prior: {prior_normal.event_shape[0]}D (log-Normal space)")
 
@@ -1663,6 +1795,22 @@ def run_inference(cfg: RunConfig) -> dict:
         rng = np.random.default_rng(SEED)
         idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
         theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
+
+        # Phase B: aux dimensions in the posterior would need to be threaded
+        # back into a *new* aux_samples_csv for the PPC submission so the
+        # derive worker re-evaluates observable.code with the posterior
+        # aux draws. That plumbing isn't built yet — the current PPC path
+        # was authored for QSP-only posteriors. Refuse rather than silently
+        # use prior aux draws, which would mislabel the PPC.
+        if aux_member_names:
+            raise NotImplementedError(
+                "Posterior predictive checks with auxiliary parameters in "
+                "the posterior are not yet supported. The PPC path needs "
+                "to upload a fresh aux_samples_csv keyed on posterior aux "
+                "draws (mirroring the prior-side aux upload in MSR) and "
+                "wire it into simulate_with_parameters. Either disable PPC "
+                "(--no-posterior-predictive) or remove the aux yamls."
+            )
 
         # Convert from log-space to original parameter space for simulation
         # If using tier subset, embed posterior draws back into full param space
