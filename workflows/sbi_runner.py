@@ -54,6 +54,7 @@ from qsp_inference.inference.data_processing import add_observation_noise
 from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
+    HierarchicalAuxiliaryPrior,
     discover_auxiliary_members,
     load_auxiliary_config,
 )
@@ -539,46 +540,50 @@ def run_inference(cfg: RunConfig) -> dict:
         _aux_roots.append(Path(_d))
     aux_registry = discover_auxiliary_members(_aux_roots, aux_config)
     if not aux_registry.is_empty:
-        # The prior side composes cleanly (HierarchicalAuxiliaryPrior +
-        # qsp prior are independent block distributions) but threading the
-        # per-sim auxiliary draws into the test-statistic computation
-        # requires re-evaluating observable.code from saved trajectories
-        # (signature compute_observable(time, species_dict, constants,
-        # ureg) — auxiliary records merge into ``constants``). The HPC
-        # derive_test_stats_worker currently uses the 3-arg
-        # compute_test_statistic(time, species_dict, ureg) signature with
-        # constants baked into the wrapper code, so it has no place to
-        # accept per-sim aux draws. Until the trajectory-based eval path
-        # is wired into the SBI training data pipeline (saved evolve
-        # trajectories → evaluate_calibration_target_over_trajectory(
-        # ..., auxiliary_records=...) → x_train), refuse to run with
-        # auxiliary parameters declared on cal targets — a silent run
-        # would sample aux columns that don't influence x, leaving them
-        # unidentified.
+        # Build the hierarchical aux prior, draw one record per sample_index
+        # (deterministic on cache_sampling_seed so reruns produce identical
+        # aux draws — matches the trajectory pool's sample_index alignment),
+        # and write a sidecar CSV that the MSR uploads to HPC. The derive
+        # worker joins the CSV into species_dict per sim before evaluating
+        # each cal target's observable.code; aux is purely a derive-stage
+        # concern and the trajectory pool stays aux-independent.
+        aux_prior = HierarchicalAuxiliaryPrior(aux_registry)
+        aux_member_names = list(aux_prior.param_names)
         n_groups = len(aux_registry.group_names)
-        n_members = len(aux_registry.member_names)
-        member_lines = []
+        n_members = len(aux_member_names)
+        print(
+            f"  Auxiliary parameters: {n_members} member(s) across {n_groups} group(s)"
+        )
         for _g in aux_registry.group_names:
             for _m in aux_registry.members_in(_g):
-                ref = _m.references[0] if _m.references else "(no ref)"
-                member_lines.append(f"      - {_m.name} (group={_m.group}, units={_m.units}) — first ref: {ref}")
-        member_summary = "\n".join(member_lines)
-        raise NotImplementedError(
-            "Auxiliary parameter members were discovered on calibration targets, "
-            "but the SBI training data path does not yet recompute observables "
-            "from saved trajectories with auxiliary draws merged into the "
-            "constants dict. The prior side composes cleanly via "
-            "HierarchicalAuxiliaryPrior(aux_registry); the missing piece is the "
-            "post-simulation observable-evaluation step that consumes "
-            "evaluate_calibration_target_over_trajectory(..., auxiliary_records=...)\n"
-            f"\n  Discovered {n_members} member(s) across {n_groups} group(s):\n"
-            f"{member_summary}\n"
-            "\n  To unblock: either (a) finish the trajectory-based observable "
-            "eval thread in sbi_runner so x_train is recomputed locally with "
-            "auxiliary draws, or (b) remove the auxiliary_parameters block from "
-            "the listed cal targets to revert to fixed-constants observables."
+                print(f"      - {_m.name} (group={_m.group}, units={_m.units})")
+
+        aux_records = aux_prior.sample_as_records(
+            NUM_TOTAL_SIMULATIONS, seed=CACHE_SAMPLING_SEED
         )
+        aux_units_by_name = {m.name: m.units for g in aux_registry.group_names
+                             for m in aux_registry.members_in(g)}
+        aux_df = pd.DataFrame(
+            {
+                'sample_index': np.arange(NUM_TOTAL_SIMULATIONS, dtype=np.int64),
+                **{
+                    name: np.array([rec[name] for rec in aux_records], dtype=np.float64)
+                    for name in aux_member_names
+                },
+            }
+        )
+        aux_csv_path = Path('cache') / (
+            f'aux_samples_n{NUM_TOTAL_SIMULATIONS}_s{CACHE_SAMPLING_SEED}.csv'
+        )
+        aux_csv_path.parent.mkdir(parents=True, exist_ok=True)
+        aux_df.to_csv(aux_csv_path, index=False)
+        print(f"  Aux samples CSV: {aux_csv_path} ({len(aux_df)} rows)")
     else:
+        aux_prior = None
+        aux_member_names = []
+        aux_records = []
+        aux_units_by_name = {}
+        aux_csv_path = None
         print(f"  Auxiliary parameters: 0 members (registry empty; no joint composition)")
 
     # ============================================================================
@@ -725,6 +730,8 @@ def run_inference(cfg: RunConfig) -> dict:
         # skip_setup=True after the first. CppSimulator's existing 3-tier
         # cache + top-up logic stays intact per scenario.
         msr = MultiScenarioRunner(sims)
+        if aux_csv_path is not None:
+            msr.attach_auxiliary_samples(aux_csv_path, aux_units_by_name)
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
         run_results = {name: (r.theta, r.x) for name, r in msr_results.items()}
 
