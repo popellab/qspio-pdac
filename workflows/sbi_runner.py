@@ -1764,19 +1764,28 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
 
         # Prior vs posterior marginals (top N by R²)
-        print(f"\n  Plotting posterior vs prior marginals (top {N_PLOT_PARAMS} params by R²)...")
-        fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
-            post_samples_dict,
-            priors_csv=PRIORS_CSV,
-            param_names=param_names,
-            n_prior_samples=5000,
-            log_transform=True,
-            figsize=(20, 16),
-            param_indices=plot_indices,
-        )
-        fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
-        plt.close(fig_vs_prior)
-        print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
+        # The helper reads prior marginals from PRIORS_CSV (QSP only) — aux
+        # names aren't in the CSV, so we restrict plot_indices to QSP
+        # positions for this particular plot. Aux posteriors can be read
+        # from posterior_samples.csv directly.
+        n_qsp = len(param_names) - len(aux_member_names)
+        plot_indices_qsp = [i for i in plot_indices if i < n_qsp]
+        if not plot_indices_qsp:
+            print("\n  Skipping posterior-vs-prior plot (top-R² selection contains only aux dims)")
+        else:
+            print(f"\n  Plotting posterior vs prior marginals (top {len(plot_indices_qsp)} QSP params by R²)...")
+            fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
+                post_samples_dict,
+                priors_csv=PRIORS_CSV,
+                param_names=param_names,
+                n_prior_samples=5000,
+                log_transform=True,
+                figsize=(20, 16),
+                param_indices=plot_indices_qsp,
+            )
+            fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
+            plt.close(fig_vs_prior)
+            print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
 
     # ============================================================================
     # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
