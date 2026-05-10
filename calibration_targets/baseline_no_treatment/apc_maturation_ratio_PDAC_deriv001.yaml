@@ -11,15 +11,16 @@ key_study_limitations:
 - DC-LAMP does not distinguish cDC1 from cDC2 subtypes.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         mcdc1 = species_dict['V_T.mcDC1']
         mcdc2 = species_dict['V_T.mcDC2']
         cdc1 = species_dict['V_T.cDC1']
         cdc2 = species_dict['V_T.cDC2']
         mature = mcdc1 + mcdc2
         total = cdc1 + cdc2 + mcdc1 + mcdc2
-        ratio = (mature / total).to('dimensionless')
+        ratio = (mature / total)
         return ratio
+
   units: dimensionless
   species:
   - V_T.mcDC1
@@ -27,7 +28,6 @@ observable:
   - V_T.cDC1
   - V_T.cDC2
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     DC-LAMP+ / total DC maps to (mcDC1 + mcDC2) / (cDC1 + cDC2 + mcDC1 + mcDC2). Tumor area cancels.

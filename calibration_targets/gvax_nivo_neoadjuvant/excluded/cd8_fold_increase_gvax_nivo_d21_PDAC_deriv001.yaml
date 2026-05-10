@@ -24,7 +24,7 @@ key_study_limitations:
   The article does not provide exact dosing (mg/kg) and scheduling details for GVAX and nivolumab within this specific arm, relying instead on reference to the clinical trial (NCT02451982). As a result, the pharmacokinetic exposure underlying the observed fold-change is not fully specified within this source and must be approximated from external protocol information if needed for mechanistic PK/PD modeling.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute fold-change in intratumoral CD8+ T cell count relative to baseline.
 
         The observable is defined as CD8_T(t) / CD8_T(t0), where CD8_T is the
@@ -44,12 +44,12 @@ observable:
         effective_baseline = baseline + eps
 
         fold_change = cd8 / effective_baseline
-        return fold_change.to('dimensionless')
+        return fold_change
+
   units: dimensionless
   species:
   - V_T.CD8
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     The paper quantifies CD8+ T cell "density" in non-LA tumor areas as the percentage of all nucleated cells within multiplex IHC regions of interest (ROIs). For the QSP model, we map this to the fold-change in the absolute number of CD8+ T cells in the primary tumor compartment (V_T.CD8) relative to the baseline value prior to treatment. Because both the experimental quantity and the model quantity are proportional to the underlying CD8+ T cell density in the tumor (up to a constant factor that cancels in the ratio), using CD8(t)/CD8(t0) provides a consistent dimensionless fold-change observable that reflects treatment-induced changes in intratumoral CD8+ T cell infiltration.

@@ -33,23 +33,23 @@ key_study_limitations:
   minor counting discrepancies.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         treg = species_dict['V_T.Treg']
         th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
         total_cd4 = treg + th + th_exh
-        frac_array = np.where(total_cd4.magnitude > 0.0,
-                              (treg / total_cd4).magnitude,
+        frac_array = np.where(total_cd4 > 0.0,
+                              (treg / total_cd4),
                               0.0)
-        return frac_array * ureg.dimensionless
+        return frac_array
+
   units: dimensionless
   species:
   - V_T.Treg
   - V_T.Th
   - V_T.Th_exh
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Hiraoka et al. measured FOXP3+ fraction of CD4+ T cells by IHC.

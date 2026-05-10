@@ -26,7 +26,7 @@ key_study_limitations:
   The analysis does not explicitly segregate CAFs originating from tumor core versus invasive front or peritumoral stroma, so spatial heterogeneity in apCAF distribution is not captured.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         apcaf = species_dict['V_T.apCAF']  # cells
         icaf = species_dict['V_T.iCAF']    # cells
@@ -34,21 +34,21 @@ observable:
 
         total_caf = apcaf + icaf + mycaf
         # Avoid division by zero: if total CAF count is zero, define fraction as zero
-        zero_mask = total_caf.magnitude == 0
+        zero_mask = total_caf == 0
         frac = apcaf / total_caf
         if np.any(zero_mask):
-            frac = frac.magnitude
+            frac = frac
             frac[zero_mask] = 0.0
-            frac = frac * ureg('dimensionless')
+            frac = frac
 
-        return frac.to('dimensionless')
+        return frac
+
   units: dimensionless
   species:
   - V_T.apCAF
   - V_T.iCAF
   - V_T.myCAF
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     The observable is defined as the fraction of antigen-presenting CAFs (apCAFs) among all CAFs in the primary PDAC tumor. In the model, V_T.apCAF represents apCAFs, whereas V_T.iCAF and V_T.myCAF represent inflammatory CAFs and myofibroblastic CAFs, respectively. The experimental measurement is the proportion of CAFs co-expressing HLA-DRA and CD74 (apCAF marker genes) among all COL1A1+ CAFs in single-cell RNA-seq data from resected human PDAC tumors. Therefore, the model observable computes V_T.apCAF / (V_T.apCAF + V_T.iCAF + V_T.myCAF), which directly mirrors the experimentally measured proportion of apCAFs among all CAFs.

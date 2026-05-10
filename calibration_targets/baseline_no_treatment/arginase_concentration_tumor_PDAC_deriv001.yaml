@@ -49,11 +49,15 @@ key_study_limitations:
 - Only group-level mean and SEM were extracted; individual patient serum ARG1 values
   were not available from the supplied digitization.
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    arg1_tumor\
-    \ = species_dict['V_T.ArgI'].to('nanomolar')\n    f_serum_to_tumor = constants['f_serum_to_tumor_ArgI'].to('dimensionless')\n\
-    \    mw_arg1 = constants['arg1_molecular_weight']\n    predicted_serum_molar =\
-    \ arg1_tumor * f_serum_to_tumor\n    predicted_serum_mass = predicted_serum_molar\
-    \ * mw_arg1\n    return predicted_serum_mass.to('nanogram / milliliter')\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        arg1_tumor = species_dict['V_T.ArgI']
+        f_serum_to_tumor = constants['f_serum_to_tumor_ArgI']
+        mw_arg1 = constants['arg1_molecular_weight']
+        predicted_serum_molar = arg1_tumor * f_serum_to_tumor
+        predicted_serum_mass = predicted_serum_molar * mw_arg1
+        return (predicted_serum_mass) * 0.001
+
   units: nanogram / milliliter
   species:
   - V_T.ArgI

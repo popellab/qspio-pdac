@@ -21,59 +21,76 @@ key_study_limitations:
 - "Death/censoring (V_T.C1 \u2265 1e11) returns NaN; the cal target is only evaluated on surviving simulations,\
   \ biasing toward slow-growing subsets."
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    import math\n    from typing\
-    \ import Mapping\n\n    import numpy as np\n    import pint\n\n    N_C_LETHAL_DEFAULT = 100000000000.0\n\
-    \    PROGRESSION_INCREASE_DEFAULT = 0.2\n    RESPONSE_DECREASE_DEFAULT = 0.3\n    CR_DIAMETER_CM_DEFAULT\
-    \ = 0.1\n\n    def _get_magnitude(qty: pint.Quantity, target_unit: str) -> np.ndarray:\n        \"\
-    \"\"Convert ``qty`` to ``target_unit`` and return the bare numpy array.\"\"\"\n        return np.asarray(qty.to(target_unit).magnitude,\
-    \ dtype=float)\n\n    def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:\n       \
-    \ \"\"\"Diameter (cm) of a sphere with volume ``tumor_volume_uL`` (microliters).\n\n        1 \xB5\
-    L = 1e-3 cm\xB3, so diameter = 2\xB7(3\xB7V\xB71e-3 / 4\u03C0)^(1/3). Clamped at 0 for\n        numerical\
-    \ safety on non-positive volumes.\n        \"\"\"\n        v_cm3 = np.clip(tumor_volume_uL, 0.0, None)\
-    \ * 1e-3\n        return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))\n\n    def _compartment_volume_uL(\n\
-    \        species_dict: Mapping[str, pint.Quantity],\n        ureg: pint.UnitRegistry,\n    ) -> np.ndarray\
-    \ | None:\n        \"\"\"Return V_T volume (\xB5L) from species_dict if available, else ``None``.\n\
-    \n        QSP-IO model exposes the tumor compartment volume as ``\"V_T\"``. When the\n        compartment\
-    \ volume is not in the species dict (some scenarios expose only\n        species concentrations),\
-    \ the caller must fall back to cell-count-based\n        metrics.\n        \"\"\"\n        vol = species_dict.get(\"\
-    V_T\")\n        if vol is None:\n            return None\n        return _get_magnitude(vol, \"microliter\"\
-    )\n\n    def _diameter_from_species(\n        species_dict: Mapping[str, pint.Quantity],\n       \
-    \ ureg: pint.UnitRegistry,\n        cells_per_cm3: float = 1.0e9,\n    ) -> np.ndarray:\n        \"\
-    \"\"Derive tumor diameter (cm) from ``V_T`` or fall back to ``V_T.C1``.\n\n        Prefer the true\
-    \ tumor-compartment volume when exposed. Fall back to a\n        cell-count-based estimate assuming\
-    \ ``cells_per_cm3`` cell density \u2014 used\n        only for scenarios that don't include V_T as\
-    \ a species.\n        \"\"\"\n        v_uL = _compartment_volume_uL(species_dict, ureg)\n        if\
-    \ v_uL is not None:\n            return _tumor_diameter_cm(v_uL)\n        c1 = _get_magnitude(species_dict[\"\
-    V_T.C1\"], \"cell\")\n        v_cm3 = np.clip(c1, 0.0, None) / cells_per_cm3\n        return 2.0 *\
-    \ np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))\n\n    def _interp_at(\n        time_days: np.ndarray,\n\
-    \        values: np.ndarray,\n        landmark_days: float,\n    ) -> float:\n        \"\"\"Linear-interpolate\
-    \ ``values`` at ``landmark_days``.\n\n        Returns ``nan`` when the landmark exceeds the simulated\
-    \ time range (the\n        caller decides how to treat that \u2014 typically NaN endpoint).\n    \
-    \    \"\"\"\n        if time_days.size == 0:\n            return float(\"nan\")\n        if landmark_days\
-    \ < time_days[0] or landmark_days > time_days[-1]:\n            return float(\"nan\")\n        return\
-    \ float(np.interp(landmark_days, time_days, values))\n\n    def tumor_diameter_at_day(\n        time:\
-    \ pint.Quantity,\n        species_dict: Mapping[str, pint.Quantity],\n        ureg: pint.UnitRegistry,\n\
-    \        *,\n        landmark_days: float,\n        n_c_lethal: float = N_C_LETHAL_DEFAULT,\n    )\
-    \ -> pint.Quantity:\n        \"\"\"Tumor diameter (cm) at ``landmark_days``, linearly interpolated.\n\
-    \n        Returns NaN when the patient is already dead at ``landmark_days`` \u2014\n        ``V_T.C1``\
-    \ crossed ``n_c_lethal`` at any t \u2264 ``landmark_days``. Diameter\n        values past death are\
-    \ mathematically valid simulator outputs but\n        biologically meaningless (no one is measuring\
-    \ the tumor of a dead\n        patient), and letting them through inflates posterior-predictive CI95\n\
-    \        tails to anatomically impossible values (e.g. 50+ cm). The uncensored\n        trajectory\
-    \ is still available on the raw simulator output if a caller\n        needs it.\n        \"\"\"\n\
-    \        t = _get_magnitude(time, \"day\")\n        diameter = _diameter_from_species(species_dict,\
-    \ ureg)\n        if t.size == 0 or landmark_days > float(t[-1]):\n            value = float(\"nan\"\
-    )\n        else:\n            c1 = _get_magnitude(species_dict[\"V_T.C1\"], \"cell\")\n          \
-    \  mask = t <= landmark_days\n            dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)\n\
-    \            value = float(\"nan\") if dead_before else _interp_at(t, diameter, landmark_days)\n \
-    \       return np.full_like(t, value) * ureg.centimeter\n\n    return tumor_diameter_at_day(time,\
-    \ species_dict, ureg, landmark_days=730.0, n_c_lethal=100000000000.0)\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        import math
+        from typing import Mapping
+
+        import numpy as np
+
+        N_C_LETHAL_DEFAULT = 100000000000.0
+        PROGRESSION_INCREASE_DEFAULT = 0.2
+        RESPONSE_DECREASE_DEFAULT = 0.3
+        CR_DIAMETER_CM_DEFAULT = 0.1
+
+        def _as_float_array(value) -> np.ndarray:
+            """Coerce a raw-float scalar / array into a 1-D numpy array."""
+            return np.asarray(value, dtype=float)
+
+        def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:
+            v_cm3 = np.clip(tumor_volume_uL, 0.0, None) * 1e-3
+            return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
+
+        def _compartment_volume_uL(species_dict: Mapping[str, np.ndarray]) -> np.ndarray | None:
+            # V_T canonical unit is milliliter; convert to microliter (×1000).
+            vol = species_dict.get("V_T")
+            if vol is None:
+                return None
+            return _as_float_array(vol) * 1000.0
+
+        def _diameter_from_species(
+            species_dict: Mapping[str, np.ndarray],
+            cells_per_cm3: float = 1.0e9,
+        ) -> np.ndarray:
+            v_uL = _compartment_volume_uL(species_dict)
+            if v_uL is not None:
+                return _tumor_diameter_cm(v_uL)
+            c1 = _as_float_array(species_dict["V_T.C1"])
+            v_cm3 = np.clip(c1, 0.0, None) / cells_per_cm3
+            return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
+
+        def _interp_at(time_days: np.ndarray, values: np.ndarray, landmark_days: float) -> float:
+            if time_days.size == 0:
+                return float("nan")
+            if landmark_days < time_days[0] or landmark_days > time_days[-1]:
+                return float("nan")
+            return float(np.interp(landmark_days, time_days, values))
+
+        def tumor_diameter_at_day(
+            time,
+            species_dict,
+            *,
+            landmark_days: float,
+            n_c_lethal: float = N_C_LETHAL_DEFAULT,
+        ) -> np.ndarray:
+            t = _as_float_array(time)
+            diameter = _diameter_from_species(species_dict)
+            if t.size == 0 or landmark_days > float(t[-1]):
+                value = float("nan")
+            else:
+                c1 = _as_float_array(species_dict["V_T.C1"])
+                mask = t <= landmark_days
+                dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)
+                value = float("nan") if dead_before else _interp_at(t, diameter, landmark_days)
+            return np.full_like(t, value)
+
+        return tumor_diameter_at_day(time, species_dict, landmark_days=730.0, n_c_lethal=100000000000.0)
+
   units: centimeter
   species:
   - V_T.C1
   - V_T
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: 'Identical to the prediction-only target tumor_diameter_day_730; the code is reused
     verbatim. Conversion adds the empirical_data block and epistemic_basis: mechanistic so the observable

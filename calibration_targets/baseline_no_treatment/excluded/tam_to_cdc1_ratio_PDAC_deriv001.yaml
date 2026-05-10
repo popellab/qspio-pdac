@@ -30,7 +30,7 @@ key_study_limitations:
   The data are semi-quantitative percentages of immune infiltrate (fractions of total immune cells), not absolute densities (cells/mm²). While the use of a ratio cancels tissue area and stromal content, any systematic bias in immune-cell counting across cases could still affect the inferred ratio.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """
         Observable: ratio of tumor-associated macrophages to cross-presenting DCs
         in the primary PDAC tumor compartment.
@@ -48,8 +48,9 @@ observable:
         tam_total = mac_m1 + mac_m2
         cdc1_total = cdc1_immature + cdc1_mature
 
-        ratio = (tam_total / cdc1_total).to('dimensionless')
+        ratio = (tam_total / cdc1_total)
         return ratio
+
   units: dimensionless
   species:
   - V_T.Mac_M1
@@ -57,7 +58,6 @@ observable:
   - V_T.cDC1
   - V_T.mcDC1
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     Breaza et al. performed an immunohistochemical evaluation of the tumor immune microenvironment in resected human PDAC (n = 56), classifying tumors into three immunotypes (A hot, B intermediate, C cold). They quantified the composition of the inflammatory infiltrate as percentages of total immune cells for each major subset. In the hot immunotype A (39% of cases, n = 22), they report that the remaining immune infiltrate beyond B and T cells is composed of 20% CD68+ macrophages and 10% mast cells, with a further 5% dendritic cells (described as CD117- and CD1a-marked progenitor dendritic cells). Taken together, this yields approximately 20% CD68+ TAMs and 5% dendritic cells in the hot subtype.

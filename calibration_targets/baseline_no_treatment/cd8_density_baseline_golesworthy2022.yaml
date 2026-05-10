@@ -44,7 +44,7 @@ key_study_limitations:
   consistent with PDAC clinical norms in the QPCS/PanCuRx programs.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent CD8 density via V_T-based 3D->2D projection.
 
         Identical to cd8_density_baseline_PDAC_deriv001 (Jansen 2021): sums effector
@@ -57,7 +57,8 @@ observable:
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']
         density = (cd8_eff + cd8_exh) / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return (density) * 1e-06
+
   units: cell / millimeter**2
   species:
   - V_T.CD8
@@ -84,7 +85,6 @@ observable:
     reference_db_name: t_cell_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     CD8 multiplex IF detects all CD8+ T cells regardless of functional or exhaustion state.

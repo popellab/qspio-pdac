@@ -20,7 +20,7 @@ key_study_limitations:
   CD1c (BDCA-1) can also label monocyte-derived DCs (moDCs) which are abundant in PDAC. The CLEC10A co-staining helps but may not fully exclude moDCs, potentially inflating the measured cDC2 density relative to bona fide conventional cDC2s.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent cDC2 density via V_T-based 3D->2D projection.
 
         Returns total (immature + mature) cDC2 cells per mm^2 of section through
@@ -33,7 +33,8 @@ observable:
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = (cdc2_imm + cdc2_mat) / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return density
+
   units: cell / millimeter**2
   species:
   - V_T.cDC2
@@ -59,7 +60,6 @@ observable:
     reference_db_name: dendritic_cell_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     cDC2 density = (V_T.cDC2 + V_T.mcDC2) / V_T * thickness, projecting 3D

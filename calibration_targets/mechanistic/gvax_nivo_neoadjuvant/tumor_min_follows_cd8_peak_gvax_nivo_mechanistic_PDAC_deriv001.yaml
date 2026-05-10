@@ -64,29 +64,29 @@ key_study_limitations:
   human PDAC immunotherapy trial.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
-        t = time.to('day').magnitude
-        c1 = species_dict['V_T.C1'].to('cell').magnitude
-        cd8 = (species_dict['V_T.CD8'].to('cell').magnitude
-               + species_dict['V_T.CD8_exh'].to('cell').magnitude)
+        t = time
+        c1 = species_dict['V_T.C1']
+        cd8 = (species_dict['V_T.CD8']
+               + species_dict['V_T.CD8_exh'])
         if t.size == 0 or c1.size != t.size or cd8.size != t.size:
-            return np.full_like(t, np.nan, dtype=float) * ureg.day
+            return np.full_like(t, np.nan, dtype=float)
         mask = t >= 7.0
         if not np.any(mask) or not np.all(np.isfinite(c1[mask])) or not np.all(np.isfinite(cd8[mask])):
-            return np.full_like(t, np.nan, dtype=float) * ureg.day
+            return np.full_like(t, np.nan, dtype=float)
         t_post = t[mask]
         t_min_c1 = float(t_post[int(np.argmin(c1[mask]))])
         t_peak_cd8 = float(t_post[int(np.argmax(cd8[mask]))])
         delta = t_min_c1 - t_peak_cd8
-        return np.full_like(t, delta, dtype=float) * ureg.day
+        return np.full_like(t, delta, dtype=float)
+
   units: day
   species:
   - V_T.C1
   - V_T.CD8
   - V_T.CD8_exh
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     argmin_t(V_T.C1) - argmax_t(V_T.CD8 + V_T.CD8_exh) over the

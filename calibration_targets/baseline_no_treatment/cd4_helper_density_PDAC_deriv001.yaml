@@ -17,7 +17,7 @@ key_study_limitations:
   Alternative model structures with a Th0 pool would include it.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent CD4 helper density via V_T-based 3D->2D projection."""
         th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
@@ -25,7 +25,8 @@ observable:
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = (th + th_exh) / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return (density) * 1e-06
+
   units: cell / millimeter**2
   species:
   - V_T.Th
@@ -51,7 +52,6 @@ observable:
     reference_db_name: t_cell_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     Sum of functional Th subtypes (Th1+Th2+Th17, excluding Th0 bystanders) projected

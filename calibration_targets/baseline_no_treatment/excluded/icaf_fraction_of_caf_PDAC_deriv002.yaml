@@ -29,17 +29,17 @@ key_study_limitations:
   Single mouse model (KPC); other PDAC GEMMs may show different CAF proportions.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         icaf = species_dict['V_T.iCAF']
         total_caf = species_dict['V_T.iCAF'] + species_dict['V_T.myCAF'] + species_dict['V_T.apCAF']
-        return (icaf / total_caf).to('dimensionless')
+        return (icaf / total_caf)
+
   units: dimensionless
   species:
   - V_T.iCAF
   - V_T.myCAF
   - V_T.apCAF
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Elyada et al. measured iCAF fraction of PDPN+ CAFs by flow cytometry. In the

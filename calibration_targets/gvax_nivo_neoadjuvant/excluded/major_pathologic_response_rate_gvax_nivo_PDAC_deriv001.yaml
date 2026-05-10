@@ -22,7 +22,7 @@ key_study_limitations:
   Pathologic assessment of residual viable tumor percentage is subject to inter-observer variability and potential sampling bias within the resected specimen; these sources of measurement error are not explicitly modeled in the current calibration target.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute per-patient residual viable tumor fraction over time.
 
         Major pathologic response (MPR) is defined as <10% residual viable tumor
@@ -33,13 +33,13 @@ observable:
         tumor = species_dict['V_T.C1']  # viable cancer cells over time
         baseline = tumor[0]
         # Fraction of baseline viable tumor remaining at each time point
-        fraction = (tumor / baseline).to('dimensionless')
+        fraction = (tumor / baseline)
         return fraction
+
   units: dimensionless
   species:
   - V_T.C1
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Clinical major pathologic response (MPR) after neoadjuvant therapy is defined as <10% residual viable tumor in the resected primary PDAC specimen. In the QSP model, we map this to the fraction of viable cancer cells remaining in the primary tumor compartment (V_T.C1) at the time of surgical resection relative to the baseline viable tumor burden before neoadjuvant therapy.

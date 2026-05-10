@@ -20,31 +20,31 @@ key_study_limitations:
   The study does not stratify VDTs by resectability status or detailed clinical stage, limiting direct stage-specific calibration.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         # Compute a single overall tumor volume doubling time from the
         # first and last simulation timepoints, matching the clinical
         # method of fitting exponential growth between two CT scans.
-        t = time.to('day').magnitude
-        tumor_cells = species_dict['V_T.C1'].to('cell').magnitude
+        t = time
+        tumor_cells = species_dict['V_T.C1']
         n = len(t)
         if n < 2 or tumor_cells[0] <= 0 or tumor_cells[-1] <= 0:
-            return np.full_like(t, np.nan) * ureg.day
+            return np.full_like(t, np.nan)
         dt = t[-1] - t[0]
         if dt <= 0:
-            return np.full_like(t, np.nan) * ureg.day
+            return np.full_like(t, np.nan)
         r = (np.log(tumor_cells[-1]) - np.log(tumor_cells[0])) / dt
         if r <= 0:
             # Tumor shrank or was static; VDT undefined for negative growth
-            return np.full_like(t, np.nan) * ureg.day
+            return np.full_like(t, np.nan)
         vdt = np.log(2.0) / r
         # Broadcast scalar VDT over the time vector for consistent interface
-        return np.full_like(t, vdt) * ureg.day
+        return np.full_like(t, vdt)
+
   units: day
   species:
   - V_T.C1
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     Clinical tumor volume doubling time from CT is computed by fitting exponential growth between two imaging timepoints: VDT = ln(2) / [(ln V2 - ln V1) / (t2 - t1)]. In the model, V_T.C1 (number of cancer cells in the tumor) is proportional to tumor volume under approximately constant cellularity. The observable computes a single overall VDT from the first and last simulation timepoints over the 90-day clinical_progression scenario (untreated post-diagnosis growth), matching the clinical measurement method. A 1-day baseline snapshot is insufficient because transient immune dynamics dominate the short-term growth rate. The scalar VDT is broadcast over the time vector for interface consistency.

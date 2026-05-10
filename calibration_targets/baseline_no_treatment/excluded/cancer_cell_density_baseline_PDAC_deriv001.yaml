@@ -13,7 +13,7 @@ key_study_limitations:
   PanCK may also stain non-malignant ductal epithelial cells entrapped in the tumor.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute cancer cell density (cells/mm^2) using the model's own V_T.
 
         Uses V_T directly as the total tumor volume rather than reconstructing
@@ -28,10 +28,11 @@ observable:
         area_per_cell = constants['pdac_cancer_cell_cross_section']
 
         cancer_vol = C1 * vol_cancer
-        cellularity = (cancer_vol / V_T).to('dimensionless')
+        cellularity = (cancer_vol / V_T)
 
         density = cellularity / area_per_cell
-        return density.to('cell/mm**2')
+        return density
+
   units: cell / millimeter**2
   species:
   - V_T.C1
@@ -56,7 +57,6 @@ observable:
     reference_db_names:
     - pdac_cancer_cell_diameter
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     PanCK+ density maps to C1 / tumor_area. Uses the model's V_T directly as

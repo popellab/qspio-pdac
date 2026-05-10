@@ -40,15 +40,24 @@ key_study_limitations:
 
   '
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    \"\"\"Fold change in CD8+GZMB+ effector T cell density in V_T relative to pre-treatment baseline.\n\n    CD8+GZMB+ T cells are\
-    \ the cytotoxic effector subset expressing granzyme B. We map these\n    to V_T.CD8 (the non-exhausted, effector-competent pool) in the QSP model, since V_T.CD8_exh\n    represents functionally impaired\
-    \ exhausted cells that in the model are assumed to be\n    GZMB-low/negative. The fold change is computed relative to t=0 (diagnosis/pre-treatment).\n    \"\"\"\n    cd8_eff = species_dict['V_T.CD8']\n\
-    \    baseline = cd8_eff[0]\n    fold_change = (cd8_eff / baseline).to('dimensionless')\n    return fold_change\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        """Fold change in CD8+GZMB+ effector T cell density in V_T relative to pre-treatment baseline.
+
+        CD8+GZMB+ T cells are the cytotoxic effector subset expressing granzyme B. We map these
+        to V_T.CD8 (the non-exhausted, effector-competent pool) in the QSP model, since V_T.CD8_exh
+        represents functionally impaired exhausted cells that in the model are assumed to be
+        GZMB-low/negative. The fold change is computed relative to t=0 (diagnosis/pre-treatment).
+        """
+        cd8_eff = species_dict['V_T.CD8']
+        baseline = cd8_eff[0]
+        fold_change = (cd8_eff / baseline)
+        return fold_change
+
   units: dimensionless
   species:
   - V_T.CD8
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: 'CD8+GZMB+ T cells (cytotoxic-effector subset expressing granzyme B) maps to V_T.CD8 (the non-exhausted, effector-competent CD8 pool in the QSP model). V_T.CD8_exh represents the exhausted
     pool that is assumed GZMB-low/negative in the model abstraction. Computing the fold change at t=21d relative to t=0 targets treatment-induced effector reinvigoration and expansion under anti-PD-1 blockade.

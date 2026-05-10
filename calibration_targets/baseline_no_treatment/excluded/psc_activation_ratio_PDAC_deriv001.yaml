@@ -26,7 +26,7 @@ key_study_limitations:
   The experimental denominator includes non-fibroblast stromal cells (immune infiltrates, endothelial cells) in addition to fibroblasts/PSCs. This dilutes the measured α-SMA fraction relative to a pure fibroblast activation ratio, but the bias is modest because fibroblasts dominate PDAC periductal stroma.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         iCAF = species_dict['V_T.iCAF']
         myCAF = species_dict['V_T.myCAF']
@@ -39,14 +39,15 @@ observable:
         total_fibroblasts = iCAF + myCAF + apCAF + qPSC
 
         # Avoid division by zero
-        zero_mask = total_fibroblasts.magnitude == 0
+        zero_mask = total_fibroblasts == 0
         ratio = myCAF / total_fibroblasts
         if np.any(zero_mask):
-            ratio_mag = ratio.magnitude.copy()
+            ratio_mag = ratio.copy()
             ratio_mag[zero_mask] = 0.0
-            ratio = ratio_mag * ureg('dimensionless')
+            ratio = ratio_mag
 
-        return ratio.to('dimensionless')
+        return ratio
+
   units: dimensionless
   species:
   - V_T.iCAF
@@ -54,7 +55,6 @@ observable:
   - V_T.apCAF
   - V_T.qPSC
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Drifka et al. quantify α-SMA positivity as DAB/(DAB+hematoxylin) pixels in periductal stromal ROIs. The denominator captures stained cellular area (acellular ECM is excluded from both channels), and the stromal ROI is dominated by fibroblasts/PSCs. α-SMA (ACTA2) is the defining marker of myCAFs; iCAFs are FAP+/α-SMA-low (Öhlund 2017, Biffi 2019) and do not stain strongly. Therefore, the α-SMA-positive fraction approximates the myCAF fraction of total fibroblasts: V_T.myCAF / (V_T.iCAF + V_T.myCAF + V_T.apCAF + V_T.qPSC). This is consistent with Ogawa 2021 (n=215), which reports ACTA2-dominant fibroblasts as 71.7% of total CAFs (median 30.6% of desmoplastic area), providing cross-validation for this mapping.

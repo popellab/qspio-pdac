@@ -57,19 +57,19 @@ key_study_limitations:
   which is captured by the CD8 expansion targets, not here.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         # k_C_Tcell_eff is exposed as a repeated assignment in the model;
         # _cpp_helper.py emits it under the same key.
-        k = species_dict['k_C_Tcell_eff'].to('1/day').magnitude
+        k = species_dict['k_C_Tcell_eff']
         if k.size == 0 or k[0] <= 0:
-            return np.full_like(k, np.nan, dtype=float) * ureg.dimensionless
-        return (k / k[0]) * ureg.dimensionless
+            return np.full_like(k, np.nan, dtype=float)
+        return (k / k[0])
+
   units: dimensionless
   species:
   - k_C_Tcell_eff
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     k_C_Tcell_eff(t) / k_C_Tcell_eff(0) — fold-change of the model's

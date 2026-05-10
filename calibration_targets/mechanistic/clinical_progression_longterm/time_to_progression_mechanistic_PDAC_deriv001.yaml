@@ -20,77 +20,89 @@ key_study_limitations:
 - "Death/censoring (V_T.C1 \u2265 1e11) returns NaN; the cal target is only evaluated on surviving simulations,\
   \ biasing toward slow-growing subsets."
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    import math\n    from typing\
-    \ import Mapping\n\n    import numpy as np\n    import pint\n\n    N_C_LETHAL_DEFAULT = 100000000000.0\n\
-    \    PROGRESSION_INCREASE_DEFAULT = 0.2\n    RESPONSE_DECREASE_DEFAULT = 0.3\n    CR_DIAMETER_CM_DEFAULT\
-    \ = 0.1\n\n    def _get_magnitude(qty: pint.Quantity, target_unit: str) -> np.ndarray:\n        \"\
-    \"\"Convert ``qty`` to ``target_unit`` and return the bare numpy array.\"\"\"\n        return np.asarray(qty.to(target_unit).magnitude,\
-    \ dtype=float)\n\n    def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:\n       \
-    \ \"\"\"Diameter (cm) of a sphere with volume ``tumor_volume_uL`` (microliters).\n\n        1 \xB5\
-    L = 1e-3 cm\xB3, so diameter = 2\xB7(3\xB7V\xB71e-3 / 4\u03C0)^(1/3). Clamped at 0 for\n        numerical\
-    \ safety on non-positive volumes.\n        \"\"\"\n        v_cm3 = np.clip(tumor_volume_uL, 0.0, None)\
-    \ * 1e-3\n        return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))\n\n    def _compartment_volume_uL(\n\
-    \        species_dict: Mapping[str, pint.Quantity],\n        ureg: pint.UnitRegistry,\n    ) -> np.ndarray\
-    \ | None:\n        \"\"\"Return V_T volume (\xB5L) from species_dict if available, else ``None``.\n\
-    \n        QSP-IO model exposes the tumor compartment volume as ``\"V_T\"``. When the\n        compartment\
-    \ volume is not in the species dict (some scenarios expose only\n        species concentrations),\
-    \ the caller must fall back to cell-count-based\n        metrics.\n        \"\"\"\n        vol = species_dict.get(\"\
-    V_T\")\n        if vol is None:\n            return None\n        return _get_magnitude(vol, \"microliter\"\
-    )\n\n    def _diameter_from_species(\n        species_dict: Mapping[str, pint.Quantity],\n       \
-    \ ureg: pint.UnitRegistry,\n        cells_per_cm3: float = 1.0e9,\n    ) -> np.ndarray:\n        \"\
-    \"\"Derive tumor diameter (cm) from ``V_T`` or fall back to ``V_T.C1``.\n\n        Prefer the true\
-    \ tumor-compartment volume when exposed. Fall back to a\n        cell-count-based estimate assuming\
-    \ ``cells_per_cm3`` cell density \u2014 used\n        only for scenarios that don't include V_T as\
-    \ a species.\n        \"\"\"\n        v_uL = _compartment_volume_uL(species_dict, ureg)\n        if\
-    \ v_uL is not None:\n            return _tumor_diameter_cm(v_uL)\n        c1 = _get_magnitude(species_dict[\"\
-    V_T.C1\"], \"cell\")\n        v_cm3 = np.clip(c1, 0.0, None) / cells_per_cm3\n        return 2.0 *\
-    \ np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))\n\n    def _first_crossing(\n        time_days: np.ndarray,\n\
-    \        values: np.ndarray,\n        threshold: float,\n        *,\n        rising: bool,\n    )\
-    \ -> float | None:\n        \"\"\"First time at which ``values`` crosses ``threshold``.\n\n      \
-    \  ``rising=True`` finds the first time ``values >= threshold`` when starting\n        below; ``rising=False``\
-    \ finds the first time ``values <= threshold`` when\n        starting above. Returns ``None`` if no\
-    \ crossing occurs within the series.\n        Uses linear interpolation on the bracketing interval.\n\
-    \        \"\"\"\n        if values.size < 2:\n            return None\n        if rising:\n      \
-    \      mask = values >= threshold\n        else:\n            mask = values <= threshold\n       \
-    \ if not mask.any():\n            return None\n        idx = int(np.argmax(mask))\n        if idx\
-    \ == 0:\n            return float(time_days[0])\n        t0, t1 = time_days[idx - 1], time_days[idx]\n\
-    \        v0, v1 = values[idx - 1], values[idx]\n        if v1 == v0:\n            return float(t1)\n\
-    \        frac = (threshold - v0) / (v1 - v0)\n        return float(t0 + frac * (t1 - t0))\n\n    def\
-    \ time_to_progression(\n        time: pint.Quantity,\n        species_dict: Mapping[str, pint.Quantity],\n\
-    \        ureg: pint.UnitRegistry,\n        *,\n        baseline_day: float = 0.0,\n        progression_increase:\
-    \ float = PROGRESSION_INCREASE_DEFAULT,\n        min_absolute_increase_cm: float = 0.5,\n        censoring_day:\
-    \ float | None = None,\n    ) -> pint.Quantity:\n        \"\"\"Time (days) from ``baseline_day`` to\
-    \ first RECIST PD.\n\n        Progression (RECIST 1.1) = diameter \u2265 running-nadir \xB7 (1 +\n\
-    \        ``progression_increase``) AND diameter \u2212 running-nadir \u2265\n        ``min_absolute_increase_cm``.\
-    \ The crossing time is linearly interpolated\n        within the bracketing interval. When no progression\
-    \ is observed by\n        ``censoring_day`` (or end of trajectory if ``censoring_day`` is ``None``),\n\
-    \        returns ``censoring_day`` as the censored value.\n        \"\"\"\n        t = _get_magnitude(time,\
-    \ \"day\")\n        diameter = _diameter_from_species(species_dict, ureg)\n        if censoring_day\
-    \ is None:\n            censoring_day = float(t[-1]) if t.size else float(\"nan\")\n\n        mask\
-    \ = (t >= baseline_day) & (t <= censoring_day)\n        if not mask.any() or diameter[mask].size <\
-    \ 2:\n            return np.full_like(t, float(\"nan\")) * ureg.day\n\n        t_win = t[mask]\n \
-    \       d_win = diameter[mask]\n        # Running-nadir progression: at each time the threshold is\n\
-    \        # min_prior_d * (1 + inc) AND d - min_prior_d >= min_abs_increase.\n        # Walk the trajectory\
-    \ and return the first time both conditions fire.\n        nadir_running = np.minimum.accumulate(d_win)\n\
-    \        progressed = (\n            (d_win >= nadir_running * (1.0 + progression_increase))\n   \
-    \         & (d_win - nadir_running >= min_absolute_increase_cm)\n        )\n        if progressed.any():\n\
-    \            idx = int(np.argmax(progressed))\n            # Interpolate within the bracketing interval\
-    \ for a smoother TTP.\n            if idx == 0:\n                value = float(t_win[0])\n       \
-    \     else:\n                nadir_prev = float(nadir_running[idx - 1])\n                thr = max(\n\
-    \                    nadir_prev * (1.0 + progression_increase),\n                    nadir_prev +\
-    \ min_absolute_increase_cm,\n                )\n                v0, v1 = float(d_win[idx - 1]), float(d_win[idx])\n\
-    \                if v1 == v0:\n                    value = float(t_win[idx])\n                else:\n\
-    \                    frac = (thr - v0) / (v1 - v0)\n                    value = float(t_win[idx -\
-    \ 1] + frac * (t_win[idx] - t_win[idx - 1]))\n                    value = float(np.clip(value, float(t_win[idx\
-    \ - 1]), float(t_win[idx])))\n        else:\n            value = censoring_day\n        return np.full_like(t,\
-    \ value) * ureg.day\n\n    return time_to_progression(time, species_dict, ureg, baseline_day=0.0,\
-    \ progression_increase=0.2, min_absolute_increase_cm=0.5, censoring_day=1095.0)\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        import math
+        from typing import Mapping
+
+        import numpy as np
+
+        N_C_LETHAL_DEFAULT = 100000000000.0
+        PROGRESSION_INCREASE_DEFAULT = 0.2
+        RESPONSE_DECREASE_DEFAULT = 0.3
+        CR_DIAMETER_CM_DEFAULT = 0.1
+
+        def _as_float_array(value) -> np.ndarray:
+            """Coerce a raw-float scalar / array into a 1-D numpy array."""
+            return np.asarray(value, dtype=float)
+
+        def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:
+            v_cm3 = np.clip(tumor_volume_uL, 0.0, None) * 1e-3
+            return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
+
+        def _compartment_volume_uL(species_dict: Mapping[str, np.ndarray]) -> np.ndarray | None:
+            # V_T canonical unit is milliliter; convert to microliter (×1000).
+            vol = species_dict.get("V_T")
+            if vol is None:
+                return None
+            return _as_float_array(vol) * 1000.0
+
+        def _diameter_from_species(
+            species_dict: Mapping[str, np.ndarray],
+            cells_per_cm3: float = 1.0e9,
+        ) -> np.ndarray:
+            v_uL = _compartment_volume_uL(species_dict)
+            if v_uL is not None:
+                return _tumor_diameter_cm(v_uL)
+            c1 = _as_float_array(species_dict["V_T.C1"])
+            v_cm3 = np.clip(c1, 0.0, None) / cells_per_cm3
+            return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
+
+        def _interp_at(time_days: np.ndarray, values: np.ndarray, landmark_days: float) -> float:
+            if time_days.size == 0:
+                return float("nan")
+            if landmark_days < time_days[0] or landmark_days > time_days[-1]:
+                return float("nan")
+            return float(np.interp(landmark_days, time_days, values))
+
+        def time_to_progression(
+            time,
+            species_dict,
+            *,
+            baseline_day: float = 0.0,
+            progression_increase: float = PROGRESSION_INCREASE_DEFAULT,
+            min_absolute_increase_cm: float = 0.5,
+            censoring_day: float = 1095.0,
+            n_c_lethal: float = N_C_LETHAL_DEFAULT,
+        ) -> np.ndarray:
+            t = _as_float_array(time)
+            if t.size == 0:
+                return np.full_like(t, float("nan"))
+            diameter = _diameter_from_species(species_dict)
+            d_base = _interp_at(t, diameter, baseline_day)
+            if not np.isfinite(d_base) or d_base <= 0:
+                return np.full_like(t, float("nan"))
+            threshold = max(d_base * (1.0 + progression_increase),
+                            d_base + min_absolute_increase_cm)
+            c1 = _as_float_array(species_dict["V_T.C1"])
+            # progression: diameter exceeds threshold
+            prog_mask = (t <= censoring_day) & (diameter >= threshold)
+            # death also counts as event
+            death_mask = (t <= censoring_day) & (c1 >= n_c_lethal)
+            event_mask = prog_mask | death_mask
+            if event_mask.any():
+                ttp = float(t[event_mask][0])
+            else:
+                ttp = float(min(censoring_day, t[-1]))
+            return np.full_like(t, ttp)
+
+        return time_to_progression(time, species_dict, baseline_day=0.0, progression_increase=0.2, min_absolute_increase_cm=0.5, censoring_day=1095.0)
+
   units: day
   species:
   - V_T.C1
   - V_T
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: 'Identical to the prediction-only target time_to_progression; the code is reused
     verbatim. Conversion adds the empirical_data block and epistemic_basis: mechanistic so the observable

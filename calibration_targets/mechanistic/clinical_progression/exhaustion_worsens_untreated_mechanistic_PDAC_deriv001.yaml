@@ -51,23 +51,23 @@ key_study_limitations:
   the specific exhaustion subtype kinetics.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
-        cd8 = species_dict['V_T.CD8'].to('cell').magnitude
-        cd8_exh = species_dict['V_T.CD8_exh'].to('cell').magnitude
+        cd8 = species_dict['V_T.CD8']
+        cd8_exh = species_dict['V_T.CD8_exh']
         total = cd8 + cd8_exh
         if total.size == 0:
-            return np.full_like(total, np.nan, dtype=float) * ureg.dimensionless
+            return np.full_like(total, np.nan, dtype=float)
         frac = np.where(total > 0, cd8_exh / total, np.nan)
         if not np.isfinite(frac[0]) or frac[0] <= 0:
-            return np.full_like(frac, np.nan, dtype=float) * ureg.dimensionless
-        return (frac / frac[0]) * ureg.dimensionless
+            return np.full_like(frac, np.nan, dtype=float)
+        return (frac / frac[0])
+
   units: dimensionless
   species:
   - V_T.CD8
   - V_T.CD8_exh
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     frac_exh(t) / frac_exh(0) over the simulated trajectory. Mechanistic

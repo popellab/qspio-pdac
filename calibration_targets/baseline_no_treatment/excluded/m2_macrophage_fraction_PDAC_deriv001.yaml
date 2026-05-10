@@ -11,17 +11,17 @@ key_study_limitations:
 - CD163 is one of several M2 markers; some M2 macrophages may be CD163-negative.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         m1 = species_dict['V_T.Mac_M1']
         m2 = species_dict['V_T.Mac_M2']
-        fraction = (m2 / (m1 + m2)).to('dimensionless')
+        fraction = (m2 / (m1 + m2))
         return fraction
+
   units: dimensionless
   species:
   - V_T.Mac_M1
   - V_T.Mac_M2
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     CD163+ fraction of total monocyte/macrophages maps to V_T.Mac_M2 / (V_T.Mac_M1 + V_T.Mac_M2). Tumor area cancels in the fraction.

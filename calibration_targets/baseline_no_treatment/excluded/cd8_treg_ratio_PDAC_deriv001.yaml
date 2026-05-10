@@ -10,19 +10,19 @@ key_study_limitations:
   Within-patient correlation between CD8 and Treg densities is unknown, leading to wider CI.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         cd8 = species_dict['V_T.CD8']
         cd8_exh = species_dict['V_T.CD8_exh']
         treg = species_dict['V_T.Treg']
-        ratio = ((cd8 + cd8_exh) / treg).to('dimensionless')
+        ratio = ((cd8 + cd8_exh) / treg)
         return ratio
+
   units: dimensionless
   species:
   - V_T.CD8
   - V_T.CD8_exh
   - V_T.Treg
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     CD8/Treg density ratio maps to (V_T.CD8 + V_T.CD8_exh) / V_T.Treg. Tumor area cancels.

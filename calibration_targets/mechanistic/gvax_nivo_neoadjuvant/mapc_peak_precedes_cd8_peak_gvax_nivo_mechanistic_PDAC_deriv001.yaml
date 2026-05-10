@@ -41,23 +41,24 @@ key_study_limitations:
   observable.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
-        t = time.to('day').magnitude
-        mapc = (species_dict['V_T.mcDC1'].to('cell').magnitude
-                + species_dict['V_T.mcDC2'].to('cell').magnitude)
-        cd8 = (species_dict['V_T.CD8'].to('cell').magnitude
-               + species_dict['V_T.CD8_exh'].to('cell').magnitude)
+        t = time
+        mapc = (species_dict['V_T.mcDC1']
+                + species_dict['V_T.mcDC2'])
+        cd8 = (species_dict['V_T.CD8']
+               + species_dict['V_T.CD8_exh'])
         if t.size == 0 or mapc.size != t.size or cd8.size != t.size:
-            return np.full_like(t, np.nan, dtype=float) * ureg.day
+            return np.full_like(t, np.nan, dtype=float)
         mask = t >= 7.0
         if not np.any(mask) or not np.all(np.isfinite(mapc[mask])) or not np.all(np.isfinite(cd8[mask])):
-            return np.full_like(t, np.nan, dtype=float) * ureg.day
+            return np.full_like(t, np.nan, dtype=float)
         t_post = t[mask]
         t_peak_mapc = float(t_post[int(np.argmax(mapc[mask]))])
         t_peak_cd8 = float(t_post[int(np.argmax(cd8[mask]))])
         delta = t_peak_cd8 - t_peak_mapc
-        return np.full_like(t, delta, dtype=float) * ureg.day
+        return np.full_like(t, delta, dtype=float)
+
   units: day
   species:
   - V_T.mcDC1
@@ -65,7 +66,6 @@ observable:
   - V_T.CD8
   - V_T.CD8_exh
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     t_peak(CD8) - t_peak(mAPC) over the post-GVAX/nivo window

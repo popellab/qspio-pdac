@@ -51,17 +51,17 @@ key_study_limitations:
   range conflicted with the [1, 5] CI95 the prior asserts.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
-        c1 = species_dict['V_T.C1'].to('cell').magnitude
+        c1 = species_dict['V_T.C1']
         if c1.size == 0 or c1[0] <= 0:
-            return np.full_like(c1, np.nan, dtype=float) * ureg.dimensionless
-        return (c1 / c1[0]) * ureg.dimensionless
+            return np.full_like(c1, np.nan, dtype=float)
+        return (c1 / c1[0])
+
   units: dimensionless
   species:
   - V_T.C1
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     End fold-change C1(d90) / C1(0). Greater than 1.0 for any net

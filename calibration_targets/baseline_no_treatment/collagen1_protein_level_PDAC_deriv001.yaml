@@ -30,7 +30,7 @@ key_study_limitations:
   Neoadjuvant therapy status, fat content, and other clinical characteristics that could affect stromal composition are mentioned as potential modifiers but not detailed for individual specimens, introducing unquantified variability.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         # Collagen volume-fraction fold-change in PDAC tumor relative to normal pancreas
         # phi_collagen = V_T.collagen / (V_T * rho_collagen), dimensionless 0-1
         phi_collagen = species_dict['phi_collagen']  # tumor collagen volume fraction
@@ -41,14 +41,15 @@ observable:
         tissue_density = constants['pancreas_tissue_density']  # g/cm³ = g/mL
 
         # Normal pancreas collagen concentration (wet tissue basis):
-        normal_conc = (normal_collagen_dry * dry_fraction * tissue_density).to('milligram/milliliter')
+        normal_conc = (normal_collagen_dry * dry_fraction * tissue_density)
 
         # Normal collagen volume fraction: concentration / packing density
-        phi_normal = (normal_conc / rho_collagen).to('dimensionless')
+        phi_normal = (normal_conc / rho_collagen)
 
-        fold_change = (phi_collagen / phi_normal).to('dimensionless')
+        fold_change = (phi_collagen / phi_normal)
 
         return fold_change
+
   units: dimensionless
   species:
   - phi_collagen
@@ -81,7 +82,6 @@ observable:
     reference_db_name: null
     reference_db_names: null
     source_tag: Noblet2018_TissueSegmentation
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     The observable computes the ratio of modeled ECM concentration (ECM_level = V_T.ECM/V_T, mg/mL) to the collagen concentration in normal pancreas. This matches the Xu et al. measurement, which is a ratio of collagen pixel densities (area fractions) — a concentration fold-change, not a total mass fold-change. The previous version incorrectly (1) treated Imamura 1995 dry-weight collagen as wet-weight (5x denominator inflation) and (2) compared total ECM mass to a fixed 10 mL reference volume instead of using concentration.

@@ -50,16 +50,25 @@ key_study_limitations:
 
   '
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    \"\"\"Fold change in total CD8+ T cell density in V_T relative to pre-treatment baseline.\n\n    Total CD8 in the QSP model is\
-    \ the sum of non-exhausted (V_T.CD8) and exhausted\n    (V_T.CD8_exh) pools, corresponding to pan-CD8 mIHC staining which detects both.\n    The fold change is computed relative to the model state at\
-    \ t=0 (diagnosis/pre-treatment)\n    to match the paired pre->post design of Figure 2F.\n    \"\"\"\n    cd8_total = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']\n    baseline = cd8_total[0]\n\
-    \    fold_change = (cd8_total / baseline).to('dimensionless')\n    return fold_change\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        """Fold change in total CD8+ T cell density in V_T relative to pre-treatment baseline.
+
+        Total CD8 in the QSP model is the sum of non-exhausted (V_T.CD8) and exhausted
+        (V_T.CD8_exh) pools, corresponding to pan-CD8 mIHC staining which detects both.
+        The fold change is computed relative to the model state at t=0 (diagnosis/pre-treatment)
+        to match the paired pre->post design of Figure 2F.
+        """
+        cd8_total = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
+        baseline = cd8_total[0]
+        fold_change = (cd8_total / baseline)
+        return fold_change
+
   units: dimensionless
   species:
   - V_T.CD8
   - V_T.CD8_exh
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: 'Total CD8+ T cells (pan-CD8 mIHC, which captures both effector and exhausted subsets) maps to V_T.CD8 + V_T.CD8_exh. Computing the fold change at t=21d relative to t=0 directly targets
     the treatment-induced infiltration dynamics under GVAX + nivolumab rather than a baseline snapshot. Fold-change observables are less confounded by inter-patient baseline variability and cancel any multiplicative

@@ -22,7 +22,7 @@ key_study_limitations:
   Dendritic cell subsets are defined by specific marker panels (CLEC9A for cDC1; CD1c+CLEC10A for cDC2), which may not perfectly align with the functional definitions of cDC1 and cDC2 used in the QSP model but are the current clinical standard for human DC phenotyping.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         # Fraction of cDC1-lineage cells among total conventional DCs
         # in the primary tumor compartment.
         # Includes both immature and mature DCs of each subtype because
@@ -34,8 +34,9 @@ observable:
         mcdc2 = species_dict['V_T.mcDC2']  # mature cDC2
         total_cdc1 = cdc1 + mcdc1
         total_cdc2 = cdc2 + mcdc2
-        frac = (total_cdc1 / (total_cdc1 + total_cdc2)).to('dimensionless')
+        frac = (total_cdc1 / (total_cdc1 + total_cdc2))
         return frac
+
   units: dimensionless
   species:
   - V_T.cDC1
@@ -43,7 +44,6 @@ observable:
   - V_T.cDC2
   - V_T.mcDC2
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     The paper reports absolute area densities (cells/mm^2) of tumor-infiltrating cDC1s and cDC2s in the whole tumor area (WTA) of primary PDAC resections. CLEC9A (cDC1 marker) and CD1c/CLEC10A (cDC2 markers) are lineage markers that label both immature and mature cells of each subtype, so the observable must include both maturation states: (V_T.cDC1 + V_T.mcDC1) / (V_T.cDC1 + V_T.mcDC1 + V_T.cDC2 + V_T.mcDC2). The ratio is independent of tumor area and matches the experimental quantity after canceling the common area factor.

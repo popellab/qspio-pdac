@@ -22,7 +22,7 @@ key_study_limitations:
   PD-1 alone is an imperfect marker of T cell exhaustion; some PD-1+ CD8+ T cells in these tumors remain capable of robust IFN-γ production, so using PD-1+ fraction as a stand-in for fully exhausted CD8 T cells may overestimate the truly dysfunctional subset.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         # V_T.CD8: functional (non-exhausted) CD8 T cells in tumor (cells)
         # V_T.CD8_exh: exhausted/dysfunctional CD8 T cells in tumor (cells)
@@ -31,16 +31,16 @@ observable:
         total_cd8 = cd8_eff + cd8_exh
         # Compute fraction of exhausted CD8 T cells among all CD8 lineage cells
         # Avoid division by zero by returning 0 where total_cd8 == 0
-        frac_array = np.where(total_cd8.magnitude > 0.0,
-                              (cd8_exh / total_cd8).magnitude,
+        frac_array = np.where(total_cd8 > 0.0,
+                              (cd8_exh / total_cd8),
                               0.0)
-        return frac_array * ureg.dimensionless
+        return frac_array
+
   units: dimensionless
   species:
   - V_T.CD8
   - V_T.CD8_exh
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Shibuya et al. (2014) measured the percentage of tumor-infiltrating CD8+ T cells that express the co-inhibitory receptor PD-1 by multiparameter flow cytometry on single-cell suspensions of resected human PDAC tumors. In the QSP model, exhausted or dysfunctional CD8 T cells in the tumor are represented explicitly as V_T.CD8_exh, while functional effector or memory CD8 T cells are represented as V_T.CD8. The experimental observable is the percentage of CD8+ T cells that are PD-1 positive in the tumor, and this is mapped to the model quantity V_T.CD8_exh / (V_T.CD8 + V_T.CD8_exh), assuming that PD-1 expression identifies the exhausted or dysfunctional subset captured by V_T.CD8_exh.
