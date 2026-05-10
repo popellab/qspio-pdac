@@ -1805,22 +1805,6 @@ def run_inference(cfg: RunConfig) -> dict:
         idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
         theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
 
-        # Phase B: aux dimensions in the posterior would need to be threaded
-        # back into a *new* aux_samples_csv for the PPC submission so the
-        # derive worker re-evaluates observable.code with the posterior
-        # aux draws. That plumbing isn't built yet — the current PPC path
-        # was authored for QSP-only posteriors. Refuse rather than silently
-        # use prior aux draws, which would mislabel the PPC.
-        if aux_member_names:
-            raise NotImplementedError(
-                "Posterior predictive checks with auxiliary parameters in "
-                "the posterior are not yet supported. The PPC path needs "
-                "to upload a fresh aux_samples_csv keyed on posterior aux "
-                "draws (mirroring the prior-side aux upload in MSR) and "
-                "wire it into simulate_with_parameters. Either disable PPC "
-                "(--no-posterior-predictive) or remove the aux yamls."
-            )
-
         # Convert from log-space to original parameter space for simulation
         # If using tier subset, embed posterior draws back into full param space
         if param_indices is not None:
@@ -1834,6 +1818,34 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"  Embedded {num_params} posterior params into {num_params_full}-dim space (rest from prior)")
         else:
             theta_posterior_orig = np.exp(theta_posterior)
+
+        # Split joint theta into QSP and aux blocks. Joint theta layout is
+        # [θ_qsp_full, θ_aux] (aux always appended after the QSP block —
+        # see section 2c). The C++ simulator only consumes the QSP slice;
+        # aux values are merged into species_dict at derive time via
+        # aux_by_sample_index. PPC sims thus see *posterior* aux draws,
+        # not the prior aux samples cached for training.
+        if aux_member_names:
+            n_qsp_full = theta_posterior_orig.shape[1] - len(aux_member_names)
+            theta_qsp_orig = theta_posterior_orig[:, :n_qsp_full]
+            theta_aux_orig = theta_posterior_orig[:, n_qsp_full:]
+            ppc_aux_by_sample_index: dict[int, dict[str, float]] = {
+                i: {
+                    name: float(theta_aux_orig[i, j])
+                    for j, name in enumerate(aux_member_names)
+                }
+                for i in range(theta_aux_orig.shape[0])
+            }
+            ppc_auxiliary_units = dict(aux_units_by_name)
+            print(
+                f"  PPC aux: {len(aux_member_names)} member(s) drawn from "
+                f"posterior ({theta_aux_orig.shape[0]} sims × "
+                f"{theta_aux_orig.shape[1]} aux dims)"
+            )
+        else:
+            theta_qsp_orig = theta_posterior_orig
+            ppc_aux_by_sample_index = None
+            ppc_auxiliary_units = None
 
         # Simulate each scenario and collect per-scenario posterior predictive outputs
         print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations across {n_scenarios} scenarios...")
@@ -1864,7 +1876,10 @@ def run_inference(cfg: RunConfig) -> dict:
                 ppc_kwargs['evolve_trajectory_dir'] = evolve_traj_dir
                 if EVOLVE_TRAJECTORY_DT_DAYS is not None:
                     ppc_kwargs['evolve_trajectory_dt_days'] = EVOLVE_TRAJECTORY_DT_DAYS
-            pp_result = sim_scen.simulate_with_parameters(theta_posterior_orig, **ppc_kwargs)
+            if ppc_aux_by_sample_index is not None:
+                ppc_kwargs['aux_by_sample_index'] = ppc_aux_by_sample_index
+                ppc_kwargs['auxiliary_units'] = ppc_auxiliary_units
+            pp_result = sim_scen.simulate_with_parameters(theta_qsp_orig, **ppc_kwargs)
             # CppSimulator returns (theta_out, pyarrow.Table) with ts:<id>
             # columns; legacy QSPSimulator returns just an ndarray.
             if isinstance(pp_result, tuple):
