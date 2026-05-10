@@ -36,6 +36,7 @@ from sbi.neural_nets import posterior_nn
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
+from qsp_hpc.simulation.multi_scenario_runner import MultiScenarioRunner
 from qsp_inference.inference import (
     get_observed_data,
     compute_per_param_calibration,
@@ -53,6 +54,7 @@ from qsp_inference.inference.data_processing import add_observation_noise
 from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
+    HierarchicalAuxiliaryPrior,
     discover_auxiliary_members,
     load_auxiliary_config,
 )
@@ -62,6 +64,76 @@ from workflows.cohort_random_effect import (
     attach_cohort_ids,
     print_cohort_table,
 )
+
+
+class _JointBlockPrior(torch.distributions.Distribution):
+    """Concatenate two log-space priors along the parameter axis.
+
+    Both blocks must operate in **log θ space** (samples are log values,
+    log_prob expects log values). For QSP that's the existing
+    GaussianCopulaPrior with log-marginals; for aux that's the
+    lognormal-base HierarchicalAuxiliaryPrior's underlying MVN, which
+    is itself a log-space MVN — see ``_aux_log_block_mvn`` below.
+
+    Used to give NPE a single prior over the full ``[θ_qsp, θ_aux]``
+    vector. The prior contributes structure during training (sbi
+    leashes posterior support to it) and is the sampling distribution
+    for diagnostic plots.
+    """
+
+    arg_constraints: dict = {}
+    has_rsample = False
+
+    def __init__(self, blocks):
+        # blocks: list of torch.distributions.Distribution, each with
+        # 1-D event_shape.
+        self._blocks = list(blocks)
+        sizes = [int(b.event_shape[0]) for b in self._blocks]
+        self._sizes = sizes
+        super().__init__(
+            batch_shape=torch.Size(),
+            event_shape=torch.Size([sum(sizes)]),
+            validate_args=False,
+        )
+
+    def sample(self, sample_shape=torch.Size()):
+        if not isinstance(sample_shape, torch.Size):
+            sample_shape = torch.Size(sample_shape)
+        parts = [b.sample(sample_shape) for b in self._blocks]
+        return torch.cat([p.float() for p in parts], dim=-1)
+
+    def log_prob(self, value):
+        offsets = np.cumsum([0] + self._sizes).tolist()
+        lp = None
+        for b, lo, hi in zip(self._blocks, offsets[:-1], offsets[1:]):
+            sub = value[..., lo:hi]
+            sub_lp = b.log_prob(sub.double()).float()
+            lp = sub_lp if lp is None else lp + sub_lp
+        return lp
+
+
+def _aux_log_block_mvn(aux_prior):
+    """Return a torch Distribution over ``log θ_aux`` from a HierarchicalAuxiliaryPrior.
+
+    For lognormal-base aux blocks, the underlying ``_GroupBlock.mvn`` is
+    already a log-space MVN. We expose it as a single block-diagonal
+    MVN over the concatenated log-aux vector so :class:`_JointBlockPrior`
+    can compose it with the QSP log prior without an exp/log round-trip.
+    Validated upstream: every block must be ``transform == "exp"``.
+    """
+    blocks = aux_prior._blocks
+    n = sum(int(b.mvn.event_shape[0]) for b in blocks)
+    mu = torch.zeros(n, dtype=torch.float64)
+    cov = torch.zeros((n, n), dtype=torch.float64)
+    offset = 0
+    for b in blocks:
+        k = int(b.mvn.event_shape[0])
+        mu[offset:offset + k] = b.mvn.loc.to(torch.float64)
+        cov[offset:offset + k, offset:offset + k] = b.mvn.covariance_matrix.to(
+            torch.float64
+        )
+        offset += k
+    return torch.distributions.MultivariateNormal(loc=mu, covariance_matrix=cov)
 
 
 def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
@@ -538,46 +610,68 @@ def run_inference(cfg: RunConfig) -> dict:
         _aux_roots.append(Path(_d))
     aux_registry = discover_auxiliary_members(_aux_roots, aux_config)
     if not aux_registry.is_empty:
-        # The prior side composes cleanly (HierarchicalAuxiliaryPrior +
-        # qsp prior are independent block distributions) but threading the
-        # per-sim auxiliary draws into the test-statistic computation
-        # requires re-evaluating observable.code from saved trajectories
-        # (signature compute_observable(time, species_dict, constants,
-        # ureg) — auxiliary records merge into ``constants``). The HPC
-        # derive_test_stats_worker currently uses the 3-arg
-        # compute_test_statistic(time, species_dict, ureg) signature with
-        # constants baked into the wrapper code, so it has no place to
-        # accept per-sim aux draws. Until the trajectory-based eval path
-        # is wired into the SBI training data pipeline (saved evolve
-        # trajectories → evaluate_calibration_target_over_trajectory(
-        # ..., auxiliary_records=...) → x_train), refuse to run with
-        # auxiliary parameters declared on cal targets — a silent run
-        # would sample aux columns that don't influence x, leaving them
-        # unidentified.
+        # Build the hierarchical aux prior, draw one record per sample_index
+        # (deterministic on cache_sampling_seed so reruns produce identical
+        # aux draws — matches the trajectory pool's sample_index alignment),
+        # and write a sidecar CSV that the MSR uploads to HPC. The derive
+        # worker joins the CSV into species_dict per sim before evaluating
+        # each cal target's observable.code; aux is purely a derive-stage
+        # concern and the trajectory pool stays aux-independent.
+        aux_prior = HierarchicalAuxiliaryPrior(aux_registry)
+        aux_member_names = list(aux_prior.param_names)
         n_groups = len(aux_registry.group_names)
-        n_members = len(aux_registry.member_names)
-        member_lines = []
+        n_members = len(aux_member_names)
+        print(
+            f"  Auxiliary parameters: {n_members} member(s) across {n_groups} group(s)"
+        )
         for _g in aux_registry.group_names:
             for _m in aux_registry.members_in(_g):
-                ref = _m.references[0] if _m.references else "(no ref)"
-                member_lines.append(f"      - {_m.name} (group={_m.group}, units={_m.units}) — first ref: {ref}")
-        member_summary = "\n".join(member_lines)
-        raise NotImplementedError(
-            "Auxiliary parameter members were discovered on calibration targets, "
-            "but the SBI training data path does not yet recompute observables "
-            "from saved trajectories with auxiliary draws merged into the "
-            "constants dict. The prior side composes cleanly via "
-            "HierarchicalAuxiliaryPrior(aux_registry); the missing piece is the "
-            "post-simulation observable-evaluation step that consumes "
-            "evaluate_calibration_target_over_trajectory(..., auxiliary_records=...)\n"
-            f"\n  Discovered {n_members} member(s) across {n_groups} group(s):\n"
-            f"{member_summary}\n"
-            "\n  To unblock: either (a) finish the trajectory-based observable "
-            "eval thread in sbi_runner so x_train is recomputed locally with "
-            "auxiliary draws, or (b) remove the auxiliary_parameters block from "
-            "the listed cal targets to revert to fixed-constants observables."
+                print(f"      - {_m.name} (group={_m.group}, units={_m.units})")
+
+        aux_records = aux_prior.sample_as_records(
+            NUM_TOTAL_SIMULATIONS, seed=CACHE_SAMPLING_SEED
         )
+        aux_units_by_name = {m.name: m.units for g in aux_registry.group_names
+                             for m in aux_registry.members_in(g)}
+        aux_df = pd.DataFrame(
+            {
+                'sample_index': np.arange(NUM_TOTAL_SIMULATIONS, dtype=np.int64),
+                **{
+                    name: np.array([rec[name] for rec in aux_records], dtype=np.float64)
+                    for name in aux_member_names
+                },
+            }
+        )
+        aux_csv_path = Path('cache') / (
+            f'aux_samples_n{NUM_TOTAL_SIMULATIONS}_s{CACHE_SAMPLING_SEED}.csv'
+        )
+        aux_csv_path.parent.mkdir(parents=True, exist_ok=True)
+        aux_df.to_csv(aux_csv_path, index=False)
+        print(f"  Aux samples CSV: {aux_csv_path} ({len(aux_df)} rows)")
+        # Numpy view of aux draws keyed by sample_index (row i = sim i).
+        # NPE training θ_full[i] = [θ_qsp[i], θ_aux[i]] aligned by sample_index.
+        aux_array = aux_df[aux_member_names].to_numpy(dtype=np.float64)
+        # Validate every aux block is lognormal — Phase B currently
+        # log-transforms the aux block alongside QSP for NPE training, which
+        # is exact for lognormal blocks (block.mvn already lives in log
+        # space) but invalid for normal-base blocks (negative aux values
+        # would break np.log). When a normal-base aux is needed, switch
+        # the joint prior to a mixed-space form below.
+        for _block in aux_prior._blocks:
+            if _block.transform != "exp":
+                raise NotImplementedError(
+                    f"Aux group {_block.group_name!r} has non-lognormal base "
+                    f"({_block.transform}); Phase B joint NPE currently "
+                    "supports lognormal aux only. Either restrict the registry "
+                    "to lognormal groups or extend the JointPrior wrapper."
+                )
     else:
+        aux_prior = None
+        aux_member_names = []
+        aux_records = []
+        aux_units_by_name = {}
+        aux_csv_path = None
+        aux_array = None
         print(f"  Auxiliary parameters: 0 members (registry empty; no joint composition)")
 
     # ============================================================================
@@ -680,7 +774,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 model_structure_file=MODEL_STRUCTURE_FILE,
                 job_manager=job_manager,
                 t_end_days=CPP_T_END_DAYS,
-                dt_days=CPP_DT_DAYS,
+                min_cadence_hours=4.0,
                 seed=SEED,
                 # Size the theta pool to the request — CppSimulator defaults
                 # to 100k which mis-matches any NUM_TOTAL_SIMULATIONS > 100k
@@ -689,6 +783,11 @@ def run_inference(cfg: RunConfig) -> dict:
                 restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
                 restriction_threshold=RESTRICTION_THRESHOLD,
                 classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
+                # LMDB-on-NFS write-lock contention deadlocks the per-task
+                # workers at fan-out >~50; the cache only buys ~10-15%
+                # wall time at this scale, not worth the recurring hangs.
+                # Re-enable once cache moves off NFS or fan-out drops.
+                evolve_cache=False,
                 verbose=True,
             )
 
@@ -713,34 +812,16 @@ def run_inference(cfg: RunConfig) -> dict:
             )
         del _csv_names
 
-        # Phase 2: HPC fan-out. First scenario synchronous to populate the
-        # evolve-to-diagnosis cache (~95% of per-sim cost; shared across
-        # scenarios for the same theta via evolve_cache_root), then
-        # remaining scenarios in parallel threads so they submit sbatch
-        # jobs concurrently and benefit from the warm evolve cache.
-        first_scen = scenario_names[0]
-        rest_scens = scenario_names[1:]
-        run_results = {}  # scen_name -> (theta, x)
-
-        print(f"\n  --- Scenario: {first_scen} (sequential — populates evolve cache) ---")
-        run_results[first_scen] = sims[first_scen].run_hpc(NUM_TOTAL_SIMULATIONS)
-
-        # qsp-hpc-tools PRs #49/#50 (merged 2026-04-20) made the HPC
-        # upload paths pool-scoped and added a flock around
-        # ensure_cpp_binary, so concurrent run_hpc() calls no longer
-        # race on shared remote paths or .git/index.lock. However,
-        # three-way concurrent SSH from the laptop still saturates
-        # Rockfish's login-node sshd (observed: rc=255 "Connection
-        # closed by 162.129.223.61 port 22" + kex_exchange_identification
-        # retry storms). Until either (a) the ssh transport serializes
-        # ensure_cpp_binary client-side, or (b) we switch to a single
-        # ControlMaster'd connection for the whole run, keep scenarios
-        # 2..N sequential. Warm evolve cache makes each ~3-5 min.
-        if rest_scens:
-            print(f"\n  --- Scenarios (sequential): {', '.join(rest_scens)} ---")
-            for s in rest_scens:
-                print(f"\n  --- Scenario: {s} ---")
-                run_results[s] = sims[s].run_hpc(NUM_TOTAL_SIMULATIONS)
+        # Phase 2: HPC fan-out via MultiScenarioRunner. The runner hoists
+        # one upload of the shared (sample_index, theta) CSV, then submits
+        # each scenario with samples_csv_remote= pointing at it and
+        # skip_setup=True after the first. CppSimulator's existing 3-tier
+        # cache + top-up logic stays intact per scenario.
+        msr = MultiScenarioRunner(sims)
+        if aux_csv_path is not None:
+            msr.attach_auxiliary_samples(aux_csv_path, aux_units_by_name)
+        msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
+        run_results = {name: (r.theta, r.x) for name, r in msr_results.items()}
 
         # Phase 3: post-process (fast, serial). Extract sample_index, load
         # target_df, replace inf with NaN, and populate scenario_meta in
@@ -954,6 +1035,36 @@ def run_inference(cfg: RunConfig) -> dict:
             param_indices = None
             param_names_full = param_names
             num_params = num_params_full
+
+        # Phase B: append aux block to θ. Aux dimensions are always kept
+        # (no PRCC tier filtering of aux — measurement bridges have no
+        # PRCC ranking in the QSP-trained ranker, and dropping them would
+        # un-do the joint inference). theta_clean rows are aligned to
+        # scenario_meta[*]['sample_index'] = shared_arr after the
+        # cross-scenario alignment block; aux_array rows are indexed
+        # 0..N-1 by sample_index, so slice by shared_arr first then
+        # apply valid_mask_all to match theta_clean.
+        if aux_member_names:
+            shared_arr = scenario_meta[scenario_names[0]]['sample_index']
+            aux_clean = aux_array[shared_arr][valid_mask_all]
+            theta_clean = np.concatenate([theta_clean, aux_clean], axis=1)
+            param_names = list(param_names) + list(aux_member_names)
+            param_names_full = list(param_names_full) + list(aux_member_names)
+            if param_indices is not None:
+                # Aux dims occupy positions [num_params_full_qsp ..
+                # num_params_full_qsp + n_aux) of the full vector. The
+                # subset operation below only filters the QSP block, so
+                # extend param_indices to keep aux positions.
+                _n_qsp_full = num_params_full
+                param_indices = list(param_indices) + list(
+                    range(_n_qsp_full, _n_qsp_full + len(aux_member_names))
+                )
+            num_params = len(param_names)
+            num_params_full = len(param_names_full)
+            print(
+                f"  Joint θ: {num_params} params total "
+                f"({num_params - len(aux_member_names)} QSP + {len(aux_member_names)} aux)"
+            )
 
         # --- 2d. Shared train/test split ---
         # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
@@ -1289,9 +1400,23 @@ def run_inference(cfg: RunConfig) -> dict:
     print("=" * 80)
 
     if param_indices is not None:
-        prior_normal = prior_log_full.subset(param_indices)
+        # When aux dims were appended, param_indices includes positions
+        # past the QSP block — drop those before subsetting the QSP-only
+        # prior_log_full, then re-attach the aux block as a separate
+        # prior block via _JointBlockPrior below.
+        n_qsp_full = prior_log_full.event_shape[0]
+        qsp_indices = [i for i in param_indices if i < n_qsp_full]
+        prior_qsp = prior_log_full.subset(qsp_indices)
     else:
-        prior_normal = prior_log_full
+        prior_qsp = prior_log_full
+
+    if aux_member_names:
+        # Aux samples in log space (block-diagonal MVN). Compose with QSP
+        # log prior so the SBI prior matches theta_train = log([qsp ⊕ aux]).
+        aux_log_mvn = _aux_log_block_mvn(aux_prior)
+        prior_normal = _JointBlockPrior([prior_qsp, aux_log_mvn])
+    else:
+        prior_normal = prior_qsp
     prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
     print(f"  Prior: {prior_normal.event_shape[0]}D (log-Normal space)")
 
@@ -1639,19 +1764,28 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"    {name}: median={row['50%']:.3g}, 90%CI=[{row['5%']:.3g}, {row['95%']:.3g}]")
 
         # Prior vs posterior marginals (top N by R²)
-        print(f"\n  Plotting posterior vs prior marginals (top {N_PLOT_PARAMS} params by R²)...")
-        fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
-            post_samples_dict,
-            priors_csv=PRIORS_CSV,
-            param_names=param_names,
-            n_prior_samples=5000,
-            log_transform=True,
-            figsize=(20, 16),
-            param_indices=plot_indices,
-        )
-        fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
-        plt.close(fig_vs_prior)
-        print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
+        # The helper reads prior marginals from PRIORS_CSV (QSP only) — aux
+        # names aren't in the CSV, so we restrict plot_indices to QSP
+        # positions for this particular plot. Aux posteriors can be read
+        # from posterior_samples.csv directly.
+        n_qsp = len(param_names) - len(aux_member_names)
+        plot_indices_qsp = [i for i in plot_indices if i < n_qsp]
+        if not plot_indices_qsp:
+            print("\n  Skipping posterior-vs-prior plot (top-R² selection contains only aux dims)")
+        else:
+            print(f"\n  Plotting posterior vs prior marginals (top {len(plot_indices_qsp)} QSP params by R²)...")
+            fig_vs_prior, _ = plot_posterior_vs_prior_marginals(
+                post_samples_dict,
+                priors_csv=PRIORS_CSV,
+                param_names=param_names,
+                n_prior_samples=5000,
+                log_transform=True,
+                figsize=(20, 16),
+                param_indices=plot_indices_qsp,
+            )
+            fig_vs_prior.savefig(SAVE_DIR / 'posterior_vs_prior.png', dpi=150, bbox_inches='tight')
+            plt.close(fig_vs_prior)
+            print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
 
     # ============================================================================
     # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
@@ -1685,6 +1819,34 @@ def run_inference(cfg: RunConfig) -> dict:
         else:
             theta_posterior_orig = np.exp(theta_posterior)
 
+        # Split joint theta into QSP and aux blocks. Joint theta layout is
+        # [θ_qsp_full, θ_aux] (aux always appended after the QSP block —
+        # see section 2c). The C++ simulator only consumes the QSP slice;
+        # aux values are merged into species_dict at derive time via
+        # aux_by_sample_index. PPC sims thus see *posterior* aux draws,
+        # not the prior aux samples cached for training.
+        if aux_member_names:
+            n_qsp_full = theta_posterior_orig.shape[1] - len(aux_member_names)
+            theta_qsp_orig = theta_posterior_orig[:, :n_qsp_full]
+            theta_aux_orig = theta_posterior_orig[:, n_qsp_full:]
+            ppc_aux_by_sample_index: dict[int, dict[str, float]] = {
+                i: {
+                    name: float(theta_aux_orig[i, j])
+                    for j, name in enumerate(aux_member_names)
+                }
+                for i in range(theta_aux_orig.shape[0])
+            }
+            ppc_auxiliary_units = dict(aux_units_by_name)
+            print(
+                f"  PPC aux: {len(aux_member_names)} member(s) drawn from "
+                f"posterior ({theta_aux_orig.shape[0]} sims × "
+                f"{theta_aux_orig.shape[1]} aux dims)"
+            )
+        else:
+            theta_qsp_orig = theta_posterior_orig
+            ppc_aux_by_sample_index = None
+            ppc_auxiliary_units = None
+
         # Simulate each scenario and collect per-scenario posterior predictive outputs
         print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations across {n_scenarios} scenarios...")
         t0 = time.time()
@@ -1714,7 +1876,10 @@ def run_inference(cfg: RunConfig) -> dict:
                 ppc_kwargs['evolve_trajectory_dir'] = evolve_traj_dir
                 if EVOLVE_TRAJECTORY_DT_DAYS is not None:
                     ppc_kwargs['evolve_trajectory_dt_days'] = EVOLVE_TRAJECTORY_DT_DAYS
-            pp_result = sim_scen.simulate_with_parameters(theta_posterior_orig, **ppc_kwargs)
+            if ppc_aux_by_sample_index is not None:
+                ppc_kwargs['aux_by_sample_index'] = ppc_aux_by_sample_index
+                ppc_kwargs['auxiliary_units'] = ppc_auxiliary_units
+            pp_result = sim_scen.simulate_with_parameters(theta_qsp_orig, **ppc_kwargs)
             # CppSimulator returns (theta_out, pyarrow.Table) with ts:<id>
             # columns; legacy QSPSimulator returns just an ndarray.
             if isinstance(pp_result, tuple):
