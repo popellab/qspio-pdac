@@ -2313,13 +2313,6 @@ def run_inference(cfg: RunConfig) -> dict:
             print("  7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT (burn-in)")
             print("  ----------------------------------------------------------------------")
             try:
-                from qsp_hpc.utils.model_structure_units import (
-                    load_units_from_model_structure,
-                )
-                # qsp_hpc ships a module-level ureg with PDAC custom units
-                # (cell, etc.); use that directly rather than a non-existent
-                # builder.
-                from qsp_hpc.utils.unit_registry import ureg as ureg_traj
                 from workflows.calibration_trajectory_pipeline import (
                     collect_required_trajectory_columns,
                     load_cal_targets_from_dirs,
@@ -2329,7 +2322,6 @@ def run_inference(cfg: RunConfig) -> dict:
 
                 from qsp_hpc.cpp.runner import read_binary_trajectory
 
-                species_units = load_units_from_model_structure(MODEL_STRUCTURE_FILE)
                 for scen_name in scenario_names:
                     sim_scen = scenario_meta[scen_name]['simulator']
                     traj_dir = SAVE_DIR / 'evolve_trajectories' / scen_name
@@ -2403,10 +2395,8 @@ def run_inference(cfg: RunConfig) -> dict:
                         species_names=sp_names,
                         compartment_names=cp_names,
                         rule_names=rl_names,
-                        species_units=species_units,
                         calibration_targets=cal_targets,
                         output_path=out_path,
-                        ureg=ureg_traj,
                         title=f'{scen_name} — posterior burn-in trajectories',
                         scenario_name=scen_name,
                         columns_needed=columns_needed or None,
@@ -2441,10 +2431,8 @@ def run_inference(cfg: RunConfig) -> dict:
                         run_calibration_trajectory_pipeline(
                             phase='post_scenario',
                             species_parquet=species_parquets[-1],
-                            species_units=species_units,
                             calibration_targets=cal_targets,
                             output_path=post_out_path,
-                            ureg=ureg_traj,
                             title=f'{scen_name} — posterior post-scenario trajectories',
                             scenario_name=scen_name,
                             columns_needed=columns_needed or None,
