@@ -18,7 +18,7 @@ MODEL_STRUCTURE_FILE = REPO_ROOT / "model_structure.json"
 
 
 try:
-    from maple.core.calibration import CalibrationTarget
+    from maple.core.calibration import CalibrationTarget, CrossScenarioCalibrationTarget
     from maple.core.calibration.submodel_target import SubmodelTarget
     from maple.core.model_structure import ModelStructure
 
@@ -27,13 +27,14 @@ except ImportError:
     HAS_MAPLE = False
 
 SUBMODEL_DIR = CAL_TARGETS_DIR / "submodel_targets"
+CROSS_SCENARIO_DIR = CAL_TARGETS_DIR / "cross_scenario"
 SKIP_FILES = {"reference_values.yaml", "parameter_groups.yaml", "submodel_config.yaml", "submodel_priors.yaml",
               "compare_inference_results.yaml"}
 SKIP_DIRS = {"papers", "retired", "excluded", "to-review", "predictions"}
 
 
 def _get_calibration_target_files():
-    """Collect CalibrationTarget YAMLs (excluding submodel_targets/ and non-target files)."""
+    """Collect CalibrationTarget YAMLs (excluding submodel_targets/, cross_scenario/, and non-target files)."""
     if not CAL_TARGETS_DIR.exists():
         return []
     files = []
@@ -42,10 +43,23 @@ def _get_calibration_target_files():
             continue
         if SUBMODEL_DIR.exists() and f.is_relative_to(SUBMODEL_DIR):
             continue
+        if CROSS_SCENARIO_DIR.exists() and f.is_relative_to(CROSS_SCENARIO_DIR):
+            continue
         if any(d in f.parts for d in SKIP_DIRS):
             continue
         files.append(f)
     return files
+
+
+def _get_cross_scenario_target_files():
+    """Collect CrossScenarioCalibrationTarget YAMLs from cross_scenario/."""
+    if not CROSS_SCENARIO_DIR.exists():
+        return []
+    return sorted(
+        f for f in CROSS_SCENARIO_DIR.rglob("*.yaml")
+        if f.name not in SKIP_FILES
+        and not any(d in f.parts for d in SKIP_DIRS)
+    )
 
 
 def _get_submodel_target_files():
@@ -80,6 +94,17 @@ class TestCalibrationTargetSchema:
         """Each CalibrationTarget YAML must pass schema validation."""
         data = yaml.safe_load(yaml_file.read_text())
         CalibrationTarget.model_validate(data, context={"model_structure": model_structure})
+
+    @pytest.mark.slow
+    @pytest.mark.parametrize(
+        "yaml_file",
+        _get_cross_scenario_target_files(),
+        ids=lambda p: p.stem,
+    )
+    def test_cross_scenario_target_validates(self, yaml_file, model_structure):
+        """Each CrossScenarioCalibrationTarget YAML must pass schema validation."""
+        data = yaml.safe_load(yaml_file.read_text())
+        CrossScenarioCalibrationTarget.model_validate(data, context={"model_structure": model_structure})
 
     @pytest.mark.slow
     @pytest.mark.parametrize(

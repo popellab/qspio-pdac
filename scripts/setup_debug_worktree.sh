@@ -42,10 +42,20 @@ fi
 echo ">> Creating worktree at $WT (branch $NAME from $BASE_BRANCH)..."
 git -C "$PRIMARY" worktree add -b "$NAME" "$WT" "$BASE_BRANCH"
 
-echo ">> Seeding cpp/sim/build/_deps from primary (skips ~5-8 min FetchContent clones)..."
-mkdir -p "$WT/cpp/sim/build"
+echo ">> Seeding cpp/sim/build/_deps/*-src from primary (skips network re-fetch of SUNDIALS / yaml-cpp)..."
+mkdir -p "$WT/cpp/sim/build/_deps"
 if [ -d "$PRIMARY/cpp/sim/build/_deps" ]; then
-  cp -r "$PRIMARY/cpp/sim/build/_deps" "$WT/cpp/sim/build/_deps"
+  # ONLY *-src/ is path-portable. *-build/ contains nested cmake try_compile
+  # projects (e.g. _deps/sundials-build/POSIX_TIMER_TEST/CMakeCache.txt) and
+  # *-subbuild/ contains the FetchContent wrapper-project, both of which have
+  # the primary's absolute path hard-coded in CMakeCache. cmake refuses to
+  # reuse them at the new worktree path and bails. Saving the src copy is
+  # what actually skips the slow part (the git clone over network); the
+  # *-build compile (~3-5 min) reruns per worktree and is unavoidable.
+  for srcdir in "$PRIMARY"/cpp/sim/build/_deps/*-src; do
+    [ -d "$srcdir" ] || continue
+    cp -r "$srcdir" "$WT/cpp/sim/build/_deps/"
+  done
 else
   echo "   (primary has no cpp/sim/build/_deps yet; first build will fetch)"
 fi

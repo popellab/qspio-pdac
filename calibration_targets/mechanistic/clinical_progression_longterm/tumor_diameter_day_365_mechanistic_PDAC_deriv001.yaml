@@ -124,10 +124,10 @@ scenario:
   - intervention_description: No intervention.
 empirical_data:
   median:
-  - 6.0
+  - 6.6835
   ci95:
-  - - 3.0
-    - 15.0
+  - - 2.9903
+    - 15.059
   units: centimeter
   sample_size: 1
   sample_size_rationale: Mechanistic prior; sample size set to 1 to denote a single soft-prior assertion.
