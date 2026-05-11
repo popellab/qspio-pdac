@@ -30,26 +30,26 @@ key_study_limitations:
   be wider.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         apcaf = species_dict['V_T.apCAF']
         icaf = species_dict['V_T.iCAF']
         mycaf = species_dict['V_T.myCAF']
         total_caf = apcaf + icaf + mycaf
-        zero_mask = total_caf.magnitude == 0
+        zero_mask = total_caf == 0
         frac = apcaf / total_caf
         if np.any(zero_mask):
-            frac = frac.magnitude
+            frac = frac
             frac[zero_mask] = 0.0
-            frac = frac * ureg('dimensionless')
-        return frac.to('dimensionless')
+            frac = frac
+        return frac
+
   units: dimensionless
   species:
   - V_T.apCAF
   - V_T.iCAF
   - V_T.myCAF
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Elyada et al. measured apCAF fraction of PDPN+ CAFs by flow cytometry. The

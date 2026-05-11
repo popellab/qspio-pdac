@@ -20,7 +20,7 @@ key_study_limitations:
   The total tumor tissue volume is computed from the same cell-volume and ECM-density constants as the stromal_fraction target. The same geometric assumptions (spherical cells, 150 mg/mL ECM density) apply. Unmodeled stromal components (endothelial cells, pericytes, nerves, vascular lumen) are excluded, so the computed volume is a lower bound on true tissue volume.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute total tumor tissue volume from all modeled species.
 
         Total volume = cancer cell volume + CAF volume + immune cell volume + ECM volume
@@ -31,34 +31,34 @@ observable:
         import numpy as np
 
         # Cancer cells
-        C1 = species_dict['V_T.C1'].to('cell').magnitude
+        C1 = species_dict['V_T.C1']
 
         # CAF subtypes
-        iCAF = species_dict['V_T.iCAF'].to('cell').magnitude
-        myCAF = species_dict['V_T.myCAF'].to('cell').magnitude
-        apCAF = species_dict['V_T.apCAF'].to('cell').magnitude
+        iCAF = species_dict['V_T.iCAF']
+        myCAF = species_dict['V_T.myCAF']
+        apCAF = species_dict['V_T.apCAF']
 
         # Lymphocyte-sized immune cells
-        CD8 = species_dict['V_T.CD8'].to('cell').magnitude
-        Th = species_dict['V_T.Th'].to('cell').magnitude
-        Treg = species_dict['V_T.Treg'].to('cell').magnitude
-        MDSC = species_dict['V_T.MDSC'].to('cell').magnitude
-        cDC1 = species_dict['V_T.cDC1'].to('cell').magnitude
-        cDC2 = species_dict['V_T.cDC2'].to('cell').magnitude
+        CD8 = species_dict['V_T.CD8']
+        Th = species_dict['V_T.Th']
+        Treg = species_dict['V_T.Treg']
+        MDSC = species_dict['V_T.MDSC']
+        cDC1 = species_dict['V_T.cDC1']
+        cDC2 = species_dict['V_T.cDC2']
 
         # Macrophages (larger)
-        Mac_M1 = species_dict['V_T.Mac_M1'].to('cell').magnitude
-        Mac_M2 = species_dict['V_T.Mac_M2'].to('cell').magnitude
+        Mac_M1 = species_dict['V_T.Mac_M1']
+        Mac_M2 = species_dict['V_T.Mac_M2']
 
         # ECM mass
-        ECM = species_dict['V_T.ECM'].to('milligram').magnitude
+        ECM = species_dict['V_T.ECM']
 
         # Cell volumes in mL (from constants)
-        vol_cancer = constants['vol_cancer_cell'].to('milliliter / cell').magnitude
-        vol_caf = constants['vol_CAF'].to('milliliter / cell').magnitude
-        vol_lymph = constants['vol_lymphocyte'].to('milliliter / cell').magnitude
-        vol_mac = constants['vol_macrophage'].to('milliliter / cell').magnitude
-        ecm_density = constants['ecm_tissue_density'].to('milligram / milliliter').magnitude
+        vol_cancer = constants['vol_cancer_cell']
+        vol_caf = constants['vol_CAF']
+        vol_lymph = constants['vol_lymphocyte']
+        vol_mac = constants['vol_macrophage']
+        ecm_density = constants['ecm_tissue_density']
 
         # Volume contributions (mL = cm³)
         cancer_vol = C1 * vol_cancer
@@ -68,7 +68,8 @@ observable:
         ecm_vol = ECM / ecm_density
 
         total_vol = cancer_vol + caf_vol + lymph_vol + mac_vol + ecm_vol
-        return total_vol * ureg('centimeter**3')
+        return total_vol
+
   units: centimeter**3
   species:
   - V_T.C1
@@ -135,7 +136,6 @@ observable:
     reference_db_names:
     - ecm_tissue_density
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     Clinical tumor volume is the total tissue volume of the resected mass, including cancer cells, stroma (CAFs, ECM), and immune infiltrate. The observable reconstructs this total tissue volume from all modeled species using the same cell-volume and ECM-density constants as the stromal_fraction target. This ensures the two targets are internally consistent: if the model predicts the right stromal fraction AND the right total volume, it necessarily has the right cancer cell count. Unmodeled components (endothelial cells, nerves, vascular lumen) are excluded, making the computed volume a slight underestimate.

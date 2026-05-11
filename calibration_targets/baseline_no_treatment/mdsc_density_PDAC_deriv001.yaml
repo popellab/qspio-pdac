@@ -12,14 +12,15 @@ key_study_limitations:
   MDSC density may be substantially lower than the reported neutrophil/eosinophil density.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent MDSC density via V_T-based 3D->2D projection."""
         mdsc = species_dict['V_T.MDSC']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = mdsc / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return (density) * 1e-06
+
   units: cell / millimeter**2
   species:
   - V_T.MDSC
@@ -44,7 +45,6 @@ observable:
     reference_db_name: mdsc_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     V_T.MDSC / V_T * thickness projects 3D MDSC density into 2D mIHC section.

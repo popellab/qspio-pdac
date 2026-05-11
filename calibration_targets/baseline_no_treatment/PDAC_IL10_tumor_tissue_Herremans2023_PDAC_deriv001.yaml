@@ -27,7 +27,11 @@ key_study_limitations:
 - Single-center cohort with 59 resectable, treatment-naive PDAC tumors; results may not generalize to unresectable or metastatic PDAC.
 - Bulk homogenate measurements do not identify the cellular source of IL-10 and may include intracellular, stromal, immune, and tumor-cell-associated cytokine pools.
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    il10 = species_dict['V_T.IL10']\n    return il10.to('nanomolar')\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        il10 = species_dict['V_T.IL10']
+        return il10
+
   units: nanomolar
   species:
   - V_T.IL10

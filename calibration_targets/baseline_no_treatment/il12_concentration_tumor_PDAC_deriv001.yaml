@@ -65,11 +65,15 @@ key_study_limitations:
   statistic is not a clean treatment-naive resectable baseline. experimental_context.stage
   retains 'metastatic' for worst-case TME compatibility flagging.
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    il12_tumor\
-    \ = species_dict['V_T.IL12']\n    f_serum_to_tumor = constants['f_serum_to_tumor_IL12']\n\
-    \    molecular_weight = constants['il12p70_molecular_weight']\n    predicted_serum_molar\
-    \ = il12_tumor * f_serum_to_tumor\n    predicted_serum_mass = predicted_serum_molar\
-    \ * molecular_weight\n    return predicted_serum_mass.to('picogram / milliliter')\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        il12_tumor = species_dict['V_T.IL12']
+        f_serum_to_tumor = constants['f_serum_to_tumor_IL12']
+        molecular_weight = constants['il12p70_molecular_weight']
+        predicted_serum_molar = il12_tumor * f_serum_to_tumor
+        predicted_serum_mass = predicted_serum_molar * molecular_weight
+        return predicted_serum_mass
+
   units: picogram / milliliter
   species:
   - V_T.IL12

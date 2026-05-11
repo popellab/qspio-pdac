@@ -18,17 +18,17 @@ key_study_limitations:
   Single-institution cohort (Keio University Hospital, 1991-2016), though n=215 is large.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         mycaf = species_dict['V_T.myCAF']
         total_caf = species_dict['V_T.iCAF'] + species_dict['V_T.myCAF'] + species_dict['V_T.apCAF']
-        return (mycaf / total_caf).to('dimensionless')
+        return (mycaf / total_caf)
+
   units: dimensionless
   species:
   - V_T.iCAF
   - V_T.myCAF
   - V_T.apCAF
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     ACTA2-dominant fibroblast fraction of total fibroblasts maps to V_T.myCAF / (V_T.iCAF + V_T.myCAF + V_T.apCAF). alphaSMA is the canonical myCAF marker (Ohlund 2017, Elyada 2019). Paper confirms ACTA2-dominant fibroblasts are juxtacrine to well-differentiated glands and ECM-producing, consistent with myCAF biology. Area cancels in the fraction.

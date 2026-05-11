@@ -18,19 +18,19 @@ key_study_limitations:
   (e.g., Th0 as resting but previously activated cells) could justify inclusion.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         treg = species_dict['V_T.Treg']
         th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
-        fraction = (treg / (treg + th + th_exh)).to('dimensionless')
+        fraction = (treg / (treg + th + th_exh))
         return fraction
+
   units: dimensionless
   species:
   - V_T.Treg
   - V_T.Th
   - V_T.Th_exh
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Treg / functional CD4+ maps to V_T.Treg / (V_T.Treg + V_T.Th + V_T.Th_exh).

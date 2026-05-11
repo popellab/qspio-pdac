@@ -20,7 +20,7 @@ key_study_limitations:
   B cells, which constitute 50-70% of cells in tertiary lymphoid structures, are not modeled. Their absence from the observable denominator means the model-predicted Treg fraction will be systematically higher than the experimental value by an estimated 2-3x. This systematic bias should be considered when interpreting calibration fit.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         # Fraction of FoxP3+ Tregs among all modeled immune cells in V_T.
         # Approximates the experimental measurement: Tregs as % of all cells
         # in lymphoid aggregate ROIs (Li 2022, Figure 2A).
@@ -42,8 +42,9 @@ observable:
         total_immune = (treg + cd8 + th + cd8_exh + th_exh
                         + mac_m1 + mac_m2
                         + cdc1 + cdc2 + mcdc1 + mcdc2 + mdsc)
-        frac = (treg / total_immune).to('dimensionless')
+        frac = (treg / total_immune)
         return frac
+
   units: dimensionless
   species:
   - V_T.Treg
@@ -59,7 +60,6 @@ observable:
   - V_T.mcDC2
   - V_T.MDSC
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Multiplex IHC in Li et al. (Cancer Cell 2022) quantifies FoxP3+ CD4+ Tregs as a percentage of all cells in ROIs within intratumoral lymphoid aggregates (LAs) after neoadjuvant GVAX + nivolumab. The experimental denominator includes all nucleated cells in the ROI (T cells, B cells, macrophages, DCs, myeloid cells, and some stromal/tumor cells). To approximate this, the model observable uses Tregs divided by all modeled immune cells in V_T: T cell subsets (CD8, Th, Treg, and exhausted variants), macrophages (M1, M2), NK cells, DCs (cDC1, cDC2, mcDC1, mcDC2), and MDSCs. The principal unmodeled component is B cells, which are abundant in LAs (50-70% of cells in tertiary lymphoid structures). Their absence makes the model denominator smaller than the true experimental denominator, so the predicted Treg fraction will be systematically higher than the measured value.

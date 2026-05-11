@@ -23,10 +23,8 @@ from matplotlib.figure import Figure
 
 def run_calibration_trajectory_pipeline(
     *,
-    species_units: Mapping[str, str],
     calibration_targets: Sequence[Any],
     output_path: Optional[str | Path] = None,
-    ureg: Any,
     title: Optional[str] = None,
     columns_needed: Optional[Sequence[str]] = None,
     sample_indices: Optional[Sequence[int]] = None,
@@ -61,15 +59,12 @@ def run_calibration_trajectory_pipeline(
             the binaries).
         species_parquet: Post-scenario only. Path to the
             ``species_*.parquet`` written by CppBatchRunner.
-        species_units: Mapping of model column name → Pint unit string.
-            Typically loaded from ``model_structure.json``.
         calibration_targets: Sequence of cal-target objects (must expose
             ``calibration_target_id``, ``observable.code``,
-            ``observable.units``, ``observable.constants``,
-            ``empirical_data.{median, ci95_lower, ci95_upper}``).
+            ``observable.constants``, ``empirical_data.{median,
+            ci95_lower, ci95_upper}``).
         output_path: Optional PNG to write the figure to. Parent dirs
             are created.
-        ureg: Pint UnitRegistry the cal targets were authored against.
         title: Optional figure suptitle (e.g. the scenario name).
         columns_needed: Optional explicit list of columns to retain.
             ``None`` keeps all non-meta columns.
@@ -156,8 +151,6 @@ def run_calibration_trajectory_pipeline(
         eval_df = evaluate_calibration_target_over_trajectory(
             target=target,
             traj_df=traj_df,
-            species_units=species_units,
-            ureg=ureg,
         )
         eval_df = eval_df.assign(observable_id=obs_id)
         obs_frames.append(eval_df)

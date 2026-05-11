@@ -4,21 +4,33 @@ description: Tumor diameter (cm) at day 365, linearly interpolated from the simu
   (patient dead; diameter not measurable).
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import math
         from typing import Mapping
 
         import numpy as np
-        import pint
 
         N_C_LETHAL_DEFAULT = 100000000000.0
         PROGRESSION_INCREASE_DEFAULT = 0.2
         RESPONSE_DECREASE_DEFAULT = 0.3
         CR_DIAMETER_CM_DEFAULT = 0.1
 
-        def _get_magnitude(qty: pint.Quantity, target_unit: str) -> np.ndarray:
-            """Convert ``qty`` to ``target_unit`` and return the bare numpy array."""
-            return np.asarray(qty.to(target_unit).magnitude, dtype=float)
+        def _get_magnitude(qty, target_unit: str) -> np.ndarray:
+            """Coerce ``qty`` (raw float / numpy array in canonical units) to the
+            requested ``target_unit``.
+
+            species_dict / time arrays now arrive as raw floats in their canonical
+            model_structure units (no Pint), so this is a unit-aware scale rather
+            than a Pint conversion. Canonical units are: ``cell`` for counts,
+            ``day`` for time, ``milliliter`` for compartment volumes,
+            ``nanomolarity`` for cytokines.
+            """
+            arr = np.asarray(qty, dtype=float)
+            if target_unit == "microliter":
+                # V_T canonical = milliliter; µL = mL × 1000
+                return arr * 1000.0
+            # cell, day are canonical → no scale needed
+            return arr
 
         def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:
             """Diameter (cm) of a sphere with volume ``tumor_volume_uL`` (microliters).
@@ -30,8 +42,7 @@ observable:
             return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
 
         def _compartment_volume_uL(
-            species_dict: Mapping[str, pint.Quantity],
-            ureg: pint.UnitRegistry,
+            species_dict: Mapping[str, np.ndarray],
         ) -> np.ndarray | None:
             """Return V_T volume (µL) from species_dict if available, else ``None``.
 
@@ -46,8 +57,7 @@ observable:
             return _get_magnitude(vol, "microliter")
 
         def _diameter_from_species(
-            species_dict: Mapping[str, pint.Quantity],
-            ureg: pint.UnitRegistry,
+            species_dict: Mapping[str, np.ndarray],
             cells_per_cm3: float = 1.0e9,
         ) -> np.ndarray:
             """Derive tumor diameter (cm) from ``V_T`` or fall back to ``V_T.C1``.
@@ -56,7 +66,7 @@ observable:
             cell-count-based estimate assuming ``cells_per_cm3`` cell density — used
             only for scenarios that don't include V_T as a species.
             """
-            v_uL = _compartment_volume_uL(species_dict, ureg)
+            v_uL = _compartment_volume_uL(species_dict)
             if v_uL is not None:
                 return _tumor_diameter_cm(v_uL)
             c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
@@ -80,13 +90,12 @@ observable:
             return float(np.interp(landmark_days, time_days, values))
 
         def tumor_diameter_at_day(
-            time: pint.Quantity,
-            species_dict: Mapping[str, pint.Quantity],
-            ureg: pint.UnitRegistry,
+            time,
+            species_dict: Mapping[str, np.ndarray],
             *,
             landmark_days: float,
             n_c_lethal: float = N_C_LETHAL_DEFAULT,
-        ) -> pint.Quantity:
+        ) -> np.ndarray:
             """Tumor diameter (cm) at ``landmark_days``, linearly interpolated.
 
             Returns NaN when the patient is already dead at ``landmark_days`` —
@@ -99,7 +108,7 @@ observable:
             needs it.
             """
             t = _get_magnitude(time, "day")
-            diameter = _diameter_from_species(species_dict, ureg)
+            diameter = _diameter_from_species(species_dict)
             if t.size == 0 or landmark_days > float(t[-1]):
                 value = float("nan")
             else:
@@ -107,9 +116,9 @@ observable:
                 mask = t <= landmark_days
                 dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)
                 value = float("nan") if dead_before else _interp_at(t, diameter, landmark_days)
-            return np.full_like(t, value) * ureg.centimeter
+            return np.full_like(t, value)
 
-        return tumor_diameter_at_day(time, species_dict, ureg, landmark_days=365.0, n_c_lethal=100000000000.0)
+        return tumor_diameter_at_day(time, species_dict, landmark_days=365.0, n_c_lethal=100000000000.0)
   units: centimeter
   species:
   - V_T.C1

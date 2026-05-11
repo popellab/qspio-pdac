@@ -36,21 +36,21 @@ key_study_limitations:
   across 94 resected PDAC tumors, spanning a wide range of immune infiltration states.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         cd8_eff = species_dict['V_T.CD8']
         cd8_exh = species_dict['V_T.CD8_exh']
         total_cd8 = cd8_eff + cd8_exh
-        frac_array = np.where(total_cd8.magnitude > 0.0,
-                              (cd8_exh / total_cd8).magnitude,
+        frac_array = np.where(total_cd8 > 0.0,
+                              (cd8_exh / total_cd8),
                               0.0)
-        return frac_array * ureg.dimensionless
+        return frac_array
+
   units: dimensionless
   species:
   - V_T.CD8
   - V_T.CD8_exh
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Shen et al. measured PD-1+ fraction of CD8+ TILs by double immunofluorescence.

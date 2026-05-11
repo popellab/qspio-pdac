@@ -11,14 +11,15 @@ key_study_limitations:
   Foxp3 can be transiently expressed by activated conventional T cells, potentially overestimating true Treg counts.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent Treg density via V_T-based 3D->2D projection."""
         treg = species_dict['V_T.Treg']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = treg / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return density
+
   units: cell / millimeter**2
   species:
   - V_T.Treg
@@ -43,7 +44,6 @@ observable:
     reference_db_name: t_cell_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     Foxp3+ Treg density from mIHC maps to V_T.Treg / V_T * thickness, projecting

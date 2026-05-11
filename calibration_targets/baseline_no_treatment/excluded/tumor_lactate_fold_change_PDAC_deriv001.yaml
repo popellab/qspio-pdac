@@ -22,7 +22,7 @@ key_study_limitations:
   The PP and PA groups compared in Table 2 are not strictly patient-matched pairs (n=9 PP vs n=44 PA), so the fold-change derived here is a ratio of group means rather than a within-patient paired fold-change.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute fold-change of tumor lactate relative to normal pancreas reference.
 
         Observable = V_T.lactate / lactate_normal_reference (dimensionless).
@@ -30,7 +30,8 @@ observable:
         lactate_tumor = species_dict['V_T.lactate']  # micromolarity
         lactate_normal = constants['lactate_normal_reference']  # micromolarity
         ratio = lactate_tumor / lactate_normal
-        return ratio.to('dimensionless')
+        return ratio
+
   units: dimensionless
   species:
   - V_T.lactate
@@ -44,7 +45,6 @@ observable:
     reference_db_name: null
     reference_db_names: null
     source_tag: Battini2017_HRMAS
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     HRMAS NMR quantifies total lactate content in small cores of pancreatic parenchyma (PP) and pancreatic adenocarcinoma (PA) as nmol per mg of wet tissue (Table 2). We interpret these values as proportional to average tissue lactate concentrations in the primary tumor and normal pancreas. The calibration target uses the dimensionless fold-change of tumor lactate relative to normal pancreas. The model observable computes V_T.lactate (tumor lactate concentration in micromolarity) divided by a literature-derived normal pancreas lactate reference (lactate_normal_reference), so that model output is directly comparable to the PA/PP fold-change estimated from HRMAS data.

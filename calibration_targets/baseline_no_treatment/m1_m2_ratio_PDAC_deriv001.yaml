@@ -22,7 +22,7 @@ key_study_limitations:
   Macrophage polarization is inferred from a limited marker panel and may not capture the full continuum of TAM phenotypes in PDAC.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute the ratio of M1 to M2 macrophages in the tumor compartment.
 
         species_dict contains tumor-compartment macrophage counts:
@@ -36,14 +36,14 @@ observable:
         M2 = species_dict['V_T.Mac_M2']  # cells
 
         # Avoid division by zero by assuming Mac_M2 > 0 in physiologic tumors.
-        ratio = (M1 / M2).to('dimensionless')
+        ratio = (M1 / M2)
         return ratio
+
   units: dimensionless
   species:
   - V_T.Mac_M1
   - V_T.Mac_M2
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     Costa et al. quantified M1- and M2-polarized macrophage densities (cells/mm^2) in stromal regions of primary resected, previously untreated PDAC using multiplex immunofluorescence. Because both M1 and M2 densities are measured per unit stromal area in the same tumor regions, their ratio approximates the ratio of total intratumoral M1 to M2 macrophage numbers. We therefore map the experimental M1/M2 density ratio to the model state ratio V_T.Mac_M1 / V_T.Mac_M2, assuming that stromal macrophages dominate total tumor-associated macrophage populations in PDAC.

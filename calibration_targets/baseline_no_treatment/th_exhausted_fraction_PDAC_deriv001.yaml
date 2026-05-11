@@ -20,22 +20,22 @@ key_study_limitations:
   Tumor samples were obtained from resectable primary PDAC; the immune infiltrate and PD-1 expression profile in unresectable, metastatic, or recurrent PDAC may differ from this surgical cohort.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
         th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
         total_th = th + th_exh
         # Avoid division by zero at time points with no conventional Th cells
-        frac_vals = np.where(total_th.magnitude > 0.0,
-                             (th_exh / total_th).magnitude,
+        frac_vals = np.where(total_th > 0.0,
+                             (th_exh / total_th),
                              0.0)
-        return frac_vals * ureg.dimensionless
+        return frac_vals
+
   units: dimensionless
   species:
   - V_T.Th
   - V_T.Th_exh
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Shibuya et al. measured the fraction of CD4+ T cells expressing PD-1 in single-cell suspensions of resected primary PDAC tumors using multiparameter flow cytometry. In the QSP model, exhausted/dysfunctional conventional CD4+ helper T cells are represented by V_T.Th_exh, and all conventional CD4+FOXP3- helper T cells are V_T.Th + V_T.Th_exh. The observable therefore computes the fraction of exhausted Th cells among all conventional Th cells, which is used as a proxy for the experimentally measured PD-1+ fraction among bulk CD4+ T cells (which includes both FOXP3- Th and FOXP3+ Tregs).

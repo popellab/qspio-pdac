@@ -14,7 +14,6 @@ from typing import List
 import matplotlib
 import numpy as np
 import pytest
-import pint
 
 matplotlib.use("Agg")
 
@@ -81,17 +80,10 @@ def _write_sim(
     return p
 
 
-@pytest.fixture
-def ureg() -> pint.UnitRegistry:
-    reg = pint.UnitRegistry()
-    reg.define("cell = [count]")
-    return reg
-
-
 def _make_density_target() -> _Target:
     code = (
-        "def compute_observable(time, species_dict, constants, ureg):\n"
-        "    return (species_dict['V_T.CD8'] / species_dict['V_T']).to('cell/mL')\n"
+        "def compute_observable(time, species_dict, constants):\n"
+        "    return species_dict['V_T.CD8'] / species_dict['V_T']\n"
     )
     return _Target(
         observable_id="cd8_density",
@@ -107,7 +99,7 @@ def _make_density_target() -> _Target:
     )
 
 
-def test_pipeline_end_to_end(tmp_path: Path, ureg: pint.UnitRegistry) -> None:
+def test_pipeline_end_to_end(tmp_path: Path) -> None:
     """Three sims, one cal target — verifies plot file is written."""
     traj_dir = tmp_path / "traj"
     traj_dir.mkdir()
@@ -138,19 +130,14 @@ def test_pipeline_end_to_end(tmp_path: Path, ureg: pint.UnitRegistry) -> None:
         )
 
     target = _make_density_target()
-    species_units = {"V_T.CD8": "cell", "V_T.Treg": "cell", "V_T.M1": "cell",
-                     "V_T": "milliliter", "V_LN": "milliliter",
-                     "density_rule": "cell/mL"}
     out_path = tmp_path / "out.png"
     fig = run_calibration_trajectory_pipeline(
         traj_dir=traj_dir,
         species_names=species_names,
         compartment_names=comp_names,
         rule_names=rule_names,
-        species_units=species_units,
         calibration_targets=[target],
         output_path=out_path,
-        ureg=ureg,
         title="smoke",
     )
     assert out_path.exists()
@@ -160,7 +147,7 @@ def test_pipeline_end_to_end(tmp_path: Path, ureg: pint.UnitRegistry) -> None:
     assert len(populated) == 1
 
 
-def test_pipeline_empty_traj_dir_raises(tmp_path: Path, ureg: pint.UnitRegistry) -> None:
+def test_pipeline_empty_traj_dir_raises(tmp_path: Path) -> None:
     traj_dir = tmp_path / "traj"
     traj_dir.mkdir()
     target = _make_density_target()
@@ -170,9 +157,7 @@ def test_pipeline_empty_traj_dir_raises(tmp_path: Path, ureg: pint.UnitRegistry)
             species_names=["V_T.CD8", "V_T.Treg", "V_T.M1"],
             compartment_names=["V_T", "V_LN"],
             rule_names=["density_rule"],
-            species_units={"V_T.CD8": "cell", "V_T": "milliliter"},
             calibration_targets=[target],
-            ureg=ureg,
         )
 
 
@@ -182,7 +167,7 @@ def test_collect_required_trajectory_columns() -> None:
     t2 = _Target(
         observable_id="treg_fraction",
         observable=_Observable(
-            code="def compute_observable(time, species_dict, constants, ureg):\n"
+            code="def compute_observable(time, species_dict, constants):\n"
                  "    return species_dict['V_T.Treg'] / species_dict['V_T.CD4']\n",
             units="dimensionless",
             constants=[],

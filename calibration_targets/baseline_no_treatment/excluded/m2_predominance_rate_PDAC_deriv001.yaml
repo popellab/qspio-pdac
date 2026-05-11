@@ -31,12 +31,13 @@ key_study_limitations:
   full continuum of TAM phenotypes.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         M1 = species_dict['V_T.Mac_M1']
         M2 = species_dict['V_T.Mac_M2']
         total = M1 + M2
-        frac_m2 = (M2 / total).to('dimensionless')
+        frac_m2 = (M2 / total)
         return frac_m2
+
   units: dimensionless
   species:
   - V_T.Mac_M1
@@ -52,7 +53,6 @@ observable:
     reference_db_name: null
     reference_db_names: null
     source_tag: Ino2013_MacrophagePDAC
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     Ino et al. classified tumors as M2-predominant when M2 macrophages outnumbered

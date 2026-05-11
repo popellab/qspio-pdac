@@ -22,7 +22,7 @@ key_study_limitations:
   CLEC9A staining identifies human cDC1s but may also detect a small subset of other myeloid cells; rare misclassification or marker expression heterogeneity could affect absolute cDC1 counts and their spatial distribution.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent cDC1 density via V_T-based 3D->2D projection.
 
         Returns total (immature + mature) cDC1 cells per mm^2 of section through
@@ -35,7 +35,8 @@ observable:
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = (cdc1_imm + cdc1_mat) / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return density
+
   units: cell / millimeter**2
   species:
   - V_T.cDC1
@@ -61,7 +62,6 @@ observable:
     reference_db_name: dendritic_cell_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     Plesca et al. quantified tumor-infiltrating cDC1s in resected human PDAC using multiplex IHC for CLEC9A (a canonical human cDC1 marker, co-expressed with CD141/BDCA-3 and XCR1). They reported mean densities of CLEC9A+ cDC1s per mm^2 of the whole tumor area (WTA), defined as intraepithelial tumor plus tumor stroma. In the QSP model, immature and mature cross-presenting dendritic cells are represented by V_T.cDC1 and V_T.mcDC1 in the tumor compartment. We map the experimental CLEC9A+ cDC1 counts to the sum V_T.cDC1 + V_T.mcDC1, and convert model cancer cell counts (V_T.C1) to whole tumor area using the PDAC cancer cell cross-sectional area and a fixed 25% tumor cellularity fraction, so that the observable returns total cDC1 density (cells/mm^2 of WTA) comparable to the mIHC measurement.

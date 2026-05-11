@@ -10,7 +10,7 @@ key_study_limitations:
 - Independent sampling of CD163+ and CD163- ignores within-patient correlation.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent TAM density via V_T-based 3D->2D projection.
 
         Matches the submodel target convention: (cells / V_T) * section_thickness.
@@ -21,7 +21,8 @@ observable:
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = (m1 + m2) / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return (density) * 1e-06
+
   units: cell / millimeter**2
   species:
   - V_T.Mac_M1
@@ -47,7 +48,6 @@ observable:
     reference_db_name: macrophage_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     Total TAM density = (V_T.Mac_M1 + V_T.Mac_M2) / V_T * thickness, projecting the

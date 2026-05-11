@@ -24,7 +24,7 @@ key_study_limitations:
   CD4+ (153.1) + CD8+ (111.2) = 264.3 cells/mm^2 is substantially less than CD3+ (942.5 cells/mm^2), suggesting that single-marker CD4/CD8 IHC underdetects T cell subsets relative to the pan-T-cell CD3 marker. This discrepancy does not affect the Foxp3+/CD3+ ratio but indicates variable staining sensitivity across markers.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         # Fraction of Foxp3+ regulatory T cells among all T cells
         # in the primary tumor compartment (analogous to Foxp3+/CD3+ from IHC).
         treg = species_dict['V_T.Treg']
@@ -34,8 +34,9 @@ observable:
         th_exh = species_dict['V_T.Th_exh']
 
         total_t = treg + cd8 + th + cd8_exh + th_exh
-        frac = (treg / total_t).to('dimensionless')
+        frac = (treg / total_t)
         return frac
+
   units: dimensionless
   species:
   - V_T.Treg
@@ -44,7 +45,6 @@ observable:
   - V_T.CD8_exh
   - V_T.Th_exh
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     The paper reports median IHC densities (cells/mm^2) for Foxp3+ and CD3+ T cells on serial 4-um FFPE sections from the same PDAC cohort. Taking the ratio Foxp3+/CD3+ = 48.5/942.5 yields the fraction of Foxp3+ T cells among all T cells, independent of tissue area and stromal fraction. In the QSP model, CD3+ maps to the sum of all T cell species in V_T (CD8, Th, Treg, and exhausted counterparts), so the observable is V_T.Treg / (V_T.Treg + V_T.CD8 + V_T.Th + V_T.CD8_exh + V_T.Th_exh).

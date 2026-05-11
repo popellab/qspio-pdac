@@ -52,11 +52,15 @@ key_study_limitations:
 - Pancreatic adenocarcinoma is reported clinically; the paper does not repeatedly
   use the term PDAC in every section.
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    tgfb_tumor\
-    \ = species_dict['V_T.TGFb']\n    f_serum_to_tumor = constants['f_serum_to_tumor_TGFb']\n\
-    \    mw = constants['tgfb1_molecular_weight']\n    predicted_plasma_molar = tgfb_tumor\
-    \ * f_serum_to_tumor\n    predicted_plasma_mass = predicted_plasma_molar * mw\n\
-    \    return predicted_plasma_mass.to('nanogram / milliliter')\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        tgfb_tumor = species_dict['V_T.TGFb']
+        f_serum_to_tumor = constants['f_serum_to_tumor_TGFb']
+        mw = constants['tgfb1_molecular_weight']
+        predicted_plasma_molar = tgfb_tumor * f_serum_to_tumor
+        predicted_plasma_mass = predicted_plasma_molar * mw
+        return (predicted_plasma_mass) * 0.001
+
   units: nanogram / milliliter
   species:
   - V_T.TGFb

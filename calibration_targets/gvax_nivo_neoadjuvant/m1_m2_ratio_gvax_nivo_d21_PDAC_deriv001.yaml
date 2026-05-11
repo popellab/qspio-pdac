@@ -20,7 +20,7 @@ key_study_limitations:
   LA region data (median M1/M2 ~2.0, n=10) is not used in the primary target but provides an upper-bound validation check for models that resolve spatial immune heterogeneity.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute the ratio of M1 to M2 macrophages in the tumor compartment.
 
         species_dict contains tumor-compartment macrophage counts:
@@ -32,14 +32,14 @@ observable:
         """
         M1 = species_dict['V_T.Mac_M1']
         M2 = species_dict['V_T.Mac_M2']
-        ratio = (M1 / M2).to('dimensionless')
+        ratio = (M1 / M2)
         return ratio
+
   units: dimensionless
   species:
   - V_T.Mac_M1
   - V_T.Mac_M2
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     Li et al. quantified M1 and M2 tumor-associated macrophages by mIHC in resected PDAC tumors. The M1 TAM/M2 TAM ratio in the non-LA tumor area (Figure 3B) represents the bulk-tumor macrophage polarization balance post-treatment. This maps directly to V_T.Mac_M1 / V_T.Mac_M2 in the model, as the tumor compartment is well-mixed and tissue area cancels in the ratio. Non-LA regions (representing ~90% of tumor area) provide the best match to the model's whole-tumor compartment.

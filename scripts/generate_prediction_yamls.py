@@ -347,12 +347,11 @@ def _render_code(tpl: dict) -> str:
             return _result          # otherwise
     """
     lines: list[str] = [
-        "def compute_observable(time, species_dict, constants, ureg):",
+        "def compute_observable(time, species_dict, constants):",
         "    import math",
         "    from typing import Mapping",
         "",
         "    import numpy as np",
-        "    import pint",
         "",
         f"    N_C_LETHAL_DEFAULT = {ce.N_C_LETHAL_DEFAULT!r}",
         f"    PROGRESSION_INCREASE_DEFAULT = {ce.PROGRESSION_INCREASE_DEFAULT!r}",
@@ -378,10 +377,10 @@ def _render_code(tpl: dict) -> str:
     kwargs_literal = ", ".join(f"{k}={_python_literal(v)}" for k, v in tpl["kwargs"].items())
     extract_key = tpl.get("extract_key")
     if extract_key is not None:
-        lines.append(f"    _result = {fn.__name__}(time, species_dict, ureg, {kwargs_literal})")
+        lines.append(f"    _result = {fn.__name__}(time, species_dict, {kwargs_literal})")
         lines.append(f"    return _result[{extract_key!r}]")
     else:
-        lines.append(f"    return {fn.__name__}(time, species_dict, ureg, {kwargs_literal})")
+        lines.append(f"    return {fn.__name__}(time, species_dict, {kwargs_literal})")
 
     return "\n".join(lines) + "\n"
 

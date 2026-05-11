@@ -22,7 +22,10 @@ key_study_limitations:
 - The tissue homogenate includes bulk tumor microenvironment and adjacent stromal/immune components; it does not identify the cellular source of MCP-1.
 - A previous version of this target erroneously used the assay-input dilution buffer protein concentration (600 ug/mL) as the divisor in the model-side observable code, inflating the effective "expected pg/mg" by 75/0.6 = 125x and inverting the misspec verdict. Documented here so the conversion rationale stays intact across re-extractions.
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    ccl2 = species_dict['V_T.CCL2']\n    return ccl2.to('nanomolar')\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        ccl2 = species_dict['V_T.CCL2']
+        return ccl2
   units: nanomolar
   species:
   - V_T.CCL2

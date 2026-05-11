@@ -1,18 +1,19 @@
 """Clinical-endpoint extractors for PDAC QSP simulations.
 
-These functions take a simulation trajectory (time array + species dict of Pint
-quantities) and return a single scalar (broadcast over the time vector for
-interface consistency with the calibration-target wrapper) representing a
-clinically meaningful endpoint.
+These functions take a simulation trajectory (raw-float time array + species
+dict of raw-float arrays in canonical model_structure units) and return a
+single scalar (broadcast over the time vector for interface consistency with
+the calibration-target wrapper) representing a clinically meaningful endpoint.
 
 All functions share the same signature:
 
-    fn(time, species_dict, ureg, **kwargs) -> pint.Quantity[time or scalar]
+    fn(time, species_dict, **kwargs) -> np.ndarray  # broadcast over time
 
-where ``time`` is a Pint quantity (typically in days), ``species_dict`` maps
-species qualified names (e.g. ``"V_T.C1"``) to Pint quantities on the same
-time axis, ``ureg`` is the active unit registry, and ``**kwargs`` covers
-per-endpoint knobs (landmark day, thresholds, etc.).
+``time`` arrives as a numpy array in days, ``species_dict`` maps species
+qualified names (e.g. ``"V_T.C1"``) to numpy arrays on the same time axis in
+each species' canonical unit (``cell`` for counts, ``milliliter`` for V_T,
+``nanomolarity`` for cytokines, etc.). ``**kwargs`` covers per-endpoint knobs
+(landmark day, thresholds, etc.).
 
 Endpoints produced:
 
@@ -48,7 +49,6 @@ import math
 from typing import Mapping
 
 import numpy as np
-import pint
 
 
 # ---------------------------------------------------------------------------
@@ -79,9 +79,22 @@ CR_DIAMETER_CM_DEFAULT: float = 0.1
 # ---------------------------------------------------------------------------
 
 
-def _get_magnitude(qty: pint.Quantity, target_unit: str) -> np.ndarray:
-    """Convert ``qty`` to ``target_unit`` and return the bare numpy array."""
-    return np.asarray(qty.to(target_unit).magnitude, dtype=float)
+def _get_magnitude(qty, target_unit: str) -> np.ndarray:
+    """Coerce ``qty`` (raw float / numpy array in canonical units) to the
+    requested ``target_unit``.
+
+    species_dict / time arrays now arrive as raw floats in their canonical
+    model_structure units (no Pint), so this is a unit-aware scale rather
+    than a Pint conversion. Canonical units are: ``cell`` for counts,
+    ``day`` for time, ``milliliter`` for compartment volumes,
+    ``nanomolarity`` for cytokines.
+    """
+    arr = np.asarray(qty, dtype=float)
+    if target_unit == "microliter":
+        # V_T canonical = milliliter; µL = mL × 1000
+        return arr * 1000.0
+    # cell, day are canonical → no scale needed
+    return arr
 
 
 def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:
@@ -95,8 +108,7 @@ def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:
 
 
 def _compartment_volume_uL(
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    species_dict: Mapping[str, np.ndarray],
 ) -> np.ndarray | None:
     """Return V_T volume (µL) from species_dict if available, else ``None``.
 
@@ -112,8 +124,7 @@ def _compartment_volume_uL(
 
 
 def _diameter_from_species(
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    species_dict: Mapping[str, np.ndarray],
     cells_per_cm3: float = 1.0e9,
 ) -> np.ndarray:
     """Derive tumor diameter (cm) from ``V_T`` or fall back to ``V_T.C1``.
@@ -122,7 +133,7 @@ def _diameter_from_species(
     cell-count-based estimate assuming ``cells_per_cm3`` cell density — used
     only for scenarios that don't include V_T as a species.
     """
-    v_uL = _compartment_volume_uL(species_dict, ureg)
+    v_uL = _compartment_volume_uL(species_dict)
     if v_uL is not None:
         return _tumor_diameter_cm(v_uL)
     c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
@@ -186,13 +197,12 @@ def _first_crossing(
 
 
 def os_at_landmark(
-    time: pint.Quantity,
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    time,
+    species_dict: Mapping[str, np.ndarray],
     *,
     landmark_days: float,
     n_c_lethal: float = N_C_LETHAL_DEFAULT,
-) -> pint.Quantity:
+) -> np.ndarray:
     """Return 1.0 (alive) or 0.0 (dead) at ``landmark_days``.
 
     Dead := ``V_T.C1`` exceeds ``n_c_lethal`` at any t ≤ landmark. Evaluated
@@ -208,19 +218,18 @@ def os_at_landmark(
     else:
         mask = t <= landmark_days
         value = 0.0 if (c1[mask].max() >= n_c_lethal) else 1.0
-    return np.full_like(t, value) * ureg.dimensionless
+    return np.full_like(t, value)
 
 
 def dfs_at_landmark(
-    time: pint.Quantity,
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    time,
+    species_dict: Mapping[str, np.ndarray],
     *,
     landmark_days: float,
     n_c_lethal: float = N_C_LETHAL_DEFAULT,
     progression_increase: float = PROGRESSION_INCREASE_DEFAULT,
     min_absolute_increase_cm: float = 0.5,
-) -> pint.Quantity:
+) -> np.ndarray:
     """Disease-free survival at ``landmark_days``.
 
     Returns 1.0 when the patient is alive AND has not progressed from the
@@ -236,37 +245,36 @@ def dfs_at_landmark(
     t = _get_magnitude(time, "day")
     c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
     if t.size == 0 or landmark_days > float(t[-1]):
-        return np.full_like(t, float("nan")) * ureg.dimensionless
+        return np.full_like(t, float("nan"))
 
     alive_mask = t <= landmark_days
     dead_by_landmark = bool((c1[alive_mask] >= n_c_lethal).any())
     if dead_by_landmark:
-        return np.full_like(t, 0.0) * ureg.dimensionless
+        return np.full_like(t, 0.0)
 
-    diameter = _diameter_from_species(species_dict, ureg)
+    diameter = _diameter_from_species(species_dict)
     d_upto = diameter[alive_mask]
     if d_upto.size < 2:
-        return np.full_like(t, 1.0) * ureg.dimensionless
+        return np.full_like(t, 1.0)
     nadir = float(d_upto.min())
     if nadir <= 0:
-        return np.full_like(t, 1.0) * ureg.dimensionless
+        return np.full_like(t, 1.0)
     progressed = bool(
         (
             (d_upto >= nadir * (1.0 + progression_increase))
             & (d_upto - nadir >= min_absolute_increase_cm)
         ).any()
     )
-    return np.full_like(t, 0.0 if progressed else 1.0) * ureg.dimensionless
+    return np.full_like(t, 0.0 if progressed else 1.0)
 
 
 def tumor_diameter_at_day(
-    time: pint.Quantity,
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    time,
+    species_dict: Mapping[str, np.ndarray],
     *,
     landmark_days: float,
     n_c_lethal: float = N_C_LETHAL_DEFAULT,
-) -> pint.Quantity:
+) -> np.ndarray:
     """Tumor diameter (cm) at ``landmark_days``, linearly interpolated.
 
     Returns NaN when the patient is already dead at ``landmark_days`` —
@@ -279,7 +287,7 @@ def tumor_diameter_at_day(
     needs it.
     """
     t = _get_magnitude(time, "day")
-    diameter = _diameter_from_species(species_dict, ureg)
+    diameter = _diameter_from_species(species_dict)
     if t.size == 0 or landmark_days > float(t[-1]):
         value = float("nan")
     else:
@@ -287,13 +295,12 @@ def tumor_diameter_at_day(
         mask = t <= landmark_days
         dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)
         value = float("nan") if dead_before else _interp_at(t, diameter, landmark_days)
-    return np.full_like(t, value) * ureg.centimeter
+    return np.full_like(t, value)
 
 
 def recist_category_at_day(
-    time: pint.Quantity,
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    time,
+    species_dict: Mapping[str, np.ndarray],
     *,
     landmark_days: float,
     baseline_day: float = 0.0,
@@ -301,7 +308,7 @@ def recist_category_at_day(
     response_decrease: float = RESPONSE_DECREASE_DEFAULT,
     cr_diameter_cm: float = CR_DIAMETER_CM_DEFAULT,
     min_absolute_increase_cm: float = 0.5,
-) -> dict[str, pint.Quantity]:
+) -> dict[str, np.ndarray]:
     """One-hot {CR, PR, SD, PD} at ``landmark_days`` relative to baseline.
 
     Each key in the returned dict maps to a Pint-dimensionless array (1.0 on
@@ -314,7 +321,7 @@ def recist_category_at_day(
     - SD: otherwise
     """
     t = _get_magnitude(time, "day")
-    diameter = _diameter_from_species(species_dict, ureg)
+    diameter = _diameter_from_species(species_dict)
     d_base = _interp_at(t, diameter, baseline_day)
     d_land = _interp_at(t, diameter, landmark_days)
 
@@ -336,19 +343,18 @@ def recist_category_at_day(
             "SD": 1.0 if sd else 0.0,
             "PD": 1.0 if pd else 0.0,
         }
-    return {k: np.full_like(t, v) * ureg.dimensionless for k, v in cats.items()}
+    return {k: np.full_like(t, v) for k, v in cats.items()}
 
 
 def time_to_progression(
-    time: pint.Quantity,
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
+    time,
+    species_dict: Mapping[str, np.ndarray],
     *,
     baseline_day: float = 0.0,
     progression_increase: float = PROGRESSION_INCREASE_DEFAULT,
     min_absolute_increase_cm: float = 0.5,
     censoring_day: float | None = None,
-) -> pint.Quantity:
+) -> np.ndarray:
     """Time (days) from ``baseline_day`` to first RECIST PD.
 
     Progression (RECIST 1.1) = diameter ≥ running-nadir · (1 +
@@ -359,13 +365,13 @@ def time_to_progression(
     returns ``censoring_day`` as the censored value.
     """
     t = _get_magnitude(time, "day")
-    diameter = _diameter_from_species(species_dict, ureg)
+    diameter = _diameter_from_species(species_dict)
     if censoring_day is None:
         censoring_day = float(t[-1]) if t.size else float("nan")
 
     mask = (t >= baseline_day) & (t <= censoring_day)
     if not mask.any() or diameter[mask].size < 2:
-        return np.full_like(t, float("nan")) * ureg.day
+        return np.full_like(t, float("nan"))
 
     t_win = t[mask]
     d_win = diameter[mask]
@@ -397,14 +403,13 @@ def time_to_progression(
                 value = float(np.clip(value, float(t_win[idx - 1]), float(t_win[idx])))
     else:
         value = censoring_day
-    return np.full_like(t, value) * ureg.day
+    return np.full_like(t, value)
 
 
 def tumor_volume_doubling_time(
-    time: pint.Quantity,
-    species_dict: Mapping[str, pint.Quantity],
-    ureg: pint.UnitRegistry,
-) -> pint.Quantity:
+    time,
+    species_dict: Mapping[str, np.ndarray],
+) -> np.ndarray:
     """VDT from exponential fit between first and last timepoints.
 
     Mirrors the existing ``tumor_doubling_time_PDAC_deriv001`` YAML — kept
@@ -414,12 +419,12 @@ def tumor_volume_doubling_time(
     t = _get_magnitude(time, "day")
     c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
     if t.size < 2 or c1[0] <= 0 or c1[-1] <= 0:
-        return np.full_like(t, float("nan")) * ureg.day
+        return np.full_like(t, float("nan"))
     dt = t[-1] - t[0]
     if dt <= 0:
-        return np.full_like(t, float("nan")) * ureg.day
+        return np.full_like(t, float("nan"))
     r = (math.log(c1[-1]) - math.log(c1[0])) / dt
     if r <= 0:
-        return np.full_like(t, float("nan")) * ureg.day
+        return np.full_like(t, float("nan"))
     vdt = math.log(2.0) / r
-    return np.full_like(t, vdt) * ureg.day
+    return np.full_like(t, vdt)

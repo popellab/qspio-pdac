@@ -11,7 +11,7 @@ key_study_limitations:
 - NK cells are not reported in Table S5 and are not included.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """mIHC-equivalent total TIL density via V_T-based 3D->2D projection."""
         cd8 = species_dict['V_T.CD8']
         cd8_exh = species_dict['V_T.CD8_exh']
@@ -23,7 +23,8 @@ observable:
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         total = cd8 + cd8_exh + th + th_exh + treg
         density = total / V_T * (thickness + cell_diameter)
-        return density.to('cell / millimeter**2')
+        return (density) * 1e-06
+
   units: cell / millimeter**2
   species:
   - V_T.CD8
@@ -52,7 +53,6 @@ observable:
     reference_db_name: t_cell_diameter
     reference_db_names: null
     source_tag: null
-  inputs: []
   support: positive
   mapping_rationale: |
     Sum of T cell subtypes (CD8 + CD8_exh + Th + Th_exh + Treg) projected from

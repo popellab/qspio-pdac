@@ -35,51 +35,101 @@ key_study_limitations:
   baseline diameter; if the diagnosis-state initialization drifts during the first
   few solver steps, the fold becomes slightly biased. Acceptable given the wide CI95.
 observable:
-  code: "def compute_observable(time, species_dict, constants, ureg):\n    import math\n\
-    \    from typing import Mapping\n\n    import numpy as np\n    import pint\n\n\
-    \    N_C_LETHAL_DEFAULT = 100000000000.0\n\n    def _get_magnitude(qty: pint.Quantity,\
-    \ target_unit: str) -> np.ndarray:\n        return np.asarray(qty.to(target_unit).magnitude,\
-    \ dtype=float)\n\n    def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:\n\
-    \        v_cm3 = np.clip(tumor_volume_uL, 0.0, None) * 1e-3\n        return 2.0\
-    \ * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))\n\n    def _compartment_volume_uL(\n\
-    \        species_dict: Mapping[str, pint.Quantity],\n        ureg: pint.UnitRegistry,\n\
-    \    ) -> np.ndarray | None:\n        vol = species_dict.get(\"V_T\")\n      \
-    \  if vol is None:\n            return None\n        return _get_magnitude(vol,\
-    \ \"microliter\")\n\n    def _diameter_from_species(\n        species_dict: Mapping[str,\
-    \ pint.Quantity],\n        ureg: pint.UnitRegistry,\n        cells_per_cm3: float\
-    \ = 1.0e9,\n    ) -> np.ndarray:\n        v_uL = _compartment_volume_uL(species_dict,\
-    \ ureg)\n        if v_uL is not None:\n            return _tumor_diameter_cm(v_uL)\n\
-    \        c1 = _get_magnitude(species_dict[\"V_T.C1\"], \"cell\")\n        v_cm3\
-    \ = np.clip(c1, 0.0, None) / cells_per_cm3\n        return 2.0 * np.cbrt(3.0 *\
-    \ v_cm3 / (4.0 * math.pi))\n\n    def _interp_at(\n        time_days: np.ndarray,\n\
-    \        values: np.ndarray,\n        landmark_days: float,\n    ) -> float:\n\
-    \        if time_days.size == 0:\n            return float(\"nan\")\n        if\
-    \ landmark_days < time_days[0] or landmark_days > time_days[-1]:\n           \
-    \ return float(\"nan\")\n        return float(np.interp(landmark_days, time_days,\
-    \ values))\n\n    def diameter_fold_at_day(\n        time: pint.Quantity,\n  \
-    \      species_dict: Mapping[str, pint.Quantity],\n        ureg: pint.UnitRegistry,\n\
-    \        *,\n        landmark_days: float,\n        baseline_day: float = 0.0,\n\
-    \        n_c_lethal: float = N_C_LETHAL_DEFAULT,\n    ) -> pint.Quantity:\n  \
-    \      t = _get_magnitude(time, \"day\")\n        diameter = _diameter_from_species(species_dict,\
-    \ ureg)\n        if t.size == 0 or landmark_days > float(t[-1]):\n           \
-    \ value = float(\"nan\")\n        else:\n            c1 = _get_magnitude(species_dict[\"\
-    V_T.C1\"], \"cell\")\n            mask = t <= landmark_days\n            dead_before\
-    \ = bool(mask.any() and c1[mask].max() >= n_c_lethal)\n            if dead_before:\n\
-    \                value = float(\"nan\")\n            else:\n                d_base\
-    \ = _interp_at(t, diameter, baseline_day)\n                d_land = _interp_at(t,\
-    \ diameter, landmark_days)\n                if (\n                    np.isnan(d_base)\n\
-    \                    or np.isnan(d_land)\n                    or d_base <= 0.0\n\
-    \                ):\n                    value = float(\"nan\")\n            \
-    \    else:\n                    value = d_land / d_base\n        return np.full_like(t,\
-    \ value) * ureg.dimensionless\n\n    return diameter_fold_at_day(\n        time,\n\
-    \        species_dict,\n        ureg,\n        landmark_days=90.0,\n        baseline_day=0.0,\n\
-    \        n_c_lethal=100000000000.0,\n    )\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        import math
+        from typing import Mapping
+
+        import numpy as np
+        import pint
+
+        N_C_LETHAL_DEFAULT = 100000000000.0
+
+        def _get_magnitude(qty: pint.Quantity, target_unit: str) -> np.ndarray:
+            return np.asarray(qty.to(target_unit), dtype=float)
+
+        def _tumor_diameter_cm(tumor_volume_uL: np.ndarray) -> np.ndarray:
+            v_cm3 = np.clip(tumor_volume_uL, 0.0, None) * 1e-3
+            return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
+
+        def _compartment_volume_uL(
+            species_dict: Mapping[str, pint.Quantity],
+            ureg: pint.UnitRegistry,
+        ) -> np.ndarray | None:
+            vol = species_dict.get("V_T")
+            if vol is None:
+                return None
+            return _get_magnitude(vol, "microliter")
+
+        def _diameter_from_species(
+            species_dict: Mapping[str, pint.Quantity],
+            ureg: pint.UnitRegistry,
+            cells_per_cm3: float = 1.0e9,
+        ) -> np.ndarray:
+            v_uL = _compartment_volume_uL(species_dict, ureg)
+            if v_uL is not None:
+                return _tumor_diameter_cm(v_uL)
+            c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
+            v_cm3 = np.clip(c1, 0.0, None) / cells_per_cm3
+            return 2.0 * np.cbrt(3.0 * v_cm3 / (4.0 * math.pi))
+
+        def _interp_at(
+            time_days: np.ndarray,
+            values: np.ndarray,
+            landmark_days: float,
+        ) -> float:
+            if time_days.size == 0:
+                return float("nan")
+            if landmark_days < time_days[0] or landmark_days > time_days[-1]:
+                return float("nan")
+            return float(np.interp(landmark_days, time_days, values))
+
+        def diameter_fold_at_day(
+            time: pint.Quantity,
+            species_dict: Mapping[str, pint.Quantity],
+            ureg: pint.UnitRegistry,
+            *,
+            landmark_days: float,
+            baseline_day: float = 0.0,
+            n_c_lethal: float = N_C_LETHAL_DEFAULT,
+        ) -> pint.Quantity:
+            t = _get_magnitude(time, "day")
+            diameter = _diameter_from_species(species_dict, ureg)
+            if t.size == 0 or landmark_days > float(t[-1]):
+                value = float("nan")
+            else:
+                c1 = _get_magnitude(species_dict["V_T.C1"], "cell")
+                mask = t <= landmark_days
+                dead_before = bool(mask.any() and c1[mask].max() >= n_c_lethal)
+                if dead_before:
+                    value = float("nan")
+                else:
+                    d_base = _interp_at(t, diameter, baseline_day)
+                    d_land = _interp_at(t, diameter, landmark_days)
+                    if (
+                        np.isnan(d_base)
+                        or np.isnan(d_land)
+                        or d_base <= 0.0
+                    ):
+                        value = float("nan")
+                    else:
+                        value = d_land / d_base
+            return np.full_like(t, value)
+
+        return diameter_fold_at_day(
+            time,
+            species_dict,
+            ureg,
+            landmark_days=90.0,
+            baseline_day=0.0,
+            n_c_lethal=100000000000.0,
+        )
+
   units: dimensionless
   species:
   - V_T.C1
   - V_T
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: 'Continuous diameter fold-change replaces the four RECIST one-hot
     indicator targets that were scrapped after the d90 RECIST smoke test surfaced

@@ -22,7 +22,7 @@ key_study_limitations:
   The protein-per-tissue conversion used to relate pg/mL to pg/mg protein is derived from brain tissue and generic soft-tissue density rather than PDAC-specific measurements, introducing additional systematic uncertainty in the observable mapping.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute intratumoral VEGF-A concentration normalized per mg total protein.
 
         Model species V_T.VEGF is VEGF-A concentration in tumor interstitial fluid
@@ -33,7 +33,8 @@ observable:
         """
         vegf = species_dict['V_T.VEGF']
         ml_per_mg_protein = constants['ml_per_mg_protein_tissue']
-        return (vegf * ml_per_mg_protein).to('picogram/milligram')
+        return (vegf * ml_per_mg_protein)
+
   units: picogram/milligram
   species:
   - V_T.VEGF
@@ -47,7 +48,6 @@ observable:
     reference_db_name: null
     reference_db_names: null
     source_tag: Ericsson2007_ProteinExtraction
-  inputs: []
   support: positive
   mapping_rationale: |
     Delitto et al. measure VEGF-A in freshly resected PDAC tumor homogenates as picograms per milligram of total protein using a Luminex multiplex immunoassay normalized to total protein. The model species V_T.VEGF represents VEGF-A concentration in the tumor compartment in pg/mL. Assuming approximately 100 micrograms protein per mg wet tissue and soft-tissue density near 1 g/mL, we convert pg/mL to pg/mg protein via a single proportionality constant (ml_per_mg_protein_tissue), so the observable directly matches the experimental normalization.

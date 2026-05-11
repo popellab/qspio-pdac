@@ -22,7 +22,7 @@ key_study_limitations:
   Only the cohort-level median and range of TSP (27.8–99.9%) are reported, not the full distribution or interquartile range. The beta distribution used for calibration is fit from the median and an SD estimated from the range, which introduces approximation error in the tails.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         """Compute tumor stromal volume fraction using the model's own V_T.
 
         Stromal fraction = 1 - cancer_epithelium_fraction
@@ -45,16 +45,17 @@ observable:
         """
         import numpy as np
 
-        C1 = species_dict['V_T.C1'].to('cell').magnitude
-        V_T = species_dict['V_T'].to('milliliter').magnitude
-        Ve_T = constants['Ve_T'].to('dimensionless').magnitude
-        vol_cancer = constants['vol_cancer_cell'].to('milliliter / cell').magnitude
+        C1 = species_dict['V_T.C1']
+        V_T = species_dict['V_T']
+        Ve_T = constants['Ve_T']
+        vol_cancer = constants['vol_cancer_cell']
 
         cancer_epithelium_vol = C1 * vol_cancer / Ve_T
         cellularity = np.where(V_T > 0, cancer_epithelium_vol / V_T, np.nan)
         stromal_frac = 1.0 - cellularity
 
-        return stromal_frac * ureg.dimensionless
+        return stromal_frac
+
   units: dimensionless
   species:
   - V_T.C1
@@ -79,7 +80,6 @@ observable:
     reference_db_name: null
     reference_db_names: null
     source_tag: Wang2023_DCE_MRI_PDAC
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     The experimental tumor stroma percentage (TSP) is the digitally quantified area fraction of non-cancer-epithelial tissue (CA19-9-negative regions after Gaussian blur + particle filtering) relative to total tumor tissue area. By the Delesse principle, area fraction equals volume fraction for isotropic random sections.

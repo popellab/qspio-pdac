@@ -47,22 +47,22 @@ key_study_limitations:
   basis ECM measurements that don't exist in PDAC literature.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         import numpy as np
-        ecm = species_dict['V_T.collagen'].to('milligram').magnitude
-        v_t = species_dict['V_T'].to('milliliter').magnitude
+        ecm = species_dict['V_T.collagen']
+        v_t = species_dict['V_T']
         if ecm.size == 0:
-            return np.full_like(ecm, np.nan, dtype=float) * ureg.dimensionless
+            return np.full_like(ecm, np.nan, dtype=float)
         conc = np.where(v_t > 0, ecm / v_t, np.nan)
         if not np.isfinite(conc[0]) or conc[0] <= 0:
-            return np.full_like(conc, np.nan, dtype=float) * ureg.dimensionless
-        return (conc / conc[0]) * ureg.dimensionless
+            return np.full_like(conc, np.nan, dtype=float)
+        return (conc / conc[0])
+
   units: dimensionless
   species:
   - V_T.collagen
   - V_T
   constants: []
-  inputs: []
   support: positive_unbounded
   mapping_rationale: |
     conc(t) / conc(0) where conc = V_T.collagen / V_T volume. Mechanistic

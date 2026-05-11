@@ -16,11 +16,12 @@ key_study_limitations:
   The denominator ('all nucleated cells') includes B cells and other populations not in the model, so model fractions will be slightly overestimated.
 observable:
   code: |
-    def compute_observable(time, species_dict, constants, ureg):
+    def compute_observable(time, species_dict, constants):
         numerator = species_dict['V_T.Mac_M2']
         total = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh'] + species_dict['V_T.Th'] + species_dict['V_T.Th_exh'] + species_dict['V_T.Treg'] + species_dict['V_T.Mac_M1'] + species_dict['V_T.Mac_M2'] + species_dict['V_T.MDSC'] + species_dict['V_T.cDC1'] + species_dict['V_T.cDC2'] + species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2']
-        fraction = (numerator / total).to('dimensionless')
+        fraction = (numerator / total)
         return fraction
+
   units: dimensionless
   species:
   - V_T.C1
@@ -42,7 +43,6 @@ observable:
   - V_T.myCAF
   - V_T.qPSC
   constants: []
-  inputs: []
   support: unit_interval
   mapping_rationale: |
     M2-polarized tumor-associated macrophages as fraction of all nucleated cells. Maps to V_T.Mac_M2.
