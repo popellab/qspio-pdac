@@ -9,59 +9,33 @@ tags:
 - human
 - clinical_resection
 epistemic_basis: literature
-study_interpretation: Ghassem-Zadeh et al. quantified MCP-1/CCL2 protein in human pancreatic tissue homogenates from pathologically confirmed pancreatic ductal adenocarcinoma (PDAC) patients using multiplex
-  cytokine analysis, normalizing cytokine abundance to total tissue protein. This target maps that directly measured tumor-tissue MCP-1 abundance to the QSP tumor-compartment CCL2 concentration species
-  (V_T.CCL2). Because the paper reports MCP-1 as pg per mg total protein rather than molar concentration per tumor volume, the calibration target is expressed in the same pg/mg total-protein units, and
-  the observable converts the model molar concentration to an equivalent protein-normalized concentration using an MCP-1 molecular-mass constant and the assay tissue-homogenate protein concentration described
-  in the paper.
+study_interpretation: Ghassem-Zadeh et al. quantified MCP-1/CCL2 protein in human pancreatic tissue homogenates from pathologically confirmed pancreatic ductal adenocarcinoma (PDAC) patients using multiplex cytokine analysis, normalizing cytokine abundance to total tissue protein. The calibration target uses the reported PDAC tissue MCP-1/CCL2 concentration (pg per mg total protein) as a direct human PDAC tumor-tissue absolute cytokine measurement, converted to nM tumor concentration using an explicit in-tissue soluble-protein-density assumption. This matches the conversion approach used by the IL-1 and IL-6 targets extracted from the same paper.
 key_assumptions:
 - MCP-1 and CCL2 are treated as synonymous measurements of the model species V_T.CCL2.
-- The PDAC pancreatic tissue homogenates are treated as representative of resectable untreated tumor tissue, although the paper does not provide detailed neoadjuvant-treatment stratification for every tissue
-  sample.
-- The reported median and IQR are modeled with a lognormal distribution because chemokine concentrations are positive and typically right-skewed.
-- The paper reports IQR as a single width; Q1 and Q3 were reconstructed by assuming log-symmetry around the reported median and IQR width.
-- Observable conversion assumes the multiplex input homogenate concentration of 600 microgram total protein per mL represents the protein concentration basis for converting model pg/mL to pg/mg total protein.
+- The PDAC pancreatic tissue homogenates are treated as representative of resectable untreated tumor tissue.
+- Conversion from pg/mg total protein to pg/mL tumor assumes 50-100 mg soluble protein per mL wet tumor tissue (uniform), matching the IL-1 and IL-6 sibling targets from the same paper. The ratio of cytokine to total protein in the tissue is invariant under post-extraction dilution to the assay input concentration of 600 ug/mL — that dilution scales both quantities equally and cannot enter the conversion.
+- MCP-1/CCL2 molecular weight is approximated as 8.6 kDa for conversion from mass concentration to molarity.
+- The reported median and IQR are modeled with a lognormal distribution because chemokine concentrations are positive and right-skewed; the lognormal closure recovers sigma_log analytically from the IQR (sigma = arcsinh(IQR/(2*median))/z, z=0.6745).
 key_study_limitations:
 - Small PDAC tissue cohort (n=12) limits precision of the population distribution.
-- The measurement is normalized to total extracted protein rather than reported directly per tumor volume, so comparison to a tumor-compartment molar concentration requires conversion assumptions.
+- The measurement is normalized to total extracted protein rather than directly per tumor volume, so comparison to a tumor-compartment molar concentration requires a tissue protein density assumption.
 - The tissue homogenate includes bulk tumor microenvironment and adjacent stromal/immune components; it does not identify the cellular source of MCP-1.
-- Exact treatment history and stage details for the PDAC tissue subset are incompletely specified in the extraction source; assumed to approximate surgical PDAC resection samples.
+- A previous version of this target erroneously used the assay-input dilution buffer protein concentration (600 ug/mL) as the divisor in the model-side observable code, inflating the effective "expected pg/mg" by 75/0.6 = 125x and inverting the misspec verdict. Documented here so the conversion rationale stays intact across re-extractions.
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
         ccl2 = species_dict['V_T.CCL2']
-        mw = constants['mcp1_molecular_weight']
-        protein_conc = constants['homogenate_total_protein_concentration']
-        mass_conc = (ccl2 * mw)
-        normalized = mass_conc / protein_conc
-        return normalized
-
-  units: pg/mg
+        return ccl2
+  units: nanomolar
   species:
   - V_T.CCL2
-  constants:
-  - name: mcp1_molecular_weight
-    value: 8600.0
-    units: g/mol
-    biological_basis: Human MCP-1/CCL2 is an approximately 8.6 kDa chemokine; this molecular mass converts model molar CCL2 concentration to mass concentration for comparison with MCP-1 protein assay output.
-    source_type: literature
-    source_tag: UniProt_CCL2_P13500
-  - name: homogenate_total_protein_concentration
-    value: 0.6
-    units: mg/mL
-    biological_basis: The paper states pancreatic tissue homogenate supernatants were adjusted to 600 microgram/mL total protein before cytokine multiplexing; 600 microgram/mL equals 0.6 mg/mL and provides
-      the assay protein-normalization basis.
-    source_type: literature
-    source_tag: GhassemZadeh2017
+  constants: []
   support: positive
-  mapping_rationale: The model species V_T.CCL2 is a tumor-compartment molar concentration. The source reports MCP-1/CCL2 protein in pancreatic tissue homogenate normalized to total protein (pg/mg). The
-    observable converts V_T.CCL2 to pg/mL using MCP-1 molecular weight and then divides by the tissue homogenate total-protein concentration used for the multiplex assay, yielding pg MCP-1 per mg total
-    protein.
-  experimental_denominator: mg total protein in pancreatic tissue homogenate
-  model_denominator_species:
-  - V_T.CCL2
-  unmodeled_denominator_components: The denominator is not a modeled cell population; it is represented by the literature-derived homogenate_total_protein_concentration constant. Bulk homogenate protein
-    includes tumor, stromal, immune, and residual normal pancreatic components.
+  mapping_rationale: The QSP model species V_T.CCL2 is already represented as a tumor-compartment molar concentration, so the observable simply returns the model concentration in nanomolar. The empirical datum is converted externally from tissue homogenate pg/mg total protein to nM tumor concentration via in-tissue protein density.
+  experimental_denominator: null
+  model_denominator_species: null
+  unmodeled_denominator_components: null
+  aggregation: null
 experimental_context:
   species: human
   system: clinical.resection
@@ -85,17 +59,17 @@ scenario:
   - intervention_description: No intervention (baseline surgical tissue collection; no experimental treatment applied before cytokine measurement).
 empirical_data:
   median:
-  - 140.45
+  - 1.1905
   ci95:
-  - - 10.395
-    - 1897.4
-  units: pg/mg
+  - - 0.0858
+    - 17.0138
+  units: nanomolar
   sample_size: 12
-  sample_size_rationale: n=12 PDAC pancreatic tissue samples for the tissue homogenate multiplex assay, reported in Table 4.
+  sample_size_rationale: n=12 PDAC pancreatic tissue samples for the tissue homogenate multiplex assay, reported in Table 4. Median and CI95 in nM are derived from the paper's pg/mg total protein values via the in-tissue protein density assumption (50-100 mg/mL uniform); the distribution_code recomputes them from inputs.
   inputs:
-  - name: mcp1_median
+  - name: mcp1_median_pg_per_mg_protein
     value: 140.45
-    units: pg/mg
+    units: picogram / milligram
     description: Reported PDAC pancreatic tissue MCP-1 median concentration normalized to total protein.
     source_ref: GhassemZadeh2017
     value_location: Table 4
@@ -109,9 +83,9 @@ empirical_data:
     input_type: direct_parameter
     source_type: table
     dispersion_type: null
-  - name: mcp1_iqr_width
+  - name: mcp1_iqr_pg_per_mg_protein
     value: 286.84
-    units: pg/mg
+    units: picogram / milligram
     description: Reported interquartile range width for PDAC pancreatic tissue MCP-1 normalized to total protein.
     source_ref: GhassemZadeh2017
     value_location: Table 4
@@ -142,26 +116,28 @@ empirical_data:
     input_type: direct_parameter
     source_type: table
     dispersion_type: null
-  - name: homogenate_total_protein_concentration_input
-    value: 600.0
-    units: ug/mL
-    description: Total protein concentration to which tissue homogenate supernatants were adjusted for multiplex cytokine analysis.
-    source_ref: GhassemZadeh2017
-    value_location: Methods, Pancreatic tissue homogenate cytokine multiplexing / Multiplex cytokine analysis
-    value_snippet: dilution buffer (Bio-Rad) to a total protein concentration of 600 μg/ml and analyzed using the Bio-Plex Pro Human Cytokine 17
-    input_type: experimental_condition
-    source_type: text
-    dispersion_type: null
   assumptions:
+  - name: protein_density_low
+    value: 50
+    units: milligram / milliliter
+    description: Lower bound for soluble protein content per wet tumor volume used to convert pg/mg protein to pg/mL tissue.
+    rationale: Tissue cytokines are normalized to total protein; PDAC tumor soluble-protein recovery varies by sample and lysis protocol. A broad 50-100 mg/mL range is used so conversion uncertainty dominates appropriately. Matches the IL-1 / IL-6 sibling targets from the same paper.
+  - name: protein_density_high
+    value: 100
+    units: milligram / milliliter
+    description: Upper bound for soluble protein content per wet tumor volume used to convert pg/mg protein to pg/mL tissue.
+    rationale: The range brackets plausible wet-tissue protein densities and avoids overconfidence in converting protein-normalized homogenate data to tissue-volume concentration.
+  - name: mcp1_molecular_weight
+    value: 8600
+    units: gram / mole
+    description: Approximate molecular weight of human MCP-1/CCL2 used for mass-to-molar conversion.
+    rationale: Human MCP-1/CCL2 is an approximately 8.6 kDa chemokine (UniProt P13500); 8600 g/mol is used as a representative conversion value.
   - name: n_mc_samples
     value: 100000
     units: dimensionless
-    description: Number of Monte Carlo samples used to check the reported median and IQR reconstruction.
-    rationale: Large fixed Monte Carlo sample size gives stable percentile estimates for the lognormal reconstruction from median and IQR.
-  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    median = inputs['mcp1_median']\n    iqr_width = inputs['mcp1_iqr_width']\n    # Reconstruct a lognormal distribution\
-    \ from median and IQR width.\n    # For a lognormal with median m and log-SD sigma, IQR = m*(exp(z*sigma)-exp(-z*sigma)), z=0.67448975.\n    z = 0.6744897501960817\n    ratio = (iqr_width / median).to('dimensionless').magnitude\n\
-    \    sigma = np.arcsinh(ratio / 2.0) / z\n    lower = median.magnitude * np.exp(-1.959963984540054 * sigma) * median.units\n    upper = median.magnitude * np.exp(1.959963984540054 * sigma) * median.units\n\
-    \    return {\n        'median_obs': median,\n        'ci95_lower': lower,\n        'ci95_upper': upper,\n    }\n"
+    description: Monte Carlo sample count for propagating lognormal cytokine and protein-density uncertainty.
+    rationale: Large sample count provides stable percentiles for the derived calibration distribution.
+  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    rng = np.random.default_rng(42)\n    median = inputs['mcp1_median_pg_per_mg_protein']\n    iqr = inputs['mcp1_iqr_pg_per_mg_protein']\n    n_samples = int(inputs['n_mc_samples'].magnitude)\n    z = 0.6744897501960817\n    ratio = (iqr / median).to('dimensionless').magnitude\n    sigma_log = np.arcsinh(ratio / 2.0) / z\n    mu_log = np.log(median.magnitude)\n    pg_per_mg = rng.lognormal(mu_log, sigma_log, n_samples) * median.units\n    protein_low = inputs['protein_density_low'].to('milligram / milliliter')\n    protein_high = inputs['protein_density_high'].to('milligram / milliliter')\n    protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n_samples) * protein_low.units\n    mw = inputs['mcp1_molecular_weight'].to('gram / mole')\n    mass_conc = (pg_per_mg * protein_density).to('picogram / milliliter')\n    molar = (mass_conc.to('gram / liter') / mw).to('nanomolar')\n    return {\n        'median_obs': np.median(molar),\n        'ci95_lower': np.percentile(molar, 2.5),\n        'ci95_upper': np.percentile(molar, 97.5),\n    }\n"
 primary_data_source:
   source_tag: GhassemZadeh2017
   title: Distinct pathophysiological cytokine profiles for discrimination between autoimmune pancreatitis, chronic pancreatitis, and pancreatic ductal adenocarcinoma
@@ -177,13 +153,12 @@ primary_data_source:
     perturbation_type: physiological_baseline
     perturbation_relevance: The target uses baseline surgical tissue measurements rather than pharmacologic perturbation data.
     tme_compatibility: high
-    tme_compatibility_notes: Human PDAC bulk pancreatic tissue homogenates preserve the overall desmoplastic tumor microenvironment composition at the level of soluble-protein abundance, although spatial
-      information is lost.
+    tme_compatibility_notes: Human PDAC bulk pancreatic tissue homogenates preserve the overall desmoplastic tumor microenvironment composition at the level of soluble-protein abundance, although spatial information is lost.
     measurement_directness: direct
     temporal_resolution: snapshot_or_equilibrium
     experimental_system: clinical_in_vivo
     validation_warnings:
-    - Reported as pg/mg total protein rather than molar concentration per tumor volume; observable includes conversion to pg/mg to avoid unsupported tissue-volume assumptions.
+    - Reported as pg/mg total protein rather than molar concentration per tumor volume; conversion to nM uses an in-tissue protein density assumption (50-100 mg/mL uniform) that introduces ~2x variance into the empirical CI95.
 secondary_data_sources:
 - source_tag: UniProt_CCL2_P13500
   title: UniProtKB - P13500 (CCL2_HUMAN), C-C motif chemokine 2
@@ -205,7 +180,7 @@ secondary_data_sources:
     experimental_system: clinical_in_vivo
     validation_warnings:
     - Used only to source the approximate 8.6 kDa human MCP-1/CCL2 molecular mass.
-derivation_id: pdac_ccl2_mcp1_ghassemzadeh2017_v1
-derivation_timestamp: '2026-05-05T00:00:00Z'
+derivation_id: pdac_ccl2_mcp1_ghassemzadeh2017_v2
+derivation_timestamp: '2026-05-10T00:00:00Z'
 extraction_model: openai_api
 extraction_reasoning_effort: high

@@ -67,10 +67,10 @@ scenario:
   - intervention_description: No neoadjuvant chemotherapy, radiation, or immunotherapy before tumor resection; tissue sampled directly from the operating room at surgical resection.
 empirical_data:
   median:
-  - 0.06156
+  - 0.4491
   ci95:
-  - - 0.00283
-    - 0.341
+  - - 0.0397
+    - 5.2022
   units: nanomolar
   sample_size: 59
   sample_size_rationale: The paper states that 59 treatment-naive PDAC tumor samples were analyzed; t-SNE groups were immunomodulating N=32 and immunostimulating N=27.
@@ -312,27 +312,27 @@ empirical_data:
     dispersion_type: null
     dispersion_type_rationale: null
   assumptions:
-  - name: homogenate_protein_concentration
-    value: 10
-    units: mg / mL
-    description: Effective total soluble protein concentration used to convert pg IL-10 per mg total protein to pg IL-10 per mL tumor homogenate.
-    rationale: The paper normalizes cytokines to total protein but does not report protein yield. A 10 mg/mL effective protein concentration is used as a pragmatic conversion for tissue lysate/homogenate
-      measurements; uncertainty from this assumption is documented as a limitation.
+  - name: protein_density_low
+    value: 50
+    units: milligram / milliliter
+    description: Lower bound for soluble protein content per wet tumor volume used to convert pg/mg protein to pg/mL tissue.
+    rationale: PDAC tumor soluble-protein recovery varies by sample and lysis protocol. A 50-100 mg/mL uniform range is used so conversion uncertainty dominates appropriately and matches the Ghassem-Zadeh sibling cytokine targets (IL-1, IL-6, CCL2). Replaces a prior fixed 10 mg/mL assumption that under-shifted the empirical molar median by ~7.5x.
+  - name: protein_density_high
+    value: 100
+    units: milligram / milliliter
+    description: Upper bound for soluble protein content per wet tumor volume used to convert pg/mg protein to pg/mL tissue.
+    rationale: Brackets plausible wet-tissue protein densities and avoids overconfidence in converting protein-normalized homogenate data to tissue-volume concentration.
   - name: il10_molecular_weight
     value: 18600
     units: g / mol
     description: Approximate molecular mass of human IL-10 monomer used to convert mass concentration to molar concentration.
-    rationale: Human IL-10 is approximately 18.6 kDa per monomer; this approximation is adequate for pg/mL-to-nM conversion relative to the larger uncertainty from pg/mg-protein normalization.
+    rationale: Human IL-10 is approximately 18.6 kDa per monomer.
   - name: n_mc_samples
-    value: 10000
+    value: 100000
     units: dimensionless
-    description: Number of Monte Carlo samples specified for reproducible derivation bookkeeping.
-    rationale: Included to document intended Monte Carlo scale; because only boxplot summaries are available, the executable derivation uses deterministic weighted summaries rather than raw-patient resampling.
-  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n\n    n_mod = inputs['n_mod'].magnitude\n    n_stim = inputs['n_stim'].magnitude\n    n_total = n_mod + n_stim\n   \
-    \ median_pg_per_mg = ((inputs['mod_median_il10'] * n_mod) + (inputs['stim_median_il10'] * n_stim)) / n_total\n    lower_pg_per_mg = min(inputs['mod_min_il10'], inputs['stim_min_il10'])\n    upper_pg_per_mg\
-    \ = max(inputs['mod_max_il10'], inputs['stim_max_il10'])\n    protein_conc = inputs['homogenate_protein_concentration'].to('mg/mL')\n    mw = inputs['il10_molecular_weight'].to('g/mol')\n\n    def pg_per_mg_to_nm(x):\n\
-    \        pg_per_ml = x * protein_conc\n        return (pg_per_ml.to('g/L') / mw).to('nanomolar')\n\n    return {\n        'median_obs': pg_per_mg_to_nm(median_pg_per_mg),\n        'ci95_lower': pg_per_mg_to_nm(lower_pg_per_mg),\n\
-    \        'ci95_upper': pg_per_mg_to_nm(upper_pg_per_mg),\n    }\n"
+    description: Monte Carlo sample count for propagating lognormal cytokine and protein-density uncertainty.
+    rationale: Large sample count provides stable percentiles for the derived calibration distribution.
+  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    rng = np.random.default_rng(42)\n    n_mod = inputs['n_mod'].magnitude\n    n_stim = inputs['n_stim'].magnitude\n    n_total = n_mod + n_stim\n    median_pg_per_mg = ((inputs['mod_median_il10'] * n_mod) + (inputs['stim_median_il10'] * n_stim)) / n_total\n    lower_pg_per_mg = min(inputs['mod_min_il10'], inputs['stim_min_il10'])\n    upper_pg_per_mg = max(inputs['mod_max_il10'], inputs['stim_max_il10'])\n    # Lognormal closure: derive sigma_log from the boxplot range\n    # (treated as approximate 95% span) so the empirical CI95 reflects\n    # both within-cohort spread and the protein-density uncertainty.\n    z95 = 1.959963984540054\n    log_span = np.log(upper_pg_per_mg.to('pg/mg').magnitude) - np.log(lower_pg_per_mg.to('pg/mg').magnitude)\n    sigma_log = log_span / (2.0 * z95)\n    mu_log = np.log(median_pg_per_mg.to('pg/mg').magnitude)\n    n_samples = int(inputs['n_mc_samples'].magnitude)\n    pg_per_mg = rng.lognormal(mu_log, sigma_log, n_samples) * (1 * ureg.parse_expression('picogram / milligram'))\n    protein_low = inputs['protein_density_low'].to('milligram / milliliter')\n    protein_high = inputs['protein_density_high'].to('milligram / milliliter')\n    protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n_samples) * protein_low.units\n    mw = inputs['il10_molecular_weight'].to('gram / mole')\n    mass_conc = (pg_per_mg * protein_density).to('picogram / milliliter')\n    molar = (mass_conc.to('gram / liter') / mw).to('nanomolar')\n    return {\n        'median_obs': np.median(molar),\n        'ci95_lower': np.percentile(molar, 2.5),\n        'ci95_upper': np.percentile(molar, 97.5),\n    }\n"
 primary_data_source:
   source_tag: Herremans2023
   title: A protein-based machine learning approach to the identification of inflammatory subtypes in pancreatic ductal adenocarcinoma
