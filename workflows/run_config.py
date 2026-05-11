@@ -268,10 +268,17 @@ class RunConfig:
     # cpp_branch pins the SPQSP_PDAC branch qsp_sim is built from on HPC
     # (cred default: cpp-sweep-binary-io). tools_branch pins the
     # qsp-hpc-tools pip install ref (cred default whatever the
-    # @<ref> suffix on package.qsp_hpc_tools_source is). Useful when
-    # the feature branches aren't yet merged to credentials defaults.
+    # @<ref> suffix on package.qsp_hpc_tools_source is). codegen_branch
+    # pins the qsp-codegen pip install ref (cred default whatever the
+    # @<ref> suffix on cpp.codegen_source is) — the runner pip-upgrades
+    # qsp-codegen into the HPC venv on every cpp build via
+    # ensure_cpp_binary, so this lets you point at an unmerged
+    # qsp-codegen feature branch without rebuilding credentials.yaml.
+    # Useful when the feature branches aren't yet merged to credentials
+    # defaults.
     cpp_branch: Optional[str] = None
     tools_branch: Optional[str] = None
+    codegen_branch: Optional[str] = None
     # Sims per SLURM array task. None = credentials default (currently
     # 20). For N=10k runs, 100 is about right: 100 array tasks × ~100s
     # compute/task works well within Rockfish shared's ~48-concurrent

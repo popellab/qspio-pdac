@@ -743,10 +743,18 @@ def run_inference(cfg: RunConfig) -> dict:
                 job_manager.config.qsp_hpc_tools_source = f'{head}.git@{cfg.tools_branch}'
             else:
                 job_manager.config.qsp_hpc_tools_source = f'{src}@{cfg.tools_branch}'
-        if cfg.cpp_branch or cfg.tools_branch:
+        if cfg.codegen_branch:
+            src = job_manager.config.cpp_codegen_source
+            if '.git' in src:
+                head, _sep, _tail = src.partition('.git')
+                job_manager.config.cpp_codegen_source = f'{head}.git@{cfg.codegen_branch}'
+            else:
+                job_manager.config.cpp_codegen_source = f'{src}@{cfg.codegen_branch}'
+        if cfg.cpp_branch or cfg.tools_branch or cfg.codegen_branch:
             print(
                 f'  Overriding refs: cpp_branch={job_manager.config.cpp_branch}, '
-                f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}'
+                f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}, '
+                f'cpp_codegen_source={job_manager.config.cpp_codegen_source}'
             )
         if cfg.cpp_jobs_per_chunk is not None:
             job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
@@ -2768,6 +2776,10 @@ def _build_cli_parser():
                    help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
     p.add_argument('--tools-branch', type=str, default=None,
                    help='qsp-hpc-tools pip ref (overrides the @<ref> suffix of package.qsp_hpc_tools_source)')
+    p.add_argument('--codegen-branch', type=str, default=None,
+                   help='qsp-codegen pip ref (overrides the @<ref> suffix of cpp.codegen_source). '
+                        'Useful when an unmerged qsp-codegen branch ships headers/sources that '
+                        'the HPC qsp_sim build needs.')
     p.add_argument('--cpp-jobs-per-chunk', type=int, default=None,
                    help='Sims per SLURM array task (overrides credentials slurm.jobs_per_chunk; '
                         '100 is a good starting point for N=10k runs)')
@@ -2867,6 +2879,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['cpp_branch'] = args.cpp_branch
     if args.tools_branch is not None:
         kwargs['tools_branch'] = args.tools_branch
+    if args.codegen_branch is not None:
+        kwargs['codegen_branch'] = args.codegen_branch
     if args.cpp_jobs_per_chunk is not None:
         kwargs['cpp_jobs_per_chunk'] = args.cpp_jobs_per_chunk
     if args.pretrained_dir is not None:
