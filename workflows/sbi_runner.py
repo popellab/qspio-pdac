@@ -521,6 +521,11 @@ def run_inference(cfg: RunConfig) -> dict:
     SEED = cfg.seed
     CACHE_SAMPLING_SEED = cfg.cache_sampling_seed
     SPLIT_SEED = cfg.split_seed
+    # Independently-seeded RNG sources — vary one to isolate that source's
+    # contribution to run-to-run variance (e.g., NPE-init reseed audits).
+    NPE_SEED = cfg.npe_seed
+    NOISE_SEED = cfg.noise_seed
+    COHORT_SEED = cfg.cohort_seed
     RUN_POSTERIOR_PREDICTIVE = cfg.run_posterior_predictive
     SAVE_EVOLVE_TRAJECTORIES = cfg.save_evolve_trajectories
     EVOLVE_TRAJECTORY_DT_DAYS = cfg.evolve_trajectory_dt_days
@@ -535,6 +540,13 @@ def run_inference(cfg: RunConfig) -> dict:
     NPE_MAX_EPOCHS = cfg.npe_max_epochs
     PRETRAINED_DIR = cfg.pretrained_dir
     SAMPLE_ON_DELTA = cfg.sample_on_delta
+    EVAL_NPE_THETA_SPACE = cfg.eval_npe_theta_space
+    if SAMPLE_ON_DELTA and not EVAL_NPE_THETA_SPACE:
+        raise ValueError(
+            "sample_on_delta=True is incompatible with eval_npe_theta_space=False "
+            "(the Delta path bundles step 5 with step 6). Pass --eval-npe-theta-space "
+            "or drop --sample-on-delta."
+        )
     CACHE_PROCESSED_TENSORS = cfg.cache_processed_tensors
     STAGE_ARTIFACTS_ONLY = cfg.stage_artifacts_only
     SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
@@ -551,8 +563,10 @@ def run_inference(cfg: RunConfig) -> dict:
     RESTRICTION_CLASSIFIER_DIR = cfg.restriction_classifier_dir
     RESTRICTION_THRESHOLD = cfg.restriction_threshold
     CLASSIFIER_FEATURE_FILLS = cfg.classifier_feature_fills or None
-    # Global seed for full reproducibility (NPE training, posterior sampling, etc.)
-    torch.manual_seed(SEED)
+    # NPE init: torch RNG. Other np.random sites use their own seeds
+    # (NOISE_SEED, COHORT_SEED, SPLIT_SEED) — the global np.random.seed(SEED)
+    # is a catch-all for any incidental np.random uses downstream.
+    torch.manual_seed(NPE_SEED)
     np.random.seed(SEED)
 
     scenario_names = list(SCENARIOS.keys())
@@ -1123,7 +1137,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 ci95_lower=target_df_scen['ci95_lower'].values,
                 ci95_upper=target_df_scen['ci95_upper'].values,
                 medians=target_df_scen['median'].values,
-                seed=SEED + 1,
+                seed=NOISE_SEED,
                 sample_sizes=target_df_scen['sample_size'].values,
             )
 
@@ -1141,11 +1155,11 @@ def run_inference(cfg: RunConfig) -> dict:
                 cohort_ids_scen = target_df_scen['cohort_id'].values
                 x_train_t = apply_cohort_shift(
                     x_train_t, cohort_ids_scen,
-                    cfg.tau_cohort, seed=SEED + 7,
+                    cfg.tau_cohort, seed=COHORT_SEED,
                 )
                 x_test_t = apply_cohort_shift(
                     x_test_t, cohort_ids_scen,
-                    cfg.tau_cohort, seed=SEED + 8,
+                    cfg.tau_cohort, seed=COHORT_SEED + 1,
                 )
 
             # Load observed data for this scenario
@@ -1609,6 +1623,47 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  Median contraction: global={median_contraction:.3f}  local={median_contraction_local:.3f}")
         print(f"  SBC miscalibrated: global={n_miscal_global}/{num_params}  local={n_miscal_local}/{num_params}")
         print(f"  Delta artifacts copied to {SAVE_DIR}/")
+    elif not EVAL_NPE_THETA_SPACE:
+        print("\n" + "=" * 80)
+        print("5 + 5b. EVALUATE NPE (θ-SPACE) — SKIPPED (eval_npe_theta_space=False)")
+        print("=" * 80)
+        print("  Misspec audit only needs step 6 + 7 outputs. Pass --eval-npe-theta-space")
+        print("  to restore recovery.png, sbc_ecdf_*.png, local_calibration.csv.")
+        # Safe defaults so step 6 + 7 + save_diagnostics + run_metrics still work.
+        r2_array = np.full(num_params, np.nan)
+        r2_values = {n: float('nan') for n in param_names}
+        r2_local_array = np.full(num_params, np.nan)
+        r2_local = dict(r2_values)
+        r2_ranking = np.arange(num_params)
+        plot_indices = list(range(min(N_PLOT_PARAMS, num_params)))
+        z_scores = contractions = None
+        z_scores_local = contractions_local = None
+        ranks_global = ranks_local = None
+        ks_global = {n: {'ks_p_value': float('nan'), 'ks_statistic': float('nan')}
+                     for n in param_names}
+        ks_local = dict(ks_global)
+        ks_pvals_global = np.full(num_params, np.nan)
+        ks_pvals_local = np.full(num_params, np.nan)
+        median_contraction = float('nan')
+        median_contraction_local = float('nan')
+        n_miscal_global = 0
+        n_miscal_local = 0
+
+        # ========================================================================
+        # 6. POSTERIOR FROM OBSERVED DATA
+        # ========================================================================
+        print("\n" + "=" * 80)
+        print("6. POSTERIOR FROM OBSERVED DATA")
+        print("=" * 80)
+        print(f"  Sampling 2000 posterior draws conditioned on observed data...")
+        torch.manual_seed(NPE_SEED)
+        with torch.no_grad():
+            post_samples = posterior.posterior_estimator.sample(
+                torch.Size([2000]), condition=obs_transformed_tensor
+            ).squeeze(1)
+        post_samples_dict = convert_posterior_samples_to_original_space(post_samples, param_names)
+        print(f"  Posterior samples: {post_samples.shape}")
+
     else:
         # ========================================================================
         # 5. EVALUATE NPE (θ-space)
@@ -1617,11 +1672,19 @@ def run_inference(cfg: RunConfig) -> dict:
         print("5. EVALUATE NPE (θ-SPACE)")
         print("=" * 80)
 
-        print("  Sampling posterior for test observations (200 samples each)...")
+        n_test = x_test.shape[0]
+        n_test_post_samples = 100
+        print(
+            f"  Sampling posterior for {n_test} test observations "
+            f"({n_test_post_samples} samples each → {n_test * n_test_post_samples:,} total)..."
+        )
+        _t_test = time.time()
         with torch.no_grad():
             samples = posterior.posterior_estimator.sample(
-                torch.Size([200]), condition=x_test
+                torch.Size([n_test_post_samples]), condition=x_test
             )
+        print(f"  Test-set posterior sampling done in {time.time() - _t_test:.1f}s "
+              f"(samples shape: {tuple(samples.shape)})")
 
         # R² recovery
         _, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
@@ -1772,7 +1835,7 @@ def run_inference(cfg: RunConfig) -> dict:
         print("=" * 80)
 
         print(f"  Sampling 2000 posterior draws conditioned on observed data...")
-        torch.manual_seed(SEED)  # Fix seed so posterior samples are deterministic (enables cache hits)
+        torch.manual_seed(NPE_SEED)  # Fix seed so posterior samples are deterministic (enables cache hits)
         with torch.no_grad():
             post_samples = posterior.posterior_estimator.sample(
                 torch.Size([2000]), condition=obs_transformed_tensor
@@ -1827,7 +1890,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # --- 7a. Run posterior predictive simulations (per-scenario, joint NaN filter) ---
         print(f"\n  Subsampling {N_POSTERIOR_SIMS} posterior draws for simulation...")
-        rng = np.random.default_rng(SEED)
+        rng = np.random.default_rng(NPE_SEED)
         idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
         theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
 
@@ -1835,7 +1898,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # If using tier subset, embed posterior draws back into full param space
         if param_indices is not None:
             n_post = theta_posterior.shape[0]
-            torch.manual_seed(SEED + 42)
+            torch.manual_seed(NPE_SEED + 1)
             prior_fill = prior_log_full.sample((n_post,)).numpy()
             theta_posterior_full = prior_fill.copy()
             for j_sub, j_full in enumerate(param_indices):
@@ -2744,10 +2807,10 @@ def run_inference(cfg: RunConfig) -> dict:
         'n_nn_params': int(n_nn_params),
         'n_epochs': int(n_epochs),
         'best_val_loss': float(best_val_loss),
-        'median_r2_global': float(np.median(r2_array)),
-        'median_r2_local': float(np.median(r2_local_array)),
-        'median_contraction_global': float(median_contraction),
-        'median_contraction_local': float(median_contraction_local),
+        'median_r2_global': float(np.nanmedian(r2_array)) if np.isfinite(r2_array).any() else None,
+        'median_r2_local': float(np.nanmedian(r2_local_array)) if np.isfinite(r2_local_array).any() else None,
+        'median_contraction_global': float(median_contraction) if np.isfinite(median_contraction) else None,
+        'median_contraction_local': float(median_contraction_local) if np.isfinite(median_contraction_local) else None,
         'n_miscal_global': int(n_miscal_global),
         'n_miscal_local': int(n_miscal_local),
         'seed': SEED,
@@ -2780,6 +2843,18 @@ def _build_cli_parser():
                         'all four scenarios. Changes the pool key (save dir is auto-derived '
                         'from scenarios), so a subset run gets its own figures dir.')
     p.add_argument('--seed', type=int, default=None)
+    p.add_argument('--npe-seed', type=int, default=None,
+                   help='NPE training init + posterior sampling + PPC subsample RNG. '
+                        'Vary this alone for reseed-stability audits.')
+    p.add_argument('--noise-seed', type=int, default=None,
+                   help='Observation-noise injection RNG.')
+    p.add_argument('--cohort-seed', type=int, default=None,
+                   help='Cohort RE shift RNG (uses this and this+1 for train/test).')
+    p.add_argument('--eval-npe-theta-space', action=argparse.BooleanOptionalAction,
+                   default=None,
+                   help='Run step 5+5b (test-set posterior, R², SBC, local cal). '
+                        'Default False — skipped for fast misspec iteration. '
+                        'Use --eval-npe-theta-space to enable.')
     p.add_argument('--prcc-tier', type=int, default=None)
     p.add_argument('--no-prcc-tier', action='store_true',
                    help='Force prcc_tier=None (use all params)')
@@ -2894,6 +2969,14 @@ def _cfg_from_cli(args) -> RunConfig:
     kwargs = {}
     if args.seed is not None:
         kwargs['seed'] = args.seed
+    if args.npe_seed is not None:
+        kwargs['npe_seed'] = args.npe_seed
+    if args.noise_seed is not None:
+        kwargs['noise_seed'] = args.noise_seed
+    if args.cohort_seed is not None:
+        kwargs['cohort_seed'] = args.cohort_seed
+    if args.eval_npe_theta_space is not None:
+        kwargs['eval_npe_theta_space'] = args.eval_npe_theta_space
     if args.no_prcc_tier:
         kwargs['prcc_tier'] = None
     elif args.prcc_tier is not None:

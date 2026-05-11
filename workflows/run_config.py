@@ -70,8 +70,23 @@ class RunConfig:
     n_train_subsample: Optional[int] = None  # None = use all valid train rows
 
     # --- seeds (don't change casually) ---
+    # Each RNG source is independently seeded so reseed-stability audits and
+    # noise/cohort ablations can vary one source at a time. Set distinct
+    # defaults so different sources don't accidentally share an RNG stream.
+    #   seed                  — CppSimulator (theta pool / aux draws) and
+    #                            catch-all np.random global seed
+    #   cache_sampling_seed   — sim-pool subsampling for training rows
+    #   split_seed            — train/test split shuffling
+    #   npe_seed              — NPE training init + posterior sampling +
+    #                            PPC subsample
+    #   noise_seed            — observation-noise injection
+    #   cohort_seed           — cohort RE shift (uses cohort_seed for train,
+    #                            cohort_seed+1 for test)
     cache_sampling_seed: int = 2025
     split_seed: int = 2027
+    npe_seed: int = 2031
+    noise_seed: int = 2029
+    cohort_seed: int = 2033
 
     # --- NPE training ---
     npe_num_bins: int = 10
@@ -85,6 +100,13 @@ class RunConfig:
     # Delta GPU in a single batched round-trip via workflows/delta/
     # run_delta_sampling.sh. Requires pretrained_dir to be set.
     sample_on_delta: bool = False
+    # If True, run step 5 + 5b (test-set posterior sampling, R² recovery, SBC
+    # ECDF, local calibration). Produces recovery.png, sbc_ecdf_*.png,
+    # local_calibration.csv, posterior_summary.csv — used by parameter_audit /
+    # promote_sbi_stage2 selectors but NOT by misspec_audit. Default False
+    # (skipped) for fast misspec-focused iteration. Incompatible with
+    # sample_on_delta=True (delta path bundles steps 5 + 6).
+    eval_npe_theta_space: bool = False
     # If True, cache the post–step-2 processed tensors (theta/x train+test,
     # copula-transformed observed, etc.) to cache/sbi_processed/<key>.pkl
     # so subsequent runs with the same model_version / scenarios / tier /
