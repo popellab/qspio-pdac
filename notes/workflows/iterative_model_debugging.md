@@ -328,6 +328,31 @@ producing it would just spend wall-clock without changing anything actionable.
 .venv/bin/python scripts/parameter_audit.py --invalidate APC0_cDC2_T
 ```
 
+### Before reading a misspec report, sanity-check for unit bugs
+
+When a misspec audit flags a target with an extreme z-score (|z| > 10) or a
+suspiciously round 1000×-ish ratio between `prior_med_raw` and the empirical
+target, suspect a units bug in the YAML's `compute_observable` before
+chasing model dynamics.
+
+The 2026-05-11 collagen+TGFb bugs both came from `calibration_targets/*.yaml`
+constants blocks: the runtime loader passes raw `c.value` to compute_observable
+without honoring `c.units`, so any author who multiplied a `microgram/milligram`
+or `kilogram/mole` value as if it were g/g or g/mol got a silent 1000× error.
+
+Cheap sanity step before opening the misspec rabbit hole:
+
+```bash
+.venv/bin/pytest tests/test_calibration_target_smoke.py -k <target_slug>
+```
+
+The smoke plugs typical species values into each diagnosis-state target's
+`compute_observable` and fails when the result is >2 OOM from the empirical
+median. It catches the canonical 1000× class but cannot catch unit bugs that
+are masked by compensating magnitude errors in the model output — for those,
+manually check that the units multiplied in the code's math chain produce the
+declared `observable.units`. The test docstring lists the limitation in full.
+
 ---
 
 ## 5. Kick off an SBI verification run from the worktree
