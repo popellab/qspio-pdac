@@ -33,7 +33,8 @@ observable:
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
         density = (cdc2_imm + cdc2_mat) / V_T * (thickness + cell_diameter)
-        return density
+        # cells/mL * um -> cells/mm^2: (1 mL = 1000 mm^3, 1 um = 1e-3 mm) -> 1e-6
+        return (density) * 1e-06
 
   units: cell / millimeter**2
   species:
