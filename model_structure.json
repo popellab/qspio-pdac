@@ -2846,13 +2846,13 @@
     },
     {
       "name": "ArgI_50_Teff",
-      "value": 0.42,
+      "value": 50,
       "units": "nanomolarity",
       "description": "EC50 for ArgI-mediated T cell suppression"
     },
     {
       "name": "NO_50_Teff",
-      "value": 1.5,
+      "value": 1500,
       "units": "nanomolarity",
       "description": "EC50 for NO-mediated T cell suppression"
     },

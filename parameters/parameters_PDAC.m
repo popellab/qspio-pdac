@@ -1224,13 +1224,13 @@ params.IC50_inostat_ArgI.Notes = '(Orillian 2017, PMID: 28698201)';
 
 % rate of ArgI/NO-induced T cell death Park 2018, PMID: 29491381
 % half-maximal ArgI concentration for CTL inhibition
-params.ArgI_50_Teff.Value = 0.42;
+params.ArgI_50_Teff.Value = 50;
 params.ArgI_50_Teff.Units = 'nanomolarity';
-params.ArgI_50_Teff.Notes = '(Juan J. Miret 2019, PMID: 30728077)';
+params.ArgI_50_Teff.Notes = 'Half-maximal Arg-I concentration for T cell suppression (free recombinant Arg-I in conditioned media or arginase-depleted media). Recentered 2026-05-05 from 0.42 nM to 50 nM. The original 0.42 nM cited Miret 2019 (PMID 30728077) but Miret reports T-cell-restoration via arginase INHIBITION in tumor lysates, not a clean dose-response of free Arg-I against T cell function — the 0.42 nM value did not have a quantitatively traceable derivation. Submodel target extraction (2026-05-05, Bingisser1998-style) found no published paper reporting graded T cell function vs known molar recombinant Arg-I concentration with measured specific activity (most studies titrate against L-arginine concentration or use undefined conditioned media). Recentered to 50 nM as a conservative estimate from classical Arg-I T-cell-suppression literature reporting suppressive concentrations of recombinant Arg-I in the 1–10 µg/mL range (Arg-I MW ~40 kDa → ~25–250 nM); 50 nM is at the lower end. CSV prior σ widened to 1.0 (covers ~7–370 nM at ±2σ) so the joint NPE has room to settle if cytokine concentration cal targets later constrain V_T.ArgI tightly. Original Miret 2019 reference: PMID 30728077 (Suppression of myeloid cell arginase activity… NSCLC mouse model, J Immunother Cancer).';
 % half-maximal NO concentration for CTL inhibition
-params.NO_50_Teff.Value = 1.5;
+params.NO_50_Teff.Value = 1500;
 params.NO_50_Teff.Units = 'nanomolarity';
-params.NO_50_Teff.Notes = 'Half-maximal NO for T cell suppression. Raised from 0.75 to move H_NO into graded range at baseline NO ~2.8 nM.';
+params.NO_50_Teff.Notes = 'Half-maximal free NO for T cell suppression. Recentered 2026-05-05 from 1.5 nM to 1500 nM. The prior 1.5 nM had no primary citation (hand-tuned from earlier 0.75 nM "to move H_NO into graded range at baseline NO ~2.8 nM" — the assumed baseline was itself a guess, and at posterior diagnosis state V_T.NO ≈ 10 nM, so the tuning rationale was outdated). Classical MDSC literature (Mazzoni 2002 J Immunol PMID 11777962, Bingisser 1998 J Immunol PMID 9637481, Rodriguez 2004 Cancer Res PMID 15313928) reports NO/MDSC-mediated suppression of T cell function with functional EC50 estimates in the 1–50 µM range when free NO is measured directly or estimated from SNAP-donor titrations with conservative conversion factors. 1500 nM = lower end of µM range, conservative choice. CSV prior σ widened to 1.5 (covers ~75 nM to 30 µM at ±2σ). Bingisser1998 SubmodelTarget moved to excluded/ — the SNAP-donor-only data could not separate free-NO EC50 from the unknown SNAP→NO conversion factor.';
 % Half-maximal CCL2 concentration for macrophage/MDSC recruitment
 params.CCL2_50.Value = 0.23;
 params.CCL2_50.Units = 'nanomolarity';
