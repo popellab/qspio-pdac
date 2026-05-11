@@ -36,12 +36,13 @@ observable:
         phi_collagen = species_dict['phi_collagen']  # tumor collagen volume fraction
         rho_collagen = species_dict['rho_collagen']  # collagen packing density (g/mL)
 
-        normal_collagen_dry = constants['normal_pancreas_collagen']  # collagen per mg dry tissue
+        normal_collagen_dry = constants['normal_pancreas_collagen']  # 5 µg/mg dry = 5e-3 g/g dry
         dry_fraction = constants['pancreas_dry_weight_fraction']  # dry/wet mass ratio
         tissue_density = constants['pancreas_tissue_density']  # g/cm³ = g/mL
 
-        # Normal pancreas collagen concentration (wet tissue basis):
-        normal_conc = (normal_collagen_dry * dry_fraction * tissue_density)
+        # Normal pancreas collagen concentration (wet tissue basis, g/mL):
+        # (µg/mg → g/g) × (g_dry/g_wet) × (g_wet/mL) = g_collagen/mL_wet
+        normal_conc = (normal_collagen_dry * 1e-3 * dry_fraction * tissue_density)
 
         # Normal collagen volume fraction: concentration / packing density
         phi_normal = (normal_conc / rho_collagen)
