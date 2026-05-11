@@ -2558,9 +2558,28 @@ def run_inference(cfg: RunConfig) -> dict:
                     columns_needed = collect_required_trajectory_columns(cal_targets)
                     # Drop columns that aren't in the trajectory (e.g.
                     # rho_collagen lands as a model parameter, not a
-                    # species/compartment/rule, so it isn't dumped).
+                    # species/compartment/rule, so it isn't dumped). The
+                    # plotter recovers these via parameter_records below.
                     available = set(sp_names) | set(cp_names) | set(rl_names)
                     columns_needed = [c for c in columns_needed if c in available]
+
+                    # Per-sim parameter + auxiliary records for cal targets
+                    # that read varied prior params (rho_collagen) or
+                    # nuisance auxiliaries (f_serum_to_tumor_X) inside
+                    # compute_observable. Without these, the underlying
+                    # evaluator KeyErrors → NaN row → log_y='auto' wipes
+                    # the panel. post_samples_dict carries every column
+                    # (QSP params + aux + varied priors) but for the FULL
+                    # 2k-ish posterior; the PPC sims used the subsampled
+                    # ``idx`` rows (line 1813). So PPC sample_index k ↔
+                    # post_samples_dict row idx[k].
+                    _ppc_records_all = [
+                        {name: float(post_samples_dict[name][idx[k]])
+                         for name in post_samples_dict}
+                        for k in range(N_POSTERIOR_SIMS)
+                    ]
+                    _records = [_ppc_records_all[i] for i in success_indices]
+
                     out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
                     run_calibration_trajectory_pipeline(
                         phase='burn_in',
@@ -2574,6 +2593,8 @@ def run_inference(cfg: RunConfig) -> dict:
                         scenario_name=scen_name,
                         columns_needed=columns_needed or None,
                         sample_indices=success_indices,
+                        parameter_records=_records,
+                        auxiliary_records=_records,
                         # Default to fraction-of-evolve x-axis (same-length
                         # trajectories across draws with variable t_diag)
                         # and auto log-y for lognormal-ish targets (CI95
@@ -2610,6 +2631,8 @@ def run_inference(cfg: RunConfig) -> dict:
                             scenario_name=scen_name,
                             columns_needed=columns_needed or None,
                             sample_indices=success_indices,
+                            parameter_records=_records,
+                            auxiliary_records=_records,
                             log_y='auto',
                         )
                         print(f"    {scen_name}: wrote {post_out_path.name}")
