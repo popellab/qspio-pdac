@@ -560,12 +560,13 @@ def run_inference(cfg: RunConfig) -> dict:
     is_multi = n_scenarios > 1
 
     tier_suffix = f'_tier{PRCC_TIER}' if PRCC_TIER is not None else ''
+    null_suffix = '_null' if cfg.null_shuffle else ''
     if cfg.save_dir is not None:
         SAVE_DIR = Path(cfg.save_dir)
     elif is_multi:
-        SAVE_DIR = Path(f'figures/sbi_multi{tier_suffix}')
+        SAVE_DIR = Path(f'figures/sbi_multi{tier_suffix}{null_suffix}')
     else:
-        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{tier_suffix}')
+        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{tier_suffix}{null_suffix}')
     SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
     print("=" * 80)
@@ -1437,6 +1438,23 @@ def run_inference(cfg: RunConfig) -> dict:
     print(f"  NSF: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden, {NPE_NUM_BINS} bins")
 
     inference = NPE(prior=prior_normal, density_estimator=density_estimator)
+
+    if cfg.null_shuffle:
+        # Null-shuffle diagnostic: permute x_train rows relative to theta_train
+        # to destroy all true (theta, x) coupling. The resulting trained NPE
+        # has zero real signal; per-param contractions in local_calibration.csv
+        # are the artifact floor for this architecture / N / hyperparams. Pair
+        # with a matched real run and subtract: real - null = real signal.
+        n_rows = x_train.shape[0]
+        g = torch.Generator().manual_seed(cfg.null_shuffle_seed)
+        perm = torch.randperm(n_rows, generator=g)
+        x_train = x_train[perm].contiguous()
+        print("=" * 80)
+        print(f"  NULL-SHUFFLE diagnostic mode active (seed={cfg.null_shuffle_seed})")
+        print(f"  Permuted {n_rows} x_train rows; (theta, x) coupling destroyed.")
+        print("  All downstream contraction is artifact floor — do not interpret as signal.")
+        print("=" * 80)
+
     inference = inference.append_simulations(theta_train, x_train)
 
     if PRETRAINED_DIR is not None:
@@ -2849,6 +2867,15 @@ def _build_cli_parser():
                    help='Abort if submodel_priors.yaml has stale per-component '
                         'fingerprints (or no fingerprint header). Default: warn '
                         'and continue. Has no effect with --skip-submodel-sync.')
+    p.add_argument('--null-shuffle', action='store_true',
+                   help='Diagnostic: permute x_train rows relative to theta_train '
+                        'before NPE training, destroying all true (theta,x) coupling. '
+                        'Auto-suffixes save_dir with _null. Pair with a matched real '
+                        'run on the same pool; per-param artifact floor = '
+                        'contraction_local from this run.')
+    p.add_argument('--null-shuffle-seed', type=int, default=None,
+                   help='Seed for the null-shuffle permutation (default 9999). Vary '
+                        'across runs to estimate floor variance.')
     p.add_argument('--tau-cohort', type=float, default=None,
                    help='Cohort random-effect SD in copula-Gaussian space. Adds '
                         'a per-(row, cohort) Gaussian shift to training targets, '
@@ -2928,6 +2955,10 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['strict_submodel_freshness'] = True
     if args.tau_cohort is not None:
         kwargs['tau_cohort'] = args.tau_cohort
+    if args.null_shuffle:
+        kwargs['null_shuffle'] = True
+    if args.null_shuffle_seed is not None:
+        kwargs['null_shuffle_seed'] = args.null_shuffle_seed
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]
