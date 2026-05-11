@@ -465,8 +465,8 @@
       <k_ArgI_deg>0.173</k_ArgI_deg>
       <k_NO_sec>4.8e-07</k_NO_sec>
       <k_ArgI_sec>1.1e-10</k_ArgI_sec>
-      <ArgI_50_Teff>0.42</ArgI_50_Teff>
-      <NO_50_Teff>1.5</NO_50_Teff>
+      <ArgI_50_Teff>50.0</ArgI_50_Teff>
+      <NO_50_Teff>1500.0</NO_50_Teff>
       <ArgI_50_Treg>0.36</ArgI_50_Treg>
       <H_NO>1.0</H_NO>
       <H_ArgI_Teff>1.0</H_ArgI_Teff>
