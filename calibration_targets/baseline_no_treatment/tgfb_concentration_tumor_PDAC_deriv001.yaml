@@ -66,11 +66,14 @@ observable:
   - V_T.TGFb
   constants:
   - name: tgfb1_molecular_weight
-    value: 25.0
-    units: kilogram / mole
+    value: 25000.0
+    units: gram / mole
     biological_basis: Mature human TGF-beta1 is a disulfide-linked homodimer of approximately
-      25 kDa; since 1 Da corresponds to 1 g/mol, 25 kDa is 25 kg/mol for converting
-      molar concentration to mass concentration.
+      25 kDa = 25000 g/mol (= 25000 Da). Used in the nM × MW_Da = pg/mL identity;
+      the trailing ×0.001 in compute_observable converts pg/mL → ng/mL to match the
+      target's declared units. Earlier revisions stored this as 25 kg/mol with a raw
+      numeric value of 25, which underestimated the result by 1000× because the code
+      multiplies the raw numeric value rather than honoring the declared units.
     source_type: literature
     source_tag: UniProt_TGFB1
   auxiliary_parameters:
