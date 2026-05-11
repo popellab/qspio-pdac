@@ -41,6 +41,14 @@ def run_calibration_trajectory_pipeline(
     rule_names: Optional[list[str]] = None,
     # Post-scenario inputs (phase="post_scenario"):
     species_parquet: Optional[str | Path] = None,
+    # Per-sim records (in ascending sample_index order) for observables
+    # that depend on varied prior parameters declared under
+    # observable.species (e.g. rho_collagen) or nuisance auxiliaries
+    # declared under observable.auxiliary_parameters (e.g.
+    # f_serum_to_tumor_X). Without these, such observables KeyError
+    # inside the evaluator → on_error='nan' wipes the panel.
+    parameter_records: Optional[Sequence[Mapping[str, float]]] = None,
+    auxiliary_records: Optional[Sequence[Mapping[str, float]]] = None,
 ) -> Figure:
     """Assemble trajectories → evaluate cal targets → plot. Returns the Figure.
 
@@ -151,6 +159,8 @@ def run_calibration_trajectory_pipeline(
         eval_df = evaluate_calibration_target_over_trajectory(
             target=target,
             traj_df=traj_df,
+            parameter_records=parameter_records,
+            auxiliary_records=auxiliary_records,
         )
         eval_df = eval_df.assign(observable_id=obs_id)
         obs_frames.append(eval_df)
