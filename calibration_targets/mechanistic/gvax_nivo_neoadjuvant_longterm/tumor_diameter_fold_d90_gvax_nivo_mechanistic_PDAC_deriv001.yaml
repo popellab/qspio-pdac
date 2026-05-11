@@ -165,10 +165,10 @@ scenario:
       scenario YAML.
 empirical_data:
   median:
-  - 1.00
+  - 0.9862
   ci95:
-  - - 0.75
-    - 1.30
+  - - 0.7492
+    - 1.3017
   units: dimensionless
   sample_size: 1
   sample_size_rationale: Mechanistic prior; sample size set to 1 to denote a single

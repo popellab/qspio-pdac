@@ -28,10 +28,10 @@ observable:
       test_statistic_id: tumor_diameter_fold_d90_gvax_mechanistic
 empirical_data:
   median:
-    - 0.95
+    - 0.9154
   ci95:
-    - - 0.70
-      - 1.20
+    - - 0.6992
+      - 1.2016
   units: dimensionless
   sample_size: 1
   sample_size_rationale: >

@@ -167,10 +167,10 @@ scenario:
   - intervention_description: No intervention.
 empirical_data:
   median:
-  - 1.10
+  - 1.1214
   ci95:
-  - - 0.90
-    - 1.40
+  - - 0.8992
+    - 1.4015
   units: dimensionless
   sample_size: 1
   sample_size_rationale: Mechanistic prior; sample size set to 1 to denote a single
