@@ -32,13 +32,23 @@ HEALTHY_STATE = REPO_ROOT / "resources/cpp/healthy_state.yaml"
 MATLAB_MODEL_SCRIPT = "immune_oncology_model_PDAC"
 
 STOP_TIME_DAYS = float(os.environ.get("PARITY_STOP_TIME", "365"))
-DT_DAYS = 0.1
 RTOL = 0.05
 ATOL = 1e-6
 
 # Dosed scenario with evolve_to_diagnosis on both sides (stop_time from YAML).
 SCENARIO_YAML = REPO_ROOT / "scenarios/gvax_nivo_neoadjuvant_zheng2022.yaml"
 SCENARIO_STOP_DAYS = 30.0
+
+# All scenarios consumed by the multi-scenario SBI workflow — parity is
+# meaningful for each because evolve_to_diagnosis ICs + scenario stop_time +
+# dose plan are all on the cross-validation path. Listed as (yaml_path,
+# stop_time_days, test_id) tuples so pytest can parametrize cleanly.
+SBI_SCENARIOS = [
+    (REPO_ROOT / "scenarios/baseline_no_treatment.yaml", 1.0, "baseline_no_treatment"),
+    (REPO_ROOT / "scenarios/clinical_progression.yaml", 365.0, "clinical_progression"),
+    (REPO_ROOT / "scenarios/gvax_neoadjuvant_zheng2022.yaml", 21.0, "gvax_neoadjuvant"),
+    (REPO_ROOT / "scenarios/gvax_nivo_neoadjuvant_zheng2022.yaml", 30.0, "gvax_nivo"),
+]
 
 
 @pytest.fixture(scope="module")
@@ -79,7 +89,6 @@ def test_365d_default_ic_parity(tmp_path_factory, matlab_binary, qsp_sim_binary)
         param_xml=PARAM_XML,
         out_csv=cpp_csv,
         t_end_days=STOP_TIME_DAYS,
-        dt_days=DT_DAYS,
     )
     run_matlab_trajectories(
         matlab_model_dir=REPO_ROOT,
@@ -96,23 +105,30 @@ def test_365d_default_ic_parity(tmp_path_factory, matlab_binary, qsp_sim_binary)
 
 
 @pytest.mark.slow
-def test_gvax_nivo_scenario_parity(tmp_path_factory, matlab_binary, qsp_sim_binary):
-    """Scenario parity: evolve_to_diagnosis + GVAX/nivo/Cy dosing over 30 d.
+@pytest.mark.parametrize(
+    "scenario_yaml,stop_days",
+    [(s[0], s[1]) for s in SBI_SCENARIOS],
+    ids=[s[2] for s in SBI_SCENARIOS],
+)
+def test_sbi_scenario_parity(
+    tmp_path_factory, matlab_binary, qsp_sim_binary, scenario_yaml, stop_days
+):
+    """Scenario parity: evolve_to_diagnosis + scenario YAML on both sides.
 
-    Exercises every axis the default-IC test misses — the scenario YAML
-    dose schedule on both sides must land at the same times with the same
-    amounts, the evolved ICs must match, and the post-dose dynamics must
-    not diverge. If this passes, every interesting mechanism the model
-    simulates is cross-validated against the MATLAB reference.
+    Runs once per SBI scenario. Exercises every axis the default-IC test
+    misses — the scenario YAML dose schedule must land at the same times
+    with the same amounts on both sides, the evolved ICs must match, and
+    the post-dose dynamics must not diverge.
 
-    The Zheng 2022 scenario (``scenarios/gvax_nivo_neoadjuvant_zheng2022.yaml``)
-    is used because it fires all three drugs (GVAX day 7, nivolumab day 7,
-    Cy day 6) — if the harness is ever broken for one drug class, we want
-    to surface it here.
+    Covers the 4 scenarios that feed the multi-scenario SBI workflow:
+    - baseline_no_treatment (burn-in-only snapshot)
+    - clinical_progression (365 d, no doses)
+    - gvax_neoadjuvant (Cy + GVAX, 21 d)
+    - gvax_nivo (Cy + GVAX + nivo, 30 d — the previously-broken stiff one)
     """
-    if not SCENARIO_YAML.exists():
-        pytest.skip(f"scenario not found: {SCENARIO_YAML}")
-    out_dir = tmp_path_factory.mktemp("scenario_parity")
+    if not scenario_yaml.exists():
+        pytest.skip(f"scenario not found: {scenario_yaml}")
+    out_dir = tmp_path_factory.mktemp(f"scen_parity_{scenario_yaml.stem}")
     cpp_csv = out_dir / "cpp.csv"
     matlab_csv = out_dir / "matlab.csv"
 
@@ -120,9 +136,8 @@ def test_gvax_nivo_scenario_parity(tmp_path_factory, matlab_binary, qsp_sim_bina
         qsp_sim=qsp_sim_binary,
         param_xml=PARAM_XML,
         out_csv=cpp_csv,
-        t_end_days=SCENARIO_STOP_DAYS,
-        dt_days=DT_DAYS,
-        scenario_yaml=SCENARIO_YAML,
+        t_end_days=stop_days,
+        scenario_yaml=scenario_yaml,
         drug_metadata_yaml=DRUG_METADATA,
         evolve_to_diagnosis_yaml=HEALTHY_STATE,
     )
@@ -132,11 +147,11 @@ def test_gvax_nivo_scenario_parity(tmp_path_factory, matlab_binary, qsp_sim_bina
         sbml_path=SBML,
         param_xml=PARAM_XML,
         out_csv=matlab_csv,
-        stop_time=SCENARIO_STOP_DAYS,
-        scenario_yaml=SCENARIO_YAML,
+        stop_time=stop_days,
+        scenario_yaml=scenario_yaml,
         evolve_function_name="evolve_to_diagnosis",
         matlab_binary=matlab_binary,
     )
 
     passed, report = compare(str(matlab_csv), str(cpp_csv), rtol=RTOL, atol=ATOL)
-    assert passed, f"Scenario parity FAILED — full report:\n{report}"
+    assert passed, f"Scenario parity FAILED ({scenario_yaml.name}):\n{report}"
