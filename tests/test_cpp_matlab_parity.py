@@ -32,7 +32,6 @@ HEALTHY_STATE = REPO_ROOT / "resources/cpp/healthy_state.yaml"
 MATLAB_MODEL_SCRIPT = "immune_oncology_model_PDAC"
 
 STOP_TIME_DAYS = float(os.environ.get("PARITY_STOP_TIME", "365"))
-DT_DAYS = 0.1
 RTOL = 0.05
 ATOL = 1e-6
 
@@ -90,7 +89,6 @@ def test_365d_default_ic_parity(tmp_path_factory, matlab_binary, qsp_sim_binary)
         param_xml=PARAM_XML,
         out_csv=cpp_csv,
         t_end_days=STOP_TIME_DAYS,
-        dt_days=DT_DAYS,
     )
     run_matlab_trajectories(
         matlab_model_dir=REPO_ROOT,
