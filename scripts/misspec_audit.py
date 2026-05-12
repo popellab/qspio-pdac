@@ -292,33 +292,95 @@ def _d2_summary(run: RunArtifacts) -> Optional[dict]:
 # Diagnosis tree
 # ---------------------------------------------------------------------------
 
+def compute_partial_correlations(
+    run: RunArtifacts, ridge: float = 1e-3
+) -> pd.DataFrame:
+    """Per-observable rank-partial correlations against every parameter,
+    computed over the prior cloud (theta_train, x_train).
+
+    For each (observable, parameter) pair, returns the Spearman partial
+    correlation controlling for all *other* parameters — i.e., the
+    parameter's *unique* monotonic contribution to that observable with the
+    variance shared with correlated parameters projected out. This is the
+    same PRCC statistic produced by ``workflows/prcc_sensitivity.py``,
+    re-derived here against the audit's cal-target-granularity observables.
+
+    Replaces ``|Jacobian|.idxmax`` for driver attribution: a parameter with
+    a large raw |dY/dX| at the posterior mean can be a Jacobian-aliasing
+    red herring when several correlated parameters share a common effect
+    channel (e.g. ``k_PSC_to_apCAF`` topping six unrelated misspec rows in
+    the cdc1 / CAF / IL-1 cluster). Partial correlation breaks the alias.
+
+    Returns:
+        DataFrame indexed by observable name with parameter-name columns.
+        Same shape as ``run.jacobian``; signs follow the same convention
+        (positive → param↑ tends to increase obs).
+    """
+    from scipy.stats import rankdata
+
+    theta = np.asarray(run.theta_train, dtype=np.float64)
+    x = np.asarray(run.x_train, dtype=np.float64)
+    p = theta.shape[1]
+    m = x.shape[1]
+
+    # Rank-transform each column (mid-rank handles ties).
+    theta_r = np.apply_along_axis(rankdata, 0, theta)
+    x_r = np.apply_along_axis(rankdata, 0, x)
+
+    # Joint correlation matrix over (theta_ranks | x_ranks). With finite N
+    # and >100 parameters that share latent structure, the raw Spearman C is
+    # near-singular; ridge-regularize before inverting.
+    Z = np.concatenate([theta_r, x_r], axis=1)
+    C = np.corrcoef(Z, rowvar=False)
+    C = C + ridge * np.eye(p + m)
+    P = np.linalg.inv(C)
+    diag = np.diag(P)
+
+    # Partial corr between param k and obs j: -P[k, p+j] / sqrt(P[k,k]*P[p+j,p+j])
+    block = P[:p, p : p + m]  # (p, m)
+    denom = np.sqrt(np.outer(diag[:p], diag[p : p + m]))
+    partial = -block / denom  # (p, m) → params × obs
+
+    return pd.DataFrame(
+        partial.T,  # (m, p) → obs × params, matching run.jacobian shape
+        index=run.observable_names,
+        columns=run.param_names,
+    )
+
+
 def _top_param_pinned_in_correction_dir(
     obs_name: str,
-    jacobian: pd.DataFrame,
+    driver_matrix: pd.DataFrame,
     rail_df: pd.DataFrame,
     z_residual: float,
 ) -> tuple[Optional[str], bool]:
-    """Identify the top elasticity driver and whether it's rail-pinned in the
+    """Identify the top driver (max |partial correlation|, or |elasticity|
+    under the legacy Jacobian scorer) and whether it's rail-pinned in the
     direction that would correct the residual.
 
+    ``driver_matrix`` carries either rank-partial correlations
+    (:func:`compute_partial_correlations`, default) or raw Jacobian
+    elasticities. Sign convention matches across both: positive value means
+    ↑param tends to ↑obs.
+
     Sign convention: if z_residual > 0 (sim > target), the driver must move
-    *against* its elasticity sign. So a positive-elasticity driver needs to
-    decrease — check pinned_low. A negative-elasticity driver needs to
-    increase — check pinned_high. Vice versa for z_residual < 0.
+    *against* its score sign. So a positive-score driver needs to decrease
+    — check pinned_low. A negative-score driver needs to increase — check
+    pinned_high. Vice versa for z_residual < 0.
     """
-    if obs_name not in jacobian.index:
+    if obs_name not in driver_matrix.index:
         return None, False
-    row = jacobian.loc[obs_name]
+    row = driver_matrix.loc[obs_name]
     top_param = row.abs().idxmax()
-    elasticity = float(row.loc[top_param])
+    score = float(row.loc[top_param])
 
     rail = rail_df.set_index("parameter").loc[top_param]
     # Direction the driver must move to close the gap
     if z_residual > 0:
-        # sim too high — driver must move opposite to its elasticity sign
-        need_pinned_low = elasticity > 0
+        # sim too high — driver must move opposite to its score sign
+        need_pinned_low = score > 0
     else:
-        need_pinned_low = elasticity < 0
+        need_pinned_low = score < 0
     pinned_in_dir = bool(rail["pinned_low"] if need_pinned_low else rail["pinned_high"])
     return top_param, pinned_in_dir
 
@@ -329,8 +391,17 @@ def diagnose(
     rail: pd.DataFrame,
     joint: pd.DataFrame,
     conflicts: pd.DataFrame,
+    driver_matrix: Optional[pd.DataFrame] = None,
 ) -> pd.DataFrame:
-    """Apply the decision tree per observable."""
+    """Apply the decision tree per observable.
+
+    ``driver_matrix`` carries the obs × param score table used for the
+    ``top_driver`` column. When ``None``, falls back to ``run.jacobian``
+    (legacy raw-elasticity scorer); pass :func:`compute_partial_correlations`
+    output for partial-correlation scoring (default in :func:`run_audit`).
+    """
+    if driver_matrix is None:
+        driver_matrix = run.jacobian
     reach_by_name = reachability.set_index("observable")
     verdict_by_name = run.verdicts.set_index("observable")
 
@@ -426,7 +497,7 @@ def diagnose(
         # from NPE-under-trained vs prior-median / soft-data mismatch.
         if diagnosis is None:
             top_param, pinned_for_fix = _top_param_pinned_in_correction_dir(
-                obs_name, run.jacobian, rail, z_res
+                obs_name, driver_matrix, rail, z_res
             )
             if pinned_for_fix:
                 diagnosis = "PRIOR_TIGHT"
@@ -441,7 +512,7 @@ def diagnose(
                     note = "small posterior gap, driver not pinned; more sims may suffice"
 
         top_param, pinned_for_fix = _top_param_pinned_in_correction_dir(
-            obs_name, run.jacobian, rail, z_res
+            obs_name, driver_matrix, rail, z_res
         )
         rows.append({
             "observable": obs_name,
@@ -677,12 +748,20 @@ def run_audit(
     baseline_dir: Optional[Path] = None,
     intended_fix: Optional[list[str]] = None,
     reseed_dirs: Optional[list[Path]] = None,
+    driver_method: str = "partial_corr",
 ) -> Path:
     run = load_run(run_dir)
     reachability = compute_reachability(run)
     rail = compute_rail_pinning(run)
     joint = compute_joint_reachability(run, run.conflicts)
-    diagnosis = diagnose(run, reachability, rail, joint, run.conflicts)
+    driver_matrix = (
+        compute_partial_correlations(run)
+        if driver_method == "partial_corr"
+        else run.jacobian
+    )
+    diagnosis = diagnose(
+        run, reachability, rail, joint, run.conflicts, driver_matrix
+    )
     d2 = _d2_summary(run)
 
     baseline_block = None
@@ -691,7 +770,14 @@ def run_audit(
         base_reach = compute_reachability(base_run)
         base_rail = compute_rail_pinning(base_run)
         base_joint = compute_joint_reachability(base_run, base_run.conflicts)
-        base_diag = diagnose(base_run, base_reach, base_rail, base_joint, base_run.conflicts)
+        base_driver = (
+            compute_partial_correlations(base_run)
+            if driver_method == "partial_corr"
+            else base_run.jacobian
+        )
+        base_diag = diagnose(
+            base_run, base_reach, base_rail, base_joint, base_run.conflicts, base_driver
+        )
         diff = compute_baseline_diff(diagnosis, base_diag)
         base_d2 = _d2_summary(base_run)
         d2_delta = None
@@ -712,7 +798,14 @@ def run_audit(
             rrch = compute_reachability(rr)
             rrail = compute_rail_pinning(rr)
             rjoint = compute_joint_reachability(rr, rr.conflicts)
-            reseed_diags.append(diagnose(rr, rrch, rrail, rjoint, rr.conflicts))
+            rdriver = (
+                compute_partial_correlations(rr)
+                if driver_method == "partial_corr"
+                else rr.jacobian
+            )
+            reseed_diags.append(
+                diagnose(rr, rrch, rrail, rjoint, rr.conflicts, rdriver)
+            )
             reseed_names.append(rr.run_dir.name)
         reseed_stability = compute_reseed_stability(diagnosis, reseed_diags, reseed_names)
 
@@ -721,6 +814,8 @@ def run_audit(
     diagnosis.to_csv(out_dir / "diagnosis.csv", index=False)
     rail.to_csv(out_dir / "rail_pinning.csv", index=False)
     joint.to_csv(out_dir / "joint_reachability.csv", index=False)
+    if driver_method == "partial_corr":
+        driver_matrix.to_csv(out_dir / "partial_correlations.csv")
     if reseed_stability is not None:
         reseed_stability.to_csv(out_dir / "reseed_stability.csv", index=False)
     report = render_report(
@@ -743,6 +838,18 @@ def main() -> int:
     p.add_argument(
         "--intended-fix", type=str, default=None,
         help="Comma-separated observable substrings to track in a 'did the fix land?' section.",
+    )
+    p.add_argument(
+        "--driver-method",
+        choices=["partial_corr", "jacobian"],
+        default="partial_corr",
+        help=(
+            "Driver-attribution scorer. 'partial_corr' (default) uses "
+            "rank-partial Spearman correlations over the prior cloud — "
+            "decorrelates Jacobian-aliasing red herrings (e.g. k_PSC_to_apCAF "
+            "topping unrelated misspec rows). 'jacobian' uses the raw "
+            "|elasticity|.idxmax at the posterior mean (legacy)."
+        ),
     )
     p.add_argument(
         "--reseed-runs", type=str, default=None,
@@ -769,7 +876,10 @@ def main() -> int:
             if not rd.exists():
                 print(f"error: reseed run dir does not exist: {rd}", file=sys.stderr)
                 return 1
-    report_path = run_audit(args.run, args.baseline, intended, reseed_dirs)
+    report_path = run_audit(
+        args.run, args.baseline, intended, reseed_dirs,
+        driver_method=args.driver_method,
+    )
     print(f"Wrote {report_path}")
     print(report_path.read_text())
     return 0
