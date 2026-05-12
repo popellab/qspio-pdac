@@ -7,9 +7,8 @@ function model = set_healthy_populations(model, varargin)
 % early → diagnosis states.
 %
 % All density/ratio/cytokine/threshold numbers are read from the shared
-% YAML at SPQSP_PDAC/PDAC/sim/resource/healthy_state.yaml (resolved via
-% spqsp_resource). The C++ set_healthy_populations reads the same file,
-% so changes to the biology propagate to both sides.
+% YAML at resources/cpp/healthy_state.yaml. The C++ set_healthy_populations
+% reads the same file, so changes to the biology propagate to both sides.
 %
 % Volume is computed from the model's own D_cell parameter (cell diameter)
 % to stay consistent with the V_T rule in simbio_init.m.
@@ -33,7 +32,7 @@ CancerSpeciesName = p.Results.CancerSpeciesName;
 verbose = p.Results.Verbose;
 
 % Load shared spec
-hs = spqsp_yaml_read(spqsp_resource('healthy_state.yaml'));
+hs = yaml_read(healthy_state_path());
 
 if isempty(p.Results.TumorCells)
     tumor_cells = hs.default_tumor_cells;

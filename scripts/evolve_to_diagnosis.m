@@ -37,7 +37,7 @@ function [model_out, success, simData] = evolve_to_diagnosis(model_in, varargin)
 
 % Load shared healthy_state.yaml (same file the C++ side reads). Thresholds
 % and default tumor cell count come from here so MATLAB and C++ never drift.
-hs = spqsp_yaml_read(spqsp_resource('healthy_state.yaml'));
+hs = yaml_read(healthy_state_path());
 
 % Parse optional inputs
 p = inputParser;
