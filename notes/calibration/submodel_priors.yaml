@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 117
+  n_parameters: 116
   n_samples: 8000
   freshness:
     comp_04a9871cb394a15c:
@@ -804,16 +804,6 @@ metadata:
           k_myCAF_prolif: d3b2ef038dd8444b7cc98aad42f0d6e63af71bc3847cd4dc87fba6ddbd38b41c
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_ebfc7bfc7cd2603e:
-      content_hash: 082b969c5545bd5bfc2ea8266b1c2bfdc747010f4f772ca8d2366f79af5a8dbd
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          k_IL10_sec_PDAC_deriv001.yaml: e71dc942f14df614b10209e8f451d4e605b0fdbaaeb6a171a7fa21bb9fbf834b
-        prior_rows:
-          k_IL10_sec: 10bfec79c0adf2dcde5f8f3fea2f7a1c1d05ab4036df88cabe0629b4bc85aef1
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_efabbf8d4168f11a:
       content_hash: a269e2556bbfa5b6241bb009bb8165534689cc1b0d9d075d31a46f4de4274803
       inputs:
@@ -1401,15 +1391,6 @@ parameters:
     cv: 0.43429
   source_targets:
   - k_ifng_tsec_biller2001
-- name: k_IL10_sec
-  marginal:
-    distribution: lognormal
-    mu: -25.208552
-    sigma: 0.664049
-    median: 0.0
-    cv: 0.744446
-  source_targets:
-  - k_IL10_sec
 - name: k_IL12_sec
   marginal:
     distribution: lognormal
