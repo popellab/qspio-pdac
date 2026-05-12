@@ -1,19 +1,27 @@
 study_interpretation: |
   Mechanistic prior on the cascade-ordering claim that mature
-  antigen-presenting cells in the tumor (mcDC1 + mcDC2) reach their peak
-  abundance before tumor-infiltrating CD8+ T cells (effector + exhausted)
-  do, under neoadjuvant GVAX vaccination. This is canonical
-  cascade-of-immunity timing: GVAX delivers tumor antigen + GM-CSF, APCs
-  mature and accumulate first, then prime/recruit CD8 T cells which
-  expand on a longer timescale. Peak-time ordering is one of the most
-  reliable structural signatures of a working priming cascade and is
-  what the retired qualitative cascade-ordering tests
-  (TestTreatmentCascadeOrdering) were checking informally.
+  antigen-presenting cells in the tumor (mcDC1 + mcDC2) lead
+  tumor-infiltrating CD8+ T cells (effector + exhausted) in time under
+  neoadjuvant GVAX vaccination. This is canonical cascade-of-immunity
+  timing: GVAX delivers tumor antigen + GM-CSF, APCs mature and
+  accumulate first, then prime/recruit CD8 T cells which expand on a
+  longer timescale.
 
-  Encoded as the observable t_peak(CD8) - t_peak(mAPC) measured over
-  the post-GVAX window (t >= 7 d), with CI95 [1, 14] days lognormal.
-  Negative or near-zero Δt — the model breaking the ordering — receives
-  vanishingly small likelihood under the lognormal prior.
+  Encoded as t_center(CD8 excursion) - t_center(mAPC excursion) over
+  the post-GVAX window (t >= 7 d), CI95 [1, 14] days lognormal.
+  Earlier versions used argmax (t_peak(CD8) - t_peak(mAPC)), which
+  returned sentinel values (0 or ±window-length) when species were
+  monotonic and fed those sentinels into NPE training as if they were
+  real measurements at log-infinite distance from the target. Excursion
+  mass-center is smooth in θ, returns NaN cleanly when no excursion
+  above baseline occurs (NaN filter then drops the target for that θ),
+  and preserves the same biological claim.
+
+  Note: as of the time this YAML was updated, gvax_neoadjuvant_zheng2022
+  loads only literature cal targets from calibration_targets/gvax_neoadjuvant
+  and does NOT include calibration_targets/mechanistic/gvax_neoadjuvant in
+  its dir list. This file is in place for when that wiring is updated;
+  parallel to the live gvax_nivo counterpart.
 key_assumptions:
 - |
   Mechanistic prior: APC maturation precedes T cell expansion in any
@@ -22,60 +30,97 @@ key_assumptions:
   fast timescales (days) versus T cell priming + expansion in V_LN
   followed by V_T trafficking which compounds over a longer window.
 - |
+  Observable: excursion mass-center lag,
+  t_center(CD8 above CD8(t=7d)) - t_center(mAPC above mAPC(t=7d))
+  via trapezoidal integration over t in [7, 21] d. Mass-center of an
+  excursion above baseline sits near the peak time when a peak exists
+  and near the centroid of the rise when the species is monotonically
+  increasing — leading/lagging direction is preserved either way.
+- |
   Window: t >= 7 d (post-GVAX administration). The first 7 days
   capture only the diagnosis-state evolution; the cascade signal lives
-  in the 14-day post-vaccination window before surgery at d21. Peaks
-  are searched within this restricted window so pre-GVAX baseline
-  dynamics do not artifactually become "peaks".
+  in the 14-day post-vaccination window before surgery at d21.
 - |
-  mAPC species mapping: V_T.mcDC1 + V_T.mcDC2 (mature DC subtypes in
-  the tumor compartment). Maturation in V_LN may peak on a slightly
-  different schedule but V_T mAPCs are the proximal antigen-presenting
-  population for tumor CD8 priming/restimulation per the APC module
-  design.
+  mAPC species mapping: V_T.mcDC1 + V_T.mcDC2. CD8 mapping:
+  V_T.CD8 + V_T.CD8_exh.
 - |
-  CD8 species mapping: V_T.CD8 + V_T.CD8_exh (effector + exhausted).
-  Total CD8 abundance is the peak-detection target since the cascade
-  ordering claim is about expansion timing, not effector/exhausted
-  partitioning.
-- |
-  Distribution width: lognormal with CI95 [1.0, 14.0] days. Lower bound
-  1 day reflects the minimum resolvable lag given solver output cadence
-  and the GVAX dose-to-effect onset; upper bound 14 days is the full
-  post-GVAX window before surgery (Δt cannot exceed the window length).
-  Geometric mean ~3.74 d.
+  Distribution width: lognormal CI95 [1.0, 14.0] day, geometric mean
+  ~3.74 d. Same as the argmax-era target — the lognormal soft-prior
+  describes the same biological claim (CD8 dynamics lag mAPC dynamics
+  by 1-14 d), just expressed via a continuous functional.
 key_study_limitations:
 - |
-  Window-bounded peak detection: if either mAPC or CD8 is still
-  monotonically increasing at d21 (cascade not fully resolved), argmax
-  attaches to the boundary t=21. Both species hitting the boundary
-  would yield Δt=0, falling outside CI95 — by design, since a fully
-  unresolved cascade is itself a structural failure mode worth
-  penalizing.
+  When mAPC or CD8 has no excursion above its window-start value (rare
+  in practice, since GVAX drives both upward), the mass-center is NaN
+  and the cal-target framework's NaN filter drops the target for that
+  θ. This trades a structural penalty (the previous argmax sentinel)
+  for honest "no signal" handling.
 - |
-  No direct literature anchor: no PDAC immunotherapy trial samples
-  patients between priming and surgery, so peak-time ordering cannot
-  be measured directly in human PDAC. The mechanistic prior translates
-  general vaccine-immunology priors (APC kinetics in DLN-driven
-  responses) to the model parameterization.
+  Excursion mass-center is a smooth functional rather than a literal
+  peak time. For a true peaked profile it sits near the peak; for a
+  monotone rise it sits near the centroid (~2/3 of the integration
+  window). Two monotone-rising species can produce a small but real
+  delta if one rises earlier than the other; this is biologically
+  faithful even though the species themselves haven't "peaked".
+- |
+  No direct literature anchor; this is a mechanistic translation of
+  general vaccine-immunology priors, not a measured human PDAC
+  observable.
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
+        """Excursion-mass-center lag: t_center(CD8 rise) - t_center(mAPC rise).
+
+        Replaces the previous argmax-based observable to make the time-lag
+        smooth in theta for SBI. Both argmax and argmin produce step
+        changes when peaks shift between adjacent timepoints, and return
+        window-edge sentinels (0 or +/- window-length) when species are
+        monotonic; the sentinels then enter the NPE training distribution
+        as if they were real measurements at log-infinite distance from
+        the target, distorting posteriors of unrelated parameters.
+
+        Mass-center over the excursion above baseline (s(t) - s(window_start),
+        clipped at 0) keeps the same biological claim — "mAPC dynamics lead
+        CD8 dynamics in time" — but as a continuous functional that:
+          - sits near the peak time when the species has a real interior peak,
+          - sits near the centroid of the rise when the species is monotonically
+            increasing (still leads/lags correctly between two species),
+          - returns NaN when the species never rises above baseline, letting
+            the framework's NaN filter drop the target rather than feeding a
+            sentinel into the loss.
+        """
         import numpy as np
-        t = time
-        mapc = (species_dict['V_T.mcDC1']
-                + species_dict['V_T.mcDC2'])
-        cd8 = (species_dict['V_T.CD8']
-               + species_dict['V_T.CD8_exh'])
-        if t.size == 0 or mapc.size != t.size or cd8.size != t.size:
+
+        t = np.asarray(time, dtype=float)
+        mapc = species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2']
+        cd8 = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
+
+        if t.size < 2 or mapc.size != t.size or cd8.size != t.size:
             return np.full_like(t, np.nan, dtype=float)
+
         mask = t >= 7.0
-        if not np.any(mask) or not np.all(np.isfinite(mapc[mask])) or not np.all(np.isfinite(cd8[mask])):
+        if mask.sum() < 2:
             return np.full_like(t, np.nan, dtype=float)
-        t_post = t[mask]
-        t_peak_mapc = float(t_post[int(np.argmax(mapc[mask]))])
-        t_peak_cd8 = float(t_post[int(np.argmax(cd8[mask]))])
-        delta = t_peak_cd8 - t_peak_mapc
+        tw = t[mask]
+        mapc_w, cd8_w = mapc[mask], cd8[mask]
+        if not (np.all(np.isfinite(mapc_w)) and np.all(np.isfinite(cd8_w))):
+            return np.full_like(t, np.nan, dtype=float)
+
+        trapz = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
+
+        def _excursion_mass_center(values):
+            excursion = np.clip(values - values[0], 0.0, None)
+            denom = trapz(excursion, tw)
+            if not np.isfinite(denom) or denom <= 0:
+                return float('nan')
+            return float(trapz(tw * excursion, tw) / denom)
+
+        t_center_mapc = _excursion_mass_center(mapc_w)
+        t_center_cd8 = _excursion_mass_center(cd8_w)
+        if not (np.isfinite(t_center_mapc) and np.isfinite(t_center_cd8)):
+            return np.full_like(t, np.nan, dtype=float)
+
+        delta = t_center_cd8 - t_center_mapc
         return np.full_like(t, delta, dtype=float)
 
   units: day
@@ -87,9 +132,12 @@ observable:
   constants: []
   support: positive_unbounded
   mapping_rationale: |
-    t_peak(CD8) - t_peak(mAPC) over the post-GVAX window (t >= 7 d).
-    Mechanistic prior asserts this is positive — mAPC peak first,
-    CD8 follows.
+    Excursion mass-center lag,
+    t_center(CD8 above baseline) - t_center(mAPC above baseline), over
+    t in [7, 21] d. Continuous (smooth in θ) replacement for the old
+    argmax-based lag, which produced sentinel values when species were
+    monotonic. Mechanistic prior asserts this is positive — APC
+    dynamics lead CD8 dynamics under GVAX vaccination.
   experimental_denominator: null
   model_denominator_species: null
   unmodeled_denominator_components: null
@@ -104,8 +152,8 @@ experimental_context:
     - treatment_naive
     status: on_treatment
     specifier: |
-      Neoadjuvant GVAX + low-dose cyclophosphamide (NCT02451982 Arm A).
-      Cy d6, GVAX d7, simulated surgery d21.
+      Neoadjuvant Cy + GVAX (NCT02451982 Arm A). Cy d6, GVAX d7,
+      simulated surgery d21.
   stage:
     extent: resectable
     burden: moderate
@@ -116,7 +164,7 @@ experimental_context:
 scenario:
   description: |
     Neoadjuvant Cy-GVAX scenario; mechanistic-prior target on
-    cascade-ordering of mature APCs preceding CD8 peak in tumor.
+    cascade-ordering of mAPC dynamics preceding CD8 dynamics in tumor.
   interventions:
   - intervention_description: Cyclophosphamide d6, GVAX d7.
 empirical_data:
@@ -128,9 +176,7 @@ empirical_data:
   units: day
   sample_size: 1
   sample_size_rationale: |
-    Mechanistic prior; sample size set to 1 to denote a single
-    soft-prior assertion. The CI95 [1.0, 14.0] day carries the
-    uncertainty about cascade timing.
+    Mechanistic prior; sample size 1 (single soft-prior assertion).
   index_values:
   - 21.0
   index_unit: day

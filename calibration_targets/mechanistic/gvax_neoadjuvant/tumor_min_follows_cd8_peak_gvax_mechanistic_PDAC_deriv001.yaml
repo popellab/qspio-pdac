@@ -6,80 +6,110 @@ study_interpretation: |
   minimum, with each step lagging the previous on a days-scale
   timescale.
 
-  This target encodes the third link in the GVAX-only Arm A scenario
-  as the observable argmin_t(C1) - argmax_t(CD8) over the post-GVAX
-  window (t >= 7 d), with CI95 [1, 14] days lognormal. Negative or
-  near-zero Δt — tumor minimum at or before the CD8 peak — receives
-  essentially zero likelihood under the lognormal prior, penalizing
-  models where tumor regression appears unlinked to the T cell
-  expansion timing.
+  Encoded as t_center(C1 fall below baseline) - t_center(CD8 rise above
+  baseline) over the post-GVAX window (t >= 7 d), CI95 [1, 14] days
+  lognormal. This is a *timing-only* claim — the magnitude claim
+  ("tumor should shrink at all") is carried separately by the companion
+  cal target tumor_fold_d21_gvax_mechanistic, so the timing observable
+  returns NaN when C1 never falls below its window-start value (no
+  shrinkage to time) and the NaN filter drops it from the loss for that
+  θ instead of feeding a sentinel into NPE training.
 
-  Co-located with the gvax_nivo_neoadjuvant analogue
-  (tumor_min_follows_cd8_peak_gvax_nivo_mechanistic) so the
-  cascade-of-three soft prior is enforced symmetrically across both
-  treated arms; the cascade-ordering claim is treatment-mechanism
-  agnostic. Signal in Arm A is weaker than under checkpoint release
-  (T-cell killing rate is not amplified by nivo) but the ordering
-  claim still holds whenever GVAX produces any net regression.
+  Note: as of the time this YAML was updated, gvax_neoadjuvant_zheng2022
+  loads only literature cal targets from calibration_targets/gvax_neoadjuvant
+  and does NOT include calibration_targets/mechanistic/gvax_neoadjuvant in
+  its dir list. This file is in place for when that wiring is updated;
+  parallel to the live gvax_nivo counterpart.
 key_assumptions:
 - |
   Mechanistic prior: tumor regression in immunotherapy is driven by
-  the cumulative kill rate integrated over the effector phase. The
-  minimum of C1 therefore lags the CD8 peak by however long it takes
-  for accumulated killing to overtake regrowth.
+  cumulative kill rate integrated over the effector phase. The centroid
+  of C1's excursion below baseline therefore lags the centroid of CD8's
+  excursion above baseline by however long it takes for accumulated
+  killing to overtake regrowth.
+- |
+  Observable: excursion mass-center lag,
+  t_center(C1 below C1(t=7d)) - t_center(CD8 above CD8(t=7d))
+  via trapezoidal integration over t in [7, 21] d. If C1 never falls
+  below baseline the excursion integral is zero and the observable
+  returns NaN — the framework's NaN filter then drops this target from
+  this θ's loss. The companion target tumor_fold_d21_gvax_mechanistic
+  carries the magnitude signal ("should there BE shrinkage").
 - |
   Window: t >= 7 d (post-GVAX administration). Pre-treatment dynamics
   include the diagnosis-state evolution which is unrelated to the
-  cascade and would confuse argmin/argmax detection.
+  cascade.
 - |
-  C1 species: V_T.C1 (cancer cell count). Aggregating across cancer
-  subclones is unnecessary at this granularity; the cascade ordering
-  claim is about total tumor cell mass.
-- |
-  CD8 species: V_T.CD8 + V_T.CD8_exh. Same as the upstream
-  mapc_peak_precedes_cd8_peak target — total CD8 abundance is the
-  peak-detection target.
+  C1 species: V_T.C1 (cancer cell count). CD8: V_T.CD8 + V_T.CD8_exh.
 - |
   Distribution width: lognormal CI95 [1.0, 14.0] day, geometric mean
-  ~3.74 d. Identical to the gvax_nivo analogue so the symmetric
-  cascade-of-three soft prior is enforced uniformly across treated
-  arms.
+  ~3.74 d. Identical to mapc_peak_precedes_cd8_peak_gvax so the cascade
+  ordering targets are coherent.
 key_study_limitations:
 - |
-  Boundary effects: if C1 is monotonically decreasing through the
-  window (continuing regression), argmin pins to t=21 and the lag
-  is bounded above by 21 - t_peak_CD8 — within CI95 unless
-  t_peak_CD8 is also late. If C1 is monotonically increasing
-  (model fails to control tumor under GVAX alone), argmin pins to
-  the early boundary (t=7), giving Δt < 0 and the desired prior
-  penalty.
+  NaN-gating on no shrinkage: when the model produces monotone-rising
+  C1, this target contributes zero loss signal. The magnitude target
+  tumor_fold_d21_gvax_mechanistic is what drives SBI toward producing
+  shrinkage in the first place; this timing target only kicks in once
+  shrinkage exists.
 - |
-  Weaker signal in Arm A vs Arm B: without checkpoint release the
-  tumor may not regress meaningfully within the 14-day window,
-  pushing argmin to the boundary. CI95 [1, 14] is wide enough to
-  remain consistent with such trajectories provided the CD8 peak
-  also occurs late.
+  Excursion mass-center is a smooth functional rather than a literal
+  time-of-minimum. For a model that controls then loses control, the
+  C1-below-baseline centroid sits between the regression and regrowth
+  phases.
 - |
-  No literature anchor; this is a structural ordering claim
-  translated from cumulative-killing kinetics, not measured in any
-  human PDAC immunotherapy trial.
+  No literature anchor; this is a structural ordering claim translated
+  from cumulative-killing kinetics, not measured in any human PDAC
+  immunotherapy trial.
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
+        """Excursion-mass-center lag: t_center(C1 fall) - t_center(CD8 rise).
+
+        Returns NaN when the C1 excursion-below-baseline integral is zero —
+        i.e. the tumor never shrinks below its window-start value. That NaN
+        is then dropped by the NaN filter (qsp-hpc-tools), so this target
+        only contributes signal for θ that actually produce tumor shrinkage.
+        The magnitude claim ("there should be shrinkage at all") is carried
+        separately by tumor_fold_d21_gvax_mechanistic.
+
+        Replaces the previous argmin/argmax-based observable to make the
+        time-lag smooth in θ for SBI. Argmin and argmax produce step
+        changes when extrema shift between adjacent timepoints, and
+        return window-edge sentinels (±window-length) when species are
+        monotonic; sentinels then enter NPE training as if they were real
+        measurements at log-infinite distance from the target, distorting
+        posteriors of unrelated parameters.
+        """
         import numpy as np
-        t = time
+
+        t = np.asarray(time, dtype=float)
+        cd8 = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
         c1 = species_dict['V_T.C1']
-        cd8 = (species_dict['V_T.CD8']
-               + species_dict['V_T.CD8_exh'])
-        if t.size == 0 or c1.size != t.size or cd8.size != t.size:
+        if t.size < 2 or cd8.size != t.size or c1.size != t.size:
             return np.full_like(t, np.nan, dtype=float)
+
         mask = t >= 7.0
-        if not np.any(mask) or not np.all(np.isfinite(c1[mask])) or not np.all(np.isfinite(cd8[mask])):
+        if mask.sum() < 2:
             return np.full_like(t, np.nan, dtype=float)
-        t_post = t[mask]
-        t_min_c1 = float(t_post[int(np.argmin(c1[mask]))])
-        t_peak_cd8 = float(t_post[int(np.argmax(cd8[mask]))])
-        delta = t_min_c1 - t_peak_cd8
+        tw, cd8_w, c1_w = t[mask], cd8[mask], c1[mask]
+        if not (np.all(np.isfinite(cd8_w)) and np.all(np.isfinite(c1_w))):
+            return np.full_like(t, np.nan, dtype=float)
+
+        trapz = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
+
+        def _mass_center(weights):
+            denom = trapz(weights, tw)
+            if not np.isfinite(denom) or denom <= 0:
+                return float('nan')
+            return float(trapz(tw * weights, tw) / denom)
+
+        t_center_cd8_rise = _mass_center(np.clip(cd8_w - cd8_w[0], 0.0, None))
+        t_center_c1_fall = _mass_center(np.clip(c1_w[0] - c1_w, 0.0, None))
+        if not (np.isfinite(t_center_cd8_rise) and np.isfinite(t_center_c1_fall)):
+            return np.full_like(t, np.nan, dtype=float)
+
+        delta = t_center_c1_fall - t_center_cd8_rise
         return np.full_like(t, delta, dtype=float)
 
   units: day
@@ -90,10 +120,13 @@ observable:
   constants: []
   support: positive_unbounded
   mapping_rationale: |
-    argmin_t(V_T.C1) - argmax_t(V_T.CD8 + V_T.CD8_exh) over the
-    post-GVAX window (t >= 7 d). Mechanistic prior asserts this is
-    positive — tumor minimum follows CD8 peak, completing the
-    priming → killing cascade.
+    Excursion mass-center lag,
+    t_center(C1 below baseline) - t_center(CD8 above baseline), over
+    t in [7, 21] d. NaN when the model never produces C1 shrinkage —
+    the NaN filter drops this θ from the timing-target loss; the
+    magnitude target tumor_fold_d21_gvax_mechanistic carries the
+    "should the tumor shrink" claim separately. Mechanistic prior
+    asserts the delta is positive when shrinkage occurs.
   experimental_denominator: null
   model_denominator_species: null
   unmodeled_denominator_components: null
@@ -108,8 +141,8 @@ experimental_context:
     - treatment_naive
     status: on_treatment
     specifier: |
-      Neoadjuvant GVAX + low-dose cyclophosphamide (NCT02451982 Arm A).
-      Cy d6, GVAX d7, simulated surgery d21.
+      Neoadjuvant Cy + GVAX (NCT02451982 Arm A). Cy d6, GVAX d7,
+      simulated surgery d21.
   stage:
     extent: resectable
     burden: moderate
@@ -120,7 +153,7 @@ experimental_context:
 scenario:
   description: |
     Neoadjuvant Cy-GVAX scenario; mechanistic-prior target closing
-    the priming cascade: tumor mass minimum follows CD8 peak.
+    the priming cascade: tumor mass dynamics lag CD8 dynamics.
   interventions:
   - intervention_description: Cyclophosphamide d6, GVAX d7.
 empirical_data:
