@@ -2661,44 +2661,55 @@ def run_inference(cfg: RunConfig) -> dict:
                     ]
                     _records = [_ppc_records_all[i] for i in success_indices]
 
-                    out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
-                    run_calibration_trajectory_pipeline(
-                        phase='burn_in',
-                        traj_dir=traj_dir,
-                        species_names=sp_names,
-                        compartment_names=cp_names,
-                        rule_names=rl_names,
-                        calibration_targets=cal_targets,
-                        output_path=out_path,
-                        title=f'{scen_name} — posterior burn-in trajectories',
-                        scenario_name=scen_name,
-                        columns_needed=columns_needed or None,
-                        sample_indices=success_indices,
-                        parameter_records=_records,
-                        auxiliary_records=_records,
-                        # Default to fraction-of-evolve x-axis (same-length
-                        # trajectories across draws with variable t_diag)
-                        # and auto log-y for lognormal-ish targets (CI95
-                        # ratio >= 10×). Both are documented opt-outs of
-                        # the underlying plotter for callers that prefer
-                        # absolute time / linear y.
-                        time_axis='fraction',
-                        log_y='auto',
-                    )
-                    print(f"    {scen_name}: wrote {out_path.name}")
-
-                    # Post-scenario phase: pivot the species_parquet
-                    # (multi-timepoint cell columns) into long-form and
-                    # render a separate panel set with absolute-time
-                    # x-axis. Skip for short scenarios (t_end_days <= 7)
-                    # where the post-diagnosis dynamics aren't yet
-                    # informative — those are baseline_no_treatment-style
-                    # 1-day snapshots.
-                    t_end = float(getattr(sim_scen, 't_end_days', 0) or 0)
-                    if t_end > 7.0:
-                        post_out_path = (
-                            SAVE_DIR / f'cal_target_trajectories_{scen_name}_post.png'
+                    # Bifurcate on the scenario YAML's sim_config.stop_time:
+                    # baseline-snapshot scenarios (stop_time <= 1) only have
+                    # diagnosis-state targets — the burn-in evolve trajectories
+                    # are what's informative. Treatment / clinical scenarios
+                    # (stop_time > 1) evaluate targets at d=21/30/365 — the
+                    # post-scenario dynamics are what's informative, not the
+                    # pre-treatment burn-in. Reading
+                    # ``sim_scen.t_end_days`` is unreliable: the field is set
+                    # from cfg.cpp_t_end_days (defaults to 1.0) and isn't
+                    # overridden per-scenario, while actual simulation duration
+                    # comes from the scenario yaml's sim_config.stop_time.
+                    import yaml as _yaml
+                    try:
+                        with open(sim_scen.scenario_yaml) as _sf:
+                            _scen_yaml = _yaml.safe_load(_sf)
+                        stop_time = float(
+                            (_scen_yaml or {}).get('sim_config', {}).get('stop_time', 1.0)
                         )
+                    except Exception:
+                        stop_time = 1.0
+
+                    if stop_time <= 1.0:
+                        out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
+                        run_calibration_trajectory_pipeline(
+                            phase='burn_in',
+                            traj_dir=traj_dir,
+                            species_names=sp_names,
+                            compartment_names=cp_names,
+                            rule_names=rl_names,
+                            calibration_targets=cal_targets,
+                            output_path=out_path,
+                            title=f'{scen_name} — posterior burn-in trajectories',
+                            scenario_name=scen_name,
+                            columns_needed=columns_needed or None,
+                            sample_indices=success_indices,
+                            parameter_records=_records,
+                            auxiliary_records=_records,
+                            # Default to fraction-of-evolve x-axis (same-length
+                            # trajectories across draws with variable t_diag)
+                            # and auto log-y for lognormal-ish targets (CI95
+                            # ratio >= 10×). Both are documented opt-outs of
+                            # the underlying plotter for callers that prefer
+                            # absolute time / linear y.
+                            time_axis='fraction',
+                            log_y='auto',
+                        )
+                        print(f"    {scen_name}: wrote {out_path.name} (burn-in)")
+                    else:
+                        out_path = SAVE_DIR / f'cal_target_trajectories_{scen_name}.png'
                         # post-scenario assembler reads list-typed cols, so
                         # restrict to species/comp/rule names actually in
                         # the parquet schema (no rho_collagen-style param
@@ -2707,7 +2718,7 @@ def run_inference(cfg: RunConfig) -> dict:
                             phase='post_scenario',
                             species_parquet=species_parquets[-1],
                             calibration_targets=cal_targets,
-                            output_path=post_out_path,
+                            output_path=out_path,
                             title=f'{scen_name} — posterior post-scenario trajectories',
                             scenario_name=scen_name,
                             columns_needed=columns_needed or None,
@@ -2716,7 +2727,7 @@ def run_inference(cfg: RunConfig) -> dict:
                             auxiliary_records=_records,
                             log_y='auto',
                         )
-                        print(f"    {scen_name}: wrote {post_out_path.name}")
+                        print(f"    {scen_name}: wrote {out_path.name} (post-scenario)")
             except Exception as e:
                 # Don't let a plot-step failure poison the rest of the run.
                 # Log loudly and move on; the PPC sims + diagnostics already
