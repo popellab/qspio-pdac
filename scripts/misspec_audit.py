@@ -229,6 +229,15 @@ def compute_rail_pinning(
 # is just a co-occurrence of single-target unreachability, not coupling.
 TOPOLOGY_ALONE_REACH_MIN = 0.05
 
+# Threshold on jacobian-reported gap_log (log-distance from target to nearest
+# posterior-predictive CI edge). Beyond this, the modal posterior is too far
+# from the target for a discriminating submodel target (DEGENERACY action) to
+# close the gap by tightening the param ridge — escalate to MECHANISM_MISSING.
+# Empirical motivation: gap_log ≈ 0.7 corresponds to a 2× factor in raw space,
+# already past what one extra anchor on a top driver is likely to shift the
+# modal posterior in a multi-target NPE fit.
+MISSPEC_GAP_LOG_MIN = 0.5
+
 
 def compute_joint_reachability(
     run: RunArtifacts, conflicts: pd.DataFrame, z_window: float = 1.96
@@ -449,6 +458,8 @@ def diagnose(
 
         v = verdict_by_name.loc[obs_name] if obs_name in verdict_by_name.index else None
         z_res = float(v["z_residual"]) if v is not None else np.nan
+        target_unreachable = bool(v["target_unreachable"]) if v is not None and "target_unreachable" in v.index else False
+        gap_log = float(v["gap_log"]) if v is not None and "gap_log" in v.index else np.nan
 
         diagnosis = None
         note = ""
@@ -462,6 +473,20 @@ def diagnose(
         if not prior_ok:
             diagnosis = "MECHANISM_MISSING"
             note = "target outside prior 90% predictive CI"
+        # Posterior-predictive gap is too large for partner-tightening to close:
+        # even if there's a conflict pair, a discriminating submodel target
+        # won't shift the modal posterior far enough. The jacobian step
+        # already flagged `target_unreachable` (target outside posterior
+        # predictive support) and computed `gap_log` (log distance to nearest
+        # CI edge); if gap_log > MISSPEC_GAP_LOG_MIN, escalate to MECHANISM_MISSING
+        # regardless of conflict-pair existence. See
+        # notes/calibration/cd8fc_vegf_trace_2026_05_12.md for the motivating
+        # case (cd8_fc_nivo: posterior median 2.4, target 5.98, gap_log≈0.93;
+        # 25× sweep on top driver moves it only 13%, so partner-tightening
+        # can't close the gap).
+        elif target_unreachable and np.isfinite(gap_log) and gap_log > MISSPEC_GAP_LOG_MIN:
+            diagnosis = "MECHANISM_MISSING"
+            note = f"target outside posterior predictive (gap_log={gap_log:.2f} > {MISSPEC_GAP_LOG_MIN}); structural fix likely required"
         else:
             # Target IS individually reachable in prior. Now check for *true*
             # topology / degeneracy conflicts: pairings where BOTH targets are
@@ -549,6 +574,7 @@ def render_report(
     baseline: Optional[dict] = None,
     intended_fix: Optional[list[str]] = None,
     reseed_stability: Optional[pd.DataFrame] = None,
+    sweep_df: Optional[pd.DataFrame] = None,
 ) -> str:
     counts = _headline_counts(diagnosis)
     outside = diagnosis[diagnosis["diagnosis"] != "OK_INSIDE_CI"]
@@ -607,6 +633,31 @@ def render_report(
                 f"{r['top_driver']} | "
                 f"{'✓' if r['driver_pinned_for_fix'] else ' '} | "
                 f"{r['z_residual']:+.2f} | {r['note']} |"
+            )
+
+    # Reach-sweep evidence
+    if sweep_df is not None and not sweep_df.empty:
+        lines.append("\n## Top-driver reach sweep (forward-sim probe)\n")
+        lines.append(
+            "Each outside-CI observable's top driver swept at ±3σ_prior around the\n"
+            "posterior median; `✓` means at least one sweep point lands in target CI95.\n"
+        )
+        lines.append("| observable | top_driver | reaches target | range vs target | note |")
+        lines.append("|---|---|---|---|---|")
+        for _, r in sweep_df.iterrows():
+            reaches = "✅" if r["sweep_reaches_target"] else "❌"
+            obs_values = [v for v in (r["sweep_obs_values"] or []) if v == v]
+            if obs_values:
+                rng = f"[{min(obs_values):.3g}, {max(obs_values):.3g}]"
+            else:
+                rng = "—"
+            tgt = (
+                f"[{r['target_ci95_lo']:.3g}, {r['target_ci95_hi']:.3g}]"
+                if r["target_ci95_lo"] == r["target_ci95_lo"]
+                else "—"
+            )
+            lines.append(
+                f"| `{r['observable']}` | {r['top_driver']} | {reaches} | {rng} vs {tgt} | {r['note']} |"
             )
 
     # Joint reachability for conflict pairs
@@ -749,6 +800,7 @@ def run_audit(
     intended_fix: Optional[list[str]] = None,
     reseed_dirs: Optional[list[Path]] = None,
     driver_method: str = "partial_corr",
+    reach_sweep: bool = False,
 ) -> Path:
     run = load_run(run_dir)
     reachability = compute_reachability(run)
@@ -763,6 +815,22 @@ def run_audit(
         run, reachability, rail, joint, run.conflicts, driver_matrix
     )
     d2 = _d2_summary(run)
+
+    sweep_df: Optional[pd.DataFrame] = None
+    if reach_sweep:
+        # Local import so the audit doesn't require yaml / qsp_sim binary
+        # in the common no-sweep path.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from misspec_reach_sweep import run_reach_sweep
+        sweep_df = run_reach_sweep(diagnosis, run.posterior_samples)
+        # Annotate diagnosis with sweep flags (merge by observable; keep
+        # the original verdict — the sweep is corroborating evidence, not
+        # a re-classification gate).
+        if not sweep_df.empty:
+            sweep_cols = sweep_df[[
+                "observable", "sweep_reaches_target", "note",
+            ]].rename(columns={"note": "sweep_note"})
+            diagnosis = diagnosis.merge(sweep_cols, on="observable", how="left")
 
     baseline_block = None
     if baseline_dir is not None:
@@ -818,8 +886,11 @@ def run_audit(
         driver_matrix.to_csv(out_dir / "partial_correlations.csv")
     if reseed_stability is not None:
         reseed_stability.to_csv(out_dir / "reseed_stability.csv", index=False)
+    if sweep_df is not None:
+        sweep_df.to_csv(out_dir / "reach_sweep.csv", index=False)
     report = render_report(
-        run, diagnosis, rail, joint, d2, baseline_block, intended_fix, reseed_stability
+        run, diagnosis, rail, joint, d2, baseline_block, intended_fix, reseed_stability,
+        sweep_df=sweep_df,
     )
     (out_dir / "report.md").write_text(report)
     return out_dir / "report.md"
@@ -852,6 +923,16 @@ def main() -> int:
         ),
     )
     p.add_argument(
+        "--reach-sweep", action="store_true",
+        help=(
+            "After classifying, for each outside-CI observable sweep its top "
+            "driver at ±3σ_prior around the posterior median (5 points) via "
+            "local qsp_sim. ❌ in the resulting table = the top driver alone "
+            "cannot lift the observable into target CI95, corroborating a "
+            "structural MECHANISM_MISSING verdict. ~0.2s per sim; opt-in."
+        ),
+    )
+    p.add_argument(
         "--reseed-runs", type=str, default=None,
         help=(
             "Comma-separated paths to NPE-reseed run dirs (same SPLIT_SEED + "
@@ -879,6 +960,7 @@ def main() -> int:
     report_path = run_audit(
         args.run, args.baseline, intended, reseed_dirs,
         driver_method=args.driver_method,
+        reach_sweep=args.reach_sweep,
     )
     print(f"Wrote {report_path}")
     print(report_path.read_text())
