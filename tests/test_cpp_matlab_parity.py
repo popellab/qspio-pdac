@@ -15,6 +15,7 @@ import os
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from qsp_codegen.parity import (
@@ -141,6 +142,14 @@ def test_sbi_scenario_parity(
         drug_metadata_yaml=DRUG_METADATA,
         evolve_to_diagnosis_yaml=HEALTHY_STATE,
     )
+    # Pin MATLAB's sample grid to the C++ grid so the comparison is
+    # row-aligned (no linear-interp artifacts at bolus discontinuities,
+    # which otherwise cause spurious "post-bolus value at pre-bolus
+    # timestamp" failures for jump-target species like V_C.aPD1).
+    cpp_times = np.loadtxt(cpp_csv, delimiter=",", skiprows=1, usecols=0)
+    cpp_times_csv = out_dir / "cpp_times.csv"
+    np.savetxt(cpp_times_csv, cpp_times, fmt="%.12g")
+
     run_matlab_trajectories(
         matlab_model_dir=REPO_ROOT,
         matlab_model_script=MATLAB_MODEL_SCRIPT,
@@ -150,6 +159,7 @@ def test_sbi_scenario_parity(
         stop_time=stop_days,
         scenario_yaml=scenario_yaml,
         evolve_function_name="evolve_to_diagnosis",
+        output_times_csv=cpp_times_csv,
         matlab_binary=matlab_binary,
     )
 
