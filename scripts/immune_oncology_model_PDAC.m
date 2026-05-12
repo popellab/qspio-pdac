@@ -96,6 +96,11 @@ model = fibroblast_module_enhanced(model,params_out);
 
 model = gvax_module(model, params_out, 'add_cyclophosphamide', true);
 
+% Aggregate observables (derived totals for cal-target denominators).
+% Must run after all species-adding modules so nucleated_total_T can
+% reference every V_T cell species defined above.
+model = aggregate_observables_module(model);
+
 %% Baseline Populations
 % Note: set_baseline_populations() is called in initial_conditions() after
 % variant parameters are applied. This ensures IC fraction parameters from
