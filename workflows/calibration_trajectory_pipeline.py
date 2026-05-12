@@ -87,8 +87,8 @@ def run_calibration_trajectory_pipeline(
         The matplotlib ``Figure``. ``output_path`` is a save convenience.
     """
     from qsp_hpc.cpp.evolve_trajectory import (
-        assemble_evolve_trajectory_long,
-        assemble_post_scenario_trajectory_long,
+        assemble_evolve_trajectory_wide_per_sim,
+        assemble_post_scenario_trajectory_wide_per_sim,
     )
     from qsp_inference.inference.trajectory_eval import (
         evaluate_calibration_target_over_trajectory,
@@ -101,13 +101,15 @@ def run_calibration_trajectory_pipeline(
             f"phase must be 'burn_in', 'post_scenario', or 'auto'; got {phase!r}"
         )
 
-    # 1. Assemble trajectories → long-form DataFrame, dispatching on phase.
+    # 1. Assemble trajectories directly into wide-per-sim frames,
+    # dispatching on phase. Skips the wide→long→wide round trip the
+    # earlier long-form pipeline paid for.
     if phase == "burn_in":
         if traj_dir is None or species_names is None:
             raise ValueError(
                 "phase='burn_in' requires traj_dir and species/comp/rule names"
             )
-        traj_df = assemble_evolve_trajectory_long(
+        wide_per_sim = assemble_evolve_trajectory_wide_per_sim(
             traj_dir,
             species_names=list(species_names),
             compartment_names=list(compartment_names) if compartment_names else [],
@@ -115,7 +117,7 @@ def run_calibration_trajectory_pipeline(
             columns=list(columns_needed) if columns_needed is not None else None,
             sample_indices=list(sample_indices) if sample_indices is not None else None,
         )
-        if traj_df.empty:
+        if not wide_per_sim:
             raise ValueError(
                 f"no per-sim trajectory binaries found in {traj_dir} — "
                 "did the upstream PPC step set evolve_trajectory_dir?"
@@ -126,24 +128,19 @@ def run_calibration_trajectory_pipeline(
                 "phase='post_scenario' requires species_parquet (the "
                 "CppBatchRunner output containing list-typed columns)"
             )
-        traj_df = assemble_post_scenario_trajectory_long(
+        wide_per_sim = assemble_post_scenario_trajectory_wide_per_sim(
             species_parquet,
             columns=list(columns_needed) if columns_needed is not None else None,
             sample_indices=list(sample_indices) if sample_indices is not None else None,
         )
-        if traj_df.empty:
+        if not wide_per_sim:
             raise ValueError(
                 f"no rows in {species_parquet} — did the upstream PPC step run?"
             )
-        # Rename time column so the qsp-inference evaluator (which keys
-        # on t_to_diagnosis_days) accepts the post-scenario frame
-        # unchanged. The plotter sees the phase and labels appropriately.
-        traj_df = traj_df.rename(columns={"time_days": "t_to_diagnosis_days"})
         # Post-scenario sims share a fixed time grid → fraction
         # normalization is meaningless here; force absolute.
         time_axis = "absolute"
 
-    # 2. Evaluate each cal target's compute_observable across the trajectory.
     obs_frames: list[pd.DataFrame] = []
     for target in calibration_targets:
         obs_id = (
@@ -158,7 +155,7 @@ def run_calibration_trajectory_pipeline(
             )
         eval_df = evaluate_calibration_target_over_trajectory(
             target=target,
-            traj_df=traj_df,
+            wide_per_sim=wide_per_sim,
             parameter_records=parameter_records,
             auxiliary_records=auxiliary_records,
         )
@@ -191,26 +188,46 @@ def run_calibration_trajectory_pipeline(
     return fig
 
 
+def _dict_to_namespace(obj: Any) -> Any:
+    """Recursively map ``dict`` → ``SimpleNamespace`` and ``list`` of dicts →
+    list of namespaces, preserving leaf scalars. Yields duck-typed attribute
+    access (``x.observable.code``, ``x.observable.constants[0].name``) without
+    paying maple's pydantic validation cost (~17s cold, ~3s warm per call).
+    """
+    from types import SimpleNamespace
+
+    if isinstance(obj, dict):
+        return SimpleNamespace(**{k: _dict_to_namespace(v) for k, v in obj.items()})
+    if isinstance(obj, list):
+        return [_dict_to_namespace(v) for v in obj]
+    return obj
+
+
 def load_cal_targets_from_dirs(
     cal_dirs: Sequence[str | Path],
     *,
     model_structure: Any = None,
 ) -> list[Any]:
     """Walk one or more directories of CalibrationTarget YAMLs → list of
-    pydantic ``CalibrationTarget`` objects.
+    duck-typed namespace objects (``SimpleNamespace`` trees).
+
+    Skips maple's pydantic ``CalibrationTarget.model_validate`` entirely —
+    validation is appropriate at extraction/commit time, not on every
+    trajectory-plot regen. Downstream consumers (the trajectory evaluator
+    and the cal-traj plotter) only need attribute access to a small,
+    known surface (``observable.code/constants/species/auxiliary_parameters``,
+    ``empirical_data.median/ci95_*/index_values/units``,
+    ``calibration_target_id``), all of which a recursive
+    dict→SimpleNamespace map provides.
 
     Args:
         cal_dirs: Directories of ``*.yaml`` cal target files.
-        model_structure: ``maple.core.model_structure.ModelStructure``
-            instance or a path to ``model_structure.json``. Required by
-            the pydantic validator's species_units context check (since
-            maple ~2026-04). Passing a path is fine — maple resolves it
-            to a ModelStructure inside.
+        model_structure: Accepted for backwards compatibility; ignored
+            since validation no longer runs here.
     """
     import yaml as _yaml
-    from maple.core.calibration.calibration_target_models import CalibrationTarget
 
-    context = {"model_structure": model_structure} if model_structure is not None else None
+    del model_structure  # validation step removed
     targets: list = []
     for d in cal_dirs:
         d = Path(d)
@@ -219,7 +236,7 @@ def load_cal_targets_from_dirs(
         for yml in sorted(d.glob("*.yaml")):
             with open(yml) as fh:
                 data = _yaml.safe_load(fh)
-            targets.append(CalibrationTarget.model_validate(data, context=context))
+            targets.append(_dict_to_namespace(data))
     return targets
 
 

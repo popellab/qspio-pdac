@@ -380,12 +380,45 @@ def _quantiles_per_time(
     as visible transients in the median and band.
     """
     if time_axis == "absolute":
-        grouped = sub.groupby(t_col)["value"]
-        t_vals = np.asarray(sorted(grouped.groups.keys()), dtype=np.float64)
-        median = grouped.median().reindex(t_vals).to_numpy()
-        lo = grouped.quantile(q_lo).reindex(t_vals).to_numpy()
-        hi = grouped.quantile(q_hi).reindex(t_vals).to_numpy()
-        return t_vals, lo, median, hi
+        # Even when sims nominally share a time grid (post-scenario
+        # scenarios where t_end / dt is pool-level), CppBatchRunner stores
+        # per-sim time arrays with ~1e-4 float drift across sims. A naive
+        # groupby on ``t_to_diagnosis_days`` then yields one bin per
+        # unique float ⇒ single-sample bins ⇒ ``fill_between`` collapses
+        # to dense vertical slivers. Interpolate every sim onto a shared
+        # grid (median of per-sim time arrays after rounding to a small
+        # tolerance) and quantile across sims at each grid point.
+        per_sim_times: list[np.ndarray] = []
+        per_sim_vals: list[np.ndarray] = []
+        for _, sim_df in sub.groupby("sample_index"):
+            sim_df = sim_df.sort_values(t_col)
+            x = sim_df[t_col].to_numpy(dtype=np.float64)
+            y = sim_df["value"].to_numpy(dtype=np.float64)
+            if len(x) >= 2:
+                per_sim_times.append(x)
+                per_sim_vals.append(y)
+        if not per_sim_times:
+            return np.array([]), np.array([]), np.array([]), np.array([])
+        # Shared grid = sorted unique times rounded to 4 decimals
+        # (~0.0001 days ~= 8.6s — finer than any QSP output cadence).
+        all_t = np.concatenate(per_sim_times)
+        grid = np.unique(np.round(all_t, 4))
+        rows = []
+        for x, y in zip(per_sim_times, per_sim_vals):
+            in_range = (grid >= x.min()) & (grid <= x.max())
+            row = np.full_like(grid, np.nan)
+            row[in_range] = np.interp(grid[in_range], x, y)
+            rows.append(row)
+        arr = np.vstack(rows)  # (n_sims, n_grid)
+        n_sims = arr.shape[0]
+        coverage = np.sum(np.isfinite(arr), axis=0)
+        keep = coverage >= max(2, int(np.ceil(min_coverage * n_sims)))
+        if not keep.any():
+            keep = coverage >= 2  # fall back to any 2-sim coverage
+        median = np.nanmedian(arr[:, keep], axis=0)
+        lo = np.nanquantile(arr[:, keep], q_lo, axis=0)
+        hi = np.nanquantile(arr[:, keep], q_hi, axis=0)
+        return grid[keep], lo, median, hi
 
     # fraction mode: interpolate per sim onto a shared grid.
     grid = np.linspace(-1.0, 0.0, _FRACTION_GRID_POINTS, dtype=np.float64)
