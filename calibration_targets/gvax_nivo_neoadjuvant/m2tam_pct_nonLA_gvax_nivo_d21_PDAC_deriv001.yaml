@@ -18,30 +18,12 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         numerator = species_dict['V_T.Mac_M2']
-        total = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh'] + species_dict['V_T.Th'] + species_dict['V_T.Th_exh'] + species_dict['V_T.Treg'] + species_dict['V_T.Mac_M1'] + species_dict['V_T.Mac_M2'] + species_dict['V_T.MDSC'] + species_dict['V_T.cDC1'] + species_dict['V_T.cDC2'] + species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2']
-        fraction = (numerator / total)
-        return fraction
+        return numerator / species_dict['nucleated_total_T']
 
   units: dimensionless
   species:
-  - V_T.C1
-  - V_T.CD8
-  - V_T.CD8_exh
-  - V_T.C_x
-  - V_T.MDSC
-  - V_T.Mac_M1
   - V_T.Mac_M2
-  - V_T.Th
-  - V_T.Th_exh
-  - V_T.Treg
-  - V_T.apCAF
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.iCAF
-  - V_T.mcDC1
-  - V_T.mcDC2
-  - V_T.myCAF
-  - V_T.qPSC
+  - nucleated_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |

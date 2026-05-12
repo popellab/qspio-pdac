@@ -596,6 +596,7 @@ P_J_mature_ID,
 P_k_Cy_clear,
 P_k_Cy_Treg_deplete,
 P_Cy_50_Treg,
+P_nucleated_total_T,
 P_V_C,
 P_V_P,
 P_V_LN,
@@ -1206,6 +1207,7 @@ QSP_J_mature_ID,
 QSP_k_Cy_clear,
 QSP_k_Cy_Treg_deplete,
 QSP_Cy_50_Treg,
+QSP_nucleated_total_T,
 QSP_FILE_PARAM_COUNT
 };
 

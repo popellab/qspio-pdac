@@ -609,6 +609,7 @@
       <k_Cy_clear>2.5</k_Cy_clear>
       <k_Cy_Treg_deplete>0.15</k_Cy_Treg_deplete>
       <Cy_50_Treg>50.0</Cy_50_Treg>
+      <nucleated_total_T>0.0</nucleated_total_T>
     </Parameter>
   </init_value>
 </QSP>
