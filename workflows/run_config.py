@@ -29,7 +29,10 @@ DEFAULT_SCENARIOS = {
         ],
     },
     'gvax_neoadjuvant_zheng2022': {
-        'calibration_targets': ['calibration_targets/gvax_neoadjuvant'],
+        'calibration_targets': [
+            'calibration_targets/gvax_neoadjuvant',
+            'calibration_targets/mechanistic/gvax_neoadjuvant',
+        ],
     },
     'gvax_nivo_neoadjuvant_zheng2022': {
         'calibration_targets': [
