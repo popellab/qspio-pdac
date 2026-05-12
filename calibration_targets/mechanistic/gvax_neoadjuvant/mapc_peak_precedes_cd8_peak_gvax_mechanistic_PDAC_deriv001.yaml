@@ -69,35 +69,30 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
-        """Excursion-mass-center lag: t_center(CD8 rise) - t_center(mAPC rise).
-
-        Replaces the previous argmax-based observable to make the time-lag
-        smooth in theta for SBI. Both argmax and argmin produce step
-        changes when peaks shift between adjacent timepoints, and return
-        window-edge sentinels (0 or +/- window-length) when species are
-        monotonic; the sentinels then enter the NPE training distribution
-        as if they were real measurements at log-infinite distance from
-        the target, distorting posteriors of unrelated parameters.
-
-        Mass-center over the excursion above baseline (s(t) - s(window_start),
-        clipped at 0) keeps the same biological claim — "mAPC dynamics lead
-        CD8 dynamics in time" — but as a continuous functional that:
-          - sits near the peak time when the species has a real interior peak,
-          - sits near the centroid of the rise when the species is monotonically
-            increasing (still leads/lags correctly between two species),
-          - returns NaN when the species never rises above baseline, letting
-            the framework's NaN filter drop the target rather than feeding a
-            sentinel into the loss.
+        """ε-relaxed excursion-mass-center: t_center(CD8 rise) - t_center(mAPC rise).
+    
+        Replaces the prior NaN-on-no-excursion gate with an ε floor on each
+        excursion integral so the mass-center is *always* defined (never NaN).
+        Reason: qsp-hpc-tools applies a JOINT NaN filter — any NaN in any
+        target drops the entire θ row from training, which would unnecessarily
+        discard rows that fail this target but are fine on the other 59.
+    
+        Output is clipped to a strictly-positive ε_output so the cal target's
+        lognormal log-transform stays finite. When mAPC leads CD8 in time,
+        delta > 0 and lands inside the CI [1, 14]. When CD8 leads (wrong
+        direction) or both are flat, the output is clipped to ε_output —
+        strongly below CI lower bound 1d, providing a bounded soft-prior
+        penalty.
         """
         import numpy as np
-
+    
         t = np.asarray(time, dtype=float)
         mapc = species_dict['V_T.mcDC1'] + species_dict['V_T.mcDC2']
         cd8 = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
-
+    
         if t.size < 2 or mapc.size != t.size or cd8.size != t.size:
             return np.full_like(t, np.nan, dtype=float)
-
+    
         mask = t >= 7.0
         if mask.sum() < 2:
             return np.full_like(t, np.nan, dtype=float)
@@ -105,23 +100,26 @@ observable:
         mapc_w, cd8_w = mapc[mask], cd8[mask]
         if not (np.all(np.isfinite(mapc_w)) and np.all(np.isfinite(cd8_w))):
             return np.full_like(t, np.nan, dtype=float)
-
+    
         trapz = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
-
-        def _excursion_mass_center(values):
-            excursion = np.clip(values - values[0], 0.0, None)
-            denom = trapz(excursion, tw)
+        EPS_FLOOR = 1e-4
+        EPS_OUTPUT = 0.01
+    
+        def _mass_center(values, scale):
+            weights = values + EPS_FLOOR * max(scale, 1.0)
+            denom = trapz(weights, tw)
             if not np.isfinite(denom) or denom <= 0:
                 return float('nan')
-            return float(trapz(tw * excursion, tw) / denom)
-
-        t_center_mapc = _excursion_mass_center(mapc_w)
-        t_center_cd8 = _excursion_mass_center(cd8_w)
+            return float(trapz(tw * weights, tw) / denom)
+    
+        t_center_mapc = _mass_center(np.clip(mapc_w - mapc_w[0], 0.0, None), float(np.max(mapc_w)))
+        t_center_cd8 = _mass_center(np.clip(cd8_w - cd8_w[0], 0.0, None), float(np.max(cd8_w)))
         if not (np.isfinite(t_center_mapc) and np.isfinite(t_center_cd8)):
             return np.full_like(t, np.nan, dtype=float)
-
+    
         delta = t_center_cd8 - t_center_mapc
-        return np.full_like(t, delta, dtype=float)
+        delta_clipped = max(delta, EPS_OUTPUT)
+        return np.full_like(t, delta_clipped, dtype=float)
 
   units: day
   species:

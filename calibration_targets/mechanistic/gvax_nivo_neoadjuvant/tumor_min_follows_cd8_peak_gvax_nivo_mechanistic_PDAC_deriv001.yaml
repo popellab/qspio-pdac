@@ -71,53 +71,62 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
-        """Excursion-mass-center lag: t_center(C1 fall) - t_center(CD8 rise).
-
-        Returns NaN when the C1 excursion-below-baseline integral is zero —
-        i.e. the tumor never shrinks below its window-start value. That NaN
-        is then dropped by the NaN filter (qsp-hpc-tools), so this target
-        only contributes signal for θ that actually produce tumor shrinkage.
-        The magnitude claim ("there should be shrinkage at all") is carried
-        separately by tumor_fold_d21_gvax_nivo_mechanistic.
-
-        Replaces the previous argmin/argmax-based observable to make the
-        time-lag smooth in θ for SBI. Argmin and argmax produce step
-        changes when extrema shift between adjacent timepoints, and
-        return window-edge sentinels (±window-length) when species are
-        monotonic; sentinels then enter NPE training as if they were real
-        measurements at log-infinite distance from the target, distorting
-        posteriors of unrelated parameters.
+        """ε-relaxed excursion-mass-center: t_center(C1 fall) - t_center(CD8 rise).
+    
+        Replaces the prior NaN-on-no-shrinkage gate with an ε floor on each
+        excursion integral so the mass-center is *always* defined (never NaN).
+        Reason: qsp-hpc-tools applies a JOINT NaN filter — any NaN in any
+        target drops the entire θ row from training. When no shrinkage exists
+        (~99.6% of prior draws in the multi_v3_mass_center run), pure NaN
+        here wiped out the joint training pool (2/20000 survived).
+    
+        With the ε floor, when C1 never falls below baseline the floor
+        dominates the C1-fall mass-center, pushing it toward the window
+        midpoint and producing a small (often negative) delta. The output is
+        then clipped to a strictly-positive ε_output so the cal target's
+        lognormal log-transform stays finite — SBI sees a strong but bounded
+        soft-prior gradient pushing for shrinkage timing, instead of a row
+        drop.
+    
+        The companion target tumor_fold_d21_*_mechanistic carries the
+        magnitude claim ("should there BE shrinkage"); this target only
+        constrains timing, smoothly degrading to "wrong direction" rather
+        than going silent when shrinkage is absent.
         """
         import numpy as np
-
+    
         t = np.asarray(time, dtype=float)
         cd8 = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
         c1 = species_dict['V_T.C1']
         if t.size < 2 or cd8.size != t.size or c1.size != t.size:
             return np.full_like(t, np.nan, dtype=float)
-
+    
         mask = t >= 7.0
         if mask.sum() < 2:
             return np.full_like(t, np.nan, dtype=float)
         tw, cd8_w, c1_w = t[mask], cd8[mask], c1[mask]
         if not (np.all(np.isfinite(cd8_w)) and np.all(np.isfinite(c1_w))):
             return np.full_like(t, np.nan, dtype=float)
-
+    
         trapz = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
-
-        def _mass_center(weights):
+        EPS_FLOOR = 1e-4    # fraction of species scale; ε floor for denom
+        EPS_OUTPUT = 0.01   # day; min positive clip for lognormal compatibility
+    
+        def _mass_center(values, scale):
+            weights = values + EPS_FLOOR * max(scale, 1.0)
             denom = trapz(weights, tw)
             if not np.isfinite(denom) or denom <= 0:
                 return float('nan')
             return float(trapz(tw * weights, tw) / denom)
-
-        t_center_cd8_rise = _mass_center(np.clip(cd8_w - cd8_w[0], 0.0, None))
-        t_center_c1_fall = _mass_center(np.clip(c1_w[0] - c1_w, 0.0, None))
+    
+        t_center_cd8_rise = _mass_center(np.clip(cd8_w - cd8_w[0], 0.0, None), float(np.max(cd8_w)))
+        t_center_c1_fall = _mass_center(np.clip(c1_w[0] - c1_w, 0.0, None), float(np.max(c1_w)))
         if not (np.isfinite(t_center_cd8_rise) and np.isfinite(t_center_c1_fall)):
             return np.full_like(t, np.nan, dtype=float)
-
+    
         delta = t_center_c1_fall - t_center_cd8_rise
-        return np.full_like(t, delta, dtype=float)
+        delta_clipped = max(delta, EPS_OUTPUT)
+        return np.full_like(t, delta_clipped, dtype=float)
 
   units: day
   species:
