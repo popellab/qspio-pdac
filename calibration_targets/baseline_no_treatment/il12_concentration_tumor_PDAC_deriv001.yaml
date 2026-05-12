@@ -87,7 +87,7 @@ observable:
     source_tag: Dorman2022
   auxiliary_parameters:
   - name: f_serum_to_tumor_IL12
-    group: serum_to_tumor
+    group: serum_to_tumor_local
     units: dimensionless
     biological_basis: Serum:tumor concentration ratio for IL-12p70. The literature
       reports human serum IL-12p70, while the QSP species V_T.IL12 is tumor-compartment
