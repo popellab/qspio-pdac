@@ -1,16 +1,10 @@
 % CXCL9/10 Chemotaxis Module
 %
-% NOT ASSEMBLED: this module is not called from
-% scripts/immune_oncology_model_PDAC.m in the current build. Its parameters
-% (IFNg_50_CXCL9, k_CXCL9_sec) are therefore NOT defined in
-% parameters/parameters_PDAC.m and would raise a struct-field error if the
-% module were invoked without restoring them. The CXCR3 trafficking axis
-% (IFNg -> CXCL9/10 -> CD8/NK recruitment) is currently absent from the
-% PDAC model, so IFNg-dependent T-cell chemotaxis is uncoupled. Reactivate
-% by (a) defining IFNg_50_CXCL9 and k_CXCL9_sec in parameters_PDAC.m,
-% (b) adding a chemotaxis_module(model, params, cancer_types) call in the
-% main assembly script, and (c) adding the params to pdac_priors.csv if
-% they should be varied in SBI.
+% Reactivated 2026-05-13 as part of the NK + chemotaxis activation (see
+% notes/paper/nk_chemotaxis_activation_plan.md). Was previously disassembled;
+% all required parameters restored to parameters/parameters_PDAC.m and
+% parameters/pdac_priors.csv with "Initial estimate" provenance pending
+% submodel target extraction (Mikucki 2015 / Dangaj 2019 / Peng 2015).
 %
 % Models IFNg-induced CXCL9/10 production and CXCR3-mediated recruitment
 % of CD8 T cells and NK cells to the tumor. Creates the trafficking-level
@@ -118,10 +112,13 @@ reaction = addreaction(model, 'V_C.Th -> V_T.Th');
 set(reaction, 'ReactionRate', 'k_CXCR3_Th_rec*V_T*V_C.Th*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
 set(reaction, 'Notes', 'CXCR3-dependent Th1 recruitment (additive, CXCL9-driven, CXCL12-opposed)');
 
-% CXCR3-dependent NK cell recruitment (additive to baseline k_NK_rec)
+% CXCR3-dependent NK cell recruitment (additive to baseline k_NK_rec).
+% V_P.NK ratio dropped for the same dimensional-analysis reason as in NK_module
+% (peripheral pool regenerates from null, so ratio ≈ 1 contributes nothing
+% dynamically and triggers SimBiology unit-resolution failures).
 reaction = addreaction(model, 'null -> V_T.NK');
-set(reaction, 'ReactionRate', 'k_CXCR3_NK_rec*V_T*(V_P.NK/(NK_P_steady+cell))*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
-set(reaction, 'Notes', 'CXCR3-dependent NK cell recruitment (additive, CXCL9-driven, CXCL12-opposed)');
+set(reaction, 'ReactionRate', 'k_CXCR3_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
+set(reaction, 'Notes', 'CXCR3-dependent NK cell recruitment (tumor-gated, CXCL9-driven, CXCL12-opposed)');
 
 warning('off', 'SimBiology:DimAnalysisNotDone_MatlabFcn_Dimensionless');
 

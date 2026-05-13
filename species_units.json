@@ -67,6 +67,10 @@
     "units": "cell",
     "description": "Number of Th cells in the peripheral compartment"
   },
+  "V_P.NK": {
+    "units": "cell",
+    "description": "Number of NK cells in the peripheral compartment"
+  },
   "V_T.C_x": {
     "units": "cell",
     "description": "Dead cancer cells in the tumour compartment"
@@ -214,6 +218,18 @@
   "V_T.IL1": {
     "units": "nanomolarity",
     "description": "Interleukin-1alpha in tumor compartment. Tumor-derived; drives iCAF formation via NF-kB/LIF/JAK-STAT3. TGFb antagonizes signaling by downregulating IL-1R1."
+  },
+  "V_T.NK": {
+    "units": "cell",
+    "description": "Number of NK cells in the tumor compartment"
+  },
+  "V_T.XCL1": {
+    "units": "nanomolarity",
+    "description": ""
+  },
+  "V_T.CXCL9": {
+    "units": "nanomolarity",
+    "description": "Concentration of CXCL9/10 (lumped CXCR3 ligands) in the tumor compartment"
   },
   "V_LN.nCD4": {
     "units": "cell",
@@ -2222,6 +2238,118 @@
   "H_P1_apCAF": {
     "units": "dimensionless",
     "description": "Hill function for antigen-dependent apCAF Treg induction"
+  },
+  "k_NK_rec": {
+    "units": "cell/(milliliter*day)",
+    "description": "NK cell recruitment rate to tumor"
+  },
+  "k_NK_death": {
+    "units": "1/day",
+    "description": "NK cell death/turnover rate"
+  },
+  "k_NK_kill": {
+    "units": "1/day",
+    "description": "NK cell killing rate of tumor cells"
+  },
+  "K_NK_C": {
+    "units": "dimensionless",
+    "description": "NK-tumor association coefficient"
+  },
+  "k_IFNg_NK_sec": {
+    "units": "nanomole/cell/day",
+    "description": "IFNg secretion rate by NK cells"
+  },
+  "IL10_50_NK": {
+    "units": "nanomolarity",
+    "description": "IL-10 EC50 for NK suppression"
+  },
+  "TGFb_50_NK": {
+    "units": "nanomolarity",
+    "description": "TGFb EC50 for NK suppression"
+  },
+  "IL12_50_NK": {
+    "units": "nanomolarity",
+    "description": "IL-12 EC50 for NK activation"
+  },
+  "q_NK_P_in": {
+    "units": "1/day",
+    "description": "NK peripheral homeostasis rate"
+  },
+  "NK_P_steady": {
+    "units": "cell",
+    "description": "Peripheral NK steady-state count"
+  },
+  "vol_NK": {
+    "units": "micrometer^3/cell",
+    "description": "Volume of a single NK cell"
+  },
+  "H_IL10_NK": {
+    "units": "dimensionless",
+    "description": "Hill function for IL-10 suppression of NK function"
+  },
+  "H_TGFb_NK": {
+    "units": "dimensionless",
+    "description": "Hill function for TGFb suppression of NK function"
+  },
+  "H_IL12_NK": {
+    "units": "dimensionless",
+    "description": "Hill function for IL-12 activation of NK function"
+  },
+  "k_XCL1_NK": {
+    "units": "nanomole/cell/day",
+    "description": "XCL1 secretion rate by NK cells"
+  },
+  "k_XCL1_deg": {
+    "units": "1/day",
+    "description": "XCL1 degradation rate"
+  },
+  "XCL1_50_cDC1": {
+    "units": "nanomolarity",
+    "description": "XCL1 EC50 for cDC1 recruitment"
+  },
+  "Emax_XCL1": {
+    "units": "dimensionless",
+    "description": "Max XCL1-driven cDC1 recruitment amplification (Hill modifier saturation)"
+  },
+  "H_XCL1_cDC1": {
+    "units": "dimensionless",
+    "description": "Hill function for XCL1 induction of cDC1 recruitment (Bottcher 2018 NK->cDC1 axis)"
+  },
+  "k_CXCL9_sec": {
+    "units": "nanomole/cell/day",
+    "description": "CXCL9/10 secretion rate by tumor cells, M1 macrophages, and cDC1s (IFNg-dependent)"
+  },
+  "k_CXCL9_deg": {
+    "units": "1/day",
+    "description": "CXCL9/10 degradation rate"
+  },
+  "IFNg_50_CXCL9": {
+    "units": "nanomolarity",
+    "description": "IFNg EC50 for CXCL9/10 induction (JAK-STAT1 dependent)"
+  },
+  "CXCL9_50_Trec": {
+    "units": "nanomolarity",
+    "description": "Half-maximal CXCL9/10 concentration for CXCR3-mediated recruitment"
+  },
+  "k_CXCR3_rec": {
+    "units": "1/(milliliter*day)",
+    "description": "CXCR3-dependent CD8 T cell recruitment rate (additive to baseline q_CD8_T_in)"
+  },
+  "k_CXCR3_NK_rec": {
+    "units": "cell/(milliliter*day)",
+    "description": "CXCR3-dependent NK cell recruitment rate (additive to baseline k_NK_rec)"
+  },
+  "H_IFNg_CXCL9": {
+    "units": "dimensionless",
+    "description": "Hill function for IFNg induction of CXCL9/10 (JAK-STAT1)"
+  },
+  "H_CXCL9_Trec": {
+    "units": "dimensionless",
+    "description": "Hill function for CXCR3-mediated T cell/NK recruitment"
+  },
+  "k_CXCR3_Th_rec": {
+    "units": "1/(milliliter*day)",
+    "description": "CXCR3-dependent Th1 cell recruitment rate (additive to baseline q_Treg_T_in for Th)"
   },
   "k_GVAX_clearance": {
     "units": "1/day",
