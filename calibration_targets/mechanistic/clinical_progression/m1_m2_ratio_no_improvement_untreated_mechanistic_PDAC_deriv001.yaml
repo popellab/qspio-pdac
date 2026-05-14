@@ -4,29 +4,34 @@ study_interpretation: |
 
   Biological claim: PDAC tumor-associated macrophages are
   M2/immunosuppressive-skewed at diagnosis and stay that way through
-  untreated progression — there is no spontaneous repolarization toward
-  an M1/inflammatory phenotype. The ratio
-  q(t) = V_T.Mac_M1 / V_T.Mac_M2 is therefore monotone non-increasing
-  over the untreated window: q(d90) / q(d0) <= 1. A *rising* M1:M2 ratio
-  would imply spontaneous immune normalization, inconsistent with PDAC's
+  untreated progression — the M1:M2 ratio holds roughly flat, with no
+  spontaneous repolarization toward an M1/inflammatory phenotype. The
+  ratio q(t) = V_T.Mac_M1 / V_T.Mac_M2 therefore stays in the same
+  ballpark over the untreated window: q(d90) / q(d0) ~ 1, with a mild
+  downward lean (M2 dominance persists or slightly deepens) and no
+  scope for a large rise. A substantially *rising* M1:M2 ratio would
+  imply spontaneous immune normalization, inconsistent with PDAC's
   durable M2-dominant TAM compartment.
 
-  Encoded as q(d90) / q(d0), CI95 [0.4, 1.0] lognormal. Mechanistic
-  prior: the M2 skew of PDAC TAMs is well documented cross-sectionally,
-  but no per-patient longitudinal cohort publishes the d0->d90 ratio
-  fold. Distribution intentionally wide.
+  Encoded as q(d90) / q(d0), CI95 [0.6, 1.2] lognormal — a band around
+  1.0 that rules out repolarization (ratio rising well above 1) while
+  not over-asserting a drop. Mechanistic prior: the M2 skew of PDAC
+  TAMs is well documented cross-sectionally, but no per-patient
+  longitudinal cohort publishes the d0->d90 ratio fold. Distribution
+  intentionally wide.
 key_assumptions:
 - |
   Mechanistic prior: persistent IL-10 / TGFb / lactate / CSF1 signaling
   in the untreated PDAC TME sustains M2 polarization. Net macrophage
   flux does not shift toward M1 absent an external pro-inflammatory
-  intervention, so q(t) is monotone non-increasing over the untreated
-  window.
+  intervention, so q(t) stays roughly flat — no spontaneous
+  repolarization — over the untreated window.
 - |
-  Distribution width: lognormal with [0.4, 1.0] as the 95% credible
-  interval. Upper endpoint 1.0 = no-improvement ceiling (the directional
-  assertion: M1:M2 does not rise). Lower endpoint 0.4 admits modest
-  further M2 skewing as the tumor grows. Geometric mean ~0.63.
+  Distribution width: lognormal with [0.6, 1.2] as the 95% credible
+  interval — a band around 1.0. Upper endpoint 1.2 admits only mild
+  drift upward and rules out a large M1:M2 rise (the directional
+  assertion: no spontaneous repolarization). Lower endpoint 0.6 admits
+  modest further M2 skewing as the tumor grows. Geometric mean ~0.85.
 - |
   Observable mapping: q(t) = V_T.Mac_M1 / V_T.Mac_M2. The ratio of
   ratios q(d90)/q(d0) is well-defined when q(d0) > 0.
@@ -60,11 +65,12 @@ observable:
   constants: []
   support: positive_unbounded
   mapping_rationale: |
-    q(t) / q(0) where q = V_T.Mac_M1 / V_T.Mac_M2. At or below 1.0
-    indicates the M1:M2 ratio does not improve over the untreated
-    window — the expected behavior of PDAC's durable M2-skewed TAM
-    compartment. Above 1.0 indicates spontaneous repolarization, which
-    the mechanistic prior treats as inconsistent with untreated PDAC.
+    q(t) / q(0) where q = V_T.Mac_M1 / V_T.Mac_M2. A value near or
+    below 1.0 indicates the M1:M2 ratio stays flat or mildly deepens
+    its M2 skew over the untreated window — the expected behavior of
+    PDAC's durable M2-skewed TAM compartment. A value well above 1.0
+    indicates spontaneous repolarization, which the mechanistic prior
+    treats as inconsistent with untreated PDAC.
   experimental_denominator: null
   model_denominator_species: null
   unmodeled_denominator_components: null
@@ -88,22 +94,22 @@ experimental_context:
   assay_type: null
 scenario:
   description: |
-    90-day untreated clinical progression scenario. Target asserts a
-    monotone non-increasing intratumoral M1:M2 ratio over the
-    trajectory.
+    90-day untreated clinical progression scenario. Target asserts the
+    intratumoral M1:M2 ratio stays roughly flat — no spontaneous
+    repolarization — over the trajectory.
   interventions:
   - intervention_description: No intervention
 empirical_data:
   median:
-  - 0.6325
+  - 0.8485
   ci95:
-  - - 0.4
-    - 1.0
+  - - 0.6
+    - 1.2
   units: dimensionless
   sample_size: 1
   sample_size_rationale: |
     Mechanistic prior; sample size 1 denotes a single soft-prior
-    assertion. The CI95 [0.4, 1.0] carries the directional uncertainty.
+    assertion. The CI95 [0.6, 1.2] carries the directional uncertainty.
   index_values:
   - 90.0
   index_unit: day
@@ -114,7 +120,7 @@ empirical_data:
     def derive_distribution(inputs, ureg):
         import numpy as np
         rng = np.random.default_rng(42)
-        lo, hi = 0.4, 1.0
+        lo, hi = 0.6, 1.2
         mu = 0.5 * (np.log(lo) + np.log(hi))
         sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
         samples = rng.lognormal(mu, sigma, 100000) * ureg.dimensionless
