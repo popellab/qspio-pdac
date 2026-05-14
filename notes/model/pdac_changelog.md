@@ -838,19 +838,34 @@ extravasation falls — the documented hypovascular/vessel-collapse phenotype
   CXCR3 routes (`chemotaxis_module.m`) — all four blood→tumor recruitment
   reactions.
 
-### New parameters
+### New parameters — fixed structural constants (not SBI-fit)
 | Parameter | Value | Units | Role |
 |---|---|---|---|
-| `K50_vasc` | 5e6 | cell/milliliter | EC50 for vascular-access gating; ~half the diagnosis-state V_T.K/V_T (~9e6). SBI-fit. |
-| `n_vasc` | 2.0 | dimensionless | Hill coefficient. SBI-fit. |
+| `K50_vasc` | 1e7 | cell/milliliter | EC50 for vascular-access gating, anchored to the diagnosis-state vascular density V_T.K/V_T (~9e6–1e7). |
+| `n_vasc` | 3.0 | dimensionless | Hill coefficient (moderate cooperativity); the supralinear shape amplifies the 2.4× V_T.K/V_T decline. |
 
-Both added to `pdac_priors.csv` (lognormal: K50_vasc σ=0.7, n_vasc σ=0.5).
+**Why fixed, not SBI-fit (revised after `sbi_multi_hvasc`).** The first cut made
+`K50_vasc`/`n_vasc` free `pdac_priors.csv` priors. The 20k joint NPE run left
+them under-identified — `K50_vasc` posterior ≈ prior, `cd8_density_declines`
+posterior-predictive still ×1.75. `cd8_density_declines` is a single wide-CI
+mechanistic-prior target and can't carry enough likelihood signal to pull a
+brand-new free knob across a 68-target joint fit. Making the gate parameter-free
+removes the "knob nobody pulls" failure mode: the vascular-access falloff is now
+a structural feature. `K50_vasc` = diagnosis-state V_T.K/V_T is the principled
+anchor; `n_vasc` = 3 is a standard moderate-cooperativity choice. Trace-confirmed:
+`clinical_progression` 90d CD8 density fold 3.77 (no gate) → 2.09 (free-prior
+medians) → **0.58** (these fixed values, inside target CI95 [0.3, 1.0]).
+
+A pure *linear* `K/V_T` gate was considered and rejected: it only passes the raw
+2.4× decline through, giving a density fold ~2 — the Hill shape is required to
+amplify it into the steeper falloff the progressive-exclusion biology needs.
 
 ### Files touched
-- `parameters/parameters_PDAC.m`: `K50_vasc`, `n_vasc` definitions.
+- `parameters/parameters_PDAC.m`: `K50_vasc`, `n_vasc` definitions (fixed constants).
 - `core/modules/Teff_module.m`: `H_vasc`/`vasc_ratio`/`K50_vasc`/`n_vasc` setup;
   `*H_vasc` on the CD8 baseline recruitment reaction.
 - `core/modules/chemotaxis_module.m`: `*H_vasc` on CD8/Th1/NK CXCR3 reactions.
-- `parameters/pdac_priors.csv`: `K50_vasc`, `n_vasc` rows.
+- `parameters/pdac_priors.csv`: `K50_vasc`/`n_vasc` rows added then removed —
+  net no change (params are fixed constants, not sampled).
 - `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`,
   `species_units.json`: regenerated via `make refresh-cpp`.

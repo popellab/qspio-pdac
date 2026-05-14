@@ -1770,13 +1770,13 @@
     },
     {
       "name": "K50_vasc",
-      "value": 5.0E+6,
+      "value": 1.0E+7,
       "units": "cell/milliliter",
       "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
     },
     {
       "name": "n_vasc",
-      "value": 2,
+      "value": 3,
       "units": "dimensionless",
       "description": "Hill coefficient for vascular-access gating of extravasation"
     },

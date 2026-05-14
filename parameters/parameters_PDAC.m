@@ -2363,13 +2363,27 @@ params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentrat
 % desmoplastic compression — Olive 2009, Provenzano 2012). Without this gate,
 % recruitment scales with raw tumor volume and intratumoral CD8 density rises
 % over untreated progression instead of falling.
-params.K50_vasc.Value = 5e6;
+%
+% K50_vasc and n_vasc are FIXED structural constants, NOT SBI-fit priors. As
+% free priors they were under-identified — the joint NPE left them at their
+% uninformative prior and the gate stayed weak (sbi_multi_hvasc: K50_vasc
+% posterior ≈ prior, cd8_density_declines posterior-predictive still ×1.75).
+% K50_vasc is anchored to the diagnosis-state vascular density (V_T.K/V_T at
+% diagnosis ≈ 9e6–1e7 cell/mL, so the gate is ~half-engaged at diagnosis —
+% consistent with PDAC being immune-excluded already at presentation — and
+% declines steeply as the tumor outgrows its vasculature). n_vasc = 3 is a
+% standard moderate-cooperativity Hill exponent; the supralinear shape is what
+% amplifies the raw 2.4x V_T.K/V_T decline into the steeper extravasation
+% falloff the progressive-exclusion biology requires (a linear gate only
+% passes the 2.4x through, insufficient). Trace-confirmed: clinical_progression
+% 90d CD8 density fold 3.77 (no gate) -> 0.58 at these values.
+params.K50_vasc.Value = 1e7;
 params.K50_vasc.Units = 'cell/milliliter';
-params.K50_vasc.Notes = 'EC50 for vascular-access gating of blood->tumor extravasation (V_T.K/V_T). Initial estimate ~half the diagnosis-state vascular density (~9e6 cell/mL); pending SBI fit.';
+params.K50_vasc.Notes = 'EC50 for vascular-access gating of blood->tumor extravasation, anchored to the diagnosis-state vascular density V_T.K/V_T (~9e6-1e7 cell/mL). Fixed structural constant, not SBI-fit.';
 params.K50_vasc.derivedFrom = {};
-params.n_vasc.Value = 2.0;
+params.n_vasc.Value = 3.0;
 params.n_vasc.Units = 'dimensionless';
-params.n_vasc.Notes = 'Hill coefficient for vascular-access gating of extravasation. Initial estimate; pending SBI fit.';
+params.n_vasc.Notes = 'Hill coefficient for vascular-access gating of extravasation. Fixed structural constant (moderate cooperativity); the supralinear shape amplifies the V_T.K/V_T decline. Not SBI-fit.';
 params.n_vasc.derivedFrom = {};
 
 %% IL-6 Module Parameters (Myeloid Immunosuppression)
