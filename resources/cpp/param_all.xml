@@ -285,6 +285,10 @@
       <K_C_exh>100000000.0</K_C_exh>
       <k_CD8_exh_death>0.15</k_CD8_exh_death>
       <H_CXCL12_Texcl>0.0</H_CXCL12_Texcl>
+      <K50_vasc>5000000.0</K50_vasc>
+      <n_vasc>2.0</n_vasc>
+      <vasc_ratio>0.0</vasc_ratio>
+      <H_vasc>0.0</H_vasc>
       <H_P1>1.0</H_P1>
       <K_T_C>1.2</K_T_C>
       <R50_Treg>0.31</R50_Treg>

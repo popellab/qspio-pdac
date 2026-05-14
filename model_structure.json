@@ -1769,6 +1769,30 @@
       "description": "Hill function for CXCL12-mediated T cell exclusion"
     },
     {
+      "name": "K50_vasc",
+      "value": 5.0E+6,
+      "units": "cell/milliliter",
+      "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
+    },
+    {
+      "name": "n_vasc",
+      "value": 2,
+      "units": "dimensionless",
+      "description": "Hill coefficient for vascular-access gating of extravasation"
+    },
+    {
+      "name": "vasc_ratio",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)"
+    },
+    {
+      "name": "H_vasc",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Vascular-access Hill: per-volume extravasation efficiency, falls as the tumor outgrows its vasculature"
+    },
+    {
       "name": "H_P1",
       "value": 1,
       "units": "dimensionless",
@@ -4738,11 +4762,12 @@
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)",
+      "rate_law": "q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)*H_vasc",
       "parameters": [
         "C_total",
         "q_CD8_T_in",
         "H_CXCL12_Texcl",
+        "H_vasc",
         "K_C2_recruit"
       ]
     },
@@ -7702,9 +7727,10 @@
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "k_CXCR3_rec*V_T*V_C.CD8*H_CXCL9_Trec*(1-H_CXCL12_Texcl)",
+      "rate_law": "k_CXCR3_rec*V_T*V_C.CD8*H_CXCL9_Trec*(1-H_CXCL12_Texcl)*H_vasc",
       "parameters": [
         "H_CXCL12_Texcl",
+        "H_vasc",
         "k_CXCR3_rec",
         "H_CXCL9_Trec"
       ]
@@ -7717,9 +7743,10 @@
       "products": [
         "V_T.Th"
       ],
-      "rate_law": "k_CXCR3_Th_rec*V_T*V_C.Th*H_CXCL9_Trec*(1-H_CXCL12_Texcl)",
+      "rate_law": "k_CXCR3_Th_rec*V_T*V_C.Th*H_CXCL9_Trec*(1-H_CXCL12_Texcl)*H_vasc",
       "parameters": [
         "H_CXCL12_Texcl",
+        "H_vasc",
         "H_CXCL9_Trec",
         "k_CXCR3_Th_rec"
       ]
@@ -7730,10 +7757,11 @@
       "products": [
         "V_T.NK"
       ],
-      "rate_law": "k_CXCR3_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*H_CXCL9_Trec*(1-H_CXCL12_Texcl)",
+      "rate_law": "k_CXCR3_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*H_CXCL9_Trec*(1-H_CXCL12_Texcl)*H_vasc",
       "parameters": [
         "C_total",
         "H_CXCL12_Texcl",
+        "H_vasc",
         "K_C2_recruit",
         "k_CXCR3_NK_rec",
         "H_CXCL9_Trec"

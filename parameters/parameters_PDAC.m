@@ -2354,6 +2354,24 @@ params.CXCL12_50_Texcl.Value = 2.0;
 params.CXCL12_50_Texcl.Units = 'nanomolarity';
 params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
 
+% Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
+% As PDAC grows it outpaces its vascular support: V_T.K (vasculature-dependent
+% carrying capacity) grows slower than V_T, so vascular density V_T.K/V_T falls.
+% H_vasc = (V_T.K/V_T)^n_vasc / (K50_vasc^n_vasc + (V_T.K/V_T)^n_vasc) gates the
+% per-volume extravasation rate of CD8/Th/NK recruitment reactions, encoding the
+% documented progressive immune exclusion of growing PDAC (vessel collapse under
+% desmoplastic compression — Olive 2009, Provenzano 2012). Without this gate,
+% recruitment scales with raw tumor volume and intratumoral CD8 density rises
+% over untreated progression instead of falling.
+params.K50_vasc.Value = 5e6;
+params.K50_vasc.Units = 'cell/milliliter';
+params.K50_vasc.Notes = 'EC50 for vascular-access gating of blood->tumor extravasation (V_T.K/V_T). Initial estimate ~half the diagnosis-state vascular density (~9e6 cell/mL); pending SBI fit.';
+params.K50_vasc.derivedFrom = {};
+params.n_vasc.Value = 2.0;
+params.n_vasc.Units = 'dimensionless';
+params.n_vasc.Notes = 'Hill coefficient for vascular-access gating of extravasation. Initial estimate; pending SBI fit.';
+params.n_vasc.derivedFrom = {};
+
 %% IL-6 Module Parameters (Myeloid Immunosuppression)
 % IL-6 secretion rate by iCAFs (was k_IL6_sec_apsc)
 params.k_IL6_sec_iCAF.Value = 2e-11;

@@ -98,8 +98,8 @@ set(reaction, 'Notes', 'CXCL9/10 degradation in tumor compartment');
 % Tregs do NOT express CXCR3; only CD8 T cells are recruited via this axis
 % Uses renamed species 'CD8' (not 'T') since Teff_module runs before this module
 reaction = addreaction(model, 'V_C.CD8 -> V_T.CD8');
-set(reaction, 'ReactionRate', 'k_CXCR3_rec*V_T*V_C.CD8*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
-set(reaction, 'Notes', 'CXCR3-dependent CD8 T cell recruitment (additive, CXCL9-driven, CXCL12-opposed)');
+set(reaction, 'ReactionRate', 'k_CXCR3_rec*V_T*V_C.CD8*H_CXCL9_Trec*(1-H_CXCL12_Texcl)*H_vasc');
+set(reaction, 'Notes', 'CXCR3-dependent CD8 T cell recruitment (additive, CXCL9-driven, CXCL12-opposed, vascular-access gated)');
 
 % CXCR3-dependent Th1 cell recruitment (additive to baseline Th transport)
 % Th1 cells express CXCR3; uses 'Th' since Th_module runs before this module
@@ -109,16 +109,16 @@ p.UserData.Source = params.k_CXCR3_Th_rec.Notes;
 p.UserData.derivedFrom = params.k_CXCR3_Th_rec.derivedFrom;
 
 reaction = addreaction(model, 'V_C.Th -> V_T.Th');
-set(reaction, 'ReactionRate', 'k_CXCR3_Th_rec*V_T*V_C.Th*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
-set(reaction, 'Notes', 'CXCR3-dependent Th1 recruitment (additive, CXCL9-driven, CXCL12-opposed)');
+set(reaction, 'ReactionRate', 'k_CXCR3_Th_rec*V_T*V_C.Th*H_CXCL9_Trec*(1-H_CXCL12_Texcl)*H_vasc');
+set(reaction, 'Notes', 'CXCR3-dependent Th1 recruitment (additive, CXCL9-driven, CXCL12-opposed, vascular-access gated)');
 
 % CXCR3-dependent NK cell recruitment (additive to baseline k_NK_rec).
 % V_P.NK ratio dropped for the same dimensional-analysis reason as in NK_module
 % (peripheral pool regenerates from null, so ratio ≈ 1 contributes nothing
 % dynamically and triggers SimBiology unit-resolution failures).
 reaction = addreaction(model, 'null -> V_T.NK');
-set(reaction, 'ReactionRate', 'k_CXCR3_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*H_CXCL9_Trec*(1-H_CXCL12_Texcl)');
-set(reaction, 'Notes', 'CXCR3-dependent NK cell recruitment (tumor-gated, CXCL9-driven, CXCL12-opposed)');
+set(reaction, 'ReactionRate', 'k_CXCR3_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*H_CXCL9_Trec*(1-H_CXCL12_Texcl)*H_vasc');
+set(reaction, 'Notes', 'CXCR3-dependent NK cell recruitment (tumor-gated, CXCL9-driven, CXCL12-opposed, vascular-access gated)');
 
 warning('off', 'SimBiology:DimAnalysisNotDone_MatlabFcn_Dimensionless');
 

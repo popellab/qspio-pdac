@@ -1019,6 +1019,22 @@
     "units": "dimensionless",
     "description": "Hill function for CXCL12-mediated T cell exclusion"
   },
+  "K50_vasc": {
+    "units": "cell/milliliter",
+    "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
+  },
+  "n_vasc": {
+    "units": "dimensionless",
+    "description": "Hill coefficient for vascular-access gating of extravasation"
+  },
+  "vasc_ratio": {
+    "units": "dimensionless",
+    "description": "Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)"
+  },
+  "H_vasc": {
+    "units": "dimensionless",
+    "description": "Vascular-access Hill: per-volume extravasation efficiency, falls as the tumor outgrows its vasculature"
+  },
   "H_P1": {
     "units": "dimensionless",
     "description": "Hill function of tumor antigen P1"
