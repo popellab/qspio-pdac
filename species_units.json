@@ -2117,7 +2117,19 @@
   },
   "k_stroma_support": {
     "units": "dimensionless",
-    "description": "Stromal contribution to cancer carrying capacity. Joint submodel posterior median 1.05 (sigma 0.70) from Xu 2010 + Hwang 2008 (orthotopic dose-response). Hwang 1:5 vs 1:1 tumor mass scaling supports a small per-CAF contribution to cancer C_max."
+    "description": "Aggregate stromal contribution scale (global multiplier on subtype-weighted CAF sum in C_max). Constrained by Xu 2010 + Hwang 2008 orthotopic dose-response submodel targets."
+  },
+  "k_stroma_myCAF": {
+    "units": "dimensionless",
+    "description": "Per-myCAF contribution to cancer C_max. myCAFs build PDAC desmoplasia (collagen/CXCL12/VEGF) \u2014 dominant structural CAF subtype (Elyada 2019; Dominguez 2020)."
+  },
+  "k_stroma_iCAF": {
+    "units": "dimensionless",
+    "description": "Per-iCAF contribution to cancer C_max. iCAFs are inflammatory secretors (IL-6/CCL5), low \u03b1SMA, located distally from tumor \u2014 minimal structural carrying-capacity role (Elyada 2019, \u00d6hlund 2017)."
+  },
+  "k_stroma_apCAF": {
+    "units": "dimensionless",
+    "description": "Per-apCAF contribution to cancer C_max. apCAFs are rare (<5% of CAFs) MHC-II+ tolerogenic antigen-presenters \u2014 predominantly immunomodulatory (induce Treg expansion in antigen-specific manner), not structural (Elyada 2019, Huang 2022 Cancer Cell)."
   },
   "vol_qPSCcell": {
     "units": "micrometer^3/cell",

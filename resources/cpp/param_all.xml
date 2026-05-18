@@ -559,7 +559,10 @@
       <H_stiff_fib>0.0</H_stiff_fib>
       <phi_col_50_Kmax>2.0</phi_col_50_Kmax>
       <K_stiff_niche>100000.0</K_stiff_niche>
-      <k_stroma_support>1.05</k_stroma_support>
+      <k_stroma_support>1.0</k_stroma_support>
+      <k_stroma_myCAF>1.4</k_stroma_myCAF>
+      <k_stroma_iCAF>0.28</k_stroma_iCAF>
+      <k_stroma_apCAF>0.07</k_stroma_apCAF>
       <vol_qPSCcell>1500.0</vol_qPSCcell>
       <vol_iCAFcell>2000.0</vol_iCAFcell>
       <vol_myCAFcell>3500.0</vol_myCAFcell>
