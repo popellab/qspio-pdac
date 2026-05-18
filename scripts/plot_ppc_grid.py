@@ -112,22 +112,51 @@ def load_target_ci(yaml_path: Path) -> tuple[float | None, tuple[float, float] |
     return med, ci
 
 
-def discover_ppc_parquets(cache_root: Path) -> dict[str, Path]:
-    """Find the most-recent PPC test_stats.parquet per scenario under cache_root."""
+def discover_ppc_parquets(cache_root: Path,
+                          allowed_scenarios: set[str] | None = None,
+                          max_mtime: float | None = None) -> dict[str, Path]:
+    """Find the PPC test_stats.parquet per scenario under cache_root closest to
+    (but not after) `max_mtime`. If `max_mtime` is None, picks the newest.
+
+    `allowed_scenarios` restricts to scenarios actually present in the run.
+    `max_mtime` should be the run's predictive_summary.csv timestamp so we
+    don't grab PPC parquets generated AFTER this run (e.g., a later SBI run
+    that reused the same scenario hash). Without this filter, plotting an
+    older run dir would silently show today's posterior, not the historical.
+    """
     pools = sorted(cache_root.glob("*_posterior_predictive_*"))
     by_scen: dict[str, Path] = {}
     for pool in pools:
-        # Pool name format: multi_scenario_v5_<hash>_<scenario>_posterior_predictive_<hash>
         name = pool.name
         for scen in SCENARIO_TO_CALDIRS:
+            if allowed_scenarios is not None and scen not in allowed_scenarios:
+                continue
             if f"_{scen}_posterior_predictive_" in name:
                 ts = pool / "test_stats.parquet"
-                if ts.exists():
-                    # Keep newest by mtime if multiple pools per scenario
-                    if scen not in by_scen or ts.stat().st_mtime > by_scen[scen].stat().st_mtime:
-                        by_scen[scen] = ts
+                if not ts.exists():
+                    break
+                mtime = ts.stat().st_mtime
+                if max_mtime is not None and mtime > max_mtime + 600:
+                    # 10-min buffer for the lag between PPC sims finishing
+                    # and predictive_summary.csv being written.
+                    break
+                # Prefer newest among those ≤ max_mtime
+                if scen not in by_scen or mtime > by_scen[scen].stat().st_mtime:
+                    by_scen[scen] = ts
                 break
     return by_scen
+
+
+def scenarios_in_run(run_dir: Path) -> set[str] | None:
+    """Read predictive_summary.csv to get the scenarios actually present in this run.
+    Returns None if the file doesn't exist (older runs); caller falls back to
+    discovering all scenarios from cache."""
+    summ = run_dir / "predictive_summary.csv"
+    if not summ.exists():
+        return None
+    import pandas as pd
+    df = pd.read_csv(summ)
+    return set(df["observable"].apply(lambda x: x.split("/")[0]).unique())
 
 
 def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
@@ -258,9 +287,32 @@ def main():
     print(f"  cache root: {args.cache_root}")
     print(f"  output:     {args.output}.{{pdf,svg}}")
 
-    ppc_files = discover_ppc_parquets(args.cache_root)
+    # Scope cache discovery to scenarios actually in this run, so we don't
+    # mix stale cross-run PPC parquets (e.g., a clinical_progression pool
+    # from 4 days ago when today's run only had 3 scenarios).
+    allowed = scenarios_in_run(args.run_dir)
+    if allowed is None:
+        print(f"  WARN: no predictive_summary.csv at {args.run_dir} — "
+              f"discovering all scenario PPC parquets from cache "
+              f"(may mix cross-run data; use --run-dir to scope).",
+              file=sys.stderr)
+    else:
+        print(f"  run scenarios (from predictive_summary.csv): {sorted(allowed)}")
+
+    max_mtime = None
+    summ = args.run_dir / "predictive_summary.csv"
+    if summ.exists():
+        max_mtime = summ.stat().st_mtime
+        from datetime import datetime
+        print(f"  filtering PPC parquets to mtime ≤ {datetime.fromtimestamp(max_mtime):%Y-%m-%d %H:%M}"
+              " (run's predictive_summary timestamp + 10 min buffer)")
+    ppc_files = discover_ppc_parquets(args.cache_root,
+                                      allowed_scenarios=allowed,
+                                      max_mtime=max_mtime)
     if not ppc_files:
-        print(f"ERROR: no PPC parquets found under {args.cache_root}", file=sys.stderr)
+        print(f"ERROR: no PPC parquets found under {args.cache_root}"
+              f"{' for run scenarios' if allowed else ''}",
+              file=sys.stderr)
         return 1
     print(f"  found PPC parquets for {len(ppc_files)} scenarios:")
     for scen, path in ppc_files.items():
