@@ -82,6 +82,33 @@ Current contents — parameter-semantic mismatch (moved 2026-05-02):
   Plesca-scale realized density via SBI. See
   `notes/model/cdc1_homeostasis_vs_recruitment.md` for the biology rationale.
 
+Current contents — marker-definition mismatch (moved 2026-05-18):
+- `k_M1_pol_PDAC_deriv002.yaml` — De Simoni 2023 reports PDAC TAM density
+  by IHC using **iNOS (M1) vs CD163 (M2)**, yielding CD163:iNOS ≈ 18:1.
+  This anchors the `k_M2_pol / k_M1_pol` ratio at iNOS-strict-marker
+  accounting. The realized calibration targets it conflicts with use
+  looser multi-marker panels:
+    - `baseline_no_treatment/m1_m2_ratio_PDAC_deriv001.yaml` (Costa 2022)
+      uses mIF panel (CD68, CD163, IRF5, CD86, CD206) → ratio ~1:1
+    - `gvax_nivo_neoadjuvant/m1_m2_ratio_gvax_nivo_d21_PDAC_deriv001.yaml`
+      (Li 2022) uses mIHC → ratio ~1:1
+  The YAML's own `key_study_limitations` flags this: *"iNOS is a stricter
+  M1 marker than CD86. Some CD86+ macrophages would not be iNOS+,
+  explaining the higher M2:M1 ratio here. The nuisance Hill terms
+  partially absorb this."* The nuisance Hills in the in-vitro forward
+  model do not in fact carry the marker bias forward into k_M2_pol /
+  k_M1_pol — the inferred ratio (~12×) was baked into the SBI prior and
+  produced Mac_M2/Mac_M1 ≈ 7.3 at submodel medians vs target ~1.0. Even
+  saturating `k_IFNg_NK_sec ×1000` only drops M2:M1 to 4.7, because the
+  rate-constant imbalance dominates Hill engagement. After exclusion,
+  k_M2_pol stays anchored by `k_M2_pol_PDAC_deriv001.yaml` (Unuvar-Purcu
+  2022, in-vitro IL-10-induced kinetics — not a ratio target), and
+  k_M1_pol falls back to the CSV-only prior (median 0.045/day, σ=1.0).
+  Retained for provenance — if Gu 2023 (CD86-marked, 2.3:1) is later
+  extracted as a parallel anchor with translation_sigma absorbing the
+  marker spread, both can be re-introduced as a multi-source target.
+  See trace at `/tmp/m2_cluster_trace_2026-05-18/`.
+
 Current contents — parameter-semantic mismatch (moved 2026-04-29):
 - `f_stroma_max_torphy2018_PDAC_deriv001.yaml` — Torphy 2018 reports tumor
   stroma density (TSD = stromal area / total tumor area, median 0.60 in
