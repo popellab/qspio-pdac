@@ -905,7 +905,7 @@ params.T8_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 2283
 %     primary source — treat as nuisance, widen prior in SBI).
 %   × cohort-mean PDL1+ fraction ~0.06 derived from PDAC TPS distributions:
 %     - Zhang 2022 (PMID: 35037417, n=291 resected PDAC): 30% TPS≥1%
-%     - Yu 2017 (PMID: 29378617, n=373 PDAC):
+%     - Liang 2018 (PMID: 29378617, n=373 PDAC):
 %       8.8% TPS≥5%, 5.9% TPS≥10%, 3.2% TPS≥25%
 %     Bin-midpoint integration → mean PDL1+ fraction ≈ 5–6%.
 %
@@ -918,7 +918,7 @@ params.T8_PDL1.Notes = '(Cheng 2014, PMID: 23417675; Mkrtichyan 2012, PMID: 2283
 % No direct PDAC ABC measurement exists; SBI prior σ should be wide.
 params.C_PDL1.Value = 8e4*0.06;
 params.C_PDL1.Units = 'molecule';
-params.C_PDL1.Notes = '(Zhang 2022, PMID: 35037417; Yu 2017, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated';
+params.C_PDL1.Notes = '(Zhang 2022, PMID: 35037417; Liang 2018, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated';
 % Average Baseline PDL1 Expression on mAPCs in TDLN.
 % Decoupled from C_PDL1 because mature DCs upregulate PD-L1 uniformly (every
 % mDC is positive — no cohort-mean discount applies). No PDAC-TDLN-specific
@@ -1958,7 +1958,7 @@ params.k_col_deg.derivedFrom = {};
 % M2 macrophage MMP-mediated collagen degradation rate
 params.k_MMP_M2.Value = 1e-8;
 params.k_MMP_M2.Units = 'milliliter/(cell*day)';
-params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis and MMP-13 (Madsen 2013, LaRue 2022). Effective rate is gated by f_nascent (LOX-crosslinking shield) to reconcile fresh-gel in vitro assays (Zhu 2001) with in vivo fibrotic collagen persistence.";
+params.k_MMP_M2.Notes = "M2 macrophage MMP/MR-mediated collagen degradation. M2-like TAMs are the dominant collagen degraders via mannose receptor endocytosis (Madsen 2013) and TAM-mediated collagen turnover in PDAC (LaRue 2022). Effective rate is gated by f_nascent (LOX-crosslinking shield) to reconcile fresh-gel in vitro assays (Zhu 2001) with in vivo fibrotic collagen persistence.";
 params.k_MMP_M2.derivedFrom = {};
 
 % phi_cross_50: collagen volume fraction at 50% MMP-susceptibility
@@ -2377,8 +2377,10 @@ params.Cy_50_Treg.Units = "milligram";
 params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion";
 
 %% CCL5/CCR5-Mediated Treg Recruitment Parameters
-% Based on: Tan et al. (2017) Oncogene - Cancer-FOXP3 directly activates CCL5
-%           to recruit FOXP3+ Treg cells in PDAC
+% Cancer-cell CCL5 source: Wang et al. (2017) Oncogene - Cancer-FOXP3 directly
+%   activates CCL5 to recruit FOXP3+Treg cells in PDAC (DOI: 10.1038/onc.2016.458)
+% CCR5/Treg homing: Tan et al. (2009) J Immunol - CCR5-dependent Treg homing
+%   in murine PDAC (DOI: 10.4049/jimmunol.182.3.1746)
 % See also: Huffman et al. (2022) J Immunother Cancer - CCR2/CCR5 inhibition
 
 % CCL5 secretion rate by cancer cells
@@ -2386,7 +2388,7 @@ params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion
 % Similar magnitude to CCL2 secretion (k_CCL2_sec = 1.7e-12 nanomole/cell/day)
 params.k_CCL5_sec.Value = 1e-12;
 params.k_CCL5_sec.Units = 'nanomole/cell/day';
-params.k_CCL5_sec.Notes = 'CCL5 secretion rate by PDAC cancer cells. Cancer-FOXP3 activates CCL5 transcription (Tan 2017, DOI: 10.1038/onc.2016.458)';
+params.k_CCL5_sec.Notes = 'CCL5 secretion rate by PDAC cancer cells. Cancer-FOXP3 activates CCL5 transcription (Wang 2017, DOI: 10.1038/onc.2016.458)';
 params.k_CCL5_sec.derivedFrom = {};
 
 % CCL5 degradation rate
@@ -2408,7 +2410,7 @@ params.CCL5_50_Treg.derivedFrom = {};
 % Set to ~2x baseline q_Treg_T_in (5.8e-05) to significantly enhance Treg infiltration
 params.k_CCR5_Treg_rec.Value = 1e-04;
 params.k_CCR5_Treg_rec.Units = '1/(centimeter^3*minute)';
-params.k_CCR5_Treg_rec.Notes = 'CCR5-dependent Treg recruitment rate. CCR5 knockdown significantly decreases Treg infiltration in PDAC (Tan 2017). Rate ~2x baseline to provide strong selective Treg recruitment';
+params.k_CCR5_Treg_rec.Notes = 'CCR5-dependent Treg recruitment rate. CCR5 knockdown significantly decreases Treg infiltration in murine PDAC (Tan 2009 J Immunol, DOI: 10.4049/jimmunol.182.3.1746). Rate ~2x baseline to provide strong selective Treg recruitment';
 params.k_CCR5_Treg_rec.derivedFrom = {};
 
 % CCL5 secretion rate by iCAFs (was k_CCL5_sec_apsc)
