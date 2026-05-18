@@ -38,6 +38,14 @@ key_study_limitations:
 - 'Pre-treatment biopsies sampled limited tissue (EUS-FNB core) and may not fully capture tumor heterogeneity, introducing additional within-patient pre/post variance unrelated to treatment.
 
   '
+- 'Single-source replication uncertainty. 2026-05-18 multi-source review (see secondary_data_sources)
+  identified no other PDAC neoadjuvant trial that publishes a paired pan-CD8 fold-change number;
+  the closest published numbers (Heumann 2023, Agarwal 2025, Lutz 2014) are either qualitative,
+  use overlapping cohorts, or compare to non-immunotherapy backbones. The 5.98x median therefore
+  rests on a single n=10 paired dataset without independent quantitative replication. The bootstrap
+  CI95 [2.70, 8.85] reflects within-sample uncertainty but not cross-cohort epistemic uncertainty.
+
+  '
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
@@ -700,7 +708,38 @@ primary_data_source:
     - 'Pre-treatment EUS-FNB biopsy cores sample less tissue than post-treatment resections, introducing a sampling asymmetry between the paired timepoints that is not explicitly modeled.
 
       '
-secondary_data_sources: []
+secondary_data_sources:
+- source_tag: Heumann2023_NatCommun_PDAC_NCT02451982
+  title: 'A platform trial of neoadjuvant and adjuvant antitumor vaccination alone or in combination with PD-1 antagonist and CD137 agonist antibodies in patients with resectable pancreatic adenocarcinoma'
+  first_author: Heumann
+  year: 2023
+  doi: 10.1038/s41467-023-39196-9
+  context: 'Same trial (NCT02451982) and same Arm B specimens as the primary Li 2022 source.
+    Reports only post-treatment CD8 densities and qualitative pan-CD8 directional finding
+    ("general CD8+ T cells increased in Arm B"); paired pre/post fold-change for pan-CD8
+    not quantified. Directionally consistent with Li 2022 but does not constrain magnitude
+    independently. Overlapping cohort, not independent replication.'
+- source_tag: Agarwal2025_PhaseII_BorderlineResectable
+  title: 'A Phase II Study of Neoadjuvant GVAX and Cyclophosphamide Combined with Nivolumab and SBRT Followed by Surgery in Borderline Resectable Pancreatic Adenocarcinoma'
+  first_author: Agarwal
+  year: 2025
+  doi: null
+  context: 'Different trial cohort (NCT03161379, borderline-resectable). Reports intratumoral CD8
+    density vs FOLFIRINOX/SBRT historic controls: 266.7/mm^2 vs 199.9/mm^2 (ratio 1.33x, P=0.246).
+    Confounded as a fold-change estimate: (a) SBRT and chemotherapy backbone present in both arms,
+    so the ratio understates the immunotherapy-specific increment; (b) whole-slide measurement
+    includes LA regions, not the non-LA-restricted compartment Li 2022 used; (c) no untreated
+    comparator. Functions as a loose floor estimate, not a competing target.'
+- source_tag: Lutz2014_CancerImmunolRes_GVAX
+  title: 'Immunotherapy converts nonimmunogenic pancreatic tumors into immunogenic foci of immune regulation'
+  first_author: Lutz
+  year: 2014
+  doi: 10.1158/2326-6066.CIR-14-0027
+  context: 'Founding GVAX-PDAC cohort. Famous tumor-lymphoid-aggregate finding (TLAs in 33/39
+    vaccinated vs 0/54 unvaccinated). Provides strong qualitative evidence that GVAX induces
+    CD8 infiltration into otherwise non-immunogenic PDAC tumors, but no published quantitative
+    pan-CD8 density fold-change vs untreated. CD8 IHC used only to describe T-cell zones within
+    aggregates. Ancestor cohort of NCT02451982 but not paired-pre/post specimens.'
 calibration_target_id: cd8_fc_nonLA_gvax_nivo_d21
 cancer_type: PDAC
 tags:
