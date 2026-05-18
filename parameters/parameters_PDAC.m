@@ -2511,6 +2511,21 @@ params.k_APC_mig_ID_LN.Value = 0.7;
 params.k_APC_mig_ID_LN.Units = '1/day';
 params.k_APC_mig_ID_LN.Notes = 'APC migration rate from injection site to lymph nodes';
 
+% Fraction of migrating V_ID.mAPC that adopt cross-priming (mcDC1) fate
+% rather than MHC-II priming (mcDC2) fate. Represents the cross-priming
+% monocyte-derived DC subset (Zbtb46+/IRF4+) generated under GM-CSF, which
+% migrates to LN and primes CD8 (parallel pathway to the existing
+% mcDC2-mediated antigen-handoff route encoded by k_cDC1_Ag_transfer).
+% Total V_ID.mAPC migration flux is conserved across the split.
+% PLACEHOLDER value 0.3 - not anchored to a specific quantification;
+% chosen to enable a non-zero CD8 priming contribution from the V_ID
+% migration arm. Candidate for submodel-target extraction (in vitro
+% cross-presentation-competent moDC fraction under GM-CSF).
+params.f_mAPC_mcDC1_fate.Value = 0.3;
+params.f_mAPC_mcDC1_fate.Units = 'dimensionless';
+params.f_mAPC_mcDC1_fate.Notes = 'PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target.';
+params.f_mAPC_mcDC1_fate.derivedFrom = {};
+
 % APC death at injection site
 params.k_APC_death_ID.Value = 0.1;
 params.k_APC_death_ID.Units = '1/day';

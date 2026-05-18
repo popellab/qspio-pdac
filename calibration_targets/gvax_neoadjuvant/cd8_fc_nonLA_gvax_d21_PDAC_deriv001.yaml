@@ -44,6 +44,14 @@ key_study_limitations:
 - 'Pre-treatment biopsies sampled limited tissue (EUS-FNB core) and may not fully capture tumor heterogeneity, introducing additional within-patient pre/post variance unrelated to treatment.
 
   '
+- 'Single-source replication uncertainty. 2026-05-18 multi-source review (see secondary_data_sources)
+  identified no other PDAC neoadjuvant trial that publishes a paired pan-CD8 fold-change number;
+  Heumann 2023 (overlapping cohort), Agarwal 2025 (different backbone), and Lutz 2014 (qualitative
+  only) do not provide an independent quantitative replication for the GVAX-only arm either.
+  The median fold change therefore rests on a single n=10 paired dataset without independent
+  cross-cohort confirmation.
+
+  '
 - 'One patient (patient 06, OS>2y) had pre-treatment CD8+ below the digitization floor; their fold change depends on the detection-limit ε and is therefore highly uncertain. With ε=0.1%, fc_06 = 82.1. Inclusion
   of this patient pulls the median fold change upward and substantially widens the bootstrap CI95 (upper bound driven by fc_06). Excluding the patient would bias the effect estimate downward; including
   them with an ε-floor preserves the sign of the effect but accepts wider uncertainty.
@@ -500,7 +508,26 @@ primary_data_source:
     - 'Pre-treatment EUS-FNB biopsy cores sample less tissue than post-treatment resections, introducing a sampling asymmetry between the paired timepoints that is not explicitly modeled.
 
       '
-secondary_data_sources: []
+secondary_data_sources:
+- source_tag: Heumann2023_NatCommun_PDAC_NCT02451982
+  title: 'A platform trial of neoadjuvant and adjuvant antitumor vaccination alone or in combination with PD-1 antagonist and CD137 agonist antibodies in patients with resectable pancreatic adenocarcinoma'
+  first_author: Heumann
+  year: 2023
+  doi: 10.1038/s41467-023-39196-9
+  context: 'Same trial (NCT02451982) and same Arm A specimens as the primary Li 2022 source.
+    Reports only post-treatment CD8 densities and qualitative pan-CD8 directional findings;
+    paired pre/post fold-change for pan-CD8 in the GVAX-only arm not quantified.
+    Overlapping cohort, not independent replication.'
+- source_tag: Lutz2014_CancerImmunolRes_GVAX
+  title: 'Immunotherapy converts nonimmunogenic pancreatic tumors into immunogenic foci of immune regulation'
+  first_author: Lutz
+  year: 2014
+  doi: 10.1158/2326-6066.CIR-14-0027
+  context: 'Founding GVAX-only cohort (no PD-1 blockade). Famous tumor-lymphoid-aggregate finding
+    (TLAs in 33/39 vaccinated vs 0/54 unvaccinated). Strong qualitative evidence that GVAX alone
+    induces CD8 infiltration into otherwise non-immunogenic PDAC tumors. No published quantitative
+    pan-CD8 density fold-change vs untreated. Methodologically the closest mechanistic analog to
+    the GVAX-only arm but not a quantitative replication.'
 calibration_target_id: cd8_fc_nonLA_gvax_d21
 cancer_type: PDAC
 tags:

@@ -277,6 +277,78 @@ instead — same component-inference machinery, no PPC, no Markdown, faster.
 
 ---
 
+## 14. Fold-change targets need asymmetric drivers, not bigger absolute rates
+
+A surprising amount of debug time has been spent sweeping symmetric
+parameters in the hope of moving fold-change observables. It doesn't
+work, and the reason is structural — not a sweep granularity issue.
+
+`evolve_to_diagnosis` runs with the **same parameter set** as the
+scenario. If you change a Hill EC50, a rate constant, or a capacity,
+the homeostatic dynamics produce a new pre-treatment steady state.
+The scenario then perturbs that new SS by the asymmetric drivers
+that are actually present (drug PK, dosing-driven species, treatment-
+gated Hill switches). If equilibration is fast relative to the
+observation window, both sides reach steady state and the fold-change
+ratio depends only on the **size of the asymmetric effects**, not on
+the absolute rate magnitudes.
+
+Demonstrated 2026-05-18: a 20-combo sweep of `p1_50` × `y_Ag_per_cell`
+(4-5 orders of magnitude each) on `cd8_fc_nonLA_gvax_nivo_d21`. H_P1
+moved beautifully (0.008 → 0.99 across the p1_50 axis) exactly as the
+Hill formula predicts. cd8_fc stayed flat at **1.32-1.35 across the
+entire grid**. Reason: baseline V_T.CD8 during evolve scaled with
+H_P1, so post-treatment / pre-treatment ratio was preserved.
+
+**Diagnostic procedure when a sweep returns flat fold-change values:**
+1. Don't interpret as "parameter doesn't matter." It matters for
+   absolutes; just not for ratios.
+2. **CRITICAL: check joint prior reachability before declaring
+   structural inability.** Read
+   `figures/<run>/diagnostics/prior_joint_reachability.csv` for the
+   target. If `reach_rate > 5-10%`, the framework CAN produce the
+   target via joint parameter variation - the local sweep is just one
+   point in a ~190-dim space and misses the joint corners. In that
+   case the real failure is target conflict in joint inference (check
+   `misspec_verdicts.csv` `reasons` field for cross-target cosines),
+   NOT a structural ceiling. This trap caught me on 2026-05-18 with
+   cd8_fc: local sweep flat at 1.35, but joint reach was 12.8% and
+   posterior pulled to 2.17 - the real issue was cos=-0.91 conflict
+   with `tumor_fold_d21`, not framework inability.
+3. Only after confirming low joint reachability: compute the model's
+   asymmetric treatment effects explicitly. What changes between
+   baseline and post-treatment? Drug-bound species (V_T.aPD1),
+   dosing-driven species (V_ID.GVAX_cells, V_LN.mcDC2), treatment-
+   gated Hills ((1-H_PD1_C1), H_GMCSF_ID).
+4. Multiply through to estimate the largest asymmetric perturbation
+   to the rate balance. If the sum is, say, 30%, the fold-change
+   ceiling is around exp(0.3 × t_eq) — order ~1.4 over the window.
+5. If observed target ≫ that ceiling **AND** prior_joint_reach is
+   near zero, no parameter tuning will close the gap and a structural
+   addition with a mechanism that doesn't exist pre-treatment is
+   needed.
+6. Inventory candidates for asymmetric structural additions: TLA /
+   in-situ priming (Lutz 2014 documented 0/54 unvaccinated → 33/39
+   vaccinated — literally absent pre-treatment), vaccine-driven
+   antigen pathway to V_T, IFNγ-induced positive feedback loops
+   dormant at baseline.
+
+**Quick parameter-symmetry classifier** (for PDAC QSPIO):
+- **SYMMETRIC** (sweeping won't move fold-change): rate constants
+  (k_CD8_T_pro, k_IL2_sec), Hill EC50s on always-present species
+  (p1_50, IL2_50, IFNg_50_*), capacities (rho_CD8_max, MHC_T),
+  binding-equilibrium params (k_M1p1_TCR_*).
+- **ASYMMETRIC** (sweeping moves fold-change): drug-bound species
+  fractions (H_PD1_C1 is driven by V_T.aPD1), dosing-driven Hills
+  (H_GMCSF_ID), GVAX-only Hill terms (H_DAMP via R_Tcell when
+  treatment changes killing), new mechanism additions that gate
+  on treatment proxies.
+
+When in doubt, run a 5-point sweep on the candidate parameter at
+submodel medians and check whether the fold-change observable
+moves. The sweep tells you whether parameter tuning is even on the
+menu before any structural work.
+
 ## Recommended debug ordering
 
 When SBI flags a target as misspecified or unreachable:
@@ -288,7 +360,10 @@ When SBI flags a target as misspecified or unreachable:
 3. **Identify the upstream gate.** Saturated PD-1, dormant chemokine loop,
    choked priming pipeline?
 4. **Sweep the candidate knob deterministically.** Confirm the model can
-   reach the target somewhere.
+   reach the target somewhere. **If the target is a fold-change**, run the
+   sweep with the symmetry classifier from §14 in mind — a symmetric
+   parameter sweep that returns flat fold-change values means structural
+   addition, not parameter tuning, is required.
 5. **Check joint reachability.** Even if single-knob works at +1σ, can
    the prior actually sample that corner with reasonable probability?
    (The prior PC quantiles tell you.)

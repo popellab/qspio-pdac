@@ -640,6 +640,7 @@
       <k_P1_deg_ID>10.0</k_P1_deg_ID>
       <K_APC_mig>100000.0</K_APC_mig>
       <k_cDC1_Ag_transfer>1e-07</k_cDC1_Ag_transfer>
+      <f_mAPC_mcDC1_fate>0.3</f_mAPC_mcDC1_fate>
       <H_GMCSF_ID>0.0</H_GMCSF_ID>
       <J_mature_ID>0.0</J_mature_ID>
       <k_Cy_clear>2.5</k_Cy_clear>
