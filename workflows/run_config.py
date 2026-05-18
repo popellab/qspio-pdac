@@ -292,6 +292,19 @@ class RunConfig:
     # (cd8_density_baseline + golesworthy, mycaf/apcaf/icaf composition).
     tau_cohort: float = 0.5
 
+    # --- target-ablation diagnostic ---
+    # Drop matching observables from the training tensor after step 2 loads
+    # them from the cached simulation pool. Each entry is a regex matched
+    # against the (scenario-prefixed) observable name; matching columns are
+    # removed from x_train, x_test, x_train_raw, obs_*, target_df, and each
+    # scenario_meta entry before NPE training. Lets us test "if this target
+    # were absent, would the posterior shift?" without re-simulating the
+    # training pool. PPC still runs locally on the new posterior θ, so the
+    # downstream predictive_summary / misspec_verdicts reflect the ablation.
+    # Empty default = no-op. List of regexes; an observable is dropped if
+    # *any* regex matches.
+    drop_observables: list = field(default_factory=list)
+
     # --- diagnostics ---
     n_plot_params: int = 20
     n_posterior_sims: int = 500
