@@ -22,13 +22,19 @@ Th_P = addspecies(model.Compartment(2),'Th',0,'InitialAmountUnits','cell', 'Note
 Th_T = addspecies(model.Compartment(3),'Th',0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the tumor compartment']);
 Th_LN = addspecies(model.Compartment(4),'Th',0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the lymph node compartment']);
 
-% Add Hill Functions for APC/mAPC
-H_APC = 'H_APC_Th';
+% Th priming uses the mechanistic mass-action formulation (parallel to CD8
+% priming in Teff_module.m, refactored in commit 72d2cfd Nov 2025 from the
+% old H_APC_Th saturating Hill). Naive CD4 activation rate is proportional
+% to mature cDC2 abundance — no longer Hill-saturated. Anchored on Miller
+% 2004 (T cell scanning rate in LN, PMID 15240696) and Marzo 2005 (clonal
+% expansion burst sizes, PMID 15746364). Reuses k_T_activation_per_APC and
+% n_T_expansion_burst from CD8 priming since LN T-cell scanning kinetics
+% and burst sizes are comparable for CD4 vs CD8 (within 2-3× factor that
+% SBI can resolve). Old k_Th_act and H_APC_Th retired from Th priming
+% (Treg priming still uses k_Treg_act + H_APC_Treg by design — natural
+% Treg generation is APC-saturated, not antigen-amplified).
 
 % Add Parameters
-p = addparameter(model,'k_Th_act',params.k_Th_act.Value,'ValueUnits',params.k_Th_act.Units, 'Notes', 'Rate of T helper cell activation ');
-p.UserData.Source = params.k_Th_act.Notes;
-    p.UserData.derivedFrom = params.k_Th_act.derivedFrom;
 p = addparameter(model,'k_Th_to_Treg',params.k_Th_to_Treg.Value,'ValueUnits',params.k_Th_to_Treg.Units, 'Notes', [species_name ' differentiation rate to Treg']);
 p.UserData.Source = params.k_Th_to_Treg.Notes;
     p.UserData.derivedFrom = params.k_Th_to_Treg.derivedFrom;
@@ -43,13 +49,14 @@ K_C2_recruit.UserData.Source = params.K_C2_recruit.Notes;
     K_C2_recruit.UserData.derivedFrom = params.K_C2_recruit.derivedFrom;
 
 % Add Reactions
-% Naive T cell activation
+% Naive CD4 activation by mature cDC2 (mass-action APC kinetics, Miller 2004 / Marzo 2005).
+% Replaces Hill-saturated H_APC_Th formulation — see header comment.
 reaction = addreaction(model,'V_LN.nCD4 -> null');
-    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nCD4']);
-    set(reaction,'Notes','Naive CD4 activation to Th (antigen-dependent)');
+    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4');
+    set(reaction,'Notes','Naive CD4 activation by mature cDC2 (MHC-II presentation, mechanistic APC kinetics)');
 reaction = addreaction(model,'null -> V_LN.aTh');
-    set(reaction,'ReactionRate',['k_Th_act*' H_APC '*H_P1*V_LN.nCD4*n_CD4_clones']);
-    set(reaction,'Notes','Naive CD4 activation to Th (antigen-dependent, clonal expansion)');
+    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_T_expansion_burst*n_CD4_clones');
+    set(reaction,'Notes','Th clonal expansion burst (parallel to CD8 mechanistic formulation, Marzo 2005)');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aTh -> null');
     set(reaction,'ReactionRate','(k_CD4_pro/N_aTh)*V_LN.aTh');

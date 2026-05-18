@@ -213,7 +213,6 @@
       <Tregs_>0.0</Tregs_>
       <H_APC_Treg>0.5</H_APC_Treg>
       <H_mAPC>1.0</H_mAPC>
-      <H_APC_Th>1.0</H_APC_Th>
       <H_PD1_C1>0.9</H_PD1_C1>
       <H_PD1_APC>0.9</H_PD1_APC>
       <H_CD28_C1>0.1</H_CD28_C1>
@@ -426,7 +425,6 @@
       <APC_CD86_total>860000.0</APC_CD86_total>
       <syn_CD8_APC_PDL1_total>0.0</syn_CD8_APC_PDL1_total>
       <syn_CD8_APC_PDL2_total>0.0</syn_CD8_APC_PDL2_total>
-      <k_Th_act>10.0</k_Th_act>
       <k_Th_to_Treg>0.022</k_Th_to_Treg>
       <k_CD4_pro>1.0</k_CD4_pro>
       <k_CD4_death>0.1</k_CD4_death>

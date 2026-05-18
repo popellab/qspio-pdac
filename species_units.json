@@ -731,10 +731,6 @@
     "units": "dimensionless",
     "description": "Hill function of cDC1 for CD8 T cell activation"
   },
-  "H_APC_Th": {
-    "units": "dimensionless",
-    "description": "Hill function of cDC2 for Th activation (shared nCD4 pool, tumor antigen)"
-  },
   "H_PD1_C1": {
     "units": "dimensionless",
     "description": "Hill function of PDL1 on chemotherapy-sensitive tumor cells for T cell exhaustion"
@@ -1537,7 +1533,7 @@
   },
   "C1_PDL1_base": {
     "units": "molecule",
-    "description": "baseline number of PDL1 molecules per C1 cell (Zhang 2022, PMID: 35037417; Yu 2017, PMID: 29378617) \u2014 PDAC cohort-averaged baseline; per-PDL1+-cell density estimated"
+    "description": "baseline number of PDL1 molecules per C1 cell (Zhang 2022, PMID: 35037417; Liang 2018, PMID: 29378617) \u2014 PDAC cohort-averaged baseline; per-PDL1+-cell density estimated"
   },
   "r_PDL2C1": {
     "units": "dimensionless",
@@ -1582,10 +1578,6 @@
   "syn_CD8_APC_PDL2_total": {
     "units": "molecule/micrometer^2",
     "description": "concentration of bound and unbound PDL2 molecules "
-  },
-  "k_Th_act": {
-    "units": "1/day",
-    "description": "Rate of T helper cell activation "
   },
   "k_Th_to_Treg": {
     "units": "1/day",

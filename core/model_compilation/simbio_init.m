@@ -171,9 +171,8 @@ p = addparameter(model,'H_APC_Treg',0.5,'ValueUnits','dimensionless','ConstantVa
 p = addparameter(model,'H_mAPC',1,'ValueUnits','dimensionless','ConstantValue',false);
     set(p,'Notes','Hill function of cDC1 for CD8 T cell activation');
 
-% Set Default Hill Function for APCs (Th priming via cDC2)
-p = addparameter(model,'H_APC_Th',1,'ValueUnits','dimensionless','ConstantValue',false);
-    set(p,'Notes','Hill function of cDC2 for Th activation (shared nCD4 pool, tumor antigen)');
+% H_APC_Th retired — Th priming now uses mass-action on V_LN.mcDC2 directly
+% (Th_module.m mechanistic refactor, parallel to CD8 priming in Teff_module.m).
 
 % Set Default Hill Function for PD1 Checkpoint
 p = addparameter(model,'H_PD1_C1',0.90,'ValueUnits','dimensionless','ConstantValue',false);

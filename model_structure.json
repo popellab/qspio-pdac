@@ -1337,12 +1337,6 @@
       "description": "Hill function of cDC1 for CD8 T cell activation"
     },
     {
-      "name": "H_APC_Th",
-      "value": 1,
-      "units": "dimensionless",
-      "description": "Hill function of cDC2 for Th activation (shared nCD4 pool, tumor antigen)"
-    },
-    {
       "name": "H_PD1_C1",
       "value": 0.9,
       "units": "dimensionless",
@@ -2546,7 +2540,7 @@
       "name": "C1_PDL1_base",
       "value": 4800,
       "units": "molecule",
-      "description": "baseline number of PDL1 molecules per C1 cell (Zhang 2022, PMID: 35037417; Yu 2017, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated"
+      "description": "baseline number of PDL1 molecules per C1 cell (Zhang 2022, PMID: 35037417; Liang 2018, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated"
     },
     {
       "name": "r_PDL2C1",
@@ -2613,12 +2607,6 @@
       "value": 0,
       "units": "molecule/micrometer^2",
       "description": "concentration of bound and unbound PDL2 molecules "
-    },
-    {
-      "name": "k_Th_act",
-      "value": 10,
-      "units": "1/day",
-      "description": "Rate of T helper cell activation "
     },
     {
       "name": "k_Th_to_Treg",
@@ -6357,11 +6345,10 @@
         "V_LN.nCD4"
       ],
       "products": [],
-      "rate_law": "k_Th_act*H_APC_Th*H_P1*V_LN.nCD4",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4",
       "parameters": [
-        "H_APC_Th",
-        "H_P1",
-        "k_Th_act"
+        "k_T_activation_per_APC",
+        "H_P1"
       ]
     },
     {
@@ -6370,12 +6357,12 @@
       "products": [
         "V_LN.aTh"
       ],
-      "rate_law": "k_Th_act*H_APC_Th*H_P1*V_LN.nCD4*n_CD4_clones",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_T_expansion_burst*n_CD4_clones",
       "parameters": [
-        "H_APC_Th",
         "n_CD4_clones",
-        "H_P1",
-        "k_Th_act"
+        "k_T_activation_per_APC",
+        "n_T_expansion_burst",
+        "H_P1"
       ]
     },
     {
