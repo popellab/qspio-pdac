@@ -1,0 +1,289 @@
+"""Posterior-predictive histogram grid across all calibration targets in a run.
+
+For each calibration target in an SBI run dir, reads N posterior-predictive
+draws from the cached test_stats.parquet and plots a histogram with the
+observed median + CI95 from the target YAML overlaid. Color-coded:
+
+  green  — observed median falls inside PPC q05-q95 (PPC covers obs)
+  red    — observed median outside PPC q05-q95
+  gray   — no observed CI95 in YAML (truly mechanism-only / orphan)
+
+Discovers PPC parquets by globbing the run dir's manifest or cache root.
+Vector output (PDF + SVG); PNG optional.
+
+Usage:
+    # From a worktree, default run dir is figures/sbi_multi/, latest PPC pool:
+    python scripts/plot_ppc_grid.py
+
+    # Pick a specific run dir:
+    python scripts/plot_ppc_grid.py --run-dir figures/sbi_multi_hvasc_v2
+
+    # Pick a specific output stem (writes <stem>.pdf and <stem>.svg):
+    python scripts/plot_ppc_grid.py --output figures/sbi_multi/ppc_grid_post_m2_fix
+
+    # Also write a PNG (useful for quick eyeballing in notebooks):
+    python scripts/plot_ppc_grid.py --png
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+REPO = Path.cwd()  # defaults to the worktree the script is invoked from;
+                   # overridable via --repo-root when running cross-worktree.
+
+SCENARIO_TO_CALDIRS = {
+    "baseline_no_treatment": ["baseline_no_treatment", "mechanistic/baseline_no_treatment"],
+    "gvax_neoadjuvant_zheng2022": ["gvax_neoadjuvant", "mechanistic/gvax_neoadjuvant"],
+    "gvax_nivo_neoadjuvant_zheng2022": ["gvax_nivo_neoadjuvant", "mechanistic/gvax_nivo_neoadjuvant"],
+    "gvax_neoadjuvant_longterm": ["gvax_neoadjuvant", "mechanistic/gvax_neoadjuvant_longterm"],
+    "gvax_nivo_neoadjuvant_longterm": ["gvax_nivo_neoadjuvant", "mechanistic/gvax_nivo_neoadjuvant_longterm"],
+    "clinical_progression": ["clinical_progression", "mechanistic/clinical_progression"],
+}
+
+
+def _cal_targets_root(repo_root: Path) -> Path:
+    return repo_root / "calibration_targets"
+
+
+def _search_dir(scen_dir: Path, obs_name: str) -> Path | None:
+    if not scen_dir.exists():
+        return None
+    for c in [scen_dir / f"{obs_name}_PDAC_deriv001.yaml",
+              scen_dir / f"{obs_name}_PDAC_deriv002.yaml",
+              scen_dir / f"{obs_name}.yaml"]:
+        if c.exists():
+            return c
+    for f in scen_dir.glob(f"{obs_name}*.yaml"):
+        if "excluded" not in f.parts:
+            return f
+    # Field-based fallback: the citation-suffix observables (e.g.,
+    # cd8_exhausted_fraction_shen2017) live in YAMLs whose filename strips
+    # the suffix but whose calibration_target_id field carries it.
+    for f in scen_dir.glob("*.yaml"):
+        if "excluded" in f.parts:
+            continue
+        try:
+            d = yaml.safe_load(f.read_text())
+        except Exception:
+            continue
+        if not isinstance(d, dict):
+            continue
+        if d.get("target_id") == obs_name or d.get("calibration_target_id") == obs_name:
+            return f
+        obs = d.get("observable", {}) or {}
+        if obs.get("name") == obs_name:
+            return f
+    return None
+
+
+def get_target_yaml(scenario: str, obs_name: str, repo_root: Path) -> Path | None:
+    for caldir in SCENARIO_TO_CALDIRS.get(scenario, [scenario]):
+        scen_dir = _cal_targets_root(repo_root) / caldir
+        found = _search_dir(scen_dir, obs_name)
+        if found is not None:
+            return found
+    return None
+
+
+def load_target_ci(yaml_path: Path) -> tuple[float | None, tuple[float, float] | None]:
+    d = yaml.safe_load(yaml_path.read_text())
+    em = d.get("empirical_data", {}) or {}
+    med = em.get("median")
+    ci = em.get("ci95")
+    if isinstance(med, list) and med:
+        med = med[0]
+    if isinstance(ci, list) and ci and isinstance(ci[0], list):
+        ci = tuple(ci[0])
+    elif isinstance(ci, (list, tuple)) and len(ci) == 2:
+        ci = tuple(ci)
+    else:
+        ci = None
+    return med, ci
+
+
+def discover_ppc_parquets(cache_root: Path) -> dict[str, Path]:
+    """Find the most-recent PPC test_stats.parquet per scenario under cache_root."""
+    pools = sorted(cache_root.glob("*_posterior_predictive_*"))
+    by_scen: dict[str, Path] = {}
+    for pool in pools:
+        # Pool name format: multi_scenario_v5_<hash>_<scenario>_posterior_predictive_<hash>
+        name = pool.name
+        for scen in SCENARIO_TO_CALDIRS:
+            if f"_{scen}_posterior_predictive_" in name:
+                ts = pool / "test_stats.parquet"
+                if ts.exists():
+                    # Keep newest by mtime if multiple pools per scenario
+                    if scen not in by_scen or ts.stat().st_mtime > by_scen[scen].stat().st_mtime:
+                        by_scen[scen] = ts
+                break
+    return by_scen
+
+
+def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
+    rows = []
+    for scen, ppc_path in ppc_files.items():
+        df = pd.read_parquet(ppc_path)
+        obs_cols = [c for c in df.columns if c.startswith("ts:")]
+        for col in obs_cols:
+            obs_name = col[3:]
+            ypath = get_target_yaml(scen, obs_name, repo_root)
+            med, ci = (None, None)
+            if ypath is not None:
+                try:
+                    med, ci = load_target_ci(ypath)
+                except Exception:
+                    pass
+            vals = pd.to_numeric(df[col], errors="coerce").dropna()
+            rows.append({
+                "scenario": scen,
+                "target": obs_name,
+                "values": vals.values,
+                "obs_med": float(med) if med is not None else None,
+                "ci95": ci,
+                "yaml_found": ypath is not None,
+            })
+    return rows
+
+
+def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
+    n = len(rows)
+    ncols = 8
+    nrows = (n + ncols - 1) // ncols
+    fig, axes = plt.subplots(nrows, ncols, figsize=(ncols * 3.0, nrows * 2.2))
+    axes = axes.flatten()
+    rows_sorted = sorted(rows, key=lambda r: (r["scenario"], r["target"]))
+
+    n_green = n_red = n_gray = 0
+    for i, r in enumerate(rows_sorted):
+        ax = axes[i]
+        vals = r["values"]
+        vals = vals[np.isfinite(vals)]
+        if len(vals) == 0:
+            ax.set_title(f"{r['target'][:25]}\n(no PPC)", fontsize=7)
+            ax.set_xticks([]); ax.set_yticks([])
+            continue
+
+        use_log = (vals > 0).all() and (vals.max() / max(vals.min(), 1e-30)) > 100
+        bins = np.geomspace(max(vals.min(), 1e-30), vals.max(), 40) if use_log else 40
+
+        color = "tab:gray"
+        if r["obs_med"] is not None:
+            ppc_q05, ppc_q95 = np.percentile(vals, [5, 95])
+            if ppc_q05 <= r["obs_med"] <= ppc_q95:
+                color = "tab:green"; n_green += 1
+            else:
+                color = "tab:red"; n_red += 1
+        else:
+            n_gray += 1
+
+        ax.hist(vals, bins=bins, color=color, alpha=0.5, edgecolor="none")
+        if use_log:
+            ax.set_xscale("log")
+        if r["obs_med"] is not None:
+            ax.axvline(r["obs_med"], color="black", lw=1.5)
+        if r["ci95"] is not None:
+            lo, hi = r["ci95"]
+            ax.axvspan(float(lo), float(hi), alpha=0.18, facecolor="black", edgecolor="none")
+
+        scen_short = {"baseline_no_treatment": "BASE",
+                      "gvax_neoadjuvant_zheng2022": "GVAX",
+                      "gvax_nivo_neoadjuvant_zheng2022": "GV+NV",
+                      "gvax_neoadjuvant_longterm": "GVAX-LT",
+                      "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
+                      "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
+        ax.set_title(f"[{scen_short}] {r['target'][:30]}", fontsize=6.5)
+        ax.tick_params(labelsize=5)
+        ax.set_yticks([])
+
+    for i in range(n, len(axes)):
+        axes[i].set_visible(False)
+
+    legend_elements = [
+        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=f"obs inside PPC q05-q95 ({n_green})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=f"obs outside PPC q05-q95 ({n_red})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no YAML/CI ({n_gray})"),
+        plt.Line2D([0], [0], color="black", lw=1.5, label="observed median"),
+        plt.Rectangle((0,0), 1, 1, facecolor="black", alpha=0.18, label="target CI95"),
+    ]
+    fig.legend(handles=legend_elements, loc="lower center", ncol=5,
+               bbox_to_anchor=(0.5, -0.01), fontsize=9)
+    title = f"PPC histograms — N={len(rows[0]['values'])} posterior draws × {len(rows)} targets"
+    if title_suffix:
+        title += f"  ({title_suffix})"
+    fig.suptitle(title, fontsize=12, y=1.0)
+    plt.tight_layout(rect=[0, 0.02, 1, 0.98])
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  → {out_path}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--repo-root", type=Path, default=Path.cwd(),
+                    help="Worktree root containing calibration_targets/ "
+                         "(default: cwd; set when running cross-worktree)")
+    ap.add_argument("--run-dir", type=Path, default=None,
+                    help="SBI run directory (default: <repo-root>/figures/sbi_multi/)")
+    ap.add_argument("--cache-root", type=Path, default=None,
+                    help="PPC pool cache root (default: <repo-root>/cache/sbi_simulations/)")
+    ap.add_argument("--output", type=Path, default=None,
+                    help="Output stem (writes <stem>.pdf and <stem>.svg). "
+                         "Default: <run-dir>/ppc_grid_<date>.{pdf,svg}")
+    ap.add_argument("--png", action="store_true",
+                    help="Also write PNG at 120 dpi (for quick eyeballing).")
+    ap.add_argument("--title-suffix", default="",
+                    help="Optional suffix appended to the figure title.")
+    args = ap.parse_args()
+
+    if args.run_dir is None:
+        args.run_dir = args.repo_root / "figures" / "sbi_multi"
+    if args.cache_root is None:
+        args.cache_root = args.repo_root / "cache" / "sbi_simulations"
+    if args.output is None:
+        args.output = args.run_dir / f"ppc_grid_{date.today().isoformat()}"
+
+    print(f"=== plot_ppc_grid ===")
+    print(f"  run dir:    {args.run_dir}")
+    print(f"  cache root: {args.cache_root}")
+    print(f"  output:     {args.output}.{{pdf,svg}}")
+
+    ppc_files = discover_ppc_parquets(args.cache_root)
+    if not ppc_files:
+        print(f"ERROR: no PPC parquets found under {args.cache_root}", file=sys.stderr)
+        return 1
+    print(f"  found PPC parquets for {len(ppc_files)} scenarios:")
+    for scen, path in ppc_files.items():
+        print(f"    {scen}: {path.relative_to(args.cache_root)}")
+
+    rows = collect_data(ppc_files, args.repo_root)
+    n_with_obs = sum(1 for r in rows if r["obs_med"] is not None)
+    print(f"\n  loaded {len(rows)} targets ({n_with_obs} with observed values)")
+    orphans = [r["target"] for r in rows if not r["yaml_found"]]
+    if orphans:
+        print(f"  orphans (no YAML found): {orphans}")
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    plot_grid(rows, Path(f"{args.output}.pdf"), title_suffix=args.title_suffix)
+    plot_grid(rows, Path(f"{args.output}.svg"), title_suffix=args.title_suffix)
+    if args.png:
+        # Re-plot at 120 dpi for raster
+        n = len(rows); ncols = 8; nrows = (n + ncols - 1) // ncols
+        out_png = Path(f"{args.output}.png")
+        plot_grid(rows, out_png, title_suffix=args.title_suffix)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
