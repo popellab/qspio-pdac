@@ -169,7 +169,7 @@ The fibroblast module (`fibroblast_module_enhanced.m`) manages three CAF subtype
 - `H_stiff_Texh` — stiffness-mediated T cell exhaustion (replaces old H_ECM_T_exh)
 - `H_stiff_fib` — stiffness-mediated fibroblast activation (YAP/TAZ mechanotransduction)
 
-**CAF carrying capacity** has two terms: `f_stroma_max × C_total` (cancer paracrine) + `K_stiff_niche × H_stiff_fib` (stiffness-dependent niche). The stiffness term allows CAFs to persist in stiff ECM even without cancer cells (post-therapy fibrotic scar). Collagen degradation includes both constitutive (`k_col_deg`) and M2 macrophage-dependent (`k_MMP_M2 × V_T.Mac_M2 / V_T`) terms. M2-like TAMs are the dominant collagen degraders via MR endocytosis and MMP-13 (Madsen 2013, LaRue 2022).
+**CAF carrying capacity** has two terms: `f_stroma_max × C_total` (cancer paracrine) + `K_stiff_niche × H_stiff_fib` (stiffness-dependent niche). The stiffness term allows CAFs to persist in stiff ECM even without cancer cells (post-therapy fibrotic scar). Collagen degradation includes both constitutive (`k_col_deg`) and M2 macrophage-dependent (`k_MMP_M2 × V_T.Mac_M2 / V_T`) terms. M2-like TAMs are the dominant collagen degraders via mannose-receptor endocytosis (Madsen 2013) and TAM-mediated collagen turnover in PDAC (LaRue 2022).
 
 The angiogenic factor species is named `VEGF` (renamed from the legacy `c_vas`). Rate constant parameter names (`k_vas_Csec`, `k_vas_deg`, `k_vas_Msec`, `k_vas_myCAF_sec`) retain the `vas` prefix for continuity.
 

@@ -21,14 +21,17 @@ dln: Primary dLNs {
   style.stroke: "#cc8833"
   direction: down
 
-  nTCD8: nTCD8
-  Teff: Teff
-  nTCD4: nTCD4
-  Treg: Treg
-  Th: Th
-  IL2: IL-2 {shape: circle}
+  # DCs at top (priming stations; receive inbound traffic from tumor cDC1 and injection moDCs)
   mcDC1: mcDC1
   mcDC2: mcDC2
+  # Naive pools below
+  nTCD8: nTCD8
+  nTCD4: nTCD4
+  IL2: IL-2 {shape: circle}
+  # Activated subsets at bottom (egress targets)
+  Teff: Teff
+  Th: Th
+  Treg: Treg
 }
 
 tumor: Primary Tumor {
@@ -40,11 +43,16 @@ tumor: Primary Tumor {
   Th: Th
   Treg: Treg
   Teff: Teff
-  Texh: Texh
+  CD8exh: CD8_exh
+  Thexh: Th_exh
+
+  # === Vascular carrying capacity (gates blood -> tumor extravasation) ===
+  Vasc: Vasc {shape: circle}
 
   # === Signaling molecules (single instance each) ===
   PDL1: PD-L1 {shape: circle}
   IFNg: IFNγ {shape: circle}
+  IL1: IL-1 {shape: circle}
   IL12: IL-12 {shape: circle}
   IL10: IL-10 {shape: circle}
   TGFb: TGF-β {shape: circle}
@@ -84,21 +92,22 @@ tumor: Primary Tumor {
 injection: Intradermal Injection {
   style.fill: "#e0f7fa"
   style.stroke: "#00838f"
-  direction: down
+  direction: up
 
-  GVAX: GVAX {style.fill: "#b2ebf2"}
+  # Mature DC at top — outbound edge to dLN.mcDC2 leaves from the top of the
+  # injection compartment, near where mcDC2 sits at the top of dLN.
+  # GM-CSF recruits monocyte-derived DCs (cDC2-lineage); kept as a single
+  # generic species pair in the model and ferried to V_LN.mcDC2 downstream.
+  mAPC: m. moDC
+  APC: moDC
+  Ag: Ag {shape: circle}
   GMCSF: GM-CSF {shape: circle}
-  P1: Debris {shape: circle}
-  APC: APC
-  mAPC: mAPC
+  GVAX: GVAX {style.fill: "#b2ebf2"}
 }
 
 # ========= BLOOD INTERNAL =========
+# Low-dose Cy preferentially depletes proliferating Tregs (Teff sparing)
 blood.Cy -> blood.Treg: {
-  style.stroke: "#cc3333"
-  target-arrowhead.shape: cf-one
-}
-blood.Cy -> blood.Teff: {
   style.stroke: "#cc3333"
   target-arrowhead.shape: cf-one
 }
@@ -122,20 +131,33 @@ dln.Teff -> blood.Teff: {style.stroke: "#3366cc"}
 dln.Treg -> blood.Treg: {style.stroke: "#3366cc"}
 dln.Th -> blood.Th: {style.stroke: "#3366cc"}
 
-# ========= BLOOD -> TUMOR =========
+# ========= BLOOD -> TUMOR (gated by vascular access) =========
 blood.Th -> tumor.Th: {style.stroke: "#3366cc"}
 blood.Treg -> tumor.Treg: {style.stroke: "#3366cc"}
 blood.Teff -> tumor.Teff: {style.stroke: "#3366cc"}
+# Vasc gates per-volume extravasation efficiency (falls as tumor outgrows vasculature)
+tumor.Vasc -> tumor.Teff: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.Vasc -> tumor.Th: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.Vasc -> tumor.Treg: {style.stroke: "#009688"; style.stroke-dash: 3}
+# Cancer-driven angiogenic capacity (VEGF/PDGF route, signal lumped here)
+tumor.Cancer -> tumor.Vasc: {style.stroke: "#3366cc"}
 
 # ========= TUMOR: Immune signaling =========
 tumor.IFNg -> tumor.PDL1: {style.stroke: "#3366cc"}
 tumor.Th -> tumor.IFNg: {style.stroke: "#3366cc"}
 tumor.Teff -> tumor.IFNg: {style.stroke: "#3366cc"}
+# PD-L1 / PD-1 axis suppresses CD8 effector function (nivolumab lever)
+tumor.PDL1 -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
 # CXCL12 inhibits T cell entry
 tumor.CXCL12 -> tumor.Teff: {
   style.stroke: "#cc3333"
   target-arrowhead.shape: cf-one
 }
+# Antigen-driven in-tumor CD8 proliferation (logistic, capped by available niche)
+tumor.Debris -> tumor.Teff: {style.stroke: "#009688"; style.stroke-dash: 3}
 
 # ========= TUMOR: Myeloid =========
 tumor.M2 -> tumor.IL10: {style.stroke: "#3366cc"}
@@ -147,6 +169,15 @@ tumor.M1 <-> tumor.M2: {style.stroke: "#9933cc"}
 tumor.MDSC -> tumor.NO: {style.stroke: "#3366cc"}
 tumor.MDSC -> tumor.ArgI: {style.stroke: "#3366cc"}
 tumor.CCL2 -> tumor.MDSC: {style.stroke: "#009688"; style.stroke-dash: 3}
+# MDSC suppression of T cell effector function (via NO + arginase depletion)
+tumor.NO -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
+tumor.ArgI -> tumor.Teff: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
 
 # ========= TUMOR: Cancer =========
 tumor.Cancer -> tumor.CCL2: {style.stroke: "#3366cc"}
@@ -165,8 +196,11 @@ tumor.Teff -> tumor.Cancer: {
 # ========= TUMOR: T cell effector =========
 tumor.Th -> tumor.Treg: {style.stroke: "#3366cc"}
 tumor.Treg -> tumor.TGFb: {style.stroke: "#3366cc"}
-tumor.Th -> tumor.Texh: {style.stroke: "#3366cc"}
-tumor.Teff -> tumor.Texh: {style.stroke: "#3366cc"}
+tumor.Th -> tumor.Thexh: {style.stroke: "#3366cc"}
+tumor.Teff -> tumor.CD8exh: {style.stroke: "#3366cc"}
+# TGFb drives both CD8 and Th exhaustion (parallel routes)
+tumor.TGFb -> tumor.CD8exh: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.TGFb -> tumor.Thexh: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.Treg -> tumor.Teff: {
   style.stroke: "#cc3333"
   target-arrowhead.shape: cf-one
@@ -188,6 +222,7 @@ tumor.TGFb -> tumor.Teff: {
 
 # ========= TUMOR: DCs =========
 tumor.Debris -> tumor.cDC1: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.Debris -> tumor.cDC2: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.cDC1 -> tumor.mcDC1: {style.stroke: "#3366cc"}
 tumor.cDC2 -> tumor.mcDC2: {style.stroke: "#3366cc"}
 tumor.mcDC1 -> dln.mcDC1: {style.stroke: "#3366cc"}
@@ -204,7 +239,19 @@ tumor.qPSC -> tumor.iCAF: {style.stroke: "#3366cc"}
 tumor.qPSC -> tumor.apCAF: {style.stroke: "#3366cc"}
 tumor.TGFb -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
 tumor.PDGF -> tumor.qPSC: {style.stroke: "#009688"; style.stroke-dash: 3}
+# IL-1 / TGF-β competitive signaling controlling iCAF formation
+tumor.Cancer -> tumor.IL1: {style.stroke: "#3366cc"}
+tumor.IL1 -> tumor.iCAF: {style.stroke: "#009688"; style.stroke-dash: 3}
+tumor.TGFb -> tumor.IL1: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
 tumor.myCAF -> tumor.ECM: {style.stroke: "#3366cc"}
+# M2 macrophages degrade collagen (MMP-13)
+tumor.M2 -> tumor.ECM: {
+  style.stroke: "#cc3333"
+  target-arrowhead.shape: cf-one
+}
 tumor.iCAF -> tumor.CXCL12: {style.stroke: "#3366cc"}
 tumor.myCAF -> tumor.TGFb: {style.stroke: "#3366cc"}
 tumor.iCAF -> tumor.IL6: {style.stroke: "#3366cc"}
@@ -222,9 +269,9 @@ blood.Cy -> tumor.Treg: {
 
 # ========= INJECTION SITE =========
 injection.GVAX -> injection.GMCSF: {style.stroke: "#3366cc"}
-injection.GVAX -> injection.P1: {style.stroke: "#3366cc"}
+injection.GVAX -> injection.Ag: {style.stroke: "#3366cc"}
 injection.APC -> injection.mAPC: {style.stroke: "#3366cc"}
 injection.GMCSF -> injection.APC: {style.stroke: "#009688"; style.stroke-dash: 3}
 injection.GMCSF -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
-injection.P1 -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
+injection.Ag -> injection.mAPC: {style.stroke: "#009688"; style.stroke-dash: 3}
 injection.mAPC -> dln.mcDC2: {style.stroke: "#3366cc"}

@@ -1,12 +1,12 @@
 % CCL5/CCR5-Mediated Treg Recruitment Module
 %
-% Models CCL5 secretion by cancer cells and CCR5-dependent Treg recruitment
-% Based on: Tan et al. (2017) Oncogene - Cancer-FOXP3 directly activates CCL5
-%           to recruit FOXP3+ Treg cells in pancreatic ductal adenocarcinoma
+% Models CCL5 secretion by cancer cells and CCR5-dependent Treg recruitment.
 %
 % Mechanism:
 %   - PDAC cancer cells express FOXP3 which activates CCL5 transcription
-%   - CCL5 binds CCR5 receptor on Tregs (but not CD8 T cells)
+%     (Wang et al. 2017 Oncogene)
+%   - CCL5 binds CCR5 receptor on Tregs (but not CD8 T cells); CCR5-CCL5
+%     axis drives Treg homing to PDAC tumors (Tan et al. 2009 J Immunol)
 %   - This selectively recruits Tregs to the tumor microenvironment
 %
 % Inputs: model        -- SimBiology model object with four compartments
@@ -18,9 +18,15 @@
 %               (V_T.Treg species must exist)
 %
 % References:
-%   Tan MCB et al. (2017). Cancer-FOXP3 directly activated CCL5 to recruit
-%   FOXP3+Treg cells in pancreatic ductal adenocarcinoma. Oncogene.
-%   DOI: 10.1038/onc.2016.458
+%   Wang X et al. (2017). Cancer-FOXP3 directly activated CCL5 to recruit
+%   FOXP3+Treg cells in pancreatic ductal adenocarcinoma. Oncogene
+%   36(21):3048-3058. DOI: 10.1038/onc.2016.458
+%     -- supports cancer-cell CCL5 secretion via FOXP3
+%
+%   Tan MCB et al. (2009). Disruption of CCR5-dependent homing of regulatory
+%   T cells inhibits tumor growth in a murine model of pancreatic cancer.
+%   J Immunol 182(3):1746-1755. DOI: 10.4049/jimmunol.182.3.1746
+%     -- supports CCR5-mediated Treg recruitment Hill function
 %
 %   Huffman AP et al. (2022). CCR2/CCR5 inhibitor permits the radiation-induced
 %   effector T cell infiltration in pancreatic adenocarcinoma. J Immunother Cancer.
@@ -67,7 +73,8 @@ addrule(model, 'H_CCL5_Treg = V_T.CCL5/(V_T.CCL5 + CCL5_50_Treg)', 'repeatedAssi
 
 % Add Reactions
 % CCL5 secretion by cancer cells
-% Based on Tan et al.: Cancer cells in PDAC express FOXP3 which activates CCL5 transcription
+% Based on Wang et al. 2017 Oncogene: PDAC cancer cells express FOXP3 which
+% directly activates CCL5 transcription (DOI 10.1038/onc.2016.458)
 reaction = addreaction(model, 'null -> V_T.CCL5');
 set(reaction, 'ReactionRate', 'k_CCL5_sec*C_total');
 set(reaction, 'Notes', 'CCL5 secretion by PDAC cancer cells (FOXP3-driven)');

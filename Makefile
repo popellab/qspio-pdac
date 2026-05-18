@@ -20,7 +20,7 @@ CPP_BUILD_DIR := $(CPP_SIM_DIR)/build
         check-priors-sync check-cpp-sync check-submodel-sync \
         refresh-submodel-priors validate-cal-targets \
         export-sbml refresh-cpp parity hpc-status \
-        sim-cache-sentinel
+        sim-cache-sentinel schematic
 
 help:
 	@echo "PDAC post-model-change targets"
@@ -50,6 +50,7 @@ help:
 	@echo
 	@echo "  Utility"
 	@echo "    make sim-cache-sentinel       -- list SBI pools"
+	@echo "    make schematic                -- re-export qsp_schematic.{pdf,png} from drawio source"
 
 # ---------------- Orchestrators ----------------
 
@@ -167,3 +168,29 @@ hpc-status:
 sim-cache-sentinel:
 	@ls cache/sbi_simulations/ 2>/dev/null | sort
 	@echo "(pools keyed by content hash of priors + test stats + model scripts + MODEL_VERSION)"
+
+# Re-render the auto-layout schematic used in the Lustgarten doc from its D2 source via the
+# custom Node + elkjs renderer in core/visualization/elk-renderer/. That renderer (not d2's
+# own layout, and not drawio) is what produced the canonical figure in the ICI grant
+# materials. Pipeline: D2 -> custom ELK layout -> SVG -> rsvg-convert -> PDF + PNG.
+SCHEMATIC_D2     := core/visualization/qsp_schematic.d2
+SCHEMATIC_RENDER := core/visualization/elk-renderer/render_schematic.mjs
+SCHEMATIC_SVG    := notes/paper/figures/qsp_schematic.svg
+SCHEMATIC_PDF    := notes/paper/figures/qsp_schematic.pdf
+SCHEMATIC_PNG    := notes/paper/figures/qsp_schematic.png
+
+schematic:
+	@if ! command -v node >/dev/null 2>&1; then \
+	  echo "node not found. Install with: brew install node"; exit 1; \
+	fi
+	@if ! command -v rsvg-convert >/dev/null 2>&1; then \
+	  echo "rsvg-convert not found. Install with: brew install librsvg"; exit 1; \
+	fi
+	@if [ ! -d core/visualization/elk-renderer/node_modules ]; then \
+	  echo "Installing elk-renderer node_modules..."; \
+	  (cd core/visualization/elk-renderer && npm install >/dev/null); \
+	fi
+	node $(SCHEMATIC_RENDER) $(SCHEMATIC_SVG)
+	rsvg-convert -f pdf -o $(SCHEMATIC_PDF) $(SCHEMATIC_SVG)
+	rsvg-convert -f png -z 2 -o $(SCHEMATIC_PNG) $(SCHEMATIC_SVG)
+	@echo "Re-rendered $(SCHEMATIC_PDF) and $(SCHEMATIC_PNG) from $(SCHEMATIC_D2)."
