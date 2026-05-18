@@ -22,10 +22,19 @@ Usage:
 """
 
 import json
+import logging
 import re
 import threading
 import time
 from pathlib import Path
+
+# Mute the per-sim DEBUG + pool-config INFO chatter from qsp-hpc-tools.
+# Tracked follow-up: flip verbose=True defaults upstream + gate C++
+# [healthy]/[evolve] cerr blocks behind a qsp_sim --verbose flag (queued
+# with next C++ batch to avoid solo pool-orphan; see memory
+# project_logging_followup_prs). Local INFO+ for the runner still shows.
+logging.getLogger('qsp_hpc.cpp.batch_runner').setLevel(logging.INFO)
+logging.getLogger('qsp_hpc.simulation.cpp_simulator').setLevel(logging.WARNING)
 import numpy as np
 import torch
 import pandas as pd
