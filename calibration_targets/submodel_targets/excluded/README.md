@@ -15,12 +15,14 @@ Scanned and skipped by:
 - the submodel-posterior aggregator that produces `submodel_priors.yaml`
 
 Current contents — module not active (moved 2026-04-21):
-- `CXCL9_50_Trec_PDAC_deriv001.yaml` — chemotaxis module
-- `IFNg_50_CXCL9_PDAC_deriv001.yaml` — chemotaxis module
 - `IL10_50_NK_PDAC_deriv001.yaml` — NK module
 - `k_NK_kill_PDAC_deriv001.yaml` — NK module
 - `TGFb_50_NK_PDAC_deriv001.yaml` — NK module
 - `VEGF_norm_50_PDAC_deriv001.yaml` — hypoxia/VEGF module
+
+Reactivated 2026-05-17 (chemotaxis module wired back in):
+- `CXCL9_50_Trec_PDAC_deriv001.yaml` → moved back to `../`
+- `IFNg_50_CXCL9_PDAC_deriv001.yaml` → moved back to `../`
 
 Current contents — parameter-semantic mismatch (moved 2026-04-28):
 - `k_C1_growth_kim2017_PDAC_deriv001.yaml` — Kim 2017 reports 2D-monolayer
