@@ -3899,6 +3899,12 @@
       "description": "Antigen-transfer rate constant: migratory mcDC2 -> resident cDC1 cross-licensing (Ferris 2022 PMID: 35648641; Mueller 2017 Eur J Immunol)"
     },
     {
+      "name": "f_mAPC_mcDC1_fate",
+      "value": 0.3,
+      "units": "dimensionless",
+      "description": "PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target."
+    },
+    {
       "name": "H_GMCSF_ID",
       "value": 0,
       "units": "dimensionless",
@@ -4631,12 +4637,11 @@
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "k_CD8_T_pro*V_T.CD8*H_P1*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))",
+      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))",
       "parameters": [
         "cell",
         "k_CD8_T_pro",
-        "rho_CD8_max",
-        "H_P1"
+        "rho_CD8_max"
       ]
     },
     {
@@ -7892,10 +7897,26 @@
       "products": [
         "V_LN.mcDC2"
       ],
-      "rate_law": "k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)",
+      "rate_law": "(1 - f_mAPC_mcDC1_fate) * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)",
       "parameters": [
         "k_APC_mig_ID_LN",
-        "K_APC_mig"
+        "K_APC_mig",
+        "f_mAPC_mcDC1_fate"
+      ]
+    },
+    {
+      "name": "mAPC_migration_ID_LN_mcDC1",
+      "reactants": [
+        "V_ID.mAPC"
+      ],
+      "products": [
+        "V_LN.mcDC1"
+      ],
+      "rate_law": "f_mAPC_mcDC1_fate * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC1 / K_APC_mig)",
+      "parameters": [
+        "k_APC_mig_ID_LN",
+        "K_APC_mig",
+        "f_mAPC_mcDC1_fate"
       ]
     },
     {

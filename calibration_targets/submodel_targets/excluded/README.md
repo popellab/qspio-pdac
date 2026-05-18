@@ -109,6 +109,30 @@ Current contents — marker-definition mismatch (moved 2026-05-18):
   marker spread, both can be re-introduced as a multi-source target.
   See trace at `/tmp/m2_cluster_trace_2026-05-18/`.
 
+Current contents — wrong-indication / wrong-system source (moved 2026-05-18):
+- `p1_50_PDAC_deriv001.yaml` — Sykulev 1996 measures the agonist pMHC
+  density at half-maximal cytolysis for the **2C transgenic TCR** vs
+  **QL9 strong-agonist peptide** on **T2-Ld TAP-deficient** target
+  cells. The composed posterior (lognormal median 8.5e-4 molecule/μm²,
+  σ_log=0.73) anchors p1_50 ~32× above the CSV start (2.6e-5) and
+  ~100× above the value needed to release the multiplicative
+  `H_P1 × k_CD8_T_pro` gate on V_T.CD8 expansion (sweep at
+  `/tmp/cd8_sweep_2026-05-18/`). The CTL-sensitivity biophysics in this
+  system is not representative of polyclonal endogenous TCRs against
+  weak PDAC neoantigens (typically 2–3 OOM less sensitive). At
+  submodel-median p1_50, H_P1 ≈ 0.07 throughout simulation, gating
+  local CD8 proliferation to ≈0.006/day vs k_CD8_death = 0.05/day
+  (net decay of -0.044/day, sustained only by trafficking). After
+  exclusion, p1_50 falls back to the CSV-only prior (median 2.6e-5
+  molecule/μm², σ_log=1.0), whose tail reaches ~1e-5 and engages
+  H_P1 ~ 0.9. Retained for provenance — if a primary PDAC-relevant
+  polyclonal TCR sensitivity measurement becomes available (e.g.,
+  patient-derived TIL TCR-pMHC affinity panels with quantified
+  agonist density), this in-vitro 2C anchor can be re-introduced as
+  one component of a multi-source target with appropriate
+  translation_sigma. See `/tmp/handoff_cd8-sweep-complete_2026-05-18.md`
+  for the diagnostic sweep.
+
 Current contents — parameter-semantic mismatch (moved 2026-04-29):
 - `f_stroma_max_torphy2018_PDAC_deriv001.yaml` — Torphy 2018 reports tumor
   stroma density (TSD = stromal area / total tumor area, median 0.60 in

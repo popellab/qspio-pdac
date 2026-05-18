@@ -2439,6 +2439,10 @@
     "units": "1/(cell*day)",
     "description": "Antigen-transfer rate constant: migratory mcDC2 -> resident cDC1 cross-licensing (Ferris 2022 PMID: 35648641; Mueller 2017 Eur J Immunol)"
   },
+  "f_mAPC_mcDC1_fate": {
+    "units": "dimensionless",
+    "description": "PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target."
+  },
   "H_GMCSF_ID": {
     "units": "dimensionless",
     "description": ""

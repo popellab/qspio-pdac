@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 118
+  n_parameters: 117
   n_samples: 8000
   freshness:
     comp_04a9871cb394a15c:
@@ -666,16 +666,6 @@ metadata:
           k_Treg_pro_tumor_PDAC_deriv001.yaml: 7668c404cb0c74add1bc3e7b978fbdcaf7269cf3b9bedd7af42c095f95f37695
         prior_rows:
           k_Treg_pro_tumor: ea0a40459fd5f5d18772f4670bcfcb5123a9a029cdf74ee99420cdb6f02a7ae4
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_c468fbc29dbd0719:
-      content_hash: accab5afab45b94c7ae62311d80838079a0fd46308e898000bb32af64cfe6f56
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          p1_50_PDAC_deriv001.yaml: 93782640d20ce6f5c5192d03a5ad0db5424f97a678d3402c0a39ea67d5c6015d
-        prior_rows:
-          p1_50: 4f56308e89b075b223e38aff6ab7b77f9acc368320118166e315a3b869031c47
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_cd1a51c8f2932b41:
@@ -1944,15 +1934,6 @@ parameters:
     cv: 0.322202
   source_targets:
   - stiffness_collagen_power_law_rubiano2018
-- name: p1_50
-  marginal:
-    distribution: lognormal
-    mu: -7.070297
-    sigma: 0.725518
-    median: 0.00085
-    cv: 0.832338
-  source_targets:
-  - p1_50
 - name: phi_col_50_Kmax
   marginal:
     distribution: gamma
