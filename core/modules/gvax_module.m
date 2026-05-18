@@ -142,6 +142,11 @@ k_cDC1_Ag_transfer = sbioselect(model,'Type','parameter','Name','k_cDC1_Ag_trans
 if isempty(k_cDC1_Ag_transfer), k_cDC1_Ag_transfer = addparameter(model,'k_cDC1_Ag_transfer',params.k_cDC1_Ag_transfer.Value,'ValueUnits',params.k_cDC1_Ag_transfer.Units); end
 set(k_cDC1_Ag_transfer, 'Notes', params.k_cDC1_Ag_transfer.Notes);
 
+% Cross-priming moDC fate fraction (mcDC1 vs mcDC2) for migrating V_ID.mAPC
+f_mAPC_mcDC1_fate = sbioselect(model,'Type','parameter','Name','f_mAPC_mcDC1_fate');
+if isempty(f_mAPC_mcDC1_fate), f_mAPC_mcDC1_fate = addparameter(model,'f_mAPC_mcDC1_fate',params.f_mAPC_mcDC1_fate.Value,'ValueUnits',params.f_mAPC_mcDC1_fate.Units); end
+set(f_mAPC_mcDC1_fate, 'Notes', params.f_mAPC_mcDC1_fate.Notes);
+
 %% ---- Add Hill function for GM-CSF effects at injection site ----
 % Hill function for GM-CSF effects (normalized to [0,1])
 H_GMCSF_ID = sbioselect(model,'Type','parameter','Name','H_GMCSF_ID');
@@ -275,13 +280,27 @@ set(mapcDeathRxn,'ReactionRate','k_mAPC_death_ID * V_ID.mAPC');
 
 %% ---- APC migration from injection site to lymph nodes ----
 if ~isempty(V_LN)
+  % mAPC migration split between mcDC2 (MHC-II priming, fraction 1-f_mAPC_mcDC1_fate)
+  % and mcDC1 (cross-priming, fraction f_mAPC_mcDC1_fate). The mcDC1 route
+  % represents the cross-priming moDC subset generated under GM-CSF; fraction
+  % is a placeholder pending submodel-target calibration. Total migration
+  % flux is preserved relative to the prior single-route formulation.
   apcMigrationRxn = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN');
   if isempty(apcMigrationRxn)
       apcMigrationRxn = addreaction(model,'V_ID.mAPC -> V_LN.mcDC2');
       set(apcMigrationRxn,'Name','mAPC_migration_ID_LN');
   end
   set(apcMigrationRxn,'ReactionRate',...
-      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
+      '(1 - f_mAPC_mcDC1_fate) * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
+
+  apcMigrationRxn_mcDC1 = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN_mcDC1');
+  if isempty(apcMigrationRxn_mcDC1)
+      apcMigrationRxn_mcDC1 = addreaction(model,'V_ID.mAPC -> V_LN.mcDC1');
+      set(apcMigrationRxn_mcDC1,'Name','mAPC_migration_ID_LN_mcDC1');
+      set(apcMigrationRxn_mcDC1,'Notes','Cross-priming moDC fate: GM-CSF/IL-4-derived Zbtb46+ moDC subset migrating from V_ID to V_LN as mcDC1 (Briseno 2016)');
+  end
+  set(apcMigrationRxn_mcDC1,'ReactionRate',...
+      'f_mAPC_mcDC1_fate * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC1 / K_APC_mig)');
 
   %% ---- Antigen transfer: migratory mcDC2 -> LN-resident cDC1 cross-licensing ----
   % GM-CSF-derived DC vaccines (GVAX) prime CD8 predominantly via antigen

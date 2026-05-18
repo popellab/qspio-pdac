@@ -15,12 +15,14 @@ Scanned and skipped by:
 - the submodel-posterior aggregator that produces `submodel_priors.yaml`
 
 Current contents — module not active (moved 2026-04-21):
-- `CXCL9_50_Trec_PDAC_deriv001.yaml` — chemotaxis module
-- `IFNg_50_CXCL9_PDAC_deriv001.yaml` — chemotaxis module
 - `IL10_50_NK_PDAC_deriv001.yaml` — NK module
 - `k_NK_kill_PDAC_deriv001.yaml` — NK module
 - `TGFb_50_NK_PDAC_deriv001.yaml` — NK module
 - `VEGF_norm_50_PDAC_deriv001.yaml` — hypoxia/VEGF module
+
+Reactivated 2026-05-17 (chemotaxis module wired back in):
+- `CXCL9_50_Trec_PDAC_deriv001.yaml` → moved back to `../`
+- `IFNg_50_CXCL9_PDAC_deriv001.yaml` → moved back to `../`
 
 Current contents — parameter-semantic mismatch (moved 2026-04-28):
 - `k_C1_growth_kim2017_PDAC_deriv001.yaml` — Kim 2017 reports 2D-monolayer
@@ -79,6 +81,57 @@ Current contents — parameter-semantic mismatch (moved 2026-05-02):
   in the same change; widened σ from 0.7 to 2.0 to allow the prior to reach
   Plesca-scale realized density via SBI. See
   `notes/model/cdc1_homeostasis_vs_recruitment.md` for the biology rationale.
+
+Current contents — marker-definition mismatch (moved 2026-05-18):
+- `k_M1_pol_PDAC_deriv002.yaml` — De Simoni 2023 reports PDAC TAM density
+  by IHC using **iNOS (M1) vs CD163 (M2)**, yielding CD163:iNOS ≈ 18:1.
+  This anchors the `k_M2_pol / k_M1_pol` ratio at iNOS-strict-marker
+  accounting. The realized calibration targets it conflicts with use
+  looser multi-marker panels:
+    - `baseline_no_treatment/m1_m2_ratio_PDAC_deriv001.yaml` (Costa 2022)
+      uses mIF panel (CD68, CD163, IRF5, CD86, CD206) → ratio ~1:1
+    - `gvax_nivo_neoadjuvant/m1_m2_ratio_gvax_nivo_d21_PDAC_deriv001.yaml`
+      (Li 2022) uses mIHC → ratio ~1:1
+  The YAML's own `key_study_limitations` flags this: *"iNOS is a stricter
+  M1 marker than CD86. Some CD86+ macrophages would not be iNOS+,
+  explaining the higher M2:M1 ratio here. The nuisance Hill terms
+  partially absorb this."* The nuisance Hills in the in-vitro forward
+  model do not in fact carry the marker bias forward into k_M2_pol /
+  k_M1_pol — the inferred ratio (~12×) was baked into the SBI prior and
+  produced Mac_M2/Mac_M1 ≈ 7.3 at submodel medians vs target ~1.0. Even
+  saturating `k_IFNg_NK_sec ×1000` only drops M2:M1 to 4.7, because the
+  rate-constant imbalance dominates Hill engagement. After exclusion,
+  k_M2_pol stays anchored by `k_M2_pol_PDAC_deriv001.yaml` (Unuvar-Purcu
+  2022, in-vitro IL-10-induced kinetics — not a ratio target), and
+  k_M1_pol falls back to the CSV-only prior (median 0.045/day, σ=1.0).
+  Retained for provenance — if Gu 2023 (CD86-marked, 2.3:1) is later
+  extracted as a parallel anchor with translation_sigma absorbing the
+  marker spread, both can be re-introduced as a multi-source target.
+  See trace at `/tmp/m2_cluster_trace_2026-05-18/`.
+
+Current contents — wrong-indication / wrong-system source (moved 2026-05-18):
+- `p1_50_PDAC_deriv001.yaml` — Sykulev 1996 measures the agonist pMHC
+  density at half-maximal cytolysis for the **2C transgenic TCR** vs
+  **QL9 strong-agonist peptide** on **T2-Ld TAP-deficient** target
+  cells. The composed posterior (lognormal median 8.5e-4 molecule/μm²,
+  σ_log=0.73) anchors p1_50 ~32× above the CSV start (2.6e-5) and
+  ~100× above the value needed to release the multiplicative
+  `H_P1 × k_CD8_T_pro` gate on V_T.CD8 expansion (sweep at
+  `/tmp/cd8_sweep_2026-05-18/`). The CTL-sensitivity biophysics in this
+  system is not representative of polyclonal endogenous TCRs against
+  weak PDAC neoantigens (typically 2–3 OOM less sensitive). At
+  submodel-median p1_50, H_P1 ≈ 0.07 throughout simulation, gating
+  local CD8 proliferation to ≈0.006/day vs k_CD8_death = 0.05/day
+  (net decay of -0.044/day, sustained only by trafficking). After
+  exclusion, p1_50 falls back to the CSV-only prior (median 2.6e-5
+  molecule/μm², σ_log=1.0), whose tail reaches ~1e-5 and engages
+  H_P1 ~ 0.9. Retained for provenance — if a primary PDAC-relevant
+  polyclonal TCR sensitivity measurement becomes available (e.g.,
+  patient-derived TIL TCR-pMHC affinity panels with quantified
+  agonist density), this in-vitro 2C anchor can be re-introduced as
+  one component of a multi-source target with appropriate
+  translation_sigma. See `/tmp/handoff_cd8-sweep-complete_2026-05-18.md`
+  for the diagnostic sweep.
 
 Current contents — parameter-semantic mismatch (moved 2026-04-29):
 - `f_stroma_max_torphy2018_PDAC_deriv001.yaml` — Torphy 2018 reports tumor

@@ -1606,6 +1606,170 @@ params.vol_Mcell.Factors = ["D_Mcell", "cell"];
 params.vol_Mcell.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
 
 
+%% NK Module Parameters
+% Reactivated 2026-05-13 after NK_module.m was disassembled. Values are
+% initial estimates anchored to biological order-of-magnitude; submodel
+% target extractions are pending (high-priority anchors: IL10_50_NK,
+% TGFb_50_NK, IL12_50_NK EC50s; k_NK_kill / K_NK_C pair; XCL1_50_cDC1).
+
+% NK recruitment rate to tumor (PDAC TME is NK-poor: ~10x lower than Mac_rec)
+params.k_NK_rec.Value = 4.5e4;
+params.k_NK_rec.Units = 'cell/(milliliter*day)';
+params.k_NK_rec.Notes = 'Initial estimate; PDAC TME is NK-poor at diagnosis (NK density ~5-15 cells/mm^2 vs M2 ~120), ~10x lower than k_Mac_rec. Pending submodel extraction.';
+params.k_NK_rec.derivedFrom = {};
+
+% NK death/turnover rate in tumor (NK half-life ~10 d, faster than Mac)
+params.k_NK_death.Value = 0.07;
+params.k_NK_death.Units = '1/day';
+params.k_NK_death.Notes = 'Initial estimate; NK tumor half-life ~10 d. Pending submodel extraction.';
+params.k_NK_death.derivedFrom = {};
+
+% NK killing rate of cancer cells (antigen-independent cytotoxicity)
+% In vivo sustained NK killing is much lower than peak in vitro lytic units;
+% calibrated so net early-tumor kill rate stays below growth rate (otherwise
+% evolve-to-diagnosis fails to establish tumor).
+params.k_NK_kill.Value = 0.05;
+params.k_NK_kill.Units = '1/day';
+params.k_NK_kill.Notes = 'Initial estimate; sustained in vivo NK cytotoxicity (10x lower than peak in vitro lytic units). Pending submodel from chromium-release E:T assays.';
+params.k_NK_kill.derivedFrom = {};
+
+% NK-cancer association coefficient (saturation term in kill reaction)
+% Higher K_NK_C => more NK needed per cancer cell to half-saturate killing.
+params.K_NK_C.Value = 10.0;
+params.K_NK_C.Units = 'dimensionless';
+params.K_NK_C.Notes = 'Initial estimate; NK:target saturation needs ~10x NK per cancer cell for half-max killing. Paired with k_NK_kill.';
+params.K_NK_C.derivedFrom = {};
+
+% IFNg secretion rate per NK cell (suppressed by TGFb, enhanced by IL-12)
+params.k_IFNg_NK_sec.Value = 1.0e-12;
+params.k_IFNg_NK_sec.Units = 'nanomole/cell/day';
+params.k_IFNg_NK_sec.Notes = 'Initial estimate; per-NK IFNg secretion under IL-12 stim, OOM of CD8 IFNg secretion. Pending extraction.';
+params.k_IFNg_NK_sec.derivedFrom = {};
+
+% IL-10 EC50 for NK suppression (canonical NK inhibitory pathway)
+params.IL10_50_NK.Value = 0.05;
+params.IL10_50_NK.Units = 'nanomolarity';
+params.IL10_50_NK.Notes = 'Initial estimate; IL-10 EC50 for NK function inhibition. Pending submodel.';
+params.IL10_50_NK.derivedFrom = {};
+
+% TGFb EC50 for NK suppression
+params.TGFb_50_NK.Value = 0.5;
+params.TGFb_50_NK.Units = 'nanomolarity';
+params.TGFb_50_NK.Notes = 'Initial estimate; TGFb EC50 for NK function inhibition. Pending submodel.';
+params.TGFb_50_NK.derivedFrom = {};
+
+% IL-12 EC50 for NK activation
+params.IL12_50_NK.Value = 0.002;
+params.IL12_50_NK.Units = 'nanomolarity';
+params.IL12_50_NK.Notes = 'Initial estimate; IL-12 EC50 for NK IFNg production (close to tumor IL-12 baseline ~0.001 nM). Pending submodel.';
+params.IL12_50_NK.derivedFrom = {};
+
+% Peripheral NK homeostasis rate (steady-state turnover)
+params.q_NK_P_in.Value = 0.05;
+params.q_NK_P_in.Units = '1/day';
+params.q_NK_P_in.Notes = 'Initial estimate; peripheral NK turnover for steady-state homeostasis.';
+params.q_NK_P_in.derivedFrom = {};
+
+% Peripheral NK steady-state count (NK ~5-10% of circulating lymphocytes)
+params.NK_P_steady.Value = 5e6;
+params.NK_P_steady.Units = 'cell';
+params.NK_P_steady.Notes = 'Initial estimate; peripheral NK count, ~5-10% of PBMC lymphocytes. Pending extraction.';
+params.NK_P_steady.derivedFrom = {};
+
+% NK cell diameter (primary; vol_NK derived via Factors/Equation pattern below)
+params.D_NK.Value = 10;
+params.D_NK.Units = 'micrometer';
+params.D_NK.Notes = 'NK cell diameter (intermediate between T cell ~7 um and macrophage ~21 um).';
+params.D_NK.derivedFrom = {};
+
+% NK cell volume (derived from D_NK; matches vol_cell/vol_Tcell/vol_Mcell pattern
+% so load_parameters.m attaches compound units micrometer^3/cell from the Equation eval)
+params.vol_NK.Value = [];
+params.vol_NK.Units = 'micrometer^3/cell';
+params.vol_NK.Notes = ['Volume of an NK cell calculated based on D_NK ' params.D_NK.Notes];
+params.vol_NK.Factors = ["D_NK", "cell"];
+params.vol_NK.Equation = '4/3*pi*(p(1)/2)^3/p(2)';
+
+% XCL1 secretion rate per NK (NK→cDC1 cross-priming axis)
+params.k_XCL1_NK.Value = 5e-13;
+params.k_XCL1_NK.Units = 'nanomole/cell/day';
+params.k_XCL1_NK.Notes = 'Initial estimate; XCL1 secretion per NK. Pending Bottcher 2018 extraction.';
+params.k_XCL1_NK.derivedFrom = {};
+
+% XCL1 degradation rate
+params.k_XCL1_deg.Value = 10;
+params.k_XCL1_deg.Units = '1/day';
+params.k_XCL1_deg.Notes = 'Initial estimate; chemokine half-life ~hours, k_deg ~10/day.';
+params.k_XCL1_deg.derivedFrom = {};
+
+% XCL1 EC50 for cDC1 recruitment via XCR1
+params.XCL1_50_cDC1.Value = 1.0;
+params.XCL1_50_cDC1.Units = 'nanomolarity';
+params.XCL1_50_cDC1.Notes = 'Initial estimate; XCL1 EC50 for XCR1-mediated cDC1 chemotaxis. Pending Bottcher 2018 submodel.';
+params.XCL1_50_cDC1.derivedFrom = {};
+
+% XCL1 → cDC1 recruitment fold-amplification (Emax of Hill modifier)
+params.Emax_XCL1.Value = 3.0;
+params.Emax_XCL1.Units = 'dimensionless';
+params.Emax_XCL1.Notes = 'Initial estimate; max XCL1-driven amplification of cDC1 recruitment (Bottcher 2018 reports ~2-5x).';
+params.Emax_XCL1.derivedFrom = {};
+
+
+%% CXCL9/10 Chemotaxis Module Parameters
+% Reactivated 2026-05-13 after chemotaxis_module.m was disassembled.
+% IFNg-induced CXCR3 ligand production (lumped CXCL9/CXCL10) drives
+% CXCR3+ CD8/Th/NK recruitment, opposed by CXCL12. Submodel anchors
+% pending: IFNg_50_CXCL9 (JAK-STAT1 dose-response), CXCL9_50_Trec
+% (Mikucki 2015 / Dangaj 2019 transwell migration).
+
+% CXCL9/10 secretion rate by tumor + M1 + mcDC1 (IFNg-induced)
+params.k_CXCL9_sec.Value = 1.0e-12;
+params.k_CXCL9_sec.Units = 'nanomole/cell/day';
+params.k_CXCL9_sec.Notes = 'Initial estimate; per-cell IFNg-induced CXCL9 secretion (sources: tumor, M1, mcDC1). Pending extraction.';
+params.k_CXCL9_sec.derivedFrom = {};
+
+% CXCL9/10 degradation rate
+params.k_CXCL9_deg.Value = 10;
+params.k_CXCL9_deg.Units = '1/day';
+params.k_CXCL9_deg.Notes = 'Initial estimate; chemokine half-life ~hours.';
+params.k_CXCL9_deg.derivedFrom = {};
+
+% IFNg EC50 for CXCL9 induction (JAK-STAT1 pathway)
+params.IFNg_50_CXCL9.Value = 0.005;
+params.IFNg_50_CXCL9.Units = 'nanomolarity';
+params.IFNg_50_CXCL9.Notes = 'Initial estimate; IFNg EC50 for CXCL9 induction. Pending submodel extraction.';
+params.IFNg_50_CXCL9.derivedFrom = {};
+
+% CXCL9 EC50 for CXCR3-mediated CD8/Th/NK recruitment
+params.CXCL9_50_Trec.Value = 1.0;
+params.CXCL9_50_Trec.Units = 'nanomolarity';
+params.CXCL9_50_Trec.Notes = 'Initial estimate; CXCL9 EC50 for CXCR3 chemotaxis (Mikucki 2015 transwell). Pending submodel.';
+params.CXCL9_50_Trec.derivedFrom = {};
+
+% CXCR3-driven CD8 recruitment rate (additive to baseline q_CD8_T_in)
+params.k_CXCR3_rec.Value = 1.0e-4;
+params.k_CXCR3_rec.Units = '1/(milliliter*day)';
+params.k_CXCR3_rec.Notes = 'Initial estimate; CXCR3-driven CD8 recruitment rate, OOM similar to q_CD8_T_in (5.8e-5). Pending fit.';
+params.k_CXCR3_rec.derivedFrom = {};
+
+% CXCR3-driven NK recruitment rate. For null -> V_T.NK (creation), rate must
+% be substance/time (cell/day); k_CXCR3_NK_rec needs cell/(mL*day) to give
+% cell/day after multiplication by V_T (mL). The CD8/Th equivalents use
+% 1/(mL*day) because their reactions are transfer-from-V_C (V_C.CD8 supplies
+% the cell unit), but NK creates from null and needs the cell unit explicitly
+% in the rate constant.
+params.k_CXCR3_NK_rec.Value = 1.0e-4;
+params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
+params.k_CXCR3_NK_rec.Notes = 'Initial estimate; CXCR3-driven NK recruitment to tumor (additive to k_NK_rec). Units differ from CD8/Th CXCR3 rates because NK reaction is null-source.';
+params.k_CXCR3_NK_rec.derivedFrom = {};
+
+% CXCR3-driven Th recruitment rate
+params.k_CXCR3_Th_rec.Value = 1.0e-4;
+params.k_CXCR3_Th_rec.Units = '1/(milliliter*day)';
+params.k_CXCR3_Th_rec.Notes = 'Initial estimate; CXCR3-driven Th1 recruitment (CXCR3+ Th1, not Treg).';
+params.k_CXCR3_Th_rec.derivedFrom = {};
+
+
 %% Phagocytosis Module
 % Binding affinity of CD47-SIRPa
 params.kd_CD47_SIRPa.Value = 1.6;
@@ -2190,6 +2354,38 @@ params.CXCL12_50_Texcl.Value = 2.0;
 params.CXCL12_50_Texcl.Units = 'nanomolarity';
 params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
 
+% Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
+% As PDAC grows it outpaces its vascular support: V_T.K (vasculature-dependent
+% carrying capacity) grows slower than V_T, so vascular density V_T.K/V_T falls.
+% H_vasc = (V_T.K/V_T)^n_vasc / (K50_vasc^n_vasc + (V_T.K/V_T)^n_vasc) gates the
+% per-volume extravasation rate of CD8/Th/NK recruitment reactions, encoding the
+% documented progressive immune exclusion of growing PDAC (vessel collapse under
+% desmoplastic compression — Olive 2009, Provenzano 2012). Without this gate,
+% recruitment scales with raw tumor volume and intratumoral CD8 density rises
+% over untreated progression instead of falling.
+%
+% K50_vasc and n_vasc are FIXED structural constants, NOT SBI-fit priors. As
+% free priors they were under-identified — the joint NPE left them at their
+% uninformative prior and the gate stayed weak (sbi_multi_hvasc: K50_vasc
+% posterior ≈ prior, cd8_density_declines posterior-predictive still ×1.75).
+% K50_vasc is anchored to the diagnosis-state vascular density (V_T.K/V_T at
+% diagnosis ≈ 9e6–1e7 cell/mL, so the gate is ~half-engaged at diagnosis —
+% consistent with PDAC being immune-excluded already at presentation — and
+% declines steeply as the tumor outgrows its vasculature). n_vasc = 3 is a
+% standard moderate-cooperativity Hill exponent; the supralinear shape is what
+% amplifies the raw 2.4x V_T.K/V_T decline into the steeper extravasation
+% falloff the progressive-exclusion biology requires (a linear gate only
+% passes the 2.4x through, insufficient). Trace-confirmed: clinical_progression
+% 90d CD8 density fold 3.77 (no gate) -> 0.58 at these values.
+params.K50_vasc.Value = 1e7;
+params.K50_vasc.Units = 'cell/milliliter';
+params.K50_vasc.Notes = 'EC50 for vascular-access gating of blood->tumor extravasation, anchored to the diagnosis-state vascular density V_T.K/V_T (~9e6-1e7 cell/mL). Fixed structural constant, not SBI-fit.';
+params.K50_vasc.derivedFrom = {};
+params.n_vasc.Value = 3.0;
+params.n_vasc.Units = 'dimensionless';
+params.n_vasc.Notes = 'Hill coefficient for vascular-access gating of extravasation. Fixed structural constant (moderate cooperativity); the supralinear shape amplifies the V_T.K/V_T decline. Not SBI-fit.';
+params.n_vasc.derivedFrom = {};
+
 %% IL-6 Module Parameters (Myeloid Immunosuppression)
 % IL-6 secretion rate by iCAFs (was k_IL6_sec_apsc)
 params.k_IL6_sec_iCAF.Value = 2e-11;
@@ -2314,6 +2510,21 @@ params.k_APC_mature_ID.Notes = 'APC maturation rate at injection site';
 params.k_APC_mig_ID_LN.Value = 0.7;
 params.k_APC_mig_ID_LN.Units = '1/day';
 params.k_APC_mig_ID_LN.Notes = 'APC migration rate from injection site to lymph nodes';
+
+% Fraction of migrating V_ID.mAPC that adopt cross-priming (mcDC1) fate
+% rather than MHC-II priming (mcDC2) fate. Represents the cross-priming
+% monocyte-derived DC subset (Zbtb46+/IRF4+) generated under GM-CSF, which
+% migrates to LN and primes CD8 (parallel pathway to the existing
+% mcDC2-mediated antigen-handoff route encoded by k_cDC1_Ag_transfer).
+% Total V_ID.mAPC migration flux is conserved across the split.
+% PLACEHOLDER value 0.3 - not anchored to a specific quantification;
+% chosen to enable a non-zero CD8 priming contribution from the V_ID
+% migration arm. Candidate for submodel-target extraction (in vitro
+% cross-presentation-competent moDC fraction under GM-CSF).
+params.f_mAPC_mcDC1_fate.Value = 0.3;
+params.f_mAPC_mcDC1_fate.Units = 'dimensionless';
+params.f_mAPC_mcDC1_fate.Notes = 'PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target.';
+params.f_mAPC_mcDC1_fate.derivedFrom = {};
 
 % APC death at injection site
 params.k_APC_death_ID.Value = 0.1;
