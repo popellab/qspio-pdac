@@ -800,3 +800,72 @@ The same Plesca 2022 data is anchored correctly by the full-model targets at `ca
 - `calibration_targets/submodel_targets/excluded/README.md`: 2026-05-02 entry.
 - `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`, `species_units.json`: regenerated via `make refresh-cpp`.
 - New: `notes/model/cdc1_homeostasis_vs_recruitment.md` (literature review).
+
+## 2026-05-14: Vascular-access gating of blood→tumor extravasation
+
+**Branch:** `feature/nk-chemotaxis`. Closes the structural gap flagged by the
+`cd8_density_declines_untreated_mechanistic` calibration target (misspec audit
+z=+4.11, `sbi_multi_8new_v2`).
+
+### Problem
+Over 90 days of untreated progression the model produces intratumoral CD8
+*density* (V_T.CD8+V_T.CD8_exh)/V_T rising ×3.8, when progressive immune
+exclusion requires it to fall or stagnate (target CI95 [0.3, 1.0]).
+
+Trace diagnosis (`/tmp/cd8decline_trace`, submodel-median param XML):
+- Sweeping `q_CD8_T_in` ×0.1 and zeroing `k_CD8_T_pro` both leave the density
+  fold at ~3.8–4.4 — neither the trafficking *prefactor* nor intratumoral
+  proliferation is the lever.
+- The lever is the **functional form**: the CD8 recruitment rate carries a
+  `× V_T` multiplier, so influx scales with raw tumor volume. With `V_C.CD8`
+  itself growing ×3.5, the influx *rate* grows ×~14 while volume grows ×3.7.
+- `H_pore_T` and `H_CXCL12_Texcl` are both ~flat over the window (collagen
+  *fraction* stays constant), so neither existing exclusion term provides the
+  missing feedback. The one signal that declines is `V_T.K/V_T` (vascular
+  support density): `V_T.K` grows only ×1.5, so `K/V_T` falls 2.4×.
+
+### Change
+New vascular-access Hill gate `H_vasc` multiplies every blood→tumor
+extravasation reaction. As PDAC outgrows its vascular support, per-volume
+extravasation falls — the documented hypovascular/vessel-collapse phenotype
+(Olive 2009, Provenzano 2012).
+
+- `vasc_ratio = (V_T.K/V_T)/K50_vasc` — dimensionless intermediate (avoids the
+  `^n_vasc` SimBiology dim-analysis error, same pattern as `pO2_ratio`).
+- `H_vasc = vasc_ratio^n_vasc / (1 + vasc_ratio^n_vasc)` — repeatedAssignment.
+- Both defined in `Teff_module.m` (after `V_T.K` exists, before chemotaxis).
+- Applied to: CD8 baseline route (`Teff_module.m`), and the CD8 / Th1 / NK
+  CXCR3 routes (`chemotaxis_module.m`) — all four blood→tumor recruitment
+  reactions.
+
+### New parameters — fixed structural constants (not SBI-fit)
+| Parameter | Value | Units | Role |
+|---|---|---|---|
+| `K50_vasc` | 1e7 | cell/milliliter | EC50 for vascular-access gating, anchored to the diagnosis-state vascular density V_T.K/V_T (~9e6–1e7). |
+| `n_vasc` | 3.0 | dimensionless | Hill coefficient (moderate cooperativity); the supralinear shape amplifies the 2.4× V_T.K/V_T decline. |
+
+**Why fixed, not SBI-fit (revised after `sbi_multi_hvasc`).** The first cut made
+`K50_vasc`/`n_vasc` free `pdac_priors.csv` priors. The 20k joint NPE run left
+them under-identified — `K50_vasc` posterior ≈ prior, `cd8_density_declines`
+posterior-predictive still ×1.75. `cd8_density_declines` is a single wide-CI
+mechanistic-prior target and can't carry enough likelihood signal to pull a
+brand-new free knob across a 68-target joint fit. Making the gate parameter-free
+removes the "knob nobody pulls" failure mode: the vascular-access falloff is now
+a structural feature. `K50_vasc` = diagnosis-state V_T.K/V_T is the principled
+anchor; `n_vasc` = 3 is a standard moderate-cooperativity choice. Trace-confirmed:
+`clinical_progression` 90d CD8 density fold 3.77 (no gate) → 2.09 (free-prior
+medians) → **0.58** (these fixed values, inside target CI95 [0.3, 1.0]).
+
+A pure *linear* `K/V_T` gate was considered and rejected: it only passes the raw
+2.4× decline through, giving a density fold ~2 — the Hill shape is required to
+amplify it into the steeper falloff the progressive-exclusion biology needs.
+
+### Files touched
+- `parameters/parameters_PDAC.m`: `K50_vasc`, `n_vasc` definitions (fixed constants).
+- `core/modules/Teff_module.m`: `H_vasc`/`vasc_ratio`/`K50_vasc`/`n_vasc` setup;
+  `*H_vasc` on the CD8 baseline recruitment reaction.
+- `core/modules/chemotaxis_module.m`: `*H_vasc` on CD8/Th1/NK CXCR3 reactions.
+- `parameters/pdac_priors.csv`: `K50_vasc`/`n_vasc` rows added then removed —
+  net no change (params are fixed constants, not sampled).
+- `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`,
+  `species_units.json`: regenerated via `make refresh-cpp`.

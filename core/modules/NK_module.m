@@ -1,23 +1,16 @@
 % NK Cell Module
 %
-% NOT ASSEMBLED: this module is not called from
-% scripts/immune_oncology_model_PDAC.m in the current build. Its parameters
-% (k_IFNg_NK_sec, NK recruitment/killing rates) are therefore NOT defined
-% in parameters/parameters_PDAC.m and would raise a struct-field error if
-% the module were invoked without restoring them. Consequently the NK arm
-% of M2->M1 repolarization (via NK-derived IFNg) is absent from the PDAC
-% model; all IFNg is T-cell-derived. The k_IFNg_NK_sec string-match in
-% metabolism_module.m:201 is a conditional over reaction rates, so it is
-% silently a no-op while NK_module is off. Reactivate by (a) restoring the
-% missing parameter definitions in parameters_PDAC.m, (b) adding an
-% NK_module(model, params, cancer_types) call in the main assembly script,
-% and (c) adding the params to pdac_priors.csv if they should be varied
-% in SBI.
-%
 % Models NK cell recruitment, innate killing of tumor cells, and IFNg production.
 % NK cells provide antigen-independent innate killing alongside CD8 T cells.
 % NK function is suppressed by IL-10, TGFb, and MDSCs (ArgI/NO).
-% NK-derived IFNg feeds into M2->M1 macrophage polarization.
+% NK-derived IFNg feeds into M2->M1 macrophage polarization. NK-derived XCL1
+% recruits cDC1s (Bottcher 2018), completing the cross-priming feedback loop.
+%
+% Reactivated 2026-05-13 as part of the NK + chemotaxis activation (see
+% notes/paper/nk_chemotaxis_activation_plan.md). Was previously disassembled;
+% all required parameters restored to parameters/parameters_PDAC.m and
+% parameters/pdac_priors.csv with "Initial estimate" provenance pending
+% submodel target extraction.
 %
 % Inputs: model        -- SimBiology model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes
@@ -89,10 +82,18 @@ reaction = addreaction(model, 'V_P.NK -> null');
     set(reaction, 'ReactionRate', 'q_NK_P_in*V_P.NK');
     set(reaction, 'Notes', 'NK cell turnover in peripheral compartment');
 
-% NK recruitment to tumor (scaled by peripheral pool fraction and CXCL12 exclusion)
+% NK recruitment to tumor.
+% Gated by tumor presence (C_total^2 saturation, same pattern as Teff_module
+% CD8 trafficking line ~255) and opposed by CXCL12 exclusion. The peripheral
+% NK pool (V_P.NK) regenerates from null at q_NK_P_in*NK_P_steady, so it
+% stays essentially constant at NK_P_steady — the (V_P.NK/NK_P_steady) ratio
+% adds nothing dynamically and the mixed amount/parameter division was also
+% the source of a "Dimensional analysis failed" SimBiology rejection (the
+% module was disassembled because of this bug). Dropped to keep rate
+% expression dimensionally clean: cell/(mL·day) × mL × dimensionless × dimensionless = cell/day.
 reaction = addreaction(model, 'null -> V_T.NK');
-    set(reaction, 'ReactionRate', 'k_NK_rec*V_T*(V_P.NK/(NK_P_steady+cell))*(1-H_CXCL12_Texcl)');
-    set(reaction, 'Notes', 'NK cell recruitment to tumor (scaled by peripheral pool, reduced by CXCL12 exclusion)');
+    set(reaction, 'ReactionRate', 'k_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)');
+    set(reaction, 'Notes', 'NK cell recruitment to tumor (tumor-presence gated, CXCL12-opposed)');
 
 % NK death in tumor
 reaction = addreaction(model, 'V_T.NK -> null');
@@ -124,8 +125,14 @@ p.UserData.Source = params.k_XCL1_deg.Notes;
 p = addparameter(model, 'XCL1_50_cDC1', params.XCL1_50_cDC1.Value, 'ValueUnits', params.XCL1_50_cDC1.Units, 'Notes', 'XCL1 EC50 for cDC1 recruitment');
 p.UserData.Source = params.XCL1_50_cDC1.Notes;
     p.UserData.derivedFrom = params.XCL1_50_cDC1.derivedFrom;
+p = addparameter(model, 'Emax_XCL1', params.Emax_XCL1.Value, 'ValueUnits', params.Emax_XCL1.Units, 'Notes', 'Max XCL1-driven cDC1 recruitment amplification (Hill modifier saturation)');
+p.UserData.Source = params.Emax_XCL1.Notes;
+    p.UserData.derivedFrom = params.Emax_XCL1.derivedFrom;
 
-% H_XCL1_cDC1 rule (overwrites simbio_init default of 0)
+% H_XCL1_cDC1 Hill function (XCR1-mediated cDC1 chemotaxis to NK-derived XCL1)
+% Defined fresh here; not used elsewhere in the model.
+addparameter(model, 'H_XCL1_cDC1', 0, 'ValueUnits', 'dimensionless', 'ConstantValue', false, ...
+    'Notes', 'Hill function for XCL1 induction of cDC1 recruitment (Bottcher 2018 NK->cDC1 axis)');
 addrule(model, 'H_XCL1_cDC1 = V_T.XCL1/(XCL1_50_cDC1 + V_T.XCL1)', 'repeatedAssignment');
 
 % XCL1 secretion by NK (suppressed by TGFb, enhanced by IL-12)
@@ -142,10 +149,15 @@ reaction = addreaction(model, 'V_T.XCL1 -> null');
 % Get Model Rules for Updating
 model_rules = get(model, 'Rules');
 
-% Update Tumor Volume (Rule 1) - add NK cell contribution
-volume_rule = model_rules(1);
-rule = get(volume_rule, 'Rule');
-set(volume_rule, 'Rule', [rule '+V_T.NK*vol_NK/Ve_T']);
+% NK cells are a small fraction of TIL (~1-5% in PDAC) and contribute negligibly
+% to tumor volume (<0.0001%). Skipping the V_T volume contribution avoids a
+% unit-handling instability seen empirically: adding V_T.NK*vol_NK/Ve_T to
+% the volume rule produces a positive feedback loop (V_T scales NK recruitment,
+% recruited NK adds to V_T) that diverges before evolve-to-diagnosis can
+% establish tumor. The other cell volumes (vol_cell, vol_Tcell, vol_Mcell) work
+% correctly because they have larger source pools / different recruitment patterns;
+% rather than chase a subtle unit-bookkeeping issue for negligible biological
+% effect, leave NK out of the volume rule.
 
 % NK Killing of Cancer Cells and Antigen Release Update
 if (exist('cancer_types', 'var'))
@@ -159,5 +171,17 @@ if (exist('cancer_types', 'var'))
         rule = get(model_rules(5), 'Rule');
         set(model_rules(5), 'Rule', [rule, '+k_NK_kill*V_T.' cancer_types{i} ...
             '*V_T.NK/(V_T.NK+K_NK_C*C_total+cell)*(1-H_IL10_NK)*(1-H_TGFb_NK)*(1-H_MDSC)*(1+H_IL12_NK)']);
+    end
+end
+
+% XCL1 -> cDC1 cross-priming wire: amplify APC_module's cDC1 recruitment
+% reaction (null -> V_T.cDC1, rate 'k_APC_death*cDC1_recruit_target_T*V_T*(1-H_pore_APC)')
+% by *(1 + Emax_XCL1*H_XCL1_cDC1). Pattern mirrors macrophage_module's
+% append-modify for Treg-mediated Teff exhaustion (line ~244).
+for i = 1:length(model.reaction)
+    if strcmp(model.reaction(i).reaction, 'null -> V_T.cDC1') && ...
+       ~isempty(strfind(model.reaction(i).ReactionRate, 'cDC1_recruit_target_T'))
+        model.reaction(i).ReactionRate = ...
+            [model.reaction(i).ReactionRate, '*(1 + Emax_XCL1*H_XCL1_cDC1)'];
     end
 end

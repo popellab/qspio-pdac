@@ -1,0 +1,146 @@
+study_interpretation: |
+  Mechanistic-prior cal target on the continuous IFNγ fold-change
+  V_T.IFNg(d21) / V_T.IFNg(0) for the neoadjuvant GVAX monotherapy scenario
+  gvax_neoadjuvant_zheng2022.
+
+  Biological claim: GVAX vaccination engages the immune cascade (APC
+  maturation, CD8 priming + recruitment, NK response), and tumor IFNγ —
+  secreted by activated CD8, Th1, and NK cells — should *rise* over the
+  21-day neoadjuvant window rather than fall. A falling IFNγ at d21 under
+  active vaccination would indicate the effector compartment is not
+  engaging.
+
+  GVAX monotherapy is a weaker stimulus than GVAX + nivolumab (no
+  checkpoint release), so the rise is expected to be more modest, but the
+  directional claim — IFNγ does not fall — still holds. Companion to
+  ifng_rises_gvax_nivo_mechanistic; same observable, same window, same
+  wide directional CI.
+key_assumptions:
+- |
+  Mechanistic prior: GVAX vaccination in the 21-day neoadjuvant window
+  engages the effector compartment (activated CD8 + Th1 + NK), and IFNγ —
+  secreted by all three — rises as a result. The model expresses IFNγ
+  production from aCD8, Th1, and (post-NK-activation) NK cells; this
+  target asserts the net of those sources outweighs M2/MDSC dilution and
+  IFNγ degradation over the window.
+- |
+  Distribution width: lognormal with [1.0, 3.0] as the 95% credible
+  interval. Lower endpoint 1.0 is the no-fall floor — the directional
+  assertion itself. Upper endpoint 3.0 admits up to a 3× rise. The CI is
+  intentionally the same as the GVAX + nivo companion target: the
+  directional claim is identical, and the weaker monotherapy stimulus is
+  expected to land lower *within* the same admissible range rather than
+  warranting a different range.
+- |
+  Timing: ratio measured at d21 (surgical resection) vs d0 baseline.
+- |
+  No primary literature on per-patient tumor IFNγ fold-change at d21 in
+  the resectable neoadjuvant GVAX monotherapy population. Mechanistic-prior
+  status is appropriate; the CI95 is deliberately wide so this target
+  nudges directionally rather than dominating the likelihood.
+key_study_limitations:
+- |
+  No primary source reports per-patient tumor IFNγ fold-change at d21
+  under neoadjuvant GVAX monotherapy. The directional claim rests on
+  general effector-engagement biology, not a measured PDAC observable.
+- |
+  The model's IFNγ pool is bulk (one V_T.IFNg species), turnover-dominated;
+  the target asserts net directionality over 21 d, not within-window
+  kinetics.
+- |
+  GVAX monotherapy without checkpoint release may produce only a small
+  IFNγ rise; the [1.0, 3.0] floor at 1.0 keeps the prior from over-
+  asserting magnitude while still ruling out a fall.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants):
+        import numpy as np
+        ifng = species_dict['V_T.IFNg']
+        if ifng.size == 0 or not np.isfinite(ifng[0]) or ifng[0] <= 0:
+            return np.full_like(ifng, np.nan, dtype=float)
+        return ifng / ifng[0]
+
+  units: dimensionless
+  species:
+  - V_T.IFNg
+  constants: []
+  support: positive_unbounded
+  mapping_rationale: |
+    End fold-change V_T.IFNg(d21) / V_T.IFNg(0). Greater than 1.0 indicates
+    the tumor IFNγ pool rises over the neoadjuvant GVAX window — the
+    expected sign of effector engagement. Below 1.0 indicates IFNγ falls,
+    which the mechanistic prior treats as inconsistent with active
+    vaccination.
+  experimental_denominator: null
+  model_denominator_species: null
+  unmodeled_denominator_components: null
+  aggregation: null
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - treatment_naive
+    status: on_treatment
+    specifier: |
+      Resectable PDAC receiving neoadjuvant Cy + GVAX (Arm A of
+      NCT02451982), 21-day window from first vaccine dose to surgical
+      resection. Mechanistic prior; the published cohort does not report
+      per-patient tumor IFNγ fold-change at d21.
+  stage:
+    extent: resectable
+    burden: moderate
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: null
+  assay_type: null
+scenario:
+  description: |
+    21-day neoadjuvant GVAX monotherapy scenario (gvax_neoadjuvant_zheng2022);
+    mechanistic-prior directional cal target on the continuous d21 tumor
+    IFNγ fold-change. Treatment-state trajectory-shape constraint.
+  interventions:
+  - intervention_description: |
+      Cyclophosphamide d6, GVAX d7 per gvax_neoadjuvant_zheng2022 scenario YAML.
+empirical_data:
+  median:
+  - 1.732
+  ci95:
+  - - 1.0
+    - 3.0
+  units: dimensionless
+  sample_size: 1
+  sample_size_rationale: |
+    Mechanistic prior; sample size 1 denotes a single soft-prior
+    assertion. The CI95 [1.0, 3.0] carries the directional uncertainty
+    about per-patient d21 tumor IFNγ fold-change under GVAX monotherapy.
+  index_values:
+  - 21.0
+  index_unit: day
+  index_type: time
+  inputs: []
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+        lo, hi = 1.0, 3.0
+        mu = 0.5 * (np.log(lo) + np.log(hi))
+        sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
+        samples = rng.lognormal(mu, sigma, 100000) * ureg.dimensionless
+        return {
+            'median_obs': np.median(samples),
+            'ci95_lower': np.percentile(samples, 2.5),
+            'ci95_upper': np.percentile(samples, 97.5),
+        }
+epistemic_basis: mechanistic
+primary_data_source: null
+secondary_data_sources: []
+calibration_target_id: ifng_rises_gvax_mechanistic
+cancer_type: PDAC
+tags:
+- mechanistic_prior
+- treated_directional
+- from-qualitative-bound

@@ -43,6 +43,7 @@
       <V_P_aPDL1>0.0</V_P_aPDL1>
       <V_P_aCTLA4>0.0</V_P_aCTLA4>
       <V_P_Th>0.0</V_P_Th>
+      <V_P_NK>5000000.0</V_P_NK>
       <V_T_C_x>0.0</V_T_C_x>
       <V_T_CD8_exh>0.0</V_T_CD8_exh>
       <V_T_Th_exh>0.0</V_T_Th_exh>
@@ -80,6 +81,9 @@
       <V_T_CXCL12>0.0</V_T_CXCL12>
       <V_T_IL6>0.0</V_T_IL6>
       <V_T_IL1>0.0</V_T_IL1>
+      <V_T_NK>0.0</V_T_NK>
+      <V_T_XCL1>0.0</V_T_XCL1>
+      <V_T_CXCL9>0.0</V_T_CXCL9>
       <V_LN_nCD4>155.689655172414</V_LN_nCD4>
       <V_LN_aTreg>0.0</V_LN_aTreg>
       <V_LN_Treg>0.0</V_LN_Treg>
@@ -279,6 +283,10 @@
       <K_C_exh>100000000.0</K_C_exh>
       <k_CD8_exh_death>0.15</k_CD8_exh_death>
       <H_CXCL12_Texcl>0.0</H_CXCL12_Texcl>
+      <K50_vasc>10000000.0</K50_vasc>
+      <n_vasc>3.0</n_vasc>
+      <vasc_ratio>0.0</vasc_ratio>
+      <H_vasc>0.0</H_vasc>
       <H_P1>1.0</H_P1>
       <K_T_C>1.2</K_T_C>
       <R50_Treg>0.31</R50_Treg>
@@ -584,6 +592,34 @@
       <k_CXCL12_sec_cancer>5e-11</k_CXCL12_sec_cancer>
       <k_CCL5_sec_iCAF>3e-11</k_CCL5_sec_iCAF>
       <H_P1_apCAF>0.0</H_P1_apCAF>
+      <k_NK_rec>45000.0</k_NK_rec>
+      <k_NK_death>0.07</k_NK_death>
+      <k_NK_kill>0.05</k_NK_kill>
+      <K_NK_C>10.0</K_NK_C>
+      <k_IFNg_NK_sec>1e-12</k_IFNg_NK_sec>
+      <IL10_50_NK>0.05</IL10_50_NK>
+      <TGFb_50_NK>0.5</TGFb_50_NK>
+      <IL12_50_NK>0.002</IL12_50_NK>
+      <q_NK_P_in>0.05</q_NK_P_in>
+      <NK_P_steady>5000000.0</NK_P_steady>
+      <vol_NK>523.598775598299</vol_NK>
+      <H_IL10_NK>0.0</H_IL10_NK>
+      <H_TGFb_NK>0.0</H_TGFb_NK>
+      <H_IL12_NK>0.0</H_IL12_NK>
+      <k_XCL1_NK>5e-13</k_XCL1_NK>
+      <k_XCL1_deg>10.0</k_XCL1_deg>
+      <XCL1_50_cDC1>1.0</XCL1_50_cDC1>
+      <Emax_XCL1>3.0</Emax_XCL1>
+      <H_XCL1_cDC1>0.0</H_XCL1_cDC1>
+      <k_CXCL9_sec>1e-12</k_CXCL9_sec>
+      <k_CXCL9_deg>10.0</k_CXCL9_deg>
+      <IFNg_50_CXCL9>0.005</IFNg_50_CXCL9>
+      <CXCL9_50_Trec>1.0</CXCL9_50_Trec>
+      <k_CXCR3_rec>0.0001</k_CXCR3_rec>
+      <k_CXCR3_NK_rec>0.0001</k_CXCR3_NK_rec>
+      <H_IFNg_CXCL9>0.0</H_IFNg_CXCL9>
+      <H_CXCL9_Trec>0.0</H_CXCL9_Trec>
+      <k_CXCR3_Th_rec>0.0001</k_CXCR3_Th_rec>
       <k_GVAX_clearance>0.1</k_GVAX_clearance>
       <V_ID_volume>0.0001</V_ID_volume>
       <k_GMCSF_prod>1e-08</k_GMCSF_prod>
@@ -602,6 +638,7 @@
       <k_P1_deg_ID>10.0</k_P1_deg_ID>
       <K_APC_mig>100000.0</K_APC_mig>
       <k_cDC1_Ag_transfer>1e-07</k_cDC1_Ag_transfer>
+      <f_mAPC_mcDC1_fate>0.3</f_mAPC_mcDC1_fate>
       <H_GMCSF_ID>0.0</H_GMCSF_ID>
       <J_mature_ID>0.0</J_mature_ID>
       <k_Cy_clear>2.5</k_Cy_clear>

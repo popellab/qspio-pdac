@@ -128,6 +128,24 @@ p.UserData.Source = params.k_CD8_exh_death.Notes;
 % CXCL12-mediated T cell exclusion (PDAC-specific)
 H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for CXCL12-mediated T cell exclusion');
 
+% Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
+% V_T.K (vasculature-dependent carrying capacity, from cancer_module) grows
+% slower than V_T as the tumor progresses, so vascular density V_T.K/V_T falls.
+% H_vasc multiplies the per-volume extravasation rate of every blood->tumor
+% recruitment reaction (CD8 baseline here; CD8/Th/NK CXCR3 routes in
+% chemotaxis_module). vasc_ratio is a dimensionless intermediate so the ^n_vasc
+% term doesn't trip SimBiology dimensional analysis (same pattern as pO2_ratio).
+p = addparameter(model,'K50_vasc',params.K50_vasc.Value,'ValueUnits',params.K50_vasc.Units, 'Notes', 'EC50 for vascular-access gating of extravasation (V_T.K/V_T)');
+p.UserData.Source = params.K50_vasc.Notes;
+    p.UserData.derivedFrom = params.K50_vasc.derivedFrom;
+p = addparameter(model,'n_vasc',params.n_vasc.Value,'ValueUnits',params.n_vasc.Units, 'Notes', 'Hill coefficient for vascular-access gating of extravasation');
+p.UserData.Source = params.n_vasc.Notes;
+    p.UserData.derivedFrom = params.n_vasc.derivedFrom;
+addparameter(model,'vasc_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)');
+addrule(model,'vasc_ratio = (V_T.K/V_T)/K50_vasc','repeatedAssignment');
+H_vasc = addparameter(model,'H_vasc',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular-access Hill: per-volume extravasation efficiency, falls as the tumor outgrows its vasculature');
+addrule(model,'H_vasc = vasc_ratio^n_vasc/(1 + vasc_ratio^n_vasc)','repeatedAssignment');
+
 % k_Treg_CD8_exh is already in the model (created by Treg_module)
 
 % Antigen Default Hill Function
@@ -198,16 +216,24 @@ reaction = addreaction(model,'V_LN.CD8 -> null');
 reaction = addreaction(model,'V_T.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
     set(reaction,'Notes','T cell death in the tumor compartment');
-% Tumor-local CD8 proliferation (PDAC TME-driven, antigen-gated, capped by rho_CD8_max).
-% Captures in-tumor TIL clonal expansion driven by antigen recognition.
-% Gating: V_T.CD8 here is the live (non-exhausted) pool — exhausted cells already partition
-% into V_T.CD8_exh via the existing exhaustion routes. So gating by (1-H_PD1_C1) would
-% double-count exhaustion suppression. PD-1+ TIL proliferate readily (Ki67+) — PD-1
-% suppresses effector killing, not cell division. Antigen presence (H_P1) is the
-% physiologically primary gate. TGFb/Treg suppression also act via the exhaustion routes.
+% Tumor-local CD8 proliferation (PDAC TME-driven, capped by rho_CD8_max).
+% Captures in-tumor TIL clonal expansion. Rate k_CD8_T_pro is anchored by the
+% Blessin 2021 PDAC Ki67=12% submodel target — a *realized* in-vivo proliferation
+% rate already gated by antigen availability, cytokine niche, and exhaustion in
+% the actual PDAC TME. Gating it again by H_P1 (aggregate pMHC-TCR Hill, also
+% used for LN naive-CD4 priming) is double-counting against the empirical anchor
+% and produced a multiplicative bottleneck: at submodel-median p1_50 (Sykulev
+% 1996 2C-TCR / QL9 / T2-Ld biophysics), H_P1 ~ 0.07 throughout simulation,
+% suppressing effective k_pro to ~0.006/day vs k_CD8_death = 0.05/day. Exclusion
+% of the p1_50 submodel target + this structural fix removes that bottleneck.
+% V_T.CD8 here is the live (non-exhausted) pool — exhausted cells partition into
+% V_T.CD8_exh via existing routes, so (1-H_PD1_C1) gating would also double-count.
+% PD-1+ TIL proliferate readily (Ki67+); PD-1 suppresses killing, not division.
+% Post-antigen-clearance, the k_cell_clear × K_C2_recruit/(C^2+K_C2_recruit)
+% route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
 reaction = addreaction(model,'null -> V_T.CD8');
-    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*H_P1*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local CD8 proliferation (antigen-gated, carrying-cap)');
+    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro)');
 % Baseline T cell exhaustion from chronic antigen exposure (PDL1-independent route).
 % Gated by (1-H_PD1_C1) to avoid additive double-counting with the PDL1-mediated
 % chronic-antigen exhaustion route below (k_C_CD8_exh × H_PD1_C1). Both routes
@@ -250,10 +276,10 @@ reaction = addreaction(model,'V_C.CD8 -> V_P.CD8');
 reaction = addreaction(model,'V_P.CD8 -> V_C.CD8');
     set(reaction,'ReactionRate','q_CD8_P_out*V_P.CD8');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
-% Central & tumor (with CXCL12-mediated exclusion for PDAC)
+% Central & tumor (with CXCL12-mediated exclusion + vascular-access gating for PDAC)
 reaction = addreaction(model,'V_C.CD8 -> V_T.CD8');
-    set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)');
-    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion)');
+    set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)*H_vasc');
+    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion and vascular-access gating H_vasc)');
 % Central & LN
 reaction = addreaction(model,'V_LN.CD8 -> V_C.CD8');
     set(reaction,'ReactionRate','q_CD8_LN_out*V_LN.CD8');
