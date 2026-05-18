@@ -498,6 +498,30 @@ When to skip the local smoke and go straight to HPC:
 - After local smoke confirms reachability — full 5k SBI for posterior
   identification and the misspec verdict.
 
+### After an SBI run lands: `scripts/plot_ppc_grid.py`
+
+Companion plot to the misspec audit's verdict table. For each target,
+shows the histogram of N posterior-predictive draws with the observed
+median + CI95 overlaid; green = obs inside PPC q05-q95, red = outside,
+gray = no CI95 in the YAML (mechanism-only).
+
+```bash
+# Auto-discovers PPC parquets under cache/sbi_simulations/, writes
+# vector PDF + SVG to figures/sbi_multi/ppc_grid_<date>.{pdf,svg}:
+.venv/bin/python scripts/plot_ppc_grid.py
+
+# Specific run dir + custom output stem:
+.venv/bin/python scripts/plot_ppc_grid.py --run-dir figures/sbi_multi_hvasc_v2 \
+    --output figures/sbi_multi_hvasc_v2/ppc_grid_pre_M2_fix
+```
+
+Reads cal target YAMLs from both `calibration_targets/<scen>/` and
+`calibration_targets/mechanistic/<scen>/`, and matches on filename,
+`target_id`, `calibration_target_id`, and `observable.name` (handles the
+citation-suffix YAMLs where the filename strips the suffix). Use before
+opening PRs that touch priors or cal targets to give reviewers a
+single-glance view of where the model fits and where it doesn't.
+
 ---
 
 ## 6. Kick off an SBI verification run from the worktree
