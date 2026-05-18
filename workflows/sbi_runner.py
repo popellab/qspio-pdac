@@ -22,6 +22,7 @@ Usage:
 """
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -1309,6 +1310,95 @@ def run_inference(cfg: RunConfig) -> dict:
     print(f"  Parameters: {num_params}, Observables: {num_observables}")
     print(f"  Train: theta {theta_train.shape}, x {x_train.shape}")
     print(f"  Test:  theta {theta_test.shape}, x {x_test.shape}")
+
+    # --- Optional target ablation (--drop-observables) ---
+    # Filter the in-memory tensor *after* the pool reload so cached sims
+    # are reused. Pool key is unaffected. Each scenario_meta entry is
+    # subset by its slice of the global keep_mask so downstream PPC
+    # reassembly + copula re-transform stay consistent.
+    if cfg.drop_observables:
+        patterns = [re.compile(p) for p in cfg.drop_observables]
+        keep_mask = np.array(
+            [not any(pat.search(n) for pat in patterns) for n in observable_names],
+            dtype=bool,
+        )
+        dropped = [n for n, k in zip(observable_names, keep_mask) if not k]
+        if not dropped:
+            print(f"\n  --drop-observables {cfg.drop_observables}: no matches; no-op.")
+        else:
+            print(f"\n  --drop-observables {cfg.drop_observables}: removing "
+                  f"{len(dropped)}/{num_observables} observables:")
+            for n in dropped:
+                print(f"    - {n}")
+
+            # Global arrays
+            x_train = x_train[:, keep_mask]
+            x_test = x_test[:, keep_mask]
+            x_train_raw = x_train_raw[:, keep_mask]
+            obs_values_cat = obs_values_cat[keep_mask]
+            obs_transformed = obs_transformed[keep_mask]
+            obs_transformed_tensor = torch.tensor(
+                obs_transformed, dtype=torch.float32
+            ).unsqueeze(0)
+            obs_diag_transformed = obs_diag_transformed[keep_mask]
+            obs_diag_raw = obs_diag_raw[keep_mask]
+            new_names = [n for n, k in zip(observable_names, keep_mask) if k]
+            obs_original = {k: v for k, v in obs_original.items() if k in set(new_names)}
+            obs_diag_original = {
+                k: v for k, v in obs_diag_original.items() if k in set(new_names)
+            }
+            target_df = (
+                target_df[target_df['test_statistic_id'].isin(new_names)]
+                .reset_index(drop=True)
+            )
+
+            # Per-scenario: walk in scenario_names order to align with global concat
+            offset = 0
+            for scen_name in scenario_names:
+                meta = scenario_meta[scen_name]
+                n_obs_scen = len(meta['observable_names'])
+                scen_mask = keep_mask[offset:offset + n_obs_scen]
+                offset += n_obs_scen
+                if scen_mask.all():
+                    continue  # nothing to drop in this scenario
+                meta['x_train_raw'] = meta['x_train_raw'][:, scen_mask]
+                if 'x_train_transformed' in meta:
+                    meta['x_train_transformed'] = meta['x_train_transformed'][:, scen_mask]
+                if 'x_test_transformed' in meta:
+                    meta['x_test_transformed'] = meta['x_test_transformed'][:, scen_mask]
+                if 'x_clean' in meta:
+                    meta['x_clean'] = meta['x_clean'][:, scen_mask]
+                meta['obs_transformed'] = meta['obs_transformed'][scen_mask]
+                meta['obs_values'] = meta['obs_values'][scen_mask]
+                meta['quantiles'] = meta['quantiles'][:, scen_mask]
+                # Names: scenario-local (unprefixed) for observable_names,
+                # scenario-prefixed for prefixed_names (used by downstream
+                # concat / target_df joins).
+                scen_keep_local = [
+                    n for n, k in zip(meta['observable_names'], scen_mask) if k
+                ]
+                scen_keep_prefixed = [
+                    n for n, k in zip(meta['prefixed_names'], scen_mask) if k
+                ]
+                meta['observable_names'] = scen_keep_local
+                meta['prefixed_names'] = scen_keep_prefixed
+                if 'obs_original' in meta:
+                    meta['obs_original'] = {
+                        k: v for k, v in meta['obs_original'].items()
+                        if k in set(scen_keep_local)
+                    }
+                if 'target_df' in meta:
+                    meta['target_df'] = (
+                        meta['target_df'][
+                            meta['target_df']['test_statistic_id'].isin(scen_keep_local)
+                        ]
+                        .reset_index(drop=True)
+                    )
+
+            observable_names = new_names
+            num_observables = len(observable_names)
+            print(f"  After drop: {num_observables} observables, "
+                  f"x_train {x_train.shape}, x_test {x_test.shape}")
 
     # --- Write training artifacts early (enables --stage-artifacts-only and
     # Delta GPU training before the local process moves on to steps 3-7). ---
@@ -2967,6 +3057,19 @@ def _build_cli_parser():
                         'a per-(row, cohort) Gaussian shift to training targets, '
                         'where cohort_id = primary_data_source.source_tag. 0=off. '
                         'Try 0.3, 0.5, 0.7, 1.0 and compare prior-PC pairwise φ.')
+    p.add_argument('--drop-observables', type=str, default=None,
+                   action='append',
+                   help='Drop matching observables from the training tensor '
+                        'after step 2 loads the cached simulation pool. Each '
+                        'occurrence is a regex matched against the (scenario-'
+                        'prefixed) observable name; matching columns are '
+                        'removed from x_train, x_test, obs_*, target_df, and '
+                        'each scenario_meta entry before NPE training. The '
+                        'simulation pool key is *not* affected — sims are '
+                        'reused as-is. PPC runs locally on the new posterior '
+                        'theta. Repeatable; an observable is dropped if any '
+                        'regex matches. Use a separate --save-dir so the '
+                        'ablation run does not overwrite the baseline.')
     return p
 
 
@@ -3053,6 +3156,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['null_shuffle'] = True
     if args.null_shuffle_seed is not None:
         kwargs['null_shuffle_seed'] = args.null_shuffle_seed
+    if args.drop_observables:
+        kwargs['drop_observables'] = list(args.drop_observables)
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]
