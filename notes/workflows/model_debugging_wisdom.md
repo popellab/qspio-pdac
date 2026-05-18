@@ -85,28 +85,51 @@ but doesn't actually build the binary — that's a separate step.
 
 ---
 
-## 4. Single-knob deterministic traces can mislead about joint SBI behavior
+## 4. Single-knob traces mislead — both directions. Use the joint favorable corner.
 
-A deterministic trace that shows "param_X × 10 → density target" is a
+A deterministic trace that shows "param_X × 10 → target reached" is a
 *reachability* result, not an *SBI behavior* prediction. SBI samples
-**jointly** from a many-dimensional prior. The marginal probability of any
-one knob being at +1.5σ is fine; the joint probability of three knobs being
-simultaneously at +1.5σ in the right direction is small.
+**jointly** from a many-dimensional prior; the joint probability of three
+knobs being simultaneously at +1.5σ in the right direction is small even
+when each marginal is plausible.
 
-Even if a trace shows the model can reach the target, the prior PC may not
-put much mass there because the favorable corner requires multiple
-correlated extreme draws. This is exactly why we keep finding "the model
-can reach the target" in deterministic traces but SBI keeps missing.
+The flip side also bites: a single-knob sweep that *fails* to reach the
+target can mislead you into concluding "structural fix needed" when a joint
+draw on 2-3 correlated knobs would have closed the gap.
 
-**Mitigation:** when a trace says "param_X reaches target," also ask:
-- What's the +1σ deviation needed?
-- How many other params need to co-move?
-- Is there a way for the prior to *jointly* sample the favorable corner?
+**Recipe (use it every time, in order):**
 
-If the joint probability of the favorable corner is small, you need either
-a structural change (so the corner is reachable from a single-knob lift) or
-a calibration target re-examination (so the goalpost is closer to the prior
-center).
+1. **Single-knob sweep** of the most-leveraged param across its freed prior
+   range (5th → 95th pct, plus one ±2σ extreme for sanity). If this alone
+   reaches the target, done — pick the lever with the best biological /
+   empirical justification.
+
+2. **If single-knob falls short, try the joint favorable corner.** Pick
+   the 2-3 parameters with the highest leverage on the target (from flux
+   analysis or the audit's pairwise tension table) and set each to its
+   ±1.5σ tail in the favorable direction. Three params each at +1.5σ is a
+   joint probability ~3×10⁻⁴; at 5k training sims that's 1-2 samples —
+   enough for NPE to learn from.
+
+3. **Joint corner reaches target → fix is prior-side.** Widen σ on a CSV-
+   only param, exclude/multi-source the binding submodel target, or accept
+   that SBI will pull the prior into the tail. Confirm with
+   `scripts/local_prior_pc_smoke.py` to quantify the actual reachability
+   improvement.
+
+4. **Joint corner doesn't reach target → real structural problem.** Now
+   look for a missing mechanism, a forward-model bug, or a target that's
+   biologically incompatible under any prior draw.
+
+**Concrete example (2026-05-18 M2-cluster).** Single-knob `k_IFNg_NK_sec`
+×1000 only dropped Mac_M2/Mac_M1 from 7.3 → 4.7 (target ~1.0). Stopping at
+step 1 would have prompted a missing-mechanism hunt. Joint corner (k_M1_pol
+at 95th pct, k_M2_pol at 5th pct, k_IFNg_NK_sec ×300 — each ~+1.5σ) reached
+**0.98**. The fix was prior-side (exclude the binding submodel target), not
+model-side. Skipping step 2 is the most common error in this loop.
+
+Step times with the §3 helper scripts: single-knob sweep ~2 min (5 XMLs),
+joint corner ~1 min (1-2 XMLs), local_prior_pc_smoke confirmation ~8 min.
 
 ---
 
@@ -277,24 +300,77 @@ instead — same component-inference machinery, no PPC, no Markdown, faster.
 
 ---
 
+## 14. Audit submodel-target context FIRST when MECHANISM_MISSING has a submodel-anchored driver
+
+When the audit flags a target as MECHANISM_MISSING and the named driver is
+submodel-anchored, the FIRST move should NOT be to trace, sweep, or hunt for
+new mechanism. It should be to read the binding submodel target's YAML for
+known context-mismatch patterns:
+
+- **Marker definition** (M1 by iNOS vs CD86, M2 by CD163 alone vs panel)
+- **In vitro vs in vivo** (monolayer cell line vs primary tissue)
+- **Cross-species** (mouse OT1 transgenic vs human PDAC TIL)
+- **Cell-line vs primary** (MIA PaCa-2 growth rate vs in-vivo doubling time)
+- **Compartment / cell type** (peripheral blood vs tumor-resident)
+
+Pattern history (all caught after multiple sessions of model-side hunting
+that turned out to be the wrong layer):
+
+| Date | Submodel target | Mismatch | Resolution |
+|---|---|---|---|
+| 2026-04-28 | k_C1_growth (Kim 2017) | 2D monolayer cell-cycle vs in-vivo TVDT | excluded |
+| 2026-04-29 | q_CD8_T_in (Boissonnas 2007) | mouse OT1 melanoma vs human PDAC TIL | excluded; widened CSV σ |
+| 2026-04-29 | f_stroma_max (Torphy 2018) | stroma area-fraction vs CAF count-ratio | excluded |
+| 2026-05-02 | APC0_cDC1_T (Plesca 2022) | realized density vs recruitment target | excluded; renamed param |
+| 2026-05-18 | k_M1_pol (De Simoni 2023) | iNOS-strict M1 vs multi-marker panels | excluded |
+
+**Five cases in three weeks.** The cost of each: typically 2-4 sessions of
+trace + sweep + flux analysis before realizing the data source itself was
+the layer to fix.
+
+**Cheap pre-flight** (~30s, no sims):
+
+```bash
+.venv/bin/python scripts/audit_submodel_target_context.py <param> \
+    --realized-target <realized_target_yaml>
+```
+
+Surfaces `study_interpretation`, `key_study_limitations`, marker tokens,
+in-vitro / cross-species / cell-line flags. With `--realized-target`, also
+diffs markers between the submodel target and the realized calibration
+target to flag e.g. "submodel-only: iNOS; realized-only: CD206, CD68, IRF5"
+(today's De Simoni mismatch would have been caught here).
+
+The script is *not* a replacement for reading the YAML yourself — it's a
+filter that surfaces the high-yield fields. If it flags nothing, you're
+still in regular-investigation territory; if it flags something, address
+that *first* before any structural hypothesis.
+
+> Memory: `feedback_submodel_targets_are_data.md`,
+> `feedback_no_prior_tuning.md`,
+> `calibration_targets/submodel_targets/excluded/README.md` (full provenance)
+
+---
+
 ## Recommended debug ordering
 
 When SBI flags a target as misspecified or unreachable:
 
 1. **Identify whether the constraining parameter has a submodel entry.**
    Determines which prior you can actually move.
-2. **Trace the model state at submodel medians** (with the SBI-baseline
-   overlay snippet from runbook §3). Dump all Hill values and key species.
-3. **Identify the upstream gate.** Saturated PD-1, dormant chemokine loop,
+2. **If submodel-anchored: audit the submodel target context** for marker /
+   in-vitro / cross-species mismatch (§14). Cheap and catches ~half the
+   "MECHANISM_MISSING" verdicts.
+3. **Trace the model state at submodel medians** (`scripts/trace_at_submodel_medians.py`).
+   Dump all Hill values and key species.
+4. **Identify the upstream gate.** Saturated PD-1, dormant chemokine loop,
    choked priming pipeline?
-4. **Sweep the candidate knob deterministically.** Confirm the model can
-   reach the target somewhere.
-5. **Check joint reachability.** Even if single-knob works at +1σ, can
-   the prior actually sample that corner with reasonable probability?
-   (The prior PC quantiles tell you.)
-6. **Check whether the target itself is robust.** Multi-source the
+5. **Sweep the candidate knob deterministically + joint favorable corner** (§4).
+6. **Check joint reachability with local prior-PC smoke** (`scripts/local_prior_pc_smoke.py`).
+   Real measurement of how often draws land inside CI95.
+7. **Check whether the target itself is robust.** Multi-source the
    literature; the goalpost may be wrong.
-7. **Decide where to invest:**
+8. **Decide where to invest:**
    - CSV σ widen → cheap, only works for unanchored params.
    - Multi-source target → cheap, shifts goalpost to consensus.
    - Structural addition → expensive, may not help baseline if upstream
