@@ -522,6 +522,23 @@ citation-suffix YAMLs where the filename strips the suffix). Use before
 opening PRs that touch priors or cal targets to give reviewers a
 single-glance view of where the model fits and where it doesn't.
 
+**Companion summary view: `scripts/plot_audit_metrics.py`** — emits the
+`obs_z vs post_med_z` tracking scatter (did SBI pull toward obs?) and a
+`shift_sigma` forest plot from `predictive_summary.csv` +
+`posterior_predictive_coverage.csv`. Avoids the NaN-gating-noisy
+`misspec_verdicts.csv` per-target metrics (pred_log_span, max_abs_elasticity)
+which are only defined for the 13 failing targets and are computed on the
+NaN-survived subset.
+
+**Pre/post comparison: `scripts/plot_ppc_compare.py`** — explicit
+`--pre-run-dir` + `--post-run-dir`, plots per-target PPC bands stacked
+(pre on top, post on bottom) with status-flip classification
+(flipped_in/stayed_in/stayed_out/flipped_out). Use after a structural fix
+to verify which targets moved and which regressed. **Requires explicit
+run dirs** — auto-discovery from cache mixes cross-scenario / cross-time
+parquets and silently produces misleading comparisons (PR #187 caught this
+bug twice).
+
 ---
 
 ## 6. Kick off an SBI verification run from the worktree
