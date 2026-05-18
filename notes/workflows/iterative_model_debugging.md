@@ -9,13 +9,28 @@ checklist linked from auto-memory.
 > binding, when traces mislead about SBI behavior, why structural additions
 > sometimes don't help baseline, etc.). Skim it before proposing a fix.
 
-The five touchpoints, in the order you usually need them:
+The six touchpoints, in the order you usually need them:
 
 1. [Spin up a debugging worktree](#1-spin-up-a-debugging-worktree)
 2. [Rebuild the C++ binary via the Makefile](#2-rebuild-the-c-binary-via-the-makefile)
 3. [Trace a single qsp-sim run with adjusted params](#3-trace-a-single-qsp-sim-run-with-adjusted-params)
 4. [Refresh `submodel_priors.yaml`](#4-refresh-submodel_priorsyaml)
-5. [Kick off an SBI verification run from the worktree](#5-kick-off-an-sbi-verification-run-from-the-worktree)
+5. [Local 100-draw prior-PC reachability smoke](#5-local-100-draw-prior-pc-reachability-smoke)
+6. [Kick off an SBI verification run from the worktree](#6-kick-off-an-sbi-verification-run-from-the-worktree)
+
+> **TL;DR per-cycle flow** (~20 min when nothing rebuilds):
+> ```
+> audit MECHANISM_MISSING + driver
+>   → scripts/audit_submodel_target_context.py <driver>   # 30s — marker/context mismatch?
+>   → scripts/trace_at_submodel_medians.py --module X     # 1 min — current state at medians
+>   → flux/Hill analysis, identify upstream gate          # manual
+>   → single-knob sweep (hand-edited XMLs)                # 2 min
+>   → joint favorable corner: 2-3 knobs at ±1.5σ          # 2 min  (wisdom §4)
+>   → if reachable & fix is prior-side: exclude/widen
+>     → scripts/regen_submodel_priors.py --invalidate <p> # 30s
+>   → scripts/local_prior_pc_smoke.py --targets <stems>   # 8 min — confirm joint reachability
+>   → commit if reachability flipped                      # 30s
+> ```
 
 ---
 
@@ -136,6 +151,51 @@ Per `feedback_trace_before_proposing_fix.md`: run a forward sim before proposing
 a parameter shift on analytical reasoning alone. The simplest path is to invoke
 the `qsp_sim` binary directly with hand-edited param XMLs — no Python wrapping.
 
+### Canonical entry: `scripts/trace_at_submodel_medians.py`
+
+Most traces start with "what does the model do at submodel posterior medians?"
+That overlay + run + summarize is a one-liner:
+
+```bash
+# Baseline diagnosis snapshot, print macrophage module observables:
+.venv/bin/python scripts/trace_at_submodel_medians.py --module macrophage
+
+# Treatment scenario at 21d, custom output dir, cache state for sweeps:
+.venv/bin/python scripts/trace_at_submodel_medians.py \
+    --scenario gvax_nivo_neoadjuvant_zheng2022 --t-end-days 21 \
+    --module macrophage --dump-state /tmp/d21_state.qsth
+
+# Print specific species/Hill columns:
+.venv/bin/python scripts/trace_at_submodel_medians.py \
+    --print V_T.Mac_M1 V_T.Mac_M2 V_T.IFNg H_IL12
+```
+
+Implements the SBI-baseline overlay (submodel medians, not CSV defaults) per
+the §3 wisdom gotcha below. Output XML + CSV land in `/tmp/trace_<scenario>_<date>/`
+by default. Use this for the first look; drop to the hand-edited XML pattern
+(below) for parameter sweeps.
+
+### When MECHANISM_MISSING flags a submodel-anchored driver: audit first
+
+Before tracing, check the submodel target itself for known context mismatch
+patterns (marker definition, in vitro vs in vivo, cross-species). Pattern
+history per `excluded/README.md`: Boissonnas OT1 mouse melanoma, Kim 2017 2D
+monolayer, Plesca recruitment-vs-density, Torphy stroma area vs CAF count,
+De Simoni iNOS-strict marker — all caught after multiple sessions of model-
+side investigation that turned out to be the wrong layer.
+
+```bash
+.venv/bin/python scripts/audit_submodel_target_context.py k_M1_pol \
+    --realized-target calibration_targets/baseline_no_treatment/m1_m2_ratio_PDAC_deriv001.yaml
+```
+
+Surfaces `study_interpretation` / `key_study_limitations` / detected marker
+tokens / in-vitro and cross-species flags. With `--realized-target`, also
+diffs markers between submodel and realized targets to flag e.g.
+"submodel-only: iNOS; realized-only: CD206, CD68, IRF5".
+
+### Pattern: parameter sweep over a single knob
+
 ```text
 Usage: qsp_sim --param <xml> [--csv-out <path>]
                [--scenario <scenario.yaml> --drug-metadata <drug_meta.yaml>]
@@ -175,9 +235,30 @@ for v in 0.025 0.050 0.075; do
     --drug-metadata "$PRIMARY/resources/cpp/drug_metadata.yaml" \
     --evolve-to-diagnosis "$PRIMARY/resources/cpp/healthy_state.yaml" \
     --csv-out       "$TRACE/out_${v}.csv" \
-    --t-end-days    1.0 --dt-days 0.5
+    --t-end-days    1.0 --min-cadence-hours 12
 done
 ```
+
+> **Gotcha: `--dt-days` is deprecated and silently no-ops.** Use
+> `--min-cadence-hours <N>` to control row spacing in the CSV. Without it,
+> short scenarios (`stop_time: 1` like `baseline_no_treatment.yaml`) can
+> produce **zero** CSV rows even when evolve succeeds — the cadence default
+> of 4h plus scenario clipping leaves no dump points. Set `--min-cadence-hours 12`
+> for a 1-day baseline trace; lower for finer resolution.
+
+> **Gotcha: bash loop float-string mismatch.** Python's `f"{v}"` writes `0.1`
+> but a bash loop iterating `for v in 0.10 0.40` writes `0.10`. Files
+> diverge silently. Either pre-strip trailing zeros in the Python step or
+> iterate the bash loop over `0.1 0.4` to match.
+
+> **Schema gotcha (calibration target YAMLs):** `empirical_data.median` and
+> `empirical_data.ci95` are **nested lists** (one entry per indexed sub-
+> target), not scalars. Loading with `yaml.safe_load` gives
+> `[0.296]` and `[[0.015, 6.1]]`; take `[0]` to compare with sim
+> observables. Tripped twice this month — `scripts/local_prior_pc_smoke.py`
+> handles it correctly, hand-written readers often don't. Submodel
+> target `parameters` field lives at `calibration.parameters`, not root
+> or under `submodel`.
 
 Output is a CSV with one column per species; load in pandas and compute the
 observable of interest. For repeated probes (e.g., k_myCAF_prolif sweep,
@@ -355,7 +436,112 @@ declared `observable.units`. The test docstring lists the limitation in full.
 
 ---
 
-## 5. Kick off an SBI verification run from the worktree
+## 5. Local 100-draw prior-PC reachability smoke
+
+The single most discerning check between "trace shows the model can reach it"
+and "burn 30 min of HPC queue to verify." Runs N composite-prior draws through
+the local C++ simulator on a single scenario, reports per-target reachability:
+
+- quantiles (q05/q50/q95) of the simulated observable across draws
+- fraction landing inside the target's empirical CI95
+
+Same metric the HPC prior-PC log reports under "Joint reachability," but
+without the fresh-pool tax (config_hash flips on every priors change → 30 min
+queue + re-sim). The 8-min local pass nails down "did the prior change
+actually move the reachability needle?" before committing to a 5k HPC run.
+
+```bash
+# 100 draws (default), all targets in the scenario:
+.venv/bin/python scripts/local_prior_pc_smoke.py \
+    --scenario gvax_nivo_neoadjuvant_zheng2022
+
+# Filter to specific targets (substring match):
+.venv/bin/python scripts/local_prior_pc_smoke.py \
+    --scenario gvax_nivo_neoadjuvant_zheng2022 \
+    --targets m1_m2_ratio m2tam_pct m1tam_pct
+
+# Quick CLI smoke (5 draws, ~30s):
+.venv/bin/python scripts/local_prior_pc_smoke.py --n-draws 5
+```
+
+Output table:
+```
+target                                  tgt_med   CI_lo   CI_hi    q05    q50    q95   in CI95
+m1_m2_ratio_gvax_nivo_d21                0.296   0.015    6.11   0.14   0.23   0.58    100.0% ✓
+m2tam_pct_nonLA_gvax_nivo_d21          0.00555   0.002  0.0182   0.02  0.060  0.163      5.1% ✗
+```
+
+**Interpretation** (per wisdom §11 — reachability ≠ prior-PC coverage):
+- **≥5% in CI95**: posterior can pull from prior tails; structurally fine.
+- **<5% in CI95**: structural reachability gap; either the prior can't
+  reach (widen σ, shift μ on a CSV-only param, or revisit submodel target)
+  or the model can't reach (new mechanism needed).
+
+**Cost & caveats:**
+- ~8 min wall time at N=100 on macOS (local CppSimulator, single thread).
+  Linear in N; bump to 500 for tighter CI estimates if needed.
+- 40-60% reject rate is normal when restriction classifier is stale;
+  the smoke still reports against the OK subset. Retrain via
+  `workflows/restrict_prior_train.py` for a *production-quality*
+  reachability estimate.
+- Cache keyed by `(scenario, prior_hash, theta_hash)`; re-runs hit the
+  cache instantly under `cache/local_prior_pc_smoke/`. New priors
+  CSV / submodel_priors.yaml → new pool → fresh sims.
+- Composite prior copula is fine for marginals smoke — the artifact lives
+  in correlation structure, not marginal probability mass
+  (per `feedback_composite_prior_copula_bug`).
+
+When to skip the local smoke and go straight to HPC:
+- Multi-scenario joint-reachability tensions (the HPC prior-PC log's
+  pairwise φ table is the structural-tension diagnostic; local smoke
+  is single-scenario).
+- After local smoke confirms reachability — full 5k SBI for posterior
+  identification and the misspec verdict.
+
+### After an SBI run lands: `scripts/plot_ppc_grid.py`
+
+Companion plot to the misspec audit's verdict table. For each target,
+shows the histogram of N posterior-predictive draws with the observed
+median + CI95 overlaid; green = obs inside PPC q05-q95, red = outside,
+gray = no CI95 in the YAML (mechanism-only).
+
+```bash
+# Auto-discovers PPC parquets under cache/sbi_simulations/, writes
+# vector PDF + SVG to figures/sbi_multi/ppc_grid_<date>.{pdf,svg}:
+.venv/bin/python scripts/plot_ppc_grid.py
+
+# Specific run dir + custom output stem:
+.venv/bin/python scripts/plot_ppc_grid.py --run-dir figures/sbi_multi_hvasc_v2 \
+    --output figures/sbi_multi_hvasc_v2/ppc_grid_pre_M2_fix
+```
+
+Reads cal target YAMLs from both `calibration_targets/<scen>/` and
+`calibration_targets/mechanistic/<scen>/`, and matches on filename,
+`target_id`, `calibration_target_id`, and `observable.name` (handles the
+citation-suffix YAMLs where the filename strips the suffix). Use before
+opening PRs that touch priors or cal targets to give reviewers a
+single-glance view of where the model fits and where it doesn't.
+
+**Companion summary view: `scripts/plot_audit_metrics.py`** — emits the
+`obs_z vs post_med_z` tracking scatter (did SBI pull toward obs?) and a
+`shift_sigma` forest plot from `predictive_summary.csv` +
+`posterior_predictive_coverage.csv`. Avoids the NaN-gating-noisy
+`misspec_verdicts.csv` per-target metrics (pred_log_span, max_abs_elasticity)
+which are only defined for the 13 failing targets and are computed on the
+NaN-survived subset.
+
+**Pre/post comparison: `scripts/plot_ppc_compare.py`** — explicit
+`--pre-run-dir` + `--post-run-dir`, plots per-target PPC bands stacked
+(pre on top, post on bottom) with status-flip classification
+(flipped_in/stayed_in/stayed_out/flipped_out). Use after a structural fix
+to verify which targets moved and which regressed. **Requires explicit
+run dirs** — auto-discovery from cache mixes cross-scenario / cross-time
+parquets and silently produces misleading comparisons (PR #187 caught this
+bug twice).
+
+---
+
+## 6. Kick off an SBI verification run from the worktree
 
 After model/calibration edits, the standard 5k baseline prior-PC run.
 
@@ -520,7 +706,7 @@ movement to your specific edit.
 
 ---
 
-## 6. Null-shuffle + skip-sync diagnostics — separating real signal from prior-copula transfer
+## 7. Null-shuffle + skip-sync diagnostics — separating real signal from prior-copula transfer
 
 Sometimes the posterior of a parameter shifts or contracts when there's no
 mechanistic reason for it to. The 2026-05-01 GMCSF investigation tracked
@@ -595,7 +781,7 @@ cd "$WT"
 TS=$(date +%Y%m%d_%H%M%S)
 LABEL=<short-label>
 
-# Pair with the real run from §5 — same flags, just append --null-shuffle.
+# Pair with the real run from §6 — same flags, just append --null-shuffle.
 nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
   --scenarios baseline_no_treatment \
   --cpp-branch "$NAME" \
