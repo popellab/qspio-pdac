@@ -62,9 +62,5 @@ params:
   k_C_Tcell_eff: 7.12e-09  # cell-killing rate constant
   Ve_T: 0.55               # tumor compartment effective volume fraction (dimensionless)
 
-# Auxiliary parameter defaults (lognormal mu=0 medians = 1.0). Override
-# when an aux's prior median is known to be far from 1.
-aux:
-  f_serum_to_tumor_IL12: 1.0
-  f_serum_to_tumor_TGFb: 1.0
-  f_serum_to_tumor_ArgI: 1.0
+# No auxiliary parameters: the serum:tumor bridge and active-fraction
+# cytokine targets that carried them were retired in 2026-05.

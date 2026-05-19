@@ -53,7 +53,7 @@ source .venv/bin/activate  # Activate virtual environment
 - `parameters/` - PDAC-specific parameter files
 - `scenarios/` - Treatment scenario YAML configurations
 - `calibration_targets/` - Extracted calibration target YAMLs organized by scenario
-  - `baseline_no_treatment/` - Diagnosis-state TME targets (23 targets)
+  - `baseline_no_treatment/` - Diagnosis-state TME targets (27 targets)
   - `gvax_nivo_neoadjuvant/` - GVAX+nivo treatment response targets (10 targets)
   - `gvax_neoadjuvant/` - GVAX monotherapy targets (6 targets)
   - `clinical_progression/` - Clinical outcome targets (1 target)

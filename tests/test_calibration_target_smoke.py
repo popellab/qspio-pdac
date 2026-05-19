@@ -65,13 +65,7 @@ OOM_TOLERANCE = 2.0
 # Each entry is (path-fragment, reason). The smoke xfails these so the
 # rest of the suite stays green; revisit when the underlying misspec is
 # resolved or the fixture aux value is tightened to biology.
-KNOWN_NON_UNIT_BUG_GAPS = {
-    "il12_concentration_tumor_PDAC_deriv001": (
-        "Model overproduces tumor IL-12 vs serum target (log ratio ~+2.1 with "
-        "f_serum_to_tumor_IL12=1.0 fixture default). Real misspec signal already "
-        "tracked in the misspec audit, not a units error."
-    ),
-}
+KNOWN_NON_UNIT_BUG_GAPS: dict = {}
 
 
 def _iter_target_yamls():
