@@ -61,6 +61,7 @@ DEFAULT_RUN = ROOT / "figures" / "sbi_stage2_current"
 # Diagnosis labels and the action each one implies.
 DIAGNOSIS_ACTIONS = {
     "MECHANISM_MISSING": "Fix forward model — target unreachable under prior.",
+    "TARGET_CONFLICT": "Framework reaches target individually (posterior reach ≥10%); resolve target conflict (LOO drop, partner extraction) — do NOT change model structure.",
     "TOPOLOGY_CONFLICT": "Fix model coupling — paired targets jointly unreachable.",
     "DEGENERACY": "Extract a discriminating submodel target to break the ridge.",
     "PRIOR_TIGHT": "Widen prior or question the submodel target on the named driver.",
@@ -68,6 +69,17 @@ DIAGNOSIS_ACTIONS = {
     "NPE_UNDER_TRAINED": "More sims / NPE capacity / sequential rounds.",
     "OK_INSIDE_CI": "No action.",
 }
+
+# Reach-rate thresholds (audit upgrade #3 from qsp-inference#40).
+# Joint reachability is the per-sample fraction of draws whose simulated
+# observable falls inside the target's empirical CI95. It is a finer
+# signal than the median-inside-CI flag used by compute_reachability:
+# the median can be outside CI even when a substantial fraction of
+# samples reach the target. When that's the case, the misspec is a
+# target conflict (joint inference fights between competing targets),
+# NOT a structural model ceiling.
+REACH_RATE_FRAMEWORK_REACHES = 0.10  # posterior reach above this -> TARGET_CONFLICT, not MECHANISM_MISSING
+REACH_RATE_STRUCTURAL = 0.05         # both prior + posterior reach below this -> genuine structural unreachability
 
 
 # ---------------------------------------------------------------------------
@@ -88,6 +100,11 @@ class RunArtifacts:
     observable_names: list[str]
     param_names: list[str]
     run_config: dict
+    # Joint reachability (per-target fraction of joint sim draws whose
+    # observable lands inside the target's empirical CI95). Indexed by
+    # observable; columns prior_reach_rate, posterior_reach_rate. Empty
+    # frame when the diagnostic CSVs are missing.
+    joint_reach: pd.DataFrame
 
 
 def _load_torch(path: Path) -> np.ndarray:
@@ -117,6 +134,29 @@ def load_run(run_dir: Path) -> RunArtifacts:
         param_names = json.load(f)
     run_config_path = run_dir / "run_config.json"
     run_config = json.loads(run_config_path.read_text()) if run_config_path.exists() else {}
+
+    # Joint reachability — per-target fraction of joint sim draws whose
+    # observable lands inside the empirical CI95. Both files emitted by
+    # sbi_runner._joint_reachability_check. Absent for older runs.
+    def _load_reach(label: str) -> pd.Series | None:
+        p = run_dir / "diagnostics" / f"{label}_joint_reachability.csv"
+        if not p.is_file():
+            return None
+        df_r = pd.read_csv(p)
+        if "observable" not in df_r.columns or "reach_rate" not in df_r.columns:
+            return None
+        return df_r.set_index("observable")["reach_rate"].rename(f"{label}_reach_rate")
+
+    prior_reach = _load_reach("prior")
+    post_reach = _load_reach("posterior")
+    if prior_reach is not None or post_reach is not None:
+        cols = [s for s in (prior_reach, post_reach) if s is not None]
+        joint_reach = pd.concat(cols, axis=1).reset_index()
+    else:
+        joint_reach = pd.DataFrame(
+            columns=["observable", "prior_reach_rate", "posterior_reach_rate"]
+        )
+
     return RunArtifacts(
         run_dir=run_dir,
         predictive=predictive,
@@ -130,6 +170,7 @@ def load_run(run_dir: Path) -> RunArtifacts:
         observable_names=observable_names,
         param_names=param_names,
         run_config=run_config,
+        joint_reach=joint_reach,
     )
 
 
@@ -161,7 +202,7 @@ def compute_reachability(run: RunArtifacts) -> pd.DataFrame:
         _log_margin(o, lo, hi)
         for o, lo, hi in zip(df["obs_raw"], df["post_q05_raw"], df["post_q95_raw"])
     ]
-    return df[
+    out = df[
         [
             "observable",
             "obs_raw",
@@ -173,7 +214,23 @@ def compute_reachability(run: RunArtifacts) -> pd.DataFrame:
             "post_log_margin",
             "shift_sigma",
         ]
-    ]
+    ].copy()
+    # Attach per-target joint reach rates (fraction of joint sim draws
+    # whose observable lands inside the target's empirical CI95) from
+    # the diagnostic CSVs. Columns default to NaN when the diagnostic
+    # files are absent (older runs) — downstream logic falls back to
+    # the median-inside-CI flag in that case.
+    jr = run.joint_reach
+    if not jr.empty:
+        out = out.merge(
+            jr[["observable", *[c for c in ("prior_reach_rate", "posterior_reach_rate") if c in jr.columns]]],
+            on="observable",
+            how="left",
+        )
+    else:
+        out["prior_reach_rate"] = np.nan
+        out["posterior_reach_rate"] = np.nan
+    return out
 
 
 def compute_rail_pinning(
@@ -461,18 +518,46 @@ def diagnose(
         target_unreachable = bool(v["target_unreachable"]) if v is not None and "target_unreachable" in v.index else False
         gap_log = float(v["gap_log"]) if v is not None and "gap_log" in v.index else np.nan
 
+        # Joint reach (per-target fraction of joint sim draws inside CI95).
+        # Distinguishes "framework cannot reach target" (structural ceiling)
+        # from "framework reaches target but median is outside CI because of
+        # joint inference tension with competing targets" (target conflict).
+        prior_reach_rate = float(rch["prior_reach_rate"]) if "prior_reach_rate" in rch.index else np.nan
+        post_reach_rate = float(rch["posterior_reach_rate"]) if "posterior_reach_rate" in rch.index else np.nan
+
         diagnosis = None
         note = ""
         joint_partner = ""
         joint_frac = np.nan
 
+        # Audit upgrade #3 (qsp-inference#40): framework-reaches-target
+        # override. When a non-trivial fraction of joint posterior draws
+        # actually land inside the target's CI95, the misspec is a joint
+        # inference tension — not a structural ceiling. Skips the
+        # MECHANISM_MISSING / conflict branches below in that case. The
+        # 10% threshold was set in #40 from the #192 cd8_fc case (56% post
+        # reach masked by median-outside-CI flag).
+        if np.isfinite(post_reach_rate) and post_reach_rate >= REACH_RATE_FRAMEWORK_REACHES:
+            diagnosis = "TARGET_CONFLICT"
+            delta = (post_reach_rate - prior_reach_rate) if np.isfinite(prior_reach_rate) else np.nan
+            note = (
+                f"framework reaches target (posterior_reach={post_reach_rate:.1%}"
+                + (f", prior_reach={prior_reach_rate:.1%}, delta={delta:+.1%}" if np.isfinite(prior_reach_rate) else "")
+                + "); misspec is target conflict not structural ceiling"
+            )
+
         # Single-target unreachability dominates: if THIS target is unreachable
         # under the prior on its own, the diagnosis is mechanism/prior, not a
         # conflict — any joint-reach=0% with another outside-CI partner is a
         # co-occurrence of independent failures, not coupling.
-        if not prior_ok:
+        elif not prior_ok:
             diagnosis = "MECHANISM_MISSING"
             note = "target outside prior 90% predictive CI"
+            if np.isfinite(prior_reach_rate) and np.isfinite(post_reach_rate):
+                note += (
+                    f" (prior_reach={prior_reach_rate:.1%},"
+                    f" posterior_reach={post_reach_rate:.1%}; both <{REACH_RATE_FRAMEWORK_REACHES:.0%})"
+                )
         # Posterior-predictive gap is too large for partner-tightening to close:
         # even if there's a conflict pair, a discriminating submodel target
         # won't shift the modal posterior far enough. The jacobian step
