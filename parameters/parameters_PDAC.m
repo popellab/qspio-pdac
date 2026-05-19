@@ -2156,10 +2156,38 @@ params.phi_col_50_Kmax.Units = 'dimensionless';
 params.phi_col_50_Kmax.Notes = 'phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014).';
 
 % Stromal support of carrying capacity
-params.k_stroma_support.Value = 1.05;
+% k_stroma_support now acts as a global multiplier on the subtype-weighted CAF
+% contribution: C_max = V_T.K + k_stroma_support * (k_stroma_myCAF*myCAF +
+% k_stroma_iCAF*iCAF + k_stroma_apCAF*apCAF) * ECM_factor. Hwang 2008 / Xu 2010
+% submodel targets constrain the aggregate. Default lowered 1.05 → 1.0 so
+% subtype weights carry the magnitude; baseline preserved by k_stroma_myCAF=1.4.
+params.k_stroma_support.Value = 1.0;
 params.k_stroma_support.Units = 'dimensionless';
-params.k_stroma_support.Notes = 'Stromal contribution to cancer carrying capacity. Joint submodel posterior median 1.05 (sigma 0.70) from Xu 2010 + Hwang 2008 (orthotopic dose-response). Hwang 1:5 vs 1:1 tumor mass scaling supports a small per-CAF contribution to cancer C_max.';
+params.k_stroma_support.Notes = 'Aggregate stromal contribution scale (global multiplier on subtype-weighted CAF sum in C_max). Constrained by Xu 2010 + Hwang 2008 orthotopic dose-response submodel targets.';
 params.k_stroma_support.derivedFrom = {'Hwang 2008 DOI: 10.1158/0008-5472.CAN-07-5714', 'Rhim 2014 PMID: 25171127', 'Ozdemir 2014 PMID: 25417103'};
+
+% Subtype-specific carrying-capacity contribution per CAF.
+% Ratios myCAF : iCAF : apCAF = 1.0 : 0.2 : 0.05 reflect structural vs
+% inflammatory vs antigen-presenting function. myCAFs build the desmoplastic
+% architecture (αSMA+, FAP+, collagen producers — Elyada 2019, Öhlund 2017);
+% iCAFs are inflammatory secretors (IL-6, CCL5) with minimal structural role;
+% apCAFs are rare MHC-II+ immunomodulatory cells (Huang 2022 Cancer Cell).
+% Defaults calibrated so 1.0 * (1.4*myCAF + 0.28*iCAF + 0.07*apCAF) at
+% submodel-median diagnosis ≈ old 1.05 * aPSC_total (preserves evolve_to_diagnosis).
+params.k_stroma_myCAF.Value = 1.4;
+params.k_stroma_myCAF.Units = 'dimensionless';
+params.k_stroma_myCAF.Notes = 'Per-myCAF contribution to cancer C_max. myCAFs build PDAC desmoplasia (collagen/CXCL12/VEGF) — dominant structural CAF subtype (Elyada 2019; Dominguez 2020).';
+params.k_stroma_myCAF.derivedFrom = {};
+
+params.k_stroma_iCAF.Value = 0.28;
+params.k_stroma_iCAF.Units = 'dimensionless';
+params.k_stroma_iCAF.Notes = 'Per-iCAF contribution to cancer C_max. iCAFs are inflammatory secretors (IL-6/CCL5), low αSMA, located distally from tumor — minimal structural carrying-capacity role (Elyada 2019, Öhlund 2017).';
+params.k_stroma_iCAF.derivedFrom = {};
+
+params.k_stroma_apCAF.Value = 0.07;
+params.k_stroma_apCAF.Units = 'dimensionless';
+params.k_stroma_apCAF.Notes = 'Per-apCAF contribution to cancer C_max. apCAFs are rare (<5% of CAFs) MHC-II+ tolerogenic antigen-presenters — predominantly immunomodulatory (induce Treg expansion in antigen-specific manner), not structural (Elyada 2019, Huang 2022 Cancer Cell).';
+params.k_stroma_apCAF.derivedFrom = {};
 
 % Stiffness-dependent CAF niche capacity
 params.K_stiff_niche.Value = 1e5;

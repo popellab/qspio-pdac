@@ -247,6 +247,12 @@ class RunConfig:
         # it usable until next regen.
         "APC0_cDC1_T": 5e4,
         "APC0_cDC2_T": 2e5,
+        # k_Th_act retired 2026-05-18 (Th_module.m refactored to mass-action
+        # k_T_activation_per_APC, parity with CD8). Classifier trained with
+        # k_Th_act as a feature; fill at legacy default (10.0) to keep it
+        # usable until next regen. Structurally inert — parameter no longer
+        # exists in the model.
+        "k_Th_act": 10.0,
     })
 
     # --- PRCC tiers ---

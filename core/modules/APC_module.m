@@ -14,7 +14,8 @@
 % Hill function routing:
 %   H_mAPC     (CD8 priming)  -> uses V_LN.mcDC1
 %   H_APC_Treg (Treg priming) -> uses V_LN.mcDC2
-%   H_APC_Th   (Th priming)   -> uses V_LN.mcDC2
+%   (Th priming uses mass-action on V_LN.mcDC2 directly — see Th_module.m;
+%    the old H_APC_Th was retired in the Th mechanistic refactor.)
 %
 % Aggregate aliases (repeatedAssignment rules for backward compatibility):
 %   APC_total_T  = V_T.cDC1 + V_T.cDC2   (used by antigen_module)
@@ -196,7 +197,10 @@ reaction = addreaction(model,'V_LN.mcDC2 -> null');
 % H_APC_Treg (Treg priming): cDC2 drives Treg activation via MHC-II
 % nCD4 = shared naive CD4+ pool; n_CD4_clones = self-antigen clone diversity
 addrule(model,'H_APC_Treg = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nCD4*n_CD4_clones+cell)','repeatedAssignment');
-% H_mAPC (CD8 priming): cDC1 drives CD8 activation via cross-presentation
+% H_mAPC (CD8 priming): cDC1 drives CD8 activation via cross-presentation.
+% NOTE: H_mAPC is *defined* here but no longer *consumed* — CD8 priming
+% (Teff_module.m:193) uses mass-action `k_T_activation_per_APC*V_LN.mcDC1`
+% directly. Kept for backward compatibility / diagnostic traces.
 addrule(model,'H_mAPC = n_sites_APC*V_LN.mcDC1/(n_sites_APC*V_LN.mcDC1+V_LN.nCD8*n_CD8_clones+cell)','repeatedAssignment');
-% H_APC_Th (Th priming): cDC2 drives Th activation via MHC-II
-addrule(model,'H_APC_Th = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nCD4*n_CD4_clones+cell)','repeatedAssignment');
+% H_APC_Th retired: Th priming now uses mass-action on V_LN.mcDC2 directly
+% (Th_module.m mechanistic refactor for parity with CD8 priming).

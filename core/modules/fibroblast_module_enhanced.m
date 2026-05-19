@@ -301,16 +301,38 @@ p = addparameter(model,'K_stiff_niche',params.K_stiff_niche.Value,...
 p.UserData.Source = params.K_stiff_niche.Notes;
 
 % Stromal support of carrying capacity
+% k_stroma_support: aggregate global multiplier (anchored by Hwang 2008 / Xu 2010
+%   submodel targets that constrain total per-CAF carrying-capacity contribution).
+% k_stroma_{myCAF,iCAF,apCAF}: subtype-specific weights. myCAFs are the structural
+%   /architectural CAF in PDAC (αSMA+, FAP+, collagen producers, peri-tumoral —
+%   Elyada 2019, Öhlund 2017 J Exp Med 214:579). iCAFs are inflammatory secretors
+%   (IL-6, CCL5) with minimal structural role; apCAFs are rare MHC-II+
+%   immunomodulatory cells (Huang 2022 Cancer Cell). Default ratios
+%   myCAF : iCAF : apCAF = 1.0 : 0.2 : 0.05 reflect the structural-vs-inflammatory
+%   distinction. LRRC15+ myCAFs specifically correlate with immunotherapy resistance
+%   across 6 cancer types (Dominguez 2020 Cancer Discov 10:232).
 k_stroma_support = addparameter(model,'k_stroma_support',params.k_stroma_support.Value,...
     'ValueUnits',params.k_stroma_support.Units,'ConstantValue',true,...
     'Notes',params.k_stroma_support.Notes);
 k_stroma_support.UserData.Source = params.k_stroma_support.Notes;
 k_stroma_support.UserData.derivedFrom = params.k_stroma_support.derivedFrom;
 
-% Restructure C_max: vasculature + stromal support, minus collagen barrier
-% CAFs provide nutrients/growth factors that partially compensate for poor vasculature
-% Collagen barrier is intentionally weak — stroma depletion worsens PDAC (Rhim 2014, Ozdemir 2014)
-cmaxRuleTxt = 'C_max = (V_T.K + k_stroma_support * aPSC_total) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
+p = addparameter(model,'k_stroma_myCAF',params.k_stroma_myCAF.Value,'ValueUnits',params.k_stroma_myCAF.Units,'Notes',params.k_stroma_myCAF.Notes);
+p.UserData.Source = params.k_stroma_myCAF.Notes;
+    p.UserData.derivedFrom = params.k_stroma_myCAF.derivedFrom;
+
+p = addparameter(model,'k_stroma_iCAF',params.k_stroma_iCAF.Value,'ValueUnits',params.k_stroma_iCAF.Units,'Notes',params.k_stroma_iCAF.Notes);
+p.UserData.Source = params.k_stroma_iCAF.Notes;
+    p.UserData.derivedFrom = params.k_stroma_iCAF.derivedFrom;
+
+p = addparameter(model,'k_stroma_apCAF',params.k_stroma_apCAF.Value,'ValueUnits',params.k_stroma_apCAF.Units,'Notes',params.k_stroma_apCAF.Notes);
+p.UserData.Source = params.k_stroma_apCAF.Notes;
+    p.UserData.derivedFrom = params.k_stroma_apCAF.derivedFrom;
+
+% Restructure C_max: vasculature + subtype-weighted stromal support, minus collagen barrier
+% myCAFs dominate the structural carrying capacity; iCAFs/apCAFs contribute little.
+% k_stroma_support is the aggregate scale (Hwang 2008 / Xu 2010 submodel anchors).
+cmaxRuleTxt = 'C_max = (V_T.K + k_stroma_support * (k_stroma_myCAF*V_T.myCAF + k_stroma_iCAF*V_T.iCAF + k_stroma_apCAF*V_T.apCAF)) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
 R = sbioselect(model,'Type','rule');
 didReplaceCmax = false;
 for k = 1:numel(R)
