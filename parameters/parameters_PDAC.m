@@ -270,10 +270,10 @@ params.v_T_motility.Units = 'micrometer/minute';
 params.v_T_motility.Notes = 'Baseline T cell motility speed in tumor tissue (from intravital microscopy)';
 params.v_T_motility.derivedFrom = 'Boissonnas et al. 2007 (PMID: 17220890) - range 5-15 μm/min';
 % Volume searched by one T cell per day
-params.v_T_search_volume.Value = 1e-6;  % Calibrated: 10× from baseline (1e-6)
+params.v_T_search_volume.Value = 1e-4;  % Halle 2016 output-anchored (Issue #192 Phase 2)
 params.v_T_search_volume.Units = 'millimeter^3/day';
-params.v_T_search_volume.Notes = 'Volume of tumor tissue searched by one T cell per day (derived from motility and persistence time). Calibrated for PDAC (10× increase for enhanced search efficiency - accounting for chemokine-guided migration)';
-params.v_T_search_volume.derivedFrom = 'Boissonnas et al. 2007 (PMID: 17220890) - T cell motility ~10 μm/min';
+params.v_T_search_volume.Notes = 'Volume of tumor tissue searched by one T cell per day. Output-anchored to Halle et al. 2016 in-vivo CTL kill rate of 2-16 cells/CTL/day at typical TIL densities. Previous value (1e-6) cited Boissonnas 2007 motility but the derivation was over-reaching: Boissonnas reports CTL velocity only (4-10 um/min intratumoral) and explicitly disclaims kill-rate measurement. Halle 2016 anchor implies ~5e-5 to 4e-4 mm^3/day; mid-range adopted. See Issue #192 for full audit.';
+params.v_T_search_volume.derivedFrom = 'Halle et al. 2016 (PMID: 26872694) - In vivo CTL kill capacity 2-16 cells/CTL/day (output-side anchor, not a direct measurement of v_T)';
 % Kill probability per contact
 params.p_T_kill_per_contact.Value = 0.45;  % Calibrated: 1.5× from baseline (0.3)
 params.p_T_kill_per_contact.Units = 'dimensionless';
