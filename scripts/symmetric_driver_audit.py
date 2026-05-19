@@ -177,7 +177,16 @@ def run_scenario_sweeps(
     if not drivers_union:
         return []
 
-    print(f"  [{scen_name}] {len(drivers_union)} unique drivers × {len(sweep_mults)} mults = {len(drivers_union)*len(sweep_mults)} sweep batches")
+    # Always include ×1 as a control: it runs the SAME N draws with no
+    # override, so the resulting per-target distribution is the small-sample
+    # baseline we should compare ×0.1 / ×10 against. Comparing to the
+    # full-posterior predictive median is wrong — it conflates the driver
+    # effect with the difference between an n_overlay-draw subset and the
+    # full cloud, which is exactly the noise that produced the false
+    # ASYMMETRIC_WRONG_WAY verdict on k_PSC_to_apCAF in initial smoke.
+    sweep_mults = sorted(set([float(m) for m in sweep_mults] + [1.0]))
+    print(f"  [{scen_name}] {len(drivers_union)} unique drivers × {len(sweep_mults)} mults "
+          f"(incl. ×1 control) = {len(drivers_union)*len(sweep_mults)} sweep batches")
     sim = build_simulator(scen_name, run_cfg, priors_csv, cache_dir)
 
     # Sample n_overlay draws (same draws across all sweep batches in this scenario)
@@ -249,43 +258,95 @@ def run_scenario_sweeps(
 
 def classify_driver(
     obs_results: pd.DataFrame,
-    baseline_median: float,
     z_sign: int,
     asymmetric_threshold: float = 0.2,
+    noise_margin: float = 0.15,
 ) -> tuple[str, str]:
     """Per (observable, driver) verdict.
 
-    obs_results has one row per sweep_mult with sweep_median column.
+    obs_results has one row per sweep_mult with target_median / p05 / p95.
+    The ×1 row IS the control baseline — comparing ×0.1 / ×10 to the
+    full-posterior predictive median conflates driver effect with the
+    small-sample variance of the n_overlay-draw subset.
+
     z_sign > 0  -> sim too HIGH, want decrease (delta_log < 0 is desired)
     z_sign < 0  -> sim too LOW, want increase (delta_log > 0 is desired)
+
+    A per-target noise floor is derived from the ×1 control's log p05/p95
+    spread (spread × noise_margin); sweep shifts below that floor are
+    discarded as small-sample variance.
     """
-    if not np.isfinite(baseline_median) or baseline_median <= 0:
-        return "INDETERMINATE", "baseline median non-positive"
-    log_base = np.log(baseline_median)
     desired = -z_sign  # +1 if want sim higher, -1 if want sim lower
     if desired == 0:
         return "INDETERMINATE", "z_residual=0"
+
+    # Identify the ×1 control row
+    ctrl_rows = obs_results[np.isclose(obs_results["sweep_mult"], 1.0)]
+    if len(ctrl_rows) != 1:
+        return "INDETERMINATE", "missing ×1 control row"
+    ctrl = ctrl_rows.iloc[0]
+    if not np.isfinite(ctrl["target_median"]) or ctrl["target_median"] <= 0:
+        return "INDETERMINATE", "×1 control median non-positive"
+    log_ctrl = np.log(float(ctrl["target_median"]))
+
+    # Noise floor: half the log p95-p05 span of the control, scaled by
+    # noise_margin. Falls back to absolute threshold floor when the
+    # control distribution is degenerate (p05 or p95 non-positive).
+    if (
+        np.isfinite(ctrl.get("target_p05", np.nan))
+        and np.isfinite(ctrl.get("target_p95", np.nan))
+        and ctrl["target_p05"] > 0
+        and ctrl["target_p95"] > 0
+    ):
+        ctrl_log_span = np.log(float(ctrl["target_p95"])) - np.log(float(ctrl["target_p05"]))
+        noise_floor = float(noise_margin) * ctrl_log_span
+    else:
+        noise_floor = 0.0
+
     deltas = []
     for _, r in obs_results.iterrows():
+        if np.isclose(r["sweep_mult"], 1.0):
+            continue
         m = r["target_median"]
         if not np.isfinite(m) or m <= 0:
             continue
-        d = np.log(m) - log_base
+        d = np.log(float(m)) - log_ctrl
         deltas.append((r["sweep_mult"], d))
     if not deltas:
-        return "INDETERMINATE", "no valid sweep medians"
-    moves_desired = [d for _, d in deltas if d * desired > 0]
-    moves_against = [d for _, d in deltas if d * desired < 0]
+        return "INDETERMINATE", "no non-control sweep medians"
+
+    significant = [(mult, d) for mult, d in deltas if abs(d) >= noise_floor]
+    if not significant:
+        return "SYMMETRIC", (
+            f"no sweep value moves target above noise floor "
+            f"(max |Δlog|={max(abs(d) for _,d in deltas):.2f}, floor={noise_floor:.2f}); "
+            "prior tuning will not close gap"
+        )
+
+    moves_desired = [d for _, d in significant if d * desired > 0]
+    moves_against = [d for _, d in significant if d * desired < 0]
     max_desired = max((abs(d) for d in moves_desired), default=0.0)
     max_against = max((abs(d) for d in moves_against), default=0.0)
+    thr = max(asymmetric_threshold, noise_floor)
 
-    if max_desired >= asymmetric_threshold and max_against < asymmetric_threshold:
-        return "ASYMMETRIC", f"max desired-direction log-shift={max_desired:.2f} ≥ {asymmetric_threshold}"
-    if max_against >= asymmetric_threshold and max_desired < asymmetric_threshold:
-        return "ASYMMETRIC_WRONG_WAY", f"sweep moves target the wrong way (max={max_against:.2f}); driver coupling has wrong sign"
-    if max_desired >= asymmetric_threshold and max_against >= asymmetric_threshold:
-        return "MIXED", f"non-monotone: desired-direction shift={max_desired:.2f}, against={max_against:.2f}"
-    return "SYMMETRIC", f"no sweep value moves target ≥ {asymmetric_threshold} log units; prior tuning will not close gap"
+    if max_desired >= thr and max_against < thr:
+        return "ASYMMETRIC", (
+            f"max desired-direction Δlog={max_desired:.2f} ≥ thr={thr:.2f} "
+            f"(noise floor={noise_floor:.2f})"
+        )
+    if max_against >= thr and max_desired < thr:
+        return "ASYMMETRIC_WRONG_WAY", (
+            f"sweep moves target the wrong way (max |Δlog|={max_against:.2f} vs thr={thr:.2f}); "
+            "driver coupling has wrong sign — top-driver attribution may be a Jacobian alias"
+        )
+    if max_desired >= thr and max_against >= thr:
+        return "MIXED", (
+            f"non-monotone: desired-direction Δlog={max_desired:.2f}, "
+            f"against={max_against:.2f} (thr={thr:.2f})"
+        )
+    return "SYMMETRIC", (
+        f"no sweep value moves target ≥ thr={thr:.2f}; prior tuning will not close gap"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -298,9 +359,12 @@ def main():
     ap.add_argument("--top-k", type=int, default=1,
                     help="Number of candidate drivers to probe per target (default: 1 = top_param only)")
     ap.add_argument("--n-overlay", type=int, default=10)
-    ap.add_argument("--sweep-multipliers", nargs="+", type=float, default=[0.1, 10.0])
+    ap.add_argument("--sweep-multipliers", nargs="+", type=float, default=[0.1, 10.0],
+                    help="Sweep multipliers (relative to posterior median). ×1 is always included as a control baseline.")
     ap.add_argument("--asymmetric-threshold", type=float, default=0.2,
-                    help="Min |delta log obs| in desired direction to count as asymmetric (default 0.2 ≈ ±22%%)")
+                    help="Min |delta log obs| in desired direction *relative to the ×1 control* to count as asymmetric (default 0.2 ≈ ±22%%)")
+    ap.add_argument("--noise-margin", type=float, default=0.15,
+                    help="Factor multiplied with the ×1 control's MAD to set a per-target minimum |delta| floor. Sweep shifts below the floor are treated as noise (default 0.15).")
     ap.add_argument("--scenarios", default=None,
                     help="Comma-separated scenario subset (default: all in run_config)")
     ap.add_argument("--max-targets", type=int, default=None,
@@ -404,20 +468,21 @@ def main():
     out_dir = args.run / "jacobian"
     raw_df.to_csv(out_dir / "symmetric_driver_audit.csv", index=False)
 
-    # Need baseline median per (observable) — read from predictive_summary
-    predictive = pd.read_csv(args.run / "predictive_summary.csv")
-    pred_idx = predictive.set_index("observable")["post_med_raw"]
-
     summary_rows = []
     for (obs, driver), g in raw_df.groupby(["observable", "driver"]):
-        baseline = float(pred_idx.get(obs, np.nan))
         z_sign = int(g["z_residual_sign"].iloc[0])
-        verdict, note = classify_driver(g, baseline, z_sign, args.asymmetric_threshold)
+        ctrl = g[np.isclose(g["sweep_mult"], 1.0)]
+        ctrl_median = float(ctrl["target_median"].iloc[0]) if len(ctrl) == 1 else np.nan
+        verdict, note = classify_driver(
+            g, z_sign,
+            asymmetric_threshold=args.asymmetric_threshold,
+            noise_margin=args.noise_margin,
+        )
         summary_rows.append({
             "observable": obs,
             "driver": driver,
             "z_sign": z_sign,
-            "baseline_post_median": baseline,
+            "ctrl_median": ctrl_median,
             "verdict": verdict,
             "note": note,
             "n_sweep_values": len(g),
