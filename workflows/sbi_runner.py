@@ -1416,6 +1416,11 @@ def run_inference(cfg: RunConfig) -> dict:
     torch.save(theta_train, artifacts_dir / 'theta_train.pt')
     torch.save(x_train, artifacts_dir / 'x_train.pt')
     np.save(artifacts_dir / 'obs_transformed.npy', obs_diag_transformed)
+    # target_df.csv carries the calibration-target medians + CI95 that the
+    # misspec audit script needs to compute target_log_scale, residuals, and
+    # reach metrics from artifacts (no longer derived inline in sbi_runner's
+    # section 7e — that block was extracted to scripts/misspec_audit.py).
+    target_df.to_csv(artifacts_dir / 'target_df.csv', index=False)
     with open(artifacts_dir / 'observable_names.json', 'w') as _f:
         json.dump(observable_names, _f)
     with open(artifacts_dir / 'param_names.json', 'w') as _f:
@@ -1541,6 +1546,18 @@ def run_inference(cfg: RunConfig) -> dict:
         prior_normal = prior_qsp
     prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
     print(f"  Prior: {prior_normal.event_shape[0]}D (log-Normal space)")
+
+    # Serialize the exact prior object so post-hoc tools that re-fit the NPE
+    # (scripts/loo_causal_conflict_audit.py) use the identical prior the
+    # original NPE saw — including composite-copula correlations that a
+    # moment-fit from theta_train would drop. torch.save handles the
+    # GaussianCopulaPrior / _JointBlockPrior object graph.
+    try:
+        torch.save(prior_normal, artifacts_dir / 'prior.pkl')
+        print(f"  Saved prior object to {artifacts_dir}/prior.pkl")
+    except Exception as _e:  # pragma: no cover - serialization is best-effort
+        print(f"  WARNING: could not serialize prior ({_e}); "
+              f"LOO audit will fall back to an empirical prior")
 
     density_estimator = posterior_nn(
         model='nsf',
@@ -2096,6 +2113,13 @@ def run_inference(cfg: RunConfig) -> dict:
         )
         print(f"  Valid posterior predictive sims: {valid_mask.sum()}/{N_POSTERIOR_SIMS}")
 
+        # Save raw posterior predictive as an artifact so scripts/misspec_audit.py
+        # can compute Jacobian + verdicts post-hoc without re-simulating. New
+        # contract: sbi_runner saves *inputs* (this matrix + posterior_samples
+        # + predictive_summary); audit logic lives in misspec_audit.py.
+        np.save(artifacts_dir / 'x_posterior_pred.npy', x_posterior_pred_clean)
+        np.save(artifacts_dir / 'valid_mask_posterior_pred.npy', valid_mask)
+
         # --- 7b. Per-observable coverage ---
         print("\n  Per-observable posterior predictive coverage:")
         coverage_df, fig_coverage = sbi_posterior_predictive_coverage(
@@ -2354,308 +2378,6 @@ def run_inference(cfg: RunConfig) -> dict:
             SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.csv', index=False
         )
 
-        # --- 7e. POSTERIOR JACOBIAN + MISSPECIFICATION ASSESSMENT ---
-        print("\n  " + "-" * 70)
-        print("  7e. POSTERIOR JACOBIAN + MISSPECIFICATION ASSESSMENT")
-        print("  " + "-" * 70)
-        print("  Estimating Jacobian d(log x)/d(log theta) from posterior samples...")
-
-        # Use posterior theta (log-space) and posterior predictive x, filtered to valid rows
-        theta_post_log = theta_posterior[valid_mask]  # (n_valid, num_params), already log-space
-        log_x_post = np.log(np.clip(x_posterior_pred_clean, 1e-30, None))
-
-        # Center for regression
-        log_theta_c = theta_post_log - theta_post_log.mean(axis=0)
-        log_x_c = log_x_post - log_x_post.mean(axis=0)
-
-        # OLS Jacobian: J = (X^T X)^{-1} X^T Y
-        XtX = log_theta_c.T @ log_theta_c
-        try:
-            XtX_inv = np.linalg.inv(XtX + 1e-8 * np.eye(XtX.shape[0]))
-            jacobian = (XtX_inv @ (log_theta_c.T @ log_x_c)).T  # (n_obs, n_params)
-        except np.linalg.LinAlgError:
-            print("  WARNING: Jacobian estimation failed (singular matrix). Skipping.")
-            jacobian = None
-
-        if jacobian is not None:
-            from matplotlib.colors import TwoSlopeNorm
-
-            jac_dir = SAVE_DIR / 'jacobian'
-            jac_dir.mkdir(parents=True, exist_ok=True)
-
-            jac_df = pd.DataFrame(jacobian, index=observable_names, columns=param_names)
-            jac_df.to_csv(jac_dir / 'jacobian.csv')
-
-            # Per-observable sensitivity summary
-            max_sens = np.max(np.abs(jacobian), axis=1)
-            sens_df = pd.DataFrame({
-                'observable': observable_names,
-                'max_abs_elasticity': max_sens,
-                'top_param': [
-                    param_names[np.argmax(np.abs(jacobian[i]))]
-                    for i in range(num_observables)
-                ],
-                'top_param_elasticity': [
-                    float(jacobian[i, np.argmax(np.abs(jacobian[i]))])
-                    for i in range(num_observables)
-                ],
-                'n_params_above_01': [
-                    int(np.sum(np.abs(jacobian[i]) > 0.1))
-                    for i in range(num_observables)
-                ],
-            }).sort_values('max_abs_elasticity', ascending=True)
-            sens_df.to_csv(jac_dir / 'sensitivity_summary.csv', index=False)
-
-            n_dead = int((max_sens < 0.05).sum())
-            if n_dead > 0:
-                print(f"  WARNING: {n_dead} targets insensitive to all params (max |elasticity| < 0.05)")
-            print(f"  Top 5 most sensitive observables:")
-            for _, row in sens_df.tail(5).iloc[::-1].iterrows():
-                print(f"    {row['observable']}: |elasticity|={row['max_abs_elasticity']:.2f} "
-                      f"(top: {row['top_param']})")
-
-            # SVD of CI-weighted Jacobian
-            target_log_scale = np.zeros(num_observables)
-            for i in range(num_observables):
-                lo = target_df['ci95_lower'].values[i]
-                hi = target_df['ci95_upper'].values[i]
-                if lo > 0 and hi > 0:
-                    target_log_scale[i] = (np.log(hi) - np.log(lo)) / (2 * 1.96)
-                else:
-                    target_log_scale[i] = 1.0
-
-            J_weighted = jacobian / target_log_scale[:, np.newaxis]
-            U, S, Vt = np.linalg.svd(J_weighted, full_matrices=False)
-            n_eff_jac = float(np.sum(S) ** 2 / np.sum(S ** 2))
-
-            print(f"\n  Jacobian SVD: effective rank = {n_eff_jac:.1f}/{min(num_params, num_observables)}")
-            print(f"  Top 5 singular values: {', '.join(f'{s:.2f}' for s in S[:5])}")
-
-            svd_df = pd.DataFrame({
-                'index': range(len(S)),
-                'singular_value': S,
-                'cumulative_variance_frac': np.cumsum(S ** 2) / np.sum(S ** 2),
-            })
-            svd_df.to_csv(jac_dir / 'svd_spectrum.csv', index=False)
-
-            # Sloppy params
-            sloppy_threshold = S[0] * 0.01
-            n_sloppy = int(np.sum(S < sloppy_threshold))
-            if n_sloppy > 0:
-                sloppy_directions = Vt[-n_sloppy:]
-                sloppy_loading = np.sum(sloppy_directions ** 2, axis=0)
-                sloppy_df = pd.DataFrame({
-                    'parameter': param_names,
-                    'sloppy_loading': sloppy_loading,
-                }).sort_values('sloppy_loading', ascending=False)
-                sloppy_df.to_csv(jac_dir / 'sloppy_params.csv', index=False)
-                print(f"  {n_sloppy}/{num_params} sloppy directions (SV < {sloppy_threshold:.3g})")
-                print(f"  Top 3 sloppy params: {', '.join(sloppy_df.head(3)['parameter'])}")
-
-            # --- Residual-direction-aware misspecification verdict ---
-            # Compute per-observable residuals: posterior median vs target
-            target_medians = target_df['median'].values
-            post_medians = np.median(x_posterior_pred_clean, axis=0)
-            residuals = np.zeros(num_observables)
-            for i in range(num_observables):
-                s, t = post_medians[i], target_medians[i]
-                if s > 0 and t > 0:
-                    residuals[i] = (np.log(s) - np.log(t)) / target_log_scale[i]
-
-            # Desired correction direction per target (sign-flip Jacobian row by residual)
-            desired_direction = np.zeros_like(jacobian)
-            for i in range(num_observables):
-                if residuals[i] > 0:  # sim > target, want decrease
-                    desired_direction[i] = -jacobian[i]
-                else:  # sim < target, want increase
-                    desired_direction[i] = jacobian[i]
-
-            dd_norms = np.linalg.norm(desired_direction, axis=1, keepdims=True)
-            dd_norms = np.clip(dd_norms, 1e-10, None)
-            desired_normed = desired_direction / dd_norms
-
-            # Coupling matrix from desired correction directions
-            coupling_matrix = desired_normed @ desired_normed.T
-
-            # Identify targets outside posterior predictive 90% CI
-            outside_ci_mask = ~coverage_df.set_index('observable').loc[observable_names, 'in_90ci'].values
-            outside_idx = np.where(outside_ci_mask)[0]
-
-            # Check conflicts among outside-CI targets
-            conflict_pairs = []
-            if len(outside_idx) >= 2:
-                for ii, i in enumerate(outside_idx):
-                    for jj in range(ii + 1, len(outside_idx)):
-                        j = outside_idx[jj]
-                        cos_sim = float(desired_normed[i] @ desired_normed[j])
-                        if cos_sim < -0.3:
-                            conflict_pairs.append({
-                                'target_a': observable_names[i],
-                                'target_b': observable_names[j],
-                                'cosine_similarity': cos_sim,
-                                'z_a': float(residuals[i]),
-                                'z_b': float(residuals[j]),
-                            })
-
-            if conflict_pairs:
-                cp_df = pd.DataFrame(conflict_pairs).sort_values('cosine_similarity')
-                cp_df.to_csv(jac_dir / 'target_conflicts.csv', index=False)
-
-            if len(outside_idx) >= 1:
-                outside_ci_names = {observable_names[i] for i in outside_idx}
-                print(f"\n  MISSPECIFICATION ASSESSMENT (posterior-based):")
-                print(f"  {len(outside_idx)} targets outside 90% posterior predictive CI: "
-                      f"{', '.join(outside_ci_names)}")
-
-                if conflict_pairs:
-                    print(f"\n  {len(conflict_pairs)} conflicting target pairs:")
-                    for _, row in cp_df.head(5).iterrows():
-                        print(f"    {row['target_a']} vs {row['target_b']}: "
-                              f"cos={row['cosine_similarity']:.2f}")
-
-                # Per-observable predictive span (posterior-predictive reachability check).
-                # Detects the "MARGINAL with named driver but unreachable" failure mode:
-                # elasticity attribution can name a top driver even when the parameter has
-                # near-zero absolute leverage — in that case the target sits outside the
-                # 90% posterior-predictive interval and no posterior-supported θ can hit
-                # it without an extreme tail draw. Flag this as STRUCTURAL (not driver-fixable).
-                obs_pp = x_posterior_pred_clean  # (n_valid, n_obs), positive
-                obs_pp_log = np.log(np.clip(obs_pp, 1e-30, None))
-                pred_log_q05 = np.percentile(obs_pp_log, 5, axis=0)
-                pred_log_q95 = np.percentile(obs_pp_log, 95, axis=0)
-                target_log_med = np.log(np.clip(target_medians, 1e-30, None))
-                # Gap (log) and predictive 90% span (log)
-                gap_log = np.abs(target_log_med - np.log(np.clip(post_medians, 1e-30, None)))
-                span_log = pred_log_q95 - pred_log_q05
-                # Leverage = how much of the gap can the posterior 90% predictive span cover?
-                # <1 means even the bulk of the posterior can't reach the target.
-                leverage_ratio = np.where(gap_log > 1e-9, span_log / gap_log, np.inf)
-                target_unreachable = (
-                    (target_log_med < pred_log_q05) | (target_log_med > pred_log_q95)
-                )
-
-                misspec_verdicts = []
-                for i in outside_idx:
-                    obs_name = observable_names[i]
-                    reasons = []
-
-                    # Check if dead (insensitive — relative-elasticity floor)
-                    if max_sens[i] < 0.05:
-                        reasons.append(
-                            f"insensitive (max |elasticity|={max_sens[i]:.4f})"
-                        )
-
-                    # Posterior-predictive reachability: target outside the span of
-                    # obs values across posterior samples means no posterior-supported θ
-                    # can hit it. The named "top driver" attribution is then an artifact
-                    # of relative-elasticity ranking under low absolute leverage.
-                    if target_unreachable[i]:
-                        reasons.append(
-                            f"target unreachable in posterior predictive "
-                            f"(span={span_log[i]:.2f}, gap={gap_log[i]:.2f}, "
-                            f"leverage={leverage_ratio[i]:.2f}; structural fix required)"
-                        )
-
-                    # Check if in conflict with another outside-CI target
-                    for pair in conflict_pairs:
-                        other = None
-                        if pair['target_a'] == obs_name:
-                            other = pair['target_b']
-                        elif pair['target_b'] == obs_name:
-                            other = pair['target_a']
-                        if other:
-                            reasons.append(
-                                f"conflicts with {other} (cos={pair['cosine_similarity']:.2f})"
-                            )
-
-                    p_val = float(
-                        coverage_df.set_index('observable').loc[obs_name, 'p_value']
-                    )
-
-                    if reasons:
-                        verdict = 'LIKELY MISSPECIFIED'
-                        reason_str = '; '.join(reasons)
-                    else:
-                        top_p = param_names[np.argmax(np.abs(jacobian[i]))]
-                        verdict = 'MARGINAL — sensitive, no conflicts'
-                        reason_str = (
-                            f'sensitive to params (top: {top_p}, leverage={leverage_ratio[i]:.2f}), '
-                            'no competing targets outside CI'
-                        )
-
-                    misspec_verdicts.append({
-                        'observable': obs_name,
-                        'verdict': verdict,
-                        'reasons': reason_str,
-                        'p_value': p_val,
-                        'z_residual': float(residuals[i]),
-                        'max_abs_elasticity': float(max_sens[i]),
-                        'top_param': param_names[np.argmax(np.abs(jacobian[i]))],
-                        'pred_log_span': float(span_log[i]),
-                        'gap_log': float(gap_log[i]),
-                        'leverage_ratio': float(leverage_ratio[i]),
-                        'target_unreachable': bool(target_unreachable[i]),
-                    })
-                    print(f"    {obs_name}: {verdict} (p={p_val:.4f}, z={residuals[i]:+.2f})")
-                    print(f"      {reason_str}")
-
-                misspec_df = pd.DataFrame(misspec_verdicts)
-                misspec_df.to_csv(jac_dir / 'misspec_verdicts.csv', index=False)
-            else:
-                print("\n  All targets within 90% posterior predictive CI — no misspecification flags.")
-
-            # --- Figures ---
-            # Jacobian heatmap
-            fig_jac, ax_jac = plt.subplots(
-                figsize=(max(10, num_params * 0.4), max(6, num_observables * 0.35))
-            )
-            vmax = np.percentile(np.abs(jacobian), 95)
-            if vmax < 1e-10:
-                vmax = 1.0
-            jac_norm = TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
-            im = ax_jac.imshow(jacobian, aspect='auto', cmap='RdBu_r', norm=jac_norm)
-            ax_jac.set_xticks(range(num_params))
-            ax_jac.set_xticklabels(param_names, rotation=90, fontsize=6)
-            ax_jac.set_yticks(range(num_observables))
-            ax_jac.set_yticklabels(observable_names, fontsize=7)
-            ax_jac.set_title('Posterior Jacobian: d(log observable) / d(log parameter)')
-            fig_jac.colorbar(im, ax=ax_jac, shrink=0.8, label='Elasticity')
-            fig_jac.tight_layout()
-            fig_jac.savefig(SAVE_DIR / 'jacobian_heatmap.png', dpi=150, bbox_inches='tight')
-            plt.close(fig_jac)
-
-            # SVD spectrum
-            fig_svd, ax_svd = plt.subplots(figsize=(8, 4))
-            ax_svd.semilogy(range(len(S)), S, 'o-', markersize=4)
-            ax_svd.axhline(sloppy_threshold, color='red', linestyle='--', alpha=0.5,
-                           label=f'1% of max ({sloppy_threshold:.2g})')
-            ax_svd.set_xlabel('Singular value index')
-            ax_svd.set_ylabel('Singular value')
-            ax_svd.set_title(f'Posterior Jacobian SVD (eff. rank = {n_eff_jac:.1f})')
-            ax_svd.legend()
-            fig_svd.tight_layout()
-            fig_svd.savefig(SAVE_DIR / 'svd_spectrum.png', dpi=150, bbox_inches='tight')
-            plt.close(fig_svd)
-
-            # Target coupling heatmap (desired correction directions)
-            fig_coup, ax_coup = plt.subplots(
-                figsize=(max(8, num_observables * 0.4), max(8, num_observables * 0.4))
-            )
-            coup_norm = TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1)
-            im2 = ax_coup.imshow(coupling_matrix, aspect='auto', cmap='RdBu_r',
-                                 norm=coup_norm)
-            ax_coup.set_xticks(range(num_observables))
-            ax_coup.set_xticklabels(observable_names, rotation=90, fontsize=7)
-            ax_coup.set_yticks(range(num_observables))
-            ax_coup.set_yticklabels(observable_names, fontsize=7)
-            ax_coup.set_title('Target coupling (desired correction cosine similarity)')
-            fig_coup.colorbar(im2, ax=ax_coup, shrink=0.8, label='Cosine similarity')
-            fig_coup.tight_layout()
-            fig_coup.savefig(SAVE_DIR / 'target_coupling_heatmap.png', dpi=150,
-                             bbox_inches='tight')
-            plt.close(fig_coup)
-
-            print(f"\n  Saved: jacobian_heatmap.png, svd_spectrum.png, target_coupling_heatmap.png")
 
         # --- 7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT ---
         # Only when SAVE_EVOLVE_TRAJECTORIES — the per-sim binaries the
