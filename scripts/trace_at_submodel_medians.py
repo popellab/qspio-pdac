@@ -1,5 +1,11 @@
 """Run a qsp_sim trace at submodel posterior medians.
 
+DEPRECATED as the first-look trace entry once a joint NPE has been fit
+— single-point traces hide multimodality and disagree with the joint
+posterior median. Prefer ``scripts/trace_at_posterior_overlay.py`` for
+post-stage-2 debugging (qsp-inference#40 item 4). This script remains
+useful for submodel-only debugging (no joint posterior yet).
+
 Wraps the canonical XML-overlay snippet from the iterative debugging
 runbook (notes/workflows/iterative_model_debugging.md §3) so you don't
 hand-write it every session. The output XML and CSV land in a
