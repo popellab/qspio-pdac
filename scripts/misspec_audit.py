@@ -115,23 +115,425 @@ def _load_torch(path: Path) -> np.ndarray:
     return np.asarray(t)
 
 
+# ---------------------------------------------------------------------------
+# Audit compute (extracted from workflows/sbi_runner.py section 7e)
+# ---------------------------------------------------------------------------
+
+def _compute_jacobian(theta_post_log: np.ndarray, x_pred: np.ndarray) -> np.ndarray | None:
+    """OLS Jacobian J[i,j] = d log x_i / d log θ_j on posterior samples.
+    Returns None if XtX is singular (caller must handle)."""
+    log_x_post = np.log(np.clip(x_pred, 1e-30, None))
+    log_theta_c = theta_post_log - theta_post_log.mean(axis=0)
+    log_x_c = log_x_post - log_x_post.mean(axis=0)
+    XtX = log_theta_c.T @ log_theta_c
+    try:
+        XtX_inv = np.linalg.inv(XtX + 1e-8 * np.eye(XtX.shape[0]))
+    except np.linalg.LinAlgError:
+        return None
+    return (XtX_inv @ (log_theta_c.T @ log_x_c)).T  # (n_obs, n_params)
+
+
+def _compute_sensitivity_summary(
+    jacobian: np.ndarray, observable_names: list[str], param_names: list[str]
+) -> tuple[pd.DataFrame, np.ndarray]:
+    """Per-observable max |elasticity|, top driver, count of params above 0.1."""
+    max_sens = np.max(np.abs(jacobian), axis=1)
+    n_obs = len(observable_names)
+    sens_df = pd.DataFrame({
+        "observable": observable_names,
+        "max_abs_elasticity": max_sens,
+        "top_param": [param_names[np.argmax(np.abs(jacobian[i]))] for i in range(n_obs)],
+        "top_param_elasticity": [
+            float(jacobian[i, np.argmax(np.abs(jacobian[i]))]) for i in range(n_obs)
+        ],
+        "n_params_above_01": [int(np.sum(np.abs(jacobian[i]) > 0.1)) for i in range(n_obs)],
+    }).sort_values("max_abs_elasticity", ascending=True)
+    return sens_df, max_sens
+
+
+def _compute_svd(
+    jacobian: np.ndarray, target_log_scale: np.ndarray, param_names: list[str]
+) -> dict:
+    """SVD of the CI-weighted Jacobian. Returns S, Vt, sloppy_df, svd_df,
+    sloppy_threshold, n_eff."""
+    n_obs, n_params = jacobian.shape
+    J_w = jacobian / target_log_scale[:, np.newaxis]
+    U, S, Vt = np.linalg.svd(J_w, full_matrices=False)
+    n_eff = float(np.sum(S) ** 2 / np.sum(S ** 2)) if np.sum(S ** 2) > 0 else 0.0
+    svd_df = pd.DataFrame({
+        "index": range(len(S)),
+        "singular_value": S,
+        "cumulative_variance_frac": np.cumsum(S ** 2) / np.sum(S ** 2),
+    })
+    sloppy_threshold = float(S[0] * 0.01) if len(S) else 0.0
+    n_sloppy = int(np.sum(S < sloppy_threshold))
+    if n_sloppy > 0:
+        sloppy_directions = Vt[-n_sloppy:]
+        sloppy_loading = np.sum(sloppy_directions ** 2, axis=0)
+        sloppy_df = pd.DataFrame({
+            "parameter": param_names,
+            "sloppy_loading": sloppy_loading,
+        }).sort_values("sloppy_loading", ascending=False)
+    else:
+        sloppy_df = pd.DataFrame(columns=["parameter", "sloppy_loading"])
+    return {
+        "S": S,
+        "Vt": Vt,
+        "n_eff": n_eff,
+        "sloppy_threshold": sloppy_threshold,
+        "n_sloppy": n_sloppy,
+        "svd_df": svd_df,
+        "sloppy_df": sloppy_df,
+    }
+
+
+def _compute_conflict_pairs(
+    jacobian: np.ndarray,
+    residuals: np.ndarray,
+    outside_idx: np.ndarray,
+    observable_names: list[str],
+    cos_threshold: float = -0.3,
+) -> tuple[pd.DataFrame, np.ndarray]:
+    """Cosine-conflict detection on residual-aware Jacobian rows. Returns
+    (conflict_pairs_df, desired_normed) — desired_normed is the row-normalized
+    correction direction matrix (used for the coupling heatmap)."""
+    desired = np.zeros_like(jacobian)
+    for i in range(len(residuals)):
+        desired[i] = -jacobian[i] if residuals[i] > 0 else jacobian[i]
+    dd_norms = np.clip(np.linalg.norm(desired, axis=1, keepdims=True), 1e-10, None)
+    desired_normed = desired / dd_norms
+
+    pairs = []
+    if len(outside_idx) >= 2:
+        for ii, i in enumerate(outside_idx):
+            for jj in range(ii + 1, len(outside_idx)):
+                j = outside_idx[jj]
+                cos_sim = float(desired_normed[i] @ desired_normed[j])
+                if cos_sim < cos_threshold:
+                    pairs.append({
+                        "target_a": observable_names[i],
+                        "target_b": observable_names[j],
+                        "cosine_similarity": cos_sim,
+                        "z_a": float(residuals[i]),
+                        "z_b": float(residuals[j]),
+                    })
+    cp_df = pd.DataFrame(pairs).sort_values("cosine_similarity") if pairs else pd.DataFrame(
+        columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
+    )
+    return cp_df, desired_normed
+
+
+def _compute_misspec_verdicts(
+    jacobian: np.ndarray,
+    x_pred: np.ndarray,
+    target_medians: np.ndarray,
+    target_log_scale: np.ndarray,
+    residuals: np.ndarray,
+    outside_idx: np.ndarray,
+    max_sens: np.ndarray,
+    conflict_pairs_df: pd.DataFrame,
+    coverage_df: pd.DataFrame,
+    observable_names: list[str],
+    param_names: list[str],
+) -> pd.DataFrame:
+    """Build the per-target misspec verdict table (LIKELY MISSPECIFIED vs
+    MARGINAL) from the residual + reachability + conflict analysis."""
+    obs_pp_log = np.log(np.clip(x_pred, 1e-30, None))
+    pred_log_q05 = np.percentile(obs_pp_log, 5, axis=0)
+    pred_log_q95 = np.percentile(obs_pp_log, 95, axis=0)
+    post_medians = np.median(x_pred, axis=0)
+    target_log_med = np.log(np.clip(target_medians, 1e-30, None))
+    gap_log = np.abs(target_log_med - np.log(np.clip(post_medians, 1e-30, None)))
+    span_log = pred_log_q95 - pred_log_q05
+    with np.errstate(divide="ignore", invalid="ignore"):
+        leverage = np.where(gap_log > 1e-9, span_log / gap_log, np.inf)
+    target_unreachable = (target_log_med < pred_log_q05) | (target_log_med > pred_log_q95)
+
+    rows = []
+    pairs_by_name: dict[str, list[tuple[str, float]]] = {}
+    for _, p in conflict_pairs_df.iterrows():
+        pairs_by_name.setdefault(p["target_a"], []).append((p["target_b"], float(p["cosine_similarity"])))
+        pairs_by_name.setdefault(p["target_b"], []).append((p["target_a"], float(p["cosine_similarity"])))
+
+    cov_by = coverage_df.set_index("observable") if "observable" in coverage_df.columns else coverage_df
+
+    for i in outside_idx:
+        obs = observable_names[i]
+        reasons = []
+        if max_sens[i] < 0.05:
+            reasons.append(f"insensitive (max |elasticity|={max_sens[i]:.4f})")
+        if target_unreachable[i]:
+            reasons.append(
+                f"target unreachable in posterior predictive "
+                f"(span={span_log[i]:.2f}, gap={gap_log[i]:.2f}, "
+                f"leverage={leverage[i]:.2f}; structural fix required)"
+            )
+        for other, cos in pairs_by_name.get(obs, []):
+            reasons.append(f"conflicts with {other} (cos={cos:.2f})")
+
+        p_val = float(cov_by.loc[obs, "p_value"]) if obs in cov_by.index else np.nan
+        if reasons:
+            verdict = "LIKELY MISSPECIFIED"
+            reason_str = "; ".join(reasons)
+        else:
+            top_p = param_names[np.argmax(np.abs(jacobian[i]))]
+            verdict = "MARGINAL — sensitive, no conflicts"
+            reason_str = (
+                f"sensitive to params (top: {top_p}, leverage={leverage[i]:.2f}), "
+                "no competing targets outside CI"
+            )
+        rows.append({
+            "observable": obs,
+            "verdict": verdict,
+            "reasons": reason_str,
+            "p_value": p_val,
+            "z_residual": float(residuals[i]),
+            "max_abs_elasticity": float(max_sens[i]),
+            "top_param": param_names[np.argmax(np.abs(jacobian[i]))],
+            "pred_log_span": float(span_log[i]),
+            "gap_log": float(gap_log[i]),
+            "leverage_ratio": float(leverage[i]),
+            "target_unreachable": bool(target_unreachable[i]),
+        })
+    return pd.DataFrame(rows)
+
+
+def _save_audit_plots(
+    out_dir: Path,
+    jacobian: np.ndarray,
+    desired_normed: np.ndarray,
+    S: np.ndarray,
+    sloppy_threshold: float,
+    n_eff: float,
+    observable_names: list[str],
+    param_names: list[str],
+) -> None:
+    """Three matplotlib figures: Jacobian heatmap, SVD spectrum, target
+    coupling heatmap. Inlined here to keep this script self-contained."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import TwoSlopeNorm
+
+    n_obs, n_params = jacobian.shape
+    vmax = max(np.percentile(np.abs(jacobian), 95), 1e-10)
+    norm = TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
+    fig, ax = plt.subplots(figsize=(max(10, n_params * 0.4), max(6, n_obs * 0.35)))
+    im = ax.imshow(jacobian, aspect="auto", cmap="RdBu_r", norm=norm)
+    ax.set_xticks(range(n_params)); ax.set_xticklabels(param_names, rotation=90, fontsize=6)
+    ax.set_yticks(range(n_obs)); ax.set_yticklabels(observable_names, fontsize=7)
+    ax.set_title("Posterior Jacobian: d(log observable) / d(log parameter)")
+    fig.colorbar(im, ax=ax, shrink=0.8, label="Elasticity")
+    fig.tight_layout(); fig.savefig(out_dir / "jacobian_heatmap.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.semilogy(range(len(S)), S, "o-", markersize=4)
+    ax.axhline(sloppy_threshold, color="red", linestyle="--", alpha=0.5,
+               label=f"1% of max ({sloppy_threshold:.2g})")
+    ax.set_xlabel("Singular value index"); ax.set_ylabel("Singular value")
+    ax.set_title(f"Posterior Jacobian SVD (eff. rank = {n_eff:.1f})")
+    ax.legend(); fig.tight_layout()
+    fig.savefig(out_dir / "svd_spectrum.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+    coupling = desired_normed @ desired_normed.T
+    fig, ax = plt.subplots(figsize=(max(8, n_obs * 0.4), max(8, n_obs * 0.4)))
+    im = ax.imshow(coupling, aspect="auto", cmap="RdBu_r",
+                   norm=TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1))
+    ax.set_xticks(range(n_obs)); ax.set_xticklabels(observable_names, rotation=90, fontsize=7)
+    ax.set_yticks(range(n_obs)); ax.set_yticklabels(observable_names, fontsize=7)
+    ax.set_title("Target coupling (desired correction cosine similarity)")
+    fig.colorbar(im, ax=ax, shrink=0.8, label="Cosine similarity")
+    fig.tight_layout()
+    fig.savefig(out_dir / "target_coupling_heatmap.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
+def compute_audit_from_artifacts(
+    run_dir: Path,
+    posterior_samples: pd.DataFrame,
+    observable_names: list[str],
+    param_names: list[str],
+    *,
+    emit_plots: bool = True,
+) -> dict:
+    """Compute Jacobian + sensitivity + SVD + sloppy + conflict pairs +
+    misspec verdicts from x_posterior_pred.npy + target_df.csv artifacts.
+    Writes the per-output CSVs into <run_dir>/jacobian/ to preserve the
+    on-disk contract that downstream tools (symmetric_driver_audit etc.)
+    rely on. Emits the three legacy plots into <run_dir>/."""
+    art = run_dir / "artifacts"
+    x_pred_path = art / "x_posterior_pred.npy"
+    target_df_path = art / "target_df.csv"
+    if not x_pred_path.is_file() or not target_df_path.is_file():
+        raise FileNotFoundError(
+            "Audit compute requires artifacts/x_posterior_pred.npy and "
+            "artifacts/target_df.csv (sbi_runner v2 artifact contract). "
+            f"Missing in {art}."
+        )
+    x_pred = np.load(x_pred_path)
+    target_df = pd.read_csv(target_df_path)
+    if list(target_df["observable"]) != list(observable_names):
+        target_df = target_df.set_index("observable").loc[observable_names].reset_index()
+
+    theta_post = np.log(np.clip(
+        posterior_samples[param_names].to_numpy(dtype=float), 1e-30, None
+    ))
+    if theta_post.shape[0] != x_pred.shape[0]:
+        # x_pred was filtered to valid_mask rows; align posterior_samples to
+        # the same count by taking the first N rows (sbi_runner appends them
+        # in the same order). If a valid_mask is saved, prefer it.
+        vmp = art / "valid_mask_posterior_pred.npy"
+        if vmp.is_file():
+            mask = np.load(vmp).astype(bool)
+            theta_post = theta_post[mask]
+        else:
+            theta_post = theta_post[: x_pred.shape[0]]
+
+    jacobian = _compute_jacobian(theta_post, x_pred)
+    if jacobian is None:
+        raise RuntimeError("Jacobian estimation failed (singular XtX)")
+
+    out_dir = run_dir / "jacobian"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(jacobian, index=observable_names, columns=param_names).to_csv(
+        out_dir / "jacobian.csv"
+    )
+
+    sens_df, max_sens = _compute_sensitivity_summary(jacobian, observable_names, param_names)
+    sens_df.to_csv(out_dir / "sensitivity_summary.csv", index=False)
+
+    target_medians = target_df["median"].to_numpy(dtype=float)
+    ci_lo = target_df["ci95_lower"].to_numpy(dtype=float)
+    ci_hi = target_df["ci95_upper"].to_numpy(dtype=float)
+    target_log_scale = np.where(
+        (ci_lo > 0) & (ci_hi > 0),
+        (np.log(ci_hi) - np.log(ci_lo)) / (2 * 1.96),
+        1.0,
+    )
+
+    svd_out = _compute_svd(jacobian, target_log_scale, param_names)
+    svd_out["svd_df"].to_csv(out_dir / "svd_spectrum.csv", index=False)
+    if not svd_out["sloppy_df"].empty:
+        svd_out["sloppy_df"].to_csv(out_dir / "sloppy_params.csv", index=False)
+
+    # Residuals (z-score scaled by per-target CI95 log-span)
+    post_medians = np.median(x_pred, axis=0)
+    residuals = np.zeros(len(observable_names))
+    for i in range(len(observable_names)):
+        s, t = post_medians[i], target_medians[i]
+        if s > 0 and t > 0:
+            residuals[i] = (np.log(s) - np.log(t)) / target_log_scale[i]
+
+    # Coverage (which targets are outside 90% predictive CI?). The original
+    # 7e block used coverage_df from sbi_runner; reconstruct it from x_pred.
+    obs_q05 = np.percentile(x_pred, 5, axis=0)
+    obs_q95 = np.percentile(x_pred, 95, axis=0)
+    in_90ci = (target_medians >= obs_q05) & (target_medians <= obs_q95)
+    # p-value: fraction of posterior predictive sims more extreme than the
+    # observed value (two-sided). Same formula sbi_runner used internally
+    # (sbi_posterior_predictive_coverage). For the verdict we only need the
+    # in_90ci mask + a p_value column.
+    obs_log = np.log(np.clip(x_pred, 1e-30, None))
+    t_log = np.log(np.clip(target_medians, 1e-30, None))
+    obs_log_med = np.log(np.clip(post_medians, 1e-30, None))
+    diff = obs_log - obs_log_med[np.newaxis, :]
+    t_diff = t_log - obs_log_med
+    p_values = np.minimum(
+        np.mean(diff >= t_diff[np.newaxis, :], axis=0),
+        np.mean(diff <= t_diff[np.newaxis, :], axis=0),
+    ) * 2
+    coverage_df = pd.DataFrame({
+        "observable": observable_names,
+        "in_90ci": in_90ci,
+        "p_value": p_values,
+    })
+    outside_idx = np.where(~in_90ci)[0]
+
+    cp_df, desired_normed = _compute_conflict_pairs(
+        jacobian, residuals, outside_idx, observable_names
+    )
+    if not cp_df.empty:
+        cp_df.to_csv(out_dir / "target_conflicts.csv", index=False)
+
+    verdicts = _compute_misspec_verdicts(
+        jacobian, x_pred, target_medians, target_log_scale, residuals,
+        outside_idx, max_sens, cp_df, coverage_df,
+        observable_names, param_names,
+    )
+    if not verdicts.empty:
+        verdicts.to_csv(out_dir / "misspec_verdicts.csv", index=False)
+
+    if emit_plots:
+        _save_audit_plots(
+            out_dir.parent, jacobian, desired_normed,
+            svd_out["S"], svd_out["sloppy_threshold"], svd_out["n_eff"],
+            observable_names, param_names,
+        )
+
+    return {
+        "jacobian": pd.DataFrame(jacobian, index=observable_names, columns=param_names),
+        "verdicts": verdicts,
+        "conflicts": cp_df,
+    }
+
+
 def load_run(run_dir: Path) -> RunArtifacts:
     run_dir = run_dir.resolve()
     predictive = pd.read_csv(run_dir / "predictive_summary.csv")
-    verdicts = pd.read_csv(run_dir / "jacobian" / "misspec_verdicts.csv")
-    conflicts_path = run_dir / "jacobian" / "target_conflicts.csv"
-    conflicts = pd.read_csv(conflicts_path) if conflicts_path.exists() else pd.DataFrame(
-        columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
-    )
-    jacobian = pd.read_csv(run_dir / "jacobian" / "jacobian.csv", index_col=0)
     posterior_samples = pd.read_csv(run_dir / "posterior_samples.csv")
+    with open(run_dir / "artifacts" / "observable_names.json") as f:
+        _obs_names = json.load(f)
+    with open(run_dir / "artifacts" / "param_names.json") as f:
+        _param_names = json.load(f)
+
+    # Compute Jacobian + verdicts + conflict pairs fresh from artifacts when
+    # the v2 artifact contract is met (sbi_runner saves x_posterior_pred.npy +
+    # target_df.csv since the section-7e extraction). Falls back to reading
+    # the legacy jacobian/ CSVs for older runs.
+    fresh_inputs = (
+        (run_dir / "artifacts" / "x_posterior_pred.npy").is_file()
+        and (run_dir / "artifacts" / "target_df.csv").is_file()
+    )
+    if fresh_inputs:
+        computed = compute_audit_from_artifacts(
+            run_dir, posterior_samples, _obs_names, _param_names, emit_plots=True
+        )
+        jacobian = computed["jacobian"]
+        verdicts = computed["verdicts"]
+        conflicts = computed["conflicts"]
+        if conflicts.empty:
+            conflicts = pd.DataFrame(
+                columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
+            )
+        if verdicts.empty:
+            verdicts = pd.DataFrame(
+                columns=["observable", "verdict", "reasons", "p_value", "z_residual",
+                         "max_abs_elasticity", "top_param", "pred_log_span", "gap_log",
+                         "leverage_ratio", "target_unreachable"]
+            )
+    else:
+        verdicts_path = run_dir / "jacobian" / "misspec_verdicts.csv"
+        conflicts_path = run_dir / "jacobian" / "target_conflicts.csv"
+        if not verdicts_path.is_file():
+            raise FileNotFoundError(
+                "Run is missing both v2 artifacts (artifacts/x_posterior_pred.npy "
+                "+ artifacts/target_df.csv) and the legacy jacobian/misspec_verdicts.csv. "
+                f"Cannot audit {run_dir}. Re-run sbi_runner to produce v2 artifacts."
+            )
+        print(f"  (legacy run: reading cached jacobian/*.csv; "
+              f"re-run sbi_runner to compute fresh from artifacts)")
+        verdicts = pd.read_csv(verdicts_path)
+        conflicts = pd.read_csv(conflicts_path) if conflicts_path.exists() else pd.DataFrame(
+            columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
+        )
+        jacobian = pd.read_csv(run_dir / "jacobian" / "jacobian.csv", index_col=0)
     theta_train = _load_torch(run_dir / "artifacts" / "theta_train.pt")
     x_train = _load_torch(run_dir / "artifacts" / "x_train.pt")
     obs_transformed = np.load(run_dir / "artifacts" / "obs_transformed.npy")
-    with open(run_dir / "artifacts" / "observable_names.json") as f:
-        observable_names = json.load(f)
-    with open(run_dir / "artifacts" / "param_names.json") as f:
-        param_names = json.load(f)
+    observable_names = _obs_names
+    param_names = _param_names
     run_config_path = run_dir / "run_config.json"
     run_config = json.loads(run_config_path.read_text()) if run_config_path.exists() else {}
 
