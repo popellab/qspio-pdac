@@ -87,6 +87,30 @@ def _empirical_prior_from_theta_train(theta_train, sbi_param_names: list[str]):
     return prior, list(sbi_param_names)
 
 
+def _load_prior(run_dir: Path, theta_train, sbi_param_names: list[str]):
+    """Return (prior, param_names, source). Prefers the exact serialized
+    prior object (artifacts/prior.pkl, written by sbi_runner) so the LOO
+    retrain uses the identical prior the original NPE saw — composite-copula
+    correlations included. Falls back to an independent-Gaussian moment fit
+    from theta_train for runs that predate prior.pkl."""
+    import torch
+
+    pkl = run_dir / "artifacts" / "prior.pkl"
+    if pkl.is_file():
+        try:
+            prior = torch.load(pkl, map_location="cpu", weights_only=False)
+            n_dim = int(prior.event_shape[0])
+            if n_dim != len(sbi_param_names):
+                print(f"  WARNING: prior.pkl is {n_dim}D but SBI used "
+                      f"{len(sbi_param_names)} params; falling back to empirical prior")
+            else:
+                return prior, list(sbi_param_names), "serialized (prior.pkl)"
+        except Exception as e:  # pragma: no cover - best-effort load
+            print(f"  WARNING: failed to load prior.pkl ({e}); using empirical prior")
+    prior, names = _empirical_prior_from_theta_train(theta_train, sbi_param_names)
+    return prior, names, "empirical (theta_train moment fit — approximate)"
+
+
 def _split_observable(obs_full: str) -> tuple[str, str]:
     if "/" not in obs_full:
         raise ValueError(f"observable {obs_full!r} missing scenario prefix")
@@ -311,8 +335,10 @@ def main():
     # sample noise + dimensionality). Avoids the snapshot-drift problem
     # where the live priors CSV has different params than the original SBI
     # was trained on.
-    prior, priors_param_names = _empirical_prior_from_theta_train(theta_train, sbi_param_names)
-    print(f"  prior: empirical Gaussian from theta_train moments ({len(priors_param_names)} dims)")
+    prior, priors_param_names, prior_source = _load_prior(
+        args.run, theta_train, sbi_param_names
+    )
+    print(f"  prior: {prior_source} ({len(priors_param_names)} dims)")
 
     # CppSimulator still needs a real priors CSV file. Use the live one if no
     # snapshot exists; alignment helper pads/drops to handle any drift.
