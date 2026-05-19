@@ -50,14 +50,25 @@ groups:
       serum levels are dominated by leak/clearance and are typically
       orders of magnitude below tumor levels. Split out from the
       generic serum_to_tumor group so the group prior can be centered
-      on a small ratio (~0.05) without distorting bridges for cytokines
+      on a small ratio (~0.01) without distorting bridges for cytokines
       with substantive systemic pools (TGFb1 platelet release, ArgI).
       Default single-member group (IL-12); add more locally-produced
       cytokine bridges here as they're added.
     base_prior:
       distribution: lognormal
-      mu: -3.0    # log-space — ratio centered on ~0.05 (serum ≪ tumor)
-      sigma: 2.0  # 95% CI roughly [9e-4, 2.7] in log-space
+      # Re-centered -3.0 → -4.6 (2026-05-19): the misspec audit had the
+      # serum IL-12 target (Dorman 2022, ~0.11 pg/mL) outside both the prior
+      # AND posterior predictive 90% CI — prior pp_q05 was 0.197 (entire
+      # prior above target) and posterior pp_q05 only reached 0.124. The old
+      # ~0.05 center implies serum is only ~1.3 orders below tumor, which
+      # contradicts this group's own "orders of magnitude below" premise and
+      # let the upper tail run to f≈2.7 (serum > tumor — impossible for a
+      # purely locally-produced cytokine). mu=-4.6 centers ~2 orders below
+      # (f≈0.01), caps the 95% upper at ~0.5 (<1, biologically correct), and
+      # brings the target into the prior body rather than its tail — the
+      # posterior then pulls down to the needed ~1e-3 without rail-pinning.
+      mu: -4.6    # log-space — ratio centered on ~0.01 (serum ≪ tumor)
+      sigma: 2.0  # 95% CI roughly [2e-4, 0.5] in log-space
     member_deviation_sigma: 0.0
 
   active_fraction:
