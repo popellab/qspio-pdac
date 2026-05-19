@@ -1547,6 +1547,18 @@ def run_inference(cfg: RunConfig) -> dict:
     prior_var = torch.var(prior_normal.sample((2000,)), dim=0).numpy()
     print(f"  Prior: {prior_normal.event_shape[0]}D (log-Normal space)")
 
+    # Serialize the exact prior object so post-hoc tools that re-fit the NPE
+    # (scripts/loo_causal_conflict_audit.py) use the identical prior the
+    # original NPE saw — including composite-copula correlations that a
+    # moment-fit from theta_train would drop. torch.save handles the
+    # GaussianCopulaPrior / _JointBlockPrior object graph.
+    try:
+        torch.save(prior_normal, artifacts_dir / 'prior.pkl')
+        print(f"  Saved prior object to {artifacts_dir}/prior.pkl")
+    except Exception as _e:  # pragma: no cover - serialization is best-effort
+        print(f"  WARNING: could not serialize prior ({_e}); "
+              f"LOO audit will fall back to an empirical prior")
+
     density_estimator = posterior_nn(
         model='nsf',
         hidden_features=NPE_HIDDEN_FEATURES,
