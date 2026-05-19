@@ -60,24 +60,31 @@ SPURIOUS_DELTA_MAX = 0.10
 CAUSAL_DELTA_MIN = 0.30
 
 
-def _load_csv_only_prior_log(csv_path: Path):
-    """Independent normals in log-space per priors_csv row. Mirrors
-    workflows/sbi_runner._load_csv_only_prior_log so the LOO retrain uses
-    the same prior shape as the original NPE."""
-    import csv as csv_mod
-    from qsp_inference.priors.copula_prior import GaussianCopulaPrior
-    from scipy import stats
+def _empirical_prior_from_theta_train(theta_train, sbi_param_names: list[str]):
+    """Build an independent-Gaussian prior in log-space from theta_train's
+    per-column moments. theta_train is the actual prior sample the SBI was
+    trained on (already log-space), so this is a faithful empirical estimate
+    of the original SBI prior with the right dimensionality and ordering —
+    avoiding the priors_csv-snapshot-drift problem on legacy runs.
 
-    rows = []
-    with open(csv_path, "r", encoding="utf-8") as f:
-        reader = csv_mod.DictReader(f)
-        for row in reader:
-            rows.append((row["name"], float(row["dist_param1"]), float(row["dist_param2"])))
-    param_names = [r[0] for r in rows]
-    marginals = [stats.norm(loc=mu, scale=sigma) for _, mu, sigma in rows]
-    R = np.eye(len(param_names))
-    prior = GaussianCopulaPrior(marginals=marginals, correlation=R, param_names=param_names)
-    return prior, param_names
+    Independent Gaussians (no copula) — sbi's accept/reject sampler only
+    needs ``log_prob`` and ``sample``; independence is fine for the LOO's
+    purpose (does dropping data B move A's PP median).
+    """
+    import torch
+
+    theta_np = theta_train.numpy() if hasattr(theta_train, "numpy") else np.asarray(theta_train)
+    mu = theta_np.mean(axis=0)
+    # Use unbiased std; clamp to a tiny floor to avoid degenerate dims.
+    sigma = np.clip(theta_np.std(axis=0, ddof=1), 1e-6, None)
+    base = torch.distributions.Normal(
+        loc=torch.tensor(mu, dtype=torch.float32),
+        scale=torch.tensor(sigma, dtype=torch.float32),
+    )
+    # Wrap to broadcast log_prob to a scalar per row (Independent reinterprets
+    # the last dim as event_dim → log_prob returns shape (N,) not (N, D)).
+    prior = torch.distributions.Independent(base, 1)
+    return prior, list(sbi_param_names)
 
 
 def _split_observable(obs_full: str) -> tuple[str, str]:
@@ -179,22 +186,39 @@ def retrain_npe_dropping_one(
 
 
 def _classify(delta_log: float, noise_floor: float) -> tuple[str, str]:
+    """Decision tree:
+
+      |Δlog| ≥ floor  and  |Δlog| ≥ 0.30  -> CAUSAL_COUPLING
+      |Δlog| ≥ floor  and  |Δlog| < 0.30  -> AMBIGUOUS
+      |Δlog| < floor  and  floor < 0.30   -> SPURIOUS   (trustworthy null)
+      |Δlog| < floor  and  floor ≥ 0.30   -> UNDERPOWERED (null but the
+                                            floor was too coarse to trust)
+    """
     a = abs(delta_log)
     spur_thr = max(SPURIOUS_DELTA_MAX, noise_floor)
-    if a < spur_thr:
-        return "SPURIOUS", (
-            f"|Δlog xA|={a:.3f} < thr={spur_thr:.3f} "
-            f"(noise floor={noise_floor:.3f}); dropping B left A's PP median "
-            f"unchanged — likely common-upstream-driver artifact"
-        )
-    if a < CAUSAL_DELTA_MIN:
+    cleared_floor = a >= spur_thr
+    if cleared_floor:
+        if a >= CAUSAL_DELTA_MIN:
+            return "CAUSAL_COUPLING", (
+                f"|Δlog xA|={a:.3f} ≥ floor={spur_thr:.3f} and ≥ {CAUSAL_DELTA_MIN}; "
+                "dropping B materially shifts A — genuine causal coupling"
+            )
         return "AMBIGUOUS", (
-            f"|Δlog xA|={a:.3f} ∈ [{spur_thr:.3f}, {CAUSAL_DELTA_MIN}); "
+            f"|Δlog xA|={a:.3f} cleared floor={spur_thr:.3f} but < {CAUSAL_DELTA_MIN}; "
             "modest shift — neither clearly spurious nor clearly causal"
         )
-    return "CAUSAL_COUPLING", (
-        f"|Δlog xA|={a:.3f} ≥ {CAUSAL_DELTA_MIN}; "
-        "dropping B materially shifts A — genuine causal coupling"
+    # Null-ish result (|Δlog| under the floor). Whether it is trustworthy
+    # depends on whether the floor was tight enough to have seen a real
+    # (≥ CAUSAL_DELTA_MIN) effect.
+    if noise_floor >= CAUSAL_DELTA_MIN:
+        return "UNDERPOWERED", (
+            f"|Δlog xA|={a:.3f} < floor={noise_floor:.3f}, and floor ≥ causal "
+            f"threshold {CAUSAL_DELTA_MIN} — a real coupling would have been "
+            f"swallowed too. Raise --n-overlay (floor ∝ 1/√N) to resolve this pair"
+        )
+    return "SPURIOUS", (
+        f"|Δlog xA|={a:.3f} < floor={spur_thr:.3f}; dropping B left A's PP "
+        f"median within sampling noise — likely common-upstream-driver artifact"
     )
 
 
@@ -237,8 +261,9 @@ def main():
                     help="NPE training epochs per LOO retrain (default 200)")
     ap.add_argument("--n-overlay", type=int, default=20,
                     help="Posterior draws per side (LOO and control) to simulate")
-    ap.add_argument("--noise-margin", type=float, default=0.5,
-                    help="Factor on the control's log p05–p95 span for noise floor (default 0.5)")
+    ap.add_argument("--noise-margin", type=float, default=2.0,
+                    help="Number of median-difference SEs for the SPURIOUS cutoff "
+                         "(noise floor = noise_margin · 0.539·span/√N; default 2.0 ≈ 95%%)")
     ap.add_argument("--directions", choices=["one", "both"], default="one",
                     help="'one' = drop B check A only; 'both' = also drop A check B")
     ap.add_argument("--priors-csv", type=Path, default=None,
@@ -282,15 +307,23 @@ def main():
     # Original posterior (used for variance-canceling control sims)
     posterior_samples = pd.read_csv(args.run / "posterior_samples.csv")
 
-    # Prior + priors CSV
+    # Empirical prior built from theta_train (matches SBI's prior up to
+    # sample noise + dimensionality). Avoids the snapshot-drift problem
+    # where the live priors CSV has different params than the original SBI
+    # was trained on.
+    prior, priors_param_names = _empirical_prior_from_theta_train(theta_train, sbi_param_names)
+    print(f"  prior: empirical Gaussian from theta_train moments ({len(priors_param_names)} dims)")
+
+    # CppSimulator still needs a real priors CSV file. Use the live one if no
+    # snapshot exists; alignment helper pads/drops to handle any drift.
     if args.priors_csv is not None:
         priors_csv = args.priors_csv
     else:
         snap = args.run / "delta_analysis" / "input" / "pdac_priors.csv"
         priors_csv = snap if snap.is_file() else REPO / "parameters" / "pdac_priors.csv"
-    print(f"  priors_csv: {priors_csv}")
-    prior, priors_param_names = _load_csv_only_prior_log(priors_csv)
+    print(f"  priors_csv (for simulator): {priors_csv}")
     priors_df = pd.read_csv(priors_csv)
+    sim_priors_param_names = priors_df["name"].tolist()
     prior_medians = priors_df.set_index("name")["median"]
 
     # run_cfg drives simulator setup
@@ -348,7 +381,7 @@ def main():
 
             # 2. Align thetas to priors_csv order (linear space)
             new_theta_lin = align_theta_to_priors(
-                new_theta_log, sbi_param_names, priors_param_names, prior_medians
+                new_theta_log, sbi_param_names, sim_priors_param_names, prior_medians
             )
 
             # 3. Build simulator (cache per scenario)
@@ -370,8 +403,8 @@ def main():
             # 5. Control sims from old posterior (same n_overlay draws)
             if check_scen not in ctrl_thetas_by_scen:
                 ctrl_df = posterior_samples.iloc[ctrl_idx]
-                ctrl_lin = np.empty((len(ctrl_df), len(priors_param_names)))
-                for j, name in enumerate(priors_param_names):
+                ctrl_lin = np.empty((len(ctrl_df), len(sim_priors_param_names)))
+                for j, name in enumerate(sim_priors_param_names):
                     if name in ctrl_df.columns:
                         ctrl_lin[:, j] = ctrl_df[name].to_numpy(dtype=float)
                     else:
@@ -392,10 +425,20 @@ def main():
             else:
                 delta_log = np.nan
 
+            # Noise floor = sampling noise of the median COMPARISON, not the
+            # intrinsic spread of the posterior predictive. The latter does
+            # not shrink with N; the former does. SE of a sample median ≈
+            # 1.253·σ/√N; σ ≈ log-span / 3.29 (p05–p95 = 3.29σ for normal);
+            # the difference of two independent medians multiplies by √2:
+            #   SE(Δlog) ≈ √2 · 1.253/3.29 · span/√N ≈ 0.539 · span/√N
+            # noise_margin is then the number of SEs for the SPURIOUS cutoff
+            # (default 2.0 ≈ 95%).
             if (np.isfinite(stats_ctrl["p05"]) and stats_ctrl["p05"] > 0
                     and np.isfinite(stats_ctrl["p95"]) and stats_ctrl["p95"] > 0):
                 ctrl_log_span = np.log(stats_ctrl["p95"]) - np.log(stats_ctrl["p05"])
-                noise_floor = args.noise_margin * ctrl_log_span
+                n_eff = max(min(stats_loo["n_valid"], stats_ctrl["n_valid"]), 1)
+                median_diff_se = 0.539 * ctrl_log_span / np.sqrt(n_eff)
+                noise_floor = args.noise_margin * median_diff_se
             else:
                 noise_floor = 0.0
 
