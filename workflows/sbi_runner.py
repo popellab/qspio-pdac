@@ -2534,44 +2534,10 @@ def run_inference(cfg: RunConfig) -> dict:
                     (target_log_med < pred_log_q05) | (target_log_med > pred_log_q95)
                 )
 
-                # --- Joint-reachability lookup (audit upgrade #3) ---
-                # Surface prior_reach / posterior_reach / reach_delta from the
-                # joint reachability CSVs so the verdict can distinguish
-                # "framework cannot produce target" (structural ceiling) from
-                # "framework reaches target but joint inference can't satisfy
-                # alongside its competitors" (target conflict). PP-median
-                # outside the 90% PP band can occur in either regime; the
-                # reach metric is what separates them.
-                reach_lookup = {}
-                diag_dir = SAVE_DIR / 'diagnostics'
-                for label in ('prior', 'posterior'):
-                    p = diag_dir / f'{label}_joint_reachability.csv'
-                    if p.is_file():
-                        df_r = pd.read_csv(p)
-                        if 'observable' in df_r.columns and 'reach_rate' in df_r.columns:
-                            reach_lookup[label] = dict(zip(
-                                df_r['observable'], df_r['reach_rate']
-                            ))
-
                 misspec_verdicts = []
                 for i in outside_idx:
                     obs_name = observable_names[i]
                     reasons = []
-
-                    prior_reach = reach_lookup.get('prior', {}).get(obs_name, np.nan)
-                    post_reach = reach_lookup.get('posterior', {}).get(obs_name, np.nan)
-                    reach_delta = (
-                        post_reach - prior_reach
-                        if np.isfinite(prior_reach) and np.isfinite(post_reach)
-                        else np.nan
-                    )
-                    has_reach = np.isfinite(prior_reach) and np.isfinite(post_reach)
-                    # Framework reaches target if a non-trivial fraction of
-                    # posterior draws falls inside the empirical CI.
-                    framework_reaches = has_reach and post_reach > 0.10
-                    structural_unreachable = (
-                        has_reach and post_reach < 0.05 and prior_reach < 0.05
-                    )
 
                     # Check if dead (insensitive — relative-elasticity floor)
                     if max_sens[i] < 0.05:
@@ -2584,33 +2550,10 @@ def run_inference(cfg: RunConfig) -> dict:
                     # can hit it. The named "top driver" attribution is then an artifact
                     # of relative-elasticity ranking under low absolute leverage.
                     if target_unreachable[i]:
-                        if framework_reaches:
-                            verdict_tail = (
-                                f"framework reaches target "
-                                f"(posterior_reach={post_reach:.1%}, "
-                                f"prior_reach={prior_reach:.1%}, "
-                                f"delta={reach_delta:+.1%}); "
-                                f"misspec is target conflict not structural ceiling"
-                            )
-                        elif structural_unreachable:
-                            verdict_tail = (
-                                f"structural unreachability "
-                                f"(prior_reach={prior_reach:.1%}, "
-                                f"posterior_reach={post_reach:.1%}; both <5%)"
-                            )
-                        elif has_reach and reach_delta < 0:
-                            verdict_tail = (
-                                f"inference fighting itself "
-                                f"(prior_reach={prior_reach:.1%} -> "
-                                f"posterior_reach={post_reach:.1%}, "
-                                f"delta={reach_delta:+.1%}); genuine joint conflict"
-                            )
-                        else:
-                            verdict_tail = "structural fix required"
                         reasons.append(
                             f"target unreachable in posterior predictive "
                             f"(span={span_log[i]:.2f}, gap={gap_log[i]:.2f}, "
-                            f"leverage={leverage_ratio[i]:.2f}; {verdict_tail})"
+                            f"leverage={leverage_ratio[i]:.2f}; structural fix required)"
                         )
 
                     # Check if in conflict with another outside-CI target
@@ -2652,9 +2595,6 @@ def run_inference(cfg: RunConfig) -> dict:
                         'gap_log': float(gap_log[i]),
                         'leverage_ratio': float(leverage_ratio[i]),
                         'target_unreachable': bool(target_unreachable[i]),
-                        'prior_reach': float(prior_reach) if np.isfinite(prior_reach) else np.nan,
-                        'posterior_reach': float(post_reach) if np.isfinite(post_reach) else np.nan,
-                        'reach_delta': float(reach_delta) if np.isfinite(reach_delta) else np.nan,
                     })
                     print(f"    {obs_name}: {verdict} (p={p_val:.4f}, z={residuals[i]:+.2f})")
                     print(f"      {reason_str}")
