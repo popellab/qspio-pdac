@@ -151,29 +151,50 @@ Per `feedback_trace_before_proposing_fix.md`: run a forward sim before proposing
 a parameter shift on analytical reasoning alone. The simplest path is to invoke
 the `qsp_sim` binary directly with hand-edited param XMLs — no Python wrapping.
 
-### Canonical entry: `scripts/trace_at_submodel_medians.py`
+### Canonical entry: `scripts/trace_at_posterior_overlay.py`
 
-Most traces start with "what does the model do at submodel posterior medians?"
-That overlay + run + summarize is a one-liner:
+Most traces start with "what does the model do at the joint posterior?" Per
+qsp-inference#40 item (4), single-point traces at submodel medians or even at
+the joint posterior median can mislead in stage-2 (joint NPE) regimes because:
+
+1. **Different point estimates disagree.** Submodel posterior median ≠ joint
+   posterior median; the cd8_fc / tumor_fold investigation in #192 saw both
+   give different tumor_fold values that drove different fix proposals.
+2. **Point estimates miss multimodality.** When a target is in conflict, the
+   posterior can be bimodal — a substantial fraction of draws produces
+   near-target values while the median sits in the dead zone. A single trace
+   at the median tells you nothing about that subpopulation.
+
+The canonical pattern is therefore a posterior **cloud** (~20 draws), with the
+sweep applied across each draw, so the observable distribution is what moves
+under the sweep (not a single point).
 
 ```bash
-# Baseline diagnosis snapshot, print macrophage module observables:
-.venv/bin/python scripts/trace_at_submodel_medians.py --module macrophage
+# Posterior cloud at the diagnosis snapshot, no sweep:
+.venv/bin/python scripts/trace_at_posterior_overlay.py \
+    --observables V_T.CD8 V_T.Treg V_T.Mac_M2 --n-overlay 20
 
-# Treatment scenario at 21d, custom output dir, cache state for sweeps:
-.venv/bin/python scripts/trace_at_submodel_medians.py \
-    --scenario gvax_nivo_neoadjuvant_zheng2022 --t-end-days 21 \
-    --module macrophage --dump-state /tmp/d21_state.qsth
-
-# Print specific species/Hill columns:
-.venv/bin/python scripts/trace_at_submodel_medians.py \
-    --print V_T.Mac_M1 V_T.Mac_M2 V_T.IFNg H_IL12
+# 1-knob sweep across the joint posterior (driver investigation):
+.venv/bin/python scripts/trace_at_posterior_overlay.py \
+    --scenario gvax_neoadjuvant_zheng2022 --t-end-days 21 \
+    --sweep-param k_cDC1_Ag_transfer --sweep-multipliers 0.1 1 10 100 \
+    --observables V_T.CD8 V_T.mcDC1 --n-overlay 30
 ```
 
-Implements the SBI-baseline overlay (submodel medians, not CSV defaults) per
-the §3 wisdom gotcha below. Output XML + CSV land in `/tmp/trace_<scenario>_<date>/`
-by default. Use this for the first look; drop to the hand-edited XML pattern
-(below) for parameter sweeps.
+Output is `raw_observables.csv` (one row per (sweep_value, draw)) and
+`sweep_summary.csv` (p05/median/p95 per sweep value per observable) under
+`/tmp/posterior_overlay_<scenario>_<ts>/`.
+
+### Legacy entry: `scripts/trace_at_submodel_medians.py`
+
+Still useful for **submodel-only debugging** (before a joint NPE has been
+fit — e.g. while iterating on a single submodel target). Once a stage-2
+posterior exists, prefer the overlay above — single-point traces become
+misleading. See the cd8_fc investigation in #192 for the failure mode.
+
+```bash
+.venv/bin/python scripts/trace_at_submodel_medians.py --module macrophage
+```
 
 ### When MECHANISM_MISSING flags a submodel-anchored driver: audit first
 
