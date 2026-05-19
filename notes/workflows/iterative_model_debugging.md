@@ -333,6 +333,51 @@ shows "k_X = 2.0 reaches the target" from the CSV-default baseline does
 *not* imply SBI can reach the target — other parameters at submodel medians
 may close the path that CSV defaults left open.
 
+### Diagnostic patterns — when a single-knob sweep returns flat
+
+If a knob sweep (e.g. `p_T_kill_per_contact` × 1, 10, 100, 1000, 10000) moves
+the **rate expression** linearly but leaves the **downstream observable**
+(C1, CD8 density, etc.) unchanged, the knob is not the binding constraint.
+Three common shapes for what *is*:
+
+1. **Compounding-gate trap.** The rate flows through several multiplicative
+   `(1−H_X)` or Michaelis-Menten gates; one of them is so close to zero that
+   any upstream scaling is swallowed. Factorize each gate's contribution at
+   the trace timepoint:
+
+   ```python
+   # at d=t snapshot, compute the unmasked rate and each gate's contribution
+   for gate in ['(1-H_pore_T)', '(1-H_PD1_C1)', '(1-H_TGFb_Teff)',
+                'CD8/(CD8+K_T_Treg*Treg+cell)']:
+       print(gate, '=', value, '→', 1/value, 'x suppression')
+   ```
+
+   The dominant gate (highest suppression factor) is the real binding
+   constraint. Issue #192 (2026-05-19 tumor_fold trace) is the canonical
+   example: `p_T_kill × 10000` had zero effect on tumor_fold because the
+   Treg gate `CD8/(CD8+K_T_Treg·Treg)` was suppressing 358× and the
+   knob never reached it.
+
+2. **Required-rate vs growth-rate gap.** Compute `ln(target_fold)/Δt` to
+   get the required effective rate; compare against the observed rate from
+   the trace. If the gap is >100×, structural reformulation is more likely
+   than parameter tuning. (A 10000× gap is almost never closable by prior
+   widening alone.)
+
+3. **Co-dependent capacity & growth.** Sweep on the carrying-capacity term
+   may *fail* `evolve_to_diagnosis` rather than move the observable. That's
+   informative: the model needs the term to reach the diagnosis state, so
+   the term cannot be downward-tuned. The fix has to be on the killing /
+   shrinkage side, not the capacity side. Caveat: this can also mean the
+   diagnosis-state baseline is over-anchored on a single mechanism — a
+   second look at vasculature / alternative growth-support terms is
+   sometimes warranted.
+
+When any of these show up, write the diagnosis as an Issue *before* the
+next parameter edit. Stacked traps are easy to mis-diagnose if you only
+look at the top knob in the rate expression — the bottom gate often
+dominates by orders of magnitude.
+
 ---
 
 ## 4. Refresh `submodel_priors.yaml`
