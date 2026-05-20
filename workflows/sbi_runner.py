@@ -509,6 +509,63 @@ def _check_submodel_priors_freshness(
         )
 
 
+def _fmt_dur(seconds: float) -> str:
+    """Human-readable wall-clock duration (e.g. '2m14s', '1h03m')."""
+    s = int(round(seconds))
+    h, rem = divmod(s, 3600)
+    m, sec = divmod(rem, 60)
+    if h:
+        return f"{h}h{m:02d}m{sec:02d}s"
+    if m:
+        return f"{m}m{sec:02d}s"
+    return f"{sec}s"
+
+
+class _PhaseTimer:
+    """Wall-clock timing for the numbered pipeline sections.
+
+    Call ``section(title)`` at each section boundary — it prints a banner
+    stamped with cumulative elapsed time and the duration of the section
+    that just ended. ``summary()`` closes the final section and prints a
+    breakdown table. Useful for seeing where post-HPC time actually goes
+    (NPE training vs prior-PC vs posterior-predictive sims vs save).
+    """
+
+    def __init__(self):
+        self.t0 = time.time()
+        self._cur = None          # (title, start_time) of the open section
+        self.records = []         # list of (title, duration_seconds)
+
+    def section(self, title: str) -> None:
+        now = time.time()
+        if self._cur is not None:
+            prev_title, prev_start = self._cur
+            self.records.append((prev_title, now - prev_start))
+        self._cur = (title, now)
+        elapsed = now - self.t0
+        prev = f" | previous section {_fmt_dur(self.records[-1][1])}" if self.records else ""
+        print("\n" + "=" * 80)
+        print(title)
+        print(f"[t+{_fmt_dur(elapsed)} wall{prev}]")
+        print("=" * 80, flush=True)
+
+    def summary(self) -> None:
+        now = time.time()
+        if self._cur is not None:
+            prev_title, prev_start = self._cur
+            self.records.append((prev_title, now - prev_start))
+            self._cur = None
+        total = sum(d for _, d in self.records) or 1.0
+        print("\n" + "=" * 80)
+        print("SECTION TIMING SUMMARY")
+        print("=" * 80)
+        for title, dur in self.records:
+            head = title.splitlines()[0]
+            print(f"  {_fmt_dur(dur):>10}  {100 * dur / total:5.1f}%  {head}")
+        print(f"  {_fmt_dur(total):>10}  100.0%  TOTAL")
+        print("=" * 80, flush=True)
+
+
 def run_inference(cfg: RunConfig) -> dict:
     """Run the full multi-scenario SBI pipeline for a single config.
 
@@ -593,11 +650,10 @@ def run_inference(cfg: RunConfig) -> dict:
         SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{tier_suffix}{null_suffix}')
     SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("=" * 80)
     tier_label = f"PRCC TIER {PRCC_TIER} ({TIER_CUTOFFS[PRCC_TIER]} PARAMS)" if PRCC_TIER is not None else "ALL PARAMETERS"
     scenario_label = ' + '.join(scenario_names)
-    print(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
-    print("=" * 80)
+    timer = _PhaseTimer()
+    timer.section(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
 
     # ============================================================================
     # 1b. LOAD PRIOR (composite from submodel YAML + CSV, OR CSV-only)
@@ -702,9 +758,7 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # 2. LOAD & PROCESS SIMULATIONS
     # ============================================================================
-    print("\n" + "=" * 80)
-    print("2. LOAD & PROCESS SIMULATIONS")
-    print("=" * 80)
+    timer.section("2. LOAD & PROCESS SIMULATIONS")
 
     # --- Load cached processed tensors if available ---
     _step2_cache_path = _processed_cache_path(cfg) if CACHE_PROCESSED_TENSORS else None
@@ -1439,6 +1493,7 @@ def run_inference(cfg: RunConfig) -> dict:
         print("\n" + "=" * 80)
         print("STAGE-ARTIFACTS-ONLY: exiting after step 2 (training + diagnostics skipped)")
         print("=" * 80)
+        timer.summary()
         return {
             'save_dir': str(SAVE_DIR),
             'artifacts_dir': str(artifacts_dir),
@@ -1452,9 +1507,7 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # 3. PRIOR PREDICTIVE CHECK (quick sanity gate)
     # ============================================================================
-    print("\n" + "=" * 80)
-    print("3. PRIOR PREDICTIVE CHECK")
-    print("=" * 80)
+    timer.section("3. PRIOR PREDICTIVE CHECK")
     print("  LOO decomposition of Mahalanobis D² — quick sanity check before training.")
     print("  (Jacobian + misspec assessment uses posterior samples in step 7e.)\n")
 
@@ -1522,9 +1575,7 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # 4. TRAIN NPE
     # ============================================================================
-    print("\n" + "=" * 80)
-    print("4. TRAIN NPE")
-    print("=" * 80)
+    timer.section("4. TRAIN NPE")
 
     if param_indices is not None:
         # When aux dims were appended, param_indices includes positions
@@ -1669,9 +1720,7 @@ def run_inference(cfg: RunConfig) -> dict:
     if SAMPLE_ON_DELTA:
         if PRETRAINED_DIR is None:
             raise ValueError("--sample-on-delta requires --pretrained-dir")
-        print("\n" + "=" * 80)
-        print("5 + 5b + 6.  EVALUATE NPE + POSTERIOR (offloaded to Delta GPU)")
-        print("=" * 80)
+        timer.section("5 + 5b + 6.  EVALUATE NPE + POSTERIOR (offloaded to Delta GPU)")
         import shutil
         output_dir = _analyze_on_delta(
             inputs={
@@ -1740,9 +1789,7 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  SBC miscalibrated: global={n_miscal_global}/{num_params}  local={n_miscal_local}/{num_params}")
         print(f"  Delta artifacts copied to {SAVE_DIR}/")
     elif not EVAL_NPE_THETA_SPACE:
-        print("\n" + "=" * 80)
-        print("5 + 5b. EVALUATE NPE (θ-SPACE) — SKIPPED (eval_npe_theta_space=False)")
-        print("=" * 80)
+        timer.section("5 + 5b. EVALUATE NPE (θ-SPACE) — SKIPPED (eval_npe_theta_space=False)")
         print("  Misspec audit only needs step 6 + 7 outputs. Pass --eval-npe-theta-space")
         print("  to restore recovery.png, sbc_ecdf_*.png, local_calibration.csv.")
         # Safe defaults so step 6 + 7 + save_diagnostics + run_metrics still work.
@@ -1768,9 +1815,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # ========================================================================
         # 6. POSTERIOR FROM OBSERVED DATA
         # ========================================================================
-        print("\n" + "=" * 80)
-        print("6. POSTERIOR FROM OBSERVED DATA")
-        print("=" * 80)
+        timer.section("6. POSTERIOR FROM OBSERVED DATA")
         print(f"  Sampling 2000 posterior draws conditioned on observed data...")
         torch.manual_seed(NPE_SEED)
         with torch.no_grad():
@@ -1784,9 +1829,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # ========================================================================
         # 5. EVALUATE NPE (θ-space)
         # ========================================================================
-        print("\n" + "=" * 80)
-        print("5. EVALUATE NPE (θ-SPACE)")
-        print("=" * 80)
+        timer.section("5. EVALUATE NPE (θ-SPACE)")
 
         n_test = x_test.shape[0]
         n_test_post_samples = 100
@@ -1946,9 +1989,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # ========================================================================
         # 6. POSTERIOR FROM OBSERVED DATA
         # ========================================================================
-        print("\n" + "=" * 80)
-        print("6. POSTERIOR FROM OBSERVED DATA")
-        print("=" * 80)
+        timer.section("6. POSTERIOR FROM OBSERVED DATA")
 
         print(f"  Sampling 2000 posterior draws conditioned on observed data...")
         torch.manual_seed(NPE_SEED)  # Fix seed so posterior samples are deterministic (enables cache hits)
@@ -1996,13 +2037,9 @@ def run_inference(cfg: RunConfig) -> dict:
     # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
     # ============================================================================
     if not RUN_POSTERIOR_PREDICTIVE:
-        print("\n" + "=" * 80)
-        print("7. POSTERIOR PREDICTIVE CHECK — SKIPPED (RUN_POSTERIOR_PREDICTIVE = False)")
-        print("=" * 80)
+        timer.section("7. POSTERIOR PREDICTIVE CHECK — SKIPPED (RUN_POSTERIOR_PREDICTIVE = False)")
     else:
-        print("\n" + "=" * 80)
-        print("7. POSTERIOR PREDICTIVE CHECK (ACTUAL SIMULATIONS)")
-        print("=" * 80)
+        timer.section("7. POSTERIOR PREDICTIVE CHECK (ACTUAL SIMULATIONS)")
 
         # --- 7a. Run posterior predictive simulations (per-scenario, joint NaN filter) ---
         print(f"\n  Subsampling {N_POSTERIOR_SIMS} posterior draws for simulation...")
@@ -2560,9 +2597,7 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # 8. SAVE
     # ============================================================================
-    print("\n" + "=" * 80)
-    print("8. SAVE RESULTS")
-    print("=" * 80)
+    timer.section("8. SAVE RESULTS")
 
     # Posterior samples
     posterior_df = pd.DataFrame(post_samples_dict)
@@ -2624,6 +2659,7 @@ def run_inference(cfg: RunConfig) -> dict:
     for key, path in written.items():
         print(f"    {key}")
 
+    timer.summary()
     print("\n" + "=" * 80)
     print("SBI WORKFLOW COMPLETE")
     print("=" * 80)
