@@ -181,9 +181,65 @@ under the sweep (not a single point).
     --observables V_T.CD8 V_T.mcDC1 --n-overlay 30
 ```
 
-Output is `raw_observables.csv` (one row per (sweep_value, draw)) and
-`sweep_summary.csv` (p05/median/p95 per sweep value per observable) under
-`/tmp/posterior_overlay_<scenario>_<ts>/`.
+Output is `raw_observables.csv` (one row per (sweep_param, sweep_value,
+draw)) and `sweep_summary.csv` (p05/median/p95 per sweep slice per
+observable) under `/tmp/posterior_overlay_<scenario>_<ts>/`.
+
+### Recipe: localizing a misspec culprit
+
+When a target is outside its posterior CI and you need to find *why*, this
+three-step sequence — all `trace_at_posterior_overlay.py` — nailed the
+2026-05-19 CD4 Th-collapse fast. It is built for bimodal / bifurcation
+misspecs, where a Jacobian or a point trace mislead.
+
+1. **Cloud trace the pathway.** Trace the cloud observing the *upstream
+   mechanistic pathway* — the species that feed the endpoint and the Hill
+   functions that gate it — not the misspec'd endpoint alone. Use a large
+   `--n-overlay` (60–100): you need enough draws in each mode of a bimodal
+   outcome.
+
+2. **Outcome split — localize WHERE it breaks.** `--split-by <endpoint>`
+   partitions the cloud into high/low groups and ranks every other
+   observable + param by log-space separation (`split_comparison.csv`).
+   The top *observables* are the proximate mechanism (Th-collapse: priming
+   substrates identical between survivors and collapsed, `V_T.TGFb` /
+   `H_TGFb_Th_exh` differ → in-tumor loss, not a priming problem). A *flat
+   param ranking* means a distributed multi-knob effect, not one bad knob.
+
+   ```bash
+   .venv/bin/python scripts/trace_at_posterior_overlay.py \
+       --observables <endpoint> <pathway-species...> \
+       --split-by <endpoint> --n-overlay 80
+   ```
+
+3. **Counterfactual sweep with a specificity control.** Sweep the
+   candidate driver(s) the split implicated, plus a sibling knob that
+   *shouldn't* matter — pass them all to `--sweep-param` (one table; ×1
+   baseline auto-added). Driver flips the distribution + control doesn't
+   ⇒ causal and specific.
+
+   ```bash
+   .venv/bin/python scripts/trace_at_posterior_overlay.py \
+       --observables <endpoint> \
+       --sweep-param <driver> <driver2> <control> \
+       --sweep-multipliers 0.1 10 --n-overlay 60
+   ```
+
+**Traps — do not skip:**
+- A single-knob sweep is *conservative*: it moves one knob and holds the
+  rest at the posterior cloud. A flat or insufficient sweep does NOT prove
+  the fix fails — a joint re-fit moves correlated knobs together (the Th
+  fix needed `k_TGFb_Th_exh` *and* `k_Th_pro_tumor`; neither alone at the
+  conservative value rescued it, the re-fit did). See
+  `feedback_fold_change_needs_asymmetric_driver`.
+- Never localize at the posterior *median* — for a bimodal posterior it
+  sits in the dead zone (the trap §3 opens with).
+- If the implicated driver is submodel-anchored, audit the submodel target
+  before any model-side work (`audit_submodel_target_context.py`) — the Th
+  fix was a Park-2016 PD-1-vs-exhaustion marker mismatch, not a model bug.
+
+The decisive verification stays a scoped SBI re-fit (baseline-only, fewer
+sims) — the recipe narrows the culprit, the re-fit confirms the fix.
 
 ### Legacy entry: `scripts/trace_at_submodel_medians.py`
 
