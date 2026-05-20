@@ -1470,6 +1470,11 @@ def run_inference(cfg: RunConfig) -> dict:
     torch.save(theta_train, artifacts_dir / 'theta_train.pt')
     torch.save(x_train, artifacts_dir / 'x_train.pt')
     np.save(artifacts_dir / 'obs_transformed.npy', obs_diag_transformed)
+    # Raw (untransformed) prior-predictive simulator outputs — needed by
+    # scripts/misspec_audit.py for the prior-predictive coverage check
+    # (raw-space histograms vs observed) now that that diagnostic moved
+    # out of section 3.
+    np.save(artifacts_dir / 'x_train_raw.npy', x_train_raw)
     # target_df.csv carries the calibration-target medians + CI95 that the
     # misspec audit script needs to compute target_log_scale, residuals, and
     # reach metrics from artifacts (no longer derived inline in sbi_runner's
@@ -1505,71 +1510,18 @@ def run_inference(cfg: RunConfig) -> dict:
         }
 
     # ============================================================================
-    # 3. PRIOR PREDICTIVE CHECK (quick sanity gate)
+    # 3. PRIOR JOINT REACHABILITY
     # ============================================================================
-    timer.section("3. PRIOR PREDICTIVE CHECK")
-    print("  LOO decomposition of Mahalanobis D² — quick sanity check before training.")
-    print("  (Jacobian + misspec assessment uses posterior samples in step 7e.)\n")
-
-    x_train_copula = x_train.numpy() if torch.is_tensor(x_train) else x_train
-
-    loo_prior_df, fig_loo_prior = sbi_loo_predictive_check(
-        x_train_copula, obs_diag_transformed, observable_names,
-    )
-    fig_loo_prior.savefig(SAVE_DIR / 'loo_prior_predictive.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_loo_prior)
-
-    k_eff_prior, _ = participation_ratio(x_train_copula)
-    d2_prior = loo_prior_df['d_full'].iloc[0]
-    chi2_p_prior = 1 - sp_stats.chi2.cdf(d2_prior, df=k_eff_prior)
-    d2_z_prior = (d2_prior - k_eff_prior) / np.sqrt(2 * k_eff_prior)
-
-    print(f"  D² = {d2_prior:.1f}, k_eff = {k_eff_prior:.1f}/{num_observables}, "
-          f"χ²(k_eff) p = {chi2_p_prior:.3f} ({d2_z_prior:+.1f}σ)")
-
-    print(f"\n  Top 5 structural misspecification drivers:")
-    for _, row in loo_prior_df.head(5).iterrows():
-        print(f"    {row['observable']}: influence = {row['influence']:.1f}")
-
-    # Per-observable prior predictive histograms (raw simulator outputs vs observed)
-    print("\n  Per-observable prior predictive coverage:")
-    prior_pred_df, fig_prior_pred = sbi_posterior_predictive_coverage(
-        x_train_raw, obs_diag_original, observable_names, log_scale=True
-    )
-    fig_prior_pred.suptitle('Prior predictive coverage', fontsize=14)
-    fig_prior_pred.savefig(SAVE_DIR / 'prior_predictive_coverage.png', dpi=150, bbox_inches='tight')
-    plt.close(fig_prior_pred)
-
-    n_prior_in_ci = int(prior_pred_df['in_90ci'].sum())
-    print(f"  {n_prior_in_ci}/{num_observables} observables within 90% prior predictive CI")
-    for _, row in prior_pred_df[~prior_pred_df['in_90ci']].iterrows():
-        print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
-              f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
-
+    # The slower prior-predictive diagnostics (LOO Mahalanobis D², per-observable
+    # coverage histograms, self-reference null) moved to scripts/misspec_audit.py
+    # — it recomputes them from the artifacts/ bundle, and the prior-vs-posterior
+    # D² comparison belongs next to the misspec verdicts. Only the fast
+    # joint-reachability check stays inline: it is sub-second and writes
+    # diagnostics/prior_joint_reachability.csv, which misspec_audit consumes.
+    timer.section("3. PRIOR JOINT REACHABILITY")
+    (SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
     _joint_reachability_check(
         x_train_raw, target_df, observable_names, SAVE_DIR, 'prior'
-    )
-
-    # Self-reference null for prior predictive D²
-    (SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
-    print("\n  Self-reference null (no distributional assumptions):")
-    sr_prior, fig_sr_prior = sbi_self_reference_null(
-        x_train_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
-    )
-    fig_sr_prior.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_prior.png',
-                         dpi=150, bbox_inches='tight')
-    plt.close(fig_sr_prior)
-    print(f"  D²_obs = {sr_prior['d2_obs']:.1f}, "
-          f"null median = {np.median(sr_prior['d2_null']):.1f}, "
-          f"empirical p = {sr_prior['p_value']:.3f}")
-    n_flagged = int((sr_prior['influence_p_values']['p_value'] < 0.05).sum())
-    if n_flagged > 0:
-        print(f"  {n_flagged} observables with influence exceeding null 95th pctl:")
-        for _, row in sr_prior['influence_p_values'].iterrows():
-            if row['p_value'] < 0.05:
-                print(f"    {row['observable']}: influence p = {row['p_value']:.3f}")
-    sr_prior['influence_null'].to_csv(
-        SAVE_DIR / 'diagnostics' / 'self_reference_null_prior.csv', index=False
     )
 
     # ============================================================================
@@ -2365,6 +2317,10 @@ def run_inference(cfg: RunConfig) -> dict:
         valid_copula = np.all(np.isfinite(x_pp_copula), axis=1)
         x_pp_copula = x_pp_copula[valid_copula]
         print(f"  Copula-transformed posterior predictive: {x_pp_copula.shape[0]} valid samples")
+        # z-space posterior predictive — lets scripts/misspec_audit.py compute
+        # posterior LOO D² in the same space as the prior (x_train.pt) for the
+        # prior-vs-posterior D² ratio.
+        np.save(artifacts_dir / 'x_posterior_pred_transformed.npy', x_pp_copula)
 
         loo_post_df, fig_loo_post = sbi_loo_predictive_check(
             x_pp_copula, obs_diag_transformed, observable_names,
@@ -2393,15 +2349,11 @@ def run_inference(cfg: RunConfig) -> dict:
               f"empirical p = {sr_post['p_value']:.3f}")
 
         # --- 7d. Summary table ---
+        # Posterior-only; the prior row + D²_post/D²_prior ratio moved to
+        # scripts/misspec_audit.py alongside the prior-predictive diagnostics.
         print(f"\n  {'Distribution':<35s} {'k_eff':>6s} {'D²':>7s} {'χ² p':>8s} {'emp. p':>8s}")
         print(f"  {'-'*35} {'-'*6} {'-'*7} {'-'*8} {'-'*8}")
-        print(f"  {'Prior predictive':<35s} {k_eff_prior:6.1f} {d2_prior:7.1f} {chi2_p_prior:8.3f} {sr_prior['p_value']:8.3f}")
         print(f"  {'Posterior predictive (actual sims)':<35s} {k_eff_post:6.1f} {d2_post:7.1f} {chi2_p_post:8.3f} {sr_post['p_value']:8.3f}")
-
-        # D² ratio: structural fraction of prior misfit
-        d2_ratio = d2_post / d2_prior if d2_prior > 0 else np.nan
-        print(f"  D²_post/D²_prior = {d2_ratio:.3f} "
-              f"({'mostly structural' if d2_ratio > 0.5 else 'mostly parametric'})")
 
         n_flagged_post = int((sr_post['influence_p_values']['p_value'] < 0.05).sum())
         if n_flagged_post > 0:
@@ -2616,7 +2568,6 @@ def run_inference(cfg: RunConfig) -> dict:
         z_scores=z_scores,
         contractions=contractions,
         param_names=param_names,
-        loo_df=loo_prior_df,
         ppc_df=coverage_df if RUN_POSTERIOR_PREDICTIVE else None,
         training_metadata={
             'n_train': int(theta_train.shape[0]),
@@ -2639,21 +2590,16 @@ def run_inference(cfg: RunConfig) -> dict:
         },
     )
 
-    prior_pred_df.to_csv(diagnostics_dir / 'prior_predictive_coverage.csv', index=False)
-
+    # Prior-predictive coverage + effective DoF moved to scripts/misspec_audit.py
+    # (recomputed from the artifacts/ bundle).
     if RUN_POSTERIOR_PREDICTIVE:
         loo_post_df.to_csv(diagnostics_dir / 'loo_posterior_predictive.csv', index=False)
         coverage_df.to_csv(diagnostics_dir / 'posterior_predictive_coverage.csv', index=False)
 
         effective_dof_df = pd.DataFrame([
-            {'distribution': 'prior', 'k_eff': k_eff_prior, 'd2': d2_prior, 'chi2_p': chi2_p_prior},
             {'distribution': 'posterior_actual', 'k_eff': k_eff_post, 'd2': d2_post, 'chi2_p': chi2_p_post},
         ])
-    else:
-        effective_dof_df = pd.DataFrame([
-            {'distribution': 'prior', 'k_eff': k_eff_prior, 'd2': d2_prior, 'chi2_p': chi2_p_prior},
-        ])
-    effective_dof_df.to_csv(diagnostics_dir / 'effective_dof.csv', index=False)
+        effective_dof_df.to_csv(diagnostics_dir / 'effective_dof.csv', index=False)
 
     print(f"  Diagnostics: {diagnostics_dir}/")
     for key, path in written.items():

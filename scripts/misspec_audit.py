@@ -35,12 +35,21 @@ Inputs expected in the run directory (all produced by ``workflows/sbi_runner``):
     jacobian/jacobian.csv                — elasticity matrix
     jacobian/misspec_verdicts.csv        — sbi_runner's per-target verdicts
     jacobian/target_conflicts.csv        — cosine conflict pairs (may be absent)
+    artifacts/x_train_raw.npy            — prior x samples, raw units (optional;
+                                           enables prior-predictive coverage)
+    artifacts/x_posterior_pred_transformed.npy — posterior predictive in
+                                           z-space (optional; enables the
+                                           prior-vs-posterior D² ratio)
 
 Outputs (written to ``<run_dir>/misspec_audit/``):
     report.md          — markdown report (headline + tables)
     diagnosis.csv      — per-target diagnosis + action
     rail_pinning.csv   — per-param rail-pinning flags
     joint_reachability.csv — joint-reachability for conflict pairs
+    prior_predictive_coverage.csv — per-observable prior coverage (when
+                                    x_train_raw.npy is present)
+    prior_loo_predictive.png, prior_self_reference_null.png,
+    prior_predictive_coverage.png — prior-predictive diagnostic figures
 """
 from __future__ import annotations
 
@@ -765,6 +774,137 @@ def _d2_summary(run: RunArtifacts) -> Optional[dict]:
     return None
 
 
+def participation_ratio(x: np.ndarray) -> float:
+    """Effective DoF ``k_eff = (Σλ)² / Σλ²`` of the covariance spectrum.
+
+    Equals ``n_obs`` when observables are independent, smaller when
+    correlated. Used as the χ² reference dof for the Mahalanobis D².
+    """
+    cov = np.cov(np.asarray(x, dtype=float), rowvar=False)
+    ev = np.linalg.eigvalsh(np.atleast_2d(cov))
+    ev = ev[ev > 0]
+    if ev.size == 0:
+        return float("nan")
+    return float(ev.sum() ** 2 / np.sum(ev ** 2))
+
+
+def compute_prior_predictive(run: RunArtifacts) -> Optional[dict]:
+    """Prior-predictive misspecification diagnostics, recomputed from the
+    ``artifacts/`` bundle.
+
+    These moved out of ``sbi_runner`` section 3 — the runner now writes
+    only the artifacts plus the fast joint-reachability CSV. Here we
+    recompute, from ``x_train.pt`` (z-space) + ``obs_transformed.npy``:
+
+    - LOO Mahalanobis D², effective DoF ``k_eff``, χ² p-value
+    - self-reference null empirical p-value
+
+    and, when ``x_train_raw.npy`` is present, the raw-space per-observable
+    coverage table; when ``x_posterior_pred_transformed.npy`` is present,
+    the posterior D² and the structural ratio ``D²_post / D²_prior``.
+
+    Returns None when the z-space prior artifacts or qsp_inference are
+    unavailable (older runs render without this section).
+    """
+    import scipy.stats as sp_stats
+
+    try:
+        from qsp_inference.inference import (
+            sbi_loo_predictive_check,
+            sbi_posterior_predictive_coverage,
+            sbi_self_reference_null,
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [prior-predictive] qsp_inference unavailable ({exc}) — skipping")
+        return None
+
+    x_prior = np.asarray(run.x_train, dtype=float)
+    obs_z = np.asarray(run.obs_transformed, dtype=float)
+    names = run.observable_names
+    if x_prior.ndim != 2 or x_prior.shape[0] < 2 or x_prior.shape[1] != len(names):
+        print("  [prior-predictive] x_train artifact unusable — skipping")
+        return None
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out_dir = run.run_dir / "misspec_audit"
+    out_dir.mkdir(exist_ok=True)
+
+    loo_df, fig_loo = sbi_loo_predictive_check(x_prior, obs_z, names)
+    fig_loo.savefig(out_dir / "prior_loo_predictive.png", dpi=150, bbox_inches="tight")
+    plt.close(fig_loo)
+    k_eff = participation_ratio(x_prior)
+    d2_prior = float(loo_df["d_full"].iloc[0])
+    chi2_p_prior = float(1.0 - sp_stats.chi2.cdf(d2_prior, df=k_eff))
+
+    sr_prior, fig_sr = sbi_self_reference_null(
+        x_prior, obs_z, names, loo_bias_correction=True
+    )
+    fig_sr.savefig(
+        out_dir / "prior_self_reference_null.png", dpi=150, bbox_inches="tight"
+    )
+    plt.close(fig_sr)
+
+    result: dict = {
+        "d2_prior": d2_prior,
+        "k_eff_prior": k_eff,
+        "chi2_p_prior": chi2_p_prior,
+        "sr_p_prior": float(sr_prior["p_value"]),
+        "n_obs": len(names),
+        "top_drivers": [
+            (str(r["observable"]), float(r["influence"]))
+            for _, r in loo_df.head(5).iterrows()
+        ],
+        "coverage": None,
+        "d2_post": None,
+        "k_eff_post": None,
+        "d2_ratio": None,
+    }
+
+    # Raw-space per-observable coverage — needs x_train_raw.npy (fresh runs).
+    raw_path = run.run_dir / "artifacts" / "x_train_raw.npy"
+    tdf_path = run.run_dir / "artifacts" / "target_df.csv"
+    if raw_path.exists() and tdf_path.exists():
+        x_raw = np.load(raw_path)
+        tdf = pd.read_csv(tdf_path)
+        if len(tdf) == len(names) and x_raw.ndim == 2 and x_raw.shape[1] == len(names):
+            obs_original = {
+                names[i]: float(tdf["median"].iloc[i]) for i in range(len(names))
+            }
+            cov_df, fig_cov = sbi_posterior_predictive_coverage(
+                x_raw, obs_original, names, log_scale=True
+            )
+            fig_cov.suptitle("Prior predictive coverage", fontsize=14)
+            fig_cov.savefig(
+                out_dir / "prior_predictive_coverage.png", dpi=150, bbox_inches="tight"
+            )
+            plt.close(fig_cov)
+            cov_df.to_csv(out_dir / "prior_predictive_coverage.csv", index=False)
+            result["coverage"] = cov_df
+
+    # Posterior D² + structural ratio — needs x_posterior_pred_transformed.npy.
+    pp_z_path = run.run_dir / "artifacts" / "x_posterior_pred_transformed.npy"
+    if pp_z_path.exists():
+        x_post_z = np.load(pp_z_path)
+        if (
+            x_post_z.ndim == 2
+            and x_post_z.shape[1] == len(names)
+            and x_post_z.shape[0] >= 2
+        ):
+            loo_post, fig_lp = sbi_loo_predictive_check(x_post_z, obs_z, names)
+            plt.close(fig_lp)
+            d2_post = float(loo_post["d_full"].iloc[0])
+            result["d2_post"] = d2_post
+            result["k_eff_post"] = participation_ratio(x_post_z)
+            result["d2_ratio"] = (
+                d2_post / d2_prior if d2_prior > 0 else float("nan")
+            )
+
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Diagnosis tree
 # ---------------------------------------------------------------------------
@@ -1071,6 +1211,7 @@ def render_report(
     intended_fix: Optional[list[str]] = None,
     reseed_stability: Optional[pd.DataFrame] = None,
     sweep_df: Optional[pd.DataFrame] = None,
+    prior_pred: Optional[dict] = None,
 ) -> str:
     counts = _headline_counts(diagnosis)
     outside = diagnosis[diagnosis["diagnosis"] != "OK_INSIDE_CI"]
@@ -1095,6 +1236,49 @@ def render_report(
             + (f" (p={p:.3f})" if p is not None else "")
         )
     lines.append(f"**Headline:** {short_counts}{d2_line}\n")
+
+    # Prior predictive & prior-vs-posterior (recomputed from artifacts/;
+    # moved here out of sbi_runner section 3).
+    if prior_pred is not None:
+        lines.append("\n## Prior predictive & prior-vs-posterior\n")
+        lines.append(
+            f"- **Prior LOO D²** = {prior_pred['d2_prior']:.1f} "
+            f"(k_eff = {prior_pred['k_eff_prior']:.1f}/{prior_pred['n_obs']}, "
+            f"χ² p = {prior_pred['chi2_p_prior']:.3f}, "
+            f"self-reference p = {prior_pred['sr_p_prior']:.3f})"
+        )
+        if prior_pred["d2_post"] is not None:
+            ratio = prior_pred["d2_ratio"]
+            verdict = "mostly structural" if ratio > 0.5 else "mostly parametric"
+            lines.append(
+                f"- **Posterior LOO D²** = {prior_pred['d2_post']:.1f} "
+                f"(k_eff = {prior_pred['k_eff_post']:.1f}); "
+                f"D²_post/D²_prior = {ratio:.3f} ({verdict})"
+            )
+        else:
+            lines.append(
+                "- _Posterior D² unavailable_ — re-run sbi_runner to emit "
+                "`artifacts/x_posterior_pred_transformed.npy`."
+            )
+        lines.append("\nTop-5 prior LOO misfit drivers (influence):\n")
+        for name, infl in prior_pred["top_drivers"]:
+            lines.append(f"- `{name}`: {infl:.1f}")
+        cov = prior_pred.get("coverage")
+        if cov is not None:
+            n_in = int(cov["in_90ci"].sum())
+            lines.append(
+                f"\nPrior-predictive coverage: {n_in}/{len(cov)} observables "
+                "inside the 90% prior CI."
+            )
+            outside_cov = cov[~cov["in_90ci"]]
+            if not outside_cov.empty:
+                lines.append("\n| observable | obs | prior 90% CI | p |")
+                lines.append("|---|---|---|---|")
+                for _, r in outside_cov.iterrows():
+                    lines.append(
+                        f"| `{r['observable']}` | {r['obs_value']:.3g} | "
+                        f"[{r['pp_q05']:.3g}, {r['pp_q95']:.3g}] | {r['p_value']:.4f} |"
+                    )
 
     # Intended-fix tracker
     if intended_fix:
@@ -1311,6 +1495,7 @@ def run_audit(
         run, reachability, rail, joint, run.conflicts, driver_matrix
     )
     d2 = _d2_summary(run)
+    prior_pred = compute_prior_predictive(run)
 
     sweep_df: Optional[pd.DataFrame] = None
     if reach_sweep:
@@ -1386,7 +1571,7 @@ def run_audit(
         sweep_df.to_csv(out_dir / "reach_sweep.csv", index=False)
     report = render_report(
         run, diagnosis, rail, joint, d2, baseline_block, intended_fix, reseed_stability,
-        sweep_df=sweep_df,
+        sweep_df=sweep_df, prior_pred=prior_pred,
     )
     (out_dir / "report.md").write_text(report)
     return out_dir / "report.md"
