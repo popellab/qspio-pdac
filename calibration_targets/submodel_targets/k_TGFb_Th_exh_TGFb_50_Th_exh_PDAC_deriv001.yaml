@@ -267,10 +267,19 @@ calibration:
   - name: scale_Park2016_PD1
     units: dimensionless
     nuisance: true
+    # Re-centered 2026-05-19 (mu 0.0 -> 2.0, sigma 0.5 -> 0.7). scale_Park2016_PD1
+    # is the factor by which normalized PD-1 MFI overstates the committed
+    # Th -> Th_exh fate fraction. PD-1 is broadly an activation marker; the
+    # Park 2016 max-dose response is only a ~2x MFI rise, far short of 100%
+    # terminal exhaustion, and the QSP Th_exh pool is a committed terminal
+    # fate (decays only, no rescue). Centering at 1.0 asserted "normalized
+    # PD-1 MFI == exhausted fraction", inflating inferred k_TGFb_Th_exh ~7x
+    # and driving a V_T.Th extinction bifurcation. Re-centered on scale~7
+    # (95% CI roughly [2, 30]) to reflect activation-associated PD-1.
     prior:
       distribution: lognormal
-      mu: 0.0
-      sigma: 0.5
+      mu: 2.0
+      sigma: 0.7
   forward_model:
     type: algebraic
     formula: For each TGF-beta1 concentration c, the exhausted Th fraction after t_exp days is f_exh(c) = 1 - exp(-k_TGFb_Th_exh
@@ -393,8 +402,9 @@ calibration:
     these yield five effective exhaustion fractions on (0,1]. Jointly fitting the mechanistic mapping f_exh(c) = 1 - exp(-k_TGFb_Th_exh
     * t_exp * c/(c + TGFb_50_Th_exh)) constrains both k_TGFb_Th_exh and TGFb_50_Th_exh, but they remain correlated: larger
     k can be partially compensated by larger EC50. The nuisance parameter t_exp_days_Th_exh_invitro is tightly informed by
-    the reported 72 h culture duration and mainly propagates timing uncertainty; scale_Park2016_PD1 allows modest deviation
-    from the assumption that normalized PD-1 MFI directly equals exhausted fraction. Because all data come from a single experiment
+    the reported 72 h culture duration and mainly propagates timing uncertainty; scale_Park2016_PD1 (prior centered on ~7x)
+    encodes that normalized PD-1 MFI overstates the committed Th -> Th_exh fraction because PD-1 is broadly activation-associated
+    — it sets the absolute level of k_TGFb_Th_exh while the dose-response shape sets TGFb_50_Th_exh. Because all data come from a single experiment
     with polyclonal human CD4+ T cells in vitro, extrapolation to PDAC tumor-infiltrating Th cells adds translation uncertainty
     not captured by this single-target identifiability analysis.'
 experimental_context:
@@ -429,7 +439,11 @@ study_interpretation: Park2016 demonstrates that exogenous TGF-beta1 markedly en
   human-based prior for TGF-beta–mediated CD4+ T cell exhaustion in the PDAC tumor microenvironment.
 key_assumptions:
 - Normalized PD-1 MFI on CD4+ T cells (after subtracting the alphaCD3/alphaCD28-only baseline and scaling to the highest TGF-beta1
-  dose) is proportional to the fraction of Th cells that have entered a PD-1hi exhausted state.
+  dose) tracks the SHAPE of the TGF-beta dose-response of Th exhaustion, but OVERSTATES the absolute committed Th -> Th_exh fate
+  fraction the QSP Th_exh pool represents. PD-1 is broadly an activation marker and the highest-dose response is only a ~2x MFI
+  rise, far short of 100% terminal exhaustion. The nuisance factor scale_Park2016_PD1 (prior centered on ~7x) converts normalized
+  PD-1 MFI to the committed-exhaustion fraction; centering it at 1.0 would assert that normalized PD-1 MFI equals exhausted
+  fraction and inflate the inferred k_TGFb_Th_exh.
 - TGF-beta1 concentration in culture remains approximately constant over the 72 h activation period, so exhaustion can be
   treated as an integrated first-order process with fixed rate k_TGFb_Th_exh * H_TGFb(c).
 - Other cytokines present in the culture (e.g., autocrine IL-2, IL-6) have secondary effects compared with the dominant Smad3-dependent
