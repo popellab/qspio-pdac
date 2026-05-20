@@ -1993,6 +1993,19 @@ def run_inference(cfg: RunConfig) -> dict:
     else:
         timer.section("7. POSTERIOR PREDICTIVE CHECK (ACTUAL SIMULATIONS)")
 
+        # Sub-step wall-clock. Section 7 bundles the actual sims with several
+        # heavier diagnostics (two histogram grids, the LOO + self-reference
+        # null pair, the trajectory pipeline). _lap7 records the gap since the
+        # previous mark; the breakdown prints just before section 8 so a run
+        # log shows whether sims or diagnostics dominate.
+        _sub7: list[tuple[str, float]] = []
+        _t7 = [time.time()]
+
+        def _lap7(label: str) -> None:
+            now = time.time()
+            _sub7.append((label, now - _t7[0]))
+            _t7[0] = now
+
         # --- 7a. Run posterior predictive simulations (per-scenario, joint NaN filter) ---
         print(f"\n  Subsampling {N_POSTERIOR_SIMS} posterior draws for simulation...")
         rng = np.random.default_rng(NPE_SEED)
@@ -2087,6 +2100,7 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
         elapsed = time.time() - t0
         print(f"  All scenarios complete in {elapsed:.0f}s")
+        _lap7("7a. simulations")
 
         # Joint NaN filter across all scenarios
         valid_mask = np.ones(N_POSTERIOR_SIMS, dtype=bool)
@@ -2126,6 +2140,7 @@ def run_inference(cfg: RunConfig) -> dict:
         _joint_reachability_check(
             x_posterior_pred_clean, target_df, observable_names, SAVE_DIR, 'posterior'
         )
+        _lap7("7b. coverage + reachability")
 
         # --- 7b'. Prior vs posterior predictive histograms ---
         print("\n  Plotting prior vs posterior predictive histograms...")
@@ -2178,6 +2193,7 @@ def run_inference(cfg: RunConfig) -> dict:
         fig_pp.savefig(SAVE_DIR / 'prior_vs_posterior_predictive.png', dpi=150, bbox_inches='tight')
         plt.close(fig_pp)
         print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_predictive.png")
+        _lap7("7b'. raw histogram grid")
 
         # --- 7b''. Prior vs posterior predictive in TRANSFORMED (copula) space ---
         print("\n  Plotting prior vs posterior predictive in transformed space...")
@@ -2232,6 +2248,7 @@ def run_inference(cfg: RunConfig) -> dict:
         fig_pp_t.savefig(SAVE_DIR / 'prior_vs_posterior_predictive_transformed.png', dpi=150, bbox_inches='tight')
         plt.close(fig_pp_t)
         print(f"  Saved to {SAVE_DIR}/prior_vs_posterior_predictive_transformed.png")
+        _lap7("7b''. transformed histogram grid")
 
         # --- 7b'''. Numerical summary: per-observable predictive stats in both spaces ---
         print("\n  Per-observable predictive summary (raw + transformed spaces):")
@@ -2303,6 +2320,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 print(f"    {r['observable']}: obs_z = {r['obs_z']:+.2f}")
 
         print(f"\n  Full table saved to {SAVE_DIR}/predictive_summary.csv")
+        _lap7("7b'''. predictive summary")
 
         # --- 7c. Posterior predictive LOO (calibration quality) ---
         print("\n  Posterior predictive LOO decomposition...")
@@ -2366,6 +2384,7 @@ def run_inference(cfg: RunConfig) -> dict:
         sr_post['influence_null'].to_csv(
             SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.csv', index=False
         )
+        _lap7("7c+7d. LOO + self-ref-null + table")
 
 
         # --- 7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT ---
@@ -2545,6 +2564,19 @@ def run_inference(cfg: RunConfig) -> dict:
                 print(f"    [WARNING] cal-target trajectory plot failed: {e}")
                 import traceback
                 traceback.print_exc()
+
+        _lap7("7f. trajectory plot")
+
+        # Section-7 sub-step breakdown — shows whether the PPC wall-clock is
+        # the actual sims or the post-sim diagnostics (the latter dominate on
+        # a posterior-predictive cache hit, where 7a returns instantly).
+        _s7_total = sum(d for _, d in _sub7) or 1.0
+        print("\n  " + "-" * 58)
+        print(f"  Section 7 sub-step timing   (total {_fmt_dur(_s7_total)})")
+        print("  " + "-" * 58)
+        for _lbl, _d in _sub7:
+            print(f"    {_lbl:<38s} {_fmt_dur(_d):>9s}  {_d / _s7_total:6.1%}")
+        print("  " + "-" * 58, flush=True)
 
     # ============================================================================
     # 8. SAVE
