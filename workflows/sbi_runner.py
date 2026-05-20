@@ -2772,7 +2772,9 @@ def _build_cli_parser():
     p.add_argument('--no-restriction-classifier', action='store_true',
                    help='Force restriction_classifier_dir=None (unfiltered prior).')
     p.add_argument('--restriction-threshold', type=float, default=None,
-                   help='p(valid) threshold for classifier acceptance (default 0.5).')
+                   help='p(valid) threshold for classifier acceptance. When '
+                        'omitted, the classifier metadata.json default_threshold '
+                        'is used (the point the classifier was tuned for).')
     p.add_argument('--skip-submodel-sync', action='store_true',
                    help='Use pdac_priors.csv as-is (independent normals per param). '
                         'Skips the static composite prior loaded from '
@@ -2818,13 +2820,48 @@ def _build_cli_parser():
     return p
 
 
+def _apply_classifier_default_threshold(cfg: RunConfig, explicit: bool) -> RunConfig:
+    """Operate the restriction classifier at the threshold it was tuned for.
+
+    Each classifier's ``metadata.json`` records the ``default_threshold``
+    it was tuned against (via the threshold-geometry KS sweep). The
+    run-config default (0.7) is a static fallback that silently desyncs
+    whenever a re-tuned classifier ships a different operating point — a
+    too-tight classifier then can't fill the theta pool at 0.7. When the
+    user did not pass ``--restriction-threshold`` explicitly, adopt the
+    classifier's own ``default_threshold``. Mutates and returns ``cfg``.
+    """
+    if explicit or cfg.restriction_classifier_dir is None:
+        return cfg
+    meta = Path(cfg.restriction_classifier_dir) / 'metadata.json'
+    if not meta.exists():
+        return cfg
+    try:
+        dt = json.loads(meta.read_text()).get('default_threshold')
+    except (json.JSONDecodeError, OSError):
+        return cfg
+    if dt is None:
+        return cfg
+    dt = float(dt)
+    if dt != cfg.restriction_threshold:
+        print(
+            f"[restriction] using classifier default_threshold={dt} from "
+            f"{meta} (run-config default was {cfg.restriction_threshold}; "
+            f"pass --restriction-threshold to override)"
+        )
+    cfg.restriction_threshold = dt
+    return cfg
+
+
 def _cfg_from_cli(args) -> RunConfig:
     if args.config_json is not None:
         with open(args.config_json) as f:
             data = json.load(f)
         if data.get('save_dir'):
             data['save_dir'] = Path(data['save_dir'])
-        return RunConfig(**data)
+        return _apply_classifier_default_threshold(
+            RunConfig(**data), explicit='restriction_threshold' in data
+        )
     kwargs = {}
     if args.seed is not None:
         kwargs['seed'] = args.seed
@@ -2912,7 +2949,9 @@ def _cfg_from_cli(args) -> RunConfig:
                 f"Known: {list(DEFAULT_SCENARIOS.keys())}"
             )
         kwargs['scenarios'] = {s: DEFAULT_SCENARIOS[s] for s in wanted}
-    return RunConfig(**kwargs)
+    return _apply_classifier_default_threshold(
+        RunConfig(**kwargs), explicit=args.restriction_threshold is not None
+    )
 
 
 if __name__ == '__main__':
