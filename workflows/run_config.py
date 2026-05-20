@@ -259,6 +259,20 @@ class RunConfig:
     prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
     tier_cutoffs: dict = field(default_factory=lambda: dict(DEFAULT_TIER_CUTOFFS))
 
+    # --- HPC disk hygiene (qsp-hpc-tools #disk-hygiene) ---
+    # discard_trajectories: each SLURM array task unlinks its raw trajectory
+    # chunk parquet after a successful inline-derive. For an SBI run only the
+    # test stats are consumed downstream, and the trajectories are ~the whole
+    # pool size — keeping them just fills the data-apopel1 allocation quota.
+    # CLI opt-out: --keep-trajectories.
+    discard_trajectories: bool = True
+    # prune_pools: before the run, delete simulation-pool dirs older than
+    # pool_retention_days from the HPC allocation. The config hash churns
+    # run-to-run so old pools are never reused — without this they pile up
+    # until a run dies on `Disk quota exceeded`. CLI opt-out: --no-prune-pools.
+    prune_pools: bool = True
+    pool_retention_days: float = 2.0
+
     # --- execution ---
     max_tasks: int = 35
     # Default flipped to True on 2026-05-04 — section 7 (PPC + misspec

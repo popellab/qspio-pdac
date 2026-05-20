@@ -899,12 +899,34 @@ def run_inference(cfg: RunConfig) -> dict:
             )
         del _csv_names
 
+        # Disk hygiene: prune stale HPC simulation pools before submitting.
+        # The config hash churns run-to-run so old pools are never reused —
+        # left alone they fill the data-apopel1 allocation quota and a run
+        # eventually dies on `Disk quota exceeded`. Age-based; the current
+        # run's own pool ids are passed as `keep` (belt-and-braces — they
+        # are also too young to be pruned). Best-effort: never raises.
+        if cfg.prune_pools:
+            try:
+                _prune = job_manager.prune_simulation_pools(
+                    keep={sim.simulation_pool_id for sim in sims.values()},
+                    retention_days=cfg.pool_retention_days,
+                )
+                print(
+                    f"  Pool prune: deleted {len(_prune['deleted'])}, "
+                    f"kept {len(_prune['kept'])} "
+                    f"(retention {cfg.pool_retention_days}d)"
+                )
+            except Exception as _e:  # noqa: BLE001 — hygiene, never fatal
+                print(f"  Pool prune skipped (non-fatal): {_e}")
+
         # Phase 2: HPC fan-out via MultiScenarioRunner. The runner hoists
         # one upload of the shared (sample_index, theta) CSV, then submits
         # each scenario with samples_csv_remote= pointing at it and
         # skip_setup=True after the first. CppSimulator's existing 3-tier
-        # cache + top-up logic stays intact per scenario.
-        msr = MultiScenarioRunner(sims)
+        # cache + top-up logic stays intact per scenario. discard_trajectories
+        # drops raw chunk parquets after inline-derive (test stats are all
+        # that's consumed) to keep pools small.
+        msr = MultiScenarioRunner(sims, discard_trajectories=cfg.discard_trajectories)
         if aux_csv_path is not None:
             msr.attach_auxiliary_samples(aux_csv_path, aux_units_by_name)
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
@@ -2720,6 +2742,18 @@ def _build_cli_parser():
                    help='Skip section 7 (PPC + misspec assessment). Use for '
                         'fast smoke checks where only training-time '
                         'diagnostics are needed.')
+    p.add_argument('--keep-trajectories', action='store_true',
+                   help='Keep raw trajectory chunk parquets on HPC after '
+                        'inline-derive. Default discards them (only test '
+                        'stats are consumed) to save allocation quota.')
+    p.add_argument('--no-prune-pools', action='store_true',
+                   help='Skip the startup prune of stale HPC simulation '
+                        'pools. Default prunes pools older than '
+                        '--pool-retention-days.')
+    p.add_argument('--pool-retention-days', type=float, default=None,
+                   help='Age threshold (days) for the startup pool prune '
+                        '(default 2.0). Pools older than this — except the '
+                        'current run\'s — are deleted from the HPC allocation.')
     p.add_argument('--save-evolve-trajectories', action=argparse.BooleanOptionalAction,
                    default=None,
                    help='During PPC, dump per-sim burn-in trajectories under '
@@ -2900,6 +2934,12 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['run_posterior_predictive'] = False
     elif args.run_posterior_predictive:
         kwargs['run_posterior_predictive'] = True
+    if args.keep_trajectories:
+        kwargs['discard_trajectories'] = False
+    if args.no_prune_pools:
+        kwargs['prune_pools'] = False
+    if args.pool_retention_days is not None:
+        kwargs['pool_retention_days'] = args.pool_retention_days
     if args.save_evolve_trajectories is not None:
         kwargs['save_evolve_trajectories'] = args.save_evolve_trajectories
     if args.evolve_trajectory_dt_days is not None:
