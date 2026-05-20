@@ -374,8 +374,13 @@ def compute_audit_from_artifacts(
         )
     x_pred = np.load(x_pred_path)
     target_df = pd.read_csv(target_df_path)
-    if list(target_df["observable"]) != list(observable_names):
-        target_df = target_df.set_index("observable").loc[observable_names].reset_index()
+    # sbi_runner's target_df.csv keys targets by `test_statistic_id`.
+    if list(target_df["test_statistic_id"]) != list(observable_names):
+        target_df = (
+            target_df.set_index("test_statistic_id")
+            .loc[observable_names]
+            .reset_index()
+        )
 
     theta_post = np.log(np.clip(
         posterior_samples[param_names].to_numpy(dtype=float), 1e-30, None
@@ -387,7 +392,11 @@ def compute_audit_from_artifacts(
         vmp = art / "valid_mask_posterior_pred.npy"
         if vmp.is_file():
             mask = np.load(vmp).astype(bool)
-            theta_post = theta_post[mask]
+            # The mask indexes the posterior-predictive draw set, which is a
+            # prefix of posterior_samples (sbi_runner simulates the first
+            # len(mask) draws) — not all posterior samples. Subset to that
+            # prefix before applying the validity mask.
+            theta_post = theta_post[: mask.shape[0]][mask]
         else:
             theta_post = theta_post[: x_pred.shape[0]]
 
