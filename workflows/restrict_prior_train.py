@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_3a0063dd_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_81f53493_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
@@ -47,12 +47,17 @@ def main() -> None:
     print(f"Pool: {theta.shape[0]} theta × {theta.shape[1]} params")
     print(f"Joint survival: {valid.sum()}/{len(valid)} ({valid.mean():.1%})")
 
-    # deeper + l2 config selected via workflows/restrict_threshold_geometry.py
-    # sweep on the f6cdac33 50k pool: +0.014 CV AUC vs default, smallest
-    # overfit gap of the high-capacity configs.
+    # Low-capacity config for the 5k pool (Issue #192 cycle, 2026-05-20).
+    # The 50k-tuned config (max_iter=1000, max_depth=8, l2=1.0) memorizes a
+    # 5k x 216 pool outright: in-sample AUC 1.0, CV AUC 0.81, degenerate
+    # threshold curve. Shallow trees + strong L2 + large min_samples_leaf +
+    # early stopping keep generalization honest on the small pool. Revert to
+    # the deeper config when retraining on a 50k pool.
     model = HistGradientBoostingClassifier(
-        max_iter=1000, max_depth=8, learning_rate=0.03,
-        l2_regularization=1.0, random_state=0,
+        max_iter=800, max_depth=4, learning_rate=0.05,
+        l2_regularization=10.0, min_samples_leaf=60,
+        early_stopping=True, validation_fraction=0.2, n_iter_no_change=30,
+        random_state=0,
     )
     clf = train_restriction_classifier(
         theta=theta, valid_mask=valid, feature_order=names,
