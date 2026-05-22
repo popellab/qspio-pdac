@@ -196,40 +196,101 @@ def _compute_svd(
     }
 
 
+_CONFLICT_COLS = ["target_a", "target_b", "cosine_similarity", "cosine_raw",
+                  "z_a", "z_b"]
+
+
 def _compute_conflict_pairs(
     jacobian: np.ndarray,
     residuals: np.ndarray,
     outside_idx: np.ndarray,
     observable_names: list[str],
+    param_names: list[str],
     cos_threshold: float = -0.3,
+    n_deflate: int = 1,
 ) -> tuple[pd.DataFrame, np.ndarray]:
-    """Cosine-conflict detection on residual-aware Jacobian rows. Returns
-    (conflict_pairs_df, desired_normed) — desired_normed is the row-normalized
-    correction direction matrix (used for the coupling heatmap)."""
-    desired = np.zeros_like(jacobian)
-    for i in range(len(residuals)):
-        desired[i] = -jacobian[i] if residuals[i] > 0 else jacobian[i]
-    dd_norms = np.clip(np.linalg.norm(desired, axis=1, keepdims=True), 1e-10, None)
-    desired_normed = desired / dd_norms
+    """Cosine-conflict detection on residual-aware Jacobian rows.
 
+    The OLS Jacobian is typically near-rank-1: one dominant shared SVD mode
+    — an aliasing artifact, e.g. a parameter the regression over-weights —
+    carries most of the elasticity structure, so a raw row-cosine flags
+    pairs that merely co-load on that mode rather than share a mechanism
+    (the 2026-05-22 `k_PSC_to_apCAF` finding: mode 0 = 82.6% of variance,
+    12/12 flagged conflicts → 3/12 after deflation). Before cosining,
+    project the top ``n_deflate`` right-singular directions out of every
+    row. ``cosine_similarity`` is the deflated value (consumed downstream
+    by the verdicts + joint-reachability code); ``cosine_raw`` is kept
+    alongside so a collapse is visible. Pairs are flagged on the deflated
+    cosine.
+
+    Returns (conflict_pairs_df, desired_normed) — desired_normed is the
+    row-normalized *deflated* correction direction matrix (coupling heatmap).
+    """
+    def _signed_normed(J: np.ndarray) -> np.ndarray:
+        d = np.where((residuals > 0)[:, np.newaxis], -J, J)
+        norms = np.clip(np.linalg.norm(d, axis=1, keepdims=True), 1e-10, None)
+        return d / norms
+
+    desired_raw = _signed_normed(jacobian)
+
+    # Deflate the top-n_deflate shared right-singular directions.
+    J_def = jacobian
+    deflate_msg = ""
+    if n_deflate > 0 and min(jacobian.shape) > n_deflate:
+        try:
+            _, S, Vt = np.linalg.svd(jacobian, full_matrices=False)
+            var_frac = float(S[0] ** 2 / np.sum(S ** 2)) if np.sum(S ** 2) > 0 else 0.0
+            P = Vt[:n_deflate].T @ Vt[:n_deflate]
+            J_def = jacobian - jacobian @ P
+            top_p = param_names[int(np.argmax(np.abs(Vt[0])))]
+            deflate_msg = (
+                f"  [conflict-deflation] removed {n_deflate} shared Jacobian "
+                f"mode(s); mode 0 = {var_frac:.1%} of variance, top-loading "
+                f"param '{top_p}'"
+            )
+        except np.linalg.LinAlgError:
+            deflate_msg = "  [conflict-deflation] SVD failed; cosine_similarity == cosine_raw"
+    desired_def = _signed_normed(J_def)
+
+    # Deflation can both *drop* a raw-flagged pair (shared-mode aliasing) and
+    # *reveal* one the dominant mode was masking (raw cosine ≥ threshold,
+    # deflated cosine < threshold). cp_df is flagged on the deflated cosine;
+    # the counters below separate the two effects for the log line.
     pairs = []
+    n_raw_flagged = n_both = n_revealed = 0
     if len(outside_idx) >= 2:
         for ii, i in enumerate(outside_idx):
             for jj in range(ii + 1, len(outside_idx)):
                 j = outside_idx[jj]
-                cos_sim = float(desired_normed[i] @ desired_normed[j])
-                if cos_sim < cos_threshold:
+                cos_raw = float(desired_raw[i] @ desired_raw[j])
+                cos_def = float(desired_def[i] @ desired_def[j])
+                raw_flag = cos_raw < cos_threshold
+                def_flag = cos_def < cos_threshold
+                n_raw_flagged += raw_flag
+                if def_flag:
+                    n_both += raw_flag
+                    n_revealed += not raw_flag
                     pairs.append({
                         "target_a": observable_names[i],
                         "target_b": observable_names[j],
-                        "cosine_similarity": cos_sim,
+                        "cosine_similarity": cos_def,
+                        "cosine_raw": cos_raw,
                         "z_a": float(residuals[i]),
                         "z_b": float(residuals[j]),
                     })
-    cp_df = pd.DataFrame(pairs).sort_values("cosine_similarity") if pairs else pd.DataFrame(
-        columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
+    if deflate_msg:
+        print(deflate_msg)
+        print(
+            f"  [conflict-deflation] {n_both}/{n_raw_flagged} raw-flagged "
+            f"pair(s) survive deflation ({n_raw_flagged - n_both} were "
+            f"shared-mode aliasing); {n_revealed} pair(s) revealed that the "
+            f"dominant mode had masked. {len(pairs)} flagged on deflated cosine."
+        )
+    cp_df = (
+        pd.DataFrame(pairs).sort_values("cosine_similarity")
+        if pairs else pd.DataFrame(columns=_CONFLICT_COLS)
     )
-    return cp_df, desired_normed
+    return cp_df, desired_def
 
 
 def _compute_misspec_verdicts(
@@ -352,7 +413,7 @@ def _save_audit_plots(
                    norm=TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1))
     ax.set_xticks(range(n_obs)); ax.set_xticklabels(observable_names, rotation=90, fontsize=7)
     ax.set_yticks(range(n_obs)); ax.set_yticklabels(observable_names, fontsize=7)
-    ax.set_title("Target coupling (desired correction cosine similarity)")
+    ax.set_title("Target coupling (desired correction cosine, mode-deflated)")
     fig.colorbar(im, ax=ax, shrink=0.8, label="Cosine similarity")
     fig.tight_layout()
     fig.savefig(out_dir / "target_coupling_heatmap.png", dpi=150, bbox_inches="tight")
@@ -470,7 +531,7 @@ def compute_audit_from_artifacts(
     outside_idx = np.where(~in_90ci)[0]
 
     cp_df, desired_normed = _compute_conflict_pairs(
-        jacobian, residuals, outside_idx, observable_names
+        jacobian, residuals, outside_idx, observable_names, param_names
     )
     if not cp_df.empty:
         cp_df.to_csv(out_dir / "target_conflicts.csv", index=False)
@@ -523,7 +584,7 @@ def load_run(run_dir: Path) -> RunArtifacts:
         conflicts = computed["conflicts"]
         if conflicts.empty:
             conflicts = pd.DataFrame(
-                columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
+                columns=_CONFLICT_COLS
             )
         if verdicts.empty:
             verdicts = pd.DataFrame(
@@ -544,7 +605,7 @@ def load_run(run_dir: Path) -> RunArtifacts:
               f"re-run sbi_runner to compute fresh from artifacts)")
         verdicts = pd.read_csv(verdicts_path)
         conflicts = pd.read_csv(conflicts_path) if conflicts_path.exists() else pd.DataFrame(
-            columns=["target_a", "target_b", "cosine_similarity", "z_a", "z_b"]
+            columns=_CONFLICT_COLS
         )
         jacobian = pd.read_csv(run_dir / "jacobian" / "jacobian.csv", index_col=0)
     theta_train = _load_torch(run_dir / "artifacts" / "theta_train.pt")
@@ -725,7 +786,7 @@ def compute_joint_reachability(
     """
     if conflicts.empty:
         return pd.DataFrame(columns=[
-            "target_a", "target_b", "cosine_similarity",
+            "target_a", "target_b", "cosine_similarity", "cosine_raw",
             "frac_joint_reachable", "frac_a_alone", "frac_b_alone",
         ])
     x = run.x_train  # (n_prior, n_obs) in z-space
@@ -750,6 +811,9 @@ def compute_joint_reachability(
             "target_a": c["target_a"],
             "target_b": c["target_b"],
             "cosine_similarity": float(c["cosine_similarity"]),
+            # Legacy conflict CSVs predate cosine_raw — fall back to the
+            # deflated value so the column is always present.
+            "cosine_raw": float(c.get("cosine_raw", c["cosine_similarity"])),
             "frac_a_alone": float(within_i.mean()),
             "frac_b_alone": float(within_j.mean()),
             "frac_joint_reachable": float((within_i & within_j).mean()),
@@ -1343,12 +1407,17 @@ def render_report(
     # Joint reachability for conflict pairs
     if not joint.empty:
         lines.append("\n## Conflict-pair joint reachability (prior predictive)\n")
-        lines.append("| target_a | target_b | cosine | a_alone | b_alone | joint |")
-        lines.append("|---|---|---|---|---|---|")
+        lines.append(
+            "`cosine` is mode-deflated (shared aliasing direction removed); "
+            "`raw` is the pre-deflation value. A pair with raw ≈ -1 but "
+            "cosine near 0 was shared-mode aliasing, not a real conflict.\n"
+        )
+        lines.append("| target_a | target_b | cosine | raw | a_alone | b_alone | joint |")
+        lines.append("|---|---|---|---|---|---|---|")
         for _, r in joint.sort_values("frac_joint_reachable").head(15).iterrows():
             lines.append(
                 f"| `{r['target_a']}` | `{r['target_b']}` | "
-                f"{r['cosine_similarity']:+.2f} | "
+                f"{r['cosine_similarity']:+.2f} | {r['cosine_raw']:+.2f} | "
                 f"{r['frac_a_alone']:.2%} | {r['frac_b_alone']:.2%} | "
                 f"**{r['frac_joint_reachable']:.2%}** |"
             )
