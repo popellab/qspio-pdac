@@ -870,11 +870,14 @@ def run_inference(cfg: RunConfig) -> dict:
                 restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
                 restriction_threshold=RESTRICTION_THRESHOLD,
                 classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
-                # LMDB-on-NFS write-lock contention deadlocks the per-task
-                # workers at fan-out >~50; the cache only buys ~10-15%
-                # wall time at this scale, not worth the recurring hangs.
-                # Re-enable once cache moves off NFS or fan-out drops.
-                evolve_cache=False,
+                # qsp-hpc-tools #90 replaced the LMDB evolve cache (which
+                # deadlocked on NFS write-locks at fan-out >~50, #86) with
+                # append-only QSEP shards — each task writes its own shard,
+                # no shared mutable store, no fcntl locks. NFS-safe by
+                # construction, so the persistent theta-keyed cache is back
+                # on: cross-run θ reuse skips the ~84% evolve_to_diagnosis
+                # burn-in, and #90 Phase 2 fusion shares it within a run.
+                evolve_cache=True,
                 verbose=True,
             )
 
