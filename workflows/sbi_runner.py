@@ -2765,8 +2765,8 @@ def _build_cli_parser():
                         '(observable posterior band + observed CI95 at t=0). '
                         'Forces fresh sims for the PPC step (suffix-pool '
                         'cache is bypassed for trajectory-enabled calls). '
-                        'Default: enabled. Use --no-save-evolve-trajectories '
-                        'to opt out.')
+                        'Default: disabled (extra full PPC round of fresh '
+                        'sims). Use --save-evolve-trajectories to opt in.')
     p.add_argument('--evolve-trajectory-dt-days', type=float, default=None,
                    help='Sampling interval (model-time days) for the burn-in '
                         'trajectory dump. Default 14 (biweekly). Pass 0 or '
