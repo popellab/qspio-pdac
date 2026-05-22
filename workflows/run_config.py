@@ -286,7 +286,7 @@ class RunConfig:
     # the observed value (95% CI) overlaid at t=0. Costs an extra full
     # PPC round of fresh sims (the suffix-pool cache is bypassed for
     # trajectory-enabled calls) — opt-in.
-    save_evolve_trajectories: bool = True
+    save_evolve_trajectories: bool = False
     # Sampling interval (model-time days) for the burn-in trajectory
     # dump. ``None`` lets the C++ side use the evolve spec's step_days
     # (1 day for PDAC, ~7300 rows per sim — chunky). 14 is a reasonable
