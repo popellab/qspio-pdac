@@ -102,16 +102,6 @@ metadata:
           k_CD8_T_pro: 01d08b96cc9e462333852684ae17d141c419c0b2cf75e6844d8cc448688a1fbb
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_0d596bcd6402106e:
-      content_hash: 909d4f8796358d6e4eaed4f810d959364b2456bf83f164ab2b0d2903fcda0031
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          IL10_50_PDAC_deriv001.yaml: 5a93bbd52fca57f976504d9a9962cd7655d0f0f44fcc07703931ca83734696ed
-        prior_rows:
-          IL10_50: d662859a08d883cbcf706fa058ad200fd21f990efedb4fb88bd495187c726491
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0e06a13492ea35b9:
       content_hash: 397be724200e2b46ff6a04bd672f0fb6e9b7a14cd5d78bc7f8990ab935c3baa4
       inputs:
@@ -289,11 +279,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_4f5b559da3484311:
-      content_hash: a7db7586d6e14a1da23346ee52bb7a281f131c42cd8c42fb72c9a756115da24f
+      content_hash: 195866922d134c0d7415117cd737b003bb0e663eaa6b525a98f9aec46668bc54
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_Treg_CD8_exh_PDAC_deriv001.yaml: 64fac6a49e9a2a7e5af69608dbcc4d4dbe1ff229e291cc505bdfa5d718e1e27d
+          k_Treg_CD8_exh_PDAC_deriv001.yaml: daa17c2dc80bea2c413ae62a9edcaed79d07fc2e7574552eaa05a333c2599963
         prior_rows:
           k_Treg_CD8_exh: 8bcfeb8ca1b215032313fdfbfa01391fafac822be91e201f95427f7d8aa82ecb
         submodel_config_slice: empty
@@ -467,6 +457,16 @@ metadata:
           q_nCD8_P_out_PDAC_deriv001.yaml: 771fd88be0ea1117d843602e3385cbafae25915b2beb816997ab410dfa947c79
         prior_rows:
           q_nCD8_P_out: e903b4b075031858d0b5e6b632acdccd37d6513a62bc2babc00707460abb42ee
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_8e35205192645682:
+      content_hash: 07eb313f62049c749811105f39445b01a4d544d38fb0c79a1bec7fdf0d0d56ee
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL10_50_M2_PDAC_deriv001.yaml: ffdb33f66ff428a84fc2cc7e926e8210699bd1f4e3a15152161f459ab294889a
+        prior_rows:
+          IL10_50_M2: 1f3ebd9e73f049e90f7396abaf80fd04d81b7692db6d57be83611eddd79b6167
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_92e3b15fea8ca7ee:
@@ -1002,15 +1002,15 @@ parameters:
     cv: .inf
   source_targets:
   - ifng_50_cxcl9_antonelli2010
-- name: IL10_50
+- name: IL10_50_M2
   marginal:
     distribution: lognormal
-    mu: 1.976594
-    sigma: 0.537671
-    median: 7.218118
-    cv: 0.578975
+    mu: 1.977763
+    sigma: 0.543815
+    median: 7.226563
+    cv: 0.586612
   source_targets:
-  - IL10_50
+  - IL10_50_M2
 - name: IL12_50
   marginal:
     distribution: lognormal

@@ -6,8 +6,8 @@
 %
 % Each subtype undergoes recruitment, maturation, migration, and death.
 % Maturation is driven by DAMPs (bootstrap) and IL-12 (amplification) using
-% OR logic, inhibited by IL-10 and TGFb. H_IL12 and H_IL10 are created by
-% macrophage_module; H_DAMP and H_TGFb_APC are created here with rules.
+% OR logic, inhibited by IL-10 (H_IL10_APC) and TGFb. H_IL12 and H_IL10_APC
+% are created by macrophage_module; H_DAMP and H_TGFb_APC are created here.
 %
 % GVAX-matured APCs route to cDC2 (GM-CSF recruits cDC2/moDCs).
 %
@@ -140,7 +140,7 @@ reaction = addreaction(model,'null -> V_LN.cDC1');
     set(reaction,'Notes','cDC1 recruitment/death in LN');
 % cDC1 maturation (DAMP+IL12 OR logic, inhibited by IL10+TGFb)
 reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
-    set(reaction,'ReactionRate','k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
+    set(reaction,'ReactionRate','k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
     set(reaction,'Notes','cDC1 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % cDC1 migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mcDC1 -> V_LN.mcDC1');
@@ -177,7 +177,7 @@ reaction = addreaction(model,'null -> V_LN.cDC2');
     set(reaction,'Notes','cDC2 recruitment/death in LN');
 % cDC2 maturation (same OR logic as cDC1, with cDC2-specific rate)
 reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');
-    set(reaction,'ReactionRate','k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)');
+    set(reaction,'ReactionRate','k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
     set(reaction,'Notes','cDC2 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % cDC2 migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mcDC2 -> V_LN.mcDC2');

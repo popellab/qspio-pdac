@@ -62,9 +62,18 @@ k_M2_pol.UserData.Source = params.k_M2_pol.Notes;
 k_M1_pol = addparameter(model,'k_M1_pol',params.k_M1_pol.Value,'ValueUnits',params.k_M1_pol.Units, 'Notes', 'Rate of M2 to M1 macrophage polarization ');
 k_M1_pol.UserData.Source = params.k_M1_pol.Notes;
     k_M1_pol.UserData.derivedFrom = params.k_M1_pol.derivedFrom;
-IL10_50 = addparameter(model,'IL10_50',params.IL10_50.Value,'ValueUnits',params.IL10_50.Units, 'Notes', 'Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related) ');
-IL10_50.UserData.Source = params.IL10_50.Notes;
-    IL10_50.UserData.derivedFrom = params.IL10_50.derivedFrom;
+% IL-10 EC50s split per effector context (formerly one IL10_50 used for all three).
+% Each Hill is constructed below; priors/anchors are managed per param in pdac_priors.csv
+% and calibration_targets/submodel_targets/. See notes/model/pdac_changelog.md (2026-05-23).
+IL10_50_M2 = addparameter(model,'IL10_50_M2',params.IL10_50_M2.Value,'ValueUnits',params.IL10_50_M2.Units, 'Notes', 'Half-maximal IL-10 level for M1 to M2 macrophage polarization (innate-myeloid STAT3 axis)');
+IL10_50_M2.UserData.Source = params.IL10_50_M2.Notes;
+    IL10_50_M2.UserData.derivedFrom = params.IL10_50_M2.derivedFrom;
+IL10_50_APC = addparameter(model,'IL10_50_APC',params.IL10_50_APC.Value,'ValueUnits',params.IL10_50_APC.Units, 'Notes', 'Half-maximal IL-10 level for DC maturation suppression (cDC1/cDC2)');
+IL10_50_APC.UserData.Source = params.IL10_50_APC.Notes;
+    IL10_50_APC.UserData.derivedFrom = params.IL10_50_APC.derivedFrom;
+IL10_50_Treg = addparameter(model,'IL10_50_Treg',params.IL10_50_Treg.Value,'ValueUnits',params.IL10_50_Treg.Units, 'Notes', 'Half-maximal IL-10 level for amplifying Treg-mediated CD8 exhaustion');
+IL10_50_Treg.UserData.Source = params.IL10_50_Treg.Notes;
+    IL10_50_Treg.UserData.derivedFrom = params.IL10_50_Treg.derivedFrom;
 IL12_50 = addparameter(model,'IL12_50',params.IL12_50.Value,'ValueUnits',params.IL12_50.Units, 'Notes', 'Half-maximal IL-12 level for M2 to M1 macrophage polarization ');
 IL12_50.UserData.Source = params.IL12_50.Notes;
     IL12_50.UserData.derivedFrom = params.IL12_50.derivedFrom;
@@ -174,7 +183,7 @@ reaction = addreaction(model,'V_T.IL10 -> null');
 % where IL-10, TGFb, and IL-6 drive distinct M2 polarization programs that
 % sum rather than short-circuit.
 reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)/3');
+    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3');
     set(reaction,'Notes','M1 to M2 macrophage polarization (averaged Hill logic over TGFb, IL-10, IL-6 — max rate at k_M2_pol when all three are saturated).');
 % M2 to M1 polarization (driven by IL-12 and IFN-γ)
 % Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1
@@ -202,7 +211,10 @@ K_M1_phago.UserData.Source = params.K_M1_phago.Notes;
     K_M1_phago.UserData.derivedFrom = params.K_M1_phago.derivedFrom;
 
 M_total = addparameter(model,'M_total',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total number of macrophages ');
-H_IL10 = addparameter(model,'H_IL10',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL10-mediated M2-like macrophage polarization / Treg functionality / inhibition on Ag presentaion ');
+% IL-10 Hills split per effector context (see IL10_50_M2/APC/Treg above).
+H_IL10_M2 = addparameter(model,'H_IL10_M2',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill: IL-10 driving M1->M2 macrophage polarization');
+H_IL10_APC = addparameter(model,'H_IL10_APC',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill: IL-10 suppression of DC maturation (cDC1/cDC2)');
+H_IL10_Treg = addparameter(model,'H_IL10_Treg',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill: IL-10 amplification of Treg-mediated CD8 exhaustion');
 H_IL10_phago = addparameter(model,'H_IL10_phago',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL10-mediated inhibition on phagocytosis ');
 H_IL12 = addparameter(model,'H_IL12',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL12 ');
 
@@ -212,7 +224,9 @@ H_IL6_M2 = addparameter(model,'H_IL6_M2',0,'ValueUnits','dimensionless','Constan
 % Rule will be added by fibroblast_module_enhanced if IL-6 exists
 
 addrule(model,'M_total = V_T.Mac_M1+V_T.Mac_M2','repeatedAssignment');
-addrule(model,'H_IL10 = V_T.IL10/(IL10_50+V_T.IL10)','repeatedAssignment');
+addrule(model,'H_IL10_M2 = V_T.IL10/(IL10_50_M2+V_T.IL10)','repeatedAssignment');
+addrule(model,'H_IL10_APC = V_T.IL10/(IL10_50_APC+V_T.IL10)','repeatedAssignment');
+addrule(model,'H_IL10_Treg = V_T.IL10/(IL10_50_Treg+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_phago = V_T.IL10/(IL10_50_phago+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL12 = V_T.IL12/(IL12_50+V_T.IL12)','repeatedAssignment');
 
@@ -241,6 +255,6 @@ end
 % Update Treg-mediated Teff exhaustion (IL-10 amplifies Treg suppression)
 for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg_CD8_exh'))
-        model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10'];
+        model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10_Treg'];
     end
 end

@@ -2999,10 +2999,22 @@
       "description": "Rate of M2 to M1 macrophage polarization "
     },
     {
-      "name": "IL10_50",
+      "name": "IL10_50_M2",
       "value": 8,
       "units": "picomolarity",
-      "description": "Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related) "
+      "description": "Half-maximal IL-10 level for M1 to M2 macrophage polarization (innate-myeloid STAT3 axis)"
+    },
+    {
+      "name": "IL10_50_APC",
+      "value": 8,
+      "units": "picomolarity",
+      "description": "Half-maximal IL-10 level for DC maturation suppression (cDC1/cDC2)"
+    },
+    {
+      "name": "IL10_50_Treg",
+      "value": 8,
+      "units": "picomolarity",
+      "description": "Half-maximal IL-10 level for amplifying Treg-mediated CD8 exhaustion"
     },
     {
       "name": "IL12_50",
@@ -3113,10 +3125,22 @@
       "description": "Total number of macrophages "
     },
     {
-      "name": "H_IL10",
+      "name": "H_IL10_M2",
       "value": 1,
       "units": "dimensionless",
-      "description": "Hill function for IL10-mediated M2-like macrophage polarization / Treg functionality / inhibition on Ag presentaion "
+      "description": "Hill: IL-10 driving M1->M2 macrophage polarization"
+    },
+    {
+      "name": "H_IL10_APC",
+      "value": 1,
+      "units": "dimensionless",
+      "description": "Hill: IL-10 suppression of DC maturation (cDC1/cDC2)"
+    },
+    {
+      "name": "H_IL10_Treg",
+      "value": 1,
+      "units": "dimensionless",
+      "description": "Hill: IL-10 amplification of Treg-mediated CD8 exhaustion"
     },
     {
       "name": "H_IL10_phago",
@@ -4690,12 +4714,12 @@
       "products": [
         "V_T.CD8_exh"
       ],
-      "rate_law": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10",
+      "rate_law": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10_Treg",
       "parameters": [
         "cell",
         "Tregs_",
         "k_Treg_CD8_exh",
-        "H_IL10"
+        "H_IL10_Treg"
       ]
     },
     {
@@ -4855,12 +4879,12 @@
       "products": [
         "V_T.mcDC1"
       ],
-      "rate_law": "k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)",
+      "rate_law": "k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)",
       "parameters": [
         "k_APC_mat_cDC1",
         "H_DAMP",
         "H_TGFb_APC",
-        "H_IL10",
+        "H_IL10_APC",
         "H_IL12"
       ]
     },
@@ -4933,12 +4957,12 @@
       "products": [
         "V_T.mcDC2"
       ],
-      "rate_law": "k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10)*(1-H_TGFb_APC)",
+      "rate_law": "k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)",
       "parameters": [
         "k_APC_mat_cDC2",
         "H_DAMP",
         "H_TGFb_APC",
-        "H_IL10",
+        "H_IL10_APC",
         "H_IL12"
       ]
     },
@@ -6948,11 +6972,11 @@
       "products": [
         "V_T.Mac_M2"
       ],
-      "rate_law": "k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50) + H_IL6_M2)/3",
+      "rate_law": "k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3",
       "parameters": [
         "TGFb_50",
         "k_M2_pol",
-        "IL10_50",
+        "IL10_50_M2",
         "H_IL6_M2"
       ]
     },

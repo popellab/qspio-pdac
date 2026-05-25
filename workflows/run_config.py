@@ -253,6 +253,13 @@ class RunConfig:
         # usable until next regen. Structurally inert — parameter no longer
         # exists in the model.
         "k_Th_act": 10.0,
+        # IL10_50 split 2026-05-23 into IL10_50_M2 / IL10_50_APC / IL10_50_Treg
+        # (see core/modules/macrophage_module.m). Classifier was trained with
+        # the legacy single IL10_50 as a feature; fill at the legacy default
+        # (8.0 pM, identical to the new IL10_50_M2 prior median) keeps the
+        # classifier usable until next regen. Structurally inert — the legacy
+        # parameter no longer exists in the model.
+        "IL10_50": 8.0,
     })
 
     # --- PRCC tiers ---
