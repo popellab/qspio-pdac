@@ -1839,9 +1839,17 @@
     "units": "1/day",
     "description": "Rate of M2 to M1 macrophage polarization "
   },
-  "IL10_50": {
+  "IL10_50_M2": {
     "units": "picomolarity",
-    "description": "Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related) "
+    "description": "Half-maximal IL-10 level for M1 to M2 macrophage polarization (innate-myeloid STAT3 axis)"
+  },
+  "IL10_50_APC": {
+    "units": "picomolarity",
+    "description": "Half-maximal IL-10 level for DC maturation suppression (cDC1/cDC2)"
+  },
+  "IL10_50_Treg": {
+    "units": "picomolarity",
+    "description": "Half-maximal IL-10 level for amplifying Treg-mediated CD8 exhaustion"
   },
   "IL12_50": {
     "units": "picomolarity",
@@ -1915,9 +1923,17 @@
     "units": "cell",
     "description": "Total number of macrophages "
   },
-  "H_IL10": {
+  "H_IL10_M2": {
     "units": "dimensionless",
-    "description": "Hill function for IL10-mediated M2-like macrophage polarization / Treg functionality / inhibition on Ag presentaion "
+    "description": "Hill: IL-10 driving M1->M2 macrophage polarization"
+  },
+  "H_IL10_APC": {
+    "units": "dimensionless",
+    "description": "Hill: IL-10 suppression of DC maturation (cDC1/cDC2)"
+  },
+  "H_IL10_Treg": {
+    "units": "dimensionless",
+    "description": "Hill: IL-10 amplification of Treg-mediated CD8 exhaustion"
   },
   "H_IL10_phago": {
     "units": "dimensionless",

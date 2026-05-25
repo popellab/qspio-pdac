@@ -205,7 +205,7 @@ def main():
 
     curated = {
         "macrophage": ["V_T.Mac_M1", "V_T.Mac_M2", "V_T.IL10", "V_T.IL12", "V_T.IL1",
-                       "V_T.IFNg", "V_T.TGFb", "H_IL10", "H_IL12", "H_IL6_M2"],
+                       "V_T.IFNg", "V_T.TGFb", "H_IL10_M2", "H_IL10_APC", "H_IL10_Treg", "H_IL12", "H_IL6_M2"],
         "tcell": ["V_T.CD8", "V_T.CD8_exh", "V_T.Th", "V_T.Treg", "V_T.IFNg",
                   "H_PD1_C1", "H_TGFb_Teff", "H_pore_T", "H_stiff_Texh"],
         "fibroblast": ["V_T.iCAF", "V_T.myCAF", "V_T.apCAF", "V_T.collagen",

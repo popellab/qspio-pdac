@@ -1,4 +1,4 @@
-target_id: IL10_50
+target_id: IL10_50_M2
 inputs:
 - name: il10_ic50_mean_pgml
   value: 124.1
@@ -57,7 +57,7 @@ inputs:
   formula: 1000.0 / il10_mw_gmol
 calibration:
   parameters:
-  - name: IL10_50
+  - name: IL10_50_M2
     units: picomolarity
     nuisance: false
   forward_model:
@@ -77,12 +77,13 @@ calibration:
       macrophages, we equate the IC50 (in pM) to IL10_50 for use in the macrophage
       polarization reaction.
     type: algebraic
-    formula: IC50_IL10_pM = IL10_50
-    code: "def compute(params, inputs):\n    # IL10_50 is defined in the QSP model\
-      \ as the half-maximal IL-10 concentration (pM)\n    # for macrophage functional\
-      \ modulation (e.g., M1 to M2 polarization).\n    # Here we equate the experimentally\
-      \ measured IL-10 IC50 (in pM) for inhibition of\n    # LPS-induced TNF-alpha\
-      \ secretion from human monocytes directly to IL10_50.\n    return params['IL10_50']\n"
+    formula: IC50_IL10_pM = IL10_50_M2
+    code: "def compute(params, inputs):\n    # IL10_50_M2 is defined in the QSP\
+      \ model as the half-maximal IL-10 concentration (pM)\n    # for M1->M2 macrophage\
+      \ polarization (the innate-myeloid IL-10R axis).\n    # Here we equate the\
+      \ experimentally measured IL-10 IC50 (in pM) for inhibition of\n    # LPS-induced\
+      \ TNF-alpha secretion from human monocytes directly to IL10_50_M2.\n    return\
+      \ params['IL10_50_M2']\n"
   error_model:
   - name: IL10_IC50_TNFalpha_inhibition
     units: picomolarity

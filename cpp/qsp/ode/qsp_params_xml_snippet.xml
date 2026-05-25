@@ -290,7 +290,7 @@
       <K_T_C>1.2</K_T_C>
       <R50_Treg>0.31</R50_Treg>
       <K_T_Treg>3.2258064516129</K_T_Treg>
-      <v_T_search_volume>1e-06</v_T_search_volume>
+      <v_T_search_volume>0.0001</v_T_search_volume>
       <p_T_kill_per_contact>0.45</p_T_kill_per_contact>
       <k_C_Tcell_eff>0.0</k_C_Tcell_eff>
       <k_APC_mat_cDC1>2.0</k_APC_mat_cDC1>
@@ -488,7 +488,9 @@
       <k_IL10_deg>4.0</k_IL10_deg>
       <k_M2_pol>0.1</k_M2_pol>
       <k_M1_pol>0.045</k_M1_pol>
-      <IL10_50>8.0</IL10_50>
+      <IL10_50_M2>8.0</IL10_50_M2>
+      <IL10_50_APC>8.0</IL10_50_APC>
+      <IL10_50_Treg>8.0</IL10_50_Treg>
       <IL12_50>15.0</IL12_50>
       <k_IFNg_response>0.2</k_IFNg_response>
       <k_M1_phago>0.33</k_M1_phago>
@@ -507,7 +509,9 @@
       <IL10_50_phago>270.0</IL10_50_phago>
       <K_M1_phago>2.0</K_M1_phago>
       <M_total>0.0</M_total>
-      <H_IL10>1.0</H_IL10>
+      <H_IL10_M2>1.0</H_IL10_M2>
+      <H_IL10_APC>1.0</H_IL10_APC>
+      <H_IL10_Treg>1.0</H_IL10_Treg>
       <H_IL10_phago>1.0</H_IL10_phago>
       <H_IL12>1.0</H_IL12>
       <H_IL6_M2>0.0</H_IL6_M2>

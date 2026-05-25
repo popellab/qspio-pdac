@@ -1520,10 +1520,25 @@ params.k_M2_pol.Notes = '(Max rate under saturating anti-inflammatory stimulus; 
 params.k_M1_pol.Value = 0.045;
 params.k_M1_pol.Units = '1/day';
 params.k_M1_pol.Notes = '(Max rate under saturating pro-inflammatory stimulus; slower than M2 due to PDAC microenvironment)';
-% Half-maximal IL10 level for M1 to M2 polarization / maintaining Treg function / mAPC inhibition (*STAT6 related)
-params.IL10_50.Value = 8;
-params.IL10_50.Units = 'picomolarity';
-params.IL10_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
+% IL-10 EC50s, split per effector context (2026-05-23). Previously a single
+% IL10_50 ≈ 8 pM (legacy citation unverified) gated M1→M2 polarization,
+% DC maturation, and Treg-mediated CD8 exhaustion simultaneously, which
+% forced one shared receptor-affinity scale across three biologies. The
+% Seldon 1998 TNF-α IC50 submodel target now anchors IL10_50_M2 only.
+% IL10_50_APC and IL10_50_Treg start at the same prior median pending
+% dedicated literature anchors.
+params.IL10_50_M2.Value = 8;
+params.IL10_50_M2.Units = 'picomolarity';
+params.IL10_50_M2.Notes = 'Inherited from legacy IL10_50 default (8 pM); legacy citation unverified. Real anchor is the Seldon 1998 IL-10 IC50 submodel target (calibration_targets/submodel_targets/IL10_50_PDAC_deriv001.yaml, repointed to IL10_50_M2 in this branch).';
+params.IL10_50_APC.Value = 8;
+params.IL10_50_APC.Units = 'picomolarity';
+params.IL10_50_APC.Notes = 'Initial estimate inherited from legacy IL10_50 (8 pM); SBI-calibrated. Dedicated DC-maturation dose-response anchor pending.';
+params.IL10_50_Treg.Value = 8;
+params.IL10_50_Treg.Units = 'picomolarity';
+params.IL10_50_Treg.Notes = 'Initial estimate inherited from legacy IL10_50 (8 pM); SBI-calibrated. Dedicated Treg-mediated CD8-suppression dose-response anchor pending.';
+params.IL10_50_M2.derivedFrom = {};
+params.IL10_50_APC.derivedFrom = {};
+params.IL10_50_Treg.derivedFrom = {};
 % Half-maximal IL13 level for M1 to M2 polarization
 params.IL13_50.Value = 120;
 params.IL13_50.Units = 'picomolarity';

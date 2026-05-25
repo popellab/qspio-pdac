@@ -78,10 +78,10 @@ calibration:
       depends on Treg-derived IL-10/IL-35 versus basal, Treg-independent mechanisms.
     submodel_rationale: In the full PDAC QSP model, Treg-mediated CD8 exhaustion in
       the tumor is represented by a first-order transition V_T.CD8 -> V_T.CD8_exh
-      with rate k_Treg_CD8_exh * V_T.CD8 * Tregs_/(V_T.CD8+Tregs_+cell) * H_IL10.
+      with rate k_Treg_CD8_exh * V_T.CD8 * Tregs_/(V_T.CD8+Tregs_+cell) * H_IL10_Treg.
       Under conditions where intratumoral Treg density and IL-10/IL-35 are saturating
       (as in wild-type B16 tumors at day 14), the product Tregs_/(V_T.CD8+Tregs_+cell)
-      * H_IL10 effectively approaches 1, so the Treg-driven contribution to the exhaustion
+      * H_IL10_Treg effectively approaches 1, so the Treg-driven contribution to the exhaustion
       rate approaches k_Treg_CD8_exh. In Il10/Ebi3 double-knockout Treg mice, Treg-derived
       IL-10 and IL-35 are absent while other exhaustion pathways (chronic TCR stimulation
       by tumor, PD-1/PD-L1, stiffness) remain intact; this corresponds to setting
@@ -100,8 +100,8 @@ calibration:
       \  # tumor age at measurement (days)\n    k_basal = params['k_CD8_exh_basal_effective']\n\
       \    k_treg = params['k_Treg_CD8_exh']\n\n    # Effective exhaustion rates per\
       \ genotype, reflecting QSP reaction:\n    # rate_Treg = k_Treg_CD8_exh * (Tregs_/(CD8+Tregs_+cell))\
-      \ * H_IL10\n    # For WT B16 at day 14, we assume Treg density and IL-10/IL-35\
-      \ are saturating,\n    # so (Tregs_/(CD8+Tregs_+cell))*H_IL10 -> 1. For Il10/Ebi3\
+      \ * H_IL10_Treg\n    # For WT B16 at day 14, we assume Treg density and IL-10/IL-35\
+      \ are saturating,\n    # so (Tregs_/(CD8+Tregs_+cell))*H_IL10_Treg -> 1. For Il10/Ebi3\
       \ double KO, Treg-derived\n    # IL-10 and IL-35 are absent, so this product\
       \ -> 0 and the Treg-mediated term\n    # drops out, leaving only basal exhaustion\
       \ pathways.\n    k_exh_WT = k_basal + k_treg\n    k_exh_DKO = k_basal\n\n  \
@@ -198,7 +198,7 @@ key_assumptions:
   death, and recruitment are absorbed into the effective rate and the definition of
   the exhausted fraction at the measurement time.
 - In wild-type B16 tumors at day 14, intratumoral Treg density and IL-10/IL-35 production
-  are sufficiently high that the QSP gating factor Tregs_/(CD8+Tregs_+cell)*H_IL10
+  are sufficiently high that the QSP gating factor Tregs_/(CD8+Tregs_+cell)*H_IL10_Treg
   is effectively saturating (approaches 1), so the Treg-mediated contribution to the
   exhaustion rate is well approximated by k_Treg_CD8_exh.
 - In Il10/Ebi3 double-knockout Treg mice, other exhaustion pathways (e.g., chronic
@@ -223,7 +223,7 @@ key_study_limitations:
   understates measurement uncertainty in the calibration target.
 - Treg-specific deletion of Il10 and Ebi3 removes IL-10 and IL-35 production from
   Tregs but not necessarily from other cell types (e.g., myeloid cells), so the mapping
-  between this manipulation and the QSP term H_IL10 may be approximate.
+  between this manipulation and the QSP term H_IL10_Treg may be approximate.
 primary_data_source:
   doi: 10.1038/s41590-019-0346-9
   pmid: '30988409'
