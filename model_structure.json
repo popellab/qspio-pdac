@@ -1812,7 +1812,7 @@
     },
     {
       "name": "v_T_search_volume",
-      "value": 1E-6,
+      "value": 0.0001,
       "units": "millimeter^3/day",
       "description": "Volume searched by one T cell per day"
     },
