@@ -290,7 +290,7 @@
       <K_T_C>1.2</K_T_C>
       <R50_Treg>0.31</R50_Treg>
       <K_T_Treg>3.2258064516129</K_T_Treg>
-      <v_T_search_volume>1e-06</v_T_search_volume>
+      <v_T_search_volume>0.0001</v_T_search_volume>
       <p_T_kill_per_contact>0.45</p_T_kill_per_contact>
       <k_C_Tcell_eff>0.0</k_C_Tcell_eff>
       <k_APC_mat_cDC1>2.0</k_APC_mat_cDC1>
