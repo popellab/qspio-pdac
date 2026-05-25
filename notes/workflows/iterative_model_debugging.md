@@ -828,7 +828,134 @@ movement to your specific edit.
 
 ---
 
-## 7. Null-shuffle + skip-sync diagnostics — separating real signal from prior-copula transfer
+## 7. Post-SBI conflict triage — when the audit flags TARGET_CONFLICT
+
+`misspec_audit.py` flags a pair of targets as conflicting when their
+deflated-cosine Jacobian alignment is strongly negative AND each is
+individually marginal-reachable but jointly unreachable in the prior
+predictive. The verdict alone doesn't tell you whether the right move is
+(a) widen one prior, (b) drop a target, (c) extract a partner target, or
+(d) make a structural model change (split a shared Hill, retire a coupling).
+
+This is the **post-SBI diagnostic chain** to choose between them. Run in
+order; the answer to each step determines whether the next is needed.
+
+### Step 1 — Reachability before cosine
+
+The audit emits both `cosine_similarity` (deflated) and `cosine_raw`
+(pre-deflation). A pair with `raw ≈ -1` but `cosine ≈ 0` was shared-mode
+aliasing, not a real conflict — see
+`[[feedback_audit_conflict_cosine_is_size_aliasing]]`. Trust the deflated
+column. Then look at the **joint reachability** in
+`figures/<run>/diagnostics/prior_joint_reachability.csv`:
+
+- `joint% ≈ marginal_a × marginal_b` ⇒ targets independent in prior. Audit
+  flagged a correlation, not a structural conflict. Likely (a) widen a
+  prior or (b) check for a unit bug — don't propose a structural fix.
+- `joint% ≪ marginal_a × marginal_b` (e.g., 6.9% with marginals 16%×23%) ⇒
+  the joint corner is narrow. Could be structural OR a single-knob
+  identifiability issue. Continue to step 2.
+
+Per `[[feedback_reachability_not_prior_coverage]]`: prior PC misses are OK
+if the obs is reachable in the *tail* of the prior; the posterior can pull.
+Only `joint%` (post-marginal-product), not marginal coverage, distinguishes
+"real structural ceiling" from "narrow but reachable corner."
+
+### Step 2 — Falsify the cosine with a forward-sim trace overlay
+
+The Jacobian cosine is a *linearized* coupling at the prior median. Real
+joint behavior at the posterior cloud may be very different. Use
+`scripts/trace_at_posterior_overlay.py` (see §3) to:
+
+```bash
+# Overlay actual posterior draws on the (target_a, target_b) plane:
+.venv/bin/python scripts/trace_at_posterior_overlay.py \
+  --run figures/sbi_multi \
+  --scenario <scenario_a> \
+  --n-overlay 100 \
+  --output /tmp/overlay_<pair>.csv
+```
+
+Then in a quick pandas / matplotlib check, compute `r(obs_a, obs_b)` on
+the actual cloud. If `r ≈ 0` despite `cosine ≈ -1`, the cosine was a
+deconfounded phantom — the pair has no real conflict in the operating
+regime. 2026-05-22 m2tam×mapc trace caught two such phantoms (r=+0.07,
+r=+0.00 vs cosine −0.9+). See
+`[[feedback_audit_conflict_cosine_is_size_aliasing]]`.
+
+If the trace confirms a real correlation, continue.
+
+### Step 3 — Counterfactual single-knob sweep with a control
+
+Pick the audit's top driver for one target (e.g., `k_IL10_sec` for
+`PDAC_IL10`) and a control parameter that should NOT move the other
+target (e.g., `k_col_deg` for `mapc`). Sweep both ×0.1, ×1, ×10 at the
+posterior median XML:
+
+- **If the driver shifts both targets and the control shifts neither**:
+  the pair is causally + specifically coupled. The shared mechanism is
+  real — proceed to step 4 to decide between widening a prior vs
+  structural fix.
+- **If the driver only shifts its own target (other target flat)**: the
+  audit's "shared mechanism" hypothesis is wrong — the pair is not really
+  coupled. Drop it from the conflict list.
+- **If the control also shifts both**: there's a third-party confounder
+  (likely a downstream-saturated species). Investigate the confounder
+  before declaring the pair as the conflict.
+
+Per `[[feedback_audit_needs_control_baseline]]`: always include the ×1
+row across the same N draws. Comparing to a full-cloud baseline mixes
+driver effect with N-sample variance and produces false asymmetric
+verdicts (2026-05-19 k_PSC_to_apCAF burn).
+
+### Step 4 — Cloud-split: is the rescue single-knob or distributed?
+
+Step 3 confirms causality. The remaining question is whether widening one
+prior would open the joint corner, or whether the corner is structurally
+narrow (distributed compensation across many knobs). The **cloud-split**
+partitions the prior draws on (target_a, target_b):
+
+- **BOTH:** in both CIs simultaneously
+- **ONLY_A:** in A's CI only
+- **ONLY_B:** in B's CI only
+- **NEITHER:** in neither
+
+Then compute per-parameter separation scores (mean shift / pooled SD):
+
+- `BOTH vs NEITHER` — global levers for the joint corner. The driver from
+  step 3 should be near the top.
+- `BOTH vs ONLY_A` — what's missing on B's side. If a single param
+  dominates (top sep_z ≫ next), **widen that param's prior**. If the
+  ranking is flat (top sep_z ≈ next several, e.g., < 0.3 spread over 5–10
+  knobs), **rescue is distributed and a structural fix is justified**.
+- `BOTH vs ONLY_B` — symmetric, what's missing on A's side.
+
+This is the gate before proposing a split/retire/add-mechanism fix. See
+`[[feedback_cloud_split_diagnostic.md]]` for the 2026-05-22 IL10×mapc
+worked example (k_IL10_sec sep_z=+1.79 BOTH-vs-NEITHER, but +0.18 rank
+21/216 BOTH-vs-ONLY_IL10 — flat ranking on the mapc side ⇒ split `H_IL10`,
+not widen).
+
+### What each verdict actually justifies
+
+| Step outcome | Justified action |
+|---|---|
+| Step 1: `joint% ≈ product` | Audit-flagged correlation, not conflict. No action. |
+| Step 2: trace `r ≈ 0` | Cosine was a deconfounded phantom. Drop from conflict list. |
+| Step 3: driver shifts target_a but not target_b | Pair not coupled. Drop. |
+| Step 3: control also moves both | Investigate confounder first. |
+| Step 4: dominant separator in BOTH-vs-ONLY | Widen that param's prior. Re-run SBI. |
+| Step 4: flat ranking in BOTH-vs-ONLY | Structural fix (split a Hill, retire a coupling, add a mechanism). Go to §9 checklist. |
+
+Don't skip steps. The 2026-05-18 cd8_fc cluster (initially diagnosed as a
+killing-rate degeneracy) and the 2026-05-22 m2tam×mapc cosine pair (initially
+a top conflict) both dissolved after step 2 or 3 — see
+`[[feedback_check_all_audit_verdicts_first]]` and
+`[[feedback_trace_before_proposing_fix]]`.
+
+---
+
+## 8. Null-shuffle + skip-sync diagnostics — separating real signal from prior-copula transfer
 
 Sometimes the posterior of a parameter shifts or contracts when there's no
 mechanistic reason for it to. The 2026-05-01 GMCSF investigation tracked
@@ -998,6 +1125,169 @@ related (e.g., GVAX param vs T cell rate), assume it's the audit's
 length-bucket bug (`qsp-inference` `audit/report.py:_write_submodel_priors`)
 and treat any posterior shift on this param as suspect until verified
 under `--skip-submodel-sync`.
+
+---
+
+## 9. Structural-fix execution checklist — splitting / renaming / retiring a parameter
+
+Once §7's diagnostic chain has justified a structural change (most often:
+splitting a shared Hill into context-specific Hills, retiring a degenerate
+coupling, or renaming a parameter with stale semantics), this is the
+mechanical recipe. Order matters — skipping a step usually produces a
+silent runtime failure several layers downstream.
+
+Worked example: 2026-05-23 `H_IL10` 3-way split → `H_IL10_M2` /
+`H_IL10_APC` / `H_IL10_Treg` with three independent EC50s. See
+`[[project_il10_mapc_real_conflict]]` for the verdict, this section for the
+execution pattern.
+
+### Pre-flight
+
+Spin up a debugging worktree per §1 (`scripts/setup_debug_worktree.sh
+<short-label>`). Do not edit on the primary checkout — every step below
+regenerates derived artifacts that would conflict with main.
+
+### The 10 steps
+
+**1. MATLAB modules.** Edit the module(s) defining the Hill / parameter:
+
+- Replace the old parameter declaration with the new one(s). Mirror the
+  `addparameter` pattern (Source, derivedFrom).
+- Update reaction-rate string substitutions (`set(reaction, 'ReactionRate',
+  ...)`) — find them via `grep -rn '\b<old_param>\b' core/modules/`.
+- Update assembly-time `model.reaction(i).ReactionRate` modifications
+  (e.g., the macrophage module's `*H_IL10` append on the Treg-CD8 exhaustion
+  reaction).
+- Update any `addrule(..., 'repeatedAssignment')` declarations.
+
+**2. `parameters/parameters_PDAC.m`.** Replace the old param block with new
+ones. Each needs `.Value`, `.Units`, `.Notes`, `.derivedFrom`. Do **not**
+propagate the old `.Notes` citation unverified — if the legacy ref wasn't
+checked against CrossRef/PMID, drop it and use "inherited from legacy
+&lt;name&gt; default" instead (see `[[feedback_no_fabricated_citations]]`,
+`[[feedback_verify_author_against_pmid]]`).
+
+**3. `parameters/pdac_priors.csv`.** Replace the row. If multiple new
+params, set σ per anchoring status: σ matches the legacy value for the
+submodel-anchored variant (the submodel posterior shadows the CSV anyway,
+see `[[feedback_csv_sigma_shadowed_by_submodel]]`), and σ ≥ 1.0 for
+unanchored variants to give NPE room. Don't add lower/upper_bound
+columns — they're ignored
+(`[[feedback_no_prior_bounds.md]]`).
+
+**4. Submodel target YAMLs.**
+
+- If you're splitting a param that has a submodel target, decide which
+  new variant inherits it. Edit the YAML to update `target_id`,
+  `calibration.parameters[0].name`, `formula`, and `code` to the new
+  param name. Update prose only if the anchoring biology has changed.
+- `git mv` the YAML to match the new param name (e.g.,
+  `IL10_50_PDAC_deriv001.yaml` → `IL10_50_M2_PDAC_deriv001.yaml`).
+- Search for other YAMLs that reference the old Hill/param name in
+  prose or forward-model code (`grep -rn '\bH_<old>\b\|\b<old_param>\b'
+  calibration_targets/submodel_targets/`). Even prose-only refs bump the
+  content fingerprint and trigger step 8's stale-cache warning.
+
+**5. Visualization / trace scripts.** Update species lists / Hill lists
+in:
+
+- `scripts/trace_at_submodel_medians.py` (the `curated` dict)
+- `scripts/trace_at_posterior_overlay.py` (if it references the Hill)
+- `scripts/cascade_figures.m`
+- Anything else from `grep -rn '\bH_<old>\b' scripts/`
+
+**6. `workflows/run_config.py:classifier_feature_fills`.** The
+restriction classifier was trained against the *old* parameter set. After
+any rename / split / retirement, add a fallback entry mapping the **legacy
+name** to its **legacy default value**:
+
+```python
+classifier_feature_fills: dict = field(default_factory=lambda: {
+    ...
+    # <old_param> split/renamed/retired YYYY-MM-DD into <new names>.
+    # Classifier was trained with <old_param> as a feature; fill at
+    # legacy default to keep it usable until next regen. Structurally
+    # inert — the legacy parameter no longer exists in the model.
+    "<old_param>": <legacy_value>,
+})
+```
+
+Skipping this step produces a `ValueError: classifier feature(s) absent
+from theta_feature_names and not in fills` at sim launch (the dict already
+has entries from past renames documenting the pattern).
+
+**7. `make refresh-cpp`.** Regenerates SBML, `model_structure.json`,
+`cpp/qsp/ode/`, `resources/cpp/param_all.xml`. Required after any
+MATLAB-side simbio change. Confirm the new params appear in
+`resources/cpp/param_all.xml`:
+
+```bash
+grep -E '<new_param_1>|<new_param_2>' resources/cpp/param_all.xml
+```
+
+**8. `make parity` against a known-good baseline.** Pre-existing parity
+failures aren't your problem — but you need to confirm the new structural
+change doesn't break IL10-driven species (or whatever the change touches).
+The standard failures at the time of writing are: t=0.17 transient on
+macrophage/CAF/MDSC species (5-16% rdiff), `V_ID.GVAX_cells` at t=6.94
+(C++ clips to 0). Anything else is yours.
+
+**9. `scripts/regen_submodel_priors.py`.** With `--invalidate <new_param>`
+for any renamed submodel-anchored param (the cache is keyed by old name).
+**Also invalidate any other target whose YAML you edited in step 4** —
+prose-only edits bump content fingerprints. The regen surfaces a `STALE`
+warning at the *end* of an otherwise-successful run, easy to miss:
+
+```bash
+.venv/bin/python scripts/regen_submodel_priors.py \
+  --invalidate <new_param> <other_edited_target> | grep -E 'STALE|Done'
+```
+
+If you see `STALE`, identify the comp_*.json (the regen prints its hash),
+look up which target it corresponds to, and re-invalidate.
+
+**10. Push branch + SBI run + audit.** The HPC orchestrator pulls the
+branch from origin (`[[feedback_cpp_branch_must_be_on_origin.md]]`):
+
+```bash
+cd "$WT"
+git add -A          # ensure all generated files committed
+git commit -m "..."
+git push -u origin "$NAME"
+
+# Then SBI (per §6):
+nohup "$PRIMARY/.venv/bin/python" -m workflows.sbi_runner \
+  --cpp-branch "$NAME" --num-total-simulations 20000 \
+  --with-submodel-sync \
+  --save-dir figures/sbi_multi_<short-label> \
+  > /tmp/sbi_<short-label>_$(date +%Y%m%d_%H%M%S).log 2>&1 &
+
+# Then audit:
+.venv/bin/python scripts/misspec_audit.py --run figures/sbi_multi_<short-label>
+```
+
+Compare the new audit's deflated cosine table + outside-CI list against
+the pre-change baseline (`figures/sbi_multi/`). The headline metric: did
+the conflict pair you were targeting drop from the conflict list?
+
+### Known cross-cutting gotchas
+
+- **macOS rsync:** Apple's openrsync (`/usr/bin/rsync`) silently breaks
+  the SBI runner with `error: unexpected end of file` on multi-file
+  transfers. Install GNU rsync (`brew install rsync`); it shadows the
+  system one.
+- **`setup_debug_worktree.sh`** aborts on broken symlinks in
+  `_deps/sundials-src/doc/Python/`. If you see `.compare_cache`,
+  `.qsp-hpc`, `.env`, or `.venv` missing from the worktree, finish the
+  setup manually (the symlink targets in the script body are explicit).
+- **Worktree branch must exist on origin** before the SBI run — HPC
+  fetches via `git pull` (`[[feedback_cpp_branch_must_be_on_origin]]`).
+  Don't `--cpp-branch <worktree-branch>` unless you've pushed it.
+- **Don't `make refresh-cpp` on primary** unless the diff is substantive
+  (the SBML UUID churn is noise). See
+  `[[feedback_no_redundant_refresh_cpp]]`. If the regen surfaces a real
+  drift (like 2026-05-23's `v_T_search_volume` 1e-06 → 0.0001), that's
+  its own small PR to main.
 
 ---
 
