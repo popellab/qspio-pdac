@@ -2183,6 +2183,14 @@
     "units": "nanomolarity*liter/(cell*day)",
     "description": "IL-6 secretion rate by iCAFs"
   },
+  "k_IL6_sec_C": {
+    "units": "nanomolarity*liter/(cell*day)",
+    "description": "IL-6 secretion rate by PDAC cancer cells"
+  },
+  "k_IL6_sec_TAM": {
+    "units": "nanomolarity*liter/(cell*day)",
+    "description": "IL-6 secretion rate by TAMs (M1+M2 pooled)"
+  },
   "k_IL6_deg": {
     "units": "1/day",
     "description": "IL-6 degradation rate"

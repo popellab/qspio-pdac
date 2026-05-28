@@ -28,7 +28,7 @@ void ODE_system::initSolver(realtype t){
     check_flag(&flag, "CVodeRootInit", 1);
 }
 
-state_type ODE_system::_class_parameter = state_type(465, 0);
+state_type ODE_system::_class_parameter = state_type(466, 0);
 
 void ODE_system::setup_class_parameters(QSPParam& param){
     //k_cell_clear, index: 0, units: MWDERIVEDUNIT_1__day
@@ -223,743 +223,745 @@ void ODE_system::setup_class_parameters(QSPParam& param){
     _class_parameter[P_v_T_search_volume] = PFILE(QSP_v_T_search_volume) * 1.15740740740741e-14;
     //p_T_kill_per_contact, index: 95, units: dimensionless
     _class_parameter[P_p_T_kill_per_contact] = PFILE(QSP_p_T_kill_per_contact) * 1;
-    //Emax_TGFb_Teff, index: 96, units: dimensionless
-    _class_parameter[P_Emax_TGFb_Teff] = PFILE(QSP_Emax_TGFb_Teff) * 1;
-    //k_C_Tcell_eff, index: 97, units: MWDERIVEDUNIT_1__day
+    //k_C_Tcell_eff, index: 96, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_C_Tcell_eff] = PFILE(QSP_k_C_Tcell_eff) * 1.15740740740741e-05;
-    //k_APC_mat_cDC1, index: 98, units: MWDERIVEDUNIT_1__day
+    //k_APC_mat_cDC1, index: 97, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_mat_cDC1] = PFILE(QSP_k_APC_mat_cDC1) * 1.15740740740741e-05;
-    //k_APC_mat_cDC2, index: 99, units: MWDERIVEDUNIT_1__day
+    //k_APC_mat_cDC2, index: 98, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_mat_cDC2] = PFILE(QSP_k_APC_mat_cDC2) * 1.15740740740741e-05;
-    //k_APC_mig, index: 100, units: MWDERIVEDUNIT_1__day
+    //k_APC_mig, index: 99, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_mig] = PFILE(QSP_k_APC_mig) * 1.15740740740741e-05;
-    //k_APC_death, index: 101, units: MWDERIVEDUNIT_1__day
+    //k_APC_death, index: 100, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_death] = PFILE(QSP_k_APC_death) * 1.15740740740741e-05;
-    //k_mAPC_death, index: 102, units: MWDERIVEDUNIT_1__day
+    //k_mAPC_death, index: 101, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_mAPC_death] = PFILE(QSP_k_mAPC_death) * 1.15740740740741e-05;
-    //cDC1_recruit_target_T, index: 103, units: MWDERIVEDUNIT_cell__milliliter
+    //cDC1_recruit_target_T, index: 102, units: MWDERIVEDUNIT_cell__milliliter
     _class_parameter[P_cDC1_recruit_target_T] = PFILE(QSP_cDC1_recruit_target_T) * 1.66053872801495e-18;
-    //cDC2_recruit_target_T, index: 104, units: MWDERIVEDUNIT_cell__milliliter
+    //cDC2_recruit_target_T, index: 103, units: MWDERIVEDUNIT_cell__milliliter
     _class_parameter[P_cDC2_recruit_target_T] = PFILE(QSP_cDC2_recruit_target_T) * 1.66053872801495e-18;
-    //APC0_cDC1_LN, index: 105, units: MWDERIVEDUNIT_cell__milliliter
+    //APC0_cDC1_LN, index: 104, units: MWDERIVEDUNIT_cell__milliliter
     _class_parameter[P_APC0_cDC1_LN] = PFILE(QSP_APC0_cDC1_LN) * 1.66053872801495e-18;
-    //APC0_cDC2_LN, index: 106, units: MWDERIVEDUNIT_cell__milliliter
+    //APC0_cDC2_LN, index: 105, units: MWDERIVEDUNIT_cell__milliliter
     _class_parameter[P_APC0_cDC2_LN] = PFILE(QSP_APC0_cDC2_LN) * 1.66053872801495e-18;
-    //n_sites_APC, index: 107, units: dimensionless
+    //n_sites_APC, index: 106, units: dimensionless
     _class_parameter[P_n_sites_APC] = PFILE(QSP_n_sites_APC) * 1;
-    //DAMP_50, index: 108, units: MWDERIVEDUNIT_cell__day
+    //DAMP_50, index: 107, units: MWDERIVEDUNIT_cell__day
     _class_parameter[P_DAMP_50] = PFILE(QSP_DAMP_50) * 1.92191982409137e-29;
-    //H_DAMP, index: 109, units: dimensionless
+    //H_DAMP, index: 108, units: dimensionless
     _class_parameter[P_H_DAMP] = PFILE(QSP_H_DAMP) * 1;
-    //TGFb_50_APC, index: 110, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_APC, index: 109, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_APC] = PFILE(QSP_TGFb_50_APC) * 1e-06;
-    //H_TGFb_APC, index: 111, units: dimensionless
+    //H_TGFb_APC, index: 110, units: dimensionless
     _class_parameter[P_H_TGFb_APC] = PFILE(QSP_H_TGFb_APC) * 1;
-    //APC_total_T, index: 112, units: MWUSERUNIT_cell
+    //APC_total_T, index: 111, units: MWUSERUNIT_cell
     _class_parameter[P_APC_total_T] = PFILE(QSP_APC_total_T) * 1.66053872801495e-24;
-    //mAPC_total_T, index: 113, units: MWUSERUNIT_cell
+    //mAPC_total_T, index: 112, units: MWUSERUNIT_cell
     _class_parameter[P_mAPC_total_T] = PFILE(QSP_mAPC_total_T) * 1.66053872801495e-24;
-    //mAPC_total_LN, index: 114, units: MWUSERUNIT_cell
+    //mAPC_total_LN, index: 113, units: MWUSERUNIT_cell
     _class_parameter[P_mAPC_total_LN] = PFILE(QSP_mAPC_total_LN) * 1.66053872801495e-24;
-    //kin, index: 115, units: MWDERIVEDUNIT_1__day
+    //kin, index: 114, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_kin] = PFILE(QSP_kin) * 1.15740740740741e-05;
-    //kout, index: 116, units: MWDERIVEDUNIT_1__day
+    //kout, index: 115, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_kout] = PFILE(QSP_kout) * 1.15740740740741e-05;
-    //k_P0_up, index: 117, units: MWDERIVEDUNIT_1__day__cell
+    //k_P0_up, index: 116, units: MWDERIVEDUNIT_1__day__cell
     _class_parameter[P_k_P0_up] = PFILE(QSP_k_P0_up) * 6.97007174768519e+18;
-    //k_xP0_deg, index: 118, units: MWDERIVEDUNIT_1__day
+    //k_xP0_deg, index: 117, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_xP0_deg] = PFILE(QSP_k_xP0_deg) * 1.15740740740741e-05;
-    //k_P0_deg, index: 119, units: MWDERIVEDUNIT_1__day
+    //k_P0_deg, index: 118, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_P0_deg] = PFILE(QSP_k_P0_deg) * 1.15740740740741e-05;
-    //k_p0_deg, index: 120, units: MWDERIVEDUNIT_1__day
+    //k_p0_deg, index: 119, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_p0_deg] = PFILE(QSP_k_p0_deg) * 1.15740740740741e-05;
-    //k_P0_on, index: 121, units: MWDERIVEDUNIT_1__day__molarity
+    //k_P0_on, index: 120, units: MWDERIVEDUNIT_1__day__molarity
     _class_parameter[P_k_P0_on] = PFILE(QSP_k_P0_on) * 1.15740740740741e-08;
-    //k_P0_d1, index: 122, units: MWBUILTINUNIT_molarity
+    //k_P0_d1, index: 121, units: MWBUILTINUNIT_molarity
     _class_parameter[P_k_P0_d1] = PFILE(QSP_k_P0_d1) * 1000;
-    //p0_50, index: 123, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //p0_50, index: 122, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_p0_50] = PFILE(QSP_p0_50) * 1.66053872801495e-12;
-    //P0_C1, index: 124, units: MWDERIVEDUNIT_mole__cell
+    //P0_C1, index: 123, units: MWDERIVEDUNIT_mole__cell
     _class_parameter[P_P0_C1] = PFILE(QSP_P0_C1) * 6.02214199e+23;
-    //A_syn, index: 125, units: MWDERIVEDUNIT_micrometer___2
+    //A_syn, index: 124, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_syn] = PFILE(QSP_A_syn) * 1e-12;
-    //A_Tcell, index: 126, units: MWDERIVEDUNIT_micrometer___2
+    //A_Tcell, index: 125, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_Tcell] = PFILE(QSP_A_Tcell) * 1e-12;
-    //A_cell, index: 127, units: MWDERIVEDUNIT_micrometer___2
+    //A_cell, index: 126, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_cell] = PFILE(QSP_A_cell) * 1e-12;
-    //A_APC, index: 128, units: MWDERIVEDUNIT_micrometer___2
+    //A_APC, index: 127, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_APC] = PFILE(QSP_A_APC) * 1e-12;
-    //k_M1p0_TCR_on, index: 129, units: MWDERIVEDUNIT_1__second_molecule__micrometer___2
+    //k_M1p0_TCR_on, index: 128, units: MWDERIVEDUNIT_1__second_molecule__micrometer___2
     _class_parameter[P_k_M1p0_TCR_on] = PFILE(QSP_k_M1p0_TCR_on) * 602214199000;
-    //k_M1p0_TCR_off, index: 130, units: MWDERIVEDUNIT_1__second
+    //k_M1p0_TCR_off, index: 129, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_k_M1p0_TCR_off] = PFILE(QSP_k_M1p0_TCR_off) * 1;
-    //k_M1p0_TCR_p, index: 131, units: MWDERIVEDUNIT_1__second
+    //k_M1p0_TCR_p, index: 130, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_k_M1p0_TCR_p] = PFILE(QSP_k_M1p0_TCR_p) * 1;
-    //phi_M1p0_TCR, index: 132, units: MWDERIVEDUNIT_1__second
+    //phi_M1p0_TCR, index: 131, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_phi_M1p0_TCR] = PFILE(QSP_phi_M1p0_TCR) * 1;
-    //N_M1p0_TCR, index: 133, units: dimensionless
+    //N_M1p0_TCR, index: 132, units: dimensionless
     _class_parameter[P_N_M1p0_TCR] = PFILE(QSP_N_M1p0_TCR) * 1;
-    //TCR_p0_tot, index: 134, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //TCR_p0_tot, index: 133, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_TCR_p0_tot] = PFILE(QSP_TCR_p0_tot) * 1.66053872801495e-12;
-    //pTCR_p0_MHC_tot, index: 135, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //pTCR_p0_MHC_tot, index: 134, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_pTCR_p0_MHC_tot] = PFILE(QSP_pTCR_p0_MHC_tot) * 1.66053872801495e-12;
-    //k_P1_up, index: 136, units: MWDERIVEDUNIT_1__day__cell
+    //k_P1_up, index: 135, units: MWDERIVEDUNIT_1__day__cell
     _class_parameter[P_k_P1_up] = PFILE(QSP_k_P1_up) * 6.97007174768519e+18;
-    //k_xP1_deg, index: 137, units: MWDERIVEDUNIT_1__day
+    //k_xP1_deg, index: 136, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_xP1_deg] = PFILE(QSP_k_xP1_deg) * 1.15740740740741e-05;
-    //k_P1_deg, index: 138, units: MWDERIVEDUNIT_1__day
+    //k_P1_deg, index: 137, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_P1_deg] = PFILE(QSP_k_P1_deg) * 1.15740740740741e-05;
-    //k_p1_deg, index: 139, units: MWDERIVEDUNIT_1__day
+    //k_p1_deg, index: 138, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_p1_deg] = PFILE(QSP_k_p1_deg) * 1.15740740740741e-05;
-    //k_P1_on, index: 140, units: MWDERIVEDUNIT_1__day__molarity
+    //k_P1_on, index: 139, units: MWDERIVEDUNIT_1__day__molarity
     _class_parameter[P_k_P1_on] = PFILE(QSP_k_P1_on) * 1.15740740740741e-08;
-    //k_P1_d1, index: 141, units: MWBUILTINUNIT_molarity
+    //k_P1_d1, index: 140, units: MWBUILTINUNIT_molarity
     _class_parameter[P_k_P1_d1] = PFILE(QSP_k_P1_d1) * 1000;
-    //p1_50, index: 142, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //p1_50, index: 141, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_p1_50] = PFILE(QSP_p1_50) * 1.66053872801495e-12;
-    //P1_C1, index: 143, units: MWDERIVEDUNIT_mole__cell
+    //P1_C1, index: 142, units: MWDERIVEDUNIT_mole__cell
     _class_parameter[P_P1_C1] = PFILE(QSP_P1_C1) * 6.02214199e+23;
-    //k_M1p1_TCR_on, index: 144, units: MWDERIVEDUNIT_1__second_molecule__micrometer___2
+    //k_M1p1_TCR_on, index: 143, units: MWDERIVEDUNIT_1__second_molecule__micrometer___2
     _class_parameter[P_k_M1p1_TCR_on] = PFILE(QSP_k_M1p1_TCR_on) * 602214199000;
-    //k_M1p1_TCR_off, index: 145, units: MWDERIVEDUNIT_1__second
+    //k_M1p1_TCR_off, index: 144, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_k_M1p1_TCR_off] = PFILE(QSP_k_M1p1_TCR_off) * 1;
-    //k_M1p1_TCR_p, index: 146, units: MWDERIVEDUNIT_1__second
+    //k_M1p1_TCR_p, index: 145, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_k_M1p1_TCR_p] = PFILE(QSP_k_M1p1_TCR_p) * 1;
-    //phi_M1p1_TCR, index: 147, units: MWDERIVEDUNIT_1__second
+    //phi_M1p1_TCR, index: 146, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_phi_M1p1_TCR] = PFILE(QSP_phi_M1p1_TCR) * 1;
-    //N_M1p1_TCR, index: 148, units: dimensionless
+    //N_M1p1_TCR, index: 147, units: dimensionless
     _class_parameter[P_N_M1p1_TCR] = PFILE(QSP_N_M1p1_TCR) * 1;
-    //TCR_p1_tot, index: 149, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //TCR_p1_tot, index: 148, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_TCR_p1_tot] = PFILE(QSP_TCR_p1_tot) * 1.66053872801495e-12;
-    //pTCR_p1_MHC_tot, index: 150, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //pTCR_p1_MHC_tot, index: 149, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_pTCR_p1_MHC_tot] = PFILE(QSP_pTCR_p1_MHC_tot) * 1.66053872801495e-12;
-    //q_P_aPD1, index: 151, units: MWDERIVEDUNIT_liter__second
+    //q_P_aPD1, index: 150, units: MWDERIVEDUNIT_liter__second
     _class_parameter[P_q_P_aPD1] = PFILE(QSP_q_P_aPD1) * 0.001;
-    //q_T_aPD1, index: 152, units: MWDERIVEDUNIT_milliliter__second
+    //q_T_aPD1, index: 151, units: MWDERIVEDUNIT_milliliter__second
     _class_parameter[P_q_T_aPD1] = PFILE(QSP_q_T_aPD1) * 1e-06;
-    //q_LN_aPD1, index: 153, units: MWDERIVEDUNIT_milliliter__second
+    //q_LN_aPD1, index: 152, units: MWDERIVEDUNIT_milliliter__second
     _class_parameter[P_q_LN_aPD1] = PFILE(QSP_q_LN_aPD1) * 1e-06;
-    //q_LD_aPD1, index: 154, units: MWDERIVEDUNIT_1__minute
+    //q_LD_aPD1, index: 153, units: MWDERIVEDUNIT_1__minute
     _class_parameter[P_q_LD_aPD1] = PFILE(QSP_q_LD_aPD1) * 0.0166666666666667;
-    //k_cl_aPD1, index: 155, units: MWDERIVEDUNIT_liter__day
+    //k_cl_aPD1, index: 154, units: MWDERIVEDUNIT_liter__day
     _class_parameter[P_k_cl_aPD1] = PFILE(QSP_k_cl_aPD1) * 1.15740740740741e-08;
-    //gamma_C_aPD1, index: 156, units: dimensionless
+    //gamma_C_aPD1, index: 155, units: dimensionless
     _class_parameter[P_gamma_C_aPD1] = PFILE(QSP_gamma_C_aPD1) * 1;
-    //gamma_P_aPD1, index: 157, units: dimensionless
+    //gamma_P_aPD1, index: 156, units: dimensionless
     _class_parameter[P_gamma_P_aPD1] = PFILE(QSP_gamma_P_aPD1) * 1;
-    //gamma_T_aPD1, index: 158, units: dimensionless
+    //gamma_T_aPD1, index: 157, units: dimensionless
     _class_parameter[P_gamma_T_aPD1] = PFILE(QSP_gamma_T_aPD1) * 1;
-    //gamma_LN_aPD1, index: 159, units: dimensionless
+    //gamma_LN_aPD1, index: 158, units: dimensionless
     _class_parameter[P_gamma_LN_aPD1] = PFILE(QSP_gamma_LN_aPD1) * 1;
-    //q_P_aPDL1, index: 160, units: MWDERIVEDUNIT_liter__second
+    //q_P_aPDL1, index: 159, units: MWDERIVEDUNIT_liter__second
     _class_parameter[P_q_P_aPDL1] = PFILE(QSP_q_P_aPDL1) * 0.001;
-    //q_T_aPDL1, index: 161, units: MWDERIVEDUNIT_milliliter__second
+    //q_T_aPDL1, index: 160, units: MWDERIVEDUNIT_milliliter__second
     _class_parameter[P_q_T_aPDL1] = PFILE(QSP_q_T_aPDL1) * 1e-06;
-    //q_LN_aPDL1, index: 162, units: MWDERIVEDUNIT_milliliter__second
+    //q_LN_aPDL1, index: 161, units: MWDERIVEDUNIT_milliliter__second
     _class_parameter[P_q_LN_aPDL1] = PFILE(QSP_q_LN_aPDL1) * 1e-06;
-    //q_LD_aPDL1, index: 163, units: MWDERIVEDUNIT_1__minute
+    //q_LD_aPDL1, index: 162, units: MWDERIVEDUNIT_1__minute
     _class_parameter[P_q_LD_aPDL1] = PFILE(QSP_q_LD_aPDL1) * 0.0166666666666667;
-    //k_cl_aPDL1, index: 164, units: MWDERIVEDUNIT_liter__day
+    //k_cl_aPDL1, index: 163, units: MWDERIVEDUNIT_liter__day
     _class_parameter[P_k_cl_aPDL1] = PFILE(QSP_k_cl_aPDL1) * 1.15740740740741e-08;
-    //gamma_C_aPDL1, index: 165, units: dimensionless
+    //gamma_C_aPDL1, index: 164, units: dimensionless
     _class_parameter[P_gamma_C_aPDL1] = PFILE(QSP_gamma_C_aPDL1) * 1;
-    //gamma_P_aPDL1, index: 166, units: dimensionless
+    //gamma_P_aPDL1, index: 165, units: dimensionless
     _class_parameter[P_gamma_P_aPDL1] = PFILE(QSP_gamma_P_aPDL1) * 1;
-    //gamma_T_aPDL1, index: 167, units: dimensionless
+    //gamma_T_aPDL1, index: 166, units: dimensionless
     _class_parameter[P_gamma_T_aPDL1] = PFILE(QSP_gamma_T_aPDL1) * 1;
-    //gamma_LN_aPDL1, index: 168, units: dimensionless
+    //gamma_LN_aPDL1, index: 167, units: dimensionless
     _class_parameter[P_gamma_LN_aPDL1] = PFILE(QSP_gamma_LN_aPDL1) * 1;
-    //k_cln_aPDL1, index: 169, units: MWDERIVEDUNIT_nanomole__day
+    //k_cln_aPDL1, index: 168, units: MWDERIVEDUNIT_nanomole__day
     _class_parameter[P_k_cln_aPDL1] = PFILE(QSP_k_cln_aPDL1) * 1.15740740740741e-14;
-    //Kc_aPDL1, index: 170, units: MWDERIVEDUNIT_nanomole__liter
+    //Kc_aPDL1, index: 169, units: MWDERIVEDUNIT_nanomole__liter
     _class_parameter[P_Kc_aPDL1] = PFILE(QSP_Kc_aPDL1) * 1e-06;
-    //q_P_aCTLA4, index: 171, units: MWDERIVEDUNIT_liter__second
+    //q_P_aCTLA4, index: 170, units: MWDERIVEDUNIT_liter__second
     _class_parameter[P_q_P_aCTLA4] = PFILE(QSP_q_P_aCTLA4) * 0.001;
-    //q_T_aCTLA4, index: 172, units: MWDERIVEDUNIT_milliliter__second
+    //q_T_aCTLA4, index: 171, units: MWDERIVEDUNIT_milliliter__second
     _class_parameter[P_q_T_aCTLA4] = PFILE(QSP_q_T_aCTLA4) * 1e-06;
-    //q_LN_aCTLA4, index: 173, units: MWDERIVEDUNIT_milliliter__second
+    //q_LN_aCTLA4, index: 172, units: MWDERIVEDUNIT_milliliter__second
     _class_parameter[P_q_LN_aCTLA4] = PFILE(QSP_q_LN_aCTLA4) * 1e-06;
-    //q_LD_aCTLA4, index: 174, units: MWDERIVEDUNIT_1__minute
+    //q_LD_aCTLA4, index: 173, units: MWDERIVEDUNIT_1__minute
     _class_parameter[P_q_LD_aCTLA4] = PFILE(QSP_q_LD_aCTLA4) * 0.0166666666666667;
-    //k_cl_aCTLA4, index: 175, units: MWDERIVEDUNIT_liter__day
+    //k_cl_aCTLA4, index: 174, units: MWDERIVEDUNIT_liter__day
     _class_parameter[P_k_cl_aCTLA4] = PFILE(QSP_k_cl_aCTLA4) * 1.15740740740741e-08;
-    //gamma_C_aCTLA4, index: 176, units: dimensionless
+    //gamma_C_aCTLA4, index: 175, units: dimensionless
     _class_parameter[P_gamma_C_aCTLA4] = PFILE(QSP_gamma_C_aCTLA4) * 1;
-    //gamma_P_aCTLA4, index: 177, units: dimensionless
+    //gamma_P_aCTLA4, index: 176, units: dimensionless
     _class_parameter[P_gamma_P_aCTLA4] = PFILE(QSP_gamma_P_aCTLA4) * 1;
-    //gamma_T_aCTLA4, index: 178, units: dimensionless
+    //gamma_T_aCTLA4, index: 177, units: dimensionless
     _class_parameter[P_gamma_T_aCTLA4] = PFILE(QSP_gamma_T_aCTLA4) * 1;
-    //gamma_LN_aCTLA4, index: 179, units: dimensionless
+    //gamma_LN_aCTLA4, index: 178, units: dimensionless
     _class_parameter[P_gamma_LN_aCTLA4] = PFILE(QSP_gamma_LN_aCTLA4) * 1;
-    //kon_PD1_PDL1, index: 180, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_PD1_PDL1, index: 179, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_PD1_PDL1] = PFILE(QSP_kon_PD1_PDL1) * 1000000000000;
-    //k_out_PDL1, index: 181, units: MWDERIVEDUNIT_molecule__day
+    //k_out_PDL1, index: 180, units: MWDERIVEDUNIT_molecule__day
     _class_parameter[P_k_out_PDL1] = PFILE(QSP_k_out_PDL1) * 1.92191982409137e-29;
-    //k_in_PDL1, index: 182, units: MWDERIVEDUNIT_1__day
+    //k_in_PDL1, index: 181, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_in_PDL1] = PFILE(QSP_k_in_PDL1) * 1.15740740740741e-05;
-    //r_PDL1_IFNg, index: 183, units: dimensionless
+    //r_PDL1_IFNg, index: 182, units: dimensionless
     _class_parameter[P_r_PDL1_IFNg] = PFILE(QSP_r_PDL1_IFNg) * 1;
-    //kon_PD1_PDL2, index: 184, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_PD1_PDL2, index: 183, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_PD1_PDL2] = PFILE(QSP_kon_PD1_PDL2) * 1000000000000;
-    //kon_PD1_aPD1, index: 185, units: MWDERIVEDUNIT_1__molarity_second
+    //kon_PD1_aPD1, index: 184, units: MWDERIVEDUNIT_1__molarity_second
     _class_parameter[P_kon_PD1_aPD1] = PFILE(QSP_kon_PD1_aPD1) * 0.001;
-    //kon_PDL1_aPDL1, index: 186, units: MWDERIVEDUNIT_1__molarity_second
+    //kon_PDL1_aPDL1, index: 185, units: MWDERIVEDUNIT_1__molarity_second
     _class_parameter[P_kon_PDL1_aPDL1] = PFILE(QSP_kon_PDL1_aPDL1) * 0.001;
-    //kon_CD28_CD80, index: 187, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_CD28_CD80, index: 186, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_CD28_CD80] = PFILE(QSP_kon_CD28_CD80) * 1000000000000;
-    //kon_CD28_CD86, index: 188, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_CD28_CD86, index: 187, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_CD28_CD86] = PFILE(QSP_kon_CD28_CD86) * 1000000000000;
-    //kon_CTLA4_CD80, index: 189, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_CTLA4_CD80, index: 188, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_CTLA4_CD80] = PFILE(QSP_kon_CTLA4_CD80) * 1000000000000;
-    //kon_CTLA4_CD86, index: 190, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_CTLA4_CD86, index: 189, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_CTLA4_CD86] = PFILE(QSP_kon_CTLA4_CD86) * 1000000000000;
-    //kon_CD80_PDL1, index: 191, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_CD80_PDL1, index: 190, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_CD80_PDL1] = PFILE(QSP_kon_CD80_PDL1) * 1000000000000;
-    //kon_CTLA4_aCTLA4, index: 192, units: MWDERIVEDUNIT_1__molarity_second
+    //kon_CTLA4_aCTLA4, index: 191, units: MWDERIVEDUNIT_1__molarity_second
     _class_parameter[P_kon_CTLA4_aCTLA4] = PFILE(QSP_kon_CTLA4_aCTLA4) * 0.001;
-    //kon_CD80_CD80, index: 193, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
+    //kon_CD80_CD80, index: 192, units: MWDERIVEDUNIT_1__micromolarity_nanometer_second
     _class_parameter[P_kon_CD80_CD80] = PFILE(QSP_kon_CD80_CD80) * 1000000000000;
-    //koff_PD1_PDL1, index: 194, units: MWDERIVEDUNIT_1__second
+    //koff_PD1_PDL1, index: 193, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_PD1_PDL1] = PFILE(QSP_koff_PD1_PDL1) * 1;
-    //koff_PD1_PDL2, index: 195, units: MWDERIVEDUNIT_1__second
+    //koff_PD1_PDL2, index: 194, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_PD1_PDL2] = PFILE(QSP_koff_PD1_PDL2) * 1;
-    //koff_PD1_aPD1, index: 196, units: MWDERIVEDUNIT_1__second
+    //koff_PD1_aPD1, index: 195, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_PD1_aPD1] = PFILE(QSP_koff_PD1_aPD1) * 1;
-    //koff_PDL1_aPDL1, index: 197, units: MWDERIVEDUNIT_1__second
+    //koff_PDL1_aPDL1, index: 196, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_PDL1_aPDL1] = PFILE(QSP_koff_PDL1_aPDL1) * 1;
-    //koff_CD28_CD80, index: 198, units: MWDERIVEDUNIT_1__second
+    //koff_CD28_CD80, index: 197, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CD28_CD80] = PFILE(QSP_koff_CD28_CD80) * 1;
-    //koff_CD28_CD86, index: 199, units: MWDERIVEDUNIT_1__second
+    //koff_CD28_CD86, index: 198, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CD28_CD86] = PFILE(QSP_koff_CD28_CD86) * 1;
-    //koff_CTLA4_CD80, index: 200, units: MWDERIVEDUNIT_1__second
+    //koff_CTLA4_CD80, index: 199, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CTLA4_CD80] = PFILE(QSP_koff_CTLA4_CD80) * 1;
-    //koff_CTLA4_CD86, index: 201, units: MWDERIVEDUNIT_1__second
+    //koff_CTLA4_CD86, index: 200, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CTLA4_CD86] = PFILE(QSP_koff_CTLA4_CD86) * 1;
-    //koff_CD80_PDL1, index: 202, units: MWDERIVEDUNIT_1__second
+    //koff_CD80_PDL1, index: 201, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CD80_PDL1] = PFILE(QSP_koff_CD80_PDL1) * 1;
-    //koff_CTLA4_aCTLA4, index: 203, units: MWDERIVEDUNIT_1__second
+    //koff_CTLA4_aCTLA4, index: 202, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CTLA4_aCTLA4] = PFILE(QSP_koff_CTLA4_aCTLA4) * 1;
-    //koff_CD80_CD80, index: 204, units: MWDERIVEDUNIT_1__second
+    //koff_CD80_CD80, index: 203, units: MWDERIVEDUNIT_1__second
     _class_parameter[P_koff_CD80_CD80] = PFILE(QSP_koff_CD80_CD80) * 1;
-    //Chi_PD1_aPD1, index: 205, units: MWDERIVEDUNIT_1__nanometer
+    //Chi_PD1_aPD1, index: 204, units: MWDERIVEDUNIT_1__nanometer
     _class_parameter[P_Chi_PD1_aPD1] = PFILE(QSP_Chi_PD1_aPD1) * 1000000000;
-    //Chi_PDL1_aPDL1, index: 206, units: MWDERIVEDUNIT_1__nanometer
+    //Chi_PDL1_aPDL1, index: 205, units: MWDERIVEDUNIT_1__nanometer
     _class_parameter[P_Chi_PDL1_aPDL1] = PFILE(QSP_Chi_PDL1_aPDL1) * 1000000000;
-    //Chi_CTLA4_aCTLA4, index: 207, units: MWDERIVEDUNIT_1__nanometer
+    //Chi_CTLA4_aCTLA4, index: 206, units: MWDERIVEDUNIT_1__nanometer
     _class_parameter[P_Chi_CTLA4_aCTLA4] = PFILE(QSP_Chi_CTLA4_aCTLA4) * 1000000000;
-    //PD1_50, index: 208, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //PD1_50, index: 207, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_PD1_50] = PFILE(QSP_PD1_50) * 1.66053872801495e-12;
-    //n_PD1, index: 209, units: dimensionless
+    //n_PD1, index: 208, units: dimensionless
     _class_parameter[P_n_PD1] = PFILE(QSP_n_PD1) * 1;
-    //CD28_CD8X_50, index: 210, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //CD28_CD8X_50, index: 209, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_CD28_CD8X_50] = PFILE(QSP_CD28_CD8X_50) * 1.66053872801495e-12;
-    //n_CD28_CD8X, index: 211, units: dimensionless
+    //n_CD28_CD8X, index: 210, units: dimensionless
     _class_parameter[P_n_CD28_CD8X] = PFILE(QSP_n_CD28_CD8X) * 1;
-    //CD8_PD1_total, index: 212, units: MWBUILTINUNIT_molecule
+    //CD8_PD1_total, index: 211, units: MWBUILTINUNIT_molecule
     _class_parameter[P_CD8_PD1_total] = PFILE(QSP_CD8_PD1_total) * 1.66053872801495e-24;
-    //CD8_CD28_total, index: 213, units: MWBUILTINUNIT_molecule
+    //CD8_CD28_total, index: 212, units: MWBUILTINUNIT_molecule
     _class_parameter[P_CD8_CD28_total] = PFILE(QSP_CD8_CD28_total) * 1.66053872801495e-24;
-    //CD8_CTLA4_syn, index: 214, units: MWBUILTINUNIT_molecule
+    //CD8_CTLA4_syn, index: 213, units: MWBUILTINUNIT_molecule
     _class_parameter[P_CD8_CTLA4_syn] = PFILE(QSP_CD8_CTLA4_syn) * 1.66053872801495e-24;
-    //CD8_PDL1_total, index: 215, units: MWBUILTINUNIT_molecule
+    //CD8_PDL1_total, index: 214, units: MWBUILTINUNIT_molecule
     _class_parameter[P_CD8_PDL1_total] = PFILE(QSP_CD8_PDL1_total) * 1.66053872801495e-24;
-    //C1_PDL1_base, index: 216, units: MWBUILTINUNIT_molecule
+    //C1_PDL1_base, index: 215, units: MWBUILTINUNIT_molecule
     _class_parameter[P_C1_PDL1_base] = PFILE(QSP_C1_PDL1_base) * 1.66053872801495e-24;
-    //r_PDL2C1, index: 217, units: dimensionless
+    //r_PDL2C1, index: 216, units: dimensionless
     _class_parameter[P_r_PDL2C1] = PFILE(QSP_r_PDL2C1) * 1;
-    //C1_CD80_total, index: 218, units: MWBUILTINUNIT_molecule
+    //C1_CD80_total, index: 217, units: MWBUILTINUNIT_molecule
     _class_parameter[P_C1_CD80_total] = PFILE(QSP_C1_CD80_total) * 1.66053872801495e-24;
-    //C1_CD86_total, index: 219, units: MWBUILTINUNIT_molecule
+    //C1_CD86_total, index: 218, units: MWBUILTINUNIT_molecule
     _class_parameter[P_C1_CD86_total] = PFILE(QSP_C1_CD86_total) * 1.66053872801495e-24;
-    //syn_CD8_C1_PDL1_total, index: 220, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //syn_CD8_C1_PDL1_total, index: 219, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_syn_CD8_C1_PDL1_total] = PFILE(QSP_syn_CD8_C1_PDL1_total) * 1.66053872801495e-12;
-    //syn_CD8_C1_PDL2_total, index: 221, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //syn_CD8_C1_PDL2_total, index: 220, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_syn_CD8_C1_PDL2_total] = PFILE(QSP_syn_CD8_C1_PDL2_total) * 1.66053872801495e-12;
-    //APC_PDL1_base, index: 222, units: MWBUILTINUNIT_molecule
+    //APC_PDL1_base, index: 221, units: MWBUILTINUNIT_molecule
     _class_parameter[P_APC_PDL1_base] = PFILE(QSP_APC_PDL1_base) * 1.66053872801495e-24;
-    //r_PDL2APC, index: 223, units: dimensionless
+    //r_PDL2APC, index: 222, units: dimensionless
     _class_parameter[P_r_PDL2APC] = PFILE(QSP_r_PDL2APC) * 1;
-    //APC_CD80_total, index: 224, units: MWBUILTINUNIT_molecule
+    //APC_CD80_total, index: 223, units: MWBUILTINUNIT_molecule
     _class_parameter[P_APC_CD80_total] = PFILE(QSP_APC_CD80_total) * 1.66053872801495e-24;
-    //APC_CD86_total, index: 225, units: MWBUILTINUNIT_molecule
+    //APC_CD86_total, index: 224, units: MWBUILTINUNIT_molecule
     _class_parameter[P_APC_CD86_total] = PFILE(QSP_APC_CD86_total) * 1.66053872801495e-24;
-    //syn_CD8_APC_PDL1_total, index: 226, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //syn_CD8_APC_PDL1_total, index: 225, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_syn_CD8_APC_PDL1_total] = PFILE(QSP_syn_CD8_APC_PDL1_total) * 1.66053872801495e-12;
-    //syn_CD8_APC_PDL2_total, index: 227, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //syn_CD8_APC_PDL2_total, index: 226, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_syn_CD8_APC_PDL2_total] = PFILE(QSP_syn_CD8_APC_PDL2_total) * 1.66053872801495e-12;
-    //k_Th_to_Treg, index: 228, units: MWDERIVEDUNIT_1__day
+    //k_Th_to_Treg, index: 227, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_Th_to_Treg] = PFILE(QSP_k_Th_to_Treg) * 1.15740740740741e-05;
-    //k_CD4_pro, index: 229, units: MWDERIVEDUNIT_1__day
+    //k_CD4_pro, index: 228, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_CD4_pro] = PFILE(QSP_k_CD4_pro) * 1.15740740740741e-05;
-    //k_CD4_death, index: 230, units: MWDERIVEDUNIT_1__day
+    //k_CD4_death, index: 229, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_CD4_death] = PFILE(QSP_k_CD4_death) * 1.15740740740741e-05;
-    //K_C2_recruit, index: 231, units: MWDERIVEDUNIT_cell___2
+    //K_C2_recruit, index: 230, units: MWDERIVEDUNIT_cell___2
     _class_parameter[P_K_C2_recruit] = PFILE(QSP_K_C2_recruit) * 2.7573888672375e-48;
-    //k_Th_basal_exh, index: 232, units: MWDERIVEDUNIT_1__day
+    //k_Th_basal_exh, index: 231, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_Th_basal_exh] = PFILE(QSP_k_Th_basal_exh) * 1.15740740740741e-05;
-    //k_TGFb_Th_exh, index: 233, units: MWDERIVEDUNIT_1__day
+    //k_TGFb_Th_exh, index: 232, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_TGFb_Th_exh] = PFILE(QSP_k_TGFb_Th_exh) * 1.15740740740741e-05;
-    //k_Th_pro_tumor, index: 234, units: MWDERIVEDUNIT_1__day
+    //k_Th_pro_tumor, index: 233, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_Th_pro_tumor] = PFILE(QSP_k_Th_pro_tumor) * 1.15740740740741e-05;
-    //rho_Th_max, index: 235, units: MWDERIVEDUNIT_cell__milliliter
+    //rho_Th_max, index: 234, units: MWDERIVEDUNIT_cell__milliliter
     _class_parameter[P_rho_Th_max] = PFILE(QSP_rho_Th_max) * 1.66053872801495e-18;
-    //alpha_Th_cap, index: 236, units: dimensionless
+    //alpha_Th_cap, index: 235, units: dimensionless
     _class_parameter[P_alpha_Th_cap] = PFILE(QSP_alpha_Th_cap) * 1;
-    //k_IL2_deg, index: 237, units: MWDERIVEDUNIT_1__minute
+    //k_IL2_deg, index: 236, units: MWDERIVEDUNIT_1__minute
     _class_parameter[P_k_IL2_deg] = PFILE(QSP_k_IL2_deg) * 0.0166666666666667;
-    //k_IL2_sec, index: 238, units: MWDERIVEDUNIT_nanomole__cell__hour
+    //k_IL2_sec, index: 237, units: MWDERIVEDUNIT_nanomole__cell__hour
     _class_parameter[P_k_IL2_sec] = PFILE(QSP_k_IL2_sec) * 167281721944.444;
-    //k_IL2_cons, index: 239, units: MWDERIVEDUNIT_nanomole__cell__hour
+    //k_IL2_cons, index: 238, units: MWDERIVEDUNIT_nanomole__cell__hour
     _class_parameter[P_k_IL2_cons] = PFILE(QSP_k_IL2_cons) * 167281721944.444;
-    //IL2_50, index: 240, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL2_50, index: 239, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL2_50] = PFILE(QSP_IL2_50) * 1e-06;
-    //IL2_50_Treg, index: 241, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL2_50_Treg, index: 240, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL2_50_Treg] = PFILE(QSP_IL2_50_Treg) * 1e-06;
-    //w_IL2_CD8, index: 242, units: dimensionless
+    //w_IL2_CD8, index: 241, units: dimensionless
     _class_parameter[P_w_IL2_CD8] = PFILE(QSP_w_IL2_CD8) * 1;
-    //w_IL2_Treg, index: 243, units: dimensionless
+    //w_IL2_Treg, index: 242, units: dimensionless
     _class_parameter[P_w_IL2_Treg] = PFILE(QSP_w_IL2_Treg) * 1;
-    //N_div_base, index: 244, units: dimensionless
+    //N_div_base, index: 243, units: dimensionless
     _class_parameter[P_N_div_base] = PFILE(QSP_N_div_base) * 1;
-    //N_div_costim, index: 245, units: dimensionless
+    //N_div_costim, index: 244, units: dimensionless
     _class_parameter[P_N_div_costim] = PFILE(QSP_N_div_costim) * 1;
-    //N_IL2_CD8, index: 246, units: dimensionless
+    //N_IL2_CD8, index: 245, units: dimensionless
     _class_parameter[P_N_IL2_CD8] = PFILE(QSP_N_IL2_CD8) * 1;
-    //N_IL2_CD4, index: 247, units: dimensionless
+    //N_IL2_CD4, index: 246, units: dimensionless
     _class_parameter[P_N_IL2_CD4] = PFILE(QSP_N_IL2_CD4) * 1;
-    //k_IFNg_Tsec, index: 248, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_IFNg_Tsec, index: 247, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_IFNg_Tsec] = PFILE(QSP_k_IFNg_Tsec) * 6970071747.68519;
-    //k_IFNg_Thsec, index: 249, units: MWDERIVEDUNIT_1__day
+    //k_IFNg_Thsec, index: 248, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_IFNg_Thsec] = PFILE(QSP_k_IFNg_Thsec) * 1.15740740740741e-05;
-    //k_IFNg_deg, index: 250, units: MWDERIVEDUNIT_1__day
+    //k_IFNg_deg, index: 249, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_IFNg_deg] = PFILE(QSP_k_IFNg_deg) * 1.15740740740741e-05;
-    //IFNg_50_ind, index: 251, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
+    //IFNg_50_ind, index: 250, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
     _class_parameter[P_IFNg_50_ind] = PFILE(QSP_IFNg_50_ind) * 1e-09;
-    //k_TGFb_Tsec, index: 252, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_TGFb_Tsec, index: 251, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_TGFb_Tsec] = PFILE(QSP_k_TGFb_Tsec) * 6970071747.68519;
-    //k_TGFb_deg, index: 253, units: MWDERIVEDUNIT_1__day
+    //k_TGFb_deg, index: 252, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_TGFb_deg] = PFILE(QSP_k_TGFb_deg) * 1.15740740740741e-05;
-    //TGFb_baseline, index: 254, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_baseline, index: 253, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_baseline] = PFILE(QSP_TGFb_baseline) * 1e-06;
-    //TGFb_50, index: 255, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50, index: 254, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50] = PFILE(QSP_TGFb_50) * 1e-06;
-    //TGFb_50_Teff, index: 256, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_Teff, index: 255, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_Teff] = PFILE(QSP_TGFb_50_Teff) * 1e-06;
-    //TGFb_50_Th_exh, index: 257, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_Th_exh, index: 256, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_Th_exh] = PFILE(QSP_TGFb_50_Th_exh) * 1e-06;
-    //f_active_TGFb, index: 258, units: dimensionless
+    //f_active_TGFb, index: 257, units: dimensionless
     _class_parameter[P_f_active_TGFb] = PFILE(QSP_f_active_TGFb) * 1;
-    //N_aT, index: 259, units: dimensionless
+    //N_aT, index: 258, units: dimensionless
     _class_parameter[P_N_aT] = PFILE(QSP_N_aT) * 1;
-    //N_aT0, index: 260, units: dimensionless
+    //N_aT0, index: 259, units: dimensionless
     _class_parameter[P_N_aT0] = PFILE(QSP_N_aT0) * 1;
-    //N_aTh, index: 261, units: dimensionless
+    //N_aTh, index: 260, units: dimensionless
     _class_parameter[P_N_aTh] = PFILE(QSP_N_aTh) * 1;
-    //H_TGFb, index: 262, units: dimensionless
+    //H_TGFb, index: 261, units: dimensionless
     _class_parameter[P_H_TGFb] = PFILE(QSP_H_TGFb) * 1;
-    //H_TGFb_Teff, index: 263, units: dimensionless
+    //H_TGFb_Teff, index: 262, units: dimensionless
     _class_parameter[P_H_TGFb_Teff] = PFILE(QSP_H_TGFb_Teff) * 1;
-    //H_TGFb_Th_exh, index: 264, units: dimensionless
+    //H_TGFb_Th_exh, index: 263, units: dimensionless
     _class_parameter[P_H_TGFb_Th_exh] = PFILE(QSP_H_TGFb_Th_exh) * 1;
-    //k_CCL2_sec, index: 265, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_CCL2_sec, index: 264, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_CCL2_sec] = PFILE(QSP_k_CCL2_sec) * 6970071747.68519;
-    //k_CCL2_deg, index: 266, units: MWDERIVEDUNIT_1__hour
+    //k_CCL2_deg, index: 265, units: MWDERIVEDUNIT_1__hour
     _class_parameter[P_k_CCL2_deg] = PFILE(QSP_k_CCL2_deg) * 0.000277777777777778;
-    //CCL2_50, index: 267, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //CCL2_50, index: 266, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_CCL2_50] = PFILE(QSP_CCL2_50) * 1e-06;
-    //k_MDSC_rec, index: 268, units: MWDERIVEDUNIT_cell__milliliter_day
+    //k_MDSC_rec, index: 267, units: MWDERIVEDUNIT_cell__milliliter_day
     _class_parameter[P_k_MDSC_rec] = PFILE(QSP_k_MDSC_rec) * 1.92191982409137e-23;
-    //k_MDSC_death, index: 269, units: MWDERIVEDUNIT_1__day
+    //k_MDSC_death, index: 268, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_MDSC_death] = PFILE(QSP_k_MDSC_death) * 1.15740740740741e-05;
-    //k_NO_deg, index: 270, units: MWDERIVEDUNIT_1__day
+    //k_NO_deg, index: 269, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_NO_deg] = PFILE(QSP_k_NO_deg) * 1.15740740740741e-05;
-    //k_ArgI_deg, index: 271, units: MWDERIVEDUNIT_1__day
+    //k_ArgI_deg, index: 270, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_ArgI_deg] = PFILE(QSP_k_ArgI_deg) * 1.15740740740741e-05;
-    //k_NO_sec, index: 272, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_NO_sec, index: 271, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_NO_sec] = PFILE(QSP_k_NO_sec) * 6970071747.68519;
-    //k_ArgI_sec, index: 273, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_ArgI_sec, index: 272, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_ArgI_sec] = PFILE(QSP_k_ArgI_sec) * 6970071747.68519;
-    //ArgI_50_Teff, index: 274, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //ArgI_50_Teff, index: 273, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_ArgI_50_Teff] = PFILE(QSP_ArgI_50_Teff) * 1e-06;
-    //NO_50_Teff, index: 275, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //NO_50_Teff, index: 274, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_NO_50_Teff] = PFILE(QSP_NO_50_Teff) * 1e-06;
-    //ArgI_50_Treg, index: 276, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //ArgI_50_Treg, index: 275, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_ArgI_50_Treg] = PFILE(QSP_ArgI_50_Treg) * 1e-06;
-    //H_NO, index: 277, units: dimensionless
+    //H_NO, index: 276, units: dimensionless
     _class_parameter[P_H_NO] = PFILE(QSP_H_NO) * 1;
-    //H_ArgI_Teff, index: 278, units: dimensionless
+    //H_ArgI_Teff, index: 277, units: dimensionless
     _class_parameter[P_H_ArgI_Teff] = PFILE(QSP_H_ArgI_Teff) * 1;
-    //H_ArgI_Treg, index: 279, units: dimensionless
+    //H_ArgI_Treg, index: 278, units: dimensionless
     _class_parameter[P_H_ArgI_Treg] = PFILE(QSP_H_ArgI_Treg) * 1;
-    //H_MDSC, index: 280, units: dimensionless
+    //H_MDSC, index: 279, units: dimensionless
     _class_parameter[P_H_MDSC] = PFILE(QSP_H_MDSC) * 1;
-    //H_IL6_MDSC, index: 281, units: dimensionless
+    //H_IL6_MDSC, index: 280, units: dimensionless
     _class_parameter[P_H_IL6_MDSC] = PFILE(QSP_H_IL6_MDSC) * 1;
-    //k_Mac_rec, index: 282, units: MWDERIVEDUNIT_cell__milliliter_day
+    //k_Mac_rec, index: 281, units: MWDERIVEDUNIT_cell__milliliter_day
     _class_parameter[P_k_Mac_rec] = PFILE(QSP_k_Mac_rec) * 1.92191982409137e-23;
-    //k_Mac_death, index: 283, units: MWDERIVEDUNIT_1__day
+    //k_Mac_death, index: 282, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_Mac_death] = PFILE(QSP_k_Mac_death) * 1.15740740740741e-05;
-    //k_TGFb_Msec, index: 284, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_TGFb_Msec, index: 283, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_TGFb_Msec] = PFILE(QSP_k_TGFb_Msec) * 6970071747.68519;
-    //k_vas_Msec, index: 285, units: MWDERIVEDUNIT_picogram__cell__day
+    //k_vas_Msec, index: 284, units: MWDERIVEDUNIT_picogram__cell__day
     _class_parameter[P_k_vas_Msec] = PFILE(QSP_k_vas_Msec) * 6970.07174768519;
-    //k_IL12_sec, index: 286, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_IL12_sec, index: 285, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_IL12_sec] = PFILE(QSP_k_IL12_sec) * 6970071747.68519;
-    //k_IL12_Msec, index: 287, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_IL12_Msec, index: 286, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_IL12_Msec] = PFILE(QSP_k_IL12_Msec) * 6970071747.68519;
-    //k_IL12_deg, index: 288, units: MWDERIVEDUNIT_1__hour
+    //k_IL12_deg, index: 287, units: MWDERIVEDUNIT_1__hour
     _class_parameter[P_k_IL12_deg] = PFILE(QSP_k_IL12_deg) * 0.000277777777777778;
-    //k_IL10_sec, index: 289, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_IL10_sec, index: 288, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_IL10_sec] = PFILE(QSP_k_IL10_sec) * 6970071747.68519;
-    //k_IL10_deg, index: 290, units: MWDERIVEDUNIT_1__day
+    //k_IL10_deg, index: 289, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_IL10_deg] = PFILE(QSP_k_IL10_deg) * 1.15740740740741e-05;
-    //k_M2_pol, index: 291, units: MWDERIVEDUNIT_1__day
+    //k_M2_pol, index: 290, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_M2_pol] = PFILE(QSP_k_M2_pol) * 1.15740740740741e-05;
-    //k_M1_pol, index: 292, units: MWDERIVEDUNIT_1__day
+    //k_M1_pol, index: 291, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_M1_pol] = PFILE(QSP_k_M1_pol) * 1.15740740740741e-05;
-    //IL10_50_M2, index: 293, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
+    //IL10_50_M2, index: 292, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
     _class_parameter[P_IL10_50_M2] = PFILE(QSP_IL10_50_M2) * 1e-09;
-    //IL10_50_APC, index: 294, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
+    //IL10_50_APC, index: 293, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
     _class_parameter[P_IL10_50_APC] = PFILE(QSP_IL10_50_APC) * 1e-09;
-    //IL10_50_Treg, index: 295, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
+    //IL10_50_Treg, index: 294, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
     _class_parameter[P_IL10_50_Treg] = PFILE(QSP_IL10_50_Treg) * 1e-09;
-    //IL12_50, index: 296, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
+    //IL12_50, index: 295, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
     _class_parameter[P_IL12_50] = PFILE(QSP_IL12_50) * 1e-09;
-    //k_IFNg_response, index: 297, units: MWDERIVEDUNIT_1__picomolarity
+    //k_IFNg_response, index: 296, units: MWDERIVEDUNIT_1__picomolarity
     _class_parameter[P_k_IFNg_response] = PFILE(QSP_k_IFNg_response) * 1000000000;
-    //k_M1_phago, index: 298, units: MWDERIVEDUNIT_1__day
+    //k_M1_phago, index: 297, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_M1_phago] = PFILE(QSP_k_M1_phago) * 1.15740740740741e-05;
-    //vol_Mcell, index: 299, units: MWDERIVEDUNIT_micrometer___3__cell
+    //vol_Mcell, index: 298, units: MWDERIVEDUNIT_micrometer___3__cell
     _class_parameter[P_vol_Mcell] = PFILE(QSP_vol_Mcell) * 602214.199;
-    //kon_CD47_SIRPa, index: 300, units: MWDERIVEDUNIT_1__micromolarity_minute_nanometer
+    //kon_CD47_SIRPa, index: 299, units: MWDERIVEDUNIT_1__micromolarity_minute_nanometer
     _class_parameter[P_kon_CD47_SIRPa] = PFILE(QSP_kon_CD47_SIRPa) * 16666666666.6667;
-    //koff_CD47_SIRPa, index: 301, units: MWDERIVEDUNIT_1__minute
+    //koff_CD47_SIRPa, index: 300, units: MWDERIVEDUNIT_1__minute
     _class_parameter[P_koff_CD47_SIRPa] = PFILE(QSP_koff_CD47_SIRPa) * 0.0166666666666667;
-    //SIRPa_50, index: 302, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //SIRPa_50, index: 301, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_SIRPa_50] = PFILE(QSP_SIRPa_50) * 1.66053872801495e-12;
-    //n_SIRPa, index: 303, units: dimensionless
+    //n_SIRPa, index: 302, units: dimensionless
     _class_parameter[P_n_SIRPa] = PFILE(QSP_n_SIRPa) * 1;
-    //H_Mac_C, index: 304, units: dimensionless
+    //H_Mac_C, index: 303, units: dimensionless
     _class_parameter[P_H_Mac_C] = PFILE(QSP_H_Mac_C) * 1;
-    //H_PD1_M, index: 305, units: dimensionless
+    //H_PD1_M, index: 304, units: dimensionless
     _class_parameter[P_H_PD1_M] = PFILE(QSP_H_PD1_M) * 1;
-    //H_SIRPa, index: 306, units: dimensionless
+    //H_SIRPa, index: 305, units: dimensionless
     _class_parameter[P_H_SIRPa] = PFILE(QSP_H_SIRPa) * 1;
-    //C_CD47, index: 307, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //C_CD47, index: 306, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_C_CD47] = PFILE(QSP_C_CD47) * 1.66053872801495e-12;
-    //M_PD1_total, index: 308, units: MWBUILTINUNIT_molecule
+    //M_PD1_total, index: 307, units: MWBUILTINUNIT_molecule
     _class_parameter[P_M_PD1_total] = PFILE(QSP_M_PD1_total) * 1.66053872801495e-24;
-    //M_SIRPa, index: 309, units: MWDERIVEDUNIT_molecule__micrometer___2
+    //M_SIRPa, index: 308, units: MWDERIVEDUNIT_molecule__micrometer___2
     _class_parameter[P_M_SIRPa] = PFILE(QSP_M_SIRPa) * 1.66053872801495e-12;
-    //A_Mcell, index: 310, units: MWDERIVEDUNIT_micrometer___2
+    //A_Mcell, index: 309, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_Mcell] = PFILE(QSP_A_Mcell) * 1e-12;
-    //IL10_50_phago, index: 311, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
+    //IL10_50_phago, index: 310, units: MWBUILTINPREFIX_pico_MWBUILTINUNIT_molarity
     _class_parameter[P_IL10_50_phago] = PFILE(QSP_IL10_50_phago) * 1e-09;
-    //K_M1_phago, index: 312, units: dimensionless
+    //K_M1_phago, index: 311, units: dimensionless
     _class_parameter[P_K_M1_phago] = PFILE(QSP_K_M1_phago) * 1;
-    //M_total, index: 313, units: MWUSERUNIT_cell
+    //M_total, index: 312, units: MWUSERUNIT_cell
     _class_parameter[P_M_total] = PFILE(QSP_M_total) * 1.66053872801495e-24;
-    //H_IL10_M2, index: 314, units: dimensionless
+    //H_IL10_M2, index: 313, units: dimensionless
     _class_parameter[P_H_IL10_M2] = PFILE(QSP_H_IL10_M2) * 1;
-    //H_IL10_APC, index: 315, units: dimensionless
+    //H_IL10_APC, index: 314, units: dimensionless
     _class_parameter[P_H_IL10_APC] = PFILE(QSP_H_IL10_APC) * 1;
-    //H_IL10_Treg, index: 316, units: dimensionless
+    //H_IL10_Treg, index: 315, units: dimensionless
     _class_parameter[P_H_IL10_Treg] = PFILE(QSP_H_IL10_Treg) * 1;
-    //H_IL10_phago, index: 317, units: dimensionless
+    //H_IL10_phago, index: 316, units: dimensionless
     _class_parameter[P_H_IL10_phago] = PFILE(QSP_H_IL10_phago) * 1;
-    //H_IL12, index: 318, units: dimensionless
+    //H_IL12, index: 317, units: dimensionless
     _class_parameter[P_H_IL12] = PFILE(QSP_H_IL12) * 1;
-    //H_IL6_M2, index: 319, units: dimensionless
+    //H_IL6_M2, index: 318, units: dimensionless
     _class_parameter[P_H_IL6_M2] = PFILE(QSP_H_IL6_M2) * 1;
-    //k_CAF_encounter, index: 320, units: MWDERIVEDUNIT_cell__milliliter_day
+    //k_CAF_encounter, index: 319, units: MWDERIVEDUNIT_cell__milliliter_day
     _class_parameter[P_k_CAF_encounter] = PFILE(QSP_k_CAF_encounter) * 1.92191982409137e-23;
-    //k_CAF_const, index: 321, units: MWDERIVEDUNIT_cell__milliliter
+    //k_CAF_const, index: 320, units: MWDERIVEDUNIT_cell__milliliter
     _class_parameter[P_k_CAF_const] = PFILE(QSP_k_CAF_const) * 1.66053872801495e-18;
-    //k_PSC_to_myCAF, index: 322, units: MWDERIVEDUNIT_1__day
+    //k_PSC_to_myCAF, index: 321, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_PSC_to_myCAF] = PFILE(QSP_k_PSC_to_myCAF) * 1.15740740740741e-05;
-    //k_PSC_to_iCAF, index: 323, units: MWDERIVEDUNIT_1__day
+    //k_PSC_to_iCAF, index: 322, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_PSC_to_iCAF] = PFILE(QSP_k_PSC_to_iCAF) * 1.15740740740741e-05;
-    //k_PSC_to_apCAF, index: 324, units: MWDERIVEDUNIT_1__day
+    //k_PSC_to_apCAF, index: 323, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_PSC_to_apCAF] = PFILE(QSP_k_PSC_to_apCAF) * 1.15740740740741e-05;
-    //k_iCAF_to_myCAF, index: 325, units: MWDERIVEDUNIT_1__day
+    //k_iCAF_to_myCAF, index: 324, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_iCAF_to_myCAF] = PFILE(QSP_k_iCAF_to_myCAF) * 1.15740740740741e-05;
-    //k_myCAF_to_iCAF, index: 326, units: MWDERIVEDUNIT_1__day
+    //k_myCAF_to_iCAF, index: 325, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_myCAF_to_iCAF] = PFILE(QSP_k_myCAF_to_iCAF) * 1.15740740740741e-05;
-    //k_myCAF_prolif, index: 327, units: MWDERIVEDUNIT_1__day
+    //k_myCAF_prolif, index: 326, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_myCAF_prolif] = PFILE(QSP_k_myCAF_prolif) * 1.15740740740741e-05;
-    //k_iCAF_prolif, index: 328, units: MWDERIVEDUNIT_1__day
+    //k_iCAF_prolif, index: 327, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_iCAF_prolif] = PFILE(QSP_k_iCAF_prolif) * 1.15740740740741e-05;
-    //k_apCAF_prolif, index: 329, units: MWDERIVEDUNIT_1__day
+    //k_apCAF_prolif, index: 328, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_apCAF_prolif] = PFILE(QSP_k_apCAF_prolif) * 1.15740740740741e-05;
-    //f_stroma_max, index: 330, units: dimensionless
+    //f_stroma_max, index: 329, units: dimensionless
     _class_parameter[P_f_stroma_max] = PFILE(QSP_f_stroma_max) * 1;
-    //f_apCAF_of_total, index: 331, units: dimensionless
+    //f_apCAF_of_total, index: 330, units: dimensionless
     _class_parameter[P_f_apCAF_of_total] = PFILE(QSP_f_apCAF_of_total) * 1;
-    //f_iCAF_of_non_apCAF, index: 332, units: dimensionless
+    //f_iCAF_of_non_apCAF, index: 331, units: dimensionless
     _class_parameter[P_f_iCAF_of_non_apCAF] = PFILE(QSP_f_iCAF_of_non_apCAF) * 1;
-    //k_col_myCAF_sec, index: 333, units: MWDERIVEDUNIT_milligram__cell_day
+    //k_col_myCAF_sec, index: 332, units: MWDERIVEDUNIT_milligram__cell_day
     _class_parameter[P_k_col_myCAF_sec] = PFILE(QSP_k_col_myCAF_sec) * 6970071747685.19;
-    //f_col_basal, index: 334, units: dimensionless
+    //f_col_basal, index: 333, units: dimensionless
     _class_parameter[P_f_col_basal] = PFILE(QSP_f_col_basal) * 1;
-    //TGFb_50_CAF_act, index: 335, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_CAF_act, index: 334, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_CAF_act] = PFILE(QSP_TGFb_50_CAF_act) * 1e-06;
-    //TGFb_50_col_sec, index: 336, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_col_sec, index: 335, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_col_sec] = PFILE(QSP_TGFb_50_col_sec) * 1e-06;
-    //k_col_deg, index: 337, units: MWDERIVEDUNIT_1__day
+    //k_col_deg, index: 336, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_col_deg] = PFILE(QSP_k_col_deg) * 1.15740740740741e-05;
-    //k_MMP_M2, index: 338, units: MWDERIVEDUNIT_milliliter__cell_day
+    //k_MMP_M2, index: 337, units: MWDERIVEDUNIT_milliliter__cell_day
     _class_parameter[P_k_MMP_M2] = PFILE(QSP_k_MMP_M2) * 6970071747685.19;
-    //phi_cross_50, index: 339, units: dimensionless
+    //phi_cross_50, index: 338, units: dimensionless
     _class_parameter[P_phi_cross_50] = PFILE(QSP_phi_cross_50) * 1;
-    //f_nascent, index: 340, units: dimensionless
+    //f_nascent, index: 339, units: dimensionless
     _class_parameter[P_f_nascent] = PFILE(QSP_f_nascent) * 1;
-    //rho_collagen, index: 341, units: MWDERIVEDUNIT_gram__milliliter
+    //rho_collagen, index: 340, units: MWDERIVEDUNIT_gram__milliliter
     _class_parameter[P_rho_collagen] = PFILE(QSP_rho_collagen) * 1000;
-    //phi_collagen, index: 342, units: dimensionless
+    //phi_collagen, index: 341, units: dimensionless
     _class_parameter[P_phi_collagen] = PFILE(QSP_phi_collagen) * 1;
-    //k_qpsc_death, index: 343, units: MWDERIVEDUNIT_1__day
+    //k_qpsc_death, index: 342, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_qpsc_death] = PFILE(QSP_k_qpsc_death) * 1.15740740740741e-05;
-    //k_iCAF_death, index: 344, units: MWDERIVEDUNIT_1__day
+    //k_iCAF_death, index: 343, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_iCAF_death] = PFILE(QSP_k_iCAF_death) * 1.15740740740741e-05;
-    //k_myCAF_death, index: 345, units: MWDERIVEDUNIT_1__day
+    //k_myCAF_death, index: 344, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_myCAF_death] = PFILE(QSP_k_myCAF_death) * 1.15740740740741e-05;
-    //k_apCAF_death, index: 346, units: MWDERIVEDUNIT_1__day
+    //k_apCAF_death, index: 345, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_apCAF_death] = PFILE(QSP_k_apCAF_death) * 1.15740740740741e-05;
-    //d_pore_ref, index: 347, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
+    //d_pore_ref, index: 346, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
     _class_parameter[P_d_pore_ref] = PFILE(QSP_d_pore_ref) * 1e-06;
-    //phi_col_ref, index: 348, units: dimensionless
+    //phi_col_ref, index: 347, units: dimensionless
     _class_parameter[P_phi_col_ref] = PFILE(QSP_phi_col_ref) * 1;
-    //d_crit_T, index: 349, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
+    //d_crit_T, index: 348, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
     _class_parameter[P_d_crit_T] = PFILE(QSP_d_crit_T) * 1e-06;
-    //d_crit_APC, index: 350, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
+    //d_crit_APC, index: 349, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
     _class_parameter[P_d_crit_APC] = PFILE(QSP_d_crit_APC) * 1e-06;
-    //n_pore, index: 351, units: dimensionless
+    //n_pore, index: 350, units: dimensionless
     _class_parameter[P_n_pore] = PFILE(QSP_n_pore) * 1;
-    //d_pore, index: 352, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
+    //d_pore, index: 351, units: MWBUILTINPREFIX_micro_MWBUILTINUNIT_meter
     _class_parameter[P_d_pore] = PFILE(QSP_d_pore) * 1e-06;
-    //H_pore_T, index: 353, units: dimensionless
+    //H_pore_T, index: 352, units: dimensionless
     _class_parameter[P_H_pore_T] = PFILE(QSP_H_pore_T) * 1;
-    //H_pore_APC, index: 354, units: dimensionless
+    //H_pore_APC, index: 353, units: dimensionless
     _class_parameter[P_H_pore_APC] = PFILE(QSP_H_pore_APC) * 1;
-    //E_ref, index: 355, units: dimensionless
+    //E_ref, index: 354, units: dimensionless
     _class_parameter[P_E_ref] = PFILE(QSP_E_ref) * 1;
-    //n_stiff, index: 356, units: dimensionless
+    //n_stiff, index: 355, units: dimensionless
     _class_parameter[P_n_stiff] = PFILE(QSP_n_stiff) * 1;
-    //E_50_Texh, index: 357, units: dimensionless
+    //E_50_Texh, index: 356, units: dimensionless
     _class_parameter[P_E_50_Texh] = PFILE(QSP_E_50_Texh) * 1;
-    //n_Texh, index: 358, units: dimensionless
+    //n_Texh, index: 357, units: dimensionless
     _class_parameter[P_n_Texh] = PFILE(QSP_n_Texh) * 1;
-    //E_50_fib, index: 359, units: dimensionless
+    //E_50_fib, index: 358, units: dimensionless
     _class_parameter[P_E_50_fib] = PFILE(QSP_E_50_fib) * 1;
-    //n_fib, index: 360, units: dimensionless
+    //n_fib, index: 359, units: dimensionless
     _class_parameter[P_n_fib] = PFILE(QSP_n_fib) * 1;
-    //stiffness, index: 361, units: dimensionless
+    //stiffness, index: 360, units: dimensionless
     _class_parameter[P_stiffness] = PFILE(QSP_stiffness) * 1;
-    //H_stiff_Texh, index: 362, units: dimensionless
+    //H_stiff_Texh, index: 361, units: dimensionless
     _class_parameter[P_H_stiff_Texh] = PFILE(QSP_H_stiff_Texh) * 1;
-    //H_stiff_fib, index: 363, units: dimensionless
+    //H_stiff_fib, index: 362, units: dimensionless
     _class_parameter[P_H_stiff_fib] = PFILE(QSP_H_stiff_fib) * 1;
-    //phi_col_50_Kmax, index: 364, units: dimensionless
+    //phi_col_50_Kmax, index: 363, units: dimensionless
     _class_parameter[P_phi_col_50_Kmax] = PFILE(QSP_phi_col_50_Kmax) * 1;
-    //K_stiff_niche, index: 365, units: MWUSERUNIT_cell
+    //K_stiff_niche, index: 364, units: MWUSERUNIT_cell
     _class_parameter[P_K_stiff_niche] = PFILE(QSP_K_stiff_niche) * 1.66053872801495e-24;
-    //k_stroma_support, index: 366, units: dimensionless
+    //k_stroma_support, index: 365, units: dimensionless
     _class_parameter[P_k_stroma_support] = PFILE(QSP_k_stroma_support) * 1;
-    //k_stroma_myCAF, index: 367, units: dimensionless
+    //k_stroma_myCAF, index: 366, units: dimensionless
     _class_parameter[P_k_stroma_myCAF] = PFILE(QSP_k_stroma_myCAF) * 1;
-    //k_stroma_iCAF, index: 368, units: dimensionless
+    //k_stroma_iCAF, index: 367, units: dimensionless
     _class_parameter[P_k_stroma_iCAF] = PFILE(QSP_k_stroma_iCAF) * 1;
-    //k_stroma_apCAF, index: 369, units: dimensionless
+    //k_stroma_apCAF, index: 368, units: dimensionless
     _class_parameter[P_k_stroma_apCAF] = PFILE(QSP_k_stroma_apCAF) * 1;
-    //vol_qPSCcell, index: 370, units: MWDERIVEDUNIT_micrometer___3__cell
+    //vol_qPSCcell, index: 369, units: MWDERIVEDUNIT_micrometer___3__cell
     _class_parameter[P_vol_qPSCcell] = PFILE(QSP_vol_qPSCcell) * 602214.199;
-    //vol_iCAFcell, index: 371, units: MWDERIVEDUNIT_micrometer___3__cell
+    //vol_iCAFcell, index: 370, units: MWDERIVEDUNIT_micrometer___3__cell
     _class_parameter[P_vol_iCAFcell] = PFILE(QSP_vol_iCAFcell) * 602214.199;
-    //vol_myCAFcell, index: 372, units: MWDERIVEDUNIT_micrometer___3__cell
+    //vol_myCAFcell, index: 371, units: MWDERIVEDUNIT_micrometer___3__cell
     _class_parameter[P_vol_myCAFcell] = PFILE(QSP_vol_myCAFcell) * 602214.199;
-    //vol_apCAFcell, index: 373, units: MWDERIVEDUNIT_micrometer___3__cell
+    //vol_apCAFcell, index: 372, units: MWDERIVEDUNIT_micrometer___3__cell
     _class_parameter[P_vol_apCAFcell] = PFILE(QSP_vol_apCAFcell) * 602214.199;
-    //k_CXCL12_sec_iCAF, index: 374, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
+    //k_CXCL12_sec_iCAF, index: 373, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
     _class_parameter[P_k_CXCL12_sec_iCAF] = PFILE(QSP_k_CXCL12_sec_iCAF) * 6970071747.68519;
-    //k_CXCL12_deg, index: 375, units: MWDERIVEDUNIT_1__day
+    //k_CXCL12_deg, index: 374, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_CXCL12_deg] = PFILE(QSP_k_CXCL12_deg) * 1.15740740740741e-05;
-    //CXCL12_50_Texcl, index: 376, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //CXCL12_50_Texcl, index: 375, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_CXCL12_50_Texcl] = PFILE(QSP_CXCL12_50_Texcl) * 1e-06;
-    //k_IL6_sec_iCAF, index: 377, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
+    //k_IL6_sec_iCAF, index: 376, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
     _class_parameter[P_k_IL6_sec_iCAF] = PFILE(QSP_k_IL6_sec_iCAF) * 6970071747.68519;
-    //k_IL6_deg, index: 378, units: MWDERIVEDUNIT_1__day
+    //k_IL6_sec_C, index: 377, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
+    _class_parameter[P_k_IL6_sec_C] = PFILE(QSP_k_IL6_sec_C) * 6970071747.68519;
+    //k_IL6_sec_TAM, index: 378, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
+    _class_parameter[P_k_IL6_sec_TAM] = PFILE(QSP_k_IL6_sec_TAM) * 6970071747.68519;
+    //k_IL6_deg, index: 379, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_IL6_deg] = PFILE(QSP_k_IL6_deg) * 1.15740740740741e-05;
-    //IL6_50_MDSC, index: 379, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL6_50_MDSC, index: 380, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL6_50_MDSC] = PFILE(QSP_IL6_50_MDSC) * 1e-06;
-    //IL6_50_M2, index: 380, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL6_50_M2, index: 381, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL6_50_M2] = PFILE(QSP_IL6_50_M2) * 1e-06;
-    //IL6_50_iCAF, index: 381, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL6_50_iCAF, index: 382, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL6_50_iCAF] = PFILE(QSP_IL6_50_iCAF) * 1e-06;
-    //f_IL6_iCAF, index: 382, units: dimensionless
+    //f_IL6_iCAF, index: 383, units: dimensionless
     _class_parameter[P_f_IL6_iCAF] = PFILE(QSP_f_IL6_iCAF) * 1;
-    //H_IL6_iCAF, index: 383, units: dimensionless
+    //H_IL6_iCAF, index: 384, units: dimensionless
     _class_parameter[P_H_IL6_iCAF] = PFILE(QSP_H_IL6_iCAF) * 1;
-    //k_IL1_sec, index: 384, units: MWDERIVEDUNIT_nanomole__cell_day
+    //k_IL1_sec, index: 385, units: MWDERIVEDUNIT_nanomole__cell_day
     _class_parameter[P_k_IL1_sec] = PFILE(QSP_k_IL1_sec) * 6970071747.68519;
-    //k_IL1_deg, index: 385, units: MWDERIVEDUNIT_1__day
+    //k_IL1_deg, index: 386, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_IL1_deg] = PFILE(QSP_k_IL1_deg) * 1.15740740740741e-05;
-    //IL1_50, index: 386, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL1_50, index: 387, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL1_50] = PFILE(QSP_IL1_50) * 1e-06;
-    //n_IL1, index: 387, units: dimensionless
+    //n_IL1, index: 388, units: dimensionless
     _class_parameter[P_n_IL1] = PFILE(QSP_n_IL1) * 1;
-    //TGFb_50_IL1R1, index: 388, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_IL1R1, index: 389, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_IL1R1] = PFILE(QSP_TGFb_50_IL1R1) * 1e-06;
-    //Emax_IL1R1, index: 389, units: dimensionless
+    //Emax_IL1R1, index: 390, units: dimensionless
     _class_parameter[P_Emax_IL1R1] = PFILE(QSP_Emax_IL1R1) * 1;
-    //IL1_ratio, index: 390, units: dimensionless
+    //IL1_ratio, index: 391, units: dimensionless
     _class_parameter[P_IL1_ratio] = PFILE(QSP_IL1_ratio) * 1;
-    //H_IL1_eff, index: 391, units: dimensionless
+    //H_IL1_eff, index: 392, units: dimensionless
     _class_parameter[P_H_IL1_eff] = PFILE(QSP_H_IL1_eff) * 1;
-    //k_vas_myCAF_sec, index: 392, units: MWDERIVEDUNIT_picogram__cell_day
+    //k_vas_myCAF_sec, index: 393, units: MWDERIVEDUNIT_picogram__cell_day
     _class_parameter[P_k_vas_myCAF_sec] = PFILE(QSP_k_vas_myCAF_sec) * 6970.07174768519;
-    //k_P1_up_apCAF, index: 393, units: MWDERIVEDUNIT_1__cell_day
+    //k_P1_up_apCAF, index: 394, units: MWDERIVEDUNIT_1__cell_day
     _class_parameter[P_k_P1_up_apCAF] = PFILE(QSP_k_P1_up_apCAF) * 6.97007174768519e+18;
-    //k_apCAF_Treg, index: 394, units: MWDERIVEDUNIT_1__day
+    //k_apCAF_Treg, index: 395, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_apCAF_Treg] = PFILE(QSP_k_apCAF_Treg) * 1.15740740740741e-05;
-    //K_apCAF_Treg, index: 395, units: MWUSERUNIT_cell
+    //K_apCAF_Treg, index: 396, units: MWUSERUNIT_cell
     _class_parameter[P_K_apCAF_Treg] = PFILE(QSP_K_apCAF_Treg) * 1.66053872801495e-24;
-    //P1_50_apCAF, index: 396, units: MWBUILTINUNIT_molarity
+    //P1_50_apCAF, index: 397, units: MWBUILTINUNIT_molarity
     _class_parameter[P_P1_50_apCAF] = PFILE(QSP_P1_50_apCAF) * 1000;
-    //aPSC_total, index: 397, units: MWUSERUNIT_cell
+    //aPSC_total, index: 398, units: MWUSERUNIT_cell
     _class_parameter[P_aPSC_total] = PFILE(QSP_aPSC_total) * 1.66053872801495e-24;
-    //k_TGFb_sec_myCAF, index: 398, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
+    //k_TGFb_sec_myCAF, index: 399, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
     _class_parameter[P_k_TGFb_sec_myCAF] = PFILE(QSP_k_TGFb_sec_myCAF) * 6970071747.68519;
-    //k_CXCL12_sec_cancer, index: 399, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
+    //k_CXCL12_sec_cancer, index: 400, units: MWDERIVEDUNIT_nanomolarity_liter__cell_day
     _class_parameter[P_k_CXCL12_sec_cancer] = PFILE(QSP_k_CXCL12_sec_cancer) * 6970071747.68519;
-    //k_CCL5_sec_iCAF, index: 400, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_CCL5_sec_iCAF, index: 401, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_CCL5_sec_iCAF] = PFILE(QSP_k_CCL5_sec_iCAF) * 6970071747.68519;
-    //H_P1_apCAF, index: 401, units: dimensionless
+    //H_P1_apCAF, index: 402, units: dimensionless
     _class_parameter[P_H_P1_apCAF] = PFILE(QSP_H_P1_apCAF) * 1;
-    //k_NK_rec, index: 402, units: MWDERIVEDUNIT_cell__milliliter_day
+    //k_NK_rec, index: 403, units: MWDERIVEDUNIT_cell__milliliter_day
     _class_parameter[P_k_NK_rec] = PFILE(QSP_k_NK_rec) * 1.92191982409137e-23;
-    //k_NK_death, index: 403, units: MWDERIVEDUNIT_1__day
+    //k_NK_death, index: 404, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_NK_death] = PFILE(QSP_k_NK_death) * 1.15740740740741e-05;
-    //k_NK_kill, index: 404, units: MWDERIVEDUNIT_1__day
+    //k_NK_kill, index: 405, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_NK_kill] = PFILE(QSP_k_NK_kill) * 1.15740740740741e-05;
-    //K_NK_C, index: 405, units: dimensionless
+    //K_NK_C, index: 406, units: dimensionless
     _class_parameter[P_K_NK_C] = PFILE(QSP_K_NK_C) * 1;
-    //k_IFNg_NK_sec, index: 406, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_IFNg_NK_sec, index: 407, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_IFNg_NK_sec] = PFILE(QSP_k_IFNg_NK_sec) * 6970071747.68519;
-    //IL10_50_NK, index: 407, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL10_50_NK, index: 408, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL10_50_NK] = PFILE(QSP_IL10_50_NK) * 1e-06;
-    //TGFb_50_NK, index: 408, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //TGFb_50_NK, index: 409, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_TGFb_50_NK] = PFILE(QSP_TGFb_50_NK) * 1e-06;
-    //IL12_50_NK, index: 409, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IL12_50_NK, index: 410, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IL12_50_NK] = PFILE(QSP_IL12_50_NK) * 1e-06;
-    //q_NK_P_in, index: 410, units: MWDERIVEDUNIT_1__day
+    //q_NK_P_in, index: 411, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_q_NK_P_in] = PFILE(QSP_q_NK_P_in) * 1.15740740740741e-05;
-    //NK_P_steady, index: 411, units: MWUSERUNIT_cell
+    //NK_P_steady, index: 412, units: MWUSERUNIT_cell
     _class_parameter[P_NK_P_steady] = PFILE(QSP_NK_P_steady) * 1.66053872801495e-24;
-    //vol_NK, index: 412, units: MWDERIVEDUNIT_micrometer___3__cell
+    //vol_NK, index: 413, units: MWDERIVEDUNIT_micrometer___3__cell
     _class_parameter[P_vol_NK] = PFILE(QSP_vol_NK) * 602214.199;
-    //H_IL10_NK, index: 413, units: dimensionless
+    //H_IL10_NK, index: 414, units: dimensionless
     _class_parameter[P_H_IL10_NK] = PFILE(QSP_H_IL10_NK) * 1;
-    //H_TGFb_NK, index: 414, units: dimensionless
+    //H_TGFb_NK, index: 415, units: dimensionless
     _class_parameter[P_H_TGFb_NK] = PFILE(QSP_H_TGFb_NK) * 1;
-    //H_IL12_NK, index: 415, units: dimensionless
+    //H_IL12_NK, index: 416, units: dimensionless
     _class_parameter[P_H_IL12_NK] = PFILE(QSP_H_IL12_NK) * 1;
-    //k_XCL1_NK, index: 416, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_XCL1_NK, index: 417, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_XCL1_NK] = PFILE(QSP_k_XCL1_NK) * 6970071747.68519;
-    //k_XCL1_deg, index: 417, units: MWDERIVEDUNIT_1__day
+    //k_XCL1_deg, index: 418, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_XCL1_deg] = PFILE(QSP_k_XCL1_deg) * 1.15740740740741e-05;
-    //XCL1_50_cDC1, index: 418, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //XCL1_50_cDC1, index: 419, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_XCL1_50_cDC1] = PFILE(QSP_XCL1_50_cDC1) * 1e-06;
-    //Emax_XCL1, index: 419, units: dimensionless
+    //Emax_XCL1, index: 420, units: dimensionless
     _class_parameter[P_Emax_XCL1] = PFILE(QSP_Emax_XCL1) * 1;
-    //H_XCL1_cDC1, index: 420, units: dimensionless
+    //H_XCL1_cDC1, index: 421, units: dimensionless
     _class_parameter[P_H_XCL1_cDC1] = PFILE(QSP_H_XCL1_cDC1) * 1;
-    //k_CXCL9_sec, index: 421, units: MWDERIVEDUNIT_nanomole__cell__day
+    //k_CXCL9_sec, index: 422, units: MWDERIVEDUNIT_nanomole__cell__day
     _class_parameter[P_k_CXCL9_sec] = PFILE(QSP_k_CXCL9_sec) * 6970071747.68519;
-    //k_CXCL9_deg, index: 422, units: MWDERIVEDUNIT_1__day
+    //k_CXCL9_deg, index: 423, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_CXCL9_deg] = PFILE(QSP_k_CXCL9_deg) * 1.15740740740741e-05;
-    //IFNg_50_CXCL9, index: 423, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //IFNg_50_CXCL9, index: 424, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_IFNg_50_CXCL9] = PFILE(QSP_IFNg_50_CXCL9) * 1e-06;
-    //CXCL9_50_Trec, index: 424, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //CXCL9_50_Trec, index: 425, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_CXCL9_50_Trec] = PFILE(QSP_CXCL9_50_Trec) * 1e-06;
-    //k_CXCR3_rec, index: 425, units: MWDERIVEDUNIT_1__milliliter_day
+    //k_CXCR3_rec, index: 426, units: MWDERIVEDUNIT_1__milliliter_day
     _class_parameter[P_k_CXCR3_rec] = PFILE(QSP_k_CXCR3_rec) * 11.5740740740741;
-    //k_CXCR3_NK_rec, index: 426, units: MWDERIVEDUNIT_cell__milliliter_day
+    //k_CXCR3_NK_rec, index: 427, units: MWDERIVEDUNIT_cell__milliliter_day
     _class_parameter[P_k_CXCR3_NK_rec] = PFILE(QSP_k_CXCR3_NK_rec) * 1.92191982409137e-23;
-    //H_IFNg_CXCL9, index: 427, units: dimensionless
+    //H_IFNg_CXCL9, index: 428, units: dimensionless
     _class_parameter[P_H_IFNg_CXCL9] = PFILE(QSP_H_IFNg_CXCL9) * 1;
-    //H_CXCL9_Trec, index: 428, units: dimensionless
+    //H_CXCL9_Trec, index: 429, units: dimensionless
     _class_parameter[P_H_CXCL9_Trec] = PFILE(QSP_H_CXCL9_Trec) * 1;
-    //k_CXCR3_Th_rec, index: 429, units: MWDERIVEDUNIT_1__milliliter_day
+    //k_CXCR3_Th_rec, index: 430, units: MWDERIVEDUNIT_1__milliliter_day
     _class_parameter[P_k_CXCR3_Th_rec] = PFILE(QSP_k_CXCR3_Th_rec) * 11.5740740740741;
-    //k_GVAX_clearance, index: 430, units: MWDERIVEDUNIT_1__day
+    //k_GVAX_clearance, index: 431, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_GVAX_clearance] = PFILE(QSP_k_GVAX_clearance) * 1.15740740740741e-05;
-    //V_ID_volume, index: 431, units: MWBUILTINUNIT_liter
+    //V_ID_volume, index: 432, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_ID_volume] = PFILE(QSP_V_ID_volume) * 0.001;
-    //k_GMCSF_prod, index: 432, units: MWDERIVEDUNIT_nanomolarity__cell__day
+    //k_GMCSF_prod, index: 433, units: MWDERIVEDUNIT_nanomolarity__cell__day
     _class_parameter[P_k_GMCSF_prod] = PFILE(QSP_k_GMCSF_prod) * 6970071747685.19;
-    //k_GMCSF_deg, index: 433, units: MWDERIVEDUNIT_1__day
+    //k_GMCSF_deg, index: 434, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_GMCSF_deg] = PFILE(QSP_k_GMCSF_deg) * 1.15740740740741e-05;
-    //k_APC_recruit_ID, index: 434, units: MWDERIVEDUNIT_cell__day
+    //k_APC_recruit_ID, index: 435, units: MWDERIVEDUNIT_cell__day
     _class_parameter[P_k_APC_recruit_ID] = PFILE(QSP_k_APC_recruit_ID) * 1.92191982409137e-29;
-    //EC50_GMCSF, index: 435, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //EC50_GMCSF, index: 436, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_EC50_GMCSF] = PFILE(QSP_EC50_GMCSF) * 1e-06;
-    //k_APC_mature_ID, index: 436, units: MWDERIVEDUNIT_1__day
+    //k_APC_mature_ID, index: 437, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_mature_ID] = PFILE(QSP_k_APC_mature_ID) * 1.15740740740741e-05;
-    //k_APC_mig_ID_LN, index: 437, units: MWDERIVEDUNIT_1__day
+    //k_APC_mig_ID_LN, index: 438, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_mig_ID_LN] = PFILE(QSP_k_APC_mig_ID_LN) * 1.15740740740741e-05;
-    //k_APC_death_ID, index: 438, units: MWDERIVEDUNIT_1__day
+    //k_APC_death_ID, index: 439, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_APC_death_ID] = PFILE(QSP_k_APC_death_ID) * 1.15740740740741e-05;
-    //sigma_P1_per_mAPC, index: 439, units: MWDERIVEDUNIT_nanomole__cell
+    //sigma_P1_per_mAPC, index: 440, units: MWDERIVEDUNIT_nanomole__cell
     _class_parameter[P_sigma_P1_per_mAPC] = PFILE(QSP_sigma_P1_per_mAPC) * 602214199000000;
-    //EC50_P1_mature, index: 440, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //EC50_P1_mature, index: 441, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_EC50_P1_mature] = PFILE(QSP_EC50_P1_mature) * 1e-06;
-    //K_APC_ID, index: 441, units: MWUSERUNIT_cell
+    //K_APC_ID, index: 442, units: MWUSERUNIT_cell
     _class_parameter[P_K_APC_ID] = PFILE(QSP_K_APC_ID) * 1.66053872801495e-24;
-    //k_APC_recruit0, index: 442, units: MWDERIVEDUNIT_cell__day
+    //k_APC_recruit0, index: 443, units: MWDERIVEDUNIT_cell__day
     _class_parameter[P_k_APC_recruit0] = PFILE(QSP_k_APC_recruit0) * 1.92191982409137e-29;
-    //k_mAPC_death_ID, index: 443, units: MWDERIVEDUNIT_1__day
+    //k_mAPC_death_ID, index: 444, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_mAPC_death_ID] = PFILE(QSP_k_mAPC_death_ID) * 1.15740740740741e-05;
-    //y_Ag_per_cell, index: 444, units: MWDERIVEDUNIT_nanomole__cell
+    //y_Ag_per_cell, index: 445, units: MWDERIVEDUNIT_nanomole__cell
     _class_parameter[P_y_Ag_per_cell] = PFILE(QSP_y_Ag_per_cell) * 602214199000000;
-    //k_P1_deg_ID, index: 445, units: MWDERIVEDUNIT_1__day
+    //k_P1_deg_ID, index: 446, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_P1_deg_ID] = PFILE(QSP_k_P1_deg_ID) * 1.15740740740741e-05;
-    //K_APC_mig, index: 446, units: MWUSERUNIT_cell
+    //K_APC_mig, index: 447, units: MWUSERUNIT_cell
     _class_parameter[P_K_APC_mig] = PFILE(QSP_K_APC_mig) * 1.66053872801495e-24;
-    //k_cDC1_Ag_transfer, index: 447, units: MWDERIVEDUNIT_1__cell_day
+    //k_cDC1_Ag_transfer, index: 448, units: MWDERIVEDUNIT_1__cell_day
     _class_parameter[P_k_cDC1_Ag_transfer] = PFILE(QSP_k_cDC1_Ag_transfer) * 6.97007174768519e+18;
-    //f_mAPC_mcDC1_fate, index: 448, units: dimensionless
+    //f_mAPC_mcDC1_fate, index: 449, units: dimensionless
     _class_parameter[P_f_mAPC_mcDC1_fate] = PFILE(QSP_f_mAPC_mcDC1_fate) * 1;
-    //H_GMCSF_ID, index: 449, units: dimensionless
+    //H_GMCSF_ID, index: 450, units: dimensionless
     _class_parameter[P_H_GMCSF_ID] = PFILE(QSP_H_GMCSF_ID) * 1;
-    //J_mature_ID, index: 450, units: MWDERIVEDUNIT_cell__day
+    //J_mature_ID, index: 451, units: MWDERIVEDUNIT_cell__day
     _class_parameter[P_J_mature_ID] = PFILE(QSP_J_mature_ID) * 1.92191982409137e-29;
-    //k_Cy_clear, index: 451, units: MWDERIVEDUNIT_1__day
+    //k_Cy_clear, index: 452, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_Cy_clear] = PFILE(QSP_k_Cy_clear) * 1.15740740740741e-05;
-    //k_Cy_Treg_deplete, index: 452, units: MWDERIVEDUNIT_1__day
+    //k_Cy_Treg_deplete, index: 453, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_Cy_Treg_deplete] = PFILE(QSP_k_Cy_Treg_deplete) * 1.15740740740741e-05;
-    //Cy_50_Treg, index: 453, units: MWBUILTINPREFIX_milli_MWBUILTINUNIT_gram
+    //Cy_50_Treg, index: 454, units: MWBUILTINPREFIX_milli_MWBUILTINUNIT_gram
     _class_parameter[P_Cy_50_Treg] = PFILE(QSP_Cy_50_Treg) * 1e-06;
-    //nucleated_total_T, index: 454, units: MWUSERUNIT_cell
+    //nucleated_total_T, index: 455, units: MWUSERUNIT_cell
     _class_parameter[P_nucleated_total_T] = PFILE(QSP_nucleated_total_T) * 1.66053872801495e-24;
-    //V_C (compartment), index: 455, units: MWBUILTINUNIT_liter
+    //V_C (compartment), index: 456, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_C] = PFILE(QSP_V_C) * 0.001;
-    //V_P (compartment), index: 456, units: MWBUILTINUNIT_liter
+    //V_P (compartment), index: 457, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_P] = PFILE(QSP_V_P) * 0.001;
-    //V_LN (compartment), index: 457, units: MWDERIVEDUNIT_millimeter___3
+    //V_LN (compartment), index: 458, units: MWDERIVEDUNIT_millimeter___3
     _class_parameter[P_V_LN] = PFILE(QSP_V_LN) * 1e-09;
-    //V_e (compartment), index: 458, units: litre
+    //V_e (compartment), index: 459, units: litre
     _class_parameter[P_V_e] = PFILE(QSP_V_e) * 0.001;
-    //A_e (compartment), index: 459, units: MWDERIVEDUNIT_micrometer___2
+    //A_e (compartment), index: 460, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_e] = PFILE(QSP_A_e) * 1e-12;
-    //A_s (compartment), index: 460, units: MWDERIVEDUNIT_micrometer___2
+    //A_s (compartment), index: 461, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_s] = PFILE(QSP_A_s) * 1e-12;
-    //syn_CD8_C1 (compartment), index: 461, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_C1 (compartment), index: 462, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_C1] = PFILE(QSP_syn_CD8_C1) * 1e-12;
-    //syn_CD8_APC (compartment), index: 462, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_APC (compartment), index: 463, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_APC] = PFILE(QSP_syn_CD8_APC) * 1e-12;
-    //syn_M_C (compartment), index: 463, units: MWDERIVEDUNIT_micrometer___2
+    //syn_M_C (compartment), index: 464, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_M_C] = PFILE(QSP_syn_M_C) * 1e-12;
-    //V_ID (compartment), index: 464, units: MWBUILTINUNIT_liter
+    //V_ID (compartment), index: 465, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_ID] = PFILE(QSP_V_ID) * 0.001;
 }
 
@@ -1521,7 +1523,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_phi_collagen = _species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) / (_species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) + ((((_species_var[SP_V_T_C_x] + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((_species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_Th_exh] + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + _species_var[SP_V_T_qPSC] * PARAM(P_vol_qPSCcell) + _species_var[SP_V_T_iCAF] * PARAM(P_vol_iCAFcell) + _species_var[SP_V_T_myCAF] * PARAM(P_vol_myCAFcell) + _species_var[SP_V_T_apCAF] * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + PARAM(P_V_Tmin));
         realtype AUX_VAR_d_pore = PARAM(P_d_pore_ref) * (std::pow(PARAM(P_phi_col_ref) / (AUX_VAR_phi_collagen + 1e-6), 0.5));
         realtype AUX_VAR_H_pore_T = 1.0 / (1.0 + std::pow(AUX_VAR_d_pore / PARAM(P_d_crit_T), PARAM(P_n_pore)));
-        realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * _species_var[SP_V_T_CD8] / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * _species_var[SP_V_T_CD8]) / (_species_var[SP_V_T_CD8] + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - PARAM(P_Emax_TGFb_Teff) * AUX_VAR_H_TGFb_Teff));
+        realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * _species_var[SP_V_T_CD8] / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * _species_var[SP_V_T_CD8]) / (_species_var[SP_V_T_CD8] + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - AUX_VAR_H_TGFb_Teff));
         realtype AUX_VAR_R_Tcell = 0.0 * PARAM(P_cell) / PARAM(P_day) + ((PARAM(P_k_C1_death) + AUX_VAR_k_C1_therapy) * _species_var[SP_V_T_C1]) + AUX_VAR_k_C_Tcell_eff * _species_var[SP_V_T_C1] + ((PARAM(P_k_M1_phago) * _species_var[SP_V_T_C1] * _species_var[SP_V_T_Mac_M1] / (_species_var[SP_V_T_Mac_M1] + PARAM(P_K_M1_phago) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_Mac_C)) * ((1.0 - AUX_VAR_H_IL10_phago))) + ((PARAM(P_k_NK_kill) * _species_var[SP_V_T_C1] * _species_var[SP_V_T_NK] / (_species_var[SP_V_T_NK] + PARAM(P_K_NK_C) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_IL10_NK)) * ((1.0 - AUX_VAR_H_TGFb_NK)) * ((1.0 - AUX_VAR_H_MDSC)) * (1.0 + AUX_VAR_H_IL12_NK));
         return AUX_VAR_R_Tcell / 1.92191982409137e-29;
     }
@@ -1582,7 +1584,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_phi_collagen = _species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) / (_species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) + ((((_species_var[SP_V_T_C_x] + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((_species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_Th_exh] + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + _species_var[SP_V_T_qPSC] * PARAM(P_vol_qPSCcell) + _species_var[SP_V_T_iCAF] * PARAM(P_vol_iCAFcell) + _species_var[SP_V_T_myCAF] * PARAM(P_vol_myCAFcell) + _species_var[SP_V_T_apCAF] * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + PARAM(P_V_Tmin));
         realtype AUX_VAR_d_pore = PARAM(P_d_pore_ref) * (std::pow(PARAM(P_phi_col_ref) / (AUX_VAR_phi_collagen + 1e-6), 0.5));
         realtype AUX_VAR_H_pore_T = 1.0 / (1.0 + std::pow(AUX_VAR_d_pore / PARAM(P_d_crit_T), PARAM(P_n_pore)));
-        realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * _species_var[SP_V_T_CD8] / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * _species_var[SP_V_T_CD8]) / (_species_var[SP_V_T_CD8] + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - PARAM(P_Emax_TGFb_Teff) * AUX_VAR_H_TGFb_Teff));
+        realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * _species_var[SP_V_T_CD8] / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * _species_var[SP_V_T_CD8]) / (_species_var[SP_V_T_CD8] + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - AUX_VAR_H_TGFb_Teff));
         return AUX_VAR_k_C_Tcell_eff / 1.15740740740741e-05;
     }
     if (name == "H_DAMP") {
@@ -1608,7 +1610,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_phi_collagen = _species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) / (_species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) + ((((_species_var[SP_V_T_C_x] + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((_species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_Th_exh] + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + _species_var[SP_V_T_qPSC] * PARAM(P_vol_qPSCcell) + _species_var[SP_V_T_iCAF] * PARAM(P_vol_iCAFcell) + _species_var[SP_V_T_myCAF] * PARAM(P_vol_myCAFcell) + _species_var[SP_V_T_apCAF] * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + PARAM(P_V_Tmin));
         realtype AUX_VAR_d_pore = PARAM(P_d_pore_ref) * (std::pow(PARAM(P_phi_col_ref) / (AUX_VAR_phi_collagen + 1e-6), 0.5));
         realtype AUX_VAR_H_pore_T = 1.0 / (1.0 + std::pow(AUX_VAR_d_pore / PARAM(P_d_crit_T), PARAM(P_n_pore)));
-        realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * _species_var[SP_V_T_CD8] / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * _species_var[SP_V_T_CD8]) / (_species_var[SP_V_T_CD8] + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - PARAM(P_Emax_TGFb_Teff) * AUX_VAR_H_TGFb_Teff));
+        realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * _species_var[SP_V_T_CD8] / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * _species_var[SP_V_T_CD8]) / (_species_var[SP_V_T_CD8] + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - AUX_VAR_H_TGFb_Teff));
         realtype AUX_VAR_R_Tcell = 0.0 * PARAM(P_cell) / PARAM(P_day) + ((PARAM(P_k_C1_death) + AUX_VAR_k_C1_therapy) * _species_var[SP_V_T_C1]) + AUX_VAR_k_C_Tcell_eff * _species_var[SP_V_T_C1] + ((PARAM(P_k_M1_phago) * _species_var[SP_V_T_C1] * _species_var[SP_V_T_Mac_M1] / (_species_var[SP_V_T_Mac_M1] + PARAM(P_K_M1_phago) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_Mac_C)) * ((1.0 - AUX_VAR_H_IL10_phago))) + ((PARAM(P_k_NK_kill) * _species_var[SP_V_T_C1] * _species_var[SP_V_T_NK] / (_species_var[SP_V_T_NK] + PARAM(P_K_NK_C) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_IL10_NK)) * ((1.0 - AUX_VAR_H_TGFb_NK)) * ((1.0 - AUX_VAR_H_MDSC)) * (1.0 + AUX_VAR_H_IL12_NK));
         realtype AUX_VAR_H_DAMP = AUX_VAR_R_Tcell / (AUX_VAR_R_Tcell + PARAM(P_DAMP_50));
         return AUX_VAR_H_DAMP / 1;
@@ -2678,7 +2680,7 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype AUX_VAR_f_nascent = PARAM(P_phi_cross_50) / (PARAM(P_phi_cross_50) + AUX_VAR_phi_collagen);
 
-    realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * SPVAR(SP_V_T_CD8) / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * SPVAR(SP_V_T_CD8)) / (SPVAR(SP_V_T_CD8) + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - PARAM(P_Emax_TGFb_Teff) * AUX_VAR_H_TGFb_Teff));
+    realtype AUX_VAR_k_C_Tcell_eff = ((PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * SPVAR(SP_V_T_CD8) / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_pore_T)) * SPVAR(SP_V_T_CD8)) / (SPVAR(SP_V_T_CD8) + AUX_VAR_K_T_Treg * AUX_VAR_Tregs_ + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - AUX_VAR_H_TGFb_Teff));
 
     realtype AUX_VAR_R_Tcell = 0.0 * PARAM(P_cell) / PARAM(P_day) + ((PARAM(P_k_C1_death) + AUX_VAR_k_C1_therapy) * SPVAR(SP_V_T_C1)) + AUX_VAR_k_C_Tcell_eff * SPVAR(SP_V_T_C1) + ((PARAM(P_k_M1_phago) * SPVAR(SP_V_T_C1) * SPVAR(SP_V_T_Mac_M1) / (SPVAR(SP_V_T_Mac_M1) + PARAM(P_K_M1_phago) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_Mac_C)) * ((1.0 - AUX_VAR_H_IL10_phago))) + ((PARAM(P_k_NK_kill) * SPVAR(SP_V_T_C1) * SPVAR(SP_V_T_NK) / (SPVAR(SP_V_T_NK) + PARAM(P_K_NK_C) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_IL10_NK)) * ((1.0 - AUX_VAR_H_TGFb_NK)) * ((1.0 - AUX_VAR_H_MDSC)) * (1.0 + AUX_VAR_H_IL12_NK));
 
@@ -3238,89 +3240,93 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype ReactionFlux264 = PARAM(P_k_IL6_sec_iCAF) * SPVAR(SP_V_T_iCAF);
 
-    realtype ReactionFlux265 = PARAM(P_k_IL6_deg) * (SPVAR(SP_V_T_IL6) / AUX_VAR_V_T) * AUX_VAR_V_T;
+    realtype ReactionFlux265 = PARAM(P_k_IL6_sec_C) * AUX_VAR_C_total;
 
-    realtype ReactionFlux266 = PARAM(P_k_IL1_sec) * AUX_VAR_C_total;
+    realtype ReactionFlux266 = PARAM(P_k_IL6_sec_TAM) * (SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_Mac_M2));
 
-    realtype ReactionFlux267 = PARAM(P_k_IL1_deg) * (SPVAR(SP_V_T_IL1) / AUX_VAR_V_T) * AUX_VAR_V_T;
+    realtype ReactionFlux267 = PARAM(P_k_IL6_deg) * (SPVAR(SP_V_T_IL6) / AUX_VAR_V_T) * AUX_VAR_V_T;
 
-    realtype ReactionFlux268 = PARAM(P_k_CCL5_sec_iCAF) * SPVAR(SP_V_T_iCAF);
+    realtype ReactionFlux268 = PARAM(P_k_IL1_sec) * AUX_VAR_C_total;
 
-    realtype ReactionFlux269 = PARAM(P_k_P1_up_apCAF) * SPVAR(SP_V_T_apCAF) * (SPVAR(SP_V_T_P1) / AUX_VAR_V_T) * AUX_VAR_V_T;
+    realtype ReactionFlux269 = PARAM(P_k_IL1_deg) * (SPVAR(SP_V_T_IL1) / AUX_VAR_V_T) * AUX_VAR_V_T;
 
-    realtype ReactionFlux270 = PARAM(P_k_apCAF_Treg) * SPVAR(SP_V_T_Th) * (SPVAR(SP_V_T_apCAF) / (SPVAR(SP_V_T_apCAF) + PARAM(P_K_apCAF_Treg))) * AUX_VAR_H_P1_apCAF;
+    realtype ReactionFlux270 = PARAM(P_k_CCL5_sec_iCAF) * SPVAR(SP_V_T_iCAF);
 
-    realtype ReactionFlux271 = PARAM(P_k_vas_myCAF_sec) * SPVAR(SP_V_T_myCAF);
+    realtype ReactionFlux271 = PARAM(P_k_P1_up_apCAF) * SPVAR(SP_V_T_apCAF) * (SPVAR(SP_V_T_P1) / AUX_VAR_V_T) * AUX_VAR_V_T;
 
-    realtype ReactionFlux272 = PARAM(P_q_NK_P_in) * PARAM(P_NK_P_steady);
+    realtype ReactionFlux272 = PARAM(P_k_apCAF_Treg) * SPVAR(SP_V_T_Th) * (SPVAR(SP_V_T_apCAF) / (SPVAR(SP_V_T_apCAF) + PARAM(P_K_apCAF_Treg))) * AUX_VAR_H_P1_apCAF;
 
-    realtype ReactionFlux273 = PARAM(P_q_NK_P_in) * SPVAR(SP_V_P_NK);
+    realtype ReactionFlux273 = PARAM(P_k_vas_myCAF_sec) * SPVAR(SP_V_T_myCAF);
 
-    realtype ReactionFlux274 = PARAM(P_k_NK_rec) * AUX_VAR_V_T * (std::pow(AUX_VAR_C_total, 2.0) / (std::pow(AUX_VAR_C_total, 2.0) + PARAM(P_K_C2_recruit))) * ((1.0 - AUX_VAR_H_CXCL12_Texcl));
+    realtype ReactionFlux274 = PARAM(P_q_NK_P_in) * PARAM(P_NK_P_steady);
 
-    realtype ReactionFlux275 = PARAM(P_k_NK_death) * SPVAR(SP_V_T_NK);
+    realtype ReactionFlux275 = PARAM(P_q_NK_P_in) * SPVAR(SP_V_P_NK);
 
-    realtype ReactionFlux276 = PARAM(P_k_cell_clear) * SPVAR(SP_V_T_NK) * (PARAM(P_K_C2_recruit) / (std::pow(AUX_VAR_C_total, 2.0) + PARAM(P_K_C2_recruit)));
+    realtype ReactionFlux276 = PARAM(P_k_NK_rec) * AUX_VAR_V_T * (std::pow(AUX_VAR_C_total, 2.0) / (std::pow(AUX_VAR_C_total, 2.0) + PARAM(P_K_C2_recruit))) * ((1.0 - AUX_VAR_H_CXCL12_Texcl));
 
-    realtype ReactionFlux277 = PARAM(P_k_IFNg_NK_sec) * SPVAR(SP_V_T_NK) * ((1.0 - AUX_VAR_H_TGFb_NK)) * (1.0 + AUX_VAR_H_IL12_NK);
+    realtype ReactionFlux277 = PARAM(P_k_NK_death) * SPVAR(SP_V_T_NK);
 
-    realtype ReactionFlux278 = PARAM(P_k_XCL1_NK) * SPVAR(SP_V_T_NK) * ((1.0 - AUX_VAR_H_TGFb_NK)) * (1.0 + AUX_VAR_H_IL12_NK);
+    realtype ReactionFlux278 = PARAM(P_k_cell_clear) * SPVAR(SP_V_T_NK) * (PARAM(P_K_C2_recruit) / (std::pow(AUX_VAR_C_total, 2.0) + PARAM(P_K_C2_recruit)));
 
-    realtype ReactionFlux279 = PARAM(P_k_XCL1_deg) * (SPVAR(SP_V_T_XCL1) / AUX_VAR_V_T) * AUX_VAR_V_T;
+    realtype ReactionFlux279 = PARAM(P_k_IFNg_NK_sec) * SPVAR(SP_V_T_NK) * ((1.0 - AUX_VAR_H_TGFb_NK)) * (1.0 + AUX_VAR_H_IL12_NK);
 
-    realtype ReactionFlux280 = (PARAM(P_k_NK_kill) * SPVAR(SP_V_T_C1) * SPVAR(SP_V_T_NK) / (SPVAR(SP_V_T_NK) + PARAM(P_K_NK_C) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_IL10_NK)) * ((1.0 - AUX_VAR_H_TGFb_NK)) * ((1.0 - AUX_VAR_H_MDSC)) * (1.0 + AUX_VAR_H_IL12_NK);
+    realtype ReactionFlux280 = PARAM(P_k_XCL1_NK) * SPVAR(SP_V_T_NK) * ((1.0 - AUX_VAR_H_TGFb_NK)) * (1.0 + AUX_VAR_H_IL12_NK);
 
-    realtype ReactionFlux281 = PARAM(P_k_CXCL9_sec) * (AUX_VAR_C_total + SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_mcDC1)) * AUX_VAR_H_IFNg_CXCL9;
+    realtype ReactionFlux281 = PARAM(P_k_XCL1_deg) * (SPVAR(SP_V_T_XCL1) / AUX_VAR_V_T) * AUX_VAR_V_T;
 
-    realtype ReactionFlux282 = PARAM(P_k_CXCL9_deg) * (SPVAR(SP_V_T_CXCL9) / AUX_VAR_V_T) * AUX_VAR_V_T;
+    realtype ReactionFlux282 = (PARAM(P_k_NK_kill) * SPVAR(SP_V_T_C1) * SPVAR(SP_V_T_NK) / (SPVAR(SP_V_T_NK) + PARAM(P_K_NK_C) * AUX_VAR_C_total + PARAM(P_cell))) * ((1.0 - AUX_VAR_H_IL10_NK)) * ((1.0 - AUX_VAR_H_TGFb_NK)) * ((1.0 - AUX_VAR_H_MDSC)) * (1.0 + AUX_VAR_H_IL12_NK);
 
-    realtype ReactionFlux283 = PARAM(P_k_CXCR3_rec) * AUX_VAR_V_T * SPVAR(SP_V_C_CD8) * AUX_VAR_H_CXCL9_Trec * ((1.0 - AUX_VAR_H_CXCL12_Texcl)) * AUX_VAR_H_vasc;
+    realtype ReactionFlux283 = PARAM(P_k_CXCL9_sec) * (AUX_VAR_C_total + SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_mcDC1)) * AUX_VAR_H_IFNg_CXCL9;
 
-    realtype ReactionFlux284 = PARAM(P_k_CXCR3_Th_rec) * AUX_VAR_V_T * SPVAR(SP_V_C_Th) * AUX_VAR_H_CXCL9_Trec * ((1.0 - AUX_VAR_H_CXCL12_Texcl)) * AUX_VAR_H_vasc;
+    realtype ReactionFlux284 = PARAM(P_k_CXCL9_deg) * (SPVAR(SP_V_T_CXCL9) / AUX_VAR_V_T) * AUX_VAR_V_T;
 
-    realtype ReactionFlux285 = PARAM(P_k_CXCR3_NK_rec) * AUX_VAR_V_T * (std::pow(AUX_VAR_C_total, 2.0) / (std::pow(AUX_VAR_C_total, 2.0) + PARAM(P_K_C2_recruit))) * AUX_VAR_H_CXCL9_Trec * ((1.0 - AUX_VAR_H_CXCL12_Texcl)) * AUX_VAR_H_vasc;
+    realtype ReactionFlux285 = PARAM(P_k_CXCR3_rec) * AUX_VAR_V_T * SPVAR(SP_V_C_CD8) * AUX_VAR_H_CXCL9_Trec * ((1.0 - AUX_VAR_H_CXCL12_Texcl)) * AUX_VAR_H_vasc;
 
-    realtype ReactionFlux286 = PARAM(P_k_GVAX_clearance) * SPVAR(SP_V_ID_GVAX_cells);
+    realtype ReactionFlux286 = PARAM(P_k_CXCR3_Th_rec) * AUX_VAR_V_T * SPVAR(SP_V_C_Th) * AUX_VAR_H_CXCL9_Trec * ((1.0 - AUX_VAR_H_CXCL12_Texcl)) * AUX_VAR_H_vasc;
 
-    realtype ReactionFlux287 = PARAM(P_k_GMCSF_prod) * SPVAR(SP_V_ID_GVAX_cells) * PARAM(P_V_ID);
+    realtype ReactionFlux287 = PARAM(P_k_CXCR3_NK_rec) * AUX_VAR_V_T * (std::pow(AUX_VAR_C_total, 2.0) / (std::pow(AUX_VAR_C_total, 2.0) + PARAM(P_K_C2_recruit))) * AUX_VAR_H_CXCL9_Trec * ((1.0 - AUX_VAR_H_CXCL12_Texcl)) * AUX_VAR_H_vasc;
 
-    realtype ReactionFlux288 = PARAM(P_k_GMCSF_deg) * SPVAR(SP_V_ID_GMCSF);
+    realtype ReactionFlux288 = PARAM(P_k_GVAX_clearance) * SPVAR(SP_V_ID_GVAX_cells);
 
-    realtype ReactionFlux289 = PARAM(P_y_Ag_per_cell) * PARAM(P_k_GVAX_clearance) * SPVAR(SP_V_ID_GVAX_cells);
+    realtype ReactionFlux289 = PARAM(P_k_GMCSF_prod) * SPVAR(SP_V_ID_GVAX_cells) * PARAM(P_V_ID);
 
-    realtype ReactionFlux290 = PARAM(P_k_P1_deg_ID) * SPVAR(SP_V_ID_P1_GVAX);
+    realtype ReactionFlux290 = PARAM(P_k_GMCSF_deg) * SPVAR(SP_V_ID_GMCSF);
 
-    realtype ReactionFlux291 = ((PARAM(P_k_APC_recruit0) + PARAM(P_k_APC_recruit_ID) * AUX_VAR_H_GMCSF_ID) * PARAM(P_K_APC_ID)) / (PARAM(P_K_APC_ID) + SPVAR(SP_V_ID_APC) + SPVAR(SP_V_ID_mAPC));
+    realtype ReactionFlux291 = PARAM(P_y_Ag_per_cell) * PARAM(P_k_GVAX_clearance) * SPVAR(SP_V_ID_GVAX_cells);
 
-    realtype ReactionFlux292 = AUX_VAR_J_mature_ID;
+    realtype ReactionFlux292 = PARAM(P_k_P1_deg_ID) * SPVAR(SP_V_ID_P1_GVAX);
 
-    realtype ReactionFlux293 = PARAM(P_sigma_P1_per_mAPC) * AUX_VAR_J_mature_ID;
+    realtype ReactionFlux293 = ((PARAM(P_k_APC_recruit0) + PARAM(P_k_APC_recruit_ID) * AUX_VAR_H_GMCSF_ID) * PARAM(P_K_APC_ID)) / (PARAM(P_K_APC_ID) + SPVAR(SP_V_ID_APC) + SPVAR(SP_V_ID_mAPC));
 
-    realtype ReactionFlux294 = PARAM(P_k_APC_death_ID) * SPVAR(SP_V_ID_APC);
+    realtype ReactionFlux294 = AUX_VAR_J_mature_ID;
 
-    realtype ReactionFlux295 = PARAM(P_k_mAPC_death_ID) * SPVAR(SP_V_ID_mAPC);
+    realtype ReactionFlux295 = PARAM(P_sigma_P1_per_mAPC) * AUX_VAR_J_mature_ID;
 
-    realtype ReactionFlux296 = (((1.0 - PARAM(P_f_mAPC_mcDC1_fate))) * PARAM(P_k_APC_mig_ID_LN) * SPVAR(SP_V_ID_mAPC)) / (1.0 + SPVAR(SP_V_LN_mcDC2) / PARAM(P_K_APC_mig));
+    realtype ReactionFlux296 = PARAM(P_k_APC_death_ID) * SPVAR(SP_V_ID_APC);
 
-    realtype ReactionFlux297 = PARAM(P_f_mAPC_mcDC1_fate) * PARAM(P_k_APC_mig_ID_LN) * SPVAR(SP_V_ID_mAPC) / (1.0 + SPVAR(SP_V_LN_mcDC1) / PARAM(P_K_APC_mig));
+    realtype ReactionFlux297 = PARAM(P_k_mAPC_death_ID) * SPVAR(SP_V_ID_mAPC);
 
-    realtype ReactionFlux298 = PARAM(P_k_cDC1_Ag_transfer) * SPVAR(SP_V_LN_cDC1) * SPVAR(SP_V_LN_mcDC2);
+    realtype ReactionFlux298 = (((1.0 - PARAM(P_f_mAPC_mcDC1_fate))) * PARAM(P_k_APC_mig_ID_LN) * SPVAR(SP_V_ID_mAPC)) / (1.0 + SPVAR(SP_V_LN_mcDC2) / PARAM(P_K_APC_mig));
 
-    realtype ReactionFlux299 = PARAM(P_k_Cy_clear) * SPVAR(SP_V_C_Cy);
+    realtype ReactionFlux299 = PARAM(P_f_mAPC_mcDC1_fate) * PARAM(P_k_APC_mig_ID_LN) * SPVAR(SP_V_ID_mAPC) / (1.0 + SPVAR(SP_V_LN_mcDC1) / PARAM(P_K_APC_mig));
 
-    realtype ReactionFlux300 = PARAM(P_k_Cy_Treg_deplete) * SPVAR(SP_V_T_Treg) * (SPVAR(SP_V_C_Cy) / (PARAM(P_Cy_50_Treg) + SPVAR(SP_V_C_Cy)));
+    realtype ReactionFlux300 = PARAM(P_k_cDC1_Ag_transfer) * SPVAR(SP_V_LN_cDC1) * SPVAR(SP_V_LN_mcDC2);
+
+    realtype ReactionFlux301 = PARAM(P_k_Cy_clear) * SPVAR(SP_V_C_Cy);
+
+    realtype ReactionFlux302 = PARAM(P_k_Cy_Treg_deplete) * SPVAR(SP_V_T_Treg) * (SPVAR(SP_V_C_Cy) / (PARAM(P_Cy_50_Treg) + SPVAR(SP_V_C_Cy)));
 
     //ODE right-hand side:
 
     NV_DATA_S(ydot)[SP_V_C_nCD4] = ReactionFlux10 - ReactionFlux14 - ReactionFlux16 + ReactionFlux17 - ReactionFlux18 + ReactionFlux19;
     NV_DATA_S(ydot)[SP_V_C_Treg] = - ReactionFlux26 - ReactionFlux32 + ReactionFlux33 - ReactionFlux34 + ReactionFlux35 - ReactionFlux38;
     NV_DATA_S(ydot)[SP_V_C_nCD8] = ReactionFlux39 - ReactionFlux43 - ReactionFlux45 + ReactionFlux46 - ReactionFlux47 + ReactionFlux48;
-    NV_DATA_S(ydot)[SP_V_C_CD8] = - ReactionFlux53 - ReactionFlux64 + ReactionFlux65 - ReactionFlux66 + ReactionFlux67 - ReactionFlux283;
+    NV_DATA_S(ydot)[SP_V_C_CD8] = - ReactionFlux53 - ReactionFlux64 + ReactionFlux65 - ReactionFlux66 + ReactionFlux67 - ReactionFlux285;
     NV_DATA_S(ydot)[SP_V_C_aPD1] = - ReactionFlux102 - ReactionFlux103 - ReactionFlux104 + ReactionFlux106 - ReactionFlux107;
     NV_DATA_S(ydot)[SP_V_C_aPDL1] = - ReactionFlux108 - ReactionFlux109 - ReactionFlux110 + ReactionFlux112 - ReactionFlux113 - ReactionFlux114;
     NV_DATA_S(ydot)[SP_V_C_aCTLA4] = - ReactionFlux115 - ReactionFlux116 - ReactionFlux117 + ReactionFlux119 - ReactionFlux120;
-    NV_DATA_S(ydot)[SP_V_C_Th] = - ReactionFlux182 - ReactionFlux189 + ReactionFlux190 - ReactionFlux191 + ReactionFlux192 - ReactionFlux284;
-    NV_DATA_S(ydot)[SP_V_C_Cy] = - ReactionFlux299;
+    NV_DATA_S(ydot)[SP_V_C_Th] = - ReactionFlux182 - ReactionFlux189 + ReactionFlux190 - ReactionFlux191 + ReactionFlux192 - ReactionFlux286;
+    NV_DATA_S(ydot)[SP_V_C_Cy] = - ReactionFlux301;
     NV_DATA_S(ydot)[SP_V_P_nCD4] = ReactionFlux11 - ReactionFlux13 + ReactionFlux16 - ReactionFlux17;
     NV_DATA_S(ydot)[SP_V_P_Treg] = - ReactionFlux27 + ReactionFlux32 - ReactionFlux33;
     NV_DATA_S(ydot)[SP_V_P_nCD8] = ReactionFlux40 - ReactionFlux42 + ReactionFlux45 - ReactionFlux46;
@@ -3329,27 +3335,27 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
     NV_DATA_S(ydot)[SP_V_P_aPDL1] = ReactionFlux108;
     NV_DATA_S(ydot)[SP_V_P_aCTLA4] = ReactionFlux115;
     NV_DATA_S(ydot)[SP_V_P_Th] = - ReactionFlux183 + ReactionFlux189 - ReactionFlux190;
-    NV_DATA_S(ydot)[SP_V_P_NK] = ReactionFlux272 - ReactionFlux273;
-    NV_DATA_S(ydot)[SP_V_T_C_x] = - ReactionFlux1 + ReactionFlux5 + ReactionFlux68 + ReactionFlux240 + ReactionFlux280;
+    NV_DATA_S(ydot)[SP_V_P_NK] = ReactionFlux274 - ReactionFlux275;
+    NV_DATA_S(ydot)[SP_V_T_C_x] = - ReactionFlux1 + ReactionFlux5 + ReactionFlux68 + ReactionFlux240 + ReactionFlux282;
     NV_DATA_S(ydot)[SP_V_T_CD8_exh] = - ReactionFlux2 + ReactionFlux58 + ReactionFlux59 + ReactionFlux60 + ReactionFlux61 + ReactionFlux62 - ReactionFlux63;
     NV_DATA_S(ydot)[SP_V_T_Th_exh] = - ReactionFlux3 + ReactionFlux186 + ReactionFlux187 + ReactionFlux188;
-    NV_DATA_S(ydot)[SP_V_T_C1] = ReactionFlux4 - ReactionFlux5 - ReactionFlux68 - ReactionFlux240 - ReactionFlux280;
+    NV_DATA_S(ydot)[SP_V_T_C1] = ReactionFlux4 - ReactionFlux5 - ReactionFlux68 - ReactionFlux240 - ReactionFlux282;
     NV_DATA_S(ydot)[SP_V_T_K] = ReactionFlux8 - ReactionFlux9;
-    NV_DATA_S(ydot)[SP_V_T_VEGF] = ReactionFlux6 - ReactionFlux7 + ReactionFlux213 + ReactionFlux271;
-    NV_DATA_S(ydot)[SP_V_T_Treg] = - ReactionFlux29 - ReactionFlux30 + ReactionFlux31 + ReactionFlux34 + ReactionFlux38 + ReactionFlux181 + ReactionFlux270 - ReactionFlux300;
-    NV_DATA_S(ydot)[SP_V_T_CCL5] = ReactionFlux36 - ReactionFlux37 + ReactionFlux268;
-    NV_DATA_S(ydot)[SP_V_T_CD8] = - ReactionFlux56 + ReactionFlux57 - ReactionFlux58 - ReactionFlux59 - ReactionFlux60 - ReactionFlux61 - ReactionFlux62 + ReactionFlux66 + ReactionFlux283;
+    NV_DATA_S(ydot)[SP_V_T_VEGF] = ReactionFlux6 - ReactionFlux7 + ReactionFlux213 + ReactionFlux273;
+    NV_DATA_S(ydot)[SP_V_T_Treg] = - ReactionFlux29 - ReactionFlux30 + ReactionFlux31 + ReactionFlux34 + ReactionFlux38 + ReactionFlux181 + ReactionFlux272 - ReactionFlux302;
+    NV_DATA_S(ydot)[SP_V_T_CCL5] = ReactionFlux36 - ReactionFlux37 + ReactionFlux270;
+    NV_DATA_S(ydot)[SP_V_T_CD8] = - ReactionFlux56 + ReactionFlux57 - ReactionFlux58 - ReactionFlux59 - ReactionFlux60 - ReactionFlux61 - ReactionFlux62 + ReactionFlux66 + ReactionFlux285;
     NV_DATA_S(ydot)[SP_V_T_cDC1] = ReactionFlux69 - ReactionFlux70 - ReactionFlux72;
     NV_DATA_S(ydot)[SP_V_T_cDC2] = ReactionFlux75 - ReactionFlux76 - ReactionFlux78;
     NV_DATA_S(ydot)[SP_V_T_mcDC1] = ReactionFlux72 - ReactionFlux73;
     NV_DATA_S(ydot)[SP_V_T_mcDC2] = ReactionFlux78 - ReactionFlux79;
     NV_DATA_S(ydot)[SP_V_T_P0] = ReactionFlux82 - ReactionFlux83 - ReactionFlux84;
-    NV_DATA_S(ydot)[SP_V_T_P1] = ReactionFlux92 - ReactionFlux93 - ReactionFlux94 - ReactionFlux269;
+    NV_DATA_S(ydot)[SP_V_T_P1] = ReactionFlux92 - ReactionFlux93 - ReactionFlux94 - ReactionFlux271;
     NV_DATA_S(ydot)[SP_V_T_aPD1] = ReactionFlux103 - ReactionFlux105;
     NV_DATA_S(ydot)[SP_V_T_aPDL1] = ReactionFlux109 - ReactionFlux111;
     NV_DATA_S(ydot)[SP_V_T_aCTLA4] = ReactionFlux116 - ReactionFlux118;
-    NV_DATA_S(ydot)[SP_V_T_Th] = - ReactionFlux181 - ReactionFlux185 - ReactionFlux186 - ReactionFlux187 - ReactionFlux188 + ReactionFlux191 + ReactionFlux193 - ReactionFlux270 + ReactionFlux284;
-    NV_DATA_S(ydot)[SP_V_T_IFNg] = ReactionFlux196 + ReactionFlux197 - ReactionFlux201 + ReactionFlux277;
+    NV_DATA_S(ydot)[SP_V_T_Th] = - ReactionFlux181 - ReactionFlux185 - ReactionFlux186 - ReactionFlux187 - ReactionFlux188 + ReactionFlux191 + ReactionFlux193 - ReactionFlux272 + ReactionFlux286;
+    NV_DATA_S(ydot)[SP_V_T_IFNg] = ReactionFlux196 + ReactionFlux197 - ReactionFlux201 + ReactionFlux279;
     NV_DATA_S(ydot)[SP_V_T_TGFb] = ReactionFlux202 + ReactionFlux203 + ReactionFlux222 + ReactionFlux241;
     NV_DATA_S(ydot)[SP_V_T_MDSC] = ReactionFlux206 - ReactionFlux207 - ReactionFlux208;
     NV_DATA_S(ydot)[SP_V_T_NO] = - ReactionFlux209 + ReactionFlux211;
@@ -3365,21 +3371,21 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
     NV_DATA_S(ydot)[SP_V_T_apCAF] = ReactionFlux245 + ReactionFlux250 - ReactionFlux254 - ReactionFlux258;
     NV_DATA_S(ydot)[SP_V_T_collagen] = ReactionFlux259 - ReactionFlux260;
     NV_DATA_S(ydot)[SP_V_T_CXCL12] = ReactionFlux261 + ReactionFlux262 - ReactionFlux263;
-    NV_DATA_S(ydot)[SP_V_T_IL6] = ReactionFlux264 - ReactionFlux265;
-    NV_DATA_S(ydot)[SP_V_T_IL1] = ReactionFlux266 - ReactionFlux267;
-    NV_DATA_S(ydot)[SP_V_T_NK] = ReactionFlux274 - ReactionFlux275 - ReactionFlux276 + ReactionFlux285;
-    NV_DATA_S(ydot)[SP_V_T_XCL1] = ReactionFlux278 - ReactionFlux279;
-    NV_DATA_S(ydot)[SP_V_T_CXCL9] = ReactionFlux281 - ReactionFlux282;
+    NV_DATA_S(ydot)[SP_V_T_IL6] = ReactionFlux264 + ReactionFlux265 + ReactionFlux266 - ReactionFlux267;
+    NV_DATA_S(ydot)[SP_V_T_IL1] = ReactionFlux268 - ReactionFlux269;
+    NV_DATA_S(ydot)[SP_V_T_NK] = ReactionFlux276 - ReactionFlux277 - ReactionFlux278 + ReactionFlux287;
+    NV_DATA_S(ydot)[SP_V_T_XCL1] = ReactionFlux280 - ReactionFlux281;
+    NV_DATA_S(ydot)[SP_V_T_CXCL9] = ReactionFlux283 - ReactionFlux284;
     NV_DATA_S(ydot)[SP_V_LN_nCD4] = ReactionFlux12 - ReactionFlux15 + ReactionFlux18 - ReactionFlux19 - ReactionFlux20 - ReactionFlux22 - ReactionFlux177;
     NV_DATA_S(ydot)[SP_V_LN_aTreg] = ReactionFlux21 + ReactionFlux23 - ReactionFlux24;
     NV_DATA_S(ydot)[SP_V_LN_Treg] = ReactionFlux25 - ReactionFlux28 - ReactionFlux35;
     NV_DATA_S(ydot)[SP_V_LN_nCD8] = ReactionFlux41 - ReactionFlux44 + ReactionFlux47 - ReactionFlux48 - ReactionFlux49;
     NV_DATA_S(ydot)[SP_V_LN_aCD8] = ReactionFlux50 - ReactionFlux51;
     NV_DATA_S(ydot)[SP_V_LN_CD8] = ReactionFlux52 - ReactionFlux55 - ReactionFlux67;
-    NV_DATA_S(ydot)[SP_V_LN_cDC1] = ReactionFlux71 - ReactionFlux298;
+    NV_DATA_S(ydot)[SP_V_LN_cDC1] = ReactionFlux71 - ReactionFlux300;
     NV_DATA_S(ydot)[SP_V_LN_cDC2] = ReactionFlux77;
-    NV_DATA_S(ydot)[SP_V_LN_mcDC1] = ReactionFlux73 - ReactionFlux74 + ReactionFlux297 + ReactionFlux298;
-    NV_DATA_S(ydot)[SP_V_LN_mcDC2] = ReactionFlux79 - ReactionFlux80 + ReactionFlux296;
+    NV_DATA_S(ydot)[SP_V_LN_mcDC1] = ReactionFlux73 - ReactionFlux74 + ReactionFlux299 + ReactionFlux300;
+    NV_DATA_S(ydot)[SP_V_LN_mcDC2] = ReactionFlux79 - ReactionFlux80 + ReactionFlux298;
     NV_DATA_S(ydot)[SP_V_LN_aPD1] = ReactionFlux104 + ReactionFlux105 - ReactionFlux106;
     NV_DATA_S(ydot)[SP_V_LN_aPDL1] = ReactionFlux110 + ReactionFlux111 - ReactionFlux112;
     NV_DATA_S(ydot)[SP_V_LN_aCTLA4] = ReactionFlux117 + ReactionFlux118 - ReactionFlux119;
@@ -3475,11 +3481,11 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
     NV_DATA_S(ydot)[SP_syn_M_C_PDL1_CD80] = ReactionFlux239;
     NV_DATA_S(ydot)[SP_syn_M_C_CD80] = ReactionFlux238;
     NV_DATA_S(ydot)[SP_syn_M_C_CD80m] = - ReactionFlux238 - ReactionFlux238 - ReactionFlux239;
-    NV_DATA_S(ydot)[SP_V_ID_GVAX_cells] = - ReactionFlux286;
-    NV_DATA_S(ydot)[SP_V_ID_APC] = ReactionFlux291 - ReactionFlux292 - ReactionFlux294;
-    NV_DATA_S(ydot)[SP_V_ID_mAPC] = ReactionFlux292 - ReactionFlux295 - ReactionFlux296 - ReactionFlux297;
-    NV_DATA_S(ydot)[SP_V_ID_GMCSF] = ReactionFlux287 - ReactionFlux288;
-    NV_DATA_S(ydot)[SP_V_ID_P1_GVAX] = ReactionFlux289 - ReactionFlux290 - ReactionFlux293;
+    NV_DATA_S(ydot)[SP_V_ID_GVAX_cells] = - ReactionFlux288;
+    NV_DATA_S(ydot)[SP_V_ID_APC] = ReactionFlux293 - ReactionFlux294 - ReactionFlux296;
+    NV_DATA_S(ydot)[SP_V_ID_mAPC] = ReactionFlux294 - ReactionFlux297 - ReactionFlux298 - ReactionFlux299;
+    NV_DATA_S(ydot)[SP_V_ID_GMCSF] = ReactionFlux289 - ReactionFlux290;
+    NV_DATA_S(ydot)[SP_V_ID_P1_GVAX] = ReactionFlux291 - ReactionFlux292 - ReactionFlux295;
 
     return 0;
 }
@@ -3487,16 +3493,16 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 // --- Analytical Jacobian (generated) ---
 const sunindextype ODE_system::_jac_col_ptrs[] = {
     0, 3, 6, 9, 12, 16, 20, 24, 27, 29, 31, 33, 35, 37, 39, 41,
-    43, 45, 46, 105, 164, 223, 287, 294, 296, 355, 358, 417, 421, 425, 429, 431,
-    433, 437, 444, 453, 458, 517, 527, 547, 550, 557, 566, 569, 629, 690, 701, 712,
-    771, 833, 893, 952, 1011, 1017, 1024, 1028, 1037, 1039, 1045, 1049, 1051, 1054, 1057, 1060,
-    1063, 1065, 1066, 1070, 1077, 1081, 1087, 1091, 1094, 1096, 1101, 1103, 1106, 1108, 1111, 1117,
-    1121, 1125, 1127, 1131, 1137, 1150, 1163, 1170, 1177, 1180, 1183, 1186, 1189, 1192, 1195, 1198,
-    1201, 1205, 1208, 1211, 1216, 1221, 1226, 1231, 1235, 1238, 1245, 1249, 1253, 1261, 1273, 1282,
-    1286, 1292, 1295, 1298, 1301, 1304, 1311, 1318, 1321, 1324, 1327, 1330, 1333, 1336, 1339, 1342,
-    1350, 1357, 1364, 1369, 1374, 1379, 1384, 1388, 1391, 1398, 1406, 1410, 1418, 1430, 1439, 1443,
-    1449, 1452, 1455, 1458, 1461, 1470, 1471, 1472, 1481, 1490, 1497, 1504, 1507, 1510, 1513, 1516,
-    1519, 1522, 1524, 1528, 1531, 1534, 1538, 1542, 1545,
+    43, 45, 46, 105, 164, 223, 288, 295, 297, 356, 359, 418, 422, 426, 430, 432,
+    434, 438, 445, 454, 459, 518, 528, 548, 551, 558, 567, 570, 631, 693, 704, 715,
+    774, 836, 896, 955, 1014, 1020, 1027, 1031, 1040, 1042, 1048, 1052, 1054, 1057, 1060, 1063,
+    1066, 1068, 1069, 1073, 1080, 1084, 1090, 1094, 1097, 1099, 1104, 1106, 1109, 1111, 1114, 1120,
+    1124, 1128, 1130, 1134, 1140, 1153, 1166, 1173, 1180, 1183, 1186, 1189, 1192, 1195, 1198, 1201,
+    1204, 1208, 1211, 1214, 1219, 1224, 1229, 1234, 1238, 1241, 1248, 1252, 1256, 1264, 1276, 1285,
+    1289, 1295, 1298, 1301, 1304, 1307, 1314, 1321, 1324, 1327, 1330, 1333, 1336, 1339, 1342, 1345,
+    1353, 1360, 1367, 1372, 1377, 1382, 1387, 1391, 1394, 1401, 1409, 1413, 1421, 1433, 1442, 1446,
+    1452, 1455, 1458, 1461, 1464, 1473, 1474, 1475, 1484, 1493, 1500, 1507, 1510, 1513, 1516, 1519,
+    1522, 1525, 1527, 1531, 1534, 1537, 1541, 1545, 1548,
 };
 
 const sunindextype ODE_system::_jac_row_indices[] = {
@@ -3516,87 +3522,87 @@ const sunindextype ODE_system::_jac_row_indices[] = {
     87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156, 158, 1,
     3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 42, 43, 44, 47, 48,
-    49, 50, 51, 52, 54, 55, 56, 57, 66, 67, 68, 69, 70, 74, 76, 86,
-    87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156, 158, 3,
-    7, 21, 22, 26, 36, 55, 22, 23, 1, 3, 4, 5, 6, 7, 18, 19,
-    20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
-    38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69,
-    70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154,
-    155, 156, 158, 1, 24, 25, 1, 3, 4, 5, 6, 7, 18, 19, 20, 21,
-    22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
-    43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69, 70, 74,
-    76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156,
-    158, 27, 29, 31, 32, 28, 30, 31, 32, 29, 45, 57, 66, 30, 67, 31,
-    74, 24, 32, 36, 76, 4, 33, 68, 86, 89, 153, 156, 5, 34, 69, 87,
-    91, 93, 94, 154, 158, 6, 35, 70, 109, 113, 1, 3, 4, 5, 6, 7,
-    18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
-    36, 37, 38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67,
-    68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119,
-    153, 154, 155, 156, 158, 37, 43, 44, 57, 87, 88, 118, 119, 154, 155, 18,
-    20, 21, 24, 27, 28, 29, 30, 31, 32, 36, 37, 38, 43, 44, 47, 48,
-    49, 51, 56, 39, 40, 41, 18, 21, 27, 28, 29, 30, 40, 18, 21, 24,
-    27, 28, 29, 30, 36, 41, 39, 42, 43, 1, 3, 4, 5, 6, 7, 18,
+    49, 50, 51, 52, 53, 54, 55, 56, 57, 66, 67, 68, 69, 70, 74, 76,
+    86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156, 158,
+    3, 7, 21, 22, 26, 36, 55, 22, 23, 1, 3, 4, 5, 6, 7, 18,
     19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-    37, 38, 39, 43, 44, 45, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67,
-    68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119,
-    153, 154, 155, 156, 158, 1, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22,
-    23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
-    43, 44, 46, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69, 70,
+    37, 38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68,
+    69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153,
+    154, 155, 156, 158, 1, 24, 25, 1, 3, 4, 5, 6, 7, 18, 19, 20,
+    21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+    39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69, 70,
     74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155,
-    156, 158, 18, 21, 27, 28, 29, 30, 37, 43, 44, 45, 56, 18, 19, 21,
-    26, 27, 28, 29, 30, 43, 44, 46, 1, 3, 4, 5, 6, 7, 18, 19,
-    20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
-    38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69,
-    70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154,
-    155, 156, 158, 1, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 24, 25,
-    26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 43, 44,
-    47, 48, 49, 50, 51, 52, 53, 55, 56, 57, 66, 67, 68, 69, 70, 74,
-    76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156,
-    158, 1, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23, 24, 26, 27,
-    28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 43, 44, 47, 48,
-    49, 50, 51, 55, 56, 57, 66, 67, 68, 69, 70, 74, 76, 86, 87, 88,
-    89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156, 158, 1, 3, 4,
-    5, 6, 7, 18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32,
-    33, 34, 35, 36, 37, 38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56,
-    57, 66, 67, 68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109,
-    113, 118, 119, 153, 154, 155, 156, 158, 1, 3, 4, 5, 6, 7, 18, 19,
-    20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
-    38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69,
-    70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154,
-    155, 156, 158, 3, 7, 26, 36, 52, 55, 39, 43, 44, 47, 48, 49, 53,
-    47, 48, 49, 54, 18, 21, 27, 28, 29, 30, 37, 55, 56, 27, 56, 3,
-    7, 26, 36, 55, 57, 0, 58, 59, 71, 59, 60, 1, 60, 73, 2, 61,
-    62, 62, 63, 73, 3, 63, 73, 64, 66, 65, 61, 62, 66, 165, 58, 59,
-    64, 66, 67, 71, 165, 4, 68, 117, 120, 5, 69, 118, 122, 124, 125, 6,
-    70, 140, 144, 71, 72, 73, 7, 72, 62, 63, 71, 72, 73, 74, 75, 75,
-    78, 79, 76, 77, 77, 78, 80, 75, 77, 78, 79, 80, 81, 75, 78, 79,
-    82, 77, 78, 80, 83, 78, 81, 58, 59, 81, 82, 58, 61, 62, 71, 81,
-    83, 18, 19, 21, 26, 27, 28, 29, 30, 31, 32, 84, 86, 87, 18, 19,
-    21, 26, 27, 28, 29, 30, 31, 32, 85, 86, 88, 84, 85, 86, 87, 88,
-    89, 90, 84, 86, 87, 91, 92, 105, 111, 85, 86, 88, 86, 89, 90, 86,
-    89, 90, 87, 91, 92, 87, 91, 92, 93, 94, 95, 93, 94, 95, 93, 94,
-    95, 96, 97, 108, 110, 96, 97, 108, 98, 108, 112, 99, 100, 101, 109, 110,
-    99, 100, 102, 109, 110, 99, 101, 102, 109, 110, 100, 101, 102, 109, 110, 103,
-    104, 109, 112, 103, 104, 112, 87, 105, 106, 107, 108, 109, 111, 87, 105, 106,
-    108, 87, 105, 107, 109, 96, 97, 98, 105, 106, 108, 110, 112, 99, 100, 101,
-    102, 103, 105, 107, 109, 110, 112, 113, 114, 96, 99, 100, 101, 102, 108, 109,
-    110, 111, 87, 105, 110, 111, 98, 103, 104, 108, 109, 112, 109, 113, 114, 109,
-    113, 114, 115, 117, 118, 116, 117, 119, 115, 116, 117, 118, 119, 120, 121, 115,
-    117, 118, 122, 123, 136, 142, 116, 117, 119, 117, 120, 121, 117, 120, 121, 118,
-    122, 123, 118, 122, 123, 124, 125, 126, 124, 125, 126, 124, 125, 126, 62, 63,
-    71, 72, 127, 128, 139, 141, 62, 63, 71, 72, 127, 128, 139, 62, 63, 71,
-    72, 129, 139, 143, 130, 131, 132, 140, 141, 130, 131, 133, 140, 141, 130, 132,
-    133, 140, 141, 131, 132, 133, 140, 141, 134, 135, 140, 143, 134, 135, 143, 118,
-    136, 137, 138, 139, 140, 142, 62, 63, 71, 72, 118, 136, 137, 139, 118, 136,
-    138, 140, 127, 128, 129, 136, 137, 139, 141, 143, 130, 131, 132, 133, 134, 136,
-    138, 140, 141, 143, 144, 145, 127, 130, 131, 132, 133, 139, 140, 141, 142, 118,
-    136, 141, 142, 129, 134, 135, 139, 140, 143, 140, 144, 145, 140, 144, 145, 146,
-    147, 148, 146, 147, 148, 18, 21, 27, 28, 29, 30, 146, 147, 148, 149, 150,
-    18, 21, 27, 28, 29, 30, 151, 153, 154, 18, 21, 27, 28, 29, 30, 152,
-    153, 155, 151, 152, 153, 154, 155, 156, 157, 151, 153, 154, 158, 159, 160, 162,
-    152, 153, 155, 153, 156, 157, 153, 156, 157, 154, 158, 159, 154, 158, 159, 154,
-    160, 162, 161, 162, 154, 160, 161, 162, 163, 166, 167, 164, 165, 167, 66, 67,
-    164, 165, 164, 165, 166, 167, 164, 165, 167,
+    156, 158, 27, 29, 31, 32, 28, 30, 31, 32, 29, 45, 57, 66, 30, 67,
+    31, 74, 24, 32, 36, 76, 4, 33, 68, 86, 89, 153, 156, 5, 34, 69,
+    87, 91, 93, 94, 154, 158, 6, 35, 70, 109, 113, 1, 3, 4, 5, 6,
+    7, 18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+    35, 36, 37, 38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66,
+    67, 68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118,
+    119, 153, 154, 155, 156, 158, 37, 43, 44, 57, 87, 88, 118, 119, 154, 155,
+    18, 20, 21, 24, 27, 28, 29, 30, 31, 32, 36, 37, 38, 43, 44, 47,
+    48, 49, 51, 56, 39, 40, 41, 18, 21, 27, 28, 29, 30, 40, 18, 21,
+    24, 27, 28, 29, 30, 36, 41, 39, 42, 43, 1, 3, 4, 5, 6, 7,
+    18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+    36, 37, 38, 39, 43, 44, 45, 47, 48, 49, 50, 51, 53, 55, 56, 57,
+    66, 67, 68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113,
+    118, 119, 153, 154, 155, 156, 158, 1, 3, 4, 5, 6, 7, 18, 19, 20,
+    21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 43, 44, 46, 47, 48, 49, 50, 51, 53, 55, 56, 57, 66, 67,
+    68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119,
+    153, 154, 155, 156, 158, 18, 21, 27, 28, 29, 30, 37, 43, 44, 45, 56,
+    18, 19, 21, 26, 27, 28, 29, 30, 43, 44, 46, 1, 3, 4, 5, 6,
+    7, 18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+    35, 36, 37, 38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66,
+    67, 68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118,
+    119, 153, 154, 155, 156, 158, 1, 3, 4, 5, 6, 7, 18, 19, 20, 21,
+    22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+    39, 43, 44, 47, 48, 49, 50, 51, 52, 53, 55, 56, 57, 66, 67, 68,
+    69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153,
+    154, 155, 156, 158, 1, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23,
+    24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 43,
+    44, 47, 48, 49, 50, 51, 55, 56, 57, 66, 67, 68, 69, 70, 74, 76,
+    86, 87, 88, 89, 91, 93, 94, 109, 113, 118, 119, 153, 154, 155, 156, 158,
+    1, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 24, 26, 27, 28, 29,
+    30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 43, 44, 47, 48, 49, 50,
+    51, 55, 56, 57, 66, 67, 68, 69, 70, 74, 76, 86, 87, 88, 89, 91,
+    93, 94, 109, 113, 118, 119, 153, 154, 155, 156, 158, 1, 3, 4, 5, 6,
+    7, 18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+    35, 36, 37, 38, 39, 43, 44, 47, 48, 49, 50, 51, 55, 56, 57, 66,
+    67, 68, 69, 70, 74, 76, 86, 87, 88, 89, 91, 93, 94, 109, 113, 118,
+    119, 153, 154, 155, 156, 158, 3, 7, 26, 36, 52, 55, 39, 43, 44, 47,
+    48, 49, 53, 47, 48, 49, 54, 18, 21, 27, 28, 29, 30, 37, 55, 56,
+    27, 56, 3, 7, 26, 36, 55, 57, 0, 58, 59, 71, 59, 60, 1, 60,
+    73, 2, 61, 62, 62, 63, 73, 3, 63, 73, 64, 66, 65, 61, 62, 66,
+    165, 58, 59, 64, 66, 67, 71, 165, 4, 68, 117, 120, 5, 69, 118, 122,
+    124, 125, 6, 70, 140, 144, 71, 72, 73, 7, 72, 62, 63, 71, 72, 73,
+    74, 75, 75, 78, 79, 76, 77, 77, 78, 80, 75, 77, 78, 79, 80, 81,
+    75, 78, 79, 82, 77, 78, 80, 83, 78, 81, 58, 59, 81, 82, 58, 61,
+    62, 71, 81, 83, 18, 19, 21, 26, 27, 28, 29, 30, 31, 32, 84, 86,
+    87, 18, 19, 21, 26, 27, 28, 29, 30, 31, 32, 85, 86, 88, 84, 85,
+    86, 87, 88, 89, 90, 84, 86, 87, 91, 92, 105, 111, 85, 86, 88, 86,
+    89, 90, 86, 89, 90, 87, 91, 92, 87, 91, 92, 93, 94, 95, 93, 94,
+    95, 93, 94, 95, 96, 97, 108, 110, 96, 97, 108, 98, 108, 112, 99, 100,
+    101, 109, 110, 99, 100, 102, 109, 110, 99, 101, 102, 109, 110, 100, 101, 102,
+    109, 110, 103, 104, 109, 112, 103, 104, 112, 87, 105, 106, 107, 108, 109, 111,
+    87, 105, 106, 108, 87, 105, 107, 109, 96, 97, 98, 105, 106, 108, 110, 112,
+    99, 100, 101, 102, 103, 105, 107, 109, 110, 112, 113, 114, 96, 99, 100, 101,
+    102, 108, 109, 110, 111, 87, 105, 110, 111, 98, 103, 104, 108, 109, 112, 109,
+    113, 114, 109, 113, 114, 115, 117, 118, 116, 117, 119, 115, 116, 117, 118, 119,
+    120, 121, 115, 117, 118, 122, 123, 136, 142, 116, 117, 119, 117, 120, 121, 117,
+    120, 121, 118, 122, 123, 118, 122, 123, 124, 125, 126, 124, 125, 126, 124, 125,
+    126, 62, 63, 71, 72, 127, 128, 139, 141, 62, 63, 71, 72, 127, 128, 139,
+    62, 63, 71, 72, 129, 139, 143, 130, 131, 132, 140, 141, 130, 131, 133, 140,
+    141, 130, 132, 133, 140, 141, 131, 132, 133, 140, 141, 134, 135, 140, 143, 134,
+    135, 143, 118, 136, 137, 138, 139, 140, 142, 62, 63, 71, 72, 118, 136, 137,
+    139, 118, 136, 138, 140, 127, 128, 129, 136, 137, 139, 141, 143, 130, 131, 132,
+    133, 134, 136, 138, 140, 141, 143, 144, 145, 127, 130, 131, 132, 133, 139, 140,
+    141, 142, 118, 136, 141, 142, 129, 134, 135, 139, 140, 143, 140, 144, 145, 140,
+    144, 145, 146, 147, 148, 146, 147, 148, 18, 21, 27, 28, 29, 30, 146, 147,
+    148, 149, 150, 18, 21, 27, 28, 29, 30, 151, 153, 154, 18, 21, 27, 28,
+    29, 30, 152, 153, 155, 151, 152, 153, 154, 155, 156, 157, 151, 153, 154, 158,
+    159, 160, 162, 152, 153, 155, 153, 156, 157, 153, 156, 157, 154, 158, 159, 154,
+    158, 159, 154, 160, 162, 161, 162, 154, 160, 161, 162, 163, 166, 167, 164, 165,
+    167, 66, 67, 164, 165, 164, 165, 166, 167, 164, 165, 167,
 };
 
 int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
@@ -3610,7 +3616,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     // Restamp the sparsity pattern every call: cheap, and
     // robust against CVODE reallocating between solves.
     for (sunindextype k = 0; k <= 168; ++k) colptrs[k] = _jac_col_ptrs[k];
-    for (sunindextype k = 0; k < 1545; ++k) rowvals[k] = _jac_row_indices[k];
+    for (sunindextype k = 0; k < 1548; ++k) rowvals[k] = _jac_row_indices[k];
 
     // Common subexpressions extracted by sympy.cse() from the
     // ~1.7 MB naive Jacobian — compresses to ~40 KB of output.
@@ -3761,10 +3767,10 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x144 = SPVAR(SP_V_T_TGFb)*x8;
     realtype x145 = PARAM(P_TGFb_50_Teff) + x144;
     realtype x146 = 1.0/x145;
-    realtype x147 = PARAM(P_Emax_TGFb_Teff)/std::pow(x145, 2);
+    realtype x147 = std::pow(x145, -2);
     realtype x148 = std::pow(SPVAR(SP_V_T_TGFb), 2);
     realtype x149 = x102*x148;
-    realtype x150 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x146*x2*x74 - x147*x149;
+    realtype x150 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x146*x2*x74 - x147*x149;
     realtype x151 = x1*x8;
     realtype x152 = 1.0/(x151 + 9.9999999999999995e-7);
     realtype x153 = PARAM(P_d_pore_ref)*std::sqrt(PARAM(P_phi_col_ref)*x152);
@@ -3806,1873 +3812,1872 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x189 = std::pow(SPVAR(SP_V_T_NO), 2)*x188;
     realtype x190 = SPVAR(SP_V_T_C1)*x161;
     realtype x191 = x190*(SPVAR(SP_V_T_NO)*PARAM(P_vol_cell)*x164*x2*x74 - x102*x189);
-    realtype x192 = PARAM(P_Emax_TGFb_Teff)*x146;
-    realtype x193 = -x144*x192 + 1.0;
-    realtype x194 = PARAM(P_p_T_kill_per_contact)*PARAM(P_v_T_search_volume)*x156*x168*x172*x193*x8;
-    realtype x195 = x184*x194;
-    realtype x196 = std::pow(x159, -2);
-    realtype x197 = std::pow(SPVAR(SP_V_T_ArgI), 2);
-    realtype x198 = x196*x197;
-    realtype x199 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_cell)*x160*x2*x74 - x102*x198;
-    realtype x200 = SPVAR(SP_V_T_C1)*x165;
-    realtype x201 = x195*x200;
-    realtype x202 = x156*x193;
-    realtype x203 = x186*x202;
-    realtype x204 = x1*x102;
-    realtype x205 = 0.5*PARAM(P_n_pore)*x152;
-    realtype x206 = x154*x193/std::pow(x155, 2);
-    realtype x207 = x186*x206;
-    realtype x208 = x205*x207;
-    realtype x209 = SPVAR(SP_V_T_IL10)*x8;
-    realtype x210 = PARAM(P_IL10_50_phago) + x209;
-    realtype x211 = 1.0/x210;
-    realtype x212 = std::pow(x210, -2);
-    realtype x213 = std::pow(SPVAR(SP_V_T_IL10), 2);
-    realtype x214 = x102*x213;
-    realtype x215 = PARAM(P_K_M1_phago)*SPVAR(SP_V_T_C1);
-    realtype x216 = SPVAR(SP_V_T_Mac_M1) + PARAM(P_cell) + x215;
-    realtype x217 = 1.0/x216;
-    realtype x218 = 1.0/PARAM(P_syn_M_C);
-    realtype x219 = SPVAR(SP_syn_M_C_PD1_PDL1)*x218;
-    realtype x220 = SPVAR(SP_syn_M_C_PD1_PDL2)*x218;
-    realtype x221 = x219 + x220;
-    realtype x222 = x173*x221;
-    realtype x223 = std::pow(x222, PARAM(P_n_PD1));
-    realtype x224 = x223 + 1.0;
-    realtype x225 = x223/x224;
-    realtype x226 = 1.0 - x225;
-    realtype x227 = SPVAR(SP_syn_M_C_CD47_SIRPa)*x218/PARAM(P_SIRPa_50);
-    realtype x228 = std::pow(x227, PARAM(P_n_SIRPa));
-    realtype x229 = x228 + 1.0;
-    realtype x230 = x228/x229;
-    realtype x231 = 1.0 - x230;
-    realtype x232 = SPVAR(SP_V_T_Mac_M1)*PARAM(P_k_M1_phago)*x226*x231;
-    realtype x233 = SPVAR(SP_V_T_C1)*x232;
-    realtype x234 = x217*x233;
-    realtype x235 = SPVAR(SP_V_T_IL12)*x8;
-    realtype x236 = PARAM(P_IL12_50_NK) + x235;
-    realtype x237 = 1.0/x236;
-    realtype x238 = x235*x237 + 1.0;
-    realtype x239 = PARAM(P_TGFb_50_NK) + x144;
-    realtype x240 = 1.0/x239;
-    realtype x241 = std::pow(x239, -2);
-    realtype x242 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x2*x240*x74 - x149*x241);
-    realtype x243 = PARAM(P_K_NK_C)*SPVAR(SP_V_T_C1);
-    realtype x244 = SPVAR(SP_V_T_NK) + PARAM(P_cell) + x243;
-    realtype x245 = 1.0/x244;
-    realtype x246 = PARAM(P_IL10_50_NK) + x209;
-    realtype x247 = 1.0/x246;
-    realtype x248 = -x209*x247 + 1.0;
-    realtype x249 = SPVAR(SP_V_T_NK)*PARAM(P_k_NK_kill)*x248;
-    realtype x250 = x245*x249;
-    realtype x251 = x167*x250;
-    realtype x252 = -x144*x240 + 1.0;
-    realtype x253 = x238*x252;
-    realtype x254 = x250*x253;
-    realtype x255 = std::pow(x246, -2);
-    realtype x256 = x167*x253;
-    realtype x257 = SPVAR(SP_V_T_NK)*PARAM(P_k_NK_kill)*x245*x256;
-    realtype x258 = x200*x254;
-    realtype x259 = SPVAR(SP_V_T_IL12)*x74;
-    realtype x260 = std::pow(x236, -2);
-    realtype x261 = std::pow(SPVAR(SP_V_T_IL12), 2);
-    realtype x262 = x102*x261;
-    realtype x263 = x252*(-x237*x259*x71 + x260*x262);
-    realtype x264 = x191*x254 + x199*x258 + x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_cell)*x2*x211*x74 - x212*x214) + x242*x251 + x251*x263 + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_cell)*x2*x247*x74 - x214*x255);
-    realtype x265 = x150*x187 + x191*x195 + x199*x201 - x203*x76 + x204*x208 + x264;
-    realtype x266 = SPVAR(SP_V_T_IL10)*x74;
-    realtype x267 = x266*x71;
-    realtype x268 = PARAM(P_IL10_50_Treg) + x209;
-    realtype x269 = 1.0/x268;
-    realtype x270 = SPVAR(SP_V_T_Treg) + x170;
-    realtype x271 = 1.0/x270;
-    realtype x272 = SPVAR(SP_V_T_CD8)*PARAM(P_k_Treg_CD8_exh)*x271;
-    realtype x273 = SPVAR(SP_V_T_Treg)*x272;
-    realtype x274 = x269*x273;
-    realtype x275 = x267*x274;
-    realtype x276 = x273/std::pow(x268, 2);
-    realtype x277 = x214*x276;
-    realtype x278 = 1.0/PARAM(P_phi_col_ref);
-    realtype x279 = PARAM(P_E_ref)*std::pow(x151*x278, PARAM(P_n_stiff));
-    realtype x280 = std::pow(x279, PARAM(P_n_Texh));
-    realtype x281 = std::pow(PARAM(P_E_50_Texh), PARAM(P_n_Texh)) + x280;
-    realtype x282 = PARAM(P_k_stiff_CD8_exh)*x280/x281;
-    realtype x283 = PARAM(P_n_stiff)*x8;
-    realtype x284 = PARAM(P_n_Texh)*x283;
-    realtype x285 = SPVAR(SP_V_T_CD8)*x284;
-    realtype x286 = x285*x71;
-    realtype x287 = x282*x286;
-    realtype x288 = PARAM(P_k_stiff_CD8_exh)*std::pow(x279, 2*PARAM(P_n_Texh))/std::pow(x281, 2);
-    realtype x289 = x286*x288;
-    realtype x290 = SPVAR(SP_V_T_TGFb)*x74;
-    realtype x291 = x290*x71;
-    realtype x292 = PARAM(P_TGFb_50_Th_exh) + x144;
-    realtype x293 = PARAM(P_k_TGFb_Th_exh)/x292;
-    realtype x294 = SPVAR(SP_V_T_Th)*x293;
-    realtype x295 = x291*x294;
-    realtype x296 = PARAM(P_k_TGFb_Th_exh)/std::pow(x292, 2);
-    realtype x297 = SPVAR(SP_V_T_Th)*x296;
-    realtype x298 = x149*x297;
-    realtype x299 = SPVAR(SP_V_T_C1) + PARAM(P_cell);
-    realtype x300 = 1.0/x299;
-    realtype x301 = SPVAR(SP_V_T_K) + PARAM(P_k_stroma_support)*(SPVAR(SP_V_T_apCAF)*PARAM(P_k_stroma_apCAF) + SPVAR(SP_V_T_iCAF)*PARAM(P_k_stroma_iCAF) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_stroma_myCAF));
-    realtype x302 = PARAM(P_phi_col_50_Kmax) + x151;
-    realtype x303 = 1.0/x302;
-    realtype x304 = -x151*x303 + 1.0;
-    realtype x305 = (((x300*x301*x304 - 1.0 < 0) ? (
+    realtype x192 = -x144*x146 + 1.0;
+    realtype x193 = PARAM(P_p_T_kill_per_contact)*PARAM(P_v_T_search_volume)*x156*x168*x172*x192*x8;
+    realtype x194 = x184*x193;
+    realtype x195 = std::pow(x159, -2);
+    realtype x196 = std::pow(SPVAR(SP_V_T_ArgI), 2);
+    realtype x197 = x195*x196;
+    realtype x198 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_cell)*x160*x2*x74 - x102*x197;
+    realtype x199 = SPVAR(SP_V_T_C1)*x165;
+    realtype x200 = x194*x199;
+    realtype x201 = x156*x192;
+    realtype x202 = x186*x201;
+    realtype x203 = x1*x102;
+    realtype x204 = 0.5*PARAM(P_n_pore)*x152;
+    realtype x205 = x154*x192/std::pow(x155, 2);
+    realtype x206 = x186*x205;
+    realtype x207 = x204*x206;
+    realtype x208 = SPVAR(SP_V_T_IL10)*x8;
+    realtype x209 = PARAM(P_IL10_50_phago) + x208;
+    realtype x210 = 1.0/x209;
+    realtype x211 = std::pow(x209, -2);
+    realtype x212 = std::pow(SPVAR(SP_V_T_IL10), 2);
+    realtype x213 = x102*x212;
+    realtype x214 = PARAM(P_K_M1_phago)*SPVAR(SP_V_T_C1);
+    realtype x215 = SPVAR(SP_V_T_Mac_M1) + PARAM(P_cell) + x214;
+    realtype x216 = 1.0/x215;
+    realtype x217 = 1.0/PARAM(P_syn_M_C);
+    realtype x218 = SPVAR(SP_syn_M_C_PD1_PDL1)*x217;
+    realtype x219 = SPVAR(SP_syn_M_C_PD1_PDL2)*x217;
+    realtype x220 = x218 + x219;
+    realtype x221 = x173*x220;
+    realtype x222 = std::pow(x221, PARAM(P_n_PD1));
+    realtype x223 = x222 + 1.0;
+    realtype x224 = x222/x223;
+    realtype x225 = 1.0 - x224;
+    realtype x226 = SPVAR(SP_syn_M_C_CD47_SIRPa)*x217/PARAM(P_SIRPa_50);
+    realtype x227 = std::pow(x226, PARAM(P_n_SIRPa));
+    realtype x228 = x227 + 1.0;
+    realtype x229 = x227/x228;
+    realtype x230 = 1.0 - x229;
+    realtype x231 = SPVAR(SP_V_T_Mac_M1)*PARAM(P_k_M1_phago)*x225*x230;
+    realtype x232 = SPVAR(SP_V_T_C1)*x231;
+    realtype x233 = x216*x232;
+    realtype x234 = SPVAR(SP_V_T_IL12)*x8;
+    realtype x235 = PARAM(P_IL12_50_NK) + x234;
+    realtype x236 = 1.0/x235;
+    realtype x237 = x234*x236 + 1.0;
+    realtype x238 = PARAM(P_TGFb_50_NK) + x144;
+    realtype x239 = 1.0/x238;
+    realtype x240 = std::pow(x238, -2);
+    realtype x241 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x2*x239*x74 - x149*x240);
+    realtype x242 = PARAM(P_K_NK_C)*SPVAR(SP_V_T_C1);
+    realtype x243 = SPVAR(SP_V_T_NK) + PARAM(P_cell) + x242;
+    realtype x244 = 1.0/x243;
+    realtype x245 = PARAM(P_IL10_50_NK) + x208;
+    realtype x246 = 1.0/x245;
+    realtype x247 = -x208*x246 + 1.0;
+    realtype x248 = SPVAR(SP_V_T_NK)*PARAM(P_k_NK_kill)*x247;
+    realtype x249 = x244*x248;
+    realtype x250 = x167*x249;
+    realtype x251 = -x144*x239 + 1.0;
+    realtype x252 = x237*x251;
+    realtype x253 = x249*x252;
+    realtype x254 = std::pow(x245, -2);
+    realtype x255 = x167*x252;
+    realtype x256 = SPVAR(SP_V_T_NK)*PARAM(P_k_NK_kill)*x244*x255;
+    realtype x257 = x199*x253;
+    realtype x258 = SPVAR(SP_V_T_IL12)*x74;
+    realtype x259 = std::pow(x235, -2);
+    realtype x260 = std::pow(SPVAR(SP_V_T_IL12), 2);
+    realtype x261 = x102*x260;
+    realtype x262 = x251*(-x236*x258*x71 + x259*x261);
+    realtype x263 = x191*x253 + x198*x257 + x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_cell)*x2*x210*x74 - x211*x213) + x241*x250 + x250*x262 + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_cell)*x2*x246*x74 - x213*x254);
+    realtype x264 = x150*x187 + x191*x194 + x198*x200 - x202*x76 + x203*x207 + x263;
+    realtype x265 = SPVAR(SP_V_T_IL10)*x74;
+    realtype x266 = x265*x71;
+    realtype x267 = PARAM(P_IL10_50_Treg) + x208;
+    realtype x268 = 1.0/x267;
+    realtype x269 = SPVAR(SP_V_T_Treg) + x170;
+    realtype x270 = 1.0/x269;
+    realtype x271 = SPVAR(SP_V_T_CD8)*PARAM(P_k_Treg_CD8_exh)*x270;
+    realtype x272 = SPVAR(SP_V_T_Treg)*x271;
+    realtype x273 = x268*x272;
+    realtype x274 = x266*x273;
+    realtype x275 = x272/std::pow(x267, 2);
+    realtype x276 = x213*x275;
+    realtype x277 = 1.0/PARAM(P_phi_col_ref);
+    realtype x278 = PARAM(P_E_ref)*std::pow(x151*x277, PARAM(P_n_stiff));
+    realtype x279 = std::pow(x278, PARAM(P_n_Texh));
+    realtype x280 = std::pow(PARAM(P_E_50_Texh), PARAM(P_n_Texh)) + x279;
+    realtype x281 = PARAM(P_k_stiff_CD8_exh)*x279/x280;
+    realtype x282 = PARAM(P_n_stiff)*x8;
+    realtype x283 = PARAM(P_n_Texh)*x282;
+    realtype x284 = SPVAR(SP_V_T_CD8)*x283;
+    realtype x285 = x284*x71;
+    realtype x286 = x281*x285;
+    realtype x287 = PARAM(P_k_stiff_CD8_exh)*std::pow(x278, 2*PARAM(P_n_Texh))/std::pow(x280, 2);
+    realtype x288 = x285*x287;
+    realtype x289 = SPVAR(SP_V_T_TGFb)*x74;
+    realtype x290 = x289*x71;
+    realtype x291 = PARAM(P_TGFb_50_Th_exh) + x144;
+    realtype x292 = PARAM(P_k_TGFb_Th_exh)/x291;
+    realtype x293 = SPVAR(SP_V_T_Th)*x292;
+    realtype x294 = x290*x293;
+    realtype x295 = PARAM(P_k_TGFb_Th_exh)/std::pow(x291, 2);
+    realtype x296 = SPVAR(SP_V_T_Th)*x295;
+    realtype x297 = x149*x296;
+    realtype x298 = SPVAR(SP_V_T_C1) + PARAM(P_cell);
+    realtype x299 = 1.0/x298;
+    realtype x300 = SPVAR(SP_V_T_K) + PARAM(P_k_stroma_support)*(SPVAR(SP_V_T_apCAF)*PARAM(P_k_stroma_apCAF) + SPVAR(SP_V_T_iCAF)*PARAM(P_k_stroma_iCAF) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_stroma_myCAF));
+    realtype x301 = PARAM(P_phi_col_50_Kmax) + x151;
+    realtype x302 = 1.0/x301;
+    realtype x303 = -x151*x302 + 1.0;
+    realtype x304 = (((x299*x300*x303 - 1.0 < 0) ? (
    0
 )
-: ((x300*x301*x304 - 1.0 == 0) ? (
+: ((x299*x300*x303 - 1.0 == 0) ? (
    1.0/2.0
 )
 : (
    1
 ))));
-    realtype x306 = x300*x301;
-    realtype x307 = std::fmax(1.0, x304*x306);
-    realtype x308 = 1.0/x307;
-    realtype x309 = std::pow(PARAM(P_rho_collagen), -2);
-    realtype x310 = std::pow(x302, -2);
-    realtype x311 = std::pow(SPVAR(SP_V_T_collagen), 2)*x309*x310;
-    realtype x312 = SPVAR(SP_V_T_collagen)*PARAM(P_vol_cell)*x0*x2*x303*x74 - x102*x311;
-    realtype x313 = SPVAR(SP_V_T_VEGF)*x8;
-    realtype x314 = PARAM(P_VEGF_50) + x313;
-    realtype x315 = 1.0/x314;
-    realtype x316 = PARAM(P_k_vas_growth)*x315;
-    realtype x317 = SPVAR(SP_V_T_C1)*x316;
-    realtype x318 = SPVAR(SP_V_T_VEGF)*x317;
-    realtype x319 = SPVAR(SP_V_T_C1)*PARAM(P_k_vas_growth)/std::pow(x314, 2);
-    realtype x320 = std::pow(SPVAR(SP_V_T_VEGF), 2)*x319;
-    realtype x321 = x102*x320 - x318*x76;
-    realtype x322 = PARAM(P_cell) + PARAM(P_rho_Treg_max)*x7;
-    realtype x323 = PARAM(P_rho_Treg_max)/std::pow(x322, 2);
-    realtype x324 = std::pow(SPVAR(SP_V_T_Treg), 2)*PARAM(P_k_Treg_pro_tumor);
-    realtype x325 = x323*x324;
-    realtype x326 = PARAM(P_TGFb_50) + x144;
-    realtype x327 = std::pow(x326, -2);
-    realtype x328 = PARAM(P_ArgI_50_Treg) + x158;
-    realtype x329 = 1.0/x328;
-    realtype x330 = PARAM(P_k_Th_to_Treg)*x327*x329;
-    realtype x331 = SPVAR(SP_V_T_ArgI)*SPVAR(SP_V_T_Th)*x148*x330;
-    realtype x332 = std::pow(x7, -4);
-    realtype x333 = x332*x71;
-    realtype x334 = x331*x333;
-    realtype x335 = SPVAR(SP_V_T_TGFb)*SPVAR(SP_V_T_Th);
-    realtype x336 = 1.0/x326;
-    realtype x337 = PARAM(P_k_Th_to_Treg)*x336;
-    realtype x338 = x337/std::pow(x328, 2);
-    realtype x339 = x197*x335*x338;
-    realtype x340 = x333*x339;
-    realtype x341 = SPVAR(SP_V_T_P1)*x8;
-    realtype x342 = PARAM(P_P1_50_apCAF) + x341;
-    realtype x343 = PARAM(P_K_apCAF_Treg) + SPVAR(SP_V_T_apCAF);
-    realtype x344 = 1.0/x343;
-    realtype x345 = PARAM(P_k_apCAF_Treg)*x344;
-    realtype x346 = x345/std::pow(x342, 2);
-    realtype x347 = SPVAR(SP_V_T_apCAF)*x346;
-    realtype x348 = std::pow(SPVAR(SP_V_T_P1), 2)*SPVAR(SP_V_T_Th);
-    realtype x349 = x347*x348;
-    realtype x350 = x102*x349;
-    realtype x351 = 1.0/x342;
-    realtype x352 = x345*x351;
-    realtype x353 = SPVAR(SP_V_T_apCAF)*x352;
-    realtype x354 = SPVAR(SP_V_T_P1)*SPVAR(SP_V_T_Th);
-    realtype x355 = x353*x354;
-    realtype x356 = x355*x76;
-    realtype x357 = x329*x337;
-    realtype x358 = SPVAR(SP_V_T_ArgI)*x357;
-    realtype x359 = 2*x335*x358;
-    realtype x360 = x102*x359;
-    realtype x361 = x325*x71 + x334 + x340 + x350 - x356 - x360;
-    realtype x362 = PARAM(P_cell) + PARAM(P_rho_CD8_max)*x7;
-    realtype x363 = PARAM(P_rho_CD8_max)/std::pow(x362, 2);
-    realtype x364 = PARAM(P_k_CD8_T_pro)*x183*x363;
-    realtype x365 = x364*x71;
-    realtype x366 = x275 - x277 + x287 - x289;
-    realtype x367 = PARAM(P_TGFb_50_APC) + x144;
-    realtype x368 = 1.0/x367;
-    realtype x369 = -x144*x368 + 1.0;
-    realtype x370 = SPVAR(SP_V_T_cDC1)*PARAM(P_k_APC_mat_cDC1);
-    realtype x371 = x369*x370;
-    realtype x372 = PARAM(P_IL10_50_APC) + x209;
-    realtype x373 = 1.0/x372;
-    realtype x374 = -x209*x373 + 1.0;
-    realtype x375 = PARAM(P_IL12_50) + x235;
-    realtype x376 = 1.0/x375;
-    realtype x377 = std::pow(x375, -2);
-    realtype x378 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_cell)*x2*x376*x74 - x262*x377;
-    realtype x379 = -x209*x211 + 1.0;
-    realtype x380 = PARAM(P_k_M1_phago)*x217*x226*x231*x379;
-    realtype x381 = SPVAR(SP_V_T_Mac_M1)*x380;
-    realtype x382 = SPVAR(SP_V_T_NK)*PARAM(P_k_NK_kill)*x166*x245*x248*x253;
-    realtype x383 = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_death) + SPVAR(SP_V_T_C1)*x195 + SPVAR(SP_V_T_C1)*x381 + SPVAR(SP_V_T_C1)*x382;
-    realtype x384 = PARAM(P_DAMP_50) + x383;
-    realtype x385 = 1.0/x384;
-    realtype x386 = -x383*x385 + 1.0;
-    realtype x387 = x378*x386;
-    realtype x388 = -x235*x376 + 1.0;
-    realtype x389 = SPVAR(SP_V_T_C1)*x185;
-    realtype x390 = x157*x389;
-    realtype x391 = x150*x390;
-    realtype x392 = x202*x389;
-    realtype x393 = x392*x76;
-    realtype x394 = x206*x389;
-    realtype x395 = x205*x394;
-    realtype x396 = x204*x395;
-    realtype x397 = x264 + x391 - x393 + x396;
-    realtype x398 = x383/std::pow(x384, 2);
-    realtype x399 = x374*(-x387 - x388*(-x385*x397 + x397*x398));
-    realtype x400 = x371*x399;
-    realtype x401 = std::pow(x153/PARAM(P_d_crit_APC), PARAM(P_n_pore));
-    realtype x402 = x401 + 1.0;
-    realtype x403 = 1.0 - 1.0/x402;
-    realtype x404 = SPVAR(SP_V_T_XCL1)*x8;
-    realtype x405 = PARAM(P_XCL1_50_cDC1) + x404;
-    realtype x406 = 1.0/x405;
-    realtype x407 = PARAM(P_Emax_XCL1)*x406;
-    realtype x408 = SPVAR(SP_V_T_XCL1)*x407;
-    realtype x409 = PARAM(P_Emax_XCL1)/std::pow(x405, 2);
-    realtype x410 = std::pow(SPVAR(SP_V_T_XCL1), 2)*x409;
-    realtype x411 = x404*x407 + 1.0;
-    realtype x412 = std::pow(x402, -2);
-    realtype x413 = std::pow(x367, -2);
-    realtype x414 = -x386*x388 + 1.0;
-    realtype x415 = x374*x414;
-    realtype x416 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x2*x368*x74 - x149*x413);
-    realtype x417 = std::pow(x372, -2);
-    realtype x418 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_cell)*x2*x373*x74 - x214*x417);
-    realtype x419 = x370*x416 + x371*x418;
-    realtype x420 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_cell)*x0*x152*x2*x401*x411*x412*x8 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_cell)*x2*x403*x411 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(x102*x410 - x408*x76) + x419;
-    realtype x421 = SPVAR(SP_V_T_cDC2)*PARAM(P_k_APC_mat_cDC2);
-    realtype x422 = x369*x421;
-    realtype x423 = x399*x422;
-    realtype x424 = x416*x421 + x418*x422;
-    realtype x425 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_cell)*x0*x152*x2*x401*x412*x8 - PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_cell)*x2*x403 + x424;
-    realtype x426 = x401*x412;
-    realtype x427 = PARAM(P_k_APC_mig)*x1*x205*x426;
-    realtype x428 = x427*x76;
-    realtype x429 = SPVAR(SP_V_T_mcDC1)*x428;
-    realtype x430 = x419 - x429;
-    realtype x431 = SPVAR(SP_V_T_mcDC2)*x428;
-    realtype x432 = x424 - x431;
-    realtype x433 = PARAM(P_P0_C1)*x391 - PARAM(P_P0_C1)*x393 + PARAM(P_P0_C1)*x396;
-    realtype x434 = PARAM(P_P1_C1)*x391 - PARAM(P_P1_C1)*x393 + PARAM(P_P1_C1)*x396;
-    realtype x435 = x295 - x298;
-    realtype x436 = PARAM(P_CD8_50_Tcap) + SPVAR(SP_V_T_CD8);
-    realtype x437 = 1.0/x436;
-    realtype x438 = SPVAR(SP_V_T_CD8)*PARAM(P_alpha_Th_cap)*x437 + 1.0;
-    realtype x439 = PARAM(P_rho_Th_max)*x438;
-    realtype x440 = PARAM(P_rho_Th_max)*x7;
-    realtype x441 = PARAM(P_cell) + x438*x440;
-    realtype x442 = std::pow(x441, -2);
-    realtype x443 = std::pow(SPVAR(SP_V_T_Th), 2)*PARAM(P_k_Th_pro_tumor)*x442;
-    realtype x444 = x439*x443;
-    realtype x445 = -x334 - x340 - x350 + x356 + x360 + x444*x71;
-    realtype x446 = SPVAR(SP_V_T_NK)*PARAM(P_k_IFNg_NK_sec);
-    realtype x447 = x242*x446 + x263*x446;
-    realtype x448 = PARAM(P_k_TGFb_deg)*x144;
-    realtype x449 = PARAM(P_k_TGFb_deg)*(PARAM(P_TGFb_baseline)*PARAM(P_f_active_TGFb) - x144);
-    realtype x450 = x2*x449;
-    realtype x451 = PARAM(P_vol_cell)*x450 + x448*x71;
-    realtype x452 = SPVAR(SP_V_T_IL6)*x8;
-    realtype x453 = PARAM(P_IL6_50_MDSC) + x452;
-    realtype x454 = 1.0/x453;
-    realtype x455 = x452*x454 + 1.0;
-    realtype x456 = PARAM(P_k_MDSC_rec)*x455;
-    realtype x457 = SPVAR(SP_V_T_CCL2)*x8;
-    realtype x458 = PARAM(P_CCL2_50) + x457;
-    realtype x459 = std::pow(x458, -2);
-    realtype x460 = std::pow(SPVAR(SP_V_T_CCL2), 2);
-    realtype x461 = x459*x460;
-    realtype x462 = x456*x461;
-    realtype x463 = SPVAR(SP_V_T_IL6)*x74;
-    realtype x464 = x463*x71;
-    realtype x465 = std::pow(x453, -2);
-    realtype x466 = std::pow(SPVAR(SP_V_T_IL6), 2);
-    realtype x467 = x102*x466;
-    realtype x468 = 1.0/x458;
-    realtype x469 = SPVAR(SP_V_T_CCL2)*PARAM(P_k_MDSC_rec)*x468;
-    realtype x470 = x462*x76 + x469*(-x454*x464 + x465*x467);
-    realtype x471 = PARAM(P_k_Mac_rec)*x461;
-    realtype x472 = SPVAR(SP_V_T_IFNg)*x8;
-    realtype x473 = -PARAM(P_k_IFNg_response)*x472 + 1.0;
-    realtype x474 = PARAM(P_k_IFNg_response)*x388*(((x473 < 0) ? (
+    realtype x305 = x299*x300;
+    realtype x306 = std::fmax(1.0, x303*x305);
+    realtype x307 = 1.0/x306;
+    realtype x308 = std::pow(PARAM(P_rho_collagen), -2);
+    realtype x309 = std::pow(x301, -2);
+    realtype x310 = std::pow(SPVAR(SP_V_T_collagen), 2)*x308*x309;
+    realtype x311 = SPVAR(SP_V_T_collagen)*PARAM(P_vol_cell)*x0*x2*x302*x74 - x102*x310;
+    realtype x312 = SPVAR(SP_V_T_VEGF)*x8;
+    realtype x313 = PARAM(P_VEGF_50) + x312;
+    realtype x314 = 1.0/x313;
+    realtype x315 = PARAM(P_k_vas_growth)*x314;
+    realtype x316 = SPVAR(SP_V_T_C1)*x315;
+    realtype x317 = SPVAR(SP_V_T_VEGF)*x316;
+    realtype x318 = SPVAR(SP_V_T_C1)*PARAM(P_k_vas_growth)/std::pow(x313, 2);
+    realtype x319 = std::pow(SPVAR(SP_V_T_VEGF), 2)*x318;
+    realtype x320 = x102*x319 - x317*x76;
+    realtype x321 = PARAM(P_cell) + PARAM(P_rho_Treg_max)*x7;
+    realtype x322 = PARAM(P_rho_Treg_max)/std::pow(x321, 2);
+    realtype x323 = std::pow(SPVAR(SP_V_T_Treg), 2)*PARAM(P_k_Treg_pro_tumor);
+    realtype x324 = x322*x323;
+    realtype x325 = PARAM(P_TGFb_50) + x144;
+    realtype x326 = std::pow(x325, -2);
+    realtype x327 = PARAM(P_ArgI_50_Treg) + x158;
+    realtype x328 = 1.0/x327;
+    realtype x329 = PARAM(P_k_Th_to_Treg)*x326*x328;
+    realtype x330 = SPVAR(SP_V_T_ArgI)*SPVAR(SP_V_T_Th)*x148*x329;
+    realtype x331 = std::pow(x7, -4);
+    realtype x332 = x331*x71;
+    realtype x333 = x330*x332;
+    realtype x334 = SPVAR(SP_V_T_TGFb)*SPVAR(SP_V_T_Th);
+    realtype x335 = 1.0/x325;
+    realtype x336 = PARAM(P_k_Th_to_Treg)*x335;
+    realtype x337 = x336/std::pow(x327, 2);
+    realtype x338 = x196*x334*x337;
+    realtype x339 = x332*x338;
+    realtype x340 = SPVAR(SP_V_T_P1)*x8;
+    realtype x341 = PARAM(P_P1_50_apCAF) + x340;
+    realtype x342 = PARAM(P_K_apCAF_Treg) + SPVAR(SP_V_T_apCAF);
+    realtype x343 = 1.0/x342;
+    realtype x344 = PARAM(P_k_apCAF_Treg)*x343;
+    realtype x345 = x344/std::pow(x341, 2);
+    realtype x346 = SPVAR(SP_V_T_apCAF)*x345;
+    realtype x347 = std::pow(SPVAR(SP_V_T_P1), 2)*SPVAR(SP_V_T_Th);
+    realtype x348 = x346*x347;
+    realtype x349 = x102*x348;
+    realtype x350 = 1.0/x341;
+    realtype x351 = x344*x350;
+    realtype x352 = SPVAR(SP_V_T_apCAF)*x351;
+    realtype x353 = SPVAR(SP_V_T_P1)*SPVAR(SP_V_T_Th);
+    realtype x354 = x352*x353;
+    realtype x355 = x354*x76;
+    realtype x356 = x328*x336;
+    realtype x357 = SPVAR(SP_V_T_ArgI)*x356;
+    realtype x358 = 2*x334*x357;
+    realtype x359 = x102*x358;
+    realtype x360 = x324*x71 + x333 + x339 + x349 - x355 - x359;
+    realtype x361 = PARAM(P_cell) + PARAM(P_rho_CD8_max)*x7;
+    realtype x362 = PARAM(P_rho_CD8_max)/std::pow(x361, 2);
+    realtype x363 = PARAM(P_k_CD8_T_pro)*x183*x362;
+    realtype x364 = x363*x71;
+    realtype x365 = x274 - x276 + x286 - x288;
+    realtype x366 = PARAM(P_TGFb_50_APC) + x144;
+    realtype x367 = 1.0/x366;
+    realtype x368 = -x144*x367 + 1.0;
+    realtype x369 = SPVAR(SP_V_T_cDC1)*PARAM(P_k_APC_mat_cDC1);
+    realtype x370 = x368*x369;
+    realtype x371 = PARAM(P_IL10_50_APC) + x208;
+    realtype x372 = 1.0/x371;
+    realtype x373 = -x208*x372 + 1.0;
+    realtype x374 = PARAM(P_IL12_50) + x234;
+    realtype x375 = 1.0/x374;
+    realtype x376 = std::pow(x374, -2);
+    realtype x377 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_cell)*x2*x375*x74 - x261*x376;
+    realtype x378 = -x208*x210 + 1.0;
+    realtype x379 = PARAM(P_k_M1_phago)*x216*x225*x230*x378;
+    realtype x380 = SPVAR(SP_V_T_Mac_M1)*x379;
+    realtype x381 = SPVAR(SP_V_T_NK)*PARAM(P_k_NK_kill)*x166*x244*x247*x252;
+    realtype x382 = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_death) + SPVAR(SP_V_T_C1)*x194 + SPVAR(SP_V_T_C1)*x380 + SPVAR(SP_V_T_C1)*x381;
+    realtype x383 = PARAM(P_DAMP_50) + x382;
+    realtype x384 = 1.0/x383;
+    realtype x385 = -x382*x384 + 1.0;
+    realtype x386 = x377*x385;
+    realtype x387 = -x234*x375 + 1.0;
+    realtype x388 = SPVAR(SP_V_T_C1)*x185;
+    realtype x389 = x157*x388;
+    realtype x390 = x150*x389;
+    realtype x391 = x201*x388;
+    realtype x392 = x391*x76;
+    realtype x393 = x205*x388;
+    realtype x394 = x204*x393;
+    realtype x395 = x203*x394;
+    realtype x396 = x263 + x390 - x392 + x395;
+    realtype x397 = x382/std::pow(x383, 2);
+    realtype x398 = x373*(-x386 - x387*(-x384*x396 + x396*x397));
+    realtype x399 = x370*x398;
+    realtype x400 = std::pow(x153/PARAM(P_d_crit_APC), PARAM(P_n_pore));
+    realtype x401 = x400 + 1.0;
+    realtype x402 = 1.0 - 1.0/x401;
+    realtype x403 = SPVAR(SP_V_T_XCL1)*x8;
+    realtype x404 = PARAM(P_XCL1_50_cDC1) + x403;
+    realtype x405 = 1.0/x404;
+    realtype x406 = PARAM(P_Emax_XCL1)*x405;
+    realtype x407 = SPVAR(SP_V_T_XCL1)*x406;
+    realtype x408 = PARAM(P_Emax_XCL1)/std::pow(x404, 2);
+    realtype x409 = std::pow(SPVAR(SP_V_T_XCL1), 2)*x408;
+    realtype x410 = x403*x406 + 1.0;
+    realtype x411 = std::pow(x401, -2);
+    realtype x412 = std::pow(x366, -2);
+    realtype x413 = -x385*x387 + 1.0;
+    realtype x414 = x373*x413;
+    realtype x415 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x2*x367*x74 - x149*x412);
+    realtype x416 = std::pow(x371, -2);
+    realtype x417 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_cell)*x2*x372*x74 - x213*x416);
+    realtype x418 = x369*x415 + x370*x417;
+    realtype x419 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_cell)*x0*x152*x2*x400*x410*x411*x8 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_cell)*x2*x402*x410 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(x102*x409 - x407*x76) + x418;
+    realtype x420 = SPVAR(SP_V_T_cDC2)*PARAM(P_k_APC_mat_cDC2);
+    realtype x421 = x368*x420;
+    realtype x422 = x398*x421;
+    realtype x423 = x415*x420 + x417*x421;
+    realtype x424 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_cell)*x0*x152*x2*x400*x411*x8 - PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_cell)*x2*x402 + x423;
+    realtype x425 = x400*x411;
+    realtype x426 = PARAM(P_k_APC_mig)*x1*x204*x425;
+    realtype x427 = x426*x76;
+    realtype x428 = SPVAR(SP_V_T_mcDC1)*x427;
+    realtype x429 = x418 - x428;
+    realtype x430 = SPVAR(SP_V_T_mcDC2)*x427;
+    realtype x431 = x423 - x430;
+    realtype x432 = PARAM(P_P0_C1)*x390 - PARAM(P_P0_C1)*x392 + PARAM(P_P0_C1)*x395;
+    realtype x433 = PARAM(P_P1_C1)*x390 - PARAM(P_P1_C1)*x392 + PARAM(P_P1_C1)*x395;
+    realtype x434 = x294 - x297;
+    realtype x435 = PARAM(P_CD8_50_Tcap) + SPVAR(SP_V_T_CD8);
+    realtype x436 = 1.0/x435;
+    realtype x437 = SPVAR(SP_V_T_CD8)*PARAM(P_alpha_Th_cap)*x436 + 1.0;
+    realtype x438 = PARAM(P_rho_Th_max)*x437;
+    realtype x439 = PARAM(P_rho_Th_max)*x7;
+    realtype x440 = PARAM(P_cell) + x437*x439;
+    realtype x441 = std::pow(x440, -2);
+    realtype x442 = std::pow(SPVAR(SP_V_T_Th), 2)*PARAM(P_k_Th_pro_tumor)*x441;
+    realtype x443 = x438*x442;
+    realtype x444 = -x333 - x339 - x349 + x355 + x359 + x443*x71;
+    realtype x445 = SPVAR(SP_V_T_NK)*PARAM(P_k_IFNg_NK_sec);
+    realtype x446 = x241*x445 + x262*x445;
+    realtype x447 = PARAM(P_k_TGFb_deg)*x144;
+    realtype x448 = PARAM(P_k_TGFb_deg)*(PARAM(P_TGFb_baseline)*PARAM(P_f_active_TGFb) - x144);
+    realtype x449 = x2*x448;
+    realtype x450 = PARAM(P_vol_cell)*x449 + x447*x71;
+    realtype x451 = SPVAR(SP_V_T_IL6)*x8;
+    realtype x452 = PARAM(P_IL6_50_MDSC) + x451;
+    realtype x453 = 1.0/x452;
+    realtype x454 = x451*x453 + 1.0;
+    realtype x455 = PARAM(P_k_MDSC_rec)*x454;
+    realtype x456 = SPVAR(SP_V_T_CCL2)*x8;
+    realtype x457 = PARAM(P_CCL2_50) + x456;
+    realtype x458 = std::pow(x457, -2);
+    realtype x459 = std::pow(SPVAR(SP_V_T_CCL2), 2);
+    realtype x460 = x458*x459;
+    realtype x461 = x455*x460;
+    realtype x462 = SPVAR(SP_V_T_IL6)*x74;
+    realtype x463 = x462*x71;
+    realtype x464 = std::pow(x452, -2);
+    realtype x465 = std::pow(SPVAR(SP_V_T_IL6), 2);
+    realtype x466 = x102*x465;
+    realtype x467 = 1.0/x457;
+    realtype x468 = SPVAR(SP_V_T_CCL2)*PARAM(P_k_MDSC_rec)*x467;
+    realtype x469 = x461*x76 + x468*(-x453*x463 + x464*x466);
+    realtype x470 = PARAM(P_k_Mac_rec)*x460;
+    realtype x471 = SPVAR(SP_V_T_IFNg)*x8;
+    realtype x472 = -PARAM(P_k_IFNg_response)*x471 + 1.0;
+    realtype x473 = PARAM(P_k_IFNg_response)*x387*(((x472 < 0) ? (
    0
 )
-: ((x473 == 0) ? (
+: ((x472 == 0) ? (
    1.0/2.0
 )
 : (
    1
 ))));
-    realtype x475 = SPVAR(SP_V_T_IFNg)*x76;
-    realtype x476 = std::fmax(0.0, x473);
-    realtype x477 = SPVAR(SP_V_T_Mac_M2)*PARAM(P_k_M1_pol);
-    realtype x478 = x477*(-x378*x476 - x474*x475);
-    realtype x479 = PARAM(P_IL10_50_M2) + x209;
-    realtype x480 = 1.0/x479;
-    realtype x481 = PARAM(P_IL6_50_M2) + x452;
-    realtype x482 = 1.0/x481;
-    realtype x483 = std::pow(x479, -2);
-    realtype x484 = std::pow(x481, -2);
-    realtype x485 = 0.33333333333333331*PARAM(P_k_M2_pol);
-    realtype x486 = SPVAR(SP_V_T_Mac_M1)*x485;
-    realtype x487 = x486*(x149*x327 + x214*x483 - x267*x480 - x291*x336 - x464*x482 + x467*x484);
-    realtype x488 = x471*x76 + x478 - x487;
-    realtype x489 = -x478 + x487;
-    realtype x490 = SPVAR(SP_V_T_qPSC)*x8;
-    realtype x491 = PARAM(P_k_CAF_const) - x490;
-    realtype x492 = 1.0/PARAM(P_k_CAF_const);
-    realtype x493 = PARAM(P_k_CAF_encounter)*x492;
-    realtype x494 = x491*x493;
-    realtype x495 = PARAM(P_IL6_50_iCAF) + x452;
-    realtype x496 = 1.0/x495;
-    realtype x497 = PARAM(P_f_IL6_iCAF)*x496;
-    realtype x498 = PARAM(P_f_IL6_iCAF)/std::pow(x495, 2);
-    realtype x499 = -x464*x497 + x467*x498;
-    realtype x500 = PARAM(P_TGFb_50_IL1R1) + x144;
-    realtype x501 = 1.0/x500;
-    realtype x502 = PARAM(P_Emax_IL1R1)*x501;
-    realtype x503 = x144*x502 + 1.0;
-    realtype x504 = 1.0/x503;
-    realtype x505 = 1.0/PARAM(P_IL1_50);
-    realtype x506 = SPVAR(SP_V_T_IL1)*x505*x8;
-    realtype x507 = x504*x506;
-    realtype x508 = std::pow(x507, PARAM(P_n_IL1));
-    realtype x509 = x508 + 1.0;
-    realtype x510 = x508/x509;
-    realtype x511 = SPVAR(SP_V_T_qPSC)*PARAM(P_k_PSC_to_iCAF)*x510;
-    realtype x512 = x499*x511;
-    realtype x513 = x490*x493;
-    realtype x514 = PARAM(P_n_IL1)/SPVAR(SP_V_T_IL1);
-    realtype x515 = SPVAR(SP_V_T_qPSC)*x514;
-    realtype x516 = x452*x497 + 1.0;
-    realtype x517 = PARAM(P_k_PSC_to_iCAF)*x516;
-    realtype x518 = std::pow(x507, 2*PARAM(P_n_IL1))/std::pow(x509, 2);
-    realtype x519 = x517*x518;
-    realtype x520 = x515*x519;
-    realtype x521 = SPVAR(SP_V_T_IL1)*x504*x505;
-    realtype x522 = PARAM(P_Emax_IL1R1)/std::pow(x500, 2);
-    realtype x523 = x506/std::pow(x503, 2);
-    realtype x524 = PARAM(P_IL1_50)*x503*x7;
-    realtype x525 = x524*(-x521*x76 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x2*x501*x74 - x149*x522));
-    realtype x526 = x520*x525;
-    realtype x527 = x510*x517;
-    realtype x528 = x515*x527;
-    realtype x529 = x525*x528;
-    realtype x530 = PARAM(P_TGFb_50_CAF_act) + x144;
-    realtype x531 = 1.0/x530;
-    realtype x532 = PARAM(P_k_PSC_to_myCAF)*x531;
-    realtype x533 = SPVAR(SP_V_T_qPSC)*x532;
-    realtype x534 = x291*x533;
-    realtype x535 = SPVAR(SP_V_T_qPSC)*PARAM(P_k_PSC_to_myCAF);
-    realtype x536 = std::pow(x530, -2);
-    realtype x537 = x149*x536;
-    realtype x538 = x535*x537;
-    realtype x539 = x534 - x538;
-    realtype x540 = x494*x71 - x512 + x513*x71 + x526 - x529 + x539;
-    realtype x541 = 1.0 - PARAM(P_f_apCAF_of_total);
-    realtype x542 = std::pow(x279, PARAM(P_n_fib));
-    realtype x543 = std::pow(PARAM(P_E_50_fib), PARAM(P_n_fib)) + x542;
-    realtype x544 = 1.0/x543;
-    realtype x545 = x542*x544;
-    realtype x546 = PARAM(P_K_stiff_niche)*x545;
-    realtype x547 = PARAM(P_n_fib)*x283;
-    realtype x548 = x547*x71;
-    realtype x549 = std::pow(x279, 2*PARAM(P_n_fib))/std::pow(x543, 2);
-    realtype x550 = x548*x549;
-    realtype x551 = PARAM(P_K_stiff_niche)*x550 - x546*x548;
-    realtype x552 = SPVAR(SP_V_T_C1)*PARAM(P_f_stroma_max) + x546;
-    realtype x553 = x541*x552;
-    realtype x554 = PARAM(P_cell) + PARAM(P_f_iCAF_of_non_apCAF)*x553;
-    realtype x555 = PARAM(P_f_iCAF_of_non_apCAF)/std::pow(x554, 2);
-    realtype x556 = std::pow(SPVAR(SP_V_T_iCAF), 2)*PARAM(P_k_iCAF_prolif)*x555;
-    realtype x557 = PARAM(P_K_C2_recruit)*PARAM(P_k_cell_clear);
-    realtype x558 = x14*x557;
-    realtype x559 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_cell)*x2*x542*x544*x8 - x550);
-    realtype x560 = PARAM(P_k_myCAF_to_iCAF)*x510;
-    realtype x561 = SPVAR(SP_V_T_myCAF)*x560;
-    realtype x562 = x499*x561;
-    realtype x563 = PARAM(P_k_iCAF_to_myCAF)*x531;
-    realtype x564 = SPVAR(SP_V_T_iCAF)*x563;
-    realtype x565 = x291*x564;
-    realtype x566 = SPVAR(SP_V_T_iCAF)*PARAM(P_k_iCAF_to_myCAF);
-    realtype x567 = x537*x566;
-    realtype x568 = x516*x560;
-    realtype x569 = SPVAR(SP_V_T_myCAF)*x514;
-    realtype x570 = x568*x569;
-    realtype x571 = x525*x570;
-    realtype x572 = PARAM(P_k_myCAF_to_iCAF)*x516*x518;
-    realtype x573 = x569*x572;
-    realtype x574 = x525*x573;
-    realtype x575 = x562 + x565 - x567 + x571 - x574;
-    realtype x576 = -SPVAR(SP_V_T_iCAF)*x559 + x512 - x526 + x529 + x575;
-    realtype x577 = SPVAR(SP_V_T_myCAF)*x559;
-    realtype x578 = std::pow(SPVAR(SP_V_T_myCAF), 2);
-    realtype x579 = 1.0 - PARAM(P_f_iCAF_of_non_apCAF);
-    realtype x580 = PARAM(P_cell) + x553*x579;
-    realtype x581 = std::pow(x580, -2);
-    realtype x582 = SPVAR(SP_V_T_apCAF)*x559;
-    realtype x583 = std::pow(SPVAR(SP_V_T_apCAF), 2);
-    realtype x584 = PARAM(P_cell) + PARAM(P_f_apCAF_of_total)*x552;
-    realtype x585 = std::pow(x584, -2);
-    realtype x586 = PARAM(P_TGFb_50_col_sec) + x144;
-    realtype x587 = 1.0/x586;
-    realtype x588 = 1.0 - PARAM(P_f_col_basal);
-    realtype x589 = x587*x588;
-    realtype x590 = PARAM(P_f_col_basal) + x144*x589;
-    realtype x591 = 1.0 - x151;
-    realtype x592 = std::pow(x591, 1.0);
-    realtype x593 = PARAM(P_k_col_myCAF_sec)*x590*x592;
-    realtype x594 = 2.0*x1;
-    realtype x595 = SPVAR(SP_V_T_myCAF)*x593*x594;
-    realtype x596 = PARAM(P_phi_cross_50) + x151;
-    realtype x597 = 1.0/x596;
-    realtype x598 = PARAM(P_k_MMP_M2)*PARAM(P_phi_cross_50);
-    realtype x599 = SPVAR(SP_V_T_Mac_M2)*x597*x598;
-    realtype x600 = SPVAR(SP_V_T_Mac_M2)/std::pow(x596, 2);
-    realtype x601 = x598*x600;
-    realtype x602 = x588/std::pow(x586, 2);
-    realtype x603 = std::pow(x591, 2.0);
-    realtype x604 = PARAM(P_k_col_myCAF_sec)*x603;
-    realtype x605 = SPVAR(SP_V_T_myCAF)*x604;
-    realtype x606 = -SPVAR(SP_V_T_collagen)*(x204*x601 - x599*x76) + x595*x76 + x605*(x149*x602 - x291*x589);
-    realtype x607 = PARAM(P_k_NK_rec)*x15;
-    realtype x608 = x22*x607;
-    realtype x609 = x607*x7;
-    realtype x610 = PARAM(P_k_CXCR3_NK_rec)*x36;
-    realtype x611 = x22*x610;
-    realtype x612 = x26*x610;
-    realtype x613 = PARAM(P_k_CXCR3_NK_rec)*x26;
-    realtype x614 = x613*x85;
-    realtype x615 = x103*x609 + x105*x610 + x608*x71 + x611*x93 - x612*x95 + x614*x95;
-    realtype x616 = SPVAR(SP_V_T_NK)*PARAM(P_k_XCL1_NK);
-    realtype x617 = x242*x616 + x263*x616;
-    realtype x618 = SPVAR(SP_V_T_C1) + SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_mcDC1);
-    realtype x619 = PARAM(P_IFNg_50_CXCL9) + x472;
-    realtype x620 = 1.0/x619;
-    realtype x621 = PARAM(P_k_CXCL9_sec)*x620;
-    realtype x622 = x618*x621;
-    realtype x623 = PARAM(P_k_CXCL9_sec)*x618/std::pow(x619, 2);
-    realtype x624 = std::pow(SPVAR(SP_V_T_IFNg), 2);
-    realtype x625 = x102*x624;
-    realtype x626 = -x475*x622 + x623*x625;
-    realtype x627 = SPVAR(SP_V_T_P0)*PARAM(P_k_P0_up);
-    realtype x628 = PARAM(P_V_e)*PARAM(P_cell);
-    realtype x629 = x628*x76;
-    realtype x630 = -x627*x629;
-    realtype x631 = SPVAR(SP_V_T_P1)*PARAM(P_k_P1_up);
-    realtype x632 = -x629*x631;
-    realtype x633 = 2.0*PARAM(P_kon_PD1_aPD1);
-    realtype x634 = x114*x633;
-    realtype x635 = x634*x76;
-    realtype x636 = SPVAR(SP_syn_CD8_C1_PD1)*x635;
-    realtype x637 = 2.0*PARAM(P_kon_PDL1_aPDL1);
-    realtype x638 = x123*x637;
-    realtype x639 = x638*x76;
-    realtype x640 = SPVAR(SP_syn_CD8_C1_PDL1)*x639;
-    realtype x641 = SPVAR(SP_syn_CD8_C1_PDL1)*x174;
-    realtype x642 = SPVAR(SP_syn_CD8_C1_PDL1_CD80)*x174;
-    realtype x643 = SPVAR(SP_syn_CD8_C1_PDL1_aPDL1)*x174;
-    realtype x644 = 2.0*x174;
-    realtype x645 = PARAM(P_A_cell)/PARAM(P_r_PDL1_IFNg);
-    realtype x646 = x645/PARAM(P_C1_PDL1_base);
-    realtype x647 = -x646*(SPVAR(SP_syn_CD8_C1_PDL1_CD80_CD28)*x174 + SPVAR(SP_syn_CD8_C1_PDL1_CD80_CTLA4)*x174 + SPVAR(SP_syn_CD8_C1_PDL1_aPDL1_PDL1)*x644 + x175 + x641 + x642 + x643) + 1.0;
-    realtype x648 = PARAM(P_k_out_PDL1)*x647;
-    realtype x649 = PARAM(P_IFNg_50_ind) + x472;
-    realtype x650 = 1.0/x649;
-    realtype x651 = x475*x650;
-    realtype x652 = std::pow(x649, -2);
-    realtype x653 = x625*x652;
-    realtype x654 = x640 - x648*x651 + x648*x653;
-    realtype x655 = SPVAR(SP_syn_CD8_C1_PDL2)*x174;
-    realtype x656 = x646/PARAM(P_r_PDL2C1);
-    realtype x657 = -x656*(x176 + x655) + 1.0;
-    realtype x658 = PARAM(P_r_PDL2C1)*x657;
-    realtype x659 = PARAM(P_k_out_PDL1)*x658;
-    realtype x660 = -x651*x659 + x653*x659;
-    realtype x661 = -x636;
-    realtype x662 = -x640;
-    realtype x663 = SPVAR(SP_syn_CD8_C1_TPDL1)*x639;
-    realtype x664 = -x663;
-    realtype x665 = 4.0*PARAM(P_kon_CTLA4_aCTLA4);
-    realtype x666 = SPVAR(SP_syn_CD8_C1_CTLA4)*x132*x665;
-    realtype x667 = x666*x76;
-    realtype x668 = -x667;
-    realtype x669 = 1.0/PARAM(P_syn_CD8_APC);
-    realtype x670 = SPVAR(SP_syn_CD8_APC_PDL1)*x669;
-    realtype x671 = SPVAR(SP_syn_CD8_APC_PDL1_CD80)*x669;
-    realtype x672 = SPVAR(SP_syn_CD8_APC_PDL1_CD80_CD28)*x669;
-    realtype x673 = SPVAR(SP_syn_CD8_APC_PDL1_aPDL1)*x669;
-    realtype x674 = 2.0*x669;
-    realtype x675 = x645/PARAM(P_APC_PDL1_base);
-    realtype x676 = -x675*(SPVAR(SP_syn_CD8_APC_PD1_PDL1)*x669 + SPVAR(SP_syn_CD8_APC_PDL1_CD80_CTLA4)*x669 + SPVAR(SP_syn_CD8_APC_PDL1_aPDL1_PDL1)*x674 + x670 + x671 + x672 + x673) + 1.0;
-    realtype x677 = PARAM(P_k_out_PDL1)*x676;
-    realtype x678 = -x651*x677 + x653*x677;
-    realtype x679 = SPVAR(SP_syn_CD8_APC_PDL2)*x669;
-    realtype x680 = 1.0 - x675*(SPVAR(SP_syn_CD8_APC_PD1_PDL2)*x669 + x679)/PARAM(P_r_PDL2APC);
-    realtype x681 = PARAM(P_r_PDL2APC)*x680;
-    realtype x682 = PARAM(P_k_out_PDL1)*x681;
-    realtype x683 = -x651*x682 + x653*x682;
-    realtype x684 = SPVAR(SP_syn_M_C_PD1)*x635;
-    realtype x685 = SPVAR(SP_syn_M_C_PDL1)*x639;
-    realtype x686 = SPVAR(SP_syn_M_C_PDL1)*x218;
-    realtype x687 = SPVAR(SP_syn_M_C_PDL1_aPDL1)*x218;
-    realtype x688 = -x218*x646*(SPVAR(SP_syn_M_C_PDL1_CD80)*x218 + 2.0*SPVAR(SP_syn_M_C_PDL1_aPDL1_PDL1)*x218 + x219 + x686 + x687) + 1.0;
-    realtype x689 = PARAM(P_k_out_PDL1)*x688;
-    realtype x690 = -x651*x689 + x653*x689 + x685;
-    realtype x691 = SPVAR(SP_syn_M_C_PDL2)*x218;
-    realtype x692 = -x218*x656*(x220 + x691) + 1.0;
-    realtype x693 = PARAM(P_r_PDL2C1)*x692;
-    realtype x694 = PARAM(P_k_out_PDL1)*x693;
-    realtype x695 = -x651*x694 + x653*x694;
+    realtype x474 = SPVAR(SP_V_T_IFNg)*x76;
+    realtype x475 = std::fmax(0.0, x472);
+    realtype x476 = SPVAR(SP_V_T_Mac_M2)*PARAM(P_k_M1_pol);
+    realtype x477 = x476*(-x377*x475 - x473*x474);
+    realtype x478 = PARAM(P_IL10_50_M2) + x208;
+    realtype x479 = 1.0/x478;
+    realtype x480 = PARAM(P_IL6_50_M2) + x451;
+    realtype x481 = 1.0/x480;
+    realtype x482 = std::pow(x478, -2);
+    realtype x483 = std::pow(x480, -2);
+    realtype x484 = 0.33333333333333331*PARAM(P_k_M2_pol);
+    realtype x485 = SPVAR(SP_V_T_Mac_M1)*x484;
+    realtype x486 = x485*(x149*x326 + x213*x482 - x266*x479 - x290*x335 - x463*x481 + x466*x483);
+    realtype x487 = x470*x76 + x477 - x486;
+    realtype x488 = -x477 + x486;
+    realtype x489 = SPVAR(SP_V_T_qPSC)*x8;
+    realtype x490 = PARAM(P_k_CAF_const) - x489;
+    realtype x491 = 1.0/PARAM(P_k_CAF_const);
+    realtype x492 = PARAM(P_k_CAF_encounter)*x491;
+    realtype x493 = x490*x492;
+    realtype x494 = PARAM(P_IL6_50_iCAF) + x451;
+    realtype x495 = 1.0/x494;
+    realtype x496 = PARAM(P_f_IL6_iCAF)*x495;
+    realtype x497 = PARAM(P_f_IL6_iCAF)/std::pow(x494, 2);
+    realtype x498 = -x463*x496 + x466*x497;
+    realtype x499 = PARAM(P_TGFb_50_IL1R1) + x144;
+    realtype x500 = 1.0/x499;
+    realtype x501 = PARAM(P_Emax_IL1R1)*x500;
+    realtype x502 = x144*x501 + 1.0;
+    realtype x503 = 1.0/x502;
+    realtype x504 = 1.0/PARAM(P_IL1_50);
+    realtype x505 = SPVAR(SP_V_T_IL1)*x504*x8;
+    realtype x506 = x503*x505;
+    realtype x507 = std::pow(x506, PARAM(P_n_IL1));
+    realtype x508 = x507 + 1.0;
+    realtype x509 = x507/x508;
+    realtype x510 = SPVAR(SP_V_T_qPSC)*PARAM(P_k_PSC_to_iCAF)*x509;
+    realtype x511 = x498*x510;
+    realtype x512 = x489*x492;
+    realtype x513 = PARAM(P_n_IL1)/SPVAR(SP_V_T_IL1);
+    realtype x514 = SPVAR(SP_V_T_qPSC)*x513;
+    realtype x515 = x451*x496 + 1.0;
+    realtype x516 = PARAM(P_k_PSC_to_iCAF)*x515;
+    realtype x517 = std::pow(x506, 2*PARAM(P_n_IL1))/std::pow(x508, 2);
+    realtype x518 = x516*x517;
+    realtype x519 = x514*x518;
+    realtype x520 = SPVAR(SP_V_T_IL1)*x503*x504;
+    realtype x521 = PARAM(P_Emax_IL1R1)/std::pow(x499, 2);
+    realtype x522 = x505/std::pow(x502, 2);
+    realtype x523 = PARAM(P_IL1_50)*x502*x7;
+    realtype x524 = x523*(-x520*x76 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_cell)*x2*x500*x74 - x149*x521));
+    realtype x525 = x519*x524;
+    realtype x526 = x509*x516;
+    realtype x527 = x514*x526;
+    realtype x528 = x524*x527;
+    realtype x529 = PARAM(P_TGFb_50_CAF_act) + x144;
+    realtype x530 = 1.0/x529;
+    realtype x531 = PARAM(P_k_PSC_to_myCAF)*x530;
+    realtype x532 = SPVAR(SP_V_T_qPSC)*x531;
+    realtype x533 = x290*x532;
+    realtype x534 = SPVAR(SP_V_T_qPSC)*PARAM(P_k_PSC_to_myCAF);
+    realtype x535 = std::pow(x529, -2);
+    realtype x536 = x149*x535;
+    realtype x537 = x534*x536;
+    realtype x538 = x533 - x537;
+    realtype x539 = x493*x71 - x511 + x512*x71 + x525 - x528 + x538;
+    realtype x540 = 1.0 - PARAM(P_f_apCAF_of_total);
+    realtype x541 = std::pow(x278, PARAM(P_n_fib));
+    realtype x542 = std::pow(PARAM(P_E_50_fib), PARAM(P_n_fib)) + x541;
+    realtype x543 = 1.0/x542;
+    realtype x544 = x541*x543;
+    realtype x545 = PARAM(P_K_stiff_niche)*x544;
+    realtype x546 = PARAM(P_n_fib)*x282;
+    realtype x547 = x546*x71;
+    realtype x548 = std::pow(x278, 2*PARAM(P_n_fib))/std::pow(x542, 2);
+    realtype x549 = x547*x548;
+    realtype x550 = PARAM(P_K_stiff_niche)*x549 - x545*x547;
+    realtype x551 = SPVAR(SP_V_T_C1)*PARAM(P_f_stroma_max) + x545;
+    realtype x552 = x540*x551;
+    realtype x553 = PARAM(P_cell) + PARAM(P_f_iCAF_of_non_apCAF)*x552;
+    realtype x554 = PARAM(P_f_iCAF_of_non_apCAF)/std::pow(x553, 2);
+    realtype x555 = std::pow(SPVAR(SP_V_T_iCAF), 2)*PARAM(P_k_iCAF_prolif)*x554;
+    realtype x556 = PARAM(P_K_C2_recruit)*PARAM(P_k_cell_clear);
+    realtype x557 = x14*x556;
+    realtype x558 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_cell)*x2*x541*x543*x8 - x549);
+    realtype x559 = PARAM(P_k_myCAF_to_iCAF)*x509;
+    realtype x560 = SPVAR(SP_V_T_myCAF)*x559;
+    realtype x561 = x498*x560;
+    realtype x562 = PARAM(P_k_iCAF_to_myCAF)*x530;
+    realtype x563 = SPVAR(SP_V_T_iCAF)*x562;
+    realtype x564 = x290*x563;
+    realtype x565 = SPVAR(SP_V_T_iCAF)*PARAM(P_k_iCAF_to_myCAF);
+    realtype x566 = x536*x565;
+    realtype x567 = x515*x559;
+    realtype x568 = SPVAR(SP_V_T_myCAF)*x513;
+    realtype x569 = x567*x568;
+    realtype x570 = x524*x569;
+    realtype x571 = PARAM(P_k_myCAF_to_iCAF)*x515*x517;
+    realtype x572 = x568*x571;
+    realtype x573 = x524*x572;
+    realtype x574 = x561 + x564 - x566 + x570 - x573;
+    realtype x575 = -SPVAR(SP_V_T_iCAF)*x558 + x511 - x525 + x528 + x574;
+    realtype x576 = SPVAR(SP_V_T_myCAF)*x558;
+    realtype x577 = std::pow(SPVAR(SP_V_T_myCAF), 2);
+    realtype x578 = 1.0 - PARAM(P_f_iCAF_of_non_apCAF);
+    realtype x579 = PARAM(P_cell) + x552*x578;
+    realtype x580 = std::pow(x579, -2);
+    realtype x581 = SPVAR(SP_V_T_apCAF)*x558;
+    realtype x582 = std::pow(SPVAR(SP_V_T_apCAF), 2);
+    realtype x583 = PARAM(P_cell) + PARAM(P_f_apCAF_of_total)*x551;
+    realtype x584 = std::pow(x583, -2);
+    realtype x585 = PARAM(P_TGFb_50_col_sec) + x144;
+    realtype x586 = 1.0/x585;
+    realtype x587 = 1.0 - PARAM(P_f_col_basal);
+    realtype x588 = x586*x587;
+    realtype x589 = PARAM(P_f_col_basal) + x144*x588;
+    realtype x590 = 1.0 - x151;
+    realtype x591 = std::pow(x590, 1.0);
+    realtype x592 = PARAM(P_k_col_myCAF_sec)*x589*x591;
+    realtype x593 = 2.0*x1;
+    realtype x594 = SPVAR(SP_V_T_myCAF)*x592*x593;
+    realtype x595 = PARAM(P_phi_cross_50) + x151;
+    realtype x596 = 1.0/x595;
+    realtype x597 = PARAM(P_k_MMP_M2)*PARAM(P_phi_cross_50);
+    realtype x598 = SPVAR(SP_V_T_Mac_M2)*x596*x597;
+    realtype x599 = SPVAR(SP_V_T_Mac_M2)/std::pow(x595, 2);
+    realtype x600 = x597*x599;
+    realtype x601 = x587/std::pow(x585, 2);
+    realtype x602 = std::pow(x590, 2.0);
+    realtype x603 = PARAM(P_k_col_myCAF_sec)*x602;
+    realtype x604 = SPVAR(SP_V_T_myCAF)*x603;
+    realtype x605 = -SPVAR(SP_V_T_collagen)*(x203*x600 - x598*x76) + x594*x76 + x604*(x149*x601 - x290*x588);
+    realtype x606 = PARAM(P_k_NK_rec)*x15;
+    realtype x607 = x22*x606;
+    realtype x608 = x606*x7;
+    realtype x609 = PARAM(P_k_CXCR3_NK_rec)*x36;
+    realtype x610 = x22*x609;
+    realtype x611 = x26*x609;
+    realtype x612 = PARAM(P_k_CXCR3_NK_rec)*x26;
+    realtype x613 = x612*x85;
+    realtype x614 = x103*x608 + x105*x609 + x607*x71 + x610*x93 - x611*x95 + x613*x95;
+    realtype x615 = SPVAR(SP_V_T_NK)*PARAM(P_k_XCL1_NK);
+    realtype x616 = x241*x615 + x262*x615;
+    realtype x617 = SPVAR(SP_V_T_C1) + SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_mcDC1);
+    realtype x618 = PARAM(P_IFNg_50_CXCL9) + x471;
+    realtype x619 = 1.0/x618;
+    realtype x620 = PARAM(P_k_CXCL9_sec)*x619;
+    realtype x621 = x617*x620;
+    realtype x622 = PARAM(P_k_CXCL9_sec)*x617/std::pow(x618, 2);
+    realtype x623 = std::pow(SPVAR(SP_V_T_IFNg), 2);
+    realtype x624 = x102*x623;
+    realtype x625 = -x474*x621 + x622*x624;
+    realtype x626 = SPVAR(SP_V_T_P0)*PARAM(P_k_P0_up);
+    realtype x627 = PARAM(P_V_e)*PARAM(P_cell);
+    realtype x628 = x627*x76;
+    realtype x629 = -x626*x628;
+    realtype x630 = SPVAR(SP_V_T_P1)*PARAM(P_k_P1_up);
+    realtype x631 = -x628*x630;
+    realtype x632 = 2.0*PARAM(P_kon_PD1_aPD1);
+    realtype x633 = x114*x632;
+    realtype x634 = x633*x76;
+    realtype x635 = SPVAR(SP_syn_CD8_C1_PD1)*x634;
+    realtype x636 = 2.0*PARAM(P_kon_PDL1_aPDL1);
+    realtype x637 = x123*x636;
+    realtype x638 = x637*x76;
+    realtype x639 = SPVAR(SP_syn_CD8_C1_PDL1)*x638;
+    realtype x640 = SPVAR(SP_syn_CD8_C1_PDL1)*x174;
+    realtype x641 = SPVAR(SP_syn_CD8_C1_PDL1_CD80)*x174;
+    realtype x642 = SPVAR(SP_syn_CD8_C1_PDL1_aPDL1)*x174;
+    realtype x643 = 2.0*x174;
+    realtype x644 = PARAM(P_A_cell)/PARAM(P_r_PDL1_IFNg);
+    realtype x645 = x644/PARAM(P_C1_PDL1_base);
+    realtype x646 = -x645*(SPVAR(SP_syn_CD8_C1_PDL1_CD80_CD28)*x174 + SPVAR(SP_syn_CD8_C1_PDL1_CD80_CTLA4)*x174 + SPVAR(SP_syn_CD8_C1_PDL1_aPDL1_PDL1)*x643 + x175 + x640 + x641 + x642) + 1.0;
+    realtype x647 = PARAM(P_k_out_PDL1)*x646;
+    realtype x648 = PARAM(P_IFNg_50_ind) + x471;
+    realtype x649 = 1.0/x648;
+    realtype x650 = x474*x649;
+    realtype x651 = std::pow(x648, -2);
+    realtype x652 = x624*x651;
+    realtype x653 = x639 - x647*x650 + x647*x652;
+    realtype x654 = SPVAR(SP_syn_CD8_C1_PDL2)*x174;
+    realtype x655 = x645/PARAM(P_r_PDL2C1);
+    realtype x656 = -x655*(x176 + x654) + 1.0;
+    realtype x657 = PARAM(P_r_PDL2C1)*x656;
+    realtype x658 = PARAM(P_k_out_PDL1)*x657;
+    realtype x659 = -x650*x658 + x652*x658;
+    realtype x660 = -x635;
+    realtype x661 = -x639;
+    realtype x662 = SPVAR(SP_syn_CD8_C1_TPDL1)*x638;
+    realtype x663 = -x662;
+    realtype x664 = 4.0*PARAM(P_kon_CTLA4_aCTLA4);
+    realtype x665 = SPVAR(SP_syn_CD8_C1_CTLA4)*x132*x664;
+    realtype x666 = x665*x76;
+    realtype x667 = -x666;
+    realtype x668 = 1.0/PARAM(P_syn_CD8_APC);
+    realtype x669 = SPVAR(SP_syn_CD8_APC_PDL1)*x668;
+    realtype x670 = SPVAR(SP_syn_CD8_APC_PDL1_CD80)*x668;
+    realtype x671 = SPVAR(SP_syn_CD8_APC_PDL1_CD80_CD28)*x668;
+    realtype x672 = SPVAR(SP_syn_CD8_APC_PDL1_aPDL1)*x668;
+    realtype x673 = 2.0*x668;
+    realtype x674 = x644/PARAM(P_APC_PDL1_base);
+    realtype x675 = -x674*(SPVAR(SP_syn_CD8_APC_PD1_PDL1)*x668 + SPVAR(SP_syn_CD8_APC_PDL1_CD80_CTLA4)*x668 + SPVAR(SP_syn_CD8_APC_PDL1_aPDL1_PDL1)*x673 + x669 + x670 + x671 + x672) + 1.0;
+    realtype x676 = PARAM(P_k_out_PDL1)*x675;
+    realtype x677 = -x650*x676 + x652*x676;
+    realtype x678 = SPVAR(SP_syn_CD8_APC_PDL2)*x668;
+    realtype x679 = 1.0 - x674*(SPVAR(SP_syn_CD8_APC_PD1_PDL2)*x668 + x678)/PARAM(P_r_PDL2APC);
+    realtype x680 = PARAM(P_r_PDL2APC)*x679;
+    realtype x681 = PARAM(P_k_out_PDL1)*x680;
+    realtype x682 = -x650*x681 + x652*x681;
+    realtype x683 = SPVAR(SP_syn_M_C_PD1)*x634;
+    realtype x684 = SPVAR(SP_syn_M_C_PDL1)*x638;
+    realtype x685 = SPVAR(SP_syn_M_C_PDL1)*x217;
+    realtype x686 = SPVAR(SP_syn_M_C_PDL1_aPDL1)*x217;
+    realtype x687 = -x217*x645*(SPVAR(SP_syn_M_C_PDL1_CD80)*x217 + 2.0*SPVAR(SP_syn_M_C_PDL1_aPDL1_PDL1)*x217 + x218 + x685 + x686) + 1.0;
+    realtype x688 = PARAM(P_k_out_PDL1)*x687;
+    realtype x689 = -x650*x688 + x652*x688 + x684;
+    realtype x690 = SPVAR(SP_syn_M_C_PDL2)*x217;
+    realtype x691 = -x217*x655*(x219 + x690) + 1.0;
+    realtype x692 = PARAM(P_r_PDL2C1)*x691;
+    realtype x693 = PARAM(P_k_out_PDL1)*x692;
+    realtype x694 = -x650*x693 + x652*x693;
+    realtype x695 = -x683;
     realtype x696 = -x684;
-    realtype x697 = -x685;
-    realtype x698 = PARAM(P_vol_Tcell)*x2;
-    realtype x699 = x698*x74;
-    realtype x700 = x698*x73 + x699*x78;
-    realtype x701 = -x700;
-    realtype x702 = x698*x81;
-    realtype x703 = PARAM(P_n_vasc)*x88;
-    realtype x704 = x699*x92;
-    realtype x705 = PARAM(P_n_vasc)*x23;
-    realtype x706 = x698*x705;
-    realtype x707 = x706*x97;
-    realtype x708 = x101*x698;
-    realtype x709 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_Tcell)*x2*x21*x74 - x100*x708;
-    realtype x710 = x104*x709;
-    realtype x711 = -PARAM(P_n_vasc)*x702 + x106*x709 + x698*x703 + x702 + x704*x90 - x706*x94 + x707*x96 + x710*x89;
-    realtype x712 = -x711;
-    realtype x713 = -x111*x698;
-    realtype x714 = x115*x699;
-    realtype x715 = -x713 - x714;
-    realtype x716 = -x120*x698;
-    realtype x717 = x124*x699;
-    realtype x718 = -x716 - x717;
-    realtype x719 = -x129*x698;
-    realtype x720 = x133*x699;
-    realtype x721 = -x719 - x720;
-    realtype x722 = x137*x698;
-    realtype x723 = x138*x709;
-    realtype x724 = x139*x704;
-    realtype x725 = x141*x706;
-    realtype x726 = x142*x707;
-    realtype x727 = x140*x710;
-    realtype x728 = x722 + x723 + x724 - x725 + x726 + x727;
-    realtype x729 = -x728;
-    realtype x730 = x148*x708;
-    realtype x731 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x146*x2*x74 - x147*x730;
-    realtype x732 = SPVAR(SP_V_T_NO)*PARAM(P_vol_Tcell)*x164*x2*x74 - x189*x708;
-    realtype x733 = x190*x195;
-    realtype x734 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_Tcell)*x160*x2*x74 - x198*x708;
-    realtype x735 = x1*x208;
-    realtype x736 = x213*x708;
-    realtype x737 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x2*x240*x74 - x241*x730);
-    realtype x738 = x190*x254;
-    realtype x739 = x261*x708;
-    realtype x740 = x252*(-x237*x259*x698 + x260*x739);
-    realtype x741 = x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Tcell)*x2*x211*x74 - x212*x736) + x251*x737 + x251*x740 + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Tcell)*x2*x247*x74 - x255*x736) + x258*x734 + x732*x738;
-    realtype x742 = x187*x731 + x201*x734 - x203*x699 + x708*x735 + x732*x733 + x741;
-    realtype x743 = x266*x698;
-    realtype x744 = x274*x743;
-    realtype x745 = SPVAR(SP_V_T_CD8)*x698;
-    realtype x746 = x284*x745;
-    realtype x747 = x282*x746;
-    realtype x748 = x276*x736;
-    realtype x749 = x288*x746;
-    realtype x750 = x744 + x747 - x748 - x749;
-    realtype x751 = x290*x698;
-    realtype x752 = x294*x751;
-    realtype x753 = x297*x730;
-    realtype x754 = -x752 + x753;
-    realtype x755 = -SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x300*x301*x305*x308*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_Tcell)*x0*x2*x303*x74 - x311*x708) + x742;
-    realtype x756 = -x755;
-    realtype x757 = SPVAR(SP_V_T_VEGF)*x74;
-    realtype x758 = x317*x757;
-    realtype x759 = x320*x708 - x698*x758;
-    realtype x760 = x323*x698;
-    realtype x761 = x332*x698;
-    realtype x762 = x331*x761;
-    realtype x763 = x339*x761;
-    realtype x764 = x349*x708;
-    realtype x765 = x355*x699;
-    realtype x766 = x359*x708;
-    realtype x767 = x762 + x763 + x764 - x765 - x766;
-    realtype x768 = x700 + x767;
-    realtype x769 = x324*x760 + x768;
-    realtype x770 = x711 + x750;
-    realtype x771 = x364*x698 + x770;
-    realtype x772 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_Tcell)*x2*x376*x74 - x377*x739;
-    realtype x773 = x386*x772;
-    realtype x774 = x390*x731;
-    realtype x775 = x392*x699;
-    realtype x776 = x1*x395;
-    realtype x777 = x708*x776;
-    realtype x778 = x741 + x774 - x775 + x777;
-    realtype x779 = x374*(-x388*(-x385*x778 + x398*x778) - x773);
-    realtype x780 = x371*x779;
-    realtype x781 = SPVAR(SP_V_T_XCL1)*x74;
-    realtype x782 = x407*x781;
-    realtype x783 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x2*x368*x74 - x413*x730);
-    realtype x784 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Tcell)*x2*x373*x74 - x417*x736);
-    realtype x785 = x370*x783 + x371*x784;
-    realtype x786 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Tcell)*x0*x152*x2*x401*x411*x412*x8 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Tcell)*x2*x403*x411 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(x410*x708 - x698*x782) + x785;
-    realtype x787 = -x780 - x786;
-    realtype x788 = x422*x779;
-    realtype x789 = x421*x783 + x422*x784;
-    realtype x790 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Tcell)*x0*x152*x2*x401*x412*x8 - PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Tcell)*x2*x403 + x789;
-    realtype x791 = -x788 - x790;
-    realtype x792 = x427*x699;
-    realtype x793 = SPVAR(SP_V_T_mcDC1)*x792;
-    realtype x794 = x785 - x793;
-    realtype x795 = x780 + x794;
-    realtype x796 = SPVAR(SP_V_T_mcDC2)*x792;
-    realtype x797 = x789 - x796;
-    realtype x798 = x788 + x797;
-    realtype x799 = PARAM(P_P0_C1)*x774 - PARAM(P_P0_C1)*x775 + PARAM(P_P0_C1)*x777;
-    realtype x800 = PARAM(P_n_CD4_clones)*x799;
-    realtype x801 = PARAM(P_P1_C1)*x774 - PARAM(P_P1_C1)*x775 + PARAM(P_P1_C1)*x777;
-    realtype x802 = PARAM(P_n_CD8_clones)*x801;
-    realtype x803 = x439*x698;
-    realtype x804 = x752 - x753;
-    realtype x805 = x728 - x762 - x763 - x764 + x765 + x766 + x804;
-    realtype x806 = x443*x803 + x805;
-    realtype x807 = x446*x737 + x446*x740;
-    realtype x808 = PARAM(P_vol_Tcell)*x450 + x448*x698;
-    realtype x809 = x463*x698;
-    realtype x810 = x466*x708;
-    realtype x811 = x462*x699 + x469*(-x454*x809 + x465*x810);
-    realtype x812 = SPVAR(SP_V_T_IFNg)*x74;
-    realtype x813 = x698*x812;
-    realtype x814 = x477*(-x474*x813 - x476*x772);
-    realtype x815 = x486*(x327*x730 - x336*x751 - x480*x743 - x482*x809 + x483*x736 + x484*x810);
-    realtype x816 = x471*x699 + x814 - x815;
-    realtype x817 = -x814 + x815;
-    realtype x818 = -x497*x809 + x498*x810;
-    realtype x819 = x511*x818;
-    realtype x820 = x524*(-x521*x699 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x2*x501*x74 - x522*x730));
-    realtype x821 = x520*x820;
-    realtype x822 = x528*x820;
-    realtype x823 = x536*x730;
-    realtype x824 = x533*x751 - x535*x823;
-    realtype x825 = x494*x698 + x513*x698 - x819 + x821 - x822 + x824;
-    realtype x826 = x547*x698;
-    realtype x827 = x549*x826;
-    realtype x828 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_Tcell)*x2*x542*x544*x8 - x827);
-    realtype x829 = PARAM(P_K_stiff_niche)*x827 - x546*x826;
-    realtype x830 = x561*x818 + x564*x751 - x566*x823 + x570*x820 - x573*x820;
-    realtype x831 = -SPVAR(SP_V_T_iCAF)*x828 + x541*x556*x829 + x819 - x821 + x822 + x830;
-    realtype x832 = -SPVAR(SP_V_T_myCAF)*x828 + PARAM(P_k_myCAF_prolif)*x541*x578*x579*x581*x829 - x824 - x830;
-    realtype x833 = -SPVAR(SP_V_T_apCAF)*x828 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x583*x585*x829;
-    realtype x834 = x1*x601;
-    realtype x835 = -SPVAR(SP_V_T_collagen)*(-x599*x699 + x708*x834) + x595*x699 + x605*(-x589*x751 + x602*x730);
-    realtype x836 = x608*x698 + x609*x709 + x610*x710 + x611*x704 - x612*x706 + x614*x706;
-    realtype x837 = x616*x737 + x616*x740;
-    realtype x838 = x624*x708;
-    realtype x839 = -x622*x813 + x623*x838;
-    realtype x840 = x628*x699;
-    realtype x841 = -x627*x840;
-    realtype x842 = -x631*x840;
-    realtype x843 = x634*x699;
-    realtype x844 = SPVAR(SP_syn_CD8_C1_PD1)*x843;
-    realtype x845 = x638*x699;
-    realtype x846 = SPVAR(SP_syn_CD8_C1_PDL1)*x845;
-    realtype x847 = x650*x813;
-    realtype x848 = x652*x838;
-    realtype x849 = -x648*x847 + x648*x848 + x846;
-    realtype x850 = -x659*x847 + x659*x848;
-    realtype x851 = -x844;
-    realtype x852 = -x846;
-    realtype x853 = SPVAR(SP_syn_CD8_C1_TPDL1)*x845;
-    realtype x854 = -x853;
-    realtype x855 = x666*x699;
-    realtype x856 = -x855;
-    realtype x857 = -x677*x847 + x677*x848;
-    realtype x858 = -x682*x847 + x682*x848;
-    realtype x859 = SPVAR(SP_syn_M_C_PD1)*x843;
-    realtype x860 = SPVAR(SP_syn_M_C_PDL1)*x845;
-    realtype x861 = -x689*x847 + x689*x848 + x860;
-    realtype x862 = -x694*x847 + x694*x848;
+    realtype x697 = PARAM(P_vol_Tcell)*x2;
+    realtype x698 = x697*x74;
+    realtype x699 = x697*x73 + x698*x78;
+    realtype x700 = -x699;
+    realtype x701 = x697*x81;
+    realtype x702 = PARAM(P_n_vasc)*x88;
+    realtype x703 = x698*x92;
+    realtype x704 = PARAM(P_n_vasc)*x23;
+    realtype x705 = x697*x704;
+    realtype x706 = x705*x97;
+    realtype x707 = x101*x697;
+    realtype x708 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_Tcell)*x2*x21*x74 - x100*x707;
+    realtype x709 = x104*x708;
+    realtype x710 = -PARAM(P_n_vasc)*x701 + x106*x708 + x697*x702 + x701 + x703*x90 - x705*x94 + x706*x96 + x709*x89;
+    realtype x711 = -x710;
+    realtype x712 = -x111*x697;
+    realtype x713 = x115*x698;
+    realtype x714 = -x712 - x713;
+    realtype x715 = -x120*x697;
+    realtype x716 = x124*x698;
+    realtype x717 = -x715 - x716;
+    realtype x718 = -x129*x697;
+    realtype x719 = x133*x698;
+    realtype x720 = -x718 - x719;
+    realtype x721 = x137*x697;
+    realtype x722 = x138*x708;
+    realtype x723 = x139*x703;
+    realtype x724 = x141*x705;
+    realtype x725 = x142*x706;
+    realtype x726 = x140*x709;
+    realtype x727 = x721 + x722 + x723 - x724 + x725 + x726;
+    realtype x728 = -x727;
+    realtype x729 = x148*x707;
+    realtype x730 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x146*x2*x74 - x147*x729;
+    realtype x731 = SPVAR(SP_V_T_NO)*PARAM(P_vol_Tcell)*x164*x2*x74 - x189*x707;
+    realtype x732 = x190*x194;
+    realtype x733 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_Tcell)*x160*x2*x74 - x197*x707;
+    realtype x734 = x1*x207;
+    realtype x735 = x212*x707;
+    realtype x736 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x2*x239*x74 - x240*x729);
+    realtype x737 = x190*x253;
+    realtype x738 = x260*x707;
+    realtype x739 = x251*(-x236*x258*x697 + x259*x738);
+    realtype x740 = x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Tcell)*x2*x210*x74 - x211*x735) + x250*x736 + x250*x739 + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Tcell)*x2*x246*x74 - x254*x735) + x257*x733 + x731*x737;
+    realtype x741 = x187*x730 + x200*x733 - x202*x698 + x707*x734 + x731*x732 + x740;
+    realtype x742 = x265*x697;
+    realtype x743 = x273*x742;
+    realtype x744 = SPVAR(SP_V_T_CD8)*x697;
+    realtype x745 = x283*x744;
+    realtype x746 = x281*x745;
+    realtype x747 = x275*x735;
+    realtype x748 = x287*x745;
+    realtype x749 = x743 + x746 - x747 - x748;
+    realtype x750 = x289*x697;
+    realtype x751 = x293*x750;
+    realtype x752 = x296*x729;
+    realtype x753 = -x751 + x752;
+    realtype x754 = -SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x299*x300*x304*x307*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_Tcell)*x0*x2*x302*x74 - x310*x707) + x741;
+    realtype x755 = -x754;
+    realtype x756 = SPVAR(SP_V_T_VEGF)*x74;
+    realtype x757 = x316*x756;
+    realtype x758 = x319*x707 - x697*x757;
+    realtype x759 = x322*x697;
+    realtype x760 = x331*x697;
+    realtype x761 = x330*x760;
+    realtype x762 = x338*x760;
+    realtype x763 = x348*x707;
+    realtype x764 = x354*x698;
+    realtype x765 = x358*x707;
+    realtype x766 = x761 + x762 + x763 - x764 - x765;
+    realtype x767 = x699 + x766;
+    realtype x768 = x323*x759 + x767;
+    realtype x769 = x710 + x749;
+    realtype x770 = x363*x697 + x769;
+    realtype x771 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_Tcell)*x2*x375*x74 - x376*x738;
+    realtype x772 = x385*x771;
+    realtype x773 = x389*x730;
+    realtype x774 = x391*x698;
+    realtype x775 = x1*x394;
+    realtype x776 = x707*x775;
+    realtype x777 = x740 + x773 - x774 + x776;
+    realtype x778 = x373*(-x387*(-x384*x777 + x397*x777) - x772);
+    realtype x779 = x370*x778;
+    realtype x780 = SPVAR(SP_V_T_XCL1)*x74;
+    realtype x781 = x406*x780;
+    realtype x782 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x2*x367*x74 - x412*x729);
+    realtype x783 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Tcell)*x2*x372*x74 - x416*x735);
+    realtype x784 = x369*x782 + x370*x783;
+    realtype x785 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Tcell)*x0*x152*x2*x400*x410*x411*x8 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Tcell)*x2*x402*x410 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(x409*x707 - x697*x781) + x784;
+    realtype x786 = -x779 - x785;
+    realtype x787 = x421*x778;
+    realtype x788 = x420*x782 + x421*x783;
+    realtype x789 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Tcell)*x0*x152*x2*x400*x411*x8 - PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Tcell)*x2*x402 + x788;
+    realtype x790 = -x787 - x789;
+    realtype x791 = x426*x698;
+    realtype x792 = SPVAR(SP_V_T_mcDC1)*x791;
+    realtype x793 = x784 - x792;
+    realtype x794 = x779 + x793;
+    realtype x795 = SPVAR(SP_V_T_mcDC2)*x791;
+    realtype x796 = x788 - x795;
+    realtype x797 = x787 + x796;
+    realtype x798 = PARAM(P_P0_C1)*x773 - PARAM(P_P0_C1)*x774 + PARAM(P_P0_C1)*x776;
+    realtype x799 = PARAM(P_n_CD4_clones)*x798;
+    realtype x800 = PARAM(P_P1_C1)*x773 - PARAM(P_P1_C1)*x774 + PARAM(P_P1_C1)*x776;
+    realtype x801 = PARAM(P_n_CD8_clones)*x800;
+    realtype x802 = x438*x697;
+    realtype x803 = x751 - x752;
+    realtype x804 = x727 - x761 - x762 - x763 + x764 + x765 + x803;
+    realtype x805 = x442*x802 + x804;
+    realtype x806 = x445*x736 + x445*x739;
+    realtype x807 = PARAM(P_vol_Tcell)*x449 + x447*x697;
+    realtype x808 = x462*x697;
+    realtype x809 = x465*x707;
+    realtype x810 = x461*x698 + x468*(-x453*x808 + x464*x809);
+    realtype x811 = SPVAR(SP_V_T_IFNg)*x74;
+    realtype x812 = x697*x811;
+    realtype x813 = x476*(-x473*x812 - x475*x771);
+    realtype x814 = x485*(x326*x729 - x335*x750 - x479*x742 - x481*x808 + x482*x735 + x483*x809);
+    realtype x815 = x470*x698 + x813 - x814;
+    realtype x816 = -x813 + x814;
+    realtype x817 = -x496*x808 + x497*x809;
+    realtype x818 = x510*x817;
+    realtype x819 = x523*(-x520*x698 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Tcell)*x2*x500*x74 - x521*x729));
+    realtype x820 = x519*x819;
+    realtype x821 = x527*x819;
+    realtype x822 = x535*x729;
+    realtype x823 = x532*x750 - x534*x822;
+    realtype x824 = x493*x697 + x512*x697 - x818 + x820 - x821 + x823;
+    realtype x825 = x546*x697;
+    realtype x826 = x548*x825;
+    realtype x827 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_Tcell)*x2*x541*x543*x8 - x826);
+    realtype x828 = PARAM(P_K_stiff_niche)*x826 - x545*x825;
+    realtype x829 = x560*x817 + x563*x750 - x565*x822 + x569*x819 - x572*x819;
+    realtype x830 = -SPVAR(SP_V_T_iCAF)*x827 + x540*x555*x828 + x818 - x820 + x821 + x829;
+    realtype x831 = -SPVAR(SP_V_T_myCAF)*x827 + PARAM(P_k_myCAF_prolif)*x540*x577*x578*x580*x828 - x823 - x829;
+    realtype x832 = -SPVAR(SP_V_T_apCAF)*x827 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x582*x584*x828;
+    realtype x833 = x1*x600;
+    realtype x834 = -SPVAR(SP_V_T_collagen)*(-x598*x698 + x707*x833) + x594*x698 + x604*(-x588*x750 + x601*x729);
+    realtype x835 = x607*x697 + x608*x708 + x609*x709 + x610*x703 - x611*x705 + x613*x705;
+    realtype x836 = x615*x736 + x615*x739;
+    realtype x837 = x623*x707;
+    realtype x838 = -x621*x812 + x622*x837;
+    realtype x839 = x627*x698;
+    realtype x840 = -x626*x839;
+    realtype x841 = -x630*x839;
+    realtype x842 = x633*x698;
+    realtype x843 = SPVAR(SP_syn_CD8_C1_PD1)*x842;
+    realtype x844 = x637*x698;
+    realtype x845 = SPVAR(SP_syn_CD8_C1_PDL1)*x844;
+    realtype x846 = x649*x812;
+    realtype x847 = x651*x837;
+    realtype x848 = -x647*x846 + x647*x847 + x845;
+    realtype x849 = -x658*x846 + x658*x847;
+    realtype x850 = -x843;
+    realtype x851 = -x845;
+    realtype x852 = SPVAR(SP_syn_CD8_C1_TPDL1)*x844;
+    realtype x853 = -x852;
+    realtype x854 = x665*x698;
+    realtype x855 = -x854;
+    realtype x856 = -x676*x846 + x676*x847;
+    realtype x857 = -x681*x846 + x681*x847;
+    realtype x858 = SPVAR(SP_syn_M_C_PD1)*x842;
+    realtype x859 = SPVAR(SP_syn_M_C_PDL1)*x844;
+    realtype x860 = -x688*x846 + x688*x847 + x859;
+    realtype x861 = -x693*x846 + x693*x847;
+    realtype x862 = -x858;
     realtype x863 = -x859;
-    realtype x864 = -x860;
-    realtype x865 = -x744 - x747 + x748 + x749;
-    realtype x866 = SPVAR(SP_V_C_Treg)*x16;
-    realtype x867 = std::pow(SPVAR(SP_V_T_C1), 1.0);
-    realtype x868 = 2.0*x14*x867;
-    realtype x869 = 2.0/std::pow(x13, 2);
-    realtype x870 = std::pow(SPVAR(SP_V_T_C1), 3.0)*x869;
-    realtype x871 = x79 + x866*x868 - x866*x870;
-    realtype x872 = x35*x86;
-    realtype x873 = x32*x868;
-    realtype x874 = x32*x870;
-    realtype x875 = x107 + x872*x873 - x872*x874;
-    realtype x876 = x136*x16;
-    realtype x877 = x143 + x868*x876 - x870*x876;
-    realtype x878 = x379/std::pow(x216, 2);
-    realtype x879 = x249/std::pow(x244, 2);
-    realtype x880 = PARAM(P_k_C1_death) - x166*x243*x253*x879 - x215*x232*x878 + x381 + x382;
-    realtype x881 = x166*x195 + x265 + x880;
-    realtype x882 = SPVAR(SP_V_T_CD8)*x182;
-    realtype x883 = PARAM(P_K_C_exh) + x299;
-    realtype x884 = 1.0/x883;
-    realtype x885 = PARAM(P_k_CD8_basal_exh)*x884;
-    realtype x886 = SPVAR(SP_V_T_C1)/std::pow(x883, 2);
-    realtype x887 = SPVAR(SP_V_T_CD8) + x299;
-    realtype x888 = 1.0/x887;
-    realtype x889 = PARAM(P_k_C_CD8_exh)*x181*x888;
-    realtype x890 = SPVAR(SP_V_T_CD8)*x889;
-    realtype x891 = x557*x867*x869;
-    realtype x892 = SPVAR(SP_V_T_C1)*SPVAR(SP_V_T_CD8)*PARAM(P_k_C_CD8_exh);
-    realtype x893 = x181*x892/std::pow(x887, 2);
-    realtype x894 = SPVAR(SP_V_T_CD8)*x891 + PARAM(P_k_CD8_basal_exh)*x882*x886 + x366 - x882*x885 - x890 + x893;
-    realtype x895 = PARAM(P_k_Th_basal_exh)*x884;
-    realtype x896 = SPVAR(SP_V_T_Th)*PARAM(P_k_Th_basal_exh)*x886 + SPVAR(SP_V_T_Th)*x891 - SPVAR(SP_V_T_Th)*x895 + x435;
-    realtype x897 = std::fmax(0.0, SPVAR(SP_V_T_C1));
-    realtype x898 = PARAM(P_k_vas_decay)*std::pow(x168, 0.66666666666666663);
-    realtype x899 = 1.0 - PARAM(P_f_nTreg);
-    realtype x900 = x195 + x397 + x880;
-    realtype x901 = x374*(-x387 - x388*(-x385*x900 + x398*x900));
-    realtype x902 = x371*x901;
-    realtype x903 = x422*x901;
-    realtype x904 = PARAM(P_f_stroma_max) + x551;
-    realtype x905 = x541*x904;
-    realtype x906 = 1.0 - x545;
-    realtype x907 = x891*x906;
-    realtype x908 = x579*x581;
-    realtype x909 = PARAM(P_k_myCAF_prolif)*x578*x908;
-    realtype x910 = PARAM(P_f_apCAF_of_total)*x585;
-    realtype x911 = PARAM(P_k_apCAF_prolif)*x583*x910;
-    realtype x912 = PARAM(P_k_NK_rec)*x35;
-    realtype x913 = PARAM(P_k_CXCR3_NK_rec)*x27;
-    realtype x914 = x472*x621;
-    realtype x915 = 1.0/SPVAR(SP_V_T_K);
-    realtype x916 = PARAM(P_n_vasc)*x915;
-    realtype x917 = SPVAR(SP_V_C_CD8)*x916;
-    realtype x918 = x27*x84;
-    realtype x919 = x85*x916;
-    realtype x920 = PARAM(P_k_CXCR3_rec)*x917*x918 - x34*x917 - x38*x917 + x872*x919;
-    realtype x921 = SPVAR(SP_V_C_Th)*x916;
-    realtype x922 = PARAM(P_k_CXCR3_Th_rec)*x918*x921 - x55*x921;
-    realtype x923 = x300*x304;
-    realtype x924 = PARAM(P_p_T_kill_per_contact)*PARAM(P_v_T_search_volume)*x157*x168*x184*x193/std::pow(x171, 2);
-    realtype x925 = x167*x924;
-    realtype x926 = -x169*x925;
-    realtype x927 = x209*x269;
-    realtype x928 = x272*x927;
-    realtype x929 = SPVAR(SP_V_T_Treg)*PARAM(P_k_Treg_CD8_exh)*x927;
-    realtype x930 = SPVAR(SP_V_T_CD8)*x929/std::pow(x270, 2);
-    realtype x931 = x865 - x930;
-    realtype x932 = 1.0/x322;
-    realtype x933 = SPVAR(SP_V_T_C1)*x924;
-    realtype x934 = -x169*x933 + x778;
-    realtype x935 = x374*(-x388*(-x385*x934 + x398*x934) - x773);
-    realtype x936 = x371*x935;
-    realtype x937 = x422*x935;
-    realtype x938 = PARAM(P_P0_C1)*x933;
-    realtype x939 = PARAM(P_P1_C1)*x933;
-    realtype x940 = -SPVAR(SP_V_C_Treg)*x11 + x77*x9;
-    realtype x941 = 2*x882;
-    realtype x942 = x167*x194;
-    realtype x943 = -x925 + x941*x942;
-    realtype x944 = SPVAR(SP_V_T_C1)*x885;
-    realtype x945 = x182*x944;
-    realtype x946 = SPVAR(SP_V_T_C1)*x889;
-    realtype x947 = x271*x929;
-    realtype x948 = 1.0/x362;
-    realtype x949 = SPVAR(SP_V_T_C1)*x194;
-    realtype x950 = x941*x949;
-    realtype x951 = x778 - x933 + x950;
-    realtype x952 = x374*(-x388*(-x385*x951 + x398*x951) - x773);
-    realtype x953 = x371*x952;
-    realtype x954 = x422*x952;
-    realtype x955 = x369*x415;
-    realtype x956 = PARAM(P_k_APC_mat_cDC1)*x955;
-    realtype x957 = -x627;
-    realtype x958 = -x631;
-    realtype x959 = PARAM(P_k_APC_mat_cDC2)*x955;
-    realtype x960 = PARAM(P_k_APC_mig)*x403;
-    realtype x961 = -x960;
-    realtype x962 = SPVAR(SP_V_T_cDC1) + SPVAR(SP_V_T_cDC2);
-    realtype x963 = x628*x8;
-    realtype x964 = -SPVAR(SP_V_T_Th)*SPVAR(SP_V_T_apCAF)*PARAM(P_k_apCAF_Treg)*x344*x351*x8 + x347*x354*x74;
-    realtype x965 = x113*x8;
-    realtype x966 = PARAM(P_q_T_aPD1)*x965;
-    realtype x967 = PARAM(P_q_LD_aPD1)*x113;
-    realtype x968 = x633*x965;
-    realtype x969 = SPVAR(SP_syn_CD8_C1_PD1)*x968;
-    realtype x970 = SPVAR(SP_syn_M_C_PD1)*x968;
-    realtype x971 = x122*x8;
-    realtype x972 = PARAM(P_q_T_aPDL1)*x971;
-    realtype x973 = PARAM(P_q_LD_aPDL1)*x122;
-    realtype x974 = x637*x971;
-    realtype x975 = SPVAR(SP_syn_CD8_C1_PDL1)*x974;
-    realtype x976 = SPVAR(SP_syn_CD8_C1_TPDL1)*x974;
-    realtype x977 = SPVAR(SP_syn_M_C_PDL1)*x974;
-    realtype x978 = x131*x8;
-    realtype x979 = PARAM(P_q_T_aCTLA4)*x978;
-    realtype x980 = PARAM(P_q_LD_aCTLA4)*x131;
-    realtype x981 = x665*x978;
-    realtype x982 = SPVAR(SP_syn_CD8_C1_CTLA4)*x981;
-    realtype x983 = SPVAR(SP_V_T_C1)*x895 + x144*x293 + x558 + x754;
-    realtype x984 = x290*x358 + x341*x353;
-    realtype x985 = 1.0/x441;
-    realtype x986 = x474*x477*x8;
-    realtype x987 = x652*x812;
-    realtype x988 = PARAM(P_k_out_PDL1)*x987;
-    realtype x989 = PARAM(P_r_PDL2C1)*x988;
-    realtype x990 = x147*x290 - x192*x8;
-    realtype x991 = x238*(-x240*x8 + x241*x290);
-    realtype x992 = x251*x991;
-    realtype x993 = x187*x990 + x992;
-    realtype x994 = SPVAR(SP_V_T_Th)*x290;
-    realtype x995 = -SPVAR(SP_V_T_Th)*x293*x8 + x296*x994;
-    realtype x996 = SPVAR(SP_V_T_ArgI)*x74;
-    realtype x997 = SPVAR(SP_V_T_ArgI)*x101*x335;
-    realtype x998 = -SPVAR(SP_V_T_Th)*x357*x996 + x330*x997;
-    realtype x999 = x415*(x290*x413 - x368*x8);
-    realtype x1000 = x390*x990;
-    realtype x1001 = x1000 + x992;
-    realtype x1002 = -x1001*x385 + x1001*x398;
-    realtype x1003 = -SPVAR(SP_V_T_cDC1)*PARAM(P_k_APC_mat_cDC1)*x1002*x369*x374*x388 + x370*x999;
-    realtype x1004 = -SPVAR(SP_V_T_cDC2)*PARAM(P_k_APC_mat_cDC2)*x1002*x369*x374*x388 + x421*x999;
-    realtype x1005 = PARAM(P_P0_C1)*PARAM(P_n_CD4_clones);
-    realtype x1006 = PARAM(P_P1_C1)*PARAM(P_n_CD8_clones);
-    realtype x1007 = x486*(-x290*x327 + x336*x8);
-    realtype x1008 = PARAM(P_n_IL1)*x504*(x290*x522 - x502*x8);
-    realtype x1009 = SPVAR(SP_V_T_qPSC)*x1008;
-    realtype x1010 = x1009*x519;
-    realtype x1011 = x1009*x527;
-    realtype x1012 = x290*x536;
-    realtype x1013 = x1012*x535 - x490*x532;
-    realtype x1014 = SPVAR(SP_V_T_myCAF)*x1008;
-    realtype x1015 = x1012*x566 + x1014*x568 - x1014*x572 - x564*x8;
-    realtype x1016 = SPVAR(SP_V_T_NO)*x188*x74 - x164*x8;
-    realtype x1017 = x1016*x738;
-    realtype x1018 = x1016*x733 + x1017;
-    realtype x1019 = x374*x388;
-    realtype x1020 = x1019*(-x1017*x385 + x1017*x398);
-    realtype x1021 = x1020*x371;
-    realtype x1022 = x1020*x422;
-    realtype x1023 = -x160*x8 + x196*x996;
-    realtype x1024 = x1023*x258;
-    realtype x1025 = x1023*x201 + x1024;
-    realtype x1026 = -SPVAR(SP_V_T_TGFb)*SPVAR(SP_V_T_Th)*PARAM(P_k_Th_to_Treg)*x329*x336*x74 + x338*x997;
-    realtype x1027 = x1019*(-x1024*x385 + x1024*x398);
-    realtype x1028 = x1027*x371;
-    realtype x1029 = x1027*x422;
-    realtype x1030 = x457*x459;
-    realtype x1031 = PARAM(P_vol_Mcell)*x2;
-    realtype x1032 = PARAM(P_vol_Mcell)*x75;
-    realtype x1033 = x1031*x73 + x1032*x78;
-    realtype x1034 = -x1033;
-    realtype x1035 = x1031*x81;
-    realtype x1036 = x1032*x92;
-    realtype x1037 = x1031*x705;
-    realtype x1038 = x1037*x97;
-    realtype x1039 = x101*x1031;
-    realtype x1040 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_Mcell)*x2*x21*x74 - x100*x1039;
-    realtype x1041 = x104*x1040;
-    realtype x1042 = -PARAM(P_n_vasc)*x1035 + x1031*x703 + x1035 + x1036*x90 - x1037*x94 + x1038*x96 + x1040*x106 + x1041*x89;
-    realtype x1043 = -x1042;
-    realtype x1044 = -x1031*x111;
-    realtype x1045 = x1032*x115;
-    realtype x1046 = -x1044 - x1045;
-    realtype x1047 = -x1031*x120;
-    realtype x1048 = x1032*x124;
-    realtype x1049 = -x1047 - x1048;
-    realtype x1050 = -x1031*x129;
-    realtype x1051 = x1032*x133;
-    realtype x1052 = -x1050 - x1051;
-    realtype x1053 = x1031*x137 + x1036*x139 - x1037*x141 + x1038*x142 + x1040*x138 + x1041*x140;
-    realtype x1054 = -x1053;
-    realtype x1055 = SPVAR(SP_V_T_C1)*x380 - x233*x878;
-    realtype x1056 = x1039*x148;
-    realtype x1057 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x146*x2*x74 - x1056*x147;
-    realtype x1058 = SPVAR(SP_V_T_NO)*PARAM(P_vol_Mcell)*x164*x2*x74 - x1039*x189;
-    realtype x1059 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_Mcell)*x160*x2*x74 - x1039*x198;
-    realtype x1060 = x1039*x213;
-    realtype x1061 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x2*x240*x74 - x1056*x241);
-    realtype x1062 = x1039*x261;
-    realtype x1063 = x252*(-x1031*x237*x259 + x1062*x260);
-    realtype x1064 = x1058*x738 + x1059*x258 + x1061*x251 + x1063*x251 + x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Mcell)*x2*x211*x74 - x1060*x212) + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Mcell)*x2*x247*x74 - x1060*x255);
-    realtype x1065 = -x1032*x203 + x1039*x735 + x1057*x187 + x1058*x733 + x1059*x201 + x1064;
-    realtype x1066 = x1031*x266;
-    realtype x1067 = x1066*x274;
-    realtype x1068 = x1060*x276;
-    realtype x1069 = x1031*x285;
-    realtype x1070 = x1069*x282;
-    realtype x1071 = x1069*x288;
-    realtype x1072 = -x1067 + x1068 - x1070 + x1071;
-    realtype x1073 = x293*x994;
-    realtype x1074 = x1031*x1073;
-    realtype x1075 = x1056*x297;
-    realtype x1076 = -x1074 + x1075;
-    realtype x1077 = -SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x300*x301*x305*x308*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_Mcell)*x0*x2*x303*x74 - x1039*x311) + x1065;
-    realtype x1078 = -x1032*x318 + x1039*x320;
-    realtype x1079 = x1031*x332;
-    realtype x1080 = x1079*x331;
-    realtype x1081 = x1079*x339;
-    realtype x1082 = x1039*x349;
-    realtype x1083 = x1032*x355;
-    realtype x1084 = x1039*x359;
-    realtype x1085 = x1031*x325 + x1033 + x1080 + x1081 + x1082 - x1083 - x1084;
-    realtype x1086 = x1031*x364 + x1042 + x1067 - x1068 + x1070 - x1071;
-    realtype x1087 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_Mcell)*x2*x376*x74 - x1062*x377;
-    realtype x1088 = x1087*x386;
-    realtype x1089 = x1057*x390;
-    realtype x1090 = x1032*x392;
-    realtype x1091 = x1039*x776;
-    realtype x1092 = x1064 + x1089 - x1090 + x1091;
-    realtype x1093 = x1055 + x1092;
-    realtype x1094 = x374*(-x1088 - x388*(-x1093*x385 + x1093*x398));
-    realtype x1095 = x1094*x371;
-    realtype x1096 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x2*x368*x74 - x1056*x413);
-    realtype x1097 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Mcell)*x2*x373*x74 - x1060*x417);
-    realtype x1098 = x1096*x370 + x1097*x371;
-    realtype x1099 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Mcell)*x0*x152*x2*x401*x411*x412*x8 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Mcell)*x2*x403*x411 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(-x1032*x408 + x1039*x410) + x1098;
-    realtype x1100 = x1094*x422;
-    realtype x1101 = x1096*x421 + x1097*x422;
-    realtype x1102 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Mcell)*x0*x152*x2*x401*x412*x8 - PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Mcell)*x2*x403 + x1101;
-    realtype x1103 = x1032*x427;
-    realtype x1104 = SPVAR(SP_V_T_mcDC1)*x1103;
-    realtype x1105 = x1098 - x1104;
-    realtype x1106 = SPVAR(SP_V_T_mcDC2)*x1103;
-    realtype x1107 = x1101 - x1106;
-    realtype x1108 = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1089 - PARAM(P_P0_C1)*x1090 + PARAM(P_P0_C1)*x1091);
-    realtype x1109 = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1089 - PARAM(P_P1_C1)*x1090 + PARAM(P_P1_C1)*x1091);
-    realtype x1110 = x1031*x444 + x1053 + x1074 - x1075 - x1080 - x1081 - x1082 + x1083 + x1084;
-    realtype x1111 = x1061*x446 + x1063*x446;
-    realtype x1112 = PARAM(P_vol_Mcell)*x450 + x1031*x448;
-    realtype x1113 = x1031*x463;
-    realtype x1114 = x1039*x466;
-    realtype x1115 = x1032*x462 + x469*(-x1113*x454 + x1114*x465);
-    realtype x1116 = SPVAR(SP_V_T_IFNg)*x1032;
-    realtype x1117 = x477*(-x1087*x476 - x1116*x474);
-    realtype x1118 = x1031*x290;
-    realtype x1119 = x486*(x1056*x327 + x1060*x483 - x1066*x480 - x1113*x482 + x1114*x484 - x1118*x336);
-    realtype x1120 = -x1117 + x1119 + x485*(x144*x336 + x209*x480 + x452*x482);
-    realtype x1121 = PARAM(P_k_Mac_death) + x558;
-    realtype x1122 = -x1113*x497 + x1114*x498;
-    realtype x1123 = x1122*x511;
-    realtype x1124 = x524*(-x1032*x521 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x2*x501*x74 - x1056*x522));
-    realtype x1125 = x1124*x520;
-    realtype x1126 = x1124*x528;
-    realtype x1127 = x1056*x536;
-    realtype x1128 = x1118*x533 - x1127*x535;
-    realtype x1129 = x1031*x494 + x1031*x513 - x1123 + x1125 - x1126 + x1128;
-    realtype x1130 = x1031*x547;
-    realtype x1131 = x1130*x549;
-    realtype x1132 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_Mcell)*x2*x542*x544*x8 - x1131);
-    realtype x1133 = PARAM(P_K_stiff_niche)*x1131 - x1130*x546;
-    realtype x1134 = x1118*x564 + x1122*x561 + x1124*x570 - x1124*x573 - x1127*x566;
-    realtype x1135 = -SPVAR(SP_V_T_iCAF)*x1132 + x1123 - x1125 + x1126 + x1133*x541*x556 + x1134;
-    realtype x1136 = -SPVAR(SP_V_T_myCAF)*x1132 + PARAM(P_k_myCAF_prolif)*x1133*x541*x578*x579*x581 - x1128 - x1134;
-    realtype x1137 = -SPVAR(SP_V_T_apCAF)*x1132 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1133*x583*x585;
-    realtype x1138 = -x1032*x599 + x1039*x834;
-    realtype x1139 = x1032*x595 + x605*(x1056*x602 - x1118*x589);
-    realtype x1140 = x1031*x608 + x1036*x611 - x1037*x612 + x1037*x614 + x1040*x609 + x1041*x610;
-    realtype x1141 = x1061*x616 + x1063*x616;
-    realtype x1142 = x1039*x624;
-    realtype x1143 = -x1116*x622 + x1142*x623;
-    realtype x1144 = x1032*x628;
-    realtype x1145 = -x1144*x627;
-    realtype x1146 = -x1144*x631;
-    realtype x1147 = x1032*x634;
-    realtype x1148 = SPVAR(SP_syn_CD8_C1_PD1)*x1147;
-    realtype x1149 = x1032*x638;
-    realtype x1150 = SPVAR(SP_syn_CD8_C1_PDL1)*x1149;
-    realtype x1151 = x1116*x650;
-    realtype x1152 = x1142*x652;
-    realtype x1153 = x1150 - x1151*x648 + x1152*x648;
-    realtype x1154 = -x1151*x659 + x1152*x659;
-    realtype x1155 = -x1148;
-    realtype x1156 = -x1150;
-    realtype x1157 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1149;
-    realtype x1158 = -x1157;
-    realtype x1159 = x1032*x666;
-    realtype x1160 = -x1159;
-    realtype x1161 = -x1151*x677 + x1152*x677;
-    realtype x1162 = -x1151*x682 + x1152*x682;
-    realtype x1163 = SPVAR(SP_syn_M_C_PD1)*x1147;
-    realtype x1164 = SPVAR(SP_syn_M_C_PDL1)*x1149;
-    realtype x1165 = -x1151*x689 + x1152*x689 + x1164;
-    realtype x1166 = -x1151*x694 + x1152*x694;
+    realtype x864 = -x743 - x746 + x747 + x748;
+    realtype x865 = SPVAR(SP_V_C_Treg)*x16;
+    realtype x866 = std::pow(SPVAR(SP_V_T_C1), 1.0);
+    realtype x867 = 2.0*x14*x866;
+    realtype x868 = 2.0/std::pow(x13, 2);
+    realtype x869 = std::pow(SPVAR(SP_V_T_C1), 3.0)*x868;
+    realtype x870 = x79 + x865*x867 - x865*x869;
+    realtype x871 = x35*x86;
+    realtype x872 = x32*x867;
+    realtype x873 = x32*x869;
+    realtype x874 = x107 + x871*x872 - x871*x873;
+    realtype x875 = x136*x16;
+    realtype x876 = x143 + x867*x875 - x869*x875;
+    realtype x877 = x378/std::pow(x215, 2);
+    realtype x878 = x248/std::pow(x243, 2);
+    realtype x879 = PARAM(P_k_C1_death) - x166*x242*x252*x878 - x214*x231*x877 + x380 + x381;
+    realtype x880 = x166*x194 + x264 + x879;
+    realtype x881 = SPVAR(SP_V_T_CD8)*x182;
+    realtype x882 = PARAM(P_K_C_exh) + x298;
+    realtype x883 = 1.0/x882;
+    realtype x884 = PARAM(P_k_CD8_basal_exh)*x883;
+    realtype x885 = SPVAR(SP_V_T_C1)/std::pow(x882, 2);
+    realtype x886 = SPVAR(SP_V_T_CD8) + x298;
+    realtype x887 = 1.0/x886;
+    realtype x888 = PARAM(P_k_C_CD8_exh)*x181*x887;
+    realtype x889 = SPVAR(SP_V_T_CD8)*x888;
+    realtype x890 = x556*x866*x868;
+    realtype x891 = SPVAR(SP_V_T_C1)*SPVAR(SP_V_T_CD8)*PARAM(P_k_C_CD8_exh);
+    realtype x892 = x181*x891/std::pow(x886, 2);
+    realtype x893 = SPVAR(SP_V_T_CD8)*x890 + PARAM(P_k_CD8_basal_exh)*x881*x885 + x365 - x881*x884 - x889 + x892;
+    realtype x894 = PARAM(P_k_Th_basal_exh)*x883;
+    realtype x895 = SPVAR(SP_V_T_Th)*PARAM(P_k_Th_basal_exh)*x885 + SPVAR(SP_V_T_Th)*x890 - SPVAR(SP_V_T_Th)*x894 + x434;
+    realtype x896 = std::fmax(0.0, SPVAR(SP_V_T_C1));
+    realtype x897 = PARAM(P_k_vas_decay)*std::pow(x168, 0.66666666666666663);
+    realtype x898 = 1.0 - PARAM(P_f_nTreg);
+    realtype x899 = x194 + x396 + x879;
+    realtype x900 = x373*(-x386 - x387*(-x384*x899 + x397*x899));
+    realtype x901 = x370*x900;
+    realtype x902 = x421*x900;
+    realtype x903 = PARAM(P_f_stroma_max) + x550;
+    realtype x904 = x540*x903;
+    realtype x905 = 1.0 - x544;
+    realtype x906 = x890*x905;
+    realtype x907 = x578*x580;
+    realtype x908 = PARAM(P_k_myCAF_prolif)*x577*x907;
+    realtype x909 = PARAM(P_f_apCAF_of_total)*x584;
+    realtype x910 = PARAM(P_k_apCAF_prolif)*x582*x909;
+    realtype x911 = PARAM(P_k_NK_rec)*x35;
+    realtype x912 = PARAM(P_k_CXCR3_NK_rec)*x27;
+    realtype x913 = x471*x620;
+    realtype x914 = 1.0/SPVAR(SP_V_T_K);
+    realtype x915 = PARAM(P_n_vasc)*x914;
+    realtype x916 = SPVAR(SP_V_C_CD8)*x915;
+    realtype x917 = x27*x84;
+    realtype x918 = x85*x915;
+    realtype x919 = PARAM(P_k_CXCR3_rec)*x916*x917 - x34*x916 - x38*x916 + x871*x918;
+    realtype x920 = SPVAR(SP_V_C_Th)*x915;
+    realtype x921 = PARAM(P_k_CXCR3_Th_rec)*x917*x920 - x55*x920;
+    realtype x922 = x299*x303;
+    realtype x923 = PARAM(P_p_T_kill_per_contact)*PARAM(P_v_T_search_volume)*x157*x168*x184*x192/std::pow(x171, 2);
+    realtype x924 = x167*x923;
+    realtype x925 = -x169*x924;
+    realtype x926 = x208*x268;
+    realtype x927 = x271*x926;
+    realtype x928 = SPVAR(SP_V_T_Treg)*PARAM(P_k_Treg_CD8_exh)*x926;
+    realtype x929 = SPVAR(SP_V_T_CD8)*x928/std::pow(x269, 2);
+    realtype x930 = x864 - x929;
+    realtype x931 = 1.0/x321;
+    realtype x932 = SPVAR(SP_V_T_C1)*x923;
+    realtype x933 = -x169*x932 + x777;
+    realtype x934 = x373*(-x387*(-x384*x933 + x397*x933) - x772);
+    realtype x935 = x370*x934;
+    realtype x936 = x421*x934;
+    realtype x937 = PARAM(P_P0_C1)*x932;
+    realtype x938 = PARAM(P_P1_C1)*x932;
+    realtype x939 = -SPVAR(SP_V_C_Treg)*x11 + x77*x9;
+    realtype x940 = 2*x881;
+    realtype x941 = x167*x193;
+    realtype x942 = -x924 + x940*x941;
+    realtype x943 = SPVAR(SP_V_T_C1)*x884;
+    realtype x944 = x182*x943;
+    realtype x945 = SPVAR(SP_V_T_C1)*x888;
+    realtype x946 = x270*x928;
+    realtype x947 = 1.0/x361;
+    realtype x948 = SPVAR(SP_V_T_C1)*x193;
+    realtype x949 = x940*x948;
+    realtype x950 = x777 - x932 + x949;
+    realtype x951 = x373*(-x387*(-x384*x950 + x397*x950) - x772);
+    realtype x952 = x370*x951;
+    realtype x953 = x421*x951;
+    realtype x954 = x368*x414;
+    realtype x955 = PARAM(P_k_APC_mat_cDC1)*x954;
+    realtype x956 = -x626;
+    realtype x957 = -x630;
+    realtype x958 = PARAM(P_k_APC_mat_cDC2)*x954;
+    realtype x959 = PARAM(P_k_APC_mig)*x402;
+    realtype x960 = -x959;
+    realtype x961 = SPVAR(SP_V_T_cDC1) + SPVAR(SP_V_T_cDC2);
+    realtype x962 = x627*x8;
+    realtype x963 = -SPVAR(SP_V_T_Th)*SPVAR(SP_V_T_apCAF)*PARAM(P_k_apCAF_Treg)*x343*x350*x8 + x346*x353*x74;
+    realtype x964 = x113*x8;
+    realtype x965 = PARAM(P_q_T_aPD1)*x964;
+    realtype x966 = PARAM(P_q_LD_aPD1)*x113;
+    realtype x967 = x632*x964;
+    realtype x968 = SPVAR(SP_syn_CD8_C1_PD1)*x967;
+    realtype x969 = SPVAR(SP_syn_M_C_PD1)*x967;
+    realtype x970 = x122*x8;
+    realtype x971 = PARAM(P_q_T_aPDL1)*x970;
+    realtype x972 = PARAM(P_q_LD_aPDL1)*x122;
+    realtype x973 = x636*x970;
+    realtype x974 = SPVAR(SP_syn_CD8_C1_PDL1)*x973;
+    realtype x975 = SPVAR(SP_syn_CD8_C1_TPDL1)*x973;
+    realtype x976 = SPVAR(SP_syn_M_C_PDL1)*x973;
+    realtype x977 = x131*x8;
+    realtype x978 = PARAM(P_q_T_aCTLA4)*x977;
+    realtype x979 = PARAM(P_q_LD_aCTLA4)*x131;
+    realtype x980 = x664*x977;
+    realtype x981 = SPVAR(SP_syn_CD8_C1_CTLA4)*x980;
+    realtype x982 = SPVAR(SP_V_T_C1)*x894 + x144*x292 + x557 + x753;
+    realtype x983 = x289*x357 + x340*x352;
+    realtype x984 = 1.0/x440;
+    realtype x985 = x473*x476*x8;
+    realtype x986 = x651*x811;
+    realtype x987 = PARAM(P_k_out_PDL1)*x986;
+    realtype x988 = PARAM(P_r_PDL2C1)*x987;
+    realtype x989 = -x146*x8 + x147*x289;
+    realtype x990 = x237*(-x239*x8 + x240*x289);
+    realtype x991 = x250*x990;
+    realtype x992 = x187*x989 + x991;
+    realtype x993 = SPVAR(SP_V_T_Th)*x289;
+    realtype x994 = -SPVAR(SP_V_T_Th)*x292*x8 + x295*x993;
+    realtype x995 = SPVAR(SP_V_T_ArgI)*x74;
+    realtype x996 = SPVAR(SP_V_T_ArgI)*x101*x334;
+    realtype x997 = -SPVAR(SP_V_T_Th)*x356*x995 + x329*x996;
+    realtype x998 = x414*(x289*x412 - x367*x8);
+    realtype x999 = x389*x989;
+    realtype x1000 = x991 + x999;
+    realtype x1001 = -x1000*x384 + x1000*x397;
+    realtype x1002 = -SPVAR(SP_V_T_cDC1)*PARAM(P_k_APC_mat_cDC1)*x1001*x368*x373*x387 + x369*x998;
+    realtype x1003 = -SPVAR(SP_V_T_cDC2)*PARAM(P_k_APC_mat_cDC2)*x1001*x368*x373*x387 + x420*x998;
+    realtype x1004 = PARAM(P_P0_C1)*PARAM(P_n_CD4_clones);
+    realtype x1005 = PARAM(P_P1_C1)*PARAM(P_n_CD8_clones);
+    realtype x1006 = x485*(-x289*x326 + x335*x8);
+    realtype x1007 = PARAM(P_n_IL1)*x503*(x289*x521 - x501*x8);
+    realtype x1008 = SPVAR(SP_V_T_qPSC)*x1007;
+    realtype x1009 = x1008*x518;
+    realtype x1010 = x1008*x526;
+    realtype x1011 = x289*x535;
+    realtype x1012 = x1011*x534 - x489*x531;
+    realtype x1013 = SPVAR(SP_V_T_myCAF)*x1007;
+    realtype x1014 = x1011*x565 + x1013*x567 - x1013*x571 - x563*x8;
+    realtype x1015 = SPVAR(SP_V_T_NO)*x188*x74 - x164*x8;
+    realtype x1016 = x1015*x737;
+    realtype x1017 = x1015*x732 + x1016;
+    realtype x1018 = x373*x387;
+    realtype x1019 = x1018*(-x1016*x384 + x1016*x397);
+    realtype x1020 = x1019*x370;
+    realtype x1021 = x1019*x421;
+    realtype x1022 = -x160*x8 + x195*x995;
+    realtype x1023 = x1022*x257;
+    realtype x1024 = x1022*x200 + x1023;
+    realtype x1025 = -SPVAR(SP_V_T_TGFb)*SPVAR(SP_V_T_Th)*PARAM(P_k_Th_to_Treg)*x328*x335*x74 + x337*x996;
+    realtype x1026 = x1018*(-x1023*x384 + x1023*x397);
+    realtype x1027 = x1026*x370;
+    realtype x1028 = x1026*x421;
+    realtype x1029 = x456*x458;
+    realtype x1030 = PARAM(P_vol_Mcell)*x2;
+    realtype x1031 = PARAM(P_vol_Mcell)*x75;
+    realtype x1032 = x1030*x73 + x1031*x78;
+    realtype x1033 = -x1032;
+    realtype x1034 = x1030*x81;
+    realtype x1035 = x1031*x92;
+    realtype x1036 = x1030*x704;
+    realtype x1037 = x1036*x97;
+    realtype x1038 = x101*x1030;
+    realtype x1039 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_Mcell)*x2*x21*x74 - x100*x1038;
+    realtype x1040 = x1039*x104;
+    realtype x1041 = -PARAM(P_n_vasc)*x1034 + x1030*x702 + x1034 + x1035*x90 - x1036*x94 + x1037*x96 + x1039*x106 + x1040*x89;
+    realtype x1042 = -x1041;
+    realtype x1043 = -x1030*x111;
+    realtype x1044 = x1031*x115;
+    realtype x1045 = -x1043 - x1044;
+    realtype x1046 = -x1030*x120;
+    realtype x1047 = x1031*x124;
+    realtype x1048 = -x1046 - x1047;
+    realtype x1049 = -x1030*x129;
+    realtype x1050 = x1031*x133;
+    realtype x1051 = -x1049 - x1050;
+    realtype x1052 = x1030*x137 + x1035*x139 - x1036*x141 + x1037*x142 + x1039*x138 + x1040*x140;
+    realtype x1053 = -x1052;
+    realtype x1054 = SPVAR(SP_V_T_C1)*x379 - x232*x877;
+    realtype x1055 = x1038*x148;
+    realtype x1056 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x146*x2*x74 - x1055*x147;
+    realtype x1057 = SPVAR(SP_V_T_NO)*PARAM(P_vol_Mcell)*x164*x2*x74 - x1038*x189;
+    realtype x1058 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_Mcell)*x160*x2*x74 - x1038*x197;
+    realtype x1059 = x1038*x212;
+    realtype x1060 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x2*x239*x74 - x1055*x240);
+    realtype x1061 = x1038*x260;
+    realtype x1062 = x251*(-x1030*x236*x258 + x1061*x259);
+    realtype x1063 = x1057*x737 + x1058*x257 + x1060*x250 + x1062*x250 + x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Mcell)*x2*x210*x74 - x1059*x211) + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Mcell)*x2*x246*x74 - x1059*x254);
+    realtype x1064 = -x1031*x202 + x1038*x734 + x1056*x187 + x1057*x732 + x1058*x200 + x1063;
+    realtype x1065 = x1030*x265;
+    realtype x1066 = x1065*x273;
+    realtype x1067 = x1059*x275;
+    realtype x1068 = x1030*x284;
+    realtype x1069 = x1068*x281;
+    realtype x1070 = x1068*x287;
+    realtype x1071 = -x1066 + x1067 - x1069 + x1070;
+    realtype x1072 = x292*x993;
+    realtype x1073 = x1030*x1072;
+    realtype x1074 = x1055*x296;
+    realtype x1075 = -x1073 + x1074;
+    realtype x1076 = -SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x299*x300*x304*x307*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_Mcell)*x0*x2*x302*x74 - x1038*x310) + x1064;
+    realtype x1077 = -x1031*x317 + x1038*x319;
+    realtype x1078 = x1030*x331;
+    realtype x1079 = x1078*x330;
+    realtype x1080 = x1078*x338;
+    realtype x1081 = x1038*x348;
+    realtype x1082 = x1031*x354;
+    realtype x1083 = x1038*x358;
+    realtype x1084 = x1030*x324 + x1032 + x1079 + x1080 + x1081 - x1082 - x1083;
+    realtype x1085 = x1030*x363 + x1041 + x1066 - x1067 + x1069 - x1070;
+    realtype x1086 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_Mcell)*x2*x375*x74 - x1061*x376;
+    realtype x1087 = x1086*x385;
+    realtype x1088 = x1056*x389;
+    realtype x1089 = x1031*x391;
+    realtype x1090 = x1038*x775;
+    realtype x1091 = x1063 + x1088 - x1089 + x1090;
+    realtype x1092 = x1054 + x1091;
+    realtype x1093 = x373*(-x1087 - x387*(-x1092*x384 + x1092*x397));
+    realtype x1094 = x1093*x370;
+    realtype x1095 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x2*x367*x74 - x1055*x412);
+    realtype x1096 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_Mcell)*x2*x372*x74 - x1059*x416);
+    realtype x1097 = x1095*x369 + x1096*x370;
+    realtype x1098 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Mcell)*x0*x152*x2*x400*x410*x411*x8 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Mcell)*x2*x402*x410 - PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(-x1031*x407 + x1038*x409) + x1097;
+    realtype x1099 = x1093*x421;
+    realtype x1100 = x1095*x420 + x1096*x421;
+    realtype x1101 = -0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_Mcell)*x0*x152*x2*x400*x411*x8 - PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_Mcell)*x2*x402 + x1100;
+    realtype x1102 = x1031*x426;
+    realtype x1103 = SPVAR(SP_V_T_mcDC1)*x1102;
+    realtype x1104 = x1097 - x1103;
+    realtype x1105 = SPVAR(SP_V_T_mcDC2)*x1102;
+    realtype x1106 = x1100 - x1105;
+    realtype x1107 = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1088 - PARAM(P_P0_C1)*x1089 + PARAM(P_P0_C1)*x1090);
+    realtype x1108 = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1088 - PARAM(P_P1_C1)*x1089 + PARAM(P_P1_C1)*x1090);
+    realtype x1109 = x1030*x443 + x1052 + x1073 - x1074 - x1079 - x1080 - x1081 + x1082 + x1083;
+    realtype x1110 = x1060*x445 + x1062*x445;
+    realtype x1111 = PARAM(P_vol_Mcell)*x449 + x1030*x447;
+    realtype x1112 = x1030*x462;
+    realtype x1113 = x1038*x465;
+    realtype x1114 = x1031*x461 + x468*(-x1112*x453 + x1113*x464);
+    realtype x1115 = SPVAR(SP_V_T_IFNg)*x1031;
+    realtype x1116 = x476*(-x1086*x475 - x1115*x473);
+    realtype x1117 = x1030*x289;
+    realtype x1118 = x485*(x1055*x326 + x1059*x482 - x1065*x479 - x1112*x481 + x1113*x483 - x1117*x335);
+    realtype x1119 = -x1116 + x1118 + x484*(x144*x335 + x208*x479 + x451*x481);
+    realtype x1120 = PARAM(P_k_Mac_death) + x557;
+    realtype x1121 = -x1112*x496 + x1113*x497;
+    realtype x1122 = x1121*x510;
+    realtype x1123 = x523*(-x1031*x520 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_Mcell)*x2*x500*x74 - x1055*x521));
+    realtype x1124 = x1123*x519;
+    realtype x1125 = x1123*x527;
+    realtype x1126 = x1055*x535;
+    realtype x1127 = x1117*x532 - x1126*x534;
+    realtype x1128 = x1030*x493 + x1030*x512 - x1122 + x1124 - x1125 + x1127;
+    realtype x1129 = x1030*x546;
+    realtype x1130 = x1129*x548;
+    realtype x1131 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_Mcell)*x2*x541*x543*x8 - x1130);
+    realtype x1132 = PARAM(P_K_stiff_niche)*x1130 - x1129*x545;
+    realtype x1133 = x1117*x563 + x1121*x560 + x1123*x569 - x1123*x572 - x1126*x565;
+    realtype x1134 = -SPVAR(SP_V_T_iCAF)*x1131 + x1122 - x1124 + x1125 + x1132*x540*x555 + x1133;
+    realtype x1135 = -SPVAR(SP_V_T_myCAF)*x1131 + PARAM(P_k_myCAF_prolif)*x1132*x540*x577*x578*x580 - x1127 - x1133;
+    realtype x1136 = -SPVAR(SP_V_T_apCAF)*x1131 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1132*x582*x584;
+    realtype x1137 = -x1031*x598 + x1038*x833;
+    realtype x1138 = x1031*x594 + x604*(x1055*x601 - x1117*x588);
+    realtype x1139 = x1030*x607 + x1035*x610 - x1036*x611 + x1036*x613 + x1039*x608 + x1040*x609;
+    realtype x1140 = x1060*x615 + x1062*x615;
+    realtype x1141 = x1038*x623;
+    realtype x1142 = -x1115*x621 + x1141*x622;
+    realtype x1143 = x1031*x627;
+    realtype x1144 = -x1143*x626;
+    realtype x1145 = -x1143*x630;
+    realtype x1146 = x1031*x633;
+    realtype x1147 = SPVAR(SP_syn_CD8_C1_PD1)*x1146;
+    realtype x1148 = x1031*x637;
+    realtype x1149 = SPVAR(SP_syn_CD8_C1_PDL1)*x1148;
+    realtype x1150 = x1115*x649;
+    realtype x1151 = x1141*x651;
+    realtype x1152 = x1149 - x1150*x647 + x1151*x647;
+    realtype x1153 = -x1150*x658 + x1151*x658;
+    realtype x1154 = -x1147;
+    realtype x1155 = -x1149;
+    realtype x1156 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1148;
+    realtype x1157 = -x1156;
+    realtype x1158 = x1031*x665;
+    realtype x1159 = -x1158;
+    realtype x1160 = -x1150*x676 + x1151*x676;
+    realtype x1161 = -x1150*x681 + x1151*x681;
+    realtype x1162 = SPVAR(SP_syn_M_C_PD1)*x1146;
+    realtype x1163 = SPVAR(SP_syn_M_C_PDL1)*x1148;
+    realtype x1164 = -x1150*x688 + x1151*x688 + x1163;
+    realtype x1165 = -x1150*x693 + x1151*x693;
+    realtype x1166 = -x1162;
     realtype x1167 = -x1163;
-    realtype x1168 = -x1164;
-    realtype x1169 = x374*(-x1088 - x388*(-x1092*x385 + x1092*x398));
-    realtype x1170 = x1169*x371;
-    realtype x1171 = x1169*x422;
-    realtype x1172 = PARAM(P_k_M1_pol)*(-x388*x476 + 1.0) + x1117 - x1119;
-    realtype x1173 = x598*x8;
-    realtype x1174 = x1173*x597;
-    realtype x1175 = x252*(x237*x8 - x259*x260);
-    realtype x1176 = x1175*x251;
-    realtype x1177 = x259*x377 - x376*x8;
-    realtype x1178 = x374*(-x1177*x386 - x388*(-x1176*x385 + x1176*x398));
-    realtype x1179 = x1178*x371;
-    realtype x1180 = x1178*x422;
-    realtype x1181 = x1177*x476*x477;
-    realtype x1182 = x234*(-x211*x8 + x212*x266) + x257*(-x247*x8 + x255*x266);
-    realtype x1183 = -SPVAR(SP_V_T_CD8)*SPVAR(SP_V_T_Treg)*PARAM(P_k_Treg_CD8_exh)*x269*x271*x8 + x266*x276;
-    realtype x1184 = -x1182;
-    realtype x1185 = x414*(x266*x417 - x373*x8);
-    realtype x1186 = -x1182*x385 - x1184*x398;
-    realtype x1187 = -SPVAR(SP_V_T_cDC1)*PARAM(P_k_APC_mat_cDC1)*x1186*x369*x374*x388 + x1185*x371;
-    realtype x1188 = -SPVAR(SP_V_T_cDC2)*PARAM(P_k_APC_mat_cDC2)*x1186*x369*x374*x388 + x1185*x422;
-    realtype x1189 = x486*(-x266*x483 + x480*x8);
-    realtype x1190 = PARAM(P_vol_qPSCcell)*x2;
-    realtype x1191 = PARAM(P_vol_qPSCcell)*x75;
-    realtype x1192 = x1190*x73 + x1191*x78;
-    realtype x1193 = x1190*x81;
-    realtype x1194 = x1191*x92;
-    realtype x1195 = x1190*x705;
-    realtype x1196 = x1195*x97;
-    realtype x1197 = x101*x1190;
-    realtype x1198 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_qPSCcell)*x2*x21*x74 - x100*x1197;
-    realtype x1199 = x104*x1198;
-    realtype x1200 = -PARAM(P_n_vasc)*x1193 + x106*x1198 + x1190*x703 + x1193 + x1194*x90 - x1195*x94 + x1196*x96 + x1199*x89;
-    realtype x1201 = -x111*x1190;
-    realtype x1202 = x115*x1191;
-    realtype x1203 = -x1190*x120;
-    realtype x1204 = x1191*x124;
-    realtype x1205 = -x1190*x129;
-    realtype x1206 = x1191*x133;
-    realtype x1207 = x1190*x137 + x1194*x139 - x1195*x141 + x1196*x142 + x1198*x138 + x1199*x140;
-    realtype x1208 = x1197*x148;
-    realtype x1209 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x146*x2*x74 - x1208*x147;
-    realtype x1210 = SPVAR(SP_V_T_NO)*PARAM(P_vol_qPSCcell)*x164*x2*x74 - x1197*x189;
-    realtype x1211 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_qPSCcell)*x160*x2*x74 - x1197*x198;
-    realtype x1212 = x1197*x213;
-    realtype x1213 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x2*x240*x74 - x1208*x241);
-    realtype x1214 = x1197*x261;
-    realtype x1215 = x252*(-x1190*x237*x259 + x1214*x260);
-    realtype x1216 = x1210*x738 + x1211*x258 + x1213*x251 + x1215*x251 + x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_qPSCcell)*x2*x211*x74 - x1212*x212) + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_qPSCcell)*x2*x247*x74 - x1212*x255);
-    realtype x1217 = -x1191*x203 + x1197*x735 + x1209*x187 + x1210*x733 + x1211*x201 + x1216;
-    realtype x1218 = x1190*x266;
-    realtype x1219 = x1218*x274;
-    realtype x1220 = x1212*x276;
-    realtype x1221 = x1190*x285;
-    realtype x1222 = x1221*x282;
-    realtype x1223 = x1221*x288;
-    realtype x1224 = x1073*x1190;
-    realtype x1225 = x1208*x297;
-    realtype x1226 = x1190*x332;
-    realtype x1227 = x1226*x331;
-    realtype x1228 = x1226*x339;
-    realtype x1229 = x1197*x349;
-    realtype x1230 = x1191*x355;
-    realtype x1231 = x1197*x359;
-    realtype x1232 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x2*x368*x74 - x1208*x413);
-    realtype x1233 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_qPSCcell)*x2*x373*x74 - x1212*x417);
-    realtype x1234 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_qPSCcell)*x2*x376*x74 - x1214*x377;
-    realtype x1235 = x1209*x390;
-    realtype x1236 = x1191*x392;
-    realtype x1237 = x1197*x776;
-    realtype x1238 = x1216 + x1235 - x1236 + x1237;
-    realtype x1239 = x374*(-x1234*x386 - x388*(-x1238*x385 + x1238*x398));
-    realtype x1240 = x1232*x370 + x1233*x371 + x1239*x371;
-    realtype x1241 = x1232*x421 + x1233*x422 + x1239*x422;
-    realtype x1242 = x1191*x427;
-    realtype x1243 = SPVAR(SP_V_T_mcDC1)*x1242;
-    realtype x1244 = SPVAR(SP_V_T_mcDC2)*x1242;
-    realtype x1245 = x1190*x463;
-    realtype x1246 = x1197*x466;
-    realtype x1247 = SPVAR(SP_V_T_IFNg)*x1191;
-    realtype x1248 = x477*(-x1234*x476 - x1247*x474);
-    realtype x1249 = x1190*x290;
-    realtype x1250 = x486*(x1208*x327 + x1212*x483 - x1218*x480 - x1245*x482 + x1246*x484 - x1249*x336);
-    realtype x1251 = x2*x6;
-    realtype x1252 = x101*x148*x536;
-    realtype x1253 = PARAM(P_k_PSC_to_myCAF)*x1251*x1252 - x1251*x290*x532 + x144*x532;
-    realtype x1254 = -x1245*x497 + x1246*x498;
-    realtype x1255 = x524*(-x1191*x521 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x2*x501*x74 - x1208*x522));
-    realtype x1256 = x1254*x511 - x1255*x520 + x1255*x528 + x527;
-    realtype x1257 = x1254*x561;
-    realtype x1258 = x1190*x547;
-    realtype x1259 = x1258*x549;
-    realtype x1260 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_qPSCcell)*x2*x542*x544*x8 - x1259);
-    realtype x1261 = PARAM(P_K_stiff_niche)*x1259 - x1258*x546;
-    realtype x1262 = x1261*x541;
-    realtype x1263 = x1249*x564;
-    realtype x1264 = x536*x566;
-    realtype x1265 = x1208*x1264;
-    realtype x1266 = x1255*x570;
-    realtype x1267 = x1255*x573;
-    realtype x1268 = x1197*x624;
-    realtype x1269 = x1191*x628;
-    realtype x1270 = x1191*x634;
-    realtype x1271 = SPVAR(SP_syn_CD8_C1_PD1)*x1270;
-    realtype x1272 = x1191*x638;
-    realtype x1273 = SPVAR(SP_syn_CD8_C1_PDL1)*x1272;
-    realtype x1274 = x1247*x650;
-    realtype x1275 = x1268*x652;
-    realtype x1276 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1272;
-    realtype x1277 = x1191*x666;
-    realtype x1278 = SPVAR(SP_syn_M_C_PD1)*x1270;
-    realtype x1279 = SPVAR(SP_syn_M_C_PDL1)*x1272;
-    realtype x1280 = PARAM(P_vol_iCAFcell)*x2;
-    realtype x1281 = PARAM(P_vol_iCAFcell)*x75;
-    realtype x1282 = x1280*x73 + x1281*x78;
-    realtype x1283 = x1280*x81;
-    realtype x1284 = x1281*x92;
-    realtype x1285 = x1280*x705;
-    realtype x1286 = x1285*x97;
-    realtype x1287 = x101*x1280;
-    realtype x1288 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_iCAFcell)*x2*x21*x74 - x100*x1287;
-    realtype x1289 = x104*x1288;
-    realtype x1290 = -PARAM(P_n_vasc)*x1283 + x106*x1288 + x1280*x703 + x1283 + x1284*x90 - x1285*x94 + x1286*x96 + x1289*x89;
-    realtype x1291 = -x111*x1280;
-    realtype x1292 = x115*x1281;
-    realtype x1293 = -x120*x1280;
-    realtype x1294 = x124*x1281;
-    realtype x1295 = -x1280*x129;
-    realtype x1296 = x1281*x133;
-    realtype x1297 = x1280*x137 + x1284*x139 - x1285*x141 + x1286*x142 + x1288*x138 + x1289*x140;
-    realtype x1298 = x1287*x148;
-    realtype x1299 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x146*x2*x74 - x1298*x147;
-    realtype x1300 = SPVAR(SP_V_T_NO)*PARAM(P_vol_iCAFcell)*x164*x2*x74 - x1287*x189;
-    realtype x1301 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_iCAFcell)*x160*x2*x74 - x1287*x198;
-    realtype x1302 = x1287*x213;
-    realtype x1303 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x2*x240*x74 - x1298*x241);
-    realtype x1304 = x1287*x261;
-    realtype x1305 = x252*(-x1280*x237*x259 + x1304*x260);
-    realtype x1306 = x1300*x738 + x1301*x258 + x1303*x251 + x1305*x251 + x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_iCAFcell)*x2*x211*x74 - x1302*x212) + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_iCAFcell)*x2*x247*x74 - x1302*x255);
-    realtype x1307 = -x1281*x203 + x1287*x735 + x1299*x187 + x1300*x733 + x1301*x201 + x1306;
-    realtype x1308 = x1280*x266;
-    realtype x1309 = x1308*x274;
-    realtype x1310 = x1302*x276;
-    realtype x1311 = x1280*x285;
-    realtype x1312 = x1311*x282;
-    realtype x1313 = x1311*x288;
-    realtype x1314 = x1073*x1280;
-    realtype x1315 = x1298*x297;
-    realtype x1316 = PARAM(P_k_stroma_support)*x923;
-    realtype x1317 = x1280*x332;
-    realtype x1318 = x1317*x331;
-    realtype x1319 = x1317*x339;
-    realtype x1320 = x1287*x349;
-    realtype x1321 = x1281*x355;
-    realtype x1322 = x1287*x359;
-    realtype x1323 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x2*x368*x74 - x1298*x413);
-    realtype x1324 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_iCAFcell)*x2*x373*x74 - x1302*x417);
-    realtype x1325 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_iCAFcell)*x2*x376*x74 - x1304*x377;
-    realtype x1326 = x1299*x390;
-    realtype x1327 = x1281*x392;
-    realtype x1328 = x1287*x776;
-    realtype x1329 = x1306 + x1326 - x1327 + x1328;
-    realtype x1330 = x374*(-x1325*x386 - x388*(-x1329*x385 + x1329*x398));
-    realtype x1331 = x1323*x370 + x1324*x371 + x1330*x371;
-    realtype x1332 = x1323*x421 + x1324*x422 + x1330*x422;
-    realtype x1333 = x1281*x427;
-    realtype x1334 = SPVAR(SP_V_T_mcDC1)*x1333;
-    realtype x1335 = SPVAR(SP_V_T_mcDC2)*x1333;
-    realtype x1336 = x1280*x463;
-    realtype x1337 = x1287*x466;
-    realtype x1338 = SPVAR(SP_V_T_IFNg)*x1281;
-    realtype x1339 = x477*(-x1325*x476 - x1338*x474);
-    realtype x1340 = x1280*x290;
-    realtype x1341 = x486*(x1298*x327 + x1302*x483 - x1308*x480 - x1336*x482 + x1337*x484 - x1340*x336);
-    realtype x1342 = x1340*x533;
-    realtype x1343 = x535*x536;
-    realtype x1344 = x1298*x1343;
-    realtype x1345 = -x1336*x497 + x1337*x498;
-    realtype x1346 = x524*(-x1281*x521 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x2*x501*x74 - x1298*x522));
-    realtype x1347 = -x1345*x511 + x1346*x520 - x1346*x528;
-    realtype x1348 = x558*x906;
-    realtype x1349 = 1.0/x554;
-    realtype x1350 = x1280*x547;
-    realtype x1351 = x1350*x549;
-    realtype x1352 = PARAM(P_K_stiff_niche)*x1351 - x1350*x546;
-    realtype x1353 = x1352*x541;
-    realtype x1354 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_iCAFcell)*x2*x542*x544*x8 - x1351);
-    realtype x1355 = x2*x4;
-    realtype x1356 = PARAM(P_k_iCAF_to_myCAF)*x1252*x1355 - x1345*x561 - x1346*x570 + x1346*x573 - x1355*x290*x563 + x144*x563;
-    realtype x1357 = x1287*x624;
-    realtype x1358 = x1281*x628;
-    realtype x1359 = x1281*x634;
-    realtype x1360 = SPVAR(SP_syn_CD8_C1_PD1)*x1359;
-    realtype x1361 = x1281*x638;
-    realtype x1362 = SPVAR(SP_syn_CD8_C1_PDL1)*x1361;
-    realtype x1363 = x1338*x650;
-    realtype x1364 = x1357*x652;
-    realtype x1365 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1361;
-    realtype x1366 = x1281*x666;
-    realtype x1367 = SPVAR(SP_syn_M_C_PD1)*x1359;
-    realtype x1368 = SPVAR(SP_syn_M_C_PDL1)*x1361;
-    realtype x1369 = PARAM(P_vol_myCAFcell)*x2;
-    realtype x1370 = PARAM(P_vol_myCAFcell)*x75;
-    realtype x1371 = x1369*x73 + x1370*x78;
-    realtype x1372 = x1369*x81;
-    realtype x1373 = x1370*x92;
-    realtype x1374 = x1369*x705;
-    realtype x1375 = x1374*x97;
-    realtype x1376 = x101*x1369;
-    realtype x1377 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_myCAFcell)*x2*x21*x74 - x100*x1376;
-    realtype x1378 = x104*x1377;
-    realtype x1379 = -PARAM(P_n_vasc)*x1372 + x106*x1377 + x1369*x703 + x1372 + x1373*x90 - x1374*x94 + x1375*x96 + x1378*x89;
-    realtype x1380 = -x111*x1369;
-    realtype x1381 = x115*x1370;
-    realtype x1382 = -x120*x1369;
-    realtype x1383 = x124*x1370;
-    realtype x1384 = -x129*x1369;
-    realtype x1385 = x133*x1370;
-    realtype x1386 = x1369*x137 + x1373*x139 - x1374*x141 + x1375*x142 + x1377*x138 + x1378*x140;
-    realtype x1387 = x1376*x148;
-    realtype x1388 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x146*x2*x74 - x1387*x147;
-    realtype x1389 = SPVAR(SP_V_T_NO)*PARAM(P_vol_myCAFcell)*x164*x2*x74 - x1376*x189;
-    realtype x1390 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_myCAFcell)*x160*x2*x74 - x1376*x198;
-    realtype x1391 = x1376*x213;
-    realtype x1392 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x2*x240*x74 - x1387*x241);
-    realtype x1393 = x1376*x261;
-    realtype x1394 = x252*(-x1369*x237*x259 + x1393*x260);
-    realtype x1395 = x1389*x738 + x1390*x258 + x1392*x251 + x1394*x251 + x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_myCAFcell)*x2*x211*x74 - x1391*x212) + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_myCAFcell)*x2*x247*x74 - x1391*x255);
-    realtype x1396 = -x1370*x203 + x1376*x735 + x1388*x187 + x1389*x733 + x1390*x201 + x1395;
-    realtype x1397 = x1369*x266;
-    realtype x1398 = x1397*x274;
-    realtype x1399 = x1391*x276;
-    realtype x1400 = x1369*x285;
-    realtype x1401 = x1400*x282;
-    realtype x1402 = x1400*x288;
-    realtype x1403 = x1073*x1369;
-    realtype x1404 = x1387*x297;
-    realtype x1405 = x1369*x332;
-    realtype x1406 = x1405*x331;
-    realtype x1407 = x1405*x339;
-    realtype x1408 = x1376*x349;
-    realtype x1409 = x1370*x355;
-    realtype x1410 = x1376*x359;
-    realtype x1411 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x2*x368*x74 - x1387*x413);
-    realtype x1412 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_myCAFcell)*x2*x373*x74 - x1391*x417);
-    realtype x1413 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_myCAFcell)*x2*x376*x74 - x1393*x377;
-    realtype x1414 = x1388*x390;
-    realtype x1415 = x1370*x392;
-    realtype x1416 = x1376*x776;
-    realtype x1417 = x1395 + x1414 - x1415 + x1416;
-    realtype x1418 = x374*(-x1413*x386 - x388*(-x1417*x385 + x1417*x398));
-    realtype x1419 = x1411*x370 + x1412*x371 + x1418*x371;
-    realtype x1420 = x1411*x421 + x1412*x422 + x1418*x422;
-    realtype x1421 = x1370*x427;
-    realtype x1422 = SPVAR(SP_V_T_mcDC1)*x1421;
-    realtype x1423 = SPVAR(SP_V_T_mcDC2)*x1421;
-    realtype x1424 = x1369*x463;
-    realtype x1425 = x1376*x466;
-    realtype x1426 = SPVAR(SP_V_T_IFNg)*x1370;
-    realtype x1427 = x477*(-x1413*x476 - x1426*x474);
-    realtype x1428 = x1369*x290;
-    realtype x1429 = x486*(x1387*x327 + x1391*x483 - x1397*x480 - x1424*x482 + x1425*x484 - x1428*x336);
-    realtype x1430 = -x1424*x497 + x1425*x498;
-    realtype x1431 = x1430*x511;
-    realtype x1432 = x524*(-x1370*x521 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x2*x501*x74 - x1387*x522));
-    realtype x1433 = x1432*x520;
-    realtype x1434 = x1432*x528;
-    realtype x1435 = -x1343*x1387 + x1428*x533;
-    realtype x1436 = x1369*x547;
-    realtype x1437 = x1436*x549;
-    realtype x1438 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_myCAFcell)*x2*x542*x544*x8 - x1437);
-    realtype x1439 = PARAM(P_K_stiff_niche)*x1437 - x1436*x546;
-    realtype x1440 = x1439*x541;
-    realtype x1441 = -x1264*x1387 + x1428*x564 + x1430*x561 + x1432*x570 - x1432*x573 + x568;
-    realtype x1442 = 1.0/x580;
-    realtype x1443 = x1376*x624;
-    realtype x1444 = x1370*x628;
-    realtype x1445 = x1370*x634;
-    realtype x1446 = SPVAR(SP_syn_CD8_C1_PD1)*x1445;
-    realtype x1447 = x1370*x638;
-    realtype x1448 = SPVAR(SP_syn_CD8_C1_PDL1)*x1447;
-    realtype x1449 = x1426*x650;
-    realtype x1450 = x1443*x652;
-    realtype x1451 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1447;
-    realtype x1452 = x1370*x666;
-    realtype x1453 = SPVAR(SP_syn_M_C_PD1)*x1445;
-    realtype x1454 = SPVAR(SP_syn_M_C_PDL1)*x1447;
-    realtype x1455 = PARAM(P_vol_apCAFcell)*x2;
-    realtype x1456 = PARAM(P_vol_apCAFcell)*x75;
-    realtype x1457 = x1455*x73 + x1456*x78;
-    realtype x1458 = x1455*x81;
-    realtype x1459 = x1456*x92;
-    realtype x1460 = x1455*x705;
-    realtype x1461 = x1460*x97;
-    realtype x1462 = x101*x1455;
-    realtype x1463 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_apCAFcell)*x2*x21*x74 - x100*x1462;
-    realtype x1464 = x104*x1463;
-    realtype x1465 = -PARAM(P_n_vasc)*x1458 + x106*x1463 + x1455*x703 + x1458 + x1459*x90 - x1460*x94 + x1461*x96 + x1464*x89;
-    realtype x1466 = -x111*x1455;
-    realtype x1467 = x115*x1456;
-    realtype x1468 = -x120*x1455;
-    realtype x1469 = x124*x1456;
-    realtype x1470 = -x129*x1455;
-    realtype x1471 = x133*x1456;
-    realtype x1472 = x137*x1455 + x138*x1463 + x139*x1459 + x140*x1464 - x141*x1460 + x142*x1461;
-    realtype x1473 = x1462*x148;
-    realtype x1474 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x146*x2*x74 - x147*x1473;
-    realtype x1475 = SPVAR(SP_V_T_NO)*PARAM(P_vol_apCAFcell)*x164*x2*x74 - x1462*x189;
-    realtype x1476 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_apCAFcell)*x160*x2*x74 - x1462*x198;
-    realtype x1477 = x1462*x213;
-    realtype x1478 = x238*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x2*x240*x74 - x1473*x241);
-    realtype x1479 = x1462*x261;
-    realtype x1480 = x252*(-x1455*x237*x259 + x1479*x260);
-    realtype x1481 = x1475*x738 + x1476*x258 + x1478*x251 + x1480*x251 + x234*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_apCAFcell)*x2*x211*x74 - x1477*x212) + x257*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_apCAFcell)*x2*x247*x74 - x1477*x255);
-    realtype x1482 = -x1456*x203 + x1462*x735 + x1474*x187 + x1475*x733 + x1476*x201 + x1481;
-    realtype x1483 = x1455*x266;
-    realtype x1484 = x1483*x274;
-    realtype x1485 = x1477*x276;
-    realtype x1486 = x1455*x285;
-    realtype x1487 = x1486*x282;
-    realtype x1488 = x1486*x288;
-    realtype x1489 = x1073*x1455;
-    realtype x1490 = x1473*x297;
-    realtype x1491 = SPVAR(SP_V_T_Th)*x341;
-    realtype x1492 = x1491*x352;
-    realtype x1493 = SPVAR(SP_V_T_apCAF)*PARAM(P_k_apCAF_Treg)*x1491*x351/std::pow(x343, 2);
-    realtype x1494 = x1455*x332;
-    realtype x1495 = x1494*x331;
-    realtype x1496 = x1494*x339;
-    realtype x1497 = x101*x2*x3*x346*x348;
-    realtype x1498 = x3*x352*x354*x75;
-    realtype x1499 = x1462*x359;
-    realtype x1500 = x415*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x2*x368*x74 - x1473*x413);
-    realtype x1501 = x414*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_apCAFcell)*x2*x373*x74 - x1477*x417);
-    realtype x1502 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_apCAFcell)*x2*x376*x74 - x1479*x377;
-    realtype x1503 = x1474*x390;
-    realtype x1504 = x1456*x392;
-    realtype x1505 = x1462*x776;
-    realtype x1506 = x1481 + x1503 - x1504 + x1505;
-    realtype x1507 = x374*(-x1502*x386 - x388*(-x1506*x385 + x1506*x398));
-    realtype x1508 = x1500*x370 + x1501*x371 + x1507*x371;
-    realtype x1509 = x1500*x421 + x1501*x422 + x1507*x422;
-    realtype x1510 = x1456*x427;
-    realtype x1511 = SPVAR(SP_V_T_mcDC1)*x1510;
-    realtype x1512 = SPVAR(SP_V_T_mcDC2)*x1510;
-    realtype x1513 = x1455*x463;
-    realtype x1514 = x1462*x466;
-    realtype x1515 = SPVAR(SP_V_T_IFNg)*x1456;
-    realtype x1516 = x477*(-x1502*x476 - x1515*x474);
-    realtype x1517 = x1455*x290;
-    realtype x1518 = x486*(x1473*x327 + x1477*x483 - x1483*x480 - x1513*x482 + x1514*x484 - x1517*x336);
-    realtype x1519 = -x1513*x497 + x1514*x498;
-    realtype x1520 = x1519*x511;
-    realtype x1521 = x524*(-x1456*x521 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x2*x501*x74 - x1473*x522));
-    realtype x1522 = x1521*x520;
-    realtype x1523 = x1521*x528;
-    realtype x1524 = -x1343*x1473 + x1517*x533;
-    realtype x1525 = x1455*x547;
-    realtype x1526 = x1525*x549;
-    realtype x1527 = x558*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_apCAFcell)*x2*x542*x544*x8 - x1526);
-    realtype x1528 = PARAM(P_K_stiff_niche)*x1526 - x1525*x546;
-    realtype x1529 = -x1264*x1473 + x1517*x564 + x1519*x561 + x1521*x570 - x1521*x573;
-    realtype x1530 = 1.0/x584;
-    realtype x1531 = x1462*x624;
-    realtype x1532 = x1456*x628;
-    realtype x1533 = x1456*x634;
-    realtype x1534 = SPVAR(SP_syn_CD8_C1_PD1)*x1533;
-    realtype x1535 = x1456*x638;
-    realtype x1536 = SPVAR(SP_syn_CD8_C1_PDL1)*x1535;
-    realtype x1537 = x1515*x650;
-    realtype x1538 = x1531*x652;
-    realtype x1539 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1535;
-    realtype x1540 = x1456*x666;
-    realtype x1541 = SPVAR(SP_syn_M_C_PD1)*x1533;
-    realtype x1542 = SPVAR(SP_syn_M_C_PDL1)*x1535;
-    realtype x1543 = x0*x74;
-    realtype x1544 = x0*x73 + x1543*x78;
-    realtype x1545 = x0*x81;
-    realtype x1546 = PARAM(P_n_vasc)*x0;
-    realtype x1547 = x1546*x85;
-    realtype x1548 = x1543*x92;
-    realtype x1549 = x1546*x23;
-    realtype x1550 = x1549*x97;
-    realtype x1551 = x0*x101;
-    realtype x1552 = SPVAR(SP_V_T_CXCL12)*x0*x21*x74 - x100*x1551;
-    realtype x1553 = x104*x1552;
-    realtype x1554 = -PARAM(P_n_vasc)*x1545 + x106*x1552 + x1545 + x1547*x87 + x1548*x90 - x1549*x94 + x1550*x96 + x1553*x89;
-    realtype x1555 = -x0*x111;
-    realtype x1556 = x115*x1543;
-    realtype x1557 = -x0*x120;
-    realtype x1558 = x124*x1543;
-    realtype x1559 = -x0*x129;
-    realtype x1560 = x133*x1543;
-    realtype x1561 = x0*x137 + x138*x1552 + x139*x1548 + x140*x1553 - x141*x1549 + x142*x1550;
-    realtype x1562 = x148*x1551;
-    realtype x1563 = PARAM(P_Emax_TGFb_Teff)*SPVAR(SP_V_T_TGFb)*x0*x146*x74 - x147*x1562;
-    realtype x1564 = SPVAR(SP_V_T_NO)*x0*x164*x74 - x1551*x189;
-    realtype x1565 = SPVAR(SP_V_T_ArgI)*x0*x160*x74 - x1551*x198;
-    realtype x1566 = x0*x8;
-    realtype x1567 = SPVAR(SP_V_T_collagen)*x309*x74;
-    realtype x1568 = -x1566 + x1567;
-    realtype x1569 = x1568*x205;
-    realtype x1570 = x1569*x8;
-    realtype x1571 = x1551*x213;
-    realtype x1572 = x238*(SPVAR(SP_V_T_TGFb)*x0*x240*x74 - x1562*x241);
-    realtype x1573 = x1551*x261;
-    realtype x1574 = x252*(-x0*x237*x259 + x1573*x260);
-    realtype x1575 = x1564*x738 + x1565*x258 + x1572*x251 + x1574*x251 + x234*(SPVAR(SP_V_T_IL10)*x0*x211*x74 - x1571*x212) + x257*(SPVAR(SP_V_T_IL10)*x0*x247*x74 - x1571*x255);
-    realtype x1576 = -x1543*x203 + x1563*x187 + x1564*x733 + x1565*x201 + x1570*x207 + x1575;
-    realtype x1577 = x0*x266;
-    realtype x1578 = x1577*x274;
-    realtype x1579 = x1571*x276;
-    realtype x1580 = 1.0/SPVAR(SP_V_T_collagen);
-    realtype x1581 = x0*x278*x8 - x1567*x278;
-    realtype x1582 = PARAM(P_n_stiff)*PARAM(P_phi_col_ref)*PARAM(P_rho_collagen)*x1580*x1581*x7;
-    realtype x1583 = SPVAR(SP_V_T_CD8)*PARAM(P_n_Texh)*x1582;
-    realtype x1584 = x1583*x282;
-    realtype x1585 = x1583*x288;
-    realtype x1586 = x0*x290;
-    realtype x1587 = x1586*x294;
-    realtype x1588 = x1562*x297;
-    realtype x1589 = x0*x332;
-    realtype x1590 = x1589*x331;
-    realtype x1591 = x1589*x339;
-    realtype x1592 = x1551*x349;
-    realtype x1593 = x1543*x355;
-    realtype x1594 = x1551*x359;
-    realtype x1595 = x415*(SPVAR(SP_V_T_TGFb)*x0*x368*x74 - x1562*x413);
-    realtype x1596 = x414*(SPVAR(SP_V_T_IL10)*x0*x373*x74 - x1571*x417);
-    realtype x1597 = SPVAR(SP_V_T_IL12)*x0*x376*x74 - x1573*x377;
-    realtype x1598 = x1563*x390;
-    realtype x1599 = x1543*x392;
-    realtype x1600 = x1570*x394;
-    realtype x1601 = x1575 + x1598 - x1599 + x1600;
-    realtype x1602 = x374*(-x1597*x386 - x388*(-x1601*x385 + x1601*x398));
-    realtype x1603 = x1595*x370 + x1596*x371 + x1602*x371;
-    realtype x1604 = x1595*x421 + x1596*x422 + x1602*x422;
-    realtype x1605 = PARAM(P_k_APC_mig)*x1569*x426;
-    realtype x1606 = SPVAR(SP_V_T_mcDC1)*x1605;
-    realtype x1607 = SPVAR(SP_V_T_mcDC2)*x1605;
-    realtype x1608 = x0*x463;
-    realtype x1609 = x1551*x466;
-    realtype x1610 = x0*x812;
-    realtype x1611 = x477*(-x1597*x476 - x1610*x474);
-    realtype x1612 = x486*(x1562*x327 + x1571*x483 - x1577*x480 - x1586*x336 - x1608*x482 + x1609*x484);
-    realtype x1613 = -x1608*x497 + x1609*x498;
-    realtype x1614 = x1613*x511;
-    realtype x1615 = x524*(-x1543*x521 + x523*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*x0*x501*x74 - x1562*x522));
-    realtype x1616 = x1615*x520;
-    realtype x1617 = x1615*x528;
-    realtype x1618 = x1562*x536;
-    realtype x1619 = x1586*x533 - x1618*x535;
-    realtype x1620 = PARAM(P_n_fib)*x1582;
-    realtype x1621 = x1620*x549;
-    realtype x1622 = x558*(-x1620*x545 + x1621);
-    realtype x1623 = PARAM(P_K_stiff_niche)*PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_phi_col_ref)*PARAM(P_rho_collagen)*x1580*x1581*x542*x544*x7 - PARAM(P_K_stiff_niche)*x1621;
-    realtype x1624 = x1586*x564 + x1613*x561 + x1615*x570 - x1615*x573 - x1618*x566;
-    realtype x1625 = x1551*x624;
-    realtype x1626 = x1543*x628;
-    realtype x1627 = x1543*x634;
-    realtype x1628 = SPVAR(SP_syn_CD8_C1_PD1)*x1627;
-    realtype x1629 = x1543*x638;
-    realtype x1630 = SPVAR(SP_syn_CD8_C1_PDL1)*x1629;
-    realtype x1631 = x1610*x650;
-    realtype x1632 = x1625*x652;
+    realtype x1168 = x373*(-x1087 - x387*(-x1091*x384 + x1091*x397));
+    realtype x1169 = x1168*x370;
+    realtype x1170 = x1168*x421;
+    realtype x1171 = PARAM(P_k_M1_pol)*(-x387*x475 + 1.0) + x1116 - x1118;
+    realtype x1172 = x597*x8;
+    realtype x1173 = x1172*x596;
+    realtype x1174 = x251*(x236*x8 - x258*x259);
+    realtype x1175 = x1174*x250;
+    realtype x1176 = x258*x376 - x375*x8;
+    realtype x1177 = x373*(-x1176*x385 - x387*(-x1175*x384 + x1175*x397));
+    realtype x1178 = x1177*x370;
+    realtype x1179 = x1177*x421;
+    realtype x1180 = x1176*x475*x476;
+    realtype x1181 = x233*(-x210*x8 + x211*x265) + x256*(-x246*x8 + x254*x265);
+    realtype x1182 = -SPVAR(SP_V_T_CD8)*SPVAR(SP_V_T_Treg)*PARAM(P_k_Treg_CD8_exh)*x268*x270*x8 + x265*x275;
+    realtype x1183 = -x1181;
+    realtype x1184 = x413*(x265*x416 - x372*x8);
+    realtype x1185 = -x1181*x384 - x1183*x397;
+    realtype x1186 = -SPVAR(SP_V_T_cDC1)*PARAM(P_k_APC_mat_cDC1)*x1185*x368*x373*x387 + x1184*x370;
+    realtype x1187 = -SPVAR(SP_V_T_cDC2)*PARAM(P_k_APC_mat_cDC2)*x1185*x368*x373*x387 + x1184*x421;
+    realtype x1188 = x485*(-x265*x482 + x479*x8);
+    realtype x1189 = PARAM(P_vol_qPSCcell)*x2;
+    realtype x1190 = PARAM(P_vol_qPSCcell)*x75;
+    realtype x1191 = x1189*x73 + x1190*x78;
+    realtype x1192 = x1189*x81;
+    realtype x1193 = x1190*x92;
+    realtype x1194 = x1189*x704;
+    realtype x1195 = x1194*x97;
+    realtype x1196 = x101*x1189;
+    realtype x1197 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_qPSCcell)*x2*x21*x74 - x100*x1196;
+    realtype x1198 = x104*x1197;
+    realtype x1199 = -PARAM(P_n_vasc)*x1192 + x106*x1197 + x1189*x702 + x1192 + x1193*x90 - x1194*x94 + x1195*x96 + x1198*x89;
+    realtype x1200 = -x111*x1189;
+    realtype x1201 = x115*x1190;
+    realtype x1202 = -x1189*x120;
+    realtype x1203 = x1190*x124;
+    realtype x1204 = -x1189*x129;
+    realtype x1205 = x1190*x133;
+    realtype x1206 = x1189*x137 + x1193*x139 - x1194*x141 + x1195*x142 + x1197*x138 + x1198*x140;
+    realtype x1207 = x1196*x148;
+    realtype x1208 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x146*x2*x74 - x1207*x147;
+    realtype x1209 = SPVAR(SP_V_T_NO)*PARAM(P_vol_qPSCcell)*x164*x2*x74 - x1196*x189;
+    realtype x1210 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_qPSCcell)*x160*x2*x74 - x1196*x197;
+    realtype x1211 = x1196*x212;
+    realtype x1212 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x2*x239*x74 - x1207*x240);
+    realtype x1213 = x1196*x260;
+    realtype x1214 = x251*(-x1189*x236*x258 + x1213*x259);
+    realtype x1215 = x1209*x737 + x1210*x257 + x1212*x250 + x1214*x250 + x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_qPSCcell)*x2*x210*x74 - x1211*x211) + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_qPSCcell)*x2*x246*x74 - x1211*x254);
+    realtype x1216 = -x1190*x202 + x1196*x734 + x1208*x187 + x1209*x732 + x1210*x200 + x1215;
+    realtype x1217 = x1189*x265;
+    realtype x1218 = x1217*x273;
+    realtype x1219 = x1211*x275;
+    realtype x1220 = x1189*x284;
+    realtype x1221 = x1220*x281;
+    realtype x1222 = x1220*x287;
+    realtype x1223 = x1072*x1189;
+    realtype x1224 = x1207*x296;
+    realtype x1225 = x1189*x331;
+    realtype x1226 = x1225*x330;
+    realtype x1227 = x1225*x338;
+    realtype x1228 = x1196*x348;
+    realtype x1229 = x1190*x354;
+    realtype x1230 = x1196*x358;
+    realtype x1231 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x2*x367*x74 - x1207*x412);
+    realtype x1232 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_qPSCcell)*x2*x372*x74 - x1211*x416);
+    realtype x1233 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_qPSCcell)*x2*x375*x74 - x1213*x376;
+    realtype x1234 = x1208*x389;
+    realtype x1235 = x1190*x391;
+    realtype x1236 = x1196*x775;
+    realtype x1237 = x1215 + x1234 - x1235 + x1236;
+    realtype x1238 = x373*(-x1233*x385 - x387*(-x1237*x384 + x1237*x397));
+    realtype x1239 = x1231*x369 + x1232*x370 + x1238*x370;
+    realtype x1240 = x1231*x420 + x1232*x421 + x1238*x421;
+    realtype x1241 = x1190*x426;
+    realtype x1242 = SPVAR(SP_V_T_mcDC1)*x1241;
+    realtype x1243 = SPVAR(SP_V_T_mcDC2)*x1241;
+    realtype x1244 = x1189*x462;
+    realtype x1245 = x1196*x465;
+    realtype x1246 = SPVAR(SP_V_T_IFNg)*x1190;
+    realtype x1247 = x476*(-x1233*x475 - x1246*x473);
+    realtype x1248 = x1189*x289;
+    realtype x1249 = x485*(x1207*x326 + x1211*x482 - x1217*x479 - x1244*x481 + x1245*x483 - x1248*x335);
+    realtype x1250 = x2*x6;
+    realtype x1251 = x101*x148*x535;
+    realtype x1252 = PARAM(P_k_PSC_to_myCAF)*x1250*x1251 - x1250*x289*x531 + x144*x531;
+    realtype x1253 = -x1244*x496 + x1245*x497;
+    realtype x1254 = x523*(-x1190*x520 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_qPSCcell)*x2*x500*x74 - x1207*x521));
+    realtype x1255 = x1253*x510 - x1254*x519 + x1254*x527 + x526;
+    realtype x1256 = x1253*x560;
+    realtype x1257 = x1189*x546;
+    realtype x1258 = x1257*x548;
+    realtype x1259 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_qPSCcell)*x2*x541*x543*x8 - x1258);
+    realtype x1260 = PARAM(P_K_stiff_niche)*x1258 - x1257*x545;
+    realtype x1261 = x1260*x540;
+    realtype x1262 = x1248*x563;
+    realtype x1263 = x535*x565;
+    realtype x1264 = x1207*x1263;
+    realtype x1265 = x1254*x569;
+    realtype x1266 = x1254*x572;
+    realtype x1267 = x1196*x623;
+    realtype x1268 = x1190*x627;
+    realtype x1269 = x1190*x633;
+    realtype x1270 = SPVAR(SP_syn_CD8_C1_PD1)*x1269;
+    realtype x1271 = x1190*x637;
+    realtype x1272 = SPVAR(SP_syn_CD8_C1_PDL1)*x1271;
+    realtype x1273 = x1246*x649;
+    realtype x1274 = x1267*x651;
+    realtype x1275 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1271;
+    realtype x1276 = x1190*x665;
+    realtype x1277 = SPVAR(SP_syn_M_C_PD1)*x1269;
+    realtype x1278 = SPVAR(SP_syn_M_C_PDL1)*x1271;
+    realtype x1279 = PARAM(P_vol_iCAFcell)*x2;
+    realtype x1280 = PARAM(P_vol_iCAFcell)*x75;
+    realtype x1281 = x1279*x73 + x1280*x78;
+    realtype x1282 = x1279*x81;
+    realtype x1283 = x1280*x92;
+    realtype x1284 = x1279*x704;
+    realtype x1285 = x1284*x97;
+    realtype x1286 = x101*x1279;
+    realtype x1287 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_iCAFcell)*x2*x21*x74 - x100*x1286;
+    realtype x1288 = x104*x1287;
+    realtype x1289 = -PARAM(P_n_vasc)*x1282 + x106*x1287 + x1279*x702 + x1282 + x1283*x90 - x1284*x94 + x1285*x96 + x1288*x89;
+    realtype x1290 = -x111*x1279;
+    realtype x1291 = x115*x1280;
+    realtype x1292 = -x120*x1279;
+    realtype x1293 = x124*x1280;
+    realtype x1294 = -x1279*x129;
+    realtype x1295 = x1280*x133;
+    realtype x1296 = x1279*x137 + x1283*x139 - x1284*x141 + x1285*x142 + x1287*x138 + x1288*x140;
+    realtype x1297 = x1286*x148;
+    realtype x1298 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x146*x2*x74 - x1297*x147;
+    realtype x1299 = SPVAR(SP_V_T_NO)*PARAM(P_vol_iCAFcell)*x164*x2*x74 - x1286*x189;
+    realtype x1300 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_iCAFcell)*x160*x2*x74 - x1286*x197;
+    realtype x1301 = x1286*x212;
+    realtype x1302 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x2*x239*x74 - x1297*x240);
+    realtype x1303 = x1286*x260;
+    realtype x1304 = x251*(-x1279*x236*x258 + x1303*x259);
+    realtype x1305 = x1299*x737 + x1300*x257 + x1302*x250 + x1304*x250 + x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_iCAFcell)*x2*x210*x74 - x1301*x211) + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_iCAFcell)*x2*x246*x74 - x1301*x254);
+    realtype x1306 = -x1280*x202 + x1286*x734 + x1298*x187 + x1299*x732 + x1300*x200 + x1305;
+    realtype x1307 = x1279*x265;
+    realtype x1308 = x1307*x273;
+    realtype x1309 = x1301*x275;
+    realtype x1310 = x1279*x284;
+    realtype x1311 = x1310*x281;
+    realtype x1312 = x1310*x287;
+    realtype x1313 = x1072*x1279;
+    realtype x1314 = x1297*x296;
+    realtype x1315 = PARAM(P_k_stroma_support)*x922;
+    realtype x1316 = x1279*x331;
+    realtype x1317 = x1316*x330;
+    realtype x1318 = x1316*x338;
+    realtype x1319 = x1286*x348;
+    realtype x1320 = x1280*x354;
+    realtype x1321 = x1286*x358;
+    realtype x1322 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x2*x367*x74 - x1297*x412);
+    realtype x1323 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_iCAFcell)*x2*x372*x74 - x1301*x416);
+    realtype x1324 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_iCAFcell)*x2*x375*x74 - x1303*x376;
+    realtype x1325 = x1298*x389;
+    realtype x1326 = x1280*x391;
+    realtype x1327 = x1286*x775;
+    realtype x1328 = x1305 + x1325 - x1326 + x1327;
+    realtype x1329 = x373*(-x1324*x385 - x387*(-x1328*x384 + x1328*x397));
+    realtype x1330 = x1322*x369 + x1323*x370 + x1329*x370;
+    realtype x1331 = x1322*x420 + x1323*x421 + x1329*x421;
+    realtype x1332 = x1280*x426;
+    realtype x1333 = SPVAR(SP_V_T_mcDC1)*x1332;
+    realtype x1334 = SPVAR(SP_V_T_mcDC2)*x1332;
+    realtype x1335 = x1279*x462;
+    realtype x1336 = x1286*x465;
+    realtype x1337 = SPVAR(SP_V_T_IFNg)*x1280;
+    realtype x1338 = x476*(-x1324*x475 - x1337*x473);
+    realtype x1339 = x1279*x289;
+    realtype x1340 = x485*(x1297*x326 + x1301*x482 - x1307*x479 - x1335*x481 + x1336*x483 - x1339*x335);
+    realtype x1341 = x1339*x532;
+    realtype x1342 = x534*x535;
+    realtype x1343 = x1297*x1342;
+    realtype x1344 = -x1335*x496 + x1336*x497;
+    realtype x1345 = x523*(-x1280*x520 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_iCAFcell)*x2*x500*x74 - x1297*x521));
+    realtype x1346 = -x1344*x510 + x1345*x519 - x1345*x527;
+    realtype x1347 = x557*x905;
+    realtype x1348 = 1.0/x553;
+    realtype x1349 = x1279*x546;
+    realtype x1350 = x1349*x548;
+    realtype x1351 = PARAM(P_K_stiff_niche)*x1350 - x1349*x545;
+    realtype x1352 = x1351*x540;
+    realtype x1353 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_iCAFcell)*x2*x541*x543*x8 - x1350);
+    realtype x1354 = x2*x4;
+    realtype x1355 = PARAM(P_k_iCAF_to_myCAF)*x1251*x1354 - x1344*x560 - x1345*x569 + x1345*x572 - x1354*x289*x562 + x144*x562;
+    realtype x1356 = x1286*x623;
+    realtype x1357 = x1280*x627;
+    realtype x1358 = x1280*x633;
+    realtype x1359 = SPVAR(SP_syn_CD8_C1_PD1)*x1358;
+    realtype x1360 = x1280*x637;
+    realtype x1361 = SPVAR(SP_syn_CD8_C1_PDL1)*x1360;
+    realtype x1362 = x1337*x649;
+    realtype x1363 = x1356*x651;
+    realtype x1364 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1360;
+    realtype x1365 = x1280*x665;
+    realtype x1366 = SPVAR(SP_syn_M_C_PD1)*x1358;
+    realtype x1367 = SPVAR(SP_syn_M_C_PDL1)*x1360;
+    realtype x1368 = PARAM(P_vol_myCAFcell)*x2;
+    realtype x1369 = PARAM(P_vol_myCAFcell)*x75;
+    realtype x1370 = x1368*x73 + x1369*x78;
+    realtype x1371 = x1368*x81;
+    realtype x1372 = x1369*x92;
+    realtype x1373 = x1368*x704;
+    realtype x1374 = x1373*x97;
+    realtype x1375 = x101*x1368;
+    realtype x1376 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_myCAFcell)*x2*x21*x74 - x100*x1375;
+    realtype x1377 = x104*x1376;
+    realtype x1378 = -PARAM(P_n_vasc)*x1371 + x106*x1376 + x1368*x702 + x1371 + x1372*x90 - x1373*x94 + x1374*x96 + x1377*x89;
+    realtype x1379 = -x111*x1368;
+    realtype x1380 = x115*x1369;
+    realtype x1381 = -x120*x1368;
+    realtype x1382 = x124*x1369;
+    realtype x1383 = -x129*x1368;
+    realtype x1384 = x133*x1369;
+    realtype x1385 = x1368*x137 + x1372*x139 - x1373*x141 + x1374*x142 + x1376*x138 + x1377*x140;
+    realtype x1386 = x1375*x148;
+    realtype x1387 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x146*x2*x74 - x1386*x147;
+    realtype x1388 = SPVAR(SP_V_T_NO)*PARAM(P_vol_myCAFcell)*x164*x2*x74 - x1375*x189;
+    realtype x1389 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_myCAFcell)*x160*x2*x74 - x1375*x197;
+    realtype x1390 = x1375*x212;
+    realtype x1391 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x2*x239*x74 - x1386*x240);
+    realtype x1392 = x1375*x260;
+    realtype x1393 = x251*(-x1368*x236*x258 + x1392*x259);
+    realtype x1394 = x1388*x737 + x1389*x257 + x1391*x250 + x1393*x250 + x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_myCAFcell)*x2*x210*x74 - x1390*x211) + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_myCAFcell)*x2*x246*x74 - x1390*x254);
+    realtype x1395 = -x1369*x202 + x1375*x734 + x1387*x187 + x1388*x732 + x1389*x200 + x1394;
+    realtype x1396 = x1368*x265;
+    realtype x1397 = x1396*x273;
+    realtype x1398 = x1390*x275;
+    realtype x1399 = x1368*x284;
+    realtype x1400 = x1399*x281;
+    realtype x1401 = x1399*x287;
+    realtype x1402 = x1072*x1368;
+    realtype x1403 = x1386*x296;
+    realtype x1404 = x1368*x331;
+    realtype x1405 = x1404*x330;
+    realtype x1406 = x1404*x338;
+    realtype x1407 = x1375*x348;
+    realtype x1408 = x1369*x354;
+    realtype x1409 = x1375*x358;
+    realtype x1410 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x2*x367*x74 - x1386*x412);
+    realtype x1411 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_myCAFcell)*x2*x372*x74 - x1390*x416);
+    realtype x1412 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_myCAFcell)*x2*x375*x74 - x1392*x376;
+    realtype x1413 = x1387*x389;
+    realtype x1414 = x1369*x391;
+    realtype x1415 = x1375*x775;
+    realtype x1416 = x1394 + x1413 - x1414 + x1415;
+    realtype x1417 = x373*(-x1412*x385 - x387*(-x1416*x384 + x1416*x397));
+    realtype x1418 = x1410*x369 + x1411*x370 + x1417*x370;
+    realtype x1419 = x1410*x420 + x1411*x421 + x1417*x421;
+    realtype x1420 = x1369*x426;
+    realtype x1421 = SPVAR(SP_V_T_mcDC1)*x1420;
+    realtype x1422 = SPVAR(SP_V_T_mcDC2)*x1420;
+    realtype x1423 = x1368*x462;
+    realtype x1424 = x1375*x465;
+    realtype x1425 = SPVAR(SP_V_T_IFNg)*x1369;
+    realtype x1426 = x476*(-x1412*x475 - x1425*x473);
+    realtype x1427 = x1368*x289;
+    realtype x1428 = x485*(x1386*x326 + x1390*x482 - x1396*x479 - x1423*x481 + x1424*x483 - x1427*x335);
+    realtype x1429 = -x1423*x496 + x1424*x497;
+    realtype x1430 = x1429*x510;
+    realtype x1431 = x523*(-x1369*x520 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_myCAFcell)*x2*x500*x74 - x1386*x521));
+    realtype x1432 = x1431*x519;
+    realtype x1433 = x1431*x527;
+    realtype x1434 = -x1342*x1386 + x1427*x532;
+    realtype x1435 = x1368*x546;
+    realtype x1436 = x1435*x548;
+    realtype x1437 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_myCAFcell)*x2*x541*x543*x8 - x1436);
+    realtype x1438 = PARAM(P_K_stiff_niche)*x1436 - x1435*x545;
+    realtype x1439 = x1438*x540;
+    realtype x1440 = -x1263*x1386 + x1427*x563 + x1429*x560 + x1431*x569 - x1431*x572 + x567;
+    realtype x1441 = 1.0/x579;
+    realtype x1442 = x1375*x623;
+    realtype x1443 = x1369*x627;
+    realtype x1444 = x1369*x633;
+    realtype x1445 = SPVAR(SP_syn_CD8_C1_PD1)*x1444;
+    realtype x1446 = x1369*x637;
+    realtype x1447 = SPVAR(SP_syn_CD8_C1_PDL1)*x1446;
+    realtype x1448 = x1425*x649;
+    realtype x1449 = x1442*x651;
+    realtype x1450 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1446;
+    realtype x1451 = x1369*x665;
+    realtype x1452 = SPVAR(SP_syn_M_C_PD1)*x1444;
+    realtype x1453 = SPVAR(SP_syn_M_C_PDL1)*x1446;
+    realtype x1454 = PARAM(P_vol_apCAFcell)*x2;
+    realtype x1455 = PARAM(P_vol_apCAFcell)*x75;
+    realtype x1456 = x1454*x73 + x1455*x78;
+    realtype x1457 = x1454*x81;
+    realtype x1458 = x1455*x92;
+    realtype x1459 = x1454*x704;
+    realtype x1460 = x1459*x97;
+    realtype x1461 = x101*x1454;
+    realtype x1462 = SPVAR(SP_V_T_CXCL12)*PARAM(P_vol_apCAFcell)*x2*x21*x74 - x100*x1461;
+    realtype x1463 = x104*x1462;
+    realtype x1464 = -PARAM(P_n_vasc)*x1457 + x106*x1462 + x1454*x702 + x1457 + x1458*x90 - x1459*x94 + x1460*x96 + x1463*x89;
+    realtype x1465 = -x111*x1454;
+    realtype x1466 = x115*x1455;
+    realtype x1467 = -x120*x1454;
+    realtype x1468 = x124*x1455;
+    realtype x1469 = -x129*x1454;
+    realtype x1470 = x133*x1455;
+    realtype x1471 = x137*x1454 + x138*x1462 + x139*x1458 + x140*x1463 - x141*x1459 + x142*x1460;
+    realtype x1472 = x1461*x148;
+    realtype x1473 = SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x146*x2*x74 - x147*x1472;
+    realtype x1474 = SPVAR(SP_V_T_NO)*PARAM(P_vol_apCAFcell)*x164*x2*x74 - x1461*x189;
+    realtype x1475 = SPVAR(SP_V_T_ArgI)*PARAM(P_vol_apCAFcell)*x160*x2*x74 - x1461*x197;
+    realtype x1476 = x1461*x212;
+    realtype x1477 = x237*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x2*x239*x74 - x1472*x240);
+    realtype x1478 = x1461*x260;
+    realtype x1479 = x251*(-x1454*x236*x258 + x1478*x259);
+    realtype x1480 = x1474*x737 + x1475*x257 + x1477*x250 + x1479*x250 + x233*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_apCAFcell)*x2*x210*x74 - x1476*x211) + x256*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_apCAFcell)*x2*x246*x74 - x1476*x254);
+    realtype x1481 = -x1455*x202 + x1461*x734 + x1473*x187 + x1474*x732 + x1475*x200 + x1480;
+    realtype x1482 = x1454*x265;
+    realtype x1483 = x1482*x273;
+    realtype x1484 = x1476*x275;
+    realtype x1485 = x1454*x284;
+    realtype x1486 = x1485*x281;
+    realtype x1487 = x1485*x287;
+    realtype x1488 = x1072*x1454;
+    realtype x1489 = x1472*x296;
+    realtype x1490 = SPVAR(SP_V_T_Th)*x340;
+    realtype x1491 = x1490*x351;
+    realtype x1492 = SPVAR(SP_V_T_apCAF)*PARAM(P_k_apCAF_Treg)*x1490*x350/std::pow(x342, 2);
+    realtype x1493 = x1454*x331;
+    realtype x1494 = x1493*x330;
+    realtype x1495 = x1493*x338;
+    realtype x1496 = x101*x2*x3*x345*x347;
+    realtype x1497 = x3*x351*x353*x75;
+    realtype x1498 = x1461*x358;
+    realtype x1499 = x414*(SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x2*x367*x74 - x1472*x412);
+    realtype x1500 = x413*(SPVAR(SP_V_T_IL10)*PARAM(P_vol_apCAFcell)*x2*x372*x74 - x1476*x416);
+    realtype x1501 = SPVAR(SP_V_T_IL12)*PARAM(P_vol_apCAFcell)*x2*x375*x74 - x1478*x376;
+    realtype x1502 = x1473*x389;
+    realtype x1503 = x1455*x391;
+    realtype x1504 = x1461*x775;
+    realtype x1505 = x1480 + x1502 - x1503 + x1504;
+    realtype x1506 = x373*(-x1501*x385 - x387*(-x1505*x384 + x1505*x397));
+    realtype x1507 = x1499*x369 + x1500*x370 + x1506*x370;
+    realtype x1508 = x1499*x420 + x1500*x421 + x1506*x421;
+    realtype x1509 = x1455*x426;
+    realtype x1510 = SPVAR(SP_V_T_mcDC1)*x1509;
+    realtype x1511 = SPVAR(SP_V_T_mcDC2)*x1509;
+    realtype x1512 = x1454*x462;
+    realtype x1513 = x1461*x465;
+    realtype x1514 = SPVAR(SP_V_T_IFNg)*x1455;
+    realtype x1515 = x476*(-x1501*x475 - x1514*x473);
+    realtype x1516 = x1454*x289;
+    realtype x1517 = x485*(x1472*x326 + x1476*x482 - x1482*x479 - x1512*x481 + x1513*x483 - x1516*x335);
+    realtype x1518 = -x1512*x496 + x1513*x497;
+    realtype x1519 = x1518*x510;
+    realtype x1520 = x523*(-x1455*x520 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*PARAM(P_vol_apCAFcell)*x2*x500*x74 - x1472*x521));
+    realtype x1521 = x1520*x519;
+    realtype x1522 = x1520*x527;
+    realtype x1523 = -x1342*x1472 + x1516*x532;
+    realtype x1524 = x1454*x546;
+    realtype x1525 = x1524*x548;
+    realtype x1526 = x557*(PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_vol_apCAFcell)*x2*x541*x543*x8 - x1525);
+    realtype x1527 = PARAM(P_K_stiff_niche)*x1525 - x1524*x545;
+    realtype x1528 = -x1263*x1472 + x1516*x563 + x1518*x560 + x1520*x569 - x1520*x572;
+    realtype x1529 = 1.0/x583;
+    realtype x1530 = x1461*x623;
+    realtype x1531 = x1455*x627;
+    realtype x1532 = x1455*x633;
+    realtype x1533 = SPVAR(SP_syn_CD8_C1_PD1)*x1532;
+    realtype x1534 = x1455*x637;
+    realtype x1535 = SPVAR(SP_syn_CD8_C1_PDL1)*x1534;
+    realtype x1536 = x1514*x649;
+    realtype x1537 = x1530*x651;
+    realtype x1538 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1534;
+    realtype x1539 = x1455*x665;
+    realtype x1540 = SPVAR(SP_syn_M_C_PD1)*x1532;
+    realtype x1541 = SPVAR(SP_syn_M_C_PDL1)*x1534;
+    realtype x1542 = x0*x74;
+    realtype x1543 = x0*x73 + x1542*x78;
+    realtype x1544 = x0*x81;
+    realtype x1545 = PARAM(P_n_vasc)*x0;
+    realtype x1546 = x1545*x85;
+    realtype x1547 = x1542*x92;
+    realtype x1548 = x1545*x23;
+    realtype x1549 = x1548*x97;
+    realtype x1550 = x0*x101;
+    realtype x1551 = SPVAR(SP_V_T_CXCL12)*x0*x21*x74 - x100*x1550;
+    realtype x1552 = x104*x1551;
+    realtype x1553 = -PARAM(P_n_vasc)*x1544 + x106*x1551 + x1544 + x1546*x87 + x1547*x90 - x1548*x94 + x1549*x96 + x1552*x89;
+    realtype x1554 = -x0*x111;
+    realtype x1555 = x115*x1542;
+    realtype x1556 = -x0*x120;
+    realtype x1557 = x124*x1542;
+    realtype x1558 = -x0*x129;
+    realtype x1559 = x133*x1542;
+    realtype x1560 = x0*x137 + x138*x1551 + x139*x1547 + x140*x1552 - x141*x1548 + x142*x1549;
+    realtype x1561 = x148*x1550;
+    realtype x1562 = SPVAR(SP_V_T_TGFb)*x0*x146*x74 - x147*x1561;
+    realtype x1563 = SPVAR(SP_V_T_NO)*x0*x164*x74 - x1550*x189;
+    realtype x1564 = SPVAR(SP_V_T_ArgI)*x0*x160*x74 - x1550*x197;
+    realtype x1565 = x0*x8;
+    realtype x1566 = SPVAR(SP_V_T_collagen)*x308*x74;
+    realtype x1567 = -x1565 + x1566;
+    realtype x1568 = x1567*x204;
+    realtype x1569 = x1568*x8;
+    realtype x1570 = x1550*x212;
+    realtype x1571 = x237*(SPVAR(SP_V_T_TGFb)*x0*x239*x74 - x1561*x240);
+    realtype x1572 = x1550*x260;
+    realtype x1573 = x251*(-x0*x236*x258 + x1572*x259);
+    realtype x1574 = x1563*x737 + x1564*x257 + x1571*x250 + x1573*x250 + x233*(SPVAR(SP_V_T_IL10)*x0*x210*x74 - x1570*x211) + x256*(SPVAR(SP_V_T_IL10)*x0*x246*x74 - x1570*x254);
+    realtype x1575 = -x1542*x202 + x1562*x187 + x1563*x732 + x1564*x200 + x1569*x206 + x1574;
+    realtype x1576 = x0*x265;
+    realtype x1577 = x1576*x273;
+    realtype x1578 = x1570*x275;
+    realtype x1579 = 1.0/SPVAR(SP_V_T_collagen);
+    realtype x1580 = x0*x277*x8 - x1566*x277;
+    realtype x1581 = PARAM(P_n_stiff)*PARAM(P_phi_col_ref)*PARAM(P_rho_collagen)*x1579*x1580*x7;
+    realtype x1582 = SPVAR(SP_V_T_CD8)*PARAM(P_n_Texh)*x1581;
+    realtype x1583 = x1582*x281;
+    realtype x1584 = x1582*x287;
+    realtype x1585 = x0*x289;
+    realtype x1586 = x1585*x293;
+    realtype x1587 = x1561*x296;
+    realtype x1588 = x0*x331;
+    realtype x1589 = x1588*x330;
+    realtype x1590 = x1588*x338;
+    realtype x1591 = x1550*x348;
+    realtype x1592 = x1542*x354;
+    realtype x1593 = x1550*x358;
+    realtype x1594 = x414*(SPVAR(SP_V_T_TGFb)*x0*x367*x74 - x1561*x412);
+    realtype x1595 = x413*(SPVAR(SP_V_T_IL10)*x0*x372*x74 - x1570*x416);
+    realtype x1596 = SPVAR(SP_V_T_IL12)*x0*x375*x74 - x1572*x376;
+    realtype x1597 = x1562*x389;
+    realtype x1598 = x1542*x391;
+    realtype x1599 = x1569*x393;
+    realtype x1600 = x1574 + x1597 - x1598 + x1599;
+    realtype x1601 = x373*(-x1596*x385 - x387*(-x1600*x384 + x1600*x397));
+    realtype x1602 = x1594*x369 + x1595*x370 + x1601*x370;
+    realtype x1603 = x1594*x420 + x1595*x421 + x1601*x421;
+    realtype x1604 = PARAM(P_k_APC_mig)*x1568*x425;
+    realtype x1605 = SPVAR(SP_V_T_mcDC1)*x1604;
+    realtype x1606 = SPVAR(SP_V_T_mcDC2)*x1604;
+    realtype x1607 = x0*x462;
+    realtype x1608 = x1550*x465;
+    realtype x1609 = x0*x811;
+    realtype x1610 = x476*(-x1596*x475 - x1609*x473);
+    realtype x1611 = x485*(x1561*x326 + x1570*x482 - x1576*x479 - x1585*x335 - x1607*x481 + x1608*x483);
+    realtype x1612 = -x1607*x496 + x1608*x497;
+    realtype x1613 = x1612*x510;
+    realtype x1614 = x523*(-x1542*x520 + x522*(PARAM(P_Emax_IL1R1)*SPVAR(SP_V_T_TGFb)*x0*x500*x74 - x1561*x521));
+    realtype x1615 = x1614*x519;
+    realtype x1616 = x1614*x527;
+    realtype x1617 = x1561*x535;
+    realtype x1618 = x1585*x532 - x1617*x534;
+    realtype x1619 = PARAM(P_n_fib)*x1581;
+    realtype x1620 = x1619*x548;
+    realtype x1621 = x557*(-x1619*x544 + x1620);
+    realtype x1622 = PARAM(P_K_stiff_niche)*PARAM(P_n_fib)*PARAM(P_n_stiff)*PARAM(P_phi_col_ref)*PARAM(P_rho_collagen)*x1579*x1580*x541*x543*x7 - PARAM(P_K_stiff_niche)*x1620;
+    realtype x1623 = x1585*x563 + x1612*x560 + x1614*x569 - x1614*x572 - x1617*x565;
+    realtype x1624 = x1550*x623;
+    realtype x1625 = x1542*x627;
+    realtype x1626 = x1542*x633;
+    realtype x1627 = SPVAR(SP_syn_CD8_C1_PD1)*x1626;
+    realtype x1628 = x1542*x637;
+    realtype x1629 = SPVAR(SP_syn_CD8_C1_PDL1)*x1628;
+    realtype x1630 = x1609*x649;
+    realtype x1631 = x1624*x651;
+    realtype x1632 = PARAM(P_k_out_PDL1)*x1630;
     realtype x1633 = PARAM(P_k_out_PDL1)*x1631;
-    realtype x1634 = PARAM(P_k_out_PDL1)*x1632;
-    realtype x1635 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1629;
-    realtype x1636 = x1543*x666;
-    realtype x1637 = SPVAR(SP_syn_M_C_PD1)*x1627;
-    realtype x1638 = SPVAR(SP_syn_M_C_PDL1)*x1629;
-    realtype x1639 = SPVAR(SP_V_T_CXCL12)*x74*x99 - x21*x8;
-    realtype x1640 = x104*x1639;
-    realtype x1641 = x106*x1639 + x1640*x89;
-    realtype x1642 = x138*x1639 + x140*x1640;
-    realtype x1643 = x486*(-x463*x484 + x482*x8);
-    realtype x1644 = PARAM(P_f_IL6_iCAF)*x496*x8 - x463*x498;
-    realtype x1645 = x1644*x511;
-    realtype x1646 = x1644*x561;
-    realtype x1647 = x520 - x528;
-    realtype x1648 = -x570 + x573;
-    realtype x1649 = -SPVAR(SP_V_T_C1)*PARAM(P_k_NK_kill)*x161*x165*x238*x245*x248*x252 + x256*x879;
-    realtype x1650 = -x1649;
-    realtype x1651 = x1019*(-x1649*x398 - x1650*x385);
-    realtype x1652 = x1651*x371;
-    realtype x1653 = x1651*x422;
-    realtype x1654 = x23*x91;
-    realtype x1655 = x1654*x90 - x94;
-    realtype x1656 = x139*x1654 - x141;
-    realtype x1657 = SPVAR(SP_V_LN_nCD4) + x60;
-    realtype x1658 = SPVAR(SP_V_LN_mcDC2)*PARAM(P_n_sites_APC);
-    realtype x1659 = SPVAR(SP_V_LN_nCD4)*PARAM(P_n_CD4_clones);
-    realtype x1660 = PARAM(P_cell) + x1658 + x1659;
-    realtype x1661 = 1.0/x1660;
-    realtype x1662 = PARAM(P_f_nTreg)*PARAM(P_k_Treg_act);
-    realtype x1663 = x1661*x1662;
-    realtype x1664 = std::pow(x1660, -2);
-    realtype x1665 = 1.0/PARAM(P_A_s);
-    realtype x1666 = 1.0/PARAM(P_n_CD8_clones);
-    realtype x1667 = x1665*x1666;
-    realtype x1668 = SPVAR(SP_A_s_M1p1)*x1667;
-    realtype x1669 = 1.0/PARAM(P_TCR_p1_tot);
-    realtype x1670 = 4.0*x1669;
-    realtype x1671 = PARAM(P_TCR_p1_tot) + PARAM(P_k_M1p1_TCR_off)/PARAM(P_k_M1p1_TCR_on) + x1668;
-    realtype x1672 = std::pow(x1669*x1671, 2.0);
-    realtype x1673 = -x1668*x1670 + x1672;
-    realtype x1674 = std::sqrt(std::fmax(0.0, x1673));
-    realtype x1675 = -PARAM(P_TCR_p1_tot)*x1674 + x1671;
-    realtype x1676 = PARAM(P_k_M1p1_TCR_p)/(PARAM(P_k_M1p1_TCR_off) + PARAM(P_k_M1p1_TCR_p));
-    realtype x1677 = std::pow(x1676, PARAM(P_N_M1p1_TCR));
-    realtype x1678 = PARAM(P_k_M1p1_TCR_off) + PARAM(P_phi_M1p1_TCR);
-    realtype x1679 = 1.0/x1678;
-    realtype x1680 = 0.5*PARAM(P_k_M1p1_TCR_off)*x1677*x1679;
-    realtype x1681 = x1675*x1680;
-    realtype x1682 = PARAM(P_p1_50) + x1681;
-    realtype x1683 = 1.0/x1682;
-    realtype x1684 = PARAM(P_k_T_activation_per_APC)*x1683;
-    realtype x1685 = x1681*x1684;
-    realtype x1686 = SPVAR(SP_V_LN_mcDC2)*x1685;
-    realtype x1687 = 1.0/PARAM(P_n_CD4_clones);
-    realtype x1688 = x1665*x1687;
-    realtype x1689 = SPVAR(SP_A_s_M1p0)*x1688;
-    realtype x1690 = 1.0/PARAM(P_TCR_p0_tot);
-    realtype x1691 = 4.0*x1690;
-    realtype x1692 = PARAM(P_TCR_p0_tot) + PARAM(P_k_M1p0_TCR_off)/PARAM(P_k_M1p0_TCR_on) + x1689;
-    realtype x1693 = std::pow(x1690*x1692, 2.0);
-    realtype x1694 = -x1689*x1691 + x1693;
-    realtype x1695 = std::sqrt(std::fmax(0.0, x1694));
-    realtype x1696 = -PARAM(P_TCR_p0_tot)*x1695 + x1692;
-    realtype x1697 = PARAM(P_k_M1p0_TCR_p)/(PARAM(P_k_M1p0_TCR_off) + PARAM(P_k_M1p0_TCR_p));
-    realtype x1698 = std::pow(x1697, PARAM(P_N_M1p0_TCR));
-    realtype x1699 = PARAM(P_k_M1p0_TCR_off) + PARAM(P_phi_M1p0_TCR);
-    realtype x1700 = 1.0/x1699;
-    realtype x1701 = 0.5*PARAM(P_k_M1p0_TCR_off)*x1698*x1700;
-    realtype x1702 = x1696*x1701;
-    realtype x1703 = PARAM(P_p0_50) + x1702;
-    realtype x1704 = 1.0/x1703;
-    realtype x1705 = PARAM(P_k_Treg_act)*x1702*x1704*x899;
-    realtype x1706 = x1658*x1661;
-    realtype x1707 = x1662*x1664;
-    realtype x1708 = SPVAR(SP_V_LN_nCD4)*std::pow(PARAM(P_n_CD4_clones), 2);
-    realtype x1709 = x1664*x1705;
-    realtype x1710 = SPVAR(SP_V_LN_IL2)*x108;
-    realtype x1711 = PARAM(P_IL2_50_Treg) + x1710;
-    realtype x1712 = PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_Treg)/x1711;
-    realtype x1713 = SPVAR(SP_V_LN_nCD8) + x64;
-    realtype x1714 = SPVAR(SP_V_LN_mcDC1)*x1685;
-    realtype x1715 = PARAM(P_n_CD8_clones)*PARAM(P_n_T_expansion_burst);
-    realtype x1716 = PARAM(P_IL2_50) + x1710;
-    realtype x1717 = 1.0/x1716;
-    realtype x1718 = x1710*x1717;
-    realtype x1719 = SPVAR(SP_syn_CD8_APC_CD28_CD80)*x669;
-    realtype x1720 = SPVAR(SP_syn_CD8_APC_CD28_CD80_CD28)*x674 + SPVAR(SP_syn_CD8_APC_CD28_CD86)*x669 + x1719 + x672;
-    realtype x1721 = x1720/PARAM(P_CD28_CD8X_50);
-    realtype x1722 = std::pow(x1721, PARAM(P_n_CD28_CD8X));
-    realtype x1723 = x1722 + 1.0;
-    realtype x1724 = 1.0/x1723;
-    realtype x1725 = PARAM(P_N_div_costim)*x1722*x1724;
-    realtype x1726 = PARAM(P_N_div_base) + x1725;
-    realtype x1727 = PARAM(P_N_IL2_CD8)*x1718 + x1726;
-    realtype x1728 = PARAM(P_k_CD8_pro)/x1727;
-    realtype x1729 = std::pow(2.0, x1727);
-    realtype x1730 = x1728*x1729;
-    realtype x1731 = PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_CD8);
-    realtype x1732 = SPVAR(SP_V_LN_mcDC2)*PARAM(P_k_cDC1_Ag_transfer);
-    realtype x1733 = SPVAR(SP_V_LN_nCD8)*x1685;
-    realtype x1734 = 1.0/PARAM(P_K_APC_mig);
-    realtype x1735 = SPVAR(SP_V_LN_mcDC1)*x1734 + 1.0;
-    realtype x1736 = PARAM(P_f_mAPC_mcDC1_fate)*PARAM(P_k_APC_mig_ID_LN);
-    realtype x1737 = SPVAR(SP_V_ID_mAPC)*x1734;
-    realtype x1738 = x1736*x1737/std::pow(x1735, 2);
-    realtype x1739 = std::pow(PARAM(P_n_sites_APC), 2);
-    realtype x1740 = SPVAR(SP_V_LN_mcDC2)*x1659;
-    realtype x1741 = SPVAR(SP_V_LN_cDC1)*PARAM(P_k_cDC1_Ag_transfer);
-    realtype x1742 = SPVAR(SP_V_LN_mcDC2)*x1734 + 1.0;
-    realtype x1743 = PARAM(P_k_APC_mig_ID_LN)*(1.0 - PARAM(P_f_mAPC_mcDC1_fate));
-    realtype x1744 = x1737*x1743/std::pow(x1742, 2);
-    realtype x1745 = PARAM(P_q_LN_aPD1)*x109 + x110*x7;
-    realtype x1746 = x109*x633;
-    realtype x1747 = SPVAR(SP_syn_CD8_APC_PD1)*x1746;
-    realtype x1748 = PARAM(P_q_LN_aPDL1)*x118 + x119*x7;
-    realtype x1749 = x118*x637;
-    realtype x1750 = SPVAR(SP_syn_CD8_APC_PDL1)*x1749;
-    realtype x1751 = SPVAR(SP_syn_CD8_APC_TPDL1)*x1749;
-    realtype x1752 = PARAM(P_q_LN_aCTLA4)*x127 + x128*x7;
-    realtype x1753 = x127*x665;
-    realtype x1754 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1753;
-    realtype x1755 = PARAM(P_N_IL2_CD4)*x1718 + x1726;
-    realtype x1756 = PARAM(P_k_CD4_pro)/x1755;
-    realtype x1757 = std::pow(2.0, x1755);
-    realtype x1758 = x1756*x1757;
-    realtype x1759 = x108*x1717;
-    realtype x1760 = PARAM(P_N_IL2_CD8)*x1759;
-    realtype x1761 = std::pow(PARAM(P_V_LN), -2);
-    realtype x1762 = std::pow(x1716, -2);
-    realtype x1763 = SPVAR(SP_V_LN_aCD8)*PARAM(P_k_CD8_pro)/std::pow(x1727, 2);
-    realtype x1764 = x1763*(PARAM(P_N_IL2_CD8)*SPVAR(SP_V_LN_IL2)*x1761*x1762 - x1760);
-    realtype x1765 = SPVAR(SP_V_LN_IL2)*x1761*x1762;
-    realtype x1766 = SPVAR(SP_V_LN_aCD8)*x1730;
-    realtype x1767 = PARAM(P_N_IL2_CD4)*x1759;
-    realtype x1768 = SPVAR(SP_V_LN_aTh)*PARAM(P_k_CD4_pro)/std::pow(x1755, 2);
-    realtype x1769 = x1768*(PARAM(P_N_IL2_CD4)*SPVAR(SP_V_LN_IL2)*x1761*x1762 - x1767);
-    realtype x1770 = SPVAR(SP_V_LN_aTh)*x1758;
-    realtype x1771 = 1.0/PARAM(P_V_e);
-    realtype x1772 = SPVAR(SP_A_e_M1)*x1771;
-    realtype x1773 = PARAM(P_k_P0_on)*x1772;
-    realtype x1774 = PARAM(P_k_P1_on)*x1772;
-    realtype x1775 = SPVAR(SP_V_e_p0)*PARAM(P_k_P0_on)*x1771;
-    realtype x1776 = SPVAR(SP_V_e_p1)*PARAM(P_k_P1_on)*x1771;
-    realtype x1777 = PARAM(P_k_P0_d1)*PARAM(P_k_P0_on);
-    realtype x1778 = PARAM(P_k_P1_d1)*PARAM(P_k_P1_on);
-    realtype x1779 = -0.5*PARAM(P_TCR_p0_tot)*(-x1688*x1691 + 2.0*x1688*x1693/x1692)*(((x1694 < 0) ? (
+    realtype x1634 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1628;
+    realtype x1635 = x1542*x665;
+    realtype x1636 = SPVAR(SP_syn_M_C_PD1)*x1626;
+    realtype x1637 = SPVAR(SP_syn_M_C_PDL1)*x1628;
+    realtype x1638 = SPVAR(SP_V_T_CXCL12)*x74*x99 - x21*x8;
+    realtype x1639 = x104*x1638;
+    realtype x1640 = x106*x1638 + x1639*x89;
+    realtype x1641 = x138*x1638 + x140*x1639;
+    realtype x1642 = x485*(-x462*x483 + x481*x8);
+    realtype x1643 = PARAM(P_f_IL6_iCAF)*x495*x8 - x462*x497;
+    realtype x1644 = x1643*x510;
+    realtype x1645 = x1643*x560;
+    realtype x1646 = x519 - x527;
+    realtype x1647 = -x569 + x572;
+    realtype x1648 = -SPVAR(SP_V_T_C1)*PARAM(P_k_NK_kill)*x161*x165*x237*x244*x247*x251 + x255*x878;
+    realtype x1649 = -x1648;
+    realtype x1650 = x1018*(-x1648*x397 - x1649*x384);
+    realtype x1651 = x1650*x370;
+    realtype x1652 = x1650*x421;
+    realtype x1653 = x23*x91;
+    realtype x1654 = x1653*x90 - x94;
+    realtype x1655 = x139*x1653 - x141;
+    realtype x1656 = SPVAR(SP_V_LN_nCD4) + x60;
+    realtype x1657 = SPVAR(SP_V_LN_mcDC2)*PARAM(P_n_sites_APC);
+    realtype x1658 = SPVAR(SP_V_LN_nCD4)*PARAM(P_n_CD4_clones);
+    realtype x1659 = PARAM(P_cell) + x1657 + x1658;
+    realtype x1660 = 1.0/x1659;
+    realtype x1661 = PARAM(P_f_nTreg)*PARAM(P_k_Treg_act);
+    realtype x1662 = x1660*x1661;
+    realtype x1663 = std::pow(x1659, -2);
+    realtype x1664 = 1.0/PARAM(P_A_s);
+    realtype x1665 = 1.0/PARAM(P_n_CD8_clones);
+    realtype x1666 = x1664*x1665;
+    realtype x1667 = SPVAR(SP_A_s_M1p1)*x1666;
+    realtype x1668 = 1.0/PARAM(P_TCR_p1_tot);
+    realtype x1669 = 4.0*x1668;
+    realtype x1670 = PARAM(P_TCR_p1_tot) + PARAM(P_k_M1p1_TCR_off)/PARAM(P_k_M1p1_TCR_on) + x1667;
+    realtype x1671 = std::pow(x1668*x1670, 2.0);
+    realtype x1672 = -x1667*x1669 + x1671;
+    realtype x1673 = std::sqrt(std::fmax(0.0, x1672));
+    realtype x1674 = -PARAM(P_TCR_p1_tot)*x1673 + x1670;
+    realtype x1675 = PARAM(P_k_M1p1_TCR_p)/(PARAM(P_k_M1p1_TCR_off) + PARAM(P_k_M1p1_TCR_p));
+    realtype x1676 = std::pow(x1675, PARAM(P_N_M1p1_TCR));
+    realtype x1677 = PARAM(P_k_M1p1_TCR_off) + PARAM(P_phi_M1p1_TCR);
+    realtype x1678 = 1.0/x1677;
+    realtype x1679 = 0.5*PARAM(P_k_M1p1_TCR_off)*x1676*x1678;
+    realtype x1680 = x1674*x1679;
+    realtype x1681 = PARAM(P_p1_50) + x1680;
+    realtype x1682 = 1.0/x1681;
+    realtype x1683 = PARAM(P_k_T_activation_per_APC)*x1682;
+    realtype x1684 = x1680*x1683;
+    realtype x1685 = SPVAR(SP_V_LN_mcDC2)*x1684;
+    realtype x1686 = 1.0/PARAM(P_n_CD4_clones);
+    realtype x1687 = x1664*x1686;
+    realtype x1688 = SPVAR(SP_A_s_M1p0)*x1687;
+    realtype x1689 = 1.0/PARAM(P_TCR_p0_tot);
+    realtype x1690 = 4.0*x1689;
+    realtype x1691 = PARAM(P_TCR_p0_tot) + PARAM(P_k_M1p0_TCR_off)/PARAM(P_k_M1p0_TCR_on) + x1688;
+    realtype x1692 = std::pow(x1689*x1691, 2.0);
+    realtype x1693 = -x1688*x1690 + x1692;
+    realtype x1694 = std::sqrt(std::fmax(0.0, x1693));
+    realtype x1695 = -PARAM(P_TCR_p0_tot)*x1694 + x1691;
+    realtype x1696 = PARAM(P_k_M1p0_TCR_p)/(PARAM(P_k_M1p0_TCR_off) + PARAM(P_k_M1p0_TCR_p));
+    realtype x1697 = std::pow(x1696, PARAM(P_N_M1p0_TCR));
+    realtype x1698 = PARAM(P_k_M1p0_TCR_off) + PARAM(P_phi_M1p0_TCR);
+    realtype x1699 = 1.0/x1698;
+    realtype x1700 = 0.5*PARAM(P_k_M1p0_TCR_off)*x1697*x1699;
+    realtype x1701 = x1695*x1700;
+    realtype x1702 = PARAM(P_p0_50) + x1701;
+    realtype x1703 = 1.0/x1702;
+    realtype x1704 = PARAM(P_k_Treg_act)*x1701*x1703*x898;
+    realtype x1705 = x1657*x1660;
+    realtype x1706 = x1661*x1663;
+    realtype x1707 = SPVAR(SP_V_LN_nCD4)*std::pow(PARAM(P_n_CD4_clones), 2);
+    realtype x1708 = x1663*x1704;
+    realtype x1709 = SPVAR(SP_V_LN_IL2)*x108;
+    realtype x1710 = PARAM(P_IL2_50_Treg) + x1709;
+    realtype x1711 = PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_Treg)/x1710;
+    realtype x1712 = SPVAR(SP_V_LN_nCD8) + x64;
+    realtype x1713 = SPVAR(SP_V_LN_mcDC1)*x1684;
+    realtype x1714 = PARAM(P_n_CD8_clones)*PARAM(P_n_T_expansion_burst);
+    realtype x1715 = PARAM(P_IL2_50) + x1709;
+    realtype x1716 = 1.0/x1715;
+    realtype x1717 = x1709*x1716;
+    realtype x1718 = SPVAR(SP_syn_CD8_APC_CD28_CD80)*x668;
+    realtype x1719 = SPVAR(SP_syn_CD8_APC_CD28_CD80_CD28)*x673 + SPVAR(SP_syn_CD8_APC_CD28_CD86)*x668 + x1718 + x671;
+    realtype x1720 = x1719/PARAM(P_CD28_CD8X_50);
+    realtype x1721 = std::pow(x1720, PARAM(P_n_CD28_CD8X));
+    realtype x1722 = x1721 + 1.0;
+    realtype x1723 = 1.0/x1722;
+    realtype x1724 = PARAM(P_N_div_costim)*x1721*x1723;
+    realtype x1725 = PARAM(P_N_div_base) + x1724;
+    realtype x1726 = PARAM(P_N_IL2_CD8)*x1717 + x1725;
+    realtype x1727 = PARAM(P_k_CD8_pro)/x1726;
+    realtype x1728 = std::pow(2.0, x1726);
+    realtype x1729 = x1727*x1728;
+    realtype x1730 = PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_CD8);
+    realtype x1731 = SPVAR(SP_V_LN_mcDC2)*PARAM(P_k_cDC1_Ag_transfer);
+    realtype x1732 = SPVAR(SP_V_LN_nCD8)*x1684;
+    realtype x1733 = 1.0/PARAM(P_K_APC_mig);
+    realtype x1734 = SPVAR(SP_V_LN_mcDC1)*x1733 + 1.0;
+    realtype x1735 = PARAM(P_f_mAPC_mcDC1_fate)*PARAM(P_k_APC_mig_ID_LN);
+    realtype x1736 = SPVAR(SP_V_ID_mAPC)*x1733;
+    realtype x1737 = x1735*x1736/std::pow(x1734, 2);
+    realtype x1738 = std::pow(PARAM(P_n_sites_APC), 2);
+    realtype x1739 = SPVAR(SP_V_LN_mcDC2)*x1658;
+    realtype x1740 = SPVAR(SP_V_LN_cDC1)*PARAM(P_k_cDC1_Ag_transfer);
+    realtype x1741 = SPVAR(SP_V_LN_mcDC2)*x1733 + 1.0;
+    realtype x1742 = PARAM(P_k_APC_mig_ID_LN)*(1.0 - PARAM(P_f_mAPC_mcDC1_fate));
+    realtype x1743 = x1736*x1742/std::pow(x1741, 2);
+    realtype x1744 = PARAM(P_q_LN_aPD1)*x109 + x110*x7;
+    realtype x1745 = x109*x632;
+    realtype x1746 = SPVAR(SP_syn_CD8_APC_PD1)*x1745;
+    realtype x1747 = PARAM(P_q_LN_aPDL1)*x118 + x119*x7;
+    realtype x1748 = x118*x636;
+    realtype x1749 = SPVAR(SP_syn_CD8_APC_PDL1)*x1748;
+    realtype x1750 = SPVAR(SP_syn_CD8_APC_TPDL1)*x1748;
+    realtype x1751 = PARAM(P_q_LN_aCTLA4)*x127 + x128*x7;
+    realtype x1752 = x127*x664;
+    realtype x1753 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1752;
+    realtype x1754 = PARAM(P_N_IL2_CD4)*x1717 + x1725;
+    realtype x1755 = PARAM(P_k_CD4_pro)/x1754;
+    realtype x1756 = std::pow(2.0, x1754);
+    realtype x1757 = x1755*x1756;
+    realtype x1758 = x108*x1716;
+    realtype x1759 = PARAM(P_N_IL2_CD8)*x1758;
+    realtype x1760 = std::pow(PARAM(P_V_LN), -2);
+    realtype x1761 = std::pow(x1715, -2);
+    realtype x1762 = SPVAR(SP_V_LN_aCD8)*PARAM(P_k_CD8_pro)/std::pow(x1726, 2);
+    realtype x1763 = x1762*(PARAM(P_N_IL2_CD8)*SPVAR(SP_V_LN_IL2)*x1760*x1761 - x1759);
+    realtype x1764 = SPVAR(SP_V_LN_IL2)*x1760*x1761;
+    realtype x1765 = SPVAR(SP_V_LN_aCD8)*x1729;
+    realtype x1766 = PARAM(P_N_IL2_CD4)*x1758;
+    realtype x1767 = SPVAR(SP_V_LN_aTh)*PARAM(P_k_CD4_pro)/std::pow(x1754, 2);
+    realtype x1768 = x1767*(PARAM(P_N_IL2_CD4)*SPVAR(SP_V_LN_IL2)*x1760*x1761 - x1766);
+    realtype x1769 = SPVAR(SP_V_LN_aTh)*x1757;
+    realtype x1770 = 1.0/PARAM(P_V_e);
+    realtype x1771 = SPVAR(SP_A_e_M1)*x1770;
+    realtype x1772 = PARAM(P_k_P0_on)*x1771;
+    realtype x1773 = PARAM(P_k_P1_on)*x1771;
+    realtype x1774 = SPVAR(SP_V_e_p0)*PARAM(P_k_P0_on)*x1770;
+    realtype x1775 = SPVAR(SP_V_e_p1)*PARAM(P_k_P1_on)*x1770;
+    realtype x1776 = PARAM(P_k_P0_d1)*PARAM(P_k_P0_on);
+    realtype x1777 = PARAM(P_k_P1_d1)*PARAM(P_k_P1_on);
+    realtype x1778 = -0.5*PARAM(P_TCR_p0_tot)*(-x1687*x1690 + 2.0*x1687*x1692/x1691)*(((x1693 < 0) ? (
    0
 )
-: ((x1694 == 0) ? (
+: ((x1693 == 0) ? (
    1.0/2.0
 )
 : (
    1
-))))/x1695 + x1665*x1687;
-    realtype x1780 = PARAM(P_k_Treg_act)*x1706*x1779*x899;
-    realtype x1781 = SPVAR(SP_V_LN_nCD4)*x1780;
-    realtype x1782 = 0.25*std::pow(PARAM(P_k_M1p0_TCR_off), 2)*x1696*std::pow(x1697, 2*PARAM(P_N_M1p0_TCR))/(std::pow(x1699, 2)*std::pow(x1703, 2));
-    realtype x1783 = -0.5*PARAM(P_TCR_p1_tot)*(-x1667*x1670 + 2.0*x1667*x1672/x1671)*(((x1673 < 0) ? (
+))))/x1694 + x1664*x1686;
+    realtype x1779 = PARAM(P_k_Treg_act)*x1705*x1778*x898;
+    realtype x1780 = SPVAR(SP_V_LN_nCD4)*x1779;
+    realtype x1781 = 0.25*std::pow(PARAM(P_k_M1p0_TCR_off), 2)*x1695*std::pow(x1696, 2*PARAM(P_N_M1p0_TCR))/(std::pow(x1698, 2)*std::pow(x1702, 2));
+    realtype x1782 = -0.5*PARAM(P_TCR_p1_tot)*(-x1666*x1669 + 2.0*x1666*x1671/x1670)*(((x1672 < 0) ? (
    0
 )
-: ((x1673 == 0) ? (
+: ((x1672 == 0) ? (
    1.0/2.0
 )
 : (
    1
-))))/x1674 + x1665*x1666;
-    realtype x1784 = SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*x1783;
-    realtype x1785 = x1680*x1684;
-    realtype x1786 = 0.25*std::pow(PARAM(P_k_M1p1_TCR_off), 2)*PARAM(P_k_T_activation_per_APC)*x1675*std::pow(x1676, 2*PARAM(P_N_M1p1_TCR))/(std::pow(x1678, 2)*std::pow(x1682, 2));
-    realtype x1787 = SPVAR(SP_V_LN_mcDC1)*SPVAR(SP_V_LN_nCD8);
-    realtype x1788 = x1783*x1786;
-    realtype x1789 = x1787*x1788;
-    realtype x1790 = PARAM(P_n_PD1)*x174/x177;
-    realtype x1791 = 2*PARAM(P_n_PD1);
-    realtype x1792 = std::pow(x178, x1791)*x1790/std::pow(x180, 2);
-    realtype x1793 = -x1790*x181 + x1792;
-    realtype x1794 = x1793*x183;
-    realtype x1795 = x1794*x942;
-    realtype x1796 = SPVAR(SP_V_T_C1)*x1790*x890 + SPVAR(SP_V_T_CD8)*x1793*x944 - x1792*x888*x892;
+))))/x1673 + x1664*x1665;
+    realtype x1783 = SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*x1782;
+    realtype x1784 = x1679*x1683;
+    realtype x1785 = 0.25*std::pow(PARAM(P_k_M1p1_TCR_off), 2)*PARAM(P_k_T_activation_per_APC)*x1674*std::pow(x1675, 2*PARAM(P_N_M1p1_TCR))/(std::pow(x1677, 2)*std::pow(x1681, 2));
+    realtype x1786 = SPVAR(SP_V_LN_mcDC1)*SPVAR(SP_V_LN_nCD8);
+    realtype x1787 = x1782*x1785;
+    realtype x1788 = x1786*x1787;
+    realtype x1789 = PARAM(P_n_PD1)*x174/x177;
+    realtype x1790 = 2*PARAM(P_n_PD1);
+    realtype x1791 = std::pow(x178, x1790)*x1789/std::pow(x180, 2);
+    realtype x1792 = -x1789*x181 + x1791;
+    realtype x1793 = x1792*x183;
+    realtype x1794 = x1793*x941;
+    realtype x1795 = SPVAR(SP_V_T_C1)*x1789*x889 + SPVAR(SP_V_T_CD8)*x1792*x943 - x1791*x887*x891;
+    realtype x1796 = -x1794;
     realtype x1797 = -x1795;
-    realtype x1798 = -x1796;
-    realtype x1799 = x1794*x949;
-    realtype x1800 = x1019*(-x1799*x385 + x1799*x398);
-    realtype x1801 = x1800*x371;
-    realtype x1802 = x1800*x422;
+    realtype x1798 = x1793*x948;
+    realtype x1799 = x1018*(-x1798*x384 + x1798*x397);
+    realtype x1800 = x1799*x370;
+    realtype x1801 = x1799*x421;
+    realtype x1802 = -x1800;
     realtype x1803 = -x1801;
-    realtype x1804 = -x1802;
-    realtype x1805 = x1005*x1799;
-    realtype x1806 = x1006*x1799;
-    realtype x1807 = -PARAM(P_koff_PD1_PDL1);
-    realtype x1808 = PARAM(P_k_out_PDL1)*x472*x650;
-    realtype x1809 = x1808*x646;
-    realtype x1810 = PARAM(P_k_in_PDL1) + x174*x1809;
-    realtype x1811 = -PARAM(P_koff_PD1_PDL2);
-    realtype x1812 = PARAM(P_kon_PD1_PDL1)*x641;
-    realtype x1813 = PARAM(P_kon_PD1_PDL2)*x655;
-    realtype x1814 = PARAM(P_Chi_PD1_aPD1)*PARAM(P_kon_PD1_aPD1);
-    realtype x1815 = SPVAR(SP_syn_CD8_C1_PD1_aPD1)*x174*x1814;
-    realtype x1816 = SPVAR(SP_V_T_aPD1)*x968;
-    realtype x1817 = -x1816;
-    realtype x1818 = SPVAR(SP_syn_CD8_C1_PD1)*x174;
-    realtype x1819 = PARAM(P_kon_PD1_PDL1)*x1818;
-    realtype x1820 = PARAM(P_Chi_PDL1_aPDL1)*PARAM(P_kon_PDL1_aPDL1);
-    realtype x1821 = x1820*x643;
-    realtype x1822 = SPVAR(SP_V_T_aPDL1)*x974;
-    realtype x1823 = SPVAR(SP_syn_CD8_C1_CD80m)*x174;
-    realtype x1824 = PARAM(P_kon_CD80_PDL1)*x1823;
-    realtype x1825 = -x1822;
-    realtype x1826 = PARAM(P_kon_PD1_PDL2)*x1818;
-    realtype x1827 = -PARAM(P_koff_PD1_aPD1);
-    realtype x1828 = x1814*x1818;
-    realtype x1829 = 2.0*PARAM(P_koff_PD1_aPD1);
-    realtype x1830 = -x1829;
-    realtype x1831 = x1820*x641;
-    realtype x1832 = -PARAM(P_koff_PDL1_aPDL1);
-    realtype x1833 = 2.0*PARAM(P_k_in_PDL1);
-    realtype x1834 = 2.0*PARAM(P_koff_PDL1_aPDL1);
-    realtype x1835 = -x1834;
-    realtype x1836 = x1833 + x1835;
-    realtype x1837 = x174*x1820;
-    realtype x1838 = SPVAR(SP_syn_CD8_C1_TPDL1_aPDL1)*x1837;
-    realtype x1839 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1837;
-    realtype x1840 = PARAM(P_kon_CD28_CD80)*x174;
-    realtype x1841 = SPVAR(SP_syn_CD8_C1_CD28)*x1840;
-    realtype x1842 = -x1841;
-    realtype x1843 = 2.0*PARAM(P_koff_CD28_CD80);
-    realtype x1844 = -x1843;
-    realtype x1845 = -PARAM(P_koff_CD28_CD86);
-    realtype x1846 = PARAM(P_kon_CTLA4_CD80)*x644;
-    realtype x1847 = SPVAR(SP_syn_CD8_C1_CD80)*x1846;
-    realtype x1848 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1846;
-    realtype x1849 = -x1848;
-    realtype x1850 = 2.0*PARAM(P_koff_CTLA4_CD80);
-    realtype x1851 = 4.0*PARAM(P_kon_CTLA4_CD80);
-    realtype x1852 = x174*x1851;
-    realtype x1853 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1852;
-    realtype x1854 = -x1853;
-    realtype x1855 = SPVAR(SP_syn_CD8_C1_CD80)*x1852;
-    realtype x1856 = -x1855;
-    realtype x1857 = -2*PARAM(P_koff_CTLA4_CD80);
-    realtype x1858 = SPVAR(SP_syn_CD8_C1_CD86)*x174;
-    realtype x1859 = PARAM(P_kon_CTLA4_CD86)*x1858;
-    realtype x1860 = 2.0*PARAM(P_koff_CTLA4_CD86);
-    realtype x1861 = -x1860;
-    realtype x1862 = -PARAM(P_koff_CD80_PDL1);
-    realtype x1863 = -x1810;
-    realtype x1864 = -PARAM(P_koff_CD28_CD80);
-    realtype x1865 = -PARAM(P_koff_CTLA4_CD80);
-    realtype x1866 = SPVAR(SP_syn_CD8_C1_CD28_CD80)*x1840;
-    realtype x1867 = PARAM(P_kon_CD28_CD80)*x644;
-    realtype x1868 = SPVAR(SP_syn_CD8_C1_CD80)*x1867;
-    realtype x1869 = -x1868;
-    realtype x1870 = PARAM(P_kon_CD28_CD86)*x1858;
-    realtype x1871 = PARAM(P_kon_CD28_CD80)*x642;
-    realtype x1872 = SPVAR(SP_syn_CD8_C1_CD80_CTLA4)*x1846;
-    realtype x1873 = SPVAR(SP_syn_CD8_C1_CD80_CTLA4_CD80)*x1852;
-    realtype x1874 = PARAM(P_kon_CTLA4_CD86)*x644;
-    realtype x1875 = SPVAR(SP_syn_CD8_C1_CD86)*x1874;
-    realtype x1876 = 2.0*PARAM(P_kon_CTLA4_CD80);
-    realtype x1877 = x1876*x642;
-    realtype x1878 = PARAM(P_Chi_CTLA4_aCTLA4)*PARAM(P_kon_CTLA4_aCTLA4);
-    realtype x1879 = x1878*x644;
-    realtype x1880 = SPVAR(SP_syn_CD8_C1_CTLA4_aCTLA4)*x1879;
-    realtype x1881 = SPVAR(SP_V_T_aCTLA4)*x981;
-    realtype x1882 = SPVAR(SP_syn_CD8_C1_CD28)*x1867;
-    realtype x1883 = SPVAR(SP_syn_CD8_C1_CTLA4_CD80_CTLA4)*x1852;
-    realtype x1884 = 2*PARAM(P_koff_CD80_CD80);
-    realtype x1885 = PARAM(P_kon_CD80_PDL1)*x641;
-    realtype x1886 = PARAM(P_kon_CD80_CD80)*x1823;
-    realtype x1887 = PARAM(P_kon_CD28_CD86)*SPVAR(SP_syn_CD8_C1_CD28)*x174;
-    realtype x1888 = PARAM(P_kon_CTLA4_CD86)*SPVAR(SP_syn_CD8_C1_CD86_CTLA4)*x174;
-    realtype x1889 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1874;
-    realtype x1890 = -x1889;
-    realtype x1891 = -PARAM(P_koff_CTLA4_aCTLA4);
-    realtype x1892 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1879;
-    realtype x1893 = 2.0*PARAM(P_koff_CTLA4_aCTLA4);
-    realtype x1894 = -x1893;
-    realtype x1895 = x1808*x675;
-    realtype x1896 = PARAM(P_k_in_PDL1) + x1895*x669;
-    realtype x1897 = PARAM(P_kon_PD1_PDL1)*x670;
-    realtype x1898 = PARAM(P_kon_PD1_PDL2)*x679;
-    realtype x1899 = SPVAR(SP_syn_CD8_APC_PD1_aPD1)*x1814*x669;
-    realtype x1900 = SPVAR(SP_V_LN_aPD1)*x1746;
-    realtype x1901 = SPVAR(SP_syn_CD8_APC_PD1)*x669;
-    realtype x1902 = PARAM(P_kon_PD1_PDL1)*x1901;
-    realtype x1903 = x1820*x673;
-    realtype x1904 = SPVAR(SP_V_LN_aPDL1)*x1749;
-    realtype x1905 = SPVAR(SP_syn_CD8_APC_CD80m)*x669;
-    realtype x1906 = PARAM(P_kon_CD80_PDL1)*x1905;
-    realtype x1907 = -x1904;
-    realtype x1908 = PARAM(P_kon_PD1_PDL2)*x1901;
-    realtype x1909 = x1814*x1901;
-    realtype x1910 = x1820*x670;
-    realtype x1911 = x1820*x669;
-    realtype x1912 = SPVAR(SP_syn_CD8_APC_TPDL1_aPDL1)*x1911;
-    realtype x1913 = SPVAR(SP_syn_CD8_APC_TPDL1)*x1911;
-    realtype x1914 = 1.0/x1720;
-    realtype x1915 = PARAM(P_n_CD28_CD8X)*x1914;
-    realtype x1916 = x1915*x669;
-    realtype x1917 = PARAM(P_N_div_costim)*std::pow(x1721, 2*PARAM(P_n_CD28_CD8X))/std::pow(x1723, 2);
-    realtype x1918 = x1916*x1917;
-    realtype x1919 = -x1725*x1916 + x1918;
-    realtype x1920 = x1763*x1919;
-    realtype x1921 = -x1920;
-    realtype x1922 = 0.69314718055994529*PARAM(P_N_div_costim)*PARAM(P_n_CD28_CD8X)*x1722*x1724*x1914*x669 - 0.69314718055994529*x1918;
-    realtype x1923 = x1729*x1920 + x1766*x1922;
-    realtype x1924 = x1768*x1919;
-    realtype x1925 = -x1924;
-    realtype x1926 = x1757*x1924 + x1770*x1922;
-    realtype x1927 = SPVAR(SP_syn_CD8_APC_CD28)*x669;
-    realtype x1928 = PARAM(P_kon_CD28_CD80)*x1927;
-    realtype x1929 = -x1928;
-    realtype x1930 = x1915*x674;
-    realtype x1931 = -x1725*x1930 + x1917*x1930;
-    realtype x1932 = x1763*x1931;
-    realtype x1933 = 1.3862943611198906*PARAM(P_N_div_costim)*PARAM(P_n_CD28_CD8X)*x1722*x1724*x1914*x669 - 1.3862943611198906*x1918;
-    realtype x1934 = x1768*x1931;
-    realtype x1935 = PARAM(P_kon_CTLA4_CD80)*x674;
-    realtype x1936 = SPVAR(SP_syn_CD8_APC_CD80)*x1935;
-    realtype x1937 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1935;
-    realtype x1938 = -x1937;
-    realtype x1939 = x1851*x669;
-    realtype x1940 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1939;
-    realtype x1941 = -x1940;
-    realtype x1942 = SPVAR(SP_syn_CD8_APC_CD80)*x1939;
-    realtype x1943 = -x1942;
-    realtype x1944 = SPVAR(SP_syn_CD8_APC_CD86)*x669;
-    realtype x1945 = PARAM(P_kon_CTLA4_CD86)*x1944;
-    realtype x1946 = -x1896;
-    realtype x1947 = PARAM(P_kon_CD28_CD80)*x1719;
-    realtype x1948 = PARAM(P_kon_CD28_CD80)*x674;
-    realtype x1949 = SPVAR(SP_syn_CD8_APC_CD80)*x1948;
-    realtype x1950 = -x1949;
-    realtype x1951 = PARAM(P_kon_CD28_CD86)*x1944;
-    realtype x1952 = PARAM(P_kon_CD28_CD80)*x671;
-    realtype x1953 = SPVAR(SP_syn_CD8_APC_CD80_CTLA4)*x1935;
-    realtype x1954 = SPVAR(SP_syn_CD8_APC_CD80_CTLA4_CD80)*x1939;
-    realtype x1955 = PARAM(P_kon_CTLA4_CD86)*x674;
-    realtype x1956 = SPVAR(SP_syn_CD8_APC_CD86)*x1955;
-    realtype x1957 = x1876*x671;
-    realtype x1958 = x1878*x674;
-    realtype x1959 = SPVAR(SP_syn_CD8_APC_CTLA4_aCTLA4)*x1958;
-    realtype x1960 = SPVAR(SP_V_LN_aCTLA4)*x1753;
-    realtype x1961 = SPVAR(SP_syn_CD8_APC_CD28)*x1948;
-    realtype x1962 = SPVAR(SP_syn_CD8_APC_CTLA4_CD80_CTLA4)*x1939;
-    realtype x1963 = PARAM(P_kon_CD80_PDL1)*x670;
-    realtype x1964 = PARAM(P_kon_CD80_CD80)*x1905;
-    realtype x1965 = PARAM(P_kon_CD28_CD86)*x1927;
-    realtype x1966 = PARAM(P_kon_CTLA4_CD86)*SPVAR(SP_syn_CD8_APC_CD86_CTLA4)*x669;
-    realtype x1967 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1955;
-    realtype x1968 = -x1967;
-    realtype x1969 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1958;
-    realtype x1970 = PARAM(P_kon_CD47_SIRPa)*x218;
-    realtype x1971 = SPVAR(SP_syn_M_C_SIRPa)*x1970;
-    realtype x1972 = -x1971;
-    realtype x1973 = SPVAR(SP_syn_M_C_CD47)*x1970;
-    realtype x1974 = -x1973;
-    realtype x1975 = PARAM(P_n_SIRPa)/SPVAR(SP_syn_M_C_CD47_SIRPa);
-    realtype x1976 = SPVAR(SP_V_T_C1)*SPVAR(SP_V_T_Mac_M1)*PARAM(P_k_M1_phago)*x217*x379;
-    realtype x1977 = x1976*x226*(x1975*std::pow(x227, 2*PARAM(P_n_SIRPa))/std::pow(x229, 2) - x1975*x230);
-    realtype x1978 = x1019*(-x1977*x385 + x1977*x398);
-    realtype x1979 = x1978*x371;
-    realtype x1980 = x1978*x422;
-    realtype x1981 = PARAM(P_n_PD1)*x218/x221;
-    realtype x1982 = x1976*x231*(x1981*std::pow(x222, x1791)/std::pow(x224, 2) - x1981*x225);
-    realtype x1983 = -x1982;
-    realtype x1984 = x1019*(-x1982*x385 + x1982*x398);
-    realtype x1985 = x1984*x371;
-    realtype x1986 = x1984*x422;
+    realtype x1804 = x1004*x1798;
+    realtype x1805 = x1005*x1798;
+    realtype x1806 = -PARAM(P_koff_PD1_PDL1);
+    realtype x1807 = PARAM(P_k_out_PDL1)*x471*x649;
+    realtype x1808 = x1807*x645;
+    realtype x1809 = PARAM(P_k_in_PDL1) + x174*x1808;
+    realtype x1810 = -PARAM(P_koff_PD1_PDL2);
+    realtype x1811 = PARAM(P_kon_PD1_PDL1)*x640;
+    realtype x1812 = PARAM(P_kon_PD1_PDL2)*x654;
+    realtype x1813 = PARAM(P_Chi_PD1_aPD1)*PARAM(P_kon_PD1_aPD1);
+    realtype x1814 = SPVAR(SP_syn_CD8_C1_PD1_aPD1)*x174*x1813;
+    realtype x1815 = SPVAR(SP_V_T_aPD1)*x967;
+    realtype x1816 = -x1815;
+    realtype x1817 = SPVAR(SP_syn_CD8_C1_PD1)*x174;
+    realtype x1818 = PARAM(P_kon_PD1_PDL1)*x1817;
+    realtype x1819 = PARAM(P_Chi_PDL1_aPDL1)*PARAM(P_kon_PDL1_aPDL1);
+    realtype x1820 = x1819*x642;
+    realtype x1821 = SPVAR(SP_V_T_aPDL1)*x973;
+    realtype x1822 = SPVAR(SP_syn_CD8_C1_CD80m)*x174;
+    realtype x1823 = PARAM(P_kon_CD80_PDL1)*x1822;
+    realtype x1824 = -x1821;
+    realtype x1825 = PARAM(P_kon_PD1_PDL2)*x1817;
+    realtype x1826 = -PARAM(P_koff_PD1_aPD1);
+    realtype x1827 = x1813*x1817;
+    realtype x1828 = 2.0*PARAM(P_koff_PD1_aPD1);
+    realtype x1829 = -x1828;
+    realtype x1830 = x1819*x640;
+    realtype x1831 = -PARAM(P_koff_PDL1_aPDL1);
+    realtype x1832 = 2.0*PARAM(P_k_in_PDL1);
+    realtype x1833 = 2.0*PARAM(P_koff_PDL1_aPDL1);
+    realtype x1834 = -x1833;
+    realtype x1835 = x1832 + x1834;
+    realtype x1836 = x174*x1819;
+    realtype x1837 = SPVAR(SP_syn_CD8_C1_TPDL1_aPDL1)*x1836;
+    realtype x1838 = SPVAR(SP_syn_CD8_C1_TPDL1)*x1836;
+    realtype x1839 = PARAM(P_kon_CD28_CD80)*x174;
+    realtype x1840 = SPVAR(SP_syn_CD8_C1_CD28)*x1839;
+    realtype x1841 = -x1840;
+    realtype x1842 = 2.0*PARAM(P_koff_CD28_CD80);
+    realtype x1843 = -x1842;
+    realtype x1844 = -PARAM(P_koff_CD28_CD86);
+    realtype x1845 = PARAM(P_kon_CTLA4_CD80)*x643;
+    realtype x1846 = SPVAR(SP_syn_CD8_C1_CD80)*x1845;
+    realtype x1847 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1845;
+    realtype x1848 = -x1847;
+    realtype x1849 = 2.0*PARAM(P_koff_CTLA4_CD80);
+    realtype x1850 = 4.0*PARAM(P_kon_CTLA4_CD80);
+    realtype x1851 = x174*x1850;
+    realtype x1852 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1851;
+    realtype x1853 = -x1852;
+    realtype x1854 = SPVAR(SP_syn_CD8_C1_CD80)*x1851;
+    realtype x1855 = -x1854;
+    realtype x1856 = -2*PARAM(P_koff_CTLA4_CD80);
+    realtype x1857 = SPVAR(SP_syn_CD8_C1_CD86)*x174;
+    realtype x1858 = PARAM(P_kon_CTLA4_CD86)*x1857;
+    realtype x1859 = 2.0*PARAM(P_koff_CTLA4_CD86);
+    realtype x1860 = -x1859;
+    realtype x1861 = -PARAM(P_koff_CD80_PDL1);
+    realtype x1862 = -x1809;
+    realtype x1863 = -PARAM(P_koff_CD28_CD80);
+    realtype x1864 = -PARAM(P_koff_CTLA4_CD80);
+    realtype x1865 = SPVAR(SP_syn_CD8_C1_CD28_CD80)*x1839;
+    realtype x1866 = PARAM(P_kon_CD28_CD80)*x643;
+    realtype x1867 = SPVAR(SP_syn_CD8_C1_CD80)*x1866;
+    realtype x1868 = -x1867;
+    realtype x1869 = PARAM(P_kon_CD28_CD86)*x1857;
+    realtype x1870 = PARAM(P_kon_CD28_CD80)*x641;
+    realtype x1871 = SPVAR(SP_syn_CD8_C1_CD80_CTLA4)*x1845;
+    realtype x1872 = SPVAR(SP_syn_CD8_C1_CD80_CTLA4_CD80)*x1851;
+    realtype x1873 = PARAM(P_kon_CTLA4_CD86)*x643;
+    realtype x1874 = SPVAR(SP_syn_CD8_C1_CD86)*x1873;
+    realtype x1875 = 2.0*PARAM(P_kon_CTLA4_CD80);
+    realtype x1876 = x1875*x641;
+    realtype x1877 = PARAM(P_Chi_CTLA4_aCTLA4)*PARAM(P_kon_CTLA4_aCTLA4);
+    realtype x1878 = x1877*x643;
+    realtype x1879 = SPVAR(SP_syn_CD8_C1_CTLA4_aCTLA4)*x1878;
+    realtype x1880 = SPVAR(SP_V_T_aCTLA4)*x980;
+    realtype x1881 = SPVAR(SP_syn_CD8_C1_CD28)*x1866;
+    realtype x1882 = SPVAR(SP_syn_CD8_C1_CTLA4_CD80_CTLA4)*x1851;
+    realtype x1883 = 2*PARAM(P_koff_CD80_CD80);
+    realtype x1884 = PARAM(P_kon_CD80_PDL1)*x640;
+    realtype x1885 = PARAM(P_kon_CD80_CD80)*x1822;
+    realtype x1886 = PARAM(P_kon_CD28_CD86)*SPVAR(SP_syn_CD8_C1_CD28)*x174;
+    realtype x1887 = PARAM(P_kon_CTLA4_CD86)*SPVAR(SP_syn_CD8_C1_CD86_CTLA4)*x174;
+    realtype x1888 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1873;
+    realtype x1889 = -x1888;
+    realtype x1890 = -PARAM(P_koff_CTLA4_aCTLA4);
+    realtype x1891 = SPVAR(SP_syn_CD8_C1_CTLA4)*x1878;
+    realtype x1892 = 2.0*PARAM(P_koff_CTLA4_aCTLA4);
+    realtype x1893 = -x1892;
+    realtype x1894 = x1807*x674;
+    realtype x1895 = PARAM(P_k_in_PDL1) + x1894*x668;
+    realtype x1896 = PARAM(P_kon_PD1_PDL1)*x669;
+    realtype x1897 = PARAM(P_kon_PD1_PDL2)*x678;
+    realtype x1898 = SPVAR(SP_syn_CD8_APC_PD1_aPD1)*x1813*x668;
+    realtype x1899 = SPVAR(SP_V_LN_aPD1)*x1745;
+    realtype x1900 = SPVAR(SP_syn_CD8_APC_PD1)*x668;
+    realtype x1901 = PARAM(P_kon_PD1_PDL1)*x1900;
+    realtype x1902 = x1819*x672;
+    realtype x1903 = SPVAR(SP_V_LN_aPDL1)*x1748;
+    realtype x1904 = SPVAR(SP_syn_CD8_APC_CD80m)*x668;
+    realtype x1905 = PARAM(P_kon_CD80_PDL1)*x1904;
+    realtype x1906 = -x1903;
+    realtype x1907 = PARAM(P_kon_PD1_PDL2)*x1900;
+    realtype x1908 = x1813*x1900;
+    realtype x1909 = x1819*x669;
+    realtype x1910 = x1819*x668;
+    realtype x1911 = SPVAR(SP_syn_CD8_APC_TPDL1_aPDL1)*x1910;
+    realtype x1912 = SPVAR(SP_syn_CD8_APC_TPDL1)*x1910;
+    realtype x1913 = 1.0/x1719;
+    realtype x1914 = PARAM(P_n_CD28_CD8X)*x1913;
+    realtype x1915 = x1914*x668;
+    realtype x1916 = PARAM(P_N_div_costim)*std::pow(x1720, 2*PARAM(P_n_CD28_CD8X))/std::pow(x1722, 2);
+    realtype x1917 = x1915*x1916;
+    realtype x1918 = -x1724*x1915 + x1917;
+    realtype x1919 = x1762*x1918;
+    realtype x1920 = -x1919;
+    realtype x1921 = 0.69314718055994529*PARAM(P_N_div_costim)*PARAM(P_n_CD28_CD8X)*x1721*x1723*x1913*x668 - 0.69314718055994529*x1917;
+    realtype x1922 = x1728*x1919 + x1765*x1921;
+    realtype x1923 = x1767*x1918;
+    realtype x1924 = -x1923;
+    realtype x1925 = x1756*x1923 + x1769*x1921;
+    realtype x1926 = SPVAR(SP_syn_CD8_APC_CD28)*x668;
+    realtype x1927 = PARAM(P_kon_CD28_CD80)*x1926;
+    realtype x1928 = -x1927;
+    realtype x1929 = x1914*x673;
+    realtype x1930 = -x1724*x1929 + x1916*x1929;
+    realtype x1931 = x1762*x1930;
+    realtype x1932 = 1.3862943611198906*PARAM(P_N_div_costim)*PARAM(P_n_CD28_CD8X)*x1721*x1723*x1913*x668 - 1.3862943611198906*x1917;
+    realtype x1933 = x1767*x1930;
+    realtype x1934 = PARAM(P_kon_CTLA4_CD80)*x673;
+    realtype x1935 = SPVAR(SP_syn_CD8_APC_CD80)*x1934;
+    realtype x1936 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1934;
+    realtype x1937 = -x1936;
+    realtype x1938 = x1850*x668;
+    realtype x1939 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1938;
+    realtype x1940 = -x1939;
+    realtype x1941 = SPVAR(SP_syn_CD8_APC_CD80)*x1938;
+    realtype x1942 = -x1941;
+    realtype x1943 = SPVAR(SP_syn_CD8_APC_CD86)*x668;
+    realtype x1944 = PARAM(P_kon_CTLA4_CD86)*x1943;
+    realtype x1945 = -x1895;
+    realtype x1946 = PARAM(P_kon_CD28_CD80)*x1718;
+    realtype x1947 = PARAM(P_kon_CD28_CD80)*x673;
+    realtype x1948 = SPVAR(SP_syn_CD8_APC_CD80)*x1947;
+    realtype x1949 = -x1948;
+    realtype x1950 = PARAM(P_kon_CD28_CD86)*x1943;
+    realtype x1951 = PARAM(P_kon_CD28_CD80)*x670;
+    realtype x1952 = SPVAR(SP_syn_CD8_APC_CD80_CTLA4)*x1934;
+    realtype x1953 = SPVAR(SP_syn_CD8_APC_CD80_CTLA4_CD80)*x1938;
+    realtype x1954 = PARAM(P_kon_CTLA4_CD86)*x673;
+    realtype x1955 = SPVAR(SP_syn_CD8_APC_CD86)*x1954;
+    realtype x1956 = x1875*x670;
+    realtype x1957 = x1877*x673;
+    realtype x1958 = SPVAR(SP_syn_CD8_APC_CTLA4_aCTLA4)*x1957;
+    realtype x1959 = SPVAR(SP_V_LN_aCTLA4)*x1752;
+    realtype x1960 = SPVAR(SP_syn_CD8_APC_CD28)*x1947;
+    realtype x1961 = SPVAR(SP_syn_CD8_APC_CTLA4_CD80_CTLA4)*x1938;
+    realtype x1962 = PARAM(P_kon_CD80_PDL1)*x669;
+    realtype x1963 = PARAM(P_kon_CD80_CD80)*x1904;
+    realtype x1964 = PARAM(P_kon_CD28_CD86)*x1926;
+    realtype x1965 = PARAM(P_kon_CTLA4_CD86)*SPVAR(SP_syn_CD8_APC_CD86_CTLA4)*x668;
+    realtype x1966 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1954;
+    realtype x1967 = -x1966;
+    realtype x1968 = SPVAR(SP_syn_CD8_APC_CTLA4)*x1957;
+    realtype x1969 = PARAM(P_kon_CD47_SIRPa)*x217;
+    realtype x1970 = SPVAR(SP_syn_M_C_SIRPa)*x1969;
+    realtype x1971 = -x1970;
+    realtype x1972 = SPVAR(SP_syn_M_C_CD47)*x1969;
+    realtype x1973 = -x1972;
+    realtype x1974 = PARAM(P_n_SIRPa)/SPVAR(SP_syn_M_C_CD47_SIRPa);
+    realtype x1975 = SPVAR(SP_V_T_C1)*SPVAR(SP_V_T_Mac_M1)*PARAM(P_k_M1_phago)*x216*x378;
+    realtype x1976 = x1975*x225*(x1974*std::pow(x226, 2*PARAM(P_n_SIRPa))/std::pow(x228, 2) - x1974*x229);
+    realtype x1977 = x1018*(-x1976*x384 + x1976*x397);
+    realtype x1978 = x1977*x370;
+    realtype x1979 = x1977*x421;
+    realtype x1980 = PARAM(P_n_PD1)*x217/x220;
+    realtype x1981 = x1975*x230*(x1980*std::pow(x221, x1790)/std::pow(x223, 2) - x1980*x224);
+    realtype x1982 = -x1981;
+    realtype x1983 = x1018*(-x1981*x384 + x1981*x397);
+    realtype x1984 = x1983*x370;
+    realtype x1985 = x1983*x421;
+    realtype x1986 = -x1984;
     realtype x1987 = -x1985;
-    realtype x1988 = -x1986;
-    realtype x1989 = x1809/std::pow(PARAM(P_syn_M_C), 2);
-    realtype x1990 = PARAM(P_k_in_PDL1)*x218 + x1989;
-    realtype x1991 = PARAM(P_kon_PD1_PDL1)*x686;
-    realtype x1992 = PARAM(P_kon_PD1_PDL2)*x691;
-    realtype x1993 = SPVAR(SP_syn_M_C_PD1_aPD1)*x1814*x218;
-    realtype x1994 = SPVAR(SP_syn_M_C_PD1)*x218;
-    realtype x1995 = PARAM(P_kon_PD1_PDL1)*x1994;
-    realtype x1996 = x1820*x687;
-    realtype x1997 = SPVAR(SP_syn_M_C_CD80m)*x218;
-    realtype x1998 = PARAM(P_kon_CD80_PDL1)*x1997;
-    realtype x1999 = PARAM(P_kon_PD1_PDL2)*x1994;
-    realtype x2000 = x1814*x1994;
-    realtype x2001 = x1820*x686;
-    realtype x2002 = PARAM(P_kon_CD80_PDL1)*x686;
-    realtype x2003 = PARAM(P_kon_CD80_CD80)*x1997;
-    realtype x2004 = PARAM(P_K_APC_ID) + SPVAR(SP_V_ID_APC) + SPVAR(SP_V_ID_mAPC);
-    realtype x2005 = 1.0/PARAM(P_V_ID);
-    realtype x2006 = SPVAR(SP_V_ID_GMCSF)*x2005;
-    realtype x2007 = PARAM(P_EC50_GMCSF) + x2006;
-    realtype x2008 = 1.0/x2007;
-    realtype x2009 = PARAM(P_k_APC_recruit_ID)*x2008;
-    realtype x2010 = PARAM(P_K_APC_ID)*(PARAM(P_k_APC_recruit0) + x2006*x2009)/std::pow(x2004, 2);
-    realtype x2011 = std::pow(PARAM(P_V_ID), -2);
-    realtype x2012 = SPVAR(SP_V_ID_GMCSF)*x2011;
-    realtype x2013 = PARAM(P_EC50_P1_mature) + SPVAR(SP_V_ID_P1_GVAX)*x2005;
-    realtype x2014 = 1.0/x2013;
-    realtype x2015 = SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*x2014;
-    realtype x2016 = x2008*x2015;
-    realtype x2017 = x2012*x2016;
-    realtype x2018 = x1736/x1735;
-    realtype x2019 = x1743/x1742;
-    realtype x2020 = SPVAR(SP_V_ID_APC)*x2011*x2016;
-    realtype x2021 = std::pow(x2007, -2);
-    realtype x2022 = std::pow(PARAM(P_V_ID), -3);
-    realtype x2023 = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*x2015*x2021*x2022;
-    realtype x2024 = SPVAR(SP_V_ID_APC)*PARAM(P_k_APC_mature_ID)*x2008*x2012*x2014;
-    realtype x2025 = std::pow(x2013, -2);
-    realtype x2026 = -SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*x2008*x2022*x2025 + x2024;
+    realtype x1988 = x1808/std::pow(PARAM(P_syn_M_C), 2);
+    realtype x1989 = PARAM(P_k_in_PDL1)*x217 + x1988;
+    realtype x1990 = PARAM(P_kon_PD1_PDL1)*x685;
+    realtype x1991 = PARAM(P_kon_PD1_PDL2)*x690;
+    realtype x1992 = SPVAR(SP_syn_M_C_PD1_aPD1)*x1813*x217;
+    realtype x1993 = SPVAR(SP_syn_M_C_PD1)*x217;
+    realtype x1994 = PARAM(P_kon_PD1_PDL1)*x1993;
+    realtype x1995 = x1819*x686;
+    realtype x1996 = SPVAR(SP_syn_M_C_CD80m)*x217;
+    realtype x1997 = PARAM(P_kon_CD80_PDL1)*x1996;
+    realtype x1998 = PARAM(P_kon_PD1_PDL2)*x1993;
+    realtype x1999 = x1813*x1993;
+    realtype x2000 = x1819*x685;
+    realtype x2001 = PARAM(P_kon_CD80_PDL1)*x685;
+    realtype x2002 = PARAM(P_kon_CD80_CD80)*x1996;
+    realtype x2003 = PARAM(P_K_APC_ID) + SPVAR(SP_V_ID_APC) + SPVAR(SP_V_ID_mAPC);
+    realtype x2004 = 1.0/PARAM(P_V_ID);
+    realtype x2005 = SPVAR(SP_V_ID_GMCSF)*x2004;
+    realtype x2006 = PARAM(P_EC50_GMCSF) + x2005;
+    realtype x2007 = 1.0/x2006;
+    realtype x2008 = PARAM(P_k_APC_recruit_ID)*x2007;
+    realtype x2009 = PARAM(P_K_APC_ID)*(PARAM(P_k_APC_recruit0) + x2005*x2008)/std::pow(x2003, 2);
+    realtype x2010 = std::pow(PARAM(P_V_ID), -2);
+    realtype x2011 = SPVAR(SP_V_ID_GMCSF)*x2010;
+    realtype x2012 = PARAM(P_EC50_P1_mature) + SPVAR(SP_V_ID_P1_GVAX)*x2004;
+    realtype x2013 = 1.0/x2012;
+    realtype x2014 = SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*x2013;
+    realtype x2015 = x2007*x2014;
+    realtype x2016 = x2011*x2015;
+    realtype x2017 = x1735/x1734;
+    realtype x2018 = x1742/x1741;
+    realtype x2019 = SPVAR(SP_V_ID_APC)*x2010*x2015;
+    realtype x2020 = std::pow(x2006, -2);
+    realtype x2021 = std::pow(PARAM(P_V_ID), -3);
+    realtype x2022 = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*x2014*x2020*x2021;
+    realtype x2023 = SPVAR(SP_V_ID_APC)*PARAM(P_k_APC_mature_ID)*x2007*x2011*x2013;
+    realtype x2024 = std::pow(x2012, -2);
+    realtype x2025 = -SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*x2007*x2021*x2024 + x2023;
 
     // Jacobian values (CSC order, matches _jac_row_indices / _jac_col_ptrs):
     data[0] = -PARAM(P_k_nTreg_death) - PARAM(P_q_nCD4_LN_in) - PARAM(P_q_nCD4_P_in);
@@ -5727,188 +5732,188 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     data[49] = x126;
     data[50] = x135;
     data[51] = -x143;
-    data[52] = -PARAM(P_k_cell_clear) + x265;
-    data[53] = -x275 + x277 - x287 + x289;
-    data[54] = -x295 + x298;
-    data[55] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x300*x301*x305*x308*x312 - x265;
-    data[56] = x321;
-    data[57] = x361 + x79;
-    data[58] = x107 + x365 + x366;
-    data[59] = -x400 - x420;
-    data[60] = -x423 - x425;
-    data[61] = x400 + x430;
-    data[62] = x423 + x432;
-    data[63] = PARAM(P_n_CD4_clones)*x433;
-    data[64] = PARAM(P_n_CD8_clones)*x434;
+    data[52] = -PARAM(P_k_cell_clear) + x264;
+    data[53] = -x274 + x276 - x286 + x288;
+    data[54] = -x294 + x297;
+    data[55] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x299*x300*x304*x307*x311 - x264;
+    data[56] = x320;
+    data[57] = x360 + x79;
+    data[58] = x107 + x364 + x365;
+    data[59] = -x399 - x419;
+    data[60] = -x422 - x424;
+    data[61] = x399 + x429;
+    data[62] = x422 + x431;
+    data[63] = PARAM(P_n_CD4_clones)*x432;
+    data[64] = PARAM(P_n_CD8_clones)*x433;
     data[65] = x116;
     data[66] = x125;
     data[67] = x134;
-    data[68] = x143 + x435 + x445;
-    data[69] = x447;
-    data[70] = x451;
-    data[71] = x470;
-    data[72] = x488;
-    data[73] = x489;
-    data[74] = x540;
-    data[75] = x541*x551*x556 + x576;
-    data[76] = PARAM(P_k_myCAF_prolif)*x541*x551*x578*x579*x581 - x539 - x575 - x577;
-    data[77] = PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x551*x583*x585 - x582;
-    data[78] = x606;
-    data[79] = x615;
-    data[80] = x617;
-    data[81] = x626;
-    data[82] = x429;
-    data[83] = x431;
+    data[68] = x143 + x434 + x444;
+    data[69] = x446;
+    data[70] = x450;
+    data[71] = x469;
+    data[72] = x487;
+    data[73] = x488;
+    data[74] = x539;
+    data[75] = x540*x550*x555 + x575;
+    data[76] = PARAM(P_k_myCAF_prolif)*x540*x550*x577*x578*x580 - x538 - x574 - x576;
+    data[77] = PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x550*x582*x584 - x581;
+    data[78] = x605;
+    data[79] = x614;
+    data[80] = x616;
+    data[81] = x625;
+    data[82] = x428;
+    data[83] = x430;
     data[84] = x112;
     data[85] = x121;
     data[86] = x130;
-    data[87] = x630;
-    data[88] = x632;
-    data[89] = x636;
-    data[90] = x654;
-    data[91] = x660;
-    data[92] = x661;
-    data[93] = x662;
-    data[94] = x663;
-    data[95] = x664;
-    data[96] = x667;
-    data[97] = x668;
-    data[98] = x678;
-    data[99] = x683;
-    data[100] = x684;
-    data[101] = x690;
-    data[102] = x695;
-    data[103] = x696;
-    data[104] = x697;
-    data[105] = x701;
-    data[106] = x712;
-    data[107] = x715;
-    data[108] = x718;
-    data[109] = x721;
-    data[110] = x729;
-    data[111] = x742;
-    data[112] = -PARAM(P_k_CD8_exh_death) - PARAM(P_k_cell_clear) - x750;
-    data[113] = x754;
-    data[114] = x756;
-    data[115] = x759;
-    data[116] = x769;
-    data[117] = x771;
-    data[118] = x787;
-    data[119] = x791;
-    data[120] = x795;
-    data[121] = x798;
-    data[122] = x800;
-    data[123] = x802;
-    data[124] = x714;
-    data[125] = x717;
-    data[126] = x720;
-    data[127] = x806;
-    data[128] = x807;
-    data[129] = x808;
-    data[130] = x811;
-    data[131] = x816;
-    data[132] = x817;
-    data[133] = x825;
-    data[134] = x831;
-    data[135] = x832;
-    data[136] = x833;
-    data[137] = x835;
-    data[138] = x836;
-    data[139] = x837;
-    data[140] = x839;
-    data[141] = x793;
-    data[142] = x796;
-    data[143] = x713;
-    data[144] = x716;
-    data[145] = x719;
-    data[146] = x841;
-    data[147] = x842;
-    data[148] = x844;
-    data[149] = x849;
-    data[150] = x850;
-    data[151] = x851;
-    data[152] = x852;
-    data[153] = x853;
-    data[154] = x854;
-    data[155] = x855;
-    data[156] = x856;
-    data[157] = x857;
-    data[158] = x858;
-    data[159] = x859;
-    data[160] = x861;
-    data[161] = x862;
-    data[162] = x863;
-    data[163] = x864;
-    data[164] = x701;
-    data[165] = x712;
-    data[166] = x715;
-    data[167] = x718;
-    data[168] = x721;
-    data[169] = x729;
-    data[170] = x742;
-    data[171] = x865;
-    data[172] = -PARAM(P_k_cell_clear) - x804;
-    data[173] = x756;
-    data[174] = x759;
-    data[175] = x769;
-    data[176] = x771;
-    data[177] = x787;
-    data[178] = x791;
-    data[179] = x795;
-    data[180] = x798;
-    data[181] = x800;
-    data[182] = x802;
-    data[183] = x714;
-    data[184] = x717;
-    data[185] = x720;
-    data[186] = x806;
-    data[187] = x807;
-    data[188] = x808;
-    data[189] = x811;
-    data[190] = x816;
-    data[191] = x817;
-    data[192] = x825;
-    data[193] = x831;
-    data[194] = x832;
-    data[195] = x833;
-    data[196] = x835;
-    data[197] = x836;
-    data[198] = x837;
-    data[199] = x839;
-    data[200] = x793;
-    data[201] = x796;
-    data[202] = x713;
-    data[203] = x716;
-    data[204] = x719;
-    data[205] = x841;
-    data[206] = x842;
-    data[207] = x844;
-    data[208] = x849;
-    data[209] = x850;
-    data[210] = x851;
-    data[211] = x852;
-    data[212] = x853;
-    data[213] = x854;
-    data[214] = x855;
-    data[215] = x856;
-    data[216] = x857;
-    data[217] = x858;
-    data[218] = x859;
-    data[219] = x861;
-    data[220] = x862;
-    data[221] = x863;
-    data[222] = x864;
-    data[223] = -x871;
-    data[224] = -x875;
+    data[87] = x629;
+    data[88] = x631;
+    data[89] = x635;
+    data[90] = x653;
+    data[91] = x659;
+    data[92] = x660;
+    data[93] = x661;
+    data[94] = x662;
+    data[95] = x663;
+    data[96] = x666;
+    data[97] = x667;
+    data[98] = x677;
+    data[99] = x682;
+    data[100] = x683;
+    data[101] = x689;
+    data[102] = x694;
+    data[103] = x695;
+    data[104] = x696;
+    data[105] = x700;
+    data[106] = x711;
+    data[107] = x714;
+    data[108] = x717;
+    data[109] = x720;
+    data[110] = x728;
+    data[111] = x741;
+    data[112] = -PARAM(P_k_CD8_exh_death) - PARAM(P_k_cell_clear) - x749;
+    data[113] = x753;
+    data[114] = x755;
+    data[115] = x758;
+    data[116] = x768;
+    data[117] = x770;
+    data[118] = x786;
+    data[119] = x790;
+    data[120] = x794;
+    data[121] = x797;
+    data[122] = x799;
+    data[123] = x801;
+    data[124] = x713;
+    data[125] = x716;
+    data[126] = x719;
+    data[127] = x805;
+    data[128] = x806;
+    data[129] = x807;
+    data[130] = x810;
+    data[131] = x815;
+    data[132] = x816;
+    data[133] = x824;
+    data[134] = x830;
+    data[135] = x831;
+    data[136] = x832;
+    data[137] = x834;
+    data[138] = x835;
+    data[139] = x836;
+    data[140] = x838;
+    data[141] = x792;
+    data[142] = x795;
+    data[143] = x712;
+    data[144] = x715;
+    data[145] = x718;
+    data[146] = x840;
+    data[147] = x841;
+    data[148] = x843;
+    data[149] = x848;
+    data[150] = x849;
+    data[151] = x850;
+    data[152] = x851;
+    data[153] = x852;
+    data[154] = x853;
+    data[155] = x854;
+    data[156] = x855;
+    data[157] = x856;
+    data[158] = x857;
+    data[159] = x858;
+    data[160] = x860;
+    data[161] = x861;
+    data[162] = x862;
+    data[163] = x863;
+    data[164] = x700;
+    data[165] = x711;
+    data[166] = x714;
+    data[167] = x717;
+    data[168] = x720;
+    data[169] = x728;
+    data[170] = x741;
+    data[171] = x864;
+    data[172] = -PARAM(P_k_cell_clear) - x803;
+    data[173] = x755;
+    data[174] = x758;
+    data[175] = x768;
+    data[176] = x770;
+    data[177] = x786;
+    data[178] = x790;
+    data[179] = x794;
+    data[180] = x797;
+    data[181] = x799;
+    data[182] = x801;
+    data[183] = x713;
+    data[184] = x716;
+    data[185] = x719;
+    data[186] = x805;
+    data[187] = x806;
+    data[188] = x807;
+    data[189] = x810;
+    data[190] = x815;
+    data[191] = x816;
+    data[192] = x824;
+    data[193] = x830;
+    data[194] = x831;
+    data[195] = x832;
+    data[196] = x834;
+    data[197] = x835;
+    data[198] = x836;
+    data[199] = x838;
+    data[200] = x792;
+    data[201] = x795;
+    data[202] = x712;
+    data[203] = x715;
+    data[204] = x718;
+    data[205] = x840;
+    data[206] = x841;
+    data[207] = x843;
+    data[208] = x848;
+    data[209] = x849;
+    data[210] = x850;
+    data[211] = x851;
+    data[212] = x852;
+    data[213] = x853;
+    data[214] = x854;
+    data[215] = x855;
+    data[216] = x856;
+    data[217] = x857;
+    data[218] = x858;
+    data[219] = x860;
+    data[220] = x861;
+    data[221] = x862;
+    data[222] = x863;
+    data[223] = -x870;
+    data[224] = -x874;
     data[225] = x117;
     data[226] = x126;
     data[227] = x135;
-    data[228] = -x877;
-    data[229] = x881;
-    data[230] = -x894;
-    data[231] = -x896;
-    data[232] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x305*x308*(x306*x312 - x301*x304/std::pow(x299, 2)) + PARAM(P_k_C1_growth)*std::log(x307) - x881;
-    data[233] = -0.00012508276987244685*SPVAR(SP_V_T_K)*std::pow(x897, -0.33333333333333337)*x898*(((SPVAR(SP_V_T_C1) < 0) ? (
+    data[228] = -x876;
+    data[229] = x880;
+    data[230] = -x893;
+    data[231] = -x895;
+    data[232] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x304*x307*(x305*x311 - x300*x303/std::pow(x298, 2)) + PARAM(P_k_C1_growth)*std::log(x306) - x880;
+    data[233] = -0.00012508276987244685*SPVAR(SP_V_T_K)*std::pow(x896, -0.33333333333333337)*x897*(((SPVAR(SP_V_T_C1) < 0) ? (
    0
 )
 : ((SPVAR(SP_V_T_C1) == 0) ? (
@@ -5916,1318 +5921,1321 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
 )
 : (
    1
-)))) + x313*x316 + x321;
+)))) + x312*x315 + x320;
     data[234] = PARAM(P_k_vas_Csec);
-    data[235] = SPVAR(SP_V_T_Treg)*x891*x899 + x361 + x871;
+    data[235] = SPVAR(SP_V_T_Treg)*x890*x898 + x360 + x870;
     data[236] = PARAM(P_k_CCL5_sec);
-    data[237] = x365 + x875 + x894;
-    data[238] = -x420 - x902;
-    data[239] = -x425 - x903;
-    data[240] = x430 + x902;
-    data[241] = x432 + x903;
-    data[242] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*PARAM(P_k_C1_death) + PARAM(P_P0_C1)*x195 + x433);
-    data[243] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*PARAM(P_k_C1_death) + PARAM(P_P1_C1)*x195 + x434);
+    data[237] = x364 + x874 + x893;
+    data[238] = -x419 - x901;
+    data[239] = -x424 - x902;
+    data[240] = x429 + x901;
+    data[241] = x431 + x902;
+    data[242] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*PARAM(P_k_C1_death) + PARAM(P_P0_C1)*x194 + x432);
+    data[243] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*PARAM(P_k_C1_death) + PARAM(P_P1_C1)*x194 + x433);
     data[244] = x116;
     data[245] = x125;
     data[246] = x134;
-    data[247] = x445 + x877 + x896;
-    data[248] = x447;
-    data[249] = x451;
-    data[250] = SPVAR(SP_V_T_MDSC)*x891 + x470;
+    data[247] = x444 + x876 + x895;
+    data[248] = x446;
+    data[249] = x450;
+    data[250] = SPVAR(SP_V_T_MDSC)*x890 + x469;
     data[251] = PARAM(P_k_CCL2_sec);
-    data[252] = SPVAR(SP_V_T_Mac_M1)*x891 + x488;
-    data[253] = SPVAR(SP_V_T_Mac_M2)*x891 + x489;
-    data[254] = SPVAR(SP_V_T_qPSC)*x891 + x540;
-    data[255] = SPVAR(SP_V_T_iCAF)*x907 + x556*x905 + x576;
-    data[256] = SPVAR(SP_V_T_myCAF)*x907 - x534 + x538 - x562 - x565 + x567 - x571 + x574 - x577 + x905*x909;
-    data[257] = SPVAR(SP_V_T_apCAF)*x907 - x582 + x904*x911;
-    data[258] = x606;
+    data[252] = SPVAR(SP_V_T_Mac_M1)*x890 + x487;
+    data[253] = SPVAR(SP_V_T_Mac_M2)*x890 + x488;
+    data[254] = SPVAR(SP_V_T_qPSC)*x890 + x539;
+    data[255] = SPVAR(SP_V_T_iCAF)*x906 + x555*x904 + x575;
+    data[256] = SPVAR(SP_V_T_myCAF)*x906 - x533 + x537 - x561 - x564 + x566 - x570 + x573 - x576 + x904*x908;
+    data[257] = SPVAR(SP_V_T_apCAF)*x906 - x581 + x903*x910;
+    data[258] = x605;
     data[259] = PARAM(P_k_CXCL12_sec_cancer);
-    data[260] = PARAM(P_k_IL1_sec);
-    data[261] = SPVAR(SP_V_T_NK)*x891 + x615 + x868*x912 - x870*x912 + x873*x913 - x874*x913;
-    data[262] = x617;
-    data[263] = x626 + x914;
-    data[264] = x429;
-    data[265] = x431;
-    data[266] = x112;
-    data[267] = x121;
-    data[268] = x130;
-    data[269] = x630;
-    data[270] = x632;
-    data[271] = x636;
-    data[272] = x654;
-    data[273] = x660;
-    data[274] = x661;
-    data[275] = x662;
-    data[276] = x663;
-    data[277] = x664;
-    data[278] = x667;
-    data[279] = x668;
-    data[280] = x678;
-    data[281] = x683;
-    data[282] = x684;
-    data[283] = x690;
-    data[284] = x695;
-    data[285] = x696;
-    data[286] = x697;
-    data[287] = x920;
-    data[288] = x922;
-    data[289] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x305*x308*x923;
-    data[290] = -0.00018762415480867028*std::pow(x897, 0.66666666666666663)*x898;
-    data[291] = -x920;
-    data[292] = -x922;
-    data[293] = SPVAR(SP_V_T_CXCL9)*PARAM(P_k_CXCR3_NK_rec)*PARAM(P_n_vasc)*x12*x14*x22*x25*x29*x31*x915 - x913*x919;
-    data[294] = SPVAR(SP_V_T_C1)*PARAM(P_k_vas_growth)*x315*x8 - x319*x757;
-    data[295] = -PARAM(P_k_vas_deg);
-    data[296] = x701;
-    data[297] = x712;
-    data[298] = x715;
-    data[299] = x718;
-    data[300] = x721;
-    data[301] = x729;
-    data[302] = x742 + x926;
-    data[303] = x928 + x931;
-    data[304] = x754;
-    data[305] = -x755 - x926;
-    data[306] = x759;
-    data[307] = -SPVAR(SP_V_C_Cy)*x58 + SPVAR(SP_V_T_Treg)*PARAM(P_k_Treg_pro_tumor)*(SPVAR(SP_V_T_Treg)*x760 - x932) - PARAM(P_k_Treg_death) + PARAM(P_k_Treg_pro_tumor)*(-SPVAR(SP_V_T_Treg)*x932 + 1.0) - x558*x899 + x768;
-    data[308] = x771 - x928 + x930;
-    data[309] = -x786 - x936;
-    data[310] = -x790 - x937;
-    data[311] = x794 + x936;
-    data[312] = x797 + x937;
-    data[313] = PARAM(P_n_CD4_clones)*(-x169*x938 + x799);
-    data[314] = PARAM(P_n_CD8_clones)*(-x169*x939 + x801);
-    data[315] = x714;
-    data[316] = x717;
-    data[317] = x720;
-    data[318] = x806;
-    data[319] = x807;
-    data[320] = PARAM(P_f_active_TGFb)*PARAM(P_k_TGFb_Tsec) + x808;
-    data[321] = x811;
-    data[322] = x816;
-    data[323] = x817;
-    data[324] = x825;
-    data[325] = x831;
-    data[326] = x832;
-    data[327] = x833;
-    data[328] = x835;
-    data[329] = x836;
-    data[330] = x837;
-    data[331] = x839;
-    data[332] = x793;
-    data[333] = x796;
-    data[334] = x713;
-    data[335] = x716;
-    data[336] = x719;
-    data[337] = x841;
-    data[338] = x842;
-    data[339] = x844;
-    data[340] = x849;
-    data[341] = x850;
-    data[342] = x851;
-    data[343] = x852;
-    data[344] = x853;
-    data[345] = x854;
-    data[346] = x855;
-    data[347] = x856;
-    data[348] = x857;
-    data[349] = x858;
-    data[350] = x859;
-    data[351] = x861;
-    data[352] = x862;
-    data[353] = x863;
-    data[354] = x864;
-    data[355] = x940;
-    data[356] = -x940;
-    data[357] = -PARAM(P_k_CCL5_deg);
-    data[358] = x701;
-    data[359] = x712;
-    data[360] = x715;
-    data[361] = x718;
-    data[362] = x721;
-    data[363] = x729;
-    data[364] = x742 + x943;
-    data[365] = x282 + x558 - x893 + x931 + x945 + x946 + x947;
-    data[366] = x754;
-    data[367] = -x755 - x943;
-    data[368] = x759;
-    data[369] = x769;
-    data[370] = SPVAR(SP_V_T_CD8)*PARAM(P_k_CD8_T_pro)*(x363*x745 - x948) + PARAM(P_k_CD8_T_pro)*(-SPVAR(SP_V_T_CD8)*x948 + 1.0) - PARAM(P_k_CD8_death) - x282 - x558 + x770 + x893 + x930 - x945 - x946 - x947;
-    data[371] = -x786 - x953;
-    data[372] = -x790 - x954;
-    data[373] = x794 + x953;
-    data[374] = x797 + x954;
-    data[375] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x950 + x799 - x938);
-    data[376] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x950 + x801 - x939);
-    data[377] = x714;
-    data[378] = x717;
-    data[379] = x720;
-    data[380] = -x443*(-x440*(-SPVAR(SP_V_T_CD8)*PARAM(P_alpha_Th_cap)/std::pow(x436, 2) + PARAM(P_alpha_Th_cap)*x437) - x803) + x805;
-    data[381] = PARAM(P_k_IFNg_Tsec) + x807;
-    data[382] = x808;
-    data[383] = x811;
-    data[384] = x816;
-    data[385] = x817;
-    data[386] = x825;
-    data[387] = x831;
-    data[388] = x832;
-    data[389] = x833;
-    data[390] = x835;
-    data[391] = x836;
-    data[392] = x837;
-    data[393] = x839;
-    data[394] = x793;
-    data[395] = x796;
-    data[396] = x713;
-    data[397] = x716;
-    data[398] = x719;
-    data[399] = x841;
-    data[400] = x842;
-    data[401] = x844;
-    data[402] = x849;
-    data[403] = x850;
-    data[404] = x851;
-    data[405] = x852;
-    data[406] = x853;
-    data[407] = x854;
-    data[408] = x855;
-    data[409] = x856;
-    data[410] = x857;
-    data[411] = x858;
-    data[412] = x859;
-    data[413] = x861;
-    data[414] = x862;
-    data[415] = x863;
-    data[416] = x864;
-    data[417] = -PARAM(P_k_APC_death) - x956;
-    data[418] = x956;
-    data[419] = x957;
-    data[420] = x958;
-    data[421] = -PARAM(P_k_APC_death) - x959;
-    data[422] = x959;
-    data[423] = x957;
-    data[424] = x958;
-    data[425] = x961;
-    data[426] = PARAM(P_k_IL12_sec);
-    data[427] = x914;
-    data[428] = x960;
-    data[429] = x961;
+    data[260] = PARAM(P_k_IL6_sec_C);
+    data[261] = PARAM(P_k_IL1_sec);
+    data[262] = SPVAR(SP_V_T_NK)*x890 + x614 + x867*x911 - x869*x911 + x872*x912 - x873*x912;
+    data[263] = x616;
+    data[264] = x625 + x913;
+    data[265] = x428;
+    data[266] = x430;
+    data[267] = x112;
+    data[268] = x121;
+    data[269] = x130;
+    data[270] = x629;
+    data[271] = x631;
+    data[272] = x635;
+    data[273] = x653;
+    data[274] = x659;
+    data[275] = x660;
+    data[276] = x661;
+    data[277] = x662;
+    data[278] = x663;
+    data[279] = x666;
+    data[280] = x667;
+    data[281] = x677;
+    data[282] = x682;
+    data[283] = x683;
+    data[284] = x689;
+    data[285] = x694;
+    data[286] = x695;
+    data[287] = x696;
+    data[288] = x919;
+    data[289] = x921;
+    data[290] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x304*x307*x922;
+    data[291] = -0.00018762415480867028*std::pow(x896, 0.66666666666666663)*x897;
+    data[292] = -x919;
+    data[293] = -x921;
+    data[294] = SPVAR(SP_V_T_CXCL9)*PARAM(P_k_CXCR3_NK_rec)*PARAM(P_n_vasc)*x12*x14*x22*x25*x29*x31*x914 - x912*x918;
+    data[295] = SPVAR(SP_V_T_C1)*PARAM(P_k_vas_growth)*x314*x8 - x318*x756;
+    data[296] = -PARAM(P_k_vas_deg);
+    data[297] = x700;
+    data[298] = x711;
+    data[299] = x714;
+    data[300] = x717;
+    data[301] = x720;
+    data[302] = x728;
+    data[303] = x741 + x925;
+    data[304] = x927 + x930;
+    data[305] = x753;
+    data[306] = -x754 - x925;
+    data[307] = x758;
+    data[308] = -SPVAR(SP_V_C_Cy)*x58 + SPVAR(SP_V_T_Treg)*PARAM(P_k_Treg_pro_tumor)*(SPVAR(SP_V_T_Treg)*x759 - x931) - PARAM(P_k_Treg_death) + PARAM(P_k_Treg_pro_tumor)*(-SPVAR(SP_V_T_Treg)*x931 + 1.0) - x557*x898 + x767;
+    data[309] = x770 - x927 + x929;
+    data[310] = -x785 - x935;
+    data[311] = -x789 - x936;
+    data[312] = x793 + x935;
+    data[313] = x796 + x936;
+    data[314] = PARAM(P_n_CD4_clones)*(-x169*x937 + x798);
+    data[315] = PARAM(P_n_CD8_clones)*(-x169*x938 + x800);
+    data[316] = x713;
+    data[317] = x716;
+    data[318] = x719;
+    data[319] = x805;
+    data[320] = x806;
+    data[321] = PARAM(P_f_active_TGFb)*PARAM(P_k_TGFb_Tsec) + x807;
+    data[322] = x810;
+    data[323] = x815;
+    data[324] = x816;
+    data[325] = x824;
+    data[326] = x830;
+    data[327] = x831;
+    data[328] = x832;
+    data[329] = x834;
+    data[330] = x835;
+    data[331] = x836;
+    data[332] = x838;
+    data[333] = x792;
+    data[334] = x795;
+    data[335] = x712;
+    data[336] = x715;
+    data[337] = x718;
+    data[338] = x840;
+    data[339] = x841;
+    data[340] = x843;
+    data[341] = x848;
+    data[342] = x849;
+    data[343] = x850;
+    data[344] = x851;
+    data[345] = x852;
+    data[346] = x853;
+    data[347] = x854;
+    data[348] = x855;
+    data[349] = x856;
+    data[350] = x857;
+    data[351] = x858;
+    data[352] = x860;
+    data[353] = x861;
+    data[354] = x862;
+    data[355] = x863;
+    data[356] = x939;
+    data[357] = -x939;
+    data[358] = -PARAM(P_k_CCL5_deg);
+    data[359] = x700;
+    data[360] = x711;
+    data[361] = x714;
+    data[362] = x717;
+    data[363] = x720;
+    data[364] = x728;
+    data[365] = x741 + x942;
+    data[366] = x281 + x557 - x892 + x930 + x944 + x945 + x946;
+    data[367] = x753;
+    data[368] = -x754 - x942;
+    data[369] = x758;
+    data[370] = x768;
+    data[371] = SPVAR(SP_V_T_CD8)*PARAM(P_k_CD8_T_pro)*(x362*x744 - x947) + PARAM(P_k_CD8_T_pro)*(-SPVAR(SP_V_T_CD8)*x947 + 1.0) - PARAM(P_k_CD8_death) - x281 - x557 + x769 + x892 + x929 - x944 - x945 - x946;
+    data[372] = -x785 - x952;
+    data[373] = -x789 - x953;
+    data[374] = x793 + x952;
+    data[375] = x796 + x953;
+    data[376] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x949 + x798 - x937);
+    data[377] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x949 + x800 - x938);
+    data[378] = x713;
+    data[379] = x716;
+    data[380] = x719;
+    data[381] = -x442*(-x439*(-SPVAR(SP_V_T_CD8)*PARAM(P_alpha_Th_cap)/std::pow(x435, 2) + PARAM(P_alpha_Th_cap)*x436) - x802) + x804;
+    data[382] = PARAM(P_k_IFNg_Tsec) + x806;
+    data[383] = x807;
+    data[384] = x810;
+    data[385] = x815;
+    data[386] = x816;
+    data[387] = x824;
+    data[388] = x830;
+    data[389] = x831;
+    data[390] = x832;
+    data[391] = x834;
+    data[392] = x835;
+    data[393] = x836;
+    data[394] = x838;
+    data[395] = x792;
+    data[396] = x795;
+    data[397] = x712;
+    data[398] = x715;
+    data[399] = x718;
+    data[400] = x840;
+    data[401] = x841;
+    data[402] = x843;
+    data[403] = x848;
+    data[404] = x849;
+    data[405] = x850;
+    data[406] = x851;
+    data[407] = x852;
+    data[408] = x853;
+    data[409] = x854;
+    data[410] = x855;
+    data[411] = x856;
+    data[412] = x857;
+    data[413] = x858;
+    data[414] = x860;
+    data[415] = x861;
+    data[416] = x862;
+    data[417] = x863;
+    data[418] = -PARAM(P_k_APC_death) - x955;
+    data[419] = x955;
+    data[420] = x956;
+    data[421] = x957;
+    data[422] = -PARAM(P_k_APC_death) - x958;
+    data[423] = x958;
+    data[424] = x956;
+    data[425] = x957;
+    data[426] = x960;
+    data[427] = PARAM(P_k_IL12_sec);
+    data[428] = x913;
+    data[429] = x959;
     data[430] = x960;
-    data[431] = -PARAM(P_k_P0_up)*x962 - PARAM(P_k_xP0_deg);
-    data[432] = PARAM(P_k_P0_up)*x963;
-    data[433] = -x964;
-    data[434] = -SPVAR(SP_V_T_apCAF)*PARAM(P_k_P1_up_apCAF) - PARAM(P_k_P1_up)*x962 - PARAM(P_k_xP1_deg);
-    data[435] = x964;
-    data[436] = PARAM(P_k_P1_up)*x963;
-    data[437] = x966;
-    data[438] = -x966 - x967;
-    data[439] = x967;
-    data[440] = -x969;
-    data[441] = x969;
-    data[442] = -x970;
-    data[443] = x970;
-    data[444] = x972;
-    data[445] = -x972 - x973;
-    data[446] = x973;
-    data[447] = -x975;
-    data[448] = x975;
-    data[449] = -x976;
-    data[450] = x976;
-    data[451] = -x977;
-    data[452] = x977;
-    data[453] = x979;
-    data[454] = -x979 - x980;
-    data[455] = x980;
-    data[456] = -x982;
-    data[457] = x982;
-    data[458] = x701;
-    data[459] = x712;
-    data[460] = x715;
-    data[461] = x718;
-    data[462] = x721;
-    data[463] = x729;
-    data[464] = x742;
-    data[465] = x865;
-    data[466] = x983;
-    data[467] = x756;
-    data[468] = x759;
-    data[469] = x769 + x984;
-    data[470] = x771;
-    data[471] = x787;
-    data[472] = x791;
-    data[473] = x795;
-    data[474] = x798;
-    data[475] = x800;
-    data[476] = x802;
-    data[477] = x714;
-    data[478] = x717;
-    data[479] = x720;
-    data[480] = SPVAR(SP_V_T_Th)*PARAM(P_k_Th_pro_tumor)*(SPVAR(SP_V_T_Th)*x442*x803 - x985) - PARAM(P_k_CD4_death) + PARAM(P_k_Th_pro_tumor)*(-SPVAR(SP_V_T_Th)*x985 + 1.0) + x722 + x723 + x724 - x725 + x726 + x727 - x767 - x983 - x984;
-    data[481] = PARAM(P_k_IFNg_Thsec) + x807;
-    data[482] = x808;
-    data[483] = x811;
-    data[484] = x816;
-    data[485] = x817;
-    data[486] = x825;
-    data[487] = x831;
-    data[488] = x832;
-    data[489] = x833;
-    data[490] = x835;
-    data[491] = x836;
-    data[492] = x837;
-    data[493] = x839;
-    data[494] = x793;
-    data[495] = x796;
-    data[496] = x713;
-    data[497] = x716;
-    data[498] = x719;
-    data[499] = x841;
-    data[500] = x842;
-    data[501] = x844;
-    data[502] = x849;
-    data[503] = x850;
-    data[504] = x851;
-    data[505] = x852;
-    data[506] = x853;
-    data[507] = x854;
-    data[508] = x855;
-    data[509] = x856;
-    data[510] = x857;
-    data[511] = x858;
-    data[512] = x859;
-    data[513] = x861;
-    data[514] = x862;
-    data[515] = x863;
-    data[516] = x864;
-    data[517] = -PARAM(P_k_IFNg_deg);
-    data[518] = x986;
-    data[519] = -x986;
-    data[520] = PARAM(P_k_CXCL9_sec)*x618*x620*x8 - x623*x812;
-    data[521] = PARAM(P_k_out_PDL1)*x647*x650*x8 - x648*x987;
-    data[522] = PARAM(P_k_out_PDL1)*PARAM(P_r_PDL2C1)*x650*x657*x8 - x657*x989;
-    data[523] = PARAM(P_k_out_PDL1)*x650*x676*x8 - x676*x988;
-    data[524] = PARAM(P_k_out_PDL1)*PARAM(P_r_PDL2APC)*x650*x680*x8 - x681*x988;
-    data[525] = PARAM(P_k_out_PDL1)*x650*x688*x8 - x688*x988;
-    data[526] = PARAM(P_k_out_PDL1)*PARAM(P_r_PDL2C1)*x650*x692*x8 - x692*x989;
-    data[527] = x993;
-    data[528] = -x995;
-    data[529] = -x993;
-    data[530] = -x998;
-    data[531] = -x1003;
-    data[532] = -x1004;
-    data[533] = x1003;
-    data[534] = x1004;
-    data[535] = x1000*x1005;
-    data[536] = x1000*x1006;
-    data[537] = x995 + x998;
-    data[538] = x446*x991;
-    data[539] = -PARAM(P_k_TGFb_deg);
-    data[540] = -x1007;
-    data[541] = x1007;
-    data[542] = x1010 - x1011 + x1013;
-    data[543] = -x1010 + x1011 + x1015;
-    data[544] = -x1013 - x1015;
-    data[545] = x605*(-x290*x602 + x587*x588*x8);
-    data[546] = x616*x991;
-    data[547] = -PARAM(P_k_MDSC_death) - x558;
-    data[548] = PARAM(P_k_NO_sec);
-    data[549] = PARAM(P_k_ArgI_sec);
-    data[550] = x1018;
-    data[551] = -x1018;
-    data[552] = x1021;
-    data[553] = x1022;
-    data[554] = -x1021;
-    data[555] = -x1022;
-    data[556] = -PARAM(P_k_NO_deg);
-    data[557] = x1025;
-    data[558] = -x1025;
-    data[559] = -x1026;
-    data[560] = x1028;
-    data[561] = x1029;
-    data[562] = -x1028;
-    data[563] = -x1029;
-    data[564] = x1026;
-    data[565] = -PARAM(P_k_ArgI_deg);
-    data[566] = PARAM(P_k_MDSC_rec)*x455*x468 - x1030*x456;
-    data[567] = -PARAM(P_k_CCL2_deg);
-    data[568] = -PARAM(P_k_Mac_rec)*x1030 + PARAM(P_k_Mac_rec)*x468;
-    data[569] = x1034;
-    data[570] = x1043;
-    data[571] = x1046;
-    data[572] = x1049;
-    data[573] = x1052;
-    data[574] = x1054;
-    data[575] = x1055 + x1065;
-    data[576] = x1072;
-    data[577] = x1076;
-    data[578] = -x1055 - x1077;
-    data[579] = x1078;
-    data[580] = x1085;
-    data[581] = x1086;
-    data[582] = -x1095 - x1099;
-    data[583] = -x1100 - x1102;
-    data[584] = x1095 + x1105;
-    data[585] = x1100 + x1107;
-    data[586] = x1108;
-    data[587] = x1109;
-    data[588] = x1045;
-    data[589] = x1048;
-    data[590] = x1051;
-    data[591] = x1110;
-    data[592] = x1111;
-    data[593] = x1112;
-    data[594] = x1115;
-    data[595] = PARAM(P_k_Mac_rec)*PARAM(P_vol_Mcell)*x2*x459*x460*x74 - x1120 - x1121;
-    data[596] = x1120;
-    data[597] = PARAM(P_k_IL12_Msec);
-    data[598] = x1129;
-    data[599] = x1135;
-    data[600] = x1136;
-    data[601] = x1137;
-    data[602] = -SPVAR(SP_V_T_collagen)*x1138 + x1139;
-    data[603] = x1140;
-    data[604] = x1141;
-    data[605] = x1143 + x914;
-    data[606] = x1104;
-    data[607] = x1106;
-    data[608] = x1044;
-    data[609] = x1047;
-    data[610] = x1050;
-    data[611] = x1145;
-    data[612] = x1146;
-    data[613] = x1148;
-    data[614] = x1153;
-    data[615] = x1154;
-    data[616] = x1155;
-    data[617] = x1156;
-    data[618] = x1157;
-    data[619] = x1158;
-    data[620] = x1159;
-    data[621] = x1160;
-    data[622] = x1161;
-    data[623] = x1162;
-    data[624] = x1163;
-    data[625] = x1165;
-    data[626] = x1166;
-    data[627] = x1167;
-    data[628] = x1168;
-    data[629] = x1034;
-    data[630] = x1043;
-    data[631] = x1046;
-    data[632] = x1049;
-    data[633] = x1052;
-    data[634] = x1054;
-    data[635] = x1065;
-    data[636] = x1072;
-    data[637] = x1076;
-    data[638] = -x1077;
-    data[639] = x1078;
-    data[640] = PARAM(P_k_vas_Msec);
-    data[641] = x1085;
-    data[642] = x1086;
-    data[643] = -x1099 - x1170;
-    data[644] = -x1102 - x1171;
-    data[645] = x1105 + x1170;
-    data[646] = x1107 + x1171;
-    data[647] = x1108;
-    data[648] = x1109;
-    data[649] = x1045;
-    data[650] = x1048;
-    data[651] = x1051;
-    data[652] = x1110;
-    data[653] = x1111;
-    data[654] = PARAM(P_f_active_TGFb)*PARAM(P_k_TGFb_Msec) + x1112;
-    data[655] = x1115;
-    data[656] = x1032*x471 + x1172;
-    data[657] = -x1121 - x1172;
-    data[658] = PARAM(P_k_IL10_sec);
-    data[659] = x1129;
-    data[660] = x1135;
-    data[661] = x1136;
-    data[662] = x1137;
-    data[663] = -SPVAR(SP_V_T_collagen)*(x1138 + x1174) + x1139;
-    data[664] = x1140;
-    data[665] = x1141;
-    data[666] = x1143;
-    data[667] = x1104;
-    data[668] = x1106;
-    data[669] = x1044;
-    data[670] = x1047;
-    data[671] = x1050;
-    data[672] = x1145;
-    data[673] = x1146;
-    data[674] = x1148;
-    data[675] = x1153;
-    data[676] = x1154;
-    data[677] = x1155;
-    data[678] = x1156;
-    data[679] = x1157;
-    data[680] = x1158;
-    data[681] = x1159;
-    data[682] = x1160;
-    data[683] = x1161;
-    data[684] = x1162;
-    data[685] = x1163;
-    data[686] = x1165;
-    data[687] = x1166;
-    data[688] = x1167;
-    data[689] = x1168;
-    data[690] = x1176;
-    data[691] = -x1176;
-    data[692] = -x1179;
-    data[693] = -x1180;
-    data[694] = x1179;
-    data[695] = x1180;
-    data[696] = x1175*x446;
-    data[697] = -x1181;
-    data[698] = x1181;
-    data[699] = -PARAM(P_k_IL12_deg);
-    data[700] = x1175*x616;
-    data[701] = x1182;
-    data[702] = -x1183;
-    data[703] = x1184;
-    data[704] = x1183;
-    data[705] = -x1187;
-    data[706] = -x1188;
-    data[707] = x1187;
-    data[708] = x1188;
-    data[709] = -x1189;
-    data[710] = x1189;
-    data[711] = -PARAM(P_k_IL10_deg);
-    data[712] = -x1192;
-    data[713] = -x1200;
-    data[714] = -x1201 - x1202;
-    data[715] = -x1203 - x1204;
-    data[716] = -x1205 - x1206;
-    data[717] = -x1207;
-    data[718] = x1217;
-    data[719] = -x1219 + x1220 - x1222 + x1223;
-    data[720] = -x1224 + x1225;
-    data[721] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x300*x301*x305*x308*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_qPSCcell)*x0*x2*x303*x74 - x1197*x311) - x1217;
-    data[722] = -x1191*x318 + x1197*x320;
-    data[723] = x1190*x325 + x1192 + x1227 + x1228 + x1229 - x1230 - x1231;
-    data[724] = x1190*x364 + x1200 + x1219 - x1220 + x1222 - x1223;
-    data[725] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_qPSCcell)*x0*x152*x2*x401*x411*x412*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_qPSCcell)*x2*x403*x411 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(-x1191*x408 + x1197*x410) - x1240;
-    data[726] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_qPSCcell)*x0*x152*x2*x401*x412*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_qPSCcell)*x2*x403 - x1241;
-    data[727] = x1240 - x1243;
-    data[728] = x1241 - x1244;
-    data[729] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1235 - PARAM(P_P0_C1)*x1236 + PARAM(P_P0_C1)*x1237);
-    data[730] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1235 - PARAM(P_P1_C1)*x1236 + PARAM(P_P1_C1)*x1237);
-    data[731] = x1202;
-    data[732] = x1204;
-    data[733] = x1206;
-    data[734] = x1190*x444 + x1207 + x1224 - x1225 - x1227 - x1228 - x1229 + x1230 + x1231;
-    data[735] = x1213*x446 + x1215*x446;
-    data[736] = PARAM(P_vol_qPSCcell)*x450 + x1190*x448;
-    data[737] = x1191*x462 + x469*(-x1245*x454 + x1246*x465);
-    data[738] = x1191*x471 + x1248 - x1250;
-    data[739] = -x1248 + x1250;
-    data[740] = PARAM(P_k_CAF_encounter)*PARAM(P_vol_qPSCcell)*x2*x491*x492 + PARAM(P_k_CAF_encounter)*x492*x7*(x6*x75 - x8) - PARAM(P_k_PSC_to_apCAF) - PARAM(P_k_qpsc_death) - x1253 - x1256 - x558;
-    data[741] = -SPVAR(SP_V_T_iCAF)*x1260 + x1256 + x1257 + x1262*x556 + x1263 - x1265 + x1266 - x1267;
-    data[742] = -SPVAR(SP_V_T_myCAF)*x1260 + x1253 - x1257 + x1262*x909 - x1263 + x1265 - x1266 + x1267;
-    data[743] = -SPVAR(SP_V_T_apCAF)*x1260 + PARAM(P_k_PSC_to_apCAF) + x1261*x911;
-    data[744] = -SPVAR(SP_V_T_collagen)*(-x1191*x599 + x1197*x834) + x1191*x595 + x605*(x1208*x602 - x1249*x589);
-    data[745] = x1190*x608 + x1194*x611 - x1195*x612 + x1195*x614 + x1198*x609 + x1199*x610;
-    data[746] = x1213*x616 + x1215*x616;
-    data[747] = -x1247*x622 + x1268*x623;
-    data[748] = x1243;
-    data[749] = x1244;
-    data[750] = x1201;
-    data[751] = x1203;
-    data[752] = x1205;
-    data[753] = -x1269*x627;
-    data[754] = -x1269*x631;
-    data[755] = x1271;
-    data[756] = x1273 - x1274*x648 + x1275*x648;
-    data[757] = -x1274*x659 + x1275*x659;
-    data[758] = -x1271;
-    data[759] = -x1273;
-    data[760] = x1276;
-    data[761] = -x1276;
-    data[762] = x1277;
-    data[763] = -x1277;
-    data[764] = -x1274*x677 + x1275*x677;
-    data[765] = -x1274*x682 + x1275*x682;
-    data[766] = x1278;
-    data[767] = -x1274*x689 + x1275*x689 + x1279;
-    data[768] = -x1274*x694 + x1275*x694;
-    data[769] = -x1278;
-    data[770] = -x1279;
-    data[771] = -x1282;
-    data[772] = -x1290;
-    data[773] = -x1291 - x1292;
-    data[774] = -x1293 - x1294;
-    data[775] = -x1295 - x1296;
-    data[776] = -x1297;
-    data[777] = x1307;
-    data[778] = -x1309 + x1310 - x1312 + x1313;
-    data[779] = -x1314 + x1315;
-    data[780] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x305*x308*(PARAM(P_k_stroma_iCAF)*x1316 + x306*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_iCAFcell)*x0*x2*x303*x74 - x1287*x311)) - x1307;
-    data[781] = -x1281*x318 + x1287*x320;
-    data[782] = x1280*x325 + x1282 + x1318 + x1319 + x1320 - x1321 - x1322;
-    data[783] = PARAM(P_k_CCL5_sec_iCAF);
-    data[784] = x1280*x364 + x1290 + x1309 - x1310 + x1312 - x1313;
-    data[785] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_iCAFcell)*x0*x152*x2*x401*x411*x412*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_iCAFcell)*x2*x403*x411 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(-x1281*x408 + x1287*x410) - x1331;
-    data[786] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_iCAFcell)*x0*x152*x2*x401*x412*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_iCAFcell)*x2*x403 - x1332;
-    data[787] = x1331 - x1334;
-    data[788] = x1332 - x1335;
-    data[789] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1326 - PARAM(P_P0_C1)*x1327 + PARAM(P_P0_C1)*x1328);
-    data[790] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1326 - PARAM(P_P1_C1)*x1327 + PARAM(P_P1_C1)*x1328);
-    data[791] = x1292;
-    data[792] = x1294;
-    data[793] = x1296;
-    data[794] = x1280*x444 + x1297 + x1314 - x1315 - x1318 - x1319 - x1320 + x1321 + x1322;
-    data[795] = x1303*x446 + x1305*x446;
-    data[796] = PARAM(P_vol_iCAFcell)*x450 + x1280*x448;
-    data[797] = x1281*x462 + x469*(-x1336*x454 + x1337*x465);
-    data[798] = x1281*x471 + x1339 - x1341;
-    data[799] = -x1339 + x1341;
-    data[800] = x1280*x494 + x1280*x513 + x1342 - x1344 + x1347;
-    data[801] = SPVAR(SP_V_T_iCAF)*PARAM(P_k_iCAF_prolif)*(SPVAR(SP_V_T_iCAF)*x1353*x555 - x1349) - SPVAR(SP_V_T_iCAF)*x1354 - PARAM(P_k_iCAF_death) + PARAM(P_k_iCAF_prolif)*(-SPVAR(SP_V_T_iCAF)*x1349 + 1.0) - x1347 - x1348 - x1356;
-    data[802] = -SPVAR(SP_V_T_myCAF)*x1354 - x1342 + x1344 + x1353*x909 + x1356;
-    data[803] = -SPVAR(SP_V_T_apCAF)*x1354 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1352*x583*x585;
-    data[804] = -SPVAR(SP_V_T_collagen)*(-x1281*x599 + x1287*x834) + x1281*x595 + x605*(x1298*x602 - x1340*x589);
-    data[805] = PARAM(P_k_CXCL12_sec_iCAF);
-    data[806] = PARAM(P_k_IL6_sec_iCAF);
-    data[807] = x1280*x608 + x1284*x611 - x1285*x612 + x1285*x614 + x1288*x609 + x1289*x610;
-    data[808] = x1303*x616 + x1305*x616;
-    data[809] = -x1338*x622 + x1357*x623;
-    data[810] = x1334;
-    data[811] = x1335;
-    data[812] = x1291;
-    data[813] = x1293;
-    data[814] = x1295;
-    data[815] = -x1358*x627;
-    data[816] = -x1358*x631;
-    data[817] = x1360;
-    data[818] = x1362 - x1363*x648 + x1364*x648;
-    data[819] = -x1363*x659 + x1364*x659;
-    data[820] = -x1360;
-    data[821] = -x1362;
-    data[822] = x1365;
-    data[823] = -x1365;
-    data[824] = x1366;
-    data[825] = -x1366;
-    data[826] = -x1363*x677 + x1364*x677;
-    data[827] = -x1363*x682 + x1364*x682;
-    data[828] = x1367;
-    data[829] = -x1363*x689 + x1364*x689 + x1368;
-    data[830] = -x1363*x694 + x1364*x694;
-    data[831] = -x1367;
-    data[832] = -x1368;
-    data[833] = -x1371;
-    data[834] = -x1379;
-    data[835] = -x1380 - x1381;
-    data[836] = -x1382 - x1383;
-    data[837] = -x1384 - x1385;
-    data[838] = -x1386;
-    data[839] = x1396;
-    data[840] = -x1398 + x1399 - x1401 + x1402;
-    data[841] = -x1403 + x1404;
-    data[842] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x305*x308*(PARAM(P_k_stroma_myCAF)*x1316 + x306*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_myCAFcell)*x0*x2*x303*x74 - x1376*x311)) - x1396;
-    data[843] = -x1370*x318 + x1376*x320;
-    data[844] = PARAM(P_k_vas_myCAF_sec);
-    data[845] = x1369*x325 + x1371 + x1406 + x1407 + x1408 - x1409 - x1410;
-    data[846] = x1369*x364 + x1379 + x1398 - x1399 + x1401 - x1402;
-    data[847] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_myCAFcell)*x0*x152*x2*x401*x411*x412*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_myCAFcell)*x2*x403*x411 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(-x1370*x408 + x1376*x410) - x1419;
-    data[848] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_myCAFcell)*x0*x152*x2*x401*x412*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_myCAFcell)*x2*x403 - x1420;
-    data[849] = x1419 - x1422;
-    data[850] = x1420 - x1423;
-    data[851] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1414 - PARAM(P_P0_C1)*x1415 + PARAM(P_P0_C1)*x1416);
-    data[852] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1414 - PARAM(P_P1_C1)*x1415 + PARAM(P_P1_C1)*x1416);
-    data[853] = x1381;
-    data[854] = x1383;
-    data[855] = x1385;
-    data[856] = x1369*x444 + x1386 + x1403 - x1404 - x1406 - x1407 - x1408 + x1409 + x1410;
-    data[857] = x1392*x446 + x1394*x446;
-    data[858] = PARAM(P_f_active_TGFb)*PARAM(P_k_TGFb_sec_myCAF) + PARAM(P_vol_myCAFcell)*x450 + x1369*x448;
-    data[859] = x1370*x462 + x469*(-x1424*x454 + x1425*x465);
-    data[860] = x1370*x471 + x1427 - x1429;
-    data[861] = -x1427 + x1429;
-    data[862] = x1369*x494 + x1369*x513 - x1431 + x1433 - x1434 + x1435;
-    data[863] = -SPVAR(SP_V_T_iCAF)*x1438 + x1431 - x1433 + x1434 + x1440*x556 + x1441;
-    data[864] = SPVAR(SP_V_T_myCAF)*PARAM(P_k_myCAF_prolif)*(SPVAR(SP_V_T_myCAF)*x1440*x908 - x1442) - SPVAR(SP_V_T_myCAF)*x1438 - PARAM(P_k_myCAF_death) + PARAM(P_k_myCAF_prolif)*(-SPVAR(SP_V_T_myCAF)*x1442 + 1.0) - x1348 - x1435 - x1441;
-    data[865] = -SPVAR(SP_V_T_apCAF)*x1438 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1439*x583*x585;
-    data[866] = -SPVAR(SP_V_T_collagen)*(-x1370*x599 + x1376*x834) + x5*x593*x594*x75 + x590*x604 + x605*(x1387*x602 - x1428*x589);
-    data[867] = x1369*x608 + x1373*x611 - x1374*x612 + x1374*x614 + x1377*x609 + x1378*x610;
-    data[868] = x1392*x616 + x1394*x616;
-    data[869] = -x1426*x622 + x1443*x623;
-    data[870] = x1422;
-    data[871] = x1423;
-    data[872] = x1380;
-    data[873] = x1382;
-    data[874] = x1384;
-    data[875] = -x1444*x627;
-    data[876] = -x1444*x631;
-    data[877] = x1446;
-    data[878] = x1448 - x1449*x648 + x1450*x648;
-    data[879] = -x1449*x659 + x1450*x659;
-    data[880] = -x1446;
-    data[881] = -x1448;
-    data[882] = x1451;
-    data[883] = -x1451;
-    data[884] = x1452;
-    data[885] = -x1452;
-    data[886] = -x1449*x677 + x1450*x677;
-    data[887] = -x1449*x682 + x1450*x682;
-    data[888] = x1453;
-    data[889] = -x1449*x689 + x1450*x689 + x1454;
-    data[890] = -x1449*x694 + x1450*x694;
-    data[891] = -x1453;
-    data[892] = -x1454;
-    data[893] = -x1457;
-    data[894] = -x1465;
-    data[895] = -x1466 - x1467;
-    data[896] = -x1468 - x1469;
-    data[897] = -x1470 - x1471;
-    data[898] = -x1472;
-    data[899] = x1482;
-    data[900] = -x1484 + x1485 - x1487 + x1488;
-    data[901] = -x1489 + x1490;
-    data[902] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x305*x308*(PARAM(P_k_stroma_apCAF)*x1316 + x306*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_apCAFcell)*x0*x2*x303*x74 - x1462*x311)) - x1482;
-    data[903] = -x1456*x318 + x1462*x320;
-    data[904] = x1455*x325 + x1457 + x1492 - x1493 + x1495 + x1496 + x1497 - x1498 - x1499;
-    data[905] = x1455*x364 + x1465 + x1484 - x1485 + x1487 - x1488;
-    data[906] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_apCAFcell)*x0*x152*x2*x401*x411*x412*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_apCAFcell)*x2*x403*x411 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(-x1456*x408 + x1462*x410) - x1508;
-    data[907] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_apCAFcell)*x0*x152*x2*x401*x412*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_apCAFcell)*x2*x403 - x1509;
-    data[908] = x1508 - x1511;
-    data[909] = x1509 - x1512;
-    data[910] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1503 - PARAM(P_P0_C1)*x1504 + PARAM(P_P0_C1)*x1505);
-    data[911] = -SPVAR(SP_V_T_P1)*PARAM(P_k_P1_up_apCAF) + PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1503 - PARAM(P_P1_C1)*x1504 + PARAM(P_P1_C1)*x1505);
-    data[912] = x1467;
-    data[913] = x1469;
-    data[914] = x1471;
-    data[915] = x1455*x444 + x1472 + x1489 - x1490 - x1492 + x1493 - x1495 - x1496 - x1497 + x1498 + x1499;
-    data[916] = x1478*x446 + x1480*x446;
-    data[917] = PARAM(P_vol_apCAFcell)*x450 + x1455*x448;
-    data[918] = x1456*x462 + x469*(-x1513*x454 + x1514*x465);
-    data[919] = x1456*x471 + x1516 - x1518;
-    data[920] = -x1516 + x1518;
-    data[921] = x1455*x494 + x1455*x513 - x1520 + x1522 - x1523 + x1524;
-    data[922] = -SPVAR(SP_V_T_iCAF)*x1527 + x1520 - x1522 + x1523 + x1528*x541*x556 + x1529;
-    data[923] = -SPVAR(SP_V_T_myCAF)*x1527 + PARAM(P_k_myCAF_prolif)*x1528*x541*x578*x579*x581 - x1524 - x1529;
-    data[924] = SPVAR(SP_V_T_apCAF)*PARAM(P_k_apCAF_prolif)*(SPVAR(SP_V_T_apCAF)*x1528*x910 - x1530) - SPVAR(SP_V_T_apCAF)*x1527 - PARAM(P_k_apCAF_death) + PARAM(P_k_apCAF_prolif)*(-SPVAR(SP_V_T_apCAF)*x1530 + 1.0) - x1348;
-    data[925] = -SPVAR(SP_V_T_collagen)*(-x1456*x599 + x1462*x834) + x1456*x595 + x605*(x1473*x602 - x1517*x589);
-    data[926] = x1455*x608 + x1459*x611 - x1460*x612 + x1460*x614 + x1463*x609 + x1464*x610;
-    data[927] = x1478*x616 + x1480*x616;
-    data[928] = -x1515*x622 + x1531*x623;
-    data[929] = x1511;
-    data[930] = x1512;
-    data[931] = x1466;
-    data[932] = x1468;
-    data[933] = x1470;
-    data[934] = -x1532*x627;
-    data[935] = -x1532*x631;
-    data[936] = x1534;
-    data[937] = x1536 - x1537*x648 + x1538*x648;
-    data[938] = -x1537*x659 + x1538*x659;
-    data[939] = -x1534;
-    data[940] = -x1536;
-    data[941] = x1539;
-    data[942] = -x1539;
-    data[943] = x1540;
-    data[944] = -x1540;
-    data[945] = -x1537*x677 + x1538*x677;
-    data[946] = -x1537*x682 + x1538*x682;
-    data[947] = x1541;
-    data[948] = -x1537*x689 + x1538*x689 + x1542;
-    data[949] = -x1537*x694 + x1538*x694;
-    data[950] = -x1541;
-    data[951] = -x1542;
-    data[952] = -x1544;
-    data[953] = -x1554;
-    data[954] = -x1555 - x1556;
-    data[955] = -x1557 - x1558;
-    data[956] = -x1559 - x1560;
-    data[957] = -x1561;
-    data[958] = x1576;
-    data[959] = -x1578 + x1579 + x1584 - x1585;
-    data[960] = -x1587 + x1588;
-    data[961] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x300*x301*x305*x308*(SPVAR(SP_V_T_collagen)*x303*x309*x74 - x151*x1568*x310 - x1566*x303) - x1576;
-    data[962] = -x0*x758 + x1551*x320;
-    data[963] = x0*x325 + x1544 + x1590 + x1591 + x1592 - x1593 - x1594;
-    data[964] = x0*x364 + x1554 + x1578 - x1579 - x1584 + x1585;
-    data[965] = 0.5*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*x152*x1568*x401*x411*x412*x7 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x0*x403*x411 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(-x0*x782 + x1551*x410) - x1603;
-    data[966] = 0.5*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*x152*x1568*x401*x412*x7 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*x0*x403 - x1604;
-    data[967] = x1603 - x1606;
-    data[968] = x1604 - x1607;
-    data[969] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1598 - PARAM(P_P0_C1)*x1599 + PARAM(P_P0_C1)*x1600);
-    data[970] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1598 - PARAM(P_P1_C1)*x1599 + PARAM(P_P1_C1)*x1600);
-    data[971] = x1556;
-    data[972] = x1558;
-    data[973] = x1560;
-    data[974] = x0*x444 + x1561 + x1587 - x1588 - x1590 - x1591 - x1592 + x1593 + x1594;
-    data[975] = x1572*x446 + x1574*x446;
-    data[976] = x0*x448 + x0*x449;
-    data[977] = x1543*x462 + x469*(-x1608*x454 + x1609*x465);
-    data[978] = x1543*x471 + x1611 - x1612;
-    data[979] = -x1611 + x1612;
-    data[980] = x0*x494 + x0*x513 - x1614 + x1616 - x1617 + x1619;
-    data[981] = -SPVAR(SP_V_T_iCAF)*x1622 + x1614 - x1616 + x1617 + x1623*x541*x556 + x1624;
-    data[982] = -SPVAR(SP_V_T_myCAF)*x1622 + PARAM(P_k_myCAF_prolif)*x1623*x541*x578*x579*x581 - x1619 - x1624;
-    data[983] = -SPVAR(SP_V_T_apCAF)*x1622 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1623*x583*x585;
-    data[984] = -SPVAR(SP_V_T_Mac_M2)*x1174 - SPVAR(SP_V_T_collagen)*(x1173*x1568*x600 - x1543*x599) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_col_myCAF_sec)*x590*x592*(-2.0*x1566 + 2.0*x1567) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_col_myCAF_sec)*x603*(x1562*x602 - x1586*x589) - PARAM(P_k_col_deg);
-    data[985] = x0*x608 + x1547*x23*x613 + x1548*x611 - x1549*x612 + x1552*x609 + x1553*x610;
-    data[986] = x1572*x616 + x1574*x616;
-    data[987] = -x1610*x622 + x1625*x623;
-    data[988] = x1606;
-    data[989] = x1607;
-    data[990] = x1555;
-    data[991] = x1557;
-    data[992] = x1559;
-    data[993] = -x1626*x627;
-    data[994] = -x1626*x631;
-    data[995] = x1628;
-    data[996] = x1630 - x1631*x648 + x1632*x648;
-    data[997] = -x1633*x658 + x1634*x658;
-    data[998] = -x1628;
-    data[999] = -x1630;
-    data[1000] = x1635;
-    data[1001] = -x1635;
-    data[1002] = x1636;
-    data[1003] = -x1636;
-    data[1004] = -x1631*x677 + x1632*x677;
-    data[1005] = -x1633*x681 + x1634*x681;
-    data[1006] = x1637;
-    data[1007] = -x1631*x689 + x1632*x689 + x1638;
-    data[1008] = -x1633*x693 + x1634*x693;
-    data[1009] = -x1637;
-    data[1010] = -x1638;
-    data[1011] = -x1641;
-    data[1012] = -x1642;
-    data[1013] = x1641;
-    data[1014] = x1642;
-    data[1015] = -PARAM(P_k_CXCL12_deg);
-    data[1016] = x1639*x609 + x1640*x610;
-    data[1017] = x469*(x454*x8 - x463*x465);
-    data[1018] = -x1643;
-    data[1019] = x1643;
-    data[1020] = -x1645;
-    data[1021] = x1645 + x1646;
-    data[1022] = -x1646;
-    data[1023] = -PARAM(P_k_IL6_deg);
-    data[1024] = x1647;
-    data[1025] = -x1647 - x1648;
-    data[1026] = x1648;
-    data[1027] = -PARAM(P_k_IL1_deg);
-    data[1028] = x1650;
-    data[1029] = x1649;
-    data[1030] = x1652;
-    data[1031] = x1653;
-    data[1032] = -x1652;
-    data[1033] = -x1653;
-    data[1034] = PARAM(P_k_IFNg_NK_sec)*x253;
-    data[1035] = -PARAM(P_k_NK_death) - x558;
-    data[1036] = PARAM(P_k_XCL1_NK)*x253;
-    data[1037] = PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x403*x7*(PARAM(P_Emax_XCL1)*x406*x8 - x409*x781);
-    data[1038] = -PARAM(P_k_XCL1_deg);
-    data[1039] = x1655;
-    data[1040] = x1656;
-    data[1041] = -x1655;
-    data[1042] = -x1656;
-    data[1043] = PARAM(P_k_CXCR3_NK_rec)*x12*x14*x22*x25*x29*x31 - x1654*x611;
-    data[1044] = -PARAM(P_k_CXCL9_deg);
-    data[1045] = PARAM(P_q_nCD4_LN_out);
-    data[1046] = SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1664 + 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1664*x1696*x1698*x1700*x1704*x899 - SPVAR(SP_V_LN_nCD4)*x62/std::pow(x1657, 2) + PARAM(P_k_nCD4_pro)*x59/x1657 - PARAM(P_k_nTreg_death) - PARAM(P_q_nCD4_LN_out) - x1658*x1663 - x1686 - x1705*x1706;
-    data[1047] = SPVAR(SP_V_LN_mcDC2)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1661 + 0.5*SPVAR(SP_V_LN_mcDC2)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1661*x1696*x1698*x1700*x1704*x899 - x1658*x1707*x1708 - x1658*x1708*x1709;
-    data[1048] = PARAM(P_n_CD4_clones)*PARAM(P_n_T_expansion_burst)*x1686;
-    data[1049] = -PARAM(P_k_Treg_pro);
-    data[1050] = PARAM(P_k_Treg_pro);
-    data[1051] = PARAM(P_q_Treg_LN_out);
-    data[1052] = -PARAM(P_k_Treg_death) - PARAM(P_q_Treg_LN_out);
-    data[1053] = -x1710*x1712;
-    data[1054] = PARAM(P_q_nCD8_LN_out);
-    data[1055] = -SPVAR(SP_V_LN_nCD8)*x66/std::pow(x1713, 2) - PARAM(P_k_nCD8_death) + PARAM(P_k_nCD8_pro)*x63/x1713 - PARAM(P_q_nCD8_LN_out) - x1714;
-    data[1056] = x1714*x1715;
-    data[1057] = -x1728;
-    data[1058] = x1730;
-    data[1059] = PARAM(P_k_IL2_sec);
-    data[1060] = PARAM(P_q_CD8_LN_out);
-    data[1061] = -PARAM(P_k_CD8_death) - PARAM(P_q_CD8_LN_out);
-    data[1062] = -x1718*x1731;
-    data[1063] = -PARAM(P_k_APC_death) - x1732;
-    data[1064] = x1732;
-    data[1065] = -PARAM(P_k_APC_death);
-    data[1066] = -x1733;
-    data[1067] = x1715*x1733;
-    data[1068] = -PARAM(P_k_mAPC_death) - x1738;
-    data[1069] = x1738;
-    data[1070] = SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*x1664*x1739 + 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*x1664*x1696*x1698*x1700*x1704*x1739*x899 - SPVAR(SP_V_LN_nCD4)*PARAM(P_n_sites_APC)*x1661*x1705 - SPVAR(SP_V_LN_nCD4)*PARAM(P_n_sites_APC)*x1663 - SPVAR(SP_V_LN_nCD4)*x1685;
-    data[1071] = SPVAR(SP_V_LN_nCD4)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1661 + 0.5*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1661*x1696*x1698*x1700*x1704*x899 - x1707*x1739*x1740 - x1709*x1739*x1740;
-    data[1072] = -x1741;
-    data[1073] = x1741;
-    data[1074] = -PARAM(P_k_mAPC_death) - x1744;
-    data[1075] = PARAM(P_n_T_expansion_burst)*x1659*x1685;
-    data[1076] = x1744;
-    data[1077] = x1745;
-    data[1078] = -x1745;
-    data[1079] = -x1747;
-    data[1080] = x1747;
-    data[1081] = x1748;
-    data[1082] = -x1748;
-    data[1083] = -x1750;
-    data[1084] = x1750;
-    data[1085] = -x1751;
-    data[1086] = x1751;
-    data[1087] = x1752;
-    data[1088] = -x1752;
-    data[1089] = -x1754;
-    data[1090] = x1754;
-    data[1091] = -x1756;
-    data[1092] = x1758;
-    data[1093] = PARAM(P_k_IL2_sec);
-    data[1094] = PARAM(P_q_Treg_LN_out);
-    data[1095] = -PARAM(P_k_CD4_death) - PARAM(P_q_Treg_LN_out);
-    data[1096] = -x1764;
-    data[1097] = x1729*x1764 + x1766*(-0.69314718055994529*PARAM(P_N_IL2_CD8)*x1765 + 0.69314718055994529*x1760);
-    data[1098] = -x1769;
-    data[1099] = x1757*x1769 + x1770*(-0.69314718055994529*PARAM(P_N_IL2_CD4)*x1765 + 0.69314718055994529*x1767);
-    data[1100] = SPVAR(SP_V_LN_CD8)*SPVAR(SP_V_LN_IL2)*PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_CD8)*x1761*x1762 - SPVAR(SP_V_LN_CD8)*x1731*x1759 + SPVAR(SP_V_LN_IL2)*SPVAR(SP_V_LN_Treg)*PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_Treg)*x1761/std::pow(x1711, 2) - SPVAR(SP_V_LN_Treg)*x108*x1712 - PARAM(P_k_IL2_deg);
-    data[1101] = -PARAM(P_k_P0_deg);
-    data[1102] = PARAM(P_k_P0_deg);
-    data[1103] = -PARAM(P_k_p0_deg) - x1773;
-    data[1104] = -x1773;
-    data[1105] = x1773;
-    data[1106] = -PARAM(P_k_P1_deg);
-    data[1107] = PARAM(P_k_P1_deg);
-    data[1108] = -PARAM(P_k_p1_deg) - x1774;
-    data[1109] = -x1774;
-    data[1110] = x1774;
-    data[1111] = -x1775;
-    data[1112] = -x1776;
-    data[1113] = -PARAM(P_kout) - x1775 - x1776;
-    data[1114] = x1775;
-    data[1115] = x1776;
-    data[1116] = PARAM(P_kout);
-    data[1117] = x1777;
-    data[1118] = x1777;
-    data[1119] = -PARAM(P_kout) - x1777;
-    data[1120] = PARAM(P_kout);
-    data[1121] = x1778;
-    data[1122] = x1778;
-    data[1123] = -PARAM(P_kout) - x1778;
-    data[1124] = PARAM(P_kout);
-    data[1125] = PARAM(P_kin);
-    data[1126] = -PARAM(P_kin);
-    data[1127] = -x1701*x1704*x1781 + x1781*x1782;
-    data[1128] = 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1661*x1698*x1700*x1704*x1779*x899 - x1659*x1780*x1782;
-    data[1129] = x1777;
-    data[1130] = -x1777;
-    data[1131] = -x1784*x1785 + x1784*x1786;
-    data[1132] = -x1783*x1785*x1787 + x1789;
-    data[1133] = 0.5*SPVAR(SP_V_LN_mcDC1)*SPVAR(SP_V_LN_nCD8)*PARAM(P_k_M1p1_TCR_off)*PARAM(P_k_T_activation_per_APC)*PARAM(P_n_CD8_clones)*PARAM(P_n_T_expansion_burst)*x1677*x1679*x1683*x1783 - x1715*x1789;
-    data[1134] = 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p1_TCR_off)*PARAM(P_k_T_activation_per_APC)*PARAM(P_n_CD4_clones)*PARAM(P_n_T_expansion_burst)*x1677*x1679*x1683*x1783 - PARAM(P_n_T_expansion_burst)*x1740*x1788;
-    data[1135] = x1778;
-    data[1136] = -x1778;
-    data[1137] = x1795;
-    data[1138] = x1796;
-    data[1139] = x1797;
-    data[1140] = x1798;
-    data[1141] = x1801;
-    data[1142] = x1802;
-    data[1143] = x1803;
-    data[1144] = x1804;
-    data[1145] = x1805;
-    data[1146] = x1806;
-    data[1147] = x1807;
-    data[1148] = PARAM(P_koff_PD1_PDL1);
-    data[1149] = -x1807 - x1810;
-    data[1150] = x1795;
-    data[1151] = x1796;
-    data[1152] = x1797;
-    data[1153] = x1798;
-    data[1154] = x1801;
-    data[1155] = x1802;
-    data[1156] = x1803;
-    data[1157] = x1804;
-    data[1158] = x1805;
-    data[1159] = x1806;
-    data[1160] = x1811;
-    data[1161] = PARAM(P_koff_PD1_PDL2);
-    data[1162] = -x1810 - x1811;
-    data[1163] = x1812;
-    data[1164] = x1813;
-    data[1165] = -x1812 - x1813 - x1815 - x1816;
-    data[1166] = -x1812;
-    data[1167] = -x1813;
-    data[1168] = -x1815 - x1817;
-    data[1169] = x1815;
-    data[1170] = x1819;
-    data[1171] = -x1819;
-    data[1172] = -x1810 - x1819 - x1821 - x1822 - x1824;
-    data[1173] = -x1821 - x1825;
-    data[1174] = x1821;
-    data[1175] = x1824;
-    data[1176] = -x1824;
-    data[1177] = x1826;
-    data[1178] = -x1826;
-    data[1179] = -x1810 - x1826;
-    data[1180] = -x1827 - x1828;
-    data[1181] = -PARAM(P_koff_PD1_aPD1) - x1828;
-    data[1182] = x1828;
-    data[1183] = x1829;
-    data[1184] = x1829;
-    data[1185] = x1830;
-    data[1186] = -x1810 - x1831 - x1832;
-    data[1187] = -PARAM(P_koff_PDL1_aPDL1) - x1831;
-    data[1188] = x1831;
-    data[1189] = -x1809*x644 - x1836;
-    data[1190] = x1834;
-    data[1191] = x1835;
-    data[1192] = -x1822 - x1838;
-    data[1193] = -x1825 - x1838;
-    data[1194] = x1838;
-    data[1195] = -x1832 - x1839;
-    data[1196] = -PARAM(P_koff_PDL1_aPDL1) - x1839;
-    data[1197] = x1839;
-    data[1198] = x1834;
-    data[1199] = x1834;
-    data[1200] = x1835;
-    data[1201] = -PARAM(P_koff_CD28_CD80) - x1841;
-    data[1202] = x1841;
-    data[1203] = PARAM(P_koff_CD28_CD80) + x1842;
-    data[1204] = PARAM(P_koff_CD28_CD80);
-    data[1205] = x1843;
-    data[1206] = x1844;
-    data[1207] = x1843;
-    data[1208] = x1845;
-    data[1209] = PARAM(P_koff_CD28_CD86);
-    data[1210] = PARAM(P_koff_CD28_CD86);
-    data[1211] = -PARAM(P_koff_CTLA4_CD80) - x1847 - x1848;
-    data[1212] = x1847;
-    data[1213] = x1848;
-    data[1214] = PARAM(P_koff_CTLA4_CD80) + x1849;
-    data[1215] = PARAM(P_koff_CTLA4_CD80) - x1847;
-    data[1216] = x1850;
-    data[1217] = -x1850 - x1853;
-    data[1218] = x1853;
-    data[1219] = x1854;
-    data[1220] = x1850;
-    data[1221] = x1850;
-    data[1222] = -x1850 - x1855;
-    data[1223] = x1855;
-    data[1224] = x1850;
-    data[1225] = x1856;
-    data[1226] = PARAM(P_koff_CTLA4_CD80);
-    data[1227] = PARAM(P_koff_CTLA4_CD80);
-    data[1228] = x1857;
+    data[431] = x959;
+    data[432] = -PARAM(P_k_P0_up)*x961 - PARAM(P_k_xP0_deg);
+    data[433] = PARAM(P_k_P0_up)*x962;
+    data[434] = -x963;
+    data[435] = -SPVAR(SP_V_T_apCAF)*PARAM(P_k_P1_up_apCAF) - PARAM(P_k_P1_up)*x961 - PARAM(P_k_xP1_deg);
+    data[436] = x963;
+    data[437] = PARAM(P_k_P1_up)*x962;
+    data[438] = x965;
+    data[439] = -x965 - x966;
+    data[440] = x966;
+    data[441] = -x968;
+    data[442] = x968;
+    data[443] = -x969;
+    data[444] = x969;
+    data[445] = x971;
+    data[446] = -x971 - x972;
+    data[447] = x972;
+    data[448] = -x974;
+    data[449] = x974;
+    data[450] = -x975;
+    data[451] = x975;
+    data[452] = -x976;
+    data[453] = x976;
+    data[454] = x978;
+    data[455] = -x978 - x979;
+    data[456] = x979;
+    data[457] = -x981;
+    data[458] = x981;
+    data[459] = x700;
+    data[460] = x711;
+    data[461] = x714;
+    data[462] = x717;
+    data[463] = x720;
+    data[464] = x728;
+    data[465] = x741;
+    data[466] = x864;
+    data[467] = x982;
+    data[468] = x755;
+    data[469] = x758;
+    data[470] = x768 + x983;
+    data[471] = x770;
+    data[472] = x786;
+    data[473] = x790;
+    data[474] = x794;
+    data[475] = x797;
+    data[476] = x799;
+    data[477] = x801;
+    data[478] = x713;
+    data[479] = x716;
+    data[480] = x719;
+    data[481] = SPVAR(SP_V_T_Th)*PARAM(P_k_Th_pro_tumor)*(SPVAR(SP_V_T_Th)*x441*x802 - x984) - PARAM(P_k_CD4_death) + PARAM(P_k_Th_pro_tumor)*(-SPVAR(SP_V_T_Th)*x984 + 1.0) + x721 + x722 + x723 - x724 + x725 + x726 - x766 - x982 - x983;
+    data[482] = PARAM(P_k_IFNg_Thsec) + x806;
+    data[483] = x807;
+    data[484] = x810;
+    data[485] = x815;
+    data[486] = x816;
+    data[487] = x824;
+    data[488] = x830;
+    data[489] = x831;
+    data[490] = x832;
+    data[491] = x834;
+    data[492] = x835;
+    data[493] = x836;
+    data[494] = x838;
+    data[495] = x792;
+    data[496] = x795;
+    data[497] = x712;
+    data[498] = x715;
+    data[499] = x718;
+    data[500] = x840;
+    data[501] = x841;
+    data[502] = x843;
+    data[503] = x848;
+    data[504] = x849;
+    data[505] = x850;
+    data[506] = x851;
+    data[507] = x852;
+    data[508] = x853;
+    data[509] = x854;
+    data[510] = x855;
+    data[511] = x856;
+    data[512] = x857;
+    data[513] = x858;
+    data[514] = x860;
+    data[515] = x861;
+    data[516] = x862;
+    data[517] = x863;
+    data[518] = -PARAM(P_k_IFNg_deg);
+    data[519] = x985;
+    data[520] = -x985;
+    data[521] = PARAM(P_k_CXCL9_sec)*x617*x619*x8 - x622*x811;
+    data[522] = PARAM(P_k_out_PDL1)*x646*x649*x8 - x647*x986;
+    data[523] = PARAM(P_k_out_PDL1)*PARAM(P_r_PDL2C1)*x649*x656*x8 - x656*x988;
+    data[524] = PARAM(P_k_out_PDL1)*x649*x675*x8 - x675*x987;
+    data[525] = PARAM(P_k_out_PDL1)*PARAM(P_r_PDL2APC)*x649*x679*x8 - x680*x987;
+    data[526] = PARAM(P_k_out_PDL1)*x649*x687*x8 - x687*x987;
+    data[527] = PARAM(P_k_out_PDL1)*PARAM(P_r_PDL2C1)*x649*x691*x8 - x691*x988;
+    data[528] = x992;
+    data[529] = -x994;
+    data[530] = -x992;
+    data[531] = -x997;
+    data[532] = -x1002;
+    data[533] = -x1003;
+    data[534] = x1002;
+    data[535] = x1003;
+    data[536] = x1004*x999;
+    data[537] = x1005*x999;
+    data[538] = x994 + x997;
+    data[539] = x445*x990;
+    data[540] = -PARAM(P_k_TGFb_deg);
+    data[541] = -x1006;
+    data[542] = x1006;
+    data[543] = x1009 - x1010 + x1012;
+    data[544] = -x1009 + x1010 + x1014;
+    data[545] = -x1012 - x1014;
+    data[546] = x604*(-x289*x601 + x586*x587*x8);
+    data[547] = x615*x990;
+    data[548] = -PARAM(P_k_MDSC_death) - x557;
+    data[549] = PARAM(P_k_NO_sec);
+    data[550] = PARAM(P_k_ArgI_sec);
+    data[551] = x1017;
+    data[552] = -x1017;
+    data[553] = x1020;
+    data[554] = x1021;
+    data[555] = -x1020;
+    data[556] = -x1021;
+    data[557] = -PARAM(P_k_NO_deg);
+    data[558] = x1024;
+    data[559] = -x1024;
+    data[560] = -x1025;
+    data[561] = x1027;
+    data[562] = x1028;
+    data[563] = -x1027;
+    data[564] = -x1028;
+    data[565] = x1025;
+    data[566] = -PARAM(P_k_ArgI_deg);
+    data[567] = PARAM(P_k_MDSC_rec)*x454*x467 - x1029*x455;
+    data[568] = -PARAM(P_k_CCL2_deg);
+    data[569] = -PARAM(P_k_Mac_rec)*x1029 + PARAM(P_k_Mac_rec)*x467;
+    data[570] = x1033;
+    data[571] = x1042;
+    data[572] = x1045;
+    data[573] = x1048;
+    data[574] = x1051;
+    data[575] = x1053;
+    data[576] = x1054 + x1064;
+    data[577] = x1071;
+    data[578] = x1075;
+    data[579] = -x1054 - x1076;
+    data[580] = x1077;
+    data[581] = x1084;
+    data[582] = x1085;
+    data[583] = -x1094 - x1098;
+    data[584] = -x1099 - x1101;
+    data[585] = x1094 + x1104;
+    data[586] = x1099 + x1106;
+    data[587] = x1107;
+    data[588] = x1108;
+    data[589] = x1044;
+    data[590] = x1047;
+    data[591] = x1050;
+    data[592] = x1109;
+    data[593] = x1110;
+    data[594] = x1111;
+    data[595] = x1114;
+    data[596] = PARAM(P_k_Mac_rec)*PARAM(P_vol_Mcell)*x2*x458*x459*x74 - x1119 - x1120;
+    data[597] = x1119;
+    data[598] = PARAM(P_k_IL12_Msec);
+    data[599] = x1128;
+    data[600] = x1134;
+    data[601] = x1135;
+    data[602] = x1136;
+    data[603] = -SPVAR(SP_V_T_collagen)*x1137 + x1138;
+    data[604] = PARAM(P_k_IL6_sec_TAM);
+    data[605] = x1139;
+    data[606] = x1140;
+    data[607] = x1142 + x913;
+    data[608] = x1103;
+    data[609] = x1105;
+    data[610] = x1043;
+    data[611] = x1046;
+    data[612] = x1049;
+    data[613] = x1144;
+    data[614] = x1145;
+    data[615] = x1147;
+    data[616] = x1152;
+    data[617] = x1153;
+    data[618] = x1154;
+    data[619] = x1155;
+    data[620] = x1156;
+    data[621] = x1157;
+    data[622] = x1158;
+    data[623] = x1159;
+    data[624] = x1160;
+    data[625] = x1161;
+    data[626] = x1162;
+    data[627] = x1164;
+    data[628] = x1165;
+    data[629] = x1166;
+    data[630] = x1167;
+    data[631] = x1033;
+    data[632] = x1042;
+    data[633] = x1045;
+    data[634] = x1048;
+    data[635] = x1051;
+    data[636] = x1053;
+    data[637] = x1064;
+    data[638] = x1071;
+    data[639] = x1075;
+    data[640] = -x1076;
+    data[641] = x1077;
+    data[642] = PARAM(P_k_vas_Msec);
+    data[643] = x1084;
+    data[644] = x1085;
+    data[645] = -x1098 - x1169;
+    data[646] = -x1101 - x1170;
+    data[647] = x1104 + x1169;
+    data[648] = x1106 + x1170;
+    data[649] = x1107;
+    data[650] = x1108;
+    data[651] = x1044;
+    data[652] = x1047;
+    data[653] = x1050;
+    data[654] = x1109;
+    data[655] = x1110;
+    data[656] = PARAM(P_f_active_TGFb)*PARAM(P_k_TGFb_Msec) + x1111;
+    data[657] = x1114;
+    data[658] = x1031*x470 + x1171;
+    data[659] = -x1120 - x1171;
+    data[660] = PARAM(P_k_IL10_sec);
+    data[661] = x1128;
+    data[662] = x1134;
+    data[663] = x1135;
+    data[664] = x1136;
+    data[665] = -SPVAR(SP_V_T_collagen)*(x1137 + x1173) + x1138;
+    data[666] = PARAM(P_k_IL6_sec_TAM);
+    data[667] = x1139;
+    data[668] = x1140;
+    data[669] = x1142;
+    data[670] = x1103;
+    data[671] = x1105;
+    data[672] = x1043;
+    data[673] = x1046;
+    data[674] = x1049;
+    data[675] = x1144;
+    data[676] = x1145;
+    data[677] = x1147;
+    data[678] = x1152;
+    data[679] = x1153;
+    data[680] = x1154;
+    data[681] = x1155;
+    data[682] = x1156;
+    data[683] = x1157;
+    data[684] = x1158;
+    data[685] = x1159;
+    data[686] = x1160;
+    data[687] = x1161;
+    data[688] = x1162;
+    data[689] = x1164;
+    data[690] = x1165;
+    data[691] = x1166;
+    data[692] = x1167;
+    data[693] = x1175;
+    data[694] = -x1175;
+    data[695] = -x1178;
+    data[696] = -x1179;
+    data[697] = x1178;
+    data[698] = x1179;
+    data[699] = x1174*x445;
+    data[700] = -x1180;
+    data[701] = x1180;
+    data[702] = -PARAM(P_k_IL12_deg);
+    data[703] = x1174*x615;
+    data[704] = x1181;
+    data[705] = -x1182;
+    data[706] = x1183;
+    data[707] = x1182;
+    data[708] = -x1186;
+    data[709] = -x1187;
+    data[710] = x1186;
+    data[711] = x1187;
+    data[712] = -x1188;
+    data[713] = x1188;
+    data[714] = -PARAM(P_k_IL10_deg);
+    data[715] = -x1191;
+    data[716] = -x1199;
+    data[717] = -x1200 - x1201;
+    data[718] = -x1202 - x1203;
+    data[719] = -x1204 - x1205;
+    data[720] = -x1206;
+    data[721] = x1216;
+    data[722] = -x1218 + x1219 - x1221 + x1222;
+    data[723] = -x1223 + x1224;
+    data[724] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x299*x300*x304*x307*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_qPSCcell)*x0*x2*x302*x74 - x1196*x310) - x1216;
+    data[725] = -x1190*x317 + x1196*x319;
+    data[726] = x1189*x324 + x1191 + x1226 + x1227 + x1228 - x1229 - x1230;
+    data[727] = x1189*x363 + x1199 + x1218 - x1219 + x1221 - x1222;
+    data[728] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_qPSCcell)*x0*x152*x2*x400*x410*x411*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_qPSCcell)*x2*x402*x410 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(-x1190*x407 + x1196*x409) - x1239;
+    data[729] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_qPSCcell)*x0*x152*x2*x400*x411*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_qPSCcell)*x2*x402 - x1240;
+    data[730] = x1239 - x1242;
+    data[731] = x1240 - x1243;
+    data[732] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1234 - PARAM(P_P0_C1)*x1235 + PARAM(P_P0_C1)*x1236);
+    data[733] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1234 - PARAM(P_P1_C1)*x1235 + PARAM(P_P1_C1)*x1236);
+    data[734] = x1201;
+    data[735] = x1203;
+    data[736] = x1205;
+    data[737] = x1189*x443 + x1206 + x1223 - x1224 - x1226 - x1227 - x1228 + x1229 + x1230;
+    data[738] = x1212*x445 + x1214*x445;
+    data[739] = PARAM(P_vol_qPSCcell)*x449 + x1189*x447;
+    data[740] = x1190*x461 + x468*(-x1244*x453 + x1245*x464);
+    data[741] = x1190*x470 + x1247 - x1249;
+    data[742] = -x1247 + x1249;
+    data[743] = PARAM(P_k_CAF_encounter)*PARAM(P_vol_qPSCcell)*x2*x490*x491 + PARAM(P_k_CAF_encounter)*x491*x7*(x6*x75 - x8) - PARAM(P_k_PSC_to_apCAF) - PARAM(P_k_qpsc_death) - x1252 - x1255 - x557;
+    data[744] = -SPVAR(SP_V_T_iCAF)*x1259 + x1255 + x1256 + x1261*x555 + x1262 - x1264 + x1265 - x1266;
+    data[745] = -SPVAR(SP_V_T_myCAF)*x1259 + x1252 - x1256 + x1261*x908 - x1262 + x1264 - x1265 + x1266;
+    data[746] = -SPVAR(SP_V_T_apCAF)*x1259 + PARAM(P_k_PSC_to_apCAF) + x1260*x910;
+    data[747] = -SPVAR(SP_V_T_collagen)*(-x1190*x598 + x1196*x833) + x1190*x594 + x604*(x1207*x601 - x1248*x588);
+    data[748] = x1189*x607 + x1193*x610 - x1194*x611 + x1194*x613 + x1197*x608 + x1198*x609;
+    data[749] = x1212*x615 + x1214*x615;
+    data[750] = -x1246*x621 + x1267*x622;
+    data[751] = x1242;
+    data[752] = x1243;
+    data[753] = x1200;
+    data[754] = x1202;
+    data[755] = x1204;
+    data[756] = -x1268*x626;
+    data[757] = -x1268*x630;
+    data[758] = x1270;
+    data[759] = x1272 - x1273*x647 + x1274*x647;
+    data[760] = -x1273*x658 + x1274*x658;
+    data[761] = -x1270;
+    data[762] = -x1272;
+    data[763] = x1275;
+    data[764] = -x1275;
+    data[765] = x1276;
+    data[766] = -x1276;
+    data[767] = -x1273*x676 + x1274*x676;
+    data[768] = -x1273*x681 + x1274*x681;
+    data[769] = x1277;
+    data[770] = -x1273*x688 + x1274*x688 + x1278;
+    data[771] = -x1273*x693 + x1274*x693;
+    data[772] = -x1277;
+    data[773] = -x1278;
+    data[774] = -x1281;
+    data[775] = -x1289;
+    data[776] = -x1290 - x1291;
+    data[777] = -x1292 - x1293;
+    data[778] = -x1294 - x1295;
+    data[779] = -x1296;
+    data[780] = x1306;
+    data[781] = -x1308 + x1309 - x1311 + x1312;
+    data[782] = -x1313 + x1314;
+    data[783] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x304*x307*(PARAM(P_k_stroma_iCAF)*x1315 + x305*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_iCAFcell)*x0*x2*x302*x74 - x1286*x310)) - x1306;
+    data[784] = -x1280*x317 + x1286*x319;
+    data[785] = x1279*x324 + x1281 + x1317 + x1318 + x1319 - x1320 - x1321;
+    data[786] = PARAM(P_k_CCL5_sec_iCAF);
+    data[787] = x1279*x363 + x1289 + x1308 - x1309 + x1311 - x1312;
+    data[788] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_iCAFcell)*x0*x152*x2*x400*x410*x411*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_iCAFcell)*x2*x402*x410 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(-x1280*x407 + x1286*x409) - x1330;
+    data[789] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_iCAFcell)*x0*x152*x2*x400*x411*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_iCAFcell)*x2*x402 - x1331;
+    data[790] = x1330 - x1333;
+    data[791] = x1331 - x1334;
+    data[792] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1325 - PARAM(P_P0_C1)*x1326 + PARAM(P_P0_C1)*x1327);
+    data[793] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1325 - PARAM(P_P1_C1)*x1326 + PARAM(P_P1_C1)*x1327);
+    data[794] = x1291;
+    data[795] = x1293;
+    data[796] = x1295;
+    data[797] = x1279*x443 + x1296 + x1313 - x1314 - x1317 - x1318 - x1319 + x1320 + x1321;
+    data[798] = x1302*x445 + x1304*x445;
+    data[799] = PARAM(P_vol_iCAFcell)*x449 + x1279*x447;
+    data[800] = x1280*x461 + x468*(-x1335*x453 + x1336*x464);
+    data[801] = x1280*x470 + x1338 - x1340;
+    data[802] = -x1338 + x1340;
+    data[803] = x1279*x493 + x1279*x512 + x1341 - x1343 + x1346;
+    data[804] = SPVAR(SP_V_T_iCAF)*PARAM(P_k_iCAF_prolif)*(SPVAR(SP_V_T_iCAF)*x1352*x554 - x1348) - SPVAR(SP_V_T_iCAF)*x1353 - PARAM(P_k_iCAF_death) + PARAM(P_k_iCAF_prolif)*(-SPVAR(SP_V_T_iCAF)*x1348 + 1.0) - x1346 - x1347 - x1355;
+    data[805] = -SPVAR(SP_V_T_myCAF)*x1353 - x1341 + x1343 + x1352*x908 + x1355;
+    data[806] = -SPVAR(SP_V_T_apCAF)*x1353 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1351*x582*x584;
+    data[807] = -SPVAR(SP_V_T_collagen)*(-x1280*x598 + x1286*x833) + x1280*x594 + x604*(x1297*x601 - x1339*x588);
+    data[808] = PARAM(P_k_CXCL12_sec_iCAF);
+    data[809] = PARAM(P_k_IL6_sec_iCAF);
+    data[810] = x1279*x607 + x1283*x610 - x1284*x611 + x1284*x613 + x1287*x608 + x1288*x609;
+    data[811] = x1302*x615 + x1304*x615;
+    data[812] = -x1337*x621 + x1356*x622;
+    data[813] = x1333;
+    data[814] = x1334;
+    data[815] = x1290;
+    data[816] = x1292;
+    data[817] = x1294;
+    data[818] = -x1357*x626;
+    data[819] = -x1357*x630;
+    data[820] = x1359;
+    data[821] = x1361 - x1362*x647 + x1363*x647;
+    data[822] = -x1362*x658 + x1363*x658;
+    data[823] = -x1359;
+    data[824] = -x1361;
+    data[825] = x1364;
+    data[826] = -x1364;
+    data[827] = x1365;
+    data[828] = -x1365;
+    data[829] = -x1362*x676 + x1363*x676;
+    data[830] = -x1362*x681 + x1363*x681;
+    data[831] = x1366;
+    data[832] = -x1362*x688 + x1363*x688 + x1367;
+    data[833] = -x1362*x693 + x1363*x693;
+    data[834] = -x1366;
+    data[835] = -x1367;
+    data[836] = -x1370;
+    data[837] = -x1378;
+    data[838] = -x1379 - x1380;
+    data[839] = -x1381 - x1382;
+    data[840] = -x1383 - x1384;
+    data[841] = -x1385;
+    data[842] = x1395;
+    data[843] = -x1397 + x1398 - x1400 + x1401;
+    data[844] = -x1402 + x1403;
+    data[845] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x304*x307*(PARAM(P_k_stroma_myCAF)*x1315 + x305*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_myCAFcell)*x0*x2*x302*x74 - x1375*x310)) - x1395;
+    data[846] = -x1369*x317 + x1375*x319;
+    data[847] = PARAM(P_k_vas_myCAF_sec);
+    data[848] = x1368*x324 + x1370 + x1405 + x1406 + x1407 - x1408 - x1409;
+    data[849] = x1368*x363 + x1378 + x1397 - x1398 + x1400 - x1401;
+    data[850] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_myCAFcell)*x0*x152*x2*x400*x410*x411*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_myCAFcell)*x2*x402*x410 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(-x1369*x407 + x1375*x409) - x1418;
+    data[851] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_myCAFcell)*x0*x152*x2*x400*x411*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_myCAFcell)*x2*x402 - x1419;
+    data[852] = x1418 - x1421;
+    data[853] = x1419 - x1422;
+    data[854] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1413 - PARAM(P_P0_C1)*x1414 + PARAM(P_P0_C1)*x1415);
+    data[855] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1413 - PARAM(P_P1_C1)*x1414 + PARAM(P_P1_C1)*x1415);
+    data[856] = x1380;
+    data[857] = x1382;
+    data[858] = x1384;
+    data[859] = x1368*x443 + x1385 + x1402 - x1403 - x1405 - x1406 - x1407 + x1408 + x1409;
+    data[860] = x1391*x445 + x1393*x445;
+    data[861] = PARAM(P_f_active_TGFb)*PARAM(P_k_TGFb_sec_myCAF) + PARAM(P_vol_myCAFcell)*x449 + x1368*x447;
+    data[862] = x1369*x461 + x468*(-x1423*x453 + x1424*x464);
+    data[863] = x1369*x470 + x1426 - x1428;
+    data[864] = -x1426 + x1428;
+    data[865] = x1368*x493 + x1368*x512 - x1430 + x1432 - x1433 + x1434;
+    data[866] = -SPVAR(SP_V_T_iCAF)*x1437 + x1430 - x1432 + x1433 + x1439*x555 + x1440;
+    data[867] = SPVAR(SP_V_T_myCAF)*PARAM(P_k_myCAF_prolif)*(SPVAR(SP_V_T_myCAF)*x1439*x907 - x1441) - SPVAR(SP_V_T_myCAF)*x1437 - PARAM(P_k_myCAF_death) + PARAM(P_k_myCAF_prolif)*(-SPVAR(SP_V_T_myCAF)*x1441 + 1.0) - x1347 - x1434 - x1440;
+    data[868] = -SPVAR(SP_V_T_apCAF)*x1437 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1438*x582*x584;
+    data[869] = -SPVAR(SP_V_T_collagen)*(-x1369*x598 + x1375*x833) + x5*x592*x593*x75 + x589*x603 + x604*(x1386*x601 - x1427*x588);
+    data[870] = x1368*x607 + x1372*x610 - x1373*x611 + x1373*x613 + x1376*x608 + x1377*x609;
+    data[871] = x1391*x615 + x1393*x615;
+    data[872] = -x1425*x621 + x1442*x622;
+    data[873] = x1421;
+    data[874] = x1422;
+    data[875] = x1379;
+    data[876] = x1381;
+    data[877] = x1383;
+    data[878] = -x1443*x626;
+    data[879] = -x1443*x630;
+    data[880] = x1445;
+    data[881] = x1447 - x1448*x647 + x1449*x647;
+    data[882] = -x1448*x658 + x1449*x658;
+    data[883] = -x1445;
+    data[884] = -x1447;
+    data[885] = x1450;
+    data[886] = -x1450;
+    data[887] = x1451;
+    data[888] = -x1451;
+    data[889] = -x1448*x676 + x1449*x676;
+    data[890] = -x1448*x681 + x1449*x681;
+    data[891] = x1452;
+    data[892] = -x1448*x688 + x1449*x688 + x1453;
+    data[893] = -x1448*x693 + x1449*x693;
+    data[894] = -x1452;
+    data[895] = -x1453;
+    data[896] = -x1456;
+    data[897] = -x1464;
+    data[898] = -x1465 - x1466;
+    data[899] = -x1467 - x1468;
+    data[900] = -x1469 - x1470;
+    data[901] = -x1471;
+    data[902] = x1481;
+    data[903] = -x1483 + x1484 - x1486 + x1487;
+    data[904] = -x1488 + x1489;
+    data[905] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x304*x307*(PARAM(P_k_stroma_apCAF)*x1315 + x305*(SPVAR(SP_V_T_collagen)*PARAM(P_vol_apCAFcell)*x0*x2*x302*x74 - x1461*x310)) - x1481;
+    data[906] = -x1455*x317 + x1461*x319;
+    data[907] = x1454*x324 + x1456 + x1491 - x1492 + x1494 + x1495 + x1496 - x1497 - x1498;
+    data[908] = x1454*x363 + x1464 + x1483 - x1484 + x1486 - x1487;
+    data[909] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_apCAFcell)*x0*x152*x2*x400*x410*x411*x8 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_apCAFcell)*x2*x402*x410 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(-x1455*x407 + x1461*x409) - x1507;
+    data[910] = 0.5*SPVAR(SP_V_T_collagen)*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*PARAM(P_vol_apCAFcell)*x0*x152*x2*x400*x411*x8 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_vol_apCAFcell)*x2*x402 - x1508;
+    data[911] = x1507 - x1510;
+    data[912] = x1508 - x1511;
+    data[913] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1502 - PARAM(P_P0_C1)*x1503 + PARAM(P_P0_C1)*x1504);
+    data[914] = -SPVAR(SP_V_T_P1)*PARAM(P_k_P1_up_apCAF) + PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1502 - PARAM(P_P1_C1)*x1503 + PARAM(P_P1_C1)*x1504);
+    data[915] = x1466;
+    data[916] = x1468;
+    data[917] = x1470;
+    data[918] = x1454*x443 + x1471 + x1488 - x1489 - x1491 + x1492 - x1494 - x1495 - x1496 + x1497 + x1498;
+    data[919] = x1477*x445 + x1479*x445;
+    data[920] = PARAM(P_vol_apCAFcell)*x449 + x1454*x447;
+    data[921] = x1455*x461 + x468*(-x1512*x453 + x1513*x464);
+    data[922] = x1455*x470 + x1515 - x1517;
+    data[923] = -x1515 + x1517;
+    data[924] = x1454*x493 + x1454*x512 - x1519 + x1521 - x1522 + x1523;
+    data[925] = -SPVAR(SP_V_T_iCAF)*x1526 + x1519 - x1521 + x1522 + x1527*x540*x555 + x1528;
+    data[926] = -SPVAR(SP_V_T_myCAF)*x1526 + PARAM(P_k_myCAF_prolif)*x1527*x540*x577*x578*x580 - x1523 - x1528;
+    data[927] = SPVAR(SP_V_T_apCAF)*PARAM(P_k_apCAF_prolif)*(SPVAR(SP_V_T_apCAF)*x1527*x909 - x1529) - SPVAR(SP_V_T_apCAF)*x1526 - PARAM(P_k_apCAF_death) + PARAM(P_k_apCAF_prolif)*(-SPVAR(SP_V_T_apCAF)*x1529 + 1.0) - x1347;
+    data[928] = -SPVAR(SP_V_T_collagen)*(-x1455*x598 + x1461*x833) + x1455*x594 + x604*(x1472*x601 - x1516*x588);
+    data[929] = x1454*x607 + x1458*x610 - x1459*x611 + x1459*x613 + x1462*x608 + x1463*x609;
+    data[930] = x1477*x615 + x1479*x615;
+    data[931] = -x1514*x621 + x1530*x622;
+    data[932] = x1510;
+    data[933] = x1511;
+    data[934] = x1465;
+    data[935] = x1467;
+    data[936] = x1469;
+    data[937] = -x1531*x626;
+    data[938] = -x1531*x630;
+    data[939] = x1533;
+    data[940] = x1535 - x1536*x647 + x1537*x647;
+    data[941] = -x1536*x658 + x1537*x658;
+    data[942] = -x1533;
+    data[943] = -x1535;
+    data[944] = x1538;
+    data[945] = -x1538;
+    data[946] = x1539;
+    data[947] = -x1539;
+    data[948] = -x1536*x676 + x1537*x676;
+    data[949] = -x1536*x681 + x1537*x681;
+    data[950] = x1540;
+    data[951] = -x1536*x688 + x1537*x688 + x1541;
+    data[952] = -x1536*x693 + x1537*x693;
+    data[953] = -x1540;
+    data[954] = -x1541;
+    data[955] = -x1543;
+    data[956] = -x1553;
+    data[957] = -x1554 - x1555;
+    data[958] = -x1556 - x1557;
+    data[959] = -x1558 - x1559;
+    data[960] = -x1560;
+    data[961] = x1575;
+    data[962] = -x1577 + x1578 + x1583 - x1584;
+    data[963] = -x1586 + x1587;
+    data[964] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x299*x300*x304*x307*(SPVAR(SP_V_T_collagen)*x302*x308*x74 - x151*x1567*x309 - x1565*x302) - x1575;
+    data[965] = -x0*x757 + x1550*x319;
+    data[966] = x0*x324 + x1543 + x1589 + x1590 + x1591 - x1592 - x1593;
+    data[967] = x0*x363 + x1553 + x1577 - x1578 - x1583 + x1584;
+    data[968] = 0.5*PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*x152*x1567*x400*x410*x411*x7 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x0*x402*x410 + PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(-x0*x781 + x1550*x409) - x1602;
+    data[969] = 0.5*PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*PARAM(P_n_pore)*x152*x1567*x400*x411*x7 + PARAM(P_cDC2_recruit_target_T)*PARAM(P_k_APC_death)*x0*x402 - x1603;
+    data[970] = x1602 - x1605;
+    data[971] = x1603 - x1606;
+    data[972] = PARAM(P_n_CD4_clones)*(PARAM(P_P0_C1)*x1597 - PARAM(P_P0_C1)*x1598 + PARAM(P_P0_C1)*x1599);
+    data[973] = PARAM(P_n_CD8_clones)*(PARAM(P_P1_C1)*x1597 - PARAM(P_P1_C1)*x1598 + PARAM(P_P1_C1)*x1599);
+    data[974] = x1555;
+    data[975] = x1557;
+    data[976] = x1559;
+    data[977] = x0*x443 + x1560 + x1586 - x1587 - x1589 - x1590 - x1591 + x1592 + x1593;
+    data[978] = x1571*x445 + x1573*x445;
+    data[979] = x0*x447 + x0*x448;
+    data[980] = x1542*x461 + x468*(-x1607*x453 + x1608*x464);
+    data[981] = x1542*x470 + x1610 - x1611;
+    data[982] = -x1610 + x1611;
+    data[983] = x0*x493 + x0*x512 - x1613 + x1615 - x1616 + x1618;
+    data[984] = -SPVAR(SP_V_T_iCAF)*x1621 + x1613 - x1615 + x1616 + x1622*x540*x555 + x1623;
+    data[985] = -SPVAR(SP_V_T_myCAF)*x1621 + PARAM(P_k_myCAF_prolif)*x1622*x540*x577*x578*x580 - x1618 - x1623;
+    data[986] = -SPVAR(SP_V_T_apCAF)*x1621 + PARAM(P_f_apCAF_of_total)*PARAM(P_k_apCAF_prolif)*x1622*x582*x584;
+    data[987] = -SPVAR(SP_V_T_Mac_M2)*x1173 - SPVAR(SP_V_T_collagen)*(x1172*x1567*x599 - x1542*x598) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_col_myCAF_sec)*x589*x591*(-2.0*x1565 + 2.0*x1566) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_col_myCAF_sec)*x602*(x1561*x601 - x1585*x588) - PARAM(P_k_col_deg);
+    data[988] = x0*x607 + x1546*x23*x612 + x1547*x610 - x1548*x611 + x1551*x608 + x1552*x609;
+    data[989] = x1571*x615 + x1573*x615;
+    data[990] = -x1609*x621 + x1624*x622;
+    data[991] = x1605;
+    data[992] = x1606;
+    data[993] = x1554;
+    data[994] = x1556;
+    data[995] = x1558;
+    data[996] = -x1625*x626;
+    data[997] = -x1625*x630;
+    data[998] = x1627;
+    data[999] = x1629 - x1630*x647 + x1631*x647;
+    data[1000] = -x1632*x657 + x1633*x657;
+    data[1001] = -x1627;
+    data[1002] = -x1629;
+    data[1003] = x1634;
+    data[1004] = -x1634;
+    data[1005] = x1635;
+    data[1006] = -x1635;
+    data[1007] = -x1630*x676 + x1631*x676;
+    data[1008] = -x1632*x680 + x1633*x680;
+    data[1009] = x1636;
+    data[1010] = -x1630*x688 + x1631*x688 + x1637;
+    data[1011] = -x1632*x692 + x1633*x692;
+    data[1012] = -x1636;
+    data[1013] = -x1637;
+    data[1014] = -x1640;
+    data[1015] = -x1641;
+    data[1016] = x1640;
+    data[1017] = x1641;
+    data[1018] = -PARAM(P_k_CXCL12_deg);
+    data[1019] = x1638*x608 + x1639*x609;
+    data[1020] = x468*(x453*x8 - x462*x464);
+    data[1021] = -x1642;
+    data[1022] = x1642;
+    data[1023] = -x1644;
+    data[1024] = x1644 + x1645;
+    data[1025] = -x1645;
+    data[1026] = -PARAM(P_k_IL6_deg);
+    data[1027] = x1646;
+    data[1028] = -x1646 - x1647;
+    data[1029] = x1647;
+    data[1030] = -PARAM(P_k_IL1_deg);
+    data[1031] = x1649;
+    data[1032] = x1648;
+    data[1033] = x1651;
+    data[1034] = x1652;
+    data[1035] = -x1651;
+    data[1036] = -x1652;
+    data[1037] = PARAM(P_k_IFNg_NK_sec)*x252;
+    data[1038] = -PARAM(P_k_NK_death) - x557;
+    data[1039] = PARAM(P_k_XCL1_NK)*x252;
+    data[1040] = PARAM(P_cDC1_recruit_target_T)*PARAM(P_k_APC_death)*x402*x7*(PARAM(P_Emax_XCL1)*x405*x8 - x408*x780);
+    data[1041] = -PARAM(P_k_XCL1_deg);
+    data[1042] = x1654;
+    data[1043] = x1655;
+    data[1044] = -x1654;
+    data[1045] = -x1655;
+    data[1046] = PARAM(P_k_CXCR3_NK_rec)*x12*x14*x22*x25*x29*x31 - x1653*x610;
+    data[1047] = -PARAM(P_k_CXCL9_deg);
+    data[1048] = PARAM(P_q_nCD4_LN_out);
+    data[1049] = SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1663 + 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1663*x1695*x1697*x1699*x1703*x898 - SPVAR(SP_V_LN_nCD4)*x62/std::pow(x1656, 2) + PARAM(P_k_nCD4_pro)*x59/x1656 - PARAM(P_k_nTreg_death) - PARAM(P_q_nCD4_LN_out) - x1657*x1662 - x1685 - x1704*x1705;
+    data[1050] = SPVAR(SP_V_LN_mcDC2)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1660 + 0.5*SPVAR(SP_V_LN_mcDC2)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1660*x1695*x1697*x1699*x1703*x898 - x1657*x1706*x1707 - x1657*x1707*x1708;
+    data[1051] = PARAM(P_n_CD4_clones)*PARAM(P_n_T_expansion_burst)*x1685;
+    data[1052] = -PARAM(P_k_Treg_pro);
+    data[1053] = PARAM(P_k_Treg_pro);
+    data[1054] = PARAM(P_q_Treg_LN_out);
+    data[1055] = -PARAM(P_k_Treg_death) - PARAM(P_q_Treg_LN_out);
+    data[1056] = -x1709*x1711;
+    data[1057] = PARAM(P_q_nCD8_LN_out);
+    data[1058] = -SPVAR(SP_V_LN_nCD8)*x66/std::pow(x1712, 2) - PARAM(P_k_nCD8_death) + PARAM(P_k_nCD8_pro)*x63/x1712 - PARAM(P_q_nCD8_LN_out) - x1713;
+    data[1059] = x1713*x1714;
+    data[1060] = -x1727;
+    data[1061] = x1729;
+    data[1062] = PARAM(P_k_IL2_sec);
+    data[1063] = PARAM(P_q_CD8_LN_out);
+    data[1064] = -PARAM(P_k_CD8_death) - PARAM(P_q_CD8_LN_out);
+    data[1065] = -x1717*x1730;
+    data[1066] = -PARAM(P_k_APC_death) - x1731;
+    data[1067] = x1731;
+    data[1068] = -PARAM(P_k_APC_death);
+    data[1069] = -x1732;
+    data[1070] = x1714*x1732;
+    data[1071] = -PARAM(P_k_mAPC_death) - x1737;
+    data[1072] = x1737;
+    data[1073] = SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*x1663*x1738 + 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*x1663*x1695*x1697*x1699*x1703*x1738*x898 - SPVAR(SP_V_LN_nCD4)*PARAM(P_n_sites_APC)*x1660*x1704 - SPVAR(SP_V_LN_nCD4)*PARAM(P_n_sites_APC)*x1662 - SPVAR(SP_V_LN_nCD4)*x1684;
+    data[1074] = SPVAR(SP_V_LN_nCD4)*PARAM(P_f_nTreg)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1660 + 0.5*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1660*x1695*x1697*x1699*x1703*x898 - x1706*x1738*x1739 - x1708*x1738*x1739;
+    data[1075] = -x1740;
+    data[1076] = x1740;
+    data[1077] = -PARAM(P_k_mAPC_death) - x1743;
+    data[1078] = PARAM(P_n_T_expansion_burst)*x1658*x1684;
+    data[1079] = x1743;
+    data[1080] = x1744;
+    data[1081] = -x1744;
+    data[1082] = -x1746;
+    data[1083] = x1746;
+    data[1084] = x1747;
+    data[1085] = -x1747;
+    data[1086] = -x1749;
+    data[1087] = x1749;
+    data[1088] = -x1750;
+    data[1089] = x1750;
+    data[1090] = x1751;
+    data[1091] = -x1751;
+    data[1092] = -x1753;
+    data[1093] = x1753;
+    data[1094] = -x1755;
+    data[1095] = x1757;
+    data[1096] = PARAM(P_k_IL2_sec);
+    data[1097] = PARAM(P_q_Treg_LN_out);
+    data[1098] = -PARAM(P_k_CD4_death) - PARAM(P_q_Treg_LN_out);
+    data[1099] = -x1763;
+    data[1100] = x1728*x1763 + x1765*(-0.69314718055994529*PARAM(P_N_IL2_CD8)*x1764 + 0.69314718055994529*x1759);
+    data[1101] = -x1768;
+    data[1102] = x1756*x1768 + x1769*(-0.69314718055994529*PARAM(P_N_IL2_CD4)*x1764 + 0.69314718055994529*x1766);
+    data[1103] = SPVAR(SP_V_LN_CD8)*SPVAR(SP_V_LN_IL2)*PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_CD8)*x1760*x1761 - SPVAR(SP_V_LN_CD8)*x1730*x1758 + SPVAR(SP_V_LN_IL2)*SPVAR(SP_V_LN_Treg)*PARAM(P_k_IL2_cons)*PARAM(P_w_IL2_Treg)*x1760/std::pow(x1710, 2) - SPVAR(SP_V_LN_Treg)*x108*x1711 - PARAM(P_k_IL2_deg);
+    data[1104] = -PARAM(P_k_P0_deg);
+    data[1105] = PARAM(P_k_P0_deg);
+    data[1106] = -PARAM(P_k_p0_deg) - x1772;
+    data[1107] = -x1772;
+    data[1108] = x1772;
+    data[1109] = -PARAM(P_k_P1_deg);
+    data[1110] = PARAM(P_k_P1_deg);
+    data[1111] = -PARAM(P_k_p1_deg) - x1773;
+    data[1112] = -x1773;
+    data[1113] = x1773;
+    data[1114] = -x1774;
+    data[1115] = -x1775;
+    data[1116] = -PARAM(P_kout) - x1774 - x1775;
+    data[1117] = x1774;
+    data[1118] = x1775;
+    data[1119] = PARAM(P_kout);
+    data[1120] = x1776;
+    data[1121] = x1776;
+    data[1122] = -PARAM(P_kout) - x1776;
+    data[1123] = PARAM(P_kout);
+    data[1124] = x1777;
+    data[1125] = x1777;
+    data[1126] = -PARAM(P_kout) - x1777;
+    data[1127] = PARAM(P_kout);
+    data[1128] = PARAM(P_kin);
+    data[1129] = -PARAM(P_kin);
+    data[1130] = -x1700*x1703*x1780 + x1780*x1781;
+    data[1131] = 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p0_TCR_off)*PARAM(P_k_Treg_act)*PARAM(P_n_CD4_clones)*PARAM(P_n_sites_APC)*x1660*x1697*x1699*x1703*x1778*x898 - x1658*x1779*x1781;
+    data[1132] = x1776;
+    data[1133] = -x1776;
+    data[1134] = -x1783*x1784 + x1783*x1785;
+    data[1135] = -x1782*x1784*x1786 + x1788;
+    data[1136] = 0.5*SPVAR(SP_V_LN_mcDC1)*SPVAR(SP_V_LN_nCD8)*PARAM(P_k_M1p1_TCR_off)*PARAM(P_k_T_activation_per_APC)*PARAM(P_n_CD8_clones)*PARAM(P_n_T_expansion_burst)*x1676*x1678*x1682*x1782 - x1714*x1788;
+    data[1137] = 0.5*SPVAR(SP_V_LN_mcDC2)*SPVAR(SP_V_LN_nCD4)*PARAM(P_k_M1p1_TCR_off)*PARAM(P_k_T_activation_per_APC)*PARAM(P_n_CD4_clones)*PARAM(P_n_T_expansion_burst)*x1676*x1678*x1682*x1782 - PARAM(P_n_T_expansion_burst)*x1739*x1787;
+    data[1138] = x1777;
+    data[1139] = -x1777;
+    data[1140] = x1794;
+    data[1141] = x1795;
+    data[1142] = x1796;
+    data[1143] = x1797;
+    data[1144] = x1800;
+    data[1145] = x1801;
+    data[1146] = x1802;
+    data[1147] = x1803;
+    data[1148] = x1804;
+    data[1149] = x1805;
+    data[1150] = x1806;
+    data[1151] = PARAM(P_koff_PD1_PDL1);
+    data[1152] = -x1806 - x1809;
+    data[1153] = x1794;
+    data[1154] = x1795;
+    data[1155] = x1796;
+    data[1156] = x1797;
+    data[1157] = x1800;
+    data[1158] = x1801;
+    data[1159] = x1802;
+    data[1160] = x1803;
+    data[1161] = x1804;
+    data[1162] = x1805;
+    data[1163] = x1810;
+    data[1164] = PARAM(P_koff_PD1_PDL2);
+    data[1165] = -x1809 - x1810;
+    data[1166] = x1811;
+    data[1167] = x1812;
+    data[1168] = -x1811 - x1812 - x1814 - x1815;
+    data[1169] = -x1811;
+    data[1170] = -x1812;
+    data[1171] = -x1814 - x1816;
+    data[1172] = x1814;
+    data[1173] = x1818;
+    data[1174] = -x1818;
+    data[1175] = -x1809 - x1818 - x1820 - x1821 - x1823;
+    data[1176] = -x1820 - x1824;
+    data[1177] = x1820;
+    data[1178] = x1823;
+    data[1179] = -x1823;
+    data[1180] = x1825;
+    data[1181] = -x1825;
+    data[1182] = -x1809 - x1825;
+    data[1183] = -x1826 - x1827;
+    data[1184] = -PARAM(P_koff_PD1_aPD1) - x1827;
+    data[1185] = x1827;
+    data[1186] = x1828;
+    data[1187] = x1828;
+    data[1188] = x1829;
+    data[1189] = -x1809 - x1830 - x1831;
+    data[1190] = -PARAM(P_koff_PDL1_aPDL1) - x1830;
+    data[1191] = x1830;
+    data[1192] = -x1808*x643 - x1835;
+    data[1193] = x1833;
+    data[1194] = x1834;
+    data[1195] = -x1821 - x1837;
+    data[1196] = -x1824 - x1837;
+    data[1197] = x1837;
+    data[1198] = -x1831 - x1838;
+    data[1199] = -PARAM(P_koff_PDL1_aPDL1) - x1838;
+    data[1200] = x1838;
+    data[1201] = x1833;
+    data[1202] = x1833;
+    data[1203] = x1834;
+    data[1204] = -PARAM(P_koff_CD28_CD80) - x1840;
+    data[1205] = x1840;
+    data[1206] = PARAM(P_koff_CD28_CD80) + x1841;
+    data[1207] = PARAM(P_koff_CD28_CD80);
+    data[1208] = x1842;
+    data[1209] = x1843;
+    data[1210] = x1842;
+    data[1211] = x1844;
+    data[1212] = PARAM(P_koff_CD28_CD86);
+    data[1213] = PARAM(P_koff_CD28_CD86);
+    data[1214] = -PARAM(P_koff_CTLA4_CD80) - x1846 - x1847;
+    data[1215] = x1846;
+    data[1216] = x1847;
+    data[1217] = PARAM(P_koff_CTLA4_CD80) + x1848;
+    data[1218] = PARAM(P_koff_CTLA4_CD80) - x1846;
+    data[1219] = x1849;
+    data[1220] = -x1849 - x1852;
+    data[1221] = x1852;
+    data[1222] = x1853;
+    data[1223] = x1849;
+    data[1224] = x1849;
+    data[1225] = -x1849 - x1854;
+    data[1226] = x1854;
+    data[1227] = x1849;
+    data[1228] = x1855;
     data[1229] = PARAM(P_koff_CTLA4_CD80);
     data[1230] = PARAM(P_koff_CTLA4_CD80);
-    data[1231] = -PARAM(P_koff_CTLA4_CD86) - x1859;
-    data[1232] = x1859;
-    data[1233] = PARAM(P_koff_CTLA4_CD86);
-    data[1234] = PARAM(P_koff_CTLA4_CD86) - x1859;
-    data[1235] = x1860;
-    data[1236] = x1861;
-    data[1237] = x1860;
-    data[1238] = -x1810 - x1862;
-    data[1239] = -PARAM(P_koff_CD80_PDL1) - x1841 - x1848;
-    data[1240] = x1841;
-    data[1241] = x1848;
-    data[1242] = x1842;
-    data[1243] = x1849;
-    data[1244] = PARAM(P_koff_CD80_PDL1);
-    data[1245] = x1863;
-    data[1246] = PARAM(P_koff_CD28_CD80);
-    data[1247] = x1864;
-    data[1248] = PARAM(P_koff_CD28_CD80);
-    data[1249] = x1863;
-    data[1250] = PARAM(P_koff_CTLA4_CD80);
-    data[1251] = x1865;
-    data[1252] = PARAM(P_koff_CTLA4_CD80);
-    data[1253] = -x1866 - x1869;
-    data[1254] = x1866;
-    data[1255] = x1870;
-    data[1256] = -x1871;
-    data[1257] = x1871;
-    data[1258] = -x1866 - x1868 - x1870 - x1871;
-    data[1259] = x1869;
-    data[1260] = -x1870;
-    data[1261] = x1855 - x1872;
-    data[1262] = -x1873;
-    data[1263] = x1872;
-    data[1264] = x1873;
-    data[1265] = x1875;
-    data[1266] = -x1877;
-    data[1267] = x1877;
-    data[1268] = -x1855 - x1872 - x1873 - x1875 - x1877 - x1880 - x1881;
-    data[1269] = x1856;
-    data[1270] = -x1875;
-    data[1271] = -x1880 + x1881;
-    data[1272] = x1880;
-    data[1273] = x1882;
-    data[1274] = -x1854 - x1872;
-    data[1275] = x1872;
-    data[1276] = -x1883;
-    data[1277] = x1883;
-    data[1278] = -x1882;
-    data[1279] = x1854;
-    data[1280] = -PARAM(P_koff_CD80_CD80) - x1853 - x1872 - x1882 - x1883;
-    data[1281] = x1884;
-    data[1282] = -x1885;
-    data[1283] = x1885;
-    data[1284] = 2*x1886;
-    data[1285] = -x1885 - 4*x1886;
-    data[1286] = x1887;
-    data[1287] = -x1888 - x1890;
-    data[1288] = x1888;
-    data[1289] = -x1887;
-    data[1290] = x1890;
-    data[1291] = -x1887 - x1888 - x1889;
-    data[1292] = -x1891 - x1892;
-    data[1293] = -PARAM(P_koff_CTLA4_aCTLA4) - x1892;
-    data[1294] = x1892;
-    data[1295] = x1893;
-    data[1296] = x1893;
-    data[1297] = x1894;
-    data[1298] = x1807;
-    data[1299] = PARAM(P_koff_PD1_PDL1);
-    data[1300] = -x1807 - x1896;
-    data[1301] = x1811;
-    data[1302] = PARAM(P_koff_PD1_PDL2);
-    data[1303] = -x1811 - x1896;
-    data[1304] = x1897;
-    data[1305] = x1898;
-    data[1306] = -x1897 - x1898 - x1899 - x1900;
-    data[1307] = -x1897;
-    data[1308] = -x1898;
-    data[1309] = -x1899 + x1900;
-    data[1310] = x1899;
-    data[1311] = x1902;
-    data[1312] = -x1902;
-    data[1313] = -x1896 - x1902 - x1903 - x1904 - x1906;
-    data[1314] = -x1903 - x1907;
-    data[1315] = x1903;
-    data[1316] = x1906;
-    data[1317] = -x1906;
-    data[1318] = x1908;
-    data[1319] = -x1908;
-    data[1320] = -x1896 - x1908;
-    data[1321] = -x1827 - x1909;
-    data[1322] = -PARAM(P_koff_PD1_aPD1) - x1909;
-    data[1323] = x1909;
-    data[1324] = x1829;
-    data[1325] = x1829;
-    data[1326] = x1830;
-    data[1327] = -x1832 - x1896 - x1910;
-    data[1328] = -PARAM(P_koff_PDL1_aPDL1) - x1910;
-    data[1329] = x1910;
-    data[1330] = -x1836 - x1895*x674;
-    data[1331] = x1834;
-    data[1332] = x1835;
-    data[1333] = -x1904 - x1912;
-    data[1334] = -x1907 - x1912;
-    data[1335] = x1912;
-    data[1336] = -x1832 - x1913;
-    data[1337] = -PARAM(P_koff_PDL1_aPDL1) - x1913;
-    data[1338] = x1913;
-    data[1339] = x1834;
-    data[1340] = x1834;
-    data[1341] = x1835;
-    data[1342] = x1921;
-    data[1343] = x1923;
-    data[1344] = x1925;
-    data[1345] = x1926;
-    data[1346] = -PARAM(P_koff_CD28_CD80) - x1928;
-    data[1347] = x1928;
-    data[1348] = PARAM(P_koff_CD28_CD80) + x1929;
-    data[1349] = PARAM(P_koff_CD28_CD80);
-    data[1350] = -x1932;
-    data[1351] = x1729*x1932 + x1766*x1933;
-    data[1352] = -x1934;
-    data[1353] = x1757*x1934 + x1770*x1933;
-    data[1354] = x1843;
-    data[1355] = x1844;
-    data[1356] = x1843;
-    data[1357] = x1921;
-    data[1358] = x1923;
-    data[1359] = x1925;
-    data[1360] = x1926;
-    data[1361] = x1845;
-    data[1362] = PARAM(P_koff_CD28_CD86);
-    data[1363] = PARAM(P_koff_CD28_CD86);
-    data[1364] = -PARAM(P_koff_CTLA4_CD80) - x1936 - x1937;
-    data[1365] = x1936;
-    data[1366] = x1937;
-    data[1367] = PARAM(P_koff_CTLA4_CD80) + x1938;
-    data[1368] = PARAM(P_koff_CTLA4_CD80) - x1936;
-    data[1369] = x1850;
-    data[1370] = -x1850 - x1940;
-    data[1371] = x1940;
-    data[1372] = x1941;
-    data[1373] = x1850;
-    data[1374] = x1850;
-    data[1375] = -x1850 - x1942;
-    data[1376] = x1942;
-    data[1377] = x1850;
-    data[1378] = x1943;
-    data[1379] = PARAM(P_koff_CTLA4_CD80);
-    data[1380] = PARAM(P_koff_CTLA4_CD80);
-    data[1381] = x1857;
+    data[1231] = x1856;
+    data[1232] = PARAM(P_koff_CTLA4_CD80);
+    data[1233] = PARAM(P_koff_CTLA4_CD80);
+    data[1234] = -PARAM(P_koff_CTLA4_CD86) - x1858;
+    data[1235] = x1858;
+    data[1236] = PARAM(P_koff_CTLA4_CD86);
+    data[1237] = PARAM(P_koff_CTLA4_CD86) - x1858;
+    data[1238] = x1859;
+    data[1239] = x1860;
+    data[1240] = x1859;
+    data[1241] = -x1809 - x1861;
+    data[1242] = -PARAM(P_koff_CD80_PDL1) - x1840 - x1847;
+    data[1243] = x1840;
+    data[1244] = x1847;
+    data[1245] = x1841;
+    data[1246] = x1848;
+    data[1247] = PARAM(P_koff_CD80_PDL1);
+    data[1248] = x1862;
+    data[1249] = PARAM(P_koff_CD28_CD80);
+    data[1250] = x1863;
+    data[1251] = PARAM(P_koff_CD28_CD80);
+    data[1252] = x1862;
+    data[1253] = PARAM(P_koff_CTLA4_CD80);
+    data[1254] = x1864;
+    data[1255] = PARAM(P_koff_CTLA4_CD80);
+    data[1256] = -x1865 - x1868;
+    data[1257] = x1865;
+    data[1258] = x1869;
+    data[1259] = -x1870;
+    data[1260] = x1870;
+    data[1261] = -x1865 - x1867 - x1869 - x1870;
+    data[1262] = x1868;
+    data[1263] = -x1869;
+    data[1264] = x1854 - x1871;
+    data[1265] = -x1872;
+    data[1266] = x1871;
+    data[1267] = x1872;
+    data[1268] = x1874;
+    data[1269] = -x1876;
+    data[1270] = x1876;
+    data[1271] = -x1854 - x1871 - x1872 - x1874 - x1876 - x1879 - x1880;
+    data[1272] = x1855;
+    data[1273] = -x1874;
+    data[1274] = -x1879 + x1880;
+    data[1275] = x1879;
+    data[1276] = x1881;
+    data[1277] = -x1853 - x1871;
+    data[1278] = x1871;
+    data[1279] = -x1882;
+    data[1280] = x1882;
+    data[1281] = -x1881;
+    data[1282] = x1853;
+    data[1283] = -PARAM(P_koff_CD80_CD80) - x1852 - x1871 - x1881 - x1882;
+    data[1284] = x1883;
+    data[1285] = -x1884;
+    data[1286] = x1884;
+    data[1287] = 2*x1885;
+    data[1288] = -x1884 - 4*x1885;
+    data[1289] = x1886;
+    data[1290] = -x1887 - x1889;
+    data[1291] = x1887;
+    data[1292] = -x1886;
+    data[1293] = x1889;
+    data[1294] = -x1886 - x1887 - x1888;
+    data[1295] = -x1890 - x1891;
+    data[1296] = -PARAM(P_koff_CTLA4_aCTLA4) - x1891;
+    data[1297] = x1891;
+    data[1298] = x1892;
+    data[1299] = x1892;
+    data[1300] = x1893;
+    data[1301] = x1806;
+    data[1302] = PARAM(P_koff_PD1_PDL1);
+    data[1303] = -x1806 - x1895;
+    data[1304] = x1810;
+    data[1305] = PARAM(P_koff_PD1_PDL2);
+    data[1306] = -x1810 - x1895;
+    data[1307] = x1896;
+    data[1308] = x1897;
+    data[1309] = -x1896 - x1897 - x1898 - x1899;
+    data[1310] = -x1896;
+    data[1311] = -x1897;
+    data[1312] = -x1898 + x1899;
+    data[1313] = x1898;
+    data[1314] = x1901;
+    data[1315] = -x1901;
+    data[1316] = -x1895 - x1901 - x1902 - x1903 - x1905;
+    data[1317] = -x1902 - x1906;
+    data[1318] = x1902;
+    data[1319] = x1905;
+    data[1320] = -x1905;
+    data[1321] = x1907;
+    data[1322] = -x1907;
+    data[1323] = -x1895 - x1907;
+    data[1324] = -x1826 - x1908;
+    data[1325] = -PARAM(P_koff_PD1_aPD1) - x1908;
+    data[1326] = x1908;
+    data[1327] = x1828;
+    data[1328] = x1828;
+    data[1329] = x1829;
+    data[1330] = -x1831 - x1895 - x1909;
+    data[1331] = -PARAM(P_koff_PDL1_aPDL1) - x1909;
+    data[1332] = x1909;
+    data[1333] = -x1835 - x1894*x673;
+    data[1334] = x1833;
+    data[1335] = x1834;
+    data[1336] = -x1903 - x1911;
+    data[1337] = -x1906 - x1911;
+    data[1338] = x1911;
+    data[1339] = -x1831 - x1912;
+    data[1340] = -PARAM(P_koff_PDL1_aPDL1) - x1912;
+    data[1341] = x1912;
+    data[1342] = x1833;
+    data[1343] = x1833;
+    data[1344] = x1834;
+    data[1345] = x1920;
+    data[1346] = x1922;
+    data[1347] = x1924;
+    data[1348] = x1925;
+    data[1349] = -PARAM(P_koff_CD28_CD80) - x1927;
+    data[1350] = x1927;
+    data[1351] = PARAM(P_koff_CD28_CD80) + x1928;
+    data[1352] = PARAM(P_koff_CD28_CD80);
+    data[1353] = -x1931;
+    data[1354] = x1728*x1931 + x1765*x1932;
+    data[1355] = -x1933;
+    data[1356] = x1756*x1933 + x1769*x1932;
+    data[1357] = x1842;
+    data[1358] = x1843;
+    data[1359] = x1842;
+    data[1360] = x1920;
+    data[1361] = x1922;
+    data[1362] = x1924;
+    data[1363] = x1925;
+    data[1364] = x1844;
+    data[1365] = PARAM(P_koff_CD28_CD86);
+    data[1366] = PARAM(P_koff_CD28_CD86);
+    data[1367] = -PARAM(P_koff_CTLA4_CD80) - x1935 - x1936;
+    data[1368] = x1935;
+    data[1369] = x1936;
+    data[1370] = PARAM(P_koff_CTLA4_CD80) + x1937;
+    data[1371] = PARAM(P_koff_CTLA4_CD80) - x1935;
+    data[1372] = x1849;
+    data[1373] = -x1849 - x1939;
+    data[1374] = x1939;
+    data[1375] = x1940;
+    data[1376] = x1849;
+    data[1377] = x1849;
+    data[1378] = -x1849 - x1941;
+    data[1379] = x1941;
+    data[1380] = x1849;
+    data[1381] = x1942;
     data[1382] = PARAM(P_koff_CTLA4_CD80);
     data[1383] = PARAM(P_koff_CTLA4_CD80);
-    data[1384] = -PARAM(P_koff_CTLA4_CD86) - x1945;
-    data[1385] = x1945;
-    data[1386] = PARAM(P_koff_CTLA4_CD86);
-    data[1387] = PARAM(P_koff_CTLA4_CD86) - x1945;
-    data[1388] = x1860;
-    data[1389] = x1861;
-    data[1390] = x1860;
-    data[1391] = -x1862 - x1896;
-    data[1392] = -PARAM(P_koff_CD80_PDL1) - x1928 - x1937;
-    data[1393] = x1928;
-    data[1394] = x1937;
-    data[1395] = x1929;
-    data[1396] = x1938;
-    data[1397] = PARAM(P_koff_CD80_PDL1);
-    data[1398] = x1921;
-    data[1399] = x1923;
-    data[1400] = x1925;
-    data[1401] = x1926;
-    data[1402] = x1946;
-    data[1403] = PARAM(P_koff_CD28_CD80);
-    data[1404] = x1864;
-    data[1405] = PARAM(P_koff_CD28_CD80);
-    data[1406] = x1946;
-    data[1407] = PARAM(P_koff_CTLA4_CD80);
-    data[1408] = x1865;
-    data[1409] = PARAM(P_koff_CTLA4_CD80);
-    data[1410] = -x1947 - x1950;
-    data[1411] = x1947;
-    data[1412] = x1951;
-    data[1413] = -x1952;
-    data[1414] = x1952;
-    data[1415] = -x1947 - x1949 - x1951 - x1952;
-    data[1416] = x1950;
-    data[1417] = -x1951;
-    data[1418] = x1942 - x1953;
-    data[1419] = -x1954;
-    data[1420] = x1953;
-    data[1421] = x1954;
-    data[1422] = x1956;
-    data[1423] = -x1957;
-    data[1424] = x1957;
-    data[1425] = -x1942 - x1953 - x1954 - x1956 - x1957 - x1959 - x1960;
-    data[1426] = x1943;
-    data[1427] = -x1956;
-    data[1428] = -x1959 + x1960;
-    data[1429] = x1959;
-    data[1430] = x1961;
-    data[1431] = -x1941 - x1953;
-    data[1432] = x1953;
-    data[1433] = -x1962;
-    data[1434] = x1962;
-    data[1435] = -x1961;
-    data[1436] = x1941;
-    data[1437] = -PARAM(P_koff_CD80_CD80) - x1940 - x1953 - x1961 - x1962;
-    data[1438] = x1884;
-    data[1439] = -x1963;
-    data[1440] = x1963;
-    data[1441] = 2*x1964;
-    data[1442] = -x1963 - 4*x1964;
-    data[1443] = x1965;
-    data[1444] = -x1966 - x1968;
-    data[1445] = x1966;
-    data[1446] = -x1965;
-    data[1447] = x1968;
-    data[1448] = -x1965 - x1966 - x1967;
-    data[1449] = -x1891 - x1969;
-    data[1450] = -PARAM(P_koff_CTLA4_aCTLA4) - x1969;
-    data[1451] = x1969;
-    data[1452] = x1893;
-    data[1453] = x1893;
-    data[1454] = x1894;
-    data[1455] = x1972;
-    data[1456] = x1972;
-    data[1457] = x1971;
-    data[1458] = x1974;
-    data[1459] = x1974;
-    data[1460] = x1973;
-    data[1461] = x1977;
-    data[1462] = -x1977;
-    data[1463] = x1979;
-    data[1464] = x1980;
-    data[1465] = -x1979;
-    data[1466] = -x1980;
-    data[1467] = PARAM(P_koff_CD47_SIRPa);
-    data[1468] = PARAM(P_koff_CD47_SIRPa);
-    data[1469] = -PARAM(P_koff_CD47_SIRPa);
-    data[1470] = 0;
-    data[1471] = 0;
-    data[1472] = x1982;
-    data[1473] = x1983;
-    data[1474] = x1985;
-    data[1475] = x1986;
-    data[1476] = x1987;
-    data[1477] = x1988;
-    data[1478] = x1807;
-    data[1479] = PARAM(P_koff_PD1_PDL1);
-    data[1480] = -x1807 - x1990;
-    data[1481] = x1982;
-    data[1482] = x1983;
-    data[1483] = x1985;
-    data[1484] = x1986;
-    data[1485] = x1987;
-    data[1486] = x1988;
-    data[1487] = x1811;
-    data[1488] = PARAM(P_koff_PD1_PDL2);
-    data[1489] = -x1811 - x1990;
-    data[1490] = x1991;
-    data[1491] = x1992;
-    data[1492] = -x1816 - x1991 - x1992 - x1993;
-    data[1493] = -x1991;
-    data[1494] = -x1992;
-    data[1495] = -x1817 - x1993;
-    data[1496] = x1993;
-    data[1497] = x1995;
-    data[1498] = -x1995;
-    data[1499] = -x1822 - x1990 - x1995 - x1996 - x1998;
-    data[1500] = -x1825 - x1996;
-    data[1501] = x1996;
-    data[1502] = x1998;
-    data[1503] = -x1998;
-    data[1504] = x1999;
-    data[1505] = -x1999;
-    data[1506] = -x1990 - x1999;
-    data[1507] = -x1827 - x2000;
-    data[1508] = -PARAM(P_koff_PD1_aPD1) - x2000;
-    data[1509] = x2000;
-    data[1510] = x1829;
-    data[1511] = x1829;
-    data[1512] = x1830;
-    data[1513] = -x1832 - x1990 - x2001;
-    data[1514] = -PARAM(P_koff_PDL1_aPDL1) - x2001;
-    data[1515] = x2001;
-    data[1516] = -x1833*x218 - x1835 - 2.0*x1989;
-    data[1517] = x1834;
-    data[1518] = x1835;
-    data[1519] = -x1862 - x1990;
-    data[1520] = x1862;
-    data[1521] = PARAM(P_koff_CD80_PDL1);
-    data[1522] = -PARAM(P_koff_CD80_CD80);
-    data[1523] = x1884;
-    data[1524] = -x2002;
-    data[1525] = x2002;
-    data[1526] = 2*x2003;
-    data[1527] = -x2002 - 4*x2003;
-    data[1528] = -PARAM(P_k_GVAX_clearance);
-    data[1529] = PARAM(P_V_ID)*PARAM(P_k_GMCSF_prod);
-    data[1530] = PARAM(P_k_GVAX_clearance)*PARAM(P_y_Ag_per_cell);
-    data[1531] = -PARAM(P_k_APC_death_ID) - x2010 - x2017;
-    data[1532] = x2017;
-    data[1533] = -PARAM(P_sigma_P1_per_mAPC)*x2017;
-    data[1534] = x2018;
-    data[1535] = x2019;
-    data[1536] = -x2010;
-    data[1537] = -PARAM(P_k_mAPC_death_ID) - x2018 - x2019;
-    data[1538] = PARAM(P_K_APC_ID)*(-PARAM(P_k_APC_recruit_ID)*x2012*x2021 + x2005*x2009)/x2004 - x2020 + x2023;
-    data[1539] = x2020 - x2023;
-    data[1540] = -PARAM(P_k_GMCSF_deg);
-    data[1541] = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*PARAM(P_sigma_P1_per_mAPC)*x2014*x2021*x2022 - PARAM(P_sigma_P1_per_mAPC)*x2020;
-    data[1542] = -x2026;
-    data[1543] = x2026;
-    data[1544] = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*PARAM(P_sigma_P1_per_mAPC)*x2008*x2022*x2025 - PARAM(P_k_P1_deg_ID) - PARAM(P_sigma_P1_per_mAPC)*x2024;
+    data[1384] = x1856;
+    data[1385] = PARAM(P_koff_CTLA4_CD80);
+    data[1386] = PARAM(P_koff_CTLA4_CD80);
+    data[1387] = -PARAM(P_koff_CTLA4_CD86) - x1944;
+    data[1388] = x1944;
+    data[1389] = PARAM(P_koff_CTLA4_CD86);
+    data[1390] = PARAM(P_koff_CTLA4_CD86) - x1944;
+    data[1391] = x1859;
+    data[1392] = x1860;
+    data[1393] = x1859;
+    data[1394] = -x1861 - x1895;
+    data[1395] = -PARAM(P_koff_CD80_PDL1) - x1927 - x1936;
+    data[1396] = x1927;
+    data[1397] = x1936;
+    data[1398] = x1928;
+    data[1399] = x1937;
+    data[1400] = PARAM(P_koff_CD80_PDL1);
+    data[1401] = x1920;
+    data[1402] = x1922;
+    data[1403] = x1924;
+    data[1404] = x1925;
+    data[1405] = x1945;
+    data[1406] = PARAM(P_koff_CD28_CD80);
+    data[1407] = x1863;
+    data[1408] = PARAM(P_koff_CD28_CD80);
+    data[1409] = x1945;
+    data[1410] = PARAM(P_koff_CTLA4_CD80);
+    data[1411] = x1864;
+    data[1412] = PARAM(P_koff_CTLA4_CD80);
+    data[1413] = -x1946 - x1949;
+    data[1414] = x1946;
+    data[1415] = x1950;
+    data[1416] = -x1951;
+    data[1417] = x1951;
+    data[1418] = -x1946 - x1948 - x1950 - x1951;
+    data[1419] = x1949;
+    data[1420] = -x1950;
+    data[1421] = x1941 - x1952;
+    data[1422] = -x1953;
+    data[1423] = x1952;
+    data[1424] = x1953;
+    data[1425] = x1955;
+    data[1426] = -x1956;
+    data[1427] = x1956;
+    data[1428] = -x1941 - x1952 - x1953 - x1955 - x1956 - x1958 - x1959;
+    data[1429] = x1942;
+    data[1430] = -x1955;
+    data[1431] = -x1958 + x1959;
+    data[1432] = x1958;
+    data[1433] = x1960;
+    data[1434] = -x1940 - x1952;
+    data[1435] = x1952;
+    data[1436] = -x1961;
+    data[1437] = x1961;
+    data[1438] = -x1960;
+    data[1439] = x1940;
+    data[1440] = -PARAM(P_koff_CD80_CD80) - x1939 - x1952 - x1960 - x1961;
+    data[1441] = x1883;
+    data[1442] = -x1962;
+    data[1443] = x1962;
+    data[1444] = 2*x1963;
+    data[1445] = -x1962 - 4*x1963;
+    data[1446] = x1964;
+    data[1447] = -x1965 - x1967;
+    data[1448] = x1965;
+    data[1449] = -x1964;
+    data[1450] = x1967;
+    data[1451] = -x1964 - x1965 - x1966;
+    data[1452] = -x1890 - x1968;
+    data[1453] = -PARAM(P_koff_CTLA4_aCTLA4) - x1968;
+    data[1454] = x1968;
+    data[1455] = x1892;
+    data[1456] = x1892;
+    data[1457] = x1893;
+    data[1458] = x1971;
+    data[1459] = x1971;
+    data[1460] = x1970;
+    data[1461] = x1973;
+    data[1462] = x1973;
+    data[1463] = x1972;
+    data[1464] = x1976;
+    data[1465] = -x1976;
+    data[1466] = x1978;
+    data[1467] = x1979;
+    data[1468] = -x1978;
+    data[1469] = -x1979;
+    data[1470] = PARAM(P_koff_CD47_SIRPa);
+    data[1471] = PARAM(P_koff_CD47_SIRPa);
+    data[1472] = -PARAM(P_koff_CD47_SIRPa);
+    data[1473] = 0;
+    data[1474] = 0;
+    data[1475] = x1981;
+    data[1476] = x1982;
+    data[1477] = x1984;
+    data[1478] = x1985;
+    data[1479] = x1986;
+    data[1480] = x1987;
+    data[1481] = x1806;
+    data[1482] = PARAM(P_koff_PD1_PDL1);
+    data[1483] = -x1806 - x1989;
+    data[1484] = x1981;
+    data[1485] = x1982;
+    data[1486] = x1984;
+    data[1487] = x1985;
+    data[1488] = x1986;
+    data[1489] = x1987;
+    data[1490] = x1810;
+    data[1491] = PARAM(P_koff_PD1_PDL2);
+    data[1492] = -x1810 - x1989;
+    data[1493] = x1990;
+    data[1494] = x1991;
+    data[1495] = -x1815 - x1990 - x1991 - x1992;
+    data[1496] = -x1990;
+    data[1497] = -x1991;
+    data[1498] = -x1816 - x1992;
+    data[1499] = x1992;
+    data[1500] = x1994;
+    data[1501] = -x1994;
+    data[1502] = -x1821 - x1989 - x1994 - x1995 - x1997;
+    data[1503] = -x1824 - x1995;
+    data[1504] = x1995;
+    data[1505] = x1997;
+    data[1506] = -x1997;
+    data[1507] = x1998;
+    data[1508] = -x1998;
+    data[1509] = -x1989 - x1998;
+    data[1510] = -x1826 - x1999;
+    data[1511] = -PARAM(P_koff_PD1_aPD1) - x1999;
+    data[1512] = x1999;
+    data[1513] = x1828;
+    data[1514] = x1828;
+    data[1515] = x1829;
+    data[1516] = -x1831 - x1989 - x2000;
+    data[1517] = -PARAM(P_koff_PDL1_aPDL1) - x2000;
+    data[1518] = x2000;
+    data[1519] = -x1832*x217 - x1834 - 2.0*x1988;
+    data[1520] = x1833;
+    data[1521] = x1834;
+    data[1522] = -x1861 - x1989;
+    data[1523] = x1861;
+    data[1524] = PARAM(P_koff_CD80_PDL1);
+    data[1525] = -PARAM(P_koff_CD80_CD80);
+    data[1526] = x1883;
+    data[1527] = -x2001;
+    data[1528] = x2001;
+    data[1529] = 2*x2002;
+    data[1530] = -x2001 - 4*x2002;
+    data[1531] = -PARAM(P_k_GVAX_clearance);
+    data[1532] = PARAM(P_V_ID)*PARAM(P_k_GMCSF_prod);
+    data[1533] = PARAM(P_k_GVAX_clearance)*PARAM(P_y_Ag_per_cell);
+    data[1534] = -PARAM(P_k_APC_death_ID) - x2009 - x2016;
+    data[1535] = x2016;
+    data[1536] = -PARAM(P_sigma_P1_per_mAPC)*x2016;
+    data[1537] = x2017;
+    data[1538] = x2018;
+    data[1539] = -x2009;
+    data[1540] = -PARAM(P_k_mAPC_death_ID) - x2017 - x2018;
+    data[1541] = PARAM(P_K_APC_ID)*(-PARAM(P_k_APC_recruit_ID)*x2011*x2020 + x2004*x2008)/x2003 - x2019 + x2022;
+    data[1542] = x2019 - x2022;
+    data[1543] = -PARAM(P_k_GMCSF_deg);
+    data[1544] = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*PARAM(P_sigma_P1_per_mAPC)*x2013*x2020*x2021 - PARAM(P_sigma_P1_per_mAPC)*x2019;
+    data[1545] = -x2025;
+    data[1546] = x2025;
+    data[1547] = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GMCSF)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*PARAM(P_sigma_P1_per_mAPC)*x2007*x2021*x2024 - PARAM(P_k_P1_deg_ID) - PARAM(P_sigma_P1_per_mAPC)*x2023;
 
     // Boundary-state safety clamp. Analytical Jacobian entries can produce
     // NaN/Inf when a species is exactly zero and its rate law contains a
@@ -7237,7 +7245,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     // step controller rejects the step if Newton fails to converge, and
     // once species move off zero on subsequent substeps the entries become
     // finite. This is the same remedy AMICI and libroadrunner use.
-    for (sunindextype k = 0; k < 1545; ++k) {
+    for (sunindextype k = 0; k < 1548; ++k) {
         if (!std::isfinite(data[k])) data[k] = 0.0;
     }
     return 0;

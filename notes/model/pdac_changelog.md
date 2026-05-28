@@ -932,3 +932,21 @@ same Ahmadzadeh fit jointly constrains EC50 and the floor.
   the `k_C_Tcell_eff` rule.
 - `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`,
   `species_units.json`: regenerated via `make refresh-cpp`.
+---
+
+## Phase 14: IL-6 Cellular Source Diversification (Jun 2026)
+
+### Motivation
+Joint reachability analysis on the `sbi_multi_il10_3way_nomapc` 11,482-draw prior pool showed the 4-target conflict-corner (PDAC_IL10, tumor_fold_d21, m2tam_gvax, m2tam_gvax_nivo) was reachable in only 5/11,482 = 0.044% of draws, and the full corner including any CD8 density anchor and Treg fraction was reachable in 1/11,482 = 0.0087%. The strongest binding anti-correlation was PDAC_IL10 ↔ m2tam (ratio 0.24× the independent product), mechanically driven by the fact that **V_T.IL10 had only one producer (M2 macrophages)** — making [IL-10] a direct proxy for [M2] and forcing PDAC_IL10 calibration to mechanically pin m2tam.
+
+Parallel inspection found V_T.IL6 had the same single-source problem (iCAF-only), distorting all three IL-6-driven Hill functions (`H_IL6_MDSC`, `H_IL6_M2`, `H_IL6_iCAF`) by anchoring them to a single producer compartment. Per van Duijneveldt 2020 (DOI:10.1042/CS20191211, the canonical PDAC IL-6-family review), three cell types contribute IL-6 in PDAC:
+- **iCAFs** — described as the primary producer in stroma-rich PDAC
+- **PDAC cancer cells** — variable but consistently above normal epithelium, generally lower than CAFs (multiple PDAC cell-line studies)
+- **TAMs (M1+M2 pooled)** — IHC-identified producers; IL-6-KO myeloid mouse model shows causal contribution to PanIN progression
+
+### Changes
+- `core/modules/fibroblast_module_enhanced.m`: added two new `null → V_T.IL6` reactions for cancer-cell (`k_IL6_sec_C × C_total`) and TAM (`k_IL6_sec_TAM × (V_T.Mac_M1 + V_T.Mac_M2)`) sources, plus the matching `addparameter` calls. Kept all IL-6 source reactions colocated in fibroblast_module_enhanced for code locality even though TAM/cancer-cell parameters logically belong to their producer's module — the rationale is that module assembly order means V_T.Mac_M1/M2 already exist when fibroblast assembles (line 95 vs macrophage line 93 in `scripts/immune_oncology_model_PDAC.m`).
+- `parameters/parameters_PDAC.m`: added `k_IL6_sec_C` (5e-12 nM·L/cell/day, ~25% of iCAF rate per van Duijneveldt "lower than CAFs") and `k_IL6_sec_TAM` (1e-11 nM·L/cell/day, ~50% of iCAF rate as a neutral seed). Both flagged "initial estimate, SBI-calibrated."
+- `parameters/pdac_priors.csv`: added prior rows for both new params, lognormal with sigma=1.0 (wider than iCAF's 0.7 to reflect lower confidence in the initial point estimates).
+
+P1 (IL-10 source diversification) is a separate PR following the same structure once a verified primary citation for PDAC cancer-cell IL-10 is in hand.

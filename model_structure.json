@@ -3515,6 +3515,18 @@
       "description": "IL-6 secretion rate by iCAFs"
     },
     {
+      "name": "k_IL6_sec_C",
+      "value": 5E-12,
+      "units": "nanomolarity*liter/(cell*day)",
+      "description": "IL-6 secretion rate by PDAC cancer cells"
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "value": 1E-11,
+      "units": "nanomolarity*liter/(cell*day)",
+      "description": "IL-6 secretion rate by TAMs (M1+M2 pooled)"
+    },
+    {
       "name": "k_IL6_deg",
       "value": 16,
       "units": "1/day",
@@ -7537,6 +7549,29 @@
     },
     {
       "name": "Reaction_265",
+      "reactants": [],
+      "products": [
+        "V_T.IL6"
+      ],
+      "rate_law": "k_IL6_sec_C*C_total",
+      "parameters": [
+        "C_total",
+        "k_IL6_sec_C"
+      ]
+    },
+    {
+      "name": "Reaction_266",
+      "reactants": [],
+      "products": [
+        "V_T.IL6"
+      ],
+      "rate_law": "k_IL6_sec_TAM*(V_T.Mac_M1 + V_T.Mac_M2)",
+      "parameters": [
+        "k_IL6_sec_TAM"
+      ]
+    },
+    {
+      "name": "Reaction_267",
       "reactants": [
         "V_T.IL6"
       ],
@@ -7547,7 +7582,7 @@
       ]
     },
     {
-      "name": "Reaction_266",
+      "name": "Reaction_268",
       "reactants": [],
       "products": [
         "V_T.IL1"
@@ -7559,7 +7594,7 @@
       ]
     },
     {
-      "name": "Reaction_267",
+      "name": "Reaction_269",
       "reactants": [
         "V_T.IL1"
       ],
@@ -7570,7 +7605,7 @@
       ]
     },
     {
-      "name": "Reaction_268",
+      "name": "Reaction_270",
       "reactants": [],
       "products": [
         "V_T.CCL5"
@@ -7581,7 +7616,7 @@
       ]
     },
     {
-      "name": "Reaction_269",
+      "name": "Reaction_271",
       "reactants": [
         "V_T.P1"
       ],
@@ -7592,7 +7627,7 @@
       ]
     },
     {
-      "name": "Reaction_270",
+      "name": "Reaction_272",
       "reactants": [
         "V_T.Th"
       ],
@@ -7607,7 +7642,7 @@
       ]
     },
     {
-      "name": "Reaction_271",
+      "name": "Reaction_273",
       "reactants": [],
       "products": [
         "V_T.VEGF"
@@ -7618,7 +7653,7 @@
       ]
     },
     {
-      "name": "Reaction_272",
+      "name": "Reaction_274",
       "reactants": [],
       "products": [
         "V_P.NK"
@@ -7630,7 +7665,7 @@
       ]
     },
     {
-      "name": "Reaction_273",
+      "name": "Reaction_275",
       "reactants": [
         "V_P.NK"
       ],
@@ -7641,7 +7676,7 @@
       ]
     },
     {
-      "name": "Reaction_274",
+      "name": "Reaction_276",
       "reactants": [],
       "products": [
         "V_T.NK"
@@ -7655,7 +7690,7 @@
       ]
     },
     {
-      "name": "Reaction_275",
+      "name": "Reaction_277",
       "reactants": [
         "V_T.NK"
       ],
@@ -7666,7 +7701,7 @@
       ]
     },
     {
-      "name": "Reaction_276",
+      "name": "Reaction_278",
       "reactants": [
         "V_T.NK"
       ],
@@ -7679,7 +7714,7 @@
       ]
     },
     {
-      "name": "Reaction_277",
+      "name": "Reaction_279",
       "reactants": [],
       "products": [
         "V_T.IFNg"
@@ -7692,7 +7727,7 @@
       ]
     },
     {
-      "name": "Reaction_278",
+      "name": "Reaction_280",
       "reactants": [],
       "products": [
         "V_T.XCL1"
@@ -7705,7 +7740,7 @@
       ]
     },
     {
-      "name": "Reaction_279",
+      "name": "Reaction_281",
       "reactants": [
         "V_T.XCL1"
       ],
@@ -7716,7 +7751,7 @@
       ]
     },
     {
-      "name": "Reaction_280",
+      "name": "Reaction_282",
       "reactants": [
         "V_T.C1"
       ],
@@ -7736,7 +7771,7 @@
       ]
     },
     {
-      "name": "Reaction_281",
+      "name": "Reaction_283",
       "reactants": [],
       "products": [
         "V_T.CXCL9"
@@ -7749,7 +7784,7 @@
       ]
     },
     {
-      "name": "Reaction_282",
+      "name": "Reaction_284",
       "reactants": [
         "V_T.CXCL9"
       ],
@@ -7760,7 +7795,7 @@
       ]
     },
     {
-      "name": "Reaction_283",
+      "name": "Reaction_285",
       "reactants": [
         "V_C.CD8"
       ],
@@ -7776,7 +7811,7 @@
       ]
     },
     {
-      "name": "Reaction_284",
+      "name": "Reaction_286",
       "reactants": [
         "V_C.Th"
       ],
@@ -7792,7 +7827,7 @@
       ]
     },
     {
-      "name": "Reaction_285",
+      "name": "Reaction_287",
       "reactants": [],
       "products": [
         "V_T.NK"
