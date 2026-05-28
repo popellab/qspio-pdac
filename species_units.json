@@ -1831,6 +1831,14 @@
     "units": "nanomole/cell/day",
     "description": "Secretion rate of IL-10 by macrophage in tumor compartment "
   },
+  "k_IL10_sec_Treg": {
+    "units": "nanomole/cell/day",
+    "description": "Secretion rate of IL-10 by Tregs in tumor compartment"
+  },
+  "k_IL10_sec_MDSC": {
+    "units": "nanomole/cell/day",
+    "description": "Secretion rate of IL-10 by MDSCs in tumor compartment"
+  },
   "k_IL10_deg": {
     "units": "1/day",
     "description": "Degradation rate of IL-10 in tumor compartment "

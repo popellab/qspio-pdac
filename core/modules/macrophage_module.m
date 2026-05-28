@@ -52,6 +52,12 @@ k_IL12_deg.UserData.Source = params.k_IL12_deg.Notes;
 k_IL10_sec = addparameter(model,'k_IL10_sec',params.k_IL10_sec.Value,'ValueUnits',params.k_IL10_sec.Units, 'Notes', 'Secretion rate of IL-10 by macrophage in tumor compartment ');
 k_IL10_sec.UserData.Source = params.k_IL10_sec.Notes;
     k_IL10_sec.UserData.derivedFrom = params.k_IL10_sec.derivedFrom;
+p = addparameter(model,'k_IL10_sec_Treg',params.k_IL10_sec_Treg.Value,'ValueUnits',params.k_IL10_sec_Treg.Units, 'Notes', 'Secretion rate of IL-10 by Tregs in tumor compartment');
+p.UserData.Source = params.k_IL10_sec_Treg.Notes;
+    p.UserData.derivedFrom = params.k_IL10_sec_Treg.derivedFrom;
+p = addparameter(model,'k_IL10_sec_MDSC',params.k_IL10_sec_MDSC.Value,'ValueUnits',params.k_IL10_sec_MDSC.Units, 'Notes', 'Secretion rate of IL-10 by MDSCs in tumor compartment');
+p.UserData.Source = params.k_IL10_sec_MDSC.Notes;
+    p.UserData.derivedFrom = params.k_IL10_sec_MDSC.derivedFrom;
 k_IL10_deg = addparameter(model,'k_IL10_deg',params.k_IL10_deg.Value,'ValueUnits',params.k_IL10_deg.Units, 'Notes', 'Degradation rate of IL-10 in tumor compartment ');
 k_IL10_deg.UserData.Source = params.k_IL10_deg.Notes;
     k_IL10_deg.UserData.derivedFrom = params.k_IL10_deg.derivedFrom;
@@ -161,10 +167,26 @@ reaction = addreaction(model,'null -> V_T.TGFb');
     set(reaction,'ReactionRate','f_active_TGFb*k_TGFb_Msec*V_T.Mac_M2');
     set(reaction,'Notes','Bioactive TGFb secretion by M2 macrophages (scaled by f_active_TGFb).');
 
-% Secretion of IL-10
+% Secretion of IL-10 by M2 macrophages
 reaction = addreaction(model,'null -> V_T.IL10');
     set(reaction,'ReactionRate','k_IL10_sec*V_T.Mac_M2');
     set(reaction,'Notes','Secretion of IL-10 by macrophage in tumor');
+
+% Secretion of IL-10 by Tregs (Pan 2025 Front Immunol DOI:10.3389/fimmu.2025.1582305
+% identifies Tregs as IL-10 producers in PDAC TME; canonical Treg immunosuppression
+% mechanism). Distributing IL-10 across multiple producers decouples [IL-10] from
+% being a direct proxy for [M2] — addresses PDAC_IL10 ↔ m2tam joint-reach failure.
+reaction = addreaction(model,'null -> V_T.IL10');
+    set(reaction,'ReactionRate','k_IL10_sec_Treg*V_T.Treg');
+    set(reaction,'Notes','IL-10 secretion by Tregs (Pan 2025 DOI:10.3389/fimmu.2025.1582305)');
+
+% Secretion of IL-10 by MDSCs (Pan 2025: "MDSCs secrete IL-10 and TGF-β to drive
+% Treg differentiation"). Co-secreted with TGFβ as part of the MDSC suppression
+% program; provides a second cancer-mass-coupled IL-10 source.
+reaction = addreaction(model,'null -> V_T.IL10');
+    set(reaction,'ReactionRate','k_IL10_sec_MDSC*V_T.MDSC');
+    set(reaction,'Notes','IL-10 secretion by MDSCs (Pan 2025 DOI:10.3389/fimmu.2025.1582305)');
+
 % Degradation of IL-10
 reaction = addreaction(model,'V_T.IL10 -> null');
     set(reaction,'ReactionRate','k_IL10_deg*V_T.IL10');

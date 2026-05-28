@@ -1501,6 +1501,21 @@ params.k_IL12_deg.Notes = '(Carreño 2000, PMID: 10707873)';
 params.k_IL10_sec.Value = 3e-12;
 params.k_IL10_sec.Units = 'nanomole/cell/day';
 params.k_IL10_sec.Notes = '(Autenshlyus 2021, PMID: 34059727)';
+% IL-10 secretion by Tregs. Pan 2025 (DOI:10.3389/fimmu.2025.1582305) identifies
+% Tregs as PDAC TME IL-10 producers; canonical Treg immunosuppression mechanism.
+% Seeded at ~half of M2 rate; SBI-calibrated against PDAC_IL10_Herremans2023
+% and downstream M2 polarization observables.
+params.k_IL10_sec_Treg.Value = 1.5e-12;
+params.k_IL10_sec_Treg.Units = 'nanomole/cell/day';
+params.k_IL10_sec_Treg.Notes = 'IL-10 secretion by Tregs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
+params.k_IL10_sec_Treg.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
+% IL-10 secretion by MDSCs. Pan 2025: "MDSCs secrete IL-10 and TGF-β to drive
+% Treg differentiation." Co-secreted with TGFβ as part of the MDSC suppression
+% program. Seeded at ~one-third M2 rate; SBI-calibrated.
+params.k_IL10_sec_MDSC.Value = 1e-12;
+params.k_IL10_sec_MDSC.Units = 'nanomole/cell/day';
+params.k_IL10_sec_MDSC.Notes = 'IL-10 secretion by MDSCs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
+params.k_IL10_sec_MDSC.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
 % Degradation rate of IL10
 params.k_IL10_deg.Value = 4;
 params.k_IL10_deg.Units = '1/day';

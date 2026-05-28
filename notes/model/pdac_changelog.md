@@ -949,4 +949,24 @@ Parallel inspection found V_T.IL6 had the same single-source problem (iCAF-only)
 - `parameters/parameters_PDAC.m`: added `k_IL6_sec_C` (5e-12 nM·L/cell/day, ~25% of iCAF rate per van Duijneveldt "lower than CAFs") and `k_IL6_sec_TAM` (1e-11 nM·L/cell/day, ~50% of iCAF rate as a neutral seed). Both flagged "initial estimate, SBI-calibrated."
 - `parameters/pdac_priors.csv`: added prior rows for both new params, lognormal with sigma=1.0 (wider than iCAF's 0.7 to reflect lower confidence in the initial point estimates).
 
-P1 (IL-10 source diversification) is a separate PR following the same structure once a verified primary citation for PDAC cancer-cell IL-10 is in hand.
+P1 (IL-10 source diversification — Phase 14 below) bundled into the same PR after P2-only validation showed P2 helps NaN rate but doesn't move the load-bearing PDAC_IL10 ↔ m2tam coupling (0.24× pre / 0.20–0.48× post).
+
+## Phase 14: IL-10 Cellular Source Diversification (May 2026)
+
+### Motivation
+P2 validation (Phase 13 + 5k SBI on `feature/cytokine-sources`) confirmed the suspected diagnosis: IL-6 single-source was a coupling problem (P2 fixed it cleanly, NaN dropped 33.9% → 27.7%) but **the load-bearing structural failure is IL-10 single-source from M2 macrophages**. Pairwise PDAC_IL10 ↔ m2tam_gvax_nivo had ratio 0.24× of independent (4× anti-correlated) pre-P2; the IL-6 calibration target was already at ratio 1.00× (independent), so P2 fixed a coupling that wasn't binding.
+
+Per Pan 2025 (DOI:10.3389/fimmu.2025.1582305, "Immunosuppressive tumor microenvironment in pancreatic cancer: mechanisms and therapeutic targets"), IL-10 in PDAC TME is produced by:
+- **M2 macrophages** — already in model (`k_IL10_sec × V_T.Mac_M2`); described as a primary source via CD120a/b-mediated T-cell apoptosis induction
+- **Tregs** — canonical Treg immunosuppression mechanism; multiple PDAC studies confirm Treg IL-10 secretion in TILs
+- **MDSCs** — *"Under IFN-γ stimulation, [MDSCs] secrete IL-10 and TGF-β to drive Treg differentiation"* — co-secreted with TGFβ as part of the MDSC suppression program
+
+PDAC cancer cells as an IL-10 source was considered (search results mentioned PDAC cell-line IL-10 secretion) but deferred until a primary verified citation lands — per [[feedback_no_fabricated_citations]] and [[feedback_dont_drop_target_when_structural_fix_planned]].
+
+### Changes
+- `core/modules/macrophage_module.m`: added two new `null → V_T.IL10` reactions co-located with the existing M2 source — `k_IL10_sec_Treg × V_T.Treg` and `k_IL10_sec_MDSC × V_T.MDSC` — plus the matching `addparameter` calls. V_T.Treg is added in `Treg_module` (line 65 in model script, before macrophage at line 93); V_T.MDSC is added in `MDSC_module` (line 90, also before macrophage), so the references resolve correctly at assembly.
+- `parameters/parameters_PDAC.m`: added `k_IL10_sec_Treg` (1.5e-12 nmol/cell/day, ~half of M2 rate) and `k_IL10_sec_MDSC` (1e-12 nmol/cell/day, ~one-third of M2 rate). Both seeded as initial estimates anchored to Pan 2025 for source identification; SBI-calibrated against PDAC_IL10 + downstream m2tam observables.
+- `parameters/pdac_priors.csv`: added prior rows for both new params, lognormal sigma=1.0.
+
+### Expected effect
+Distributing IL-10 across M2 + Treg + MDSC decouples [IL-10] from being a direct proxy for [M2]. The PDAC_IL10 calibration target should now be satisfiable across a range of M2 densities (depending on Treg and MDSC contribution), relaxing the PDAC_IL10 ↔ m2tam anti-correlation. The validation signal is whether `PDAC_IL10 ↔ m2tam_gvax` and `PDAC_IL10 ↔ m2tam_gvax_nivo` pairwise reach ratios shift from <0.4× toward independence (≥0.7×) post-P1.
