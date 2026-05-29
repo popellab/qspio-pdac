@@ -69,6 +69,8 @@
     "DAMP_50",
     "TGFb_50_APC",
     "k_IL6_sec_iCAF",
+    "k_IL6_sec_C",
+    "k_IL6_sec_TAM",
     "k_Mac_death",
     "k_Treg_act",
     "CCL2_50",
@@ -82,7 +84,11 @@
     "k_IL2_deg",
     "IL2_50_Treg",
     "k_IL10_sec",
-    "IL10_50",
+    "k_IL10_sec_Treg",
+    "k_IL10_sec_MDSC",
+    "IL10_50_M2",
+    "IL10_50_APC",
+    "IL10_50_Treg",
     "k_CD4_pro",
     "k_CD4_death",
     "k_M1_phago",
@@ -217,54 +223,54 @@
     "k_CXCR3_NK_rec",
     "k_CXCR3_Th_rec"
   ],
-  "n_features": 216,
+  "n_features": 222,
   "input_transform": "log",
   "default_threshold": 0.5,
-  "cv_auc": 0.77766592747809,
-  "in_sample_auc": 0.9381264810077654,
-  "baseline_survival": 0.3682,
+  "cv_auc": 0.7770200850702007,
+  "in_sample_auc": 0.9657142410500674,
+  "baseline_survival": 0.3792,
   "threshold_curve": [
     {
       "threshold": 0.0,
       "accept_frac": 1.0,
-      "survival": 0.3682,
-      "yield_per_draw": 0.3682
+      "survival": 0.3792,
+      "yield_per_draw": 0.3792
     },
     {
       "threshold": 0.3,
-      "accept_frac": 0.5602,
-      "survival": 0.632631203141735,
-      "yield_per_draw": 0.3544
+      "accept_frac": 0.5304,
+      "survival": 0.6930618401206636,
+      "yield_per_draw": 0.3676
     },
     {
       "threshold": 0.4,
-      "accept_frac": 0.4278,
-      "survival": 0.7681159420289855,
-      "yield_per_draw": 0.3286
+      "accept_frac": 0.426,
+      "survival": 0.8234741784037559,
+      "yield_per_draw": 0.3508
     },
     {
       "threshold": 0.5,
-      "accept_frac": 0.3098,
-      "survival": 0.8734667527437057,
-      "yield_per_draw": 0.2706
+      "accept_frac": 0.351,
+      "survival": 0.9190883190883191,
+      "yield_per_draw": 0.3226
     },
     {
       "threshold": 0.6,
-      "accept_frac": 0.1824,
-      "survival": 0.9418859649122807,
-      "yield_per_draw": 0.1718
+      "accept_frac": 0.2638,
+      "survival": 0.9651250947687642,
+      "yield_per_draw": 0.2546
     },
     {
       "threshold": 0.7,
-      "accept_frac": 0.06,
-      "survival": 0.9733333333333334,
-      "yield_per_draw": 0.0584
+      "accept_frac": 0.1466,
+      "survival": 0.9931787175989086,
+      "yield_per_draw": 0.1456
     },
     {
       "threshold": 0.8,
-      "accept_frac": 0.0022,
-      "survival": 0.9090909090909091,
-      "yield_per_draw": 0.002
+      "accept_frac": 0.0322,
+      "survival": 1.0,
+      "yield_per_draw": 0.0322
     },
     {
       "threshold": 0.9,
