@@ -1,0 +1,717 @@
+target_id: IL10_50_APC_dcmaturation
+inputs:
+- name: il10_dose_0_25_ng_ml
+  value: 0.25
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Table 2
+  table_excerpt:
+    table_id: Table 2
+    column: hIL-10 (ng/ml)
+    row: dose series
+    value: '0.25'
+    context: Human monocyte-derived DCs were stimulated with LPS in the presence of
+      recombinant human IL-10; table reports responses as percent of the LPS-only
+      control.
+- name: il10_dose_0_75_ng_ml
+  value: 0.75
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Table 2
+  table_excerpt:
+    table_id: Table 2
+    column: hIL-10 (ng/ml)
+    row: dose series
+    value: '0.75'
+    context: Human monocyte-derived DCs were stimulated with LPS in the presence of
+      recombinant human IL-10; table reports responses as percent of the LPS-only
+      control.
+- name: il10_dose_2_2_ng_ml
+  value: 2.2
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Table 2
+  table_excerpt:
+    table_id: Table 2
+    column: hIL-10 (ng/ml)
+    row: dose series
+    value: '2.2'
+    context: Human monocyte-derived DCs were stimulated with LPS in the presence of
+      recombinant human IL-10; table reports responses as percent of the LPS-only
+      control.
+- name: il10_dose_6_7_ng_ml
+  value: 6.7
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Table 2
+  table_excerpt:
+    table_id: Table 2
+    column: hIL-10 (ng/ml)
+    row: dose series
+    value: '6.7'
+    context: Human monocyte-derived DCs were stimulated with LPS in the presence of
+      recombinant human IL-10; table reports responses as percent of the LPS-only
+      control.
+- name: il10_dose_20_ng_ml
+  value: 20.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Table 2
+  table_excerpt:
+    table_id: Table 2
+    column: hIL-10 (ng/ml)
+    row: dose series
+    value: '20'
+    context: Human monocyte-derived DCs were stimulated with LPS in the presence of
+      recombinant human IL-10; table reports responses as percent of the LPS-only
+      control.
+- name: il10_ng_ml_to_pM_monomer
+  value: 53.7634408602
+  units: picomolarity / (nanogram / milliliter)
+  input_type: unit_conversion
+  rationale: Model IL-10 is represented as monomer-equivalent molar concentration.
+    Using human IL-10 monomer molecular mass approximately 18.6 kDa, 1 ng/ml = 1e-6
+    g/L / 18600 g/mol = 5.376e-11 mol/L = 53.76 pM.
+  source_ref: DenHartog2011
+  source_location: Table 2
+  value_snippet: Table 2 reports human IL-10 concentrations in ng/ml; conversion to
+    pM used the monomer-equivalent recombinant human IL-10 mass convention.
+- name: il10_dose_0_25_pM
+  value: 13.4408602151
+  units: picomolarity
+  input_type: derived_arithmetic
+  rationale: Converted human IL-10 dose from ng/ml to monomer-equivalent pM for consistency
+    with the QSP model concentration units.
+  source_ref: DenHartog2011
+  source_location: Table 2
+  source_inputs:
+  - il10_dose_0_25_ng_ml
+  - il10_ng_ml_to_pM_monomer
+  formula: il10_dose_0_25_ng_ml * il10_ng_ml_to_pM_monomer
+- name: il10_dose_0_75_pM
+  value: 40.3225806452
+  units: picomolarity
+  input_type: derived_arithmetic
+  rationale: Converted human IL-10 dose from ng/ml to monomer-equivalent pM for consistency
+    with the QSP model concentration units.
+  source_ref: DenHartog2011
+  source_location: Table 2
+  source_inputs:
+  - il10_dose_0_75_ng_ml
+  - il10_ng_ml_to_pM_monomer
+  formula: il10_dose_0_75_ng_ml * il10_ng_ml_to_pM_monomer
+- name: il10_dose_2_2_pM
+  value: 118.279569892
+  units: picomolarity
+  input_type: derived_arithmetic
+  rationale: Converted human IL-10 dose from ng/ml to monomer-equivalent pM for consistency
+    with the QSP model concentration units.
+  source_ref: DenHartog2011
+  source_location: Table 2
+  source_inputs:
+  - il10_dose_2_2_ng_ml
+  - il10_ng_ml_to_pM_monomer
+  formula: il10_dose_2_2_ng_ml * il10_ng_ml_to_pM_monomer
+- name: il10_dose_6_7_pM
+  value: 360.215053763
+  units: picomolarity
+  input_type: derived_arithmetic
+  rationale: Converted human IL-10 dose from ng/ml to monomer-equivalent pM for consistency
+    with the QSP model concentration units.
+  source_ref: DenHartog2011
+  source_location: Table 2
+  source_inputs:
+  - il10_dose_6_7_ng_ml
+  - il10_ng_ml_to_pM_monomer
+  formula: il10_dose_6_7_ng_ml * il10_ng_ml_to_pM_monomer
+- name: il10_dose_20_pM
+  value: 1075.268817204
+  units: picomolarity
+  input_type: derived_arithmetic
+  rationale: Converted human IL-10 dose from ng/ml to monomer-equivalent pM for consistency
+    with the QSP model concentration units.
+  source_ref: DenHartog2011
+  source_location: Table 2
+  source_inputs:
+  - il10_dose_20_ng_ml
+  - il10_ng_ml_to_pM_monomer
+  formula: il10_dose_20_ng_ml * il10_ng_ml_to_pM_monomer
+# CD83 human-IL-10 dose-response (filled-circle series), digitized from Figure 4A
+# via WebPlotDigitizer. Figure 4A is the panel that Table 2 tabulates ("Average
+# percentage (3 donors, Figure 4)"); the figure is used as the primary source
+# because the dense multi-column Table 2 text-extracts unreliably and the original
+# tabulated CD83 values (96/89/79/63/49) match neither the figure nor the real
+# human-CD83 column. Means are % of the LPS-only (IL-10=0) control; error bars are
+# SEM over n=3 donors (Fig. 4 caption: "error bars indicate standard error").
+- name: cd83_pct_0_25
+  value: 105.15
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '105.15'
+    description: Human IL-10 (filled-circle) CD83 expression at 0.25 ng/ml IL-10, %
+      of LPS-only control, digitized from Figure 4A.
+    context: Dose-dependent inhibition of LPS-induced CD83 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd83_pct_0_75
+  value: 96.29
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '96.29'
+    description: Human IL-10 (filled-circle) CD83 expression at 0.75 ng/ml IL-10, %
+      of LPS-only control, digitized from Figure 4A.
+    context: Dose-dependent inhibition of LPS-induced CD83 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd83_pct_2_2
+  value: 68.66
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '68.66'
+    description: Human IL-10 (filled-circle) CD83 expression at 2.2 ng/ml IL-10, %
+      of LPS-only control, digitized from Figure 4A.
+    context: Dose-dependent inhibition of LPS-induced CD83 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd83_pct_6_7
+  value: 57.32
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '57.32'
+    description: Human IL-10 (filled-circle) CD83 expression at 6.7 ng/ml IL-10, %
+      of LPS-only control, digitized from Figure 4A.
+    context: Dose-dependent inhibition of LPS-induced CD83 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd83_pct_20
+  value: 24.74
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '24.74'
+    description: Human IL-10 (filled-circle) CD83 expression at 20 ng/ml IL-10, %
+      of LPS-only control, digitized from Figure 4A.
+    context: Dose-dependent inhibition of LPS-induced CD83 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+# Per-point SEM half-widths (mean_plus_error - mean), digitized from the Figure 4A
+# human-series error bars. Used directly as the observation uncertainty (SEM on the
+# donor-mean), NOT shrunk by sqrt(n); the descending limb (2.2, 20 ng/ml) is very
+# poorly determined, which correctly widens the EC50 posterior.
+- name: cd83_sem_0_25
+  value: 2.68
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '2.68'
+    description: SEM half-width of the human-IL-10 CD83 point at 0.25 ng/ml (upper
+      error-bar tip minus mean), digitized from Figure 4A.
+    context: Error bars on the human IL-10 CD83 curve indicate SEM over 3 donors.
+- name: cd83_sem_0_75
+  value: 7.63
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '7.63'
+    description: SEM half-width of the human-IL-10 CD83 point at 0.75 ng/ml (upper
+      error-bar tip minus mean), digitized from Figure 4A.
+    context: Error bars on the human IL-10 CD83 curve indicate SEM over 3 donors.
+- name: cd83_sem_2_2
+  value: 34.64
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '34.64'
+    description: SEM half-width of the human-IL-10 CD83 point at 2.2 ng/ml (upper
+      error-bar tip minus mean), digitized from Figure 4A.
+    context: Error bars on the human IL-10 CD83 curve indicate SEM over 3 donors;
+      the 2.2 ng/ml point is the least certain on the descending limb.
+- name: cd83_sem_6_7
+  value: 12.99
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '12.99'
+    description: SEM half-width of the human-IL-10 CD83 point at 6.7 ng/ml (upper
+      error-bar tip minus mean), digitized from Figure 4A.
+    context: Error bars on the human IL-10 CD83 curve indicate SEM over 3 donors.
+- name: cd83_sem_20
+  value: 15.26
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '15.26'
+    description: SEM half-width of the human-IL-10 CD83 point at 20 ng/ml (upper
+      error-bar tip minus mean), digitized from Figure 4A.
+    context: Error bars on the human IL-10 CD83 curve indicate SEM over 3 donors.
+# CD86 human-IL-10 dose-response (filled-circle series), digitized from Figure 4A
+# (right panel) via WebPlotDigitizer. Same provenance rationale as CD83: figure
+# over Table 2 because the multi-column table text-extracts unreliably and the
+# original tabulated values match neither the figure nor the verified column.
+# Means are % of the LPS-only (IL-10=0) control; error bars are SEM over n=3 donors.
+- name: cd86_pct_0_25
+  value: 103.09
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '103.09'
+    description: Human IL-10 (filled-circle) CD86 expression at 0.25 ng/ml IL-10, %
+      of LPS-only control, digitized from the Figure 4A CD86 panel.
+    context: Dose-dependent inhibition of LPS-induced CD86 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd86_pct_0_75
+  value: 97.32
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '97.32'
+    description: Human IL-10 (filled-circle) CD86 expression at 0.75 ng/ml IL-10, %
+      of LPS-only control, digitized from the Figure 4A CD86 panel.
+    context: Dose-dependent inhibition of LPS-induced CD86 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd86_pct_2_2
+  value: 86.19
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '86.19'
+    description: Human IL-10 (filled-circle) CD86 expression at 2.2 ng/ml IL-10, %
+      of LPS-only control, digitized from the Figure 4A CD86 panel.
+    context: Dose-dependent inhibition of LPS-induced CD86 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd86_pct_6_7
+  value: 54.64
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '54.64'
+    description: Human IL-10 (filled-circle) CD86 expression at 6.7 ng/ml IL-10, %
+      of LPS-only control, digitized from the Figure 4A CD86 panel.
+    context: Dose-dependent inhibition of LPS-induced CD86 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+- name: cd86_pct_20
+  value: 30.72
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '30.72'
+    description: Human IL-10 (filled-circle) CD86 expression at 20 ng/ml IL-10, %
+      of LPS-only control, digitized from the Figure 4A CD86 panel.
+    context: Dose-dependent inhibition of LPS-induced CD86 expression on human moDCs
+      by human IL-10; 3 donors, error bars = SEM.
+# Per-point SEM half-widths (mean_plus_error - mean) from the Figure 4A CD86 human
+# error bars. Used directly as observation uncertainty (SEM on the donor-mean),
+# not shrunk by sqrt(n).
+- name: cd86_sem_0_25
+  value: 18.14
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '18.14'
+    description: SEM half-width of the human-IL-10 CD86 point at 0.25 ng/ml (upper
+      error-bar tip minus mean), digitized from the Figure 4A CD86 panel.
+    context: Error bars on the human IL-10 CD86 curve indicate SEM over 3 donors.
+- name: cd86_sem_0_75
+  value: 6.39
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '6.39'
+    description: SEM half-width of the human-IL-10 CD86 point at 0.75 ng/ml (upper
+      error-bar tip minus mean), digitized from the Figure 4A CD86 panel.
+    context: Error bars on the human IL-10 CD86 curve indicate SEM over 3 donors.
+- name: cd86_sem_2_2
+  value: 14.43
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '14.43'
+    description: SEM half-width of the human-IL-10 CD86 point at 2.2 ng/ml (upper
+      error-bar tip minus mean), digitized from the Figure 4A CD86 panel.
+    context: Error bars on the human IL-10 CD86 curve indicate SEM over 3 donors.
+- name: cd86_sem_6_7
+  value: 13.81
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '13.81'
+    description: SEM half-width of the human-IL-10 CD86 point at 6.7 ng/ml (upper
+      error-bar tip minus mean), digitized from the Figure 4A CD86 panel.
+    context: Error bars on the human IL-10 CD86 curve indicate SEM over 3 donors.
+- name: cd86_sem_20
+  value: 15.46
+  units: percent
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4A
+  figure_excerpt:
+    figure_id: Figure 4A
+    value: '15.46'
+    description: SEM half-width of the human-IL-10 CD86 point at 20 ng/ml (upper
+      error-bar tip minus mean), digitized from the Figure 4A CD86 panel.
+    context: Error bars on the human IL-10 CD86 curve indicate SEM over 3 donors.
+- name: n_donors
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: DenHartog2011
+  source_location: Figure 4 legend
+  value_snippet: Data shown are from 3 different donors tested, error bars indicate
+    standard error.
+calibration:
+  parameters:
+  - name: IL10_50_APC
+    units: picomolarity
+    nuisance: false
+  forward_model:
+    data_rationale: DenHartog2011 Figure 4A is a direct dose-response experiment in
+      which human monocyte-derived dendritic cells were stimulated with LPS while
+      exposed to graded recombinant human IL-10. The readout is percent remaining
+      LPS-induced maturation marker expression (% of the IL-10=0 LPS-only control).
+      Means and per-point SEM (n=3 donors) for the human-IL-10 CD83 and CD86 series
+      were digitized from Figure 4A; the figure is used as the source of record over
+      the companion Table 2 because the dense multi-column table text-extracts
+      unreliably and its tabulated CD83/CD86 values matched neither the figure nor
+      the verified human columns. The QSP parameter IL10_50_APC is the half-maximal
+      IL-10 concentration for suppression of DC maturation, so an inhibitory Hill
+      curve with n=1 maps directly from IL-10 concentration to percent remaining
+      maturation signal.
+    submodel_rationale: The full PDAC QSP model uses IL10_50_APC as the EC50 in an
+      inhibitory IL-10 gate on cDC1/cDC2 maturation. The direct_fit Hill form y =
+      100/(1 + IL10/IL10_50_APC) is exactly the inhibitory gate transformed to a percent-remaining
+      maturation marker. Only CD83 and CD86 are used because they are surface maturation
+      markers that match the QSP maturation gate; IL-12p70 is excluded from calibration
+      (retained only as a qualitative sensitivity check) because it is a more IL-10-sensitive
+      downstream cytokine output (~order-of-magnitude lower pointwise EC50) and would
+      otherwise bias IL10_50_APC toward a cytokine-output potency rather than the
+      surface-maturation gate.
+    type: direct_fit
+    curve: hill
+    ec50: IL10_50_APC
+    n_hill: '1.0'
+    baseline: '0.0'
+    maximum: '100.0'
+    intercept: '0.0'
+  error_model:
+  - name: cd83_at_0_25_ng_ml
+    units: percent
+    uses_inputs:
+    - cd83_pct_0_25
+    - cd83_sem_0_25
+    - n_donors
+    - il10_dose_0_25_pM
+    x_input: il10_dose_0_25_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd83_pct_0_25']\n    cv = inputs['cd83_sem_0_25']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd83_at_0_75_ng_ml
+    units: percent
+    uses_inputs:
+    - cd83_pct_0_75
+    - cd83_sem_0_75
+    - n_donors
+    - il10_dose_0_75_pM
+    x_input: il10_dose_0_75_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd83_pct_0_75']\n    cv = inputs['cd83_sem_0_75']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd83_at_2_2_ng_ml
+    units: percent
+    uses_inputs:
+    - cd83_pct_2_2
+    - cd83_sem_2_2
+    - n_donors
+    - il10_dose_2_2_pM
+    x_input: il10_dose_2_2_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd83_pct_2_2']\n    cv = inputs['cd83_sem_2_2']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd83_at_6_7_ng_ml
+    units: percent
+    uses_inputs:
+    - cd83_pct_6_7
+    - cd83_sem_6_7
+    - n_donors
+    - il10_dose_6_7_pM
+    x_input: il10_dose_6_7_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd83_pct_6_7']\n    cv = inputs['cd83_sem_6_7']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd83_at_20_ng_ml
+    units: percent
+    uses_inputs:
+    - cd83_pct_20
+    - cd83_sem_20
+    - n_donors
+    - il10_dose_20_pM
+    x_input: il10_dose_20_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd83_pct_20']\n    cv = inputs['cd83_sem_20']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd86_at_0_25_ng_ml
+    units: percent
+    uses_inputs:
+    - cd86_pct_0_25
+    - cd86_sem_0_25
+    - n_donors
+    - il10_dose_0_25_pM
+    x_input: il10_dose_0_25_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_pct_0_25']\n    cv = inputs['cd86_sem_0_25']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd86_at_0_75_ng_ml
+    units: percent
+    uses_inputs:
+    - cd86_pct_0_75
+    - cd86_sem_0_75
+    - n_donors
+    - il10_dose_0_75_pM
+    x_input: il10_dose_0_75_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_pct_0_75']\n    cv = inputs['cd86_sem_0_75']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd86_at_2_2_ng_ml
+    units: percent
+    uses_inputs:
+    - cd86_pct_2_2
+    - cd86_sem_2_2
+    - n_donors
+    - il10_dose_2_2_pM
+    x_input: il10_dose_2_2_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_pct_2_2']\n    cv = inputs['cd86_sem_2_2']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd86_at_6_7_ng_ml
+    units: percent
+    uses_inputs:
+    - cd86_pct_6_7
+    - cd86_sem_6_7
+    - n_donors
+    - il10_dose_6_7_pM
+    x_input: il10_dose_6_7_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_pct_6_7']\n    cv = inputs['cd86_sem_6_7']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: cd86_at_20_ng_ml
+    units: percent
+    uses_inputs:
+    - cd86_pct_20
+    - cd86_sem_20
+    - n_donors
+    - il10_dose_20_pM
+    x_input: il10_dose_20_pM
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_pct_20']\n    cv = inputs['cd86_sem_20']\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: The dose-response identifies IL10_50_APC as an EFFECTIVE
+    maturation-gate EC50 under fixed n=1 and fixed 0-to-100 percent scaling. Only the
+    surface maturation markers CD83 and CD86 are used as calibration observables;
+    together they constrain a marker-based maturation EC50 in the hundreds-of-pM
+    monomer-equivalent range. IL-12p70 was DELIBERATELY EXCLUDED as a calibration
+    observable because its pointwise EC50 (~0.16-0.24 ng/ml, ~9-13 pM monomer) is roughly an
+    order of magnitude more potent than the CD83/CD86 surface-marker EC50, so weighting
+    it equally would calibrate a downstream cytokine-output sensitivity rather than the
+    surface-maturation gate that IL10_50_APC represents in the QSP model. Uncertainty
+    is per-point and strongly heteroscedastic — each dose carries its own SEM (n=3
+    donors) digitized from the Figure 4A error bars and used directly as the observation
+    sigma (NOT shrunk by sqrt(n), since it is already the SEM on the donor-mean). The
+    descending limb that sets the EC50 is the least certain (relative SEM ~0.50 at 2.2
+    ng/ml and ~0.62 at 20 ng/ml for CD83), so the EC50 posterior is intentionally wide;
+    the well-determined plateau points (~2-8% SEM) carry little EC50 information. A
+    lognormal observation model preserves positivity at the noisy high-dose points
+    where a Gaussian would place mass below zero. Correlated errors across doses (same
+    3 donors at every dose) and across the two correlated markers, plus translation from
+    in-vitro moDCs to tumor cDC1/cDC2 maturation, are carried by translation_sigma during
+    joint calibration rather than modeled here. The fixed n=1 / no
+    residual-plateau form means marker-specific slope and any IL-10-resistant residual
+    maturation are not separately identified; they are absorbed into the effective EC50
+    and its translation uncertainty rather than into QSP nuisance parameters. CD83/CD86
+    pointwise EC50 estimates rise modestly with dose, consistent with this effective-gate
+    interpretation, so the fitted value should be read as a gate parameter with broad
+    uncertainty rather than a precise receptor-level EC50.
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: monocyte-derived dendritic cells
+    phenotype: LPS-matured human moDCs
+    isolation_method: monocytes differentiated into dendritic cells
+    source: human blood donors
+  culture_conditions:
+    culture_type: 2d_monolayer
+    supplements: LPS maturation stimulus plus graded recombinant human IL-10
+    duration: DC maturation assay with IL-10 present during LPS stimulation
+    notes: Responses are expressed as percentage of LPS-only control for CD83, CD86,
+      and IL-12p70.
+  indication: PDAC
+study_interpretation: DenHartog2011 provides a human moDC dose-response for IL-10-mediated
+  suppression of LPS-induced DC maturation. Surface markers CD83 and CD86 are the
+  closest measured observables to the QSP cDC maturation process, so they are used
+  as the sole calibration endpoints for IL10_50_APC. IL-12p70 is reported in the same
+  experiment but is EXCLUDED from calibration — as a downstream cytokine output it is roughly
+  an order of magnitude more IL-10-sensitive (pointwise EC50 ~9-13 pM monomer) than the
+  CD83/CD86 surface markers, so including it would calibrate cytokine-output potency
+  rather than the surface-maturation gate. It is retained only as a qualitative
+  sensitivity check.
+key_assumptions:
+- The QSP IL-10 species is interpreted as MONOMER-equivalent molar concentration (18.6
+  kDa), so 1 ng/ml recombinant human IL-10 = 53.8 pM. This is the same convention used
+  by the sibling target IL10_50_M2 (Seldon1998, 0.0538 pM per pg/ml), which constrains
+  the identical shared model IL-10 species; the two EC50 anchors MUST use the same
+  molarity convention. Active IL-10 is a homodimer, so if the model species were ever
+  redefined as dimer-molecule concentration these pM values would need to be halved.
+- IL10_50_APC is treated as an EFFECTIVE maturation-gate EC50 under the fixed QSP n=1,
+  no-residual Hill form, not a receptor-level binding EC50; marker-specific slope and any
+  IL-10-resistant residual maturation are absorbed into the fitted value and its
+  translation uncertainty.
+- Percent remaining CD83 or CD86 expression is proportional to the IL-10-gated fraction
+  of DC maturation in the QSP model.
+- The QSP inhibitory gate uses an n=1 Hill form, so the dose-response fit fixes the
+  Hill coefficient at 1 rather than estimating a marker-specific slope.
+- The no-IL-10 LPS condition corresponds to 100 percent remaining maturation signal
+  and is used for normalization, not as an additional informative dose point for the
+  EC50.
+- Human monocyte-derived DCs are an acceptable in-vitro proxy for cDC1/cDC2 maturation
+  sensitivity to IL-10 in the PDAC tumor microenvironment.
+key_study_limitations:
+- The assay is not PDAC-specific and lacks tumor-stroma context, hypoxia, and chronic
+  cytokine exposure present in PDAC.
+- moDCs are not identical to tumor cDC1 or cDC2 subsets represented in the QSP model.
+- Numeric SD/SEM are not tabulated; per-point SEM (n=3 donors) was digitized from the
+  Figure 4A error bars via WebPlotDigitizer, which carries the usual digitization
+  uncertainty (axis calibration, marker/error-bar overlap of the human and bovine
+  series). Errors are correlated across doses (same 3 donors) and across the CD83/CD86
+  markers; this is not modeled in the per-point likelihood and is instead absorbed by
+  translation_sigma at joint calibration.
+- IL-12p70 inhibition is much more sensitive to IL-10 than CD83/CD86 marker inhibition,
+  indicating endpoint-specific potency not captured by a single QSP EC50.
+- Molar conversion depends on monomer versus active dimer convention; the target uses
+  monomer-equivalent pM to match the stated model concentration units.
+primary_data_source:
+  doi: 10.1371/journal.pone.0018188
+  title: Modulation of Human Immune Responses by Bovine Interleukin-10
+  year: 2011
+  source_tag: DenHartog2011
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The experiment uses human monocyte-derived dendritic
+      cells rather than PDAC tissue, but IL-10 suppression of dendritic-cell maturation
+      is a conserved immunoregulatory mechanism and directly matches the IL10_50_APC
+      biology. Translation uncertainty remains because PDAC tumor cDC1/cDC2 subsets
+      and desmoplastic TME cues may shift apparent potency.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Graded EXOGENOUS recombinant human IL-10 was titrated into
+      LPS-matured moDC cultures, so the resulting suppression curve reflects a controlled
+      pharmacological IL-10-receptor dose-response. The half-maximal IL-10 concentration
+      for CD83/CD86 suppression maps directly to the effective IL10_50_APC maturation
+      gate; this is an applied-cytokine perturbation assay, not an unperturbed baseline.
+    tme_compatibility: moderate
+    tme_compatibility_notes: Human moDCs in vitro capture IL-10 receptor signaling
+      and maturation marker suppression but lack PDAC-associated hypoxia, matrix exclusion,
+      macrophage-derived paracrine gradients, and chronic TGFbeta/IL-10 co-exposure.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_primary
+tags:
+- IL10
+- dendritic_cell_maturation
+- moDC
+- dose_response
+- PDAC
+- APC
+extraction_model: gpt-4.1
+extraction_reasoning_effort: high

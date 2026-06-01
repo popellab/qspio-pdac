@@ -1,0 +1,194 @@
+target_id: CCL2_50_paavola1998
+inputs:
+- name: ec50_mean_nM
+  value: 0.36
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Paavola1998
+  source_location: Table I, WT MCP-1 ([1-76]) row, "Stimulation of chemotaxis" EC50 column
+    (units nM); mean across 16 replicate experiments
+  value_snippet: 0.360 6 0.315 (16)
+- name: ec50_sd_nM
+  value: 0.315
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Paavola1998
+  source_location: Table I, WT MCP-1 chemotaxis EC50 column; standard deviation across
+    the 16 replicate experiments (Table I footnote defines the error as the SD)
+  value_snippet: 0.360 6 0.315 (16)
+- name: n_experiments
+  value: 16.0
+  units: dimensionless
+  input_type: reference_value
+  rationale: Number of replicate chemotaxis experiments underlying the WT MCP-1 mean
+    EC50 and its SD in Table I (the parenthetical "(16)"). The Table I footnote states
+    the error statistic is the standard deviation for the number of replicate
+    experiments shown in parentheses.
+  source_ref: Paavola1998
+  source_location: Table I footnote and WT MCP-1 chemotaxis EC50 cell "(16)"
+calibration:
+  parameters:
+  - name: CCL2_50
+    units: nanomolarity
+    nuisance: false
+  forward_model:
+    data_rationale: Paavola1998 measured wild-type human MCP-1/CCL2 stimulation of
+      THP-1 (CCR2B+) monocytic-cell chemotaxis and reports a half-maximal effective
+      concentration EC50 = 0.360 +/- 0.315 nM (mean +/- SD, n = 16 replicate
+      experiments) in Table I. The EC50 is the CCL2 concentration giving half-maximal
+      CCR2-mediated monocyte chemotaxis, i.e. the half-maximal point of the CCL2 ->
+      monocyte recruitment transfer function.
+    submodel_rationale: In the PDAC QSP model CCL2_50 is the half-maximal CCL2
+      concentration in the single n=1 Hill that gates CCR2-mediated recruitment of
+      monocytes/macrophages and MDSCs into the tumor (macrophage recruitment =
+      k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50)); MDSC recruitment analogous in
+      MDSC_module.m). The model collapses CCR2 binding and chemotactic response into a
+      single Hill on the recruitment rate, so the matching experimental quantity is the
+      functional chemotaxis EC50 (not a proximal binding Kd). We equate the measured WT
+      MCP-1 chemotaxis EC50 (already in nM) directly to CCL2_50 by an identity algebraic
+      model.
+    type: algebraic
+    formula: EC50_CCL2_nM = CCL2_50
+    code: "def compute(params, inputs):\n    # CCL2_50 is the half-maximal CCL2\
+      \ concentration (nM) in the single n=1 Hill\n    # V_T.CCL2/(V_T.CCL2 + CCL2_50)\
+      \ that gates CCR2-mediated monocyte/MDSC\n    # recruitment in the QSP model. We\
+      \ equate it to the measured WT MCP-1\n    # monocyte-chemotaxis EC50 (Table I, in\
+      \ nM).\n    return params['CCL2_50']\n"
+  error_model:
+  - name: CCL2_EC50_chemotaxis
+    units: nanomolarity
+    uses_inputs:
+    - ec50_mean_nM
+    - ec50_sd_nM
+    sample_size_input: n_experiments
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # WT MCP-1 chemotaxis EC50 mean and its SD across 16\
+      \ replicate experiments\n    # (Table I). The SD is the inter-experiment spread\
+      \ (biological + assay\n    # variability of the EC50 estimate), so it is used\
+      \ directly as the lognormal\n    # spread without sqrt(n) shrinkage; cross-context\
+      \ (THP-1 line -> PDAC tumor\n    # myeloid recruitment) translation uncertainty\
+      \ is added separately by the\n    # target translation sigma.\n    mean =\
+      \ inputs['ec50_mean_nM']\n    sd = inputs['ec50_sd_nM']\n    cv = sd / mean\n   \
+      \ sigma_ln = np.sqrt(np.log(1.0 + cv ** 2))\n    mu_ln = np.log(mean) - sigma_ln\
+      \ ** 2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  identifiability_notes: A single replicated chemotaxis EC50 (WT MCP-1, mean 0.360 nM,
+    SD 0.315 nM across 16 experiments) is equated to CCL2_50 by an identity algebraic
+    model; no unit conversion is required because the table reports the EC50 in nM. The
+    inter-experiment SD is large (CV ~0.88), reflecting genuine biological/assay
+    variability of the chemotaxis EC50, so the within-source likelihood is appropriately
+    wide. No other QSP parameters appear, so there are no internal correlations; the
+    resulting EC50 (~0.36 nM) sits close to the current prior median (0.23 nM) and well
+    within an order of magnitude of the independent monocyte-chemotaxis estimates
+    (Zhang1995 ~0.4 nM; Sayyed2011 ~2.2 nM in primary CD14+ monocytes). The dominant
+    residual uncertainty is the translation from the THP-1 monocytic line to PDAC
+    tumor-infiltrating monocytes/MDSCs, carried by the target translation sigma.
+experimental_context:
+  species: human
+  system: in_vitro_cell_line
+  cell_types:
+  - name: THP-1 cells
+    phenotype: human THP-1 monocytic cell line expressing CCR2B (MCP-1 receptor)
+    isolation_method: Established human monocytic leukemia cell line
+    source: Immortalized human monocytic cell line
+  culture_conditions:
+    substrate: transwell / microchemotaxis chamber
+    serum_concentration: 0.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic (5% CO2 in air)
+    culture_type: suspension
+    medium: chemotaxis assay buffer
+    supplements: serial dilutions of recombinant human WT MCP-1/CCL2; migration measured
+      over 1 h
+    duration: 1 h chemotaxis assay
+    notes: WT MCP-1 chemotaxis EC50 = 0.360 +/- 0.315 nM (mean +/- SD, n=16); chemotaxis
+      profiles can be bell-shaped at high concentrations, but the reported EC50 is the
+      ascending half-maximal point.
+  indication: human monocytic cell line (mechanistic proxy for CCR2-driven monocyte/MDSC
+    recruitment into PDAC)
+study_interpretation: Paavola1998 establishes that recombinant wild-type human MCP-1/CCL2
+  drives CCR2B-mediated chemotaxis of human THP-1 monocytic cells with a reproducible
+  half-maximal effective concentration of 0.360 +/- 0.315 nM (Table I, n=16). In the
+  PDAC QSP model this EC50 anchors CCL2_50, the half-maximal CCL2 concentration in the
+  Hill that gates CCR2-mediated recruitment of monocytes/macrophages and MDSCs into the
+  tumor. Because the model maps CCL2 directly onto a recruitment rate without an explicit
+  receptor-occupancy intermediate, the functional chemotaxis EC50 (not the binding Kd,
+  ~0.035 nM in the same table) is the model-matching quantity.
+key_assumptions:
+- The CCL2 concentration giving half-maximal CCR2-mediated monocyte chemotaxis (EC50) is
+  the matching anchor for the single n=1 Hill CCL2_50, because the model maps CCL2 onto
+  monocyte/MDSC recruitment without an explicit receptor-binding intermediate.
+- The reported value is already a molar EC50 (nM) for wild-type MCP-1/CCL2, so it is
+  equated to CCL2_50 with no unit conversion.
+- The "0.360 +/- 0.315 (16)" error is the standard deviation across 16 replicate
+  experiments (per the Table I footnote) and approximates the inter-experiment spread of
+  the EC50; it is used directly (lognormal) without sqrt(n) shrinkage.
+- THP-1 (CCR2B+) chemotactic sensitivity to CCL2 is comparable to that of PDAC
+  tumor-infiltrating monocytes/MDSCs; cross-context differences are absorbed by the
+  target translation sigma.
+key_study_limitations:
+- The responder is an immortalized human monocytic line (THP-1), not primary human
+  monocytes or PDAC tumor-infiltrating MDSCs, so absolute CCL2 sensitivity may differ
+  (a primary-monocyte estimate, Sayyed2011, is ~6-fold higher at ~2.2 nM).
+- The endpoint is in vitro transwell chemotaxis, whereas the model gate scales in vivo
+  recruitment of both macrophages and MDSCs, which are assumed to share the same CCL2
+  EC50.
+- Chemotaxis dose-responses are bell-shaped at high CCL2; only the ascending half-maximal
+  EC50 is used, consistent with the model's monotone saturating Hill.
+- The assay lacks the desmoplastic stroma, hypoxia, and suppressive milieu of PDAC, so
+  the EC50 transfers with translation uncertainty rather than as a hard constraint.
+primary_data_source:
+  doi: 10.1074/jbc.273.50.33157
+  title: Monomeric monocyte chemoattractant protein-1 (MCP-1) binds and activates the
+    MCP-1 receptor CCR2B
+  authors:
+  - Paavola CD
+  - Hemmerich S
+  - Grunberger D
+  - Polsky I
+  - Bloom A
+  - Freedman R
+  - Mulkins M
+  - Bhakta S
+  - McCarley D
+  - Wiesent L
+  - Wong B
+  - Jarnagin K
+  - Handel TM
+  year: 1998
+  source_tag: Paavola1998
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The QSP parameter CCL2_50 gates CCL2/CCR2-mediated
+      recruitment of monocytes/macrophages and MDSCs into PDAC, whereas Paavola1998
+      measures the CCL2 EC50 for CCR2B-mediated chemotaxis of the human THP-1 monocytic
+      line in vitro. The CCL2/CCR2 chemotaxis axis is the exact mechanism the model gate
+      represents, so the chemotaxis EC50 is a mechanistically apt proxy, treated as a
+      soft anchor with cross-context (line -> PDAC myeloid) translation uncertainty.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Graded recombinant human WT MCP-1/CCL2 applied to CCR2B+
+      THP-1 cells gives a pharmacological chemotaxis dose-response, from which the
+      half-maximal CCL2 concentration (EC50) is read directly and mapped to CCL2_50.
+    tme_compatibility: low
+    tme_compatibility_notes: THP-1 cells in a transwell chemotaxis assay lack the
+      desmoplastic stroma, hypoxia, and suppressive milieu of PDAC, and an immortalized
+      line may differ in CCR2 sensitivity from tumor-infiltrating monocytes/MDSCs, so the
+      EC50 transfers with substantial translation uncertainty.
+    measurement_directness: single_inversion
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_cell_line
+tags:
+- CCL2
+- MCP-1
+- CCR2
+- chemotaxis
+- EC50
+- monocyte
+- MDSC
+- human
+- PDAC_proxy
+extraction_model: manual
+extraction_reasoning_effort: high

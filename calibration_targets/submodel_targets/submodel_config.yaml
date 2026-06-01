@@ -91,14 +91,22 @@ groups:
           mu: 0.3
           sigma: 0.3
 
-      # TGFb_50_NK removed 2026-04-21 — NK_module is not wired into the active
-      # PDAC model. Source YAML moved to excluded/TGFb_50_NK_PDAC_deriv001.yaml.
+      # TGFb_50_NK is NOT pooled here: NK_module was reactivated 2026-05-13
+      # (commit 8ef0aae), and TGFb_50_NK_PDAC_deriv001.yaml was restored from
+      # excluded/ 2026-05-31. It now has its own direct submodel target, so it
+      # is anchored standalone rather than partial-pooled with the T-cell/APC
+      # EC50s (cell-type-specific TGFbRII potency — same rationale as IL6_50_iCAF).
 
   - group_id: IL6_EC50s
     description: >-
-      IL-6 half-maximal concentrations across cell types. All signal through
-      IL-6R/gp130 (classical or trans-signaling). MDSCs, M2 macrophages,
-      and iCAFs differ in IL-6R surface expression and downstream coupling.
+      Myeloid IL-6 half-maximal concentrations. MDSCs and M2 macrophages are
+      both myeloid cells signaling through IL-6R/gp130 with comparable IL-6R
+      surface expression, so their EC50s are partially pooled. IL6_50_iCAF
+      (fibroblast) was removed from this group: the Donahue2024 rIL-6->pSTAT3
+      dose-response in pancreatic fibroblasts places the iCAF EC50 ~27x above
+      the myeloid members (~0.39 vs ~0.014 nM), consistent with the
+      IL-6Ralpha:gp130 ratio setting a cell-type-specific cellular EC50
+      (Reeh 2019). Pooling it here forced a poor fit; it now stands alone.
 
     between_member_sd:
       distribution: half_normal
@@ -109,9 +117,6 @@ groups:
         units: nanomolarity
 
       - name: IL6_50_M2
-        units: nanomolarity
-
-      - name: IL6_50_iCAF
         units: nanomolarity
 
   - group_id: naive_T_death_rates

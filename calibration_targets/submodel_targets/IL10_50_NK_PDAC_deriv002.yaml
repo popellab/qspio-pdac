@@ -1,0 +1,503 @@
+target_id: IL10_50_NK_carson1995
+inputs:
+- name: IL10_dose_0005_ngml
+  value: 0.005
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B x-axis, IL-10-alone dose-response
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '0.005'
+    description: Lowest nonzero IL-10 dose labeled on the x-axis of the IL-10-alone
+      cytotoxicity dose-response
+    context: Sorted CD56dim human NK cells, 18 h IL-10 pre-incubation, COLO205 targets,
+      E:T 10:1; doses Zero/0.005/0.05/0.5/5/50 ng/mL
+- name: IL10_dose_005_ngml
+  value: 0.05
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B x-axis, IL-10-alone dose-response
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '0.05'
+    description: Second nonzero IL-10 dose on the x-axis
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: IL10_dose_05_ngml
+  value: 0.5
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B x-axis, IL-10-alone dose-response
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '0.5'
+    description: Third nonzero IL-10 dose on the x-axis
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: IL10_dose_5_ngml
+  value: 5.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B x-axis, IL-10-alone dose-response
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '5'
+    description: Fourth nonzero IL-10 dose on the x-axis
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: IL10_dose_50_ngml
+  value: 50.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B legend; 50 ng/mL IL-10
+  value_snippet: incubated in medium alone or medium plus 50 ng/mL IL-10
+- name: IL10_MW_kDa
+  value: 18.6
+  units: kilodalton
+  input_type: reference_value
+  rationale: Molecular weight of the mature human IL-10 monomer (sequence-derived
+    physical constant, UniProt P22301), used to convert the Carson1995 recombinant
+    human IL-10 doses (ng/mL) to monomer-equivalent nM so the fitted EC50 matches
+    the QSP IL10_50_NK units (nanomolarity). Same convention as IL10_50_NK deriv001
+    (Wang2021) and the IL10_50_M2/APC/Treg siblings.
+  source_ref: Carson1995
+  source_location: Recombinant human IL-10 used in the Figure 6B dose-response
+- name: IL10_dose_0005_nM
+  value: 0.000269
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_0005_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_0005_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Carson1995
+  source_location: Figure 6B doses
+- name: IL10_dose_005_nM
+  value: 0.002688
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_005_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_005_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Carson1995
+  source_location: Figure 6B doses
+- name: IL10_dose_05_nM
+  value: 0.026882
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_05_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_05_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Carson1995
+  source_location: Figure 6B doses
+- name: IL10_dose_5_nM
+  value: 0.268817
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_5_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_5_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Carson1995
+  source_location: Figure 6B doses
+- name: IL10_dose_50_nM
+  value: 2.688172
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_50_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_50_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Carson1995
+  source_location: Figure 6B doses
+- name: lysis_IL10_0_mean_pct
+  value: 4.33
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, Zero (medium-only) bar
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '4.33'
+    description: Baseline percent specific lysis of COLO205 by CD56dim NK cells without
+      IL-10 (medium control); WPD-digitized bar height
+    context: Text confirms about 4 percent killing without IL-10 vs about 22 percent
+      at 50 ng/mL
+- name: lysis_IL10_0005_mean_pct
+  value: 5.53
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 0.005 ng/mL bar
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '5.53'
+    description: Percent specific lysis at 0.005 ng/mL IL-10 (WPD-digitized bar height)
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: lysis_IL10_005_mean_pct
+  value: 6.77
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 0.05 ng/mL bar
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '6.77'
+    description: Percent specific lysis at 0.05 ng/mL IL-10 (WPD-digitized bar height)
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: lysis_IL10_05_mean_pct
+  value: 7.83
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 0.5 ng/mL bar
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '7.83'
+    description: Percent specific lysis at 0.5 ng/mL IL-10 (WPD-digitized bar height)
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: lysis_IL10_5_mean_pct
+  value: 14.1
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 5 ng/mL bar
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '14.1'
+    description: Percent specific lysis at 5 ng/mL IL-10 (WPD-digitized bar height)
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: lysis_IL10_50_mean_pct
+  value: 23.04
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 50 ng/mL bar
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '23.04'
+    description: Percent specific lysis at 50 ng/mL IL-10 (WPD-digitized bar height);
+      text reports about 22 percent killing at 50 ng/mL
+    context: CD56dim NK vs COLO205, IL-10 alone, 18 h
+- name: lysis_IL10_0005_se_pct
+  value: 1.06
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 0.005 ng/mL error bar (SE of triplicate wells)
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '1.06'
+    description: Standard error of the mean above the 0.005 ng/mL bar (mean+SE minus
+      mean, triplicate wells)
+    context: Results represent the mean plus or minus SE of triplicate wells
+- name: lysis_IL10_005_se_pct
+  value: 1.29
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 0.05 ng/mL error bar (SE of triplicate wells)
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '1.29'
+    description: Standard error of the mean above the 0.05 ng/mL bar
+    context: Results represent the mean plus or minus SE of triplicate wells
+- name: lysis_IL10_05_se_pct
+  value: 0.88
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 0.5 ng/mL error bar (SE of triplicate wells)
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '0.88'
+    description: Standard error of the mean above the 0.5 ng/mL bar
+    context: Results represent the mean plus or minus SE of triplicate wells
+- name: lysis_IL10_5_se_pct
+  value: 0.65
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 5 ng/mL error bar (SE of triplicate wells)
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '0.65'
+    description: Standard error of the mean above the 5 ng/mL bar
+    context: Results represent the mean plus or minus SE of triplicate wells
+- name: lysis_IL10_50_se_pct
+  value: 3.92
+  units: percent
+  input_type: direct_measurement
+  source_ref: Carson1995
+  source_location: Figure 6B, 50 ng/mL error bar (SE of triplicate wells)
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: '3.92'
+    description: Standard error of the mean above the 50 ng/mL bar
+    context: Results represent the mean plus or minus SE of triplicate wells
+- name: n_wells
+  value: 3.0
+  units: dimensionless
+  input_type: reference_value
+  rationale: Number of technical-replicate wells underlying the mean +/- SE in Fig 6B,
+    derived from the legend phrase "triplicate wells" (triplicate = 3).
+  source_ref: Carson1995
+  source_location: Figure 6 legend ("mean plus or minus SE of triplicate wells")
+calibration:
+  parameters:
+  - name: IL10_50_NK
+    units: nanomolarity
+    nuisance: false
+  - name: n_IL10_NK
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.0
+      sigma: 0.5
+  - name: NK_cytotox_max_foldchange_carson
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.0
+      sigma: 0.7
+  forward_model:
+    data_rationale: Carson1995 reports an IL-10-alone dose-response (0, 0.005, 0.05,
+      0.5, 5, 50 ng/mL) for sorted CD56dim human NK cells killing COLO205 targets
+      after 18 h IL-10 pre-incubation (E:T 10:1). Percent specific lysis rises from
+      about 4 percent at baseline to about 23 percent at 50 ng/mL, a saturating Hill-type
+      activating response well summarized by an algebraic Hill curve. This is an
+      independent NK IL-10 dose-response (different donors, target cell line, and assay
+      than Wang2021 deriv001), so it provides a second source constraining the same
+      IL10_50_NK and n_IL10_NK.
+    submodel_rationale: 'In the PDAC QSP model IL10_50_NK and the Hill coefficient
+      n_IL10_NK gate IL-10 modulation of NK effector function via H_IL10_NK = V_T.IL10
+      / (IL10_50_NK + V_T.IL10). This submodel scales baseline (no IL-10) cytotoxicity
+      by a Hill function of IL-10 with EC50 IL10_50_NK and coefficient n_IL10_NK, and
+      a Carson-specific maximal fold-change. IL10_50_NK and n_IL10_NK are shared with
+      deriv001 (Wang2021) so the two sources jointly constrain the intrinsic IL-10R
+      potency, while the amplitude (NK_cytotox_max_foldchange_carson) is kept separate
+      because COLO205 and K562 assays differ in maximal response.'
+    type: algebraic
+    formula: NK percent specific lysis increases with IL-10 via a Hill function with
+      EC50 IL10_50_NK and coefficient n_IL10_NK, scaling the baseline (0 ng/mL) lysis
+      by a Carson-specific maximal fold-change.
+    code: "def compute(params, inputs):\n    import numpy as np\n\n    def hill_il10(dose):\n\
+      \        ec50 = params['IL10_50_NK']\n        n_h = params['n_IL10_NK']\n     \
+      \   if dose <= 0.0:\n            return 0.0\n        return 1.0 / (1.0 + (ec50\
+      \ / dose) ** n_h)\n\n    base_lysis = inputs['lysis_IL10_0_mean_pct']\n    fmax\
+      \ = params['NK_cytotox_max_foldchange_carson']\n\n    result = {}\n    for label\
+      \ in ['0005', '005', '05', '5', '50']:\n        dose = inputs['IL10_dose_' + label\
+      \ + '_nM']\n        h = hill_il10(dose)\n        result['lysis_pct_' + label] =\
+      \ base_lysis * (1.0 + (fmax - 1.0) * h)\n    return result\n"
+  error_model:
+  - name: lysis_IL10_0005
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['lysis_pct_0005']\n"
+    units: percent
+    uses_inputs:
+    - lysis_IL10_0005_mean_pct
+    - lysis_IL10_0005_se_pct
+    - n_wells
+    sample_size_input: n_wells
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['lysis_IL10_0005_mean_pct']\n    se\
+      \ = inputs['lysis_IL10_0005_se_pct']\n    # Error bars are SE of triplicate wells\
+      \ (already the uncertainty of the mean),\n    # so use SE directly as the per-point\
+      \ spread (no further sqrt(n) shrink).\n    cv = se / mean\n    sigma_ln = np.sqrt(np.log(1.0\
+      \ + cv ** 2))\n    mu_ln = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  - name: lysis_IL10_005
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['lysis_pct_005']\n"
+    units: percent
+    uses_inputs:
+    - lysis_IL10_005_mean_pct
+    - lysis_IL10_005_se_pct
+    - n_wells
+    sample_size_input: n_wells
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['lysis_IL10_005_mean_pct']\n    se\
+      \ = inputs['lysis_IL10_005_se_pct']\n    cv = se / mean\n    sigma_ln = np.sqrt(np.log(1.0\
+      \ + cv ** 2))\n    mu_ln = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  - name: lysis_IL10_05
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['lysis_pct_05']\n"
+    units: percent
+    uses_inputs:
+    - lysis_IL10_05_mean_pct
+    - lysis_IL10_05_se_pct
+    - n_wells
+    sample_size_input: n_wells
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['lysis_IL10_05_mean_pct']\n    se =\
+      \ inputs['lysis_IL10_05_se_pct']\n    cv = se / mean\n    sigma_ln = np.sqrt(np.log(1.0\
+      \ + cv ** 2))\n    mu_ln = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  - name: lysis_IL10_5
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['lysis_pct_5']\n"
+    units: percent
+    uses_inputs:
+    - lysis_IL10_5_mean_pct
+    - lysis_IL10_5_se_pct
+    - n_wells
+    sample_size_input: n_wells
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['lysis_IL10_5_mean_pct']\n    se =\
+      \ inputs['lysis_IL10_5_se_pct']\n    cv = se / mean\n    sigma_ln = np.sqrt(np.log(1.0\
+      \ + cv ** 2))\n    mu_ln = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  - name: lysis_IL10_50
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['lysis_pct_50']\n"
+    units: percent
+    uses_inputs:
+    - lysis_IL10_50_mean_pct
+    - lysis_IL10_50_se_pct
+    - n_wells
+    sample_size_input: n_wells
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['lysis_IL10_50_mean_pct']\n    se =\
+      \ inputs['lysis_IL10_50_se_pct']\n    cv = se / mean\n    sigma_ln = np.sqrt(np.log(1.0\
+      \ + cv ** 2))\n    mu_ln = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  identifiability_notes: Five IL-10 dose points (0.005-50 ng/mL) plus a fixed baseline
+    constrain the shared IL-10 EC50 (IL10_50_NK) and Hill coefficient (n_IL10_NK)
+    together with a Carson-specific maximal fold-change. The baseline (0 ng/mL) lysis
+    is a fixed input, so the target constrains relative IL-10 sensitivity and maximal
+    enhancement rather than absolute lysis. Because the highest dose (50 ng/mL, about
+    2.7 nM monomer-equivalent) still shows a rising response, the maximal fold-change
+    and EC50 are partially correlated; jointly with deriv001 (Wang2021), which spans
+    5-100 ng/mL, the shared EC50 is better identified. Error bars are SE of triplicate
+    wells (technical replicates), so the per-point uncertainty is tight and reflects
+    assay precision rather than donor variability.
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: NK cells
+    phenotype: sorted CD56dim CD3- human peripheral blood NK cells
+    isolation_method: FACS / immunomagnetic sorting of CD56dim NK cells from PBMCs
+    source: Peripheral blood from healthy donors
+  culture_conditions:
+    substrate: suspension culture
+    serum_concentration: 10.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic (5% CO2 in air)
+    culture_type: suspension
+    medium: RPMI-based NK culture medium
+    supplements: recombinant human IL-10 at 0, 0.005, 0.05, 0.5, 5, 50 ng/mL for 18 h
+      pre-incubation (IL-10 alone, no IL-2)
+    duration: 18 h IL-10 pre-incubation, then 4 h 51Cr-release cytotoxicity assay against
+      COLO205 at E:T 10:1
+    notes: Percent specific lysis from a standard 4-hour chromium-release assay; error
+      bars are SE of triplicate wells.
+  indication: healthy donors (mechanistic proxy for IL-10R signaling on PDAC tumor-infiltrating
+    NK cells)
+study_interpretation: Carson1995 shows that recombinant human IL-10 alone dose-dependently
+  enhances CD56dim NK cytotoxicity against COLO205 targets, rising from about 4 percent
+  baseline lysis to about 23 percent at 50 ng/mL over an 18 h pre-incubation. The
+  saturating activating profile fits a Hill function whose EC50 anchors the QSP IL-10
+  NK sensitivity parameter IL10_50_NK (with shared Hill coefficient n_IL10_NK). As
+  a second, independent NK IL-10 dose-response (different donors, COLO205 vs K562
+  targets, IL-10 alone), it is composed jointly with the Wang2021 deriv001 target
+  to better identify the intrinsic IL-10 receptor potency on NK cells.
+key_assumptions:
+- The IL-10 concentration giving half-maximal enhancement of CD56dim NK cytotoxicity
+  against COLO205 is a good anchor for the half-maximal IL-10 concentration of the
+  receptor-occupancy Hill gate H_IL10_NK in the model.
+- IL10_50_NK and n_IL10_NK are intrinsic IL-10 receptor signaling properties shared
+  across NK assays (Carson1995 COLO205 and Wang2021 K562), whereas the maximal fold-change
+  in cytotoxicity is assay-specific and is therefore given a separate nuisance.
+- Recombinant human IL-10 doses are converted from ng/mL to monomer-equivalent nM
+  using the 18.6 kDa monomer MW, consistent with the sibling IL-10 EC50 targets.
+- Error bars are SE of triplicate technical-replicate wells and approximate the per-point
+  measurement uncertainty of the mean; they are used directly (lognormal) without
+  additional sqrt(n) shrinkage.
+- IL-10 receptor signaling thresholds for sorted blood CD56dim NK cells are comparable
+  to those of tumor-infiltrating NK cells in PDAC.
+key_study_limitations:
+- The readout is in vitro NK cytotoxicity against COLO205 (a colon adenocarcinoma
+  line), not PDAC targets, and uses healthy-donor blood NK cells lacking the PDAC
+  stromal and cytokine milieu.
+- IL-10 enhances NK cytotoxicity in this system, whereas IL-10 in many tumor settings
+  is immunosuppressive; only the EC50 (receptor-occupancy potency) is transferred,
+  not the effect direction, which the model encodes separately.
+- Error bars are SE of triplicate wells (technical replicates), so they understate
+  donor-to-donor biological variability and make the per-point likelihood tight.
+- The highest dose (50 ng/mL) response is still rising, so the maximal-response plateau
+  is not directly observed and the fitted fold-change/EC50 carry extra uncertainty.
+- Bar heights and error bars are WPD-digitized from Figure 6B; values carry small
+  reading uncertainty, mitigated by anchoring to the text values (about 4 percent
+  baseline, about 22 percent at 50 ng/mL).
+primary_data_source:
+  pmid: '7632934'
+  title: The functional characterization of interleukin-10 receptor expression on
+    human natural killer cells
+  authors:
+  - Carson WE
+  - Lindemann MJ
+  - Baiocchi R
+  - Linett M
+  - Tan JC
+  - Chou CC
+  - Narula S
+  - Caligiuri MA
+  year: 1995
+  source_tag: Carson1995
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The QSP parameter IL10_50_NK gates IL-10 modulation
+      of NK effector function in PDAC, whereas Carson1995 measures IL-10 enhancement
+      of CD56dim NK cytotoxicity against COLO205 in vitro using healthy-donor blood
+      NK cells. NK cells are the relevant cell type and the IL-10R/JAK/STAT pathway
+      is conserved, so the IL-10 EC50 is a mechanistically apt proxy, treated as a
+      soft anchor alongside Wang2021.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Graded recombinant human IL-10 (0.005-50 ng/mL) applied
+      to sorted CD56dim NK cells gives a pharmacological dose-response for cytotoxicity,
+      from which a half-maximal IL-10 concentration (EC50) is fit and mapped to IL10_50_NK.
+    tme_compatibility: low
+    tme_compatibility_notes: Sorted blood NK cells assayed against COLO205 in suspension
+      lack the desmoplastic stroma, hypoxia, and suppressive myeloid/Treg milieu of
+      PDAC, so the inferred EC50 transfers with additional uncertainty; it is composed
+      with Wang2021 and given low TME compatibility.
+    measurement_directness: single_inversion
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_primary
+tags:
+- NK
+- IL-10
+- dose_response
+- cytotoxicity
+- human
+- in_vitro
+- PDAC_proxy
+- multi_source
+extraction_model: manual
+extraction_reasoning_effort: high

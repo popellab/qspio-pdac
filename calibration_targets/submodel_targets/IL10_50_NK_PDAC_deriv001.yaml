@@ -32,6 +32,61 @@ inputs:
   source_location: Figure 1 legend; NK Cell Treatment Methods
   value_snippet: NK cells were left untreated or treated with IL-10 of 5, 20, 50,
     and 100 ng/ml for 16 h.
+- name: IL10_MW_kDa
+  value: 18.6
+  units: kilodalton
+  input_type: reference_value
+  rationale: Molecular weight of the mature human IL-10 monomer (sequence-derived
+    physical constant, UniProt P22301), used to convert the Wang2021 recombinant
+    human IL-10 doses (ng/mL) to monomer-equivalent nM so the fitted EC50 matches
+    the QSP IL10_50_NK units (nanomolarity). Same convention as the sibling IL-10
+    EC50 targets (IL10_50_M2, IL10_50_APC, IL10_50_Treg).
+  source_ref: Wang2021
+  source_location: Recombinant human IL-10 used in the Figure 1L/M dose-response
+- name: IL10_dose_5_nM
+  value: 0.268817
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_5_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_5_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Wang2021
+  source_location: Figure 1L/M doses
+- name: IL10_dose_20_nM
+  value: 1.075269
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_20_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_20_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Wang2021
+  source_location: Figure 1L/M doses
+- name: IL10_dose_50_nM
+  value: 2.688172
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_50_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_50_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Wang2021
+  source_location: Figure 1L/M doses
+- name: IL10_dose_100_nM
+  value: 5.376344
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - IL10_dose_100_ngml
+  - IL10_MW_kDa
+  formula: IL10_dose_100_ngml / IL10_MW_kDa
+  rationale: 'Convert ng/mL to monomer-equivalent nM: nM = (ng/mL) / (MW in kDa).'
+  source_ref: Wang2021
+  source_location: Figure 1L/M doses
 - name: NK_kill_IL10_0_mean_pct
   value: 26.1
   units: percent
@@ -288,7 +343,7 @@ inputs:
 calibration:
   parameters:
   - name: IL10_50_NK
-    units: nanogram / milliliter
+    units: nanomolarity
     nuisance: false
   - name: n_IL10_NK
     units: dimensionless
@@ -335,7 +390,7 @@ calibration:
       \    base_ifng = inputs['IFNg_IL10_0_mean_pgml']\n\n    fmax_kill = params['NK_cytotox_max_foldchange']\n\
       \    fmax_ifng = params['NK_IFNg_max_foldchange']\n\n    result = {}\n    for\
       \ label in ['5', '20', '50', '100']:\n        dose = inputs['IL10_dose_' + label\
-      \ + '_ngml']\n        h = hill_il10(dose)\n        result['kill_pct_' + label]\
+      \ + '_nM']\n        h = hill_il10(dose)\n        result['kill_pct_' + label]\
       \ = base_kill * (1.0 + (fmax_kill - 1.0) * h)\n        result['IFNg_pgml_' +\
       \ label] = base_ifng * (1.0 + (fmax_ifng - 1.0) * h)\n    return result\n"
   error_model:
