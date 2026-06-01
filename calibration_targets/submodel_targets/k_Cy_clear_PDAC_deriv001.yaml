@@ -1,0 +1,196 @@
+target_id: k_Cy_clear
+inputs:
+- name: cy_half_life_mean_h
+  value: 10.8
+  units: hour
+  input_type: direct_measurement
+  source_ref: Kelley2013
+  source_location: Results, Pharmacokinetics
+  value_snippet: "Cyclophosphamide treatment at a dose of 50 mg resulted in a Cmax\
+    \ of 1234\xB1162 mg l  1 at 0.8 h post dosing. AUC0-inf was 17588\xB14929 mg l\
+    \  1  h), the elimination t1/2 was 10.8\xB12.2 h, the Vd/F was 0.45\xB10.04 l\
+    \ kg  1 and the Cl/F of the drug was 0.03\xB10.01 l h  1 kg  1."
+- name: cy_half_life_sd_h
+  value: 2.2
+  units: hour
+  input_type: direct_measurement
+  source_ref: Kelley2013
+  source_location: Results, Pharmacokinetics
+  value_snippet: "Cyclophosphamide treatment at a dose of 50 mg resulted in a Cmax\
+    \ of 1234\xB1162 mg l  1 at 0.8 h post dosing. AUC0-inf was 17588\xB14929 mg l\
+    \  1  h), the elimination t1/2 was 10.8\xB12.2 h, the Vd/F was 0.45\xB10.04 l\
+    \ kg  1 and the Cl/F of the drug was 0.03\xB10.01 l h  1 kg  1."
+- name: cy_pk_evaluable_n
+  value: 5.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Kelley2013
+  source_location: Results, Pharmacokinetics
+  value_snippet: Five of six planned patients enrolled at the MTD expansion cohort
+    were evaluable for cyclophosphamide and imatinib pharmacokinetics.
+- name: cy_dose_mg
+  value: 50.0
+  units: milligram
+  input_type: direct_measurement
+  source_ref: Kelley2013
+  source_location: Results, Pharmacokinetics
+  value_snippet: "Cyclophosphamide treatment at a dose of 50 mg resulted in a Cmax\
+    \ of 1234\xB1162 mg l  1 at 0.8 h post dosing."
+- name: hours_per_day
+  value: 24.0
+  units: hour / day
+  input_type: unit_conversion
+  rationale: Converts a model clearance rate in 1/day to a predicted half-life in
+    hours for comparison with the reported pharmacokinetic half-life.
+  source_ref: Kelley2013
+  source_location: Unit conversion used for reported half-life in hours
+- name: cy_clearance_rate_from_half_life_per_day
+  value: 1.5403270679109897
+  units: 1 / day
+  input_type: derived_arithmetic
+  rationale: 'First-order elimination conversion from half-life to rate constant:
+    k = ln(2) / t_half, with the time unit converted from hours to days. This derived
+    value is documented as a sanity check; inference uses the measured half-life directly
+    through the forward model.'
+  source_ref: Kelley2013
+  source_location: Derived from Results, Pharmacokinetics half-life
+  source_inputs:
+  - cy_half_life_mean_h
+  - hours_per_day
+  formula: log(2) / cy_half_life_mean_h * hours_per_day
+calibration:
+  parameters:
+  - name: k_Cy_clear
+    units: 1/day
+    nuisance: false
+  forward_model:
+    data_rationale: Kelley et al. measured parent cyclophosphamide plasma pharmacokinetics
+      after oral 50 mg metronomic dosing at cycle 2 day 1, the same low-dose immunomodulatory
+      regimen scale used for Treg depletion. The reported elimination half-life directly
+      constrains a first-order parent-drug clearance rate.
+    submodel_rationale: The full QSP model represents central-compartment cyclophosphamide
+      removal by the first-order reaction V_C.Cy -> null with rate k_Cy_clear * V_C.Cy.
+      For a one-compartment first-order elimination process, the observable parent-drug
+      elimination half-life is ln(2) / k_Cy_clear, converted from days to hours for
+      comparison to the clinical PK report.
+    type: algebraic
+    formula: t_half_h = ln(2) * hours_per_day / k_Cy_clear
+    code: "def compute(params, inputs):\n    import numpy as np\n    k = params['k_Cy_clear']\n\
+      \    return np.log(2) * inputs['hours_per_day'] / k\n"
+  error_model:
+  - name: cyclophosphamide_half_life
+    units: hour
+    uses_inputs:
+    - cy_half_life_mean_h
+    - cy_half_life_sd_h
+    - cy_pk_evaluable_n
+    - hours_per_day
+    sample_size_input: cy_pk_evaluable_n
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cy_half_life_mean_h']\n    sd =\
+      \ inputs['cy_half_life_sd_h']\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: This target directly identifies k_Cy_clear under the assumption
+    that the reported noncompartmental terminal half-life reflects first-order central
+    parent-drug elimination. With one half-life measurement and one parameter, the
+    rate is well identified up to the reported between-patient variability. Oral dosing
+    at steady state means absorption and bioavailability are not explicitly separated;
+    however, half-life is less sensitive to dose scale than AUC or Cmax, and the authors
+    reported no significant drug interaction signal. The target does not constrain
+    cyclophosphamide bioavailability, metabolite formation, volume of distribution,
+    or pharmacodynamic Treg depletion parameters.
+experimental_context:
+  species: human
+  system: clinical_trial_pharmacokinetics
+  indication: advanced metastatic colorectal cancer
+study_interpretation: In a phase 1 clinical trial of metronomic oral cyclophosphamide
+  combined with imatinib and bevacizumab, parent cyclophosphamide pharmacokinetics
+  after 50 mg dosing showed a mean elimination half-life of 10.8 h. Mapping the QSP
+  central clearance reaction to first-order elimination gives k_Cy_clear = ln(2) *
+  24 / 10.8 = 1.54 1/day, close to the current prior median and directly relevant
+  to low-dose immunomodulatory cyclophosphamide exposure.
+key_assumptions:
+- Parent cyclophosphamide elimination in the QSP central compartment is adequately
+  approximated by first-order kinetics over the terminal phase.
+- The reported noncompartmental elimination half-life after oral 50 mg dosing at cycle
+  2 day 1 is a valid estimate of systemic parent-drug clearance despite oral absorption
+  and steady-state dosing.
+- Imatinib and bevacizumab did not materially alter cyclophosphamide half-life; this
+  is supported by the authors' statement that cyclophosphamide exposure was consistent
+  with prior pharmacokinetic data.
+- Human systemic parent-drug clearance is transferable from metastatic colorectal
+  cancer patients to the PDAC QSP model because this is a drug disposition parameter
+  rather than a tumor-local microenvironment parameter.
+key_study_limitations:
+- The clinical cohort had metastatic colorectal cancer rather than PDAC.
+- Cyclophosphamide pharmacokinetics were measured in combination with imatinib and
+  bevacizumab, so subtle drug-drug interaction effects cannot be excluded.
+- The sample size for cyclophosphamide pharmacokinetics was small (five evaluable
+  patients).
+- Only parent cyclophosphamide half-life is used here; active metabolite formation
+  and pharmacodynamic Treg depletion are not constrained by this target.
+- Oral steady-state PK provides an apparent disposition context; absorption kinetics
+  are not represented in this one-parameter clearance submodel.
+primary_data_source:
+  doi: 10.1038/bjc.2013.553
+  title: A phase 1 trial of imatinib, bevacizumab, and metronomic cyclophosphamide
+    in advanced colorectal cancer
+  authors:
+  - Kelley
+  - Hwang
+  - Magbanua
+  - Watt
+  - Beumer
+  - Christner
+  - Baruchel
+  - Wu
+  - Fong
+  - Yeh
+  - Moore
+  - Ko
+  - Korn
+  - Rajpal
+  - Park
+  - Tempero
+  - Venook
+  - Bergsland
+  year: 2013
+  source_tag: Kelley2013
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The source population has refractory metastatic
+      colorectal cancer rather than PDAC, but the measured quantity is systemic parent
+      cyclophosphamide plasma elimination after the same low-dose oral metronomic
+      regimen used for immunomodulation. Drug clearance is expected to translate better
+      across solid tumor indications than tumor microenvironment endpoints, although
+      cancer cachexia, liver function, concomitant drugs, and patient selection can
+      affect PK.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pharmacological
+    perturbation_relevance: This is pharmacokinetic measurement under the actual pharmacological
+      intervention, oral cyclophosphamide 50 mg daily, in combination with imatinib
+      and bevacizumab. The value should be interpreted as the apparent parent-drug
+      elimination half-life under low-dose metronomic therapy rather than an untreated
+      physiological baseline.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The tumor microenvironment is not the main determinant
+      of plasma parent-drug clearance, so PDAC versus colorectal stromal differences
+      are less critical than for immune-cell or cytokine parameters. Nonetheless,
+      PDAC patients can have different hepatic, nutritional, and biliary status that
+      may influence cyclophosphamide metabolism.
+    measurement_directness: direct
+    temporal_resolution: timecourse
+    experimental_system: clinical_in_vivo
+tags:
+- cyclophosphamide
+- pharmacokinetics
+- clearance
+- metronomic chemotherapy
+- Treg depletion
+- human clinical
+extraction_model: gpt-4.1
+extraction_reasoning_effort: high

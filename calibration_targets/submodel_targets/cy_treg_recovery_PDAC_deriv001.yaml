@@ -1,0 +1,507 @@
+target_id: cy_treg_recovery
+inputs:
+- name: n_patients
+  value: 10.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Results, Patient characteristics and toxicity
+  value_snippet: Ten patients with MPM suitable for extended pleurectomy/decortication
+    (P/D) and a stable disease or response after an antifolate-based regimen of chemotherapy
+    were enrolled in this study between August 2009 and October 2011.
+- name: nTreg_baseline_percent
+  value: 1.97
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: 1.97 +/- 0.40 percent at t=0
+    description: Baseline naive regulatory T cells as percent of total CD4 T cells,
+      reported in the figure caption text.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: nTreg_baseline_sem_percent
+  value: 0.4
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: +/- 0.40 percent SEM at t=0
+    description: SEM for baseline naive regulatory T cells as percent of total CD4
+      T cells.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: aTreg_baseline_percent
+  value: 3.23
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: 3.23 +/- 0.87 percent at t=0
+    description: Baseline activated regulatory T cells as percent of total CD4 T cells,
+      reported in the figure caption text.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: aTreg_baseline_sem_percent
+  value: 0.87
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: +/- 0.87 percent SEM at t=0
+    description: SEM for baseline activated regulatory T cells as percent of total
+      CD4 T cells.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: nTreg_t2_percent
+  value: 0.86
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: 0.86 +/- 0.17 percent at t=2
+    description: Naive regulatory T cells after mCTX nadir as percent of total CD4
+      T cells, reported in the figure caption text.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: nTreg_t2_sem_percent
+  value: 0.17
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: +/- 0.17 percent SEM at t=2
+    description: SEM for naive regulatory T cells after mCTX nadir as percent of total
+      CD4 T cells.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: aTreg_t2_percent
+  value: 1.52
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: 1.52 +/- 0.36 percent at t=2
+    description: Activated regulatory T cells after mCTX nadir as percent of total
+      CD4 T cells, reported in the figure caption text.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: aTreg_t2_sem_percent
+  value: 0.36
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  figure_excerpt:
+    figure_id: Figure 2B
+    value: +/- 0.36 percent SEM at t=2
+    description: SEM for activated regulatory T cells after mCTX nadir as percent
+      of total CD4 T cells.
+    context: Both percentages of naive and activated Tregs decreased significantly
+      from 1.97% +/- 0.40 to 0.86% +/- 0.17, and from 3.23% +/- 0.87 to 1.52% +/-
+      0.36 respectively. Results represent mean +/- Standard Error of the Mean (SEM).
+- name: nTreg_t8_percent
+  value: 1.6
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 3B caption
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 1.60 +/- 0.32 percent at t=8
+    description: Naive regulatory T cells after completion of DC/mCTX-based immunotherapy
+      as percent of total CD4 T cells, reported in the figure caption text.
+    context: The percentages of nTregs (1.97% +/- 0.40 vs 1.60% +/- 0.32) and aTregs
+      (3.23% +/- 0.87 vs 3.92% +/- 0.89) did not change significantly. Results represent
+      mean +/- Standard Error of the Mean (SEM).
+- name: nTreg_t8_sem_percent
+  value: 0.32
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 3B caption
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: +/- 0.32 percent SEM at t=8
+    description: SEM for naive regulatory T cells after completion of DC/mCTX-based
+      immunotherapy as percent of total CD4 T cells.
+    context: The percentages of nTregs (1.97% +/- 0.40 vs 1.60% +/- 0.32) and aTregs
+      (3.23% +/- 0.87 vs 3.92% +/- 0.89) did not change significantly. Results represent
+      mean +/- Standard Error of the Mean (SEM).
+- name: aTreg_t8_percent
+  value: 3.92
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 3B caption
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 3.92 +/- 0.89 percent at t=8
+    description: Activated regulatory T cells after completion of DC/mCTX-based immunotherapy
+      as percent of total CD4 T cells, reported in the figure caption text.
+    context: The percentages of nTregs (1.97% +/- 0.40 vs 1.60% +/- 0.32) and aTregs
+      (3.23% +/- 0.87 vs 3.92% +/- 0.89) did not change significantly. Results represent
+      mean +/- Standard Error of the Mean (SEM).
+- name: aTreg_t8_sem_percent
+  value: 0.89
+  units: percent
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 3B caption
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: +/- 0.89 percent SEM at t=8
+    description: SEM for activated regulatory T cells after completion of DC/mCTX-based
+      immunotherapy as percent of total CD4 T cells.
+    context: The percentages of nTregs (1.97% +/- 0.40 vs 1.60% +/- 0.32) and aTregs
+      (3.23% +/- 0.87 vs 3.92% +/- 0.89) did not change significantly. Results represent
+      mean +/- Standard Error of the Mean (SEM).
+- name: t2_week
+  value: 2.0
+  units: week
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 1 caption
+  value_snippet: Blood samples were obtained at t = 0 (baseline); t = 2 (mCTX); t
+    = 4; t = 6; t = 8 (2 wk after DC/mCTX therapy); t = 18.
+- name: t8_week
+  value: 8.0
+  units: week
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Figure 1 caption
+  value_snippet: Blood samples were obtained at t = 0 (baseline); t = 2 (mCTX); t
+    = 4; t = 6; t = 8 (2 wk after DC/mCTX therapy); t = 18.
+- name: days_per_week
+  value: 7.0
+  units: day/week
+  input_type: unit_conversion
+  rationale: Standard conversion from weeks to days, needed because k_Cy_eff_decay
+    is parameterized per day.
+  source_ref: Noordam2018
+  source_location: Figure 1 caption and Materials and Methods treatment schedule
+  value_snippet: Patients were treated with 50 mg tablet twice daily of CTX (Endoxan;
+    Baxter B.V., Utrecht, The Netherlands) for a week, followed by a week interval
+    in which the vaccination was administered
+- name: treg_baseline_total_percent
+  value: 5.2
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Total measured Treg subset percentage is the sum of naive and activated
+    Treg subsets, both reported as percent of total CD4 T cells.
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  source_inputs:
+  - nTreg_baseline_percent
+  - aTreg_baseline_percent
+  formula: nTreg_baseline_percent + aTreg_baseline_percent
+- name: treg_t2_total_percent
+  value: 2.38
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Total measured Treg subset percentage at the post-mCTX nadir is the sum
+    of naive and activated Treg subsets, both reported as percent of total CD4 T cells.
+  source_ref: Noordam2018
+  source_location: Figure 2B caption
+  source_inputs:
+  - nTreg_t2_percent
+  - aTreg_t2_percent
+  formula: nTreg_t2_percent + aTreg_t2_percent
+- name: treg_t8_total_percent
+  value: 5.52
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Total measured Treg subset percentage after DC/mCTX completion is the
+    sum of naive and activated Treg subsets, both reported as percent of total CD4
+    T cells.
+  source_ref: Noordam2018
+  source_location: Figure 3B caption
+  source_inputs:
+  - nTreg_t8_percent
+  - aTreg_t8_percent
+  formula: nTreg_t8_percent + aTreg_t8_percent
+- name: washout_weeks_post_therapy
+  value: 2.0
+  units: week
+  input_type: direct_measurement
+  rationale: The durable Cy effect decays only AFTER metronomic cyclophosphamide input
+    stops. Cy was dosed in repeated 1-week-on/1-week-off cycles through the DC/mCTX
+    course, and the t=8 recovery sample was drawn 2 weeks after completion of therapy
+    (Figure 1 caption). The relevant Cy_eff decay interval is therefore this ~2-week
+    post-therapy washout, NOT the naive 42-day t2->t8 span (the earlier draft wrongly
+    treated t2->t8 as clean first-order recovery, ignoring continued dosing through
+    ~week 6). Converted to days in the forward model via days_per_week.
+  source_ref: Noordam2018
+  source_location: Figure 1 caption
+  value_snippet: Blood samples were obtained at t = 0 (baseline); t = 2 (mCTX); t
+    = 4; t = 6; t = 8 (2 wk after DC/mCTX therapy); t = 18.
+- name: cy_tablet_dose_mg
+  value: 50.0
+  units: mg
+  input_type: direct_measurement
+  source_ref: Noordam2018
+  source_location: Materials and Methods, Patients and treatment
+  value_snippet: Patients were treated with 50 mg tablet twice daily of CTX (Endoxan;
+    Baxter B.V., Utrecht, The Netherlands) for a week, followed by a week interval
+    in which the vaccination was administered
+calibration:
+  parameters:
+  - name: k_Cy_eff_decay
+    units: 1/day
+    nuisance: false
+  - name: Emax_Cy_Treg
+    units: dimensionless
+    nuisance: false
+  forward_model:
+    data_rationale: 'Noordam2018 reports mean +/- SEM circulating naive and activated
+      Treg percentages at baseline, after one week of metronomic cyclophosphamide
+      (t=2 nadir), and 2 weeks after completion of the repeated DC/mCTX course (t=8).
+      This is a WEAK, approximate human peripheral-blood PD proxy, not a precise
+      tumor-Treg readout. Two pieces of information are used. (1) The baseline-to-t=2
+      combined Treg fractional drop (~54%) as a phenomenological proxy for the maximum
+      Cy-mediated suppression Emax_Cy_Treg. (2) The near-complete recovery of combined
+      Treg subsets by t=8 (5.52% vs baseline 5.20%, not significantly different) as a
+      ONE-SIDED constraint that the residual durable Cy effect has largely decayed
+      over the ~2-week post-therapy washout, bounding k_Cy_eff_decay from below.'
+    submodel_rationale: 'The full QSP model uses V_C.Cy_eff as a durable effect compartment
+      with first-order loss k_Cy_eff_decay that suppresses tumor-Treg proliferation
+      by the factor 1 - Emax_Cy_Treg * V_C.Cy_eff/(Cy_eff_50 + V_C.Cy_eff). At the
+      sustained-mCTX nadir the Hill term is taken as approximately saturated, so the
+      suppression magnitude maps to Emax_Cy_Treg; the post-therapy decay of that
+      suppression is approximated by the first-order Cy_eff decay exp(-k_Cy_eff_decay
+      * washout). Both pieces carry large translation uncertainty (peripheral blood
+      vs tumor; circulating abundance vs proliferation suppression; mesothelioma vs
+      PDAC) handled via the proxy source-relevance designation.'
+    type: algebraic
+    formula: 'Two observables. (1) t=2 nadir: under sustained metronomic Cy the Cy_eff
+      Hill is ~saturated, so the maximum fractional suppression equals Emax_Cy_Treg;
+      this is compared (as a proxy, wide uncertainty) to the measured t=2 fractional
+      Treg drop 1 - treg_t2/treg_baseline. (2) t=8 residual: the durable effect decays
+      first-order after the last mCTX course, so the residual fractional Treg deficit
+      at t=8 is residual = Emax_Cy_Treg * exp(-k_Cy_eff_decay * washout_days), with
+      washout_days = washout_weeks_post_therapy * days_per_week (~14 d). This is
+      compared to the measured residual deficit 1 - treg_t8/treg_baseline (~ -0.06,
+      i.e. recovered). Both observable and observation are fractional residuals, so
+      the t=8 endpoint above baseline no longer breaks the model; it acts as a
+      one-sided lower bound on k_Cy_eff_decay.'
+    code: "def compute(params, inputs):\n    import numpy as np\n    emax = params['Emax_Cy_Treg']\n\
+      \    k_decay = params['k_Cy_eff_decay']\n    washout_days = inputs['washout_weeks_post_therapy']\
+      \ * inputs['days_per_week']\n    # (1) Sustained-mCTX nadir: saturated Cy_eff Hill\
+      \ -> max fractional\n    # suppression ~ Emax (phenomenological abundance proxy).\n\
+      \    fractional_suppression_t2 = emax\n    # (2) Post-therapy washout: durable effect\
+      \ decays first-order, leaving a\n    # residual fractional Treg deficit. Measured\
+      \ residual ~0 -> lower bound on k.\n    residual_deficit_t8 = emax * np.exp(-k_decay\
+      \ * washout_days)\n    return {\n        'fractional_suppression_t2': fractional_suppression_t2,\n\
+      \        'residual_deficit_t8': residual_deficit_t8,\n    }\n"
+  error_model:
+  - name: fractional_suppression_after_mctx
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['fractional_suppression_t2']\n"
+    units: dimensionless
+    uses_inputs:
+    - nTreg_baseline_percent
+    - nTreg_baseline_sem_percent
+    - aTreg_baseline_percent
+    - aTreg_baseline_sem_percent
+    - nTreg_t2_percent
+    - nTreg_t2_sem_percent
+    - aTreg_t2_percent
+    - aTreg_t2_sem_percent
+    - n_patients
+    sample_size_input: n_patients
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    n = sample_size\n    n_base_sd = inputs['nTreg_baseline_sem_percent']\
+      \ * np.sqrt(n)\n    a_base_sd = inputs['aTreg_baseline_sem_percent'] * np.sqrt(n)\n\
+      \    n_t2_sd = inputs['nTreg_t2_sem_percent'] * np.sqrt(n)\n    a_t2_sd = inputs['aTreg_t2_sem_percent']\
+      \ * np.sqrt(n)\n    n_base = rng.normal(inputs['nTreg_baseline_percent'], n_base_sd\
+      \ / np.sqrt(n), n_bootstrap)\n    a_base = rng.normal(inputs['aTreg_baseline_percent'],\
+      \ a_base_sd / np.sqrt(n), n_bootstrap)\n    n_t2 = rng.normal(inputs['nTreg_t2_percent'],\
+      \ n_t2_sd / np.sqrt(n), n_bootstrap)\n    a_t2 = rng.normal(inputs['aTreg_t2_percent'],\
+      \ a_t2_sd / np.sqrt(n), n_bootstrap)\n    baseline_total = n_base + a_base\n\
+      \    nadir_total = n_t2 + a_t2\n    return 1 - nadir_total / baseline_total\n"
+    n_bootstrap: 10000
+  - name: residual_deficit_t8
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['residual_deficit_t8']\n"
+    units: dimensionless
+    uses_inputs:
+    - nTreg_baseline_percent
+    - nTreg_baseline_sem_percent
+    - aTreg_baseline_percent
+    - aTreg_baseline_sem_percent
+    - nTreg_t8_percent
+    - nTreg_t8_sem_percent
+    - aTreg_t8_percent
+    - aTreg_t8_sem_percent
+    - n_patients
+    sample_size_input: n_patients
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # SEM is already the SD of each group mean; sample the\n\
+      \    # mean directly. Measured residual fractional Treg deficit at t=8 relative\n\
+      \    # to baseline = 1 - treg_t8_total / treg_baseline_total. ~ -0.06 (recovered\n\
+      \    # to / slightly above baseline) -> one-sided lower bound on k_Cy_eff_decay.\n\
+      \    n_base = rng.normal(inputs['nTreg_baseline_percent'], inputs['nTreg_baseline_sem_percent'],\
+      \ n_bootstrap)\n    a_base = rng.normal(inputs['aTreg_baseline_percent'], inputs['aTreg_baseline_sem_percent'],\
+      \ n_bootstrap)\n    n_t8 = rng.normal(inputs['nTreg_t8_percent'], inputs['nTreg_t8_sem_percent'],\
+      \ n_bootstrap)\n    a_t8 = rng.normal(inputs['aTreg_t8_percent'], inputs['aTreg_t8_sem_percent'],\
+      \ n_bootstrap)\n    baseline_total = n_base + a_base\n    t8_total = n_t8 + a_t8\n\
+      \    return 1.0 - t8_total / baseline_total\n"
+    n_bootstrap: 10000
+  identifiability_notes: 'This is a weak, approximate PD constraint. Emax_Cy_Treg is
+    informed (as a proxy, with wide translation uncertainty) by the baseline-to-t=2
+    fractional decrease in combined circulating Treg percentages: 1 - (0.86 + 1.52)/(1.97
+    + 3.23) ~ 0.54. This circulating-abundance drop is NOT mechanistically equal to
+    proliferation suppression (it convolves Cy_eff-driven proliferation suppression,
+    direct cytotoxic depletion, Treg turnover, redistribution, and CD4-denominator
+    changes), so it sets the scale of Emax loosely rather than inverting it cleanly.
+    k_Cy_eff_decay is only weakly constrained: t=8 is a single near-complete recovery
+    endpoint (5.52% vs baseline 5.20%, not significantly different) measured ~14 days
+    (2-week washout) after the last mCTX course, not a dense recovery time course. It
+    enters as a one-sided lower bound -- the residual fractional deficit Emax*exp(-k*14d)
+    must be small enough to be consistent with the observed ~full recovery -- so it
+    pushes k_Cy_eff_decay up (not too slow) but does not pin a point estimate, and the
+    observed abundance recovery rate is itself a convolution of effect decay and Treg
+    repopulation. Emax and k_Cy_eff_decay are correlated through the t=8 residual:
+    larger Emax requires faster decay to recover by t=8. The data do not separately
+    identify Cy_eff_50, k_Cy_on, direct Treg killing, or tumor-local Treg
+    proliferation/death parameters, so those structural components are not inferred here.'
+experimental_context:
+  species: human
+  system: human_clinical_peripheral_blood_flow_cytometry
+  cell_types:
+  - name: regulatory T cell
+    phenotype: 'naive Treg: CD45RA+ FoxP3med; activated Treg: CD45RA- FoxP3hi; measured
+      among CD4 T cells'
+    isolation_method: Peripheral blood mononuclear cells isolated by Ficoll density
+      gradient centrifugation and analyzed by flow cytometry
+    source: Peripheral blood from malignant pleural mesothelioma patients treated
+      with metronomic cyclophosphamide and dendritic-cell immunotherapy
+  indication: malignant pleural mesothelioma
+study_interpretation: Human low-dose metronomic cyclophosphamide caused a rapid, approximately
+  54 percent reduction in combined circulating naive plus activated Treg percentages
+  after one week (t=2 nadir). After the repeated 1-week-on/1-week-off DC/mCTX course
+  ended, those subsets returned to approximately baseline within ~2 weeks (t=8 was 5.52%
+  vs 5.20% baseline, not significantly different), indicating the durable Cy effect
+  largely dissipates over a roughly 2-week post-therapy washout. These data are used
+  as a weak, heavily-translated human peripheral-blood surrogate -- the t=2 drop sets
+  the scale of maximum Cy-mediated Treg suppression (Emax) as a proxy, and the t=8
+  recovery imposes a one-sided lower bound on the durable-effect decay rate
+  k_Cy_eff_decay -- i.e. the effect does not persist for many weeks.
+key_assumptions:
+- The sum of naive and activated Treg percentages among CD4 T cells approximates the
+  Cy-sensitive circulating Treg pool reported in this study; this excludes any other
+  FoxP3/CD4 categories.
+- The one-week metronomic cyclophosphamide nadir is treated as an approximately saturated
+  Cy_eff condition, so the observed maximum fractional Treg reduction sets the SCALE
+  of Emax_Cy_Treg. This is a phenomenological proxy, not a clean inversion -- a circulating
+  abundance drop is not mechanistically equal to proliferation suppression (it also
+  reflects direct cytotoxic depletion, Treg turnover, redistribution, and CD4-denominator
+  changes), hence measurement_directness=proxy_observable and substantial translation
+  uncertainty.
+- The relevant Cy_eff decay interval is the ~2-week post-therapy washout (t=8 drawn
+  2 wk after the DC/mCTX course completed), NOT the 42-day t2->t8 span. Cy was dosed
+  in repeated 1-week-on/1-week-off cycles through ~week 6, so t2->t8 is not clean
+  first-order recovery.
+- The t=8 endpoint is used as a one-sided lower bound (residual durable effect is
+  small by the washout), not as a precise recovery point estimate. The observed
+  abundance recovery rate is itself a convolution of Cy_eff decay and Treg repopulation,
+  so it bounds rather than measures k_Cy_eff_decay.
+- Circulating Treg pharmacodynamics in mesothelioma are used as a surrogate for tumor-Treg
+  proliferation suppression in human PDAC, with translation uncertainty expected from
+  tumor type, compartment, and stromal context differences.
+- Percent of CD4 T cells is used as the abundance readout; changes in the CD4 denominator
+  and absolute lymphocyte counts are not modeled explicitly.
+- Group means at baseline, t=2, and t=8 are treated as independent normals for
+  bootstrap uncertainty propagation; the study likely has paired repeated measures,
+  so the fractional-change uncertainty may be modestly mis-stated (minor relative to
+  the forward-model translation uncertainty).
+- DC vaccination and repeated 1-week-on/1-week-off metronomic cyclophosphamide may
+  affect recovery, so the estimated k_Cy_eff_decay is interpreted as an empirical
+  net human PD recovery constant rather than a pure single-dose PK/PD parameter.
+key_study_limitations:
+- Cancer indication is malignant pleural mesothelioma rather than PDAC.
+- Measurements are peripheral-blood Treg subset percentages, not tumor-infiltrating
+  PDAC Tregs.
+- Treatment combines metronomic cyclophosphamide with dendritic-cell vaccination,
+  and recovery is measured after the combined regimen rather than after a clean single
+  pulse.
+- Only three useful time points are available for this target, so recovery kinetics
+  are weakly identified.
+- Small cohort size of ten patients and SEM-reported group summaries limit precision.
+primary_data_source:
+  doi: 10.1080/2162402X.2018.1474318
+  title: Low-dose cyclophosphamide depletes circulating naive and activated regulatory
+    T cells in malignant pleural mesothelioma patients synergistically treated with
+    dendritic cell-based immunotherapy
+  authors:
+  - Noordam
+  - Kaijen
+  - Bezemer
+  - Cornelissen
+  - Maat
+  - Hoogsteden
+  - Aerts
+  - Hendriks
+  - Hegmans
+  - Vroman
+  year: 2018
+  source_tag: Noordam2018
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: This is human malignant pleural mesothelioma rather
+      than PDAC. It is used as a mechanistic human low-dose cyclophosphamide Treg
+      pharmacodynamic proxy because no ideal human PDAC serial Treg suppression and
+      recovery time course is available, and the requested parameter governs drug
+      effect dynamics rather than a PDAC-specific antigen pathway.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pharmacological
+    perturbation_relevance: Patients received low-dose metronomic oral cyclophosphamide,
+      the same pharmacological class and intended Treg-depleting intervention represented
+      in the QSP model. Because the regimen is repeated and combined with DC vaccination,
+      the recovery parameter should be interpreted as an empirical net PD recovery
+      timescale rather than a clean single-dose effect-compartment half-life.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The measured compartment is circulating blood, so direct
+      tumor microenvironment compatibility is limited. Mesothelioma and PDAC both
+      have immunosuppressive tumor contexts, but PDAC has especially dense desmoplastic
+      stroma and stronger T cell exclusion; therefore blood Treg PD is expected to
+      translate better for systemic Cy effect duration than for absolute tumor-Treg
+      depletion depth.
+    measurement_directness: proxy_observable
+    temporal_resolution: timecourse
+    experimental_system: clinical_in_vivo
+tags:
+- cyclophosphamide
+- Treg
+- pharmacodynamics
+- human
+- peripheral_blood
+- PDAC_proxy
+- metronomic_therapy
+extraction_model: gpt-4.1
+extraction_reasoning_effort: high
