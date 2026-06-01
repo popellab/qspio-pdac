@@ -1501,6 +1501,21 @@ params.k_IL12_deg.Notes = '(Carreño 2000, PMID: 10707873)';
 params.k_IL10_sec.Value = 3e-12;
 params.k_IL10_sec.Units = 'nanomole/cell/day';
 params.k_IL10_sec.Notes = '(Autenshlyus 2021, PMID: 34059727)';
+% IL-10 secretion by Tregs. Pan 2025 (DOI:10.3389/fimmu.2025.1582305) identifies
+% Tregs as PDAC TME IL-10 producers; canonical Treg immunosuppression mechanism.
+% Seeded at ~half of M2 rate; SBI-calibrated against PDAC_IL10_Herremans2023
+% and downstream M2 polarization observables.
+params.k_IL10_sec_Treg.Value = 1.5e-12;
+params.k_IL10_sec_Treg.Units = 'nanomole/cell/day';
+params.k_IL10_sec_Treg.Notes = 'IL-10 secretion by Tregs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
+params.k_IL10_sec_Treg.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
+% IL-10 secretion by MDSCs. Pan 2025: "MDSCs secrete IL-10 and TGF-β to drive
+% Treg differentiation." Co-secreted with TGFβ as part of the MDSC suppression
+% program. Seeded at ~one-third M2 rate; SBI-calibrated.
+params.k_IL10_sec_MDSC.Value = 1e-12;
+params.k_IL10_sec_MDSC.Units = 'nanomole/cell/day';
+params.k_IL10_sec_MDSC.Notes = 'IL-10 secretion by MDSCs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
+params.k_IL10_sec_MDSC.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
 % Degradation rate of IL10
 params.k_IL10_deg.Value = 4;
 params.k_IL10_deg.Units = '1/day';
@@ -2444,6 +2459,22 @@ params.k_IL6_sec_iCAF.Value = 2e-11;
 params.k_IL6_sec_iCAF.Units = 'nanomolarity*liter/(cell*day)';
 params.k_IL6_sec_iCAF.Notes = 'IL-6 secretion by iCAFs. Was k_IL6_sec_apsc. iCAFs are the major IL-6 source in PDAC (Elyada 2019 PMID: 31197017; Mace 2018 PMID: 29196415).';
 params.k_IL6_sec_iCAF.derivedFrom = {'Elyada 2019 PMID: 31197017', 'Mace 2018 PMID: 29196415'};
+% IL-6 secretion rate by PDAC cancer cells (van Duijneveldt 2020: PDAC cell
+% lines exhibit variable IL-6 expression, consistently higher than normal
+% epithelium but generally lower than CAFs). Seeded at ~25% of iCAF rate;
+% SBI-calibrated against IL-6 tumor-tissue and downstream MDSC/M2 observables.
+params.k_IL6_sec_C.Value = 5e-12;
+params.k_IL6_sec_C.Units = 'nanomolarity*liter/(cell*day)';
+params.k_IL6_sec_C.Notes = 'IL-6 secretion by PDAC cancer cells. van Duijneveldt 2020 DOI:10.1042/CS20191211 identifies PDAC cell lines as IL-6 producers (lower than CAFs). Initial estimate, SBI-calibrated.';
+params.k_IL6_sec_C.derivedFrom = {'van Duijneveldt 2020 DOI:10.1042/CS20191211'};
+% IL-6 secretion rate by TAMs (M1+M2 pooled). van Duijneveldt 2020 cites IHC
+% + IL-6-KO myeloid mouse model (causal evidence for myeloid IL-6 contribution
+% to PanIN progression) but no relative magnitude vs CAFs. Seeded at ~50% of
+% iCAF rate; SBI-calibrated.
+params.k_IL6_sec_TAM.Value = 1e-11;
+params.k_IL6_sec_TAM.Units = 'nanomolarity*liter/(cell*day)';
+params.k_IL6_sec_TAM.Notes = 'IL-6 secretion by TAMs (M1+M2 pooled). van Duijneveldt 2020 DOI:10.1042/CS20191211 identifies TAMs as IL-6 producers with causal mouse-model evidence. Initial estimate, SBI-calibrated.';
+params.k_IL6_sec_TAM.derivedFrom = {'van Duijneveldt 2020 DOI:10.1042/CS20191211'};
 % IL-6 degradation rate
 params.k_IL6_deg.Value = 16.0;
 params.k_IL6_deg.Units = '1/day';

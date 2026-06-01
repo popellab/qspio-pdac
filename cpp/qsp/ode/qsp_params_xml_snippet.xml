@@ -486,6 +486,8 @@
       <k_IL12_Msec>5e-13</k_IL12_Msec>
       <k_IL12_deg>0.0231</k_IL12_deg>
       <k_IL10_sec>3e-12</k_IL10_sec>
+      <k_IL10_sec_Treg>1.5e-12</k_IL10_sec_Treg>
+      <k_IL10_sec_MDSC>1e-12</k_IL10_sec_MDSC>
       <k_IL10_deg>4.0</k_IL10_deg>
       <k_M2_pol>0.1</k_M2_pol>
       <k_M1_pol>0.045</k_M1_pol>
@@ -574,6 +576,8 @@
       <k_CXCL12_deg>2.0</k_CXCL12_deg>
       <CXCL12_50_Texcl>2.0</CXCL12_50_Texcl>
       <k_IL6_sec_iCAF>2e-11</k_IL6_sec_iCAF>
+      <k_IL6_sec_C>5e-12</k_IL6_sec_C>
+      <k_IL6_sec_TAM>1e-11</k_IL6_sec_TAM>
       <k_IL6_deg>16.0</k_IL6_deg>
       <IL6_50_MDSC>0.015</IL6_50_MDSC>
       <IL6_50_M2>0.015</IL6_50_M2>

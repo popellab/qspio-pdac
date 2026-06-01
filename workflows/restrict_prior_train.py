@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_82dc1b2e_baseline_no_treatment/test_stats/*/test_stats.parquet",
-    "clinical_progression": "cache/sbi_simulations/multi_scenario_v5_qual_migration_e584c40c_clinical_progression/test_stats/*/test_stats.parquet",
-    "gvax_neoadjuvant_zheng2022": "cache/sbi_simulations/multi_scenario_v5_qual_migration_6092539b_gvax_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
-    "gvax_nivo_neoadjuvant_zheng2022": "cache/sbi_simulations/multi_scenario_v5_qual_migration_e86e7fb4_gvax_nivo_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_a109e6de_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "clinical_progression": "cache/sbi_simulations/multi_scenario_v5_qual_migration_3a908072_clinical_progression/test_stats/*/test_stats.parquet",
+    "gvax_neoadjuvant_zheng2022": "cache/sbi_simulations/multi_scenario_v5_qual_migration_ab53599c_gvax_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
+    "gvax_nivo_neoadjuvant_zheng2022": "cache/sbi_simulations/multi_scenario_v5_qual_migration_858e2088_gvax_nivo_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
 }
 
 

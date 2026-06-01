@@ -1831,6 +1831,14 @@
     "units": "nanomole/cell/day",
     "description": "Secretion rate of IL-10 by macrophage in tumor compartment "
   },
+  "k_IL10_sec_Treg": {
+    "units": "nanomole/cell/day",
+    "description": "Secretion rate of IL-10 by Tregs in tumor compartment"
+  },
+  "k_IL10_sec_MDSC": {
+    "units": "nanomole/cell/day",
+    "description": "Secretion rate of IL-10 by MDSCs in tumor compartment"
+  },
   "k_IL10_deg": {
     "units": "1/day",
     "description": "Degradation rate of IL-10 in tumor compartment "
@@ -2182,6 +2190,14 @@
   "k_IL6_sec_iCAF": {
     "units": "nanomolarity*liter/(cell*day)",
     "description": "IL-6 secretion rate by iCAFs"
+  },
+  "k_IL6_sec_C": {
+    "units": "nanomolarity*liter/(cell*day)",
+    "description": "IL-6 secretion rate by PDAC cancer cells"
+  },
+  "k_IL6_sec_TAM": {
+    "units": "nanomolarity*liter/(cell*day)",
+    "description": "IL-6 secretion rate by TAMs (M1+M2 pooled)"
   },
   "k_IL6_deg": {
     "units": "1/day",
