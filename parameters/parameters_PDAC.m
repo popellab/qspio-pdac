@@ -1266,6 +1266,19 @@ params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.TGFb_50_Teff.Value = 0.14;
 params.TGFb_50_Teff.Units = 'nanomolarity';
 params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+% Maximal fractional suppression of CD8 killing by TGFb (partial-antagonist Emax).
+% The killing gate is (1 - Emax_TGFb_Teff*H_TGFb_Teff): without this floor the Hill
+% (1-H_TGFb_Teff) drives killing to 0 (100% suppression) at saturating TGFb, which
+% contradicts the calibrating data. Ahmadzadeh 2005 (Fig 4C, PMID: 15843518) shows
+% TGFb suppression of human CD8 effector function plateaus at ~30-50% (max 41% at
+% 10 ng/mL), i.e. ~60% of function survives saturating TGFb. The same submodel target
+% (TGFb_50_Teff_PDAC_deriv001) estimates this plateau via its baseline_unsupp_Teff
+% nuisance (median ~0.6 remaining); Emax_TGFb_Teff = 1 - baseline_unsupp ~ 0.4.
+% Fixed for now; follow-up promotes baseline_unsupp to jointly calibrate this.
+params.Emax_TGFb_Teff.Value = 0.4;
+params.Emax_TGFb_Teff.Units = 'dimensionless';
+params.Emax_TGFb_Teff.Notes = 'Max fractional TGFb suppression of CD8 killing; ~40% plateau (Ahmadzadeh 2005, Fig 4C, PMID: 15843518)';
+params.Emax_TGFb_Teff.derivedFrom = {};
 % Half-Maximal TGFb level for CD4 helper T cell exhaustion (PD-1+, dysfunction)
 % — separate EC50 from CD8 (TGFb_50_Teff) and from Treg differentiation (TGFb_50)
 % to allow submodel target on Th-side exhaustion to constrain Th biology

@@ -1823,6 +1823,12 @@
       "description": "Kill probability per T cell-tumor contact"
     },
     {
+      "name": "Emax_TGFb_Teff",
+      "value": 0.4,
+      "units": "dimensionless",
+      "description": "Max fractional TGFb suppression of CD8 killing (Ahmadzadeh 2005 plateau)"
+    },
+    {
       "name": "k_C_Tcell_eff",
       "value": 0,
       "units": "1/day",

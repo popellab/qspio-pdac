@@ -869,3 +869,66 @@ amplify it into the steeper falloff the progressive-exclusion biology needs.
   net no change (params are fixed constants, not sampled).
 - `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`,
   `species_units.json`: regenerated via `make refresh-cpp`.
+
+---
+
+## Phase 13: TGFb killing-gate Emax floor (Jun 2026)
+
+**Branch:** `feature/submodel-targets-pd1-ccl2-nk`. Addresses the GVAX/nivo
+under-response cluster (cd8_fc + tumor_fold + m2tam targets outside posterior CI
+in `sbi_multi` 20k run).
+
+### Problem
+The effective T-cell killing rate `k_C_Tcell_eff` (Teff_module.m) is a product of
+four multiplicative inhibition gates. Trace diagnosis on the GVAX scenario
+(`trace_at_posterior_overlay.py`, posterior cloud at day 21) factorized the gates:
+
+| gate | median value | suppression |
+|---|---|---|
+| `(1-H_TGFb_Teff)` | 0.043 | **23.4×** |
+| `CD8/(CD8+K_T_Treg·Treg)` | 0.169 | 5.9× |
+| `(1-H_pore_T)` | 0.335 | 3.0× |
+| `(1-H_PD1_C1)` | 0.804 | 1.2× |
+| **product** | **0.00115** | **872×** |
+
+A counterfactual sweep showed killing is buffered ~10× even at ×10
+`p_T_kill_per_contact`, and CD8-production drivers move tumor burden 0% — cd8_fc
+and tumor_fold are structurally anti-coupled. The dominant choke is the TGFb gate.
+
+**Root cause — Emax mismatch.** `(1-H_TGFb_Teff)` with `H = TGFb/(TGFb+TGFb_50_Teff)`
+drives killing → 0 (100% suppression) as TGFb rises. But the calibrating data
+(Ahmadzadeh 2005 Fig 4C, PMID: 15843518 — the source of the `TGFb_50_Teff` submodel
+target) shows TGFb suppression of human CD8 effector function **plateaus at ~40%**
+(max 41% at 10 ng/mL); ~60% of function survives saturating TGFb. At the operating
+point (V_T.TGFb ≈ 3.1 nM, submodel-posterior EC50 = 0.061 nM) the gate computed ~98%
+suppression where the data permits at most ~40% — a ~25-30× over-suppression from
+one gate. The submodel already estimates the plateau via its `baseline_unsupp_Teff`
+nuisance (median ~0.6 remaining), so the floor is self-consistent with the same fit.
+
+### Change
+Partial-antagonist form: `(1-H_TGFb_Teff)` → `(1-Emax_TGFb_Teff*H_TGFb_Teff)` with
+`Emax_TGFb_Teff = 0.4` (Ahmadzadeh Fig 4C plateau). Caps TGFb suppression at 40%
+regardless of TGFb level; lifts the gate from ~0.02 to ~0.61 at the operating point
+(~30× more killing) — the magnitude tumor_fold needs.
+
+Fixed (not SBI-sampled) this cycle: a lognormal prior could draw Emax>1 and make
+killing negative. Follow-up: promote the submodel's `baseline_unsupp_Teff` nuisance
+to a calibrated parameter mapped to `Emax_TGFb_Teff = 1 - baseline_unsupp`, so the
+same Ahmadzadeh fit jointly constrains EC50 and the floor.
+
+### Gate-stack audit (other three)
+- **Treg** `CD8/(CD8+K_T_Treg·Treg)`: Emax=1 defensible — suppression assays reach
+  near-complete inhibition at high Treg:Teff ratios; competition form, not a
+  saturating-ligand Hill. Kept. (`R50_Treg` is "estimated" — worth a submodel later.)
+- **pore** `1/(1+(d_pore/d_crit_T)^n)`: Emax=1 defensible — steric exclusion can be
+  complete at tiny pores. Kept.
+- **PD-1** `(1-H_PD1_C1)`: also Emax=1, but weakest gate (1.2×); partial-restoration
+  biology suggests <100%. Flagged, low priority (occupancy already low post PD-L1
+  rebaseline).
+
+### Files touched
+- `parameters/parameters_PDAC.m`: `Emax_TGFb_Teff` definition (fixed = 0.4).
+- `core/modules/Teff_module.m`: `Emax_TGFb_Teff` parameter registration; floor in
+  the `k_C_Tcell_eff` rule.
+- `cpp/qsp/ode/`, `resources/cpp/param_all.xml`, `model_structure.json`,
+  `species_units.json`: regenerated via `make refresh-cpp`.
