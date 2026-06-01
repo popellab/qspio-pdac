@@ -35,6 +35,7 @@
       <V_C_aCTLA4>0.0</V_C_aCTLA4>
       <V_C_Th>0.0</V_C_Th>
       <V_C_Cy>0.0</V_C_Cy>
+      <V_C_Cy_eff>0.0</V_C_Cy_eff>
       <V_P_nCD4>185344.827586207</V_P_nCD4>
       <V_P_Treg>0.0</V_P_Treg>
       <V_P_nCD8>113738.738738739</V_P_nCD8>
@@ -654,6 +655,10 @@
       <k_Cy_clear>2.5</k_Cy_clear>
       <k_Cy_Treg_deplete>0.15</k_Cy_Treg_deplete>
       <Cy_50_Treg>50.0</Cy_50_Treg>
+      <k_Cy_eff_decay>0.05</k_Cy_eff_decay>
+      <Emax_Cy_Treg>0.8</Emax_Cy_Treg>
+      <k_Cy_on>10.0</k_Cy_on>
+      <Cy_eff_50>1.0</Cy_eff_50>
       <nucleated_total_T>0.0</nucleated_total_T>
     </Parameter>
   </init_value>

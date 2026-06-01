@@ -35,6 +35,10 @@
     "units": "milligram",
     "description": "Cyclophosphamide for Treg depletion (low-dose immunomodulatory)"
   },
+  "V_C.Cy_eff": {
+    "units": "milligram",
+    "description": "Cyclophosphamide durable PD effect compartment (mg-equiv signal; durable Treg-reconstitution block)"
+  },
   "V_P.nCD4": {
     "units": "cell",
     "description": "Number of naive Treg cells in the peripheral compartment"
@@ -2502,6 +2506,22 @@
   "Cy_50_Treg": {
     "units": "milligram",
     "description": "Cyclophosphamide concentration for 50% Treg depletion"
+  },
+  "k_Cy_eff_decay": {
+    "units": "1/day",
+    "description": "Decay rate of the cyclophosphamide durable PD effect compartment (sets Treg-suppression duration)"
+  },
+  "Emax_Cy_Treg": {
+    "units": "dimensionless",
+    "description": "Maximum fractional suppression of tumor-Treg proliferation by the Cy effect compartment"
+  },
+  "k_Cy_on": {
+    "units": "milligram/day",
+    "description": "Build rate of the cyclophosphamide effect compartment from drug exposure (structural; weakly identifiable, fixed)"
+  },
+  "Cy_eff_50": {
+    "units": "milligram",
+    "description": "Half-saturation of the Cy effect compartment on tumor-Treg proliferation (structural; weakly identifiable, fixed)"
   },
   "nucleated_total_T": {
     "units": "cell",
