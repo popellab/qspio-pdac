@@ -1055,6 +1055,10 @@
     "units": "dimensionless",
     "description": "Kill probability per T cell-tumor contact"
   },
+  "Emax_TGFb_Teff": {
+    "units": "dimensionless",
+    "description": "Max fractional TGFb suppression of CD8 killing (Ahmadzadeh 2005 plateau)"
+  },
   "k_C_Tcell_eff": {
     "units": "1/day",
     "description": "Effective T cell killing rate including all inhibition factors"

@@ -1,0 +1,276 @@
+target_id: IFNg_50_ind_lin2020
+inputs:
+- name: ec50_24h_ngml
+  value: 12.27
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Lin2020
+  source_location: Figure 1A, UM-SCC-47 24 h surface PD-L1 vs IFN-gamma dose-response
+  figure_excerpt:
+    figure_id: Figure 1A
+    value: '12.27'
+    description: Half-maximal IFN-gamma (ng/mL) from a Hill fit (baseline + Emax*D/(D+EC50),
+      n=1) to the 24 h UM-SCC-47 PD-L1 dose-response, ascending range <=35 ng/mL,
+      WPD-digitized from Fig 1A
+    context: Surface PD-L1 (% positive) rises from ~0 to a ~64% plateau over 0-200
+      ng/mL IFN-gamma; declining points >35 ng/mL excluded from the ascending fit
+- name: ec50_48h_ngml
+  value: 4.21
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Lin2020
+  source_location: Figure 1A, UM-SCC-47 48 h surface PD-L1 vs IFN-gamma dose-response
+  figure_excerpt:
+    figure_id: Figure 1A
+    value: '4.21'
+    description: Hill-fit EC50 (ng/mL) of the 48 h UM-SCC-47 PD-L1 dose-response
+      (peak timepoint), ascending range <=35 ng/mL, WPD-digitized from Fig 1A
+    context: 48 h is the peak induction timepoint (~90% plateau); text states PD-L1
+      is highest at 10-30 ng/mL
+- name: ec50_72h_ngml
+  value: 4.89
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Lin2020
+  source_location: Figure 1A, UM-SCC-47 72 h surface PD-L1 vs IFN-gamma dose-response
+  figure_excerpt:
+    figure_id: Figure 1A
+    value: '4.89'
+    description: Hill-fit EC50 (ng/mL) of the 72 h UM-SCC-47 PD-L1 dose-response,
+      ascending range <=35 ng/mL, WPD-digitized from Fig 1A
+    context: 72 h plateau ~85%
+- name: ec50_96h_ngml
+  value: 11.26
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Lin2020
+  source_location: Figure 1A, UM-SCC-47 96 h surface PD-L1 vs IFN-gamma dose-response
+  figure_excerpt:
+    figure_id: Figure 1A
+    value: '11.26'
+    description: Hill-fit EC50 (ng/mL) of the 96 h UM-SCC-47 PD-L1 dose-response,
+      ascending range <=35 ng/mL, WPD-digitized from Fig 1A
+    context: 96 h plateau ~73% (declining from the 48 h peak)
+- name: IFNg_MW_kDa
+  value: 17.0
+  units: kilodalton
+  input_type: reference_value
+  rationale: Molecular weight of the IFN-gamma monomer. The QSP V_T.IFNg species and
+    the sibling IFN-gamma submodel targets (k_IFNg_Tsec, IFNg_50_CXCL9) use the
+    monomer-equivalent (ELISA, 17 kDa) basis for mass<->molar conversion, even though
+    the bioactive form is a 34 kDa homodimer. Used here to convert the fitted EC50
+    (ng/mL) to monomer-equivalent pM matching IFNg_50_ind units.
+  source_ref: Lin2020
+  source_location: Recombinant human IFN-gamma used in the Figure 1A dose-response
+- name: ec50_24h_pM
+  value: 721.76
+  units: picomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - ec50_24h_ngml
+  - IFNg_MW_kDa
+  formula: ec50_24h_ngml / IFNg_MW_kDa * 1000.0
+  rationale: 'Convert ng/mL to monomer-equivalent pM: pM = (ng/mL) / (MW in kDa) * 1000.'
+  source_ref: Lin2020
+  source_location: Derived from the 24 h Hill-fit EC50
+- name: ec50_48h_pM
+  value: 247.65
+  units: picomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - ec50_48h_ngml
+  - IFNg_MW_kDa
+  formula: ec50_48h_ngml / IFNg_MW_kDa * 1000.0
+  rationale: 'Convert ng/mL to monomer-equivalent pM.'
+  source_ref: Lin2020
+  source_location: Derived from the 48 h Hill-fit EC50
+- name: ec50_72h_pM
+  value: 287.65
+  units: picomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - ec50_72h_ngml
+  - IFNg_MW_kDa
+  formula: ec50_72h_ngml / IFNg_MW_kDa * 1000.0
+  rationale: 'Convert ng/mL to monomer-equivalent pM.'
+  source_ref: Lin2020
+  source_location: Derived from the 72 h Hill-fit EC50
+- name: ec50_96h_pM
+  value: 662.35
+  units: picomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - ec50_96h_ngml
+  - IFNg_MW_kDa
+  formula: ec50_96h_ngml / IFNg_MW_kDa * 1000.0
+  rationale: 'Convert ng/mL to monomer-equivalent pM.'
+  source_ref: Lin2020
+  source_location: Derived from the 96 h Hill-fit EC50
+- name: n_timepoints
+  value: 4.0
+  units: dimensionless
+  input_type: reference_value
+  rationale: Number of incubation timepoints (24, 48, 72, 96 h) whose per-timepoint
+    Hill-fit EC50s serve as internal-replicate determinations of the intrinsic
+    IFN-gamma EC50 for PD-L1 induction.
+  source_ref: Lin2020
+  source_location: Figure 1A time-course (0, 24, 48, 72, 96 h)
+calibration:
+  parameters:
+  - name: IFNg_50_ind
+    units: picomolarity
+    nuisance: false
+  forward_model:
+    data_rationale: Lin2020 Fig 1A reports a UM-SCC-47 surface PD-L1 dose-response to
+      IFN-gamma (0-200 ng/mL) at 24/48/72/96 h. PD-L1 rises sigmoidally to a plateau
+      by ~10-30 ng/mL (then declines at higher doses, a separate high-dose effect).
+      Fitting an activating Hill (baseline + Emax*D/(D+EC50), n=1) to each timepoint's
+      ascending range (<=35 ng/mL) gives four EC50 estimates (24h 12.3, 48h 4.2, 72h
+      4.9, 96h 11.3 ng/mL; geomean 7.3 ng/mL). These four timepoints act as internal
+      replicates of the intrinsic IFN-gamma EC50, providing both a central estimate
+      and an empirical spread (no error bars are plotted on the curve, so the
+      across-timepoint variation supplies the uncertainty).
+    submodel_rationale: In the QSP model the PD-L1 induction rate is k_out_PDL1 *
+      V_T.IFNg/(V_T.IFNg + IFNg_50_ind) * (...) (checkpoint_module.m, phagocytosis_module.m),
+      an activating Hill (n=1) with half-maximal IFN-gamma IFNg_50_ind. The Lin2020
+      EC50 for IFN-gamma-driven surface PD-L1 on human carcinoma cells is exactly
+      this half-maximal concentration. We equate the geometric-mean EC50 (converted
+      to monomer-equivalent pM) to IFNg_50_ind by algebraic identity, with the
+      four-timepoint spread as the measurement uncertainty.
+    type: algebraic
+    formula: EC50_IFNg_pM = IFNg_50_ind
+    code: "def compute(params, inputs):\n    # IFNg_50_ind is the half-maximal IFN-gamma\
+      \ concentration (pM, monomer-equivalent)\n    # in the PD-L1 induction Hill\
+      \ V_T.IFNg/(V_T.IFNg + IFNg_50_ind). We equate it to the\n    # measured IFN-gamma\
+      \ EC50 for surface PD-L1 induction on human carcinoma cells.\n    return params['IFNg_50_ind']\n"
+  error_model:
+  - name: IFNg_PDL1_EC50
+    units: picomolarity
+    uses_inputs:
+    - ec50_24h_pM
+    - ec50_48h_pM
+    - ec50_72h_pM
+    - ec50_96h_pM
+    sample_size_input: n_timepoints
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # Four per-timepoint Hill-fit EC50s (monomer-equivalent\
+      \ pM) from Lin2020 Fig 1A.\n    ec50_pM = np.array([\n        inputs['ec50_24h_pM'],\n\
+      \        inputs['ec50_48h_pM'],\n        inputs['ec50_72h_pM'],\n        inputs['ec50_96h_pM'],\n\
+      \    ])\n    # Empirical across-timepoint spread (internal replication) in\n\
+      \    # natural-log space; used directly as the measurement uncertainty (the\n\
+      \    # curve has no plotted error bars), no sqrt(n) shrink.\n    ln_vals = np.log(ec50_pM)\n\
+      \    mu_ln = ln_vals.mean()\n    sigma_ln = ln_vals.std(ddof=1)\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)"
+    n_bootstrap: 10000
+  identifiability_notes: Four per-timepoint Hill-fit EC50s (24-96 h) are equated to
+    IFNg_50_ind by an identity algebraic model, giving a geometric-mean EC50 of ~430
+    pM (monomer-equivalent; geomean 7.3 ng/mL / 17 kDa) with a log-space SD of ~0.55
+    from the across-timepoint spread. The four timepoints over-determine the single
+    intrinsic EC50 and provide the uncertainty in lieu of plotted error bars. The
+    EC50 (~430 pM) is ~75-145x above the legacy IFNg_50_ind value (2.96 pM, Shin 2017),
+    which sat far below tumor IFN-gamma and would saturate the PD-L1 Hill. No other
+    QSP parameters appear, so there are no internal correlations; coupling to other
+    IFN-gamma-gated processes arises only through the shared V_T.IFNg species.
+experimental_context:
+  species: human
+  system: in_vitro_cell_line
+  cell_types:
+  - name: UM-SCC-47 cells
+    phenotype: human HPV+ oropharyngeal squamous cell carcinoma line
+    isolation_method: established human carcinoma cell line
+    source: human tumor cell line (ATCC/established)
+  culture_conditions:
+    substrate: 2d_monolayer
+    serum_concentration: 10.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic (5% CO2 in air)
+    culture_type: 2d_monolayer
+    medium: standard carcinoma culture medium with FBS
+    supplements: recombinant human IFN-gamma at 0, 2.5, 5, 10, 20, 30, 50, 75, 100,
+      200 ng/mL
+    duration: 24, 48, 72, or 96 h IFN-gamma stimulation; surface PD-L1 by flow cytometry
+    notes: PD-L1 surface expression (% positive) by flow; peaks at 48 h and is highest
+      at 10-30 ng/mL; declines at higher doses (separate high-dose effect, excluded
+      from the ascending Hill fit).
+  indication: human carcinoma cell line (mechanistic proxy for IFN-gamma-driven PD-L1
+    induction on PDAC cancer cells)
+study_interpretation: Lin2020 shows IFN-gamma dose-dependently induces surface PD-L1
+  on UM-SCC-47 human carcinoma cells, with a sigmoidal rise to a plateau by ~10-30
+  ng/mL (peak at 48 h) and a decline at higher doses. Hill fits across the four
+  timepoints give an IFN-gamma EC50 with geometric mean ~7.3 ng/mL (~430 pM at the
+  17 kDa monomer basis). In the QSP model this EC50 anchors IFNg_50_ind, the
+  half-maximal IFN-gamma in the PD-L1 induction Hill. The value is ~100x above the
+  legacy 2.96 pM (Shin 2017), correcting a likely PD-L1-saturation defect.
+key_assumptions:
+- The IFN-gamma concentration giving half-maximal surface PD-L1 induction on human
+  carcinoma cells is the matching anchor for IFNg_50_ind in the model's PD-L1 Hill.
+- The intrinsic IFN-gamma EC50 is approximately time-invariant, so the four timepoints
+  are internal replicates whose Hill-fit EC50s estimate one EC50 with empirical spread;
+  the mild observed time-drift is absorbed into that spread.
+- IFN-gamma mass<->molar conversion uses the 17 kDa monomer basis, matching V_T.IFNg
+  and the sibling IFN-gamma submodel targets (k_IFNg_Tsec, IFNg_50_CXCL9).
+- The high-dose decline (>35 ng/mL) is a separate biphasic effect not represented by
+  the model's monotonic Hill, so only the ascending range is fit.
+- UM-SCC-47 IFN-gamma sensitivity for PD-L1 induction is comparable to PDAC cancer
+  cells; cross-line/indication differences are absorbed by the target translation sigma.
+key_study_limitations:
+- The responder is a human HPV+ squamous carcinoma line (UM-SCC-47), not PDAC cancer
+  cells, so absolute IFN-gamma sensitivity may differ (translation uncertainty).
+- The dose-response curve has no plotted error bars; the uncertainty is taken from the
+  across-timepoint spread of fitted EC50s (internal replication), which conflates true
+  EC50 time-variation with measurement noise.
+- The four EC50s are Hill fits of WPD-digitized curves (not directly tabulated values),
+  so they carry digitization and fitting uncertainty; this is mitigated by using all
+  four timepoints.
+- The biphasic high-dose decline is excluded rather than modeled, so the fit reflects
+  only the sub-peak induction regime.
+- The readout is surface PD-L1 (% positive); the model gate also drives PD-L2 induction
+  (via r_PDL2), assumed to share the same IFN-gamma EC50.
+primary_data_source:
+  doi: 10.1080/15384047.2019.1670520
+  title: Establishment of humanized tumor microenvironment mouse models based on the
+    injection of peripheral blood mononuclear cells and IFN-gamma to evaluate the
+    efficacy of PD-L1/PD-1-targeted immunotherapy
+  authors:
+  - Lin S
+  - Huang G
+  - Xiao Y
+  - Sun W
+  - Jiang Y
+  - Deng Q
+  year: 2019
+  source_tag: Lin2020
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The QSP parameter IFNg_50_ind gates IFN-gamma-driven
+      PD-L1/PD-L2 induction on PDAC cancer cells, whereas Lin2020 measures the IFN-gamma
+      EC50 for surface PD-L1 induction on a human carcinoma line (UM-SCC-47). The
+      mechanism (IFN-gamma -> JAK/STAT1 -> PD-L1 transcription) is shared across human
+      carcinomas, and PD-L1 surface expression is exactly the readout the model gate
+      drives, so the EC50 is a mechanistically apt proxy with cross-line/indication
+      translation uncertainty.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Graded recombinant human IFN-gamma applied to carcinoma
+      cells gives a pharmacological dose-response for surface PD-L1, from which a
+      half-maximal IFN-gamma concentration (EC50) is fit and mapped to IFNg_50_ind.
+    tme_compatibility: low
+    tme_compatibility_notes: UM-SCC-47 in 2D monolayer lacks the PDAC stroma, hypoxia,
+      and cytokine milieu; an HPV+ squamous line may differ in IFN-gamma/STAT1
+      sensitivity from PDAC cells, so the EC50 transfers with substantial translation
+      uncertainty.
+    measurement_directness: single_inversion
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_cell_line
+tags:
+- IFN-gamma
+- PD-L1
+- checkpoint
+- EC50
+- dose_response
+- human
+- PDAC_proxy
+extraction_model: manual
+extraction_reasoning_effort: high

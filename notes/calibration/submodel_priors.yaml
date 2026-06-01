@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 117
+  n_parameters: 129
   n_samples: 8000
   freshness:
     comp_04a9871cb394a15c:
@@ -90,6 +90,16 @@ metadata:
         prior_rows:
           f_col_basal: 6ca0fc7b82113ad9df132aab6af92d036297abfd7b8f4438f7bb222ace3f09e3
           k_col_myCAF_sec: 88fed311f743f0dd6a42fae7236cb9ddcdc722f685bc0385f655bc4bb7a524de
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_0b29027be45f6aae:
+      content_hash: 18b534fa21c2359c18b6c337ddcfc0353238c438455891ff1c2b96d2058c9a26
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          CCL2_50_PDAC_deriv001.yaml: 91a1545bb67e5f83c1ee9e640018eb3d300efee127cc8c8a5d2679632c90f397
+        prior_rows:
+          CCL2_50: e19f02c3c9d4b285b0eca100fa51366c282bad4b3e92c60c24b6619f5f103696
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0ba3c007e5cd49f4:
@@ -218,6 +228,16 @@ metadata:
           TGFb_50_col_sec: 693979bd43e52a00eb6eb53a6d0908d35a4da0dc3266c37a81823b5e0fab442c
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_3c1a28b795bdf291:
+      content_hash: 02862af0efec3d340d0a107ca105b392ef5e24c90f4b4b42c08225eec1230fac
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL6_50_iCAF_PDAC_deriv001.yaml: 5caf46f9332ce832301dc516715291a666c7bf978b433813b9efc293e854a98d
+        prior_rows:
+          IL6_50_iCAF: e2176bc4ef62105b5ae3371286b9790bda3ac25ec9fbd78a90e52384a7ec89c1
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_42b824e5642fc539:
       content_hash: 3beb3294f972291c0ec193b2f2e290a05b1eb31a5322f634fb421d0923c5d387
       inputs:
@@ -288,6 +308,26 @@ metadata:
           k_Treg_CD8_exh: 8bcfeb8ca1b215032313fdfbfa01391fafac822be91e201f95427f7d8aa82ecb
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_6165bcfda95be03c:
+      content_hash: ea9503890c74c20597ae9598498d293a4534f33a5332603d8603d8fe18969225
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL10_50_APC_dcmaturation_PDAC_deriv001.yaml: c0fed4185cd3ac7010b84d3c8b81d53aca407737e041621dad78f5d9d96420fb
+        prior_rows:
+          IL10_50_APC: b01dd05944e181a484e4d10b568e5fa27d6c08ac0417e19fb4a7fff3b3b825f5
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_62824e48a73d9ffb:
+      content_hash: a6f427621debb697e996dcabfcdcbdd297a8d06018cff11f7e8e40be219e5f88
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IFNg_50_ind_PDAC_deriv001.yaml: bf28262fb8baca93e332c5b9810dd710a19a2efaeaae626964846ff13654e21f
+        prior_rows:
+          IFNg_50_ind: 75b7d708c33b5d4561d8ea9edf0874090eabc8977f6dad9bc1acabee211b1979
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_631cf56c2356cafa:
       content_hash: cbccaa69bf0b6c35b58946d38d80f177e65126d26758b608e7adb2ef2d6a33dd
       inputs:
@@ -297,19 +337,6 @@ metadata:
         prior_rows:
           N_IL2_CD8: 18dfa219b367471ff3720d92f726d7a8fbfd2a6b147ce3a5082041aefb9659b5
         submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_632193b8a8793078:
-      content_hash: 66787f045562b945cc58376b10d33b3b82bdc0d1d6a562d2096b50a91cc74e55
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          IL6_50_M2_PDAC_deriv001.yaml: 815341cdd8eff6907c8385b008557a5bbccd99d9f49e02d51273b9eaf99cd551
-          IL6_50_MDSC_PDAC_deriv001.yaml: ed2a58a279377565733fc163e8a1cf2c46e6c471878258a869eddcfcab230911
-        prior_rows:
-          IL6_50_M2: 1bcaceb7de14275aa4b0acc7005bda6181377ef13276b8e756a997afc6319284
-          IL6_50_MDSC: d17a4c6927a58dfc768ffdac8c00825a09f57db76a6b9e7d24cbcb197684fc02
-          IL6_50_iCAF: 4deefdae16e0dacf9cbc1dcffb9bc434c3e44e2538b9fb4386fbd757bd3d2e66
-        submodel_config_slice: e2e0dcd6f94350fae0613312b0ba1b16df4b2439d25660e286ce8799b9105361
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_660d69460d846e37:
       content_hash: 7245dda3b1f4e1cbcaf638676faaac7086163a15dbe10c4cd618a14cb059ef95
@@ -439,6 +466,16 @@ metadata:
           k_APC_mat_cDC1: ad7f007d2c2c1f8eb440b9d48557a678c9427e734cfcbc1a3adcdf4e7e3bc55d
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_7f31c565aedf502f:
+      content_hash: 60a380aba5497b9a2b5155b7dc666c966ec9a6b6d7d4e3053811196852da37d8
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL12_50_NK_PDAC_deriv001.yaml: 4edda2e47f3b94f362bf4220bd4dac7183350bd45f6591f6836d5bf10587eae8
+        prior_rows:
+          IL12_50_NK: 3d9245b8ea4aadc63448e5c6a9f2e850dd439b4f3a856e0b0c357e3dc041198d
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_87a539f953d497c6:
       content_hash: a94cdc88ce32d8d0a06f085f814666599a19aec7a4463746835460a10e21e151
       inputs:
@@ -467,6 +504,16 @@ metadata:
           IL10_50_M2_PDAC_deriv001.yaml: ffdb33f66ff428a84fc2cc7e926e8210699bd1f4e3a15152161f459ab294889a
         prior_rows:
           IL10_50_M2: 1f3ebd9e73f049e90f7396abaf80fd04d81b7692db6d57be83611eddd79b6167
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_92be75f96f060c83:
+      content_hash: 2272bad947115a5a81070cafdb48e6c7461b2fb26c1dd8322794fcb93d20915f
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          XCL1_50_cDC1_PDAC_deriv001.yaml: d19804d2f4aae0839f29210dac9353f434fb562009d0ecaf452deb9bc4c3956d
+        prior_rows:
+          XCL1_50_cDC1: 84b7d543aa31b2b34129dbc2a01d925e3c0bdc5091c94fd0ca5f3187462380a3
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_92e3b15fea8ca7ee:
@@ -529,6 +576,17 @@ metadata:
           k_Th_to_Treg_PDAC_deriv001.yaml: 7c10743a48cd8953aee9626d61e49af06852ee7c6078b1440b64254a6237a6be
         prior_rows:
           k_Th_to_Treg: be8f80607f603d22e95f23ba5a37e9572c59ec3aa4e4bf728074225b55de960c
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_a11e9894c9ddfd41:
+      content_hash: 4e98f7c384bfa7e6d2b8a241d5fbc65de871decb71fbcaa7fb95c77da8bdfde9
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          PD1_50_PDAC_deriv001.yaml: 10c0b1414a236a0dc01f522ebdbf2a221f68d81c051263884fbe8739287551af
+        prior_rows:
+          PD1_50: bea4bec9e19f03b6d70c13d02a9383fac0864f9b7ef126367a61c1f2fc39c34d
+          n_PD1: 92b9daa780465137da0c3ca136f4635ecc33614666aef0533624d11053543721
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a3fe163ece038a0a:
@@ -597,6 +655,17 @@ metadata:
           n_IL1: 6c725a6b3fb35447750a8f6281d5626b518cbca0a99674dd7df46bc779c86ae3
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_ac8b035cdc485048:
+      content_hash: 2a0a9c04579172d41fe7f9360f9c7c093cb86fcbc25bce26989ef4091830b1ad
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          TGFb_50_NK_PDAC_deriv001.yaml: 7cb512d55bb5998af92e740f83061cb3445994d22d3c3c5e8625d7174f4896f7
+          TGFb_50_NK_PDAC_deriv002.yaml: 376b2dbf40550b1849bbeb3403b80984640383fffbcc0aacf4161056b1870187
+        prior_rows:
+          TGFb_50_NK: 4373bd62cb03012ad1eaa2c085590a93d2d29031653aeca5176a45a49d614dfe
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_ace7b497599dc2ee:
       content_hash: 421b1b1a52500f0c9c53b0c52dd92fa091e1180b1c3dd562765f1daf4636efe1
       inputs:
@@ -646,6 +715,17 @@ metadata:
           k_CXCL12_sec_cancer: 8b67fbbd537aa831c38e162ac5221d2c87bc453a575f868ad399f5912c906400
           k_CXCL12_sec_iCAF: 3a71d54aaf056f6271a08a9d3d4b99af69d005b0eb187c4e9d5cb330b0344339
         submodel_config_slice: 0928834dc382b4c61a001dcf2e01db4c0a8f3c8ac34158ea16f01770ec9f923b
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_bf183c1a0153e5d4:
+      content_hash: 557fc67468097152fd2005e1f54586dcf5f2a625171083e1cc1ebe1d994b9b30
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL10_50_NK_PDAC_deriv001.yaml: b3a25b3aa0ae6af198f6df4da888d41d27557beada495b294d017de27af659de
+          IL10_50_NK_PDAC_deriv002.yaml: ee8a18a84b4e3ffcf185a928f842db9736fa3fde5ea6362d27f6dc7b79ab94ca
+        prior_rows:
+          IL10_50_NK: ee33a9f08c436b1e1016b640b7a057c1cee0a8f399234d5be0aa695a2a86064e
+        submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_bfb43a0410c0c29f:
       content_hash: 8d7c598c167755f0aff26766fc65e1daeb1366424a05f82d7a6fcec56ef82c2e
@@ -699,6 +779,16 @@ metadata:
           f_IL6_iCAF: 5ac55793c5cd225c936d771f4b6073b275357fd5ab600b118f79a69d54e09ea6
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_cf2ed6a03516dd5a:
+      content_hash: fee3d2f6d5ada0ddae239ecefa3051bb7e6071c878dc1ee12ac6d0cfb73a8a0a
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL10_50_Treg_PDAC_deriv001.yaml: 4d29905955d8683fca27cf896e14f90f3c63b842b8c9174485a75d61fb501a58
+        prior_rows:
+          IL10_50_Treg: e92b3747a0e4082b0aeccb1f795de4edf6558ce5878a3de6808983f2b88f9899
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_cfd1a32a3568f8fb:
       content_hash: b8d5eaf46a0ca047886bfc141b4be9309435cdfb89398adf36220e2896f87b2f
       inputs:
@@ -738,6 +828,16 @@ metadata:
         prior_rows:
           k_iCAF_to_myCAF: a68e3aeacb0ab84cb4783f8a659a1d9de521642253ab3ed616bd846d99550a7a
           k_myCAF_to_iCAF: 4122ae263a3812b0fa4452ca5da6e60a19795b0882a180549d0c445f21387391
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_d43cc610bcf88030:
+      content_hash: cbe9825e5e4906c9c57ee14ae9c180dad50fed196a1fc5ddbfb77f7f59d9f194
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_NK_kill_PDAC_deriv001.yaml: e4d21d79fb9f608f95184b707c6e0671b3906252ee292da3b672de376e75694a
+        prior_rows:
+          k_NK_kill: 9ea7c5881a39454fdbadb6dfce69152f3c1085d558e2ebe1f283692f0ee14b5b
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_d5d54252d4c91086:
@@ -802,6 +902,18 @@ metadata:
           k_iCAF_prolif: c2afcc2be8cbb9796261695fc1e1dda305b6b473b4f1499e6b16c1f0b66ada53
           k_myCAF_prolif: d3b2ef038dd8444b7cc98aad42f0d6e63af71bc3847cd4dc87fba6ddbd38b41c
         submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_e53209469ce9b08a:
+      content_hash: 97896964dc92833f48041445e53ab747fd3536cd2ba4f9a6c99cf22ddb8edd70
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          IL6_50_M2_PDAC_deriv001.yaml: 815341cdd8eff6907c8385b008557a5bbccd99d9f49e02d51273b9eaf99cd551
+          IL6_50_MDSC_PDAC_deriv001.yaml: ed2a58a279377565733fc163e8a1cf2c46e6c471878258a869eddcfcab230911
+        prior_rows:
+          IL6_50_M2: 1bcaceb7de14275aa4b0acc7005bda6181377ef13276b8e756a997afc6319284
+          IL6_50_MDSC: d17a4c6927a58dfc768ffdac8c00825a09f57db76a6b9e7d24cbcb197684fc02
+        submodel_config_slice: 26a48734dd2be85d0fae7727ae8785083f27e7e50efba59ca671e977a6d8f6a2
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_ea696479ef6a8d29:
       content_hash: 00107f2b59ddde7b3b58f89d1278159f89f1e7794e2d56c54ad451c079e3fc30
@@ -928,6 +1040,15 @@ parameters:
     cv: 1.308409
   source_targets:
   - ArgI_50_Treg
+- name: CCL2_50
+  marginal:
+    distribution: lognormal
+    mu: -1.427504
+    sigma: 0.59535
+    median: 0.239907
+    cv: 0.652215
+  source_targets:
+  - CCL2_50_paavola1998
 - name: CD28_CD8X_50
   marginal:
     distribution: lognormal
@@ -1002,6 +1123,24 @@ parameters:
     cv: .inf
   source_targets:
   - ifng_50_cxcl9_antonelli2010
+- name: IFNg_50_ind
+  marginal:
+    distribution: lognormal
+    mu: 5.533422
+    sigma: 0.938641
+    median: 253.008106
+    cv: 1.188875
+  source_targets:
+  - IFNg_50_ind_lin2020
+- name: IL10_50_APC
+  marginal:
+    distribution: invgamma
+    shape: 5.728839
+    scale: 1172.976482
+    median: 217.25102
+    cv: 0.517861
+  source_targets:
+  - IL10_50_APC_dcmaturation
 - name: IL10_50_M2
   marginal:
     distribution: lognormal
@@ -1011,6 +1150,25 @@ parameters:
     cv: 0.586612
   source_targets:
   - IL10_50_M2
+- name: IL10_50_NK
+  marginal:
+    distribution: lognormal
+    mu: -3.513446
+    sigma: 1.714141
+    median: 0.029794
+    cv: 4.22887
+  source_targets:
+  - IL10_50_NK
+  - IL10_50_NK_carson1995
+- name: IL10_50_Treg
+  marginal:
+    distribution: lognormal
+    mu: 5.543045
+    sigma: 0.743978
+    median: 255.454618
+    cv: 0.859846
+  source_targets:
+  - IL10_50_Treg_gorby2020
 - name: IL12_50
   marginal:
     distribution: lognormal
@@ -1020,6 +1178,15 @@ parameters:
     cv: 0.799408
   source_targets:
   - IL12_50
+- name: IL12_50_NK
+  marginal:
+    distribution: lognormal
+    mu: -6.343003
+    sigma: 0.657949
+    median: 0.001759
+    cv: 0.736015
+  source_targets:
+  - IL12_50_NK_cheng2012
 - name: IL1_50
   marginal:
     distribution: lognormal
@@ -1053,23 +1220,32 @@ parameters:
 - name: IL6_50_M2
   marginal:
     distribution: lognormal
-    mu: -4.165487
-    sigma: 0.803248
-    median: 0.015522
-    cv: 0.952042
+    mu: -4.155275
+    sigma: 0.802075
+    median: 0.015681
+    cv: 0.950155
   source_targets:
   - IL6_50_M2_fernando2014
   group: IL6_EC50s
 - name: IL6_50_MDSC
   marginal:
     distribution: lognormal
-    mu: -4.164033
-    sigma: 0.810554
-    median: 0.015545
-    cv: 0.963842
+    mu: -4.167414
+    sigma: 0.811264
+    median: 0.015492
+    cv: 0.964995
   source_targets:
   - IL6_50_MDSC
   group: IL6_EC50s
+- name: IL6_50_iCAF
+  marginal:
+    distribution: lognormal
+    mu: -4.639393
+    sigma: 2.254978
+    median: 0.009664
+    cv: 12.671537
+  source_targets:
+  - IL6_50_iCAF_donahue2024
 - name: K_C_exh
   marginal:
     distribution: lognormal
@@ -1097,6 +1273,15 @@ parameters:
     cv: 0.159163
   source_targets:
   - N_IL2_CD8_Castro2012_IL2IC_OT1_fold
+- name: PD1_50
+  marginal:
+    distribution: lognormal
+    mu: 2.893944
+    sigma: 0.84683
+    median: 18.064412
+    cv: 1.023977
+  source_targets:
+  - PD1_50_takehara2021
 - name: TGFb_50
   marginal:
     distribution: lognormal
@@ -1138,6 +1323,16 @@ parameters:
     cv: 0.9222
   source_targets:
   - caf_interconversion_biffi2019
+- name: TGFb_50_NK
+  marginal:
+    distribution: lognormal
+    mu: -1.745328
+    sigma: 1.156344
+    median: 0.174588
+    cv: 1.675739
+  source_targets:
+  - TGFb_50_NK
+  - TGFb_50_NK_lee2014
 - name: TGFb_50_Teff
   marginal:
     distribution: lognormal
@@ -1184,6 +1379,15 @@ parameters:
     cv: 0.318785
   source_targets:
   - Ve_T_PDAC_wang2023_deriv001
+- name: XCL1_50_cDC1
+  marginal:
+    distribution: lognormal
+    mu: 2.285047
+    sigma: 0.778541
+    median: 9.826148
+    cv: 0.912862
+  source_targets:
+  - XCL1_50_cDC1_bachem2010
 - name: d_crit_T
   marginal:
     distribution: invgamma
@@ -1564,6 +1768,15 @@ parameters:
     cv: 0.508014
   source_targets:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
+- name: k_NK_kill
+  marginal:
+    distribution: lognormal
+    mu: 0.417953
+    sigma: 0.780061
+    median: 1.518849
+    cv: 0.91524
+  source_targets:
+  - k_NK_kill_serial_killing_bhat2007
 - name: k_PSC_to_apCAF
   marginal:
     distribution: normal
@@ -1888,6 +2101,15 @@ parameters:
   source_targets:
   - IL1_50_CXCL8_ciminieri2023
   - IL1_50_IL6_ciminieri2023
+- name: n_PD1
+  marginal:
+    distribution: lognormal
+    mu: 0.325116
+    sigma: 0.583297
+    median: 1.384192
+    cv: 0.636615
+  source_targets:
+  - PD1_50_takehara2021
 - name: n_T_expansion_burst
   marginal:
     distribution: lognormal
@@ -2028,6 +2250,7 @@ copula:
   - IL6_50_M2
   - IL6_50_MDSC
   - K_M1_phago
+  - PD1_50
   - TGFb_50
   - TGFb_50_APC
   - TGFb_50_IL1R1
@@ -2056,6 +2279,7 @@ copula:
   - k_col_myCAF_sec
   - k_nCD8_death
   - k_nTreg_death
+  - n_PD1
   - n_fib
   - n_pore
   - n_stiff
@@ -2063,6 +2287,8 @@ copula:
   - rho_collagen
   correlation:
   - - 1.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2139,12 +2365,15 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
     - -0.3208
     - 0.0697
     - 0.0
   - - 0.0
     - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2182,10 +2411,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2222,52 +2453,15 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 1.0
-    - 0.7485
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
     - 0.0
   - - 0.0
     - 0.0
     - 0.0
     - 0.0
-    - 0.7485
     - 1.0
+    - 0.7479
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2306,9 +2500,52 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.7479
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2342,7 +2579,51 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.5024
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2382,7 +2663,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2393,6 +2676,7 @@ copula:
     - 1.0
     - 0.0
     - 0.376
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2431,6 +2715,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -2462,7 +2747,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2502,7 +2789,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2542,6 +2831,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -2554,7 +2844,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2595,7 +2887,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2636,6 +2930,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -2662,7 +2957,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2702,7 +2999,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2742,7 +3041,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2782,7 +3083,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2822,7 +3125,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2842,6 +3147,7 @@ copula:
     - 0.0
     - 0.6899
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2882,7 +3188,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2923,8 +3231,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
     - 0.3043
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2963,8 +3273,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 0.3043
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3005,6 +3317,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3022,7 +3335,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3062,7 +3377,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3102,7 +3419,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3142,7 +3461,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3182,7 +3503,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3222,7 +3545,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3262,7 +3587,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3302,7 +3629,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3342,7 +3671,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3382,7 +3713,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3422,6 +3755,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -3455,7 +3789,51 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 0.9199
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.5024
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3497,6 +3875,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3514,7 +3894,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - -0.6637
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3555,7 +3937,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - -0.0812
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3595,7 +3979,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - -0.2174
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3623,6 +4009,8 @@ copula:
     - 1.0
     - -0.2925
   - - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0

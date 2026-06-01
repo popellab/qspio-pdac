@@ -1266,6 +1266,19 @@ params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 params.TGFb_50_Teff.Value = 0.14;
 params.TGFb_50_Teff.Units = 'nanomolarity';
 params.TGFb_50_Teff.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+% Maximal fractional suppression of CD8 killing by TGFb (partial-antagonist Emax).
+% The killing gate is (1 - Emax_TGFb_Teff*H_TGFb_Teff): without this floor the Hill
+% (1-H_TGFb_Teff) drives killing to 0 (100% suppression) at saturating TGFb, which
+% contradicts the calibrating data. Ahmadzadeh 2005 (Fig 4C, PMID: 15843518) shows
+% TGFb suppression of human CD8 effector function plateaus at ~30-50% (max 41% at
+% 10 ng/mL), i.e. ~60% of function survives saturating TGFb. The same submodel target
+% (TGFb_50_Teff_PDAC_deriv001) estimates this plateau via its baseline_unsupp_Teff
+% nuisance (median ~0.6 remaining); Emax_TGFb_Teff = 1 - baseline_unsupp ~ 0.4.
+% Fixed for now; follow-up promotes baseline_unsupp to jointly calibrate this.
+params.Emax_TGFb_Teff.Value = 0.4;
+params.Emax_TGFb_Teff.Units = 'dimensionless';
+params.Emax_TGFb_Teff.Notes = 'Max fractional TGFb suppression of CD8 killing; ~40% plateau (Ahmadzadeh 2005, Fig 4C, PMID: 15843518)';
+params.Emax_TGFb_Teff.derivedFrom = {};
 % Half-Maximal TGFb level for CD4 helper T cell exhaustion (PD-1+, dysfunction)
 % — separate EC50 from CD8 (TGFb_50_Teff) and from Treg differentiation (TGFb_50)
 % to allow submodel target on Th-side exhaustion to constrain Th biology
@@ -1535,14 +1548,10 @@ params.IL10_50_APC.Units = 'picomolarity';
 params.IL10_50_APC.Notes = 'Initial estimate inherited from legacy IL10_50 (8 pM); SBI-calibrated. Dedicated DC-maturation dose-response anchor pending.';
 params.IL10_50_Treg.Value = 8;
 params.IL10_50_Treg.Units = 'picomolarity';
-params.IL10_50_Treg.Notes = 'Initial estimate inherited from legacy IL10_50 (8 pM); SBI-calibrated. Dedicated Treg-mediated CD8-suppression dose-response anchor pending.';
+params.IL10_50_Treg.Notes = 'Half-maximal IL-10 (pM, monomer-equiv) for the H_IL10_Treg gate amplifying Treg-mediated CD8 exhaustion. Soft submodel anchor: Gorby 2020 Fig 5C WT-dimer IL-10->pSTAT3 EC50 in activated human CD8+ T cells (n=4 donors, ~466 pM monomer-equiv; signaling-potency proxy, direction-agnostic). Value stays at the legacy 8 pM placeholder, but CSV prior sigma widened 1.2->2.0 so the data/family band is reachable; composed submodel posterior median ~257 pM, consistent with the anchored IL10_50_APC (217 pM) and IL10_50_phago (270 pM) siblings. Cell-type-specific IL-10R potency (myeloid IL10_50_M2 ~7 pM is far lower), so not pooled with the IL10_50 family.';
 params.IL10_50_M2.derivedFrom = {};
 params.IL10_50_APC.derivedFrom = {};
 params.IL10_50_Treg.derivedFrom = {};
-% Half-maximal IL13 level for M1 to M2 polarization
-params.IL13_50.Value = 120;
-params.IL13_50.Units = 'picomolarity';
-params.IL13_50.Notes = '(Altan-Bonnet 2019, PMID: 30770905)';
 % Half-maximal IL-12 level for M2 to M1 polarization
 params.IL12_50.Value = 15; % pM — graded M1 modulation; previous 0.14 pM saturated at any measurable IL-12
 params.IL12_50.Units = 'picomolarity'; % pM
@@ -2458,10 +2467,11 @@ params.IL6_50_M2.derivedFrom = {};
 % IL-6 neutralization and IL-6 KO had no effect on iCAF markers (Supp Fig
 % S4B-D), while LIF neutralization significantly reduced them (Fig 3E). Both
 % IL-6 and LIF signal through gp130/JAK/STAT3, so IL-6 serves as a surrogate
-% for the lumped JAK/STAT3 ligand signal. EC50 tuned to model IL-6 levels.
+% for the lumped JAK/STAT3 ligand signal. Default value is a placeholder;
+% softly anchored via the Donahue2024 submodel target (see Notes).
 params.IL6_50_iCAF.Value = 0.015;
 params.IL6_50_iCAF.Units = 'nanomolarity';
-params.IL6_50_iCAF.Notes = 'EC50 for JAK/STAT3 autocrine feedback promoting iCAF phenotype. IL-6 is a proxy for LIF — the actual mediator (Biffi 2019 Supp Fig S4B-D). Tuned to match model IL-6 ~0.09 nM.';
+params.IL6_50_iCAF.Notes = 'EC50 for JAK/STAT3 autocrine feedback promoting iCAF phenotype. IL-6 is a proxy for LIF — the actual mediator (Biffi 2019 Supp Fig S4B-D). Soft submodel anchor: Donahue2024 Fig 6D rIL-6->pSTAT3 dose-response in pancreatic fibroblasts (n=1 blot, EC50 ~0.39 nM); CSV prior sigma widened to 2.0 so the data is reachable in the tail (median kept at 0.015 placeholder). Removed from the IL6_EC50s hierarchical group: the fibroblast EC50 is ~27x the myeloid (M2/MDSC) members, consistent with cell-type-specific IL-6Ralpha:gp130 ratios (Reeh 2019).';
 params.IL6_50_iCAF.derivedFrom = {'Biffi 2019 PMID: 30366930'};
 % Fold-enhancement of iCAF activation/interconversion by JAK/STAT3 feedback
 % See IL6_50_iCAF comment above — IL-6 is a proxy for LIF/JAK/STAT3 signaling.

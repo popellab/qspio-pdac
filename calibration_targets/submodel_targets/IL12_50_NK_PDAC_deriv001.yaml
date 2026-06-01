@@ -1,0 +1,212 @@
+target_id: IL12_50_NK_cheng2012
+inputs:
+- name: ed50_mean_ngml
+  value: 0.1133
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Cheng2012
+  source_location: Table 2, mean ED50 across 6 independent NKG-cell bioassay determinations
+  value_snippet: '0.1133             0.0054'
+- name: ed50_sd_ngml
+  value: 0.0054
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Cheng2012
+  source_location: Table 2, SD of the 6 determination means (inter-assay)
+  value_snippet: '0.1133             0.0054'
+- name: n_experiments
+  value: 6.0
+  units: dimensionless
+  input_type: reference_value
+  rationale: Number of independent NKG-cell bioassay determinations underlying the
+    mean ED50 and inter-assay CV in Table 2 (six independent experiments).
+  source_ref: Cheng2012
+  source_location: Reproducibility section / Table 2 ("6 independent experiments")
+- name: IL12_MW_kDa
+  value: 70.0
+  units: kilodalton
+  input_type: reference_value
+  rationale: Molecular weight of bioactive human IL-12 p70 heterodimer (p35 + p40),
+    used to convert the ED50 (ng/mL) to molar units to match the QSP parameter
+    IL12_50_NK (nanomolarity). IL-12 bioactivity is carried by the p70 heterodimer,
+    quantified by p70 ELISA in this assay.
+  source_ref: Cheng2012
+  source_location: Reagents / hIL-12 p70 ELISA quantification; IL-12 described as a
+    heterodimeric cytokine
+- name: ed50_mean_nM
+  value: 0.001619
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - ed50_mean_ngml
+  - IL12_MW_kDa
+  formula: ed50_mean_ngml / IL12_MW_kDa
+  rationale: 'Convert ng/mL to nM: nM = (ng/mL) / (MW in kDa). 0.1133 / 70 = 0.001619 nM.'
+  source_ref: Cheng2012
+  source_location: Derived from Table 2 mean ED50 and IL-12 p70 MW
+- name: ed50_sd_nM
+  value: 7.71e-05
+  units: nanomolarity
+  input_type: derived_arithmetic
+  source_inputs:
+  - ed50_sd_ngml
+  - IL12_MW_kDa
+  formula: ed50_sd_ngml / IL12_MW_kDa
+  rationale: 'Convert the ED50 SD from ng/mL to nM: 0.0054 / 70 = 7.71e-5 nM (inter-assay
+    CV ~4.76%).'
+  source_ref: Cheng2012
+  source_location: Derived from Table 2 SD and IL-12 p70 MW
+calibration:
+  parameters:
+  - name: IL12_50_NK
+    units: nanomolarity
+    nuisance: false
+  forward_model:
+    data_rationale: Cheng2012 establishes a human NK-cell-line (NKG) IFN-gamma bioassay
+      for IL-12, reporting a sigmoidal IL-12 dose-response (R2 = 0.9977) with ED50 =
+      0.107 ng/mL (single best fit) and a 6-determination mean ED50 of 0.1133 ng/mL
+      (inter-assay CV 4.76%). The ED50 is the IL-12 concentration giving half-maximal
+      IFN-gamma production by NK cells, i.e. the half-maximal point of the IL-12 ->
+      NK IFN-gamma secretion transfer function.
+    submodel_rationale: In the PDAC QSP model H_IL12_NK = V_T.IL12 / (IL12_50_NK +
+      V_T.IL12) is a single lumped Hill that multiplies the NK IFN-gamma and XCL1
+      secretion (and killing) rates as (1 + H_IL12_NK) in NK_module.m. There is no
+      intermediate pSTAT4 node, so this Hill must represent the entire IL-12 ->
+      IFN-gamma-secretion transfer function (receptor occupancy plus downstream
+      amplification collapsed into one curve). The matching experimental quantity is
+      therefore the IFN-gamma-secretion ED50, not a proximal pSTAT4 EC50. We equate
+      the secretion ED50 (converted to nM) directly to IL12_50_NK.
+    type: algebraic
+    formula: ED50_IL12_nM = IL12_50_NK
+    code: "def compute(params, inputs):\n    # IL12_50_NK is the half-maximal IL-12\
+      \ concentration (nM) in the single lumped\n    # Hill H_IL12_NK that scales NK\
+      \ IFN-gamma/XCL1 secretion (1 + H_IL12_NK) in the\n    # QSP model. We equate\
+      \ it to the measured NK IFN-gamma-secretion ED50 (in nM).\n    return params['IL12_50_NK']\n"
+  error_model:
+  - name: IL12_ED50_NK_IFNg
+    units: nanomolarity
+    uses_inputs:
+    - ed50_mean_nM
+    - ed50_sd_nM
+    sample_size_input: n_experiments
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # 6-determination mean ED50 (nM) and its inter-assay\
+      \ SD (nM) from Table 2.\n    mean = inputs['ed50_mean_nM']\n    sd = inputs['ed50_sd_nM']\n\
+      \    # Lognormal around the positive ED50; use the reported inter-assay SD as\n\
+      \    # the spread (assay precision is high, ~5% CV; cross-context translation\n\
+      \    # uncertainty is added separately by the target's translation sigma).\n\
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv ** 2))\n    mu_ln\
+      \ = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln,\
+      \ n_bootstrap)"
+    n_bootstrap: 10000
+  identifiability_notes: A single replicated ED50 (6 NKG-cell bioassay determinations,
+    mean 0.1133 ng/mL, inter-assay CV 4.76%) is equated to IL12_50_NK by an identity
+    algebraic model after ng/mL -> nM conversion, giving ~1.6 pM (0.00162 nM). The
+    assay precision is high, so the within-source likelihood is tight; the dominant
+    uncertainty is the translation from an immortalized human NK line (NKG) to PDAC
+    tumor-infiltrating NK cells, carried by the target translation sigma. No other
+    QSP parameters appear, so there are no internal correlations; coupling to the
+    sibling IL12_50 (main IL-12 Hill) arises only through the shared V_T.IL12 species
+    in the full model. The resulting EC50 (~1.6 pM) sits near the tumor IL-12 baseline
+    (~1 pM), so the (1 + H_IL12_NK) gate is near half-engaged at baseline; this reflects
+    the genuinely high IL-12 sensitivity of NK IFN-gamma rather than a defect.
+experimental_context:
+  species: human
+  system: in_vitro_cell_line
+  cell_types:
+  - name: NKG cells
+    phenotype: NKG human natural killer cell line (CD56+), highly IL-12-responsive
+    isolation_method: Established human NK cell line (Tian lab, USTC/Shandong University)
+    source: Immortalized human NK cell line
+  culture_conditions:
+    substrate: suspension culture
+    serum_concentration: 10.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic (5% CO2 in air)
+    culture_type: suspension
+    medium: alpha-MEM
+    supplements: serial dilutions of recombinant human IL-12 (p70); 24 h stimulation
+    duration: 24 h IL-12 stimulation, IFN-gamma measured by ELISA
+    notes: NKG cells at 5e4/well; best sigmoid dose-response R2 = 0.9977; ED50 reported
+      across 6 independent experiments.
+  indication: human NK cell line (mechanistic proxy for IL-12-driven IFN-gamma/XCL1
+    secretion by PDAC tumor-infiltrating NK cells)
+study_interpretation: Cheng2012 shows recombinant human IL-12 (p70) drives IFN-gamma
+  secretion by the human NKG NK cell line in a clean sigmoidal dose-response, with a
+  reproducible ED50 of about 0.11 ng/mL (about 1.6 pM at 70 kDa) across 6 independent
+  experiments. In the PDAC QSP model this ED50 anchors IL12_50_NK, the half-maximal
+  IL-12 concentration in the lumped Hill that enhances NK IFN-gamma/XCL1 secretion and
+  killing. Because the model collapses IL-12 receptor signaling and downstream
+  amplification into a single Hill on the secretion rate, the IFN-gamma-secretion
+  ED50 (not a proximal pSTAT4 EC50) is the model-matching quantity. The low EC50
+  (~1.6 pM, near tumor IL-12 baseline) reflects the high IL-12 sensitivity of NK
+  IFN-gamma and implies the enhancement gate is near half-engaged at baseline.
+key_assumptions:
+- The IL-12 concentration giving half-maximal IFN-gamma secretion by NK cells (ED50)
+  is the matching anchor for the lumped Hill IL12_50_NK, because the model maps IL-12
+  directly onto NK secretion without an explicit pSTAT4 intermediate.
+- IL-12 bioactivity is carried by the p70 heterodimer (70 kDa), used to convert the
+  ED50 from ng/mL to nM.
+- The NKG human NK cell line has IL-12 sensitivity comparable to PDAC tumor-infiltrating
+  NK cells; cross-context differences are absorbed by the target translation sigma.
+- The reported inter-assay SD (4.76% CV over 6 experiments) approximates the assay
+  measurement uncertainty of the ED50; cross-context translation uncertainty is added
+  separately.
+- A near-baseline EC50 (~1.6 pM vs ~1 pM tumor IL-12) is biologically appropriate
+  (NK IFN-gamma is highly IL-12-sensitive); it is not adjusted upward to avoid gate
+  saturation.
+key_study_limitations:
+- The responder is an immortalized human NK cell line (NKG), not primary human or
+  PDAC tumor-infiltrating NK cells, so absolute IL-12 sensitivity may differ.
+- The endpoint is a 24 h IFN-gamma bioassay; the model gate also scales XCL1 secretion
+  and NK killing, which are assumed to share the same IL-12 EC50.
+- The assay precision (4.76% CV) understates the true uncertainty for transferring the
+  EC50 to the PDAC TME; the target relies on the translation sigma for realistic width.
+- The ED50 (~1.6 pM) sits near the tumor IL-12 baseline, so the (1 + H_IL12_NK) gate
+  is near half-engaged at baseline; while biologically defensible, it limits dynamic
+  range, which SBI must reconcile with the sibling IL12_50.
+primary_data_source:
+  doi: 10.1016/j.intimp.2012.03.015
+  title: A new reliable bioassay for determining the biological activity of human
+    interleukin-12 by using human NK cell line NKG cells
+  authors:
+  - Cheng L
+  - Wang J
+  - Li X
+  - Tian Z
+  year: 2012
+  source_tag: Cheng2012
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The QSP parameter IL12_50_NK gates IL-12-driven
+      NK IFN-gamma/XCL1 secretion in PDAC, whereas Cheng2012 measures the IL-12 ED50
+      for IFN-gamma secretion by the human NKG NK cell line in vitro. NK cells and
+      the IL-12/STAT4/IFN-gamma axis are conserved, and IFN-gamma secretion is exactly
+      the readout the model gate scales, so the ED50 is a mechanistically apt proxy,
+      treated as a soft anchor with cross-context (line -> PDAC TIL) translation
+      uncertainty.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Graded recombinant human IL-12 (p70) applied to NK cells
+      gives a pharmacological dose-response for IFN-gamma secretion, from which the
+      half-maximal IL-12 concentration (ED50) is read directly and mapped to IL12_50_NK.
+    tme_compatibility: low
+    tme_compatibility_notes: The NKG cell line in suspension lacks the desmoplastic
+      stroma, hypoxia, and suppressive milieu of PDAC, and an immortalized line may
+      differ in IL-12 sensitivity from tumor-infiltrating NK cells, so the EC50
+      transfers with substantial translation uncertainty.
+    measurement_directness: single_inversion
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_cell_line
+tags:
+- NK
+- IL-12
+- IFN-gamma
+- EC50
+- dose_response
+- human
+- PDAC_proxy
+extraction_model: manual
+extraction_reasoning_effort: high

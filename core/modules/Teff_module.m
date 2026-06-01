@@ -319,6 +319,12 @@ p.UserData.Source = params.v_T_search_volume.Notes;
 p = addparameter(model,'p_T_kill_per_contact',params.p_T_kill_per_contact.Value,'ValueUnits',params.p_T_kill_per_contact.Units, 'Notes', 'Kill probability per T cell-tumor contact');
 p.UserData.Source = params.p_T_kill_per_contact.Notes;
     p.UserData.derivedFrom = params.p_T_kill_per_contact.derivedFrom;
+% Emax_TGFb_Teff: max fractional TGFb suppression of killing (partial antagonist).
+% Floors the TGFb gate so saturating TGFb suppresses at most Emax_TGFb_Teff (~40%,
+% Ahmadzadeh 2005 Fig 4C plateau) rather than driving killing to zero.
+p = addparameter(model,'Emax_TGFb_Teff',params.Emax_TGFb_Teff.Value,'ValueUnits',params.Emax_TGFb_Teff.Units, 'Notes', 'Max fractional TGFb suppression of CD8 killing (Ahmadzadeh 2005 plateau)');
+p.UserData.Source = params.Emax_TGFb_Teff.Notes;
+    p.UserData.derivedFrom = params.Emax_TGFb_Teff.derivedFrom;
 
 % Effective T cell killing rate (computed parameter)
 k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false, 'Notes', 'Effective T cell killing rate including all inhibition factors');
@@ -327,7 +333,7 @@ k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','Const
 % TODO: k_C_Tcell_eff conflates spatial access (pore exclusion), functional state
 % (Treg/TGFb suppression), and synapse-level inhibition (PD-1) into one rate.
 % Future: decompose into infiltration flux × contact rate × per-contact kill probability.
-tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.CD8 / V_T / cell * (1-H_pore_T) * V_T.CD8/(V_T.CD8+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-H_TGFb_Teff)';
+tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.CD8 / V_T / cell * (1-H_pore_T) * V_T.CD8/(V_T.CD8+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-Emax_TGFb_Teff*H_TGFb_Teff)';
 
 % Get existing rules to check for duplicates
 R = sbioselect(model,'Type','rule');

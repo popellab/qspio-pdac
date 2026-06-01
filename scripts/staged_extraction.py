@@ -94,7 +94,7 @@ from maple.extraction import (
 #                model_stage_burden, relevant_compartments, notes).
 #                Wired via target_kind='cal' through make_agents / run_complete /
 #                run_validate_all (maple PRs #29 + #30 + #31).
-TARGET_KIND = "cal"
+TARGET_KIND = "submodel"
 TARGETS_CSV = (
     Path("notes/targets.csv") if TARGET_KIND == "submodel"
     else Path("notes/cytokine_targets.csv")

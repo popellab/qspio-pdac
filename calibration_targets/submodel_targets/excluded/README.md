@@ -15,14 +15,22 @@ Scanned and skipped by:
 - the submodel-posterior aggregator that produces `submodel_priors.yaml`
 
 Current contents — module not active (moved 2026-04-21):
-- `IL10_50_NK_PDAC_deriv001.yaml` — NK module
-- `k_NK_kill_PDAC_deriv001.yaml` — NK module
-- `TGFb_50_NK_PDAC_deriv001.yaml` — NK module
 - `VEGF_norm_50_PDAC_deriv001.yaml` — hypoxia/VEGF module
 
 Reactivated 2026-05-17 (chemotaxis module wired back in):
 - `CXCL9_50_Trec_PDAC_deriv001.yaml` → moved back to `../`
 - `IFNg_50_CXCL9_PDAC_deriv001.yaml` → moved back to `../`
+
+Reactivated 2026-05-31 (NK module wired back in 2026-05-13, commit 8ef0aae):
+- `k_NK_kill_PDAC_deriv001.yaml` → moved back to `../`
+- `TGFb_50_NK_PDAC_deriv001.yaml` → moved back to `../` (kept standalone, not
+  re-pooled into the TGFb_EC50_immune group — it has its own direct target)
+- `IL10_50_NK_PDAC_deriv001.yaml` → moved back to `../` after a units fix: the
+  2026-04-23 extraction declared `IL10_50_NK` in `ng/mL` and fit its shared
+  cytotox/IFNg Hill in ng/mL space; the current schema requires `nanomolarity`.
+  Added IL-10 monomer MW 18.6 kDa + derived nM dose inputs (IL10_50_M2/APC/Treg
+  convention) and pointed the Hill at the nM doses, so the fitted EC50 is now in
+  nM. Carson1995 Fig 6B added separately as the deriv002 multi-source anchor.
 
 Current contents — parameter-semantic mismatch (moved 2026-04-28):
 - `k_C1_growth_kim2017_PDAC_deriv001.yaml` — Kim 2017 reports 2D-monolayer
