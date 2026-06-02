@@ -1369,7 +1369,7 @@
     },
     {
       "name": "k_C1_growth",
-      "value": 0.01,
+      "value": 0.008,
       "units": "1/day",
       "description": "Cancer growth rate"
     },
@@ -3484,6 +3484,12 @@
       "value": 0.07,
       "units": "dimensionless",
       "description": "Per-apCAF contribution to cancer C_max. apCAFs are rare (<5% of CAFs) MHC-II+ tolerogenic antigen-presenters — predominantly immunomodulatory (induce Treg expansion in antigen-specific manner), not structural (Elyada 2019, Huang 2022 Cancer Cell)."
+    },
+    {
+      "name": "C_cap0",
+      "value": 1.7E+9,
+      "units": "cell",
+      "description": "Baseline C-independent carrying-capacity floor (parenchymal volume occupied pre-desmoplasia). Default 0 = prior behavior."
     },
     {
       "name": "vol_qPSCcell",

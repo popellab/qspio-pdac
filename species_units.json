@@ -2163,6 +2163,10 @@
     "units": "dimensionless",
     "description": "Per-apCAF contribution to cancer C_max. apCAFs are rare (<5% of CAFs) MHC-II+ tolerogenic antigen-presenters \u2014 predominantly immunomodulatory (induce Treg expansion in antigen-specific manner), not structural (Elyada 2019, Huang 2022 Cancer Cell)."
   },
+  "C_cap0": {
+    "units": "cell",
+    "description": "Baseline C-independent carrying-capacity floor (parenchymal volume occupied pre-desmoplasia). Default 0 = prior behavior."
+  },
   "vol_qPSCcell": {
     "units": "micrometer^3/cell",
     "description": "Volume of quiescent PSC"

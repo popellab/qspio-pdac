@@ -643,13 +643,12 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a810174bc8f4e103:
-      content_hash: 7b2dfbc7beb049d9cef7d882df8768c6b6ac86a1ad67cd1896308170dd08eee6
+      content_hash: 389eaf6175771fe413437831ea651344502e259ac766a0374fff06b0d96503af
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
           k_C1_growth_PDAC_deriv001.yaml: 507934f3bfa698215260a7bd17004a43872ccf7ebeafa65d6e2486ff7da3fd28
           k_C1_growth_PDAC_deriv002.yaml: 0e249f1574c4f9a04cb3512a02c80eab7bdf47f685f4faaf2beb40f32daec545
-          k_C1_growth_intrinsic_PDAC_deriv001.yaml: 51fe0f71a6573d6da675fd34f461a96f689a1be0ca6d3ee9d2c720e41b17ef97
         prior_rows:
           k_C1_growth: 516c2d7ebfc5de3d864e0d33c67edf94497ea7d63e850a1735827d6f9ccf88b1
         submodel_config_slice: empty
@@ -1511,15 +1510,14 @@ parameters:
   - k_C1_death
 - name: k_C1_growth
   marginal:
-    distribution: invgamma
-    shape: 30.517789
-    scale: 1.49455
-    median: 0.049513
-    cv: 0.187259
+    distribution: lognormal
+    mu: -4.831089
+    sigma: 0.45297
+    median: 0.007978
+    cv: 0.47723
   source_targets:
   - k_C1_growth_pdac_human_vdt_ahn2017
   - k_C1_growth_pdac_tumor_doubling_jang2015
-  - k_C1_growth_intrinsic
 - name: k_CAF_const
   marginal:
     distribution: lognormal

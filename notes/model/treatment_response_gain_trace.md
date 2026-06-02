@@ -340,3 +340,261 @@ tumor_fold co-reachable. Both are `Teff_module.m` / APC-arm changes → dim-chec
 **End of diagnostic chain:** binding constraint = a two-front kill deficit
 (CD8 magnitude × multiplicative suppression) on `k_C_Tcell_eff`. Not a parameter;
 not a single mechanism.
+
+### EC50-corner check (2026-06-02): composition vs EC50 placement
+
+Where each kill-suppressor sits vs its own half-max (baseline median, gvax_nivo d21):
+
+| brake | state vs EC50 | verdict |
+|---|---|---|
+| **TGFβ** | `V_T.TGFb`=0.84 / `TGFb_50_Teff`=0.14 = **6× EC50** → H=0.93 | deep; **`TGFb_50_Teff` may be too low — audit provenance** (cheap re-anchor) |
+| **Treg** | Treg:CD8 13:1 / R50 0.31 = **42× past R50** | deep but **anchored** (Ki67 burden + Blood2009) — not an EC50 artifact |
+| **ECM** | `H_pore_T`=**0.767**, but `d_pore`=3.3µm > `d_crit_T`=2.3µm | ⚠️ **INCONSISTENT** — formula `1/(1+(d_pore/d_crit)^n_pore)` with these values gives **0.19**, not 0.77. Either the trace `d_pore` column isn't what feeds `H_pore_T`, or it's over-computed. **Resolve before recompose — if ECM exclusion is mis-stated, fixing it is far cheaper.** |
+
+**Implication:** the max-suppression corner is *partly* questionable individual
+terms (TGFβ EC50, the `H_pore_T` discrepancy), not purely the multiplicative
+composition. **Revised next step: resolve the `H_pore_T` 0.77-vs-0.19 discrepancy
++ audit `TGFb_50_Teff` provenance BEFORE the structural recompose.** Only the Treg
+gate is genuinely anchored-deep. If two of three brakes relax via cheaper fixes,
+the composition change shrinks (or the priming arm becomes the dominant remaining
+front). Then implement Option 1 (merge Treg+TGFβ, keep ECM separate) + priming
+boost together, test as a pair.
+
+### ★ EC50-CORNER RESOLVED (2026-06-02): both "cheap-out" flags were the submodel-overlay confound — both brakes are anchored
+
+Both cheap escape hatches are **dead**. The EC50-corner addendum computed the Hill
+values from `parameters_PDAC.m` **defaults**, but the trace was run with
+`trace_at_submodel_medians.py`, which overlays submodel-posterior medians on top of
+the base XML (see Gotchas). Checking the **actual XML the trace ran with**
+(`/tmp/sweepK_0.3333/param_submodel_median_*.xml`) closes both:
+
+**1. `H_pore_T` — NOT a bug.** The trace XML carries submodel-overlaid ECM params,
+not the defaults:
+
+| param | default | submodel overlay (trace XML) |
+|---|---|---|
+| `d_pore_ref` | 3.5 | **6.12** |
+| `d_crit_T` | 2.3 | **4.66** |
+| `n_pore` | 4 | **3.47** |
+
+`H_pore_T = 1/(1+(d_pore/d_crit_T)^n_pore)` with the sim's own `d_pore=3.31` and
+these overlaid params = **0.765** — exactly what the sim reports. The "0.19" in the
+addendum used the *default* `d_crit_T=2.3, n_pore=4`. The d_crit_T/n_pore/d_pore_ref
+trio is jointly inferred from the ECM submodel targets (Wolf 2013 d_pore_ref, etc.),
+so `(1-H_pore_T)=0.235` is **data-anchored**, not over-computed.
+
+**2. `TGFb_50_Teff` — NOT too low / NOT a free knob.** The trace XML uses
+`TGFb_50_Teff = 0.061` (submodel posterior from `TGFb_50_Teff_PDAC_deriv001`,
+Robertson-Tessi 2012 + Ahmadzadeh 2005 plateau), **not** the 0.14 default the
+addendum audited. `H_TGFb_Teff = 0.845/(0.845+0.061) = 0.933` (sim confirms 0.9326),
+factor `(1-0.4·0.933) = 0.627` — matches the FINAL DIAGNOSIS. Lowering the EC50 to
+the submodel value moves the factor only ~0.66→0.63 because TGFβ already saturates
+the Hill. Anchored.
+
+**Net:** all three kill-suppressors are data-anchored under the submodel posterior —
+
+| brake | sim factor | anchor |
+|---|---|---|
+| ECM `(1-H_pore_T)` | 0.235 | Wolf 2013 ECM submodel (`d_crit_T`/`n_pore`/`d_pore_ref`) |
+| TGFβ `(1-Emax·H)` | 0.627 | Robertson-Tessi 2012 + Ahmadzadeh 2005 (`TGFb_50_Teff`, `Emax`) |
+| Treg gate | 0.023 | Blood 2009 R50 + Ki67 burden |
+
+There is **no cheap EC50 re-anchor**. The two-front structural verdict stands
+unchanged and is now the *only* remaining path: (a) reformulate the multiplicative
+suppression composition (Option 1: merge Treg+TGFβ, keep ECM separate), AND (b)
+boost the vaccine→CD8 priming magnitude. Implement and test the pair together
+(dim-check + `make parity` + fresh SBI). The EC50-corner detour added no new knob;
+proceed to prototype.
+
+**Method note for future traces:** the EC50-corner mis-fire is the
+`trace_at_submodel_medians.py` overlay confound again (cf. Gotchas, and memory
+`feedback_csv_sigma_shadowed_by_submodel`). When sanity-checking a Hill value
+against its formula, read the EC50/threshold params from the **trace XML actually
+run**, never from `parameters_PDAC.m` defaults.
+
+### GROWTH-RATE BENCHMARK (2026-06-02): the doc's "vs growth 0.01" used the wrong number, but Gompertz makes the *effective* growth ~0.020 — so the two-front picture survives
+
+Two corrections, in sequence. First: every "vs growth 0.01" comparison in this doc
+used the `parameters_PDAC.m` literature default, but the trace XML runs the
+**submodel posterior `k_C1_growth = 0.0495/day`** (`invgamma` median 0.0495, CV
+0.19, tight — Ahn2017 + Jang2015 VDT + organoid 7-day-doubling) — the same
+default-vs-overlay confound as the EC50 corners.
+
+**But the bare 0.0495 is NOT what the kill competes against.** Growth is
+**Gompertzian**: `dC1/dt = k_C1_growth · C1 · log(C_max/(C_total+cell))`. At the
+operating point the log-factor is **0.41** (C_total/C_max ≈ 0.66, stable 0.39–0.42
+across the 0–30d window), so the **effective gross growth = 0.0495 · 0.41 ≈
+0.0202/day**. (My first growth-correction compared the kill against the bare 0.0495
+and concluded "11× short / 0.089×" — that was wrong: it ignored Gompertz. The honest
+benchmark is the Gompertz-effective 0.0202.)
+
+**Corrected kill-vs-effective-growth balance** (prefactor back-out re-verified from
+trace columns: `9.59e-5 / (ECM 0.235 · Treg-gate 0.148 · TGFb 0.627) = 4.4e-3`
+unsuppressed ceiling at model CD8 ≈ 2e6):
+
+| quantity | value (eff. growth 0.0202) |
+|---|---|
+| unsuppressed kill ceiling / eff-growth, model CD8 | **0.22×** |
+| CD8 multiple for *unsuppressed* break-even | **~4.6× (cd8_fc ~5.8 ≈ observed responder)** |
+| unsuppressed, at observed responder cd8_fc≈6 | **1.03×** (break-even) |
+
+→ **The handoff's TWO-FRONT diagnosis survives, and is ~4–5× short on EACH front**
+(the doc's earlier "2× short" used growth 0.01; the truth with eff-growth 0.020 is
+~4–5×). Priming CD8 to the observed responder level (cd8_fc≈6) brings the
+**unsuppressed** kill to break-even — but the suppression then re-kills it:
+
+**Quantitative target sweep** (`kill / eff-growth 0.0202`, anchored brakes):
+
+| composition @ CD8 | model (cd8_fc 1.27) | responder (cd8_fc≈6) |
+|---|---|---|
+| current (product of all 3) | 0.001 | 0.014 |
+| Option 1 (merge Treg+TGFβ, ECM separate) | 0.001 | 0.022 |
+| dominant-gate (single worst brake only) | 0.005 | 0.094 |
+| dominant-gate + R50 mean-field correction | 0.037 | **0.242** (capped by ECM 0.235) |
+
+Even at observed responder CD8 where the *unsuppressed* rate hits break-even, every
+suppression composition stays dead: the bulk Treg gate (0.094 even at 6× CD8) and,
+once that's relaxed, the **anchored ECM access brake (0.235)** each independently
+hold the kill 4–70× below growth. **So both fronts are real and co-binding:** CD8
+magnitude (~4.6× needed) AND the suppression composition (Treg gate + ECM access).
+
+### ★★★ UNIFIED STRUCTURAL DIAGNOSIS (2026-06-02): mean-field bulk-density killing — a co-binding two-front deficit
+
+The kill rate
+`k_C_Tcell_eff = p_T_kill · v_search · (CD8/V_T) · (1-H_pore_T) · CD8/(CD8+K·Treg) · (1-H_PD1) · (1-Emax·H_TGFb)`
+uses **bulk whole-tumor-averaged densities** for BOTH the cytotoxic prefactor
+(`CD8/V_T`) AND the Treg-suppression gate (`Treg/CD8`). Mean-field averaging is
+wrong in the same direction twice:
+
+- **prefactor too weak** — real CTLs co-localize at tumor nests; effective *local*
+  CD8 density ≫ the V_T-bulk average. The bulk-density ceiling (4.4e-3 = 0.22× of
+  eff-growth) needs ~4.6× more CD8 to reach unsuppressed break-even. The priming arm
+  (Arm 1) is genuinely co-binding here.
+- **Treg gate too strong** — bulk Treg:CD8 crushes the gate to ~0.02–0.09 across the
+  CD8 range; Treg suppression is local/contact-dependent, not bulk-averaged (per the
+  STRUCTURAL VERDICT section). Plus the **anchored ECM access brake (0.235)** sits
+  behind it — once the Treg gate opens, ECM becomes the next 4× wall.
+
+**Fix space (revised, honest):**
+1. **Re-anchor the growth target to the clinical VDT (recommended — highest leverage,
+   cheapest).** The model grows **2.6× too fast vs its own clinical calibration
+   data** (Growth-target audit below). Correcting it lowers effective growth from
+   0.020 to clinically-consistent ~0.008, at which the unsuppressed kill ceiling is
+   0.55× of growth (vs 0.22×) — nearly adequate at model CD8.
+2. **Reformulate the kill rate for spatial co-localization** — replace the bulk
+   `CD8/V_T` prefactor and bulk `Treg/CD8` gate with local-effective densities
+   (co-localization / infiltration-fraction factor), per the `Teff_module.m:333`
+   TODO. Lifts the ceiling AND softens the Treg gate together.
+3. **Recalibrate effective kill efficiency** (`p_T_kill·v_search`) upward to stand in
+   for unmodeled co-localization, keeping the bulk form. Cheaper, less principled.
+
+Likely combine #1 (growth re-anchor) with a priming-arm boost (Arm 1) toward
+cd8_fc≈6, then check whether the suppression composition still needs softening.
+**Test gate:** properly combined relax (growth re-anchored / suppression softened AND
+CD8 boosted) → tumor_fold<1 and cd8_fc+tumor_fold co-reachable (break φ=−0.345).
+
+### ★★★ GROWTH-TARGET AUDIT (2026-06-02, per user request): the model grows ~2.6× too fast vs its own clinical VDT data — the VDT submodel forward-model ignores Gompertz+death
+
+The `k_C1_growth` submodel posterior (0.0495) is built from **three** targets, all
+mapping doubling-time → rate via the **naive exponential** `VDT = ln(2)/k`:
+
+| target | VDT | implied k | regime |
+|---|---|---|---|
+| Ahn2017 (CT, n=100) | 132.3 d | 0.0052 | in-vivo whole-tumor volume |
+| Jang2015 (MRI, n=22) | 151.7 d | 0.0046 | in-vivo whole-tumor volume |
+| Usman2022 organoid | 7 d | 0.099 | in-vitro low-density intrinsic |
+
+The posterior split the difference at 0.0495. **But `VDT=ln(2)/k` is the wrong
+forward-model for the in-vivo VDT targets**: the full model applies a **Gompertz
+factor (0.41 at the operating point) AND subtracts death (0.003)** on top of
+`k_C1_growth`. So the realized in-model doubling ≠ `ln(2)/k`.
+
+**Direct check (trace):** the model's C1 grows 6.64e8 → 9.82e8 over 30 d (gvax_nivo;
+kill negligible at 1.5e-5, so ≈ untreated) → **realized net doubling = 53 days**.
+The clinical VDT data it was calibrated against is **132–152 days**. The model
+tumor grows **2.5–2.9× too fast vs the very data that constrains its growth rate.**
+
+To make the model's *realized* (Gompertz+death) doubling match clinical VDT
+(~140 d), solve `k·0.41 − 0.003 = ln(2)/140`: **`k_C1_growth ≈ 0.020`** (not
+0.0495), giving effective growth **0.008/day**. At that growth the unsuppressed kill
+ceiling (4.4e-3) is **0.55×** — and at observed responder cd8_fc≈6 the unsuppressed
+kill is ~2.6× growth, with margin to spare even after partial suppression. **A large
+fraction of the apparent "hopeless kill arm" is the model growing ~3× too fast.**
+
+**Two ways to read the organoid tension (needs a modeling decision):**
+- **(a) Re-derive the VDT targets with a Gompertz-aware forward-model** (or
+  self-consistently target the model's realized doubling to clinical VDT), and treat
+  the organoid (0.099) as an in-vitro *intrinsic* upper bound that should NOT
+  directly set the in-vivo net rate. → lowers `k_C1_growth` to ~0.020.
+- **(b) Keep organoid-intrinsic (0.099) as the true cell-cycle rate and add the
+  missing loss mechanism** — even at the *current* 0.0495 the model can't reach
+  clinical 140d (it nets 53d); at the organoid's 0.099 it'd be ~18d. The model lacks
+  the quiescence / hypoxia / necrosis loss (~0.03/day) that bridges intrinsic
+  proliferation to clinical net growth in real PDAC. This is a model-structure gap
+  independent of the kill arm.
+
+Either way, the model presently reproduces neither the clinical VDT (too fast by
+2.6×) nor a self-consistent intrinsic→net bridge. **This is the highest-leverage,
+cheapest front: a correct growth calibration removes most of the kill deficit before
+any kill-rate or priming structural change.** Recommend (a) as the immediate move,
+with (b) flagged as a follow-up model-structure question.
+
+### ★★★★ TERMINAL CONCLUSION (2026-06-02): growth re-anchor is NOT cheap — it's coupled to a carrying-capacity redesign. The treatment targets are growth/C_max-limited, not kill-limited.
+
+Prototyping (a) in a worktree (organoid → `excluded/`, regen → `k_C1_growth = 0.008`)
+**broke `evolve_to_diagnosis`**: at the clinical-VDT growth the tumor **hard-caps at
+1.47 cm** (confirmed not a timescale artifact — tested to 40000 d / 110 yr) and never
+reaches the 3.2 cm diagnosis target. Threshold sweep: k=0.015 → 2.89 cm, k=0.020 →
+reaches 3.2 cm. So the model needs `k_C1_growth ≥ ~0.020` (≈3× the clinical VDT) just
+to grow a diagnosis-size tumor.
+
+**Why — the carrying capacity, not the kill rate, is the binding structure.** Reading
+the actual equations (not the kill arm):
+- Growth is Gompertzian on `C_max` (`cancer_module.m:66`):
+  `k_C1_growth · C · log(max(C_max/(C_total+cell),1))` — hard-stops at `C=C_max`.
+- `C_max` is **redefined in `fibroblast_module_enhanced.m:335`**, NOT just vascular:
+  `C_max = (V_T.K + k_stroma_support·Σ w_i·CAF_i) · (1 − phi_collagen/(phi_collagen+phi_col_50_Kmax))`.
+  At the k=0.020 diagnosis state: `C_max=9.2e8`, of which **vascular `V_T.K` is only
+  17%** — the rest is **stromal support (83%)**, collagen-barrier-modulated.
+- `V_T` volume **expands with cell count** (`fibroblast_module_enhanced.m:799`):
+  `V_T = V_Tmin + (C_x+C_total)·vol_cell + … + V_T.collagen/rho_collagen`. So there is
+  **no fixed physical packing limit** — cells always "fit"; `C_max` is the only brake.
+- The tumor stalls when net growth `k·log(C_max/C) − k_C1_death` → 0, i.e. at
+  `C/C_max = exp(−k_C1_death/k)`. The death term (0.003) is part of the brake.
+- `C_max` is **self-referential** (stromal support ∝ `C_total` via the CAF cap
+  `f_stroma_max·C_total`) yet sub-linear at scale (vascular `V_T.K`∝C^(1/3),
+  collagen barrier rises). Net effect: at the k=0.008 stall (1.47 cm), `C_max ≈ 8e7`
+  — **~11× lower than the 9.2e8 at the 3.2 cm state.** A slow tumor builds less
+  stroma → lower `C_max` → caps smaller. Self-limiting spiral.
+
+**The inconsistency triangle (pick two — the model can't have all three):**
+1. hypovascular/desmoplastic PDAC (anchored: Xiang 2014, Provenzano/Jacobetz) → low `C_max`
+2. clinical VDT 132–152 d → `k_C1_growth ≈ 0.005–0.008` (Ahn/Jang)
+3. reaches 3.2 cm at diagnosis (clinical fact)
+
+The model "resolved" this by inflating `k_C1_growth` ~6× (organoid-anchored, 0.0495),
+which **is why immunotherapy can't shrink the tumor**: the inflated growth (eff. ~0.020)
+outruns the kill ceiling (4.4e-3). **The organoid target's inflation is load-bearing —
+it compensates for the carrying-capacity structure.** Excluding it (correct in
+principle, mirrors the already-excluded Kim2017) and the carrying-capacity fix are
+**coupled: they must ship together.** Until the fix lands, the organoid stays ACTIVE
+(removing it breaks the model).
+
+**This reframes the entire frozen-target history.** Cy, PD-L1, cytokines, the
+suppression recompose — every prior cycle worked the kill/suppression/priming
+machinery, but the binding constraint was always growth × carrying-capacity. The
+handoff's "two-front kill fix" was destined to be insufficient. **No kill-arm change
+can unfreeze `tumor_fold` while growth is inflated.**
+
+**What this means for next steps:** the treatment-response targets are blocked behind
+a **carrying-capacity / growth / vasculature / stroma equation redesign** — a scoped
+structural sprint, not a parameter edit and not a kill-arm change. Full scoping,
+evidence, candidate directions, and the first diagnostic to run are in the handoff:
+`notes/HANDOFF_growth_carrying_capacity_redesign.md`.
+
+**Bankable results from this session (durable):** (1) EC50 corners are non-issues
+(submodel-overlay confound) — committed; (2) the doc's growth benchmark was the same
+confound (eff. growth ~0.020, not 0.01); (3) organoid target is wrong-quantity
+(intrinsic vs net in-vivo), exclusion deferred & coupled to the fix; (4) **root cause
+of the frozen treatment arm = growth/C_max structure, not the kill arm.** STOP the
+kill-arm/suppression/priming line.

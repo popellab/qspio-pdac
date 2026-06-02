@@ -329,10 +329,18 @@ p = addparameter(model,'k_stroma_apCAF',params.k_stroma_apCAF.Value,'ValueUnits'
 p.UserData.Source = params.k_stroma_apCAF.Notes;
     p.UserData.derivedFrom = params.k_stroma_apCAF.derivedFrom;
 
-% Restructure C_max: vasculature + subtype-weighted stromal support, minus collagen barrier
+% C_cap0: C-independent baseline carrying-capacity floor (see parameters_PDAC.m).
+% Default 0 recovers the prior stroma+vascular-only C_max exactly.
+p = addparameter(model,'C_cap0',params.C_cap0.Value,'ValueUnits',params.C_cap0.Units,'ConstantValue',true,'Notes',params.C_cap0.Notes);
+p.UserData.Source = params.C_cap0.Notes;
+    p.UserData.derivedFrom = params.C_cap0.derivedFrom;
+
+% Restructure C_max: baseline floor + vasculature + subtype-weighted stromal
+% support, minus collagen barrier.
 % myCAFs dominate the structural carrying capacity; iCAFs/apCAFs contribute little.
 % k_stroma_support is the aggregate scale (Hwang 2008 / Xu 2010 submodel anchors).
-cmaxRuleTxt = 'C_max = (V_T.K + k_stroma_support * (k_stroma_myCAF*V_T.myCAF + k_stroma_iCAF*V_T.iCAF + k_stroma_apCAF*V_T.apCAF)) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
+% C_cap0 is the C-independent floor that gives the small/slow tumor headroom.
+cmaxRuleTxt = 'C_max = (C_cap0 + V_T.K + k_stroma_support * (k_stroma_myCAF*V_T.myCAF + k_stroma_iCAF*V_T.iCAF + k_stroma_apCAF*V_T.apCAF)) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
 R = sbioselect(model,'Type','rule');
 didReplaceCmax = false;
 for k = 1:numel(R)
