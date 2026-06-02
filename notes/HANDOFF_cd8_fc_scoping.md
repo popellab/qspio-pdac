@@ -2,7 +2,8 @@
 
 **Date:** 2026-06-02
 **Author context:** follow-on to the C_cap0 carrying-capacity redesign (PR #221,
-merged to `main`). That fix unfroze `tumor_fold`; `cd8_fc` is now the binding
+merged to `main`). That fix made tumor shrinkage *reachable* (the prior could not
+go below fold=1 before); but `tumor_fold` still does not pass and `cd8_fc` is the binding
 treatment-response gap.
 **Prereq state:** `main` carries C_cap0 + clinical-VDT `k_C1_growth=0.008` +
 organoid exclusion + retrained restriction classifier. The 4-scenario filtered
@@ -20,33 +21,56 @@ cannot expand intratumoral CD8 enough under therapy. This is the **kill/priming
 arm** the C_cap0 handoff explicitly deferred ("revisit only AFTER growth is
 fixed") — and it is now both *unblocked* (growth no longer outruns kill ~5×) and
 the *binding* remaining gap. **Critically, it is coupled to the residual
-`tumor_fold` gap**: more CD8 expansion → more kill → lower `tumor_fold`. The
-observed `tumor_fold` (0.837) sits just 1.6% below the posterior q05 (0.851), so
-**one front — boosting CD8 expansion under GVAX/nivo — likely closes both gaps.**
-This is a scoped mechanistic sprint on the **CD8 priming → trafficking →
-in-tumor-proliferation cascade**, NOT a growth or carrying-capacity change.
-**Do NOT touch the growth/C_cap0 machinery (it's validated and merged).**
+`tumor_fold` gap**: more CD8 expansion → more kill → lower `tumor_fold`.
+`tumor_fold` is itself **also not passing** — it's a marginal near-miss (obs in
+the ~5th-percentile lower tail, p≈0.07–0.10). C_cap0 made shrinkage *reachable*
+(the old prior could not go below 1.0 at all), but the model's **central
+prediction is still mild growth** (raw single-target PP median ≈1.47 gvax_nivo /
+1.12 gvax; only ~8% of draws have fold<1). So `tumor_fold` and `cd8_fc` are one
+problem: **boosting CD8 expansion under GVAX/nivo is the front that pushes the
+median fold below 1 and lifts the cd8_fc upper tail to ~6×.** This is a scoped
+mechanistic sprint on the **CD8 priming → trafficking → in-tumor-proliferation
+cascade**, NOT a growth or carrying-capacity change. **Do NOT touch the
+growth/C_cap0 machinery (it's validated and merged).**
 
 ---
 
 ## Why this is the front now
 
-The C_cap0 verification run (4-scenario, filtered, +PPC) moved `tumor_fold` from
-the historically frozen ~1.57 down to a posterior that now reaches shrinkage:
+The C_cap0 verification run (4-scenario, filtered, +PPC) made tumor shrinkage
+*reachable* — but the model still centrally predicts growth. **Neither
+`tumor_fold` nor `cd8_fc` passes.** Misspec verdict (joint-valid set):
 
-| target (arm) | obs | posterior 90% CI | post median | misspec p |
-|---|---|---|---|---|
-| `tumor_fold` (gvax_nivo) | 0.837 | [0.851, 1.458] | 1.10 | 0.100 |
-| `tumor_fold` (gvax) | 0.915 | [0.958, 1.459] | 1.12 | 0.069 |
-| `cd8_fc` (gvax_nivo) | 5.98 | [0.946, 5.12] | 1.32 | 0.088 |
-| `cd8_fc` (gvax) | 6.63 | [1.029, 5.34] | 1.34 | 0.082 |
+| target (arm) | obs | posterior 90% CI | post median | misspec p | verdict |
+|---|---|---|---|---|---|
+| `tumor_fold` (gvax_nivo) | 0.837 | [0.851, 1.458] | 1.10 | 0.100 | OUTSIDE (near-miss) |
+| `tumor_fold` (gvax) | 0.915 | [0.958, 1.459] | 1.12 | 0.069 | OUTSIDE (near-miss) |
+| `cd8_fc` (gvax_nivo) | 5.98 | [0.946, 5.12] | 1.32 | 0.088 | OUTSIDE (under-pred) |
+| `cd8_fc` (gvax) | 6.63 | [1.029, 5.34] | 1.34 | 0.082 | OUTSIDE (under-pred) |
 
-Both `tumor_fold` arms are now at the *edge* of the 90% CI (the prior could not
-even go below 1.0 before C_cap0). `cd8_fc` is the deeper of the two gaps: obs is
-*above* the posterior upper tail — the model's CD8 fold-expansion ceiling
-(~5.1–5.3×) is below the observed ~6×. Both `cd8_fc` arms are **influential**
-on the joint posterior (influence p = 0.013 / 0.016), so they're informative,
-not inert.
+⚠️ **Read the `tumor_fold` numbers carefully — two distributions differ:**
+- The table above is the **joint-valid** subset (n≈319, draws valid across all
+  targets) — what the misspec check uses. Median ~1.10.
+- The **raw single-target** posterior-predictive (n≈388, this target finite) is
+  **heavier and growth-centered**: median **1.47** (gvax_nivo) / 1.12 (gvax),
+  p5≈0.90, p95≈2.43; only **~8% of draws have fold<1 (any shrinkage)** and obs
+  sits at the **~5th percentile**. The joint filter drops high-growth draws (they
+  fail other targets), which flatters the joint-valid median — the raw median
+  (~1.47) is the fairer central tendency.
+- The PP histogram **spans ~13 orders of magnitude** (min ~4.5e-25 to max ~3.3).
+  The extreme low tail (<~1e-11, ~1% of draws) is **sub-physical / numerical
+  artifact** — below the eradication-event floor (`C→0.01 cell` ⇒ fold ≳ 1e-11).
+  Genuine shrinkage draws are fold ∈ (0.01, 1), ~7% of the mass. (Worth a quick
+  sanity check on the test-stat floor, but it doesn't change the headline.)
+
+So C_cap0's win is *"shrinkage is now reachable in the lower tail"* (impossible
+before — the prior couldn't go below 1.0), NOT *"the model now predicts
+shrinkage."* The central tendency is still mild growth. `cd8_fc` is the deeper
+gap: obs is *above* the posterior upper tail — the model's CD8 fold-expansion
+ceiling (~5.1–5.3×) is below the observed ~6×. Both `cd8_fc` arms are
+**influential** on the joint posterior (influence p = 0.013 / 0.016), so they're
+informative, not inert. Closing `cd8_fc` (more CD8 → more kill) is what should
+pull the `tumor_fold` *median* below 1, not just its tail.
 
 **The coupling (why one fix serves both):** `cd8_fc` measures CD8 expansion;
 `tumor_fold` measures tumor shrinkage; the kill reaction links them
