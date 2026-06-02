@@ -218,7 +218,7 @@
       <H_PD1_APC>0.9</H_PD1_APC>
       <H_CD28_C1>0.1</H_CD28_C1>
       <H_CD28_APC>0.1</H_CD28_APC>
-      <k_C1_growth>0.01</k_C1_growth>
+      <k_C1_growth>0.008</k_C1_growth>
       <k_C1_death>0.003</k_C1_death>
       <C_max>27000.0</C_max>
       <k_C1_therapy>0.0</k_C1_therapy>
@@ -571,6 +571,7 @@
       <k_stroma_myCAF>1.4</k_stroma_myCAF>
       <k_stroma_iCAF>0.28</k_stroma_iCAF>
       <k_stroma_apCAF>0.07</k_stroma_apCAF>
+      <C_cap0>1700000000.0</C_cap0>
       <vol_qPSCcell>1500.0</vol_qPSCcell>
       <vol_iCAFcell>2000.0</vol_iCAFcell>
       <vol_myCAFcell>3500.0</vol_myCAFcell>

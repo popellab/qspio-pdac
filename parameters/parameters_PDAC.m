@@ -98,9 +98,18 @@ params.Ve_T.derivedFrom = {'Wang 2023 DOI: 10.3389/fonc.2022.1007134'};
 
 %% Cancer Parameters
 % Chemotherapy-sensitive cancer clone parameters
-params.k_C1_growth.Value = 0.010;
+% Lowered 0.010 -> 0.008 to the clinical volume-doubling-time value (submodel
+% targets k_C1_growth_PDAC_deriv001 DOI 10.1007/s12029-016-9876-7 and _deriv002
+% DOI 10.1016/j.ejrad.2015.05.012). This ships COUPLED with C_cap0 (the
+% C-independent carrying-capacity floor): the old 0.010 default + stroma-
+% proportional C_max could not grow a 3.2 cm tumor at the clinical rate without
+% the carrying capacity self-limiting (~1.5 cm stall), which is why the submodel
+% posterior had inflated to 0.0495 via the organoid target. With C_cap0 ~1.7e9
+% the model reaches 3.2 cm at k=0.008 with realized net VDT ~145 d. See
+% notes/HANDOFF_growth_carrying_capacity_redesign.md (Q1 results).
+params.k_C1_growth.Value = 0.008;
 params.k_C1_growth.Units = '1/day';
-params.k_C1_growth.Notes = '(Ryu 2014, PMID: 24895040; Desai 2006, PMID: 16489089)';
+params.k_C1_growth.Notes = 'clinical PDAC volume-doubling time (k_C1_growth_PDAC_deriv001 DOI 10.1007/s12029-016-9876-7; _deriv002 DOI 10.1016/j.ejrad.2015.05.012); coupled with C_cap0 carrying-capacity floor';
 params.k_C1_death.Value = 0.003;
 params.k_C1_death.Units = '1/day';
 params.k_C1_death.Notes = '(Palsson 2013, PMID: 24074340)';
@@ -2193,6 +2202,27 @@ params.phi_collagen.Notes = 'Collagen volume fraction (computed: V_T.collagen / 
 params.phi_col_50_Kmax.Value = 2.0;  % >1 means ECM barrier is intentionally weak (stroma-depletion paradox)
 params.phi_col_50_Kmax.Units = 'dimensionless';
 params.phi_col_50_Kmax.Notes = 'phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014).';
+
+% C_cap0: C-independent baseline carrying-capacity floor (cells). Additive term
+% in the C_max rule representing the local pancreatic parenchymal volume the
+% lesion can occupy BEFORE desmoplastic stroma / neovasculature must be built.
+% Rationale: the existing C_max is ~proportional to current tumor size (stroma
+% scales with C_total, vasculature with C^(1/3)), so headroom C_max/C is pinned
+% at ~1.9-2.5x at every size and Gompertz net growth k*log(headroom)-death is
+% size-independent and ~0 at the clinical growth rate (k_C1_growth ~0.005-0.008)
+% -- the slow tumor self-limits at ~1.5 cm. A constant floor gives the small
+% tumor real headroom (C_max/C large when C << C_cap0, shrinking to the
+% stroma-set value as C approaches diagnosis size), letting the model reach the
+% 3.2 cm diagnosis size at the data-correct VDT instead of inflating
+% k_C1_growth ~6x. Default 0 recovers the prior stroma+vascular-only C_max
+% EXACTLY. UN-ANCHORED structural handle (candidate future submodel anchor:
+% accessible parenchymal/lobular volume). NOT a V_T volume packing limit
+% (C_phys) -- it is a carrying-capacity term in the C_max rule and does not
+% enter the V_T volume rule.
+params.C_cap0.Value = 1.7e9;
+params.C_cap0.Units = 'cell';
+params.C_cap0.Notes = 'Baseline C-independent carrying-capacity floor (parenchymal volume occupied pre-desmoplasia). Default 0 = prior behavior.';
+params.C_cap0.derivedFrom = {};
 
 % Stromal support of carrying capacity
 % k_stroma_support now acts as a global multiplier on the subtype-weighted CAF
