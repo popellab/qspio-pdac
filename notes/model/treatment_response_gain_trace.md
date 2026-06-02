@@ -598,3 +598,64 @@ confound (eff. growth ~0.020, not 0.01); (3) organoid target is wrong-quantity
 (intrinsic vs net in-vivo), exclusion deferred & coupled to the fix; (4) **root cause
 of the frozen treatment arm = growth/C_max structure, not the kill arm.** STOP the
 kill-arm/suppression/priming line.
+
+---
+
+## ★★★★★ POST-C_cap0 RE-INVESTIGATION (2026-06-02, after PR #221 merged): the kill-arm verdict above is OBSOLETE; cd8_fc is a soft, reachable near-miss with no fixable driver
+
+Everything above this line was traced under the **old inflated growth** (`k_C1_growth`
+≈ 0.0495, eff. ~0.020). PR #221 (C_cap0 floor + `k_C1_growth=0.008` + organoid
+exclusion) changed exactly that. Re-traced against merged-main (fresh local binary,
+run `figures/sbi_multi`, model_version `multi_scenario_v5_qual_migration`):
+
+**1. The "Treg-wall / two-front structural" verdict is dead.** At t=21 the cloud-median
+Treg:CD8 ratio **flipped** to ~0.4:1 (was 13:1) — CD8 now *outnumbers* Treg in the bulk.
+Median `k_C_Tcell_eff` ≈ 1e-3/day is now competitive with the de-inflated growth, and
+p95 (~0.25) is far above it. The kill gate is no longer the binding wall. C_cap0 lifted
+`cd8_fc` 2.3→5.1× and `tumor_fold` 1.57→1.1×; both are now **reachable near-misses**
+(cd8_fc obs ~6 at p≈0.088, post_q95 5.1; tumor_fold obs ~0.84 just below post_q05).
+`corr(cd8_fc, tumor_fold) ≈ −0.07` — essentially independent now, not the φ=−0.345
+trade-off. **cd8_fc is the binding target; tumor_fold shrinkage is ~20% reachable.**
+
+**2. cd8_fc is drive-limited, not ceiling-limited.** Median in-tumor CD8 fill is ~4% of
+`rho_CD8_max·V_T`; `corr(cd8_fc, fill) ≈ 0`. `rho_CD8_max` is not the lever.
+
+**3. The asymmetric-driver hunt came up EMPTY (do not redo).** Cloud-split (n=125,
+corrected t=21) + counterfactual sweeps converge: **no free lever moves cd8_fc.**
+- Cloud-split: cd8_fc has no strong separator (all |sep_z| ≤ 0.56). The levers with
+  real leverage (`k_T_activation_per_APC`, `n_T_expansion_burst`) are submodel-anchored
+  and pinned tight, so barely vary in the posterior.
+- Sweeps (at corrected t=21): `k_cDC1_Ag_transfer` ×100 → flat; `f_mAPC_mcDC1_fate`
+  0.3→0.9 → flat; `q_CD8_T_in` ×25 → *down* (raises t=0 baseline, cancels in the fold);
+  `k_APC_mig_ID_LN` ×9 → p90 tail 2.76→3.4 (best, still ≪6); `v_T_search_volume` ×16 →
+  cd8 flat, tumor_fold med 1.3→1.17. The vaccine-specific priming boosters ARE the
+  structural-priming levers and they're flat (vaccine mcDC1 diluted by the homeostatic
+  pool; the fold is a ratio that cancels scale). Confirms the earlier `f`-sweep.
+
+**4. The priming anchors don't support raising cd8_fc — they point the OTHER way.**
+The only levers with leverage are `n_T_expansion_burst` (Butz1998, acute LCMV mouse —
+YAML: *"upper bound... true clonal bursts in PDAC likely smaller"*, tme_compat low) and
+`k_T_activation_per_APC` (Bousso2003, 1µM-gp33 LN imaging, young tumor-free mice,
+tme_compat moderate). Both anchors are permissive-context upper bounds; the data says
+PDAC priming should be **equal or weaker**, not stronger. Raising them to hit cd8_fc=6
+would be tuning against the evidence (`feedback_submodel_targets_are_data`).
+
+**5. Reachability says it's not structural either.** cd8_fc obs IS reachable
+(`diagnostics/prior_joint_reachability.csv`: gvax_nivo 8.6% of prior draws in CI95
+[2.70, 8.85]; gvax-mono CI95 **[1.58, 54.3]** → 33%, basically non-binding due to the
+n=10 below-detection patient). Reachable-in-tail → posterior *could* pull there; it
+doesn't only because the cd8_fc corner is thin joint mass.
+
+### TERMINAL VERDICT (post-C_cap0): cd8_fc ~5.1 is correct behavior given the priming biology — accept the near-miss
+The model's cd8_fc ceiling matches what the priming data implies (mouse acute-infection
+anchors cap intrinsic expansion; PDAC expected lower), and obs ~6 sits inside the
+target's own wide n=10 uncertainty. There is **no principled fix** that moves cd8_fc
+further: no free driver (sweeps flat), and the anchored levers are upper bounds. STOP
+the cd8_fc/priming line — C_cap0 already did the real work. Only legitimate future move
+is a *data*-side multi-source replacement of the cd8_fc target itself (independent PDAC
+neoadjuvant paired pan-CD8 fold), not a model change.
+
+**Method bug fixed this session:** `scripts/trace_at_posterior_overlay.py` read
+`iloc[-1]` = scenario `stop_time` (t=30 for gvax_nivo), not the requested
+`--t-end-days` — silently mis-reading every day-21 decomposition. Now interpolates to
+`t_end_days`. `cascade_gain.py` was always fine (it interpolates to `readout_t`).
