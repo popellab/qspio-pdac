@@ -71,17 +71,38 @@ def load_target_ci(yaml_path: Path) -> tuple[float | None, tuple[float, float] |
 
 
 def discover_targets(scenario: str, target_filter: list[str] | None) -> dict[str, Path]:
-    """Find calibration target YAMLs for a scenario; optionally filter by stems."""
-    scen_dir = REPO / "calibration_targets" / scenario
-    if not scen_dir.exists():
-        raise FileNotFoundError(f"calibration_targets/{scenario}/ not found")
+    """Find calibration target YAMLs for a scenario; optionally filter by stems.
+
+    The ``--scenario`` value is the run-config key (e.g.
+    ``gvax_nivo_neoadjuvant_zheng2022``), which differs from the calibration
+    target directory name (``gvax_nivo_neoadjuvant``). Resolve the actual
+    target dirs from the scenario config's ``calibration_targets`` list so a
+    single ``--scenario`` value drives both discovery and simulation. Fall
+    back to the literal ``calibration_targets/<scenario>/`` directory for
+    older callers that passed the dir name directly.
+    """
+    sys.path.insert(0, str(REPO))
+    from workflows.run_config import DEFAULT_SCENARIOS
+
+    scen_cfg = DEFAULT_SCENARIOS.get(scenario)
+    if scen_cfg and scen_cfg.get("calibration_targets"):
+        scen_dirs = [REPO / d for d in scen_cfg["calibration_targets"]]
+    else:
+        scen_dirs = [REPO / "calibration_targets" / scenario]
+
+    existing = [d for d in scen_dirs if d.exists()]
+    if not existing:
+        searched = ", ".join(str(d.relative_to(REPO)) for d in scen_dirs)
+        raise FileNotFoundError(f"no calibration target dir found (looked in: {searched})")
+
     targets = {}
-    for yml in scen_dir.glob("*.yaml"):
-        if "excluded" in yml.parts:
-            continue
-        stem = yml.stem.removesuffix("_PDAC_deriv001").removesuffix("_PDAC_deriv002")
-        if target_filter is None or any(f in stem for f in target_filter):
-            targets[stem] = yml
+    for scen_dir in existing:
+        for yml in scen_dir.glob("*.yaml"):
+            if "excluded" in yml.parts:
+                continue
+            stem = yml.stem.removesuffix("_PDAC_deriv001").removesuffix("_PDAC_deriv002")
+            if target_filter is None or any(f in stem for f in target_filter):
+                targets[stem] = yml
     return targets
 
 
