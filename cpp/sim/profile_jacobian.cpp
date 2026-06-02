@@ -21,7 +21,7 @@
 #include "ODE_system.h"
 #include "QSPParam.h"
 
-using namespace CancerVCT;
+using namespace qsp_sim_core;
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
