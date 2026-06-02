@@ -11,7 +11,7 @@
 #include "ODE_system.h"
 #include "QSP_enum.h"
 
-namespace CancerVCT {
+namespace qsp_sim_core {
 namespace {
 
 // Resolve a species name (as emitted by ODE_system::getHeader) to its
@@ -184,4 +184,4 @@ void set_healthy_populations(ODE_system& ode, const HealthyPopulationOpts& opts)
     ode.eval_init_assignment();
 }
 
-}  // namespace CancerVCT
+}  // namespace qsp_sim_core

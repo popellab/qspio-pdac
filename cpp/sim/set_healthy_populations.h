@@ -9,7 +9,7 @@
 
 #include <string>
 
-namespace CancerVCT {
+namespace qsp_sim_core {
 
 class ODE_system;
 
@@ -27,6 +27,6 @@ struct HealthyPopulationOpts {
 // Throws std::runtime_error on YAML / species-index errors.
 void set_healthy_populations(ODE_system& ode, const HealthyPopulationOpts& opts);
 
-}  // namespace CancerVCT
+}  // namespace qsp_sim_core
 
 #endif
