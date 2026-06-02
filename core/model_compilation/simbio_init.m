@@ -64,9 +64,14 @@ S = addspecies(comp_T,'Th_exh',0,'InitialAmountUnits','cell');
 R = addreaction(model,'V_T.C_x -> null');
     set(R,'ReactionRate','k_cell_clear*V_T.C_x');
     set(R,'Notes','Clearance of dead cancer cells from tumor');
-R = addreaction(model,'V_T.CD8_exh -> null');
-    set(R,'ReactionRate','k_cell_clear*V_T.CD8_exh');
-    set(R,'Notes','Clearance of exhausted CD8 T cells from tumor');
+% NOTE: exhausted-CD8 death is NOT created here. It is handled by the
+% purpose-built, submodel-anchored k_CD8_exh_death reaction in Teff_module.m
+% ('V_T.CD8_exh -> null' at k_CD8_exh_death). A k_cell_clear clearance of
+% CD8_exh was previously ALSO added here, double-counting exhausted-CD8 death
+% at the summed rate (k_cell_clear + k_CD8_exh_death) ~ 0.25/day instead of the
+% calibrated 0.15/day, which suppressed the exhausted-CD8 fraction (gvax_nivo
+% d21 median ~0.20 double-decay vs ~0.25 single-decay). Removed so CD8_exh
+% decays solely via its calibrated k_CD8_exh_death rate.
 R = addreaction(model,'V_T.Th_exh -> null');
     set(R,'ReactionRate','k_cell_clear*V_T.Th_exh');
     set(R,'Notes','Clearance of exhausted CD4 T cells from tumor');

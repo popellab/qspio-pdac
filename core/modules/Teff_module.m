@@ -220,12 +220,14 @@ reaction = addreaction(model,'V_T.CD8 -> null');
 % Captures in-tumor TIL clonal expansion. Rate k_CD8_T_pro is anchored by the
 % Blessin 2021 PDAC Ki67=12% submodel target — a *realized* in-vivo proliferation
 % rate already gated by antigen availability, cytokine niche, and exhaustion in
-% the actual PDAC TME. Gating it again by H_P1 (aggregate pMHC-TCR Hill, also
-% used for LN naive-CD4 priming) is double-counting against the empirical anchor
-% and produced a multiplicative bottleneck: at submodel-median p1_50 (Sykulev
-% 1996 2C-TCR / QL9 / T2-Ld biophysics), H_P1 ~ 0.07 throughout simulation,
-% suppressing effective k_pro to ~0.006/day vs k_CD8_death = 0.05/day. Exclusion
-% of the p1_50 submodel target + this structural fix removes that bottleneck.
+% the actual PDAC TME. This rate is deliberately NOT gated again by H_P1 (the
+% aggregate pMHC-TCR Hill, also used for LN naive priming): gating it would
+% double-count antigen availability against the empirical Ki67 anchor, which
+% already reflects in-vivo antigen exposure. (Historical note: an earlier
+% revision justified this de-gating by claiming H_P1 ~ 0.07 throughout under a
+% submodel-anchored p1_50; that is stale — p1_50 is no longer submodel-anchored
+% and H_P1 now sits ~0.58 at the posterior. The de-gating still holds on the
+% Ki67-double-counting argument, independent of the H_P1 magnitude.)
 % V_T.CD8 here is the live (non-exhausted) pool — exhausted cells partition into
 % V_T.CD8_exh via existing routes, so (1-H_PD1_C1) gating would also double-count.
 % PD-1+ TIL proliferate readily (Ki67+); PD-1 suppresses killing, not division.
