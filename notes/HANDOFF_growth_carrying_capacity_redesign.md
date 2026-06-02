@@ -224,7 +224,50 @@ without the carrying-capacity hard-cap stalling it small?
 
 ---
 
-## First diagnostic to run (the entry point)
+## Q1 DIAGNOSTIC RESULTS (2026-06-02) — refines/corrects the diagnosis below
+
+Ran the entry-point diagnostic via `qsp_sim --evolve-trajectory-out` at clinical
+k=0.008 vs the inflated k=0.0495 (submodel medians overlaid, primary binary, no
+equation change; artifacts `/tmp/growth_q1_20260602/`). **Three findings; the
+"hard-cap" and "kill-downstream" framings above are partly WRONG:**
+
+1. **The k=0.008 stall is a SOFT equilibrium, not a Gompertz hard-cap.** At the
+   1.4676 cm asymptote `C/C_max = 0.405` (NOT `C≈C_max`); Gompertz log still 0.90;
+   realized net rate 2.4e-9/day (true equilibrium, flat to t=7300 d). Measured
+   `C_max = 1.38e8` (the "back-of-envelope `C_max≈8e7`" above was wrong).
+
+2. **The binding term is the STROMAL-SUPPORT magnitude — collagen barrier and
+   vasculature are not it.** `C_max` collapse stall→ref: stromal support 8.07e7→
+   7.66e8 (**9.5×**, tracks C_total), vascular `V_T.K` 6.95e7→1.46e8 (2.1×),
+   collagen barrier factor 0.916→0.930 (**inert, ~8% in both** — φ≈0.13 ≪
+   φ_col_50=1.55). **Candidate "is the collagen barrier too hard?" is RULED OUT.**
+
+3. **Immune killing is NOT the natural-history brake.** Knocking out CD8+NK
+   (`k_C_CD8`,`k_NK_kill`→0) leaves the stall at 1.53 cm. The residual non-growth
+   sink is M1 phagocytosis (`macrophage_module.m:268`), death-like. The "kill
+   ceiling vs growth" story is real for the TREATMENT arm but the natural-history
+   stall is purely growth-vs-capacity.
+
+4. **Capacity, not growth, is the lever (direct confirmation).** At k=0.008: 5×
+   `k_stroma_support` → 3.2 cm at 656 d; 5× `f_stroma_max` → 3.2 cm at 813 d.
+
+**Root cause (sharpened):** `C_max` is ~proportional to current tumor size
+(stroma ∝C, vasc ∝C^⅓), so **headroom `C_max/C` is pinned at ~1.9–2.5× at EVERY
+size** ⇒ Gompertz net growth `k·log(headroom)−death` is size-independent and ≈0 at
+clinical k. The inflated k=0.0495 brute-forces `k·log` above death. **Fix = a
+FUNCTIONAL-FORM change giving the small tumor more headroom, WITHOUT scaling the
+anchored stroma params** (`f_stroma_max` Ogawa2021 stromal_fraction 66% TSP;
+`k_stroma_support` Xu/Hwang) — scaling those breaks stromal_fraction. Candidate
+forms under side-by-side evaluation: (a) C-independent capacity floor in the
+`C_max` rule (distinct from the ruled-out `C_phys` volume-packing dead-end — this
+is a capacity term, not a volume constraint), (b) lagged/decoupled stroma-build
+timescale, (c) growth-law swap (logistic small-C behavior). Necrosis is OPTIONAL
+for the size problem (capacity alone reaches 3.2 cm) though still relevant to the
+treatment arm.
+
+---
+
+## First diagnostic to run (the entry point) — DONE, see Q1 RESULTS above
 
 **Decompose the `k=0.008` STALL state** to identify which `C_max` term binds the
 1.47 cm cap (vascular `V_T.K` vs stromal support vs collagen barrier):
