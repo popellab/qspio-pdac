@@ -12,6 +12,37 @@ SBI verification run is in `figures/sbi_multi/` (model_version
 
 ---
 
+## ✅ RESOLVED (2026-06-02) — accept the near-miss; no fixable driver. Do NOT redo this scoping.
+
+Investigated end-to-end the same day. Outcome: **cd8_fc ~5.1× is correct behavior
+given the priming biology; accept the near-miss.** Evidence chain (full detail in
+`notes/model/treatment_response_gain_trace.md` § "POST-C_cap0 RE-INVESTIGATION"):
+
+1. **Prime hypothesis refuted** — GVAX→cDC1 paths already exist in `gvax_module.m`
+   (`f_mAPC_mcDC1_fate=0.3` moDC route + `cDC1_Ag_transfer_LN` Ferris cross-licensing).
+   Not a missing mechanism.
+2. **Kill arm is unblocked post-C_cap0** — Treg:CD8 flipped 13:1 → ~0.4:1 at t=21,
+   `k_C_Tcell_eff` now competitive with de-inflated growth. The gain-trace's
+   "Treg-wall / two-front structural" verdict was pre-C_cap0 and is obsolete.
+3. **No free asymmetric driver** — cloud-split (n=125) + counterfactual sweeps up to
+   9–100× are flat on cd8_fc (incl. all the vaccine-priming levers this handoff
+   proposed). cd8_fc is drive-limited but the drive levers are submodel-anchored.
+4. **The priming anchors point the OTHER way** — `n_T_expansion_burst` (Butz1998) and
+   `k_T_activation_per_APC` (Bousso2003) are acute-mouse upper bounds; data says PDAC
+   priming is *weaker*, not stronger. Raising them = tuning against evidence.
+5. **Reachable, soft target** — obs reachable in 8.6% of prior; gvax-mono CI95
+   [1.58, 54.3] (n=10, below-detection patient). p≈0.088 near-miss.
+
+**Only legitimate future move:** a *data*-side multi-source replacement of the cd8_fc
+target (independent PDAC neoadjuvant paired pan-CD8 fold), NOT a model change.
+**Method bug fixed:** `trace_at_posterior_overlay.py` now interpolates to `--t-end-days`
+(was reading scenario `stop_time`=t30 for these day-21 targets).
+
+The candidate directions, diagnostics, and lever inventory below are retained for the
+record but were all explored and found non-actionable.
+
+---
+
 ## TL;DR (read first)
 
 The GVAX/nivo day-21 **CD8 fold-change** target (`cd8_fc_nonLA_gvax_d21`,

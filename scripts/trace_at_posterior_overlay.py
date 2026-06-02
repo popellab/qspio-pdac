@@ -161,18 +161,31 @@ def run_qsp_sim(spec: SimSpec, param_xml: Path, csv_out: Path) -> int:
     return proc.returncode
 
 
-def parse_observables(csv_path: Path, observables: list[str]) -> dict[str, float]:
+def parse_observables(
+    csv_path: Path, observables: list[str], readout_t: float | None = None
+) -> dict[str, float]:
     if not csv_path.is_file():
         return {o: np.nan for o in observables}
     df = pd.read_csv(csv_path)
     if len(df) == 0:
         return {o: np.nan for o in observables}
+    # IMPORTANT: qsp_sim runs to the scenario YAML's stop_time, which is often
+    # LATER than the requested --t-end-days (e.g. gvax_nivo stop_time=30 for
+    # solver stability, while the day-21 targets read out at t=21). Taking the
+    # last trajectory row (iloc[-1]) therefore silently reports the stop_time
+    # value, not the intended readout. When readout_t is given, interpolate each
+    # observable to that time on the 'Time' column instead. (readout_t=None
+    # preserves the old last-row behavior for callers that want the final state.)
+    use_interp = readout_t is not None and "Time" in df.columns and len(df) >= 2
     row = df.iloc[-1]
     out: dict[str, float] = {}
     for o in observables:
         if o in df.columns:
             try:
-                out[o] = float(row[o])
+                if use_interp:
+                    out[o] = float(np.interp(readout_t, df["Time"], df[o]))
+                else:
+                    out[o] = float(row[o])
             except Exception:
                 out[o] = np.nan
         else:
@@ -194,7 +207,9 @@ def _run_one(args_tuple):
     csv_out = work_dir / f"trace_{tag}.csv"
     param_xml.write_text(xml_text)
     rc = run_qsp_sim(spec, param_xml, csv_out)
-    obs_values = parse_observables(csv_out, observables)
+    # Read out at the requested t_end_days (interpolated), NOT the trajectory's
+    # last row — the scenario YAML's stop_time may run past t_end_days.
+    obs_values = parse_observables(csv_out, observables, readout_t=spec.t_end_days)
     # Clean up large per-draw CSVs after parsing; keep the XML for forensic
     # reproducibility of any individual draw.
     if csv_out.is_file():
