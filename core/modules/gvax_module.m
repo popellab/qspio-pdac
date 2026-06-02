@@ -334,6 +334,15 @@ if add_cy
             set(cy_species, 'Notes', 'Cyclophosphamide for Treg depletion (low-dose immunomodulatory)');
         end
 
+        % Add durable PD effect-compartment species (Cy_eff): an indirect-
+        % response state that builds from drug exposure and decays slowly, so
+        % Treg suppression outlasts the parent-drug PK window to the d21 readout.
+        cy_eff_species = sbioselect(model, 'Name', 'Cy_eff', 'Type', 'species', 'Parent', V_C);
+        if isempty(cy_eff_species)
+            cy_eff_species = addspecies(V_C, 'Cy_eff', 0, 'InitialAmountUnits', 'milligram');
+            set(cy_eff_species, 'Notes', 'Cyclophosphamide durable PD effect compartment (mg-equiv signal; durable Treg-reconstitution block)');
+        end
+
         % Add parameters
         k_Cy_clear = addparameter(model, 'k_Cy_clear', params.k_Cy_clear.Value, ...
             'ValueUnits', params.k_Cy_clear.Units, 'Notes', params.k_Cy_clear.Notes);
@@ -341,6 +350,14 @@ if add_cy
             'ValueUnits', params.k_Cy_Treg_deplete.Units, 'Notes', params.k_Cy_Treg_deplete.Notes);
         Cy_50_Treg = addparameter(model, 'Cy_50_Treg', params.Cy_50_Treg.Value, ...
             'ValueUnits', params.Cy_50_Treg.Units, 'Notes', params.Cy_50_Treg.Notes);
+        k_Cy_eff_decay = addparameter(model, 'k_Cy_eff_decay', params.k_Cy_eff_decay.Value, ...
+            'ValueUnits', params.k_Cy_eff_decay.Units, 'Notes', params.k_Cy_eff_decay.Notes);
+        Emax_Cy_Treg = addparameter(model, 'Emax_Cy_Treg', params.Emax_Cy_Treg.Value, ...
+            'ValueUnits', params.Emax_Cy_Treg.Units, 'Notes', params.Emax_Cy_Treg.Notes);
+        k_Cy_on = addparameter(model, 'k_Cy_on', params.k_Cy_on.Value, ...
+            'ValueUnits', params.k_Cy_on.Units, 'Notes', params.k_Cy_on.Notes);
+        Cy_eff_50 = addparameter(model, 'Cy_eff_50', params.Cy_eff_50.Value, ...
+            'ValueUnits', params.Cy_eff_50.Units, 'Notes', params.Cy_eff_50.Notes);
 
         % Cy clearance/degradation
         cyDegRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'Cy_degradation');
@@ -351,7 +368,27 @@ if add_cy
         end
         set(cyDegRxn, 'ReactionRate', 'k_Cy_clear * V_C.Cy');
 
-        % Cy-mediated Treg depletion in tumor
+        % Cy_eff build-up: driven by drug exposure through the same Cy Hill, so
+        % it accumulates while parent drug is present and persists afterward.
+        cyEffBuildRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'Cy_eff_buildup');
+        if isempty(cyEffBuildRxn)
+            cyEffBuildRxn = addreaction(model, 'null -> V_C.Cy_eff');
+            set(cyEffBuildRxn, 'Name', 'Cy_eff_buildup');
+            set(cyEffBuildRxn, 'Notes', 'Build-up of the durable Cy PD effect compartment from drug exposure');
+        end
+        set(cyEffBuildRxn, 'ReactionRate', 'k_Cy_on * (V_C.Cy / (Cy_50_Treg + V_C.Cy))');
+
+        % Cy_eff decay: first-order; k_Cy_eff_decay sets the PD memory (duration).
+        cyEffDecayRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'Cy_eff_decay');
+        if isempty(cyEffDecayRxn)
+            cyEffDecayRxn = addreaction(model, 'V_C.Cy_eff -> null');
+            set(cyEffDecayRxn, 'Name', 'Cy_eff_decay');
+            set(cyEffDecayRxn, 'Notes', 'Decay of the durable Cy PD effect compartment (sets Treg-suppression duration)');
+        end
+        set(cyEffDecayRxn, 'ReactionRate', 'k_Cy_eff_decay * V_C.Cy_eff');
+
+        % Cy-mediated Treg depletion in tumor (acute cytotoxic killing of cycling
+        % Tregs while parent drug is present).
         if ~isempty(V_T)
             treg_species = sbioselect(model, 'Name', 'Treg', 'Type', 'species', 'Parent', V_T);
             if ~isempty(treg_species)
@@ -364,6 +401,19 @@ if add_cy
                 % Hill function: depletion increases with Cy concentration
                 set(cyTregDepRxn, 'ReactionRate', ...
                     'k_Cy_Treg_deplete * V_T.Treg * (V_C.Cy / (Cy_50_Treg + V_C.Cy))');
+            end
+
+            % Durable reconstitution block: the Cy effect compartment throttles
+            % tumor-local Treg proliferation (created in Treg_module) by up to
+            % Emax_Cy_Treg. This is the mechanism that holds Tregs down to the
+            % day-21 readout after parent Cy has cleared. Append the throttle to
+            % the existing proliferation rate (house assembly pattern).
+            for i = 1:length(model.reaction)
+                if strcmp(model.reaction(i).reaction, 'null -> V_T.Treg') && ...
+                        ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg_pro_tumor')) %#ok<STREMP>
+                    model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, ...
+                        '*(1 - Emax_Cy_Treg*V_C.Cy_eff/(Cy_eff_50 + V_C.Cy_eff))'];
+                end
             end
         end
 

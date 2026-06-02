@@ -2671,6 +2671,33 @@ params.Cy_50_Treg.Value = 50;  % mg (EC50 for Treg depletion)
 params.Cy_50_Treg.Units = "milligram";
 params.Cy_50_Treg.Notes = "Cyclophosphamide concentration for 50% Treg depletion";
 
+% Cyclophosphamide durable PD effect compartment (added 2026-06-01)
+% Low-dose Cy depletes cycling Tregs acutely (k_Cy_Treg_deplete, drug-present)
+% AND durably suppresses Treg reconstitution past the parent-drug PK window.
+% Parent Cy (t1/2 ~hours, k_Cy_clear) is gone by ~day 8, so the acute depletion
+% is near-inert at the day-21 neoadjuvant readout. An indirect-response effect
+% compartment (Cy_eff) carries the durable suppression: Cy_eff builds from drug
+% exposure (k_Cy_on, gated by the same Cy Hill) and decays at k_Cy_eff_decay,
+% throttling tumor-Treg proliferation by up to Emax_Cy_Treg. k_Cy_eff_decay sets
+% the suppression duration (PD memory); Emax_Cy_Treg sets its depth. Both anchor
+% to the cy_treg_recovery submodel target. k_Cy_on / Cy_eff_50 set the throttle
+% saturation jointly and are only weakly identifiable individually -> fixed.
+params.k_Cy_eff_decay.Value = 0.05;  % 1/day (PD effect t1/2 ~14 days; durable past d21)
+params.k_Cy_eff_decay.Units = "1/day";
+params.k_Cy_eff_decay.Notes = "Decay rate of the cyclophosphamide durable PD effect compartment (sets Treg-suppression duration)";
+
+params.Emax_Cy_Treg.Value = 0.8;  % dimensionless (max fractional suppression of tumor-Treg proliferation)
+params.Emax_Cy_Treg.Units = "dimensionless";
+params.Emax_Cy_Treg.Notes = "Maximum fractional suppression of tumor-Treg proliferation by the Cy effect compartment";
+
+params.k_Cy_on.Value = 10;  % milligram/day (build rate of Cy_eff from drug exposure; fixed, weakly identifiable)
+params.k_Cy_on.Units = "milligram/day";
+params.k_Cy_on.Notes = "Build rate of the cyclophosphamide effect compartment from drug exposure (structural; weakly identifiable, fixed)";
+
+params.Cy_eff_50.Value = 1;  % milligram (half-saturation of the Cy_eff -> Treg-proliferation throttle; fixed, weakly identifiable)
+params.Cy_eff_50.Units = "milligram";
+params.Cy_eff_50.Notes = "Half-saturation of the Cy effect compartment on tumor-Treg proliferation (structural; weakly identifiable, fixed)";
+
 %% CCL5/CCR5-Mediated Treg Recruitment Parameters
 % Cancer-cell CCL5 source: Wang et al. (2017) Oncogene - Cancer-FOXP3 directly
 %   activates CCL5 to recruit FOXP3+Treg cells in PDAC (DOI: 10.1038/onc.2016.458)

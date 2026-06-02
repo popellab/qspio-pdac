@@ -64,6 +64,13 @@
       "description": "Cyclophosphamide for Treg depletion (low-dose immunomodulatory)"
     },
     {
+      "name": "V_C.Cy_eff",
+      "compartment": "V_C",
+      "base_name": "Cy_eff",
+      "units": "milligram",
+      "description": "Cyclophosphamide durable PD effect compartment (mg-equiv signal; durable Treg-reconstitution block)"
+    },
+    {
       "name": "V_P.nCD4",
       "compartment": "V_P",
       "base_name": "nCD4",
@@ -3995,6 +4002,30 @@
       "description": "Cyclophosphamide concentration for 50% Treg depletion"
     },
     {
+      "name": "k_Cy_eff_decay",
+      "value": 0.05,
+      "units": "1/day",
+      "description": "Decay rate of the cyclophosphamide durable PD effect compartment (sets Treg-suppression duration)"
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "value": 0.8,
+      "units": "dimensionless",
+      "description": "Maximum fractional suppression of tumor-Treg proliferation by the Cy effect compartment"
+    },
+    {
+      "name": "k_Cy_on",
+      "value": 10,
+      "units": "milligram/day",
+      "description": "Build rate of the cyclophosphamide effect compartment from drug exposure (structural; weakly identifiable, fixed)"
+    },
+    {
+      "name": "Cy_eff_50",
+      "value": 1,
+      "units": "milligram",
+      "description": "Half-saturation of the Cy effect compartment on tumor-Treg proliferation (structural; weakly identifiable, fixed)"
+    },
+    {
       "name": "nucleated_total_T",
       "value": 0,
       "units": "cell",
@@ -4376,11 +4407,13 @@
       "products": [
         "V_T.Treg"
       ],
-      "rate_law": "k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + cell))",
+      "rate_law": "k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + cell))*(1 - Emax_Cy_Treg*V_C.Cy_eff/(Cy_eff_50 + V_C.Cy_eff))",
       "parameters": [
         "cell",
         "k_Treg_pro_tumor",
-        "rho_Treg_max"
+        "rho_Treg_max",
+        "Emax_Cy_Treg",
+        "Cy_eff_50"
       ]
     },
     {
@@ -8045,6 +8078,29 @@
       "rate_law": "k_Cy_clear * V_C.Cy",
       "parameters": [
         "k_Cy_clear"
+      ]
+    },
+    {
+      "name": "Cy_eff_buildup",
+      "reactants": [],
+      "products": [
+        "V_C.Cy_eff"
+      ],
+      "rate_law": "k_Cy_on * (V_C.Cy / (Cy_50_Treg + V_C.Cy))",
+      "parameters": [
+        "Cy_50_Treg",
+        "k_Cy_on"
+      ]
+    },
+    {
+      "name": "Cy_eff_decay",
+      "reactants": [
+        "V_C.Cy_eff"
+      ],
+      "products": [],
+      "rate_law": "k_Cy_eff_decay * V_C.Cy_eff",
+      "parameters": [
+        "k_Cy_eff_decay"
       ]
     },
     {
