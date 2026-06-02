@@ -160,3 +160,29 @@ Current contents — parameter-semantic mismatch (moved 2026-04-29):
   CAF-fraction-of-stroma submodel is added to apply the 0.3× correction
   with proper uncertainty propagation, this TSD anchor can be re-introduced
   in that revised form.
+
+Current contents — parameter-semantic mismatch, unblocked by C_cap0 (moved 2026-06-02):
+- `k_C1_growth_intrinsic_PDAC_deriv001.yaml` — Usman 2022 (DOI
+  10.1038/s41525-022-00342-9) reports ~7-day doubling of patient-derived PDAC
+  organoids, which measures *intrinsic cell-cycle proliferation* (same class
+  as the excluded Kim2017 2D-monolayer anchor above). The QSP `k_C1_growth` is
+  the *net effective in-vivo growth rate* (the role the TVDT-derived deriv001
+  Ahn / deriv002 Jang targets fill). The organoid target pulled the composite
+  posterior to ~0.0495/day — ~6× the clinical-VDT value (~0.008).
+
+  Unlike Kim2017, this inflation was previously **load-bearing**: the old
+  stroma-proportional carrying capacity (C_max ∝ C_total, headroom C_max/C
+  pinned ~1.9× at every size) could not grow a 3.2 cm tumor at the clinical
+  rate — it self-limited at ~1.5 cm — so the inflated intrinsic rate was the
+  only way `evolve_to_diagnosis` reached diagnosis size. Excluding it alone
+  collapsed sim success (most draws stalled below 3.2 cm).
+
+  The `C_cap0` carrying-capacity floor (parameters_PDAC.m; fibroblast_module_
+  enhanced.m C_max rule, commit f11118a) removes that dependency: at
+  C_cap0 ≈ 1.7e9 the model reaches 3.2 cm at the clinical k_C1_growth = 0.008
+  with realized net VDT ~145 d and stromal_fraction preserved. With the floor
+  in place the organoid target is now excludable, returning the k_C1_growth
+  posterior to the clinical-VDT value. Retained for provenance — if a
+  PDX/in-vivo cancer-cell-only growth target is later extracted it can be
+  re-introduced as an upper-bound intrinsic-rate anchor alongside the TVDT
+  targets. See notes/HANDOFF_growth_carrying_capacity_redesign.md (Q1 results).
