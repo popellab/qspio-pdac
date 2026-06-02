@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace CancerVCT{
+namespace qsp_sim_core{
 
 // QSP Species Enum (ODE state vector indices)
 enum QSPSpeciesEnum
@@ -1315,4 +1315,4 @@ QSP_nucleated_total_T,
 QSP_FILE_PARAM_COUNT
 };
 
-}  // namespace CancerVCT
+}  // namespace qsp_sim_core

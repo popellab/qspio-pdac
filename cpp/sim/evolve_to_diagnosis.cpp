@@ -17,7 +17,7 @@
 #include "ODE_system.h"
 #include "QSP_enum.h"
 
-namespace CancerVCT {
+namespace qsp_sim_core {
 
 static double current_vt_diameter_cm(const ODE_system& ode) {
     const double V_T_mL = ode.get_compartment_volume("V_T");  // mL = cm³
@@ -182,4 +182,4 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
     return r;
 }
 
-}  // namespace CancerVCT
+}  // namespace qsp_sim_core

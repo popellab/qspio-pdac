@@ -7,7 +7,7 @@
 #define PARAM(x) _class_parameter[x]
 #define PFILE(x) param.getVal(x)
 
-namespace CancerVCT{
+namespace qsp_sim_core{
 #define QSP_W ODE_system::_QSP_weight
 
 bool ODE_system::use_steady_state = false;
@@ -7291,4 +7291,4 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     return 0;
 }
 
-}  // namespace CancerVCT
+}  // namespace qsp_sim_core

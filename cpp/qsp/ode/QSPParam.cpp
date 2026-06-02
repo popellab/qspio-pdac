@@ -4,7 +4,7 @@
 #include <boost/property_tree/xml_parser.hpp>
 #include <iostream>
 
-namespace CancerVCT{
+namespace qsp_sim_core{
 
 const char* QSPParam::_xml_paths[] = {
     // Compartment initial values
@@ -677,4 +677,4 @@ void QSPParam::printParam(void) const {
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 
-}  // namespace CancerVCT
+}  // namespace qsp_sim_core
