@@ -309,11 +309,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_4f5b559da3484311:
-      content_hash: a7db7586d6e14a1da23346ee52bb7a281f131c42cd8c42fb72c9a756115da24f
+      content_hash: 195866922d134c0d7415117cd737b003bb0e663eaa6b525a98f9aec46668bc54
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_Treg_CD8_exh_PDAC_deriv001.yaml: 64fac6a49e9a2a7e5af69608dbcc4d4dbe1ff229e291cc505bdfa5d718e1e27d
+          k_Treg_CD8_exh_PDAC_deriv001.yaml: daa17c2dc80bea2c413ae62a9edcaed79d07fc2e7574552eaa05a333c2599963
         prior_rows:
           k_Treg_CD8_exh: 8bcfeb8ca1b215032313fdfbfa01391fafac822be91e201f95427f7d8aa82ecb
         submodel_config_slice: empty
