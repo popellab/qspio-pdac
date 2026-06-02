@@ -20,11 +20,14 @@ from qsp_inference.inference import train_restriction_classifier
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
+# 2026-06-02: baseline-only retrain for the C_cap0 carrying-capacity floor cycle.
+# C_cap0's effect is dominantly on evolve-to-diagnosis success (the baseline gate
+# shared by all scenarios), so the 10k baseline unfiltered pool captures the
+# boundary shift. The prior 4-scenario joint-valid fixture (v6_cy_durable) is
+# stale: it learned "low k_C1_growth -> evolve failure", but with C_cap0 the
+# low-k (clinical-VDT) draws now reach 3.2 cm.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v6_cy_durable_4b585aeb_baseline_no_treatment/test_stats/*/test_stats.parquet",
-    "clinical_progression": "cache/sbi_simulations/multi_scenario_v6_cy_durable_13872948_clinical_progression/test_stats/*/test_stats.parquet",
-    "gvax_neoadjuvant_zheng2022": "cache/sbi_simulations/multi_scenario_v6_cy_durable_d3c91cf6_gvax_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
-    "gvax_nivo_neoadjuvant_zheng2022": "cache/sbi_simulations/multi_scenario_v6_cy_durable_4eb6ae58_gvax_nivo_neoadjuvant_zheng2022/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_9b7eb1f4_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
