@@ -538,3 +538,63 @@ Either way, the model presently reproduces neither the clinical VDT (too fast by
 cheapest front: a correct growth calibration removes most of the kill deficit before
 any kill-rate or priming structural change.** Recommend (a) as the immediate move,
 with (b) flagged as a follow-up model-structure question.
+
+### ★★★★ TERMINAL CONCLUSION (2026-06-02): growth re-anchor is NOT cheap — it's coupled to a carrying-capacity redesign. The treatment targets are growth/C_max-limited, not kill-limited.
+
+Prototyping (a) in a worktree (organoid → `excluded/`, regen → `k_C1_growth = 0.008`)
+**broke `evolve_to_diagnosis`**: at the clinical-VDT growth the tumor **hard-caps at
+1.47 cm** (confirmed not a timescale artifact — tested to 40000 d / 110 yr) and never
+reaches the 3.2 cm diagnosis target. Threshold sweep: k=0.015 → 2.89 cm, k=0.020 →
+reaches 3.2 cm. So the model needs `k_C1_growth ≥ ~0.020` (≈3× the clinical VDT) just
+to grow a diagnosis-size tumor.
+
+**Why — the carrying capacity, not the kill rate, is the binding structure.** Reading
+the actual equations (not the kill arm):
+- Growth is Gompertzian on `C_max` (`cancer_module.m:66`):
+  `k_C1_growth · C · log(max(C_max/(C_total+cell),1))` — hard-stops at `C=C_max`.
+- `C_max` is **redefined in `fibroblast_module_enhanced.m:335`**, NOT just vascular:
+  `C_max = (V_T.K + k_stroma_support·Σ w_i·CAF_i) · (1 − phi_collagen/(phi_collagen+phi_col_50_Kmax))`.
+  At the k=0.020 diagnosis state: `C_max=9.2e8`, of which **vascular `V_T.K` is only
+  17%** — the rest is **stromal support (83%)**, collagen-barrier-modulated.
+- `V_T` volume **expands with cell count** (`fibroblast_module_enhanced.m:799`):
+  `V_T = V_Tmin + (C_x+C_total)·vol_cell + … + V_T.collagen/rho_collagen`. So there is
+  **no fixed physical packing limit** — cells always "fit"; `C_max` is the only brake.
+- The tumor stalls when net growth `k·log(C_max/C) − k_C1_death` → 0, i.e. at
+  `C/C_max = exp(−k_C1_death/k)`. The death term (0.003) is part of the brake.
+- `C_max` is **self-referential** (stromal support ∝ `C_total` via the CAF cap
+  `f_stroma_max·C_total`) yet sub-linear at scale (vascular `V_T.K`∝C^(1/3),
+  collagen barrier rises). Net effect: at the k=0.008 stall (1.47 cm), `C_max ≈ 8e7`
+  — **~11× lower than the 9.2e8 at the 3.2 cm state.** A slow tumor builds less
+  stroma → lower `C_max` → caps smaller. Self-limiting spiral.
+
+**The inconsistency triangle (pick two — the model can't have all three):**
+1. hypovascular/desmoplastic PDAC (anchored: Xiang 2014, Provenzano/Jacobetz) → low `C_max`
+2. clinical VDT 132–152 d → `k_C1_growth ≈ 0.005–0.008` (Ahn/Jang)
+3. reaches 3.2 cm at diagnosis (clinical fact)
+
+The model "resolved" this by inflating `k_C1_growth` ~6× (organoid-anchored, 0.0495),
+which **is why immunotherapy can't shrink the tumor**: the inflated growth (eff. ~0.020)
+outruns the kill ceiling (4.4e-3). **The organoid target's inflation is load-bearing —
+it compensates for the carrying-capacity structure.** Excluding it (correct in
+principle, mirrors the already-excluded Kim2017) and the carrying-capacity fix are
+**coupled: they must ship together.** Until the fix lands, the organoid stays ACTIVE
+(removing it breaks the model).
+
+**This reframes the entire frozen-target history.** Cy, PD-L1, cytokines, the
+suppression recompose — every prior cycle worked the kill/suppression/priming
+machinery, but the binding constraint was always growth × carrying-capacity. The
+handoff's "two-front kill fix" was destined to be insufficient. **No kill-arm change
+can unfreeze `tumor_fold` while growth is inflated.**
+
+**What this means for next steps:** the treatment-response targets are blocked behind
+a **carrying-capacity / growth / vasculature / stroma equation redesign** — a scoped
+structural sprint, not a parameter edit and not a kill-arm change. Full scoping,
+evidence, candidate directions, and the first diagnostic to run are in the handoff:
+`notes/HANDOFF_growth_carrying_capacity_redesign.md`.
+
+**Bankable results from this session (durable):** (1) EC50 corners are non-issues
+(submodel-overlay confound) — committed; (2) the doc's growth benchmark was the same
+confound (eff. growth ~0.020, not 0.01); (3) organoid target is wrong-quantity
+(intrinsic vs net in-vivo), exclusion deferred & coupled to the fix; (4) **root cause
+of the frozen treatment arm = growth/C_max structure, not the kill arm.** STOP the
+kill-arm/suppression/priming line.
