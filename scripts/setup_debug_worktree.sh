@@ -54,7 +54,14 @@ if [ -d "$PRIMARY/cpp/sim/build/_deps" ]; then
   # *-build compile (~3-5 min) reruns per worktree and is unavoidable.
   for srcdir in "$PRIMARY"/cpp/sim/build/_deps/*-src; do
     [ -d "$srcdir" ] || continue
-    cp -r "$srcdir" "$WT/cpp/sim/build/_deps/"
+    # Use rsync, not `cp -r`: sundials-src/doc contains RELATIVE symlinks
+    # (e.g. Introduction.rst -> ../../../../shared/Python/...) whose targets
+    # fall outside the copied subtree. `cp -r` follows symlinks and dies on the
+    # dangling targets (rc=1), which under `set -e` aborts the whole setup
+    # before the cache/creds/venv/build steps ever run. rsync -a preserves
+    # symlinks as-is (rc=0). Seeding is best-effort anyway (deps re-fetch if
+    # absent), so don't let it kill the setup.
+    rsync -a "$srcdir" "$WT/cpp/sim/build/_deps/" || true
   done
 else
   echo "   (primary has no cpp/sim/build/_deps yet; first build will fetch)"
