@@ -213,7 +213,6 @@
       <R_Tcell>1.0</R_Tcell>
       <Tregs_>0.0</Tregs_>
       <H_APC_Treg>0.5</H_APC_Treg>
-      <H_mAPC>1.0</H_mAPC>
       <H_PD1_C1>0.9</H_PD1_C1>
       <H_PD1_APC>0.9</H_PD1_APC>
       <H_CD28_C1>0.1</H_CD28_C1>
@@ -262,7 +261,6 @@
       <q_nCD8_LN_in>0.076</q_nCD8_LN_in>
       <q_CD8_LN_out>24.0</q_CD8_LN_out>
       <q_nCD8_LN_out>1.8</q_nCD8_LN_out>
-      <k_CD8_act>23.0</k_CD8_act>
       <k_CD8_pro>1.0</k_CD8_pro>
       <k_CD8_T_pro>0.05</k_CD8_T_pro>
       <rho_CD8_max>10000000.0</rho_CD8_max>
@@ -279,7 +277,6 @@
       <K_nCD8_pro>1000000000.0</K_nCD8_pro>
       <k_nCD8_death>0.002</k_nCD8_death>
       <k_C_CD8_exh>0.1</k_C_CD8_exh>
-      <k_C_CD8>2.2</k_C_CD8>
       <k_stiff_CD8_exh>0.02</k_stiff_CD8_exh>
       <k_CD8_basal_exh>0.05</k_CD8_basal_exh>
       <K_C_exh>100000000.0</K_C_exh>
@@ -290,7 +287,6 @@
       <vasc_ratio>0.0</vasc_ratio>
       <H_vasc>0.0</H_vasc>
       <H_P1>1.0</H_P1>
-      <K_T_C>1.2</K_T_C>
       <R50_Treg>0.31</R50_Treg>
       <K_T_Treg>3.2258064516129</K_T_Treg>
       <v_T_search_volume>0.0001</v_T_search_volume>
@@ -459,7 +455,6 @@
       <TGFb_50_Th_exh>0.14</TGFb_50_Th_exh>
       <f_active_TGFb>0.1</f_active_TGFb>
       <N_aT>1.0</N_aT>
-      <N_aT0>1.0</N_aT0>
       <N_aTh>1.0</N_aTh>
       <H_TGFb>1.0</H_TGFb>
       <H_TGFb_Teff>1.0</H_TGFb_Teff>
@@ -515,7 +510,6 @@
       <IL10_50_phago>270.0</IL10_50_phago>
       <K_M1_phago>2.0</K_M1_phago>
       <M_total>0.0</M_total>
-      <H_IL10_M2>1.0</H_IL10_M2>
       <H_IL10_APC>1.0</H_IL10_APC>
       <H_IL10_Treg>1.0</H_IL10_Treg>
       <H_IL10_phago>1.0</H_IL10_phago>

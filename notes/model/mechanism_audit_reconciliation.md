@@ -1,0 +1,426 @@
+# Mechanism-Audit Reconciliation — 7 independent passes
+
+**Date:** 2026-06-03
+**Scope:** adaptive/immune + stromal arms of the QSPIO–PDAC SimBiology model
+(GVAX priming, cDC1/cDC2, CD8 effector/killing, macrophage/TAM, CAF/ECM, tumor
+growth, carrying capacity, Treg, Th).
+
+This reconciles seven independent, static, code-grounded audits into one
+prioritized view. It supersedes the per-pass summaries in
+`mechanism_audit/`, `mechanism_audit_independent/`,
+`mechanism_audit_independent2/`, and `mechanism_audit_gpt5/`.
+
+## The seven passes
+
+| Tag | Source | Model | Effort | Findings | Notes |
+|---|---|---|---|---|---|
+| **cA** | `mechanism_audit/` (2-part) | Claude Opus 4.8 | — | ~23 | broadest arm coverage |
+| **cB** | `mechanism_audit_independent/` | Claude Opus 4.8 | — | 12 | tight, magnitude spot-checks |
+| **cC** | `mechanism_audit_independent2/` | Claude Opus 4.8 | — | 11 | read hypoxia module |
+| **m1** | `mechanism_audit_gpt5/response_20260602_234652.md` | gpt-5.5 | medium* | 39 | *requested xhigh; silently ran medium |
+| **m2** | `…/response_20260603_075123.md` | gpt-5.5 | medium* | 55 | *same — API-confirmed medium |
+| **x1** | `…/response_20260603_113147.md` | gpt-5.5 | **xhigh** | 32 | server-confirmed xhigh, 13m43s |
+| **x2** | `…/response_20260603_115403.md` | gpt-5.5 | **xhigh** | 38 | server-confirmed xhigh, 19m44s |
+
+\* m1/m2 were *intended* as xhigh but the cross-model script's 600s client read
+timeout cut every xhigh attempt off (xhigh needs ~14 min) and silently fell back
+to the server-default `medium`. This was diagnosed by retrieving the stored
+response object (`Reasoning(effort='medium')`) and fixed (background mode +
+applied-effort readback). m1's metrics are unrecoverable (unlogged); it is
+treated as medium by the identical fallback mechanism. See
+`scripts/cross_model_audit.py` and its `run_log.jsonl`.
+
+---
+
+## Headline results
+
+1. **No single pass is a superset.** Across all seven, every pass both caught and
+   missed High-severity, code-verifiable findings. The one verified High bug from
+   the *clonal-burst double-count* (cB-F1) was caught by exactly **1 of 7**. The
+   *10× collagen-secretion error* was caught by exactly **1 of 7** (x2). The
+   *GM-CSF unit bug* was caught by 3 passes but **missed by x1** (a confirmed
+   xhigh run). Ensemble > any single run, at any effort.
+
+2. **`xhigh` beat `medium`, but did not subsume it.** The two xhigh runs uniquely
+   surfaced ~8 verified findings the medium runs and all Claude passes missed
+   (collagen 10×, 0.01-cell regrowth floor, `f_col_basal`, aggregate
+   `APC_total_T` cross-pollination, all-TIL-CD8 kill inflation, efferocytosis,
+   Cy-tumor-only, IL-6 note), and *recovered* two consensus-Claude findings both
+   medium runs missed (CD4 help/CD40L licensing; exhausted-CD8 reinvigoration).
+   But x1 missed the GM-CSF unit bug that medium caught. Cost: ~$0.70–0.92/xhigh
+   run vs ~$0.46/medium.
+
+4. **The reconciliation needs re-adjudicating too.** A second pass over all seven
+   audits found a **4-of-7** finding (GVAX migration-split flux not preserved;
+   both xhigh runs included) that this very document originally dropped — plus a
+   handful of single-pass misses. The lesson the doc preaches (ensemble > any
+   single run) applies to the ensemble's own synthesis: see the *Cross-check
+   additions* section below. Net effect on the action list is small (one mid-tier
+   promotion, a few singletons), but it is the cleanest in-doc evidence for
+   "ensemble, then re-adjudicate the ensemble."
+
+3. **One Claude finding was refuted.** cC asserted `hypoxia_module` is wired
+   ("hypoxia→PD-L1 / hypoxia→M2 … no finding there"). All four GPT passes — and a
+   direct grep — confirm `hypoxia_module()` is **never called** in
+   `scripts/immune_oncology_model_PDAC.m`. It is dead code; cC's "positive check"
+   was wrong (it read the module, not the assembly). cA-T2's hypoxia caveat is
+   therefore moot — T2 stands fully.
+
+---
+
+## Verified bugs (checked against code — fix tier)
+
+All confirmed by direct inspection during reconciliation.
+
+| # | Finding | Caught by | Sev | Verification |
+|---|---|---|---|---|
+| V1 | **`hypoxia_module` never assembled** (HIF→PD-L1/VEGF/M2 mechanisms are dead) | m1,m2,x1,x2 | Med | grep: `hypoxia_module()` invoked nowhere; cC wrongly said wired |
+| V2 | **collagen secretion 10× over note & lit** — `k_col_myCAF_sec=5e-8 mg/cell/day` = 50 pg/cell/day vs note "~5 pg/cell/day, lit 1.7–9.3" | **x2 only** | High | `parameters_PDAC.m:2115-2117` confirmed; drives φ_collagen→stiffness/pore/stromal_fraction/C_max |
+| V3 | **GM-CSF concentration-rate added as amount** (`k_GMCSF_prod` units `nanomolarity/cell/day`, reaction omits `*V_ID`) → ~10⁴× | m1,m2,x2 (**x1 missed**) | High | `gvax_module.m:207` + `parameters_PDAC.m:2600`; needs MATLAB dimensional-analysis confirm |
+| V4 | **`H_DAMP` saturated at diagnosis** — `DAMP_50=1e4 cell/day` vs basal death ~1e7/day → H_DAMP≈1 (DC maturation constitutively on) | m1,x1,x2 (m2 missed) | High | `parameters_PDAC.m:640`; APC_module maturation rule |
+| V5 | **`K_C2_recruit` is `cell²`** (2.02e7) → half-max ≈ √ = ~4.5k cells, not 2.02e7; all `C²/(C²+K)` gates flip at microscopic tumor | m1,x2 | Med | `parameters_PDAC.m:1301-1302` confirmed; m1's "High/note says count" overstated — note is just a citation; x2's Medium is right |
+| V6 | **0.01-cell eradication floor** — `addevent('V_T.C<0.5*cell','V_T.C=0.01*cell')` resets near-cure, enabling deterministic regrowth | **x2 only** | Med-High | `cancer_module.m:110` confirmed; regrowth is *enabled by* V13's ungated `C_cap0` headroom — x2's fix is to not combine the 0.01 floor with an ungated `C_cap0`, so V6 and V13 must be fixed together |
+| V7 | **MDSC string-rewrite no-op** — searches `*(1-H_PD1_C1)` (inside the `k_C_Tcell_eff` rule, not the reaction rate) / checks `reaction` not `ReactionRate` → R_Tcell & antigen source not updated | m1,m2 | High | `MDSC_module.m`; `antigen_rate.m` lacks the substring |
+| V8 | **TGFβ baseline = negative-capable source, no explicit degradation** | cC(minor),m1,m2,x1,x2 | High | `cytokine_tcell_module.m:195`; no `V_T.TGFb -> null` reaction |
+| V9 | **V_T packing comment ≠ code** — documented `(1-φ_collagen)` cell factor not installed (hits stromal_fraction 0.94 vs 0.67) | cB,cC,m1,m2,x1,x2 (**cA missed**) | Med-High | `fibroblast_module_enhanced.m:788-812` confirmed |
+| V10 | **`f_col_basal=0.15` vs note "Range 0.4–0.65"** | **x2 only** | Low | `parameters_PDAC.m:2120-2122` confirmed |
+| V11 | **`K_apCAF_Treg=1e8` vs note "raised to 1e7"** | m1,x2 | Low | `parameters_PDAC.m:2787-2789` confirmed |
+| V12 | **clonal-burst double-count** — `n_T_expansion_burst`(=800, "2¹⁰") × `2^N_aT` (N_aT∈[2,16]) both encode the burst; compensated by `k_T_activation_per_APC=1e-6` | **cB-F1 only** | High | `Teff_module.m:196,203` + `parameters_PDAC.m:270` confirmed; **GPT missed in all 4 runs** |
+| V13 | **`C_cap0=1.7e9` carrying-capacity floor unanchored** — large C-independent `C_max` floor dominates early growth (vasculature/stroma no longer constrain it) and, being ungated, keeps `C_max` large after eradication → drives V6 regrowth | m2(A-CMAX-02), x2(TUM-01/TUM-03) | Med (by-design handle, needs PPC) | `parameters_PDAC.m` `C_cap0=1.7e9` + `fibroblast_module_enhanced.m` `C_max` rule confirmed; **NB: deliberate `tumor_fold` handle**, not a bug — but biologically unanchored: anchor to pancreatic microanatomic volume or calibrate as nuisance with PPC, and gate by tumor presence (`C_cap0*H_tumor_present`) per x2 |
+
+---
+
+## Consensus tier (flagged by ~5–7 of 7 — rock-solid, act now)
+
+| Theme | cA | cB | cC | m1 | m2 | x1 | x2 | Sev |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
+| **`H_vasc` asymmetric** (gates CD8/CXCR3 only, not baseline Treg/Th/NK/MDSC/CCL5-Treg) | R3 | F2 | A5 | A14/A26 | A-TREG-02 | TH-02 | TRAF-01 | High |
+| **GVAX antigen never feeds `H_P1`** (vaccine = DC count, not pMHC) | G4 | F5 | — | A10 | A-GVAX-01 | GVAX-01 | GVAX-01 | High |
+| **All M2/TAM via M1; no monocyte→M2 / resident TAM** | M1 | F6 | B2 | B4 | B-MAC-01 | TAM-B01 | B-EFFER† | High |
+| **MDSC ArgI made *required* for TGFβ Th→Treg** (mult. not additive) | — | F9 | — | A17 | A-MDSC-01 | MDSC-01 | TREG-01 | High |
+| **IL-10 *gates* (not amplifies) Treg→CD8 exhaustion** | — | — | A4 | A16 | A-CD8-02 | TREG-01 | TREG-02 | Med-High |
+| **antigen release misses macrophage/NK killing** (assembly order) | — | F3 | — | A5 | A-APC-03 | ANT-01 | DEATH-01 | High |
+| **dead params** (`K_T_C`,`H_mAPC`,`k_Th_act`,`N_aT0`,`k_CD8_act`,`k_C_CD8`) | D4 | F7 | C1 | C1/C2 | C-DEAD-01..06 | DEAD-01 | C-DEAD-01 | Low |
+| **CCL2 cancer-only despite "MDSC+cancer" annotation** | M4 | F10 | min | A18 | — | CCL2-01 | MAC-01 | Low-Med |
+| **No CD4 help / CD40L licensing of cDC1** | G2 | F4 | B3 | — | — | TH-B01 | B-HELP-01 | High |
+| **No Treg CTLA-4 trans-endocytosis of DC costim** | R4 | — | — | B5 | B-TREG-01 | TREG-B01 | B-TREG-CTLA4 | Med |
+| **TGFβ baseline negative source / no degradation** (= V8) | — | — | min | A8 | A-CYT-01 | TGFb-01 | CYTO-01 | High |
+| **V_T packing comment ≠ code** (= V9) | — | F8 | A6 | A15 | A-FIB-01 | ECM-01 | CAF-01 | Med-High |
+
+† x2's macrophage-arm contribution here is the efferocytosis gap (B-EFFER-01), a
+sibling of the monocyte→M2 finding.
+
+---
+
+## Mid tier (2–4 passes)
+
+| Theme | Passes | Sev |
+|---|---|---|
+| Gompertz `max(·,1)` clamp prevents capacity-driven regression | cA(T1/K3), m1(A19), m2(A-CMAX-01), x2(TUM-02) | Med |
+| **Self-referential / tumor-slaved carrying capacity** — both `V_T.K` (vascular) and the stromal term scale ∝ `C_total`, so `C_max` tracks tumor burden (near-fixed CAF:cancer ratio, wrong for stroma-dominant PDAC); only the collagen barrier is genuinely C-independent | cA(F1/K2), cC(A1) | Med-High |
+| Th priming uses CD8 MHC-I `H_P1` / `n_CD4_clones` (no MHC-II axis) | cA(H4), m2(A-TH-01), x1(TH-01), x2(CHK-01) | Med-High |
+| aTreg→Treg homeostatic not clonal / `N_aT0` unused | cA(R2), m2(A-TREG-01), x1(TREG-02), x2(TREG-03) | Med |
+| antigen uptake sink ∝ APC count but endosomal source doesn't | m1(A3), m2(A-ANT-01) | High |
+| mature DC no death sink in tumor (migration-only) | cC(A3), m2(A-APC-02), x2(DC-03) | Med |
+| direct moDC→`mcDC1` lineage conflation / double-count w/ handoff | cA(G3), m1(C6), m2(C-GVAX-01), x2(GVAX-03) | Med |
+| **GVAX migration-split flux not preserved** — comment claims "Total migration flux is preserved" but the two split routes use different saturation denominators (`1+mcDC2/K` vs `1+mcDC1/K`), so total ≠ single-route flux unless mcDC1=mcDC2 | m1(A12), m2(A-GVAX-04), x1(GVAX-02), x2(C-GVAX-01) | Med |
+| ECM collagen-only; no hyaluronan/IFP delivery axis | cA(F3), m1(B6), x1(CAF-B01) | Med |
+| **LOX cross-linking absent from stiffness law** — stiffness keys off collagen *amount* only; no cross-link / mature-collagen state, so cross-link-targeting antifibrotics can't act | cA(F4), m2(B-CAF-01) | Low-Med |
+| anti-CTLA4 Treg ADCC params exist but no depletion reaction | m1(B1), m2(C-DEAD-07), x1(DEAD-04), x2(C-ADCC-01) | Med/dead |
+| in-tumor CD8 logistic ungated by antigen/PD-1 (defensible at anchor) | cA(C2), m1(A22), x1(CD8-01) | Med |
+| antigen-clearance funnel → exhausted pool (wrong fate) | cA(C1/H4), cC(A2) | Med |
+| **exhausted CD8 irreversible / no anti-PD-1 reinvigoration** — `CD8_exh` is a one-way sink (death exit only); no progenitor-exhausted state, so checkpoint blockade can't rescue already-exhausted cells | cA(C4), cC(C4), x1(CD8-B01) | Med |
+| **M2/TAM exert no *direct* CD8 suppression** — no macrophage term in the killing rate; M2 act on CD8 only indirectly via TGFβ/IL-10 (no arginase/iNOS/IDO/PD-L1 edge). Distinct from the abundance-arm consensus row | cA(M3) | Med |
+| checkpoint: APC synapse uses `A_cell` not `A_APC` | m1(A13), m2(A-CHK-01), x1(CHK-01) | High |
+| LN APC PD-L1 driven by tumor `V_T.IFNg` (no LN IFNγ) | m1(A23), x1(CHK-01) | Med |
+| **negative-capable `null->` source reactions** (qPSC, cDC homeostasis, PDL1, Treg/Th/CD8 logistic birth above cap) — recurring structural pattern | m1(A21), m2(A-CYT-03/A-FIB-03/A-APC-01/A-CHK-02), x1(CAF-01/OBS-01), x2(CAF-03) | Med |
+| K_C2_recruit cell² half-max ~4.5k (= V5) | m1(A1), x2(PARAM-01) | Med |
+| magic constant `2.57e-6` in vascular sink | cA(min), cB(F11) | Low |
+| no memory T-cell compartment | cC(B1), m2(B-CD8-01) | Med |
+| single representative phagocytosis synapse gates all M1 killing | m1(A24), m2(A-PHAGO-01) | Low-Med |
+| NK recruitment from `null`, ignores peripheral pool | m2(A-NK-01), x1(DEAD-03) | Med |
+
+---
+
+## Singletons worth keeping (1 pass, but real/verified or high-value)
+
+**xhigh-unique, verified:** collagen 10× (x2/V2), 0.01-cell regrowth (x2/V6),
+`f_col_basal` (x2/V10), aggregate `APC_total_T` lets cDC2 uptake pollute cDC1's
+`H_P1` (x2-DC-02), all-TIL-CD8 counted as tumor-reactive → kill inflation
+(x2-CD8-01), efferocytosis/M2 absent (x2-B-EFFER-01), Cy depletes only tumor
+Tregs (x2-B-CY-01), IL-6 EC50 note≠value (x2-A-IL6NOTE-01), `H_PD1_APC` computed
+but unused (x1-DC-B01).
+
+**cB-unique, verified High:** clonal-burst double-count (V12) — the marquee
+"caught by 1 of 7" finding.
+
+**cA-unique (broad-coverage, mostly missing-richness):** NK→cDC1/XCL1 axis (D2,
+High, PDAC cDC1 paucity), IL-12 autocrine maturation loops (D1/M4), averaged-Hill
+M1→M2 ⅓ ceiling (M2), latent-TGFβ activation loop (F2), immunoediting/MHC-I escape
+disabled (T3), Treg IL-2 dependence (R1), help-pool=Treg-precursor coupling (H2),
+Th cap∝CD8 (H3), the ± stroma-sign identifiability hazard (K1; cB explicitly
+*cleared* the growth core on sign-correctness — compatible: correct form, fragile
+to identify). [Th subsets (H1), LOX cross-linking (F4), and self-referential
+C_max (K2/cC-A1) moved up — see *Third re-adjudication*.]
+
+**Other single-pass, kept (2nd re-adjudication):** GVAX injection-site recruitment
+saturation `K/(K+APC+mAPC)` never reaches zero / no hard cap above capacity
+(m2-A-GVAX-03); no CCR7/CCL19-21 lymphatic-migration biology — tumor→LN DC egress
+is a bare first-order `k_APC_mig` (m2-B-DC-01); M2→M1 repolarization uses an
+*unsaturated linear* `k_IFNg_response × IFNg` (no Hill, fragile near the clamp;
+cC-A7 — relates to the retired-`IFNg_50` reparameterization); Treg IL-10 cites an
+unverifiable 2025 paper as a quantitative anchor (m2-A-MAC-02; cf. the
+no-fabricated-citations rule); apCAF→Treg tolerogenic node mechanistically
+contested/data-thin (cA-F5, Elyada 2019 vs Huang 2022).
+
+---
+
+## Cross-check additions (2026-06-03 re-adjudication)
+
+A second read of all seven passes against the tiers above surfaced findings the
+first reconciliation dropped. The flux finding (now promoted to mid-tier above)
+is the headline: a **4-of-7** finding — both xhigh runs included — that the
+reconciliation itself initially missed.
+
+- **GM-CSF drives DC *maturation* (wrong biological signal).** cA-G1 (High);
+  x1-GVAX-B01 sibling (no DAMP/type-I-IFN licensing of GVAX maturation beyond
+  GM-CSF). **Distinct from V3** (which is the GM-CSF *unit/volume* bug): the doc
+  recorded the magnitude bug but dropped the wrong-mediator point. Maturation
+  should be DAMP/CD40L/IFN-licensed, not GM-CSF-gated (`J_mature_ID ∝
+  H_GMCSF_ID`). Pairs with the CD40L-licensing consensus row.
+- **Single generic `TGFb_50` shared across Th→Treg *and* M1→M2.** cB-F12 (Low),
+  cB-only. Verified: the parameter's own Notes read "Th-to-Treg differentiation /
+  M1-to-M2 polarization"; used at `cytokine_tcell_module.m:124` and
+  `macrophage_module.m:208`. Outlier vs the model's otherwise context-specific
+  TGFβ EC50 family (`TGFb_50_Teff/Th_exh/NK/CAF_act/col_sec/IL1R1`).
+- **Collagen secretion `(1−φ_collagen)²` is symmetric about φ=1** → secretion
+  *reappears* for φ>1. m2-A-FIB-02, m2-only. Verified
+  `fibroblast_module_enhanced.m:634`. Couples to **V2** (collagen 10× too high
+  pushes φ toward/over the packing limit) — trace with the φ-collagen cluster.
+- **`H_vasc` denominator uses `V_T.K` (a carrying-capacity *cell count*) as a
+  vascular-volume proxy.** m2-A-CARRY-03, m2-only. Questions the construction of
+  the gate that is the #1 consensus finding, not just its asymmetric application.
+- **Cytokine unit/volume inconsistency is broader than GM-CSF.** m2-A-CYT-02
+  (soluble-cytokine sources mix amount with volume-omitted degradation),
+  m2-A-CCL5-01 (CCL5 amount/conc). The dim-check (action item 2) should sweep
+  *all* cytokine source/deg reactions, not just GM-CSF.
+
+**Lower-tier (single-pass, kept for completeness):** antigen *release* multiplied
+by `n_clones` (m1-A4, High per m1, possibly compensated by the TCR module's clone
+division — never adjudicated here); catalytic/unconserved GVAX antigen transfer,
+mcDC2 not consumed → unbounded cDC1 maturation (m1-A11, **distinct** from the
+captured moDC→mcDC1 lineage double-count); `H_APC_Treg` saturated by construction
+at default counts (m1-A20, sibling of V4); NK killing `×(1+H_IL12_NK)` with no
+Emax ceiling (m2-A-NK-02); iCAF IL-6 feedback uses IL-6 as its own driver /
+LIF-proxy collapse (m2-A-FIB-04); CXCL12 source attribution contradicts species
+notes (m2-A-ECM-01); signal-2/costim not required for activation, no anergy
+branch (cA-D3); five additive exhaustion routes (cA-C3 — *contested*: cB and cC
+both cleared the partition; disagreement worth noting).
+
+---
+
+## Second re-adjudication (2026-06-03, independent)
+
+A third read (independent extraction of all seven finding inventories, cross-checked
+against the tiers) added the following and corrected a few citations. Same lesson as
+the first cross-check: re-adjudicate the ensemble.
+
+**Promoted / newly tabulated:**
+- **`C_cap0=1.7e9` unanchored floor (V13)** — 2-pass (m2-A-CMAX-02, x2-TUM-01/TUM-03),
+  entirely absent from the first synthesis despite being a top-relevance growth-core
+  parameter and the actual cause of V6's regrowth. Cleanest in-doc evidence for the
+  doc's own thesis.
+- **Exhausted-CD8 irreversibility / no reinvigoration** — was prose-only in headline
+  #2; now a mid-tier row (cA-C4, cC-C4, x1-CD8-B01).
+- **M2/TAM no direct CD8 suppression (cA-M3)** — distinct from the abundance arm;
+  added to mid-tier.
+
+**Citation / count corrections:**
+- `A_cell`-vs-`A_APC` is **3-pass** (m1-A13, m2, x1), was tabulated as 2.
+- Negative-source pattern also caught by m1-A21 and x1-OBS-01 (added).
+- antigen-clearance-funnel row's `x2(TH-01)` cite was **wrong** (see *Things a pass
+  got wrong*); row is cA+cC.
+
+**Dead-code beyond the 6-param consensus row** (all m1, confirmed in source): `H_IL10_M2`
+rule defined but the M1→M2 reaction uses an inline IL-10 Hill (m1-C4); legacy aggregate
+`f_cDC1`/`APC0_T`/`APC0_LN` superseded by split-cDC subtype params (m1-C5); Th trafficking
+reuses `q_Treg_*` parameter names (m1-A25). Fold into the action-item-1 dead-param sweep.
+
+---
+
+## Third re-adjudication (2026-06-03, independent — full re-extraction)
+
+A third independent read (complete finding-inventory extraction of all seven passes,
+cross-checked against the tiers) found one in-table error plus a few
+undercounts/omissions. Same lesson a third time: re-adjudicate the ensemble.
+
+**Corrected in place (factual error):**
+- **The HA/IFP mid-tier row mis-cited `m2-B-CAF-01`.** That finding is *"No explicit
+  LOX/crosslinking state"* (`mechanism_audit_gpt5/response_20260603_075123.md:1716`,
+  summary-table row confirms), **not** hyaluronan/IFP. Fixed: HA/IFP is 3-pass
+  (cA-F3, m1-B6, x1-CAF-B01); **LOX cross-linking is 2-pass (cA-F4 + m2-B-CAF-01)**
+  and is now its own mid-tier row, removed from the cA-unique singletons. (m2 has no
+  HA/IFP finding at all.)
+
+**Promoted / newly tabulated:**
+- **Self-referential / tumor-slaved `C_max`** — now a mid-tier growth-core row
+  (cA-F1/K2 + cC-A1). `cC-A1` independently raised the self-referential-capacity
+  point and was previously **uncredited**; the doc had collapsed it into the
+  cA-unique "K1/K2" singleton. Distinct from V13/`C_cap0` but in the same growth-core
+  cluster — both say "the carrying capacity is not an independent set-point." cA-F1
+  adds the specific biological miss (near-fixed CAF:cancer ratio, wrong for
+  stroma-dominant PDAC).
+- **cA-T2 — constant `k_d` cancer death; no crowding/hypoxia/nutrient-scaled death**
+  (no necrotic-core mechanism) — added to backlog (action item 4). The doc affirmed
+  "T2 stands fully" in Headline #3 but never tiered it; **V1 (hypoxia module dead)
+  strengthens it** — there is genuinely no stress-scaled tumor death anywhere in the
+  assembled model.
+
+**Pass-count corrections:**
+- **Th subsets (no Th1/Th2/Th17) is 2-pass** (cA-H1 + m1-B3), was listed cA-unique.
+- **IL-6 EC50 note≠value is 2-pass** (x2-A-IL6NOTE-01 + x1-OBS-02 `IL6_50_MDSC`),
+  was tabulated as x2-only.
+
+**Minor singletons added (low value, completeness):** m2-A-MAC-01 (IL-12 source
+comment "mAPC secretion" omits cDC2 / uses only `mcDC1` — stale note, partly
+by-design per CLAUDE.md); m2-A-OBS-01 (body-only, absent from m2's own summary table —
+a general "comments/citations overstate quantitative support" sweep, the umbrella
+over the scattered note≠value items: `f_col_basal`, `K_apCAF_Treg`, IL-6 EC50,
+`IL6_50_MDSC`).
+
+**Net effect on the action list:** unchanged. No missed *verified bug* (V1–V13
+complete). The adds are one backlog mechanism (T2), one growth-core row that
+reinforces the existing V13 cluster, and bookkeeping; the LOX mis-citation was the
+only outright error.
+
+---
+
+## Things a pass got wrong (don't propagate)
+
+- **cC:** `hypoxia_module` "wired" — **false**, it's dead code (V1).
+- **m1:** `K_C2_recruit` "note says half-maximal cancer cell number" — the note is
+  only a citation; the magnitude point holds but the comment-contradiction framing
+  doesn't.
+- **x1:** Th_exh "PD-1/Treg/ECM routes absent, contradicting mirror comment" —
+  **overstated**; Th_exh has chronic-antigen + TGFβ routes (`Th_module.m:93-99`),
+  i.e. 3 of CD8's 5 routes by design. Not a clean bug.
+- **x2 / TH-01:** `Th_exh` cleared by generic `k_cell_clear` rather than a dedicated
+  `k_Th_exh_death` — **by design**, the deliberate inverse of the CD8_exh fix
+  (CLAUDE.md: CD8_exh got the purpose-built `k_CD8_exh_death`; Th_exh decay stays on
+  `k_cell_clear`). Not a bug. (NB: the mid-tier antigen-clearance-funnel row
+  previously mis-cited this as `x2(TH-01)`; corrected — that row is cA+cC only.)
+- **m2 / A-CD8-01:** baseline exhaustion ×(1-H_PD1) "lets anti-PD1 increase
+  exhaustion" — this is the deliberate avoid-double-count partition cC explicitly
+  deemed sound. Contested, likely not a bug.
+
+---
+
+## Prioritized action list
+
+> **Status (2026-06-03, `feature/audit-cleanup`):** the zero-behavior-change
+> subset of item 1 has landed — see *Cleanup-branch resolutions* below. The
+> behaviour-changing items (V7 MDSC, `H_vasc`, IL-10/ArgI signs) and the
+> value corrections (V10/V11) are deferred to their own traced branches.
+
+**1 — Fix now (verified, low-risk, mostly mechanical):**
+- `hypoxia_module` dead (V1): assemble it or delete it — PD-L1/VEGF/M2 hypoxia
+  mechanisms you may assume exist currently **don't**. **[DONE — deleted.**
+  Also discovered `metabolism_module` is a dead *pair* with it (Warburg/glucose/
+  lactate; never assembled, and its `params.*` are defined nowhere — would crash
+  if wired in) and deleted it too.]
+- MDSC string-rewrite no-op (V7): replace substring insertion with a named
+  intermediate (`R_CD8_kill_C1`) referenced by reaction, Rule 5, and antigen source.
+  *[deferred — behaviour change, own branch + trace]*
+- `H_vasc` symmetry (consensus): apply the shared vascular gate to every
+  blood→tumor extravasation term; keep chemokine gates subset-specific.
+  *[deferred — behaviour change]*
+- IL-10 / ArgI sign fixes (consensus): change `…*H_IL10_Treg` and `…*H_ArgI_Treg`
+  from required multiplicative gates to additive `(a + b·H)` amplifiers.
+  *[deferred — behaviour change]*
+- Note/value corrections: `f_col_basal` (V10), `K_apCAF_Treg` (V11), CCL2
+  annotation, dead params (V-tier) — plus `H_IL10_M2`, legacy `f_cDC1`/`APC0_T`/
+  `APC0_LN`, and the `q_Treg_*`-named Th transport params (2nd re-adjudication).
+  **[CCL2 annotation + dead params DONE; V10/V11 deferred — value changes.]**
+
+### Cleanup-branch resolutions (`feature/audit-cleanup`)
+
+Zero-behavior-change tier. Diagnosis-state evolve is **byte-identical** pre/post
+(md5 unchanged); baseline + clinical MATLAB↔C++ parity pass; the 3 residual
+parity failures (365d default-IC `t=0.17` interpolation noise; GVAX-depot
+`V_ID.GVAX_cells` at t=6.97) are **pre-existing on `main`**, in species the
+cleanup never touches.
+
+- **Deleted dead modules:** `hypoxia_module.m` (V1) **and** `metabolism_module.m`
+  (a dead pair — neither assembled; the metabolism module's `params.*` are
+  defined nowhere). No assembled module consumes their outputs (`HIF`,
+  `VEGF_norm_50`, `H_lac_M2`, lactate, glucose).
+- **Removed 6 verified-dead params/rules** (none SBI-varied, none observed, none
+  consumed by any rate): `K_T_C`, `k_Th_act`, `k_CD8_act`, `k_C_CD8`, `N_aT0`,
+  `H_IL10_M2` (M1→M2 IL-10 drive is inlined in the polarization rate). Also the
+  dead `H_APC = 'H_mAPC'` local in `Teff_module`, and `H_mAPC` itself (rule +
+  the `simbio_init.m` param declaration) — back-compat not needed.
+- **CCL2 annotation** corrected (rate is `k_CCL2_sec*C_total`, cancer-only; the
+  "MDSC + cancer" comment was wrong).
+- **Doc claims rejected by verification:** `f_cDC1` is **live** in
+  `set_healthy_populations.m` (kept); `APC0_T`/`APC0_LN` already gone (no-op);
+  `q_Treg_*` Th-transport reuse is a design question (Th shares Treg trafficking
+  rates), not dead code — deferred, not removed.
+
+**2 — MATLAB dim-check (your `simbio_dim_check_first` rule):**
+- GM-CSF units (V3): run `evolve_to_diagnosis` / SimBiology dimensional analysis
+  before believing the ~10⁴×; the negative-capable source reactions (mid-tier)
+  belong in the same pass. **Widen the sweep to every cytokine source/deg
+  reaction** (CCL5 and the soluble-cytokine sources flagged by m2-A-CYT-02 /
+  A-CCL5-01) — the GM-CSF amount-vs-concentration hazard is a recurring pattern,
+  not an isolated bug.
+
+**3 — Trace before touching (interacting, hit live calibration targets):**
+- collagen 10× (V2) + V_T packing (V9) + `f_col_basal` (V10) + collagen-secretion
+  `(1−φ)²` symmetry (m2-A-FIB-02) — all converge on `stromal_fraction` /
+  φ_collagen; trace together. The `(1−φ)²` cap re-opens secretion for φ>1, which
+  V2's 10× over-secretion can actually reach, so the two interact.
+  - **Branch `feature/collagen-logistic` (issue #224) already implements the
+    m2-A-FIB-02 fix**: logistic `(1 − φ/phi_col_max)` damper replacing the
+    quadratic, which shuts secretion off cleanly at the packing ceiling instead
+    of re-opening for φ>1. It does NOT touch V2 (the 10× rate is independent of
+    saturation shape). Recommendation: fold the branch into this cluster fix
+    rather than merging standalone — its `phi_col_max` anchor, parity run, and
+    the decisive post-therapy scar trace are still pending, and merging now means
+    re-touching the secretion law (and re-running parity + SBI) when V2/V9 land.
+- clonal-burst double-count (V12) — likely entangled with the GVAX→CD8 fold-change
+  soft spot.
+- `H_DAMP` saturation (V4), `K_C2_recruit` switch-point (V5).
+- 0.01-cell regrowth floor (V6) **+ `C_cap0=1.7e9` ungated floor (V13)** — fix
+  together: the regrowth hazard is the *interaction* of the fractional-cell reset
+  with the ungated capacity headroom, not the event alone. Mind the deliberate
+  `tumor_fold` role of `C_cap0` — the move is to anchor/PPC-calibrate it and gate
+  by tumor presence, not to remove it.
+
+**4 — Backlog (missing biological richness):** NK→cDC1/XCL1, CD4-help licensing,
+monocyte→M2 / efferocytosis, Treg IL-2 dependence, CTLA-4 trans-endocytosis,
+latent-TGFβ loop, hyaluronan/IFP, LOX cross-linking, crowding/hypoxia-scaled
+cancer death (cA-T2 — now load-bearing: V1 confirms no hypoxia death anywhere in
+the assembled model), Th subsets, memory compartment, immunoediting.
+- **IFN-γ→myCAF→iCAF Poisson-niche reprogramming** — branch
+  `feature/subtype-stroma-ifng` (tip `ea8c272`, tag `wip/subtype-stroma-ifng-2b`),
+  issue #223. A therapy-responsive stromal lever (CD8 infiltration reprograms
+  myCAF→iCAF) using a Poisson-coverage niche cytokine model instead of well-mixed.
+  **Currently inert**: depends on action item #2 (the `k_IFNg_Tsec` is ~10⁵× below
+  single-cell IFN-γ secretion — same unit class as V3/m2-A-CYT-02 — so niche IFN-γ
+  is fM not pM and the Hill ≈ 0). Also reintroduces an IFN-γ EC50 Hill
+  (`IFNg_50_myCAF`) after `IFNg_50` was deliberately retired for `k_IFNg_response`;
+  reconcile before resuming. Sequence: action item #2 → CAF cluster (item #3)
+  stabilizes → EC50-vs-coverage decision → rebase + `make refresh-all` + SBI.
+
+---
+
+## Method note (for the next audit)
+
+The cross-model pass added the most *because* it was decorrelated from Claude AND
+did rigorous magnitude/assembly checks (it caught the dead hypoxia module by
+reading the assembly script — a cross-check the Claude passes skipped). The
+empirical lesson, now across seven passes: **ensemble and verify**; don't chase a
+single "perfect" run. `xhigh` is worth its ~$0.25 premium over `medium` for the
+extra magnitude/note-contradiction catches, but a fifth pass of any kind has low
+marginal yield — candidate generation is saturated; the remaining work is
+adjudication (traces, dim-checks) on the verified-bug tier above.

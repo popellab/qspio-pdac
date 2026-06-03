@@ -1,0 +1,435 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=teal,urlcolor=blue]{hyperref}
+\usepackage{tcolorbox}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\finding}[1]{\textbf{\textcolor{red!70!black}{#1}}}
+
+\title{\textbf{Mechanistic Audit of the QSPIO--PDAC Model:\\
+GVAX Priming, Dendritic-Cell, and CD8 Tumor-Killing Arms}}
+\author{Model audit (code-grounded, literature-referenced)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document audits the three immune-effector arms of the QSPIO--PDAC
+SimBiology model that govern adaptive anti-tumor immunity: (i) the GVAX
+vaccine / lymph-node priming arm (\code{gvax\_module.m}, \code{Teff\_module.m}
+activation reactions, \code{cytokine\_tcell\_module.m} division-counting), (ii)
+the dendritic-cell (cDC1/cDC2) arm (\code{APC\_module.m}), and (iii) the CD8
+effector / tumor-killing arm (\code{Teff\_module.m}). For each arm I summarise
+the as-implemented mechanism, then catalogue mechanisms that are
+(A)~\emph{implemented with a questionable functional form}, (B)~\emph{biologically
+required but absent}, or (C)~\emph{extraneous, redundant, or not grounded in
+reality}. Each finding carries a literature justification. The companion
+\code{references.bib} has been validated entry-by-entry against Crossref.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{How the three arms are wired (as implemented)}
+%=====================================================================
+
+\subsection{GVAX / priming arm}
+GVAX cells are dosed into an intradermal site compartment \code{V\_ID}
+(\code{gvax\_module.m}). There they (a)~are cleared first-order
+(\code{k\_GVAX\_clearance}); (b)~secrete GM-CSF
+(\code{k\_GMCSF\_prod}$\cdot$GVAX); and (c)~release antigen \code{P1\_GVAX}
+proportionally to their clearance. A local GM-CSF Hill
+$H_{\mathrm{GMCSF}}=\tfrac{[\mathrm{GMCSF}]}{EC_{50}+[\mathrm{GMCSF}]}$ drives
+APC \emph{recruitment} into \code{V\_ID} and also multiplicatively gates APC
+\emph{maturation}:
+\[
+J_{\mathrm{mature}} = k_{\mathrm{APC\,mature}}\; H_{\mathrm{GMCSF}}\;
+[\mathrm{APC}]\; \frac{[\mathrm{P1\_GVAX}]}{[\mathrm{P1\_GVAX}]+EC_{50,P1}} .
+\]
+Matured APCs migrate \code{V\_ID}$\to$\code{V\_LN}, splitting into
+\code{mcDC2} (fraction $1-f_{\mathrm{mAPC\,mcDC1}}$) and directly into
+cross-priming \code{mcDC1} (fraction $f_{\mathrm{mAPC\,mcDC1}}$). A separate
+bimolecular ``antigen-handoff'' reaction converts LN-resident
+\code{cDC1}$\to$\code{mcDC1} at rate
+$k_{\mathrm{cDC1\,Ag\,transfer}}\cdot[\mathrm{cDC1}]\cdot[\mathrm{mcDC2}]$. An
+optional low-dose cyclophosphamide sub-model depletes tumor Treg (acute Hill
+kill) and throttles Treg reconstitution via a slow effect-compartment
+\code{Cy\_eff}.
+
+Naive CD8 activation occurs in the LN (\code{Teff\_module.m}):
+\[
+\text{rate} = k_{\mathrm{act/APC}}\; [\mathrm{mcDC1}]_{LN}\; H_{P1}\;
+[\mathrm{nCD8}]_{LN},
+\]
+where $H_{P1}$ is the kinetic-proofreading pMHC--TCR Hill
+(\code{TCR\_KPR\_module.m}) computed from \emph{tumor}-antigen-loaded MHC on the
+shared APC surface compartment. The clonal burst size $N_{aT}=N_{\mathrm
+base}+N_{\mathrm{costim}}H_{CD28,APC}+N_{IL2}\tfrac{[IL2]}{IL2_{50}+[IL2]}$
+scales costimulation and IL-2 help (\code{cytokine\_tcell\_module.m}).
+
+\subsection{Dendritic-cell arm}
+\code{APC\_module.m} splits DCs into \code{cDC1} (BATF3$^+$, cross-presenting,
+primes CD8) and \code{cDC2} (IRF4$^+$, MHC-II, primes CD4/Treg), each in
+\code{V\_T} and \code{V\_LN}. Tumor recruitment is constitutive toward a target
+density, attenuated by ECM pore exclusion $(1-H_{\mathrm{pore\,APC}})$.
+Maturation uses a probabilistic OR of DAMP and IL-12 signals, multiplicatively
+inhibited by IL-10 and TGF$\beta$:
+\[
+k_{\mathrm{mat}}\,[\mathrm{cDC}]\,
+\bigl[1-(1-H_{\mathrm{DAMP}})(1-H_{IL12})\bigr]\,
+(1-H_{IL10,APC})\,(1-H_{\mathrm{TGFb,APC}}),
+\]
+with $H_{\mathrm{DAMP}}=\tfrac{R_{Tcell}}{R_{Tcell}+DAMP_{50}}$ (total cancer
+death rate) and $H_{IL12}=\tfrac{[IL12]}{IL12_{50}+[IL12]}$. IL-12 is secreted
+by \code{mcDC1}.
+
+\subsection{CD8 killing arm}
+Tumor killing (\code{Teff\_module.m}) uses a single computed rate
+\[
+k_{C,\mathrm{eff}} = p_{\mathrm{kill}}\,v_{\mathrm{search}}\,
+\frac{[\mathrm{CD8}]_T}{V_T}\,
+(1-H_{\mathrm{pore\,T}})\,
+\underbrace{\frac{[\mathrm{CD8}]_T}{[\mathrm{CD8}]_T+K_{T,Treg}\,\mathrm{Treg}+\mathrm{cell}}}_{\text{Treg suppression}}
+(1-H_{PD1,C1})\,
+\bigl(1-E_{\max}^{\mathrm{TGFb}}H_{\mathrm{TGFb,Teff}}\bigr).
+\]
+In-tumor CD8 proliferate logistically toward $\rho_{CD8,\max}$, deliberately
+\emph{not} re-gated by antigen or PD-1. Exhaustion ($\mathrm{CD8}\to
+\mathrm{CD8\_exh}$) proceeds via five parallel routes: chronic-antigen baseline
+(gated $1-H_{PD1}$), post-antigen-clearance funnel, Treg-mediated, PD-1/PD-L1,
+and ECM-stiffness. Exhausted cells die first-order and do not kill.
+
+%=====================================================================
+\section{Findings}
+%=====================================================================
+
+Findings are tagged \finding{[A]} bad functional form, \finding{[B]} missing
+mechanism, or \finding{[C]} extraneous/redundant/unreal. Severity is the
+author's judgement of impact on the priming$\to$kill cascade.
+
+%---------------------------------------------------------------
+\subsection*{GVAX / priming arm}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{G1
+\finding{[A]} --- GM-CSF drives DC \emph{maturation} at the injection site
+(wrong signal). Severity: high.}}]
+\textbf{Code.} \code{gvax\_module.m}: $J_{\mathrm{mature}}\propto
+H_{\mathrm{GMCSF}}$ multiplies the maturation flux, so without GM-CSF no APC
+matures, and maturation rises monotonically with GM-CSF.
+
+\textbf{Problem.} GM-CSF is a recruitment, survival and
+monocyte$\to$moDC \emph{differentiation} factor; it is not a maturation
+(co-stimulatory licensing) signal. DC maturation --- upregulation of
+CD80/CD86/CD83/CCR7 --- is driven by danger signals (TLR/DAMP), CD40L and
+type-I IFN \cite{ushach2016,wculek2020}. In GVAX specifically, the maturation
+stimulus is the bolus of dying irradiated allogeneic tumor cells (DAMPs), not
+GM-CSF itself. Coupling maturation to $H_{\mathrm{GMCSF}}$ makes the vaccine's
+priming output a monotone function of GM-CSF dose, which over-credits GM-CSF and
+under-credits the DAMP/adjuvant axis already present elsewhere in the model
+($H_{\mathrm{DAMP}}$).
+
+\textbf{Suggested fix.} Drive injection-site maturation by a DAMP/antigen term
+(as in \code{APC\_module.m}), and restrict GM-CSF to recruitment/survival and
+moDC differentiation.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{G2
+\finding{[B]} --- No CD4 ``help'' / CD40--CD40L DC licensing of cross-priming.
+Severity: high (for a vaccine model).}}]
+\textbf{Code.} CD4 help enters CD8 priming \emph{only} through the shared LN
+IL-2 pool (the $N_{IL2}$ term in $N_{aT}$). There is no CD40--CD40L reaction and
+no help-dependent enhancement of cDC1 cross-presentation.
+
+\textbf{Problem.} Effective cross-priming of naive CD8 requires CD4 help
+delivered as CD40L$\to$CD40 licensing of the cross-presenting
+DC~\cite{bennett1998,schoenberger1998}; the GVAX/Ferris-lineage data show the
+cDC1-dependent antitumor response is itself CD4-dependent. The model therefore
+cannot represent help-deficient priming (e.g.\ MHC-II$^{\mathrm{lo}}$ tumors,
+CD4 depletion, or the help-dependence of the vaccine), and the $N_{aT}$ IL-2
+route conflates ``quantity of divisions'' with the qualitatively distinct
+licensing checkpoint.
+
+\textbf{Suggested fix.} Add a CD40L (activated CD4/Th in LN) $\to$ cDC1
+licensing term that gates \emph{maturation/cross-presentation competence}, not
+merely division count.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{G3
+\finding{[C]} --- Direct moDC$\to$\code{mcDC1} cross-priming route
+($f_{\mathrm{mAPC\,mcDC1}}$) double-counts and partly contradicts the
+antigen-handoff route. Severity: medium.}}]
+\textbf{Code.} GVAX-matured injection-site moDCs split into two LN fates: a
+fraction $f_{\mathrm{mAPC\,mcDC1}}$ become cross-priming \code{mcDC1}
+\emph{directly}, and the model \emph{also} implements antigen handoff from
+GVAX-derived \code{mcDC2} to host \code{cDC1} (\code{cDC1\_Ag\_transfer\_LN}).
+
+\textbf{Problem.} GM-CSF-derived moDCs are transcriptionally and functionally
+\emph{poor} cross-presenters relative to BATF3$^+$ cDC1~\cite{briseno2016};
+GMDC-vaccine cross-priming is largely routed through transfer to host
+Batf3$^+$ cDC1. Genuine direct cross-presentation is a property of bona fide
+cDC1, including cDC1 \emph{vaccines}~\cite{ferris2022} --- but GM-CSF-recruited
+moDCs are not cDC1. Having both a direct-conversion route and a handoff route
+lets the same vaccine antigen prime CD8 twice through biologically
+inconsistent channels; the code comment itself flags
+$f_{\mathrm{mAPC\,mcDC1}}$ as a ``placeholder.''
+
+\textbf{Suggested fix.} Drop (or set near-zero, with a tight prior) the direct
+$f_{\mathrm{mAPC\,mcDC1}}$ conversion and retain the handoff route as the
+dominant GVAX cross-priming channel.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{G4
+\finding{[B]} --- Vaccine antigen never enters the pMHC presentation
+machinery; GVAX boosts priming only by DC \emph{number}. Severity: medium.}}]
+\textbf{Code.} \code{P1\_GVAX} is consumed at the injection site
+(\code{P1\_consumption\_ID}) but is never loaded onto the endosomal/surface MHC
+compartments (\code{V\_e}/\code{A\_s}). The TCR Hill $H_{P1}$ that gates priming
+is computed solely from \emph{tumor}-antigen-loaded MHC.
+
+\textbf{Problem.} The priming rate $k_{\mathrm{act/APC}}[\mathrm{mcDC1}]H_{P1}
+[\mathrm{nCD8}]$ therefore scales with vaccine-induced \code{mcDC1} \emph{count}
+but uses tumor-driven peptide density for every DC, including the GVAX-matured
+ones whose entire purpose is to carry a high vaccine-antigen load. A
+whole-cell vaccine's dominant pharmacology --- delivering a large, well-presented
+antigen bolus --- is thus only partially represented (number, not load/avidity).
+
+\textbf{Suggested fix.} Route \code{P1\_GVAX} into the antigen-processing
+pathway of migrating GVAX DCs so vaccine antigen raises $H_{P1}$ on those DCs.
+\end{tcolorbox}
+
+%---------------------------------------------------------------
+\subsection*{Dendritic-cell arm}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{D1
+\finding{[A]} --- IL-12 as a co-equal DC \emph{maturation} driver creates an
+\code{mcDC1}$\to$IL-12$\to$\code{mcDC1} autocrine loop (wrong mediator).
+Severity: medium--high.}}]
+\textbf{Code.} \code{APC\_module.m} maturation uses
+$1-(1-H_{\mathrm{DAMP}})(1-H_{IL12})$, i.e.\ IL-12 can independently drive
+cDC1/cDC2 maturation; IL-12 is secreted by \code{mcDC1}.
+
+\textbf{Problem.} IL-12 is principally a DC \emph{output} cytokine acting on
+NK/T cells (Th1 polarisation, IFN$\gamma$ induction), not a canonical autocrine
+DC-maturation signal~\cite{trinchieri2003}. The canonical maturation amplifiers
+are CD40L and type-I IFN~\cite{wculek2020}. As written, $H_{IL12}$ closes a
+positive-feedback loop (more mcDC1 $\to$ more IL-12 $\to$ more maturation) that
+has no clean mechanistic basis and can produce a switch-like DC bloom decoupled
+from antigen/danger.
+
+\textbf{Suggested fix.} Replace the IL-12 maturation term with a CD40L (helped)
+and/or type-I IFN term; keep IL-12 as the mcDC1$\to$Th1/NK effect it already
+serves elsewhere.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{D2
+\finding{[B]} --- cDC1 tumor recruitment ignores the NK--CCL5/XCL1 axis that is
+the rate-limiting step for intratumoral cDC1 (and is especially deficient in
+PDAC). Severity: high.}}]
+\textbf{Code.} cDC1 ingress is constitutive: $k_{\mathrm{APC\,death}}\cdot
+\mathrm{cDC1\_recruit\_target}\cdot V_T\cdot(1-H_{\mathrm{pore\,APC}})$, with no
+chemokine dependence --- even though XCL1 is defined in the NK module.
+
+\textbf{Problem.} Intratumoral cDC1 abundance is controlled by NK-cell-derived
+CCL5 and XCL1 (and DC survival via FLT3L)~\cite{bottcher2018}; cDC1 are required
+for tumor-antigen trafficking to the LN and for effector-T-cell
+recruitment~\cite{spranger2017}, and their expansion is therapeutically
+actionable~\cite{salmon2016}. PDAC is characterised by a \emph{specific cDC1
+paucity} that drives failed surveillance~\cite{hegde2020}. A constitutive,
+chemokine-independent recruitment cannot capture this PDAC-defining deficiency
+nor its NK-axis dependence, and it decouples the (already-modelled) NK/XCL1
+compartment from the cDC1 it should feed.
+
+\textbf{Suggested fix.} Make cDC1 recruitment a function of the NK-derived
+CCL5/XCL1 signal (and/or FLT3L), wiring the existing NK module to cDC1 ingress.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{D3
+\finding{[A]} --- Costimulation (signal 2) is not required for activation, only
+for burst size; no anergy branch. Severity: low--medium (inherited
+simplification).}}]
+\textbf{Code.} Activation rate $\propto H_{P1}$ (signal 1 only). Costimulation
+$H_{CD28,APC}$ enters only the division count $N_{aT}$
+(\code{cytokine\_tcell\_module.m}).
+
+\textbf{Problem.} The two-signal rule is obligatory: TCR engagement without
+CD28 costimulation yields anergy/abortive activation, not a smaller-but-real
+effector burst~\cite{chenflies2013}. As written, a naive CD8 can be ``activated''
+and seed $\geq N_{\mathrm{base}}$ divisions with zero signal~2. This inflates
+priming when costimulation is low (e.g.\ immature-DC-dominated, IL-10/TGF$\beta$-high
+PDAC LN). This is a known inheritance from the QSPIO platform
+formulation~\cite{jafarnejad2019}.
+
+\textbf{Suggested fix.} Gate the activation \emph{rate} (not only $N_{aT}$) by a
+costimulation factor, with an explicit anergy/no-expansion floor when $H_{CD28}
+\to 0$.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=gray!6,colframe=gray!55!black,title={\textbf{D4
+\finding{[C]} --- \code{H\_mAPC} Hill is defined but no longer consumed (dead
+rule). Severity: trivial (hygiene).}}]
+\textbf{Code.} \code{APC\_module.m} still defines the repeatedAssignment
+\code{H\_mAPC} (saturating CD8-priming Hill), but CD8 priming now uses
+mass-action on \code{V\_LN.mcDC1}; the comment confirms it is ``defined here but
+no longer consumed.'' It is a harmless but stale computation (and a trap for the
+next reader, who may assume priming saturates when it does not).
+
+\textbf{Suggested fix.} Remove, or re-attach the saturating form to the priming
+rate if APC-limited priming is intended.
+\end{tcolorbox}
+
+%---------------------------------------------------------------
+\subsection*{CD8 killing arm}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{C1
+\finding{[A]} --- Post-antigen-clearance flux routes live CD8 into the
+\emph{exhausted} pool rather than contraction/memory (wrong fate). Severity:
+medium.}}]
+\textbf{Code.} \code{Teff\_module.m}: \code{V\_T.CD8 -> V\_T.CD8\_exh} at
+$k_{\mathrm{cell\,clear}}\cdot\mathrm{CD8}\cdot
+\tfrac{K_{C2}}{C_{\mathrm{total}}^2+K_{C2}}$ --- this funnel \emph{increases} as
+cancer (antigen) vanishes.
+
+\textbf{Problem.} After antigen withdrawal, effector CD8 undergo
+\emph{contraction} (apoptotic death) and a surviving fraction forms
+\emph{memory}~\cite{kaechcui2012}. Exhaustion is the opposite scenario --- a
+differentiation state driven by \emph{persistent} antigen and inhibitory
+signalling~\cite{wherrykurachi2015}. Labelling the antigen-clearance sink as
+``exhaustion'' mis-assigns fate: it inflates the \code{CD8\_exh} compartment
+precisely when antigen is gone, and (because exhausted cells are non-cytotoxic
+here, see C4) it removes effector capacity through a biologically incorrect
+channel. Any \code{CD8\_exh} fraction read-out (a calibration observable) is
+biased by this.
+
+\textbf{Suggested fix.} Route the post-clearance funnel to death
+(\code{-> null}) or a memory compartment, reserving \code{CD8\_exh} for the
+persistent-antigen/inhibitory routes.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{C2
+\finding{[A]} --- In-tumor CD8 proliferation is a pure logistic, un-gated by
+antigen or PD-1. Severity: medium (defensible at the calibration anchor, risky
+off it).}}]
+\textbf{Code.} \code{null -> V\_T.CD8} at
+$k_{CD8,T\,pro}\cdot\mathrm{CD8}\cdot(1-\mathrm{CD8}/(\rho_{\max}V_T))$, with an
+in-code rationale that the rate is anchored to a measured Ki67 fraction and so
+must not be re-gated by $H_{P1}$ or $(1-H_{PD1})$ to avoid double-counting.
+
+\textbf{Problem.} The double-counting argument is valid \emph{at the anchor
+state}, but the resulting term will expand TIL antigen-independently whenever
+the simulation moves off that state (low antigen, high PD-1), because the only
+brake is the carrying capacity and a separate post-clearance drain. In vivo,
+intratumoral TIL proliferation is antigen/IL-2-driven and PD-1 restrains the
+stem-like$\to$effector proliferative transition reinvigorated by PD-1
+blockade~\cite{im2016}. The logistic form risks counterfactual expansion under
+checkpoint-off / antigen-low conditions.
+
+\textbf{Suggested fix.} Retain the Ki67 anchor but multiply by a mild
+antigen-availability factor normalised so it equals~1 at the anchor state (no
+double-counting at calibration, correct limiting behaviour off-anchor).
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{C3
+\finding{[C]} --- Five additive exhaustion routes into one sink; only two are
+mutually gated, so total exhaustion flux risks over-counting. Severity:
+low--medium.}}]
+\textbf{Code.} \code{CD8 -> CD8\_exh} via chronic-antigen baseline, antigen
+clearance, Treg, PD-1/PD-L1, and ECM-stiffness. Only the chronic-baseline and
+PD-1 routes are explicitly partitioned by $(1-H_{PD1})$ / $H_{PD1}$; the Treg,
+ECM, and clearance routes add on top.
+
+\textbf{Problem.} These routes share upstream drivers (chronic antigen, an
+inhibitory TME) yet sum independently, so a single suppressive state is counted
+through several near-collinear channels. This is partly a parameter-identifiability
+liability (the routes are hard to separate from data) and partly a flux-inflation
+risk. Exhaustion is better modelled as one driver-integrated rate than as a sum
+of overlapping Hills~\cite{wherrykurachi2015}. (The chronic/PD-1 partition shows
+the authors are aware of the double-counting hazard; the other three routes are
+not similarly reconciled.)
+
+\textbf{Suggested fix.} Consolidate into a single exhaustion rate with an
+integrated driver (max or saturating-sum of the suppressive signals), or justify
+the additivity per route.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=gray!6,colframe=gray!55!black,title={\textbf{C4
+\finding{[B]} --- Exhausted CD8 contribute zero cytotoxicity and are
+irreversible; no PD-1-blockade reinvigoration of the exhausted pool. Severity:
+low--medium.}}]
+\textbf{Code.} $k_{C,\mathrm{eff}}$ uses only the live \code{V\_T.CD8} pool;
+\code{CD8\_exh} only dies (\code{-> null}). There is no \code{CD8\_exh ->
+CD8} reinvigoration edge.
+
+\textbf{Problem.} Exhausted T cells are hypofunctional, not functionless, and a
+progenitor-exhausted subset is precisely what PD-1 blockade reinvigorates into
+proliferating effectors~\cite{im2016,wherrykurachi2015}. Treating exhaustion as a
+terminal, non-cytotoxic, one-way sink means anti-PD-1 in the model acts only by
+\emph{preventing} new exhaustion and de-repressing killing of the live pool ---
+it cannot \emph{rescue} the already-exhausted compartment, understating
+checkpoint-therapy dynamics in a PDAC setting where much of the CD8 pool is
+already dysfunctional at diagnosis.
+
+\textbf{Suggested fix.} Add a small PD-1-blockade-dependent
+\code{CD8\_exh}$\to$proliferating-effector reinvigoration flux (progenitor
+fraction), or allow exhausted cells residual killing.
+\end{tcolorbox}
+
+%=====================================================================
+\section{Summary table}
+%=====================================================================
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}p{0.055\textwidth} p{0.40\textwidth} p{0.10\textwidth} p{0.085\textwidth} p{0.24\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Mechanism / issue} & \textbf{Type} & \textbf{Severity} &
+\textbf{Key refs} \\
+\midrule
+\endhead
+G1 & GM-CSF drives DC maturation (should be DAMP/CD40L) & A bad-form & High &
+\cite{ushach2016,wculek2020} \\
+G2 & No CD4-help / CD40--CD40L DC licensing of cross-priming & B missing & High &
+\cite{bennett1998,schoenberger1998} \\
+G3 & Direct moDC$\to$mcDC1 route double-counts / contradicts handoff & C extraneous
+& Medium & \cite{briseno2016,ferris2022} \\
+G4 & Vaccine antigen never loaded onto pMHC (number-only boost) & B missing &
+Medium & \cite{lutz2011,le2015,wculek2020} \\
+D1 & IL-12 as DC-maturation driver $\Rightarrow$ autocrine loop & A bad-form &
+Med--High & \cite{trinchieri2003,wculek2020} \\
+D2 & cDC1 recruitment ignores NK--CCL5/XCL1 axis (PDAC cDC1 paucity) & B missing &
+High & \cite{bottcher2018,spranger2017,salmon2016,hegde2020} \\
+D3 & Signal~2 not required for activation; no anergy & A bad-form & Low--Med &
+\cite{chenflies2013,jafarnejad2019} \\
+D4 & \code{H\_mAPC} rule defined but unused (dead code) & C redundant & Trivial &
+--- \\
+C1 & Antigen-clearance flux $\to$ exhaustion (should be contraction/memory) &
+A bad-form & Medium & \cite{kaechcui2012,wherrykurachi2015} \\
+C2 & In-tumor CD8 proliferation un-gated by antigen/PD-1 & A bad-form & Medium &
+\cite{im2016} \\
+C3 & Five additive exhaustion routes; over-counting / non-identifiable &
+C redundant & Low--Med & \cite{wherrykurachi2015} \\
+C4 & Exhausted CD8 non-cytotoxic \& irreversible; no reinvigoration & B missing &
+Low--Med & \cite{im2016,wherrykurachi2015} \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Cross-cutting note.}
+Three findings (G2, D1, D2) point to the same structural gap: the
+\emph{licensing/help} and \emph{cDC1-recruitment} circuitry that is rate-limiting
+for anti-tumor CD8 priming in PDAC is either absent or attributed to the wrong
+mediator. Because the GVAX arm's entire therapeutic rationale is to fix DC
+priming, these are the highest-value targets for the next structural revision.
+The CD8-arm findings (C1, C4) most affect the \emph{shape} of the exhausted-CD8
+observable and the modelled mechanism of anti-PD-1 benefit, and should be
+reconciled before that fraction is used as a calibration target.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

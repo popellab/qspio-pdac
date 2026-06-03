@@ -64,10 +64,10 @@ try
     p = addparameter(model,'CCL2_50',params.CCL2_50.Value,'ValueUnits',params.CCL2_50.Units, 'Notes', 'Half-maximal CCL2 level of MDSC recruitment ');
     p.UserData.Source = params.CCL2_50.Notes;
         p.UserData.derivedFrom = params.CCL2_50.derivedFrom;
-    % CCL2 secretion by MDSCs and Cancer cells
+    % CCL2 secretion by cancer cells (rate ∝ C_total; MDSC contribution not modeled)
     reaction = addreaction(model,'null -> V_T.CCL2');
         set(reaction,'ReactionRate','k_CCL2_sec*C_total');
-        set(reaction,'Notes','CCL2 secretion by MDSCs and cancer cells');
+        set(reaction,'Notes','CCL2 secretion by cancer cells (C_total); MDSC contribution not modeled');
     % CCL2 Degradation
     reaction = addreaction(model,'V_T.CCL2 -> null');
         set(reaction,'ReactionRate','k_CCL2_deg*V_T.CCL2');

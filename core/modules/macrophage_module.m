@@ -234,7 +234,7 @@ K_M1_phago.UserData.Source = params.K_M1_phago.Notes;
 
 M_total = addparameter(model,'M_total',0,'ValueUnits','cell','ConstantValue',false, 'Notes', 'Total number of macrophages ');
 % IL-10 Hills split per effector context (see IL10_50_M2/APC/Treg above).
-H_IL10_M2 = addparameter(model,'H_IL10_M2',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill: IL-10 driving M1->M2 macrophage polarization');
+% (M1->M2 IL-10 drive is inlined in the polarization reaction rate, not via a named Hill.)
 H_IL10_APC = addparameter(model,'H_IL10_APC',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill: IL-10 suppression of DC maturation (cDC1/cDC2)');
 H_IL10_Treg = addparameter(model,'H_IL10_Treg',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill: IL-10 amplification of Treg-mediated CD8 exhaustion');
 H_IL10_phago = addparameter(model,'H_IL10_phago',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL10-mediated inhibition on phagocytosis ');
@@ -246,7 +246,6 @@ H_IL6_M2 = addparameter(model,'H_IL6_M2',0,'ValueUnits','dimensionless','Constan
 % Rule will be added by fibroblast_module_enhanced if IL-6 exists
 
 addrule(model,'M_total = V_T.Mac_M1+V_T.Mac_M2','repeatedAssignment');
-addrule(model,'H_IL10_M2 = V_T.IL10/(IL10_50_M2+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_APC = V_T.IL10/(IL10_50_APC+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_Treg = V_T.IL10/(IL10_50_Treg+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_phago = V_T.IL10/(IL10_50_phago+V_T.IL10)','repeatedAssignment');

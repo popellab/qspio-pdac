@@ -1,0 +1,686 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=teal,urlcolor=blue]{hyperref}
+\usepackage{tcolorbox}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\finding}[1]{\textbf{\textcolor{red!70!black}{#1}}}
+
+\title{\textbf{Mechanistic Audit of the QSPIO--PDAC Model, Part II:\\
+Macrophage, CAF/ECM, Tumor-Growth, Treg, and Th Arms}}
+\author{Model audit (code-grounded, literature-referenced)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This is the companion to the Part~I audit (GVAX/priming, DC, and CD8-killing
+arms). It covers the five remaining effector arms at the same depth:
+macrophages/TAM (\code{macrophage\_module.m}, \code{phagocytosis\_module.m}),
+cancer-associated fibroblasts and ECM (\code{fibroblast\_module\_enhanced.m}),
+core tumor growth and vasculature (\code{cancer\_module.m}), regulatory T cells
+(\code{Treg\_module.m}), and helper T cells (\code{Th\_module.m}), plus a
+dedicated section on the tumor \emph{carrying capacity} (a cross-arm construct
+spanning the tumor, CAF/ECM, and vascular machinery). Findings are
+tagged \finding{[A]} questionable functional form, \finding{[B]} missing
+mechanism, or \finding{[C]} extraneous/redundant/unreal. The same
+\code{references.bib} (now 40 entries) backs both parts and is validated
+entry-by-entry against Crossref. As in Part~I, this is a static code read --- no
+simulation/tracing --- so findings flag \emph{risks} grounded in the rate
+expressions, not observed dynamics, and I audit functional forms, not parameter
+magnitudes.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{How the five arms are wired (as implemented)}
+%=====================================================================
+
+\paragraph{Macrophages.} Two species \code{Mac\_M1}, \code{Mac\_M2}. Only M1 is
+recruited (CCL2 Hill, CCL2 secreted $\propto C_{\mathrm{total}}$); the entire M2
+pool is produced by M1$\to$M2 conversion. Polarization M1$\to$M2 is an
+\emph{averaged} Hill $\tfrac13(H_{\mathrm{TGFb}}+H_{IL10,M2}+H_{IL6,M2})$;
+M2$\to$M1 is an OR of an IL-12 Hill and a \emph{linear} IFN$\gamma$ term. M1
+secretes IL-12; M2 secretes TGF$\beta$, IL-10, VEGF. M1 killing
+$=k_{\mathrm{phago}}\,C\,\tfrac{M1}{M1+K\,C_{\mathrm{total}}+\mathrm{cell}}
+(1-H_{\mathrm{Mac,C}})(1-H_{IL10,\mathrm{phago}})$, where $H_{\mathrm{Mac,C}}$
+integrates CD47--SIRP$\alpha$ and PD-1 (full receptor kinetics in
+\code{phagocytosis\_module.m}).
+
+\paragraph{CAFs/ECM.} \code{qPSC} activate to \code{iCAF} (IL-1$+$IL-6
+feedback), \code{myCAF} (TGF$\beta$), or \code{apCAF} (constitutive), with
+iCAF$\leftrightarrow$myCAF plasticity. Subtypes proliferate logistically on a
+stick-breaking simplex partition of $cap_{\mathrm{tot}}=f_{\mathrm{stroma}}
+C_{\mathrm{total}}+K_{\mathrm{stiff}}H_{\mathrm{stiff,fib}}$. myCAF secretes
+collagen (TGF$\beta$-gated, $(1-\phi)^2$ packing cap); collagen sets
+$\phi_{\mathrm{collagen}}\to d_{\mathrm{pore}}$ (exclusion $H_{\mathrm{pore}}$)
+and \code{stiffness} (exhaustion $H_{\mathrm{stiff,Texh}}$, activation
+$H_{\mathrm{stiff,fib}}$). iCAF secretes CXCL12/IL-6/CCL5; apCAF sequesters
+antigen and converts Th$\to$Treg.
+
+\paragraph{Tumor.} Gompertzian growth
+$k_g C\,\log\!\bigl(\max(C_{\max}/(C_{\mathrm{total}}+\mathrm{cell}),1)\bigr)$;
+first-order death $k_d C$. $C_{\max}=(C_{\mathrm{cap0}}+V_T.K+\text{stromal
+support})\cdot(1-\phi/(\phi+\phi_{50}))$. Vasculature $K$ grows on VEGF and
+self-inhibits $\propto K\,C_{\mathrm{total}}^{2/3}$ (Hahnfeldt form).
+
+\paragraph{Treg / Th.} Shared naive \code{nCD4}. Treg activation $=$
+antigen-dependent (induced) $+$ constitutive antigen-independent (natural,
+fraction $f_{nTreg}$); aTreg$\to$Treg is \emph{homeostatic} ($k_{Treg,pro}$, no
+$2^N$ burst). Th priming is mass-action on \code{mcDC2}$\times H_{P1}$ with
+$2^{N_{aTh}}$ clonal burst (mirrors CD8). Th$\to$Treg via TGF$\beta$ (and
+apCAF). Both Treg and Th proliferate logistically in-tumor; the Th cap scales
+with CD8 density.
+
+%=====================================================================
+\section{Macrophage / TAM arm}
+%=====================================================================
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{M1
+\finding{[A/B]} --- All M2/TAM arise from recruited-then-converted M1; no
+monocyte precursor and wrong TAM ontogeny. Severity: high.}}]
+\textbf{Code.} Only \code{null -> V\_T.Mac\_M1} is a recruitment reaction
+(CCL2-gated); \code{Mac\_M2} has no recruitment edge and is produced solely by
+\code{V\_T.Mac\_M1 -> V\_T.Mac\_M2}.
+
+\textbf{Problem.} PDAC TAMs derive from two sources --- CCR2$^+$ circulating
+monocytes that differentiate \emph{directly} into immunosuppressive TAMs, and
+embryonic tissue-resident macrophages that proliferate \emph{in
+situ}~\cite{zhu2017,franklin2014} --- and recruited monocytes do not transit a
+classically-activated M1 state en route. Forcing the entire (dominant,
+prognostic) M2/TAM pool through M1 makes M2 abundance a strict downstream
+function of M1 recruitment$\times$polarization, and mis-wires the CCL2/CCR2 axis
+to feed M1 rather than the TAM pool it actually controls. PDAC TAM biology ---
+monocyte influx and \emph{in situ} proliferation --- cannot be represented.
+
+\textbf{Suggested fix.} Add a direct CCL2-gated recruitment of \code{Mac\_M2}
+(and/or in-situ TAM proliferation), so M2 is not slaved to M1.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{M2
+\finding{[A]} --- Averaged-Hill M1$\to$M2 polarization
+$\tfrac13(H_{\mathrm{TGFb}}+H_{IL10}+H_{IL6})$ caps each driver at $1/3$ of
+$V_{\max}$. Severity: medium.}}]
+\textbf{Code.} Rate $=k_{M2,pol}\,M1\,\tfrac13(H_{\mathrm{TGFb}}+H_{IL10,M2}
++H_{IL6,M2})$. The in-code comment explains this replaced an OR-gate that
+saturated to 1.
+
+\textbf{Problem.} The averaging swaps one artifact for the opposite one: a single
+saturating driver (e.g.\ TGF$\beta$, chronically high in PDAC) can now drive at
+most $1/3$ of the maximal polarization rate, even though TGF$\beta$ \emph{alone}
+is a sufficient M2 stimulus. The three cytokines are made perfectly substitutable
+and linearly additive, which matches neither the convergent-but-saturable STAT3
+biology nor the field's spectrum view of macrophage activation~\cite{murray2014}.
+A combined-signal saturating Hill (or a dominant-driver $\max$) would preserve
+``$\to1$ on saturation, $\to0$ when absent'' \emph{without} the $1/3$ ceiling.
+
+\textbf{Suggested fix.} Replace the mean with a single Hill of a weighted signal
+sum, or $1-\prod_i(1-H_i)$ rescaled so no single saturated axis is capped at
+$1/3$.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{M3
+\finding{[B]} --- M2 immunosuppression is cytokine-only; no arginase/iNOS/IDO
+or direct TAM$\to$CD8 suppression. Severity: medium.}}]
+\textbf{Code.} The CD8 killing rate $k_{C,\mathrm{eff}}$ (Part~I) has no
+macrophage term. M2 influences T cells only indirectly: via TGF$\beta$ (gate on
+killing) and via IL-10 amplifying Treg-mediated exhaustion
+($\cdot H_{IL10,Treg}$).
+
+\textbf{Problem.} TAMs suppress T cells through metabolic and contact routes ---
+arginase-1, iNOS/NO, IDO, and direct PD-L1 --- not only through soluble
+TGF$\beta$/IL-10~\cite{denardo2019}. With no direct TAM$\to$effector edge, the
+model cannot capture arginase/NO-mediated suppression or the therapeutic effect
+of TAM-depletion/CSF1R blockade on T-cell function except through the cytokine
+proxies. (M2 does drive collagen turnover via MMP, which is captured.)
+
+\textbf{Suggested fix.} Add a TAM-density suppression factor to $k_{C,\mathrm
+{eff}}$ (arginase/iNOS proxy) and/or a TAM PD-L1 contribution.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=gray!6,colframe=gray!55!black,title={\textbf{M4
+\finding{[A/C]} --- IL-12 autocrine M2$\to$M1 loop, and a CCL2 source labelled
+``MDSC + cancer'' that omits MDSC. Severity: low.}}]
+\textbf{Code.} M2$\to$M1 is driven by $H_{IL12}$; IL-12 is secreted by
+\code{Mac\_M1} (and \code{mcDC1}) --- an M1$\to$IL-12$\to$M1 positive loop (the
+macrophage analogue of the DC IL-12 loop flagged in Part~I, D1). Separately,
+\code{CCL2 secretion} is noted ``by MDSCs and cancer cells'' but the rate is
+\code{k\_CCL2\_sec*C\_total} --- cancer mass only.
+
+\textbf{Problem.} IL-12 as a co-equal repolarisation driver risks a switch-like
+M1 bloom decoupled from the IFN$\gamma$/danger context that actually licenses
+M1; and the CCL2 label/rate mismatch means MDSC-driven monocyte recruitment
+(real in PDAC) is silently absent despite the annotation. Both are low-severity
+but are latent traps for the next reader. (The IFN$\gamma$ linear term is a
+documented, defensible spatial-coverage reparameterisation.)
+
+\textbf{Suggested fix.} Decouple M1 repolarisation from M1-derived IL-12; either
+wire MDSC into the CCL2 source or correct the annotation.
+\end{tcolorbox}
+
+%=====================================================================
+\section{CAF / ECM arm}
+%=====================================================================
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{F1
+\finding{[A]} --- Stromal carrying capacity is cancer-mass-proportional
+($f_{\mathrm{stroma}}C_{\mathrm{total}}$ dominates), so stroma is largely slaved
+to tumor-cell number. Severity: medium--high.}}]
+\textbf{Code.} $cap_{\mathrm{tot}}=f_{\mathrm{stroma\_max}}\,C_{\mathrm{total}}
++K_{\mathrm{stiff\_niche}}\,H_{\mathrm{stiff,fib}}$; each subtype's logistic cap
+is a simplex share of this.
+
+\textbf{Problem.} PDAC is the archetypal stroma-\emph{dominant}, cancer-sparse
+tumor --- CAFs and matrix vastly outnumber malignant cells and a near-fixed
+CAF:cancer ratio is not the observed biology~\cite{ohlund2017,elyada2019}. Tying
+the CAF cap to $C_{\mathrm{total}}$ couples stromal mass to tumor-cell number and
+makes stroma collapse track tumor killing almost 1:1. The authors clearly knew
+this --- the $K_{\mathrm{stiff\_niche}}$ term and the $(1-H_{\mathrm{stiff,fib}})$
+clearance suppression are explicit fibrotic-scar-persistence fixes --- but the
+\emph{default} weighting still leaves the capacity cancer-mass-led.
+
+\textbf{Suggested fix.} Rebalance toward the stiffness/paracrine niche term (or a
+TGF$\beta$-driven cap) so steady-state stroma is not a fixed multiple of
+$C_{\mathrm{total}}$.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{F2
+\finding{[B]} --- No latent-TGF$\beta$ activation: bioactivity is a constant
+$f_{\mathrm{active\_TGFb}}$, so the stiffness$\to$active-TGF$\beta$ mechano-loop
+is absent. Severity: medium.}}]
+\textbf{Code.} Every TGF$\beta$ secretion rate is scaled by a constant
+$f_{\mathrm{active\_TGFb}}$; \code{stiffness} is a pure function of
+$\phi_{\mathrm{collagen}}$. There is no edge from stiffness/MMP/integrin to
+TGF$\beta$ activation.
+
+\textbf{Problem.} The central PDAC fibrosis amplifier is that TGF$\beta$ is
+secreted \emph{latent} and activated by integrins ($\alpha_v\beta6/\beta8$),
+mechanical tension and proteases --- i.e.\ a stiff matrix \emph{liberates} active
+TGF$\beta$, which makes more myCAF/collagen, which stiffens
+further~\cite{robertson2016,laklai2016}. A constant bioactive fraction breaks this
+mechano-chemical feedback loop, so the model cannot reproduce
+stiffness-driven runaway desmoplasia or its reversal by anti-mechanotransduction
+/ TGF$\beta$-activation blockade.
+
+\textbf{Suggested fix.} Make the bioactive fraction an increasing function of
+\code{stiffness} (and/or MMP activity).
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{F3
+\finding{[B]} --- ECM is collagen-only; no hyaluronan / interstitial-fluid-pressure
+axis. Severity: medium.}}]
+\textbf{Code.} The only matrix species is \code{collagen}, which sets pore size
+and stiffness. No hyaluronan (HA), no interstitial fluid pressure (IFP).
+
+\textbf{Problem.} In PDAC, HA is a dominant matrix component and the principal
+driver of the high interstitial pressure that collapses vasculature and impedes
+drug/cell delivery --- the rationale for the PEGPH20 (hyaluronidase)
+program~\cite{provenzano2012,jacobetz2013}. Because the model already has
+vascular-access gating ($H_{\mathrm{vasc}}$) and drug PK, the absence of an
+HA/IFP axis is a real, PDAC-specific mechanistic gap: stromal modulation of
+perfusion and delivery is represented only through collagen pore size, not the
+HA/pressure mechanism that the clinical stroma-targeting agents actually engage.
+
+\textbf{Suggested fix.} Add an HA pool (myCAF/tumor-derived) feeding an IFP term
+that modulates $H_{\mathrm{vasc}}$ / drug extravasation.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{F4
+\finding{[A]} --- Stiffness is a power law of collagen \emph{amount}; LOX
+cross-linking (the actual stiffening mechanism) enters only the MMP-degradation
+shield. Severity: low--medium.}}]
+\textbf{Code.} $\text{stiffness}=E_{\mathrm{ref}}(\phi_{\mathrm{collagen}}/
+\phi_{\mathrm{ref}})^{n_{\mathrm{stiff}}}$. LOX cross-linking appears only via
+\code{f\_nascent} gating M2-MMP degradation, not in the stiffness law.
+
+\textbf{Problem.} Fibrotic stiffening is governed largely by LOX-mediated
+collagen \emph{cross-linking}, which is partly decoupled from collagen amount
+(dense-but-compliant vs.\ cross-linked-and-stiff)~\cite{laklai2016}. Driving
+stiffness purely from $\phi_{\mathrm{collagen}}$ ties two quantities that the
+model elsewhere (correctly) treats as distinct, and means antifibrotic
+strategies that target cross-linking rather than collagen mass cannot be
+represented in the stiffness$\to$exhaustion/activation Hills.
+
+\textbf{Suggested fix.} Introduce a cross-link state (LOX/tension-driven) that
+enters \code{stiffness} alongside $\phi_{\mathrm{collagen}}$.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{F5
+\finding{[C]} --- apCAF tolerogenic Treg-induction is a mechanistically
+contested, data-thin node the model itself has already down-weighted. Severity:
+medium (biological uncertainty, not a coding error).}}]
+\textbf{Code.} apCAFs sequester antigen (a sink competing with professional APC
+uptake) and drive an antigen$+$contact-dependent Th$\to$Treg conversion
+($k_{\mathrm{apCAF\_Treg}}$).
+
+\textbf{Problem.} apCAF biology is genuinely unsettled: Elyada~2019 defined
+MHC-II$^+$ apCAFs, but Huang~2022 showed they are mesothelial-derived and
+induce Tregs mainly \emph{in vitro}, leaving their in-vivo immunosuppressive
+weight (and even their fibroblast identity) open~\cite{elyada2019,huang2022}.
+The repository has already empirically retired the apCAF$\to$Treg
+carrying-capacity coupling (a counterfactual SBI preferred it off), keeping only
+the direct conversion --- consistent with the data being thin. Flag, not bug:
+keep priors tight and treat the antigen-sink competition and Treg-conversion
+edge as speculative until PDAC-specific in-vivo data constrain them.
+
+\textbf{Suggested fix.} Maintain tight/near-zero priors; consider an explicit
+sensitivity check on whether the apCAF antigen sink is net-material to priming.
+\end{tcolorbox}
+
+%=====================================================================
+\section{Tumor-growth arm}
+%=====================================================================
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{T1
+\finding{[A]} --- The Gompertz term is clamped non-negative
+($\log\max(\cdot,1)$), so carrying-capacity loss can never drive regression.
+Severity: medium.}}]
+\textbf{Code.} Growth $=k_g\,C\,\log\!\bigl(\max(C_{\max}/(C_{\mathrm{total}}+
+\mathrm{cell}),1)\bigr)$.
+
+\textbf{Problem.} Classical Gompertz growth becomes \emph{negative} when
+$C>C_{\max}$ ($\log(C_{\max}/C)<0$), representing capacity-driven
+regression~\cite{benzekry2014}. The $\max(\cdot,1)$ clamp makes the growth
+reaction one-directional: when therapy lowers $C_{\max}$ (antifibrotic/antivascular
+shrinking the niche), the tumor does not regress toward the new capacity --- it
+merely stops growing, and only the immune/therapy kill terms remove cells. Thus
+capacity-targeting interventions are structurally prevented from causing
+shrinkage on their own.
+
+\textbf{Suggested fix.} Allow a bounded negative growth (capacity-driven loss)
+when $C>C_{\max}$, or document that all regression is delegated to explicit death
+terms by design.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{T2
+\finding{[B]} --- Cancer-intrinsic death is a constant $k_d C$, with no
+crowding/hypoxia/nutrient scaling. Severity: medium (verify against
+\code{hypoxia\_module}).}}]
+\textbf{Code.} \code{V\_T.C -> V\_T.C\_x} at $k_d\,C$, a fixed first-order rate;
+capacity coupling lives only in the growth term.
+
+\textbf{Problem.} Net tumor dynamics in vivo reflect a death rate that
+\emph{rises} as the tumor outstrips perfusion/nutrients (hypoxic/necrotic core).
+A constant $k_d$ with a saturating growth term cannot produce a stress-scaled
+death component, so the spontaneous-necrosis behaviour of a large, poorly
+vascularised PDAC is not intrinsic to the cancer equations. (Caveat: a separate
+\code{hypoxia\_module} exists and was not read here; if it adds an
+$O_2$/crowding-dependent death edge this finding is partially mitigated --- worth
+verifying.)
+
+\textbf{Suggested fix.} Add a crowding/hypoxia-scaled death term (e.g.\ $\propto
+C_{\mathrm{total}}/C_{\max}$ or $1-pO_2$).
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{T3
+\finding{[B]} --- No immunoediting / antigen-loss / MHC-I escape; the resistant
+clone is disabled. Severity: medium (matters for a vaccine model).}}]
+\textbf{Code.} A single antigen at fixed per-cell concentration; the second
+(therapy-resistant) clone \code{C2} is commented out in assembly. Growth produces
+antigen-identical progeny under any immune pressure.
+
+\textbf{Problem.} Sustained immune pressure --- exactly what a GVAX vaccine is
+meant to generate --- selects for antigen-loss / MHC-I-low escape variants, a
+canonical resistance route~\cite{schreiber2011}. With one fixed antigen and no
+escape compartment, the model cannot represent adaptive resistance or
+antigen-spreading-vs-escape competition; vaccine ``response then relapse''
+dynamics can only arise from exhaustion/stroma, not from tumor-intrinsic
+editing.
+
+\textbf{Suggested fix.} Re-enable a low-antigen/low-MHC escape clone (the
+disabled \code{C2} scaffold) under immune-pressure-dependent selection, or an
+explicit MHC-I-downregulation state.
+\end{tcolorbox}
+
+%=====================================================================
+\section{Tumor carrying capacity (cross-arm: tumor $\times$ CAF/ECM $\times$ vasculature)}
+%=====================================================================
+
+The carrying capacity is assembled across \code{cancer\_module.m} and
+\code{fibroblast\_module\_enhanced.m} (which \emph{replaces} the initial
+\code{C\_max = V\_T.K} rule):
+\[
+C_{\max} = \bigl(\,\underbrace{C_{\mathrm{cap0}}}_{\text{floor}}
++ \underbrace{V_T.K}_{\text{vasculature (dynamic)}}
++ \underbrace{k_{\mathrm{stroma}}\textstyle\sum_s k_s\,\mathrm{CAF}_s}_{\text{stromal support }(+)}\,\bigr)
+\cdot \underbrace{\Bigl(1 - \tfrac{\phi_{\mathrm{collagen}}}{\phi_{\mathrm{collagen}}+\phi_{50,K}}\Bigr)}_{\text{ECM barrier }(-)},
+\]
+with $V_T.K$ a dynamic angiogenesis state (Hahnfeldt form: grows on VEGF,
+self-inhibits $\propto K\,C_{\mathrm{total}}^{2/3}$), consumed by Gompertz growth
+$k_g C\log\!\bigl(\max(C_{\max}/(C_{\mathrm{total}}+\mathrm{cell}),1)\bigr)$.
+
+\paragraph{What is good.} This is above-average QSP structure. Vasculature is a
+\emph{dynamic state} on the validated Hahnfeldt--Folkman angiogenesis reduction
+(the $K\,C_{\mathrm{total}}^{2/3}$ self-inhibition is the correct
+endogenous-inhibitor surface-area scaling), not a constant. Capacity is
+decomposed into vasculature $+$ stroma $+$ floor with a saturating, bounded
+($\in[0,1]$) ECM-barrier penalty. The barrier multiplies $V_T.K$ as well, so
+dense collagen suppresses the \emph{vascular} capacity contribution --- an apt
+emergent proxy for desmoplastic vessel compression. Gompertz is an
+empirically-strong growth law~\cite{benzekry2014}.
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{K1
+\finding{[A]} --- Stroma enters $C_{\max}$ with opposing signs through correlated
+variables (support $+$ vs.\ collagen barrier $-$, both myCAF-driven): a
+difference of large terms that is biologically honest but a severe
+identifiability hazard. Severity: medium--high.}}]
+\textbf{Code.} myCAF \emph{raises} capacity via $k_{\mathrm{stroma}}\,
+k_{\mathrm{myCAF}}\,\mathrm{myCAF}$ and \emph{lowers} it via
+myCAF$\to$collagen$\to\phi_{\mathrm{collagen}}\to$ the barrier penalty.
+
+\textbf{Problem.} Encoding both signs is mechanistically correct --- the PDAC
+``stroma paradox'': genetic/pharmacologic stroma depletion \emph{accelerates}
+PDAC and worsens survival, so desmoplasia is simultaneously tumor-restraining and
+tumor-supporting~\cite{rhim2014,ozdemir2014}. But as a calibration object it is
+fragile: net $C_{\max}$ is a small difference between two large, positively
+correlated terms driven by the \emph{same} cell (myCAF), so $k_{\mathrm{stroma}}$
+and $\phi_{50,K}$ trade off and are hard to identify jointly --- a likely
+contributor to the parameter degeneracy documented elsewhere in the repository.
+
+\textbf{Suggested fix.} Either commit to a net stromal sign with a single
+parameter, or anchor the two opposing terms to \emph{independent} observables
+(e.g.\ a vascular/perfusion readout for the support term, a stiffness/collagen
+readout for the barrier) so they are separately constrained.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{K2
+\finding{[A]} --- A latent positive feedback in the capacity itself
+($C_{\mathrm{total}}\!\to\!$ CAF cap $\to$ CAF $\to +C_{\max}\!\to C_{\mathrm{total}}$),
+tamed only by the collagen barrier and the Gompertz log. Severity: low--medium.}}]
+\textbf{Code.} The CAF carrying cap is itself $\propto C_{\mathrm{total}}$
+(finding F1); CAFs then add linearly (no saturation on the support term) to
+$C_{\max}$, which feeds tumor growth.
+
+\textbf{Problem.} This closes a self-amplifying loop on the carrying capacity:
+more tumor licenses more stroma, which raises capacity, which licenses more
+tumor. Trophic stroma is real, but an \emph{unsaturated} additive support term
+inside a capacity that gates its own upstream driver is the kind of structure
+that makes \code{evolve\_to\_diagnosis} sensitive to initial conditions --- and is
+plausibly \emph{why} the phenomenological floor $C_{\mathrm{cap0}}$ had to be
+introduced to give small/slow tumors headroom. (Static observation, not an
+observed instability --- the barrier and log may well stabilise it; worth a
+trajectory trace.)
+
+\textbf{Suggested fix.} Saturate the stromal-support contribution; revisit
+whether $C_{\mathrm{cap0}}$ is still needed once the loop is bounded.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{K3
+\finding{[A]} --- The growth law strands the capacity's downside: a dynamic,
+therapy-responsive $C_{\max}$ that can only brake growth, never drive regression.
+Severity: medium.}}]
+\textbf{Code.} Growth $=k_g C\log\!\bigl(\max(C_{\max}/(C_{\mathrm{total}}+
+\mathrm{cell}),1)\bigr)$ --- clamped non-negative (cf.\ finding T1).
+
+\textbf{Problem.} Much of the effort in making $C_{\max}$ dynamic is wasted on the
+downside: when an antivascular agent collapses $V_T.K$, or a stroma-normalising
+agent lowers the support term, classical Gompertz would regress
+($\log(C_{\max}/C)<0$)~\cite{benzekry2014}, but the clamp permits only a growth
+stall. So a falling $C_{\max}$ produces no shrinkage --- the capacity machinery is
+dynamically inert precisely in the regime (capacity-targeting therapy) it was
+built to represent. This is an internal inconsistency between the modelled
+$C_{\max}$ dynamics and the growth law that consumes them.
+
+\textbf{Suggested fix.} Allow bounded capacity-driven loss when $C>C_{\max}$
+(shared fix with T1), so antivascular/antifibrotic reductions in $C_{\max}$ can
+translate into regression.
+\end{tcolorbox}
+
+\paragraph{Minor.} $C_{\mathrm{cap0}}$ is a phenomenological floor with no direct
+biological referent (pragmatic, but now load-bearing for the \code{tumor\_fold}
+target); and the vascular-inhibition rate carries an inline magic constant
+\code{2.57e-6} that should be a named, sourced parameter.
+
+%=====================================================================
+\section{Treg arm}
+%=====================================================================
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{R1
+\finding{[A]} --- Treg generation has no IL-2 requirement, and natural-Treg
+activation is fully constitutive/antigen-independent. Severity: medium.}}]
+\textbf{Code.} Natural route $=f_{nTreg}\,k_{Treg,act}\,H_{APC,Treg}\,nCD4$ (no
+antigen, no IL-2); the IL-2 term enters only the division count $N_{aT0}$, and
+aTreg$\to$Treg is homeostatic.
+
+\textbf{Problem.} Tregs are uniquely IL-2-\emph{dependent} --- they do not make
+IL-2 and rely on CD25-high capture of paracrine IL-2 for survival and suppressive
+function~\cite{chinen2016,togashi2019}. The model captures Treg IL-2
+\emph{consumption} but not IL-2 \emph{dependence} of Treg generation/maintenance,
+decoupling Treg numbers from the IL-2 economy that physiologically governs them
+--- precisely the economy GVAX (effector IL-2) and low-dose IL-2 / cyclophosphamide
+perturb.
+
+\textbf{Suggested fix.} Gate the Treg activation/maintenance flux (not only the
+division count) by an IL-2 Hill.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{R2
+\finding{[A]} --- aTreg$\to$Treg is homeostatic ($k_{Treg,pro}$, no $2^N$
+burst), inconsistent with the CD8/Th clonal-expansion formulation. Severity:
+medium.}}]
+\textbf{Code.} CD8/Th use $2^{N_{aT}}$ mechanistic clonal bursts; Treg uses
+plain first-order \code{aTreg -> Treg}.
+
+\textbf{Problem.} Tumor-antigen-specific (induced) Tregs \emph{do} expand
+clonally upon antigen$+$IL-2~\cite{togashi2019}. The asymmetry means LN Treg
+amplification does not respond to costimulation/IL-2 the way effector expansion
+does, so any therapy that shifts the LN division economy (GVAX raising
+costim/IL-2) expands Teff but not the induced-Treg pool through the same channel
+--- biasing the modelled Teff:Treg response to vaccination. (Homeostatic
+turnover is reasonable for the \emph{natural}-Treg fraction, but not for the
+induced fraction.)
+
+\textbf{Suggested fix.} Give the induced-Treg fraction the same antigen/IL-2-driven
+$2^N$ expansion as Teff/Th; keep homeostatic turnover for $f_{nTreg}$.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{R3
+\finding{[A]} --- Treg tumor ingress skips both the CXCL12 exclusion gate
+\emph{and} the vascular-access gate that throttle CD8/Th. Severity: medium.}}]
+\textbf{Code.} CD8: $\cdots(1-H_{\mathrm{CXCL12,Texcl}})\,H_{\mathrm{vasc}}$; Th:
+$\cdots(1-H_{\mathrm{CXCL12,Texcl}})$; Treg:
+$q_{Treg,T,in}V_T\,\mathrm{Treg}\,\tfrac{C^2}{C^2+K_{C2}}$ --- neither gate.
+
+\textbf{Problem.} The CXCL12 asymmetry is arguably \emph{correct in sign} ---
+preferential Treg recruitment vs.\ effector exclusion is a real PDAC
+immunosuppression mechanism --- but it is hard-coded by omission rather than
+modelled, and, more importantly, Tregs are also exempted from
+$H_{\mathrm{vasc}}$, the hypovascular-access gate that physically limits
+\emph{all} extravasation. Vessels do not selectively admit Tregs; giving them a
+free pass on vascular access is not physically justified and inflates Treg ingress
+in the hypovascular regime where CD8 ingress is suppressed.
+
+\textbf{Suggested fix.} Apply $H_{\mathrm{vasc}}$ to Treg (and Th) ingress; model
+the Treg-vs-effector chemokine asymmetry explicitly rather than by omission.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{R4
+\finding{[B]} --- No CTLA-4 trans-endocytosis of DC costimulation; Treg
+suppression never touches priming. Severity: low--medium (relevant: the model
+loads tremelimumab PK). Severity: medium.}}]
+\textbf{Code.} Tregs act via the killing-rate ratio term ($K_{T,Treg}$), IL-2
+consumption, TGF$\beta$/IL-10 secretion, and exhaustion induction. The checkpoint
+module models CTLA-4 on the \emph{CD8} synapse, not Treg--APC.
+
+\textbf{Problem.} A defining Treg mechanism is CTLA-4-mediated trans-endocytosis
+of CD80/CD86 from APCs, suppressing \emph{priming} cell-extrinsically~\cite{qureshi2011,wing2008}.
+The model has no Treg$\to$DC-costimulation-stripping edge, so the Treg-intrinsic
+mechanism of anti-CTLA-4 (tremelimumab --- whose PK \emph{is} in the model) is
+unrepresented; CTLA-4 blockade can only act through the CD8-synapse co-stim term,
+not through restoring DC costimulatory capacity.
+
+\textbf{Suggested fix.} Add a Treg/CTLA-4-dependent reduction of LN DC
+CD80/CD86 (hence $H_{CD28,APC}$), relieved by anti-CTLA-4.
+\end{tcolorbox}
+
+%=====================================================================
+\section{Th arm}
+%=====================================================================
+
+\begin{tcolorbox}[colback=red!3,colframe=red!40!black,title={\textbf{H1
+\finding{[B]} --- Single undifferentiated Th pool; no Th1/Th2/Th17 axis (a major
+PDAC prognostic variable). Severity: medium.}}]
+\textbf{Code.} One \code{Th} species secretes IFN$\gamma$ uniformly and converts
+to Treg via TGF$\beta$; no Th1/Th2/Th17 subsets.
+
+\textbf{Problem.} In PDAC the intratumoral Th2-vs-Th1 balance (GATA3$^+$, IL-4,
+TSLP-driven) is an independent predictor of survival, and Th17 is
+pro-tumor~\cite{demonte2011}. Collapsing CD4 help into one IFN$\gamma$-secreting
+pool removes the Th1/Th2 axis entirely, so neither the prognostic Th2 skew nor a
+vaccine's documented effect on the Th1:Th2 ratio can be represented.
+
+\textbf{Suggested fix.} Split Th into at least Th1 (IFN$\gamma$, help) and Th2
+(pro-tumor), with a TGF$\beta$/cytokine-set-dependent commitment.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=orange!4,colframe=orange!50!black,title={\textbf{H2
+\finding{[A]} --- The same pool that supplies CD8 help is the Treg precursor, so
+TGF$\beta$ over-couples help and tolerance. Severity: medium.}}]
+\textbf{Code.} \code{V\_T.Th -> V\_T.Treg} at $k_{Th\to Treg}\,Th\,H_{\mathrm{TGFb}}$
+(plus the apCAF route), draining the very pool that produces IFN$\gamma$ help.
+
+\textbf{Problem.} A consequence of H1: peripheral iTreg induction from
+conventional CD4 is real, but with no Th1-committed subset shielded from
+conversion, rising TGF$\beta$ simultaneously strips helper output and manufactures
+suppressors from one undifferentiated pool. The help-vs-tolerance trade-off is
+thus driven entirely by a single TGF$\beta$ Hill on one species, over-coupling two
+processes that in vivo act on distinct (committed vs.\ plastic) CD4 subsets.
+
+\textbf{Suggested fix.} Restrict Th$\to$Treg conversion to an uncommitted/naive-like
+CD4 fraction once H1's subset split exists.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=gray!6,colframe=gray!55!black,title={\textbf{H3
+\finding{[A]} --- Th in-tumor carrying capacity scales with CD8 density --- a
+phenomenological coupling with no direct mechanism. Severity: low--medium.}}]
+\textbf{Code.} Th logistic cap $=\rho_{Th,\max}V_T\bigl(1+\alpha_{Th,cap}
+\tfrac{CD8}{CD8+CD8_{50}}\bigr)$. The in-code comment says CD8 was chosen over
+IFN$\gamma$ to avoid a circular Th$\to$IFN$\gamma\to$Th-cap loop.
+
+\textbf{Problem.} There is no biology by which CD8 abundance \emph{sets} the CD4
+carrying capacity; both respond to a shared inflamed/IL-2/IL-7/IL-15 niche. The
+CD8$\to$Th-cap link is a proxy for ``inflamed tumors sustain more T cells''
+implemented as a direct inter-lineage dependence, chosen to dodge a circularity
+--- defensible as a reduced form but not mechanistic, and it makes Th density
+artefactually track CD8 (e.g.\ post-vaccination CD8 surges inflate the Th cap).
+
+\textbf{Suggested fix.} Drive the shared cap from an explicit inflammation/IL
+niche variable rather than from CD8 count.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=gray!6,colframe=gray!55!black,title={\textbf{H4
+\finding{[A]} --- Th help quality is yoked to the CD8 pMHC-I Hill ($H_{P1}$); no
+distinct MHC-II presentation. Plus the antigen-clearance$\to$\code{Th\_exh}
+misnomer (cf.\ Part~I, C1). Severity: low--medium.}}]
+\textbf{Code.} Th priming rate $\propto H_{P1}$ --- the kinetic-proofreading
+\emph{MHC-I} pMHC--TCR Hill --- on \code{mcDC2} (an MHC-II presenter). And
+\code{V\_T.Th -> V\_T.Th\_exh} on antigen clearance ($k_{\mathrm{cell\_clear}}
+K_{C2}/(C^2+K_{C2})$).
+
+\textbf{Problem.} MHC-II antigen processing/presentation (invariant chain,
+HLA-DM, exogenous pathway) is biochemically distinct from MHC-I; reusing the CD8
+epitope's pMHC-I kinetics for CD4 help ties help avidity to the wrong pathway and
+gives the model no independent MHC-II antigen axis. Separately, the
+antigen-clearance funnel routes helpers to an \emph{exhausted} pool when antigen
+vanishes --- the same wrong-fate flagged for CD8 in Part~I (post-antigen cells
+contract / become memory, they do not exhaust)~\cite{kaechcui2012,wherrykurachi2015}.
+
+\textbf{Suggested fix.} Introduce a separate MHC-II epitope/Hill for CD4 help;
+route the Th post-clearance funnel to death/memory, not \code{Th\_exh}.
+\end{tcolorbox}
+
+%=====================================================================
+\section{Summary table}
+%=====================================================================
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}p{0.05\textwidth} p{0.40\textwidth} p{0.10\textwidth} p{0.085\textwidth} p{0.245\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Mechanism / issue} & \textbf{Type} & \textbf{Severity} &
+\textbf{Key refs} \\
+\midrule
+\endhead
+M1 & All M2/TAM via converted M1; no monocyte precursor / wrong ontogeny &
+A/B & High & \cite{zhu2017,franklin2014} \\
+M2 & Averaged-Hill polarization caps each driver at $1/3\,V_{\max}$ & A bad-form
+& Medium & \cite{murray2014} \\
+M3 & M2 suppression cytokine-only; no arginase/iNOS/IDO or direct TAM$\to$CD8 &
+B missing & Medium & \cite{denardo2019} \\
+M4 & IL-12 autocrine M1 loop; CCL2 ``MDSC'' source omits MDSC & A/C & Low &
+\cite{murray2014} \\
+F1 & Stromal cap $\propto C_{\mathrm{total}}$ (stroma slaved to tumor) & A
+bad-form & Med--High & \cite{ohlund2017,elyada2019} \\
+F2 & No latent-TGF$\beta$ activation; stiffness$\to$active-TGF$\beta$ loop absent
+& B missing & Medium & \cite{robertson2016,laklai2016} \\
+F3 & ECM is collagen-only; no hyaluronan / IFP delivery barrier & B missing &
+Medium & \cite{provenzano2012,jacobetz2013} \\
+F4 & Stiffness $\propto$ collagen amount; LOX cross-linking not in stiffness law
+& A bad-form & Low--Med & \cite{laklai2016} \\
+F5 & apCAF tolerogenic Treg node contested / data-thin (already down-weighted) &
+C unreal? & Medium & \cite{elyada2019,huang2022} \\
+T1 & Gompertz clamped $\geq0$; capacity loss can't drive regression & A bad-form
+& Medium & \cite{benzekry2014} \\
+T2 & Constant $k_d C$ death; no crowding/hypoxia scaling (verify hypoxia mod) &
+B missing & Medium & \cite{benzekry2014} \\
+T3 & No immunoediting/MHC-I escape; resistant clone disabled & B missing & Medium
+& \cite{schreiber2011} \\
+K1 & $C_{\max}$: stroma enters $\pm$ via correlated myCAF terms (ID hazard) & A
+bad-form & Med--High & \cite{rhim2014,ozdemir2014} \\
+K2 & Latent positive feedback in $C_{\max}$ ($C_{\mathrm{tot}}\to$stroma$\to C_{\max}$)
+& A bad-form & Low--Med & \cite{rhim2014} \\
+K3 & Dynamic $C_{\max}$ but clamped growth $\Rightarrow$ no capacity-driven
+regression & A bad-form & Medium & \cite{benzekry2014} \\
+R1 & Treg generation IL-2-independent; natural Treg fully constitutive & A
+bad-form & Medium & \cite{chinen2016,togashi2019} \\
+R2 & aTreg$\to$Treg homeostatic, not clonal (asymmetric vs Teff/Th) & A bad-form
+& Medium & \cite{togashi2019} \\
+R3 & Treg ingress skips CXCL12 \emph{and} vascular-access gates & A bad-form &
+Medium & \cite{feig2013,togashi2019} \\
+R4 & No CTLA-4 trans-endocytosis of DC costim (tremelimumab PK loaded) & B
+missing & Medium & \cite{qureshi2011,wing2008} \\
+H1 & Single Th pool; no Th1/Th2/Th17 (PDAC prognostic axis) & B missing & Medium
+& \cite{demonte2011} \\
+H2 & Help pool $=$ Treg precursor; TGF$\beta$ over-couples help/tolerance & A
+bad-form & Medium & \cite{demonte2011} \\
+H3 & Th cap scales with CD8 density (no direct mechanism) & A bad-form & Low--Med
+& \cite{demonte2011} \\
+H4 & CD4 help uses CD8 MHC-I Hill; Th clearance$\to$exhaustion misnomer & A
+bad-form & Low--Med & \cite{kaechcui2012,wherrykurachi2015} \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Cross-cutting themes (both parts).}
+(i)~\textbf{Wrong-mediator IL-12 loops} recur (DC maturation in Part~I/D1;
+M2$\to$M1 here/M4). (ii)~\textbf{Antigen-clearance$\to$exhaustion} mis-fate is
+shared by CD8 (Part~I/C1), Th (H4), and is the same pattern. (iii)~\textbf{The
+CD4 compartment is the thinnest}: one undifferentiated Th pool doubles as helper
+source and Treg precursor (H1/H2), Treg generation ignores its defining IL-2
+dependence (R1) and CTLA-4 priming-suppression (R4) --- so the help/tolerance
+balance that GVAX$\pm$checkpoint is meant to move is the least mechanistically
+resolved part of the model. (iv)~\textbf{Stroma is powerful but tumor-slaved}:
+the CAF/ECM machinery is unusually detailed, yet its capacity is
+cancer-mass-led (F1), its TGF$\beta$ mechano-loop is open (F2), and the HA/IFP
+delivery axis --- the one PDAC stroma-targeting drugs engage --- is absent (F3).
+These are the highest-value structural targets after the Part~I priming gaps.
+(v)~\textbf{The carrying capacity concentrates these tensions}: it is the most
+carefully built sub-model (dynamic Hahnfeldt vasculature, explicit double-edged
+stroma encoding the genuine PDAC stroma paradox~\cite{rhim2014,ozdemir2014}), yet
+it pays for that richness twice --- in identifiability (offsetting correlated
+stroma terms, K1; a phenomenological floor) and in a growth-law/capacity mismatch
+that strands its downside dynamics (K3). Reconciling the Gompertz clamp with the
+dynamic $C_{\max}$ (K3/T1) is cheap and high-payoff for any capacity-targeting
+therapy.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
