@@ -317,18 +317,54 @@ only outright error.
 
 ## Prioritized action list
 
+> **Status (2026-06-03, `feature/audit-cleanup`):** the zero-behavior-change
+> subset of item 1 has landed — see *Cleanup-branch resolutions* below. The
+> behaviour-changing items (V7 MDSC, `H_vasc`, IL-10/ArgI signs) and the
+> value corrections (V10/V11) are deferred to their own traced branches.
+
 **1 — Fix now (verified, low-risk, mostly mechanical):**
 - `hypoxia_module` dead (V1): assemble it or delete it — PD-L1/VEGF/M2 hypoxia
-  mechanisms you may assume exist currently **don't**.
+  mechanisms you may assume exist currently **don't**. **[DONE — deleted.**
+  Also discovered `metabolism_module` is a dead *pair* with it (Warburg/glucose/
+  lactate; never assembled, and its `params.*` are defined nowhere — would crash
+  if wired in) and deleted it too.]
 - MDSC string-rewrite no-op (V7): replace substring insertion with a named
   intermediate (`R_CD8_kill_C1`) referenced by reaction, Rule 5, and antigen source.
+  *[deferred — behaviour change, own branch + trace]*
 - `H_vasc` symmetry (consensus): apply the shared vascular gate to every
   blood→tumor extravasation term; keep chemokine gates subset-specific.
+  *[deferred — behaviour change]*
 - IL-10 / ArgI sign fixes (consensus): change `…*H_IL10_Treg` and `…*H_ArgI_Treg`
   from required multiplicative gates to additive `(a + b·H)` amplifiers.
+  *[deferred — behaviour change]*
 - Note/value corrections: `f_col_basal` (V10), `K_apCAF_Treg` (V11), CCL2
   annotation, dead params (V-tier) — plus `H_IL10_M2`, legacy `f_cDC1`/`APC0_T`/
   `APC0_LN`, and the `q_Treg_*`-named Th transport params (2nd re-adjudication).
+  **[CCL2 annotation + dead params DONE; V10/V11 deferred — value changes.]**
+
+### Cleanup-branch resolutions (`feature/audit-cleanup`)
+
+Zero-behavior-change tier. Diagnosis-state evolve is **byte-identical** pre/post
+(md5 unchanged); baseline + clinical MATLAB↔C++ parity pass; the 3 residual
+parity failures (365d default-IC `t=0.17` interpolation noise; GVAX-depot
+`V_ID.GVAX_cells` at t=6.97) are **pre-existing on `main`**, in species the
+cleanup never touches.
+
+- **Deleted dead modules:** `hypoxia_module.m` (V1) **and** `metabolism_module.m`
+  (a dead pair — neither assembled; the metabolism module's `params.*` are
+  defined nowhere). No assembled module consumes their outputs (`HIF`,
+  `VEGF_norm_50`, `H_lac_M2`, lactate, glucose).
+- **Removed 6 verified-dead params/rules** (none SBI-varied, none observed, none
+  consumed by any rate): `K_T_C`, `k_Th_act`, `k_CD8_act`, `k_C_CD8`, `N_aT0`,
+  `H_IL10_M2` (M1→M2 IL-10 drive is inlined in the polarization rate). Also the
+  dead `H_APC = 'H_mAPC'` local in `Teff_module`, and `H_mAPC` itself (rule +
+  the `simbio_init.m` param declaration) — back-compat not needed.
+- **CCL2 annotation** corrected (rate is `k_CCL2_sec*C_total`, cancer-only; the
+  "MDSC + cancer" comment was wrong).
+- **Doc claims rejected by verification:** `f_cDC1` is **live** in
+  `set_healthy_populations.m` (kept); `APC0_T`/`APC0_LN` already gone (no-op);
+  `q_Treg_*` Th-transport reuse is a design question (Th shares Treg trafficking
+  rates), not dead code — deferred, not removed.
 
 **2 — MATLAB dim-check (your `simbio_dim_check_first` rule):**
 - GM-CSF units (V3): run `evolve_to_diagnosis` / SimBiology dimensional analysis

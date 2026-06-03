@@ -1250,10 +1250,6 @@ params.ArgI_50_Treg.Units = 'nanomolarity';
 params.ArgI_50_Treg.Notes = '(estimated based on Juan J. Miret 2019, PMID: 30728077)';
 
 %% T Helper Cell Module parameters
-% T helper cell activation rate
-params.k_Th_act.Value = 10;
-params.k_Th_act.Units = '1/day';
-params.k_Th_act.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Th differentiation rate to Treg
 params.k_Th_to_Treg.Value = 0.022;
 params.k_Th_to_Treg.Units = '1/day';
@@ -1618,10 +1614,6 @@ params.IL10_50_phago.Notes = '(Bian 2016, PMID: 27578867)';
 params.K_M1_phago.Value = 2;
 params.K_M1_phago.Units = 'dimensionless';
 params.K_M1_phago.Notes = '(estimated)'; % Gardner 2020, PMID: 33209523
-% Dependence of Teff killing rate on Teff/C ratio
-params.K_T_C.Value = 1.2;
-params.K_T_C.Units = 'dimensionless';
-params.K_T_C.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
 % Treg:Teff ratio for 50% inhibition of T cell killing (PRIMARY parameter)
 % Directly measurable from suppression assays: "X% inhibition at Y:1 Treg:Teff"
 % Literature: Blood 2009 showed ~39% inhibition at 1:4 ratio (0.25) -> R50 ~ 0.3-0.4

@@ -731,10 +731,6 @@
     "units": "dimensionless",
     "description": "Hill function of cDC2 for Treg activation (shared nCD4 pool, self-antigen)"
   },
-  "H_mAPC": {
-    "units": "dimensionless",
-    "description": "Hill function of cDC1 for CD8 T cell activation"
-  },
   "H_PD1_C1": {
     "units": "dimensionless",
     "description": "Hill function of PDL1 on chemotherapy-sensitive tumor cells for T cell exhaustion"
@@ -927,10 +923,6 @@
     "units": "1/day",
     "description": "Rate of naive T cell transport out of the LN "
   },
-  "k_CD8_act": {
-    "units": "1/day",
-    "description": "CD8 activation rate"
-  },
   "k_CD8_pro": {
     "units": "1/day",
     "description": "CD8 proliferation rate"
@@ -995,10 +987,6 @@
     "units": "1/day",
     "description": "Rate of T cell exhaustion by cancer cells "
   },
-  "k_C_CD8": {
-    "units": "1/day",
-    "description": "Rate of cancer cell death by T cells "
-  },
   "k_stiff_CD8_exh": {
     "units": "1/day",
     "description": "Rate of stiffness-mediated T cell exhaustion"
@@ -1038,10 +1026,6 @@
   "H_P1": {
     "units": "dimensionless",
     "description": "Hill function of tumor antigen P1"
-  },
-  "K_T_C": {
-    "units": "dimensionless",
-    "description": "Dependence of Teff killing rate on Teff/C ratio "
   },
   "R50_Treg": {
     "units": "dimensionless",
@@ -1715,10 +1699,6 @@
     "units": "dimensionless",
     "description": "Number of Activated CD8+ T Cell Generations (see Rules)"
   },
-  "N_aT0": {
-    "units": "dimensionless",
-    "description": "Number of Activated Treg Generations"
-  },
   "N_aTh": {
     "units": "dimensionless",
     "description": "Number of Activated T Helper Cell Generations (see Rules)"
@@ -1938,10 +1918,6 @@
   "M_total": {
     "units": "cell",
     "description": "Total number of macrophages "
-  },
-  "H_IL10_M2": {
-    "units": "dimensionless",
-    "description": "Hill: IL-10 driving M1->M2 macrophage polarization"
   },
   "H_IL10_APC": {
     "units": "dimensionless",

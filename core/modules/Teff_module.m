@@ -31,9 +31,6 @@ CD8_P = addspecies(model.Compartment(2),'CD8',0,'InitialAmountUnits','cell', 'No
 CD8_T = addspecies(model.Compartment(3),'CD8',0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the tumor compartment']);
 CD8_LN = addspecies(model.Compartment(4),'CD8',0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the lymph node compartment']);
 
-% Add Hill Functions for APC/mAPC
-H_APC = 'H_mAPC';
-
 % Add Parameters (final names — no rename pattern)
 div_CD8 = addparameter(model,'div_CD8',params.nCD8_div.Value,'ValueUnits',params.nCD8_div.Units, 'Notes', 'T Cell Diversity ');
 div_CD8.UserData.Source = params.nCD8_div.Notes;
@@ -50,9 +47,6 @@ p.UserData.Source = params.q_CD8_LN_out.Notes;
 p = addparameter(model,'q_nCD8_LN_out',params.q_nCD8_LN_out.Value,'ValueUnits',params.q_nCD8_LN_out.Units, 'Notes', 'Rate of naive T cell transport out of the LN ');
 p.UserData.Source = params.q_nCD8_LN_out.Notes;
     p.UserData.derivedFrom = params.q_nCD8_LN_out.derivedFrom;
-p = addparameter(model,'k_CD8_act',params.k_nCD8_act.Value,'ValueUnits',params.k_nCD8_act.Units, 'Notes', [species_name ' activation rate']);
-p.UserData.Source = params.k_nCD8_act.Notes;
-    p.UserData.derivedFrom = params.k_nCD8_act.derivedFrom;
 p = addparameter(model,'k_CD8_pro',params.k_CD8_pro.Value,'ValueUnits',params.k_CD8_pro.Units, 'Notes', [species_name ' proliferation rate']);
 p.UserData.Source = params.k_CD8_pro.Notes;
     p.UserData.derivedFrom = params.k_CD8_pro.derivedFrom;
@@ -104,9 +98,6 @@ p.UserData.Source = params.k_nT_death.Notes;
 k_C_CD8_exh = addparameter(model,'k_C_CD8_exh',params.k_Tcell.Value,'ValueUnits',params.k_Tcell.Units, 'Notes', 'Rate of T cell exhaustion by cancer cells ');
 k_C_CD8_exh.UserData.Source = params.k_Tcell.Notes;
     k_C_CD8_exh.UserData.derivedFrom = params.k_Tcell.derivedFrom;
-k_C_CD8 = addparameter(model,'k_C_CD8',params.k_C_Tcell.Value,'ValueUnits',params.k_C_Tcell.Units, 'Notes', 'Rate of cancer cell death by T cells ');
-k_C_CD8.UserData.Source = params.k_C_Tcell.Notes;
-    k_C_CD8.UserData.derivedFrom = params.k_C_Tcell.derivedFrom;
 
 p = addparameter(model,'k_stiff_CD8_exh',params.k_stiff_CD8_exh.Value,'ValueUnits',params.k_stiff_CD8_exh.Units, 'Notes', 'Rate of stiffness-mediated T cell exhaustion');
 p.UserData.Source = params.k_stiff_CD8_exh.Notes;
@@ -299,10 +290,6 @@ set(Tcell_rule,'Rule',[rule '+V_T.' species_name]);
 Tcell_rule = model_rules(4);
 rule = get(Tcell_rule,'Rule');
 set(Tcell_rule,'Rule',[rule '+V_LN.' species_name]);
-
-K_T_C = addparameter(model,'K_T_C',params.K_T_C.Value,'ValueUnits',params.K_T_C.Units, 'Notes', 'Dependence of Teff killing rate on Teff/C ratio ');
-K_T_C.UserData.Source = params.K_T_C.Notes;
-    K_T_C.UserData.derivedFrom = params.K_T_C.derivedFrom;
 
 % R50_Treg: Treg:Teff ratio for 50% inhibition of killing (PRIMARY calibration parameter)
 R50_Treg = addparameter(model,'R50_Treg',params.R50_Treg.Value,'ValueUnits',params.R50_Treg.Units, 'Notes', 'Treg:Teff ratio for 50% inhibition of T cell killing');

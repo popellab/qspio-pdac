@@ -1338,12 +1338,6 @@
       "description": "Hill function of cDC2 for Treg activation (shared nCD4 pool, self-antigen)"
     },
     {
-      "name": "H_mAPC",
-      "value": 1,
-      "units": "dimensionless",
-      "description": "Hill function of cDC1 for CD8 T cell activation"
-    },
-    {
       "name": "H_PD1_C1",
       "value": 0.9,
       "units": "dimensionless",
@@ -1632,12 +1626,6 @@
       "description": "Rate of naive T cell transport out of the LN "
     },
     {
-      "name": "k_CD8_act",
-      "value": 23,
-      "units": "1/day",
-      "description": "CD8 activation rate"
-    },
-    {
       "name": "k_CD8_pro",
       "value": 1,
       "units": "1/day",
@@ -1734,12 +1722,6 @@
       "description": "Rate of T cell exhaustion by cancer cells "
     },
     {
-      "name": "k_C_CD8",
-      "value": 2.2,
-      "units": "1/day",
-      "description": "Rate of cancer cell death by T cells "
-    },
-    {
       "name": "k_stiff_CD8_exh",
       "value": 0.02,
       "units": "1/day",
@@ -1798,12 +1780,6 @@
       "value": 1,
       "units": "dimensionless",
       "description": "Hill function of tumor antigen P1"
-    },
-    {
-      "name": "K_T_C",
-      "value": 1.2,
-      "units": "dimensionless",
-      "description": "Dependence of Teff killing rate on Teff/C ratio "
     },
     {
       "name": "R50_Treg",
@@ -2814,12 +2790,6 @@
       "description": "Number of Activated CD8+ T Cell Generations (see Rules)"
     },
     {
-      "name": "N_aT0",
-      "value": 1,
-      "units": "dimensionless",
-      "description": "Number of Activated Treg Generations"
-    },
-    {
       "name": "N_aTh",
       "value": 1,
       "units": "dimensionless",
@@ -3148,12 +3118,6 @@
       "value": 0,
       "units": "cell",
       "description": "Total number of macrophages "
-    },
-    {
-      "name": "H_IL10_M2",
-      "value": 1,
-      "units": "dimensionless",
-      "description": "Hill: IL-10 driving M1->M2 macrophage polarization"
     },
     {
       "name": "H_IL10_APC",
