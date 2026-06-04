@@ -2119,6 +2119,10 @@
     "units": "dimensionless",
     "description": "phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014)."
   },
+  "phi_col_max": {
+    "units": "dimensionless",
+    "description": "Physical packing ceiling for collagen volume fraction (logistic secretion saturation). ~0.5 = peak fibrillar collagen packing in dense PDAC stroma (placeholder pending primary-source anchor)."
+  },
   "K_stiff_niche": {
     "units": "cell",
     "description": "Max CAF population sustained by stiff ECM alone (mechanotransduction niche via YAP/TAZ). Allows fibrotic scar persistence post-therapy."

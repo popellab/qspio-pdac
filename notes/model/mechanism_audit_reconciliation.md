@@ -75,15 +75,15 @@ All confirmed by direct inspection during reconciliation.
 | # | Finding | Caught by | Sev | Verification |
 |---|---|---|---|---|
 | V1 | **`hypoxia_module` never assembled** (HIF→PD-L1/VEGF/M2 mechanisms are dead) | m1,m2,x1,x2 | Med | grep: `hypoxia_module()` invoked nowhere; cC wrongly said wired |
-| V2 | **collagen secretion 10× over note & lit** — `k_col_myCAF_sec=5e-8 mg/cell/day` = 50 pg/cell/day vs note "~5 pg/cell/day, lit 1.7–9.3" | **x2 only** | High | `parameters_PDAC.m:2115-2117` confirmed; drives φ_collagen→stiffness/pore/stromal_fraction/C_max |
-| V3 | **GM-CSF concentration-rate added as amount** (`k_GMCSF_prod` units `nanomolarity/cell/day`, reaction omits `*V_ID`) → ~10⁴× | m1,m2,x2 (**x1 missed**) | High | `gvax_module.m:207` + `parameters_PDAC.m:2600`; needs MATLAB dimensional-analysis confirm |
+| ~~V2~~ | ~~**collagen secretion 10× over note & lit**~~ → **REFUTED (2026-06-03 submodel-overlay trace)**: maximal-vs-basal confusion. `k_col_myCAF_sec` is the **TGFβ-saturated MAXIMAL** rate; the "1.7–9.3 pg/cell/day" lit is **basal** secretion = `k_col_myCAF_sec·f_col_basal`. Submodel target `k_col_myCAF_sec_illsley2000` jointly anchors `k·f_col_basal ≈ 10 pg/cell/day` basal, satisfied at the posterior (k≈4e-8, f_col_basal≈0.25). Editing the CSV is a **no-op anyway** — the param is submodel-shadowed. (Residual: collagen-content fold-change ≈24 at the SBI baseline vs target ~10 — a degradation/abundance/target *tension*, NOT a secretion-value bug; both secretion and degradation are data-anchored.) | x2 (string-read, didn't account for max-vs-basal or submodel anchor) | ~~High~~ → none | `submodel_priors.yaml` k_col_myCAF_sec mu=-17.03 → 4e-8; Illsley basal ≈9.3 pg/cell/day matches k·f product |
+| ~~V3~~ | ~~**GM-CSF concentration-rate added as amount**~~ → **REFUTED (2026-06-03 dim-check)**: unit-consistent in both MATLAB *and* C++. GMCSF is an **amount** species (`nanomole`); SimBiology's UnitConversion multiplies the concentration-rate constant by `V_ID`, and codegen replicates this exactly (`ODE_system.cpp:3274` emits `* PARAM(P_V_ID)`). Downstream Hill divides back (`:2552`, `V_ID.GMCSF/V_ID`). Magnitude sane: `[GMCSF]≈k_prod·GVAX/k_deg ≈ 1 nM` at 5e8-cell dose, ~340× EC50 → Hill ON then tapers. **No 10⁴×, no fix.** | m1,m2,x2 flagged from reaction string; **x1 correctly skipped** | ~~High~~ → none | The flagging passes read `k_GMCSF_prod * V_ID.GVAX_cells` without accounting for SimBiology volume conversion. Codegen proves both sides apply `·V_ID` |
 | V4 | **`H_DAMP` saturated at diagnosis** — `DAMP_50=1e4 cell/day` vs basal death ~1e7/day → H_DAMP≈1 (DC maturation constitutively on) | m1,x1,x2 (m2 missed) | High | `parameters_PDAC.m:640`; APC_module maturation rule |
 | V5 | **`K_C2_recruit` is `cell²`** (2.02e7) → half-max ≈ √ = ~4.5k cells, not 2.02e7; all `C²/(C²+K)` gates flip at microscopic tumor | m1,x2 | Med | `parameters_PDAC.m:1301-1302` confirmed; m1's "High/note says count" overstated — note is just a citation; x2's Medium is right |
 | V6 | **0.01-cell eradication floor** — `addevent('V_T.C<0.5*cell','V_T.C=0.01*cell')` resets near-cure, enabling deterministic regrowth | **x2 only** | Med-High | `cancer_module.m:110` confirmed; regrowth is *enabled by* V13's ungated `C_cap0` headroom — x2's fix is to not combine the 0.01 floor with an ungated `C_cap0`, so V6 and V13 must be fixed together |
 | V7 | **MDSC string-rewrite no-op** — searches `*(1-H_PD1_C1)` (inside the `k_C_Tcell_eff` rule, not the reaction rate) / checks `reaction` not `ReactionRate` → R_Tcell & antigen source not updated | m1,m2 | High | `MDSC_module.m`; `antigen_rate.m` lacks the substring |
 | V8 | **TGFβ baseline = negative-capable source, no explicit degradation** | cC(minor),m1,m2,x1,x2 | High | `cytokine_tcell_module.m:195`; no `V_T.TGFb -> null` reaction |
 | V9 | **V_T packing comment ≠ code** — documented `(1-φ_collagen)` cell factor not installed (hits stromal_fraction 0.94 vs 0.67) | cB,cC,m1,m2,x1,x2 (**cA missed**) | Med-High | `fibroblast_module_enhanced.m:788-812` confirmed |
-| V10 | **`f_col_basal=0.15` vs note "Range 0.4–0.65"** | **x2 only** | Low | `parameters_PDAC.m:2120-2122` confirmed |
+| ~~V10~~ | ~~**`f_col_basal=0.15` vs note "Range 0.4–0.65"**~~ → **data-anchored / shadowed no-op (2026-06-03)**: `f_col_basal` is jointly constrained by the Illsley 2000 submodel target (`f_col_basal_tgfb_fold` + `k_col_myCAF_sec_illsley2000`); composite posterior median **0.251**, so the CSV/.m default is shadowed (editing it does nothing in SBI). The note's "0.4–0.65" range is a stale/other-source claim; the data anchor says 0.25. Left the default at 0.15 (cosmetic). | x2 | ~~Low~~ → none | `submodel_priors.yaml` f_col_basal mu=-1.382 → 0.251 |
 | V11 | **`K_apCAF_Treg=1e8` vs note "raised to 1e7"** | m1,x2 | Low | `parameters_PDAC.m:2787-2789` confirmed |
 | V12 | **clonal-burst double-count** — `n_T_expansion_burst`(=800, "2¹⁰") × `2^N_aT` (N_aT∈[2,16]) both encode the burst; compensated by `k_T_activation_per_APC=1e-6` | **cB-F1 only** | High | `Teff_module.m:196,203` + `parameters_PDAC.m:270` confirmed; **GPT missed in all 4 runs** |
 | V13 | **`C_cap0=1.7e9` carrying-capacity floor unanchored** — large C-independent `C_max` floor dominates early growth (vasculature/stroma no longer constrain it) and, being ungated, keeps `C_max` large after eradication → drives V6 regrowth | m2(A-CMAX-02), x2(TUM-01/TUM-03) | Med (by-design handle, needs PPC) | `parameters_PDAC.m` `C_cap0=1.7e9` + `fibroblast_module_enhanced.m` `C_max` rule confirmed; **NB: deliberate `tumor_fold` handle**, not a bug — but biologically unanchored: anchor to pancreatic microanatomic volume or calibrate as nuisance with PPC, and gate by tumor presence (`C_cap0*H_tumor_present`) per x2 |
@@ -322,6 +322,37 @@ only outright error.
 > behaviour-changing items (V7 MDSC, `H_vasc`, IL-10/ArgI signs) and the
 > value corrections (V10/V11) are deferred to their own traced branches.
 
+> **⚠ How to adjudicate a "value too high/low vs note/lit" item (V2/V10/V11/…)
+> — a 3-gate checklist, in order. Most of these are false positives.**
+> 1. **Is the param submodel-anchored?** Grep `notes/calibration/submodel_priors.yaml`
+>    (and `calibration_targets/submodel_targets/`). If it has an entry, the CSV/.m
+>    default is **shadowed** — SBI uses the submodel posterior, so editing the CSV
+>    is a *no-op*. The real question becomes "is the submodel target right?" (data
+>    question), not "fix the value." Use `exp(mu)` to read the posterior median
+>    (`marginal.median` underflows to 0 for tiny lognormals).
+> 2. **Did the audit compare the right quantity?** A "10× over lit" flag is often
+>    a unit/definition mismatch: maximal vs basal rate, dimer vs monomer, total vs
+>    secreted, per-cell vs per-mass. Reconcile the param's *definition* against what
+>    the cited measurement actually reports before believing the ratio.
+> 3. **Only if it passes 1–2 (genuinely unanchored + right quantity):** re-center
+>    the prior median on the parameter's own *literature value* (both
+>    `parameters_PDAC.m` and `pdac_priors.csv`), then *check reachability* — does
+>    σ keep the target observable's range reachable in the tail? If yes, any
+>    residual observable gap is a finding for SBI to arbitrate. **NEVER pick the
+>    value that makes a calibration observable land on target — that is prior
+>    tweaking** (the tell: your justification cites the target's median/CI rather
+>    than the parameter's measured value).
+>
+> **Worked example — V2 collagen secretion (every gate fired):** gate 1 — both
+> `k_col_myCAF_sec` and `f_col_basal` are anchored to Illsley 2000
+> (`submodel_priors.yaml`), so the CSV edit was a no-op; gate 2 — `k_col_myCAF_sec`
+> is the TGFβ-*maximal* rate while the "1.7–9.3 pg/cell/day" lit is *basal*
+> (`k·f_col_basal`), and the posterior (k≈4e-8 · f_col_basal≈0.25 = 10 pg/cell/day
+> basal) matches Illsley. The audit's 10× evaporated at gates 1–2; no value change
+> was warranted. The hazard that surfaced it: tracing at CSV defaults instead of
+> the **submodel overlay** (see `iterative_model_debugging.md` §"trace baseline ≠
+> SBI sampling baseline"). See memory `feedback_literature_anchor_not_observable_fit`.
+
 **1 — Fix now (verified, low-risk, mostly mechanical):**
 - `hypoxia_module` dead (V1): assemble it or delete it — PD-L1/VEGF/M2 hypoxia
   mechanisms you may assume exist currently **don't**. **[DONE — deleted.**
@@ -366,27 +397,71 @@ cleanup never touches.
   `q_Treg_*` Th-transport reuse is a design question (Th shares Treg trafficking
   rates), not dead code — deferred, not removed.
 
-**2 — MATLAB dim-check (your `simbio_dim_check_first` rule):**
-- GM-CSF units (V3): run `evolve_to_diagnosis` / SimBiology dimensional analysis
-  before believing the ~10⁴×; the negative-capable source reactions (mid-tier)
-  belong in the same pass. **Widen the sweep to every cytokine source/deg
-  reaction** (CCL5 and the soluble-cytokine sources flagged by m2-A-CYT-02 /
-  A-CCL5-01) — the GM-CSF amount-vs-concentration hazard is a recurring pattern,
-  not an isolated bug.
+**2 — MATLAB dim-check (your `simbio_dim_check_first` rule): [DONE — 2026-06-03]**
+- **GM-CSF units (V3): REFUTED.** Resolved by reading the *generated* code rather
+  than re-running MATLAB (codegen is exported from SimBiology's dimensional
+  analysis, so it is the faithful record of what UnitConversion did). The
+  GMCSF production flux is `ReactionFlux290 = k_GMCSF_prod * V_ID.GVAX_cells *
+  V_ID` (`ODE_system.cpp:3274`) — the `* V_ID` that the audit thought was
+  "omitted" is inserted by SimBiology (because GMCSF is an **amount** species
+  fed a **concentration-rate** constant) and replicated by codegen. Downstream
+  Hill divides back (`:2552`). No 10⁴×; magnitude ≈ 1 nM at dose (~340× EC50).
+- **Cytokine sweep: all consistent.** Codegen integrates *every* species as an
+  internal **amount** (e.g. `V_T.IL10` internal unit `nanomolarity·mL`,
+  `:2196`). So the concentration-species cytokines (IL10/IL12/TGFb/CCL5/CCL2/
+  IFNg/IL6/IL1) need **no** volume factor in their secretion flux
+  (`k_sec·cells` is already amount/day) and the amount-species GMCSF needs the
+  `·V_ID` it gets. Both conventions reach amount/time consistently. No
+  amount-vs-concentration bug anywhere in the cytokine sources. The
+  negative-capable TGFβ source (V8) is a *missing-degradation* issue, not a
+  unit issue — kept in tier 3.
+- **`k_IFNg_Tsec` (the #223 "10⁵× low" concern) is NOT in this tier.** It is a
+  *parameter-value* question, not a unit bug: `2e-13 nmol/cell/day ≈ 120 IFN-γ
+  molecules/cell/day`, which looks low vs single-cell secretion (~10³–10⁵
+  molecules over hours), but the flux is unit-consistent. So #223 is **no
+  longer gated by V3** — it needs a value re-anchor (and the `IFNg_50` vs
+  `k_IFNg_response` reconciliation), tracked under tier 4, decoupled from the
+  dim-check.
+
+> **General principle (resolves the whole "unit bug" class).** SimBiology does
+> *all* unit conversion at build time; an ill-formed reaction is *rejected*, not
+> silently mis-scaled. So if the MATLAB model builds and `evolve_to_diagnosis`
+> runs (it does), the exported SBML is unit-correct **by construction**, and the
+> C++ codegen — generated *from* that SBML — inherits the same conversions
+> (the `·V_ID` on GMCSF is the visible fingerprint). **`make parity` holding is
+> the end-to-end proof.** Therefore every audit finding of the form "reaction
+> rate has the wrong units / omits a volume factor" (V3, m2-A-CYT-02,
+> A-CCL5-01) is a false positive produced by reading a reaction string in
+> isolation. Real bugs in this neighborhood are *value* errors (wrong magnitude
+> for a correctly-dimensioned constant, e.g. `k_IFNg_Tsec`) or *structural*
+> errors (a missing reaction, e.g. V8's absent TGFβ degradation) — neither of
+> which a unit re-derivation would surface.
 
 **3 — Trace before touching (interacting, hit live calibration targets):**
 - collagen 10× (V2) + V_T packing (V9) + `f_col_basal` (V10) + collagen-secretion
   `(1−φ)²` symmetry (m2-A-FIB-02) — all converge on `stromal_fraction` /
-  φ_collagen; trace together. The `(1−φ)²` cap re-opens secretion for φ>1, which
-  V2's 10× over-secretion can actually reach, so the two interact.
-  - **Branch `feature/collagen-logistic` (issue #224) already implements the
-    m2-A-FIB-02 fix**: logistic `(1 − φ/phi_col_max)` damper replacing the
-    quadratic, which shuts secretion off cleanly at the packing ceiling instead
-    of re-opening for φ>1. It does NOT touch V2 (the 10× rate is independent of
-    saturation shape). Recommendation: fold the branch into this cluster fix
-    rather than merging standalone — its `phi_col_max` anchor, parity run, and
-    the decisive post-therapy scar trace are still pending, and merging now means
-    re-touching the secretion law (and re-running parity + SBI) when V2/V9 land.
+  φ_collagen. **WORKED 2026-06-03 on `feature/collagen-cluster`; outcome below.**
+  - **V2 REFUTED, V10 shadowed/data-anchored** (see verified-bug table) — both
+    `k_col_myCAF_sec`/`f_col_basal` are Illsley-2000-anchored; the "10×" was
+    maximal-vs-basal. Edits reverted; no value change shipped.
+  - **m2-A-FIB-02 logistic damper KEPT** (the only surviving change on the
+    branch): `(1−φ)²` → `(1 − φ/phi_col_max)`, `phi_col_max=0.5` placeholder.
+    Inert at the diagnosis attractor (φ≈0.13 ≪ 0.5; the two forms agree to ~2%),
+    so it's a *post-therapy / high-myCAF scar* bound — prevents the quadratic
+    form's drift toward φ→1 under sustained myCAF expansion. `phi_col_max` queued
+    for submodel extraction in `notes/reconciliation_targets.csv`. Its decisive
+    longterm-scenario scar trace is still the open validation. (This supersedes
+    the stale `feature/collagen-logistic` #224 branch, which was pre-cleanup and
+    re-carried deleted dead modules.)
+  - **V9 DEFERRED** — `stromal_fraction` is within CI [0.424–0.863] at the SBI
+    baseline (0.75); the documented `(1−φ)` packing factor isn't needed to rescue
+    it and carries an observable-numerator-consistency wrinkle. Revisit only if a
+    joint-reachability pass shows stromal_fraction binding.
+  - **Real residual (for SBI, not a value fix):** collagen-content fold-change
+    ≈24 at the SBI baseline vs target ~10. Secretion *and* degradation
+    (`k_col_deg`, `k_MMP_M2`) are both data-anchored, so this is a content-target
+    *tension* (matches the tension-note `stromal × collagen1` conflict), possibly
+    structurally unreachable — quantify in the joint-reachability pass.
 - clonal-burst double-count (V12) — likely entangled with the GVAX→CD8 fold-change
   soft spot.
 - `H_DAMP` saturation (V4), `K_C2_recruit` switch-point (V5).

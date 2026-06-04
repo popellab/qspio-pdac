@@ -2104,12 +2104,12 @@ params.MW_ECM.Notes = "Effective MW for ECM (primarily collagen type I). Used fo
 params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
 
 % Collagen secretion rate by myCAFs (qPSC secretion removed as negligible <1%)
-params.k_col_myCAF_sec.Value = 5e-8;
+params.k_col_myCAF_sec.Value = 5e-8;  % TGFb-saturated MAXIMAL rate. NOT 10x over lit (audit V2 false positive): the "1.7-9.3 pg/cell/day" literature is BASAL secretion = k_col_myCAF_sec*f_col_basal; submodel target k_col_myCAF_sec_illsley2000 jointly anchors k*f_col_basal ~10 pg/cell/day basal, satisfied at k~4e-8, f_col_basal~0.25. See mechanism_audit_reconciliation.md.
 params.k_col_myCAF_sec.Units = 'milligram/(cell*day)';
 params.k_col_myCAF_sec.Notes = "Collagen secretion by myCAFs (~5 pg/cell/day). Literature range 1.7-9.3 pg/cell/day.";
 params.k_col_myCAF_sec.derivedFrom = {};
 % Basal fraction of collagen secretion (TGFb-independent)
-params.f_col_basal.Value = 0.15;
+params.f_col_basal.Value = 0.15;  % submodel-anchored (k_col_myCAF_sec_illsley2000 + f_col_basal_tgfb_fold) posterior ~0.25; CSV/.m default is shadowed by the submodel composite, so left at the original value (audit V10 is a shadowed/data-anchored no-op).
 params.f_col_basal.Units = 'dimensionless';
 params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Range 0.4-0.65.";
 params.f_col_basal.derivedFrom = {};
@@ -2189,6 +2189,21 @@ params.collagen_base.derivedFrom = {};
 params.phi_collagen.Value = 0.12;
 params.phi_collagen.Units = 'dimensionless';
 params.phi_collagen.Notes = 'Collagen volume fraction (computed: V_T.collagen / (V_T * rho_collagen)). Primary input for all ECM-dependent Hill functions.';
+
+% phi_col_max: physical packing ceiling for fibrillar collagen volume fraction.
+% Logistic (Verhulst) saturation on myCAF collagen secretion: secretion shuts
+% off as phi_collagen -> phi_col_max, structurally bounding phi below the
+% packing limit regardless of how large the myCAF source grows (audit m2-A-FIB-02).
+% Replaces the (1 - phi_collagen)^2 quadratic damper, whose only hard ceiling was
+% phi=1 -- under sustained myCAF expansion (post-therapy fibrotic scar) the
+% quadratic attractor drifts toward 1. PLACEHOLDER value ~0.5 = peak fibrillar
+% collagen packing in dense PDAC stroma; pending a primary-source anchor on peak
+% fibrillar packing density. Inert at the untreated-diagnosis attractor (phi well
+% below 0.5); engages as a post-therapy / high-myCAF scar bound.
+params.phi_col_max.Value = 0.5;
+params.phi_col_max.Units = 'dimensionless';
+params.phi_col_max.Notes = 'Physical packing ceiling for collagen volume fraction (logistic secretion saturation). ~0.5 = peak fibrillar collagen packing in dense PDAC stroma (placeholder pending primary-source anchor).';
+params.phi_col_max.derivedFrom = {};
 
 % phi_col_50_Kmax: collagen volume fraction for 50% carrying capacity inhibition
 params.phi_col_50_Kmax.Value = 2.0;  % >1 means ECM barrier is intentionally weak (stroma-depletion paradox)

@@ -560,6 +560,7 @@
       <H_stiff_Texh>0.0</H_stiff_Texh>
       <H_stiff_fib>0.0</H_stiff_fib>
       <phi_col_50_Kmax>2.0</phi_col_50_Kmax>
+      <phi_col_max>0.5</phi_col_max>
       <K_stiff_niche>100000.0</K_stiff_niche>
       <k_stroma_support>1.0</k_stroma_support>
       <k_stroma_myCAF>1.4</k_stroma_myCAF>

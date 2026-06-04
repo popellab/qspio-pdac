@@ -294,6 +294,12 @@ p = addparameter(model,'phi_col_50_Kmax',params.phi_col_50_Kmax.Value,...
     'Notes',params.phi_col_50_Kmax.Notes);
 p.UserData.Source = params.phi_col_50_Kmax.Notes;
 
+% phi_col_max: physical packing ceiling for the logistic collagen-secretion saturation
+p = addparameter(model,'phi_col_max',params.phi_col_max.Value,...
+    'ValueUnits',params.phi_col_max.Units,...
+    'Notes',params.phi_col_max.Notes);
+p.UserData.Source = params.phi_col_max.Notes;
+
 % K_stiff_niche: stiffness-dependent CAF niche capacity
 p = addparameter(model,'K_stiff_niche',params.K_stiff_niche.Value,...
     'ValueUnits',params.K_stiff_niche.Units,...
@@ -624,15 +630,19 @@ reaction = addreaction(model,'V_T.apCAF -> null');
 
 % Collagen secretion by myCAFs (qPSC secretion removed as negligible <1%)
 % Basal fraction f_col_basal is TGFb-independent; remainder is TGFb-driven
-% Saturation: (1 - phi_collagen)^2 → quadratic damper for sharper cap as
-% collagen fills volume. Linear (1-phi) damping was too gentle: secretion
-% at phi=0.78 was 22% of unsaturated rate, allowing collagen to accumulate
-% to a phi_col attractor at 0.78 (notes/calibration/untreated_tension_analysis_2026-04-28.md).
-% Quadratic form drops secretion to 5% at phi=0.78 and 25% at phi=0.5,
-% targeting a more physiological phi_col attractor in the 0.4-0.5 range.
+% Saturation: logistic (Verhulst) damper (1 - phi_collagen/phi_col_max) →
+% secretion shuts off cleanly at the physical packing ceiling phi_col_max,
+% structurally bounding phi below the packing limit no matter how large the
+% myCAF source grows (audit m2-A-FIB-02). Replaces the (1 - phi_collagen)^2
+% quadratic damper, whose only hard ceiling was phi=1 (100% collagen): under
+% sustained myCAF expansion (post-therapy fibrotic scar) the quadratic
+% attractor drifts toward 1. The logistic form makes the ceiling an explicit,
+% literature-anchorable constant (phi_col_max). At the untreated-diagnosis
+% attractor (phi well below phi_col_max) the two forms nearly coincide; the
+% difference is the post-therapy / high-myCAF scar regime.
 reaction = addreaction(model,'null -> V_T.collagen');
-    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen)^2*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
-    set(reaction,'Notes','Collagen secretion by myCAFs ((1-phi)^2 cap, f_col_basal + (1-f_col_basal)*H_TGFb_col)');
+    set(reaction,'ReactionRate','k_col_myCAF_sec*(1 - phi_collagen/phi_col_max)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))');
+    set(reaction,'Notes','Collagen secretion by myCAFs (logistic (1-phi/phi_col_max) cap, f_col_basal + (1-f_col_basal)*H_TGFb_col)');
 
 % Collagen degradation (constitutive + M2 macrophage MMP-dependent)
 reaction = addreaction(model,'V_T.collagen -> null');
