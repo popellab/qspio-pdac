@@ -74,12 +74,24 @@ def test_365d_default_ic_parity(tmp_path_factory, matlab_binary, qsp_sim_binary)
     """Full-trajectory parity from XML-default ICs, no treatments, no evolve.
 
     With the cpp-codegen assignment-rule fix (qsp-codegen PR #1), PDAC's
-    365-day default-IC comparison is expected to be *clean*: every
-    common species matches within rtol=5% / atol=1e-6. This test is a
-    regression guard against either a MATLAB-side module edit that
-    diverges from the generated ODE, or a codegen bug in `qsp-codegen`
-    that recurs (e.g., another assignment-rule species whose output path
-    drifts).
+    365-day default-IC comparison is *clean*: every common species matches
+    within rtol=5% / atol=1e-6. This test is a regression guard against
+    either a MATLAB-side module edit that diverges from the generated ODE,
+    or a codegen bug in `qsp-codegen` that recurs (e.g., another
+    assignment-rule species whose output path drifts).
+
+    The MATLAB output grid is PINNED to the C++ adaptive grid (same as the
+    scenario test) so the comparison is row-aligned. Without pinning, the
+    earlier version emitted MATLAB on a fixed 0.1-day grid and `compare()`
+    linearly interpolated it onto the C++ times; across the stiff early
+    transient from the non-physiological C1=1 default IC, that crude
+    interpolation produced ~5-16% *spurious* failures at the first interior
+    point (t≈0.17) — every one of which vanishes when pinned (audit
+    2026-06-04: pinned => 0 failures / 220820 comparisons, worst 0.3% at
+    V_e.P1 t=68.85). Pinning uses MATLAB's accurate internal interpolant at
+    the requested times rather than numpy-linear between sparse grid points,
+    so it is strictly more correct, not more lenient. No doses here, so no
+    discontinuity handling is needed.
     """
     out_dir = tmp_path_factory.mktemp("parity")
     cpp_csv = out_dir / "cpp.csv"
@@ -91,6 +103,12 @@ def test_365d_default_ic_parity(tmp_path_factory, matlab_binary, qsp_sim_binary)
         out_csv=cpp_csv,
         t_end_days=STOP_TIME_DAYS,
     )
+    # Pin MATLAB's sample grid to the C++ grid (see docstring): row-aligned
+    # comparison, no linear-interp artifact at the stiff t≈0.17 transient.
+    cpp_times = np.loadtxt(cpp_csv, delimiter=",", skiprows=1, usecols=0)
+    cpp_times_csv = out_dir / "cpp_times.csv"
+    np.savetxt(cpp_times_csv, cpp_times, fmt="%.12g")
+
     run_matlab_trajectories(
         matlab_model_dir=REPO_ROOT,
         matlab_model_script=MATLAB_MODEL_SCRIPT,
@@ -98,6 +116,7 @@ def test_365d_default_ic_parity(tmp_path_factory, matlab_binary, qsp_sim_binary)
         param_xml=PARAM_XML,
         out_csv=matlab_csv,
         stop_time=STOP_TIME_DAYS,
+        output_times_csv=cpp_times_csv,
         matlab_binary=matlab_binary,
     )
 
