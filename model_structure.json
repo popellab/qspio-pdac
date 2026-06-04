@@ -1650,12 +1650,6 @@
       "description": "Rate of naive T cell activation per mature APC"
     },
     {
-      "name": "n_T_expansion_burst",
-      "value": 800,
-      "units": "dimensionless",
-      "description": "Clonal expansion burst size"
-    },
-    {
       "name": "k_CD8_death",
       "value": 0.1,
       "units": "1/day",
@@ -4613,11 +4607,10 @@
       "products": [
         "V_LN.aCD8"
       ],
-      "rate_law": "k_T_activation_per_APC*V_LN.mcDC1*H_P1*V_LN.nCD8*n_T_expansion_burst*n_CD8_clones",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC1*H_P1*V_LN.nCD8*n_CD8_clones",
       "parameters": [
         "n_CD8_clones",
         "k_T_activation_per_APC",
-        "n_T_expansion_burst",
         "H_P1"
       ]
     },
@@ -6426,11 +6419,10 @@
       "products": [
         "V_LN.aTh"
       ],
-      "rate_law": "k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_T_expansion_burst*n_CD4_clones",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_CD4_clones",
       "parameters": [
         "n_CD4_clones",
         "k_T_activation_per_APC",
-        "n_T_expansion_burst",
         "H_P1"
       ]
     },

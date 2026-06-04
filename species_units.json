@@ -939,10 +939,6 @@
     "units": "1/(day*cell)",
     "description": "Rate of naive T cell activation per mature APC"
   },
-  "n_T_expansion_burst": {
-    "units": "dimensionless",
-    "description": "Clonal expansion burst size"
-  },
   "k_CD8_death": {
     "units": "1/day",
     "description": "CD8 death rate"

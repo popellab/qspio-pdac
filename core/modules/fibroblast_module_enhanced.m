@@ -174,15 +174,20 @@ p = addparameter(model,'rho_collagen',params.rho_collagen.Value,'ValueUnits',par
 p.UserData.Source = params.rho_collagen.Notes;
 
 % phi_collagen: collagen volume fraction (primary ECM state variable).
-% Defined against BARE component volumes (not V_T) so it stays stable when
-% the V_T rule applies the (1 - phi_collagen) packing-saturation factor on
-% cell contributions. Using V_T in the denominator created a circular
-% dependency once the V_T rule referenced phi_collagen, and also amplified
-% phi_collagen as V_T shrank under packing saturation — pushing all
-% downstream Hill functions (H_pore_*, H_stiff_*, C_max suppression, etc.)
-% past their original calibration domains. Computing against bare volumes
-% keeps phi_collagen at its physical value (collagen volume / total
-% non-saturated volume) regardless of how the V_T rule is structured.
+% Defined against BARE component volumes (not V_T). NOTE: the V_T rule does
+% NOT apply a (1 - phi_collagen) packing-saturation factor on cell
+% contributions (a factor that earlier text here claimed but that was never
+% installed / was removed). An earlier attempt to add that V_T packing factor
+% WHILE normalizing phi_collagen against V_T created a circular dependency
+% (V_T rule -> phi_collagen -> V_T) and a runaway (phi_collagen amplified as
+% V_T shrank under packing saturation, pushing H_pore_*, H_stiff_*, and the
+% C_max suppression past their calibration domains). The resolution was to
+% normalize phi_collagen against bare volumes (collagen volume / total
+% non-saturated volume), which keeps it at its physical value regardless of
+% how V_T is structured. Re-introducing V_T packing saturation (audit V9) is
+% the first step toward unifying V_T and C_max into one tissue-volume budget;
+% it must respect this bare-normalization lesson. See GitHub issue #229
+% (V_T<->C_max volume-budget unification) before changing this.
 phi_collagen = addparameter(model,'phi_collagen',params.phi_collagen.Value,'ValueUnits','dimensionless','ConstantValue',false, ...
     'Notes', 'Collagen volume fraction (0-1). Bare-volume normalized; primary input for all ECM Hill functions.');
 addrule(model, ...

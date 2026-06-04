@@ -1,0 +1,172 @@
+target_id: k_CD8_pro_Butz1998
+# RESTRUCTURED 2026-06-04 (audit V12): formerly n_T_expansion_burst_Butz1998, whose
+# forward model summed log2(n_T_expansion_burst) + N_aT to constrain the total clonal
+# expansion (~15 divisions). That sum double-counted the expansion already carried by
+# the 2^N_aT proliferation cascade (N_aT = N_div_base + N_div_costim*H_CD28 +
+# N_IL2_CD8*IL2hill, Marchingo 2014), and n_T_expansion_burst has been removed from the
+# model. The division-COUNT anchor is now covered mechanistically by the Marchingo
+# N_div_* parameters; this target retains only the INDEPENDENT constraint Butz1998
+# provides — the interdivision time (~13 h), which directly anchors the proliferation
+# rate k_CD8_pro via t_div = ln(2)/k_CD8_pro. The expansion-fold observable was retired.
+inputs:
+- name: division_time_hours_mean
+  value: 13.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: Butz1998
+  source_location: Results, section 'An Estimate of Precursor Frequency', p.172
+  value_snippet: This would necessitate about 15 divisions over the 8 days of infection,
+    or 1 division every 13 hr.
+- name: division_time_hours_sd
+  value: 3.0
+  units: hour
+  input_type: reference_value
+  rationale: Standard deviation of the 13 hr interdivision time was not reported;
+    a value of 3 hours is chosen as a moderate uncertainty to reflect biological and
+    inferential variability.
+  source_ref: Butz1998
+  source_location: Not explicitly reported; modeling assumption for calibration uncertainty.
+- name: n_mice_division_time
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Butz1998
+  source_location: Results, first paragraph, p.167
+  value_snippet: A group of three C57Bl/6 mice was intravenously infected with 10^5
+    plaque-forming units (pfu) of LCMV.
+- name: hours_per_day
+  value: 24.0
+  units: hour/day
+  input_type: reference_value
+  rationale: Unit-conversion constant used to convert proliferation rate in 1/day
+    to division time in hours.
+  source_ref: Butz1998
+  source_location: Not reported in paper; physical constant for unit conversion.
+calibration:
+  parameters:
+  - name: k_CD8_pro
+    units: 1/day
+    nuisance: false
+  forward_model:
+    data_rationale: Butz1998 reports that LCMV-specific CD8 T cells divide approximately
+      once every 13 hours during the expansion phase of acute infection. Under the
+      assumption of exponential growth with a roughly constant doubling time, this
+      interdivision time directly constrains the mean proliferation rate k_CD8_pro.
+    submodel_rationale: 'In the full QSP model, activated CD8 T cells in the lymph
+      node proliferate at rate k_CD8_pro (the 2^N_aT clonal-expansion cascade carries
+      the division COUNT, anchored separately by the Marchingo 2014 N_div_* parameters).
+      This target anchors only the proliferation RATE via the interdivision time:
+      t_div = ln(2)/k_CD8_pro. The expansion-fold observable that formerly co-anchored
+      n_T_expansion_burst was retired because it double-counted the cascade (audit V12).'
+    type: algebraic
+    formula: division_time_hours = (ln 2 / k_CD8_pro) * hours_per_day
+    code: "def compute(params, inputs):\n    import numpy as np\n    # Mean inter-division\
+      \ time (hours) implied by the CD8 proliferation rate, assuming\n    # exponential\
+      \ growth with constant doubling time: t_div = ln(2)/k_CD8_pro.\n    division_time_hours\
+      \ = np.log(2) / params['k_CD8_pro'] * inputs['hours_per_day']\n    return {\n\
+      \        'division_time_hours': division_time_hours,\n    }"
+  error_model:
+  - name: division_time_hours
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['division_time_hours']\n"
+    units: hour
+    uses_inputs:
+    - division_time_hours_mean
+    - division_time_hours_sd
+    sample_size_input: n_mice_division_time
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['division_time_hours_mean']\n   \
+      \ sd = inputs['division_time_hours_sd']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: The reported interdivision time (~13 h) directly constrains
+    the proliferation rate k_CD8_pro under the assumption of exponential growth with
+    constant doubling time. The total division COUNT Butz1998 also reports (~15 divisions)
+    is no longer mapped here; it is anchored mechanistically by the Marchingo 2014
+    N_div_base / N_div_costim / N_IL2_CD8 parameters that determine N_aT, and the
+    former additive log2(n_T_expansion_burst) + N_aT observable double-counted the
+    proliferation cascade (audit V12). Because these measurements are taken in an
+    acute systemic viral infection (LCMV) in mice, the proliferation rate is expected
+    to be an upper bound relative to the immunosuppressed PDAC tumor context; this
+    translation uncertainty is handled at the source-relevance level.
+experimental_context:
+  species: mouse
+  system: animal_in_vivo
+  cell_types:
+  - name: CD8 T cell
+    phenotype: naive and virus-specific effector CD8+ T cells responding to LCMV gp33,
+      np396, and gp276 epitopes
+    isolation_method: splenocytes and lymph node cells from C57Bl/6 or Thy1-congenic
+      B6.PL mice
+    source: In vivo LCMV-infected C57Bl/6 and B6.PL mice
+  indication: acute systemic LCMV infection (used as mechanistic proxy for PDAC CD8
+    proliferation rate)
+study_interpretation: "Butz1998 shows that during acute LCMV infection in C57Bl/6\
+  \ mice, virus-specific CD8 T cells divide approximately once every 13 hours during\
+  \ the expansion phase. In the QSPIO-PDAC model this interdivision time anchors the\
+  \ activated-CD8 proliferation rate k_CD8_pro. Because PDAC priming is expected to\
+  \ be weaker and more suppressed than acute viral infection, the rate is interpreted\
+  \ as an upper bound, with model-based downscaling mediated through other immunosuppressive\
+  \ processes (e.g., Treg, MDSC, and CAF effects)."
+key_assumptions:
+- CD8 T cell proliferation during the expansion phase of acute LCMV infection can
+  be approximated as exponential with a roughly constant division time, allowing the
+  interdivision time to be related to the proliferation rate k_CD8_pro via t_div =
+  ln(2)/k_CD8_pro.
+- The standard deviation of 3 hours around the reported 13 hr mean represents moderate
+  biological and inferential variability, chosen to avoid overconfidence in this aggregate
+  estimate while still providing a useful constraint.
+- Differences between mouse and human CD8 T cell dynamics and between acute viral
+  infection and PDAC are accounted for statistically via increased translation uncertainty
+  rather than by altering the mechanistic form of the submodel.
+key_study_limitations:
+- The data come from acute systemic LCMV infection in young C57Bl/6 mice, which is
+  immunologically more permissive than human PDAC; true proliferation rates in PDAC
+  are therefore likely slower than those inferred here.
+- The 13 hr division time is not directly measured at the single-cell level but is
+  inferred from bulk precursor and effector counts, introducing additional model-dependent
+  uncertainty.
+- Species differences (mouse vs human) and the lack of a desmoplastic, immunosuppressive
+  tumor microenvironment in the LCMV model limit direct quantitative translation to
+  PDAC without additional scaling by other model components.
+primary_data_source:
+  pmid: '9491993'
+  title: Massive Expansion of Antigen-Specific CD8+ T Cells during an Acute Virus
+    Infection
+  authors:
+  - Butz EA
+  - Bevan MJ
+  year: 1998
+  source_tag: Butz1998
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The source study analyzes CD8 T cell proliferation
+      during acute systemic LCMV infection in mice, whereas the QSPIO-PDAC model targets
+      tumor-specific CD8 proliferation in human pancreatic ductal adenocarcinoma. Acute
+      viral infection provides a mechanistic upper bound on the proliferation rate,
+      but lacks the chronic antigen exposure and strong immunosuppression characteristic
+      of PDAC, so considerable translation uncertainty is expected.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: pathological_state
+    perturbation_relevance: The measurements are made in the context of an acute viral
+      infection without pharmacological or genetic perturbations; they reflect the
+      intrinsic proliferation rate of CD8 T cells responding to strong antigenic stimulation,
+      serving as an upper bound for tumor-specific responses.
+    tme_compatibility: low
+    tme_compatibility_notes: Acute LCMV infection occurs in lymphoid organs with robust
+      T cell activation, whereas PDAC is characterized by dense desmoplastic stroma,
+      immune exclusion, and multiple immunosuppressive mechanisms. The observed proliferation
+      rate in LCMV is likely higher than achievable in PDAC.
+    measurement_directness: single_inversion
+    temporal_resolution: timecourse
+    experimental_system: animal_in_vivo
+tags:
+- CD8_T_cells
+- proliferation_rate
+- LCMV
+- PDAC_proxy
+extraction_model: gpt-4.1
+extraction_reasoning_effort: medium
