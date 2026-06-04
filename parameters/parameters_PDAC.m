@@ -269,9 +269,9 @@ params.f_help_indep.Value = 0.2;  % residual innate (DAMP/IL-12) cross-priming w
 params.f_help_indep.Units = 'dimensionless';
 params.f_help_indep.Notes = 'Help-independent floor fraction of cDC1->CD8 cross-priming. Estimated (PDAC innate-poor); queued for submodel anchoring in notes/reconciliation_targets.csv.';
 params.f_help_indep.derivedFrom = {};
-params.Th_50_help.Value = 1e5;  % PLACEHOLDER cell count: center on simulated V_LN.Th operating range
+params.Th_50_help.Value = 1500;  % cells; centered on the simulated V_LN.Th operating band (trace 2026-06-04)
 params.Th_50_help.Units = 'cell';
-params.Th_50_help.Notes = 'Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1. PLACEHOLDER - re-center against simulated V_LN.Th once a trace exists (if H_CD4_help pins at floor or 1, this is mis-scaled). Queued for submodel anchoring.';
+params.Th_50_help.Notes = 'Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1. Centered on the simulated V_LN.Th operating range (C++ trace 2026-06-04: ~1023 cells at diagnosis, rising to ~1356/1458 under GVAX / GVAX+nivo) so H_CD4_help is responsive (diagnosis just below half-max -> PDAC help-limited; GVAX Th boost raises help). The earlier 1e5 placeholder pinned H_CD4_help at the floor (~0.21), inert. Still queued for a literature submodel anchor, but the scale is now set.';
 params.Th_50_help.derivedFrom = {};
 % n_T_expansion_burst REMOVED (audit V12, 2026-06-04): it was a fixed fold-expansion
 % multiplier on the naive->activated step that DOUBLE-COUNTED the clonal expansion
