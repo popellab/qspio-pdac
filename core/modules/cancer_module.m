@@ -106,8 +106,18 @@ function model = cancer_module(model, species_name, params, varargin)
 				addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
 		end
 
-		% Eradication threshold
-		addevent(model, 'V_T.C < 0.5*cell', 'V_T.C = 0.01*cell');
+		% Eradication threshold: ABSORBING. Below ~half a cell the population is
+		% biologically extinct (no fractional cells; sub-1-cell survival is
+		% stochastic, not deterministic), so snap to exactly 0. Because every term
+		% in the cancer ODE carries a leading V_T.C factor (growth =
+		% k_growth*V_T.C*log(...)), V_T.C = 0 is an invariant: growth is identically
+		% 0 regardless of carrying capacity, so the tumor cannot regrow. The prior
+		% target of 0.01*cell re-seeded a nonzero, growing remnant that climbed back
+		% into the (correctly tumor-independent) C_cap0 carrying-capacity headroom —
+		% a deterministic-regrowth ARTIFACT (audit V6/V13), not a capacity bug. No
+		% carrying-capacity gating is needed; zero headroom is irrelevant when there
+		% are zero cells. Inert on all current scenarios (none are sterilizing).
+		addevent(model, 'V_T.C < 0.5*cell', 'V_T.C = 0*cell');
 
 		% Update C_total rule
 		model_rules = get(model, 'Rules');
