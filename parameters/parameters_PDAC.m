@@ -262,15 +262,16 @@ params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
 params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
-% Clonal expansion burst size (= fold expansion per activated naive T cell)
-% LITERATURE MAPPING: Studies report "X-fold expansion" or "Y doublings" (fold = 2^Y)
-% This parameter IS the fold expansion: 1 naive T cell → n_T_expansion_burst effector cells
-% Example: 10 doublings = 2^10 = 1024-fold ≈ n_T_expansion_burst of 1000
-% Typical range for viral/tumor antigens: 100-10,000 fold (7-14 doublings)
-params.n_T_expansion_burst.Value = 800;  % ~10 doublings (2^10 ≈ 1000)
-params.n_T_expansion_burst.Units = 'dimensionless';
-params.n_T_expansion_burst.Notes = 'Fold expansion: effector cells produced per activated naive T cell. 800 = ~9-10 doublings.';
-params.n_T_expansion_burst.derivedFrom = 'Marzo 2005 (PMID: 15746364); Kaech 2001 (PMID: 11357157) - range 100-1000 for tumor antigens';
+% n_T_expansion_burst REMOVED (audit V12, 2026-06-04): it was a fixed fold-expansion
+% multiplier on the naive->activated step that DOUBLE-COUNTED the clonal expansion
+% already carried by the 2^N_aT proliferation cascade (N_aT = N_div_base +
+% N_div_costim*H_CD28 + N_IL2_CD8*IL2hill, Marchingo 2014). Both were anchored to
+% total-division-count measurements (Butz1998 ~15 divisions; Marchingo ~16 at
+% saturation), and the Butz submodel forward model literally summed
+% log2(n_T_expansion_burst) + N_aT. Removing the fixed burst makes expansion
+% context-dependent (costim/IL2-modulated via 2^N_aT) instead of a constant 800x
+% floor; the activation rate is still anchored by Bousso2003 (k_T_activation_per_APC).
+% Requires SBI re-fit. See mechanism_audit_reconciliation.md (V12).
 
 % === Mechanistic Tumor Killing Parameters ===
 % T cell motility in tumor (baseline measurement)

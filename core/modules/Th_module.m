@@ -26,11 +26,12 @@ Th_LN = addspecies(model.Compartment(4),'Th',0,'InitialAmountUnits','cell', 'Not
 % priming in Teff_module.m, refactored in commit 72d2cfd Nov 2025 from the
 % old H_APC_Th saturating Hill). Naive CD4 activation rate is proportional
 % to mature cDC2 abundance — no longer Hill-saturated. Anchored on Miller
-% 2004 (T cell scanning rate in LN, PMID 15240696) and Marzo 2005 (clonal
-% expansion burst sizes, PMID 15746364). Reuses k_T_activation_per_APC and
-% n_T_expansion_burst from CD8 priming since LN T-cell scanning kinetics
-% and burst sizes are comparable for CD4 vs CD8 (within 2-3× factor that
-% SBI can resolve). Old k_Th_act and H_APC_Th retired from Th priming
+% 2004 (T cell scanning rate in LN, PMID 15240696). Reuses k_T_activation_per_APC
+% from CD8 priming since LN T-cell scanning kinetics are comparable for CD4 vs
+% CD8 (within a 2-3× factor SBI can resolve). Clonal expansion is carried by the
+% 2^N_aTh proliferation cascade (Marchingo 2014); the former n_T_expansion_burst
+% fold-factor on the activation step double-counted it (audit V12) and was
+% removed. Old k_Th_act and H_APC_Th retired from Th priming
 % (Treg priming still uses k_Treg_act + H_APC_Treg by design — natural
 % Treg generation is APC-saturated, not antigen-amplified).
 
@@ -55,8 +56,8 @@ reaction = addreaction(model,'V_LN.nCD4 -> null');
     set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4');
     set(reaction,'Notes','Naive CD4 activation by mature cDC2 (MHC-II presentation, mechanistic APC kinetics)');
 reaction = addreaction(model,'null -> V_LN.aTh');
-    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_T_expansion_burst*n_CD4_clones');
-    set(reaction,'Notes','Th clonal expansion burst (parallel to CD8 mechanistic formulation, Marzo 2005)');
+    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_CD4_clones');
+    set(reaction,'Notes','Naive CD4 -> activated Th commitment (x clone diversity). Expansion carried solely by the 2^N_aTh cascade below; the former *n_T_expansion_burst double-counted it (audit V12) and was removed, mirroring CD8.');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aTh -> null');
     set(reaction,'ReactionRate','(k_CD4_pro/N_aTh)*V_LN.aTh');

@@ -244,8 +244,6 @@ calibration:
 
     Moderate constraint due to small sample (9 tumors) and detection limits (lower bound).
 
-    In the full model, n_CD8_clones correlates with P1_C1, k_T_activation_per_APC, and
-
-    n_T_expansion_burst.
+    In the full model, n_CD8_clones correlates with P1_C1 and k_T_activation_per_APC.
 
     '
