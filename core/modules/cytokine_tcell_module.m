@@ -186,12 +186,25 @@ reaction = addreaction(model, 'V_T.IFNg -> null');
 % by f_active_TGFb so the EC50 family (calibrated against bioactive
 % recombinant TGFb) acts on a physically consistent species.
 
-% TGFb baseline bioactive production by cancer cells (drives V_T.TGFb
-% toward f_active_TGFb * TGFb_baseline). TGFb_baseline is the literature
-% total; scaling by f_active converts to bioactive-equivalent baseline.
+% TGFb baseline bioactive production by cancer cells + explicit first-order
+% degradation. These two reactions together drive V_T.TGFb toward its set-point
+% f_active_TGFb*TGFb_baseline + (other secretion)/(k_TGFb_deg*V_T). They were
+% previously written as a single negative-capable relaxation source
+% 'null -> V_T.TGFb' at k_TGFb_deg*(f_active_TGFb*TGFb_baseline - V_T.TGFb)*V_T,
+% which hid the degradation term inside the source and could go negative (audit
+% V8 flagged it as "no explicit degradation" -- a false positive: the sink was
+% embedded). Split here into a constant source + an explicit V_T.TGFb -> null
+% sink. This is mathematically IDENTICAL (the source minus the first-order sink
+% expands to the same rate) but makes the degradation explicit and removes the
+% negative-capable null-> pattern. The sink acts on the FULL TGFb pool (baseline
+% + Treg + myCAF secretion), so TGFb remains bounded. TGFb_baseline is the
+% literature total; scaling by f_active converts to bioactive-equivalent baseline.
 reaction = addreaction(model, 'null -> V_T.TGFb');
-    set(reaction, 'ReactionRate', 'k_TGFb_deg*(f_active_TGFb*TGFb_baseline - V_T.TGFb)*V_T');
+    set(reaction, 'ReactionRate', 'k_TGFb_deg*f_active_TGFb*TGFb_baseline*V_T');
     set(reaction, 'Notes', 'Bioactive TGFb baseline production by PDAC cancer cells (scaled by f_active_TGFb).');
+reaction = addreaction(model, 'V_T.TGFb -> null');
+    set(reaction, 'ReactionRate', 'k_TGFb_deg*V_T.TGFb*V_T');
+    set(reaction, 'Notes', 'First-order TGFb degradation (acts on the full bioactive TGFb pool: baseline + Treg + myCAF secretion).');
 % TGFb secretion by Tregs (bioactive fraction of total Liyanage 2002 rate)
 reaction = addreaction(model, 'null -> V_T.TGFb');
     set(reaction, 'ReactionRate', 'f_active_TGFb*k_TGFb_Tsec*V_T.Treg');

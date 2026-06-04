@@ -635,11 +635,22 @@ params.APC0_cDC2_LN.Units = 'cell/milliliter';
 params.APC0_cDC2_LN.Notes = 'cDC2 homeostatic density in LN (Catron 2004 PMID: 15357945)';
 params.APC0_cDC2_LN.derivedFrom = {'Catron 2004 PMID: 15357945'};
 % Half-maximal tumor death rate for DAMP-mediated APC maturation
-% At baseline: ~1e6 cells * 0.01/day death rate = 1e4 cells/day
-% DAMP_50 set to baseline death rate so DAMPs provide moderate signal at steady state
-params.DAMP_50.Value = 1e4;
+% H_DAMP = R_Tcell/(R_Tcell + DAMP_50); R_Tcell is the realized T-cell killing
+% FLUX (cell/day). The old 1e4 estimate assumed a 1e6-cell tumor * 0.01/day =
+% 1e4 cell/day, but the diagnosis attractor is ~4e7 cancer cells with realized
+% R_Tcell ~ 4.3e6 cell/day (overlay trace 2026-06-03). At DAMP_50=1e4 that pins
+% H_DAMP = 0.9977 across the ENTIRE prior (median 1e4, sigma 1.0 reaches only
+% ~2e5 = +3 sigma -> H_DAMP ~ 0.96; de-saturating to 0.5 needs +6.1 sigma), which
+% makes the IL-12 *amplification* arm of the OR-gate
+% (1-(1-H_DAMP)*(1-H_IL12)) inert and defeats the "DAMP bootstrap, IL-12 amplify"
+% design (APC_module.m:8). Re-centered to 1e6 (H_DAMP ~ 0.8 at the operating
+% R_Tcell, restoring dynamic range for IL-12 / therapy modulation) per the
+% parameter's own "half-max ~ operating death flux" definition -- NOT to fit any
+% calibration observable. Downstream effect on cDC1/mcDC1 priming is validated by
+% SBI re-fit. See mechanism_audit_reconciliation.md (V4).
+params.DAMP_50.Value = 1e6;
 params.DAMP_50.Units = 'cell/day';
-params.DAMP_50.Notes = 'Estimated from baseline PDAC tumor death rate';
+params.DAMP_50.Notes = 'Half-max T-cell killing FLUX (cell/day) for DAMP-mediated APC maturation; anchored to the realized diagnosis-attractor killing flux (~4e6 cell/day, overlay trace) so H_DAMP sits mid-range (~0.8) instead of pinned at 1.';
 params.DAMP_50.derivedFrom = {};
 % Half-maximal TGFb for inhibition of APC maturation
 % Same sensitivity as macrophage polarization (TGFb_50 = 0.07 nM)
@@ -1293,10 +1304,16 @@ params.TGFb_50_Th_exh.Value = 0.14;
 params.TGFb_50_Th_exh.Units = 'nanomolarity';
 params.TGFb_50_Th_exh.Notes = 'Estimated; mirrors TGFb_50_Teff pending submodel target anchoring';
 params.TGFb_50_Th_exh.derivedFrom = {'estimated'};
-% Half-Maximal cancer cell number for T cell recruitment
+% Half-saturation constant for the SQUARED-cancer recruitment/funnel gates
+% C_total^2/(C_total^2 + K_C2_recruit) and K_C2_recruit/(C_total^2 + K_C2_recruit).
+% Units are cell^2 (compared against C_total^2), so the half-max tumor SIZE is
+% sqrt(K_C2_recruit) = sqrt(2.02e7) ~ 4.5e3 cells, NOT 2.02e7 cells -- the value's
+% magnitude is misleading on its own. At the diagnosis attractor (C~4e7 cells) the
+% recruitment gate ~1 and the post-clearance funnel ~0 (both intended); the
+% sqrt-switch-point only matters below ~4.5k cells (near-eradication, never reached).
 params.K_C2_recruit.Value = 2.02e7;
 params.K_C2_recruit.Units = 'cell^2';
-params.K_C2_recruit.Notes = '(Phillis 2006, PMID: 16153659)';
+params.K_C2_recruit.Notes = 'Half-saturation for squared-cancer recruitment gate C^2/(C^2+K_C2_recruit); compared against C_total^2, so half-max tumor size = sqrt(K_C2_recruit) ~ 4.5e3 cells (not 2.02e7). (Phillis 2006, PMID: 16153659)';
 % Baseline TGFb level (interpreted as total — paper sources report total
 % TGFb from tissue IHC/ELISA. In the model, V_T.TGFb represents the
 % bioactive-equivalent fraction, so the baseline is scaled by f_active_TGFb
@@ -2106,7 +2123,7 @@ params.MW_ECM.derivedFrom = "Biochemistry reference (collagen type I ~300 kDa)";
 % Collagen secretion rate by myCAFs (qPSC secretion removed as negligible <1%)
 params.k_col_myCAF_sec.Value = 5e-8;  % TGFb-saturated MAXIMAL rate. NOT 10x over lit (audit V2 false positive): the "1.7-9.3 pg/cell/day" literature is BASAL secretion = k_col_myCAF_sec*f_col_basal; submodel target k_col_myCAF_sec_illsley2000 jointly anchors k*f_col_basal ~10 pg/cell/day basal, satisfied at k~4e-8, f_col_basal~0.25. See mechanism_audit_reconciliation.md.
 params.k_col_myCAF_sec.Units = 'milligram/(cell*day)';
-params.k_col_myCAF_sec.Notes = "Collagen secretion by myCAFs (~5 pg/cell/day). Literature range 1.7-9.3 pg/cell/day.";
+params.k_col_myCAF_sec.Notes = "TGFb-SATURATED MAXIMAL collagen secretion rate by myCAFs. The 1.7-9.3 pg/cell/day literature is BASAL secretion = k_col_myCAF_sec*f_col_basal, NOT this maximal rate (do not compare directly). Submodel target k_col_myCAF_sec_illsley2000 anchors the k*f_col_basal product to ~10 pg/cell/day basal.";
 params.k_col_myCAF_sec.derivedFrom = {};
 % Basal fraction of collagen secretion (TGFb-independent)
 params.f_col_basal.Value = 0.15;  % submodel-anchored (k_col_myCAF_sec_illsley2000 + f_col_basal_tgfb_fold) posterior ~0.25; CSV/.m default is shadowed by the submodel composite, so left at the original value (audit V10 is a shadowed/data-anchored no-op).
@@ -2793,7 +2810,7 @@ params.k_apCAF_Treg.derivedFrom = {'Elyada 2019 PMID: 31197017'};
 
 params.K_apCAF_Treg.Value = 1e8;
 params.K_apCAF_Treg.Units = 'cell';
-params.K_apCAF_Treg.Notes = 'Half-max apCAF count for saturation of tolerogenic Treg induction. Raised from 1e6 to 1e7 so Hill term only saturates when apCAFs are a substantial fraction of total CAFs (~1e7-1e8).';
+params.K_apCAF_Treg.Notes = 'Half-max apCAF count for saturation of tolerogenic Treg induction. Set to 1e8 (top of the ~1e7-1e8 substantial-CAF-fraction range) so the Hill term only saturates when apCAFs are a substantial fraction of total CAFs; matches the pdac_priors.csv prior median (mu=ln(1e8)). (Stale earlier note claimed "raised to 1e7" — value and prior are both 1e8.)';
 params.K_apCAF_Treg.derivedFrom = {'estimated'};
 
 params.P1_50_apCAF.Value = 1e-9;

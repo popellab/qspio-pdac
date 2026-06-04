@@ -212,19 +212,28 @@ if (inostat)
 end
 
 
-for i = 1:length(model.reaction)
-    for j = 1:length(cancer_types)
-        % Update Teff-mediated killing rate
-        if strcmp(model.reaction(i).reaction, ['V_T.' cancer_types{j} ' -> V_T.C_x']) ...
-                && isempty(strfind(model.reaction(i).reaction, '*(1-H_MDSC)')) && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_C_T'))
-            model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*(1-H_MDSC)'];
-            model_rules(5).Rule = insertAfter(model_rules(5).Rule, ['*(1-H_PD1_' cancer_types{j} ')'], '*(1-H_MDSC)');
-        % Update antigen release rate
-        elseif ~isempty(strfind(model.reaction(i).reaction, 'null -> V_T.P'))
-            model.reaction(i).ReactionRate = insertAfter(model.reaction(i).ReactionRate, ['*(1-H_PD1_' cancer_types{j} ')'], '*(1-H_MDSC)');
+% MDSC suppression of CD8 killing is injected ONCE, into the k_C_Tcell_eff
+% rule (alongside the existing (1-H_PD1_C1) and TGFb factors). Because the
+% cancer-killing flux, R_Tcell, AND the antigen-release rate all reference the
+% k_C_Tcell_eff symbol, this single edit suppresses all three consistently and
+% by exactly one factor of (1-H_MDSC). Previously '*(1-H_MDSC)' was appended to
+% the killing reaction rate while a separate insertAfter into the rule silently
+% no-op'd (the anchor '*(1-H_PD1_C1)' did not match the space-separated rule
+% text '* (1-H_PD1_C1)'), so the killing FLUX was suppressed but R_Tcell and
+% antigen release over-counted killing (audit V7). The anchor below omits the
+% leading '*' so it matches regardless of surrounding whitespace; the guard
+% prevents double-insertion.
+for i = 1:length(model_rules)
+    if ~isempty(strfind(model_rules(i).Rule, 'k_C_Tcell_eff =')) ...
+            && isempty(strfind(model_rules(i).Rule, '(1-H_MDSC)'))
+        for j = 1:length(cancer_types)
+            model_rules(i).Rule = insertAfter(model_rules(i).Rule, ['(1-H_PD1_' cancer_types{j} ')'], '*(1-H_MDSC)');
         end
     end
-    % Update Th-to-Treg transdifferentiation
+end
+
+% Update Th-to-Treg transdifferentiation
+for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.Th -> V_T.Treg')
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_ArgI_Treg'];
     end

@@ -301,7 +301,7 @@
       <APC0_cDC1_LN>240000.0</APC0_cDC1_LN>
       <APC0_cDC2_LN>960000.0</APC0_cDC2_LN>
       <n_sites_APC>10.0</n_sites_APC>
-      <DAMP_50>10000.0</DAMP_50>
+      <DAMP_50>1000000.0</DAMP_50>
       <H_DAMP>0.0</H_DAMP>
       <TGFb_50_APC>0.07</TGFb_50_APC>
       <H_TGFb_APC>0.0</H_TGFb_APC>
