@@ -367,7 +367,132 @@ only outright error.
   *[deferred — behaviour change]*
 - IL-10 / ArgI sign fixes (consensus): change `…*H_IL10_Treg` and `…*H_ArgI_Treg`
   from required multiplicative gates to additive `(a + b·H)` amplifiers.
-  *[deferred — behaviour change]*
+  **[RESOLVED 2026-06-04, `feature/consensus-hvasc-symmetry` — the two halves
+  diverged once adjudicated against their anchors:**
+  - **ArgI (#4) — REAL BUG, FIXED additive.** `k_Th_to_Treg` is anchored to
+    Davidson 2007 (TGFβ+IL-2 iTreg induction, **arginase-FREE**, 83% Foxp3+), so
+    the calibrated rate is the arginase-free *floor*. The old `…*H_ArgI_Treg`
+    (H<1 always) suppressed conversion *below* the anchored rate AND made arginase
+    required. New form `k_Th_to_Treg·Th·H_TGFb·(1 + Emax_ArgI_Treg·H_ArgI_Treg)`:
+    TGFβ floor preserved, arginase amplifies above it. New weakly-ID param
+    `Emax_ArgI_Treg` (lognormal median 0.75, σ1.0; `derivedFrom={}`); submodel
+    anchor queued in `reconciliation_targets.csv`.
+  - **IL-10 (#5) — FALSE POSITIVE, kept multiplicative.** `k_Treg_CD8_exh` is
+    one of *five* CD8→CD8_exh routes (`Teff_module.m:234-253`); the other four are
+    IL-10-independent, so the gate doesn't make CD8 exhaustion IL-10-dependent
+    overall. Its anchor (Sawant 2019 Fig 3d) defines it at *saturating* IL-10/IL-35
+    (WT, H→1); the Treg-cytokine double-KO collapses exhaustion 52.6%→0.1% (~basal)
+    **while CTLA-4/contact machinery stay intact** → the IL-10-independent Treg
+    floor measures ~0, so additive `(a+(1-a)·H)` would just recover the gate.
+    No-change; rationale documented in `macrophage_module.m`. Residual: model has
+    no IL-35 (H_IL10_Treg is a lumped IL-10/IL-35 proxy) — refinement, not a bug.]
+- GVAX antigen → `H_P1` (consensus #2). **[RESOLVED 2026-06-04,
+  `feature/consensus-hvasc-symmetry`.** Vaccine antigen now feeds the shared
+  endosomal pMHC pool: new reaction `null → V_e.P1` at
+  `k_GVAX_present·cell·(V_ID.P1_GVAX/V_ID)·V_e` in `gvax_module.m` (a copy of the
+  tumor-uptake source `k_up·cell·V_T.P·V_e` with vaccine antigen swapped in), so
+  GVAX raises `H_P1` and strengthens CD8/CD4 priming instead of only adding DC
+  count. New param `k_GVAX_present` (median 14.4 = `k_up`, lognormal σ1.0,
+  `derivedFrom={}`); no GM-CSF gate (depot concentration + DC-count step already
+  carry the dose dependence — avoids double-count). Anchor queued in
+  `reconciliation_targets.csv`.
+  ADDENDUM (2026-06-04, re-audit vs the #8 single-source-file failure mode): GVAX
+  antigen was NOT fully decoupled from CD8 priming pre-fix — it fed priming via two
+  COUNT routes: (1) direct depot-maturation→migration to `V_LN.mcDC1`/`mcDC2`, and
+  (2) cDC1 cross-licensing `V_LN.cDC1→V_LN.mcDC1` at `k_cDC1_Ag_transfer·cDC1·mcDC2`
+  (Ferris 2022, `gvax_module.m:344`). The #2 framing ("count, not load") still holds:
+  both raise the mcDC1 COUNT (the cross-licensing rate keys off mcDC2 count, not
+  `P1_GVAX` concentration); `P1_GVAX` itself only reached {depot maturation Hill,
+  degradation→null, consumption→null} and never `V_e.P1`/`H_P1` (verified). So unlike
+  #7 (where I wrongly claimed "zero Th→CD8 coupling" while the IL-2 help arm existed),
+  #2's claim was correctly scoped. WATCH at SBI: `H_P1` now multiplies the cross-
+  licensed `mcDC1` too, so GVAX→CD8 priming compounds across count (×2 routes) and load
+  — `k_GVAX_present` ↔ `k_cDC1_Ag_transfer` may trade off / over-boost; distinct
+  count-vs-load axes, not a hard double-count.]
+- All M2/TAM via M1 / no monocyte→M2 (consensus #3). **[RESOLVED 2026-06-04,
+  `feature/consensus-hvasc-symmetry` — sub-finding (a) only; (b) resident TAM
+  deferred.** Monocyte recruitment now splits between M1 and M2 fates AT ENTRY by
+  the local milieu, so monocytes in a suppressive tumor differentiate directly to
+  M2-like TAM without transiting M1 (Movahedi 2010, Franklin 2014). The single
+  `null → Mac_M1` door became two flux-conserving doors gated by `(1 − phi_M2_skew)`
+  and `phi_M2_skew`, where `phi_M2_skew = (H_TGFb + H_IL10_M2 + H_IL6_M2)/3` is the
+  *same* averaged drive now lifted into a named repeatedAssignment and reused by the
+  `Mac_M1 → Mac_M2` polarization reaction. **Zero new parameters**; total flux
+  unchanged so the Chen-2015 `k_Mac_rec` (pan-CD68) and `k_Mac_death`/`k_M2_pol`
+  anchors are preserved exactly. Honest caveat: degenerate with `k_M2_pol` at the
+  *static* diagnosis snapshot; payoff is dynamic/perturbation fidelity (M2 source
+  ∝ recruitment×milieu, not just M1×polarization). **(b) resident self-renewing
+  TAM NOT added** — `k_renew`+`M_cap` are non-identifiable without a CCR2/CSF1R
+  knockout scenario (degenerate with `k_Mac_rec` at SS); documented as a known
+  limitation for a future perturbation-scenario sprint.]
+- No CD4 help / CD40L licensing of cDC1 (consensus #7). **[RESOLVED 2026-06-04,
+  `feature/consensus-hvasc-symmetry`.** CORRECTION (2026-06-04): an EARLIER framing
+  here said CD8 priming was "100% CD4-help-independent / zero Th coupling" — that is
+  WRONG. CD4 help has two arms and the IL-2 arm ALREADY existed: activated Th secrete
+  IL-2 (`cytokine_tcell_module.m:142`, `k_IL2_sec·V_LN.aTh → V_LN.IL2`) which drives
+  the CD8 division BURST (`N_aT = … + N_IL2_CD8·V_LN.IL2/(IL2_50+V_LN.IL2)`). What was
+  genuinely MISSING is the second arm — CD40L LICENSING of cDC1 (raises priming
+  rate/quality), with no CD40/CD40L anywhere in the model (verified). #7 adds only that
+  arm (textbook three-cell model: Bennett/Schoenberger/Ridge 1998; cDC1-specific Ferris
+  2020). NOT a duplicate of the IL-2 arm: different output (rate via `H_CD4_help` vs
+  burst via `N_aT`), different Th pool (`V_LN.Th` vs `V_LN.aTh`); biologically help does
+  both. Added a help multiplier
+  `H_CD4_help` on **both** halves of the CD8 priming pair (mcDC1 branch only; the
+  Th/mcDC2 branch is untouched — helpers are the help). Form is an additive
+  amplifier with a help-independent floor, mirroring the ArgI #4 fix:
+  `H_CD4_help = f_help_indep + (1−f_help_indep)·V_LN.Th/(V_LN.Th+Th_50_help)`.
+  `f_help_indep` = residual innate DAMP/IL-12 cross-priming floor (~0.2, PDAC
+  innate-poor); `Th_50_help` = half-max LN-helper density (cell-count PLACEHOLDER
+  1e5, must be re-centered on simulated `V_LN.Th` at the end-of-session trace or
+  the Hill pins inert). Anchor-safe: `k_T_activation_per_APC` (Miller-2004 help-
+  agnostic scanning rate) is untouched; the multiplier only sets the productively-
+  licensed fraction. Declared in `Teff_module.m` (default 1 fallback), rule in
+  `Th_module.m` (owns `V_LN.Th`; mirrors the `H_IL6_M2` cross-module pattern since
+  Teff@67 runs before Th@88). 2 new weakly-ID params + extraction notes queued in
+  `reconciliation_targets.csv`. **Watch at SBI:** steeper cold-tumor CD8 priming
+  (antigen now hits priming directly via `H_P1` AND indirectly via Th→help) —
+  bounded by the floor + Hill saturation (no runaway), but nudges the known cd8_fc
+  near-miss; (b) resident-TAM-style "required gate" rejected for the same floor
+  reason as #5.]
+- No Treg CTLA-4 trans-endocytosis of DC costim (consensus #8). **[DEFERRED +
+  DOCUMENTED 2026-06-04, `feature/consensus-hvasc-symmetry`. Premise corrected on
+  inspection.** The finding read as "costim is frozen," but it is NOT: `H_CD28_APC`
+  is a live 0→1 CD28–CD80/CD86 synapse-occupancy Hill (`PDAC_model.sbml:5238`
+  assignmentRule, built by `checkpoint_module(CD8,APC)`; the `0.1` in `simbio_init.m`
+  is only the initial value). The CD8↔APC priming synapse already models CD28–CD80
+  competition and the priming CD8's **own** CTLA-4 (CTLA4_CD80, PDL1_CD80_CTLA4),
+  plus aCTLA4/aPDL1 drug binding. The genuine residual gap is narrower: Tregs — the
+  dominant agents of CD80/86 trans-endocytosis (Qureshi 2011) — are **excluded** from
+  the synapse (checkpoint_module header states this explicitly). Modeling it faithfully
+  means a `V_LN.Treg`-dependent depletion sink on the DC B7 **supply**
+  (`APC_CD80_total`/`APC_CD86_total`), flowing through the existing synapse — NOT a Hill
+  multiplier (would collide with the assignmentRule). **Deferred** (Med severity):
+  invasive surgery on the most detailed module, overlaps the anti-CTLA-4 PK, and the
+  costim axis is already dynamic/checkpoint-aware — a refinement, not a core hole.
+  Limitation documented in `checkpoint_module.m` header. **Lesson:** characterized
+  `H_CD28_APC` from `simbio_init.m` alone; the rule lives in `checkpoint_module` and
+  the compiled SBML — verify against the compiled model, not a single source file
+  (cf. memory `feedback_grep_before_claiming_missing`, `feedback_check_renderer_before_assuming_format`).]
+- Antigen release misses macrophage/NK killing (consensus #6). **[RESOLVED 2026-06-04,
+  `feature/consensus-hvasc-symmetry`.** Verified the real bug: the antigen source
+  (`null→V_T.P`, rate from `antigen_rate.m`) string-matched ONLY `k_C_Tcell_eff` (CTL
+  killing) and ran at assembly BEFORE macrophage/NK modules, so mac (`k_M1_phago`) and
+  NK (`k_NK_kill`) killing released DAMPs (via `R_Tcell`→`H_DAMP`, which DID include
+  them) but, inconsistently, NO antigen. Fix: `antigen_rate.m` now builds the source as
+  `n_clones·P_Ci·R_Tcell` — referencing the model-wide killing accumulator `R_Tcell`
+  BY NAME. `R_Tcell` already sums death+therapy+CTL+mac+NK (each module appends), so
+  this is COMPLETE (adds the missing mac+NK antigen flux), CONSISTENT with the DAMP arm
+  (same `R_Tcell`), and ORDER-ROBUST (by-name reference resolves against the fully-
+  appended rule at sim time — no assembly-order dependence, no string-match). The
+  realized-rate fidelity is preserved: `R_Tcell`'s CTL term is `k_C_Tcell_eff·C1` (=the
+  old matched reaction rate, incl. suppression), and the mac/NK appends carry their own
+  `(1-H_Mac_C)(1-H_IL10_phago)` / NK suppression. Behaviour change (more antigen when
+  mac/NK kill → higher `H_P1` → more priming) — lands in the end-of-session parity/trace
+  gate. Single-cancer (C1) exact; multi-cancer would need per-clone `R_Tcell_Ci`
+  (documented in `antigen_rate.m`). The brittle `model_rules(5)` magic-index pattern
+  (and siblings 1–4) is split out to GitHub issue #231 for a separate by-name-lookup
+  refactor — NOT fixed here. Sibling V7 (MDSC `*(1-H_PD1_C1)` not in `R_Tcell`) remains
+  separately deferred; #6 doesn't worsen it (antigen now tracks `R_Tcell` consistently).]
 - Note/value corrections: `f_col_basal` (V10), `K_apCAF_Treg` (V11), CCL2
   annotation, dead params (V-tier) — plus `H_IL10_M2`, legacy `f_cDC1`/`APC0_T`/
   `APC0_LN`, and the `q_Treg_*`-named Th transport params (2nd re-adjudication).
@@ -391,7 +516,12 @@ cleanup never touches.
   dead `H_APC = 'H_mAPC'` local in `Teff_module`, and `H_mAPC` itself (rule +
   the `simbio_init.m` param declaration) — back-compat not needed.
 - **CCL2 annotation** corrected (rate is `k_CCL2_sec*C_total`, cancer-only; the
-  "MDSC + cancer" comment was wrong).
+  "MDSC + cancer" comment was wrong). [2026-06-04 follow-up: the LIVE reaction is
+  `MDSC_module.m:68` (runs before macrophage), already corrected and confirmed in the
+  compiled SBML. The stale "MDSC + cancer" annotation persisted in the GUARDED
+  FALLBACK dupe at `macrophage_module.m:113` (try/catch, never assembled because MDSC
+  creates CCL2 first) — that copy kept making the finding *look* open on a grep; now
+  synced to match. No behaviour change.]
 - **Doc claims rejected by verification:** `f_cDC1` is **live** in
   `set_healthy_populations.m` (kept); `APC0_T`/`APC0_LN` already gone (no-op);
   `q_Treg_*` Th-transport reuse is a design question (Th shares Treg trafficking

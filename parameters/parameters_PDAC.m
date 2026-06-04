@@ -262,6 +262,17 @@ params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
 params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
+% CD4-help / CD40L licensing of cDC1->CD8 priming (mechanism #7; H_CD4_help in
+% Teff_module.m, rule in Th_module.m). Additive amplifier with a help-independent
+% floor: H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help).
+params.f_help_indep.Value = 0.2;  % residual innate (DAMP/IL-12) cross-priming with zero CD4 help; PDAC is innate-poor -> small floor
+params.f_help_indep.Units = 'dimensionless';
+params.f_help_indep.Notes = 'Help-independent floor fraction of cDC1->CD8 cross-priming. Estimated (PDAC innate-poor); queued for submodel anchoring in notes/reconciliation_targets.csv.';
+params.f_help_indep.derivedFrom = {};
+params.Th_50_help.Value = 1e5;  % PLACEHOLDER cell count: center on simulated V_LN.Th operating range
+params.Th_50_help.Units = 'cell';
+params.Th_50_help.Notes = 'Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1. PLACEHOLDER - re-center against simulated V_LN.Th once a trace exists (if H_CD4_help pins at floor or 1, this is mis-scaled). Queued for submodel anchoring.';
+params.Th_50_help.derivedFrom = {};
 % n_T_expansion_burst REMOVED (audit V12, 2026-06-04): it was a fixed fold-expansion
 % multiplier on the naive->activated step that DOUBLE-COUNTED the clonal expansion
 % already carried by the 2^N_aT proliferation cascade (N_aT = N_div_base +
@@ -1260,6 +1271,15 @@ params.CCL2_50.Notes = '(Opalek 2007, PMID: 17888174; Ernst 1994, PMID: 8144933)
 params.ArgI_50_Treg.Value = 0.36;
 params.ArgI_50_Treg.Units = 'nanomolarity';
 params.ArgI_50_Treg.Notes = '(estimated based on Juan J. Miret 2019, PMID: 30728077)';
+% Max fractional arginase amplification of TGFb-driven Th->Treg conversion.
+% Additive-amplifier coefficient: rate = k_Th_to_Treg*Th*H_TGFb*(1+Emax_ArgI_Treg*H_ArgI_Treg).
+% The TGFb floor (Emax=0) is anchored to Davidson 2007 (arginase-free iTreg
+% induction); arginase amplifies above it. No quantitative anchor yet for the
+% magnitude -> wide weakly-informative prior, SBI-varied. Submodel target pending.
+params.Emax_ArgI_Treg.Value = 0.75;
+params.Emax_ArgI_Treg.Units = 'dimensionless';
+params.Emax_ArgI_Treg.Notes = 'Max fractional arginase amplification of TGFb-driven Th->Treg at saturating tumoral arginase; no quantitative anchor yet (placeholder, SBI-varied; submodel target pending)';
+params.Emax_ArgI_Treg.derivedFrom = {};
 
 %% T Helper Cell Module parameters
 % Th differentiation rate to Treg
@@ -1305,16 +1325,29 @@ params.TGFb_50_Th_exh.Value = 0.14;
 params.TGFb_50_Th_exh.Units = 'nanomolarity';
 params.TGFb_50_Th_exh.Notes = 'Estimated; mirrors TGFb_50_Teff pending submodel target anchoring';
 params.TGFb_50_Th_exh.derivedFrom = {'estimated'};
-% Half-saturation constant for the SQUARED-cancer recruitment/funnel gates
-% C_total^2/(C_total^2 + K_C2_recruit) and K_C2_recruit/(C_total^2 + K_C2_recruit).
-% Units are cell^2 (compared against C_total^2), so the half-max tumor SIZE is
-% sqrt(K_C2_recruit) = sqrt(2.02e7) ~ 4.5e3 cells, NOT 2.02e7 cells -- the value's
-% magnitude is misleading on its own. At the diagnosis attractor (C~4e7 cells) the
-% recruitment gate ~1 and the post-clearance funnel ~0 (both intended); the
-% sqrt-switch-point only matters below ~4.5k cells (near-eradication, never reached).
+% Half-saturation constant for the SQUARED-cancer recruitment/funnel gates:
+%   recruitment   C_total^2/(C_total^2 + K_C2_recruit)   -- tumor-present ON-switch
+%   clearance     K_C2_recruit/(C_total^2 + K_C2_recruit)  -- post-eradication drain
+% PROVENANCE (verified 2026-06-04): the value 2.02e7 is the CD8-recruitment Hill
+% parameter k from de Pillis, Gu & Radunskaya 2006 (J Theor Biol 238(4):841-62,
+% PMID 16153659; shared with de Pillis-Radunskaya-Wiseman 2005). [The old note read
+% "Phillis 2006" -- a misspelling of de Pillis.] NOTE the repurposing: in de Pillis
+% the squared quantity is a DIMENSIONLESS fractional-kill ratio D (term
+% j*D^2/(k+D^2)*L), so their k is dimensionless. Here it is applied to the raw
+% cancer-cell count C_total^2, hence the cell^2 unit relabel.
+% CONSEQUENCE: effective half-max tumor SIZE = sqrt(K_C2_recruit) = sqrt(2.02e7)
+% ~ 4.5e3 cells (NOT 2.02e7 cells) -- an INCIDENTAL threshold, not a fitted
+% tumor-size half-max; the value's magnitude is misleading on its own.
+% STRUCTURAL ROLE (not a free biological constant): the value must sit far below any
+% established-tumor burden so the clearance funnel ~0 in real tumors and only opens
+% near C->0 -- it is a near-zero "functionally eradicated" switch threshold. At the
+% diagnosis attractor (C~4e7) the recruitment gate ~1 and the funnel ~0 (both
+% intended); the switch-point only matters below ~4.5k cells (near-eradication, never
+% reached by any PDAC scenario). The n=2 exponent is a fixed phenomenological shape
+% (de Pillis's D^2 form), non-identifiable at PDAC operating scale.
 params.K_C2_recruit.Value = 2.02e7;
 params.K_C2_recruit.Units = 'cell^2';
-params.K_C2_recruit.Notes = 'Half-saturation for squared-cancer recruitment gate C^2/(C^2+K_C2_recruit); compared against C_total^2, so half-max tumor size = sqrt(K_C2_recruit) ~ 4.5e3 cells (not 2.02e7). (Phillis 2006, PMID: 16153659)';
+params.K_C2_recruit.Notes = 'Squared-cancer recruitment/funnel half-saturation C^2/(C^2+K_C2_recruit); value = de Pillis CD8-recruitment k (de Pillis, Gu & Radunskaya 2006, J Theor Biol 238:841-62, PMID: 16153659), repurposed from a dimensionless fractional-kill-ratio term D^2/(k+D^2) to raw C_total^2 (units relabeled cell^2). Effective half-max sqrt(K) ~ 4.5e3 cells is incidental; functions as a near-zero post-eradication switch threshold, not a fitted tumor-size constant.';
 % Baseline TGFb level (interpreted as total — paper sources report total
 % TGFb from tissue IHC/ELISA. In the model, V_T.TGFb represents the
 % bioactive-equivalent fraction, so the baseline is scaled by f_active_TGFb
@@ -2707,6 +2740,18 @@ params.y_Ag_per_cell.Notes = 'Antigen yield per GVAX cell death';
 params.k_P1_deg_ID.Value = 10.0;
 params.k_P1_deg_ID.Units = '1/day';
 params.k_P1_deg_ID.Notes = 'Antigen degradation/drainage rate at injection site';
+
+% Vaccine-antigen presentation-uptake rate: feeds GVAX depot antigen into the
+% shared endosomal antigen-1 pool (V_e.P1) so the vaccine raises the pMHC display
+% signal H_P1, not just the mature-DC count (audit consensus #2). Direct parallel
+% to the tumor-antigen uptake rate k_up (=14.4, same units 1/day/cell); centered
+% at k_up because GVAX cells are irradiated tumor cells (same antigens) delivered
+% as an adjuvanted bolus to a DC-rich site, so per-unit-antigen presentation is at
+% least as efficient as in-situ tumor uptake. SBI-varied; submodel anchor pending.
+params.k_GVAX_present.Value = 14.4;
+params.k_GVAX_present.Units = '1/day/cell';
+params.k_GVAX_present.Notes = 'Vaccine-antigen presentation-uptake rate into the shared endosomal pMHC pool; parallel to tumor k_up=14.4 (audit consensus #2, GVAX->H_P1 coupling); placeholder centered at k_up, SBI-varied, submodel anchor pending';
+params.k_GVAX_present.derivedFrom = {};
 
 % APC migration saturation parameter
 params.K_APC_mig.Value = 1e5;

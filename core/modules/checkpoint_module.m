@@ -13,6 +13,24 @@
 % Note: This only works for Ti (i >= 1) interaction with APC and Cj. We
 % would need to add a check for Tregs if we would like to generalize it to checkpoint
 % model of Treg.
+%
+% KNOWN LIMITATION — Treg CTLA-4 trans-endocytosis (mechanism-audit consensus #8,
+% deferred 2026-06-04). This synapse builds a fully DYNAMIC CD28-CD80/CD86 occupancy
+% Hill (H_CD28_<Cname>, e.g. H_CD28_APC; SBML assignmentRule, NOT the frozen 0.1 in
+% simbio_init.m — that is only the initial value) and models the priming T cell's OWN
+% CTLA-4 competing with CD28 for the APC's B7 (CTLA4_CD80, PDL1_CD80_CTLA4 reactions).
+% What it does NOT model is Treg-EXTRINSIC trans-endocytosis: Tregs express the highest
+% CTLA-4 and physically strip CD80/86 off DCs (Qureshi 2011 Science PMID 21551058),
+% depleting the B7 pool available to prime CD8 — a separate cell (Treg) acting on the
+% shared DC supply, not the CD8's own checkpoint. The faithful insertion point would be
+% the DC B7 supply (APC_CD80_total / APC_CD86_total, molecules per DC, set on the
+% synapse via initialAssignment at lines ~272-273): a V_LN.Treg-dependent depletion sink
+% there would flow through this existing synapse to lower CD28 occupancy naturally — NOT
+% a Hill multiplier on H_CD28_APC (that would collide with the assignmentRule above).
+% Deferred as a refinement (Med severity): the costim axis is already dynamic and
+% checkpoint-aware, the change is invasive to this binding model, and it interacts with
+% the anti-CTLA-4 PK (aCTLA4 already binds CTLA4 in this synapse). See
+% notes/model/mechanism_audit_reconciliation.md (#8) for the full adjudication.
 
 
 function model = checkpoint_module(model,params,Tname,Cname)

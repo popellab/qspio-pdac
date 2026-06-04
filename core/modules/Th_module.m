@@ -49,6 +49,26 @@ K_C2_recruit = addparameter(model,'K_C2_recruit',params.K_C2_recruit.Value,'Valu
 K_C2_recruit.UserData.Source = params.K_C2_recruit.Notes;
     K_C2_recruit.UserData.derivedFrom = params.K_C2_recruit.derivedFrom;
 
+% CD4-help / CD40L licensing of cDC1->CD8 priming (mechanism #7). The H_CD4_help
+% multiplier is declared in Teff_module.m (default 1); its governing rule lives
+% here because this module owns the V_LN.Th helper pool. Form is an additive
+% amplifier with a help-INDEPENDENT floor (mirrors the ArgI #4 fix):
+%   H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help)
+% f_help_indep = residual cross-priming licensed by innate DAMP/IL-12 cDC1
+% maturation with zero CD4 help (small in PDAC, an innate-poor tumor); the
+% Th-driven Hill amplifies above it toward full priming. Th_50_help = half-max
+% LN conventional-helper density for licensing (centered on the model's V_LN.Th
+% operating range so the Hill is live; submodel anchor queued in
+% notes/reconciliation_targets.csv). Uses V_LN.Th (conventional helpers), NOT
+% Treg, and not total CD4 -- Treg de-licensing is the separate #8 mechanism.
+p = addparameter(model,'f_help_indep',params.f_help_indep.Value,'ValueUnits',params.f_help_indep.Units, 'Notes', 'Help-independent floor fraction of cDC1->CD8 cross-priming (innate DAMP/IL-12 licensing)');
+p.UserData.Source = params.f_help_indep.Notes;
+    p.UserData.derivedFrom = params.f_help_indep.derivedFrom;
+p = addparameter(model,'Th_50_help',params.Th_50_help.Value,'ValueUnits',params.Th_50_help.Units, 'Notes', 'Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1');
+p.UserData.Source = params.Th_50_help.Notes;
+    p.UserData.derivedFrom = params.Th_50_help.derivedFrom;
+addrule(model,'H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help)','repeatedAssignment');
+
 % Add Reactions
 % Naive CD4 activation by mature cDC2 (mass-action APC kinetics, Miller 2004 / Marzo 2005).
 % Replaces Hill-saturated H_APC_Th formulation — see header comment.
@@ -119,8 +139,8 @@ reaction = addreaction(model,'V_P.Th -> V_C.Th');
 
 % Central & tumor (with CXCL12-mediated exclusion for PDAC, same as CD8)
 reaction = addreaction(model,'V_C.Th -> V_T.Th');
-    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)');
-    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion)');
+    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Th*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)*H_vasc');
+    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion; vascular-access gated H_vasc)');
 % Central & LN
 reaction = addreaction(model,'V_LN.Th -> V_C.Th');
     set(reaction,'ReactionRate','q_Treg_LN_out*V_LN.Th');

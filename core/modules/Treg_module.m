@@ -223,7 +223,7 @@ reaction = addreaction(model,'V_P.Treg -> V_C.Treg');
     set(reaction,'Notes','T cell transport out of the peripheral compartment');
 % Central & tumor
 reaction = addreaction(model,'V_C.Treg -> V_T.Treg');
-    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2 + K_C2_recruit))');
+    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2 + K_C2_recruit))*H_vasc');
     set(reaction,'Notes','T cell transport into the tumor compartment');
 % Central & LN
 reaction = addreaction(model,'V_LN.Treg -> V_C.Treg');

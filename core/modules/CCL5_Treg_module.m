@@ -90,8 +90,8 @@ set(reaction, 'Notes', 'CCL5 degradation in tumor compartment');
 % This is ADDITIONAL to the existing baseline q_Treg_T_in recruitment
 % Tregs express CCR5 while CD8 T cells do not, providing selective recruitment
 reaction = addreaction(model, 'V_C.Treg -> V_T.Treg');
-set(reaction, 'ReactionRate', 'k_CCR5_Treg_rec*V_T*V_C.Treg*H_CCL5_Treg');
-set(reaction, 'Notes', 'CCR5-dependent Treg recruitment to tumor (CCL5-mediated, selective for Tregs)');
+set(reaction, 'ReactionRate', 'k_CCR5_Treg_rec*V_T*V_C.Treg*H_CCL5_Treg*H_vasc');
+set(reaction, 'Notes', 'CCR5-dependent Treg recruitment to tumor (CCL5-mediated, selective for Tregs; vascular-access gated H_vasc)');
 
 warning('off', 'SimBiology:DimAnalysisNotDone_MatlabFcn_Dimensionless');
 

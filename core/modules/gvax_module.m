@@ -147,6 +147,13 @@ f_mAPC_mcDC1_fate = sbioselect(model,'Type','parameter','Name','f_mAPC_mcDC1_fat
 if isempty(f_mAPC_mcDC1_fate), f_mAPC_mcDC1_fate = addparameter(model,'f_mAPC_mcDC1_fate',params.f_mAPC_mcDC1_fate.Value,'ValueUnits',params.f_mAPC_mcDC1_fate.Units); end
 set(f_mAPC_mcDC1_fate, 'Notes', params.f_mAPC_mcDC1_fate.Notes);
 
+% Vaccine-antigen presentation rate: feeds GVAX antigen into the shared
+% endosomal antigen-1 pool (V_e.P1) so the vaccine raises H_P1 (pMHC display),
+% not just the DC count. Parallel to tumor-antigen uptake k_up (same 1/day/cell).
+k_GVAX_present = sbioselect(model,'Type','parameter','Name','k_GVAX_present');
+if isempty(k_GVAX_present), k_GVAX_present = addparameter(model,'k_GVAX_present',params.k_GVAX_present.Value,'ValueUnits',params.k_GVAX_present.Units); end
+set(k_GVAX_present, 'Notes', params.k_GVAX_present.Notes);
+
 %% ---- Add Hill function for GM-CSF effects at injection site ----
 % Hill function for GM-CSF effects (normalized to [0,1])
 H_GMCSF_ID = sbioselect(model,'Type','parameter','Name','H_GMCSF_ID');
@@ -259,6 +266,30 @@ if isempty(antigenConsumptionRxn)
     set(antigenConsumptionRxn, 'Name', 'P1_consumption_ID');
     set(antigenConsumptionRxn, 'ReactionRate', 'sigma_P1_per_mAPC * J_mature_ID');
     set(antigenConsumptionRxn, 'Notes', 'Antigen consumption tied to APC maturation events');
+end
+
+% Vaccine-antigen presentation: feed GVAX antigen into the shared endosomal
+% antigen-1 pool so the vaccine raises the pMHC display signal H_P1, not just the
+% mature-DC count. Mechanism-audit consensus #2 (GVAX antigen never feeds H_P1):
+% GVAX-matured DCs took up/consumed vaccine antigen (above) but merged into the
+% shared V_LN.mcDC1/mcDC2 pools whose priming-per-DC was gated by the TUMOR-derived
+% H_P1 only -> the vaccine's dose->presentation coupling was missing. This source
+% is a direct copy of the tumor-antigen endosomal uptake in antigen_module.m
+% (null -> V_e.P1 at k_up*cell*V_T.P1*V_e), swapping the tumor free-antigen
+% concentration V_T.P1 for the depot vaccine-antigen concentration V_ID.P1_GVAX/V_ID
+% and k_up for k_GVAX_present. The *V_e factor (matching the tumor form) makes the
+% steady-state endosomal concentration V_e-independent and on the same scale as
+% tumor presentation; without it the source/(k_P_deg*V_e) ratio blows up as 1/V_e
+% and pins H_P1 at 1. k_GVAX_present (1/day/cell, parallel to k_up=14.4) is the
+% vaccine presentation-uptake efficiency; SBI-varied, submodel anchor pending.
+% No GM-CSF gate: the depot antigen concentration provides the on/off, and the
+% GM-CSF adjuvant effect is already in the DC recruitment/maturation (count) steps.
+gvaxPresentRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'P1_GVAX_presentation_ID');
+if isempty(gvaxPresentRxn)
+    gvaxPresentRxn = addreaction(model, 'null -> V_e.P1');
+    set(gvaxPresentRxn, 'Name', 'P1_GVAX_presentation_ID');
+    set(gvaxPresentRxn, 'ReactionRate', 'k_GVAX_present * cell * (V_ID.P1_GVAX / V_ID) * V_e');
+    set(gvaxPresentRxn, 'Notes', 'Vaccine antigen feeds the shared endosomal pMHC pool (raises H_P1); copy of tumor-antigen uptake with k_up->k_GVAX_present, V_T.P1->V_ID.P1_GVAX/V_ID (audit consensus #2)');
 end
 
 % APC death at injection site

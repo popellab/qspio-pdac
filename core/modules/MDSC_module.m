@@ -112,8 +112,8 @@ p.UserData.Source = params.ArgI_50_Treg.Notes;
 % Recruitment of MDSC (Huang 2006, PMID: 17257744)
 % Enhanced by IL-6 in PDAC (Mace et al. 2018)
 reaction = addreaction(model,'null -> V_T.MDSC');
-    set(reaction,'ReactionRate','k_MDSC_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*(1 + H_IL6_MDSC)');
-    set(reaction,'Notes','Recruitment of MDSC to tumor (enhanced by IL-6)');
+    set(reaction,'ReactionRate','k_MDSC_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*(1 + H_IL6_MDSC)*H_vasc');
+    set(reaction,'Notes','Recruitment of MDSC to tumor (enhanced by IL-6; vascular-access gated H_vasc)');
 % MDSC Death
 reaction = addreaction(model,'V_T.MDSC -> null');
     set(reaction,'ReactionRate','k_MDSC_death*V_T.MDSC');
@@ -232,9 +232,30 @@ for i = 1:length(model_rules)
     end
 end
 
-% Update Th-to-Treg transdifferentiation
+% Arginase amplification of TGFb-driven Th-to-Treg transdifferentiation.
+% The base rate (k_Th_to_Treg*V_T.Th*H_TGFb, set in Th_module.m) is anchored to
+% Davidson 2007 Fig 1A, a TGFb+IL-2 iTreg-induction assay run with NO arginase /
+% MDSC present (50/73/83% Foxp3+ at 48/72/96 h). So k_Th_to_Treg already encodes
+% the arginase-free TGFb conversion rate. MDSC arginase (L-arginine depletion) is
+% a co-factor that ENHANCES iTreg induction on top of TGFb, not a gate that
+% licenses it. The prior form '...*H_ArgI_Treg' was a required multiplicative
+% gate: since H_ArgI_Treg < 1 always, it suppressed conversion BELOW the
+% Davidson-anchored rate and made arginase strictly necessary (audit consensus
+% finding). The additive-amplifier form preserves the TGFb rate as the floor
+% (H_ArgI_Treg->0 recovers Davidson exactly) and lets arginase push above it
+% (H_ArgI_Treg->1 gives a (1+Emax_ArgI_Treg)x rate). Emax_ArgI_Treg is the max
+% fractional amplification of Th->Treg conversion at saturating tumoral arginase.
+% It is SBI-varied (weakly identifiable: V_T.ArgI varies across the virtual
+% population via MDSC density, and Treg density is observed, so the joint
+% posterior separates the arginase-independent floor k_Th_to_Treg from the
+% arginase-dependent slope). Awaiting a submodel target quantifying the
+% L-arginine-depletion / MDSC amplification of TGFb-driven iTreg induction.
+Emax_ArgI_Treg = addparameter(model,'Emax_ArgI_Treg',params.Emax_ArgI_Treg.Value,'ValueUnits',params.Emax_ArgI_Treg.Units);
+set(Emax_ArgI_Treg,'Notes','Max fractional arginase amplification of TGFb-driven Th-to-Treg transdifferentiation at saturating tumoral arginase');
+Emax_ArgI_Treg.UserData.Source = params.Emax_ArgI_Treg.Notes;
+Emax_ArgI_Treg.UserData.derivedFrom = params.Emax_ArgI_Treg.derivedFrom;
 for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.Th -> V_T.Treg')
-        model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_ArgI_Treg'];
+        model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*(1 + Emax_ArgI_Treg*H_ArgI_Treg)'];
     end
 end
