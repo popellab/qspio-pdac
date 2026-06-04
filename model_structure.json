@@ -3420,6 +3420,12 @@
       "description": "phi_collagen for 50% carrying capacity reduction. >1 = ECM barrier never reaches half-max, consistent with stroma-depletion worsening PDAC (Rhim 2014, Ozdemir 2014)."
     },
     {
+      "name": "phi_col_max",
+      "value": 0.5,
+      "units": "dimensionless",
+      "description": "Physical packing ceiling for collagen volume fraction (logistic secretion saturation). ~0.5 = peak fibrillar collagen packing in dense PDAC stroma (placeholder pending primary-source anchor)."
+    },
+    {
       "name": "K_stiff_niche",
       "value": 100000,
       "units": "cell",
@@ -7507,12 +7513,13 @@
       "products": [
         "V_T.collagen"
       ],
-      "rate_law": "k_col_myCAF_sec*(1 - phi_collagen)^2*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))",
+      "rate_law": "k_col_myCAF_sec*(1 - phi_collagen/phi_col_max)*V_T.myCAF*(f_col_basal + (1 - f_col_basal)*V_T.TGFb/(TGFb_50_col_sec + V_T.TGFb))",
       "parameters": [
         "k_col_myCAF_sec",
         "f_col_basal",
         "TGFb_50_col_sec",
-        "phi_collagen"
+        "phi_collagen",
+        "phi_col_max"
       ]
     },
     {
