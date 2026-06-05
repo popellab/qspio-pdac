@@ -236,6 +236,32 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
   `n_sites_APC` (=10) or restructuring to Th's linear-mcDC2 form. **DECISION for the user:** is
   Treg priming intended to be APC-saturated (defensible: DC-flush LN, naive-CD4-limited) or
   should it scale with cDC2 like Th (consistency)? Don't fix solo.
+
+  **GVAX trace + literature follow-up (2026-06-05):** ran the GVAX scenario (21 d) at the
+  submodel overlay to settle whether the mass-action effector form self-limits.
+  - *Trace refutes the pool-depletion hypothesis:* under GVAX, `V_LN.mcDC2` rises only 1.68×
+    (6.7e4→1.13e5) but `V_LN.nCD4` stays FLAT (0.97×, ~88) — the naive pool is buffered by
+    influx, NOT drawn down. So the mass-action Th/CD8 form has NO emergent ceiling; it is
+    genuinely unbounded in mcDC2. (`V_LN.nCD8` also flat, 1.01×.)
+  - *But the asymmetry is immaterial in current scenarios:* the GVAX helper burst (`V_T.Th` 60×,
+    `aTh` priming flux ~250×) is driven by ANTIGEN presentation (`H_P1_II`, from the consensus-#2
+    GVAX→`V_e.P1` fix), not by the 1.68× mcDC2 rise. The Th-vs-Treg mcDC2-form difference
+    contributes only a ~1.7× wrinkle, swamped by the antigen lever. (`V_T.Treg` falls 0.07×.)
+  - *Literature says the saturating form is the faithful one:* priming commitment has a threshold
+    and saturates with pMHC-per-DC and DC density per LN (Henrickson 2008, Nat Immunol, PMID
+    18223650; Mempel/Henrickson/von Andrian 2004, PMID 14712275). Tumor-specific naive T cells
+    are RARE (20–200 cells/mouse per epitope, Moon/Jenkins 2007, PMID 17707129), so the
+    tumor-draining LN sits in the DC-abundant / naive-T-limited regime where priming SHOULD
+    saturate in DC count — i.e. the Treg branch is biologically faithful and the mass-action
+    CD8/Th branches are the deviation (Miller-2004 scanning supports mass-action only in the
+    rare-cognate-DC regime, not the DC-flush tumor LN). Treg split is otherwise sound: `f_nTreg`
+    (antigen-independent) ≈ thymic tTreg (homeostatic, correctly DC-insensitive); `(1-f_nTreg)`
+    (H_P1-gated) ≈ peripheral pTreg (DC+antigen-induced, PMC3689032).
+  - *Net:* harmonize TOWARD saturation (restore the competition Hill on CD8/Th — what the
+    pre-refactor model had as `H_APC_Th`/`H_mAPC`), not away from it. But it's LOW priority:
+    immaterial in baseline/GVAX/GVAX+nivo (antigen lever dominates, mcDC2 barely swings), and
+    restoring effector Hills needs core-machinery edits + recalibration. Lowest-risk move =
+    document the biology and leave the dynamics; revisit if a scenario drives large cDC2 swings.
 - [x] ~~**NK killing `×(1+H_IL12_NK)` with no Emax ceiling** — m2-A-NK-02.~~ **REFUTED
   2026-06-05 — NO CHANGE.** The factor is bounded: `H_IL12_NK = V_T.IL12/(IL12_50_NK + V_T.IL12)`
   is Michaelis-Menten saturating at 1 (`NK_module.m:74`), so `(1+H_IL12_NK) ∈ [1, 2]` — a hard
