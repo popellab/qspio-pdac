@@ -5,9 +5,10 @@
 %   cDC2 (IRF4+):  MHC-II presenting DCs that prime CD4 Th/Treg cells
 %
 % Each subtype undergoes recruitment, maturation, migration, and death.
-% Maturation is driven by DAMPs (bootstrap) and IL-12 (amplification) using
-% OR logic, inhibited by IL-10 (H_IL10_APC) and TGFb. H_IL12 and H_IL10_APC
-% are created by macrophage_module; H_DAMP and H_TGFb_APC are created here.
+% Maturation is driven by HMGB1 (the representative maturation DAMP; bootstrap)
+% and IL-12 (amplification) using OR logic, inhibited by IL-10 (H_IL10_APC) and
+% TGFb. H_IL12 and H_IL10_APC are created by macrophage_module; H_HMGB1 and
+% H_TGFb_APC are created here.
 %
 % GVAX-matured APCs route to cDC2 (GM-CSF recruits cDC2/moDCs).
 %
@@ -33,7 +34,7 @@
 %                         - k_APC_mig--rate of APC migration
 %                         - k_APC_death--rate of APC death
 %                         - k_mAPC_death--rate of mAPC death
-%                         - DAMP_50--half-max death rate for DAMP-mediated maturation
+%                         - HMGB1_50--half-max death rate for HMGB1 (DAMP)-mediated maturation
 %                         - TGFb_50_APC--half-max TGFb for APC maturation inhibition
 %
 % Requires from fibroblast_module_enhanced:
@@ -96,11 +97,11 @@ p = addparameter(model,'n_sites_APC',params.n_sites_APC.Value,'ValueUnits',param
 p.UserData.Source = params.n_sites_APC.Notes;
     if isfield(params.n_sites_APC, 'derivedFrom'), p.UserData.derivedFrom = params.n_sites_APC.derivedFrom; end
 
-% DAMP-mediated APC maturation parameters
-p = addparameter(model,'DAMP_50',params.DAMP_50.Value,'ValueUnits',params.DAMP_50.Units, 'Notes', 'Half-maximal tumor death rate for DAMP-mediated APC maturation');
-p.UserData.Source = params.DAMP_50.Notes;
-    p.UserData.derivedFrom = params.DAMP_50.derivedFrom;
-H_DAMP = addparameter(model,'H_DAMP',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for DAMP-mediated APC maturation (uses R_Tcell = total cancer death rate)');
+% HMGB1 (representative maturation DAMP)-mediated APC maturation parameters
+p = addparameter(model,'HMGB1_50',params.HMGB1_50.Value,'ValueUnits',params.HMGB1_50.Units, 'Notes', 'Half-maximal tumor death rate for HMGB1 (DAMP)-mediated APC maturation');
+p.UserData.Source = params.HMGB1_50.Notes;
+    p.UserData.derivedFrom = params.HMGB1_50.derivedFrom;
+H_HMGB1 = addparameter(model,'H_HMGB1',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for HMGB1 (DAMP)-mediated APC maturation (uses R_Tcell = total cancer death rate as the HMGB1-release proxy)');
 
 % TGFb inhibition of APC maturation
 p = addparameter(model,'TGFb_50_APC',params.TGFb_50_APC.Value,'ValueUnits',params.TGFb_50_APC.Units, 'Notes', 'Half-maximal TGFb for inhibition of APC maturation');
@@ -110,8 +111,8 @@ H_TGFb_APC = addparameter(model,'H_TGFb_APC',0,'ValueUnits','dimensionless','Con
 
 % H_pore_APC is defined in fibroblast_module_enhanced.m (forward reference)
 
-% Rules for DAMP and TGFb Hill functions
-addrule(model,'H_DAMP = R_Tcell/(R_Tcell+DAMP_50)','repeatedAssignment');
+% Rules for HMGB1 (DAMP) and TGFb Hill functions
+addrule(model,'H_HMGB1 = R_Tcell/(R_Tcell+HMGB1_50)','repeatedAssignment');
 addrule(model,'H_TGFb_APC = V_T.TGFb/(V_T.TGFb+TGFb_50_APC)','repeatedAssignment');
 
 % Aggregate alias rules (backward compatibility for downstream modules)
@@ -140,7 +141,7 @@ reaction = addreaction(model,'null -> V_LN.cDC1');
     set(reaction,'Notes','cDC1 recruitment/death in LN');
 % cDC1 maturation (DAMP+IL12 OR logic, inhibited by IL10+TGFb)
 reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
-    set(reaction,'ReactionRate','k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
+    set(reaction,'ReactionRate','k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_HMGB1)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
     set(reaction,'Notes','cDC1 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % cDC1 migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mcDC1 -> V_LN.mcDC1');
@@ -177,7 +178,7 @@ reaction = addreaction(model,'null -> V_LN.cDC2');
     set(reaction,'Notes','cDC2 recruitment/death in LN');
 % cDC2 maturation (same OR logic as cDC1, with cDC2-specific rate)
 reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');
-    set(reaction,'ReactionRate','k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_DAMP)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
+    set(reaction,'ReactionRate','k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_HMGB1)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
     set(reaction,'Notes','cDC2 maturation in tumor (DAMP+IL12 driven, IL10+TGFb inhibited)');
 % cDC2 migration to LN (impeded by ECM)
 reaction = addreaction(model,'V_T.mcDC2 -> V_LN.mcDC2');

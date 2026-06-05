@@ -86,7 +86,8 @@ k_APC_recruit_ID = sbioselect(model,'Type','parameter','Name','k_APC_recruit_ID'
 if isempty(k_APC_recruit_ID), k_APC_recruit_ID = addparameter(model,'k_APC_recruit_ID',params.k_APC_recruit_ID.Value,'ValueUnits',params.k_APC_recruit_ID.Units); end
 set(k_APC_recruit_ID, 'Notes', params.k_APC_recruit_ID.Notes);
 
-% GM-CSF effect parameters for APC recruitment and maturation
+% GM-CSF effect parameters for APC recruitment (GM-CSF's correct role; maturation
+% is HMGB1/DAMP-licensed via H_HMGB1_ID, not GM-CSF)
 EC50_GMCSF = sbioselect(model,'Type','parameter','Name','EC50_GMCSF');
 if isempty(EC50_GMCSF), EC50_GMCSF = addparameter(model,'EC50_GMCSF',params.EC50_GMCSF.Value,'ValueUnits',params.EC50_GMCSF.Units); end
 set(EC50_GMCSF, 'Notes', params.EC50_GMCSF.Notes);
@@ -177,13 +178,45 @@ if ~didReplaceGMCSF_ID
     addrule(model, gmcsfRuleTxt_ID, 'repeatedAssignment');
 end
 
+%% ---- Add HMGB1 (DAMP) licensing of injection-site APC maturation ----
+% GM-CSF recruits APCs to the depot (recruitment reaction below) but does NOT
+% license their maturation -- a GM-CSF field without danger signals drives
+% accumulation of immature/tolerogenic DCs. Maturation is DAMP/CD40L/IFN-licensed.
+% The irradiated GVAX cells die (k_GVAX_clearance * V_ID.GVAX_cells, cell/day) and
+% passively release HMGB1, the representative maturation DAMP. H_HMGB1_ID is a Hill
+% on that depot death FLUX, mirroring the tumor-side
+% H_HMGB1 = R_Tcell/(R_Tcell+HMGB1_50) in APC_module.m.
+% (Mechanism-audit mid-tier cA-G1 / x1-GVAX-B01: GM-CSF was the wrong maturation
+% mediator. Pairs with the CD40L-licensing consensus row.)
+HMGB1_50_ID = sbioselect(model,'Type','parameter','Name','HMGB1_50_ID');
+if isempty(HMGB1_50_ID), HMGB1_50_ID = addparameter(model,'HMGB1_50_ID',params.HMGB1_50_ID.Value,'ValueUnits',params.HMGB1_50_ID.Units); end
+set(HMGB1_50_ID, 'Notes', params.HMGB1_50_ID.Notes);
+
+H_HMGB1_ID = sbioselect(model,'Type','parameter','Name','H_HMGB1_ID');
+if isempty(H_HMGB1_ID), H_HMGB1_ID = addparameter(model,'H_HMGB1_ID',0,'ValueUnits','dimensionless','ConstantValue',false); end
+
+hmgb1RuleTxt_ID = 'H_HMGB1_ID = (k_GVAX_clearance * V_ID.GVAX_cells) / (k_GVAX_clearance * V_ID.GVAX_cells + HMGB1_50_ID)';
+R = sbioselect(model,'Type','rule');
+didReplaceHMGB1_ID = false;
+for k = 1:numel(R)
+    if contains(strrep(R(k).Rule,' ',''), 'H_HMGB1_ID=')
+        set(R(k),'Rule',hmgb1RuleTxt_ID); didReplaceHMGB1_ID = true;
+    end
+end
+if ~didReplaceHMGB1_ID
+    addrule(model, hmgb1RuleTxt_ID, 'repeatedAssignment');
+end
+
 %% ---- Add APC maturation flux parameter and rule ----
 % APC maturation flux (used for both maturation and antigen consumption)
 J_mature_ID = sbioselect(model,'Type','parameter','Name','J_mature_ID');
 if isempty(J_mature_ID), J_mature_ID = addparameter(model,'J_mature_ID',0,'ValueUnits','cell/day','ConstantValue',false); end
 
 % Define maturation flux rule
-maturationFluxRuleTxt_ID = 'J_mature_ID = k_APC_mature_ID * H_GMCSF_ID * V_ID.APC * (V_ID.P1_GVAX / V_ID) / ((V_ID.P1_GVAX / V_ID) + EC50_P1_mature)';
+% Maturation licensed by HMGB1 (DAMP) from dying GVAX cells, gated by vaccine-antigen
+% presence -- the textbook two-signal (danger + antigen) picture. GM-CSF stays in
+% recruitment only (its correct role), not here.
+maturationFluxRuleTxt_ID = 'J_mature_ID = k_APC_mature_ID * H_HMGB1_ID * V_ID.APC * (V_ID.P1_GVAX / V_ID) / ((V_ID.P1_GVAX / V_ID) + EC50_P1_mature)';
 
 % Replace existing rules if present, else add
 didReplaceMaturation_ID = false;

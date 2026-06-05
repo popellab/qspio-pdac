@@ -211,7 +211,7 @@ def main():
         "fibroblast": ["V_T.iCAF", "V_T.myCAF", "V_T.apCAF", "V_T.collagen",
                        "phi_collagen", "stiffness", "d_pore", "H_stiff_fib"],
         "apc": ["V_T.cDC1", "V_T.cDC2", "V_T.mcDC1", "V_T.mcDC2",
-                "V_LN.mcDC1", "V_LN.mcDC2", "H_DAMP", "H_pore_APC"],
+                "V_LN.mcDC1", "V_LN.mcDC2", "H_HMGB1", "H_pore_APC"],
         "cytokine": ["V_T.IL10", "V_T.IL12", "V_T.IL1", "V_T.IL6", "V_T.IFNg",
                      "V_T.TGFb", "V_T.CCL2", "V_T.CCL5", "V_T.CXCL12"],
     }

@@ -1,0 +1,62 @@
+# Mechanism-audit MID TIER — structural worklist
+
+**Created:** 2026-06-05
+**Source:** `notes/model/mechanism_audit_reconciliation.md` (mid-tier table, line 115) + 2026-06-03 cross-check additions.
+**Scope:** purely **structural** model edits at this stage — no overlay traces, no calibration/SBI, no PPC adjudication. (PPC breaks deferred per handoff.)
+**Triage axes:** **T** = textbook PDAC biology · **M** = matters for *our* model (GVAX/nivo, stroma-dominant TME). Order is Quad A → B → D. **Quad C deferred** (textbook but low relevance to current scenarios — LOX cross-linking, anti-CTLA4 ADCC, memory T cells, NK peripheral pool).
+
+---
+
+## Quad A — textbook PDAC biology, high relevance
+
+- [x] **1. GM-CSF drives DC *maturation* (wrong mediator)** — cA-G1 / x1-GVAX-B01 ✅ *structural done*
+  Maturation should be DAMP/CD40L/IFN-licensed, not GM-CSF-gated (`J_mature_ID ∝ H_GMCSF_ID`). Pairs with the merged CD40L-licensing consensus row.
+  **Fix:** depot maturation now licensed by HMGB1 (representative DAMP) from dying GVAX cells — added `H_HMGB1_ID = (k_GVAX_clearance·V_ID.GVAX_cells)/(…+HMGB1_50_ID)`, swapped `H_GMCSF_ID`→`H_HMGB1_ID` in `J_mature_ID`; GM-CSF kept in recruitment only. Renamed tumor-side `H_DAMP`→`H_HMGB1`, `DAMP_50`→`HMGB1_50` (named for the mediator it's anchored to). No species (QSS collapse).
+  **Deferred (calibration):** `HMGB1_50`/`HMGB1_50_ID` values flux-anchored as before; literature-anchor route `HMGB1_50 = EC50·k_deg·V/q_release` logged — release/cell (~0.04–0.1 pg/cell) + t½ (~17 min–3 h) grounded, DC-maturation **EC50 is the open factor** → single future submodel-extraction target. Mechanistic estimate hints baseline licensing is weaker than the hand-set 0.8 (tumor HMGB1 ~tens ng/mL vs EC50 ~µg/mL) — magnitude TBD in calibration. No dim-check/refresh-cpp yet (batched).
+- [ ] **2. exhausted CD8 irreversible / no anti-PD-1 reinvigoration** — cA-C4 / cC-C4 / x1-CD8-B01
+  `CD8_exh` is a one-way death sink. Add a progenitor-exhausted state so checkpoint blockade can rescue already-exhausted cells.
+- [ ] **3. Th priming uses CD8 MHC-I `H_P1` / `n_CD4_clones` (no MHC-II axis)** — cA-H4 / m2-A-TH-01 / x1-TH-01 / x2-CHK-01
+  Finish the cDC1/cDC2 split: give CD4 help its own MHC-II antigen axis (currently keys off the MHC-I peptide pool).
+- [ ] **4. checkpoint: APC synapse uses `A_cell` not `A_APC`** — m1-A13 / m2-A-CHK-01 / x1-CHK-01
+  PD-1/PD-L1 engagement at the APC synapse during priming reaches for the wrong adhesion species.
+- [ ] **5. self-referential / tumor-slaved carrying capacity** — cA-F1/K2 / cC-A1
+  Stroma term ∝ `C_total` → near-fixed CAF:cancer ratio (wrong for stroma-dominant PDAC). **Gated on #229 (V_T↔C_max) + deferred `C_cap0`** — bigger refactor; sequence last in A.
+
+## Quad B — textbook biology, moderate relevance
+
+- [ ] **6. antigen uptake sink ∝ APC count but endosomal source doesn't** — m1-A3 / m2-A-ANT-01
+  Mass-balance / conservation; sibling of the consensus antigen work.
+- [ ] **7. M2/TAM exert no *direct* CD8 suppression** — cA-M3
+  Add arginase/iNOS/IDO/PD-L1 edge into the killing rate (currently only indirect via TGFβ/IL-10).
+- [ ] **8. ECM collagen-only; no hyaluronan/IFP delivery axis** — cA-F3 / m1-B6 / x1-CAF-B01
+  New HA→IFP→delivery axis (missing-richness, canonical PDAC).
+- [ ] **9. LN APC PD-L1 driven by tumor `V_T.IFNg` (no LN IFNγ)** — m1-A23 / x1-CHK-01
+  Compartment plumbing — LN has its own IFNγ milieu.
+
+## Quad D — modeling hygiene / numerical correctness (off the PDAC-biology axis)
+
+- [ ] **10. negative-capable `null->` source reactions** — m1-A21 / m2(A-CYT-03/A-FIB-03/A-APC-01/A-CHK-02) / x1(CAF-01/OBS-01) / x2-CAF-03
+  Recurring pattern: qPSC, cDC homeostasis, PDL1, Treg/Th/CD8 logistic birth above cap.
+- [ ] **11. collagen secretion `(1−φ_collagen)²` symmetric about φ=1** — m2-A-FIB-02
+  Secretion reappears for φ>1. **Couples to V2** (collagen 10× too high).
+- [ ] **12. `H_vasc` denominator uses `V_T.K` (cell count) as a vascular-volume proxy** — m2-A-CARRY-03
+  Questions construction of the #1 consensus gate, not just its application.
+- [ ] **13. generic `TGFb_50` shared across Th→Treg *and* M1→M2** — cB-F12
+  Split into context-specific EC50s, matching the rest of the TGFβ family.
+- [ ] **14. GVAX migration-split flux not preserved** — m1-A12 / m2-A-GVAX-04 / x1-GVAX-02 / x2-C-GVAX-01
+  Split routes use different saturation denominators (`1+mcDC2/K` vs `1+mcDC1/K`); total ≠ single-route flux unless mcDC1=mcDC2.
+- [ ] **15. direct moDC→`mcDC1` lineage conflation / double-count w/ handoff** — cA-G3 / m1-C6 / m2-C-GVAX-01 / x2-GVAX-03
+- [ ] **16. Gompertz `max(·,1)` clamp prevents capacity-driven regression** — cA-T1/K3 / m1-A19 / m2-A-CMAX-01 / x2-TUM-02
+  **Couples to `C_cap0` and item 5.**
+- [ ] **17. mature DC no death sink in tumor (migration-only)** — cC-A3 / m2-A-APC-02 / x2-DC-03
+- [ ] **18. `K_C2_recruit` cell² half-max ~4.5k (= V5)** — m1-A1 / x2-PARAM-01
+- [ ] **19. single representative phagocytosis synapse gates all M1 killing** — m1-A24 / m2-A-PHAGO-01
+- [ ] **20. magic constant `2.57e-6` in vascular sink** — cA(min) / cB-F11
+
+---
+
+## Structural couplings to track
+
+- **5 ↔ 16** — carrying capacity ↔ Gompertz clamp, both via `C_cap0` / #229.
+- **11 ↔ V2** — collagen secretion symmetry ↔ the 10× collagen singleton.
+- **12** — questions the construction of the same `H_vasc` gate the consensus tier just made symmetric.

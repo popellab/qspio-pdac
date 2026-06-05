@@ -646,24 +646,48 @@ params.APC0_cDC2_LN.Value = 9.6e5;  % = 0.8 * 1.2e6
 params.APC0_cDC2_LN.Units = 'cell/milliliter';
 params.APC0_cDC2_LN.Notes = 'cDC2 homeostatic density in LN (Catron 2004 PMID: 15357945)';
 params.APC0_cDC2_LN.derivedFrom = {'Catron 2004 PMID: 15357945'};
-% Half-maximal tumor death rate for DAMP-mediated APC maturation
-% H_DAMP = R_Tcell/(R_Tcell + DAMP_50); R_Tcell is the realized T-cell killing
-% FLUX (cell/day). The old 1e4 estimate assumed a 1e6-cell tumor * 0.01/day =
-% 1e4 cell/day, but the diagnosis attractor is ~4e7 cancer cells with realized
-% R_Tcell ~ 4.3e6 cell/day (overlay trace 2026-06-03). At DAMP_50=1e4 that pins
-% H_DAMP = 0.9977 across the ENTIRE prior (median 1e4, sigma 1.0 reaches only
-% ~2e5 = +3 sigma -> H_DAMP ~ 0.96; de-saturating to 0.5 needs +6.1 sigma), which
-% makes the IL-12 *amplification* arm of the OR-gate
-% (1-(1-H_DAMP)*(1-H_IL12)) inert and defeats the "DAMP bootstrap, IL-12 amplify"
-% design (APC_module.m:8). Re-centered to 1e6 (H_DAMP ~ 0.8 at the operating
+% Half-maximal tumor death rate for HMGB1 (DAMP)-mediated APC maturation.
+% Renamed DAMP_50 -> HMGB1_50 (mid-tier cA-G1): HMGB1 is the representative
+% maturation DAMP (soluble, TLR4-signaling; calreticulin is "eat-me", ATP is
+% "find-me"), so the parameter is named for the mediator it is anchored to.
+% H_HMGB1 = R_Tcell/(R_Tcell + HMGB1_50); R_Tcell is the realized T-cell killing
+% FLUX (cell/day), used as the HMGB1-release proxy. The old 1e4 estimate assumed a
+% 1e6-cell tumor * 0.01/day = 1e4 cell/day, but the diagnosis attractor is ~4e7
+% cancer cells with realized R_Tcell ~ 4.3e6 cell/day (overlay trace 2026-06-03).
+% At HMGB1_50=1e4 that pins H_HMGB1 = 0.9977 across the ENTIRE prior (median 1e4,
+% sigma 1.0 reaches only ~2e5 = +3 sigma -> H_HMGB1 ~ 0.96; de-saturating to 0.5
+% needs +6.1 sigma), which makes the IL-12 *amplification* arm of the OR-gate
+% (1-(1-H_HMGB1)*(1-H_IL12)) inert and defeats the "DAMP bootstrap, IL-12 amplify"
+% design (APC_module.m:8). Re-centered to 1e6 (H_HMGB1 ~ 0.8 at the operating
 % R_Tcell, restoring dynamic range for IL-12 / therapy modulation) per the
 % parameter's own "half-max ~ operating death flux" definition -- NOT to fit any
 % calibration observable. Downstream effect on cDC1/mcDC1 priming is validated by
 % SBI re-fit. See mechanism_audit_reconciliation.md (V4).
-params.DAMP_50.Value = 1e6;
-params.DAMP_50.Units = 'cell/day';
-params.DAMP_50.Notes = 'Half-max T-cell killing FLUX (cell/day) for DAMP-mediated APC maturation; anchored to the realized diagnosis-attractor killing flux (~4e6 cell/day, overlay trace) so H_DAMP sits mid-range (~0.8) instead of pinned at 1.';
-params.DAMP_50.derivedFrom = {};
+%
+% LITERATURE-ANCHOR ROUTE (deferred to calibration): at QSS (HMGB1 t1/2 ~min-h <<
+% day-scale model) the flux half-max derives from concentration-frame quantities,
+% HMGB1_50 = EC50_HMGB1 * k_deg_HMGB1 * V_T / q_release, with grounded inputs
+% q_release ~0.04-0.1 pg/cell (10^6 molecules/cell; Messmer 2004) and t1/2 ~17 min
+% (serum) - 3 h (culture; PMID 23447529, disulfide form). The DC-maturation EC50 is
+% the open factor (no published titration; working dose ~1 ug/mL ~40 nM) -> a single
+% future submodel-extraction target. The mechanistic estimate suggests tumor HMGB1
+% (~tens of ng/mL) sits below that EC50 -> weaker baseline licensing than the
+% hand-set 0.8; resolving that magnitude is a calibration question, not done here.
+params.HMGB1_50.Value = 1e6;
+params.HMGB1_50.Units = 'cell/day';
+params.HMGB1_50.Notes = 'Half-max T-cell killing FLUX (cell/day) for HMGB1 (DAMP)-mediated APC maturation; anchored to the realized diagnosis-attractor killing flux (~4e6 cell/day, overlay trace) so H_HMGB1 sits mid-range (~0.8) instead of pinned at 1. Literature-anchor route deferred: HMGB1_50 = EC50*k_deg*V_T/q_release (EC50 the open factor).';
+params.HMGB1_50.derivedFrom = {};
+% Half-max death FLUX (cell/day) for HMGB1 (DAMP)-mediated maturation at the GVAX
+% injection depot. H_HMGB1_ID = (k_GVAX_clearance*V_ID.GVAX_cells)/(... + HMGB1_50_ID).
+% Depot operating death flux ~ k_GVAX_clearance(0.1/day) * GVAX_dose(5e8 cell) = 5e7
+% cell/day at peak; anchored to 1e7 so the gate sits responsive (~0.83 at peak,
+% declining as the depot clears) -- same "half-max ~ operating death flux" idiom as
+% HMGB1_50, NOT a fit. Same deferred literature-anchor route (differs from the tumor
+% value only through the depot volume V_ID in the QSS derivation).
+params.HMGB1_50_ID.Value = 1e7;
+params.HMGB1_50_ID.Units = 'cell/day';
+params.HMGB1_50_ID.Notes = 'Half-max death FLUX (cell/day) for HMGB1 (DAMP)-mediated APC maturation at the GVAX injection depot; anchored to the depot operating death flux (~5e7 cell/day peak) so H_HMGB1_ID sits responsive. Literature-anchor route deferred (HMGB1_50_ID = EC50*k_deg*V_ID/q_release).';
+params.HMGB1_50_ID.derivedFrom = {};
 % Half-maximal TGFb for inhibition of APC maturation
 % Same sensitivity as macrophage polarization (TGFb_50 = 0.07 nM)
 params.TGFb_50_APC.Value = 0.07;
