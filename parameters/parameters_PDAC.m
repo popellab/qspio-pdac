@@ -2763,20 +2763,14 @@ params.k_APC_mig_ID_LN.Value = 0.7;
 params.k_APC_mig_ID_LN.Units = '1/day';
 params.k_APC_mig_ID_LN.Notes = 'APC migration rate from injection site to lymph nodes';
 
-% Fraction of migrating V_ID.mAPC that adopt cross-priming (mcDC1) fate
-% rather than MHC-II priming (mcDC2) fate. Represents the cross-priming
-% monocyte-derived DC subset (Zbtb46+/IRF4+) generated under GM-CSF, which
-% migrates to LN and primes CD8 (parallel pathway to the existing
-% mcDC2-mediated antigen-handoff route encoded by k_cDC1_Ag_transfer).
-% Total V_ID.mAPC migration flux is conserved across the split.
-% PLACEHOLDER value 0.3 - not anchored to a specific quantification;
-% chosen to enable a non-zero CD8 priming contribution from the V_ID
-% migration arm. Candidate for submodel-target extraction (in vitro
-% cross-presentation-competent moDC fraction under GM-CSF).
-params.f_mAPC_mcDC1_fate.Value = 0.3;
-params.f_mAPC_mcDC1_fate.Units = 'dimensionless';
-params.f_mAPC_mcDC1_fate.Notes = 'PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target.';
-params.f_mAPC_mcDC1_fate.derivedFrom = {};
+% f_mAPC_mcDC1_fate removed (mid-tier #15): the direct depot-moDC->mcDC1
+% cross-priming route it scaled was retired. moDCs can cross-prime in principle
+% (Briseno 2016, PMC4941620) but require GM-CSF + IL-4 (the depot supplies only
+% GM-CSF), and GVAX CD8 priming is host-cDC1-dependent (collapses in Batf3-/-,
+% Ferris 2022 PMID 35648641) -- so cross-priming flows through the mcDC2->cDC1
+% antigen-handoff route (k_cDC1_Ag_transfer), not a direct moDC path. The old
+% value 0.3 was an unanchored placeholder. Re-add with an IL-4 gate + submodel
+% anchor if a motivating context arises.
 
 % APC death at injection site
 params.k_APC_death_ID.Value = 0.1;

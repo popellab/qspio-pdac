@@ -143,10 +143,9 @@ k_cDC1_Ag_transfer = sbioselect(model,'Type','parameter','Name','k_cDC1_Ag_trans
 if isempty(k_cDC1_Ag_transfer), k_cDC1_Ag_transfer = addparameter(model,'k_cDC1_Ag_transfer',params.k_cDC1_Ag_transfer.Value,'ValueUnits',params.k_cDC1_Ag_transfer.Units); end
 set(k_cDC1_Ag_transfer, 'Notes', params.k_cDC1_Ag_transfer.Notes);
 
-% Cross-priming moDC fate fraction (mcDC1 vs mcDC2) for migrating V_ID.mAPC
-f_mAPC_mcDC1_fate = sbioselect(model,'Type','parameter','Name','f_mAPC_mcDC1_fate');
-if isempty(f_mAPC_mcDC1_fate), f_mAPC_mcDC1_fate = addparameter(model,'f_mAPC_mcDC1_fate',params.f_mAPC_mcDC1_fate.Value,'ValueUnits',params.f_mAPC_mcDC1_fate.Units); end
-set(f_mAPC_mcDC1_fate, 'Notes', params.f_mAPC_mcDC1_fate.Notes);
+% (f_mAPC_mcDC1_fate removed in mid-tier #15: the direct depot-moDC->mcDC1
+% cross-priming route was retired in favor of the host-cDC1 antigen-handoff
+% route -- see the migration block below.)
 
 % Vaccine-antigen presentation rate: feeds GVAX antigen into the shared
 % endosomal antigen-1 pool (V_e.P1) so the vaccine raises H_P1 (pMHC display),
@@ -344,43 +343,28 @@ set(mapcDeathRxn,'ReactionRate','k_mAPC_death_ID * V_ID.mAPC');
 
 %% ---- APC migration from injection site to lymph nodes ----
 if ~isempty(V_LN)
-  % mAPC migration split between mcDC2 (MHC-II priming, fraction 1-f_mAPC_mcDC1_fate)
-  % and mcDC1 (cross-priming, fraction f_mAPC_mcDC1_fate). The mcDC1 route
-  % represents the cross-priming moDC subset generated under GM-CSF; fraction
-  % is a placeholder pending submodel-target calibration.
+  % All depot mAPC migrate to the LN as mcDC2 (MHC-II priming + antigen carrier).
+  % CD8 cross-priming flows through the antigen-handoff route below, NOT through a
+  % direct depot-moDC->mcDC1 path (mid-tier #15).
   %
-  % Saturation denominator (mid-tier #14): each route saturates on its OWN
-  % destination subtype pool (mcDC2 route on V_LN.mcDC2, mcDC1 route on
-  % V_LN.mcDC1), because cDC1 and cDC2 occupy DISTINCT lymph-node niches -- cDC1
-  % in the deep T-cell zone/paracortex, cDC2 at the T-B border / perifollicular
-  % interfollicular regions (Leon & Lund 2019, Immunol Rev, PMID 30977197;
-  % Gerner et al. 2017, JEM, 10.1084/jem.20170335). Each subtype fills its own
-  % niche, so accumulation in one does not directly brake migration of the other.
-  % (Caveat: the interfollicular FLT3L homeostatic resource is partly shared
-  % across subtypes -- Nat Immunol 2025, 10.1038/s41590-025-02332-2 -- but that
-  % governs survival/proliferation, not the positional occupancy this brake
-  % represents.) CONSEQUENCE: total migration flux is NOT independent of the
-  % split -- shifting f toward one fate fills that subtype's niche and throttles
-  % its own route while the other niche stays open. This is the correct behaviour
-  % under distinct niches, NOT a conservation bug; the prior comment here wrongly
-  % claimed "total migration flux is preserved" (audit m1-A12 flagged the
-  % mismatch -- the construction was fine, the claim was not).
+  % The former direct route (V_ID.mAPC -> V_LN.mcDC1 at f_mAPC_mcDC1_fate) was
+  % removed. moDCs CAN cross-prime CD8 in principle (Briseno 2016, Cell Reports,
+  % PMC4941620), but that requires GM-CSF *plus IL-4* to generate the IRF4+/Zbtb46+
+  % cross-priming-competent subset -- and the GVAX depot supplies GM-CSF, not IL-4.
+  % More decisively, GVAX/GM-CSF-vaccine CD8 priming is host-cDC1-dependent: it
+  % collapses in Batf3-/- mice lacking cDC1 (Ferris 2022, PMID 35648641), which
+  % means the direct (Batf3-independent) moDC route contributes little in vivo.
+  % The old fraction (0.3) was an unanchored placeholder "chosen to enable a
+  % non-zero contribution from the V_ID arm" -- so keeping it added a degenerate
+  % parameter and double-routed cross-priming the literature attributes to handoff.
+  % Re-add (with an IL-4 gate + submodel anchor) only if a motivating context arises.
   apcMigrationRxn = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN');
   if isempty(apcMigrationRxn)
       apcMigrationRxn = addreaction(model,'V_ID.mAPC -> V_LN.mcDC2');
       set(apcMigrationRxn,'Name','mAPC_migration_ID_LN');
   end
   set(apcMigrationRxn,'ReactionRate',...
-      '(1 - f_mAPC_mcDC1_fate) * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
-
-  apcMigrationRxn_mcDC1 = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN_mcDC1');
-  if isempty(apcMigrationRxn_mcDC1)
-      apcMigrationRxn_mcDC1 = addreaction(model,'V_ID.mAPC -> V_LN.mcDC1');
-      set(apcMigrationRxn_mcDC1,'Name','mAPC_migration_ID_LN_mcDC1');
-      set(apcMigrationRxn_mcDC1,'Notes','Cross-priming moDC fate: GM-CSF/IL-4-derived Zbtb46+ moDC subset migrating from V_ID to V_LN as mcDC1 (Briseno 2016)');
-  end
-  set(apcMigrationRxn_mcDC1,'ReactionRate',...
-      'f_mAPC_mcDC1_fate * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC1 / K_APC_mig)');
+      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
 
   %% ---- Antigen transfer: migratory mcDC2 -> LN-resident cDC1 cross-licensing ----
   % GM-CSF-derived DC vaccines (GVAX) prime CD8 predominantly via antigen
