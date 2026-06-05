@@ -817,6 +817,32 @@ params.p_50.Notes = ['calculated based on the number of molecules for half-maxim
 params.p_50.Factors = ["N_p_50","A_syn"];
 params.p_50.Equation = 'p(1)/p(2)';
 
+% Half-maximal endosomal tumor-antigen concentration for MHC-II presentation
+% (mid-tier mechanism #3, cA-H4). Gates conventional Th priming via
+% H_P1_II = V_e.P1/(V_e.P1 + p1_II_50) (rule in Th_module.m). This is the MHC-II
+% analog of the MHC-I p1_50 KPR threshold: Th help against the tumor antigen used
+% to borrow H_P1 (the MHC-I cross-presentation pMHC pool that licenses CD8), which
+% conflated the two antigen-processing pathways. The MHC-II axis shares the same
+% internalized endosomal antigen (V_e.P1, what cDC2 endocytoses) but is decoupled
+% from the cDC1 cross-presentation surface-complex/KPR cascade. The MHC-II surface
+% loading/display chain is collapsed to QSS (a single saturation on the internalized
+% pool), mirroring the no-new-species parsimony of mechanisms #1/#2.
+% PROVENANCE = algebraic-derived, not estimated: the literature anchor is the
+% ~50-200 surface pMHC-II complexes/APC that trigger CD4 activation (Demotz 1990 /
+% Harding 1990; reviewed Frontiers Immunol 2013, 10.3389/fimmu.2013.00340). Mapping
+% that surface-count threshold to an internalized-antigen molarity requires the
+% MHC-II loading/display geometry we deliberately collapse, so the realized EC50 is
+% the OPEN FACTOR (same situation as #1's HMGB1 EC50). SCALE IS UNANCHORED here: the
+% V_e.P1 operating range has not been traced this (structural-only) pass, so the
+% value below is a placeholder and the prior is wide; a future calibration pass must
+% center it on the simulated V_e.P1 band (cf. the Th_50_help re-centering) or it
+% risks pinning H_P1_II at 0/1 and rendering the MHC-II axis inert. Submodel target
+% p1_II_50_PDAC_deriv queued in notes/reconciliation_targets.csv.
+params.p1_II_50.Value = 1e-9;  % molarity; PLACEHOLDER, scale not yet trace-centered
+params.p1_II_50.Units = 'molarity';
+params.p1_II_50.Notes = 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating conventional Th priming (mechanism #3). Algebraic-derived from the ~50-200 pMHC-II/APC CD4-activation threshold; realized molarity is the open factor (loading-geometry mapping collapsed to QSS). Placeholder value, scale not yet trace-centered; submodel target p1_II_50_PDAC_deriv queued.';
+params.p1_II_50.derivedFrom = {};
+
 % TCR signal - kinetic proofreading with limited signaling
 % Number of TCR molecules on naive T cells
 params.TCR_tot_abs.Value = 15708;
