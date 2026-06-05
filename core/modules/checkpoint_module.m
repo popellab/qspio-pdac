@@ -393,4 +393,12 @@ R = addreaction(model,[comp.Name,'.TPDL1_aPDL1 + ',comp.Name,'.TPDL1 <-> ',comp.
 
 % Update PD1 Hill Function
 addrule(model,['H_PD1_',Cname,' = ((',comp.Name,'.PD1_PDL1+',comp.Name,'.PD1_PDL2)/PD1_50)^n_PD1/(((',comp.Name,'.PD1_PDL1+',comp.Name,'.PD1_PDL2)/PD1_50)^n_PD1 + 1)'],'repeatedAssignment');
+% Anti-PD-1 occupancy fraction of synaptic PD1 (drug-engagement gate, =0 without
+% aPD1, ->1 at saturating blockade; PD1_aPD1_PD1 is bivalent so counts 2x). Used by
+% Teff_module to gate reinvigoration of exhausted CD8 (mid-tier cA-C4). Only the
+% tumor CD8-cancer (C1) synapse drives reinvigoration.
+if strcmpi(Cname,'C1')
+    addparameter(model,'phi_aPD1_C1',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Fraction of synaptic PD1 sequestered by anti-PD-1 (drug-engagement gate for CD8 reinvigoration)');
+    addrule(model,['phi_aPD1_C1 = (',comp.Name,'.PD1_aPD1 + 2*',comp.Name,'.PD1_aPD1_PD1) / (',comp.Name,'.PD1 + ',comp.Name,'.PD1_PDL1 + ',comp.Name,'.PD1_PDL2 + ',comp.Name,'.PD1_aPD1 + 2*',comp.Name,'.PD1_aPD1_PD1)'],'repeatedAssignment');
+end
 addrule(model,['H_CD28_',Cname,' = ((',comp.Name,'.CD28_CD80 + ',comp.Name,'.CD28_CD86 + 2*',comp.Name,'.CD28_CD80_CD28 + ',comp.Name,'.PDL1_CD80_CD28)/CD28_CD8X_50)^n_CD28_CD8X/(((',comp.Name,'.CD28_CD80 + ',comp.Name,'.CD28_CD86 + 2*',comp.Name,'.CD28_CD80_CD28 + ',comp.Name,'.PDL1_CD80_CD28)/CD28_CD8X_50)^n_CD28_CD8X + 1)'],'repeatedAssignment');

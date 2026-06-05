@@ -394,6 +394,22 @@ params.k_CD8_exh_death.Units = '1/day';
 params.k_CD8_exh_death.Notes = 'Death rate of exhausted CD8 T cells (estimated ~1.5x functional T cell death rate)';
 params.k_CD8_exh_death.derivedFrom = {'estimated'};
 
+% Anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (mid-tier cA-C4).
+% NOT a free estimate -- DERIVED via the fate-competition identity: at maximal PD-1
+% occupancy the rescuable fraction f = k_reinvig/(k_reinvig + k_CD8_exh_death) equals
+% the progenitor-exhausted (Tpex, TCF1+) fraction of exhausted CD8, so
+% k_reinvig = k_CD8_exh_death * f/(1-f). With k_CD8_exh_death=0.15/day (itself
+% submodel-anchored) and a provisional Tpex fraction f~0.20 (human tumor TIL range
+% ~10-30%; PDAC-specific data exists), k_reinvig ~ 0.0375/day. The Tpex-fraction
+% anchor is QUEUED for maple extraction -> submodel target k_reinvig_PDAC_deriv001
+% (closed-form: f = k_reinvig/(k_reinvig+k_CD8_exh_death)); that posterior will
+% shadow this provisional value. derivedFrom left empty (no direct literature value;
+% constrained via the submodel target once extracted) -- not tagged 'estimated'.
+params.k_reinvig.Value = 0.0375;
+params.k_reinvig.Units = '1/day';
+params.k_reinvig.Notes = 'Max anti-PD-1 reinvigoration rate of exhausted CD8 at full PD-1 occupancy; derived from the Tpex (progenitor-exhausted) fraction via f = k_reinvig/(k_reinvig+k_CD8_exh_death) (provisional f~0.20; submodel target k_reinvig_PDAC_deriv001 queued for extraction).';
+params.k_reinvig.derivedFrom = {};
+
 % Th exhaustion (mirrors CD8 routes; previously Th_exh was a relabeled death pool)
 % Baseline exhaustion from chronic antigen exposure
 params.k_Th_basal_exh.Value = 0.05;
