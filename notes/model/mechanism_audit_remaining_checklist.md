@@ -142,9 +142,21 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 
 ## E. Singletons — 1-pass, verified / high-value (1 pass each unless noted)
 
-- [ ] **aggregate `APC_total_T` lets cDC2 uptake pollute cDC1's `H_P1`** — x2-DC-02.
-  Antigen-uptake aggregation crosses the cDC1/cDC2 split. *Worth checking — interacts with
-  the #3/#15 cDC-subtype work.*
+- [x] ~~**aggregate `APC_total_T` lets cDC2 uptake pollute cDC1's `H_P1`** — x2-DC-02.~~
+  **ADJUDICATED 2026-06-05 — NO CHANGE (representative-APC framework convention, sibling of
+  mid-tier #19).** Traced the antigen chain: the only place `APC_total_T = cDC1+cDC2` appears is
+  the free-antigen SINK `V_T.P→null` at `k_up·APC_total_T·V_T.P·V_T` (`antigen_module.m:116`) —
+  this is conservation-correct: both subtypes phagocytose tumor antigen and deplete the free
+  pool (real inter-DC competition). The endosomal SOURCE that actually loads presentation,
+  `null→V_e.P` at `k_up·cell·V_T.P·V_e` (`:119`), uses the constant `cell` (a single
+  *representative* APC endosome), NOT `APC_total_T`. So cDC2 is never *credited* with MHC-I
+  cross-presentation; it only competes for free antigen. Both `H_P1` (MHC-I → CD8 priming, via
+  the KPR chain on `A_s.Mp`) and `H_P1_II` (MHC-II → CD4 priming, `V_e.P1` direct,
+  `Th_module.m:93`) read from this one shared representative pool — the framework's
+  representative-APC abstraction (same disposition as #19's representative synapse). Per-subtype
+  endosomal pools (`V_e_cDC1`/`V_e_cDC2` + separate KPR chains) would be a major structural
+  change unconstrained by baseline/GVAX/GVAX+nivo. The `:117` Note ("all DC subtypes (cDC1+cDC2)")
+  is already accurate. Not "pollution" — competition + a representative endosome.
 - [ ] **all-TIL-CD8 counted as tumor-reactive → kill inflation** — x2-CD8-01.
 - [ ] **efferocytosis / M2 clearance of apoptotic cells absent** — x2-B-EFFER-01 (distinct
   from the resolved monocyte→M2 entry split).
@@ -174,11 +186,23 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 
 ## F. Lower-tier cross-check adds (single-pass, completeness)
 
-- [ ] **catalytic / unconserved GVAX antigen transfer; mcDC2 not consumed → unbounded cDC1
-  maturation** — m1-A11. *ELEVATED by mid-tier #15:* the handoff `V_LN.cDC1→V_LN.mcDC1` at
-  `k_cDC1_Ag_transfer·cDC1·mcDC2` is now the SOLE GVAX cross-priming route, and mcDC2 is not
-  consumed by it (catalytic) — so this conservation point matters more post-#15. Worth an
-  early look next session.
+- [x] ~~**catalytic / unconserved GVAX antigen transfer; mcDC2 not consumed → unbounded cDC1
+  maturation** — m1-A11.~~ **ADJUDICATED 2026-06-05 — NO CHANGE.** Three sub-claims, all
+  dissolve: (1) *"unconserved antigen transfer"* is a mischaracterization — no antigen species
+  appears in the reaction (`V_LN.cDC1→V_LN.mcDC1` at `k_cDC1_Ag_transfer·cDC1·mcDC2`); it is a
+  pure count-gated maturation, so there is nothing to conserve. Antigen accounting lives
+  separately in the `V_e.P1`→`H_P1` chain. (2) *"mcDC2 not consumed (catalytic)"* is correct
+  biology — a migratory antigen-loaded DC cross-dresses/licenses many resident cDC1 without
+  being destroyed; the donor isn't consumed by handoff. (3) *"unbounded"* is theoretical only:
+  `V_LN.cDC1` IS the consumed substrate and is replenished solely by its homeostatic source
+  (APC_module #10), and at the calibrated scale the effective first-order rate
+  `k_cDC1_Ag_transfer·mcDC2 = 1e-7·mcDC2 ≈ 1e-3..1e-1/day` (LN mcDC2 ≲ 1e6) sits well below
+  cDC1 turnover — no runaway. The one real abstraction (rate keys off mcDC2 *count*, not
+  antigen *load*) is acceptable: the load dependence enters downstream at the `H_P1`-gated CD8
+  priming step (`Teff_module.m:201`), so maturation-count and priming-efficacy are factored
+  cleanly. Note: the route fires at baseline too (tumor-derived mcDC2), not GVAX-only — a
+  general mcDC2→cDC1 cross-licensing, which is fine. Adjudication recorded in the reaction Note
+  (`gvax_module.m:379`). No submodel target needed; `k_cDC1_Ag_transfer` stays SBI-varied.
 - [ ] **antigen *release* multiplied by `n_clones`** — m1-A4 (possibly compensated by the TCR
   module's clone division; never adjudicated).
 - [ ] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).

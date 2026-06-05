@@ -376,7 +376,7 @@ if ~isempty(V_LN)
   if isempty(cDC1TransferRxn)
       cDC1TransferRxn = addreaction(model,'V_LN.cDC1 -> V_LN.mcDC1');
       set(cDC1TransferRxn,'Name','cDC1_Ag_transfer_LN');
-      set(cDC1TransferRxn,'Notes','Antigen transfer from GVAX-derived mcDC2 to LN-resident cDC1 (Ferris 2022)');
+      set(cDC1TransferRxn,'Notes','Antigen transfer from GVAX-derived mcDC2 to LN-resident cDC1 (Ferris 2022). Catalytic by design: mcDC2 is the antigen donor and is not consumed (one migratory DC cross-dresses many resident cDC1). No antigen species moves in this reaction, so there is nothing to conserve here -- it is a count-gated cDC1->mcDC1 maturation; the antigen-LOAD dependence enters downstream at the H_P1-gated CD8 priming step (Teff_module). Bounded, not runaway: V_LN.cDC1 is the consumed substrate and is replenished only by its homeostatic source (APC_module), and the effective first-order rate k_cDC1_Ag_transfer*mcDC2 ~ 1e-3..1e-1/day stays well below cDC1 turnover. Audit m1-A11: no change.');
   end
   set(cDC1TransferRxn,'ReactionRate',...
       'k_cDC1_Ag_transfer * V_LN.cDC1 * V_LN.mcDC2');
