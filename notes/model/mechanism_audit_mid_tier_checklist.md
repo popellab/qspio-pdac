@@ -45,8 +45,13 @@
 
 ## Quad D — modeling hygiene / numerical correctness (off the PDAC-biology axis)
 
-- [ ] **10. negative-capable `null->` source reactions** — m1-A21 / m2(A-CYT-03/A-FIB-03/A-APC-01/A-CHK-02) / x1(CAF-01/OBS-01) / x2-CAF-03
-  Recurring pattern: qPSC, cDC homeostasis, PDL1, Treg/Th/CD8 logistic birth above cap.
+- [x] **10. negative-capable `null->` source reactions** — m1-A21 / m2(A-CYT-03/A-FIB-03/A-APC-01/A-CHK-02) / x1(CAF-01/OBS-01) / x2-CAF-03 ✅ *adjudicated + targeted split (LN cDC only)*
+  Falsified the "negative source = bug" hypothesis for every flagged instance — all are mathematically bounded and **cannot drive their species negative**. Two structural classes:
+  - **Class 1 — logistic births (no change, correct/standard):** CD8 (`Teff_module.m:245`), Treg (`Treg_module.m:213`), Th (`Th_module.m:198`), myCAF/iCAF/apCAF prolif (`fibroblast_module_enhanced.m:579/584/589`) are all `k·X·(1−X/cap)`. The `X` prefactor self-protects at X=0; the negative branch above cap is the *intended* logistic regression toward carrying capacity (the very capacity-driven regression #16 faults the Gompertz term for lacking).
+  - **Class 2 — relaxation/saturating sources (`k·(target−X)`):** self-correcting first-order, can't overshoot below target. Structurally identical to the TGFβ baseline (V8), which was already split into source+sink (`cytokine_tcell_module.m:210-226`).
+    - **LN cDC1/cDC2 homeostasis (`APC_module.m`)** — ✅ **split** into explicit recruitment source + first-order turnover sink (zero-behaviour, matches V8 precedent, biologically meaningful). No new params/species.
+    - **qPSC encounter (`fibroblast_module_enhanced.m:526`)** — left: saturating source, qPSC already has 2 death sinks (`:595,:615`) + 3 activation drains; the split's residual sink is biologically awkward ("un-encountering") and qPSC can't go negative (rate → +k·V_T as qPSC→0). Benign.
+    - **PD-L1/PD-L2 translocation ×4 (`checkpoint_module.m:309-322`)** — left: framework QSP-IO net surface↔cytoplasm shuttle; the negative branch *is* the reverse translocation (semantically correct as bidirectional). Splitting would misrepresent it.
 - [ ] **11. collagen secretion `(1−φ_collagen)²` symmetric about φ=1** — m2-A-FIB-02
   Secretion reappears for φ>1. **Couples to V2** (collagen 10× too high).
 - [ ] **12. `H_vasc` denominator uses `V_T.K` (cell count) as a vascular-volume proxy** — m2-A-CARRY-03

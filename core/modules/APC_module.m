@@ -135,10 +135,16 @@ reaction = addreaction(model,'null -> V_T.cDC1');
 reaction = addreaction(model,'V_T.cDC1 -> null');
     set(reaction,'ReactionRate','k_APC_death*V_T.cDC1');
     set(reaction,'Notes','cDC1 death/turnover in tumor');
-% cDC1 recruitment/death in LN
+% cDC1 recruitment/death in LN. Split from the prior single relaxation source
+% 'null -> V_LN.cDC1' at k_APC_death*(APC0_cDC1_LN*V_LN-V_LN.cDC1) into an
+% explicit source + first-order sink -- mathematically IDENTICAL but removes the
+% negative-capable null-> pattern (audit mid-tier #10; cf. TGFb baseline V8 split).
 reaction = addreaction(model,'null -> V_LN.cDC1');
-    set(reaction,'ReactionRate','k_APC_death*(APC0_cDC1_LN*V_LN-V_LN.cDC1)');
-    set(reaction,'Notes','cDC1 recruitment/death in LN');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC1_LN*V_LN');
+    set(reaction,'Notes','cDC1 recruitment into LN (homeostatic source toward APC0_cDC1_LN)');
+reaction = addreaction(model,'V_LN.cDC1 -> null');
+    set(reaction,'ReactionRate','k_APC_death*V_LN.cDC1');
+    set(reaction,'Notes','cDC1 turnover/death in LN (first-order)');
 % cDC1 maturation (DAMP+IL12 OR logic, inhibited by IL10+TGFb)
 reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
     set(reaction,'ReactionRate','k_APC_mat_cDC1*V_T.cDC1*(1-(1-H_HMGB1)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
@@ -172,10 +178,15 @@ reaction = addreaction(model,'null -> V_T.cDC2');
 reaction = addreaction(model,'V_T.cDC2 -> null');
     set(reaction,'ReactionRate','k_APC_death*V_T.cDC2');
     set(reaction,'Notes','cDC2 death/turnover in tumor');
-% cDC2 recruitment/death in LN
+% cDC2 recruitment/death in LN. Split from the prior single relaxation source
+% (see cDC1 above) into an explicit source + first-order sink -- mathematically
+% IDENTICAL but removes the negative-capable null-> pattern (audit mid-tier #10).
 reaction = addreaction(model,'null -> V_LN.cDC2');
-    set(reaction,'ReactionRate','k_APC_death*(APC0_cDC2_LN*V_LN-V_LN.cDC2)');
-    set(reaction,'Notes','cDC2 recruitment/death in LN');
+    set(reaction,'ReactionRate','k_APC_death*APC0_cDC2_LN*V_LN');
+    set(reaction,'Notes','cDC2 recruitment into LN (homeostatic source toward APC0_cDC2_LN)');
+reaction = addreaction(model,'V_LN.cDC2 -> null');
+    set(reaction,'ReactionRate','k_APC_death*V_LN.cDC2');
+    set(reaction,'Notes','cDC2 turnover/death in LN (first-order)');
 % cDC2 maturation (same OR logic as cDC1, with cDC2-specific rate)
 reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');
     set(reaction,'ReactionRate','k_APC_mat_cDC2*V_T.cDC2*(1-(1-H_HMGB1)*(1-H_IL12))*(1-H_IL10_APC)*(1-H_TGFb_APC)');
