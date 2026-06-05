@@ -101,6 +101,7 @@
       <V_LN_aTh>0.0</V_LN_aTh>
       <V_LN_Th>0.0</V_LN_Th>
       <V_LN_IL2>0.00019</V_LN_IL2>
+      <V_LN_IFNg>0.0</V_LN_IFNg>
       <V_e_P0>1e-18</V_e_P0>
       <V_e_p0>1e-18</V_e_p0>
       <V_e_P1>1e-18</V_e_P1>
@@ -279,6 +280,7 @@
       <k_CD8_basal_exh>0.05</k_CD8_basal_exh>
       <K_C_exh>100000000.0</K_C_exh>
       <k_CD8_exh_death>0.15</k_CD8_exh_death>
+      <k_reinvig>0.0375</k_reinvig>
       <H_CXCL12_Texcl>0.0</H_CXCL12_Texcl>
       <K50_vasc>10000000.0</K50_vasc>
       <n_vasc>3.0</n_vasc>
@@ -301,8 +303,8 @@
       <APC0_cDC1_LN>240000.0</APC0_cDC1_LN>
       <APC0_cDC2_LN>960000.0</APC0_cDC2_LN>
       <n_sites_APC>10.0</n_sites_APC>
-      <DAMP_50>1000000.0</DAMP_50>
-      <H_DAMP>0.0</H_DAMP>
+      <HMGB1_50>1000000.0</HMGB1_50>
+      <H_HMGB1>0.0</H_HMGB1>
       <TGFb_50_APC>0.07</TGFb_50_APC>
       <H_TGFb_APC>0.0</H_TGFb_APC>
       <APC_total_T>0.0</APC_total_T>
@@ -415,6 +417,7 @@
       <C1_CD86_total>860000.0</C1_CD86_total>
       <syn_CD8_C1_PDL1_total>0.0</syn_CD8_C1_PDL1_total>
       <syn_CD8_C1_PDL2_total>0.0</syn_CD8_C1_PDL2_total>
+      <phi_aPD1_C1>0.0</phi_aPD1_C1>
       <APC_PDL1_base>80000.0</APC_PDL1_base>
       <r_PDL2APC>0.07</r_PDL2APC>
       <APC_CD80_total>80000.0</APC_CD80_total>
@@ -426,7 +429,9 @@
       <k_CD4_death>0.1</k_CD4_death>
       <K_C2_recruit>20200000.0</K_C2_recruit>
       <f_help_indep>0.2</f_help_indep>
-      <Th_50_help>100000.0</Th_50_help>
+      <Th_50_help>1500.0</Th_50_help>
+      <p1_II_50>1e-09</p1_II_50>
+      <H_P1_II>1.0</H_P1_II>
       <k_Th_basal_exh>0.05</k_Th_basal_exh>
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
@@ -652,6 +657,8 @@
       <f_mAPC_mcDC1_fate>0.3</f_mAPC_mcDC1_fate>
       <k_GVAX_present>14.4</k_GVAX_present>
       <H_GMCSF_ID>0.0</H_GMCSF_ID>
+      <HMGB1_50_ID>10000000.0</HMGB1_50_ID>
+      <H_HMGB1_ID>0.0</H_HMGB1_ID>
       <J_mature_ID>0.0</J_mature_ID>
       <k_Cy_clear>2.5</k_Cy_clear>
       <k_Cy_Treg_deplete>0.15</k_Cy_Treg_deplete>
