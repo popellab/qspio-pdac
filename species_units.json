@@ -299,6 +299,10 @@
     "units": "nanomolarity",
     "description": "Concentration of IL2 in the lymph node compartment"
   },
+  "V_LN.IFNg": {
+    "units": "nanomolarity",
+    "description": "IFNg in the lymph node compartment (local priming milieu)"
+  },
   "V_e.P0": {
     "units": "molarity",
     "description": "Concentration of antigen P0 in the APC endosomes"
@@ -1003,6 +1007,10 @@
     "units": "1/day",
     "description": "Death rate of exhausted CD8 T cells"
   },
+  "k_reinvig": {
+    "units": "1/day",
+    "description": "Max anti-PD-1 reinvigoration rate of exhausted CD8 (at full PD-1 occupancy)"
+  },
   "H_CXCL12_Texcl": {
     "units": "dimensionless",
     "description": "Hill function for CXCL12-mediated T cell exclusion"
@@ -1091,13 +1099,13 @@
     "units": "dimensionless",
     "description": "Maximum number of T Cells an APC can interact with"
   },
-  "DAMP_50": {
+  "HMGB1_50": {
     "units": "cell/day",
-    "description": "Half-maximal tumor death rate for DAMP-mediated APC maturation"
+    "description": "Half-maximal tumor death rate for HMGB1 (DAMP)-mediated APC maturation"
   },
-  "H_DAMP": {
+  "H_HMGB1": {
     "units": "dimensionless",
-    "description": "Hill function for DAMP-mediated APC maturation (uses R_Tcell = total cancer death rate)"
+    "description": "Hill function for HMGB1 (DAMP)-mediated APC maturation (uses R_Tcell = total cancer death rate as the HMGB1-release proxy)"
   },
   "TGFb_50_APC": {
     "units": "nanomolarity",
@@ -1547,6 +1555,10 @@
     "units": "molecule/micrometer^2",
     "description": "concentration of bound and unbound PDL2 molecules "
   },
+  "phi_aPD1_C1": {
+    "units": "dimensionless",
+    "description": "Fraction of synaptic PD1 sequestered by anti-PD-1 (drug-engagement gate for CD8 reinvigoration)"
+  },
   "APC_PDL1_base": {
     "units": "molecule",
     "description": "baseline number of PDL1 molecules per APC cell Estimated per-mDC density; mature DCs in TDLN uniformly express PD-L1 (no PDAC-specific quantitative anchor available)"
@@ -1594,6 +1606,14 @@
   "Th_50_help": {
     "units": "cell",
     "description": "Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1"
+  },
+  "p1_II_50": {
+    "units": "molarity",
+    "description": "Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating Th priming"
+  },
+  "H_P1_II": {
+    "units": "dimensionless",
+    "description": "MHC-II antigen-presentation Hill gating conventional Th priming (rule below)"
   },
   "k_Th_basal_exh": {
     "units": "1/day",
@@ -2492,6 +2512,14 @@
     "description": "Vaccine-antigen presentation-uptake rate into the shared endosomal pMHC pool; parallel to tumor k_up=14.4 (audit consensus #2, GVAX->H_P1 coupling); placeholder centered at k_up, SBI-varied, submodel anchor pending"
   },
   "H_GMCSF_ID": {
+    "units": "dimensionless",
+    "description": ""
+  },
+  "HMGB1_50_ID": {
+    "units": "cell/day",
+    "description": "Half-max death FLUX (cell/day) for HMGB1 (DAMP)-mediated APC maturation at the GVAX injection depot; anchored to the depot operating death flux (~5e7 cell/day peak) so H_HMGB1_ID sits responsive. Literature-anchor route deferred (HMGB1_50_ID = EC50*k_deg*V_ID/q_release)."
+  },
+  "H_HMGB1_ID": {
     "units": "dimensionless",
     "description": ""
   },
