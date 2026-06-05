@@ -226,6 +226,7 @@
       <K_initial>10300.0</K_initial>
       <k_vas_growth>0.15</k_vas_growth>
       <k_vas_decay>0.004</k_vas_decay>
+      <vas_inhib_vol_scale>2.57e-06</vas_inhib_vol_scale>
       <k_vas_Csec>0.1</k_vas_Csec>
       <k_vas_deg>16.6</k_vas_deg>
       <VEGF_50>2410.0</VEGF_50>
@@ -457,13 +458,16 @@
       <k_TGFb_Tsec>1.2e-10</k_TGFb_Tsec>
       <k_TGFb_deg>14.3</k_TGFb_deg>
       <TGFb_baseline>0.016</TGFb_baseline>
-      <TGFb_50>0.07</TGFb_50>
+      <TGFb_50_Th2Treg>0.07</TGFb_50_Th2Treg>
+      <TGFb_50_M2pol>0.07</TGFb_50_M2pol>
+      <TGFb_50_chemores>0.07</TGFb_50_chemores>
       <TGFb_50_Teff>0.14</TGFb_50_Teff>
       <TGFb_50_Th_exh>0.14</TGFb_50_Th_exh>
       <f_active_TGFb>0.1</f_active_TGFb>
       <N_aT>1.0</N_aT>
       <N_aTh>1.0</N_aTh>
-      <H_TGFb>1.0</H_TGFb>
+      <H_TGFb_Th2Treg>1.0</H_TGFb_Th2Treg>
+      <H_TGFb_chemores>1.0</H_TGFb_chemores>
       <H_TGFb_Teff>1.0</H_TGFb_Teff>
       <H_TGFb_Th_exh>1.0</H_TGFb_Th_exh>
       <k_CCL2_sec>2e-10</k_CCL2_sec>
@@ -656,7 +660,6 @@
       <k_P1_deg_ID>10.0</k_P1_deg_ID>
       <K_APC_mig>100000.0</K_APC_mig>
       <k_cDC1_Ag_transfer>1e-07</k_cDC1_Ag_transfer>
-      <f_mAPC_mcDC1_fate>0.3</f_mAPC_mcDC1_fate>
       <k_GVAX_present>14.4</k_GVAX_present>
       <H_GMCSF_ID>0.0</H_GMCSF_ID>
       <HMGB1_50_ID>10000000.0</HMGB1_50_ID>

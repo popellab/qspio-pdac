@@ -783,6 +783,10 @@
     "units": "1/day",
     "description": "Tumor vasculature inhibition rate"
   },
+  "vas_inhib_vol_scale": {
+    "units": "dimensionless",
+    "description": "Per-cell tumor-volume scaling (cancer cell volume in mm^3 ~ 4/3*pi*(D_cell/2)^3*1e-9) for the Hahnfeldt 1999 V^(2/3) endogenous vascular-inhibition surface term (PMID 10519381)."
+  },
   "k_vas_Csec": {
     "units": "picogram/cell/day",
     "description": "Angiogenic factor secretion rate"
@@ -1707,9 +1711,17 @@
     "units": "nanomolarity",
     "description": "Baseline TGFb level in PDAC tumor "
   },
-  "TGFb_50": {
+  "TGFb_50_Th2Treg": {
     "units": "nanomolarity",
-    "description": "Half-Maximal TGFb level for Th-to-Treg differentiation / M1-to-M2 polarization "
+    "description": "Half-maximal TGFb for Th-to-Treg differentiation"
+  },
+  "TGFb_50_M2pol": {
+    "units": "nanomolarity",
+    "description": "Half-maximal TGFb for M1-to-M2 macrophage polarization"
+  },
+  "TGFb_50_chemores": {
+    "units": "nanomolarity",
+    "description": "Half-maximal TGFb for chemoresistance development (nab-paclitaxel)"
   },
   "TGFb_50_Teff": {
     "units": "nanomolarity",
@@ -1731,9 +1743,13 @@
     "units": "dimensionless",
     "description": "Number of Activated T Helper Cell Generations (see Rules)"
   },
-  "H_TGFb": {
+  "H_TGFb_Th2Treg": {
     "units": "dimensionless",
-    "description": "Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization"
+    "description": "Hill function of TGFb for Th-to-Treg differentiation"
+  },
+  "H_TGFb_chemores": {
+    "units": "dimensionless",
+    "description": "Hill function of TGFb for chemoresistance development"
   },
   "H_TGFb_Teff": {
     "units": "dimensionless",
@@ -2502,10 +2518,6 @@
   "k_cDC1_Ag_transfer": {
     "units": "1/(cell*day)",
     "description": "Antigen-transfer rate constant: migratory mcDC2 -> resident cDC1 cross-licensing (Ferris 2022 PMID: 35648641; Mueller 2017 Eur J Immunol)"
-  },
-  "f_mAPC_mcDC1_fate": {
-    "units": "dimensionless",
-    "description": "PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target."
   },
   "k_GVAX_present": {
     "units": "1/day/cell",

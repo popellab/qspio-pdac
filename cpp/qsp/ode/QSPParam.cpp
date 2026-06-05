@@ -217,6 +217,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.K_initial",
     "Param.QSP.init_value.Parameter.k_vas_growth",
     "Param.QSP.init_value.Parameter.k_vas_decay",
+    "Param.QSP.init_value.Parameter.vas_inhib_vol_scale",
     "Param.QSP.init_value.Parameter.k_vas_Csec",
     "Param.QSP.init_value.Parameter.k_vas_deg",
     "Param.QSP.init_value.Parameter.VEGF_50",
@@ -448,13 +449,16 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.k_TGFb_Tsec",
     "Param.QSP.init_value.Parameter.k_TGFb_deg",
     "Param.QSP.init_value.Parameter.TGFb_baseline",
-    "Param.QSP.init_value.Parameter.TGFb_50",
+    "Param.QSP.init_value.Parameter.TGFb_50_Th2Treg",
+    "Param.QSP.init_value.Parameter.TGFb_50_M2pol",
+    "Param.QSP.init_value.Parameter.TGFb_50_chemores",
     "Param.QSP.init_value.Parameter.TGFb_50_Teff",
     "Param.QSP.init_value.Parameter.TGFb_50_Th_exh",
     "Param.QSP.init_value.Parameter.f_active_TGFb",
     "Param.QSP.init_value.Parameter.N_aT",
     "Param.QSP.init_value.Parameter.N_aTh",
-    "Param.QSP.init_value.Parameter.H_TGFb",
+    "Param.QSP.init_value.Parameter.H_TGFb_Th2Treg",
+    "Param.QSP.init_value.Parameter.H_TGFb_chemores",
     "Param.QSP.init_value.Parameter.H_TGFb_Teff",
     "Param.QSP.init_value.Parameter.H_TGFb_Th_exh",
     "Param.QSP.init_value.Parameter.k_CCL2_sec",
@@ -647,7 +651,6 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.k_P1_deg_ID",
     "Param.QSP.init_value.Parameter.K_APC_mig",
     "Param.QSP.init_value.Parameter.k_cDC1_Ag_transfer",
-    "Param.QSP.init_value.Parameter.f_mAPC_mcDC1_fate",
     "Param.QSP.init_value.Parameter.k_GVAX_present",
     "Param.QSP.init_value.Parameter.H_GMCSF_ID",
     "Param.QSP.init_value.Parameter.HMGB1_50_ID",
@@ -663,7 +666,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.nucleated_total_T",
 };
 
-QSPParam::QSPParam() :_param(651, 0) {}
+QSPParam::QSPParam() :_param(654, 0) {}
 
 double QSPParam::getVal(int n) const { return _param[n]; }
 
@@ -671,7 +674,7 @@ void QSPParam::_readParameters(const std::string& filename){
     namespace pt = boost::property_tree;
     pt::ptree tree;
     pt::read_xml(filename, tree, pt::xml_parser::trim_whitespace);
-    for (int i = 0; i < 651; i++){
+    for (int i = 0; i < 654; i++){
         try { _param[i] = tree.get<double>(_xml_paths[i]); }
         catch (const pt::ptree_bad_path&) {
             std::cerr << "WARNING: QSP param not found: "
@@ -681,7 +684,7 @@ void QSPParam::_readParameters(const std::string& filename){
 }
 
 void QSPParam::printParam(void) const {
-    for (int i = 0; i < 651; i++)
+    for (int i = 0; i < 654; i++)
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 
