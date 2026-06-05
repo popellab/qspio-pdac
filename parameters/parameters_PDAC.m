@@ -1547,6 +1547,22 @@ params.k_vas_growth.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC h
 params.k_vas_decay.Value =  0.004;
 params.k_vas_decay.Units = '1/day';
 params.k_vas_decay.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
+% Per-cell tumor-volume scaling for the Hahnfeldt 1999 endogenous-inhibition
+% surface term in the vascular-decay reaction: k_vas_decay*V_T.K*(C_total/cell *
+% vas_inhib_vol_scale)^(2/3) (cancer_module.m). C_total/cell * vas_inhib_vol_scale
+% is the tumor VOLUME (the count of cancer cells x the per-cell volume), and the
+% ^(2/3) gives the surface-area scaling of inhibitor production (Hahnfeldt, Panigrahy,
+% Folkman & Hlatky 1999, Cancer Res 59:4770, PMID 10519381). Value = a single cancer
+% cell's volume in mm^3 = 4/3*pi*(D_cell/2)^3 * 1e-9 ~ 2.57e-6 for D_cell=17 um
+% (Abramczyk 2015). Mid-tier #20: replaces the bare hardcoded 2.57e-6 literal with a
+% named constant. Treated as dimensionless here (the mm^3 unit is conceptual and
+% absorbed into k_vas_decay's calibration), so kept as a fixed dimensionless constant
+% rather than a D_cell-derived dimensional param. KEEP CONSISTENT WITH D_cell: if the
+% cancer-cell diameter changes, update this to 4/3*pi*(D_cell/2)^3 * 1e-9.
+params.vas_inhib_vol_scale.Value = 2.57e-6;
+params.vas_inhib_vol_scale.Units = 'dimensionless';
+params.vas_inhib_vol_scale.Notes = 'Per-cell tumor-volume scaling (cancer cell volume in mm^3 ~ 4/3*pi*(D_cell/2)^3*1e-9) for the Hahnfeldt 1999 V^(2/3) endogenous vascular-inhibition surface term (PMID 10519381).';
+params.vas_inhib_vol_scale.derivedFrom = {};
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
 params.k_vas_nabp.Value = 2.8e-4;
 params.k_vas_nabp.Units = 'picogram/cell/day';

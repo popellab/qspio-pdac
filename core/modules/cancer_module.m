@@ -88,6 +88,10 @@ function model = cancer_module(model, species_name, params, varargin)
 				p = addparameter(model, 'k_vas_decay', params.k_vas_decay.Value, 'ValueUnits', params.k_vas_decay.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature inhibition rate');
 				p.UserData.Source = params.k_vas_decay.Notes;
 				p.UserData.derivedFrom = params.k_vas_decay.derivedFrom;
+				% Per-cell tumor-volume scaling for the Hahnfeldt V^(2/3) inhibition term (#20).
+				p = addparameter(model, 'vas_inhib_vol_scale', params.vas_inhib_vol_scale.Value, 'ValueUnits', params.vas_inhib_vol_scale.Units, 'ConstantValue', true, 'Notes', params.vas_inhib_vol_scale.Notes);
+				p.UserData.Source = params.vas_inhib_vol_scale.Notes;
+				p.UserData.derivedFrom = params.vas_inhib_vol_scale.derivedFrom;
 				p = addparameter(model, 'k_vas_Csec', params.k_vas_Csec.Value, 'ValueUnits', params.k_vas_Csec.Units, 'ConstantValue', true, 'Notes', 'Angiogenic factor secretion rate');
 				p.UserData.Source = params.k_vas_Csec.Notes;
 				p.UserData.derivedFrom = params.k_vas_Csec.derivedFrom;
@@ -102,7 +106,7 @@ function model = cancer_module(model, species_name, params, varargin)
 				addreaction(model, 'null -> V_T.VEGF', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'VEGF secretion by cancer cells');
 				addreaction(model, 'V_T.VEGF -> null', 'ReactionRate', 'k_vas_deg*V_T.VEGF', 'Notes', 'VEGF degradation');
 				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
-				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_vas_decay*V_T.K*(max(C_total,0)/cell*2.57e-6)^(2/3)', 'Notes', 'Vascular inhibition');
+				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_vas_decay*V_T.K*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)', 'Notes', 'Vascular inhibition (Hahnfeldt 1999 endogenous-inhibition surface term; vas_inhib_vol_scale = per-cell tumor volume in mm^3)');
 				addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
 		end
 
