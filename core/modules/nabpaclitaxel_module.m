@@ -135,7 +135,7 @@ r_resist.UserData.Source = params.r_resist.Notes;
     r_resist.UserData.derivedFrom = params.r_resist.derivedFrom;
 
 reaction = addreaction(model,'V_T.C1 -> V_T.C2');
-    set(reaction,'ReactionRate','k_C_resist_nab*V_T.C1*H_TGFb');
+    set(reaction,'ReactionRate','k_C_resist_nab*V_T.C1*H_TGFb_chemores');
     set(reaction,'Notes','Cancer cell resistance to nab-paclitaxel ');
 reaction = addreaction(model,'V_T.C2 -> V_T.C_x');
     set(reaction,'ReactionRate','k_C_nabp*V_T.C2*(V_T.NabP/(V_T.NabP+IC50_nabp*r_resist))*min(C_total,Kc_nabp)/C_total');

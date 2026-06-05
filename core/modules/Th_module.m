@@ -110,7 +110,7 @@ reaction = addreaction(model,'null -> V_LN.Th');
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 % Differentiation between Treg and Th Cells
 reaction = addreaction(model,'V_T.Th -> V_T.Treg');
-    set(reaction,'ReactionRate','k_Th_to_Treg*V_T.Th*H_TGFb');
+    set(reaction,'ReactionRate','k_Th_to_Treg*V_T.Th*H_TGFb_Th2Treg');
     set(reaction,'Notes','Differentiation between Treg and Th Cells');
 
 % T cell Death

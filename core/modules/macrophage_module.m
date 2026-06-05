@@ -229,7 +229,7 @@ reaction = addreaction(model,'V_T.IL10 -> null');
 
 % M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6 via phi_M2_skew)
 % phi_M2_skew is the averaged M2-skewing milieu drive
-%   (H_TGFb + H_IL10_M2 + H_IL6_M2)/3
+%   (H_TGFb_M2pol + H_IL10_M2 + H_IL6_M2)/3   [TGFb Hill inlined via TGFb_50_M2pol]
 % (declared with the Hill rules below). Averaged Hill logic replaces the earlier
 % OR-gate 1 - (1-H_TGFb)(1-H_IL10)(1-H_IL6_M2), which numerically saturates to 1.0
 % as soon as any two of the three Hills sit near their EC50 plateau — producing a
@@ -291,7 +291,7 @@ addrule(model,'H_IL10_APC = V_T.IL10/(IL10_50_APC+V_T.IL10)','repeatedAssignment
 addrule(model,'H_IL10_Treg = V_T.IL10/(IL10_50_Treg+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_phago = V_T.IL10/(IL10_50_phago+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL12 = V_T.IL12/(IL12_50+V_T.IL12)','repeatedAssignment');
-addrule(model,'phi_M2_skew = (V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3','repeatedAssignment');
+addrule(model,'phi_M2_skew = (V_T.TGFb/(V_T.TGFb+TGFb_50_M2pol) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3','repeatedAssignment');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');

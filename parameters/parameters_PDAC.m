@@ -705,7 +705,7 @@ params.HMGB1_50_ID.Units = 'cell/day';
 params.HMGB1_50_ID.Notes = 'Half-max death FLUX (cell/day) for HMGB1 (DAMP)-mediated APC maturation at the GVAX injection depot; anchored to the depot operating death flux (~5e7 cell/day peak) so H_HMGB1_ID sits responsive. Literature-anchor route deferred (HMGB1_50_ID = EC50*k_deg*V_ID/q_release).';
 params.HMGB1_50_ID.derivedFrom = {};
 % Half-maximal TGFb for inhibition of APC maturation
-% Same sensitivity as macrophage polarization (TGFb_50 = 0.07 nM)
+% Same sensitivity as macrophage polarization (TGFb_50_M2pol = 0.07 nM)
 params.TGFb_50_APC.Value = 0.07;
 params.TGFb_50_APC.Units = 'nanomolarity';
 params.TGFb_50_APC.Notes = 'Estimated; DCs sensitive to TGFb-mediated suppression (Batlle & Massague 2019, PMID: 30580966)';
@@ -1338,7 +1338,7 @@ params.ArgI_50_Treg.Value = 0.36;
 params.ArgI_50_Treg.Units = 'nanomolarity';
 params.ArgI_50_Treg.Notes = '(estimated based on Juan J. Miret 2019, PMID: 30728077)';
 % Max fractional arginase amplification of TGFb-driven Th->Treg conversion.
-% Additive-amplifier coefficient: rate = k_Th_to_Treg*Th*H_TGFb*(1+Emax_ArgI_Treg*H_ArgI_Treg).
+% Additive-amplifier coefficient: rate = k_Th_to_Treg*Th*H_TGFb_Th2Treg*(1+Emax_ArgI_Treg*H_ArgI_Treg).
 % The TGFb floor (Emax=0) is anchored to Davidson 2007 (arginase-free iTreg
 % induction); arginase amplifies above it. No quantitative anchor yet for the
 % magnitude -> wide weakly-informative prior, SBI-varied. Submodel target pending.
@@ -1360,11 +1360,25 @@ params.k_TGFb_Tsec.Notes = '(Liyanage 2002, PMID: 12193750)';
 params.k_TGFb_deg.Value = 14.3;
 params.k_TGFb_deg.Units = '1/day';
 params.k_TGFb_deg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
-% Half-Maximal TGFb level for differentiation of Th to Treg /
-% chemoresistance development / M1-to-M2 polarization / fibroblast activation
-params.TGFb_50.Value = 0.07;
-params.TGFb_50.Units = 'nanomolarity';
-params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+% Context-specific TGFb EC50s (mid-tier #13). The generic TGFb_50 (Robertson-
+% Tessi 2012) was shared across three distinct TGFb programs — Th->Treg
+% differentiation, M1->M2 polarization, chemoresistance — while the rest of the
+% TGFb-50 family is already per-context (TGFb_50_Teff/APC/NK/CAF_act/col_sec/
+% IL1R1/Th_exh). Split into three independently-calibratable EC50s, each
+% defaulting to the Robertson-Tessi 0.07 nM value (zero behaviour change at
+% default).
+params.TGFb_50_Th2Treg.Value = 0.07;
+params.TGFb_50_Th2Treg.Units = 'nanomolarity';
+params.TGFb_50_Th2Treg.Notes = 'TGFb EC50 for Th->Treg differentiation (Robertson-Tessi 2012, PMID: 22051568)';
+params.TGFb_50_Th2Treg.derivedFrom = {};
+params.TGFb_50_M2pol.Value = 0.07;
+params.TGFb_50_M2pol.Units = 'nanomolarity';
+params.TGFb_50_M2pol.Notes = 'TGFb EC50 for M1->M2 macrophage polarization (initially set equal to TGFb_50, Robertson-Tessi 2012, PMID: 22051568; should be independently calibrated)';
+params.TGFb_50_M2pol.derivedFrom = {};
+params.TGFb_50_chemores.Value = 0.07;
+params.TGFb_50_chemores.Units = 'nanomolarity';
+params.TGFb_50_chemores.Notes = 'TGFb EC50 for chemoresistance development (initially set equal to TGFb_50, Robertson-Tessi 2012, PMID: 22051568). FIXED CONSTANT, not SBI-varied: the nab-paclitaxel module (its only consumer, via H_TGFb_chemores in the V_T.C1->V_T.C2 reaction) is currently disabled in immune_oncology_model_PDAC.m, so this would be an inert varied param. Add to pdac_priors.csv and queue a submodel target when nab-paclitaxel is re-enabled.';
+params.TGFb_50_chemores.derivedFrom = {};
 % Half-Maximal TGFb level for CD8+ T cell inhibition
 params.TGFb_50_Teff.Value = 0.14;
 params.TGFb_50_Teff.Units = 'nanomolarity';
