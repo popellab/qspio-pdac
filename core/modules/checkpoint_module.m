@@ -40,11 +40,17 @@ if strcmpi(Cname(1),'C') || strcmpi(Cname,'C1') || strcmpi(Cname,'C2')
     compDrug = model.Compartment(3);
     gamma = 'gamma_T';
     Param_name = 'C';
-    A_pre = 'A_cell';   % presenting-cell surface area (cancer cell)
+    A_pre = 'A_cell';      % presenting-cell surface area (cancer cell)
+    IFNg_src = 'V_T.IFNg'; % IFNg milieu driving PDL1 upregulation: tumor (cancer synapse)
 elseif Cname(1)=='A'
     compDrug = model.Compartment(4);
     gamma = 'gamma_LN';
     Param_name = 'APC';
+    IFNg_src = 'V_LN.IFNg';% IFNg milieu (mechanism #9, m1-A23): the APC priming synapse
+                        % sits in the LN, so its IFNg-driven PDL1 upregulation must read the
+                        % LN-local IFNg (V_LN.IFNg, added in cytokine_tcell_module.m), NOT the
+                        % tumor IFNg. The previous V_T.IFNg was a cross-compartment leak that
+                        % drove LN-APC PDL1 off tumor inflammation.
     A_pre = 'A_APC';    % presenting-cell surface area (APC); mechanism #4 (m1-A13):
                         % the PDL1/PDL2 secretion ceiling + internalization baseline below
                         % must use the APC's own area to convert molecules/cell -> density,
@@ -301,11 +307,11 @@ end
 
 % PDL1 Secretion
 R = addreaction(model,['null -> ',comp.Name,'.PDL1']);
-    set (R, 'ReactionRate', ['k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
+    set (R, 'ReactionRate', ['k_out_PDL1*',IFNg_src,'/(',IFNg_src,'+IFNg_50_ind)*(1-',...
     comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'))']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ',comp.Name,'.PDL2']);
-    set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
+    set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*',IFNg_src,'/(',IFNg_src,'+IFNg_50_ind)*(1-',...
     comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'*r_PDL2',Cname,'))']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL1']);

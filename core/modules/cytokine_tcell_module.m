@@ -30,6 +30,14 @@ IL2 = addspecies(model.Compartment(4), 'IL2', 1.9e-4, 'InitialAmountUnits', 'nan
     set(IL2, 'Notes', 'Concentration of IL2 in the lymph node compartment');
 IFNg = addspecies(model.Compartment(3), 'IFNg', 0, 'InitialAmountUnits', 'nanomolarity');
     set(IFNg, 'Notes', 'IFNg in the tumor compartment');
+% LN-local IFNg milieu (mechanism #9, m1-A23). The tumor-draining LN has its own
+% IFNg, produced by effector T cells priming there -- distinct from tumor IFNg.
+% Used by the APC checkpoint synapse's PD-L1 upregulation (checkpoint_module.m),
+% which previously keyed off V_T.IFNg (a cross-compartment leak: tumor inflammation
+% drove LN-APC PD-L1). Sources/degradation mirror the tumor IFNg block below,
+% reusing the same per-cell rates (k_IFNg_Tsec/k_IFNg_Thsec/k_IFNg_deg).
+IFNg_LN = addspecies(model.Compartment(4), 'IFNg', 0, 'InitialAmountUnits', 'nanomolarity');
+    set(IFNg_LN, 'Notes', 'IFNg in the lymph node compartment (local priming milieu)');
 TGFb = addspecies(model.Compartment(3), 'TGFb', 0, 'InitialAmountUnits', 'nanomolarity');
     set(TGFb, 'Notes', 'TGFb in the tumor compartment');
 
@@ -150,6 +158,14 @@ reaction = addreaction(model, 'null -> V_T.IFNg');
 reaction = addreaction(model, 'null -> V_T.IFNg');
     set(reaction, 'ReactionRate', 'k_IFNg_Thsec*V_T.Th');
     set(reaction, 'Notes', 'IFNg secretion from Th cells in tumor (clone-specific effectors)');
+% IFNg secretion by effector T cells in the LN (mechanism #9): LN-local milieu for
+% APC PD-L1 upregulation during priming. Mirrors the tumor sources, same per-cell rates.
+reaction = addreaction(model, 'null -> V_LN.IFNg');
+    set(reaction, 'ReactionRate', 'k_IFNg_Tsec*V_LN.CD8');
+    set(reaction, 'Notes', 'IFNg secretion from CD8 effector T cells in the lymph node');
+reaction = addreaction(model, 'null -> V_LN.IFNg');
+    set(reaction, 'ReactionRate', 'k_IFNg_Thsec*V_LN.Th');
+    set(reaction, 'Notes', 'IFNg secretion from Th effector T cells in the lymph node');
 
 %% ========================================================================
 %  SHARED REACTIONS
@@ -179,6 +195,9 @@ reaction = addreaction(model, 'V_LN.IL2 -> null');
 reaction = addreaction(model, 'V_T.IFNg -> null');
     set(reaction, 'ReactionRate', 'k_IFNg_deg*V_T.IFNg');
     set(reaction, 'Notes', 'IFNg degradation in tumor');
+reaction = addreaction(model, 'V_LN.IFNg -> null');
+    set(reaction, 'ReactionRate', 'k_IFNg_deg*V_LN.IFNg');
+    set(reaction, 'Notes', 'IFNg degradation in lymph node (mechanism #9)');
 
 % V_T.TGFb represents the bioactive-equivalent TGFb pool. Every
 % secretion-rate parameter anchored to total-TGFb measurements (Ivanović
