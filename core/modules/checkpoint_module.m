@@ -40,10 +40,18 @@ if strcmpi(Cname(1),'C') || strcmpi(Cname,'C1') || strcmpi(Cname,'C2')
     compDrug = model.Compartment(3);
     gamma = 'gamma_T';
     Param_name = 'C';
+    A_pre = 'A_cell';   % presenting-cell surface area (cancer cell)
 elseif Cname(1)=='A'
     compDrug = model.Compartment(4);
     gamma = 'gamma_LN';
     Param_name = 'APC';
+    A_pre = 'A_APC';    % presenting-cell surface area (APC); mechanism #4 (m1-A13):
+                        % the PDL1/PDL2 secretion ceiling + internalization baseline below
+                        % must use the APC's own area to convert molecules/cell -> density,
+                        % matching the A_APC-based initialAssignment (lines ~285-291). They
+                        % previously hardcoded A_cell, leaking cancer-cell geometry into the
+                        % APC synapse (numerically ~1% today since A_cell~A_APC, but A_cell is
+                        % derived from D_cell and would drift if cancer-cell diameter changes).
 else
     error('Unknown cell type: %s. Expected cancer cell (C*, C1, C2) or APC.', Cname);
 end
@@ -294,17 +302,17 @@ end
 % PDL1 Secretion
 R = addreaction(model,['null -> ',comp.Name,'.PDL1']);
     set (R, 'ReactionRate', ['k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
-    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell))']);
+    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'))']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ',comp.Name,'.PDL2']);
     set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
-    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2',Cname,'))']);
+    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'*r_PDL2',Cname,'))']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL1']);
-    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell-',comp.Name,'_PDL1_total)']);
+    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/',A_pre,'-',comp.Name,'_PDL1_total)']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL2']);
-    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell*r_PDL2',Cname,'-',comp.Name,'_PDL2_total)']);
+    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/',A_pre,'*r_PDL2',Cname,'-',comp.Name,'_PDL2_total)']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 
 % Dynamics of PD1/PDL1/PDL2/aPD1/aPDL1
