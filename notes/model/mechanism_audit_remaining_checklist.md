@@ -220,22 +220,38 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
   (`gvax_module.m:379`). No submodel target needed; `k_cDC1_Ag_transfer` stays SBI-varied.
 - [ ] **antigen *release* multiplied by `n_clones`** — m1-A4 (possibly compensated by the TCR
   module's clone division; never adjudicated).
-- [ ] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).
-  *DEFERRED to the value/trace pass 2026-06-05:* like V4 (`H_DAMP`), this is a
-  reachability/saturation question whose direction depends on the evolved-state counts
-  (`n_sites_APC·mcDC2` numerator vs `nCD4·n_CD4_clones` denominator), not a doc fix. Needs an
-  overlay trace at the submodel posterior, not the CSV defaults — batch with V4's DAMP_50
-  re-center.
+- [!] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).
+  **TRACED 2026-06-05 (submodel-median overlay, diagnosis state) — CONFIRMED LIVE; needs a
+  modeling DECISION (co-work, not a solo fix).** At diagnosis: `V_LN.mcDC2 = 6.7e4`,
+  `V_LN.nCD4 = 90`, so the numerator `n_sites_APC·mcDC2 = 6.7e5` overwhelms the CD4 denom term
+  `nCD4·n_CD4_clones = 3.2e3` by ~210× → **H_APC_Treg = 0.995** (pinned). Decisive structural
+  point: the Treg activation rate is `(1-f_nTreg)·k_Treg_act·H_APC_Treg·H_P1·V_LN.nCD4`
+  (`Treg_module.m:164-174`) — **mcDC2 enters Treg priming ONLY through this saturated Hill**, so
+  Treg priming is effectively insensitive to cDC2 abundance AND to naive-CD4 competition.
+  Contrast Th priming `k_T_act·V_LN.mcDC2·H_P1_II·nCD4` (`Th_module.m:99`), where mcDC2 enters
+  *linearly*. So the two CD4-fate branches use structurally different priming kinetics. This is
+  relevant to GVAX (GM-CSF-matured APCs route to `V_LN.mcDC2`): expanding cDC2 raises Th help
+  but NOT Treg priming. That may be desirable (vaccine favors effectors over Tregs) or an
+  artifact of the saturation. Unlike V4 there is no EC50 to re-center — the levers are
+  `n_sites_APC` (=10) or restructuring to Th's linear-mcDC2 form. **DECISION for the user:** is
+  Treg priming intended to be APC-saturated (defensible: DC-flush LN, naive-CD4-limited) or
+  should it scale with cDC2 like Th (consistency)? Don't fix solo.
 - [x] ~~**NK killing `×(1+H_IL12_NK)` with no Emax ceiling** — m2-A-NK-02.~~ **REFUTED
   2026-06-05 — NO CHANGE.** The factor is bounded: `H_IL12_NK = V_T.IL12/(IL12_50_NK + V_T.IL12)`
   is Michaelis-Menten saturating at 1 (`NK_module.m:74`), so `(1+H_IL12_NK) ∈ [1, 2]` — a hard
   2× IL-12 ceiling, not unbounded. Same bounded factor in all four uses (IFNγ sec :111, XCL1
   sec :141, killing :168/:173). The audit's "no Emax ceiling" is factually wrong.
-- [ ] **iCAF IL-6 feedback uses IL-6 as its own driver / LIF-proxy collapse** — m2-A-FIB-04.
-  *DEFERRED to the value/trace pass 2026-06-05:* this is an autocrine positive-feedback
-  *stability* question (does the IL-6→iCAF→IL-6 loop run away?), which needs a trace to assess
-  loop gain — not a doc item. The LIF-proxy abstraction is already documented in the
-  `IL6_50_iCAF` Note (Biffi 2019 Supp S4B-D).
+- [x] ~~**iCAF IL-6 feedback uses IL-6 as its own driver / LIF-proxy collapse** — m2-A-FIB-04.~~
+  **TRACED 2026-06-05 (submodel overlay + autocrine-gain sweep) — NO INSTABILITY, no change.**
+  Swept the autocrine gain `k_IL6_sec_iCAF` ×0.1→×5 (50× range): `V_T.IL6` moves smoothly
+  0.049→0.65 nM, `H_IL6_iCAF` 0.84→0.99 (saturating), but `V_T.iCAF` barely moves (1.92e8→1.96e8,
+  ~2%) and `V_T.myCAF` is flat. So the loop is **monostable and heavily buffered** — no runaway
+  (the Hill saturates, capping gain), no bistable cliff (smooth monotone). iCAF abundance is set
+  by carrying capacity / cancer-paracrine, not the autocrine IL-6 gain at the operating point;
+  the loop only sets the IL-6 *level*. The model evolving cleanly to diagnosis (parity 5/5)
+  already implied a stable attractor; the sweep confirms it. The saturation (H=0.94) does mean
+  iCAF resists *moderate* IL-6/LIF reduction — a watch-item for a future anti-IL6/anti-LIF
+  scenario, not a current bug. LIF-proxy abstraction already documented in the `IL6_50_iCAF` Note.
 - [x] ~~**CXCL12 source attribution contradicts species notes** — m2-A-ECM-01.~~ **RESOLVED
   2026-06-05 — doc fix; code was right.** The reaction secretes CXCL12 from iCAF
   (`k_CXCL12_sec_iCAF·V_T.iCAF`, `:668`) + cancer cells (`:673`); the param name, species Note,
