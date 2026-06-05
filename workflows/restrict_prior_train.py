@@ -27,7 +27,7 @@ OUT_DIR = ROOT / "cache" / "restriction_classifier"
 # stale: it learned "low k_C1_growth -> evolve failure", but with C_cap0 the
 # low-k (clinical-VDT) draws now reach 3.2 cm.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_9b7eb1f4_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_6de5d0bf_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
