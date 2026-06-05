@@ -1,0 +1,203 @@
+target_id: emax_argI_treg_vandevelde2021
+
+inputs:
+  # --- Digitized Fig 5H Foxp3 panel: +TGFb, per-replicate Foxp3+ frequency ---
+  # 100% L-arginine (1200 uM, replete -> H_ArgI_Treg ~ 0)
+  - name: foxp3_100arg_tgfb_rep1
+    value: 21.03
+    units: percent
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H, Foxp3 panel"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "21.03"
+      description: "Foxp3+ frequency (% of CD4+ T cells), replicate 1, 100% L-arginine"
+      context: "WPD digitization of Foxp3 panel; CD4+ T cells + APC, 72 h, +TGFb (2 ng/mL); replete arginine arm"
+  - name: foxp3_100arg_tgfb_rep2
+    value: 18.97
+    units: percent
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H, Foxp3 panel"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "18.97"
+      description: "Foxp3+ frequency (% of CD4+ T cells), replicate 2, 100% L-arginine"
+      context: "WPD digitization of Foxp3 panel; CD4+ T cells + APC, 72 h, +TGFb (2 ng/mL); replete arginine arm"
+  - name: foxp3_100arg_tgfb_rep3
+    value: 17.55
+    units: percent
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H, Foxp3 panel"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "17.55"
+      description: "Foxp3+ frequency (% of CD4+ T cells), replicate 3, 100% L-arginine"
+      context: "WPD digitization of Foxp3 panel; CD4+ T cells + APC, 72 h, +TGFb (2 ng/mL); replete arginine arm"
+  # 1% L-arginine (12 uM, severe depletion -> H_ArgI_Treg ~ 1)
+  - name: foxp3_1arg_tgfb_rep1
+    value: 37.03
+    units: percent
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H, Foxp3 panel"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "37.03"
+      description: "Foxp3+ frequency (% of CD4+ T cells), replicate 1, 1% L-arginine"
+      context: "WPD digitization of Foxp3 panel; CD4+ T cells + APC, 72 h, +TGFb (2 ng/mL); starved arginine arm"
+  - name: foxp3_1arg_tgfb_rep2
+    value: 36.77
+    units: percent
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H, Foxp3 panel"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "36.77"
+      description: "Foxp3+ frequency (% of CD4+ T cells), replicate 2, 1% L-arginine"
+      context: "WPD digitization of Foxp3 panel; CD4+ T cells + APC, 72 h, +TGFb (2 ng/mL); starved arginine arm"
+  - name: foxp3_1arg_tgfb_rep3
+    value: 37.42
+    units: percent
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H, Foxp3 panel"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "37.42"
+      description: "Foxp3+ frequency (% of CD4+ T cells), replicate 3, 1% L-arginine"
+      context: "WPD digitization of Foxp3 panel; CD4+ T cells + APC, 72 h, +TGFb (2 ng/mL); starved arginine arm"
+  - name: n_replicates
+    value: 3
+    units: dimensionless
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5H"
+    figure_excerpt:
+      figure_id: "Figure 5H"
+      value: "3"
+      description: "Number of biological replicate traces plotted (Rep1, Rep2, Rep3)"
+      context: "Paired per-replicate Foxp3 measurements at 100% and 1% L-arginine"
+  # --- Experimental conditions (context for the H_ArgI_Treg ~ 1 vs 0 mapping) ---
+  - name: arginine_replete_uM
+    value: 1200
+    units: micromolarity
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5 legend"
+    value_snippet: "APC in complete RPMI containing 100% (1200 mmol/L)"
+  - name: arginine_starved_uM
+    value: 12
+    units: micromolarity
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Figure 5 legend"
+    value_snippet: "or 1% (12 mmol/L) L-arginine with or without TGFb and"
+  - name: tgfb_dose_ng_ml
+    value: 2
+    units: nanogram/milliliter
+    input_type: direct_measurement
+    source_ref: VandeVelde2021
+    source_location: "Methods, in vitro amino acid starvation assays"
+    value_snippet: "2 ng/mL recombinant murine TGFb (eBioscience)"
+
+calibration:
+  parameters:
+    - name: Emax_ArgI_Treg
+      units: dimensionless
+
+  forward_model:
+    type: algebraic
+    formula: "Foxp3 fold (1% arg / 100% arg, +TGFb) = 1 + Emax_ArgI_Treg, with H_ArgI_Treg = 1 at 1% L-arginine (severe depletion) and 0 at 100% L-arginine (replete)"
+    code: |
+      def compute(params, inputs):
+          # MDSC_module.m: Th->Treg rate = k_Th_to_Treg*Th*H_TGFb*(1 + Emax_ArgI_Treg*H_ArgI_Treg).
+          # Under fixed +TGFb, Foxp3 induction scales with (1 + Emax_ArgI_Treg*H_ArgI_Treg).
+          # Severe arginine depletion (1% = 12 uM) saturates arginase signalling: H_ArgI_Treg -> 1.
+          # Replete arginine (100% = 1200 uM) removes the arginase signal: H_ArgI_Treg -> 0.
+          # Predicted ratio Foxp3(1%)/Foxp3(100%) = (1 + Emax_ArgI_Treg) / (1 + 0) = 1 + Emax_ArgI_Treg.
+          return 1.0 + params['Emax_ArgI_Treg']
+    data_rationale: "Paper reports Foxp3+ frequency at replete vs severely depleted L-arginine under fixed TGFb; the within-replicate ratio is the arginase amplification factor on TGFb-driven iTreg induction."
+    submodel_rationale: "Maps to the (1 + Emax_ArgI_Treg*H_ArgI_Treg) multiplier on TGFb-driven Th->Treg conversion (MDSC_module.m). 1% L-arginine is treated as saturating arginase pressure (H_ArgI_Treg -> 1), so the observed fold equals 1 + Emax_ArgI_Treg."
+
+  error_model:
+    - name: foxp3_fold_ratio
+      units: dimensionless
+      uses_inputs:
+        - foxp3_100arg_tgfb_rep1
+        - foxp3_100arg_tgfb_rep2
+        - foxp3_100arg_tgfb_rep3
+        - foxp3_1arg_tgfb_rep1
+        - foxp3_1arg_tgfb_rep2
+        - foxp3_1arg_tgfb_rep3
+        - n_replicates
+      sample_size_input: n_replicates
+      observation_code: |
+        def derive_observation(inputs, sample_size, rng, n_bootstrap):
+            import numpy as np
+            replete = np.array([
+                inputs['foxp3_100arg_tgfb_rep1'],
+                inputs['foxp3_100arg_tgfb_rep2'],
+                inputs['foxp3_100arg_tgfb_rep3'],
+            ])
+            starved = np.array([
+                inputs['foxp3_1arg_tgfb_rep1'],
+                inputs['foxp3_1arg_tgfb_rep2'],
+                inputs['foxp3_1arg_tgfb_rep3'],
+            ])
+            # Paired per-replicate fold change (Foxp3 starved / Foxp3 replete).
+            ratios = starved / replete
+            mean_ratio = ratios.mean()
+            sd_ratio = ratios.std(ddof=1)
+            cv = sd_ratio / mean_ratio
+            # Lognormal bootstrap of the mean fold-ratio (positive quantity).
+            sigma_ln = np.sqrt(np.log(1 + cv**2))
+            mu_ln = np.log(mean_ratio) - sigma_ln**2 / 2
+            return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)
+
+  identifiability_notes: "Only Emax_ArgI_Treg (amplitude) is identifiable from two extreme L-arginine conditions. ArgI_50_Treg (the EC50/shape) is NOT identifiable here because the assay has only replete (1200 uM) and severely depleted (12 uM) arms, with no graded dose-response; H_ArgI_Treg = 1 at 1% L-arginine is assumed. A graded L-arginine titration (e.g., Cobbold 2009 Supp. Fig. S5) would be needed to jointly anchor ArgI_50_Treg."
+
+experimental_context:
+  species: mouse
+  system: in_vitro_primary_cells
+  indication: neuroblastoma
+
+study_interpretation: "Severe L-arginine deprivation (mimicking high MDSC/tumoral arginase activity) amplifies TGFb-driven Foxp3+ iTreg induction. The quantified replicate panel (Fig 5H) gives a ~1.9-fold boost at 1% vs 100% arginine under TGFb, i.e. Emax_ArgI_Treg ~ 0.9. Note this is markedly lower than the ~4-fold implied by the single representative flow plots in Fig 5G (replete baseline 5.86% there vs ~19% quantified mean), so the quantified panel is used."
+
+key_assumptions:
+  - "1% L-arginine (12 uM) represents saturating arginase pressure (H_ArgI_Treg -> 1); 100% (1200 uM) represents the arginase-free baseline (H_ArgI_Treg -> 0)."
+  - "Foxp3+ frequency is proportional to the cumulative Th->Treg conversion at the 72 h endpoint, so its ratio isolates the (1 + Emax*H_ArgI_Treg) multiplier under fixed TGFb."
+  - "L-arginine substrate depletion is an acceptable in vitro proxy for MDSC-derived arginase I activity in the tumor."
+
+key_study_limitations:
+  - "Murine neuroblastoma-associated study, not human PDAC: cross-species and cross-indication (proxy) extrapolation."
+  - "Mechanism is L-arginine substrate starvation rather than a direct MDSC arginase dose or nor-NOHA inhibition arm, so ArgI specificity is inferred, not isolated."
+  - "Fig 5H plots 3 replicate traces; Fig 5G legend cites n=5 representative experiments. Sample size taken as the 3 digitized replicates."
+  - "H_ArgI_Treg = 1 at 1% L-arginine is an assumption; the true saturation level depends on ArgI_50_Treg, which this target cannot constrain."
+
+primary_data_source:
+  doi: "10.1158/0008-5472.CAN-21-0691"
+  source_tag: VandeVelde2021
+  title: "Neuroblastoma Formation Requires Unconventional CD4 T Cells and Arginase-1-Dependent Myeloid Cells"
+  authors: ["Van de Velde,"]
+  year: 2021
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: "Murine neuroblastoma study used as a mechanistic proxy for PDAC. The shared mechanism is arginase-I / L-arginine depletion driving Foxp3+ iTreg induction, which operates in PDAC via MDSC-derived arginase; the in vitro assay isolates this axis from tumor-type-specific stroma."
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vitro
+    perturbation_type: pathological_state
+    perturbation_relevance: "L-arginine starvation recreates the arginine-depleted state that MDSC-derived arginase I produces in the tumor microenvironment. It is the pathological condition being modeled, not a drug or genetic manipulation, so the measured Foxp3 amplification maps directly to the in vivo arginase-driven boost (no upper/lower-bound correction needed)."
+    tme_compatibility: moderate
+    tme_compatibility_notes: "In vitro CD4/APC culture isolates the arginine-depletion -> Foxp3 axis from the intact TME. The arginase-Treg mechanism is conserved across tumor types, but neuroblastoma and PDAC stromata differ, so the amplitude is treated as approximate."
+    measurement_directness: single_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: in_vitro_primary
+    validation_warnings:
+      - "Cross-species (mouse->human) and cross-indication (neuroblastoma->PDAC, proxy)."
+      - "Quantified Fig 5H used in preference to representative Fig 5G plots, which overstate the fold change (~4x vs ~1.9x)."
+      - "H_ArgI_Treg=1 at 1% L-arginine assumed; ArgI_50_Treg not identifiable from this assay."
