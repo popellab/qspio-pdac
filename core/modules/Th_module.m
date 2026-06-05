@@ -34,6 +34,13 @@ Th_LN = addspecies(model.Compartment(4),'Th',0,'InitialAmountUnits','cell', 'Not
 % removed. Old k_Th_act and H_APC_Th retired from Th priming
 % (Treg priming still uses k_Treg_act + H_APC_Treg by design — natural
 % Treg generation is APC-saturated, not antigen-amplified).
+% Audit m1-A20 (adjudicated 2026-06-05, ACCEPTED as-is): this mass-action effector
+% form is unbounded in mcDC2 (a GVAX trace confirmed V_LN.nCD4 does NOT self-limit),
+% and at the rare-precursor / DC-flush tumor LN the saturating Hill is the more
+% faithful form (Henrickson 2008 PMID 18223650; Moon/Jenkins 2007 PMID 17707129).
+% Kept mass-action because it is immaterial in current scenarios — the GVAX helper
+% burst is antigen-driven (H_P1_II), not cDC2-count-driven. If harmonized, harmonize
+% toward saturation. See notes/model/mechanism_audit_remaining_checklist.md (m1-A20).
 %
 % MHC-II antigen gate (mid-tier mechanism #3, cA-H4): the antigen-presentation
 % Hill on Th priming is H_P1_II (MHC-II), NOT H_P1. H_P1 is the MHC-I

@@ -215,7 +215,19 @@ reaction = addreaction(model,'V_LN.mcDC2 -> null');
 % Hill Functions for APC-driven T cell priming (subtype-specific routing)
 % =========================================================================
 % H_APC_Treg (Treg priming): cDC2 drives Treg activation via MHC-II
-% nCD4 = shared naive CD4+ pool; n_CD4_clones = self-antigen clone diversity
+% nCD4 = shared naive CD4+ pool; n_CD4_clones = self-antigen clone diversity.
+% NOTE (audit m1-A20, adjudicated 2026-06-05, ACCEPTED as-is): at the diagnosis
+% attractor this Hill is saturated (~0.995: n_sites_APC*mcDC2 >> nCD4*n_CD4_clones),
+% so Treg priming is effectively cDC2-count-insensitive, while CD8/Th priming below
+% are mass-action (linear in mcDC1/mcDC2). This asymmetry is INTENTIONAL and the
+% saturating form here is the biologically faithful one: priming commitment
+% saturates with DC density and has a threshold (Henrickson 2008 PMID 18223650;
+% Mempel 2004 PMID 14712275), and tumor-specific naive T cells are rare (Moon/Jenkins
+% 2007 PMID 17707129) so the tumor-draining LN sits in the DC-abundant / naive-T-limited
+% (saturating) regime. A GVAX trace confirmed it is immaterial in current scenarios:
+% the vaccine helper burst is antigen-driven (H_P1_II), not cDC2-count-driven (mcDC2
+% swings only ~1.7x). If ever harmonized, harmonize TOWARD saturation (restore the
+% CD8/Th Hills), not away. See notes/model/mechanism_audit_remaining_checklist.md (m1-A20).
 addrule(model,'H_APC_Treg = n_sites_APC*V_LN.mcDC2/(n_sites_APC*V_LN.mcDC2+V_LN.nCD4*n_CD4_clones+cell)','repeatedAssignment');
 % CD8 priming uses mass-action k_T_activation_per_APC*V_LN.mcDC1 directly
 % (Teff_module.m) — the old H_mAPC Hill was unused and has been removed.

@@ -220,7 +220,11 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
   (`gvax_module.m:379`). No submodel target needed; `k_cDC1_Ag_transfer` stays SBI-varied.
 - [ ] **antigen *release* multiplied by `n_clones`** — m1-A4 (possibly compensated by the TCR
   module's clone division; never adjudicated).
-- [!] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).
+- [x] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).
+  **RESOLVED 2026-06-05 — ACCEPTED as-is, biology documented in code** (`APC_module.m` H_APC_Treg
+  rule + `Th_module.m` header). User decision: leave the dynamics, document the biology. The
+  saturating Treg form is the faithful one; the mass-action CD8/Th forms are the (immaterial-now)
+  deviation. Revisit only if a scenario drives large cDC2 swings.
   **TRACED 2026-06-05 (submodel-median overlay, diagnosis state) — CONFIRMED LIVE; needs a
   modeling DECISION (co-work, not a solo fix).** At diagnosis: `V_LN.mcDC2 = 6.7e4`,
   `V_LN.nCD4 = 90`, so the numerator `n_sites_APC·mcDC2 = 6.7e5` overwhelms the CD4 denom term
