@@ -153,14 +153,19 @@ reaction = addreaction(model,'V_T.cDC1 -> V_T.mcDC1');
 reaction = addreaction(model,'V_T.mcDC1 -> V_LN.mcDC1');
     set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC1*(1-H_pore_APC)');
     set(reaction,'Notes','mcDC1 migration to lymph node (ECM-impeded)');
-% (mcDC1 death in V_T removed: k_mAPC_death is the lumped DC turnover rate
-% from Marino & Kirschner 2004 (TB granuloma model with no separate
-% migration term). Combining it with explicit migration via
-% k_APC_mig*(1-H_pore_APC) double-counts the efflux sink, and silently
-% becomes the dominant sink in dense PDAC ECM where migration is impeded.
-% Mature DC fate in tumor is migration; the V_LN.mcDC1 -> null reaction
-% below retains k_mAPC_death for canonical post-presentation turnover in
-% the lymph node.)
+% mcDC1 in-situ death in tumor (mid-tier #17). RE-ADDED after a prior removal
+% that argued k_mAPC_death is a lumped death+emigration rate (Marino & Kirschner
+% 2004) and would double-count the explicit migration efflux. That rationale is
+% internally inconsistent: the model already uses k_mAPC_death as PURE death for
+% LN mature DCs (V_LN.mcDC1/mcDC2 -> null below), where there is no further
+% migration -- so k_mAPC_death is a death rate, and death (in situ) vs migration
+% (to LN) are distinct, non-overlapping fates, not a double-count. Without this
+% sink, tumor mature DCs have ONLY ECM-impeded migration: in dense PDAC ECM
+% (H_pore_APC high -> k_APC_mig*(1-H_pore_APC) -> 0) they would have a vanishing
+% sink and accumulate unboundedly. Mature DCs die even when they cannot migrate.
+reaction = addreaction(model,'V_T.mcDC1 -> null');
+    set(reaction,'ReactionRate','k_mAPC_death*V_T.mcDC1');
+    set(reaction,'Notes','mcDC1 in-situ death/turnover in tumor (pure death; migration to LN is the separate efflux fate)');
 % mcDC1 death in LN
 reaction = addreaction(model,'V_LN.mcDC1 -> null');
     set(reaction,'ReactionRate','k_mAPC_death*V_LN.mcDC1');
@@ -195,9 +200,12 @@ reaction = addreaction(model,'V_T.cDC2 -> V_T.mcDC2');
 reaction = addreaction(model,'V_T.mcDC2 -> V_LN.mcDC2');
     set(reaction,'ReactionRate','k_APC_mig*V_T.mcDC2*(1-H_pore_APC)');
     set(reaction,'Notes','mcDC2 migration to lymph node (ECM-impeded)');
-% (mcDC2 death in V_T removed: same rationale as mcDC1 above —
-% k_mAPC_death from Marino & Kirschner 2004 is a lumped turnover that
-% double-counts the explicit migration sink. V_LN side retains it.)
+% mcDC2 in-situ death in tumor (mid-tier #17, same rationale as mcDC1 above:
+% k_mAPC_death is pure death (cf. its LN usage), distinct from migration efflux;
+% re-added so tumor mature DCs have a sink when ECM impedes migration).
+reaction = addreaction(model,'V_T.mcDC2 -> null');
+    set(reaction,'ReactionRate','k_mAPC_death*V_T.mcDC2');
+    set(reaction,'Notes','mcDC2 in-situ death/turnover in tumor (pure death; migration to LN is the separate efflux fate)');
 % mcDC2 death in LN
 reaction = addreaction(model,'V_LN.mcDC2 -> null');
     set(reaction,'ReactionRate','k_mAPC_death*V_LN.mcDC2');
