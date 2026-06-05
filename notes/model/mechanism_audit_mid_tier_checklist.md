@@ -29,8 +29,8 @@
 
 ## Quad B — textbook biology, moderate relevance
 
-- [ ] **6. antigen uptake sink ∝ APC count but endosomal source doesn't** — m1-A3 / m2-A-ANT-01
-  Mass-balance / conservation; sibling of the consensus antigen work.
+- [x] **6. antigen uptake sink ∝ APC count but endosomal source doesn't** — m1-A3 / m2-A-ANT-01 ✅ *reviewed — no change (intentional abstraction)*
+  Flagged as mass-balance/conservation. **Adjudicated as a false-positive (constraint-blind) flag, not a bug.** `V_e` is a *single representative APC endosome* (per-APC, intensive concentration), not the aggregate endosomal pool. The free-antigen **sink** (`V_T.P → null` at `k_up·APC_total_T·V_T.P·V_T`) drains the shared tumor pool at a rate set by the total DC count (all DCs eating); the endosomal **source** (`null → V_e.P` at `k_up·cell·V_T.P·V_e`) fills *one* DC's endosome at the one-APC rate. These answer different questions — "how fast does the tumor pool drain" (∝ #DCs) vs "how loaded is one DC" (∝ antigen concentration, NOT #DCs). The APC count re-enters downstream: `H_P1` is a per-APC surface density and priming multiplies by `mcDC1`/`mcDC2` separately. Scaling the source by APC count would be *wrong* (more DCs ⇏ a fuller single endosome). The consensus-tier `k_GVAX_present` work uses the identical per-APC convention (`k_GVAX_present·cell·…·V_e`), confirming the framework. No code change.
 - [ ] **7. M2/TAM exert no *direct* CD8 suppression** — cA-M3
   Add arginase/iNOS/IDO/PD-L1 edge into the killing rate (currently only indirect via TGFβ/IL-10).
 - [ ] **8. ECM collagen-only; no hyaluronan/IFP delivery axis** — cA-F3 / m1-B6 / x1-CAF-B01
