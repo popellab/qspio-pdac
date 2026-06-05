@@ -92,9 +92,20 @@ constructed. Touching any one in isolation means re-validating after #229.
 
 ## B. Deferred behaviour-change consensus residuals (own traced branch)
 
-- [ ] **V7 MDSC string-rewrite no-op** — replace the substring insertion with a named
+- [x] ~~**V7 MDSC string-rewrite no-op** — replace the substring insertion with a named
   intermediate (`R_CD8_kill_C1`) referenced by reaction + Rule 5 + antigen source.
-  Behaviour change; needs its own branch + trace. **T·M both high.**
+  Behaviour change; needs its own branch + trace.~~ **VERIFIED RESOLVED 2026-06-05 — the
+  behaviour bug is already fixed (commit `dc369de`); the §B framing was stale.** Confirmed
+  end-to-end in the assembled C++ (`cpp/qsp/ode`): `k_C_Tcell_eff` carries `(1-H_MDSC)` exactly
+  ONCE, alongside `(1-H_PD1_C1)` and the TGFb factor; the killing reaction is just
+  `k_C_Tcell_eff*V_T.C1` (no leftover `*(1-H_MDSC)` append → no double-count); and because
+  R_Tcell + antigen-release both reference `k_C_Tcell_eff`, all three (killing flux, R_Tcell,
+  antigen release) are now suppressed consistently by exactly one factor. So the no-op /
+  over-count is gone — nothing to trace. The ONLY residual is cleanliness: the injection is
+  still a brittle `insertAfter` on the `(1-H_PD1_C1)` substring (the `model_rules(5)` magic-index
+  pattern). That hardening (named intermediate / by-name lookup, covering rules 1–5 not just
+  MDSC) is already tracked as **GitHub #231** — deliberately NOT done in isolation here to avoid
+  colliding with that refactor's scope. See `MDSC_module.m:215-233`.
 - [ ] **V11 `K_apCAF_Treg`** value correction — deferred; run the 3-gate checklist first
   (likely shadowed/anchored).
 
