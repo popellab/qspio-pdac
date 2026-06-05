@@ -1,0 +1,214 @@
+# Mechanism-audit REMAINING — post-mid-tier worklist
+
+**Created:** 2026-06-05
+**Source:** `notes/model/mechanism_audit_reconciliation.md` (everything not yet
+resolved by the consensus tier, the mid-tier checklist, or the prior cleanup /
+collagen / consensus-hvasc branches).
+**Sibling trackers:** `mechanism_audit_mid_tier_checklist.md` (Quad A/B/D — done),
+this file (the long tail).
+**Triage axes:** **T** = textbook biology · **M** = matters for *our* scenarios
+(baseline / GVAX / GVAX+nivo, stroma-dominant TME). Same convention as the mid-tier
+tracker. Most "value too high/low" items are false positives — apply the 3-gate
+checklist in the reconciliation doc (`submodel-anchored? → right quantity? → only
+then lit-anchor, never observable-fit`) before touching any value.
+
+---
+
+## Already resolved (do NOT re-work)
+
+- **Consensus tier** (`feature/consensus-hvasc-symmetry`, `feature/audit-cleanup`):
+  H_vasc symmetry; GVAX→`H_P1` (#2); monocyte→M2 split at entry (#3); CD4-help/CD40L
+  licensing of cDC1 (#7); antigen-release-vs-killing assembly order (#6); ArgI Th→Treg
+  additive (#4 real bug); IL-10 Treg→CD8 gate kept multiplicative (#5 false positive);
+  V8 TGFβ baseline split into source+sink.
+- **Dead code:** `hypoxia_module` + `metabolism_module` deleted (V1); 6 dead params
+  removed (`K_T_C`, `k_Th_act`, `k_CD8_act`, `k_C_CD8`, `N_aT0`, `H_IL10_M2`) + `H_mAPC`;
+  CCL2 annotation corrected.
+- **Dim-check (action item 2):** all "unit/volume omitted" findings refuted (V3 GM-CSF,
+  m2-A-CYT-02, m2-A-CCL5-01) — SimBiology does unit conversion at build time; `make parity`
+  is the end-to-end proof. Remaining cytokine issues are *value* (k_IFNg_Tsec, §G) or
+  *structural* (V8, done), not units.
+- **Collagen cluster (`feature/collagen-cluster`):** V2 refuted (maximal-vs-basal),
+  V10 `f_col_basal` shadowed/Illsley-anchored, m2-A-FIB-02 logistic damper kept
+  (= mid-tier #11), V9 deferred (below).
+- **V12 clonal-burst double-count** removed (`n_T_expansion_burst`, commit `a210711`).
+- **Mid tier #1–#20** (this branch) — Quad A/B/D; #5/#16 deferred (§A).
+
+---
+
+## Staleness & relevance audit (2026-06-05)
+
+The audit findings are dated 2026-06-03; the consensus, collagen, and this mid-tier
+branch have changed code since, so some findings have drifted. A verification pass
+(targeted greps against current source) found:
+
+- **STALE — already gone:** `H_PD1_APC` computed-but-unused (x1-DC-B01) no longer
+  exists in `core/modules/` (removed). Dropped from §E.
+- **STALE framing — reaction exists, just unassembled:** anti-CTLA4 Treg ADCC
+  (§C) — `Treg_ADCC_module.m` *has* the depletion reaction `k_CTLA4_ADCC·V_T.Treg·H_Treg_T`;
+  it's simply not assembled in `immune_oncology_model_PDAC.m` (no anti-CTLA4 scenario),
+  same disposition as nabpaclitaxel/`TGFb_50_chemores`. Effort = assemble + add scenario,
+  not "write the reaction." Reframed in §C.
+- **PARTLY STALE:** Treg IL-2 dependence (cA-R1, §D) — Treg IL-2 *consumption* IS modeled
+  (`w_IL2_Treg·k_IL2_cons·V_LN.Treg·V_LN.IL2/(IL2_50_Treg+V_LN.IL2)`, `cytokine_tcell_module.m:208`);
+  only IL-2-*dependent Treg fitness* (survival/proliferation) is missing. Narrowed in §D.
+- **BY-DESIGN (low priority):** M2→M1 unsaturated-linear `k_IFNg_response` (cC-A7, §E) —
+  the `max(0, 1-k_IFNg_response·IFNg)` clamp + spatial-coverage rationale are present and
+  documented (`macrophage_module.m:249-259`); the linear form deliberately replaced the
+  `IFNg_50` Hill. Effectively addressed; left as a watch-item, not an action.
+- **CONFIRMED OPEN:** efferocytosis / M2 apoptotic-cell clearance (x2-B-EFFER-01) is
+  genuinely absent (no `effero`/apoptotic-clearance reaction anywhere).
+
+**Relevance ratings (for current baseline / GVAX / GVAX+nivo scenarios), per section:**
+§A growth-core = **High** (drives tumor_fold + every density denominator; gated on #229).
+§B = **High** (V7 MDSC) / Med (V11). §C = **Low now** (all need absent therapies/horizons).
+§D = **Med-High** for NK→cDC1 (PDAC cDC1 paucity) + crowding/hypoxia death (T2, load-bearing);
+**Low-Med** for the rest (add when a scenario constrains them). §E/§F = mostly **Low**
+(hygiene/singletons), except m1-A11 catalytic transfer (**Med**, elevated by #15) and
+x2-DC-02 APC_total_T pollution (**Med**, touches the cDC-subtype machinery). §G = **Med**
+(k_IFNg_Tsec gates the IFN-γ niche branch).
+
+---
+
+## A. Growth-core cluster — gated on GitHub #229 (V_T ↔ C_max unification)
+
+Sequence these together once #229 lands; they all touch how the carrying capacity is
+constructed. Touching any one in isolation means re-validating after #229.
+
+- [ ] **#5 self-referential / tumor-slaved `C_max`** — cA-F1/K2, cC-A1. Both `V_T.K`
+  (vascular) and the stromal term scale ∝ `C_total` → near-fixed CAF:cancer ratio,
+  wrong for stroma-dominant PDAC. (Mid-tier deferred.)
+- [ ] **#16 Gompertz `max(·,1)` clamp** — cA-T1/K3 et al. Blocks capacity-driven
+  regression; only meaningful once `C_max` formulation is final. (Mid-tier deferred.)
+- [ ] **V13 `C_cap0=1.7e9` ungated floor** + **V6 0.01-cell regrowth** — fix together:
+  the regrowth hazard is the *interaction* of the fractional-cell reset with ungated
+  capacity headroom. Anchor/PPC-calibrate `C_cap0` (submodel target queued in
+  `reconciliation_targets.csv`) and gate by tumor presence; do NOT remove (it's the
+  `tumor_fold` handle).
+- [ ] **V9 `V_T` packing `(1-φ_collagen)` factor** — comment≠code; deliberately dropped
+  (circular dependency + φ runaway). `stromal_fraction`≈0.75 ∈ CI, so non-binding now.
+  First step of the same V_T↔C_max unification. Cheap interim: fix the stale comment.
+  Revisit if joint-reachability shows `stromal_fraction` binding.
+
+## B. Deferred behaviour-change consensus residuals (own traced branch)
+
+- [ ] **V7 MDSC string-rewrite no-op** — replace the substring insertion with a named
+  intermediate (`R_CD8_kill_C1`) referenced by reaction + Rule 5 + antigen source.
+  Behaviour change; needs its own branch + trace. **T·M both high.**
+- [ ] **V11 `K_apCAF_Treg`** value correction — deferred; run the 3-gate checklist first
+  (likely shadowed/anchored).
+
+## C. Quad C — textbook biology, low current-scenario relevance
+
+Deferred by the same bar as mid-tier #8 (real but premature on current observables;
+build when a motivating scenario/observable exists).
+
+- [ ] **LOX cross-linking absent from stiffness law** — cA-F4, m2-B-CAF-01 (2-pass).
+  Stiffness keys off collagen *amount* only; no cross-link/mature-collagen state, so
+  LOX-targeting antifibrotics can't act. Build trigger: a LOX-inhibitor scenario.
+- [ ] **anti-CTLA4 Treg ADCC** — m1-B1 et al. *(audit framing "no depletion reaction" is
+  STALE):* `Treg_ADCC_module.m` already contains the depletion reaction
+  `k_CTLA4_ADCC·V_T.Treg·H_Treg_T`; it's just **not assembled** in
+  `immune_oncology_model_PDAC.m` (no anti-CTLA4 scenario). Build trigger: assemble the
+  module + add an anti-CTLA4 (e.g. ipilimumab) scenario — the reaction is already written.
+- [ ] **No memory T-cell compartment** — cC-B1, m2-B-CD8-01. Build trigger: long-horizon
+  recurrence / re-challenge readouts.
+- [ ] **NK recruitment from `null`, ignores peripheral pool** — m2-A-NK-01, x1-DEAD-03.
+
+## D. Backlog — missing biological richness (action item 4)
+
+Mostly "add a mechanism." Each adds parameters → weigh against the degeneracy bottleneck;
+prefer adding only when a scenario/observable constrains it (same logic as mid-tier #8/#15).
+
+- [ ] **NK→cDC1 / XCL1 recruitment axis** — cA-D2 (High; PDAC cDC1 paucity is real and
+  therapy-relevant). Highest-value backlog item.
+- [ ] **HA / IFP delivery axis** — cA-F3, m1-B6, x1-CAF-B01 (= mid-tier #8). Designed shape
+  + build trigger recorded in the mid-tier tracker.
+- [ ] **crowding/hypoxia/nutrient-scaled cancer death** — cA-T2. Load-bearing now: V1
+  confirmed there is NO stress-scaled tumor death anywhere in the assembled model
+  (constant `k_d` only; no necrotic-core mechanism).
+- [ ] **CTLA-4 trans-endocytosis of DC costimulation** — cA-R4, m1-B5, m2-B-TREG-01.
+- [ ] **Treg IL-2 *fitness* dependence** — cA-R1 *(PARTLY STALE):* Treg IL-2 *consumption*
+  IS modeled (`w_IL2_Treg·k_IL2_cons·V_LN.Treg·V_LN.IL2/(IL2_50_Treg+V_LN.IL2)`,
+  `cytokine_tcell_module.m:208`). Missing piece is IL-2-*dependent Treg survival/proliferation*
+  (Tregs are IL-2-addicted) — Treg fitness here has no IL-2 term.
+- [ ] **latent-TGFβ activation loop** — cA-F2 (αvβ6/integrin activation of latent TGFβ).
+- [ ] **Th subsets (Th1/Th2/Th17)** — cA-H1, m1-B3 (2-pass). Single aggregate Th.
+- [ ] **immunoediting / MHC-I escape** — cA-T3 (disabled).
+- [ ] **IL-12 autocrine maturation loops** — cA-D1/M4.
+- [ ] **IFN-γ→myCAF→iCAF Poisson-niche reprogramming** — branch `feature/subtype-stroma-ifng`
+  (tip `ea8c272`), issue #223. Therapy-responsive stromal lever; currently INERT — gated on
+  the `k_IFNg_Tsec` re-anchor (§G) and the `IFNg_50` vs `k_IFNg_response` reconciliation.
+
+## E. Singletons — 1-pass, verified / high-value (1 pass each unless noted)
+
+- [ ] **aggregate `APC_total_T` lets cDC2 uptake pollute cDC1's `H_P1`** — x2-DC-02.
+  Antigen-uptake aggregation crosses the cDC1/cDC2 split. *Worth checking — interacts with
+  the #3/#15 cDC-subtype work.*
+- [ ] **all-TIL-CD8 counted as tumor-reactive → kill inflation** — x2-CD8-01.
+- [ ] **efferocytosis / M2 clearance of apoptotic cells absent** — x2-B-EFFER-01 (distinct
+  from the resolved monocyte→M2 entry split).
+- [ ] **Cy depletes only tumor Tregs** (not LN/systemic) — x2-B-CY-01.
+- [ ] **IL-6 EC50 note ≠ value** — x2-A-IL6NOTE-01 + x1-OBS-02 `IL6_50_MDSC` (2-pass).
+- [x] ~~**`H_PD1_APC` computed but unused** — x1-DC-B01~~ **STALE — already removed** (no
+  longer in `core/modules/`; verified 2026-06-05). No action.
+- [ ] **aTreg→Treg homeostatic not clonal** — cA-R2, m2-A-TREG-01 (`N_aT0` already removed
+  as dead; the homeostatic-vs-clonal modeling point may remain).
+- [ ] **in-tumor CD8 logistic ungated by antigen/PD-1** — cA-C2 (flagged "defensible at anchor").
+- [ ] **antigen-clearance funnel → exhausted pool (wrong fate)** — cA-C1/H4, cC-A2.
+- [ ] **help-pool = Treg-precursor coupling** (cA-H2); **Th cap ∝ CD8** (cA-H3); **± stroma-sign
+  identifiability hazard** (cA-K1, growth core sign-correct but fragile to identify).
+- [ ] **GVAX injection-site recruitment saturation `K/(K+APC+mAPC)` never reaches zero / no
+  hard cap above capacity** — m2-A-GVAX-03.
+- [ ] **no CCR7/CCL19-21 lymphatic-migration biology** (tumor→LN egress is bare first-order
+  `k_APC_mig`) — m2-B-DC-01.
+- [~] **M2→M1 repolarization uses unsaturated linear `k_IFNg_response×IFNg`** — cC-A7
+  *(BY-DESIGN, low priority):* the `max(0, 1-k_IFNg_response·IFNg)` clamp + spatial-coverage
+  rationale are present and documented (`macrophage_module.m:249-259`); the linear form
+  deliberately replaced the `IFNg_50` Hill. Watch-item only; relates to §G `IFNg_50`
+  reconciliation.
+- [ ] **Treg IL-10 cites an unverifiable 2025 paper as a quantitative anchor** — m2-A-MAC-02
+  (cf. the no-fabricated-citations rule; re-anchor or flag estimated).
+- [ ] **apCAF→Treg tolerogenic node mechanistically contested / data-thin** — cA-F5
+  (Elyada 2019 vs Huang 2022).
+
+## F. Lower-tier cross-check adds (single-pass, completeness)
+
+- [ ] **catalytic / unconserved GVAX antigen transfer; mcDC2 not consumed → unbounded cDC1
+  maturation** — m1-A11. *ELEVATED by mid-tier #15:* the handoff `V_LN.cDC1→V_LN.mcDC1` at
+  `k_cDC1_Ag_transfer·cDC1·mcDC2` is now the SOLE GVAX cross-priming route, and mcDC2 is not
+  consumed by it (catalytic) — so this conservation point matters more post-#15. Worth an
+  early look next session.
+- [ ] **antigen *release* multiplied by `n_clones`** — m1-A4 (possibly compensated by the TCR
+  module's clone division; never adjudicated).
+- [ ] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).
+- [ ] **NK killing `×(1+H_IL12_NK)` with no Emax ceiling** — m2-A-NK-02.
+- [ ] **iCAF IL-6 feedback uses IL-6 as its own driver / LIF-proxy collapse** — m2-A-FIB-04.
+- [ ] **CXCL12 source attribution contradicts species notes** — m2-A-ECM-01.
+- [ ] **signal-2/costim not required for activation; no anergy branch** — cA-D3.
+- [ ] **five additive exhaustion routes** — cA-C3 (*contested*: cB and cC both cleared the
+  partition; low priority).
+- [ ] **comments/citations overstate quantitative support** (umbrella sweep) — m2-A-OBS-01
+  (`f_col_basal`, `K_apCAF_Treg`, IL-6 EC50, `IL6_50_MDSC`).
+- [ ] **IL-12 source comment "mAPC secretion" omits cDC2 / uses only `mcDC1`** — m2-A-MAC-01
+  (stale note, partly by-design per CLAUDE.md — likely doc-only fix).
+
+## G. Value re-anchors (decoupled from the dim-check, own traces)
+
+- [ ] **`k_IFNg_Tsec` (#223)** — `2e-13 nmol/cell/day ≈ 120 IFN-γ molecules/cell/day`, ~10³–10⁵×
+  below single-cell secretion. Unit-consistent (not a dim bug) → needs a *value* re-anchor.
+  Gates the IFN-γ niche branch (§D).
+- [ ] **`IFNg_50` vs `k_IFNg_response` reconciliation** — `IFNg_50` was deliberately retired for
+  the linear `k_IFNg_response`; the §D niche branch reintroduces an `IFNg_50_myCAF` Hill.
+  Decide EC50-vs-coverage before resuming that branch.
+
+---
+
+## Sequencing / couplings
+
+- **§A is one cluster** — do #5/#16/V13/V6/V9 together, after/with GitHub #229.
+- **§F m1-A11 and §E x2-DC-02** both touch the GVAX/cDC-subtype machinery the mid-tier
+  #3/#15 work just changed — cheapest to look at while that context is fresh.
+- **§G k_IFNg_Tsec → §D IFN-γ niche** is a fixed chain (value re-anchor unblocks the branch).
+- Apply the reconciliation doc's **3-gate "value too high/low" checklist** to every value
+  item (B/E/G) before editing — trace at the submodel overlay, not CSV defaults.
