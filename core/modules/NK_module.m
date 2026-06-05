@@ -92,8 +92,8 @@ reaction = addreaction(model, 'V_P.NK -> null');
 % module was disassembled because of this bug). Dropped to keep rate
 % expression dimensionally clean: cell/(mL·day) × mL × dimensionless × dimensionless = cell/day.
 reaction = addreaction(model, 'null -> V_T.NK');
-    set(reaction, 'ReactionRate', 'k_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)');
-    set(reaction, 'Notes', 'NK cell recruitment to tumor (tumor-presence gated, CXCL12-opposed)');
+    set(reaction, 'ReactionRate', 'k_NK_rec*V_T*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)*H_vasc');
+    set(reaction, 'Notes', 'NK cell recruitment to tumor (tumor-presence gated, CXCL12-opposed, vascular-access gated H_vasc)');
 
 % NK death in tumor
 reaction = addreaction(model, 'V_T.NK -> null');

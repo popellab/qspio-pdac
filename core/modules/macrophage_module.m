@@ -109,10 +109,16 @@ try
     p = addparameter(model,'CCL2_50',params.CCL2_50.Value,'ValueUnits',params.CCL2_50.Units, 'Notes', 'Half-maximal CCL2 level of MDSC recruitment ');
     p.UserData.Source = params.CCL2_50.Notes;
         p.UserData.derivedFrom = params.CCL2_50.derivedFrom;
-    % CCL2 secretion by MDSCs and Cancer cells
+    % CCL2 secretion by cancer cells (rate ∝ C_total; MDSC contribution not modeled).
+    % NOTE: this whole try-block is a FALLBACK — it only runs if the CCL2 species does
+    % not already exist. In the assembled PDAC model MDSC_module runs first (script
+    % line 90 vs macrophage line 93) and creates CCL2 + this same reaction, so this
+    % copy is skipped (addspecies throws -> catch). Annotation kept in sync with the
+    % live MDSC_module reaction (audit consensus: "CCL2 cancer-only despite MDSC+cancer
+    % annotation" — the live reaction was already correct; this was the stale dupe).
     reaction = addreaction(model,'null -> V_T.CCL2');
         set(reaction,'ReactionRate','k_CCL2_sec*C_total');
-        set(reaction,'Notes','CCL2 secretion by MDSCs and cancer cells');
+        set(reaction,'Notes','CCL2 secretion by cancer cells (C_total); MDSC contribution not modeled');
     % CCL2 Degradation
     reaction = addreaction(model,'V_T.CCL2 -> null');
         set(reaction,'ReactionRate','k_CCL2_deg*V_T.CCL2');
@@ -129,10 +135,24 @@ if ~isempty(sbioselect(model, 'Name', 'VEGF'))
 end
 
 % Add Reactions
-% Recruitment of M1 macrophage
+% Recruitment of monocyte-derived macrophages from blood (CCL2/CCR2 axis,
+% vascular-access gated H_vasc). Monocytes split between M1 and M2 fates AT
+% ENTRY by the local milieu: in a suppressive tumor (phi_M2_skew -> 1) most
+% differentiate DIRECTLY to M2-like TAMs without ever transiting an M1 state
+% (Movahedi 2010 PMID 20424128, Franklin 2014 PMID 24812208); in an inflamed
+% tumor (phi_M2_skew -> 0) they arrive M1 (recovers the prior single-door form).
+% The two branches sum to the total recruitment flux
+%   k_Mac_rec*V_T*H_CCL2*H_vasc,
+% so the Chen-2015 k_Mac_rec anchor (total CD68+ TAM = k_Mac_rec*H_CCL2/k_Mac_death,
+% pan-macrophage) is preserved exactly. phi_M2_skew is the SAME averaged M2-skewing
+% Hill that drives M1->M2 polarization below (declared with the Hill rules), so the
+% direct-recruitment fraction and the polarization drive can never drift apart.
 reaction = addreaction(model,'null -> V_T.Mac_M1');
-    set(reaction,'ReactionRate','k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))');
-    set(reaction,'Notes','Recruitment of pro-inflammatory M1 macrophage to tumor');
+    set(reaction,'ReactionRate','k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*(1 - phi_M2_skew)');
+    set(reaction,'Notes','Recruitment of monocytes differentiating to M1 (vascular-access gated H_vasc; (1-phi_M2_skew) fraction arriving in an inflamed milieu)');
+reaction = addreaction(model,'null -> V_T.Mac_M2');
+    set(reaction,'ReactionRate','k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*phi_M2_skew');
+    set(reaction,'Notes','Recruitment of monocytes differentiating DIRECTLY to M2-like TAM, bypassing the M1 state (vascular-access gated H_vasc; phi_M2_skew fraction arriving in a suppressive milieu)');
 % Macrophage death upon tumor eradication
 reaction = addreaction(model,'V_T.Mac_M1 -> null');
     set(reaction,'ReactionRate','k_cell_clear*V_T.Mac_M1*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
@@ -192,21 +212,22 @@ reaction = addreaction(model,'V_T.IL10 -> null');
     set(reaction,'ReactionRate','k_IL10_deg*V_T.IL10');
     set(reaction,'Notes','Degradation of IL-10 in tumor');
 
-% M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6)
-% Averaged Hill logic: each cytokine contributes a weighted share of the
-% polarization rate. Replaces the earlier OR-gate
-%   1 - (1-H_TGFb)(1-H_IL10)(1-H_IL6_M2)
-% which numerically saturates to 1.0 as soon as any two of the three Hills
-% sit near their EC50 plateau — producing a "constitutively-maximal"
-% polarization rate in PDAC where TGFb, IL-10, and IL-6 are all chronically
-% above their bioactive EC50s. Averaging preserves the monotone structure
-% (H -> 1 on saturation, H -> 0 when all axes absent), lets each axis
-% contribute a 1/3 fractional lever, and matches the multi-subtype biology
-% where IL-10, TGFb, and IL-6 drive distinct M2 polarization programs that
-% sum rather than short-circuit.
+% M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6 via phi_M2_skew)
+% phi_M2_skew is the averaged M2-skewing milieu drive
+%   (H_TGFb + H_IL10_M2 + H_IL6_M2)/3
+% (declared with the Hill rules below). Averaged Hill logic replaces the earlier
+% OR-gate 1 - (1-H_TGFb)(1-H_IL10)(1-H_IL6_M2), which numerically saturates to 1.0
+% as soon as any two of the three Hills sit near their EC50 plateau — producing a
+% "constitutively-maximal" polarization rate in PDAC where TGFb, IL-10, and IL-6 are
+% all chronically above their bioactive EC50s. Averaging preserves the monotone
+% structure (-> 1 on saturation, -> 0 when all axes absent), lets each axis contribute
+% a 1/3 fractional lever, and matches the multi-subtype biology where IL-10, TGFb, and
+% IL-6 drive distinct M2 programs that sum rather than short-circuit. The SAME
+% phi_M2_skew also sets the direct monocyte->M2 recruitment fraction above, so the
+% entry-fate split and the polarization drive are locked to one expression.
 reaction = addreaction(model,'V_T.Mac_M1 -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*(V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3');
-    set(reaction,'Notes','M1 to M2 macrophage polarization (averaged Hill logic over TGFb, IL-10, IL-6 — max rate at k_M2_pol when all three are saturated).');
+    set(reaction,'ReactionRate','k_M2_pol*V_T.Mac_M1*phi_M2_skew');
+    set(reaction,'Notes','M1 to M2 macrophage polarization (averaged Hill drive phi_M2_skew over TGFb, IL-10, IL-6 — max rate at k_M2_pol when all three are saturated).');
 % M2 to M1 polarization (driven by IL-12 and IFN-γ)
 % Uses "OR" logic: either cytokine can drive polarization, combined effect ≤ 1
 % IL-12 is modeled as a saturating Hill (IL12_50 is in the tissue operating range).
@@ -245,11 +266,17 @@ H_IL12 = addparameter(model,'H_IL12',1,'ValueUnits','dimensionless','ConstantVal
 H_IL6_M2 = addparameter(model,'H_IL6_M2',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for IL-6 promotion of M2 macrophage polarization');
 % Rule will be added by fibroblast_module_enhanced if IL-6 exists
 
+% Averaged M2-skewing milieu drive, shared by (i) the direct monocyte->M2
+% recruitment split and (ii) the M1->M2 polarization reaction so the two can
+% never drift apart. Bounded 0 (no M2 drive) -> 1 (TGFb/IL-10/IL-6 all saturated).
+phi_M2_skew = addparameter(model,'phi_M2_skew',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Averaged M2-polarizing milieu drive (TGFb/IL-10/IL-6); sets both the fraction of recruited monocytes differentiating directly to M2 and the M1->M2 polarization drive');
+
 addrule(model,'M_total = V_T.Mac_M1+V_T.Mac_M2','repeatedAssignment');
 addrule(model,'H_IL10_APC = V_T.IL10/(IL10_50_APC+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_Treg = V_T.IL10/(IL10_50_Treg+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_phago = V_T.IL10/(IL10_50_phago+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL12 = V_T.IL12/(IL12_50+V_T.IL12)','repeatedAssignment');
+addrule(model,'phi_M2_skew = (V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3','repeatedAssignment');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');
@@ -273,7 +300,28 @@ if (exist('cancer_types','var'))
     end
 end
 
-% Update Treg-mediated Teff exhaustion (IL-10 amplifies Treg suppression)
+% IL-10 gating of the Treg-mediated CD8 exhaustion increment.
+% This multiplicative '*H_IL10_Treg' makes the Treg-driven CD8->CD8_exh term
+% (k_Treg_CD8_exh*CD8*Tregs_/(...), created in Teff_module.m) cytokine-dependent.
+% The mechanism-audit consensus flagged this as a "required gate that should be an
+% additive amplifier" (the #4 ArgI-sibling concern). ADJUDICATED FALSE-POSITIVE
+% (2026-06-04, kept multiplicative on purpose) for two reasons:
+%   (1) This is one of FIVE CD8->CD8_exh routes in Teff_module.m (234-253); the
+%       other four (chronic-antigen k_CD8_basal_exh, antigen-clearance k_cell_clear,
+%       cancer PD-1 k_C_CD8_exh, ECM stiffness k_stiff_CD8_exh) are IL-10-INDEPENDENT.
+%       So the model does NOT make CD8 exhaustion IL-10-dependent overall -- only the
+%       Treg-specific increment. The large IL-10-independent floor lives in those four.
+%   (2) k_Treg_CD8_exh is submodel-anchored to Sawant 2019 Fig 3d, where the forward
+%       model defines it as the increment at SATURATING IL-10/IL-35 (WT, H_IL10_Treg->1).
+%       The Treg-specific IL-10/IL-35 double-KO arm collapses CD8 exhaustion 52.6%->0.1%
+%       (~basal) WHILE CTLA-4 / IL-2-deprivation / contact machinery remain intact ->
+%       it directly measures the IL-10-independent Treg exhaustion floor as ~0. An
+%       additive (a + (1-a)*H_IL10_Treg) form would just recover a~0, i.e. this gate.
+% Contrast with #4 (MDSC_module ArgI): there the anchor (Davidson, arginase-FREE)
+% CONTRADICTED the gate -> real bug, made additive. Here the anchor VALIDATES it.
+% Residual simplification (not a sign error): the model has no IL-35 species, so
+% H_IL10_Treg is a lumped IL-10/IL-35 Treg-cytokine proxy; IL10_50_Treg's EC50 is
+% IL-10-specific (Gorby 2020) while the requirement is anchored to the joint KO.
 for i = 1:length(model.reaction)
     if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg_CD8_exh'))
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10_Treg'];

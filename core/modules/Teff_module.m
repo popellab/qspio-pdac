@@ -61,6 +61,22 @@ p.UserData.Source = params.rho_CD8_max.Notes;
 p = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
 p.UserData.Source = params.k_T_activation_per_APC.Notes;
     p.UserData.derivedFrom = params.k_T_activation_per_APC.derivedFrom;
+% CD4-help / CD40L licensing of cDC1 (three-cell model: Bennett/Schoenberger/Ridge
+% 1998; cDC1-specific Ferris 2020 PMID 32433613). A cognate CD4 helper licenses the
+% cross-presenting cDC1 (CD40-CD40L -> CD70/IL-12 burst), raising its ability to
+% PRIME CD8. Declared here as a dimensionless multiplier (default 1 = no-op so the
+% module is self-consistent if Th_module is absent); the governing rule
+%   H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help)
+% is added in Th_module.m, which owns the V_LN.Th helper pool (mirrors the
+% H_IL6_M2 declare-here / rule-in-fibroblast pattern; Teff runs before Th in
+% immune_oncology_model_PDAC.m). f_help_indep is a small help-INDEPENDENT floor
+% (innate DAMP/IL-12 cDC1 maturation already cross-primes some CD8 -> additive
+% amplifier, NOT a hard required gate; same floor logic as the ArgI #4 fix).
+% Applied ONLY to the CD8/mcDC1 priming branch below, never the Th/mcDC2 branch
+% (helpers are the help). H_P1 already gates antigen; this adds the orthogonal
+% help axis, so cold low-antigen tumors prime CD8 poorly via BOTH (bounded by the
+% floor + Hill saturation -> no runaway).
+H_CD4_help = addparameter(model,'H_CD4_help',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'CD4-help/CD40L licensing multiplier on cDC1->CD8 priming (rule supplied by Th_module)');
 p = addparameter(model,'k_CD8_death',params.k_CD8_death.Value,'ValueUnits',params.k_CD8_death.Units, 'Notes', [species_name ' death rate']);
 p.UserData.Source = params.k_CD8_death.Notes;
     p.UserData.derivedFrom = params.k_CD8_death.derivedFrom;
@@ -178,10 +194,10 @@ reaction = addreaction(model,'V_LN.nCD8 -> V_C.nCD8');
 
 % Naive T cell activation - mechanistic clonal expansion model
 reaction = addreaction(model,'V_LN.nCD8 -> null');
-    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nCD8']);
-    set(reaction,'Notes','Naive CD8 T cell activation by mature cDC1 (cross-presentation)');
+    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nCD8*H_CD4_help']);
+    set(reaction,'Notes','Naive CD8 T cell activation by mature cDC1 (cross-presentation), licensed by CD4 help (H_CD4_help)');
 reaction = addreaction(model,'null -> V_LN.aCD8');
-    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nCD8*n_CD8_clones']);
+    set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nCD8*H_CD4_help*n_CD8_clones']);
     set(reaction,'Notes','Naive CD8 -> activated CD8 commitment (x clone diversity). Clonal EXPANSION is carried solely by the 2^N_aT proliferation cascade below (N_aT = N_div_base + N_div_costim*H_CD28 + N_IL2_CD8*IL2hill, Marchingo 2014). The former *n_T_expansion_burst fold-factor here double-counted that expansion (audit V12; the Butz1998 submodel forward model itself sums log2(burst)+N_aT) and was removed.');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aCD8 -> null');

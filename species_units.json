@@ -939,6 +939,10 @@
     "units": "1/(day*cell)",
     "description": "Rate of naive T cell activation per mature APC"
   },
+  "H_CD4_help": {
+    "units": "dimensionless",
+    "description": "CD4-help/CD40L licensing multiplier on cDC1->CD8 priming (rule supplied by Th_module)"
+  },
   "k_CD8_death": {
     "units": "1/day",
     "description": "CD8 death rate"
@@ -1583,6 +1587,14 @@
     "units": "cell^2",
     "description": "Half-Maximal cancer cell number for T cell recruitment "
   },
+  "f_help_indep": {
+    "units": "dimensionless",
+    "description": "Help-independent floor fraction of cDC1->CD8 cross-priming (innate DAMP/IL-12 licensing)"
+  },
+  "Th_50_help": {
+    "units": "cell",
+    "description": "Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1"
+  },
   "k_Th_basal_exh": {
     "units": "1/day",
     "description": "Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)"
@@ -1779,6 +1791,10 @@
     "units": "dimensionless",
     "description": "Hill function for IL-6 enhancement of MDSC recruitment"
   },
+  "Emax_ArgI_Treg": {
+    "units": "dimensionless",
+    "description": "Max fractional arginase amplification of TGFb-driven Th-to-Treg transdifferentiation at saturating tumoral arginase"
+  },
   "k_Mac_rec": {
     "units": "cell/(milliliter*day)",
     "description": "Recruitment rate of macrophage into tumor compartment "
@@ -1934,6 +1950,10 @@
   "H_IL6_M2": {
     "units": "dimensionless",
     "description": "Hill function for IL-6 promotion of M2 macrophage polarization"
+  },
+  "phi_M2_skew": {
+    "units": "dimensionless",
+    "description": "Averaged M2-polarizing milieu drive (TGFb/IL-10/IL-6); sets both the fraction of recruited monocytes differentiating directly to M2 and the M1->M2 polarization drive"
   },
   "k_CAF_encounter": {
     "units": "cell/(milliliter*day)",
@@ -2466,6 +2486,10 @@
   "f_mAPC_mcDC1_fate": {
     "units": "dimensionless",
     "description": "PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target."
+  },
+  "k_GVAX_present": {
+    "units": "1/day/cell",
+    "description": "Vaccine-antigen presentation-uptake rate into the shared endosomal pMHC pool; parallel to tumor k_up=14.4 (audit consensus #2, GVAX->H_P1 coupling); placeholder centered at k_up, SBI-varied, submodel anchor pending"
   },
   "H_GMCSF_ID": {
     "units": "dimensionless",

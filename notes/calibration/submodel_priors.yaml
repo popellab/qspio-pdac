@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 131
+  n_parameters: 134
   n_samples: 8000
   freshness:
     comp_04a9871cb394a15c:
@@ -259,11 +259,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_42b824e5642fc539:
-      content_hash: 3beb3294f972291c0ec193b2f2e290a05b1eb31a5322f634fb421d0923c5d387
+      content_hash: 7f4a4eb2b9a73675020d3566270cb00fcb2d7daea7d5a9f079e1f13f412d5657
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          n_CD8_clones_PDAC_deriv001.yaml: 2b3fb5e6e65d7f2a02d2938a0eef95e82547bf5bcc6ad1ecd8fb5a549c880bf3
+          n_CD8_clones_PDAC_deriv001.yaml: 2bf01f70981d46f5d63d6dd5d77e10973cc27d4d606a58013dd7c4ec21e0ef2b
         prior_rows:
           n_CD8_clones: 5d487cdae4e20e231ccce29ebf809b2cbd1c292f2d045d1c9d59fe15b6b77c98
         submodel_config_slice: empty
@@ -426,6 +426,16 @@ metadata:
         prior_rows:
           IL2_50_Treg: ecf752efc87a5b8a854d14825ddfc6c7b4af4016d36f4e5db1ab8ed7bf532b62
           k_IL2_cons: c60e45561d6f7ee3671aec1fb91e6bad7eb5bcb60b29f443eaf1105cfeef0560
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_7209827b39b29db3:
+      content_hash: e943d9f7e42f2bffd41e72f570faa6c860db8cb06e11a73d90ffa366549b398f
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          Emax_ArgI_Treg_PDAC_deriv001.yaml: 85d1301e6615653214d859bffe813109821b28e7cb91607c9a5638e5f09d9482
+        prior_rows:
+          Emax_ArgI_Treg: 508801c1c85c83c5845afc0f758dd86cff125ee4406b6b91ea0289ed8b7578cf
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_729a062fccb844c5:
@@ -642,6 +652,16 @@ metadata:
           k_TGFb_sec_myCAF: 0cf1ed7292592f193123300710f42fe5189998f5f85b65c303c6556c10a76393
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_a5a36fdff57c914a:
+      content_hash: d16165947a8fe0c6922d23e0462d98de0bdab9b0c7cc7c7ad0d7eaa6bf0d836a
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          f_help_indep_PDAC_deriv001.yaml: 34a0fb730c8138cea206c8747841c3264187c1144b4f227a0b3a5b7cbc3f2bea
+        prior_rows:
+          f_help_indep: 988ffda0321f1bac19c4773386943d20351af965a074de82dd1e4d7d9721b4cb
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a6c9cff27feaa43a:
       content_hash: eeff71948232ad6b5b542571f568ec1501cc0762a4296de539a24df30253b56f
       inputs:
@@ -653,15 +673,14 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a810174bc8f4e103:
-      content_hash: 7b2dfbc7beb049d9cef7d882df8768c6b6ac86a1ad67cd1896308170dd08eee6
+      content_hash: fddbd4301f98a8fad2e9a91432a5a12df444058f54a37406ccfbf7a77db4300e
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
           k_C1_growth_PDAC_deriv001.yaml: 507934f3bfa698215260a7bd17004a43872ccf7ebeafa65d6e2486ff7da3fd28
           k_C1_growth_PDAC_deriv002.yaml: 0e249f1574c4f9a04cb3512a02c80eab7bdf47f685f4faaf2beb40f32daec545
-          k_C1_growth_intrinsic_PDAC_deriv001.yaml: 51fe0f71a6573d6da675fd34f461a96f689a1be0ca6d3ee9d2c720e41b17ef97
         prior_rows:
-          k_C1_growth: 516c2d7ebfc5de3d864e0d33c67edf94497ea7d63e850a1735827d6f9ccf88b1
+          k_C1_growth: 1384e2f64620c7cf80d36fc1e5f62165bbbf5e81301573902d7b20452a82705c
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a91e1622dadfccc7:
@@ -889,6 +908,16 @@ metadata:
           f_stroma_max_ogawa2021_PDAC_deriv001.yaml: 1dd5cb16f9e29e5d580c8f397b85fedd9785655cc71f8424a3f1b08ac46c9fea
         prior_rows:
           f_stroma_max: c3263099cabaa6c734e1ccd9f43edccbe2d442b71b9de6b6db36c5a58f3404ea
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_d8b694d91cc90fb3:
+      content_hash: d0fe2644fafaa89d6661dce1e5f1ea63828c5d2a29cf6f41a8ef82011e11fd7d
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          phi_col_max_PDAC_deriv001.yaml: e38288dcb4ac50e67e2f08d9ab9eebf66e5449e5659a90d605c48d620a86508b
+        prior_rows:
+          phi_col_max: 3ca87082ee0582f230dfde857e650a75292b8210f3486e09ff3b230b222a011d
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_dafcf3d1307a5001:
@@ -1134,6 +1163,15 @@ parameters:
   source_targets:
   - E_ref_normal_pancreas_rubiano2018
   - stiffness_collagen_power_law_rubiano2018
+- name: Emax_ArgI_Treg
+  marginal:
+    distribution: lognormal
+    mu: -0.375014
+    sigma: 0.880111
+    median: 0.68728
+    cv: 1.081533
+  source_targets:
+  - emax_argI_treg_vandevelde2021
 - name: Emax_Cy_Treg
   marginal:
     distribution: normal
@@ -1454,6 +1492,15 @@ parameters:
   source_targets:
   - f_col_basal_tgfb_fold_illsley2000
   - k_col_myCAF_sec_illsley2000
+- name: f_help_indep
+  marginal:
+    distribution: lognormal
+    mu: -1.579471
+    sigma: 0.403884
+    median: 0.206084
+    cv: 0.420928
+  source_targets:
+  - f_help_indep_lei2023
 - name: f_stroma_max
   marginal:
     distribution: lognormal
@@ -1510,11 +1557,11 @@ parameters:
   - k_C1_death
 - name: k_C1_growth
   marginal:
-    distribution: invgamma
-    shape: 30.517789
-    scale: 1.49455
-    median: 0.049513
-    cv: 0.187259
+    distribution: lognormal
+    mu: -4.924791
+    sigma: 0.45297
+    median: 0.007264
+    cv: 0.47723
   source_targets:
   - k_C1_growth_pdac_human_vdt_ahn2017
   - k_C1_growth_pdac_tumor_doubling_jang2015
@@ -2202,6 +2249,15 @@ parameters:
     cv: 0.422078
   source_targets:
   - phi_col_50_Kmax
+- name: phi_col_max
+  marginal:
+    distribution: lognormal
+    mu: -0.29903
+    sigma: 0.291049
+    median: 0.741537
+    cv: 0.297323
+  source_targets:
+  - phi_col_max_erstad2020
 - name: phi_col_ref
   marginal:
     distribution: lognormal
