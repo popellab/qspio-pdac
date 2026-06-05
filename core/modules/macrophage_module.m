@@ -192,6 +192,21 @@ reaction = addreaction(model,'null -> V_T.IL10');
     set(reaction,'ReactionRate','k_IL10_sec*V_T.Mac_M2');
     set(reaction,'Notes','Secretion of IL-10 by macrophage in tumor');
 
+% Arginase-I secretion by M2 TAMs (mechanism #7, cA-M3): the DIRECT M2->CD8
+% suppression edge. M2/alternatively-activated TAMs are Arg1-high (the defining
+% M2 metabolic program), so they feed the SAME V_T.ArgI pool created in
+% MDSC_module (which runs before this module). The existing arginase chain then
+% carries the M2 contribution to the killing rate with no new gate or EC50:
+% H_ArgI_Teff = V_T.ArgI/(ArgI_50_Teff+V_T.ArgI) -> H_MDSC = 1-(1-H_NO)*(1-H_ArgI_Teff)
+% -> (1-H_MDSC) on k_C_Tcell_eff (and NK killing). Before this, M2 suppressed CD8
+% only INDIRECTLY via TGFb (line 187) and IL-10 (line 192). Per-cell arginase rate
+% reused from MDSCs (k_ArgI_sec, Rodriguez PMID 19201693) -- both are Arg1-high
+% myeloid cells and the aggregate V_T.ArgI is unidentifiable by source. NO is NOT
+% added here: iNOS/NO is the M1 (classically-activated) product, not M2.
+reaction = addreaction(model,'null -> V_T.ArgI');
+    set(reaction,'ReactionRate','k_ArgI_sec*V_T.Mac_M2');
+    set(reaction,'Notes','Arginase-I secretion by M2 TAMs (direct CD8 suppression via the shared V_T.ArgI pool; mechanism #7 cA-M3). Per-cell rate reused from MDSC k_ArgI_sec.');
+
 % Secretion of IL-10 by Tregs (Pan 2025 Front Immunol DOI:10.3389/fimmu.2025.1582305
 % identifies Tregs as IL-10 producers in PDAC TME; canonical Treg immunosuppression
 % mechanism). Distributing IL-10 across multiple producers decouples [IL-10] from
