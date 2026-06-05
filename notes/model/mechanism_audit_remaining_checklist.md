@@ -315,9 +315,38 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 
 ## G. Value re-anchors (decoupled from the dim-check, own traces)
 
-- [ ] **`k_IFNg_Tsec` (#223)** — `2e-13 nmol/cell/day ≈ 120 IFN-γ molecules/cell/day`, ~10³–10⁵×
-  below single-cell secretion. Unit-consistent (not a dim bug) → needs a *value* re-anchor.
-  Gates the IFN-γ niche branch (§D).
+- [!] **`k_IFNg_Tsec` (#223)** — ORIGINAL framing: `2e-13 nmol/cell/day ≈ 120 molecules/cell/day`,
+  ~10³–10⁵× below single-cell secretion → "needs a value re-anchor."
+  **TRACED 2026-06-05 — the re-anchor is MOOT; the real issue is a structurally inert IFN-γ axis
+  (bigger than the audit flag). User decision needed (genuine co-work).**
+  - *Gate 1 (submodel-anchored):* `k_IFNg_Tsec` is anchored to the Biller-2001 submodel target
+    (realized exp(mu) = 1.52e-12 ≈ 915 molecules/cell/day, ~8× the .m default). Editing the CSV
+    is a no-op.
+  - *Gate 2 (right quantity):* the model rate is a POPULATION-AVERAGE per-(all-CD8) secretion
+    (`k_IFNg_Tsec·V_T.CD8`), anchored to Biller's bulk 24-h supernatant ÷ cell count — also a
+    population average. The audit compared it to PEAK single-cell secretion (wrong comparator;
+    single-cell platforms see IFN-γ in only ~17% of *activated* cells, iSECRETE PMC11516109).
+  - *Sweeps settle the source:* `V_T.IFNg ∝ k_IFNg_NK_sec` (×0.01/×1/×100 → 4.7e-5/4.4e-3/0.45 pM,
+    linear) — **tumor IFN-γ is ~entirely NK-derived.** `k_IFNg_Tsec ×100 → +7%`; `k_IFNg_Thsec
+    ×100 → +0%` (inert). NK is ~constant (~2.9e6) and does NOT rise under treatment, so
+    `V_T.IFNg` stays pinned ~0.004 pM at baseline AND under GVAX+nivo (Th rose 60×, CD8 climbed).
+  - *Consequence — the IFN-γ→M1 axis cannot fire:* the M2→M1 coverage term
+    `max(0, 1-k_IFNg_response·IFNg)` is engaged <0.1% in every scenario (needs IFN-γ ~5 pM at
+    `k_IFNg_response=0.2/pM`; tumor IFN-γ is ~0.004 pM, ~1000× below, and ~0.45 pM even at NK×100).
+    Treatment-induced M1/M2 repolarization (0.026→0.035) is carried entirely by IL-12. The
+    canonical "activated T cells → IFN-γ → repolarize TAMs to M1" mechanism is structurally inert.
+  - *Bug surfaced — `k_IFNg_Thsec`:* derived param (`Value=[]`, `Equation = k_IFNg_Tsec/r_IFNg`,
+    `r_IFNg=3`) should be ≈6.7e-14, but `param_all.xml` exports **40.15 nmol/cell/day** (~2.4e16
+    molecules/cell/day; implies `r_IFNg=5e-15`). Off by ~14 OOM. Masked because the Th IFN-γ
+    source is functionally inert, but the derived-param export is broken and the Th1→IFN-γ source
+    (biologically a MAJOR producer) contributes ~nothing.
+  - *Real questions (not the audit's value re-anchor):* (1) should CD8/Th1-derived IFN-γ be a
+    meaningful tumor IFN-γ source so treatment raises it (biologically yes — Th1/CTL are primary
+    IFN-γ producers; PDAC is NK-poor)? (2) fix the `k_IFNg_Thsec` derivation/export bug; (3)
+    re-scale the IFN-γ pool and/or steepen `k_IFNg_response` so the M2→M1 axis can engage at
+    tumor-realistic IFN-γ. Same root issue gates the §D myCAF→iCAF niche branch (IFN-γ-driven).
+    `k_IFNg_Tsec`'s value itself is a ~7% lever on a pool that can't engage the axis — re-anchoring
+    it changes nothing.
 - [ ] **`IFNg_50` vs `k_IFNg_response` reconciliation** — `IFNg_50` was deliberately retired for
   the linear `k_IFNg_response`; the §D niche branch reintroduces an `IFNg_50_myCAF` Hill.
   Decide EC50-vs-coverage before resuming that branch.
