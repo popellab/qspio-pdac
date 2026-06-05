@@ -1659,8 +1659,8 @@ params.k_IL10_sec.Notes = '(Autenshlyus 2021, PMID: 34059727)';
 % and downstream M2 polarization observables.
 params.k_IL10_sec_Treg.Value = 1.5e-12;
 params.k_IL10_sec_Treg.Units = 'nanomole/cell/day';
-params.k_IL10_sec_Treg.Notes = 'IL-10 secretion by Tregs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
-params.k_IL10_sec_Treg.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
+params.k_IL10_sec_Treg.Notes = 'IL-10 secretion rate by Tregs. Value is an initial estimate (SBI-calibrated), NOT a literature-derived rate. Pan 2025 (DOI:10.3389/fimmu.2025.1582305, Front Immunol review) supports the qualitative mechanism (Tregs secrete IL-10 in the PDAC TME) only -- a review carries no per-cell secretion rate. Audit m2-A-MAC-02.';
+params.k_IL10_sec_Treg.derivedFrom = {};
 % IL-10 secretion by MDSCs. Pan 2025: "MDSCs secrete IL-10 and TGF-β to drive
 % Treg differentiation." Co-secreted with TGFβ as part of the MDSC suppression
 % program. Seeded at ~one-third M2 rate; SBI-calibrated.
@@ -2669,7 +2669,7 @@ params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minute
 % receptor clustering. MDSCs most sensitive (high gp130 expression).
 params.IL6_50_MDSC.Value = 0.015;
 params.IL6_50_MDSC.Units = 'nanomolarity';
-params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment. MDSCs are most IL-6-sensitive. Raised from 0.02 to 0.06 to avoid permanent saturation at baseline IL-6 ~0.09 nM.';
+params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment (MDSCs are among the most IL-6-sensitive myeloid cells). Value 0.015 nM is a PLACEHOLDER, shadowed at inference time by the IL6_50_MDSC submodel target (calibration_targets/submodel_targets/IL6_50_MDSC_PDAC_deriv001.yaml) -- the realized EC50 comes from that posterior, not this default. Stale prior narrative ("raised from 0.02 to 0.06 to avoid saturation") removed: it never matched the 0.015 placeholder and is superseded by the submodel anchor. Audit x2-A-IL6NOTE-01 / x1-OBS-02.';
 params.IL6_50_MDSC.derivedFrom = {};
 % EC50 for IL-6 promotion of M2 macrophage polarization
 params.IL6_50_M2.Value = 0.015;

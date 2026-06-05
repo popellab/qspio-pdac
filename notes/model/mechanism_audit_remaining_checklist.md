@@ -161,7 +161,15 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 - [ ] **efferocytosis / M2 clearance of apoptotic cells absent** — x2-B-EFFER-01 (distinct
   from the resolved monocyte→M2 entry split).
 - [ ] **Cy depletes only tumor Tregs** (not LN/systemic) — x2-B-CY-01.
-- [ ] **IL-6 EC50 note ≠ value** — x2-A-IL6NOTE-01 + x1-OBS-02 `IL6_50_MDSC` (2-pass).
+- [x] ~~**IL-6 EC50 note ≠ value** — x2-A-IL6NOTE-01 + x1-OBS-02 `IL6_50_MDSC` (2-pass).~~
+  **RESOLVED 2026-06-05 — doc fix (stale note).** `IL6_50_MDSC.Value = 0.015` but the Note
+  claimed "raised from 0.02 to 0.06 to avoid saturation" — never matched. All three IL6_50
+  members (MDSC/M2/iCAF) sit at the same 0.015 CSV value because each is a *placeholder
+  shadowed by its submodel target* (`IL6_50_{MDSC,M2,iCAF}_PDAC_deriv001.yaml`); the iCAF note
+  already says "median kept at 0.015 placeholder." So the realized EC50s come from the
+  submodel posteriors, not the CSV — the stale "0.06 / most-sensitive" narrative was superseded.
+  Rewrote the MDSC Note to state the placeholder-shadowed-by-submodel reality and drop the
+  stale narrative (`parameters_PDAC.m:2672`). Not a value bug; no decision needed.
 - [x] ~~**`H_PD1_APC` computed but unused** — x1-DC-B01~~ **STALE — already removed** (no
   longer in `core/modules/`; verified 2026-06-05). No action.
 - [ ] **aTreg→Treg homeostatic not clonal** — cA-R2, m2-A-TREG-01 (`N_aT0` already removed
@@ -179,8 +187,15 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
   rationale are present and documented (`macrophage_module.m:249-259`); the linear form
   deliberately replaced the `IFNg_50` Hill. Watch-item only; relates to §G `IFNg_50`
   reconciliation.
-- [ ] **Treg IL-10 cites an unverifiable 2025 paper as a quantitative anchor** — m2-A-MAC-02
-  (cf. the no-fabricated-citations rule; re-anchor or flag estimated).
+- [x] ~~**Treg IL-10 cites an unverifiable 2025 paper as a quantitative anchor** — m2-A-MAC-02.~~
+  **RESOLVED 2026-06-05 — citation IS verifiable; honesty fix to `derivedFrom`.** Verified the
+  DOI via CrossRef: `10.3389/fimmu.2025.1582305` resolves to a real paper (Pan/Li/Qiao et al.,
+  *Front Immunol* 2025, "Immunosuppressive TME in pancreatic cancer") — NOT fabricated. But it
+  is a **review**, so it carries no per-cell secretion rate; `k_IL10_sec_Treg = 1.5e-12` is an
+  estimate. The Note already said "Initial estimate, SBI-calibrated"; the only false implication
+  was `derivedFrom = {'Pan 2025'}` (implies the rate was *derived* from it). Set `derivedFrom = {}`
+  and reworded the Note to scope Pan 2025 to qualitative-mechanism support only
+  (`parameters_PDAC.m:1662`). No value change.
 - [ ] **apCAF→Treg tolerogenic node mechanistically contested / data-thin** — cA-F5
   (Elyada 2019 vs Huang 2022).
 
@@ -206,16 +221,40 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 - [ ] **antigen *release* multiplied by `n_clones`** — m1-A4 (possibly compensated by the TCR
   module's clone division; never adjudicated).
 - [ ] **`H_APC_Treg` saturated by construction at default counts** — m1-A20 (sibling of V4).
-- [ ] **NK killing `×(1+H_IL12_NK)` with no Emax ceiling** — m2-A-NK-02.
+  *DEFERRED to the value/trace pass 2026-06-05:* like V4 (`H_DAMP`), this is a
+  reachability/saturation question whose direction depends on the evolved-state counts
+  (`n_sites_APC·mcDC2` numerator vs `nCD4·n_CD4_clones` denominator), not a doc fix. Needs an
+  overlay trace at the submodel posterior, not the CSV defaults — batch with V4's DAMP_50
+  re-center.
+- [x] ~~**NK killing `×(1+H_IL12_NK)` with no Emax ceiling** — m2-A-NK-02.~~ **REFUTED
+  2026-06-05 — NO CHANGE.** The factor is bounded: `H_IL12_NK = V_T.IL12/(IL12_50_NK + V_T.IL12)`
+  is Michaelis-Menten saturating at 1 (`NK_module.m:74`), so `(1+H_IL12_NK) ∈ [1, 2]` — a hard
+  2× IL-12 ceiling, not unbounded. Same bounded factor in all four uses (IFNγ sec :111, XCL1
+  sec :141, killing :168/:173). The audit's "no Emax ceiling" is factually wrong.
 - [ ] **iCAF IL-6 feedback uses IL-6 as its own driver / LIF-proxy collapse** — m2-A-FIB-04.
-- [ ] **CXCL12 source attribution contradicts species notes** — m2-A-ECM-01.
+  *DEFERRED to the value/trace pass 2026-06-05:* this is an autocrine positive-feedback
+  *stability* question (does the IL-6→iCAF→IL-6 loop run away?), which needs a trace to assess
+  loop gain — not a doc item. The LIF-proxy abstraction is already documented in the
+  `IL6_50_iCAF` Note (Biffi 2019 Supp S4B-D).
+- [x] ~~**CXCL12 source attribution contradicts species notes** — m2-A-ECM-01.~~ **RESOLVED
+  2026-06-05 — doc fix; code was right.** The reaction secretes CXCL12 from iCAF
+  (`k_CXCL12_sec_iCAF·V_T.iCAF`, `:668`) + cancer cells (`:673`); the param name, species Note,
+  and Elyada/Ogawa cites all say iCAF. Literature confirms iCAFs (αSMA-negative, IL6/CXCL12-rich,
+  NFκB-driven) are the primary PDAC CXCL12 source driving CXCR4 T-cell exclusion — so the *code
+  is correct*. Only the module header (lines 5-6, 39) and **CLAUDE.md** wrongly listed CXCL12
+  under myCAF. Fixed the header + iCAF/myCAF species Notes + CLAUDE.md to attribute CXCL12 to
+  iCAF.
 - [ ] **signal-2/costim not required for activation; no anergy branch** — cA-D3.
 - [ ] **five additive exhaustion routes** — cA-C3 (*contested*: cB and cC both cleared the
   partition; low priority).
 - [ ] **comments/citations overstate quantitative support** (umbrella sweep) — m2-A-OBS-01
   (`f_col_basal`, `K_apCAF_Treg`, IL-6 EC50, `IL6_50_MDSC`).
-- [ ] **IL-12 source comment "mAPC secretion" omits cDC2 / uses only `mcDC1`** — m2-A-MAC-01
-  (stale note, partly by-design per CLAUDE.md — likely doc-only fix).
+- [x] ~~**IL-12 source comment "mAPC secretion" omits cDC2 / uses only `mcDC1`** — m2-A-MAC-01.~~
+  **RESOLVED 2026-06-05 — doc fix; mcDC1-only is correct.** Using `V_T.mcDC1` is right biology:
+  cDC1 is the IL-12p70-producing DC subtype, cDC2 do not make IL-12 (and M1 macrophages are a
+  separate IL-12 source via `k_IL12_Msec·Mac_M1`, `macrophage_module.m:178`). The reaction Note
+  (`:175`) already said "mature cDC1"; only the *param* Note (`:43`) carried the stale "by mAPC"
+  wording. Fixed it.
 
 ## G. Value re-anchors (decoupled from the dim-check, own traces)
 

@@ -2,8 +2,8 @@
 %
 % Models pancreatic stellate cell (PSC) biology in PDAC tumor microenvironment
 % with three functionally distinct CAF subtypes:
-%   - iCAF: inflammatory CAFs (IL-6, CCL5 secretion -> immunosuppression)
-%   - myCAF: myofibroblastic CAFs (ECM, CXCL12, TGFb, VEGF -> desmoplasia)
+%   - iCAF: inflammatory CAFs (IL-6, CCL5, CXCL12 secretion -> immunosuppression / T-cell exclusion)
+%   - myCAF: myofibroblastic CAFs (ECM, TGFb, VEGF -> desmoplasia)
 %   - apCAF: antigen-presenting CAFs (tolerogenic antigen presentation -> Treg induction)
 %
 % Based on: Elyada 2019 (PMID: 31197017), Biffi 2019 (PMID: 30366930)
@@ -31,13 +31,14 @@ qPSC = addspecies(model.Compartment(3),'qPSC',0,'InitialAmountUnits','cell');
 
 iCAF = addspecies(model.Compartment(3),'iCAF',0,'InitialAmountUnits','cell');
     set(iCAF,'Notes',['Inflammatory cancer-associated fibroblasts. ' ...
-        'Secrete IL-6 and CCL5, driving MDSC recruitment and M2 polarization. ' ...
+        'Secrete IL-6, CCL5 and CXCL12, driving MDSC recruitment, M2 polarization, ' ...
+        'and CXCR4-mediated T-cell exclusion (Elyada 2019, Ogawa 2021). ' ...
         'Driven by tumor-derived IL-1alpha; TGFb antagonizes via IL-1R1 repression.']);
 
 myCAF = addspecies(model.Compartment(3),'myCAF',0,'InitialAmountUnits','cell');
     set(myCAF,'Notes',['Myofibroblastic cancer-associated fibroblasts. ' ...
-        'Secrete ECM, CXCL12, TGFb, VEGF. Build desmoplastic barrier. ' ...
-        'Favored by TGFb signaling (Biffi 2019).']);
+        'Secrete ECM (collagen), TGFb, VEGF. Build desmoplastic barrier. ' ...
+        'Favored by TGFb signaling (Biffi 2019). (CXCL12 is iCAF-derived, not myCAF -- audit m2-A-ECM-01.)']);
 
 apCAF = addspecies(model.Compartment(3),'apCAF',0,'InitialAmountUnits','cell');
     set(apCAF,'Notes',['Antigen-presenting cancer-associated fibroblasts. ' ...
