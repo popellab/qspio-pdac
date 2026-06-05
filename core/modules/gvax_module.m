@@ -347,8 +347,24 @@ if ~isempty(V_LN)
   % mAPC migration split between mcDC2 (MHC-II priming, fraction 1-f_mAPC_mcDC1_fate)
   % and mcDC1 (cross-priming, fraction f_mAPC_mcDC1_fate). The mcDC1 route
   % represents the cross-priming moDC subset generated under GM-CSF; fraction
-  % is a placeholder pending submodel-target calibration. Total migration
-  % flux is preserved relative to the prior single-route formulation.
+  % is a placeholder pending submodel-target calibration.
+  %
+  % Saturation denominator (mid-tier #14): each route saturates on its OWN
+  % destination subtype pool (mcDC2 route on V_LN.mcDC2, mcDC1 route on
+  % V_LN.mcDC1), because cDC1 and cDC2 occupy DISTINCT lymph-node niches -- cDC1
+  % in the deep T-cell zone/paracortex, cDC2 at the T-B border / perifollicular
+  % interfollicular regions (Leon & Lund 2019, Immunol Rev, PMID 30977197;
+  % Gerner et al. 2017, JEM, 10.1084/jem.20170335). Each subtype fills its own
+  % niche, so accumulation in one does not directly brake migration of the other.
+  % (Caveat: the interfollicular FLT3L homeostatic resource is partly shared
+  % across subtypes -- Nat Immunol 2025, 10.1038/s41590-025-02332-2 -- but that
+  % governs survival/proliferation, not the positional occupancy this brake
+  % represents.) CONSEQUENCE: total migration flux is NOT independent of the
+  % split -- shifting f toward one fate fills that subtype's niche and throttles
+  % its own route while the other niche stays open. This is the correct behaviour
+  % under distinct niches, NOT a conservation bug; the prior comment here wrongly
+  % claimed "total migration flux is preserved" (audit m1-A12 flagged the
+  % mismatch -- the construction was fine, the claim was not).
   apcMigrationRxn = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN');
   if isempty(apcMigrationRxn)
       apcMigrationRxn = addreaction(model,'V_ID.mAPC -> V_LN.mcDC2');
