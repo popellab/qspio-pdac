@@ -148,23 +148,39 @@ proxies. (M2 does drive collagen turnover via MMP, which is captured.)
 \end{tcolorbox}
 
 \begin{tcolorbox}[colback=gray!6,colframe=gray!55!black,title={\textbf{M4
-\finding{[A/C]} --- IL-12 autocrine M2$\to$M1 loop, and a CCL2 source labelled
-``MDSC + cancer'' that omits MDSC. Severity: low.}}]
-\textbf{Code.} M2$\to$M1 is driven by $H_{IL12}$; IL-12 is secreted by
-\code{Mac\_M1} (and \code{mcDC1}) --- an M1$\to$IL-12$\to$M1 positive loop (the
-macrophage analogue of the DC IL-12 loop flagged in Part~I, D1). Separately,
-\code{CCL2 secretion} is noted ``by MDSCs and cancer cells'' but the rate is
-\code{k\_CCL2\_sec*C\_total} --- cancer mass only.
+\finding{[A/B/C]} --- M2$\to$M1 repolarisation is IL-12-carried by default: the
+linear IFN$\gamma$ term is quantitatively dormant (NK-dominated, treatment-flat
+tumor IFN$\gamma$); plus an M1$\to$IL-12$\to$M1 loop and a CCL2 source labelled
+``MDSC + cancer'' that omits MDSC. Severity: low--medium.}}]
+\textbf{Code.} M2$\to$M1 is an OR of $H_{IL12}$ and a linear
+$k_{\mathrm{IFNg,resp}}\!\cdot\!\mathrm{IFN}\gamma$ coverage term; IL-12 is
+secreted by \code{Mac\_M1} (and \code{mcDC1}) --- an M1$\to$IL-12$\to$M1 positive
+loop (the macrophage analogue of the DC IL-12 loop flagged in Part~I, D1). Tumor
+IFN$\gamma$ is sourced from NK, CD8, and Th. Separately, \code{CCL2 secretion} is
+noted ``by MDSCs and cancer cells'' but the rate is \code{k\_CCL2\_sec*C\_total}
+--- cancer mass only.
 
-\textbf{Problem.} IL-12 as a co-equal repolarisation driver risks a switch-like
-M1 bloom decoupled from the IFN$\gamma$/danger context that actually licenses
-M1; and the CCL2 label/rate mismatch means MDSC-driven monocyte recruitment
-(real in PDAC) is silently absent despite the annotation. Both are low-severity
-but are latent traps for the next reader. (The IFN$\gamma$ linear term is a
-documented, defensible spatial-coverage reparameterisation.)
+\textbf{Problem.} Three coupled points. (i)~The linear IFN$\gamma$ term --- whose
+\emph{form} is a defensible spatial-coverage reparameterisation --- is
+quantitatively \emph{dormant} in every current scenario: posterior-cloud traces
+put intratumoral IFN$\gamma$ at $\sim$0.1~pM (p95 $\sim$7~pM), below where the
+coverage term meaningfully engages, and that pool is $\sim$70\% NK-derived from a
+priming-\emph{independent} constant source, so it barely rises under GVAX/nivo
+even as CD8/Th expand. (ii)~Consequently M2$\to$M1 repolarisation, including under
+therapy, is carried almost entirely by IL-12 --- so the IL-12 autocrine loop is
+not merely a theoretical switch-like risk but the \emph{operative} repolarisation
+pathway, and the canonical activated-T-cell$\to$IFN$\gamma\to$TAM route is present
+in the equations yet does not fire. (iii)~The CCL2 label/rate mismatch means
+MDSC-driven monocyte recruitment (real in PDAC) is silently absent despite the
+annotation.
 
-\textbf{Suggested fix.} Decouple M1 repolarisation from M1-derived IL-12; either
-wire MDSC into the CCL2 source or correct the annotation.
+\textbf{Suggested fix.} To make the IFN$\gamma$ route operative, either rescale
+the tumor IFN$\gamma$ pool / steepen the coverage term so an expanding-T-cell
+signal engages it, or \emph{accept} the NK-dominated, treatment-flat behaviour and
+constrain NK abundance with an intratumoral NK-density target (NK --- the dominant
+IFN$\gamma$ source --- is otherwise unconstrained in the fit). Separately, decouple
+repolarisation from M1-derived IL-12, and wire MDSC into the CCL2 source (or
+correct the annotation).
 \end{tcolorbox}
 
 %=====================================================================
@@ -615,7 +631,7 @@ M2 & Averaged-Hill polarization caps each driver at $1/3\,V_{\max}$ & A bad-form
 & Medium & \cite{murray2014} \\
 M3 & M2 suppression cytokine-only; no arginase/iNOS/IDO or direct TAM$\to$CD8 &
 B missing & Medium & \cite{denardo2019} \\
-M4 & IL-12 autocrine M1 loop; CCL2 ``MDSC'' source omits MDSC & A/C & Low &
+M4 & Linear IFN$\gamma$ M2$\to$M1 term dormant (NK-dominated, treatment-flat IFN$\gamma$) so repolarisation is IL-12-carried; M1$\to$IL-12$\to$M1 loop; CCL2 ``MDSC'' source omits MDSC & A/B/C & Low--Med &
 \cite{murray2014} \\
 F1 & Stromal cap $\propto C_{\mathrm{total}}$ (stroma slaved to tumor) & A
 bad-form & Med--High & \cite{ohlund2017,elyada2019} \\
