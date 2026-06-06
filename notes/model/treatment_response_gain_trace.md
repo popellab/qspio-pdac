@@ -153,19 +153,69 @@ is the upstream cause of the whole frozen treatment arm.**
 2. **`R50_Treg` ≈ 0.31 kill gate too aggressive?** ← check provenance NEXT.
 3. CD8 priming/proliferation too weak (Arm 1) — compounds but isn't the lead.
 
-### Arm 3 — macrophage / m2tam  (cascade `m2tam`)  — TODO
+### Arm 3 — macrophage / m2tam  (cascade `m2tam`)  — TRACED 2026-06-02 (post-C_cap0)
 
-Separate miss (`m2tam_pct` 4× high). Build a polarization cascade
-(M0→M2 drivers vs M1) and find its rate-limiter (`k_M2_pol`, `k_Mac_death`,
-IL-10/IL-6 Hills).
+Fresh cloud trace on `figures/sbi_multi` (post-C_cap0 + Bug-1), baseline_no_treatment
+at diagnosis (t=1), n=125 draws. **Reframes the arm: it's an ABUNDANCE problem, not a
+polarization-split problem** (the old TODO and the 2026-05-05 flux note both chased the
+M1/M2 split / `k_M2_pol`).
+
+**Two targets, different stories:**
+- `m1_m2_ratio` (= Mac_M1/Mac_M2): med 0.30 vs obs 0.52 — mild, **reachable in tail**
+  (p95 0.58). Soft near-miss (obs CI95 [0.07, 3.72]).
+- `m2tam_pct` (= Mac_M2 / all nucleated cells): med **0.059 vs obs 0.0074 (~8× high),
+  NOT reachable** (p05 0.026 still 3.5× obs). The binding miss.
+
+**Diagnosis — macrophage over-abundance.** Baseline composition: cancer (C1+C_x) 75%,
+myeloid (M1+M2+MDSC) 17%, M2 alone 7.5%. The two targets *jointly* require
+M1+M2 ≈ 1.1% of nucleated (`M2=0.0074·nuc`, `M1=0.52·M2`); model has 9.8% → **TAMs ~9×
+too abundant relative to the cancer+immune pool.** `m1_m2` (a ratio) is nearly right,
+so the polarization split is fine; the abundance is the problem, exposed only by the
+fraction-of-total target.
+
+**Cloud-split (m2tam low=good vs high):** top separator is `V_T.IFNg` (sep_z +1.47) —
+good draws have IFNg ~2 pM, bad ~0.1 pM. Every macrophage-intrinsic param is weak
+(`k_M2_pol` −0.49, `k_Mac_rec`/`k_Mac_death` ≈ −0.2, `V_T.C1` +0.10). So m2tam co-varies
+with the cold/warm (IFNg→M2→M1 repolarization) axis — **coupled to the T-cell arm**, not
+a macrophage-parameter signal.
+
+**Counterfactual sweeps (baseline, 24 draws) — what actually moves it:**
+
+| sweep | m1_m2 (obs 0.52) | m2tam (obs 0.0074) |
+|---|---|---|
+| `k_IFNg_response` ×25 | 0.28→0.36 | 0.061→**0.061 (inert)** |
+| `k_M2_pol` ×0.1 | 0.28→3.13 (overshoots) | 0.061→0.021 (still 3× obs) |
+| **`k_Mac_death` ×4** | 0.28→**0.87** | 0.061→**0.0145 (p10 0.0084 = obs)** |
+
+`k_Mac_death` is the one lever that moves BOTH (hits M1/M2 equally, but faster turnover →
+less in-tumor residence → less M1→M2 conversion → fewer M2 *and* higher M1/M2). But it's
+**submodel-anchored** (BMDM survival); ×4 ⇒ half-life 10d→2.6d, faster than typical
+tissue-macrophage turnover — fights the anchor, same shape as cd8_fc's priming.
+`k_IFNg_response` is inert (IFNg too low for the term to engage); `k_M2_pol` fixes the
+ratio not the abundance.
+
+**★ C_cap0 side-effect (flag):** `m2tam_pct` is M2 / *all nucleated*, and C_cap0 lowered
+the diagnosis cancer count (dominant 75% denominator term). Pre-C_cap0 flux note had
+model m2tam ≈ 0.024; now 0.059 — **the carrying-capacity floor likely inflated this miss
+~2.5× by shrinking the denominator** (a fraction-of-total artifact, not only a macrophage
+problem). Affects every %-of-nucleated target.
+
+**Fork (undecided, mirrors cd8_fc):** (a) re-examine the abundance anchors
+(`k_Mac_rec`/`k_Mac_death`) as a data question — is ~25% myeloid-of-(cancer+immune) and
+the turnover realistic for PDAC?; (b) **check the C_cap0 denominator effect FIRST**
+(cheap, touches all %-based targets); (c) accept (m2tam CI95 [0.0017, 0.026] is soft;
+arm coupled to the unfixable cold-tumor IFNg state). Recommended order: (b) → (a).
+
+Method note: `trace_at_posterior_overlay.py` t=21 readout bug is fixed (interpolates now);
+baseline traces use t=1 (= stop_time) so they were unaffected.
 
 ## Running rate-limiter map
 
 | arm | rate-limiter | fix tested | result |
 |---|---|---|---|
 | GVAX→CD8 | mAPC→mcDC1 (+ mcDC1→CD8) — but moot, see kill arm | `f_mAPC_mcDC1_fate` 0.3→0.9 | ✗ no effect |
-| **CD8→kill** | **★ Treg:CD8 = 13:1 crushes kill gate to 0.023** | — | binding constraint |
-| macrophage | TBD | — | — |
+| **CD8→kill** | **★ Treg:CD8 = 13:1 crushes kill gate to 0.023** (pre-C_cap0; obsolete) | — | superseded |
+| macrophage (post-C_cap0) | **abundance** (M1+M2 ~9× high); lever `k_Mac_death` (anchored) | `k_Mac_death` ×4 | ✓ both targets hit obs, but fights anchor |
 
 ## Current synthesis (2026-06-02)
 
