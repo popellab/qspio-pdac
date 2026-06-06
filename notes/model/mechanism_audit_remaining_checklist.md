@@ -277,6 +277,11 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
     immaterial in baseline/GVAX/GVAX+nivo (antigen lever dominates, mcDC2 barely swings), and
     restoring effector Hills needs core-machinery edits + recalibration. Lowest-risk move =
     document the biology and leave the dynamics; revisit if a scenario drives large cDC2 swings.
+  - **FINAL DECISION 2026-06-06 — ACCEPT (closes the "needs decision" flag above).** Leave the
+    saturating-Treg / mass-action-effector asymmetry as-is; harmonization toward saturation stays
+    deferred (low priority). Reinforced by this session's posterior-cloud trace: mcDC2 barely swings
+    and the immune counts are unconstrained, so the asymmetry is immaterial in current scenarios.
+    Revisit only if a scenario drives large cDC2 swings AND the immune composition is pinned.
 - [x] ~~**NK killing `×(1+H_IL12_NK)` with no Emax ceiling** — m2-A-NK-02.~~ **REFUTED
   2026-06-05 — NO CHANGE.** The factor is bounded: `H_IL12_NK = V_T.IL12/(IL12_50_NK + V_T.IL12)`
   is Michaelis-Menten saturating at 1 (`NK_module.m:74`), so `(1+H_IL12_NK) ∈ [1, 2]` — a hard
@@ -319,6 +324,32 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
   ~10³–10⁵× below single-cell secretion → "needs a value re-anchor."
   **TRACED 2026-06-05 — the re-anchor is MOOT; the real issue is a structurally inert IFN-γ axis
   (bigger than the audit flag). User decision needed (genuine co-work).**
+  **⚠ CORRECTED 2026-06-06 — the "structurally inert / NK owns 100% / 1000× below EC50" magnitudes
+  below were a `trace_at_submodel_medians.py` ARTIFACT (deprecated single-point overlay landing in
+  a pathological corner: CD8=301, NK=2.84e6, Treg=1.75e8, Treg:CD8≈580,000:1).** Re-traced against
+  the POSTERIOR CLOUD (`trace_at_posterior_overlay.py --run figures/sbi_multi`, n=14–15):
+  - *Baseline cloud medians:* CD8 1.06e5, Th 46, Treg 1.48e7, NK 8.6e5 (NK:CD8 ≈ 8:1, NOT 10,000:1),
+    IFNg 9.4e-5 nM ≈ 0.094 pM (p95 7.1e-3 nM ≈ 7 pM — DOES reach the EC50 range in the tail). NK ≈ 70%
+    of the IFNg source, CD8 ≈ 23%, Th ≈ negligible — NOT 100%/0.07%.
+  - *gvax_nivo d21 cloud medians:* CD8 2.38e5 (2.2×), Th 6.77e3 (148× — but trivial absolute base),
+    Treg 7.17e6 (0.5×), NK 1.2e6 (1.4×), **IFNg 8.1e-5 nM (0.86× — FLAT).**
+  - *Net (the durable, cloud-confirmed finding):* the IFNg axis is **weakly engaged + treatment-flat**,
+    NOT "structurally inert." It's flat under therapy because the DOMINANT source (NK, ~70%) is a
+    priming-independent constant pump that barely expands, while the T-cell sources rise on too small
+    an absolute base (Th 6,770 cells even after 148×). So the §G *direction* (NK-dominated, treatment-
+    flat) holds; the *magnitudes* (100%, 1000× below, axis-can't-fire) were the overlay. The
+    `k_IFNg_response` / EC50 / Poisson-niche "engagement gap" framing is therefore overstated — the
+    real lever is making the T-cell sources DOMINATE the flat NK source (or pinning NK with data).
+  - *Cal-target gap (2026-06-06):* baseline has CD8/CD4/Treg/TAM/MDSC/cDC1/cDC2 density targets + a
+    CD8:Treg ratio target — but **NO NK density target.** NK abundance is entirely unconstrained.
+    `k_NK_rec` note already carries the anchor (NK ~5–15 cells/mm² vs M2 ~120) → ready to extract.
+  - *NK constant-pump verdict:* in the cloud, NK ≈ 1.7–2.7% of M2 — biologically appropriate for
+    NK-poor PDAC (if anything slightly LOW vs the 4–12% the note implies), so the constant-pump FORM
+    and `k_NK_rec=4.5e4` magnitude are defensible relative to macrophages. NK is NOT over-recruited;
+    its priming-INDEPENDENCE is just why it dominates IFNg whenever CD8 collapses. Fix = add the NK
+    density target (pin it) rather than change the pump.
+  See [[feedback_submodel_overlay_pathological_corner]]. The "Sweeps settle the source" /
+  "Consequence — axis cannot fire" bullets below are OVERLAY-DERIVED — read them through this lens.
   - *Gate 1 (submodel-anchored):* `k_IFNg_Tsec` is anchored to the Biller-2001 submodel target
     (realized exp(mu) = 1.52e-12 ≈ 915 molecules/cell/day, ~8× the .m default). Editing the CSV
     is a no-op.
@@ -335,18 +366,26 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
     `k_IFNg_response=0.2/pM`; tumor IFN-γ is ~0.004 pM, ~1000× below, and ~0.45 pM even at NK×100).
     Treatment-induced M1/M2 repolarization (0.026→0.035) is carried entirely by IL-12. The
     canonical "activated T cells → IFN-γ → repolarize TAMs to M1" mechanism is structurally inert.
-  - *Bug surfaced — `k_IFNg_Thsec`:* derived param (`Value=[]`, `Equation = k_IFNg_Tsec/r_IFNg`,
-    `r_IFNg=3`) should be ≈6.7e-14, but `param_all.xml` exports **40.15 nmol/cell/day** (~2.4e16
-    molecules/cell/day; implies `r_IFNg=5e-15`). Off by ~14 OOM. Masked because the Th IFN-γ
-    source is functionally inert, but the derived-param export is broken and the Th1→IFN-γ source
-    (biologically a MAJOR producer) contributes ~nothing.
-  - *Real questions (not the audit's value re-anchor):* (1) should CD8/Th1-derived IFN-γ be a
-    meaningful tumor IFN-γ source so treatment raises it (biologically yes — Th1/CTL are primary
-    IFN-γ producers; PDAC is NK-poor)? (2) fix the `k_IFNg_Thsec` derivation/export bug; (3)
-    re-scale the IFN-γ pool and/or steepen `k_IFNg_response` so the M2→M1 axis can engage at
-    tumor-realistic IFN-γ. Same root issue gates the §D myCAF→iCAF niche branch (IFN-γ-driven).
-    `k_IFNg_Tsec`'s value itself is a ~7% lever on a pool that can't engage the axis — re-anchoring
-    it changes nothing.
+  - *`k_IFNg_Thsec` "export bug" — RETRACTED 2026-06-05, it is NOT a bug (caught by user one-cell
+    sanity check).* `param_all.xml` stores `40.1476` but with units **`1/day`** (molecule-equivalent),
+    NOT nmol/cell/day. The C++ codegen applies the matching unit-conversion constant
+    (`ODE_system.cpp:539`: `×1.15740740740741e-05` = day→s), giving internal value **4.6467e-4** —
+    *identical* to what the intended `6.67e-14 nmol/cell/day` gives under its own constant
+    (`×6.97e9`, line 537). The two constants differ by exactly Avogadro/1e9 = 6.022e14, which cancels
+    the 6.022e14 in the stored value. Net: the simulator uses the correct rate; the per-cell ratio
+    `k_IFNg_Tsec_internal/k_IFNg_Thsec_internal = 3.0` exactly (= `r_IFNg`). MATLAB and C++ both
+    correct → parity passes because both are RIGHT, not both wrong. SimBiology just chose a confusing
+    molecule-based representation when deriving `k_IFNg_Tsec/r_IFNg`. Th source is sized correctly
+    (1/3 of CD8); it's inert only because Th counts are low and NK dominates — a modeling question,
+    not a bug. No code change; cosmetic-only (the `1/day` SBML label is ugly but simulates correctly).
+  - *Real questions (not the audit's value re-anchor; `k_IFNg_Thsec` "bug" retracted above):*
+    (1) should CD8/Th1-derived IFN-γ be a meaningful tumor IFN-γ source so treatment raises it
+    (biologically yes — Th1/CTL are primary IFN-γ producers; PDAC is NK-poor)? (2) re-scale the
+    IFN-γ pool and/or steepen `k_IFNg_response` so the M2→M1 axis can engage at tumor-realistic
+    IFN-γ. Same root issue gates the §D myCAF→iCAF niche branch (IFN-γ-driven). `k_IFNg_Tsec`'s
+    value itself is a ~7% lever on a pool that can't engage the axis — re-anchoring it changes
+    nothing. **USER DECISION (2026-06-05): CD8/Th1 SHOULD be a meaningful source; NK presence in
+    the model is questioned.** Rebalancing design tracked below.
 - [ ] **`IFNg_50` vs `k_IFNg_response` reconciliation** — `IFNg_50` was deliberately retired for
   the linear `k_IFNg_response`; the §D niche branch reintroduces an `IFNg_50_myCAF` Hill.
   Decide EC50-vs-coverage before resuming that branch.
