@@ -102,11 +102,13 @@ operating points — C_max decomposition `C_max = (C_cap0 + V_T.K + k_stroma_sup
   `V_T.C=0` is an ODE invariant (every cancer term carries a leading `V_T.C`), so no
   carrying-capacity gating is needed — zero headroom is irrelevant at zero cells. Inert on all
   current (non-sterilizing) scenarios.
-- [ ] **V13 residual — anchor `C_cap0=1.7e9`** (value-only; `derivedFrom={}` placeholder).
-  Queued as the `C_cap0` row in `reconciliation_targets.csv` (extract a max cancer-cell count
-  from PDAC microanatomy). **CAVEAT in that row:** the #229 unification would *derive*
-  `C_cap0 = baseline parenchymal volume / vol_cell` and dissolve this target — don't invest
-  heavily in a cell-count literature anchor before the #229 decision.
+- [~] **V13 residual — anchor `C_cap0=1.7e9`** (value-only; `derivedFrom={}` placeholder).
+  **Honesty Note fixed 2026-06-06** — the propagated `.Notes` field now flags it as an UN-ANCHORED
+  fitted `tumor_fold` handle (the big comment block already said so; the one-line `.Notes` did not).
+  Remaining decision: extract the queued `C_cap0` row in `reconciliation_targets.csv` (max cancer-cell
+  count from PDAC microanatomy) vs leave documented-as-handle. **CAVEAT in that row:** the #229
+  unification would *derive* `C_cap0 = baseline parenchymal volume / vol_cell` and dissolve this
+  target — so a cell-count literature anchor may be throwaway. Pending user call (extract vs document).
 - [x] **V9 `V_T` packing `(1-φ_collagen)` factor** — **stale comment FIXED 2026-06-06**
   (`fibroblast_module_enhanced.m` ~L804: the "Option A" block described a packing factor the
   bare-additive rule never applies; rewritten to match reality + the accurate ~L177 comment).
@@ -134,8 +136,15 @@ deferred; no structural edit is justified right now.**
   pattern). That hardening (named intermediate / by-name lookup, covering rules 1–5 not just
   MDSC) is already tracked as **GitHub #231** — deliberately NOT done in isolation here to avoid
   colliding with that refactor's scope. See `MDSC_module.m:215-233`.
-- [ ] **V11 `K_apCAF_Treg`** value correction — deferred; run the 3-gate checklist first
-  (likely shadowed/anchored).
+- [x] **V11 `K_apCAF_Treg`** value correction — **3-GATE RUN 2026-06-06, NO CHANGE.**
+  Gate 1 (submodel-anchored?): no dedicated submodel target (the `k_apCAF_prolif_PDAC_deriv001`
+  target is a *different* param, apCAF proliferation); but `K_apCAF_Treg` IS SBI-varied, sitting
+  at its `pdac_priors.csv` prior median (`mu=ln(1e8)`). Gate 2/3 (right quantity / lit-anchor):
+  the apCAF→Treg induction mechanism is data-thin / contested (Elyada 2019 vs Huang 2022, see §E
+  cA-F5), so there is **no clean literature anchor** to re-anchor to; the value (1e8 = top of the
+  ~1e7–1e8 substantial-CAF-fraction range) is already honestly labelled `derivedFrom={'estimated'}`
+  and the stale "raised to 1e7" note was already corrected. Nothing to fix without observable-fit
+  (forbidden). Closes V11.
 
 ## C. Quad C — textbook biology, low current-scenario relevance
 
@@ -337,8 +346,13 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 - [ ] **signal-2/costim not required for activation; no anergy branch** — cA-D3.
 - [ ] **five additive exhaustion routes** — cA-C3 (*contested*: cB and cC both cleared the
   partition; low priority).
-- [ ] **comments/citations overstate quantitative support** (umbrella sweep) — m2-A-OBS-01
-  (`f_col_basal`, `K_apCAF_Treg`, IL-6 EC50, `IL6_50_MDSC`).
+- [x] **comments/citations overstate quantitative support** (umbrella sweep) — m2-A-OBS-01.
+  **SWEPT 2026-06-06.** `IL6_50_MDSC`/`_M2`/`_iCAF`: already honest (submodel-anchored;
+  IL6_50_MDSC note fixed in the §E pass). `K_apCAF_Treg`: already honest (`'estimated'`, stale
+  note corrected — see V11 above). **`f_col_basal`: REAL overstatement, FIXED** — its `.Notes`
+  stated a bare uncited "Range 0.4-0.65" while the value (0.15) is shadowed to the submodel
+  posterior (~0.25) via Illsley 2000 + Shek 2002; rewrote the Note to cite the anchor and
+  reconcile value/posterior/lit-range (`parameters_PDAC.m`). Annotation-only (no value change).
 - [x] ~~**IL-12 source comment "mAPC secretion" omits cDC2 / uses only `mcDC1`** — m2-A-MAC-01.~~
   **RESOLVED 2026-06-05 — doc fix; mcDC1-only is correct.** Using `V_T.mcDC1` is right biology:
   cDC1 is the IL-12p70-producing DC subtype, cDC2 do not make IL-12 (and M1 macrophages are a

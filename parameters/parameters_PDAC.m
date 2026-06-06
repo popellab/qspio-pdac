@@ -2258,7 +2258,7 @@ params.k_col_myCAF_sec.derivedFrom = {};
 % Basal fraction of collagen secretion (TGFb-independent)
 params.f_col_basal.Value = 0.15;  % submodel-anchored (k_col_myCAF_sec_illsley2000 + f_col_basal_tgfb_fold) posterior ~0.25; CSV/.m default is shadowed by the submodel composite, so left at the original value (audit V10 is a shadowed/data-anchored no-op).
 params.f_col_basal.Units = 'dimensionless';
-params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Range 0.4-0.65.";
+params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Submodel-anchored (f_col_basal_tgfb_fold_illsley2000: Illsley 2000 TGFb1 fold-change 1.31-1.91 => f_col_basal=1/fold ~0.52-0.76; Shek 2002 complementary ~0.44). Realized value is the submodel posterior (~0.25, jointly fit with k_col_myCAF_sec); the .m/CSV default 0.15 is shadowed by that composite. The lit fold-change range (~0.44-0.76) is an upper bound (single near-saturating TGFb dose), so the lower joint posterior is expected. Do not read the bare default as the operative value.";
 params.f_col_basal.derivedFrom = {};
 % TGFb EC50 for CAF activation and iCAF/myCAF interconversion (SMAD-driven lineage)
 params.TGFb_50_CAF_act.Value = 0.07;
@@ -2375,7 +2375,7 @@ params.phi_col_50_Kmax.Notes = 'phi_collagen for 50% carrying capacity reduction
 % enter the V_T volume rule.
 params.C_cap0.Value = 1.7e9;
 params.C_cap0.Units = 'cell';
-params.C_cap0.Notes = 'Baseline C-independent carrying-capacity floor (parenchymal volume occupied pre-desmoplasia). Default 0 = prior behavior.';
+params.C_cap0.Notes = 'Baseline C-independent carrying-capacity floor (cells): parenchymal volume the lesion occupies pre-desmoplasia. UN-ANCHORED fitted structural handle (derivedFrom={}); value 1.7e9 is calibrated as the tumor_fold handle coupled with k_C1_growth~0.008, NOT a literature value. Candidate future submodel anchor: accessible parenchymal/lobular volume / vol_cell (queued in reconciliation_targets.csv) -- but GitHub #229 (V_T<->C_max unification) would DERIVE and dissolve it. Default 0 recovers prior stroma+vascular-only C_max exactly.';
 params.C_cap0.derivedFrom = {};
 
 % Stromal support of carrying capacity
