@@ -428,9 +428,25 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
     value itself is a ~7% lever on a pool that can't engage the axis — re-anchoring it changes
     nothing. **USER DECISION (2026-06-05): CD8/Th1 SHOULD be a meaningful source; NK presence in
     the model is questioned.** Rebalancing design tracked below.
+  - **★ FINAL DECISION (2026-06-06): ACCEPT + PIN NK + DOCUMENT (no model rebalance for send-off).**
+    Superseded the 2026-06-05 lean toward rebalancing, because the corrected verdict is milder
+    ("weakly engaged + treatment-flat," not "structurally inert") and the model is being finalized.
+    Done: (1) **manuscript M4 box rewritten** (`mechanism_audit_part2.tex`) to report the IFN-γ
+    M2→M1 term as quantitatively dormant (NK-dominated ~70%, treatment-flat IFN-γ ~0.1 pM) so
+    repolarisation is IL-12-carried and the canonical activated-T-cell→IFN-γ→TAM route does not fire;
+    tag A/C→A/B/C, severity Low→Low–Med, summary table synced. **Pending (NK-pin, in progress):** the
+    `nk_density_baseline` CalibrationTarget (`notes/cal_targets.csv`, commit c4181db) to ground the
+    NK-dominance. Lit search done — intratumoral NK density in cells/mm² for treatment-naive PDAC is
+    scarce (most papers report IHC scores / % / RNA). Assessed-and-rejected: Persky 2024 (score 0–300,
+    neoadjuvant included), Ding 2021 large-section (categorical median-split), an Australian TIL study
+    (no NK). Strong candidate needing full-text assessment + Zotero/digitization: **Lundgren et al.,
+    periampullary multiplex TMA (PMC7511775, n=175, NKp46/CD56, intratumoral split)**; runner-up
+    Frontiers Immunol 2025 peri-tumoural neighbourhoods. Not ship-blocking — M4 already documents the
+    finding + suggests NK-pinning as the remediation.
 - [ ] **`IFNg_50` vs `k_IFNg_response` reconciliation** — `IFNg_50` was deliberately retired for
   the linear `k_IFNg_response`; the §D niche branch reintroduces an `IFNg_50_myCAF` Hill.
-  Decide EC50-vs-coverage before resuming that branch.
+  Decide EC50-vs-coverage before resuming that branch. **Deferred with the §D #223 niche branch**
+  (no rebalance shipped, so the niche branch stays gated; this reconciliation rides with it).
 
 ---
 
