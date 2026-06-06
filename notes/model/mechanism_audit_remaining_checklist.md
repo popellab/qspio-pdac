@@ -70,25 +70,53 @@ x2-DC-02 APC_total_T pollution (**Med**, touches the cDC-subtype machinery). §G
 
 ---
 
-## A. Growth-core cluster — gated on GitHub #229 (V_T ↔ C_max unification)
+## A. Growth-core cluster — RE-ADJUDICATED 2026-06-06 (post-C_cap0 / post-absorbing-floor): substantially closed; only #229 + the C_cap0 anchor remain, both correctly deferred
 
-Sequence these together once #229 lands; they all touch how the carrying capacity is
-constructed. Touching any one in isolation means re-validating after #229.
+**State change since this section was written (2026-06-05):** the original §A framing
+predates the landed work. PR #221 (C_cap0 floor + `k_C1_growth=0.008` + organoid
+exclusion) and `dc369de` (absorbing eradication floor) already shipped the bulk of this
+cluster. Re-traced against `figures/sbi_multi` (posterior cloud, n=26 valid) at both
+operating points — C_max decomposition `C_max = (C_cap0 + V_T.K + k_stroma_support·ΣCAF)·barrier`:
 
-- [ ] **#5 self-referential / tumor-slaved `C_max`** — cA-F1/K2, cC-A1. Both `V_T.K`
-  (vascular) and the stromal term scale ∝ `C_total` → near-fixed CAF:cancer ratio,
-  wrong for stroma-dominant PDAC. (Mid-tier deferred.)
-- [ ] **#16 Gompertz `max(·,1)` clamp** — cA-T1/K3 et al. Blocks capacity-driven
-  regression; only meaningful once `C_max` formulation is final. (Mid-tier deferred.)
-- [ ] **V13 `C_cap0=1.7e9` ungated floor** + **V6 0.01-cell regrowth** — fix together:
-  the regrowth hazard is the *interaction* of the fractional-cell reset with ungated
-  capacity headroom. Anchor/PPC-calibrate `C_cap0` (submodel target queued in
-  `reconciliation_targets.csv`) and gate by tumor presence; do NOT remove (it's the
-  `tumor_fold` handle).
-- [ ] **V9 `V_T` packing `(1-φ_collagen)` factor** — comment≠code; deliberately dropped
-  (circular dependency + φ runaway). `stromal_fraction`≈0.75 ∈ CI, so non-binding now.
-  First step of the same V_T↔C_max unification. Cheap interim: fix the stale comment.
-  Revisit if joint-reachability shows `stromal_fraction` binding.
+| | baseline (t=1) | gvax_nivo (d21) |
+|---|---|---|
+| C_max median | 2.63e9 | 2.82e9 |
+| C_total median | 2.81e8 | 3.63e8 |
+| **headroom C_max/C_total** | **9.4×** | **7.8×** |
+| C_cap0 share of pre-barrier sum | **~60%** | **~55%** |
+| p95 C_total vs p05 C_max | 1.21e9 < 1.72e9 | 1.57e9 < 1.78e9 |
+
+- [x] **#5 self-referential / tumor-slaved `C_max`** — cA-F1/K2, cC-A1. **RESOLVED by
+  C_cap0 (no change).** The C-independent floor `C_cap0=1.7e9` is now the *dominant* C_max
+  term (~60% baseline / ~55% treatment), so C_max no longer tracks ∝`C_total`. Headroom
+  is 7.8–9.4× across operating points (vs the pre-C_cap0 pinned ~1.9–2.5× the Q1 diagnostic
+  measured). The "near-fixed CAF:cancer ratio" concern is structurally broken. `stromal_fraction`
+  reach_rate ~0.78 (non-binding) confirms the residual ∝C stromal term isn't pinning anything.
+- [x] **#16 Gompertz `max(·,1)` clamp** — cA-T1/K3 et al. **INERT (no change).** The clamp
+  floors `log(C_max/(C_total+cell))` at 0 only when `C_total ≥ C_max`; across the whole
+  cloud `C_total ≪ C_max` (p95 C_total < p05 C_max in *both* scenarios), so the clamp never
+  engages. And treatment-induced `tumor_fold` shrinkage is carried by the kill/death
+  reactions, not the growth term — the clamp cannot block regression it was feared to.
+- [x] **V6 0.01-cell regrowth + V13 ungated-floor regrowth hazard** — **RESOLVED** by the
+  absorbing eradication event (`cancer_module.m:124`, `V_T.C < 0.5·cell → 0`, commit `dc369de`).
+  `V_T.C=0` is an ODE invariant (every cancer term carries a leading `V_T.C`), so no
+  carrying-capacity gating is needed — zero headroom is irrelevant at zero cells. Inert on all
+  current (non-sterilizing) scenarios.
+- [ ] **V13 residual — anchor `C_cap0=1.7e9`** (value-only; `derivedFrom={}` placeholder).
+  Queued as the `C_cap0` row in `reconciliation_targets.csv` (extract a max cancer-cell count
+  from PDAC microanatomy). **CAVEAT in that row:** the #229 unification would *derive*
+  `C_cap0 = baseline parenchymal volume / vol_cell` and dissolve this target — don't invest
+  heavily in a cell-count literature anchor before the #229 decision.
+- [x] **V9 `V_T` packing `(1-φ_collagen)` factor** — **stale comment FIXED 2026-06-06**
+  (`fibroblast_module_enhanced.m` ~L804: the "Option A" block described a packing factor the
+  bare-additive rule never applies; rewritten to match reality + the accurate ~L177 comment).
+  Installing the factor itself stays **deferred to #229** (circular-dependency/runaway hazard;
+  `stromal_fraction` non-binding at reach 0.78).
+
+**Net: the only open §A work is (1) the C_cap0 value-anchor extraction and (2) the #229
+V_T↔C_max unification — and #229's own promotion trigger ("`stromal_fraction` binding OR
+C_cap0 anchoring stalls") is NOT met (stromal_fraction reach 0.78). Both correctly stay
+deferred; no structural edit is justified right now.**
 
 ## B. Deferred behaviour-change consensus residuals (own traced branch)
 
@@ -394,7 +422,11 @@ prefer adding only when a scenario/observable constrains it (same logic as mid-t
 
 ## Sequencing / couplings
 
-- **§A is one cluster** — do #5/#16/V13/V6/V9 together, after/with GitHub #229.
+- **§A is substantially closed** (re-adjudicated 2026-06-06): #5/#16 resolved by C_cap0
+  (trace-confirmed inert), V6/V13-regrowth resolved by the absorbing floor, V9 comment fixed.
+  Only the C_cap0 value-anchor and the #229 unification remain — both deferred (the #229
+  trigger is not met). The "do them all together after #229" sequencing applied to the
+  *pre-C_cap0* structural sprint and is now moot for the landed items.
 - **§F m1-A11 and §E x2-DC-02** both touch the GVAX/cDC-subtype machinery the mid-tier
   #3/#15 work just changed — cheapest to look at while that context is fresh.
 - **§G k_IFNg_Tsec → §D IFN-γ niche** is a fixed chain (value re-anchor unblocks the branch).
