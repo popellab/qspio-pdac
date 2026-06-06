@@ -1,0 +1,187 @@
+study_interpretation: |
+  Lim et al. (Front Immunol 2019) analyzed tumor-infiltrating lymphocytes (TILs) isolated by collagenase digestion from surgically resected primary PDAC tumors (Seoul National University Hospital), comparing them with autologous PBMCs and healthy-donor PBMCs by flow cytometry. NK cells were gated as CD3-CD56+ within the lymphocyte population. Figure 1 reports the percentages of lymphocytes (NK, B, CD4+ T, CD8+ T, Treg) in TILs and PBMCs; in tumor TILs, NK cells were 0.34 +/- 0.50% (mean +/- SD, n=21), versus 27.55 +/- 14.8% in PBMCs (n=80). For calibration we use the intratumoral NK fraction (0.34% of tumor lymphocytes) as a direct constraint on the model's NK abundance relative to its other intratumoral lymphocytes. The denominator is the flow LYMPHOCYTE gate (T + NK + B), not CD45+ leukocytes, so the comparator excludes the large myeloid (TAM/MDSC) compartment. PDAC is universally NK-poor; this is the only abundance anchor for NK, which is otherwise unconstrained, and it grounds the mechanism-audit section-G finding that NK is the dominant tumor IFN-gamma source.
+key_assumptions:
+- |
+  The reported NK percentage is among tumor LYMPHOCYTES (the flow lymphocyte gate: NK + B + CD4 T + CD8 T + Treg), per Figure 1 ("Percentages of lymphocytes including NK, B, CD4+ T, CD8+ T, and Treg"). The model has no B-cell species, so the model denominator is the sum of intratumoral T and NK species (CD8, CD8_exh, Th, Th_exh, Treg, NK). B cells were 3.65% of Lim's TIL lymphocyte gate, so omitting them inflates the model NK fraction by ~3.6% relative -- negligible against the measurement dispersion (SD 0.50% > mean 0.34%).
+- |
+  Treg is a CD4+ subset in the flow gate (Treg analyzed on CD3+CD4+Foxp3+); in the model Treg is a separate species, so it is included additively in the lymphocyte denominator alongside Th.
+- |
+  The cohort was a resected-PDAC cohort that included some neoadjuvant-treated patients (Table 1 reports a neoadjuvant fraction), so it is not strictly treatment-naive. However, the authors explicitly state "Neither the presence of neoadjuvant therapies nor adjuvant therapies affected the results," and NK infiltration in PDAC is uniformly very low irrespective of therapy. The treatment-history mismatch versus the treatment-naive baseline scenario is therefore documented and treated as immaterial, with residual uncertainty absorbed by the wide distribution.
+- |
+  The per-patient NK fraction is right-skewed near zero (arithmetic SD 0.50% exceeds the mean 0.34%, so a normal distribution would place mass below zero). We fit a lognormal by method of moments (matching the reported arithmetic mean and SD), giving a lognormal median of 0.0019 (0.19%) below the arithmetic mean, with a wide 95% interval [0.00023, 0.0157]. This is appropriate for a non-negative fraction with most patients near the detection floor and a minority higher.
+key_study_limitations:
+- |
+  Single-center Korean cohort; TIL subset n=21 (the PBMC NK analysis used n=80). Small n for the tumor-tissue measurement.
+- |
+  NK quantified by flow cytometry on collagenase-digested tumor, which can affect surface-marker recovery; the authors checked an alternative (GentleMACS) dissociation and found a similarly low NK frequency, mitigating but not eliminating digestion artifact.
+- |
+  Denominator is the lymphocyte gate, not CD45+ leukocytes; since PDAC is myeloid-rich, this NK fraction is much higher than NK-as-percent-of-all-leukocytes would be. The model observable is constructed to match the lymphocyte denominator.
+- |
+  Cohort mixed treatment status (some neoadjuvant); used as a treatment-naive proxy on the authors' statement that therapy did not affect the results.
+- |
+  Very large coefficient of variation (SD 0.50% vs mean 0.34%, implied CV ~150-200%). This reflects genuine biological/population variability: most PDAC patients have NK at the detection floor (~0%) with a minority showing measurable infiltration, producing a right-skewed near-zero distribution rather than measurement error. The resulting wide lognormal makes this a deliberately weak constraint that pins NK order-of-magnitude (sub-1% of lymphocytes) without over-committing to a precise central value.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants):
+        # Fraction of CD3-CD56+ NK cells among intratumoral LYMPHOCYTES
+        # (T + NK), matching Lim 2019's flow lymphocyte gate (the model has
+        # no B-cell species, ~3.6% of that gate).
+        nk = species_dict['V_T.NK']
+        cd8 = species_dict['V_T.CD8']
+        cd8_exh = species_dict['V_T.CD8_exh']
+        th = species_dict['V_T.Th']
+        th_exh = species_dict['V_T.Th_exh']
+        treg = species_dict['V_T.Treg']
+
+        lymphocytes = nk + cd8 + cd8_exh + th + th_exh + treg
+        frac = (nk / lymphocytes)
+        return frac
+
+  units: dimensionless
+  species:
+  - V_T.NK
+  - V_T.CD8
+  - V_T.CD8_exh
+  - V_T.Th
+  - V_T.Th_exh
+  - V_T.Treg
+  constants: []
+  support: unit_interval
+  mapping_rationale: |
+    Lim 2019 reports NK (CD3-CD56+) as a percentage of the tumor lymphocyte gate (NK + B + CD4 T + CD8 T + Treg). The QSP lymphocyte pool in V_T is the sum of T and NK species (CD8, CD8_exh, Th, Th_exh, Treg, NK); the model has no B cells (3.65% of Lim's gate, negligible vs dispersion). The observable is therefore V_T.NK / (V_T.NK + V_T.CD8 + V_T.CD8_exh + V_T.Th + V_T.Th_exh + V_T.Treg). Using a lymphocyte-gate fraction (rather than cells/mm^2, which is not reported for treatment-naive PDAC, or %-of-CD45+, which would require the myeloid compartment) constrains NK abundance relative to T cells directly.
+  experimental_denominator: Tumor lymphocyte gate (NK + B + CD4 T + CD8 T + Treg) by flow cytometry
+  model_denominator_species:
+  - V_T.NK
+  - V_T.CD8
+  - V_T.CD8_exh
+  - V_T.Th
+  - V_T.Th_exh
+  - V_T.Treg
+  aggregation: null
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier: |
+      Tumor TILs from surgically resected primary PDAC. The cohort included some neoadjuvant-treated patients (Table 1), so it is not strictly treatment-naive; the authors state neoadjuvant and adjuvant therapies did not affect the results, and NK infiltration is uniformly very low in PDAC, so the data is used as a treatment-naive proxy with the mismatch documented.
+  stage: null
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: |
+    Freshly resected primary PDAC tumor masses, minced and dissociated with type IV collagenase; CD45+ TILs analyzed by flow cytometry.
+  assay_type: Flow cytometry of collagenase-digested tumor; NK gated as CD3-CD56+ within the lymphocyte gate.
+scenario:
+  description: |
+    Untreated primary PDAC tumor at diagnosis/resection, intratumoral lymphocyte composition.
+  interventions:
+  - intervention_description: |
+      Tumor tissue obtained at surgical resection; TILs isolated by enzymatic digestion and analyzed by flow cytometry without prior in vitro perturbation.
+empirical_data:
+  median:
+  - 0.00191
+  ci95:
+  - - 0.000233
+    - 0.0157
+  units: dimensionless
+  sample_size: 21
+  sample_size_rationale: |
+    n=21 PDAC tumor-infiltrating-lymphocyte (TIL) samples with NK fraction quantified by flow cytometry (Figure 1B legend: "PDAC TIL, n = 21"). The PBMC arm used n=80.
+  index_values: null
+  index_unit: null
+  index_type: null
+  inputs:
+  - name: nk_fraction_til_mean
+    value: 0.34
+    units: percent
+    description: |
+      Mean intratumoral NK-cell percentage among tumor lymphocytes (CD3-CD56+), flow cytometry on collagenase-digested resected PDAC.
+    source_ref: Lim2019
+    value_location: |
+      Results ("NK Cells Are Present at a Very Low Frequency in Tumors Resected From Patients With PDAC") and Figure 1A/B.
+    value_snippet: |
+      very little NK cells (0.34 ± 0.50%) were found within TILs of such patients
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: sd_nk_fraction_til
+    value: 0.50
+    units: percent
+    description: |
+      Standard deviation of the intratumoral NK-cell percentage among tumor lymphocytes (n=21). SD exceeds the mean, indicating a right-skewed near-floor distribution.
+    source_ref: Lim2019
+    value_location: |
+      Results and Figure 1B (mean +/- SD table).
+    value_snippet: |
+      very little NK cells (0.34 ± 0.50%) were found within TILs of such patients
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: null
+    extraction_notes: null
+    dispersion_type: sd
+    dispersion_type_rationale: |
+      The paper reports the value as "0.34 ± 0.50%" in the same sentence as the mean, alongside other lymphocyte percentages given as mean +/- SD in the Figure 1B table; it is a population SD across the n=21 patients (not SEM). Used directly as the population dispersion.
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import math
+
+        # Inputs in percent (paper units); Pint .to('dimensionless') applies the
+        # percent->fraction (/100) conversion -- do NOT divide by 100 again.
+        mean_frac = inputs['nk_fraction_til_mean'].to('dimensionless').magnitude
+        sd_frac = inputs['sd_nk_fraction_til'].to('dimensionless').magnitude
+
+        # Right-skewed non-negative fraction (SD > mean): fit a lognormal by
+        # method of moments to the reported arithmetic mean and SD.
+        cv = sd_frac / mean_frac
+        sigma = math.sqrt(math.log(1.0 + cv * cv))
+        mu = math.log(mean_frac) - 0.5 * sigma * sigma
+        median = math.exp(mu)
+
+        z = 1.96
+        lower = math.exp(mu - z * sigma)
+        upper = math.exp(mu + z * sigma)
+
+        return {
+            'median_obs': median * ureg.dimensionless,
+            'ci95_lower': lower * ureg.dimensionless,
+            'ci95_upper': upper * ureg.dimensionless,
+        }
+primary_data_source:
+  source_tag: Lim2019
+  title: |
+    Defective Localization With Impaired Tumor Cytotoxicity Contributes to the Immune Escape of NK Cells in Pancreatic Cancer Patients
+  first_author: Lim
+  year: 2019
+  doi: 10.3389/fimmu.2019.00496
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC resected tumor specimens, directly matching the model indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational flow-cytometric measurement of intratumoral lymphocyte composition in resected PDAC; no experimental perturbation.
+    tme_compatibility: high
+    tme_compatibility_notes: Freshly resected PDAC TILs, characteristic NK-poor desmoplastic TME matching model assumptions.
+    validation_warnings:
+    - Cohort mixed treatment status (some neoadjuvant); authors state therapy did not affect results; used as treatment-naive proxy.
+    - Denominator is the flow lymphocyte gate (includes B cells, 3.65%); model has no B cells, a ~3.6% relative inflation of the model NK fraction, negligible vs dispersion.
+    - SD (0.50%) exceeds mean (0.34%); represented as a lognormal by method of moments.
+secondary_data_sources: []
+calibration_target_id: nk_fraction_baseline
+cancer_type: PDAC
+tags:
+- ai-generated
+- human-curated
