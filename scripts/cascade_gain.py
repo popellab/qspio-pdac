@@ -60,7 +60,7 @@ CASCADES = {
             {"name": "injection-site mature APC (V_ID.mAPC)", "species": ["V_ID.mAPC"],
              "params": ["k_APC_mature_ID", "k_APC_recruit_ID", "K_APC_ID", "EC50_P1_mature"]},
             {"name": "LN CD8-priming DC (V_LN.mcDC1)", "species": ["V_LN.mcDC1"],
-             "params": ["f_mAPC_mcDC1_fate", "k_APC_mig_ID_LN", "k_cDC1_Ag_transfer", "k_mAPC_death"]},
+             "params": ["k_APC_mig_ID_LN", "k_cDC1_Ag_transfer", "k_mAPC_death"]},
             {"name": "tumor CD8 effectors (V_T.CD8)", "species": ["V_T.CD8"],
              "params": ["k_T_activation_per_APC", "k_CD8_T_pro", "rho_CD8_max"]},
             {"name": "tumor burden (V_T.C1)", "species": ["V_T.C1"],

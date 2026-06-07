@@ -86,7 +86,8 @@ k_APC_recruit_ID = sbioselect(model,'Type','parameter','Name','k_APC_recruit_ID'
 if isempty(k_APC_recruit_ID), k_APC_recruit_ID = addparameter(model,'k_APC_recruit_ID',params.k_APC_recruit_ID.Value,'ValueUnits',params.k_APC_recruit_ID.Units); end
 set(k_APC_recruit_ID, 'Notes', params.k_APC_recruit_ID.Notes);
 
-% GM-CSF effect parameters for APC recruitment and maturation
+% GM-CSF effect parameters for APC recruitment (GM-CSF's correct role; maturation
+% is HMGB1/DAMP-licensed via H_HMGB1_ID, not GM-CSF)
 EC50_GMCSF = sbioselect(model,'Type','parameter','Name','EC50_GMCSF');
 if isempty(EC50_GMCSF), EC50_GMCSF = addparameter(model,'EC50_GMCSF',params.EC50_GMCSF.Value,'ValueUnits',params.EC50_GMCSF.Units); end
 set(EC50_GMCSF, 'Notes', params.EC50_GMCSF.Notes);
@@ -142,10 +143,9 @@ k_cDC1_Ag_transfer = sbioselect(model,'Type','parameter','Name','k_cDC1_Ag_trans
 if isempty(k_cDC1_Ag_transfer), k_cDC1_Ag_transfer = addparameter(model,'k_cDC1_Ag_transfer',params.k_cDC1_Ag_transfer.Value,'ValueUnits',params.k_cDC1_Ag_transfer.Units); end
 set(k_cDC1_Ag_transfer, 'Notes', params.k_cDC1_Ag_transfer.Notes);
 
-% Cross-priming moDC fate fraction (mcDC1 vs mcDC2) for migrating V_ID.mAPC
-f_mAPC_mcDC1_fate = sbioselect(model,'Type','parameter','Name','f_mAPC_mcDC1_fate');
-if isempty(f_mAPC_mcDC1_fate), f_mAPC_mcDC1_fate = addparameter(model,'f_mAPC_mcDC1_fate',params.f_mAPC_mcDC1_fate.Value,'ValueUnits',params.f_mAPC_mcDC1_fate.Units); end
-set(f_mAPC_mcDC1_fate, 'Notes', params.f_mAPC_mcDC1_fate.Notes);
+% (f_mAPC_mcDC1_fate removed in mid-tier #15: the direct depot-moDC->mcDC1
+% cross-priming route was retired in favor of the host-cDC1 antigen-handoff
+% route -- see the migration block below.)
 
 % Vaccine-antigen presentation rate: feeds GVAX antigen into the shared
 % endosomal antigen-1 pool (V_e.P1) so the vaccine raises H_P1 (pMHC display),
@@ -177,13 +177,45 @@ if ~didReplaceGMCSF_ID
     addrule(model, gmcsfRuleTxt_ID, 'repeatedAssignment');
 end
 
+%% ---- Add HMGB1 (DAMP) licensing of injection-site APC maturation ----
+% GM-CSF recruits APCs to the depot (recruitment reaction below) but does NOT
+% license their maturation -- a GM-CSF field without danger signals drives
+% accumulation of immature/tolerogenic DCs. Maturation is DAMP/CD40L/IFN-licensed.
+% The irradiated GVAX cells die (k_GVAX_clearance * V_ID.GVAX_cells, cell/day) and
+% passively release HMGB1, the representative maturation DAMP. H_HMGB1_ID is a Hill
+% on that depot death FLUX, mirroring the tumor-side
+% H_HMGB1 = R_Tcell/(R_Tcell+HMGB1_50) in APC_module.m.
+% (Mechanism-audit mid-tier cA-G1 / x1-GVAX-B01: GM-CSF was the wrong maturation
+% mediator. Pairs with the CD40L-licensing consensus row.)
+HMGB1_50_ID = sbioselect(model,'Type','parameter','Name','HMGB1_50_ID');
+if isempty(HMGB1_50_ID), HMGB1_50_ID = addparameter(model,'HMGB1_50_ID',params.HMGB1_50_ID.Value,'ValueUnits',params.HMGB1_50_ID.Units); end
+set(HMGB1_50_ID, 'Notes', params.HMGB1_50_ID.Notes);
+
+H_HMGB1_ID = sbioselect(model,'Type','parameter','Name','H_HMGB1_ID');
+if isempty(H_HMGB1_ID), H_HMGB1_ID = addparameter(model,'H_HMGB1_ID',0,'ValueUnits','dimensionless','ConstantValue',false); end
+
+hmgb1RuleTxt_ID = 'H_HMGB1_ID = (k_GVAX_clearance * V_ID.GVAX_cells) / (k_GVAX_clearance * V_ID.GVAX_cells + HMGB1_50_ID)';
+R = sbioselect(model,'Type','rule');
+didReplaceHMGB1_ID = false;
+for k = 1:numel(R)
+    if contains(strrep(R(k).Rule,' ',''), 'H_HMGB1_ID=')
+        set(R(k),'Rule',hmgb1RuleTxt_ID); didReplaceHMGB1_ID = true;
+    end
+end
+if ~didReplaceHMGB1_ID
+    addrule(model, hmgb1RuleTxt_ID, 'repeatedAssignment');
+end
+
 %% ---- Add APC maturation flux parameter and rule ----
 % APC maturation flux (used for both maturation and antigen consumption)
 J_mature_ID = sbioselect(model,'Type','parameter','Name','J_mature_ID');
 if isempty(J_mature_ID), J_mature_ID = addparameter(model,'J_mature_ID',0,'ValueUnits','cell/day','ConstantValue',false); end
 
 % Define maturation flux rule
-maturationFluxRuleTxt_ID = 'J_mature_ID = k_APC_mature_ID * H_GMCSF_ID * V_ID.APC * (V_ID.P1_GVAX / V_ID) / ((V_ID.P1_GVAX / V_ID) + EC50_P1_mature)';
+% Maturation licensed by HMGB1 (DAMP) from dying GVAX cells, gated by vaccine-antigen
+% presence -- the textbook two-signal (danger + antigen) picture. GM-CSF stays in
+% recruitment only (its correct role), not here.
+maturationFluxRuleTxt_ID = 'J_mature_ID = k_APC_mature_ID * H_HMGB1_ID * V_ID.APC * (V_ID.P1_GVAX / V_ID) / ((V_ID.P1_GVAX / V_ID) + EC50_P1_mature)';
 
 % Replace existing rules if present, else add
 didReplaceMaturation_ID = false;
@@ -311,27 +343,28 @@ set(mapcDeathRxn,'ReactionRate','k_mAPC_death_ID * V_ID.mAPC');
 
 %% ---- APC migration from injection site to lymph nodes ----
 if ~isempty(V_LN)
-  % mAPC migration split between mcDC2 (MHC-II priming, fraction 1-f_mAPC_mcDC1_fate)
-  % and mcDC1 (cross-priming, fraction f_mAPC_mcDC1_fate). The mcDC1 route
-  % represents the cross-priming moDC subset generated under GM-CSF; fraction
-  % is a placeholder pending submodel-target calibration. Total migration
-  % flux is preserved relative to the prior single-route formulation.
+  % All depot mAPC migrate to the LN as mcDC2 (MHC-II priming + antigen carrier).
+  % CD8 cross-priming flows through the antigen-handoff route below, NOT through a
+  % direct depot-moDC->mcDC1 path (mid-tier #15).
+  %
+  % The former direct route (V_ID.mAPC -> V_LN.mcDC1 at f_mAPC_mcDC1_fate) was
+  % removed. moDCs CAN cross-prime CD8 in principle (Briseno 2016, Cell Reports,
+  % PMC4941620), but that requires GM-CSF *plus IL-4* to generate the IRF4+/Zbtb46+
+  % cross-priming-competent subset -- and the GVAX depot supplies GM-CSF, not IL-4.
+  % More decisively, GVAX/GM-CSF-vaccine CD8 priming is host-cDC1-dependent: it
+  % collapses in Batf3-/- mice lacking cDC1 (Ferris 2022, PMID 35648641), which
+  % means the direct (Batf3-independent) moDC route contributes little in vivo.
+  % The old fraction (0.3) was an unanchored placeholder "chosen to enable a
+  % non-zero contribution from the V_ID arm" -- so keeping it added a degenerate
+  % parameter and double-routed cross-priming the literature attributes to handoff.
+  % Re-add (with an IL-4 gate + submodel anchor) only if a motivating context arises.
   apcMigrationRxn = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN');
   if isempty(apcMigrationRxn)
       apcMigrationRxn = addreaction(model,'V_ID.mAPC -> V_LN.mcDC2');
       set(apcMigrationRxn,'Name','mAPC_migration_ID_LN');
   end
   set(apcMigrationRxn,'ReactionRate',...
-      '(1 - f_mAPC_mcDC1_fate) * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
-
-  apcMigrationRxn_mcDC1 = sbioselect(model,'Type','reaction','Name','mAPC_migration_ID_LN_mcDC1');
-  if isempty(apcMigrationRxn_mcDC1)
-      apcMigrationRxn_mcDC1 = addreaction(model,'V_ID.mAPC -> V_LN.mcDC1');
-      set(apcMigrationRxn_mcDC1,'Name','mAPC_migration_ID_LN_mcDC1');
-      set(apcMigrationRxn_mcDC1,'Notes','Cross-priming moDC fate: GM-CSF/IL-4-derived Zbtb46+ moDC subset migrating from V_ID to V_LN as mcDC1 (Briseno 2016)');
-  end
-  set(apcMigrationRxn_mcDC1,'ReactionRate',...
-      'f_mAPC_mcDC1_fate * k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC1 / K_APC_mig)');
+      'k_APC_mig_ID_LN * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig)');
 
   %% ---- Antigen transfer: migratory mcDC2 -> LN-resident cDC1 cross-licensing ----
   % GM-CSF-derived DC vaccines (GVAX) prime CD8 predominantly via antigen
@@ -343,7 +376,7 @@ if ~isempty(V_LN)
   if isempty(cDC1TransferRxn)
       cDC1TransferRxn = addreaction(model,'V_LN.cDC1 -> V_LN.mcDC1');
       set(cDC1TransferRxn,'Name','cDC1_Ag_transfer_LN');
-      set(cDC1TransferRxn,'Notes','Antigen transfer from GVAX-derived mcDC2 to LN-resident cDC1 (Ferris 2022)');
+      set(cDC1TransferRxn,'Notes','Antigen transfer from GVAX-derived mcDC2 to LN-resident cDC1 (Ferris 2022). Catalytic by design: mcDC2 is the antigen donor and is not consumed (one migratory DC cross-dresses many resident cDC1). No antigen species moves in this reaction, so there is nothing to conserve here -- it is a count-gated cDC1->mcDC1 maturation; the antigen-LOAD dependence enters downstream at the H_P1-gated CD8 priming step (Teff_module). Bounded, not runaway: V_LN.cDC1 is the consumed substrate and is replenished only by its homeostatic source (APC_module), and the effective first-order rate k_cDC1_Ag_transfer*mcDC2 ~ 1e-3..1e-1/day stays well below cDC1 turnover. Audit m1-A11: no change.');
   end
   set(cDC1TransferRxn,'ReactionRate',...
       'k_cDC1_Ag_transfer * V_LN.cDC1 * V_LN.mcDC2');

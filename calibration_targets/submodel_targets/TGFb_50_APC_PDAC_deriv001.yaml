@@ -104,7 +104,7 @@ key_study_limitations:
   '
 - 'LPS or LPS+IFNg was used as maturation stimulus. In vivo, DAMP-mediated maturation
 
-  (through H_DAMP in the model) may have different TGFbeta sensitivity.
+  (through H_HMGB1 in the model) may have different TGFbeta sensitivity.
 
   '
 experimental_context:

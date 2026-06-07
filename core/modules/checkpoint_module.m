@@ -40,10 +40,24 @@ if strcmpi(Cname(1),'C') || strcmpi(Cname,'C1') || strcmpi(Cname,'C2')
     compDrug = model.Compartment(3);
     gamma = 'gamma_T';
     Param_name = 'C';
+    A_pre = 'A_cell';      % presenting-cell surface area (cancer cell)
+    IFNg_src = 'V_T.IFNg'; % IFNg milieu driving PDL1 upregulation: tumor (cancer synapse)
 elseif Cname(1)=='A'
     compDrug = model.Compartment(4);
     gamma = 'gamma_LN';
     Param_name = 'APC';
+    IFNg_src = 'V_LN.IFNg';% IFNg milieu (mechanism #9, m1-A23): the APC priming synapse
+                        % sits in the LN, so its IFNg-driven PDL1 upregulation must read the
+                        % LN-local IFNg (V_LN.IFNg, added in cytokine_tcell_module.m), NOT the
+                        % tumor IFNg. The previous V_T.IFNg was a cross-compartment leak that
+                        % drove LN-APC PDL1 off tumor inflammation.
+    A_pre = 'A_APC';    % presenting-cell surface area (APC); mechanism #4 (m1-A13):
+                        % the PDL1/PDL2 secretion ceiling + internalization baseline below
+                        % must use the APC's own area to convert molecules/cell -> density,
+                        % matching the A_APC-based initialAssignment (lines ~285-291). They
+                        % previously hardcoded A_cell, leaking cancer-cell geometry into the
+                        % APC synapse (numerically ~1% today since A_cell~A_APC, but A_cell is
+                        % derived from D_cell and would drift if cancer-cell diameter changes).
 else
     error('Unknown cell type: %s. Expected cancer cell (C*, C1, C2) or APC.', Cname);
 end
@@ -293,18 +307,18 @@ end
 
 % PDL1 Secretion
 R = addreaction(model,['null -> ',comp.Name,'.PDL1']);
-    set (R, 'ReactionRate', ['k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
-    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell))']);
+    set (R, 'ReactionRate', ['k_out_PDL1*',IFNg_src,'/(',IFNg_src,'+IFNg_50_ind)*(1-',...
+    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'))']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ',comp.Name,'.PDL2']);
-    set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-',...
-    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2',Cname,'))']);
+    set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*',IFNg_src,'/(',IFNg_src,'+IFNg_50_ind)*(1-',...
+    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'*r_PDL2',Cname,'))']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL1']);
-    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell-',comp.Name,'_PDL1_total)']);
+    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/',A_pre,'-',comp.Name,'_PDL1_total)']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
 R = addreaction(model,['null -> ' comp.Name,'.PDL2']);
-    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/A_cell*r_PDL2',Cname,'-',comp.Name,'_PDL2_total)']);
+    set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/',A_pre,'*r_PDL2',Cname,'-',comp.Name,'_PDL2_total)']);
     set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
 
 % Dynamics of PD1/PDL1/PDL2/aPD1/aPDL1
@@ -393,4 +407,12 @@ R = addreaction(model,[comp.Name,'.TPDL1_aPDL1 + ',comp.Name,'.TPDL1 <-> ',comp.
 
 % Update PD1 Hill Function
 addrule(model,['H_PD1_',Cname,' = ((',comp.Name,'.PD1_PDL1+',comp.Name,'.PD1_PDL2)/PD1_50)^n_PD1/(((',comp.Name,'.PD1_PDL1+',comp.Name,'.PD1_PDL2)/PD1_50)^n_PD1 + 1)'],'repeatedAssignment');
+% Anti-PD-1 occupancy fraction of synaptic PD1 (drug-engagement gate, =0 without
+% aPD1, ->1 at saturating blockade; PD1_aPD1_PD1 is bivalent so counts 2x). Used by
+% Teff_module to gate reinvigoration of exhausted CD8 (mid-tier cA-C4). Only the
+% tumor CD8-cancer (C1) synapse drives reinvigoration.
+if strcmpi(Cname,'C1')
+    addparameter(model,'phi_aPD1_C1',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Fraction of synaptic PD1 sequestered by anti-PD-1 (drug-engagement gate for CD8 reinvigoration)');
+    addrule(model,['phi_aPD1_C1 = (',comp.Name,'.PD1_aPD1 + 2*',comp.Name,'.PD1_aPD1_PD1) / (',comp.Name,'.PD1 + ',comp.Name,'.PD1_PDL1 + ',comp.Name,'.PD1_PDL2 + ',comp.Name,'.PD1_aPD1 + 2*',comp.Name,'.PD1_aPD1_PD1)'],'repeatedAssignment');
+end
 addrule(model,['H_CD28_',Cname,' = ((',comp.Name,'.CD28_CD80 + ',comp.Name,'.CD28_CD86 + 2*',comp.Name,'.CD28_CD80_CD28 + ',comp.Name,'.PDL1_CD80_CD28)/CD28_CD8X_50)^n_CD28_CD8X/(((',comp.Name,'.CD28_CD80 + ',comp.Name,'.CD28_CD86 + 2*',comp.Name,'.CD28_CD80_CD28 + ',comp.Name,'.PDL1_CD80_CD28)/CD28_CD8X_50)^n_CD28_CD8X + 1)'],'repeatedAssignment');

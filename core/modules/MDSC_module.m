@@ -233,7 +233,7 @@ for i = 1:length(model_rules)
 end
 
 % Arginase amplification of TGFb-driven Th-to-Treg transdifferentiation.
-% The base rate (k_Th_to_Treg*V_T.Th*H_TGFb, set in Th_module.m) is anchored to
+% The base rate (k_Th_to_Treg*V_T.Th*H_TGFb_Th2Treg, set in Th_module.m) is anchored to
 % Davidson 2007 Fig 1A, a TGFb+IL-2 iTreg-induction assay run with NO arginase /
 % MDSC present (50/73/83% Foxp3+ at 48/72/96 h). So k_Th_to_Treg already encodes
 % the arginase-free TGFb conversion rate. MDSC arginase (L-arginine depletion) is

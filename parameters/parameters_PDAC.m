@@ -394,6 +394,22 @@ params.k_CD8_exh_death.Units = '1/day';
 params.k_CD8_exh_death.Notes = 'Death rate of exhausted CD8 T cells (estimated ~1.5x functional T cell death rate)';
 params.k_CD8_exh_death.derivedFrom = {'estimated'};
 
+% Anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (mid-tier cA-C4).
+% NOT a free estimate -- DERIVED via the fate-competition identity: at maximal PD-1
+% occupancy the rescuable fraction f = k_reinvig/(k_reinvig + k_CD8_exh_death) equals
+% the progenitor-exhausted (Tpex, TCF1+) fraction of exhausted CD8, so
+% k_reinvig = k_CD8_exh_death * f/(1-f). With k_CD8_exh_death=0.15/day (itself
+% submodel-anchored) and a provisional Tpex fraction f~0.20 (human tumor TIL range
+% ~10-30%; PDAC-specific data exists), k_reinvig ~ 0.0375/day. The Tpex-fraction
+% anchor is QUEUED for maple extraction -> submodel target k_reinvig_PDAC_deriv001
+% (closed-form: f = k_reinvig/(k_reinvig+k_CD8_exh_death)); that posterior will
+% shadow this provisional value. derivedFrom left empty (no direct literature value;
+% constrained via the submodel target once extracted) -- not tagged 'estimated'.
+params.k_reinvig.Value = 0.0375;
+params.k_reinvig.Units = '1/day';
+params.k_reinvig.Notes = 'Max anti-PD-1 reinvigoration rate of exhausted CD8 at full PD-1 occupancy; derived from the Tpex (progenitor-exhausted) fraction via f = k_reinvig/(k_reinvig+k_CD8_exh_death) (provisional f~0.20; submodel target k_reinvig_PDAC_deriv001 queued for extraction).';
+params.k_reinvig.derivedFrom = {};
+
 % Th exhaustion (mirrors CD8 routes; previously Th_exh was a relabeled death pool)
 % Baseline exhaustion from chronic antigen exposure
 params.k_Th_basal_exh.Value = 0.05;
@@ -646,26 +662,50 @@ params.APC0_cDC2_LN.Value = 9.6e5;  % = 0.8 * 1.2e6
 params.APC0_cDC2_LN.Units = 'cell/milliliter';
 params.APC0_cDC2_LN.Notes = 'cDC2 homeostatic density in LN (Catron 2004 PMID: 15357945)';
 params.APC0_cDC2_LN.derivedFrom = {'Catron 2004 PMID: 15357945'};
-% Half-maximal tumor death rate for DAMP-mediated APC maturation
-% H_DAMP = R_Tcell/(R_Tcell + DAMP_50); R_Tcell is the realized T-cell killing
-% FLUX (cell/day). The old 1e4 estimate assumed a 1e6-cell tumor * 0.01/day =
-% 1e4 cell/day, but the diagnosis attractor is ~4e7 cancer cells with realized
-% R_Tcell ~ 4.3e6 cell/day (overlay trace 2026-06-03). At DAMP_50=1e4 that pins
-% H_DAMP = 0.9977 across the ENTIRE prior (median 1e4, sigma 1.0 reaches only
-% ~2e5 = +3 sigma -> H_DAMP ~ 0.96; de-saturating to 0.5 needs +6.1 sigma), which
-% makes the IL-12 *amplification* arm of the OR-gate
-% (1-(1-H_DAMP)*(1-H_IL12)) inert and defeats the "DAMP bootstrap, IL-12 amplify"
-% design (APC_module.m:8). Re-centered to 1e6 (H_DAMP ~ 0.8 at the operating
+% Half-maximal tumor death rate for HMGB1 (DAMP)-mediated APC maturation.
+% Renamed DAMP_50 -> HMGB1_50 (mid-tier cA-G1): HMGB1 is the representative
+% maturation DAMP (soluble, TLR4-signaling; calreticulin is "eat-me", ATP is
+% "find-me"), so the parameter is named for the mediator it is anchored to.
+% H_HMGB1 = R_Tcell/(R_Tcell + HMGB1_50); R_Tcell is the realized T-cell killing
+% FLUX (cell/day), used as the HMGB1-release proxy. The old 1e4 estimate assumed a
+% 1e6-cell tumor * 0.01/day = 1e4 cell/day, but the diagnosis attractor is ~4e7
+% cancer cells with realized R_Tcell ~ 4.3e6 cell/day (overlay trace 2026-06-03).
+% At HMGB1_50=1e4 that pins H_HMGB1 = 0.9977 across the ENTIRE prior (median 1e4,
+% sigma 1.0 reaches only ~2e5 = +3 sigma -> H_HMGB1 ~ 0.96; de-saturating to 0.5
+% needs +6.1 sigma), which makes the IL-12 *amplification* arm of the OR-gate
+% (1-(1-H_HMGB1)*(1-H_IL12)) inert and defeats the "DAMP bootstrap, IL-12 amplify"
+% design (APC_module.m:8). Re-centered to 1e6 (H_HMGB1 ~ 0.8 at the operating
 % R_Tcell, restoring dynamic range for IL-12 / therapy modulation) per the
 % parameter's own "half-max ~ operating death flux" definition -- NOT to fit any
 % calibration observable. Downstream effect on cDC1/mcDC1 priming is validated by
 % SBI re-fit. See mechanism_audit_reconciliation.md (V4).
-params.DAMP_50.Value = 1e6;
-params.DAMP_50.Units = 'cell/day';
-params.DAMP_50.Notes = 'Half-max T-cell killing FLUX (cell/day) for DAMP-mediated APC maturation; anchored to the realized diagnosis-attractor killing flux (~4e6 cell/day, overlay trace) so H_DAMP sits mid-range (~0.8) instead of pinned at 1.';
-params.DAMP_50.derivedFrom = {};
+%
+% LITERATURE-ANCHOR ROUTE (deferred to calibration): at QSS (HMGB1 t1/2 ~min-h <<
+% day-scale model) the flux half-max derives from concentration-frame quantities,
+% HMGB1_50 = EC50_HMGB1 * k_deg_HMGB1 * V_T / q_release, with grounded inputs
+% q_release ~0.04-0.1 pg/cell (10^6 molecules/cell; Messmer 2004) and t1/2 ~17 min
+% (serum) - 3 h (culture; PMID 23447529, disulfide form). The DC-maturation EC50 is
+% the open factor (no published titration; working dose ~1 ug/mL ~40 nM) -> a single
+% future submodel-extraction target. The mechanistic estimate suggests tumor HMGB1
+% (~tens of ng/mL) sits below that EC50 -> weaker baseline licensing than the
+% hand-set 0.8; resolving that magnitude is a calibration question, not done here.
+params.HMGB1_50.Value = 1e6;
+params.HMGB1_50.Units = 'cell/day';
+params.HMGB1_50.Notes = 'Half-max T-cell killing FLUX (cell/day) for HMGB1 (DAMP)-mediated APC maturation; anchored to the realized diagnosis-attractor killing flux (~4e6 cell/day, overlay trace) so H_HMGB1 sits mid-range (~0.8) instead of pinned at 1. Literature-anchor route deferred: HMGB1_50 = EC50*k_deg*V_T/q_release (EC50 the open factor).';
+params.HMGB1_50.derivedFrom = {};
+% Half-max death FLUX (cell/day) for HMGB1 (DAMP)-mediated maturation at the GVAX
+% injection depot. H_HMGB1_ID = (k_GVAX_clearance*V_ID.GVAX_cells)/(... + HMGB1_50_ID).
+% Depot operating death flux ~ k_GVAX_clearance(0.1/day) * GVAX_dose(5e8 cell) = 5e7
+% cell/day at peak; anchored to 1e7 so the gate sits responsive (~0.83 at peak,
+% declining as the depot clears) -- same "half-max ~ operating death flux" idiom as
+% HMGB1_50, NOT a fit. Same deferred literature-anchor route (differs from the tumor
+% value only through the depot volume V_ID in the QSS derivation).
+params.HMGB1_50_ID.Value = 1e7;
+params.HMGB1_50_ID.Units = 'cell/day';
+params.HMGB1_50_ID.Notes = 'Half-max death FLUX (cell/day) for HMGB1 (DAMP)-mediated APC maturation at the GVAX injection depot; anchored to the depot operating death flux (~5e7 cell/day peak) so H_HMGB1_ID sits responsive. Literature-anchor route deferred (HMGB1_50_ID = EC50*k_deg*V_ID/q_release).';
+params.HMGB1_50_ID.derivedFrom = {};
 % Half-maximal TGFb for inhibition of APC maturation
-% Same sensitivity as macrophage polarization (TGFb_50 = 0.07 nM)
+% Same sensitivity as macrophage polarization (TGFb_50_M2pol = 0.07 nM)
 params.TGFb_50_APC.Value = 0.07;
 params.TGFb_50_APC.Units = 'nanomolarity';
 params.TGFb_50_APC.Notes = 'Estimated; DCs sensitive to TGFb-mediated suppression (Batlle & Massague 2019, PMID: 30580966)';
@@ -776,6 +816,32 @@ params.p_50.Notes = ['calculated based on the number of molecules for half-maxim
                          params.N_p_50.Notes ' and synapse surface area'];
 params.p_50.Factors = ["N_p_50","A_syn"];
 params.p_50.Equation = 'p(1)/p(2)';
+
+% Half-maximal endosomal tumor-antigen concentration for MHC-II presentation
+% (mid-tier mechanism #3, cA-H4). Gates conventional Th priming via
+% H_P1_II = V_e.P1/(V_e.P1 + p1_II_50) (rule in Th_module.m). This is the MHC-II
+% analog of the MHC-I p1_50 KPR threshold: Th help against the tumor antigen used
+% to borrow H_P1 (the MHC-I cross-presentation pMHC pool that licenses CD8), which
+% conflated the two antigen-processing pathways. The MHC-II axis shares the same
+% internalized endosomal antigen (V_e.P1, what cDC2 endocytoses) but is decoupled
+% from the cDC1 cross-presentation surface-complex/KPR cascade. The MHC-II surface
+% loading/display chain is collapsed to QSS (a single saturation on the internalized
+% pool), mirroring the no-new-species parsimony of mechanisms #1/#2.
+% PROVENANCE = algebraic-derived, not estimated: the literature anchor is the
+% ~50-200 surface pMHC-II complexes/APC that trigger CD4 activation (Demotz 1990 /
+% Harding 1990; reviewed Frontiers Immunol 2013, 10.3389/fimmu.2013.00340). Mapping
+% that surface-count threshold to an internalized-antigen molarity requires the
+% MHC-II loading/display geometry we deliberately collapse, so the realized EC50 is
+% the OPEN FACTOR (same situation as #1's HMGB1 EC50). SCALE IS UNANCHORED here: the
+% V_e.P1 operating range has not been traced this (structural-only) pass, so the
+% value below is a placeholder and the prior is wide; a future calibration pass must
+% center it on the simulated V_e.P1 band (cf. the Th_50_help re-centering) or it
+% risks pinning H_P1_II at 0/1 and rendering the MHC-II axis inert. Submodel target
+% p1_II_50_PDAC_deriv queued in notes/reconciliation_targets.csv.
+params.p1_II_50.Value = 1e-9;  % molarity; PLACEHOLDER, scale not yet trace-centered
+params.p1_II_50.Units = 'molarity';
+params.p1_II_50.Notes = 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating conventional Th priming (mechanism #3). Algebraic-derived from the ~50-200 pMHC-II/APC CD4-activation threshold; realized molarity is the open factor (loading-geometry mapping collapsed to QSS). Placeholder value, scale not yet trace-centered; submodel target p1_II_50_PDAC_deriv queued.';
+params.p1_II_50.derivedFrom = {};
 
 % TCR signal - kinetic proofreading with limited signaling
 % Number of TCR molecules on naive T cells
@@ -1272,7 +1338,7 @@ params.ArgI_50_Treg.Value = 0.36;
 params.ArgI_50_Treg.Units = 'nanomolarity';
 params.ArgI_50_Treg.Notes = '(estimated based on Juan J. Miret 2019, PMID: 30728077)';
 % Max fractional arginase amplification of TGFb-driven Th->Treg conversion.
-% Additive-amplifier coefficient: rate = k_Th_to_Treg*Th*H_TGFb*(1+Emax_ArgI_Treg*H_ArgI_Treg).
+% Additive-amplifier coefficient: rate = k_Th_to_Treg*Th*H_TGFb_Th2Treg*(1+Emax_ArgI_Treg*H_ArgI_Treg).
 % The TGFb floor (Emax=0) is anchored to Davidson 2007 (arginase-free iTreg
 % induction); arginase amplifies above it. No quantitative anchor yet for the
 % magnitude -> wide weakly-informative prior, SBI-varied. Submodel target pending.
@@ -1294,11 +1360,25 @@ params.k_TGFb_Tsec.Notes = '(Liyanage 2002, PMID: 12193750)';
 params.k_TGFb_deg.Value = 14.3;
 params.k_TGFb_deg.Units = '1/day';
 params.k_TGFb_deg.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
-% Half-Maximal TGFb level for differentiation of Th to Treg /
-% chemoresistance development / M1-to-M2 polarization / fibroblast activation
-params.TGFb_50.Value = 0.07;
-params.TGFb_50.Units = 'nanomolarity';
-params.TGFb_50.Notes = '(Robertson-Tessi 2012, PMID: 22051568)';
+% Context-specific TGFb EC50s (mid-tier #13). The generic TGFb_50 (Robertson-
+% Tessi 2012) was shared across three distinct TGFb programs — Th->Treg
+% differentiation, M1->M2 polarization, chemoresistance — while the rest of the
+% TGFb-50 family is already per-context (TGFb_50_Teff/APC/NK/CAF_act/col_sec/
+% IL1R1/Th_exh). Split into three independently-calibratable EC50s, each
+% defaulting to the Robertson-Tessi 0.07 nM value (zero behaviour change at
+% default).
+params.TGFb_50_Th2Treg.Value = 0.07;
+params.TGFb_50_Th2Treg.Units = 'nanomolarity';
+params.TGFb_50_Th2Treg.Notes = 'TGFb EC50 for Th->Treg differentiation (Robertson-Tessi 2012, PMID: 22051568)';
+params.TGFb_50_Th2Treg.derivedFrom = {};
+params.TGFb_50_M2pol.Value = 0.07;
+params.TGFb_50_M2pol.Units = 'nanomolarity';
+params.TGFb_50_M2pol.Notes = 'TGFb EC50 for M1->M2 macrophage polarization (initially set equal to TGFb_50, Robertson-Tessi 2012, PMID: 22051568; should be independently calibrated)';
+params.TGFb_50_M2pol.derivedFrom = {};
+params.TGFb_50_chemores.Value = 0.07;
+params.TGFb_50_chemores.Units = 'nanomolarity';
+params.TGFb_50_chemores.Notes = 'TGFb EC50 for chemoresistance development (initially set equal to TGFb_50, Robertson-Tessi 2012, PMID: 22051568). FIXED CONSTANT, not SBI-varied: the nab-paclitaxel module (its only consumer, via H_TGFb_chemores in the V_T.C1->V_T.C2 reaction) is currently disabled in immune_oncology_model_PDAC.m, so this would be an inert varied param. Add to pdac_priors.csv and queue a submodel target when nab-paclitaxel is re-enabled.';
+params.TGFb_50_chemores.derivedFrom = {};
 % Half-Maximal TGFb level for CD8+ T cell inhibition
 params.TGFb_50_Teff.Value = 0.14;
 params.TGFb_50_Teff.Units = 'nanomolarity';
@@ -1467,6 +1547,22 @@ params.k_vas_growth.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC h
 params.k_vas_decay.Value =  0.004;
 params.k_vas_decay.Units = '1/day';
 params.k_vas_decay.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
+% Per-cell tumor-volume scaling for the Hahnfeldt 1999 endogenous-inhibition
+% surface term in the vascular-decay reaction: k_vas_decay*V_T.K*(C_total/cell *
+% vas_inhib_vol_scale)^(2/3) (cancer_module.m). C_total/cell * vas_inhib_vol_scale
+% is the tumor VOLUME (the count of cancer cells x the per-cell volume), and the
+% ^(2/3) gives the surface-area scaling of inhibitor production (Hahnfeldt, Panigrahy,
+% Folkman & Hlatky 1999, Cancer Res 59:4770, PMID 10519381). Value = a single cancer
+% cell's volume in mm^3 = 4/3*pi*(D_cell/2)^3 * 1e-9 ~ 2.57e-6 for D_cell=17 um
+% (Abramczyk 2015). Mid-tier #20: replaces the bare hardcoded 2.57e-6 literal with a
+% named constant. Treated as dimensionless here (the mm^3 unit is conceptual and
+% absorbed into k_vas_decay's calibration), so kept as a fixed dimensionless constant
+% rather than a D_cell-derived dimensional param. KEEP CONSISTENT WITH D_cell: if the
+% cancer-cell diameter changes, update this to 4/3*pi*(D_cell/2)^3 * 1e-9.
+params.vas_inhib_vol_scale.Value = 2.57e-6;
+params.vas_inhib_vol_scale.Units = 'dimensionless';
+params.vas_inhib_vol_scale.Notes = 'Per-cell tumor-volume scaling (cancer cell volume in mm^3 ~ 4/3*pi*(D_cell/2)^3*1e-9) for the Hahnfeldt 1999 V^(2/3) endogenous vascular-inhibition surface term (PMID 10519381).';
+params.vas_inhib_vol_scale.derivedFrom = {};
 % Secretion rate of angiogenic factors induced by nab-paclitaxel
 params.k_vas_nabp.Value = 2.8e-4;
 params.k_vas_nabp.Units = 'picogram/cell/day';
@@ -1563,8 +1659,8 @@ params.k_IL10_sec.Notes = '(Autenshlyus 2021, PMID: 34059727)';
 % and downstream M2 polarization observables.
 params.k_IL10_sec_Treg.Value = 1.5e-12;
 params.k_IL10_sec_Treg.Units = 'nanomole/cell/day';
-params.k_IL10_sec_Treg.Notes = 'IL-10 secretion by Tregs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
-params.k_IL10_sec_Treg.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
+params.k_IL10_sec_Treg.Notes = 'IL-10 secretion rate by Tregs. Value is an initial estimate (SBI-calibrated), NOT a literature-derived rate. Pan 2025 (DOI:10.3389/fimmu.2025.1582305, Front Immunol review) supports the qualitative mechanism (Tregs secrete IL-10 in the PDAC TME) only -- a review carries no per-cell secretion rate. Audit m2-A-MAC-02.';
+params.k_IL10_sec_Treg.derivedFrom = {};
 % IL-10 secretion by MDSCs. Pan 2025: "MDSCs secrete IL-10 and TGF-β to drive
 % Treg differentiation." Co-secreted with TGFβ as part of the MDSC suppression
 % program. Seeded at ~one-third M2 rate; SBI-calibrated.
@@ -2162,7 +2258,7 @@ params.k_col_myCAF_sec.derivedFrom = {};
 % Basal fraction of collagen secretion (TGFb-independent)
 params.f_col_basal.Value = 0.15;  % submodel-anchored (k_col_myCAF_sec_illsley2000 + f_col_basal_tgfb_fold) posterior ~0.25; CSV/.m default is shadowed by the submodel composite, so left at the original value (audit V10 is a shadowed/data-anchored no-op).
 params.f_col_basal.Units = 'dimensionless';
-params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Range 0.4-0.65.";
+params.f_col_basal.Notes = "Fraction of myCAF collagen secretion that is TGFb-independent. Submodel-anchored (f_col_basal_tgfb_fold_illsley2000: Illsley 2000 TGFb1 fold-change 1.31-1.91 => f_col_basal=1/fold ~0.52-0.76; Shek 2002 complementary ~0.44). Realized value is the submodel posterior (~0.25, jointly fit with k_col_myCAF_sec); the .m/CSV default 0.15 is shadowed by that composite. The lit fold-change range (~0.44-0.76) is an upper bound (single near-saturating TGFb dose), so the lower joint posterior is expected. Do not read the bare default as the operative value.";
 params.f_col_basal.derivedFrom = {};
 % TGFb EC50 for CAF activation and iCAF/myCAF interconversion (SMAD-driven lineage)
 params.TGFb_50_CAF_act.Value = 0.07;
@@ -2279,7 +2375,7 @@ params.phi_col_50_Kmax.Notes = 'phi_collagen for 50% carrying capacity reduction
 % enter the V_T volume rule.
 params.C_cap0.Value = 1.7e9;
 params.C_cap0.Units = 'cell';
-params.C_cap0.Notes = 'Baseline C-independent carrying-capacity floor (parenchymal volume occupied pre-desmoplasia). Default 0 = prior behavior.';
+params.C_cap0.Notes = 'Baseline C-independent carrying-capacity floor (cells): parenchymal volume the lesion occupies pre-desmoplasia. UN-ANCHORED fitted structural handle (derivedFrom={}); value 1.7e9 is calibrated as the tumor_fold handle coupled with k_C1_growth~0.008, NOT a literature value. Candidate future submodel anchor: accessible parenchymal/lobular volume / vol_cell (queued in reconciliation_targets.csv) -- but GitHub #229 (V_T<->C_max unification) would DERIVE and dissolve it. Default 0 recovers prior stroma+vascular-only C_max exactly.';
 params.C_cap0.derivedFrom = {};
 
 % Stromal support of carrying capacity
@@ -2573,7 +2669,7 @@ params.k_IL6_deg.Notes = 'IL-6 degradation/clearance rate. Half-life ~100 minute
 % receptor clustering. MDSCs most sensitive (high gp130 expression).
 params.IL6_50_MDSC.Value = 0.015;
 params.IL6_50_MDSC.Units = 'nanomolarity';
-params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment. MDSCs are most IL-6-sensitive. Raised from 0.02 to 0.06 to avoid permanent saturation at baseline IL-6 ~0.09 nM.';
+params.IL6_50_MDSC.Notes = 'IL-6R/gp130 signaling EC50 for MDSC recruitment (MDSCs are among the most IL-6-sensitive myeloid cells). Value 0.015 nM is a PLACEHOLDER, shadowed at inference time by the IL6_50_MDSC submodel target (calibration_targets/submodel_targets/IL6_50_MDSC_PDAC_deriv001.yaml) -- the realized EC50 comes from that posterior, not this default. Stale prior narrative ("raised from 0.02 to 0.06 to avoid saturation") removed: it never matched the 0.015 placeholder and is superseded by the submodel anchor. Audit x2-A-IL6NOTE-01 / x1-OBS-02.';
 params.IL6_50_MDSC.derivedFrom = {};
 % EC50 for IL-6 promotion of M2 macrophage polarization
 params.IL6_50_M2.Value = 0.015;
@@ -2683,20 +2779,14 @@ params.k_APC_mig_ID_LN.Value = 0.7;
 params.k_APC_mig_ID_LN.Units = '1/day';
 params.k_APC_mig_ID_LN.Notes = 'APC migration rate from injection site to lymph nodes';
 
-% Fraction of migrating V_ID.mAPC that adopt cross-priming (mcDC1) fate
-% rather than MHC-II priming (mcDC2) fate. Represents the cross-priming
-% monocyte-derived DC subset (Zbtb46+/IRF4+) generated under GM-CSF, which
-% migrates to LN and primes CD8 (parallel pathway to the existing
-% mcDC2-mediated antigen-handoff route encoded by k_cDC1_Ag_transfer).
-% Total V_ID.mAPC migration flux is conserved across the split.
-% PLACEHOLDER value 0.3 - not anchored to a specific quantification;
-% chosen to enable a non-zero CD8 priming contribution from the V_ID
-% migration arm. Candidate for submodel-target extraction (in vitro
-% cross-presentation-competent moDC fraction under GM-CSF).
-params.f_mAPC_mcDC1_fate.Value = 0.3;
-params.f_mAPC_mcDC1_fate.Units = 'dimensionless';
-params.f_mAPC_mcDC1_fate.Notes = 'PLACEHOLDER: fraction of migrating V_ID.mAPC adopting cross-priming mcDC1 fate; not yet literature-anchored. Replace with submodel target.';
-params.f_mAPC_mcDC1_fate.derivedFrom = {};
+% f_mAPC_mcDC1_fate removed (mid-tier #15): the direct depot-moDC->mcDC1
+% cross-priming route it scaled was retired. moDCs can cross-prime in principle
+% (Briseno 2016, PMC4941620) but require GM-CSF + IL-4 (the depot supplies only
+% GM-CSF), and GVAX CD8 priming is host-cDC1-dependent (collapses in Batf3-/-,
+% Ferris 2022 PMID 35648641) -- so cross-priming flows through the mcDC2->cDC1
+% antigen-handoff route (k_cDC1_Ag_transfer), not a direct moDC path. The old
+% value 0.3 was an unanchored placeholder. Re-add with an IL-4 gate + submodel
+% anchor if a motivating context arises.
 
 % APC death at injection site
 params.k_APC_death_ID.Value = 0.1;

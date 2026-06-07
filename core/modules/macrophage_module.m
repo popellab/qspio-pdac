@@ -40,7 +40,7 @@ k_TGFb_Msec.UserData.Source = params.k_TGFb_Msec.Notes;
 k_vas_Msec = addparameter(model,'k_vas_Msec',params.k_vas_Msec.Value,'ValueUnits',params.k_vas_Msec.Units, 'Notes', 'Secretion rate of angiogenic factor by macrophage in tumor compartment ');
 k_vas_Msec.UserData.Source = params.k_vas_Msec.Notes;
     k_vas_Msec.UserData.derivedFrom = params.k_vas_Msec.derivedFrom;
-k_IL12_sec = addparameter(model,'k_IL12_sec',params.k_IL12_sec.Value,'ValueUnits',params.k_IL12_sec.Units, 'Notes', 'Secretion rate of IL-12 by mAPC in tumor compartment ');
+k_IL12_sec = addparameter(model,'k_IL12_sec',params.k_IL12_sec.Value,'ValueUnits',params.k_IL12_sec.Units, 'Notes', 'Secretion rate of IL-12 by mature cDC1 in tumor compartment (cDC1 is the IL-12p70-producing DC subtype; cDC2 do not make IL-12. M1-macrophage IL-12 is a separate source via k_IL12_Msec). Audit m2-A-MAC-01.');
 k_IL12_sec.UserData.Source = params.k_IL12_sec.Notes;
     k_IL12_sec.UserData.derivedFrom = params.k_IL12_sec.derivedFrom;
 k_IL12_Msec = addparameter(model,'k_IL12_Msec',params.k_IL12_Msec.Value,'ValueUnits',params.k_IL12_Msec.Units, 'Notes', 'Secretion rate of IL-12 by macrophage in tumor compartment ');
@@ -192,6 +192,21 @@ reaction = addreaction(model,'null -> V_T.IL10');
     set(reaction,'ReactionRate','k_IL10_sec*V_T.Mac_M2');
     set(reaction,'Notes','Secretion of IL-10 by macrophage in tumor');
 
+% Arginase-I secretion by M2 TAMs (mechanism #7, cA-M3): the DIRECT M2->CD8
+% suppression edge. M2/alternatively-activated TAMs are Arg1-high (the defining
+% M2 metabolic program), so they feed the SAME V_T.ArgI pool created in
+% MDSC_module (which runs before this module). The existing arginase chain then
+% carries the M2 contribution to the killing rate with no new gate or EC50:
+% H_ArgI_Teff = V_T.ArgI/(ArgI_50_Teff+V_T.ArgI) -> H_MDSC = 1-(1-H_NO)*(1-H_ArgI_Teff)
+% -> (1-H_MDSC) on k_C_Tcell_eff (and NK killing). Before this, M2 suppressed CD8
+% only INDIRECTLY via TGFb (line 187) and IL-10 (line 192). Per-cell arginase rate
+% reused from MDSCs (k_ArgI_sec, Rodriguez PMID 19201693) -- both are Arg1-high
+% myeloid cells and the aggregate V_T.ArgI is unidentifiable by source. NO is NOT
+% added here: iNOS/NO is the M1 (classically-activated) product, not M2.
+reaction = addreaction(model,'null -> V_T.ArgI');
+    set(reaction,'ReactionRate','k_ArgI_sec*V_T.Mac_M2');
+    set(reaction,'Notes','Arginase-I secretion by M2 TAMs (direct CD8 suppression via the shared V_T.ArgI pool; mechanism #7 cA-M3). Per-cell rate reused from MDSC k_ArgI_sec.');
+
 % Secretion of IL-10 by Tregs (Pan 2025 Front Immunol DOI:10.3389/fimmu.2025.1582305
 % identifies Tregs as IL-10 producers in PDAC TME; canonical Treg immunosuppression
 % mechanism). Distributing IL-10 across multiple producers decouples [IL-10] from
@@ -214,7 +229,7 @@ reaction = addreaction(model,'V_T.IL10 -> null');
 
 % M1 to M2 polarization (driven by TGF-β, IL-10, and IL-6 via phi_M2_skew)
 % phi_M2_skew is the averaged M2-skewing milieu drive
-%   (H_TGFb + H_IL10_M2 + H_IL6_M2)/3
+%   (H_TGFb_M2pol + H_IL10_M2 + H_IL6_M2)/3   [TGFb Hill inlined via TGFb_50_M2pol]
 % (declared with the Hill rules below). Averaged Hill logic replaces the earlier
 % OR-gate 1 - (1-H_TGFb)(1-H_IL10)(1-H_IL6_M2), which numerically saturates to 1.0
 % as soon as any two of the three Hills sit near their EC50 plateau — producing a
@@ -276,7 +291,7 @@ addrule(model,'H_IL10_APC = V_T.IL10/(IL10_50_APC+V_T.IL10)','repeatedAssignment
 addrule(model,'H_IL10_Treg = V_T.IL10/(IL10_50_Treg+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL10_phago = V_T.IL10/(IL10_50_phago+V_T.IL10)','repeatedAssignment');
 addrule(model,'H_IL12 = V_T.IL12/(IL12_50+V_T.IL12)','repeatedAssignment');
-addrule(model,'phi_M2_skew = (V_T.TGFb/(V_T.TGFb+TGFb_50) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3','repeatedAssignment');
+addrule(model,'phi_M2_skew = (V_T.TGFb/(V_T.TGFb+TGFb_50_M2pol) + V_T.IL10/(V_T.IL10+IL10_50_M2) + H_IL6_M2)/3','repeatedAssignment');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');

@@ -33,7 +33,7 @@ end
 %       AFTER antigen_module, so an assembly-time scan here could NEVER have seen
 %       them regardless of the search string (the "assembly order" bug). A by-name
 %       reference resolves against the fully-appended rule at simulation time.
-%   (2) CONSISTENT with H_DAMP (APC_module), which already keys DC maturation off
+%   (2) CONSISTENT with H_HMGB1 (APC_module), which already keys DC maturation off
 %       this same R_Tcell -- so the antigen-release and DAMP arms of immunogenic
 %       killing can no longer disagree (mac/NK-killed cells released DAMPs but,
 %       inconsistently, no antigen).

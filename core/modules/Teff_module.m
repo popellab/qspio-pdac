@@ -126,6 +126,10 @@ p.UserData.Source = params.K_C_exh.Notes;
 p = addparameter(model,'k_CD8_exh_death',params.k_CD8_exh_death.Value,'ValueUnits',params.k_CD8_exh_death.Units, 'Notes', 'Death rate of exhausted CD8 T cells');
 p.UserData.Source = params.k_CD8_exh_death.Notes;
     p.UserData.derivedFrom = params.k_CD8_exh_death.derivedFrom;
+% Anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (mid-tier cA-C4)
+p = addparameter(model,'k_reinvig',params.k_reinvig.Value,'ValueUnits',params.k_reinvig.Units, 'Notes', 'Max anti-PD-1 reinvigoration rate of exhausted CD8 (at full PD-1 occupancy)');
+p.UserData.Source = params.k_reinvig.Notes;
+    p.UserData.derivedFrom = params.k_reinvig.derivedFrom;
 % H_pore_T and H_stiff_Texh are defined in fibroblast_module_enhanced.m
 % (forward references resolved by SimBiology at simulation time)
 
@@ -273,6 +277,15 @@ reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
 reaction = addreaction(model,'V_T.CD8_exh -> null');
     set(reaction,'ReactionRate','k_CD8_exh_death*V_T.CD8_exh');
     set(reaction,'Notes','Death of exhausted CD8 T cells');
+% Anti-PD-1 reinvigoration: exhausted CD8 rescued back to the live pool, gated by
+% anti-PD-1 occupancy (phi_aPD1_C1, =0 without nivo). The rescuable fraction emerges
+% from competition with k_CD8_exh_death: rescued/(rescued+died) =
+% k_reinvig*phi/(k_reinvig*phi + k_CD8_exh_death), capped at the Tpex (progenitor-
+% exhausted) fraction at therapeutic occupancy -- no terminal cells are rescued
+% because the death exit runs in parallel. (mid-tier cA-C4)
+reaction = addreaction(model,'V_T.CD8_exh -> V_T.CD8');
+    set(reaction,'ReactionRate','k_reinvig*V_T.CD8_exh*phi_aPD1_C1');
+    set(reaction,'Notes','Anti-PD-1 reinvigoration of progenitor-exhausted CD8 (rescuable fraction emerges from competition with k_CD8_exh_death; cA-C4)');
 
 % T cell transport
 % Central & Peripheral

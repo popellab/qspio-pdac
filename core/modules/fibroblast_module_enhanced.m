@@ -2,8 +2,8 @@
 %
 % Models pancreatic stellate cell (PSC) biology in PDAC tumor microenvironment
 % with three functionally distinct CAF subtypes:
-%   - iCAF: inflammatory CAFs (IL-6, CCL5 secretion -> immunosuppression)
-%   - myCAF: myofibroblastic CAFs (ECM, CXCL12, TGFb, VEGF -> desmoplasia)
+%   - iCAF: inflammatory CAFs (IL-6, CCL5, CXCL12 secretion -> immunosuppression / T-cell exclusion)
+%   - myCAF: myofibroblastic CAFs (ECM, TGFb, VEGF -> desmoplasia)
 %   - apCAF: antigen-presenting CAFs (tolerogenic antigen presentation -> Treg induction)
 %
 % Based on: Elyada 2019 (PMID: 31197017), Biffi 2019 (PMID: 30366930)
@@ -31,13 +31,14 @@ qPSC = addspecies(model.Compartment(3),'qPSC',0,'InitialAmountUnits','cell');
 
 iCAF = addspecies(model.Compartment(3),'iCAF',0,'InitialAmountUnits','cell');
     set(iCAF,'Notes',['Inflammatory cancer-associated fibroblasts. ' ...
-        'Secrete IL-6 and CCL5, driving MDSC recruitment and M2 polarization. ' ...
+        'Secrete IL-6, CCL5 and CXCL12, driving MDSC recruitment, M2 polarization, ' ...
+        'and CXCR4-mediated T-cell exclusion (Elyada 2019, Ogawa 2021). ' ...
         'Driven by tumor-derived IL-1alpha; TGFb antagonizes via IL-1R1 repression.']);
 
 myCAF = addspecies(model.Compartment(3),'myCAF',0,'InitialAmountUnits','cell');
     set(myCAF,'Notes',['Myofibroblastic cancer-associated fibroblasts. ' ...
-        'Secrete ECM, CXCL12, TGFb, VEGF. Build desmoplastic barrier. ' ...
-        'Favored by TGFb signaling (Biffi 2019).']);
+        'Secrete ECM (collagen), TGFb, VEGF. Build desmoplastic barrier. ' ...
+        'Favored by TGFb signaling (Biffi 2019). (CXCL12 is iCAF-derived, not myCAF -- audit m2-A-ECM-01.)']);
 
 apCAF = addspecies(model.Compartment(3),'apCAF',0,'InitialAmountUnits','cell');
     set(apCAF,'Notes',['Antigen-presenting cancer-associated fibroblasts. ' ...
@@ -800,22 +801,28 @@ end
 % aPSC_total backward compatibility (sum of all CAF subtypes)
 addrule(model,'aPSC_total = V_T.iCAF + V_T.myCAF + V_T.apCAF','repeatedAssignment');
 
-% --- Option A: packing-saturation on cell volume contributions to V_T ---
-% Without saturation, cells and collagen accumulated independently in V_T:
-% V_T = V_Tmin + cell_volumes/Ve_T + V_T.collagen/rho_collagen.
-% That additive structure produced nonphysical states where the model fit
-% observed collagen mass but mismatched stromal_fraction (pp_median 0.94
-% vs obs 0.67) — see notes/calibration/untreated_tension_analysis_2026-04-28.md.
-% The (1 - phi_collagen) factor on cell terms models cells being squeezed
-% by collagen as it fills the tumor volume. phi_collagen is now defined
-% against bare component volumes (see redefinition above), so V_T's
-% repeatedAssignment rule has no circular dependency, and the bare-volume
-% phi_collagen also stays stable when V_T shrinks — keeping all downstream
-% Hill functions (H_pore_*, H_stiff_*, C_max suppression) at their
-% calibration domain.
+% --- V_T volume rule: bare-additive (NO (1 - phi_collagen) packing factor) ---
+% V_T = V_Tmin + cell_volumes/Ve_T + V_T.collagen/rho_collagen. Cells and
+% collagen accumulate independently; collagen never squeezes the cell terms.
 %
-% Replaces (rather than appends to) the assembled V_T rule from earlier
-% modules so the saturation factor applies to all cell types uniformly.
+% This deliberately does NOT apply the (1 - phi_collagen) packing-saturation
+% factor on the cell contributions (audit finding V9 / GitHub #229). An earlier
+% attempt to install that factor WHILE normalizing phi_collagen against V_T
+% created a circular dependency (V_T -> phi_collagen -> V_T) and a runaway
+% (phi_collagen amplified as V_T shrank, pushing H_pore_*, H_stiff_*, and the
+% C_max collagen barrier past their calibration domains) — see the phi_collagen
+% redefinition comment above (~L177) and notes/calibration/
+% untreated_tension_analysis_2026-04-28.md. The historical stromal_fraction
+% mismatch (pp_median 0.94 vs obs 0.67) that motivated a packing factor was
+% instead resolved by (a) the bare-volume phi_collagen normalization and (b) the
+% logistic collagen-secretion damper (1 - phi/phi_col_max). stromal_fraction is
+% now non-binding (reach_rate ~0.78 in figures/sbi_multi), so V9 is low-priority:
+% re-introducing a V_T packing factor is the first step of the V_T<->C_max
+% volume-budget unification (#229) and must respect the bare-normalization lesson
+% — do not add it in isolation.
+%
+% Replaces (rather than appends to) the assembled V_T rule from earlier modules
+% so the rule is authoritative for all cell types.
 model_rules = get(model,'Rules');
 volume_rule = model_rules(1);
 set(volume_rule, 'Rule', ...

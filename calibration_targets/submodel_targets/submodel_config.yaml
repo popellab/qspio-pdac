@@ -75,10 +75,10 @@ groups:
       sigma: 0.7  # loosened from 0.4 — different cell types with different TGFbRII expression
 
     members:
-      - name: TGFb_50
-        units: nanomolarity
-        # Generic TGFb EC50 for Th->Treg and M1->M2 polarization
-
+      # Generic TGFb_50 removed 2026-06-06: split into context-specific EC50s
+      # (mid-tier #13, cytokine_tcell_module.m:103); no longer in the model or
+      # priors CSV. Its orphaned target moved to excluded/. Group is now the two
+      # remaining immune TGFb EC50s.
       - name: TGFb_50_APC
         units: nanomolarity
 

@@ -349,10 +349,10 @@ nexttile; hold on; box on;
 plot_observable_comparison(simBaseline, simScenario, time, 'H_pore_APC', ...
     colors, '5. Pore \rightarrow APC Migration Block', 'H_{pore,APC} (0-1)', time_label);
 
-% Panel 6: DAMP -> APC Maturation
+% Panel 6: HMGB1 (DAMP) -> APC Maturation
 nexttile; hold on; box on;
-plot_observable_comparison(simBaseline, simScenario, time, 'H_DAMP', ...
-    colors, '6. DAMP \rightarrow APC Maturation', 'H_{DAMP} (0-1)', time_label);
+plot_observable_comparison(simBaseline, simScenario, time, 'H_HMGB1', ...
+    colors, '6. HMGB1 (DAMP) \rightarrow APC Maturation', 'H_{HMGB1} (0-1)', time_label);
 
 % Title omitted - provided by presentation slide
 

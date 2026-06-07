@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 134
+  n_parameters: 133
   n_samples: 8000
   freshness:
     comp_04a9871cb394a15c:
@@ -164,6 +164,18 @@ metadata:
           k_CD8_basal_exh: 5e0199639a776793319f71f61a847daf40d5ff504fd41dc930447b0fad1e05af
           k_CD8_death: e6ad1717fbb10e98bdf5102d7851637b7024ae6a55ce0f0cab52ac16891a467f
         submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_1a583fd9c50e479f:
+      content_hash: e428d24f8f8007da5ebfad3e4f1b347878cbf475bfae8f3ffbc378aadb866ced
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          TGFb_50_APC_PDAC_deriv001.yaml: 72ebce7a120d94e0c9a4c4d1405cc1d023248006e1c51adcf60c783695999590
+          TGFb_50_Teff_PDAC_deriv001.yaml: 091216e220fdf7b50d5975a1ef17adf9ba6fa722ef6c0c8c334a3be398ffb905
+        prior_rows:
+          TGFb_50_APC: 02b50d0ec1d5c649b81702374a2748733731739ee2f335c76ab420e7e2eae1a5
+          TGFb_50_Teff: f1d820a7a4d5f13286109f1300246d645577222023a567700bdb3b805a9d50bf
+        submodel_config_slice: 02aaeece5d7551a93eab7f37092f06605b951fc2a7c454e0272ad92b3dd0c248
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1b4658211ba343f7:
       content_hash: a7956e977ecc3bc30bea0e74e1f4766dd52677b74352ebf8a26bb231f88fd313
@@ -461,20 +473,6 @@ metadata:
         prior_rows:
           k_apCAF_prolif: 2cae4fc4b6cc735a963dd10a2b36cae720b519f99146df637c34646f44284656
         submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_7e5357a777c5d5b0:
-      content_hash: 6cf0cddc3c00626df173352aee43e0406e1236c7a237a1373f8ab445ad5ccf06
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          TGFb_50_APC_PDAC_deriv001.yaml: 62b31a904780a405c9528edf4ee8c378bed0ee701112a4a7bcff8d09db1ad24d
-          TGFb_50_PDAC_deriv001.yaml: 0c990591819eccef7a3593be2fbd43edd1ef3d8d6e185b96bf53b796a1b005db
-          TGFb_50_Teff_PDAC_deriv001.yaml: 091216e220fdf7b50d5975a1ef17adf9ba6fa722ef6c0c8c334a3be398ffb905
-        prior_rows:
-          TGFb_50: 915d7eb6692b0e0e15de1ca80d55416f60c9721ca96ab48f7334f94c6f4b9f50
-          TGFb_50_APC: 02b50d0ec1d5c649b81702374a2748733731739ee2f335c76ab420e7e2eae1a5
-          TGFb_50_Teff: f1d820a7a4d5f13286109f1300246d645577222023a567700bdb3b805a9d50bf
-        submodel_config_slice: be9774862cf6d5976eb5a622abfffa49db2c7620223442b0e7bddef08a53517a
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_7e6e340609988a0d:
       content_hash: e7c7920b07e552ce78a57ca8cc6f5affb729396827fc47b82c7775856ae2b608
@@ -1349,23 +1347,13 @@ parameters:
     cv: 1.023977
   source_targets:
   - PD1_50_takehara2021
-- name: TGFb_50
-  marginal:
-    distribution: lognormal
-    mu: -3.086317
-    sigma: 1.087829
-    median: 0.04567
-    cv: 1.505114
-  source_targets:
-  - TGFb_50
-  group: TGFb_EC50_immune
 - name: TGFb_50_APC
   marginal:
-    distribution: gamma
-    shape: 1.57081
-    scale: 0.020345
-    median: 0.025491
-    cv: 0.797881
+    distribution: lognormal
+    mu: -3.699253
+    sigma: 0.767078
+    median: 0.024742
+    cv: 0.895053
   source_targets:
   - TGFb_50_APC_PDAC_deriv001
   group: TGFb_EC50_immune
@@ -1403,10 +1391,10 @@ parameters:
 - name: TGFb_50_Teff
   marginal:
     distribution: lognormal
-    mu: -2.795849
-    sigma: 0.707572
-    median: 0.061063
-    cv: 0.806106
+    mu: -2.728734
+    sigma: 0.693752
+    median: 0.065302
+    cv: 0.786234
   source_targets:
   - TGFb_50_Teff
   group: TGFb_EC50_immune
@@ -2345,7 +2333,6 @@ copula:
   - IL6_50_MDSC
   - K_M1_phago
   - PD1_50
-  - TGFb_50
   - TGFb_50_APC
   - TGFb_50_IL1R1
   - TGFb_50_Teff
@@ -2382,7 +2369,6 @@ copula:
   - rho_collagen
   correlation:
   - - 1.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2465,14 +2451,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - -0.3208
     - 0.0697
     - 0.0
   - - 0.0
     - 0.0
     - 1.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2523,7 +2507,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 0.0566
     - 0.0
     - 0.0
@@ -2562,7 +2545,6 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2644,7 +2626,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -2688,7 +2669,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -2697,7 +2677,6 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2770,7 +2749,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 0.5024
     - 0.0
     - 0.0
@@ -2787,53 +2765,8 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.2497
     - 0.0
-    - 0.5342
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-  - - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.2497
-    - 1.0
-    - 0.0
-    - 0.376
+    - 0.5397
     - 0.0
     - 0.0
     - 0.0
@@ -2875,7 +2808,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -2918,8 +2850,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.5342
-    - 0.376
+    - 0.5397
     - 0.0
     - 1.0
     - 0.0
@@ -2954,7 +2885,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3010,7 +2940,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3042,7 +2971,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3100,7 +3028,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3130,7 +3057,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3189,7 +3115,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 0.7481
     - 1.0
     - 0.6807
@@ -3218,7 +3143,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3280,7 +3204,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3306,7 +3229,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3350,7 +3272,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3415,7 +3336,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3438,7 +3358,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3482,7 +3401,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3550,7 +3468,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3570,7 +3487,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3639,7 +3555,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 0.2785
     - 1.0
     - 0.0
@@ -3658,7 +3573,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3702,7 +3616,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3775,7 +3688,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - -0.8594
     - 0.8573
@@ -3790,7 +3702,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3863,7 +3774,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 0.8573
     - -0.9943
     - 1.0
@@ -3878,7 +3788,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3922,7 +3831,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4000,7 +3908,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.9199
     - 0.0
@@ -4010,7 +3917,6 @@ copula:
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4062,7 +3968,6 @@ copula:
     - 0.0
     - 0.0
     - 0.5024
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4135,14 +4040,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4199,7 +4102,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - -0.0812
     - 0.0
     - 0.0
@@ -4243,7 +4145,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - -0.2174
     - 0.0
     - 0.0
@@ -4274,7 +4175,6 @@ copula:
     - 1.0
     - -0.2925
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0

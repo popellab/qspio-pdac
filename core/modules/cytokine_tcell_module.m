@@ -30,6 +30,14 @@ IL2 = addspecies(model.Compartment(4), 'IL2', 1.9e-4, 'InitialAmountUnits', 'nan
     set(IL2, 'Notes', 'Concentration of IL2 in the lymph node compartment');
 IFNg = addspecies(model.Compartment(3), 'IFNg', 0, 'InitialAmountUnits', 'nanomolarity');
     set(IFNg, 'Notes', 'IFNg in the tumor compartment');
+% LN-local IFNg milieu (mechanism #9, m1-A23). The tumor-draining LN has its own
+% IFNg, produced by effector T cells priming there -- distinct from tumor IFNg.
+% Used by the APC checkpoint synapse's PD-L1 upregulation (checkpoint_module.m),
+% which previously keyed off V_T.IFNg (a cross-compartment leak: tumor inflammation
+% drove LN-APC PD-L1). Sources/degradation mirror the tumor IFNg block below,
+% reusing the same per-cell rates (k_IFNg_Tsec/k_IFNg_Thsec/k_IFNg_deg).
+IFNg_LN = addspecies(model.Compartment(4), 'IFNg', 0, 'InitialAmountUnits', 'nanomolarity');
+    set(IFNg_LN, 'Notes', 'IFNg in the lymph node compartment (local priming milieu)');
 TGFb = addspecies(model.Compartment(3), 'TGFb', 0, 'InitialAmountUnits', 'nanomolarity');
     set(TGFb, 'Notes', 'TGFb in the tumor compartment');
 
@@ -92,9 +100,20 @@ p.UserData.Source = params.k_TGFb_deg.Notes;
 p = addparameter(model, 'TGFb_baseline', params.TGFb_baseline.Value, 'ValueUnits', params.TGFb_baseline.Units, 'Notes', 'Baseline TGFb level in PDAC tumor ');
 p.UserData.Source = params.TGFb_baseline.Notes;
     p.UserData.derivedFrom = params.TGFb_baseline.derivedFrom;
-p = addparameter(model, 'TGFb_50', params.TGFb_50.Value, 'ValueUnits', params.TGFb_50.Units, 'Notes', 'Half-Maximal TGFb level for Th-to-Treg differentiation / M1-to-M2 polarization ');
-p.UserData.Source = params.TGFb_50.Notes;
-    p.UserData.derivedFrom = params.TGFb_50.derivedFrom;
+% Context-specific TGFb EC50s (mid-tier #13: split the generic TGFb_50 that
+% conflated Th->Treg differentiation, M1->M2 polarization, and chemoresistance,
+% matching the rest of the TGFb-50 family). All default to the Robertson-Tessi
+% 2012 value (0.07 nM) so behaviour is unchanged; each is now independently
+% calibratable. TGFb_50_M2pol is consumed by macrophage_module's phi_M2_skew.
+p = addparameter(model, 'TGFb_50_Th2Treg', params.TGFb_50_Th2Treg.Value, 'ValueUnits', params.TGFb_50_Th2Treg.Units, 'Notes', 'Half-maximal TGFb for Th-to-Treg differentiation');
+p.UserData.Source = params.TGFb_50_Th2Treg.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_Th2Treg.derivedFrom;
+p = addparameter(model, 'TGFb_50_M2pol', params.TGFb_50_M2pol.Value, 'ValueUnits', params.TGFb_50_M2pol.Units, 'Notes', 'Half-maximal TGFb for M1-to-M2 macrophage polarization');
+p.UserData.Source = params.TGFb_50_M2pol.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_M2pol.derivedFrom;
+p = addparameter(model, 'TGFb_50_chemores', params.TGFb_50_chemores.Value, 'ValueUnits', params.TGFb_50_chemores.Units, 'Notes', 'Half-maximal TGFb for chemoresistance development (nab-paclitaxel)');
+p.UserData.Source = params.TGFb_50_chemores.Notes;
+    p.UserData.derivedFrom = params.TGFb_50_chemores.derivedFrom;
 p = addparameter(model, 'TGFb_50_Teff', params.TGFb_50_Teff.Value, 'ValueUnits', params.TGFb_50_Teff.Units, 'Notes', 'Half-Maximal TGFb level for CD8 T cell inhibition ');
 p.UserData.Source = params.TGFb_50_Teff.Notes;
     p.UserData.derivedFrom = params.TGFb_50_Teff.derivedFrom;
@@ -117,8 +136,13 @@ p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValu
 addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
-p = addparameter(model, 'H_TGFb', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Th-to-Treg differentiation / chemoresistance development / M1-to-M2 polarization');
-addrule(model, 'H_TGFb = V_T.TGFb/(V_T.TGFb+TGFb_50)', 'repeatedAssignment');
+% Context-specific TGFb Hills (mid-tier #13). M1->M2 polarization inlines its
+% Hill in macrophage_module's phi_M2_skew (TGFb_50_M2pol), so only the Th->Treg
+% and chemoresistance Hills are named here.
+p = addparameter(model, 'H_TGFb_Th2Treg', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Th-to-Treg differentiation');
+addrule(model, 'H_TGFb_Th2Treg = V_T.TGFb/(V_T.TGFb+TGFb_50_Th2Treg)', 'repeatedAssignment');
+p = addparameter(model, 'H_TGFb_chemores', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for chemoresistance development');
+addrule(model, 'H_TGFb_chemores = V_T.TGFb/(V_T.TGFb+TGFb_50_chemores)', 'repeatedAssignment');
 
 p = addparameter(model, 'H_TGFb_Teff', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of TGFb for Teff inhibition and chemoresistance development');
 addrule(model, 'H_TGFb_Teff = V_T.TGFb/(V_T.TGFb+TGFb_50_Teff)', 'repeatedAssignment');
@@ -150,6 +174,14 @@ reaction = addreaction(model, 'null -> V_T.IFNg');
 reaction = addreaction(model, 'null -> V_T.IFNg');
     set(reaction, 'ReactionRate', 'k_IFNg_Thsec*V_T.Th');
     set(reaction, 'Notes', 'IFNg secretion from Th cells in tumor (clone-specific effectors)');
+% IFNg secretion by effector T cells in the LN (mechanism #9): LN-local milieu for
+% APC PD-L1 upregulation during priming. Mirrors the tumor sources, same per-cell rates.
+reaction = addreaction(model, 'null -> V_LN.IFNg');
+    set(reaction, 'ReactionRate', 'k_IFNg_Tsec*V_LN.CD8');
+    set(reaction, 'Notes', 'IFNg secretion from CD8 effector T cells in the lymph node');
+reaction = addreaction(model, 'null -> V_LN.IFNg');
+    set(reaction, 'ReactionRate', 'k_IFNg_Thsec*V_LN.Th');
+    set(reaction, 'Notes', 'IFNg secretion from Th effector T cells in the lymph node');
 
 %% ========================================================================
 %  SHARED REACTIONS
@@ -179,6 +211,9 @@ reaction = addreaction(model, 'V_LN.IL2 -> null');
 reaction = addreaction(model, 'V_T.IFNg -> null');
     set(reaction, 'ReactionRate', 'k_IFNg_deg*V_T.IFNg');
     set(reaction, 'Notes', 'IFNg degradation in tumor');
+reaction = addreaction(model, 'V_LN.IFNg -> null');
+    set(reaction, 'ReactionRate', 'k_IFNg_deg*V_LN.IFNg');
+    set(reaction, 'Notes', 'IFNg degradation in lymph node (mechanism #9)');
 
 % V_T.TGFb represents the bioactive-equivalent TGFb pool. Every
 % secretion-rate parameter anchored to total-TGFb measurements (Ivanović

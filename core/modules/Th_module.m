@@ -34,6 +34,25 @@ Th_LN = addspecies(model.Compartment(4),'Th',0,'InitialAmountUnits','cell', 'Not
 % removed. Old k_Th_act and H_APC_Th retired from Th priming
 % (Treg priming still uses k_Treg_act + H_APC_Treg by design — natural
 % Treg generation is APC-saturated, not antigen-amplified).
+% Audit m1-A20 (adjudicated 2026-06-05, ACCEPTED as-is): this mass-action effector
+% form is unbounded in mcDC2 (a GVAX trace confirmed V_LN.nCD4 does NOT self-limit),
+% and at the rare-precursor / DC-flush tumor LN the saturating Hill is the more
+% faithful form (Henrickson 2008 PMID 18223650; Moon/Jenkins 2007 PMID 17707129).
+% Kept mass-action because it is immaterial in current scenarios — the GVAX helper
+% burst is antigen-driven (H_P1_II), not cDC2-count-driven. If harmonized, harmonize
+% toward saturation. See notes/model/mechanism_audit_remaining_checklist.md (m1-A20).
+%
+% MHC-II antigen gate (mid-tier mechanism #3, cA-H4): the antigen-presentation
+% Hill on Th priming is H_P1_II (MHC-II), NOT H_P1. H_P1 is the MHC-I
+% cross-presentation pMHC pool (cDC1, surface complex + KPR) that licenses CD8;
+% conventional Th recognize the tumor antigen on MHC-II via cDC2, a separate
+% processing pathway. Th priming used to borrow H_P1, slaving CD4 help to
+% cross-presentation efficiency. H_P1_II = V_e.P1/(V_e.P1 + p1_II_50) saturates on
+% the same internalized endosomal tumor antigen (cDC2 endocytoses the same
+% dying-tumor antigen) but is decoupled from the MHC-I surface-complex/KPR chain;
+% the MHC-II loading/display chain is collapsed to QSS (no new species). See
+% p1_II_50 in parameters_PDAC.m for provenance (algebraic-derived; scale not yet
+% trace-centered, submodel target queued).
 
 % Add Parameters
 p = addparameter(model,'k_Th_to_Treg',params.k_Th_to_Treg.Value,'ValueUnits',params.k_Th_to_Treg.Units, 'Notes', [species_name ' differentiation rate to Treg']);
@@ -69,14 +88,25 @@ p.UserData.Source = params.Th_50_help.Notes;
     p.UserData.derivedFrom = params.Th_50_help.derivedFrom;
 addrule(model,'H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help)','repeatedAssignment');
 
+% MHC-II antigen-presentation gate for conventional Th priming (mechanism #3).
+% H_P1_II saturates on the internalized endosomal tumor antigen (V_e.P1, added by
+% antigen_module('1') which runs before this module), decoupled from the MHC-I
+% surface-complex/KPR Hill H_P1 that licenses CD8. p1_II_50 is the half-max
+% (see header comment + parameters_PDAC.m for provenance).
+p = addparameter(model,'p1_II_50',params.p1_II_50.Value,'ValueUnits',params.p1_II_50.Units, 'Notes', 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating Th priming');
+p.UserData.Source = params.p1_II_50.Notes;
+    p.UserData.derivedFrom = params.p1_II_50.derivedFrom;
+addparameter(model,'H_P1_II',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'MHC-II antigen-presentation Hill gating conventional Th priming (rule below)');
+addrule(model,'H_P1_II = V_e.P1/(V_e.P1 + p1_II_50)','repeatedAssignment');
+
 % Add Reactions
 % Naive CD4 activation by mature cDC2 (mass-action APC kinetics, Miller 2004 / Marzo 2005).
-% Replaces Hill-saturated H_APC_Th formulation — see header comment.
+% Antigen gated by H_P1_II (MHC-II), not H_P1 (MHC-I cross-presentation) — see header comment.
 reaction = addreaction(model,'V_LN.nCD4 -> null');
-    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4');
-    set(reaction,'Notes','Naive CD4 activation by mature cDC2 (MHC-II presentation, mechanistic APC kinetics)');
+    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1_II*V_LN.nCD4');
+    set(reaction,'Notes','Naive CD4 activation by mature cDC2 (MHC-II presentation gate H_P1_II, mechanistic APC kinetics)');
 reaction = addreaction(model,'null -> V_LN.aTh');
-    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1*V_LN.nCD4*n_CD4_clones');
+    set(reaction,'ReactionRate','k_T_activation_per_APC*V_LN.mcDC2*H_P1_II*V_LN.nCD4*n_CD4_clones');
     set(reaction,'Notes','Naive CD4 -> activated Th commitment (x clone diversity). Expansion carried solely by the 2^N_aTh cascade below; the former *n_T_expansion_burst double-counted it (audit V12) and was removed, mirroring CD8.');
 % Activated T cell proliferation
 reaction = addreaction(model,'V_LN.aTh -> null');
@@ -87,7 +117,7 @@ reaction = addreaction(model,'null -> V_LN.Th');
     set(reaction,'Notes',['a' species_name ' cell proliferation']);
 % Differentiation between Treg and Th Cells
 reaction = addreaction(model,'V_T.Th -> V_T.Treg');
-    set(reaction,'ReactionRate','k_Th_to_Treg*V_T.Th*H_TGFb');
+    set(reaction,'ReactionRate','k_Th_to_Treg*V_T.Th*H_TGFb_Th2Treg');
     set(reaction,'Notes','Differentiation between Treg and Th Cells');
 
 % T cell Death
