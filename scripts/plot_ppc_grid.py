@@ -294,6 +294,49 @@ def overlap_coefficient(pred: np.ndarray, obs: np.ndarray, bins) -> float:
     return float(np.minimum(p, o).sum())
 
 
+def yrep_samples(pred: np.ndarray, med, ci, seed: int = 42) -> np.ndarray | None:
+    """Posterior predictive for *replicated data* (y_rep): the raw predictive
+    convolved with the calibration target's observation-noise model — the same
+    model the SBI workflow teaches the NPE via add_observation_noise (lognormal
+    vs Gaussian chosen by CI95 asymmetry). This puts measurement error back into
+    the predictive so it is on the same footing as the observed data.
+
+    The CI95 of these targets already comes from bootstrapping the observed
+    *statistic* (the median), so it is the uncertainty of the quantity we compare
+    against — used as-is, with no extra sqrt(n) SEM rescale. Returns None when
+    median/CI are missing or degenerate (caller falls back to the raw predictive).
+    """
+    if med is None or ci is None:
+        return None
+    try:
+        from qsp_inference.inference.data_processing import add_observation_noise
+    except Exception:
+        return None
+    lo, hi = ci
+    if not (np.isfinite(lo) and np.isfinite(hi) and hi > lo and lo > 0 and med > 0):
+        return None
+    x = np.asarray(pred, dtype=float).reshape(-1, 1)
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()):
+        xn = add_observation_noise(
+            x, np.array([lo]), np.array([hi]), np.array([med]), seed=seed)
+    out = xn[:, 0]
+    return out[np.isfinite(out)]
+
+
+def pp_pvalue_two_sided(rep: np.ndarray, obs_point: float) -> float:
+    """Two-sided posterior-predictive p-value: where the observed statistic falls
+    in the y_rep CDF. p = 2·min(F(obs), 1−F(obs)). Small p ⇒ obs is in a tail of
+    the predictive (inconsistent); p near 1 ⇒ obs is central (consistent).
+    """
+    rep = np.asarray(rep, dtype=float)
+    rep = rep[np.isfinite(rep)]
+    if rep.size == 0:
+        return float("nan")
+    f = float(np.mean(rep <= obs_point))
+    return 2.0 * min(f, 1.0 - f)
+
+
 def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
                   seed: int = 0) -> tuple[float, float]:
     """Null OVL band for a target whose observation is genuinely a draw from its
@@ -318,7 +361,8 @@ def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
 
 
 def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
-              ovl_threshold: float = 0.5, null_calibrated: bool = False) -> None:
+              ovl_threshold: float = 0.5, null_calibrated: bool = False,
+              noise_convolved: bool = False, pp_alpha: float = 0.05) -> None:
     n = len(rows)
     ncols = 8
     nrows = (n + ncols - 1) // ncols
@@ -344,45 +388,64 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
             if obs_samples.size < 2:
                 obs_samples = None
 
-        # Bins span the union of predictive + observed so neither is clipped.
-        allv = vals if obs_samples is None else np.concatenate([vals, obs_samples])
+        # The displayed predictive. In noise-convolved mode this is y_rep — the
+        # raw predictive convolved with the target's observation-noise model — so
+        # it carries measurement error and sits on the same footing as the data
+        # (a proper posterior predictive). Otherwise it is the raw predictive.
+        yrep = yrep_samples(vals, r["obs_med"], r["ci95"]) if noise_convolved else None
+        plot_vals = yrep if yrep is not None else vals
+
+        # Bins span the union of displayed predictive + observed so neither clips.
+        allv = plot_vals if obs_samples is None else np.concatenate([plot_vals, obs_samples])
         use_log = (allv > 0).all() and (allv.max() / max(allv.min(), 1e-30)) > 100
         bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
                 else np.linspace(allv.min(), allv.max(), 40))
 
-        # Color by distributional overlap (OVL) between the observed bootstrap
-        # and the PPC predictive. In null-calibrated mode the bar is each
-        # target's own null OVL p5 (overlap expected if obs were a true draw from
-        # the predictive); otherwise a fixed threshold. Falls back to point-in-CI
-        # only when the target has no bootstrap (closed-form analytic code).
         ovl = None
         fallback = False
         null_p5 = None
-        if obs_samples is not None:
-            ovl = overlap_coefficient(vals, obs_samples, bins)
-            if null_calibrated and ovl is not None and np.isfinite(ovl):
-                null_p5, _ = null_ovl_band(vals, obs_samples.size, bins)
-        if ovl is not None and np.isfinite(ovl):
-            bar = null_p5 if (null_calibrated and null_p5 is not None) else ovl_threshold
-            if ovl >= bar:
-                color = "tab:green"; n_green += 1
+        pp = None
+        if noise_convolved:
+            # Posterior predictive check: is the observed statistic a plausible
+            # draw from y_rep? Color by the two-sided PP p-value (green = obs is
+            # not in a tail of the predictive, i.e. consistent).
+            if r["obs_med"] is not None:
+                pp = pp_pvalue_two_sided(plot_vals, r["obs_med"])
+                if np.isfinite(pp) and pp >= pp_alpha:
+                    color = "tab:green"; n_green += 1
+                else:
+                    color = "tab:red"; n_red += 1
             else:
-                color = "tab:red"; n_red += 1
-        elif r["obs_med"] is not None:
-            fallback = True
-            ppc_q05, ppc_q95 = np.percentile(vals, [5, 95])
-            if ppc_q05 <= r["obs_med"] <= ppc_q95:
-                color = "tab:green"; n_green += 1
-            else:
-                color = "tab:red"; n_red += 1
+                color = "tab:gray"; n_gray += 1
         else:
-            color = "tab:gray"; n_gray += 1
+            # Color by distributional overlap (OVL) between obs bootstrap and the
+            # raw predictive; null-calibrated uses each target's own null OVL p5.
+            # Falls back to point-in-CI when there is no bootstrap (analytic code).
+            if obs_samples is not None:
+                ovl = overlap_coefficient(vals, obs_samples, bins)
+                if null_calibrated and ovl is not None and np.isfinite(ovl):
+                    null_p5, _ = null_ovl_band(vals, obs_samples.size, bins)
+            if ovl is not None and np.isfinite(ovl):
+                bar = null_p5 if (null_calibrated and null_p5 is not None) else ovl_threshold
+                if ovl >= bar:
+                    color = "tab:green"; n_green += 1
+                else:
+                    color = "tab:red"; n_red += 1
+            elif r["obs_med"] is not None:
+                fallback = True
+                ppc_q05, ppc_q95 = np.percentile(vals, [5, 95])
+                if ppc_q05 <= r["obs_med"] <= ppc_q95:
+                    color = "tab:green"; n_green += 1
+                else:
+                    color = "tab:red"; n_red += 1
+            else:
+                color = "tab:gray"; n_gray += 1
 
         # Predictive (filled) and observed (outline), each PEAK-normalized so both
         # stay visible even when one is far narrower than the other (a tight spike
         # next to a wide predictive would otherwise flatten under shared-area
-        # density). Overlap quality is read from OVL/color, not relative heights.
-        ph, _ = np.histogram(vals, bins=bins)
+        # density). Fit quality is read from color, not relative heights.
+        ph, _ = np.histogram(plot_vals, bins=bins)
         if ph.max() > 0:
             ax.stairs(ph / ph.max(), bins, fill=True, color=color,
                       alpha=0.5, edgecolor="none")
@@ -397,6 +460,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
             ax.axvline(r["obs_med"], color="black", lw=1.0)
         r["_ovl"] = ovl
         r["_null_p5"] = null_p5
+        r["_pp"] = pp
 
         scen_short = {"baseline_no_treatment": "BASE",
                       "gvax_neoadjuvant_zheng2022": "GVAX",
@@ -404,36 +468,50 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                       "gvax_neoadjuvant_longterm": "GVAX-LT",
                       "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
                       "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
-        if ovl is not None and np.isfinite(ovl):
-            ovl_tag = (f"  OVL={ovl:.2f}/n{null_p5:.2f}"
-                       if (null_calibrated and null_p5 is not None)
-                       else f"  OVL={ovl:.2f}")
+        if noise_convolved:
+            tag = (f"  p={pp:.2f}" if (pp is not None and np.isfinite(pp)) else "  (no obs)")
+        elif ovl is not None and np.isfinite(ovl):
+            tag = (f"  OVL={ovl:.2f}/n{null_p5:.2f}"
+                   if (null_calibrated and null_p5 is not None)
+                   else f"  OVL={ovl:.2f}")
         else:
-            ovl_tag = "  (CI)" if fallback else ""
-        ax.set_title(f"[{scen_short}] {r['target'][:24]}{ovl_tag}", fontsize=6.5)
+            tag = "  (CI)" if fallback else ""
+        ax.set_title(f"[{scen_short}] {r['target'][:24]}{tag}", fontsize=6.5)
         ax.tick_params(labelsize=5)
         ax.set_yticks([])
 
     for i in range(n, len(axes)):
         axes[i].set_visible(False)
 
-    if null_calibrated:
+    if noise_convolved:
+        green_lab = f"PP p ≥ {pp_alpha:g} — obs consistent ({n_green})"
+        red_lab = f"PP p < {pp_alpha:g} — obs in tail ({n_red})"
+        fill_lab = "y_rep = predictive ⊛ obs-noise model"
+    elif null_calibrated:
         green_lab = f"OVL ≥ null p5 — consistent ({n_green})"
         red_lab = f"OVL < null p5 — mismatch ({n_red})"
+        fill_lab = "raw posterior predictive"
     else:
         green_lab = f"OVL ≥ {ovl_threshold:g} ({n_green})"
         red_lab = f"OVL < {ovl_threshold:g} ({n_red})"
+        fill_lab = "raw posterior predictive"
     legend_elements = [
         plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=green_lab),
         plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=red_lab),
-        plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no obs distribution ({n_gray})"),
-        plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed distribution (maple distribution_code bootstrap)"),
+        plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no obs ({n_gray})"),
+        plt.Line2D([0], [0], color="tab:green", lw=6, alpha=0.5, label=fill_lab),
+        plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed distribution (maple bootstrap)"),
         plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
     ]
-    fig.legend(handles=legend_elements, loc="lower center", ncol=5,
-               bbox_to_anchor=(0.5, -0.01), fontsize=9)
-    title = (f"PPC densities (filled, colored by overlap OVL) vs observed bootstrap (orange) — "
-             f"N={len(rows[0]['values'])} posterior draws × {len(rows)} targets")
+    fig.legend(handles=legend_elements, loc="lower center", ncol=6,
+               bbox_to_anchor=(0.5, -0.01), fontsize=8)
+    if noise_convolved:
+        title = (f"Posterior predictive check — y_rep (filled, predictive ⊛ obs-noise) vs "
+                 f"observed (orange); color = two-sided PP p-value — "
+                 f"N={len(rows[0]['values'])} draws × {len(rows)} targets")
+    else:
+        title = (f"PPC densities (filled, colored by overlap OVL) vs observed bootstrap (orange) — "
+                 f"N={len(rows[0]['values'])} posterior draws × {len(rows)} targets")
     if title_suffix:
         title += f"  ({title_suffix})"
     fig.suptitle(title, fontsize=12, y=1.0)
@@ -466,6 +544,13 @@ def main():
                     help="Color by each target's own null OVL band (overlap expected if obs were a "
                          "true draw from the predictive) instead of a fixed threshold. Green = OVL "
                          "clears the null p5; red = below it. Strict consistency verdict.")
+    ap.add_argument("--noise-convolved", action="store_true",
+                    help="Proper posterior predictive check: fill with y_rep (raw predictive ⊛ the "
+                         "target's observation-noise model, matching the SBI workflow's "
+                         "add_observation_noise) and color by the two-sided PP p-value of the "
+                         "observed median. The theoretically-grounded mode (compares like with like).")
+    ap.add_argument("--pp-alpha", type=float, default=0.05,
+                    help="PP p-value cutoff for green/red in --noise-convolved mode (default 0.05).")
     args = ap.parse_args()
 
     if args.run_dir is None:
@@ -522,14 +607,29 @@ def main():
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     pg_kw = dict(title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold,
-                 null_calibrated=args.null_calibrated)
+                 null_calibrated=args.null_calibrated,
+                 noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha)
     plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
     plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
     if args.png:
         out_png = Path(f"{args.output}.png")
         plot_grid(rows, out_png, **pg_kw)
 
-    # OVL summary (rows carry _ovl after plot_grid)
+    # Summary (rows carry _ovl / _pp after plot_grid)
+    if args.noise_convolved:
+        pp_scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_pp"))
+                     for r in rows if r.get("_pp") is not None and np.isfinite(r.get("_pp"))]
+        pp_scored.sort(key=lambda t: t[1])
+        if pp_scored:
+            n_fail = sum(1 for _, p in pp_scored if p < args.pp_alpha)
+            print(f"\n  PP-check summary ({len(pp_scored)} targets, noise-convolved y_rep): "
+                  f"median p={np.median([p for _, p in pp_scored]):.2f}, "
+                  f"{n_fail} below alpha={args.pp_alpha:g} (obs in tail)")
+            print("  worst (lowest PP p-value):")
+            for name, p in pp_scored[:18]:
+                print(f"    p={p:.3f}  {name}")
+        return 0
+
     scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_ovl"))
               for r in rows if r.get("_ovl") is not None and np.isfinite(r.get("_ovl"))]
     scored.sort(key=lambda t: t[1])
