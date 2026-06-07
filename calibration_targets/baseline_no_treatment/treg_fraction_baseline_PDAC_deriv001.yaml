@@ -157,29 +157,30 @@ empirical_data:
       The study reports only median cell densities without any dispersion measure. Published immune cell fractions in solid tumors commonly show coefficients of variation on the order of 50-200%. We assume CV=1.0 (100%) as a conservative estimate. The true CV of the ratio may be lower than for individual densities since both are measured on the same tissue sections (positive covariance reduces ratio variance).
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import math
+        import numpy as np
 
         foxp3 = inputs['foxp3_density_median']
         cd3 = inputs['cd3_density_median']
         cv = inputs['assumed_cv_fraction']
 
-        # Derive the Foxp3+/CD3+ fraction as point estimate
+        # Derive the Foxp3+/CD3+ fraction as the lognormal median (point estimate)
         ratio = (foxp3 / cd3).to('dimensionless')
         m = ratio.magnitude
 
-        # Lognormal parameters from median and CV
+        # Lognormal with median m and dispersion from the assumed CV
         # CV^2 = exp(sigma^2) - 1  =>  sigma = sqrt(log(1 + CV^2))
-        sigma = math.sqrt(math.log(1.0 + cv.magnitude**2))
+        sigma = np.sqrt(np.log(1.0 + cv.magnitude**2))
 
-        # 95% CI for lognormal with given median and sigma
-        z = 1.96
-        lower = m * math.exp(-z * sigma)
-        upper = m * math.exp(z * sigma)
+        # Monte Carlo draw of the fraction (no per-patient data is reported, so
+        # this is parametric sampling of the lognormal, not a data bootstrap).
+        # median/CI are reduced from the sample.
+        rng = np.random.default_rng(42)
+        samples = rng.lognormal(mean=np.log(m), sigma=sigma, size=100000)
 
         return {
-            'median_obs': ratio,
-            'ci95_lower': lower * ureg.dimensionless,
-            'ci95_upper': upper * ureg.dimensionless,
+            'median_obs': np.median(samples) * ureg.dimensionless,
+            'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
+            'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
         }
 primary_data_source:
   source_tag: Kiryu2021_Foxp3_Treg_PDAC
