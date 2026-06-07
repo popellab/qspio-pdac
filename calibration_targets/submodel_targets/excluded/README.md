@@ -17,6 +17,17 @@ Scanned and skipped by:
 Current contents — module not active (moved 2026-04-21):
 - `VEGF_norm_50_PDAC_deriv001.yaml` — hypoxia/VEGF module
 
+Removed param — generic `TGFb_50` split (moved 2026-06-06):
+- `TGFb_50_PDAC_deriv001.yaml` — `target_id: TGFb_50` (Chen2003 TGFb dose-response
+  on Th->Treg / M1->M2). The generic `TGFb_50` was split into context-specific
+  EC50s (mid-tier #13, `cytokine_tcell_module.m:103`) and no longer exists in the
+  model or `pdac_priors.csv`. The orphaned target was still in the active dir,
+  failing validation (`Foxp3_TGFb0p2` error model: zero bootstrap spread) and
+  breaking the `TGFb_EC50_immune` group's `base_prior` derivation (member
+  `TGFb_50` not in priors CSV). Also removed `TGFb_50` from that group in
+  `submodel_config.yaml`. If the Chen2003 dose-response is still wanted, re-extract
+  it against a surviving EC50 (e.g. `TGFb_50_APC` for the Th->Treg Hill).
+
 Reactivated 2026-05-17 (chemotaxis module wired back in):
 - `CXCL9_50_Trec_PDAC_deriv001.yaml` → moved back to `../`
 - `IFNg_50_CXCL9_PDAC_deriv001.yaml` → moved back to `../`
