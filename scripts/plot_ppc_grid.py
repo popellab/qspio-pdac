@@ -294,8 +294,31 @@ def overlap_coefficient(pred: np.ndarray, obs: np.ndarray, bins) -> float:
     return float(np.minimum(p, o).sum())
 
 
+def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
+                  seed: int = 0) -> tuple[float, float]:
+    """Null OVL band for a target whose observation is genuinely a draw from its
+    own predictive. Each rep draws a surrogate 'observation' of size n_obs and a
+    fresh comparison set of size n_pred, both resampled from the predictive (so
+    both carry sampling noise symmetrically), and computes their OVL on the same
+    bins. Returns (p5, p50) of the null OVL distribution — the bar a consistent
+    target should clear, calibrated to this target's sample sizes and shape.
+    """
+    rng = np.random.default_rng(seed)
+    pred = np.asarray(pred)
+    n_pred = pred.size
+    # n_obs >> a few thousand barely moves the band (n_pred dominates the noise);
+    # cap for speed.
+    n_obs = int(min(n_obs, 20000))
+    vals = np.empty(n_rep)
+    for i in range(n_rep):
+        surro = rng.choice(pred, size=n_obs, replace=True)
+        ref = rng.choice(pred, size=n_pred, replace=True)
+        vals[i] = overlap_coefficient(ref, surro, bins)
+    return float(np.percentile(vals, 5)), float(np.percentile(vals, 50))
+
+
 def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
-              ovl_threshold: float = 0.5) -> None:
+              ovl_threshold: float = 0.5, null_calibrated: bool = False) -> None:
     n = len(rows)
     ncols = 8
     nrows = (n + ncols - 1) // ncols
@@ -328,14 +351,20 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                 else np.linspace(allv.min(), allv.max(), 40))
 
         # Color by distributional overlap (OVL) between the observed bootstrap
-        # and the PPC predictive. Falls back to point-in-CI only when the target
-        # has no bootstrap samples (closed-form analytic distribution_code).
+        # and the PPC predictive. In null-calibrated mode the bar is each
+        # target's own null OVL p5 (overlap expected if obs were a true draw from
+        # the predictive); otherwise a fixed threshold. Falls back to point-in-CI
+        # only when the target has no bootstrap (closed-form analytic code).
         ovl = None
         fallback = False
+        null_p5 = None
         if obs_samples is not None:
             ovl = overlap_coefficient(vals, obs_samples, bins)
+            if null_calibrated and ovl is not None and np.isfinite(ovl):
+                null_p5, _ = null_ovl_band(vals, obs_samples.size, bins)
         if ovl is not None and np.isfinite(ovl):
-            if ovl >= ovl_threshold:
+            bar = null_p5 if (null_calibrated and null_p5 is not None) else ovl_threshold
+            if ovl >= bar:
                 color = "tab:green"; n_green += 1
             else:
                 color = "tab:red"; n_red += 1
@@ -367,6 +396,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         if r["obs_med"] is not None:
             ax.axvline(r["obs_med"], color="black", lw=1.0)
         r["_ovl"] = ovl
+        r["_null_p5"] = null_p5
 
         scen_short = {"baseline_no_treatment": "BASE",
                       "gvax_neoadjuvant_zheng2022": "GVAX",
@@ -374,18 +404,28 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                       "gvax_neoadjuvant_longterm": "GVAX-LT",
                       "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
                       "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
-        ovl_tag = (f"  OVL={ovl:.2f}" if (ovl is not None and np.isfinite(ovl))
-                   else ("  (CI)" if fallback else ""))
-        ax.set_title(f"[{scen_short}] {r['target'][:26]}{ovl_tag}", fontsize=6.5)
+        if ovl is not None and np.isfinite(ovl):
+            ovl_tag = (f"  OVL={ovl:.2f}/n{null_p5:.2f}"
+                       if (null_calibrated and null_p5 is not None)
+                       else f"  OVL={ovl:.2f}")
+        else:
+            ovl_tag = "  (CI)" if fallback else ""
+        ax.set_title(f"[{scen_short}] {r['target'][:24]}{ovl_tag}", fontsize=6.5)
         ax.tick_params(labelsize=5)
         ax.set_yticks([])
 
     for i in range(n, len(axes)):
         axes[i].set_visible(False)
 
+    if null_calibrated:
+        green_lab = f"OVL ≥ null p5 — consistent ({n_green})"
+        red_lab = f"OVL < null p5 — mismatch ({n_red})"
+    else:
+        green_lab = f"OVL ≥ {ovl_threshold:g} ({n_green})"
+        red_lab = f"OVL < {ovl_threshold:g} ({n_red})"
     legend_elements = [
-        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=f"OVL ≥ {ovl_threshold:g} ({n_green})"),
-        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=f"OVL < {ovl_threshold:g} ({n_red})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=green_lab),
+        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=red_lab),
         plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no obs distribution ({n_gray})"),
         plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed distribution (maple distribution_code bootstrap)"),
         plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
@@ -420,7 +460,12 @@ def main():
     ap.add_argument("--title-suffix", default="",
                     help="Optional suffix appended to the figure title.")
     ap.add_argument("--ovl-threshold", type=float, default=0.5,
-                    help="Overlap-coefficient threshold for green/red panel color (default 0.5).")
+                    help="Overlap-coefficient threshold for green/red panel color (default 0.5). "
+                         "Ignored when --null-calibrated is set.")
+    ap.add_argument("--null-calibrated", action="store_true",
+                    help="Color by each target's own null OVL band (overlap expected if obs were a "
+                         "true draw from the predictive) instead of a fixed threshold. Green = OVL "
+                         "clears the null p5; red = below it. Strict consistency verdict.")
     args = ap.parse_args()
 
     if args.run_dir is None:
@@ -476,24 +521,39 @@ def main():
         print(f"  orphans (no YAML found): {orphans}")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    plot_grid(rows, Path(f"{args.output}.pdf"), title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold)
-    plot_grid(rows, Path(f"{args.output}.svg"), title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold)
+    pg_kw = dict(title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold,
+                 null_calibrated=args.null_calibrated)
+    plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
+    plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
     if args.png:
         out_png = Path(f"{args.output}.png")
-        plot_grid(rows, out_png, title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold)
+        plot_grid(rows, out_png, **pg_kw)
 
     # OVL summary (rows carry _ovl after plot_grid)
     scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_ovl"))
               for r in rows if r.get("_ovl") is not None and np.isfinite(r.get("_ovl"))]
     scored.sort(key=lambda t: t[1])
     if scored:
-        below = [s for s in scored if s[1] < args.ovl_threshold]
-        print(f"\n  OVL summary ({len(scored)} targets w/ bootstrap obs): "
-              f"median={np.median([s[1] for s in scored]):.2f}, "
-              f"{len(below)} below threshold {args.ovl_threshold:g}")
-        print("  worst-overlap targets:")
-        for name, ovl in scored[:18]:
-            print(f"    {ovl:.2f}  {name}")
+        if args.null_calibrated:
+            by_name = {f"[{r['scenario'][:5]}] {r['target']}": r.get("_null_p5") for r in rows}
+            n_fail = sum(1 for name, o in scored
+                         if by_name.get(name) is not None and o < by_name[name])
+            print(f"\n  OVL summary ({len(scored)} targets w/ bootstrap obs, null-calibrated): "
+                  f"median OVL={np.median([s[1] for s in scored]):.2f}, "
+                  f"{n_fail} below their null p5 (mismatch)")
+            print("  worst (OVL vs null p5):")
+            for name, ovl in scored[:18]:
+                np5 = by_name.get(name)
+                print(f"    OVL={ovl:.2f}  null_p5={np5:.2f}  {name}" if np5 is not None
+                      else f"    OVL={ovl:.2f}  {name}")
+        else:
+            below = [s for s in scored if s[1] < args.ovl_threshold]
+            print(f"\n  OVL summary ({len(scored)} targets w/ bootstrap obs): "
+                  f"median={np.median([s[1] for s in scored]):.2f}, "
+                  f"{len(below)} below threshold {args.ovl_threshold:g}")
+            print("  worst-overlap targets:")
+            for name, ovl in scored[:18]:
+                print(f"    {ovl:.2f}  {name}")
 
     return 0
 
