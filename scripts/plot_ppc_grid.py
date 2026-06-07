@@ -311,32 +311,34 @@ def overlap_coefficient(pred: np.ndarray, obs: np.ndarray, bins) -> float:
 
 
 def yrep_samples(pred: np.ndarray, med, ci, seed: int = 42) -> np.ndarray | None:
-    """Posterior predictive for *replicated data* (y_rep): the raw predictive
-    convolved with the calibration target's observation-noise model — the same
-    model the SBI workflow teaches the NPE via add_observation_noise (lognormal
-    vs Gaussian chosen by CI95 asymmetry). This puts measurement error back into
-    the predictive so it is on the same footing as the observed data.
+    """Parametric y_rep: convolve the predictive with a lognormal/Gaussian noise
+    refit of the CI95 endpoints (family chosen by which space the CI is more
+    symmetric in) — the legacy add_observation_noise model. Used only on the
+    --parametric-noise path; the empirical path (yrep_empirical) is the default.
 
-    The CI95 of these targets already comes from bootstrapping the observed
-    *statistic* (the median), so it is the uncertainty of the quantity we compare
-    against — used as-is, with no extra sqrt(n) SEM rescale. Returns None when
-    median/CI are missing or degenerate (caller falls back to the raw predictive).
+    Implemented locally so the diagnostic tool does not depend on the exact
+    add_observation_noise signature. The CI95 already reflects the observed
+    *statistic's* uncertainty, so no sqrt(n) SEM rescale is applied (matches how
+    these calibration targets bootstrap the median). Returns None when median/CI
+    are missing or degenerate (caller falls back to the raw predictive).
     """
     if med is None or ci is None:
-        return None
-    try:
-        from qsp_inference.inference.data_processing import add_observation_noise
-    except Exception:
         return None
     lo, hi = ci
     if not (np.isfinite(lo) and np.isfinite(hi) and hi > lo and lo > 0 and med > 0):
         return None
-    x = np.asarray(pred, dtype=float).reshape(-1, 1)
-    import contextlib, io
-    with contextlib.redirect_stdout(io.StringIO()):
-        xn = add_observation_noise(
-            x, np.array([lo]), np.array([hi]), np.array([med]), seed=seed)
-    out = xn[:, 0]
+    x = np.asarray(pred, dtype=float)
+    rng = np.random.default_rng(seed)
+    log_upper, log_lower = np.log(hi / med), np.log(med / lo)
+    add_upper, add_lower = hi - med, med - lo
+    log_asym = abs(log_upper - log_lower) / max(log_upper + log_lower, 1e-10)
+    add_asym = abs(add_upper - add_lower) / max(add_upper + add_lower, 1e-10)
+    if log_asym <= add_asym:
+        sigma = (np.log(hi) - np.log(lo)) / (2 * 1.96)
+        out = x * np.exp(rng.normal(0, sigma, size=x.shape[0]))
+    else:
+        sigma = (hi - lo) / (2 * 1.96)
+        out = x + rng.normal(0, sigma, size=x.shape[0])
     return out[np.isfinite(out)]
 
 
