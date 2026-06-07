@@ -222,6 +222,12 @@ Recommendation: SBI for modular blocks (Phase 4), then SBI or BSL for joint refi
 4. **Cross-scenario validation** — calibrate on baseline + GVAX, predict clinical progression or vice versa.
 5. **Negative control validation** — verify model predicts anti-PD-1 monotherapy failure in PDAC (0% ORR).
 
+For how to read the posterior predictive checks correctly — what the noise-convolved
+predictive (y_rep) does and does not represent, why it is not a virtual-patient
+cohort, the SD vs SEM vs discrepancy-floor choice for observation noise, the
+within-study independence problem, and where hierarchical inference fits in — see
+`notes/calibration/observation_noise_and_virtual_patients.md`.
+
 ---
 
 ## What Different Target Types Constrain
