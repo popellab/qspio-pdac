@@ -340,6 +340,36 @@ def yrep_samples(pred: np.ndarray, med, ci, seed: int = 42) -> np.ndarray | None
     return out[np.isfinite(out)]
 
 
+def make_bins(plot_arrays: list, obs: np.ndarray | None, clip_pct: float,
+              nbins: int = 40):
+    """Build histogram bins over a robust range. The predictive/prior arrays are
+    clipped to [clip_pct, 100-clip_pct] percentiles so a few extreme-tail draws
+    don't stretch the axis and collapse the bulk into one bin; the observed
+    distribution is never clipped (it is the reference). Returns (bins, use_log,
+    lo, hi). use_log is decided on full positivity and a >100x clipped span.
+    """
+    arrs = [np.asarray(a, float)[np.isfinite(np.asarray(a, float))]
+            for a in plot_arrays if a is not None and len(a)]
+    arrs = [a for a in arrs if a.size]
+    cat = np.concatenate(arrs) if arrs else np.array([0.0, 1.0])
+    if clip_pct and clip_pct > 0:
+        lo = float(np.percentile(cat, clip_pct)); hi = float(np.percentile(cat, 100 - clip_pct))
+    else:
+        lo, hi = float(cat.min()), float(cat.max())
+    if obs is not None:
+        o = np.asarray(obs, float); o = o[np.isfinite(o)]
+        if o.size:
+            lo = min(lo, float(o.min())); hi = max(hi, float(o.max()))
+    if not (hi > lo):
+        lo, hi = float(cat.min()), float(cat.max())
+        if not (hi > lo):
+            hi = lo + 1.0
+    use_log = bool((cat > 0).all() and lo > 0 and (hi / max(lo, 1e-30)) > 100)
+    bins = (np.geomspace(max(lo, 1e-30), hi, nbins) if use_log
+            else np.linspace(lo, hi, nbins))
+    return bins, use_log, lo, hi
+
+
 def yrep_empirical(pred: np.ndarray, obs_samples: np.ndarray | None,
                    seed: int = 42) -> np.ndarray | None:
     """y_rep using the *empirical* measurement noise: convolve the predictive with
@@ -450,7 +480,8 @@ def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
 def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
               ovl_threshold: float = 0.5, null_calibrated: bool = False,
               noise_convolved: bool = False, pp_alpha: float = 0.05,
-              compare_prior: bool = False, empirical_noise: bool = False) -> None:
+              compare_prior: bool = False, empirical_noise: bool = False,
+              clip_pct: float = 1.0) -> None:
     n = len(rows)
     ncols = 8
     nrows = (n + ncols - 1) // ncols
@@ -506,11 +537,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                     prior_y = _yrep(prior_raw)
                     if prior_y is None:
                         prior_y = prior_raw
-            layers = [a for a in (prior_y, post_y, obs_samples) if a is not None and len(a)]
-            allv = np.concatenate(layers)
-            use_log = (allv > 0).all() and (allv.max() / max(allv.min(), 1e-30)) > 100
-            bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
-                    else np.linspace(allv.min(), allv.max(), 40))
+            bins, use_log, _xlo, _xhi = make_bins([prior_y, post_y], obs_samples, clip_pct)
 
             # Δlogscore (prior→posterior improvement) kept for annotation.
             gain = None
@@ -543,6 +570,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                 ax.stairs(_pn(obs_samples), bins, color="darkorange", lw=1.3, alpha=0.95)
             if use_log:
                 ax.set_xscale("log")
+            ax.set_xlim(_xlo, _xhi)
             if r["obs_med"] is not None:
                 ax.axvline(r["obs_med"], color="black", lw=1.0)
             r["_gain"] = gain
@@ -560,11 +588,9 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         yrep = _yrep(vals) if noise_convolved else None
         plot_vals = yrep if yrep is not None else vals
 
-        # Bins span the union of displayed predictive + observed so neither clips.
-        allv = plot_vals if obs_samples is None else np.concatenate([plot_vals, obs_samples])
-        use_log = (allv > 0).all() and (allv.max() / max(allv.min(), 1e-30)) > 100
-        bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
-                else np.linspace(allv.min(), allv.max(), 40))
+        # Bins over a robust range: clip predictive tails to keep the bulk visible
+        # (obs is never clipped).
+        bins, use_log, _xlo, _xhi = make_bins([plot_vals], obs_samples, clip_pct)
 
         ovl = None
         fallback = False
@@ -621,6 +647,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                           lw=1.3, alpha=0.95)
         if use_log:
             ax.set_xscale("log")
+        ax.set_xlim(_xlo, _xhi)
         if r["obs_med"] is not None:
             ax.axvline(r["obs_med"], color="black", lw=1.0)
         r["_ovl"] = ovl
@@ -739,6 +766,10 @@ def main():
                          "OVL(posterior y_rep, obs); Δlogscore (prior→posterior gain) shown in the "
                          "title. The view that shows whether calibration helped AND whether the "
                          "posterior actually overlaps the data.")
+    ap.add_argument("--clip-percentile", type=float, default=1.0,
+                    help="Clip predictive/prior tails to [P, 100-P] percentiles when setting the "
+                         "x-axis/bins, so heavy tails don't squash the bulk into one bin (default 1.0 "
+                         "= [1,99]). The observed distribution is never clipped. Set 0 to disable.")
     ap.add_argument("--empirical-noise", action="store_true",
                     help="Build y_rep by convolving the predictive with the observed bootstrap's "
                          "OWN residual shape (multiplicative if positive, else additive) instead of "
@@ -820,7 +851,8 @@ def main():
     pg_kw = dict(title_suffix=ts, ovl_threshold=args.ovl_threshold,
                  null_calibrated=args.null_calibrated,
                  noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha,
-                 compare_prior=args.compare_prior, empirical_noise=args.empirical_noise)
+                 compare_prior=args.compare_prior, empirical_noise=args.empirical_noise,
+                 clip_pct=args.clip_percentile)
     plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
     plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
     if args.png:
