@@ -74,6 +74,7 @@ from workflows.cohort_random_effect import (
     attach_cohort_ids,
     print_cohort_table,
 )
+from workflows.observation_bootstrap import build_bootstrap_samples
 
 
 class _JointBlockPrior(torch.distributions.Distribution):
@@ -961,6 +962,10 @@ def run_inference(cfg: RunConfig) -> dict:
             if cfg.tau_cohort > 0:
                 print_cohort_table(target_df_scen, label=scen_name)
 
+            # Empirical observation noise: per-observable observed bootstrap
+            # samples (real measurement-noise shape) for add_observation_noise.
+            bootstrap_samples_scen = build_bootstrap_samples(obs_names_scen, cal_dirs)
+
             csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
             target_df_scen.to_csv(csv_path, index=False)
 
@@ -976,6 +981,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 'sample_index': sample_index_scen,
                 'target_df': target_df_scen,
                 'observable_names': obs_names_scen,
+                'bootstrap_samples': bootstrap_samples_scen,
                 'summary_csv': csv_path,
             }
 
@@ -1100,6 +1106,9 @@ def run_inference(cfg: RunConfig) -> dict:
                 'sample_index': shared_arr,
                 'target_df': cross_target_df,
                 'observable_names': cross_df['cross_scenario_target_id'].tolist(),
+                # Cross-scenario targets are derived from other observables — no
+                # observed bootstrap, so parametric noise per observable.
+                'bootstrap_samples': [None] * len(cross_df),
                 'summary_csv': cross_csv_path,
             }
             scenario_names.append('_cross_scenario')
@@ -1226,6 +1235,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 ci95_lower=target_df_scen['ci95_lower'].values,
                 ci95_upper=target_df_scen['ci95_upper'].values,
                 medians=target_df_scen['median'].values,
+                bootstrap_samples=meta.get('bootstrap_samples'),
                 seed=NOISE_SEED,
                 sample_sizes=target_df_scen['sample_size'].values,
             )

@@ -135,7 +135,7 @@ empirical_data:
   assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import math
+        import numpy as np
 
         # Inputs in percent (paper units); Pint .to('dimensionless') applies the
         # percent->fraction (/100) conversion -- do NOT divide by 100 again.
@@ -143,20 +143,21 @@ empirical_data:
         sd_frac = inputs['sd_nk_fraction_til'].to('dimensionless').magnitude
 
         # Right-skewed non-negative fraction (SD > mean): fit a lognormal by
-        # method of moments to the reported arithmetic mean and SD.
+        # method of moments to the reported arithmetic mean and SD, then draw a
+        # Monte Carlo sample of the fraction (no per-patient data is reported, so
+        # this is parametric sampling of the fitted lognormal, not a data
+        # bootstrap). median/CI are reduced from the sample.
         cv = sd_frac / mean_frac
-        sigma = math.sqrt(math.log(1.0 + cv * cv))
-        mu = math.log(mean_frac) - 0.5 * sigma * sigma
-        median = math.exp(mu)
+        sigma = np.sqrt(np.log(1.0 + cv * cv))
+        mu = np.log(mean_frac) - 0.5 * sigma * sigma
 
-        z = 1.96
-        lower = math.exp(mu - z * sigma)
-        upper = math.exp(mu + z * sigma)
+        rng = np.random.default_rng(42)
+        samples = rng.lognormal(mean=mu, sigma=sigma, size=100000)
 
         return {
-            'median_obs': median * ureg.dimensionless,
-            'ci95_lower': lower * ureg.dimensionless,
-            'ci95_upper': upper * ureg.dimensionless,
+            'median_obs': np.median(samples) * ureg.dimensionless,
+            'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
+            'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
         }
 primary_data_source:
   source_tag: Lim2019
