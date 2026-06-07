@@ -349,11 +349,19 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         else:
             color = "tab:gray"; n_gray += 1
 
-        # Predictive (filled) and observed (outline) as comparable densities.
-        ax.hist(vals, bins=bins, color=color, alpha=0.5, edgecolor="none", density=True)
+        # Predictive (filled) and observed (outline), each PEAK-normalized so both
+        # stay visible even when one is far narrower than the other (a tight spike
+        # next to a wide predictive would otherwise flatten under shared-area
+        # density). Overlap quality is read from OVL/color, not relative heights.
+        ph, _ = np.histogram(vals, bins=bins)
+        if ph.max() > 0:
+            ax.stairs(ph / ph.max(), bins, fill=True, color=color,
+                      alpha=0.5, edgecolor="none")
         if obs_samples is not None:
-            ax.hist(obs_samples, bins=bins, histtype="step", color="darkorange",
-                    lw=1.3, alpha=0.95, density=True)
+            oh, _ = np.histogram(obs_samples, bins=bins)
+            if oh.max() > 0:
+                ax.stairs(oh / oh.max(), bins, color="darkorange",
+                          lw=1.3, alpha=0.95)
         if use_log:
             ax.set_xscale("log")
         if r["obs_med"] is not None:
