@@ -340,6 +340,32 @@ def yrep_samples(pred: np.ndarray, med, ci, seed: int = 42) -> np.ndarray | None
     return out[np.isfinite(out)]
 
 
+def yrep_empirical(pred: np.ndarray, obs_samples: np.ndarray | None,
+                   seed: int = 42) -> np.ndarray | None:
+    """y_rep using the *empirical* measurement noise: convolve the predictive with
+    the observed bootstrap's own residual shape, rather than a lognormal/Gaussian
+    refit of the CI endpoints. The obs bootstrap is the real sampling distribution
+    of the observed statistic, so its centered residuals are the actual noise.
+
+    Multiplicative (relative) residuals obs_j/median when both predictive and obs
+    are strictly positive (respects positivity, natural for densities/concentr.);
+    additive residuals obs_j−median otherwise. One residual drawn per predictive
+    draw. Returns None when there is no usable bootstrap.
+    """
+    if obs_samples is None:
+        return None
+    pred = np.asarray(pred, dtype=float); pred = pred[np.isfinite(pred)]
+    obs = np.asarray(obs_samples, dtype=float); obs = obs[np.isfinite(obs)]
+    if pred.size == 0 or obs.size < 5:
+        return None
+    rng = np.random.default_rng(seed)
+    med = float(np.median(obs))
+    idx = rng.integers(0, obs.size, size=pred.size)
+    if med > 0 and (obs > 0).all() and (pred > 0).all():
+        return pred * (obs[idx] / med)          # multiplicative (log-space) noise
+    return pred + (obs[idx] - med)              # additive noise
+
+
 def pp_pvalue_two_sided(rep: np.ndarray, obs_point: float) -> float:
     """Two-sided posterior-predictive p-value: where the observed statistic falls
     in the y_rep CDF. p = 2·min(F(obs), 1−F(obs)). Small p ⇒ obs is in a tail of
@@ -424,7 +450,7 @@ def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
 def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
               ovl_threshold: float = 0.5, null_calibrated: bool = False,
               noise_convolved: bool = False, pp_alpha: float = 0.05,
-              compare_prior: bool = False) -> None:
+              compare_prior: bool = False, empirical_noise: bool = False) -> None:
     n = len(rows)
     ncols = 8
     nrows = (n + ncols - 1) // ncols
@@ -457,20 +483,27 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                       "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
                       "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
 
+        # y_rep builder: empirical (convolve with obs bootstrap residuals) or the
+        # parametric add_observation_noise refit of the CI endpoints.
+        def _yrep(pred):
+            if empirical_noise:
+                return yrep_empirical(pred, obs_samples)
+            return yrep_samples(pred, r["obs_med"], r["ci95"])
+
         if compare_prior:
             # Prior vs posterior predictive (both noise-convolved to y_rep) with
             # the observation, colored by predictive log-score gain at the obs:
             # log p_post(obs) − log p_prior(obs). Positive ⇒ calibration predicts
             # this observable better than the prior did; negative ⇒ sacrificed.
             prior_raw = r.get("prior_values")
-            _py = yrep_samples(vals, r["obs_med"], r["ci95"])
+            _py = _yrep(vals)
             post_y = _py if _py is not None else vals
             prior_y = None
             if prior_raw is not None and len(prior_raw):
                 prior_raw = np.asarray(prior_raw, float)
                 prior_raw = prior_raw[np.isfinite(prior_raw)]
                 if prior_raw.size:
-                    prior_y = yrep_samples(prior_raw, r["obs_med"], r["ci95"])
+                    prior_y = _yrep(prior_raw)
                     if prior_y is None:
                         prior_y = prior_raw
             layers = [a for a in (prior_y, post_y, obs_samples) if a is not None and len(a)]
@@ -524,7 +557,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         # raw predictive convolved with the target's observation-noise model — so
         # it carries measurement error and sits on the same footing as the data
         # (a proper posterior predictive). Otherwise it is the raw predictive.
-        yrep = yrep_samples(vals, r["obs_med"], r["ci95"]) if noise_convolved else None
+        yrep = _yrep(vals) if noise_convolved else None
         plot_vals = yrep if yrep is not None else vals
 
         # Bins span the union of displayed predictive + observed so neither clips.
@@ -702,10 +735,16 @@ def main():
                     help="PP p-value cutoff for green/red in --noise-convolved mode (default 0.05).")
     ap.add_argument("--compare-prior", action="store_true",
                     help="Overlay the prior predictive (from the base training pool) and the "
-                         "posterior predictive (both as y_rep) with the observation, colored by the "
-                         "predictive log-score gain at the obs: log p_post(obs) − log p_prior(obs). "
-                         "Positive = calibration improved this observable; negative = sacrificed it. "
-                         "This is the view that actually shows whether calibration helped.")
+                         "posterior predictive (both as y_rep) with the observation, colored by "
+                         "OVL(posterior y_rep, obs); Δlogscore (prior→posterior gain) shown in the "
+                         "title. The view that shows whether calibration helped AND whether the "
+                         "posterior actually overlaps the data.")
+    ap.add_argument("--empirical-noise", action="store_true",
+                    help="Build y_rep by convolving the predictive with the observed bootstrap's "
+                         "OWN residual shape (multiplicative if positive, else additive) instead of "
+                         "the parametric lognormal/Gaussian refit of the CI endpoints "
+                         "(add_observation_noise). More faithful: uses the real measurement-noise "
+                         "shape we already have. Applies to --noise-convolved and --compare-prior.")
     args = ap.parse_args()
 
     if args.run_dir is None:
@@ -775,10 +814,13 @@ def main():
         print(f"  orphans (no YAML found): {orphans}")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    pg_kw = dict(title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold,
+    ts = args.title_suffix
+    if args.empirical_noise and (args.noise_convolved or args.compare_prior):
+        ts = (ts + "  " if ts else "") + "[empirical noise]"
+    pg_kw = dict(title_suffix=ts, ovl_threshold=args.ovl_threshold,
                  null_calibrated=args.null_calibrated,
                  noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha,
-                 compare_prior=args.compare_prior)
+                 compare_prior=args.compare_prior, empirical_noise=args.empirical_noise)
     plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
     plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
     if args.png:
