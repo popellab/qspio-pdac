@@ -479,15 +479,21 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
             bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
                     else np.linspace(allv.min(), allv.max(), 40))
 
+            # Δlogscore (prior→posterior improvement) kept for annotation.
             gain = None
             if prior_y is not None and r["obs_med"] is not None:
                 lp_post = log_pred_density(post_y, r["obs_med"], use_log)
                 lp_prior = log_pred_density(prior_y, r["obs_med"], use_log)
                 if np.isfinite(lp_post) and np.isfinite(lp_prior):
                     gain = lp_post - lp_prior
-            if gain is None:
+            # Color by whether the posterior y_rep and the observed distribution
+            # actually overlap (both now carry measurement noise — a fair OVL).
+            ovl_yrep = None
+            if obs_samples is not None:
+                ovl_yrep = overlap_coefficient(post_y, obs_samples, bins)
+            if ovl_yrep is None or not np.isfinite(ovl_yrep):
                 color = "tab:gray"; n_gray += 1
-            elif gain >= 0:
+            elif ovl_yrep >= ovl_threshold:
                 color = "tab:green"; n_green += 1
             else:
                 color = "tab:red"; n_red += 1
@@ -507,8 +513,10 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
             if r["obs_med"] is not None:
                 ax.axvline(r["obs_med"], color="black", lw=1.0)
             r["_gain"] = gain
-            tag = (f"  Δ={gain:+.1f}" if gain is not None else "  (no prior)")
-            ax.set_title(f"[{scen_short}] {r['target'][:24]}{tag}", fontsize=6.5)
+            r["_ovl_yrep"] = ovl_yrep
+            otag = f"O={ovl_yrep:.2f}" if (ovl_yrep is not None and np.isfinite(ovl_yrep)) else "O=NA"
+            gtag = f" Δ={gain:+.1f}" if gain is not None else ""
+            ax.set_title(f"[{scen_short}] {r['target'][:22]} {otag}{gtag}", fontsize=6.5)
             ax.tick_params(labelsize=5); ax.set_yticks([])
             continue
 
@@ -604,16 +612,16 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
     if compare_prior:
         legend_elements = [
             plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.30, label="prior predictive (y_rep)"),
-            plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.55, label=f"posterior: improved Δlogscore ≥ 0 ({n_green})"),
-            plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.55, label=f"posterior: worse Δlogscore < 0 ({n_red})"),
-            plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.55, label=f"no prior ({n_gray})"),
+            plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.55, label=f"posterior y_rep ∩ obs: OVL ≥ {ovl_threshold:g} ({n_green})"),
+            plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.55, label=f"OVL < {ovl_threshold:g} ({n_red})"),
+            plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.55, label=f"no obs/prior ({n_gray})"),
             plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed (maple bootstrap)"),
             plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
         ]
         fig.legend(handles=legend_elements, loc="lower center", ncol=6,
                    bbox_to_anchor=(0.5, -0.01), fontsize=8)
-        title = (f"Prior → posterior predictive (both y_rep) vs observed; color = predictive "
-                 f"log-score gain at obs  log p_post(obs)−log p_prior(obs) — "
+        title = (f"Prior → posterior predictive (both y_rep) vs observed; color = OVL(posterior "
+                 f"y_rep, obs), title also shows Δlogscore=log p_post(obs)−log p_prior(obs) — "
                  f"N={len(rows[0]['values'])} draws × {len(rows)} targets")
         if title_suffix:
             title += f"  ({title_suffix})"
@@ -779,20 +787,20 @@ def main():
 
     # Summary (rows carry _ovl / _pp / _gain after plot_grid)
     if args.compare_prior:
-        g = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_gain"))
-             for r in rows if r.get("_gain") is not None and np.isfinite(r.get("_gain"))]
-        g.sort(key=lambda t: t[1])
-        if g:
-            n_worse = sum(1 for _, v in g if v < 0)
-            print(f"\n  Compare-prior summary ({len(g)} targets w/ prior): "
-                  f"median Δlogscore={np.median([v for _, v in g]):+.2f}, "
-                  f"{n_worse} sacrificed (Δ<0), {len(g)-n_worse} improved (Δ≥0)")
-            print("  most sacrificed by calibration (Δlogscore < 0):")
-            for name, v in g[:12]:
-                print(f"    Δ={v:+.2f}  {name}")
-            print("  most improved by calibration:")
-            for name, v in g[-8:][::-1]:
-                print(f"    Δ={v:+.2f}  {name}")
+        gain_by = {f"[{r['scenario'][:5]}] {r['target']}": r.get("_gain") for r in rows}
+        o = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_ovl_yrep"))
+             for r in rows if r.get("_ovl_yrep") is not None and np.isfinite(r.get("_ovl_yrep"))]
+        o.sort(key=lambda t: t[1])
+        if o:
+            n_lo = sum(1 for _, v in o if v < args.ovl_threshold)
+            print(f"\n  Compare-prior summary ({len(o)} targets): "
+                  f"median OVL(posterior y_rep, obs)={np.median([v for _, v in o]):.2f}, "
+                  f"{n_lo} below threshold {args.ovl_threshold:g}")
+            print("  worst posterior y_rep ∩ obs overlap (OVL; Δlogscore shown too):")
+            for name, v in o[:15]:
+                gn = gain_by.get(name)
+                gtag = f"  Δ={gn:+.2f}" if gn is not None and np.isfinite(gn) else ""
+                print(f"    OVL={v:.2f}{gtag}  {name}")
         return 0
 
     if args.noise_convolved:
