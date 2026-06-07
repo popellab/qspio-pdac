@@ -480,7 +480,7 @@ def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
 def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
               ovl_threshold: float = 0.5, null_calibrated: bool = False,
               noise_convolved: bool = False, pp_alpha: float = 0.05,
-              compare_prior: bool = False, empirical_noise: bool = False,
+              compare_prior: bool = False, empirical_noise: bool = True,
               clip_pct: float = 1.0) -> None:
     n = len(rows)
     ncols = 8
@@ -770,12 +770,12 @@ def main():
                     help="Clip predictive/prior tails to [P, 100-P] percentiles when setting the "
                          "x-axis/bins, so heavy tails don't squash the bulk into one bin (default 1.0 "
                          "= [1,99]). The observed distribution is never clipped. Set 0 to disable.")
-    ap.add_argument("--empirical-noise", action="store_true",
-                    help="Build y_rep by convolving the predictive with the observed bootstrap's "
-                         "OWN residual shape (multiplicative if positive, else additive) instead of "
-                         "the parametric lognormal/Gaussian refit of the CI endpoints "
-                         "(add_observation_noise). More faithful: uses the real measurement-noise "
-                         "shape we already have. Applies to --noise-convolved and --compare-prior.")
+    ap.add_argument("--parametric-noise", action="store_true",
+                    help="Opt OUT of the default empirical noise: use the parametric "
+                         "lognormal/Gaussian refit of the CI endpoints (add_observation_noise) "
+                         "instead of convolving with the observed bootstrap's own residual shape. "
+                         "Empirical is the default (faithful to the real measurement-noise shape); "
+                         "parametric only matches when the bootstrap is log-symmetric.")
     args = ap.parse_args()
 
     if args.run_dir is None:
@@ -845,13 +845,15 @@ def main():
         print(f"  orphans (no YAML found): {orphans}")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    empirical_noise = not args.parametric_noise
     ts = args.title_suffix
-    if args.empirical_noise and (args.noise_convolved or args.compare_prior):
-        ts = (ts + "  " if ts else "") + "[empirical noise]"
+    if args.noise_convolved or args.compare_prior:
+        label = "[empirical noise]" if empirical_noise else "[parametric noise]"
+        ts = (ts + "  " if ts else "") + label
     pg_kw = dict(title_suffix=ts, ovl_threshold=args.ovl_threshold,
                  null_calibrated=args.null_calibrated,
                  noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha,
-                 compare_prior=args.compare_prior, empirical_noise=args.empirical_noise,
+                 compare_prior=args.compare_prior, empirical_noise=empirical_noise,
                  clip_pct=args.clip_percentile)
     plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
     plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
