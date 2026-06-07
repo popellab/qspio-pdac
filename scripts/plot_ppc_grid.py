@@ -278,7 +278,24 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
     return rows
 
 
-def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
+def overlap_coefficient(pred: np.ndarray, obs: np.ndarray, bins) -> float:
+    """Overlapping coefficient (OVL) between the predictive and observed sample
+    distributions: the shared probability mass under a common binning,
+    ``sum_i min(p_pred_i, p_obs_i)``. Range [0, 1] — 1 = identical, 0 = disjoint.
+    Bin-mass normalized so it is independent of (possibly log-spaced) bin widths.
+    """
+    ph, _ = np.histogram(pred, bins=bins)
+    oh, _ = np.histogram(obs, bins=bins)
+    ps, os_ = ph.sum(), oh.sum()
+    if ps == 0 or os_ == 0:
+        return float("nan")
+    p = ph / ps
+    o = oh / os_
+    return float(np.minimum(p, o).sum())
+
+
+def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
+              ovl_threshold: float = 0.5) -> None:
     n = len(rows)
     ncols = 8
     nrows = (n + ncols - 1) // ncols
@@ -310,15 +327,27 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
         bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
                 else np.linspace(allv.min(), allv.max(), 40))
 
-        color = "tab:gray"
-        if r["obs_med"] is not None:
+        # Color by distributional overlap (OVL) between the observed bootstrap
+        # and the PPC predictive. Falls back to point-in-CI only when the target
+        # has no bootstrap samples (closed-form analytic distribution_code).
+        ovl = None
+        fallback = False
+        if obs_samples is not None:
+            ovl = overlap_coefficient(vals, obs_samples, bins)
+        if ovl is not None and np.isfinite(ovl):
+            if ovl >= ovl_threshold:
+                color = "tab:green"; n_green += 1
+            else:
+                color = "tab:red"; n_red += 1
+        elif r["obs_med"] is not None:
+            fallback = True
             ppc_q05, ppc_q95 = np.percentile(vals, [5, 95])
             if ppc_q05 <= r["obs_med"] <= ppc_q95:
                 color = "tab:green"; n_green += 1
             else:
                 color = "tab:red"; n_red += 1
         else:
-            n_gray += 1
+            color = "tab:gray"; n_gray += 1
 
         # Predictive (filled) and observed (outline) as comparable densities.
         ax.hist(vals, bins=bins, color=color, alpha=0.5, edgecolor="none", density=True)
@@ -329,6 +358,7 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
             ax.set_xscale("log")
         if r["obs_med"] is not None:
             ax.axvline(r["obs_med"], color="black", lw=1.0)
+        r["_ovl"] = ovl
 
         scen_short = {"baseline_no_treatment": "BASE",
                       "gvax_neoadjuvant_zheng2022": "GVAX",
@@ -336,7 +366,9 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
                       "gvax_neoadjuvant_longterm": "GVAX-LT",
                       "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
                       "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
-        ax.set_title(f"[{scen_short}] {r['target'][:30]}", fontsize=6.5)
+        ovl_tag = (f"  OVL={ovl:.2f}" if (ovl is not None and np.isfinite(ovl))
+                   else ("  (CI)" if fallback else ""))
+        ax.set_title(f"[{scen_short}] {r['target'][:26]}{ovl_tag}", fontsize=6.5)
         ax.tick_params(labelsize=5)
         ax.set_yticks([])
 
@@ -344,15 +376,15 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
         axes[i].set_visible(False)
 
     legend_elements = [
-        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=f"predictive: obs median inside PPC q05-q95 ({n_green})"),
-        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=f"predictive: obs median outside PPC q05-q95 ({n_red})"),
-        plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no YAML/CI ({n_gray})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=f"OVL ≥ {ovl_threshold:g} ({n_green})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=f"OVL < {ovl_threshold:g} ({n_red})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no obs distribution ({n_gray})"),
         plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed distribution (maple distribution_code bootstrap)"),
         plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
     ]
     fig.legend(handles=legend_elements, loc="lower center", ncol=5,
                bbox_to_anchor=(0.5, -0.01), fontsize=9)
-    title = (f"PPC densities (filled) vs observed distribution (orange) — "
+    title = (f"PPC densities (filled, colored by overlap OVL) vs observed bootstrap (orange) — "
              f"N={len(rows[0]['values'])} posterior draws × {len(rows)} targets")
     if title_suffix:
         title += f"  ({title_suffix})"
@@ -379,6 +411,8 @@ def main():
                     help="Also write PNG at 120 dpi (for quick eyeballing).")
     ap.add_argument("--title-suffix", default="",
                     help="Optional suffix appended to the figure title.")
+    ap.add_argument("--ovl-threshold", type=float, default=0.5,
+                    help="Overlap-coefficient threshold for green/red panel color (default 0.5).")
     args = ap.parse_args()
 
     if args.run_dir is None:
@@ -434,13 +468,24 @@ def main():
         print(f"  orphans (no YAML found): {orphans}")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    plot_grid(rows, Path(f"{args.output}.pdf"), title_suffix=args.title_suffix)
-    plot_grid(rows, Path(f"{args.output}.svg"), title_suffix=args.title_suffix)
+    plot_grid(rows, Path(f"{args.output}.pdf"), title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold)
+    plot_grid(rows, Path(f"{args.output}.svg"), title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold)
     if args.png:
-        # Re-plot at 120 dpi for raster
-        n = len(rows); ncols = 8; nrows = (n + ncols - 1) // ncols
         out_png = Path(f"{args.output}.png")
-        plot_grid(rows, out_png, title_suffix=args.title_suffix)
+        plot_grid(rows, out_png, title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold)
+
+    # OVL summary (rows carry _ovl after plot_grid)
+    scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_ovl"))
+              for r in rows if r.get("_ovl") is not None and np.isfinite(r.get("_ovl"))]
+    scored.sort(key=lambda t: t[1])
+    if scored:
+        below = [s for s in scored if s[1] < args.ovl_threshold]
+        print(f"\n  OVL summary ({len(scored)} targets w/ bootstrap obs): "
+              f"median={np.median([s[1] for s in scored]):.2f}, "
+              f"{len(below)} below threshold {args.ovl_threshold:g}")
+        print("  worst-overlap targets:")
+        for name, ovl in scored[:18]:
+            print(f"    {ovl:.2f}  {name}")
 
     return 0
 
