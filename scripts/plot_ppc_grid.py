@@ -1,8 +1,15 @@
 """Posterior-predictive histogram grid across all calibration targets in a run.
 
 For each calibration target in an SBI run dir, reads N posterior-predictive
-draws from the cached test_stats.parquet and plots a histogram with the
-observed median + CI95 from the target YAML overlaid. Color-coded:
+draws from the cached test_stats.parquet and plots the predictive density
+(filled) with the **observed distribution** overlaid (darkorange step density)
+plus the observed median line. The observed distribution is the actual
+**bootstrap sample set produced by the target's own maple distribution_code**
+— captured by intercepting the np.median/percentile reductions the code runs on
+its samples (see maple_bootstrap_samples). Analytic codes that never sample show
+no orange curve (median line only). Showing both densities makes the actual
+distributional overlap visible per panel — not just whether the obs point lands
+in the interval. Fill color still flags the point-coverage verdict:
 
   green  — observed median falls inside PPC q05-q95 (PPC covers obs)
   red    — observed median outside PPC q05-q95
@@ -112,6 +119,89 @@ def load_target_ci(yaml_path: Path) -> tuple[float | None, tuple[float, float] |
     return med, ci
 
 
+def maple_bootstrap_samples(yaml_path: Path) -> np.ndarray | None:
+    """Run the target's own maple ``distribution_code`` and capture the internal
+    bootstrap sample array it reduces to median/CI95.
+
+    maple's ``derive_distribution(inputs, ureg)`` returns only median+ci95, but
+    the convention (and most targets) build a ``samples`` array then call
+    ``np.median(samples)`` / ``np.percentile(samples, ...)``. We intercept those
+    numpy reductions to recover the array — the actual observed bootstrap
+    distribution — in the target's ``empirical_data.units``. Returns None for
+    analytic codes that never sample (e.g. closed-form lognormal) or on error.
+    """
+    try:
+        from maple.core.unit_registry import ureg, make_quantity
+    except Exception:
+        return None
+    try:
+        d = yaml.safe_load(Path(yaml_path).read_text())
+    except Exception:
+        return None
+    ed = (d or {}).get("empirical_data") or {}
+    code = ed.get("distribution_code"); units = ed.get("units")
+    if not code or not units:
+        return None
+    mock = {}
+    try:
+        for inp in ed.get("inputs", []) or []:
+            v, u = inp["value"], inp["units"]
+            mock[inp["name"]] = (np.array(v) * ureg(u)) if isinstance(v, list) else make_quantity(v, u)
+        for a in ed.get("assumptions", []) or []:
+            v, u = a["value"], a["units"]
+            mock[a["name"]] = (np.array(v) * ureg(u)) if isinstance(v, list) else (v * ureg(u))
+    except Exception:
+        return None
+
+    captured: list = []
+    real_np = np
+
+    # The distribution_code does `import numpy as np` inside its function body,
+    # which rebinds `np` to the real module — so injecting a proxy into the exec
+    # scope is bypassed. Instead, monkeypatch the real numpy reductions for the
+    # duration of the call and record the array each one reduces. The largest
+    # such array is the n_bootstrap sample set.
+    def _rec(a):
+        arr = a.magnitude if hasattr(a, "magnitude") else a
+        try:
+            arr = real_np.asarray(arr)
+        except Exception:
+            return
+        if arr.ndim >= 1 and arr.size > 1:
+            captured.append(a)
+
+    real_pct, real_med, real_quant = real_np.percentile, real_np.median, real_np.quantile
+
+    def _p(a, *args, **kw): _rec(a); return real_pct(a, *args, **kw)
+    def _m(a, *args, **kw): _rec(a); return real_med(a, *args, **kw)
+    def _q(a, *args, **kw): _rec(a); return real_quant(a, *args, **kw)
+
+    try:
+        real_np.percentile, real_np.median, real_np.quantile = _p, _m, _q
+        scope = {"ureg": ureg, "np": real_np}
+        exec(code, scope)
+        scope["derive_distribution"](mock, ureg)
+    except Exception:
+        return None
+    finally:
+        real_np.percentile, real_np.median, real_np.quantile = real_pct, real_med, real_quant
+    if not captured:
+        return None
+    # largest captured array == the n_bootstrap sample set; convert to target units
+    def _size(a):
+        m = a.magnitude if hasattr(a, "magnitude") else a
+        return real_np.asarray(m).size
+    samp = max(captured, key=_size)
+    try:
+        if hasattr(samp, "to"):
+            samp = samp.to(units)
+        arr = real_np.asarray(samp.magnitude if hasattr(samp, "magnitude") else samp, dtype=float)
+    except Exception:
+        return None
+    arr = arr[real_np.isfinite(arr)]
+    return arr if arr.size > 1 else None
+
+
 def discover_ppc_parquets(cache_root: Path,
                           allowed_scenarios: set[str] | None = None,
                           max_mtime: float | None = None) -> dict[str, Path]:
@@ -168,11 +258,13 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
             obs_name = col[3:]
             ypath = get_target_yaml(scen, obs_name, repo_root)
             med, ci = (None, None)
+            obs_samples = None
             if ypath is not None:
                 try:
                     med, ci = load_target_ci(ypath)
                 except Exception:
                     pass
+                obs_samples = maple_bootstrap_samples(ypath)
             vals = pd.to_numeric(df[col], errors="coerce").dropna()
             rows.append({
                 "scenario": scen,
@@ -180,6 +272,7 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
                 "values": vals.values,
                 "obs_med": float(med) if med is not None else None,
                 "ci95": ci,
+                "obs_samples": obs_samples,
                 "yaml_found": ypath is not None,
             })
     return rows
@@ -203,8 +296,19 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
             ax.set_xticks([]); ax.set_yticks([])
             continue
 
-        use_log = (vals > 0).all() and (vals.max() / max(vals.min(), 1e-30)) > 100
-        bins = np.geomspace(max(vals.min(), 1e-30), vals.max(), 40) if use_log else 40
+        # Observed distribution = the actual bootstrap samples produced by the
+        # target's own maple distribution_code (captured at collect time).
+        obs_samples = r.get("obs_samples")
+        if obs_samples is not None:
+            obs_samples = obs_samples[np.isfinite(obs_samples)]
+            if obs_samples.size < 2:
+                obs_samples = None
+
+        # Bins span the union of predictive + observed so neither is clipped.
+        allv = vals if obs_samples is None else np.concatenate([vals, obs_samples])
+        use_log = (allv > 0).all() and (allv.max() / max(allv.min(), 1e-30)) > 100
+        bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
+                else np.linspace(allv.min(), allv.max(), 40))
 
         color = "tab:gray"
         if r["obs_med"] is not None:
@@ -216,14 +320,15 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
         else:
             n_gray += 1
 
-        ax.hist(vals, bins=bins, color=color, alpha=0.5, edgecolor="none")
+        # Predictive (filled) and observed (outline) as comparable densities.
+        ax.hist(vals, bins=bins, color=color, alpha=0.5, edgecolor="none", density=True)
+        if obs_samples is not None:
+            ax.hist(obs_samples, bins=bins, histtype="step", color="darkorange",
+                    lw=1.3, alpha=0.95, density=True)
         if use_log:
             ax.set_xscale("log")
         if r["obs_med"] is not None:
-            ax.axvline(r["obs_med"], color="black", lw=1.5)
-        if r["ci95"] is not None:
-            lo, hi = r["ci95"]
-            ax.axvspan(float(lo), float(hi), alpha=0.18, facecolor="black", edgecolor="none")
+            ax.axvline(r["obs_med"], color="black", lw=1.0)
 
         scen_short = {"baseline_no_treatment": "BASE",
                       "gvax_neoadjuvant_zheng2022": "GVAX",
@@ -239,15 +344,16 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "") -> None:
         axes[i].set_visible(False)
 
     legend_elements = [
-        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=f"obs inside PPC q05-q95 ({n_green})"),
-        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=f"obs outside PPC q05-q95 ({n_red})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.5, label=f"predictive: obs median inside PPC q05-q95 ({n_green})"),
+        plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.5, label=f"predictive: obs median outside PPC q05-q95 ({n_red})"),
         plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.5, label=f"no YAML/CI ({n_gray})"),
-        plt.Line2D([0], [0], color="black", lw=1.5, label="observed median"),
-        plt.Rectangle((0,0), 1, 1, facecolor="black", alpha=0.18, label="target CI95"),
+        plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed distribution (maple distribution_code bootstrap)"),
+        plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
     ]
     fig.legend(handles=legend_elements, loc="lower center", ncol=5,
                bbox_to_anchor=(0.5, -0.01), fontsize=9)
-    title = f"PPC histograms — N={len(rows[0]['values'])} posterior draws × {len(rows)} targets"
+    title = (f"PPC densities (filled) vs observed distribution (orange) — "
+             f"N={len(rows[0]['values'])} posterior draws × {len(rows)} targets")
     if title_suffix:
         title += f"  ({title_suffix})"
     fig.suptitle(title, fontsize=12, y=1.0)
@@ -320,7 +426,9 @@ def main():
 
     rows = collect_data(ppc_files, args.repo_root)
     n_with_obs = sum(1 for r in rows if r["obs_med"] is not None)
-    print(f"\n  loaded {len(rows)} targets ({n_with_obs} with observed values)")
+    n_boot = sum(1 for r in rows if r.get("obs_samples") is not None)
+    print(f"\n  loaded {len(rows)} targets ({n_with_obs} with observed values, "
+          f"{n_boot} with maple bootstrap obs distribution)")
     orphans = [r["target"] for r in rows if not r["yaml_found"]]
     if orphans:
         print(f"  orphans (no YAML found): {orphans}")
