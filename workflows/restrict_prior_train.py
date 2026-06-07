@@ -20,14 +20,14 @@ from qsp_inference.inference import train_restriction_classifier
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
-# 2026-06-02: baseline-only retrain for the C_cap0 carrying-capacity floor cycle.
-# C_cap0's effect is dominantly on evolve-to-diagnosis success (the baseline gate
-# shared by all scenarios), so the 10k baseline unfiltered pool captures the
-# boundary shift. The prior 4-scenario joint-valid fixture (v6_cy_durable) is
-# stale: it learned "low k_C1_growth -> evolve failure", but with C_cap0 the
-# low-k (clinical-VDT) draws now reach 3.2 cm.
+# 2026-06-06: baseline-only retrain for the NK-pin cycle (nk_fraction_baseline
+# target added + TGFb_EC50_immune submodel group freshened). The restriction
+# classifier gates evolve-to-diagnosis success — the baseline gate shared by all
+# scenarios — so a 10k baseline unfiltered pool (config hash c7e3898c, the fresh
+# priors + new observable set) captures the current boundary. Earlier hashes
+# (6de5d0bf C_cap0 cycle, v6_cy_durable) are stale w.r.t. the refreshed priors.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_6de5d0bf_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_c7e3898c_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
