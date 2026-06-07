@@ -120,86 +120,18 @@ def load_target_ci(yaml_path: Path) -> tuple[float | None, tuple[float, float] |
 
 
 def maple_bootstrap_samples(yaml_path: Path) -> np.ndarray | None:
-    """Run the target's own maple ``distribution_code`` and capture the internal
-    bootstrap sample array it reduces to median/CI95.
-
-    maple's ``derive_distribution(inputs, ureg)`` returns only median+ci95, but
-    the convention (and most targets) build a ``samples`` array then call
-    ``np.median(samples)`` / ``np.percentile(samples, ...)``. We intercept those
-    numpy reductions to recover the array — the actual observed bootstrap
-    distribution — in the target's ``empirical_data.units``. Returns None for
-    analytic codes that never sample (e.g. closed-form lognormal) or on error.
+    """Observed bootstrap samples for a calibration target — thin wrapper over
+    maple's ``capture_bootstrap_samples`` (the single source of this mechanism).
+    Returns None for analytic/closed-form codes or if maple is unavailable.
     """
     try:
-        from maple.core.unit_registry import ureg, make_quantity
+        from maple.core.calibration import capture_bootstrap_samples
     except Exception:
         return None
     try:
-        d = yaml.safe_load(Path(yaml_path).read_text())
+        return capture_bootstrap_samples(str(yaml_path))
     except Exception:
         return None
-    ed = (d or {}).get("empirical_data") or {}
-    code = ed.get("distribution_code"); units = ed.get("units")
-    if not code or not units:
-        return None
-    mock = {}
-    try:
-        for inp in ed.get("inputs", []) or []:
-            v, u = inp["value"], inp["units"]
-            mock[inp["name"]] = (np.array(v) * ureg(u)) if isinstance(v, list) else make_quantity(v, u)
-        for a in ed.get("assumptions", []) or []:
-            v, u = a["value"], a["units"]
-            mock[a["name"]] = (np.array(v) * ureg(u)) if isinstance(v, list) else (v * ureg(u))
-    except Exception:
-        return None
-
-    captured: list = []
-    real_np = np
-
-    # The distribution_code does `import numpy as np` inside its function body,
-    # which rebinds `np` to the real module — so injecting a proxy into the exec
-    # scope is bypassed. Instead, monkeypatch the real numpy reductions for the
-    # duration of the call and record the array each one reduces. The largest
-    # such array is the n_bootstrap sample set.
-    def _rec(a):
-        arr = a.magnitude if hasattr(a, "magnitude") else a
-        try:
-            arr = real_np.asarray(arr)
-        except Exception:
-            return
-        if arr.ndim >= 1 and arr.size > 1:
-            captured.append(a)
-
-    real_pct, real_med, real_quant = real_np.percentile, real_np.median, real_np.quantile
-
-    def _p(a, *args, **kw): _rec(a); return real_pct(a, *args, **kw)
-    def _m(a, *args, **kw): _rec(a); return real_med(a, *args, **kw)
-    def _q(a, *args, **kw): _rec(a); return real_quant(a, *args, **kw)
-
-    try:
-        real_np.percentile, real_np.median, real_np.quantile = _p, _m, _q
-        scope = {"ureg": ureg, "np": real_np}
-        exec(code, scope)
-        scope["derive_distribution"](mock, ureg)
-    except Exception:
-        return None
-    finally:
-        real_np.percentile, real_np.median, real_np.quantile = real_pct, real_med, real_quant
-    if not captured:
-        return None
-    # largest captured array == the n_bootstrap sample set; convert to target units
-    def _size(a):
-        m = a.magnitude if hasattr(a, "magnitude") else a
-        return real_np.asarray(m).size
-    samp = max(captured, key=_size)
-    try:
-        if hasattr(samp, "to"):
-            samp = samp.to(units)
-        arr = real_np.asarray(samp.magnitude if hasattr(samp, "magnitude") else samp, dtype=float)
-    except Exception:
-        return None
-    arr = arr[real_np.isfinite(arr)]
-    return arr if arr.size > 1 else None
 
 
 def discover_ppc_parquets(cache_root: Path,
