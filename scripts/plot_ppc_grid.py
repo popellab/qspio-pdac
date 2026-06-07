@@ -249,12 +249,24 @@ def scenarios_in_run(run_dir: Path) -> set[str] | None:
     return set(df["observable"].apply(lambda x: x.split("/")[0]).unique())
 
 
-def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
+def collect_data(ppc_files: dict[str, Path], repo_root: Path,
+                 prior_files: dict[str, Path] | None = None) -> list[dict]:
     rows = []
     for scen, ppc_path in ppc_files.items():
         df = pd.read_parquet(ppc_path)
         obs_cols = [c for c in df.columns if c.startswith("ts:")]
-        for col in obs_cols:
+        # Prior pool (optional): positional ts:0..N columns, remapped to the
+        # posterior parquet's ts column order (same scenario test-stat ordering).
+        prior_df = None
+        if prior_files and scen in prior_files:
+            try:
+                prior_df = pd.read_parquet(prior_files[scen])
+                prior_ts = [c for c in prior_df.columns if c.startswith("ts:")]
+                if len(prior_ts) != len(obs_cols):
+                    prior_df = None  # ordering ambiguous; skip prior for this scenario
+            except Exception:
+                prior_df = None
+        for idx, col in enumerate(obs_cols):
             obs_name = col[3:]
             ypath = get_target_yaml(scen, obs_name, repo_root)
             med, ci = (None, None)
@@ -266,10 +278,14 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path) -> list[dict]:
                     pass
                 obs_samples = maple_bootstrap_samples(ypath)
             vals = pd.to_numeric(df[col], errors="coerce").dropna()
+            prior_vals = None
+            if prior_df is not None:
+                prior_vals = pd.to_numeric(prior_df[f"ts:{idx}"], errors="coerce").dropna().values
             rows.append({
                 "scenario": scen,
                 "target": obs_name,
                 "values": vals.values,
+                "prior_values": prior_vals,
                 "obs_med": float(med) if med is not None else None,
                 "ci95": ci,
                 "obs_samples": obs_samples,
@@ -337,6 +353,51 @@ def pp_pvalue_two_sided(rep: np.ndarray, obs_point: float) -> float:
     return 2.0 * min(f, 1.0 - f)
 
 
+def log_pred_density(samples: np.ndarray, obs_point: float, log_scale: bool) -> float:
+    """Log predictive density of the sample set evaluated at the observed point,
+    via a Gaussian KDE (on log-axis for positive multi-decade data). Used to score
+    how much predictive mass sits at the observation. Returns NaN if undefined.
+    """
+    s = np.asarray(samples, dtype=float)
+    s = s[np.isfinite(s)]
+    if s.size < 5 or not np.isfinite(obs_point):
+        return float("nan")
+    from scipy.stats import gaussian_kde
+    if log_scale:
+        s = s[s > 0]
+        if s.size < 5 or obs_point <= 0:
+            return float("nan")
+        s = np.log(s); x = np.log(obs_point)
+    else:
+        x = obs_point
+    if np.allclose(s, s[0]):
+        return float("nan")
+    try:
+        return float(gaussian_kde(s).logpdf(x)[0])
+    except Exception:
+        return float("nan")
+
+
+def discover_prior_pools(ppc_files: dict[str, Path]) -> dict[str, Path]:
+    """For each scenario's posterior_predictive parquet, locate the matching base
+    training pool (same config hash, no _posterior_predictive_<hash> suffix) — the
+    (restricted-)prior predictive samples. Columns there are positional (ts:0..N);
+    callers remap them to names using the posterior parquet's ts column order.
+    """
+    import re
+    out: dict[str, Path] = {}
+    for scen, pp_path in ppc_files.items():
+        pool_dir = pp_path.parent
+        m = re.match(r"(.*)_posterior_predictive_[0-9a-fA-F]+$", pool_dir.name)
+        if not m:
+            continue
+        base = pool_dir.parent / m.group(1)
+        cands = sorted((base / "test_stats").glob("*/test_stats.parquet"))
+        if cands:
+            out[scen] = cands[0]
+    return out
+
+
 def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
                   seed: int = 0) -> tuple[float, float]:
     """Null OVL band for a target whose observation is genuinely a draw from its
@@ -362,7 +423,8 @@ def null_ovl_band(pred: np.ndarray, n_obs: int, bins, n_rep: int = 300,
 
 def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
               ovl_threshold: float = 0.5, null_calibrated: bool = False,
-              noise_convolved: bool = False, pp_alpha: float = 0.05) -> None:
+              noise_convolved: bool = False, pp_alpha: float = 0.05,
+              compare_prior: bool = False) -> None:
     n = len(rows)
     ncols = 8
     nrows = (n + ncols - 1) // ncols
@@ -387,6 +449,68 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
             obs_samples = obs_samples[np.isfinite(obs_samples)]
             if obs_samples.size < 2:
                 obs_samples = None
+
+        scen_short = {"baseline_no_treatment": "BASE",
+                      "gvax_neoadjuvant_zheng2022": "GVAX",
+                      "gvax_nivo_neoadjuvant_zheng2022": "GV+NV",
+                      "gvax_neoadjuvant_longterm": "GVAX-LT",
+                      "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
+                      "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
+
+        if compare_prior:
+            # Prior vs posterior predictive (both noise-convolved to y_rep) with
+            # the observation, colored by predictive log-score gain at the obs:
+            # log p_post(obs) − log p_prior(obs). Positive ⇒ calibration predicts
+            # this observable better than the prior did; negative ⇒ sacrificed.
+            prior_raw = r.get("prior_values")
+            _py = yrep_samples(vals, r["obs_med"], r["ci95"])
+            post_y = _py if _py is not None else vals
+            prior_y = None
+            if prior_raw is not None and len(prior_raw):
+                prior_raw = np.asarray(prior_raw, float)
+                prior_raw = prior_raw[np.isfinite(prior_raw)]
+                if prior_raw.size:
+                    prior_y = yrep_samples(prior_raw, r["obs_med"], r["ci95"])
+                    if prior_y is None:
+                        prior_y = prior_raw
+            layers = [a for a in (prior_y, post_y, obs_samples) if a is not None and len(a)]
+            allv = np.concatenate(layers)
+            use_log = (allv > 0).all() and (allv.max() / max(allv.min(), 1e-30)) > 100
+            bins = (np.geomspace(max(allv.min(), 1e-30), allv.max(), 40) if use_log
+                    else np.linspace(allv.min(), allv.max(), 40))
+
+            gain = None
+            if prior_y is not None and r["obs_med"] is not None:
+                lp_post = log_pred_density(post_y, r["obs_med"], use_log)
+                lp_prior = log_pred_density(prior_y, r["obs_med"], use_log)
+                if np.isfinite(lp_post) and np.isfinite(lp_prior):
+                    gain = lp_post - lp_prior
+            if gain is None:
+                color = "tab:gray"; n_gray += 1
+            elif gain >= 0:
+                color = "tab:green"; n_green += 1
+            else:
+                color = "tab:red"; n_red += 1
+
+            def _pn(a):
+                h, _ = np.histogram(a, bins=bins)
+                return (h / h.max()) if h.max() > 0 else h
+            if prior_y is not None:
+                ax.stairs(_pn(prior_y), bins, fill=True, color="tab:gray",
+                          alpha=0.30, edgecolor="none")
+            ax.stairs(_pn(post_y), bins, fill=True, color=color, alpha=0.55,
+                      edgecolor="none")
+            if obs_samples is not None:
+                ax.stairs(_pn(obs_samples), bins, color="darkorange", lw=1.3, alpha=0.95)
+            if use_log:
+                ax.set_xscale("log")
+            if r["obs_med"] is not None:
+                ax.axvline(r["obs_med"], color="black", lw=1.0)
+            r["_gain"] = gain
+            tag = (f"  Δ={gain:+.1f}" if gain is not None else "  (no prior)")
+            ax.set_title(f"[{scen_short}] {r['target'][:24]}{tag}", fontsize=6.5)
+            ax.tick_params(labelsize=5); ax.set_yticks([])
+            continue
 
         # The displayed predictive. In noise-convolved mode this is y_rep — the
         # raw predictive convolved with the target's observation-noise model — so
@@ -462,12 +586,6 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         r["_null_p5"] = null_p5
         r["_pp"] = pp
 
-        scen_short = {"baseline_no_treatment": "BASE",
-                      "gvax_neoadjuvant_zheng2022": "GVAX",
-                      "gvax_nivo_neoadjuvant_zheng2022": "GV+NV",
-                      "gvax_neoadjuvant_longterm": "GVAX-LT",
-                      "gvax_nivo_neoadjuvant_longterm": "GV+NV-LT",
-                      "clinical_progression": "CLIN"}.get(r["scenario"], r["scenario"][:6])
         if noise_convolved:
             tag = (f"  p={pp:.2f}" if (pp is not None and np.isfinite(pp)) else "  (no obs)")
         elif ovl is not None and np.isfinite(ovl):
@@ -482,6 +600,29 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
 
     for i in range(n, len(axes)):
         axes[i].set_visible(False)
+
+    if compare_prior:
+        legend_elements = [
+            plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.30, label="prior predictive (y_rep)"),
+            plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.55, label=f"posterior: improved Δlogscore ≥ 0 ({n_green})"),
+            plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.55, label=f"posterior: worse Δlogscore < 0 ({n_red})"),
+            plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.55, label=f"no prior ({n_gray})"),
+            plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed (maple bootstrap)"),
+            plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
+        ]
+        fig.legend(handles=legend_elements, loc="lower center", ncol=6,
+                   bbox_to_anchor=(0.5, -0.01), fontsize=8)
+        title = (f"Prior → posterior predictive (both y_rep) vs observed; color = predictive "
+                 f"log-score gain at obs  log p_post(obs)−log p_prior(obs) — "
+                 f"N={len(rows[0]['values'])} draws × {len(rows)} targets")
+        if title_suffix:
+            title += f"  ({title_suffix})"
+        fig.suptitle(title, fontsize=12, y=1.0)
+        plt.tight_layout(rect=[0, 0.02, 1, 0.98])
+        fig.savefig(out_path, bbox_inches="tight")
+        plt.close(fig)
+        print(f"  → {out_path}")
+        return
 
     if noise_convolved:
         green_lab = f"PP p ≥ {pp_alpha:g} — obs consistent ({n_green})"
@@ -551,6 +692,12 @@ def main():
                          "observed median. The theoretically-grounded mode (compares like with like).")
     ap.add_argument("--pp-alpha", type=float, default=0.05,
                     help="PP p-value cutoff for green/red in --noise-convolved mode (default 0.05).")
+    ap.add_argument("--compare-prior", action="store_true",
+                    help="Overlay the prior predictive (from the base training pool) and the "
+                         "posterior predictive (both as y_rep) with the observation, colored by the "
+                         "predictive log-score gain at the obs: log p_post(obs) − log p_prior(obs). "
+                         "Positive = calibration improved this observable; negative = sacrificed it. "
+                         "This is the view that actually shows whether calibration helped.")
     args = ap.parse_args()
 
     if args.run_dir is None:
@@ -596,11 +743,25 @@ def main():
     for scen, path in ppc_files.items():
         print(f"    {scen}: {path.relative_to(args.cache_root)}")
 
-    rows = collect_data(ppc_files, args.repo_root)
+    prior_files = None
+    if args.compare_prior:
+        prior_files = discover_prior_pools(ppc_files)
+        if prior_files:
+            print(f"  prior (base training) pools for {len(prior_files)} scenarios:")
+            for scen, p in prior_files.items():
+                print(f"    {scen}: {p.relative_to(args.cache_root)}")
+        else:
+            print("  WARN: --compare-prior set but no base training pools found; "
+                  "panels will show no prior.", file=sys.stderr)
+
+    rows = collect_data(ppc_files, args.repo_root, prior_files=prior_files)
     n_with_obs = sum(1 for r in rows if r["obs_med"] is not None)
     n_boot = sum(1 for r in rows if r.get("obs_samples") is not None)
     print(f"\n  loaded {len(rows)} targets ({n_with_obs} with observed values, "
           f"{n_boot} with maple bootstrap obs distribution)")
+    if args.compare_prior:
+        n_prior = sum(1 for r in rows if r.get("prior_values") is not None)
+        print(f"  {n_prior} targets with a prior predictive")
     orphans = [r["target"] for r in rows if not r["yaml_found"]]
     if orphans:
         print(f"  orphans (no YAML found): {orphans}")
@@ -608,14 +769,32 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     pg_kw = dict(title_suffix=args.title_suffix, ovl_threshold=args.ovl_threshold,
                  null_calibrated=args.null_calibrated,
-                 noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha)
+                 noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha,
+                 compare_prior=args.compare_prior)
     plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
     plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
     if args.png:
         out_png = Path(f"{args.output}.png")
         plot_grid(rows, out_png, **pg_kw)
 
-    # Summary (rows carry _ovl / _pp after plot_grid)
+    # Summary (rows carry _ovl / _pp / _gain after plot_grid)
+    if args.compare_prior:
+        g = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_gain"))
+             for r in rows if r.get("_gain") is not None and np.isfinite(r.get("_gain"))]
+        g.sort(key=lambda t: t[1])
+        if g:
+            n_worse = sum(1 for _, v in g if v < 0)
+            print(f"\n  Compare-prior summary ({len(g)} targets w/ prior): "
+                  f"median Δlogscore={np.median([v for _, v in g]):+.2f}, "
+                  f"{n_worse} sacrificed (Δ<0), {len(g)-n_worse} improved (Δ≥0)")
+            print("  most sacrificed by calibration (Δlogscore < 0):")
+            for name, v in g[:12]:
+                print(f"    Δ={v:+.2f}  {name}")
+            print("  most improved by calibration:")
+            for name, v in g[-8:][::-1]:
+                print(f"    Δ={v:+.2f}  {name}")
+        return 0
+
     if args.noise_convolved:
         pp_scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_pp"))
                      for r in rows if r.get("_pp") is not None and np.isfinite(r.get("_pp"))]
