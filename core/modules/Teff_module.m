@@ -340,15 +340,29 @@ p.UserData.Source = params.p_T_kill_per_contact.Notes;
 p = addparameter(model,'Emax_TGFb_Teff',params.Emax_TGFb_Teff.Value,'ValueUnits',params.Emax_TGFb_Teff.Units, 'Notes', 'Max fractional TGFb suppression of CD8 killing (Ahmadzadeh 2005 plateau)');
 p.UserData.Source = params.Emax_TGFb_Teff.Notes;
     p.UserData.derivedFrom = params.Emax_TGFb_Teff.derivedFrom;
+% f_CD8_coloc: CD8 co-localization factor — effective local CD8 density at the
+% tumor-cell interface relative to the bulk V_T-averaged density. Cytotoxic CD8
+% concentrate at tumor nests rather than distributing uniformly, so the bulk density
+% both understates contact-based killing (prefactor) and over-counts bulk Treg
+% suppression (gate). Mean-field correction for spatial heterogeneity; applied to CD8
+% in the prefactor and the Treg-gate numerator (see rule below).
+p = addparameter(model,'f_CD8_coloc',params.f_CD8_coloc.Value,'ValueUnits',params.f_CD8_coloc.Units, 'Notes', 'CD8 co-localization factor (effective local / bulk CD8 density)');
+p.UserData.Source = params.f_CD8_coloc.Notes;
+    p.UserData.derivedFrom = params.f_CD8_coloc.derivedFrom;
 
 % Effective T cell killing rate (computed parameter)
 k_C_Tcell_eff = addparameter(model,'k_C_Tcell_eff',0,'ValueUnits','1/day','ConstantValue',false, 'Notes', 'Effective T cell killing rate including all inhibition factors');
 
-% Add repeated assignment rule for effective T cell killing rate
-% TODO: k_C_Tcell_eff conflates spatial access (pore exclusion), functional state
+% Add repeated assignment rule for effective T cell killing rate.
+% k_C_Tcell_eff conflates spatial access (pore exclusion), functional state
 % (Treg/TGFb suppression), and synapse-level inhibition (PD-1) into one rate.
-% Future: decompose into infiltration flux × contact rate × per-contact kill probability.
-tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * V_T.CD8 / V_T / cell * (1-H_pore_T) * V_T.CD8/(V_T.CD8+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-Emax_TGFb_Teff*H_TGFb_Teff)';
+% CD8 enters via the effective LOCAL density (f_CD8_coloc * bulk) in both the
+% cytotoxic prefactor and the Treg-suppression-gate numerator: the bulk-averaged
+% density understates contact killing and over-counts bulk Treg suppression, the same
+% mean-field error in two places (see notes/model/treatment_response_gain_trace.md,
+% UNIFIED STRUCTURAL DIAGNOSIS). ECM access (H_pore_T) and TGFb function (H_TGFb_Teff)
+% remain separate multiplicative gates (mechanistically independent steps).
+tcellEffRuleTxt = 'k_C_Tcell_eff = p_T_kill_per_contact * v_T_search_volume * (f_CD8_coloc*V_T.CD8) / V_T / cell * (1-H_pore_T) * (f_CD8_coloc*V_T.CD8)/(f_CD8_coloc*V_T.CD8+K_T_Treg*Tregs_+cell) * (1-H_PD1_C1) * (1-Emax_TGFb_Teff*H_TGFb_Teff)';
 
 % Get existing rules to check for duplicates
 R = sbioselect(model,'Type','rule');

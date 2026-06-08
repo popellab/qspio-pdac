@@ -197,11 +197,11 @@
   },
   "V_T.iCAF": {
     "units": "cell",
-    "description": "Inflammatory cancer-associated fibroblasts. Secrete IL-6 and CCL5, driving MDSC recruitment and M2 polarization. Driven by tumor-derived IL-1alpha; TGFb antagonizes via IL-1R1 repression."
+    "description": "Inflammatory cancer-associated fibroblasts. Secrete IL-6, CCL5 and CXCL12, driving MDSC recruitment, M2 polarization, and CXCR4-mediated T-cell exclusion (Elyada 2019, Ogawa 2021). Driven by tumor-derived IL-1alpha; TGFb antagonizes via IL-1R1 repression."
   },
   "V_T.myCAF": {
     "units": "cell",
-    "description": "Myofibroblastic cancer-associated fibroblasts. Secrete ECM, CXCL12, TGFb, VEGF. Build desmoplastic barrier. Favored by TGFb signaling (Biffi 2019)."
+    "description": "Myofibroblastic cancer-associated fibroblasts. Secrete ECM (collagen), TGFb, VEGF. Build desmoplastic barrier. Favored by TGFb signaling (Biffi 2019). (CXCL12 is iCAF-derived, not myCAF -- audit m2-A-ECM-01.)"
   },
   "V_T.apCAF": {
     "units": "cell",
@@ -1059,6 +1059,10 @@
     "units": "dimensionless",
     "description": "Max fractional TGFb suppression of CD8 killing (Ahmadzadeh 2005 plateau)"
   },
+  "f_CD8_coloc": {
+    "units": "dimensionless",
+    "description": "CD8 co-localization factor (effective local / bulk CD8 density)"
+  },
   "k_C_Tcell_eff": {
     "units": "1/day",
     "description": "Effective T cell killing rate including all inhibition factors"
@@ -1849,7 +1853,7 @@
   },
   "k_IL12_sec": {
     "units": "nanomole/cell/day",
-    "description": "Secretion rate of IL-12 by mAPC in tumor compartment "
+    "description": "Secretion rate of IL-12 by mature cDC1 in tumor compartment (cDC1 is the IL-12p70-producing DC subtype; cDC2 do not make IL-12. M1-macrophage IL-12 is a separate source via k_IL12_Msec). Audit m2-A-MAC-01."
   },
   "k_IL12_Msec": {
     "units": "nanomole/cell/day",
@@ -2197,7 +2201,7 @@
   },
   "C_cap0": {
     "units": "cell",
-    "description": "Baseline C-independent carrying-capacity floor (parenchymal volume occupied pre-desmoplasia). Default 0 = prior behavior."
+    "description": "Baseline C-independent carrying-capacity floor (cells): parenchymal volume the lesion occupies pre-desmoplasia. UN-ANCHORED fitted structural handle (derivedFrom={}); value 1.7e9 is calibrated as the tumor_fold handle coupled with k_C1_growth~0.008, NOT a literature value. Candidate future submodel anchor: accessible parenchymal/lobular volume / vol_cell (queued in reconciliation_targets.csv) -- but GitHub #229 (V_T<->C_max unification) would DERIVE and dissolve it. Default 0 recovers prior stroma+vascular-only C_max exactly."
   },
   "vol_qPSCcell": {
     "units": "micrometer^3/cell",
