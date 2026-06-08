@@ -55,14 +55,23 @@ keystone first and re-check the rest before treating them as independent.
 
 ## Baseline cytokine miss (independent)
 
-- [ ] **PDAC_IL10 (baseline tissue, Herremans 2023)** · obs 0.449, median 0.0145, CI
-  [0.0016, 0.093], p=0.000 · obs/median **30.9×** (obs ABOVE band). The single worst
-  miss. Model IL-10 is ~31× below the measured tissue level.
-  - Lead: `project_il10_mapc_real_conflict` — raising k_IL10_sec collapses the mcDC1
-    cascade (×10 → 27× mcDC1 drop), and the IL10_50 anchor has a Seldon1998 TNF-α
-    marker mismatch. First check the observable mapping/units (tissue IL-10 →
-    model nM) before touching secretion, since a 31× gap smells partly like a unit or
-    denominator mismatch.
+- [x] **PDAC_IL10 (baseline tissue, Herremans 2023)** · **ACCEPT-THE-MISS (iter 6,
+  2026-06-08).** obs 0.449, model post q95 0.080, p=0.005, in_90ci False. NOT a
+  structural outlier on fresh diagnosis: (1) the IL-10↔mcDC1 maturation conflict that
+  made this a "real conflict" has been DEFUSED — `IL10_50_APC` was re-anchored 8→217 pM
+  (DenHartog2011) since the iter-1 lead, and a current posterior-overlay trace shows
+  raising IL-10 production ×15 now leaves mcDC1 ~flat and CD8 only ~4.5× down (vs the
+  old 27×/8× collapse); (2) the target is REACHABLE — prior/posterior joint reach_rate
+  ≈ 15% against the target CI95 [0.04, 5.2] (>> 5% threshold), and model post_q95 0.080
+  > target ci95_lower 0.040 (the PP and target CI overlap); (3) it passes the proper
+  noise-convolved PPC (61/61 green) — the miss is only against the point median 0.449,
+  whose absolute nM scale is dominated by the soft `protein_density` 50–100 mg/mL
+  conversion (target CI spans 130×). Production can't bridge it cleanly anyway (×15
+  k_IL10_sec → q95 only 0.219) and `k_IL10_sec` is lit-anchored (Autenshlyus 2021), so a
+  ~40× median shift to hit the point estimate would be observable-fitting. Per
+  reachability-not-coverage (`feedback_reachability_not_prior_coverage`), reachable ⇒
+  not a genuine structural failure. SUPERSEDES `project_il10_mapc_real_conflict` (that
+  memory predates the EC50 re-anchor).
 
 ## Notes on the borderline cluster
 
@@ -133,6 +142,21 @@ flagging them as structural outliers.
 
 ## Decision log
 
+- **2026-06-08 · iter 6 · PDAC_IL10 · ACCEPT-THE-MISS (gate decision, user-approved).**
+  Fresh re-diagnosis SUPERSEDES the 2026-06-07 "deferred cascade conflict" entry below and
+  `project_il10_mapc_real_conflict`. Three findings: (a) the maturation conflict is defused —
+  `IL10_50_APC` is now anchored 217 pM (DenHartog2011), not the 8 pM the iter-1 lead assumed;
+  posterior-overlay sweep (`/tmp/il10_prod_trace`, baseline, fsyn_30k posterior) shows ×15
+  k_IL10_sec → mcDC1 ~flat, CD8 only ~4.5× down (H_IL10_APC 0.04–0.30, no longer saturated at
+  0.88). (b) Reachable: prior/posterior joint reach_rate ≈ 15% vs target CI95 [0.04, 5.2]
+  (`diagnostics/{prior,posterior}_joint_reachability.csv`); model post_q95 0.080 > target
+  ci95_lower 0.040 → PP/target overlap. (c) Noise-convolved PPC green (61/61); the in_90ci miss
+  is only against the point median 0.449, whose scale rests on the soft `protein_density`
+  50–100 mg/mL conversion (CI spans 130×). Production can't bridge cleanly (×15 → q95 0.219)
+  and k_IL10_sec is lit-anchored, so a ~40× shift = observable-fitting. Per reachability-not-
+  coverage, not a structural failure. No model/prior/target edit. Coverage stays 54/61.
+  **This closes the structural-outlier worklist: no remaining real-data target warrants a
+  hands-off model change.**
 - **2026-06-07 · IL-10 · NOT a unit bug; deferred.** Checked the cal-target
   `derive_distribution` — the pg/mg→nM conversion (Herremans Fig 2, weighted median
   ~114 pg/mg × protein density / MW) is internally consistent and lands at 0.449 nM
