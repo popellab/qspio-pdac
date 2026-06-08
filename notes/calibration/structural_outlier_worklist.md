@@ -135,3 +135,18 @@ Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and th
   principled fix; anchors point toward weaker PDAC priming). Net: the keystone is NOT a
   two-front structural sprint. Recommend revert f_coloc + reclassify tumor_fold as
   soft-prior-accept. Coverage unchanged (52/61).
+- **2026-06-07 · keystone CLOSED (accept both) · f_coloc reverted.** Reverted f_CD8_coloc
+  (commit e9aa249) — restored baseline model + binary (parity-clean, f_coloc absent from
+  all artifacts). cd8_fc 5.1→1.4 drop checked and is BENIGN: posterior reachability for
+  cd8_fc's obs CI95 [2.70,8.85] actually ROSE vs prior (0.078→0.115; 11.5% of posterior
+  draws reach it), so the model retains full CD8-expansion capacity — the lower predictive
+  median is a posterior-location shift between training runs (MAF/nkpin/30k), NOT a
+  regression or bug. obs 5.99 sits at ~q97 (p=0.045, barely outside). **Verdict: ACCEPT
+  the keystone.** tumor_fold = soft mechanistic-prior rail, model within its CI95 (not a
+  structural failure). cd8_fc = real-data reachable near-miss, anchored-weak priming, no
+  principled hands-off fix (prior session's flat-sweep + Ferris-2022-anchored-cDC1
+  verdict confirmed). The keystone was never a two-front structural sprint — it was a
+  framing error (soft prior treated as hard data) + an identifiability near-miss. Net
+  durable result: confirmed the kill arm and vaccine-priming arm are both anchored, and
+  reclassified tumor_fold. Coverage unchanged (52/61). Next: genuinely-independent targets
+  — exhaustion_worsens (clinical) + re-check borderline cluster (ifng_rises, mdsc_expands).
