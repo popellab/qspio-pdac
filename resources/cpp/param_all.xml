@@ -451,6 +451,7 @@
       <N_div_costim>3.0</N_div_costim>
       <N_IL2_CD8>11.0</N_IL2_CD8>
       <N_IL2_CD4>8.5</N_IL2_CD4>
+      <f_IL2_synaptic>3000.0</f_IL2_synaptic>
       <k_IFNg_Tsec>2e-13</k_IFNg_Tsec>
       <k_IFNg_Thsec>40.1476057133333</k_IFNg_Thsec>
       <k_IFNg_deg>7.68</k_IFNg_deg>

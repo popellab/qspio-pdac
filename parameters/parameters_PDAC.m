@@ -459,6 +459,24 @@ params.N_IL2_CD8.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.N_IL2_CD4.Value = 8.5;
 params.N_IL2_CD4.Units = 'dimensionless';
 params.N_IL2_CD4.Notes = '(Marchingo 2014, PMID: 25430770)';
+% Synaptic-to-bulk IL-2 enhancement for the division-destiny Hill.
+% IL-2 acts over only tens of micrometres and self-assembles into sharp local
+% niches whose concentration far exceeds the lymph-node bulk average (avid CD25
+% consumption; Oyler-Yaniv 2017 PMID 28389069, Busse 2010 PMID 20133667). The
+% division-destiny EC50 (IL2_50, de Jong 1998 PMID 9607589) was measured against
+% the concentration a cell actually SENSES (Busse: 0.1-1 nM near secreting cells,
+% which brackets IL2_50), but the model stores a well-mixed bulk V_LN.IL2 ~1e2-1e4x
+% lower. Applying a sensed-concentration EC50 to a bulk-average species leaves the
+% N_IL2 division channel dead (H_IL2 ~ 1e-4). f_IL2_synaptic = (local sensed)/(bulk)
+% restores the niche concentration for the convex division-destiny readout only;
+% it does NOT touch the mass-balance IL-2 consumption (which is correctly bulk).
+% Range from Busse local/supernatant ratio (>=~1e2) to (0.1-1 nM)/(bulk ~5e-5 nM)
+% ~ 1e3-2e4. Applied identically to N_aT (CD8) and N_aTh (CD4): one IL-2 field,
+% one spatial structure; cell-type difference is carried by N_IL2_CD8 vs N_IL2_CD4.
+params.f_IL2_synaptic.Value = 3000;
+params.f_IL2_synaptic.Units = 'dimensionless';
+params.f_IL2_synaptic.Notes = 'Synaptic/niche-to-bulk IL-2 enhancement for division destiny (spatial-averaging correction). Busse 2010 PMID 20133667 (local 0.1-1 nM vs pM supernatant), Oyler-Yaniv 2017 PMID 28389069 (tens-of-um IL-2 niches), de Jong 1998 PMID 9607589 (sensed-concentration EC50).';
+params.f_IL2_synaptic.derivedFrom = {'Busse 2010 PMID: 20133667', 'Oyler-Yaniv 2017 PMID: 28389069', 'de Jong 1998 PMID: 9607589'};
 
 %% Naive T Cell Parameters
 % Naive CD8+ T Cell Density in Blood

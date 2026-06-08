@@ -75,6 +75,14 @@ p.UserData.Source = params.N_IL2_CD8.Notes;
 p = addparameter(model, 'N_IL2_CD4', params.N_IL2_CD4.Value, 'ValueUnits', params.N_IL2_CD4.Units, 'Notes', 'maximum number of activated T cell generations due to IL2 (CD4) ');
 p.UserData.Source = params.N_IL2_CD4.Notes;
     p.UserData.derivedFrom = params.N_IL2_CD4.derivedFrom;
+% Synaptic/niche-to-bulk IL-2 enhancement: the division-destiny EC50 (IL2_50) is a
+% sensed-concentration value (de Jong 1998), but V_LN.IL2 is a bulk well-mixed pool
+% ~1e2-1e4x below the local niche (Busse 2010, Oyler-Yaniv 2017). Multiplies V_LN.IL2
+% in the division-destiny Hills only (N_aT, N_aTh) — NOT the bulk-calibrated IL-2
+% consumption reactions below.
+p = addparameter(model, 'f_IL2_synaptic', params.f_IL2_synaptic.Value, 'ValueUnits', params.f_IL2_synaptic.Units, 'Notes', 'synaptic/niche-to-bulk IL-2 enhancement for division destiny ');
+p.UserData.Source = params.f_IL2_synaptic.Notes;
+    p.UserData.derivedFrom = params.f_IL2_synaptic.derivedFrom;
 
 %% Parameters — IFNg
 p = addparameter(model, 'k_IFNg_Tsec', params.k_IFNg_Tsec.Value, 'ValueUnits', params.k_IFNg_Tsec.Units, 'Notes', 'rate of IFNg secretion per CD8 T cell in tumor ');
@@ -130,10 +138,10 @@ p.UserData.Source = params.f_active_TGFb.Notes;
 
 %% Rules — Activation generations
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
-addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*V_LN.IL2/(IL2_50+V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
 % Context-specific TGFb Hills (mid-tier #13). M1->M2 polarization inlines its

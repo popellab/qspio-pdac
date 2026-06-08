@@ -422,3 +422,34 @@ only reaches 1.6 — partial, engages only high-treated-IL2 draws.
    density (Bernard2020 is naive 90-95th pct; post-IO densities are higher) for headroom.
 
 Status: cd8_fc downgraded from "structurally pinned / accept" to "ACTIONABLE structural lead."
+
+### 2026-06-08 — f_IL2_synaptic BUILT + geometry-anchored (SBI gate pending)
+
+Implemented the IL-2 synaptic/niche spatial-averaging correction (Phase 16 in
+`pdac_changelog.md`). Chain (all gated, one mechanism):
+
+1. **Cytokine-wide audit** (`notes/model/cytokine_spatial_averaging_audit.md`): read realized
+   Hill operating points for every soluble-mediator channel. IL-2 division is the UNIQUE
+   dead+steepest-niche case; TGF-β/IL-6/ArgI/CCL5 saturated, IL-12/IL-10/IL-1/CXCL12/IFN-γ
+   mid-range. No blanket per-cytokine correction warranted.
+2. **Wiring**: `f_IL2_synaptic·V_LN.IL2` in BOTH division-destiny Hills (`N_aT` CD8 + `N_aTh` CD4),
+   consumption left bulk (mass-balance). Dim-check (evolve→3cm) + parity 5/5 clean.
+3. **Trace** (`figures/trace_fsyn/{base,treated}`, sweep 1→30000): mechanism works + composition-safe.
+   frac(fold≥6) 0.03→0.15, p90 3.1→7.3, asymmetric (treated N_aT 6.5→10.9 vs base 6.5→7.2). Treg
+   FRACTION drops (CD8 dilutes), CD4 fraction flat → no regression. Baseline-CD8 inflation (+23% at
+   median anchor) caps f_syn from above. Median fold partial (~1.8): reopens reachability, doesn't
+   fully close (in-tumor drain still caps level).
+4. **Mass-balance check (user's B')**: all 3 IL-2 mass-balance params (`k_IL2_sec`, `k_IL2_deg`,
+   `k_IL2_cons`) ALREADY submodel-anchored → low bulk `V_LN.IL2` is correct anchored output, NOT
+   under-production. `k_IL2_sec`≈6000 molec/cell/hr is literature-consistent (peak 9000-36000). So
+   the local/bulk gap is genuinely spatial.
+5. **Geometry-anchored submodel** (`f_IL2_synaptic_PDAC_deriv001.yaml`, schema PASS): f_syn is a pure
+   geometric occupancy ratio `1/φ_active = V_LN/(N_clusters·(4/3)π·λ³)` — absolute concentration
+   cancels (independent of the anchored IL-2 mass balance). Anchored to Oyler-Yaniv MEASURED λ
+   (80-120µm) + model LN geometry (V_LN=1.11e12µm³) + antigen-specific cluster sparsity (N_clusters,
+   dominant OOM nuisance). Composed posterior **lognormal median 3133, σ_log 1.02** (5-95% 155-11350)
+   — independently lands where the direct (Busse local÷bulk) and cd8_fc-effective estimates agree.
+
+NEXT: SBI re-fit (MAF 30k) — the coverage gate. Check cd8_fc coverage+OVL and full 47-real-target
+coverage (esp baseline CD8 density — the f_syn upper-bound constraint). Commit per-mechanism if gates
+pass; revert if total regresses. NOT yet committed (awaiting coverage gate).
