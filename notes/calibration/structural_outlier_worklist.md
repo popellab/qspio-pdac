@@ -95,3 +95,23 @@ Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and th
   the naive fix is a coverage cheat that breaks siblings. Reachability/trace next if
   reprioritized, but this is open structural biology, not a hands-off candidate.
   Coverage unchanged (52/61). Next: keystone tumour_fold.
+- **2026-06-07 · keystone tumour_fold · regression confirmed, conflict localized to
+  cd8_fc; structural (gate decision pending).** The 2026-06-02 "post-C_cap0 fixed
+  (tf≈1.1, cd8_fc≈5.1)" verdict in `treatment_response_gain_trace.md` is OBSOLETE —
+  that `figures/sbi_multi` run was overwritten 2026-06-05. Across ALL current runs
+  (sbi_multi, nkpin_30k, nkpin_30k_maf, nkpin_30k_empnoise) the treatment arm is frozen:
+  tumor_fold median 1.22–1.28 (model grows; obs 0.84–0.91 shrinks), cd8_fc median
+  1.36–1.67 (obs ~6). Current MAF cloud trace (gvax_nivo d21): Treg:CD8 = 6.7:1, kill
+  gate Treg-term 0.044, combined suppression ECM(0.34)×Treg(0.044)×TGFb(0.625) ≈ 0.0094
+  (~100×). Reachability: tumor_fold obs sits inside the WIDE prior-pred band [0.6,1.4]
+  (90%) but the posterior concentrates on the growth end [1.07,1.52] — posterior-location
+  (joint tension), not prior unreachability. **Posterior pairwise tension localizes the
+  conflict: cd8_fc ⊥ tumor_fold (φ=−0.280, co_reach_deficit 0.328)** — strongest of all
+  tumor_fold pairs; cd8gzmb_fc next (φ=−0.194). The two estimator-independent misses are
+  one structural deficit: the mean-field kill rate makes "expand CD8" and "shrink tumor"
+  mutually exclusive. Cheap moves exhausted (kill/growth/Treg params all submodel-anchored;
+  provenance verified prior session). Fix = kill-rate structural reformulation
+  (multiplicative Treg×ECM×TGFb stacking → dominant-gate/saturating, and/or CD8
+  co-localization factor per `Teff_module.m` TODO) — gate-heavy (refresh-cpp + parity +
+  fresh 30k SBI), last-resort per protocol. Coverage unchanged (52/61). Gate decision to
+  user: commit to the structural sprint vs defer + peel off independent targets.
