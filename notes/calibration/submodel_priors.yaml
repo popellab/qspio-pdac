@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 133
+  n_parameters: 134
   n_samples: 8000
   freshness:
     comp_04a9871cb394a15c:
@@ -983,6 +983,16 @@ metadata:
           IFNg_50_CXCL9: 8e021118e7a5191d9a3f9905367f92261885bdebdfb948ed0f59168dfd198505
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_ec51a8dd938cc298:
+      content_hash: a4ddc8f678ae0544992495862d536098ac26d258718c1cbb2e1e6113f8abcda6
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          f_IL2_synaptic_PDAC_deriv001.yaml: ad86d7f46bff110797e160f2759fc085bb4c7e84d2c40528e697a5c9f45067a0
+        prior_rows:
+          f_IL2_synaptic: 7e3fb50382d0fba1bbf16affc893949d963ab053b036fa563c599d461dcea513
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_efabbf8d4168f11a:
       content_hash: a269e2556bbfa5b6241bb009bb8165534689cc1b0d9d075d31a46f4de4274803
       inputs:
@@ -1461,6 +1471,15 @@ parameters:
     cv: 0.328981
   source_targets:
   - d_pore_ref_phi_col_ref_PDAC_deriv001
+- name: f_IL2_synaptic
+  marginal:
+    distribution: lognormal
+    mu: 8.049904
+    sigma: 1.020601
+    median: 3133.493205
+    cv: 1.354187
+  source_targets:
+  - f_IL2_synaptic_oyleryaniv2017
 - name: f_IL6_iCAF
   marginal:
     distribution: lognormal
