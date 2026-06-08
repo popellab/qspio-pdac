@@ -115,3 +115,23 @@ Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and th
   co-localization factor per `Teff_module.m` TODO) — gate-heavy (refresh-cpp + parity +
   fresh 30k SBI), last-resort per protocol. Coverage unchanged (52/61). Gate decision to
   user: commit to the structural sprint vs defer + peel off independent targets.
+- **2026-06-07 · kill-rate sprint · front A built (wrong-signed) + KEYSTONE PREMISE
+  DISSOLVED.** Implemented front A: `f_CD8_coloc` mean-field co-localization factor on
+  CD8 in the kill prefactor + Treg-gate numerator (commit fae7db1). All structural gates
+  pass (dim-check, parity ×5, evolve→3.01cm). But a pre-re-fit f_CD8_coloc sweep (1→8) at
+  the current posterior is WRONG-SIGNED: it raises C1 at every percentile and lowers CD8
+  — stronger per-CD8 killing tightens the antigen loop (kill→antigen loss→CD8 collapse→
+  regrowth). Front B (vaccine→CD8 priming) investigated via code + prior traces: it's a
+  serial chain (depot→mcDC2→cross-license cDC1→mcDC1→prime CD8) where every knob is flat/
+  substrate-limited and the anchored priming params (n_T_expansion_burst, k_T_activation)
+  are mouse acute-infection UPPER bounds — strengthening fights data (Ferris 2022 cDC1-
+  dependence is correctly modeled). **Decisive reframe from the cal-target YAMLs:**
+  `tumor_fold` is a MECHANISTIC-PRIOR target (no primary data; median 0.85 is a hand-set
+  "mild response" guess; CI95 [0.5,1.4] explicitly admits up to 40% growth) — the model's
+  1.22 is INSIDE the target's own CI95. The "model grows vs data shrinks" keystone framing
+  is an artifact of treating a soft directional rail as hard data. `cd8_fc` IS real data
+  (Li/Zheng 2022 mIHC, n=10, 5.98× [2.70,8.85]) and is the genuine miss, but it's the
+  anchored-weak front-B priming the prior session already adjudicated as accept (no
+  principled fix; anchors point toward weaker PDAC priming). Net: the keystone is NOT a
+  two-front structural sprint. Recommend revert f_coloc + reclassify tumor_fold as
+  soft-prior-accept. Coverage unchanged (52/61).
