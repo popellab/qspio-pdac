@@ -283,3 +283,27 @@ extraction remaining — the immune axis is already comprehensively constrained 
 data and the model already passes the composition (%, ratios), failing only the CD8
 fold-expansion. Genuine gaps (NK; explicit gvax M1:M2 ratio; CD8:Treg ratio) are low-value
 recombinations of existing targets. The `li2022_immune_extraction_plan.md` is superseded.
+
+## Ablation: drop all mechanistic targets, refit on real data only (2026-06-07)
+
+Ran `sbi_runner --drop-observables "mechanistic"` (drops 14/61 → trains NPE on the 47
+real-data targets only), MAF, 30k pool reused. Result vs the full-61 baseline, on the same
+47 real targets:
+
+- **No-mechanistic: 44/47 real-data IN. Baseline (same 47): 44/47 IN. Zero flips.**
+- Still OUT (both): PDAC_IL10, cd8_fc ×2 — identical to baseline.
+- cd8_fc medians nudged up slightly (gvax 1.36→1.53, gvax_nivo 1.43→1.71) — removing the soft
+  rails let the posterior lean marginally toward more CD8 expansion — but still p≈0.006, OUT.
+
+**Conclusion: the mechanistic (soft directional) targets are INERT for the real-data fit.**
+They are wide enough that they do not drag the posterior; the data-constrained posterior is
+the same with or without them. So their trustworthiness is moot for the calibration — keep or
+drop, no difference. And it confirms the two real misses (cd8_fc, PDAC_IL10) are independent
+of the soft rails: cd8_fc stays ~1.5–1.7 vs obs 6 even with every mechanistic target removed
+→ anchored-weak priming, not soft-rail interference.
+
+Run dir: `figures/sbi_multi_nomech_30k_maf`. Mechanics: my earlier f_coloc rebuild changed
+the binary bytes (folded into the pool config hash), orphaning the 30k pool; reused it via a
+pool symlink-relabel (baseline config-hash dirs → current config-hash dirs under
+`cache/sbi_simulations/`, valid because source-identical + parity-passed, only build bytes
+differ). Loaded 30k locally, no HPC, 4m15s.
