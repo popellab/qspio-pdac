@@ -270,3 +270,16 @@ IFNγ concentration (RNA signatures only) — so `mdsc_expands` and `ifng_rises`
 Full plan: `notes/calibration/li2022_immune_extraction_plan.md`. This is the productive
 data-extraction direction (immune axis, where the model is genuinely too cold per cd8_fc),
 versus the dead-end tumour-burden axis.
+
+### Correction (2026-06-07): the treated immune panel was ALREADY extracted
+
+The scouting entry above implied the Li-2022 immune targets were mostly still to extract
+("already extracted: cd8_fc, cd8gzmb_fc"). That undercounted. The full treated panel already
+exists in `calibration_targets/gvax_neoadjuvant/` + `gvax_nivo_neoadjuvant/` and is in the
+61-target calibration: CD8%, CD8-exhausted%, CD8+GZMB+ fold, CD4%, Treg% (+treg_fraction),
+M1-TAM%, M2-TAM%, and `m1_m2_ratio_gvax_nivo_d21` (obs 0.296). The model is IN on almost all
+of them; the only consistent miss is `cd8_fc` (both arms). So there is NO productive immune
+extraction remaining — the immune axis is already comprehensively constrained by real Li-2022
+data and the model already passes the composition (%, ratios), failing only the CD8
+fold-expansion. Genuine gaps (NK; explicit gvax M1:M2 ratio; CD8:Treg ratio) are low-value
+recombinations of existing targets. The `li2022_immune_extraction_plan.md` is superseded.
