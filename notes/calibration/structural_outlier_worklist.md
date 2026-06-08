@@ -85,6 +85,14 @@ Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and th
 
 ## Loop conclusion (2026-06-07)
 
+**CORRECTION (appended below the original).** The "metric artifact / accept" framing in the
+first version of this section was based on a one-sided shortcut (model predictive MEDIAN
+inside target CI95) — the same point-in-interval error as the PPC gate, mirror-imaged. The
+proper distributional test (OVL between posterior-predictive and target distributions vs the
+`null_ovl_band` — both already in `scripts/plot_ppc_grid.py`) overturns it: all 6 soft rails
+are in REAL tension (OVL 0.27–0.45 vs null ≥0.89). The intervals merely TOUCH (lenient
+interval-overlap passes; strict OVL-vs-null fails). See "Correction" subsection at the end.
+
 The 9 "estimator-independent structural outliers" were largely a metric artifact, not
 structural failures. Decomposition after the iter-2/3 investigations:
 
@@ -190,3 +198,44 @@ flagging them as structural outliers.
   durable result: confirmed the kill arm and vaccine-priming arm are both anchored, and
   reclassified tumor_fold. Coverage unchanged (52/61). Next: genuinely-independent targets
   — exhaustion_worsens (clinical) + re-check borderline cluster (ifng_rises, mdsc_expands).
+
+## Correction (2026-06-07): proper posterior overlap shows real tension
+
+The mutual-CI check above used the model's predictive median (a point) against the target
+CI95 — a one-sided shortcut. The principled test is distribution-vs-distribution overlap on
+the posterior. Using `overlap_coefficient` + `null_ovl_band` (plot_ppc_grid), target dist
+sampled lognormal from median+CI95, 401 posterior-predictive draws:
+
+| target | model 90% CI | target CI95 | OVL | null p5 | verdict |
+|---|---|---|---|---|---|
+| tumor_fold gvax | [1.07,1.52] | [0.60,1.40] | 0.32 | 0.89 | tension |
+| tumor_fold gvax_nivo | [1.01,1.52] | [0.50,1.40] | 0.30 | 0.89 | tension |
+| ifng_rises gvax | [0.76,1.53] | [1.00,3.00] | 0.31 | 0.91 | tension |
+| ifng_rises gvax_nivo | [0.67,1.71] | [1.00,3.00] | 0.38 | 0.90 | tension |
+| mdsc_expands gvax_nivo | [0.81,1.55] | [1.00,2.50] | 0.45 | 0.90 | tension |
+| exhaustion_worsens | [0.96,1.35] | [1.00,3.00] | 0.27 | 0.93 | tension |
+
+The intervals TOUCH (lenient interval-overlap passes all 6) but the distributions barely
+overlap (OVL 0.27–0.45 vs null ~0.90): bulks clearly offset, model low every time. So these
+are NOT metric artifacts — there is a real, systematic treatment-under-response. Caveat:
+OVL-vs-null is the strict test for real-data targets; for a deliberately-wide soft prior it
+is arguably too strict (a prior isn't claiming to be a model draw), which is exactly why the
+lenient (interval-touch) and strict (OVL) tests disagree. The tie-breaker is cd8_fc: it is
+REAL data on the same treatment-response axis and the model genuinely misses it (6× vs 1.4×),
+so on the immune-activation axis the tension is model-vs-DATA, not model-vs-guess.
+
+**Revised conclusion.** The model exhibits a real, soft, systematic under-response to
+immunotherapy, concentrated on immune activation (cd8_fc real-data miss + ifng/mdsc/
+exhaustion priors all model-low), traceable to anchored kill-rate + anchored-weak vaccine
+priming (front A wrong-signed, front B anchored-weak — both established this session). The
+model may be correct on tumour BURDEN (PDAC barely shrinks) but is genuinely too cold on
+immune ACTIVATION. No governance-permitted single lever (anchored biology), but the signal
+is real. PDAC_IL10 remains the one hard real-data BASELINE miss (deferred cascade conflict).
+
+**Methodological fix that stands:** score targets by OVL-vs-null-band (distributional), not
+the obs-point-in-band PPC gate NOR median-in-CI95. That metric correctly separates these
+(tension) from genuine passes, for both mechanistic-prior and real-data targets.
+
+**Next move (agreed with user):** extract real neoadjuvant-GVAX tumour-response endpoints
+(Lutz 2011 / Le 2015 / Zheng-Li 2022) to pin, per axis, whether the model is too cold or the
+soft prior too hot. cd8_fc already says the immune axis is model-too-cold.
