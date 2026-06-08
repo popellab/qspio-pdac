@@ -353,3 +353,28 @@ plausibly amplifies the fold ratio (not just the level). `K_C2_recruit` (influx 
 also CSV-only. These are the protocol's sanctioned cheapest moves and have not been tested for
 cd8_fc. NEXT: trace/test whether widening q_CD8_T_in upward lifts cd8_fc before concluding
 structural-or-accept.
+
+### cd8_fc lever survey — fold is magnitude-invariant (structural)
+
+Tested every CD8-supply lever via posterior-cloud sweeps (numerator = treated d21,
+denominator = baseline_no_treatment diagnosis state, same seed=7/draws):
+
+- `q_CD8_T_in` (trafficking, CSV-only σ=2.0) ×{1,5,20}: fold med 1.44→1.48→1.53, frac>=2.7
+  DROPS 0.15→0.11. Symmetric — scales d0 baseline as much as d21 → ratio invariant.
+- `k_GVAX_present` (vaccine antigen presentation, CSV-only) ×{1,5,25}: V_T.CD8 d21 median
+  UNCHANGED (1.12e6 flat). Asymmetric (treatment-only) but SATURATED downstream — H_P1/priming
+  output is capped below the antigen step (naive-CD8 pool / mcDC1 / 2^N_aT cascade).
+- priming knobs (k_T_activation_per_APC, cDC chain): flat (iter-3).
+
+GVAX is a SINGLE day-7 dose (`GVAX_schedule:[7,0,1]`); depot antigen k_P1_deg_ID=9.1/day
+(t½~1.8h), GVAX cells k_GVAX_clearance=0.096/day. The priming pulse is transient and, against a
+drain-dominated in-tumor pool (net ≈ −0.02/day), the CD8 surge decays back toward baseline by
+the d21 measurement.
+
+**Verdict: cd8_fc is structurally pinned at ~1.4x vs obs ~6x, invariant to every magnitude
+knob.** Symmetric supply levers scale d0+d21 together; the one asymmetric lever (presentation)
+is saturated downstream; in-tumor net expansion is ~0 with all 7 rates submodel-anchored and
+correctly additive. This is the keystone's cd8-face (φ=−0.28), and like the keystone it is NOT a
+hands-off cheap win — it needs either a structural change to the CD8 expansion dynamics (find &
+lift the downstream priming-output cap; or a treatment-specific drain-relief the model lacks) or
+acceptance as a documented near-miss (obs at ~q97, p=0.025/0.045 — genuinely close).
