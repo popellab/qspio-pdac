@@ -301,20 +301,6 @@ params.p_T_kill_per_contact.Units = 'dimensionless';
 params.p_T_kill_per_contact.Notes = 'Probability of tumor cell death when contacted by cytotoxic T cell (from in vitro killing assays). Calibrated for PDAC (upper range for effective killing)';
 params.p_T_kill_per_contact.derivedFrom = 'Ritter et al. 2015 (PMID: 26567510) - range 0.1-0.5';
 
-% CD8 co-localization factor (mean-field correction for spatial heterogeneity)
-% The kill rate uses bulk whole-tumor-averaged CD8 density (V_T.CD8/V_T), but
-% cytotoxic CD8 co-localize at tumor-cell nests/interfaces rather than distributing
-% uniformly. The effective LOCAL CD8 density at the killing interface exceeds the
-% bulk average by this factor. Applied to CD8 in BOTH the cytotoxic prefactor and the
-% Treg-suppression gate numerator (the same bulk-averaging error appears twice — it
-% understates killing and over-counts Treg suppression). Mean-field correction
-% parameter, calibrated; defensible mid-range from spatial CD8/tumor-cell proximity
-% studies showing several-fold enrichment of CD8 at inflamed tumor nests.
-params.f_CD8_coloc.Value = 4.0;
-params.f_CD8_coloc.Units = 'dimensionless';
-params.f_CD8_coloc.Notes = 'CD8 co-localization factor: effective local CD8 density at tumor-cell interface / bulk V_T-averaged density. Mean-field correction for spatial heterogeneity of intratumoral CD8.';
-params.f_CD8_coloc.derivedFrom = {};
-
 % Rate of CD4 T Cell Decay
 params.k_CD4_death.Value = 0.1;
 params.k_CD4_death.Units = '1/day';
