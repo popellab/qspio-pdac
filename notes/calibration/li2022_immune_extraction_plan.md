@@ -1,3 +1,20 @@
+# SUPERSEDED (2026-06-07): the Li 2022 treated immune panel is ALREADY extracted
+
+This plan was written on the wrong assumption that only cd8_fc / cd8gzmb were mined from
+Li 2022. In fact the full treated immune panel already exists in `calibration_targets/
+gvax_neoadjuvant/` and `gvax_nivo_neoadjuvant/` and is in the 61-target calibration:
+CD8% , CD8-exhausted% , CD8+GZMB+ fold , CD4% , Treg% (+treg_fraction) , M1-TAM% , M2-TAM% ,
+and `m1_m2_ratio_gvax_nivo_d21` (obs 0.296, Li 2022). The model PASSES almost all of them
+(IN); the only consistent miss is `cd8_fc` (both arms), = the anchored-weak priming result.
+
+Genuine remaining gaps are minimal and low-value: NK (no treated target), an explicit
+gvax-arm M1:M2 ratio (derivable from m1tam%/m2tam%), and a CD8:Treg ratio (derivable from
+cd8%/treg%). None are untapped data. CONCLUSION: no productive immune extraction remains;
+do NOT re-extract Tier 1 — it exists. The plan below is retained only for the LA-vs-non-LA
+mapping notes and source-figure references.
+
+---
+
 # Li/Zheng 2022 immune extraction plan (neoadjuvant GVAX ± nivo)
 
 Source: Li et al., *Cancer Cell* 2022 (Zotero `YFZ3QZXN`), "Multi-omic analyses of changes
