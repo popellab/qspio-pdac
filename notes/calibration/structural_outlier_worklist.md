@@ -83,6 +83,46 @@ tumour-response gain is fixed. Don't chase them individually first.
 Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and the
 `figures/sbi_multi_nkpin_30k_maf/diagnostics/posterior_predictive_coverage.csv`.
 
+## Loop conclusion (2026-06-07)
+
+The 9 "estimator-independent structural outliers" were largely a metric artifact, not
+structural failures. Decomposition after the iter-2/3 investigations:
+
+- **6 soft mechanistic-prior rails** (`tumor_fold` ×2, `ifng_rises` ×2, `mdsc_expands`,
+  `exhaustion_worsens`): all `epistemic_basis: mechanistic`, `primary_data_source: null`,
+  hand-set "should rise/shrink/worsen" point-medians with deliberately wide CI95s
+  ("directional sanity rails, not tight likelihood drivers"). For EVERY one, the model's
+  predictive median falls INSIDE the target's own CI95; only the rail's point-median falls
+  outside the model's tighter predictive band. The PPC coverage gate (obs-point ∈ model 90%
+  CI) is the wrong test for a soft prior — the right test is mutual-CI overlap, which all 6
+  pass. Not structural failures. Accept.
+
+  | rail | tgt med [CI95] | model med [q05,q95] | model med ∈ tgt CI95 |
+  |---|---|---|---|
+  | tumor_fold gvax | 0.91 [0.60,1.40] | 1.25 [1.07,1.52] | yes |
+  | tumor_fold gvax_nivo | 0.84 [0.50,1.40] | 1.25 [1.01,1.52] | yes |
+  | ifng_rises gvax | 1.73 [1.00,3.00] | 1.02 [0.76,1.53] | yes |
+  | ifng_rises gvax_nivo | 1.73 [1.00,3.00] | 1.07 [0.67,1.71] | yes |
+  | mdsc_expands gvax_nivo | 1.58 [1.00,2.50] | 1.14 [0.81,1.55] | yes |
+  | exhaustion_worsens | 1.73 [1.00,3.00] | 1.09 [0.96,1.35] | yes |
+
+- **2 `cd8_fc` real-data near-misses** (Li/Zheng 2022): reachable (posterior reach 0.38 /
+  0.115 of obs CI95), obs at ~q97 (p≈0.025/0.045), anchored-weak priming with no principled
+  hands-off fix. Accept.
+
+- **1 `PDAC_IL10`** (Herremans 2023, real baseline tissue data, 31× low): the ONLY genuine
+  hard structural miss. Deferred at iter 1 (IL-10↔mcDC1 cascade conflict — raising secretion
+  collapses the DC/m1_m2 siblings). Open structural biology.
+
+Soft but real underlying signal: the model under-responds to treatment uniformly across all
+the treatment-response rails (a coherent bias, traceable to anchored kill-rate + vaccine-
+priming biology), but each rail is within-CI and the cause is anchored data, so there is no
+governance-permitted single-lever fix. **Net: nothing in the soft-rail or cd8_fc groups
+warrants a model change; PDAC_IL10 is the only candidate for further structural work, and it
+is a known deferred cascade conflict.** Methodological takeaway: route mechanistic-prior
+targets through a mutual-CI-overlap check, not the obs-point-in-band PPC gate, before
+flagging them as structural outliers.
+
 ## Decision log
 
 - **2026-06-07 · IL-10 · NOT a unit bug; deferred.** Checked the cal-target
