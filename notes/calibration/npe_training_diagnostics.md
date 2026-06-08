@@ -251,3 +251,18 @@ ceiling is the map (~8 identifiable params), not optimization. And because the
 production NSF was failing to invert a recoverable near-linear map, re-judge the
 persistent-outlier targets (GVAX/DC-priming, CD8 exhaustion, Treg, IL-10) after
 retraining with the MAF -- some of their "structural conflict" may be NPE under-fitting.
+
+## End-to-end confirmation on the full pipeline (2026-06-07)
+
+Set the MAF as the sbi_runner default and reran the exact 30k empirical-noise config
+(reused pool, only the estimator swapped) -> figures/sbi_multi_nkpin_30k_maf. Point
+coverage improved 50/61 -> 52/61 inside the 90% CI. Per-target flips vs the NSF run:
+moved INSIDE = m1_m2_ratio, cd8gzmb_fc_gvax (both former persistent-outliers),
+ecm_concentration_stability; moved OUTSIDE = ifng_rises_gvax_nivo (partner already
+out). The OVL(y_rep, obs) metric barely moved (median 0.47 -> 0.48), as expected
+since that overlap is dominated by observation-noise width, not posterior
+calibration. The 9 targets still outside under BOTH estimators (PDAC_IL10,
+exhaustion_worsens, cd8_fc x2, ifng_rises x2, tumor_fold x2, mdsc_expands) are
+estimator-independent and now cleanly attributable to model structure -- the real
+worklist. Net: the MAF switch confirmed two former "conflicts" as NN artifacts and
+sharpened the NN-limited vs structurally-limited split.
