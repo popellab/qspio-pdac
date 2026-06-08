@@ -239,3 +239,34 @@ the obs-point-in-band PPC gate NOR median-in-CI95. That metric correctly separat
 **Next move (agreed with user):** extract real neoadjuvant-GVAX tumour-response endpoints
 (Lutz 2011 / Le 2015 / Zheng-Li 2022) to pin, per axis, whether the model is too cold or the
 soft prior too hot. cd8_fc already says the immune axis is model-too-cold.
+
+## Real-data scouting pass (2026-06-07): tumour-burden absent, immune axis rich
+
+Scouted the three neoadjuvant-GVAX papers (Zotero) for extractable treatment-response data.
+
+**Tumour-burden data does NOT exist for the neoadjuvant setting.** Lutz 2014 (S4ALU5K8,
+GVAX mono — the `gvax_neoadjuvant` source) and Li/Zheng 2022 (YFZ3QZXN, GVAX+nivo — the
+cd8_fc source) were scanned for every burden endpoint (viable-tumour %, pathologic/
+regression grade, CA19-9, RECIST, cellularity, necrosis, tumour size): zero hits in both
+(the lone Li "necrosis" is tumour *necrosis factor*). Reason is structural — these platform
+neoadjuvant trials (NCT02451982) resect at ~2 weeks regardless of response, so they read out
+immune pharmacodynamics on paired tissue, not tumour response; 21 days is too short for a
+burden change. So `tumor_fold`'s mechanistic-prior status is faithful and CANNOT be upgraded
+to primary data from these papers. Tumour-response numbers (RECIST/PFS/CA19-9) exist only in
+the *metastatic* GVAX trials (Le/Tsujikawa 2020, 78MJZTRH) — wrong setting, no clean map to a
+21-day neoadjuvant C1 fold. **Verdict: do not chase tumour-burden targets; tumor_fold stays a
+soft rail and the model's mild growth is not a data-backed miss.**
+
+**Immune-axis data IS rich and extractable (Li 2022).** mIHC panel covers CD8/CD8+GZMB+/
+CD8+PD-1+/CD8+EOMES+, CD4/Th1/Th2/Th17/Treg/CD4+PD-1+, M1-/M2-like TAM, TAN, NK, mast. Only
+**non-LA** panels map to the model's bulk-tumour V_T (LA = intratumoral tertiary lymphoid
+structures, no model compartment). Extractable non-LA, model-mappable target TYPES (not just
+folds — see extraction plan): (a) absolute post-treatment d21 densities (Fig 2B T cells, Fig
+3B TAM/TAN; arm A=GVAX n=9, arm B=GVAX+nivo n=10), (b) paired pre/post folds for all subtypes
+(Fig S2F arm A n=6 / S2G arm B n=10), (c) treated-state ratios (M1:M2, CD8:Treg). Already
+extracted: cd8_fc, cd8gzmb_fc. NOT available even here: MDSC (0 hits; myeloid is neutrophils),
+IFNγ concentration (RNA signatures only) — so `mdsc_expands` and `ifng_rises` stay priors.
+
+Full plan: `notes/calibration/li2022_immune_extraction_plan.md`. This is the productive
+data-extraction direction (immune axis, where the model is genuinely too cold per cd8_fc),
+versus the dead-end tumour-burden axis.
