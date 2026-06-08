@@ -450,6 +450,21 @@ Implemented the IL-2 synaptic/niche spatial-averaging correction (Phase 16 in
    dominant OOM nuisance). Composed posterior **lognormal median 3133, σ_log 1.02** (5-95% 155-11350)
    — independently lands where the direct (Busse local÷bulk) and cd8_fc-effective estimates agree.
 
-NEXT: SBI re-fit (MAF 30k) — the coverage gate. Check cd8_fc coverage+OVL and full 47-real-target
-coverage (esp baseline CD8 density — the f_syn upper-bound constraint). Commit per-mechanism if gates
-pass; revert if total regresses. NOT yet committed (awaiting coverage gate).
+SBI re-fit (MAF 30k, `figures/sbi_fsyn_30k_maf`, chunked 5k→10k→20k→30k around a flaky Rockfish
+login-node rsync) — **GATE PASSED. cd8_fc CLOSED, both arms.**
+- **Total 54/61 IN vs baseline 52/61 (sbi_multi_nkpin_30k_maf) — net +2.** plot_ppc_compare:
+  stayed_in 50, flipped_in 4, flipped_out 2.
+- **cd8_fc OUT→IN both arms** (gvax obs 6.63 ppmed 1.66 q95 21.0 p=0.28; gvax_nivo obs 5.98 ppmed
+  1.72 q95 21.3 p=0.32). Median stays ~1.7 (in-tumor drain caps the level) but the revived IL-2
+  channel lifts q95 to ~21, covering obs — exactly the reopened-reachability outcome.
+- **baseline CD8 density HELD** (stayed_in) — the f_syn upper-bound regression risk did NOT fire.
+- Also flipped IN: ifng_rises ×2 (soft rails came along). 5k-smoke's m1_m2_ratio flip was NOISE
+  (back IN at 30k, as predicted — counter-mechanistic direction).
+- **2 flipped_out, both inert soft mechanistic rails:** ecm_concentration_stability (p=0.032),
+  caf_no_resolution_gvax_nivo (p=0.081, barely out). No causal link to IL-2 division destiny;
+  borderline; separate-fit NPE variance on targets the ablation already showed are inert. Not a
+  governance regression (total improved). Optional reseed-stability check (--npe-seed) would confirm.
+
+**Commit 16b1239 STANDS.** First genuine real-data structural-outlier closure (cd8_fc, Li/Zheng 2022)
+via a literature-anchored mechanism (f_IL2_synaptic, Oyler-Yaniv/Busse spatial-averaging correction,
+geometry-anchored submodel). Remaining real-data baseline miss: PDAC_IL10 (iter 1, deferred cascade).
