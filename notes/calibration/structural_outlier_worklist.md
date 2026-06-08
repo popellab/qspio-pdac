@@ -82,3 +82,16 @@ tumour-response gain is fixed. Don't chase them individually first.
 
 Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and the
 `figures/sbi_multi_nkpin_30k_maf/diagnostics/posterior_predictive_coverage.csv`.
+
+## Decision log
+
+- **2026-06-07 · IL-10 · NOT a unit bug; deferred.** Checked the cal-target
+  `derive_distribution` — the pg/mg→nM conversion (Herremans Fig 2, weighted median
+  ~114 pg/mg × protein density / MW) is internally consistent and lands at 0.449 nM
+  (CI [0.04, 5.2]). Gap to model (~0.0145 nM) is 31×, not a clean unit factor.
+  `k_IL10_sec` is a normal nanomole/cell/day rate. This is the known IL-10↔cascade
+  conflict (`project_il10_mapc_real_conflict`): raising secretion to close IL-10
+  collapses mcDC1 ~27× and would regress the DC / m1_m2_ratio targets. No cheap win —
+  the naive fix is a coverage cheat that breaks siblings. Reachability/trace next if
+  reprioritized, but this is open structural biology, not a hands-off candidate.
+  Coverage unchanged (52/61). Next: keystone tumour_fold.
