@@ -67,8 +67,15 @@ class RunConfig:
     # --- sweep axes ---
     seed: int = 2025
     prcc_tier: Optional[int] = None
-    npe_hidden_features: int = 192
-    npe_num_transforms: int = 9
+    # Density estimator. 'maf' (default) won the 2026-06-07 estimator grid: on the
+    # information-limited PDAC map (~8 of 235 params identifiable) a small MAF beats
+    # the old NSF-192/9 and a linear-Gaussian control on the held-out log-density
+    # scoring rule, recovers more params, has positive contraction, and is the only
+    # estimator that trains without the epoch-3 overfit. See
+    # notes/calibration/npe_training_diagnostics.md. 'nsf' kept for comparison.
+    npe_model: str = 'maf'
+    npe_hidden_features: int = 64
+    npe_num_transforms: int = 3
     num_total_simulations: int = 5000
     n_train_subsample: Optional[int] = None  # None = use all valid train rows
 

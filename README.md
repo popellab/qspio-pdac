@@ -40,6 +40,30 @@ python workflows/prcc_sensitivity.py
 python workflows/sbi_workflow.py
 ```
 
+### HPC (one-off SLURM arrays)
+
+`scripts/slurm_array.py` fires-and-collects ad-hoc SLURM array jobs on a remote
+cluster: it stages a local index-driven script plus input files, generates the
+sbatch array, submits over ssh, polls to completion, and rsyncs outputs back. Use it
+whenever you have work indexed by an integer (cell 0, 1, 2, …) to fan out — sweeps,
+per-shard processing, estimator grids — without hand-rolling rsync + sbatch + squeue.
+
+```bash
+# Stage a script + inputs, run array 0-5, wait, pull ./out back:
+python scripts/slurm_array.py \
+    --script /path/to/run.py --array 0-5 \
+    --stage data/inputs --remote-dir myrun \
+    --venv ~/pdac-build-git/.venv --fetch out --watch
+
+python scripts/slurm_array.py --dry-run ...        # preview the generated sbatch
+python scripts/slurm_array.py --collect <jobid> \  # reattach + fetch a running job
+    --remote-dir myrun --fetch out
+```
+
+The staged script reads its index from `argv[1]` and writes per-task outputs into a
+`--fetch`ed subdir. See `python scripts/slurm_array.py -h` for resource flags
+(`--partition --time --cpus --mem --gres --one-per-node`).
+
 ## Model Components
 
 The model uses a four-compartment architecture (Central, Peripheral, Tumor, Lymph Node) with modular biology:

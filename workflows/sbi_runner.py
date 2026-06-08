@@ -601,6 +601,7 @@ def run_inference(cfg: RunConfig) -> dict:
     LLM_ELICITED_TARGETS_CSV = cfg.llm_elicited_targets_csv
     N_PLOT_PARAMS = cfg.n_plot_params
     N_POSTERIOR_SIMS = cfg.n_posterior_sims
+    NPE_MODEL = cfg.npe_model
     NPE_HIDDEN_FEATURES = cfg.npe_hidden_features
     NPE_NUM_TRANSFORMS = cfg.npe_num_transforms
     NPE_NUM_BINS = cfg.npe_num_bins
@@ -1521,6 +1522,7 @@ def run_inference(cfg: RunConfig) -> dict:
         json.dump(param_names, _f)
     with open(artifacts_dir / 'npe_config.json', 'w') as _f:
         json.dump({
+            'model': NPE_MODEL,
             'hidden_features': NPE_HIDDEN_FEATURES,
             'num_transforms': NPE_NUM_TRANSFORMS,
             'num_bins': NPE_NUM_BINS,
@@ -1597,13 +1599,17 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  WARNING: could not serialize prior ({_e}); "
               f"LOO audit will fall back to an empirical prior")
 
-    density_estimator = posterior_nn(
-        model='nsf',
+    # num_bins is NSF-specific (spline knots); MAF/MDN don't take it.
+    de_kwargs = dict(
+        model=NPE_MODEL,
         hidden_features=NPE_HIDDEN_FEATURES,
         num_transforms=NPE_NUM_TRANSFORMS,
-        num_bins=NPE_NUM_BINS,
     )
-    print(f"  NSF: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden, {NPE_NUM_BINS} bins")
+    if NPE_MODEL == 'nsf':
+        de_kwargs['num_bins'] = NPE_NUM_BINS
+    density_estimator = posterior_nn(**de_kwargs)
+    print(f"  {NPE_MODEL.upper()}: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden"
+          + (f", {NPE_NUM_BINS} bins" if NPE_MODEL == 'nsf' else ""))
 
     inference = NPE(prior=prior_normal, density_estimator=density_estimator)
 
@@ -2739,6 +2745,8 @@ def _build_cli_parser():
     p.add_argument('--prcc-tier', type=int, default=None)
     p.add_argument('--no-prcc-tier', action='store_true',
                    help='Force prcc_tier=None (use all params)')
+    p.add_argument('--npe-model', default=None,
+                   help="density estimator: maf (default) | nsf | mdn")
     p.add_argument('--hidden-features', type=int, default=None)
     p.add_argument('--num-transforms', type=int, default=None)
     p.add_argument('--num-bins', type=int, default=None)
@@ -2924,6 +2932,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['prcc_tier'] = None
     elif args.prcc_tier is not None:
         kwargs['prcc_tier'] = args.prcc_tier
+    if args.npe_model is not None:
+        kwargs['npe_model'] = args.npe_model
     if args.hidden_features is not None:
         kwargs['npe_hidden_features'] = args.hidden_features
     if args.num_transforms is not None:
