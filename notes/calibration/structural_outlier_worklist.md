@@ -307,3 +307,49 @@ the binary bytes (folded into the pool config hash), orphaning the 30k pool; reu
 pool symlink-relabel (baseline config-hash dirs → current config-hash dirs under
 `cache/sbi_simulations/`, valid because source-identical + parity-passed, only build bytes
 differ). Loaded 30k locally, no HPC, 4m15s.
+
+---
+
+## 2026-06-07 — cd8_fc deep dive (both arms): mechanism localized
+
+Target: `cd8_fc_nonLA_gvax_d21` (obs 6.63, p=0.025) and `_gvax_nivo_d21` (obs 5.98, p=0.045).
+Both real-data (Li 2022 Fig 2F paired pre/post mIHC), independent of the soft mechanistic rails.
+Model posterior fold med ~1.4-1.6, q95 ~3.9; obs sits at ~q97 → OUT but a near-miss.
+
+**Not a baseline-cohort mismatch.** Li 2022 data is internally coherent: pre-treatment CD8 =
+1.7% of nucleated (~30 cell/mm2, inside the Liu/Golesworthy baseline-density CIs), post = 8%,
+fold ~6. So pre, post, and the cross-sectional baseline targets all agree — the conflict is
+not "two incompatible cohorts."
+
+**Not the carrying cap.** Binning the posterior predictive by baseline CD8 density: even
+low-but-realistic baselines (10-30 cell/mm2) give fold only ~1.37 with d21 density ~26 — the
+logistic headroom under rho_CD8_max (~120 cell/mm2 realized) is NOT filled. The only fold>=5
+draws are baseline~0 numerical noise (eps/eps). So rho_CD8_max is not binding.
+
+**Root: in-tumor CD8 is drain-dominated.** Realized posterior medians give a net in-tumor rate
+≈ k_CD8_T_pro (0.144) − [k_CD8_death 0.051 + Treg-exh ~0.083 + stiff-exh ~0.034 + chronic-Ag
+~0.046] ≈ 0.144 − 0.169 ≈ −0.02/day. Local proliferation can't even tread water against the
+five stacked exhaustion routes + death; the observed ~1.2x fold is sustained almost entirely by
+the GVAX priming→trafficking **influx wave**. To get fold 6 locally you'd need every drain cut
+or k_CD8_T_pro pushed well past its Ki67 anchor.
+
+**All magnitude knobs are submodel-anchored** (k_CD8_T_pro←Ki67, rho_CD8_max←Bernard2020,
+and all 5 exhaustion-route k's). Cheap CSV σ-widen/median-shift = no-op (shadowed by submodel
+posteriors). The 5 exhaustion routes are CORRECTLY additive, not double-counted: each submodel
+target was derived as a MARGINAL/difference contribution (k_Treg_CD8_exh from Sawant2019 WT−KO
+"additive over and above basal"; k_CD8_basal_exh from Bucks2009 chronic−single-prime; stiff-exh
+from Zhang2024 stiff−soft). So collapsing them into a dominant-gate would discard validated
+biology — rejected.
+
+**This is the keystone's cd8-face.** Same over-suppressed-CD8-effector root as the (dissolved)
+tumor_fold keystone; the φ=−0.28 posterior pairwise tension was telling the truth. The largest
+single drain (Treg-exh ~0.083) is scaled by the same Treg:CD8~6.7:1 over-suppression.
+
+**One untested cheap lever remains: the trafficking influx arm.** `q_CD8_T_in` (CD8 tumor-entry
+rate) is CSV-only (σ=2.0), NOT submodel-anchored — a distinct arm from the priming chain iter-3
+swept ("all priming knobs flat" covered LN activation, not trafficking). The GVAX wave surges
+circulating V_C.CD8, so q_CD8_T_in contributes far more at d21 than at the d0 baseline →
+plausibly amplifies the fold ratio (not just the level). `K_C2_recruit` (influx threshold) is
+also CSV-only. These are the protocol's sanctioned cheapest moves and have not been tested for
+cd8_fc. NEXT: trace/test whether widening q_CD8_T_in upward lifts cd8_fc before concluding
+structural-or-accept.
