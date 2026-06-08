@@ -378,3 +378,47 @@ correctly additive. This is the keystone's cd8-face (φ=−0.28), and like the k
 hands-off cheap win — it needs either a structural change to the CD8 expansion dynamics (find &
 lift the downstream priming-output cap; or a treatment-specific drain-relief the model lacks) or
 acceptance as a documented near-miss (obs at ~q97, p=0.025/0.045 — genuinely close).
+
+### cd8_fc — LEAD FOUND: dead IL-2 division-destiny channel (bulk-vs-local EC50 mismatch)
+
+The clonal-burst exponent N_aT = N_div_base + N_div_costim·H_CD28_APC + N_IL2_CD8·IL2hill
+(cytokine_tcell_module.m:133) feeds a 2^N_aT cascade (Teff_module.m:211). Traced its drivers,
+treated-d21 vs baseline-d0:
+- H_CD28_APC: 0.97 vs 0.97 — costim already SATURATED at both, no asymmetric channel.
+- V_LN.IL2: 5.2e-5 nM (treated) vs 7.3e-7 nM (d0) — rises ~70× under GVAX, BUT
+- N_aT: 5.95 vs 5.95 — UNCHANGED. The IL2hill = V_LN.IL2/(IL2_50+V_LN.IL2) ≈ 1.6e-4, dead.
+
+Root: IL2_50 = 0.32 nM (Marchingo 2014, submodel-anchored IL2_50_PDAC_deriv001.yaml) is ~6000×
+ABOVE the model's bulk-LN IL-2 (~5e-5 nM). Units verified clean (both nM, hill dimensionally
+correct — NOT a unit bug). Marchingo's 0.32 nM is the EC50 for LOCAL/synaptic IL-2 driving
+division destiny; the model applies it to the BULK well-mixed V_LN.IL2 — a spatial-averaging
+mismatch. So the N_IL2_CD8 term (worth +5.79 to N_aT = ~55× clonal burst, and ASYMMETRIC under
+treatment) is dead code. This is the downstream cap that made k_GVAX_present saturate.
+
+**Confirming sweep (IL2_50 absolute, treated+baseline same seed=7, per-draw fold):**
+| IL2_50 | fold med | p75 | p90 | frac>=2.7 |
+|--------|----------|-----|-----|-----------|
+| 0.32   | 1.45     | 2.31| 3.14| 0.15      |
+| 3e-4   | 1.53     | 2.56| 4.25| 0.22      |
+| 3e-5   | 1.60     | 3.50|12.5 | 0.30      |
+frac>=2.7 (obs CI95 lower) DOUBLES; upper tail clears the obs. First lever to move cd8_fc.
+Asymmetric (N_aT rises +3.64 treated vs +1.24 baseline) and exponentially amplified. Median
+only reaches 1.6 — partial, engages only high-treated-IL2 draws.
+
+**NEXT SESSION (gated structural work, do in main loop, one commit each, trace→build→parity→reSBI):**
+1. Decide the structural form: (a) re-derive IL2_50_PDAC_deriv001 submodel target to reflect that
+   the model's V_LN.IL2 is a BULK proxy (lower effective EC50 to bulk scale ~1e-4 nM) — the "right
+   quantity" re-sourcing; OR (b) add a local-IL-2 amplification factor (synaptic >> bulk) feeding
+   only the division-destiny hill; OR (c) raise bulk LN IL-2 (production/dilution). (a) is cleanest
+   and protocol-sanctioned (submodel re-source, not σ-tuning).
+2. CAVEAT — N_aTh uses the SAME hill (N_IL2_CD4·IL2hill) → lowering IL2_50 boosts Th AND Treg
+   clonal bursts too. MUST check treg_pct / cd4_pct / treg_fraction don't regress (Treg over-
+   expansion is the keystone's other face). Possibly needs N_IL2_CD4 << N_IL2_CD8 or a CD8-specific
+   IL-2 sensitivity.
+3. Re-SBI (MAF, 30k) with the corrected IL-2 representation; check cd8_fc coverage + OVL and the
+   full 47-real-target coverage (no regressions). This is the test gate.
+4. If median still short of 6: the in-tumor drain (net ~0) caps how much LN burst reaches the
+   tumor — may need to combine the IL-2 fix with rho_CD8_max re-source to treated-achievable
+   density (Bernard2020 is naive 90-95th pct; post-IO densities are higher) for headroom.
+
+Status: cd8_fc downgraded from "structurally pinned / accept" to "ACTIONABLE structural lead."
