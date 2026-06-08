@@ -1,0 +1,84 @@
+# Structural outlier worklist
+
+The 9 calibration targets still outside the model-predicted 90% CI after the MAF
+retrain (`figures/sbi_multi_nkpin_30k_maf`, 52/61 inside). These miss under **both**
+the NSF and MAF estimators, so they are estimator-independent — the NN audit is done
+and these are now attributable to model structure, not inference. Numbers below are
+obs vs posterior median with the 90% CI; "obs/median" is the fold gap and direction.
+
+Most of these are post-treatment activation targets that under-fire, plus one
+baseline cytokine miss. The likely keystone is the treatment under-response
+(tumour fold): if the model barely responds to GVAX/nivo, the downstream CD8
+expansion, IFN-γ rise, and exhaustion all under-fire as a consequence. Work the
+keystone first and re-check the rest before treating them as independent.
+
+## Keystone: tumour under-responds to therapy
+
+- [ ] **tumor_fold_d21 — GVAX** · obs 0.91, median 1.25, CI [1.07, 1.52], p=0.000 ·
+  obs/median 0.73× (obs BELOW band). Data: tumour shrinks to 0.91 of baseline by d21;
+  model: tumour *grows* to 1.25×. The model does not respond to GVAX.
+- [ ] **tumor_fold_d21 — GVAX+nivo** · obs 0.84, median 1.25, CI [1.01, 1.52], p=0.030 ·
+  obs/median 0.67× (obs BELOW band). Same failure, slightly worse, and adding nivo
+  buys the model nothing.
+- Lead: this is treatment-response gain, not a prior-width issue — the posterior is
+  tight and on the *wrong side* (model grows, data shrinks). See the
+  `treatment_response_gain_trace.md` work in progress. C_cap0 floor was meant to
+  unfreeze tumor_fold; verify it actually did and whether the killing/response
+  pathway has any gain at the posterior.
+
+## Post-treatment immune activation under-fires (likely downstream of the keystone)
+
+- [ ] **cd8_fc — GVAX** · obs 6.63, median 1.36, CI [0.80, 3.80], p=0.025 · obs/median
+  4.88× (obs ABOVE band). CD8 fold-expansion post-GVAX is ~5× too small.
+- [ ] **cd8_fc — GVAX+nivo** · obs 5.99, median 1.43, CI [0.75, 3.94], p=0.045 ·
+  obs/median 4.18× (obs ABOVE band).
+  - NOTE the tension with the older "cd8_fc resolved → accept" verdict
+    (`project_cd8fc_resolved_accept`, which was at posterior cd8_fc ≈ 5.1 vs obs 6).
+    The current posterior median is 1.36 — far lower than that 5.1 — so the gap has
+    *widened* since that verdict. Something shifted the CD8-expansion posterior down
+    (pool/C_cap0/MAF). Re-examine before re-applying "accept": is the keystone
+    under-response now starving CD8 expansion?
+- [ ] **ifng_rises — GVAX** · obs 1.73, median 1.02, CI [0.76, 1.53], p=0.060 ·
+  obs/median 1.70× (obs ABOVE band, borderline). IFN-γ barely rises post-GVAX.
+- [ ] **ifng_rises — GVAX+nivo** · obs 1.73, median 1.07, CI [0.67, 1.71], p=0.100 ·
+  obs/median 1.62× (obs ABOVE band, borderline — only just out).
+  - Lead: the §G IFN-γ→M1 axis was flagged structurally inert (mechanism audit),
+    but that verdict landed at the pathological submodel-overlay corner — re-judge
+    against the posterior cloud. NK is the dominant tumour IFN-γ source.
+- [ ] **mdsc_expands — GVAX+nivo** · obs 1.58, median 1.14, CI [0.81, 1.55], p=0.070 ·
+  obs/median 1.38× (obs ABOVE band, borderline). MDSC expansion under-fires. V7 MDSC
+  was marked resolved earlier — confirm whether this is the same axis.
+- [ ] **exhaustion_worsens — untreated (clinical)** · obs 1.73, median 1.09, CI
+  [0.96, 1.35], p=0.020 · obs/median 1.59× (obs ABOVE band). CD8 exhaustion does not
+  worsen enough over untreated progression. Not a treatment target — independent of
+  the keystone; check the exhaustion drivers directly.
+
+## Baseline cytokine miss (independent)
+
+- [ ] **PDAC_IL10 (baseline tissue, Herremans 2023)** · obs 0.449, median 0.0145, CI
+  [0.0016, 0.093], p=0.000 · obs/median **30.9×** (obs ABOVE band). The single worst
+  miss. Model IL-10 is ~31× below the measured tissue level.
+  - Lead: `project_il10_mapc_real_conflict` — raising k_IL10_sec collapses the mcDC1
+    cascade (×10 → 27× mcDC1 drop), and the IL10_50 anchor has a Seldon1998 TNF-α
+    marker mismatch. First check the observable mapping/units (tissue IL-10 →
+    model nM) before touching secretion, since a 31× gap smells partly like a unit or
+    denominator mismatch.
+
+## Notes on the borderline cluster
+
+Several misses (ifng_rises ×2, mdsc_expands, exhaustion_worsens) share obs ≈ 1.73 and
+p between 0.02 and 0.10 — these are mechanistic-prior "rises/worsens" targets only just
+outside the band. They are soft and may move inside on their own once the keystone
+tumour-response gain is fixed. Don't chase them individually first.
+
+## Sequence
+
+1. [ ] Fix/verify the treatment-response gain (tumour fold) — keystone.
+2. [ ] Re-run the MAF PPC grid; re-check which of the downstream activation targets
+   (cd8_fc, ifng_rises, mdsc_expands) moved inside on their own.
+3. [ ] Adjudicate IL-10 mapping/units before any secretion change.
+4. [ ] Handle exhaustion_worsens (clinical) as a separate, non-treatment axis.
+5. [ ] Whatever remains after the keystone is the genuine independent structural list.
+
+Source: `notes/calibration/npe_training_diagnostics.md` (estimator audit) and the
+`figures/sbi_multi_nkpin_30k_maf/diagnostics/posterior_predictive_coverage.csv`.
