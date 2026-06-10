@@ -27,6 +27,10 @@
     "units": "nanomolarity",
     "description": "Concentration of aCTLA4 in central compartment"
   },
+  "V_C.aCD137": {
+    "units": "nanomolarity",
+    "description": "Concentration of aCD137 in central compartment"
+  },
   "V_C.Th": {
     "units": "cell",
     "description": "Number of Th cells in the central compartment"
@@ -66,6 +70,10 @@
   "V_P.aCTLA4": {
     "units": "nanomolarity",
     "description": "Concentration of aCTLA4 in peripheral compartment"
+  },
+  "V_P.aCD137": {
+    "units": "nanomolarity",
+    "description": "Concentration of aCD137 in peripheral compartment"
   },
   "V_P.Th": {
     "units": "cell",
@@ -146,6 +154,10 @@
   "V_T.aCTLA4": {
     "units": "nanomolarity",
     "description": "Concentration of aCTLA4 in tumour compartment"
+  },
+  "V_T.aCD137": {
+    "units": "nanomolarity",
+    "description": "Concentration of aCD137 in tumour compartment"
   },
   "V_T.Th": {
     "units": "cell",
@@ -286,6 +298,10 @@
   "V_LN.aCTLA4": {
     "units": "nanomolarity",
     "description": "Concentration of aCTLA4 in lymph node compartment"
+  },
+  "V_LN.aCD137": {
+    "units": "nanomolarity",
+    "description": "Concentration of aCD137 in lymph node compartment"
   },
   "V_LN.aTh": {
     "units": "cell",
@@ -1391,6 +1407,42 @@
     "units": "dimensionless",
     "description": "Volume fraction of interstitial space available to aCTLA4 in TDLN compartment"
   },
+  "q_P_aCD137": {
+    "units": "liter/second",
+    "description": "Capillary filtration rate of aCD137 between central and peripheral compartment"
+  },
+  "q_T_aCD137": {
+    "units": "milliliter/second",
+    "description": "Capillary filtration rate of aCD137 between central and tumor compartment"
+  },
+  "q_LN_aCD137": {
+    "units": "milliliter/second",
+    "description": "Capillary filtration rate of aCD137 between central and TDLN compartment"
+  },
+  "q_LD_aCD137": {
+    "units": "1/minute",
+    "description": "Rate of lymphatic drainage of aCD137 from TDLN to central compartment"
+  },
+  "k_cl_aCD137": {
+    "units": "liter/day",
+    "description": "Clearance rate of aCD137 from central compartment"
+  },
+  "gamma_C_aCD137": {
+    "units": "dimensionless",
+    "description": "Volume fraction of interstitial space available to aCD137 in central compartment"
+  },
+  "gamma_P_aCD137": {
+    "units": "dimensionless",
+    "description": "Volume fraction of interstitial space available to aCD137 in peripheral compartment"
+  },
+  "gamma_T_aCD137": {
+    "units": "dimensionless",
+    "description": "Volume fraction of interstitial space available to aCD137 in tumor compartment"
+  },
+  "gamma_LN_aCD137": {
+    "units": "dimensionless",
+    "description": "Volume fraction of interstitial space available to aCD137 in TDLN compartment"
+  },
   "kon_PD1_PDL1": {
     "units": "1/(micromolarity*nanometer*second)",
     "description": "kon of PD1-PDL1 binding "
@@ -1687,6 +1739,14 @@
     "units": "dimensionless",
     "description": "synaptic/niche-to-bulk IL-2 enhancement for division destiny "
   },
+  "N_div_CD137": {
+    "units": "dimensionless",
+    "description": "additional activated T cell generations at saturating CD137 (4-1BB) agonism"
+  },
+  "CD137_50": {
+    "units": "nanomolarity",
+    "description": "half-maximal urelumab (anti-CD137) concentration for CD137 engagement"
+  },
   "k_IFNg_Tsec": {
     "units": "nanomole/cell/day",
     "description": "rate of IFNg secretion per CD8 T cell in tumor "
@@ -1738,6 +1798,10 @@
   "f_active_TGFb": {
     "units": "dimensionless",
     "description": "Bioactive fraction of secreted TGFb"
+  },
+  "H_CD137": {
+    "units": "dimensionless",
+    "description": "Hill function of urelumab (anti-CD137) for division-destiny costim"
   },
   "N_aT": {
     "units": "dimensionless",

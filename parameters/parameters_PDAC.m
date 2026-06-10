@@ -459,6 +459,30 @@ params.N_IL2_CD8.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.N_IL2_CD4.Value = 8.5;
 params.N_IL2_CD4.Units = 'dimensionless';
 params.N_IL2_CD4.Notes = '(Marchingo 2014, PMID: 25430770)';
+% --- CD137 / 4-1BB agonist (urelumab) costimulation -------------------------
+% CD137 (4-1BB, TNFRSF9) is a costimulatory receptor upregulated on activated
+% T cells. Like CD28, it adds to the division-destiny signal-integration sum
+% (Marchingo 2014 PMID 25430770 showed CD27/CD28/IL-2 each contribute additively
+% to the number of divisions; 4-1BB is the TNFR-family analogue). The urelumab
+% agonist mAb engages CD137 and adds N_div_CD137 generations at saturating drug.
+% Enters N_aT/N_aTh as +N_div_CD137*H_CD137 with H_CD137 a Hill on the LN drug
+% concentration (priming compartment). When urelumab is not dosed, V_LN.aCD137=0
+% so H_CD137=0 and this term vanishes — baseline behaviour is unchanged.
+% N_div_CD137 default ~1 (one extra division, TNFR-family costim magnitude per
+% Marchingo); ESTIMATED, flagged for submodel anchoring via the treatment-PRCC.
+params.N_div_CD137.Value = 1;
+params.N_div_CD137.Units = 'dimensionless';
+params.N_div_CD137.Notes = 'Additional activated T cell generations at saturating CD137 (4-1BB) agonism. ESTIMATED (TNFR-family costim ~1 division, cf. Marchingo 2014 PMID 25430770); to be anchored by treatment-PRCC + submodel target.';
+params.N_div_CD137.derivedFrom = {'estimated'};
+% Half-maximal urelumab (anti-CD137) concentration for CD137 engagement, in the
+% LN priming compartment. ESTIMATED at ~1 nM: an 8 mg flat IV dose gives a peak
+% central concentration ~10 nM (8e-3 g / 1.46e5 g/mol / 5 L), with LN exposure
+% sub-central; 1 nM places H_CD137 in the responsive regime. Flagged for anchoring.
+params.CD137_50.Value = 1;
+params.CD137_50.Units = 'nanomolarity';
+params.CD137_50.Notes = 'Half-maximal urelumab concentration for CD137/4-1BB engagement (division-destiny costim). ESTIMATED ~1 nM from 8 mg flat-dose PK; to be anchored.';
+params.CD137_50.derivedFrom = {'estimated'};
+% ---------------------------------------------------------------------------
 % Synaptic-to-bulk IL-2 enhancement for the division-destiny Hill.
 % IL-2 acts over only tens of micrometres and self-assembles into sharp local
 % niches whose concentration far exceeds the lymph-node bulk average (avid CD25

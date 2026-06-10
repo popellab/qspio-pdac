@@ -8,7 +8,7 @@
 %                     - drugName_schedule [start,interval,repeat]
 %                     - patientWeight (kg)
 %
-%       vaild drugName values: nivolumab, atezolizumab, ipilimumab, pembrolizumab, entinostat, nab-paclitaxel, tremelimumab, GVAX, Cy
+%       vaild drugName values: nivolumab, urelumab, atezolizumab, ipilimumab, pembrolizumab, entinostat, nab-paclitaxel, tremelimumab, GVAX, Cy
 %
 % Outputs: dosing -- SimBiology model object with new antigen module
 
@@ -31,6 +31,11 @@ addParameter(in,'pembrolizumab_schedule',[0,21,30]);
 % Nivolumab
 addParameter(in,'nivolumab_dose',20); % 20 mg/kg every four weeks
 addParameter(in,'nivolumab_schedule',[0,28,30]);
+% Urelumab (anti-CD137/4-1BB agonist; Heumann Arm C). Trial dose is 8 mg flat
+% IV; expressed per-kg (8/70 = 0.1143 mg/kg) to reuse the mAb mg/kg→mole path,
+% matching how the flat nivolumab dose is encoded in the neoadjuvant scenarios.
+addParameter(in,'urelumab_dose',0.1143); % 8 mg flat / 70 kg
+addParameter(in,'urelumab_schedule',[0,28,30]);
 % Atezolizumab
 addParameter(in,'atezolizumab_dose',15); % 15 mg/kg every three weeks
 addParameter(in,'atezolizumab_schedule',[0,21,30]);
@@ -78,6 +83,9 @@ schedule_pembro = in.Results.pembrolizumab_schedule;
 % Nivolumab
 dose_nivo = in.Results.nivolumab_dose;
 schedule_nivo = in.Results.nivolumab_schedule;
+% Urelumab
+dose_urelumab = in.Results.urelumab_dose;
+schedule_urelumab = in.Results.urelumab_schedule;
 % Atezolizumab
 dose_atezo = in.Results.atezolizumab_dose;
 schedule_atezo = in.Results.atezolizumab_schedule;
@@ -142,6 +150,15 @@ doseObj_nivo.Interval = schedule_nivo(2);
 doseObj_nivo.TimeUnits = 'day';
 doseObj_nivo.RepeatCount = schedule_nivo(3);
 doseObj_nivo.Active = true;
+
+% Urelumab (anti-CD137/4-1BB agonist IgG4)
+MW_urelumab = 1.46E8; % milligrams per mole (~146 kDa)
+doseObj_urelumab = sbiodose('urelumab','Amount',patient_weight*dose_urelumab/MW_urelumab,'AmountUnits','mole','TargetName','V_C.aCD137');
+doseObj_urelumab.StartTime = schedule_urelumab(1);
+doseObj_urelumab.Interval = schedule_urelumab(2);
+doseObj_urelumab.TimeUnits = 'day';
+doseObj_urelumab.RepeatCount = schedule_urelumab(3);
+doseObj_urelumab.Active = true;
 
 % Entinostat
 MW_ENT = 3.764085e5; % mg/mole
@@ -287,6 +304,8 @@ for i = 1:N
     switch drugName{i}
         case 'nivolumab'
             dose_schedule(i) = doseObj_nivo;
+        case 'urelumab'
+            dose_schedule(i) = doseObj_urelumab;
         case 'pembrolizumab'
             dose_schedule(i) = doseObj_pembro;
         case 'atezolizumab'
