@@ -30,6 +30,44 @@ Near-term, before any model extension:
 - Public single-cell: cross-check immune composition against Peng 2019 and Steele 2020.
 - Clinical predictive uncertainty: the OBED / `run_ppc_clinical` machinery is already
   in place; run it on the promoted posterior.
+- Firm up the GVAX / intradermal-compartment data. Of the ~28 free parameters in the
+  GVAX module, only 8 are submodel-anchored, and 5 of those are cyclophosphamide PK/PD
+  (`k_Cy_on`, `k_Cy_clear`, `k_Cy_eff_decay`, `Cy_eff_50`, `Emax_Cy_Treg`); the others
+  are `EC50_GMCSF`, `k_APC_mature_ID`, and `J_mature_ID`. The core vaccine machinery is
+  essentially prior-only: APC recruitment / migration / death in the intradermal depot
+  (`k_APC_recruit_ID`, `k_APC_recruit0`, `k_APC_mig_ID_LN`, `K_APC_mig`, `k_APC_death_ID`,
+  `k_mAPC_death_ID`, `K_APC_ID`), antigen loading and transfer (`sigma_P1_per_mAPC`,
+  `y_Ag_per_cell`, `k_cDC1_Ag_transfer`, `EC50_P1_mature`, `k_P1_deg_ID`), GM-CSF
+  production / degradation, and GVAX clearance / presentation. Extract submodel targets
+  for the load-bearing ones (DC recruitment/maturation kinetics in a GM-CSF depot,
+  antigen uptake per DC) before leaning on the vaccine arm for prediction — and
+  especially before adding urelumab, which acts downstream of exactly this
+  GVAX-primed APC -> T-cell expansion axis.
+- Submodel-anchoring coverage audit (2026-06-10). Of the 236 varied parameters,
+  134 (57%) are submodel-anchored (listed under `parameters:` in
+  `submodel_priors.yaml`). Coverage is good on the structural/baseline axes
+  (macrophage/MDSC ~77%, cancer growth/vasculature ~70%, CD8 numbers/exhaustion
+  ~69%, fibroblast/ECM ~67%) and thin on the treatment-response axes (cytokine/
+  chemokine ~52%, Treg ~47%, APC/DC priming ~44%, Th/CD4 ~29%, GVAX/intradermal
+  ~25%, NK ~12% — the NK module is almost entirely prior-only). Two importance
+  lenses, and they disagree:
+    - PRCC (trustworthy but baseline-only) flags these unanchored baseline-TME
+      drivers: `q_CD8_T_in` (#6, CD8 trafficking into tumor — top driver, and
+      central to the effector-delivery / killing question), `d_crit_APC` (#15),
+      `k_CD4_death` (#25), `N_IL2_CD4` (#38), `vol_myCAFcell` (#47),
+      `N_div_costim` (#50), `k_IL10_sec` (#64).
+    - PRCC is structurally BLIND to treatment-axis params: it was computed only
+      on `baseline_no_treatment`, so vaccine/checkpoint/costim params that are
+      inert without treatment never register (`k_GVAX_present` and `PD1_50` are
+      absent from the ranking; `EC50_GMCSF` is #214). These are exactly the
+      poorly-anchored, urelumab-relevant ones.
+  Meta-finding + highest-leverage fix: there is no treatment-scenario sensitivity
+  analysis. Run PRCC on `gvax_nivo_neoadjuvant` (and, once built, arm C) — same
+  machinery, different `SCENARIO`/targets — to get a ranked list of the
+  treatment-axis params worth anchoring. Priority anchoring once that list
+  exists: CD8 trafficking (`q_*_T_in`), division-destiny/costim (`N_div_costim`,
+  `N_IL2_CD4`, `CD28_CD8X_50` — the axis CD137 plugs into), GVAX/APC priming,
+  then the NK and Th/CD4 module gaps if the treatment-PRCC says they matter.
 - Write up.
 
 ## Track B: virtual populations via hierarchical SBI
