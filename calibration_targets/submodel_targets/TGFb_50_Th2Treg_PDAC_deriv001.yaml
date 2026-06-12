@@ -1,0 +1,438 @@
+target_id: TGFb_50_Th2Treg
+inputs:
+- name: tgfb1_0ng_ml
+  value: 0.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D caption
+  value_snippet: IL-2 concentrations were kept constant, ±RA, with TGF-β1 (20 ng/ml,
+    10 ng/ml, 5 ng/ml, 1 ng/ml, and 0) titrated
+- name: tgfb1_5ng_ml
+  value: 5.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D caption
+  value_snippet: IL-2 concentrations were kept constant, ±RA, with TGF-β1 (20 ng/ml,
+    10 ng/ml, 5 ng/ml, 1 ng/ml, and 0) titrated
+- name: tgfb1_10ng_ml
+  value: 10.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D caption
+  value_snippet: IL-2 concentrations were kept constant, ±RA, with TGF-β1 (20 ng/ml,
+    10 ng/ml, 5 ng/ml, 1 ng/ml, and 0) titrated
+- name: tgfb1_20ng_ml
+  value: 20.0
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D caption
+  value_snippet: IL-2 concentrations were kept constant, ±RA, with TGF-β1 (20 ng/ml,
+    10 ng/ml, 5 ng/ml, 1 ng/ml, and 0) titrated
+- name: ngml_to_nM_factor
+  value: 0.04
+  units: nanomolar * milliliter / nanogram
+  input_type: unit_conversion
+  rationale: 'Conversion specified in the extraction plan: active TGF-beta is treated
+    as an approximately 25 kDa dimer, so 1 ng/mL is approximately 0.04 nM.'
+  source_ref: Benson2007
+  source_location: Figure 1D dose conversion used for active TGF-beta1 dimer
+- name: tgfb1_0ng_nM
+  value: 0.0
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted the plotted TGF-beta1 concentration from ng/mL to nM using
+    1 ng/mL approximately 0.04 nM for the active 25 kDa dimer.
+  source_ref: Benson2007
+  source_location: Figure 1D
+  source_inputs:
+  - tgfb1_0ng_ml
+  - ngml_to_nM_factor
+  formula: tgfb1_0ng_ml * ngml_to_nM_factor
+- name: tgfb1_5ng_nM
+  value: 0.2
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted the plotted TGF-beta1 concentration from ng/mL to nM using
+    1 ng/mL approximately 0.04 nM for the active 25 kDa dimer.
+  source_ref: Benson2007
+  source_location: Figure 1D
+  source_inputs:
+  - tgfb1_5ng_ml
+  - ngml_to_nM_factor
+  formula: tgfb1_5ng_ml * ngml_to_nM_factor
+- name: tgfb1_10ng_nM
+  value: 0.4
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted the plotted TGF-beta1 concentration from ng/mL to nM using
+    1 ng/mL approximately 0.04 nM for the active 25 kDa dimer.
+  source_ref: Benson2007
+  source_location: Figure 1D
+  source_inputs:
+  - tgfb1_10ng_ml
+  - ngml_to_nM_factor
+  formula: tgfb1_10ng_ml * ngml_to_nM_factor
+- name: tgfb1_20ng_nM
+  value: 0.8
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted the plotted TGF-beta1 concentration from ng/mL to nM using
+    1 ng/mL approximately 0.04 nM for the active 25 kDa dimer.
+  source_ref: Benson2007
+  source_location: Figure 1D
+  source_inputs:
+  - tgfb1_20ng_ml
+  - ngml_to_nM_factor
+  formula: tgfb1_20ng_ml * ngml_to_nM_factor
+- name: foxp3_no_ra_0ng_pct
+  value: 0.35971223021583043
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D, no retinoic acid curve, point_id 0
+  figure_excerpt:
+    figure_id: Figure 1D
+    value: 0.35971223021583043 percent
+    description: Digitized WebPlotDigitizer value for % CD4+Foxp3/GFP+ cells in the
+      no-retinoic-acid curve at 0 ng/mL TGF-beta1.
+    context: FACS-sorted CD4+Foxp3- cells cultured for 5 days under activating conditions
+      with IL-2 and titrated TGF-beta1; Figure 1D no-RA curve.
+- name: foxp3_no_ra_5ng_pct
+  value: 1.0791366906474842
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D, no retinoic acid curve, point_id 1
+  figure_excerpt:
+    figure_id: Figure 1D
+    value: 1.0791366906474842 percent
+    description: Digitized WebPlotDigitizer value for % CD4+Foxp3/GFP+ cells in the
+      no-retinoic-acid curve at 5 ng/mL TGF-beta1.
+    context: FACS-sorted CD4+Foxp3- cells cultured for 5 days under activating conditions
+      with IL-2 and titrated TGF-beta1; Figure 1D no-RA curve.
+- name: foxp3_no_ra_10ng_pct
+  value: 5.215827338129504
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D, no retinoic acid curve, point_id 2
+  figure_excerpt:
+    figure_id: Figure 1D
+    value: 5.215827338129504 percent
+    description: Digitized WebPlotDigitizer value for % CD4+Foxp3/GFP+ cells in the
+      no-retinoic-acid curve at 10 ng/mL TGF-beta1.
+    context: FACS-sorted CD4+Foxp3- cells cultured for 5 days under activating conditions
+      with IL-2 and titrated TGF-beta1; Figure 1D no-RA curve.
+- name: foxp3_no_ra_20ng_pct
+  value: 20.68345323741007
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D, no retinoic acid curve, point_id 3
+  figure_excerpt:
+    figure_id: Figure 1D
+    value: 20.68345323741007 percent
+    description: Digitized WebPlotDigitizer value for % CD4+Foxp3/GFP+ cells in the
+      no-retinoic-acid curve at 20 ng/mL TGF-beta1.
+    context: FACS-sorted CD4+Foxp3- cells cultured for 5 days under activating conditions
+      with IL-2 and titrated TGF-beta1; Figure 1D no-RA curve.
+- name: foxp3_plus_ra_20ng_pct
+  value: 93.34532374100719
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1D, plus retinoic acid curve, point_id 3
+  figure_excerpt:
+    figure_id: Figure 1D
+    value: 93.34532374100719 percent
+    description: Digitized WebPlotDigitizer value for % CD4+Foxp3/GFP+ cells in the
+      plus-retinoic-acid sensitivity curve at 20 ng/mL TGF-beta1.
+    context: This value documents the RA-enhanced sensitivity case but is not used
+      to define the base PDAC TGFb_50_Th2Treg calibration.
+- name: n_independent_experiments
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Figure 1 caption
+  value_snippet: All experiments shown are representative of at least n = 3 independent
+    experiments.
+- name: no_ra_conversion_range_low_pct
+  value: 15.0
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Results text, page 1767
+  value_snippet: Between experiments, we observed variable conversion rates ranging
+    between 15-50% in the culture conditions of IL-2 and TGF-beta1, with the addition
+    of RA consistently increasing FoxP3 expression to 90% or greater.
+- name: no_ra_conversion_range_high_pct
+  value: 50.0
+  units: percent
+  input_type: direct_measurement
+  source_ref: Benson2007
+  source_location: Results text, page 1767
+  value_snippet: Between experiments, we observed variable conversion rates ranging
+    between 15-50% in the culture conditions of IL-2 and TGF-beta1, with the addition
+    of RA consistently increasing FoxP3 expression to 90% or greater.
+- name: no_ra_conversion_range_mid_pct
+  value: 32.5
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Midpoint of the reported 15-50% between-experiment conversion range, used
+    as the reference response level to convert the between-experiment SD into a
+    multiplicative CV (so near-zero dose points get proportional, not absolute, noise).
+  source_ref: Benson2007
+  source_location: Results text, page 1767
+  source_inputs:
+  - no_ra_conversion_range_low_pct
+  - no_ra_conversion_range_high_pct
+  formula: (no_ra_conversion_range_low_pct + no_ra_conversion_range_high_pct) / 2
+- name: cross_experiment_sd_no_ra_pct
+  value: 8.928571428571429
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Approximate between-experiment SD for no-RA TGF-beta1 plus IL-2 conversion,
+    treating the reported 15-50% between-experiment range as an approximate 95% interval.
+  source_ref: Benson2007
+  source_location: Results text, page 1767
+  source_inputs:
+  - no_ra_conversion_range_low_pct
+  - no_ra_conversion_range_high_pct
+  formula: (no_ra_conversion_range_high_pct - no_ra_conversion_range_low_pct) / (2
+    * 1.96)
+calibration:
+  parameters:
+  - name: TGFb_50_Th2Treg
+    units: nanomolar
+    nuisance: false
+  - name: foxp3_plateau_no_ra_pct
+    units: percent
+    nuisance: true
+    prior:
+      distribution: normal
+      mu: 35.0
+      sigma: 20.0
+      lower: 0.0
+      upper: 100.0
+  forward_model:
+    data_rationale: Figure 1D is a direct active TGF-beta1 concentration titration
+      measuring the fraction of sorted CD4+Foxp3- mouse T cells that become Foxp3/GFP+
+      after 5 days with IL-2 and TCR/CD28 activation. The no-retinoic-acid curve is
+      used because it represents baseline TGF-beta-driven iTreg induction without
+      the RA cofactor.
+    submodel_rationale: The PDAC QSP parameter TGFb_50_Th2Treg is a half-maximal concentration
+      for TGF-beta-driven Th-to-Treg differentiation. The submodel fits a saturating
+      Hill relationship between active TGF-beta1 concentration and Foxp3+ conversion.
+      Because the structured hill form is written as baseline + (maximum - baseline)/(1
+      + (x/ec50)^n), the high-dose plateau is assigned to the baseline field and the
+      zero-dose response to the maximum field, yielding an increasing saturating curve.
+    type: direct_fit
+    curve: hill
+    ec50: TGFb_50_Th2Treg
+    n_hill: '1.0'
+    baseline: foxp3_plateau_no_ra_pct
+    maximum:
+      input_ref: foxp3_no_ra_0ng_pct
+    intercept: '0.0'
+  error_model:
+  - name: foxp3_no_ra_0ng
+    units: percent
+    uses_inputs:
+    - foxp3_no_ra_0ng_pct
+    - cross_experiment_sd_no_ra_pct
+    - no_ra_conversion_range_low_pct
+    - no_ra_conversion_range_high_pct
+    - no_ra_conversion_range_mid_pct
+    - n_independent_experiments
+    x_input: tgfb1_0ng_nM
+    sample_size_input: n_independent_experiments
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['foxp3_no_ra_0ng_pct']\n    mid =\
+      \ inputs['no_ra_conversion_range_mid_pct']\n\
+      \    # Between experiments the no-RA conversion varied 15-50% (Benson2007): a\
+      \ PROPORTIONAL effect on the whole dose-response, not an additive pct-pt SD. The\
+      \ prior code applied an absolute 8.93 pct-pt SD to every point, blowing up the\
+      \ near-zero baseline (noise >> mean). Constant-CV lognormal: between-experiment\
+      \ CV = sd / range-midpoint, reduced to the SEM of the n=3-experiment mean.\n  \
+      \  cv = inputs['cross_experiment_sd_no_ra_pct'] / mid\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2)) / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
+      \    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: foxp3_no_ra_5ng
+    units: percent
+    uses_inputs:
+    - foxp3_no_ra_5ng_pct
+    - cross_experiment_sd_no_ra_pct
+    - no_ra_conversion_range_low_pct
+    - no_ra_conversion_range_high_pct
+    - no_ra_conversion_range_mid_pct
+    - n_independent_experiments
+    x_input: tgfb1_5ng_nM
+    sample_size_input: n_independent_experiments
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['foxp3_no_ra_5ng_pct']\n    mid =\
+      \ inputs['no_ra_conversion_range_mid_pct']\n\
+      \    # Between experiments the no-RA conversion varied 15-50% (Benson2007): a\
+      \ PROPORTIONAL effect on the whole dose-response, not an additive pct-pt SD. The\
+      \ prior code applied an absolute 8.93 pct-pt SD to every point, blowing up the\
+      \ near-zero baseline (noise >> mean). Constant-CV lognormal: between-experiment\
+      \ CV = sd / range-midpoint, reduced to the SEM of the n=3-experiment mean.\n  \
+      \  cv = inputs['cross_experiment_sd_no_ra_pct'] / mid\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2)) / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
+      \    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: foxp3_no_ra_10ng
+    units: percent
+    uses_inputs:
+    - foxp3_no_ra_10ng_pct
+    - cross_experiment_sd_no_ra_pct
+    - no_ra_conversion_range_low_pct
+    - no_ra_conversion_range_high_pct
+    - no_ra_conversion_range_mid_pct
+    - n_independent_experiments
+    x_input: tgfb1_10ng_nM
+    sample_size_input: n_independent_experiments
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['foxp3_no_ra_10ng_pct']\n    mid =\
+      \ inputs['no_ra_conversion_range_mid_pct']\n\
+      \    # Between experiments the no-RA conversion varied 15-50% (Benson2007): a\
+      \ PROPORTIONAL effect on the whole dose-response, not an additive pct-pt SD. The\
+      \ prior code applied an absolute 8.93 pct-pt SD to every point, blowing up the\
+      \ near-zero baseline (noise >> mean). Constant-CV lognormal: between-experiment\
+      \ CV = sd / range-midpoint, reduced to the SEM of the n=3-experiment mean.\n  \
+      \  cv = inputs['cross_experiment_sd_no_ra_pct'] / mid\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2)) / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
+      \    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: foxp3_no_ra_20ng
+    units: percent
+    uses_inputs:
+    - foxp3_no_ra_20ng_pct
+    - cross_experiment_sd_no_ra_pct
+    - no_ra_conversion_range_low_pct
+    - no_ra_conversion_range_high_pct
+    - no_ra_conversion_range_mid_pct
+    - n_independent_experiments
+    x_input: tgfb1_20ng_nM
+    sample_size_input: n_independent_experiments
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['foxp3_no_ra_20ng_pct']\n    mid =\
+      \ inputs['no_ra_conversion_range_mid_pct']\n\
+      \    # Between experiments the no-RA conversion varied 15-50% (Benson2007): a\
+      \ PROPORTIONAL effect on the whole dose-response, not an additive pct-pt SD. The\
+      \ prior code applied an absolute 8.93 pct-pt SD to every point, blowing up the\
+      \ near-zero baseline (noise >> mean). Constant-CV lognormal: between-experiment\
+      \ CV = sd / range-midpoint, reduced to the SEM of the n=3-experiment mean.\n  \
+      \  cv = inputs['cross_experiment_sd_no_ra_pct'] / mid\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2)) / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n\
+      \    return rng.lognormal(mu_ln, sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: Four no-RA TGF-beta1 dose points constrain TGFb_50_Th2Treg
+    jointly with an in vitro plateau and Hill coefficient. Because the no-RA curve
+    does not clearly reach a plateau by 20 ng/mL and the digitized panel lacks point-specific
+    error bars, TGFb_50_Th2Treg is correlated with the nuisance plateau and Hill coefficient.
+    The RA curve is not included in the primary likelihood because RA changes the
+    biology by strongly enhancing Treg conversion and gut imprinting; it can be used
+    as a separate sensitivity target if an RA amplifier is added to the QSP model.
+experimental_context:
+  species: mouse
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: CD4+Foxp3- T cells
+    phenotype: FACS-sorted CD4+Foxp3/GFP- naive/precursor T cells
+    isolation_method: FACS sorting from Foxp3/GFP reporter mouse spleens and lymph
+      nodes after CD4 enrichment
+    source: Foxp3/GFP reporter mice on C57BL/6 background
+  culture_conditions:
+    substrate: plate-bound anti-CD3 and anti-CD28 antibodies
+    serum_concentration: 10.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic
+    culture_type: 2d_suspension_well_culture
+    medium: RPMI 1640 supplemented with 10% FBS, Hepes, beta-mercaptoethanol, penicillin,
+      streptomycin, and L-glutamine
+    supplements: 100 U/mL human IL-2 with titrated human TGF-beta1; no retinoic acid
+      for the primary curve
+    duration: 5 days
+    notes: Primary calibration uses the no-retinoic-acid TGF-beta1 dose-response from
+      Figure 1D.
+  indication: mechanistic gut tolerance model; used as proxy for PDAC Th-to-Treg differentiation
+study_interpretation: Benson et al. directly measured active TGF-beta1-dependent induction
+  of Foxp3/GFP in sorted mouse CD4+Foxp3- T cells. The no-retinoic-acid dose-response
+  provides a mechanistically direct estimate of the TGF-beta concentration scale for
+  baseline Th-to-Treg conversion. The PDAC model uses this as the half-maximal concentration
+  for TGF-beta-driven Th-to-Treg differentiation, while acknowledging species and
+  tissue-context translation uncertainty.
+key_assumptions:
+- Foxp3/GFP+ conversion after 5 days is an appropriate endpoint for the QSP model's
+  TGF-beta-driven Th-to-Treg differentiation gate.
+- The no-retinoic-acid curve represents the baseline TGF-beta response; RA-enhanced
+  gut imprinting is not part of the base PDAC parameter.
+- Active TGF-beta1 is treated as a 25 kDa dimer, so 1 ng/mL is approximately 0.04
+  nM.
+- Digitized Figure 1D values are representative means from at least three independent
+  experiments.
+- The reported 15-50% between-experiment range for IL-2 plus TGF-beta1 no-RA conversion
+  provides an approximate uncertainty scale for the figure-derived percentage measurements.
+key_study_limitations:
+- The source is mouse primary T cells in vitro, whereas the PDAC QSP model target
+  is human tumor and lymph-node CD4 T cell differentiation.
+- The no-RA Figure 1D curve does not fully plateau by the highest digitized concentration,
+  making EC50 partially correlated with the fitted maximum response.
+- Figure 1D is a representative experiment and does not provide point-specific error
+  bars for the no-RA dose-response.
+- Culture conditions use strong anti-CD3/CD28 stimulation and exogenous IL-2, which
+  may not match antigen presentation and cytokine availability in the PDAC tumor microenvironment.
+primary_data_source:
+  doi: 10.1084/jem.20070719
+  title: All-trans retinoic acid mediates enhanced T reg cell growth, differentiation,
+    and gut homing in the face of high levels of co-stimulation
+  authors:
+  - Benson
+  - Pino-Lagos
+  - Rosemblatt
+  - Noelle
+  year: 2007
+  source_tag: Benson2007
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The study is not PDAC; it uses mouse primary T
+      cells in a gut-tolerance context. It is still an acceptable proxy for the molecular
+      concentration scale of active TGF-beta1-driven Foxp3 induction because the measured
+      process, conversion of CD4+Foxp3- cells into Foxp3+ induced Tregs, is the same
+      mechanistic gate represented by TGFb_50_Th2Treg.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Exogenous active TGF-beta1 was deliberately titrated to
+      define a dose-response. This is appropriate for estimating an EC50 parameter,
+      but it does not represent a physiological baseline concentration in PDAC tissue.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The assay lacks PDAC desmoplasia, antigen-presenting
+      cell heterogeneity, hypoxia, myeloid suppression, and tumor-derived cytokine
+      gradients. However, the receptor-level TGF-beta to Foxp3 induction concentration
+      scale is expected to be partly conserved.
+    measurement_directness: direct
+    temporal_resolution: timecourse
+    experimental_system: in_vitro_primary
+    validation_warnings:
+    - Cross-species mouse-to-human translation.
+    - In vitro activation with anti-CD3/CD28 and IL-2 rather than PDAC TME antigen
+      presentation.
+    - Figure-derived measurements require manual review.
+tags:
+- TGFbeta
+- Treg differentiation
+- Foxp3
+- dose-response
+- direct_fit
+- PDAC proxy
+- mouse primary T cells
+extraction_model: gpt-5
+extraction_reasoning_effort: high

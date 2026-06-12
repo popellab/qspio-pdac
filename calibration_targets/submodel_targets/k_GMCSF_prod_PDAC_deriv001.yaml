@@ -1,0 +1,311 @@
+target_id: k_GMCSF_prod
+inputs:
+- name: panc1005_gmcsf_secretion_ng_per_million_24h
+  value: 120.0
+  units: nanogram / day
+  input_type: direct_measurement
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  value_snippet: PANC 10.05 was genetically modified to express 120 ng/10(6) cells/24
+    hours of bioactive GM-CSF.
+- name: panc603_gmcsf_secretion_ng_per_million_24h
+  value: 205.0
+  units: nanogram / day
+  input_type: direct_measurement
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  value_snippet: PANC 6.03 was genetically modified to express 205 ng/10(6) cells/24
+    hours of bioactive GM-CSF.
+- name: million_cell_base
+  value: 10.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  value_snippet: PANC 10.05 was genetically modified to express 120 ng/10(6) cells/24
+    hours of bioactive GM-CSF.
+- name: cells_per_secretion_unit
+  value: 1000000.0
+  units: cell
+  input_type: derived_arithmetic
+  rationale: The paper reports secretion per 10(6) cells, i.e. per one million cells.
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  source_inputs:
+  - million_cell_base
+  formula: million_cell_base * million_cell_base * million_cell_base * million_cell_base
+    * million_cell_base * million_cell_base
+- name: incubation_time_hours
+  value: 24.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  value_snippet: PANC 10.05 was genetically modified to express 120 ng/10(6) cells/24
+    hours of bioactive GM-CSF.
+- name: incubation_time_day
+  value: 1.0
+  units: day
+  input_type: derived_arithmetic
+  rationale: The reported secretion interval is 24 hours, equivalent to 1 day for
+    a per-day production parameter.
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  source_inputs:
+  - incubation_time_hours
+  formula: incubation_time_hours / 24
+- name: n_vaccine_lines
+  value: 2.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  value_snippet: All subsequent vaccinations consisted of equal numbers of the two
+    GM-CSF-secreting pancreatic tumor cell lines, PANC 10.05 and PANC 6.03.
+- name: gmcsf_molecular_weight_g_per_mol
+  value: 14000.0
+  units: gram / mole
+  input_type: reference_value
+  rationale: Approximate molecular weight of mature human GM-CSF used for converting
+    vaccine-cell secretion from ng to mol; 14 kDa equals 14000 g/mol.
+  source_ref: HumanGMCSF_MW
+  source_location: Human GM-CSF reference description
+  value_snippet: Human GM-CSF is a 14 kDa protein.
+- name: mixture_gmcsf_secretion_mean_ng_per_million_24h
+  value: 162.5
+  units: nanogram / day
+  input_type: derived_arithmetic
+  rationale: Subsequent vaccinations used equal numbers of PANC 10.05 and PANC 6.03,
+    so the generic two-line GVAX-cell secretion rate is the arithmetic mean of the
+    two reported line-specific secretion rates.
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  source_inputs:
+  - panc1005_gmcsf_secretion_ng_per_million_24h
+  - panc603_gmcsf_secretion_ng_per_million_24h
+  formula: (panc1005_gmcsf_secretion_ng_per_million_24h + panc603_gmcsf_secretion_ng_per_million_24h)
+    / 2
+- name: vaccine_line_gmcsf_secretion_sd_ng_per_million_24h
+  value: 60.10407640085654
+  units: nanogram / day
+  input_type: derived_arithmetic
+  rationale: Line-to-line spread between the two GVAX component lines; used as an
+    empirical uncertainty for the generic equal-mixture per-cell production rate because
+    no assay SD was reported.
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  source_inputs:
+  - panc1005_gmcsf_secretion_ng_per_million_24h
+  - panc603_gmcsf_secretion_ng_per_million_24h
+  - mixture_gmcsf_secretion_mean_ng_per_million_24h
+  - n_vaccine_lines
+  formula: sqrt(((panc1005_gmcsf_secretion_ng_per_million_24h - mixture_gmcsf_secretion_mean_ng_per_million_24h)
+    * (panc1005_gmcsf_secretion_ng_per_million_24h - mixture_gmcsf_secretion_mean_ng_per_million_24h)
+    + (panc603_gmcsf_secretion_ng_per_million_24h - mixture_gmcsf_secretion_mean_ng_per_million_24h)
+    * (panc603_gmcsf_secretion_ng_per_million_24h - mixture_gmcsf_secretion_mean_ng_per_million_24h))
+    / (n_vaccine_lines - 1))
+- name: panc1005_k_gmcsf_prod_at_1L_nM_per_cell_day
+  value: 8.571428571428572e-09
+  units: nanomolar / cell / day
+  input_type: derived_arithmetic
+  rationale: 'Conversion of the first-vaccine PANC 10.05-only secretion rate to the
+    model parameter convention when V_ID is represented as a 1 L concentration volume:
+    q_ng_per_day / (MW_g_per_mol * cells). If a different physical V_ID is used, divide
+    this value by V_ID in liters.'
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  source_inputs:
+  - panc1005_gmcsf_secretion_ng_per_million_24h
+  - gmcsf_molecular_weight_g_per_mol
+  - cells_per_secretion_unit
+  formula: panc1005_gmcsf_secretion_ng_per_million_24h / (gmcsf_molecular_weight_g_per_mol
+    * cells_per_secretion_unit)
+- name: mixture_k_gmcsf_prod_at_1L_nM_per_cell_day
+  value: 1.1607142857142858e-08
+  units: nanomolar / cell / day
+  input_type: derived_arithmetic
+  rationale: 'Conversion of the equal PANC 10.05/PANC 6.03 mixture secretion rate
+    to the model parameter convention when V_ID is represented as a 1 L concentration
+    volume: q_ng_per_day / (MW_g_per_mol * cells). If a different physical V_ID is
+    used, divide this value by V_ID in liters.'
+  source_ref: Jaffee2001
+  source_location: Patients and Methods, Vaccinations
+  source_inputs:
+  - mixture_gmcsf_secretion_mean_ng_per_million_24h
+  - gmcsf_molecular_weight_g_per_mol
+  - cells_per_secretion_unit
+  formula: mixture_gmcsf_secretion_mean_ng_per_million_24h / (gmcsf_molecular_weight_g_per_mol
+    * cells_per_secretion_unit)
+calibration:
+  parameters:
+  - name: k_GMCSF_prod
+    units: nanomolar / cell / day
+    nuisance: false
+  forward_model:
+    data_rationale: Jaffee2001 reports in vitro accumulated bioactive GM-CSF secretion
+      by the two engineered pancreatic GVAX cell lines in ng per 10^6 cells per 24
+      hours. This is exactly the experimental quantity expected from integrating the
+      production reaction null -> V_ID.GMCSF over 24 hours for a known number of GVAX
+      cells, neglecting GM-CSF degradation during the in vitro secretion assay.
+    submodel_rationale: The full QSP model production reaction is rate = k_GMCSF_prod
+      * V_ID.GVAX_cells for V_ID.GMCSF. The algebraic submodel is the time-integrated
+      form of that same zero-order-in-GMCSF source term for a fixed number of vaccine
+      cells. The measured mass output is obtained by converting the model concentration
+      production to amount using the model's effective 1 L concentration convention,
+      then converting nmol of GM-CSF to ng with the molecular weight.
+    type: algebraic
+    formula: q_ng_per_10e6_cells_24h = k_GMCSF_prod * cells_per_secretion_unit * incubation_time_day
+      * MW_GMCSF, under the model concentration convention V_ID = 1 L so 1 nM in V_ID
+      corresponds to 1 nmol. For a physical injection-site volume V_ID_L, the inferred
+      k scales as 1 / V_ID_L.
+    code: "def compute(params, inputs):\n    k = params['k_GMCSF_prod']\n    cells\
+      \ = inputs['cells_per_secretion_unit']\n    time_day = inputs['incubation_time_day']\n\
+      \    mw = inputs['gmcsf_molecular_weight_g_per_mol']\n    return k * cells *\
+      \ time_day * mw\n"
+  error_model:
+  - name: equal_mixture_gvax_secretion_rate
+    units: nanogram / day
+    uses_inputs:
+    - mixture_gmcsf_secretion_mean_ng_per_million_24h
+    - vaccine_line_gmcsf_secretion_sd_ng_per_million_24h
+    - n_vaccine_lines
+    - cells_per_secretion_unit
+    - incubation_time_day
+    - gmcsf_molecular_weight_g_per_mol
+    sample_size_input: n_vaccine_lines
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['mixture_gmcsf_secretion_mean_ng_per_million_24h']\n\
+      \    sd = inputs['vaccine_line_gmcsf_secretion_sd_ng_per_million_24h']\n   \
+      \ cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: 'This target directly identifies k_GMCSF_prod under the model''s
+    effective V_ID = 1 L concentration convention. The line-to-line spread between
+    PANC 10.05 and PANC 6.03 provides empirical uncertainty, but no replicate assay
+    SD is reported. If the QSP implementation instead treats V_ID as a small physical
+    intradermal volume, k_GMCSF_prod is not invariant: the posterior should be rescaled
+    upward by 1 / V_ID_L. The degradation parameter k_GMCSF_deg is not identifiable
+    from this secretion-rate endpoint because the reported measurement is an in vitro
+    production rate rather than a local depot GM-CSF time course.'
+experimental_context:
+  species: human
+  system: in_vitro_cell_line
+  cell_lines:
+  - name: PANC 10.05
+    species: human
+    tissue_origin: pancreas
+    cell_type: pancreatic tumor vaccine cell line genetically modified to secrete
+      GM-CSF
+    source: Allogeneic pancreatic tumor vaccine line described by Jaffee2001
+  - name: PANC 6.03
+    species: human
+    tissue_origin: pancreas
+    cell_type: pancreatic tumor vaccine cell line genetically modified to secrete
+      GM-CSF
+    source: Allogeneic pancreatic tumor vaccine line described by Jaffee2001
+  culture_conditions:
+    culture_type: in_vitro_secretion_assay
+    duration: 24 hours
+    notes: Reported values are bioactive GM-CSF secretion rates from irradiated, gene-modified
+      vaccine cell lines, expressed as ng per 10^6 cells per 24 hours.
+  indication: PDAC
+study_interpretation: The reported pancreatic GVAX cell-line secretion rates are a
+  direct anchor for the per-cell GM-CSF production term in the injection-site vaccine
+  module. The equal-mixture value, 162.5 ng per 10^6 cells per 24 hours, corresponds
+  to 1.16e-8 nM per cell per day under a 1 L concentration convention, matching the
+  current prior scale.
+key_assumptions:
+- The generic QSP GVAX cell represents the equal PANC 10.05/PANC 6.03 mixture used
+  in subsequent vaccinations rather than the first PANC 10.05-only vaccination.
+- The in vitro 24-hour secretion measurement is modeled as integrated production with
+  negligible degradation or loss during the assay.
+- The molecular weight of human GM-CSF is approximated as 14 kDa for mass-to-mole
+  conversion.
+- The model's GM-CSF concentration convention uses an effective V_ID of 1 L; if the
+  implemented V_ID is a smaller physical injection-site volume, k_GMCSF_prod must
+  be scaled by 1 / V_ID_L.
+key_study_limitations:
+- No replicate assay SD or SEM is reported for the two secretion measurements.
+- The data are vaccine-cell in vitro secretion rates, not measured GM-CSF concentrations
+  in the intradermal injection-site depot.
+- PANC 10.05 and PANC 6.03 secrete different amounts of GM-CSF, so a single generic
+  per-cell parameter necessarily averages product heterogeneity.
+- The target does not constrain GM-CSF degradation, absorption, or systemic pharmacokinetics.
+primary_data_source:
+  doi: 10.1200/JCO.2001.19.1.145
+  pmid: '11134207'
+  title: 'Novel allogeneic granulocyte-macrophage colony-stimulating factor-secreting
+    tumor vaccine for pancreatic cancer: a phase I trial of safety and immune activation'
+  authors:
+  - Jaffee
+  - Hruban
+  - Biedrzycki
+  - Laheru
+  - Schepers
+  - Sauter
+  - Goemann
+  - Coleman
+  - Grochow
+  - Donehower
+  - Lillemoe
+  - O'Reilly
+  - Abrams
+  - Pardoll
+  - Cameron
+  - Yeo
+  year: 2001
+  source_tag: Jaffee2001
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: The paper studies an allogeneic GM-CSF-secreting
+      pancreatic tumor vaccine in pancreatic cancer patients, directly matching the
+      PDAC GVAX module.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: genetic_perturbation
+    perturbation_relevance: 'The genetic modification is not a confounder: k_GMCSF_prod
+      is specifically the GM-CSF production rate of the engineered GVAX vaccine cells,
+      so the transduced cell-line secretion rate is the intended physiological parameter
+      for the therapy module.'
+    tme_compatibility: high
+    tme_compatibility_notes: The measured source cells are the actual pancreatic GVAX
+      vaccine lines used clinically. The secretion assay is in vitro rather than intradermal,
+      so injection-site retention and clearance are not captured, but the per-cell
+      production parameter is directly relevant.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_cell_line
+secondary_data_sources:
+- url: https://www.rndsystems.com/products/recombinant-human-gm-csf-protein_215-gm
+  title: Recombinant Human GM-CSF Protein
+  authors:
+  - R&D Systems
+  source_tag: HumanGMCSF_MW
+  contribution: Provided the approximate 14 kDa molecular weight used to convert ng
+    of human GM-CSF to mol.
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: This is a human GM-CSF protein reference used
+      only for molecular-weight conversion, not disease-specific biology.
+    species_source: human
+    species_target: human
+    source_quality: textbook
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Molecular weight is a fixed biochemical reference value
+      and is unaffected by tumor context.
+    tme_compatibility: high
+    tme_compatibility_notes: Protein molecular weight is independent of tumor microenvironment.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_cell_line
+tags:
+- PDAC
+- GVAX
+- GM-CSF
+- vaccine
+- secretion
+- injection_site
+extraction_model: gpt-5
+extraction_reasoning_effort: high

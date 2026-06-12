@@ -1,0 +1,60 @@
+scenario_id: "gvax_nivo_urelumab_neoadjuvant_heumann2023"
+
+scenario_context: |
+  Neoadjuvant GVAX + low-dose cyclophosphamide + nivolumab + urelumab (anti-CD137/
+  4-1BB agonist) in resectable PDAC — Heumann 2023 Nat Commun 14:3650 (NCT02451982
+  Arm C / J1568; DOI 10.1038/s41467-023-39196-9, PMID 37339979). All three arms
+  share the same priming structure: per dose Day1 Cy 200 mg/m^2 [A,B,C] + nivolumab
+  [B,C] + urelumab 8 mg IV [C only]; Day2 GVAX. The immune readouts (mIHC CD8
+  densities, CD8+CD137+ fraction) are taken from the surgically resected tumor
+  after priming #1 (intact diagnosis tumor, ~day 14-21), so this scenario mirrors
+  the existing *_neoadjuvant_zheng2022 structure (evolve_to_diagnosis, single
+  priming, stop ~21-30). Arm C is the only arm with a DFS/OS separation signal
+  (HR 0.55, p=0.24) and the only one carrying the CD137 axis.
+
+# Simulation configuration
+sim_config:
+  start_time: 0
+  stop_time: 30  # Surgery at day 21; extended to 30 for solver stability through the nivo/urelumab stiff transient
+  time_units: "day"
+  solver: "sundials"
+  abs_tolerance: 1.0e-9
+  rel_tolerance: 1.0e-6
+  # Initialization: evolve from healthy state to diagnosis (target diameter from variant)
+  initialization_function: 'evolve_to_diagnosis'
+
+# Dosing configuration - passed to schedule_dosing()
+dosing:
+  drugs: ["GVAX", "nivolumab", "urelumab", "cyclophosphamide"]
+  # Override defaults from schedule_dosing.m
+  GVAX_dose: 5.0e+8  # cells
+  GVAX_schedule: [7, 0, 1]  # [start, interval, repeat] - single dose
+  nivolumab_dose: 3.43  # mg/kg (240mg / 70kg)
+  nivolumab_schedule: [7, 0, 1]  # single dose
+  urelumab_dose: 0.1143  # mg/kg (8 mg flat / 70 kg); anti-CD137/4-1BB agonist
+  urelumab_schedule: [7, 0, 1]  # single dose, co-administered with GVAX/nivo
+  cyclophosphamide_dose: 380  # mg (200 mg/m^2 × 1.9 m^2 BSA; low-dose immunomodulatory)
+  cyclophosphamide_schedule: [6, 0, 1]  # day 6 — one day before GVAX/nivo/urelumab
+  patientWeight: 70
+  patientBSA: 1.9
+
+# Cancer type
+indication: "PDAC"
+
+# Notes
+notes: |
+  Neoadjuvant Arm C - calibration targets are immune cell ratios and activation
+  states at day 21 (surgical resection), not tumor shrinkage. The arm-defining
+  readout is CD8+CD137+ density on the resected tumor (Heumann: A/B/C =
+  3.72% / 0.183% / 27.9%, a ~7x jump for the urelumab arm).
+
+  CAVEAT — TLA readout mismatch: Heumann's CD8+CD137+ fraction is measured WITHIN
+  tertiary lymphoid aggregates (TLAs); the model has NO TLA compartment and the
+  Li2022 CD8 targets we calibrated to are explicitly non-LA. Validate the urelumab
+  effect against a bulk activated-CD8 proxy (e.g. CD8 expansion / activated-CD8
+  fraction) and flag the mismatch, rather than matching the within-TLA percentage
+  directly. A minimal TLA compartment is the larger alternative.
+
+  CD137 axis is currently prior-only (N_div_CD137, CD137_50 both ESTIMATED). The
+  treatment-scenario PRCC + submodel anchoring (next steps) should pin these before
+  any quantitative arm-C claim.

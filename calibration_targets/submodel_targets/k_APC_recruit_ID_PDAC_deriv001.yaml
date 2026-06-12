@@ -1,0 +1,532 @@
+target_id: k_APC_recruit_ID
+inputs:
+- name: kim_msr_mass_mg
+  value: 5.0
+  units: mg
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Results, sustained release of signaling molecules from MSR-scaffold
+  value_snippet: MSRs (5 mg) loaded with 0, 500, 1000, or 3000 ng of GM-CSF were injected
+    into subcutaneous tissue, and subsequently retrieved to analyze the DC population.
+- name: kim_collection_time_day
+  value: 3.0
+  units: day
+  input_type: reference_value
+  rationale: The same Results section reports day-3 retrieval for GM-CSF/CpG activation
+    analysis; Figure 3B is the paired in vivo GM-CSF recruitment analysis in this
+    section.
+  source_ref: Kim2015
+  source_location: Results, sustained release of signaling molecules from MSR-scaffold
+  value_snippet: the expression of CD86 and MHC II in DCs retrieved from MSR releasing
+    solely GM-CSF (MSR-GM), and MSR releasing both GM-CSF and CpG-ODN (MSR-GM-CpG)
+    at day 3 post injection was analyzed.
+- name: kim_n_replicates
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3 caption
+  value_snippet: (b) Numbers of CD11c+ CD11b+ (left) and CD11c+ MHC II+ (right) DCs
+    recruited to MSR-scaffold loaded with different amounts of GM-CSF (n=4).
+- name: kim_gmcsf_dose_0_ng
+  value: 0.0
+  units: ng
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Results, sustained release of signaling molecules from MSR-scaffold
+  value_snippet: MSRs (5 mg) loaded with 0, 500, 1000, or 3000 ng of GM-CSF were injected
+    into subcutaneous tissue, and subsequently retrieved to analyze the DC population.
+- name: kim_gmcsf_dose_500_ng
+  value: 500.0
+  units: ng
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Results, sustained release of signaling molecules from MSR-scaffold
+  value_snippet: MSRs (5 mg) loaded with 0, 500, 1000, or 3000 ng of GM-CSF were injected
+    into subcutaneous tissue, and subsequently retrieved to analyze the DC population.
+- name: kim_gmcsf_dose_1000_ng
+  value: 1000.0
+  units: ng
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Results, sustained release of signaling molecules from MSR-scaffold
+  value_snippet: MSRs (5 mg) loaded with 0, 500, 1000, or 3000 ng of GM-CSF were injected
+    into subcutaneous tissue, and subsequently retrieved to analyze the DC population.
+- name: kim_gmcsf_dose_3000_ng
+  value: 3000.0
+  units: ng
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Results, sustained release of signaling molecules from MSR-scaffold
+  value_snippet: MSRs (5 mg) loaded with 0, 500, 1000, or 3000 ng of GM-CSF were injected
+    into subcutaneous tissue, and subsequently retrieved to analyze the DC population.
+- name: kim_cd11b_dose0_mean
+  value: 1750000.0
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 0 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 1.75 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized mean bar height for 0 ng GM-CSF condition from left panel.
+    context: MSR scaffold loaded with different amounts of GM-CSF; Values represent
+      mean and s.d.; n=4.
+- name: kim_cd11b_dose0_mean_plus_sd
+  value: 2272727.272727273
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 0 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 2.27 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized upper error-bar tip for 0 ng GM-CSF condition from left
+      panel.
+    context: Error bars are s.d.; mean_plus_sd row exported from WebPlotDigitizer.
+- name: kim_cd11b_dose0_sd
+  value: 522727.272727273
+  units: cell
+  input_type: derived_arithmetic
+  rationale: SD computed as upper error-bar tip minus mean because the WPD export
+    records mean_plus_sd.
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 0 ng GM-CSF
+  source_inputs:
+  - kim_cd11b_dose0_mean_plus_sd
+  - kim_cd11b_dose0_mean
+  formula: kim_cd11b_dose0_mean_plus_sd - kim_cd11b_dose0_mean
+- name: kim_cd11b_dose500_mean
+  value: 3920454.5454545454
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 500 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 3.92 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized mean bar height for 500 ng GM-CSF condition from left panel.
+    context: MSR scaffold loaded with different amounts of GM-CSF; Values represent
+      mean and s.d.; n=4.
+- name: kim_cd11b_dose500_mean_plus_sd
+  value: 4545454.545454546
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 500 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 4.55 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized upper error-bar tip for 500 ng GM-CSF condition from left
+      panel.
+    context: Error bars are s.d.; mean_plus_sd row exported from WebPlotDigitizer.
+- name: kim_cd11b_dose500_sd
+  value: 625000.0
+  units: cell
+  input_type: derived_arithmetic
+  rationale: SD computed as upper error-bar tip minus mean because the WPD export
+    records mean_plus_sd.
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 500 ng GM-CSF
+  source_inputs:
+  - kim_cd11b_dose500_mean_plus_sd
+  - kim_cd11b_dose500_mean
+  formula: kim_cd11b_dose500_mean_plus_sd - kim_cd11b_dose500_mean
+- name: kim_cd11b_dose1000_mean
+  value: 5443181.818181818
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 1000 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 5.44 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized mean bar height for 1000 ng GM-CSF condition from left
+      panel.
+    context: MSR scaffold loaded with different amounts of GM-CSF; Values represent
+      mean and s.d.; n=4.
+- name: kim_cd11b_dose1000_mean_plus_sd
+  value: 6272727.272727274
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 1000 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 6.27 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized upper error-bar tip for 1000 ng GM-CSF condition from left
+      panel.
+    context: Error bars are s.d.; mean_plus_sd row exported from WebPlotDigitizer.
+- name: kim_cd11b_dose1000_sd
+  value: 829545.454545456
+  units: cell
+  input_type: derived_arithmetic
+  rationale: SD computed as upper error-bar tip minus mean because the WPD export
+    records mean_plus_sd.
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 1000 ng GM-CSF
+  source_inputs:
+  - kim_cd11b_dose1000_mean_plus_sd
+  - kim_cd11b_dose1000_mean
+  formula: kim_cd11b_dose1000_mean_plus_sd - kim_cd11b_dose1000_mean
+- name: kim_cd11b_dose3000_mean
+  value: 4943181.818181818
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 3000 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 4.94 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized mean bar height for 3000 ng GM-CSF condition from left
+      panel.
+    context: MSR scaffold loaded with different amounts of GM-CSF; Values represent
+      mean and s.d.; n=4.
+- name: kim_cd11b_dose3000_mean_plus_sd
+  value: 5965909.090909091
+  units: cell
+  input_type: direct_measurement
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 3000 ng GM-CSF
+  figure_excerpt:
+    figure_id: Figure 3B
+    value: 5.97 on y-axis labelled Number CD11c+ CD11b+ cells (x10^6)
+    description: Digitized upper error-bar tip for 3000 ng GM-CSF condition from left
+      panel.
+    context: Error bars are s.d.; mean_plus_sd row exported from WebPlotDigitizer.
+- name: kim_cd11b_dose3000_sd
+  value: 1022727.272727273
+  units: cell
+  input_type: derived_arithmetic
+  rationale: SD computed as upper error-bar tip minus mean because the WPD export
+    records mean_plus_sd.
+  source_ref: Kim2015
+  source_location: Figure 3B, left panel, 3000 ng GM-CSF
+  source_inputs:
+  - kim_cd11b_dose3000_mean_plus_sd
+  - kim_cd11b_dose3000_mean
+  formula: kim_cd11b_dose3000_mean_plus_sd - kim_cd11b_dose3000_mean
+- name: ali_blank_cd11c_count_day7
+  value: 190000.0
+  units: cell
+  input_type: direct_measurement
+  source_ref: Ali2013
+  source_location: Results, Controlled release of cytokines and in vivo DC recruitment
+  value_snippet: Blank PLG matrices recruited approximately 190,000 CD11c(+) DCs,
+    whereas scaffolds delivering GM-CSF recruited approximately 960,000 DCs, equating
+    to over a 5-fold difference in cell recruitment (Fig 2C).
+- name: ali_gmcsf_cd11c_count_day7
+  value: 960000.0
+  units: cell
+  input_type: direct_measurement
+  source_ref: Ali2013
+  source_location: Results, Controlled release of cytokines and in vivo DC recruitment
+  value_snippet: Blank PLG matrices recruited approximately 190,000 CD11c(+) DCs,
+    whereas scaffolds delivering GM-CSF recruited approximately 960,000 DCs, equating
+    to over a 5-fold difference in cell recruitment (Fig 2C).
+- name: ali_collection_time_day
+  value: 7.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Ali2013
+  source_location: Results, Controlled release of cytokines and in vivo DC recruitment
+  value_snippet: implanted subcutaneously into the backs of C57BL/6J mice and removed
+    at day 7 after implantation.
+- name: ali_n_replicates
+  value: 6.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Ali2013
+  source_location: Figure 2 caption
+  value_snippet: Values represent mean and standard deviations (n=6).
+- name: ali_excess_net_recruitment_rate
+  value: 110000.0
+  units: cell / day
+  input_type: derived_arithmetic
+  rationale: Blank-subtracted resident DC accumulation over 7 days gives a net GM-CSF-driven
+    recruitment-rate anchor in the same units as k_APC_recruit_ID.
+  source_ref: Ali2013
+  source_location: Results, Controlled release of cytokines and in vivo DC recruitment
+  source_inputs:
+  - ali_gmcsf_cd11c_count_day7
+  - ali_blank_cd11c_count_day7
+  - ali_collection_time_day
+  formula: (ali_gmcsf_cd11c_count_day7 - ali_blank_cd11c_count_day7) / ali_collection_time_day
+calibration:
+  parameters:
+  - name: k_APC_recruit_ID
+    units: cell / day
+    nuisance: false
+  - name: r_scaffold_baseline
+    units: cell / day
+    # Material-induced (MSR-scaffold) baseline DC accumulation rate. The Kim2015 0 ng
+    # bar (1.75M cells/3 d ~ 580k cell/day) is scaffold-driven inflammation, ~10x above
+    # the physiological dermal baseline k_APC_recruit0 (Tomura), so it is a target-local
+    # nuisance, NOT k_APC_recruit0 (which keeps its own Tomura target and is no longer
+    # referenced here). Wide prior; the 0 ng bar pins it.
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 11.5129
+      sigma: 1.5
+  - name: GMCSF_50_ID_MSR_ng
+    units: ng
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 6.214608098422191
+      sigma: 1.2
+  forward_model:
+    data_rationale: Kim2015 Figure 3B provides a GM-CSF loaded-dose series for absolute
+      CD11c+CD11b+ dendritic-cell accumulation at a subcutaneous vaccine scaffold
+      site. The dose response directly constrains the GM-CSF-dependent injection-site
+      recruitment amplitude while the 0 ng condition constrains scaffold/background
+      recruitment.
+    submodel_rationale: 'Simplified net-accumulation form. The 4 single-time CD11c+CD11b+
+      dose bars cannot identify the full QSP reaction (k_APC_recruit0 + k_APC_recruit_ID*H)*K_APC_ID/(K_APC_ID+APC)
+      - k_APC_death_ID*APC: capacity (K_APC_ID) and death (k_APC_death_ID) trade off with
+      the recruitment amplitude at a single timepoint (no temporal info to separate
+      accumulation from clearance). Instead the observed accumulation at collection time
+      t is modeled as the net recruitment rate times t, with a GM-CSF Hill on the amplitude
+      and a target-local scaffold-baseline rate for the 0 ng bar. k_APC_recruit_ID is thus
+      the GM-CSF-driven NET accumulation rate (cell/day), the identifiable quantity the
+      reviewer recommended reporting, not the bare chemotactic influx. Ali2013 gives an
+      independent order-of-magnitude check (1.1e5 cell/day, blank-subtracted) carried as
+      a validation note, not a likelihood (no SD extracted).'
+    type: algebraic
+    formula: For each GM-CSF dose, H_GMCSF_ID = dose^n / (GMCSF_50^n + dose^n); accumulated
+      APC at collection time t = (r_scaffold_baseline + k_APC_recruit_ID*H_GMCSF_ID)*t.
+      Observable is accumulated APC, matching CD11c+CD11b+ recruited DCs. The 0 ng bar
+      (H=0) fixes r_scaffold_baseline; the GM-CSF rise fixes k_APC_recruit_ID.
+    code: "def compute(params, inputs):\n    import numpy as np\n    t = inputs['kim_collection_time_day']\n\
+      \    ec50 = params['GMCSF_50_ID_MSR_ng']\n\
+      \    r0 = params['r_scaffold_baseline']\n    rmax = params['k_APC_recruit_ID']\n\n\
+      \    # Michaelis-Menten GM-CSF dose response (Hill slope fixed to n=1): a free\
+      \ slope was non-identifiable from 4 single-time dose points and made the NUTS fit\
+      \ diverge (n_GMCSF_ID_MSR r_hat 7.81, whole component n_eff~1-3). n=1 -> h =\
+      \ dose/(ec50+dose), no exponent.\n    def acc(dose):\n        h = dose / (ec50 + dose)\n\
+      \        return (r0 + rmax * h) * t\n\n    return {\n        'kim_cd11b_dose0':\
+      \ acc(inputs['kim_gmcsf_dose_0_ng']),\n        'kim_cd11b_dose500': acc(inputs['kim_gmcsf_dose_500_ng']),\n\
+      \        'kim_cd11b_dose1000': acc(inputs['kim_gmcsf_dose_1000_ng']),\n        'kim_cd11b_dose3000':\
+      \ acc(inputs['kim_gmcsf_dose_3000_ng']),\n        'ali_excess_net_rate': rmax\n    }"
+  error_model:
+  - name: kim_cd11b_dose0
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['kim_cd11b_dose0']\n"
+    units: cell
+    uses_inputs:
+    - kim_cd11b_dose0_mean
+    - kim_cd11b_dose0_sd
+    - kim_n_replicates
+    sample_size_input: kim_n_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['kim_cd11b_dose0_mean']\n    sd =\
+      \ inputs['kim_cd11b_dose0_sd']\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: kim_cd11b_dose500
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['kim_cd11b_dose500']\n"
+    units: cell
+    uses_inputs:
+    - kim_cd11b_dose500_mean
+    - kim_cd11b_dose500_sd
+    - kim_n_replicates
+    sample_size_input: kim_n_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['kim_cd11b_dose500_mean']\n    sd\
+      \ = inputs['kim_cd11b_dose500_sd']\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: kim_cd11b_dose1000
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['kim_cd11b_dose1000']\n"
+    units: cell
+    uses_inputs:
+    - kim_cd11b_dose1000_mean
+    - kim_cd11b_dose1000_sd
+    - kim_n_replicates
+    sample_size_input: kim_n_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['kim_cd11b_dose1000_mean']\n    sd\
+      \ = inputs['kim_cd11b_dose1000_sd']\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: kim_cd11b_dose3000
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['kim_cd11b_dose3000']\n"
+    units: cell
+    uses_inputs:
+    - kim_cd11b_dose3000_mean
+    - kim_cd11b_dose3000_sd
+    - kim_n_replicates
+    sample_size_input: kim_n_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['kim_cd11b_dose3000_mean']\n    sd\
+      \ = inputs['kim_cd11b_dose3000_sd']\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: The Kim2015 dose series identifies k_APC_recruit_ID from the
+    GM-CSF-driven increase in CD11c+CD11b+ DC accumulation above the 0 ng scaffold
+    baseline. Because the single collection time cannot separate recruitment from
+    death/capacity, the model was simplified to a net-accumulation form (rate x time)
+    with 1 headline param (k_APC_recruit_ID) + 3 nuisances (scaffold baseline, EC50,
+    Hill n) for the 4 dose points. The former capacity (K_APC_ID) and death
+    (k_APC_death_ID) params were structurally non-identifiable from single-timepoint
+    data and were removed (they keep their model defaults in the full QSP model). The
+    0 ng MSR-scaffold accumulation (~1.75M cells) is material-induced inflammation,
+    modeled by a target-local scaffold-baseline nuisance -- NOT the physiological
+    dermal baseline k_APC_recruit0, which keeps its own Tomura2014 target and is no
+    longer referenced here. k_APC_recruit_ID is reported as the GM-CSF-driven NET
+    accumulation rate. Kim implies ~1.1e6 cell/day; Ali2013 gives an independent
+    blank-subtracted ~1.1e5 cell/day in a different scaffold (~10x lower), carried as
+    an order-of-magnitude validation note (no SD extracted); the cross-system spread
+    is absorbed by translation sigma.
+experimental_context:
+  species: mouse
+  system: animal_in_vivo
+  cell_lines:
+  - name: EG7.OVA
+    species: mouse
+    tissue_origin: lymphoma
+    cell_type: OVA-expressing lymphoma cell line
+    source: ATCC
+  - name: B16-F10
+    species: mouse
+    tissue_origin: melanoma
+    cell_type: melanoma cell line
+    source: ATCC/Jackson-associated in vivo tumor lysate preparation
+  cell_types:
+  - name: dendritic cells
+    phenotype: CD11c+CD11b+ conventional DCs
+    isolation_method: cells isolated from explanted subcutaneous scaffold nodules
+      and analyzed by flow cytometry
+    source: C57BL/6J mice
+  indication: PDAC model injection-site APC recruitment; calibration data are mouse
+    subcutaneous vaccine-scaffold proxy systems
+study_interpretation: GM-CSF released at a subcutaneous biomaterial vaccine site increases
+  resident CD11c+ DC numbers in a loaded-dose-dependent manner. Mapping loaded GM-CSF
+  to the model H_GMCSF_ID drive allows the scaffold data to constrain the maximal
+  injection-site APC recruitment amplitude k_APC_recruit_ID in cell/day. The observed
+  counts are net resident cells, so the estimate anchors effective accumulation rather
+  than a pure instantaneous chemotactic influx.
+key_assumptions:
+- CD11c+CD11b+ DCs in the Kim2015 scaffold are a suitable proxy for the model V_ID.APC
+  plus V_ID.mAPC pool.
+- Loaded GM-CSF mass in the MSR scaffold produces a monotone saturating H_GMCSF_ID
+  drive; the dose-to-drive relationship is represented with nuisance EC50 and Hill
+  parameters.
+- The early single-time resident counts can be represented by the QSP recruitment,
+  carrying-capacity, and death/removal terms without explicitly modeling DC maturation
+  or emigration to lymph nodes.
+- Mouse subcutaneous biomaterial vaccine recruitment is informative for human PDAC
+  GVAX injection-site APC recruitment after allowing for cross-species and material-context
+  uncertainty.
+key_study_limitations:
+- The primary data are from mouse MSR biomaterial scaffolds with OVA/CpG vaccine context,
+  not human PDAC GVAX.
+- The MSR material itself recruits many cells, so k_APC_recruit0 and material-driven
+  inflammation are strongly confounded.
+- Resident cell counts include recruitment, local proliferation, maturation, death,
+  and emigration; they are not direct flux measurements.
+- The Kim2015 dose-response is a single collection time, limiting separation of recruitment
+  amplitude, carrying-capacity saturation, and loss rates.
+- Ali2013 confirms the order of magnitude with text values but lacks extracted numerical
+  SD for the reported day-7 counts.
+primary_data_source:
+  doi: 10.1038/nbt.3071
+  title: Injectable, spontaneously assembling inorganic scaffolds modulate immune
+    cells in vivo and increase vaccine efficacy
+  authors:
+  - Kim
+  - Li
+  - Choi
+  - Lewin
+  - Verbeke
+  - Dranoff
+  - Mooney
+  year: 2014
+  source_tag: Kim2015
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The data are from mouse subcutaneous MSR vaccine
+      scaffolds rather than PDAC. They are still relevant because k_APC_recruit_ID
+      describes GM-CSF-driven APC recruitment at a vaccine injection site, a mechanism
+      shared with GVAX-like immunization.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: pharmacological
+    perturbation_relevance: Exogenous GM-CSF is loaded into the scaffold at defined
+      doses; the fitted amplitude should be interpreted as recruitment under high
+      local GM-CSF drive rather than basal physiology.
+    tme_compatibility: moderate
+    tme_compatibility_notes: This is an injection-site scaffold microenvironment,
+      not a PDAC tumor microenvironment. The relevant biology is local GM-CSF-driven
+      APC recruitment, but material-induced inflammasome and adjuvant effects may
+      increase baseline recruitment relative to GVAX.
+    measurement_directness: single_inversion
+    temporal_resolution: timecourse
+    experimental_system: animal_in_vivo
+    validation_warnings:
+    - Figure 3B values were digitized from bar charts and should be manually reviewed.
+    - Collection time for Figure 3B is inferred from the surrounding day-3 in vivo
+      analysis section.
+secondary_data_sources:
+- doi: 10.1002/adfm.201203859
+  title: Inflammatory cytokines presented from polymer matrices differentially generate
+    and activate DCs in situ
+  authors:
+  - Ali
+  - Tayalia
+  - Shvartsman
+  - Lewin
+  - Mooney
+  year: 2013
+  source_tag: Ali2013
+  contribution: Provided text-reported absolute day-7 CD11c+ DC counts for blank and
+    GM-CSF PLG scaffolds, yielding an independent blank-subtracted net recruitment
+    anchor of 1.1e5 cells/day.
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: This mouse melanoma vaccine-scaffold study is
+      not PDAC, but it directly measures GM-CSF-driven dendritic cell accumulation
+      at a subcutaneous vaccine scaffold site, which is mechanistically close to injection-site
+      APC recruitment.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: pharmacological
+    perturbation_relevance: GM-CSF was delivered from PLG matrices as an exogenous
+      cytokine depot; the blank-subtracted value is best interpreted as a high-drive
+      net accumulation anchor for GM-CSF-responsive recruitment.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The source is a subcutaneous biomaterial vaccine site
+      rather than a PDAC tumor or human GVAX site. It lacks PDAC desmoplasia but captures
+      local GM-CSF recruitment biology.
+    measurement_directness: single_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: animal_in_vivo
+    validation_warnings:
+    - Text values are approximate and no numeric SD was extracted for the Ali2013
+      counts.
+tags:
+- PDAC
+- GVAX
+- GM-CSF
+- APC recruitment
+- dendritic cells
+- injection site
+- biomaterial scaffold
+- mouse in vivo
+- dose response
+extraction_model: gpt-5
+extraction_reasoning_effort: high

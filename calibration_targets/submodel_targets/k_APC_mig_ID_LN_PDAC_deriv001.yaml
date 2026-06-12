@@ -1,0 +1,372 @@
+target_id: k_APC_mig_ID_LN
+inputs:
+- name: dc_injected_control_million_cells
+  value: 15.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: Figure 1A shows the percentage of migrating DCs after i.d. injection
+    of 15  106 DCs at 24 or 48 hours postinjection.
+- name: dc_injected_control
+  value: 15000000.0
+  units: cell
+  input_type: derived_arithmetic
+  rationale: Convert the reported injection dose of 15 million DCs to cells for use
+    in the QSP saturation denominator.
+  source_ref: Aarntzen2013
+  source_location: Derived from Results text, DC migration to LNs is poor after intradermal
+    vaccination
+  source_inputs:
+  - dc_injected_control_million_cells
+  formula: dc_injected_control_million_cells * 1000000
+- name: n_patients_control
+  value: 18.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: "In current and previous studies (10, 14), migration of DCs to skin\
+    \ draining LNs after i.d. injection (n \xBC 18) was monitored by labeling the\
+    \ DC vaccine with 111In and subsequent scintigraphy of injected region (14, 15)."
+- name: time_24h
+  value: 1.0
+  units: day
+  input_type: unit_conversion
+  rationale: The 24 hour imaging endpoint is converted to 1 day to match the model
+    parameter units of 1/day.
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: The average migration achieved was 1.2% after 24 hours and 1.4% after
+    48 hours, indicating that most of the migration occurred within 24 hours after
+    injection.
+- name: time_48h
+  value: 2.0
+  units: day
+  input_type: unit_conversion
+  rationale: The 48 hour imaging endpoint is converted to 2 days to match the model
+    parameter units of 1/day.
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: The average migration achieved was 1.2% after 24 hours and 1.4% after
+    48 hours, indicating that most of the migration occurred within 24 hours after
+    injection.
+- name: migration_fraction_24h_mean_percent
+  value: 1.2
+  units: percent
+  input_type: direct_measurement
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: The average migration achieved was 1.2% after 24 hours and 1.4% after
+    48 hours, indicating that most of the migration occurred within 24 hours after
+    injection.
+- name: migration_fraction_48h_mean_percent
+  value: 1.4
+  units: percent
+  input_type: direct_measurement
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: The average migration achieved was 1.2% after 24 hours and 1.4% after
+    48 hours, indicating that most of the migration occurred within 24 hours after
+    injection.
+- name: migration_fraction_max_observed_percent
+  value: 4.0
+  units: percent
+  input_type: direct_measurement
+  source_ref: Aarntzen2013
+  source_location: Results, DC migration to LNs is poor after intradermal vaccination
+  value_snippet: Migration rates never exceeded 4% of the total cells injected.
+- name: migration_fraction_24h_mean
+  value: 0.012
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Convert the text-reported 24 hour mean migrated percent to a fraction
+    of injected DCs for model fitting.
+  source_ref: Aarntzen2013
+  source_location: Derived from Results text, DC migration to LNs is poor after intradermal
+    vaccination
+  source_inputs:
+  - migration_fraction_24h_mean_percent
+  formula: migration_fraction_24h_mean_percent / 100
+- name: migration_fraction_48h_mean
+  value: 0.014
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Convert the text-reported 48 hour mean migrated percent to a fraction
+    of injected DCs for model fitting.
+  source_ref: Aarntzen2013
+  source_location: Derived from Results text, DC migration to LNs is poor after intradermal
+    vaccination
+  source_inputs:
+  - migration_fraction_48h_mean_percent
+  formula: migration_fraction_48h_mean_percent / 100
+- name: migration_fraction_max_observed
+  value: 0.04
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Convert the reported upper bound on observed migrated fraction to dimensionless
+    fraction; used only to set a data-based scale for observation uncertainty and
+    the migratory ceiling nuisance parameter.
+  source_ref: Aarntzen2013
+  source_location: Derived from Results text, DC migration to LNs is poor after intradermal
+    vaccination
+  source_inputs:
+  - migration_fraction_max_observed_percent
+  formula: migration_fraction_max_observed_percent / 100
+- name: f48_over_f24_ratio
+  value: 1.1666666667
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: For the capped first-order accumulation F(t)=Fmax*(1-exp(-k*t)) at t=1
+    and 2 days, F48/F24 = 1 + exp(-k*1 day). This ratio documents the central kinetic
+    information in the two time points.
+  source_ref: Aarntzen2013
+  source_location: Derived from 24 h and 48 h mean migrated fractions
+  source_inputs:
+  - migration_fraction_24h_mean
+  - migration_fraction_48h_mean
+  formula: migration_fraction_48h_mean / migration_fraction_24h_mean
+- name: central_k_from_ratio
+  value: 1.7917594692
+  units: 1 / day
+  input_type: derived_arithmetic
+  rationale: 'Central closed-form estimate from equally spaced 24 h and 48 h measurements:
+    k = -log(F48/F24 - 1)/1 day.'
+  source_ref: Aarntzen2013
+  source_location: Derived from 24 h and 48 h mean migrated fractions
+  source_inputs:
+  - f48_over_f24_ratio
+  formula: -log(f48_over_f24_ratio - 1)
+- name: central_migratory_ceiling_fraction
+  value: 0.0144
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Central migratory ceiling from Fmax = F24/(1-exp(-k*1 day)); this small
+    ceiling separates migration kinetics from injection-site trapping/death.
+  source_ref: Aarntzen2013
+  source_location: Derived from 24 h and 48 h mean migrated fractions
+  source_inputs:
+  - migration_fraction_24h_mean
+  - central_k_from_ratio
+  formula: migration_fraction_24h_mean / (1 - exp(-central_k_from_ratio))
+calibration:
+  parameters:
+  - name: k_APC_mig_ID_LN
+    units: 1 / day
+    nuisance: false
+  - name: K_APC_mig
+    units: cell
+    nuisance: false
+  - name: f_migration_competent_ID
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: -4.2405270724
+      sigma: 0.8
+      lower: 0.0001
+      upper: 0.2
+  forward_model:
+    data_rationale: Human melanoma patients received 15 x 10^6 intradermal 111In-labeled
+      mature monocyte-derived DCs and planar scintigraphy quantified the fraction
+      of injected cells detected in draining lymph nodes at 24 and 48 h. The data
+      show rapid approach to a low plateau, motivating a capped accumulation model
+      rather than an uncapped first-order transfer of all injected DCs.
+    submodel_rationale: The QSP reaction is V_ID.mAPC -> V_LN.mcDC2 with rate k_APC_mig_ID_LN
+      * V_ID.mAPC / (1 + V_LN.mcDC2 / K_APC_mig). This submodel uses the same source-to-LN
+      migration flux and the same LN saturation denominator, scaled to fractions of
+      the injected dose. The migration-competent source pool is represented as f_migration_competent_ID
+      minus the fraction already accumulated in LN, reflecting the experimentally
+      observed fact that most intradermally injected mature DCs die or remain trapped
+      at the injection site rather than being eligible for migration.
+    independent_variable:
+      name: time
+      units: day
+      span:
+      - 0.0
+      - 2.0
+    state_variables:
+    - name: mcDC2_LN_fraction
+      units: dimensionless
+      initial_condition:
+        value: 0.0
+        rationale: No injected radiolabeled DCs are in the draining LN at time zero.
+    type: custom_ode
+    code: "def ode(t, y, params, inputs):\n    import numpy as np\n    ln_frac = y[0]\n\
+      \    injected = inputs['dc_injected_control']\n    ln_cells = ln_frac * injected\n\
+      \    denom = 1 + ln_cells / params['K_APC_mig']\n    m_id_competent = params['f_migration_competent_ID']\
+      \ - ln_frac\n    flux = params['k_APC_mig_ID_LN'] * m_id_competent / denom\n\
+      \    return [flux]\n"
+  error_model:
+  - name: fraction_migrated_24h
+    observable:
+      type: identity
+      state_variables:
+      - mcDC2_LN_fraction
+    units: dimensionless
+    uses_inputs:
+    - migration_fraction_24h_mean
+    - n_patients_control
+    - time_24h
+    - migration_fraction_max_observed
+    evaluation_points:
+    - 1.0
+    sample_size_input: n_patients_control
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_fraction_24h_mean']\n\
+      \    max_observed = inputs['migration_fraction_max_observed']\n    n = inputs['n_patients_control']\n\
+      \    # Aarntzen2013 text-reports the mean migrated fraction with the bound\
+      \ \"never exceeded 4%\"; no per-patient SD is given. Use the gap to that upper\
+      \ bound as a generous population SD, reduced to the SEM of the n-patient mean\
+      \ ONCE (the prior code divided by sqrt(n) twice -> ~1/n double-shrink).\n    sd\
+      \ = (max_observed - mean) / np.sqrt(n)\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: fraction_migrated_48h
+    observable:
+      type: identity
+      state_variables:
+      - mcDC2_LN_fraction
+    units: dimensionless
+    uses_inputs:
+    - migration_fraction_48h_mean
+    - n_patients_control
+    - time_48h
+    - migration_fraction_max_observed
+    evaluation_points:
+    - 2.0
+    sample_size_input: n_patients_control
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_fraction_48h_mean']\n\
+      \    max_observed = inputs['migration_fraction_max_observed']\n    n = inputs['n_patients_control']\n\
+      \    # Aarntzen2013 text-reports the mean migrated fraction with the bound\
+      \ \"never exceeded 4%\"; no per-patient SD is given. Use the gap to that upper\
+      \ bound as a generous population SD, reduced to the SEM of the n-patient mean\
+      \ ONCE (the prior code divided by sqrt(n) twice -> ~1/n double-shrink).\n    sd\
+      \ = (max_observed - mean) / np.sqrt(n)\n    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1\
+      \ + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln,\
+      \ sigma_ln, n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: The 24 h and 48 h means identify the rapid timescale of accumulation
+    only in combination with a small migratory ceiling. The central closed-form estimate
+    is k_APC_mig_ID_LN about 1.8/day and f_migration_competent_ID about 0.014. K_APC_mig
+    is included because it is part of the QSP reaction denominator, but this dataset
+    was not designed to probe LN saturation and therefore K_APC_mig will be weakly
+    identified unless its prior places the saturation threshold near 15e6 * 0.01 migrated
+    cells. Without the migratory subfraction/trapping component, interpreting 1.2-1.4%
+    cumulative migration as transfer of all injected mAPCs would estimate a much smaller
+    effective rate and would not represent the migration-competent DC kinetics.
+experimental_context:
+  species: human
+  system: in_vivo_clinical_cell_therapy
+  cell_types:
+  - name: monocyte-derived dendritic cell
+    phenotype: mature, peptide-pulsed or nonloaded, 111In-labeled vaccine DC; CCR7-dependent
+      LN migration expected
+    isolation_method: Generated from peripheral blood mononuclear cells and matured
+      ex vivo with monocyte-conditioned medium containing prostaglandin E2 and TNF-alpha
+    source: Autologous cells from HLA-A*02:01 melanoma patients
+  culture_conditions:
+    culture_type: ex_vivo_generated_cell_vaccine
+    supplements: Maturation with autologous monocyte-conditioned medium containing
+      prostaglandin E2 and recombinant TNF-alpha; vaccine DCs pulsed with gp100 and
+      tyrosinase peptides and KLH when applicable
+    duration: Ex vivo DC generation before intradermal injection; in vivo scintigraphy
+      at 24 and 48 hours
+    notes: Intradermal injection 5 to 10 cm distal from a clinically tumor-free lymph
+      node; migration quantified by 111In scintigraphy.
+  indication: melanoma
+study_interpretation: Aarntzen2013 provides a human in vivo estimate of the kinetics
+  by which intradermally injected mature DCs reach draining lymph nodes. The 24 h
+  and 48 h means show that most detectable migration occurs within the first day and
+  plateaus at only about 1-2% of injected cells. A capped first-order model therefore
+  constrains the migration rate of the migration-competent subfraction, while the
+  low ceiling represents injection-site death, trapping, density limitation, or failure
+  of most injected cells to enter lymphatics.
+key_assumptions:
+- The QSP GVAX injection-site mAPC to lymph-node mcDC2 migration reaction can be locally
+  approximated by the same first-order migration flux measured for human intradermal
+  mature monocyte-derived DC vaccines.
+- The observed 1.2% and 1.4% values are means of the same no-pretreatment intradermal
+  15 x 10^6 DC condition and are comparable as a two-time-point accumulation curve.
+- The LN carrying-capacity denominator is retained from the QSP reaction, but saturation
+  is expected to be weak under these low migrated-cell fractions unless K_APC_mig
+  is near the observed migrated-cell count.
+- The migratory ceiling nuisance parameter represents biological trapping/death/noncompetence
+  at the injection site and should not be interpreted as the QSP migration rate.
+- Lognormal observation noise is used because migrated fractions are positive and
+  vary across patients; uncertainty is approximated from the reported maximum observed
+  migration and n=18 because the text provides means but not SD.
+key_study_limitations:
+- Cancer indication is melanoma rather than PDAC; PDAC-associated desmoplasia and
+  GVAX-induced local inflammation may change injection-site APC migration.
+- Cells are ex vivo generated mature monocyte-derived DCs rather than endogenous cDC2
+  recruited and matured by GM-CSF-secreting GVAX at an injection site.
+- Only two central time points are used from text means; individual patient scatter
+  in Fig. 1A was not required by the extraction plan and would better quantify variability.
+- Scintigraphy has limited sensitivity for small migrated cell numbers; the paper
+  explicitly notes difficulty tracking very small numbers of 111In-labeled DCs.
+- The small absolute migrated fraction means this target primarily constrains migration-competent
+  kinetics plus a nuisance ceiling, not the net transfer of all injected APCs.
+primary_data_source:
+  doi: 10.1158/1078-0432.CCR-12-1879
+  title: Targeting of 111In-Labeled Dendritic Cell Human Vaccines Improved by Reducing
+    Number of Cells
+  authors:
+  - Aarntzen
+  - Srinivas
+  - Bonetto
+  - Cruz
+  - Verdijk
+  - Schreibelt
+  - van de Rakt
+  - Lesterhuis
+  - van Riel
+  - Punt
+  - Adema
+  - Heerschap
+  - Figdor
+  - Oyen
+  - de Vries
+  year: 2013
+  source_tag: Aarntzen2013
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The study is in melanoma patients rather than
+      PDAC, but it directly measures human intradermal mature-DC migration to draining
+      lymph nodes, the same route and cell-state transition needed for the GVAX injection-site
+      APC migration parameter. Translation uncertainty is expected because PDAC/GVAX
+      injection sites and endogenous cDC2 biology differ from ex vivo melanoma DC
+      vaccines.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: No migration-enhancing pretreatment is used for the primary
+      24 h and 48 h control measurements. The cells are a therapeutic DC vaccine,
+      but the endpoint is baseline intradermal migration of mature DCs under clinical
+      conditions.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The measurement is at a skin injection site and draining
+      skin lymph node rather than the PDAC tumor microenvironment. For GVAX, the relevant
+      compartment is also an injection site rather than tumor stroma, so route compatibility
+      is moderate even though PDAC-specific desmoplasia is not represented.
+    measurement_directness: single_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: clinical_in_vivo
+    validation_warnings:
+    - 'Proxy indication: melanoma DC vaccine data used for PDAC GVAX injection-site
+      APC migration.'
+    - Capped migratory subfraction is required; the raw all-cell migrated fraction
+      would imply a much lower effective rate.
+tags:
+- PDAC
+- APC_migration
+- dendritic_cell
+- intradermal_vaccine
+- lymph_node
+- human_clinical
+- capped_first_order
+extraction_model: gpt-5
+extraction_reasoning_effort: high

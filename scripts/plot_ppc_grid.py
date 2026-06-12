@@ -415,13 +415,43 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
               ovl_threshold: float = 0.5, null_calibrated: bool = False,
               noise_convolved: bool = False, pp_alpha: float = 0.05,
               compare_prior: bool = False, empirical_noise: bool = True,
-              clip_pct: float = 1.0) -> None:
+              clip_pct: float = 1.0, ncols: int = 8, sort_by: str = "scenario") -> None:
     n = len(rows)
-    ncols = 8
     nrows = (n + ncols - 1) // ncols
     fig, axes = plt.subplots(nrows, ncols, figsize=(ncols * 3.0, nrows * 2.2))
     axes = axes.flatten()
-    rows_sorted = sorted(rows, key=lambda r: (r["scenario"], r["target"]))
+
+    def _compute_gain(r):
+        # Δlogscore at the observed value: log p_post(obs) − log p_prior(obs).
+        # Replicates the per-panel gain so we can order panels before plotting.
+        vals = np.asarray(r["values"], float); vals = vals[np.isfinite(vals)]
+        if len(vals) == 0 or r["obs_med"] is None:
+            return None
+        obs_s = r.get("obs_samples")
+        if obs_s is not None:
+            obs_s = obs_s[np.isfinite(obs_s)]
+            if obs_s.size < 2:
+                obs_s = None
+        def _yr(pred):
+            return yrep_empirical(pred, obs_s) if empirical_noise else yrep_samples(pred, r["obs_med"], r["ci95"])
+        post_y = _yr(vals); post_y = post_y if post_y is not None else vals
+        prior_raw = r.get("prior_values")
+        if prior_raw is None or not len(prior_raw):
+            return None
+        prior_raw = np.asarray(prior_raw, float); prior_raw = prior_raw[np.isfinite(prior_raw)]
+        if not prior_raw.size:
+            return None
+        prior_y = _yr(prior_raw); prior_y = prior_y if prior_y is not None else prior_raw
+        _b, use_log, _, _ = make_bins([prior_y, post_y], obs_s, clip_pct)
+        lp_post = log_pred_density(post_y, r["obs_med"], use_log)
+        lp_prior = log_pred_density(prior_y, r["obs_med"], use_log)
+        return (lp_post - lp_prior) if (np.isfinite(lp_post) and np.isfinite(lp_prior)) else None
+
+    if sort_by == "logprob" and compare_prior:
+        gains = {id(r): _compute_gain(r) for r in rows}
+        rows_sorted = sorted(rows, key=lambda r: (gains[id(r)] is None, -(gains[id(r)] or 0.0)))
+    else:
+        rows_sorted = sorted(rows, key=lambda r: (r["scenario"], r["target"]))
 
     n_green = n_red = n_gray = 0
     for i, r in enumerate(rows_sorted):
@@ -480,12 +510,23 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                 lp_prior = log_pred_density(prior_y, r["obs_med"], use_log)
                 if np.isfinite(lp_post) and np.isfinite(lp_prior):
                     gain = lp_post - lp_prior
-            # Color by whether the posterior y_rep and the observed distribution
-            # actually overlap (both now carry measurement noise — a fair OVL).
+            # Color: with --noise-convolved, use the proper-PPC two-sided PP
+            # p-value of the observed median against the posterior y_rep (green =
+            # the obs is a plausible draw from the predictive). Otherwise color by
+            # whether the posterior y_rep and observed distribution overlap (OVL).
             ovl_yrep = None
             if obs_samples is not None:
                 ovl_yrep = overlap_coefficient(post_y, obs_samples, bins)
-            if ovl_yrep is None or not np.isfinite(ovl_yrep):
+            pp = None
+            if noise_convolved and r["obs_med"] is not None:
+                pp = pp_pvalue_two_sided(post_y, r["obs_med"])
+                if np.isfinite(pp) and pp >= pp_alpha:
+                    color = "tab:green"; n_green += 1
+                elif np.isfinite(pp):
+                    color = "tab:red"; n_red += 1
+                else:
+                    color = "tab:gray"; n_gray += 1
+            elif ovl_yrep is None or not np.isfinite(ovl_yrep):
                 color = "tab:gray"; n_gray += 1
             elif ovl_yrep >= ovl_threshold:
                 color = "tab:green"; n_green += 1
@@ -509,7 +550,10 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
                 ax.axvline(r["obs_med"], color="black", lw=1.0)
             r["_gain"] = gain
             r["_ovl_yrep"] = ovl_yrep
-            otag = f"O={ovl_yrep:.2f}" if (ovl_yrep is not None and np.isfinite(ovl_yrep)) else "O=NA"
+            if noise_convolved and pp is not None and np.isfinite(pp):
+                otag = f"p={pp:.2f}"
+            else:
+                otag = f"O={ovl_yrep:.2f}" if (ovl_yrep is not None and np.isfinite(ovl_yrep)) else "O=NA"
             gtag = f" Δ={gain:+.1f}" if gain is not None else ""
             ax.set_title(f"[{scen_short}] {r['target'][:22]} {otag}{gtag}", fontsize=6.5)
             ax.tick_params(labelsize=5); ax.set_yticks([])
@@ -604,18 +648,27 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         axes[i].set_visible(False)
 
     if compare_prior:
+        if noise_convolved:
+            green_lab = f"consistent: PP p ≥ {pp_alpha:g} ({n_green})"
+            red_lab = f"PP p < {pp_alpha:g} ({n_red})"
+            color_desc = "color = posterior-predictive p-value of the observed value"
+        else:
+            green_lab = f"posterior y_rep ∩ obs: OVL ≥ {ovl_threshold:g} ({n_green})"
+            red_lab = f"OVL < {ovl_threshold:g} ({n_red})"
+            color_desc = "color = OVL(posterior y_rep, obs)"
         legend_elements = [
             plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.30, label="prior predictive (y_rep)"),
-            plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.55, label=f"posterior y_rep ∩ obs: OVL ≥ {ovl_threshold:g} ({n_green})"),
-            plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.55, label=f"OVL < {ovl_threshold:g} ({n_red})"),
+            plt.Rectangle((0,0), 1, 1, color="tab:green", alpha=0.55, label=green_lab),
+            plt.Rectangle((0,0), 1, 1, color="tab:red", alpha=0.55, label=red_lab),
             plt.Rectangle((0,0), 1, 1, color="tab:gray", alpha=0.55, label=f"no obs/prior ({n_gray})"),
             plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed (maple bootstrap)"),
             plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
         ]
         fig.legend(handles=legend_elements, loc="lower center", ncol=6,
                    bbox_to_anchor=(0.5, -0.01), fontsize=8)
-        title = (f"Prior → posterior predictive (both y_rep) vs observed; color = OVL(posterior "
-                 f"y_rep, obs), title also shows Δlogscore=log p_post(obs)−log p_prior(obs) — "
+        sort_note = " (panels ordered by Δlogscore)" if sort_by == "logprob" else ""
+        title = (f"Prior → posterior predictive (both noise-convolved) vs observed; {color_desc}; "
+                 f"title shows Δlogscore = log p_post(obs) − log p_prior(obs){sort_note} — "
                  f"N={len(rows[0]['values'])} draws × {len(rows)} targets")
         if title_suffix:
             title += f"  ({title_suffix})"
@@ -704,6 +757,16 @@ def main():
                     help="Clip predictive/prior tails to [P, 100-P] percentiles when setting the "
                          "x-axis/bins, so heavy tails don't squash the bulk into one bin (default 1.0 "
                          "= [1,99]). The observed distribution is never clipped. Set 0 to disable.")
+    ap.add_argument("--ncols", type=int, default=8,
+                    help="Number of panel columns in the grid (default 8). Increase for a "
+                         "wider landscape layout that fits a 16:9 slide.")
+    ap.add_argument("--scenarios", nargs="+", default=None,
+                    help="Keep only targets from these scenarios (exact match on the "
+                         "scenario name). Use to split a large grid across slides.")
+    ap.add_argument("--sort-by", choices=["scenario", "logprob"], default="scenario",
+                    help="Panel order: 'scenario' (default) or 'logprob' = by Δlogscore "
+                         "(prior→posterior log-probability gain at the observed value, "
+                         "largest first). 'logprob' requires --compare-prior.")
     ap.add_argument("--parametric-noise", action="store_true",
                     help="Opt OUT of the default empirical noise: use the parametric "
                          "lognormal/Gaussian refit of the CI endpoints (add_observation_noise) "
@@ -767,6 +830,10 @@ def main():
                   "panels will show no prior.", file=sys.stderr)
 
     rows = collect_data(ppc_files, args.repo_root, prior_files=prior_files)
+    if args.scenarios:
+        keep = set(args.scenarios)
+        rows = [r for r in rows if r["scenario"] in keep]
+        print(f"  filtered to scenarios {sorted(keep)}: {len(rows)} targets")
     n_with_obs = sum(1 for r in rows if r["obs_med"] is not None)
     n_boot = sum(1 for r in rows if r.get("obs_samples") is not None)
     print(f"\n  loaded {len(rows)} targets ({n_with_obs} with observed values, "
@@ -788,7 +855,7 @@ def main():
                  null_calibrated=args.null_calibrated,
                  noise_convolved=args.noise_convolved, pp_alpha=args.pp_alpha,
                  compare_prior=args.compare_prior, empirical_noise=empirical_noise,
-                 clip_pct=args.clip_percentile)
+                 clip_pct=args.clip_percentile, ncols=args.ncols, sort_by=args.sort_by)
     plot_grid(rows, Path(f"{args.output}.pdf"), **pg_kw)
     plot_grid(rows, Path(f"{args.output}.svg"), **pg_kw)
     if args.png:

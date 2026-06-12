@@ -76,9 +76,14 @@ model = antigen_module(model,'1',params_out,antigen);
 params_aPD1    = pk_parameters('nivolumab');
 params_aPDL1   = pk_parameters('durvalumab');
 params_aCTLA4  = pk_parameters('tremelimumab');
+params_aCD137  = pk_parameters('urelumab');   % anti-CD137/4-1BB agonist (Heumann Arm C)
 model = pk_module(model,'aPD1',params_aPD1);
 model = pk_module(model,'aPDL1',params_aPDL1,'n');
 model = pk_module(model,'aCTLA4' ,params_aCTLA4);
+% Urelumab PK: 4-compartment drug species V_{C,P,T,LN}.aCD137. Always added
+% (=0 when undosed) so the H_CD137 division-destiny costim term in
+% cytokine_tcell_module is well-defined for every scenario.
+model = pk_module(model,'aCD137',params_aCD137);
 % Checkpoint Modules
 model = checkpoint_module(model,params_out,'CD8','C1');
 %model = checkpoint_module(model,params_out,'CD8','C2');

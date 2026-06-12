@@ -35,6 +35,7 @@
       <V_C_aPD1>0.0</V_C_aPD1>
       <V_C_aPDL1>0.0</V_C_aPDL1>
       <V_C_aCTLA4>0.0</V_C_aCTLA4>
+      <V_C_aCD137>0.0</V_C_aCD137>
       <V_C_Th>0.0</V_C_Th>
       <V_C_Cy>0.0</V_C_Cy>
       <V_C_Cy_eff>0.0</V_C_Cy_eff>
@@ -45,6 +46,7 @@
       <V_P_aPD1>0.0</V_P_aPD1>
       <V_P_aPDL1>0.0</V_P_aPDL1>
       <V_P_aCTLA4>0.0</V_P_aCTLA4>
+      <V_P_aCD137>0.0</V_P_aCD137>
       <V_P_Th>0.0</V_P_Th>
       <V_P_NK>5000000.0</V_P_NK>
       <V_T_C_x>0.0</V_T_C_x>
@@ -65,6 +67,7 @@
       <V_T_aPD1>0.0</V_T_aPD1>
       <V_T_aPDL1>0.0</V_T_aPDL1>
       <V_T_aCTLA4>0.0</V_T_aCTLA4>
+      <V_T_aCD137>0.0</V_T_aCD137>
       <V_T_Th>0.0</V_T_Th>
       <V_T_IFNg>0.0</V_T_IFNg>
       <V_T_TGFb>0.0</V_T_TGFb>
@@ -100,6 +103,7 @@
       <V_LN_aPD1>0.0</V_LN_aPD1>
       <V_LN_aPDL1>0.0</V_LN_aPDL1>
       <V_LN_aCTLA4>0.0</V_LN_aCTLA4>
+      <V_LN_aCD137>0.0</V_LN_aCD137>
       <V_LN_aTh>0.0</V_LN_aTh>
       <V_LN_Th>0.0</V_LN_Th>
       <V_LN_IL2>0.00019</V_LN_IL2>
@@ -378,6 +382,15 @@
       <gamma_P_aCTLA4>0.062</gamma_P_aCTLA4>
       <gamma_T_aCTLA4>0.522</gamma_T_aCTLA4>
       <gamma_LN_aCTLA4>0.2</gamma_LN_aCTLA4>
+      <q_P_aCD137>8.8e-06</q_P_aCD137>
+      <q_T_aCD137>8.52e-05</q_T_aCD137>
+      <q_LN_aCD137>3.25e-06</q_LN_aCD137>
+      <q_LD_aCD137>0.0015</q_LD_aCD137>
+      <k_cl_aCD137>1.7</k_cl_aCD137>
+      <gamma_C_aCD137>0.61</gamma_C_aCD137>
+      <gamma_P_aCD137>0.0452</gamma_P_aCD137>
+      <gamma_T_aCD137>0.522</gamma_T_aCD137>
+      <gamma_LN_aCD137>0.2</gamma_LN_aCD137>
       <kon_PD1_PDL1>0.06</kon_PD1_PDL1>
       <k_out_PDL1>50000.0</k_out_PDL1>
       <k_in_PDL1>1.0</k_in_PDL1>
@@ -452,6 +465,8 @@
       <N_IL2_CD8>11.0</N_IL2_CD8>
       <N_IL2_CD4>8.5</N_IL2_CD4>
       <f_IL2_synaptic>3000.0</f_IL2_synaptic>
+      <N_div_CD137>1.0</N_div_CD137>
+      <CD137_50>1.0</CD137_50>
       <k_IFNg_Tsec>2e-13</k_IFNg_Tsec>
       <k_IFNg_Thsec>40.1476057133333</k_IFNg_Thsec>
       <k_IFNg_deg>7.68</k_IFNg_deg>
@@ -465,6 +480,7 @@
       <TGFb_50_Teff>0.14</TGFb_50_Teff>
       <TGFb_50_Th_exh>0.14</TGFb_50_Th_exh>
       <f_active_TGFb>0.1</f_active_TGFb>
+      <H_CD137>0.0</H_CD137>
       <N_aT>1.0</N_aT>
       <N_aTh>1.0</N_aTh>
       <H_TGFb_Th2Treg>1.0</H_TGFb_Th2Treg>

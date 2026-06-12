@@ -98,3 +98,8 @@ calibration_targets/submodel_targets/papers/
 
 # Rendered presentation HTML (build output of marp .md sources)
 presentations/*.html
+
+# Redundant codegen param dump. qsp-codegen's generate() emits param_all.xml
+# into its out-dir, but the tracked/consumed param file is the refresh-tool
+# merge target resources/cpp/param_all.xml (built from qsp_params_xml_snippet.xml).
+cpp/qsp/ode/param_all.xml

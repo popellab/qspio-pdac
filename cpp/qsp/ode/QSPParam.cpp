@@ -27,6 +27,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Species.V_C_aPD1",
     "Param.QSP.init_value.Species.V_C_aPDL1",
     "Param.QSP.init_value.Species.V_C_aCTLA4",
+    "Param.QSP.init_value.Species.V_C_aCD137",
     "Param.QSP.init_value.Species.V_C_Th",
     "Param.QSP.init_value.Species.V_C_Cy",
     "Param.QSP.init_value.Species.V_C_Cy_eff",
@@ -37,6 +38,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Species.V_P_aPD1",
     "Param.QSP.init_value.Species.V_P_aPDL1",
     "Param.QSP.init_value.Species.V_P_aCTLA4",
+    "Param.QSP.init_value.Species.V_P_aCD137",
     "Param.QSP.init_value.Species.V_P_Th",
     "Param.QSP.init_value.Species.V_P_NK",
     "Param.QSP.init_value.Species.V_T_C_x",
@@ -57,6 +59,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Species.V_T_aPD1",
     "Param.QSP.init_value.Species.V_T_aPDL1",
     "Param.QSP.init_value.Species.V_T_aCTLA4",
+    "Param.QSP.init_value.Species.V_T_aCD137",
     "Param.QSP.init_value.Species.V_T_Th",
     "Param.QSP.init_value.Species.V_T_IFNg",
     "Param.QSP.init_value.Species.V_T_TGFb",
@@ -92,6 +95,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Species.V_LN_aPD1",
     "Param.QSP.init_value.Species.V_LN_aPDL1",
     "Param.QSP.init_value.Species.V_LN_aCTLA4",
+    "Param.QSP.init_value.Species.V_LN_aCD137",
     "Param.QSP.init_value.Species.V_LN_aTh",
     "Param.QSP.init_value.Species.V_LN_Th",
     "Param.QSP.init_value.Species.V_LN_IL2",
@@ -369,6 +373,15 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.gamma_P_aCTLA4",
     "Param.QSP.init_value.Parameter.gamma_T_aCTLA4",
     "Param.QSP.init_value.Parameter.gamma_LN_aCTLA4",
+    "Param.QSP.init_value.Parameter.q_P_aCD137",
+    "Param.QSP.init_value.Parameter.q_T_aCD137",
+    "Param.QSP.init_value.Parameter.q_LN_aCD137",
+    "Param.QSP.init_value.Parameter.q_LD_aCD137",
+    "Param.QSP.init_value.Parameter.k_cl_aCD137",
+    "Param.QSP.init_value.Parameter.gamma_C_aCD137",
+    "Param.QSP.init_value.Parameter.gamma_P_aCD137",
+    "Param.QSP.init_value.Parameter.gamma_T_aCD137",
+    "Param.QSP.init_value.Parameter.gamma_LN_aCD137",
     "Param.QSP.init_value.Parameter.kon_PD1_PDL1",
     "Param.QSP.init_value.Parameter.k_out_PDL1",
     "Param.QSP.init_value.Parameter.k_in_PDL1",
@@ -443,6 +456,8 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.N_IL2_CD8",
     "Param.QSP.init_value.Parameter.N_IL2_CD4",
     "Param.QSP.init_value.Parameter.f_IL2_synaptic",
+    "Param.QSP.init_value.Parameter.N_div_CD137",
+    "Param.QSP.init_value.Parameter.CD137_50",
     "Param.QSP.init_value.Parameter.k_IFNg_Tsec",
     "Param.QSP.init_value.Parameter.k_IFNg_Thsec",
     "Param.QSP.init_value.Parameter.k_IFNg_deg",
@@ -456,6 +471,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.TGFb_50_Teff",
     "Param.QSP.init_value.Parameter.TGFb_50_Th_exh",
     "Param.QSP.init_value.Parameter.f_active_TGFb",
+    "Param.QSP.init_value.Parameter.H_CD137",
     "Param.QSP.init_value.Parameter.N_aT",
     "Param.QSP.init_value.Parameter.N_aTh",
     "Param.QSP.init_value.Parameter.H_TGFb_Th2Treg",
@@ -667,7 +683,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.nucleated_total_T",
 };
 
-QSPParam::QSPParam() :_param(655, 0) {}
+QSPParam::QSPParam() :_param(671, 0) {}
 
 double QSPParam::getVal(int n) const { return _param[n]; }
 
@@ -675,7 +691,7 @@ void QSPParam::_readParameters(const std::string& filename){
     namespace pt = boost::property_tree;
     pt::ptree tree;
     pt::read_xml(filename, tree, pt::xml_parser::trim_whitespace);
-    for (int i = 0; i < 655; i++){
+    for (int i = 0; i < 671; i++){
         try { _param[i] = tree.get<double>(_xml_paths[i]); }
         catch (const pt::ptree_bad_path&) {
             std::cerr << "WARNING: QSP param not found: "
@@ -685,7 +701,7 @@ void QSPParam::_readParameters(const std::string& filename){
 }
 
 void QSPParam::printParam(void) const {
-    for (int i = 0; i < 655; i++)
+    for (int i = 0; i < 671; i++)
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 

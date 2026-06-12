@@ -83,6 +83,13 @@ p.UserData.Source = params.N_IL2_CD4.Notes;
 p = addparameter(model, 'f_IL2_synaptic', params.f_IL2_synaptic.Value, 'ValueUnits', params.f_IL2_synaptic.Units, 'Notes', 'synaptic/niche-to-bulk IL-2 enhancement for division destiny ');
 p.UserData.Source = params.f_IL2_synaptic.Notes;
     p.UserData.derivedFrom = params.f_IL2_synaptic.derivedFrom;
+% CD137 / 4-1BB agonist (urelumab) division-destiny costim (Heumann Arm C).
+p = addparameter(model, 'N_div_CD137', params.N_div_CD137.Value, 'ValueUnits', params.N_div_CD137.Units, 'Notes', 'additional activated T cell generations at saturating CD137 (4-1BB) agonism');
+p.UserData.Source = params.N_div_CD137.Notes;
+    p.UserData.derivedFrom = params.N_div_CD137.derivedFrom;
+p = addparameter(model, 'CD137_50', params.CD137_50.Value, 'ValueUnits', params.CD137_50.Units, 'Notes', 'half-maximal urelumab (anti-CD137) concentration for CD137 engagement');
+p.UserData.Source = params.CD137_50.Notes;
+    p.UserData.derivedFrom = params.CD137_50.derivedFrom;
 
 %% Parameters — IFNg
 p = addparameter(model, 'k_IFNg_Tsec', params.k_IFNg_Tsec.Value, 'ValueUnits', params.k_IFNg_Tsec.Units, 'Notes', 'rate of IFNg secretion per CD8 T cell in tumor ');
@@ -136,12 +143,22 @@ p = addparameter(model, 'f_active_TGFb', params.f_active_TGFb.Value, 'ValueUnits
 p.UserData.Source = params.f_active_TGFb.Notes;
     p.UserData.derivedFrom = params.f_active_TGFb.derivedFrom;
 
+%% Rules — CD137 / 4-1BB agonist engagement (urelumab, Heumann Arm C)
+% Hill of the LN urelumab concentration (priming compartment) gating the
+% division-destiny CD137 costim term. =0 when urelumab is not dosed
+% (V_LN.aCD137=0), so the N_aT/N_aTh additions below leave baseline behaviour
+% unchanged. V_LN.aCD137 is the 4-1BB-agonist drug species added by pk_module.
+p = addparameter(model, 'H_CD137', 0, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Hill function of urelumab (anti-CD137) for division-destiny costim');
+addrule(model, 'H_CD137 = V_LN.aCD137/(V_LN.aCD137 + CD137_50)', 'repeatedAssignment');
+
 %% Rules — Activation generations
+% Division destiny integrates additive costim signals (Marchingo 2014): TCR
+% baseline + CD28 + IL-2, plus +N_div_CD137*H_CD137 (4-1BB/urelumab, Arm C).
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_div_CD137*H_CD137 + N_IL2_CD8*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
-addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_div_CD137*H_CD137 + N_IL2_CD4*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
 % Context-specific TGFb Hills (mid-tier #13). M1->M2 polarization inlines its
