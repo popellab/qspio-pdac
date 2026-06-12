@@ -65,7 +65,7 @@ end
 fprintf('\n=== Niche + bulk CD8 @ day 21 (A / B / C) ===\n');
 for s = {simA,'A'; simB,'B'; simC,'C'}'
     sd = s{1}; lbl = s{2}; k = d21(sd);
-    tla = getpar(sd,'TLA'); cx = getsp(sd,'V_T','CXCL13'); cd8 = getsp(sd,'V_T','CD8');
+    tla = getpar(sd,'TLA'); cx = getpar(sd,'CXCL13'); cd8 = getsp(sd,'V_T','CD8');
     fprintf('  Arm %s:  TLA=%.3f  CXCL13=%.3e nM  bulk V_T.CD8=%.3e\n', ...
         lbl, tla(k), cx(k), cd8(k));
 end

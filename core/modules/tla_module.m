@@ -21,22 +21,23 @@ function model = tla_module(model, params)
 % species are zero without vaccine).
 %
 % State:
-%   CXCL13        nM    V_T species; organizer chemokine; vaccine-sourced + feedback
 %   CD8_TLA       cell  V_T species; resident within-TLA CD8 (resting / CD137-)
 %   CD8_TLA_act   cell  V_T species; CD137+ activated within-TLA CD8 (Heumann obs)
 %   TLA           []    dimensionless PARAMETER with a rate rule (abstract niche
 %                       fraction [0,1); not a physical pool -> not a species)
+%   CXCL13        nM    PARAMETER (quasi-steady repeatedAssignment, not a species/
+%                       ODE) — fast chemokine turnover; avoids a stiff fast mode
 %
 % Rules:
 %   H_CD137_T = V_T.aCD137/(V_T.aCD137 + CD137_50)            (tumor urelumab Hill)
-%   H_CXCL13  = V_T.CXCL13/(V_T.CXCL13 + CXCL13_50_TLA)
+%   CXCL13    = (k_CXCL13_sec*V_ID.mAPC + k_CXCL13_ff*V_T.CD8_TLA)/(k_CXCL13_deg*V_T)
+%   H_CXCL13  = CXCL13/(CXCL13 + CXCL13_50_TLA)
 %   d(TLA)/dt = k_TLA_form*H_CXCL13*(1-TLA) - k_TLA_decay*TLA (rate rule)
 %   CD8_T_tot = V_T.CD8 + V_T.CD8_TLA + V_T.CD8_TLA_act       (carrying-cap denom)
 %
 % Reaction network:
-%   (1)  null -> CXCL13                 k_CXCL13_sec * V_ID.mAPC      (vaccine source)
-%   (2)  null -> CXCL13                 k_CXCL13_ff  * CD8_TLA        (feed-forward)
-%   (3)  CXCL13 -> null                 k_CXCL13_deg * CXCL13
+%   (CXCL13 source/feed-forward/clearance and TLA formation/decay are the
+%    algebraic/rate rules above, not reactions.)
 %   (6)  CD8 -> CD8_TLA                 k_TLA_seq * TLA * CD8         (residence in)
 %   (7)  CD8_TLA -> CD8                 k_TLA_release * CD8_TLA       (residence out)
 %   (8)  CD8_TLA -> CD8_TLA_act         k_CD137_act*(f_act_base+(1-f_act_base)*H_CD137_T)*CD8_TLA
@@ -59,11 +60,8 @@ function model = tla_module(model, params)
 V_T = model.Compartment(3);
 
 %% ---- Species (V_T sub-pools) -------------------------------------------------
-CXCL13 = sbioselect(model, 'Name', 'CXCL13', 'Type', 'species', 'Parent', V_T);
-if isempty(CXCL13)
-    CXCL13 = addspecies(V_T, 'CXCL13', 0, 'InitialAmountUnits', 'nanomolarity', ...
-        'Notes', 'CXCL13 organizer chemokine for TLA neogenesis (vaccine-sourced)');
-end
+% (CXCL13 is NOT a species — it is a quasi-steady repeatedAssignment parameter
+% below, to avoid a stiff fast chemokine mode at the GVAX dose event.)
 CD8_TLA = addspecies(V_T, 'CD8_TLA', 0, 'InitialAmountUnits', 'cell', ...
     'Notes', 'Resting (CD137-) CD8 resident within the TLA');
 CD8_TLA_act = addspecies(V_T, 'CD8_TLA_act', 0, 'InitialAmountUnits', 'cell', ...
@@ -95,10 +93,20 @@ p = addparameter(model, 'H_CD137_T', 0, 'ValueUnits', 'dimensionless', ...
     'ConstantValue', false, 'Notes', 'Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation');
 addrule(model, 'H_CD137_T = V_T.aCD137/(V_T.aCD137 + CD137_50)', 'repeatedAssignment');
 
+% CXCL13 organizer — QUASI-STEADY (fast chemokine turnover). An algebraic
+% repeatedAssignment parameter, not a species/ODE: CXCL13 equilibrates far faster
+% than the niche, so integrating it as a stiff fast state only destabilizes the
+% solver at the GVAX dose event. CXCL13 = (vaccine source from depot mature DCs +
+% TLA-resident-CD8 feed-forward) / clearance, per V_T volume (units: nanomolarity
+% = nanomole/cell/day * cell / (1/day * liter)).
+p = addparameter(model, 'CXCL13', 0, 'ValueUnits', 'nanomolarity', ...
+    'ConstantValue', false, 'Notes', 'CXCL13 organizer chemokine (quasi-steady; GVAX-depot source + TLA-resident-CD8 feed-forward)');
+addrule(model, 'CXCL13 = (k_CXCL13_sec*V_ID.mAPC + k_CXCL13_ff*V_T.CD8_TLA)/(k_CXCL13_deg*V_T)', 'repeatedAssignment');
+
 % CXCL13 saturation for niche formation.
 p = addparameter(model, 'H_CXCL13', 0, 'ValueUnits', 'dimensionless', ...
     'ConstantValue', false, 'Notes', 'Hill of CXCL13 driving TLA niche formation');
-addrule(model, 'H_CXCL13 = V_T.CXCL13/(V_T.CXCL13 + CXCL13_50_TLA)', 'repeatedAssignment');
+addrule(model, 'H_CXCL13 = CXCL13/(CXCL13 + CXCL13_50_TLA)', 'repeatedAssignment');
 
 % TLA niche fraction (0-1) — an ABSTRACT scalar (not a physical cell/mass pool),
 % so it is a dimensionless parameter with a rate rule (an ODE) rather than a
@@ -132,15 +140,15 @@ if isempty(rxnCD8pro)
 else
     for i = 1:numel(rxnCD8pro)
         rate = get(rxnCD8pro(i), 'ReactionRate');
-        % Point the carrying-capacity brake at the TOTAL CD8, and clamp it at 0
-        % with max(0,...). The proliferation prefactor stays bulk V_T.CD8 (only
-        % bulk divides), so without the clamp a niche large enough to push
-        % CD8_T_tot past capacity would make (1 - CD8_T_tot/cap) negative and
-        % turn this source into a non-self-limiting sink that drives bulk CD8
-        % negative (CVODE NaN). max(0,...) lets capacity throttle growth to zero
-        % but never reverse it — death is handled by separate reactions.
-        newrate = strrep(rate, '(1 - V_T.CD8/(rho_CD8_max*V_T + cell))', ...
-                               '(max(0, 1 - CD8_T_tot/(rho_CD8_max*V_T + cell)))');
+        % Point the carrying-capacity brake at the TOTAL CD8. The proliferation
+        % PREFACTOR stays bulk V_T.CD8 (only bulk divides), and that prefactor is
+        % what makes the term self-limiting: if the niche pushes CD8_T_tot past
+        % capacity the brake goes negative, but the rate (proportional to bulk)
+        % then decays bulk toward zero without crossing it — no max() needed, and
+        % avoiding max() keeps the rate smooth for CVODE (the kink destabilizes
+        % the solver at the GVAX dose event). Death is handled by separate rxns.
+        newrate = strrep(rate, 'V_T.CD8/(rho_CD8_max*V_T + cell)', ...
+                               'CD8_T_tot/(rho_CD8_max*V_T + cell)');
         if ~strcmp(rate, newrate)
             set(rxnCD8pro(i), 'ReactionRate', newrate);
         end
@@ -148,18 +156,8 @@ else
 end
 
 %% ---- Reactions ---------------------------------------------------------------
-% (1) CXCL13 secretion by GVAX-depot matured DCs (vaccine-specific source).
-r = addreaction(model, 'null -> V_T.CXCL13');
-    set(r, 'ReactionRate', 'k_CXCL13_sec*V_ID.mAPC');
-    set(r, 'Notes', 'CXCL13 secretion driven by GVAX-depot matured DCs (V_ID.mAPC); zero without vaccine');
-% (2) CXCL13 feed-forward from TLA-resident CD8 (switch-like persistence).
-r = addreaction(model, 'null -> V_T.CXCL13');
-    set(r, 'ReactionRate', 'k_CXCL13_ff*V_T.CD8_TLA');
-    set(r, 'Notes', 'CXCL13 positive feedback from TLA-resident CD8 (sustains aggregate after depot clears)');
-% (3) CXCL13 degradation.
-r = addreaction(model, 'V_T.CXCL13 -> null');
-    set(r, 'ReactionRate', 'k_CXCL13_deg*V_T.CXCL13');
-    set(r, 'Notes', 'CXCL13 first-order clearance');
+% (1,2,3) CXCL13 source/feed-forward/clearance are folded into the quasi-steady
+%         CXCL13 repeatedAssignment above, not reactions.
 % (4,5) TLA niche formation/decay are the TLA rate rule above (parameter ODE),
 %       not reactions — TLA is an abstract dimensionless niche fraction.
 % (6) CD8 residence into the niche (scaled by niche size; relabels existing cells).

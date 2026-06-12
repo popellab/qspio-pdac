@@ -481,7 +481,7 @@ params.N_IL2_CD4.Notes = '(Marchingo 2014, PMID: 25430770)';
 % CD137_50 SURVIVES — re-tasked as the EC50 of the TLA-local conversion Hill
 % H_CD137_T = V_T.aCD137/(V_T.aCD137 + CD137_50) (was the LN division-destiny
 % Hill). The Leitner 4-1BB-agonism EC50 anchor still applies as an affinity.
-params.CD137_50.Value = 1;
+params.CD137_50.Value = 0.3;
 params.CD137_50.Units = 'nanomolarity';
 params.CD137_50.Notes = 'Half-maximal TUMOR urelumab concentration for CD137/4-1BB engagement of the TLA-local CD8 activation-state conversion (H_CD137_T). ESTIMATED ~1 nM from 8 mg flat-dose PK; affinity-anchorable to the Leitner 4-1BB system. Used in tla_module.';
 params.CD137_50.derivedFrom = {'estimated'};
@@ -496,7 +496,7 @@ params.CD137_50.derivedFrom = {'estimated'};
 % All ESTIMATED defaults; lit-anchorable kinetics (k_CXCL13_deg, k_CXCL13_sec,
 % k_CD137_act, k_TLA_decay) flagged for submodel extraction; the EC50/scale
 % (CXCL13_50_TLA) is a Bin-B scale-center (feature/binb-structural-ec50s).
-params.k_CXCL13_sec.Value = 1e-9;   % nanomole/cell/day, per depot mature DC
+params.k_CXCL13_sec.Value = 1e-6;   % nanomole/cell/day, per depot mature DC
 params.k_CXCL13_sec.Units = 'nanomole/cell/day';
 params.k_CXCL13_sec.Notes = 'CXCL13 secretion per GVAX-depot matured DC (V_ID.mAPC). ESTIMATED; lit-anchorable to in vitro DC CXCL13 production. Used in tla_module.';
 params.k_CXCL13_sec.derivedFrom = {'estimated'};
