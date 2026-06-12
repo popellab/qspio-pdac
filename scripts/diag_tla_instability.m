@@ -24,28 +24,31 @@ common = {'patientWeight', 70, 'patientBSA', 1.9, ...
           'GVAX_dose', 5e8,  'GVAX_schedule', [7,0,1], ...
           'cyclophosphamide_dose', 380, 'cyclophosphamide_schedule', [6,0,1]};
 nivo = {'nivolumab_dose', 3.43, 'nivolumab_schedule', [7,0,1]};
-dsC = schedule_dosing({'GVAX','nivolumab','urelumab','cyclophosphamide'}, common{:}, nivo{:}, ...
+% The multi-dose crash is base-model (crashes with TLA inert). Now: urelumab-
+% specific or general multi-dosing? Keep TLA INERT throughout; vary only dosing.
+set(sbioselect(model,'Name','k_CXCL13_sec','Type','parameter'),'Value',1e-9);
+set(sbioselect(model,'Name','CD137_50','Type','parameter'),    'Value',0.3);
+set(sbioselect(model,'Name','k_CD137_act','Type','parameter'), 'Value',1e-6);
+
+ds1 = schedule_dosing({'GVAX','nivolumab','urelumab','cyclophosphamide'}, common{:}, nivo{:}, ...
                       'urelumab_dose', 0.1143, 'urelumab_schedule', [7,0,1]);
+ds2 = schedule_dosing({'GVAX','nivolumab','urelumab','cyclophosphamide'}, common{:}, nivo{:}, ...
+                      'urelumab_dose', 0.1143, 'urelumab_schedule', [7,7,3]);
+ds3 = schedule_dosing({'GVAX','nivolumab','cyclophosphamide'}, common{:}, ...
+                      'nivolumab_dose', 3.43, 'nivolumab_schedule', [7,7,3]);
+dose_variants = { 'urelumab x1 [7,0,1]',          ds1; ...
+                  'urelumab x3 [7,7,3]',          ds2; ...
+                  'nivolumab x3 [7,7,3] (no urel)', ds3 };
 
-% Isolate the crashing dimension: which tuned param (or pair) triggers it?
-combos = { 'baseline (CD137_50=1,   k_sec=1e-9)', 1.0, 1e-9; ...
-           'strong-niche (CD137_50=1,   k_sec=1e-6)', 1.0, 1e-6; ...
-           'fast-conv    (CD137_50=0.3, k_sec=1e-9)', 0.3, 1e-9; ...
-           'both         (CD137_50=0.3, k_sec=1e-6)', 0.3, 1e-6 };
-p_cd137 = sbioselect(model,'Name','CD137_50','Type','parameter');
-p_ksec  = sbioselect(model,'Name','k_CXCL13_sec','Type','parameter');
-
-fprintf('\n=== Arm C to day 21 across tuned combos ===\n');
-for c = 1:size(combos,1)
-    set(p_cd137,'Value',combos{c,2});
-    set(p_ksec, 'Value',combos{c,3});
+fprintf('\n=== TLA inert; base-model dosing stiffness (to day 30) ===\n');
+for c = 1:size(dose_variants,1)
     m = simulation_config(model, 'solver', 'sundials', 'time', 0:0.5:30, ...
                           'abs_tolerance', 1e-9, 'rel_tolerance', 1e-6);
     try
-        sd = sbiosimulate(m, dsC); %#ok<NASGU>
-        fprintf('  OK     %s\n', combos{c,1});
+        sd = sbiosimulate(m, dose_variants{c,2}); %#ok<NASGU>
+        fprintf('  OK     %s\n', dose_variants{c,1});
     catch ME
-        fprintf('  CRASH  %s  (%s)\n', combos{c,1}, regexprep(ME.message,'\s+',' '));
+        fprintf('  CRASH  %s  (%s)\n', dose_variants{c,1}, regexprep(ME.message,'\s+',' '));
     end
 end
 

@@ -345,17 +345,33 @@ works, baseline/non-GVAX is fully inert (`TLA=0`, `H_CD137_T=0`), bulk CD8 stays
 flat across arms (no inflation), and the within-TLA CD137+ fraction separates
 directionally (Arm A≈B 4.9% < Arm C 14.8%; trace `scripts/trace_urelumab_armC.m`).
 
-KNOWN INSTABILITY (the follow-up): tuning toward the real targets — `k_CXCL13_sec`
-up ~1000× so the niche actually forms (default leaves `TLA=0.025`, CXCL13 5e-4 nM
-« 0.1 nM EC50) and `CD137_50` down into the saturating regime — makes **Arm C
-crash** (CVODE step-size-zero/NaN) while A/B stay stable. Ruled out: the CXCL13
-feed-forward (off, still crashes), solver `AbsoluteToleranceScaling`, and the
-carrying-cap brake clamp. Remaining suspect: the conversion+egress recycling
-(`CD8→CD8_TLA→CD8_TLA_act→CD8`) through a large niche population — the only
-A-vs-C difference. Fix candidates, in order: (1) make CXCL13 quasi-steady
-(`repeatedAssignment`, kills the stiff fast mode); (2) saturate the niche
-residence so `CD8_TLA` can't grow unbounded; (3) state-dump Arm C to see which
-variable blows up. This MUST be fixed before SBI (the sampler will draw
-`k_CXCL13_sec` high and NaN-filter large prior regions). Separately, the day-21
-urelumab readout needs Heumann's actual schedule (a single day-7 dose has largely
-decayed by resection; the 75% implies engagement near surgery).
+## v1.2 — instability RESOLVED + multi-dose question settled (2026-06-12)
+
+The day-7 ignition instability is fixed (commit ca3a86d). Two structural changes
+in `tla_module.m`: (1) CXCL13 is now a quasi-steady `repeatedAssignment`
+parameter, not a species/ODE — removing the stiff fast chemokine mode that
+ignited at the GVAX dose; (2) the `CD8_T_tot` carrying-capacity brake dropped its
+`max(0,...)` clamp — the bulk `V_T.CD8` prefactor already self-limits the source,
+so the plain `(1 - CD8_T_tot/cap)` is smooth, and the `max()` kink (not the niche)
+was what destabilized the solver. Niche-forming defaults applied (`CD137_50=0.3`,
+`k_CXCL13_sec=1e-6`). Single-dose Arm C now runs stably: `TLA=0.89`, within-TLA
+CD137+ fraction 5.7 / 5.7 / 32% (A/B/C), bulk CD8 flat.
+
+The remaining gap to the 75% asymptote is calibration, not stability — under the
+single (decaying) day-7 dose, how high the day-21 fraction climbs is set by the
+activation-persistence params (`k_CD137_deact`, `f_act_base`, `k_CD137_act`,
+`CD137_50`), with a built-in tension SBI must resolve (lower `k_CD137_deact`
+sustains the state but raises the no-urelumab baseline, so `f_act_base` drops too).
+
+Multi-dose question — settled, no production change. A "sustained" schedule
+crashes MATLAB, but that is a `sbiosimulate`-only artifact (continuous integration
+across dose events at `abstol=1e-9`); the C++ SBI path handles multi-dose fine
+(segmented integration, CVODE re-init at each dose boundary — verified clean on
+nivolumab `[7,7,3]`, 3 boluses to t=30). The MATLAB-only fix, when needed, is one
+notch looser `abstol` (`1e-8`) or `ode15s` — verified accuracy-neutral. It is not
+needed for Arm C: the resection immune readout is after a single neoadjuvant
+priming dose (provenance: one cycle then resection ~day 14-21), so single-dose
+`[7,0,1]` is trial-faithful. Multi-dosing (q28d adjuvant boosters) belongs to the
+post-resection MRD/adjuvant line (`feature/post-soc-mrd-baseline`, on hold), where
+the C++ multi-dose capability is the relevant asset. Diagnostics preserved:
+`scripts/diag_tla_instability.m`, `scripts/diag_basemodel_multidose.m`.
