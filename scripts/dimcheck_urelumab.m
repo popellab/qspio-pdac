@@ -1,32 +1,37 @@
-% dimcheck_urelumab.m — SimBiology dim-check for the urelumab/CD137 addition.
-% Builds the model (exercises the new pk_module('aCD137'), N_div_CD137/CD137_50
-% params, H_CD137 rule, and the modified N_aT/N_aTh rules), verifies it, and
-% runs evolve_to_diagnosis with median priors. Urelumab is undosed here, so
-% H_CD137 must read 0 and baseline behaviour must be unchanged. Confirms the
-% new reactions/rules are dimensionally well-formed before C++ codegen.
+% dimcheck_urelumab.m — SimBiology dim-check for the urelumab/CD137 + TLA module.
+% Builds the model (exercises pk_module('aCD137'), the CD137_50 param, the new
+% tla_module species/rules/reactions, and the simplified N_aT/N_aTh rules now
+% that the N_div_CD137 division-destiny term is retired), verifies it, and runs
+% evolve_to_diagnosis with median priors. Urelumab AND GVAX are undosed here, so
+% all TLA species (CXCL13, TLA, CD8_TLA, CD8_TLA_act) and H_CD137_T must read 0
+% and baseline behaviour must be unchanged. Confirms the new reactions/rules are
+% dimensionally well-formed before C++ codegen.
 cd('/Users/joeleliason/Projects/pdac-build');
 startup;
 
-fprintf('=== Building model (urelumab/CD137 wired) ===\n');
+fprintf('=== Building model (urelumab/CD137 + TLA wired) ===\n');
 immune_oncology_model_PDAC;
 
-%% Confirm the new objects exist
-for nm = {'aCD137','N_div_CD137','CD137_50','H_CD137'}
+%% Confirm the new objects exist (and the retired ones are gone)
+for nm = {'aCD137','CD137_50','H_CD137_T','CXCL13','TLA','CD8_TLA','CD8_TLA_act', ...
+          'k_CD137_act','k_CD137_deact','f_act_base','k_TLA_egress','CXCL13_50_TLA'}
     obj = sbioselect(model, 'Name', nm{1});
     if isempty(obj)
         error('dimcheck:missing', 'Expected object %s not found in model', nm{1});
     end
     fprintf('  found %-14s (%s)\n', nm{1}, class(obj(1)));
 end
-
-% Show the modified division-destiny rules
-for rn = {'N_aT','N_aTh','H_CD137'}
-    r = sbioselect(model, 'Name', rn{1}, 'Type', 'parameter');
-    rule = sbioselect(model.Rules, 'Rule', '');  %#ok<NASGU>
+for nm = {'N_div_CD137','H_CD137'}
+    if ~isempty(sbioselect(model, 'Name', nm{1}))
+        error('dimcheck:retired', 'Retired object %s is still in the model', nm{1});
+    end
+    fprintf('  retired %-12s OK (absent)\n', nm{1});
 end
-fprintf('\nRules referencing CD137:\n');
+
+%% Show the relocated CD137 / TLA rules
+fprintf('\nRules referencing CD137 / CXCL13 / TLA:\n');
 for i = 1:numel(model.Rules)
-    if contains(model.Rules(i).Rule, 'CD137')
+    if contains(model.Rules(i).Rule, {'CD137','CXCL13','TLA'})
         fprintf('  %s\n', model.Rules(i).Rule);
     end
 end
@@ -44,21 +49,22 @@ for i = 1:height(priors)
     if ~isempty(pobj); set(pobj, 'Value', priors.median(i)); end
 end
 
-%% evolve_to_diagnosis (undosed; H_CD137 must be 0)
+%% evolve_to_diagnosis (undosed; all TLA state + H_CD137_T must be 0)
 fprintf('\n=== evolve_to_diagnosis ===\n');
 [model_out, success, simData] = evolve_to_diagnosis(model, 'TargetDiameter', 3.0, 'Debug', true);
 fprintf('evolve_to_diagnosis success = %d\n', success);
 
-% Report H_CD137 at end (should be 0 — no urelumab)
 if ~isempty(simData)
     names = simData.DataNames;
-    idx = find(strcmp(names, 'H_CD137'), 1);
-    if ~isempty(idx)
-        fprintf('H_CD137 (end, undosed) = %.3e  [expect 0]\n', simData.Data(end, idx));
+    report = @(nm) fprintf('%-14s (end, undosed) = %.3e  [expect 0]\n', nm, ...
+        simData.Data(end, find(strcmp(names, nm), 1)));
+    for nm = {'H_CD137_T','V_T.CXCL13','TLA','V_T.CD8_TLA','V_T.CD8_TLA_act'}
+        idx = find(strcmp(names, nm{1}), 1);
+        if ~isempty(idx); report(nm{1}); end
     end
     idx2 = find(strcmp(names, 'N_aT'), 1);
     if ~isempty(idx2)
-        fprintf('N_aT   (end, undosed) = %.4f\n', simData.Data(end, idx2));
+        fprintf('N_aT           (end, undosed) = %.4f\n', simData.Data(end, idx2));
     end
 end
 

@@ -1,11 +1,16 @@
-% trace_urelumab_armC.m — engagement check for the urelumab/CD137 mechanism.
-% Builds the model at median priors, evolves to diagnosis, then simulates two
-% neoadjuvant arms over 0-30 days and compares the CD137 division-destiny costim:
-%   Arm B: GVAX + nivolumab + Cy           (no urelumab -> H_CD137 = 0)
-%   Arm C: GVAX + nivolumab + Cy + urelumab (urelumab 8 mg -> H_CD137 > 0)
-% Confirms H_CD137 rises, N_aT lifts, and in-tumor CD8 expands in Arm C.
-% NOTE: this is a qualitative mechanism check at the diagnosis tumor, NOT a fit to
-% Heumann's within-TLA CD8+CD137+ percentage (model has no TLA compartment).
+% trace_urelumab_armC.m — engagement check for the urelumab/CD137 + TLA mechanism.
+% Builds the model at median priors, evolves to diagnosis, then simulates the
+% three Heumann 2023 neoadjuvant arms over 0-30 days (surgery/resection ~ day 21)
+% and compares the within-TLA CD8 activation state:
+%   Arm A: Cy + GVAX                          (no urelumab -> H_CD137_T = 0)
+%   Arm B: Cy + GVAX + nivolumab              (no urelumab -> H_CD137_T = 0)
+%   Arm C: Cy + GVAX + nivolumab + urelumab   (urelumab 8 mg -> H_CD137_T > 0)
+%
+% The new mechanism predicts the within-TLA CD137+ fraction
+% CD8_TLA_act/(CD8_TLA+CD8_TLA_act) separates ~baseline (A,B) vs ~75% (C) — the
+% Heumann Fig 5b observable (~10 / ~0 / ~75) — WHILE bulk V_T.CD8 stays ~flat
+% across arms (Suppl Fig 9). The A>B nuance (10 vs 0) is a Phase-2 refinement;
+% v1 sets a single no-urelumab baseline (~8%) via f_act_base.
 cd('/Users/joeleliason/Projects/pdac-build');
 startup;
 
@@ -29,47 +34,66 @@ model = simulation_config(model, 'solver', 'sundials', 'time', sim_time, ...
 
 common = {'patientWeight', 70, 'patientBSA', 1.9, ...
           'GVAX_dose', 5e8,  'GVAX_schedule', [7,0,1], ...
-          'nivolumab_dose', 3.43, 'nivolumab_schedule', [7,0,1], ...
           'cyclophosphamide_dose', 380, 'cyclophosphamide_schedule', [6,0,1]};
+nivo = {'nivolumab_dose', 3.43, 'nivolumab_schedule', [7,0,1]};
 
-% Arm B
-dsB = schedule_dosing({'GVAX','nivolumab','cyclophosphamide'}, common{:});
+% Arm A: Cy + GVAX
+dsA = schedule_dosing({'GVAX','cyclophosphamide'}, common{:});
+simA = sbiosimulate(model, dsA);
+
+% Arm B: Cy + GVAX + nivolumab
+dsB = schedule_dosing({'GVAX','nivolumab','cyclophosphamide'}, common{:}, nivo{:});
 simB = sbiosimulate(model, dsB);
 
-% Arm C (+ urelumab 8 mg flat = 0.1143 mg/kg)
-dsC = schedule_dosing({'GVAX','nivolumab','urelumab','cyclophosphamide'}, common{:}, ...
+% Arm C: + urelumab 8 mg flat = 0.1143 mg/kg
+dsC = schedule_dosing({'GVAX','nivolumab','urelumab','cyclophosphamide'}, common{:}, nivo{:}, ...
                       'urelumab_dose', 0.1143, 'urelumab_schedule', [7,0,1]);
 simC = sbiosimulate(model, dsC);
 
-getv = @(sd,nm) sd.Data(:, strcmp(sd.DataNames, nm));
-d21  = @(t) find(t>=21, 1);
+d21  = @(sd) find(sd.Time>=21, 1);
 
-fprintf('\n=== Arm B vs Arm C @ day 21 ===\n');
-for nm = {'H_CD137','N_aT','N_aTh'}
-    vB = getv(simB, nm{1}); vC = getv(simC, nm{1});
-    tB = simB.Time;        tC = simC.Time;
-    fprintf('  %-9s  B=%.4f  C=%.4f  (peak C=%.4f)\n', nm{1}, ...
-        vB(d21(tB)), vC(d21(tC)), max(vC));
+fprintf('\n=== Within-TLA CD8 activation state @ day 21 (A / B / C) ===\n');
+fprintf('  target (Fig 5b):  ~10%% / ~0%% / ~75%%\n');
+for s = {simA,'A'; simB,'B'; simC,'C'}'
+    sd = s{1}; lbl = s{2}; k = d21(sd);
+    act = getsp(sd,'V_T','CD8_TLA_act'); res = getsp(sd,'V_T','CD8_TLA'); tot = act + res;
+    frac = 100 * act(k) / max(tot(k), eps);
+    fprintf('  Arm %s:  CD137+ within-TLA = %5.1f%%   (CD8_TLA_act=%.3e  CD8_TLA=%.3e)\n', ...
+        lbl, frac, act(k), res(k));
 end
 
-% In-tumor CD8 — resolve the actual DataName (qualified across compartments)
-cd8name = '';
-for cand = {'V_T.CD8','[V_T].CD8','CD8'}
-    if any(strcmp(simC.DataNames, cand{1})); cd8name = cand{1}; break; end
-end
-if isempty(cd8name)
-    hits = simC.DataNames(contains(simC.DataNames, 'CD8'));
-    fprintf('  CD8 DataNames available: %s\n', strjoin(hits, ', '));
-else
-    cd8B = getv(simB, cd8name); cd8C = getv(simC, cd8name);
-    fprintf('  %s  B=%.3e  C=%.3e  (Arm C / Arm B = %.3fx)\n', cd8name, ...
-        cd8B(d21(simB.Time)), cd8C(d21(simC.Time)), ...
-        cd8C(d21(simC.Time)) / max(cd8B(d21(simB.Time)), eps));
+fprintf('\n=== Niche + bulk CD8 @ day 21 (A / B / C) ===\n');
+for s = {simA,'A'; simB,'B'; simC,'C'}'
+    sd = s{1}; lbl = s{2}; k = d21(sd);
+    tla = getpar(sd,'TLA'); cx = getsp(sd,'V_T','CXCL13'); cd8 = getsp(sd,'V_T','CD8');
+    fprintf('  Arm %s:  TLA=%.3f  CXCL13=%.3e nM  bulk V_T.CD8=%.3e\n', ...
+        lbl, tla(k), cx(k), cd8(k));
 end
 
-% Urelumab LN concentration (drives H_CD137)
-acd = getv(simC, 'V_LN.aCD137');
-fprintf('  V_LN.aCD137 peak (Arm C) = %.3e nmol  (CD137_50 = %.3g nM)\n', ...
+acd = getsp(simC,'V_T','aCD137');
+fprintf('\n  V_T.aCD137 peak (Arm C) = %.3e nM  (CD137_50 = %.3g nM)\n', ...
     max(acd), sbioselect(model,'Name','CD137_50','Type','parameter').Value);
 
 fprintf('\n=== TRACE COMPLETE ===\n');
+
+function v = getsp(sd, comp, name)
+% Column of a species disambiguated by compartment via DataInfo.
+for i = 1:numel(sd.DataInfo)
+    di = sd.DataInfo{i};
+    if strcmp(di.Type,'species') && strcmp(di.Name,name) && strcmp(di.Compartment,comp)
+        v = sd.Data(:,i); return;
+    end
+end
+error('trace:getsp', 'Species %s.%s not found in DataInfo', comp, name);
+end
+
+function v = getpar(sd, name)
+% Column of a (non-constant) parameter via DataInfo.
+for i = 1:numel(sd.DataInfo)
+    di = sd.DataInfo{i};
+    if strcmp(di.Type,'parameter') && strcmp(di.Name,name)
+        v = sd.Data(:,i); return;
+    end
+end
+error('trace:getpar', 'Parameter %s not found in DataInfo', name);
+end

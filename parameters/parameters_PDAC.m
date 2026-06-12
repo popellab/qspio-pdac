@@ -459,29 +459,98 @@ params.N_IL2_CD8.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.N_IL2_CD4.Value = 8.5;
 params.N_IL2_CD4.Units = 'dimensionless';
 params.N_IL2_CD4.Notes = '(Marchingo 2014, PMID: 25430770)';
-% --- CD137 / 4-1BB agonist (urelumab) costimulation -------------------------
-% CD137 (4-1BB, TNFRSF9) is a costimulatory receptor upregulated on activated
-% T cells. Like CD28, it adds to the division-destiny signal-integration sum
-% (Marchingo 2014 PMID 25430770 showed CD27/CD28/IL-2 each contribute additively
-% to the number of divisions; 4-1BB is the TNFR-family analogue). The urelumab
-% agonist mAb engages CD137 and adds N_div_CD137 generations at saturating drug.
-% Enters N_aT/N_aTh as +N_div_CD137*H_CD137 with H_CD137 a Hill on the LN drug
-% concentration (priming compartment). When urelumab is not dosed, V_LN.aCD137=0
-% so H_CD137=0 and this term vanishes — baseline behaviour is unchanged.
-% N_div_CD137 default ~1 (one extra division, TNFR-family costim magnitude per
-% Marchingo); ESTIMATED, flagged for submodel anchoring via the treatment-PRCC.
-params.N_div_CD137.Value = 1;
-params.N_div_CD137.Units = 'dimensionless';
-params.N_div_CD137.Notes = 'Additional activated T cell generations at saturating CD137 (4-1BB) agonism. ESTIMATED (TNFR-family costim ~1 division, cf. Marchingo 2014 PMID 25430770); to be anchored by treatment-PRCC + submodel target.';
-params.N_div_CD137.derivedFrom = {'estimated'};
-% Half-maximal urelumab (anti-CD137) concentration for CD137 engagement, in the
-% LN priming compartment. ESTIMATED at ~1 nM: an 8 mg flat IV dose gives a peak
-% central concentration ~10 nM (8e-3 g / 1.46e5 g/mol / 5 L), with LN exposure
-% sub-central; 1 nM places H_CD137 in the responsive regime. Flagged for anchoring.
+% --- CD137 / 4-1BB agonist (urelumab) + tertiary lymphoid aggregate (TLA) ----
+% Consumed by tla_module.m (assembled after gvax_module). Heumann 2023
+% (Nat Commun 14:3650, NCT02451982 Arm C) reports the urelumab effect not as a
+% bulk CD8 expansion but as an activation-STATE conversion of CD8 inside
+% vaccine-induced intratumoral TLAs: the CD137+ fraction of within-TLA CD8 goes
+% from ~10% (Arm A, GVAX) / ~0% (Arm B, GVAX+nivo) to ~75% (Arm C, +urelumab,
+% Fig 5b), while general TLA CD8 NUMBER is flat (Suppl Fig 9) and the bulk
+% cytotoxic fraction is unchanged (Fig 5c). So urelumab no longer touches LN
+% division destiny (the retired N_div_CD137 term below); its entire effect is a
+% TLA-local conversion V_T.CD8_TLA -> V_T.CD8_TLA_act gated by H_CD137_T, a Hill
+% on the TUMOR urelumab concentration V_T.aCD137.
+%
+% N_div_CD137 is RETIRED (was: extra LN division-destiny generations at
+% saturating CD137; the 30k fit showed it was unidentified and the wrong shape
+% — the data shows flat bulk CD8). Removed from N_aT/N_aTh in
+% cytokine_tcell_module and from pdac_priors.csv. Its "extra generations"
+% meaning is replaced by the TLA conversion-rate + max-activated-fraction params
+% below.
+%
+% CD137_50 SURVIVES — re-tasked as the EC50 of the TLA-local conversion Hill
+% H_CD137_T = V_T.aCD137/(V_T.aCD137 + CD137_50) (was the LN division-destiny
+% Hill). The Leitner 4-1BB-agonism EC50 anchor still applies as an affinity.
 params.CD137_50.Value = 1;
 params.CD137_50.Units = 'nanomolarity';
-params.CD137_50.Notes = 'Half-maximal urelumab concentration for CD137/4-1BB engagement (division-destiny costim). ESTIMATED ~1 nM from 8 mg flat-dose PK; to be anchored.';
+params.CD137_50.Notes = 'Half-maximal TUMOR urelumab concentration for CD137/4-1BB engagement of the TLA-local CD8 activation-state conversion (H_CD137_T). ESTIMATED ~1 nM from 8 mg flat-dose PK; affinity-anchorable to the Leitner 4-1BB system. Used in tla_module.';
 params.CD137_50.derivedFrom = {'estimated'};
+%
+% --- TLA niche dynamics (CXCL13 organizer -> aggregate -> CD8 residence) ------
+% CXCL13 is the nucleating chemokine for lymphoid neogenesis (recruits CXCR5+
+% B/Tfh, builds the follicle). In this GVAX system it is sourced from the
+% vaccine depot's matured DCs (V_ID.mAPC, zero unless GVAX is dosed -> TLAs are
+% vaccine-specific, consistent with Lutz 2014 33/39 vaccinated vs 0/54 not),
+% with a light positive feedback from TLA-resident CD8 that makes aggregate
+% presence switch-like (the binary prevalence: Li 2022 0/19 -> 19/19 by d14).
+% All ESTIMATED defaults; lit-anchorable kinetics (k_CXCL13_deg, k_CXCL13_sec,
+% k_CD137_act, k_TLA_decay) flagged for submodel extraction; the EC50/scale
+% (CXCL13_50_TLA) is a Bin-B scale-center (feature/binb-structural-ec50s).
+params.k_CXCL13_sec.Value = 1e-9;   % nanomole/cell/day, per depot mature DC
+params.k_CXCL13_sec.Units = 'nanomole/cell/day';
+params.k_CXCL13_sec.Notes = 'CXCL13 secretion per GVAX-depot matured DC (V_ID.mAPC). ESTIMATED; lit-anchorable to in vitro DC CXCL13 production. Used in tla_module.';
+params.k_CXCL13_sec.derivedFrom = {'estimated'};
+params.k_CXCL13_ff.Value = 1e-7;    % nanomole/cell/day, per resident CD8
+params.k_CXCL13_ff.Units = 'nanomole/cell/day';
+params.k_CXCL13_ff.Notes = 'CXCL13 feed-forward from TLA-resident CD8 (sustains the aggregate after depot clearance; makes prevalence switch-like). ESTIMATED. Used in tla_module.';
+params.k_CXCL13_ff.derivedFrom = {'estimated'};
+params.k_CXCL13_deg.Value = 10;     % 1/day, chemokine fast turnover
+params.k_CXCL13_deg.Units = '1/day';
+params.k_CXCL13_deg.Notes = 'CXCL13 first-order degradation/clearance. ESTIMATED; lit-anchorable to chemokine half-life. Used in tla_module.';
+params.k_CXCL13_deg.derivedFrom = {'estimated'};
+params.CXCL13_50_TLA.Value = 0.1;   % nanomolarity
+params.CXCL13_50_TLA.Units = 'nanomolarity';
+params.CXCL13_50_TLA.Notes = 'Half-maximal CXCL13 for TLA niche formation. Bin-B scale-center (model-internal CXCL13 level; X_50 = alpha*S_ref on the GVAX-arm trace), parked in feature/binb-structural-ec50s. Used in tla_module.';
+params.CXCL13_50_TLA.derivedFrom = {'estimated'};
+params.k_TLA_form.Value = 0.5;      % 1/day
+params.k_TLA_form.Units = '1/day';
+params.k_TLA_form.Notes = 'TLA niche formation rate (logistic toward a CXCL13-set ceiling, dimensionless niche fraction capped at 1). ESTIMATED; pinned by TLA prevalence/timing (Li/Lutz). Used in tla_module.';
+params.k_TLA_form.derivedFrom = {'estimated'};
+params.k_TLA_decay.Value = 0.05;    % 1/day, slow TLS regression
+params.k_TLA_decay.Units = '1/day';
+params.k_TLA_decay.Notes = 'TLA niche dissolution/regression rate. ESTIMATED; lit-anchorable to TLS turnover. Used in tla_module.';
+params.k_TLA_decay.derivedFrom = {'estimated'};
+% --- CD8 residence + CD137 activation-state conversion inside the TLA ---------
+% Residence: a fraction of intratumoral CD8 relocates into the aggregate in
+% proportion to niche size (reversible; relabels existing cells, no new
+% proliferation — decision 4). Conversion: V_T.CD8_TLA -> V_T.CD8_TLA_act gated
+% by H_CD137_T with a small urelumab-independent baseline so no-urelumab arms
+% sit near baseline (~8%) while Arm C is driven to the ~75% asymptote
+% k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress).
+params.k_TLA_seq.Value = 0.5;       % 1/day, CD8 sequestration into the niche
+params.k_TLA_seq.Units = '1/day';
+params.k_TLA_seq.Notes = 'Rate of intratumoral CD8 sequestration into the TLA niche (scaled by V_T.TLA). ESTIMATED. Used in tla_module.';
+params.k_TLA_seq.derivedFrom = {'estimated'};
+params.k_TLA_release.Value = 0.1;   % 1/day, CD8 return to bulk
+params.k_TLA_release.Units = '1/day';
+params.k_TLA_release.Notes = 'Rate of within-TLA CD8 return to the bulk intratumoral pool. ESTIMATED. Used in tla_module.';
+params.k_TLA_release.derivedFrom = {'estimated'};
+params.k_CD137_act.Value = 1.0;     % 1/day, conversion at saturating urelumab
+params.k_CD137_act.Units = '1/day';
+params.k_CD137_act.Notes = 'Max rate of CD8_TLA -> CD8_TLA_act conversion (CD137+ activation state) at saturating urelumab. ESTIMATED; lit-anchorable to in vitro 4-1BB-agonism activation timecourse (Leitner). Used in tla_module.';
+params.k_CD137_act.derivedFrom = {'estimated'};
+params.k_CD137_deact.Value = 0.3;   % 1/day, reversion to resting state
+params.k_CD137_deact.Units = '1/day';
+params.k_CD137_deact.Notes = 'Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). With k_CD137_act sets the ~75% activated-fraction asymptote (Fig 5b Arm C). ESTIMATED. Used in tla_module.';
+params.k_CD137_deact.derivedFrom = {'estimated'};
+params.f_act_base.Value = 0.03;     % dimensionless, urelumab-independent floor
+params.f_act_base.Units = 'dimensionless';
+params.f_act_base.Notes = 'Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (~8%, between Arm A ~10% and Arm B ~0%). ESTIMATED; pinned by Arm A/B targets. Used in tla_module.';
+params.f_act_base.derivedFrom = {'estimated'};
+params.k_TLA_egress.Value = 0.03;   % 1/day, activated egress to vicinity
+params.k_TLA_egress.Units = '1/day';
+params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the bulk tumor (the 2-4% CD137+ vicinity outside TLA, Fig 5d). ESTIMATED; pinned by the vicinity target. Used in tla_module.';
+params.k_TLA_egress.derivedFrom = {'estimated'};
 % ---------------------------------------------------------------------------
 % Synaptic-to-bulk IL-2 enhancement for the division-destiny Hill.
 % IL-2 acts over only tens of micrometres and self-assembles into sharp local

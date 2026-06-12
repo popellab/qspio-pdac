@@ -314,3 +314,48 @@ The trap to avoid: matching the 27.9% within-TLA density by inflating bulk CD8.
 The data is explicit that bulk CD8 is flat and the vicinity is only 2-4%, so a
 correct fit keeps the bulk cold and puts the signal in the activation state
 inside the niche.
+
+## v1 build status (2026-06-12) — runnable, with a known instability to fix
+
+Built on `feature/tla-compartment`: new `core/modules/tla_module.m` (owns the
+urelumab/CD137 mechanism + the TLA pools), `N_div_CD137` retired from
+`cytokine_tcell_module.m` and `pdac_priors.csv`, `CD137_50` re-tasked to gate the
+TLA conversion via `V_T.aCD137`, 13 new TLA params, wired after `gvax_module`.
+The `tla_module.m` docstring carries the full reaction network.
+
+Implementation notes worth keeping:
+- `TLA` is a **dimensionless parameter with a rate rule** (an abstract niche
+  fraction), not a SimBiology species — SimBiology only allows amount/mass/
+  concentration species, so a `dimensionless` species fails dimensional analysis.
+- Mass balance: the CD8 sub-pools are exact relabels (`CD8 <-> CD8_TLA <->
+  CD8_TLA_act`, all `cell` in `V_T`); deaths are the only sinks. But the bulk-CD8
+  logistic source self-limits on `V_T.CD8` alone, so a `CD8_T_tot = V_T.CD8 +
+  CD8_TLA + CD8_TLA_act` repeatedAssignment now drives the
+  carrying-capacity DENOMINATOR (prefactor stays bulk — only bulk divides),
+  wrapped in `max(0, …)` so capacity can throttle proliferation to zero but never
+  reverse the source into a non-self-limiting sink (a real CVODE-NaN risk).
+- Observables: every existing `nucleated_total_T`-denominator target is
+  `*_pct_nonLA_*` (non-LA areas), so bulk `V_T.CD8` excluding the niche pools is
+  already the correct non-LA observable — do NOT add `CD8_TLA`/`CD8_TLA_act` to
+  `nucleated_total_T`. The LA pools feed the *future* LA-specific targets, which
+  carry their own TLA-ROI denominator.
+
+Verified at conservative defaults: model `verify()`s, `evolve_to_diagnosis`
+works, baseline/non-GVAX is fully inert (`TLA=0`, `H_CD137_T=0`), bulk CD8 stays
+flat across arms (no inflation), and the within-TLA CD137+ fraction separates
+directionally (Arm A≈B 4.9% < Arm C 14.8%; trace `scripts/trace_urelumab_armC.m`).
+
+KNOWN INSTABILITY (the follow-up): tuning toward the real targets — `k_CXCL13_sec`
+up ~1000× so the niche actually forms (default leaves `TLA=0.025`, CXCL13 5e-4 nM
+« 0.1 nM EC50) and `CD137_50` down into the saturating regime — makes **Arm C
+crash** (CVODE step-size-zero/NaN) while A/B stay stable. Ruled out: the CXCL13
+feed-forward (off, still crashes), solver `AbsoluteToleranceScaling`, and the
+carrying-cap brake clamp. Remaining suspect: the conversion+egress recycling
+(`CD8→CD8_TLA→CD8_TLA_act→CD8`) through a large niche population — the only
+A-vs-C difference. Fix candidates, in order: (1) make CXCL13 quasi-steady
+(`repeatedAssignment`, kills the stiff fast mode); (2) saturate the niche
+residence so `CD8_TLA` can't grow unbounded; (3) state-dump Arm C to see which
+variable blows up. This MUST be fixed before SBI (the sampler will draw
+`k_CXCL13_sec` high and NaN-filter large prior regions). Separately, the day-21
+urelumab readout needs Heumann's actual schedule (a single day-7 dose has largely
+decayed by resection; the 75% implies engagement near surgery).
