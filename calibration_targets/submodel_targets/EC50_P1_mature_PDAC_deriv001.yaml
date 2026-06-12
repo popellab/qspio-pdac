@@ -1,0 +1,699 @@
+target_id: EC50_P1_mature
+inputs:
+- name: ova_mw_kDa
+  value: 44.3
+  units: kilodalton
+  input_type: reference_value
+  rationale: Standard molecular weight of chicken ovalbumin used to convert OVA mass
+    concentration to molar concentration; this is the conversion specified in the
+    extraction plan.
+  source_ref: Wang2020
+  source_location: Materials, OVA reagent; conversion specified by extraction plan
+  value_snippet: "OVA (\u226598%, Sigma-Aldrich, St. Louis, USA)"
+- name: ova_dose_0_ugml
+  value: 0.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Methods, Effects of different doses of OVA on the maturity of DCs
+  value_snippet: "After cultured for 6 days, the imDCs were stimulated with OVA of\
+    \ different concentrations (0, 10, 100, 1000, 10000\u03BCg/ml, respectively) for\
+    \ 24h."
+- name: ova_dose_10_ugml
+  value: 10.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Methods, Effects of different doses of OVA on the maturity of DCs
+  value_snippet: "After cultured for 6 days, the imDCs were stimulated with OVA of\
+    \ different concentrations (0, 10, 100, 1000, 10000\u03BCg/ml, respectively) for\
+    \ 24h."
+- name: ova_dose_100_ugml
+  value: 100.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Methods, Effects of different doses of OVA on the maturity of DCs
+  value_snippet: "After cultured for 6 days, the imDCs were stimulated with OVA of\
+    \ different concentrations (0, 10, 100, 1000, 10000\u03BCg/ml, respectively) for\
+    \ 24h."
+- name: ova_dose_1000_ugml
+  value: 1000.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Methods, Effects of different doses of OVA on the maturity of DCs
+  value_snippet: "After cultured for 6 days, the imDCs were stimulated with OVA of\
+    \ different concentrations (0, 10, 100, 1000, 10000\u03BCg/ml, respectively) for\
+    \ 24h."
+- name: ova_dose_10000_ugml
+  value: 10000.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Methods, Effects of different doses of OVA on the maturity of DCs
+  value_snippet: "After cultured for 6 days, the imDCs were stimulated with OVA of\
+    \ different concentrations (0, 10, 100, 1000, 10000\u03BCg/ml, respectively) for\
+    \ 24h."
+- name: ova_dose_0_nM
+  value: 0.0
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted OVA dose from microgram/ml to nM using nM = dose_ugml / MW_kDa
+    * 1000.
+  source_ref: Wang2020
+  source_location: Derived from Methods OVA dose series
+  source_inputs:
+  - ova_dose_0_ugml
+  - ova_mw_kDa
+  formula: ova_dose_0_ugml / ova_mw_kDa * 1000
+- name: ova_dose_10_nM
+  value: 225.73363431151242
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted OVA dose from microgram/ml to nM using nM = dose_ugml / MW_kDa
+    * 1000.
+  source_ref: Wang2020
+  source_location: Derived from Methods OVA dose series
+  source_inputs:
+  - ova_dose_10_ugml
+  - ova_mw_kDa
+  formula: ova_dose_10_ugml / ova_mw_kDa * 1000
+- name: ova_dose_100_nM
+  value: 2257.3363431151242
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted OVA dose from microgram/ml to nM using nM = dose_ugml / MW_kDa
+    * 1000.
+  source_ref: Wang2020
+  source_location: Derived from Methods OVA dose series
+  source_inputs:
+  - ova_dose_100_ugml
+  - ova_mw_kDa
+  formula: ova_dose_100_ugml / ova_mw_kDa * 1000
+- name: ova_dose_1000_nM
+  value: 22573.363431151243
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted OVA dose from microgram/ml to nM using nM = dose_ugml / MW_kDa
+    * 1000.
+  source_ref: Wang2020
+  source_location: Derived from Methods OVA dose series
+  source_inputs:
+  - ova_dose_1000_ugml
+  - ova_mw_kDa
+  formula: ova_dose_1000_ugml / ova_mw_kDa * 1000
+- name: ova_dose_10000_nM
+  value: 225733.63431151243
+  units: nanomolar
+  input_type: derived_arithmetic
+  rationale: Converted OVA dose from microgram/ml to nM using nM = dose_ugml / MW_kDa
+    * 1000.
+  source_ref: Wang2020
+  source_location: Derived from Methods OVA dose series
+  source_inputs:
+  - ova_dose_10000_ugml
+  - ova_mw_kDa
+  formula: ova_dose_10000_ugml / ova_mw_kDa * 1000
+- name: n_bmdc_replicates
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1 caption
+  value_snippet: "Data indicate the mean\xB1SD, n = 4."
+- name: cd80_immature_frac_0_mean
+  value: 1.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '1.000'
+    description: 'CD80 remaining immature fraction at 0 ug/ml OVA, computed as 1 -
+      (MFI - baseline)/(maximum - baseline). WPD mean MFI values used: 0 ug/ml 9.64467005076142;
+      10000 ug/ml 129.9492385786802.'
+    context: Figure 1B reports CD80 MFI mean +/- SD for OVA 0, 10, 100, 1000 and 10000
+      ug/ml; caption reports n = 4.
+- name: cd80_immature_frac_0_sd
+  value: 0.042194
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.042194'
+    description: Normalized CD80 SD at 0 ug/ml; WPD upper error tip 14.720812182741113
+      and mean 9.64467005076142, divided by CD80 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd80_immature_frac_10_mean
+  value: 0.99156
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.99156'
+    description: CD80 remaining immature fraction at 10 ug/ml OVA. WPD mean MFI 10.659898477157356,
+      baseline 9.64467005076142, maximum 129.9492385786802.
+    context: Figure 1B CD80 MFI dose-response.
+- name: cd80_immature_frac_10_sd
+  value: 0.02743
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.02743'
+    description: Normalized CD80 SD at 10 ug/ml; WPD upper error tip 13.959390862944176
+      and mean 10.659898477157356, divided by CD80 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd80_immature_frac_100_mean
+  value: 0.3291
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.3291'
+    description: CD80 remaining immature fraction at 100 ug/ml OVA. WPD mean MFI 90.35532994923858,
+      baseline 9.64467005076142, maximum 129.9492385786802.
+    context: Figure 1B CD80 MFI dose-response.
+- name: cd80_immature_frac_100_sd
+  value: 0.04008
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.04008'
+    description: Normalized CD80 SD at 100 ug/ml; WPD upper error tip 95.17766497461929
+      and mean 90.35532994923858, divided by CD80 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd80_immature_frac_1000_mean
+  value: 0.2743
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.2743'
+    description: CD80 remaining immature fraction at 1000 ug/ml OVA. WPD mean MFI
+      96.95431472081218, baseline 9.64467005076142, maximum 129.9492385786802.
+    context: Figure 1B CD80 MFI dose-response.
+- name: cd80_immature_frac_1000_sd
+  value: 0.05063
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.05063'
+    description: Normalized CD80 SD at 1000 ug/ml; WPD upper error tip 103.04568527918781
+      and mean 96.95431472081218, divided by CD80 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd80_immature_frac_10000_mean
+  value: 0.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.000'
+    description: CD80 remaining immature fraction at 10000 ug/ml OVA, set by min-max
+      normalization as the maximal CD80 MFI response. WPD mean MFI 129.9492385786802.
+    context: Figure 1B CD80 MFI dose-response.
+- name: cd80_immature_frac_10000_sd
+  value: 0.09705
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD80 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.09705'
+    description: Normalized CD80 SD at 10000 ug/ml; WPD upper error tip 141.6243654822335
+      and mean 129.9492385786802, divided by CD80 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd86_immature_frac_0_mean
+  value: 1.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '1.000'
+    description: 'CD86 remaining immature fraction at 0 ug/ml OVA. WPD mean MFI values
+      used: 0 ug/ml 16.097560975609756; 10000 ug/ml 86.01626016260161.'
+    context: Figure 1B reports CD86 MFI mean +/- SD for OVA 0, 10, 100, 1000 and 10000
+      ug/ml; caption reports n = 4.
+- name: cd86_immature_frac_0_sd
+  value: 0.06744
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.06744'
+    description: Normalized CD86 SD at 0 ug/ml; WPD upper error tip 20.813008130081307
+      and mean 16.097560975609756, divided by CD86 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd86_immature_frac_10_mean
+  value: 0.97907
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.97907'
+    description: CD86 remaining immature fraction at 10 ug/ml OVA. WPD mean MFI 17.560975609756103,
+      baseline 16.097560975609756, maximum 86.01626016260161.
+    context: Figure 1B CD86 MFI dose-response.
+- name: cd86_immature_frac_10_sd
+  value: 0.08139
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.08139'
+    description: Normalized CD86 SD at 10 ug/ml; WPD upper error tip 23.252032520325205
+      and mean 17.560975609756103, divided by CD86 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd86_immature_frac_100_mean
+  value: 0.4023
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.4023'
+    description: CD86 remaining immature fraction at 100 ug/ml OVA. WPD mean MFI 57.886178861788615,
+      baseline 16.097560975609756, maximum 86.01626016260161.
+    context: Figure 1B CD86 MFI dose-response.
+- name: cd86_immature_frac_100_sd
+  value: 0.05814
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.05814'
+    description: Normalized CD86 SD at 100 ug/ml; WPD upper error tip 61.951219512195124
+      and mean 57.886178861788615, divided by CD86 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd86_immature_frac_1000_mean
+  value: 0.2721
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.2721'
+    description: CD86 remaining immature fraction at 1000 ug/ml OVA. WPD mean MFI
+      66.9918699186992, baseline 16.097560975609756, maximum 86.01626016260161.
+    context: Figure 1B CD86 MFI dose-response.
+- name: cd86_immature_frac_1000_sd
+  value: 0.08372
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.08372'
+    description: Normalized CD86 SD at 1000 ug/ml; WPD upper error tip 72.84552845528455
+      and mean 66.9918699186992, divided by CD86 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: cd86_immature_frac_10000_mean
+  value: 0.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.000'
+    description: CD86 remaining immature fraction at 10000 ug/ml OVA, set by min-max
+      normalization as the maximal CD86 MFI response. WPD mean MFI 86.01626016260161.
+    context: Figure 1B CD86 MFI dose-response.
+- name: cd86_immature_frac_10000_sd
+  value: 0.06047
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Figure 1B, CD86 normalized SD from WPD digitization
+  figure_excerpt:
+    figure_id: Figure 1B
+    value: '0.06047'
+    description: Normalized CD86 SD at 10000 ug/ml; WPD upper error tip 90.24390243902438
+      and mean 86.01626016260161, divided by CD86 MFI dynamic range.
+    context: Error bars are mean +/- SD, n = 4.
+- name: lps_ova_10_pgml
+  value: 2.917
+  units: picogram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Supplementary Table 1
+  table_excerpt:
+    table_id: Supplementary Table1
+    column: LPS
+    row: OVA 10mg/ml
+    value: 2.917pg/ml
+    context: Supplementary Table1. LPS concentrations in different doses of OVA.
+- name: lps_ova_100_pgml
+  value: 4.104
+  units: picogram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Supplementary Table 1
+  table_excerpt:
+    table_id: Supplementary Table1
+    column: LPS
+    row: OVA 100mg/ml
+    value: 4.104pg/ml
+    context: Supplementary Table1. LPS concentrations in different doses of OVA.
+- name: lps_ova_1000_pgml
+  value: 19.548
+  units: picogram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Supplementary Table 1
+  table_excerpt:
+    table_id: Supplementary Table1
+    column: LPS
+    row: OVA 1000mg/ml
+    value: 19.548pg/ml
+    context: Supplementary Table1. LPS concentrations in different doses of OVA.
+- name: lps_ova_10000_pgml
+  value: 63.143
+  units: picogram / milliliter
+  input_type: direct_measurement
+  source_ref: Wang2020
+  source_location: Supplementary Table 1
+  table_excerpt:
+    table_id: Supplementary Table1
+    column: LPS
+    row: OVA 10000mg/ml
+    value: 63.143pg/ml
+    context: Supplementary Table1. LPS concentrations in different doses of OVA.
+calibration:
+  parameters:
+  - name: EC50_P1_mature
+    units: nanomolar
+    nuisance: false
+  forward_model:
+    data_rationale: Wang2020 measured CD80 and CD86 MFI on murine bone marrow-derived
+      DCs after a five-point soluble OVA dose series. MFI values were min-max normalized
+      per marker and transformed to remaining immature fraction, so increasing antigen
+      produces a decreasing Hill curve compatible with the direct_fit Hill form.
+    submodel_rationale: The QSP model uses EC50_P1_mature to control antigen-dependent
+      APC maturation as a saturable function of local antigen P1 concentration. The
+      normalized CD80/CD86 maturation-marker response is a direct phenotypic readout
+      of antigen-dependent DC maturation; fitting the complementary immature fraction
+      gives the same EC50 as the maturation Hill term. A shared EC50 is fitted across
+      CD80 and CD86 because both report the same underlying DC maturation process.
+    type: direct_fit
+    curve: hill
+    ec50: EC50_P1_mature
+    n_hill: '1.0'
+    baseline: '0.0'
+    maximum: '1.0'
+    intercept: '0.0'
+  error_model:
+  - name: cd80_immature_frac_0
+    units: dimensionless
+    uses_inputs:
+    - cd80_immature_frac_0_mean
+    - cd80_immature_frac_0_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_0_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd80_immature_frac_0_mean']\n  \
+      \  sd = inputs['cd80_immature_frac_0_sd']\n    samples = rng.normal(mean, sd\
+      \ / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd80_immature_frac_10
+    units: dimensionless
+    uses_inputs:
+    - cd80_immature_frac_10_mean
+    - cd80_immature_frac_10_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_10_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd80_immature_frac_10_mean']\n \
+      \   sd = inputs['cd80_immature_frac_10_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd80_immature_frac_100
+    units: dimensionless
+    uses_inputs:
+    - cd80_immature_frac_100_mean
+    - cd80_immature_frac_100_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_100_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd80_immature_frac_100_mean']\n\
+      \    sd = inputs['cd80_immature_frac_100_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd80_immature_frac_1000
+    units: dimensionless
+    uses_inputs:
+    - cd80_immature_frac_1000_mean
+    - cd80_immature_frac_1000_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_1000_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd80_immature_frac_1000_mean']\n\
+      \    sd = inputs['cd80_immature_frac_1000_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd80_immature_frac_10000
+    units: dimensionless
+    uses_inputs:
+    - cd80_immature_frac_10000_mean
+    - cd80_immature_frac_10000_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_10000_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd80_immature_frac_10000_mean']\n\
+      \    sd = inputs['cd80_immature_frac_10000_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd86_immature_frac_0
+    units: dimensionless
+    uses_inputs:
+    - cd86_immature_frac_0_mean
+    - cd86_immature_frac_0_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_0_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_immature_frac_0_mean']\n  \
+      \  sd = inputs['cd86_immature_frac_0_sd']\n    samples = rng.normal(mean, sd\
+      \ / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd86_immature_frac_10
+    units: dimensionless
+    uses_inputs:
+    - cd86_immature_frac_10_mean
+    - cd86_immature_frac_10_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_10_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_immature_frac_10_mean']\n \
+      \   sd = inputs['cd86_immature_frac_10_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd86_immature_frac_100
+    units: dimensionless
+    uses_inputs:
+    - cd86_immature_frac_100_mean
+    - cd86_immature_frac_100_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_100_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_immature_frac_100_mean']\n\
+      \    sd = inputs['cd86_immature_frac_100_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd86_immature_frac_1000
+    units: dimensionless
+    uses_inputs:
+    - cd86_immature_frac_1000_mean
+    - cd86_immature_frac_1000_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_1000_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_immature_frac_1000_mean']\n\
+      \    sd = inputs['cd86_immature_frac_1000_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  - name: cd86_immature_frac_10000
+    units: dimensionless
+    uses_inputs:
+    - cd86_immature_frac_10000_mean
+    - cd86_immature_frac_10000_sd
+    - n_bmdc_replicates
+    x_input: ova_dose_10000_nM
+    sample_size_input: n_bmdc_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cd86_immature_frac_10000_mean']\n\
+      \    sd = inputs['cd86_immature_frac_10000_sd']\n    samples = rng.normal(mean,\
+      \ sd / np.sqrt(sample_size), n_bootstrap)\n    return np.minimum(1, np.maximum(0,\
+      \ samples))"
+    n_bootstrap: 10000
+  identifiability_notes: The five-dose series across two markers identifies a shared
+    EC50_P1_mature and a shared Hill slope for soluble OVA-induced BMDC maturation
+    after normalization. EC50 and Hill slope will be correlated because the response
+    transitions sharply between 10 and 100 ug/ml OVA. The data constrain an apparent
+    soluble-protein antigen-preparation potency in murine BMDC culture, not the full
+    GVAX injection-site maturation process with tumor DAMPs, GM-CSF, antigen processing,
+    and stromal exclusion. LPS contamination rises with OVA dose, particularly at
+    the highest dose, so the fitted EC50 should be interpreted cautiously.
+experimental_context:
+  species: mouse
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: bone marrow-derived dendritic cells
+    phenotype: immature DCs generated with GM-CSF and IL-4, then OVA-stimulated
+    isolation_method: bone marrow removed from femurs and tibias of BALB/c mice, red-cell
+      lysis, culture with cytokines
+    source: six-week-old female BALB/c mice
+  culture_conditions:
+    substrate: tissue-culture plates
+    serum_concentration: 20.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic incubator, 5 percent CO2
+    culture_type: 2d_suspension_and_loose_adherence
+    medium: RPMI 1640 medium supplemented with 20 percent FBS
+    supplements: GM-CSF 20 ng/ml and IL-4 5 ng/ml for DC generation; OVA dose stimulation
+      for maturation
+    duration: 6 days DC generation followed by 24 h OVA stimulation
+    notes: DC maturation markers CD40, CD80, CD86 and MHC-II measured by flow cytometry
+      after OVA stimulation.
+  indication: allergen model used as proxy for PDAC antigen-dependent APC maturation
+study_interpretation: Wang2020 provides an in vitro antigen-dose response for BMDC
+  maturation markers. After converting OVA from ug/ml to nM and normalizing CD80/CD86
+  MFI, the data estimate an apparent EC50 for antigen-dependent APC maturation. Because
+  the response occurs at high soluble OVA concentrations and the OVA preparations
+  contain low but dose-dependent LPS, this target should mainly inform the scale and
+  uncertainty of EC50_P1_mature rather than tightly anchor GVAX tumor-antigen licensing
+  in PDAC.
+key_assumptions:
+- CD80 and CD86 MFI upregulation are valid phenotypic surrogates for the antigen-dependent
+  APC maturation term in the QSP model.
+- The same EC50_P1_mature applies to CD80 and CD86 after marker-specific min-max normalization.
+- Complementary immature fraction has the same EC50 as the increasing maturation fraction
+  and can be fitted with the available decreasing Hill direct_fit form.
+- OVA mass concentration can be converted to molarity using a 44.3 kDa molecular weight.
+- The 10000 ug/ml OVA response is treated as maximal for normalization.
+- LPS contamination is low enough that the dose response is still informative, but
+  possible endotoxin contribution is reflected in interpretation and limitations.
+key_study_limitations:
+- Mouse BMDCs are cross-species and in vitro relative to the human PDAC QSP model.
+- Soluble OVA is a model allergen/protein antigen, not a tumor antigen released by
+  GVAX or PDAC cancer cells.
+- The OVA dose range is very high in molar units, likely implying an EC50 orders of
+  magnitude above the current 0.1 nM placeholder if interpreted literally.
+- LPS contamination increases with OVA dose; the highest-dose maturation signal may
+  be partially endotoxin-driven.
+- Figure-derived MFI values require manual review of digitization accuracy.
+- Min-max normalization ignores uncertainty in the selected baseline and maximum endpoints.
+primary_data_source:
+  pmid: '33361651'
+  title: Different doses of ovalbumin exposure on dendritic cells determine their
+    genetic/epigenetic regulation and T cell differentiation
+  authors:
+  - Wang
+  - Yu
+  - Zhou
+  - Zhu
+  - Wang
+  - Fu
+  - Yuan
+  - Chen
+  - Wang
+  - Yu
+  - Gao
+  - Zhu
+  - Cheng
+  - Cho
+  - Kong
+  - Chen
+  year: 2020
+  source_tag: Wang2020
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The source uses a mouse ovalbumin allergy/model-antigen
+      system rather than PDAC. It is acceptable as a mechanistic proxy because the
+      measured endpoint is generic dendritic-cell maturation marker upregulation in
+      response to soluble antigen, which maps to antigen-dependent APC maturation
+      in the QSP model, but the antigen identity, species, and tumor context create
+      large translation uncertainty.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vitro
+    perturbation_type: physiological_baseline
+    perturbation_relevance: OVA dose stimulation is the experimental input being modeled
+      as antigen-dependent maturation, not a pharmacologic inhibitor or genetic perturbation.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The experiment lacks the PDAC tumor microenvironment,
+      desmoplastic matrix, GM-CSF depot, DAMPs, suppressive cytokines, and human DC
+      subsets. However, the cellular process of CD80/CD86 upregulation during DC maturation
+      is relevant to APC activation.
+    measurement_directness: single_inversion
+    temporal_resolution: timecourse
+    experimental_system: in_vitro_primary
+    validation_warnings:
+    - Figure 1B values are digitized from bar plots and should be manually reviewed.
+    - OVA-to-nM conversion uses standard ovalbumin molecular weight rather than a
+      value explicitly reported in the paper.
+    - The apparent soluble OVA EC50 is expected to be much larger than the current
+      QSP prior median of 0.1 nM.
+    - Dose-dependent LPS contamination may contribute to maturation at high OVA dose.
+tags:
+- APC_maturation
+- EC50
+- dendritic_cells
+- OVA
+- dose_response
+- CD80
+- CD86
+- PDAC_proxy
+extraction_model: gpt-5
+extraction_reasoning_effort: high

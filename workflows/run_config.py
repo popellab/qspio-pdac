@@ -40,6 +40,20 @@ DEFAULT_SCENARIOS = {
             'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
         ],
     },
+    # Arm C of Heumann 2023 (GVAX + nivo + urelumab/CD137 agonist), neoadjuvant
+    # day-21 resection. Reuses the gvax_nivo day-21 mIHC observable set (same
+    # resected-tumor panel; Arm C only adds urelumab dosing, supplied by the
+    # scenario YAML). Shared observables include the bulk activated-CD8 proxies
+    # (cd8_fc, cd8gzmb_fc, cd8exh_pct) used to screen the CD137 division-destiny
+    # params — the model has no within-TLA compartment, so N_div_CD137 / CD137_50
+    # sensitivity is assessed against the bulk proxy. Used for the treatment-
+    # scenario identifiability screen of the CD137 params.
+    'gvax_nivo_urelumab_neoadjuvant_heumann2023': {
+        'calibration_targets': [
+            'calibration_targets/gvax_nivo_neoadjuvant',
+            'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
+        ],
+    },
 }
 
 # Default paths into pdac-build's in-repo C++ tree (post-PR-#46). The local

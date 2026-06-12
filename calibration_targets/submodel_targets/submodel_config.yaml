@@ -159,6 +159,17 @@ groups:
         units: nanomolarity*liter/(cell*day)
 
 cascade_cuts:
+  - parameter: k_mAPC_death
+    upstream:
+      - k_mAPC_death
+    reason: >
+      k_mAPC_death is directly measured by its own Tomura2014 DC-turnover target
+      (NUTS, accepted). k_cDC1_Ag_transfer also carries k_mAPC_death (as the mcDC1
+      decay in its cross-dressing forward model), but its view is weak and confounded
+      (section-to-whole-LN donor-count scale, inflammatory licensing vs antigen
+      transfer). Cutting the bridge makes the Tomura target authoritative and keeps
+      the GVAX cDC1 component small instead of BFS-merging the two.
+
   - parameter: IL1_50
     upstream:
       - IL1_50_CXCL8_ciminieri2023

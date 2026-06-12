@@ -1,0 +1,638 @@
+target_id: division_destiny_summation
+inputs:
+- name: cd28_dose_0
+  value: 0.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: '0'
+    description: anti-CD28 concentration for N4-only condition
+    context: OT-I/Bcl2l11-/- CD8+ T cells stimulated with N4 plus titrated anti-CD28;
+      IL-2 blocked with S4B6
+- name: cd28_dose_0632
+  value: 0.632
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: '0.632'
+    description: anti-CD28 concentration for low-dose costimulation curve
+    context: Mean division number versus time under N4 stimulation with IL-2 blocked
+- name: cd28_dose_2
+  value: 2.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: '2'
+    description: anti-CD28 concentration for intermediate-dose costimulation curve
+    context: Mean division number versus time under N4 stimulation with IL-2 blocked
+- name: cd28_dose_632
+  value: 6.32
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: '6.32'
+    description: anti-CD28 concentration for high-dose costimulation curve
+    context: Mean division number versus time under N4 stimulation with IL-2 blocked
+- name: cd28_dose_20
+  value: 20.0
+  units: microgram / milliliter
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: '20'
+    description: highest anti-CD28 concentration digitized
+    context: Mean division number versus time under N4 stimulation with IL-2 blocked;
+      final point still rising relative to lower doses
+- name: mdd_cd28_0_mean
+  value: 1.6253687315634222
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 0 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: mean of late digitized values 1.619, 1.619, 1.637 = 1.625
+    description: Mean division destiny estimate from three late time points
+    context: N4-only, IL-2 blocked
+- name: mdd_cd28_0_sd
+  value: 0.0102186
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 0 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: SD of late digitized values 1.619, 1.619, 1.637 = 0.010
+    description: Empirical SD across three late time points
+    context: Extraction/plateau uncertainty
+- name: mdd_cd28_0632_mean
+  value: 2.707964601769912
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 0.632 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: mean of late digitized values 2.655, 2.796, 2.673 = 2.708
+    description: Mean division destiny estimate from three late time points
+    context: N4 plus 0.632 microgram/mL anti-CD28, IL-2 blocked
+- name: mdd_cd28_0632_sd
+  value: 0.0771
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 0.632 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: SD of late digitized values 2.655, 2.796, 2.673 = 0.077
+    description: Empirical SD across three late time points
+    context: Extraction/plateau uncertainty
+- name: mdd_cd28_2_mean
+  value: 3.3687315634218296
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 2 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: mean of late digitized values 3.301, 3.381, 3.425 = 3.369
+    description: Mean division destiny estimate from three late time points
+    context: N4 plus 2 microgram/mL anti-CD28, IL-2 blocked
+- name: mdd_cd28_2_sd
+  value: 0.06278
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 2 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: SD of late digitized values 3.301, 3.381, 3.425 = 0.063
+    description: Empirical SD across three late time points
+    context: Extraction/plateau uncertainty
+- name: mdd_cd28_632_mean
+  value: 3.9793510324483776
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 6.32 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: mean of late digitized values 3.788, 4.071, 4.080 = 3.979
+    description: Mean division destiny estimate from three late time points
+    context: N4 plus 6.32 microgram/mL anti-CD28, IL-2 blocked
+- name: mdd_cd28_632_sd
+  value: 0.1661
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 6.32 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: SD of late digitized values 3.788, 4.071, 4.080 = 0.166
+    description: Empirical SD across three late time points
+    context: Extraction/plateau uncertainty
+- name: mdd_cd28_20_mean
+  value: 4.306784660766962
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 20 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: mean of late digitized values 3.920, 4.319, 4.681 = 4.307
+    description: Mean division destiny estimate from three late time points
+    context: N4 plus 20 microgram/mL anti-CD28, IL-2 blocked
+- name: mdd_cd28_20_sd
+  value: 0.3807
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization, 20 microgram/mL anti-CD28
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: SD of late digitized values 3.920, 4.319, 4.681 = 0.381
+    description: Empirical SD across three late time points
+    context: Larger because highest dose had not fully plateaued by 93 h
+- name: n_late_timepoints
+  value: 3.0
+  units: dimensionless
+  input_type: reference_value
+  rationale: 'Three late time points from the digitized Figure S2D time course were
+    used for each dose: approximately 66, 74, and 93 h.'
+  source_ref: Marchingo2014
+  source_location: Supplementary Figure S2D digitization
+  figure_excerpt:
+    figure_id: Figure S2D
+    value: 'three late time points: about 66, 74, and 93 h'
+    description: Count of late-time samples used to estimate division destiny per
+      anti-CD28 dose
+    context: Digitization/plateau uncertainty count rather than biological replicate
+      count
+- name: gan_low_C_mean
+  value: 0.4
+  units: 1e4 cell
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 1.25 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 1.25 U/ml, Mean
+    row: C x 10^-4 Cells
+    value: '0.4'
+    context: Parameter estimates with 95% confidence intervals obtained by fitting
+      the SM model with division-dependent death rate to CFSE data
+- name: gan_low_lambda_mean
+  value: 0.088
+  units: 1 / hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 1.25 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 1.25 U/ml, Mean
+    row: lambda
+    value: '0.088'
+    context: Rate of recruitment into the B phase of the cell cycle
+- name: gan_low_tau_mean
+  value: 4.25
+  units: hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 1.25 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 1.25 U/ml, Mean
+    row: Delta
+    value: '4.25'
+    context: Duration of the deterministic B phase of the cell cycle
+- name: gan_low_d1_mean
+  value: 0.016
+  units: 1 / hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 1.25 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 1.25 U/ml, Mean
+    row: d1
+    value: '0.016'
+    context: Death rate d1 of cells having undergone one division
+- name: gan_low_alpha_mean
+  value: 0.039
+  units: 1 / hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 1.25 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 1.25 U/ml, Mean
+    row: alpha
+    value: '0.039'
+    context: Slope of the change of the death rate with the division number
+- name: gan_high_C_mean
+  value: 0.99
+  units: 1e4 cell
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 50 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 50 U/ml, Mean
+    row: C x 10^-4 Cells
+    value: '0.99'
+    context: Parameter estimates with 95% confidence intervals obtained by fitting
+      the SM model with division-dependent death rate to CFSE data
+- name: gan_high_lambda_mean
+  value: 0.23
+  units: 1 / hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 50 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 50 U/ml, Mean
+    row: lambda
+    value: '0.23'
+    context: Rate of recruitment into the B phase of the cell cycle
+- name: gan_high_tau_mean
+  value: 9.2
+  units: hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 50 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 50 U/ml, Mean
+    row: Delta
+    value: '9.2'
+    context: Duration of the deterministic B phase of the cell cycle
+- name: gan_high_d1_mean
+  value: 0.023
+  units: 1 / hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 50 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 50 U/ml, Mean
+    row: d1
+    value: '0.023'
+    context: Death rate d1 of cells having undergone one division
+- name: gan_high_alpha_mean
+  value: 0.003
+  units: 1 / hour
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 50 U/ml
+  table_excerpt:
+    table_id: Table I
+    column: IL-2 = 50 U/ml, Mean
+    row: alpha
+    value: '0.003'
+    context: Slope of the change of the death rate with the division number
+- name: n_il2_monitored_divisions
+  value: 6.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Numerical procedures
+  value_snippet: we have created a new division class of cells, called "6+", by which
+    we denote the number of cells undergone 6 or more divisions
+- name: n_il2_dose_levels
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Ganusov2007
+  source_location: Materials and Methods, Data
+  value_snippet: Experiments were done with four different IL-2 concentrations (concentrations
+    of IL-2 in U/ml are marked).
+- name: N_IL2_CD4_proxy_mean
+  value: 8.62
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Expansion-equivalent CD4 IL-2 effect computed as log2 of high-IL-2 versus
+    low-IL-2 viable progeny after six monitored division transitions. Survival per
+    division n is lambda/(lambda+d_n)*exp(-d_n*tau), with d_n = d1 + alpha*(n-1),
+    using Ganusov Table I mean parameters for 50 U/ml and 1.25 U/ml IL-2.
+  source_ref: Ganusov2007
+  source_location: Table I, IL-2 = 1.25 and 50 U/ml
+  source_inputs:
+  - gan_low_C_mean
+  - gan_low_lambda_mean
+  - gan_low_tau_mean
+  - gan_low_d1_mean
+  - gan_low_alpha_mean
+  - gan_high_C_mean
+  - gan_high_lambda_mean
+  - gan_high_tau_mean
+  - gan_high_d1_mean
+  - gan_high_alpha_mean
+  formula: log((gan_high_C_mean * (2*(gan_high_lambda_mean/(gan_high_lambda_mean +
+    (gan_high_d1_mean + gan_high_alpha_mean*0)))*exp(-(gan_high_d1_mean + gan_high_alpha_mean*0)*gan_high_tau_mean))
+    * (2*(gan_high_lambda_mean/(gan_high_lambda_mean + (gan_high_d1_mean + gan_high_alpha_mean*1)))*exp(-(gan_high_d1_mean
+    + gan_high_alpha_mean*1)*gan_high_tau_mean)) * (2*(gan_high_lambda_mean/(gan_high_lambda_mean
+    + (gan_high_d1_mean + gan_high_alpha_mean*2)))*exp(-(gan_high_d1_mean + gan_high_alpha_mean*2)*gan_high_tau_mean))
+    * (2*(gan_high_lambda_mean/(gan_high_lambda_mean + (gan_high_d1_mean + gan_high_alpha_mean*3)))*exp(-(gan_high_d1_mean
+    + gan_high_alpha_mean*3)*gan_high_tau_mean)) * (2*(gan_high_lambda_mean/(gan_high_lambda_mean
+    + (gan_high_d1_mean + gan_high_alpha_mean*4)))*exp(-(gan_high_d1_mean + gan_high_alpha_mean*4)*gan_high_tau_mean))
+    * (2*(gan_high_lambda_mean/(gan_high_lambda_mean + (gan_high_d1_mean + gan_high_alpha_mean*5)))*exp(-(gan_high_d1_mean
+    + gan_high_alpha_mean*5)*gan_high_tau_mean))) / (gan_low_C_mean * (2*(gan_low_lambda_mean/(gan_low_lambda_mean
+    + (gan_low_d1_mean + gan_low_alpha_mean*0)))*exp(-(gan_low_d1_mean + gan_low_alpha_mean*0)*gan_low_tau_mean))
+    * (2*(gan_low_lambda_mean/(gan_low_lambda_mean + (gan_low_d1_mean + gan_low_alpha_mean*1)))*exp(-(gan_low_d1_mean
+    + gan_low_alpha_mean*1)*gan_low_tau_mean)) * (2*(gan_low_lambda_mean/(gan_low_lambda_mean
+    + (gan_low_d1_mean + gan_low_alpha_mean*2)))*exp(-(gan_low_d1_mean + gan_low_alpha_mean*2)*gan_low_tau_mean))
+    * (2*(gan_low_lambda_mean/(gan_low_lambda_mean + (gan_low_d1_mean + gan_low_alpha_mean*3)))*exp(-(gan_low_d1_mean
+    + gan_low_alpha_mean*3)*gan_low_tau_mean)) * (2*(gan_low_lambda_mean/(gan_low_lambda_mean
+    + (gan_low_d1_mean + gan_low_alpha_mean*4)))*exp(-(gan_low_d1_mean + gan_low_alpha_mean*4)*gan_low_tau_mean))
+    * (2*(gan_low_lambda_mean/(gan_low_lambda_mean + (gan_low_d1_mean + gan_low_alpha_mean*5)))*exp(-(gan_low_d1_mean
+    + gan_low_alpha_mean*5)*gan_low_tau_mean)))) / log(2)
+- name: N_IL2_CD4_proxy_sd
+  value: 1.8
+  units: dimensionless
+  input_type: reference_value
+  rationale: Conservative uncertainty for the expansion-equivalent CD4 IL-2 proxy,
+    reflecting Table I confidence intervals and the mechanistic mismatch that IL-2
+    mainly affects CD4 T cell death/recruitment rather than true division destiny.
+  source_ref: Ganusov2007
+  source_location: Table I and Results interpretation
+  value_snippet: we find that IL-2 has the most profound effect on the death rate
+    of dividing CD4+ T cells and, specifically, on the increase of the death rate
+    with the division number
+calibration:
+  parameters:
+  - name: N_div_base
+    units: dimensionless
+    nuisance: false
+  - name: N_div_costim
+    units: dimensionless
+    nuisance: false
+  - name: N_IL2_CD4
+    units: dimensionless
+    nuisance: false
+  - name: EC50_CD28_div_destiny
+    units: microgram / milliliter
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.7
+      sigma: 1.0
+  forward_model:
+    data_rationale: Marchingo Figure S2D is a titration of anti-CD28 costimulation
+      under N4 antigen stimulation with IL-2 blocked; late mean division number is
+      used as division destiny. Ganusov Table I provides CD4 proliferation/survival
+      parameters under low and high exogenous IL-2 and is converted to a log2 expansion-equivalent
+      IL-2 effect.
+    submodel_rationale: 'The QSP parameters are dimensionless generation-count terms
+      in a division-destiny summation model. This submodel preserves that parameterization:
+      antigen/TCR gives N_div_base, CD28 adds a saturable N_div_costim increment,
+      and IL-2 adds N_IL2_CD4. The IL-2 term is a proxy because the source biology
+      is survival/recruitment rather than pure division destiny.'
+    type: algebraic
+    formula: Mean division destiny = N_div_base + N_div_costim * antiCD28 / (antiCD28
+      + EC50_CD28_div_destiny); CD4 IL-2 expansion-equivalent added generations =
+      N_IL2_CD4.
+    code: "def compute(params, inputs):\n    import numpy as np\n    base = params['N_div_base']\n\
+      \    costim = params['N_div_costim']\n    ec50 = params['EC50_CD28_div_destiny']\n\
+      \    def pred(dose_name):\n        d = inputs[dose_name]\n        return base\
+      \ + costim * d / (d + ec50)\n    return {\n        'cd28_0': pred('cd28_dose_0'),\n\
+      \        'cd28_0632': pred('cd28_dose_0632'),\n        'cd28_2': pred('cd28_dose_2'),\n\
+      \        'cd28_632': pred('cd28_dose_632'),\n        'cd28_20': pred('cd28_dose_20'),\n\
+      \        'il2_cd4': params['N_IL2_CD4']\n    }\n"
+  error_model:
+  - name: marchingo_cd28_0
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd28_0']\n"
+    units: dimensionless
+    uses_inputs:
+    - cd28_dose_0
+    - mdd_cd28_0_mean
+    - mdd_cd28_0_sd
+    - n_late_timepoints
+    sample_size_input: n_late_timepoints
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # SD is the spread of mean-division-number across\
+      \ 3 LATE timepoints of one Marchingo Fig S2D curve (plateau/division-destiny\
+      \ estimation spread), not 3 biological replicates -> no 1/sqrt(n) shrink.\n \
+      \   return rng.normal(inputs['mdd_cd28_0_mean'], inputs['mdd_cd28_0_sd'], n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: marchingo_cd28_0632
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd28_0632']\n"
+    units: dimensionless
+    uses_inputs:
+    - cd28_dose_0632
+    - mdd_cd28_0632_mean
+    - mdd_cd28_0632_sd
+    - n_late_timepoints
+    sample_size_input: n_late_timepoints
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # late-timepoint plateau spread, not biological\
+      \ replicates -> no 1/sqrt(n) shrink.\n    return rng.normal(inputs['mdd_cd28_0632_mean'],\
+      \ inputs['mdd_cd28_0632_sd'], n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: marchingo_cd28_2
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd28_2']\n"
+    units: dimensionless
+    uses_inputs:
+    - cd28_dose_2
+    - mdd_cd28_2_mean
+    - mdd_cd28_2_sd
+    - n_late_timepoints
+    sample_size_input: n_late_timepoints
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # late-timepoint plateau spread, not biological\
+      \ replicates -> no 1/sqrt(n) shrink.\n    return rng.normal(inputs['mdd_cd28_2_mean'],\
+      \ inputs['mdd_cd28_2_sd'], n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: marchingo_cd28_632
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd28_632']\n"
+    units: dimensionless
+    uses_inputs:
+    - cd28_dose_632
+    - mdd_cd28_632_mean
+    - mdd_cd28_632_sd
+    - n_late_timepoints
+    sample_size_input: n_late_timepoints
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # late-timepoint plateau spread, not biological\
+      \ replicates -> no 1/sqrt(n) shrink.\n    return rng.normal(inputs['mdd_cd28_632_mean'],\
+      \ inputs['mdd_cd28_632_sd'], n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: marchingo_cd28_20
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd28_20']\n"
+    units: dimensionless
+    uses_inputs:
+    - cd28_dose_20
+    - mdd_cd28_20_mean
+    - mdd_cd28_20_sd
+    - n_late_timepoints
+    sample_size_input: n_late_timepoints
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # late-timepoint plateau spread, not biological\
+      \ replicates -> no 1/sqrt(n) shrink.\n    return rng.normal(inputs['mdd_cd28_20_mean'],\
+      \ inputs['mdd_cd28_20_sd'], n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: ganusov_cd4_il2_proxy
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['il2_cd4']\n"
+    units: dimensionless
+    uses_inputs:
+    - N_IL2_CD4_proxy_mean
+    - N_IL2_CD4_proxy_sd
+    - n_il2_dose_levels
+    sample_size_input: n_il2_dose_levels
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    # 1.8-generation uncertainty is a model/proxy-mismatch\
+      \ term, not a sampling SD over the 4 IL-2 dose levels -> no 1/sqrt(n) shrink.\n\
+      \    return rng.normal(inputs['N_IL2_CD4_proxy_mean'], inputs['N_IL2_CD4_proxy_sd'],\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: The Marchingo CD28 titration identifies N_div_base and constrains
+    N_div_costim together with a nuisance antibody EC50. Because the highest dose
+    had not perfectly plateaued, N_div_costim and EC50_CD28_div_destiny remain correlated.
+    N_IL2_CD4 is informed by a separate Ganusov CD4 expansion-equivalent proxy and
+    should be interpreted more weakly.
+experimental_context:
+  species: mouse
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: naive OT-I CD8+ T cell
+    phenotype: TCR-transgenic Bcl2l11-/- CD8+ T cell
+    isolation_method: primary mouse T cells from transgenic mice
+    source: mouse lymphoid tissues
+  - name: naive CD4+ T lymphocyte
+    phenotype: polyclonal naive mouse CD4+ T cells
+    isolation_method: lymph node naive CD4+ T lymphocytes
+    source: mouse lymph nodes
+  culture_conditions:
+    substrate: in vitro lymphocyte stimulation cultures
+    oxygen_level: normoxic
+    culture_type: 2d_suspension
+    supplements: 'Marchingo: N4 peptide plus titrated anti-CD28 with S4B6 anti-IL-2
+      blockade; Ganusov: anti-CD3 plus anti-mouse IL-2 blockade and exogenous human
+      IL-2'
+    duration: about 93-100 h
+    notes: In vitro mouse T cell activation systems, not PDAC tumor cultures.
+  indication: PDAC
+study_interpretation: Marchingo directly anchors the division-destiny summation framework
+  for TCR-only and CD28 costimulation inputs. Ganusov provides the required CD4 IL-2
+  titration but maps only indirectly to N_IL2_CD4 as an expansion-equivalent number
+  of added generations caused by IL-2-dependent recruitment and survival.
+key_assumptions:
+- Late-time Marchingo mean division number approximates division destiny.
+- A saturable anti-CD28 dose-response represents the QSP costimulation increment N_div_costim.
+- Mouse in vitro T cell activation is a proxy for human PDAC lymph-node T cell priming
+  parameters.
+- Ganusov 50 U/ml IL-2 is near-saturating and 1.25 U/ml is the weak-IL-2 proliferative
+  reference.
+- The Ganusov CD4 IL-2 effect is an expansion-equivalent proxy, not a directly measured
+  division-destiny increment.
+key_study_limitations:
+- No source is human or PDAC-specific.
+- Marchingo uses CD8 OT-I/Bcl2l11-/- cells for N_div_base and N_div_costim.
+- Figure S2D values are digitized and require manual review.
+- Ganusov concludes IL-2 mainly affects cell death/recruitment rather than interdivision
+  time or true division destiny.
+primary_data_source:
+  doi: 10.1126/science.1260044
+  title: Antigen affinity, costimulation, and cytokine inputs sum linearly to amplify
+    T cell expansion
+  authors:
+  - Marchingo
+  - Kan
+  - Sutherland
+  - Duffy
+  - Wellard
+  - Belz
+  - Lew
+  - Dowling
+  - Heinzel
+  - Hodgkin
+  year: 2014
+  source_tag: Marchingo2014
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: This is not a PDAC study; it is used because the
+      requested parameters are generic T cell-intrinsic division-destiny generation
+      counts rather than tumor-cell or stromal parameters.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Agonist anti-CD28 and anti-IL-2 blockade isolate costimulation
+      and TCR-only division-destiny components; the fitted costimulation effect is
+      an idealized upper-bound for physiological CD28 signaling.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The assay lacks PDAC TME suppression but is relevant
+      to lymph-node T cell priming logic.
+    measurement_directness: direct
+    temporal_resolution: timecourse
+    experimental_system: in_vitro_primary
+    validation_warnings:
+    - Mouse-to-human translation
+    - CD8 Bim-deficient OT-I proxy for generic QSP T cell division destiny
+secondary_data_sources:
+- doi: 10.4049/jimmunol.179.2.950
+  title: 'IL-2 Regulates Expansion of CD4+ T Cell Populations by Affecting Cell Death:
+    Insights from Modeling CFSE Data'
+  authors:
+  - Ganusov
+  - Milutinovic
+  - De Boer
+  year: 2007
+  source_tag: Ganusov2007
+  contribution: Smith-Martin model parameters for CD4+ T cell IL-2 titration, converted
+    to expansion-equivalent N_IL2_CD4 proxy.
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: Mouse in vitro CD4 T cell IL-2 expansion is not
+      PDAC, but it is the required CD4-specific quantitative IL-2 source for this
+      target.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Anti-CD3 stimulation, anti-mouse IL-2 blockade, and exogenous
+      human IL-2 titration define low and high IL-2 expansion states.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The assay lacks PDAC suppressive TME context and likely
+      overestimates expansion relative to in vivo PDAC.
+    measurement_directness: proxy_observable
+    temporal_resolution: timecourse
+    experimental_system: in_vitro_primary
+    validation_warnings:
+    - N_IL2_CD4 is expansion-equivalent, not true division destiny
+    - Mouse-to-human translation
+tags:
+- division_destiny
+- CD28
+- IL2
+- CD4
+- T_cell_activation
+- PDAC
+- proxy
+extraction_model: gpt-5
+extraction_reasoning_effort: high
