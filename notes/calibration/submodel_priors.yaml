@@ -1144,11 +1144,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_ee4f3df5c12381a2:
-      content_hash: 03f31a959e4e69ddeb254638e7e00c75a539ed581227b7c0a3b81c18891adde4
+      content_hash: 5fd319494713eb9023473e420b517acc20995301b4a5dde98d6a86a2a3f61e0f
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_APC_recruit_ID_PDAC_deriv001.yaml: 9a56620fd17fb15539e22a9a3db4666deb5ba238b91697e2cb8c798d69ef6bcb
+          k_APC_recruit_ID_PDAC_deriv001.yaml: f3be27b765e49cb007d2761288eb5eb1ac93d2f0555f020a9cac53d3685b2a1c
         prior_rows:
           k_APC_recruit_ID: c1a04345aa980add1769700efdfbfb8f89806dabf7705458fecffee38752bd84
         submodel_config_slice: empty
@@ -1842,11 +1842,11 @@ parameters:
   - k_APC_recruit0_Tomura2014_skin_dLN_flux_scaled
 - name: k_APC_recruit_ID
   marginal:
-    distribution: invgamma
-    shape: 0.175835
-    scale: 2.48852
-    median: 197.694602
-    cv: .inf
+    distribution: lognormal
+    mu: 11.895885
+    sigma: 1.106289
+    median: 146661.802084
+    cv: 1.549303
   source_targets:
   - k_APC_recruit_ID
 - name: k_C1_death

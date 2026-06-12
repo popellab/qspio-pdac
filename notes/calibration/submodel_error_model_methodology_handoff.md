@@ -316,6 +316,25 @@ posterior-reliable; not worth over-constraining the genuinely-uncertain plateau)
 removing a param block left orphaned `lower:`/`upper:` prior-bound lines -> duplicate-key
 YAML (PyYAML tolerates, ruamel rejects); delete the whole prior block including bounds.
 
+**FREE HILL SLOPE ON SPARSE DOSE DATA = the recurring failure mode.** A submodel/CSV-prior
+comparison (`submodel_priors.yaml` vs `pdac_priors.csv`) surfaced a THIRD case the
+divergence-count check had missed: **k_APC_recruit_ID's whole component failed to converge**
+— `n_GMCSF_ID_MSR` (free Hill slope) r̂=7.81, n_eff 1.01; `r_scaffold_baseline` r̂=2.03;
+`k_APC_recruit_ID` r̂=1.18, n_eff 2.89 — yet **0 divergences**, so the divergence-only scan
+passed it. The invgamma marginal-fit then read `cv=inf`, median 870 (garbage). Same fix as
+the direct_fit pair: the slope was a free param in the custom `algebraic` code
+(`h = dose**n / (ec50**n + dose**n)`); set n=1 → `h = dose/(ec50+dose)`, removed
+`n_GMCSF_ID_MSR`. Now r̂=1.00, n_eff 4000–6400, median ~1.5e5 (≈ CSV prior 1e5). After all
+three fixes a full r̂/n_eff scan is clean (no r̂>1.05, no n_eff<100; divergences 16×0, 1×10,
+1×81-Th2Treg).
+
+**Two lessons:** (1) a free Hill slope on a handful of dose points is the recurring NUTS
+killer — fix it to n=1 (direct_fit: `n_hill: '1.0'`; custom code: `dose/(ec50+dose)`) unless
+the data genuinely resolves cooperativity. (2) **Always scan n_eff/r̂, not just divergence
+counts** — k_APC_recruit_ID had 0 divergences but n_eff=3. The submodel-vs-CSV prior
+comparison (shift + cv per param) is a good post-regen sanity check that flags both
+non-convergence (cv→inf) and which params the data actually moved.
+
 ## Plan / next actions
 1. Per-target error-bar audit + fix: convert each to biological SD per the rule above
    (read each paper's legend for SD/SEM where unclarified: k_GVAX_clearance especially).
