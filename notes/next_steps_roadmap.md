@@ -14,6 +14,49 @@ submodel-prior plus NPE pipeline, and the production fit (`figures/sbi_fsyn_30k_
 30k draws, small MAF) covers all 61 targets once measurement error is folded in. This
 is paper #1 and it does not depend on any of the work below.
 
+## Progress checklist (updated 2026-06-12)
+
+Done:
+
+- [x] **Track C Stage 1 — urelumab / CD137 (4-1BB) agonist module + Arm-C
+  scenario.** Mechanism and the `gvax_nivo_urelumab_neoadjuvant_heumann2023`
+  day-21 scenario are built and simulate. *Validation against Heumann's
+  primary endpoint (intratumoral CD8+CD137+ density in TLAs, 3.72/0.18/27.9%)
+  is still blocked* — the model has no TLA compartment, and Arm C currently
+  reuses the gvax_nivo day-21 panel as a placeholder, so `CD137_50` /
+  `N_div_CD137` are unidentified (urelumab shifts the bulk observables <=2.3%).
+  Arm C is a forward prediction, not a calibrated arm, until the Heumann
+  S3/S4/S5 paired targets are extracted.
+- [x] **urelumab submodel anchors.** `CD137_50`
+  (`cd137_division_dose_response`, Leitner EC50) and the division-destiny
+  `N_div_*` axis (`division_destiny_summation`) that CD137 plugs into.
+- [x] **GVAX / intradermal submodel anchoring — load-bearing set.** The 06-09
+  gap below ("only 8 of ~28 anchored, core vaccine machinery prior-only") is
+  largely closed by the 2026-06-11 reconciliation batch. Newly anchored:
+  `k_GVAX_present`, `k_GVAX_clearance`, `k_GMCSF_prod`, `k_GMCSF_deg`,
+  `EC50_P1_mature`, `k_P1_deg_ID`, `k_APC_recruit_ID`, `k_APC_recruit0`,
+  `k_APC_mig_ID_LN`, `y_Ag_per_cell`, `k_cDC1_Ag_transfer` (on top of
+  `EC50_GMCSF` / `k_APC_mature_ID` already on main). Remaining prior-only:
+  `K_APC_mig`, `k_APC_death_ID`, `k_mAPC_death_ID`, `K_APC_ID`,
+  `sigma_P1_per_mAPC`.
+
+Still open (Track A, in dependency order):
+
+- [ ] Internal hold-out refit + predict held-out targets.
+- [ ] Independent-cohort validation (Lutz 2014 TLA prevalence + CD8/Treg).
+- [ ] Public single-cell cross-check (Peng 2019, Steele 2020).
+- [ ] Clinical predictive uncertainty (`run_ppc_clinical` on promoted posterior).
+- [ ] Treatment-scenario PRCC (on `gvax_nivo_neoadjuvant` / Arm C) to rank the
+  remaining treatment-axis params worth anchoring.
+- [ ] Write-up (paper #1).
+
+Parked (separate branches):
+
+- Bin-B structural EC50s (`X_50 = alpha * S_ref`) — `feature/binb-structural-ec50s`.
+- Carrying-capacity / VDT redesign (the one real `tumor_fold` misspecification)
+  — `notes/HANDOFF_growth_carrying_capacity_redesign.md`.
+- Track C Stage 2 (resection / debulk + adjuvant) — `feature/post-soc-mrd-baseline`.
+
 ## Track A: finish and validate the current model
 
 Near-term, before any model extension:
