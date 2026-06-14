@@ -41,17 +41,17 @@ DEFAULT_SCENARIOS = {
         ],
     },
     # Arm C of Heumann 2023 (GVAX + nivo + urelumab/CD137 agonist), neoadjuvant
-    # day-21 resection. Reuses the gvax_nivo day-21 mIHC observable set (same
-    # resected-tumor panel; Arm C only adds urelumab dosing, supplied by the
-    # scenario YAML). Shared observables include the bulk activated-CD8 proxies
-    # (cd8_fc, cd8gzmb_fc, cd8exh_pct) used to screen the CD137 division-destiny
-    # params — the model has no within-TLA compartment, so N_div_CD137 / CD137_50
-    # sensitivity is assessed against the bulk proxy. Used for the treatment-
-    # scenario identifiability screen of the CD137 params.
+    # day-21 resection. Inherits the gvax_nivo day-21 mIHC observable set (same
+    # resected-tumor panel) AND adds the urelumab-specific within-TLA target dir.
+    # The model now HAS a within-TLA compartment (tla_module.m): urelumab is a
+    # within-TLA CD8 activation-STATE conversion, so the CD137 effect is anchored
+    # by the within-TLA CD8+CD137+ fraction target (cd8cd137_pct_inTLA_urelumab_d21)
+    # rather than a bulk activated-CD8 proxy.
     'gvax_nivo_urelumab_neoadjuvant_heumann2023': {
         'calibration_targets': [
             'calibration_targets/gvax_nivo_neoadjuvant',
             'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
+            'calibration_targets/gvax_nivo_urelumab_neoadjuvant',
         ],
     },
 }

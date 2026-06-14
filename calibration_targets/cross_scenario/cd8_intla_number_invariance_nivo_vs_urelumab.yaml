@@ -1,0 +1,429 @@
+cross_scenario_target_id: cd8_intla_number_invariance_nivo_vs_urelumab
+cancer_type: PDAC
+tags:
+- cross_scenario
+- invariance
+- source-data-exact
+- human-verified
+observable:
+  code: |
+    def compute(inputs, ureg):
+        import numpy as np
+        # Each timeseries input is a species_dict {'time', 'V_T.CD8_TLA',
+        # 'V_T.CD8_TLA_act'} of Pint arrays over the scenario's timepoints.
+        # Select day 21 (resection; dose at day 7) and sum the within-TLA CD8
+        # sub-pools to get within-TLA CD8 NUMBER in each arm. The C/B ratio is
+        # the cross-arm invariance: urelumab flips activation state, not number.
+        def intla_d21(sd):
+            t = np.asarray(sd['time'].magnitude)
+            idx = int(np.argmin(np.abs(t - 21.0)))
+            return sd['V_T.CD8_TLA'][idx] + sd['V_T.CD8_TLA_act'][idx]
+        num = intla_d21(inputs['urelumab'])
+        den = intla_d21(inputs['nivo'])
+        return (num / den).to('dimensionless')
+  units: dimensionless
+  inputs:
+  - role: nivo
+    scenario: gvax_nivo_neoadjuvant_zheng2022
+    input_kind: timeseries
+    test_statistic_id: null
+    required_species:
+    - V_T.CD8_TLA
+    - V_T.CD8_TLA_act
+  - role: urelumab
+    scenario: gvax_nivo_urelumab_neoadjuvant_heumann2023
+    input_kind: timeseries
+    test_statistic_id: null
+    required_species:
+    - V_T.CD8_TLA
+    - V_T.CD8_TLA_act
+empirical_data:
+  median:
+  - 1.0047
+  ci95:
+  - - 0.8072
+    - 1.2746
+  units: dimensionless
+  sample_size: 19
+  sample_size_rationale: >
+    Heumann 2023 per-patient mIHC: n=10 Arm B (Cy/GVAX+nivo) and n=9 Arm C
+    (Cy/GVAX+nivo+urelumab) with evaluable "% of CD8+ T cells in TLA"
+    (Supplementary Data 1, mIHC data sheet). The cross-arm ratio is unpaired
+    (different patients per arm), so its bootstrap CI is conservatively wide.
+  index_values:
+  - 21.0
+  index_unit: day
+  index_type: time
+  inputs:
+  - name: val_B_01
+    value: 40.84
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_02
+    value: 26.44
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_03
+    value: 25.58
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_04
+    value: 45.21
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_05
+    value: 30.26
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_06
+    value: 18.945
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_07
+    value: 48.51
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_08
+    value: 23.253
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_09
+    value: 37.6325
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_B_10
+    value: 43.9533
+    units: dimensionless
+    description: Arm B patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm B (GVAX+PD1)
+    value_snippet: "% of CD8+ T cells in TLA, Arm B (GVAX+PD1)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_01
+    value: 46.0816
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_02
+    value: 29.0309
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_03
+    value: 22.268
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_04
+    value: 31.1747
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_05
+    value: 36.8447
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_06
+    value: 44.4837
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_07
+    value: 28.2744
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_08
+    value: 33.9946
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_C_09
+    value: 35.8429
+    units: dimensionless
+    description: Arm C patient % of CD8+ T cells in TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Supplementary Data 1, mIHC data, Arm C (GVAX+PD1+CD137)
+    value_snippet: "% of CD8+ T cells in TLA, Arm C (GVAX+PD1+CD137)"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Supplementary Data 1 (mIHC data)
+    extraction_method: manual
+    extraction_notes: Exact per-patient value from Supplementary Data 1 (mIHC data sheet).
+    dispersion_type: null
+    dispersion_type_rationale: null
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        B = np.array([inputs[f'val_B_{i:02d}'].magnitude for i in range(1, 11)])
+        C = np.array([inputs[f'val_C_{i:02d}'].magnitude for i in range(1, 10)])
+        rng = np.random.default_rng(42)
+        ratios = np.array([
+            (rng.choice(C, len(C), replace=True).mean()) /
+            (rng.choice(B, len(B), replace=True).mean())
+            for _ in range(20000)
+        ])
+        dl = ureg('dimensionless')
+        return {
+            'median_obs': (C.mean() / B.mean()) * dl,
+            'ci95_lower': np.percentile(ratios, 2.5) * dl,
+            'ci95_upper': np.percentile(ratios, 97.5) * dl,
+        }
+study_interpretation: >
+  Cross-scenario (cross-arm) calibration target encoding the load-bearing Heumann 2023
+  finding that adding urelumab (anti-CD137) on top of Cy/GVAX+nivolumab changes CD8
+  activation STATE, not within-TLA CD8 NUMBER. Heumann's per-patient "% of CD8+ T cells
+  in TLA" (Supplementary Data 1, mIHC) is essentially flat from Arm B to Arm C (means
+  34.1 vs 34.2), so the C/B ratio is 1.00. The model observable is the within-TLA CD8
+  count CD8_TLA + CD8_TLA_act at day 21 (resection), simulated at the SAME theta draw in
+  both the gvax_nivo and gvax_nivo_urelumab scenarios; the cross-scenario composer takes
+  the C/B ratio. Because the model couples the activation-state conversion to an extra
+  exit for activated cells (egress k_TLA_egress), this invariance is NOT structurally
+  guaranteed — a large egress would drain Arm C's within-TLA pool — so the target
+  genuinely constrains the egress/release balance. The empirical ratio CI is derived from
+  the actual per-patient distributions (unpaired bootstrap of the ratio of arm means),
+  not assumed.
+key_assumptions:
+- >
+  The model within-TLA CD8 count (CD8_TLA + CD8_TLA_act) maps to Heumann's "% of CD8+
+  T cells in TLA" under the assumption that total TLA cellularity is approximately
+  arm-invariant from B to C; the cross-arm RATIO cancels the absolute (B-cell-inclusive)
+  TLA-census denominator as long as that denominator is itself arm-invariant.
+- >
+  The quantity of interest is intentionally a cross-ARM ratio (an invariance assertion),
+  not a within-patient pre/post fold-change. The maple "no cross-arm ratio" rule guards
+  against confounding a TREATMENT fold-change with baseline differences; here the flatness
+  across arms IS the signal, and the model side is paired within-theta.
+- >
+  Data are unpaired across arms (different patients in B and C), whereas the model ratio
+  is paired within-theta (same parameter draw in both scenarios). The unpaired bootstrap
+  CI [0.81, 1.27] is therefore conservatively WIDE — it carries between-patient variance
+  that cancels in the model's paired ratio — so this target nudges rather than dominates.
+- >
+  Per-patient values are treated as dimensionless percent magnitudes; the ratio cancels
+  units. rng seed 42, 20000 bootstrap resamples.
+key_study_limitations:
+- >
+  Small unpaired cohorts (n=10 Arm B, n=9 Arm C) with evaluable TLA ROIs.
+- >
+  The denominator ("% of all cells in TLA") includes unmodeled B cells; only the
+  arm-to-arm ratio is used, which cancels the shared denominator under arm-invariant
+  TLA cellularity. The absolute within-TLA CD8 fraction is NOT calibrated by this target.
+epistemic_basis: literature
+primary_data_source:
+  source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+  title: |
+    A platform trial of neoadjuvant and adjuvant antitumor vaccination alone or in combination with PD-1 antagonist and CD137 agonist antibodies in patients with resectable pancreatic adenocarcinoma
+  first_author: Heumann
+  year: 2023
+  doi: 10.1038/s41467-023-39196-9
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: >
+      Human resectable PDAC, neoadjuvant Cy/GVAX+nivo (Arm B) and Cy/GVAX+nivo+urelumab
+      (Arm C) — exactly the two model scenarios whose within-TLA CD8 number is compared.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pharmacological
+    perturbation_relevance: >
+      The Arm B vs Arm C contrast isolates the addition of the CD137 agonist (urelumab),
+      which the model represents as a within-TLA activation-state conversion that should
+      leave within-TLA CD8 number unchanged.
+    tme_compatibility: high
+    tme_compatibility_notes: >
+      Resected PDAC tumors; within-TLA CD8 compartment maps to CD8_TLA / CD8_TLA_act.
+    validation_warnings:
+    - >
+      Unpaired cross-arm comparison; CI conservatively wide. Per-patient values exact
+      from Supplementary Data 1 (mIHC data sheet).
+secondary_data_sources: []
