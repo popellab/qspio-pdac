@@ -196,6 +196,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Species.V_ID_mAPC",
     "Param.QSP.init_value.Species.V_ID_GMCSF",
     "Param.QSP.init_value.Species.V_ID_P1_GVAX",
+    "Param.QSP.init_value.Species.TLA",
     // Model parameters
     "Param.QSP.init_value.Parameter.k_cell_clear",
     "Param.QSP.init_value.Parameter.cell",
@@ -695,7 +696,6 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.H_CD137_T",
     "Param.QSP.init_value.Parameter.CXCL13",
     "Param.QSP.init_value.Parameter.H_CXCL13",
-    "Param.QSP.init_value.Parameter.TLA",
     "Param.QSP.init_value.Parameter.CD8_T_tot",
     "Param.QSP.init_value.Parameter.nucleated_total_T",
 };

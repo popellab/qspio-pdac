@@ -185,7 +185,8 @@ SP_V_ID_APC,
 SP_V_ID_mAPC,
 SP_V_ID_GMCSF,
 SP_V_ID_P1_GVAX,
-QSP_SPECIES_COUNT  // = 176
+SP_TLA,
+QSP_SPECIES_COUNT  // = 177
 };
 
 enum QSPNonSpeciesEnum { QSP_NON_SPECIES_COUNT = 0 };
@@ -691,7 +692,6 @@ P_k_TLA_egress,
 P_H_CD137_T,
 P_CXCL13,
 P_H_CXCL13,
-P_TLA,
 P_CD8_T_tot,
 P_nucleated_total_T,
 P_V_C,
@@ -900,6 +900,7 @@ QSP_V_ID_APC,
 QSP_V_ID_mAPC,
 QSP_V_ID_GMCSF,
 QSP_V_ID_P1_GVAX,
+QSP_TLA,
 // --- Model parameters ---
 QSP_k_cell_clear,
 QSP_cell,
@@ -1399,7 +1400,6 @@ QSP_k_TLA_egress,
 QSP_H_CD137_T,
 QSP_CXCL13,
 QSP_H_CXCL13,
-QSP_TLA,
 QSP_CD8_T_tot,
 QSP_nucleated_total_T,
 QSP_FILE_PARAM_COUNT

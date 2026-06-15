@@ -33,6 +33,13 @@ observable:
     def compute_observable(time, species_dict, constants):
         act = species_dict['V_T.CD8_TLA_act']
         total = species_dict['V_T.CD8_TLA'] + species_dict['V_T.CD8_TLA_act']
+        import numpy as np
+        # Zero-denominator guard: an empty within-TLA CD8 niche (TLA never formed)
+        # gives 0/0 = NaN, which nukes the whole scenario in the joint NaN filter.
+        # Report 0 (no activated within-TLA CD8) so the draw survives and the miss
+        # is scored.
+        if np.all(np.asarray(total.magnitude) == 0.0):
+            return act * 0.0 / total.units
         return act / total
 
   units: dimensionless

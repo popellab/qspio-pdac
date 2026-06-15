@@ -202,6 +202,7 @@
       <V_ID_mAPC>0.0</V_ID_mAPC>
       <V_ID_GMCSF>0.0</V_ID_GMCSF>
       <V_ID_P1_GVAX>0.0</V_ID_P1_GVAX>
+      <TLA>0.0</TLA>
     </Species>
     <Parameter>
       <k_cell_clear>0.1</k_cell_clear>
@@ -702,7 +703,6 @@
       <H_CD137_T>0.0</H_CD137_T>
       <CXCL13>0.0</CXCL13>
       <H_CXCL13>0.0</H_CXCL13>
-      <TLA>0.0</TLA>
       <CD8_T_tot>0.0</CD8_T_tot>
       <nucleated_total_T>0.0</nucleated_total_T>
     </Parameter>

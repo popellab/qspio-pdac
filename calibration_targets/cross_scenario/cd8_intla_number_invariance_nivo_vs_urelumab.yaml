@@ -20,6 +20,13 @@ observable:
             return sd['V_T.CD8_TLA'][idx] + sd['V_T.CD8_TLA_act'][idx]
         num = intla_d21(inputs['urelumab'])
         den = intla_d21(inputs['nivo'])
+        # Zero-denominator guard: if the nivo within-TLA CD8 niche is empty (TLA
+        # never formed) the C/B number ratio is 0/0 = NaN, which would nuke the
+        # cross-scenario target in the joint filter. Report 1.0 (trivially
+        # invariant) so the draw survives; the within-TLA fraction targets carry
+        # the real penalty for non-forming TLA.
+        if np.all(np.asarray(den.magnitude) == 0.0):
+            return (1.0 * ureg.dimensionless)
         return (num / den).to('dimensionless')
   units: dimensionless
   inputs:
