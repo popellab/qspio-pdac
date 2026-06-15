@@ -101,7 +101,17 @@ addrule(model, 'H_CD137_T = V_T.aCD137/(V_T.aCD137 + CD137_50)', 'repeatedAssign
 % = nanomole/cell/day * cell / (1/day * liter)).
 p = addparameter(model, 'CXCL13', 0, 'ValueUnits', 'nanomolarity', ...
     'ConstantValue', false, 'Notes', 'CXCL13 organizer chemokine (quasi-steady; GVAX-depot source + TLA-resident-CD8 feed-forward)');
-addrule(model, 'CXCL13 = (k_CXCL13_sec*V_ID.mAPC + k_CXCL13_ff*V_T.CD8_TLA)/(k_CXCL13_deg*V_T)', 'repeatedAssignment');
+% CXCL13 has a short tissue diffusion length L = sqrt(D/k_deg) ~ 0.1-0.5 mm
+% (10 kDa, GAG-binding) — two-plus orders below the tumor radius (~16 mm) — so it
+% is NOT well-mixed in V_T: it concentrates over ~niche scale. The TLA-resident
+% feed-forward source (k_CXCL13_ff*CD8_TLA) is therefore diluted in the LOCAL
+% niche volume V_niche = TLA*V_T (TLA is the niche volume fraction), with a
+% diffusion-length-pocket floor (+1e-6, the nucleation seed; avoids 0/0 at TLA=0
+% and adds no new parameter). The GVAX-depot source (mature DCs in V_ID) is a
+% recruitment signal, not niche-confined, so it stays diluted in the full V_T.
+% NB: at QSS CD8_TLA ~ TLA, so the feed-forward term's TLA cancels — the local
+% CXCL13 is a stable level set by bulk CD8 + trafficking, not a bistable switch.
+addrule(model, 'CXCL13 = k_CXCL13_sec*V_ID.mAPC/(k_CXCL13_deg*V_T) + k_CXCL13_ff*V_T.CD8_TLA/(k_CXCL13_deg*(TLA + 1e-6)*V_T)', 'repeatedAssignment');
 
 % CXCL13 saturation for niche formation.
 p = addparameter(model, 'H_CXCL13', 0, 'ValueUnits', 'dimensionless', ...

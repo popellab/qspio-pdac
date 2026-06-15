@@ -4220,9 +4220,9 @@
     },
     {
       "name": "CXCL13_50_TLA",
-      "value": 0.1,
+      "value": 0.0002,
       "units": "nanomolarity",
-      "description": "Half-maximal CXCL13 for TLA niche formation. Bin-B scale-center (model-internal CXCL13 level; X_50 = alpha*S_ref on the GVAX-arm trace), parked in feature/binb-structural-ec50s. Used in tla_module."
+      "description": "Half-maximal CXCL13 for TLA niche formation. PHENOMENOLOGICAL threshold on the model-internal CXCL13 signal (~500x below real biochemical CXCL13 because the FDC-like organizer cell is not modeled). The Cosgrove2020 B-cell-chemotaxis submodel anchor was demoted (wrong quantity, wrong scale; see submodel_targets/excluded/README.md and notes/model/tla_cxcl13_urelumab_investigation.md). CSV-only wide prior; SBI fits it against within-TLA CD8 targets. Used in tla_module."
     },
     {
       "name": "k_TLA_form",
@@ -4256,15 +4256,15 @@
     },
     {
       "name": "k_CD137_deact",
-      "value": 0.3,
+      "value": 0.05,
       "units": "1/day",
-      "description": "Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). With k_CD137_act sets the ~75% activated-fraction asymptote (Fig 5b Arm C). ESTIMATED. Used in tla_module."
+      "description": "Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). Durable CD137+ (slow reversion) so the within-TLA activated fraction stays high through d21; with k_CD137_act sets the activated-fraction asymptote (Heumann Arm C). ESTIMATED, free; wide prior. Used in tla_module."
     },
     {
       "name": "f_act_base",
-      "value": 0.03,
+      "value": 0.01,
       "units": "dimensionless",
-      "description": "Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (~8%, between Arm A ~10% and Arm B ~0%). ESTIMATED; pinned by Arm A/B targets. Used in tla_module."
+      "description": "Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (low, between Heumann Arm A ~1.5% and Arm B ~0.6%). Lowered under the new durable-CD137+ regime (slow k_CD137_deact) so the no-urelumab arms stay low. ESTIMATED, free; wide prior; pinned by Arm A/B targets. Used in tla_module."
     },
     {
       "name": "k_TLA_egress",

@@ -14,6 +14,24 @@ Scanned and skipped by:
 - `tests/scenarios/test_calibration_targets.py`
 - the submodel-posterior aggregator that produces `submodel_priors.yaml`
 
+Wrong-quantity source — niche threshold is phenomenological (moved 2026-06-15):
+- `CXCL13_50_TLA_PDAC_deriv001.yaml` — Cosgrove 2020 measures B-cell *chemotaxis*
+  dose-response (the CXCL13 concentration for half-maximal B-cell migration, ~0.1
+  nM on real CXCL13). The QSP `CXCL13_50_TLA` is a different quantity: the threshold
+  for tertiary-lymphoid-aggregate *niche formation* in `tla_module.m`
+  (`H_CXCL13 = CXCL13/(CXCL13 + CXCL13_50_TLA)` driving `d(TLA)/dt`). And it lives
+  on a different scale — the model's CXCL13 is an abstract organizer signal that
+  runs ~500× below real biochemical CXCL13, because the FDC-like / CXCL13⁺
+  fibroblast organizer cell that concentrates the chemokine isn't modeled. No
+  honest translation_sigma bridges 500× between a real-concentration chemotaxis
+  EC50 and a model-internal phenomenological threshold. After exclusion,
+  `CXCL13_50_TLA` falls back to a CSV-only prior recentered at the phenomenological
+  niche-formation value (~2e-4 nM, wide σ) so SBI fits it against the realized
+  within-TLA CD8 targets. Retained for provenance — if the organizer cell is added
+  to the model (so the model's CXCL13 carries real biochemical units), the Cosgrove
+  chemotaxis anchor can be re-introduced. See
+  `notes/model/tla_cxcl13_urelumab_investigation.md` §9.
+
 Removed param — CD137 mechanism refactored to TLA (moved 2026-06-15):
 - `cd137_division_dose_response_PDAC_deriv001.yaml` — `target_id:
   cd137_division_dose_response` (Leitner/Chacon reporter expansion dose-response).
