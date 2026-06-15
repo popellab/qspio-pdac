@@ -1,0 +1,303 @@
+target_id: k_CXCL13_sec
+inputs:
+- name: cxcl13_lps_il10_donors1_7_mean_ng_per_ml
+  value: 1.0571428571428572
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Perrier2004
+  source_location: Figure 5A, upper panel, donors 1-7, LPS+IL-10 condition
+  figure_excerpt:
+    figure_id: Figure 5A
+    value: ~1.06 ng/ml
+    description: Digitized mean bar height for CXCL13 production by monocyte-derived
+      DCs under LPS+IL-10 in the upper panel labeled Donors 1-7.
+    context: CXCL13 production by human monocyte-derived DC after 18 h; upper panel
+      shows donors in whom LPS alone did not induce CXCL13. Y-axis is CXCL13 production
+      in ng/ml.
+- name: cxcl13_lps_il10_donors1_7_mean_plus_se_ng_per_ml
+  value: 1.2904761904761906
+  units: nanogram / milliliter
+  input_type: direct_measurement
+  source_ref: Perrier2004
+  source_location: Figure 5A, upper panel, donors 1-7, LPS+IL-10 condition
+  figure_excerpt:
+    figure_id: Figure 5A
+    value: ~1.29 ng/ml
+    description: Digitized top of the positive error bar for CXCL13 production by
+      monocyte-derived DCs under LPS+IL-10 in the upper panel labeled Donors 1-7.
+    context: Perrier et al. state ELISA data are expressed as mean values +/- SE.
+      The digitized point is the mean_plus_error row from WebPlotDigitizer.
+- name: cxcl13_lps_il10_donors1_7_se_ng_per_ml
+  value: 0.2333333333333334
+  units: nanogram / milliliter
+  input_type: derived_arithmetic
+  rationale: The WebPlotDigitizer export gives the y-coordinate of the mean-plus-error-bar
+    tip. Perrier2004 reports ELISA data as mean +/- SE, so SE is tip minus mean.
+  source_ref: Perrier2004
+  source_location: Figure 5A, upper panel, donors 1-7, LPS+IL-10 condition
+  source_inputs:
+  - cxcl13_lps_il10_donors1_7_mean_plus_se_ng_per_ml
+  - cxcl13_lps_il10_donors1_7_mean_ng_per_ml
+  formula: cxcl13_lps_il10_donors1_7_mean_plus_se_ng_per_ml - cxcl13_lps_il10_donors1_7_mean_ng_per_ml
+- name: n_donors_donors1_7
+  value: 7.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Perrier2004
+  source_location: Figure 5 caption
+  value_snippet: Upper panel, Seven donors in whom CXCL13 was not induced by LPS alone;
+    Lower panel, Three donors who did respond to LPS alone.
+- name: dc_culture_density_cells_per_ml
+  value: 1000000.0
+  units: cell / milliliter
+  input_type: direct_measurement
+  source_ref: Perrier2004
+  source_location: Materials and Methods, Protein analysis
+  value_snippet: Supernatants of DC, resuspended at 1000000/ml in RPMI 1640 supplemented
+    with 10% FBS and exposed for 18 h to LPS with or without IL-10, were tested for
+    CXCL13 concentration
+- name: cxcl13_incubation_time_hours
+  value: 18.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: Perrier2004
+  source_location: Materials and Methods, Protein analysis
+  value_snippet: Supernatants of DC, resuspended at 1 x 10^6/ml in RPMI 1640 supplemented
+    with 10% FBS and exposed for 18 h to LPS with or without IL-10, were tested for
+    CXCL13 concentration
+- name: hours_per_day
+  value: 24.0
+  units: hour / day
+  input_type: unit_conversion
+  rationale: Standard conversion from hours to days for matching the QSP parameter
+    units of nmol/cell/day.
+  source_ref: Perrier2004
+  source_location: Unit conversion applied to Materials and Methods incubation time
+- name: cxcl13_incubation_time_days
+  value: 0.75
+  units: day
+  input_type: derived_arithmetic
+  rationale: Convert the reported 18 h secretion accumulation period into days because
+    k_CXCL13_sec is parameterized per day.
+  source_ref: Perrier2004
+  source_location: Materials and Methods, Protein analysis
+  source_inputs:
+  - cxcl13_incubation_time_hours
+  - hours_per_day
+  formula: cxcl13_incubation_time_hours / hours_per_day
+- name: cxcl13_molecular_weight_g_per_mol
+  value: 10400.0
+  units: gram / mole
+  input_type: reference_value
+  rationale: Approximate molecular weight of mature human CXCL13, used only for mass-to-moles
+    conversion. The value corresponds to approximately 10.4 kDa, as specified in the
+    extraction plan.
+  source_ref: UniProt_CXCL13
+  source_location: UniProtKB P55774, human CXCL13 sequence record
+- name: assay_volume_basis_ml
+  value: 1.0
+  units: milliliter
+  input_type: unit_conversion
+  rationale: Because the paper reports both the readout as ng/ml and the cell loading
+    as cells/ml, the conversion can be performed on a 1 ml culture basis; the actual
+    culture volume cancels.
+  source_ref: Perrier2004
+  source_location: Materials and Methods, Protein analysis
+  value_snippet: Supernatants of DC, resuspended at 1 x 10^6/ml in RPMI 1640 supplemented
+    with 10% FBS and exposed for 18 h to LPS with or without IL-10, were tested for
+    CXCL13 concentration
+- name: secretion_rate_from_fig5a_mean_nmol_per_cell_day
+  value: 1.3553113553113555e-10
+  units: nanomole / cell / day
+  input_type: derived_arithmetic
+  rationale: 'Sanity-check inversion of the batch accumulation model: k = concentration
+    * volume / (cell_count * time * molecular_weight), where concentration is ng/ml,
+    molecular weight is g/mol, and nmol*MW gives ng.'
+  source_ref: Perrier2004
+  source_location: Figure 5A plus Materials and Methods, Protein analysis
+  source_inputs:
+  - cxcl13_lps_il10_donors1_7_mean_ng_per_ml
+  - assay_volume_basis_ml
+  - dc_culture_density_cells_per_ml
+  - cxcl13_incubation_time_days
+  - cxcl13_molecular_weight_g_per_mol
+  formula: cxcl13_lps_il10_donors1_7_mean_ng_per_ml * assay_volume_basis_ml / (dc_culture_density_cells_per_ml
+    * cxcl13_incubation_time_days * cxcl13_molecular_weight_g_per_mol)
+calibration:
+  parameters:
+  - name: k_CXCL13_sec
+    units: nanomole / cell / day
+    nuisance: false
+  forward_model:
+    data_rationale: Perrier2004 measured accumulated CXCL13 concentration in culture
+      supernatant by ELISA after a fixed 18 h incubation of human monocyte-derived
+      DCs at a reported density of 1e6 cells/ml. This is exactly an in vitro batch
+      secretion assay, where concentration equals per-cell secretion rate times cell
+      number and time, converted from nmol to ng using CXCL13 molecular weight.
+    submodel_rationale: 'The QSP parameter k_CXCL13_sec is the per-cell CXCL13 secretion
+      rate for matured APC/DC at the GVAX depot. The submodel keeps the same mechanistic
+      parameterization as secretion from activated DCs: each activated DC contributes
+      linearly and independently to extracellular CXCL13 accumulation over the short
+      assay interval. No degradation or receptor consumption is included because the
+      experimental observable is an 18 h closed-culture supernatant accumulation measurement.'
+    type: batch_accumulation
+    secretion_rate: k_CXCL13_sec
+    cell_count:
+      input_ref: dc_culture_density_cells_per_ml
+    incubation_time:
+      input_ref: cxcl13_incubation_time_days
+    molecular_weight:
+      input_ref: cxcl13_molecular_weight_g_per_mol
+    medium_volume:
+      input_ref: assay_volume_basis_ml
+    unit_conversion_factor: '1.0'
+  error_model:
+  - name: fig5a_donors1_7_lps_il10_cxcl13_concentration
+    units: nanogram / milliliter
+    uses_inputs:
+    - cxcl13_lps_il10_donors1_7_mean_ng_per_ml
+    - cxcl13_lps_il10_donors1_7_se_ng_per_ml
+    - n_donors_donors1_7
+    sample_size_input: n_donors_donors1_7
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['cxcl13_lps_il10_donors1_7_mean_ng_per_ml']\n\
+      \    se = inputs['cxcl13_lps_il10_donors1_7_se_ng_per_ml']\n    sd = se * np.sqrt(sample_size)\n\
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln =\
+      \ np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln /\
+      \ np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: This target directly identifies k_CXCL13_sec through one
+    batch-accumulation endpoint because cell density, incubation duration, molecular
+    weight, and volume basis are fixed from the paper or unit conversion. The posterior
+    will primarily reflect donor-to-donor variability and translation uncertainty
+    from LPS+IL-10 human monocyte-derived DCs to GVAX-depot matured APC. The data
+    do not constrain CXCL13 degradation, receptor binding, or downstream tertiary
+    lymphoid aggregate response thresholds.
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: monocyte-derived dendritic cells
+    phenotype: human monocyte-derived DC differentiated with GM-CSF and IL-13, then
+      stimulated with LPS plus IL-10
+    isolation_method: CD14 MicroBeads purification of monocytes from healthy donor
+      buffy coats followed by 6 day culture
+    source: buffy coats of healthy donors
+  culture_conditions:
+    serum_concentration: 10.0
+    serum_concentration_units: percent FBS
+    oxygen_level: normoxic
+    culture_type: 2d_suspension
+    medium: RPMI 1640 supplemented with 10% FBS
+    supplements: Differentiation with GM-CSF 50 ng/ml and IL-13 10 ng/ml for 6 days;
+      secretion assay stimulated with LPS 10 ng/ml plus IL-10 50 ng/ml
+    duration: 18 h stimulation for CXCL13 ELISA after 6 day DC differentiation
+    notes: The digitized calibration measurement uses Figure 5A upper panel donors
+      1-7 under LPS plus IL-10.
+  indication: PDAC
+study_interpretation: Human DCs stimulated with a TLR4 ligand plus IL-10 secrete measurable
+  CXCL13 into culture supernatant. Combining the Figure 5A ELISA concentration with
+  the paper's reported DC density and incubation time gives a per-cell secretion-rate
+  estimate around 1.4e-10 nmol/cell/day, which is far below the current placeholder
+  prior median of 1e-6 nmol/cell/day and suggests the placeholder is likely high for
+  in vitro DC secretion unless the QSP model requires an effective amplified depot
+  source term.
+key_assumptions:
+- CXCL13 accumulation over 18 h is approximately linear in time and cell number.
+- Loss of CXCL13 by degradation, adsorption, or receptor-mediated uptake in the short
+  in vitro culture is negligible relative to secretion.
+- The 1e6 cells/ml density can be used on a 1 ml basis because the readout is ng/ml
+  and the cell loading is cells/ml.
+- The digitized Figure 5A error bar represents SE, consistent with the paper's statistical
+  analysis statement that ELISA data are mean +/- SE.
+- LPS plus IL-10 stimulation is an acceptable activated-DC proxy for GVAX-depot matured
+  APC secretion, although it is not a PDAC tumor or vaccine-depot experiment.
+key_study_limitations:
+- The monocyte-derived DCs came from healthy donor blood rather than PDAC patients
+  or GVAX injection-site tissue.
+- The stimulation condition uses exogenous LPS and IL-10, not GM-CSF-secreting GVAX
+  tumor-cell vaccine alone.
+- Only one endpoint is used, so secretion kinetics and potential saturation or degradation
+  cannot be resolved.
+- The most relevant monocyte-derived DC values were digitized from a bar chart rather
+  than reported numerically in the text.
+- The provided digitization for the lower Figure 5A donor group was inconsistent with
+  the visible figure, so this target uses the cleaner upper-panel donors 1-7 LPS+IL-10
+  measurement only.
+primary_data_source:
+  doi: 10.4049/jimmunol.172.11.7031
+  title: 'Distinct Transcriptional Programs Activated by Interleukin-10 with or without
+    Lipopolysaccharide in Dendritic Cells: Induction of the B Cell-Activating Chemokine,
+    CXC Chemokine Ligand 13'
+  authors:
+  - Perrier
+  - Martinez
+  - Locati
+  - Bianchi
+  - Nebuloni
+  - Vago
+  - Bazzoni
+  - Sozzani
+  - Allavena
+  - Mantovani
+  year: 2004
+  source_tag: Perrier2004
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The source uses healthy human blood-derived dendritic
+      cells rather than PDAC tissue or GVAX-depot APC. It is still a mechanistically
+      relevant proxy because the calibrated quantity is an intrinsic activated human
+      DC CXCL13 secretion rate measured directly by ELISA.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Exogenous LPS plus IL-10 is an experimental activation
+      and cytokine-conditioning stimulus. It is not a GVAX-specific stimulus, but
+      it represents an activated inflammatory/tolerogenic DC state capable of CXCL13
+      secretion and is therefore used as an in vitro proxy for matured APC secretion
+      at the vaccine depot.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The assay lacks PDAC desmoplastic stroma, tumor cells,
+      and vaccine-depot GM-CSF gradients. However, the modeled source is a matured
+      APC at an injection site rather than a tumor-resident stromal cell, so primary
+      human activated DC culture is a moderate compatibility source.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_primary
+secondary_data_sources:
+- url: https://www.uniprot.org/uniprotkb/P55774/entry
+  title: 'UniProtKB P55774: C-X-C motif chemokine 13, human'
+  authors:
+  - UniProt
+  year: 2026
+  source_tag: UniProt_CXCL13
+  contribution: Provided the approximate molecular weight basis for human CXCL13 mass-to-mole
+    conversion; the calibration uses 10.4 kDa as specified in the extraction plan.
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: The molecular-weight conversion is analyte-specific
+      rather than disease-specific; the human CXCL13 protein sequence is directly
+      applicable to the human PDAC QSP model.
+    species_source: human
+    species_target: human
+    source_quality: textbook
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Protein molecular weight is a fixed biochemical property,
+      independent of experimental perturbation.
+    tme_compatibility: high
+    tme_compatibility_notes: Molecular weight is independent of tumor microenvironment
+      context.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_primary
+tags:
+- PDAC
+- CXCL13
+- dendritic_cell
+- secretion_rate
+- batch_accumulation
+- human_in_vitro
+- GVAX_proxy
+extraction_model: gpt-5
+extraction_reasoning_effort: high

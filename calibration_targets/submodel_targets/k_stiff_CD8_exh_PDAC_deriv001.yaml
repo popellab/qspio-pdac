@@ -118,18 +118,10 @@ calibration:
     nuisance: false
   - name: E_50_Texh
     units: dimensionless
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: 1.3863
-      sigma: 0.7
+    nuisance: false
   - name: n_Texh
     units: dimensionless
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: 0.0
-      sigma: 0.7
+    nuisance: false
   forward_model:
     data_rationale: Zhang2024 chronically restimulated pre-activated murine CD8+ T
       cells on PDMS substrates of 3 stiffnesses (~5, ~40, ~200 kPa) for 48h and measured

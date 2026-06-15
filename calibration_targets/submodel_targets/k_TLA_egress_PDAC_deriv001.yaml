@@ -1,0 +1,521 @@
+target_id: k_TLA_egress
+inputs:
+- name: photoconversion_interval_h
+  value: 24.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Methods, Kaede-Tg photoconversion
+  value_snippet: Tumors and corresponding tumor-draining LNs were collected 24 h after
+    photoconversion.
+- name: photoconversion_interval_day
+  value: 1.0
+  units: day
+  input_type: derived_arithmetic
+  rationale: Convert the 24 h photoconversion-to-collection interval to days for the
+    QSP rate units.
+  source_ref: Steele2023
+  source_location: Methods, Kaede-Tg photoconversion
+  source_inputs:
+  - photoconversion_interval_h
+  formula: photoconversion_interval_h / 24
+- name: n_mca_ova_ratio_replicates
+  value: 5.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2c-d caption
+  value_snippet: d, Ratio of the number of egressed to intratumoral H-2Kb OVA257-264
+    CD44+CD8+ T cells in MCA.205WT (WT) or MCA.205OVA (OVA) tumors and their respective
+    dLNs; n = 5.
+- name: mca_ova_ratio_rep0
+  value: 0.6145454545454545
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  figure_excerpt:
+    figure_id: Figure 2d
+    value: '0.615'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      endogenous H-2Kb-OVA257-264-specific CD44+CD8+ T cells in the MCA.205OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: mca_ova_ratio_rep1
+  value: 0.2581818181818182
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  figure_excerpt:
+    figure_id: Figure 2d
+    value: '0.258'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      endogenous H-2Kb-OVA257-264-specific CD44+CD8+ T cells in the MCA.205OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: mca_ova_ratio_rep2
+  value: 0.3981818181818182
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  figure_excerpt:
+    figure_id: Figure 2d
+    value: '0.398'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      endogenous H-2Kb-OVA257-264-specific CD44+CD8+ T cells in the MCA.205OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: mca_ova_ratio_rep3
+  value: 0.31818181818181823
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  figure_excerpt:
+    figure_id: Figure 2d
+    value: '0.318'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      endogenous H-2Kb-OVA257-264-specific CD44+CD8+ T cells in the MCA.205OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: mca_ova_ratio_rep4
+  value: 0.3363636363636364
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  figure_excerpt:
+    figure_id: Figure 2d
+    value: '0.336'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      endogenous H-2Kb-OVA257-264-specific CD44+CD8+ T cells in the MCA.205OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: mca_ova_ratio_mean
+  value: 0.3850909090909091
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Mean digitized 24 h egressed:TIL ratio across the five MCA.205OVA biological
+    replicates.
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  source_inputs:
+  - mca_ova_ratio_rep0
+  - mca_ova_ratio_rep1
+  - mca_ova_ratio_rep2
+  - mca_ova_ratio_rep3
+  - mca_ova_ratio_rep4
+  formula: (mca_ova_ratio_rep0 + mca_ova_ratio_rep1 + mca_ova_ratio_rep2 + mca_ova_ratio_rep3
+    + mca_ova_ratio_rep4) / 5
+- name: mca_ova_k_proxy_per_day
+  value: 0.325765
+  units: 1 / day
+  input_type: derived_arithmetic
+  rationale: First-order efflux proxy from the mean 24 h ratio using k = log(1 + R)
+    / t, included as a transparent sanity-check conversion. The calibration likelihood
+    uses the underlying ratio data.
+  source_ref: Steele2023
+  source_location: Figure 2d, MCA.205OVA condition
+  source_inputs:
+  - mca_ova_ratio_mean
+  - photoconversion_interval_day
+  formula: log(1 + mca_ova_ratio_mean) / photoconversion_interval_day
+- name: n_b16_ova_ratio_replicates
+  value: 9.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2f-g caption
+  value_snippet: g, Ratio of the number of egressed to intratumoral Thy1.1/1.1CD44+
+    OT-1 T cells in B16.F10WT or B16.F10OVA tumors and their respective dLNs; n =
+    9 across two independent experiments.
+- name: b16_ova_ratio_rep0
+  value: 0.031318681318681374
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.0313'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep1
+  value: 0.04890109890109892
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.0489'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep2
+  value: 0.07527472527472528
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.0753'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep3
+  value: 0.05934065934065934
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.0593'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep4
+  value: 0.01593406593406598
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.0159'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep5
+  value: 0.16538461538461535
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.165'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep6
+  value: 0.14725274725274723
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.147'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep7
+  value: 0.1791208791208791
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.179'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_rep8
+  value: 0.20549450549450543
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  figure_excerpt:
+    figure_id: Figure 2g
+    value: '0.205'
+    description: Digitized individual point for ratio of egressed to intratumoral
+      Kaede-expressing OT-1 TCR-transgenic CD44+ CD8+ T cells in the B16.F10OVA cognate-antigen
+      tumor condition.
+    context: Kaede photoconversion; tumor and draining lymph node collected 24 h later;
+      y-axis is ratio egressed:TIL.
+- name: b16_ova_ratio_mean
+  value: 0.10311355311355311
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Mean digitized 24 h egressed:TIL ratio across the nine B16.F10OVA biological
+    replicates.
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  source_inputs:
+  - b16_ova_ratio_rep0
+  - b16_ova_ratio_rep1
+  - b16_ova_ratio_rep2
+  - b16_ova_ratio_rep3
+  - b16_ova_ratio_rep4
+  - b16_ova_ratio_rep5
+  - b16_ova_ratio_rep6
+  - b16_ova_ratio_rep7
+  - b16_ova_ratio_rep8
+  formula: (b16_ova_ratio_rep0 + b16_ova_ratio_rep1 + b16_ova_ratio_rep2 + b16_ova_ratio_rep3
+    + b16_ova_ratio_rep4 + b16_ova_ratio_rep5 + b16_ova_ratio_rep6 + b16_ova_ratio_rep7
+    + b16_ova_ratio_rep8) / 9
+- name: b16_ova_k_proxy_per_day
+  value: 0.098137
+  units: 1 / day
+  input_type: derived_arithmetic
+  rationale: First-order efflux proxy from the mean 24 h ratio using k = log(1 + R)
+    / t, included as a transparent sanity-check conversion. The calibration likelihood
+    uses the underlying ratio data.
+  source_ref: Steele2023
+  source_location: Figure 2g, B16.F10OVA condition
+  source_inputs:
+  - b16_ova_ratio_mean
+  - photoconversion_interval_day
+  formula: log(1 + b16_ova_ratio_mean) / photoconversion_interval_day
+- name: combined_cognate_k_proxy_per_day
+  value: 0.211951
+  units: 1 / day
+  input_type: derived_arithmetic
+  rationale: Arithmetic mean of the two cognate-antigen first-order proxy estimates;
+    this is only a reported summary, while Bayesian calibration uses the two ratio
+    measurements separately.
+  source_ref: Steele2023
+  source_location: Figure 2d and Figure 2g cognate-antigen conditions
+  source_inputs:
+  - mca_ova_k_proxy_per_day
+  - b16_ova_k_proxy_per_day
+  formula: (mca_ova_k_proxy_per_day + b16_ova_k_proxy_per_day) / 2
+calibration:
+  parameters:
+  - name: k_TLA_egress
+    units: 1 / day
+    nuisance: false
+  - name: k_CD8_death
+    units: 1 / day
+    nuisance: false
+  forward_model:
+    data_rationale: Kaede photoconversion labels CD8 T cells within tumors, and the
+      ratio of photoconverted egressed cells in the draining lymph node to photoconverted
+      intratumoral cells 24 h later is a direct endpoint readout of cumulative efflux
+      divided by the remaining tumor pool. The OVA-expressing tumor conditions were
+      selected because they measure cognate-antigen CD8 populations, avoiding noncognate
+      bystander trafficking.
+    submodel_rationale: The QSP TLA module represents activated CD8 within a TLA leaving
+      that niche with the first-order reaction V_T.CD8_TLA_act -> V_T.CD8 at rate
+      k_TLA_egress * V_T.CD8_TLA_act, with a parallel CD8_TLA_act death reaction at
+      k_CD8_death. The algebraic expression is the analytical solution for this first-order
+      branch process observed as egressed:remaining ratio over the 24 h labeling interval.
+    type: algebraic
+    formula: For CD8_TLA_act -> CD8 at rate k_TLA_egress and CD8_TLA_act death at
+      rate k_CD8_death, the endpoint egressed:remaining ratio after time t is R =
+      k_TLA_egress / (k_TLA_egress + k_CD8_death) * (exp((k_TLA_egress + k_CD8_death)
+      * t) - 1).
+    code: "def compute(params, inputs):\n    import numpy as np\n    k_egress = params['k_TLA_egress']\n\
+      \    k_death = params['k_CD8_death']\n    t = inputs['photoconversion_interval_day']\n\
+      \    total_loss = k_egress + k_death\n    ratio = k_egress / total_loss * (np.exp(total_loss\
+      \ * t) - 1)\n    return {\n        'mca_ova_ratio': ratio,\n        'b16_ova_ratio':\
+      \ ratio,\n    }\n"
+  error_model:
+  - name: mca205_ova_endogenous_cognate_ratio_24h
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['mca_ova_ratio']\n"
+    units: dimensionless
+    uses_inputs:
+    - photoconversion_interval_day
+    - n_mca_ova_ratio_replicates
+    - mca_ova_ratio_rep0
+    - mca_ova_ratio_rep1
+    - mca_ova_ratio_rep2
+    - mca_ova_ratio_rep3
+    - mca_ova_ratio_rep4
+    sample_size_input: n_mca_ova_ratio_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    vals = np.array([\n        inputs['mca_ova_ratio_rep0'],\n\
+      \        inputs['mca_ova_ratio_rep1'],\n        inputs['mca_ova_ratio_rep2'],\n\
+      \        inputs['mca_ova_ratio_rep3'],\n        inputs['mca_ova_ratio_rep4'],\n\
+      \    ])\n    mean = np.mean(vals)\n    sd = np.std(vals, ddof=1)\n    cv = sd\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: b16f10_ova_ot1_cognate_ratio_24h
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['b16_ova_ratio']\n"
+    units: dimensionless
+    uses_inputs:
+    - photoconversion_interval_day
+    - n_b16_ova_ratio_replicates
+    - b16_ova_ratio_rep0
+    - b16_ova_ratio_rep1
+    - b16_ova_ratio_rep2
+    - b16_ova_ratio_rep3
+    - b16_ova_ratio_rep4
+    - b16_ova_ratio_rep5
+    - b16_ova_ratio_rep6
+    - b16_ova_ratio_rep7
+    - b16_ova_ratio_rep8
+    sample_size_input: n_b16_ova_ratio_replicates
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    vals = np.array([\n        inputs['b16_ova_ratio_rep0'],\n\
+      \        inputs['b16_ova_ratio_rep1'],\n        inputs['b16_ova_ratio_rep2'],\n\
+      \        inputs['b16_ova_ratio_rep3'],\n        inputs['b16_ova_ratio_rep4'],\n\
+      \        inputs['b16_ova_ratio_rep5'],\n        inputs['b16_ova_ratio_rep6'],\n\
+      \        inputs['b16_ova_ratio_rep7'],\n        inputs['b16_ova_ratio_rep8'],\n\
+      \    ])\n    mean = np.mean(vals)\n    sd = np.std(vals, ddof=1)\n    cv = sd\
+      \ / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean)\
+      \ - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: 'The two 24 h cognate-antigen ratios primarily constrain
+    the effective first-order efflux from an antigen-engaged intratumoral CD8 pool.
+    Including k_CD8_death reproduces the QSP branch structure but creates a weak positive
+    correlation between k_TLA_egress and k_CD8_death; for short intervals and modest
+    death rates the ratio is most sensitive to k_TLA_egress. The two source systems
+    disagree in scale: the endogenous MCA.205OVA estimate is higher than the OT-1
+    B16.F10OVA estimate, so posterior tightening should be limited by source relevance
+    and translation uncertainty. The source measures whole-tumor lymphatic egress
+    to draining lymph node rather than local TLA-to-bulk PDAC transit; this target
+    should be interpreted as a broad proxy, not a precise TLA-specific rate measurement.'
+experimental_context:
+  species: mouse
+  system: animal_in_vivo_tumor_photoconversion
+  cell_lines:
+  - name: MCA.205OVA
+    species: mouse
+    tissue_origin: fibrosarcoma
+    cell_type: tumor cell line expressing OVA
+    source: MCA205OVA cells provided by A. E. Moran, originally from S. Shu
+  - name: B16.F10OVA
+    species: mouse
+    tissue_origin: melanoma
+    cell_type: tumor cell line expressing OVA
+    source: provided by M. A. Swartz
+  cell_types:
+  - name: endogenous H-2Kb-OVA257-264-specific CD44+CD8+ T cells
+    phenotype: tumor-specific activated or antigen-experienced CD8 T cells
+    isolation_method: Kaede photoconversion followed by flow cytometry of tumor and
+      draining lymph node
+    source: MCA.205OVA-bearing Kaede-Tg mice
+  - name: OT-1 TCR-transgenic CD44+CD8+ T cells
+    phenotype: OVA-specific CD8 T cells with fixed high-affinity TCR
+    isolation_method: adoptive transfer into B16.F10OVA-bearing mice followed by Kaede
+      photoconversion and flow cytometry
+    source: OT-1 TCR-Tg donor mice transferred into tumor-bearing recipients
+  indication: melanoma and fibrosarcoma mouse tumor models used as a trafficking proxy
+    for PDAC
+study_interpretation: Steele2023 provides a direct 24 h in vivo measurement of cognate-antigen
+  CD8 T cell exit from tumors, reported as egressed:TIL ratios after Kaede photoconversion.
+  Mapping the endpoint ratio to a first-order branch process gives a proxy for the
+  QSP k_TLA_egress parameter governing activated CD8 movement from a TLA niche into
+  the bulk tumor. The OT-1 B16.F10OVA condition gives a low-to-moderate rate proxy,
+  whereas the endogenous MCA.205OVA condition gives a higher proxy; both are retained
+  to reflect biological and model-system uncertainty.
+key_assumptions:
+- The digitized OVA tumor conditions represent cognate-antigen CD8 behavior and are
+  more relevant to activated TLA CD8 than WT noncognate or bystander egress conditions.
+- The 24 h egressed:TIL ratio can be modeled as cumulative efflux divided by remaining
+  source cells for a first-order branch process.
+- Draining lymph node accumulation over 24 h is treated as effectively irreversible
+  for the purpose of estimating the short-term efflux ratio.
+- The QSP parallel death reaction for CD8_TLA_act is represented by k_CD8_death, while
+  other bulk tumor recruitment, proliferation, and exhaustion processes are ignored
+  over the short 24 h window.
+- Whole-tumor lymphatic egress to draining lymph node is a proxy for TLA-to-bulk intratumoral
+  egress; broad translation uncertainty is needed in joint inference.
+key_study_limitations:
+- The source tumor models are mouse melanoma and fibrosarcoma, not human PDAC.
+- The measured route is tumor-to-draining-lymph-node lymphatic egress, whereas k_TLA_egress
+  represents local movement from an intratumoral lymphoid aggregate to bulk tumor.
+- OVA and OT-1 systems use model antigens and engineered or transgenic specificity,
+  which may not match the heterogeneous neoantigen affinities in PDAC.
+- The MCA.205OVA and B16.F10OVA cognate estimates differ substantially, indicating
+  strong context dependence.
+- Figure digitization introduces manual readout uncertainty; figure-derived inputs
+  should be manually reviewed.
+primary_data_source:
+  doi: 10.1038/s41590-023-01443-y
+  title: T cell egress via lymphatic vessels is tuned by antigen encounter and limits
+    tumor control
+  authors:
+  - Steele
+  - Jaiswal
+  - Delclaux
+  - Dryg
+  - Murugan
+  - Femel
+  - Son
+  - du Bois
+  - Hill
+  - Leachman
+  - Chang
+  - Coussens
+  - Anandasabapathy
+  - Lund
+  year: 2023
+  source_tag: Steele2023
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The study uses mouse melanoma and fibrosarcoma
+      models rather than PDAC. It is acceptable as a mechanistic proxy because it
+      directly measures antigen-specific CD8 tumor egress in vivo, but translation
+      to desmoplastic human PDAC TLA-to-bulk trafficking is highly uncertain.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: genetic_perturbation
+    perturbation_relevance: The calibrating conditions rely on OVA-expressing tumors
+      and, for B16.F10OVA, adoptively transferred OT-1 TCR-transgenic CD8 T cells.
+      These perturbations create a controlled cognate-antigen system to isolate tumor-specific
+      CD8 egress; the values should be interpreted as model-antigen proxies and may
+      underestimate or overestimate endogenous PDAC TLA efflux depending on antigen
+      access and affinity.
+    tme_compatibility: low
+    tme_compatibility_notes: Melanoma and fibrosarcoma mouse TMEs are much less desmoplastic
+      than human PDAC and the measured process is lymphatic egress to draining lymph
+      node, not TLA-to-bulk intratumoral movement. PDAC stromal barriers and CAF-derived
+      CXCL12 may change both the magnitude and directionality of CD8 movement, so
+      order-of-magnitude translation uncertainty is appropriate.
+    measurement_directness: single_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: animal_in_vivo
+    validation_warnings:
+    - Proxy indication and cross-species use require broad translation uncertainty.
+    - The MCA.205OVA digitized ratio produces a k proxy above the current 0.03 per
+      day placeholder; retain both cognate datasets but review context dependence.
+tags:
+- PDAC
+- TLA
+- CD8
+- egress
+- Kaede
+- CXCR4
+- lymphatic
+- proxy_mouse_in_vivo
+extraction_model: gpt-5
+extraction_reasoning_effort: high

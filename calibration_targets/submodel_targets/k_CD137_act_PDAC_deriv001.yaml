@@ -1,0 +1,485 @@
+target_id: k_CD137_act
+inputs:
+- name: hours_per_day
+  value: 24.0
+  units: hour/day
+  input_type: unit_conversion
+  rationale: Converts the Figure 1G time axis from hours to days so that k_CD137_act
+    is inferred in 1/day.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G time axis
+  value_snippet: 24 h, 48 h and 72 h
+- name: time_24h
+  value: 24.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G, surface CD137 MFI time course
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: 24 h
+    description: First digitized time point for surface CD137 MFI under anti-CD3 plus
+      anti-CD137 microbead stimulation.
+    context: Human CD8 T cells stimulated with anti-CD3 plus anti-CD137 microbeads
+      at the highest anti-CD137 bead-coating condition; x-axis in hours.
+- name: time_48h
+  value: 48.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G, surface CD137 MFI time course
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: 48 h
+    description: Second digitized time point for surface CD137 MFI under anti-CD3
+      plus anti-CD137 microbead stimulation.
+    context: Human CD8 T cells stimulated with anti-CD3 plus anti-CD137 microbeads
+      at the highest anti-CD137 bead-coating condition; x-axis in hours.
+- name: time_72h
+  value: 72.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G, surface CD137 MFI time course
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: 72 h
+    description: Third digitized time point for surface CD137 MFI under anti-CD3 plus
+      anti-CD137 microbead stimulation.
+    context: Human CD8 T cells stimulated with anti-CD3 plus anti-CD137 microbeads
+      at the highest anti-CD137 bead-coating condition; x-axis in hours.
+- name: n_donors
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G legend and digitized donor traces
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: 4 donors
+    description: Digitized data contain one surface CD137 MFI value per time point
+      for each of four independent donors.
+    context: Figure 1G time course is reported for human CD8 T cells; digitized donor-level
+      points are available at 24, 48, and 72 h.
+- name: mfi_24h_donor1
+  value: 218.05555555555566
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '218.06'
+    description: Digitized surface CD137 MFI for donor 1 at 24 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_24h_donor2
+  value: 495.8333333333334
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '495.83'
+    description: Digitized surface CD137 MFI for donor 2 at 24 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_24h_donor3
+  value: 540.2777777777779
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '540.28'
+    description: Digitized surface CD137 MFI for donor 3 at 24 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_24h_donor4
+  value: 161.11111111111111
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '161.11'
+    description: Digitized surface CD137 MFI for donor 4 at 24 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_48h_donor1
+  value: 359.72222222222234
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '359.72'
+    description: Digitized surface CD137 MFI for donor 1 at 48 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_48h_donor2
+  value: 583.3333333333335
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '583.33'
+    description: Digitized surface CD137 MFI for donor 2 at 48 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_48h_donor3
+  value: 222.22222222222223
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '222.22'
+    description: Digitized surface CD137 MFI for donor 3 at 48 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_48h_donor4
+  value: 611.1111111111113
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '611.11'
+    description: Digitized surface CD137 MFI for donor 4 at 48 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_72h_donor1
+  value: 788.8888888888891
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '788.89'
+    description: Digitized surface CD137 MFI for donor 1 at 72 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_72h_donor2
+  value: 141.66666666666674
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '141.67'
+    description: Digitized surface CD137 MFI for donor 2 at 72 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_72h_donor3
+  value: 483.3333333333335
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '483.33'
+    description: Digitized surface CD137 MFI for donor 3 at 72 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_72h_donor4
+  value: 538.888888888889
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitization, 1g_cd137mfi.csv
+  figure_excerpt:
+    figure_id: Figure 1G
+    value: '538.89'
+    description: Digitized surface CD137 MFI for donor 4 at 72 h.
+    context: Surface CD137 MFI panel, anti-CD3 plus anti-CD137 microbeads, highest
+      anti-CD137 content.
+- name: mfi_24h_mean
+  value: 353.8194444444445
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Mean surface CD137 MFI across the four digitized donor values at 24 h.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitized donor values
+  source_inputs:
+  - mfi_24h_donor1
+  - mfi_24h_donor2
+  - mfi_24h_donor3
+  - mfi_24h_donor4
+  - n_donors
+  formula: (mfi_24h_donor1 + mfi_24h_donor2 + mfi_24h_donor3 + mfi_24h_donor4) / n_donors
+- name: mfi_48h_mean
+  value: 444.09722222222234
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Mean surface CD137 MFI across the four digitized donor values at 48 h.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitized donor values
+  source_inputs:
+  - mfi_48h_donor1
+  - mfi_48h_donor2
+  - mfi_48h_donor3
+  - mfi_48h_donor4
+  - n_donors
+  formula: (mfi_48h_donor1 + mfi_48h_donor2 + mfi_48h_donor3 + mfi_48h_donor4) / n_donors
+- name: mfi_72h_mean
+  value: 488.19444444444457
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Mean surface CD137 MFI across the four digitized donor values at 72 h.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitized donor values
+  source_inputs:
+  - mfi_72h_donor1
+  - mfi_72h_donor2
+  - mfi_72h_donor3
+  - mfi_72h_donor4
+  - n_donors
+  formula: (mfi_72h_donor1 + mfi_72h_donor2 + mfi_72h_donor3 + mfi_72h_donor4) / n_donors
+- name: mfi_24h_sd
+  value: 191.92276818679852
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Sample standard deviation across four donor-level surface CD137 MFI values
+    at 24 h; used as biological donor variability for bootstrap.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitized donor values
+  source_inputs:
+  - mfi_24h_donor1
+  - mfi_24h_donor2
+  - mfi_24h_donor3
+  - mfi_24h_donor4
+  - mfi_24h_mean
+  - n_donors
+  formula: sqrt(((mfi_24h_donor1 - mfi_24h_mean)**2 + (mfi_24h_donor2 - mfi_24h_mean)**2
+    + (mfi_24h_donor3 - mfi_24h_mean)**2 + (mfi_24h_donor4 - mfi_24h_mean)**2) / (n_donors
+    - 1))
+- name: mfi_48h_sd
+  value: 185.85655868224563
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Sample standard deviation across four donor-level surface CD137 MFI values
+    at 48 h; used as biological donor variability for bootstrap.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitized donor values
+  source_inputs:
+  - mfi_48h_donor1
+  - mfi_48h_donor2
+  - mfi_48h_donor3
+  - mfi_48h_donor4
+  - mfi_48h_mean
+  - n_donors
+  formula: sqrt(((mfi_48h_donor1 - mfi_48h_mean)**2 + (mfi_48h_donor2 - mfi_48h_mean)**2
+    + (mfi_48h_donor3 - mfi_48h_mean)**2 + (mfi_48h_donor4 - mfi_48h_mean)**2) / (n_donors
+    - 1))
+- name: mfi_72h_sd
+  value: 266.51545596537005
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Sample standard deviation across four donor-level surface CD137 MFI values
+    at 72 h; used as biological donor variability for bootstrap.
+  source_ref: GlezVaz2022
+  source_location: Figure 1G digitized donor values
+  source_inputs:
+  - mfi_72h_donor1
+  - mfi_72h_donor2
+  - mfi_72h_donor3
+  - mfi_72h_donor4
+  - mfi_72h_mean
+  - n_donors
+  formula: sqrt(((mfi_72h_donor1 - mfi_72h_mean)**2 + (mfi_72h_donor2 - mfi_72h_mean)**2
+    + (mfi_72h_donor3 - mfi_72h_mean)**2 + (mfi_72h_donor4 - mfi_72h_mean)**2) / (n_donors
+    - 1))
+calibration:
+  parameters:
+  - name: k_CD137_act
+    units: 1/day
+    nuisance: false
+  - name: CD137_MFI_plateau
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 6.6846
+      sigma: 1.0
+  forward_model:
+    data_rationale: Figure 1G provides a donor-level time course of surface CD137
+      MFI in isolated human CD8 T cells stimulated with anti-CD3 plus the highest
+      anti-CD137 bead-coating condition. This is a strong-agonist induction experiment,
+      so an exponential approach to a marker plateau captures the observed gradual
+      induction of the CD137-positive activation state over 24 to 72 h.
+    submodel_rationale: In the QSP model, the relevant reaction is V_T.CD8_TLA ->
+      V_T.CD8_TLA_act with rate k_CD137_act * (f_act_base + (1 - f_act_base) * H_CD137_T)
+      * V_T.CD8_TLA. Under saturating anti-CD137 bead stimulation, H_CD137_T is approximated
+      as 1, so the multiplicative gate becomes 1 and the conversion rate equals k_CD137_act.
+      The MFI readout is represented as a monotone observation of the activated CD137-positive
+      state with a nuisance plateau, while the inferred timescale is the QSP activation-rate
+      parameter.
+    type: algebraic
+    formula: surface_CD137_MFI(t) = CD137_MFI_plateau * (1 - exp(-k_CD137_act * t_day))
+      at saturating anti-CD137 agonist
+    code: "def compute(params, inputs):\n    import numpy as np\n    k = params['k_CD137_act']\n\
+      \    ymax = params['CD137_MFI_plateau']\n    hpd = inputs['hours_per_day']\n\
+      \    t24 = inputs['time_24h'] / hpd\n    t48 = inputs['time_48h'] / hpd\n  \
+      \  t72 = inputs['time_72h'] / hpd\n    return {\n        'cd137_mfi_24h': ymax\
+      \ * (1 - np.exp(-k * t24)),\n        'cd137_mfi_48h': ymax * (1 - np.exp(-k\
+      \ * t48)),\n        'cd137_mfi_72h': ymax * (1 - np.exp(-k * t72)),\n    }\n"
+  error_model:
+  - name: surface_cd137_mfi_24h
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd137_mfi_24h']\n"
+    units: dimensionless
+    uses_inputs:
+    - mfi_24h_mean
+    - mfi_24h_sd
+    - n_donors
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['mfi_24h_mean']\n    sd = inputs['mfi_24h_sd']\n\
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln =\
+      \ np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln /\
+      \ np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: surface_cd137_mfi_48h
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd137_mfi_48h']\n"
+    units: dimensionless
+    uses_inputs:
+    - mfi_48h_mean
+    - mfi_48h_sd
+    - n_donors
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['mfi_48h_mean']\n    sd = inputs['mfi_48h_sd']\n\
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln =\
+      \ np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln /\
+      \ np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  - name: surface_cd137_mfi_72h
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['cd137_mfi_72h']\n"
+    units: dimensionless
+    uses_inputs:
+    - mfi_72h_mean
+    - mfi_72h_sd
+    - n_donors
+    sample_size_input: n_donors
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['mfi_72h_mean']\n    sd = inputs['mfi_72h_sd']\n\
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln =\
+      \ np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln /\
+      \ np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+  identifiability_notes: 'The three time points constrain the product of the CD137
+    induction rate and the nuisance MFI plateau. Because no prestimulation MFI point
+    was digitized, the baseline is anchored to zero as specified in the extraction
+    plan, making k_CD137_act identifiable from the curvature of the 24 to 72 h rise.
+    The plateau and k_CD137_act remain negatively correlated: a higher plateau can
+    fit the 24 h point with a slower rate, while a lower plateau implies faster approach.
+    Donor-to-donor variation is large and the mean trajectory is still rising at 72
+    h, so this target should be interpreted as a broad human in vitro saturating-agonist
+    anchor, not a precise PDAC TLA-resident activation rate. Additional early time
+    points, an explicit baseline MFI, or a measured plateau beyond 72 h would improve
+    identifiability.'
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: CD8 T cell
+    phenotype: primary human peripheral CD8 T cells stimulated in vitro
+    isolation_method: CD8 T cells isolated from healthy donor blood
+    source: healthy human donors
+  culture_conditions:
+    substrate: anti-CD3 plus anti-CD137 antibody-coated microbeads
+    oxygen_level: normoxic
+    culture_type: 2d_suspension
+    supplements: anti-CD3 plus anti-CD137 microbead stimulation; highest anti-CD137
+      bead-coating condition used for the time course
+    duration: 24 to 72 h
+    notes: The bead-coating axis is used only to identify a strong or saturating anti-CD137
+      stimulation condition; it is not used to infer an EC50.
+  indication: PDAC
+study_interpretation: GlezVaz2022 Figure 1G provides a direct human CD8 T cell time
+  course for surface CD137 induction under strong anti-CD137 agonist costimulation.
+  Treating the highest anti-CD137 bead condition as saturating maps the exponential
+  induction timescale to the maximal QSP conversion rate k_CD137_act. The absolute
+  MFI scale is assay-specific, so it is handled with a nuisance plateau, while the
+  temporal approach to plateau anchors the activation rate.
+key_assumptions:
+- The highest anti-CD137 bead-coating condition in Figure 1G is a saturating or near-saturating
+  agonist condition, so H_CD137_T is approximated as 1.
+- At saturating agonist, the QSP gate f_act_base + (1 - f_act_base) * H_CD137_T equals
+  1, making the observed induction rate an anchor for k_CD137_act rather than an effective
+  gated rate.
+- Surface CD137 MFI is a monotone proxy for the fraction of CD8 cells in the CD137-positive
+  activated state.
+- Prestimulation surface CD137 MFI is sufficiently close to the figure-axis baseline
+  to anchor the observation baseline at zero.
+- Donor-level variability in the digitized points is representative of biological
+  uncertainty in the in vitro activation time course.
+key_study_limitations:
+- The source cells are peripheral CD8 T cells from healthy human donors, not PDAC
+  tumor-infiltrating or TLA-resident CD8 cells.
+- Stimulation is delivered by antibody-coated microbeads with anti-CD3 plus anti-CD137,
+  not soluble urelumab in a tumor compartment.
+- Only 24, 48, and 72 h points were digitized for surface CD137 MFI; no explicit t
+  = 0 baseline or late plateau measurement was available.
+- Surface CD137 MFI may reflect receptor expression, agonist binding, receptor masking,
+  internalization, and TCR-driven activation in addition to the model's binary CD137-positive
+  state conversion.
+- The measured trajectory is still rising at 72 h, so the activation rate and MFI
+  plateau are correlated and the rate is a broad timescale anchor.
+primary_data_source:
+  doi: 10.1136/jitc-2021-003532
+  year: 2022
+  source_tag: GlezVaz2022
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The data are from healthy-donor human CD8 T cells
+      rather than PDAC, but the parameter being calibrated is a T cell-intrinsic CD137
+      agonist activation timescale. This makes the experiment a mechanistic human
+      proxy for maximal agonist-driven CD137 activation in PDAC TLA-resident CD8 cells,
+      with substantial translation uncertainty from the lack of tumor microenvironment
+      context.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: Anti-CD137 antibody-coated beads are a pharmacological
+      agonist stimulation system. The highest bead-coating condition is interpreted
+      as a saturating agonist condition, so the fitted rate is used as a maximal activation-rate
+      anchor rather than a physiological baseline or an EC50.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The experiment lacks PDAC stroma, tumor antigen presentation,
+      suppressive cytokines, and TLA architecture. However, it targets the cell-intrinsic
+      maximal CD137 agonist induction timescale, which is expected to translate better
+      than absolute in vivo activation fractions.
+    measurement_directness: single_inversion
+    temporal_resolution: timecourse
+    experimental_system: in_vitro_primary
+    validation_warnings:
+    - Figure-derived values require manual review of WebPlotDigitizer extraction.
+    - Healthy-donor in vitro CD8 T cells are a proxy for PDAC TLA-resident CD8 cells.
+    - MFI is an assay-specific proxy for activated-state fraction.
+tags:
+- PDAC
+- CD137
+- 4-1BB
+- CD8 T cell activation
+- in vitro primary human cells
+- timecourse
+- figure_digitization
