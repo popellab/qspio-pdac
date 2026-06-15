@@ -1213,11 +1213,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_ee71585ac6d55034:
-      content_hash: a55910a44092fc3b8606b9ceed03234ab1c50b22dbff408f4f922914b9721357
+      content_hash: 6aed2963e91fb17c7b639f9a73a197dcec4968436fa40a558d72b4b0e747454b
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          CXCL13_50_TLA_PDAC_deriv001.yaml: a1001f6c7ed0aeb4650cd252a83f11e7f6ee4b9131d9584e3d83e0ccab08f906
+          CXCL13_50_TLA_PDAC_deriv001.yaml: 27ff1ec960c99fd9af4b1a3fae9e36a07daf5a1d3ba4cd0a0bcbbfed1e9b29b2
         prior_rows:
           CXCL13_50_TLA: 9bc9b4c3729f6319f6cc9d6cbe405a4bd930b7116e0cd07daa6cdbcd6df87680
         submodel_config_slice: empty
@@ -1372,10 +1372,10 @@ parameters:
 - name: CXCL13_50_TLA
   marginal:
     distribution: lognormal
-    mu: -2.286278
-    sigma: 1.030583
-    median: 0.101644
-    cv: 1.375661
+    mu: -2.282443
+    sigma: 1.023911
+    median: 0.102035
+    cv: 1.361272
   source_targets:
   - CXCL13_50_TLA
 - name: CXCL9_50_Trec

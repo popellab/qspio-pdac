@@ -273,7 +273,7 @@ calibration:
     prior:
       distribution: lognormal
       mu: 0.0
-      sigma: 0.8
+      sigma: 0.25
   forward_model:
     data_rationale: Cosgrove et al. Fig. 5g is a primary human B-cell transwell chemotaxis
       dose-response to intact full-length CXCL13. TLA niche formation in the QSP model
