@@ -20,14 +20,16 @@ from qsp_inference.inference import train_restriction_classifier
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
-# 2026-06-06: baseline-only retrain for the NK-pin cycle (nk_fraction_baseline
-# target added + TGFb_EC50_immune submodel group freshened). The restriction
-# classifier gates evolve-to-diagnosis success — the baseline gate shared by all
-# scenarios — so a 10k baseline unfiltered pool (config hash c7e3898c, the fresh
-# priors + new observable set) captures the current boundary. Earlier hashes
-# (6de5d0bf C_cap0 cycle, v6_cy_durable) are stale w.r.t. the refreshed priors.
+# 2026-06-15: baseline retrain for the TLA/CD137 (urelumab) cycle — 11 new TLA
+# neogenesis + CXCL13 + CD137 params added to the prior, expanding theta 235->250
+# and shifting the evolve-to-diagnosis validity boundary (5k unrestricted baseline
+# run: 2811/5000 = 56% all-obs-finite). The classifier gates evolve-to-diagnosis
+# success — the baseline gate shared by all scenarios — so this fresh 5k baseline
+# pool (config hash 3f2525a0, new priors + 12 TLA/CXCL13/CD137 features) captures
+# the current boundary. Earlier hash c7e3898c (NK-pin cycle, 235 params) is stale
+# w.r.t. the TLA prior.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_c7e3898c_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_3f2525a0_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 

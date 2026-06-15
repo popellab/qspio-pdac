@@ -137,7 +137,7 @@ def main() -> int:
             theta_matrix=theta_full,
             param_names=full_names,
             t_end_days=1.0,
-            dt_days=1.0,
+            min_cadence_hours=24.0,
             output_path=out_path,
             scenario=SCENARIO,
             seed=0,
