@@ -14,6 +14,21 @@ Scanned and skipped by:
 - `tests/scenarios/test_calibration_targets.py`
 - the submodel-posterior aggregator that produces `submodel_priors.yaml`
 
+Removed param — CD137 mechanism refactored to TLA (moved 2026-06-15):
+- `cd137_division_dose_response_PDAC_deriv001.yaml` — `target_id:
+  cd137_division_dose_response` (Leitner/Chacon reporter expansion dose-response).
+  Its forward model is `added_divisions = N_div_CD137 * C / (CD137_50 + C)`, built
+  on `N_div_CD137`, which is **retired** from the model — the 4-1BB/urelumab effect
+  was moved out of the `N_aT` division-destiny rule (`cytokine_tcell_module.m:149`,
+  no CD137 term) into within-TLA CD8 activation in `tla_module.m`. `N_div_CD137`
+  is gone from `parameters_PDAC.m` (retirement note ~line 470) and `pdac_priors.csv`.
+  The target stayed dormant until the new standalone `CD137_50` target merged with
+  it (shared `CD137_50`) and the regen surfaced the dead `N_div_CD137` reference,
+  dropping the whole merged component. `CD137_50` is now anchored by its own
+  dedicated target (Leitner Table 1 EC50 + Chin cross-check) and `k_CD137_act`
+  covers the activation kinetics. Re-extract against the TLA params if the
+  reporter expansion data is still wanted.
+
 Current contents — module not active (moved 2026-04-21):
 - `VEGF_norm_50_PDAC_deriv001.yaml` — hypoxia/VEGF module
 
