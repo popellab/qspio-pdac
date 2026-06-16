@@ -41,16 +41,23 @@ DEFAULT_SCENARIOS = {
         ],
     },
     # Arm C of Heumann 2023 (GVAX + nivo + urelumab/CD137 agonist), neoadjuvant
-    # day-21 resection. Inherits the gvax_nivo day-21 mIHC observable set (same
-    # resected-tumor panel) AND adds the urelumab-specific within-TLA target dir.
-    # The model now HAS a within-TLA compartment (tla_module.m): urelumab is a
-    # within-TLA CD8 activation-STATE conversion, so the CD137 effect is anchored
-    # by the within-TLA CD8+CD137+ fraction target (cd8cd137_pct_inTLA_urelumab_d21)
-    # rather than a bulk activated-CD8 proxy.
+    # day-21 resection. Carries ONLY its own genuine Arm-C measurement: the
+    # within-TLA CD8+CD137+ fraction (cd8cd137_pct_inTLA_urelumab_d21). The model
+    # HAS a within-TLA compartment (tla_module.m); urelumab is a within-TLA CD8
+    # activation-STATE conversion, so this target anchors the CD137 effect.
+    #
+    # It deliberately does NOT inherit the gvax_nivo bulk d21 panel. That panel is
+    # Li 2022 (GVAX+nivo, Arms A/B only — Li has no urelumab arm), and Heumann
+    # reports no bulk-tumor mIHC composition for any arm. Reusing the Li 2022
+    # Arm-B bulk targets here would (1) double-count the same measurements that
+    # already constrain the gvax_nivo scenario in the joint likelihood, and
+    # (2) wrongly score the Arm-B no-urelumab within-TLA value (0.6%) against the
+    # urelumab simulation, which by construction drives that fraction high (it was
+    # 0% joint-reachable). Bulk-TME parameters stay constrained globally via the
+    # shared theta across baseline/gvax/gvax_nivo; Arm C just adds the urelumab
+    # fingerprint on top.
     'gvax_nivo_urelumab_neoadjuvant_heumann2023': {
         'calibration_targets': [
-            'calibration_targets/gvax_nivo_neoadjuvant',
-            'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
             'calibration_targets/gvax_nivo_urelumab_neoadjuvant',
         ],
     },
@@ -193,18 +200,18 @@ class RunConfig:
     # no-op (preserves pre-aux runner behavior).
     auxiliary_config_path: str = 'auxiliary_config.yaml'
 
-    # --- cross-scenario calibration targets (Phase D-2 / Option D3+) ---
+    # --- cross-scenario calibration targets ---
     # List of directories holding CrossScenarioCalibrationTarget YAMLs
-    # (sibling schema in maple). Empty by default — when set, the runner
-    # loads + composes after per-scenario alignment, surfacing one virtual
-    # "_cross_scenario" block that flows through joint NaN filter, noise
-    # injection, copula transform, and concatenation alongside real
-    # scenarios. Currently only `input_kind=test_statistic` (scalar
-    # composition over per-scenario test_stats matrices) is wired
-    # end-to-end — `input_kind=timeseries` requires HPC sim_df plumbing
-    # not yet in run_hpc(), and any cross-scenario YAML that references
-    # a timeseries input will raise at compose time.
-    cross_scenario_targets: list = field(default_factory=list)
+    # (sibling schema in maple). Each target's per-arm inputs are
+    # self-contained observables; the runner appends them to each scenario's
+    # test stats so they derive in-band ({target}::{role}), strips them out of
+    # the NPE training x after gather, and composes the cross-arm reduction
+    # into one virtual "_cross_scenario" block that flows through the joint
+    # NaN filter, noise injection, copula transform, and concatenation
+    # alongside real scenarios. Empty disables the whole path.
+    cross_scenario_targets: list = field(
+        default_factory=lambda: ['calibration_targets/cross_scenario']
+    )
 
     # --- C++ backend (qsp_sim) ---
     # qsp_sim binary + template XML on the local filesystem. Used for the

@@ -841,6 +841,28 @@ def run_inference(cfg: RunConfig) -> dict:
             job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
             print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
 
+        # Cross-scenario targets (loaded once, before Phase 1). Used to:
+        #   (a) append each scenario's per-arm cross-input rows
+        #       ({target}::{role}) to its test-stats CSV so they derive in-band
+        #       as ordinary test stats and ride the existing test-stats
+        #       transport into x, and
+        #   (b) compose the cross-arm reduction after sample_index alignment.
+        # The per-arm rows are stripped back out of the NPE training x in
+        # Phase 3 (they are derived but are not standalone NPE observables).
+        cross_scenario_dirs = list(cfg.cross_scenario_targets or [])
+        cross_df = None
+        cross_rows_by_scen: dict = {}
+        if cross_scenario_dirs:
+            from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
+            from qsp_hpc.calibration import load_cross_scenario_targets
+
+            cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
+            cross_df = pd.concat(cross_dfs, ignore_index=True)
+            print(
+                f"  Cross-scenario targets: {len(cross_df)} from "
+                f"{len(cross_scenario_dirs)} dir(s)"
+            )
+
         # Phase 1: build all CppSimulators (fast — no HPC calls).
         sims = {}
         for scen_name in scenario_names:
@@ -848,6 +870,14 @@ def run_inference(cfg: RunConfig) -> dict:
             scenario_yaml = scen_cfg.get(
                 'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
             )
+            # Per-arm cross-input rows for cross targets referencing this
+            # scenario (None when none do → no-op append).
+            cross_rows = (
+                build_cross_input_test_stats_df(cross_df, scen_name)
+                if cross_df is not None
+                else None
+            )
+            cross_rows_by_scen[scen_name] = cross_rows
             sims[scen_name] = CppSimulator(
                 priors_csv=PRIORS_CSV,
                 binary_path=CPP_BINARY_PATH,
@@ -860,6 +890,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
                 healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
                 calibration_targets=scen_cfg['calibration_targets'],
+                cross_input_test_stats_df=cross_rows,
                 model_structure_file=MODEL_STRUCTURE_FILE,
                 job_manager=job_manager,
                 t_end_days=CPP_T_END_DAYS,
@@ -955,6 +986,26 @@ def run_inference(cfg: RunConfig) -> dict:
             target_df_scen = pd.read_csv(sim.test_stats_csv)
             obs_names_scen = target_df_scen['test_statistic_id'].tolist()
 
+            # Split out cross-input columns ({target}::{role}). They were
+            # appended to this scenario's test stats so they derive in-band,
+            # but they are NOT standalone NPE observables — stash them for the
+            # cross-scenario composer and drop them from x / obs_names /
+            # target_df so the rest of the per-scenario pipeline (noise,
+            # reachability, NPE) never sees them. Split by exact key membership
+            # (the same set the simulator appended), not a substring match.
+            _cross_rows = cross_rows_by_scen.get(scen_name)
+            _cross_keys = (
+                set(_cross_rows['test_statistic_id']) if _cross_rows is not None else set()
+            )
+            cross_inputs_scen: dict = {}
+            if _cross_keys:
+                keep_idx = [i for i, n in enumerate(obs_names_scen) if n not in _cross_keys]
+                drop_idx = [i for i, n in enumerate(obs_names_scen) if n in _cross_keys]
+                cross_inputs_scen = {obs_names_scen[i]: x_scen[:, i] for i in drop_idx}
+                x_scen = x_scen[:, keep_idx]
+                obs_names_scen = [obs_names_scen[i] for i in keep_idx]
+                target_df_scen = target_df_scen.iloc[keep_idx].reset_index(drop=True)
+
             # Cohort random-effect: attach source_tag → cohort_id from YAMLs.
             # Always attached (cheap), but only consumed when cfg.tau_cohort>0.
             scen_cfg = SCENARIOS.get(scen_name, {})
@@ -984,6 +1035,12 @@ def run_inference(cfg: RunConfig) -> dict:
                 'observable_names': obs_names_scen,
                 'bootstrap_samples': bootstrap_samples_scen,
                 'summary_csv': csv_path,
+                # Per-arm cross-input columns ({target}::{role} -> 1d array),
+                # stripped from the NPE x above. Rebased to the shared sample
+                # index in the alignment block, then consumed by the
+                # cross-scenario composer. Empty for scenarios no cross target
+                # references.
+                'cross_inputs': cross_inputs_scen,
             }
 
         # --- 2b. Per-observable NaN audit (diagnostic) ---
@@ -1043,46 +1100,27 @@ def run_inference(cfg: RunConfig) -> dict:
             scenario_meta[scen_name]['theta'] = theta_aligned
             scenario_meta[scen_name]['x_raw'] = x_aligned
             scenario_meta[scen_name]['sample_index'] = shared_arr
+            # Keep per-arm cross inputs row-aligned with x_raw on the shared
+            # index so the composer composes the same theta across arms.
+            _ci = scenario_meta[scen_name].get('cross_inputs')
+            if _ci:
+                scenario_meta[scen_name]['cross_inputs'] = {
+                    k: v[order] for k, v in _ci.items()
+                }
 
-        # --- 2c.bis. Cross-scenario compose (Phase D-2 / Option D3+) ---
-        # Runs only when cfg.cross_scenario_targets is non-empty. Loads
-        # CrossScenarioCalibrationTarget YAMLs, composes them over the
-        # aligned scenario_meta, and registers the result as a virtual
+        # --- 2c.bis. Cross-scenario compose ---
+        # Composes the per-arm cross inputs (derived in-band as ordinary test
+        # stats, split out of x in Phase 3, aligned to the shared index above)
+        # into one column per cross target — a pure, pintless reduction over
+        # the per-arm scalars. The result registers as a virtual
         # "_cross_scenario" entry that the downstream joint NaN filter +
         # per-scenario noise/copula loop processes the same way as a real
-        # scenario. The dispatch is gated, so existing runs without
-        # cross-scenario YAMLs are byte-identical to pre-D3+ behavior.
-        cross_scenario_dirs = list(cfg.cross_scenario_targets or [])
-        if cross_scenario_dirs:
+        # scenario. Gated on cross_df, so runs without cross-scenario YAMLs are
+        # byte-identical to pre-cross behavior.
+        if cross_df is not None:
             from qsp_hpc.batch.cross_scenario_worker import compute_cross_scenario_statistics
-            from qsp_hpc.calibration import load_cross_scenario_targets
-            from qsp_hpc.utils.model_structure_units import load_units_from_model_structure
 
-            cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
-            cross_df = pd.concat(cross_dfs, ignore_index=True)
-            print(f"\n  Cross-scenario targets: {len(cross_df)} from {len(cross_scenario_dirs)} dir(s)")
-
-            # Refuse timeseries inputs until run_hpc() returns sim_dfs as
-            # well as x. The cross_scenario_worker fully supports the
-            # timeseries path; the bridge from HPC parquets to a
-            # scenario_meta[*]['sim_df'] is the missing piece. Fail loudly
-            # rather than silently NaN every row.
-            import json as _json
-            for _, row in cross_df.iterrows():
-                inputs_spec = _json.loads(row['inputs_json'])
-                ts_inputs = [inp for inp in inputs_spec if inp['input_kind'] == 'timeseries']
-                if ts_inputs:
-                    raise NotImplementedError(
-                        f"Cross-scenario target '{row['cross_scenario_target_id']}' "
-                        f"declares timeseries inputs (roles: "
-                        f"{[i['role'] for i in ts_inputs]}). The composer worker "
-                        "supports them, but sbi_runner doesn't yet ferry full "
-                        "sim_dfs back from HPC — see notes/calibration/"
-                        "cross_scenario_observable_spike.md follow-ups."
-                    )
-
-            species_units = load_units_from_model_structure(MODEL_STRUCTURE_FILE)
-            cross_x = compute_cross_scenario_statistics(scenario_meta, cross_df, species_units)
+            cross_x = compute_cross_scenario_statistics(scenario_meta, cross_df)
 
             # Build a target_df + summary_csv shaped like a per-scenario
             # CalibrationTarget summary so the downstream loop body

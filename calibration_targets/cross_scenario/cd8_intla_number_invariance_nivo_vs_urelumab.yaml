@@ -6,41 +6,44 @@ tags:
 - source-data-exact
 - human-verified
 observable:
+  # Pure, pintless reduction over the two per-arm scalars. Each input's
+  # observable_code computes within-TLA CD8 NUMBER at day 21 (resection; dose at
+  # day 7) for one arm; the C/B ratio is the cross-arm invariance: urelumab flips
+  # activation state, not number.
   code: |
-    def compute(inputs, ureg):
-        import numpy as np
-        # Each timeseries input is a species_dict {'time', 'V_T.CD8_TLA',
-        # 'V_T.CD8_TLA_act'} of Pint arrays over the scenario's timepoints.
-        # Select day 21 (resection; dose at day 7) and sum the within-TLA CD8
-        # sub-pools to get within-TLA CD8 NUMBER in each arm. The C/B ratio is
-        # the cross-arm invariance: urelumab flips activation state, not number.
-        def intla_d21(sd):
-            t = np.asarray(sd['time'].magnitude)
-            idx = int(np.argmin(np.abs(t - 21.0)))
-            return sd['V_T.CD8_TLA'][idx] + sd['V_T.CD8_TLA_act'][idx]
-        num = intla_d21(inputs['urelumab'])
-        den = intla_d21(inputs['nivo'])
+    def compute(inputs):
+        den = inputs['nivo']
         # Zero-denominator guard: if the nivo within-TLA CD8 niche is empty (TLA
-        # never formed) the C/B number ratio is 0/0 = NaN, which would nuke the
+        # never formed) the C/B number ratio is 0/0, which would NaN the
         # cross-scenario target in the joint filter. Report 1.0 (trivially
         # invariant) so the draw survives; the within-TLA fraction targets carry
         # the real penalty for non-forming TLA.
-        if np.all(np.asarray(den.magnitude) == 0.0):
-            return (1.0 * ureg.dimensionless)
-        return (num / den).to('dimensionless')
+        if den == 0.0:
+            return 1.0
+        return inputs['urelumab'] / den
   units: dimensionless
   inputs:
   - role: nivo
     scenario: gvax_nivo_neoadjuvant_zheng2022
-    input_kind: timeseries
-    test_statistic_id: null
+    observable_code: |
+      def compute_test_statistic(time, species_dict):
+          import numpy as np
+          t = np.asarray(time, dtype=float)
+          n = (np.asarray(species_dict['V_T.CD8_TLA'], dtype=float)
+               + np.asarray(species_dict['V_T.CD8_TLA_act'], dtype=float))
+          return float(np.interp(21.0, t, n))
     required_species:
     - V_T.CD8_TLA
     - V_T.CD8_TLA_act
   - role: urelumab
     scenario: gvax_nivo_urelumab_neoadjuvant_heumann2023
-    input_kind: timeseries
-    test_statistic_id: null
+    observable_code: |
+      def compute_test_statistic(time, species_dict):
+          import numpy as np
+          t = np.asarray(time, dtype=float)
+          n = (np.asarray(species_dict['V_T.CD8_TLA'], dtype=float)
+               + np.asarray(species_dict['V_T.CD8_TLA_act'], dtype=float))
+          return float(np.interp(21.0, t, n))
     required_species:
     - V_T.CD8_TLA
     - V_T.CD8_TLA_act
