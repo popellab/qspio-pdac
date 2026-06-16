@@ -2146,11 +2146,25 @@ def run_inference(cfg: RunConfig) -> dict:
         pp_raw_per_scenario = {}
         for scen_name in scenario_names:
             sim_scen = scenario_meta[scen_name]['simulator']
-            # CppSimulator doesn't yet expose simulate_with_parameters; the
-            # equivalent would need a theta-hashed suffix pool + chained
-            # derivation. Surface a clear message instead of an
-            # AttributeError-into-traceback when RUN_POSTERIOR_PREDICTIVE is
-            # turned on.
+            # Virtual scenarios (e.g. '_cross_scenario') are derived from other
+            # scenarios' outputs and have no simulator. Their observable also
+            # can't be recovered from PPC test-stat output — the cross-input
+            # numbers aren't calibration targets — so there's nothing to
+            # posterior-predictively simulate. Emit a NaN placeholder column: it
+            # keeps every downstream array aligned with observable_names, is
+            # excluded from the joint NaN filter below so it doesn't void rows,
+            # and renders as an empty PPC panel. The cross-scenario invariance is
+            # validated at training (it's a trained NPE observable), not in the
+            # posterior-predictive grid.
+            if sim_scen is None:
+                n_obs_scen = len(scenario_meta[scen_name]['observable_names'])
+                pp_raw_per_scenario[scen_name] = np.full(
+                    (N_POSTERIOR_SIMS, n_obs_scen), np.nan
+                )
+                print(f"    {scen_name}: virtual scenario — no PPC (NaN placeholder)")
+                continue
+            # Real scenarios use the C++ simulate_with_parameters path; the guard
+            # below is a belt-and-braces net for any future simulator lacking it.
             if not hasattr(sim_scen, 'simulate_with_parameters'):
                 raise NotImplementedError(
                     "RUN_POSTERIOR_PREDICTIVE is not supported on the C++ "
@@ -2191,6 +2205,10 @@ def run_inference(cfg: RunConfig) -> dict:
         # Joint NaN filter across all scenarios
         valid_mask = np.ones(N_POSTERIOR_SIMS, dtype=bool)
         for scen_name in scenario_names:
+            # Virtual scenarios carry an all-NaN placeholder (no simulator);
+            # excluding them keeps that placeholder from voiding every row.
+            if scenario_meta[scen_name].get('simulator') is None:
+                continue
             valid_mask &= np.all(np.isfinite(pp_raw_per_scenario[scen_name]), axis=1)
 
         for scen_name in scenario_names:
@@ -2241,6 +2259,19 @@ def run_inference(cfg: RunConfig) -> dict:
             prior_vals = x_train_raw[:, k]
             post_vals = x_posterior_pred_clean[:, k]
             obs_val = float(np.squeeze(obs_original[observable_names[k]]))
+
+            if not np.any(np.isfinite(post_vals)):
+                # Virtual-scenario observable (no PPC sims): plot prior + observed
+                # only, skip the absent posterior predictive.
+                pv = prior_vals[np.isfinite(prior_vals)]
+                if len(pv):
+                    ax.hist(pv, bins=40, alpha=0.4, density=True,
+                            color='steelblue', label='Prior')
+                ax.axvline(obs_val, color='black', linewidth=1.5,
+                           linestyle='--', label='Observed')
+                ax.set_title(observable_names[k][:30] + ' (no PPC)', fontsize=12)
+                ax.tick_params(labelsize=10)
+                continue
 
             # Use log scale if values span > 2 orders of magnitude
             all_vals = np.concatenate([prior_vals[np.isfinite(prior_vals)],
