@@ -696,6 +696,7 @@
       <k_TLA_decay>0.05</k_TLA_decay>
       <k_TLA_seq>0.5</k_TLA_seq>
       <k_TLA_release>0.1</k_TLA_release>
+      <a_TLA>0.0055</a_TLA>
       <k_CD137_act>1.0</k_CD137_act>
       <k_CD137_deact>0.05</k_CD137_deact>
       <f_act_base>0.01</f_act_base>

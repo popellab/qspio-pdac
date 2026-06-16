@@ -529,12 +529,16 @@ params.k_TLA_decay.derivedFrom = {'estimated'};
 % k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress).
 params.k_TLA_seq.Value = 0.5;       % 1/day, CD8 sequestration into the niche
 params.k_TLA_seq.Units = '1/day';
-params.k_TLA_seq.Notes = 'Rate of intratumoral CD8 sequestration into the TLA niche (scaled by V_T.TLA). ESTIMATED. Used in tla_module.';
+params.k_TLA_seq.Notes = 'Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module.';
 params.k_TLA_seq.derivedFrom = {'estimated'};
 params.k_TLA_release.Value = 0.1;   % 1/day, CD8 return to bulk
 params.k_TLA_release.Units = '1/day';
 params.k_TLA_release.Notes = 'Rate of within-TLA CD8 return to the bulk intratumoral pool. ESTIMATED. Used in tla_module.';
 params.k_TLA_release.derivedFrom = {'estimated'};
+params.a_TLA.Value = 0.0055;        % dimensionless, intratumoral TLA area fraction (Hiraoka 2015)
+params.a_TLA.Units = 'dimensionless';
+params.a_TLA.Notes = ['TLA area fraction of the tumor (Hiraoka 2015: intratumoral TLO area 0.1-1%% of tumor for grade 3, midpoint 0.55%%). Scales CD8 sequestration into the niche so the count partition CD8_TLA/CD8 = k_TLA_seq*a_TLA/(k_TLA_release+k_CD8_death) matches the tla_seq_release_partition submodel target, which uses this same Hiraoka value. FIXED constant, NOT varied in SBI: only the product k_TLA_seq*a_TLA is identifiable from the LA/non-LA density ratio, so a_TLA is pinned from data and k_TLA_seq carries the inference. Replaces the prior use of the 0-1 niche-formation dial TLA (~0.82 at QSS) in the sequestration term, which over-sequestered CD8 ~150x and drained the non-LA bulk pool (Li 2022 cd8_pct_nonLA). Used in tla_module.'];
+params.a_TLA.derivedFrom = {'Hiraoka2015'};
 params.k_CD137_act.Value = 1.0;     % 1/day, conversion at saturating urelumab
 params.k_CD137_act.Units = '1/day';
 params.k_CD137_act.Notes = 'Max rate of CD8_TLA -> CD8_TLA_act conversion (CD137+ activation state) at saturating urelumab. ESTIMATED; lit-anchorable to in vitro 4-1BB-agonism activation timecourse (Leitner). Used in tla_module.';

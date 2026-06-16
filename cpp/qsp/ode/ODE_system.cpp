@@ -28,7 +28,7 @@ void ODE_system::initSolver(realtype t){
     check_flag(&flag, "CVodeRootInit", 1);
 }
 
-state_type ODE_system::_class_parameter = state_type(510, 0);
+state_type ODE_system::_class_parameter = state_type(511, 0);
 
 void ODE_system::setup_class_parameters(QSPParam& param){
     //k_cell_clear, index: 0, units: MWDERIVEDUNIT_1__day
@@ -1013,43 +1013,45 @@ void ODE_system::setup_class_parameters(QSPParam& param){
     _class_parameter[P_k_TLA_seq] = PFILE(QSP_k_TLA_seq) * 1.15740740740741e-05;
     //k_TLA_release, index: 490, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_TLA_release] = PFILE(QSP_k_TLA_release) * 1.15740740740741e-05;
-    //k_CD137_act, index: 491, units: MWDERIVEDUNIT_1__day
+    //a_TLA, index: 491, units: dimensionless
+    _class_parameter[P_a_TLA] = PFILE(QSP_a_TLA) * 1;
+    //k_CD137_act, index: 492, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_CD137_act] = PFILE(QSP_k_CD137_act) * 1.15740740740741e-05;
-    //k_CD137_deact, index: 492, units: MWDERIVEDUNIT_1__day
+    //k_CD137_deact, index: 493, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_CD137_deact] = PFILE(QSP_k_CD137_deact) * 1.15740740740741e-05;
-    //f_act_base, index: 493, units: dimensionless
+    //f_act_base, index: 494, units: dimensionless
     _class_parameter[P_f_act_base] = PFILE(QSP_f_act_base) * 1;
-    //k_TLA_egress, index: 494, units: MWDERIVEDUNIT_1__day
+    //k_TLA_egress, index: 495, units: MWDERIVEDUNIT_1__day
     _class_parameter[P_k_TLA_egress] = PFILE(QSP_k_TLA_egress) * 1.15740740740741e-05;
-    //H_CD137_T, index: 495, units: dimensionless
+    //H_CD137_T, index: 496, units: dimensionless
     _class_parameter[P_H_CD137_T] = PFILE(QSP_H_CD137_T) * 1;
-    //CXCL13, index: 496, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
+    //CXCL13, index: 497, units: MWBUILTINPREFIX_nano_MWBUILTINUNIT_molarity
     _class_parameter[P_CXCL13] = PFILE(QSP_CXCL13) * 1e-06;
-    //H_CXCL13, index: 497, units: dimensionless
+    //H_CXCL13, index: 498, units: dimensionless
     _class_parameter[P_H_CXCL13] = PFILE(QSP_H_CXCL13) * 1;
-    //CD8_T_tot, index: 498, units: MWUSERUNIT_cell
+    //CD8_T_tot, index: 499, units: MWUSERUNIT_cell
     _class_parameter[P_CD8_T_tot] = PFILE(QSP_CD8_T_tot) * 1.66053872801495e-24;
-    //nucleated_total_T, index: 499, units: MWUSERUNIT_cell
+    //nucleated_total_T, index: 500, units: MWUSERUNIT_cell
     _class_parameter[P_nucleated_total_T] = PFILE(QSP_nucleated_total_T) * 1.66053872801495e-24;
-    //V_C (compartment), index: 500, units: MWBUILTINUNIT_liter
+    //V_C (compartment), index: 501, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_C] = PFILE(QSP_V_C) * 0.001;
-    //V_P (compartment), index: 501, units: MWBUILTINUNIT_liter
+    //V_P (compartment), index: 502, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_P] = PFILE(QSP_V_P) * 0.001;
-    //V_LN (compartment), index: 502, units: MWDERIVEDUNIT_millimeter___3
+    //V_LN (compartment), index: 503, units: MWDERIVEDUNIT_millimeter___3
     _class_parameter[P_V_LN] = PFILE(QSP_V_LN) * 1e-09;
-    //V_e (compartment), index: 503, units: litre
+    //V_e (compartment), index: 504, units: litre
     _class_parameter[P_V_e] = PFILE(QSP_V_e) * 0.001;
-    //A_e (compartment), index: 504, units: MWDERIVEDUNIT_micrometer___2
+    //A_e (compartment), index: 505, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_e] = PFILE(QSP_A_e) * 1e-12;
-    //A_s (compartment), index: 505, units: MWDERIVEDUNIT_micrometer___2
+    //A_s (compartment), index: 506, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_s] = PFILE(QSP_A_s) * 1e-12;
-    //syn_CD8_C1 (compartment), index: 506, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_C1 (compartment), index: 507, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_C1] = PFILE(QSP_syn_CD8_C1) * 1e-12;
-    //syn_CD8_APC (compartment), index: 507, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_APC (compartment), index: 508, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_APC] = PFILE(QSP_syn_CD8_APC) * 1e-12;
-    //syn_M_C (compartment), index: 508, units: MWDERIVEDUNIT_micrometer___2
+    //syn_M_C (compartment), index: 509, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_M_C] = PFILE(QSP_syn_M_C) * 1e-12;
-    //V_ID (compartment), index: 509, units: MWBUILTINUNIT_liter
+    //V_ID (compartment), index: 510, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_ID] = PFILE(QSP_V_ID) * 0.001;
 }
 
@@ -3550,7 +3552,7 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype ReactionFlux322 = PARAM(P_k_Cy_Treg_deplete) * SPVAR(SP_V_T_Treg) * (SPVAR(SP_V_C_Cy) / (PARAM(P_Cy_50_Treg) + SPVAR(SP_V_C_Cy)));
 
-    realtype ReactionFlux323 = PARAM(P_k_TLA_seq) * SPVAR(SP_TLA) * SPVAR(SP_V_T_CD8);
+    realtype ReactionFlux323 = PARAM(P_k_TLA_seq) * PARAM(P_a_TLA) * SPVAR(SP_V_T_CD8);
 
     realtype ReactionFlux324 = PARAM(P_k_TLA_release) * SPVAR(SP_V_T_CD8_TLA);
 
@@ -3762,7 +3764,7 @@ const sunindextype ODE_system::_jac_col_ptrs[] = {
     1432, 1435, 1438, 1441, 1444, 1447, 1450, 1453, 1461, 1468, 1475, 1480, 1485, 1490, 1495, 1499,
     1502, 1509, 1517, 1521, 1529, 1541, 1550, 1554, 1560, 1563, 1566, 1569, 1572, 1583, 1584, 1585,
     1596, 1607, 1614, 1621, 1624, 1627, 1630, 1633, 1636, 1639, 1641, 1645, 1650, 1653, 1657, 1659,
-    1663, 1666,
+    1663, 1664,
 };
 
 const sunindextype ODE_system::_jac_row_indices[] = {
@@ -3869,8 +3871,7 @@ const sunindextype ODE_system::_jac_row_indices[] = {
     32, 33, 34, 35, 160, 161, 163, 159, 160, 161, 162, 163, 164, 165, 159, 161,
     162, 166, 167, 168, 170, 160, 161, 163, 161, 164, 165, 161, 164, 165, 162, 166,
     167, 162, 166, 167, 162, 168, 170, 169, 170, 162, 168, 169, 170, 171, 172, 173,
-    174, 175, 172, 173, 175, 73, 172, 173, 176, 172, 174, 84, 172, 173, 175, 29,
-    62, 176,
+    174, 175, 172, 173, 175, 73, 172, 173, 176, 172, 174, 84, 172, 173, 175, 176,
 };
 
 int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
@@ -3884,7 +3885,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     // Restamp the sparsity pattern every call: cheap, and
     // robust against CVODE reallocating between solves.
     for (sunindextype k = 0; k <= 177; ++k) colptrs[k] = _jac_col_ptrs[k];
-    for (sunindextype k = 0; k < 1666; ++k) rowvals[k] = _jac_row_indices[k];
+    for (sunindextype k = 0; k < 1664; ++k) rowvals[k] = _jac_row_indices[k];
 
     // Common subexpressions extracted by sympy.cse() from the
     // ~1.7 MB naive Jacobian — compresses to ~40 KB of output.
@@ -4918,8 +4919,8 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x1011 = x1010*x239;
     realtype x1012 = SPVAR(SP_V_T_C1)*x956;
     realtype x1013 = x1000*x301;
-    realtype x1014 = 1.0/x394;
-    realtype x1015 = SPVAR(SP_TLA)*PARAM(P_k_TLA_seq);
+    realtype x1014 = -PARAM(P_a_TLA)*PARAM(P_k_TLA_seq);
+    realtype x1015 = 1.0/x394;
     realtype x1016 = x407*(-x421*(-x1009*x418 + x1009*x422) - x838);
     realtype x1017 = x1016*x404;
     realtype x1018 = x1016*x446;
@@ -5683,7 +5684,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x1776 = x113*x27;
     realtype x1777 = x112*x1776 - x116;
     realtype x1778 = x173*x1776 - x174;
-    realtype x1779 = x1014*x392;
+    realtype x1779 = x1015*x392;
     realtype x1780 = PARAM(P_k_CD137_act)*(PARAM(P_f_act_base) + x672*x676);
     realtype x1781 = x746*x753;
     realtype x1782 = SPVAR(SP_V_LN_nCD4) + x73;
@@ -6105,8 +6106,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x2182 = x2161*x2164*x2165*x2168;
     realtype x2183 = std::pow(x2167, -2);
     realtype x2184 = -SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GVAX_cells)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*PARAM(P_k_GVAX_clearance)*x2163*x2181*x2183 + x2182;
-    realtype x2185 = SPVAR(SP_V_T_CD8)*PARAM(P_k_TLA_seq);
-    realtype x2186 = std::pow(x740, -2);
+    realtype x2185 = std::pow(x740, -2);
 
     // Jacobian values (CSC order, matches _jac_row_indices / _jac_col_ptrs):
     data[0] = -PARAM(P_k_nTreg_death) - PARAM(P_q_nCD4_LN_in) - PARAM(P_q_nCD4_P_in);
@@ -6524,7 +6524,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     data[404] = -x1008 - x822;
     data[405] = x826;
     data[406] = x835;
-    data[407] = PARAM(P_k_CD8_T_pro)*(-x1014*x393 + 1.0) - PARAM(P_k_CD8_death) + x1001 - x1011 - x1012 - x1013 - x1015 - x312 + x392*(PARAM(P_rho_CD8_max)*PARAM(P_vol_Tcell)*x2*x393*x395 - x1014) - x602 + x769 + x816 + x960;
+    data[407] = PARAM(P_k_CD8_T_pro)*(-x1015*x393 + 1.0) - PARAM(P_k_CD8_death) + x1001 - x1011 - x1012 - x1013 + x1014 - x312 + x392*(PARAM(P_rho_CD8_max)*PARAM(P_vol_Tcell)*x2*x393*x395 - x1015) - x602 + x769 + x816 + x960;
     data[408] = -x1017 - x846;
     data[409] = -x1018 - x850;
     data[410] = x1017 + x854;
@@ -6549,7 +6549,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     data[429] = x901;
     data[430] = x902;
     data[431] = x904;
-    data[432] = x1015 + x906;
+    data[432] = -x1014 - x905;
     data[433] = x905;
     data[434] = x853;
     data[435] = x856;
@@ -7780,9 +7780,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     data[1660] = -x2184;
     data[1661] = x2184;
     data[1662] = SPVAR(SP_V_ID_APC)*SPVAR(SP_V_ID_GVAX_cells)*SPVAR(SP_V_ID_P1_GVAX)*PARAM(P_k_APC_mature_ID)*PARAM(P_k_GVAX_clearance)*PARAM(P_sigma_P1_per_mAPC)*x2163*x2181*x2183 - PARAM(P_k_P1_deg_ID) - PARAM(P_sigma_P1_per_mAPC)*x2182;
-    data[1663] = -x2185;
-    data[1664] = x2185;
-    data[1665] = SPVAR(SP_V_T_CD8_TLA)*PARAM(P_k_CXCL13_ff)*PARAM(P_k_TLA_form)*x2186*x737*x745*x747*x752*x8 - SPVAR(SP_V_T_CD8_TLA)*PARAM(P_k_CXCL13_ff)*x2186*x746*x751 - PARAM(P_k_TLA_decay) - x747*x750;
+    data[1663] = SPVAR(SP_V_T_CD8_TLA)*PARAM(P_k_CXCL13_ff)*PARAM(P_k_TLA_form)*x2185*x737*x745*x747*x752*x8 - SPVAR(SP_V_T_CD8_TLA)*PARAM(P_k_CXCL13_ff)*x2185*x746*x751 - PARAM(P_k_TLA_decay) - x747*x750;
 
     // Boundary-state safety clamp. Analytical Jacobian entries can produce
     // NaN/Inf when a species is exactly zero and its rate law contains a
@@ -7792,7 +7790,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     // step controller rejects the step if Newton fails to converge, and
     // once species move off zero on subsequent substeps the entries become
     // finite. This is the same remedy AMICI and libroadrunner use.
-    for (sunindextype k = 0; k < 1666; ++k) {
+    for (sunindextype k = 0; k < 1664; ++k) {
         if (!std::isfinite(data[k])) data[k] = 0.0;
     }
     return 0;

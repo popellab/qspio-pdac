@@ -38,7 +38,7 @@ function model = tla_module(model, params)
 % Reaction network:
 %   (CXCL13 source/feed-forward/clearance and TLA formation/decay are the
 %    algebraic/rate rules above, not reactions.)
-%   (6)  CD8 -> CD8_TLA                 k_TLA_seq * TLA * CD8         (residence in)
+%   (6)  CD8 -> CD8_TLA                 k_TLA_seq * a_TLA * CD8       (residence in)
 %   (7)  CD8_TLA -> CD8                 k_TLA_release * CD8_TLA       (residence out)
 %   (8)  CD8_TLA -> CD8_TLA_act         k_CD137_act*(f_act_base+(1-f_act_base)*H_CD137_T)*CD8_TLA
 %   (9)  CD8_TLA_act -> CD8_TLA         k_CD137_deact * CD8_TLA_act
@@ -80,6 +80,7 @@ addp('k_TLA_form');
 addp('k_TLA_decay');
 addp('k_TLA_seq');
 addp('k_TLA_release');
+addp('a_TLA');
 addp('k_CD137_act');
 addp('k_CD137_deact');
 addp('f_act_base');
@@ -170,10 +171,10 @@ end
 %         CXCL13 repeatedAssignment above, not reactions.
 % (4,5) TLA niche formation/decay are the TLA rate rule above (parameter ODE),
 %       not reactions — TLA is an abstract dimensionless niche fraction.
-% (6) CD8 residence into the niche (scaled by niche size; relabels existing cells).
+% (6) CD8 residence into the niche (scaled by the TLA AREA fraction a_TLA; relabels existing cells).
 r = addreaction(model, 'V_T.CD8 -> V_T.CD8_TLA');
-    set(r, 'ReactionRate', 'k_TLA_seq*TLA*V_T.CD8');
-    set(r, 'Notes', 'Intratumoral CD8 sequestration into the TLA niche (proportional to niche fraction)');
+    set(r, 'ReactionRate', 'k_TLA_seq*a_TLA*V_T.CD8');
+    set(r, 'Notes', 'Intratumoral CD8 sequestration into the TLA niche (scaled by the TLA AREA fraction a_TLA ~0.0055, Hiraoka 2015 — NOT the 0-1 niche-formation dial TLA, which saturates ~0.82 and over-sequestered CD8 ~150x, draining the non-LA bulk pool). Count partition matches the tla_seq_release_partition submodel target.');
 % (7) CD8 return from the niche to the bulk pool.
 r = addreaction(model, 'V_T.CD8_TLA -> V_T.CD8');
     set(r, 'ReactionRate', 'k_TLA_release*V_T.CD8_TLA');
