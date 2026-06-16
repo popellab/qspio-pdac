@@ -89,7 +89,11 @@
   },
   "V_T.CD8_exh": {
     "units": "cell",
-    "description": "Exhausted CD8 effector T cells"
+    "description": "Terminally exhausted CD8 effector T cells (TCF1-)"
+  },
+  "V_T.CD8_pex": {
+    "units": "cell",
+    "description": "Progenitor-exhausted (Tpex, TCF1+) CD8 reservoir; self-renews against a niche cap, differentiates to CD8_exh, refluxes to CD8 under checkpoint blockade"
   },
   "V_T.Th_exh": {
     "units": "cell",
@@ -1037,7 +1041,27 @@
   },
   "k_reinvig": {
     "units": "1/day",
-    "description": "Max anti-PD-1 reinvigoration rate of exhausted CD8 (at full PD-1 occupancy)"
+    "description": "Max anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (at full PD-1 occupancy)"
+  },
+  "rho_pex_max": {
+    "units": "cell/milliliter",
+    "description": "Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir"
+  },
+  "p_pex_renew": {
+    "units": "1/day",
+    "description": "Self-renewal rate of progenitor-exhausted (Tpex) CD8"
+  },
+  "k_pex_diff": {
+    "units": "1/day",
+    "description": "Differentiation rate of Tpex -> terminal exhausted CD8"
+  },
+  "k_pex_death": {
+    "units": "1/day",
+    "description": "Death rate of progenitor-exhausted (Tpex) CD8 (~0.4x k_CD8_exh_death, Miller 2019)"
+  },
+  "k_pex_reflux": {
+    "units": "1/day",
+    "description": "Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment)"
   },
   "H_CXCL12_Texcl": {
     "units": "dimensionless",
@@ -2661,11 +2685,15 @@
   },
   "k_TLA_seq": {
     "units": "1/day",
-    "description": "Rate of intratumoral CD8 sequestration into the TLA niche (scaled by V_T.TLA). ESTIMATED. Used in tla_module."
+    "description": "Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module."
   },
   "k_TLA_release": {
     "units": "1/day",
     "description": "Rate of within-TLA CD8 return to the bulk intratumoral pool. ESTIMATED. Used in tla_module."
+  },
+  "a_TLA": {
+    "units": "dimensionless",
+    "description": "TLA area fraction of the tumor (Hiraoka 2015: intratumoral TLO area 0.1-1%% of tumor for grade 3, midpoint 0.55%%). Scales CD8 sequestration into the niche so the count partition CD8_TLA/CD8 = k_TLA_seq*a_TLA/(k_TLA_release+k_CD8_death) matches the tla_seq_release_partition submodel target, which uses this same Hiraoka value. FIXED constant, NOT varied in SBI: only the product k_TLA_seq*a_TLA is identifiable from the LA/non-LA density ratio, so a_TLA is pinned from data and k_TLA_seq carries the inference. Replaces the prior use of the 0-1 niche-formation dial TLA (~0.82 at QSS) in the sequestration term, which over-sequestered CD8 ~150x and drained the non-LA bulk pool (Li 2022 cd8_pct_nonLA). Used in tla_module."
   },
   "k_CD137_act": {
     "units": "1/day",

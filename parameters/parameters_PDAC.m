@@ -256,6 +256,51 @@ params.rho_CD8_max.Units = 'cell/milliliter';
 params.rho_CD8_max.Notes = 'PLACEHOLDER: max CD8 density in tumor (carrying cap). Set equal to rho_Treg_max as default; not separately literature-anchored.';
 params.rho_CD8_max.derivedFrom = {};
 
+% === Progenitor-exhausted (Tpex) reservoir ===
+% Gateway exhaustion topology: effector CD8 exhaust into a self-renewing TCF1+
+% progenitor-exhausted pool (V_T.CD8_pex), which differentiates to terminal
+% CD8_exh, refluxes to effectors under checkpoint blockade (k_reinvig, gated by
+% anti-PD-1 occupancy), and is maintained against a niche carrying capacity
+% (Jansen 2019, Nature 576:465 -- intratumoral niche maintains stem-like CD8).
+% The capacity (not a drain balance) sets the in-tumor CD8 setpoint, taking the
+% counted pool off the near-cancellation knife-edge that otherwise makes the
+% baseline CD8 count both vanishingly small and SBI-unidentifiable. All four
+% rates are SBI knobs (wide priors); cross-indication anchors below.
+% Niche carrying-capacity density for the Tpex reservoir.
+params.rho_pex_max.Value = 1e7;
+params.rho_pex_max.Units = 'cell/milliliter';
+params.rho_pex_max.Notes = 'Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir (Jansen 2019 intratumoral stem-like CD8 niche). Sets the in-tumor CD8 setpoint; SBI-calibrated, default = rho_CD8_max scale.';
+params.rho_pex_max.derivedFrom = {};
+% Tpex self-renewal rate (slow-cycling but net-positive vs diff+death so the
+% reservoir grows to the niche cap). Siddiqui 2019 -- stem-like Tcf1+ TIL
+% self-renew (Ki67+ fraction cycles, primarily quiescent).
+params.p_pex_renew.Value = 0.3;
+params.p_pex_renew.Units = '1/day';
+params.p_pex_renew.Notes = 'Self-renewal rate of progenitor-exhausted (Tpex) CD8 (Siddiqui 2019 stem-like self-renewal). Net-positive vs k_pex_diff+k_pex_death so the reservoir fills the niche cap; SBI-calibrated.';
+params.p_pex_renew.derivedFrom = {};
+% Tpex -> terminal differentiation rate (days timescale; Miller 2019 longitudinal
+% progenitor->terminal transition over tumor days 6-21).
+params.k_pex_diff.Value = 0.1;
+params.k_pex_diff.Units = '1/day';
+params.k_pex_diff.Notes = 'Differentiation rate of progenitor-exhausted (Tpex) -> terminal exhausted CD8 (Miller 2019 longitudinal progenitor->terminal transition); SBI-calibrated.';
+params.k_pex_diff.derivedFrom = {};
+% Tpex death rate. Anchored at 0.4x the terminal exhausted death rate: Miller 2019
+% Fig 3f, progenitor (Slamf6+Tim-3-) ~40% Annexin-V+ vs terminal ~70%, so
+% progenitors die ~0.4x as fast (0.4 * k_CD8_exh_death = 0.4 * 0.15).
+params.k_pex_death.Value = 0.06;
+params.k_pex_death.Units = '1/day';
+params.k_pex_death.Notes = 'Death rate of progenitor-exhausted (Tpex) CD8 (Miller 2019 Fig 3f: progenitor ~40% vs terminal ~70% Annexin-V+, so ~0.4x k_CD8_exh_death); SBI-calibrated.';
+params.k_pex_death.derivedFrom = {'Miller2019'};
+% Constitutive (therapy-independent) Tpex -> effector reflux. Tpex homeostatically
+% replenish the effector pool even without checkpoint blockade (Siddiqui 2019 --
+% stem-like cells continuously generate effector progeny); the anti-PD-1 k_reinvig
+% arm boosts this. Bounded by the effector carrying cap (rho_CD8_max), so it cannot
+% run away. SBI-calibrated; sets the functional-effector fraction of the counted pool.
+params.k_pex_reflux.Value = 0.005;
+params.k_pex_reflux.Units = '1/day';
+params.k_pex_reflux.Notes = 'Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment, Siddiqui 2019); capped by rho_CD8_max; SBI-calibrated.';
+params.k_pex_reflux.derivedFrom = {};
+
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC
 params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1e-7)
