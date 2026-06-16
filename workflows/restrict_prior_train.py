@@ -20,16 +20,17 @@ from qsp_inference.inference import train_restriction_classifier
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
-# 2026-06-15: baseline retrain for the TLA/CD137 (urelumab) cycle — 11 new TLA
-# neogenesis + CXCL13 + CD137 params added to the prior, expanding theta 235->250
-# and shifting the evolve-to-diagnosis validity boundary (5k unrestricted baseline
-# run: 2811/5000 = 56% all-obs-finite). The classifier gates evolve-to-diagnosis
-# success — the baseline gate shared by all scenarios — so this fresh 5k baseline
-# pool (config hash 3f2525a0, new priors + 12 TLA/CXCL13/CD137 features) captures
-# the current boundary. Earlier hash c7e3898c (NK-pin cycle, 235 params) is stale
-# w.r.t. the TLA prior.
+# 2026-06-16: baseline retrain for the CD8 Tpex-reservoir cycle — 5 new
+# progenitor-exhausted reservoir params (rho_pex_max, p_pex_renew, k_pex_diff,
+# k_pex_death, k_pex_reflux) added to the prior (theta 250->255) plus the gateway
+# exhaustion topology + CD8_total_T aggregate, which shift the evolve-to-diagnosis
+# validity boundary (10k unrestricted baseline run: 5537/10000 = 55% all-obs-finite).
+# The classifier gates evolve-to-diagnosis success — the baseline gate shared by all
+# scenarios — so this fresh 10k baseline pool (config hash 225584f5, new priors +
+# Tpex features) captures the current boundary. Earlier hash 3f2525a0 (TLA/CD137
+# cycle, 250 params) is stale w.r.t. the Tpex prior.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_3f2525a0_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v8_tpex_225584f5_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
