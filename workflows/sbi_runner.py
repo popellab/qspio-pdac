@@ -1135,6 +1135,13 @@ def run_inference(cfg: RunConfig) -> dict:
                 'units': cross_df['units'],
                 'sample_size': cross_df['sample_size'],
             })
+            # Attach cohort_id from each cross target's primary_data_source
+            # source_tag (falls back to the YAML stem, which equals the
+            # cross_scenario_target_id we key on). The downstream NPE loop reads
+            # target_df['cohort_id'] whenever cfg.tau_cohort > 0, same as real
+            # scenarios — without this the _cross_scenario virtual scenario
+            # KeyErrors there.
+            cross_target_df = attach_cohort_ids(cross_target_df, cross_scenario_dirs)
             cross_csv_path = 'cache/_cross_scenario_calibration_targets_summary.csv'
             cross_target_df.to_csv(cross_csv_path, index=False)
 
