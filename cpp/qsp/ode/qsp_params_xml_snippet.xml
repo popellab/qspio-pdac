@@ -711,6 +711,7 @@
       <CXCL13>0.0</CXCL13>
       <H_CXCL13>0.0</H_CXCL13>
       <CD8_T_tot>0.0</CD8_T_tot>
+      <CD8_total_T>0.0</CD8_total_T>
       <nucleated_total_T>0.0</nucleated_total_T>
     </Parameter>
   </init_value>

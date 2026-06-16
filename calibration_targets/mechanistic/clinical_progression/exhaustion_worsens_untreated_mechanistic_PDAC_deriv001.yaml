@@ -54,7 +54,7 @@ observable:
     def compute_observable(time, species_dict, constants):
         import numpy as np
         cd8 = species_dict['V_T.CD8']
-        cd8_exh = species_dict['V_T.CD8_exh']
+        cd8_exh = species_dict['CD8_total_T'] - species_dict['V_T.CD8']
         total = cd8 + cd8_exh
         if total.size == 0:
             return np.full_like(total, np.nan, dtype=float)
@@ -66,7 +66,7 @@ observable:
   units: dimensionless
   species:
   - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   constants: []
   support: positive_unbounded
   mapping_rationale: |

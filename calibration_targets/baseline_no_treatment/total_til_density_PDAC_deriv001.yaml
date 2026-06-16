@@ -13,22 +13,20 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         """mIHC-equivalent total TIL density via V_T-based 3D->2D projection."""
-        cd8 = species_dict['V_T.CD8']
-        cd8_exh = species_dict['V_T.CD8_exh']
+        cd8 = species_dict['CD8_total_T']
         th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
         treg = species_dict['V_T.Treg']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        total = cd8 + cd8_exh + th + th_exh + treg
+        total = cd8 + th + th_exh + treg
         density = total / V_T * (thickness + cell_diameter)
         return (density) * 1e-06
 
   units: cell / millimeter**2
   species:
-  - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   - V_T.Th
   - V_T.Th_exh
   - V_T.Treg

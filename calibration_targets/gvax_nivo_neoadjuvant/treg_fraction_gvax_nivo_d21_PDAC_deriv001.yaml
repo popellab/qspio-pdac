@@ -27,9 +27,8 @@ observable:
         # B cells (major LA component, 50-70%) are not modeled, so the
         # denominator is smaller than reality — see key_assumptions.
         treg = species_dict['V_T.Treg']
-        cd8 = species_dict['V_T.CD8']
+        cd8 = species_dict['CD8_total_T']
         th = species_dict['V_T.Th']
-        cd8_exh = species_dict['V_T.CD8_exh']
         th_exh = species_dict['V_T.Th_exh']
         mac_m1 = species_dict['V_T.Mac_M1']
         mac_m2 = species_dict['V_T.Mac_M2']
@@ -39,7 +38,7 @@ observable:
         mcdc2 = species_dict['V_T.mcDC2']
         mdsc = species_dict['V_T.MDSC']
 
-        total_immune = (treg + cd8 + th + cd8_exh + th_exh
+        total_immune = (treg + cd8 + th + th_exh
                         + mac_m1 + mac_m2
                         + cdc1 + cdc2 + mcdc1 + mcdc2 + mdsc)
         frac = (treg / total_immune)
@@ -48,9 +47,8 @@ observable:
   units: dimensionless
   species:
   - V_T.Treg
-  - V_T.CD8
+  - CD8_total_T
   - V_T.Th
-  - V_T.CD8_exh
   - V_T.Th_exh
   - V_T.Mac_M1
   - V_T.Mac_M2

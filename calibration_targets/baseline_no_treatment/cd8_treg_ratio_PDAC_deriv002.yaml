@@ -37,16 +37,14 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
-        cd8 = species_dict['V_T.CD8']
-        cd8_exh = species_dict['V_T.CD8_exh']
+        cd8 = species_dict['CD8_total_T']
         treg = species_dict['V_T.Treg']
-        ratio = ((cd8 + cd8_exh) / treg)
+        ratio = (cd8 / treg)
         return ratio
 
   units: dimensionless
   species:
-  - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   - V_T.Treg
   constants: []
   support: positive_unbounded

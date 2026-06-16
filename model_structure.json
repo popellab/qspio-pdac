@@ -4346,6 +4346,12 @@
       "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated); carrying-capacity denominator"
     },
     {
+      "name": "CD8_total_T",
+      "value": 0,
+      "units": "cell",
+      "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted). Aggregate alias for total-CD8 observables."
+    },
+    {
       "name": "nucleated_total_T",
       "value": 0,
       "units": "cell",

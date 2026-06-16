@@ -2731,6 +2731,10 @@
     "units": "cell",
     "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated); carrying-capacity denominator"
   },
+  "CD8_total_T": {
+    "units": "cell",
+    "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted). Aggregate alias for total-CD8 observables."
+  },
   "nucleated_total_T": {
     "units": "cell",
     "description": "All nucleated cells in V_T (cancer + immune + CAFs). Used as the denominator for _pct_ calibration targets matching mIHC \"% of all nucleated cells\" measurements."

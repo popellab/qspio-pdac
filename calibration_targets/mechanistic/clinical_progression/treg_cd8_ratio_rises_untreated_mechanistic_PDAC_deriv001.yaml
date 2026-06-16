@@ -49,7 +49,7 @@ observable:
     def compute_observable(time, species_dict, constants):
         import numpy as np
         treg = species_dict['V_T.Treg']
-        cd8 = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
+        cd8 = species_dict['CD8_total_T']
         if treg.size == 0:
             return np.full_like(treg, np.nan, dtype=float)
         ratio = np.where(cd8 > 0, treg / cd8, np.nan)
@@ -60,8 +60,7 @@ observable:
   units: dimensionless
   species:
   - V_T.Treg
-  - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   constants: []
   support: positive_unbounded
   mapping_rationale: |

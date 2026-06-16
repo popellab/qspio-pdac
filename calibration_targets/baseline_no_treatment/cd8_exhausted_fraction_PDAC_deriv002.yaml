@@ -39,8 +39,8 @@ observable:
     def compute_observable(time, species_dict, constants):
         import numpy as np
         cd8_eff = species_dict['V_T.CD8']
-        cd8_exh = species_dict['V_T.CD8_exh']
-        total_cd8 = cd8_eff + cd8_exh
+        total_cd8 = species_dict['CD8_total_T']
+        cd8_exh = total_cd8 - cd8_eff
         frac_array = np.where(total_cd8 > 0.0,
                               (cd8_exh / total_cd8),
                               0.0)
@@ -49,7 +49,7 @@ observable:
   units: dimensionless
   species:
   - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
