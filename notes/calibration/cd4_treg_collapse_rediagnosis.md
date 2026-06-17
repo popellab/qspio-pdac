@@ -116,10 +116,19 @@ localization traces, run after Proposal 1 landed, showed the Treg-level fix is
 necessary but not sufficient. The CD4 family has three roots:
 
 **(1) Treg level — fixed.** Proposal 1 (remove tumoral death so `rho_Treg_max`
-binds) + `rho_Treg_max` re-center 1e7 -> 1e6. Reachability after: `treg_density`
-28%, `cd4_pct` 23% — both pullable. The old 1e7 center put the whole Treg
-prior-predictive ~14x high (`treg_pct` 0% reachable at the low tail), so the
-re-center was required, not cosmetic.
+binds) + a re-scope of the `rho_Treg_max` submodel anchor. The old anchor fit the
+cap to the cohort MAX Treg density (Brouwer ~175 cells/mm^2 -> composed median
+2.57e7), on the "densest tumor = saturated" assumption. That is correct only for an
+inert ceiling; once the cap BINDS, every patient sits at the cap, so anchoring it to
+the max forced the typical Treg ~12-16x high (`treg_pct` 0% reachable, the whole
+prior-predictive ~14x above observed). Fix: the cap now anchors the MEDIAN observed
+density (Brouwer 36.5 cells/mm^2 -> composed median 8.95e6), with the median->q75
+inter-tumor spread setting the prior width so the tail still reaches the densest
+tumors. Biological basis: the Treg niche capacity varies per tumor, so the cohort
+density distribution IS the cohort capacity distribution. A first attempt to fix this
+by editing the CSV center (1e7 -> 1e6) was a no-op — `rho_Treg_max` is
+submodel-shadowed, so the CSV is overridden by the composed marginal. The real fix
+lives in the submodel target (`rho_Treg_max_PDAC_deriv001`).
 
 **(2) Th deficit at the MHC-II gate — partially fixed.** `treg_fraction_cd4` is
 pegged at ~1.0 (Treg ~= 100% of CD4). A chain trace localized it UPSTREAM: the LN
@@ -142,9 +151,11 @@ intratumoral Th1/Tfh proliferate in situ, less than Treg but not zero). This is
 the next structural item for the CD4 composition; the two re-centers above are
 prerequisites (open the gate + right Treg level) but do not close it alone.
 
-On submodel anchoring of the re-centered params: `rho_Treg_max` is a capacity/scale
-param now identified by the full-model `treg_density` target (cap binds) — no
-submodel anchor needed (same conclusion as CD8 `rho_pex_max`). `p1_II_50` is a
+On submodel anchoring of the re-centered params: `rho_Treg_max` IS submodel-anchored
+(`rho_Treg_max_PDAC_deriv001`, Brouwer2022) — re-scoped from the cohort-max to the
+median operating density now that the cap binds (see item 1). The full-model
+`treg_density` target then does the sharp per-scenario pinning, same division of
+labor as CD8 `rho_pex_max`. `p1_II_50` is a
 biochemical EC50 with a queued extraction, but anchoring only adds value if the
 pMHC-II-threshold -> `V_e.P1`-molarity mapping is tractable; otherwise it stays a
 scale-center identified by the full-model `cd4_pct` / `treg_fraction_cd4` targets.

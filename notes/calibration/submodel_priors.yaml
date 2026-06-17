@@ -1108,13 +1108,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_dcf734b04d304c4f:
-      content_hash: 7401af7c17bd8229c3eea5531340f17657dbed1fdc784504172e239c5e0c2fe6
+      content_hash: aa31bdbcd843214611ea33ac11570d2932b814a317f5ba6ce48f9e7b17e0b576
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          rho_Treg_max_PDAC_deriv001.yaml: 1f93bb573b4ec81b48a1eb50353b2189779232bbae215e57acdc9b3def5cd5f3
+          rho_Treg_max_PDAC_deriv001.yaml: c48f1a34fedf3ab8e54048253e9e5999e9fbc0a8dce5a4a23d01af4e8aef44a2
         prior_rows:
-          rho_Treg_max: 900107caaad66fe92f6376721eff973bc131dee76713f277c9ef73ade1614bee
+          rho_Treg_max: 62e24787421ec221ec6e085b8e23b5c048dee1aeb80a9122c42d4e7025c864a5
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_e2be8ec4d57c3036:
@@ -2819,10 +2819,10 @@ parameters:
 - name: rho_Treg_max
   marginal:
     distribution: lognormal
-    mu: 17.062989
-    sigma: 0.600946
-    median: 25725399.242843
-    cv: 0.659515
+    mu: 16.007093
+    sigma: 0.597717
+    median: 8949362.802062
+    cv: 0.655298
   source_targets:
   - rho_Treg_max
 - name: rho_collagen
