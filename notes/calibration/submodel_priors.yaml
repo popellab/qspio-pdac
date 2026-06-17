@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 164
+  n_parameters: 163
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -2816,15 +2816,6 @@ parameters:
     cv: 0.677158
   source_targets:
   - rho_Th_max_ihc_karakhanova2015
-- name: rho_Treg_max
-  marginal:
-    distribution: lognormal
-    mu: 16.007093
-    sigma: 0.597717
-    median: 8949362.802062
-    cv: 0.655298
-  source_targets:
-  - rho_Treg_max
 - name: rho_collagen
   marginal:
     distribution: lognormal
