@@ -130,9 +130,22 @@ reaction = addreaction(model,'V_P.Th -> null');
 reaction = addreaction(model,'V_LN.Th -> null');
     set(reaction,'ReactionRate','k_CD4_death*V_LN.Th');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.Th -> null');
-    set(reaction,'ReactionRate','k_CD4_death*V_T.Th');
-    set(reaction,'Notes','Th cell death in the tumor compartment (regular turnover, not exhaustion)');
+% NOTE (2026-06-17, Th-niche fix = Proposal 1 for Th): the tumoral Th death
+%   V_T.Th -> null : k_CD4_death*V_T.Th
+% was REMOVED to de-degenerate the in-tumor Th level, mirroring the Treg fix.
+% Th has the SAME inert-niche knife-edge Treg had: the logistic self-renewal
+% below (k_Th_pro_tumor, rho_Th_max) competes against a drain stack
+% (death 0.086 + TGFb-exhaustion ~0.12 + basal-exhaustion 0.016 + Th->Treg
+% conversion 0.01) that nearly cancels it (net ~+0.004/day), so the niche cap
+% was inert (a 10x rho_Th_max sweep moved Th 1.01x) and the Th lineage sat ~950
+% cells far below cap while Treg filled to millions -> treg_fraction_cd4 pegged
+% at 1. Removing this death tips the net to ~+0.096/day so the cap binds: the
+% lineage fills to ~1.6x cap (Th -> 0.41*cap, Th_exh -> 2.95*Th via the slow
+% k_cell_clear exit), which also self-consistently lands th_exhausted_fraction
+% ~0.75 (target ~0.78). Circulating-compartment Th death (V_C/V_P/V_LN above)
+% is unchanged and keeps the k_CD4_death anchor; exhaustion routes (internal to
+% the CD4 count) and Th->Treg conversion remain explicit. See
+% notes/calibration/cd4_treg_collapse_rediagnosis.md (Th-niche asymmetry).
 
 % Th exhaustion mechanisms (mirrors CD8 exhaustion routes; previously Th_exh
 % was a relabeled death pool, which made Th_exh fraction structurally tied to
@@ -203,7 +216,7 @@ alpha_Th_cap.UserData.Source = params.alpha_Th_cap.Notes;
 reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
         'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))');
-    set(reaction,'Notes','Tumor-local Th proliferation with CD8-scaled carrying capacity');
+    set(reaction,'Notes','Tumor-local Th renewal with CD8-scaled niche carrying capacity. As of 2026-06-17 (Th-niche fix) this is the sole intrinsic tumoral Th birth/death balance: the separate linear k_CD4_death*V_T.Th death was removed (see note above), so the cap rho_Th_max BINDS and sets the Th-lineage level (was inert when the level rode the renewal-vs-drain knife-edge). k_Th_pro_tumor is the net renewal rate (keeps its Ki67 anchor); the CD8 coupling (alpha_Th_cap) lets the Th niche expand with the effector-CD8 pool. Mechanism-specific losses remain explicit: Th->Treg conversion, Th->Th_exh exhaustion (internal to the CD4 count), and Th_exh death via k_cell_clear.');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');

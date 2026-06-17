@@ -247,7 +247,7 @@
       <k_Treg_pro>0.05</k_Treg_pro>
       <k_Treg_death>0.1</k_Treg_death>
       <k_Treg_pro_tumor>0.2</k_Treg_pro_tumor>
-      <rho_Treg_max>10000000.0</rho_Treg_max>
+      <rho_Treg_max>1000000.0</rho_Treg_max>
       <CD8_50_Tcap>100000.0</CD8_50_Tcap>
       <q_Treg_P_in>2.436</q_Treg_P_in>
       <q_Treg_P_out>24.0</q_Treg_P_out>
@@ -455,7 +455,7 @@
       <K_C2_recruit>20200000.0</K_C2_recruit>
       <f_help_indep>0.2</f_help_indep>
       <Th_50_help>1500.0</Th_50_help>
-      <p1_II_50>1e-09</p1_II_50>
+      <p1_II_50>1e-11</p1_II_50>
       <H_P1_II>1.0</H_P1_II>
       <k_Th_basal_exh>0.05</k_Th_basal_exh>
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>

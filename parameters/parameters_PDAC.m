@@ -998,9 +998,9 @@ params.p_50.Equation = 'p(1)/p(2)';
 % center it on the simulated V_e.P1 band (cf. the Th_50_help re-centering) or it
 % risks pinning H_P1_II at 0/1 and rendering the MHC-II axis inert. Submodel target
 % p1_II_50_PDAC_deriv queued in notes/reconciliation_targets.csv.
-params.p1_II_50.Value = 1e-9;  % molarity; PLACEHOLDER, scale not yet trace-centered
+params.p1_II_50.Value = 1e-11;  % molarity; trace-centered 2026-06-17 to V_e.P1 scale
 params.p1_II_50.Units = 'molarity';
-params.p1_II_50.Notes = 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating conventional Th priming (mechanism #3). Algebraic-derived from the ~50-200 pMHC-II/APC CD4-activation threshold; realized molarity is the open factor (loading-geometry mapping collapsed to QSS). Placeholder value, scale not yet trace-centered; submodel target p1_II_50_PDAC_deriv queued.';
+params.p1_II_50.Notes = 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating conventional Th priming (mechanism #3). Algebraic-derived from the ~50-200 pMHC-II/APC CD4-activation threshold; realized molarity is the open factor (loading-geometry mapping collapsed to QSS). Re-centered 1e-9 -> 1e-11 on 2026-06-17: a posterior-cloud trace found V_e.P1 ~1.2e-11 M, so the old 1e-9 placeholder sat ~80x above the antigen supply and clamped H_P1_II ~= 0.01 (CD4 activation throttled ~80x, Th starved, treg_fraction_cd4 pegged at 1). Centering on V_e.P1 puts the gate in its responsive mid-range (H_P1_II ~0.5). Confirmed lever (sweep: gate-open raises aTh ~34x, V_T.Th ~12x) but NECESSARY-AND-INSUFFICIENT: Th remains ~450x below the treg_fraction_cd4 target because Th lacks the tumor-local self-renewal niche Treg has (see notes/calibration/cd4_treg_collapse_rediagnosis.md, Th-niche asymmetry). sigma=2.0 left wide for SBI. submodel target p1_II_50_PDAC_deriv still queued (only worth extracting if the pMHC-II -> V_e.P1 molarity mapping is tractable).';
 params.p1_II_50.derivedFrom = {};
 
 % TCR signal - kinetic proofreading with limited signaling
@@ -2886,10 +2886,10 @@ params.k_Treg_pro_tumor.Value = 0.2;
 params.k_Treg_pro_tumor.Units = '1/day';
 params.k_Treg_pro_tumor.Notes = 'Tumor-local Treg proliferation rate. Reduced from 0.3 to 0.2; Ki67+ data supports ~1.3x Th rate (Treg 30-60% vs Th 20-30%), not the previous 2x. PMID: 28007400 (Balli 2017), PMID: 29089587 (Plitas 2016).';
 params.k_Treg_pro_tumor.derivedFrom = {'PMID: 28007400', 'PMID: 29089587'};
-% Maximum Treg density in tumor (carrying capacity for tumor-local proliferation)
-params.rho_Treg_max.Value = 1e7;
+% Maximum Treg density in tumor (NICHE CARRYING CAPACITY — now the level-setter)
+params.rho_Treg_max.Value = 1e6;
 params.rho_Treg_max.Units = 'cell/milliliter';
-params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Reduced from 2e7 to 1e7; no lit justification for 4x Th carrying capacity (5e6). 2x asymmetry retained since Tregs are modestly more abundant than effector Th in PDAC IHC data.';
+params.rho_Treg_max.Notes = 'Niche carrying capacity for the tumoral Treg pool. Re-centered 1e7 -> 1e6 on 2026-06-17 (Proposal 1 follow-up). The tumoral linear Treg death was removed (Treg_module.m), so this cap now BINDS and sets the in-tumor Treg level (was inert when the level rode the k_Treg_pro_tumor - k_Treg_death knife-edge). A local prior-predictive reachability check found the old 1e7 center put the whole treg_density / treg_pct prior-predictive ~14x above observed (treg_pct 0% reachable at the low tail), so the center was physically untested for its new load-bearing role. 1e6 lands the prior-predictive treg_density in the central bulk near the observed value with sigma=1.0 left wide for SBI to pin via the treg_density target. Not fit-tuning: re-centering a newly-binding param to its plausible physical range. Old note: prior 2e7->1e7 had no lit justification for 4x Th carrying capacity.';
 params.rho_Treg_max.derivedFrom = {};
 % Fraction of naturally-occurring Tregs
 params.f_nTreg.Value = 0.25;

@@ -109,6 +109,46 @@ because nothing structural pins it. Two in-family moves, mirroring the CD8 fix:
 See `notes/calibration/treg_niche_anchor_scope.md` for the biological grounding of
 the niche fix and the anchoring scope.
 
+## Update 2026-06-17 — the full CD4 picture is THREE items, not one
+
+A prior-predictive reachability check (`local_prior_pc_smoke.py`) and two
+localization traces, run after Proposal 1 landed, showed the Treg-level fix is
+necessary but not sufficient. The CD4 family has three roots:
+
+**(1) Treg level — fixed.** Proposal 1 (remove tumoral death so `rho_Treg_max`
+binds) + `rho_Treg_max` re-center 1e7 -> 1e6. Reachability after: `treg_density`
+28%, `cd4_pct` 23% — both pullable. The old 1e7 center put the whole Treg
+prior-predictive ~14x high (`treg_pct` 0% reachable at the low tail), so the
+re-center was required, not cosmetic.
+
+**(2) Th deficit at the MHC-II gate — partially fixed.** `treg_fraction_cd4` is
+pegged at ~1.0 (Treg ~= 100% of CD4). A chain trace localized it UPSTREAM: the LN
+Th pool `V_LN.Th` is ~1.5 cells despite a healthy naive pool (`nCD4` ~105) and
+CD4-priming APCs (`mcDC2` ~7550). The break is at activation — `H_P1_II` (the
+MHC-II antigen gate) sits at ~0.01 because the EC50 `p1_II_50` (a self-admitted
+placeholder, 1e-9 M) was ~80x above the endosomal antigen `V_e.P1` (~1.2e-11 M).
+Re-centered `p1_II_50` 1e-9 -> 1e-11. Sweep confirms the lever: gate-open raises
+`aTh` ~34x and `V_T.Th` ~12x.
+
+**(3) Th/Treg niche asymmetry — the real binding constraint, NOT yet fixed.** The
+gate fix is ~450x short. Even with `H_P1_II` fully open (0.78) and `rho_Treg_max`
+re-centered, Th-lineage tops out ~2e4 while Treg sits ~4.5e6, so
+`treg_fraction_cd4` stays ~1.0. Root cause: Treg has tumor-local **self-renewal to
+a niche cap** (fills to millions autonomously), Th has **no tumor amplification**
+— it is death-limited from LN supply and saturates in the thousands regardless of
+the activation gate. This asymmetry forces `treg_fraction_cd4` -> 1. The fix is a
+tumor-local Th proliferation/niche comparable to Treg's (biologically defensible:
+intratumoral Th1/Tfh proliferate in situ, less than Treg but not zero). This is
+the next structural item for the CD4 composition; the two re-centers above are
+prerequisites (open the gate + right Treg level) but do not close it alone.
+
+On submodel anchoring of the re-centered params: `rho_Treg_max` is a capacity/scale
+param now identified by the full-model `treg_density` target (cap binds) — no
+submodel anchor needed (same conclusion as CD8 `rho_pex_max`). `p1_II_50` is a
+biochemical EC50 with a queued extraction, but anchoring only adds value if the
+pMHC-II-threshold -> `V_e.P1`-molarity mapping is tractable; otherwise it stays a
+scale-center identified by the full-model `cd4_pct` / `treg_fraction_cd4` targets.
+
 ## Caveat
 
 The overlay-trace medians are noisy (Treg p05–p95 spans ~4 decades); the robust
