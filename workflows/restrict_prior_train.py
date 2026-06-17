@@ -24,13 +24,14 @@ OUT_DIR = ROOT / "cache" / "restriction_classifier"
 # progenitor-exhausted reservoir params (rho_pex_max, p_pex_renew, k_pex_diff,
 # k_pex_death, k_pex_reflux) added to the prior (theta 250->255) plus the gateway
 # exhaustion topology + CD8_total_T aggregate, which shift the evolve-to-diagnosis
-# validity boundary (10k unrestricted baseline run: 5537/10000 = 55% all-obs-finite).
-# The classifier gates evolve-to-diagnosis success — the baseline gate shared by all
-# scenarios — so this fresh 10k baseline pool (config hash 225584f5, new priors +
-# Tpex features) captures the current boundary. Earlier hash 3f2525a0 (TLA/CD137
-# cycle, 250 params) is stale w.r.t. the Tpex prior.
+# validity boundary. The classifier gates evolve-to-diagnosis success — the baseline
+# gate shared by all scenarios — so it must train on the current-structure baseline
+# pool. Updated 2026-06-17 to the v9 Treg/Th-niche pool (config hash 2a2d5e0c, after
+# the rho_Treg_max re-scope + binding-cap Treg/Th fixes): 5k baseline run,
+# 2704/5000 = 54.1% all-obs-finite. Earlier v8_tpex hash 225584f5 (Tpex features,
+# 10k) is now stale w.r.t. the binding-cap Treg/Th structure.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v8_tpex_225584f5_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v9_treg_th_niche_2a2d5e0c_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 
