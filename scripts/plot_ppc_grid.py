@@ -198,21 +198,70 @@ def scenarios_in_run(run_dir: Path) -> set[str] | None:
     return set(df["observable"].apply(lambda x: x.split("/")[0]).unique())
 
 
+def cross_scenario_obs_names(run_dir: Path) -> list[str]:
+    """Stat names under the virtual _cross_scenario group in predictive_summary.csv.
+    These are computed in the per-scenario *training* pools (so they shift the base
+    pool's positional column indices) but absent from the per-scenario PPC pools.
+    """
+    summ = run_dir / "predictive_summary.csv"
+    if not summ.exists():
+        return []
+    df = pd.read_csv(summ)
+    return sorted({o.split("/", 1)[1] for o in df["observable"]
+                   if isinstance(o, str) and o.startswith("_cross_scenario/")})
+
+
+def base_position_map(obs_names: list[str], prior_ts_count: int,
+                      extra_obs_names: list[str] | None) -> list[int] | None:
+    """Map each posterior observable (by name, in parquet order) to its positional
+    index in the base (training) pool, whose ts columns are positional (ts:0..N)
+    and sorted by stat name.
+
+    When the base pool carries the same N stats, the map is the identity. When it
+    carries extra stats absent from the posterior-predictive pool (the cross-scenario
+    invariance stat is computed during training but not in the per-scenario PPC
+    pool), those extras shift the positional indices — and because the order is
+    sorted, an extra can land in the *middle*, not just the end. Reconstruct the
+    base order as sorted(posterior names + extras) and self-validate: dropping the
+    extras from that sorted list must reproduce the posterior order exactly. If it
+    does, base ts:<full.index(name)> is the right column; if not (or no extras
+    given), return None so the caller skips the prior for this scenario rather than
+    risk a silent one-column misalignment.
+    """
+    n = len(obs_names)
+    if prior_ts_count == n:
+        return list(range(n))
+    k = prior_ts_count - n
+    if k <= 0 or not extra_obs_names or k > len(extra_obs_names):
+        return None
+    from itertools import combinations
+    for extras in combinations(sorted(extra_obs_names), k):
+        full = sorted(list(obs_names) + list(extras))
+        ex = set(extras)
+        if [nm for nm in full if nm not in ex] == list(obs_names):
+            return [full.index(nm) for nm in obs_names]
+    return None
+
+
 def collect_data(ppc_files: dict[str, Path], repo_root: Path,
-                 prior_files: dict[str, Path] | None = None) -> list[dict]:
+                 prior_files: dict[str, Path] | None = None,
+                 extra_obs_names: list[str] | None = None) -> list[dict]:
     rows = []
     for scen, ppc_path in ppc_files.items():
         df = pd.read_parquet(ppc_path)
         obs_cols = [c for c in df.columns if c.startswith("ts:")]
-        # Prior pool (optional): positional ts:0..N columns, remapped to the
-        # posterior parquet's ts column order (same scenario test-stat ordering).
+        obs_names = [c[3:] for c in obs_cols]
+        # Prior pool (optional): positional ts:0..N columns (sorted by stat name),
+        # name-mapped to the posterior parquet's column order via base_position_map.
         prior_df = None
+        base_pos = None
         if prior_files and scen in prior_files:
             try:
                 prior_df = pd.read_parquet(prior_files[scen])
                 prior_ts = [c for c in prior_df.columns if c.startswith("ts:")]
-                if len(prior_ts) != len(obs_cols):
-                    prior_df = None  # ordering ambiguous; skip prior for this scenario
+                base_pos = base_position_map(obs_names, len(prior_ts), extra_obs_names)
+                if base_pos is None:
+                    prior_df = None  # column sets can't be aligned; skip prior here
             except Exception:
                 prior_df = None
         for idx, col in enumerate(obs_cols):
@@ -229,7 +278,7 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path,
             vals = pd.to_numeric(df[col], errors="coerce").dropna()
             prior_vals = None
             if prior_df is not None:
-                prior_vals = pd.to_numeric(prior_df[f"ts:{idx}"], errors="coerce").dropna().values
+                prior_vals = pd.to_numeric(prior_df[f"ts:{base_pos[idx]}"], errors="coerce").dropna().values
             rows.append({
                 "scenario": scen,
                 "target": obs_name,
@@ -585,7 +634,9 @@ def main():
             print("  WARN: no base training pools found; prior overlay/Δlogscore disabled.",
                   file=sys.stderr)
 
-    rows = collect_data(ppc_files, args.repo_root, prior_files=prior_files)
+    extra_names = cross_scenario_obs_names(args.run_dir) if not args.no_prior else None
+    rows = collect_data(ppc_files, args.repo_root, prior_files=prior_files,
+                        extra_obs_names=extra_names)
     if args.scenarios:
         keep = set(args.scenarios)
         rows = [r for r in rows if r["scenario"] in keep]
