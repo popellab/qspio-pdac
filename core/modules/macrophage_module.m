@@ -316,8 +316,13 @@ if (exist('cancer_types','var'))
 end
 
 % IL-10 gating of the Treg-mediated CD8 exhaustion increment.
-% This multiplicative '*H_IL10_Treg' makes the Treg-driven CD8->CD8_exh term
+% This multiplicative '*H_IL10_Treg' makes the Treg-driven CD8->CD8_pex term
 % (k_Treg_CD8_exh*CD8*Tregs_/(...), created in Teff_module.m) cytokine-dependent.
+% NOTE (2026-06-17): the Tpex keystone retargeted the four exhaustion routes from
+% '-> V_T.CD8_exh' to the gateway '-> V_T.CD8_pex'. The string match below must
+% track that target or the *H_IL10_Treg gate silently drops off (it did, between
+% commits f843bf6 and this fix). Guarded by the k_Treg_CD8_exh rate-string so only
+% the Treg route is gated, not the other three pex-gateway routes.
 % The mechanism-audit consensus flagged this as a "required gate that should be an
 % additive amplifier" (the #4 ArgI-sibling concern). ADJUDICATED FALSE-POSITIVE
 % (2026-06-04, kept multiplicative on purpose) for two reasons:
@@ -338,7 +343,7 @@ end
 % H_IL10_Treg is a lumped IL-10/IL-35 Treg-cytokine proxy; IL10_50_Treg's EC50 is
 % IL-10-specific (Gorby 2020) while the requirement is anchored to the joint KO.
 for i = 1:length(model.reaction)
-    if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_exh') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg_CD8_exh'))
+    if strcmp(model.reaction(i).reaction, 'V_T.CD8 -> V_T.CD8_pex') && ~isempty(strfind(model.reaction(i).ReactionRate, 'k_Treg_CD8_exh'))
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*H_IL10_Treg'];
     end
 end

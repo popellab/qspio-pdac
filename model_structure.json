@@ -5097,11 +5097,12 @@
       "products": [
         "V_T.CD8_pex"
       ],
-      "rate_law": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)",
+      "rate_law": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10_Treg",
       "parameters": [
         "cell",
         "Tregs_",
-        "k_Treg_CD8_exh"
+        "k_Treg_CD8_exh",
+        "H_IL10_Treg"
       ]
     },
     {

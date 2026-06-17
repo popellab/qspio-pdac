@@ -49,6 +49,19 @@ baseline level. Concrete target: pull `cd8_fc` back to ~6x. Also reconcile the
 `k_reinvig` submodel anchor (`k_reinvig_PDAC_deriv001`) to the explicit-Tpex
 topology — its competition identity assumed the old lumped-pool model.
 
+**Second phase-2 item — a Treg knife-edge (2026-06-17).** The `cd4_pct_nonLA` /
+`treg_density` family fell out of band (robust NPE predictive: Treg ~10x lower v7→v8;
+the "48x/242x" was a wide-cloud overlay-median artifact). Traced: NOT denominator
+coupling (CD8 is <2% of the stroma-dominated denominator), and NOT a Treg-knob crash
+— every Treg rate constant moved <25% and both net-rate knobs (`k_Treg_pro_tumor`,
+`k_Treg_death`) are already submodel-anchored. The real root is a near-cancellation
+scale-degeneracy: the Treg level rides `k_Treg_pro_tumor − k_Treg_death` = 0.057 ±
+0.077 (sign-uncertain) with `rho_Treg_max` not binding — the same `E_ss=influx/(L−P)`
+knife-edge CD8 had pre-Tpex. Tpex freed the joint posterior to slide along the
+degenerate net-rate direction. Fix = anchor the Treg *level* (density target) or make
+`rho_Treg_max` bind (Tpex-style niche). Full write-up:
+`notes/calibration/cd4_treg_collapse_rediagnosis.md`.
+
 ---
 
 (original investigation narrative follows)
