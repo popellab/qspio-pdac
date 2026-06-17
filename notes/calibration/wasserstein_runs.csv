@@ -1,0 +1,7 @@
+label,date,note,n_targets,median_W,mean_W
+mscenario_5k_20260521,2026-05-21,(backfilled),60,2.387,3.919
+v5_qual_migration,2026-06-12,(backfilled),76,1.511,3.003
+v6_tla_crossinput,2026-06-16,(backfilled),64,1.769,3.483
+v7_tla_areafix,2026-06-16,(backfilled),64,1.617,3.849
+v8_tpex,2026-06-16,(backfilled),64,1.797,3.024
+v9_treg_th_niche,2026-06-17,(backfilled),64,1.556,2.242
