@@ -288,6 +288,13 @@ class RunConfig:
         # classifier usable until next regen. Structurally inert — the legacy
         # parameter no longer exists in the model.
         "IL10_50": 8.0,
+        # p_pex_renew retired 2026-06-17: the Tpex reservoir self-renewal was
+        # reformulated from a generative source (which self-ignited the reservoir
+        # to the niche cap, decoupling exhaustion) to inflow-sourced + niche-capped
+        # (see Teff_module.m). Classifier was trained with p_pex_renew as a feature;
+        # fill at the legacy default (0.3) keeps the fixture usable until next regen.
+        # Structurally inert — the parameter no longer exists in the model.
+        "p_pex_renew": 0.3,
     })
 
     # --- PRCC tiers ---
