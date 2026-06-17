@@ -134,9 +134,11 @@ p.UserData.Source = params.k_reinvig.Notes;
 p = addparameter(model,'rho_pex_max',params.rho_pex_max.Value,'ValueUnits',params.rho_pex_max.Units, 'Notes', 'Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir');
 p.UserData.Source = params.rho_pex_max.Notes;
     p.UserData.derivedFrom = params.rho_pex_max.derivedFrom;
-p = addparameter(model,'p_pex_renew',params.p_pex_renew.Value,'ValueUnits',params.p_pex_renew.Units, 'Notes', 'Self-renewal rate of progenitor-exhausted (Tpex) CD8');
-p.UserData.Source = params.p_pex_renew.Notes;
-    p.UserData.derivedFrom = params.p_pex_renew.derivedFrom;
+% p_pex_renew RETIRED (2026-06-17): the generative self-renewal term it scaled
+% self-ignited the reservoir to the niche cap regardless of inflow, decoupling
+% terminal exhaustion from its biological drivers. Reservoir is now inflow-sourced
+% (the four CD8->CD8_pex exhaustion routes, niche-capped) with self-renewal folded
+% into slow turnover (k_pex_death). See toy: /tmp/pex_loop_toy.py, pex_reservoir_toy.py.
 p = addparameter(model,'k_pex_diff',params.k_pex_diff.Value,'ValueUnits',params.k_pex_diff.Units, 'Notes', 'Differentiation rate of Tpex -> terminal exhausted CD8');
 p.UserData.Source = params.k_pex_diff.Notes;
     p.UserData.derivedFrom = params.k_pex_diff.derivedFrom;
@@ -268,7 +270,7 @@ reaction = addreaction(model,'null -> V_T.CD8');
 % engagement increases. (Inverse of the proliferation-side reasoning at lines
 % 204-207 above, where gating by (1-H_PD1_C1) would *cause* double-counting.)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)');
+    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
     set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure (PDL1-indep; gated by 1-H_PD1_C1 to avoid double-counting with route 4 below). Gateway: enters the progenitor-exhausted (Tpex) reservoir, not terminal.');
 
 % T cell clearance upon Ag clearance
@@ -278,15 +280,15 @@ reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
 
 % T cell exhaustion from Treg (Treg-mediated suppression -> exhausted phenotype)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-    set(reaction,'ReactionRate','k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)');
+    set(reaction,'ReactionRate','k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
     set(reaction,'Notes','T cell exhaustion from Tregs (gateway: enters Tpex reservoir)');
 % T cell exhaustion from cancer (PD-1/PD-L1 mediated)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-    set(reaction,'ReactionRate','k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1');
+    set(reaction,'ReactionRate','k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
     set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated; gateway: enters Tpex reservoir)');
 % T cell exhaustion from ECM (desmoplasia-induced)
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-    set(reaction,'ReactionRate','k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh');
+    set(reaction,'ReactionRate','k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
     set(reaction,'Notes','T cell exhaustion from ECM (gateway: enters Tpex reservoir)');
 
 % Terminal exhausted T cell death (prevents indefinite accumulation)
@@ -294,17 +296,22 @@ reaction = addreaction(model,'V_T.CD8_exh -> null');
     set(reaction,'ReactionRate','k_CD8_exh_death*V_T.CD8_exh');
     set(reaction,'Notes','Death of terminally exhausted CD8 T cells');
 
-% --- Progenitor-exhausted (Tpex) reservoir dynamics (gateway topology) ---
-% Effector CD8 exhaust into V_T.CD8_pex (the four exhaustion routes above), which
-% self-renews against a niche carrying capacity (rho_pex_max), differentiates to
-% terminal CD8_exh, dies slowly, and refluxes to the effector pool under anti-PD-1.
-% The niche cap -- not a near-cancellation drain balance -- sets the in-tumor CD8
-% setpoint, taking the counted pool off the knife-edge (Jansen 2019, Nature 576:465).
-% Tpex self-renewal: logistic, capped by niche capacity; net-positive vs diff+death
-% so the reservoir fills toward the cap even when effector inflow is small.
-reaction = addreaction(model,'null -> V_T.CD8_pex');
-    set(reaction,'ReactionRate','p_pex_renew*V_T.CD8_pex*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
-    set(reaction,'Notes','Self-renewal of progenitor-exhausted (Tpex) CD8 (logistic, capped by niche capacity rho_pex_max)');
+% --- Progenitor-exhausted (Tpex) reservoir dynamics (INFLOW-SOURCED topology) ---
+% Effector CD8 exhaust into V_T.CD8_pex (the four exhaustion routes above, each now
+% niche-capped by (1 - CD8_pex/(rho_pex_max*V_T))), which differentiates to terminal
+% CD8_exh, turns over slowly (k_pex_death folds in self-renewal as persistence), and
+% refluxes to the effector pool. REFORMULATED 2026-06-17: the previous generative
+% self-renewal (null -> CD8_pex at p_pex_renew*P*(1-P/cap), net-positive vs outflow)
+% self-ignited the reservoir to the niche cap regardless of effector inflow. That
+% pinned terminal exhaustion to rho_pex_max*k_pex_diff and DECOUPLED it from the
+% Treg/cancer/stiffness/chronic-Ag routes that should drive it (toy: 1000x inflow
+% sweep moved terminal exhausted only ~5.7x; cap sweep moved it linearly). The niche
+% now caps the INFLOW (Jansen 2019 niche capacity preserved as a ceiling, not a
+% self-filling attractor); the reservoir is sustained by exhaustion inflow, so
+% cd8exh re-couples to exhaustion biology. Effector setpoint stability is carried by
+% the effector's own logistic cap (rho_CD8_max) + trafficking inflow, not by a
+% reservoir reflux floor (verified in /tmp/pex_loop_toy.py: effector smooth vs k_pro,
+% no knife-edge). See notes + feedback_misses_are_formulation_not_priors.
 % Tpex -> terminal exhausted differentiation
 reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8_exh');
     set(reaction,'ReactionRate','k_pex_diff*V_T.CD8_pex');

@@ -1047,10 +1047,6 @@
     "units": "cell/milliliter",
     "description": "Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir"
   },
-  "p_pex_renew": {
-    "units": "1/day",
-    "description": "Self-renewal rate of progenitor-exhausted (Tpex) CD8"
-  },
   "k_pex_diff": {
     "units": "1/day",
     "description": "Differentiation rate of Tpex -> terminal exhausted CD8"

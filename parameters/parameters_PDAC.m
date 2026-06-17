@@ -271,13 +271,12 @@ params.rho_pex_max.Value = 1e7;
 params.rho_pex_max.Units = 'cell/milliliter';
 params.rho_pex_max.Notes = 'Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir (Jansen 2019 intratumoral stem-like CD8 niche). Sets the in-tumor CD8 setpoint; SBI-calibrated, default = rho_CD8_max scale.';
 params.rho_pex_max.derivedFrom = {};
-% Tpex self-renewal rate (slow-cycling but net-positive vs diff+death so the
-% reservoir grows to the niche cap). Siddiqui 2019 -- stem-like Tcf1+ TIL
-% self-renew (Ki67+ fraction cycles, primarily quiescent).
-params.p_pex_renew.Value = 0.3;
-params.p_pex_renew.Units = '1/day';
-params.p_pex_renew.Notes = 'Self-renewal rate of progenitor-exhausted (Tpex) CD8 (Siddiqui 2019 stem-like self-renewal). Net-positive vs k_pex_diff+k_pex_death so the reservoir fills the niche cap; SBI-calibrated.';
-params.p_pex_renew.derivedFrom = {};
+% p_pex_renew RETIRED 2026-06-17 (reservoir reformulation): the generative
+% self-renewal it scaled self-ignited the reservoir to the niche cap regardless
+% of inflow, decoupling terminal exhaustion from its drivers. Reservoir is now
+% inflow-sourced + niche-capped on the inflow (Teff_module.m); self-renewal is
+% folded into slow turnover (k_pex_death). The niche cap (rho_pex_max) is now a
+% ceiling on inflow, not a self-filling target.
 % Tpex -> terminal differentiation rate (days timescale; Miller 2019 longitudinal
 % progenitor->terminal transition over tumor days 6-21).
 params.k_pex_diff.Value = 0.1;
