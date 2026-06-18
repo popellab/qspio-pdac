@@ -684,3 +684,49 @@ bug; improved Treg cluster + the other 47 targets net; removes a confound so the
 when CD8 is fixed). DECISION: the mean-W frontier is now the CD8/CD4 predictive OVER-DISPERSION
 (bistable collapse), NOT Treg or M2 abundance. Next: localize what splits the collapsed vs saturated
 CD8/Th draws (--split-by V_T.CD8 / V_T.Th on the posterior cloud).
+
+## 2026-06-18 CD8 over-dispersion ROOT: renewal-vs-exhaustion knife-edge -> unphysical ZERO collapse
+
+Phase 1 of the over-dispersion frontier (the v23 mean driver). Outcome-split (--split-by V_T.CD8,
+gvax_nivo d21, 80-draw cloud):
+- Top OBSERVABLES separating filled vs collapsed CD8: V_T.CD8_pex (sep_z +2.59), V_T.CD8_exh
+  (+2.41). The Tpex reservoir collapses WITH the effector (3.5e7 filled -> 6.4e4 collapsed).
+- Top PARAM: k_CD8_T_pro (sep_z +1.91, high=0.29 vs low=0.09). Dominates; everything else <0.9.
+
+MECHANISM (toy /tmp/cd8_collapse_toy.py, confirmed): effector renewal k_CD8_T_pro*CD8*(1-occ)
+competes with 4 CD8-proportional exhaustion drains (basal 0.05*0.8, Treg 0.1*[Treg/(CD8+Treg)],
+cancer-PD1 ~0 under nivo, stiff 0.02*0.3). Both renewal and drains vanish at CD8=0, so CD8=0 is a
+fixed point; its stability flips at k_CD8_T_pro ~ 0.18 (sum of drains). TOY BIFURCATION: bistable
+for k_CD8_T_pro in [0.09, 0.18] (collapse branch -> ~0); monostable fill above 0.18. The
+Treg-exhaustion per-cell rate -> k_Treg_CD8_exh=0.1 as CD8->0 (Treg >> collapsed CD8), so it's the
+dominant collapse driver and v23's lower Treg can't rescue an already-collapsed CD8 (g_Treg->1
+regardless).
+
+WHY ~1/3 OF DRAWS COLLAPSE: k_CD8_T_pro is submodel-anchored (Blessin2021 Ki67=12%+/-13.8%,
+invgamma median 0.245, cv=INF because data SD>mean -> shape 1.37 < 2 -> infinite variance). The
+heavy lower tail drops ~1/3 of virtual patients into [0.09,0.18] -> collapse. The cv=inf is REAL
+DATA (inter-patient cold/hot heterogeneity), NOT an artifact -- some PDAC patients ARE immune-cold.
+
+THE ACTUAL DEFECT: the collapse branch goes to LITERALLY ~0 (cd8_density q05 = 3e-5 /mm^2; 23% of
+draws < 1 /mm^2), whereas real immune-cold PDAC has low-but-NONZERO CD8 (~5-30 /mm^2). The model's
+zero-floor knife-edge is the unphysical part. The standardized W punishes the near-zero mass ->
+cd8_pct/cd8exh_pct/cd4_pct/cd8_density at 5-12 sigma.
+
+LIKELY CAUSE: the 2026-06-17 Tpex reformulation made CD8_pex INFLOW-sourced (removed self-renewal
+to re-couple cd8exh to exhaustion biology) -- which REMOVED the reflux FLOOR that resisted effector
+collapse. Comment claims "stability carried by rho_CD8_max + trafficking inflow, not reservoir
+reflux floor" -- but the split shows the effector DOES collapse, so trafficking is NOT a sufficient
+floor (q_CD8_T_in gated by H_vasc/C^2 -> vanishes in cold/hypovascular tumors; it was NOT a top
+splitter, so it doesn't rescue the low-k_pro group). Traded cd8exh-decoupling for CD8-collapse.
+
+TOY-VALIDATED FIX: a small constant effector floor (~1e5-2e5 cell/day) lifts the collapse branch
+from ~0 to a realistic cold-tumor level (~3-6 /mm^2) WITHOUT over-filling the healthy branch
+(k_pro=0.245: 7.41e7 -> 7.69e7, +4%). Biological: no tumor has exactly-zero TIL; baseline
+homeostatic trafficking/tissue-resident seeding sets a floor. Preserves the Blessin population
+spread (cold vs hot stays real) -- just moves "cold" from unphysical 0 to realistic low.
+
+OPEN STRUCTURAL CHOICE (gated to user -- delicate, Tpex reformulated 2026-06-17): (A) small
+constitutive effector seed `null -> V_T.CD8` (doesn't touch Tpex, can't re-break cd8exh); (B)
+un-gate / floor a small vascularization-independent component of the existing q_CD8_T_in trafficking
+(most mechanistic); (C) restore a thin Tpex-reservoir floor (risk: re-decouples cd8exh, the exact
+thing 2026-06-17 fixed). Recommendation: (A) or (B), magnitude ~1e5 cell/day (cold ~ few /mm^2).
